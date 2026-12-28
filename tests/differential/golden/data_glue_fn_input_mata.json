@@ -1,0 +1,95 @@
+{
+  "schema_version": 1,
+  "case_id": "data_glue_fn_input_mata",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(columns)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(format)": {
+        "kind": "string",
+        "value": "%16.0g"
+      },
+      "scalar(rows)": {
+        "kind": "float",
+        "value": 0.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": null,
+      "n_obs": 1,
+      "variables": [
+        {
+          "name": "x",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": null,
+          "display_format": "%16.0g",
+          "value_label_name": "size",
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            }
+          ]
+        },
+        {
+          "name": "shown",
+          "storage_type": {
+            "kind": "str",
+            "width": 16
+          },
+          "label": null,
+          "display_format": "%16s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": ""
+            }
+          ]
+        },
+        {
+          "name": "w",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": null,
+          "display_format": "%9.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            }
+          ]
+        }
+      ],
+      "value_labels": {
+        "size": {
+          "1": "low",
+          "2": "high",
+          "3": "very high indeed"
+        }
+      },
+      "characteristics": [],
+      "sort_keys": [],
+      "unordered_tie_keys": null
+    },
+    "stdout": "\n             x\n  1. low\n  2. high\n  3. end\n\n             x\n  3. 3\n  4. \"very high indeed\"\n  5. end\n\n                    x\n  5. 1\n  6. end\n(5 observations deleted)\n\n             w\nNumber of observations (_N) was 0, now 1.\n",
+    "output_files": {},
+    "completed": true
+  }
+}

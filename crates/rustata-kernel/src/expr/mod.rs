@@ -25,8 +25,6 @@
 //!   whose preceding byte is not an ASCII letter.
 //! - `runiformint(a, b)` draws `k = ceil(log2(n))` top bits of one raw `mt64` output, with
 //!   `n = floor(b - a) + 1`, rejecting (and redrawing) values `>= n`; `n == 1` draws nothing.
-//! - `rchi2()`/`rnbinomial()` follow Stata's domain rules (missing without a draw outside the
-//!   domain) but not its variate stream; parity tests compare distributional moments only.
 
 mod clock;
 mod date_fns;
@@ -37,6 +35,7 @@ pub use crate::runtime::expr::*;
 use std::borrow::Cow;
 use std::cell::RefCell;
 
+use crate::commands::vars_egen::cmp_stata_num;
 use crate::dataset::{StataNum, StataValue};
 use crate::runtime::expr_ext::{
     MAX_STATA_DATE, MIN_STATA_DATE, civil_from_days, days_from_civil, parse_date_with_mask,
@@ -44,6 +43,7 @@ use crate::runtime::expr_ext::{
 };
 use crate::runtime::str_expr;
 use crate::session::{SessionError, StataMissing, StataSession};
+use rustata_mata::stdlib::random;
 
 pub use clock::parse_clock;
 
@@ -67,8 +67,6 @@ pub const FN_PACK_NAMES: &[&str] = &[
     "plural",
     "subinword",
     "runiformint",
-    "rchi2",
-    "rnbinomial",
     "logit",
     "invlogit",
     "nchi2",
@@ -82,6 +80,8 @@ pub const FN_PACK_NAMES: &[&str] = &[
     "reldif",
     "trunc",
     "irecode",
+    "recode",
+    "chop",
     "fileexists",
 ];
 
@@ -119,7 +119,7 @@ pub fn eval_fn_pack(
     vals: &[StataValue],
 ) -> Option<Result<StataValue, SessionError>> {
     if name == "Clock" || !FN_PACK_NAMES.contains(&lower) {
-        return date_fns::eval(session, name, vals);
+        return random_variate(session, name, vals).or_else(|| date_fns::eval(session, name, vals));
     }
     Some(eval_pack(session, lower, vals))
 }
@@ -176,15 +176,7 @@ fn eval_pack(
             let (s, pattern) = (text(&vals[0])?, text(&vals[1])?);
             Ok(num(f64::from(u8::from(str_expr::strmatch(s, pattern)))))
         }
-        "strtoname" => {
-            arity(lower, vals, 1, 2)?;
-            let s = String::from_utf8_lossy(text(&vals[0])?).into_owned();
-            let prefix = match vals.get(1) {
-                Some(v) => opt_num(v)? == Some(1.0),
-                None => true,
-            };
-            Ok(StataValue::Str(strtoname(&s, prefix)))
-        }
+        "strtoname" | "plural" | "subinword" => str_expr::made(lower, vals),
         "ustrregexra" => {
             arity(lower, vals, 3, 4)?;
             let s = String::from_utf8_lossy(text(&vals[0])?).into_owned();
@@ -201,53 +193,6 @@ fn eval_pack(
                 })
             })
         }
-        "plural" => {
-            arity(lower, vals, 2, 3)?;
-            let n = opt_num(&vals[0])?;
-            let s1 = text(&vals[1])?.to_vec();
-            let s2 = match vals.get(2) {
-                Some(v) => Some(text(v)?.to_vec()),
-                None => None,
-            };
-            if matches!(n, Some(x) if x == 1.0 || x == -1.0) {
-                return Ok(bytes_value(s1));
-            }
-            Ok(bytes_value(match s2 {
-                None => {
-                    let mut out = s1;
-                    out.push(b's');
-                    out
-                }
-                Some(s2) => match s2.first() {
-                    Some(b'+') => {
-                        let mut out = s1;
-                        out.extend_from_slice(&s2[1..]);
-                        out
-                    }
-                    Some(b'-') => {
-                        let suffix = &s2[1..];
-                        if suffix.len() <= s1.len() {
-                            s1[..s1.len() - suffix.len()].to_vec()
-                        } else {
-                            s1
-                        }
-                    }
-                    _ => s2,
-                },
-            }))
-        }
-        "subinword" => {
-            arity(lower, vals, 4, 4)?;
-            let s1 = text(&vals[0])?;
-            let s2 = text(&vals[1])?;
-            let s3 = text(&vals[2])?;
-            let limit = match opt_num(&vals[3])? {
-                None => usize::MAX,
-                Some(n) if n < 1.0 => 0,
-                Some(n) => n.trunc().min(1e15) as usize,
-            };
-            Ok(bytes_value(subinword(s1, s2, s3, limit)))
-        }
         // ---- math, distributions and random variates ----
         "runiformint" => {
             arity(lower, vals, 2, 2)?;
@@ -255,25 +200,6 @@ fn eval_pack(
                 return Ok(sysmiss());
             };
             Ok(runiformint(session, a, b)?.map_or_else(sysmiss, num))
-        }
-        "rchi2" => {
-            arity(lower, vals, 1, 1)?;
-            match opt_num(&vals[0])? {
-                Some(df) if df > 0.0 && df.is_finite() => {
-                    Ok(num(2.0 * draw_gamma(session, df / 2.0)?))
-                }
-                _ => Ok(sysmiss()),
-            }
-        }
-        "rnbinomial" => {
-            arity(lower, vals, 2, 2)?;
-            match (opt_num(&vals[0])?, opt_num(&vals[1])?) {
-                (Some(n), Some(p)) if n > 0.0 && p > 0.0 && p < 1.0 => {
-                    let lambda = draw_gamma(session, n)? * (1.0 - p) / p;
-                    Ok(num(draw_poisson(session, lambda)?))
-                }
-                _ => Ok(sysmiss()),
-            }
         }
         "logit" => unary(lower, vals, |p| {
             (p > 0.0 && p < 1.0).then(|| (p / (1.0 - p)).ln())
@@ -348,36 +274,26 @@ fn eval_pack(
         }
         "reldif" => {
             arity(lower, vals, 2, 2)?;
-            Ok(match (vals[0].as_num()?, vals[1].as_num()?) {
-                (StataNum::Finite(x), StataNum::Finite(y)) => num((x - y).abs() / (y.abs() + 1.0)),
-                (StataNum::Missing(a), StataNum::Missing(b)) if a == b => num(0.0),
-                _ => sysmiss(),
-            })
+            let numbers = [vals[0].as_num()?, vals[1].as_num()?];
+            Ok(StataValue::Numeric(reldif(&numbers)))
         }
-        "irecode" => {
-            if vals.len() < 2 {
-                return Err(SessionError::syntax(
-                    "irecode() requires at least 2 arguments",
-                ));
-            }
-            let mut nums = Vec::with_capacity(vals.len());
-            for v in vals {
-                nums.push(opt_num(v)?);
-            }
-            let Some(x) = nums[0] else {
-                return Ok(sysmiss());
+        "irecode" | "recode" => {
+            let (least, value): (_, fn(&[StataNum]) -> StataNum) = match lower {
+                "irecode" => (2, irecode),
+                _ => (3, recode),
             };
-            let mut cuts = Vec::with_capacity(nums.len() - 1);
-            for c in &nums[1..] {
-                match c {
-                    Some(c) => cuts.push(*c),
-                    None => return Ok(sysmiss()),
-                }
+            if vals.len() < least {
+                let text = format!("{lower}() requires at least {least} arguments");
+                return Err(SessionError::syntax(text));
             }
-            if cuts.windows(2).any(|w| w[0] >= w[1]) {
-                return Ok(sysmiss());
-            }
-            Ok(num(cuts.iter().filter(|&&c| x > c).count() as f64))
+            let numbers = vals.iter().map(StataValue::as_num);
+            let numbers = numbers.collect::<Result<Vec<_>, _>>()?;
+            Ok(StataValue::Numeric(value(&numbers)))
+        }
+        "chop" => {
+            arity(lower, vals, 2, 2)?;
+            let numbers = [vals[0].as_num()?, vals[1].as_num()?];
+            Ok(StataValue::Numeric(chop(&numbers)))
         }
         "fileexists" => {
             arity(lower, vals, 1, 1)?;
@@ -732,24 +648,61 @@ pub(crate) fn function_of_dates(name: &str, lower: &str) -> Option<(usize, NumFn
     (f.texts.0 == 0).then_some((f.numbers, f.value))
 }
 
-/// `strtoname(s, p)`: invalid characters become `_`, a leading digit is prefixed by `_` when
-/// `prefix`, and the result is truncated to 32 characters.
-#[must_use]
-pub fn strtoname(s: &str, prefix: bool) -> String {
-    let mut out: String = s
-        .chars()
-        .map(|c| {
-            if c.is_alphabetic() || c.is_ascii_digit() || c == '_' {
-                c
-            } else {
-                '_'
-            }
-        })
-        .collect();
-    if prefix && out.starts_with(|c: char| c.is_ascii_digit()) {
-        out.insert(0, '_');
+/// `reldif(x, y)`: 0 for two equal missing values.
+pub(crate) fn reldif(x: &[StataNum]) -> StataNum {
+    match (x[0], x[1]) {
+        (StataNum::Finite(x), StataNum::Finite(y)) => {
+            StataNum::from_f64((x - y).abs() / (y.abs() + 1.0))
+        }
+        (StataNum::Missing(a), StataNum::Missing(b)) if a == b => StataNum::Finite(0.0),
+        _ => StataNum::Missing(StataMissing::Dot),
     }
-    out.chars().take(32).collect()
+}
+
+/// Whether the cuts of `irecode()` and `recode()` rise. Equal cuts are fine (black-box), and a
+/// missing value is above every number.
+fn cuts_rise(cuts: &[StataNum]) -> bool {
+    let rise = |pair: &[StataNum]| cmp_stata_num(pair[0], pair[1]).is_le();
+    cuts.windows(2).all(rise)
+}
+
+/// `irecode(x, cut, ...)`: how many of the cuts are below `x`.
+pub(crate) fn irecode(numbers: &[StataNum]) -> StataNum {
+    match numbers {
+        [StataNum::Finite(x), cuts @ ..] if cuts_rise(cuts) => {
+            let below = cuts.iter().filter_map(|cut| cut.finite());
+            StataNum::Finite(below.filter(|cut| x > cut).count() as f64)
+        }
+        _ => StataNum::Missing(StataMissing::Dot),
+    }
+}
+
+/// `recode(x, cut, ...)`: the first cut that is not below `x`, or else the last one.
+pub(crate) fn recode(numbers: &[StataNum]) -> StataNum {
+    let [x, cuts @ .., last] = numbers else {
+        return StataNum::Missing(StataMissing::Dot);
+    };
+    if x.is_missing() {
+        return *x;
+    }
+    if !cuts_rise(&numbers[1..]) {
+        return StataNum::Missing(StataMissing::Dot);
+    }
+    let first = cuts.iter().find(|&&cut| cmp_stata_num(*x, cut).is_le());
+    *first.unwrap_or(last)
+}
+
+/// `chop(x, tolerance)`: the integer that is nearer to `x` than the tolerance, or else `x`.
+pub(crate) fn chop(numbers: &[StataNum]) -> StataNum {
+    match (numbers[0], numbers[1]) {
+        (StataNum::Finite(x), StataNum::Finite(tolerance)) if tolerance >= 0.0 => {
+            let integer = (x + 0.5).floor();
+            let near = (x - integer).abs() < tolerance;
+            StataNum::from_f64(if near { integer } else { x })
+        }
+        (missing @ StataNum::Missing(_), _) => missing,
+        _ => StataNum::Missing(StataMissing::Dot),
+    }
 }
 
 /// How many patterns `ustrregexra()` keeps compiled: enough for the calls nested in one expression.
@@ -827,35 +780,6 @@ fn icu_replacement(rep: &str) -> String {
                 }
             }
             other => out.push(other),
-        }
-    }
-    out
-}
-
-/// `subinword()`: replace the first `limit` blank-delimited words equal to `from`.
-fn subinword(s: &[u8], from: &[u8], to: &[u8], limit: usize) -> Vec<u8> {
-    if from.is_empty() || limit == 0 {
-        return s.to_vec();
-    }
-    let mut out = Vec::with_capacity(s.len());
-    let mut done = 0usize;
-    let mut i = 0usize;
-    while i < s.len() {
-        if s[i] == b' ' {
-            out.push(b' ');
-            i += 1;
-            continue;
-        }
-        let start = i;
-        while i < s.len() && s[i] != b' ' {
-            i += 1;
-        }
-        let word = &s[start..i];
-        if word == from && done < limit {
-            out.extend_from_slice(to);
-            done += 1;
-        } else {
-            out.extend_from_slice(word);
         }
     }
     out
@@ -979,8 +903,45 @@ fn uniform(session: &StataSession) -> Result<f64, SessionError> {
     crate::runtime::expr::checked_draw(session.rng_uniform())
 }
 
-fn normal(session: &StataSession) -> Result<f64, SessionError> {
-    crate::runtime::expr::checked_draw(session.rng_normal())
+impl random::Source for &StataSession {
+    type Error = SessionError;
+
+    fn uniform(&mut self) -> Result<f64, SessionError> {
+        uniform(self)
+    }
+
+    fn normal(&mut self) -> Result<f64, SessionError> {
+        crate::runtime::expr::checked_draw(self.rng_normal())
+    }
+}
+
+/// `rgamma(a, b)` and the like, or `None` when `name` is no such function.
+fn random_variate(
+    mut session: &StataSession,
+    name: &str,
+    vals: &[StataValue],
+) -> Option<Result<StataValue, SessionError>> {
+    let (least, most) = random::parameters(name)?;
+    let mut draw = || {
+        arity(name, vals, least, most)?;
+        let mut parameters = [f64::NAN; 3];
+        for (parameter, val) in parameters.iter_mut().zip(vals) {
+            *parameter = opt_num(val)?.unwrap_or(f64::NAN);
+        }
+        let mut x = [f64::NAN];
+        random::fill(name, &parameters[..vals.len()], &mut x, &mut session)?;
+        Ok(if x[0].is_nan() { sysmiss() } else { num(x[0]) })
+    };
+    Some(draw())
+}
+
+/// Whether the function `name`, in any letter case, draws random numbers.
+pub(crate) fn is_random_function(name: &str) -> bool {
+    let name = name.to_ascii_lowercase();
+    matches!(
+        name.as_str(),
+        "uniform" | "runiform" | "runiformint" | "rnormal"
+    ) || random::parameters(&name).is_some()
 }
 
 /// `runiformint(a, b)` (`None` when the range is empty).
@@ -1006,63 +967,6 @@ fn runiformint(session: &StataSession, a: f64, b: f64) -> Result<Option<f64>, Se
             return Ok(Some(a + r));
         }
     }
-}
-
-/// Gamma(shape, 1) variate (Marsaglia-Tsang; `shape < 1` boosted by `U^(1/shape)`).
-fn draw_gamma(session: &StataSession, shape: f64) -> Result<f64, SessionError> {
-    if shape < 1.0 {
-        let g = draw_gamma(session, shape + 1.0)?;
-        let u = uniform(session)?;
-        return Ok(g * u.powf(1.0 / shape));
-    }
-    let d = shape - 1.0 / 3.0;
-    let c = 1.0 / (9.0 * d).sqrt();
-    loop {
-        let x = normal(session)?;
-        let v = 1.0 + c * x;
-        if v <= 0.0 {
-            continue;
-        }
-        let v = v * v * v;
-        let u = uniform(session)?;
-        if u < 1.0 - 0.0331 * x.powi(4) || u.ln() < 0.5 * x * x + d * (1.0 - v + v.ln()) {
-            return Ok(d * v);
-        }
-    }
-}
-
-/// Poisson(lambda) variate (multiplication method; normal-gamma splitting for large means).
-fn draw_poisson(session: &StataSession, lambda: f64) -> Result<f64, SessionError> {
-    let mut lambda = lambda;
-    let mut count = 0.0;
-    // Split large means: Poisson(l) = n + Poisson(l - G) where G ~ Gamma(n) (Ahrens-Dieter).
-    while lambda > 30.0 {
-        let m = (0.875 * lambda).floor();
-        let g = draw_gamma(session, m)?;
-        if g > lambda {
-            // Binomial(m - 1, lambda / g) by direct counting.
-            let p = lambda / g;
-            let mut k = 0.0;
-            let mut i = 0.0;
-            while i < m - 1.0 {
-                if uniform(session)? < p {
-                    k += 1.0;
-                }
-                i += 1.0;
-            }
-            return Ok(count + k);
-        }
-        count += m;
-        lambda -= g;
-    }
-    let limit = (-lambda).exp();
-    let mut prod = uniform(session)?;
-    let mut k = 0.0;
-    while prod > limit {
-        prod *= uniform(session)?;
-        k += 1.0;
-    }
-    Ok(count + k)
 }
 
 #[cfg(test)]

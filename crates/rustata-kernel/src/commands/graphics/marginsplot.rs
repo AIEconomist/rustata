@@ -52,7 +52,7 @@ fn factor_part(part: &str) -> Option<(f64, String)> {
     let digits = lvl.trim_end_matches(|c: char| c.is_ascii_alphabetic());
     let level: f64 = digits.parse().ok()?;
     let suffix = &lvl[digits.len()..];
-    if !matches!(suffix, "" | "b" | "bn" | "o" | "ob" | "bo") || var.is_empty() {
+    if !matches!(suffix, "" | "b" | "bn" | "bno" | "o" | "ob" | "bo") || var.is_empty() {
         return None;
     }
     Some((level, var.to_string()))
@@ -64,24 +64,22 @@ fn level_label(session: &StataSession, var: &str, level: f64) -> String {
     label.unwrap_or_else(|| format!("{var}={raw}"))
 }
 
-/// The `at()` variables' value at each row of `r(at)`: `var -> [value per at point]`, keeping
-/// only variables set by `at()` values (`r(atstats#)` word `values`) in column order.
+/// The `at()` variables' value at each row of `r(at)`: `var -> [value per at point]`, those with a
+/// list of values (`r(atstats#)` word `values`) first, and in the order of the text of `at()`. The
+/// others tell several `at()` apart when they differ. Without any list the axis is `_at`.
 fn at_values(
     session: &StataSession,
     at: &StataMatrix,
     atstats: &[Vec<String>],
+    command: &str,
 ) -> Vec<(String, Vec<Option<f64>>)> {
     let mut out: Vec<(String, Vec<Option<f64>>)> = Vec::new();
+    let mut listed: Vec<String> = Vec::new();
     for c in 0..at.cols {
         let name = &at.col_stripes[c].1;
-        let is_values = |r: usize| {
-            atstats
-                .get(r)
-                .and_then(|w| w.get(c))
-                .is_none_or(|w| w == "values")
-        };
-        if !(0..at.rows).any(is_values) {
-            continue;
+        let is_values = |words: &Vec<String>| words.get(c).is_none_or(|w| w == "values");
+        if atstats.is_empty() || atstats.iter().any(is_values) {
+            listed.push(factor_part(name).map_or_else(|| name.clone(), |(_, var)| var));
         }
         match factor_part(name) {
             Some((level, var)) => {
@@ -111,6 +109,24 @@ fn at_values(
             }
         }
     }
+    let varies = |values: &[Option<f64>]| values.windows(2).any(|w| w[0] != w[1]);
+    out.retain(|(name, values)| {
+        !listed.is_empty() && (listed.contains(name) || varies(values.as_slice()))
+    });
+    // A variable may be called `at` too.
+    let is_word = |c: char| c.is_alphanumeric() || c == '_';
+    let list = command.match_indices("at").find_map(|(i, at)| {
+        let list = command[i + at.len()..].trim_start().strip_prefix('(')?;
+        (!command[..i].ends_with(is_word)).then_some(list)
+    });
+    let words = list.unwrap_or("").split(|c| !is_word(c));
+    let words: Vec<&str> = words.collect();
+    out.sort_by_key(|(name, _)| {
+        let short = |w: &&str| !w.is_empty() && name.starts_with(w);
+        let place = words.iter().position(|w| w == name);
+        let place = place.or_else(|| words.iter().position(short));
+        (!listed.contains(name), place.unwrap_or(words.len()))
+    });
     out
 }
 
@@ -164,32 +180,40 @@ fn read_margins(
     let (ll, ul, se_row) = (row_of("ll"), row_of("ul"), row_of("se"));
     let at = store.get_matrix("at");
     let atstats: Vec<Vec<String>> = (1..=at.map_or(0, |m| m.rows))
-        .map(|k| {
-            store
-                .get_macro(&format!("atstats{k}"))
-                .unwrap_or("")
-                .split_whitespace()
-                .map(str::to_string)
-                .collect()
-        })
+        .map_while(|k| store.get_macro(&format!("atstats{k}")))
+        .map(|words| words.split_whitespace().map(str::to_string).collect())
         .collect();
-    let at_vars = at
-        .map(|m| at_values(session, m, &atstats))
-        .unwrap_or_default();
+    let cmdline = store.get_macro("cmdline").unwrap_or("");
+    let at_vars = at.map(|m| at_values(session, m, &atstats, cmdline));
+    let at_vars = at_vars.unwrap_or_default();
     let mut out = Vec::new();
     // `dydx()` variables in order of appearance: one dimension value per variable.
     let mut derivs: Vec<String> = Vec::new();
     // Contrast/pairwise labels per variable in order of appearance (`r2vs1.g` -> 1, `r3vs1.g` -> 2).
     let mut contrast_levels: BTreeMap<String, Vec<String>> = BTreeMap::new();
     let is_contrast_cmd = matches!(store.get_macro("cmd"), Some("contrast" | "pwcompare"));
+    let is_derivative = store.get_macro("derivatives").is_some();
     for c in 0..b.cols {
         let Some(estimate) = cell(b, 0, c) else {
             continue;
         };
         let (eq, name) = &b.col_stripes[c];
+        let (mut eq, mut name) = (eq.as_str(), name.as_str());
+        // Black-box Stata 19.5: the base level of a factor variable has no effect to draw.
+        if is_derivative {
+            if matches!(eq, "" | "_") {
+                (eq, name) = (name, eq);
+            }
+            let level = eq
+                .split_once('.')
+                .and_then(|(level, _)| level.strip_suffix('b'));
+            if level.is_some_and(|level| level.parse::<f64>().is_ok()) {
+                continue;
+            }
+        }
         let mut dims = BTreeMap::new();
-        for part in name.split('#') {
-            if part == "_cons" {
+        for part in name.split(['#', '@']) {
+            if matches!(part, "" | "_" | "_cons") {
                 continue;
             }
             if let Some((k, var)) = factor_part(part) {
@@ -269,7 +293,7 @@ fn read_margins(
                 "_deriv".into(),
                 DimValue {
                     value: deriv_index(&mut derivs, eq),
-                    label: eq.clone(),
+                    label: eq.to_string(),
                 },
             );
         }
@@ -291,10 +315,10 @@ fn read_margins(
     Ok((out, at_vars.into_iter().map(|(v, _)| v).collect()))
 }
 
-/// Dimension names with more than one distinct value: the `at()` variables (in `r(at)` column
-/// order, or `"_at"` when `_at` varies via contrast/pwcompare without unpacked `at()` values),
-/// then the marginlist factors, then the derivative variable.
-fn varying_dims(margins: &[Margin], at_names: &[String]) -> Vec<String> {
+/// Dimension names with more than one distinct value: the `at()` variables (or `"_at"` when it
+/// varies without unpacked `at()` values), then the marginlist factors and the `over()` variables
+/// as `listed`, then the derivative variable.
+fn varying_dims(margins: &[Margin], at_names: &[String], listed: &str) -> Vec<String> {
     let mut names: Vec<String> = Vec::new();
     for m in margins {
         for k in m.dims.keys() {
@@ -303,6 +327,8 @@ fn varying_dims(margins: &[Margin], at_names: &[String]) -> Vec<String> {
             }
         }
     }
+    let listed: Vec<&str> = listed.split([' ', '#', '@', '.']).collect();
+    names.sort_by_key(|n| listed.iter().position(|l| l == n).unwrap_or(listed.len()));
     let varies = |k: &String| {
         let vals: Vec<f64> = margins
             .iter()
@@ -448,19 +474,7 @@ pub fn exec_marginsplot(session: &mut StataSession, rest: &str) -> Result<(), Se
             }
         } else if crate::estimation::result::is_level_option(n) {
             level = Some(crate::estimation::result::parse_level_option(arg)?);
-        } else if opt_is(n, "addplot", 3) {
-            let raw_ap = arg.unwrap_or("").trim();
-            if !raw_ap.is_empty() {
-                // Validate addplot twoway overlay syntax against dataset variables.
-                let (segments, _) = split_twoway(raw_ap)?;
-                for seg in segments {
-                    let s = seg.trim();
-                    if !s.is_empty() {
-                        validate_twoway_addplot_segment(session, s)?;
-                    }
-                }
-                gopts.ignored.push(opt.name.clone());
-            }
+        } else if gopts.take_addplot(&opt)? {
         } else if n == "by" {
             // Black-box Stata 19.5: `marginsplot, by(dimvar)` facets by that dimension
             // (suboptions like `by(dimvar, cols(1))` are r(198); use `byopts()` for layout).
@@ -489,7 +503,8 @@ pub fn exec_marginsplot(session: &mut StataSession, rest: &str) -> Result<(), Se
     // 19.5: `margins a#b; marginsplot, by(a)` facets by `a` and puts `b` on the x-axis; a single
     // dimension `margins a; marginsplot, by(a)` facets by `a` with no x-axis dimension; `_at`
     // and single-level dimensions such as `1.h` in `margins r.g#i.h` are valid explicit dims).
-    let mut dims = varying_dims(&margins, &at_names);
+    let listed = ["margins", "over"].map(|name| store.get_macro(name).unwrap_or(""));
+    let mut dims = varying_dims(&margins, &at_names, &listed.join(" "));
     let all_dims = all_present_dims(&margins, &at_names);
     let has_at = all_dims.iter().any(|d| d == "_at");
     let resolve = |name: &str, dims: &[String]| -> Result<String, SessionError> {
@@ -610,6 +625,13 @@ pub fn exec_marginsplot(session: &mut StataSession, rest: &str) -> Result<(), Se
             series.push(s);
         }
     }
+    // Black-box Stata 19.5: by value, the first dimension slowest, whatever the order in `r(b)`.
+    for keys in [&mut panels, &mut series] {
+        keys.sort_by(|a, b| {
+            let mut order = a.0.iter().zip(&b.0).map(|(x, y)| x.total_cmp(y));
+            order.find(|o| o.is_ne()).unwrap_or(Ordering::Equal)
+        });
+    }
     let x_of = |m: &Margin, idx: usize| -> f64 {
         match &x_name {
             Some(n) => m.dims.get(n).map_or(idx as f64 + 1.0, |d| d.value),
@@ -701,6 +723,9 @@ pub fn exec_marginsplot(session: &mut StataSession, rest: &str) -> Result<(), Se
                 if_expr: None,
                 in_range: None,
                 weight: None,
+                msize: String::new(),
+                mlabel: String::new(),
+                is_ts: false,
                 qualifier: String::new(),
                 sort_by: None,
                 bar_width: (shown == TwKind::Bar).then_some(0.8 / n_series.max(1) as f64),
@@ -760,7 +785,11 @@ pub fn exec_marginsplot(session: &mut StataSession, rest: &str) -> Result<(), Se
             .map(|s| format!(" of {}", s.trim()))
             .unwrap_or_default()
     } else {
-        format!(" of {}", derivs.join(", "))
+        derivs
+            .first()
+            .filter(|_| derivs.len() == 1)
+            .map(|d| format!(" of {d}"))
+            .unwrap_or_default()
     };
     let default_title = if draw_ci {
         format!("{title_word}{of} with {}% CIs", fmt_level(level_used))
@@ -772,13 +801,22 @@ pub fn exec_marginsplot(session: &mut StataSession, rest: &str) -> Result<(), Se
         .map(|s| s.split(',').next().unwrap_or("").trim().to_string())
         .filter(|s| !s.is_empty())
         .unwrap_or_else(|| "Linear prediction".to_string());
-    let value_title = if derivs.is_empty() {
-        predict
-    } else {
-        format!("Effects on {predict}")
+    let what = match title_word.starts_with("Contrasts") {
+        true => "Contrasts of ",
+        false if derivs.is_empty() => "",
+        false => "Effects on ",
+    };
+    let value_title = match predict.chars().next() {
+        Some(first) if !what.is_empty() && !predict.contains('(') => {
+            let rest = &predict[first.len_utf8()..];
+            format!("{what}{}{rest}", first.to_lowercase())
+        }
+        _ => format!("{what}{predict}"),
     };
     let dim_title = x_name.as_ref().map(|n| {
-        if n == "_deriv" {
+        if n == "_deriv" && derivs.len() > 1 {
+            "Effects with respect to".to_string()
+        } else if n == "_deriv" {
             String::new()
         } else {
             var_label(session, n)
@@ -789,27 +827,26 @@ pub fn exec_marginsplot(session: &mut StataSession, rest: &str) -> Result<(), Se
     } else {
         (dim_title, Some(value_title))
     };
-    let mut legend_opts = std::mem::take(&mut gopts.legend);
-    if legend_opts.order.is_none() {
-        legend_opts.order = Some(line_layers.iter().map(|i| i + 1).collect());
-        if line_layers.len() < 2 {
-            legend_opts.off = legend_opts.off || !legend_opts.on;
-        }
-    }
-    let (legend, legend_order) = resolve_legend(&legend_opts, &defaults);
-    gopts.legend = legend_opts;
+    let shown: Vec<usize> = line_layers.iter().map(|i| i + 1).collect();
+    let quiet = gopts.legend.order.is_none() && shown.len() < 2;
+    finish_layers(session, &mut spec, &mut gopts, defaults, shown, quiet)?;
     apply_graph_options(&mut spec, &gopts, default_x, default_y);
     if gopts.title.is_none() {
         spec.title = Some(default_title);
     }
-    spec.legend = legend;
-    spec.metadata
-        .insert("legend_order".into(), json!(legend_order));
-    spec.metadata
-        .insert("series_count".into(), json!(defaults.len()));
 
     // Factor and derivative x dimensions get one labelled tick per value.
-    if let Some(n) = &x_name {
+    if x_name.is_none() {
+        // Black-box Stata 19.5: the one tick of a margin that has no factor.
+        let all = derivs.is_empty() && store.get_macro("margins").is_none_or(str::is_empty);
+        let label = if all { "Overall" } else { "" }.to_string();
+        let ticks = if horizontal {
+            &mut spec.y_ticks
+        } else {
+            &mut spec.x_ticks
+        };
+        *ticks = vec![AxisTick { value: 1.0, label }];
+    } else if let Some(n) = &x_name {
         let is_factor = n == "_deriv"
             || margins
                 .iter()
@@ -877,7 +914,7 @@ fn same_key(a: &[f64], b: &[f64]) -> bool {
             .all(|(x, y)| x == y || (x.is_nan() && y.is_nan()))
 }
 
-fn layer_label(layer: &PlotLayer) -> String {
+pub(super) fn layer_label(layer: &PlotLayer) -> String {
     match layer {
         PlotLayer::Scatter { label, .. }
         | PlotLayer::Line { label, .. }

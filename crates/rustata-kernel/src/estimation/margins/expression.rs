@@ -98,14 +98,21 @@ impl Dual {
         }
     }
 
-    fn inverse(self) -> Self {
-        let v = 1.0 / self.v;
-        self.map(v, -v * v, 2.0 * v * v * v)
+    fn over(self, other: Self) -> Self {
+        let v = self.v / other.v;
+        let slope = |x: f64, y: f64| (x - v * y) / other.v;
+        let (a, b) = (slope(self.a, other.a), slope(self.b, other.b));
+        Self {
+            v: Self::constant(v).v,
+            a,
+            b,
+            ab: slope(self.ab, other.ab) - (a * other.b + b * other.a) / other.v,
+        }
     }
 
     fn power(self, exponent: Self) -> Self {
         let (x, k) = (self.v, exponent.v);
-        let v = x.powf(k);
+        let v = rustata_mata::vmath::power(x, k);
         if exponent.is_constant() {
             let slope = |factor: f64, k: f64| {
                 if factor == 0.0 {
@@ -451,7 +458,7 @@ impl MarginsExpression {
                     BinaryOp::Add => l.plus(r, 1.0),
                     BinaryOp::Sub => l.plus(r, -1.0),
                     BinaryOp::Mul => l.times(r),
-                    BinaryOp::Div => l.times(r.inverse()),
+                    BinaryOp::Div => l.over(r),
                     BinaryOp::Pow => l.power(r),
                 }
             }

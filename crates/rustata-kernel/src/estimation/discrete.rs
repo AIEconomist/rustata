@@ -33,6 +33,7 @@ use crate::estimation::ml_common::{
     is_ignorable_ml_option, kept_values, maximize, parse_iterate, parse_vce, put, put_macros,
     put_weight_macros, row_matrix, sandwich, sandwich_rows, screen_collinear, wald,
 };
+use crate::estimation::ml_constraints::{Restricted, is_constraints};
 use crate::estimation::predict::{
     add_prediction_variable, parse_predict_targets, predict_head_and_mask,
 };
@@ -407,6 +408,7 @@ struct CommonOpts {
     baseoutcome: Option<f64>,
     noconstant: bool,
     eform: bool,
+    constraints: Option<String>,
 }
 
 fn is_stata_missing_literal(s: &str) -> bool {
@@ -424,6 +426,7 @@ fn parse_common_opts(cmd: &str, opts_raw: &str) -> Result<CommonOpts, SessionErr
         baseoutcome: None,
         noconstant: false,
         eform: false,
+        constraints: None,
     };
     let is_mlogit = cmd == "mlogit";
     let mut saw_baseoutcome = false;
@@ -512,8 +515,9 @@ fn parse_common_opts(cmd: &str, opts_raw: &str) -> Result<CommonOpts, SessionErr
         } else if is_ignorable_ml_option(&lower)
             || lower == "nocoef"
             || abbrev(&lower, "notable", 5)
+            || !is_mlogit && is_constraints(&lower, arg, &mut out.constraints)?
         {
-        } else if abbrev(&lower, "constraints", 1)
+        } else if is_mlogit && abbrev(&lower, "constraints", 1)
             || abbrev(&lower, "collinear", 3)
             || lower == "from"
             || abbrev(&lower, "score", 3)
@@ -751,6 +755,14 @@ fn exec_ordered(
         b0[k + j] = link.quantile(cum / sw);
     }
     let cancel = session.cancel_token().clone();
+    let mut names = md.expanded.spec.stripes();
+    let kept: Vec<usize> = cols
+        .iter()
+        .copied()
+        .chain(names.len()..names.len() + ncut)
+        .collect();
+    names.extend((1..=ncut).map(|j| ("/".to_string(), format!("cut{j}"))));
+    let restricted = Restricted::read(session, cmd, opts.constraints.as_deref(), &names, &kept)?;
     let ll_0 = if opts.offset.is_some() {
         let null = OrderedProblem {
             link,
@@ -771,10 +783,16 @@ fn exec_ordered(
             .sum()
     };
     session.clear_estimation();
-    let fit = maximize(&problem, b0, opts.max_iter, &cancel)?;
+    let fit = match &restricted {
+        Some(r) => r.maximize(&problem, &b0, true, opts.max_iter, &cancel)?,
+        None => maximize(&problem, b0, opts.max_iter, &cancel)?,
+    };
     let p = k + ncut;
-    let v_oim = invert_sym(&fit.derivs.neg_h, p)
-        .ok_or_else(|| SessionError::runtime(430, "Hessian is not negative semidefinite"))?;
+    let v_oim = match &restricted {
+        Some(r) => r.inverse(&fit.derivs.neg_h)?,
+        None => invert_sym(&fit.derivs.neg_h, p)
+            .ok_or_else(|| SessionError::runtime(430, "Hessian is not negative semidefinite"))?,
+    };
     let n_eff = effective_n(&md.w, &rows, md.sample.weight_kind());
     let (v, n_clust) = match &vce {
         VceSpec::Oim => (v_oim.clone(), None),
@@ -1027,7 +1045,7 @@ fn exec_ordered(
             );
         }
     }
-    let result = EstimationResult {
+    let mut result = EstimationResult {
         cmd: cmd.to_string(),
         depvar: md.depvar.clone(),
         title: title.to_string(),
@@ -1051,6 +1069,9 @@ fn exec_ordered(
         ml_model: None,
         anova_state: None,
     };
+    if let Some(restricted) = restricted {
+        restricted.post(session, &mut result, (&fit.b, &v), &slope_idx);
+    }
     result.publish_to_session_at_level(session, opts.level)
 }
 

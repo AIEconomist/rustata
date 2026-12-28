@@ -1085,7 +1085,7 @@ fn invert_upper_tri(r_mat: &[f64], r: usize) -> Option<Vec<f64>> {
 }
 
 /// Relative QR residual cutoff for collinearity screening in `anova`: black-box Stata 19.5
-/// omits columns with `||r|| / ||x|| <= 1e-4` when the model contains any factor variable,
+/// omits columns with `||r|| / ||x|| <= 1e-4` when the model contains any factor or interaction,
 /// and `<= sqrt(1e-9) (~3.162e-5)` for pure-continuous models — cleanly omitting float-precision
 /// and rounded unit duplicates (`kg`/`lbs`, `pop`/`round(pop/1000)`, float shares summing to 1)
 /// while preserving well-defined polynomial terms (`c.year c.year#c.year`, whose centered relative
@@ -1093,7 +1093,7 @@ fn invert_upper_tri(r_mat: &[f64], r: usize) -> Option<Vec<f64>> {
 fn anova_collinear_tol(raw_cols: &[AnovaColMeta]) -> f64 {
     if raw_cols
         .iter()
-        .any(|c| c.levels.iter().any(Option::is_some))
+        .any(|c| c.levels.len() > 1 || c.levels.iter().any(Option::is_some))
     {
         1e-4
     } else {

@@ -22,6 +22,7 @@
 
 use std::borrow::Cow;
 
+use crate::commands::stats::resolve_varlist_as_listed;
 use crate::commands::{
     RowSelection, abbreviated_variable_index, eval_bound_slice_into_mask, extract_if_in,
     parse_options, resolve_varlist, split_options,
@@ -691,7 +692,7 @@ fn compile_summarize_plan(session: &StataSession, rest: &str) -> Option<Compiled
     if in_range.is_some() || varlist_raw.contains('.') {
         return None;
     }
-    let var_names = resolve_varlist(session.dataset(), &varlist_raw, true).ok()?;
+    let var_names = resolve_varlist_as_listed(session.dataset(), &varlist_raw, true).ok()?;
     let [single_var] = var_names.as_slice() else {
         return None;
     };
@@ -814,6 +815,7 @@ fn exec_compiled_plan(
             }
             CompiledPlan::Regress(plan) => {
                 exec_regress_plan(session, plan)?;
+                crate::estimation::sorts::count_sorts_of_regress(session);
             }
         }
         Ok(Flow::Normal)
@@ -1238,7 +1240,7 @@ fn extract_str_eq_sides(
 /// Returns `true` iff every identifier/call in `expr` binds ONLY to dataset schema (variable
 /// columns), numeric/string literals, `_n`, `_N`, `_pi`, `e(sample)`, or pure/RNG functions —
 /// NEVER `_rc`, Stata scalars, or `r()`/`e(<other>)`/`c()`/`s()` (which `BoundNumExpr::compile`
-/// would snapshot into a stale `Const`).
+/// would snapshot into a stale `Const`), nor a function that `version` changes.
 fn expr_is_schema_pure(expr: &Expr, ds: &StataDataset) -> bool {
     match expr {
         Expr::Num(_) | Expr::Str(_) => true,
@@ -1269,6 +1271,7 @@ fn expr_is_schema_pure(expr: &Expr, ds: &StataDataset) -> bool {
                 || name.eq_ignore_ascii_case("s")
                 || name.eq_ignore_ascii_case("c")
                 || name.eq_ignore_ascii_case("scalar")
+                || super::expr_ext::depends_on_version(name, args.len())
             {
                 return false;
             }

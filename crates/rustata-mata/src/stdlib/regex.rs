@@ -783,8 +783,15 @@ fn regex_match(c: &mut Call<'_>, unicode: bool) -> MataResult<MataValue> {
     let mut cache: Option<(Vec<u8>, Option<Regex>)> = None;
     for i in 0..shape.0 {
         for j in 0..shape.1 {
-            let subject = bcast(&s, i, j).as_bytes().to_vec();
-            let pat = bcast(&re, i, j).as_bytes().to_vec();
+            let part = |b: &[u8]| {
+                if unicode {
+                    b.to_vec()
+                } else {
+                    before_nul(b).to_vec()
+                }
+            };
+            let subject = part(bcast(&s, i, j).as_bytes());
+            let pat = part(bcast(&re, i, j).as_bytes());
             let hit = cache.take().filter(|(p, _)| *p == pat);
             let entry = match hit {
                 Some(entry) => entry,
@@ -899,17 +906,17 @@ fn regex_replace(c: &mut Call<'_>, unicode: bool, all: bool) -> MataResult<MataV
         if unicode {
             text_units(b)
         } else {
-            bytes_units(b)
+            bytes_units(before_nul(b))
         }
     };
     let Some(rx) = compile(&to_units(re.as_bytes()), unicode, icase)? else {
-        // An invalid pattern leaves `regexr()`'s subject unchanged and empties
+        // An invalid pattern leaves `regexr()`'s subject up to a zero byte and empties
         // `ustrregexr*()`'s.
         let out = s.try_map(|x| {
             if unicode {
                 MataString::new()
             } else {
-                x.clone()
+                MataString::from_bytes(before_nul(x.as_bytes()).to_vec())
             }
         })?;
         return Ok(MataValue::StringMatrix(out));

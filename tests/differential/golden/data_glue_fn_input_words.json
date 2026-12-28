@@ -1,0 +1,352 @@
+{
+  "schema_version": 1,
+  "case_id": "data_glue_fn_input_words",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(columns)": {
+        "kind": "float",
+        "value": 8.0
+      },
+      "scalar(format)": {
+        "kind": "string",
+        "value": "%8.0g %9s %9.0g %10.0g"
+      },
+      "scalar(label)": {
+        "kind": "string",
+        "value": "yn"
+      },
+      "scalar(rows)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(type)": {
+        "kind": "string",
+        "value": "byte str4 float double"
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": null,
+      "n_obs": 4,
+      "variables": [
+        {
+          "name": "a1",
+          "storage_type": {
+            "kind": "byte"
+          },
+          "label": null,
+          "display_format": "%8.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 4.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 10.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 11.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "a2",
+          "storage_type": {
+            "kind": "byte"
+          },
+          "label": null,
+          "display_format": "%8.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 5.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 20.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 21.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "a3",
+          "storage_type": {
+            "kind": "byte"
+          },
+          "label": null,
+          "display_format": "%8.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 6.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 30.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 31.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "name",
+          "storage_type": {
+            "kind": "str",
+            "width": 4
+          },
+          "label": null,
+          "display_format": "%9s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "Ann "
+            },
+            {
+              "kind": "str",
+              "value": "Bob"
+            },
+            {
+              "kind": "str",
+              "value": "q.r_"
+            },
+            {
+              "kind": "str",
+              "value": "end"
+            }
+          ]
+        },
+        {
+          "name": "answer",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": null,
+          "display_format": "%9.0g",
+          "value_label_name": "yn",
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "w08",
+          "storage_type": {
+            "kind": "double"
+          },
+          "label": null,
+          "display_format": "%10.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.5
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.5
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": ".a"
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "w9",
+          "storage_type": {
+            "kind": "double"
+          },
+          "label": null,
+          "display_format": "%10.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 100.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -7.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 8.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "w10",
+          "storage_type": {
+            "kind": "double"
+          },
+          "label": null,
+          "display_format": "%10.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 10000.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": ".z"
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3.0
+              }
+            }
+          ]
+        }
+      ],
+      "value_labels": {
+        "yn": {
+          "0": "no",
+          "1": "yes",
+          "2147483622": "refused"
+        }
+      },
+      "characteristics": [],
+      "sort_keys": [],
+      "unordered_tie_keys": null
+    },
+    "stdout": "\n           a1        a2        a3       name     answer         w08          w9         w10\n  1. 1 2 3 \"Ann Lee\" yes 1.5 1d2 1e4\n  2. 4 5 6 Bob no .5 -7 .z\n  3. 7 8 9 short\n'' cannot be read as a number\n  3. 7 8 9 \"bad\" maybe 1 2 3\n'maybe' cannot be read as a number\n  3. 7 8 x \"bad\" yes 1 2 3\n'x' cannot be read as a number\n  3. \"7\" 8 9 \"bad\" yes 1 2 3\n'7' cannot be read as a number\n  3. * a comment\n. 1, 2 3 \"bad\"\n',' cannot be read as a number\n  3. 10 20 30 'q' 1 2 3 extra words\n'q' cannot be read as a number\n  3. 10 20 30 q.r_s+t-u 1 .a 1.0X+3 . more\n  4. 11 21 31 end 0 1 2 3 // the word is no first one\n  5. end1 1 1 \"bad\" yes 1 2 3\n'end1' cannot be read as a number\n  5. end // of the rows\n",
+    "output_files": {},
+    "completed": true
+  }
+}

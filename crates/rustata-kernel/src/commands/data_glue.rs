@@ -23,6 +23,7 @@
 use statrs::distribution::{Binomial, Continuous, ContinuousCDF, DiscreteCDF, Normal, StudentsT};
 
 use crate::commands::result_tables::{self, CentileRow, CentileRows};
+use crate::commands::stats::resolve_varlist_as_listed;
 use crate::commands::vars_egen::lookup_value_label;
 use crate::commands::{
     eval_row_mask, extract_if_in, parse_options, resolve_varlist, split_options,
@@ -361,7 +362,8 @@ fn exec_centile(session: &mut StataSession, rest: &str) -> Result<(), SessionErr
     }
     let level = level_option(session, level_arg.as_deref())?;
     let alpha = 1.0 - level / 100.0;
-    let vars = numeric_vars(session, &front.varlist)?;
+    numeric_vars(session, &front.varlist)?;
+    let vars = resolve_varlist_as_listed(session.dataset(), &front.varlist, true)?;
     let z = norm_inv(1.0 - alpha / 2.0);
     let mut results: Vec<(f64, f64, f64)> = Vec::new();
     let mut n_last = 0usize;
@@ -371,6 +373,11 @@ fn exec_centile(session: &mut StataSession, rest: &str) -> Result<(), SessionErr
             .filter(|&row| front.mask[row])
             .filter_map(|row| finite_at(session, var, row))
             .collect();
+        if front.mask.contains(&true) {
+            session.inner_sort_of_kept(&front.mask, std::slice::from_ref(var));
+        } else {
+            session.inner_sort_by_names(std::slice::from_ref(var));
+        }
         xs.sort_by(f64::total_cmp);
         n_last = xs.len();
         results.clear();
@@ -514,6 +521,12 @@ fn exec_signrank(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
             diffs.push(a - b);
         }
     }
+    session.inner_sort_by_values(
+        |row| match (finite_at(session, var, row), rhs_values[row]) {
+            (Some(a), StataNum::Finite(b)) if front.mask[row] => StataNum::Finite((a - b).abs()),
+            _ => StataNum::Missing(StataMissing::Dot),
+        },
+    );
     let n = diffs.len();
     if want_exact == Some(true) && n > 2000 {
         let what = "number of observations must be <= 2,000 for exact option";
@@ -1260,16 +1273,11 @@ pub(crate) fn mean_one_percentile(sorted: &[(f64, f64)], p: f64, tolerance: f64)
 
 /// Stata `_pctile` cut points of `sorted` (ascending, with weights) at `pcts`. `weighted` tells
 /// whether the user gave a weight: all weights equal to 1 still take the weighted rule.
-pub(crate) fn pctile_cuts(
-    sorted: &[(f64, f64)],
-    pcts: &[f64],
-    altdef: bool,
-    weighted: bool,
-) -> Vec<f64> {
+pub(crate) fn pctile_cuts(sorted: &[(f64, f64)], pcts: &[f64], weighted: bool) -> Vec<f64> {
     if sorted.is_empty() {
         return vec![f64::NAN; pcts.len()];
     }
-    if weighted && !altdef {
+    if weighted {
         let total = sorted.iter().map(|p| p.1).sum();
         return pcts
             .iter()
@@ -1277,12 +1285,29 @@ pub(crate) fn pctile_cuts(
             .collect();
     }
     let xs: Vec<f64> = sorted.iter().map(|p| p.0).collect();
-    let rule = if altdef {
-        interpolated_centile
-    } else {
-        detail_percentile
-    };
-    pcts.iter().map(|&p| rule(&xs, p)).collect()
+    pcts.iter().map(|&p| detail_percentile(&xs, p)).collect()
+}
+
+/// The cut points of the option `altdef`: for each of `ks` the value at rank `k (n + 1) / of` of
+/// `sorted` (ascending, not empty), or between two values.
+pub(crate) fn altdef_cuts(
+    sorted: &[(f64, f64)],
+    ks: impl Iterator<Item = f64>,
+    of: f64,
+) -> Vec<f64> {
+    let n = sorted.len();
+    debug_assert!(n > 0, "a percentile of no values");
+    ks.map(|k| {
+        // Not by way of a percentage: rounded, it can miss the observation that the rank is.
+        let rank = k * (n as f64 + 1.0) / of;
+        let part = rank - rank.floor();
+        match rank as usize {
+            0 => sorted[0].0,
+            i if i >= n => sorted[n - 1].0,
+            i => (1.0 - part) * sorted[i - 1].0 + part * sorted[i].0,
+        }
+    })
+    .collect()
 }
 
 fn small_int_column(values: &[Option<i64>]) -> ColumnData {
@@ -1448,7 +1473,13 @@ fn exec_xtile(session: &mut StataSession, rest: &str) -> Result<(), SessionError
     if !has_sample {
         return Err(SessionError::runtime(2000, "no observations"));
     }
-    let cuts: Vec<f64> = if let Some(cv) = &cut_var_resolved {
+    session.inner_sort_by_values(|row| match in_sample(row) {
+        Some((x, _)) => StataNum::Finite(x),
+        None => StataNum::Missing(StataMissing::Dot),
+    });
+    let mut cuts: Vec<f64> = if let Some(cv) = &cut_var_resolved {
+        // Then by the cutpoints, and back.
+        session.skip_sort(2 * n_obs);
         let mut c: Vec<f64> = (0..n_obs)
             .filter_map(|row| finite_at(session, cv, row))
             .collect();
@@ -1457,11 +1488,20 @@ fn exec_xtile(session: &mut StataSession, rest: &str) -> Result<(), SessionError
     } else {
         let mut sorted: Vec<(f64, f64)> = (0..n_obs).filter_map(in_sample).collect();
         sorted.sort_by(|a, b| a.0.total_cmp(&b.0));
-        let pcts: Vec<f64> = (1..nq).map(|k| 100.0 * k as f64 / nq as f64).collect();
-        pctile_cuts(&sorted, &pcts, altdef, weights.is_some())
+        if altdef {
+            altdef_cuts(&sorted, (1..nq).map(|k| k as f64), nq as f64)
+        } else {
+            let pcts: Vec<f64> = (1..nq).map(|k| 100.0 * k as f64 / nq as f64).collect();
+            pctile_cuts(&sorted, &pcts, weights.is_some())
+        }
     };
+    // The group of `x` follows the last cut point below it. Between equal values an `altdef` cut
+    // point can lie one bit below its predecessor, so each takes the lowest of those behind it.
+    for i in (1..cuts.len()).rev() {
+        cuts[i - 1] = cuts[i - 1].min(cuts[i]);
+    }
     let cats: Vec<Option<i64>> = (0..n_obs)
-        .map(|row| in_sample(row).map(|(x, _)| 1 + cuts.iter().filter(|c| x > **c).count() as i64))
+        .map(|row| in_sample(row).map(|(x, _)| 1 + cuts.partition_point(|&c| x > c) as i64))
         .collect();
     let mut var = StataVariable::new(newvar, small_int_column(&cats));
     var.label = Some(match &cut_var {
@@ -1531,6 +1571,9 @@ fn exec_cumul(session: &mut StataSession, rest: &str) -> Result<(), SessionError
         };
         groups.entry(group_key(row)).or_default().push((row, x, w));
     }
+    let mut keys = by.clone();
+    keys.push(var.clone());
+    session.inner_sort_by_names(&keys);
     let mut out = PackedCol::filled_missing(n_obs);
     for members in groups.values_mut() {
         members.sort_by(|a, b| a.1.total_cmp(&b.1).then(a.0.cmp(&b.0)));

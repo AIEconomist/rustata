@@ -1,0 +1,120 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2e_m33_random_weight_parity",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(m31_0)": {
+        "kind": "string",
+        "value": "0| 0 0 0        39  .0032207         .        29         .  .2822197 next  .8853046"
+      },
+      "scalar(m31_1)": {
+        "kind": "string",
+        "value": "0| 0 0 0        33 -.0197387         .        29         .  .2822197 next  .2860418"
+      },
+      "scalar(m31_10)": {
+        "kind": "string",
+        "value": "0| 0        40         .         .        29         .  .2822197 next  .8853046"
+      },
+      "scalar(m31_11)": {
+        "kind": "string",
+        "value": "0| 0        40         .         .        29         .  .2822197 next  .8853046"
+      },
+      "scalar(m31_12)": {
+        "kind": "string",
+        "value": "0| 0         .         .         .        40         .  .1451989 next  .8853046"
+      },
+      "scalar(m31_13)": {
+        "kind": "string",
+        "value": "0| 0        40         .         .        29         .  .2822197 next  .8853046"
+      },
+      "scalar(m31_14)": {
+        "kind": "string",
+        "value": "0| 0        40         .         .        29         .  .2822197 next  .8853046"
+      },
+      "scalar(m31_15)": {
+        "kind": "string",
+        "value": "0| 0        40         .         .        29         .  .2822197 next  .8853046"
+      },
+      "scalar(m31_16)": {
+        "kind": "string",
+        "value": "0| 0        40         .         .        29         .  .2822197 next  .8853046"
+      },
+      "scalar(m31_17)": {
+        "kind": "string",
+        "value": "0| 0        69         .         .        29         .  .2822197 next  .8853046"
+      },
+      "scalar(m31_18)": {
+        "kind": "string",
+        "value": "0| 0         .         .         .        40         .  .2010406 next  .9238692"
+      },
+      "scalar(m31_19)": {
+        "kind": "string",
+        "value": "0| 0        40  .1047964         .        29         .  .2822197 next  .4855575"
+      },
+      "scalar(m31_2)": {
+        "kind": "string",
+        "value": "0| 0 0 0        39  .1063747         .        29         .  .2822197 next  .8853046"
+      },
+      "scalar(m31_20)": {
+        "kind": "string",
+        "value": "0| 0       124         .         .        29         .  .2822197 next  .8853046"
+      },
+      "scalar(m31_21)": {
+        "kind": "string",
+        "value": "0| 0       114         .         .        29         .  .2822197 next  .8853046"
+      },
+      "scalar(m31_22)": {
+        "kind": "string",
+        "value": "0| 0         .         .         .        34         .  .0439098 next  .6881662"
+      },
+      "scalar(m31_23)": {
+        "kind": "string",
+        "value": "0| 0 0        40  1.178689         .        29         .  .2822197 next  .6391668"
+      },
+      "scalar(m31_24)": {
+        "kind": "string",
+        "value": "0| 0 0        40  .7690943         .        29         .  .2822197 next  .5764305"
+      },
+      "scalar(m31_25)": {
+        "kind": "string",
+        "value": "0| 0 0 0 0 0 0         9  .1955194         .        29         .  .2822197 next  .7176479"
+      },
+      "scalar(m31_3)": {
+        "kind": "string",
+        "value": "0| 0        40  .1059778         .        29         .  .2822197 next  .8853046"
+      },
+      "scalar(m31_4)": {
+        "kind": "string",
+        "value": "0| 0        40  1.553608         .        29         .  .2822197 next  .8853046"
+      },
+      "scalar(m31_5)": {
+        "kind": "string",
+        "value": "0| 0         .         .         .        40         .   .153797 next  .8853046"
+      },
+      "scalar(m31_6)": {
+        "kind": "string",
+        "value": "0| 0        40         .         .        29         .  .2822197 next  .8853046"
+      },
+      "scalar(m31_7)": {
+        "kind": "string",
+        "value": "0| 0        40  .8069961         .        29         .  .2822197 next  .8853046"
+      },
+      "scalar(m31_8)": {
+        "kind": "string",
+        "value": "0| 0        40         .         .        29         .  .2822197 next  .8853046"
+      },
+      "scalar(m31_9)": {
+        "kind": "string",
+        "value": "0| 0        40         .         .        29         .  .2822197 next  .8853046"
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 60.\n(5 missing values generated)\n. program define m19_ri, rclass\n  1.     return add\n  2.     matrix X = return(b)\n  3.     return scalar inner = X[1, 2] + return(s)\n  4. end\n",
+    "output_files": {},
+    "completed": true
+  }
+}

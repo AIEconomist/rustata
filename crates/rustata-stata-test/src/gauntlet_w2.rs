@@ -293,9 +293,9 @@ pub struct GauntletSlot {
     /// depends on `set sortseed` (exact ties in input data broken randomly by Stata's unstable
     /// `sort` / Mata `order()`). When set, the harness captures Stata under BOTH the default
     /// `sortseed` and `alternate_sortseed`, verifies that Stata itself genuinely differs across
-    /// those two `sortseed`s on any affected observable, and requires Rustata (which uses a
-    /// deterministic stable sort) to match one of Stata's exact `sortseed` realizations at full
-    /// `rtol` / `atol` precision (zero tolerance loosening).
+    /// those two `sortseed`s on any affected observable, and requires Rustata to match one of
+    /// Stata's exact `sortseed` realizations at full `rtol` / `atol` precision (zero tolerance
+    /// loosening).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sortseed_invariance: Option<SortseedInvariance>,
 }

@@ -15,7 +15,8 @@ use crate::dataset::{StataNum, StataValue};
 use crate::estimation::factor::FittedDesignSpec;
 use crate::estimation::pair_sums::{PairSums, WeightOrder};
 use crate::estimation::result::{EstimationResult, PredictionLink};
-use crate::estimation::sample::{SampleRoleSpec, WeightKind, build_estimation_sample};
+use crate::estimation::sample::{SampleRoleSpec, WeightKind, build_sample_twice};
+use crate::session::inner_sorts::sort_keys;
 use crate::session::{MatrixCell, SessionError, StataMatrix, StataScalar, StataSession};
 
 fn row_matrix(
@@ -373,7 +374,7 @@ fn exec_mean_or_total(
         required_any_type_vars.push(cv.clone());
     }
 
-    let sample = build_estimation_sample(
+    let sample = build_sample_twice(
         session,
         &SampleRoleSpec {
             if_expr,
@@ -382,10 +383,20 @@ fn exec_mean_or_total(
             required_any_type_vars,
             weight: weight.clone(),
         },
+        &[],
     )?;
     let rows = sample.kept_rows().to_vec();
     if rows.is_empty() {
         return Err(SessionError::runtime(2000, "no observations"));
+    }
+    session.inner_sort_by_names(&over_vars);
+    if let MeanVce::Cluster(cluster) = &vce_spec {
+        // By the clusters, and from there back to the groups.
+        let names = std::iter::once(cluster).chain(&over_vars);
+        let keys = names.filter_map(|name| session.dataset().variable(name).cloned());
+        let keys = sort_keys(session.dataset().n_obs(), keys);
+        let groups: Vec<usize> = (1..=over_vars.len()).collect();
+        session.inner_sorts_in_turn(keys, &[&[0], &groups]);
     }
 
     let k = vars.len();
@@ -1223,7 +1234,8 @@ fn exec_proportion_inner(session: &mut StataSession, rest: &str) -> Result<(), S
         required_any_type_vars,
         weight: weight.clone(),
     };
-    let sample = build_estimation_sample(session, &spec)?;
+    let categories: Vec<&String> = vars.iter().chain(&over_vars).collect();
+    let sample = build_sample_twice(session, &spec, &categories)?;
     let rows = sample.kept_rows().to_vec();
     let n_rows = rows.len();
     if n_rows == 0 {

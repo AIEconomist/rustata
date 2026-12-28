@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "case_id": "data_glue_fn_destring_zero_bytes",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(notes)": {
+        "kind": "string",
+        "value": "[12 34 Character removed was: x] [12 34 Characters removed were:] [12 34 Character removed was: x] [12 34 Characters removed were:] [12 34 Character removed was: x] [12 34 Bytes removed were:] [12 34 Character removed was: x] [12 50 Characters removed were:] [.12 .5 Character removed was: %] [.12 .5 Character removed was: %] [12 50 Characters removed were:] [12 50 Characters removed were:] [12 50 Bytes removed were:] [12 50 Characters removed were:] [12 34 Characters removed were:] [12 34 Characters removed were:] [12 34 Characters removed were:] [12 34 Character removed was: illegal Unicode] [12 34 Character removed was: illegal Unicode] [12 34 Bytes removed were:] [12 34 Characters removed were:] [refused] [.12 .5 Character removed was: %] [.12 .5 Characters removed were: x %] [refused] [refused] [refused] [12 . Character removed was: x] [refused] [refused] [refused] [refused] [refused] [refused] [12 7 Characters removed were: a b] [12 1 Character removed was: x] [12 1 Characters removed were:] [12 1 Character removed was: x] [12 1 Character removed was: illegal Unicode] [12 1 Characters removed were: é x illegal Unicode] [12 1 Bytes removed were: \\xc3 \\xa9] [12 1 Character removed was: x] [12 12 Character removed was: space] [12 12 Byte removed was: space] [12 . Characters removed were:] [12 12 Character removed was: ,] [12 12 Byte removed was: ,] [12 . Characters removed were:] [12 12 Characters removed were: , space a] [12 12 Bytes removed were: , space a] [12 . Characters removed were:] [12 12 Character removed was: e] [12 12 Byte removed was: e] [12 100 Characters removed were:] "
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": null,
+      "n_obs": 3,
+      "variables": [
+        {
+          "name": "s",
+          "storage_type": {
+            "kind": "str_l"
+          },
+          "label": null,
+          "display_format": "%9s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str_l_text",
+              "value": "12"
+            },
+            {
+              "kind": "str_l_text",
+              "value": "1e2"
+            },
+            {
+              "kind": "str_l_text",
+              "value": "3"
+            }
+          ]
+        }
+      ],
+      "value_labels": {},
+      "characteristics": [],
+      "sort_keys": [],
+      "unordered_tie_keys": null
+    },
+    "stdout": "Number of observations (_N) was 0, now 3.\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\nvariable d not found\nvariable d not found\nvariable d not found\nvariable d not found\n(1 real change made)\n(1 real change made)\nvariable d not found\nvariable d not found\nvariable d not found\nvariable d not found\nvariable d not found\nvariable d not found\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n",
+    "output_files": {},
+    "completed": true
+  }
+}

@@ -13,6 +13,7 @@ use statrs::function::beta::beta_reg;
 use crate::byte_text::display_text;
 use crate::commands::inspect::{abbreviated_name, first_columns, fit_cell};
 use crate::commands::result_tables::{self, OnewayRow};
+use crate::commands::stats::resolve_varlist_as_listed;
 use crate::commands::vars_egen::{label_key, lookup_value_label};
 use crate::commands::{
     eval_row_mask, extract_if_in, parse_options, resolve_varlist, resolve_varlist_repeats,
@@ -20,6 +21,7 @@ use crate::commands::{
 };
 use crate::dataset::{StataNum, StataStorageType, StataValue};
 use crate::estimation::ml_common::f_tail;
+use crate::estimation::ols_direct::exec_regress;
 use crate::estimation::sample::{WeightKind, extract_weight_clause};
 use crate::runtime::expr::{eval_expr, eval_scalar_expr, parse_expr};
 use crate::runtime::expr_ext::{format_display_padded, ln_dbinom_loader};
@@ -330,6 +332,7 @@ pub fn exec_ranksum(session: &mut StataSession, rest: &str) -> Result<(), Sessio
         let what = "number of observations must be <= 1,000 for exact option";
         return Err(SessionError::runtime(459, what));
     }
+    session.inner_sort_of_kept(&mask, std::slice::from_ref(&var_name));
     let vals: Vec<f64> = obs.iter().map(|(x, _)| *x).collect();
     let (ranks, ties) = midranks(&vals);
     let first: Vec<bool> = obs.iter().map(|(_, g)| *g == groups[0]).collect();
@@ -1877,7 +1880,7 @@ pub fn exec_ci(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
             .map(|v| v.name.clone())
             .collect::<Vec<_>>()
     } else {
-        resolve_varlist(session.dataset(), var_raw.trim(), false)?
+        resolve_varlist_as_listed(session.dataset(), var_raw.trim(), false)?
     };
     let mask = eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
     let w_ast = weight.as_ref().map(|w| parse_expr(&w.expr)).transpose()?;
@@ -2166,7 +2169,7 @@ pub fn exec_ameans(session: &mut StataSession, rest: &str) -> Result<(), Session
             .map(|v| v.name.clone())
             .collect::<Vec<_>>()
     } else {
-        resolve_varlist(session.dataset(), var_raw.trim(), false)?
+        resolve_varlist_as_listed(session.dataset(), var_raw.trim(), false)?
     };
     let mask = eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
     let n_obs = session.dataset().n_obs();
@@ -2513,7 +2516,7 @@ pub fn exec_swilk(session: &mut StataSession, rest: &str) -> Result<(), SessionE
         }
     }
     let (var_raw, if_expr, in_range) = extract_if_in(main)?;
-    let vars = resolve_varlist(session.dataset(), var_raw.trim(), false)?;
+    let vars = resolve_varlist_as_listed(session.dataset(), var_raw.trim(), false)?;
     let mask = eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
     let n_obs = session.dataset().n_obs();
 
@@ -2869,6 +2872,7 @@ pub fn exec_oneway(session: &mut StataSession, rest: &str) -> Result<(), Session
             "oneway requires a response variable and a factor variable",
         ));
     };
+    let before = session.rng_state();
     let mask = eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
     let w_ast = weight.as_ref().map(|w| parse_expr(&w.expr)).transpose()?;
     let is_fw = matches!(weight.as_ref().map(|w| w.kind), Some(WeightKind::Frequency));
@@ -2929,6 +2933,7 @@ pub fn exec_oneway(session: &mut StataSession, rest: &str) -> Result<(), Session
         raw_n += 1;
         sum_w += w;
     }
+    crate::estimation::sample::refuse_random_sample(session, &before, "oneway")?;
     let n_eff = if is_fw { sum_w } else { raw_n as f64 };
     let k = groups.len();
     if k < 2 || n_eff <= k as f64 {
@@ -3244,206 +3249,161 @@ pub fn exec_signtest(session: &mut StataSession, rest: &str) -> Result<(), Sessi
 // pcorr — Partial and semipartial correlation coefficients
 // =============================================================================================
 
-/// Execute `pcorr depvar varlist [if] [in] [aw|fw]`.
+/// Execute `pcorr depvar varlist [if] [in] [aw|fw]`: arithmetic on the `regress` of the same list,
+/// which stays in `e()`. An error clears `r()`, like the command itself.
 pub fn exec_pcorr(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
-    let (main, opts) = split_options(rest);
-    if !opts.trim().is_empty() {
-        return Err(SessionError::runtime(101, "options not allowed on pcorr"));
-    }
-    let (body, weight) = extract_weight_clause(main)?;
-    let (var_raw, if_expr, in_range) = extract_if_in(&body)?;
-    let vars = resolve_varlist(session.dataset(), var_raw.trim(), false)?;
-    if vars.len() < 2 {
-        return Err(SessionError::runtime(
-            102,
-            "pcorr requires at least 2 variables",
-        ));
-    }
-    let y_var = &vars[0];
-    let x_vars = &vars[1..];
-    let k = x_vars.len();
-    let mask = eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
-    let w_ast = weight.as_ref().map(|w| parse_expr(&w.expr)).transpose()?;
-    let is_fw = matches!(weight.as_ref().map(|w| w.kind), Some(WeightKind::Frequency));
-    let n_obs = session.dataset().n_obs();
+    let shown = session.output_enabled();
+    session.set_output_enabled(false);
+    let fitted = regress_for_pcorr(session, rest);
+    session.set_output_enabled(shown);
+    session.r_returns_mut().clear();
+    fitted?;
 
-    let mut ys = Vec::new();
-    let mut xs: Vec<Vec<f64>> = Vec::new();
-    let mut ws = Vec::new();
-    for (row, &on) in mask.iter().enumerate().take(n_obs) {
-        if !on {
-            continue;
-        }
-        let Some(y) = read_numeric(session, y_var, row)? else {
-            continue;
-        };
-        let mut xrow = Vec::with_capacity(k + 1);
-        let mut ok = true;
-        for xv in x_vars {
-            match read_numeric(session, xv, row)? {
-                Some(v) => xrow.push(v),
-                None => {
-                    ok = false;
-                    break;
-                }
-            }
-        }
-        if !ok {
-            continue;
-        }
-        let w = if let Some(ast) = &w_ast {
-            match eval_expr(ast, session, Some(row))? {
-                StataValue::Numeric(StataNum::Finite(v)) if v > 0.0 => v,
-                _ => continue,
-            }
-        } else {
-            1.0
-        };
-        xrow.push(1.0);
-        ys.push(y);
-        xs.push(xrow);
-        ws.push(w);
-    }
-    let n_rows = ys.len();
-    let w_sum: f64 = ws.iter().sum();
-    let n_eff = if is_fw { w_sum } else { n_rows as f64 };
-    let w_scale = if weight.is_some() && !is_fw {
-        n_rows as f64 / w_sum
-    } else {
-        1.0
+    let e = session.e_returns();
+    let scalar = |name: &str| e_number(session, name).unwrap_or(f64::NAN);
+    let (n, df, r2) = (scalar("N"), scalar("df_r"), scalar("r2"));
+    let (Some(b), Some(v)) = (e.get_matrix("b"), e.get_matrix("V")) else {
+        return Err(SessionError::runtime(301, "last estimates not found"));
     };
-    let eff_w: Vec<f64> = ws.iter().map(|&w| w * w_scale).collect();
-
-    // Screen out exact and near-collinear regressors using the exact same centered pivoted
-    // collinearity sweep as plain `regress` so `pcorr` omits the same regressor(s) as Stata.
-    let candidates: Vec<usize> = (0..k).collect();
-    let col_vecs: Vec<Vec<f64>> = (0..k)
-        .map(|j| xs.iter().map(|row| row[j]).collect())
+    let cell = |m: &StataMatrix, at: usize| match m.values[at] {
+        MatrixCell::Finite(v) => v,
+        MatrixCell::Missing(_) => f64::NAN,
+    };
+    // Like Stata's `test`, no number for a term with `V[j, j] / s^2` up to 1e-19.
+    let smallest = 1e-19 * scalar("rmse").powi(2);
+    let t = |j: usize| match cell(v, j * (b.cols + 1)) {
+        variance if variance > smallest => cell(b, j) / variance.sqrt(),
+        _ => f64::NAN,
+    };
+    let k = b.cols - 1;
+    // A collinear regressor stands here without the mark that it has in `e(b)`. If it is the
+    // repetition of another one, it has its numbers.
+    let names: Vec<String> = (b.col_stripes[..k].iter())
+        .map(|(_, name)| without_omission_marks(name))
         .collect();
-    let cand_slices: Vec<&[f64]> = col_vecs.iter().map(Vec::as_slice).collect();
-    let cancel = crate::session::CancelToken::new();
-    let (mut kept_indices, _) =
-        crate::estimation::ols_direct::pivoted_collinearity_sweep_with_threads(
-            &candidates,
-            &cand_slices,
-            Some(&eff_w),
-            true,
-            1,
-            &cancel,
-        )?;
-    kept_indices.sort_unstable();
-    let k_kept = kept_indices.len();
-    let df = n_eff - (k_kept + 1) as f64;
-    if k_kept == 0 || df <= 0.0 {
-        return Err(SessionError::runtime(2001, "insufficient observations"));
-    }
-
-    // Center each kept regressor by its weighted mean before solving normal equations
-    // for translation invariance and exact numerical stability.
-    let x_means: Vec<f64> = kept_indices
-        .iter()
-        .map(|&j| {
-            col_vecs[j]
-                .iter()
-                .zip(&eff_w)
-                .map(|(&v, &w)| w * v)
-                .sum::<f64>()
-                / n_eff
-        })
-        .collect();
-    let ybar: f64 = ys.iter().zip(&eff_w).map(|(y, w)| y * w).sum::<f64>() / n_eff;
-    let p = k_kept;
-    let mut xtx = vec![0.0; p * p];
-    let mut xty = vec![0.0; p];
-    let mut tss = 0.0;
-    for i in 0..n_rows {
-        let wi = eff_w[i];
-        let dy = ys[i] - ybar;
-        tss += wi * dy * dy;
-        let dx: Vec<f64> = kept_indices
-            .iter()
-            .enumerate()
-            .map(|(pos, &j)| xs[i][j] - x_means[pos])
-            .collect();
-        for a in 0..p {
-            xty[a] += wi * dx[a] * dy;
-            for b in 0..p {
-                xtx[a * p + b] += wi * dx[a] * dx[b];
-            }
-        }
-    }
-    let inv = crate::estimation::ml_common::invert(&xtx, p)
-        .ok_or_else(|| SessionError::runtime(498, "collinear variables in pcorr"))?;
-    let mut beta = vec![0.0; p];
-    for r in 0..p {
-        for c in 0..p {
-            beta[r] += inv[r * p + c] * xty[c];
-        }
-    }
-    let mut rss = 0.0;
-    for i in 0..n_rows {
-        let wi = eff_w[i];
-        let mut dy_hat = 0.0;
-        for (pos, &j) in kept_indices.iter().enumerate() {
-            dy_hat += (xs[i][j] - x_means[pos]) * beta[pos];
-        }
-        let e = (ys[i] - ybar) - dy_hat;
-        rss += wi * e * e;
-    }
-    let s2 = rss / df;
-    let r2 = if tss > 0.0 { 1.0 - rss / tss } else { 0.0 };
-
-    let mut p_corr = vec![MatrixCell::Missing(StataMissing::Dot); k];
-    let mut sp_corr = vec![MatrixCell::Missing(StataMissing::Dot); k];
-    let row_stripes: Vec<(String, String)> = x_vars
-        .iter()
+    let rows: Vec<(String, String)> = (names.iter())
         .map(|name| (String::new(), name.clone()))
         .collect();
-    for (pos, &orig_j) in kept_indices.iter().enumerate() {
-        let se = (s2 * inv[pos * p + pos]).sqrt();
-        let t = beta[pos] / se;
-        let pc = t / (t * t + df).sqrt();
-        let sp = t * ((1.0 - r2).max(0.0) / df).sqrt();
-        if pc.is_finite() {
-            p_corr[orig_j] = MatrixCell::Finite(pc);
-        }
-        if sp.is_finite() {
-            sp_corr[orig_j] = MatrixCell::Finite(sp);
-        }
-    }
+    let column = |title: &str, of: &dyn Fn(f64) -> f64| {
+        let cells = (names.iter())
+            .map(|name| {
+                let first = names.iter().position(|other| other == name);
+                (first.map(|j| of(t(j))).filter(|v| v.is_finite()))
+                    .map_or(MatrixCell::Missing(StataMissing::Dot), MatrixCell::Finite)
+            })
+            .collect();
+        let title = vec![(String::new(), title.to_string())];
+        StataMatrix::new(k, 1, rows.clone(), title, cells)
+    };
+    let partial = column("Partial Correlation", &|t| t / (t * t + df).sqrt());
+    let semipartial = column("Semipartial Correlation", &|t| {
+        t * ((1.0 - r2).max(0.0) / df).sqrt()
+    });
+    let y_var = e.get_macro("depvar").unwrap_or_default().to_string();
 
-    session.r_returns_mut().clear();
-    set_r_num(session, "N", n_eff);
+    set_r_num(session, "N", n);
     set_r_num(session, "df", df);
-    session.r_returns_mut().set_matrix(
-        "p_corr",
-        StataMatrix::new(
-            k,
-            1,
-            row_stripes.clone(),
-            vec![(String::new(), "Partial Correlation".to_string())],
-            p_corr,
-        ),
-    );
-    session.r_returns_mut().set_matrix(
-        "sp_corr",
-        StataMatrix::new(
-            k,
-            1,
-            row_stripes,
-            vec![(String::new(), "Semipartial Correlation".to_string())],
-            sp_corr,
-        ),
-    );
+    let r = session.r_returns_mut();
+    r.set_matrix("p_corr", partial);
+    r.set_matrix("sp_corr", semipartial);
     session.write_output_line(&format!(
-        "Partial and semipartial correlations of {y_var} (N = {n_eff:.0}, df = {df:.0})"
+        "Partial and semipartial correlations of {y_var} (N = {n:.0}, df = {df:.0})"
     ));
     Ok(())
+}
+
+/// A term of `e(b)` as it was before its omission: `2.g` for `2o.g`, `L.x` for `oL.x`. Terms with a
+/// base level stay.
+fn without_omission_marks(term: &str) -> String {
+    let parts = || {
+        term.split('#')
+            .map(|part| part.split_once('.').unwrap_or(("", part)))
+    };
+    if parts().any(|(operator, _)| operator.ends_with('b')) {
+        return term.to_string();
+    }
+    let plain = parts().map(|(operator, name)| match operator.replace('o', "") {
+        none if none.is_empty() => name.to_string(),
+        operator => format!("{operator}.{name}"),
+    });
+    plain.collect::<Vec<_>>().join("#")
+}
+
+/// The regression behind `pcorr`. Black-box Stata 19.5: it stops with r(102) if that has an
+/// `e(rank)` below 3, so also for a constant `depvar`, an exact fit and `yr yr2`.
+fn regress_for_pcorr(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
+    let main = split_options(rest).0;
+    if main.len() < rest.len() {
+        return Err(SessionError::runtime(101, "options not allowed"));
+    }
+    let (body, weight) = extract_weight_clause(main)?;
+    if let Some(w) = &weight
+        && matches!(w.kind, WeightKind::Importance | WeightKind::Probability)
+    {
+        let kind = w.kind.stata_name();
+        return Err(SessionError::runtime(101, format!("{kind}s not allowed")));
+    }
+    let varlist = extract_if_in(&body)?.0;
+    let too_few = || SessionError::runtime(102, "too few variables specified");
+    if varlist.trim().is_empty() {
+        return Err(SessionError::runtime(100, "varlist required"));
+    }
+    if resolve_varlist(session.dataset(), varlist.trim(), false).is_ok_and(|vars| vars.len() < 2) {
+        return Err(too_few());
+    }
+    // Such a term keeps its mark in the rows, and `e(b)` does not tell it from an omission.
+    let typed = varlist.to_lowercase();
+    let mut words = typed.split(|c: char| !(c.is_alphanumeric() || c == '_' || c == '.'));
+    let omits = |word: &str| word.split_once('.').is_some_and(|w| w.0.contains('o'));
+    if typed.contains("o(") || words.any(omits) {
+        return Err(SessionError::not_implemented("pcorr with the operator o."));
+    }
+    // Weights that are refused leave the old results.
+    let before = weight.map(|_| session.estimation_snapshot());
+    if let Err(error) = exec_regress(session, main) {
+        if let (401 | 402, Some(before)) = (error.rc(), before) {
+            session.restore_estimation_snapshot(before);
+        }
+        return Err(error);
+    }
+    if e_number(session, "rank").is_some_and(|rank| rank >= 3.0) {
+        Ok(())
+    } else {
+        Err(too_few())
+    }
+}
+
+fn e_number(session: &StataSession, name: &str) -> Option<f64> {
+    match session.e_returns().get_scalar(name) {
+        Some(StataScalar::Float(value)) => Some(*value),
+        _ => None,
+    }
 }
 
 #[cfg(test)]
 mod exact_tests {
     use super::exact_two_by_k;
+
+    /// A typed `o.` would stay in the names of the rows.
+    #[test]
+    fn pcorr_refuses_typed_omissions() {
+        let mut s = crate::session::StataSession::new(std::env::temp_dir());
+        let data = "set obs 40\ngen t = _n\ntsset t\ngen o = mod(_n, 3)\ngen u = sin(_n)\n\
+                    gen y = cos(_n * _n)\ngen str8 co = \"Co. A\"";
+        s.eval(data).expect("data");
+        for (list, refused) in [
+            ("o.u u t", true),
+            ("u co.t o", true),
+            ("(O.u t) o", true),
+            ("io(1 2).o u", true),
+            ("u oL.u t", true),
+            ("i.o u L.t if co == \"Co. A\"", false),
+            ("ib(none).o c.o#c.u u", false),
+        ] {
+            let rc = s.eval(&format!("pcorr y {list}")).err().map(|e| e.rc());
+            assert_eq!(rc, refused.then_some(199), "{list}");
+        }
+    }
 
     /// Groups with very many observations are computed or refused at once, not gone through pair
     /// by pair.

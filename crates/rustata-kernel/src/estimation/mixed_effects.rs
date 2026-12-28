@@ -265,15 +265,19 @@ fn init_tree_adapt_from_laplace(
 }
 
 use crate::commands::{InRange, extract_if_in, split_options};
-use crate::dataset::StataNum;
 use crate::dataset::ts_ops::{materialize_ts_columns, with_ts_columns};
+use crate::dataset::{StataDataset, StataNum};
 use crate::estimation::VceOptionBuilder;
+use crate::estimation::censor_limits::{
+    CensorLimits, LimitOption, TobitCensor, infeasible, outcome_range,
+};
 use crate::estimation::count_censored::{
     nb1_obs_derivs, nb2_obs_derivs, resolve_ml_vce, validate_ml_vce, wald_model_test,
 };
 use crate::estimation::factor::{
-    FittedColumnSpec, FittedComponent, FittedDesignSpec, LevelTag, UnseenLevelPolicy,
-    expand_design_matrix, expand_plain_wildcards, parse_factor_varlist,
+    FactorAtom, FittedColumnSpec, FittedComponent, FittedDesignSpec, InteractionTerm, LevelTag,
+    ParsedTermList, UnseenLevelPolicy, expand_design_matrix, expand_plain_wildcards,
+    parse_factor_varlist,
 };
 use crate::estimation::fixreg_bridge::extract_numeric_vec;
 use crate::estimation::heavy_math::{
@@ -299,6 +303,7 @@ use crate::estimation::sample::{
     extract_weight_clause_with_default,
 };
 use crate::estimation::selection_multi::MlTolerances;
+use crate::estimation::zero_inflated::{main_levels, named_base};
 use crate::runtime::ado_loader::{OptionToken, split_option_tokens};
 use crate::session::{
     MatrixCell, SessionError, StataMatrix, StataMissing, StataScalar, StataSession,
@@ -1820,7 +1825,7 @@ fn solve_identity_rows(l: &[f64], dim: usize, x: &mut [f64]) {
 }
 
 /// Exact lower-triangular Cholesky factorization `A = L L'` (`dim x dim`), returning `None` if not SPD.
-fn cholesky_lower(a: &[f64], dim: usize) -> Option<Vec<f64>> {
+pub(super) fn cholesky_lower(a: &[f64], dim: usize) -> Option<Vec<f64>> {
     let mut l = vec![0.0; dim * dim];
     if dim >= WIDE_MIN {
         let mut u = vec![0.0; dim * dim];
@@ -7048,8 +7053,15 @@ impl MeFamily {
 }
 
 /// Below this logarithm of its dispersion a negative binomial model is the Poisson model. Without
-/// overdispersion in the data the estimate would otherwise go down without end.
-const LEAST_LN_DISPERSION: f64 = -18.0;
+/// overdispersion in the data the estimate would otherwise go down without end. With
+/// `dispersion(mean)` the variance is `mu (1 + alpha mu)`: large counts need a lower limit.
+fn least_ln_dispersion(family: MeFamily, y: &[f64]) -> f64 {
+    let largest = match family {
+        MeFamily::NbMean => y.iter().fold(1e3, |m: f64, &v| m.max(v)),
+        _ => 1e3,
+    };
+    (-18.0 - (largest / 1e3).ln()).max(-35.0)
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum MeIntMethod {
@@ -7068,13 +7080,6 @@ impl MeIntMethod {
             Self::Laplace => "laplace",
         }
     }
-}
-
-#[derive(Debug, Clone, Copy)]
-enum TobitCensor {
-    Uncensored,
-    Left(f64),
-    Right(f64),
 }
 
 #[derive(Clone, Copy)]
@@ -7135,6 +7140,8 @@ struct MeGlmData {
     intmethod: MeIntMethod,
     /// `ln(y!)` for a Poisson model.
     ln_factorials: Vec<f64>,
+    /// [`least_ln_dispersion`] of a fit. A prediction takes the estimate as it is.
+    least_ln_dispersion: f64,
     /// Of the clusters.
     shares: PanelShares,
     /// The parameters of the last log likelihood, and the clusters there.
@@ -7378,9 +7385,9 @@ impl MeGlmData {
                     nb1_obs_derivs
                 };
                 let (ll, d_eta, d_ls, h_eta_eta, h_eta_ls, h_lsls) =
-                    derivs(self.y[i], eta, lnsig_e.max(LEAST_LN_DISPERSION));
+                    derivs(self.y[i], eta, lnsig_e.max(self.least_ln_dispersion));
                 (out.ll, out.d_eta, out.h_eta_eta) = (ll, d_eta, h_eta_eta);
-                if lnsig_e > LEAST_LN_DISPERSION {
+                if lnsig_e > self.least_ln_dispersion {
                     (out.d_ls, out.h_eta_ls, out.h_lsls) = (d_ls, h_eta_ls, h_lsls);
                 }
             }
@@ -8830,7 +8837,7 @@ impl MeGlmData {
         }
         // Joint posterior mode `v_hat` and Hessian `H` of `g(v) = sum w_k ll_k - 0.5 ||v||^2`
         let mut etas = vec![0.0; ni];
-        let mut eval_g = |v: &[f64]| -> (f64, Vec<f64>, Vec<f64>) {
+        let mut eval_g = |v: &[f64], least_curvature: f64| -> (f64, Vec<f64>, Vec<f64>) {
             let mut val = -0.5 * v.iter().map(|x| x * x).sum::<f64>();
             let mut grad: Vec<f64> = v.iter().map(|&x| -x).collect();
             let mut neg_h = vec![0.0; q_c * q_c];
@@ -8851,7 +8858,7 @@ impl MeGlmData {
                     return;
                 }
                 let brow = &b_rows[k * width..(k + 1) * width];
-                let nh = self.curvature(cl.obs[k], h);
+                let nh = self.curvature(cl.obs[k], h).max(least_curvature);
                 let wi = self.w[cl.obs[k]];
                 val += wi * li;
                 for (e, &(a, ba)) in brow.iter().enumerate() {
@@ -8876,41 +8883,63 @@ impl MeGlmData {
         };
 
         let mut v_hat = vec![0.0; q_c];
-        let (mut g_val, mut g_grad, mut g_nh) = eval_g(&v_hat);
-        for _ in 0..30 {
-            let gnorm: f64 = g_grad.iter().map(|x| x.abs()).fold(0.0, f64::max);
-            if gnorm < 1e-13 {
-                break;
+        let exact = f64::NEG_INFINITY;
+        let (mut g_val, mut g_grad, mut g_nh) = eval_g(&v_hat, exact);
+        // Counts far above their mean curve the other way with `dispersion(constant)`. Where the
+        // two kinds cancel, the exact step is far too long: go uphill without the negative ones.
+        let mut is_far = false;
+        for (round, least_curvature) in [exact, 0.0, exact].into_iter().enumerate() {
+            if round > 0 {
+                g_nh = eval_g(&v_hat, least_curvature).2;
             }
-            let step = if let Some(chol) = cholesky_lower(&g_nh, q_c) {
-                cholesky_solve(&chol, &g_grad, q_c)
-            } else {
-                (0..q_c)
-                    .map(|a| g_grad[a] / g_nh[a * q_c + a].abs().max(1.0))
-                    .collect()
-            };
-            let mut alpha = 1.0;
-            let mut accepted = false;
-            for _ in 0..15 {
-                let cand: Vec<f64> = v_hat
-                    .iter()
-                    .zip(&step)
-                    .map(|(&vi, &si)| (vi + alpha * si).clamp(-30.0, 30.0))
-                    .collect();
-                let (cv, cg, cnh) = eval_g(&cand);
-                if cv.is_finite() && cv >= g_val - 1e-12 {
-                    v_hat = cand;
-                    g_val = cv;
-                    g_grad = cg;
-                    g_nh = cnh;
-                    accepted = true;
+            for _ in 0..30 {
+                let gnorm: f64 = g_grad.iter().map(|x| x.abs()).fold(0.0, f64::max);
+                if gnorm < 1e-13 {
                     break;
                 }
-                alpha *= 0.5;
+                let step = if let Some(chol) = cholesky_lower(&g_nh, q_c) {
+                    cholesky_solve(&chol, &g_grad, q_c)
+                } else {
+                    (0..q_c)
+                        .map(|a| g_grad[a] / g_nh[a * q_c + a].abs().max(1.0))
+                        .collect()
+                };
+                let mut alpha = 1.0;
+                let mut accepted = false;
+                for _ in 0..15 {
+                    let cand: Vec<f64> = v_hat
+                        .iter()
+                        .zip(&step)
+                        .map(|(&vi, &si)| (vi + alpha * si).clamp(-30.0, 30.0))
+                        .collect();
+                    let (cv, cg, cnh) = eval_g(&cand, least_curvature);
+                    if cv.is_finite() && cv >= g_val - 1e-12 {
+                        v_hat = cand;
+                        g_val = cv;
+                        g_grad = cg;
+                        g_nh = cnh;
+                        accepted = true;
+                        break;
+                    }
+                    alpha *= 0.5;
+                }
+                if !accepted {
+                    break;
+                }
             }
-            if !accepted {
+            is_far = self.family == MeFamily::NbConstant
+                && cholesky_lower(&g_nh, q_c).is_none_or(|chol| {
+                    // What one more step gains: below this it drowns in the rounding of the sum.
+                    let step = cholesky_solve(&chol, &g_grad, q_c);
+                    let gain: f64 = step.iter().zip(&g_grad).map(|(d, g)| d * g / 2.0).sum();
+                    gain > 1e-9 * (1.0 + g_val.abs())
+                });
+            if round == 0 && !is_far {
                 break;
             }
+        }
+        if is_far && want_eb {
+            return None;
         }
         let chol_h = cholesky_lower(&g_nh, q_c)?;
         let logdet_h = cholesky_logdet(&chol_h, q_c);
@@ -10416,6 +10445,91 @@ fn meglm_transform_to_stata(
     (b_st, jac, p_out, aux_stripes)
 }
 
+/// The fixed part with the base levels that `melogit` and its relatives add to single levels.
+///
+/// Black-box Stata 19.5: `2.f 3.f` without a mark has the lowest level in the sample that it does
+/// not name as the base, so that each named level has its coefficient. (`logit` and `mixed` make
+/// the lowest named level the base, and so does a list that names every level in the sample.)
+/// `i.f` in the same list changes nothing. If an interaction has `f` in any form (`L.f`), or an
+/// `i.` term in another form, the base is the lowest level in the sample, named or not. Without
+/// one, `2.L.f 3.L.f` gets no base; single levels of `f` and `L.f` in one list have no rule that is
+/// known, and get none here. A level that `fvset base` names is the base of every form, beside a
+/// single `2.f` too. One `2o.f` omits the level however often the list names it.
+pub(super) fn with_own_bases(
+    dataset: &StataDataset,
+    fixed: &ParsedTermList,
+    spec: &FittedDesignSpec,
+) -> Option<ParsedTermList> {
+    let single = |term: &InteractionTerm| match &term.atoms[..] {
+        [FactorAtom::SingleLevel { var, level, .. }] => Some((var.clone(), *level)),
+        _ => None,
+    };
+    let has_mark =
+        |atom: &FactorAtom| matches!(atom, FactorAtom::SingleLevel { omitted, .. } if *omitted);
+    let marked = fixed
+        .terms
+        .iter()
+        .filter(|term| term.atoms.iter().all(has_mark));
+    let marked: Vec<_> = marked.filter_map(single).collect();
+    let mut terms = fixed.clone();
+    for term in &mut terms.terms {
+        if single(term).is_some_and(|level| marked.contains(&level))
+            && let FactorAtom::SingleLevel {
+                base: false,
+                omitted,
+                ..
+            } = &mut term.atoms[0]
+        {
+            *omitted = true;
+        }
+    }
+    for (var, listed) in main_levels(fixed) {
+        let bare = |name: &str| name.rsplit('.').next().unwrap_or_default().to_owned();
+        let mut has_all_levels = false;
+        let mut has_other_form = var.contains('.');
+        for term in &fixed.terms {
+            let mut atoms = term.atoms.iter().filter(|atom| atom.is_factor());
+            let is_main = single(term).is_some();
+            if let Some(atom) = atoms.find(|atom| bare(atom.var_name()) == bare(var)) {
+                let is_other = atom.var_name() != var;
+                has_all_levels |= !is_main && (is_other || term.atoms.len() > 1);
+                has_other_form |= is_other;
+            }
+        }
+        let set = dataset.characteristic(&bare(var), "_fv_base");
+        let mut levels = spec.factor_levels[var].iter();
+        let base = match set {
+            Some(set) => set.parse().ok(),
+            None if listed.len() < 2 => None,
+            None if has_all_levels => levels.next().copied(),
+            None if has_other_form => None,
+            None => levels.find(|level| !listed.contains(level)).copied(),
+        };
+        if let Some(level) = base
+            && named_base(&fixed.terms, var).is_none()
+        {
+            let is_main = |term: &InteractionTerm, only: Option<i64>| {
+                single(term).is_some_and(|(v, l)| v == var && only.is_none_or(|only| only == l))
+            };
+            let base = InteractionTerm::new(vec![FactorAtom::SingleLevel {
+                var: var.to_owned(),
+                level,
+                base: true,
+                base_none: false,
+                omitted: false,
+            }]);
+            let mut mains = terms.terms.iter();
+            if let Some(named) = mains.position(|term| is_main(term, Some(level))) {
+                terms.terms[named] = base;
+            } else {
+                let first = terms.terms.iter().position(|term| is_main(term, None));
+                terms.terms.insert(first?, base);
+            }
+        }
+    }
+    (terms != *fixed).then_some(terms)
+}
+
 /// Execute `melogit` (`xtmelogit`), `meologit`, `meoprobit`, `metobit`, or `mepoisson`.
 pub fn exec_meglm(
     session: &mut StataSession,
@@ -10457,8 +10571,8 @@ fn exec_meglm_inner(
     let mut laplace_flag = false;
     let mut offset_var: Option<String> = None;
     let mut exposure_var: Option<String> = None;
-    let mut ll_opt: Option<Option<f64>> = None;
-    let mut ul_opt: Option<Option<f64>> = None;
+    let mut ll_opt = LimitOption::None;
+    let mut ul_opt = LimitOption::None;
     let mut vce_builder = VceOptionBuilder::default();
     let mut technique = Technique::default();
     let mut max_iter = 300usize;
@@ -10551,23 +10665,9 @@ fn exec_meglm_inner(
                 _ => return Err(SessionError::runtime(198, "option dispersion() invalid")),
             };
         } else if lower == "ll" && family == MeFamily::Tobit {
-            let v = match arg.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
-                None => None,
-                Some(s) => Some(
-                    s.parse::<f64>()
-                        .map_err(|_| SessionError::runtime(198, format!("ll({s}) invalid")))?,
-                ),
-            };
-            ll_opt = Some(v);
+            ll_opt.read(session, "ll", arg.as_deref())?;
         } else if lower == "ul" && family == MeFamily::Tobit {
-            let v = match arg.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
-                None => None,
-                Some(s) => Some(
-                    s.parse::<f64>()
-                        .map_err(|_| SessionError::runtime(198, format!("ul({s}) invalid")))?,
-                ),
-            };
-            ul_opt = Some(v);
+            ul_opt.read(session, "ul", arg.as_deref())?;
         } else if abbrev(&lower, "offset", 3) {
             let v = arg
                 .as_deref()
@@ -10825,8 +10925,8 @@ fn exec_meglm_inner(
     let sample = build_estimation_sample(
         session,
         &SampleRoleSpec {
-            if_expr,
-            in_range,
+            if_expr: if_expr.clone(),
+            in_range: in_range.clone(),
             required_numeric_vars: req_num,
             required_any_type_vars: req_any,
             weight: weight.clone(),
@@ -10855,13 +10955,15 @@ fn exec_meglm_inner(
         vec![0.0; n_init]
     };
 
-    let mut fe_exp = expand_design_matrix(
-        session.dataset(),
-        &sample,
-        &parsed_fe,
-        &depvar,
-        include_constant,
-    )?;
+    let expand = |terms: &ParsedTermList| {
+        expand_design_matrix(session.dataset(), &sample, terms, &depvar, include_constant)
+    };
+    let mut fe_exp = expand(&parsed_fe)?;
+    if !is_xtmelogit
+        && let Some(terms) = with_own_bases(session.dataset(), &parsed_fe, &fe_exp.spec)
+    {
+        fe_exp = expand(&terms)?;
+    }
 
     // For `melogit`, screen perfect predictors (including factor base levels) and complete
     // separation before collinearity screening and hierarchy construction. Stata's legacy
@@ -10911,6 +11013,7 @@ fn exec_meglm_inner(
     let mut n_rc = 0.0;
     let mut y_scale = 1.0_f64;
     let mut unc_w_sum = 0.0_f64;
+    let mut censor_limits = None;
 
     match family {
         MeFamily::Logit => {
@@ -10959,19 +11062,18 @@ fn exec_meglm_inner(
             cat_vals = vals;
         }
         MeFamily::Tobit => {
-            let ll_val = ll_opt
-                .map(|opt| opt.unwrap_or_else(|| y.iter().copied().fold(f64::INFINITY, f64::min)));
-            let ul_val = ul_opt.map(|opt| {
-                opt.unwrap_or_else(|| y.iter().copied().fold(f64::NEG_INFINITY, f64::max))
-            });
-            if let (Some(l), Some(u)) = (ll_val, ul_val)
-                && l >= u
-            {
-                return Err(SessionError::runtime(
-                    198,
-                    "lower censoring limit must be less than upper limit",
-                ));
-            }
+            let limits = CensorLimits::new(session, [&ll_opt, &ul_opt], &sample, || {
+                // Black-box: rows without a regressor or a group are not in the fit, but they
+                // count here.
+                let spec = SampleRoleSpec {
+                    if_expr: if_expr.clone(),
+                    in_range: in_range.clone(),
+                    required_numeric_vars: vec![depvar.clone()],
+                    required_any_type_vars: Vec::new(),
+                    weight: weight.clone(),
+                };
+                outcome_range(session, &depvar, &spec)
+            })?;
             // Standardize Tobit outcome scale so `y`, `sigma_e`, and RE SDs stay O(1) even for
             // dollar-scale outcomes (`y ~ 2e4 .. 1e6+`). Exact log-likelihood Jacobian adjustment
             // `-unc_w_sum * ln(y_scale)` and parameter/VCE rescaling restore exact original units.
@@ -11001,22 +11103,26 @@ fn exec_meglm_inner(
                 } else {
                     1.0
                 };
-                if let Some(l) = ll_val
-                    && yi <= l
-                {
-                    censor.push(TobitCensor::Left(l / y_scale));
-                    n_lc += wi;
-                } else if let Some(u) = ul_val
-                    && yi >= u
-                {
-                    censor.push(TobitCensor::Right(u / y_scale));
-                    n_rc += wi;
-                } else {
-                    censor.push(TobitCensor::Uncensored);
-                    n_unc += wi;
-                    unc_w_sum += w[i];
-                }
+                censor.push(match limits.side(i, yi).ok_or_else(infeasible)? {
+                    TobitCensor::Left(l) => {
+                        n_lc += wi;
+                        TobitCensor::Left(l / y_scale)
+                    }
+                    TobitCensor::Right(u) => {
+                        n_rc += wi;
+                        TobitCensor::Right(u / y_scale)
+                    }
+                    TobitCensor::Uncensored => {
+                        n_unc += wi;
+                        unc_w_sum += w[i];
+                        TobitCensor::Uncensored
+                    }
+                });
             }
+            if n_unc == 0.0 && (n_lc == 0.0 || n_rc == 0.0) {
+                return Err(infeasible());
+            }
+            censor_limits = Some(limits);
             if (y_scale - 1.0).abs() > 0.0 {
                 for yi in &mut y {
                     *yi /= y_scale;
@@ -11098,6 +11204,7 @@ fn exec_meglm_inner(
         MeGlmData::cluster_shares(threads, &hierarchy, &level_designs, n_quad, px + n_cats + 4);
     let mut me_data = MeGlmData {
         ln_factorials: MeGlmData::ln_factorials(family, &y),
+        least_ln_dispersion: least_ln_dispersion(family, &y),
         shares,
         last: Mutex::default(),
         family,
@@ -11682,7 +11789,7 @@ fn exec_meglm_inner(
     put(&mut scalars, "k_aux", n_aux_total as f64);
     // Stata counts a dispersion that went down to its limit, with a huge standard error.
     let no_overdispersion =
-        family.dispersion().is_some() && fit.b[p_act - 1] <= LEAST_LN_DISPERSION;
+        family.dispersion().is_some() && fit.b[p_act - 1] <= me_data.least_ln_dispersion;
     let rank = rank_act + usize::from(no_overdispersion);
     put(&mut scalars, "rank", rank as f64);
     put(&mut scalars, "ic", fit.iterations as f64);
@@ -11776,6 +11883,9 @@ fn exec_meglm_inner(
     } else if let Some(ref ev) = exposure_var {
         macros.insert("offset".to_string(), format!("ln({ev})"));
     }
+    if let Some(limits) = &censor_limits {
+        limits.put_macros(&mut macros);
+    }
     put_weight_macros(&mut macros, weight.as_ref());
     match &vce {
         VceSpec::Opg => {
@@ -11841,6 +11951,7 @@ fn exec_meglm_inner(
     let eb_data_override = if eb_intmethod != me_data.intmethod || eb_n_quad != me_data.n_quad {
         Some(MeGlmData {
             ln_factorials: me_data.ln_factorials.clone(),
+            least_ln_dispersion: me_data.least_ln_dispersion,
             shares: MeGlmData::cluster_shares(
                 session.processors(),
                 &me_data.hierarchy,
@@ -11987,7 +12098,7 @@ fn exec_meglm_inner(
 }
 
 /// The design behind random-effect names such as `_cons`, `x`, `1bn.g#c.x` or `cL.x#c.z`.
-fn re_design(names: &[String]) -> FittedDesignSpec {
+pub(super) fn re_design(names: &[String]) -> FittedDesignSpec {
     let component = |part: &str| {
         let level = part
             .split_once('.')
@@ -12147,56 +12258,15 @@ pub(crate) fn compute_meglm_eb_on_mask(
     let lvl_group_vars: Vec<Vec<String>> =
         (0..n_lvl).map(|l| re_group_vars(&lvl_specs, l)).collect();
     let mut covs_per_lvl: Vec<ReCovType> = vec![ReCovType::Independent; n_lvl];
-    let mut tobit_ll_val: Option<f64> = None;
-    let mut tobit_ul_val: Option<f64> = None;
     if let Some(ref pc) = parsed_cmd {
         for (l, lvl) in pc.levels.iter().enumerate().take(n_lvl) {
             covs_per_lvl[l] = lvl.cov;
         }
-        if family == MeFamily::Tobit {
-            let mut ll_opt: Option<Option<f64>> = None;
-            let mut ul_opt: Option<Option<f64>> = None;
-            for OptionToken { name, arg, .. } in split_option_tokens(&pc.global_opts) {
-                let lower = name.to_ascii_lowercase();
-                if lower == "ll" {
-                    let v = arg
-                        .as_deref()
-                        .map(str::trim)
-                        .filter(|s| !s.is_empty())
-                        .and_then(|s| s.parse::<f64>().ok());
-                    ll_opt = Some(v);
-                } else if lower == "ul" {
-                    let v = arg
-                        .as_deref()
-                        .map(str::trim)
-                        .filter(|s| !s.is_empty())
-                        .and_then(|s| s.parse::<f64>().ok());
-                    ul_opt = Some(v);
-                }
-            }
-            let ds = session.dataset();
-            let esamp_y: Vec<f64> = est
-                .esample
-                .iter()
-                .enumerate()
-                .filter_map(|(r, &k)| {
-                    if !k {
-                        return None;
-                    }
-                    match ds.variable(&est.depvar)?.data().get_num(r) {
-                        Some(StataNum::Finite(v)) => Some(v),
-                        _ => None,
-                    }
-                })
-                .collect();
-            tobit_ll_val = ll_opt.map(|opt| {
-                opt.unwrap_or_else(|| esamp_y.iter().copied().fold(f64::INFINITY, f64::min))
-            });
-            tobit_ul_val = ul_opt.map(|opt| {
-                opt.unwrap_or_else(|| esamp_y.iter().copied().fold(f64::NEG_INFINITY, f64::max))
-            });
-        }
     }
+    let limits = match family {
+        MeFamily::Tobit => Some(CensorLimits::of_fit(session, est)?),
+        _ => None,
+    };
 
     // Reconstruct Cholesky factors `l_mats[l]` and prior marginal SDs from `est.b` & `est.stripes`
     let mut l_mats: Vec<Vec<f64>> = Vec::with_capacity(n_lvl);
@@ -12428,17 +12498,15 @@ pub(crate) fn compute_meglm_eb_on_mask(
                 pred_y_cat.push(cat_i);
             }
             MeFamily::Tobit => {
-                if let Some(l) = tobit_ll_val
-                    && yv <= l
-                {
-                    pred_censor.push(TobitCensor::Left(l));
-                } else if let Some(u) = tobit_ul_val
-                    && yv >= u
-                {
-                    pred_censor.push(TobitCensor::Right(u));
-                } else {
-                    pred_censor.push(TobitCensor::Uncensored);
-                }
+                let side = match &limits {
+                    Some(limits) => limits.side(orig_row, yv),
+                    None => Some(TobitCensor::Uncensored),
+                };
+                // Black-box: the effects of such a group cannot be worked out.
+                pred_censor.push(side.ok_or_else(|| {
+                    let text = "the lower censoring limit is missing in a row that is used";
+                    SessionError::runtime(322, text)
+                })?);
             }
         }
         pred_rows.push(orig_row);
@@ -12485,6 +12553,7 @@ pub(crate) fn compute_meglm_eb_on_mask(
         let levels = &pred_level_designs;
         let pred_data = MeGlmData {
             ln_factorials: MeGlmData::ln_factorials(family, &pred_y),
+            least_ln_dispersion: f64::NEG_INFINITY,
             shares: MeGlmData::cluster_shares(threads, &pred_hier, levels, n_quad, 0),
             last: Mutex::default(),
             family,
@@ -12522,6 +12591,12 @@ pub(crate) fn compute_meglm_eb_on_mask(
             ))
         });
         for (c_idx, effects) in effects.into_iter().flatten().enumerate() {
+            if effects.is_none() && !is_xtmelogit {
+                return Err(SessionError::runtime(
+                    498,
+                    "the random effects of a group could not be computed",
+                ));
+            }
             if let Some((_, u_est, u_se, _)) = effects {
                 let cl = &pred_data.hierarchy.top_clusters[c_idx];
                 let mut lvl_offsets = Vec::with_capacity(n_lvl);
@@ -12674,6 +12749,7 @@ mod aie279_meglm_hessian_tests {
         let (gh_z, gh_lnw) = gauss_hermite_normal_log(7);
         let data = MeGlmData {
             ln_factorials: MeGlmData::ln_factorials(family, &y),
+            least_ln_dispersion: least_ln_dispersion(family, &y),
             shares: PanelShares::new(1, [4; 3].into_iter(), 7, |_| 0),
             last: Mutex::default(),
             family,
@@ -13374,7 +13450,7 @@ mod plain_cluster_tests {
             ",
         )
         .unwrap();
-        let model = "y x [fw = 1 + (runiform() < .5)] || top: || mid:";
+        let model = "y x if runiform() < .9 || top: || mid:";
         for (options, same_bits) in [(", iterate(1)", true), ("", false)] {
             let rest = format!("{model}{options}");
             s.run_script("set seed 5").unwrap();

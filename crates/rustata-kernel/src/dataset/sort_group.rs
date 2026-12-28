@@ -1356,6 +1356,16 @@ fn is_sorted_single_col_par(
     col.is_sorted_range(prefix_end - 1, end_excl)
 }
 
+/// Whether the rows are in ascending order by `cols`.
+pub(crate) fn rows_in_order(cols: &[&ColumnData], n_obs: usize, threads: usize) -> bool {
+    let parallel = threads > 1 && n_obs >= crate::parallel::PARALLEL_SORT_THRESHOLD;
+    match cols {
+        [] => true,
+        [col] => is_sorted_single_col_par(col, 0, n_obs, parallel, threads),
+        _ => is_sorted_multi_col(cols, 0, n_obs, parallel, threads),
+    }
+}
+
 fn is_sorted_multi_col(
     cols: &[&ColumnData],
     start: usize,

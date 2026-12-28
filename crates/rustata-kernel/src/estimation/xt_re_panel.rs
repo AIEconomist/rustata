@@ -7,9 +7,10 @@
 use std::collections::BTreeMap;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
-use crate::commands::split_options;
+use crate::commands::{extract_if_in, split_options};
 use crate::dataset::StataDataset;
 use crate::dataset::ts_ops::with_ts_columns;
+use crate::estimation::censor_limits::outcome_range;
 use crate::estimation::count_censored::{compute_vce, try_replay_cmd, wald_model_test};
 use crate::estimation::discrete::categorize;
 use crate::estimation::factor::{BaseSpec, FactorAtom, FittedComponent, InteractionTerm};
@@ -27,7 +28,7 @@ use crate::estimation::result::{
     DEFAULT_CONFIDENCE_LEVEL, DisplayOptions, EstimationResult, PredictionLink, is_level_option,
     parse_level_option,
 };
-use crate::estimation::sample::WeightKind;
+use crate::estimation::sample::{SampleRoleSpec, WeightKind};
 use crate::estimation::xtreg::{XtModel, float_matrix, resolve_panel_time, valid_panel_time};
 use crate::estimation::zero_inflated::{
     DEFAULT_STOP, Stop, main_levels, maximize, named_base, refuse_other_forms, screen_by_size,
@@ -566,7 +567,11 @@ impl Options {
                             None => Err(deferred()),
                         },
                     };
-                    out.limits[usize::from(lower == "ul")] = Some(arg.map(limit).transpose()?);
+                    let given = &mut out.limits[usize::from(lower == "ul")];
+                    if given.is_some() {
+                        return Err(refused());
+                    }
+                    *given = Some(arg.map(limit).transpose()?);
                 }
                 ("re" | "tobit", None) if tobit => {}
                 ("or", None) if !tobit => out.display.eform = true,
@@ -808,12 +813,29 @@ fn fit(
     }
     let (cats, category) = categorize(y);
     let mut limits = [f64::NEG_INFINITY, f64::INFINITY];
-    let ends = [cats.first(), cats.last()];
-    for (limit, (given, own)) in limits.iter_mut().zip(options.limits.iter().zip(ends)) {
-        if let (Some(given), Some(own)) = (given, own) {
-            // Black-box: the least and the largest outcome pass through a macro.
-            let own = format_macro_number(*own).parse().unwrap_or(*own);
-            *limit = given.as_ref().map_or(own, |typed| typed.0);
+    let mut ends = [None, None];
+    if options.limits.contains(&Some(None)) {
+        // Black-box: rows without a regressor are not in the fit, but they count here.
+        let (_, if_expr, in_range) = extract_if_in(main)?;
+        let mut needed = vec![data.depvar.clone()];
+        needed.extend(options.offset.clone());
+        let spec = SampleRoleSpec {
+            if_expr,
+            in_range,
+            required_numeric_vars: needed,
+            required_any_type_vars: vec![panel.clone(), clustvar.clone()],
+            weight: None,
+        };
+        ends = outcome_range(session, &data.depvar, &spec)?.map(Some);
+    }
+    for (limit, (given, own)) in limits.iter_mut().zip(options.limits.iter().zip(&ends)) {
+        if let Some(given) = given {
+            let own = || own.as_ref().and_then(|text| text.parse().ok());
+            *limit = given
+                .as_ref()
+                .map(|typed| typed.0)
+                .or_else(own)
+                .unwrap_or(*limit);
         }
     }
     let [lower, upper] = limits;

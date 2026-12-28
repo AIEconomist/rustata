@@ -18,7 +18,7 @@ regex = "1.13"
 rust_xlsxwriter = "0.105"
 rustata-mata = { path = "../rustata-mata" }
 serde = { version = "1.0", features = ["derive"] }
-serde_json = "1.0"
+serde_json = { version = "1.0", features = ["float_roundtrip"] }
 sha2 = "0.10"
 statrs = "0.19"
 zip = { version = "9.9", default-features = false, features = ["deflate"] }

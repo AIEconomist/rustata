@@ -5063,7 +5063,7 @@ fn with_ordered_ts_ops(term: &str) -> String {
 /// The time-series operators `operators` as Stata 19.5 (black-box) stores them: the lags less the
 /// leads, then the differences added up, then the seasonal differences by their length. `DL2L` is
 /// `L3D`, `SDS2D` is `D2SS2` and `LF` is nothing.
-fn ordered_ts_ops(operators: &str) -> Option<String> {
+pub(crate) fn ordered_ts_ops(operators: &str) -> Option<String> {
     let (mut lags, mut differences, mut seasons) = (0i64, 0i64, Vec::new());
     let mut rest = operators;
     while !rest.is_empty() {
@@ -7215,6 +7215,17 @@ pub(crate) fn exec_numlist_command(
     Ok(())
 }
 
+/// The numbers of an option that takes a `numlist, ascending`. Stata reads them from the text of
+/// the list, so that `-1(.1)2` has .7 itself in it and not a sum of steps.
+pub(crate) fn ascending_numlist(spec: &str) -> Result<Vec<f64>, SessionError> {
+    let ascending = NumlistOptions {
+        ascending: true,
+        ..NumlistOptions::default()
+    };
+    let text = checked_numlist(spec, &ascending)?;
+    Ok(text.split(' ').filter_map(|n| n.parse().ok()).collect())
+}
+
 /// The numbers of the list `spec` with a blank between them, if they obey `opts`.
 fn checked_numlist(spec: &str, opts: &NumlistOptions) -> Result<String, SessionError> {
     use crate::runtime::control_flow::{
@@ -8377,15 +8388,17 @@ fn binary_operator(text: &[u8]) -> Option<(u8, usize)> {
         b'!' | b'~' | b'#' | b':' => (2, 1),
         b'<' => (5, 1),
         b'>' => (6, 1),
-        b'+' | b'-' => (9, 1),
-        b'*' | b'/' => (10, 1),
+        b'+' => (9, 1),
+        b'-' => (10, 1),
+        b'*' => (11, 1),
+        b'/' => (12, 1),
         b'^' => (POWER, 1),
         _ => return None,
     })
 }
 
 /// The precedence of `^`, and of the signs `-` and `!`.
-const POWER: u8 = 11;
+const POWER: u8 = 13;
 
 /// r(133), an unknown function, when a call follows an operator that takes no operand, else
 /// r(198).
@@ -9532,7 +9545,7 @@ const NATIVE_WORDS: &[&str] = &[
     "areg", "args", "as", "ass", "asse", "asser", "assert", "avar", "avplot",
     "avplots", "binscatter", "bitest", "bitesti", "bootstrap", "break", "bs", "bsample", "bstrap",
     "by", "bys", "byso", "bysor", "bysort", "c_local", "cap", "capt", "captu", "captur", "capture",
-    "cd", "char", "ci", "clear", "coefplot", "compress", "condivreg", "conf", "confi", "confir",
+    "cd", "char", "ci", "clear", "cnsreg", "coefplot", "compress", "condivreg", "conf", "confi", "confir",
     "confirm", "connected", "continue", "corrgram", "cou", "coun", "count", "cwf", "d", "de", "des",
     "desc", "descr", "descri", "describ", "describe", "dfbeta", "dfgls", "dfuller", "di", "dis",
     "discard",
@@ -9546,8 +9559,8 @@ const NATIVE_WORDS: &[&str] = &[
     "gr", "gr_current", "gr_edit", "gr_setscheme", "gra", "grap", "graph", "grc1leg", "hausman",
     "hettest", "hist", "histo", "histog", "histogr", "histogra", "histogram", "hmeans", "if", "iis",
     "imp", "impo", "impor", "import", "include", "ineqdeco", "inf", "infi", "infil", "infile",
-    "inp", "inpu", "input", "ivreg", "ivreg2", "ivreghdfe", "ivregress", "kdensity", "keep",
-    "kwallis", "l", "levels", "levelsof", "li", "lincom", "line", "linktest", "lis", "list", "loc",
+    "inp", "inpu", "input", "ivreg", "ivreg2", "ivreghdfe", "ivregress", "jackknife", "jknife",
+    "kdensity", "keep", "kwallis", "l", "levels", "levelsof", "li", "lincom", "line", "linktest", "lis", "list", "loc",
     "loca", "local", "log", "logi", "logistic", "logit", "lowess", "lpoly", "lroc", "lrtest", "m",
     "ma", "mac", "macr", "macro", "margins", "marginsplot", "mark", "markout", "marksample", "mat",
     "mata", "matlist", "matr", "matri", "matrix", "mean", "means", "median", "mfx", "mi", "mkdir", "ml",
@@ -9587,7 +9600,7 @@ const LOWERCASE_ONLY: &[&str] = &[
     "appe", "appen", "break", "cc", "cci",
     "checkestimationsample", "cii", "cs", "csi", "e", "eststo", "ex", "exi", "exit", "fit",
     "foreach", "forv", "forva", "forval", "forvalu", "forvalue", "forvalues", "getmata", "if",
-    "kap", "kappa", "logi", "m", "mata", "mlog", "mlogi", "olo", "olog", "ologi", "opr", "opro", "oprob", "oprobi",
+    "jackknife", "jknife", "kap", "kappa", "logi", "m", "mata", "mlog", "mlogi", "olo", "olog", "ologi", "opr", "opro", "oprob", "oprobi",
     "pac", "power", "pr", "pro", "prog", "progr", "progra", "program", "q", "qby", "qbys", "qu", "que", "quer",
     "query", "range", "roccomp", "roctab", "signestimationsample", "snapspan", "stsum", "te", "tes",
     "twoway__histogram_gen", "vers", "versi", "versio", "version", "wh", "whi", "whil", "while", "xtpois",
@@ -12623,7 +12636,7 @@ pub fn exec_confirm(session: &mut StataSession, rest: &str) -> Result<(), Sessio
                 return Err(SessionError::runtime(7, format!("{arg_text} invalid name")));
             }
             for name in &args {
-                if !is_valid_stata_name(name) || name.len() > 32 {
+                if !crate::commands::is_confirmed_name(name) {
                     return Err(SessionError::runtime(7, format!("{name} invalid name")));
                 }
             }

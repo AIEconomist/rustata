@@ -12836,8 +12836,6 @@ fn run_shadowing_user_program(
     ado_file: Option<String>,
     args_text: &str,
 ) -> Result<(), SessionError> {
-    use crate::dataset::{ColumnData, PackedCol, PackedDouble, StataVariable};
-
     const MAX_SHADOW_DEPTH: usize = 64;
     let depth = session.local_frame_depth();
     if depth > MAX_SHADOW_DEPTH {
@@ -12856,19 +12854,16 @@ fn run_shadowing_user_program(
 
     session.push_local_frame();
     let sortpreserve = if is_sortpreserve {
-        let sort_keys = session.dataset().sort_keys().to_vec();
-        let position_var = session.allocate_tempvar();
-        let positions: PackedCol<PackedDouble> = (1..=session.dataset().n_obs())
-            .map(|i| PackedDouble::finite(i as f64))
-            .collect();
-        if let Err(err) = session.dataset_mut().add_variable(StataVariable::new(
-            position_var.clone(),
-            ColumnData::Double(positions),
-        )) {
-            session.pop_local_frame();
-            return Err(err);
+        match crate::runtime::begin_sortpreserve(session) {
+            Ok(saved) => {
+                session.set_local_macro("_sortindex", saved.position_var.clone());
+                Some(saved)
+            }
+            Err(err) => {
+                session.pop_local_frame();
+                return Err(err);
+            }
         }
-        Some((position_var, sort_keys))
     } else {
         None
     };
@@ -12908,37 +12903,9 @@ fn run_shadowing_user_program(
     crate::runtime::ado_spine::exit_program(session);
     session.set_version(caller_version);
     session.set_user_version(caller_user_version);
-    if let Some((pos_var, sort_keys)) = sortpreserve
-        && let Some(pos_idx) = session.dataset().variable_index(&pos_var)
-    {
-        let mut key_indices = Vec::with_capacity(sort_keys.len() + 1);
-        let mut all_present = true;
-        for key in &sort_keys {
-            if let Some(idx) = session.dataset().variable_index(key) {
-                key_indices.push(idx);
-            } else {
-                all_present = false;
-                break;
-            }
-        }
-        if all_present {
-            key_indices.push(pos_idx);
-            let n_obs = session.dataset().n_obs();
-            let threads = session.processors();
-            if let Some(perm) =
-                session
-                    .dataset()
-                    .sort_order_for_keys_with_threads(&key_indices, 0, n_obs, threads)
-            {
-                session
-                    .dataset_mut()
-                    .permute_rows_unchecked_with_threads(&perm, threads);
-            }
-            let _ = session.dataset_mut().remove_variable(&pos_var);
-            session.dataset_mut().set_sort_keys(sort_keys);
-        } else {
-            let _ = session.dataset_mut().remove_variable(&pos_var);
-        }
+    if let Some(saved) = sortpreserve {
+        session.restore_at_program_end();
+        crate::runtime::end_sortpreserve(session, saved);
     }
     session.pop_program_class(run_result.is_ok());
     session.pop_local_frame();

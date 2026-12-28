@@ -7,8 +7,9 @@
 //! `r(clist)`) was established by black-box differential execution against StataNow/SE 19.5
 //! (`crates/rustata-stata-test/tests/mata_lang_parity/ado_spine_parity.rs`).
 
-use crate::commands::{parse_options, split_options};
+use crate::commands::{abbreviated_variable_index, parse_options, split_options};
 use crate::dataset::StataNum;
+use crate::runtime::ado_loader::ordered_ts_ops;
 use crate::session::{MatrixCell, SessionError, StataMatrix, StataScalar, StataSession};
 
 /// Highest constraint number `constraint define` accepts.
@@ -183,44 +184,129 @@ pub(crate) fn ext_constraint(session: &StataSession, rest: &str) -> Result<Strin
 // makecns
 // =============================================================================================
 
+/// One part of a coefficient name: `2oL.g` of `2oL.g#c.x`.
+#[derive(Clone)]
+struct Part {
+    level: Option<u32>,
+    /// The time-series operators in Stata's order.
+    series: String,
+    variable: String,
+    is_omitted: bool,
+    is_base: bool,
+}
+
+impl Part {
+    /// Black-box Stata 19.5 (some 30,000 spellings): operators stand in any order and case, with or
+    /// without points. A number after a point is a level, so `L.2.g` is `2L.g` and not `L2.g`. `None`
+    /// is what names no single coefficient, such as `ib2.g`, `i.2.g`, `c2.g` and `b.x`.
+    fn read(text: &str) -> Option<Self> {
+        let (ops, variable) = text.rsplit_once('.').unwrap_or(("", text));
+        if !ops.is_ascii() || text.starts_with('.') {
+            return None;
+        }
+        let (mut level, mut series, mut is_continuous) = (None, String::new(), false);
+        let (mut is_omitted, mut is_base, mut is_last_level) = (false, false, false);
+        // Behind a point the last operator can be an `i`: `2.i.g` and `2.bni.g` are `2.g`
+        let ops = ops.to_ascii_lowercase();
+        let factor = ops.strip_suffix('i').filter(|ops| ops.contains('.'));
+        for ops in factor.unwrap_or(&ops).split('.') {
+            let digits = |text: &str| text.bytes().take_while(u8::is_ascii_digit).count();
+            let mut rest = ops;
+            while !rest.is_empty() {
+                // `i2` is a level anywhere, `2` only behind a point
+                let behind = rest.strip_prefix('i').unwrap_or(rest);
+                let is_level = behind.len() < rest.len() || rest.len() == ops.len();
+                let (number, after) = behind.split_at(digits(behind));
+                if !number.is_empty() {
+                    let number = number.parse::<u32>().ok()?;
+                    let is_other = level.is_some_and(|level| level != number);
+                    if !is_level || is_last_level || is_other {
+                        return None;
+                    }
+                    (level, rest) = (Some(number), after);
+                    continue;
+                }
+                let (op, after) = rest.split_at(1 + digits(&rest[1..]));
+                rest = after;
+                match op {
+                    "b" if after.starts_with('n') => {
+                        (is_base, rest) = (false, &after[1..]);
+                        is_last_level = level.is_some();
+                    }
+                    "b" => is_base = true,
+                    "o" => is_omitted = true,
+                    "c" => is_continuous = true,
+                    _ => series.push_str(op),
+                }
+            }
+        }
+        let is_level = level.is_some();
+        let needs_level = is_base || factor.is_some();
+        let is_wrong = is_continuous && is_level || needs_level && !is_level;
+        if is_wrong || is_base && is_omitted || variable.is_empty() {
+            return None;
+        }
+        Some(Self {
+            level,
+            series: ordered_ts_ops(&series)?,
+            variable: variable.to_string(),
+            is_omitted,
+            is_base,
+        })
+    }
+
+    fn of_term(term: &str) -> Option<Vec<Self>> {
+        term.split('#').map(Self::read).collect()
+    }
+
+    /// Whether a term is zero: that takes a flag on every part.
+    fn are_zero(parts: &[Self]) -> bool {
+        !parts.is_empty() && parts.iter().all(|part| part.is_omitted || part.is_base)
+    }
+}
+
 /// One coefficient column of `e(b)`.
 struct Column {
     eq: String,
-    /// The column name with factor-variable `b` / `o` / `n` flags removed (`0b.g` -> `0.g`,
-    /// `o.x1` -> `x1`).
-    plain: String,
+    name: String,
+    /// None for the name of a parameter such as `var(e.x)`.
+    parts: Vec<Part>,
     /// Omitted (`o.`) or base (`b.`) coefficient: constrained to zero automatically.
     auto_zero: bool,
 }
 
-/// The term without its `o.` and `b.` flags, and whether it is zero: that takes a flag on every part.
-fn strip_flags(term: &str) -> (String, bool) {
-    let mut auto = true;
-    let parts: Vec<String> = term
-        .split('#')
-        .map(|part| match part.split_once('.') {
-            Some((ops, var)) => {
-                let digits: String = ops.chars().filter(char::is_ascii_digit).collect();
-                let flags: String = ops.chars().filter(|c| !c.is_ascii_digit()).collect();
-                auto &= flags.contains('o') || flags.contains('b') && !flags.contains("bn");
-                let kept: String = flags
-                    .chars()
-                    .filter(|c| !matches!(c, 'o' | 'b' | 'n'))
-                    .collect();
-                let prefix = format!("{kept}{digits}");
-                if prefix.is_empty() {
-                    var.to_string()
-                } else {
-                    format!("{prefix}.{var}")
-                }
-            }
-            None => {
-                auto = false;
-                part.to_string()
-            }
-        })
-        .collect();
-    (parts.join("#"), auto)
+impl Column {
+    /// Whether this is the term `typed`, with `same` to compare the variables. Black-box Stata 19.5:
+    /// `2b.g` is a base only, and `2o.g` or `o.x` is omitted, but `2o.g#c.x` is also `2.g#c.x`.
+    fn is_term(&self, typed: &[Part], same: fn(&str, &str) -> bool) -> bool {
+        let mut left: Vec<&Part> = self.parts.iter().collect();
+        let has = |typed: &Part| {
+            let is_it = |own: &&Part| {
+                (own.level, &own.series) == (typed.level, &typed.series)
+                    && same(&own.variable, &typed.variable)
+            };
+            let at = left.iter().position(is_it);
+            at.is_some_and(|at| left.remove(at).is_base || !typed.is_base)
+        };
+        typed.len() == self.parts.len()
+            && typed.iter().all(has)
+            && (self.auto_zero || !Part::are_zero(typed))
+    }
+}
+
+/// The columns of a coefficient vector named `stripes`.
+fn columns_of(stripes: &[(String, String)]) -> Vec<Column> {
+    let column = |(eq, name): &(String, String)| {
+        let parts = Part::of_term(name).unwrap_or_default();
+        let eq = if eq == "_" { String::new() } else { eq.clone() };
+        Column {
+            eq,
+            name: name.clone(),
+            auto_zero: Part::are_zero(&parts),
+            parts,
+        }
+    };
+    stripes.iter().map(column).collect()
 }
 
 /// A linear form `sum coef_j * b_j + constant`.
@@ -247,6 +333,13 @@ impl Linear {
         self.constant *= s;
         self
     }
+    fn over(mut self, s: f64) -> Self {
+        for c in &mut self.coefs {
+            *c /= s;
+        }
+        self.constant /= s;
+        self
+    }
     fn add(mut self, other: &Self, sign: f64) -> Self {
         for (c, o) in self.coefs.iter_mut().zip(&other.coefs) {
             *c += sign * o;
@@ -262,6 +355,13 @@ enum CnsFailure {
     Dropped,
     /// Malformed: kept in `r(clist)` without a row.
     Kept,
+    /// Stata reads it in another way: refused.
+    Unclear,
+}
+
+/// The error of a constraint that is refused.
+fn refused(n: u32, text: &str) -> SessionError {
+    SessionError::not_implemented(format!("constraint {n}: {text}"))
 }
 
 /// How a name with a slash is read, by `c(version)` and `c(userversion)` (black-box Stata 19.5).
@@ -297,12 +397,132 @@ impl SlashNames {
     }
 }
 
+/// What the names in a constraint can stand for.
+struct Names<'a> {
+    columns: &'a [Column],
+    slash: SlashNames,
+    session: &'a StataSession,
+}
+
+impl Names<'_> {
+    /// The positions of `typed` in the equations that `is_in` picks. An abbreviation has to fit one
+    /// column only.
+    fn matching(&self, is_in: impl Fn(&str) -> bool, typed: &str, abbreviate: bool) -> Vec<usize> {
+        let parts = Part::of_term(typed).unwrap_or_default();
+        let find = |same: fn(&str, &str) -> bool| -> Vec<usize> {
+            let is_it = |c: &Column| {
+                is_in(&c.eq) && (c.name == typed || !parts.is_empty() && c.is_term(&parts, same))
+            };
+            let all = 0..self.columns.len();
+            all.filter(|&j| is_it(&self.columns[j])).collect()
+        };
+        let mut found = find(|full, typed| full == typed);
+        found.dedup_by_key(|j| &self.columns[*j].eq);
+        if found.is_empty() && abbreviate {
+            found = find(|full, typed| full.starts_with(typed));
+            if found.len() > 1 {
+                found.clear();
+            }
+        }
+        found
+    }
+
+    /// `_b[eq:name]` and `[eq]name` (black-box Stata 19.5: they abbreviate by the columns).
+    fn at(&self, eq: &str, name: &str) -> Option<usize> {
+        let found = self.matching(|own| own == eq, name, self.session.varabbrev());
+        found.first().copied()
+    }
+
+    /// The first coefficient of `name` in `name = 0`. Black-box Stata 19.5: its variables are those of
+    /// the data, so one that is not there or fits two is no coefficient. `o.x` is `x`.
+    fn bare(&self, name: &str) -> Option<usize> {
+        let mut parts = Part::of_term(name)?;
+        let data = self.session.dataset();
+        for part in parts.iter_mut().filter(|_| name != "_cons") {
+            let at = abbreviated_variable_index(data, &part.variable).ok()?;
+            part.variable.clone_from(&data.variables()[at].name);
+        }
+        if let [part] = &mut parts[..] {
+            part.is_omitted &= part.level.is_some();
+        }
+        let is_it = |c: &Column| c.eq != "/" && c.is_term(&parts, |full, typed| full == typed);
+        self.columns.iter().position(is_it)
+    }
+
+    /// The coefficients of `name` in a list without `=`: one in each equation that has it, or else the
+    /// only one that begins so (black-box Stata 19.5, whatever the data and `set varabbrev` say).
+    fn listed(&self, name: &str) -> Result<Vec<usize>, CnsFailure> {
+        let parm = name.strip_prefix("[/]");
+        let typed = parm.or(name.strip_prefix('/')).unwrap_or(name);
+        let is_name = |c: char| c.is_alphanumeric() || c == '_';
+        let is_plain = |c: char| is_name(c) || matches!(c, '.' | '#');
+        if !(typed.starts_with(is_name) && typed.ends_with(is_name) && typed.chars().all(is_plain))
+        {
+            return Err(CnsFailure::Unclear);
+        }
+        let is_in = |eq: &str| eq == "/" || parm.is_none();
+        let mut found = self.matching(is_in, typed, true);
+        // Black-box Stata 19.5: `o.x`, omitted in one equation, is `x` in the others
+        let mut parts = found
+            .first()
+            .map_or(Vec::new(), |&at| self.columns[at].parts.clone());
+        if !parts.is_empty() {
+            for part in &mut parts {
+                (part.is_omitted, part.is_base) = (false, false);
+            }
+            for (at, column) in self.columns.iter().enumerate() {
+                let is_new = found.iter().all(|&j| self.columns[j].eq != column.eq);
+                if is_new && is_in(&column.eq) && column.is_term(&parts, |own, typed| own == typed)
+                {
+                    found.push(at);
+                }
+            }
+            found.sort_unstable();
+        }
+        // Stata reads `/name` as two names, and `/` is the first free parameter
+        let first = self.columns.iter().position(|c| c.eq == "/");
+        match found[..] {
+            [] => Err(CnsFailure::Dropped),
+            [at] if self.slash.free && Some(at) == first => Ok(found),
+            _ if name.starts_with('/') => Err(CnsFailure::Unclear),
+            _ => Ok(found),
+        }
+    }
+
+    /// The name of equation `eq`, which can be a number such as `#1`.
+    fn equation<'b>(&'b self, eq: &'b str) -> Option<&'b str> {
+        let Some(number) = eq.strip_prefix('#') else {
+            return Some(eq);
+        };
+        let mut names: Vec<&str> = self.columns.iter().map(|c| &c.eq[..]).collect();
+        names.dedup();
+        let at = number.trim().parse::<usize>().ok()?.checked_sub(1)?;
+        names.get(at).copied()
+    }
+}
+
+/// The number at the start of `text`, and its length. `1d2` is 100.
+fn number_at(text: &str) -> Option<(f64, usize)> {
+    let digits = |at: usize| text[at..].bytes().take_while(u8::is_ascii_digit).count();
+    let mut end = digits(0);
+    if text[end..].starts_with('.') {
+        end += 1 + digits(end + 1);
+    }
+    if text[end..].starts_with(['e', 'E', 'd', 'D']) {
+        let at = end + 1 + usize::from(text[end + 1..].starts_with(['+', '-']));
+        if digits(at) > 0 {
+            end = at + digits(at);
+        }
+    }
+    let number = text[..end].replace(['d', 'D'], "e").parse().ok()?;
+    Some((number, end))
+}
+
 struct CnsParser<'a> {
     text: &'a [u8],
     src: &'a str,
     pos: usize,
-    columns: &'a [Column],
-    slash: SlashNames,
+    names: &'a Names<'a>,
 }
 
 impl CnsParser<'_> {
@@ -316,31 +536,38 @@ impl CnsParser<'_> {
         self.text.get(self.pos).copied()
     }
 
+    /// Whether the next character is `sign`, which is read then.
+    fn next_is(&mut self, sign: u8) -> bool {
+        let found = self.peek() == Some(sign);
+        self.pos += usize::from(found);
+        found
+    }
+
+    /// As in every expression, `-` binds tighter than `+` and `/` tighter than `*`.
     fn expr(&mut self) -> Result<Linear, CnsFailure> {
-        let mut acc = self.term()?;
-        while let Some(op @ (b'+' | b'-')) = self.peek() {
-            self.pos += 1;
-            let rhs = self.term()?;
-            acc = acc.add(&rhs, if op == b'+' { 1.0 } else { -1.0 });
+        let mut acc = self.difference()?;
+        while self.next_is(b'+') {
+            acc = acc.add(&self.difference()?, 1.0);
         }
         Ok(acc)
     }
 
-    fn term(&mut self) -> Result<Linear, CnsFailure> {
-        let mut acc = self.unary()?;
-        while let Some(op @ (b'*' | b'/')) = self.peek() {
-            self.pos += 1;
-            let rhs = self.unary()?;
-            acc = if op == b'*' {
-                if rhs.is_constant() {
-                    acc.scale(rhs.constant)
-                } else if acc.is_constant() {
-                    rhs.scale(acc.constant)
-                } else {
-                    return Err(CnsFailure::Dropped);
-                }
-            } else if rhs.is_constant() && rhs.constant != 0.0 {
-                acc.scale(1.0 / rhs.constant)
+    fn difference(&mut self) -> Result<Linear, CnsFailure> {
+        let mut acc = self.product()?;
+        while self.next_is(b'-') {
+            acc = acc.add(&self.product()?, -1.0);
+        }
+        Ok(acc)
+    }
+
+    fn product(&mut self) -> Result<Linear, CnsFailure> {
+        let mut acc = self.quotient()?;
+        while self.next_is(b'*') {
+            let rhs = self.quotient()?;
+            acc = if rhs.is_constant() {
+                acc.scale(rhs.constant)
+            } else if acc.is_constant() {
+                rhs.scale(acc.constant)
             } else {
                 return Err(CnsFailure::Dropped);
             };
@@ -348,22 +575,45 @@ impl CnsParser<'_> {
         Ok(acc)
     }
 
+    fn quotient(&mut self) -> Result<Linear, CnsFailure> {
+        let mut acc = self.unary()?;
+        while self.next_is(b'/') {
+            let rhs = self.unary()?;
+            if !rhs.is_constant() || rhs.constant == 0.0 {
+                return Err(CnsFailure::Dropped);
+            }
+            acc = acc.over(rhs.constant);
+        }
+        Ok(acc)
+    }
+
     fn unary(&mut self) -> Result<Linear, CnsFailure> {
         match self.peek() {
+            // Black-box Stata 19.5: `x1 = +x2`, `x1 = 2 + +1` and a sign in front of `/name` void the
+            // constraint, but `x1 = +1` does not.
             Some(b'-') => {
                 self.pos += 1;
+                if self.peek() == Some(b'/') {
+                    return Err(CnsFailure::Unclear);
+                }
                 Ok(self.unary()?.scale(-1.0))
             }
             Some(b'+') => {
+                let before = self.src[..self.pos].trim_end().bytes().last();
                 self.pos += 1;
-                self.unary()
+                self.skip_ws();
+                let at = self.pos;
+                let number = self.primary()?;
+                let is_number = number.is_constant() && self.text[at] != b'(';
+                (is_number && before != Some(b'+'))
+                    .then_some(number)
+                    .ok_or(CnsFailure::Unclear)
             }
             _ => self.primary(),
         }
     }
 
     fn primary(&mut self) -> Result<Linear, CnsFailure> {
-        let k = self.columns.len();
         match self.peek() {
             None => Err(CnsFailure::Kept),
             Some(b'(') => {
@@ -377,40 +627,37 @@ impl CnsParser<'_> {
             }
             Some(c) if c.is_ascii_digit() || c == b'.' => {
                 let start = self.pos;
-                let mut end = start;
-                while end < self.text.len()
-                    && (self.text[end].is_ascii_alphanumeric()
-                        || matches!(self.text[end], b'.' | b'_' | b'#'))
-                {
-                    if matches!(self.text[end], b'e' | b'E')
-                        && end + 1 < self.text.len()
-                        && matches!(self.text[end + 1], b'+' | b'-')
-                    {
-                        end += 1;
+                let name = self.name_token();
+                // Black-box Stata 19.5: `2.e1` is a level of `e1` if the data has such a variable, but
+                // `2.e-1` is always a number
+                let data = self.names.session.dataset();
+                let is_level = name.split_once('.').is_some_and(|(_, variable)| {
+                    variable.starts_with(|c: char| c.is_ascii_alphabetic())
+                        && abbreviated_variable_index(data, variable).is_ok()
+                });
+                match number_at(&self.src[start..]).map(|(number, len)| (number, start + len)) {
+                    Some((number, _)) if number.is_infinite() => Err(CnsFailure::Unclear),
+                    Some((number, end)) if end > self.pos || end == self.pos && !is_level => {
+                        self.pos = end;
+                        Ok(Linear::constant(self.names.columns.len(), number))
                     }
-                    end += 1;
+                    _ if name.starts_with('.') => Err(CnsFailure::Unclear), // a missing value
+                    _ => self.coef(self.names.bare(&name)),
                 }
-                let token = &self.src[start..end];
-                self.pos = end;
-                if let Ok(v) = token.parse::<f64>() {
-                    return Ok(Linear::constant(k, v));
-                }
-                // A factor-variable coefficient name (`2.g`, `1.g#c.x`).
-                self.coef(None, token)
             }
             Some(b'[') => {
                 let close = self.src[self.pos..].find(']').ok_or(CnsFailure::Kept)? + self.pos;
                 let eq = self.src[self.pos + 1..close].trim().to_string();
                 self.pos = close + 1;
+                let is_glued = self.peek() == self.text.get(close + 1).copied();
                 let name = self.name_token();
-                let name = match name.strip_prefix("_b[") {
-                    Some(_) => return Err(CnsFailure::Kept),
-                    None => name,
-                };
-                if name == "_b" {
-                    return Err(CnsFailure::Kept);
+                // `[eq] x`, `[eq]_b[x]`, `[eq]` alone, `[]x` and `[eq]L.`
+                let is_name = !matches!(name.as_str(), "" | "_b" | "_coef") && !name.ends_with('.');
+                if !is_glued || eq.is_empty() || !is_name {
+                    return Err(CnsFailure::Unclear);
                 }
-                self.coef(Some(&eq), &name)
+                let eq = self.names.equation(&eq);
+                self.coef(eq.and_then(|eq| self.names.at(eq, &name)))
             }
             Some(b'/') => {
                 self.pos += 1;
@@ -418,23 +665,41 @@ impl CnsParser<'_> {
                 if name.is_empty() {
                     return Err(CnsFailure::Kept);
                 }
-                if !self.slash.bare {
+                if !self.names.slash.bare {
                     return Err(CnsFailure::Dropped);
                 }
-                self.coef(None, &format!("/{name}"))
+                let names = self.names;
+                self.coef(names.slash.find(&name, |eq, name| names.at(eq, name)))
             }
-            Some(c) if c.is_ascii_alphabetic() || c == b'_' => {
+            Some(c) if c.is_ascii_alphabetic() || c == b'_' || !c.is_ascii() => {
                 let name = self.name_token();
-                if name == "_b" && self.text.get(self.pos) == Some(&b'[') {
+                if self.text.get(self.pos) == Some(&b'[') {
+                    if !matches!(name.as_str(), "_b" | "_coef") {
+                        return Err(CnsFailure::Unclear);
+                    }
                     let close = self.src[self.pos..].find(']').ok_or(CnsFailure::Kept)? + self.pos;
-                    let inner = self.src[self.pos + 1..close].trim().to_string();
+                    let inner = self.src[self.pos + 1..close].replace(char::is_whitespace, "");
                     self.pos = close + 1;
-                    return match inner.split_once(':') {
-                        Some((eq, n)) => self.coef(Some(eq.trim()), n.trim()),
-                        None => self.coef(None, &inner),
-                    };
+                    if inner.ends_with('.') {
+                        return Err(CnsFailure::Unclear);
+                    }
+                    let names = self.names;
+                    if let Some(parm) = inner.strip_prefix('/').filter(|_| !inner.contains(':')) {
+                        return self.coef(names.slash.find(parm, |eq, name| names.at(eq, name)));
+                    }
+                    let (eq, name) = inner.split_once(':').unwrap_or(("", &inner));
+                    // Black-box Stata 19.5: `_b[#1:x]` needs an equation with a name
+                    if eq.starts_with('#') && names.columns.iter().all(|c| c.eq.is_empty()) {
+                        return Err(CnsFailure::Dropped);
+                    }
+                    let eq = names.equation(if eq.is_empty() { "#1" } else { eq });
+                    return self.coef(eq.and_then(|eq| names.at(eq, name)));
                 }
-                self.coef(None, &name)
+                // Black-box Stata 19.5: `c.x1#x2 = 0` and `_b[x1#x2] = 0` name `c.x1#c.x2`
+                if name.contains('#') && !name.contains('.') {
+                    return Err(CnsFailure::Dropped);
+                }
+                self.coef(self.names.bare(&name))
             }
             Some(_) => Err(CnsFailure::Kept),
         }
@@ -445,53 +710,55 @@ impl CnsParser<'_> {
         let start = self.pos;
         while self.pos < self.text.len()
             && (self.text[self.pos].is_ascii_alphanumeric()
-                || matches!(self.text[self.pos], b'_' | b'.' | b'#'))
+                || matches!(self.text[self.pos], b'_' | b'.' | b'#')
+                || !self.text[self.pos].is_ascii())
         {
             self.pos += 1;
         }
         self.src[start..self.pos].to_string()
     }
 
-    fn coef(&self, eq: Option<&str>, name: &str) -> Result<Linear, CnsFailure> {
-        let at = |eq: &str, name: &str| {
-            let mut columns = self.columns.iter();
-            columns.position(|c| c.eq == eq && c.plain == name)
-        };
-        let (plain, _) = strip_flags(name);
-        let idx = match (eq, plain.strip_prefix('/')) {
-            (Some(eq), _) => at(eq, &plain),
-            (None, Some(parm)) => self.slash.find(parm, at),
-            (None, None) => at(self.columns.first().map_or("", |c| &c.eq), &plain),
-        };
-        let idx = idx.ok_or(CnsFailure::Dropped)?;
-        let mut lin = Linear::constant(self.columns.len(), 0.0);
-        lin.coefs[idx] = 1.0;
+    fn coef(&self, at: Option<usize>) -> Result<Linear, CnsFailure> {
+        let at = at.ok_or(CnsFailure::Dropped)?;
+        let mut lin = Linear::constant(self.names.columns.len(), 0.0);
+        lin.coefs[at] = 1.0;
         Ok(lin)
     }
 }
 
-/// Parse one constraint `lhs = rhs` into a row `(coefs, rhs)`.
-fn parse_constraint(
-    text: &str,
-    columns: &[Column],
-    slash: SlashNames,
-) -> Result<(Vec<f64>, f64), CnsFailure> {
-    let mut sides: Vec<&str> = text.split('=').collect();
-    // Black-box Stata 19.5: a constraint without `=` restricts its linear form to zero
-    // (`constraint 1 x1` is `x1 = 0`, as boottest writes its null hypotheses).
-    if sides.len() == 1 {
-        sides.push("0");
+/// Parse one constraint into rows `(coefs, rhs)`: `lhs = rhs` is one row.
+///
+/// Black-box Stata 19.5: without `=` it is a list of names, each of which is zero in all equations
+/// (`constraint 1 x1`, as boottest writes its null hypotheses). There `/name` is a free parameter only.
+fn parse_constraint(text: &str, names: &Names<'_>) -> Result<Vec<(Vec<f64>, f64)>, CnsFailure> {
+    let text = text.replace("==", "=");
+    match text.split('=').collect::<Vec<_>>()[..] {
+        [list] if !list.trim().is_empty() => {
+            let mut rows = Vec::new();
+            for name in list.split_whitespace() {
+                for j in names.listed(name)? {
+                    let mut row = vec![0.0; names.columns.len()];
+                    row[j] = 1.0;
+                    if !rows.contains(&(row.clone(), 0.0)) {
+                        rows.push((row, 0.0));
+                    }
+                }
+            }
+            Ok(rows)
+        }
+        [lhs, rhs] => Ok(vec![parse_equation(lhs, rhs, names)?]),
+        _ => Err(CnsFailure::Kept),
     }
-    if sides.len() != 2 {
-        return Err(CnsFailure::Kept);
-    }
+}
+
+fn parse_equation(lhs: &str, rhs: &str, names: &Names<'_>) -> Result<(Vec<f64>, f64), CnsFailure> {
     let side = |s: &str| -> Result<Linear, CnsFailure> {
+        let s = &s.split('#').map(str::trim).collect::<Vec<_>>().join("#");
         let mut p = CnsParser {
             text: s.as_bytes(),
             src: s,
             pos: 0,
-            columns,
-            slash,
+            names,
         };
         let lin = p.expr()?;
         if p.peek().is_some() {
@@ -499,10 +766,9 @@ fn parse_constraint(
         }
         Ok(lin)
     };
-    let lhs = side(sides[0])?;
-    let rhs = side(sides[1])?;
-    let diff = lhs.add(&rhs, -1.0);
-    if diff.is_constant() {
+    let diff = side(lhs)?.add(&side(rhs)?, -1.0);
+    // Of `1e200 * 1e200 * x / 1e200 / 1e200 = 1` a row of zeros and a missing value are left.
+    if diff.is_constant() && !diff.constant.is_nan() {
         return Err(CnsFailure::Kept);
     }
     // `+ 0.0` normalizes a negated zero constant to Stata's 0.
@@ -525,9 +791,9 @@ fn cns_text(coefs: &[f64], rhs: f64, columns: &[Column], multi_eq: bool) -> Stri
         }
         let col = &columns[j];
         let name = if multi_eq {
-            format!("[{}]{}", col.eq, col.plain)
+            format!("[{}]{}", col.eq, col.name)
         } else {
-            col.plain.clone()
+            col.name.clone()
         };
         let mag = c.abs();
         let term = if mag == 1.0 {
@@ -566,19 +832,7 @@ fn exec_makecns(session: &mut StataSession, rest: &str) -> Result<(), SessionErr
     let Some(b) = session.e_returns().get_matrix("b").cloned() else {
         return Err(SessionError::runtime(301, "last estimates not found"));
     };
-    let columns: Vec<Column> = b
-        .col_stripes
-        .iter()
-        .map(|(eq, name)| {
-            let (plain, auto_zero) = strip_flags(name);
-            let eq = if eq == "_" { String::new() } else { eq.clone() };
-            Column {
-                eq,
-                plain,
-                auto_zero,
-            }
-        })
-        .collect();
+    let columns = columns_of(&b.col_stripes);
     let multi_eq = columns.iter().any(|c| !c.eq.is_empty());
     let k = columns.len();
 
@@ -591,11 +845,17 @@ fn exec_makecns(session: &mut StataSession, rest: &str) -> Result<(), SessionErr
             kept.push(n);
             continue;
         };
-        match parse_constraint(&text, &columns, SlashNames::of(session)) {
-            Ok((coefs, rhs)) => {
+        let names = Names {
+            columns: &columns,
+            slash: SlashNames::of(session),
+            session,
+        };
+        match parse_constraint(&text, &names) {
+            Ok(rows) => {
                 kept.push(n);
-                user_rows.push((coefs, rhs, n));
+                user_rows.extend(rows.into_iter().map(|(coefs, rhs)| (coefs, rhs, n)));
             }
+            Err(CnsFailure::Unclear) => return Err(refused(n, &text)),
             Err(CnsFailure::Kept) => {
                 malformed = true;
                 kept.push(n);
@@ -694,18 +954,7 @@ pub(crate) fn build_cns_matrix(
     if clist.is_empty() {
         return Ok((None, Vec::new()));
     }
-    let columns: Vec<Column> = col_stripes
-        .iter()
-        .map(|(eq, name)| {
-            let (plain, auto_zero) = strip_flags(name);
-            let eq = if eq == "_" { String::new() } else { eq.clone() };
-            Column {
-                eq,
-                plain,
-                auto_zero,
-            }
-        })
-        .collect();
+    let columns = columns_of(col_stripes);
     let multi_eq = columns.iter().any(|c| !c.eq.is_empty());
     let k = columns.len();
     let mut user_rows: Vec<(Vec<f64>, f64)> = Vec::new();
@@ -715,11 +964,17 @@ pub(crate) fn build_cns_matrix(
             notes.push(format!("(note: constraint number {n} not found)"));
             continue;
         };
-        match parse_constraint(&text, &columns, SlashNames::of(session)) {
-            Ok((coefs, rhs)) => user_rows.push((coefs, rhs)),
-            Err(_) => {
+        let names = Names {
+            columns: &columns,
+            slash: SlashNames::of(session),
+            session,
+        };
+        match parse_constraint(&text, &names) {
+            Ok(rows) => user_rows.extend(rows),
+            Err(CnsFailure::Dropped) => {
                 notes.push(format!("(note: constraint number {n} caused error r(131))"));
             }
+            Err(CnsFailure::Kept | CnsFailure::Unclear) => return Err(refused(n, &text)),
         }
     }
     if user_rows.is_empty() {

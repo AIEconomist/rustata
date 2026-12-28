@@ -163,9 +163,12 @@ fn cross_table(
         }
         table.add_variable(copy)?;
     }
-    table.add_variable(new_variable("__count", cells.iter().map(|c| c[2])))?;
     let [first, second] = variables.map(|v| v.name.as_str());
-    let line = format!("{first} {second} [iweight=__count]{options}");
+    let mut names = ["__count", "__counts", "__counted"].into_iter();
+    let count = names.find(|name| ![first, second].contains(name));
+    let count = count.expect("two of the names at most are taken");
+    table.add_variable(new_variable(count, cells.iter().map(|c| c[2])))?;
+    let line = format!("{first} {second} [iweight={count}]{options}");
     on_dataset(session, table, |session| {
         exec_vars_command(session, "tabulate", &line)
     })
@@ -237,12 +240,12 @@ fn kap(session: &mut StataSession, rest: &str) -> Done {
 fn kap_pair(session: &mut StataSession, args: &Args, raters: &[Column]) -> Done {
     let ((first, a), (second, b)) = (&raters[0], &raters[1]);
     let weights = row_weights(session, args, true, raters)?;
-    if first.name == second.name {
-        return fail(110, format!("variable {} already defined", first.name));
-    }
     let rows: Vec<usize> = (0..a.len()).filter(|&at| weights[at] > 0.0).collect();
     if rows.len() < 2 {
         return fail(2001, "insufficient observations");
+    }
+    if first.name == second.name {
+        return fail(110, format!("variable {} already defined", first.name));
     }
     let mut values: Vec<f64> = rows.iter().flat_map(|&at| [a[at], b[at]]).collect();
     values.sort_by(f64::total_cmp);
@@ -501,6 +504,22 @@ impl Roc {
         }
     }
 
+    /// The points `[sensitivity, 1 - specificity]`, or with the specificity itself.
+    fn points(&self, specificity: bool) -> Vec<[f64; 2]> {
+        let mut seen = [0.0; 2];
+        let mut points = vec![[0.0; 2]];
+        points.extend(self.cuts.iter().rev().map(|cut| {
+            seen = [seen[0] + cut[2], seen[1] + cut[1]];
+            [seen[0] / self.totals[1], seen[1] / self.totals[0]]
+        }));
+        if specificity {
+            points
+                .iter_mut()
+                .for_each(|point| point[1] = 1.0 - point[1]);
+        }
+        points
+    }
+
     /// The standard error of the area by DeLong, DeLong and Clarke-Pearson, by Hanley and McNeil,
     /// or by Bamber.
     fn se(&self, method: &str) -> f64 {
@@ -612,9 +631,14 @@ fn roctab(session: &mut StataSession, rest: &str) -> Done {
     let args = bind_command_line(session, syntax, rest)?;
     let on = |name: &str| given(&args, name).is_some();
     let drawing = drawing(&args, 1)?;
-    if on("lorenz") || (drawing.is_some() && (on("specificity") || on("addplot"))) {
-        let what = "roctab with lorenz, specificity or addplot()";
-        return Err(SessionError::not_implemented(what));
+    if on("lorenz") {
+        let mut others = ["binomial", "bamber", "hanley", "refline"].into_iter();
+        if let Some(other) = others.find(|name| on(name)) {
+            return Err(SessionError::option_not_allowed(other));
+        }
+    }
+    if on("addplot") {
+        return Err(SessionError::not_implemented("roctab with addplot()"));
     }
     let weights = row_weights(session, &args, false, &[])?;
     let method = match (on("hanley"), on("bamber")) {
@@ -665,25 +689,34 @@ fn roctab(session: &mut StataSession, rest: &str) -> Done {
         cross_table(session, [outcome, &classifier], &cells, options)?;
     }
     let details = on("detail").then(|| detailed_report(session, &roc, &classifier));
+    let shows = drawing.is_none() || on("summary");
+    if on("lorenz") {
+        return lorenz(session, &roc, &outcome.name, shows, drawing);
+    }
     let (spelling, kind) = match (method, on("binomial")) {
         ("", false) => ("Std. err.", "Asymptotic normal  "),
         ("", true) => ("Std. err.", "  Binomial exact   "),
         (_, false) => ("std. err.", "Asymptotic normal  "),
         (_, true) => ("std. err.", "  Binomial exact   "),
     };
-    session.write_output_line(&format!("\n{:22}ROC{method:>12}{:9}{kind}", "", ""));
-    session.write_output_line(&format!("           Obs       area     {spelling}{title}"));
-    session.write_output_line(&format!("     {}", "-".repeat(60)));
-    session.write_output_line(&row(&[
-        (n, "%14.0fc"),
-        (roc.area, "%11.4f"),
-        (se, "%13.4f"),
-        (interval[0], "%15.5f"),
-        (interval[1], "%12.5f"),
-    ]));
+    if shows || on("detail") || on("table") {
+        session.write_output_line(&format!("\n{:22}ROC{method:>12}{:9}{kind}", "", ""));
+        session.write_output_line(&format!("           Obs       area     {spelling}{title}"));
+        session.write_output_line(&format!("     {}", "-".repeat(60)));
+        session.write_output_line(&row(&[
+            (n, "%14.0fc"),
+            (roc.area, "%11.4f"),
+            (se, "%13.4f"),
+            (interval[0], "%15.5f"),
+            (interval[1], "%12.5f"),
+        ]));
+    }
     if let Some(drawing) = drawing {
+        let falls = on("specificity");
+        let title = if falls { "Specificity" } else { ONE_MINUS };
         let note = format!("note(\"Area under ROC curve = {:.4}\")", roc.area);
-        drawing.draw(session, &[&roc], &format!("{note} legend(off)"))?;
+        let defaults = format!("{} {note} legend(off)", titles("Sensitivity", title));
+        drawing.draw(session, &[roc.points(falls)], falls, &defaults)?;
     }
     let shape = [("N", n), ("area", roc.area), ("se", se)];
     let limits = [("lb", interval[0]), ("ub", interval[1]), ("level", level)];
@@ -696,6 +729,51 @@ fn roctab(session: &mut StataSession, rest: &str) -> Done {
     Ok(())
 }
 
+/// The Pietra and Gini indices of `roctab, lorenz`, and its graph. As in Stata a value of the
+/// classifier counts only if rows with either outcome have it.
+fn lorenz(
+    session: &mut StataSession,
+    roc: &Roc,
+    outcome: &str,
+    shows: bool,
+    drawing: Option<Drawing>,
+) -> Done {
+    let mut cuts = roc.cuts.clone();
+    cuts.retain(|cut| cut[1] > 0.0 && cut[2] > 0.0);
+    cuts.sort_by(|a, b| (a[2] / a[1]).total_cmp(&(b[2] / b[1])));
+    let [zeros, ones] = [1, 2].map(|at| cuts.iter().map(|cut| cut[at]).sum::<f64>());
+    let mut points = vec![[0.0; 2]];
+    let mut seen = [0.0; 2];
+    for cut in &cuts {
+        seen = [seen[0] + cut[2], seen[1] + cut[1]];
+        points.push([single(seen[0] / ones), single(seen[1] / zeros)]);
+    }
+    let distances = points.iter().skip(1).map(|[y, x]| x - y);
+    let pietra = distances.reduce(f64::max).unwrap_or(f64::NAN);
+    let twice = points.windows(2);
+    let twice = twice.map(|p| (p[1][1] - p[0][1]) * (p[1][0] + p[0][0]));
+    let gini = if cuts.is_empty() {
+        0.0
+    } else {
+        1.0 - twice.sum::<f64>()
+    };
+    if shows {
+        session.write_output_line(&format!("\n Lorenz curve \n{}", "-".repeat(27)));
+        for (name, value) in [("Pietra index", pietra), ("Gini index  ", gini)] {
+            let value = row(&[(value, "%9.4f")]);
+            session.write_output_line(&format!("  {name} ={value}"));
+        }
+    }
+    if let Some(drawing) = drawing {
+        let [y, x] = [1, 0].map(|value| format!("Cumulative % of {outcome}={value}"));
+        let labels = "ylabel(0(.1)1) xlabel(0(.1)1) title(\"Lorenz curve\") legend(off)";
+        let defaults = format!("{} {labels}", titles(&y, &x));
+        drawing.draw(session, &[points], false, &defaults)?;
+    }
+    return_scalars(session, &[("pietra", pietra), ("gini", gini)]);
+    Ok(())
+}
+
 /// Print the table of `roctab, detail`, and give `r(cutpoints)` and `r(detail)`.
 fn detailed_report(
     session: &mut StataSession,
@@ -704,12 +782,10 @@ fn detailed_report(
 ) -> (String, StataMatrix) {
     let label = |value: f64| {
         let label = lookup_value_label(session.dataset(), classifier, StataNum::from_f64(value));
-        let number = || match row(&[(value, "%9.0g")]).trim() {
-            // Integers in full.
-            text if value.fract() == 0.0 && text.parse() != Ok(value) => format_macro_number(value),
-            text => text.to_string(),
-        };
-        label.map_or_else(number, String::from)
+        let number = || row(&[(value, "%9.0g")]).trim().to_string();
+        let whole = Some(value).filter(|value| value.fract() == 0.0);
+        let text = || whole.map_or_else(number, format_macro_number);
+        label.map_or_else(text, String::from)
     };
     let mut cuts: Vec<_> = roc.cuts.iter().map(|cut| (">=", label(cut[0]))).collect();
     cuts.push((">", label(roc.cuts[roc.cuts.len() - 1][0])));
@@ -796,14 +872,18 @@ fn correlated_curves(
     Ok((names.collect(), rocs, v))
 }
 
-/// The curves of one classifier in the groups of `by`.
+/// The curves of one classifier in the groups of `by`, of which a table needs `least`.
 fn curves_by_group(
     columns: &[Column],
     weights: &[f64],
     rows: &mut [usize],
     by: &StataVariable,
+    least: usize,
 ) -> Result<Curves, SessionError> {
     let data = by.data();
+    if matches!(data, ColumnData::StrL(_)) {
+        return fail(109, "type mismatch");
+    }
     rows.sort_by(|&a, &b| data.cmp_rows(a, b));
     let (mut names, mut rocs) = (Vec::new(), Vec::new());
     for rows in rows.chunk_by(|&a, &b| data.cmp_rows(a, b) == Ordering::Equal) {
@@ -820,7 +900,7 @@ fn curves_by_group(
     }
     match rocs.len() {
         0 => return fail(2000, "no observations"),
-        1 => return fail(198, "by() has only one group"),
+        few if few < least => return fail(198, "by() has only one group"),
         _ => {}
     }
     if rocs.iter().any(|roc| roc.totals.contains(&0.0)) {
@@ -862,7 +942,8 @@ fn roccomp(session: &mut StataSession, rest: &str) -> Done {
     let (names, rocs, v) = if let Some(by) = by {
         needs_both_outcomes(&columns[0].1, &rows, 198)?;
         rows.retain(|&at| by.data().get(at).is_some_and(|value| !value.is_missing()));
-        curves_by_group(&columns, &weights, &mut rows, by)?
+        let least = if on("graph") && !on("summary") { 1 } else { 2 };
+        curves_by_group(&columns, &weights, &mut rows, by, least)?
     } else {
         correlated_curves(&columns, &weights, &rows)?
     };
@@ -954,8 +1035,10 @@ fn roccomp(session: &mut StataSession, rest: &str) -> Done {
             order += &format!(" {} `\"{name} ROC area: {area}\"'", at + 1);
         }
         order += &format!(" {} \"Reference\"", m + 1);
-        let curves: Vec<&Roc> = rocs.iter().collect();
-        drawing.draw(session, &curves, &format!("legend(order({order}))"))?;
+        let curves: Vec<_> = rocs.iter().map(|roc| roc.points(false)).collect();
+        let defaults = titles("Sensitivity", ONE_MINUS);
+        let defaults = format!("{defaults} legend(order({order}))");
+        drawing.draw(session, &curves, false, &defaults)?;
     }
     session.r_returns_mut().clear();
     if shows {
@@ -970,6 +1053,12 @@ fn roccomp(session: &mut StataSession, rest: &str) -> Done {
 /// The area in a legend. Stata puts a zero in front of the rounded area, also in front of 1.
 fn legend_area(area: f64) -> String {
     "0".to_string() + row(&[((area * 1e4).round() / 1e4, "%9.0g")]).trim()
+}
+
+const ONE_MINUS: &str = "1 - specificity";
+
+fn titles(y: &str, x: &str) -> String {
+    format!("ytitle(\"{y}\") xtitle(\"{x}\")")
 }
 
 /// How `graph` draws the curves.
@@ -1021,33 +1110,38 @@ fn drawing(args: &Args, curves: usize) -> Result<Option<Drawing>, SessionError> 
 }
 
 impl Drawing {
-    /// Draw `rocs`, with the graph options `defaults` before those of the command.
-    fn draw(self, session: &mut StataSession, rocs: &[&Roc], defaults: &str) -> Done {
-        let longest = rocs.iter().map(|roc| roc.cuts.len() + 1).max();
+    /// Draw the points `[y, x]` of each curve and a diagonal, which `falls` or rises, with the
+    /// graph options `defaults` before those of the command.
+    fn draw(
+        self,
+        session: &mut StataSession,
+        curves: &[Vec<[f64; 2]>],
+        falls: bool,
+        defaults: &str,
+    ) -> Done {
+        let longest = curves.iter().map(Vec::len).max();
         let rows = longest.unwrap_or(0).max(2);
         let mut data = StataDataset::new();
         data.set_obs(rows)?;
         let mut plots = String::new();
-        for (at, (roc, options)) in rocs.iter().zip(self.curves).enumerate() {
-            for (axis, outcome) in [("y", 1), ("x", 0)] {
-                let mut seen = 0.0;
-                let shares = roc.cuts.iter().rev().map(|cut| {
-                    seen += cut[1 + outcome];
-                    seen / roc.totals[outcome]
-                });
-                let shares = std::iter::once(0.0).chain(shares);
+        for (at, (points, options)) in curves.iter().zip(self.curves).enumerate() {
+            for (axis, side) in [("y", 0), ("x", 1)] {
+                let shares = points.iter().map(|point| point[side]);
                 let shares = shares.chain(std::iter::repeat(f64::NAN)).take(rows);
                 data.add_variable(new_variable(&format!("__{axis}{at}"), shares))?;
             }
             plots += &format!("(connected __y{at} __x{at}, {options}) ");
         }
         if let Some(options) = &self.diagonal {
-            let ends = (0..rows).map(|at| if at < 2 { at as f64 } else { f64::NAN });
-            data.add_variable(new_variable("__diagonal", ends))?;
-            plots += &format!("(line __diagonal __diagonal, {options}) ");
+            for (name, first) in [("__up", 0.0), ("__down", 1.0)] {
+                let ends = [first, 1.0 - first].into_iter();
+                let ends = ends.chain(std::iter::repeat(f64::NAN)).take(rows);
+                data.add_variable(new_variable(name, ends))?;
+            }
+            let other = if falls { "__down" } else { "__up" };
+            plots += &format!("(line {other} __up, {options}) ");
         }
-        let titles = "ytitle(\"Sensitivity\") xtitle(\"1 - specificity\")";
-        let line = format!("{plots}, {titles} {defaults}{}", self.graph);
+        let line = format!("{plots}, {defaults}{}", self.graph);
         on_dataset(session, data, |session| exec_twoway(session, &line))
     }
 }

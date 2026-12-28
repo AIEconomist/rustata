@@ -1098,6 +1098,9 @@ fn estimate(session: &mut StataSession, command: &Command, line: &str) -> Result
         let rc = if old { 198 } else { 184 };
         return Err(error(rc, "noconstant and hasconstant()"));
     }
+    if model.y.iter().all(|y| *y == model.y[0]) {
+        return Err(error(498, format!("{} does not vary", command.depvar)));
+    }
     let find = |name: &String| {
         let mut own = (0..model.names.len()).filter(|&at| model.names[at].1 == *name);
         own.next().filter(|_| own.next().is_none())
@@ -1118,6 +1121,10 @@ fn estimate(session: &mut StataSession, command: &Command, line: &str) -> Result
     // The sums of squares and the degrees of freedom.
     let (n, rows) = (model.n, model.y.len() as f64);
     let rss = model.squares(&fit.u);
+    if rss == 0.0 && (matches!(variance, Variance::Hac(..)) || !old && variance != Variance::Gnr) {
+        let rc = [504, 1400][usize::from(matches!(variance, Variance::Hac(..)))];
+        return Err(error(rc, "no residuals for this variance"));
+    }
     // Black-box: without a constant these weights do not sum to the observations.
     let typed = constant.is_none() && (old || kind == Some(WeightKind::Analytic));
     let w = if typed { &model.raw } else { &model.w };

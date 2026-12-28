@@ -441,6 +441,27 @@ gegen mb = median(x), by(g) replace
     run(data_case("gtools_gegen_prefix_weights", 12, &script));
 }
 
+/// `by g:` counts rows within the groups in the argument only, `by(g)` nowhere.
+#[test]
+fn gtools_gegen_counts_rows_in_the_argument() {
+    let script = format!(
+        "{SETUP}
+gen o = _n
+sort g o
+by g: gegen double first = total(o * (_n == 1))
+by g: gegen double lag = max(o[_n-1])
+by g: gegen double last = firstnm(o / (_n == _N))
+by g: gegen double some = total(o * _N) if _n > 2
+by g: gegen double wide = mean(_n) [fw = _n]
+gegen double first_by = total(o * (_n == 1)), by(g)
+gegen double lag_by = max(o[_n-1]) if _n > 2, by(g)
+gegen double size_by = mean(_N), by(g)
+sort o
+"
+    );
+    run(data_case("gtools_gegen_counts_rows", 0, &script));
+}
+
 #[test]
 fn gtools_gegen_fallback_and_errors() {
     let script = format!(

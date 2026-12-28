@@ -1022,6 +1022,7 @@ pub fn exec_stepwise(session: &mut StataSession, rest: &str) -> Result<(), Sessi
     let (depvar, rhs_raw) = after_cmd
         .split_once(char::is_whitespace)
         .ok_or_else(|| SessionError::runtime(102, "too few variables specified"))?;
+    let before = session.rng_state();
     let mut terms = parse_stepwise_terms(
         session,
         rhs_raw,
@@ -1037,6 +1038,8 @@ pub fn exec_stepwise(session: &mut StataSession, rest: &str) -> Result<(), Sessi
     // Fix the estimation sample once on the full model (matching Stata's common-sample rule for
     // stepwise selection: all variables in the full model must be non-missing).
     let all_idx: Vec<usize> = (0..terms.len()).collect();
+    // Random numbers in `if` are drawn once.
+    session.set_rng_state(before);
     run_stepwise_fit(
         session,
         cmd_word,

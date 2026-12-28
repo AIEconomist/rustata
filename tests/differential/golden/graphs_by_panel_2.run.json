@@ -1,0 +1,113 @@
+{
+  "schema_version": 1,
+  "case_id": "graphs_by_panel_2",
+  "reference_engine": "stata-se",
+  "run": {
+    "checkpoints": [
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "scalar(c0)": {
+            "kind": "string",
+            "value": "0 52.8333320618 86 56 -10.8333330154"
+          },
+          "scalar(c1)": {
+            "kind": "string",
+            "value": "0 -10.8333330154 52.8333320618 56 86"
+          },
+          "scalar(c10)": {
+            "kind": "string",
+            "value": "0 52.8333320618 -10.8333330154 56"
+          },
+          "scalar(c11)": {
+            "kind": "string",
+            "value": "0 52.8333320618 56 86"
+          },
+          "scalar(c12)": {
+            "kind": "string",
+            "value": "0 -10.8333330154 543.333312988 52.8333320618 541 56 547.5 86 551.666687012"
+          },
+          "scalar(c13)": {
+            "kind": "string",
+            "value": "0 86 551.666687012 56 547.5 52.8333320618 541 -10.8333330154 543.333312988"
+          },
+          "scalar(c14)": {
+            "kind": "string",
+            "value": "0 -14 36 49.6666679382 66 -7.66666650772 56 76 106"
+          },
+          "scalar(c15)": {
+            "kind": "string",
+            "value": "0 37 46 43 40 31 25 34 28"
+          },
+          "scalar(c16)": {
+            "kind": "string",
+            "value": "0 -10.8333330154 543.333312988 52.8333320618 541 56 547.5 86 551.666687012"
+          },
+          "scalar(c17)": {
+            "kind": "string",
+            "value": "0 86 56 46.5 -4.5"
+          },
+          "scalar(c18)": {
+            "kind": "string",
+            "value": "0 86 56 46.5 -4.5"
+          },
+          "scalar(c19)": {
+            "kind": "string",
+            "value": "0 554 76 547 106 535 5 529 56 560 66 553 37 548 -14 541 36"
+          },
+          "scalar(c2)": {
+            "kind": "string",
+            "value": "0 86 56 52.8333320618 -10.8333330154"
+          },
+          "scalar(c20)": {
+            "kind": "string",
+            "value": "0 86 46.5 56 -4.5"
+          },
+          "scalar(c21)": {
+            "kind": "string",
+            "value": "0 -4.5 41 46.5 86"
+          },
+          "scalar(c3)": {
+            "kind": "string",
+            "value": "0 543.333312988 -10.8333330154 541 52.8333320618 547.5 56 551.666687012 86"
+          },
+          "scalar(c4)": {
+            "kind": "string",
+            "value": "0 551.666687012 86 547.5 56 543.333312988 -10.8333330154 541 52.8333320618"
+          },
+          "scalar(c5)": {
+            "kind": "string",
+            "value": "0 -7.66666650772 56 76 106 -14 36 49.6666679382 66"
+          },
+          "scalar(c6)": {
+            "kind": "string",
+            "value": "0 106 56 -7.66666650772 66 49.6666679382 -14"
+          },
+          "scalar(c7)": {
+            "kind": "string",
+            "value": "0 56 -10.8333330154 52.8333320618 86"
+          },
+          "scalar(c8)": {
+            "kind": "string",
+            "value": "0 52.8333320618 -10.8333330154 56 86"
+          },
+          "scalar(c9)": {
+            "kind": "string",
+            "value": "0 52.8333320618 -10.8333330154 56 86"
+          }
+        },
+        "matrices": {},
+        "sample": null,
+        "dataset": null,
+        "stdout": "Number of observations (_N) was 0, now 72.\n(12 missing values generated)\n(24 missing values generated)\n(18 missing values generated)\n(18 missing values generated)\n(6 missing values generated)\n\nPanel variable: id (weakly balanced)\n Time variable: t, 1 to 72\n         Delta: 1 unit\n.   preserve\n.   serset use, clear\n.   unab all : _all\n.   tokenize `all'\n.   quietly drop if missing(`1')\n.   capture quietly keep if _box_sort == 1\n.   forvalues r = 1/`=_N' {\n  2.     foreach c in 1 {\n  3.       scalar c0 = c0 + \" \" + string(``c''[`r'], \"%14.0g\")\n  4.     }\n  5.   }\n.   restore\n. }\n.   preserve\n.   serset use, clear\n.   unab all : _all\n.   tokenize `all'\n.   quietly drop if missing(`1')\n.   capture quietly keep if _box_sort == 1\n.   forvalues r = 1/`=_N' {\n  2.     foreach c in 1 {\n  3.       scalar c1 = c1 + \" \" + string(``c''[`r'], \"%14.0g\")\n  4.     }\n  5.   }\n.   restore\n. }\n.   preserve\n.   serset use, clear\n.   unab all : _all\n.   tokenize `all'\n.   quietly drop if missing(`1')\n.   capture quietly keep if _box_sort == 1\n.   forvalues r = 1/`=_N' {\n  2.     foreach c in 1 {\n  3.       scalar c2 = c2 + \" \" + string(``c''[`r'], \"%14.0g\")\n  4.     }\n  5.   }\n.   restore\n. }\n.   preserve\n.   serset use, clear\n.   unab all : _all\n.   tokenize `all'\n.   quietly drop if missing(`1')\n.   capture quietly keep if _box_sort == 1\n.   forvalues r = 1/`=_N' {\n  2.     foreach c in 1 {\n  3.       scalar c3 = c3 + \" \" + string(``c''[`r'], \"%14.0g\")\n  4.     }\n  5.   }\n.   restore\n. }\n.   preserve\n.   serset use, clear\n.   unab all : _all\n.   tokenize `all'\n.   quietly drop if missing(`1')\n.   capture quietly keep if _box_sort == 1\n.   forvalues r = 1/`=_N' {\n  2.     foreach c in 1 {\n  3.       scalar c4 = c4 + \" \" + string(``c''[`r'], \"%14.0g\")\n  4.     }\n  5.   }\n.   restore\n. }\n.   preserve\n.   serset use, clear\n.   unab all : _all\n.   tokenize `all'\n.   quietly drop if missing(`1')\n.   capture quietly keep if _box_sort == 1\n.   forvalues r = 1/`=_N' {\n  2.     foreach c in 1 {\n  3.       scalar c5 = c5 + \" \" + string(``c''[`r'], \"%14.0g\")\n  4.     }\n  5.   }\n.   restore\n. }\n.   preserve\n.   serset use, clear\n.   unab all : _all\n.   tokenize `all'\n.   quietly drop if missing(`1')\n.   capture quietly keep if _box_sort == 1\n.   forvalues r = 1/`=_N' {\n  2.     foreach c in 1 {\n  3.       scalar c6 = c6 + \" \" + string(``c''[`r'], \"%14.0g\")\n  4.     }\n  5.   }\n.   restore\n. }\n.   preserve\n.   serset use, clear\n.   unab all : _all\n.   tokenize `all'\n.   quietly drop if missing(`1')\n.   capture quietly keep if _box_sort == 1\n.   forvalues r = 1/`=_N' {\n  2.     foreach c in 1 {\n  3.       scalar c7 = c7 + \" \" + string(``c''[`r'], \"%14.0g\")\n  4.     }\n  5.   }\n.   restore\n. }\n.   preserve\n.   serset use, clear\n.   unab all : _all\n.   tokenize `all'\n.   quietly drop if missing(`1')\n.   capture quietly keep if _box_sort == 1\n.   forvalues r = 1/`=_N' {\n  2.     foreach c in 1 {\n  3.       scalar c8 = c8 + \" \" + string(``c''[`r'], \"%14.0g\")\n  4.     }\n  5.   }\n.   restore\n. }\n.   preserve\n.   serset use, clear\n.   unab all : _all\n.   tokenize `all'\n.   quietly drop if missing(`1')\n.   capture quietly keep if _box_sort == 1\n.   forvalues r = 1/`=_N' {\n  2.     foreach c in 1 {\n  3.       scalar c9 = c9 + \" \" + string(``c''[`r'], \"%14.0g\")\n  4.     }\n  5.   }\n.   restore\n. }\n.   preserve\n.   serset use, clear\n.   unab all : _all\n.   tokenize `all'\n.   quietly drop if missing(`1')\n.   capture quietly keep if _box_sort == 1\n.   forvalues r = 1/`=_N' {\n  2.     foreach c in 1 {\n  3.       scalar c10 = c10 + \" \" + string(``c''[`r'], \"%14.0g\")\n  4.     }\n  5.   }\n.   restore\n. }\n.   preserve\n.   serset use, clear\n.   unab all : _all\n.   tokenize `all'\n.   quietly drop if missing(`1')\n.   capture quietly keep if _box_sort == 1\n.   forvalues r = 1/`=_N' {\n  2.     foreach c in 1 {\n  3.       scalar c11 = c11 + \" \" + string(``c''[`r'], \"%14.0g\")\n  4.     }\n  5.   }\n.   restore\n. }\n.   preserve\n.   serset use, clear\n.   unab all : _all\n.   tokenize `all'\n.   quietly drop if missing(`1')\n.   capture quietly keep if _box_sort == 1\n.   forvalues r = 1/`=_N' {\n  2.     foreach c in 1 {\n  3.       scalar c12 = c12 + \" \" + string(``c''[`r'], \"%14.0g\")\n  4.     }\n  5.   }\n.   restore\n. }\n.   preserve\n.   serset use, clear\n.   unab all : _all\n.   tokenize `all'\n.   quietly drop if missing(`1')\n.   capture quietly keep if _box_sort == 1\n.   forvalues r = 1/`=_N' {\n  2.     foreach c in 1 {\n  3.       scalar c13 = c13 + \" \" + string(``c''[`r'], \"%14.0g\")\n  4.     }\n  5.   }\n.   restore\n. }\n.   preserve\n.   serset use, clear\n.   unab all : _all\n.   tokenize `all'\n.   quietly drop if missing(`1')\n.   capture quietly keep if _box_sort == 1\n.   forvalues r = 1/`=_N' {\n  2.     foreach c in 1 {\n  3.       scalar c14 = c14 + \" \" + string(``c''[`r'], \"%14.0g\")\n  4.     }\n  5.   }\n.   restore\n. }\n.   preserve\n.   serset use, clear\n.   unab all : _all\n.   tokenize `all'\n.   quietly drop if missing(`1')\n.   capture quietly keep if _box_sort == 1\n.   forvalues r = 1/`=_N' {\n  2.     foreach c in 1 {\n  3.       scalar c15 = c15 + \" \" + string(``c''[`r'], \"%14.0g\")\n  4.     }\n  5.   }\n.   restore\n. }\n.   preserve\n.   serset use, clear\n.   unab all : _all\n.   tokenize `all'\n.   quietly drop if missing(`1')\n.   capture quietly keep if _box_sort == 1\n.   forvalues r = 1/`=_N' {\n  2.     foreach c in 1 {\n  3.       scalar c16 = c16 + \" \" + string(``c''[`r'], \"%14.0g\")\n  4.     }\n  5.   }\n.   restore\n. }\n.   preserve\n.   serset use, clear\n.   unab all : _all\n.   tokenize `all'\n.   quietly drop if missing(`1')\n.   capture quietly keep if _box_sort == 1\n.   forvalues r = 1/`=_N' {\n  2.     foreach c in 1 {\n  3.       scalar c17 = c17 + \" \" + string(``c''[`r'], \"%14.0g\")\n  4.     }\n  5.   }\n.   restore\n. }\n.   preserve\n.   serset use, clear\n.   unab all : _all\n.   tokenize `all'\n.   quietly drop if missing(`1')\n.   capture quietly keep if _box_sort == 1\n.   forvalues r = 1/`=_N' {\n  2.     foreach c in 1 {\n  3.       scalar c18 = c18 + \" \" + string(``c''[`r'], \"%14.0g\")\n  4.     }\n  5.   }\n.   restore\n. }\n.   preserve\n.   serset use, clear\n.   unab all : _all\n.   tokenize `all'\n.   quietly drop if missing(`1')\n.   capture quietly keep if _box_sort == 1\n.   forvalues r = 1/`=_N' {\n  2.     foreach c in 1 {\n  3.       scalar c19 = c19 + \" \" + string(``c''[`r'], \"%14.0g\")\n  4.     }\n  5.   }\n.   restore\n. }\n.   preserve\n.   serset use, clear\n.   unab all : _all\n.   tokenize `all'\n.   quietly drop if missing(`1')\n.   capture quietly keep if _box_sort == 1\n.   forvalues r = 1/`=_N' {\n  2.     foreach c in 1 {\n  3.       scalar c20 = c20 + \" \" + string(``c''[`r'], \"%14.0g\")\n  4.     }\n  5.   }\n.   restore\n. }\n.   preserve\n.   serset use, clear\n.   unab all : _all\n.   tokenize `all'\n.   quietly drop if missing(`1')\n.   capture quietly keep if _box_sort == 1\n.   forvalues r = 1/`=_N' {\n  2.     foreach c in 1 {\n  3.       scalar c21 = c21 + \" \" + string(``c''[`r'], \"%14.0g\")\n  4.     }\n  5.   }\n.   restore\n. }\n",
+        "output_files": {},
+        "completed": true
+      }
+    ],
+    "eof_rc": 0,
+    "eof_completed": true,
+    "eof_diagnostic": null,
+    "execution_trace": [],
+    "confinement": null
+  }
+}

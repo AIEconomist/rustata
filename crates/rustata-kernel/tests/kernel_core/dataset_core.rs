@@ -224,14 +224,10 @@ fn total_numeric_order_arithmetic_missing_propagation_and_type_mismatch_rc_109()
         .set_value(0, StataValue::Str("abcdef".to_string()))
         .unwrap();
     assert_eq!(str_col.get(0), Some(StataValue::Str("abcd".to_string())));
-    // Binary strL cannot be silently shoved into fixed str#.
-    assert_eq!(
-        str_col
-            .set_value(1, StataValue::StrL(StrLValue::Binary(vec![0, 255])))
-            .unwrap_err()
-            .rc(),
-        109
-    );
+    // Black-box Stata 19.5: `gen str4 x = "ab" + char(0) + "cd"` keeps what stands before the byte.
+    let binary = StrLValue::Binary(b"ab\0cd".to_vec());
+    str_col.set_value(1, StataValue::StrL(binary)).unwrap();
+    assert_eq!(str_col.get(1), Some(StataValue::Str("ab".to_string())));
 }
 
 #[test]
@@ -328,7 +324,7 @@ fn permute_rows_and_retain_rows_update_active_and_all_stored_sample_masks() {
 
 #[test]
 fn validation_drop_sort_prefix_set_obs_dirty_use_and_save_option_checks() {
-    // 1. Out-of-range byte / embedded-NUL strL text rejected at insertion.
+    // 1. Out-of-range byte rejected at insertion; strL text with a zero byte becomes binary.
     let mut ds = StataDataset::with_obs(1);
     assert!(PackedByte::try_finite(101).is_none());
     assert_eq!(
@@ -340,15 +336,13 @@ fn validation_drop_sort_prefix_set_obs_dirty_use_and_save_option_checks() {
         .rc(),
         198
     );
-    assert_eq!(
-        ds.add_variable(StataVariable::new(
-            "bad_strl",
-            ColumnData::StrL(vec![StrLValue::Text("x\0y".to_string())]),
-        ))
-        .unwrap_err()
-        .rc(),
-        198
-    );
+    let with_zero = || ColumnData::StrL(vec![StrLValue::Text("x\0y".to_string())]);
+    let as_binary = ColumnData::StrL(vec![StrLValue::Binary(b"x\0y".to_vec())]);
+    ds.add_variable(StataVariable::new("strl", with_zero()))
+        .unwrap();
+    assert_eq!(*ds.variable("strl").unwrap().data(), as_binary);
+    ds.replace_variable_data("strl", with_zero()).unwrap();
+    assert_eq!(*ds.variable("strl").unwrap().data(), as_binary);
 
     // 2. Dropping y after sort x y preserves ["x"]; dropping last var resets n_obs and label.
     let mut ds2 = StataDataset::with_obs(3);

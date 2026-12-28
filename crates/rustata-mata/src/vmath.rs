@@ -17,6 +17,74 @@
 //!
 //! The full terms of both are in LICENSE-VMATH.
 
+/// `x ^ y` of finite numbers, in Stata as in Mata; no number (infinite or NaN) where the result is
+/// missing.
+///
+/// Black-box Stata 19.5, every bit of 60,000 powers: a whole `y` up to 64 is the product `x * x * ...`
+/// from the left, a negative one the product of `1 / x`. Every other power is `exp(y * ln(x))`, so
+/// that `25 ^ .5` is a little less than 5. It is 0 below `exp(-709)` and missing above `exp(709)`.
+#[must_use]
+pub fn power(x: f64, y: f64) -> f64 {
+    if is_product(y) {
+        let factor = if y < 0.0 { 1.0 / x } else { x };
+        return (0..y.abs() as u32).fold(1.0, |product, _| product * factor);
+    }
+    with_sign(exponent(y * x.abs().ln()).exp(), x, y)
+}
+
+/// Replaces every value `v` by [`power`] of `pair(i, v)`, where `i` is its place.
+pub fn powers(values: &mut [f64], pair: impl Fn(usize, f64) -> (f64, f64)) {
+    const BLOCK: usize = 64;
+    let (mut pairs, mut sizes) = ([(0.0, 0.0); BLOCK], [0.0; BLOCK]);
+    for (block, values) in values.chunks_mut(BLOCK).enumerate() {
+        let (pairs, sizes) = (&mut pairs[..values.len()], &mut sizes[..values.len()]);
+        for (i, (p, &v)) in pairs.iter_mut().zip(&*values).enumerate() {
+            *p = pair(block * BLOCK + i, v);
+        }
+        if !pairs.iter().all(|&(_, y)| is_product(y)) {
+            for (size, (x, _)) in sizes.iter_mut().zip(&*pairs) {
+                *size = x.abs();
+            }
+            ln(sizes);
+            for (size, (_, y)) in sizes.iter_mut().zip(&*pairs) {
+                *size = exponent(y * *size);
+            }
+            exp(sizes);
+        }
+        for ((v, &(x, y)), &size) in values.iter_mut().zip(&*pairs).zip(&*sizes) {
+            *v = if is_product(y) {
+                power(x, y)
+            } else {
+                with_sign(size, x, y)
+            };
+        }
+    }
+}
+
+fn is_product(y: f64) -> bool {
+    y.abs() <= 64.0 && y.fract() == 0.0
+}
+
+/// The exponent whose `exp()` is the size of a power.
+fn exponent(e: f64) -> f64 {
+    if e.abs() > 709.0 {
+        e.signum() * f64::INFINITY
+    } else {
+        e
+    }
+}
+
+/// `size` with the sign of `x ^ y`; a fraction as power of a negative `x` gives no number.
+fn with_sign(size: f64, x: f64, y: f64) -> f64 {
+    if x >= 0.0 || y % 2.0 == 0.0 {
+        size
+    } else if y.fract() == 0.0 {
+        -size
+    } else {
+        f64::NAN
+    }
+}
+
 /// Replaces every value by [`f64::exp`] of it.
 pub fn exp(values: &mut [f64]) {
     Function::Exp.apply(values);
@@ -701,6 +769,29 @@ mod tests {
             }
         });
         around.chain(many).collect()
+    }
+
+    #[test]
+    fn powers_of_blocks_have_the_bits_of_single_powers() {
+        let x = values();
+        let y: Vec<f64> = (0..x.len())
+            .map(|i| match i % 5 {
+                0 => (i % 300) as f64 - 150.0,
+                1 => 0.5,
+                2 => (i % 40) as f64 - 20.0,
+                3 => ((i * 37 % 1000) as f64 - 500.0) / 64.0,
+                _ => f64::NAN,
+            })
+            .collect();
+        for from in [0, 1, 70] {
+            let mut ours = x[from..].to_vec();
+            super::powers(&mut ours, |i, v| (v, y[from + i]));
+            for ((&x, &y), ours) in x[from..].iter().zip(&y[from..]).zip(ours) {
+                let single = super::power(x, y);
+                let same = ours.to_bits() == single.to_bits() || ours.is_nan() && single.is_nan();
+                assert!(same, "{x:e} ^ {y}: {ours:e}, single {single:e}");
+            }
+        }
     }
 
     #[test]

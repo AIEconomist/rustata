@@ -36,16 +36,18 @@ use crate::dataset::ts_ops::with_ts_columns;
 use crate::estimation::design_rows::{DesignRows, TASK_ROWS, likelihood_threads};
 use crate::estimation::factor::UnseenLevelPolicy;
 use crate::estimation::ml_common::{
-    MlDerivs, MlProblem, ModelDataSpec, Technique, VceSpec, abbrev, build_model_data, chi2_tail,
-    cluster_groups, effective_n, embed, gather_x, invert_sym, is_ignorable_ml_option, kept_values,
-    maximize, opg_variance, parse_iterate, parse_vce, put, put_macros, put_weight_macros,
-    sandwich_rows, screen_collinear_with_threads, sym_invsym_pivoted, wald,
+    MlDerivs, MlProblem, ModelData, ModelDataSpec, Technique, VceSpec, abbrev, build_model_data,
+    chi2_tail, cluster_groups, effective_n, embed, gather_x, invert_sym, is_ignorable_ml_option,
+    kept_values, maximize, opg_variance, parse_iterate, parse_vce, put, put_macros,
+    put_weight_macros, sandwich_rows, screen_collinear_with_threads, sym_invsym_pivoted, wald,
 };
+use crate::estimation::ml_constraints::{Restricted, is_constraints};
 use crate::estimation::predict::{
     add_prediction_variable, parse_predict_targets, predict_head_and_mask,
 };
+use crate::estimation::probit::{build_omitted_screen_cols, screen_column_float32};
 use crate::estimation::result::{DisplayOptions, EstimationResult, PredictionLink};
-use crate::estimation::sample::WeightKind;
+use crate::estimation::sample::{SampleIndexMap, WeightKind};
 use crate::parallel::for_each_task;
 use crate::runtime::ado_loader::{
     VarlistRules, expand_varlist, resolve_var_abbrev, split_option_tokens,
@@ -302,7 +304,7 @@ impl Link {
             }
             Self::Cloglog => {
                 if p > 0.0 && p < 1.0 {
-                    (-(1.0 - p).ln()).ln()
+                    (-(-p).ln_1p()).ln()
                 } else {
                     f64::NAN
                 }
@@ -347,7 +349,7 @@ impl Link {
             }
             Self::Cloglog => {
                 let p = mu / m;
-                let u = -(1.0 - p).ln();
+                let u = -(-p).ln_1p();
                 let g1 = 1.0 / (m * (1.0 - p) * u);
                 let g2 = -(1.0 - u) / (m * m * (1.0 - p) * (1.0 - p) * u * u);
                 (g1, g2)
@@ -540,6 +542,17 @@ impl GlmProblem<'_> {
         true
     }
 
+    /// Whether this is a binomial model for a probability, whose means have a limit on both sides.
+    fn is_probability(&self) -> bool {
+        is_probability(&self.family, self.link)
+    }
+
+    /// [`limited_mean`] of row `i`.
+    #[inline]
+    fn limited_mean(&self, i: usize, eta: f64) -> (f64, f64) {
+        limited_mean(&self.family, self.link, eta, self.m[i])
+    }
+
     /// Per-observation score `dl/deta` and observed / expected weights.
     /// `stata_oim`: when `true`, uses `Link::derivs_oim` (matching Stata 19.5's posted OIM VCE);
     /// when `false`, uses exact analytical `g''(mu)` for Newton–Raphson optimization steps.
@@ -547,8 +560,18 @@ impl GlmProblem<'_> {
         if !self.ml_eta_valid(eta) {
             return None;
         }
+        self.terms_at_mean(i, self.limited_mean(i, eta), stata_oim)
+    }
+
+    /// [`Self::obs_terms_inner`] at a given mean and the predictor that belongs to it.
+    #[inline]
+    fn terms_at_mean(
+        &self,
+        i: usize,
+        (mu, eta): (f64, f64),
+        stata_oim: bool,
+    ) -> Option<(f64, f64, f64, f64)> {
         let m = self.m[i];
-        let mu = self.link.mu(eta, m);
         if !self.link.mu_in_domain(mu, m) || !self.family.mu_valid_for(self.y[i], mu, m) {
             return None;
         }
@@ -582,7 +605,7 @@ impl GlmProblem<'_> {
         if !self.ml_eta_valid(eta) {
             return None;
         }
-        let mu = self.link.mu(eta, self.m[i]);
+        let (mu, eta) = self.limited_mean(i, eta);
         if !self.link.mu_in_domain(mu, self.m[i])
             || !self.family.mu_valid_for(self.y[i], mu, self.m[i])
         {
@@ -615,7 +638,14 @@ impl GlmProblem<'_> {
     fn information(&self, b: &[f64], expected: bool) -> Vec<f64> {
         let eta = self.eta(b);
         let weight = |i: usize| {
-            let terms = self.obs_terms_inner(i, eta(i), !expected);
+            let eta = eta(i);
+            // Black-box Stata 19.5: `vce(eim)` takes the mean without its limits, and a row whose mean
+            // rounds to 0 or to all trials adds nothing.
+            let terms = if expected && self.ml_eta_valid(eta) {
+                self.terms_at_mean(i, (self.link.mu(eta, self.m[i]), eta), false)
+            } else {
+                self.obs_terms_inner(i, eta, !expected)
+            };
             terms.map_or(0.0, |(_, w_oim, w_eim, _)| {
                 self.w[i] * if expected { w_eim } else { w_oim }
             })
@@ -1470,7 +1500,26 @@ pub(crate) fn glm_obs_score_and_info(
         Some("glim_l10") => Link::Power(-2.0),
         _ => Link::Power(power.unwrap_or(1.0)),
     };
-    let mu = link.mu(eta, m);
+    // Black-box Stata 19.5: after `irls` the variance leaves out the rows whose mean rounds to 0 or
+    // 1. That is refused here.
+    let is_irls = e.get_macro("opt") == Some("irls");
+    // Its aweights also count the rows that perfect predictors took out, and Stata carries that scale
+    // into this variance. `e(hac_lag)` still counts those rows, less 2.
+    if is_irls && e.get_macro("wtype") == Some("aweight") {
+        let rows: usize = e.get_macro("hac_lag")?.parse().ok()?;
+        let kept = match e.get_scalar("N") {
+            Some(crate::session::StataScalar::Float(v)) => *v,
+            _ => return None,
+        };
+        if rows as f64 + 2.0 > kept.max(2.0) {
+            return None;
+        }
+    }
+    let (mu, eta) = if is_irls {
+        (link.mu(eta, m), eta)
+    } else {
+        limited_mean(&family, link, eta, m)
+    };
     if !family.mu_valid_for(y, mu, m) {
         return None;
     }
@@ -1479,7 +1528,6 @@ pub(crate) fn glm_obs_score_and_info(
     let r = y - mu;
     let score = r / (v * g1);
     let w_eim = 1.0 / (v * g1 * g1);
-    let is_irls = e.get_macro("opt") == Some("irls");
     let has_oim = e.get_macro("oim") == Some("oim");
     let info_w = if is_irls && !has_oim {
         w_eim
@@ -1666,6 +1714,28 @@ fn clamp_irls_mu(family: &Family, mu_raw: f64, m: f64) -> Option<f64> {
     }
 }
 
+fn is_probability(family: &Family, link: Link) -> bool {
+    matches!(family, Family::Binomial(_))
+        && matches!(link, Link::Logit | Link::Probit | Link::Cloglog)
+}
+
+/// Mean of a row with `m` trials at the linear predictor `eta`, and the predictor that belongs to it.
+///
+/// Black-box Stata 19.5: `ml` keeps the mean of a binomial row inside the limits of
+/// [`clamp_irls_mu`] and takes the likelihood and its derivatives there. So a mean that rounds
+/// to 0 or to all trials stops no step.
+#[inline]
+fn limited_mean(family: &Family, link: Link, eta: f64, m: f64) -> (f64, f64) {
+    let mu = link.mu(eta, m);
+    if is_probability(family, link)
+        && let Some(limited) = clamp_irls_mu(family, mu, m)
+        && limited != mu
+    {
+        return (limited, link.eta(limited, m));
+    }
+    (mu, eta)
+}
+
 struct IrlsFit {
     b: Vec<f64>,
     ic: usize,
@@ -1810,6 +1880,7 @@ struct GlmOpts {
     offset: Option<String>,
     exposure: Option<String>,
     noconstant: bool,
+    asis: bool,
     vce: Option<VceSpec>,
     technique: Technique,
     scale: Scale,
@@ -1822,6 +1893,7 @@ struct GlmOpts {
     from_spec: Option<String>,
     mu_var: Option<String>,
     init_var: Option<String>,
+    constraints: Option<String>,
     eform: bool,
     noheader: bool,
     notable: bool,
@@ -1904,7 +1976,7 @@ fn parse_family(arg: &str) -> Result<Family, SessionError> {
     }
     let fam = if abbrev(&lower, "gaussian", 2) || abbrev(&lower, "normal", 1) {
         Family::Gaussian
-    } else if abbrev(&lower, "binomial", 1) {
+    } else if abbrev(&lower, "binomial", 1) || abbrev(&lower, "bernoulli", 2) {
         let denom = match toks.get(1) {
             None => Denom::Const(1.0),
             Some(t) => match parse_stata_float(t) {
@@ -2217,6 +2289,7 @@ fn parse_glm_opts(cmd: &str, opts_raw: &str, default_level: f64) -> Result<GlmOp
         offset: None,
         exposure: None,
         noconstant: false,
+        asis: false,
         vce: None,
         technique: Technique::default(),
         scale: Scale::Default,
@@ -2229,6 +2302,7 @@ fn parse_glm_opts(cmd: &str, opts_raw: &str, default_level: f64) -> Result<GlmOp
         from_spec: None,
         mu_var: None,
         init_var: None,
+        constraints: None,
         eform: false,
         noheader: false,
         notable: false,
@@ -2294,6 +2368,8 @@ fn parse_glm_opts(cmd: &str, opts_raw: &str, default_level: f64) -> Result<GlmOp
             }
         } else if abbrev(name, "noconstant", 5) && arg.is_none() {
             out.noconstant = true;
+        } else if is_glm && name == "asis" && arg.is_none() {
+            out.asis = true;
         } else if name == "vce" {
             let a = arg.ok_or_else(|| SessionError::syntax("vce() requires an argument"))?;
             let a_trim = a.trim();
@@ -2534,7 +2610,8 @@ fn parse_glm_opts(cmd: &str, opts_raw: &str, default_level: f64) -> Result<GlmOp
             if !trimmed.is_empty() {
                 out.init_var = Some(trimmed.to_string());
             }
-        } else if abbrev(name, "constraints", 1)
+        } else if !is_glm && is_constraints(name, arg, &mut out.constraints)? {
+        } else if is_glm && abbrev(name, "constraints", 1)
             || abbrev(name, "collinear", 3)
             || (!is_glm && (name == "init" || name == "mu"))
             || (!is_glm && abbrev(name, "lnoffset", 3))
@@ -2670,6 +2747,123 @@ fn resolve_single_glm_var(session: &StataSession, raw_spec: &str) -> Result<Stri
         return Err(SessionError::runtime(103, "too many variables specified"));
     }
     Ok(expanded.into_iter().next().unwrap())
+}
+
+/// Whether `test` holds for `variable` in all the data, also outside the sample. A missing value fails.
+fn in_all_rows(session: &StataSession, variable: &str, test: impl Fn(f64) -> bool) -> bool {
+    let data = session.dataset();
+    data.variable(variable).is_some_and(|variable| {
+        (0..data.n_obs()).all(|row| {
+            matches!(variable.data().get_num(row), Some(StataNum::Finite(value)) if test(value))
+        })
+    })
+}
+
+/// The rows that perfect predictors take out of the sample of `glm`: outcome, weight, offset and
+/// the columns of the design.
+#[derive(Default)]
+struct DroppedRows {
+    y: Vec<f64>,
+    w: Vec<f64>,
+    offset: Vec<f64>,
+    columns: Vec<Vec<f64>>,
+}
+
+impl DroppedRows {
+    /// What these rows add to the deviance and to the Pearson statistic.
+    ///
+    /// Black-box Stata 19.5: `glm` still counts them in both, with the fitted mean inside the limits of
+    /// [`clamp_irls_mu`], or with the upper limit where the mean is missing, as always under `irls`.
+    fn fit_statistics(
+        &self,
+        family: &Family,
+        link: Link,
+        b: Option<(&[f64], &[usize])>,
+    ) -> [f64; 2] {
+        let mut sums = [0.0; 2];
+        for (row, &y) in self.y.iter().enumerate() {
+            let mu = b.and_then(|(b, cols)| {
+                let terms = b.iter().zip(cols).map(|(b, &c)| b * self.columns[c][row]);
+                let eta = self.offset[row] + terms.sum::<f64>();
+                clamp_irls_mu(family, link.mu(eta, 1.0), 1.0)
+            });
+            let mu = mu.unwrap_or(1.0 - 1e-8);
+            let variance = family.variance(mu, 1.0).0;
+            sums[0] += self.w[row] * family.deviance(y, mu, 1.0);
+            sums[1] += self.w[row] * (y - mu) * (y - mu) / variance;
+        }
+        sums
+    }
+}
+
+/// Take the perfect predictors out of a model with one trial per row, together with the rows that
+/// they explain, as `logit` does.
+///
+/// Black-box Stata 19.5: `glm` leaves the same rows and terms out as `logit` for every link, but
+/// `predict` later fills those rows too. So the terms are marked like collinear ones.
+fn drop_perfect_predictors(
+    session: &StataSession,
+    md: &mut ModelData,
+    offset: &mut Vec<f64>,
+) -> Result<DroppedRows, SessionError> {
+    let success: Vec<bool> = md.y.iter().map(|&y| y != 0.0).collect();
+    if success.iter().all(|&s| s == success[0]) {
+        return Err(SessionError::runtime(2000, "outcome does not vary"));
+    }
+    let design = &mut md.expanded;
+    let terms = design.spec.n_cols() - usize::from(design.spec.include_constant);
+    let mut waiting: Vec<usize> = (0..terms)
+        .filter(|&c| !design.spec.columns[c].is_empty && !design.spec.columns[c].is_duplicate)
+        .collect();
+    // Base levels and terms with `o.` are screened as well, and their fitted columns are all zero.
+    let unfitted = build_omitted_screen_cols(session, &md.sample, design, &waiting);
+    let mut alive = vec![true; success.len()];
+    loop {
+        let before = waiting.len();
+        let mut passed = Vec::with_capacity(before);
+        for c in waiting {
+            let column = unfitted.get(&c).unwrap_or(&design.full_columns[c]);
+            let Some((mixed, _)) = screen_column_float32(column, &success, &alive)? else {
+                passed.push(c);
+                continue;
+            };
+            for (row, &x) in alive.iter_mut().zip(column) {
+                *row &= f64::from(x as f32) == mixed;
+            }
+            design.spec.mark_collinear_omitted(c);
+        }
+        waiting = passed;
+        if waiting.len() == before {
+            break;
+        }
+    }
+    if alive.iter().all(|&row| row) {
+        return Ok(DroppedRows::default());
+    }
+    // Keep the rows that are left in `values`, and return the others.
+    let split = |values: &mut Vec<f64>| {
+        let mut rows = alive.iter();
+        let mut dropped = Vec::new();
+        values.retain(|&value| {
+            let stays = rows.next() == Some(&true);
+            if !stays {
+                dropped.push(value);
+            }
+            stays
+        });
+        dropped
+    };
+    let dropped = DroppedRows {
+        y: split(&mut md.y),
+        w: split(&mut md.w),
+        offset: split(offset),
+        columns: design.full_columns.iter_mut().map(split).collect(),
+    };
+    design.n_rows = md.y.len();
+    let kept = md.sample.kept_rows().iter().zip(&alive);
+    let kept = kept.filter(|(_, row)| **row).map(|(&i, _)| i).collect();
+    md.sample = SampleIndexMap::from_kept_rows(md.sample.original_n_obs(), kept);
+    Ok(dropped)
 }
 
 #[allow(clippy::too_many_lines)]
@@ -2832,15 +3026,7 @@ fn exec_glm_inner(session: &mut StataSession, rest: &str, cmd: &str) -> Result<(
         )));
     }
     let n = md.sample.n_kept();
-    // `[aw]` are normalised to sum to the number of observations.
-    if weight_kind == Some(WeightKind::Analytic) {
-        let s: f64 = md.w.iter().sum();
-        let f = n as f64 / s;
-        for w in &mut md.w {
-            *w *= f;
-        }
-    }
-    let off_vals: Vec<f64> = match (&opts.offset, &opts.exposure) {
+    let mut off_vals: Vec<f64> = match (&opts.offset, &opts.exposure) {
         (Some(o), _) => kept_values(session, o, &md.sample)?,
         (None, Some(e)) => {
             let v = kept_values(session, e, &md.sample)?;
@@ -2854,7 +3040,7 @@ fn exec_glm_inner(session: &mut StataSession, rest: &str, cmd: &str) -> Result<(
         }
         (None, None) => vec![0.0; n],
     };
-    let m_vals: Vec<f64> = match &family {
+    let mut m_vals: Vec<f64> = match &family {
         Family::Binomial(Denom::Const(c)) => vec![*c; n],
         Family::Binomial(Denom::Var(v)) => kept_values(session, v, &md.sample)?,
         _ => vec![1.0; n],
@@ -2912,6 +3098,44 @@ fn exec_glm_inner(session: &mut StataSession, rest: &str, cmd: &str) -> Result<(
             ));
         }
     }
+    // Black-box Stata 19.5: a variable counts as one trial only if it is 1 in all the data.
+    let one_trial = match &family {
+        Family::Binomial(Denom::Const(trials)) => *trials == 1.0,
+        Family::Binomial(Denom::Var(trials)) => in_all_rows(session, trials, |m| m == 1.0),
+        _ => false,
+    };
+    if opts.asis && !one_trial {
+        return Err(SessionError::option_not_allowed("asis"));
+    }
+    let mut dropped = DroppedRows::default();
+    let screens = one_trial && (opts.asis || session.version_num() >= 11.0);
+    if screens && md.y.iter().all(|&y| y == 0.0 || y == 1.0) {
+        let screened = drop_perfect_predictors(session, &mut md, &mut off_vals);
+        // The coefficient would be infinite, and the number depends on the last step of Stata.
+        if opts.asis && !screened.as_ref().is_ok_and(|rows| rows.y.is_empty()) {
+            let form = "glm, asis with a term that predicts the outcome perfectly";
+            return Err(SessionError::not_implemented(form));
+        }
+        dropped = screened.inspect_err(|_| session.clear_estimation())?;
+        m_vals.truncate(md.y.len());
+    }
+    if !opts.irls && !dropped.y.is_empty() && vce == VceSpec::Eim {
+        session.clear_estimation();
+        return Err(SessionError::runtime(504, "matrix has missing values"));
+    }
+    let n = md.sample.n_kept();
+    // `[aw]` are normalised to sum to the number of observations. Black-box Stata 19.5: `irls` and
+    // the deviance still count the rows that perfect predictors took out.
+    let mut recount = 1.0;
+    if weight_kind == Some(WeightKind::Analytic) {
+        let kept: f64 = md.w.iter().sum();
+        let all = (n + dropped.w.len()) as f64 / (kept + dropped.w.iter().sum::<f64>());
+        let f = if opts.irls { all } else { n as f64 / kept };
+        recount = all / f;
+        for w in md.w.iter_mut().chain(&mut dropped.w) {
+            *w *= f;
+        }
+    }
     let rows: Vec<usize> = (0..n).collect();
     let cols =
         screen_collinear_with_threads(&mut md.expanded, &rows, &md.w, false, session.processors());
@@ -2954,6 +3178,9 @@ fn exec_glm_inner(session: &mut StataSession, rest: &str, cmd: &str) -> Result<(
         m: m_vals.clone(),
         threads,
     };
+    let stripes = md.expanded.spec.stripes();
+    let constraints = opts.constraints.as_deref();
+    let restricted = Restricted::read(session, cmd, constraints, &stripes, &cols)?;
     // Optional `mu(varname)` / `init(varname)` starting mean estimates. Matches Stata 19.5:
     // - resolves single numeric variable (abbreviations/wildcards allowed; numeric/type token ->
     //   r(101); >1 var -> r(103); string var -> r(109); missing var -> r(111)),
@@ -3063,7 +3290,10 @@ fn exec_glm_inner(session: &mut StataSession, rest: &str, cmd: &str) -> Result<(
                 // let `maximize` report `r(1400)` rather than overriding with an invented start).
                 b0
             } else {
-                let mut start = irls_start(&problem, 3).filter(|b| feasible(b));
+                // Black-box Stata 19.5: `ml` starts after one step. More of them can leave an
+                // outlying row at the limit of its mean, where the likelihood is flat.
+                let steps = if problem.is_probability() { 1 } else { 3 };
+                let mut start = irls_start(&problem, steps).filter(|b| feasible(b));
                 let mut const_wls_tried: Option<Vec<f64>> = None;
                 if start.is_none()
                     && let Some(cp) = cons_pos
@@ -3115,7 +3345,19 @@ fn exec_glm_inner(session: &mut StataSession, rest: &str, cmd: &str) -> Result<(
             default_b0
         };
         session.clear_estimation();
-        let fit = maximize(&problem, b0, opts.max_iter, &cancel)?;
+        // Black-box Stata 19.5: `ml` stops after `c(maxiter)` steps with return code 0. A row that
+        // contradicts the model can keep it going for ever at the limit of its mean.
+        let max_iter = if problem.is_probability() && !opts.max_iter_explicit {
+            let settings = &session.data_glue_state().settings;
+            let limit = settings.get("maxiter").and_then(|s| s.trim().parse().ok());
+            limit.unwrap_or(300)
+        } else {
+            opts.max_iter
+        };
+        let fit = match &restricted {
+            Some(r) => r.maximize(&problem, &b0, true, max_iter, &cancel)?,
+            None => maximize(&problem, b0, max_iter, &cancel)?,
+        };
         // Black-box Stata 19.5: on Gaussian with `probit` / `cloglog`, pushing fitted means to
         // numerical boundary saturation (`1 - mu/m < 1e-13`, or all `mu/m < 1e-13` without a
         // user-supplied start) fails with `r(459)` rather than posting exploded boundary SEs.
@@ -3155,9 +3397,9 @@ fn exec_glm_inner(session: &mut StataSession, rest: &str, cmd: &str) -> Result<(
         let mut dev = 0.0;
         let mut pearson = 0.0;
         let mut mus = vec![0.0; n];
-        let mu_at = problem.mu(&b);
+        let eta_at = problem.eta(&b);
         for i in 0..n {
-            let mu = mu_at(i);
+            let (mu, _) = problem.limited_mean(i, eta_at(i));
             mus[i] = mu;
             let (v, _) = family.variance(mu, m_vals[i]);
             dev += md.w[i] * family.deviance(md.y[i], mu, m_vals[i]);
@@ -3170,12 +3412,21 @@ fn exec_glm_inner(session: &mut StataSession, rest: &str, cmd: &str) -> Result<(
         _ => n as f64,
     };
     let df = n_eff - p as f64;
+    let fitted = irls_fit.is_none().then_some((&b[..], &cols[..]));
+    let [dropped_dev, dropped_pearson] = dropped.fit_statistics(&family, link, fitted);
+    let counted = (
+        (dev + dropped_dev) * recount,
+        (pearson + dropped_pearson) * recount,
+    );
+    // Only `irls` also counts the rows that were taken out in the scale of `e(V)`.
+    let (scale_dev, scale_pearson) = if opts.irls { counted } else { (dev, pearson) };
     let scale_v = match (&opts.scale, family.has_dispersion()) {
         (Scale::Fixed(v), _) => *v,
-        (Scale::Dev, _) => dev / df,
-        (Scale::X2, _) | (Scale::Default, true) => pearson / df,
+        (Scale::Dev, _) => scale_dev / df,
+        (Scale::X2, _) | (Scale::Default, true) => scale_pearson / df,
         (Scale::Default, false) => 1.0,
     };
+    let (dev, pearson) = counted;
 
     // Log likelihood of the fitted model (ML only; IRLS omits e(ll)).
     let gaussian_s2 = match opts.scale {
@@ -3217,8 +3468,18 @@ fn exec_glm_inner(session: &mut StataSession, rest: &str, cmd: &str) -> Result<(
             )
             .ok_or_else(|| SessionError::runtime(507, "matrix has missing values"))?
         }
+    } else if let Some(r) = &restricted {
+        (r.inverse(&problem.information(&b, false))?, p)
     } else {
-        invert_info_pd_or_invsym(&problem.information(&b, info_kind_expected), p, false)
+        let information = problem.information(&b, info_kind_expected);
+        // Black-box Stata 19.5: a coefficient whose rows all add nothing to `vce(eim)`.
+        if info_kind_expected
+            && problem.is_probability()
+            && (0..p).any(|k| information[k * p + k] == 0.0)
+        {
+            return Err(SessionError::runtime(504, "matrix has missing values"));
+        }
+        invert_info_pd_or_invsym(&information, p, false)
             .ok_or_else(|| SessionError::runtime(430, "Hessian is not negative semidefinite"))?
     };
     let eval_scores = || {
@@ -3271,8 +3532,11 @@ fn exec_glm_inner(session: &mut StataSession, rest: &str, cmd: &str) -> Result<(
             }
             VceSpec::Opg => {
                 let s = eval_scores();
-                let mut v = opg_variance(p, &s, &md.w, weight_kind)
-                    .ok_or_else(|| SessionError::runtime(430, "OPG variance is singular"))?;
+                let mut v = match &restricted {
+                    Some(r) => r.opg_variance(&s, &md.w, weight_kind)?,
+                    None => opg_variance(p, &s, &md.w, weight_kind)
+                        .ok_or_else(|| SessionError::runtime(430, "OPG variance is singular"))?,
+                };
                 if is_glm {
                     let factor = match (explicit_vce, family.has_dispersion()) {
                         (true, true) => (n_eff_vce - 1.0) / n_eff_vce * (pearson / df).powi(2),
@@ -3582,7 +3846,7 @@ fn exec_glm_inner(session: &mut StataSession, rest: &str, cmd: &str) -> Result<(
             put(&mut scalars, "N_clust", g as f64);
         }
         let bernoulli = matches!(&family, Family::Binomial(Denom::Const(c)) if *c == 1.0)
-            && md.y.iter().all(|&y| y == 0.0 || y == 1.0);
+            && in_all_rows(session, &md.depvar, |y| y == 0.0 || y == 1.0);
         let (vcode, vtitle, vformula) = match &family {
             Family::Gaussian => ("glim_v1", "Gaussian".to_string(), "1".to_string()),
             Family::Binomial(_) if bernoulli => {
@@ -3678,7 +3942,10 @@ fn exec_glm_inner(session: &mut StataSession, rest: &str, cmd: &str) -> Result<(
             }
         }
         macros.insert("a".into(), a_text);
-        macros.insert("hac_lag".into(), format!("{}", n.saturating_sub(2)));
+        macros.insert(
+            "hac_lag".into(),
+            format!("{}", (n + dropped.y.len()).saturating_sub(2)),
+        );
         macros.insert("varfunc".into(), vcode.into());
         macros.insert("varfunct".into(), vtitle);
         macros.insert("varfuncf".into(), vformula);
@@ -3755,11 +4022,11 @@ fn exec_glm_inner(session: &mut StataSession, rest: &str, cmd: &str) -> Result<(
             Link::Cloglog | Link::Power(_) => PredictionLink::Unsupported,
         }
     };
-    let result = EstimationResult {
+    let mut result = EstimationResult {
         cmd: cmd.to_string(),
         depvar: md.depvar.clone(),
         title: title.to_string(),
-        stripes: md.expanded.spec.stripes(),
+        stripes,
         b: b_full,
         v: v_full,
         scalars,
@@ -3775,6 +4042,9 @@ fn exec_glm_inner(session: &mut StataSession, rest: &str, cmd: &str) -> Result<(
         ml_model: None,
         anova_state: None,
     };
+    if let Some(restricted) = restricted {
+        restricted.post(session, &mut result, (&b, &v), &slope_idx);
+    }
     let display = DisplayOptions {
         noheader: opts.noheader,
         notable: opts.notable,

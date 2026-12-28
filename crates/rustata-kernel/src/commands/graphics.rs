@@ -55,14 +55,18 @@ use crate::commands::{
     InRange, ParsedOption, eval_row_mask, extract_if_in, parse_options, resolve_varlist,
     split_command_clauses, split_options, split_quoted_tokens, unquote_stata_string,
 };
-use crate::dataset::{ColumnData, PackedDouble, StataNum, StataValue, StataVariable};
+use crate::dataset::{
+    ColumnData, PackedDouble, RowGroups, StataDataset, StataNum, StataValue, StataVariable, ts_ops,
+};
 use crate::plot::{
     AxisSpec, AxisTick, CoefEntry, HistogramBin, HistogramScale, LayerStyle, LegendPosition,
     LegendSpec, Orientation, PlotKind, PlotLayer, PlotPanel, PlotSpec,
 };
 use crate::runtime::ado_loader::strip_enclosing_quotes;
 use crate::runtime::expr::{Expr, eval_expr, parse_expr};
+use crate::runtime::expr_ext::reset_running_sums;
 use crate::runtime::relocate_post_option_qualifiers;
+use crate::session::inner_sorts::Run;
 use crate::session::{
     MatrixCell, PathAccess, ReturnStore, SessionError, StataMatrix, StataScalar, StataSession,
 };
@@ -235,10 +239,35 @@ const MINUS: char = '\u{2212}';
 
 /// `twoway <plottype> ... [|| <plottype> ...] [(...) (...)] [if] [in] [, options]`.
 pub fn exec_twoway(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
+    draw_twoway(session, rest, true)
+}
+
+/// [`exec_twoway`], where the panels of `by()` read the rows in the order of its variables if
+/// `sorts`, and else in the order in memory.
+fn draw_twoway(session: &mut StataSession, rest: &str, sorts: bool) -> Result<(), SessionError> {
     session.r_returns_mut().clear();
     let command = format!("twoway {}", rest.trim());
-    let (spec, target) = build_twoway(session, rest, &command)?;
-    record_plot(session, spec, target)
+    let (plots, columns) = read_twoway(session, rest)?;
+    with_lag_columns(session, &columns, |session| {
+        let mut gopts = GraphOptions::default();
+        let plots = parse_twoway_plots(session, plots, &command, &mut gopts)?;
+        let by = gopts.by.clone().map(|by| (by, sorts));
+        let (views, weights) = twoway_views(session, &plots, by, !columns.is_empty())?;
+        let mut draw = |session: &mut StataSession| {
+            build_twoway_plots(session, &views, &command, &mut gopts, 0)
+        };
+        let spec = if weights.is_empty() {
+            draw(session)?
+        } else {
+            let mut data = session.dataset().clone();
+            for (name, cells) in weights {
+                let data_type = ColumnData::Double(cells.into_iter().collect());
+                data.add_variable(StataVariable::new(name, data_type))?;
+            }
+            on_dataset(session, data, draw)?
+        };
+        record_plot(session, spec, gopts.target())
+    })
 }
 
 /// `graph <subcommand> ...` (`graph twoway`, `graph bar` / `hbar`, `graph combine`,
@@ -265,7 +294,7 @@ pub fn exec_graph(session: &mut StataSession, rest: &str) -> Result<(), SessionE
     };
     let lower = sub.to_ascii_lowercase();
     if lower.len() >= 2 && "twoway".starts_with(&lower) {
-        return exec_graph_twoway(session, tail);
+        return exec_twoway(session, tail);
     }
     match lower.as_str() {
         "export" => {
@@ -289,20 +318,34 @@ pub fn exec_graph(session: &mut StataSession, rest: &str) -> Result<(), SessionE
         "bar" | "hbar" | "dot" => {
             session.r_returns_mut().clear();
             let tail = relocate_post_option_qualifiers(tail)?;
-            bar::exec_graph_bar(session, &tail, lower != "bar")
+            let list = leading_list(&tail, split_weight);
+            with_lags(session, &tail, list, |session, tail| {
+                bar::exec_graph_bar(session, tail, lower != "bar")
+            })
         }
         "box" | "hbox" => {
             session.r_returns_mut().clear();
             let tail = relocate_post_option_qualifiers(tail)?;
-            bar::exec_graph_box(session, &tail, lower == "hbox")
+            let list = leading_list(&tail, split_weight);
+            with_lags(session, &tail, list, |session, tail| {
+                bar::exec_graph_box(session, tail, lower == "hbox")
+            })
         }
         "pie" => {
             session.r_returns_mut().clear();
-            bar::exec_graph_pie(session, &relocate_post_option_qualifiers(tail)?)
+            let tail = relocate_post_option_qualifiers(tail)?;
+            let list = leading_list(&tail, crate::estimation::sample::extract_weight_clause);
+            with_lags(session, &tail, list, bar::exec_graph_pie)
         }
         "matrix" => {
             session.r_returns_mut().clear();
-            exec_graph_matrix(session, &relocate_post_option_qualifiers(tail)?)
+            let tail = relocate_post_option_qualifiers(tail)?;
+            with_lags(
+                session,
+                &tail,
+                leading_list(&tail, split_weight),
+                exec_graph_matrix,
+            )
         }
         "copy" => {
             exec_graph_copy(session, tail)?;
@@ -341,15 +384,48 @@ fn refuse_post_option_qualifiers(tail: &str, using_rc: i32) -> Result<(), Sessio
     Err(SessionError::runtime(rc, format!("{q} not allowed")))
 }
 
-/// `graph twoway ...`, with temporary columns for the variables under time-series operators.
-fn exec_graph_twoway(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
-    use crate::dataset::ts_ops;
-    let Some((rewritten, terms)) = ts_ops::rewrite_ts_plot(session.dataset(), rest)? else {
-        return exec_twoway(session, rest);
-    };
+/// The variables that `rest` begins with, up to where the graph command itself finds `if`, `in`,
+/// options and, with its own `split_weight`, weights.
+fn leading_list<W>(
+    rest: &str,
+    split_weight: impl Fn(&str) -> Result<(String, W), SessionError>,
+) -> &str {
+    let list = split_weight(split_options(rest).0).and_then(|(main, _)| extract_if_in(&main));
+    let list = list.map(|(list, ..)| list).unwrap_or_default();
+    let blank = rest.len() - rest.trim_start().len();
+    let leading = rest.get(..blank + list.len());
+    leading.filter(|l| l.ends_with(&list)).unwrap_or_default()
+}
+
+/// Run a graph command with temporary columns for the variables under time-series operators in
+/// `list`, the beginning of `rest`.
+fn with_lags(
+    session: &mut StataSession,
+    rest: &str,
+    list: &str,
+    exec: impl FnOnce(&mut StataSession, &str) -> Result<(), SessionError>,
+) -> Result<(), SessionError> {
+    let (mut rewritten, columns) = ts_ops::rewrite_ts_list(session.dataset(), list)?;
+    let tail = &rest[list.len()..];
+    if tail.starts_with(char::is_alphabetic) {
+        rewritten.push(' '); // `L.(x y)if x > 0`
+    }
+    rewritten.push_str(tail);
+    with_lag_columns(session, &columns, |session| exec(session, &rewritten))
+}
+
+/// Run `draw` while the temporary `columns` of time-series operators exist.
+fn with_lag_columns(
+    session: &mut StataSession,
+    columns: &[String],
+    draw: impl FnOnce(&mut StataSession) -> Result<(), SessionError>,
+) -> Result<(), SessionError> {
+    if columns.is_empty() {
+        return draw(session);
+    }
     ts_ops::with_ts_columns(session, true, |session| {
-        ts_ops::materialize_ts_columns(session, &terms)?;
-        exec_twoway(session, &rewritten)
+        ts_ops::materialize_ts_columns(session, columns)?;
+        draw(session)
     })
 }
 
@@ -374,6 +450,7 @@ pub fn exec_serrbar(session: &mut StataSession, rest: &str) -> Result<(), Sessio
             ("mvopts", 3),
             ("mcolor", 2),
             ("msymbol", 2),
+            ("symbol", 2),
             ("msize", 3),
             ("lcolor", 2),
             ("lwidth", 2),
@@ -546,6 +623,11 @@ pub fn exec_histogram(session: &mut StataSession, rest: &str) -> Result<(), Sess
 /// Plots panel time series using the declared `xtset` panel and time variables (or `i()`/`t()`):
 /// overlaid curves by panel when `overlay` is given, or small-multiples `by(panel)` otherwise.
 pub fn exec_xtline(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
+    let list = leading_list(rest, |main| Ok((main.to_string(), ())));
+    with_lags(session, rest, list, draw_xtline)
+}
+
+fn draw_xtline(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     let (main_raw, opts_raw) = split_options(rest);
     let mut overlay = false;
     let mut panel_opt: Option<String> = None;
@@ -629,39 +711,39 @@ pub fn exec_xtline(session: &mut StataSession, rest: &str) -> Result<(), Session
         qual.push_str(&format!(" if ({if_e})"));
     }
     qual.push_str(&in_clause);
-    let mut tw_spec = if overlay && vars.len() == 1 {
-        let yv = &vars[0];
-        let mask = crate::commands::eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
-        let mut pvals: Vec<f64> = Vec::new();
-        if let Some(pv) = session.dataset().variable(&panel_var) {
-            for (r, &on) in mask.iter().enumerate().take(session.dataset().n_obs()) {
-                if !on {
-                    continue;
+    let mask = crate::commands::eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
+    let panels = group_rows(session, std::slice::from_ref(&panel_var), &mask, false)?;
+    if panels.is_empty() {
+        return Err(SessionError::runtime(2000, "no observations"));
+    }
+    let mut tw_spec = if overlay {
+        // Black-box Stata 19.5: the keys of the legend name the panels, by their value labels if
+        // the variable has any.
+        let has_labels = (session.dataset().variable(&panel_var))
+            .is_some_and(|variable| variable.value_label_name.is_some());
+        let (mut lines, mut keys) = (String::new(), String::new());
+        for (i, (key, _)) in panels.iter().enumerate() {
+            let (value, text) = match &key[0] {
+                KeyAtom::Num(v) => {
+                    let v = v.finite().unwrap_or_default();
+                    let text = crate::session::format_macro_number(v);
+                    (crate::session::format_stata_number(v), text)
                 }
-                if let Some(StataNum::Finite(v)) = pv.data().get_num(r)
-                    && !pvals.iter().any(|&x| (x - v).abs() == 0.0)
-                {
-                    pvals.push(v);
-                }
-            }
+                KeyAtom::Str(s) => (format!("`\"{s}\"'"), s.clone()),
+            };
+            let label = atom_text(session, &panel_var, &key[0]).1;
+            let text = match label {
+                Some(label) => label,
+                None if has_labels => text,
+                None => format!("{panel_var} = {text}"),
+            };
+            let also = (if_expr.as_ref()).map_or(String::new(), |e| format!("({e}) & "));
+            let sample = format!("if {also}{panel_var} == {value}{in_clause}");
+            lines.push_str(&format!("(line {} {time_var} {sample}, sort) ", vars[0]));
+            keys.push_str(&format!(" label({} `\"{text}\"')", i + 1));
         }
-        pvals.sort_by(f64::total_cmp);
-        if pvals.is_empty() {
-            format!("(line {yv} {time_var}{qual}, sort)")
-        } else {
-            pvals
-                .into_iter()
-                .map(|pv| {
-                    let pv_str = crate::session::format_stata_number(pv);
-                    let cond = match &if_expr {
-                        Some(e) => format!(" if ({e}) & {panel_var} == {pv_str}{in_clause}"),
-                        None => format!(" if {panel_var} == {pv_str}{in_clause}"),
-                    };
-                    format!("(line {yv} {time_var}{cond}, sort)")
-                })
-                .collect::<Vec<_>>()
-                .join(" ")
-        }
+        passthrough.insert(0, format!("legend({keys})"));
+        lines
     } else {
         let ys = vars.join(" ");
         format!("(line {ys} {time_var}{qual}, sort)")
@@ -673,7 +755,7 @@ pub fn exec_xtline(session: &mut StataSession, rest: &str) -> Result<(), Session
         tw_spec.push_str(", ");
         tw_spec.push_str(&passthrough.join(" "));
     }
-    exec_twoway(session, &tw_spec)
+    draw_twoway(session, &tw_spec, false)
 }
 
 /// `binscatter y [y ...] x [if] [in] [, nquantiles(#) controls(...) absorb(...) by(...)
@@ -792,8 +874,13 @@ struct GraphTarget {
 /// `metadata.kernel_layers` and [`PlotSpec::layers`] is left empty, so every renderer shows the
 /// kernel's SVG.
 const KERNEL_DRAWN: &str = "kernel_drawn";
+/// Metadata key of the sizes of markers with weights: `{layer: [size of each marker]}`, where `1`
+/// is a normal marker and `null` one that is not drawn.
+const MARKER_SIZES: &str = "marker_sizes";
 /// Metadata key holding the layers of a [`KERNEL_DRAWN`] graph.
 const KERNEL_LAYERS: &str = "kernel_layers";
+/// Metadata key of the ticks of each `by()` panel with categories of its own: `[axis, ticks]`.
+const PANEL_TICKS: &str = "panel_ticks";
 /// Metadata flag of a composite graph (`graph combine`, `grc1leg`) whose SVG is assembled
 /// from its member graphs rather than laid out from layers.
 const COMPOSITE: &str = "composite";
@@ -1007,7 +1094,7 @@ fn is_flag(spec: &PlotSpec, key: &str) -> bool {
 }
 
 /// `spec` with the layers of a [`KERNEL_DRAWN`] graph restored (to re-lay it out).
-fn drawable(spec: &PlotSpec) -> PlotSpec {
+pub(crate) fn drawable(spec: &PlotSpec) -> PlotSpec {
     let mut out = spec.clone();
     if out.layers.is_empty()
         && let Some(v) = out.metadata.remove(KERNEL_LAYERS)
@@ -2009,7 +2096,7 @@ fn exec_graph_copy(session: &mut StataSession, rest: &str) -> Result<(), Session
 fn exec_graph_matrix(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     let command = format!("graph matrix {}", rest.trim());
     let (main, opts_raw) = split_options(rest);
-    let (main, _weight) = split_weight(main)?;
+    let (main, weight) = split_weight(main)?;
     let (var_raw, if_expr, in_range) = extract_if_in(&main)?;
     let vars = resolve_varlist(session.dataset(), var_raw.trim(), false)?;
     if vars.len() < 2 {
@@ -2017,11 +2104,18 @@ fn exec_graph_matrix(session: &mut StataSession, rest: &str) -> Result<(), Sessi
     }
     let mut gopts = GraphOptions::default();
     let mut half = false;
+    let (mut msize, mut mlabel) = (String::new(), String::new());
     for opt in parse_options(opts_raw)? {
         let l = opt.name.to_ascii_lowercase();
         if l == "half" && opt.arg.is_none() {
             half = true;
         } else if gopts.take(&opt, true)? {
+        } else if opt_is(&l, "msize", 3) {
+            msize = opt.arg.filter(|list| !is_blank(list)).unwrap_or(msize);
+        } else if opt_is(&l, "mlabel", 3) {
+            if let Some(list) = opt.arg.filter(|list| !is_blank(list)) {
+                mlabel = marker_labels(session, &list)?;
+            }
         } else if [
             ("diagonal", 4),
             ("dlabel", 4),
@@ -2030,13 +2124,12 @@ fn exec_graph_matrix(session: &mut StataSession, rest: &str) -> Result<(), Sessi
             ("jitter", 3),
             ("jitterseed", 7),
             ("msymbol", 2),
+            ("symbol", 1),
             ("mcolor", 2),
-            ("msize", 3),
             ("mfcolor", 3),
             ("mlcolor", 3),
             ("mlwidth", 3),
             ("mlalign", 4),
-            ("mlabel", 3),
             ("mlabposition", 5),
             ("mlabsize", 5),
             ("mlabcolor", 5),
@@ -2055,26 +2148,54 @@ fn exec_graph_matrix(session: &mut StataSession, rest: &str) -> Result<(), Sessi
             return Err(SessionError::option_not_allowed(&opt.name));
         }
     }
-    let mask = eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
+    let mut mask = eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
     let cols: Vec<Vec<Option<f64>>> = vars
         .iter()
         .map(|v| numeric_column(session, v))
         .collect::<Result<_, _>>()?;
     let mut spec = PlotSpec::new("", PlotKind::Graph);
     spec.command = Some(command);
+    // Black-box Stata 19.5: the markers have sizes like those of `twoway`, relative to `medium` ones.
+    // Rows with a weight of 0 or missing are not drawn.
+    let mut sizes = Vec::new();
+    if let Some((kind, exp)) = &weight {
+        if matches!(kind.as_str(), "iw" | "iweight") {
+            return Err(SessionError::runtime(101, "iweights not allowed"));
+        }
+        let exp = parse_expr(exp)?;
+        reset_running_sums();
+        let weights = (0..mask.len()).map(|row| weight_cell(session, &exp, row));
+        let weights: Vec<Option<f64>> = weights.collect::<Result<_, _>>()?;
+        refuse_weights(kind, &weights, &mask)?;
+        for (on, weight) in mask.iter_mut().zip(&weights) {
+            *on &= weight.is_some_and(|w| w > 0.0);
+        }
+        if mlabel.is_empty() {
+            let sample: Vec<usize> = (0..mask.len()).filter(|&row| mask[row]).collect();
+            let rows: Vec<usize> = (0..mask.len()).collect();
+            let scale = marker_scale(&msize, 0, MEDIUM_MARKER);
+            sizes = marker_sizes(&weights, &sample, &rows, scale)?;
+        }
+    }
+    let mut sized = serde_json::Map::new();
     for row_i in 0..vars.len() {
         for col_j in 0..vars.len() {
             if row_i == col_j || (half && row_i < col_j) {
                 continue;
             }
             let mut pts = Vec::new();
+            let mut drawn: Vec<Option<f64>> = Vec::new();
             for r in 0..mask.len() {
                 if !mask[r] {
                     continue;
                 }
                 if let (Some(x), Some(y)) = (cols[col_j][r], cols[row_i][r]) {
                     pts.push((x, y));
+                    drawn.extend(sizes.get(r));
                 }
+            }
+            if !sizes.is_empty() {
+                sized.insert(spec.layers.len().to_string(), json!(drawn));
             }
             let panel_id = format!("m-{}-{}", row_i + 1, col_j + 1);
             let panel_title = format!("{} vs {}", vars[row_i], vars[col_j]);
@@ -2095,6 +2216,10 @@ fn exec_graph_matrix(session: &mut StataSession, rest: &str) -> Result<(), Sessi
     apply_graph_options(&mut spec, &gopts, None, None);
     spec.metadata.insert("matrix_vars".into(), json!(vars));
     spec.metadata.insert("matrix_half".into(), json!(half));
+    if !sized.is_empty() {
+        spec.metadata.insert(MARKER_SIZES.into(), sized.into());
+        spec.metadata.insert(KERNEL_DRAWN.into(), json!(true));
+    }
     record_plot(session, spec, gopts.target())
 }
 
@@ -2947,6 +3072,13 @@ fn text_lines(arg: Option<&str>) -> Result<Vec<String>, SessionError> {
     Ok(lines)
 }
 
+/// The lines of a title option. Black-box Stata 19.5: `ytitle(, size(small))` has none and leaves
+/// the title as it is, `ytitle("")` removes it.
+fn title_lines(arg: Option<&str>) -> Result<Option<Vec<String>>, SessionError> {
+    let has_text = !split_options(arg.unwrap_or("")).0.trim().is_empty();
+    has_text.then(|| text_lines(arg)).transpose()
+}
+
 fn parse_number(opt: &ParsedOption) -> Result<f64, SessionError> {
     let text = opt.arg.as_deref().unwrap_or("").trim();
     text.parse::<f64>()
@@ -2989,17 +3121,24 @@ struct GraphOptions {
     /// `xsize(#)` / `ysize(#)` in inches (used to preserve aspect ratio on SVG export).
     xsize: Option<f64>,
     ysize: Option<f64>,
+    /// `addplot()` of a command that draws its own graph, and how many of its plots go `below`.
+    add_plots: Option<String>,
+    added: Option<PlotSpec>,
+    below: usize,
     nodraw: bool,
     ignored: Vec<String>,
 }
 
-#[derive(Debug, Default)]
+#[derive(Debug, Default, PartialEq)]
 struct LegendOptions {
     off: bool,
     on: bool,
     /// 1-based keys of `order()`.
     order: Option<Vec<usize>>,
-    /// 1-based key -> label (`label(# "text")`, text inside `order()`).
+    /// The texts in `order()`: they win over those of `label()`, and the next `order()` drops
+    /// them (black-box Stata 19.5).
+    order_texts: BTreeMap<usize, String>,
+    /// 1-based key -> label (`label(# "text")`).
     labels: BTreeMap<usize, String>,
     position: Option<i64>,
     rows: Option<u32>,
@@ -3116,22 +3255,22 @@ impl GraphOptions {
         let n = opt.name.as_str();
         let arg = opt.arg.as_deref();
         if opt_is(n, "title", 1) && arg.is_some() {
-            self.title = Some(text_lines(arg)?);
+            self.title = title_lines(arg)?.or(self.title.take());
         } else if (opt_is(n, "subtitle", 3) || n == "s") && arg.is_some() {
-            self.subtitle = Some(text_lines(arg)?);
+            self.subtitle = title_lines(arg)?.or(self.subtitle.take());
         } else if n == "note" || opt_is(n, "caption", 3) {
-            self.note = Some(text_lines(arg)?);
+            self.note = title_lines(arg)?.or(self.note.take());
         } else if opt_is(n, "xtitle", 2) {
-            self.x_title = Some(text_lines(arg)?);
+            self.x_title = title_lines(arg)?.or(self.x_title.take());
         } else if opt_is(n, "ytitle", 2) {
             match axis_of(arg)? {
-                1 => self.y_title = Some(text_lines(arg)?),
-                axis => drop(self.right_titles.insert(axis, text_lines(arg)?)),
+                1 => self.y_title = title_lines(arg)?.or(self.y_title.take()),
+                axis => (self.right_titles).extend(title_lines(arg)?.map(|lines| (axis, lines))),
             }
         } else if opt_is(n, "zlabels", 3) {
             self.z_labels.extend(arg.map(str::to_string));
         } else if opt_is(n, "ztitle", 2) {
-            self.z_title = Some(text_lines(arg)?);
+            self.z_title = title_lines(arg)?.or(self.z_title.take());
         } else if opt_is(n, "saving", 6) {
             if self.saving.is_some() {
                 return Err(SessionError::runtime(
@@ -3194,6 +3333,37 @@ impl GraphOptions {
             return Ok(false);
         }
         Ok(true)
+    }
+
+    /// Take `addplot()`; twice, or shorter, it is r(198).
+    fn take_addplot(&mut self, opt: &ParsedOption) -> Result<bool, SessionError> {
+        if !opt_is(&opt.name, "addplot", 4) {
+            return Ok(false);
+        }
+        if opt.name != "addplot" || self.add_plots.is_some() || opt.arg.is_none() {
+            return Err(SessionError::option_not_allowed(&opt.name));
+        }
+        self.add_plots = Some(opt.arg.clone().unwrap_or_default());
+        Ok(true)
+    }
+
+    /// Draw the plots of `addplot()` from palette slot `slot` on, unless that is done. A command
+    /// that changes the data or `r()` calls this first: a wrong plot leaves both as they were.
+    /// Black-box Stata 19.5: the options in `addplot()` apply on top of those of the command.
+    fn draw_added(&mut self, session: &StataSession, slot: usize) -> Result<(), SessionError> {
+        let plots = self.add_plots.take().unwrap_or_default();
+        if !plots.is_empty() {
+            // Without the columns of lags, a lag in `addplot()` is r(111).
+            let (plots, _) = read_twoway(session, &plots)?;
+            let plots = parse_twoway_plots(session, plots, "", self)?;
+            let rows = RowGroups::from_single((0..session.dataset().n_obs()).collect());
+            let view = TwowayView::new(session, &plots, &rows, None, None)?.0;
+            self.added = Some(build_twoway_plots(session, &[view], "", self, slot)?);
+        }
+        if self.added.is_some() && self.by.is_some() {
+            return Err(not_yet("graph", "by() addplot()"));
+        }
+        Ok(())
     }
 
     fn merge_by(&mut self, arg: &str) -> Result<(), SessionError> {
@@ -3265,13 +3435,14 @@ fn parse_legend(arg: &str, legend: &mut LegendOptions, in_by: bool) -> Result<()
             legend.off = false;
         } else if opt_is(n, "order", 3) {
             let mut order = Vec::new();
+            legend.order_texts.clear();
             let mut last: Option<usize> = None;
             for tok in split_quoted_tokens(a)? {
                 if tok.starts_with('"') || tok.starts_with("`\"") {
                     if let Some(k) = last {
                         let text = unquote_stata_string(&tok)?;
                         legend
-                            .labels
+                            .order_texts
                             .entry(k)
                             .and_modify(|l| {
                                 l.push(' ');
@@ -3327,8 +3498,9 @@ fn resolve_legend(opts: &LegendOptions, defaults: &[String]) -> (LegendSpec, Vec
         .iter()
         .enumerate()
         .map(|(i, d)| {
-            opts.labels
+            opts.order_texts
                 .get(&(i + 1))
+                .or_else(|| opts.labels.get(&(i + 1)))
                 .cloned()
                 .unwrap_or_else(|| d.clone())
         })
@@ -3359,6 +3531,75 @@ fn resolve_legend(opts: &LegendOptions, defaults: &[String]) -> (LegendSpec, Vec
         },
         order,
     )
+}
+
+/// Add the plots of `addplot()` to the graph `spec` of a command and make its legend. Black-box
+/// Stata 19.5: the plots are those of `twoway`, of every observation, and the titles stay those of
+/// the command. In the legend the plots of the command (`labels`; by default those `shown`, or
+/// none when `quiet`) come first, also when the others are drawn `below` them.
+fn finish_layers(
+    session: &StataSession,
+    spec: &mut PlotSpec,
+    gopts: &mut GraphOptions,
+    mut labels: Vec<String>,
+    mut shown: Vec<usize>,
+    quiet: bool,
+) -> Result<(), SessionError> {
+    let own = spec.layers.len();
+    let mut below = 0;
+    let slot = spec.layers.iter().filter_map(PlotLayer::palette_slot).max();
+    gopts.draw_added(session, slot.map_or(0, |slot| usize::from(slot) + 1))?;
+    if let Some(mut added) = gopts.added.take() {
+        if !spec.panels.is_empty() {
+            return Err(not_yet("graph", "by() addplot()"));
+        }
+        below = added.layers.len() * usize::from(gopts.below > 0);
+        let at = if below > 0 { 0 } else { own };
+        let first = labels.len() + 1;
+        labels.extend(added.layers.iter().map(marginsplot::layer_label));
+        shown.extend(first..=labels.len());
+        // These are kept by the number of the layer.
+        for key in ["subpath_starts", "area_opts", MARKER_SIZES] {
+            let mut merged = serde_json::Map::new();
+            let maps = [&mut spec.metadata, &mut added.metadata].into_iter();
+            for (metadata, shift) in maps.zip([below, at]) {
+                if let Some(serde_json::Value::Object(map)) = metadata.remove(key) {
+                    let number = |k: &str| k.parse::<usize>().unwrap_or(0) + shift;
+                    merged.extend(map.into_iter().map(|(k, v)| (number(&k).to_string(), v)));
+                }
+            }
+            if !merged.is_empty() {
+                spec.metadata.insert(key.into(), merged.into());
+            }
+        }
+        if let Some(serde_json::Value::Array(mut axes)) = added.metadata.remove("layer_yaxis") {
+            axes.splice(below..below, vec![json!([1]); own]);
+            spec.metadata.insert("layer_yaxis".into(), axes.into());
+        }
+        for axis in 2..=9 {
+            let key = format!("y{axis}_title");
+            if let Some(title) = added.metadata.remove(&key) {
+                spec.metadata.insert(key, title);
+            }
+        }
+        spec.layers.splice(at..at, added.layers);
+        spec.metadata.insert(KERNEL_DRAWN.into(), json!(true));
+    } else if quiet {
+        gopts.legend.off = gopts.legend.off || !gopts.legend.on;
+    }
+    if gopts.legend.order.is_none() {
+        gopts.legend.order = Some(shown);
+    }
+    let (mut legend, mut order) = resolve_legend(&gopts.legend, &labels);
+    legend.labels.rotate_right(below);
+    for key in &mut order {
+        *key = (*key + below) % labels.len();
+    }
+    spec.legend = legend;
+    spec.metadata.insert("legend_order".into(), json!(order));
+    spec.metadata
+        .insert("series_count".into(), json!(labels.len()));
+    Ok(())
 }
 
 /// Apply the shared title / axis-title / reference-line options to `spec`.
@@ -3569,12 +3810,28 @@ fn by_panels(
     by: &ByOptions,
     eligible: &[bool],
 ) -> Result<Vec<(PlotPanel, Vec<usize>)>, SessionError> {
+    by_and_total_panels(session, by, eligible, eligible)
+}
+
+/// [`by_panels`] with the rows `in_total` in the panel of `total`, which is not there without any.
+fn by_and_total_panels(
+    session: &StataSession,
+    by: &ByOptions,
+    eligible: &[bool],
+    in_total: &[bool],
+) -> Result<Vec<(PlotPanel, Vec<usize>)>, SessionError> {
     if by.vars.is_empty() {
         return Err(SessionError::syntax("by(): varlist required"));
     }
     let vars = resolve_varlist(session.dataset(), &by.vars.join(" "), false)?;
     let groups = group_rows(session, &vars, eligible, by.missing)?;
-    if groups.is_empty() {
+    let mut all: Vec<usize> = Vec::new();
+    if by.total {
+        let groups = group_rows(session, &vars, in_total, by.missing)?;
+        all = groups.into_iter().flat_map(|(_, rows)| rows).collect();
+        all.sort_unstable();
+    }
+    if groups.is_empty() && all.is_empty() {
         return Err(SessionError::runtime(198, "by(): no groups to plot"));
     }
     let mut panels: Vec<(PlotPanel, Vec<usize>)> = groups
@@ -3592,9 +3849,7 @@ fn by_panels(
             )
         })
         .collect();
-    if by.total {
-        let mut all: Vec<usize> = groups.iter().flat_map(|(_, r)| r.iter().copied()).collect();
-        all.sort_unstable();
+    if !all.is_empty() {
         panels.push((
             PlotPanel {
                 id: format!("by-{}", panels.len() + 1),
@@ -4272,6 +4527,12 @@ impl TwKind {
         ) || self.is_fp()
     }
 
+    /// Plot types that compute with their weights. The others size their markers by them.
+    const fn computes_with_weights(self) -> bool {
+        matches!(self, Self::Histogram | Self::Kdensity)
+            || self.is_fit() && !matches!(self, Self::Mspline | Self::Mband)
+    }
+
     /// Fit plots that draw a confidence band.
     const fn is_ci(self) -> bool {
         matches!(
@@ -4371,6 +4632,9 @@ const PLOT_STYLE_OPTIONS: &[(&str, usize)] = &[
     ("alpattern", 3),
     ("alstyle", 3),
     ("alalign", 3),
+    ("afcolor", 3),
+    ("afintensity", 3),
+    ("bfintensity", 3),
     ("clcolor", 3),
     ("clwidth", 3),
     ("clpattern", 3),
@@ -4383,6 +4647,7 @@ const PLOT_STYLE_OPTIONS: &[(&str, usize)] = &[
     ("mlcolor", 3),
     ("mlwidth", 3),
     ("mlalign", 3),
+    ("mlstyle", 3),
     ("msymbol", 1),
     // The name of `msymbol()` before Stata 8.
     ("symbol", 2),
@@ -4655,14 +4920,19 @@ fn parse_fitplot(kind: TwKind, arg: Option<&str>) -> Result<Option<TwKind>, Sess
 }
 
 /// One parsed plot of a `twoway` command.
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 struct PlotCmd {
     kind: TwKind,
     vars: Vec<String>,
     if_expr: Option<String>,
     in_range: Option<InRange>,
-    /// Plot-local `[weight]` clause (used by `twoway lpoly` / `twoway lpolyci`).
+    /// Plot-local `[weight]` clause.
     weight: Option<(String, String)>,
+    /// The last `msize()` and `mlabel()`, for markers with weights.
+    msize: String,
+    mlabel: String,
+    /// `tsline` and `tsrline`, which check their weights.
+    is_ts: bool,
     /// Normalised `if`/`in` text (an `lfit` pairs with a `scatter` of the same qualifiers).
     qualifier: String,
     sort_by: Option<SortSpec>,
@@ -4827,6 +5097,8 @@ fn take_smooth_option(
         TwKind::Lpoly | TwKind::Lpolyci => {
             if opt_is(n, "kernel", 1) {
                 sm.kernel = parse_kernel(opt)?;
+            } else if let Some(kernel) = smooth::Kernel::parse(n).filter(|_| arg.is_none()) {
+                sm.kernel = kernel;
             } else if opt_is(n, "bwidth", 2) {
                 sm.bwidth = Some(parse_positive(opt)?);
             } else if opt_is(n, "degree", 3) {
@@ -4840,11 +5112,11 @@ fn take_smooth_option(
                 sm.pwidth = Some(parse_positive(opt)?);
             } else if kind == TwKind::Lpolyci && crate::estimation::result::is_level_option(n) {
                 fit.level = crate::estimation::result::parse_level_option(arg)?;
-            } else if kind == TwKind::Lpolyci && n == "ciplot" {
+            } else if kind == TwKind::Lpolyci && opt_is(n, "ciplot", 3) {
                 fit.ciplot = parse_ciplot(kind, arg)?;
             } else if kind == TwKind::Lpolyci && n == "nofit" {
                 fit.nofit = true;
-            } else if kind == TwKind::Lpolyci && n == "fitplot" {
+            } else if kind == TwKind::Lpolyci && opt_is(n, "fitplot", 4) {
                 fit.fitplot = parse_fitplot(kind, arg)?;
             } else {
                 return Ok(false);
@@ -4883,9 +5155,19 @@ fn take_smooth_option(
     Ok(true)
 }
 
+/// The plots of `(scatter y x || lfit y x)` or `((scatter y x) (lfit y x))`. Black-box Stata 19.5:
+/// parentheses around the whole command may hold several plots, with options after the last one.
+fn plots_in_parentheses(command: &str) -> Option<&str> {
+    let inner = command.strip_prefix('(')?.strip_suffix(')')?.trim();
+    let (plots, options) = split_options(inner);
+    let several = find_pipes(plots, 0).is_some() && find_pipes(options, 0).is_none();
+    let whole = matching_paren(command, 0).ok()? + 1 == command.len();
+    (whole && (several || inner.starts_with('('))).then_some(inner)
+}
+
 /// Split `twoway` text into plot segments and the global `[if] [in] [, options]` tail.
 fn split_twoway(rest: &str) -> Result<(Vec<String>, String), SessionError> {
-    let s = rest.trim();
+    let s = plots_in_parentheses(rest.trim()).unwrap_or(rest.trim());
     let b = s.as_bytes();
     let mut i = 0usize;
     let mut segments = Vec::new();
@@ -4902,7 +5184,10 @@ fn split_twoway(rest: &str) -> Result<(Vec<String>, String), SessionError> {
         }
         if b[i] == b'(' {
             let close = matching_paren(s, i)?;
-            segments.push(s[i + 1..close].to_string());
+            // Stata ignores empty parentheses.
+            if !s[i + 1..close].trim().is_empty() {
+                segments.push(s[i + 1..close].to_string());
+            }
             i = close + 1;
             expect_plot = false;
             continue;
@@ -4964,7 +5249,7 @@ fn lookup_variable(session: &StataSession, name: &str) -> Option<String> {
     let mut matches = dataset
         .variables()
         .iter()
-        .filter(|v| v.name.starts_with(name));
+        .filter(|v| v.name.starts_with(name) && ts_ops::may_stand_for(name, &v.name));
     let first = matches.next()?;
     matches.next().is_none().then(|| first.name.clone())
 }
@@ -5200,17 +5485,19 @@ fn take_fit_option(
     let n = opt.name.as_str();
     let arg = opt.arg.as_deref();
     let ci = kind.is_ci();
-    if n == "estopts" {
+    if opt_is(n, "estopts", 3) {
         parse_estopts(session, arg.unwrap_or(""), kind, fit)?;
     } else if kind.is_fp() && n == "estcmd" {
         if !opt_is(arg.unwrap_or("").trim(), "regress", 3) {
             return Err(not_yet("twoway fpfit,", "estcmd()"));
         }
     } else if kind.is_fp()
-        && (opt_is(n, "range", 1) || matches!(n, "predopts" | "n" | "atobs" | "stdf" | "stdr"))
+        && (opt_is(n, "range", 1)
+            || opt_is(n, "predopts", 4)
+            || matches!(n, "n" | "atobs" | "stdf" | "stdr"))
     {
         return Ok(false);
-    } else if n == "predopts" {
+    } else if opt_is(n, "predopts", 4) {
         let words: Vec<String> = arg
             .unwrap_or("")
             .split_whitespace()
@@ -5243,9 +5530,9 @@ fn take_fit_option(
             ));
         }
         fit.se = Some(se);
-    } else if ci && n == "ciplot" {
+    } else if ci && opt_is(n, "ciplot", 3) {
         fit.ciplot = parse_ciplot(kind, arg)?;
-    } else if ci && n == "fitplot" {
+    } else if ci && opt_is(n, "fitplot", 4) {
         fit.fitplot = parse_fitplot(kind, arg)?;
     } else if ci && n == "nofit" {
         fit.nofit = true;
@@ -6077,21 +6364,61 @@ fn eval_immediate_coord(session: &StataSession, tok: &str) -> Result<f64, Sessio
     }
 }
 
-fn parse_plot_segment(
+/// A plot of `twoway`, cut into its parts.
+struct PlotParts {
+    /// The whole plot, for messages.
+    segment: String,
+    kind: TwKind,
+    word: String,
+    /// The variables, the function or the coordinates.
+    list: String,
+    if_expr: Option<String>,
+    in_range: Option<InRange>,
+    weight: Option<(String, String)>,
+    options: Vec<(OptClauseKind, String)>,
+}
+
+/// The plots of a `twoway` command and what follows them (`[if] [in] [, options]`).
+type TwowayParts = (Vec<Result<PlotParts, SessionError>>, String);
+
+/// Cut `rest` into plots and each plot into its parts. The time-series operators in the lists of
+/// variables become the names of temporary columns, which are returned too. Conditions, weights
+/// and options stay as they are: `L.x-x` is a difference there, and a list here.
+fn read_twoway(
     session: &StataSession,
-    segment: &str,
-    gopts: &mut GraphOptions,
-) -> Result<PlotCmd, SessionError> {
+    rest: &str,
+) -> Result<(TwowayParts, Vec<String>), SessionError> {
+    let (segments, tail) = split_twoway(rest)?;
+    let mut columns = Vec::new();
+    let mut plots = Vec::with_capacity(segments.len());
+    for segment in &segments {
+        // A plot that cannot be read is an error in its turn, after those before it.
+        let mut plot = split_plot(segment);
+        if let Ok(plot) = &mut plot
+            && !matches!(plot.kind, TwKind::Function | TwKind::Scatteri | TwKind::Pci)
+        {
+            let (list, new) = ts_ops::rewrite_ts_list(session.dataset(), &plot.list)?;
+            plot.list = list;
+            columns.extend(new);
+        }
+        plots.push(plot);
+    }
+    Ok(((plots, tail), columns))
+}
+
+fn split_plot(segment: &str) -> Result<PlotParts, SessionError> {
     let (raw_main, _) = split_options(segment);
     let (word_peek, _) = split_first_word(raw_main);
     if word_peek.is_empty() {
         return Err(SessionError::syntax("twoway: plot type required"));
     }
-    let mut kind = TwKind::parse(word_peek)?;
-    let declared = kind;
-    let (reloc_main, opt_clauses) = split_plot_segment_clauses(segment);
+    if find_pipes(segment, 0).is_some() {
+        return Err(SessionError::syntax("twoway: || within a plot"));
+    }
+    let kind = TwKind::parse(word_peek)?;
+    let (reloc_main, options) = split_plot_segment_clauses(segment);
     let (word, body) = split_first_word(&reloc_main);
-    let (body, mut weight) = if kind == TwKind::Function {
+    let (body, weight) = if kind == TwKind::Function {
         (body.to_string(), None)
     } else if matches!(kind, TwKind::Scatteri | TwKind::Pci) {
         // Immediate coordinate plots strip empty `[]` and detect canonical `[weight]` clauses
@@ -6104,7 +6431,35 @@ fn parse_plot_segment(
         // syntactically valid weights on `lowess` with `r(101)` (while ignoring empty `[]`).
         split_weight(body)?
     };
-    let (varlist, mut if_expr, mut in_range) = extract_if_in(&body)?;
+    let (list, if_expr, in_range) = extract_if_in(&body)?;
+    Ok(PlotParts {
+        segment: segment.to_string(),
+        kind,
+        word: word.to_string(),
+        list,
+        if_expr,
+        in_range,
+        weight,
+        options,
+    })
+}
+
+fn parse_plot(
+    session: &StataSession,
+    plot: PlotParts,
+    gopts: &mut GraphOptions,
+) -> Result<PlotCmd, SessionError> {
+    let PlotParts {
+        segment,
+        mut kind,
+        word,
+        list: varlist,
+        mut if_expr,
+        mut in_range,
+        mut weight,
+        options: opt_clauses,
+    } = plot;
+    let (segment, declared) = (segment.as_str(), kind);
     let mut function = None;
     let mut scatteri_points: Vec<(f64, f64)> = Vec::new();
     let vars = if matches!(kind, TwKind::Scatteri | TwKind::Pci) {
@@ -6216,6 +6571,9 @@ fn parse_plot_segment(
         if_expr: None,
         in_range: None,
         weight: None,
+        msize: String::new(),
+        mlabel: String::new(),
+        is_ts: ["tsline", "tsrline"].contains(&word.to_ascii_lowercase().as_str()),
         sort_by: None,
         bar_width: None,
         base: 0.0,
@@ -6235,6 +6593,9 @@ fn parse_plot_segment(
         line_pattern: None,
         fill_opacity: None,
     };
+    if word == "pccapsym" {
+        cmd.view = Some(TwKind::Connected);
+    }
     let mut recast: Option<String> = None;
     for (clause_kind, clause_text) in &opt_clauses {
         if *clause_kind == OptClauseKind::GraphTail {
@@ -6373,16 +6734,17 @@ fn parse_plot_segment(
                 && take_function_option(session, f, &opt)?
             {
                 // A `twoway function` option.
+            } else if n == "below" {
+                gopts.below += 1;
+            } else if opt_is(n, "msize", 3) {
+                cmd.msize = opt.arg.filter(|list| !is_blank(list)).unwrap_or(cmd.msize);
             } else if opt_is(n, "mlabels", 2) {
-                let vraw = opt
-                    .arg
-                    .as_deref()
-                    .map(str::trim)
-                    .filter(|s| !s.is_empty())
-                    .ok_or_else(|| {
-                        SessionError::runtime(198, format!("option {n}() requires a variable"))
-                    })?;
-                crate::commands::resolve_varlist(session.dataset(), vraw, false)?;
+                let list = opt.arg.as_deref().ok_or_else(|| {
+                    SessionError::runtime(198, format!("option {n}() requires a variable"))
+                })?;
+                if !is_blank(list) {
+                    cmd.mlabel = marker_labels(session, list)?;
+                }
             } else if declared.strict_options()
                 && !(PLOT_STYLE_OPTIONS
                     .iter()
@@ -6565,9 +6927,15 @@ fn parse_plot_segment(
                     return Err(SessionError::runtime(101, "weights not allowed"));
                 }
             },
-            TwKind::Mband | TwKind::Mspline => return Err(not_yet("twoway", segment)),
+            TwKind::Histogram => cmd.weight = weight,
+            _ if !kind.computes_with_weights() => {
+                if matches!(wkind.as_str(), "iw" | "iweight") {
+                    return Err(SessionError::runtime(101, "iweights not allowed"));
+                }
+                cmd.weight = weight;
+            }
             _ if cmd.fit.cluster_hc().is_some() => return Err(not_yet("twoway", segment)),
-            _ if kind.is_fit() || kind == TwKind::Kdensity => {
+            _ => {
                 let (wtype, exp) = weight.unwrap_or_default();
                 let wtype = match wtype.as_str() {
                     "fw" | "fweight" => "fweight",
@@ -6583,8 +6951,6 @@ fn parse_plot_segment(
                 cmd.weight = Some((wtype.to_string(), exp));
                 cmd.fit.by_regress = true;
             }
-            TwKind::Histogram => cmd.weight = weight,
-            _ => {}
         }
     }
     Ok(cmd)
@@ -8254,22 +8620,19 @@ pub(crate) fn validate_twoway_addplot_segment(
                     let allows_barwidth =
                         matches!(w, "bar" | "rbar" | "area" | "spike" | "dropline");
                     n == "base"
-                        || n == "below"
                         || (allows_barwidth && opt_is(n, "barwidth", 4))
                         || opt_is(n, "nodropbase", 6)
                         || opt_is(n, "dropbase", 8)
                         || is_shared_twoway_addplot_opt(n)
                 }
                 AddplotFamily::ScatterLine => {
-                    n == "below"
-                        || opt_is(n, "jitter", 3)
+                    opt_is(n, "jitter", 3)
                         || opt_is(n, "jitterseed", 7)
                         || is_shared_twoway_addplot_opt(n)
                 }
                 AddplotFamily::Immediate => {
                     let is_pc_imm = w == "pcarrowi";
                     n == "base"
-                        || n == "below"
                         || opt_is(n, "jitter", 3)
                         || opt_is(n, "jitterseed", 7)
                         || (is_pc_imm
@@ -8291,6 +8654,7 @@ pub(crate) fn validate_twoway_addplot_segment(
 /// Check whether a lowercased option name `n` is a shared Stata twoway styling/layout option.
 fn is_shared_twoway_addplot_opt(n: &str) -> bool {
     n == "sort"
+        || n == "below"
         || n == "recast"
         || n == "fix"
         || opt_is(n, "horizontal", 3)
@@ -8302,19 +8666,335 @@ fn is_shared_twoway_addplot_opt(n: &str) -> bool {
             .any(|(full, min)| opt_is(n, full, *min))
 }
 
-fn build_twoway(
+/// The plots of a `twoway` command and the conditions after them.
+struct TwowayPlots {
+    cmds: Vec<PlotCmd>,
+    if_expr: Option<String>,
+    in_range: Option<InRange>,
+}
+
+/// What the panels of a `twoway` graph read from the data.
+struct TwowayView {
+    /// The plots. An expression in the weights of a fit is the name of a new column here.
+    cmds: Vec<PlotCmd>,
+    /// The rows of the graph, and those of each plot.
+    all: Vec<bool>,
+    rows: Vec<Vec<bool>>,
+    /// The weights of each plot that sizes its markers by them.
+    weights: Vec<Option<Vec<Option<f64>>>>,
+}
+
+/// New columns with the weights of fits.
+type WeightColumns = Vec<(String, Vec<PackedDouble>)>;
+
+impl TwowayView {
+    /// Read the data in memory, where row `k` is the `k`-th one of `groups`, and give everything
+    /// by the numbers in `groups`. The names of new columns begin with `names`, if there may be any.
+    /// Rows without `levels` are in no panel.
+    ///
+    /// Black-box Stata 19.5: the weights of markers are read in all rows. A fit reads the rows that
+    /// it uses only, and `sum()` begins anew in each panel.
+    fn new(
+        session: &StataSession,
+        plots: &TwowayPlots,
+        groups: &RowGroups,
+        names: Option<&str>,
+        levels: Option<String>,
+    ) -> Result<(Self, WeightColumns), SessionError> {
+        let mask = |if_expr: &Option<String>, in_range: &Option<InRange>| {
+            let read = eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
+            let mut mask = vec![false; read.len()];
+            for (&row, on) in groups.iter().flatten().zip(read) {
+                mask[row] = on;
+            }
+            Ok::<_, SessionError>(mask)
+        };
+        let mut all = mask(&plots.if_expr, &plots.in_range)?;
+        if levels.is_some() {
+            let has_levels = mask(&levels, &None)?;
+            all.iter_mut()
+                .zip(has_levels)
+                .for_each(|(all, on)| *all &= on);
+        }
+        let read = |cmd: &PlotCmd| mask(&cmd.if_expr, &cmd.in_range);
+        let rows: Vec<Vec<bool>> = plots.cmds.iter().map(read).collect::<Result<_, _>>()?;
+        let (mut cmds, mut weights, mut columns) = (plots.cmds.clone(), Vec::new(), Vec::new());
+        for (k, cmd) in cmds.iter_mut().enumerate() {
+            let fits = cmd.kind.computes_with_weights();
+            let has_name = |exp: &str| is_name(exp) && !exp.starts_with('_');
+            let Some((kind, exp)) = &mut cmd.weight else {
+                weights.push(None);
+                continue;
+            };
+            let used: Vec<bool> = all.iter().zip(&rows[k]).map(|(a, b)| *a && *b).collect();
+            let is_known = match cmd.kind {
+                TwKind::Histogram => true,
+                TwKind::Kdensity => false,
+                kind => !kind.is_ci() && (names.is_some() || !used.contains(&false)),
+            };
+            if fits && !is_known && exp.replace(' ', "").contains("sum(") {
+                let what = format!("{} with sum() weights", cmd.kind.name());
+                return Err(not_yet("twoway", &what));
+            }
+            if fits && (names.is_none() || has_name(exp.trim())) {
+                weights.push(None);
+                continue;
+            }
+            let expr = parse_expr(exp)?;
+            let mut cells = vec![None; all.len()];
+            let mut at = 0;
+            reset_running_sums();
+            for group in groups {
+                if fits {
+                    reset_running_sums();
+                }
+                for &row in group {
+                    if !fits || used[row] {
+                        cells[row] = weight_cell(session, &expr, at)?;
+                    }
+                    at += 1;
+                }
+            }
+            if let (true, Some(names)) = (fits, names) {
+                *exp = format!("{names}{k}");
+                while session.dataset().variable(exp).is_some() {
+                    exp.push('_');
+                }
+                let cells = cells.iter().map(|w| w.unwrap_or(f64::NAN));
+                let cells = cells.map(PackedDouble::from_f64_lossy).collect();
+                columns.push((exp.clone(), cells));
+                weights.push(None);
+                continue;
+            }
+            if cmd.is_ts {
+                refuse_weights(kind, &cells, &rows[k])?;
+            }
+            weights.push(Some(cells));
+        }
+        let view = Self {
+            cmds,
+            all,
+            rows,
+            weights,
+        };
+        Ok((view, columns))
+    }
+}
+
+/// The value of a weight in `row`.
+fn weight_cell(
     session: &StataSession,
-    rest: &str,
+    exp: &Expr,
+    row: usize,
+) -> Result<Option<f64>, SessionError> {
+    match eval_expr(exp, session, Some(row))? {
+        StataValue::Numeric(value) => Ok(value.finite()),
+        _ => Err(SessionError::runtime(109, "type mismatch")),
+    }
+}
+
+/// `r(402)` for a negative weight and `r(401)` for a fractional frequency weight in `mask`.
+fn refuse_weights(kind: &str, weights: &[Option<f64>], mask: &[bool]) -> Result<(), SessionError> {
+    let whole = matches!(kind, "fw" | "fweight");
+    for weight in weights
+        .iter()
+        .zip(mask)
+        .filter_map(|(w, on)| w.filter(|_| *on))
+    {
+        if weight < 0.0 {
+            return Err(SessionError::runtime(402, "negative weights encountered"));
+        }
+        if whole && weight.fract() != 0.0 {
+            let message = "may not use noninteger frequency weights";
+            return Err(SessionError::runtime(401, message));
+        }
+    }
+    Ok(())
+}
+
+/// Run `f` with `data` in place of the data in memory.
+fn on_dataset<T>(
+    session: &mut StataSession,
+    mut data: StataDataset,
+    f: impl FnOnce(&mut StataSession) -> Result<T, SessionError>,
+) -> Result<T, SessionError> {
+    std::mem::swap(session.dataset_mut(), &mut data);
+    let done = f(session);
+    std::mem::swap(session.dataset_mut(), &mut data);
+    done
+}
+
+/// What the panels of `plots` read, and the panel of `by(, total)` after them if there is one.
+///
+/// Black-box Stata 19.5: with `by()`, conditions and weights read the data in the order of the
+/// `by()` variables, so `in 3/8`, `_n` and `w[_n-1]` count in it. The panel of `total` reads them in
+/// the order in memory. A lag (`lags`: there is one in a list of variables) is `r(5)` when one of
+/// these orders does not begin with panel and time.
+fn twoway_views(
+    session: &mut StataSession,
+    plots: &TwowayPlots,
+    by: Option<(ByOptions, bool)>,
+    lags: bool,
+) -> Result<(Vec<TwowayView>, WeightColumns), SessionError> {
+    let rows: Vec<usize> = (0..session.dataset().n_obs()).collect();
+    let (mut views, mut columns, mut levels) = (Vec::new(), Vec::new(), None);
+    if let Some((by, _)) = (by.as_ref()).filter(|(by, sorts)| *sorts && !by.vars.is_empty()) {
+        let data = session.dataset();
+        let vars = resolve_varlist(data, &by.vars.join(" "), false)?;
+        let keys = vars.iter().filter_map(|name| data.variable_index(name));
+        let groups = data.group_rows_sorted(&keys.collect::<Vec<_>>(), &rows);
+        let has_order = ts_ops::resolve_layout(data).is_ok();
+        let mut data = data.select_rows_when_read(groups.iter().flatten().copied().collect())?;
+        levels = (!by.missing).then(|| format!("!missing({})", vars.join(", ")));
+        if has_order {
+            data.set_sort_keys(vars);
+        }
+        if lags {
+            ts_ops::resolve_layout(&data)?;
+        }
+        let read = |session: &mut StataSession| {
+            TwowayView::new(session, plots, &groups, Some("__twoway_weight"), None)
+        };
+        let (view, new) = on_dataset(session, data, read)?;
+        views.push(view);
+        columns.extend(new);
+    }
+    if by.as_ref().is_none_or(|(by, sorts)| by.total || !sorts) {
+        let groups = RowGroups::from_single(rows);
+        let names = Some("__twoway_total");
+        let (view, new) = TwowayView::new(session, plots, &groups, names, levels)?;
+        views.push(view);
+        columns.extend(new);
+    }
+    // Black-box Stata 19.5: the conditions of an only plot are those of the graph if that has none,
+    // and a panel without any row for `lpoly` is never there.
+    if by.is_some()
+        && let [cmd] = &plots.cmds[..]
+        && (plots.if_expr.is_none() && plots.in_range.is_none()
+            || matches!(cmd.kind, TwKind::Lpoly | TwKind::Lpolyci))
+    {
+        for view in &mut views {
+            let rows = view.all.iter_mut().zip(&view.rows[0]);
+            rows.for_each(|(all, on)| *all &= on);
+        }
+    }
+    Ok((views, columns))
+}
+
+/// How many times larger than a normal marker the markers of one plot are in one panel, for each
+/// of `drawn` (`None`: there is no marker). `sample` are all rows of the plot in the panel, also
+/// those that are not drawn.
+///
+/// Black-box Stata 19.5: the area of a marker is proportional to its weight. The smallest weight has
+/// 1.5 times the normal width, unless the largest one then had more than 10 times: that one has 10
+/// times. A weight of 0 or missing leaves a dot, a negative one no marker. `r(198)` when no weight
+/// is above 0.
+fn marker_sizes(
+    weights: &[Option<f64>],
+    sample: &[usize],
+    drawn: &[usize],
+    scale: f64,
+) -> Result<Vec<Option<f64>>, SessionError> {
+    let values = || sample.iter().filter_map(|&row| weights[row]);
+    let low = values().fold(f64::INFINITY, f64::min);
+    let high = values().fold(f64::NEG_INFINITY, f64::max);
+    if high.is_nan() || high <= 0.0 {
+        return Err(SessionError::runtime(198, "no positive weights"));
+    }
+    let (width, unit) = if low > 0.0 && 1.5 * (high / low).sqrt() <= 10.0 {
+        (1.5, low)
+    } else {
+        (10.0, high)
+    };
+    let size = |&row: &usize| {
+        let weight = weights[row].unwrap_or(0.0);
+        let size = scale * width * (weight / unit).sqrt();
+        (weight >= 0.0).then(|| (size * 1e4).round() / 1e4)
+    };
+    Ok(drawn.iter().map(size).collect())
+}
+
+/// Black-box Stata 19.5: `msize()` and `mlabel()` do not undo an earlier one, but `msize("")` does.
+fn is_blank(list: &str) -> bool {
+    list.trim().is_empty()
+}
+
+/// The `k`-th word of `msize(list)` or `mlabel(list)`, `.` when there is none. `=` repeats the word
+/// before it, and a last `..` does so for all that follow.
+fn list_word(list: &str, k: usize) -> String {
+    let tokens = split_quoted_tokens(list).unwrap_or_default();
+    let last = tokens.last().filter(|token| *token == "..");
+    let mut word = ".";
+    for i in 0..=k {
+        let token = tokens.get(i).or(last);
+        match token.map_or(".", |t| strip_enclosing_quotes(t).trim()) {
+            ".." | "=" => {}
+            "" => word = ".",
+            other => word = other,
+        }
+    }
+    word.to_string()
+}
+
+/// The words of `mlabel(list)`: `.` or a variable, else `r(111)`. Black-box Stata 19.5: quotes do
+/// not count here, so `"" s` is `s`.
+fn marker_labels(session: &StataSession, list: &str) -> Result<String, SessionError> {
+    let bare = |word: &String| strip_enclosing_quotes(word).to_string();
+    let words: Vec<String> = split_quoted_tokens(list)?.iter().map(bare).collect();
+    let words = words.join(" ");
+    for name in words.split_whitespace().filter(|name| *name != ".") {
+        resolve_varlist(session.dataset(), name, false)?;
+    }
+    Ok(words.trim().to_string())
+}
+
+/// The size of the markers of the `k`-th variable under `msize(list)`, relative to a normal one,
+/// which has the size `normal`. Only markers with weights read it. Black-box Stata 19.5: another
+/// word is `medium`.
+fn marker_scale(list: &str, k: usize, normal: f64) -> f64 {
+    let word = list_word(list, k);
+    let number = |unit: &str| word.strip_suffix(unit)?.parse::<f64>().ok();
+    let size = match word.as_str() {
+        "." => normal,
+        "small" => 1.0,
+        "zero" => 0.0,
+        "vtiny" => 0.1,
+        "tiny" => 1.0 / 3.0,
+        "vsmall" => 0.5,
+        "medsmall" => 1.2,
+        "medlarge" => 1.8736,
+        "large" => 2.3335,
+        "vlarge" => 3.0004,
+        "huge" => 4.674,
+        "vhuge" => 5.334,
+        "ehuge" => 10.675,
+        _ => (word.strip_prefix('*').and_then(|times| times.parse().ok()))
+            .map(|times: f64| times * normal)
+            .or_else(|| Some(0.96 * number("").or_else(|| number("rs"))?))
+            .or_else(|| Some(0.2963 * number("pt")?))
+            .or_else(|| Some(21.333 * number("in")?))
+            .or_else(|| Some(8.399 * number("cm")?))
+            .unwrap_or(MEDIUM_MARKER),
+    };
+    (size / normal).clamp(0.0, 1e6)
+}
+
+/// The size of `medium` markers in [`marker_scale`].
+const MEDIUM_MARKER: f64 = 1.4733;
+
+/// Read the options of `plots`; their graph options go to `gopts`.
+fn parse_twoway_plots(
+    session: &StataSession,
+    (plots, tail): TwowayParts,
     command: &str,
-) -> Result<(PlotSpec, GraphTarget), SessionError> {
-    let (segments, tail) = split_twoway(rest)?;
-    if segments.is_empty() {
+    gopts: &mut GraphOptions,
+) -> Result<TwowayPlots, SessionError> {
+    if plots.is_empty() {
         return Err(SessionError::syntax("twoway: plot required"));
     }
-    let mut gopts = GraphOptions::default();
-    let cmds: Vec<PlotCmd> = segments
-        .iter()
-        .map(|seg| parse_plot_segment(session, seg, &mut gopts))
+    let cmds: Vec<PlotCmd> = plots
+        .into_iter()
+        .map(|plot| parse_plot(session, plot?, gopts))
         .collect::<Result<_, _>>()?;
     let (tail_main, tail_opts) = split_options(&tail);
     let (prefix, g_if, g_in) = extract_if_in(tail_main)?;
@@ -8325,21 +9005,39 @@ fn build_twoway(
         ));
     }
     for opt in parse_options(tail_opts)? {
-        if !gopts.take(&opt, true)? {
+        if opt.name == "below" {
+            gopts.below = usize::MAX;
+        } else if !gopts.take(&opt, true)? {
             gopts.ignored.push(opt.name.clone());
         }
     }
-    let global_mask = eval_row_mask(session, g_if.as_deref(), g_in.as_ref())?;
-    let seg_masks: Vec<Vec<bool>> = cmds
-        .iter()
-        .map(|c| eval_row_mask(session, c.if_expr.as_deref(), c.in_range.as_ref()))
-        .collect::<Result<_, _>>()?;
+    let is_one = cmds.len() == 1;
+    let of_all = gopts.below == usize::MAX && (is_one || command.is_empty());
+    if gopts.below > usize::from(is_one) && !of_all {
+        return Err(not_yet("twoway", "below for some of the plots"));
+    }
+    Ok(TwowayPlots {
+        cmds,
+        if_expr: g_if,
+        in_range: g_in,
+    })
+}
+
+/// The graph of the plots in `views`, coloured from palette slot `next_slot` on. The last one is
+/// that of the panel of `by(, total)` if there is one, the first one that of the other panels.
+fn build_twoway_plots(
+    session: &StataSession,
+    views: &[TwowayView],
+    command: &str,
+    gopts: &mut GraphOptions,
+    mut next_slot: usize,
+) -> Result<PlotSpec, SessionError> {
+    let (cmds, global_mask) = (&views[0].cmds, &views[0].all);
 
     // The cuts of each contour plot. Black-box Stata 19.5: with `by()`, those of its first panel.
     let mut cuts: BTreeMap<usize, Vec<f64>> = BTreeMap::new();
     // Series and palette slots (visual spec 2.2).
     let mut series: Vec<Series> = Vec::new();
-    let mut next_slot = 0usize;
     for (ci, cmd) in cmds.iter().enumerate() {
         match (cmd.kind, &cmd.function, cmd.vars.as_slice()) {
             (TwKind::Scatteri | TwKind::Pci, _, _) => {
@@ -8401,13 +9099,14 @@ fn build_twoway(
             (TwKind::Histogram, _, [x]) => {
                 let mut style = LayerStyle::default();
                 let slot = take_slot(&mut next_slot, &mut style);
+                let scale = cmd.smooth.histogram.scale.unwrap_or_default();
                 series.push(Series {
                     kind: TwKind::Histogram,
                     cmd: ci,
                     ys: vec![x.clone()],
                     x: x.clone(),
                     x_title: var_label(session, x),
-                    label: format!("histogram {x}"),
+                    label: scale.title().into(),
                     slot,
                     style,
                 });
@@ -8463,12 +9162,16 @@ fn build_twoway(
             (kind, _, [z, y, x]) if kind.is_contour() => {
                 let [xs, ys, zs] = [x, y, z].map(|name| numeric_column(session, name));
                 let (xs, ys, zs) = (xs?, ys?, zs?);
-                let used =
-                    |r: usize| global_mask[r] && seg_masks[ci][r] && xs[r].and(ys[r]).is_some();
-                let used: Vec<bool> = (0..xs.len()).map(used).collect();
+                let used = |view: &TwowayView| -> Vec<bool> {
+                    let has_point = |r: usize| xs[r].and(ys[r]).is_some();
+                    let used = |r: usize| view.all[r] && view.rows[ci][r] && has_point(r);
+                    (0..xs.len()).map(used).collect()
+                };
+                let (used, in_total) = (used(&views[0]), used(&views[views.len() - 1]));
                 let rows = match &gopts.by {
-                    Some(by) if used.contains(&true) => by_panels(session, by, &used)?.remove(0).1,
-                    _ => (0..xs.len()).filter(|&r| used[r]).collect(),
+                    Some(by) => by_and_total_panels(session, by, &used, &in_total)
+                        .map_or_else(|_| Vec::new(), |mut panels| panels.remove(0).1),
+                    None => (0..xs.len()).filter(|&r| used[r]).collect(),
                 };
                 let values: Vec<f64> = rows.iter().filter_map(|&r| zs[r]).collect();
                 let plot_cuts = cmd.smooth.contour.cuts(&gopts.z_labels, &values)?;
@@ -8595,7 +9298,7 @@ fn build_twoway(
         }
     }
     let mut cluster_keys: BTreeMap<String, Vec<KeyAtom>> = BTreeMap::new();
-    for cmd in &cmds {
+    for cmd in cmds {
         for v in &cmd.fit.cluster_vars {
             if !cluster_keys.contains_key(v) {
                 cluster_keys.insert(v.clone(), key_column(session, v)?);
@@ -8608,114 +9311,119 @@ fn build_twoway(
             .ok_or_else(|| SessionError::runtime(111, format!("variable {name} not found")))
     };
 
-    let panels: Vec<(Option<PlotPanel>, Vec<usize>)> = match &gopts.by {
-        Some(by) => by_panels(session, by, &global_mask)?
+    let is_total = |panel: &PlotPanel| panel.by_values.is_empty();
+    let panels: Vec<(Option<PlotPanel>, Vec<usize>, &TwowayView)> = match &gopts.by {
+        Some(by) => by_and_total_panels(session, by, global_mask, &views[views.len() - 1].all)?
             .into_iter()
-            .map(|(p, rows)| (Some(p), rows))
+            .map(|(p, rows)| {
+                let view = if is_total(&p) { views.last() } else { None };
+                (Some(p), rows, view.unwrap_or(&views[0]))
+            })
             .collect(),
         None => vec![(
             None,
             (0..global_mask.len()).filter(|&r| global_mask[r]).collect(),
+            &views[0],
         )],
     };
 
-    let legend_defaults: Vec<String> = series.iter().map(|s| s.label.clone()).collect();
-    let (legend, legend_order) = resolve_legend(&gopts.legend, &legend_defaults);
-
-    // Rows whose by() value is missing are in no panel, and their weights are not checked.
-    let mut in_panel = vec![false; global_mask.len()];
-    for &row in panels.iter().flat_map(|(_, rows)| rows) {
-        in_panel[row] = true;
+    if let Some(by) = &gopts.by {
+        session.inner_sort_by_names(&by.vars);
     }
-    let histogram_weights: Vec<Vec<f64>> = cmds
-        .iter()
-        .zip(&seg_masks)
-        .map(|(cmd, seg_mask)| {
-            if cmd.kind != TwKind::Histogram {
-                return Ok(Vec::new());
-            }
-            let mask: Vec<bool> = in_panel
-                .iter()
-                .zip(seg_mask)
-                .map(|(&p, &m)| p && m)
+    for (k, s) in series.iter().enumerate() {
+        // Several variables of one plot are sorted together.
+        if k > 0 && series[k - 1].cmd == s.cmd {
+            continue;
+        }
+        let names = sort_names(s);
+        let keys: Vec<&Vec<KeyAtom>> = names.iter().map(|name| &sort_keys[name]).collect();
+        for (_, rows, view) in &panels {
+            let rows: Vec<usize> = (rows.iter().copied())
+                .filter(|&row| view.rows[s.cmd][row])
                 .collect();
-            histogram_weights(session, cmd.weight.as_ref(), &mask)
-        })
-        .collect::<Result<_, _>>()?;
+            let compare = |a: &usize, b: &usize| {
+                let by_key = keys.iter().map(|key| key[*a].cmp_key(&key[*b]));
+                by_key.fold(Ordering::Equal, Ordering::then)
+            };
+            let run = Run::by(rows.iter().copied(), compare);
+            if !run.rises && !run.falls {
+                session.skip_sort((run.count - 1) / 2);
+            }
+            let x = columns.get(&s.x);
+            let values = || rows.iter().filter_map(|&row| x?[row]);
+            match s.kind {
+                TwKind::Kdensity => session.inner_value_sort(values()),
+                TwKind::Lpoly | TwKind::Lpolyci => {
+                    let y = s.ys.first().and_then(|y| columns.get(y));
+                    let has_both = |row: &&usize| {
+                        x.is_some_and(|x| x[**row].is_some())
+                            && y.is_none_or(|y| y[**row].is_some())
+                    };
+                    let mut kept = vec![false; global_mask.len()];
+                    rows.iter()
+                        .filter(has_both)
+                        .for_each(|&row| kept[row] = true);
+                    session.count_lpoly_sorts(&kept, &s.x);
+                }
+                _ => {}
+            }
+        }
+    }
+
+    let legend_defaults: Vec<String> = series.iter().map(|s| s.label.clone()).collect();
+    // `finish_layers` chooses the labels of added plots, with those of the whole graph.
+    let own = LegendOptions::default();
+    let options = [&gopts.legend, &own][usize::from(command.is_empty())];
+    let (legend, legend_order) = resolve_legend(options, &legend_defaults);
 
     let mut spec = PlotSpec::new("", PlotKind::Twoway);
     spec.command = Some(command.to_string());
     let mut subpaths = serde_json::Map::new();
     let mut area_opts = serde_json::Map::new();
+    let mut sized = serde_json::Map::new();
     let mut fits_meta: Vec<serde_json::Value> = Vec::new();
     let mut layer_axes: Vec<Vec<u8>> = Vec::new();
     // Black-box Stata 19.5: validate overall `twoway lpoly` / `twoway lpolyci` sample counts across
     // the plot (`0` -> r(2000), `1` -> r(2001), or `by()` where every panel has < 2 rows -> r(198))
     // before rendering panels, so a single 1-obs `by()` panel skips cleanly when another panel has
     // >= 2 rows instead of aborting the whole graph.
-    let n_obs_total = session.dataset().n_obs();
+    let mask_of = |rows: &[usize], mask: &[bool]| {
+        let mut both = vec![false; mask.len()];
+        rows.iter().for_each(|&row| both[row] = mask[row]);
+        both
+    };
     for s in &series {
         if !matches!(s.kind, TwKind::Lpoly | TwKind::Lpolyci) {
             continue;
         }
-        let cmd = &cmds[s.cmd];
-        let seg_mask = &seg_masks[s.cmd];
-        let mut overall_mask = vec![false; n_obs_total];
-        for (_, rows) in &panels {
-            for &r in rows {
-                if r < n_obs_total && seg_mask.get(r).copied().unwrap_or(false) {
-                    overall_mask[r] = true;
-                }
-            }
+        // The rows of the panels, and those of the panel of `total`.
+        let mut counts = [0, 0];
+        let mut most = 0;
+        for (panel, rows, view) in &panels {
+            let mask = mask_of(rows, &view.rows[s.cmd]);
+            let weight = view.cmds[s.cmd].weight.as_ref();
+            let (sample, _) =
+                standalone::build_lpoly_weighted_sample(session, &s.ys[0], &s.x, &mask, weight)?;
+            counts[usize::from(panel.as_ref().is_some_and(is_total))] += sample.len();
+            most = most.max(sample.len());
         }
-        let (overall_rows, _) = standalone::build_lpoly_weighted_sample(
-            session,
-            &s.ys[0],
-            &s.x,
-            &overall_mask,
-            cmd.weight.as_ref(),
-        )?;
-        if overall_rows.is_empty() {
-            return Err(SessionError::runtime(2000, "no observations"));
-        }
-        if overall_rows.len() == 1 {
-            return Err(SessionError::runtime(2001, "insufficient observations"));
-        }
-        if gopts.by.is_some() {
-            let mut any_panel_ge2 = false;
-            for (_, rows) in &panels {
-                let mut pmask = vec![false; n_obs_total];
-                for &r in rows {
-                    if r < n_obs_total && seg_mask.get(r).copied().unwrap_or(false) {
-                        pmask[r] = true;
-                    }
-                }
-                let (prows, _) = standalone::build_lpoly_weighted_sample(
-                    session,
-                    &s.ys[0],
-                    &s.x,
-                    &pmask,
-                    cmd.weight.as_ref(),
-                )?;
-                if prows.len() >= 2 {
-                    any_panel_ge2 = true;
-                    break;
-                }
+        match counts[0].max(counts[1]) {
+            0 => return Err(SessionError::runtime(2000, "no observations")),
+            1 => return Err(SessionError::runtime(2001, "insufficient observations")),
+            _ if gopts.by.is_some() && most < 2 => {
+                let message = "lpoly: insufficient observations in every by() panel";
+                return Err(SessionError::syntax(message));
             }
-            if !any_panel_ge2 {
-                return Err(SessionError::syntax(
-                    "lpoly: insufficient observations in every by() panel",
-                ));
-            }
+            _ => {}
         }
     }
-    for (panel, rows) in &panels {
+    for (panel, rows, view) in &panels {
         let panel_id = panel.as_ref().map(|p| p.id.clone());
         let mut surfaces: BTreeMap<usize, contour::Surface> = BTreeMap::new();
         let mut regress_fits: BTreeMap<usize, RegressFit> = BTreeMap::new();
         for (si, s) in series.iter().enumerate() {
-            let cmd = &cmds[s.cmd];
-            let mask = &seg_masks[s.cmd];
+            let cmd = &view.cmds[s.cmd];
+            let mask = &view.rows[s.cmd];
             let mut sel: Vec<usize> = rows
                 .iter()
                 .copied()
@@ -9193,7 +9901,7 @@ fn build_twoway(
                     let (xcol, ycol) = (column(&s.x)?, column(&s.ys[0])?);
                     let mut overlay_cols: Vec<&[Option<f64>]> = Vec::new();
                     let mut seen_vars: Vec<String> = vec![s.x.clone(), s.ys[0].clone()];
-                    for other in &cmds {
+                    for other in cmds {
                         if other.qualifier == cmd.qualifier {
                             for v in &other.vars {
                                 if !seen_vars.iter().any(|u| u == v) {
@@ -9230,6 +9938,9 @@ fn build_twoway(
                             effective_n += 1;
                             prev_all_missing = false;
                         }
+                    }
+                    if sel.is_empty() {
+                        return Err(SessionError::runtime(198, "no observations"));
                     }
                     let x_bounds = (xmin.is_finite() && xmax.is_finite()).then_some((xmin, xmax));
                     let knots =
@@ -9411,7 +10122,10 @@ fn build_twoway(
                 }
                 TwKind::Histogram => {
                     let xcol = column(&s.x)?;
-                    let weights = &histogram_weights[s.cmd];
+                    // Rows whose by() value is missing are in no panel, and their weights are not
+                    // checked.
+                    let weights =
+                        histogram_weights(session, cmd.weight.as_ref(), &mask_of(rows, mask))?;
                     let sample: Vec<(f64, f64)> = sel
                         .iter()
                         .filter_map(|&r| Some((xcol[r]?, weights[r])))
@@ -9570,6 +10284,38 @@ fn build_twoway(
                     yx_layer(view, cmd, points, label, panel, style, palette_slot)
                 }
             };
+            // Black-box Stata 19.5: markers with labels are normal ones, but of `pcscatter` only those
+            // at the first end have labels.
+            let first = series.partition_point(|other| other.cmd < s.cmd);
+            let has_labels = list_word(&cmd.mlabel, si - first) != ".";
+            let is_paired = matches!(s.kind, TwKind::Pc | TwKind::Pcscatter);
+            if let Some(weights) = &view.weights[s.cmd]
+                && draws_markers(&layer)
+                && !s.kind.is_fit()
+                && (is_paired || !has_labels)
+            {
+                let columns = s.ys.iter().chain([&s.x]).map(|name| column(name));
+                let columns: Vec<_> = columns.collect::<Result<_, _>>()?;
+                // Two series of markers, one for each y, or one with as many at each row.
+                let one_by_one = matches!(s.kind, TwKind::Rscatter | TwKind::Rconnected);
+                let each = 1 + usize::from(is_paired);
+                let mut drawn = Vec::new();
+                for part in 0..if one_by_one { s.ys.len() } else { 1 } {
+                    let is_read = |k: usize| !one_by_one || k == part || k == s.ys.len();
+                    let rows = sel.iter().filter(|&&row| {
+                        let mut read = columns.iter().enumerate().filter(|(k, _)| is_read(*k));
+                        read.all(|(_, column)| column[row].is_some())
+                    });
+                    drawn.extend(rows.flat_map(|&row| std::iter::repeat_n(row, each)));
+                }
+                let scale = marker_scale(&cmd.msize, si - first, 1.0);
+                let mut sizes = marker_sizes(weights, &sel, &drawn, scale)?;
+                if has_labels {
+                    let normal = sizes.iter_mut().step_by(each);
+                    normal.for_each(|size| *size = Some(1.0));
+                }
+                sized.insert(layer_index.to_string(), json!(sizes));
+            }
             spec.layers.push(layer);
             layer_axes.push(cmd.yaxis.clone());
         }
@@ -9604,7 +10350,7 @@ fn build_twoway(
     if series.first().is_some_and(|s| cmds[s.cmd].horizontal) {
         std::mem::swap(&mut default_x, &mut default_y);
     }
-    apply_graph_options(&mut spec, &gopts, default_x, default_y);
+    apply_graph_options(&mut spec, gopts, default_x, default_y);
     let right_axes: Vec<u8> = (2..=9)
         .filter(|axis| layer_axes.iter().any(|a| a.contains(axis)))
         .collect();
@@ -9621,8 +10367,11 @@ fn build_twoway(
         spec.metadata
             .insert("layer_yaxis".into(), json!(layer_axes));
     }
-    if !right_axes.is_empty() || !cuts.is_empty() {
+    if !right_axes.is_empty() || !cuts.is_empty() || !sized.is_empty() {
         spec.metadata.insert(KERNEL_DRAWN.into(), json!(true));
+    }
+    if !sized.is_empty() {
+        spec.metadata.insert(MARKER_SIZES.into(), sized.into());
     }
     spec.legend = legend;
     spec.metadata
@@ -9679,7 +10428,7 @@ fn build_twoway(
     ) {
         spec.metadata.insert("x_format".into(), json!(fmt));
     }
-    Ok((spec, gopts.target()))
+    Ok(spec)
 }
 
 /// The display format of `var` when it is a date/time format (tick labels then use it).
@@ -9862,6 +10611,9 @@ struct HistogramGrid {
     width: f64,
     slots: Vec<usize>,
     last: usize,
+    /// How many bins a `normal` or `kdensity` curve covers. Black-box Stata 19.5: one less than
+    /// there are when the last value of a discrete variable is in the first half of its bin.
+    curve_bins: usize,
 }
 
 impl HistogramGrid {
@@ -9907,11 +10659,14 @@ impl HistogramGrid {
             let gap = if gap.is_finite() { gap } else { 1.0 };
             let start = histogram_text_round(min - given_width.unwrap_or(gap) / 2.0);
             let width = given_width.unwrap_or_else(|| histogram_text_round(gap));
+            // This count takes the width before it is rounded.
+            let w = opts.width.unwrap_or(f64::from(gap as f32));
             let mut grid = Self {
                 start,
                 width,
                 slots: Vec::new(),
                 last: bins_of(start, width) - 1,
+                curve_bins: ((max - (min - w / 2.0)) / w + 0.5).floor() as usize,
             };
             grid.slots = sample.iter().map(|p| grid.slot(p.0)).collect();
             grid.slots.sort_unstable();
@@ -9936,6 +10691,7 @@ impl HistogramGrid {
             width,
             slots: (0..k).collect(),
             last: k - 1,
+            curve_bins: k,
         })
     }
 
@@ -9993,16 +10749,47 @@ fn build_histogram(
 
     let mut gopts = GraphOptions::default();
     let mut hist = HistogramOptions::default();
+    // `kdensity` and `normal` with their options.
+    let mut curves: [Option<SmoothOptions>; 2] = [None, None];
     for opt in parse_options(opts_raw)? {
-        if gopts.take(&opt, true)? || hist.take(&opt)? {
+        if gopts.take_addplot(&opt)? || gopts.take(&opt, true)? || hist.take(&opt)? {
             continue;
         }
-        if opt_is(&opt.name, "horizontal", 3) {
-            return Err(not_yet("histogram", rest));
-        } else {
-            // normal, kdensity, addlabels, gap() and colour options only add styling.
-            gopts.ignored.push(opt.name.clone());
+        let n = opt.name.as_str();
+        let curve = match n {
+            "kdenopts" => 0,
+            "normopts" => 1,
+            _ if opt.arg.is_none() && opt_is(n, "kdensity", 4) => 0,
+            _ if opt.arg.is_none() && opt_is(n, "normal", 4) => 1,
+            _ if opt_is(n, "kdensity", 4) || opt_is(n, "normal", 4) => {
+                return Err(SessionError::option_not_allowed(&format!("{n}()")));
+            }
+            _ if opt_is(n, "horizontal", 3) => return Err(not_yet("histogram", rest)),
+            _ => {
+                // addlabels, gap() and colour options only add styling.
+                gopts.ignored.push(opt.name.clone());
+                continue;
+            }
+        };
+        // `area()` replaces the area of the bars.
+        let of_the_bars = || SmoothOptions {
+            area: f64::NAN,
+            ..Default::default()
+        };
+        let sm = curves[curve].get_or_insert_with(of_the_bars);
+        for opt in parse_options(opt.arg.as_deref().unwrap_or(""))? {
+            let taken = take_smooth_option(sm, &mut FitOptions::default(), TwKind::Kdensity, &opt)?;
+            // A normal curve has no kernel.
+            let kernel = sm.bwidth.is_some() || sm.kernel != smooth::Kernel::Epanechnikov;
+            if !taken && !is_shared_twoway_addplot_opt(&opt.name) || curve == 1 && kernel {
+                return Err(SessionError::option_not_allowed(&opt.name));
+            }
         }
+    }
+    let is_frequency = matches!(hist.scale, Some(HistogramScale::Frequency));
+    if gopts.by.is_some() && is_frequency && curves.iter().any(Option::is_some) {
+        let msg = "frequency may not be combined with kdensity or normal under by()";
+        return Err(SessionError::runtime(191, msg));
     }
     let scale = hist.scale.unwrap_or_default();
     let mask = eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
@@ -10026,6 +10813,13 @@ fn build_histogram(
     let min = sample.iter().map(|p| p.0).fold(f64::INFINITY, f64::min);
     let max = sample.iter().map(|p| p.0).fold(f64::NEG_INFINITY, f64::max);
     let grid = HistogramGrid::new(&sample, &hist)?;
+    if let Some(by) = &gopts.by {
+        session.inner_sort_by_names(&by.vars);
+    }
+    if hist.discrete {
+        session.inner_sort_by_names(std::slice::from_ref(&var));
+        session.inner_sort_by_names(std::slice::from_ref(&var));
+    }
 
     let panels: Vec<(Option<PlotPanel>, Vec<usize>)> = match &gopts.by {
         Some(by) => by_panels(session, by, &eligible)?
@@ -10046,6 +10840,27 @@ fn build_histogram(
             style: LayerStyle::default(),
             palette_slot: Some(0),
         });
+        let sample = sample_of(prow);
+        let area = grid.width
+            * match scale {
+                HistogramScale::Density => 1.0 / grid.width,
+                HistogramScale::Fraction => 1.0,
+                HistogramScale::Frequency => sample.iter().map(|p| p.1).sum(),
+                HistogramScale::Percent => 100.0,
+            };
+        let ends = (grid.start, grid.start + grid.width * grid.curve_bins as f64);
+        for (slot, sm) in (1..).zip(&curves) {
+            let Some(sm) = sm else { continue };
+            let points = density_curve(sm, slot == 2, &sample, weight.is_some(), ends);
+            let area = if sm.area.is_nan() { area } else { sm.area };
+            spec.layers.push(PlotLayer::Line {
+                label: None,
+                points: points.into_iter().map(|(x, d)| (x, area * d)).collect(),
+                panel: panel.as_ref().map(|p| p.id.clone()),
+                style: LayerStyle::default(),
+                palette_slot: Some(slot),
+            });
+        }
         if let Some(p) = panel {
             spec.panels.push(p.clone());
         }
@@ -10053,21 +10868,16 @@ fn build_histogram(
     if let Some(by) = &gopts.by {
         spec.by_groups = resolve_varlist(session.dataset(), &by.vars.join(" "), false)?;
     }
-    let y_default = match scale {
-        HistogramScale::Density => "Density",
-        HistogramScale::Fraction => "Fraction",
-        HistogramScale::Frequency => "Frequency",
-        HistogramScale::Percent => "Percent",
-    };
-    apply_graph_options(
-        &mut spec,
-        &gopts,
-        Some(label.clone()),
-        Some(y_default.to_string()),
-    );
-    let (mut legend, _) = resolve_legend(&gopts.legend, &[label]);
-    legend.show = false;
-    spec.legend = legend;
+    let y_default = scale.title();
+    let mut labels = vec![y_default.to_string()];
+    let names = ["kdensity", "normal"].into_iter().zip(&curves);
+    labels.extend(names.filter_map(|(name, sm)| sm.as_ref().map(|_| format!("{name} {var}"))));
+    if labels.len() > 1 {
+        spec.metadata.insert(KERNEL_DRAWN.into(), json!(true));
+    }
+    let shown = (1..=labels.len()).collect();
+    finish_layers(session, &mut spec, &mut gopts, labels, shown, true)?;
+    apply_graph_options(&mut spec, &gopts, Some(label), Some(y_default.to_string()));
     spec.metadata.insert("variable".into(), json!(var));
     spec.metadata.insert("N".into(), json!(n_total));
     spec.metadata
@@ -10082,6 +10892,43 @@ fn build_histogram(
         spec.metadata.insert("x_format".into(), json!(fmt));
     }
     Ok((spec, gopts.target()))
+}
+
+/// The kernel density of `sample` of `(value, weight)`, or the `normal` density with its mean and
+/// standard deviation, over `ends`. Its area is 1.
+fn density_curve(
+    sm: &SmoothOptions,
+    normal: bool,
+    sample: &[(f64, f64)],
+    weighted: bool,
+    ends: (f64, f64),
+) -> Vec<(f64, f64)> {
+    let (lo, hi) = sm.range.unwrap_or(ends);
+    let grid = linspace(lo, hi, sm.n.unwrap_or(KDENSITY_TWOWAY_DEFAULT_N));
+    let density = if normal {
+        let (mean, sd) = smooth::mean_sd_weighted(sample, weighted);
+        let at = |x: f64| (-0.5 * ((x - mean) / sd).powi(2)).exp();
+        let scale = sd * (2.0 * std::f64::consts::PI).sqrt();
+        grid.iter().map(|&x| at(x) / scale).collect()
+    } else {
+        let default = || smooth::kdensity_default_bandwidth_weighted(sample, weighted);
+        let sum = sample.iter().map(|p| p.1).sum();
+        let h = sm.bwidth.unwrap_or_else(default);
+        smooth::kdensity_eval_grid_weighted(sample, sum, &grid, h, sm.kernel)
+    };
+    let points = grid.into_iter().zip(density);
+    points.filter(|p| p.1.is_finite()).collect()
+}
+
+impl HistogramScale {
+    const fn title(self) -> &'static str {
+        match self {
+            Self::Density => "Density",
+            Self::Fraction => "Fraction",
+            Self::Frequency => "Frequency",
+            Self::Percent => "Percent",
+        }
+    }
 }
 
 /// Height of a histogram bin on `scale`.
@@ -13776,6 +14623,9 @@ struct Frame {
     x_labels: bool,
     y_labels: bool,
     facet: Option<String>,
+    /// The axes that this panel does not share with the others.
+    own_x: Option<NumAxis>,
+    own_y: Option<NumAxis>,
 }
 
 #[derive(Debug, Clone)]
@@ -14056,7 +14906,7 @@ type LegendEntry = (KeyShape, u8, Option<String>, Option<f64>, bool, String);
 
 /// Legend entries in display order.
 fn legend_entries(spec: &PlotSpec) -> Vec<LegendEntry> {
-    if !spec.legend.show || spec.kind == PlotKind::Histogram {
+    if !spec.legend.show {
         return Vec::new();
     }
     // One entry per series: the layers of the first panel (panel-major order).
@@ -14154,7 +15004,10 @@ impl Layout {
     #[allow(clippy::too_many_lines)]
     fn compute(spec: &PlotSpec) -> Self {
         let mode = match (spec.kind, spec.orientation) {
-            (PlotKind::Coefplot | PlotKind::Graph, Orientation::Horizontal) => Mode::CoefHorizontal,
+            (PlotKind::Coefplot, Orientation::Horizontal) => Mode::CoefHorizontal,
+            (PlotKind::Graph, Orientation::Horizontal) if spec.panels.is_empty() => {
+                Mode::CoefHorizontal
+            }
             (PlotKind::Coefplot, Orientation::Vertical) => Mode::CoefVertical,
             _ => Mode::Cartesian,
         };
@@ -14337,6 +15190,8 @@ impl Layout {
                     x_labels: false,
                     y_labels: false,
                     facet: None,
+                    own_x: None,
+                    own_y: None,
                 };
                 let pw = (frame.x1 - frame.x0).max(1.0);
                 let ph = (frame.y1 - frame.y0).max(1.0);
@@ -14413,12 +15268,25 @@ impl Layout {
                         title: title.map(|title| (right_width - 4.0, 0.0, title)),
                     });
                 }
-                let w_y = y_axis
-                    .ticks
-                    .iter()
-                    .map(|(_, l)| text_width(l, TICK_PX, false))
+                let own = spec.metadata.get(PANEL_TICKS).cloned();
+                let own: Option<(char, Vec<Vec<AxisTick>>)> =
+                    own.and_then(|own| serde_json::from_value(own).ok());
+                let (own_axis, own_ticks) = own.unwrap_or_default();
+                let (own_x, own_y) = (own_axis == 'x', own_axis == 'y');
+                let own_labels = own_ticks.iter().flatten().map(|t| t.label.as_str());
+                let mut cols = (n_panels as f64).sqrt().ceil();
+                let mut widest = 96.0;
+                if own_y {
+                    // Each panel needs room for its texts and at least 72 px for its bars.
+                    cols = cols.min(4.0);
+                    widest = ((CANVAS_W - right_width) / cols - 118.0).clamp(12.0, widest);
+                }
+                let cols = cols as usize;
+                let w_y = (y_axis.ticks.iter().map(|(_, l)| l.as_str()))
+                    .chain(own_labels.filter(|_| own_y))
+                    .map(|l| text_width(l, TICK_PX, false))
                     .fold(0.0, f64::max)
-                    .clamp(12.0, 96.0);
+                    .clamp(12.0, widest);
                 let m_left = PAD_L
                     + if has_ytitle {
                         YTITLE_BOX + YTITLE_GAP
@@ -14432,15 +15300,23 @@ impl Layout {
                 let m_bottom = m_bottom_base + xt_extra;
                 let flush = has_baseline && y_axis.lo == 0.0;
                 if by {
-                    let cols = (n_panels as f64).sqrt().ceil() as usize;
                     let rows_n = n_panels.div_ceil(cols);
-                    let gaps = (cols - 1) as f64 * BY_GAP_X;
+                    let (mut gap_x, mut gap_y) = (BY_GAP_X, BY_GAP_Y);
+                    if own_x {
+                        gap_y += TICK + TICK_GAP + XLAB_LH;
+                    }
+                    if own_y {
+                        gap_x += w_y + TICK_GAP + TICK;
+                    }
+                    let gaps = (cols - 1) as f64 * gap_x;
                     let pw =
                         ((CANVAS_W - m_left - PAD_R - right_width - gaps) / cols as f64).floor();
+                    let most = own_ticks.iter().map(Vec::len).max().filter(|_| own_y);
                     let ph = (BY_ASPECT * pw).round().clamp(120.0, 300.0);
+                    let ph = ph.max(XLAB_LH * most.unwrap_or(0) as f64);
                     let height = m_top
                         + rows_n as f64 * (BY_FACET_H + ph)
-                        + (rows_n - 1) as f64 * BY_GAP_Y
+                        + (rows_n - 1) as f64 * gap_y
                         + m_bottom;
                     let x_axis = if spec.x_ticks.is_empty() {
                         x_axis_with_guard(vx_lo, vx_hi, x_target, pw, x_format.as_deref())
@@ -14449,20 +15325,29 @@ impl Layout {
                     };
                     for (i, panel) in spec.panels.iter().enumerate() {
                         let (c, r) = (i % cols, i / cols);
-                        let x0 = m_left + c as f64 * (pw + BY_GAP_X);
-                        let y0 = m_top + r as f64 * (BY_FACET_H + ph + BY_GAP_Y) + BY_FACET_H;
+                        let x0 = m_left + c as f64 * (pw + gap_x);
+                        let y0 = m_top + r as f64 * (BY_FACET_H + ph + gap_y) + BY_FACET_H;
                         layout.panel_frames.insert(panel.id.clone(), i);
+                        let own = own_ticks.get(i).map(|ticks| {
+                            let mut axis = fixed_axis(0.5, ticks.len().max(1) as f64 + 0.5, ticks);
+                            for (_, label) in axis.ticks.iter_mut().filter(|_| own_y) {
+                                *label = truncate_width(label, TICK_PX, false, w_y);
+                            }
+                            axis
+                        });
                         layout.frames.push(Frame {
                             x0,
                             x1: x0 + pw,
                             y0,
                             y1: y0 + ph,
-                            x_labels: i + cols >= n_panels,
-                            y_labels: c == 0,
+                            x_labels: own_x || i + cols >= n_panels,
+                            y_labels: own_y || c == 0,
                             facet: Some(panel.label.clone()),
+                            own_x: own.clone().filter(|_| own_x),
+                            own_y: own.filter(|_| own_y),
                         });
                     }
-                    let grid_x1 = m_left + cols as f64 * pw + (cols - 1) as f64 * BY_GAP_X;
+                    let grid_x1 = m_left + cols as f64 * pw + gaps;
                     layout.height = height;
                     if let Some(t) = &spec.x_title {
                         layout.x_title = Some((
@@ -14516,6 +15401,8 @@ impl Layout {
                         x_labels: true,
                         y_labels: true,
                         facet: None,
+                        own_x: None,
+                        own_y: None,
                     };
                     if let Some(t) = &spec.x_title {
                         layout.x_title = Some((
@@ -14588,6 +15475,8 @@ impl Layout {
                     x_labels: true,
                     y_labels: true,
                     facet: None,
+                    own_x: None,
+                    own_y: None,
                 };
                 let mut yc = frame.y0;
                 for (text, header) in &coef_rows {
@@ -14662,6 +15551,8 @@ impl Layout {
                     x_labels: true,
                     y_labels: true,
                     facet: None,
+                    own_x: None,
+                    own_y: None,
                 };
                 for (i, (text, _)) in coef_rows.iter().enumerate() {
                     layout.categories.push((
@@ -14713,12 +15604,21 @@ impl Layout {
         axes.map(|right| (right, self.with_y(&right.axis)))
     }
 
+    fn x_of<'a>(&'a self, f: &'a Frame) -> &'a NumAxis {
+        f.own_x.as_ref().unwrap_or(&self.x)
+    }
+
+    fn y_of<'a>(&'a self, f: &'a Frame) -> &'a NumAxis {
+        f.own_y.as_ref().unwrap_or(&self.y)
+    }
+
     fn xs(&self, v: f64, f: &Frame) -> f64 {
-        f.x0 + INSET + (v - self.x.lo) / (self.x.hi - self.x.lo) * (f.x1 - f.x0 - 2.0 * INSET)
+        let NumAxis { lo, hi, .. } = self.x_of(f);
+        f.x0 + INSET + (v - lo) / (hi - lo) * (f.x1 - f.x0 - 2.0 * INSET)
     }
 
     fn ys(&self, v: f64, f: &Frame) -> f64 {
-        let (lo, hi) = (self.y.lo, self.y.hi);
+        let NumAxis { lo, hi, .. } = self.y_of(f);
         let inset_b = if self.flush_bottom { 0.0 } else { INSET };
         f.y1 - inset_b - (v - lo) / (hi - lo) * (f.y1 - f.y0 - inset_b - INSET)
     }
@@ -14921,7 +15821,7 @@ fn write_grid(out: &mut String, layout: &Layout) {
     for f in &layout.frames {
         let mut lines = String::new();
         match layout.mode {
-            Mode::CoefHorizontal => {
+            mode if mode == Mode::CoefHorizontal || f.own_y.is_some() => {
                 for (v, _) in &layout.x.ticks {
                     let x = c(half(layout.xs(*v, f)));
                     let _ = write!(
@@ -15068,6 +15968,32 @@ fn subpath_starts(spec: &PlotSpec, i: usize) -> Vec<usize> {
         .unwrap_or_default()
 }
 
+/// Whether `layer` draws a marker for each of its points.
+fn draws_markers(layer: &PlotLayer) -> bool {
+    match layer {
+        PlotLayer::Scatter { .. } | PlotLayer::Connected { .. } => true,
+        PlotLayer::Rcap { style, .. } => (style.marker.as_deref())
+            .is_some_and(|m| m.starts_with("capsym") || m.starts_with("dropline")),
+        _ => false,
+    }
+}
+
+/// Marker `k` of layer `i` at `(x, y)`, with the radius `r` unless weights size it.
+fn write_marker(out: &mut String, spec: &PlotSpec, i: usize, k: usize, at: (f64, f64), r: &str) {
+    let mut r = r.to_string();
+    let sizes = spec.metadata.get(MARKER_SIZES);
+    if let Some(sizes) = sizes.and_then(|sizes| sizes.get(i.to_string())) {
+        let Some(size) = sizes.get(k).and_then(serde_json::Value::as_f64) else {
+            return;
+        };
+        // A quarter of the radius of a normal marker is its outline, which has the same width at
+        // every size.
+        r = c(r.parse().unwrap_or(3.0) * (0.25 + 0.75 * size));
+    }
+    let (x, y) = (c(at.0), c(at.1));
+    let _ = write!(out, "<circle cx=\"{x}\" cy=\"{y}\" r=\"{r}\"/>");
+}
+
 fn dash_attr(style: &LayerStyle) -> &'static str {
     if style.line_pattern.as_deref() == Some("dash") {
         " stroke-dasharray=\"5 3\""
@@ -15131,9 +16057,8 @@ fn write_marks(out: &mut String, spec: &PlotSpec, layout: &Layout) {
                     out,
                     "<g class=\"rs-layer rs-scatter\" data-layer=\"{i}\" {paint}>"
                 );
-                for p in points {
-                    let (x, y) = to_px(p);
-                    let _ = write!(out, "<circle cx=\"{}\" cy=\"{}\" r=\"{r}\"/>", c(x), c(y));
+                for (k, p) in points.iter().enumerate() {
+                    write_marker(out, spec, i, k, to_px(p), r);
                 }
                 out.push_str("</g>");
             }
@@ -15180,26 +16105,14 @@ fn write_marks(out: &mut String, spec: &PlotSpec, layout: &Layout) {
                     out,
                     "<g class=\"rs-connected-markers\" data-layer=\"{i}\" {paint}>"
                 );
-                for (x, y) in &px {
-                    let _ = write!(
-                        out,
-                        "<circle cx=\"{}\" cy=\"{}\" r=\"{CONNECTED_R}\"/>",
-                        c(*x),
-                        c(*y)
-                    );
+                for (k, &at) in px.iter().enumerate() {
+                    write_marker(out, spec, i, k, at, CONNECTED_R);
                 }
                 out.push_str("</g>");
             }
             PlotLayer::Bar { bars, .. } if layout.mode == Mode::CoefHorizontal => {
-                // Horizontal bars (`graph hbar`): category `k` (0-based) on row `k`.
-                let (k, nser) = if stacked {
-                    (0.0, 1.0)
-                } else {
-                    (
-                        bar_layers.iter().position(|&b| b == i).unwrap_or(0) as f64,
-                        bar_layers.len().max(1) as f64,
-                    )
-                };
+                // Horizontal bars (`graph hbar`): row `k` spans `k` to `k + 1`.
+                let nser = if stacked { 1 } else { bar_layers.len().max(1) } as f64;
                 let thick = (0.7 * layout.band / nser).floor().max(2.0);
                 let _ = write!(
                     out,
@@ -15211,7 +16124,8 @@ fn write_marks(out: &mut String, spec: &PlotSpec, layout: &Layout) {
                     let Some((cy, _, _)) = layout.categories.get(pos.max(0.0) as usize) else {
                         continue;
                     };
-                    let yc = cy - thick * nser / 2.0 + thick * (k + 0.5);
+                    let place = (pos.fract() * nser).floor();
+                    let yc = cy - thick * nser / 2.0 + thick * (place + 0.5);
                     let (xa, xb) = (layout.xs(0.0, f), layout.xs(v, f));
                     let _ = write!(
                         out,
@@ -15233,25 +16147,42 @@ fn write_marks(out: &mut String, spec: &PlotSpec, layout: &Layout) {
                      stroke-width=\"1\" shape-rendering=\"crispEdges\">",
                     tint(slot)
                 );
+                // `graph hbar, by()` draws them on their side.
+                let on_side = spec.orientation == Orientation::Horizontal;
+                let along = |v| {
+                    if on_side {
+                        layout.ys(v, f)
+                    } else {
+                        layout.xs(v, f)
+                    }
+                };
+                let across = |v| {
+                    if on_side {
+                        layout.xs(v, f)
+                    } else {
+                        layout.ys(v, f)
+                    }
+                };
                 for &(v, height) in bars {
                     let bw = match bar_width {
-                        Some(w) => (layout.xs(v + w / 2.0, f) - layout.xs(v - w / 2.0, f))
-                            .round()
-                            .max(2.0),
+                        Some(w) => along(v + w / 2.0) - along(v - w / 2.0),
                         None => {
-                            let step = layout.xs(v + layout.bar_gap, f) - layout.xs(v, f);
-                            (BAR_WIDTH_RATIO * step).round().max(2.0)
+                            let step = along(v + layout.bar_gap) - along(v);
+                            BAR_WIDTH_RATIO * step
                         }
                     };
-                    let (yv, y0) = (layout.ys(height, f), layout.ys(0.0, f));
-                    let x = (layout.xs(v, f) - bw / 2.0).round() + 0.5;
+                    let bw = bw.abs().round().max(2.0);
+                    let (yv, y0) = (across(height), across(0.0));
+                    let at = ((along(v) - bw / 2.0).round() + 0.5, bw - 1.0);
+                    let bar = (yv.min(y0).round() + 0.5, (y0.round() - yv.round()).abs());
+                    let [(x, width), (y, height)] = if on_side { [bar, at] } else { [at, bar] };
                     let _ = write!(
                         out,
                         "<rect x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\"/>",
                         c(x),
-                        c(yv.min(y0).round() + 0.5),
-                        c(bw - 1.0),
-                        c((y0.round() - yv.round()).abs())
+                        c(y),
+                        c(width),
+                        c(height)
                     );
                 }
                 out.push_str("</g>");
@@ -15378,13 +16309,8 @@ fn write_marks(out: &mut String, spec: &PlotSpec, layout: &Layout) {
                     out,
                     "</g><g fill=\"{col}\" stroke=\"{CANVAS}\" stroke-width=\"1\">"
                 );
-                for &(v, _base, yval) in intervals {
-                    let _ = write!(
-                        out,
-                        "<circle cx=\"{}\" cy=\"{}\" r=\"{CONNECTED_R}\"/>",
-                        c(layout.xs(v, f)),
-                        c(layout.ys(yval, f))
-                    );
+                for (k, &(v, _base, yval)) in intervals.iter().enumerate() {
+                    write_marker(out, spec, i, k, to_px(&(v, yval)), CONNECTED_R);
                 }
                 out.push_str("</g></g>");
             }
@@ -15408,13 +16334,8 @@ fn write_marks(out: &mut String, spec: &PlotSpec, layout: &Layout) {
                     out,
                     "</g><g fill=\"{col}\" stroke=\"{CANVAS}\" stroke-width=\"1\">"
                 );
-                for &(v, _base, xval) in intervals {
-                    let _ = write!(
-                        out,
-                        "<circle cx=\"{}\" cy=\"{}\" r=\"{CONNECTED_R}\"/>",
-                        c(layout.xs(xval, f)),
-                        c(layout.ys(v, f))
-                    );
+                for (k, &(v, _base, xval)) in intervals.iter().enumerate() {
+                    write_marker(out, spec, i, k, to_px(&(xval, v)), CONNECTED_R);
                 }
                 out.push_str("</g></g>");
             }
@@ -15471,14 +16392,9 @@ fn write_marks(out: &mut String, spec: &PlotSpec, layout: &Layout) {
                     format!("fill=\"{col}\" stroke=\"{CANVAS}\" stroke-width=\"1\"")
                 };
                 let _ = write!(out, "</g><g {paint}>");
-                for &(v, lo, hi) in intervals {
-                    let x = c(layout.xs(v, f));
+                for (k, &(v, lo, hi)) in intervals.iter().enumerate() {
                     for end in [lo, hi] {
-                        let _ = write!(
-                            out,
-                            "<circle cx=\"{x}\" cy=\"{}\" r=\"{CONNECTED_R}\"/>",
-                            c(layout.ys(end, f))
-                        );
+                        write_marker(out, spec, i, k, to_px(&(v, end)), CONNECTED_R);
                     }
                 }
                 out.push_str("</g></g>");
@@ -15799,7 +16715,7 @@ fn write_axes(out: &mut String, layout: &Layout) {
             y = c(f.y1 + 0.5)
         );
         if layout.mode != Mode::CoefVertical {
-            for (v, _) in &layout.x.ticks {
+            for (v, _) in &layout.x_of(f).ticks {
                 let x = c(half(layout.xs(*v, f)));
                 let _ = write!(
                     s,
@@ -15810,7 +16726,7 @@ fn write_axes(out: &mut String, layout: &Layout) {
             }
         }
         if layout.mode != Mode::CoefHorizontal {
-            for (v, _) in &layout.y.ticks {
+            for (v, _) in &layout.y_of(f).ticks {
                 let y = c(half(layout.ys(*v, f)));
                 let _ = write!(
                     s,
@@ -15883,7 +16799,7 @@ fn write_text(out: &mut String, spec: &PlotSpec, layout: &Layout) {
     }
     for f in &layout.frames {
         if f.x_labels && layout.mode != Mode::CoefVertical {
-            for (v, label) in &layout.x.ticks {
+            for (v, label) in &layout.x_of(f).ticks {
                 let _ = write!(
                     s,
                     "<text x=\"{}\" y=\"{}\" text-anchor=\"middle\" font-size=\"11\" \
@@ -15895,7 +16811,7 @@ fn write_text(out: &mut String, spec: &PlotSpec, layout: &Layout) {
             }
         }
         if f.y_labels && layout.mode != Mode::CoefHorizontal {
-            for (v, label) in &layout.y.ticks {
+            for (v, label) in &layout.y_of(f).ticks {
                 let _ = write!(
                     s,
                     "<text x=\"{}\" y=\"{}\" text-anchor=\"end\" font-size=\"11\" \

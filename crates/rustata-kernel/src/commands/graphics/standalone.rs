@@ -21,6 +21,7 @@ use super::smooth::{self, Kernel, LowessOptions};
 use super::*;
 use crate::dataset::{ColumnData, PackedCol, PackedDouble, StataVariable};
 use crate::session::StataMissing;
+use crate::session::inner_sorts::Run;
 
 /// Default `n()` / grid cap of `lpoly` and `kdensity`: `min(_N, 50)`.
 const GRID_CAP: usize = 50;
@@ -227,6 +228,7 @@ const TWOWAY_LINE_STYLE_OPTIONS: &[(&str, usize)] = &[
     ("color", 3),
     ("pstyle", 4),
     ("connect", 1),
+    ("symbol", 1),
     ("cmissing", 4),
     ("sort", 4),
     ("yaxis", 4),
@@ -252,10 +254,7 @@ fn take_kdensity_graph_option(
     gopts: &mut GraphOptions,
     opt: &ParsedOption,
 ) -> Result<(), SessionError> {
-    if opt_is(&opt.name, "addplot", 3) {
-        return Err(not_yet("graphics", "addplot()"));
-    }
-    if gopts.take(opt, true)? {
+    if gopts.take_addplot(opt)? || gopts.take(opt, true)? {
         return Ok(());
     }
     if TWOWAY_LINE_STYLE_OPTIONS
@@ -269,12 +268,9 @@ fn take_kdensity_graph_option(
 }
 
 /// Shared graph options of a smoother (`title()`, `saving()`, `name()`, ...): every other
-/// option is styling and is ignored, except that `addplot()` is not implemented.
+/// option is styling and is ignored.
 fn take_graph_option(gopts: &mut GraphOptions, opt: &ParsedOption) -> Result<(), SessionError> {
-    if opt_is(&opt.name, "addplot", 3) {
-        return Err(not_yet("graphics", "addplot()"));
-    }
-    if !gopts.take(opt, false)? {
+    if !gopts.take_addplot(opt)? && !gopts.take(opt, false)? {
         gopts.ignored.push(opt.name.clone());
     }
     Ok(())
@@ -304,33 +300,22 @@ fn line_layer(points: Vec<(f64, f64)>, label: String, slot: u8) -> PlotLayer {
 fn finish_graph(
     session: &mut StataSession,
     mut spec: PlotSpec,
-    gopts: &GraphOptions,
+    mut gopts: GraphOptions,
+    quiet_legend: bool,
     defaults: (String, String),
     default_title: &str,
     default_note: String,
 ) -> Result<(), SessionError> {
-    let labels: Vec<String> = spec
-        .layers
-        .iter()
-        .map(|l| match l {
-            PlotLayer::Scatter { label, .. }
-            | PlotLayer::Line { label, .. }
-            | PlotLayer::Rarea { label, .. } => label.clone().unwrap_or_default(),
-            _ => String::new(),
-        })
-        .collect();
-    let (legend, order) = resolve_legend(&gopts.legend, &labels);
-    apply_graph_options(&mut spec, gopts, Some(defaults.0), Some(defaults.1));
+    let labels: Vec<String> = spec.layers.iter().map(marginsplot::layer_label).collect();
+    let shown = (1..=labels.len()).collect();
+    finish_layers(session, &mut spec, &mut gopts, labels, shown, quiet_legend)?;
+    apply_graph_options(&mut spec, &gopts, Some(defaults.0), Some(defaults.1));
     if gopts.title.is_none() {
         spec.title = Some(default_title.to_string());
     }
     if gopts.note.is_none() {
         spec.note = Some(default_note);
     }
-    spec.legend = legend;
-    spec.metadata.insert("legend_order".into(), json!(order));
-    spec.metadata
-        .insert("series_count".into(), json!(spec.layers.len()));
     record_plot(session, spec, gopts.target())
 }
 
@@ -390,9 +375,15 @@ pub fn exec_lowess(session: &mut StataSession, rest: &str) -> Result<(), Session
         return Err(SessionError::runtime(2000, "no observations"));
     }
     let scatter: Vec<(f64, f64)> = sample.iter().map(|&(_, x, y)| (x, y)).collect();
+    if !Run::of(sample.iter().map(|p| p.1)).rises {
+        session.skip_sort((sample.len() - 1) / 2);
+    }
     sample.sort_by(|a, b| a.1.total_cmp(&b.1));
     let sorted: Vec<(f64, f64)> = sample.iter().map(|&(_, x, y)| (x, y)).collect();
     let smoothed = smooth::lowess(&sorted, opts);
+    if !nograph {
+        gopts.draw_added(session, 2)?;
+    }
     if let Some(name) = generate.first() {
         let mut values = vec![None; session.dataset().n_obs()];
         for (&(row, _, _), &v) in sample.iter().zip(&smoothed) {
@@ -414,9 +405,8 @@ pub fn exec_lowess(session: &mut StataSession, rest: &str) -> Result<(), Session
     spec.command = Some(command);
     spec.layers
         .push(scatter_layer(scatter, var_label(session, &y), 0));
-    spec.layers
-        .push(line_layer(line, format!("lowess {y} {x}"), 1));
-    gopts.legend.off = gopts.legend.off || !gopts.legend.on;
+    let label = format!("lowess: {}", var_label(session, &y));
+    spec.layers.push(line_layer(line, label, 1));
     spec.metadata.insert(
         "lowess".into(),
         json!({
@@ -426,7 +416,15 @@ pub fn exec_lowess(session: &mut StataSession, rest: &str) -> Result<(), Session
     );
     let defaults = (var_label(session, &x), var_label(session, &y));
     let note = format!("bandwidth = {}", note_number(opts.bwidth));
-    finish_graph(session, spec, &gopts, defaults, "Lowess smoother", note)
+    finish_graph(
+        session,
+        spec,
+        gopts,
+        true,
+        defaults,
+        "Lowess smoother",
+        note,
+    )
 }
 
 // =============================================================================================
@@ -540,6 +538,14 @@ pub fn exec_lpoly(session: &mut StataSession, rest: &str) -> Result<(), SessionE
     if sample.len() < 2 {
         return Err(SessionError::runtime(2001, "insufficient observations"));
     }
+    let mut kept = vec![false; session.dataset().n_obs()];
+    sample.iter().for_each(|&(row, ..)| kept[row] = true);
+    session.count_lpoly_sorts(&kept, &x);
+    if !nograph {
+        // Of each line.
+        let points = GRID_CAP.min(session.dataset().n_obs());
+        session.skip_sort((1 + usize::from(ci)) * ((points - 1) / 2));
+    }
     let pts: Vec<(f64, f64, f64)> = sample.iter().map(|&(_, x, y, w)| (x, y, w)).collect();
     let h_opt: Option<f64> =
         bwidth.or_else(|| smooth::lpoly_rot_bandwidth_weighted(&pts, degree, kernel));
@@ -584,6 +590,9 @@ pub fn exec_lpoly(session: &mut StataSession, rest: &str) -> Result<(), SessionE
         Vec::new()
     };
     let ngrid = estimates.iter().filter(|e| e.is_some()).count();
+    if !nograph {
+        gopts.draw_added(session, 1 + usize::from(!noscatter))?;
+    }
 
     // New variables.
     let store = |values: &[Option<f64>]| -> Vec<Option<f64>> {
@@ -681,9 +690,6 @@ pub fn exec_lpoly(session: &mut StataSession, rest: &str) -> Result<(), SessionE
     let line: Vec<(f64, f64)> = curve.iter().map(|&(_, x0, v)| (x0, v)).collect();
     spec.layers
         .push(line_layer(line, "lpoly smooth".to_string(), slot));
-    if !ci {
-        gopts.legend.off = gopts.legend.off || !gopts.legend.on;
-    }
     let mut meta = json!({
         "y": y, "x": x, "N": n_eff, "degree": degree, "kernel": kernel.name(),
         "ngrid": ngrid,
@@ -707,7 +713,8 @@ pub fn exec_lpoly(session: &mut StataSession, rest: &str) -> Result<(), SessionE
     finish_graph(
         session,
         spec,
-        &gopts,
+        gopts,
+        !ci,
         defaults,
         "Local polynomial smooth",
         note,
@@ -863,6 +870,9 @@ pub fn exec_kdensity_graph(session: &mut StataSession, rest: &str) -> Result<(),
             take_kdensity_graph_option(&mut gopts, &opt)?;
         }
     }
+    if nograph && gopts.add_plots.is_some() {
+        return Err(SessionError::option_not_allowed("addplot"));
+    }
     if at.is_some() && saw_n {
         return Err(SessionError::runtime(
             198,
@@ -924,6 +934,7 @@ pub fn exec_kdensity_graph(session: &mut StataSession, rest: &str) -> Result<(),
     if sample.is_empty() {
         return Err(SessionError::runtime(2000, "no observations"));
     }
+    session.inner_value_sort(sample.iter().map(|p| p.0));
     let sum_w: f64 = sample.iter().map(|p| p.1).sum();
     let is_fweight = wkind == KdensityWeight::Fweight;
     let n_eff = if is_fweight {
@@ -977,6 +988,7 @@ pub fn exec_kdensity_graph(session: &mut StataSession, rest: &str) -> Result<(),
         }
     };
     let total: f64 = density.iter().sum();
+    gopts.draw_added(session, 1 + usize::from(normal))?;
 
     if !generate.is_empty() {
         let label = var_label(session, &var);
@@ -1042,8 +1054,6 @@ pub fn exec_kdensity_graph(session: &mut StataSession, rest: &str) -> Result<(),
             .collect();
         spec.layers
             .push(line_layer(curve, "Normal density".to_string(), 1));
-    } else {
-        gopts.legend.off = gopts.legend.off || !gopts.legend.on;
     }
     spec.metadata.insert(
         "kdensity".into(),
@@ -1060,7 +1070,8 @@ pub fn exec_kdensity_graph(session: &mut StataSession, rest: &str) -> Result<(),
     finish_graph(
         session,
         spec,
-        &gopts,
+        gopts,
+        !normal,
         defaults,
         "Kernel density estimate",
         note,
@@ -1271,6 +1282,9 @@ fn exec_correlogram_graph(
         }
     }
 
+    if gopts.add_plots.is_some() {
+        return Err(not_yet(cmd_name, "addplot()"));
+    }
     let t_pairs = extract_ts_steps(session, &mask)?;
     let col = session
         .dataset()
@@ -1480,7 +1494,7 @@ fn exec_correlogram_graph(
         format!("Bartlett's formula for MA(q) {level:.0}% confidence bands")
     };
     let defaults = ("Lag".to_string(), series_label.clone());
-    finish_graph(session, spec, &gopts, defaults, &series_label, note)
+    finish_graph(session, spec, gopts, false, defaults, &series_label, note)
 }
 
 /// `ac varname [if] [in] [, lags(#) generate(newvar) level(#) fft ciopts(...) graph_options]`.
@@ -1525,6 +1539,10 @@ pub(crate) fn record_power_graph(
             }
         }
     }
+    if gopts.add_plots.is_some() {
+        // Its variables are those of the results of `power`.
+        return Err(not_yet("power", "graph(addplot())"));
+    }
     let mut spec = PlotSpec::new("", PlotKind::Twoway);
     spec.command = Some(command);
     if !points.is_empty() {
@@ -1540,7 +1558,8 @@ pub(crate) fn record_power_graph(
     finish_graph(
         session,
         spec,
-        &gopts,
+        gopts,
+        false,
         (x_title, y_title),
         default_title,
         String::new(),

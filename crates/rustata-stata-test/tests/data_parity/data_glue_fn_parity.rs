@@ -14,7 +14,7 @@ use std::collections::BTreeMap;
 use std::fs;
 
 use rustata_kernel::dataset::{ColumnData, PackedDouble, StataDataset, StataVariable, write_dta};
-use rustata_stata_test::{DiffCase, GoldenStore, run_case_from_env};
+use rustata_stata_test::{DiffCase, GoldenStore, run_case_from_env, scalar_key};
 
 use crate::common::{counted, script_scalars};
 
@@ -1265,6 +1265,284 @@ cumul x [aw=w], gen(c6) equal
     run(&data_case("data_glue_fn_xtile_cumul", 0, script));
 }
 
+/// A rank that is a whole number is one observation, also where the percentage has no exact value.
+#[test]
+fn stats_altdef_cutpoints_are_exact() {
+    let script = r#"clear
+set obs 116
+gen int y = _n
+xtile a20 = y in 1/20, nq(7) altdef
+xtile a44 = y in 1/44, nq(9) altdef
+xtile a98 = y in 1/98, nq(11) altdef
+xtile a116 = y, nq(13) altdef
+gen double x = (_n * _n) / 7
+gen str30 r = ""
+_pctile x in 1/37, nq(11) altdef
+forvalues k = 1/10 {
+    replace r = string(r(r`k'), "%21x") in `k'
+}
+_pctile x in 1/37, percentiles(1 10 33.3 47.7 66.6667 99) altdef
+forvalues k = 1/6 {
+    replace r = string(r(r`k'), "%21x") in `=`k' + 10'
+}
+"#;
+    run(&data_case("data_glue_fn_altdef_cutpoints", 0, script));
+}
+
+/// `xtile, altdef` with many equal values: a later cut point can lie one bit below an earlier one,
+/// and the group follows the last cut point below the value.
+#[test]
+fn xtile_altdef_between_equal_values() {
+    let script = r#"clear
+set obs 100
+gen double x = cond(_n <= 5, .05, cond(_n <= 45, .41, .9)) in 1/50
+xtile q5 = x, nq(5) altdef
+gen double s = .11
+xtile q30 = s, nq(30) altdef
+gen double t = cond(_n <= 8, .11, .5) in 1/10
+xtile q3 = t, nq(3) altdef
+gen double c = .2 * (5 - _n) in 1/4
+xtile qc = x, cutpoints(c)
+"#;
+    run(&data_case("data_glue_fn_altdef_equal_values", 0, script));
+}
+
+/// `%tC` shows a leap second as second 60 and takes the earlier ones out of later times.
+#[test]
+fn clock_formats_with_leap_seconds() {
+    let script = r#"clear
+set obs 36
+gen double t = Clock("1972-07-01 00:00:00", "YMDhms") in 1/12
+replace t = Clock("2017-01-01 00:00:00", "YMDhms") in 13/24
+replace t = Clock("2020-02-29 13:14:15", "YMDhms") in 25/36
+replace t = t + 500 * (mod(_n, 12) - 6)
+replace t = . in 35
+replace t = -1 in 36
+gen str40 a = string(t, "%tC")
+gen str40 b = string(t, "%tCCCYY-NN-DD_HH:MM:SS.sss")
+gen str40 c = string(t, "%tc")
+tostring t, gen(d) format(%tCHh:MM:SS_am) force
+format t %tC
+"#;
+    run(&data_case("data_glue_fn_leap_second_formats", 0, script));
+}
+
+/// `char(0)` is a zero byte, `strtoname()` keeps all that is not ASCII, `plural()` cuts only an
+/// ending that is there, and `subinword()` finds several words. Some functions, macros and `str#`
+/// variables end at a zero byte, others go on.
+#[test]
+fn fn_texts_at_their_edges() {
+    let script = r#"clear
+set obs 6
+gen str30 s = word("a_b-c 1ärger日本 x`y`z baby this,is new", _n) + cond(mod(_n, 2), " york york", "!")
+gen str40 n1 = strtoname(s)
+gen str40 n2 = strtoname(s, _n - 3)
+gen str40 n3 = strtoname(s + s + s, .)
+gen str40 p1 = plural(_n - 2, s, "-york")
+gen str40 p2 = plural(_n, s, "-zork")
+gen str40 w1 = subinword(s, "york york", "x", .)
+gen str40 w2 = subinword(s, "york", "", _n - 2)
+gen z = char(_n - 1)
+local kind : type z
+scalar kind = "`kind'"
+count if strlen(z) == 1
+scalar bytes = r(N)
+drop z
+scalar c1 = strlen("a" + char(0) + "b")
+scalar c2 = strlen(char(.5)) + 10 * strlen(uchar(.5)) + 100 * strlen(char(256))
+scalar c3 = char(0) == ""
+scalar c4 = subinstr("a" + char(0) + "b", char(0), "-", .)
+scalar c5 = strtoname("a" + char(0) + "b")
+scalar c6 = strlen(strtoname("1" + "é" * 40))
+scalar c7 = subinword("   ", " ", "X", 2)
+scalar z = " a" + char(0) + " bc "
+scalar d1 = strlen(trim(z)) + 10 * strlen(upper(z)) + 100 * strlen(substr(z, 2, 4))
+scalar d2 = strlen(abbrev(z, 8)) + 10 * strlen(regexr(z, "b", "x")) + 100 * real("1" + char(0) + "2")
+scalar d3 = subinstr(proper(z), char(0), "-", .)
+local m = z
+scalar d4 = "`m'" + "`=z'" + "`: display z'"
+gen y = z
+gen str5 y5 = z
+local kind : type y
+scalar d5 = "`kind'" + string(strlen(y[1])) + string(strlen(y5[1]))
+replace y5 = z in 2
+local kind : type y5
+scalar d6 = "`kind'" + string(strlen(y5[1])) + string(strlen(y5[2]))
+drop y y5
+scalar z = ""
+mata:
+st_strscalar("m1", strtoname("1ä b" + char(96) + "c日"))
+st_strscalar("m2", strtoname("1a", 0) + strtoname("1a", 2) + strtoname(""))
+st_strscalar("m3", subinword("   ", " ", "X", 2) + "|" + subinword("a b c", "a b", "x"))
+st_numscalar("m4", strlen(uchar(0)) + 10 * strlen(char(0)))
+end
+scalar mata_texts = m1 + "|" + m2 + "|" + m3
+scalar mata_bytes = m4
+"#;
+    run(&data_case("data_glue_fn_text_edges", 18, script));
+}
+
+/// Texts with a zero byte outside expressions: `egen` and `split` keep them whole as `strL`;
+/// labels, macros, `encode`, `destring` and `outsheet` end at the byte. `replace` finds a shortened
+/// name also when the variable has to become wider.
+#[test]
+fn texts_with_zero_bytes_in_commands() {
+    let script = r#"clear
+set obs 4
+scalar z = char(0)
+gen id = _n
+gen strL s = word("aa bb x plain", _n) + cond(_n < 4, z + string(_n), "")
+replace s = z + "lead" in 3
+gen str3 k = "k" + string(_n)
+gen byte n = mod(_n, 2)
+egen c1 = concat(s k), punct("-")
+egen c2 = concat(k k)
+egen m1 = mode(s), minmode
+egen m2 = mode(s) if id == 4
+bysort n (id): egen m3 = mode(s), maxmode
+sort id
+scalar kinds = ""
+foreach v in c1 c2 m1 m2 m3 {
+    local kind : type `v'
+    scalar kinds = kinds + " `kind'"
+}
+foreach v in c1 m1 m3 {
+    gen str40 `v'_seen = subinstr(`v', z, "<0>", .)
+    drop `v'
+}
+egen g = group(s k) if id < 4, label
+decode g, gen(g_text)
+encode s, gen(e)
+decode e, gen(e_text)
+scalar z = ""
+gen strL u = cond(_n == 1, "12" + char(0) + "34", string(_n) + "x")
+destring u, gen(d) ignore("x")
+split u, parse("x") gen(piece)
+scalar pieces = "`: type piece1'" + string(strlen(piece1[1])) + string(r(k_new))
+drop piece1
+gen strL empty = char(0) + "1"
+destring empty, gen(no_number)
+capture confirm variable no_number
+scalar rc_empty = _rc
+drop empty
+tempfile csv
+outsheet u using "`csv'"
+preserve
+import delimited using "`csv'", clear varnames(1) stringcols(_all)
+scalar file = u[1] + "|" + u[2]
+restore
+gen r = regexr("abc", "b", "X" + char(0) + "Y") + "|" + string(1.5, "%5.2f" + char(0) + "x")
+gen short = strlen(abbrev(char(233) + "abcdefghijklmnop", 8)) + 10 * strlen(abbrev(" a ", .))
+gen str2 long_name = "ab"
+replace long_n = "abcdefgh" in 1
+replace long_n = "n" + string(_n) + "2345678" if id > 2
+local kind : type long_name
+scalar wider = "`kind'"
+drop s u
+mata:
+z = "ab" + char(0) + "cd"
+st_varlabel("k", z)
+st_vlmodify("vl", 1, z)
+st_local("l", z)
+st_global("r(m)", z)
+st_global("k[note9]", z)
+st_matrix("M", (1, 2))
+st_matrixcolstripe("M", ("", z \ "", "b"))
+st_local("words", subinword("a b" + char(0) + "c b", "b", "X"))
+st_local("pattern", regexr("abc", "b" + char(0) + "z", "X" + char(0) + "Y"))
+st_numscalar("day", date("2.1.1960" + char(0) + "7", "DMY" + char(0) + "x"))
+st_numscalar("sizes", strlen(char(255.5)) + 10 * strlen(char(255)))
+end
+local a : variable label k
+local b : label vl 1
+local c : char k[note9]
+local d : colnames M
+scalar numbers = 100 * day + sizes
+scalar seen = "`a'|`b'|`c'|`d'|`l'|`r(m)'|`words'|`pattern'"
+"#;
+    run(&data_case("data_glue_fn_text_zero_bytes", 8, script));
+}
+
+/// `/` binds tighter than `*`, and `-` tighter than `+`; in matrices `#` binds tighter than `/`.
+#[test]
+fn fn_each_arithmetic_operator_has_its_own_precedence() {
+    let script = r#"clear
+set obs 200
+gen double p = floor(_n * 37.77) / 100
+gen double w = mod(_n, 97) / 10
+gen long a1 = floor(p * 100 / 5)
+gen long a2 = ceil(w * 10 / 7)
+gen byte a3 = w * 100 / 10 == mod(_n, 97)
+gen byte a4 = w + .3 - .1 == w + .2
+gen byte a5 = w - .1 + .3 == w + .2
+gen str21 b1 = string(p * w / 7, "%21x")
+gen str21 b2 = string(p / 7 * w, "%21x")
+gen str21 b3 = string(p * w * 3 / 7, "%21x")
+gen str21 b4 = string(p / w * 3 / 7, "%21x")
+gen str21 b5 = string(p + w - .1, "%21x")
+gen str21 b6 = string(p - w + .1 - .7 + _n, "%21x")
+gen str21 b7 = string(-p * w ^ 2 / 7 + p[_n-1] * 3 / 11 - .1, "%21x")
+gen str21 b8 = string(p, "%21x") if p * 1.1 / 3 + .1 - .3 < 9
+replace b8 = string(sum(p * w / 7), "%21x") if b8 == ""
+count if p * 3 / 7 + w - .3 > p / 7 * 3 - .3 + w
+scalar n = r(N)
+scalar big = 1e300 * 1e10 / 1e10
+scalar zero = .1 + .2 - .3
+local k = 100 * 1.1 / 3
+scalar text = "`k' `=.1 + .2 - .3' `: display %21x .7 * 5 / 3'"
+mkmat p w in 1/2, matrix(A)
+mkmat p w in 3/4, matrix(B)
+matrix X = A * B / 7
+matrix Y = A + B - A * 3 / 11
+matrix Z = A / 7 * B
+scalar m1 = string(X[2, 1], "%21x") + string(X[1, 2], "%21x") + string(X[2, 2], "%21x")
+scalar m2 = string(Y[2, 1], "%21x") + string(Y[1, 2], "%21x") + string(Y[2, 2], "%21x")
+scalar m3 = string(Z[2, 1], "%21x") + string(Z[1, 2], "%21x") + string(Z[2, 2], "%21x")
+capture matrix X = A / 7 # B
+scalar rc1 = _rc
+capture matrix X = A * B # A
+scalar rc2 = _rc
+matrix X = A # B * J(4, 1, 1)
+scalar rows = rowsof(X)
+"#;
+    run(&data_case("data_glue_fn_operator_precedence", 10, script));
+}
+
+/// Whole powers up to 64 are products, all others `exp(y * ln(x))`: `floor(25 ^ .5)` is 4.
+#[test]
+fn fn_powers_have_the_bits_of_stata() {
+    let script = r#"clear
+set obs 260
+gen double x = mod(_n * 37, 101) / 13
+replace x = -x if mod(_n, 7) == 0
+replace x = mod(_n, 30) if mod(_n, 5) == 0
+gen double y = _n - 130
+replace y = y / 8 if mod(_n, 3) == 0
+gen float f = x
+gen long a = floor(x ^ .5)
+gen long b = floor(x ^ (1 / 3))
+gen str21 c = string(x ^ y, "%21x")
+gen str21 d = string(x ^ 2 + f ^ 2, "%21x")
+gen str21 e = string(x ^ 7, "%21x")
+gen str21 g = string(x ^ -3, "%21x")
+gen str21 h = string(1.1 ^ y, "%21x")
+gen str21 i = string(x ^ y, "%21x") if x ^ 2 > y ^ 2
+gen str21 j = string(exp(x) ^ 100, "%21x")
+gen str21 k = string(.001 ^ abs(y), "%21x")
+putmata x y, replace
+mata: z = x :^ y
+mata: z[1] = 3 ^ .5
+getmata z
+gen str21 l = string(z, "%21x")
+matrix M = (3 ^ .5, 1.1 ^ 40, 1.1 ^ -7, 1.1 ^ 65)
+scalar m1 = string(M[1, 1], "%21x") + string(M[1, 2], "%21x")
+scalar m2 = string(M[1, 3], "%21x") + string(M[1, 4], "%21x")
+scalar s = string(3 ^ .5, "%21x") + string((-1.5) ^ 65, "%21x") + string((-1.5) ^ -66, "%21x")
+drop z
+"#;
+    run(&data_case("data_glue_fn_power_bits", 3, script));
+}
+
 // =============================================================================================
 // File commands: postfile, insheet, outfile, filefilter, copy, erase, saveold, sysuse
 // =============================================================================================
@@ -1458,6 +1736,42 @@ cap noisily filefilter ff_in.txt ff_out.txt, from("\x") to("y") replace
 scalar f12_rc = _rc
 "#;
     run(&scalar_case("data_glue_fn_outfile_filefilter", 33, script));
+}
+
+/// A data file takes the decimals of a display format, but not its thousands separators or its
+/// decimal comma, which would add fields to the row. Only a format with both keeps the separators.
+/// The label of `.a` is a text like any other label.
+#[test]
+fn files_of_data_have_no_thousands_separators() {
+    let script = r#"clear
+set obs 4
+gen long pop = _n * 1234567 in 1/3
+replace pop = .a in 4
+gen double gdp = _n * 98765.4321
+gen double share = _n / 7
+gen byte g = _n
+label define g 1 "one" 2 "two, b" 4 "four"
+label values g g
+label define p .a "refused"
+label values pop p
+format pop %12.0fc
+format gdp %12.2fc
+format share %9,3f
+outsheet using f1.csv, comma replace
+outsheet using f2.txt, nolabel noquote replace
+export delimited using f3.csv, datafmt replace
+format pop %-12.0gc
+format gdp %012.2f
+format share %9,3e
+gen double both = -gdp
+format both %14,2fc
+outsheet using f4.csv, comma replace
+export delimited using f5.csv, datafmt replace
+gen str20 shown = string(pop, "%12.0fc") + "|" + string(gdp, "%12,2fc")
+"#;
+    let case = data_case("data_glue_fn_files_without_separators", 0, script)
+        .capture_output_files(["f1.csv", "f2.txt", "f3.csv", "f4.csv", "f5.csv"]);
+    run(&case);
 }
 
 #[test]
@@ -1782,6 +2096,48 @@ scalar mk7_rc = _rc
     run(&case);
 }
 
+/// `split` keeps the blanks inside a text with its pieces; `notrim` keeps the outer ones. Where two
+/// parse strings begin at the same place the last one counts. Return codes, by option.
+#[test]
+fn data_split_blanks_and_options() {
+    let script = r#"clear
+set obs 7
+gen str20 s = "Smith, John" in 1
+replace s = " a , b ,, c " in 2
+replace s = ", " in 3
+replace s = "   " in 4
+replace s = "x;y, z ;ab" in 5
+replace s = "ab a, ,;" in 6
+split s, parse(",") gen(a)
+scalar new = r(k_new)
+split s, parse(",") notrim gen(b)
+split s, parse("," ", ") gen(c)
+split s, parse(", " ",") gen(d)
+split s, parse(", " ";") limit(2) gen(e)
+split s, parse("a" "ab") gen(f)
+split s, parse(" ") notrim gen(g)
+split s, parse("") gen(h)
+split s, limit(2) gen(i)
+split s, parse(" " ",") destring force gen(j)
+scalar codes = ""
+foreach options in "limit(0)" "limit(-1)" "limit(1.5)" "limit(.)" "limit(abc)" "limit(2 3)" "notrim" "force" "float" "percent" "destring percent" "gen()" "gen(1a)" "gen(a b)" "limit(1) limit(2)" "parse(, b)" "dest" "limit()" {
+    capture split s, `options'
+    scalar codes = codes + " " + string(_rc)
+    capture drop s1-s9
+    capture drop s1 s2 s3 s4 s5
+}
+capture split s if 0
+scalar codes = codes + " " + string(_rc)
+capture split s in 7, gen(new)
+scalar codes = codes + " " + string(_rc)
+capture split s a1
+scalar codes = codes + " " + string(_rc)
+capture split
+scalar codes = codes + " " + string(_rc)
+"#;
+    run(&data_case("data_glue_fn_split_blanks", 2, script));
+}
+
 #[test]
 fn data_tsfill_panels_and_full() {
     let script = r#"clear
@@ -1909,6 +2265,177 @@ scalar es_v4 = rs[4]
     run(&case);
 }
 
+/// `percent` divides only variables with a `%`, `float` and `dpcomma` say which texts are numbers,
+/// and the result gets the smallest type.
+#[test]
+fn destring_numbers_and_types() {
+    let script = r##"clear
+input str12(share plain mixed) str20 total str9(comma tags) str40 bytes
+"50%" "50" "1.5" "1,234.5" "1,5" ".a" "# 5"
+" 7 " "7" "2" "2.5" "-2" "." "5é"
+"1%0" "" "300" "16777217" "3,25" ".z" "12 000"
+".b%" "1e2" "1d2" ".5" "" "" "x"
+"2.9%" "" "" "" "" "" ""
+end
+replace share = share + char(9) in 1
+destring share plain, generate(p_share p_plain) percent
+destring share plain, generate(f_share f_plain) percent float ignore("%")
+destring mixed, generate(n_mixed)
+destring mixed, generate(f_mixed) float
+destring total, generate(n_total) ignore(",")
+destring total, generate(f_total) ignore(",") float
+destring comma, generate(n_comma) dpcomma
+destring mixed, generate(c_mixed) dpcomma
+capture confirm variable c_mixed
+scalar rc_comma = _rc
+destring tags, generate(n_tags)
+destring bytes, generate(b_bytes) ignore("#é x", asbytes)
+destring bytes, generate(c_bytes) ignore("#é" "x")
+destring bytes, generate(i_bytes) ignore("#", illegal) force
+foreach v of varlist p_* f_* n_* b_* c_* i_* {
+    scalar note_`v' = "`: char `v'[destring]'"
+}
+generate str9 large = "3e38"
+destring large, generate(f_large) float
+capture confirm variable f_large
+scalar rc_large = _rc
+destring large, generate(o_large) float force
+destring large, generate(d_large)
+replace large = "1e308"
+destring large, generate(e_large)
+capture confirm variable e_large
+scalar rc_huge = _rc
+capture destring plain mixed, generate(new new)
+scalar rc_twice = _rc
+capture destring plain, replace replace
+scalar rc_repeated = _rc
+capture destring plain, replace per
+scalar rc_short = _rc
+capture destring plain, replace ignore("x", asbytes illegal)
+scalar rc_both = _rc
+split comma, parse(",") destring percent ignore("%" "#") generate(s)
+split share, destring percent generate(q)
+"##;
+    let names = [
+        "p_share", "p_plain", "f_share", "f_plain", "f_mixed", "f_total", "n_mixed", "n_total",
+        "n_comma", "n_tags", "b_bytes", "c_bytes", "i_bytes",
+    ];
+    let notes = names.map(|name| scalar_key::scalar(&format!("note_{name}")));
+    let codes = [
+        "comma", "large", "huge", "twice", "repeated", "short", "both",
+    ];
+    let codes = codes.map(|name| scalar_key::scalar(&format!("rc_{name}")));
+    let case = DiffCase::new("data_glue_fn_destring_numbers", script)
+        .require_scalars(notes.into_iter().chain(codes))
+        .compare_dataset(true);
+    run(&case);
+}
+
+/// The largest and smallest numbers, missing values as `%21x` shows them, data without rows, bytes
+/// in the note and the stored command, and names and options that are refused.
+#[test]
+fn destring_edges_and_options() {
+    let script = r##"clear
+input str30(low tag top round) str8(sign letter point) str30 hex
+"-1.fffffffffffffX+3fe" "+1.0010000000000X+3ff" "8.9884656743e307" "1.70141175e38" "," ",a" ".5e400" "+1,0010000000000X+3ff"
+"-1.8000000000000X+000" "2" "1" "1.70141175e38%" "1,5" "2,5" ".25" "1,5"
+end
+destring low tag top, generate(n_low n_tag n_top)
+destring round, generate(n_round) float percent
+destring sign letter, generate(n_sign n_letter) dpcomma
+destring letter hex, generate(f_letter f_hex) dpcomma force
+destring point, generate(n_point)
+destring point, generate(f_point) force
+split point, parse("5") destring generate(_cons)
+split point, destring generate(point_)
+capture confirm variable n_point
+scalar rc_point = _rc
+capture confirm variable n_tag
+scalar rc_tag = _rc
+capture confirm variable n_sign
+scalar rc_sign = _rc
+split low, destring generate(low_)
+split tag, destring generate(tag_)
+
+generate str12 odd = "5" + char(200) + char(9) + "1" in 1
+replace odd = "6%" + char(1) in 2
+local bytes = char(200) + char(9) + char(1)
+destring odd, generate(n_odd) percent ignore("`bytes'", asbytes)
+destring odd, generate(i_odd) percent ignore("`=char(9)'`=char(1)'", illegal)
+split odd, parse("+") destring generate(odd_) percent ignore("`bytes'", asbytes)
+scalar note_bytes = "`: char n_odd[destring]'"
+scalar note_order = subinstr(subinstr("`: char i_odd[destring]'", char(9), "tab", 1), char(1), "one", 1)
+scalar length = strlen(`"`: char n_odd[destring_cmd]'"') + 100 * strlen(`"`: char odd_1[destring_cmd]'"')
+foreach v of varlist n_odd i_odd odd_1 {
+    char `v'[destring_cmd] ""
+    char `v'[destring] ""
+}
+drop odd
+
+destring round round, generate(first second) force
+tostring n_top n_top, generate(third fourth) format("%9.0g") force
+local i = 0
+foreach what in "str0" "str01" "str204" "str205" "str3000" {
+    capture split sign, generate(`what')
+    scalar rc_stub`++i' = _rc
+}
+foreach what in "destring sign, replace(1)" "destring sign, generate(x) force(1)" "destring sign, generate(x) ignore" "tostring n_top, generate(x) format" "tostring n_top, generate(x) u(1)" "encode sign, generate(x) label" "order sign, first(1)" "recode n_top (1=2), generate(x) test()" {
+    capture `what'
+    scalar rc_stub`++i' = _rc
+}
+encode sign, generate(code) label()
+scalar label_name = "`: value label code'"
+preserve
+drop if _n > 0
+destring sign, generate(none) dpcomma
+destring sign, generate(none_float) dpcomma float
+scalar none = "`: type none' `: type none_float'"
+restore
+"##;
+    let codes = (1..=13).map(|i| format!("rc_stub{i}"));
+    let names = [
+        "rc_point",
+        "rc_tag",
+        "rc_sign",
+        "note_bytes",
+        "note_order",
+        "length",
+        "label_name",
+        "none",
+    ];
+    let names = names.into_iter().map(str::to_string).chain(codes);
+    let case = DiffCase::new("data_glue_fn_destring_edges", script)
+        .require_scalars(names.map(|name| scalar_key::scalar(&name)))
+        .compare_dataset(true);
+    run(&case);
+}
+
+/// `tostring, replace` leaves a variable with a value label alone unless forced, and a format on
+/// the left keeps its blanks.
+#[test]
+fn tostring_labels_and_formats() {
+    let script = r##"clear
+set obs 3
+generate byte group = _n
+label define group 1 "one"
+label values group group
+generate byte copy = _n
+label values copy group
+generate double x = 1 / _n
+replace x = .a in 3
+tostring group, replace
+scalar kept = "`: type group' `: value label group'"
+tostring copy, replace force
+tostring group, generate(text)
+tostring x, generate(hex) format(%21x)
+tostring x, generate(left) format(%-9.2f) force
+tostring x, generate(shown) u force
+capture tostring x, replace form(%9.0g) force
+scalar rc_short = _rc
+"##;
+    run(&data_case("data_glue_fn_tostring_labels", 2, script));
+}
+
 #[test]
 fn version_prefix_runs_the_command() {
     let script = r#"clear
@@ -1968,4 +2495,487 @@ use v13, clear
     let case =
         data_case("data_glue_fn_saveold_roundtrip", 4, script).with_input_file("input.dta", input);
     run(&case);
+}
+
+// =============================================================================================
+// [INPUT] rows typed into a do-file
+// =============================================================================================
+
+/// Names with types, ranges and labels; what a word, a number and a complete row is.
+#[test]
+fn input_reads_names_words_and_numbers() {
+    let script = r##"clear
+label define yn 0 "no" 1 "yes" .a "refused"
+input byte(a1-a3) str4 name answer : yn double w08-w10, label
+1 2 3 "Ann Lee" yes 1.5 1d2 1e4
+4 5 6 Bob no .5 -7 .z
+7 8 9 short
+7 8 9 "bad" maybe 1 2 3
+7 8 x "bad" yes 1 2 3
+"7" 8 9 "bad" yes 1 2 3
+* a comment
+1, 2 3 "bad"
+10 20 30 'q' 1 2 3 extra words
+10 20 30 q.r_s+t-u 1 .a 1.0X+3 . more
+11 21 31 end 0 1 2 3 // the word is no first one
+end1 1 1 "bad" yes 1 2 3
+end // of the rows
+scalar rows = _N
+scalar columns = c(k)
+local label : value label answer
+scalar label = "`label'"
+scalar type = "`: type a2' `: type name' `: type answer' `: type w10'"
+scalar format = "`: format a2' `: format name' `: format answer' `: format w10'"
+"##;
+    run(&data_case("data_glue_fn_input_words", 5, script));
+}
+
+/// Beside other variables the rows end with the last observation, and rows are added without names.
+/// Neither changes the texts that are there, whatever their bytes.
+#[test]
+fn input_beside_and_below_other_data() {
+    let script = r##"clear
+set obs 3
+generate str3 s = char(233) + "b"
+generate strL big = char(233) + char(0) + "x" in 1
+input x str2 t
+1 "é"
+2 "éé"
+3 "abc"
+scalar rows = _N
+input y
+5
+end
+scalar missing = missing(y[2]) + missing(y[3])
+input
+"abcd" "new" 100 zz .b
+"ééé" new
+"" "" . "" 6
+end
+scalar rows_after = _N
+scalar first = s[1] == char(233) + "b"
+scalar big_first = strlen(big[1])
+scalar cut = ustrlen(s[5]) + 10 * strlen(s[5])
+drop big
+capture input x
+scalar rc_again = _rc
+capture input z z
+scalar rc_twice = _rc
+capture input 1z
+scalar rc_name = _rc
+capture input z4-z2
+scalar rc_range = _rc
+capture input str3 z:yn
+scalar rc_text = _rc
+capture input z, nolabels
+scalar rc_option = _rc
+scalar codes = ""
+foreach names in "_se" "_skip" "_uniform" "str4 z:" "byte(z w))" "byte(z w" "str2046 z" {
+    capture input `names'
+    scalar codes = codes + " " + string(_rc)
+}
+clear
+capture input
+scalar rc_nothing = _rc
+input a b
+end
+scalar columns = c(k)
+input a b
+1 2
+end
+"##;
+    run(&data_case("data_glue_fn_input_below", 15, script));
+}
+
+/// A loop and a program read the rows behind them, and macros in rows stay as they are.
+#[test]
+fn input_from_loops_and_programs() {
+    let script = r##"clear
+program define ask
+    input str12 text number, automatic
+end
+global word "replaced"
+ask
+"$word" 1
+$word 2
+`none' 3
+plain 4
+end
+scalar rows = _N
+scalar text = text[1]
+foreach v in p q {
+    input `v'
+}
+7
+8
+"8"
+8
+9
+#delimit ;
+input r
+  s;
+1
+2; 3 4;
+#delimit cr
+clear
+label define size 5 "large" 2 "small"
+input kind:size, automatic
+small
+"very large"
+large
+"very large"
+3
+end
+label define size 7 "last", add
+decode kind, generate(shown)
+"##;
+    run(&data_case("data_glue_fn_input_loops", 2, script));
+}
+
+/// Words that a row lacks are empty texts, blank rows do not count, and the texts of `automatic`
+/// labels lose the blanks at their end and widen the format.
+#[test]
+fn input_rows_that_lack_words() {
+    let script = r##"clear
+set type double
+label define size 1 "one" 2 " two" 3 "three "
+input byte id value str4 note kind:size str02 code, automatic
+1 1.1 "a"
+2 2.2 "b" " two  " "xyz"
+3
+
+4 4.4 "c" "three "
+5 5.5 "d" "a text that makes the format wide"
+end
+set type float
+input str01(p q)
+x
+
+y z
+"" ""
+1 2
+scalar rows = _N
+scalar type = "`: type value' `: type code' `: type kind' `: type q'"
+scalar format = "`: format value' `: format code' `: format kind'"
+scalar exact = string(value[1], "%21x")
+decode kind, generate(shown)
+input kind2:size, label
+1
+"three "
+nothing
+" two"
+2
+scalar format2 = "`: format kind2'"
+"##;
+    run(&data_case("data_glue_fn_input_lacking", 5, script));
+}
+
+/// Mata finds the rows behind its line, and `automatic` widens the format of what is there.
+#[test]
+fn input_from_mata_and_below_labels() {
+    let script = r##"clear
+mata: stata("input x:size, automatic")
+low
+high
+end
+input, automatic
+3
+"very high indeed"
+end
+input str05
+1
+end
+scalar format = "`: format x'"
+decode x, generate(shown)
+drop if x < .
+input w
+scalar rows = _N
+scalar columns = c(k)
+set obs 1
+"##;
+    run(&data_case("data_glue_fn_input_mata", 3, script));
+}
+
+/// `mata:;` on the line of an `input` is one of its rows, and behind the end of the rows it is not.
+#[test]
+fn input_and_mata_on_one_line() {
+    let script = r##"clear
+#delimit ;
+input x; 1; 2; end; mata:;
+st_numscalar("total", colsum(st_data(., "x")))
+end;
+clear;
+input str9 x; mata:; 2; end; generate y = 3;
+#delimit cr
+generate sum = scalar(total)
+"##;
+    run(&data_case("data_glue_fn_input_mata_line", 0, script));
+}
+
+/// Numbers that are no byte, formats that are none, zero bytes and counts of Mata's functions.
+#[test]
+fn mata_texts_at_their_edges() {
+    let script = r##"clear
+mata:
+string scalar codes(string scalar s) return(strlen(s) ? invtokens(strofreal(ascii(s)), ",") : "")
+void keep(string scalar name, string scalar s) st_strscalar(name, codes(s))
+keep("byte_cut", char((65, 66.9, 255.0001, 67)))
+keep("byte_missing", char((65, ., 66)))
+keep("byte_negative", char((65, -.5, 66)))
+keep("byte_zero", char((65, 0, 255)))
+keep("byte_none", char(J(1, 0, .)))
+keep("format_none", strofreal(1.5, "%zz"))
+keep("format_text", strofreal(1.5, "%9s"))
+keep("format_empty", strofreal(.a, ""))
+keep("format_left", strofreal(., "-%9.2f"))
+keep("format_left_missing", strofreal(., "%-9.2f"))
+keep("format_right_missing", strofreal(.b, "%9.2f"))
+keep("format_date", strofreal(21915, "%td" + char(0) + "x"))
+keep("print_zero", sprintf("%s|%5s|%-4s|", "x" + char(0) + "y", char(0) + "y", "ab" + char(0)))
+keep("print_format", sprintf("%g" + char(0) + "%g", 1))
+keep("count_past", subinstr("aaa", "a", "b", 2147483648))
+keep("count_last", subinstr("aaa", "a", "b", 2147483647.9))
+keep("pattern", regexr("ab" + char(0) + "c", "(", "x"))
+end
+scalar codes = ""
+foreach e in "char(65 \ 66)" "char(J(0, 1, .))" "char(J(0, 0, .))" "char(J(1, 0, .))" ///
+    "sprintf(char(0) + char(37) + char(103), 1)" "sprintf(char(103), 1)" "sprintf(char(103))" {
+    capture mata: x = `e'
+    scalar codes = codes + " " + string(_rc)
+}
+set obs 1
+generate x = 1
+"##;
+    let texts = [
+        "byte_cut",
+        "byte_missing",
+        "byte_negative",
+        "byte_zero",
+        "byte_none",
+        "format_none",
+        "format_text",
+        "format_empty",
+        "format_left",
+        "format_left_missing",
+        "format_right_missing",
+        "format_date",
+        "print_zero",
+        "print_format",
+        "count_past",
+        "count_last",
+        "pattern",
+        "codes",
+    ];
+    let case = DiffCase::new("data_glue_fn_mata_texts", script)
+        .require_scalars(texts.map(scalar_key::scalar))
+        .compare_dataset(true);
+    run(&case);
+}
+
+/// Which labelled rules `recode` refuses, and what a refused command leaves.
+#[test]
+fn recode_rules_with_labels() {
+    let script = r##"clear
+set obs 4
+generate x = _n
+generate y = 5 - _n
+scalar codes = ""
+foreach rules in "x (1 = 1.5 low), generate(n)" "x (1 = . low), generate(n)" ///
+    "x (1 = 3000000000 low), generate(n)" "x y (1 = 2 low), generate(n m)" ///
+    "x y (1 = 2 low), prefix(n_)" "x (1 = 2), label(names)" "x 1 = 2 (3 = 4)" ///
+    "x y (1 = 2), generate(n m)" {
+    capture recode `rules'
+    scalar codes = codes + " " + string(_rc)
+}
+foreach label in "123" "byte" "_n" "a.b" "using" "strL" {
+    capture recode x (1 = 2 low), generate(new) label(`label')
+    scalar codes = codes + " " + string(_rc)
+}
+capture recode x (1 = 2 low), generate(new) label(a b)
+scalar codes = codes + " " + string(_rc)
+capture recode x (1 = 2 ""), generate(new)
+scalar codes = codes + " " + string(_rc)
+capture recode x (1 = 2147483622 low), generate(new)
+scalar codes = codes + " " + string(_rc)
+capture recode x (1 = 1.5 low), generate(n) label(1b)
+scalar codes = codes + " " + string(_rc)
+capture recode x y (1 = 2), generate(new new)
+scalar codes = codes + " " + string(_rc)
+scalar left = c(k)
+recode x (1 = .a "gone") (2 = -3 low) (else = 7.5), generate(alone)
+recode x y (1 2 = 0 "small") (3 4 = 1 "large"), generate(a b) label(sizes)
+decode alone, generate(alone_text)
+decode b, generate(b_text)
+"##;
+    run(&data_case("data_glue_fn_recode_labels", 2, script));
+}
+
+/// Texts that are all empty get the label format of `encode`.
+#[test]
+fn encode_of_empty_texts() {
+    let script = r##"clear
+set obs 3
+generate str4 nothing = ""
+generate str4 some = cond(_n == 2, "b", "")
+encode nothing, generate(a)
+encode some, generate(b)
+"##;
+    run(&data_case("data_glue_fn_encode_empty", 0, script));
+}
+
+/// The note of `destring` names what the option removes behind a zero byte, and `ignore("", …)`
+/// removes the characters of its own text.
+#[test]
+fn destring_notes_and_empty_ignore() {
+    let script = r##"clear
+set obs 3
+generate strL s = "3"
+scalar notes = ""
+program define note_of
+    capture destring s, generate(d) `0'
+    local note "refused"
+    capture local note = string(d[1]) + " " + string(d[2]) + " " + "`: char d[destring]'"
+    scalar notes = notes + "[`note'] "
+    capture drop d
+end
+foreach pair in "x 34" "% 50" "~ 34" "%x 50%" "abc b7" "é~x 1" {
+    gettoken behind second : pair
+    replace s = "12" + char(0) + subinstr("`behind'", "~", char(255), .) in 1
+    replace s = trim("`second'") in 2
+    note_of ignore("x")
+    note_of percent ignore("%")
+    note_of percent ignore("x")
+    note_of ignore("", illegal)
+    note_of ignore("éx", illegal)
+    note_of ignore("é", asbytes)
+    note_of ignore("ab x") force
+}
+replace s = "12" in 1
+foreach text in "1 2" "1,2" "1 ,a2" "1e2" {
+    replace s = "`text'" in 2
+    note_of ignore("", illegal)
+    note_of ignore("", asbytes)
+    note_of ignore("") force
+}
+"##;
+    run(&data_case("data_glue_fn_destring_zero_bytes", 1, script));
+}
+
+/// Which quotes in `ignore()` are characters to remove, and when the text of the options is.
+#[test]
+fn destring_ignore_with_quotes() {
+    let script = r##"clear
+set obs 6
+generate str20 text = "1" + char(34) + "2" in 1
+replace text = "1, a2" in 2
+replace text = "1 2" in 3
+replace text = "age" in 4
+replace text = "1b2" in 5
+replace text = "1, a2b" + char(34) + "$" in 6
+generate str20 s = ""
+scalar notes = ""
+program define note_of
+    forvalues row = 1/6 {
+        quietly replace s = text[`row']
+        capture destring s, generate(d) `0'
+        local code = _rc
+        local value "-"
+        capture local value = d[1]
+        scalar notes = notes + " `code'/`value'"
+        capture drop d
+    }
+    capture destring s, generate(d) `0' force
+    local note ""
+    capture local note : char d[destring]
+    scalar notes = notes + `" [`note'] "'
+    capture drop d
+end
+note_of ignore("")
+note_of ignore("",)
+note_of ignore("",illegal )
+note_of ignore( "", asbytes)
+note_of ignore("" , aschars)
+note_of ignore("""")
+note_of ignore("""", illegal)
+note_of ignore("""", asbytes)
+note_of ignore("""a", illegal)
+note_of ignore("a"b, illegal)
+note_of ignore(a"b", illegal)
+note_of ignore("a" "b", illegal)
+note_of ignore("a""b",illegal aschars)
+note_of ignore(" ", illegal)
+note_of ignore(a b)
+note_of ignore(a b, illegal)
+note_of ignore("a, b")
+note_of ignore("a", bad)
+note_of ignore("a", asbytes illegal)
+note_of ignore(`"a"')
+note_of ignore(`"a"b"', illegal)
+note_of ignore(`""', illegal)
+"##;
+    run(&data_case("data_glue_fn_ignore_quotes", 1, script));
+}
+
+/// Terms whose parts overflow: the constraint counts, and `margins` divides once.
+#[test]
+fn linear_terms_that_overflow() {
+    let script = r##"clear
+set obs 20
+generate double x = _n + .5
+generate double z = mod(_n * 7, 11)
+generate double y = 2 * x + z + 10 + mod(_n, 3)
+quietly regress y x z
+constraint 1 1e200 * 1e200 * x / 1e200 / 1e200 = 1
+makecns 1, r
+scalar constraints = r(k)
+capture cnsreg y x z, constraints(1)
+scalar refused = _rc
+quietly regress y x
+scalar results = ""
+foreach term in "1e160 / (predict(xb) * 1e160)" "1e200 / (predict(xb) * 1e200)" ///
+    "1e-160 / (predict(xb) * 1e-160)" "predict(xb) / predict(xb)" "_b[x] / (x * predict(xb))" {
+    capture margins, expression(`term') dydx(x)
+    local code = _rc
+    capture margins, expression(`term')
+    scalar results = results + " `code' " + string(_rc)
+    capture scalar results = results + " " + string(el(r(b), 1, 1), "%9.0g")
+    capture scalar results = results + " " + string(sqrt(el(r(V), 1, 1)), "%9.0g")
+}
+"##;
+    run(&data_case("data_glue_fn_terms_that_overflow", 3, script));
+}
+
+/// `lincom`, `test`, constraints and `margins, expression()` calculate in the order of all other
+/// expressions: `a + b - c` is `a + (b - c)` and `a*b/c` is `a*(b/c)`.
+#[test]
+fn linear_terms_in_the_order_of_expressions() {
+    let script = r##"clear
+set obs 30
+generate double x = _n
+generate double z = mod(_n * 7, 11)
+generate double y = 2 * x + 1 + mod(_n, 3) + z / 3
+quietly regress y x z
+scalar results = ""
+local i 0
+foreach term in "x + 1 + 1e17 - 1e17" "x - 1e17 + 1e17" "x + z*1e200*1e200/1e200/1e200" ///
+    "x*1e200*1e200/1e200/1e200 - z/3/7" "3*x/7 - (z + 1e17 - 1e17)/2 + 1" "-x/3 + 2*z - 1" {
+    local ++i
+    quietly lincom `term'
+    scalar results = results + " " + string(r(estimate), "%9.0g")
+    quietly test `term' = 1 + 1e17 - 1e17
+    scalar results = results + " " + string(r(F), "%9.0g")
+    constraint `i' `term' = 1 + 1e17 - 1e17
+    quietly cnsreg y x z, constraints(`i')
+    scalar results = results + " " + string(_b[x], "%9.0g")
+    quietly regress y x z
+}
+replace y = x + 49
+quietly regress y x
+quietly margins, expression(floor((predict(xb) - x) / (predict(xb) - x)))
+matrix M = r(b)
+scalar divided = M[1, 1]
+capture generate double g = COMB(x, 2)
+scalar capitals = _rc != 0
+"##;
+    run(&data_case("data_glue_fn_linear_terms", 3, script));
 }

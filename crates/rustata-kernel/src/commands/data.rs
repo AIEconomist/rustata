@@ -1517,12 +1517,8 @@ pub fn exec_replace(session: &mut StataSession, rest: &str) -> Result<(), Sessio
                             (changes, to_missing, any_selected)
                         },
                     );
-                    let was_dirty = ds.is_dirty();
                     if any_selected {
-                        ds.finalize_column_mutation(target_idx, false);
-                        if changes == 0 && !was_dirty {
-                            ds.mark_clean();
-                        }
+                        ds.finish_replace(target_idx, false, changes);
                     }
                     (changes, to_missing)
                 })
@@ -1562,29 +1558,21 @@ pub fn exec_replace(session: &mut StataSession, rest: &str) -> Result<(), Sessio
         return Ok(());
     }
 
-    // Strings computed as a whole column. An abbreviated name keeps its error when the variable
-    // has to become wider.
+    // Strings computed as a whole column.
     let row_cond = if_ast.as_ref().filter(|_| !if_can_precompute);
-    if let Some(new) = replace_text(session, target_idx, &ast, &selection, row_cond, !nopromote)
-        && (new.wider.is_none() || var_name == resolved_name)
-    {
-        let dataset = session.dataset_mut();
-        let was_dirty = dataset.is_dirty();
-        let (changes, to_missing) = new.store(dataset, target_idx)?;
-        if changes == 0 && !was_dirty {
-            dataset.mark_clean();
-        }
+    if let Some(new) = replace_text(session, target_idx, &ast, &selection, row_cond, !nopromote) {
+        let (changes, to_missing) = new.store(session.dataset_mut(), target_idx)?;
         emit_replace_summary(session, changes, to_missing);
         return Ok(());
     }
 
     let existing = &session.dataset().variables()[target_idx];
-    let original_data = existing.data().clone();
+    let mut undo = ReplaceUndo::new(existing.data(), &selection);
     let original_format = existing.display_format.clone();
     let original_sort = session.dataset().sort_keys().to_vec();
     let original_dirty = session.dataset().is_dirty();
 
-    // Evaluate sequentially row-by-row, rolling back atomically to `original_data` on error.
+    // Evaluate sequentially row-by-row, rolling back atomically with `undo` on error.
     let mut changes = 0usize;
     let mut to_missing = 0usize;
     let mut any_matched = false;
@@ -1606,9 +1594,10 @@ pub fn exec_replace(session: &mut StataSession, rest: &str) -> Result<(), Sessio
         let old_val = cur_col.get(row).expect("valid row");
 
         if !nopromote && let Some(promoted) = promote_column_for_value(cur_col, &val) {
+            undo.keep_column(cur_col)?;
             session
                 .dataset_mut()
-                .replace_variable_data(var_name, promoted)?;
+                .replace_variable_data(resolved_name, promoted)?;
         }
 
         session
@@ -1624,17 +1613,31 @@ pub fn exec_replace(session: &mut StataSession, rest: &str) -> Result<(), Sessio
                 to_missing += 1;
             }
         }
+        if let ReplaceUndo::Cells(cells) = &mut undo {
+            cells.push((row, old_val));
+        }
         Ok(())
     });
 
     if let Err(err) = result {
         // Roll back any partial mutations atomically on error.
+        match undo {
+            ReplaceUndo::Column(data) => {
+                let _ = session
+                    .dataset_mut()
+                    .replace_variable_data(resolved_name, data);
+            }
+            ReplaceUndo::Cells(cells) => {
+                for (row, value) in cells {
+                    let _ = session
+                        .dataset_mut()
+                        .set_cell_by_index(target_idx, row, value);
+                }
+            }
+        }
         let _ = session
             .dataset_mut()
-            .replace_variable_data(var_name, original_data);
-        let _ = session
-            .dataset_mut()
-            .set_variable_format(var_name, original_format);
+            .set_variable_format(resolved_name, original_format);
         session.dataset_mut().set_sort_keys(original_sort);
         if !original_dirty {
             session.dataset_mut().mark_clean();
@@ -1653,8 +1656,11 @@ pub fn exec_replace(session: &mut StataSession, rest: &str) -> Result<(), Sessio
         }
     }
 
-    if changes == 0 && !original_dirty {
-        session.dataset_mut().mark_clean();
+    if changes == 0 {
+        session.dataset_mut().set_sort_keys(original_sort);
+        if !original_dirty {
+            session.dataset_mut().mark_clean();
+        }
     }
     if session.output_enabled() {
         if to_missing > 0 {
@@ -1670,6 +1676,38 @@ pub fn exec_replace(session: &mut StataSession, rest: &str) -> Result<(), Sessio
         }
     }
     Ok(())
+}
+
+/// What `replace` puts back after an error. A copy of the whole column for every changed row would
+/// make a loop over the rows of a long text variable quadratic, so that a few rows keep only their
+/// old values.
+enum ReplaceUndo {
+    Column(ColumnData),
+    /// Each row at most once.
+    Cells(Vec<(usize, StataValue)>),
+}
+
+impl ReplaceUndo {
+    fn new(column: &ColumnData, selection: &RowSelection) -> Self {
+        let long_texts = matches!(column, ColumnData::StrL(_));
+        if long_texts || selection.count().saturating_mul(8) < column.len() {
+            Self::Cells(Vec::new())
+        } else {
+            Self::Column(column.clone())
+        }
+    }
+
+    /// Before the column changes its type: `current` has the rows changed so far.
+    fn keep_column(&mut self, current: &ColumnData) -> Result<(), SessionError> {
+        if let Self::Cells(cells) = self {
+            let mut original = current.clone();
+            for (row, value) in cells.drain(..) {
+                original.set_value(row, value)?;
+            }
+            *self = Self::Column(original);
+        }
+        Ok(())
+    }
 }
 
 /// Auto-promote integer or fixed-string columns on `replace` matching Stata's promotion ladder:
@@ -2423,6 +2461,7 @@ fn apply_simultaneous_rename(
 pub fn exec_sort(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     let (main, opts_raw) = split_options(rest);
     let opts = parse_options(opts_raw)?;
+    let stable = !opts.is_empty();
     for opt in opts {
         if !(opt.name == "stable" && opt.arg.is_none()) {
             return Err(SessionError::syntax(format!(
@@ -2457,19 +2496,15 @@ pub fn exec_sort(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
     };
 
     let threads = session.processors();
-    if let Some(perm) = session.dataset().sort_order_for_keys_with_threads(
-        &key_indices,
-        sort_start,
-        sort_end_excl,
-        threads,
-    ) {
+    if let Some(perm) = session.sort_order(&key_indices, sort_start, sort_end_excl, stable) {
         session
             .dataset_mut()
             .permute_rows_unchecked_with_threads(&perm, threads);
     } else {
-        session.dataset_mut().mark_identity_sort();
+        let data = session.dataset_mut();
+        data.keeping_sort_keys(crate::dataset::StataDataset::mark_identity_sort);
     }
-    if in_range.is_none() {
+    if sort_start == 0 && sort_end_excl == n_obs {
         session.dataset_mut().set_sort_keys(key_names);
     }
     Ok(())
@@ -2483,11 +2518,7 @@ pub(crate) fn exec_sort_resolved(
 ) {
     let n_obs = session.dataset().n_obs();
     let threads = session.processors();
-    if let Some(perm) =
-        session
-            .dataset()
-            .sort_order_for_keys_with_threads(key_indices, 0, n_obs, threads)
-    {
+    if let Some(perm) = session.sort_order(key_indices, 0, n_obs, false) {
         session
             .dataset_mut()
             .permute_rows_unchecked_with_threads(&perm, threads);
@@ -2995,11 +3026,7 @@ fn exec_replace_bound_selection_with_sums(
                     (changes, to_missing)
                 },
             );
-            let was_dirty = ds.is_dirty();
-            ds.finalize_column_mutation(target_idx, false);
-            if changes == 0 && !was_dirty {
-                ds.mark_clean();
-            }
+            ds.finish_replace(target_idx, false, changes);
             (changes, to_missing)
         })
     };
@@ -3648,29 +3675,8 @@ fn expr_may_have_side_effects(expr: &Expr) -> bool {
         Expr::Call { name, args } => {
             // RNG variates advance the RNG stream, and regex matchers update `regexs()` captures;
             // both must stay interleaved row-by-row with the RHS.
-            let is_side_effect_fn = matches!(
-                name.to_ascii_lowercase().as_str(),
-                "uniform"
-                    | "runiform"
-                    | "runiformint"
-                    | "rnormal"
-                    | "rbeta"
-                    | "rbinomial"
-                    | "rcauchy"
-                    | "rchi2"
-                    | "rexponential"
-                    | "rgamma"
-                    | "rhypergeometric"
-                    | "rigaussian"
-                    | "rlaplace"
-                    | "rlogistic"
-                    | "rnbinomial"
-                    | "rpoisson"
-                    | "rt"
-                    | "rweibull"
-                    | "regexm"
-                    | "ustrregexm"
-            );
+            let is_side_effect_fn = crate::expr::is_random_function(name)
+                || matches!(name.to_ascii_lowercase().as_str(), "regexm" | "ustrregexm");
             is_side_effect_fn || args.iter().any(expr_may_have_side_effects)
         }
     }
@@ -3763,364 +3769,6 @@ pub fn exec_char(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
     let old = ds.characteristic_raw_bytes(&target, name);
     if old.unwrap_or_default() != bytes {
         ds.set_characteristic_bytes(target, name.to_string(), bytes);
-    }
-    Ok(())
-}
-
-/// `input [varlist] [, automatic label]` followed by inline data rows terminated by `end`.
-pub fn exec_input(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
-    let (header_line, body) = match rest.split_once('\n') {
-        Some((h, b)) => (h, b),
-        None => (rest, ""),
-    };
-    let (main_raw, opts_raw) = split_options(header_line);
-    for opt in parse_options(opts_raw)? {
-        let lower = opt.name.to_ascii_lowercase();
-        if !matches!(lower.as_str(), "auto" | "automatic" | "label" | "lab") {
-            return Err(SessionError::syntax(format!(
-                "option {} not allowed on input",
-                opt.name
-            )));
-        }
-    }
-
-    #[derive(Clone)]
-    enum InputColType {
-        Float,
-        Double,
-        Byte,
-        Int,
-        Long,
-        Str(u16),
-        StrL,
-    }
-    let parse_type = |tok: &str| -> Option<InputColType> {
-        match tok {
-            "byte" => Some(InputColType::Byte),
-            "int" => Some(InputColType::Int),
-            "long" => Some(InputColType::Long),
-            "float" => Some(InputColType::Float),
-            "double" => Some(InputColType::Double),
-            "strL" => Some(InputColType::StrL),
-            _ if tok.starts_with("str")
-                && tok.len() > 3
-                && tok[3..].bytes().all(|b| b.is_ascii_digit()) =>
-            {
-                let w: u16 = tok[3..].parse().ok()?;
-                if (1..=2045).contains(&w) {
-                    Some(InputColType::Str(w))
-                } else {
-                    None
-                }
-            }
-            _ => None,
-        }
-    };
-
-    enum InputHeaderTok<'a> {
-        Word(&'a str),
-        ParenGroup(&'a str),
-    }
-    fn tokenize_input_header<'a>(raw: &'a str) -> Result<Vec<InputHeaderTok<'a>>, SessionError> {
-        let bytes = raw.as_bytes();
-        let mut out = Vec::new();
-        let mut i = 0usize;
-        while i < bytes.len() {
-            while i < bytes.len() && bytes[i].is_ascii_whitespace() {
-                i += 1;
-            }
-            if i >= bytes.len() {
-                break;
-            }
-            if bytes[i] == b'(' {
-                i += 1;
-                let start = i;
-                while i < bytes.len() && bytes[i] != b')' {
-                    if bytes[i] == b'(' {
-                        return Err(SessionError::syntax("nested `(` not allowed in input"));
-                    }
-                    i += 1;
-                }
-                if i >= bytes.len() {
-                    return Err(SessionError::syntax("unclosed `(` in input"));
-                }
-                out.push(InputHeaderTok::ParenGroup(&raw[start..i]));
-                i += 1; // consume ')'
-            } else if bytes[i] == b')' {
-                return Err(SessionError::syntax("unexpected `)` in input"));
-            } else {
-                let start = i;
-                while i < bytes.len()
-                    && !bytes[i].is_ascii_whitespace()
-                    && bytes[i] != b'('
-                    && bytes[i] != b')'
-                {
-                    i += 1;
-                }
-                out.push(InputHeaderTok::Word(&raw[start..i]));
-            }
-        }
-        Ok(out)
-    }
-
-    let mut specs: Vec<(String, InputColType)> = Vec::new();
-    let header_tokens = tokenize_input_header(main_raw)?;
-    if header_tokens.is_empty() {
-        for var in session.dataset().variables() {
-            let ty = match var.data() {
-                ColumnData::Byte(_) => InputColType::Byte,
-                ColumnData::Int(_) => InputColType::Int,
-                ColumnData::Long(_) => InputColType::Long,
-                ColumnData::Float(_) => InputColType::Float,
-                ColumnData::Double(_) => InputColType::Double,
-                ColumnData::Str(c) => InputColType::Str(c.width()),
-                ColumnData::StrL(_) => InputColType::StrL,
-            };
-            specs.push((var.name.clone(), ty));
-        }
-    } else {
-        let mut pending_ty: Option<InputColType> = None;
-        for tok in header_tokens {
-            match tok {
-                InputHeaderTok::Word(word) => {
-                    if let Some(ty) = parse_type(word) {
-                        // Black-box Stata 19.5: consecutive type words (`input double byte a`)
-                        // let the last type win; a trailing type word (`input byte a double`) is
-                        // ignored when at least one variable was declared, and yields r(104) when
-                        // no variables follow.
-                        pending_ty = Some(ty);
-                    } else {
-                        if !crate::runtime::source::is_valid_stata_name(word) {
-                            return Err(SessionError::syntax(format!("{word} invalid name")));
-                        }
-                        let ty = pending_ty.take().unwrap_or(InputColType::Float);
-                        specs.push((word.to_string(), ty));
-                    }
-                }
-                InputHeaderTok::ParenGroup(inner) => {
-                    // Black-box Stata 19.5: `input double(a b)` / `input double (a b)` /
-                    // `input byte(a)double(b)` applies the preceding storage type to every
-                    // variable listed inside `(...)`; empty `double()` is ignored if another
-                    // variable is present (or yields `r(104)` if nothing is declared), an inner
-                    // storage type `double(byte a)` is `r(101)`, and bare `(a b)` is `r(198)`.
-                    let Some(ty) = pending_ty.take() else {
-                        return Err(SessionError::syntax("storage type required before `(`"));
-                    };
-                    let inner_words: Vec<&str> = inner.split_whitespace().collect();
-                    if inner_words.is_empty() {
-                        continue;
-                    }
-                    for word in inner_words {
-                        if parse_type(word).is_some() {
-                            return Err(SessionError::runtime(
-                                101,
-                                format!("storage type `{word}` not allowed inside parentheses"),
-                            ));
-                        }
-                        if !crate::runtime::source::is_valid_stata_name(word) {
-                            return Err(SessionError::syntax(format!("{word} invalid name")));
-                        }
-                        specs.push((word.to_string(), ty.clone()));
-                    }
-                }
-            }
-        }
-    }
-    if specs.is_empty() {
-        return Err(SessionError::runtime(104, "nothing to input"));
-    }
-
-    // Parse inline tokens across lines (respecting double-quoted strings).
-    // Black-box Stata 19.5 do-file `input` drops rows with fewer tokens than variables or
-    // invalid numeric tokens rather than padding with missing or aborting.
-    let mut rows: Vec<Vec<String>> = Vec::new();
-    let parse_input_num = |raw: &str| -> Option<StataNum> {
-        let r = raw.trim();
-        if r.is_empty() || r == "." {
-            Some(StataNum::Missing(crate::session::StataMissing::Dot))
-        } else if let Some(m) = crate::session::StataMissing::parse_tag(r) {
-            Some(StataNum::Missing(m))
-        } else {
-            let v: f64 = r.parse().ok()?;
-            if v.is_finite() {
-                Some(StataNum::from_f64(v))
-            } else {
-                None
-            }
-        }
-    };
-    for line in body.lines() {
-        let trimmed = line.trim();
-        if trimmed.is_empty() || trimmed.starts_with('*') || trimmed.starts_with("//") {
-            continue;
-        }
-        let tokens = crate::commands::split_quoted_tokens(trimmed)?;
-        if tokens.is_empty() {
-            continue;
-        }
-        if tokens.len() < specs.len() {
-            continue;
-        }
-        let mut valid_row = true;
-        for (ci, (name, ty)) in specs.iter().enumerate() {
-            let is_num = if let Some(existing) = session.dataset().variable(name) {
-                existing.storage_type().is_numeric()
-            } else {
-                !matches!(ty, InputColType::Str(_) | InputColType::StrL)
-            };
-            if is_num && parse_input_num(&tokens[ci]).is_none() {
-                valid_row = false;
-                break;
-            }
-        }
-        if valid_row {
-            rows.push(tokens);
-        }
-    }
-
-    let n_new = rows.len();
-    let existing_n = session.dataset().n_obs();
-    let all_new = specs
-        .iter()
-        .all(|(name, _)| session.dataset().variable(name).is_none());
-
-    let truncate_to_width = |mut s: String, width: usize| -> String {
-        if s.len() > width {
-            let mut end = width;
-            while end > 0 && !s.is_char_boundary(end) {
-                end -= 1;
-            }
-            s.truncate(end);
-        }
-        s
-    };
-
-    if all_new && existing_n == 0 {
-        session.dataset_mut().set_obs(n_new)?;
-        for (ci, (name, ty)) in specs.iter().enumerate() {
-            let col = match ty {
-                InputColType::Str(w) => {
-                    let fixed_w = usize::from((*w).max(1));
-                    let mut vals = Vec::with_capacity(n_new);
-                    for row in &rows {
-                        let raw = row.get(ci).map(String::as_str).unwrap_or("");
-                        let s = crate::commands::unquote_stata_string(raw)?;
-                        vals.push(truncate_to_width(s, fixed_w));
-                    }
-                    let width = u16::try_from(fixed_w).unwrap_or(2045);
-                    ColumnData::fixed_strings(width, vals.iter().map(String::as_str))
-                }
-                InputColType::StrL => {
-                    let mut vals = Vec::with_capacity(n_new);
-                    for row in &rows {
-                        let raw = row.get(ci).map(String::as_str).unwrap_or("");
-                        let s = crate::commands::unquote_stata_string(raw)?;
-                        vals.push(crate::dataset::StrLValue::Text(s));
-                    }
-                    ColumnData::StrL(vals)
-                }
-                _ => {
-                    let mut nums = Vec::with_capacity(n_new);
-                    for row in &rows {
-                        let raw = row.get(ci).map(String::as_str).unwrap_or(".");
-                        let num = parse_input_num(raw)
-                            .unwrap_or(StataNum::Missing(crate::session::StataMissing::Dot));
-                        nums.push(num);
-                    }
-                    match ty {
-                        InputColType::Byte => ColumnData::Byte(
-                            nums.into_iter().map(StataNum::to_packed_byte).collect(),
-                        ),
-                        InputColType::Int => {
-                            ColumnData::Int(nums.into_iter().map(StataNum::to_packed_int).collect())
-                        }
-                        InputColType::Long => ColumnData::Long(
-                            nums.into_iter().map(StataNum::to_packed_long).collect(),
-                        ),
-                        InputColType::Float => ColumnData::Float(
-                            nums.into_iter().map(StataNum::to_packed_float).collect(),
-                        ),
-                        InputColType::Double => ColumnData::Double(
-                            nums.into_iter().map(StataNum::to_packed_double).collect(),
-                        ),
-                        InputColType::Str(_) | InputColType::StrL => unreachable!(),
-                    }
-                }
-            };
-            session
-                .dataset_mut()
-                .add_variable(StataVariable::new(name.clone(), col))?;
-        }
-        return Ok(());
-    }
-
-    // Appending observations to an existing dataset.
-    let target_n = existing_n + n_new;
-    session.dataset_mut().set_obs(target_n)?;
-    for (ci, (name, _)) in specs.iter().enumerate() {
-        let Some(var) = session.dataset().variable(name) else {
-            return Err(SessionError::runtime(
-                111,
-                format!("variable {name} not found"),
-            ));
-        };
-        let is_str = var.storage_type().is_string();
-        if is_str {
-            let fixed_w = match var.data() {
-                ColumnData::Str(c) => Some(usize::from(c.width())),
-                _ => None,
-            };
-            let mut vals: Vec<String> = (0..target_n)
-                .map(|r| match var.data().get(r) {
-                    Some(StataValue::Str(s)) => s,
-                    Some(StataValue::StrBytes(b)) => {
-                        crate::byte_text::bytes_to_text(&b).into_owned()
-                    }
-                    Some(StataValue::StrL(l)) => {
-                        crate::byte_text::bytes_to_text(l.as_bytes()).into_owned()
-                    }
-                    _ => String::new(),
-                })
-                .collect();
-            for (ri, row) in rows.iter().enumerate() {
-                let raw = row.get(ci).map(String::as_str).unwrap_or("");
-                let s = crate::commands::unquote_stata_string(raw)?;
-                vals[existing_n + ri] = match fixed_w {
-                    Some(w) => truncate_to_width(s, w),
-                    None => s,
-                };
-            }
-            let col = if let Some(w) = fixed_w {
-                ColumnData::fixed_strings(
-                    u16::try_from(w.max(1)).unwrap_or(2045),
-                    vals.iter().map(String::as_str),
-                )
-            } else {
-                ColumnData::StrL(
-                    vals.into_iter()
-                        .map(crate::dataset::StrLValue::Text)
-                        .collect(),
-                )
-            };
-            session.dataset_mut().replace_variable_data(name, col)?;
-        } else {
-            let mut data = var.data().clone();
-            for (ri, row) in rows.iter().enumerate() {
-                let obs_idx = existing_n + ri;
-                let r = row.get(ci).map(String::as_str).unwrap_or(".");
-                let num = parse_input_num(r)
-                    .unwrap_or(StataNum::Missing(crate::session::StataMissing::Dot));
-                match &mut data {
-                    ColumnData::Byte(c) => c.set(obs_idx, num.to_packed_byte()),
-                    ColumnData::Int(c) => c.set(obs_idx, num.to_packed_int()),
-                    ColumnData::Long(c) => c.set(obs_idx, num.to_packed_long()),
-                    ColumnData::Float(c) => c.set(obs_idx, num.to_packed_float()),
-                    ColumnData::Double(c) => c.set(obs_idx, num.to_packed_double()),
-                    _ => {}
-                }
-            }
-            session.dataset_mut().replace_variable_data(name, data)?;
-        }
     }
     Ok(())
 }

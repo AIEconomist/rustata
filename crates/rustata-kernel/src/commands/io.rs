@@ -17,6 +17,7 @@ use crate::dataset::{
     PackedInt, PackedLong, StataDataset, StataNum, StataStorageType, StataValue, StataVariable,
     StrLValue,
 };
+use crate::runtime::expr_ext::{DisplayFormat, format_parsed, parse_display_format};
 use crate::session::{CancelToken, PathAccess, SessionError, StataMissing, StataSession};
 
 static EXPORT_TMP_COUNTER: AtomicU64 = AtomicU64::new(1);
@@ -2068,13 +2069,12 @@ pub fn exec_export_delimited(session: &mut StataSession, rest: &str) -> Result<(
         })
         .collect();
 
-    let var_is_time_fmt: Vec<bool> = var_refs
+    // The display format of each variable whose numbers are written with it.
+    let formats: Vec<Option<DisplayFormat>> = var_refs
         .iter()
         .map(|var| {
-            matches!(
-                crate::runtime::expr_ext::parse_display_format(&var.display_format),
-                Some(crate::runtime::expr_ext::DisplayFormat::Time { .. })
-            )
+            let format = parse_display_format(&var.display_format)?.in_data_file();
+            (datafmt || matches!(format, DisplayFormat::Time { .. })).then_some(format)
         })
         .collect();
 
@@ -2084,7 +2084,7 @@ pub fn exec_export_delimited(session: &mut StataSession, rest: &str) -> Result<(
             continue;
         }
         row_fields.clear();
-        for (var, &is_time_fmt) in var_refs.iter().zip(&var_is_time_fmt) {
+        for (var, format) in var_refs.iter().zip(&formats) {
             let cell = var.data().get(row_idx).expect("valid row");
             let (bytes, is_str_cell) = match cell {
                 StataValue::Numeric(StataNum::Finite(v)) => {
@@ -2112,33 +2112,17 @@ pub fn exec_export_delimited(session: &mut StataSession, rest: &str) -> Result<(
                     };
                     if let Some(lbl) = vlabel {
                         (lbl, true)
-                    } else if datafmt || is_time_fmt {
-                        // Black-box StataNow/SE 19.5: `export delimited, datafmt` strips the
-                        // thousands-separator `c` suffix on standard `%*fc` / `%*gc` formats
-                        // (e.g., `%9.2fc` emits `1234.56`, never `1,234.56`).
-                        let fmt_str = if !is_time_fmt
-                            && !var.display_format.contains(',')
-                            && (var.display_format.ends_with("fc")
-                                || var.display_format.ends_with("gc"))
-                        {
-                            &var.display_format[..var.display_format.len() - 1]
-                        } else {
-                            var.display_format.as_str()
-                        };
-                        (
-                            crate::runtime::expr_ext::format_display(StataNum::Finite(v), fmt_str)
-                                .map(|s| s.trim().as_bytes().to_vec())
-                                .unwrap_or_else(|| {
-                                    format_export_delimited_number(v, var.storage_type())
-                                        .into_bytes()
-                                }),
-                            false,
-                        )
                     } else {
-                        (
-                            format_export_delimited_number(v, var.storage_type()).into_bytes(),
-                            false,
-                        )
+                        let shown = format
+                            .as_ref()
+                            .and_then(|format| format_parsed(StataNum::Finite(v), format));
+                        let bytes = match shown {
+                            Some(text) => text.trim().as_bytes().to_vec(),
+                            None => {
+                                format_export_delimited_number(v, var.storage_type()).into_bytes()
+                            }
+                        };
+                        (bytes, false)
                     }
                 }
                 StataValue::Numeric(StataNum::Missing(StataMissing::Dot)) => (Vec::new(), false),

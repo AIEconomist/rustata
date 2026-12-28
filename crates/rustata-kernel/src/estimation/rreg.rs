@@ -26,9 +26,10 @@ use crate::dataset::{ColumnData, StataNum, StataStorageType, StataValue, StataVa
 use crate::estimation::factor::{
     DesignColumnView, borrow_finite_column, expand_design_matrix_borrowed, parse_factor_varlist,
 };
-use crate::estimation::gram::{invert_gram_or_tsqr, solve_wls_gram_or_tsqr};
+use crate::estimation::gram::{RegressScreen, invert_gram_or_tsqr, solve_wls_gram_or_tsqr};
+use crate::estimation::ml_common::screen_class;
 use crate::estimation::ols_direct::{
-    compute_unit_invariant_wald_f, pivoted_collinearity_sweep_with_threads, split_first_var_token,
+    collinearity_sweep, compute_unit_invariant_wald_f, has_factor_terms, split_first_var_token,
 };
 use crate::estimation::ordered_products::{Cells, Products, Table};
 use crate::estimation::result::{EstimationResult, PredictionLink};
@@ -332,6 +333,8 @@ struct RobustFit {
     weights: Vec<f64>,
     /// Scale behind the final (biweight) weights.
     scale: f64,
+    /// How many scales were computed on the way.
+    scales: usize,
 }
 
 fn irls(
@@ -347,10 +350,12 @@ fn irls(
     let cols_owned = design.extract_columns();
     let cols_ref: Vec<&[f64]> = cols_owned.iter().map(Vec::as_slice).collect();
     let mut b = design.wls_cols(&cols_ref, &w, cancel)?;
+    let mut scales = 1;
     for _ in 0..opts.iterate {
         cancel.check()?;
         design.residuals_into(&b, &mut r);
         let s = mad_scale_buf(&r, &mut work);
+        scales += 1;
         let mut d = 0.0f64;
         for i in 0..n {
             let u = (r[i] / s).abs();
@@ -375,6 +380,7 @@ fn irls(
         let s = if iter == 0 {
             scale
         } else {
+            scales += 1;
             mad_scale_buf(&r, &mut work)
         };
         let mut d = 0.0f64;
@@ -401,6 +407,7 @@ fn irls(
         b,
         weights: w,
         scale,
+        scales,
     })
 }
 
@@ -471,12 +478,18 @@ fn exec_rreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Session
     let cons_idx = expanded.spec.n_cols() - 1;
 
     // Exact collinearity screen shared with `regress` (centered pivoted Gram + TSQR fallback).
-    let candidates: Vec<usize> = expanded
+    let mut candidates: Vec<usize> = expanded
         .spec
         .active_col_indices()
         .into_iter()
         .filter(|&c| c != cons_idx)
         .collect();
+    let screen = if has_factor_terms(&parsed_rhs) {
+        candidates.sort_by_key(|&c| screen_class(&expanded.spec.columns[c]));
+        RegressScreen::ByClass
+    } else {
+        RegressScreen::BySize
+    };
     let cand_slices: Vec<&[f64]> = candidates
         .iter()
         .map(|&c| {
@@ -485,11 +498,12 @@ fn exec_rreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Session
                 .expect("active slope column slice")
         })
         .collect();
-    let (mut slope_cols, dropped_cols) = pivoted_collinearity_sweep_with_threads(
+    let (mut slope_cols, dropped_cols) = collinearity_sweep(
         &candidates,
         &cand_slices,
         None,
         true,
+        screen,
         threads,
         &cancel,
     )?;
@@ -534,6 +548,8 @@ fn exec_rreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Session
         return Err(SessionError::runtime(2001, "insufficient observations"));
     }
     let fit = irls(&design, &opts, &cancel)?;
+    // Two medians for each scale, and one more.
+    session.skip_sort((2 * fit.scales + 1) * (design.n / 2));
 
     // Pseudovalue variance.
     let nf = n as f64;

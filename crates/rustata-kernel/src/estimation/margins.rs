@@ -10,16 +10,23 @@
 
 pub(crate) mod pwcompare;
 
+mod as_number;
 mod expression;
 mod indexed;
+mod random_part;
 mod rows;
 
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::sync::{Arc, Mutex, OnceLock};
 
+use as_number::{
+    AS_NUMBER, check_levels, listed_covariates, mark_numbers, plain_name, refuse_both, refuse_lags,
+    refuse_shift, settle_numbers,
+};
 use expression::{IN_EXPRESSION, Jet, MarginsExpression};
 use indexed::{Point, ZinbStatistic, zinb_prediction};
+use random_part::{IN_RANDOM_PART, RandomPart, check_level, random_factors};
 use rows::{Quantity, Sample, ShortRows};
 use statrs::distribution::{
     ChiSquared, Continuous, ContinuousCDF, FisherSnedecor, Normal, StudentsT,
@@ -33,6 +40,7 @@ use crate::estimation::result::{EstimationResult, PredictionLink};
 use crate::estimation::sample::{WeightKind, WeightSpec, extract_weight_clause_with_default};
 use crate::estimation::svy;
 use crate::runtime::expr::{Expr, eval_expr, parse_expr};
+use crate::session::column_summary::compensated_sum;
 use crate::session::{
     MatrixCell, SessionError, StataMatrix, StataMissing, StataScalar, StataSession,
 };
@@ -176,6 +184,8 @@ enum Response {
         sigma_u: f64,
         n_quad: usize,
     },
+    /// The mean over the effects of a [`RandomPart`].
+    RandomMean,
     /// Two-equation `fracreg probit, het(...)` conditional mean `Phi(eta / exp(zeta))`.
     HetProbitCm,
     /// Two-equation `fracreg probit, het(...)` linear prediction `eta`.
@@ -351,6 +361,7 @@ impl Response {
             | Self::HeckmanYexpected
             | Self::HeckmanMills
             | Self::Treated { .. }
+            | Self::RandomMean
             | Self::ZeroInflated { .. } => z,
             Self::Logistic => {
                 if z >= 0.0 {
@@ -396,6 +407,7 @@ impl Response {
             | Self::HeckmanYexpected
             | Self::HeckmanMills
             | Self::Treated { .. }
+            | Self::RandomMean
             | Self::ZeroInflated { .. } => 1.0,
             Self::Probit
             | Self::HetProbitCm
@@ -441,6 +453,7 @@ impl Response {
             | Self::HeckmanYexpected
             | Self::HeckmanMills
             | Self::Treated { .. }
+            | Self::RandomMean
             | Self::ZeroInflated { .. } => 0.0,
             Self::Probit
             | Self::HetProbitCm
@@ -884,7 +897,7 @@ pub fn supports_standalone_margins(e_cmd: &str, link: PredictionLink) -> bool {
             "logit" | "logistic" | "clogit" | "xtlogit" | "meglm" | "xtmelogit" | "fracreg",
             PredictionLink::Logistic
         ) | (
-            "poisson" | "ppmlhdfe" | "nbreg" | "xtnbreg" | "xtpoisson" | "zinb",
+            "poisson" | "ppmlhdfe" | "nbreg" | "xtnbreg" | "xtpoisson" | "zinb" | "meglm",
             PredictionLink::PoissonExp
         ) | (
             "glm" | "xtgee",
@@ -969,7 +982,10 @@ fn at_legend(
         while j < cells.len() {
             let name = &r_at.col_stripes[j].1;
             let var = stripe_variable(name);
-            let same = |(_, other): &&(String, String)| stripe_variable(other) == var;
+            let is_factor = !stripe_level(name).is_empty();
+            let same = |(_, other): &&(String, String)| {
+                stripe_variable(other) == var && stripe_level(other).is_empty() != is_factor
+            };
             let width = r_at.col_stripes[j..].iter().take_while(same).count();
             let word = atstats[point][j].as_str();
             let fixed = || (j..j + width).filter(|k| cells[*k] == MatrixCell::Finite(1.0));
@@ -978,7 +994,6 @@ fn at_legend(
                 stat => format!(" ({stat})"),
             };
             let value = |k: usize| shown_cell(&cells[k], "%9.0g");
-            let is_factor = !stripe_level(name).is_empty();
             let shown = entries.len();
             match &cells[j] {
                 MatrixCell::Missing(_) if word == "asobserved" => {}
@@ -997,7 +1012,7 @@ fn at_legend(
                     (name, Some((value(k), suffix.clone())))
                 })),
             }
-            if hidden(var) {
+            if is_factor && hidden(var) {
                 for (name, value) in entries.drain(shown..) {
                     hides = true;
                     unseen = unseen.max(name.len());
@@ -1165,6 +1180,9 @@ fn margins_header(
     if r.get_macro("over").is_some() {
         settings.push(("Over:".into(), text("over")));
     }
+    if r.get_macro("emptycells") == Some("reweight") {
+        settings.push(("Empty cells:".into(), text("emptycells")));
+    }
     let width = longest(settings.iter().map(|(label, _)| label));
     let mut blocks = vec![Vec::new()];
     for (label, value) in &settings {
@@ -1186,11 +1204,14 @@ fn margins_header(
         let words = |text: &str| text.split(' ').map(str::to_string).collect();
         let atstats = (1..).map_while(|i| r.get_macro(&format!("atstats{i}")).map(words));
         let vars = variable_names(session);
-        // `over()` variables are in the names of all margins as well.
+        // `over()` variables are in the names of all margins as well. A derivative alone is named
+        // like its variable.
+        let has_derivatives = r.get_macro("derivatives").is_some();
         let hidden = |var: &str| {
-            let is_in = |(_, name): &(String, String)| {
-                name.split(['#', '@'])
-                    .any(|part| stripe_variable(part) == var)
+            let is_in = |(equation, name): &(String, String)| {
+                let mut parts = name.split(['#', '@']);
+                !(has_derivatives && equation.is_empty())
+                    && parts.any(|part| stripe_variable(part) == var)
             };
             let margins = r.get_matrix("b").map(|b| b.col_stripes.iter().all(is_in));
             margins == Some(true) && !text("over").split(' ').any(|over| over == var)
@@ -3056,7 +3077,7 @@ fn parse_dydx(
     // without lags: after `y L.x1 x2`, `x*` is `x1 x2`, and `x1` is not a covariate.
     let mut variables: Vec<String> = Vec::new();
     for name in referenced_vars(design) {
-        let name = name.rsplit('.').next().unwrap_or(&name).to_string();
+        let name = plain_name(name.rsplit('.').next().unwrap_or(&name)).to_string();
         if !variables.contains(&name) {
             variables.push(name);
         }
@@ -3128,6 +3149,11 @@ fn parse_dydx(
         let is_all = token == "*" || token == "_all" || token.eq_ignore_ascii_case("c.*");
         if is_all || matches!(token, "_continuous" | "_factor") {
             let covs = referenced_vars(design);
+            for var in &covs {
+                if is_all {
+                    refuse_both("dydx", var, &covs)?;
+                }
+            }
             for var in covs {
                 if in_factor(&var) {
                     if token != "_continuous" {
@@ -3225,6 +3251,9 @@ fn parse_dydx(
         let name = resolved_owned.as_str();
         let factor = in_factor(name);
         let cont = in_continuous(name);
+        if !want_factor {
+            refuse_both("dydx", name, &cov_all)?;
+        }
         // Black-box Stata 19.5: the derivative ignores the base of `ib(#2).g`, which has to exist.
         let lacks = |base: MlInlineBase| {
             let levels = factor_eb_levels(design, name);
@@ -3322,7 +3351,7 @@ impl Env<'_> {
         if let Some((lvl_s, vname)) = var.split_once('.')
             && let Ok(lvl) = lvl_s.parse::<i64>()
         {
-            return self.indicator(vname, lvl);
+            return self.indicator(vname, (lvl, false));
         }
         match self.fixed.get(var) {
             Some(Cov::Value(v)) => *v,
@@ -3333,18 +3362,21 @@ impl Env<'_> {
         }
     }
 
-    fn indicator(&self, var: &str, level: i64) -> f64 {
+    /// With `below`, a fixed value between two levels counts as its integer.
+    fn indicator(&self, var: &str, (level, below): (i64, bool)) -> f64 {
         match self.fixed.get(var) {
             Some(Cov::Mix(levels) | Cov::Balanced(levels)) => levels
                 .iter()
                 .find(|(l, _)| *l == level)
                 .map_or(0.0, |(_, w)| *w),
-            _ => {
-                if is_level(self.value(var), level) {
-                    1.0
+            held => {
+                let v = self.value(var);
+                let v = if below && held.is_some() {
+                    v.trunc()
                 } else {
-                    0.0
-                }
+                    v
+                };
+                f64::from(is_level(v, level))
             }
         }
     }
@@ -3356,11 +3388,12 @@ impl Env<'_> {
             .columns
             .iter()
             .map(|col| {
+                let below = col.components.len() > 1;
                 col.components.iter().fold(1.0, |acc, comp| match comp {
                     FittedComponent::Constant => acc,
                     FittedComponent::Continuous { var, .. } => acc * self.value(var),
                     FittedComponent::FactorLevel { var, level, .. } => {
-                        acc * self.indicator(var, *level)
+                        acc * self.indicator(var, (*level, below))
                     }
                 })
             })
@@ -3401,7 +3434,7 @@ impl Env<'_> {
                             FittedComponent::Constant => 1.0,
                             FittedComponent::Continuous { var, .. } => self.value(var),
                             FittedComponent::FactorLevel { var, level, .. } => {
-                                self.indicator(var, *level)
+                                self.indicator(var, (*level, col.components.len() > 2))
                             }
                         };
                     }
@@ -3516,6 +3549,9 @@ struct DesignPlan {
     minus: Option<Box<DesignPlan>>,
 }
 
+/// In front of variables that `at()` sets otherwise than the factor of that name.
+const MARKS: [char; 3] = [IN_EXPRESSION, IN_RANDOM_PART, AS_NUMBER];
+
 impl DesignPlan {
     fn new(
         design: &FittedDesignSpec,
@@ -3540,7 +3576,7 @@ impl DesignPlan {
             minus: None,
         };
         for (column, col) in design.columns.iter().enumerate() {
-            let product = plan.product(column, &col.components, None, observed, fixed);
+            let product = plan.product(column, &col.components, (None, false), observed, fixed);
             if product.terms.is_empty() {
                 plan.raw[column] = product.prefix;
                 if !col.is_omitted {
@@ -3561,6 +3597,7 @@ impl DesignPlan {
                 }
                 let is_x = |comp: &FittedComponent| match (single_ind, comp) {
                     (Some((vname, lvl)), FittedComponent::FactorLevel { var, level, .. }) => {
+                        // Black-box Stata 19.5: not in the random part.
                         var.trim_start_matches(IN_EXPRESSION) == vname && *level == lvl
                     }
                     (None, FittedComponent::Continuous { var, .. }) => {
@@ -3572,7 +3609,8 @@ impl DesignPlan {
                 for pos in 0..col.components.len() {
                     if is_x(&col.components[pos]) {
                         let skip = if moved.as_power { last } else { Some(pos) };
-                        let product = plan.product(column, &col.components, skip, observed, fixed);
+                        let part = (skip, moved.shifts);
+                        let product = plan.product(column, &col.components, part, observed, fixed);
                         plan.deriv_products.push(product);
                     }
                 }
@@ -3587,7 +3625,7 @@ impl DesignPlan {
         if let Some((lvl_s, vname)) = var.split_once('.')
             && let Ok(lvl) = lvl_s.parse::<i64>()
         {
-            return self.indicator(vname, lvl, observed, fixed);
+            return self.indicator(vname, (lvl, false), observed, fixed);
         }
         match fixed.get(var) {
             Some(Cov::Value(v)) => PlanTerm::Const(*v),
@@ -3596,7 +3634,7 @@ impl DesignPlan {
             }
             None => observed
                 .slots
-                .get(var.trim_start_matches(IN_EXPRESSION))
+                .get(var.trim_start_matches(MARKS))
                 .map_or(PlanTerm::Const(f64::NAN), |&slot| PlanTerm::Cell(slot)),
         }
     }
@@ -3605,7 +3643,7 @@ impl DesignPlan {
     fn indicator(
         &mut self,
         var: &str,
-        level: i64,
+        (level, below): (i64, bool),
         observed: &ObsTable,
         fixed: &HashMap<String, Cov>,
     ) -> PlanTerm {
@@ -3618,8 +3656,9 @@ impl DesignPlan {
             return PlanTerm::Const(weight.map_or(0.0, |(_, w)| *w));
         }
         let at_level = |v: f64| if is_level(v, level) { 1.0 } else { 0.0 };
+        let below = below && fixed.contains_key(var);
         match self.value(var, observed, fixed) {
-            PlanTerm::Const(v) => PlanTerm::Const(at_level(v)),
+            PlanTerm::Const(v) => PlanTerm::Const(at_level(if below { v.trunc() } else { v })),
             // `level_code` marks non-level values with -1, which no level can equal.
             PlanTerm::Cell(_) if level < 0 => PlanTerm::Const(0.0),
             PlanTerm::Cell(slot) => {
@@ -3650,16 +3689,20 @@ impl DesignPlan {
     }
 
     /// Product of a column's components (without component `skip`), its leading constants folded.
+    /// Black-box Stata 19.5: at 2.6 `i.g` has no level if it stands alone and level 2 in an
+    /// interaction. The chain rule takes `x` out first, unless Stata `shifts` the data.
     fn product(
         &mut self,
         column: usize,
         components: &[FittedComponent],
-        skip: Option<usize>,
+        (skip, shifts): (Option<usize>, bool),
         observed: &ObsTable,
         fixed: &HashMap<String, Cov>,
     ) -> PlanProduct {
         let start = self.terms.len();
         let mut prefix = 1.0;
+        let taken_out = usize::from(skip.is_some() && !shifts);
+        let below = components.len() - taken_out > 1;
         for (pos, comp) in components.iter().enumerate() {
             if skip == Some(pos) {
                 continue;
@@ -3668,7 +3711,7 @@ impl DesignPlan {
                 FittedComponent::Constant => continue,
                 FittedComponent::Continuous { var, .. } => self.value(var, observed, fixed),
                 FittedComponent::FactorLevel { var, level, .. } => {
-                    self.indicator(var, *level, observed, fixed)
+                    self.indicator(var, (*level, below), observed, fixed)
                 }
             };
             match term {
@@ -3753,7 +3796,9 @@ fn deriv_plans(
             .map(|term| (term.clone(), Cov::Value(of_constant(term, level))));
         fixed.extend(lags);
         fixed.insert(var.clone(), Cov::Value(level));
-        fixed.insert(format!("{IN_EXPRESSION}{var}"), Cov::Value(level));
+        for mark in MARKS {
+            fixed.insert(format!("{mark}{var}"), Cov::Value(level));
+        }
         DesignPlan::new(design, observed, &fixed, None, &MovedLags::default())
     };
     match deriv {
@@ -3940,18 +3985,15 @@ impl OneRow {
         if opts.unconditional || offset && predicts {
             return Self::default();
         }
-        let (listed, others): (Vec<&String>, Vec<&String>) = covariates
+        let is_listed = listed_covariates(covariates, marginlist, fixed);
+        let is_held = |c: &&String| matches!(fixed.get(*c), Some(Cov::Value(_) | Cov::Mix(_)));
+        let (held, left): (Vec<&String>, Vec<&String>) = covariates
             .iter()
-            .partition(|c| marginlist.iter().any(|(var, _)| var == *c));
-        let (held, left): (Vec<&String>, Vec<&String>) = others
-            .into_iter()
-            .partition(|c| matches!(fixed.get(*c), Some(Cov::Value(_) | Cov::Mix(_))));
-        let lags_factor = |c: &&String| listed.iter().any(|var| is_ts_sibling_of(c, var));
-        let used = if held.is_empty() {
-            left.is_empty() && !listed.is_empty() && !opts.atmeans
-        } else {
-            left.iter().all(lags_factor)
-        };
+            .filter(|c| !marginlist.iter().any(|(var, _)| var == *c))
+            .partition(is_held);
+        let used = !covariates.is_empty()
+            && covariates.iter().all(|c| is_listed(c) || is_held(&c))
+            && !(held.is_empty() && opts.atmeans);
         // `F.h` is there if the row it refers to is, whatever the value of `h`.
         let time = session.dataset().characteristic("_dta", CHAR_TS_VAR);
         let is_missing = |term: &&String| {
@@ -3962,7 +4004,7 @@ impl OneRow {
         };
         Self {
             used,
-            lacks_lag: used && predicts && left.iter().any(is_missing),
+            lacks_lag: used && predicts && left.iter().any(|c| c.contains('.') && is_missing(c)),
         }
     }
 }
@@ -4006,14 +4048,17 @@ struct MovedLags {
     /// The continuous variable of the derivative and its lags in `dydx()`, which keep their values
     /// in the data under `at(x=1)`.
     observed: Vec<String>,
+    /// Stata shifts the data instead of using the chain rule.
+    shifts: bool,
 }
 
 /// Black-box Stata 19.5: `L.x` moves with `x` unless it is held at a value or `dydx()` lists it
 /// beside a continuous `x`. So does `D.x`, except where Stata `shifts` the data by a small step
-/// instead of using the chain rule.
+/// instead of using the chain rule. A contrast leaves a lag of the marginlist where it is.
 fn moved_lags(
     fixed: &HashMap<String, Cov>,
     covariates: &[String],
+    marginlist: &[(String, i64)],
     deriv: Option<&(String, Option<(i64, i64)>)>,
     listed: &[DydxTerm],
     shifts: bool,
@@ -4029,6 +4074,7 @@ fn moved_lags(
     let moves = |term: &&String| {
         is_ts_sibling_of(term, var)
             && !fixed.contains_key(*term)
+            && !marginlist.iter().any(|(listed, _)| listed == *term)
             && (levels.is_some() || !(is_listed(term) || shifts && of_constant(term, 1.0) == 0.0))
     };
     let terms: Vec<String> = covariates.iter().filter(moves).cloned().collect();
@@ -4039,6 +4085,7 @@ fn moved_lags(
         observed: own.filter(stays).cloned().collect(),
         terms,
         as_power,
+        shifts,
     }
 }
 
@@ -4112,6 +4159,7 @@ fn parse_at_spec(
                     format!("variable {var} not found in list of covariates"),
                 ));
             }
+            refuse_both("at", &var, covariates)?;
             let inner = value
                 .strip_prefix('(')
                 .and_then(|v| v.strip_suffix(')'))
@@ -4150,6 +4198,7 @@ fn parse_at_spec(
                         format!("variable {name} not found in list of covariates"),
                     ));
                 }
+                refuse_both("at", &resolved, covariates)?;
                 vec![resolved]
             }
         };
@@ -4344,8 +4393,51 @@ fn has_factor_term(columns: &[FittedColumnSpec]) -> bool {
     terms.any(|parts| parts.len() > 1 || parts.iter().any(is_level))
 }
 
+/// The design in which `margins` looks for functions that are not estimable: of an ordered model its
+/// regressors with a constant for the cutpoints, of `mlogit` the first equation that is not the base.
+pub(crate) fn estimability_design(est: &EstimationResult) -> FittedDesignSpec {
+    let mut design = est.design.clone();
+    let cmd = est.macros.get("cmd").unwrap_or(&est.cmd);
+    match cmd.as_str() {
+        "ologit" | "oprobit" => {
+            let is_cut = |c: &FittedColumnSpec| {
+                let mut parts = c.components.iter();
+                parts.all(|part| matches!(part, FittedComponent::Constant))
+            };
+            design.columns.retain(|c| !is_cut(c));
+            design.columns.push(FittedColumnSpec {
+                stripe: (String::new(), "_cons".to_string()),
+                components: vec![FittedComponent::Constant],
+                is_base: false,
+                is_empty: false,
+                is_duplicate: false,
+                is_omitted: false,
+                drops_predicted_obs: false,
+                perfect_pred_kept_value: 0.0,
+            });
+            design.include_constant = true;
+        }
+        "mlogit" => {
+            let first = design.columns.iter().find(|c| !c.is_omitted);
+            if let Some(name) = first.map(|c| c.stripe.0.clone()) {
+                design.columns.retain(|c| c.stripe.0 == name);
+            }
+        }
+        _ => {}
+    }
+    design
+}
+
+/// The dependencies in [`estimability_design`], of `n_cols` columns, that `estimates save` kept.
+fn saved_aliases(design: &FittedDesignSpec, n_cols: usize) -> Option<DesignAliases> {
+    let saved = design.aliases.clone()?;
+    let mut columns = saved.omitted.iter().map(|(j, _)| j).chain(&saved.active);
+    let fits = !saved.omitted.is_empty() && columns.all(|&j| j < n_cols);
+    fits.then_some(saved)
+}
+
 /// `snap` with the groups that the fit absorbs, for [`absorbed_aliases`], and without the
-/// observations that a `svy` fit does not use.
+/// observations [`unused_in_survey`].
 ///
 /// Black-box Stata 19.5: a cell that is empty in `svy, subpop()`, or has only weights of zero, is not
 /// estimable, whatever the rest of the sample has there. That is settled by the fit, also if `in1`
@@ -4353,6 +4445,7 @@ fn has_factor_term(columns: &[FittedColumnSpec]) -> bool {
 pub(crate) fn with_absorbed_groups(
     mut snap: DesignAliasSnapshot,
     macros: &BTreeMap<String, String>,
+    unused: &[usize],
     session: &StataSession,
 ) -> Arc<DesignAliasSnapshot> {
     if let Some(name) = absorbed_variable(|name| macros.get(name).map(String::as_str))
@@ -4361,11 +4454,9 @@ pub(crate) fn with_absorbed_groups(
     {
         snap.columns.push((name.to_string(), groups.data_arc()));
     }
-    if macros.get("prefix").is_some_and(|prefix| prefix == "svy")
-        && let Ok(unused) = unused_in_survey(session, macros)
-    {
+    if !unused.is_empty() {
         let used = Arc::make_mut(&mut snap.esample);
-        for row in unused {
+        for &row in unused {
             // A deferred sample is still empty.
             if let Some(used) = used.get_mut(row) {
                 *used = false;
@@ -4375,8 +4466,18 @@ pub(crate) fn with_absorbed_groups(
     Arc::new(snap)
 }
 
-/// The observations outside `e(subpop)`, and those whose survey weight is zero.
-fn unused_in_survey(
+/// The observations that a `svy` fit does not use: those outside `e(subpop)`, and those whose survey
+/// weight is zero. None without `svy`.
+pub(crate) fn unused_in_survey(
+    session: &StataSession,
+    macros: &BTreeMap<String, String>,
+) -> Vec<usize> {
+    let is_svy = macros.get("prefix").is_some_and(|prefix| prefix == "svy");
+    let rows = is_svy.then(|| survey_rows_without_use(session, macros).ok());
+    rows.flatten().unwrap_or_default()
+}
+
+fn survey_rows_without_use(
     session: &StataSession,
     macros: &BTreeMap<String, String>,
 ) -> Result<Vec<usize>, SessionError> {
@@ -6007,6 +6108,9 @@ fn parse_margins_options(raw: &str) -> Result<MarginsOptions, SessionError> {
                         198,
                         format!("option emptycells({ev}) invalid"),
                     ));
+                }
+                if !matches!(ev, "" | "strict") {
+                    seen_opts.insert("emptycells(reweight)");
                 }
             }
             "allbaselevels" | "allbaselevel" | "allbase" => {
@@ -8800,12 +8904,29 @@ fn exec_margins_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
         .active_estimation()
         .cloned()
         .ok_or_else(|| SessionError::runtime(301, "last estimates not found"))?;
-    if let Some(live) = session.e_sample()
-        && live.len() == session.dataset().n_obs()
-    {
-        model.esample = live.to_vec();
-    }
     settle_over(session.dataset(), &mut opts)?;
+    // Black-box Stata 19.5: `use` and `drop` can take the sample away. Then only `noesample` says
+    // which rows to average over, and `vce(unconditional)` has no scores.
+    let lost_sample =
+        || SessionError::runtime(322, "e(sample) does not identify the estimation sample");
+    let n_rows = session.dataset().n_obs();
+    let live = session.e_sample();
+    let live = live.filter(|live| live.len() == n_rows && live.contains(&true));
+    let has_sample = live.is_some();
+    model.esample = live.map_or_else(|| vec![false; n_rows], <[bool]>::to_vec);
+    if !has_sample && (!opts.noesample || opts.unconditional) {
+        // This will fail. Unknown names in `if`, `in` and the weights come first.
+        crate::commands::eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
+        if let Some(typed) = &weight {
+            let typed = crate::runtime::expr::parse_expr(&typed.expr)?;
+            if n_rows > 0 {
+                crate::runtime::expr::eval_expr(&typed, session, Some(0))?;
+            }
+        }
+        if !opts.noesample {
+            return Err(lost_sample());
+        }
+    }
     let e = session.e_returns().clone();
     let e_cmd = e.get_macro("cmd").unwrap_or(model.cmd.as_str()).to_string();
     let is_svy_est = e.get_macro("prefix") == Some("svy");
@@ -8867,9 +8988,14 @@ fn exec_margins_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
             if is_svy_est {
                 return Err(SessionError::runtime(101, "weights not allowed"));
             }
-            return Err(SessionError::not_implemented(
-                "margins, vce(unconditional) with weights other than those of the model",
-            ));
+            if has_sample {
+                return Err(SessionError::not_implemented(
+                    "margins, vce(unconditional) with weights other than those of the model",
+                ));
+            }
+        }
+        if !has_sample {
+            return Err(lost_sample());
         }
         // Black-box StataNow/SE 19.5: `noweights` with `vce(unconditional)` after an `[fw=...]`
         // model fails with r(459) when any `e(sample)` row has weight != 1 (whereas unit `[fw=1]`
@@ -8996,10 +9122,10 @@ fn exec_margins_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
             in_range.as_ref(),
         );
     }
-    if e_cmd == "meglm" && e.get_macro("cmd2") != Some("melogit") {
-        let label = e.get_macro("cmd2").unwrap_or("meglm");
+    let cmd2 = e.get_macro("cmd2").unwrap_or("meglm");
+    if e_cmd == "meglm" && !matches!(cmd2, "melogit" | "mepoisson" | "menbreg") {
         return Err(SessionError::not_implemented(format!(
-            "standalone margins after {label}"
+            "standalone margins after {cmd2}"
         )));
     }
     if e_cmd == "xtgee"
@@ -9186,7 +9312,7 @@ fn exec_margins_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
         } else {
             None
         };
-    let melogit_re_info: Option<(f64, ReAncKind)> = if e_cmd == "meglm" {
+    let melogit_re_info: Option<(f64, ReAncKind)> = if cmd2 == "melogit" {
         let k_r = e
             .get_scalar("k_r")
             .and_then(scalar_f64)
@@ -9362,9 +9488,16 @@ fn exec_margins_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
                 498,
                 "prediction is a function of possibly stochastic quantities other than e(b)",
             )),
+            ("meglm", Some(stat @ ("pr" | "p"))) if cmd2 != "melogit" => Err(
+                SessionError::runtime(198, format!("option {stat} not allowed")),
+            ),
+            ("meglm", Some("reffects")) => Err(SessionError::runtime(
+                322,
+                "predict option reffects not appropriate with margins",
+            )),
             ("meglm", None | Some("mu" | "pr" | "p")) => {
                 if !melogit_has_re {
-                    Ok((Response::Logistic, true))
+                    Ok((link_response, true))
                 } else if let Some((sigma_u, anc_kind)) = melogit_re_info {
                     Ok((
                         Response::ReLogitPr {
@@ -9375,12 +9508,10 @@ fn exec_margins_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
                         true,
                     ))
                 } else {
-                    Err(SessionError::not_implemented(
-                        "standalone margins after multi-level or random-slope melogit",
-                    ))
+                    Ok((Response::RandomMean, true))
                 }
             }
-            ("meglm", Some("fixedonly")) => Ok((Response::Logistic, true)),
+            ("meglm", Some("fixedonly")) => Ok((link_response, true)),
             ("meglm", Some("xb" | "eta")) => Ok((Response::Linear, true)),
             ("xtmelogit", None | Some("xb")) => Ok((Response::Linear, true)),
             ("xtmelogit", Some("mu")) => Err(SessionError::runtime(
@@ -9682,6 +9813,18 @@ fn exec_margins_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
     }
     let response = target_preds[0].0;
     let est_offset = parse_model_offset(&e);
+    // Black-box Stata 19.5: multilevel models with random effects keep the offset here, or take that
+    // of the first row of the data, and so does `expression()` without random effects.
+    let keeps_offset = |spec: &MarginsPredictSpec| {
+        let is_xb = spec.stat.as_deref() == Some("xb");
+        let is_usual = !is_xb || !melogit_has_re && !opts.own_predict;
+        spec.nooffset && (spec.outcome.is_some() || !is_usual)
+    };
+    if e_cmd == "meglm" && est_offset.is_some() && normalized_preds.iter().any(keeps_offset) {
+        return Err(SessionError::not_implemented(
+            "margins, predict(xb nooffset) after a multilevel model with an offset",
+        ));
+    }
     let active_offset = if target_preds.iter().any(|(_, use_off)| *use_off) {
         est_offset.clone()
     } else {
@@ -9724,9 +9867,10 @@ fn exec_margins_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
     // Covariates (model order) and factor information. Keep any offset/exposure variable OUT of
     // `covariates` so `r(at)`, `atmeans`, and `dydx(*)` only operate on model covariates while
     // every observation retains its own offset (matching black-box Stata 19.5 `mean_i g(xbar'b + off_i)`).
-    let covariates = referenced_vars(&design);
+    let marked_design = mark_numbers(Cow::Borrowed(&design), &design);
+    let covariates = referenced_vars(&marked_design);
     let eq2_vars: BTreeSet<String> = if is_two_eq_sel {
-        let mut d2 = design.clone();
+        let mut d2 = marked_design.clone().into_owned();
         d2.columns = d2.columns.split_off(p_eq1);
         referenced_vars(&d2).into_iter().collect()
     } else {
@@ -9739,6 +9883,26 @@ fn exec_margins_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
     let factors = factor_info(&design);
     let factor_names: Vec<String> = factors.iter().map(|(v, _, _)| v.clone()).collect();
     let factor_of = |name: &str| factors.iter().find(|(v, _, _)| v == name);
+    let is_random_mean = |(resp, _): &(Response, bool)| *resp == Response::RandomMean;
+    let random_part = if target_preds.iter().any(is_random_mean) {
+        let n_quad = Some(model_n_quad).filter(|_| cmd2 == "melogit");
+        let b = (&*model.stripes, &*model.b);
+        Some(RandomPart::new(session, b, p_eq1, n_quad, &design)?)
+    } else {
+        None
+    };
+
+    // Black-box Stata 19.5: a prediction after these needs data that are `stset`, unless it is the
+    // linear one of `stcox`. An `expression()` need not have any.
+    let is_xb = |(response, _): &(Response, bool)| matches!(response, Response::Linear);
+    let function = opts.function.as_ref();
+    let predicts = function.is_none_or(|f| !f.predictions.is_empty());
+    let needs_st = matches!(e_cmd.as_str(), "weibull" | "ereg")
+        || (e_cmd == "cox" && !target_preds.iter().all(is_xb));
+    let st_version = session.dataset().characteristic("_dta", "st_ver");
+    if predicts && needs_st && st_version.is_none() {
+        return Err(SessionError::runtime(119, "data not st"));
+    }
 
     // Sample rows with complete covariates (plus optional `subpop(...)` restriction).
     let if_in_mask =
@@ -9826,7 +9990,10 @@ fn exec_margins_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
     }
 
     let mut rows: Vec<usize> = Vec::new();
-    let mut observed = ObsTable::new(covariates.iter().chain(&over_vars));
+    // Black-box Stata 19.5: variables that only have random slopes are no covariates, and must not
+    // be missing.
+    let slopes: Vec<String> = random_part.iter().flat_map(RandomPart::variables).collect();
+    let mut observed = ObsTable::new(covariates.iter().chain(&over_vars).chain(&slopes));
     // The slot of each `over()` variable, and whether an earlier variable already filled it.
     let over_slots: Vec<(usize, bool)> = over_vars
         .iter()
@@ -9844,6 +10011,7 @@ fn exec_margins_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
     // `r(N)` counts the sample, `r(N_sub)` its rows in `subpop()` and in an `over()` group.
     let (mut n_obs, mut n_left_out) = (0.0, 0.0);
     let mut sample: Vec<(usize, f64)> = Vec::new();
+    let mut posted_sample = vec![false; if opts.post { n_rows } else { 0 }];
     let mut unweighted = 0;
     // Black-box Stata 19.5: after `svy`, an observation of weight 0 counts in `r(N)` only. With
     // `subpop()` there, `vce(unconditional)` counts all of the design, and needs the regressors of
@@ -9861,16 +10029,19 @@ fn exec_margins_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
             continue;
         };
         let mut complete = true;
-        for (slot, name) in covariates.iter().enumerate() {
+        let mut lacks_slope = false;
+        for name in covariates.iter().chain(&slopes) {
+            let slot = observed.slots[name];
             let var = session
                 .dataset()
-                .variable(name)
+                .variable(plain_name(name))
                 .ok_or_else(|| SessionError::runtime(111, format!("variable {name} not found")))?;
             match var.data().get_num(row) {
                 Some(StataNum::Finite(v)) if v.is_finite() => values[slot] = v,
                 _ if sel_eq2_only_sample && !eq2_vars.contains(name) => {
                     values[slot] = factor_of(name).map_or(0.0, |(_, _, base)| *base as f64);
                 }
+                _ if !covariates.contains(name) => lacks_slope = true,
                 _ => {
                     complete = false;
                     break;
@@ -9914,7 +10085,7 @@ fn exec_margins_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
             }
             None => 0.0,
         };
-        let lacks_data = !complete || row_offset.is_nan() || row_offset2.is_nan();
+        let lacks_data = !complete || row_offset.is_nan() || row_offset2.is_nan() || lacks_slope;
         let group = Some(row).filter(|&row| in_subpop[row]);
         let group = group.and_then(|row| over_group(session, &over_vars, row));
         if lacks_data && group.is_some() && row_weight != 0.0 {
@@ -9925,6 +10096,10 @@ fn exec_margins_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
         }
         let row_count = if is_fweight { row_weight } else { 1.0 };
         n_obs += row_count;
+        if let Some(stays) = posted_sample.get_mut(row) {
+            let is_zero = row_weight == 0.0 && !is_missing && weights.keeps_zeros;
+            *stays = stays_in_sample(session, &opts, &over_vars, row, is_zero);
+        }
         if is_missing {
             unweighted += 1;
         } else {
@@ -10229,7 +10404,7 @@ fn exec_margins_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
 
     // Derivative terms.
     let deriv_terms: Vec<DydxTerm> = match &opts.deriv {
-        Some((_, raw)) => parse_dydx(session.dataset(), &design, raw)?,
+        Some((_, raw)) => parse_dydx(session.dataset(), &marked_design, raw)?,
         None => Vec::new(),
     };
     let derivatives = resolve_derivatives(&mut opts, &deriv_terms, &ml_terms)?;
@@ -10444,13 +10619,16 @@ fn exec_margins_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
             ));
         }
     }
+    // The dependencies in a part of the fitted design. The data in memory may be others by now.
+    let in_the_fit = |part: &FittedDesignSpec| match &part.alias_snapshot {
+        Some(fitted) => DesignAliases::compute_from_snapshot(part, fitted),
+        None => DesignAliases::compute(part, session.dataset(), &model.esample),
+    };
     let (estimability, estimability_eq2) = if skip_check {
         (None, None)
     } else if is_fracreg_het {
         let mut d1 = design.clone();
         d1.columns.truncate(p_eq1);
-        d1.aliases = None;
-        d1.alias_snapshot = None;
         let mut d2 = design.clone();
         d2.columns = d2.columns.split_off(p_eq1);
         // `lnsigma` has an implicit constant 0 (`sigma = 1` at the base level), so base factor
@@ -10468,21 +10646,14 @@ fn exec_margins_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
             perfect_pred_kept_value: 0.0,
         });
         d2.include_constant = true;
-        d2.aliases = None;
-        d2.alias_snapshot = None;
-        (
-            d1.resolve_aliases(session.dataset(), &model.esample),
-            d2.resolve_aliases(session.dataset(), &model.esample),
-        )
+        (in_the_fit(&d1), in_the_fit(&d2))
     } else if is_two_eq_sel {
         // Black-box Stata 19.5: `biprobit`, `heckman`, and `heckprobit` run the estimability
         // projection on equation 1 only (empty interaction cells in eq2 do not mark margins
         // non-estimable).
         let mut d1 = design.clone();
         d1.columns.truncate(p_eq1);
-        d1.aliases = None;
-        d1.alias_snapshot = None;
-        (d1.resolve_aliases(session.dataset(), &model.esample), None)
+        (in_the_fit(&d1), None)
     } else if (matches!(e_cmd.as_str(), "clogit" | "cox") || xtpoisson_fe)
         && !design.include_constant
     {
@@ -10499,12 +10670,7 @@ fn exec_margins_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
             perfect_pred_kept_value: 0.0,
         });
         est_design.include_constant = true;
-        est_design.aliases = None;
-        est_design.alias_snapshot = None;
-        (
-            est_design.resolve_aliases(session.dataset(), &model.esample),
-            None,
-        )
+        (in_the_fit(&est_design), None)
     } else if e_cmd == "xtregar" && e.get_macro("model") == Some("fe") {
         // Black-box Stata 19.5: legacy `xtregar, fe` omits time-invariant regressors in the
         // within transform without an `o.` stripe prefix, so `margins` treats only base/empty/
@@ -10544,8 +10710,7 @@ fn exec_margins_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
             design.columns = of_inflation.to_vec();
             let is_constant = |c: &FittedColumnSpec| c.stripe.1 == "_cons";
             design.include_constant = design.columns.iter().any(is_constant);
-            (design.aliases, design.alias_snapshot) = (None, None);
-            design.resolve_aliases(session.dataset(), &model.esample)
+            in_the_fit(&design)
         } else {
             None
         };
@@ -10577,7 +10742,10 @@ fn exec_margins_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
         || (e_cmd == "meglm" && melogit_has_re);
     let uses_offset = (est_offset.is_some() || active_offset2.is_some())
         && !normalized_preds.iter().all(|spec| spec.nooffset);
-    let plan_design = opts.plan_design(&design);
+    let of_both = random_part.as_ref().map(|part| part.extend(&design));
+    let of_both = of_both.as_ref().unwrap_or(&design);
+    let plan_design = opts.plan_design(of_both, &design);
+    let plan_len = of_both.columns.len();
     // The treatment variable and its slot, where a prediction puts it at a level.
     let is_treated = |(resp, _): &(Response, bool)| matches!(resp, Response::Treated { .. });
     let treatment = e.get_macro("depvar").and_then(|names| {
@@ -10590,9 +10758,31 @@ fn exec_margins_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
             "margins, predict(cte) without the treatment among the regressors",
         ));
     }
+    // Statistics without the random effects, and `r(xb)`.
+    let is_xb = |spec: &MarginsPredictSpec| match spec.stat.as_deref() {
+        Some("xb") => true,
+        Some("pu0" | "nu0" | "iru0") => e_cmd != "meglm",
+        _ => false,
+    };
+    let is_xb_of_mixed: Vec<bool> = match &function {
+        Some(_) => vec![normalized_preds.iter().all(is_xb); n_pred],
+        None => normalized_preds.iter().map(is_xb).collect(),
+    };
+    let random_factors = match e_cmd.as_str() {
+        "meglm" => random_factors(&model.stripes, p_eq1),
+        _ => Vec::new(),
+    };
+    // Black-box Stata 19.5: these commands do not predict at a value that is no level of a factor.
+    let has_effects = model.stripes[p_eq1..].iter().any(|(_, name)| {
+        let name = name.trim_start_matches('/');
+        name.starts_with("var(") || name.starts_with("lnsig2u")
+    });
+    let needs_levels = e_cmd == "meglm" || e_cmd.starts_with("xt") && has_effects;
     let mut is_checked = !opts.checks_expression();
     let mut contrast_error = None;
     let mut shared = Sample::new(&observed, &obs_weights);
+    // Of the last margin.
+    let mut is_one_row = false;
     for (ci, col) in columns.iter().enumerate() {
         if col.is_base && !opts.continuous {
             continue;
@@ -10604,6 +10794,20 @@ fn exec_margins_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
         let is_slope = matches!(col.deriv, Some((_, None)));
         let plain_xb =
             pred_is_xb.get(col.pred_idx) == Some(&true) && !logs_of_xb && !opts.own_predict;
+        // Black-box Stata 19.5: where all covariates are fixed, it takes the other variables from the
+        // first row of the data, whatever the sample.
+        let mut others = slopes.iter().filter(|name| !covariates.contains(name));
+        if let Some(name) = others.next()
+            && col.cell().is_constant(
+                &opts,
+                &covariates,
+                &at_envs_by_group[col.at.unwrap_or(0)][col.over_group_idx],
+            )
+        {
+            return Err(SessionError::not_implemented(format!(
+                "margins at fixed values of all covariates with a random slope of {name}, which is not among them",
+            )));
+        }
         let mut z1 = vec![0.0; design_len];
         let mut z0 = vec![0.0; design_len];
         let mut fixed = float_env(&at_envs_by_group[col.at.unwrap_or(0)][col.over_group_idx]);
@@ -10628,10 +10832,14 @@ fn exec_margins_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
             }
             _ => false,
         };
-        let shifts = opts.own_predict || logs_of_xb || opts.nochainrule && !built_in;
+        let always_shifts = opts.own_predict || logs_of_xb || e_cmd == "etregress";
+        let shifts = always_shifts || opts.nochainrule && !built_in;
+        let reads_levels = needs_levels && !is_xb_of_mixed.get(col.pred_idx).unwrap_or(&false);
+        refuse_lags(&fixed, &covariates, &col.fix_levels, col.deriv.as_ref())?;
         let moved = moved_lags(
             &fixed,
             &covariates,
+            &col.fix_levels,
             col.deriv.as_ref(),
             &deriv_terms,
             shifts,
@@ -10670,7 +10878,10 @@ fn exec_margins_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
         }
         if let (Some((treatment, _)), Response::Treated { .. }) = (&treatment, col_response) {
             // What Stata does here depends on how the model is written.
-            let names = |var: &str| var.split_once('.').map_or(var, |(_, name)| name) == treatment;
+            let names = |var: &str| {
+                let var = plain_name(var);
+                var.split_once('.').map_or(var, |(_, name)| name) == treatment
+            };
             // An empty or omitted cell of the treatment.
             let is_odd = |c: &FittedColumnSpec| {
                 let mut levels = c.components.iter().filter_map(|part| match part {
@@ -10683,23 +10894,70 @@ fn exec_margins_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
                             && !c.is_base
                             && !levels.any(|(var, level)| model_base(&design, var) == Some(level)))
             };
-            let is_exotic = fixed.contains_key(treatment)
+            // Black-box Stata 19.5: `cte` of two error variances is not estimable at a value of
+            // `c.tr` that is no level. Elsewhere such a value has no effect here.
+            let number = format!("{AS_NUMBER}{treatment}");
+            let is_between =
+                matches!(fixed.get(&number), Some(Cov::Value(v)) if *v != 0.0 && *v != 1.0);
+            let has_effect = matches!(col_response, Response::Treated { effect: true, .. });
+            let is_exotic = is_between && has_effect && e.get_macro("poutcomes").is_some()
+                || fixed.contains_key(treatment)
                 || col.deriv.as_ref().is_some_and(|(var, _)| names(var))
                 || matches!(deriv_kind, Some(DerivKind::Eyex | DerivKind::Eydx))
-                || covariates.iter().any(|var| var != treatment && names(var))
+                || covariates
+                    .iter()
+                    .any(|var| plain_name(var) != treatment && names(var))
                 || design.columns[..p_eq1].iter().any(is_odd);
             if is_exotic {
                 return Err(SessionError::not_implemented(
                     "margins of a conditional mean after etregress with this use of the treatment",
                 ));
             }
+            if is_between {
+                fixed.remove(&number);
+            }
         }
         for (var, l) in &col.fix_levels {
             fixed.insert(var.clone(), Cov::Value(*l as f64));
         }
+        settle_numbers(&mut fixed, &covariates, &col.fix_levels, col.deriv.as_ref());
         if let Some(function) = &function {
             function.hold_factors(&mut fixed, &col.fix_levels, one_row.used);
         }
+        let x = col.deriv.as_ref().filter(|(_, levels)| levels.is_none());
+        let x = x.map(|(x, _)| x.as_str());
+        if reads_levels {
+            let factors = random_factors.iter().filter(|var| factor_of(var).is_none());
+            for var in factors {
+                check_level(var, &fixed, x)?;
+            }
+        } else {
+            let is_both = |part: &FittedComponent| {
+                matches!(part, FittedComponent::FactorLevel { var, .. }
+                    if covariates.contains(&format!("{AS_NUMBER}{var}")))
+            };
+            let mut of_second = design.columns[p_eq1..].iter().flat_map(|c| &c.components);
+            let is_linear = matches!(
+                col_response,
+                Response::Linear | Response::Eq1Linear | Response::Eq2Linear
+            );
+            let is_line = (is_linear || e_cmd == "etregress" && !of_second.any(is_both))
+                && !matches!(deriv_kind, Some(DerivKind::Eyex | DerivKind::Eydx));
+            let is_curved = opts.own_predict
+                || shifts && !is_line
+                || matches!(col_response, Response::SurvivalTime { .. });
+            if is_curved || shifts || needs_levels {
+                refuse_shift(
+                    &fixed,
+                    col.deriv.as_ref(),
+                    (!is_curved).then_some(&design.columns[..]),
+                )?;
+            }
+        }
+        if let Some(part) = &random_part {
+            part.hold_factors(&mut fixed, &col.fix_levels, one_row.used, session)?;
+        }
+        is_one_row = one_row.used;
         let mut sum = 0.0;
         let mut jsum = vec![0.0; p];
         let mut count = 0usize;
@@ -10857,6 +11115,9 @@ fn exec_margins_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
                 };
             }
             let eta = dot(c, b) + off;
+            if let (Response::RandomMean, Some(part)) = (resp, &random_part) {
+                return part.jet(&model.b, plan, design_len, (eta, dot(d, b)));
+            }
             let asf = || ivprobit_asf_ctx.as_ref().expect("ivprobit ASF context");
             let (y, y_b, slope, slope_b) = match resp {
                 _ if resp.is_hetprobit() && is_slope => het_deriv_grad(resp, c, d, off, off2),
@@ -10899,7 +11160,7 @@ fn exec_margins_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
             Some(function) => {
                 let prediction = |k| prediction_jet(k, plan, obs_idx);
                 let row = (obs_idx, one_row.used);
-                function.jet(session, &model.b, (plan, design_len), row, prediction)
+                function.jet(session, &model.b, (plan, plan_len), row, prediction)
             }
             None => Ok(prediction_jet(col.pred_idx, plan, obs_idx)),
         };
@@ -10911,13 +11172,14 @@ fn exec_margins_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
                 function.jet(
                     session,
                     &model.b,
-                    (plan, design_len),
+                    (plan, plan_len),
                     (obs, false),
                     prediction,
                 )
             })?;
         }
         let by_jets = function.is_some()
+            || random_part.is_some()
             || col_response.is_hetprobit()
             || col_response.is_two_eq_sel()
             || matches!(col_response, Response::IvprobitAsf);
@@ -10930,6 +11192,7 @@ fn exec_margins_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
                     let mut fixed = fixed.clone();
                     let level = if is_treated { 1.0 } else { 0.0 };
                     fixed.insert(treatment.clone(), Cov::Value(level));
+                    fixed.insert(format!("{AS_NUMBER}{treatment}"), Cov::Value(level));
                     plans(&fixed)
                 };
                 let (mut plan1, mut plan0) = at(is_treated || effect);
@@ -11107,6 +11370,7 @@ fn exec_margins_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
                             }
                             DerivKind::Eydx | DerivKind::Eyex => {
                                 if function.is_some()
+                                    || random_part.is_some()
                                     || matches!(
                                         col_response,
                                         Response::Eq1Linear
@@ -11273,6 +11537,11 @@ fn exec_margins_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
             // Black-box Stata 19.5: a non-estimable margin posts `r(_N)` = e(N).
             col_n[ci] = model_n;
             continue;
+        }
+        if reads_levels {
+            let deriv = col.deriv.as_ref();
+            let moves = has_effects || shifts;
+            check_levels(&fixed, &covariates, &random_factors, deriv, moves)?;
         }
         if !sum.is_finite() || jsum.iter().any(|v| !v.is_finite()) {
             return Err(SessionError::runtime(
@@ -11626,7 +11895,7 @@ fn exec_margins_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
                 format!("Pr({model_depvar}=1 | u_i=0)")
             }
         }
-        Response::Logistic if e_cmd == "meglm" => {
+        Response::Logistic | Response::PoissonExp if e_cmd == "meglm" => {
             if !melogit_has_re {
                 "Predicted mean".to_string()
             } else {
@@ -11636,6 +11905,7 @@ fn exec_margins_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
         Response::Logistic if e_cmd == "xtmelogit" => {
             "Predicted mean, fixed portion only".to_string()
         }
+        Response::RandomMean => "Marginal predicted mean".to_string(),
         Response::ReLogitPr { .. } if matches!(e_cmd.as_str(), "meglm" | "xtmelogit") => {
             "Marginal predicted mean".to_string()
         }
@@ -11852,7 +12122,7 @@ fn exec_margins_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
                 .unwrap_or_default()
                 .to_string(),
         ),
-        ("emptycells", "strict".to_string()),
+        ("emptycells", opts.emptycells().to_string()),
     ] {
         if !val.is_empty() {
             macros.insert(key.to_string(), val);
@@ -11919,6 +12189,9 @@ fn exec_margins_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
         margins,
         tables: &mut tables,
         rows: &rows,
+        posted_sample,
+        is_balanced: pwcompare
+            && is_balanced((&observed, &obs_weights), &cells, &over_groups, is_one_row),
         contrasts: contrast_l_matrix.map(|l_matrix| (contrast_wald_groups, l_matrix)),
         has_operators: contrast_operators,
         r,
@@ -12211,7 +12484,7 @@ fn save_margins_dataset(
             // `dydx(L.g) continuous` is keyed `1.L.g`.
             None => match var.split_once('.') {
                 Some((l, rest)) if l.parse::<i64>().is_ok() => format_factor_stripe_part(l, rest),
-                _ => var.clone(),
+                _ => plain_name(var).to_string(),
             },
         })
     };
@@ -12649,6 +12922,12 @@ fn save_margins_dataset(
         }
         names
     };
+    if let Some(var) = at_var_names.iter().find_map(|v| v.strip_prefix(AS_NUMBER)) {
+        let text = format!(
+            "invalid at() dimension information;\nusing variable {var} as a factor variable and a regular variable is not supported"
+        );
+        return Err(SessionError::runtime(322, text));
+    }
     let is_factor = |v: &str| factor_names.iter().any(|f| f == v);
     let save_atstats: Vec<String> = if at_var_names.is_empty() {
         Vec::new()
@@ -12848,6 +13127,8 @@ struct MultiEqMarginsSample {
     n_sub: Option<usize>,
     over_groups: Vec<Vec<(String, i64)>>,
     group_obs_indices: Vec<Vec<usize>>,
+    /// `e(sample)` with `post`.
+    posted_sample: Vec<bool>,
 }
 
 /// Whether the likelihood behind `vce(unconditional)` has more than one linear prediction, or
@@ -12931,17 +13212,25 @@ fn compute_unconditional_vce(
     let dep_var = session.dataset().variable(depvars.next()?)?;
     let second = depvars.next();
     let is_selection = matches!(e_cmd, "heckman" | "heckprobit");
-    let number =
-        |name: &str, row: usize| match session.dataset().variable(name)?.data().get_num(row) {
-            Some(StataNum::Finite(v)) => Some(v),
-            _ => None,
-        };
+    let number = |name: &str, row: usize| match session
+        .dataset()
+        .variable(plain_name(name))?
+        .data()
+        .get_num(row)
+    {
+        Some(StataNum::Finite(v)) => Some(v),
+        _ => None,
+    };
     let offset2 = e.get_macro("offset2").map_or("", str::trim);
     let offset2 = Some(offset2).filter(|name| e_cmd != "fracreg" && !name.is_empty());
-    // A limit of `tobit`, a number or a variable.
+    // A limit of `tobit`, a number or a variable, which can be called `inf`. No outcome is above an
+    // upper limit that is missing.
     let limit = |name: &str, none: f64, row: usize| match e.get_macro(name).map(str::trim) {
         None | Some("") => Some(none),
-        Some(text) => text.parse().ok().or_else(|| number(text, row)),
+        Some(text) if session.dataset().variable(text).is_some() => {
+            number(text, row).or((none > 0.0).then_some(none))
+        }
+        Some(text) => text.parse().ok(),
     };
     let n_rows = session.dataset().n_obs();
     let est_weight = |row: usize| match &est_weight_ast {
@@ -13593,6 +13882,48 @@ fn over_group(session: &StataSession, over_vars: &[String], row: usize) -> Optio
     over_vars.iter().map(level).collect()
 }
 
+/// Whether `margins, post` keeps an observation of `r(N)` in `e(sample)`. Black-box Stata 19.5:
+/// always with `subpop()`, else not if its weight `is_zero`, not missing, and such weights count, nor
+/// if it is in no `over()` group.
+fn stays_in_sample(
+    session: &StataSession,
+    opts: &MarginsOptions,
+    over_vars: &[String],
+    row: usize,
+    is_zero: bool,
+) -> bool {
+    opts.subpop.is_some() || !is_zero && over_group(session, over_vars, row).is_some()
+}
+
+/// Whether the levels of each factor in the marginlist and in `over()` have the same weight:
+/// `r(balanced)` with `pwcompare`. Black-box Stata 19.5: the cells of several factors may differ.
+/// Observations count instead of weights if the last margin is computed in one row ([`OneRow`]).
+fn is_balanced(
+    (observed, weights): (&ObsTable, &[f64]),
+    cells: &[MarginCell],
+    over_groups: &[Vec<(String, i64)>],
+    is_one_row: bool,
+) -> bool {
+    let mut factors: BTreeMap<&str, BTreeMap<i64, Vec<f64>>> = BTreeMap::new();
+    let listed = cells.iter().flat_map(|cell| cell.fix);
+    for (var, level) in listed.chain(over_groups.iter().flatten()) {
+        factors.entry(var).or_default().entry(*level).or_default();
+    }
+    factors.into_iter().all(|(var, mut levels)| {
+        let value = observed.column(var);
+        for (idx, weight) in weights.iter().enumerate() {
+            let level = Some(value(idx)).filter(|v| is_factor_level(*v));
+            if let Some(found) = level.and_then(|v| levels.get_mut(&(v as i64))) {
+                found.push(if is_one_row { 1.0 } else { *weight });
+            }
+        }
+        let sums = levels.into_values().map(compensated_sum);
+        let mut sums = sums.filter(|sum| *sum != 0.0);
+        let first = sums.next().unwrap_or(0.0);
+        sums.all(|sum| (sum - first).abs() <= 1e-14 * first.abs())
+    })
+}
+
 /// Stata reports zeros, or r(504), for an `over()` group whose weights are all 0.
 fn refuse_weightless<'a>(
     mut weightless: impl Iterator<Item = &'a Vec<i64>>,
@@ -13701,6 +14032,7 @@ fn prepare_multi_eq_sample(
     let mut obs_weights: Vec<f64> = Vec::new();
     let mut obs_over_vals: Vec<Vec<i64>> = Vec::new();
     let (mut n_obs, mut n_left_out) = (0.0, 0.0);
+    let mut posted_sample = vec![false; if opts.post { base_mask.len() } else { 0 }];
     let mut weightless = BTreeSet::new();
 
     for (row, (&in_smp, &in_m)) in model.esample.iter().zip(&base_mask).enumerate() {
@@ -13712,7 +14044,7 @@ fn prepare_multi_eq_sample(
         };
         let mut ok = true;
         for (slot, name) in covariates.iter().enumerate() {
-            let Some(var) = session.dataset().variable(name) else {
+            let Some(var) = session.dataset().variable(plain_name(name)) else {
                 return Err(SessionError::runtime(
                     111,
                     format!("variable {name} not found"),
@@ -13753,6 +14085,10 @@ fn prepare_multi_eq_sample(
         }
         let row_count = if is_fweight { w } else { 1.0 };
         n_obs += row_count;
+        if let Some(stays) = posted_sample.get_mut(row) {
+            let is_zero = w == 0.0 && !is_missing && weights.keeps_zeros;
+            *stays = stays_in_sample(session, opts, &over_vars, row, is_zero);
+        }
         if w == 0.0 {
             if group.is_none() || weights.keeps_zeros && !is_missing {
                 n_left_out += row_count;
@@ -13828,6 +14164,7 @@ fn prepare_multi_eq_sample(
         n_sub,
         over_groups,
         group_obs_indices,
+        posted_sample,
     })
 }
 
@@ -13949,12 +14286,13 @@ impl MarginCell<'_> {
         covariates: &[String],
         env: &HashMap<String, Cov>,
     ) -> bool {
-        let is_fixed = |var: &String| self.fix.iter().any(|(fixed, _)| fixed == var);
+        let is_fixed = listed_covariates(covariates, self.fix, env);
         let has_value = |var: &String| {
             is_fixed(var) || matches!(env.get(var), Some(Cov::Value(_) | Cov::Mix(_)))
         };
         let is_open = |var: &String| {
-            !is_fixed(var) && !matches!(self.deriv, Some((name, Some(_))) if name == var)
+            !self.fix.iter().any(|(fixed, _)| fixed == var)
+                && !matches!(self.deriv, Some((name, Some(_))) if name == var)
         };
         !covariates.is_empty()
             && covariates.iter().all(has_value)
@@ -14145,6 +14483,9 @@ struct RunResults<'a> {
     tables: &'a mut RunTables,
     /// The observations averaged over.
     rows: &'a [usize],
+    /// `e(sample)` with `post`.
+    posted_sample: Vec<bool>,
+    is_balanced: bool,
     /// The tests of contrasts, and `r(L)`.
     contrasts: Option<(Vec<WaldGroup>, StataMatrix)>,
     /// Whether some contrast has an operator.
@@ -14157,15 +14498,42 @@ struct RunResults<'a> {
 }
 
 impl RunResults<'_> {
+    /// Refuse `emptycells(reweight)` where Stata leaves empty cells out of the average over a
+    /// balanced factor. Black-box Stata 19.5: elsewhere the option changes no number.
+    fn check_reweighting(&self) -> Result<(), SessionError> {
+        let columns = &self.model.design.columns;
+        let has_empty = match self.opts.skips_estimability() {
+            true => columns.iter().any(|c| c.components.len() > 1),
+            false => {
+                columns.iter().any(|c| c.is_empty) || self.margins.nonestimable.contains(&true)
+            }
+        };
+        let is_balanced = |(name, words): (&String, &String)| {
+            name.starts_with("atstats") && words.contains("asbalanced")
+        };
+        if self.opts.emptycells() == "reweight"
+            && has_empty
+            && self.r.macros.iter().any(is_balanced)
+        {
+            return Err(SessionError::not_implemented(
+                "margins, emptycells(reweight) with a balanced factor and empty cells",
+            ));
+        }
+        Ok(())
+    }
+
     /// Leave the results in `r()`, print them, and put them in `e()` with `post`. Black-box
     /// StataNow/SE 19.5: what belongs to the table is not posted, nor are the tests that are
     /// adjusted for the survey design: every replay adjusts them.
     fn publish(self, session: &mut StataSession) -> Result<(), SessionError> {
+        self.check_reweighting()?;
         let Self {
             opts,
             model,
             tables,
             rows,
+            posted_sample,
+            is_balanced,
             mut r,
             ..
         } = self;
@@ -14244,7 +14612,7 @@ impl RunResults<'_> {
         let errors = errors.map(|&bad| if bad { ESTIMABILITY_ERROR } else { 0.0 });
         r.set_matrix("error", matrix(row("r1"), columns, errors.collect()));
         if let Some(pairs) = &tables.pairs {
-            r.set_scalar("balanced", StataScalar::from_f64(1.0));
+            r.set_scalar("balanced", StataScalar::from_f64(f64::from(is_balanced)));
             r.set_matrix("b_vs", pairs.b_vs.clone());
             if !opts.nose {
                 r.set_matrix("V_vs", pairs.v_vs.clone());
@@ -14354,12 +14722,11 @@ impl RunResults<'_> {
                 scalars: std::mem::take(&mut posted.scalars),
                 macros: std::mem::take(&mut posted.macros),
                 extra_matrices: std::mem::take(&mut posted.matrices),
-                // Black-box Stata 19.5: contrasts leave `e(sample)` all 0 (`count if e(sample) ==
-                // 0`, so `eststo` does not materialize an `_est_<name>` variable).
-                esample: if is_contrast {
-                    vec![false; session.dataset().n_obs()]
-                } else {
-                    model.esample.clone()
+                // Black-box Stata 19.5: contrasts and comparisons leave `e(sample)` all 0 (`count if
+                // e(sample) == 0`, so `eststo` does not materialize an `_est_<name>` variable).
+                esample: match cmd {
+                    "margins" => posted_sample,
+                    _ => vec![false; session.dataset().n_obs()],
                 },
                 design: FittedDesignSpec {
                     equation: String::new(),
@@ -15329,6 +15696,13 @@ impl MarginsOptions {
         self.function.as_ref().map_or(predictions, |_| 1)
     }
 
+    fn emptycells(&self) -> &'static str {
+        match self.given.contains("emptycells(reweight)") {
+            true => "reweight",
+            false => "strict",
+        }
+    }
+
     /// Black-box Stata 19.5: an `expression()` without `xb()` and `predict()` is always estimable.
     fn skips_estimability(&self) -> bool {
         let function = self.function.as_ref();
@@ -15347,12 +15721,17 @@ impl MarginsOptions {
         self.is_expression && !one_row.used
     }
 
-    /// The design to evaluate at every observation.
-    fn plan_design<'a>(&self, design: &'a FittedDesignSpec) -> Cow<'a, FittedDesignSpec> {
-        match &self.function {
+    /// The design to evaluate at every observation. `fixed` is that of the fixed part.
+    fn plan_design<'a>(
+        &self,
+        design: &'a FittedDesignSpec,
+        fixed: &FittedDesignSpec,
+    ) -> Cow<'a, FittedDesignSpec> {
+        let design = match &self.function {
             Some(function) => Cow::Owned(function.extend(design)),
             None => Cow::Borrowed(design),
-        }
+        };
+        mark_numbers(design, fixed)
     }
 }
 
@@ -15625,7 +16004,7 @@ fn build_at_matrix_and_stats(
                     at_cols.push((String::new(), format_factor_stripe_part(&pref, var)));
                 }
             }
-            None => at_cols.push((String::new(), var.clone())),
+            None => at_cols.push((String::new(), plain_name(var).to_string())),
         }
     }
     let over_stripes = over_group_stripes(over_groups);
@@ -15987,7 +16366,8 @@ fn exec_ordered_margins(
     let beta = &model.b[..k_reg];
     let cuts = &model.b[k_reg..p_total];
 
-    let covariates = referenced_vars(&design);
+    let marked_design = mark_numbers(Cow::Borrowed(&design), &design);
+    let covariates = referenced_vars(&marked_design);
     let ts_terms: Vec<String> = covariates
         .iter()
         .filter(|v| v.contains('.'))
@@ -16200,7 +16580,7 @@ fn exec_ordered_margins(
     let (deriv_kind, dydx_terms): (Option<DerivKind>, Option<Vec<DydxTerm>>) = match &opts.deriv {
         None => (None, None),
         Some((kind, raw_spec)) => {
-            let parsed = parse_dydx(session.dataset(), &design, raw_spec)?;
+            let parsed = parse_dydx(session.dataset(), &marked_design, raw_spec)?;
             if matches!(kind, DerivKind::Eyex | DerivKind::Dyex)
                 && parsed.iter().any(|t| matches!(t, DydxTerm::Factor { .. }))
             {
@@ -16242,34 +16622,18 @@ fn exec_ordered_margins(
     let estimability = if opts.skips_estimability() || !has_factor_term(&design.columns) {
         None
     } else {
-        let mut design_with_const = design.clone();
-        design_with_const.columns.push(FittedColumnSpec {
-            stripe: (String::new(), "_cons".to_string()),
-            components: vec![FittedComponent::Constant],
-            is_base: false,
-            is_empty: false,
-            is_duplicate: false,
-            is_omitted: false,
-            drops_predicted_obs: false,
-            perfect_pred_kept_value: 0.0,
-        });
-        design_with_const.include_constant = true;
+        let design_with_const = estimability_design(model);
         if let Some(ref snap) = model.design.alias_snapshot {
-            crate::estimation::estimability::DesignAliases::compute_from_snapshot(
-                &design_with_const,
-                snap,
-            )
+            DesignAliases::compute_from_snapshot(&design_with_const, snap)
         } else {
-            crate::estimation::estimability::DesignAliases::compute(
-                &design_with_const,
-                session.dataset(),
-                &model.esample,
-            )
+            saved_aliases(&model.design, k_reg + 1).or_else(|| {
+                DesignAliases::compute(&design_with_const, session.dataset(), &model.esample)
+            })
         }
     };
 
     let uses_offset = active_offset.is_some() && target_nooffset.contains(&false);
-    let plan_design = opts.plan_design(&design);
+    let plan_design = opts.plan_design(&design, &design);
     let mut checks = vec![LogCheck::default(); items.len()];
     let mut is_checked = !opts.checks_expression();
     let offset = |k: usize, obs_idx: usize| -> f64 {
@@ -16279,6 +16643,8 @@ fn exec_ordered_margins(
             smp.obs_offsets[obs_idx]
         }
     };
+    // Of the last margin.
+    let mut is_one_row = false;
     for (ci, it) in items.iter().enumerate() {
         if it.is_base && !opts.continuous {
             continue;
@@ -16302,7 +16668,15 @@ fn exec_ordered_margins(
             }
         }
         let shifts = opts.own_predict || opts.nochainrule && target_preds[it.pred_idx].1;
-        let moved = moved_lags(&fixed, &covariates, it.deriv.as_ref(), deriv_terms, shifts);
+        refuse_lags(&fixed, &covariates, &it.fix_levels, it.deriv.as_ref())?;
+        let moved = moved_lags(
+            &fixed,
+            &covariates,
+            &it.fix_levels,
+            it.deriv.as_ref(),
+            deriv_terms,
+            shifts,
+        );
         let one_row = OneRow::of(
             &fixed,
             &covariates,
@@ -16322,9 +16696,14 @@ fn exec_ordered_margins(
         for (fv, lv) in &it.fix_levels {
             fixed.insert(fv.clone(), Cov::Value(*lv as f64));
         }
+        settle_numbers(&mut fixed, &covariates, &it.fix_levels, it.deriv.as_ref());
+        if shifts {
+            refuse_shift(&fixed, it.deriv.as_ref(), None)?;
+        }
         if let Some(function) = &function {
             function.hold_factors(&mut fixed, &it.fix_levels, one_row.used);
         }
+        is_one_row = one_row.used;
         let mut sum = 0.0_f64;
         let mut wsum = 0.0_f64;
         let mut jsum = vec![0.0_f64; p_total];
@@ -16715,7 +17094,7 @@ fn exec_ordered_margins(
     let mut macros = BTreeMap::new();
     macros.insert("cmdline".to_string(), format!("margins {}", rest.trim()));
     macros.insert("title".to_string(), title.clone());
-    macros.insert("emptycells".to_string(), "strict".to_string());
+    macros.insert("emptycells".to_string(), opts.emptycells().to_string());
     macros.insert("expression".to_string(), expression.clone());
     insert_prediction_macros(&mut macros, &predict_labels, &predict_exprs);
     macros.insert("est_cmd".to_string(), model.cmd.clone());
@@ -16753,6 +17132,14 @@ fn exec_ordered_margins(
         margins,
         tables: &mut tables,
         rows: &smp.rows,
+        posted_sample: smp.posted_sample,
+        is_balanced: pwcompare
+            && is_balanced(
+                (&smp.observed, &smp.obs_weights),
+                &cells,
+                &smp.over_groups,
+                is_one_row,
+            ),
         contrasts: contrast_l_matrix.map(|l_matrix| (contrast_wald_groups, l_matrix)),
         has_operators: contrast_operators,
         r,
@@ -16909,7 +17296,8 @@ fn exec_mlogit_margins(
         })
         .collect();
 
-    let covariates = referenced_vars(&eq_design);
+    let marked_design = mark_numbers(Cow::Borrowed(&eq_design), &eq_design);
+    let covariates = referenced_vars(&marked_design);
     let ts_terms: Vec<String> = covariates
         .iter()
         .filter(|v| v.contains('.'))
@@ -17184,7 +17572,7 @@ fn exec_mlogit_margins(
     let (deriv_kind, dydx_terms): (Option<DerivKind>, Option<Vec<DydxTerm>>) = match &opts.deriv {
         None => (None, None),
         Some((kind, raw_spec)) => {
-            let parsed = parse_dydx(session.dataset(), &eq_design, raw_spec)?;
+            let parsed = parse_dydx(session.dataset(), &marked_design, raw_spec)?;
             if matches!(kind, DerivKind::Eyex | DerivKind::Dyex)
                 && parsed.iter().any(|t| matches!(t, DydxTerm::Factor { .. }))
             {
@@ -17308,6 +17696,8 @@ fn exec_mlogit_margins(
         None
     } else if let Some(ref snap) = model.design.alias_snapshot {
         crate::estimation::estimability::DesignAliases::compute_from_snapshot(&eq_design, snap)
+    } else if let Some(saved) = saved_aliases(&model.design, kx) {
+        Some(saved)
     } else {
         let alias_w = crate::estimation::estimability::capture_weights_for_estimation(
             session,
@@ -17323,9 +17713,11 @@ fn exec_mlogit_margins(
         )
     };
 
-    let plan_design = opts.plan_design(&eq_design);
+    let plan_design = opts.plan_design(&eq_design, &eq_design);
     let mut checks = vec![LogCheck::default(); items.len()];
     let mut is_checked = !opts.checks_expression();
+    // Of the last margin.
+    let mut is_one_row = false;
     for (ci, it) in items.iter().enumerate() {
         if it.is_base && !opts.continuous {
             continue;
@@ -17339,8 +17731,18 @@ fn exec_mlogit_margins(
                 fixed.remove(deriv_var);
             }
         }
-        let shifts = opts.own_predict || opts.nochainrule && target_preds[it.pred_idx].1;
-        let moved = moved_lags(&fixed, &covariates, it.deriv.as_ref(), deriv_terms, shifts);
+        // Black-box Stata 19.5: `mlogit` has the derivatives of its probabilities built in.
+        let built_in = !is_mprobit && !target_preds[it.pred_idx].1;
+        let shifts = opts.own_predict || opts.nochainrule && !built_in;
+        refuse_lags(&fixed, &covariates, &it.fix_levels, it.deriv.as_ref())?;
+        let moved = moved_lags(
+            &fixed,
+            &covariates,
+            &it.fix_levels,
+            it.deriv.as_ref(),
+            deriv_terms,
+            shifts,
+        );
         let one_row = OneRow::of(
             &fixed,
             &covariates,
@@ -17363,9 +17765,14 @@ fn exec_mlogit_margins(
         for (fv, lv) in &it.fix_levels {
             fixed.insert(fv.clone(), Cov::Value(*lv as f64));
         }
+        settle_numbers(&mut fixed, &covariates, &it.fix_levels, it.deriv.as_ref());
+        if shifts {
+            refuse_shift(&fixed, it.deriv.as_ref(), None)?;
+        }
         if let Some(function) = &function {
             function.hold_factors(&mut fixed, &it.fix_levels, one_row.used);
         }
+        is_one_row = one_row.used;
         let mut sum = 0.0_f64;
         let mut wsum = 0.0_f64;
         let mut jsum = vec![0.0_f64; p_total];
@@ -17816,7 +18223,7 @@ fn exec_mlogit_margins(
     let mut macros = BTreeMap::new();
     macros.insert("cmdline".to_string(), format!("margins {}", rest.trim()));
     macros.insert("title".to_string(), title.clone());
-    macros.insert("emptycells".to_string(), "strict".to_string());
+    macros.insert("emptycells".to_string(), opts.emptycells().to_string());
     macros.insert("expression".to_string(), expression.clone());
     insert_prediction_macros(&mut macros, &predict_labels, &predict_exprs);
     macros.insert("est_cmd".to_string(), model.cmd.clone());
@@ -17854,6 +18261,14 @@ fn exec_mlogit_margins(
         margins,
         tables: &mut tables,
         rows: &smp.rows,
+        posted_sample: smp.posted_sample,
+        is_balanced: pwcompare
+            && is_balanced(
+                (&smp.observed, &smp.obs_weights),
+                &cells,
+                &smp.over_groups,
+                is_one_row,
+            ),
         contrasts: contrast_l_matrix.map(|l_matrix| (contrast_wald_groups, l_matrix)),
         has_operators: contrast_operators,
         r,
@@ -18020,7 +18435,7 @@ fn resolve_derivatives(
     for term in terms {
         match term {
             DydxTerm::Continuous(x) => {
-                let name = format_dydx_continuous_stripe(x);
+                let name = format_dydx_continuous_stripe(plain_name(x));
                 out.push(Derivative {
                     eq: name.clone(),
                     own: name,
@@ -20264,7 +20679,7 @@ pub fn exec_mfx(session: &mut StataSession, rest: &str) -> Result<(), SessionErr
             | Response::Eq2Probit => {
                 format!("Pr({model_depvar})")
             }
-            Response::ReLogitPr { .. } | Response::ReProbitPr { .. } => {
+            Response::RandomMean | Response::ReLogitPr { .. } | Response::ReProbitPr { .. } => {
                 format!("Pr({model_depvar}=1)")
             }
             Response::PoissonExp | Response::ShiftedExp { .. } => {

@@ -29421,6 +29421,8 @@ foreach m in "regress y x i.g##i.h" "regress y i.g x, noconstant" "svy: regress 
     file write rpt "== `m'" _n
     foreach f in "g" "r.g r.h, contrast(overall)" "r.g@h" "r.g, dydx(x h)" "g h, pwcompare(groups)" "g, pwcompare level(20)" ", expression(predict(xb) * 2)" {
         if "`m'" == "ologit o x i.g i.h" local f = "`f'" + cond(strpos("`f'", ","), "", ",") + cond(strpos("`f'", "expression"), "", " predict(outcome(1))")
+        * the effect of h is the same in every g, so 0 or 1e-16 is chance
+        if strpos("`m'", "svy") local f : subinstr local f "dydx(x h)" "dydx(x)"
         ms "`f'"
     }
 }

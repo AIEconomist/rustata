@@ -5,7 +5,11 @@ use rustata_kernel::session::StataSession;
 use rustata_stata_test::{DiffCase, GoldenStore, run_case_from_env};
 
 fn compare(name: &str, commands: &str, matrices: &str) {
-    let case = DiffCase::new(name, format!("{DATA}{commands}"))
+    compare_with(DATA, name, commands, matrices);
+}
+
+pub(super) fn compare_with(data: &str, name: &str, commands: &str, matrices: &str) {
+    let case = DiffCase::new(name, format!("{data}{commands}"))
         .require_matrices(matrices.split(' '))
         .tolerances(1e-7, 1e-6);
     run_case_from_env(&case, &GoldenStore::workspace_default())
@@ -69,7 +73,7 @@ foreach c in ", esample(used): regress y lnz x" ": regress y x z b n d, vce(clus
 "#;
 
 /// `ready` makes data with three imputations, `state` stores the code and checksums of the layout.
-const DATA: &str = r#"
+pub(super) const DATA: &str = r#"
 clear all
 set seed 2030
 set obs 60
@@ -200,12 +204,28 @@ fn wave2c_m30_refusals() {
         let fit = session.e_returns().get_macro("cmd");
         assert_eq!((rc, columns, fit), (199, 5, Some("regress")), "{command}");
     }
+    // A command of `mi xeq` sees the results of the one before.
+    let xeq = "mi xeq 0: regress x y; generate q = _b[_cons]\nassert q == _b[_cons]";
+    session.run_script(xeq).unwrap();
 }
 
 const SMALL: &str = "set obs 9\ngenerate x = _n if _n > 2\ngenerate y = _n * _n\nmi set wide
 mi register imputed x\nmi set M = 2\nregress y x";
 
-const REFUSED: &str = "mi impute regress x y, add(2)|mi impute mvn x = y, add(2)|mi test x|\
+const REFUSED: &str = "mi impute pmm x y if e(sample), add(1) knn(1)|\
+    mi impute regress x y if y > _b[_cons], add(1)|mi impute chained (regress) x = y if x < _se[x], add(1)|\
+    mi impute pmm x y if y > 0 & e(b)[1, 2] < y, add(1) knn(1)|mi impute regress x y if y < r(table) [1, 1], add(1)|\
+    count if e(sample)\nassert r(N) == 7\nmi impute chained (regress) x = y if max(y, -r(N)) > 7, add(1)|\
+    mi impute mvn x = y, add(1) prior(ridge, df(3))|mi impute poisson x y, add(1)|\
+    mi impute mvn x = y, add(1) by(y)|mi impute chained (regress, omit(y)) x = y, add(1)|\
+    mi impute monotone (regress) x = y, add(1)|mi impute chained (regress) x = y [aw = y], add(1)|\
+    mi impute mvn x = y, add(1) emonly|mi test x|mi predict p|replace _1_x = y if x == .\n\
+    mi impute chained (regress) x = y if x > 3, replace|\
+    mi impute chained (regress) x = y if runiform() < .5, add(1)|\
     mi estimate, saving(f): regress y x|mi estimate (_b[x] * 2): regress y x|mi rename x z|\
     mi convert flongsep f, clear|mi import ice, automatic clear|mi import wide, imputed(y = x)|\
-    mi xeq 1: drop in 5|mi merge 1:1 _n using f";
+    mi xeq 1: drop in 5|mi merge 1:1 _n using f|\
+    replace x = 5 in 1\nmi impute regress x y, add(1) noupdate|mi impute regress x y, add(1)|\
+    assert _1_x == 1 in 1\nclear\nset obs 9\ngenerate y = _n * _n\ngenerate xyz = y if _n > 2\n\
+    generate a = 1\ngenerate b = 1\nmi set wide\nmi register imputed xyz\nscalar xy = 1\n\
+    mi impute chained (regress) xyz = y if xy > 0, add(1)";

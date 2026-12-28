@@ -18,9 +18,8 @@
 //!   diagonal.
 //! - `runiformint()` draws `a + floor(u * 2^k)` with rejection of values `>= b - a + 1`
 //!   (`k = ceil(log2(b - a + 1))`), one `r x c` block per element of `a`, interleaved into the
-//!   result; `rdiscrete()` is Walker's alias method with two uniforms per draw;
-//!   `rbinomial()` with `n * min(p, 1 - p) < 30` inverts the CDF of `min(p, 1 - p)` with one
-//!   uniform per draw (reflecting the count when `p > .5`).
+//!   result; `rdiscrete()` is Walker's alias method with two uniforms per draw; the other
+//!   distributions are in [`random`].
 //! - `minindex(v, k, i, w)` lists the indices of the `k` smallest distinct values (ties
 //!   expanded, missing ignored; `k < 0` means the `|k|` largest) and `w` the `(start, count)`
 //!   of each value's run in `i`.
@@ -546,93 +545,9 @@ pub(super) fn register(
             }
             Ok(rv(Matrix::from_vec(r, k, data)?))
         },
-        "rbinomial" [M::readonly(E::DRAWS_RNG)] => |c| {
-            c.arity(4, 4)?;
-            let r = c.count(0)?;
-            let k = c.count(1)?;
-            let n = c.real(2)?.into_owned();
-            let p = c.real(3)?.into_owned();
-            let draw = |c: &mut Call<'_>, n: Option<f64>, p: Option<f64>| -> MataResult<MataReal> {
-                let (Some(n), Some(p)) = (n, p) else {
-                    return Ok(MataReal::MISSING);
-                };
-                if n < 0.0 || n != n.trunc() || !(0.0..=1.0).contains(&p) {
-                    return Ok(MataReal::MISSING);
-                }
-                if p == 0.0 || n == 0.0 {
-                    return Ok(MataReal::ZERO);
-                }
-                if p == 1.0 {
-                    return Ok(MataReal::new(n));
-                }
-                if n * p.min(1.0 - p) >= 30.0 {
-                    return Err(MataError::NotImplemented(
-                        "rbinomial() with n*min(p, 1-p) >= 30".into(),
-                    ));
-                }
-                // Inversion runs on min(p, 1 - p); the count is reflected for p > .5.
-                let u = uniform(c)?;
-                Ok(MataReal::new(if p > 0.5 {
-                    n - binomial_inverse(n, 1.0 - p, u)
-                } else {
-                    binomial_inverse(n, p, u)
-                }))
-            };
-            blockwise(c, r, k, &n, &p, draw)
-        },
-        "rbeta" [M::readonly(E::DRAWS_RNG)] => |c| {
-            c.arity(4, 4)?;
-            let r = c.count(0)?;
-            let k = c.count(1)?;
-            let a = c.real(2)?.into_owned();
-            let b = c.real(3)?.into_owned();
-            // Black-box Stata 19.5: symmetric polar-normal spare is per-row (shared across `j` in
-            // `0..k`, reset at the start of each row `i` in `0..r`).
-            let (ra, ca) = colon_shape(a.shape(), b.shape())?;
-            let rows = r
-                .checked_mul(ra)
-                .ok_or_else(|| MataError::runtime(3900, "rbeta(): dimension overflow"))?;
-            let cols = k
-                .checked_mul(ca)
-                .ok_or_else(|| MataError::runtime(3900, "rbeta(): dimension overflow"))?;
-            let mut out = crate::value::alloc_filled(rows, cols, MataReal::MISSING)?;
-            for s in 0..ra {
-                for t in 0..ca {
-                    let av = bcast(&a, s, t).value();
-                    let bv = bcast(&b, s, t).value();
-                    for i in 0..r {
-                        let mut polar_spare: Option<f64> = None;
-                        for j in 0..k {
-                            let val = match (av, bv) {
-                                (Some(a), Some(b)) if a > 0.0 && b > 0.0 => {
-                                    MataReal::new(draw_rbeta(c, a, b, &mut polar_spare)?)
-                                }
-                                _ => MataReal::MISSING,
-                            };
-                            out[(i * ra + s) * cols + (j * ca + t)] = val;
-                        }
-                    }
-                }
-            }
-            Ok(rv(Matrix::from_vec(rows, cols, out)?))
-        },
-        "rgamma" [M::readonly(E::DRAWS_RNG)] => |c| {
-            c.arity(4, 4)?;
-            let r = c.count(0)?;
-            let k = c.count(1)?;
-            let a = c.real(2)?.into_owned();
-            let b = c.real(3)?.into_owned();
-            let draw = |c: &mut Call<'_>, a: Option<f64>, b: Option<f64>| -> MataResult<MataReal> {
-                let (Some(a), Some(b)) = (a, b) else {
-                    return Ok(MataReal::MISSING);
-                };
-                if !(a > 0.0 && b > 0.0) {
-                    return Ok(MataReal::MISSING);
-                }
-                Ok(MataReal::new(draw_rgamma(c, a)? * b))
-            };
-            blockwise(c, r, k, &a, &b, draw)
-        },
+        "rbeta" | "rbinomial" | "rcauchy" | "rchi2" | "rexponential" | "rgamma" | "rgeometric"
+        | "rhypergeometric" | "rigaussian" | "rlaplace" | "rlogistic" | "rnbinomial" | "rpareto"
+        | "rpoisson" | "rt" | "rweibull" | "rweibullph" [M::readonly(E::DRAWS_RNG)] => b_random,
         // `uniformseed()` is the older name.
         "rseed" | "uniformseed" [M::readonly(E::DRAWS_RNG.union(E::STATEFUL_RUNTIME))] => |c| {
             c.builtin_arity(0, 1)?;
@@ -1200,16 +1115,16 @@ fn matpowersym(a: &RealMatrix, p: MataReal) -> MataResult<RealMatrix> {
 // Noncentral F
 // ---------------------------------------------------------------------------------------------
 
-fn map4(c: &mut Call<'_>, f: impl Fn(f64, f64, f64, f64) -> f64) -> MataResult<MataValue> {
+pub(super) fn map4(
+    c: &mut Call<'_>,
+    f: impl Fn(f64, f64, f64, f64) -> f64,
+) -> MataResult<MataValue> {
     c.arity(4, 4)?;
     let a = c.real(0)?;
     let b = c.real(1)?;
     let l = c.real(2)?;
     let x = c.real(3)?;
-    let shape = colon_shape(
-        colon_shape(colon_shape(a.shape(), b.shape())?, l.shape())?,
-        x.shape(),
-    )?;
+    let shape = fn_broadcast_shape(&[a.shape(), b.shape(), l.shape(), x.shape()])?;
     let mut out = crate::value::alloc_elements(shape.0, shape.1)?;
     for i in 0..shape.0 {
         for j in 0..shape.1 {
@@ -1446,6 +1361,73 @@ fn uniform(c: &mut Call<'_>) -> MataResult<f64> {
     Ok(u)
 }
 
+impl random::Source for Call<'_> {
+    type Error = MataError;
+
+    fn uniform(&mut self) -> MataResult<f64> {
+        uniform(self)
+    }
+
+    fn normal(&mut self) -> MataResult<f64> {
+        let z = self.host_mut().rng_normal();
+        if z.is_nan() {
+            return Err(unsupported_rng_draw());
+        }
+        Ok(z)
+    }
+}
+
+/// `rgamma(r, c, a, b)` and the like: an `r x c` block for each element of the parameters, in the
+/// order of [`blockwise`].
+fn b_random(c: &mut Call<'_>) -> MataResult<MataValue> {
+    let (least, most) = random::parameters(c.name).unwrap_or_default();
+    c.builtin_arity(least + 2, most + 2)?;
+    let (r, k) = (c.count(0)?, c.count(1)?);
+    let parameters = (2..c.n()).map(|i| Ok(c.real(i)?.into_owned()));
+    let parameters = parameters.collect::<MataResult<Vec<_>>>()?;
+    // Stata takes an axis of 0 for one of 1 (not for the three parameters of Weibull draws) and reads
+    // what is not there: missing for six functions, any number for the others. `rchi2()` is
+    // `rgamma()` with a second parameter.
+    let strict = parameters.len() == 3 && c.name != "rhypergeometric";
+    let axis = |of: fn(&RealMatrix) -> usize| {
+        let least = usize::from(parameters.is_empty() || c.name == "rchi2");
+        let most = parameters.iter().map(of).fold(least, usize::max);
+        let fits = |n| n == most || n == 1 || (n == 0 && most == 1 && !strict);
+        let shape = parameters.iter().map(of).all(fits).then_some(most);
+        shape.ok_or_else(|| conformability("nonconformable arguments"))
+    };
+    let shape = (axis(RealMatrix::rows)?, axis(RealMatrix::cols)?);
+    let nothing = shape.0 * shape.1 > 0 && parameters.iter().any(RealMatrix::is_empty);
+    let missing = "rbeta rbinomial rchi2 rgamma rhypergeometric rnbinomial";
+    if nothing && !missing.split(' ').any(|name| name == c.name) {
+        let what = format!("{} of a parameter without elements", c.what());
+        return Err(MataError::NotImplemented(what));
+    }
+    let too_large = || MataError::runtime(3900, "random draw: out of memory");
+    let rows = r.checked_mul(shape.0).ok_or_else(too_large)?;
+    let cols = k.checked_mul(shape.1).ok_or_else(too_large)?;
+    let mut out = crate::value::alloc_filled(rows, cols, MataReal::MISSING)?;
+    let mut block = crate::value::alloc_filled(r, k, f64::NAN)?;
+    // The two functions for which the end of a row matters, see `random::fill()`.
+    let by_row = matches!(c.name, "rbeta" | "rnbinomial");
+    let width = if by_row { k } else { r * k }.max(1);
+    for (s, t) in (0..shape.0).flat_map(|s| (0..shape.1).map(move |t| (s, t))) {
+        let value = |p: &RealMatrix| match p.len() {
+            0 => f64::NAN,
+            _ => bcast(p, s, t).value().unwrap_or(f64::NAN),
+        };
+        let values: Vec<f64> = parameters.iter().map(value).collect();
+        for row in block.chunks_mut(width) {
+            random::fill(c.name, &values, row, c)?;
+        }
+        for (at, &x) in block.iter().enumerate() {
+            let (i, j) = (at / k, at % k);
+            out[(i * shape.0 + s) * cols + (j * shape.1 + t)] = MataReal::new(x);
+        }
+    }
+    Ok(rv(Matrix::from_vec(rows, cols, out)?))
+}
+
 /// `order(runiform(n, 1), 1)` as 0-based row numbers.
 fn unorder(c: &mut Call<'_>, n: usize) -> MataResult<Vec<usize>> {
     let mut u = crate::value::alloc_elements(1, n)?;
@@ -1455,6 +1437,7 @@ fn unorder(c: &mut Call<'_>, n: usize) -> MataResult<Vec<usize>> {
     let mut perm = crate::value::alloc_elements(1, n)?;
     perm.extend(0..n);
     perm.sort_unstable_by(|&a, &b| u[a].total_cmp(&u[b]).then(a.cmp(&b)));
+    c.host_mut().sort_numbers(n, false)?;
     Ok(perm)
 }
 
@@ -1510,323 +1493,6 @@ fn alias_table(p: &[f64]) -> (Vec<f64>, Vec<usize>) {
         }
     }
     (prob, alias)
-}
-
-/// Inversion of the binomial CDF at `u`.
-fn binomial_inverse(n: f64, p: f64, u: f64) -> f64 {
-    let q = 1.0 - p;
-    let s = p / q;
-    let a = (n + 1.0) * s;
-    let mut f = q.powf(n);
-    let mut u = u;
-    let mut ix = 0.0;
-    while u > f {
-        u -= f;
-        ix += 1.0;
-        if ix > n {
-            return n;
-        }
-        f *= a / ix - s;
-    }
-    ix
-}
-
-/// Beta(`a`, `b`) variate draw matching Stata's published generator selection on the `mt64` stream:
-/// - `a == 1 && b == 1`: `U`
-/// - `a == 1 && b == 2`: `min(U1, U2)` (and `a == 2 && b == 1`: `max(U1, U2)`)
-/// - `a == 1`: `1 - U^(1/b)` (and `b == 1`: `U^(1/a)`)
-/// - `a < 1 && b < 1`: Jöhnk (1964)
-/// - `min(a, b) < 1 < max(a, b)`: Atkinson & Whittaker (1976)
-/// - `a == b > 1`: polar normal-envelope rejection (Ulrich/Devroye, sharing polar spare across call)
-/// - `a > 1 && b > 1 && a != b`: Schmeiser & Babu (1980) B4PE
-fn draw_rbeta(c: &mut Call<'_>, a: f64, b: f64, polar_spare: &mut Option<f64>) -> MataResult<f64> {
-    if a == 1.0 && b == 1.0 {
-        return uniform(c);
-    }
-    if a == 1.0 && b == 2.0 {
-        let u1 = uniform(c)?;
-        let u2 = uniform(c)?;
-        return Ok(u1.min(u2));
-    }
-    if a == 2.0 && b == 1.0 {
-        let u1 = uniform(c)?;
-        let u2 = uniform(c)?;
-        return Ok(u1.max(u2));
-    }
-    if a == 1.0 {
-        let u = uniform(c)?;
-        return Ok(1.0 - u.powf(1.0 / b));
-    }
-    if b == 1.0 {
-        let u = uniform(c)?;
-        return Ok(u.powf(1.0 / a));
-    }
-    if a == b && a > 1.0 {
-        let two_a_m1 = 2.0 * a - 1.0;
-        let two_a_m2 = 2.0 * a - 2.0;
-        let scale = two_a_m1.sqrt();
-        loop {
-            let z = if let Some(spare) = polar_spare.take() {
-                spare
-            } else {
-                loop {
-                    let v1 = 2.0 * uniform(c)? - 1.0;
-                    let v2 = 2.0 * uniform(c)? - 1.0;
-                    let s = v1 * v1 + v2 * v2;
-                    if s > 0.0 && s < 1.0 {
-                        let f = (-2.0 * s.ln() / s).sqrt();
-                        *polar_spare = Some(v2 * f);
-                        break v1 * f;
-                    }
-                }
-            };
-            let z2 = z * z;
-            if z2 >= two_a_m1 {
-                continue;
-            }
-            let u = uniform(c)?;
-            let lr = (a - 1.0) * ((two_a_m1 - z2) / two_a_m2).ln() + 0.5 * (z2 - 1.0);
-            if u.ln() <= lr {
-                return Ok(0.5 + 0.5 * z / scale);
-            }
-        }
-    }
-    if a < 1.0 && b < 1.0 {
-        loop {
-            let u1 = uniform(c)?;
-            let u2 = uniform(c)?;
-            let x = u1.powf(1.0 / a);
-            let y = u2.powf(1.0 / b);
-            let s = x + y;
-            if s <= 1.0 && s > 0.0 {
-                return Ok(x / s);
-            }
-        }
-    }
-    if a < 1.0 || b < 1.0 {
-        let swapped = a > b;
-        let (p, q) = if swapped { (b, a) } else { (a, b) };
-        let t = (1.0 - p) / (q + 1.0 - p);
-        let r = q * t / (q * t + p * (1.0 - t).powf(q));
-        let p_inv = 1.0 / p;
-        let q_inv = 1.0 / q;
-        loop {
-            let u1 = uniform(c)?;
-            let u2 = uniform(c)?;
-            let x = if u1 <= r {
-                let x = t * (u1 / r).powf(p_inv);
-                if u2.ln() <= (q - 1.0) * (1.0 - x).ln() {
-                    x
-                } else {
-                    continue;
-                }
-            } else {
-                let x = 1.0 - (1.0 - t) * ((1.0 - u1) / (1.0 - r)).powf(q_inv);
-                if u2.ln() <= (p - 1.0) * (x / t).ln() {
-                    x
-                } else {
-                    continue;
-                }
-            };
-            return Ok(if swapped { 1.0 - x } else { x });
-        }
-    }
-    // Both a > 1 and b > 1: Schmeiser & Babu (1980) B4PE.
-    let p3 = a - 1.0;
-    let q3 = b - 1.0;
-    let r = p3 + q3;
-    let x3 = p3 / r;
-    let d = if r > 1.0 {
-        (p3 * q3 / (r - 1.0)).sqrt() / r
-    } else {
-        0.0
-    };
-    let x2 = if r > 1.0 { (x3 - d).max(0.0) } else { 0.0 };
-    let x4 = if r > 1.0 { (x3 + d).min(1.0) } else { 1.0 };
-    let ln_f = |x: f64| -> f64 { p3 * (x / x3).ln() + q3 * ((1.0 - x) / (1.0 - x3)).ln() };
-    let f_val = |x: f64| -> f64 {
-        if x <= 0.0 || x >= 1.0 {
-            0.0
-        } else {
-            ln_f(x).exp()
-        }
-    };
-    let f2 = f_val(x2);
-    let f4 = f_val(x4);
-    let lam2 = if x2 > 0.0 {
-        p3 / x2 - q3 / (1.0 - x2)
-    } else {
-        0.0
-    };
-    let lam4 = if x4 < 1.0 {
-        q3 / (1.0 - x4) - p3 / x4
-    } else {
-        0.0
-    };
-    let x1 = if x2 > 0.0 && lam2 > 0.0 {
-        (x2 - 1.0 / lam2).max(0.0)
-    } else {
-        0.0
-    };
-    let x5 = if x4 < 1.0 && lam4 > 0.0 {
-        (x4 + 1.0 / lam4).min(1.0)
-    } else {
-        1.0
-    };
-    let f1 = f_val(x1);
-    let f5 = f_val(x5);
-    let lam1 = if x1 > 0.0 {
-        p3 / x1 - q3 / (1.0 - x1)
-    } else {
-        0.0
-    };
-    let lam5 = if x5 < 1.0 {
-        q3 / (1.0 - x5) - p3 / x5
-    } else {
-        0.0
-    };
-
-    let p1 = f2 * (x3 - x2);
-    let p2 = p1 + f4 * (x4 - x3);
-    let p3_ = p2 + f1 * (x2 - x1);
-    let p4 = p3_ + f5 * (x5 - x4);
-    let p5 = p4 + (1.0 - f2) * (x3 - x2);
-    let p6 = p5 + (1.0 - f4) * (x4 - x3);
-    let p7 = p6 + 0.5 * (f2 - f1) * (x2 - x1);
-    let p8 = p7 + 0.5 * (f4 - f5) * (x5 - x4);
-    let p9 = p8
-        + if x1 > 0.0 && lam1 > 0.0 {
-            f1 / lam1
-        } else {
-            0.0
-        };
-    let p10 = p9
-        + if x5 < 1.0 && lam5 > 0.0 {
-            f5 / lam5
-        } else {
-            0.0
-        };
-
-    loop {
-        let u = uniform(c)? * p10;
-        if u <= p1 {
-            return Ok(x2 + u / f2);
-        }
-        if u <= p2 {
-            return Ok(x3 + (u - p1) / f4);
-        }
-        if u <= p3_ {
-            return Ok(x1 + (u - p2) / f1);
-        }
-        if u <= p4 {
-            return Ok(x4 + (u - p3_) / f5);
-        }
-        let w = uniform(c)?;
-        if u <= p5 {
-            let v = (u - p4) / (p5 - p4);
-            let x = x2 + (x3 - x2) * w;
-            let y = f2 + (1.0 - f2) * v;
-            if y <= f2 + (1.0 - f2) * w || y.ln() <= ln_f(x) {
-                return Ok(x);
-            }
-        } else if u <= p6 {
-            let v = (u - p5) / (p6 - p5);
-            let x = x3 + (x4 - x3) * w;
-            let y = f4 + (1.0 - f4) * v;
-            if y <= 1.0 - (1.0 - f4) * w || y.ln() <= ln_f(x) {
-                return Ok(x);
-            }
-        } else if u <= p7 {
-            let mut v = (u - p6) / (p7 - p6);
-            let mut w2 = w;
-            if w2 > v {
-                std::mem::swap(&mut v, &mut w2);
-            }
-            let x = x1 + (x2 - x1) * v;
-            let y = f1 + (f2 - f1) * w2;
-            if y.ln() <= ln_f(x) {
-                return Ok(x);
-            }
-        } else if u <= p8 {
-            let mut v = (u - p7) / (p8 - p7);
-            let mut w2 = w;
-            if w2 > v {
-                std::mem::swap(&mut v, &mut w2);
-            }
-            let x = x5 - (x5 - x4) * v;
-            let y = f5 + (f4 - f5) * w2;
-            if y.ln() <= ln_f(x) {
-                return Ok(x);
-            }
-        } else if u <= p9 {
-            let v = (u - p8) / (p9 - p8);
-            let x = x1 + v.ln() / lam1;
-            if x <= 0.0 {
-                continue;
-            }
-            if (w * f1 * v).ln() <= ln_f(x) {
-                return Ok(x);
-            }
-        } else {
-            let v = (u - p9) / (p10 - p9);
-            let x = x5 - v.ln() / lam5;
-            if x >= 1.0 {
-                continue;
-            }
-            if (w * f5 * v).ln() <= ln_f(x) {
-                return Ok(x);
-            }
-        }
-    }
-}
-
-/// Standard Gamma(`a`, 1) variate draw (`a > 0`): exponential for `a == 1`, Ahrens-Dieter GS for
-/// `a < 1`, and Marsaglia-Tsang (2000) for `a > 1`.
-fn draw_rgamma(c: &mut Call<'_>, a: f64) -> MataResult<f64> {
-    if a == 1.0 {
-        let u = uniform(c)?;
-        return Ok(-u.ln());
-    }
-    if a < 1.0 {
-        // Ahrens & Dieter (1974) GS.
-        let b = (std::f64::consts::E + a) / std::f64::consts::E;
-        loop {
-            let p = b * uniform(c)?;
-            let u2 = uniform(c)?;
-            if p <= 1.0 {
-                let x = p.powf(1.0 / a);
-                if u2 <= (-x).exp() {
-                    return Ok(x);
-                }
-            } else {
-                let x = -((b - p) / a).ln();
-                if u2 <= x.powf(a - 1.0) {
-                    return Ok(x);
-                }
-            }
-        }
-    }
-    // Marsaglia & Tsang (2000).
-    let d = a - 1.0 / 3.0;
-    let k = 1.0 / (9.0 * d).sqrt();
-    loop {
-        let z = c.host_mut().rng_normal();
-        if !z.is_finite() {
-            return Err(MataError::NotImplemented(
-                "rgamma() requires an mt64 RNG state".into(),
-            ));
-        }
-        let v = 1.0 + k * z;
-        if v <= 0.0 {
-            continue;
-        }
-        let v3 = v * v * v;
-        let u = uniform(c)?;
-        let z2 = z * z;
-        if u < 1.0 - 0.0331 * z2 * z2 || u.ln() < 0.5 * z2 + d * (1.0 - v3 + v3.ln()) {
-            return Ok(d * v3);
-        }
-    }
 }
 
 // ---------------------------------------------------------------------------------------------

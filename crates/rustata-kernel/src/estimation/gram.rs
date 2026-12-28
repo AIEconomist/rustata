@@ -32,7 +32,7 @@ use faer::linalg::solvers::{FullPivLu, Solve, SolveLstsq};
 use faer::{Accum, Mat, MatRef, Par};
 
 use crate::estimation::design_column::{DesignColumn, for_each_listed, write_centered};
-use crate::parallel::CHUNK_SIZE;
+use crate::parallel::{CHUNK_SIZE, for_each_task};
 #[cfg(not(target_arch = "wasm32"))]
 use crate::parallel::{PARALLEL_OLS_ROW_THRESHOLD, try_run_in_pool};
 use crate::session::{CancelToken, SessionError};
@@ -51,9 +51,29 @@ const GRAM_MIN_ROWS_FAST_PATH: usize = 256;
 /// from Gram without running a zero-alloc residual pass (avoids cancellation on near-exact fits).
 pub(crate) const GRAM_RSS_MIN_SHARE: f64 = 0.05;
 
-/// Relative residual norm tolerance for `regress` / `rreg` pivoted collinearity sweep (`1e-6`,
-/// matching `ols_direct::COLLINEARITY_REL_NORM_TOL`).
-pub(crate) const PIVOTED_COLLINEAR_REL_NORM_TOL: f64 = 1e-6;
+/// How `regress` and `rreg` look for collinear regressors.
+#[derive(Clone, Copy, PartialEq)]
+pub(crate) enum RegressScreen {
+    /// The largest sum of squares left first.
+    BySize,
+    /// In the order of `screen_class`: any term has a factor-variable operator (`c.` alone, `L.` and
+    /// `D.` do not count).
+    ByClass,
+    /// None of them is, in a screen without the constant.
+    Passed,
+}
+
+impl RegressScreen {
+    /// Largest share of its norm that an omitted regressor has left. Black-box Stata 19.5: `1e-9` of
+    /// the sum of squares, but `1e-8` with a factor-variable operator, whatever the `vce()`.
+    pub(crate) fn tol(self) -> f64 {
+        match self {
+            Self::ByClass => 1e-4,
+            Self::BySize => 1e-9_f64.sqrt(),
+            Self::Passed => 1e-7,
+        }
+    }
+}
 
 /// Target L2-resident tile row count inside each `CHUNK_SIZE` chunk for wide `faer` SYRK.
 const GRAM_TILE_MAX_ROWS: usize = 2_048;
@@ -1866,11 +1886,10 @@ fn try_gram_ols_pivoted(
     }
 
     let tol_sq = rel_norm_tol * rel_norm_tol;
-    // Wide guard band around `tol_sq`: if any column's squared relative residual falls inside
-    // `[tol_sq * 1e-2, tol_sq * 1e6]` (i.e. `rem_norm / orig_norm` between `0.1 * tol` and `1000 * tol`,
-    // which for `tol = 1e-6` is `[1e-7, 1e-3]`), upgrade to TSQR for full Householder precision!
+    // Wide guard band around `tol_sq`: if any column's squared relative residual falls inside it,
+    // upgrade to TSQR for full Householder precision!
     let guard_lo_sq = tol_sq * 1e-2;
-    let guard_hi_sq = (tol_sq * 1e6).max(1e-6);
+    let guard_hi_sq = 1e-6;
 
     let mut piv_order: Vec<usize> = Vec::with_capacity(active.len());
     // Pivoted Cholesky factor `R` stored as rows `r_rows[k][slot]` for `k = 0..piv_order.len()`,
@@ -2257,7 +2276,7 @@ fn extract_augmented_sub_gram(
 
 /// Exact sequential (left-to-right) double-reorthogonalized MGS on a tiny `r_rows × m` matrix
 /// `r_mat`, matching Stata `_rmcoll` collinearity screening for OLS with factor/interaction terms.
-fn sequential_ols_mgs_on_small_matrix(
+pub(crate) fn sequential_ols_mgs_on_small_matrix(
     r_mat: &Mat<f64>,
     candidates: &[usize],
     rel_norm_tol: f64,
@@ -2311,14 +2330,69 @@ pub(crate) fn solve_ols_pivoted(
     threads: usize,
     cancel: &CancelToken,
 ) -> Result<OlsPivotedSolution, SessionError> {
+    let screen = RegressScreen::BySize;
     solve_ols_ordered(
-        candidates, x_cols, y, weights, centered, false, threads, cancel,
+        candidates, x_cols, y, weights, centered, screen, threads, cancel,
     )
 }
 
-/// Unified streaming OLS solver supporting either max-norm pivoted collinearity screening
-/// (`sequential = false`, Stata plain continuous `regress`) or left-to-right sequential screening
-/// (`sequential = true`, Stata `regress` when RHS contains factor or interaction terms).
+/// [`solve_ols_ordered`], where `class` gives the place of each column for
+/// [`RegressScreen::ByClass`] (ties in list order).
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn solve_ols_by_class<'a, C: DesignColumn<'a>>(
+    candidates: &[usize],
+    x_cols: &[C],
+    y: &'a [f64],
+    weights: Option<&[f64]>,
+    centered: bool,
+    screen: RegressScreen,
+    class: impl Fn(usize) -> usize,
+    threads: usize,
+    cancel: &CancelToken,
+) -> Result<OlsPivotedSolution, SessionError> {
+    let mut order: Vec<usize> = (0..x_cols.len()).collect();
+    if screen == RegressScreen::ByClass {
+        order.sort_by_key(|&slot| class(candidates[slot]));
+    }
+    if order.is_sorted() {
+        return solve_ols_ordered(
+            candidates, x_cols, y, weights, centered, screen, threads, cancel,
+        );
+    }
+    let sorted: Vec<usize> = order.iter().map(|&slot| candidates[slot]).collect();
+    let cols: Vec<C> = order.iter().map(|&slot| x_cols[slot]).collect();
+    let sol = solve_ols_ordered(
+        &sorted, &cols, y, weights, centered, screen, threads, cancel,
+    )?;
+
+    // Back to the slots of the caller.
+    let mut kept: Vec<(usize, usize)> = (sol.kept_slots.iter().enumerate())
+        .map(|(at, &slot)| (order[slot], at))
+        .collect();
+    kept.sort_unstable();
+    let by_slot = |values: &[f64]| {
+        let mut out = vec![0.0; values.len()];
+        for (&slot, &value) in order.iter().zip(values) {
+            out[slot] = value;
+        }
+        out
+    };
+    Ok(OlsPivotedSolution {
+        kept_slots: kept.iter().map(|k| k.0).collect(),
+        b: kept.iter().map(|k| sol.b[k.1]).collect(),
+        xtx_inv: Mat::from_fn(kept.len(), kept.len(), |i, j| {
+            sol.xtx_inv[(kept[i].1, kept[j].1)]
+        }),
+        x_means: by_slot(&sol.x_means),
+        x_pivots: by_slot(&sol.x_pivots),
+        x_shifted_means: by_slot(&sol.x_shifted_means),
+        x_centered_sq_norms: by_slot(&sol.x_centered_sq_norms),
+        ..sol
+    })
+}
+
+/// Unified streaming OLS solver with max-norm pivoted collinearity screening
+/// ([`RegressScreen::BySize`]) or left-to-right sequential screening (the others).
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn solve_ols_ordered<'a, C: DesignColumn<'a>>(
     candidates: &[usize],
@@ -2326,10 +2400,11 @@ pub(crate) fn solve_ols_ordered<'a, C: DesignColumn<'a>>(
     y: &'a [f64],
     weights: Option<&[f64]>,
     centered: bool,
-    sequential: bool,
+    screen: RegressScreen,
     threads: usize,
     cancel: &CancelToken,
 ) -> Result<OlsPivotedSolution, SessionError> {
+    let (tol, sequential) = (screen.tol(), screen == RegressScreen::ByClass);
     let m = x_cols.len();
     debug_assert_eq!(candidates.len(), m);
 
@@ -2380,13 +2455,8 @@ pub(crate) fn solve_ols_ordered<'a, C: DesignColumn<'a>>(
         let n_rows = y.len();
         if valid_slots.len() == m {
             if n_rows >= GRAM_MIN_ROWS_FAST_PATH
-                && let Some((kept_slots, dropped, b, xtx_inv, rss_gram)) = try_gram_ols_pivoted(
-                    candidates,
-                    &cg.gram,
-                    &cg.max_abs_dev,
-                    PIVOTED_COLLINEAR_REL_NORM_TOL,
-                    sequential,
-                )
+                && let Some((kept_slots, dropped, b, xtx_inv, rss_gram)) =
+                    try_gram_ols_pivoted(candidates, &cg.gram, &cg.max_abs_dev, tol, sequential)
             {
                 return Ok(OlsPivotedSolution {
                     kept_slots,
@@ -2417,13 +2487,9 @@ pub(crate) fn solve_ols_ordered<'a, C: DesignColumn<'a>>(
                 cancel,
             )?;
             let (kept_slots, dropped) = if sequential {
-                sequential_ols_mgs_on_small_matrix(
-                    &r_all,
-                    candidates,
-                    PIVOTED_COLLINEAR_REL_NORM_TOL,
-                )
+                sequential_ols_mgs_on_small_matrix(&r_all, candidates, tol)
             } else {
-                pivoted_mgs_on_small_matrix(&r_all, candidates, PIVOTED_COLLINEAR_REL_NORM_TOL)
+                pivoted_mgs_on_small_matrix(&r_all, candidates, tol)
             };
             let (b, xtx_inv) = solve_small_tsqr_lstsq(&r_all, &kept_slots, m);
             return Ok(OlsPivotedSolution {
@@ -2453,13 +2519,8 @@ pub(crate) fn solve_ols_ordered<'a, C: DesignColumn<'a>>(
         sub_max_abs.push(cg.max_abs_dev[m]);
 
         if n_rows >= GRAM_MIN_ROWS_FAST_PATH
-            && let Some((sub_kept, _sub_dropped, b, xtx_inv, rss_gram)) = try_gram_ols_pivoted(
-                &sub_candidates,
-                &sub_gram,
-                &sub_max_abs,
-                PIVOTED_COLLINEAR_REL_NORM_TOL,
-                sequential,
-            )
+            && let Some((sub_kept, _sub_dropped, b, xtx_inv, rss_gram)) =
+                try_gram_ols_pivoted(&sub_candidates, &sub_gram, &sub_max_abs, tol, sequential)
         {
             let kept_slots: Vec<usize> = sub_kept.into_iter().map(|s| valid_slots[s]).collect();
             let dropped: Vec<usize> = (0..m)
@@ -2506,13 +2567,9 @@ pub(crate) fn solve_ols_ordered<'a, C: DesignColumn<'a>>(
             cancel,
         )?;
         let (sub_kept, _sub_dropped) = if sequential {
-            sequential_ols_mgs_on_small_matrix(
-                &r_all,
-                &sub_candidates,
-                PIVOTED_COLLINEAR_REL_NORM_TOL,
-            )
+            sequential_ols_mgs_on_small_matrix(&r_all, &sub_candidates, tol)
         } else {
-            pivoted_mgs_on_small_matrix(&r_all, &sub_candidates, PIVOTED_COLLINEAR_REL_NORM_TOL)
+            pivoted_mgs_on_small_matrix(&r_all, &sub_candidates, tol)
         };
         let (b, xtx_inv) = solve_small_tsqr_lstsq(&r_all, &sub_kept, mv);
         let kept_slots: Vec<usize> = sub_kept.into_iter().map(|s| valid_slots[s]).collect();
@@ -2569,13 +2626,8 @@ pub(crate) fn solve_ols_ordered<'a, C: DesignColumn<'a>>(
         let n_rows = y.len();
         if valid_slots.len() == m {
             if n_rows >= GRAM_MIN_ROWS_FAST_PATH
-                && let Some((kept_slots, dropped, b, xtx_inv, rss_gram)) = try_gram_ols_pivoted(
-                    candidates,
-                    &ug.gram,
-                    &ug.max_abs,
-                    PIVOTED_COLLINEAR_REL_NORM_TOL,
-                    sequential,
-                )
+                && let Some((kept_slots, dropped, b, xtx_inv, rss_gram)) =
+                    try_gram_ols_pivoted(candidates, &ug.gram, &ug.max_abs, tol, sequential)
             {
                 return Ok(OlsPivotedSolution {
                     kept_slots,
@@ -2597,13 +2649,9 @@ pub(crate) fn solve_ols_ordered<'a, C: DesignColumn<'a>>(
 
             let r_all = chunked_tsqr_factor(&aug_cols, None, None, None, weights, threads, cancel)?;
             let (kept_slots, dropped) = if sequential {
-                sequential_ols_mgs_on_small_matrix(
-                    &r_all,
-                    candidates,
-                    PIVOTED_COLLINEAR_REL_NORM_TOL,
-                )
+                sequential_ols_mgs_on_small_matrix(&r_all, candidates, tol)
             } else {
-                pivoted_mgs_on_small_matrix(&r_all, candidates, PIVOTED_COLLINEAR_REL_NORM_TOL)
+                pivoted_mgs_on_small_matrix(&r_all, candidates, tol)
             };
             let (b, xtx_inv) = solve_small_tsqr_lstsq(&r_all, &kept_slots, m);
             return Ok(OlsPivotedSolution {
@@ -2631,13 +2679,8 @@ pub(crate) fn solve_ols_ordered<'a, C: DesignColumn<'a>>(
         sub_max_abs.push(ug.max_abs[m]);
 
         if n_rows >= GRAM_MIN_ROWS_FAST_PATH
-            && let Some((sub_kept, _sub_dropped, b, xtx_inv, rss_gram)) = try_gram_ols_pivoted(
-                &sub_candidates,
-                &sub_gram,
-                &sub_max_abs,
-                PIVOTED_COLLINEAR_REL_NORM_TOL,
-                sequential,
-            )
+            && let Some((sub_kept, _sub_dropped, b, xtx_inv, rss_gram)) =
+                try_gram_ols_pivoted(&sub_candidates, &sub_gram, &sub_max_abs, tol, sequential)
         {
             let kept_slots: Vec<usize> = sub_kept.into_iter().map(|s| valid_slots[s]).collect();
             let dropped: Vec<usize> = (0..m)
@@ -2670,13 +2713,9 @@ pub(crate) fn solve_ols_ordered<'a, C: DesignColumn<'a>>(
 
         let r_all = chunked_tsqr_factor(&sub_aug_cols, None, None, None, weights, threads, cancel)?;
         let (sub_kept, _sub_dropped) = if sequential {
-            sequential_ols_mgs_on_small_matrix(
-                &r_all,
-                &sub_candidates,
-                PIVOTED_COLLINEAR_REL_NORM_TOL,
-            )
+            sequential_ols_mgs_on_small_matrix(&r_all, &sub_candidates, tol)
         } else {
-            pivoted_mgs_on_small_matrix(&r_all, &sub_candidates, PIVOTED_COLLINEAR_REL_NORM_TOL)
+            pivoted_mgs_on_small_matrix(&r_all, &sub_candidates, tol)
         };
         let (b, xtx_inv) = solve_small_tsqr_lstsq(&r_all, &sub_kept, mv);
         let kept_slots: Vec<usize> = sub_kept.into_iter().map(|s| valid_slots[s]).collect();
@@ -2840,13 +2879,259 @@ fn sequential_mgs_on_small_matrix(r_mat: &Mat<f64>, orig_sq: &[f64], sq_tol: f64
     kept
 }
 
+/// Columns taken largest first: see [`sweep_largest_first`].
+pub(crate) struct LargestFirst {
+    /// The columns, in the order in which they were taken.
+    pub(crate) order: Vec<usize>,
+    /// Row-major triangle: column `order[q]` is the sum of `r[t * k + q]` times basis vector `t`.
+    r: Vec<f64>,
+    /// The smallest share of its own sum of squares that a column had left when it was taken.
+    pub(crate) least_share: f64,
+    /// Whether another column had as much left as one that was taken, up to rounding.
+    pub(crate) tied: bool,
+}
+
+/// Takes the column with the largest sum of squares left, removes it from the others, and so on,
+/// until at most `share` of the largest is left. Near ties go to the earlier column. The sum of
+/// squares `constant` of a constant counts for the largest. Black-box Stata 19.5: if the constant
+/// itself is too small beside the columns, the column taken last goes with it.
+///
+/// The cross products decide as long as more than a millionth of a column is left. What is left of
+/// the others comes from the data.
+pub(crate) fn sweep_largest_first(
+    cols: &[&[f64]],
+    weights: Option<&[f64]>,
+    constant: f64,
+    share: f64,
+    threads: usize,
+    cancel: &CancelToken,
+) -> Result<LargestFirst, SessionError> {
+    const SAFE_SHARE: f64 = 1e-6;
+    let m = cols.len();
+    let mut gram = stream_uncentered_gram(cols, None, weights, threads, cancel)?.gram;
+    let first: Vec<f64> = (0..m).map(|j| gram[j * m + j]).collect();
+    let least = share * first.iter().copied().fold(constant, f64::max);
+    let mut tied = false;
+    let mut largest = |left: &[f64]| {
+        let mut pick = 0;
+        for at in 1..left.len() {
+            if left[at] > left[pick] * (1.0 + 1e-10) {
+                pick = at;
+            }
+        }
+        let near = left.iter().filter(|&&l| l > left[pick] * (1.0 - 1e-5));
+        tied |= left[pick] > least && near.count() > 1;
+        pick
+    };
+    let mut waiting: Vec<usize> = (0..m).collect();
+    let mut order: Vec<usize> = Vec::new();
+    // The rows of the triangle, by the number of the column.
+    let mut rows: Vec<Vec<f64>> = Vec::new();
+    let mut least_share = 1.0f64;
+    while !waiting.is_empty() {
+        let left: Vec<f64> = waiting.iter().map(|&j| gram[j * m + j]).collect();
+        let pick = largest(&left);
+        let (p, d) = (waiting[pick], left[pick]);
+        if d.is_nan() || d <= least.max(SAFE_SHARE * first[p]) {
+            break;
+        }
+        waiting.remove(pick);
+        let row: Vec<f64> = gram[p * m..(p + 1) * m]
+            .iter()
+            .map(|v| v / d.sqrt())
+            .collect();
+        for &j in waiting.iter().filter(|&&j| row[j] != 0.0) {
+            add_scaled(&mut gram[j * m..(j + 1) * m], -row[j], &row);
+        }
+        order.push(p);
+        rows.push(row);
+        least_share = least_share.min(d / first[p]);
+    }
+
+    let mut rest: Vec<Vec<f64>> = Vec::new();
+    if !waiting.is_empty() {
+        // What is left of column `j`, and the further shares of the rows in it. None if that is
+        // too little to take the column.
+        let clear = |j: usize| -> Option<(Vec<f64>, Vec<f64>)> {
+            let mut rest = cols[j].to_vec();
+            let weight = |i: usize| weights.map_or(1.0, |w| w[i]);
+            // Once by the cross products, and once more for what their rounding has left.
+            let mut b: Vec<f64> = rows.iter().map(|row| row[j]).collect();
+            let mut further = Vec::new();
+            for again in [false, true] {
+                if again {
+                    let ss = |(i, e): (usize, &f64)| weight(i) * e * e;
+                    if rest.iter().enumerate().map(ss).sum::<f64>() <= least {
+                        return None;
+                    }
+                    for (q, &p) in order.iter().enumerate() {
+                        let terms = cols[p].iter().zip(&rest).enumerate();
+                        b[q] = terms.map(|(i, (x, e))| weight(i) * x * e).sum();
+                        for t in 0..q {
+                            b[q] -= rows[t][p] * b[t];
+                        }
+                        b[q] /= rows[q][p];
+                    }
+                    further.clone_from(&b);
+                }
+                for q in (0..order.len()).rev() {
+                    b[q] /= rows[q][order[q]];
+                    for t in 0..q {
+                        b[t] -= rows[t][order[q]] * b[q];
+                    }
+                }
+                for (at, e) in rest.chunks_mut(CHUNK_SIZE).enumerate() {
+                    if cancel.is_cancelled() {
+                        return None;
+                    }
+                    for (&p, &b) in order.iter().zip(&b).filter(|(_, b)| **b != 0.0) {
+                        let from = at * CHUNK_SIZE;
+                        add_scaled(e, -b, &cols[p][from..from + e.len()]);
+                    }
+                }
+            }
+            Some((rest, further))
+        };
+        let mut cleared: Vec<_> = waiting.iter().map(|&j| (j, None)).collect();
+        for_each_task(threads, cleared.iter_mut().collect(), |(j, found)| {
+            *found = clear(*j);
+        });
+        if cancel.is_cancelled() {
+            return Err(SessionError::interrupted());
+        }
+        waiting.clear();
+        for (j, found) in cleared {
+            if let Some((left, further)) = found {
+                for (row, more) in rows.iter_mut().zip(further) {
+                    row[j] += more;
+                }
+                waiting.push(j);
+                rest.push(left);
+            }
+        }
+    }
+    if !waiting.is_empty() {
+        let slices: Vec<&[f64]> = rest.iter().map(Vec::as_slice).collect();
+        let factor = chunked_tsqr_factor(&slices, None, None, None, weights, threads, cancel)?;
+        let mut rest: Vec<Vec<f64>> = (0..rest.len())
+            .map(|c| (0..factor.nrows()).map(|i| factor[(i, c)]).collect())
+            .collect();
+        let known = order.len();
+        let mut basis: Vec<Vec<f64>> = Vec::new();
+        let remove = |v: &mut [f64], q: &[f64]| -> f64 {
+            let part: f64 = v.iter().zip(q).map(|(a, b)| a * b).sum();
+            add_scaled(v, -part, q);
+            part
+        };
+        while !waiting.is_empty() {
+            let left: Vec<f64> = rest.iter().map(|v| small_l2_norm(v).powi(2)).collect();
+            let pick = largest(&left);
+            if left[pick].is_nan() || left[pick] <= least {
+                break;
+            }
+            let (p, mut v) = (waiting.remove(pick), rest.remove(pick));
+            // Rounding leaves something of the basis in a column that lost most of its size.
+            for (q, u) in basis.iter().enumerate() {
+                rows[known + q][p] += remove(&mut v, u);
+            }
+            let norm = small_l2_norm(&v);
+            for u in &mut v {
+                *u /= norm;
+            }
+            let mut row = vec![0.0; m];
+            row[p] = norm;
+            for (&j, other) in waiting.iter().zip(&mut rest) {
+                row[j] = remove(other, &v);
+            }
+            order.push(p);
+            rows.push(row);
+            basis.push(v);
+            least_share = least_share.min(norm * norm / first[p]);
+        }
+    }
+    if constant <= least {
+        order.pop();
+    }
+    let k = order.len();
+    let mut r = vec![0.0; k * k];
+    for t in 0..k {
+        for q in t..k {
+            r[t * k + q] = rows[t][order[q]];
+        }
+    }
+    Ok(LargestFirst {
+        order,
+        r,
+        least_share,
+        tied,
+    })
+}
+
+impl LargestFirst {
+    /// Turns the data columns, in the order of `self.order`, into the basis.
+    pub(crate) fn to_basis(&self, cols: &mut [Vec<f64>]) {
+        let k = cols.len();
+        for q in 0..k {
+            let (earlier, rest) = cols.split_at_mut(q);
+            for (t, basis) in earlier.iter().enumerate() {
+                add_scaled(&mut rest[0], -self.r[t * k + q], basis);
+            }
+            for u in &mut rest[0] {
+                *u /= self.r[q * k + q];
+            }
+        }
+    }
+
+    /// The first rows of `m`, `width` wide, are coefficients of the basis. They become those of the
+    /// data columns, which then stand in ascending order. The other rows stay.
+    pub(crate) fn undo(&self, m: &mut [f64], width: usize) {
+        let k = self.order.len();
+        for q in (0..k).rev() {
+            let (upper, later) = m.split_at_mut((q + 1) * width);
+            let row = &mut upper[q * width..];
+            for (t, solved) in (q + 1..k).zip(later.chunks_exact(width)) {
+                add_scaled(row, -self.r[q * k + t], solved);
+            }
+            for u in row {
+                *u /= self.r[q * k + q];
+            }
+        }
+        let mut at: Vec<usize> = (0..k).collect();
+        at.sort_unstable_by_key(|&q| self.order[q]);
+        let solved = m[..k * width].to_vec();
+        for (row, &q) in m.chunks_exact_mut(width).zip(&at) {
+            row.copy_from_slice(&solved[q * width..(q + 1) * width]);
+        }
+    }
+
+    /// The same for both sides of a covariance matrix.
+    pub(crate) fn undo_covariance(&self, v: &mut [f64]) {
+        let p = v.len().isqrt();
+        for _ in 0..2 {
+            self.undo(v, p);
+            for a in 0..p {
+                for b in 0..a {
+                    v.swap(a * p + b, b * p + a);
+                }
+            }
+        }
+        for a in 0..p {
+            for b in 0..a {
+                let mean = 0.5 * (v[a * p + b] + v[b * p + a]);
+                v[a * p + b] = mean;
+                v[b * p + a] = mean;
+            }
+        }
+    }
+}
+
 /// Sequential (varlist-order) collinearity screening matching `ml_common::screen_collinear`
 /// (`has_constant = true` projects out `_cons` / `implicit_constant` first and compares centered
 /// residual squared norm against raw uncentered squared norm `G_c[(j,j)] + w_sum * mean_j^2`,
 /// unless `compare_against_centered = true`, as in `xtreg` within-panel screening).
 #[allow(clippy::too_many_arguments)]
-pub(crate) fn screen_collinear_sequential(
-    x_cols: &[&[f64]],
+pub(crate) fn screen_collinear_sequential<'a, C: DesignColumn<'a>>(
+    x_cols: &[C],
     n_rows_hint: usize,
     rows: Option<&[usize]>,
     weights: Option<&[f64]>,
@@ -2859,7 +3144,7 @@ pub(crate) fn screen_collinear_sequential(
     let m = x_cols.len();
     let n_rows = match rows {
         Some(r) => r.len(),
-        None => x_cols.first().map_or(n_rows_hint, |c| c.len()),
+        None => x_cols.first().map_or(n_rows_hint, |c| c.n_rows()),
     };
     if n_rows == 0 {
         return Ok(SequentialScreenResult {
@@ -2942,7 +3227,7 @@ pub(crate) fn screen_collinear_sequential(
         // TSQR fallback on valid centered columns (`(col - p0) - shifted_mean`) preserves 16-digit
         // precision on `x + 1e12` and `1e5 + _n` vs `1e7 + _n` while never resurrecting
         // overflow/underflow columns.
-        let sub_cols: Vec<&[f64]> = valid_slots.iter().map(|&j| x_cols[j]).collect();
+        let sub_cols: Vec<C> = valid_slots.iter().map(|&j| x_cols[j]).collect();
         let sub_pivots: Vec<f64> = valid_slots.iter().map(|&j| cg.pivots[j]).collect();
         let sub_shifted: Vec<f64> = valid_slots.iter().map(|&j| cg.shifted_means[j]).collect();
         let sub_orig_sq: Vec<f64> = valid_slots.iter().map(|&j| orig_sq[j]).collect();
@@ -3004,7 +3289,7 @@ pub(crate) fn screen_collinear_sequential(
                 });
             }
         }
-        let sub_cols: Vec<&[f64]> = valid_slots.iter().map(|&j| x_cols[j]).collect();
+        let sub_cols: Vec<C> = valid_slots.iter().map(|&j| x_cols[j]).collect();
         let sub_orig_sq: Vec<f64> = valid_slots.iter().map(|&j| orig_sq[j]).collect();
         let r_all = chunked_tsqr_factor(&sub_cols, rows, None, None, weights, threads, cancel)?;
         let sub_kept = sequential_mgs_on_small_matrix(&r_all, &sub_orig_sq, sq_tol);
@@ -3870,9 +4155,9 @@ mod tests {
     fn ill_conditioned_design_automatically_triggers_tsqr_fallback_1t_and_4t() {
         let n = 40_000;
         let (x1, _, x3, _) = make_synthetic_data(n);
-        // Construct an ill-conditioned pair `x2 = x1 + 1e-5 * x3` (`kappa > 1e5 >> GRAM_MAX_COND`)
-        // which is NOT collinear (`rem_norm / orig_norm ~ 1e-5 > 1e-6`), forcing TSQR fallback.
-        let x2: Vec<f64> = x1.iter().zip(&x3).map(|(&a, &c)| a + 1e-5 * c).collect();
+        // Construct an ill-conditioned pair `x2 = x1 + 4e-5 * x3` (`kappa > 1e4 >> GRAM_MAX_COND`)
+        // which is NOT collinear (`rem_norm / orig_norm ~ 7e-5 > 3.2e-5`), forcing TSQR fallback.
+        let x2: Vec<f64> = x1.iter().zip(&x3).map(|(&a, &c)| a + 4e-5 * c).collect();
         let y: Vec<f64> = x1
             .iter()
             .zip(&x2)
@@ -3918,6 +4203,54 @@ mod tests {
         );
     }
 
+    /// Regressors that differ by a ten-millionth: the coefficients on the basis become those on the
+    /// columns, and the two scale limits take the small ones out.
+    #[test]
+    fn largest_first_sweep_of_nearly_equal_columns() {
+        let n = 200;
+        let a: Vec<f64> = (0..n).map(|i| (i as f64 * 0.7).sin() * 1e3).collect();
+        let c: Vec<f64> = (0..n).map(|i| (i as f64 * 1.3).cos()).collect();
+        let near: Vec<f64> = a.iter().zip(&c).map(|(a, c)| a + 1e-4 * c).collect();
+        let y: Vec<f64> = (near.iter().zip(&a))
+            .map(|(near, a)| 3.0 * near - 2.0 * a)
+            .collect();
+        let sweep = |cols: &[&[f64]]| {
+            sweep_largest_first(cols, None, n as f64, 1e-20, 1, &CancelToken::new()).unwrap()
+        };
+
+        let times = |k: f64| -> Vec<f64> { c.iter().map(|c| k * c).collect() };
+        // `small` is `(near - a) / 100` and varies least.
+        let small = times(1e-6);
+        let columns = [&small, &a, &near];
+        let found = sweep(&columns.map(Vec::as_slice));
+        assert_eq!(found.order.len(), 2);
+        assert!(!found.order.contains(&0));
+        assert!(found.least_share > 2e-15 && found.least_share < 4e-14);
+        let mut basis: Vec<Vec<f64>> = found.order.iter().map(|&j| columns[j].clone()).collect();
+        found.to_basis(&mut basis);
+        let dot = |p: &[f64], q: &[f64]| p.iter().zip(q).map(|(p, q)| p * q).sum::<f64>();
+        assert!(dot(&basis[0], &basis[1]).abs() < 1e-8);
+        let (mut b, mut left) = ([0.0; 2], y);
+        for q in [0, 1, 0, 1] {
+            let part = dot(&basis[q], &left) / dot(&basis[q], &basis[q]);
+            add_scaled(&mut left, -part, &basis[q]);
+            b[q] += part;
+        }
+        found.undo(&mut b, 1);
+        assert!(
+            (b[0] + 2.0).abs() < 1e-6 && (b[1] - 3.0).abs() < 1e-6,
+            "{b:?}"
+        );
+
+        // Too small beside the constant, beside another column, and a constant that is too small.
+        assert_eq!(sweep(&[&times(1e-11), &a]).order, [1]);
+        assert_eq!(sweep(&[&c, &times(1e4), &a]).order, [1, 2]);
+        let (large, larger): (Vec<f64>, Vec<f64>) = a.iter().map(|a| (a * 1e5, a * 1e8)).unzip();
+        assert_eq!(sweep(&[&c, &large]).order, [1, 0]);
+        assert_eq!(sweep(&[&larger, &times(1e4)]).order, [0]);
+        assert_eq!(sweep(&[&larger]).order, [0; 0]);
+    }
+
     #[test]
     fn sequential_screen_matches_collinear_tol_boundary_1e5_vs_1e7() {
         let n = 200;
@@ -3925,14 +4258,32 @@ mod tests {
         let x_drop: Vec<f64> = (1..=n).map(|i| 1e7 + i as f64).collect();
         let cancel = CancelToken::new();
 
-        let keep_res =
-            screen_collinear_sequential(&[&x_keep], n, None, None, true, false, 1e-9, 1, &cancel)
-                .expect("1e5+_n");
+        let keep_res = screen_collinear_sequential(
+            &[&x_keep[..]],
+            n,
+            None,
+            None,
+            true,
+            false,
+            1e-9,
+            1,
+            &cancel,
+        )
+        .expect("1e5+_n");
         assert_eq!(keep_res.kept_slots, vec![0], "1e5 + _n must be kept");
 
-        let drop_res =
-            screen_collinear_sequential(&[&x_drop], n, None, None, true, false, 1e-9, 1, &cancel)
-                .expect("1e7+_n");
+        let drop_res = screen_collinear_sequential(
+            &[&x_drop[..]],
+            n,
+            None,
+            None,
+            true,
+            false,
+            1e-9,
+            1,
+            &cancel,
+        )
+        .expect("1e7+_n");
         assert!(
             drop_res.kept_slots.is_empty(),
             "1e7 + _n must be omitted at COLLINEAR_TOL = 1e-9"
@@ -3969,7 +4320,7 @@ mod tests {
         // Sequential collinearity screen (both centered / `has_constant = true` and uncentered /
         // `has_constant = false`) must omit the all-zero column without triggering TSQR fallback.
         let seq_c = screen_collinear_sequential(
-            &[&x1, &zero, &x2],
+            &[&x1[..], &zero[..], &x2[..]],
             n,
             None,
             None,
@@ -3987,7 +4338,7 @@ mod tests {
         );
 
         let seq_u = screen_collinear_sequential(
-            &[&x1, &zero, &x2],
+            &[&x1[..], &zero[..], &x2[..]],
             n,
             None,
             None,

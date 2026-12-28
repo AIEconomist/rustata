@@ -1,0 +1,916 @@
+{
+  "schema_version": 1,
+  "case_id": "tobit_listed_levels",
+  "reference_engine": "stata-se",
+  "run": {
+    "checkpoints": [
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "e(N)": {
+            "kind": "float",
+            "value": 100.0
+          },
+          "e(df_m)": {
+            "kind": "float",
+            "value": 3.0
+          },
+          "e(ll)": {
+            "kind": "float",
+            "value": -165.22047966125524
+          },
+          "e(ll_0)": {
+            "kind": "float",
+            "value": -171.4769887772562
+          },
+          "e(rank)": {
+            "kind": "float",
+            "value": 5.0
+          },
+          "scalar(old_ll)": {
+            "kind": "float",
+            "value": -165.22681039600644
+          },
+          "scalar(se)": {
+            "kind": "float",
+            "value": 0.3034008605080171
+          }
+        },
+        "matrices": {
+          "e(b)": {
+            "rows": 1,
+            "cols": 6,
+            "row_stripes": [
+              [
+                "",
+                "y1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "y_lc",
+                "x1"
+              ],
+              [
+                "y_lc",
+                "1b.cl4"
+              ],
+              [
+                "y_lc",
+                "2.cl4"
+              ],
+              [
+                "y_lc",
+                "3.cl4"
+              ],
+              [
+                "y_lc",
+                "_cons"
+              ],
+              [
+                "/",
+                "var(e.y_lc)"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 1.0862796532936425
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": -0.05210531474423229
+              },
+              {
+                "kind": "finite",
+                "value": 0.019311827398247133
+              },
+              {
+                "kind": "finite",
+                "value": 1.0494692174254157
+              },
+              {
+                "kind": "finite",
+                "value": 3.250709828981137
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "Number of observations (_N) was 0, now 100.\n(31 missing values generated)\n(30 missing values generated)\n(22 real changes made)\n(22 real changes made)\n(31 missing values generated)\n",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "e(N)": {
+            "kind": "float",
+            "value": 100.0
+          },
+          "e(df_m)": {
+            "kind": "float",
+            "value": 4.0
+          },
+          "e(ll)": {
+            "kind": "float",
+            "value": -164.96540353290985
+          },
+          "e(ll_0)": {
+            "kind": "float",
+            "value": -171.4769887772562
+          },
+          "e(rank)": {
+            "kind": "float",
+            "value": 6.0
+          },
+          "scalar(old_ll)": {
+            "kind": "float",
+            "value": -165.22681039600644
+          },
+          "scalar(se)": {
+            "kind": "float",
+            "value": 0.298355686656286
+          }
+        },
+        "matrices": {
+          "e(b)": {
+            "rows": 1,
+            "cols": 7,
+            "row_stripes": [
+              [
+                "",
+                "y1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "y_lc",
+                "x1"
+              ],
+              [
+                "y_lc",
+                "1.cl4"
+              ],
+              [
+                "y_lc",
+                "2.cl4"
+              ],
+              [
+                "y_lc",
+                "3.cl4"
+              ],
+              [
+                "y_lc",
+                "4b.cl4"
+              ],
+              [
+                "y_lc",
+                "_cons"
+              ],
+              [
+                "/",
+                "var(e.y_lc)"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 1.0873259027003364
+              },
+              {
+                "kind": "finite",
+                "value": 0.3821898515426885
+              },
+              {
+                "kind": "finite",
+                "value": 0.14181282452097377
+              },
+              {
+                "kind": "finite",
+                "value": 0.21307357313022746
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.856776399585623
+              },
+              {
+                "kind": "finite",
+                "value": 3.2336797525514376
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "e(N)": {
+            "kind": "float",
+            "value": 75.0
+          },
+          "e(df_m)": {
+            "kind": "float",
+            "value": 3.0
+          },
+          "e(ll)": {
+            "kind": "float",
+            "value": -125.56372552315612
+          },
+          "e(ll_0)": {
+            "kind": "float",
+            "value": -130.1038673544774
+          },
+          "e(rank)": {
+            "kind": "float",
+            "value": 5.0
+          },
+          "scalar(old_ll)": {
+            "kind": "float",
+            "value": -165.22681039600644
+          },
+          "scalar(se)": {
+            "kind": "float",
+            "value": 0.35191242415802504
+          }
+        },
+        "matrices": {
+          "e(b)": {
+            "rows": 1,
+            "cols": 6,
+            "row_stripes": [
+              [
+                "",
+                "y1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "y_lc",
+                "x1"
+              ],
+              [
+                "y_lc",
+                "2b.cl4"
+              ],
+              [
+                "y_lc",
+                "3.cl4"
+              ],
+              [
+                "y_lc",
+                "4.cl4"
+              ],
+              [
+                "y_lc",
+                "_cons"
+              ],
+              [
+                "/",
+                "var(e.y_lc)"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 1.0530424744367848
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.103105029880984
+              },
+              {
+                "kind": "finite",
+                "value": -0.1960484756437381
+              },
+              {
+                "kind": "finite",
+                "value": 1.0144767282460927
+              },
+              {
+                "kind": "finite",
+                "value": 3.3095118295265036
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "e(N)": {
+            "kind": "float",
+            "value": 100.0
+          },
+          "e(df_m)": {
+            "kind": "float",
+            "value": 3.0
+          },
+          "e(ll)": {
+            "kind": "float",
+            "value": -164.77331812652082
+          },
+          "e(ll_0)": {
+            "kind": "float",
+            "value": -171.4769887772562
+          },
+          "e(rank)": {
+            "kind": "float",
+            "value": 5.0
+          },
+          "scalar(old_ll)": {
+            "kind": "float",
+            "value": -165.22681039600644
+          },
+          "scalar(se)": {
+            "kind": "float",
+            "value": 0.3466432407995409
+          }
+        },
+        "matrices": {
+          "e(b)": {
+            "rows": 1,
+            "cols": 6,
+            "row_stripes": [
+              [
+                "",
+                "y1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "y_lc",
+                "x1"
+              ],
+              [
+                "y_lc",
+                "1b.cl4"
+              ],
+              [
+                "y_lc",
+                "2.cl4"
+              ],
+              [
+                "y_lc",
+                "2.cl4#c.x1"
+              ],
+              [
+                "y_lc",
+                "_cons"
+              ],
+              [
+                "/",
+                "var(e.y_lc)"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 1.2436592447117605
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": -0.032923713632381425
+              },
+              {
+                "kind": "finite",
+                "value": -0.6674992349312636
+              },
+              {
+                "kind": "finite",
+                "value": 1.051805354846485
+              },
+              {
+                "kind": "finite",
+                "value": 3.2204543560756362
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "e(N)": {
+            "kind": "float",
+            "value": 100.0
+          },
+          "e(df_m)": {
+            "kind": "float",
+            "value": 3.0
+          },
+          "e(ll)": {
+            "kind": "float",
+            "value": -165.06766252414639
+          },
+          "e(ll_0)": {
+            "kind": "float",
+            "value": -171.4769887772562
+          },
+          "e(rank)": {
+            "kind": "float",
+            "value": 5.0
+          },
+          "scalar(old_ll)": {
+            "kind": "float",
+            "value": -165.22681039600644
+          },
+          "scalar(se)": {
+            "kind": "float",
+            "value": 0.3030600444223506
+          }
+        },
+        "matrices": {
+          "e(b)": {
+            "rows": 1,
+            "cols": 7,
+            "row_stripes": [
+              [
+                "",
+                "y1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "y_lc",
+                "x1"
+              ],
+              [
+                "y_lc",
+                "1b.cl4"
+              ],
+              [
+                "y_lc",
+                "2o.cl4"
+              ],
+              [
+                "y_lc",
+                "3.cl4"
+              ],
+              [
+                "y_lc",
+                "4.cl4"
+              ],
+              [
+                "y_lc",
+                "_cons"
+              ],
+              [
+                "/",
+                "var(e.y_lc)"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 1.0870118942742246
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": -0.049319834075756526
+              },
+              {
+                "kind": "finite",
+                "value": -0.262581406665001
+              },
+              {
+                "kind": "finite",
+                "value": 1.118638086441122
+              },
+              {
+                "kind": "finite",
+                "value": 3.242024022256458
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "e(N)": {
+            "kind": "float",
+            "value": 100.0
+          },
+          "e(df_m)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "e(ll)": {
+            "kind": "float",
+            "value": -165.226810395974
+          },
+          "e(ll_0)": {
+            "kind": "float",
+            "value": -171.4769887772562
+          },
+          "e(rank)": {
+            "kind": "float",
+            "value": 4.0
+          },
+          "scalar(old_ll)": {
+            "kind": "float",
+            "value": -165.22681039600644
+          },
+          "scalar(se)": {
+            "kind": "float",
+            "value": 0.3034351351252171
+          }
+        },
+        "matrices": {
+          "e(b)": {
+            "rows": 1,
+            "cols": 5,
+            "row_stripes": [
+              [
+                "",
+                "y1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "y_lc",
+                "x1"
+              ],
+              [
+                "y_lc",
+                "2b.cl4"
+              ],
+              [
+                "y_lc",
+                "3.cl4"
+              ],
+              [
+                "y_lc",
+                "_cons"
+              ],
+              [
+                "/",
+                "var(e.y_lc)"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 1.0862855890808718
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.03677175065768978
+              },
+              {
+                "kind": "finite",
+                "value": 1.031953595918263
+              },
+              {
+                "kind": "finite",
+                "value": 3.251562510587457
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "e(N)": {
+            "kind": "float",
+            "value": 100.0
+          },
+          "e(df_m)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "e(ll)": {
+            "kind": "float",
+            "value": -165.2213551406299
+          },
+          "e(ll_0)": {
+            "kind": "float",
+            "value": -171.4769887772562
+          },
+          "e(rank)": {
+            "kind": "float",
+            "value": 4.0
+          },
+          "scalar(old_ll)": {
+            "kind": "float",
+            "value": -165.22681039600644
+          },
+          "scalar(se)": {
+            "kind": "float",
+            "value": 0.30338507671293913
+          }
+        },
+        "matrices": {
+          "e(b)": {
+            "rows": 1,
+            "cols": 4,
+            "row_stripes": [
+              [
+                "",
+                "y1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "y_lc",
+                "x1"
+              ],
+              [
+                "y_lc",
+                "2.cl4"
+              ],
+              [
+                "y_lc",
+                "_cons"
+              ],
+              [
+                "/",
+                "var(e.y_lc)"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 1.0862542628684744
+              },
+              {
+                "kind": "finite",
+                "value": -0.05861221986887576
+              },
+              {
+                "kind": "finite",
+                "value": 1.055997057233215
+              },
+              {
+                "kind": "finite",
+                "value": 3.2504430220316016
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "e(N)": {
+            "kind": "float",
+            "value": 100.0
+          },
+          "e(df_m)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "e(ll)": {
+            "kind": "float",
+            "value": -165.226810395974
+          },
+          "e(ll_0)": {
+            "kind": "float",
+            "value": -171.4769887772562
+          },
+          "e(rank)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "scalar(old_ll)": {
+            "kind": "float",
+            "value": -165.22681039600644
+          },
+          "scalar(se)": {
+            "kind": "float",
+            "value": 0.13812752436060866
+          }
+        },
+        "matrices": {
+          "e(b)": {
+            "rows": 1,
+            "cols": 5,
+            "row_stripes": [
+              [
+                "",
+                "y1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "y_lc",
+                "x1"
+              ],
+              [
+                "y_lc",
+                "2b.cl4"
+              ],
+              [
+                "y_lc",
+                "3.cl4"
+              ],
+              [
+                "y_lc",
+                "_cons"
+              ],
+              [
+                "/",
+                "var(e.y_lc)"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 1.0862855890808718
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": 0.03677175065768978
+              },
+              {
+                "kind": "finite",
+                "value": 1.031953595918263
+              },
+              {
+                "kind": "finite",
+                "value": 3.251562510587457
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "",
+        "output_files": {},
+        "completed": true
+      },
+      {
+        "observed_rc": 0,
+        "scalars": {
+          "e(N)": {
+            "kind": "float",
+            "value": 100.0
+          },
+          "e(df_m)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "e(ll)": {
+            "kind": "float",
+            "value": -165.22047966125524
+          },
+          "e(ll_0)": {
+            "kind": "float",
+            "value": -171.4769887772562
+          },
+          "e(rank)": {
+            "kind": "float",
+            "value": 2.0
+          },
+          "scalar(old_ll)": {
+            "kind": "float",
+            "value": -165.22681039600644
+          },
+          "scalar(se)": {
+            "kind": "float",
+            "value": 0.1611634420049628
+          }
+        },
+        "matrices": {
+          "e(b)": {
+            "rows": 1,
+            "cols": 6,
+            "row_stripes": [
+              [
+                "",
+                "y1"
+              ]
+            ],
+            "col_stripes": [
+              [
+                "y_lc",
+                "x1"
+              ],
+              [
+                "y_lc",
+                "1b.cl4"
+              ],
+              [
+                "y_lc",
+                "2.cl4"
+              ],
+              [
+                "y_lc",
+                "3.cl4"
+              ],
+              [
+                "y_lc",
+                "_cons"
+              ],
+              [
+                "/",
+                "var(e.y_lc)"
+              ]
+            ],
+            "values": [
+              {
+                "kind": "finite",
+                "value": 1.0862796532936425
+              },
+              {
+                "kind": "finite",
+                "value": 0.0
+              },
+              {
+                "kind": "finite",
+                "value": -0.05210531474423229
+              },
+              {
+                "kind": "finite",
+                "value": 0.019311827398247133
+              },
+              {
+                "kind": "finite",
+                "value": 1.0494692174254157
+              },
+              {
+                "kind": "finite",
+                "value": 3.250709828981137
+              }
+            ]
+          }
+        },
+        "sample": null,
+        "dataset": null,
+        "stdout": "",
+        "output_files": {},
+        "completed": true
+      }
+    ],
+    "eof_rc": 0,
+    "eof_completed": true,
+    "eof_diagnostic": null,
+    "execution_trace": [],
+    "confinement": null
+  }
+}

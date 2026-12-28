@@ -73,7 +73,7 @@ use crate::estimation::factor::{
     ExpandedDesignMatrix, FittedComponent, expand_design_matrix, parse_factor_varlist,
 };
 use crate::estimation::fixreg_bridge::extract_numeric_vec;
-use crate::estimation::ml_common::{put_weight_macros, sym_invsym_pivoted};
+use crate::estimation::ml_common::{put_weight_macros, screen_class, sym_invsym_pivoted};
 use crate::estimation::ols_direct::split_first_var_token;
 use crate::estimation::result::{EstimationResult, PredictionLink};
 use crate::estimation::sample::{
@@ -2251,17 +2251,18 @@ fn load_design(
     let columns = std::mem::take(&mut expanded.full_columns);
     let columns: Vec<Column> = columns.into_iter().map(column).collect();
 
-    // Collinear regressors are omitted in varlist order (later columns drop).
-    let candidates: Vec<usize> = expanded
+    let mut candidates: Vec<usize> = expanded
         .spec
         .active_col_indices()
         .into_iter()
         .filter(|&c| c != cons_idx)
         .collect();
+    let class = |&c: &usize| screen_class(&expanded.spec.columns[c]);
+    candidates.sort_by_key(class);
     let sweep = |cols: &[usize], drops: fn(f64, f64, f64) -> bool| {
         ordered_collinearity_sweep(cols, &columns, n, scaled.as_deref(), drops)
     };
-    let (lp_cols, mut omitted) = if drops {
+    let (mut lp_cols, mut omitted) = if drops {
         (candidates, Vec::new())
     } else {
         sweep(&candidates, collinear)
@@ -2269,11 +2270,13 @@ fn load_design(
     // Black-box Stata 19.5: a regressor listed twice counts as an omitted one.
     let listed_twice = expanded.spec.columns.iter().any(|c| c.is_duplicate);
     let plain = !has_terms && !listed_twice && omitted.is_empty();
-    let (slope_cols, in_regress) = if refits && !plain {
+    let (mut slope_cols, in_regress) = if refits && !plain {
         sweep(&lp_cols, collinear_in_regress)
     } else {
         (lp_cols.clone(), Vec::new())
     };
+    lp_cols.sort_unstable();
+    slope_cols.sort_unstable();
     omitted.extend(in_regress);
     for c in omitted {
         expanded.spec.mark_collinear_omitted(c);
@@ -3049,6 +3052,9 @@ fn exec_bsqreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessi
         .filter(|&j| kept[j] == cons_idx || slope_cols.contains(&kept[j]))
         .collect();
     let coefs = bootstrap_coefficients(session, &lp, &named, q, wlsiter, opts.reps)?;
+    // Three sorts of the sample for each replication, one of them of pairs.
+    session.skip_sort(session.dataset().n_obs() + lp.n + 2 - lp.n % 2);
+    session.skip_sort(coefs.len() * (2 * lp.n + lp.n / 2 * 2));
     let reps = coefs.len() as f64;
     let mean: Vec<f64> = (0..kept.len())
         .map(|j| csum(coefs.iter().map(|b| b[j])) / reps)

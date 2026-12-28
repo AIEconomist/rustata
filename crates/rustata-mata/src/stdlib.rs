@@ -31,7 +31,6 @@ use std::cmp::Ordering;
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
-use statrs::function::beta::checked_beta_reg;
 use statrs::function::erf::erfc_inv;
 use statrs::function::gamma::{checked_gamma_lr, checked_gamma_ur, digamma, gamma, ln_gamma};
 
@@ -70,7 +69,7 @@ pub(crate) struct BuiltinEntry {
     pub(crate) of_reals: Option<OfReals>,
 }
 
-/// A function of finite reals. It is missing where an argument is missing.
+/// A function of finite reals.
 #[derive(Clone, Copy)]
 pub(crate) enum OfReals {
     One(fn(f64) -> f64),
@@ -78,9 +77,12 @@ pub(crate) enum OfReals {
 }
 
 impl OfReals {
-    /// `None` if the number of arguments is wrong.
+    /// `None` if the number of arguments is wrong or one of them is missing.
     #[inline]
     pub(crate) fn call(self, x: MataReal, y: Option<MataReal>) -> Option<MataReal> {
+        if x.is_missing() || y.is_some_and(MataReal::is_missing) {
+            return None;
+        }
         match (self, y) {
             (Self::One(f), None) => Some(unary_real(x, f)),
             (Self::Two(f), Some(y)) => Some(arith(x, y, f)),
@@ -121,7 +123,9 @@ fn mod_real(x: f64, y: f64) -> f64 {
     if y <= 0.0 {
         f64::NAN
     } else {
-        x - y * (x / y).floor()
+        // Rounding can make this negative, as in `mod(1.7, .1)`.
+        let rest = x - y * (x / y).floor();
+        if rest < 0.0 { rest + y } else { rest }
     }
 }
 
@@ -135,6 +139,33 @@ fn round_real(x: f64, y: f64) -> f64 {
 
 fn reldif_real(x: f64, y: f64) -> f64 {
     (x - y).abs() / (y.abs() + 1.0)
+}
+
+/// Zero for two equal missing values.
+fn reldif_cell(x: MataReal, y: MataReal) -> MataReal {
+    if x.is_missing() && x.stata_cmp(y) == Ordering::Equal {
+        return MataReal::ZERO;
+    }
+    arith(x, y, reldif_real)
+}
+
+/// `f` of the pairs of elements of two matrices of one shape.
+fn relative_differences<T>(
+    c: &Call<'_>,
+    a: &Matrix<T>,
+    b: &Matrix<T>,
+    f: impl FnMut(&T, &T) -> MataReal,
+) -> MataResult<RealMatrix> {
+    if a.shape() != b.shape() {
+        return Err(conformability(c.what()));
+    }
+    crate::vm::colon_map(a, b, f)
+}
+
+/// The largest element, zero without any and missing with a missing one.
+fn largest(m: &RealMatrix) -> MataReal {
+    let larger = |x: MataReal, y: &MataReal| arith(x, *y, f64::max);
+    m.as_slice().iter().fold(MataReal::ZERO, larger)
 }
 
 macro_rules! register_builtins_meta {
@@ -171,12 +202,17 @@ macro_rules! register_builtins {
 }
 use register_builtins;
 
+pub(crate) mod complex;
 mod date;
 mod deriv;
+mod dist;
 pub(crate) use deriv::{TYPE_NAME as DERIV_HANDLE, refuse_handle_copy};
+pub use dist::{Numeric, count, numeric_function};
+use dist::{beta_i, ttail};
 mod ext;
 mod files;
 mod optimize;
+pub mod random;
 mod regex;
 mod tokens;
 
@@ -271,7 +307,7 @@ pub(crate) fn call_builtin_entry<'a>(
         meta: entry.meta,
         args: CallArgs::Slice(args),
     };
-    let out = (entry.func)(&mut call)?;
+    let out = (entry.func)(&mut call).or_else(|e| complex::instead_of(&mut call, e))?;
     call.vm.new_matrix(out)
 }
 
@@ -306,7 +342,7 @@ pub(crate) fn call_builtin_pending(
         meta: entry.meta,
         args: CallArgs::Pending(pending_idx),
     };
-    let out = (entry.func)(&mut call)?;
+    let out = (entry.func)(&mut call).or_else(|e| complex::instead_of(&mut call, e))?;
     call.vm.new_matrix(out)
 }
 
@@ -347,6 +383,12 @@ fn range_error(what: &str) -> MataError {
 }
 
 impl Call<'_> {
+    /// What the built-in `name` gives for `args`.
+    fn call(&mut self, name: &str, args: &[Arg<'_>]) -> MataResult<MataValue> {
+        let entry = lookup_builtin(name).expect("a built-in");
+        call_builtin_entry(self.vm, *self.host.get_mut(), entry, args)
+    }
+
     fn n(&self) -> usize {
         match self.args {
             CallArgs::Slice(args) => args.len(),
@@ -491,6 +533,15 @@ impl Call<'_> {
     }
 
     fn flag(&self, i: usize, default: bool) -> MataResult<bool> {
+        if self.has(i) {
+            let value = self.value(i)?;
+            if value.shape() != (1, 1) {
+                return Err(scalar_required(&self.what()));
+            }
+            if !matches!(&*value, MataValue::RealMatrix(_)) {
+                return Err(real_required(&self.what()));
+            }
+        }
         Ok(match self.opt_scalar(i)? {
             None => default,
             Some(v) => v.value() != Some(0.0),
@@ -616,6 +667,7 @@ fn is_native_math(name: &str) -> bool {
             | "runningsum"
             | "quadrunningsum"
             | "diag"
+            | "isdiagonal"
             | "cholesky"
             | "_cholesky"
             | "trace"
@@ -746,9 +798,10 @@ fn register_core(map: &mut HashMap<&'static str, BuiltinEntry>, next_id: &mut u1
             Ok(bool_value(match &*c.value(0)? {
                 MataValue::RealMatrix(_) => true,
                 MataValue::ComplexMatrix(m) => {
-                    m.as_slice().iter().all(|z| z.im.value() == Some(0.0))
+                    let real = |z: &MataComplex| z.im.value().is_none_or(|im| im == 0.0);
+                    m.as_slice().iter().all(real)
                 }
-                _ => false,
+                _ => return Err(nonreal("isrealvalues()")),
             }))
         },
         "isscalar" [M::PURE_READONLY] => |c| shape_test(c, |r, k| r == 1 && k == 1),
@@ -771,6 +824,9 @@ fn register_core(map: &mut HashMap<&'static str, BuiltinEntry>, next_id: &mut u1
                     })
                 }),
                 MataValue::StringMatrix(m) => (0..r)
+                    .all(|i| (0..i).all(|j| m.as_slice()[i * r + j] == m.as_slice()[j * r + i])),
+                MataValue::ComplexMatrix(m) => complex::is_symmetric(m),
+                MataValue::Pointer(m) => (0..r)
                     .all(|i| (0..i).all(|j| m.as_slice()[i * r + j] == m.as_slice()[j * r + i])),
                 _ => false,
             }))
@@ -961,8 +1017,10 @@ fn register_core(map: &mut HashMap<&'static str, BuiltinEntry>, next_id: &mut u1
         },
         "vec" [M::PURE_READONLY] => |c| {
             c.arity(1, 1)?;
-            let v = c.value(0)?.into_owned();
-            let t = c.vm.eval_transpose_value(&v)?;
+            let t = match c.value(0)?.into_owned() {
+                MataValue::ComplexMatrix(m) => MataValue::ComplexMatrix(m.try_transpose_tracked()?.0),
+                v => c.vm.eval_transpose_value(&v)?,
+            };
             let (r, k) = t.shape();
             Ok(
                 crate::vm::map_matrix!(t, m => m.reshape(r * k, 1)?, {
@@ -1010,6 +1068,40 @@ fn register_core(map: &mut HashMap<&'static str, BuiltinEntry>, next_id: &mut u1
                 }
             }
             Ok(rv(m))
+        },
+        // `Lmatrix(n) * vec(A) == vech(A)`, `Dmatrix(n) * vech(A) == vec(A)` for a symmetric `A`, and
+        // `Kmatrix(m, n) * vec(A) == vec(A')`.
+        "Lmatrix" | "Dmatrix" | "Kmatrix" [M::PURE_READONLY] => |c| {
+            let exchange = c.name == "Kmatrix";
+            let arity = 1 + usize::from(exchange);
+            c.arity(arity, arity)?;
+            // -0.5 is 0 here, but not in `J()`.
+            let count = |i: usize| match c.real_scalar(i)?.value() {
+                Some(x) if x > -1.0 && x < 0.0 => Ok(0),
+                _ => c.count(i),
+            };
+            let m = count(0)?;
+            let n = if exchange { count(1)? } else { m };
+            let too_large = || MataError::runtime(3900, format!("{}(): out of memory", c.name));
+            let all = n.checked_mul(m.max(n) + 1).and(m.checked_mul(n)).ok_or_else(too_large)?;
+            let half = n * (n + 1) / 2;
+            let (rows, cols) = match c.name {
+                "Lmatrix" => (half, all),
+                "Dmatrix" => (all, half),
+                _ => (all, all),
+            };
+            let mut out = Matrix::filled(rows, cols, MataReal::ZERO)?;
+            for (j, i) in (0..n).flat_map(|j| (0..m).map(move |i| (j, i))) {
+                let (at, low) = (j * m + i, i.min(j));
+                let in_half = low * (2 * n - low - 1) / 2 + i.max(j);
+                match c.name {
+                    "Lmatrix" if i >= j => out.set(in_half, at, MataReal::ONE)?,
+                    "Lmatrix" => {}
+                    "Dmatrix" => out.set(at, in_half, MataReal::ONE)?,
+                    _ => out.set(i * n + j, at, MataReal::ONE)?,
+                }
+            }
+            Ok(rv(out))
         },
         "rowshape" [M::PURE_READONLY] => |c| {
             c.arity(2, 2)?;
@@ -1150,6 +1242,28 @@ fn register_core(map: &mut HashMap<&'static str, BuiltinEntry>, next_id: &mut u1
                 _ => return Err(real_required("Im()")),
             })
         },
+        "conj" [M::PURE_READONLY] => |c| {
+            c.builtin_arity(1, 1)?;
+            Ok(match &*c.value(0)? {
+                MataValue::RealMatrix(m) => rv(m.clone()),
+                MataValue::ComplexMatrix(m) => {
+                    MataValue::ComplexMatrix(m.try_map(|z| complex::conj(*z))?)
+                }
+                _ => return Err(nonreal("conj()")),
+            })
+        },
+        "arg" [M::PURE_READONLY] => |c| {
+            c.arity(1, 1)?;
+            let v = c.value(0)?;
+            let MataValue::ComplexMatrix(m) = &*v else {
+                return Err(MataError::TypeMismatch {
+                    rc: 3252,
+                    message: "arg(): noncomplex found where complex required".into(),
+                });
+            };
+            let angle = |z: &MataComplex| arith(z.re, z.im, |x, y| y.atan2(x));
+            Ok(rv(m.try_map(angle)?))
+        },
         "C" [M::PURE_READONLY] => |c| {
             c.arity(1, 2)?;
             let re = c.real(0)?;
@@ -1159,7 +1273,7 @@ fn register_core(map: &mut HashMap<&'static str, BuiltinEntry>, next_id: &mut u1
                 ));
             }
             let im = c.real(1)?;
-            let m = crate::vm::colon_map(&re, &im, |a, b| MataComplex::from_parts(*a, *b))?;
+            let m = broadcast(&re, &im, |a, b| MataComplex::from_parts(*a, *b))?;
             Ok(MataValue::ComplexMatrix(m))
         },
 
@@ -1221,10 +1335,8 @@ fn register_core(map: &mut HashMap<&'static str, BuiltinEntry>, next_id: &mut u1
             Ok(rv(m.try_map_owned(|x| unary_real(x, f64::sqrt))?))
         },
         "exp" [M::PURE_READONLY] => |c| map_slices(c, vmath::exp, f64::exp),
-        "expm1" [M::PURE_READONLY] => |c| map1(c, f64::exp_m1),
         "ln" | "log" [M::PURE_READONLY] => |c| map_slices(c, vmath::ln, f64::ln),
         "ln1p" [M::PURE_READONLY] => |c| map_slices(c, vmath::ln_1p, f64::ln_1p),
-        "ln1m" [M::PURE_READONLY] => |c| map1(c, |x| (-x).ln_1p()),
         "log10" [M::PURE_READONLY] => |c| map1(c, f64::log10),
         "sin" [M::PURE_READONLY] => |c| map1(c, f64::sin),
         "cos" [M::PURE_READONLY] => |c| map1(c, f64::cos),
@@ -1238,103 +1350,92 @@ fn register_core(map: &mut HashMap<&'static str, BuiltinEntry>, next_id: &mut u1
         "asinh" [M::PURE_READONLY] => |c| map1(c, f64::asinh),
         "acosh" [M::PURE_READONLY] => |c| map1(c, f64::acosh),
         "atanh" [M::PURE_READONLY] => |c| map1(c, f64::atanh),
-        "floor" [M::PURE_READONLY] => |c| map1(c, f64::floor),
-        "ceil" [M::PURE_READONLY] => |c| map1(c, f64::ceil),
-        "trunc" [M::PURE_READONLY] => |c| map1(c, f64::trunc),
+        "floor" [M::PURE_READONLY] => |c| map_whole(c, f64::floor),
+        "ceil" [M::PURE_READONLY] => |c| map_whole(c, f64::ceil),
+        "trunc" [M::PURE_READONLY] => |c| map_whole(c, f64::trunc),
         // Stata/Mata `atan2(x, y)` takes `(x, y)` (reversed relative to C/Rust `y.atan2(x)`).
         "atan2" [M::PURE_READONLY] => |c| map2(c, 0, 1, |x, y| y.atan2(x)),
         "round" [M::PURE_READONLY] => |c| {
             c.arity(1, 2)?;
             if !c.has(1) {
-                return map1(c, |x| (x + 0.5).floor());
+                return map_whole(c, |x| (x + 0.5).floor());
             }
-            map2(c, 0, 1, round_real)
+            let cell = |x: &MataReal, y: &MataReal| {
+                if x.is_missing() && !y.is_missing() {
+                    return *x;
+                }
+                arith(*x, *y, round_real)
+            };
+            Ok(rv(broadcast(&*c.real(0)?, &*c.real(1)?, cell)?))
         },
         "mod" [M::PURE_READONLY] => |c| {
             map2(c, 0, 1, mod_real)
         },
-        "reldif" [M::PURE_READONLY] => |c| map2(c, 0, 1, reldif_real),
-        "mreldif" [M::PURE_READONLY] => |c| {
+        "reldif" | "mreldif" [M::PURE_READONLY] => |c| {
             c.arity(2, 2)?;
-            let a = c.real(0)?;
-            let b = c.real(1)?;
-            if a.shape() != b.shape() {
-                return Err(conformability("mreldif()"));
-            }
-            let mut best = 0.0f64;
-            for (x, y) in a.as_slice().iter().zip(b.as_slice()) {
-                let d = match (x.value(), y.value()) {
-                    (Some(p), Some(q)) => (p - q).abs() / (q.abs() + 1.0),
-                    _ if x.stata_cmp(*y) == Ordering::Equal => 0.0,
-                    _ => return Ok(rs(f64::NAN)),
-                };
-                best = best.max(d);
-            }
-            Ok(rs(best))
+            let (a, b) = (c.real(0)?, c.real(1)?);
+            let cells = relative_differences(c, &a, &b, |x, y| reldif_cell(*x, *y))?;
+            Ok(rv(if c.name == "reldif" {
+                cells
+            } else {
+                Matrix::scalar(largest(&cells))
+            }))
         },
-        "lngamma" [M::PURE_READONLY] => |c| {
-            map1(c, |x| {
-                if x <= 0.0 && x == x.trunc() {
-                    f64::NAN
-                } else {
-                    ln_gamma(x)
-                }
-            })
-        },
-        "gamma" [M::PURE_READONLY] => |c| {
-            map1(c, |x| {
-                if x <= 0.0 && x == x.trunc() {
-                    f64::NAN
-                } else {
-                    gamma(x)
-                }
-            })
-        },
-        "digamma" [M::PURE_READONLY] => |c| map1(c, digamma),
-        "lnfactorial" [M::PURE_READONLY] => |c| {
-            map1(c, |x| {
-                if x < 0.0 {
-                    f64::NAN
-                } else {
-                    ln_gamma(x.trunc() + 1.0)
-                }
-            })
-        },
-        "factorial" [M::PURE_READONLY] => |c| map1(c, factorial),
-        "comb" [M::PURE_READONLY] => |c| map2(c, 0, 1, comb),
+        "lngamma" | "gamma" | "digamma" | "trigamma" | "factorial" | "lnfactorial" | "comb" | "t"
+        | "ttail" | "invt" | "invttail" | "tden" | "chi2" | "chi2tail" | "invchi2" | "invchi2tail"
+        | "chi2den" | "gammap" | "gammaptail" | "invgammap" | "invgammaptail" | "gammaden" | "F"
+        | "Ftail" | "invF" | "invFtail" | "Fden" | "ibeta" | "ibetatail" | "invibeta" | "betaden"
+        | "binomial" | "binomialtail" | "binomialp" | "poisson" | "poissontail" | "poissonp"
+        | "expm1" | "ln1m" | "log1m" | "log1p" | "cloglog" | "invcloglog" | "invibetatail"
+        | "invbinomial" | "invbinomialtail" | "nbinomial" | "nbinomialtail" | "nbinomialp"
+        | "invnbinomial" | "invnbinomialtail" | "invpoisson" | "invpoissontail" | "exponential"
+        | "exponentialtail" | "exponentialden" | "invexponential" | "invexponentialtail"
+        | "weibull" | "weibulltail" | "weibullden" | "invweibull" | "invweibulltail"
+        | "weibullph" | "weibullphtail" | "weibullphden" | "invweibullph" | "invweibullphtail"
+        | "logistic" | "logistictail" | "logisticden" | "invlogistic" | "invlogistictail"
+        | "cauchy" | "cauchytail" | "cauchyden" | "lncauchyden" | "invcauchy" | "invcauchytail"
+        | "laplace" | "laplacetail" | "laplaceden" | "lnlaplaceden" | "invlaplace"
+        | "invlaplacetail" | "igaussian" | "igaussiantail" | "igaussianden" | "lnigaussianden"
+        | "invigaussian" | "invigaussiantail"
+            [M::PURE_READONLY] => dist::call,
         "logit" [M::PURE_READONLY] => |c| map1(c, |p| (p / (1.0 - p)).ln()),
         "invlogit" [M::PURE_READONLY] => |c| map1(c, |x| 1.0 / (1.0 + (-x).exp())),
-        "cloglog" [M::PURE_READONLY] => |c| map1(c, |p| (-(1.0 - p).ln()).ln()),
-        "invcloglog" [M::PURE_READONLY] => |c| map1(c, |x| 1.0 - (-x.exp()).exp()),
-        // Logistic distribution with mean `m` (default 0) and scale `s` (default 1):
-        // `logistic([[m,] s,] x)`, `logisticden()`, `logistictail()`, `invlogistic([[m,] s,] p)`,
-        // `invlogistictail()`; a nonpositive scale is missing.
-        "logistic" [M::PURE_READONLY] => |c| logistic_family(c, |z, _| 1.0 / (1.0 + (-z).exp())),
-        "logistictail" [M::PURE_READONLY] => |c| logistic_family(c, |z, _| 1.0 / (1.0 + z.exp())),
-        "logisticden" [M::PURE_READONLY] => |c| {
-            logistic_family(c, |z, s| {
-                let e = (-z.abs()).exp();
-                e / ((1.0 + e) * (1.0 + e)) / s
-            })
-        },
-        "invlogistic" [M::PURE_READONLY] => |c| inv_logistic_family(c, |p| (p / (1.0 - p)).ln()),
-        "invlogistictail" [M::PURE_READONLY] => |c| inv_logistic_family(c, |p| -(p / (1.0 - p)).ln()),
-
         // ----- distributions -----
         "normal" [M::PURE_READONLY] => |c| map_norm_cdf(c, |p| p),
-        "lnnormal" [M::PURE_READONLY] => |c| map_norm_cdf(c, f64::ln),
+        "lnnormal" [M::PURE_READONLY] => |c| {
+            c.arity(1, 1)?;
+            let m = c.real(0)?;
+            let out = norm_cdf_cells(&m, f64::ln)?;
+            // `normal(z)` itself is zero from about -38 on.
+            let far = |z: &MataReal| z.value().is_some_and(|z| z < -37.0);
+            if !m.as_slice().iter().any(far) {
+                return Ok(rv(out));
+            }
+            let cell = |z: &MataReal, p: &MataReal| if far(z) { unary_real(*z, ln_normal_far) } else { *p };
+            Ok(rv(crate::vm::colon_map(&m, &out, cell)?))
+        },
         "invnormal" [M::PURE_READONLY] => |c| map1(c, invnormal),
         "normalden" [M::PURE_READONLY] => |c| {
             c.arity(1, 3)?;
             match c.n() {
                 1 => map1(c, norm_pdf),
-                2 => map2(c, 0, 1, |x, s| {
-                    if s > 0.0 {
-                        norm_pdf(x / s) / s
-                    } else {
-                        f64::NAN
-                    }
-                }),
+                2 => {
+                    let density = |x: f64, s: f64| {
+                        if s > 0.0 {
+                            norm_pdf(x / s) / s
+                        } else {
+                            f64::NAN
+                        }
+                    };
+                    // `normalden(., 1)` is missing, but `normalden(., 2)` is 0 (black-box).
+                    let cell = |x: &MataReal, s: &MataReal| {
+                        if x.is_missing() && s.value().is_some_and(|s| s > 1.0) {
+                            return MataReal::ZERO;
+                        }
+                        arith(*x, *s, density)
+                    };
+                    Ok(rv(broadcast(&*c.real(0)?, &*c.real(1)?, cell)?))
+                }
                 _ => map3(c, |x, m, s| {
                     if s > 0.0 {
                         norm_pdf((x - m) / s) / s
@@ -1365,177 +1466,6 @@ fn register_core(map: &mut HashMap<&'static str, BuiltinEntry>, next_id: &mut u1
                 }),
             }
         },
-        "t" [M::PURE_READONLY] => |c| map2(c, 0, 1, |df, t| 1.0 - ttail(df, t)),
-        "ttail" [M::PURE_READONLY] => |c| map2(c, 0, 1, ttail),
-        "invttail" [M::PURE_READONLY] => |c| map2(c, 0, 1, invttail),
-        "invt" [M::PURE_READONLY] => |c| map2(c, 0, 1, |df, p| invttail(df, 1.0 - p)),
-        "tden" [M::PURE_READONLY] => |c| {
-            map2(c, 0, 1, |df, t| {
-                if df <= 0.0 {
-                    return f64::NAN;
-                }
-                (ln_gamma((df + 1.0) / 2.0)
-                    - ln_gamma(df / 2.0)
-                    - 0.5 * (df * std::f64::consts::PI).ln()
-                    - (df + 1.0) / 2.0 * (1.0 + t * t / df).ln())
-                .exp()
-            })
-        },
-        "chi2" [M::PURE_READONLY] => |c| map2(c, 0, 1, |df, x| gamma_p(df / 2.0, x / 2.0)),
-        "chi2tail" [M::PURE_READONLY] => |c| map2(c, 0, 1, |df, x| gamma_q(df / 2.0, x / 2.0)),
-        "invchi2" [M::PURE_READONLY] => |c| {
-            map2(c, 0, 1, |df, p| {
-                invert_positive(|x| gamma_p(df / 2.0, x / 2.0), p, true)
-            })
-        },
-        "invchi2tail" [M::PURE_READONLY] => |c| {
-            map2(c, 0, 1, |df, p| {
-                invert_positive(|x| gamma_q(df / 2.0, x / 2.0), p, false)
-            })
-        },
-        "chi2den" [M::PURE_READONLY] => |c| map2(c, 0, 1, |df, x| gamma_den(df / 2.0, 2.0, x)),
-        "gammap" [M::PURE_READONLY] => |c| map2(c, 0, 1, gamma_p),
-        "gammaptail" [M::PURE_READONLY] => |c| map2(c, 0, 1, gamma_q),
-        "invgammap" [M::PURE_READONLY] => |c| map2(c, 0, 1, |a, p| invert_positive(|x| gamma_p(a, x), p, true)),
-        "invgammaptail" [M::PURE_READONLY] => |c| map2(c, 0, 1, |a, p| invert_positive(|x| gamma_q(a, x), p, false)),
-        "gammaden" [M::PURE_READONLY] => |c| {
-            c.arity(4, 4)?;
-            let a = c.real(0)?.into_owned();
-            let b = c.real(1)?.into_owned();
-            let g = c.real(2)?.into_owned();
-            let x = c.real(3)?;
-            let shape = colon_shape(
-                colon_shape(colon_shape(a.shape(), b.shape())?, g.shape())?,
-                x.shape(),
-            )?;
-            let mut out = crate::value::alloc_elements(shape.0, shape.1)?;
-            for i in 0..shape.0 {
-                for j in 0..shape.1 {
-                    let v = match (
-                        bcast(&a, i, j).value(),
-                        bcast(&b, i, j).value(),
-                        bcast(&g, i, j).value(),
-                        bcast(&x, i, j).value(),
-                    ) {
-                        (Some(a), Some(b), Some(g), Some(x)) => gamma_den(a, b, x - g),
-                        _ => f64::NAN,
-                    };
-                    out.push(MataReal::new(v));
-                }
-            }
-            Ok(rv(Matrix::from_vec(shape.0, shape.1, out)?))
-        },
-        "F" [M::PURE_READONLY] => |c| map3(c, f_cdf),
-        "Ftail" [M::PURE_READONLY] => |c| map3(c, f_tail),
-        "invF" [M::PURE_READONLY] => |c| {
-            map3(c, |d1, d2, p| {
-                invert_positive(|x| f_cdf(d1, d2, x), p, true)
-            })
-        },
-        "invFtail" [M::PURE_READONLY] => |c| {
-            map3(c, |d1, d2, p| {
-                invert_positive(|x| f_tail(d1, d2, x), p, false)
-            })
-        },
-        "Fden" [M::PURE_READONLY] => |c| {
-            map3(c, |d1, d2, f| {
-                if d1 <= 0.0 || d2 <= 0.0 || f < 0.0 {
-                    return f64::NAN;
-                }
-                if f == 0.0 {
-                    return if d1 < 2.0 {
-                        f64::NAN
-                    } else if d1 == 2.0 {
-                        1.0
-                    } else {
-                        0.0
-                    };
-                }
-                (0.5 * d1 * (d1 / d2).ln() + (0.5 * d1 - 1.0) * f.ln()
-                    - 0.5 * (d1 + d2) * (1.0 + d1 * f / d2).ln()
-                    - ln_beta(0.5 * d1, 0.5 * d2))
-                .exp()
-            })
-        },
-        "ibeta" [M::PURE_READONLY] => |c| map3(c, beta_i),
-        "ibetatail" [M::PURE_READONLY] => |c| map3(c, |a, b, x| beta_i(b, a, 1.0 - x)),
-        "invibeta" [M::PURE_READONLY] => |c| map3(c, |a, b, p| invert_unit(|x| beta_i(a, b, x), p)),
-        "betaden" [M::PURE_READONLY] => |c| {
-            map3(c, |a, b, x| {
-                if a <= 0.0 || b <= 0.0 || !(0.0..=1.0).contains(&x) {
-                    return f64::NAN;
-                }
-                ((a - 1.0) * x.ln() + (b - 1.0) * (1.0 - x).ln() - ln_beta(a, b)).exp()
-            })
-        },
-        "binomial" [M::PURE_READONLY] => |c| {
-            map3(c, |n, k, p| {
-                if n < 0.0 || n != n.trunc() || !(0.0..=1.0).contains(&p) {
-                    return f64::NAN;
-                }
-                let k = k.floor();
-                if k < 0.0 {
-                    0.0
-                } else if k >= n {
-                    1.0
-                } else {
-                    beta_i(n - k, k + 1.0, 1.0 - p)
-                }
-            })
-        },
-        "binomialtail" [M::PURE_READONLY] => |c| {
-            map3(c, |n, k, p| {
-                if n < 0.0 || n != n.trunc() || !(0.0..=1.0).contains(&p) {
-                    return f64::NAN;
-                }
-                let k = k.ceil();
-                if k <= 0.0 {
-                    1.0
-                } else if k > n {
-                    0.0
-                } else {
-                    beta_i(k, n - k + 1.0, p)
-                }
-            })
-        },
-        "binomialp" [M::PURE_READONLY] => |c| {
-            map3(c, |n, k, p| {
-                if n < 0.0 || k < 0.0 || k > n || !(0.0..=1.0).contains(&p) {
-                    return f64::NAN;
-                }
-                (comb(n, k).ln() + k * p.ln() + (n - k) * (1.0 - p).ln()).exp()
-            })
-        },
-        "poisson" [M::PURE_READONLY] => |c| {
-            map2(c, 0, 1, |m, k| {
-                let k = k.floor();
-                if m <= 0.0 || k < 0.0 {
-                    if k < 0.0 { 0.0 } else { f64::NAN }
-                } else {
-                    gamma_q(k + 1.0, m)
-                }
-            })
-        },
-        "poissontail" [M::PURE_READONLY] => |c| {
-            map2(c, 0, 1, |m, k| {
-                let k = k.ceil();
-                if m <= 0.0 {
-                    f64::NAN
-                } else if k <= 0.0 {
-                    1.0
-                } else {
-                    gamma_p(k, m)
-                }
-            })
-        },
-        "poissonp" [M::PURE_READONLY] => |c| {
-            map2(c, 0, 1, |m, k| {
-                if m <= 0.0 || k < 0.0 || k != k.trunc() {
-                    return f64::NAN;
-                }
-                (k * m.ln() - m - ln_gamma(k + 1.0)).exp()
-            })
-        },
 
         // ----- missing values -----
         "missing" [M::PURE_READONLY] => |c| {
@@ -1560,6 +1490,9 @@ fn register_core(map: &mut HashMap<&'static str, BuiltinEntry>, next_id: &mut u1
             c.arity(1, 1)?;
             Ok(match c.raw(0)? {
                 MataValue::StringMatrix(_) => sv(""),
+                MataValue::ComplexMatrix(_) => {
+                    MataValue::ComplexMatrix(Matrix::scalar(MataComplex::MISSING))
+                }
                 _ => rs(f64::NAN),
             })
         },
@@ -1758,11 +1691,15 @@ fn register_core(map: &mut HashMap<&'static str, BuiltinEntry>, next_id: &mut u1
         "runningsum" | "quadrunningsum" [M::PURE_READONLY] => |c| {
             c.arity(1, 2)?;
             let quad = c.name == "quadrunningsum";
+            let propagate_missing = c.flag(1, false)?;
             let (r, k, owned_arg0) = match c.real(0)? {
                 Cow::Borrowed(m) => (m.rows(), m.cols(), None),
                 Cow::Owned(m) => (m.rows(), m.cols(), Some(m)),
             };
-            let propagate_missing = c.has(1) && truth(c.real_scalar(1)?);
+            if r != 1 && k != 1 {
+                let why = format!("{}: vector required", c.what());
+                return Err(MataError::runtime(crate::vm::RC_VECTOR_REQUIRED, why));
+            }
             if r == 0 || k == 0 {
                 return Ok(rv(match owned_arg0 {
                     Some(m) => m,
@@ -1795,6 +1732,13 @@ fn register_core(map: &mut HashMap<&'static str, BuiltinEntry>, next_id: &mut u1
         "colmax" [M::PURE_READONLY] => |c| extreme(c, Ordering::Greater, Axis::Col),
         "rowmin" [M::PURE_READONLY] => |c| extreme(c, Ordering::Less, Axis::Row),
         "rowmax" [M::PURE_READONLY] => |c| extreme(c, Ordering::Greater, Axis::Row),
+        "rowmaxabs" | "colmaxabs" [M::PURE_READONLY] => |c| {
+            c.builtin_arity(1, 1)?;
+            let sizes = c.value(0)?.into_owned();
+            let sizes = c.call("abs", &[Arg::Temp(sizes)])?;
+            let max = if c.name == "rowmaxabs" { "rowmax" } else { "colmax" };
+            c.call(max, &[Arg::Temp(sizes)])
+        },
         "minmax" [M::PURE_READONLY] => |c| {
             let lo = extreme(c, Ordering::Less, Axis::All)?;
             let hi = extreme(c, Ordering::Greater, Axis::All)?;
@@ -1971,7 +1915,8 @@ fn register_core(map: &mut HashMap<&'static str, BuiltinEntry>, next_id: &mut u1
                 ));
             }
             let v = c.value(0)?.into_owned();
-            let perm = sort_perm(&v, &sort_keys_from_real(c, &idx_m, v.shape().1)?)?;
+            let keys = sort_keys_from_real(c, &idx_m, v.shape().1)?;
+            let perm = random_sort_perm(c, &v, &keys)?;
             crate::vm::select_value(&v, Some(&perm), None)
         },
         "_sort" [M::mutate_slot(1 << 0, E::PURE)] => |c| {
@@ -1997,7 +1942,7 @@ fn register_core(map: &mut HashMap<&'static str, BuiltinEntry>, next_id: &mut u1
                 ));
             }
             let v = c.raw(0)?.clone();
-            let perm = sort_perm(&v, &keys)?;
+            let perm = random_sort_perm(c, &v, &keys)?;
             let sorted = crate::vm::select_value(&v, Some(&perm), None)?;
             c.set(0, sorted)?;
             Ok(MataValue::Void)
@@ -2018,8 +1963,9 @@ fn register_core(map: &mut HashMap<&'static str, BuiltinEntry>, next_id: &mut u1
                     message: "order(): rowvector required".into(),
                 });
             }
-            let v = c.value(0)?;
-            let perm = sort_perm(&v, &sort_keys_from_real(c, &idx_m, v.shape().1)?)?;
+            let v = c.value(0)?.into_owned();
+            let keys = sort_keys_from_real(c, &idx_m, v.shape().1)?;
+            let perm = random_sort_perm(c, &v, &keys)?;
             Ok(rv(Matrix::col_vector(
                 perm.into_iter()
                     .map(|i| MataReal::new((i + 1) as f64))
@@ -2320,18 +2266,24 @@ fn register_core(map: &mut HashMap<&'static str, BuiltinEntry>, next_id: &mut u1
         },
         "strofreal" [M::readonly(E::READS_HOST)] => |c| {
             c.arity(1, 2)?;
-            let fmt: Cow<'_, str> = if c.has(1) {
-                Cow::Owned(c.str_scalar(1)?)
+            let fmt = if c.has(1) {
+                let fmt = c.str_bytes(1)?;
+                Some(String::from_utf8_lossy(before_nul(fmt.as_bytes())).into_owned())
             } else {
-                Cow::Borrowed("%9.0g")
+                None
             };
             let m = c.real(0)?;
             let host = c.host.borrow();
+            // A format that is none for numbers gives empty texts. Missing values follow it too.
+            let text = |x: MataReal| match &fmt {
+                Some(fmt) => host.format_real(x, fmt).unwrap_or_default(),
+                None => format_with(&**host, x, "%9.0g"),
+            };
             if let Some(x) = m.as_scalar_copy() {
-                return Ok(sv(format_with(&**host, x, &fmt)));
+                return Ok(sv(text(x)));
             }
             Ok(MataValue::StringMatrix(
-                m.try_map(|x| MataString::from(format_with(&**host, *x, &fmt)))?,
+                m.try_map(|x| MataString::from(text(*x)))?,
             ))
         },
         "tokens" [M::PURE_READONLY] => |c| {
@@ -2517,9 +2469,17 @@ fn register_core(map: &mut HashMap<&'static str, BuiltinEntry>, next_id: &mut u1
         },
         "strtoname" [M::PURE_READONLY] => |c| {
             c.arity(1, 2)?;
+            let prefix = match c.has(1) {
+                // From 2^31 on it counts as zero.
+                true => {
+                    let is_yes = |p: f64| p.trunc() != 0.0 && p.trunc().abs() < 2_147_483_648.0;
+                    c.real_scalar(1)?.value().is_some_and(is_yes)
+                }
+                false => true,
+            };
             Ok(MataValue::StringMatrix(
                 c.string(0)?
-                    .try_map(|s| MataString::from(strtoname(&s.to_str_lossy())))?,
+                    .try_map(|s| MataString::from_bytes(strtoname(s.as_bytes(), prefix)))?,
             ))
         },
         "plural" [M::PURE_READONLY] => |c| {
@@ -2562,26 +2522,25 @@ fn register_core(map: &mut HashMap<&'static str, BuiltinEntry>, next_id: &mut u1
         "char" [M::PURE_READONLY] => |c| {
             c.arity(1, 1)?;
             let m = c.real(0)?;
-            let out_len = m
-                .as_slice()
-                .iter()
-                .filter(|v| v.value().is_some_and(|b| (0.0..256.0).contains(&b)))
-                .count();
-            let mut bytes = crate::value::alloc_elements(1, out_len)?;
-            for v in m.as_slice() {
-                match v.value() {
-                    Some(b) if (0.0..256.0).contains(&b) => bytes.push(b as u8),
-                    _ => {}
-                }
+            if m.rows() != 1 {
+                let message = format!("{}: rowvector required", c.what());
+                return Err(MataError::runtime(3202, message));
             }
-            Ok(sv(MataString::from_bytes(bytes)))
+            // The first number that is no byte ends the text.
+            let bytes = m.as_slice().iter().map_while(|v| {
+                let byte = v.value().filter(|b| (0.0..=255.0).contains(b));
+                byte.map(|b| b as u8)
+            });
+            let mut text = crate::value::alloc_elements(1, bytes.clone().count())?;
+            text.extend(bytes);
+            Ok(sv(MataString::from_bytes(text)))
         },
         "uchar" [M::PURE_READONLY] => |c| {
             c.arity(1, 1)?;
             let m = c.real(0)?;
             Ok(MataValue::StringMatrix(m.try_map(|v| {
                 v.value()
-                    .and_then(|x| char::from_u32(x as u32))
+                    .and_then(|x| char::from_u32(x as u32).filter(|&c| c != '\0'))
                     .map_or_else(MataString::new, |ch| MataString::from(ch.to_string()))
             })?))
         },
@@ -3564,6 +3523,22 @@ fn register_core(map: &mut HashMap<&'static str, BuiltinEntry>, next_id: &mut u1
                 names.into_iter().map(MataString::from).collect(),
             )))
         },
+        "st_dir" [M::readonly(E::READS_HOST)] => |c| {
+            c.builtin_arity(3, 4)?;
+            let (place, kind) = (c.str_scalar(0)?, c.str_scalar(1)?);
+            let pattern = c.str_bytes(2)?;
+            let adorned = c.flag(3, false)?;
+            let names = c.host.borrow().st_dir(&place, &kind)?;
+            let mut names = names.ok_or_else(|| range_error("st_dir()"))?;
+            names.retain(|name| glob_match(pattern.as_bytes(), name.as_bytes()));
+            let shown = |name: String| match place.strip_suffix(')') {
+                Some(open) if adorned => format!("{open}{name})"),
+                _ if adorned && place == "char" => format!("{kind}[{name}]"),
+                _ => name,
+            };
+            let names = names.into_iter().map(|name| MataString::from(shown(name)));
+            Ok(MataValue::StringMatrix(Matrix::col_vector(names.collect())))
+        },
         "st_vlmap" [M::readonly(E::READS_HOST)] => |c| {
             c.builtin_arity(2, 2)?;
             let name = c.str_scalar(0)?;
@@ -4304,8 +4279,20 @@ fn triangle(c: &mut Call<'_>, lower: bool) -> MataResult<MataValue> {
     c.arity(1, 2)?;
     let m = c.real(0)?.into_owned();
     let d = c.opt_scalar(1)?;
-    let (r, k) = m.shape();
-    let mut out = m;
+    // What lies beyond the square is left out: of 2 x 3, the lower triangle is 2 x 2.
+    let square = m.rows().min(m.cols());
+    let (r, k) = if lower {
+        (m.rows(), square)
+    } else {
+        (square, m.cols())
+    };
+    let mut out = if m.shape() == (r, k) {
+        m
+    } else {
+        let rows = m.as_slice().chunks_exact(m.cols().max(1)).take(r);
+        let cells = rows.flat_map(|row| &row[..k]).copied().collect();
+        Matrix::from_vec(r, k, cells)?
+    };
     for i in 0..r {
         for j in 0..k {
             if (lower && j > i) || (!lower && j < i) {
@@ -4759,37 +4746,11 @@ fn make_symmetric(m: &RealMatrix) -> MataResult<RealMatrix> {
 // Helpers: elementwise math
 // ---------------------------------------------------------------------------------------------
 
-/// `f(z, s)` at the standardized `z = (x - m) / s` for `logistic([[m,] s,] x)` and its
-/// density / tail siblings.
-fn logistic_family(c: &mut Call<'_>, f: fn(f64, f64) -> f64) -> MataResult<MataValue> {
-    c.arity(1, 3)?;
-    match c.n() {
-        1 => map1(c, |x| f(x, 1.0)),
-        2 => map2(c, 0, 1, |s, x| if s > 0.0 { f(x / s, s) } else { f64::NAN }),
-        _ => map3(
-            c,
-            |m, s, x| {
-                if s > 0.0 { f((x - m) / s, s) } else { f64::NAN }
-            },
-        ),
-    }
-}
-
-/// `m + s * g(p)` for `invlogistic([[m,] s,] p)` / `invlogistictail()` (`p` in (0, 1)).
-fn inv_logistic_family(c: &mut Call<'_>, g: fn(f64) -> f64) -> MataResult<MataValue> {
-    let h = move |m: f64, s: f64, p: f64| {
-        if s > 0.0 && p > 0.0 && p < 1.0 {
-            m + s * g(p)
-        } else {
-            f64::NAN
-        }
-    };
-    c.arity(1, 3)?;
-    match c.n() {
-        1 => map1(c, move |p| h(0.0, 1.0, p)),
-        2 => map2(c, 0, 1, move |s, p| h(0.0, s, p)),
-        _ => map3(c, h),
-    }
+/// `map1` for rounding to whole numbers: `.a` stays `.a`.
+fn map_whole(c: &mut Call<'_>, f: impl Fn(f64) -> f64) -> MataResult<MataValue> {
+    c.arity(1, 1)?;
+    let cell = |x: &MataReal| x.value().map_or(*x, |v| MataReal::new(f(v)));
+    Ok(rv(c.real(0)?.try_map(cell)?))
 }
 
 fn map1(c: &mut Call<'_>, f: impl Fn(f64) -> f64) -> MataResult<MataValue> {
@@ -4831,9 +4792,27 @@ fn map2(
     f: impl Fn(f64, f64) -> f64,
 ) -> MataResult<MataValue> {
     c.arity(j + 1, j + 1)?;
-    let a = c.real(i)?;
-    let b = c.real(j)?;
-    Ok(rv(crate::vm::colon_map(&a, &b, |x, y| arith(*x, *y, &f))?))
+    let cell = |x: &MataReal, y: &MataReal| arith(*x, *y, &f);
+    Ok(rv(broadcast(&*c.real(i)?, &*c.real(j)?, cell)?))
+}
+
+/// `f` of each pair of cells. A row and a column give a matrix, unlike with a colon operator.
+fn broadcast<A, B, C>(
+    a: &Matrix<A>,
+    b: &Matrix<B>,
+    mut f: impl FnMut(&A, &B) -> C,
+) -> MataResult<Matrix<C>> {
+    let (rows, cols) = fn_broadcast_shape(&[a.shape(), b.shape()])?;
+    if colon_shape(a.shape(), b.shape()).is_ok() {
+        return crate::vm::colon_map(a, b, f);
+    }
+    let mut out = crate::value::alloc_elements(rows, cols)?;
+    for i in 0..rows {
+        for j in 0..cols {
+            out.push(f(bcast(a, i, j), bcast(b, i, j)));
+        }
+    }
+    Matrix::from_vec(rows, cols, out)
 }
 
 fn map3(c: &mut Call<'_>, f: impl Fn(f64, f64, f64) -> f64) -> MataResult<MataValue> {
@@ -4841,7 +4820,7 @@ fn map3(c: &mut Call<'_>, f: impl Fn(f64, f64, f64) -> f64) -> MataResult<MataVa
     let a = c.real(0)?;
     let b = c.real(1)?;
     let x = c.real(2)?;
-    let shape = colon_shape(colon_shape(a.shape(), b.shape())?, x.shape())?;
+    let shape = fn_broadcast_shape(&[a.shape(), b.shape(), x.shape()])?;
     let mut out = crate::value::alloc_elements(shape.0, shape.1)?;
     for i in 0..shape.0 {
         for j in 0..shape.1 {
@@ -4857,47 +4836,6 @@ fn map3(c: &mut Call<'_>, f: impl Fn(f64, f64, f64) -> f64) -> MataResult<MataVa
         }
     }
     Ok(rv(Matrix::from_vec(shape.0, shape.1, out)?))
-}
-
-fn factorial(x: f64) -> f64 {
-    if x < 0.0 {
-        return f64::NAN;
-    }
-    let n = x.trunc();
-    if n <= 170.0 {
-        let mut acc = 1.0f64;
-        let mut k = 2.0;
-        while k <= n {
-            acc *= k;
-            k += 1.0;
-        }
-        acc
-    } else {
-        f64::NAN
-    }
-}
-
-fn comb(n: f64, k: f64) -> f64 {
-    let (n, k) = (n.trunc(), k.trunc());
-    if n < 0.0 || k < 0.0 {
-        return f64::NAN;
-    }
-    if k > n {
-        return 0.0;
-    }
-    let k = k.min(n - k);
-    if n <= 1000.0 {
-        let mut acc = 1.0f64;
-        let mut i = 1.0;
-        while i <= k {
-            acc = acc * (n - k + i) / i;
-            i += 1.0;
-        }
-        return acc.round();
-    }
-    (ln_gamma(n + 1.0) - ln_gamma(k + 1.0) - ln_gamma(n - k + 1.0))
-        .exp()
-        .round()
 }
 
 fn ln_beta(a: f64, b: f64) -> f64 {
@@ -5060,6 +4998,13 @@ fn tail_of_fraction(a: f64, f: f64) -> f64 {
     2.0 * density / f
 }
 
+/// `ln(normal(z))` far below zero, from the asymptotic series.
+fn ln_normal_far(z: f64) -> f64 {
+    let y = 1.0 / (z * z);
+    let series = -y * (1.0 - y * (3.0 - y * (15.0 - y * 105.0)));
+    -0.5 * z * z - 0.5 * (2.0 * std::f64::consts::PI).ln() - (-z).ln() + series.ln_1p()
+}
+
 fn norm_pdf(z: f64) -> f64 {
     (-0.5 * z * z).exp() / (2.0 * std::f64::consts::PI).sqrt()
 }
@@ -5069,58 +5014,6 @@ fn invnormal(p: f64) -> f64 {
         return f64::NAN;
     }
     -std::f64::consts::SQRT_2 * erfc_inv(2.0 * p)
-}
-
-fn beta_i(a: f64, b: f64, x: f64) -> f64 {
-    if !(a > 0.0 && b > 0.0 && (0.0..=1.0).contains(&x)) {
-        return f64::NAN;
-    }
-    checked_beta_reg(a, b, x).unwrap_or(f64::NAN)
-}
-
-fn gamma_p(a: f64, x: f64) -> f64 {
-    if a.is_nan() || a <= 0.0 || x < 0.0 {
-        return f64::NAN;
-    }
-    if x == 0.0 {
-        return 0.0;
-    }
-    checked_gamma_lr(a, x).unwrap_or(f64::NAN)
-}
-
-fn gamma_q(a: f64, x: f64) -> f64 {
-    if a.is_nan() || a <= 0.0 || x < 0.0 {
-        return f64::NAN;
-    }
-    if x == 0.0 {
-        return 1.0;
-    }
-    checked_gamma_ur(a, x).unwrap_or(f64::NAN)
-}
-
-fn gamma_den(a: f64, b: f64, x: f64) -> f64 {
-    if !(a > 0.0 && b > 0.0) || x < 0.0 {
-        return f64::NAN;
-    }
-    if x == 0.0 {
-        return if a < 1.0 {
-            f64::NAN
-        } else if a == 1.0 {
-            1.0 / b
-        } else {
-            0.0
-        };
-    }
-    ((a - 1.0) * x.ln() - x / b - ln_gamma(a) - a * b.ln()).exp()
-}
-
-fn ttail(df: f64, t: f64) -> f64 {
-    if df.is_nan() || df <= 0.0 {
-        return f64::NAN;
-    }
-    let x = df / (df + t * t);
-    let tail = 0.5 * beta_i(df / 2.0, 0.5, x);
-    if t < 0.0 { 1.0 - tail } else { tail }
 }
 
 fn invttail(df: f64, p: f64) -> f64 {
@@ -5136,22 +5029,15 @@ fn invttail(df: f64, p: f64) -> f64 {
     invert_positive(|t| ttail(df, t), p, false)
 }
 
-fn f_cdf(d1: f64, d2: f64, f: f64) -> f64 {
-    if !(d1 > 0.0 && d2 > 0.0) || f < 0.0 {
-        return f64::NAN;
-    }
-    beta_i(d1 / 2.0, d2 / 2.0, d1 * f / (d1 * f + d2))
-}
-
-fn f_tail(d1: f64, d2: f64, f: f64) -> f64 {
-    if !(d1 > 0.0 && d2 > 0.0) || f < 0.0 {
-        return f64::NAN;
-    }
-    beta_i(d2 / 2.0, d1 / 2.0, d2 / (d2 + d1 * f))
-}
-
 /// Solve `f(x) = p` for `x >= 0` with `f` increasing (`increasing`) or decreasing.
+/// Missing where `f` is.
 fn invert_positive(f: impl Fn(f64) -> f64, p: f64, increasing: bool) -> f64 {
+    if f(1.0).is_nan() {
+        return f64::NAN;
+    }
+    if p == f64::from(u8::from(!increasing)) {
+        return 0.0;
+    }
     if !(p > 0.0 && p < 1.0) {
         return f64::NAN;
     }
@@ -5170,7 +5056,7 @@ fn invert_positive(f: impl Fn(f64) -> f64, p: f64, increasing: bool) -> f64 {
             return f64::NAN;
         }
     }
-    for _ in 0..400 {
+    for _ in 0..1100 {
         let mid = if lo > 0.0 && hi / lo > 4.0 {
             (lo * hi).sqrt()
         } else {
@@ -5190,11 +5076,14 @@ fn invert_positive(f: impl Fn(f64) -> f64, p: f64, increasing: bool) -> f64 {
 
 /// Solve `f(x) = p` for increasing `f` on `[0, 1]`.
 fn invert_unit(f: impl Fn(f64) -> f64, p: f64) -> f64 {
-    if !(0.0..=1.0).contains(&p) {
+    if f(0.5).is_nan() || !(0.0..=1.0).contains(&p) {
         return f64::NAN;
     }
+    if p == 0.0 || p == 1.0 {
+        return p;
+    }
     let (mut lo, mut hi) = (0.0f64, 1.0f64);
-    for _ in 0..200 {
+    for _ in 0..1100 {
         let mid = 0.5 * (lo + hi);
         if mid <= lo || mid >= hi {
             break;
@@ -5494,7 +5383,9 @@ pub(crate) fn extreme_real_slice(slice: &[MataReal], want: Ordering) -> MataReal
 }
 
 fn extreme(c: &mut Call<'_>, want: Ordering, axis: Axis) -> MataResult<MataValue> {
-    c.arity(1, 2)?;
+    // Only `minmax()` and its like take a second argument, for missing values to count.
+    c.arity(1, if c.name.ends_with("minmax") { 2 } else { 1 })?;
+    let count_missing = c.flag(1, false)?;
     let v = c.value(0)?.into_owned();
     let MataValue::RealMatrix(m) = v else {
         return Err(nonreal(&c.what()));
@@ -5519,6 +5410,20 @@ fn extreme(c: &mut Call<'_>, want: Ordering, axis: Axis) -> MataResult<MataValue
     }
     let (r, k) = m.shape();
     let s = m.as_slice();
+    if count_missing {
+        let best = |cells: &mut dyn Iterator<Item = &MataReal>| {
+            let better = |a: MataReal, b: MataReal| if b.stata_cmp(a) == want { b } else { a };
+            cells.copied().reduce(better).unwrap_or(MataReal::MISSING)
+        };
+        return Ok(rv(match axis {
+            Axis::All => Matrix::scalar(best(&mut s.iter())),
+            Axis::Row => Matrix::col_vector(s.chunks(k).map(|row| best(&mut row.iter())).collect()),
+            Axis::Col => {
+                let column = |j: usize| best(&mut s.iter().skip(j).step_by(k));
+                Matrix::row_vector((0..k).map(column).collect())
+            }
+        }));
+    }
     Ok(rv(match axis {
         Axis::All => Matrix::scalar(extreme_real_slice(s, want)),
         Axis::Row => {
@@ -5744,6 +5649,44 @@ fn sort_perm(v: &MataValue, keys: &[(usize, bool)]) -> MataResult<Vec<usize>> {
     Ok(perm)
 }
 
+/// The permutation of `sort()` and `order()`: Stata puts equal rows in a random order.
+fn random_sort_perm(
+    c: &mut Call<'_>,
+    v: &MataValue,
+    keys: &[(usize, bool)],
+) -> MataResult<Vec<usize>> {
+    let mut perm = sort_perm(v, keys)?;
+    if keys.is_empty() || perm.is_empty() {
+        return Ok(perm);
+    }
+    let cells = v.shape().1;
+    let equal = |a: usize, b: usize| {
+        keys.iter().all(|&(col, _)| match v {
+            MataValue::RealMatrix(m) => {
+                let s = m.as_slice();
+                s[a * cells + col].stata_cmp(s[b * cells + col]).is_eq()
+            }
+            MataValue::StringMatrix(m) => {
+                let s = m.as_slice();
+                s[a * cells + col].as_bytes() == s[b * cells + col].as_bytes()
+            }
+            _ => false,
+        })
+    };
+    let mut group = crate::value::alloc_elements(1, perm.len())?;
+    group.push(0u32);
+    for pair in perm.windows(2) {
+        let last = group[group.len() - 1];
+        group.push(last + u32::from(!equal(pair[0], pair[1])));
+    }
+    let has_ties = (group[perm.len() - 1] as usize) + 1 < perm.len();
+    let numbers = c.host_mut().sort_numbers(perm.len(), has_ties)?;
+    if has_ties {
+        crate::sort_order::place_ties(&mut perm, &group, numbers);
+    }
+    Ok(perm)
+}
+
 fn rows_equal(v: &MataValue, a: usize, b: usize) -> bool {
     let k = v.shape().1;
     match v {
@@ -5763,6 +5706,9 @@ fn b_uniqrows(c: &mut Call<'_>) -> MataResult<MataValue> {
     let k = v.shape().1;
     let keys: Vec<(usize, bool)> = (0..k).map(|j| (j, false)).collect();
     let perm = sort_perm(&v, &keys)?;
+    if perm.len() > 1 {
+        c.host_mut().sort_numbers(perm.len(), false)?;
+    }
     let mut keep: Vec<usize> = Vec::new();
     let mut counts: Vec<usize> = Vec::new();
     for &i in &perm {
@@ -6210,6 +6156,11 @@ fn try_replace_bytes(hay: &[u8], old: &[u8], new: &[u8], count: usize) -> MataRe
     Ok(out)
 }
 
+/// The bytes before the first zero byte, where dates and `regexm()` and `regexr()` end.
+fn before_nul(bytes: &[u8]) -> &[u8] {
+    bytes.split(|b| *b == 0).next().unwrap_or_default()
+}
+
 /// Replace up to `count` space-bounded occurrences of `old` (which may itself contain multiple
 /// space-separated words, e.g., `subinword("new york new york", "new york", "NY", 1)`) with `new`,
 /// checking output byte length and allocating fallibly (`r(3900)` on overflow or OOM).
@@ -6220,7 +6171,7 @@ fn try_subinword_bytes(hay: &[u8], old: &[u8], new: &[u8], count: usize) -> Mata
     let is_match_at = |pos: usize| -> bool {
         let left_ok = pos == 0 || hay[pos - 1] == b' ';
         let end = pos + old.len();
-        let right_ok = end == hay.len() || hay[end] == b' ';
+        let right_ok = end == hay.len() || matches!(hay[end], b' ' | 0);
         left_ok && right_ok && &hay[pos..end] == old
     };
     let mut matches = 0usize;
@@ -6228,7 +6179,8 @@ fn try_subinword_bytes(hay: &[u8], old: &[u8], new: &[u8], count: usize) -> Mata
     while pos + old.len() <= hay.len() && matches < count {
         if is_match_at(pos) {
             matches += 1;
-            pos += old.len();
+            // The blank behind a match is not looked at.
+            pos += old.len() + 1;
         } else {
             pos += 1;
         }
@@ -6251,6 +6203,8 @@ fn try_subinword_bytes(hay: &[u8], old: &[u8], new: &[u8], count: usize) -> Mata
         if emitted < matches && i + old.len() <= hay.len() && is_match_at(i) {
             out.extend_from_slice(new);
             i += old.len();
+            out.extend(hay.get(i));
+            i += 1;
             emitted += 1;
         } else {
             out.push(hay[i]);
@@ -6414,7 +6368,7 @@ fn decode_replace_count_i32(val: Option<MataReal>) -> usize {
     };
     match r.value() {
         None => usize::MAX,
-        Some(x) if x <= 0.0 || x > i32::MAX as f64 => 0,
+        Some(x) if x <= 0.0 || x.trunc() > f64::from(i32::MAX) => 0,
         Some(x) => x.trunc() as usize,
     }
 }
@@ -7145,21 +7099,21 @@ fn inbase_scalar(base: u32, v: f64, fdigits: usize) -> (String, f64) {
     (out, err)
 }
 
-fn strtoname(s: &str) -> String {
-    let mut out: String = s
-        .chars()
-        .map(|ch| {
-            if ch.is_ascii_alphanumeric() || ch == '_' {
-                ch
-            } else {
-                '_'
-            }
-        })
-        .collect();
-    if out.is_empty() || out.starts_with(|ch: char| ch.is_ascii_digit()) {
-        out.insert(0, '_');
+/// The byte that `strtoname()` writes for `b`: `_` for blanks and marks. Black-box Stata 19.5, every
+/// character: letters, digits, the backquote, control characters and all that is not ASCII stay.
+#[must_use]
+pub fn name_byte(b: u8) -> u8 {
+    match b {
+        b' '..=b'/' | b':'..=b'@' | b'['..=b'^' | b'{'..=b'~' => b'_',
+        _ => b,
     }
-    out.chars().take(32).collect()
+}
+
+/// `strtoname(s, p)`: at most 32 bytes, with a `_` before a digit in front if `prefix`.
+fn strtoname(s: &[u8], prefix: bool) -> Vec<u8> {
+    let first = (prefix && s.first().is_some_and(u8::is_ascii_digit)).then_some(b'_');
+    let name = s.iter().take_while(|&&b| b != 0).map(|&b| name_byte(b));
+    first.into_iter().chain(name).take(32).collect()
 }
 
 fn is_stata_name(s: &str) -> bool {
@@ -7488,8 +7442,9 @@ fn sprintf(c: &mut Call<'_>) -> MataResult<Vec<u8>> {
             format!("{}: format required", c.what()),
         ));
     }
+    // The format and the texts it shows end at a zero byte.
     let fmt = c.str_bytes(0)?;
-    let fb = fmt.as_bytes();
+    let fb = before_nul(fmt.as_bytes());
     let mut out = Vec::new();
     let mut next = 1;
     let mut i = 0;
@@ -7593,7 +7548,7 @@ fn sprintf(c: &mut Call<'_>) -> MataResult<Vec<u8>> {
                     MataValue::StringMatrix(_) => return Err(scalar_required(&c.what())),
                     _ => return Err(string_required(&c.what())),
                 };
-                let raw = s.as_bytes();
+                let raw = before_nul(s.as_bytes());
                 let sliced = match spec.precision {
                     Some(p) if p < raw.len() => &raw[..p],
                     _ => raw,
@@ -7608,7 +7563,7 @@ fn sprintf(c: &mut Call<'_>) -> MataResult<Vec<u8>> {
                     MataValue::StringMatrix(_) => return Err(scalar_required(&c.what())),
                     _ => return Err(string_required(&c.what())),
                 };
-                let raw = s.as_bytes();
+                let raw = before_nul(s.as_bytes());
                 let measured = match ufmt {
                     UnicodeFmt::Chars => count_utf8_units(raw),
                     UnicodeFmt::Display => count_display_cols(raw),
@@ -7637,6 +7592,10 @@ fn sprintf(c: &mut Call<'_>) -> MataResult<Vec<u8>> {
         };
         push_bytes_fallible(&mut out, &chunk)?;
         i = j;
+    }
+    if next < c.n() {
+        let message = format!("{}: more arguments than the format shows", c.what());
+        return Err(MataError::runtime(RC_ARGS, message));
     }
     Ok(out)
 }

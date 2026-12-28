@@ -1496,6 +1496,42 @@ scalar s_sor_fmt = strofreal(2/3, "%6.3f")
         ])));
 }
 
+/// Position 0 gives an empty text, in a variable, a constant, a condition and a macro.
+#[test]
+fn substr_positions() {
+    let script = r#"
+clear all
+set obs 13
+gen byte from = _n - 7
+gen str6 s = "abcdef"
+gen strL big = s
+gen str6 some = substr(s, from, 2)
+gen str6 rest = substr(s, from, .)
+gen str6 half = substr(s, from / 2, 3)
+gen str6 cut = substr(s, 2, from + 0.7)
+gen str6 of_strl = substr(big, from, 2)
+gen str6 joined = substr(s + "gh", from, 3)
+gen byte empty = substr(s, 0, 1) == ""
+count if substr(s, from, 1) == "a"
+scalar n_a = r(N)
+scalar at_0 = "[" + substr("abcdef", 0, 3) + "]"
+scalar at_half = "[" + substr("abcdef", -0.5, 3) + "]"
+scalar at_missing = "[" + substr("abcdef", ., 3) + "]"
+local m : display substr("abcdef", 0, 2)
+scalar in_macro = "[`m'`=substr("abcdef", 0, 2)']"
+* @OBSERVE
+"#;
+    run(&DiffCase::new("expr_substr_positions", script)
+        .compare_dataset(true)
+        .require_scalars(scalars(&[
+            "n_a",
+            "at_0",
+            "at_half",
+            "at_missing",
+            "in_macro",
+        ])));
+}
+
 #[test]
 fn date_functions() {
     let script = r#"

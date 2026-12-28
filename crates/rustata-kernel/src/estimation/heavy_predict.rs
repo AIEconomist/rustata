@@ -2456,7 +2456,7 @@ fn predict_mixed(
             let ds = session.dataset();
             let mut groups: BTreeMap<FeGroupKey, Vec<(usize, f64, f64)>> = BTreeMap::new();
             for row in 0..n_obs {
-                if !est.esample.get(row).copied().unwrap_or(false) {
+                if !session.in_e_sample(row) {
                     continue;
                 }
                 let y = read_dep_num(session, &est.depvar, row)?;
@@ -2516,7 +2516,7 @@ fn predict_mixed(
             }
         } else {
             for (row, &keep) in mask.iter().enumerate().take(n_obs) {
-                if !keep || !est.esample.get(row).copied().unwrap_or(false) {
+                if !keep || !session.in_e_sample(row) {
                     continue;
                 }
                 let y = read_dep_num(session, &est.depvar, row)?;
@@ -3890,7 +3890,7 @@ fn predict_xt_linear_panel(
                 if est.cmd == "xtivreg"
                     && !is_iv_fd
                     && matches!(stat, Stat::U | Stat::E | Stat::Xbu)
-                    && !est.esample.get(row).copied().unwrap_or(false)
+                    && !session.in_e_sample(row)
                 {
                     out.push(None);
                     continue;

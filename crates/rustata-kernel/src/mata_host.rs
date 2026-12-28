@@ -63,6 +63,7 @@ use std::time::Instant;
 #[cfg(target_arch = "wasm32")]
 use web_time::Instant;
 
+use rustata_mata::sort_order::SortStream;
 use rustata_mata::{
     AddVarType, ExecStataOptions, MataError, MataHost, MataReal, MataResult, MataString, MataValue,
     Matrix, MatrixStripe, MissingState, MissingTag, ObsSpec, RealMatrix, RealMatrixBuilder,
@@ -70,7 +71,7 @@ use rustata_mata::{
     ViewVirtualAtom, ViewVirtualCol,
 };
 
-use crate::byte_text::{bytes_to_text, text_to_bytes};
+use crate::byte_text::{bytes_to_text, text_before_nul, text_to_bytes};
 use crate::dataset::ts_ops::{parse_ts_varname, resolve_layout, ts_column};
 use crate::dataset::{
     BYTE_MISSING_BASE, ColumnData, DOUBLE_MISSING_BASE_BITS, DOUBLE_MISSING_MAX_BITS,
@@ -88,6 +89,7 @@ use crate::runtime::ado_loader::{
 };
 use crate::runtime::expr::eval_scalar_expr;
 use crate::runtime::source::is_valid_stata_name;
+use crate::runtime::str_expr::before_nul;
 use crate::session::{
     AdoPathEntry, MatrixCell, PathAccess, ReturnStore, SessionError, StataMatrix, StataMissing,
     StataScalar, StataSession,
@@ -4823,8 +4825,10 @@ fn global_text(session: &StataSession, name: &str) -> String {
     value.unwrap_or_default()
 }
 
-/// [`MataHost::st_global_set`] on kernel text (escaped bytes, see `crate::byte_text`).
+/// [`MataHost::st_global_set`] on kernel text (escaped bytes, see `crate::byte_text`), which ends
+/// at a zero byte.
 fn set_global_text(session: &mut StataSession, name: &str, value: &str) -> MataResult<()> {
+    let value = text_before_nul(value);
     if let Some((target, characteristic)) = split_characteristic(name) {
         if target != "_dta" && session.dataset().variable_index(target).is_none() {
             return Err(MataError::host(
@@ -4862,6 +4866,12 @@ impl MataHost for StataSession {
 
     fn structural_revision(&self) -> u64 {
         Self::structural_revision(self)
+    }
+
+    fn sort_numbers(&mut self, rows: usize, _needed: bool) -> MataResult<SortStream> {
+        let numbers = self.sort_stream();
+        self.skip_sort(rows);
+        Ok(numbers)
     }
 
     fn st_nobs(&self) -> usize {
@@ -4942,13 +4952,9 @@ impl MataHost for StataSession {
             .collect();
         let threads = self.processors();
         keeping_changed_flag(self, |session| {
-            write_real_block(
-                session.dataset_mut(),
-                threads,
-                &write_targets,
-                obs_sel.as_slice(),
-                values,
-            )
+            session.dataset_mut().keeping_sort_keys(|data| {
+                write_real_block(data, threads, &write_targets, obs_sel.as_slice(), values)
+            })
         })
     }
 
@@ -4970,12 +4976,9 @@ impl MataHost for StataSession {
             })
             .collect();
         keeping_changed_flag(self, |session| {
-            write_string_block(
-                session.dataset_mut(),
-                &write_targets,
-                obs_sel.as_slice(),
-                values,
-            )
+            session.dataset_mut().keeping_sort_keys(|data| {
+                write_string_block(data, &write_targets, obs_sel.as_slice(), values)
+            })
         })
     }
 
@@ -5004,7 +5007,9 @@ impl MataHost for StataSession {
             return Ok(());
         }
         keeping_changed_flag(self, |session| {
-            write_single_real_cell(session.dataset_mut(), col, row, value)
+            session
+                .dataset_mut()
+                .keeping_sort_keys(|data| write_single_real_cell(data, col, row, value))
         })
     }
 
@@ -5017,7 +5022,9 @@ impl MataHost for StataSession {
             return Ok(());
         }
         keeping_changed_flag(self, |session| {
-            write_single_string_cell(session.dataset_mut(), col, row, value)
+            session
+                .dataset_mut()
+                .keeping_sort_keys(|data| write_single_string_cell(data, col, row, value))
         })
     }
 
@@ -5092,14 +5099,18 @@ impl MataHost for StataSession {
         let processors = self.processors();
         if frame == self.current_frame_name() {
             keeping_changed_flag(self, |session| {
-                view_write_on_dataset(session.dataset_mut(), processors, view, rows, cols, values)
+                session.dataset_mut().keeping_sort_keys(|data| {
+                    view_write_on_dataset(data, processors, view, rows, cols, values)
+                })
             })
         } else {
             let ds = self
                 .frame_dataset_mut(frame)
                 .map_err(|_| view_frame_missing(frame))?;
             let was_changed = ds.is_dirty();
-            let res = view_write_on_dataset(ds, processors, view, rows, cols, values);
+            let res = ds.keeping_sort_keys(|data| {
+                view_write_on_dataset(data, processors, view, rows, cols, values)
+            });
             if !was_changed {
                 ds.mark_clean();
             }
@@ -5264,8 +5275,10 @@ impl MataHost for StataSession {
                         .iter()
                         .map(|(eq, name)| {
                             (
-                                eq.clone(),
-                                crate::estimation::postest::normalize_stripe_name(name),
+                                text_before_nul(eq).to_string(),
+                                crate::estimation::postest::normalize_stripe_name(text_before_nul(
+                                    name,
+                                )),
                             )
                         })
                         .collect()
@@ -5289,8 +5302,10 @@ impl MataHost for StataSession {
                         .iter()
                         .map(|(eq, name)| {
                             (
-                                eq.clone(),
-                                crate::estimation::postest::normalize_stripe_name(name),
+                                text_before_nul(eq).to_string(),
+                                crate::estimation::postest::normalize_stripe_name(text_before_nul(
+                                    name,
+                                )),
                             )
                         })
                         .collect()
@@ -5332,7 +5347,8 @@ impl MataHost for StataSession {
     }
 
     fn st_local_set(&mut self, name: &str, value: &[u8]) -> MataResult<()> {
-        self.set_local_macro(name.trim(), bytes_to_text(value).into_owned());
+        let value = bytes_to_text(value);
+        self.set_local_macro(name.trim(), text_before_nul(&value).to_string());
         Ok(())
     }
 
@@ -5492,6 +5508,7 @@ impl MataHost for StataSession {
             ds.variables()[index].name.clone()
         };
         let raw = label.as_bytes();
+        let raw = &raw[before_nul(raw)];
         let truncated = if let Ok(s) = std::str::from_utf8(raw) {
             let end = s
                 .char_indices()
@@ -5554,6 +5571,39 @@ impl MataHost for StataSession {
 
     fn st_vldir(&self) -> MataResult<Vec<String>> {
         Ok(self.dataset().value_labels().keys().cloned().collect())
+    }
+
+    fn st_dir(&self, place: &str, kind: &str) -> MataResult<Option<Vec<String>>> {
+        if place == "char" {
+            // A name that no variable has gives an empty list, and it is no abbreviation.
+            let valid = is_valid_stata_name(kind) && kind.chars().count() <= MAX_NAME_LEN;
+            let names = self.dataset().characteristics().keys();
+            let names = names.filter(|(owner, _)| owner == kind);
+            return Ok(valid.then(|| names.map(|(_, name)| name.clone()).collect()));
+        }
+        let kinds = match kind {
+            "macro" => "macros",
+            "numscalar" => "scalars",
+            "matrix" => "matrices",
+            "strscalar" => "",
+            _ => return Ok(None),
+        };
+        // The lists of the macro functions, in the same order.
+        let list = match (place, kinds) {
+            ("global", "macros") => "all globals".to_string(),
+            ("global", "scalars") => "all numeric scalars".to_string(),
+            ("global", "") => "all string scalars".to_string(),
+            ("global", _) => "all matrices".to_string(),
+            ("local", "macros") => {
+                return Err(MataError::NotImplemented("st_dir() of local macros".into()));
+            }
+            ("local", _) | ("r()" | "e()" | "s()", "") => return Ok(Some(Vec::new())),
+            ("r()" | "e()" | "s()", _) => format!("{}{kinds})", &place[..2]),
+            _ => return Ok(None),
+        };
+        let names = crate::runtime::macros::eval_extended_function_ro(self, &list);
+        let names = names.map_err(|e| MataError::runtime(e.rc(), e.to_string()))?;
+        Ok(Some(names.split_whitespace().map(str::to_string).collect()))
     }
 
     fn st_vlmap(&self, name: &str, values: &RealMatrix) -> MataResult<StringMatrix> {
@@ -6594,7 +6644,7 @@ fn exec_stata_bytes(
     cmd: &[u8],
     options: ExecStataOptions,
 ) -> MataResult<i32> {
-    let cmd = bytes_to_text(cmd);
+    let cmd = bytes_to_text(&cmd[before_nul(cmd)]);
     let (_nesting, depth) = NestingGuard::enter();
     let output_enabled = session.output_enabled();
     if options.nooutput {
@@ -6605,20 +6655,13 @@ fn exec_stata_bytes(
     }
     // The nesting depth feeds the executor's program-depth guard, so runaway
     // Mata -> stata() -> Mata recursion fails with r(198) instead of exhausting the stack.
-    let result = crate::runtime::execute_source_at_depth(
-        session,
-        "<mata stata()>",
-        &cmd,
-        None,
-        depth,
-        false,
-    );
+    let result = crate::runtime::execute_command_of_mata(session, &cmd, depth);
     if options.nomacrolocal {
         session.pop_local_frame();
     }
     session.set_output_enabled(output_enabled);
     match result {
-        Ok(_) => Ok(0),
+        Ok(()) => Ok(0),
         Err(err) => {
             if !options.nooutput {
                 session.write_output_line(&session_error_text(&err));

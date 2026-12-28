@@ -1,0 +1,855 @@
+{
+  "schema_version": 1,
+  "case_id": "data_glue_fn_destring_edges",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(label_name)": {
+        "kind": "string",
+        "value": "code"
+      },
+      "scalar(length)": {
+        "kind": "float",
+        "value": 5760.0
+      },
+      "scalar(none)": {
+        "kind": "string",
+        "value": "double float"
+      },
+      "scalar(note_bytes)": {
+        "kind": "string",
+        "value": "Bytes removed were: \\xc8 \\x09 \\x01 %"
+      },
+      "scalar(note_order)": {
+        "kind": "string",
+        "value": "Characters removed were: tab one % illegal Unicode"
+      },
+      "scalar(rc_point)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_sign)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(rc_stub1)": {
+        "kind": "float",
+        "value": 102.0
+      },
+      "scalar(rc_stub10)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_stub11)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_stub12)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_stub13)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_stub2)": {
+        "kind": "float",
+        "value": 102.0
+      },
+      "scalar(rc_stub3)": {
+        "kind": "float",
+        "value": 102.0
+      },
+      "scalar(rc_stub4)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_stub5)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_stub6)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_stub7)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_stub8)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_stub9)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_tag)": {
+        "kind": "float",
+        "value": 111.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": null,
+      "n_obs": 2,
+      "variables": [
+        {
+          "name": "low",
+          "storage_type": {
+            "kind": "str",
+            "width": 30
+          },
+          "label": null,
+          "display_format": "%30s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "-1.fffffffffffffX+3fe"
+            },
+            {
+              "kind": "str",
+              "value": "-1.8000000000000X+000"
+            }
+          ]
+        },
+        {
+          "name": "n_low",
+          "storage_type": {
+            "kind": "double"
+          },
+          "label": null,
+          "display_format": "%10.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -8.988465674311579e+307
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -1.5
+              }
+            }
+          ]
+        },
+        {
+          "name": "tag",
+          "storage_type": {
+            "kind": "str",
+            "width": 30
+          },
+          "label": null,
+          "display_format": "%30s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "+1.0010000000000X+3ff"
+            },
+            {
+              "kind": "str",
+              "value": "2"
+            }
+          ]
+        },
+        {
+          "name": "top",
+          "storage_type": {
+            "kind": "str",
+            "width": 30
+          },
+          "label": null,
+          "display_format": "%30s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "8.9884656743e307"
+            },
+            {
+              "kind": "str",
+              "value": "1"
+            }
+          ]
+        },
+        {
+          "name": "n_top",
+          "storage_type": {
+            "kind": "double"
+          },
+          "label": null,
+          "display_format": "%10.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 8.9884656743e+307
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "fourth",
+          "storage_type": {
+            "kind": "str",
+            "width": 8
+          },
+          "label": "n_top",
+          "display_format": "%9s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "9.0e+307"
+            },
+            {
+              "kind": "str",
+              "value": "1"
+            }
+          ]
+        },
+        {
+          "name": "third",
+          "storage_type": {
+            "kind": "str",
+            "width": 8
+          },
+          "label": "n_top",
+          "display_format": "%9s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "9.0e+307"
+            },
+            {
+              "kind": "str",
+              "value": "1"
+            }
+          ]
+        },
+        {
+          "name": "round",
+          "storage_type": {
+            "kind": "str",
+            "width": 30
+          },
+          "label": null,
+          "display_format": "%30s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "1.70141175e38"
+            },
+            {
+              "kind": "str",
+              "value": "1.70141175e38%"
+            }
+          ]
+        },
+        {
+          "name": "second",
+          "storage_type": {
+            "kind": "double"
+          },
+          "label": null,
+          "display_format": "%10.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.70141175e+38
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            }
+          ]
+        },
+        {
+          "name": "first",
+          "storage_type": {
+            "kind": "double"
+          },
+          "label": null,
+          "display_format": "%10.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.70141175e+38
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            }
+          ]
+        },
+        {
+          "name": "n_round",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": null,
+          "display_format": "%9.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.7014117965751743e+36
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.7014117965751743e+36
+              }
+            }
+          ]
+        },
+        {
+          "name": "sign",
+          "storage_type": {
+            "kind": "str",
+            "width": 8
+          },
+          "label": null,
+          "display_format": "%9s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": ","
+            },
+            {
+              "kind": "str",
+              "value": "1,5"
+            }
+          ]
+        },
+        {
+          "name": "letter",
+          "storage_type": {
+            "kind": "str",
+            "width": 8
+          },
+          "label": null,
+          "display_format": "%9s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": ",a"
+            },
+            {
+              "kind": "str",
+              "value": "2,5"
+            }
+          ]
+        },
+        {
+          "name": "f_letter",
+          "storage_type": {
+            "kind": "double"
+          },
+          "label": null,
+          "display_format": "%10.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.5
+              }
+            }
+          ]
+        },
+        {
+          "name": "point",
+          "storage_type": {
+            "kind": "str",
+            "width": 8
+          },
+          "label": null,
+          "display_format": "%9s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": ".5e400"
+            },
+            {
+              "kind": "str",
+              "value": ".25"
+            }
+          ]
+        },
+        {
+          "name": "f_point",
+          "storage_type": {
+            "kind": "double"
+          },
+          "label": null,
+          "display_format": "%10.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.25
+              }
+            }
+          ]
+        },
+        {
+          "name": "hex",
+          "storage_type": {
+            "kind": "str",
+            "width": 30
+          },
+          "label": null,
+          "display_format": "%30s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "+1,0010000000000X+3ff"
+            },
+            {
+              "kind": "str",
+              "value": "1,5"
+            }
+          ]
+        },
+        {
+          "name": "f_hex",
+          "storage_type": {
+            "kind": "double"
+          },
+          "label": null,
+          "display_format": "%10.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": ".a"
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.5
+              }
+            }
+          ]
+        },
+        {
+          "name": "_cons1",
+          "storage_type": {
+            "kind": "double"
+          },
+          "label": null,
+          "display_format": "%10.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.2
+              }
+            }
+          ]
+        },
+        {
+          "name": "_cons2",
+          "storage_type": {
+            "kind": "str",
+            "width": 4
+          },
+          "label": null,
+          "display_format": "%9s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "e400"
+            },
+            {
+              "kind": "str",
+              "value": ""
+            }
+          ]
+        },
+        {
+          "name": "point_1",
+          "storage_type": {
+            "kind": "str",
+            "width": 6
+          },
+          "label": null,
+          "display_format": "%9s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": ".5e400"
+            },
+            {
+              "kind": "str",
+              "value": ".25"
+            }
+          ]
+        },
+        {
+          "name": "low_1",
+          "storage_type": {
+            "kind": "double"
+          },
+          "label": null,
+          "display_format": "%10.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -8.988465674311579e+307
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -1.5
+              }
+            }
+          ]
+        },
+        {
+          "name": "tag_1",
+          "storage_type": {
+            "kind": "str",
+            "width": 21
+          },
+          "label": null,
+          "display_format": "%21s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "+1.0010000000000X+3ff"
+            },
+            {
+              "kind": "str",
+              "value": "2"
+            }
+          ]
+        },
+        {
+          "name": "i_odd",
+          "storage_type": {
+            "kind": "double"
+          },
+          "label": null,
+          "display_format": "%10.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.51
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.06
+              }
+            }
+          ]
+        },
+        {
+          "name": "n_odd",
+          "storage_type": {
+            "kind": "double"
+          },
+          "label": null,
+          "display_format": "%10.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.51
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.06
+              }
+            }
+          ]
+        },
+        {
+          "name": "odd_1",
+          "storage_type": {
+            "kind": "double"
+          },
+          "label": null,
+          "display_format": "%10.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.51
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.06
+              }
+            }
+          ]
+        },
+        {
+          "name": "code",
+          "storage_type": {
+            "kind": "long"
+          },
+          "label": null,
+          "display_format": "%8.0g",
+          "value_label_name": "code",
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            }
+          ]
+        }
+      ],
+      "value_labels": {
+        "code": {
+          "1": ",",
+          "2": "1,5"
+        }
+      },
+      "characteristics": [
+        {
+          "target": "_cons1",
+          "name": "destring",
+          "value": "Characters removed were:"
+        },
+        {
+          "target": "_cons1",
+          "name": "destring_cmd",
+          "value": "destring _cons1 _cons2 , replace    "
+        },
+        {
+          "target": "f_hex",
+          "name": "destring",
+          "value": "Characters removed were:"
+        },
+        {
+          "target": "f_hex",
+          "name": "destring_cmd",
+          "value": "destring letter hex, generate(f_letter f_hex) dpcomma force"
+        },
+        {
+          "target": "f_letter",
+          "name": "destring",
+          "value": "Characters removed were:"
+        },
+        {
+          "target": "f_letter",
+          "name": "destring_cmd",
+          "value": "destring letter hex, generate(f_letter f_hex) dpcomma force"
+        },
+        {
+          "target": "f_point",
+          "name": "destring",
+          "value": "Characters removed were:"
+        },
+        {
+          "target": "f_point",
+          "name": "destring_cmd",
+          "value": "destring point, generate(f_point) force"
+        },
+        {
+          "target": "first",
+          "name": "destring",
+          "value": "Characters removed were:"
+        },
+        {
+          "target": "first",
+          "name": "destring_cmd",
+          "value": "destring round round, generate(first second) force"
+        },
+        {
+          "target": "fourth",
+          "name": "destring",
+          "value": "Characters removed were:"
+        },
+        {
+          "target": "fourth",
+          "name": "destring_cmd",
+          "value": "destring low tag top, generate(n_low n_tag n_top)"
+        },
+        {
+          "target": "fourth",
+          "name": "tostring",
+          "value": "forced to string; %9.0g"
+        },
+        {
+          "target": "low_1",
+          "name": "destring",
+          "value": "Characters removed were:"
+        },
+        {
+          "target": "low_1",
+          "name": "destring_cmd",
+          "value": "destring low_1 , replace    "
+        },
+        {
+          "target": "n_low",
+          "name": "destring",
+          "value": "Characters removed were:"
+        },
+        {
+          "target": "n_low",
+          "name": "destring_cmd",
+          "value": "destring low tag top, generate(n_low n_tag n_top)"
+        },
+        {
+          "target": "n_round",
+          "name": "destring",
+          "value": "Character removed was: %"
+        },
+        {
+          "target": "n_round",
+          "name": "destring_cmd",
+          "value": "destring round, generate(n_round) float percent"
+        },
+        {
+          "target": "n_top",
+          "name": "destring",
+          "value": "Characters removed were:"
+        },
+        {
+          "target": "n_top",
+          "name": "destring_cmd",
+          "value": "destring low tag top, generate(n_low n_tag n_top)"
+        },
+        {
+          "target": "second",
+          "name": "destring",
+          "value": "Characters removed were:"
+        },
+        {
+          "target": "second",
+          "name": "destring_cmd",
+          "value": "destring round round, generate(first second) force"
+        },
+        {
+          "target": "third",
+          "name": "destring",
+          "value": "Characters removed were:"
+        },
+        {
+          "target": "third",
+          "name": "destring_cmd",
+          "value": "destring low tag top, generate(n_low n_tag n_top)"
+        },
+        {
+          "target": "third",
+          "name": "tostring",
+          "value": "forced to string; %9.0g"
+        }
+      ],
+      "sort_keys": [],
+      "unordered_tie_keys": null
+    },
+    "stdout": "\n                                low                             tag                             top                           round       sign     letter      point                             hex\n  1. \"-1.fffffffffffffX+3fe\" \"+1.0010000000000X+3ff\" \"8.9884656743e307\" \"1.70141175e38\" \",\" \",a\" \".5e400\" \"+1,0010000000000X+3ff\"\n  2. \"-1.8000000000000X+000\" \"2\" \"1\" \"1.70141175e38%\" \"1,5\" \"2,5\" \".25\" \"1,5\"\n  3. end\nlow: all characters numeric; n_low generated as double\ntag: contains nonnumeric characters; no generate\ntop: all characters numeric; n_top generated as double\nround: character % removed; n_round generated as float\nsign: contains nonnumeric characters; no generate\nletter: contains nonnumeric characters; no generate\nletter: contains nonnumeric characters; f_letter generated as double\n(1 missing value generated)\nhex: contains nonnumeric characters; f_hex generated as double\n(1 missing value generated)\npoint: contains nonnumeric characters; no generate\npoint: contains nonnumeric characters; f_point generated as double\n(1 missing value generated)\nvariables born as string: \n_cons1  _cons2\n_cons1: all characters numeric; replaced as double\n(1 missing value generated)\n_cons2: contains nonnumeric characters; no replace\nvariable born as string: \npoint_1\npoint_1: contains nonnumeric characters; no replace\nvariable born as string: \nlow_1\nlow_1: all characters numeric; replaced as double\nvariable born as string: \ntag_1\ntag_1: contains nonnumeric characters; no replace\n(1 missing value generated)\n(1 real change made)\nodd: bytes \\xc8 \\x09 \\x01 % removed; n_odd generated as double\nodd: characters          \u0001 % illegal Unicode removed; i_odd generated as double\nvariable born as string: \nodd_1\nodd_1: bytes \\xc8 \\x09 \\x01 % removed; replaced as double\nround: contains nonnumeric characters; first generated as double\n(1 missing value generated)\nround: contains nonnumeric characters; second generated as double\n(1 missing value generated)\nthird generated as str8\nthird was forced to string; some loss of information\nfourth generated as str8\nfourth was forced to string; some loss of information\n  2.     capture `what'\n  3.     scalar rc_stub`++i' = _rc\n  4. }\n(2 observations deleted)\nsign: all characters numeric; none generated as double\nsign: all characters numeric; none_float generated as float\n",
+    "output_files": {},
+    "completed": true
+  }
+}

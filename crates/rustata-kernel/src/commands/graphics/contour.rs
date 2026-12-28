@@ -8,8 +8,8 @@ use faer::prelude::Solve;
 
 use super::gr_edit::resolve_stata_color;
 use super::{
-    ParsedOption, SERIES_PALETTE, not_yet, numlist_arg, opt_is, parse_count, parse_stata_width,
-    split_options, split_quoted_tokens,
+    ParsedOption, SERIES_PALETTE, not_yet, numlist_arg, opt_is, parse_count, parse_options,
+    parse_stata_width, split_options, split_quoted_tokens,
 };
 use crate::commands::split_tokens;
 use crate::session::SessionError;
@@ -78,9 +78,9 @@ impl ContourOptions {
     }
 
     /// The cuts, ascending: `ccuts()`, `levels()`, or the labels of the z axis. Black-box Stata
-    /// 19.5: every `zlabel()` (`labels`) gives a rule (`#5`, `0(10)60`), single values or both;
-    /// with `add` those before it stay, but there is only one rule. With a rule the first and the
-    /// last label are no cut.
+    /// 19.5: every `zlabel()` (`labels`) is a rule (`#5`, `0(10)60`), single values or both; with
+    /// `add` those before it stay, but there is only one rule. With a rule the first and the last
+    /// label are no cut, and the end of the rule is the cut if no other label is left.
     pub(super) fn cuts(&self, labels: &[String], z: &[f64]) -> Result<Vec<f64>, SessionError> {
         let levels = self.levels.filter(|&n| n > 1);
         if !self.cuts.is_empty() && levels.is_some() {
@@ -94,48 +94,78 @@ impl ContourOptions {
             let step = (hi - lo) / n as f64;
             cuts = (1..n).map(|k| lo + step * k as f64).collect();
         } else if cuts.is_empty() {
-            let mut rule = Some(axis_labels(lo, hi, 5));
-            let numbers = |words: &[&str]| numlist_arg(Some(&words.join(" ")));
+            // The labels of the rule and its end.
+            let mut rule = Some((axis_labels(lo, hi, 5), hi));
             for label in labels {
                 let (text, options) = split_options(label);
+                let options = parse_options(options)?;
+                if let Some(opt) = options.iter().find(|opt| matches!(&*opt.name, "a" | "ad")) {
+                    return Err(SessionError::option_not_allowed(&opt.raw_name));
+                }
+                let invalid = || {
+                    let message = format!("invalid label specifier, : {text}:");
+                    SessionError::runtime(198, message)
+                };
+                let numbers =
+                    |words: &[&str]| numlist_arg(Some(&words.join(" "))).map_err(|_| invalid());
                 // The words in quotes are the text of the labels.
                 let mut words = split_tokens(text, true).0;
                 words.retain(|word| !word.contains('"'));
-                let text = words.join(" ").replace('(', " (").replace(')', ") ");
+                let text = words.join(" ").replace('(', " ( ").replace(')', " ) ");
                 let words: Vec<&str> = text.split_whitespace().collect();
                 if words.is_empty() {
                     continue;
                 }
-                if !options.split_whitespace().any(|word| word == "add") {
+                if !options.iter().any(|opt| opt.name == "add") {
                     (rule, cuts) = (None, Vec::new());
                 }
-                let (len, new) = match words[..] {
-                    ["none", ..] => (1, None),
-                    ["minmax", ..] => (1, Some(vec![lo, hi])),
+                let mut len = 1;
+                match words[..] {
+                    ["none", ..] => cuts.extend(rule.take().into_iter().flat_map(|rule| rule.0)),
+                    ["minmax", ..] => rule = Some((vec![lo, hi], hi)),
+                    [".", ..] => {}
                     [word, ..] if word.starts_with('#') => {
-                        let n = word.trim_start_matches('#').parse().unwrap_or(5);
-                        (1, Some(axis_labels(lo, hi, n)))
+                        let minor = word.starts_with("##");
+                        let count = &word[1 + usize::from(minor)..];
+                        let n: i32 = count.parse().map_err(|_| invalid())?;
+                        if !minor {
+                            rule = Some((axis_labels(lo, hi, n), hi));
+                        }
                     }
-                    [_, step, _, ..] if step.starts_with('(') && !step.starts_with("(-") => {
-                        (3, Some(numbers(&words[..3])?))
+                    [first, "(", step, ")", last, ..] => {
+                        len = 0;
+                        let ends = numbers(&[first, step, last])?;
+                        if let [first, step, last] = ends[..]
+                            && first < last
+                            && step != 0.0
+                        {
+                            len = 5;
+                            let steps = ((last - first) / step.abs() + 1e-9).floor();
+                            if steps > 10_000.0 {
+                                let message = "zlabel() has too many elements";
+                                return Err(SessionError::runtime(123, message));
+                            }
+                            let label = |k| first + f64::from(k) * step.abs();
+                            rule = Some(((0..=steps as u32).map(label).collect(), last));
+                        }
                     }
-                    _ => (0, None),
-                };
-                rule = new.or(rule);
+                    _ => len = 0,
+                }
                 cuts.extend(numbers(&words[len..])?);
             }
-            if let Some(rule) = rule {
-                cuts.extend(rule);
+            // Without a range `#5` gives no labels.
+            if let Some((labels, end)) = rule.filter(|r| !r.0.is_empty() || cuts.is_empty()) {
+                cuts.extend(labels);
                 cuts.sort_by(f64::total_cmp);
-                if cuts.len() > 1 {
-                    cuts.remove(0);
-                    cuts.truncate((cuts.len() - 1).max(1));
+                let inner = cuts.len().max(2) - 1;
+                cuts = cuts.get(1..inner).unwrap_or_default().to_vec();
+                if cuts.is_empty() {
+                    cuts.push(end);
                 }
             }
         }
         cuts.retain(|cut| cut.is_finite());
         cuts.sort_by(f64::total_cmp);
-        cuts.dedup();
         Ok(cuts)
     }
 
@@ -163,22 +193,54 @@ impl ContourOptions {
     }
 }
 
-/// The labels of an axis from `lo` to `hi`: steps of 1, 2 or 5 times a power of ten, as near to
-/// `n` labels as possible.
-fn axis_labels(lo: f64, hi: f64, n: usize) -> Vec<f64> {
-    if !(hi > lo && n > 1) {
+/// The labels `#n` of an axis from `lo` to `hi`; for `n` below 3 only the two ends. Black-box Stata
+/// 19.5: every step of 1, 2 or 5 times a power of ten starts with the labels around the range and
+/// drops the first, then the last one if that costs less. The cheapest step with at most `n + 1`
+/// labels wins. In steps, the cost is 0.67 for what the labels leave out of the range and 0.33 for
+/// what they add to it, relative to the range, and 0.12 for each label more or less than `n`,
+/// relative to `n`.
+fn axis_labels(lo: f64, hi: f64, n: i32) -> Vec<f64> {
+    if hi <= lo {
         return Vec::new();
+    } else if n < 3 {
+        return vec![lo, hi];
     }
-    let power = ((hi - lo) / (n - 1) as f64).log10().floor() as i32;
-    let distance = |step: f64| ((hi - lo) / step + 1.0 - n as f64).abs();
-    let step = [power - 1, power, power + 1]
-        .into_iter()
-        .flat_map(|p| [1.0, 2.0, 5.0].map(|m: f64| m * 10f64.powi(p)))
-        .min_by(|a, b| distance(*a).total_cmp(&distance(*b)))
-        .unwrap_or(hi - lo);
-    let nearest = |v: f64, round: f64| (v / step + round).floor() as i64;
-    let labels = nearest(lo, 0.43)..=nearest(hi, 0.57);
-    labels.map(|i| i as f64 * step).collect()
+    let n = f64::from(n);
+    let start = ((hi - lo) / n).log10().floor() as i32 - 1;
+    let steps = (start..start + 5).flat_map(|p| [1.0, 2.0, 5.0].map(|m| (m, m * 10f64.powi(p))));
+    let (mut cheapest, mut best) = (f64::INFINITY, Vec::new());
+    for (digit, step) in steps {
+        let (x, y) = (lo / step, hi / step);
+        // Two labels are enough for a range shorter than a step of 2, and leave nothing out.
+        let fewest = if digit == 2.0 && y - x < 1.0 {
+            2.0
+        } else {
+            3.0
+        };
+        let cost = |a: f64, b: f64| {
+            let mut left_out = (a - x).max(0.0) + (y - b).max(0.0);
+            if digit == 2.0 && b - a == 1.0 {
+                left_out = 0.0;
+            }
+            let added = (x - a).max(0.0) + (b - y).max(0.0);
+            (0.67 * left_out + 0.33 * added) / (y - x) + 0.12 * (b - a + 1.0 - n).abs() / n
+        };
+        let (mut a, mut b) = ((x + 1e-9).floor(), (y - 1e-9).ceil());
+        if y > -1.0 + 1e-9 && y < -1e-9 {
+            b = 1.0;
+        }
+        while b - a >= 3.0 && cost(a + 1.0, b) < cost(a, b) {
+            a += 1.0;
+        }
+        while b - a >= fewest && cost(a, b - 1.0) < cost(a, b) {
+            b -= 1.0;
+        }
+        if b - a <= n && cost(a, b) < cheapest - 1e-9 {
+            cheapest = cost(a, b);
+            best = (a as i64..=b as i64).map(|i| i as f64 * step).collect();
+        }
+    }
+    best
 }
 
 /// `z` over the grid of every `x` and `y`.

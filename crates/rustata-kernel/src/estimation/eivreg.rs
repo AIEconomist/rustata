@@ -26,7 +26,7 @@ use crate::estimation::ml_common::{
     put, put_macros, put_weight_macros, screen_collinear, sym_invsym_pivoted, wald_invsym,
 };
 use crate::estimation::result::{
-    DisplayOptions, EstimationResult, PredictionLink, parse_level_option,
+    DisplayOptions, EstimationResult, PredictionLink, clear_last_explicit_level, parse_level_option,
 };
 use crate::estimation::sample::WeightKind;
 use crate::runtime::ado_loader::{OptionToken, split_option_tokens};
@@ -65,7 +65,7 @@ pub fn exec_eivreg(session: &mut StataSession, rest: &str) -> Result<(), Session
 }
 
 /// Options for the look of the table, which change no result.
-const TABLE_OPTIONS: &str = "coeflegend coefl selegend noci nopvalues nopv vsquish lstretch \
+pub(crate) const TABLE_OPTIONS: &str = "coeflegend coefl selegend noci nopvalues nopv vsquish lstretch \
     nolstretch noomitted baselevel baselevels allbaselevels noemptycells nofvlabel cnsreport \
     nocnsreport cformat pformat sformat fvwrap fvwrapon";
 
@@ -108,7 +108,13 @@ fn parse_options(options: &str) -> Result<(Option<String>, Option<f64>), Session
             }
         }
     }
-    Ok((reliab, levels.first().copied().flatten()))
+    let level = levels.first().copied().flatten();
+    // The tables read the level that was parsed last.
+    clear_last_explicit_level();
+    if let Some(level) = level {
+        parse_level_option(Some(&level.to_string()))?;
+    }
+    Ok((reliab, level))
 }
 
 /// `1 - r` of the pairs in `reliab(varname # ...)` by column, and the text of `e(rellist)`.
@@ -326,7 +332,7 @@ fn fit(
 }
 
 /// What the display of the coefficient table leaves in `r()`.
-fn post_table(session: &mut StataSession, level: f64) {
+pub(crate) fn post_table(session: &mut StataSession, level: f64) {
     let fit = session.active_estimation();
     let table = fit.map(|fit| fit.coefficient_table(level));
     let etable = session.displayed_etable().cloned();

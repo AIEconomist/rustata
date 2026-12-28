@@ -1,0 +1,385 @@
+{
+  "schema_version": 1,
+  "case_id": "data_glue_fn_text_edges",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(bytes)": {
+        "kind": "float",
+        "value": 6.0
+      },
+      "scalar(c1)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(c2)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(c3)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(c4)": {
+        "kind": "string",
+        "value": "a-b"
+      },
+      "scalar(c5)": {
+        "kind": "string",
+        "value": "a"
+      },
+      "scalar(c6)": {
+        "kind": "float",
+        "value": 32.0
+      },
+      "scalar(c7)": {
+        "kind": "string",
+        "value": "X X"
+      },
+      "scalar(d1)": {
+        "kind": "float",
+        "value": 475.0
+      },
+      "scalar(d2)": {
+        "kind": "float",
+        "value": 121.0
+      },
+      "scalar(d3)": {
+        "kind": "string",
+        "value": " A- bc "
+      },
+      "scalar(d4)": {
+        "kind": "string",
+        "value": " a a a\\0 bc "
+      },
+      "scalar(d5)": {
+        "kind": "string",
+        "value": "strL72"
+      },
+      "scalar(d6)": {
+        "kind": "string",
+        "value": "strL27"
+      },
+      "scalar(kind)": {
+        "kind": "string",
+        "value": "strL"
+      },
+      "scalar(mata_bytes)": {
+        "kind": "float",
+        "value": 10.0
+      },
+      "scalar(mata_texts)": {
+        "kind": "string",
+        "value": "_1ä_b`c日|1a_1a|X X|x c"
+      },
+      "scalar(z)": {
+        "kind": "string",
+        "value": ""
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": null,
+      "n_obs": 6,
+      "variables": [
+        {
+          "name": "s",
+          "storage_type": {
+            "kind": "str",
+            "width": 30
+          },
+          "label": null,
+          "display_format": "%30s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "a_b-c york york"
+            },
+            {
+              "kind": "str",
+              "value": "1ärger日本!"
+            },
+            {
+              "kind": "str",
+              "value": "x`y`z york york"
+            },
+            {
+              "kind": "str",
+              "value": "baby!"
+            },
+            {
+              "kind": "str",
+              "value": "this,is york york"
+            },
+            {
+              "kind": "str",
+              "value": "new!"
+            }
+          ]
+        },
+        {
+          "name": "n1",
+          "storage_type": {
+            "kind": "str",
+            "width": 40
+          },
+          "label": null,
+          "display_format": "%40s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "a_b_c_york_york"
+            },
+            {
+              "kind": "str",
+              "value": "_1ärger日本_"
+            },
+            {
+              "kind": "str",
+              "value": "x`y`z_york_york"
+            },
+            {
+              "kind": "str",
+              "value": "baby_"
+            },
+            {
+              "kind": "str",
+              "value": "this_is_york_york"
+            },
+            {
+              "kind": "str",
+              "value": "new_"
+            }
+          ]
+        },
+        {
+          "name": "n2",
+          "storage_type": {
+            "kind": "str",
+            "width": 40
+          },
+          "label": null,
+          "display_format": "%40s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "a_b_c_york_york"
+            },
+            {
+              "kind": "str",
+              "value": "_1ärger日本_"
+            },
+            {
+              "kind": "str",
+              "value": "x`y`z_york_york"
+            },
+            {
+              "kind": "str",
+              "value": "baby_"
+            },
+            {
+              "kind": "str",
+              "value": "this_is_york_york"
+            },
+            {
+              "kind": "str",
+              "value": "new_"
+            }
+          ]
+        },
+        {
+          "name": "n3",
+          "storage_type": {
+            "kind": "str",
+            "width": 40
+          },
+          "label": null,
+          "display_format": "%40s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "a_b_c_york_yorka_b_c_york_yorka_"
+            },
+            {
+              "kind": "str",
+              "value": "1ärger日本_1ärger日本_1är"
+            },
+            {
+              "kind": "str",
+              "value": "x`y`z_york_yorkx`y`z_york_yorkx`"
+            },
+            {
+              "kind": "str",
+              "value": "baby_baby_baby_"
+            },
+            {
+              "kind": "str",
+              "value": "this_is_york_yorkthis_is_york_yo"
+            },
+            {
+              "kind": "str",
+              "value": "new_new_new_"
+            }
+          ]
+        },
+        {
+          "name": "p1",
+          "storage_type": {
+            "kind": "str",
+            "width": 40
+          },
+          "label": null,
+          "display_format": "%40s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "a_b-c york york"
+            },
+            {
+              "kind": "str",
+              "value": "1ärger日本!"
+            },
+            {
+              "kind": "str",
+              "value": "x`y`z york york"
+            },
+            {
+              "kind": "str",
+              "value": "baby!"
+            },
+            {
+              "kind": "str",
+              "value": "this,is york "
+            },
+            {
+              "kind": "str",
+              "value": "new!"
+            }
+          ]
+        },
+        {
+          "name": "p2",
+          "storage_type": {
+            "kind": "str",
+            "width": 40
+          },
+          "label": null,
+          "display_format": "%40s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "a_b-c york york"
+            },
+            {
+              "kind": "str",
+              "value": "1ärger日本!"
+            },
+            {
+              "kind": "str",
+              "value": "x`y`z york york"
+            },
+            {
+              "kind": "str",
+              "value": "baby!"
+            },
+            {
+              "kind": "str",
+              "value": "this,is york york"
+            },
+            {
+              "kind": "str",
+              "value": "new!"
+            }
+          ]
+        },
+        {
+          "name": "w1",
+          "storage_type": {
+            "kind": "str",
+            "width": 40
+          },
+          "label": null,
+          "display_format": "%40s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "a_b-c x"
+            },
+            {
+              "kind": "str",
+              "value": "1ärger日本!"
+            },
+            {
+              "kind": "str",
+              "value": "x`y`z x"
+            },
+            {
+              "kind": "str",
+              "value": "baby!"
+            },
+            {
+              "kind": "str",
+              "value": "this,is x"
+            },
+            {
+              "kind": "str",
+              "value": "new!"
+            }
+          ]
+        },
+        {
+          "name": "w2",
+          "storage_type": {
+            "kind": "str",
+            "width": 40
+          },
+          "label": null,
+          "display_format": "%40s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "a_b-c york york"
+            },
+            {
+              "kind": "str",
+              "value": "1ärger日本!"
+            },
+            {
+              "kind": "str",
+              "value": "x`y`z  york"
+            },
+            {
+              "kind": "str",
+              "value": "baby!"
+            },
+            {
+              "kind": "str",
+              "value": "this,is  "
+            },
+            {
+              "kind": "str",
+              "value": "new!"
+            }
+          ]
+        }
+      ],
+      "value_labels": {},
+      "characteristics": [],
+      "sort_keys": [],
+      "unordered_tie_keys": null
+    },
+    "stdout": "Number of observations (_N) was 0, now 6.\n  6\nvariable y5 was str5 now strL\n(1 real change made)\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: st_strscalar(\"m1\", strtoname(\"1ä b\" + char(96) + \"c日\"))\n\n: st_strscalar(\"m2\", strtoname(\"1a\", 0) + strtoname(\"1a\", 2) + strtoname(\"\"))\n\n: st_strscalar(\"m3\", subinword(\"   \", \" \", \"X\", 2) + \"|\" + subinword(\"a b c\", \"a b\", \"x\"))\n\n: st_numscalar(\"m4\", strlen(uchar(0)) + 10 * strlen(char(0)))\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

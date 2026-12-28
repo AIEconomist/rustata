@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "case_id": "factor_as_number_printed",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {},
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "1bn.g 2.g 3.g:   -1.270   0.043;  -1.496   0.050;  -1.873   0.055; c1\n1bn.g 2.g 3.g:   -0.188   0.012;  -0.377   0.023;  -0.565   0.035; c1\n1bn.g 2.g 3.g:    2.803   0.096;   3.302   0.110;   4.134   0.121; c1\n1bn.g 2.g 3.g:   -0.116   0.006;  -0.112   0.006;  -0.137   0.006; 1bn.g\n1bn.g 2.g 3.g:    2.435   0.123;   2.338   0.123;   2.871   0.123; 1bn.g\n_cons:    2.415   0.056; _cons\n0bn.half 1.half:    0.884   0.062;   0.884   0.062; 0bn.half\n0bn.half 1.half:    2.461   0.098;   2.448   0.069; c1\n0b.half 1.half:    0.000   0.000;   0.029   0.060; _cons\nx:    0.090   0.032; c1\nx:    0.080   0.029; _cons\n_cons:    0.325   0.038; c1\n1bnoL.g 2oL.g 3oL.g 1bnL.g 2L.g 3L.g:    0.000   0.000;   0.000   0.000;   0.000   0.000;   0.063   0.066;   0.059   0.062;   0.064   0.068; 1bnL.g\nx:    0.932   0.086; _cons\n_cons:    0.994   0.651; _cons\n_cons:    2.531   0.063; _cons\n_deriv:\n           1 g\n           2 x\n_derivl:\n           1 Group\n           2 x\n",
+    "output_files": {},
+    "completed": true
+  }
+}

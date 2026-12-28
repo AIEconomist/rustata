@@ -20,8 +20,11 @@ use crate::dataset::types::stata_f64_sort_key;
 use crate::dataset::{StataDataset, StataNum, StataValue, StataVariable};
 use crate::estimation::factor::{FittedColumnSpec, FittedComponent, LevelTag, UnseenLevelPolicy};
 use crate::estimation::ml_common::in_key_order;
+use crate::estimation::ols_direct::is_exact_fit;
 use crate::estimation::pair_sums::{PairSums, WeightOrder};
-use crate::estimation::result::{AregSampleSignature, EstimationResult, FeGroupKey, FeKeyAtom};
+use crate::estimation::result::{
+    AregSampleSignature, EstimationResult, FeGroupKey, FeKeyAtom, POSTED_VARIANCE, UNSCALED_INVERSE,
+};
 use crate::runtime::expr::{Expr, eval_expr, eval_scalar_expr, parse_expr};
 use crate::runtime::source::is_valid_stata_name;
 use crate::session::{
@@ -2103,6 +2106,18 @@ fn rewrite_statement(
     {
         return Ok(None);
     }
+    // Its condition is checked as typed: a number does not show that it was a stored result. The
+    // commands behind `mi xeq:` see the results of those before them.
+    let args = &body[word_end..];
+    let within = |word| args.trim_start().starts_with(word);
+    if cmd == "mi" && (within("imp") || within("xeq"))
+        || !matches!(
+            super::bootstrap::vce_bootstrap(session, cmd, args, args),
+            Ok(None)
+        )
+    {
+        return Ok(None);
+    }
     // These run the rest of the line as a statement of its own, which is rewritten then. So do
     // `quietly`, `capture` and `break` behind another prefix; behind `by` they are r(190).
     if crate::runtime::classify_prefix_word(raw_cmd).is_some()
@@ -2133,9 +2148,9 @@ fn rewrite_statement(
         let tail_trimmed = tail.trim_start();
         let ws = &tail[..tail.len() - tail_trimmed.len()];
         // The command after `frame f:` runs in frame `f`, and that after `eststo:` is a statement
-        // of its own. They are rewritten there.
+        // of its own. They are rewritten there. `jackknife` shows its command as typed.
         let t_rew = match cmd {
-            "frame" | "frames" | "eststo" => None,
+            "frame" | "frames" | "eststo" | "jackknife" | "jknife" => None,
             "by" | "bys" | "byso" | "bysor" | "bysort" => {
                 // `by` has errors of its own, and sorts, before the command finds a wrong reference.
                 let tail = rewrite_statement(session, tail_trimmed, Evaluated::EachRowByGroup);
@@ -2846,11 +2861,7 @@ fn varies_by_observation(session: &StataSession, expr: &Expr) -> bool {
             "r" | "return" | "s" | "c" | "scalar" | "has_eprop" => false,
             "sum" | "tin" | "twithin" | "regexs" | "ustrregexs" | "__stata_fv_expr" => true,
             "_by" | "_byindex" | "_byn1" | "_byn2" => true,
-            "uniform" | "runiform" | "runiformint" | "rnormal" | "rbeta" | "rbinomial" => true,
-            "rcauchy" | "rchi2" | "rexponential" | "rgamma" | "rhypergeometric" => true,
-            "rigaussian" | "rlaplace" | "rlogistic" | "rnbinomial" | "rpoisson" | "rt" => true,
-            "rweibull" | "rweibullph" => true,
-            _ => args.iter().any(varies),
+            _ => crate::expr::is_random_function(name) || args.iter().any(varies),
         },
     }
 }
@@ -4668,7 +4679,7 @@ impl<'a> MParser<'a, '_> {
             Gt,
             Ge,
         }
-        let mut acc = self.sum()?;
+        let mut acc = self.arithmetic(0)?;
         loop {
             let adjacent = self
                 .toks
@@ -4711,86 +4722,41 @@ impl<'a> MParser<'a, '_> {
         Ok(acc)
     }
 
-    fn sum(&mut self) -> Result<MVal<'a>, SessionError> {
-        let mut acc = self.product()?;
-        loop {
-            let sign = match self.peek() {
-                Some(MTok::Plus) => 1.0,
-                Some(MTok::Minus) => -1.0,
-                _ => break,
-            };
-            self.pos += 1;
-            if sign > 0.0 && self.peek() == Some(&MTok::Plus) {
-                return Err(SessionError::runtime(111, "matrix + not found"));
-            }
-            let rhs = self.product()?;
-            if self.forbid_matrix_ops
-                && (matches!(acc, MVal::Matrix(_) | MVal::UndefNullmat(_))
-                    || matches!(rhs, MVal::Matrix(_) | MVal::UndefNullmat(_)))
-            {
-                return Err(matrix_ops_forbidden());
-            }
-            acc = match (acc, rhs) {
-                (MVal::Scalar(a), MVal::Scalar(b)) => {
-                    MVal::Scalar(to_cell(cell_value(&a) + sign * cell_value(&b)))
-                }
-                (MVal::String(mut a), MVal::String(b)) if sign > 0.0 => {
-                    a.push_str(&b);
-                    MVal::String(a)
-                }
-                (MVal::Scalar(s), MVal::Matrix(m)) => {
-                    if m.rows == 0 || m.cols == 0 {
-                        return Err(SessionError::runtime(111, "matrix not found"));
-                    }
-                    if m.rows != 1 || m.cols != 1 {
-                        return Err(conformability());
-                    }
-                    MVal::computed(mat_default(
-                        1,
-                        1,
-                        &[cell_value(&s) + sign * cell_value(&m.values[0])],
-                    ))
-                }
-                (MVal::Matrix(m), MVal::Scalar(s)) => {
-                    if m.rows == 0 || m.cols == 0 {
-                        return Err(SessionError::runtime(111, "matrix not found"));
-                    }
-                    if m.rows != 1 || m.cols != 1 {
-                        return Err(conformability());
-                    }
-                    MVal::computed(mat_default(
-                        1,
-                        1,
-                        &[cell_value(&m.values[0]) + sign * cell_value(&s)],
-                    ))
-                }
-                (MVal::UndefNullmat(_), MVal::String(_))
-                | (MVal::String(_), MVal::UndefNullmat(_)) => {
-                    return Err(SessionError::type_mismatch("type mismatch"));
-                }
-                (MVal::UndefNullmat(name), _) | (_, MVal::UndefNullmat(name)) => {
-                    return Err(SessionError::runtime(
-                        111,
-                        format!("matrix {name} not found"),
-                    ));
-                }
-                (lhs, rhs) => {
-                    let a = lhs.require_matrix()?;
-                    let b = rhs.require_matrix()?;
-                    MVal::computed(mat_add(&a, &b, sign)?)
-                }
-            };
-        }
-        Ok(acc)
-    }
-
-    fn product(&mut self) -> Result<MVal<'a>, SessionError> {
+    /// Operators that bind at least as tight as `level` (black-box Stata 19.5): `A + B - C` is
+    /// `A + (B - C)`, `A * B / 2` is `A * (B / 2)`, and `A / 2 # B` is `A / (2 # B)`.
+    fn arithmetic(&mut self, level: u8) -> Result<MVal<'a>, SessionError> {
         let mut acc = self.unary()?;
         loop {
+            let binds = match self.peek() {
+                Some(MTok::Plus) => 0,
+                Some(MTok::Minus) => 1,
+                Some(MTok::Star) => 2,
+                Some(MTok::Slash) => 3,
+                Some(MTok::Hash) => 4,
+                _ => break,
+            };
+            if binds < level {
+                break;
+            }
             match self.peek() {
+                Some(sign @ (MTok::Plus | MTok::Minus)) => {
+                    let sign = if *sign == MTok::Plus { 1.0 } else { -1.0 };
+                    self.pos += 1;
+                    if sign > 0.0 && self.peek() == Some(&MTok::Plus) {
+                        return Err(SessionError::runtime(111, "matrix + not found"));
+                    }
+                    let rhs = self.arithmetic(binds + 1)?;
+                    if self.forbid_matrix_ops
+                        && (matches!(acc, MVal::Matrix(_) | MVal::UndefNullmat(_))
+                            || matches!(rhs, MVal::Matrix(_) | MVal::UndefNullmat(_)))
+                    {
+                        return Err(matrix_ops_forbidden());
+                    }
+                    acc = Self::add_values(acc, rhs, sign)?;
+                }
                 Some(MTok::Star) => {
                     self.pos += 1;
-                    let rhs = self.unary()?;
+                    let rhs = self.arithmetic(binds + 1)?;
                     if self.forbid_matrix_ops
                         && (matches!(acc, MVal::Matrix(_) | MVal::UndefNullmat(_))
                             || matches!(rhs, MVal::Matrix(_) | MVal::UndefNullmat(_)))
@@ -4837,7 +4803,7 @@ impl<'a> MParser<'a, '_> {
                         return Err(SessionError::runtime(111, "invalid operator #"));
                     }
                     self.pos += 1;
-                    let rhs = self.unary()?;
+                    let rhs = self.arithmetic(binds + 1)?;
                     if matches!(
                         (&acc, &rhs),
                         (MVal::UndefNullmat(_), MVal::Scalar(_) | MVal::String(_))
@@ -4863,7 +4829,7 @@ impl<'a> MParser<'a, '_> {
                 }
                 Some(MTok::Slash) => {
                     self.pos += 1;
-                    let rhs = self.unary()?;
+                    let rhs = self.arithmetic(binds + 1)?;
                     if self.forbid_matrix_ops
                         && (matches!(acc, MVal::Matrix(_) | MVal::UndefNullmat(_))
                             || matches!(rhs, MVal::Matrix(_) | MVal::UndefNullmat(_)))
@@ -4903,6 +4869,59 @@ impl<'a> MParser<'a, '_> {
             }
         }
         Ok(acc)
+    }
+
+    /// `a + sign * b`
+    fn add_values(a: MVal<'a>, b: MVal<'a>, sign: f64) -> Result<MVal<'a>, SessionError> {
+        Ok(match (a, b) {
+            (MVal::Scalar(a), MVal::Scalar(b)) => {
+                MVal::Scalar(to_cell(cell_value(&a) + sign * cell_value(&b)))
+            }
+            (MVal::String(mut a), MVal::String(b)) if sign > 0.0 => {
+                a.push_str(&b);
+                MVal::String(a)
+            }
+            (MVal::Scalar(s), MVal::Matrix(m)) => {
+                if m.rows == 0 || m.cols == 0 {
+                    return Err(SessionError::runtime(111, "matrix not found"));
+                }
+                if m.rows != 1 || m.cols != 1 {
+                    return Err(conformability());
+                }
+                MVal::computed(mat_default(
+                    1,
+                    1,
+                    &[cell_value(&s) + sign * cell_value(&m.values[0])],
+                ))
+            }
+            (MVal::Matrix(m), MVal::Scalar(s)) => {
+                if m.rows == 0 || m.cols == 0 {
+                    return Err(SessionError::runtime(111, "matrix not found"));
+                }
+                if m.rows != 1 || m.cols != 1 {
+                    return Err(conformability());
+                }
+                MVal::computed(mat_default(
+                    1,
+                    1,
+                    &[cell_value(&m.values[0]) + sign * cell_value(&s)],
+                ))
+            }
+            (MVal::UndefNullmat(_), MVal::String(_)) | (MVal::String(_), MVal::UndefNullmat(_)) => {
+                return Err(SessionError::type_mismatch("type mismatch"));
+            }
+            (MVal::UndefNullmat(name), _) | (_, MVal::UndefNullmat(name)) => {
+                return Err(SessionError::runtime(
+                    111,
+                    format!("matrix {name} not found"),
+                ));
+            }
+            (lhs, rhs) => {
+                let a = lhs.require_matrix()?;
+                let b = rhs.require_matrix()?;
+                MVal::computed(mat_add(&a, &b, sign)?)
+            }
+        })
     }
 
     /// Black-box Stata 19.5: unary `+` is accepted only directly before a finite numeric
@@ -4988,7 +5007,7 @@ impl<'a> MParser<'a, '_> {
             let base = cell_value(&acc.require_scalar()?);
             let exp = cell_value(&rhs.require_scalar()?);
             let cell = if base.is_finite() && exp.is_finite() {
-                to_cell(base.powf(exp))
+                to_cell(rustata_mata::vmath::power(base, exp))
             } else {
                 MatrixCell::Missing(StataMissing::Dot)
             };
@@ -8891,6 +8910,10 @@ fn repost_native_estimation(
     for name in STORED_SET_MACROS {
         est.macros.remove(name);
     }
+    if changed.noclear {
+        est.macros
+            .insert(POSTED_VARIANCE.to_string(), String::new());
+    }
     // `pca` and `factor` have no `e(b)`, and do not use one posted over them.
     if !matches!(est.cmd.as_str(), "pca" | "factor") {
         repost_native_parameters(e, &mut est, changed)?;
@@ -8943,6 +8966,11 @@ fn repost_native_parameters(
         // Without `e(V)` point predictions still work and standard errors are missing.
         let v = e.get_matrix("V");
         est.v = v.map_or_else(|| vec![f64::NAN; k * k], |v| leading(v, k));
+        // Black-box Stata 19.5: `repost V` leaves an exact fit an inverse of zero.
+        match est.extra_matrices.get_mut(UNSCALED_INVERSE) {
+            Some(inverse) if !changed.noclear => inverse.values.fill(MatrixCell::Finite(0.0)),
+            _ => drop(est.extra_matrices.remove(UNSCALED_INVERSE)),
+        }
     }
     if changed.depname
         && let Some(depvar) = e.get_macro("depvar")
@@ -9498,6 +9526,12 @@ impl LinForm {
         self
     }
 
+    fn over(mut self, s: f64) -> Self {
+        self.coefs.iter_mut().for_each(|c| *c /= s);
+        self.cons /= s;
+        self
+    }
+
     fn add(mut self, other: &Self, sign: f64) -> Self {
         for (a, b) in self.coefs.iter_mut().zip(&other.coefs) {
             *a += sign * b;
@@ -9807,54 +9841,59 @@ struct LParser<'a> {
 }
 
 impl LParser<'_> {
+    /// Whether the next token is `tok`, which is read then.
+    fn next_is(&mut self, tok: &LTok) -> bool {
+        let found = self.toks.get(self.pos) == Some(tok);
+        self.pos += usize::from(found);
+        found
+    }
+
+    /// As in every expression, `-` binds tighter than `+` and `/` tighter than `*`.
     fn sum(&mut self) -> Result<LinForm, SessionError> {
+        let mut acc = self.difference()?;
+        while self.next_is(&LTok::Plus) {
+            acc = acc.add(&self.difference()?, 1.0);
+        }
+        Ok(acc)
+    }
+
+    fn difference(&mut self) -> Result<LinForm, SessionError> {
         let mut acc = self.product()?;
-        loop {
-            let sign = match self.toks.get(self.pos) {
-                Some(LTok::Plus) => 1.0,
-                Some(LTok::Minus) => -1.0,
-                _ => break,
-            };
-            self.pos += 1;
-            let rhs = self.product()?;
-            acc = acc.add(&rhs, sign);
+        while self.next_is(&LTok::Minus) {
+            acc = acc.add(&self.product()?, -1.0);
         }
         Ok(acc)
     }
 
     fn product(&mut self) -> Result<LinForm, SessionError> {
-        let mut acc = self.unary()?;
-        loop {
-            match self.toks.get(self.pos) {
-                Some(LTok::Star) => {
-                    self.pos += 1;
-                    let rhs = self.unary()?;
-                    acc = if acc.is_const() {
-                        rhs.scale(acc.cons)
-                    } else if rhs.is_const() {
-                        acc.scale(rhs.cons)
-                    } else {
-                        return Err(SessionError::runtime(
-                            131,
-                            "nonlinear expression not allowed",
-                        ));
-                    };
-                }
-                Some(LTok::Slash) => {
-                    self.pos += 1;
-                    let rhs = self.unary()?;
-                    if !rhs.is_const() {
-                        return Err(SessionError::runtime(
-                            131,
-                            "nonlinear expression not allowed",
-                        ));
-                    }
-                    acc = acc.scale(1.0 / rhs.cons);
-                }
-                _ => break,
-            }
+        let mut acc = self.quotient()?;
+        while self.next_is(&LTok::Star) {
+            let rhs = self.quotient()?;
+            acc = if acc.is_const() {
+                rhs.scale(acc.cons)
+            } else if rhs.is_const() {
+                acc.scale(rhs.cons)
+            } else {
+                return Err(Self::nonlinear());
+            };
         }
         Ok(acc)
+    }
+
+    fn quotient(&mut self) -> Result<LinForm, SessionError> {
+        let mut acc = self.unary()?;
+        while self.next_is(&LTok::Slash) {
+            let rhs = self.unary()?;
+            if !rhs.is_const() {
+                return Err(Self::nonlinear());
+            }
+            acc = acc.over(rhs.cons);
+        }
+        Ok(acc)
+    }
+
+    fn nonlinear() -> SessionError {
+        SessionError::runtime(131, "nonlinear expression not allowed")
     }
 
     fn unary(&mut self) -> Result<LinForm, SessionError> {
@@ -11446,9 +11485,21 @@ pub fn exec_test(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
         .map(|(row, r)| row.iter().zip(&view.b).map(|(a, b)| a * b).sum::<f64>() - r)
         .collect();
     let m = restriction_covariance(&finite_constraints, v, k);
-    let (kept, dropped) = select_wald_restrictions(&m, q);
+    let least_squares = least_squares_variance(session);
+    let selected_by = match &least_squares {
+        Some(LeastSquares {
+            inverse: Some(inverse),
+            ..
+        }) if inverse.len() == k * k => {
+            Cow::Owned(restriction_covariance(&finite_constraints, inverse, k))
+        }
+        Some(ols) => Cow::Owned(m.iter().map(|x| x / ols.s2).collect()),
+        None => Cow::Borrowed(&m),
+    };
+    let (kept, dropped) = select_wald_restrictions(&selected_by, q);
+    let is_exact = least_squares.is_some_and(|ols| ols.is_exact);
     let df = kept.len();
-    let wald = if df == 0 || kept.iter().any(|&i| !rb[i].is_finite()) {
+    let wald = if df == 0 || is_exact || kept.iter().any(|&i| !rb[i].is_finite()) {
         f64::NAN
     } else {
         normalized_wald(&m, q, &kept, &rb)
@@ -11637,6 +11688,46 @@ fn restriction_covariance(constraints: &[(Vec<f64>, f64)], v: &[f64], k: usize) 
         }
     }
     m
+}
+
+/// What `test` needs to know about ordinary least squares.
+struct LeastSquares {
+    s2: f64,
+    /// `(X'WX)^-1`, if the fit kept it.
+    inverse: Option<Vec<f64>>,
+    is_exact: bool,
+}
+
+/// The variance of the residuals if the active results are from ordinary least squares.
+/// Black-box Stata 19.5: `test` then selects its restrictions by `(X'WX)^-1` and not by `e(V)`. So
+/// the units of the outcome do not matter, and an exact fit has restrictions, but no `F`. That
+/// holds after `ereturn repost` too, but not after `ereturn post`, `bootstrap:` or `jackknife:`.
+fn least_squares_variance(session: &StataSession) -> Option<LeastSquares> {
+    let est = session.active_estimation()?;
+    let is = |name: &str, value: &str| est.macros.get(name).is_some_and(|v| v == value);
+    let ordinary = match est.cmd.as_str() {
+        "regress" | "areg" | "prais" => is("vce", "ols"),
+        "xtreg" => is("model", "fe") && is("vce", "conventional"),
+        // Without an `e(vce)`, unless a prefix has replaced `e(V)`.
+        "anova" | "rreg" => !est.macros.contains_key("vce"),
+        _ => false,
+    };
+    if !ordinary || est.macros.contains_key(POSTED_VARIANCE) {
+        return None;
+    }
+    let scalar = |name: &str| match est.scalars.get(name) {
+        Some(StataScalar::Float(value)) => Some(*value),
+        _ => None,
+    };
+    let s2 = scalar("rmse")?.powi(2);
+    // The others post zeros, but `anova` posts the rounding of an exact fit.
+    let sums = scalar("rss").zip(scalar("mss").filter(|_| est.cmd == "anova"));
+    let inverse = est.extra_matrices.get(UNSCALED_INVERSE);
+    Some(LeastSquares {
+        s2,
+        inverse: inverse.map(mat_vals),
+        is_exact: s2 == 0.0 || sums.is_some_and(|(rss, mss)| is_exact_fit(rss, rss + mss)),
+    })
 }
 
 /// Relative Schur-complement tolerance below which a restriction is dependent on those kept.

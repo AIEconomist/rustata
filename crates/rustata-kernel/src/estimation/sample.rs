@@ -2,10 +2,18 @@
 
 use std::collections::HashSet;
 
-use crate::commands::{InRange, RowSelection, eval_row_selection};
-use crate::dataset::{ColumnData, StataNum};
-use crate::runtime::expr::{BoundEvalCtx, BoundNumExpr, eval_expr, parse_expr};
-use crate::session::{SessionError, StataSession};
+use crate::commands::{
+    InRange, RowSelection, eval_row_mask, eval_row_selection, extract_if_in, resolve_varlist,
+    split_options,
+};
+use crate::dataset::{ColumnData, StataDataset, StataNum, StataVariable};
+use crate::estimation::factor::{
+    FactorAtom, InteractionTerm, expand_plain_wildcards, parse_factor_varlist,
+};
+use crate::runtime::ado_loader::{OptionToken, split_option_tokens};
+use crate::runtime::expr::{BoundEvalCtx, BoundNumExpr, Expr, eval_expr, parse_expr};
+use crate::runtime::rng::StataRng;
+use crate::session::{SessionError, StataMissing, StataSession};
 
 /// Stata weight kinds supported by the command parser.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -154,7 +162,20 @@ pub fn extract_weight_clause(body: &str) -> Result<(String, Option<WeightSpec>),
 
 /// Extract a top-level `[wtype = exp]` clause, resolving bare `[w=exp]` / `[weight=exp]`
 /// to `default_kind` (e.g. `WeightKind::Frequency` for `tabulate`, `logit`, `probit`, `glm`).
+///
+/// A weight with random numbers is refused: Stata reads the weight of most commands several times,
+/// each time with new numbers, and uses a later reading. See [`run_with_drawn_weight`].
 pub fn extract_weight_clause_with_default(
+    body: &str,
+    default_kind: WeightKind,
+) -> Result<(String, Option<WeightSpec>), SessionError> {
+    let (body, weight) = split_weight_clause(body, default_kind)?;
+    refuse_random_weight(weight.as_ref().map_or("", |weight| &weight.expr))?;
+    Ok((body, weight))
+}
+
+/// [`extract_weight_clause_with_default`] for code that only asks whether there is a weight.
+pub(crate) fn split_weight_clause(
     body: &str,
     default_kind: WeightKind,
 ) -> Result<(String, Option<WeightSpec>), SessionError> {
@@ -579,6 +600,359 @@ impl SolverSampleMap {
         }
         Ok(out)
     }
+}
+
+/// Refuses `command` when it has drawn random numbers since `before`. Stata reads the `if` or the
+/// weight of such a command several times, each time with new numbers, and takes other rows.
+pub(crate) fn refuse_random_sample(
+    session: &StataSession,
+    before: &StataRng,
+    command: &str,
+) -> Result<(), SessionError> {
+    if session.rng_state() == *before {
+        return Ok(());
+    }
+    let what = format!("{command} with random numbers in `if`");
+    Err(SessionError::not_implemented(what))
+}
+
+/// Refuses a weight expression (or `e(wexp)`) that calls a function of random numbers.
+pub(crate) fn refuse_random_weight(expression: &str) -> Result<(), SessionError> {
+    if draws_random_numbers(expression) {
+        let what = "random numbers in the weight (`generate` a variable for the weight first)";
+        return Err(SessionError::not_implemented(what));
+    }
+    Ok(())
+}
+
+fn draws_random_numbers(expression: &str) -> bool {
+    let expression = expression.trim().trim_start_matches('=');
+    expression.contains('(') && parse_expr(expression).is_ok_and(|e| calls_random_function(&e))
+}
+
+/// Runs `command rest` with a weight of random numbers when Stata reads the weight of that command
+/// once, for every row of `if` and `in` (black-box), and returns whether it did. The numbers are
+/// drawn into a temporary variable, because our commands may read the weight again, or only for
+/// the rows without missing values.
+pub(crate) fn run_with_drawn_weight(
+    session: &mut StataSession,
+    command: &str,
+    rest: &str,
+    run: &mut dyn FnMut(&mut StataSession, &str) -> Result<(), SessionError>,
+) -> Result<bool, SessionError> {
+    let (main, options) = split_options(rest);
+    let options = split_option_tokens(options);
+    let word = main.split_whitespace().next().unwrap_or("");
+    let is = |full: &str, min| command.len() >= min && full.starts_with(command);
+    let tabulate = is("tabulate", 2);
+    // The options with which Stata reads the weight again.
+    let again: fn(&OptionToken) -> bool = match () {
+        () if is("regress", 3) || command == "_regress" => |o| vce_kind(o).starts_with('j'),
+        () if is("summarize", 2) => |o| o.name.starts_with('d'),
+        () if tabulate => |o| {
+            let summarize = o.name.starts_with('s') && !o.name.starts_with("sub");
+            o.arg.is_some() && (summarize || o.name.starts_with('g'))
+        },
+        () if is("correlate", 3) => |_| false,
+        () if is("matrix", 3) && (word.starts_with("ac") || word == "vecaccum") => |_| false,
+        () => return Ok(false),
+    };
+    if session.row_restriction().is_some() {
+        return Ok(false);
+    }
+    let (body, weight) = match split_weight_clause(main, WeightKind::Analytic) {
+        Ok((body, Some(weight))) if draws_random_numbers(&weight.expr) => (body, weight),
+        _ => return Ok(false),
+    };
+    let bootstraps = |o: &OptionToken| {
+        let word = vce_kind(o).split([' ', ',']).next().unwrap_or("");
+        (word.len() > 3 && "bootstrap".starts_with(word))
+            || (word.len() > 1 && "bstrap".starts_with(word))
+    };
+    if is("regress", 3) && options.iter().any(bootstraps) {
+        return Err(SessionError::runtime(101, "weights not allowed"));
+    }
+    let refused = || refuse_random_weight(&weight.expr).map(|()| false);
+    if options.iter().any(again) {
+        return refused();
+    }
+    let (varlist, if_expr, in_range) = extract_if_in(&body)?;
+    if if_expr.as_deref().is_some_and(draws_random_numbers) {
+        return refused();
+    }
+    let name = session.allocate_tempvar();
+    let all = varlist.trim().is_empty() && (is("summarize", 2) || is("correlate", 3));
+    let text = if all { "_all" } else { &varlist };
+    // The temporary variable must not be found by a pattern or an abbreviation. One that is a word
+    // of its own is resolved here, before that variable is there. Any other one is refused, as in
+    // `c.*#i.g`, `c.(x _all)` and `_-x`.
+    let finds = |part: &str| {
+        let start = part.split(['*', '?', '~']).next().unwrap_or("");
+        part == "_all" || (!part.is_empty() && name.starts_with(start))
+    };
+    let operator = |c: char| !(c.is_alphanumeric() || "_*?~".contains(c));
+    // Stata reads the weight again for some terms: `summarize` for all but `c.x` and `L.x`, `matrix
+    // vecaccum` for those of levels. Our commands leave out a variable or a single level that is named
+    // twice: `matrix accum` has other numbers then, and `summarize x y x` leaves the results of `y`.
+    // Whole factors and interactions are left out by Stata, too, as in `i.g##c.x i.g##c.y`.
+    let matrix = is("matrix", 3);
+    let vars = text.split_once('=').filter(|_| matrix);
+    let terms = list_terms(session.dataset(), vars.map_or(text, |(_, vars)| vars));
+    let known = terms.is_ok();
+    // The first name behind `matrix vecaccum A =` is that of the outcome.
+    let terms = terms.unwrap_or_default().into_iter();
+    let vecaccum = matrix && word == "vecaccum";
+    let terms: Vec<_> = terms.skip(usize::from(vecaccum)).collect();
+    let first = |&at: &usize| !terms[..at].contains(&terms[at]);
+    let plain = |term: &InteractionTerm| {
+        matches!(
+            term.atoms[..],
+            [FactorAtom::Continuous { omitted: false, .. }]
+        )
+    };
+    // `2.g` alone, not in `1.g 2.g 1.g`: that is the factor `i(1 2).g` for both.
+    let one_level = |term: &InteractionTerm| {
+        let [
+            FactorAtom::SingleLevel {
+                var,
+                base: false,
+                omitted: false,
+                ..
+            },
+        ] = &term.atoms[..]
+        else {
+            return false;
+        };
+        let of_name = |atom: &FactorAtom| atom.is_factor() && atom.var_name() == var;
+        let of_name = |other: &&InteractionTerm| other.atoms.len() == 1 && of_name(&other.atoms[0]);
+        terms.iter().filter(of_name).all(|other| other == term)
+    };
+    let left_out = |term| plain(term) || one_level(term);
+    let repeated = (0..terms.len()).any(|at| !first(&at) && left_out(&terms[at]));
+    let last = (0..terms.len()).rev().find(first).map(|at| &terms[at]);
+    let of_levels = terms
+        .iter()
+        .flat_map(|term| &term.atoms)
+        .any(FactorAtom::is_factor);
+    let read_again = if matrix {
+        repeated || (vecaccum && of_levels)
+    } else if is("summarize", 2) && text.contains(['.', '#', '(']) {
+        let odd = text.contains('-') || text.split(operator).any(finds);
+        !known || odd || last != terms.last() || !terms.iter().all(plain)
+    } else {
+        is("summarize", 2) && last != terms.last()
+    };
+    if read_again {
+        return refused();
+    }
+    // Our commands would find it by the abbreviation in `vce(cluster _)`.
+    let of_cluster = |o: &&OptionToken| o.name == "vce" || o.name.starts_with("cl");
+    let mut clusters = (options.iter().filter(of_cluster)).filter_map(|o| o.arg.as_deref());
+    if clusters.any(|arg| arg.split(operator).any(finds)) {
+        return refused();
+    }
+    let list: Vec<&str> = text.split_whitespace().collect();
+    let group = (list.iter()).any(|word| word.ends_with('(') || word.starts_with(')'));
+    let mut words = Vec::new();
+    for (at, &word) in list.iter().enumerate() {
+        // `x1 - *`
+        let joined = group
+            || (at > 0 && list[at - 1].ends_with(['#', '-', '.']))
+            || (list.get(at + 1)).is_some_and(|word| word.starts_with(['#', '-']));
+        // `_` in `matrix accum _ = y` is the name of a matrix.
+        let matrix = matrix && words.len() == 1;
+        let vars = word.split_once('=').map_or("", |(_, vars)| vars);
+        let vars = if matrix { vars } else { word };
+        if !vars.split(operator).any(finds) {
+            words.push(word.to_string());
+            continue;
+        }
+        if matrix || joined || word.contains(operator) {
+            return refused();
+        }
+        let vars = resolve_varlist(session.dataset(), word, false)?;
+        // A variable may be named `_all`, by `rename` alone.
+        if vars.is_empty() || vars.iter().any(|name| name == "_all") {
+            return refused();
+        }
+        words.extend(vars);
+    }
+    if words.is_empty() {
+        return refused();
+    }
+    let words = words.join(" ");
+    // `tabulate` draws no numbers for the rows that it leaves out, and none at all for two
+    // variables without anything to show.
+    let mut tabulated = Vec::new();
+    let has = |full: &str| (options.iter()).any(|o| !o.raw.is_empty() && full.starts_with(&o.raw));
+    if tabulate {
+        let vars = resolve_varlist(session.dataset(), &words, false)?;
+        let shown = "row column cell chi2 lrchi2 gamma V taub all exact expected cchi2 clrchi2";
+        if has("nofreq") && vars.len() > 1 && !shown.split(' ').any(has) {
+            return refused();
+        }
+        let vars = vars.iter().filter(|_| !has("missing"));
+        let vars = vars.filter_map(|name| session.dataset().variable(name));
+        tabulated.extend(vars.map(|var| var.data().clone()));
+    }
+    let shown = |row| (tabulated.iter()).all(|data| data.get(row).is_some_and(|v| !v.is_missing()));
+    let drawn_line = |(at, text): (usize, &str)| {
+        let line = format!("{}{name}{}", &rest[..at], &rest[at + text.len()..]);
+        let clause = split_weight_clause(split_options(&line).0, WeightKind::Analytic);
+        let found = matches!(clause, Ok((_, Some(weight))) if weight.expr == name);
+        let tail = line.trim_start().strip_prefix(varlist.trim())?;
+        found.then(|| format!("{words} {tail}"))
+    };
+    let mut places = rest.match_indices(&weight.expr);
+    let Some(line) = places.find_map(drawn_line) else {
+        return refused();
+    };
+    let before = session.rng_state();
+    let n_obs = session.dataset().n_obs();
+    let no_variables = session.dataset().variables().is_empty();
+    let empty = no_variables.then(|| session.dataset().clone());
+    let mut stop = None;
+    let draw = || {
+        let drawn = parse_expr(&weight.expr)?;
+        let mut values = vec![StataNum::Missing(StataMissing::Dot); n_obs];
+        let mask = eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
+        let rows = values.iter_mut().enumerate();
+        for (row, value) in rows.filter(|(row, _)| mask[*row] && shown(*row)) {
+            *value = eval_expr(&drawn, session, Some(row))?.as_num()?;
+            // Stata reads no further than to the first weight that is an error.
+            let fraction = |w: f64| weight.kind == WeightKind::Frequency && w.fract() != 0.0;
+            if stop.is_none() && value.finite().is_some_and(|w| w < 0.0 || fraction(w)) {
+                stop = Some(session.rng_state());
+            }
+        }
+        let values = values.into_iter().map(StataNum::to_packed_double).collect();
+        let column = StataVariable::new(name.as_str(), ColumnData::Double(values));
+        session.dataset_mut().add_variable(column)?;
+        let result = run(session, &line);
+        session.dataset_mut().remove_variable(&name)?;
+        // Without another variable the rows and the label went with it.
+        if let Some(empty) = empty {
+            *session.dataset_mut() = empty;
+        }
+        result
+    };
+    let result = draw();
+    // Stata has read the weight when it finds too few observations, but not at an error of the
+    // syntax.
+    let state = match result.as_ref().map_err(SessionError::rc) {
+        Ok(()) | Err(2000 | 2001) => None,
+        Err(401 | 402) => stop,
+        Err(_) => Some(before),
+    };
+    if let Some(state) = state {
+        session.set_rng_state(state);
+    }
+    result?;
+    // The results name the weight as it was typed.
+    if session
+        .e_returns()
+        .get_macro("wexp")
+        .is_some_and(|wexp| wexp.ends_with(&name))
+    {
+        let mut model = None;
+        session.swap_active_estimation(&mut model);
+        let typed = [
+            ("wexp", weight.stata_wexp()),
+            ("cmdline", format!("regress {}", rest.trim())),
+        ];
+        for macros in model.iter_mut().map(|model| &mut model.macros) {
+            macros.extend(typed.clone().map(|(name, text)| (name.into(), text)));
+        }
+        session.swap_active_estimation(&mut model);
+        for (name, text) in typed {
+            session.e_returns_mut().set_macro(name, text);
+        }
+    }
+    Ok(true)
+}
+
+/// The terms of a variable list, patterns and ranges resolved. Blanks may stand beside `-` and `#`.
+fn list_terms(dataset: &StataDataset, list: &str) -> Result<Vec<InteractionTerm>, SessionError> {
+    let mut text = String::new();
+    for word in list.split_whitespace() {
+        if !text.ends_with(['-', '#']) && !word.starts_with(['-', '#']) {
+            text.push(' ');
+        }
+        text.push_str(if word == "_all" { "*" } else { word });
+    }
+    let mut terms = parse_factor_varlist(&expand_plain_wildcards(dataset, &text)?)?.terms;
+    for atom in terms.iter_mut().flat_map(|term| &mut term.atoms) {
+        if let FactorAtom::Continuous {
+            var, explicit_c, ..
+        } = atom
+        {
+            *explicit_c = false;
+            if let Ok([full]) = resolve_varlist(dataset, var, false).as_deref() {
+                var.clone_from(full);
+            }
+        }
+    }
+    Ok(terms)
+}
+
+/// What `vce(...)` asks for, empty for another option.
+fn vce_kind(option: &OptionToken) -> &str {
+    let arg = option.arg.as_deref().filter(|_| option.name == "vce");
+    arg.unwrap_or("").trim_start()
+}
+
+fn calls_random_function(expr: &Expr) -> bool {
+    match expr {
+        Expr::Num(_) | Expr::Str(_) | Expr::Ident(_) | Expr::TsVar { .. } | Expr::Coef(_) => false,
+        Expr::Subscript { index: inner, .. } | Expr::Unary { expr: inner, .. } => {
+            calls_random_function(inner)
+        }
+        Expr::Binary { left, right, .. } => {
+            calls_random_function(left) || calls_random_function(right)
+        }
+        Expr::Call { name, args } => {
+            // Black-box: `rnormal(m, 0)` and `runiformint(a, a)` use no random numbers.
+            let fixed = match (name.as_str(), &args[..]) {
+                ("rnormal", [_, Expr::Num(sd)]) => sd.finite() == Some(0.0),
+                ("runiform" | "runiformint", [Expr::Num(a), Expr::Num(b)]) => a == b,
+                _ => false,
+            };
+            (!fixed && crate::expr::is_random_function(name))
+                || args.iter().any(calls_random_function)
+        }
+    }
+}
+
+/// [`build_estimation_sample`] for `mean`, `total` and `proportion`, which mark their sample
+/// twice (black-box): random numbers in `if` are drawn again, and the second sample counts. A
+/// first sample without rows is an error already. Stata takes the levels of the variables
+/// `categories` from the first sample: it is refused when the second has others.
+pub(crate) fn build_sample_twice(
+    session: &StataSession,
+    spec: &SampleRoleSpec,
+    categories: &[&String],
+) -> Result<SampleIndexMap, SessionError> {
+    let before = session.rng_state();
+    let sample = build_estimation_sample(session, spec)?;
+    if session.rng_state() == before || sample.kept_rows().is_empty() {
+        return Ok(sample);
+    }
+    let second = build_estimation_sample(session, spec)?;
+    if second.kept_rows().is_empty() {
+        return Ok(second);
+    }
+    let vars = categories.iter();
+    for var in vars.filter_map(|name| session.dataset().variable(name)) {
+        let level = |&row: &usize| match var.data().get_num(row) {
+            Some(StataNum::Finite(value)) => value.to_bits(),
+            _ => u64::MAX,
+        };
+        let levels = |rows: &[usize]| rows.iter().map(level).collect::<HashSet<_>>();
+        if levels(sample.kept_rows()) != levels(second.kept_rows()) {
+            refuse_random_sample(session, &before, "proportion of a rare level")?;
+        }
+    }
+    Ok(second)
 }
 
 /// Build the estimation sample and bijective row-index map for a command.

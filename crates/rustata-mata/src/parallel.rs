@@ -77,6 +77,8 @@ use crate::host::{
     AddVarType, ExecStataOptions, MatrixStripe, ObsSpec, SelectVar, VarRef, VarSpec,
 };
 #[cfg(not(target_arch = "wasm32"))]
+use crate::sort_order::SortStream;
+#[cfg(not(target_arch = "wasm32"))]
 use crate::value::Matrix;
 use crate::value::{
     MataReal, MataValue, VarSlotId, alloc_elements, alloc_filled, f64_to_count_usize,
@@ -6212,6 +6214,7 @@ struct IterOutput {
     live_out_privates: Vec<(u16, MataValue)>,
     traces: Vec<WorkerTraceEvent>,
     counters: crate::vm::MataExecCounters,
+    sorted_rows: usize,
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -6251,6 +6254,8 @@ struct ParallelWorkerHost<'a> {
     iter_start: Cell<Option<Instant>>,
     speculative_abort: Cell<bool>,
     user_cancelled: Cell<bool>,
+    /// The rows that `sort()` and others sorted in this iteration.
+    sorted_rows: usize,
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -6274,6 +6279,7 @@ impl<'a> ParallelWorkerHost<'a> {
             iter_start: Cell::new(None),
             speculative_abort: Cell::new(false),
             user_cancelled: Cell::new(false),
+            sorted_rows: 0,
         }
     }
 
@@ -6287,6 +6293,7 @@ impl<'a> ParallelWorkerHost<'a> {
         self.iter_start.set(None);
         self.speculative_abort.set(false);
         self.user_cancelled.set(false);
+        self.sorted_rows = 0;
     }
 
     #[inline]
@@ -6563,6 +6570,16 @@ impl MataHost for ParallelWorkerHost<'_> {
     }
     fn fs_is_file(&self, _: &std::path::Path) -> bool {
         false
+    }
+    /// The numbers depend on how many rows the iterations before sorted, which a worker does not
+    /// know. Where they are needed, the loop goes on serially.
+    fn sort_numbers(&mut self, rows: usize, needed: bool) -> MataResult<SortStream> {
+        if needed {
+            self.speculative_abort.set(true);
+            return Err(MataError::Interrupted);
+        }
+        self.sorted_rows += rows;
+        Ok(SortStream::default())
     }
     fn rng_uniform(&mut self) -> f64 {
         if let Some(&u) = self.uniforms.get(self.u_cursor) {
@@ -7838,6 +7855,7 @@ pub(crate) fn try_exec_parallel_for(
                                             live_out_privates: live_outs,
                                             traces,
                                             counters: iter_counters,
+                                            sorted_rows: w_host.sorted_rows,
                                         },
                                     ));
                                 }
@@ -8085,6 +8103,9 @@ pub(crate) fn try_exec_parallel_for(
                     last_live_outs = out.live_out_privates;
                 }
                 vm.merge_worker_counters(&out.counters);
+                if out.sorted_rows > 0 {
+                    host.sort_numbers(out.sorted_rows, false)?;
+                }
                 committed += 1;
             }
         }

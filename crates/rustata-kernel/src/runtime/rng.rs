@@ -66,7 +66,7 @@ pub const DEFAULT_SEED: u64 = 123_456_789;
 const UNSEEDED: usize = NN + 1;
 
 /// MT19937-64 state.
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 pub struct Mt64 {
     mt: Box<[u64; NN]>,
     mti: usize,
@@ -152,7 +152,7 @@ pub fn real3(x: u64) -> f64 {
 }
 
 /// `kiss32` state: Marsaglia's KISS and the version digit of the seed.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 struct Kiss32 {
     /// The congruential word, the shift register, and the two multiply-with-carry words.
     words: [u32; 4],
@@ -281,7 +281,7 @@ pub enum UnsupportedRng {
 }
 
 /// Session random-number generator state.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct StataRng {
     mt: Mt64,
     kiss: Kiss32,

@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2e_m34_distribution_functions_parity",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(m34_0)": {
+        "kind": "string",
+        "value": "0| 0  .11839465 0  .00174944 0   .0002439 0  .18393972 0          . 0          0 0          . 0          ."
+      },
+      "scalar(m34_1)": {
+        "kind": "string",
+        "value": "0| 0  2.8230138 0    961.334 0  7850.1545 0          . 0          . 0          . 0          . 198          ."
+      },
+      "scalar(m34_10)": {
+        "kind": "string",
+        "value": "0| 0  3.5779347 0  4.0422121 0   4.602821 0          0 0          . 198          . 109          ."
+      },
+      "scalar(m34_11)": {
+        "kind": "string",
+        "value": "0| 0  .88103338 0  .57843744 0   .7257076 0  .73035744 0  .00729762 0          0 0          ."
+      },
+      "scalar(m34_12)": {
+        "kind": "string",
+        "value": "0| 0  .96444296 0          0 0          . 0          . 0  .96641469 0          . 0          1 0          1 0          ."
+      },
+      "scalar(m34_13)": {
+        "kind": "string",
+        "value": "0| 0          0 0          . 0          . 0          . 0  .15865528 0  .02480729 0          0"
+      },
+      "scalar(m34_14)": {
+        "kind": "string",
+        "value": "0| 0  .15865528 0          0 0          0 0          . 0          1 0  .06190464 0          0 0          . 0          . 0          0 0  4.94e-324 0          0 0          ."
+      },
+      "scalar(m34_15)": {
+        "kind": "string",
+        "value": "0| 0  2.5403485 0  2.4383566 0  2.9976911 0          ."
+      },
+      "scalar(m34_2)": {
+        "kind": "string",
+        "value": "0| 0  .30492425 0  .13579628 0  .74842892 0   .0013499 0  .84134354 0          . 0          . 0  .69507575 0  4.484e-15 0  .09319119 0  .05096974"
+      },
+      "scalar(m34_3)": {
+        "kind": "string",
+        "value": "0| 0  .34302407 0   .0035361 0  .08429997 0   .3506072 0  6.179e-09 0  1.0286667 0  .66821514 0          0 0 -27.541179 0          ."
+      },
+      "scalar(m34_4)": {
+        "kind": "string",
+        "value": "0| 0          1 0         .5 0          . 0          1 0  1.3012334 0  -21.19409 0          . 0  .74131827 0  1.9627736 0 -2.7555227 0          0 0          ."
+      },
+      "scalar(m34_5)": {
+        "kind": "string",
+        "value": "0| 0  .50518513 0   .8383387 0  .58698272 0          0 0          . 0  .49481487 0  .98927244 0          . 0          1"
+      },
+      "scalar(m34_6)": {
+        "kind": "string",
+        "value": "0| 0  .27855965 0  .00028527 0  3.165e-12 0          0 0  1.1556598 0  18.540281 0          . 0  1.8782329 0  65.343123"
+      },
+      "scalar(m34_7)": {
+        "kind": "string",
+        "value": "0| 0  3.2196389 0  133.06418 0          . 0          . 0  .42946121 0          1 0          1 0  1.6902034 0  .13614064 0          0"
+      },
+      "scalar(m34_8)": {
+        "kind": "string",
+        "value": "0| 0  .38251102 0  .99621516 0          0 0 -2.5539032 0 -6.1378144 0          . 0          ."
+      },
+      "scalar(m34_9)": {
+        "kind": "string",
+        "value": "0| 0  .94410815 0  .94876198 0  .96974568 0  .88606581 0  .85292656 0   .8536081 0  .00081583 0          0 0          . 0          ."
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 60.\n(5 missing values generated)\n. program define m19_ri, rclass\n  1.     return add\n  2.     matrix X = return(b)\n  3.     return scalar inner = X[1, 2] + return(s)\n  4. end\n",
+    "output_files": {},
+    "completed": true
+  }
+}

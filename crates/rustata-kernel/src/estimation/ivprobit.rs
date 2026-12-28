@@ -40,7 +40,7 @@ use crate::estimation::ivregress::cholesky;
 use crate::estimation::ml_common::{
     MlDerivs, MlFit, MlProblem, VceSpec, abbrev, chi2_tail, cluster_groups, effective_n, embed,
     invert_sym, mat_vec, matmul, parse_iterate, parse_vce, put, put_macros, put_weight_macros,
-    sandwich, sym_ginv, symmetrize, wald,
+    sandwich, screen_class, sym_ginv, symmetrize, wald,
 };
 use crate::estimation::predict::{
     add_prediction_variable, parse_predict_targets, predict_head_and_mask,
@@ -1674,21 +1674,23 @@ fn exec_ivprobit_inner(session: &mut StataSession, rest: &str) -> Result<(), Ses
 
     // Screen `X1` alone first only to distinguish intra-`X1` collinearity (reported in eq1
     // `e(rules)`) from cross-list `[X2, X1]` collinearity (reported in `twostep`'s RF block).
-    let x1_cand: Vec<usize> = (0..x1_exp.spec.n_cols())
-        .filter(|&j| !x1_exp.spec.columns[j].is_omitted)
-        .collect();
-    let x2_cand: Vec<usize> = (0..x2_exp.spec.n_cols())
-        .filter(|&j| !x2_exp.spec.columns[j].is_omitted)
-        .collect();
-    let x1_only_refs: Vec<&[f64]> = x1_cand
-        .iter()
-        .map(|&j| x1_exp.full_columns[j].as_slice())
-        .collect();
-    let x1_only_kept: HashSet<usize> = if x1_only_refs.is_empty() {
-        HashSet::new()
-    } else {
-        crate::estimation::gram::screen_collinear_sequential(
-            &x1_only_refs,
+    let candidates = |exp: &ExpandedDesignMatrix, in_x1: bool| -> Vec<(bool, usize)> {
+        let active = (0..exp.spec.n_cols()).filter(|&j| !exp.spec.columns[j].is_omitted);
+        active.map(|j| (in_x1, j)).collect()
+    };
+    let (x1_cand, x2_cand) = (candidates(&x1_exp, true), candidates(&x2_exp, false));
+    // What is kept of a list, tested behind an implicit `_cons` in the order of `screen_class`.
+    let screen = |mut list: Vec<(bool, usize)>| -> Result<HashSet<(bool, usize)>, SessionError> {
+        let design = |in_x1: bool| if in_x1 { &x1_exp } else { &x2_exp };
+        list.sort_by_key(|&(in_x1, j)| screen_class(&design(in_x1).spec.columns[j]));
+        let columns: Vec<&[f64]> = (list.iter())
+            .map(|&(in_x1, j)| design(in_x1).full_columns[j].as_slice())
+            .collect();
+        if columns.is_empty() {
+            return Ok(HashSet::new());
+        }
+        let screened = crate::estimation::gram::screen_collinear_sequential(
+            &columns,
             n,
             Some(&alive_rows),
             Some(&w_all),
@@ -1697,37 +1699,15 @@ fn exec_ivprobit_inner(session: &mut StataSession, rest: &str) -> Result<(), Ses
             1e-12,
             1,
             session.cancel_token(),
-        )?
-        .kept_slots
-        .into_iter()
-        .collect()
+        )?;
+        Ok(screened.kept_slots.into_iter().map(|at| list[at]).collect())
     };
-
-    // Collinearity screening across `[X2_active, X1_active]` with implicit `_cons`,
-    // matching Stata 19.5 priority (excluded instruments kept before redundant exogenous terms).
-    let n_x2_c = x2_cand.len();
-    let mut col_refs: Vec<&[f64]> = Vec::with_capacity(x2_cand.len() + x1_cand.len());
-    for &j in &x2_cand {
-        col_refs.push(x2_exp.full_columns[j].as_slice());
-    }
-    for &j in &x1_cand {
-        col_refs.push(x1_exp.full_columns[j].as_slice());
-    }
-    let screened = crate::estimation::gram::screen_collinear_sequential(
-        &col_refs,
-        n,
-        Some(&alive_rows),
-        Some(&w_all),
-        true,
-        false,
-        1e-12,
-        1,
-        session.cancel_token(),
-    )?;
-    let kept_set: HashSet<usize> = screened.kept_slots.into_iter().collect();
+    let x1_only_kept = screen(x1_cand.clone())?;
+    // Both lists together: of two terms in the same place Stata 19.5 keeps the excluded instrument.
+    let kept_set = screen([&x2_cand[..], &x1_cand].concat())?;
     let mut kept_x2 = Vec::new();
-    for (c, &j) in x2_cand.iter().enumerate() {
-        if kept_set.contains(&c) {
+    for candidate @ (_, j) in x2_cand {
+        if kept_set.contains(&candidate) {
             kept_x2.push(j);
         } else {
             let rname = rule_row_name(&x2_exp.spec.columns[j]);
@@ -1736,12 +1716,12 @@ fn exec_ivprobit_inner(session: &mut StataSession, rest: &str) -> Result<(), Ses
         }
     }
     let mut kept_x1 = Vec::new();
-    for (c, &j) in x1_cand.iter().enumerate() {
-        if kept_set.contains(&(n_x2_c + c)) {
+    for candidate @ (_, j) in x1_cand {
+        if kept_set.contains(&candidate) {
             kept_x1.push(j);
         } else {
             let rname = rule_row_name(&x1_exp.spec.columns[j]);
-            if x1_only_kept.contains(&c) {
+            if x1_only_kept.contains(&candidate) {
                 rules_x2.push((rname, [4.0, 0.0, 0.0, 0.0]));
             } else {
                 rules_rows.push((rname, [4.0, 0.0, 0.0, 0.0]));

@@ -24,8 +24,8 @@ use crate::estimation::factor::{
 };
 use crate::estimation::ml_common::{
     ModelDataSpec, VceSpec, abbrev, build_model_data, cluster_groups, cross, cross_vec, embed,
-    invert_sym, matmul, put, put_macros, put_weight_macros, screen_collinear, sym_eigen, sym_ginv,
-    transpose, wald, wald_invsym,
+    invert_sym, matmul, put, put_macros, put_weight_macros, screen_class, screen_collinear,
+    sym_eigen, sym_ginv, transpose, wald, wald_invsym,
 };
 use crate::estimation::predict::{
     add_prediction_variable, parse_predict_targets, predict_head_and_mask,
@@ -768,7 +768,8 @@ pub(crate) fn prepare_iv(session: &mut StataSession, rest: &str) -> Result<IvSet
     let (excl_start, n_excl) = if let Some(inst_design) = &inst_design {
         // Excluded instruments with a sequential collinearity screen against the exogenous block
         // (Gram + condition-guarded TSQR fallback, preserving exact Stata order and 1e-13 tolerance).
-        let active_inst_cols = inst_design.spec.active_col_indices();
+        let mut active_inst_cols = inst_design.spec.active_col_indices();
+        active_inst_cols.sort_by_key(|&c| screen_class(&inst_design.spec.columns[c]));
         let n_exog_z = z_cols.len();
         let mut screen_slices = z_cols.clone();
         for &c in &active_inst_cols {
@@ -793,16 +794,15 @@ pub(crate) fn prepare_iv(session: &mut StataSession, rest: &str) -> Result<IvSet
         }
         let excl_start = z_cols.len();
         let inst_stripes = inst_design.spec.stripes();
-        let mut n_excl = 0usize;
-        for slot in screened_z.kept_slots {
-            if slot >= n_exog_z {
-                let c = active_inst_cols[slot - n_exog_z];
-                z_cols.push(&inst_design.full_columns[c]);
-                z_names.push(inst_stripes[c].1.clone());
-                n_excl += 1;
-            }
+        let mut kept: Vec<usize> = (screened_z.kept_slots.iter())
+            .filter_map(|&slot| Some(active_inst_cols[slot.checked_sub(n_exog_z)?]))
+            .collect();
+        kept.sort_unstable();
+        for &c in &kept {
+            z_cols.push(&inst_design.full_columns[c]);
+            z_names.push(inst_stripes[c].1.clone());
         }
-        (excl_start, n_excl)
+        (excl_start, kept.len())
     } else {
         if cons_col.is_some() {
             z_cols.push(&ones);

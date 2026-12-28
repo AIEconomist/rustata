@@ -4,6 +4,7 @@ pub mod dta_io;
 mod dta_stream;
 mod levels;
 mod sort_group;
+mod tie_order;
 pub mod ts_ops;
 pub mod types;
 #[cfg(target_os = "linux")]
@@ -29,6 +30,7 @@ pub use diagnostics::{
 };
 pub use dta_io::{read_dta, write_dta, write_dta_checked};
 pub(crate) use levels::ColumnLevels;
+pub use rustata_mata::sort_order::SortStream;
 pub(crate) use sort_group::sort_key_row_pairs_with_threads;
 pub use types::{
     BYTE_MISSING_BASE, ColumnData, DOUBLE_MISSING_BASE_BITS, DOUBLE_MISSING_MAX_BITS,
@@ -1229,6 +1231,27 @@ impl StataDataset {
         f(left, col, right, active_sample)
     }
 
+    /// Runs `change`, which leaves the variables in place, without touching the sort order that
+    /// `: sortedby` shows. Stata does so when Mata writes values, even if the rows are then out of
+    /// order.
+    pub(crate) fn keeping_sort_keys<T>(&mut self, change: impl FnOnce(&mut Self) -> T) -> T {
+        let keys = std::mem::take(&mut self.sort_keys);
+        let result = change(self);
+        self.sort_keys = keys;
+        result
+    }
+
+    /// [`Self::finalize_column_mutation`] of a `replace` that changed `changes` values. Without a
+    /// change the rows stay sorted and `c(changed)` stays as it is.
+    pub(crate) fn finish_replace(&mut self, index: usize, is_string: bool, changes: usize) {
+        if changes > 0 {
+            return self.finalize_column_mutation(index, is_string);
+        }
+        let was_dirty = self.dirty;
+        self.keeping_sort_keys(|data| data.finalize_column_mutation(index, is_string));
+        self.dirty = was_dirty;
+    }
+
     /// Record completion of an in-place column update on `index` (bumping `col_epoch`, truncating
     /// `sort_keys`, marking `dirty`, and bumping the dataset epoch once).
     pub(crate) fn finalize_column_mutation(&mut self, index: usize, old_is_string: bool) {
@@ -1278,6 +1301,7 @@ impl StataDataset {
         var_name: &str,
         data: ColumnData,
     ) -> Result<(), SessionError> {
+        let data = data.with_binary_texts().unwrap_or(data);
         data.validate()?;
         self.replace_variable_data_unchecked_valid(var_name, data)
     }
@@ -1500,7 +1524,10 @@ impl StataDataset {
         Ok(())
     }
 
-    pub fn add_variable(&mut self, var: StataVariable) -> Result<(), SessionError> {
+    pub fn add_variable(&mut self, mut var: StataVariable) -> Result<(), SessionError> {
+        if let Some(data) = var.data.with_binary_texts() {
+            var.data = Arc::new(data).into();
+        }
         var.data.validate()?;
         self.add_variable_unchecked_valid(var)
     }
@@ -1547,6 +1574,26 @@ impl StataDataset {
         Ok(())
     }
 
+    /// Black-box Stata 19.5: dropping the last variable, as `drop _all` does, resets `_N` and
+    /// `c(changed)` to 0 (so `use` needs no `clear`) and removes the dataset label, the sort order,
+    /// the file name and every characteristic of `_dta`, with the notes and the settings of
+    /// `tsset` and `mi`. Value labels stay.
+    fn reset_without_variables(&mut self) {
+        self.n_obs = 0;
+        self.dataset_label = None;
+        self.dataset_label_bytes = None;
+        self.active_sample = None;
+        self.stored_samples.clear();
+        self.stored_sample_missing.clear();
+        self.sort_keys.clear();
+        self.invalidate_verified_sort();
+        self.source_path = SourcePath::default();
+        self.file_date = SourcePath::default();
+        self.dirty = false;
+        self.characteristics.clear();
+        self.characteristic_bytes.clear();
+    }
+
     pub fn remove_variable(&mut self, name: &str) -> Result<StataVariable, SessionError> {
         let idx = self
             .variable_index(name)
@@ -1572,21 +1619,8 @@ impl StataDataset {
         if let Some(pos) = self.sort_keys.iter().position(|k| k == name) {
             self.sort_keys.truncate(pos);
         }
-        // Dropping the last variable resets `_N` to 0, clears the dataset label, and resets
-        // `c(changed)` to 0 (black-box Stata 19.5: `drop _all` / dropping all variables allows a
-        // subsequent `use` without `clear`).
         if self.variables.is_empty() {
-            self.n_obs = 0;
-            self.dataset_label = None;
-            self.dataset_label_bytes = None;
-            self.active_sample = None;
-            self.stored_samples.clear();
-            self.stored_sample_missing.clear();
-            self.sort_keys.clear();
-            self.invalidate_verified_sort();
-            self.source_path = SourcePath::default();
-            self.file_date = SourcePath::default();
-            self.dirty = false;
+            self.reset_without_variables();
         } else {
             self.mark_dirty_if_user_var(name);
         }
@@ -1656,17 +1690,7 @@ impl StataDataset {
             }
         }
         if self.variables.is_empty() {
-            self.n_obs = 0;
-            self.dataset_label = None;
-            self.dataset_label_bytes = None;
-            self.active_sample = None;
-            self.stored_samples.clear();
-            self.stored_sample_missing.clear();
-            self.sort_keys.clear();
-            self.invalidate_verified_sort();
-            self.source_path = SourcePath::default();
-            self.file_date = SourcePath::default();
-            self.dirty = false;
+            self.reset_without_variables();
         } else if names.iter().any(|n| !Self::is_temp_var_name(n)) {
             self.dirty = true;
         }
@@ -2878,6 +2902,52 @@ impl StataDataset {
             self.record_verified_sort(key_indices);
         }
         perm
+    }
+
+    /// Whether the rows are in ascending order by the variables `key_indices`.
+    pub(crate) fn rows_in_order(&self, key_indices: &[usize], threads: usize) -> bool {
+        if self.is_verified_sorted_by_indices(key_indices) {
+            return true;
+        }
+        let keys: Vec<&ColumnData> = key_indices
+            .iter()
+            .map(|&i| self.variables[i].data())
+            .collect();
+        let in_order = sort_group::rows_in_order(&keys, self.n_obs, threads);
+        if in_order {
+            self.record_verified_sort(key_indices);
+        }
+        in_order
+    }
+
+    /// Puts rows with equal keys in the order in which Stata's `sort` leaves them. `order` is
+    /// what [`Self::sort_order_for_keys_with_threads`] gives for `rows`.
+    pub(crate) fn place_ties(
+        &self,
+        order: &mut [usize],
+        key_indices: &[usize],
+        rows: std::ops::Range<usize>,
+        stream: &mut SortStream,
+        threads: usize,
+    ) {
+        let keys: Vec<&ColumnData> = key_indices
+            .iter()
+            .map(|&i| self.variables[i].data())
+            .collect();
+        let first = rows.start;
+        tie_order::place_ties(&mut order[rows], first, &keys, stream, threads);
+    }
+
+    /// Puts rows that are equal in all keys in the order that they have in Stata at the end of a
+    /// `sortpreserve` program. `order` holds all rows, sorted by the keys.
+    pub(crate) fn place_added_rows(
+        &self,
+        order: &mut [usize],
+        key_indices: &[usize],
+        stream: &mut SortStream,
+    ) {
+        let keys = key_indices.iter().map(|&i| self.variables[i].data());
+        tie_order::place_added_rows(order, &keys.collect::<Vec<_>>(), stream);
     }
 
     /// Group `rows` by equal values across `col_indices`, returning compact CSR [`RowGroups`] in

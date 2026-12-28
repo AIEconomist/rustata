@@ -20,17 +20,21 @@
 //!
 //! Functions and options outside the enumerated scope return an explicit `_rc = 199`.
 
+mod sorts;
+
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, HashMap};
 
+use crate::byte_text::text_to_bytes;
 use crate::commands::data::required_numeric_type_for_int_promotion;
 use crate::commands::data_glue::{
     detail_percentile, interpolated_centile, pctile_cuts, weighted_percentile,
 };
+use crate::commands::destring::{Ignored, TextNumbers};
 use crate::commands::{
     ParsedOption, RowSelection, eval_row_mask, eval_row_selection, extract_if_in,
-    is_valid_stata_varname, parse_options, resolve_varlist, resolve_varlist_repeats, split_options,
-    split_quoted_tokens, unquote_stata_string,
+    is_confirmed_name, is_valid_stata_varname, parse_options, resolve_varlist,
+    resolve_varlist_repeats, split_options, split_quoted_tokens, unquote_stata_string,
 };
 use crate::dataset::{
     ColumnData, ColumnLevels, FixedStrColumn, MAX_FIXED_STR_WIDTH, PackedByte, PackedCol,
@@ -38,8 +42,13 @@ use crate::dataset::{
     StataStorageType, StataValue, StataVariable, StrLValue,
 };
 use crate::estimation::estimates::with_changed_flag_kept;
-use crate::estimation::sample::{WeightKind, extract_weight_clause};
-use crate::runtime::expr::{BoundEvalCtx, BoundNumExpr, eval_expr, parse_expr};
+use crate::estimation::sample::{WeightKind, extract_weight_clause, refuse_random_sample};
+use crate::runtime::expr::{
+    BoundEvalCtx, BoundNumExpr, ByGroupContext, Expr, eval_expr, expr_counts_rows, expr_may_read,
+    parse_expr,
+};
+use crate::runtime::expr_ext::{move_row_captures, stata_number};
+use crate::runtime::str_expr::before_nul;
 use crate::session::column_summary::compensated_sum;
 use crate::session::{
     MatrixCell, SessionError, StataMatrix, StataMissing, StataScalar, StataSession,
@@ -240,6 +249,76 @@ fn eval_numeric_exp(
     eval_numeric_exp_opt(session, exp, Some(mask))
 }
 
+/// The values that `f`, which evaluates `expr`, gives for the data as `by by_vars:` sees them:
+/// sorted by group, with the rows of a group in the order `sort` gives them. `f` gets the row of the
+/// data that stands in each row (`None`: the data are sorted already); its values are returned in
+/// the order of the data.
+fn within_groups<T: Copy>(
+    session: &mut StataSession,
+    by_vars: &[String],
+    expr: &Expr,
+    f: impl FnOnce(&StataSession, Option<&[usize]>) -> Result<Vec<T>, SessionError>,
+) -> Result<Vec<T>, SessionError> {
+    let threads = session.processors();
+    let data = session.dataset();
+    let keys: Vec<usize> = by_vars
+        .iter()
+        .filter_map(|name| data.variable_index(name))
+        .collect();
+    // The caller counts the sort, see `sorts::count_egen_sorts`.
+    let rows = data.n_obs();
+    let order = session.without_sort_numbers(|session| session.sort_order(&keys, 0, rows, false));
+    let unsorted = match &order {
+        Some(order) => {
+            let mut sorted = session.dataset().clone();
+            // `tin()` reads the time variable without naming it.
+            let settings = [sorted.ts_panel(), sorted.ts_var()];
+            let unread: Vec<String> = sorted
+                .variables()
+                .iter()
+                .map(|var| &var.name)
+                .filter(|&name| !by_vars.contains(name) && !settings.contains(&Some(name.as_str())))
+                .filter(|name| !expr_may_read(expr, name))
+                .cloned()
+                .collect();
+            sorted.remove_variables(&unread)?;
+            sorted.clear_stored_samples();
+            sorted.permute_rows_unchecked_with_threads(order, threads);
+            move_row_captures(session, order.iter().copied().zip(0..));
+            Some(std::mem::replace(session.dataset_mut(), sorted))
+        }
+        None => None,
+    };
+    let values = ByGroupContext::from_contiguous_keys(session, by_vars).and_then(|context| {
+        let previous = session.set_by_group_context(Some(context));
+        // It names rows of the data in their own order.
+        let restriction = session.set_row_restriction(None);
+        let values = f(session, order.as_deref());
+        session.set_row_restriction(restriction);
+        session.set_by_group_context(previous);
+        values
+    });
+    if let Some(unsorted) = unsorted {
+        *session.dataset_mut() = unsorted;
+    }
+    if let Some(order) = &order {
+        move_row_captures(session, (0..).zip(order.iter().copied()));
+    }
+    let mut values = values?;
+    if let Some(order) = order {
+        let sorted = values.clone();
+        for (value, row) in sorted.into_iter().zip(order) {
+            values[row] = value;
+        }
+    }
+    Ok(values)
+}
+
+/// `source` as an expression, if it counts rows, see [`expr_counts_rows`].
+fn row_counting_expr(source: &str) -> Option<Expr> {
+    parse_expr(source).ok().filter(expr_counts_rows)
+}
+
 /// Group index per row for `by_vars` (rows with identical values share an index; indices are
 /// assigned in sorted key order). Returns a single group when `by_vars` is empty.
 pub(crate) fn group_index(
@@ -298,7 +377,7 @@ fn ensure_new_var(ds: &StataDataset, name: &str) -> Result<(), SessionError> {
 }
 
 /// Build a numeric column of `storage` from `values`.
-fn numeric_column(
+pub(crate) fn numeric_column(
     storage: StataStorageType,
     values: &[StataNum],
 ) -> Result<ColumnData, SessionError> {
@@ -469,6 +548,16 @@ impl EgenCall {
             self.in_mask.as_deref()
         };
         let mut values = eval_numeric_exp_opt(session, &self.args, draw_mask)?;
+        self.only_selected(&mut values);
+        // Only cache a clone when `post_egen_returns` will actually read `self.values` again
+        // (ungrouped stat functions); grouped calls discard `r()` immediately.
+        if self.by_vars.is_empty() {
+            *self.values.borrow_mut() = Some(values.clone());
+        }
+        Ok(values)
+    }
+
+    fn only_selected(&self, values: &mut [StataNum]) {
         if !self.all_selected {
             for (value, &on) in values.iter_mut().zip(&self.mask) {
                 if !on {
@@ -476,12 +565,33 @@ impl EgenCall {
                 }
             }
         }
-        // Only cache a clone when `post_egen_returns` will actually read `self.values` again
-        // (ungrouped stat functions); grouped calls discard `r()` immediately.
-        if self.by_vars.is_empty() {
-            *self.values.borrow_mut() = Some(values.clone());
+    }
+
+    /// Black-box Stata 19.5: `_n`, `_N`, `x[_n-1]` and `sum()` in the argument count the rows of
+    /// the group in these functions (`by id: egen base = total(y * (_n == 1))`), and those of the
+    /// dataset in `median()`, `pctile()` and `rank()`.
+    fn evaluate_within_groups(&self, session: &mut StataSession) -> Result<(), SessionError> {
+        let in_groups = matches!(
+            self.func.as_str(),
+            "total" | "sum" | "mean" | "sd" | "min" | "max" | "count" | "std" | "pc"
+        );
+        if self.by_vars.is_empty() || !in_groups {
+            return Ok(());
         }
-        Ok(values)
+        let Some(expr) = row_counting_expr(&self.args) else {
+            return Ok(());
+        };
+        let mut values = within_groups(session, &self.by_vars, &expr, |session, order| {
+            // `sum()` leaves out the rows that are not selected in these two only.
+            let selected = matches!(self.func.as_str(), "min" | "max").then(|| match order {
+                Some(order) => order.iter().map(|&row| self.mask[row]).collect(),
+                None => self.mask.clone(),
+            });
+            eval_numeric_exp_opt(session, &self.args, selected.as_deref())
+        })?;
+        self.only_selected(&mut values);
+        *self.values.borrow_mut() = Some(values);
+        Ok(())
     }
 
     fn flag(&self, full: &str, min_len: usize) -> bool {
@@ -570,9 +680,50 @@ fn exec_egen(session: &mut StataSession, rest: &str) -> Result<(), SessionError>
     if func == "count" && egen_argument_is_string(session, &args) {
         args = format!("cond(({args}) != \"\", 1, .)");
     }
-    // Black-box Stata 19.5: under a `by:` prefix, `_n`/`_N` in the `if` qualifier evaluate
-    // within each by-group (e.g. `bysort g: egen s = seq() if _n != 3`).
-    let mask = eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
+    let before = session.rng_state();
+    // Black-box Stata 19.5: under a `by:` prefix and with `by()`, `_n`/`_N` in the `if` qualifier
+    // evaluate within each by-group (e.g. `bysort g: egen s = seq() if _n != 3`). With `in`, which
+    // only `by()` allows, they count the rows of the dataset.
+    let counting = if_expr
+        .as_deref()
+        .filter(|_| by_from_option && in_range.is_none())
+        .and_then(row_counting_expr);
+    let mask = match counting {
+        Some(expr) => {
+            let holds = within_groups(session, &by_vars, &expr, |session, _| {
+                eval_row_mask(session, if_expr.as_deref(), None)
+            })?;
+            let mut mask = eval_row_mask(session, None, None)?;
+            for (on, holds) in mask.iter_mut().zip(holds) {
+                *on &= holds;
+            }
+            mask
+        }
+        None => eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?,
+    };
+    // These draw random numbers in `if` once. Others compute from one sample and fill another, and
+    // with groups the data are sorted first (black-box).
+    let once = [
+        "median",
+        "pctile",
+        "rank",
+        "mode",
+        "tag",
+        "group",
+        "cut",
+        "seq",
+        "rowmean",
+        "rowmin",
+        "rowmax",
+        "rowmedian",
+        "rowpctile",
+        "anycount",
+        "anymatch",
+        "anyvalue",
+    ];
+    if !by_vars.is_empty() || !once.contains(&func.as_str()) {
+        refuse_random_sample(session, &before, &format!("egen, {func}()"))?;
+    }
     let saved_ctx = session.set_by_group_context(None);
     let in_mask = if in_range.is_some() {
         eval_row_mask(session, None, in_range.as_ref()).map(Some)
@@ -614,12 +765,15 @@ fn exec_egen(session: &mut StataSession, rest: &str) -> Result<(), SessionError>
         values: std::cell::RefCell::new(None),
     };
     let saved_ctx = session.set_by_group_context(None);
-    let result = run_egen(session, &call);
+    let result = call
+        .evaluate_within_groups(session)
+        .and_then(|()| run_egen(session, &call));
     session.set_by_group_context(saved_ctx);
     let ran_ado = result?;
     if ran_ado {
         return Ok(());
     }
+    sorts::count_egen_sorts(session, &call);
     post_egen_returns(session, &call)
 }
 
@@ -952,7 +1106,8 @@ fn exec_egen_external_ado(
     let run_res = session.eval(&cmd);
     if n_obs > 0 && session.dataset().variable(&seq_var).is_some() {
         if session.dataset().n_obs() == n_obs {
-            let _ = session.eval(&format!("quietly sort {seq_var}"));
+            let _ = session
+                .without_sort_numbers(|session| session.eval(&format!("quietly sort {seq_var}")));
             session.dataset_mut().set_sort_keys(prev_sort);
         }
         let _ = session.dataset_mut().remove_variable(&seq_var);
@@ -1101,7 +1256,8 @@ fn egen_group_stat(
     // adding `call.newvar` cannot shadow or make an abbreviated input variable name ambiguous.
     // Note: `GroupStat::Sd` is two-pass so non-column expressions materialize once via parallel
     // `call.values(session)` instead of evaluating the expression twice per row.
-    let compiled_grouped_bound: Option<BoundNumExpr> = if !call.by_vars.is_empty() {
+    let evaluated = call.values.borrow().is_some();
+    let compiled_grouped_bound: Option<BoundNumExpr> = if !call.by_vars.is_empty() && !evaluated {
         parse_expr(&call.args)
             .ok()
             .and_then(|ast| BoundNumExpr::compile(&ast, session, None, false))
@@ -1529,26 +1685,7 @@ fn egen_concat(session: &mut StataSession, call: &EgenCall) -> Result<(), Sessio
         let start = text[..end].iter().position(|b| *b != b' ').unwrap_or(0);
         *text = text[start..end].to_vec();
     }
-    let alloc_width = (raw_max + punct_bytes.len()).max(1);
-    let col = if alloc_width > usize::from(MAX_FIXED_STR_WIDTH) {
-        ColumnData::StrL(
-            out.into_iter()
-                .map(|b| match String::from_utf8(b) {
-                    Ok(s) => StrLValue::Text(s),
-                    Err(e) => StrLValue::Binary(e.into_bytes()),
-                })
-                .collect(),
-        )
-    } else {
-        let mut col = crate::dataset::FixedStrColumn::with_capacity(
-            u16::try_from(alloc_width).unwrap_or(MAX_FIXED_STR_WIDTH),
-            out.len(),
-        );
-        for b in out {
-            col.push_clipped_bytes(&b);
-        }
-        ColumnData::Str(col)
-    };
+    let col = ColumnData::of_texts(&out, raw_max + punct_bytes.len());
     let width = match &col {
         ColumnData::Str(c) => usize::from(c.width()),
         _ => 9,
@@ -1830,7 +1967,7 @@ fn group_value_text(
             }
         }
         Some(other) => match other.as_bytes_if_string() {
-            Some(text) => (text.to_vec(), Vec::new()),
+            Some(text) => (text[before_nul(text)].to_vec(), Vec::new()),
             None => return Vec::new(),
         },
         None => return Vec::new(),
@@ -2582,6 +2719,91 @@ fn numlist_err(raw: &str) -> SessionError {
     SessionError::runtime(121, format!("invalid numlist {raw:?}"))
 }
 
+/// `x` as a new variable of the default type holds it: .7 is .69999999 and 2e38 is missing unless
+/// `set type double` is in effect.
+fn in_default_type(session: &StataSession, x: StataNum) -> StataNum {
+    match session.default_numeric_type() {
+        StataStorageType::Float => x.to_packed_float().to_stata_num(),
+        _ => x,
+    }
+}
+
+/// Whether the argument of `cut()` is one variable: `x`, `(x)`, `L.x`, `c.x`, `1.x`, `c.x#c.z`.
+/// A name that is not a variable is r(111), and a text variable r(109).
+fn is_cut_variable(session: &StataSession, arg: &str) -> Result<bool, SessionError> {
+    let mut inner = arg.trim();
+    while let Some(rest) = inner.strip_prefix('(').and_then(|r| r.strip_suffix(')')) {
+        inner = rest.trim();
+    }
+    let names = |text: &str| {
+        let (operators, name) = text.rsplit_once('.').unwrap_or(("", text));
+        let plain = |c: char| c.is_ascii_alphanumeric() || c == '.';
+        operators.chars().all(plain) && is_confirmed_name(name)
+    };
+    if inner.contains(char::is_whitespace) && inner.split_whitespace().all(names) {
+        let text = format!("variable {arg} not found");
+        return Err(SessionError::runtime(111, text));
+    }
+    let data = session.dataset();
+    for term in inner.split('#') {
+        if !names(term) {
+            return Ok(false);
+        }
+        let name = term.rsplit('.').next().unwrap_or(term);
+        match crate::dataset::ts_ops::resolve_ts_base_var_index(data, name) {
+            Ok(at) if !data.variables()[at].storage_type().is_string() => {}
+            Ok(_) if name.len() == inner.len() => {
+                return Err(SessionError::type_mismatch("type mismatch"));
+            }
+            Err(error) if session.scalar(name).is_none() && name != "_cons" => return Err(error),
+            _ => return Ok(false),
+        }
+    }
+    Ok(true)
+}
+
+/// The rows of the variable that `cut()` divides, or nothing if its argument is not a variable.
+/// Black-box Stata 19.5: it copies them into a variable of the default type first.
+fn cut_values(session: &StataSession, arg: &str) -> Result<Option<Vec<StataNum>>, SessionError> {
+    if !is_cut_variable(session, arg)? {
+        // Names and types are checked before the options, without a draw of random numbers.
+        let ast = parse_expr(arg)?;
+        let numbers = crate::runtime::expr::BoundNumExpr::compile(&ast, session, None, true);
+        if numbers.is_none() && session.dataset().n_obs() > 0 {
+            eval_expr(&ast, session, Some(0))?.as_num()?;
+        }
+        return Ok(None);
+    }
+    let mut values = eval_numeric_exp_opt(session, arg, None)?;
+    for value in &mut values {
+        *value = in_default_type(session, *value);
+    }
+    Ok(Some(values))
+}
+
+/// A name for the value labels of `newvar`: its own, or if a label has that name, its own with
+/// another last letter (black-box: `nea`, `neb`, ... for `new`). The other label stays as it is.
+fn free_label_name(session: &StataSession, newvar: &str) -> Result<String, SessionError> {
+    let taken = |name: &str| session.dataset().value_labels().contains_key(name);
+    let last = newvar.char_indices().last();
+    let stem = last.map_or("", |(at, _)| &newvar[..at]);
+    let letters = ('a'..='z').chain('0'..='9').chain('A'..='Z');
+    let free = std::iter::once(newvar.to_string())
+        .chain(letters.map(|c| format!("{stem}{c}")))
+        .find(|name| !taken(name));
+    match free {
+        // `0` is no name.
+        Some(name) if name.starts_with(|c: char| c.is_ascii_digit()) => {
+            Err(SessionError::syntax(format!("{name} invalid name")))
+        }
+        Some(name) => Ok(name),
+        None => {
+            let text = format!("label {newvar} already defined");
+            Err(SessionError::runtime(180, text))
+        }
+    }
+}
+
 fn egen_cut(session: &mut StataSession, call: &EgenCall) -> Result<(), SessionError> {
     if !call.by_vars.is_empty() {
         return Err(SessionError::runtime(
@@ -2589,47 +2811,53 @@ fn egen_cut(session: &mut StataSession, call: &EgenCall) -> Result<(), SessionEr
             "egen ... cut() may not be combined with by",
         ));
     }
-    let values = eval_numeric_exp(session, &call.args, &call.mask)?;
+    let values = cut_values(session, &call.args)?;
     let icodes = call.flag("icodes", 6);
     let want_label = call.flag("label", 5);
-    let at = call.arg("at", 2).map(parse_numlist).transpose()?;
+    let at = call
+        .arg("at", 2)
+        .filter(|list| !list.trim().is_empty())
+        .map(crate::runtime::ado_loader::ascending_numlist)
+        .transpose()?;
+    let Some(values) = values else {
+        return Err(SessionError::syntax(format!("{} invalid name", call.args)));
+    };
     let ngroups = call
         .arg("group", 5)
         .map(|g| {
             g.trim()
-                .parse::<usize>()
+                .parse::<f64>()
                 .ok()
-                .filter(|&k| k > 0)
+                .filter(|k| k.fract() == 0.0 && (2.0..=values.len() as f64 + 1.0).contains(k))
+                .map(|k| k as usize)
                 .ok_or_else(|| SessionError::syntax(format!("group({g}) invalid")))
         })
         .transpose()?;
+    let selected = || {
+        let rows = values.iter().zip(&call.mask);
+        rows.filter_map(|(v, &on)| if on { v.finite() } else { None })
+    };
     let (breaks, codes) = match (at, ngroups) {
         (Some(_), Some(_)) | (None, None) => {
             return Err(SessionError::syntax("egen cut() requires at() or group()"));
         }
         // `at()` yields left endpoints unless `icodes`/`label` ask for 0-based codes.
-        (Some(mut b), None) => {
-            b.sort_by(f64::total_cmp);
-            (b, icodes || want_label)
-        }
-        // `group(#)` always yields codes; breaks are the minimum, the interior percentiles,
-        // and the maximum plus one.
+        (Some(breaks), None) => (breaks, icodes || want_label),
+        // `group(#)` always yields codes; breaks are the minimum of all rows, selected or not, the
+        // interior percentiles, and the maximum plus one.
         (None, Some(k)) => {
-            let mut sorted: Vec<f64> = values
-                .iter()
-                .zip(&call.mask)
-                .filter_map(|(v, &on)| if on { v.finite() } else { None })
-                .collect();
+            let mut sorted: Vec<f64> = selected().collect();
             sorted.sort_by(f64::total_cmp);
-            let mut b = Vec::new();
-            if let (Some(&lo), Some(&hi)) = (sorted.first(), sorted.last()) {
-                b.push(lo);
-                for g in 1..k {
-                    b.push(percentile(&sorted, 100.0 * g as f64 / k as f64).unwrap_or(lo));
-                }
-                b.push(hi + 1.0);
-            }
-            (b, true)
+            let Some(&highest) = sorted.last() else {
+                return Err(SessionError::runtime(2000, "no observations"));
+            };
+            let lowest = values.iter().filter_map(|v| v.finite());
+            let mut breaks = vec![lowest.fold(f64::INFINITY, f64::min)];
+            let inner = (1..k).filter_map(|g| percentile(&sorted, 100.0 * g as f64 / k as f64));
+            let inner = inner.map(|at| in_default_type(session, StataNum::Finite(at)));
+            breaks.extend(inner.filter_map(StataNum::finite));
+            breaks.push(highest + 1.0);
+            (breaks, true)
         }
     };
     let mut out = vec![MISSING; values.len()];
@@ -2637,30 +2865,29 @@ fn egen_cut(session: &mut StataSession, call: &EgenCall) -> Result<(), SessionEr
         let (true, StataNum::Finite(x)) = (call.mask[row], values[row]) else {
             continue;
         };
-        if let Some(i) =
-            (0..breaks.len().saturating_sub(1)).find(|&i| x >= breaks[i] && x < breaks[i + 1])
-        {
-            *slot = if codes {
-                StataNum::Finite(i as f64)
+        let above = breaks.partition_point(|&at| at <= x);
+        // Above 2^53 the maximum plus one is the maximum, which then is a group of its own.
+        if above > 0 && (above < breaks.len() || ngroups.is_some()) {
+            *slot = StataNum::from_f64(if codes {
+                (above - 1) as f64
             } else {
-                StataNum::from_f64(breaks[i])
-            };
+                breaks[above - 1]
+            });
         }
     }
+    let label_name = want_label.then(|| free_label_name(session, &call.newvar));
+    let label_name = label_name.transpose()?;
     let storage = call.storage.unwrap_or(session.default_numeric_type());
     add_promoted_var(session, &call.newvar, storage, &out, None)?;
-    if want_label {
-        let labels: BTreeMap<i32, String> = breaks
-            .iter()
-            .enumerate()
-            .map(|(i, b)| (i as i32, format!("{}-", format_stata_number(*b))))
-            .collect();
-        session
-            .dataset_mut()
-            .define_value_label(call.newvar.clone(), labels);
-        session
-            .dataset_mut()
-            .set_variable_value_label(&call.newvar, Some(call.newvar.clone()))?;
+    if let Some(name) = label_name {
+        let text = |at: f64| {
+            let shown = crate::runtime::expr_ext::format_display(StataNum::from_f64(at), "%9.0g");
+            format!("{}-", shown.unwrap_or_default().trim())
+        };
+        let labels: BTreeMap<i32, String> = (0..).zip(breaks.iter().map(|&at| text(at))).collect();
+        let data = session.dataset_mut();
+        data.define_value_label(name.clone(), labels);
+        data.set_variable_value_label(&call.newvar, Some(name))?;
     }
     report_missing_generated(session, &out);
     Ok(())
@@ -2797,7 +3024,7 @@ pub fn exec_summarize_extended(session: &mut StataSession, rest: &str) -> Result
     let mut last: Option<DetailStats> = None;
     for (idx, col_item) in sum_cols.iter().enumerate() {
         let is_last = idx + 1 == sum_cols.len();
-        if !emit_output && !is_last {
+        if !emit_output && !is_last && !detail {
             continue;
         }
         let mut pairs: Vec<(f64, f64)> = Vec::new();
@@ -2847,6 +3074,12 @@ pub fn exec_summarize_extended(session: &mut StataSession, rest: &str) -> Result
                 label.as_str()
             }
         };
+        if detail {
+            session.inner_value_sort(pairs.iter().map(|pair| pair.0));
+            if !emit_output && !is_last {
+                continue;
+            }
+        }
         let stats = detail_stats(
             &mut pairs,
             kind,
@@ -2922,6 +3155,9 @@ pub(crate) fn exec_summarize_single_bound(
     if let Some(e) = err {
         return Err(e);
     }
+    if detail {
+        session.inner_value_sort(pairs.iter().map(|pair| pair.0));
+    }
     let stats = detail_stats(
         &mut pairs,
         kind,
@@ -2947,7 +3183,12 @@ fn post_summarize_extended_r(
     rr.clear();
     let stats =
         last.unwrap_or_else(|| detail_stats(&mut [], kind, summary_need(detail, meanonly), false));
-    rr.set_scalar("N", StataScalar::from_f64(stats.n));
+    // Black-box Stata 19.5: `iweight`s do not count as observations here.
+    let n = match kind {
+        Some(WeightKind::Importance) => stats.count as f64,
+        _ => stats.n,
+    };
+    rr.set_scalar("N", StataScalar::from_f64(n));
     rr.set_scalar("sum_w", StataScalar::from_f64(stats.sum_w));
     if stats.count > 0 {
         rr.set_scalar("mean", scalar_or_missing(stats.mean));
@@ -3055,7 +3296,7 @@ pub(crate) fn detail_stats(
                 })
                 .collect()
         } else {
-            pctile_cuts(pairs, &DETAIL_PCTILES.map(f64::from), false, false)
+            pctile_cuts(pairs, &DETAIL_PCTILES.map(f64::from), false)
                 .into_iter()
                 .map(|x| (count > 0).then_some(x))
                 .collect()
@@ -3232,12 +3473,6 @@ fn text_argument_bytes(raw: &str) -> Result<Vec<u8>, SessionError> {
     Ok(crate::byte_text::text_to_bytes(&unquoted).into_owned())
 }
 
-/// Decoded UTF-8 text argument for dataset-domain consumers (`destring, ignore(...)`, `recode`).
-fn text_argument(raw: &str) -> Result<String, SessionError> {
-    let bytes = text_argument_bytes(raw)?;
-    Ok(String::from_utf8_lossy(&bytes).into_owned())
-}
-
 fn label_max_len(ds: &StataDataset, name: &str) -> usize {
     let raw = ds.value_label_raw_bytes_map(name);
     ds.value_labels()
@@ -3267,7 +3502,7 @@ pub(crate) fn widened_label_format(fmt: &str, width: usize) -> Option<String> {
 
 /// Widen the display formats of numeric variables using value label `label_name` so the
 /// longest label fits (Stata's default "fix" behavior of `label define` / `label values`).
-fn fix_label_formats(ds: &mut StataDataset, label_name: &str, only_var: Option<&str>) {
+pub(crate) fn fix_label_formats(ds: &mut StataDataset, label_name: &str, only_var: Option<&str>) {
     // The label is read only when a variable uses it: label files define it line by line first.
     let mut width = None;
     let targets: Vec<(String, String)> = ds
@@ -3910,6 +4145,14 @@ impl ConvertOpts {
         self.flags.iter().any(|f| f == name)
     }
 
+    fn is_given(&self, name: &str) -> bool {
+        match name {
+            "generate" => self.generate.is_some(),
+            "replace" => self.replace,
+            name => self.flag(name) || self.arg(name).is_some(),
+        }
+    }
+
     fn arg(&self, name: &str) -> Option<&str> {
         self.args
             .iter()
@@ -3940,6 +4183,15 @@ fn parse_convert_opts(
                 o.name
             )));
         };
+        if out.is_given(name) {
+            return Err(SessionError::syntax(format!("option {name} repeated")));
+        }
+        if *takes_arg != o.arg.is_some() {
+            return Err(SessionError::syntax(format!(
+                "option {} incorrectly specified",
+                o.name
+            )));
+        }
         match (*name, *takes_arg) {
             ("generate", _) => {
                 out.generate = Some(
@@ -3950,6 +4202,11 @@ fn parse_convert_opts(
                 );
             }
             ("replace", _) => out.replace = true,
+            // Its blanks can count.
+            ("ignore", true) => {
+                let argument = o.raw_arg.or(o.arg).unwrap_or_default();
+                out.args.push(("ignore".to_string(), argument));
+            }
             (n, true) => out.args.push((n.to_string(), o.arg.unwrap_or_default())),
             (n, false) => out.flags.push(n.to_string()),
         }
@@ -3968,47 +4225,6 @@ fn single_var(ds: &StataDataset, raw: &str) -> Result<String, SessionError> {
 
 fn string_format_for_width(width: usize) -> String {
     format!("%{}s", width.max(9))
-}
-
-/// Build a string column (`str#` with `# = max(1, longest)` or `strL` beyond `str2045`).
-fn string_column(values: &[String]) -> ColumnData {
-    let width = values.iter().map(String::len).max().unwrap_or(0).max(1);
-    if width > usize::from(MAX_FIXED_STR_WIDTH) {
-        ColumnData::StrL(values.iter().map(|s| StrLValue::Text(s.clone())).collect())
-    } else {
-        ColumnData::fixed_strings(
-            u16::try_from(width).unwrap_or(MAX_FIXED_STR_WIDTH),
-            values.iter().map(String::as_str),
-        )
-    }
-}
-
-/// Build a string column of at least `min_width` bytes (`str#` up to `str2045`, or `strL` beyond).
-fn string_column_bytes_with_width(values: &[Vec<u8>], min_width: usize) -> ColumnData {
-    let width = values
-        .iter()
-        .map(Vec::len)
-        .max()
-        .unwrap_or(0)
-        .max(min_width)
-        .max(1);
-    if width > usize::from(MAX_FIXED_STR_WIDTH) {
-        ColumnData::StrL(
-            values
-                .iter()
-                .map(|b| match std::str::from_utf8(b) {
-                    Ok(s) if !b.contains(&0) => StrLValue::Text(s.to_string()),
-                    _ => StrLValue::Binary(b.clone()),
-                })
-                .collect(),
-        )
-    } else {
-        let w = u16::try_from(width).unwrap_or(MAX_FIXED_STR_WIDTH);
-        ColumnData::Str(FixedStrColumn::from_bytes_iter(
-            w,
-            values.iter().map(Vec::as_slice),
-        ))
-    }
 }
 
 fn exec_encode(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
@@ -4048,10 +4264,15 @@ fn exec_encode(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
     let var = &ds.variables()[column];
     var.data().unselect_missing(&mut mask);
     let levels = ds.column_levels(column, &mask, session.processors());
+    let sample = levels.codes.iter().zip(&mask).filter(|(_, on)| **on);
+    session.inner_value_sort(sample.map(|(code, _)| *code));
     let src_var = var.clone();
     let lname = opts
         .arg("label")
-        .map_or_else(|| gen_name.clone(), |s| s.trim().to_string());
+        .map(str::trim)
+        .filter(|name| !name.is_empty())
+        .unwrap_or(&gen_name)
+        .to_string();
     let mut map = ds.value_labels().get(&lname).cloned().unwrap_or_default();
     let mut raw_map = ds
         .value_label_raw_bytes_map(&lname)
@@ -4070,8 +4291,20 @@ fn exec_encode(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
         .filter(|k| *k < FIRST_MISSING_CODE)
         .max()
         .map_or(1, |m| m + 1);
+    // Texts that are the same up to a zero byte follow each other and are one level.
+    let mut last: Option<&[u8]> = None;
     for &row in &levels.first_rows {
         let bytes = var.data().str_bytes_at(row).unwrap_or_default();
+        let bytes = &bytes[before_nul(bytes)];
+        if bytes.is_empty() {
+            level_codes.push(PackedLong::MISSING_DOT);
+            continue;
+        }
+        if let (Some(code), true) = (level_codes.last().copied(), last == Some(bytes)) {
+            level_codes.push(code);
+            continue;
+        }
+        last = Some(bytes);
         if let Some(&code) = by_bytes.get(bytes) {
             level_codes.push(StataNum::Finite(f64::from(code)).to_packed_long());
             continue;
@@ -4095,6 +4328,7 @@ fn exec_encode(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
         }
         next += 1;
     }
+    let any_text = last.is_some();
     let code_of = |&level: &u32| level_codes.get(level as usize).copied();
     let cells = levels
         .codes
@@ -4110,6 +4344,10 @@ fn exec_encode(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
     ds.define_value_label_with_bytes(lname.clone(), map, raw_map);
     ds.add_variable(new_var)?;
     fix_label_formats(ds, &lname, Some(&gen_name));
+    if !any_text {
+        // Black-box Stata 19.5: without any text the variable keeps the format of a `long`.
+        ds.set_variable_format(&gen_name, "%12.0g")?;
+    }
     Ok(())
 }
 
@@ -4192,7 +4430,7 @@ fn exec_decode(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
         .min(maxlen)
         .max(values.iter().map(Vec::len).max().unwrap_or(0))
         .max(1);
-    let col = string_column_bytes_with_width(&values, width);
+    let col = ColumnData::of_texts(&values, width);
     let mut new_var = StataVariable::new(gen_name.as_str(), col);
     new_var.display_format = if width > usize::from(MAX_FIXED_STR_WIDTH) {
         "%9s".to_string()
@@ -4207,24 +4445,17 @@ fn exec_decode(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
 // destring / tostring
 // =============================================================================================
 
-/// Stata `real()`-style parse: surrounding blanks allowed; `""` and `.`/`.a`–`.z` are missing.
-fn parse_stata_real(s: &str) -> Option<StataNum> {
-    let t = s.trim();
-    if t.is_empty() {
-        return Some(MISSING);
+/// The variables to convert. One that is named twice is converted twice.
+fn conversion_sources(
+    ds: &StataDataset,
+    names: &str,
+    empty_means_all: bool,
+) -> Result<Vec<String>, SessionError> {
+    if names.trim().is_empty() {
+        resolve_varlist(ds, names, empty_means_all)
+    } else {
+        resolve_varlist_repeats(ds, names)
     }
-    if let Some(m) = StataMissing::parse_tag(t) {
-        return Some(StataNum::Missing(m));
-    }
-    if !t
-        .bytes()
-        .all(|b| b.is_ascii_digit() || matches!(b, b'+' | b'-' | b'.' | b'e' | b'E'))
-        || !t.bytes().any(|b| b.is_ascii_digit())
-    {
-        return None;
-    }
-    let x: f64 = t.parse().ok()?;
-    x.is_finite().then(|| StataNum::from_f64(x))
 }
 
 /// Resolve target names for `generate(newvarlist)` (one per source) or the sources themselves.
@@ -4247,11 +4478,14 @@ fn conversion_targets(
                     "number of new variable names does not match number of variables",
                 ));
             }
-            for n in &names {
+            for (i, n) in names.iter().enumerate() {
                 if !is_valid_stata_varname(n) {
                     return Err(SessionError::runtime(198, format!("{n} invalid name")));
                 }
                 ensure_new_var(session.dataset(), n)?;
+                if names[..i].contains(n) {
+                    return Err(SessionError::runtime(110, format!("{n} already defined")));
+                }
             }
             Ok(names)
         }
@@ -4265,25 +4499,25 @@ fn exec_destring(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
         &[
             ("generate", 1, true),
             ("replace", 7, false),
-            ("ignore", 3, true),
+            ("ignore", 1, true),
             ("force", 5, false),
             ("float", 5, false),
-            ("percent", 3, false),
+            ("percent", 7, false),
             ("dpcomma", 7, false),
         ],
     )?;
-    let sources = resolve_varlist(session.dataset(), main, true)?;
+    let sources = conversion_sources(session.dataset(), main, true)?;
     let targets = conversion_targets(session, &sources, &opts)?;
-    let ignore: Vec<char> = match opts.arg("ignore") {
-        Some(raw) => text_argument(raw)?.chars().collect(),
-        None => Vec::new(),
+    let reading = TextNumbers {
+        ignore: match opts.arg("ignore") {
+            Some(argument) => Ignored::read(argument)?,
+            None => Ignored::default(),
+        },
+        force: opts.flag("force"),
+        float: opts.flag("float"),
+        percent: opts.flag("percent"),
+        dpcomma: opts.flag("dpcomma"),
     };
-    let (force, float, percent, dpcomma) = (
-        opts.flag("force"),
-        opts.flag("float"),
-        opts.flag("percent"),
-        opts.flag("dpcomma"),
-    );
     let verb = if opts.replace { "replace" } else { "generate" };
     let cmd_text = format!("destring {}", rest.trim());
     for (src, target) in sources.iter().zip(&targets) {
@@ -4292,48 +4526,16 @@ fn exec_destring(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
             session.write_output_line(&format!("{src} already numeric; no {verb}"));
             continue;
         }
-        let mut removed: Vec<char> = Vec::new();
-        let mut values = Vec::with_capacity(var.len());
-        let mut nonnumeric = false;
-        for row in 0..var.len() {
-            let raw = var
-                .data()
-                .get(row)
-                .map(|v| value_text(&v))
-                .unwrap_or_default();
-            let mut s = String::with_capacity(raw.len());
-            for c in raw.chars() {
-                if ignore.contains(&c) {
-                    if !removed.contains(&c) {
-                        removed.push(c);
-                    }
-                } else {
-                    s.push(c);
-                }
-            }
-            if percent && s.contains('%') {
-                s = s.replace('%', "");
-                if !removed.contains(&'%') {
-                    removed.push('%');
-                }
-            }
-            if dpcomma {
-                s = s.replace(',', ".");
-            }
-            match parse_stata_real(&s) {
-                Some(StataNum::Finite(x)) if percent => values.push(StataNum::Finite(x / 100.0)),
-                Some(v) => values.push(v),
-                None if force => values.push(MISSING),
-                None => {
-                    nonnumeric = true;
-                    break;
-                }
-            }
-        }
-        if nonnumeric {
+        let data = var.data();
+        let numbers = reading.convert(var.len(), |row| match data {
+            ColumnData::Str(texts) => texts.bytes_at(row).into(),
+            ColumnData::StrL(texts) => texts[row].as_bytes().into(),
+            _ => [].as_slice().into(),
+        })?;
+        let Some(numbers) = numbers else {
             session.write_output_line(&format!("{src}: contains nonnumeric characters; no {verb}"));
             continue;
-        }
+        };
         let src_label_bytes = session
             .dataset()
             .variable(src)
@@ -4348,22 +4550,17 @@ fn exec_destring(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
                 .filter_map(|((t, name), raw)| (t == *src).then_some((name, raw)))
                 .collect()
         };
-        let (storage, fmt) = match smallest_integer_type(&values) {
-            _ if float => (StataStorageType::Float, "%9.0g"),
-            Some(t) => (t, "%10.0g"),
-            None => (StataStorageType::Double, "%10.0g"),
-        };
-        let col = numeric_column(storage, &values)?;
+        let (storage, fmt) = (numbers.storage, numbers.format);
         let ds = session.dataset_mut();
         if opts.replace {
-            ds.replace_variable_data(src, col)?;
+            ds.replace_variable_data(src, numbers.column)?;
             ds.set_variable_format(src, fmt)?;
             session.write_output_line(&format!(
                 "{src}: all characters numeric; replaced as {}",
                 storage_name(storage)
             ));
         } else {
-            let mut new_var = StataVariable::new(target.as_str(), col);
+            let mut new_var = StataVariable::new(target.as_str(), numbers.column);
             new_var.display_format = fmt.to_string();
             new_var.set_label_bytes(src_label_bytes);
             ds.add_variable(new_var)?;
@@ -4376,20 +4573,10 @@ fn exec_destring(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
                 storage_name(storage)
             ));
         }
-        let note = match removed.as_slice() {
-            [] => "Characters removed were:".to_string(),
-            [c] => format!("Character removed was: {c}"),
-            many => format!(
-                "Characters removed were: {}",
-                many.iter()
-                    .map(char::to_string)
-                    .collect::<Vec<_>>()
-                    .join(" ")
-            ),
-        };
         let ds = session.dataset_mut();
-        ds.set_characteristic(target.as_str(), "destring", note);
-        ds.set_characteristic(target.as_str(), "destring_cmd", cmd_text.clone());
+        ds.set_characteristic(target.as_str(), "destring", numbers.note);
+        let command = crate::byte_text::text_to_bytes(&cmd_text).into_owned();
+        ds.set_characteristic_bytes(target.as_str(), "destring_cmd", command);
     }
     Ok(())
 }
@@ -4430,11 +4617,11 @@ fn exec_tostring(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
             ("generate", 1, true),
             ("replace", 7, false),
             ("force", 5, false),
-            ("format", 3, true),
-            ("usedisplayformat", 4, false),
+            ("format", 6, true),
+            ("usedisplayformat", 1, false),
         ],
     )?;
-    let sources = resolve_varlist(session.dataset(), main, false)?;
+    let sources = conversion_sources(session.dataset(), main, false)?;
     let targets = conversion_targets(session, &sources, &opts)?;
     let force = opts.flag("force");
     // `format("%2.0f")` is `format(%2.0f)`, and `format("")` the default.
@@ -4464,6 +4651,10 @@ fn exec_tostring(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
             session.write_output_line(&format!("{src} already string; no {verb}"));
             continue;
         }
+        if opts.replace && !force && var.value_label_name.is_some() {
+            session.write_output_line(&format!("{src} has value label; no replace"));
+            continue;
+        }
         let fmt = match format {
             "" if opts.flag("usedisplayformat") => var.display_format.clone(),
             "" => "%12.0g".to_string(),
@@ -4473,15 +4664,11 @@ fn exec_tostring(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
         let mut reversible = true;
         for row in 0..var.len() {
             let v = var.data().get_num(row).unwrap_or(MISSING);
-            let text = match v {
-                StataNum::Missing(m) => m.as_str().to_string(),
-                StataNum::Finite(_) => crate::runtime::expr_ext::format_display(v, &fmt)
-                    .unwrap_or_default()
-                    .trim()
-                    .to_string(),
-            };
+            // A format on the left (`%-9.0g`) fills up with blanks, and they stay.
+            let text = crate::runtime::expr_ext::format_display(v, &fmt).unwrap_or_default();
+            let text = text.trim_start().to_string();
             if reversible {
-                reversible = match (parse_stata_real(&text), v) {
+                reversible = match (stata_number(text.as_bytes()), v) {
                     (Some(StataNum::Finite(back)), StataNum::Finite(orig)) => back == orig,
                     (Some(StataNum::Missing(a)), StataNum::Missing(b)) => a == b,
                     _ => false,
@@ -4494,7 +4681,7 @@ fn exec_tostring(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
             continue;
         }
         let width = texts.iter().map(String::len).max().unwrap_or(0).max(1);
-        let col = string_column(&texts);
+        let col = ColumnData::of_texts(&texts, 1);
         let note = if reversible {
             "converted to string".to_string()
         } else {
@@ -4597,7 +4784,7 @@ fn parse_range_bound(tok: &str) -> Result<RangeBound, SessionError> {
 
 /// Compare two Stata numeric values in Stata's total order:
 /// `Finite(x)` (ordered by `x`) `< Missing(Dot) < Missing(A) < ... < Missing(Z)`.
-fn cmp_stata_num(a: StataNum, b: StataNum) -> std::cmp::Ordering {
+pub(crate) fn cmp_stata_num(a: StataNum, b: StataNum) -> std::cmp::Ordering {
     match (a, b) {
         (StataNum::Finite(x), StataNum::Finite(y)) => x.total_cmp(&y),
         (StataNum::Finite(_), StataNum::Missing(_)) => std::cmp::Ordering::Less,
@@ -4708,6 +4895,9 @@ fn recode_word(tok: &str) -> &str {
 fn split_recode_rules(main: &str) -> Result<(String, Vec<String>, bool), SessionError> {
     if let Some(first) = main.find('(') {
         let varlist = main[..first].trim().to_string();
+        if varlist.contains('=') {
+            return Err(SessionError::runtime(198, "invalid recode rule list"));
+        }
         let mut rules = Vec::new();
         let bytes = main.as_bytes();
         let mut i = first;
@@ -4813,39 +5003,8 @@ fn exec_recode(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
     if is_unparen && sources.len() > 1 {
         return Err(SessionError::runtime(103, "too many variables specified"));
     }
-    let rules: Vec<RecodeRule> = rule_bodies
-        .iter()
-        .map(|b| parse_recode_rule(b))
-        .collect::<Result<_, _>>()?;
-    // Black-box Stata 19.5: behind the other rules stands `else`, or `missing`, `nonmissing` or
-    // both, each once.
-    let first_elements = rules.iter().map(|rule| &rule.matches[0]);
-    let keywords: Vec<_> = first_elements.skip_while(|m| !m.is_keyword()).collect();
-    use RecodeMatch::{Missing, NonMissing};
-    if !matches!(
-        keywords[..],
-        [] | [_] | [Missing, NonMissing] | [NonMissing, Missing]
-    ) {
-        let what = "rules with else, missing or nonmissing come last and do not combine";
-        return Err(SessionError::syntax(what));
-    }
-    let rules_only = opts.generate.is_none() && opts.arg("into").or(opts.arg("prefix")).is_none();
-    if rules_only && rules.iter().any(|rule| rule.label.is_some()) {
-        let what = "Rules defining value labels not allowed when overwriting a variable";
-        return Err(SessionError::syntax(what));
-    }
-    for src in &sources {
-        if session
-            .dataset()
-            .variable(src)
-            .is_some_and(|v| v.storage_type().is_string())
-        {
-            return Err(SessionError::runtime(
-                108,
-                format!("{src} is not a numeric variable"),
-            ));
-        }
-    }
+    // Black-box Stata 19.5 looks at the rules last.
+    let mask = eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
     let into = opts.arg("into");
     if opts.generate.is_some() && into.is_some() {
         return Err(SessionError::runtime(
@@ -4874,11 +5033,70 @@ fn exec_recode(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
             .map(|p| sources.iter().map(|s| format!("{}{s}", p.trim())).collect())
     };
     if let Some(names) = &targets {
-        for n in names {
+        for (i, n) in names.iter().enumerate() {
             if !is_valid_stata_varname(n) {
                 return Err(SessionError::runtime(198, format!("{n} invalid name")));
             }
             ensure_new_var(session.dataset(), n)?;
+            if names[..i].contains(n) {
+                return Err(SessionError::runtime(110, format!("{n} is there twice")));
+            }
+        }
+    }
+    let rules: Vec<RecodeRule> = rule_bodies
+        .iter()
+        .map(|b| parse_recode_rule(b))
+        .collect::<Result<_, _>>()?;
+    // Black-box Stata 19.5: behind the other rules stands `else`, or `missing`, `nonmissing` or
+    // both, each once.
+    let first_elements = rules.iter().map(|rule| &rule.matches[0]);
+    let keywords: Vec<_> = first_elements.skip_while(|m| !m.is_keyword()).collect();
+    use RecodeMatch::{Missing, NonMissing};
+    if !matches!(
+        keywords[..],
+        [] | [_] | [Missing, NonMissing] | [NonMissing, Missing]
+    ) {
+        let what = "rules with else, missing or nonmissing come last and do not combine";
+        return Err(SessionError::syntax(what));
+    }
+    let rules_only = opts.generate.is_none() && opts.arg("into").or(opts.arg("prefix")).is_none();
+    let mut labels = rules.iter().filter(|rule| rule.label.is_some()).peekable();
+    if rules_only && labels.peek().is_some() {
+        let what = "Rules defining value labels not allowed when overwriting a variable";
+        return Err(SessionError::syntax(what));
+    }
+    // Black-box Stata 19.5: `label()` needs new variables. Several of them share one name of
+    // labels, which `label()` has to give. A labelled value is a whole number or `.a` to `.z`.
+    if rules_only && opts.arg("label").is_some() {
+        let what = "option label() needs generate(), into() or prefix()";
+        return Err(SessionError::syntax(what));
+    }
+    if labels.peek().is_some() && sources.len() > 1 && opts.arg("label").is_none() {
+        let what = "rules with labels need option label() for several variables";
+        return Err(SessionError::syntax(what));
+    }
+    let label_names: Vec<&str> = opts.arg("label").unwrap_or("").split_whitespace().collect();
+    if let Some(name) = label_names.iter().find(|name| !is_confirmed_name(name)) {
+        return Err(SessionError::runtime(7, format!("{name} invalid name")));
+    }
+    if labels.peek().is_some() && label_names.len() > 1 {
+        return Err(SessionError::syntax("option label() names one value label"));
+    }
+    let labelled = |value| value != MISSING && label_key(value).is_some();
+    if labels.any(|rule| !labelled(rule.target) || rule.label.as_ref().is_some_and(Vec::is_empty)) {
+        let what = "value labels need a text and a whole number or an extended missing value";
+        return Err(SessionError::syntax(what));
+    }
+    for src in &sources {
+        if session
+            .dataset()
+            .variable(src)
+            .is_some_and(|v| v.storage_type().is_string())
+        {
+            return Err(SessionError::runtime(
+                108,
+                format!("{src} is not a numeric variable"),
+            ));
         }
     }
     let labeled: Vec<(i32, Vec<u8>)> = rules
@@ -4889,7 +5107,6 @@ fn exec_recode(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
                 .and_then(|l| label_key(r.target).map(|k| (k, l.clone())))
         })
         .collect();
-    let mask = eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
     let copyrest = opts.flag("copyrest");
     let (mut last_changes, mut last_misfits) = (0usize, None);
     for (idx, src) in sources.iter().enumerate() {
@@ -5055,7 +5272,12 @@ fn duplicate_groups(
 }
 
 fn exec_duplicates(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
-    let (sub, tail) = split_first_word(rest);
+    // `duplicates tag, generate(n)`: the comma ends the word, too.
+    let rest = rest.trim_start();
+    let (sub, tail) = match rest.find(|c: char| c.is_whitespace() || c == ',') {
+        Some(end) => (&rest[..end], rest[end..].trim()),
+        None => (rest, ""),
+    };
     let sub_l = sub.to_ascii_lowercase();
     let (main, opts_raw) = split_options(tail);
     let (main, if_expr, in_range) = extract_if_in(main)?;
@@ -5072,8 +5294,17 @@ fn exec_duplicates(session: &mut StataSession, rest: &str) -> Result<(), Session
     let mask = eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
     let groups = duplicate_groups(session.dataset(), &vars, &mask, session.processors())?;
     let n: usize = groups.total_rows();
+    // Called once the options are known to be right.
+    let count_sorts = |session: &StataSession| {
+        if n == 0 {
+            return Err(SessionError::runtime(2000, "no observations"));
+        }
+        sorts::count_duplicates_sorts(session, &sub_l, &vars, &mask, &groups);
+        Ok(())
+    };
     match sub_l.as_str() {
         "r" | "re" | "rep" | "repo" | "repor" | "report" => {
+            count_sorts(session)?;
             let mut by_copies: BTreeMap<usize, usize> = BTreeMap::new();
             for g in &groups {
                 *by_copies.entry(g.len()).or_default() += g.len();
@@ -5096,6 +5327,7 @@ fn exec_duplicates(session: &mut StataSession, rest: &str) -> Result<(), Session
         }
         "e" | "ex" | "exa" | "exam" | "examp" | "exampl" | "example" | "examples" | "l" | "li"
         | "lis" | "list" => {
+            count_sorts(session)?;
             let examples = sub_l.starts_with('e');
             for g in groups.iter().filter(|g| g.len() > 1) {
                 let shown: &[usize] = if examples { &g[..1] } else { g };
@@ -5136,6 +5368,7 @@ fn exec_duplicates(session: &mut StataSession, rest: &str) -> Result<(), Session
                 ));
             }
             ensure_new_var(session.dataset(), &gen_name)?;
+            count_sorts(session)?;
             let mut values = vec![MISSING; session.dataset().n_obs()];
             for g in &groups {
                 for &row in g {
@@ -5155,6 +5388,7 @@ fn exec_duplicates(session: &mut StataSession, rest: &str) -> Result<(), Session
                     "force option required with duplicates drop varlist",
                 ));
             }
+            count_sorts(session)?;
             // `r(N)`: observations examined (the `if`/`in` sample, before dropping).
             let examined: usize = groups.total_rows();
             let mut keep = vec![true; session.dataset().n_obs()];
@@ -6185,7 +6419,10 @@ fn exec_tab1(session: &mut StataSession, rest: &str) -> Result<(), SessionError>
     if !opts_raw.trim().is_empty() {
         suffix.push_str(&format!(", {opts_raw}"));
     }
+    // Random numbers in `if` are drawn once for all tables.
+    let start = session.rng_state();
     for v in vars {
+        session.set_rng_state(start.clone());
         exec_tabulate(session, &format!("{v}{suffix}"))?;
     }
     Ok(())
@@ -6232,8 +6469,10 @@ fn exec_tab2(session: &mut StataSession, rest: &str) -> Result<(), SessionError>
     if !opts_raw.trim().is_empty() {
         suffix.push_str(&format!(", {opts_raw}"));
     }
+    let start = session.rng_state();
     for i in 0..if first_only { 1 } else { vars.len() } {
         for j in (i + 1)..vars.len() {
+            session.set_rng_state(start.clone());
             exec_tabulate(session, &format!("{} {}{suffix}", vars[i], vars[j]))?;
         }
     }
@@ -7101,10 +7340,14 @@ fn egen_mode(session: &mut StataSession, call: &EgenCall) -> Result<(), SessionE
                 }
             })
             .collect();
-        let max_len = out.iter().map(String::len).max().unwrap_or(1).max(1);
-        let col = ColumnData::fixed_strings(max_len.min(2045) as u16, out);
+        let out: Vec<_> = out.iter().map(|s| text_to_bytes(s)).collect();
+        let col = ColumnData::of_texts(&out, 1);
+        let width = match &col {
+            ColumnData::Str(col) => usize::from(col.width()),
+            _ => 9,
+        };
         let mut var = StataVariable::new(&call.newvar, col);
-        var.display_format = string_format_for_width(max_len.min(2045));
+        var.display_format = string_format_for_width(width);
         session.dataset_mut().add_variable(var)?;
         return Ok(());
     }
@@ -7486,6 +7729,7 @@ fn exec_ipolate(session: &mut StataSession, rest: &str) -> Result<(), SessionErr
         (Some(ctx), _) => ctx.by_vars().to_vec(),
         (None, by) => by.unwrap_or_default(),
     };
+    sorts::count_ipolate_sorts(session, &mask, &by_vars, x_var, epolate);
     let (ids, n_groups) = group_index(session.dataset(), &by_vars, session.processors())?;
     let n_obs = session.dataset().n_obs();
 

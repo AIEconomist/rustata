@@ -30,6 +30,7 @@ use crate::estimation::statsby::cell_is_missing;
 use crate::runtime::ado_loader::{OptionToken, exec_syntax, expand_numlist, split_option_tokens};
 use crate::runtime::ado_spine::confidence_level;
 use crate::runtime::expr_ext::{format_display, parse_stata_real};
+use crate::session::column_summary::compensated_sum;
 use crate::session::{
     MatrixCell, SessionError, StataMatrix, StataMissing, StataScalar, StataSession,
 };
@@ -3457,6 +3458,16 @@ pub(crate) struct PraisFit {
 /// the largest remaining sum of squares first, and omits those with a share of at most 1e-9 left.
 /// Rounding decides between two columns that span each other, also in Stata.
 fn prais_kept(columns: &[Vec<f64>]) -> Vec<bool> {
+    kept_by_size(&cross_products(columns), columns.len())
+}
+
+/// [`prais_kept`] of the columns with the cross products `cross`.
+fn kept_by_size(cross: &[f64], k: usize) -> Vec<bool> {
+    let inverse = sym_invsym_pivoted(cross, k).0;
+    (0..k).map(|j| inverse[j * k + j] > 0.0).collect()
+}
+
+fn cross_products(columns: &[Vec<f64>]) -> Vec<f64> {
     let k = columns.len();
     let mut cross = vec![0.0; k * k];
     for a in 0..k {
@@ -3465,8 +3476,78 @@ fn prais_kept(columns: &[Vec<f64>]) -> Vec<bool> {
             cross[c * k + a] = cross[a * k + c];
         }
     }
-    let inverse = sym_invsym_pivoted(&cross, k).0;
-    (0..k).map(|j| inverse[j * k + j] > 0.0).collect()
+    cross
+}
+
+/// The coefficients of the `kept` columns with the cross products `cross`, and `b'X'y`, with the
+/// arithmetic of Stata's `regress` (black-box Stata 19.5, every bit): the Cholesky factor of the
+/// correlations, of which each entry is rounded once. `prais` needs the same bits, because
+/// rounding alone decides whether `tolerance(0)` converges and whether `e(r2)` of a model with only
+/// a constant is zero or missing. `None` if the columns hardly differ, so that nothing is certain.
+fn regress_coefficients(cross: &[f64], xy: &[f64], kept: &[bool]) -> Option<(Vec<f64>, f64)> {
+    const SPANNED: f64 = 1e-10;
+    let k = xy.len();
+    let used: Vec<usize> = (0..k).filter(|&j| kept[j]).collect();
+    let scale: Vec<f64> = used.iter().map(|&j| cross[j * k + j].sqrt()).collect();
+    if scale.iter().any(|s| *s == 0.0 || !s.is_finite()) {
+        return None;
+    }
+    // The last row is the forward solution.
+    let mut l: Vec<Vec<f64>> = Vec::with_capacity(used.len() + 1);
+    for i in 0..=used.len() {
+        let mut row: Vec<f64> = Vec::with_capacity(used.len());
+        for j in 0..used.len().min(i + 1) {
+            let whole = match used.get(i) {
+                Some(a) => cross[a * k + used[j]] / (scale[i] * scale[j]),
+                None => xy[used[j]] / scale[j],
+            };
+            let other = if i == j { &row } else { &l[j] };
+            let known = row.iter().zip(other).map(|(a, b)| -(a * b)).take(j);
+            let rest = compensated_sum(std::iter::once(whole).chain(known));
+            if i == j && (rest <= SPANNED || rest.is_nan()) {
+                return None;
+            }
+            row.push(if i == j { rest.sqrt() } else { rest / l[j][j] });
+        }
+        l.push(row);
+    }
+    let mut z = l.pop()?;
+    for j in (0..z.len()).rev() {
+        let known = (j + 1..z.len()).map(|i| -(l[i][j] * z[i]));
+        z[j] = compensated_sum(std::iter::once(z[j]).chain(known)) / l[j][j];
+    }
+    let mut b = vec![0.0; k];
+    for ((&j, z), s) in used.iter().zip(z).zip(scale) {
+        b[j] = z / s;
+    }
+    let explained = compensated_sum(b.iter().zip(xy).map(|(b, xy)| b * xy));
+    (b.iter().all(|b| b.is_finite()) && explained.is_finite()).then_some((b, explained))
+}
+
+/// [`regress_coefficients`] beside the column of ones `constant`: the cross products are those of
+/// the deviations from the exact means.
+fn regress_with_constant(
+    columns: &[Vec<f64>],
+    y: &[f64],
+    kept: &[bool],
+    constant: usize,
+) -> Option<Vec<f64>> {
+    let mean = |v: &[f64]| compensated_sum(v.iter().copied()) / v.len() as f64;
+    let deviations = |v: &[f64], mean: f64| v.iter().map(|v| v - mean).collect::<Vec<f64>>();
+    let mut kept = kept.to_vec();
+    kept[constant] = false;
+    let means: Vec<f64> = columns.iter().map(|v| mean(v)).collect();
+    let around: Vec<Vec<f64>> = columns
+        .iter()
+        .zip(&means)
+        .map(|(v, mean)| deviations(v, *mean))
+        .collect();
+    let y_mean = mean(y);
+    let y = deviations(y, y_mean);
+    let xy: Vec<f64> = around.iter().map(|v| dot(v, &y)).collect();
+    let (mut b, _) = regress_coefficients(&cross_products(&around), &xy, &kept)?;
+    b[constant] = y_mean - compensated_sum(b.iter().zip(&means).map(|(b, mean)| b * mean));
+    Some(b)
 }
 
 /// Least squares by Gram-Schmidt with a second pass, in the order of the columns, on those that
@@ -3535,16 +3616,21 @@ fn sum_of_squares(v: &[f64], centered: bool) -> f64 {
 }
 
 /// The Durbin-Watson statistic of the residuals `u`, over the observations that follow another.
+/// Like those of [`prais_rho`], its sums are exact (black-box Stata 19.5, every bit).
 fn durbin_watson(u: &[f64], follows: &[bool]) -> f64 {
     let steps = (1..u.len()).filter(|&i| follows[i]);
-    steps.map(|i| (u[i] - u[i - 1]).powi(2)).sum::<f64>() / dot(u, u)
+    compensated_sum(steps.map(|i| (u[i] - u[i - 1]).powi(2))) / exact_square(u)
+}
+
+fn exact_square(u: &[f64]) -> f64 {
+    compensated_sum(u.iter().map(|u| u * u))
 }
 
 /// The autocorrelation of the residuals `u` by `rhotype()`, or `None` for a regression without
 /// observations. `k` counts the listed columns, the constant and one more.
 fn prais_rho(kind: PraisRho, u: &[f64], follows: &[bool], k: usize) -> Option<f64> {
     let steps: Vec<usize> = (1..u.len()).filter(|&i| follows[i]).collect();
-    let sum = |f: &dyn Fn(usize) -> f64| steps.iter().map(|&i| f(i)).sum::<f64>();
+    let sum = |f: &dyn Fn(usize) -> f64| compensated_sum(steps.iter().map(|&i| f(i)));
     let ratio = |a: f64, b: f64| if b > 0.0 { a / b } else { 0.0 };
     let (n, k) = (u.len() as f64, k as f64);
     let cross = sum(&|i| u[i] * u[i - 1]);
@@ -3555,9 +3641,9 @@ fn prais_rho(kind: PraisRho, u: &[f64], follows: &[bool], k: usize) -> Option<f6
     Some(match kind {
         PraisRho::Regress => ratio(cross, sum(&|i| u[i - 1].powi(2))),
         PraisRho::Freg => ratio(cross, sum(&|i| u[i].powi(2))),
-        PraisRho::Tscorr => ratio(cross, dot(u, u)),
+        PraisRho::Tscorr => ratio(cross, exact_square(u)),
         PraisRho::Dw => dw,
-        PraisRho::Theil => ratio(cross, dot(u, u)) * (n - k) / steps.len() as f64,
+        PraisRho::Theil => ratio(cross, exact_square(u)) * (n - k) / steps.len() as f64,
         PraisRho::Nagar => (dw * n * n + k * k) / (n * n - k * k),
     })
 }
@@ -3565,7 +3651,9 @@ fn prais_rho(kind: PraisRho, u: &[f64], follows: &[bool], k: usize) -> Option<f6
 /// The search of `prais, ssesearch` for the `rho` with the least sum of squared residuals: the best
 /// value so far between two others, each with its sum of squares.
 ///
-/// Black-box verified against StataNow/SE 19.5 through `iterate()` on 676 synthetic series.
+/// Black-box verified against StataNow/SE 19.5 through `iterate()` on 700 synthetic series. Near the
+/// least sum its rounding decides about the next step, so the formulas are those that give Stata's
+/// values in every bit.
 struct SseSearch {
     a: (f64, f64),
     best: (f64, f64),
@@ -3582,16 +3670,18 @@ impl SseSearch {
 
     /// The first step: growing strides downhill from -1 and -0.8, until the sum rises.
     fn start<E>(sse: &mut impl FnMut(f64) -> Result<f64, E>) -> Result<Self, E> {
-        let stride = (1.0 - Self::GOLDEN) / Self::GOLDEN;
+        const GROWTH: f64 = (1.0 - SseSearch::GOLDEN) / SseSearch::GOLDEN;
         let mut a = (-1.0, sse(-1.0)?);
         let mut best = (-0.8, sse(-0.8)?);
-        let mut next = best.0 + stride * (best.0 - a.0);
+        let mut stride = GROWTH * 0.2;
         if best.1 >= a.1 {
-            (a, best, next) = (best, a, -1.2);
+            (a, best, stride) = (best, a, -0.2);
         }
+        let mut next = best.0 + stride;
         let mut c = (next, sse(next)?);
         while c.1 < best.1 {
-            next = c.0 + stride * (c.0 - best.0);
+            stride *= GROWTH;
+            next = c.0 + stride;
             (a, best, c) = (best, c, (next, sse(next)?));
         }
         Ok(Self {
@@ -3630,7 +3720,7 @@ impl SseSearch {
         let ((a, sum_a), (b, sum_b), (c, sum_c)) = (self.a, self.best, self.c);
         if !self.towards_c {
             // The end that is more than five times as far away as the other one moves to the same
-            // distance, unless the sum is lower there.
+            // distance, if the sum is higher there.
             let (to_a, to_c) = ((b - a).abs(), (c - b).abs());
             let mut moved = false;
             if to_a.min(to_c) < 0.2 * to_a.max(to_c) {
@@ -3640,21 +3730,22 @@ impl SseSearch {
                 };
                 let mirrored = 2.0 * b - near;
                 let sum = sse(mirrored)?;
-                if sum >= sum_b {
+                if sum > sum_b {
                     *far = (mirrored, sum);
                     moved = true;
                 }
             }
-            if moved && self.run.0 < 3 {
+            let (rise_a, rise_c) = (sum_b - sum_a, sum_b - sum_c);
+            let above = (b - a).powi(2) * rise_c - (b - c).powi(2) * rise_a;
+            let below = (b - a) * rise_c - (b - c) * rise_a;
+            let vertex = b - 0.5 * (above / below);
+            if self.run.0 < 3 && (moved || vertex == b) {
                 sse(b)?;
                 self.a = self.best;
                 self.towards_c = true;
                 return Ok(());
             }
-            let u = (b - a) * (sum_b - sum_c);
-            let v = (b - c) * (sum_b - sum_a);
-            let vertex = b - 0.5 * ((b - a) * u - (b - c) * v) / (u - v);
-            if self.run.0 < 3 && vertex != b && (vertex - a) * (vertex - c) < 0.0 {
+            if self.run.0 < 3 && (vertex - a) * (vertex - c) < 0.0 {
                 let sum = sse(vertex)?;
                 if sum <= sum_b {
                     self.improve((vertex, sum));
@@ -3686,14 +3777,58 @@ impl SseSearch {
     }
 }
 
-/// One regression of `prais`, on the data transformed with `rho`.
-struct PraisRun {
+/// The data of `prais` transformed with `rho`.
+struct PraisData {
     used: Vec<usize>,
     x: Vec<Vec<f64>>,
     ystar: Vec<f64>,
-    fit: PraisFit,
-    total: f64,
+}
+
+impl PraisData {
+    fn xy(&self) -> Vec<f64> {
+        self.x.iter().map(|x| dot(x, &self.ystar)).collect()
+    }
+}
+
+/// The sums of squares of a regression of `prais`: residual, total and model.
+struct PraisSums {
     rss: f64,
+    total: f64,
+    mss: f64,
+}
+
+impl PraisSums {
+    /// Those of `regress, noconstant`, with `centered` those of `regress, noconstant tsscons`
+    /// (black-box Stata 19.5, every bit). `None` if rounding leaves no residuals.
+    fn of_regress(data: &PraisData, b: &[f64], explained: f64, centered: bool) -> Option<Self> {
+        let y = &data.ystar;
+        let whole = dot(y, y);
+        let sums = if centered {
+            let sum = y.iter().sum::<f64>();
+            let mean = sum * sum / y.len() as f64;
+            Self {
+                rss: whole - explained,
+                total: whole - mean,
+                mss: explained - mean,
+            }
+        } else {
+            let fitted = |i: usize| data.x.iter().zip(b).map(|(x, b)| x[i] * b).sum::<f64>();
+            let rss = compensated_sum((0..y.len()).map(|i| (y[i] - fitted(i)).powi(2)));
+            Self {
+                rss,
+                total: whole,
+                mss: whole - rss,
+            }
+        };
+        (sums.rss > 0.0 && sums.total > 0.0).then_some(sums)
+    }
+}
+
+/// One regression of `prais`.
+struct PraisRun {
+    data: PraisData,
+    fit: PraisFit,
+    sums: PraisSums,
 }
 
 /// The covariance matrix of `fit` on the transformed columns `x`, and the number of clusters.
@@ -4006,7 +4141,8 @@ fn exec_prais_inner(
         start_columns.insert(0, vec![1.0; n]);
     }
     let start_inside: Vec<Vec<f64>> = start_columns.iter().map(|v| select(v)).collect();
-    let start = prais_ols(&start_inside, &select(y), None);
+    let start_y = select(y);
+    let mut start = prais_ols(&start_inside, &start_y, None);
     if let Some(error) = o.late_error {
         return Err(error);
     }
@@ -4014,8 +4150,25 @@ fn exec_prais_inner(
     if sum_of_squares(y, !o.noconstant) == 0.0 {
         return Err(no_observations());
     }
+    // The constant is the last column, or the first one that `hascons` adds.
+    let constant = (0..start_columns.len()).find(|&j| match o.hascons {
+        true => j == 0,
+        false => !o.noconstant && cols[j] + 1 == k_total,
+    });
+    let exact = match constant {
+        Some(at) => regress_with_constant(&start_inside, &start_y, &start.kept, at),
+        None => {
+            let xy: Vec<f64> = start_inside.iter().map(|x| dot(x, &start_y)).collect();
+            regress_coefficients(&cross_products(&start_inside), &xy, &start.kept).map(|f| f.0)
+        }
+    };
+    start.b = exact.unwrap_or(start.b);
+    // The fitted values add up the constant last.
     let residuals = |columns: &[Vec<f64>], b: &[f64]| -> Vec<f64> {
-        let fitted = |i: usize| columns.iter().zip(b).map(|(x, b)| x[i] * b).sum::<f64>();
+        let first = columns.len() - raw.len();
+        let order = (first..columns.len()).chain(0..first);
+        let terms: Vec<(&Vec<f64>, f64)> = order.map(|j| (&columns[j], b[j])).collect();
+        let fitted = |i: usize| terms.iter().map(|(x, b)| x[i] * b).sum::<f64>();
         (0..n).map(|i| y[i] - fitted(i)).collect()
     };
     let data = session.dataset();
@@ -4045,7 +4198,7 @@ fn exec_prais_inner(
         };
         used.iter().map(value).collect()
     };
-    let regress = |rho: f64| -> Result<PraisRun, SessionError> {
+    let transform = |rho: f64| -> Result<PraisData, SessionError> {
         let used: Vec<usize> = inside
             .iter()
             .copied()
@@ -4055,27 +4208,45 @@ fn exec_prais_inner(
         let differenced = |v: &Vec<f64>| quasi_difference(v, rho, &used);
         let x: Vec<Vec<f64>> = raw.iter().map(differenced).collect();
         let ystar = quasi_difference(y, rho, &used);
-        let fit = prais_ols(&x, &ystar, Some(&prais_kept(&x)));
-        let total = sum_of_squares(&ystar, !o.noconstant);
-        let mut rss = dot(&fit.residuals, &fit.residuals);
+        Ok(PraisData { used, x, ystar })
+    };
+    let regress = |rho: f64| -> Result<PraisRun, SessionError> {
+        let data = transform(rho)?;
+        let cross = cross_products(&data.x);
+        let kept = kept_by_size(&cross, data.x.len());
+        let mut fit = prais_ols(&data.x, &data.ystar, Some(&kept));
+        let total = sum_of_squares(&data.ystar, !o.noconstant);
+        let rss = dot(&fit.residuals, &fit.residuals);
         let rank = fit.kept.iter().filter(|k| **k).count();
-        if used.len() <= rank || rss <= 1e-15 * total {
-            rss = 0.0;
-        }
-        Ok(PraisRun {
-            used,
-            x,
-            ystar,
-            fit,
-            total,
+        let mut sums = PraisSums {
             rss,
-        })
+            total,
+            mss: total - rss,
+        };
+        if data.used.len() <= rank || rss <= 1e-15 * total {
+            sums.rss = 0.0;
+            sums.mss = total;
+        } else if let Some((b, explained)) = regress_coefficients(&cross, &data.xy(), &fit.kept)
+            && let Some(exact) = PraisSums::of_regress(&data, &b, explained, !o.noconstant)
+        {
+            sums = exact;
+            fit.b = b;
+        }
+        Ok(PraisRun { data, fit, sums })
+    };
+    // Only the coefficients, for the next `rho`.
+    let coefficients = |rho: f64| -> Result<Vec<f64>, SessionError> {
+        let data = transform(rho)?;
+        let cross = cross_products(&data.x);
+        let kept = kept_by_size(&cross, data.x.len());
+        let exact = regress_coefficients(&cross, &data.xy(), &kept).map(|f| f.0);
+        Ok(exact.unwrap_or_else(|| prais_ols(&data.x, &data.ystar, Some(&kept)).b))
     };
     let mut last = None;
     let listed = 1 + k_total;
     let mut log = Vec::new();
     if o.ssesearch {
-        let mut sse = |rho: f64| regress(rho).map(|run| last.insert(run).rss);
+        let mut sse = |rho: f64| regress(rho).map(|run| last.insert(run).sums.rss);
         let mut search = SseSearch::start(&mut sse)?;
         loop {
             iterations += 1;
@@ -4103,19 +4274,19 @@ fn exec_prais_inner(
         change = (next - rho).abs();
         rho = next;
         log.push(format!("Iteration {iterations}:  rho = {rho:.4}"));
-        u = residuals(&raw, &last.insert(regress(rho)?).fit.b);
+        u = residuals(&raw, &coefficients(rho)?);
+    }
+    if !o.ssesearch && iterations > 0 {
+        last = Some(regress(rho)?);
     }
     // `tolerance(2)` or `iterate(0)` leave nothing to report.
     let Some(run) = last else {
         return Err(SessionError::runtime(111, "rho not found"));
     };
     let PraisRun {
-        used,
-        x,
-        ystar,
+        data: PraisData { used, x, ystar },
         mut fit,
-        total,
-        rss,
+        sums: PraisSums { rss, total, mss },
     } = run;
     let converged = o.twostep || iterations != o.max_iterations;
 
@@ -4130,7 +4301,7 @@ fn exec_prais_inner(
         .copied()
         .filter(|&i| follows[i] || rho.abs() <= 1.0)
         .collect();
-    let mut e = quasi_difference(y, rho, &shown);
+    let mut fitted = vec![0.0; shown.len()];
     for (j, &c) in cols.iter().enumerate().filter(|(j, _)| fit.kept[*j]) {
         let factors = &md.expanded.spec.columns[c].components;
         let mut column = match factors.as_slice() {
@@ -4145,9 +4316,13 @@ fn exec_prais_inner(
             let values = column.iter_mut().zip(&shown);
             values.for_each(|(v, &i)| *v *= other[i]);
         }
-        let terms = e.iter_mut().zip(&column);
-        terms.for_each(|(e, v)| *e -= fit.b[j] * v);
+        let terms = fitted.iter_mut().zip(&column);
+        terms.for_each(|(fitted, v)| *fitted += fit.b[j] * v);
     }
+    let mut e = quasi_difference(y, rho, &shown);
+    e.iter_mut()
+        .zip(fitted)
+        .for_each(|(e, fitted)| *e -= fitted);
     let follows_shown: Vec<bool> = (0..shown.len())
         .map(|j| j > 0 && follows[shown[j]] && shown[j - 1] + 1 == shown[j])
         .collect();
@@ -4165,12 +4340,9 @@ fn exec_prais_inner(
     let v_rank = sym_invsym_pivoted(&v, k).1;
     let constant_rank = usize::from(!o.noconstant);
     let df_r = clusters.as_ref().map_or(freedom, |(_, g)| *g as f64 - 1.0);
-    let mss = total - rss;
-    let (r2, mss) = if mss < 0.0 {
-        (f64::NAN, 0.0)
-    } else {
-        (mss / total, mss)
-    };
+    // Rounding may leave less than nothing to the model.
+    let r2 = 1.0 - rss / total;
+    let (r2, mss) = (if r2 < 0.0 { f64::NAN } else { r2 }, mss.max(0.0));
     // The model test leaves out the last column, where the constant is, or the only one, unless
     // `noconstant`.
     let is_last = |&j: &usize| fit.kept[j] && (cols[j] + 1 == k_total || rank == 1);

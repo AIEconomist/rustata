@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "case_id": "data_glue_fn_ignore_quotes",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(notes)": {
+        "kind": "string",
+        "value": " 0/12 0/- 0/- 0/- 0/- 0/- [Character removed was: \"]  0/12 0/- 0/- 0/- 0/- 0/- [Characters removed were: \" ,]  0/12 0/12 0/12 0/. 0/- 0/- [Characters removed were: \" , a space]  0/12 0/12 0/12 0/- 0/12 0/- [Bytes removed were: space \" , a b]  0/12 0/12 0/12 0/- 0/- 0/- [Characters removed were: \" space , a]  0/12 0/- 0/- 0/- 0/- 0/- [Character removed was: \"]  0/12 0/- 0/- 0/- 0/- 0/- [Character removed was: \"]  0/12 0/- 0/- 0/- 0/- 0/- [Byte removed was: \"]  0/12 0/- 0/- 0/- 0/- 0/- [Characters removed were: \" a]  0/12 0/- 0/- 0/- 0/12 0/- [Characters removed were: \" a b]  0/12 0/- 0/- 0/- 0/12 0/- [Characters removed were: a \" b]  0/12 0/- 0/12 0/- 0/12 0/- [Characters removed were: a \" space b]  0/12 0/- 0/- 0/- 0/12 0/- [Characters removed were: a \" b]  0/- 0/- 0/12 0/- 0/- 0/- [Character removed was: space]  0/- 0/- 0/12 0/- 0/12 0/- [Characters removed were: a space b]  198/- 198/- 198/- 198/- 198/- 198/- []  0/- 0/12 0/12 0/- 0/12 0/- [Characters removed were: a , space b]  198/- 198/- 198/- 198/- 198/- 198/- []  198/- 198/- 198/- 198/- 198/- 198/- []  0/- 0/- 0/- 0/- 0/- 0/- [Character removed was: a]  0/12 0/- 0/- 0/- 0/12 0/- [Characters removed were: a \" b]  132/- 132/- 132/- 132/- 132/- 132/- [] "
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": null,
+      "n_obs": 6,
+      "variables": [
+        {
+          "name": "text",
+          "storage_type": {
+            "kind": "str",
+            "width": 20
+          },
+          "label": null,
+          "display_format": "%20s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "1\"2"
+            },
+            {
+              "kind": "str",
+              "value": "1, a2"
+            },
+            {
+              "kind": "str",
+              "value": "1 2"
+            },
+            {
+              "kind": "str",
+              "value": "age"
+            },
+            {
+              "kind": "str",
+              "value": "1b2"
+            },
+            {
+              "kind": "str",
+              "value": "1, a2b\"$"
+            }
+          ]
+        },
+        {
+          "name": "s",
+          "storage_type": {
+            "kind": "str",
+            "width": 20
+          },
+          "label": null,
+          "display_format": "%20s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "1, a2b\"$"
+            },
+            {
+              "kind": "str",
+              "value": "1, a2b\"$"
+            },
+            {
+              "kind": "str",
+              "value": "1, a2b\"$"
+            },
+            {
+              "kind": "str",
+              "value": "1, a2b\"$"
+            },
+            {
+              "kind": "str",
+              "value": "1, a2b\"$"
+            },
+            {
+              "kind": "str",
+              "value": "1, a2b\"$"
+            }
+          ]
+        }
+      ],
+      "value_labels": {},
+      "characteristics": [],
+      "sort_keys": [],
+      "unordered_tie_keys": null
+    },
+    "stdout": "Number of observations (_N) was 0, now 6.\n(5 missing values generated)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(6 missing values generated)\n",
+    "output_files": {},
+    "completed": true
+  }
+}

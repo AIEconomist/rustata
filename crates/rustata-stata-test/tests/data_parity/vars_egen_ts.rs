@@ -18,6 +18,85 @@ fn strings(keys: &[&str]) -> Vec<String> {
 // egen
 // =============================================================================================
 
+/// `_n`, `_N`, `x[_n-1]` and `sum()` count the rows of the group, in the argument and in `if`, with
+/// `by id:` as with `by(id)`. `median()`, `pctile()` and `rank()` count those of the dataset in
+/// their argument.
+#[test]
+fn egen_counts_rows_within_groups() {
+    let mut egen: Vec<String> = Vec::new();
+    for f in [
+        "total", "mean", "sd", "min", "max", "count", "std", "pc", "median", "pctile", "rank",
+    ] {
+        for argument in [
+            "y * (_n == 1)",
+            "y[_n-1] - y",
+            "_n * _N",
+            "y / (_n == _N)",
+            "sum(y)",
+        ] {
+            // Stata: "too many SUMs", r(130).
+            if matches!(f, "sd" | "std") && argument == "sum(y)" {
+                continue;
+            }
+            egen.push(format!("by id: egen NEW = {f}({argument})"));
+            egen.push(format!("egen NEW = {f}({argument}), by(id)"));
+        }
+        for condition in ["if _n > 1", "if y[_n+1] < 0", "if s[1] != s & _N == 5"] {
+            egen.push(format!("by id: egen NEW = {f}(y) {condition}"));
+            egen.push(format!("egen NEW = {f}(y) {condition}, by(id)"));
+            egen.push(format!("egen NEW = {f}(y + 1) {condition} in 2/13, by(id)"));
+        }
+    }
+    egen.extend(
+        [
+            "egen NEW = count(s[_n-1]), by(id)",
+            "egen NEW = max(real(substr(s[_n+1], 2, .))), by(id) missing",
+            "egen NEW = seq() if _n != 3, by(id)",
+            "egen NEW = mode(year) if _n == _N, by(id)",
+            // The data are not sorted by this group, and Stata draws the order within it.
+            "egen NEW = total(y * _N), by(other)",
+            "egen NEW = mean(y * e(sample)) if _N == 5 & e(sample), by(other)",
+            "egen NEW = total(_N) in 3/12, by(other)",
+            "egen NEW = total(yea * _N + (1.id == 1)), by(other)",
+            "egen NEW = max(s[_N] <= s[1]), by(other s)",
+            // These read the time variable, and the match that `if` found in the same row.
+            "egen NEW = total(y * tin(2018, 2026) * _N), by(other)",
+            "egen NEW = mean(y) if twithin(2017, 2028) & _N == 5, by(other)",
+            r#"egen NEW = total(real(regexs(1)) * _N) if regexm(s, "a([0-9]+)"), by(other)"#,
+            r#"egen NEW = total(real(regexs(1))) if regexm(s, "a([0-9]+)") & _N == 5, by(other)"#,
+            r#"egen NEW = min(real(ustrregexs(1)) * _N) if ustrregexm(s, "a([0-9]+)"), by(other)"#,
+            r#"egen NEW = max(real(ustrregexs(1))) if ustrregexm(s, "a(.)$") & _N > 4, by(other)"#,
+            "bysort id (year): egen NEW = total(y * (_n == 1))",
+        ]
+        .map(String::from),
+    );
+    let mut script = String::from(
+        r#"
+clear all
+set obs 14
+gen byte id = ceil(_n / 5)
+gen int year = 2030 - _n
+gen double y = _n * _n - 40
+replace y = . in 7
+gen str3 s = cond(mod(_n, 4), "a" + string(_n), "")
+gen byte other = mod(_n, 3)
+regress y year if year > 2019
+tsset year
+sort id year
+"#,
+    );
+    for (i, line) in egen.iter().enumerate() {
+        script.push_str(&line.replace("NEW", &format!("double v{i}")));
+        script.push('\n');
+    }
+    script.push_str(
+        "local sorted : sortedby\nscalar by_id = \"`sorted'\"\nscalar first = year[1]\n* @OBSERVE\n",
+    );
+    run(&DiffCase::new("egen_counts_rows_within_groups", &script)
+        .compare_dataset(true)
+        .require_scalars(strings(&["scalar(by_id)", "scalar(first)"])));
+}
+
 #[test]
 fn egen_sixteen_functions_with_by_if_in_and_types() {
     let script = r#"

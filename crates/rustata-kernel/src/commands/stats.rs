@@ -26,15 +26,34 @@ use crate::commands::vars_egen::{
     DetailStats, Need, detail_stats, lookup_value_label, value_is_missing,
 };
 use crate::commands::{
-    eval_row_mask, extract_if_in, parse_options, resolve_varlist, resolve_varlist_repeats,
-    split_options, split_options_relocated, split_quoted_tokens, unquote_stata_string,
+    eval_row_mask, extract_if_in, parse_options, quoted_len, resolve_varlist,
+    resolve_varlist_repeats, split_options, split_options_relocated, split_quoted_tokens,
+    unquote_stata_string,
 };
-use crate::dataset::{ColumnData, StataNum, StataValue, StrLValue};
-use crate::estimation::sample::{WeightKind, WeightSpec, extract_weight_clause};
-use crate::runtime::expr_ext::{format_display, parse_display_format};
+use crate::dataset::{
+    ColumnData, PackedLong, RowGroups, StataDataset, StataNum, StataValue, StataVariable, StrLValue,
+};
+use crate::estimation::mi::counter;
+use crate::estimation::sample::{
+    WeightKind, WeightSpec, extract_raw_weight_clause, extract_weight_clause,
+};
+use crate::runtime::expr_ext::{DisplayFormat, format_display, parse_display_format};
+use crate::runtime::str_expr::before_nul;
+use crate::session::inner_sorts::sort_keys;
 use crate::session::{
     MatrixCell, SessionError, StataMatrix, StataMissing, StataScalar, StataSession,
 };
+
+/// [`resolve_varlist`] for a command that works through its list one variable at a time: `x y x`
+/// is three variables, and `r()` keeps the results of the last (Stata 19.5).
+pub(crate) fn resolve_varlist_as_listed(
+    dataset: &StataDataset,
+    raw: &str,
+    empty_means_all: bool,
+) -> Result<Vec<String>, SessionError> {
+    resolve_varlist_repeats(dataset, raw)
+        .or_else(|_| resolve_varlist(dataset, raw, empty_means_all))
+}
 
 /// Whether `cmd_lower` is implemented by [`exec_stats_command`].
 #[must_use]
@@ -74,7 +93,10 @@ pub fn exec_stats_command(
         "tabstat" => exec_tabstat(session, rest).inspect_err(|_| session.r_returns_mut().clear()),
         "codebook" => exec_codebook(session, rest),
         "outsheet" => exec_outsheet(session, rest),
-        "misstable" => exec_misstable(session, rest),
+        // Black-box Stata 19.5: every error leaves `r()` empty.
+        "misstable" => {
+            exec_misstable(session, rest).inspect_err(|_| session.r_returns_mut().clear())
+        }
         "drawnorm" => exec_drawnorm(session, rest),
         "pwmean" => exec_pwmean(session, rest),
         "robvar" => exec_robvar(session, rest),
@@ -500,6 +522,53 @@ fn tabstat_weights(
 
 /// `tabstat varlist [if] [in] [aweight|fweight] [, statistics() by() save casewise ...]`: every
 /// variable uses its own non-missing observations.
+/// `tabstat` sorts by the groups, and for percentiles the values of each group and of all.
+fn count_tabstat_sorts(
+    session: &StataSession,
+    groups: Option<&RowGroups>,
+    kept: &[usize],
+    columns: Option<&Vec<&ColumnData>>,
+    with_total: bool,
+) {
+    let rows = session.dataset().n_obs();
+    let mut number = vec![PackedLong::MISSING_DOT; rows];
+    for (group, members) in groups.into_iter().flatten().enumerate() {
+        for &row in members {
+            number[row] = PackedLong::finite(group as i32);
+        }
+    }
+    let number = StataVariable::new("group", ColumnData::Long(number.into()));
+    let by_group = sort_keys(rows, [number]);
+    let Some(columns) = columns else {
+        if groups.is_some() {
+            session.inner_sort_of(&by_group, &[0]);
+        }
+        return;
+    };
+    let sorted = groups.and_then(|_| session.sort_order_of(&by_group, &[0], 0, rows, false));
+    let sorted = sorted.as_deref();
+    let mut start = 0;
+    let sizes = groups.into_iter().flatten().map(<[usize]>::len);
+    let parts = sizes.map(|size| {
+        start += size;
+        start - size..start
+    });
+    let parts: Vec<std::ops::Range<usize>> = parts
+        .chain((with_total || groups.is_none()).then_some(0..kept.len()))
+        .collect();
+    for part in parts {
+        for column in columns {
+            let values = part.clone().map(|place| match sorted {
+                Some(sorted) => sorted[place],
+                None if groups.is_some() => place,
+                None => kept[place],
+            });
+            let finite = values.filter_map(|row| column.get_num(row).and_then(StataNum::finite));
+            session.inner_value_sort(finite);
+        }
+    }
+}
+
 fn exec_tabstat(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     /// Options without an argument, each with a `no` form.
     const FLAGS: [(&str, usize); 8] = [
@@ -679,6 +748,14 @@ fn exec_tabstat(session: &mut StataSession, rest: &str) -> Result<(), SessionErr
         })
         .collect();
     let cells = compute(&kept);
+    let percentiles = need == Need::Percentiles;
+    count_tabstat_sorts(
+        session,
+        by_groups.as_ref(),
+        &kept,
+        percentiles.then_some(&columns),
+        !seen.contains(&("total", false)),
+    );
     session.write_output_line("");
     let cell_text = |cell: &MatrixCell| match cell {
         MatrixCell::Finite(v) => format!(
@@ -747,6 +824,33 @@ fn exec_tabstat(session: &mut StataSession, rest: &str) -> Result<(), SessionErr
 // ---------------------------------------------------------------------------------------------
 
 /// `codebook [varlist] [if] [in] [, options]`: a short description per variable; `r()` is cleared.
+/// `codebook` sorts by each variable, one after the other, and once more to tabulate up to 9 values.
+fn count_codebook_sorts(session: &StataSession, mask: &[bool], names: &[String]) {
+    let rows = mask.len();
+    let data = session.dataset();
+    let in_sample: Vec<usize> = (0..rows).filter(|&row| mask[row]).collect();
+    let all = in_sample.len() == rows;
+    let mut is_shuffled = false;
+    for key in names.iter().filter_map(|name| data.variable_index(name)) {
+        let column = data.variables()[key].data();
+        let is_sorted = if is_shuffled {
+            all && (1..rows).all(|row| column.cmp_rows(0, row).is_eq())
+        } else {
+            (1..rows).all(|row| match (mask[row - 1], mask[row]) {
+                (true, true) => column.cmp_rows(row - 1, row).is_le(),
+                (before, on) => before || !on,
+            })
+        };
+        if !is_sorted {
+            session.skip_sort(rows);
+            is_shuffled = true;
+        }
+        if (2..=9).contains(&data.group_rows_sorted(&[key], &in_sample).len()) {
+            session.skip_sort(rows);
+        }
+    }
+}
+
 fn exec_codebook(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     let (main, opts_raw) = split_options(rest);
     let mut compact = false;
@@ -872,7 +976,7 @@ fn exec_codebook(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
         ));
     }
     let (varlist_raw, if_expr, in_range) = extract_if_in(main)?;
-    let vars = resolve_varlist(session.dataset(), &varlist_raw, true)?;
+    let vars = resolve_varlist_as_listed(session.dataset(), &varlist_raw, true)?;
     if !requested_langs.is_empty() {
         let defined: Vec<&str> = session
             .dataset()
@@ -908,6 +1012,9 @@ fn exec_codebook(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
     }
     if !mask.iter().any(|&on| on) {
         return Err(SessionError::runtime(2000, "no observations"));
+    }
+    if !compact {
+        count_codebook_sorts(session, &mask, &vars);
     }
     let mut lines = Vec::new();
     for v in &vars {
@@ -1000,7 +1107,7 @@ fn exec_outsheet(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
     struct OutsheetCol<'a> {
         data: &'a ColumnData,
         value_label_name: Option<&'a str>,
-        parsed_fmt: Option<crate::runtime::expr_ext::DisplayFormat>,
+        parsed_fmt: Option<DisplayFormat>,
     }
     let cols: Vec<OutsheetCol<'_>> = vars
         .iter()
@@ -1011,7 +1118,8 @@ fn exec_outsheet(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
             } else {
                 None
             };
-            let parsed_fmt = crate::runtime::expr_ext::parse_display_format(&var.display_format);
+            let parsed_fmt =
+                parse_display_format(&var.display_format).map(DisplayFormat::in_data_file);
             OutsheetCol {
                 data: var.data(),
                 value_label_name,
@@ -1043,6 +1151,10 @@ fn exec_outsheet(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
             out.push_str(text);
         }
     };
+    let label = |col: &OutsheetCol<'_>, key: i32| {
+        ds.value_label_entry_bytes(col.value_label_name?, key)
+            .map(crate::byte_text::bytes_to_text)
+    };
     for (row, &on) in mask.iter().enumerate() {
         if !on {
             continue;
@@ -1059,20 +1171,22 @@ fn exec_outsheet(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
                 ColumnData::StrL(values) => match &values[row] {
                     StrLValue::Text(s) => write_quoted(&mut out, s),
                     StrLValue::Binary(b) => {
-                        let s = crate::byte_text::bytes_to_text(b);
+                        let s = crate::byte_text::bytes_to_text(&b[before_nul(b)]);
                         write_quoted(&mut out, &s);
                     }
                 },
                 _ => match col.data.get_num(row).expect("valid numeric row") {
                     StataNum::Missing(StataMissing::Dot) => {}
-                    StataNum::Missing(ext) => out.push_str(ext.as_str()),
+                    missing @ StataNum::Missing(ext) => {
+                        let key = crate::commands::vars_egen::label_key(missing);
+                        match key.and_then(|key| label(col, key)) {
+                            Some(text) => write_quoted(&mut out, &text),
+                            None => out.push_str(ext.as_str()),
+                        }
+                    }
                     StataNum::Finite(x) => {
-                        let labeled = col
-                            .value_label_name
-                            .filter(|_| x.fract() == 0.0 && x.abs() < 2_147_483_648.0)
-                            .and_then(|lname| ds.value_label_entry_bytes(lname, x as i32))
-                            .map(crate::byte_text::bytes_to_text);
-                        if let Some(text) = labeled {
+                        let whole = x.fract() == 0.0 && x.abs() < 2_147_483_648.0;
+                        if let Some(text) = whole.then(|| label(col, x as i32)).flatten() {
                             write_quoted(&mut out, &text);
                         } else if let Some(ref parsed) = col.parsed_fmt {
                             if !crate::runtime::expr_ext::write_display_trimmed(&mut out, parsed, x)
@@ -1399,29 +1513,29 @@ pub fn exec_tabulate_summarize(
 }
 
 // ---------------------------------------------------------------------------------------------
-// misstable summarize
+// misstable summarize and patterns
 // ---------------------------------------------------------------------------------------------
 
-/// `misstable summarize|sum [varlist] [if] [in] [, all showzeros generate(stub[, exok])]`.
+/// `misstable summarize|sum [varlist] [if] [in] [, all showzeros generate(stub[, exok])]` and
+/// `misstable patterns`.
 fn exec_misstable(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     let trimmed = rest.trim();
     let (sub_raw, tail) = match trimmed.find(|c: char| c.is_whitespace() || c == ',') {
         Some(idx) => (&trimmed[..idx], trimmed[idx..].trim()),
         None => (trimmed, ""),
     };
-    let sub = sub_raw.to_ascii_lowercase();
-    if sub.is_empty() {
+    if sub_raw.is_empty() {
         return Err(SessionError::syntax(
             "misstable requires a subcommand (summarize)",
         ));
     }
-    if opt_matches(&sub, "summarize", 3) {
+    if opt_matches(sub_raw, "summarize", 3) {
         return exec_misstable_summarize(session, tail);
     }
-    if matches!(
-        sub.as_str(),
-        "patterns" | "pat" | "tree" | "nested" | "nest"
-    ) {
+    if opt_matches(sub_raw, "patterns", 3) {
+        return exec_misstable_patterns(session, tail);
+    }
+    if matches!(sub_raw, "tree" | "nested" | "nest") {
         return Err(SessionError::not_implemented(format!(
             "misstable {sub_raw} is not implemented"
         )));
@@ -1429,6 +1543,277 @@ fn exec_misstable(session: &mut StataSession, rest: &str) -> Result<(), SessionE
     Err(SessionError::syntax(format!(
         "misstable: unknown subcommand `{sub_raw}`"
     )))
+}
+
+/// A variable with missing values, for `misstable patterns`.
+struct Gaps<'a> {
+    var: &'a crate::dataset::StataVariable,
+    /// One bit for each observation of the sample, 1 for a missing value.
+    rows: Vec<u64>,
+    count: u32,
+}
+
+/// The order of the variables in `misstable patterns`. Black-box Stata 19.5: those with the fewest
+/// missing values first. Among equals the next one shares the most rows with the one before it, and
+/// the first one shares the most with any other; then by name.
+fn chained(mut left: Vec<Gaps<'_>>) -> Vec<Gaps<'_>> {
+    left.sort_by(|a, b| (a.count, &a.var.name).cmp(&(b.count, &b.var.name)));
+    let shared = |a: &Gaps<'_>, b: &Gaps<'_>| {
+        let both = a.rows.iter().zip(&b.rows).map(|(a, b)| a & b);
+        both.map(u64::count_ones).sum::<u32>()
+    };
+    let mut chain: Vec<Gaps<'_>> = Vec::with_capacity(left.len());
+    while let Some(first) = left.first() {
+        let equals = left.partition_point(|gaps| gaps.count == first.count);
+        let mut best = (0, 0);
+        for at in (0..equals).filter(|_| equals > 1) {
+            let score = match chain.last() {
+                Some(last) => shared(&left[at], last),
+                None => {
+                    let others = left[at + 1..equals].iter();
+                    others.map(|b| shared(&left[at], b)).max().unwrap_or(0)
+                }
+            };
+            if score > best.1 {
+                best = (at, score);
+            }
+        }
+        chain.push(left.remove(best.0));
+    }
+    chain
+}
+
+/// Whether an expression has `r(...)` in it, outside of quotes.
+fn reads_results(mut text: &str) -> bool {
+    while let Some(at) = text.find(['"', '(']) {
+        let (before, rest) = text.split_at(at);
+        if let Some(inside) = rest.strip_prefix('(') {
+            let before = before.trim_end();
+            let name = before
+                .rsplit(|c: char| !c.is_alphanumeric() && c != '_')
+                .next();
+            if name == Some("r") {
+                return true;
+            }
+            text = inside;
+        } else {
+            let start = if before.ends_with('`') { at - 1 } else { at };
+            let quoted = &text[start..];
+            text = &quoted[quoted_len(quoted).unwrap_or(quoted.len())..];
+        }
+    }
+    false
+}
+
+/// `misstable patterns [varlist] [if] [in] [, asis frequency exok bypatterns replace clear]`.
+/// Black-box Stata 19.5: the variables are the numeric ones with a missing value in the sample.
+/// With `replace`, the data become one row for each pattern, with the complete one last (also if it
+/// never occurs).
+fn exec_misstable_patterns(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
+    let (main, opts_raw) = split_options(rest);
+    let (main, weight) = extract_raw_weight_clause(main);
+    if weight.is_some() {
+        return Err(SessionError::runtime(101, "weights not allowed"));
+    }
+    let (varlist_raw, if_expr, in_range) = extract_if_in(&main)?;
+    if varlist_raw.contains(['.', '#']) {
+        return Err(SessionError::runtime(101, "operators not allowed"));
+    }
+    let vars = resolve_varlist(session.dataset(), &varlist_raw, true)?;
+    // Stata evaluates the condition a second time, after its own `r()` are there.
+    if if_expr.as_deref().is_some_and(reads_results) {
+        return Err(SessionError::not_implemented(
+            "misstable patterns with r() in the condition",
+        ));
+    }
+    let mask = eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
+    let names = [
+        ("asis", 4),
+        ("frequency", 4),
+        ("exok", 4),
+        ("bypatterns", 5),
+        ("replace", 7),
+        ("clear", 5),
+    ];
+    let mut given = [None; 6];
+    for opt in parse_options(opts_raw)? {
+        let (name, on) = match opt.raw_name.strip_prefix("no") {
+            Some(name) => (name, false),
+            None => (&*opt.raw_name, true),
+        };
+        let is = |&(full, least): &(&str, usize)| opt_matches(name, full, least);
+        match names.iter().position(is) {
+            Some(at) if opt.arg.is_none() && given[at].is_none() => given[at] = Some(on),
+            _ => {
+                return Err(SessionError::runtime(
+                    198,
+                    format!("option {} not allowed", opt.raw_name),
+                ));
+            }
+        }
+    }
+    let [as_is, frequency, exok, by_patterns, replace, clear] = given.map(|on| on == Some(true));
+    if clear && !replace {
+        return Err(SessionError::syntax("option clear needs option replace"));
+    }
+    if replace && !clear && session.dataset().is_dirty() {
+        return Err(SessionError::runtime(
+            4,
+            "no; dataset in memory has changed since last saved",
+        ));
+    }
+
+    let data = session.dataset();
+    let rows: Vec<usize> = (0..data.n_obs()).filter(|&row| mask[row]).collect();
+    let is_missing = |column: &ColumnData, row: usize| match column.get_num(row) {
+        Some(StataNum::Missing(value)) => !exok || value == StataMissing::Dot,
+        _ => false,
+    };
+    let columns = vars.iter().filter_map(|name| data.variable(name));
+    let columns = columns.filter(|var| !var.storage_type().is_string());
+    let columns = columns.map(|var| {
+        let mut bits = vec![0; rows.len().div_ceil(64)];
+        for (at, &row) in rows.iter().enumerate() {
+            bits[at / 64] |= u64::from(is_missing(var.data(), row)) << (at % 64);
+        }
+        let count = bits.iter().map(|word: &u64| word.count_ones()).sum();
+        Gaps {
+            var,
+            rows: bits,
+            count,
+        }
+    });
+    let mut columns: Vec<Gaps<'_>> = columns.filter(|gaps| gaps.count > 0).collect();
+    if !as_is {
+        columns = chained(columns);
+    }
+    let vars: Vec<String> = columns.iter().map(|gaps| gaps.var.name.clone()).collect();
+    // One bit for each variable that is known in the row, the first one in the highest place.
+    let width = vars.len().div_ceil(64);
+    let mut keys = vec![u64::MAX; width * rows.len()];
+    for (at, gaps) in columns.iter().enumerate() {
+        for (row, key) in keys.chunks_exact_mut(width).enumerate() {
+            key[at / 64] ^= (gaps.rows[row / 64] >> (row % 64) & 1) << (63 - at % 64);
+        }
+    }
+    let mut counts = std::collections::HashMap::<&[u64], usize>::new();
+    for key in keys.chunks_exact(width.max(1)) {
+        *counts.entry(key).or_default() += 1;
+    }
+    let all = vec![u64::MAX; width];
+    let complete = counts.remove(all.as_slice()).unwrap_or(0);
+    let complete = if width == 0 { rows.len() } else { complete };
+    let incomplete = rows.len() - complete;
+    let mut patterns: Vec<(&[u64], usize)> = counts.into_iter().collect();
+    let known = |key: &[u64]| key.iter().map(|word| word.count_ones()).sum::<u32>();
+    if by_patterns {
+        patterns.sort_by_key(|&(key, _)| (known(key), key));
+    } else {
+        patterns.sort_by_key(|&(key, count)| (count, std::cmp::Reverse(key)));
+    }
+    let count_of_patterns = patterns.len();
+    patterns.push((&all, complete));
+    let is_known = |key: &[u64], at: usize| key[at / 64] >> (63 - at % 64) & 1 == 1;
+
+    let mut lines = Vec::new();
+    if vars.is_empty() {
+        lines.push("(no missing values)".to_string());
+    } else {
+        let digit = |number: usize| format!("{number:>3}");
+        let rule = format!("  ------------+{}", "-".repeat(3 * vars.len() + 2));
+        let title = if frequency { "Frequency" } else { "  Percent" };
+        lines.push("          Missing-value patterns".to_string());
+        lines.push("            (1 means complete)\n".to_string());
+        lines.push("              |   Pattern".to_string());
+        let numbers: String = (1..=vars.len()).map(digit).collect();
+        lines.push(format!("  {title}   |{numbers}\n{rule}"));
+        let share = |count: usize| {
+            let percent = 100.0 * count as f64 / rows.len() as f64;
+            match frequency {
+                true => format!("{count:>9} "),
+                false if count > 0 && percent < 1.0 => format!("{:>9} ", "<1"),
+                false => format!("{percent:>9.0} "),
+            }
+        };
+        for (number, (key, count)) in patterns.iter().rev().enumerate() {
+            let cells: String = (0..vars.len())
+                .map(|at| digit(usize::from(is_known(key, at))))
+                .collect();
+            let share = share(*count);
+            let sign = if number == 0 && !frequency { "%" } else { " " };
+            let share = format!("  {}{sign}  |{cells}", share.trim_end());
+            lines.push(share);
+            if number == 0 {
+                lines.push("              |".to_string());
+            }
+        }
+        let total = share(rows.len());
+        let sign = if frequency { " " } else { "%" };
+        lines.push(format!("{rule}\n  {}{sign}  |\n", total.trim_end()));
+        let mut legend = "  Variables are".to_string();
+        for (number, name) in vars.iter().enumerate() {
+            let entry = format!("  ({}) {name}", number + 1);
+            if legend.len() + entry.len() > session.linesize() {
+                lines.push(std::mem::replace(&mut legend, " ".repeat(15)));
+            }
+            legend += &entry;
+        }
+        lines.push(legend);
+    }
+
+    let replaced = if replace && !vars.is_empty() {
+        if vars.iter().any(|name| name == "_freq") {
+            return Err(SessionError::runtime(110, "variable _freq already defined"));
+        }
+        let others = data.variables().iter().map(|var| var.name.clone());
+        let others: Vec<String> = others.filter(|name| !vars.contains(name)).collect();
+        let mut out = data.clone();
+        out.remove_variables(&others)?;
+        // The variables keep their labels, formats and characteristics.
+        let mut out = out.select_rows(&vec![0; patterns.len()])?;
+        for (at, name) in vars.iter().enumerate() {
+            let cells = patterns.iter().map(|(key, _)| is_known(key, at));
+            let cells = cells.map(|known| crate::dataset::PackedByte::finite(i8::from(known)));
+            out.replace_variable_data(name, ColumnData::Byte(cells.collect()))?;
+        }
+        let counts: Vec<usize> = patterns.iter().map(|&(_, count)| count).collect();
+        let mut freq = crate::dataset::StataVariable::new("_freq", counter(&counts));
+        let wide = incomplete > 32_740;
+        freq.display_format = if wide { "%12.0g" } else { "%8.0g" }.to_string();
+        out.add_variable(freq)?;
+        let mut order = vec!["_freq".to_string()];
+        order.extend(vars.iter().cloned());
+        out.reorder_variables(&order)?;
+        out.set_active_sample(None)?;
+        out.clear_stored_samples();
+        out.set_source_path(None);
+        out.set_file_date(None);
+        out.mark_dirty();
+        Some(out)
+    } else {
+        None
+    };
+    for line in lines {
+        session.write_output_line(&line);
+    }
+    match replaced {
+        Some(out) => session.set_dataset(out),
+        None if replace => crate::commands::data::exec_drop(session, "_all")?,
+        None => {}
+    }
+    let results = session.r_returns_mut();
+    results.clear();
+    for (name, value) in [
+        ("N_complete", complete),
+        ("N_incomplete", incomplete),
+        ("K", count_of_patterns),
+    ] {
+        results.set_scalar(name, StataScalar::Float(value as f64));
+    }
+    if !vars.is_empty() {
+        results.set_macro("vars", vars.join(" "));
+    }
+    Ok(())
 }
 
 fn exec_misstable_summarize(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
@@ -1480,7 +1865,7 @@ fn exec_misstable_summarize(session: &mut StataSession, rest: &str) -> Result<()
     }
 
     let (varlist_raw, if_expr, in_range) = extract_if_in(main)?;
-    let vars = resolve_varlist(session.dataset(), &varlist_raw, true)?;
+    let vars = resolve_varlist_as_listed(session.dataset(), &varlist_raw, true)?;
     let mask = eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
     let n_obs = session.dataset().n_obs();
 
@@ -5712,7 +6097,7 @@ fn exec_sktest(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
         ));
     }
     let (varlist_raw, if_expr, in_range) = extract_if_in(&body)?;
-    let vars = resolve_varlist(session.dataset(), &varlist_raw, false)?;
+    let vars = resolve_varlist_as_listed(session.dataset(), &varlist_raw, false)?;
     if vars.is_empty() {
         return Err(SessionError::runtime(100, "varlist required"));
     }

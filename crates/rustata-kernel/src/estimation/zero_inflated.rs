@@ -639,12 +639,6 @@ fn retag(column: &mut FittedColumnSpec, tag_of: impl Fn(&str, i64, LevelTag) -> 
     column.stripe.1 = FittedColumnSpec::format_stripe_term(&column.components, column.is_omitted);
 }
 
-/// Put the items in this order of their places.
-fn reorder<T>(items: &mut Vec<T>, order: &[usize]) {
-    let mut taken: Vec<Option<T>> = items.drain(..).map(Some).collect();
-    items.extend(order.iter().filter_map(|&i| taken[i].take()));
-}
-
 /// The base that `ib#.`, `ib(last).`, `ibn.`, `1b.` or `1bn.` names.
 fn base_in(atom: &FactorAtom) -> Option<BaseSpec> {
     match atom {
@@ -868,35 +862,12 @@ pub(crate) fn refuse_other_forms(
 }
 
 /// Omit the collinear columns in these rows and return the others.
-///
-/// Black-box: the variables come first in the screen, then the interactions without a factor, and
-/// then the others by their number of factors, where all that is continuous counts as one.
 pub(crate) fn screen_by_size(
     design: &mut ExpandedDesignMatrix,
     rows: &[usize],
     w: &[f64],
 ) -> Vec<usize> {
-    let columns = &mut design.spec.columns;
-    let mut order: Vec<usize> = (0..columns.len()).collect();
-    order.sort_by_key(|&c| {
-        let factors = factor_levels(&columns[c]).count();
-        match &columns[c].components[..] {
-            [FittedComponent::Constant] => usize::MAX,
-            [_] => 0,
-            _ if factors == 0 => 1,
-            all => factors + usize::from(factors < all.len()),
-        }
-    });
-    let mut place: Vec<usize> = (0..order.len()).collect();
-    place.sort_by_key(|&at| order[at]);
-    reorder(columns, &order);
-    reorder(&mut design.full_columns, &order);
-    let kept = screen_collinear(design, rows, w, false);
-    reorder(&mut design.spec.columns, &place);
-    reorder(&mut design.full_columns, &place);
-    let mut kept: Vec<usize> = kept.into_iter().map(|at| order[at]).collect();
-    kept.sort_unstable();
-    kept
+    screen_collinear(design, rows, w, false)
 }
 
 /// The indicator `1.f`, or the mark `1b.f`.

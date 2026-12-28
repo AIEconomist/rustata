@@ -391,6 +391,15 @@ impl AregSampleSignature {
     }
 }
 
+/// Where `extra_matrices` keeps `(X'WX)^{-1}` of an exact `regress`, `areg` or `xtreg, fe` fit, whose
+/// `e(V)` is zero, for `predict, hat` and `test`. As in Stata it is not among the results: `e()` does
+/// not list it, and `ereturn repost V` makes it zero.
+pub(crate) const UNSCALED_INVERSE: &str = "(X'WX)^-1";
+
+/// Marks in `macros` a record whose `e(V)` came with `ereturn post, noclear`, for `test`. `e()` does
+/// not list it either.
+pub(crate) const POSTED_VARIANCE: &str = "(posted V)";
+
 /// Unified pure-Rust estimation result shared by `regress`, `areg`, `reghdfe`, `ivreg2`,
 /// `ivreghdfe`, `ppmlhdfe`, `logit`, `predict`, `estimates store`/`restore`, and `estout`/`esttab`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -539,12 +548,20 @@ impl EstimationResult {
         display: DisplayOptions,
         kept_rows: Option<&[usize]>,
     ) -> Result<(), SessionError> {
+        // `subpop(if e(sample))` is about the results that these replace.
+        let unused = if self.design.columns.iter().any(|c| c.is_omitted) {
+            super::margins::unused_in_survey(session, &self.macros)
+        } else {
+            Vec::new()
+        };
         let e = session.e_returns_mut();
         e.clear();
         e.set_matrix("b", self.b_matrix());
         e.set_matrix("V", self.v_matrix());
         for (name, mat) in &self.extra_matrices {
-            e.set_matrix(name.clone(), mat.clone());
+            if name != UNSCALED_INVERSE {
+                e.set_matrix(name.clone(), mat.clone());
+            }
         }
         // Post in Stata's order (`: e(scalars)` lists posting order), then the rest sorted.
         let order = stata_scalar_posting_order(&self.cmd);
@@ -559,7 +576,9 @@ impl EstimationResult {
             }
         }
         for (name, val) in &self.macros {
-            e.set_macro(name.clone(), val.clone());
+            if name != POSTED_VARIANCE {
+                e.set_macro(name.clone(), val.clone());
+            }
         }
 
         // Detect replay-via-publish (`let Some(est) = session.active_estimation().cloned();
@@ -627,7 +646,7 @@ impl EstimationResult {
                         )
                         .map(|snap| {
                             let snap = snap.with_weights(alias_w);
-                            super::margins::with_absorbed_groups(snap, &self.macros, session)
+                            super::margins::with_absorbed_groups(snap, &self.macros, &unused, session)
                         });
                     if !needs_margins_aliases && self.design.alias_snapshot.is_none() {
                         self.design.aliases =
@@ -684,7 +703,12 @@ impl EstimationResult {
                         )
                         .map(|snap| {
                             let snap = snap.with_weights(alias_w);
-                            super::margins::with_absorbed_groups(snap, &self.macros, session)
+                            super::margins::with_absorbed_groups(
+                                snap,
+                                &self.macros,
+                                &unused,
+                                session,
+                            )
                         });
                     if !needs_margins_aliases && self.design.alias_snapshot.is_none() {
                         self.design.aliases =

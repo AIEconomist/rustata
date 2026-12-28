@@ -31,9 +31,10 @@ use crate::estimation::factor::{
 };
 use crate::estimation::fixreg_bridge::{extract_numeric_vec, scale_invariant_rank_row_major};
 use crate::estimation::ml_common::{
-    abbrev, chi2_tail, cluster_groups, effective_n, invert_sym, mat_vec, sandwich_rows,
-    screen_collinear_with_threads, sym_invsym_pivoted, symmetrize, wald,
+    MlDerivs, MlFit, MlProblem, abbrev, chi2_tail, cluster_groups, effective_n, invert_sym,
+    mat_vec, sandwich_rows, screen_collinear_with_threads, sym_invsym_pivoted, symmetrize, wald,
 };
+use crate::estimation::ml_constraints::{Restricted, is_constraints};
 use crate::estimation::result::{EstimationResult, PredictionLink};
 use crate::estimation::sample::{
     SampleIndexMap, SampleRoleSpec, WeightKind, build_estimation_sample,
@@ -1021,6 +1022,37 @@ struct FitOutcome {
     converged: bool,
     iterations: usize,
     ilog: Vec<f64>,
+}
+
+impl From<MlFit> for FitOutcome {
+    fn from(fit: MlFit) -> Self {
+        let MlDerivs { ll, grad, neg_h } = fit.derivs;
+        Self {
+            b: fit.b,
+            derivs: Derivs { ll, grad, neg_h },
+            converged: fit.converged,
+            iterations: fit.iterations,
+            ilog: Vec::new(),
+        }
+    }
+}
+
+/// For a fit with constraints.
+impl MlProblem for BinaryData<'_> {
+    fn dim(&self) -> usize {
+        self.p
+    }
+
+    fn loglik(&self, b: &[f64]) -> f64 {
+        self.evaluate(b, &mut LikelihoodPass::default())
+    }
+
+    fn derivs(&self, b: &[f64]) -> MlDerivs {
+        let mut pass = LikelihoodPass::default();
+        self.evaluate(b, &mut pass);
+        let Derivs { ll, grad, neg_h } = BinaryData::derivs(self, &mut pass);
+        MlDerivs { ll, grad, neg_h }
+    }
 }
 
 fn newton_raphson(
@@ -2131,6 +2163,7 @@ fn exec_binary_mle(
     let mut noconstant = false;
     let mut asis = false;
     let mut offset_raw: Option<String> = None;
+    let mut constraints = None;
     let mut max_iter = session
         .data_glue_state()
         .settings
@@ -2208,6 +2241,7 @@ fn exec_binary_mle(
             iterate_specified = true;
         } else if lower == "asis" && arg.is_none() {
             asis = true;
+        } else if is_constraints(&lower, arg, &mut constraints)? {
         } else if crate::estimation::result::is_level_option(&lower) {
             level = crate::estimation::result::parse_level_option(arg)?;
         } else if matches!(lower.as_str(), "nolo" | "nolog" | "lo" | "log") && arg.is_none() {
@@ -2838,10 +2872,22 @@ fn exec_binary_mle(
         b0[pos] = link.null_intercept(pbar) - mean_off;
     }
     let cancel = session.cancel_token().clone();
-    let fit = newton_raphson(&data, b0, max_iter, &cancel)?;
+    let names = expanded.spec.stripes();
+    let restricted = Restricted::read(session, cmd, constraints.as_deref(), &names, &solver_cols)?;
+    if restricted.is_some() && is_jackknife {
+        let form = format!("{cmd}, constraints() with vce(jackknife)");
+        return Err(SessionError::not_implemented(form));
+    }
+    let fit = match &restricted {
+        Some(r) => FitOutcome::from(r.maximize(&data, &b0, true, max_iter, &cancel)?),
+        None => newton_raphson(&data, b0, max_iter, &cancel)?,
+    };
     let ll = fit.derivs.ll;
     let col_norm2 = data.col_norm2();
-    let (v_oim, oim_rank, _) = invert_neg_h(&fit.derivs.neg_h, &col_norm2, p);
+    let (v_oim, oim_rank, _) = match &restricted {
+        Some(r) => (r.inverse(&fit.derivs.neg_h)?, p, p),
+        None => invert_neg_h(&fit.derivs.neg_h, &col_norm2, p),
+    };
     let n_eff = effective_n(&weights_kept, &alive_idx, sample.weight_kind());
     let mut is_jackknife = is_jackknife;
     let mut deferred_pre_rep_err: Option<SessionError> = None;
@@ -3298,16 +3344,18 @@ fn exec_binary_mle(
     for (j, &val) in ilog_slice.iter().enumerate() {
         ilog_vals[j] = if val.is_finite() { val } else { 0.0 };
     }
-    extra_matrices.insert(
-        "ilog".to_string(),
-        StataMatrix::new(
-            1,
-            20,
-            vec![(String::new(), "r1".to_string())],
-            (1..=20).map(|i| (String::new(), format!("c{i}"))).collect(),
-            ilog_vals.into_iter().map(MatrixCell::Finite).collect(),
-        ),
-    );
+    if !fit.ilog.is_empty() {
+        extra_matrices.insert(
+            "ilog".to_string(),
+            StataMatrix::new(
+                1,
+                20,
+                vec![(String::new(), "r1".to_string())],
+                (1..=20).map(|i| (String::new(), format!("c{i}"))).collect(),
+                ilog_vals.into_iter().map(MatrixCell::Finite).collect(),
+            ),
+        );
+    }
     // `e(mns)`: 1 x k_total weighted means of active design columns (empty equation stripes).
     let mut mns_full = vec![0.0; k_total];
     if sw > 0.0 {
@@ -3409,7 +3457,7 @@ fn exec_binary_mle(
 
     let dropped: Vec<usize> = (0..n_kept).filter(|&i| !alive[i]).collect();
     let solver_map = sample.project_solver_drops(&dropped)?;
-    let result = EstimationResult {
+    let mut result = EstimationResult {
         cmd: post_cmd.to_string(),
         depvar,
         title: link.title().to_string(),
@@ -3429,6 +3477,9 @@ fn exec_binary_mle(
         ml_model: None,
         anova_state: None,
     };
+    if let Some(restricted) = restricted {
+        restricted.post(session, &mut result, (&fit.b, &v_solver), &slopes);
+    }
     let pub_res = result.publish_with_display(session, level, display);
     if let Some(e) = deferred_pre_rep_err {
         return Err(e);

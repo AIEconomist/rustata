@@ -16,7 +16,8 @@ use crate::commands::{
     parse_options, split_options,
 };
 use crate::dataset::{
-    ColumnData, PackedCol, PackedDouble, StataNum, StataStorageType, StataVariable,
+    ColumnData, PackedCol, PackedDouble, SortStream, StataDataset, StataNum, StataStorageType,
+    StataVariable,
 };
 use crate::runtime::ado_loader::{
     OpenBrackets, OptionToken, ParsedCatFvOp, VarlistRules, base_mark_selection, bind_command_line,
@@ -31,7 +32,7 @@ use crate::runtime::expr_ext::{
 };
 use crate::runtime::source::is_valid_stata_name;
 use crate::session::{
-    MatrixCell, SessionError, StataMatrix, StataMissing, StataScalar, StataSession,
+    MatrixCell, ReturnStore, SessionError, StataMatrix, StataMissing, StataScalar, StataSession,
 };
 
 /// Whether `cmd_lower` is a utility command implemented by [`exec`].
@@ -57,6 +58,7 @@ pub(crate) fn handles(cmd_lower: &str) -> bool {
             | "_dots"
             | "_ms_findomitte"
             | "_ms_findomitted"
+            | "_ms_lf_info"
             | "_ms_omit_info"
             | "_ms_parse_parts"
             | "_on_colon_parse"
@@ -130,6 +132,7 @@ pub(crate) fn exec(
         "twoway__histogram_gen" => exec_histogram_gen(session, rest),
         "_dots" => exec_dots(rest),
         "_ms_findomitte" | "_ms_findomitted" => exec_ms_findomitted(session, rest),
+        "_ms_lf_info" => exec_ms_lf_info(session, rest),
         "_ms_omit_info" => exec_ms_omit_info(session, rest),
         "_ms_parse_parts" => exec_ms_parse_parts(session, rest),
         "_on_colon_parse" => exec_on_colon_parse(session, rest),
@@ -492,8 +495,19 @@ pub(crate) fn exec_set(session: &mut StataSession, rest: &str) -> Result<bool, S
             session.ado_spine_mut().graphics_off = word == "off";
             Ok(true)
         }
-        // `sortseed` only seeds the tie-breaking of unstable sorts; Rustata's sorts are stable.
-        "sortseed" | "rngstream" => match crate::runtime::expr::eval_scalar_expr(session, value) {
+        "sortseed" | "sortrngstate" => {
+            let stream =
+                SortStream::from_code(value).or_else(
+                    || match crate::runtime::expr::eval_scalar_expr(session, value) {
+                        Ok(StataScalar::Float(v)) => SortStream::from_seed(v),
+                        _ => None,
+                    },
+                );
+            let invalid = || SessionError::syntax(format!("set {setting}: invalid number"));
+            session.set_sort_stream(stream.ok_or_else(invalid)?);
+            Ok(true)
+        }
+        "rngstream" => match crate::runtime::expr::eval_scalar_expr(session, value) {
             Ok(StataScalar::Float(v)) if v.fract() == 0.0 && v >= 0.0 => Ok(true),
             _ => Err(SessionError::runtime(
                 198,
@@ -864,13 +878,18 @@ fn exec_histogram_gen(session: &mut StataSession, rest: &str) -> Result<(), Sess
     let source = session.dataset().variable(bound(&args, "varlist")).cloned();
     let source = source.ok_or_else(|| SessionError::runtime(111, "variable not found"))?;
 
-    // The variables Stata makes on the way and in the end have the type of `set type`.
+    // The variables Stata makes on the way and in the end have the type of `set type`. A number
+    // that is too large for a `float` is missing there.
     let double = session.default_numeric_type() == StataStorageType::Double;
-    let typed = |value: f64| {
-        if double {
-            value
-        } else {
-            f64::from(value as f32)
+    let typed = |value: f64| match StataNum::from_f64(value) {
+        number if double => number.finite().unwrap_or(f64::NAN),
+        number => {
+            let single = number.to_packed_float();
+            if single.is_missing() {
+                f64::NAN
+            } else {
+                f64::from(single.raw())
+            }
         }
     };
     let value = |(row, &weight): (usize, &f64)| {
@@ -909,7 +928,10 @@ fn exec_histogram_gen(session: &mut StataSession, rest: &str) -> Result<(), Sess
             (start, (high - start) / bins, bins)
         };
         let height = |filled: f64| match scale {
-            "Density" => filled / (count * width),
+            "Density" => match StataNum::from_f64(count * width).finite() {
+                Some(area) => filled / area,
+                None => f64::NAN,
+            },
             "Fraction" => filled / count,
             "Percent" => 100.0 * (filled / count),
             _ => filled,
@@ -921,6 +943,8 @@ fn exec_histogram_gen(session: &mut StataSession, rest: &str) -> Result<(), Sess
             // negative, and there are bars behind the last one.
             let bar = match typed(((value - edge) / width).floor()) {
                 bar if bar == bins => typed(bins - 1.0),
+                // A bar whose number does not fit is left out.
+                bar if bar.is_nan() => continue,
                 bar if bar > 0.0 => bar,
                 _ => 0.0,
             };
@@ -928,7 +952,7 @@ fn exec_histogram_gen(session: &mut StataSession, rest: &str) -> Result<(), Sess
         }
         bars.extend(counts.into_iter().map(|(bar, filled)| {
             let middle = edge + width / 2.0 + f64::from_bits(bar) * width;
-            (StataNum::Finite(height(typed(filled))), middle)
+            (StataNum::from_f64(height(typed(filled))), middle)
         }));
         if let Some(start) = number("start") {
             bars.push((StataNum::Missing(StataMissing::Dot), start));
@@ -988,7 +1012,9 @@ fn exec_histogram_gen(session: &mut StataSession, rest: &str) -> Result<(), Sess
     }
     // The data are sorted as before, also by a variable that has other values now.
     if data.sort_keys() != order {
-        crate::commands::data::exec_sort(session, &format!("{}, stable", order.join(" ")))?;
+        session.without_sort_numbers(|session| {
+            crate::commands::data::exec_sort(session, &format!("{}, stable", order.join(" ")))
+        })?;
     }
     Ok(())
 }
@@ -3039,65 +3065,9 @@ fn exec_gsort(session: &mut StataSession, rest: &str) -> Result<(), SessionError
             .iter()
             .map(|(name, _)| ds.variable_index(name).expect("resolved variable"))
             .collect();
-        ds.sort_order_for_keys_with_threads(&key_indices, 0, n_obs, threads)
+        session.sort_order(&key_indices, 0, n_obs, false)
     } else {
-        let columns: Vec<(&ColumnData, bool)> = keys
-            .iter()
-            .map(|(name, desc)| (ds.variable(name).expect("resolved variable").data(), *desc))
-            .collect();
-        let mut already_sorted = true;
-        for row in 1..n_obs {
-            for (col, desc) in &columns {
-                match gsort_cmp(col, row - 1, row, *desc, mfirst) {
-                    Ordering::Less => break,
-                    Ordering::Greater => {
-                        already_sorted = false;
-                        break;
-                    }
-                    Ordering::Equal => {}
-                }
-            }
-            if !already_sorted {
-                break;
-            }
-        }
-        if already_sorted {
-            None
-        } else {
-            let mut perm: Vec<usize> = (0..n_obs).collect();
-            #[cfg(not(target_arch = "wasm32"))]
-            let ran_par = if threads > 1 && n_obs >= crate::parallel::PARALLEL_SORT_THRESHOLD {
-                use rayon::prelude::*;
-                crate::parallel::try_run_in_pool(threads, || {
-                    perm.par_sort_by(|&a, &b| {
-                        for (col, desc) in &columns {
-                            let ord = gsort_cmp(col, a, b, *desc, mfirst);
-                            if ord != Ordering::Equal {
-                                return ord;
-                            }
-                        }
-                        Ordering::Equal
-                    });
-                })
-                .is_some()
-            } else {
-                false
-            };
-            #[cfg(target_arch = "wasm32")]
-            let ran_par = false;
-            if !ran_par {
-                perm.sort_by(|&a, &b| {
-                    for (col, desc) in &columns {
-                        let ord = gsort_cmp(col, a, b, *desc, mfirst);
-                        if ord != Ordering::Equal {
-                            return ord;
-                        }
-                    }
-                    Ordering::Equal
-                });
-            }
-            Some(perm)
-        }
+        falling_order(session, &keys, mfirst)?
     };
     if let Some(perm) = perm_opt {
         session
@@ -3128,6 +3098,62 @@ fn exec_gsort(session: &mut StataSession, rest: &str) -> Result<(), SessionError
     let names = ascending.map(|(name, _)| name).collect();
     session.dataset_mut().set_sort_keys(names);
     Ok(())
+}
+
+/// The new order of the rows when one of the keys of `gsort` falls (`true`), or `None` where they
+/// are in order already.
+///
+/// Black-box Stata 19.5: from the first falling variable on, `gsort` sorts by each variable alone,
+/// and by all of them after that. The first sorts show in the order of equal rows.
+fn falling_order(
+    session: &StataSession,
+    keys: &[(String, bool)],
+    mfirst: bool,
+) -> Result<Option<Vec<usize>>, SessionError> {
+    let n = session.dataset().n_obs();
+    let threads = session.processors();
+    let mut data = StataDataset::with_obs(n);
+    let mut columns = Vec::with_capacity(keys.len());
+    for (name, _) in keys {
+        if data.variable_index(name).is_none() {
+            let key = session.dataset().variable(name);
+            data.add_variable(key.expect("resolved variable").clone())?;
+        }
+        columns.push(data.variable_index(name).expect("added above"));
+    }
+    let mut order: Option<Vec<usize>> = None;
+    let mut reorder = |data: &mut StataDataset, next: Vec<usize>| {
+        data.permute_rows_unchecked_with_threads(&next, threads);
+        order = Some(match &order {
+            Some(before) => next.iter().map(|&row| before[row]).collect(),
+            None => next,
+        });
+    };
+    let first = keys.iter().position(|(_, falling)| *falling).unwrap_or(0);
+    for &column in &columns[first..] {
+        if let Some(next) = session.sort_order_of(&data, &[column], 0, n, false) {
+            reorder(&mut data, next);
+        }
+    }
+    let groups = data.group_all_rows_sorted_with_threads(&columns, threads);
+    let mut places: Vec<&[usize]> = groups.iter().collect();
+    let keys = keys.iter().zip(&columns);
+    let keys = keys.map(|((_, falling), &column)| (data.variables()[column].data(), *falling));
+    let keys: Vec<(&ColumnData, bool)> = keys.collect();
+    crate::parallel::sort_by(threads, &mut places, |a, b| {
+        let mut by_key = keys
+            .iter()
+            .map(|&(column, falling)| gsort_cmp(column, a[0], b[0], falling, mfirst));
+        by_key
+            .find(|order| order.is_ne())
+            .unwrap_or(Ordering::Equal)
+    });
+    let mut next = places.concat();
+    if !next.is_sorted() {
+        session.place_ties(&data, &mut next, &columns);
+        reorder(&mut data, next);
+    }
+    Ok(order)
 }
 
 fn gsort_cmp(col: &ColumnData, a: usize, b: usize, desc: bool, mfirst: bool) -> Ordering {
@@ -3211,7 +3237,7 @@ fn exec_unab(session: &mut StataSession, rest: &str) -> Result<(), SessionError>
 /// `_pctile exp [if] [in] [weight] [, percentiles(numlist) nquantiles(#) altdef]`:
 /// computes quantiles and stores them in `r(r1)`, `r(r2)`, ... (default: median `p50`).
 fn exec_pctile(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
-    use crate::commands::data_glue::{eval_numeric, pctile_cuts, weight_values};
+    use crate::commands::data_glue::{altdef_cuts, eval_numeric, pctile_cuts, weight_values};
     use crate::estimation::sample::{WeightKind, extract_weight_clause};
 
     let (main, opts_raw) = split_options(rest);
@@ -3292,8 +3318,13 @@ fn exec_pctile(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
     if pairs.is_empty() {
         return Err(SessionError::runtime(2000, "no observations"));
     }
+    session.inner_value_sort(pairs.iter().map(|pair| pair.0));
     pairs.sort_by(|a, b| a.0.total_cmp(&b.0));
-    let cuts = pctile_cuts(&pairs, &ps, altdef, weights.is_some());
+    let cuts = match nquantiles {
+        _ if !altdef => pctile_cuts(&pairs, &ps, weights.is_some()),
+        Some(n) => altdef_cuts(&pairs, (1..n).map(|k| k as f64), n as f64),
+        None => altdef_cuts(&pairs, ps.into_iter(), 100.0),
+    };
     for (k, value) in cuts.into_iter().enumerate() {
         session
             .r_returns_mut()
@@ -4704,6 +4735,7 @@ const CANONICAL_COMMANDS: &[(&str, usize)] = &[
     ("_matrix_table", 13),
     ("_ms_display", 11),
     ("_ms_extract_varlist", 19),
+    ("_ms_lf_info", 11),
     ("_on_colon_parse", 15),
     ("_prefix_clear", 13),
     ("_prefix_command", 15),
@@ -7410,6 +7442,95 @@ fn exec_ms_extract_varlist(session: &mut StataSession, rest: &str) -> Result<(),
     Ok(())
 }
 
+/// `_ms_lf_info [, matrix(name) row]`: the linear forms of a coefficient vector, by default `e(b)`,
+/// or of the columns or rows of a matrix. Their number is `r(k_lf)`.
+///
+/// Black-box StataNow/SE 19.5: neighbours with the same equation make one form, but in an equation
+/// that starts with `/`, for free parameters, each column is one. Form `i` has its name in
+/// `r(lf<i>)`, the number of its columns in `r(k<i>)` and their names in `r(varlist<i>)`, except for
+/// the constant if it is the last one, which `r(cons<i>)` counts. In `r(varlist)` a blank stands
+/// before every name but that of the first column of the matrix, so that the list can begin with one.
+fn exec_ms_lf_info(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
+    let args = bind_command_line(session, "[, MATrix(string) row]", rest)?;
+    let source = bound(&args, "matrix").trim();
+    let by_row = !bound(&args, "row").is_empty();
+    if source.contains(char::is_whitespace) {
+        return Err(opt_err("option matrix() incorrectly specified"));
+    }
+    let from_estimates = matches!(source, "" | "e(b)" | "e(V)");
+    if by_row && from_estimates {
+        return Err(opt_err("option row not allowed with estimation results"));
+    }
+    if is_other_result(source) || source == "e(Cns)" {
+        return Err(opt_err("option matrix() invalid"));
+    }
+    let matrix = named_matrix(session, if from_estimates { "e(b)" } else { source })
+        .ok_or_else(|| SessionError::runtime(111, "matrix not found"))?;
+    if source.starts_with("r(") {
+        // Stata clears `r()` before it reads the matrix, and its results are random.
+        return Err(SessionError::not_implemented("_ms_lf_info, matrix(r())"));
+    }
+    let stripes = match by_row {
+        true => &matrix.row_stripes,
+        false => &matrix.col_stripes,
+    };
+    fn equation((equation, _): &(String, String)) -> &str {
+        match equation.as_str() {
+            "" => "_",
+            equation => equation,
+        }
+    }
+    // `o._cons` too, but not `1._cons` or `e._cons`.
+    let is_constant = |stripe: &(String, String)| {
+        let factors = MsColumn::new(stripe).factors;
+        let is_variable = |f: &MsFactor| f.kind == MsFactorKind::Continuous && f.name == "_cons";
+        factors.len() == 1 && is_variable(&factors[0])
+    };
+    let mut results = ReturnStore::default();
+    let mut all = String::new();
+    let mut count = 0;
+    for form in stripes.chunk_by(|a, b| !equation(a).starts_with('/') && equation(a) == equation(b))
+    {
+        count += 1;
+        let equation = equation(&form[0]);
+        let is_free = equation.starts_with('/');
+        let has_constant = is_free || form.last().is_some_and(is_constant);
+        let name = match is_free {
+            true => {
+                if form[0].1.contains(['|', '@']) {
+                    let command = "_ms_lf_info with a nested free parameter";
+                    return Err(SessionError::not_implemented(command));
+                }
+                let colon = if equation == "/" { "" } else { ":" };
+                format!("{equation}{colon}{}", MsColumn::new(&form[0]).plain_name())
+            }
+            false => equation.to_string(),
+        };
+        results.set_macro(format!("lf{count}"), name);
+        let variables = &form[..form.len() - usize::from(has_constant)];
+        if !variables.is_empty() {
+            let names: Vec<&str> = variables.iter().map(|(_, name)| name.as_str()).collect();
+            let names = names.join(" ");
+            all = all + if count == 1 { "" } else { " " } + &names;
+            results.set_macro(format!("varlist{count}"), names);
+        }
+        for (result, value) in [
+            ("k", form.len()),
+            ("freeparm", usize::from(is_free)),
+            ("cons", usize::from(has_constant)),
+        ] {
+            let value = StataScalar::from_f64(value as f64);
+            results.set_scalar(format!("{result}{count}"), value);
+        }
+    }
+    results.set_scalar("k_lf", StataScalar::from_f64(f64::from(count)));
+    if !all.is_empty() {
+        results.set_macro("varlist", all);
+    }
+    *session.r_returns_mut() = results;
+    Ok(())
+}
+
 /// The names of the columns, or the error r(111) for a term that is not in the equation.
 ///
 /// Black-box StataNow/SE 19.5: `i.g` stands for the levels that the matrix has. A level of a main
@@ -7825,6 +7946,12 @@ impl<'a> MsTitles<'a> {
     }
 }
 
+/// `s(b)` or `c(b)`: results that cannot be a matrix.
+fn is_other_result(source: &str) -> bool {
+    let is_class = |b: &u8| b.is_ascii_alphabetic() && !matches!(b, b'e' | b'r');
+    matches!(source.as_bytes(), [b, b'(', ..] if is_class(b))
+}
+
 fn describe_ms_column(
     session: &StataSession,
     rest: &str,
@@ -7844,9 +7971,7 @@ fn describe_ms_column(
         return Err(opt_err("option row not allowed with estimation results"));
     }
     // Black-box Stata 19.5: two words, `s(b)` and `c(b)` are r(198), other names just not found.
-    let results = |b: &u8| b.is_ascii_alphabetic() && !matches!(b, b'e' | b'r');
-    let is_other_result = matches!(source.as_bytes(), [b, b'(', ..] if results(b));
-    if source.contains(char::is_whitespace) || is_other_result {
+    if source.contains(char::is_whitespace) || is_other_result(source) {
         return Err(opt_err("option matrix() invalid"));
     }
     let matrix = if from_estimates {

@@ -65,7 +65,7 @@ use crate::dataset::{
     StataVariable, gather_column,
 };
 use crate::estimation::sample::{WeightKind, WeightSpec, extract_weight_clause};
-use crate::runtime::expr::{eval_expr, parse_expr};
+use crate::runtime::expr::{ByGroupContext, eval_expr, parse_expr};
 use crate::session::{
     MatrixCell, SessionError, StataMatrix, StataMissing, StataScalar, StataSession,
 };
@@ -697,7 +697,7 @@ fn percentile(sorted: &[(f64, f64)], p: f64, weighted: bool) -> Option<f64> {
     if weighted {
         mean_one_percentile(sorted, p, 1e-6)
     } else {
-        (!sorted.is_empty()).then(|| pctile_cuts(sorted, &[p], false, false)[0])
+        (!sorted.is_empty()).then(|| pctile_cuts(sorted, &[p], false)[0])
     }
 }
 
@@ -1521,23 +1521,21 @@ fn exec_gegen(session: &mut StataSession, rest: &str) -> Result<(), SessionError
         return Ok(());
     }
     let opts = parse_options(opts_raw)?;
-    let saved = session.set_by_group_context(None);
-    let result = gegen_native(
-        session,
-        saved.as_ref().map(|c| c.by_vars().to_vec()),
-        main,
-        &opts,
-    );
-    session.set_by_group_context(saved);
+    let mut prefix = session.set_by_group_context(None);
+    let result = gegen_native(session, &mut prefix, main, &opts);
+    session.set_by_group_context(prefix);
     result
 }
 
+/// `prefix` has the groups of a `by:` prefix. Black-box Stata 19.5: only the argument counts its rows
+/// (`_n`, `_N`, `x[_n-1]`) within them; `if`, the weights, and the argument with `by()` do not.
 fn gegen_native(
     session: &mut StataSession,
-    prefix_by: Option<Vec<String>>,
+    prefix: &mut Option<ByGroupContext>,
     main: &str,
     opts: &[ParsedOption],
 ) -> Result<(), SessionError> {
+    let prefix_by = prefix.as_ref().map(|groups| groups.by_vars().to_vec());
     let eq = main.find('=').expect("checked by caller");
     let (storage, newvar) = parse_typed_newvar(&main[..eq])?;
     let (rhs, weight) = extract_weight_clause(main[eq + 1..].trim())?;
@@ -1694,7 +1692,10 @@ fn gegen_native(
                     format!("{} not allowed with {func}()", spec.kind.stata_name()),
                 ));
             }
-            let (source_vals, source_type, is_expr) = gegen_source(session, &args)?;
+            let outside = session.set_by_group_context(prefix.take());
+            let source = gegen_source(session, &args);
+            *prefix = session.set_by_group_context(outside);
+            let (source_vals, source_type, is_expr) = source?;
             let ds = session.dataset();
             let rows = rows_of(&mask);
             let groups = sorted_groups(ds, &by_vars, &rows, session.processors());

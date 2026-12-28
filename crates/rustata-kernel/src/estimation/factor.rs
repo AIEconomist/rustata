@@ -171,6 +171,12 @@ pub struct FittedColumnSpec {
 impl Eq for FittedColumnSpec {}
 
 impl FittedColumnSpec {
+    /// True if a perfect-prediction rule excludes a row where this column is `value`. Black-box
+    /// Stata 19.5: both sides are rounded to `float`, for an interaction after the multiplication.
+    fn is_excluded(&self, value: impl FnOnce() -> f64) -> bool {
+        self.drops_predicted_obs && value() as f32 != self.perfect_pred_kept_value as f32
+    }
+
     /// Recompute the canonical Stata stripe term string from `components` and `is_omitted`.
     #[must_use]
     pub fn format_stripe_term(components: &[FittedComponent], is_omitted: bool) -> String {
@@ -518,10 +524,7 @@ impl FittedDesignSpec {
         for (ci, col) in self.columns.iter().enumerate() {
             let col_slots = plan.slots_of(ci);
             if col.is_omitted {
-                if apply_rules
-                    && col.drops_predicted_obs
-                    && eval_col_prod_cached(col, col_slots, vals) != col.perfect_pred_kept_value
-                {
+                if apply_rules && col.is_excluded(|| eval_col_prod_cached(col, col_slots, vals)) {
                     return Ok(false);
                 }
                 values.push(0.0);
@@ -645,7 +648,7 @@ impl FittedDesignSpec {
                             }
                         }
                     }
-                    if prod != col.perfect_pred_kept_value {
+                    if col.is_excluded(|| prod) {
                         return Ok(None);
                     }
                 }
@@ -820,9 +823,7 @@ impl FittedDesignSpec {
                 let col_slots =
                     &plan.comp_slots[plan.col_comp_offsets[ci]..plan.col_comp_offsets[ci + 1]];
                 let xi = if col.is_omitted {
-                    if apply_rules
-                        && col.drops_predicted_obs
-                        && eval_col_prod_cached(col, col_slots, vals) != col.perfect_pred_kept_value
+                    if apply_rules && col.is_excluded(|| eval_col_prod_cached(col, col_slots, vals))
                     {
                         return Ok(None);
                     }
@@ -895,9 +896,7 @@ impl FittedDesignSpec {
                 f(ci, eval_col_prod_cached(col, plan.slots_of(ci), vals));
                 continue;
             }
-            if col.drops_predicted_obs
-                && eval_col_prod_cached(col, plan.slots_of(ci), vals) != col.perfect_pred_kept_value
-            {
+            if col.is_excluded(|| eval_col_prod_cached(col, plan.slots_of(ci), vals)) {
                 return Ok(Some(false));
             }
             f(ci, 0.0);
@@ -1080,7 +1079,7 @@ impl DesignCells {
     fn keeps_row(&self, spec: &FittedDesignSpec, plan: &CachedDesignPlan, vals: &[f64]) -> bool {
         self.rules.iter().all(|&ci| {
             let col = &spec.columns[ci];
-            eval_col_prod_cached(col, plan.slots_of(ci), vals) == col.perfect_pred_kept_value
+            !col.is_excluded(|| eval_col_prod_cached(col, plan.slots_of(ci), vals))
         })
     }
 

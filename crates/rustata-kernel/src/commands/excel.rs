@@ -3821,12 +3821,16 @@ fn numeric_out_cell(
     };
     if let Some(DisplayFormat::Time { unit, .. }) = fmt {
         let days = match unit {
-            TimeUnit::Clock => Some(x / MS_PER_DAY),
+            // `export excel` does not take the leap seconds out.
+            TimeUnit::Clock | TimeUnit::LeapClock => Some(x / MS_PER_DAY),
             TimeUnit::Day => Some(x),
             other => time_value_to_day_ms(x, *other).map(|(d, _)| d as f64),
         };
         if let Some(days) = days {
-            let num_fmt = if *unit == TimeUnit::Clock { 22 } else { 14 };
+            let num_fmt = match unit {
+                TimeUnit::Clock | TimeUnit::LeapClock => 22,
+                _ => 14,
+            };
             return Some(OutCell::Number {
                 value: stata_days_to_excel_serial(days, is_1904),
                 num_fmt: Some(NumFmt::Builtin(num_fmt)),

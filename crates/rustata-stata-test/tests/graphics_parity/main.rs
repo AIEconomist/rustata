@@ -4,3 +4,6 @@ mod aie314_graphs;
 mod fuzz_s5_smooth_gfx_parity;
 mod graphics_spec;
 mod graphics_w2_parity;
+mod marker_weights;
+mod panels_and_lags;
+mod placement_and_overlays;

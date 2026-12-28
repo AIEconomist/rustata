@@ -13,7 +13,11 @@ use super::postest::invttail;
 use super::result::{is_level_option, parse_level_option, two_sided_tail};
 use super::sample::extract_raw_weight_clause;
 use super::simulate::Run;
-use crate::commands::{extract_if_in, parse_options, resolve_varlist, split_options};
+use super::survival::weight_variable;
+use crate::commands::{
+    extract_if_in, extract_if_in_after_exp, parse_options, resolve_varlist,
+    resolve_varlist_repeats, split_options,
+};
 use crate::dataset::{
     ColumnData, PackedByte, StataDataset, StataNum, StataStorageType, StataVariable,
     concat_cast_columns, gather_column, promote_storage_types,
@@ -25,13 +29,18 @@ use crate::session::{
     MatrixCell, ReturnStore, SessionError, StataMatrix, StataMissing, StataScalar, StataSession,
 };
 use std::borrow::Cow;
+use std::cell::Cell;
 use std::collections::{HashMap, HashSet};
+
+mod impute;
 
 /// The characteristics with the imputed, the passive and the regular variables.
 const LISTS: [&str; 3] = ["_mi_ivars", "_mi_pvars", "_mi_rvars"];
 const SYSTEM: [&str; 3] = ["_mi_miss", "_mi_m", "_mi_id"];
 const STSET: [&str; 5] = ["_st", "_d", "_t", "_t0", "_origin"];
 const LABELS: &str = "Incomplete observation|Imputation number|Observation ID";
+
+const VARYING: &str = "imputed and passive variables not allowed";
 
 type Outcome<T = ()> = Result<T, SessionError>;
 
@@ -64,7 +73,7 @@ fn numbers(data: &StataDataset, name: &str) -> Outcome<Vec<Option<usize>>> {
 }
 
 /// `values` as Stata stores counters: in the smallest type.
-fn counter(values: &[usize]) -> ColumnData {
+pub(crate) fn counter(values: &[usize]) -> ColumnData {
     let kind = match values.iter().max() {
         Some(101..=32_740) => StataStorageType::Int,
         Some(32_741..) => StataStorageType::Long,
@@ -187,7 +196,17 @@ impl Mi {
             }
         }
         let here = self.own.iter().filter(|name| out.variable(name).is_some());
-        out.remove_variables(&here.cloned().collect::<Vec<_>>())?;
+        let here: Vec<String> = here.cloned().collect();
+        if here.len() == out.variables().len() {
+            // The observations stay without a variable.
+            let mut bare = StataDataset::with_obs(out.n_obs());
+            bare.set_dataset_label(out.dataset_label().map(String::from));
+            bare.value_labels_mut().clone_from(out.value_labels());
+            bare.characteristics_mut().clone_from(out.characteristics());
+            out = bare;
+        } else {
+            out.remove_variables(&here)?;
+        }
         out.characteristics_mut()
             .retain(|(target, name), _| target != "_dta" || !name.starts_with("_mi_"));
         Ok(out)
@@ -417,7 +436,12 @@ pub fn exec_mi(session: &mut StataSession, rest: &str, run: &mut Run<'_>) -> Out
     let args = args.trim();
     let is = |full: &str, least| word.len() >= least && full.starts_with(word);
     let dirty = session.dataset().is_dirty();
-    let width = session.dataset().variables().len();
+    let shape = |session: &StataSession| {
+        let data = session.dataset();
+        let style = data.characteristic("_dta", "_mi_style").map(String::from);
+        (style, data.variables().len(), data.n_obs())
+    };
+    let old = shape(session);
     match word {
         "" => Err(fail(198, "subcommand required")),
         "set" => set(session, args),
@@ -428,72 +452,176 @@ pub fn exec_mi(session: &mut StataSession, rest: &str, run: &mut Run<'_>) -> Out
         "update" => unregister(session, &[], false),
         // They mark the data, the same way in all imputations.
         "tsset" | "xtset" | "svyset" | "stset" => {
-            let data = session.dataset().clone();
-            let mi = Mi::of(&data)?;
-            let (main, options) = split_options(args);
-            let (main, weight) = extract_raw_weight_clause(main);
-            let (main, _, _) = extract_if_in(&main)?;
-            let weight = weight.unwrap_or_default();
-            let text = format!("quietly {word} {main} {weight}, {options}");
-            // Two variables in the place of each imputed or passive one make its names ambiguous.
-            let mut trial = data.clone();
-            trial.remove_variables(&mi.varying().cloned().collect::<Vec<_>>())?;
-            for var in mi.varying().filter_map(|name| data.variable(name)) {
-                for end in ["__mi_1", "__mi_2"] {
-                    let mut copy = var.clone();
-                    copy.name += end;
-                    trial.add_variable(copy)?;
-                }
+            let marked = mark(session, word, rest, args, run);
+            if marked.is_err() {
+                session.r_returns_mut().clear();
             }
-            let unknown = |result: Outcome<_>| result.err().filter(|error| error.rc() == 111);
-            if unknown(run_on(session, run, trial, &text)).is_some() {
-                let error = unknown(run_on(session, run, data, &text));
-                let other = || fail(459, "imputed and passive variables not allowed");
-                return Err(error.unwrap_or_else(other));
-            }
-            let mut out = data;
-            if mi.wide() {
-                out = run_on(session, run, out, rest)?;
-            } else {
-                let base = run_on(session, run, mi.set(&out, 0)?, rest)?;
-                mi.mark(&mut out, &base, word)?;
-            }
-            if word == "stset" {
-                let mut list = mi.lists[2].clone();
-                list.retain(|name| !mi.wide() || !STSET.contains(&&**name));
-                if mi.wide() || list.is_empty() {
-                    list.extend(STSET.map(String::from));
-                    list.retain(|name| out.variable(name).is_some());
-                }
-                out.set_characteristic("_dta", LISTS[2], list.join(" "));
-            }
-            session.set_dataset(out);
-            Ok(())
+            marked
         }
         _ if is("passive", 3) => execute(session, args, run, true),
         _ if is("register", 3) => register(session, args),
         _ if is("unregister", 5) => {
-            let names = resolve_varlist(session.dataset(), args, false)?;
+            let names = listed(session.dataset(), args)?;
             unregister(session, &names, false)
         }
         _ if is("estimate", 3) => estimate(session, args, run),
+        _ if is("impute", 3) => impute::impute(session, args, run),
         _ if is("query", 1) || is("describe", 1) => describe(session, is("query", 1)),
-        _ => {
-            let method = args.split(|c: char| !c.is_alphanumeric()).next();
-            let method = method.filter(|_| is("impute", 3)).unwrap_or_default();
-            Err(absent(format!("mi {word} {method}").trim_end()))
-        }
+        _ => Err(absent(format!("mi {word}"))),
     }?;
     // Most of them do not count as a change of the data.
-    let wide = session.dataset().characteristic("_dta", "_mi_style") == Some("wide");
-    let changes = ["xeq", "extract", "import"].contains(&word);
-    let changes = changes || !wide && ["set", "stset"].contains(&word);
-    // `esample()` makes a variable.
-    let changes = changes || is("estimate", 3) && session.dataset().variables().len() != width;
+    let new = shape(session);
+    let changes = ["xeq", "extract", "import"].contains(&word) || is("impute", 3);
+    let changes = changes || new.0.as_deref() != Some("wide") && ["set", "stset"].contains(&word);
+    // `esample()` makes a variable, and the update may change the observations.
+    let changes =
+        changes || is("estimate", 3) && new.1 != old.1 || new.0 == old.0 && new.2 != old.2;
     if !(dirty || changes || is("passive", 3)) {
         session.dataset_mut().mark_clean();
     }
     Ok(())
+}
+
+/// `mi tsset`, `mi xtset`, `mi svyset` and `mi stset`: the command runs on m = 0 and marks all.
+fn mark(
+    session: &mut StataSession,
+    word: &str,
+    rest: &str,
+    args: &str,
+    run: &mut Run<'_>,
+) -> Outcome {
+    let data = session.dataset().clone();
+    let mi = Mi::of(&data)?;
+    let (main, options) = split_options(args);
+    let (names, weight) = extract_raw_weight_clause(main);
+    let (main, _, _) = extract_if_in(&names)?;
+    let condition = &names.trim()[main.len()..];
+    let weight = weight.unwrap_or_default();
+    let pattern = |text: &str| text.contains(['*', '?', '~']);
+    let imputed = |name: &str| {
+        let names = resolve_varlist(&data, name, false).unwrap_or_default();
+        mi.varying().any(|name| names.contains(name))
+    };
+    if word == "svyset" && pattern(&main) {
+        let refused = run_on(session, run, data, &format!("svyset {main}")).err();
+        let refused = refused.filter(|error| error.rc() == 111);
+        let refused =
+            refused.unwrap_or_else(|| fail(198, "the PSU must be the name of a variable"));
+        return Err(refused);
+    }
+    let mut names = main.split_whitespace();
+    if names.any(|name| pattern(name) && imputed(name)) {
+        return Err(fail(459, VARYING));
+    }
+    // Where Stata reads a variable, the one that a pattern finds takes its place. Elsewhere `inc*2`
+    // is a product. A short name stays, and so does a pattern that finds a variable with the name of
+    // a word of the commands: `_n`, `min`, `failure` and `time` have a meaning of their own.
+    let changed = Cell::new(false);
+    let one = |word: &str| {
+        let name = word.trim_matches([' ', '(', ')']);
+        let mixed = name.contains('~') && name.contains(['*', '?']);
+        if !pattern(name) || mixed || name.contains([' ', '(', ')']) {
+            return word.to_string();
+        }
+        let found = resolve_varlist(&data, &name.replace('~', "*"), false);
+        match &found.unwrap_or_default()[..] {
+            [full] if !["min", "failure", "time", "t"].contains(&&**full) => {
+                changed.set(true);
+                word.replacen(name, full, 1)
+            }
+            _ => word.to_string(),
+        }
+    };
+    let main = main.split_whitespace().map(one).collect::<Vec<_>>();
+    let main = main.join(" ");
+    let parts = weight.strip_suffix(']').and_then(|w| w.split_once('='));
+    let mut weight = weight.clone();
+    if let Some((kind, of)) = parts
+        && let Some(name) = weight_variable(session, of)?
+    {
+        changed.set(true);
+        weight = format!("{kind}={name}]");
+    }
+    let options = parse_options(options)?.into_iter().map(|option| {
+        let name = option.raw_name;
+        let Some(arg) = option.raw_arg else {
+            return name;
+        };
+        let of_variable = "id failure strata fpc psu enter exit origin time0";
+        let (var, values) = arg.split_at(arg.find('=').unwrap_or(arg.len()));
+        match of_variable.split(' ').any(|full| full.starts_with(&*name)) {
+            true => format!("{name}({}{values})", one(var)),
+            false => format!("{name}({arg})"),
+        }
+    });
+    let options = options.collect::<Vec<_>>().join(" ");
+    let text = format!("quietly {word} {main} {weight}, {options}");
+    // Two variables in the place of each imputed or passive one make its names ambiguous.
+    let mut trial = data.clone();
+    trial.remove_variables(&mi.varying().cloned().collect::<Vec<_>>())?;
+    for var in mi.varying().filter_map(|name| data.variable(name)) {
+        for end in ["__mi_1", "__mi_2"] {
+            let mut copy = var.clone();
+            copy.name += end;
+            trial.add_variable(copy)?;
+        }
+    }
+    let of_names = |error: &SessionError| [103, 111].contains(&error.rc());
+    let trial = run_on(session, run, trial, &text).err();
+    if trial.is_some_and(|error| of_names(&error)) {
+        let error = run_on(session, run, data, &text).err().filter(of_names);
+        return Err(error.unwrap_or_else(|| fail(459, VARYING)));
+    }
+    // With another name only what the trial saw.
+    let text = match changed.get() {
+        true => format!("{word} {main} {condition} {weight}, {options}"),
+        false => rest.to_string(),
+    };
+    let mut out = data;
+    if mi.wide() {
+        out = run_on(session, run, out, &text)?;
+    } else {
+        let base = run_on(session, run, numbered(mi.set(&out, 0)?, "_mi_id")?, &text)?;
+        mi.mark(&mut out, &base, word)?;
+    }
+    if word == "stset" {
+        let mut list = mi.lists[2].clone();
+        list.retain(|name| !mi.wide() || !STSET.contains(&&**name));
+        if mi.wide() || list.is_empty() {
+            list.extend(STSET.map(String::from));
+            list.retain(|name| out.variable(name).is_some());
+        }
+        out.set_characteristic("_dta", LISTS[2], list.join(" "));
+    }
+    session.set_dataset(out);
+    Ok(())
+}
+
+/// `data` with the numbers of the observations in the new variable `name`.
+fn numbered(mut data: StataDataset, name: &str) -> Outcome<StataDataset> {
+    let ids: Vec<usize> = (1..=data.n_obs()).collect();
+    data.add_variable(StataVariable::new(name, counter(&ids)))?;
+    Ok(data)
+}
+
+/// The commands of `mi xeq`, with a `;` between them.
+fn pieces(mut text: &str) -> Vec<&str> {
+    let mut all = Vec::new();
+    while let Some(end) = find_top_level(text, ';') {
+        all.push(text[..end].trim());
+        text = &text[end + 1..];
+    }
+    all.push(text.trim());
+    all.retain(|command| !command.is_empty());
+    all
+}
+
+/// The variables in `list`, which must name one. Those named twice are there twice.
+fn listed(data: &StataDataset, list: &str) -> Outcome<Vec<String>> {
+    if list.trim().is_empty() {
+        return Err(fail(100, "varlist required"));
+    }
+    resolve_varlist_repeats(data, list)
 }
 
 /// The data that `command` makes of `data`. Those of the session stay.
@@ -513,18 +641,24 @@ fn run_on(
 
 /// `mi set style`, `mi set M = #`, `mi set M += #`, `mi set M -= #`.
 fn set(session: &mut StataSession, args: &str) -> Outcome {
+    if args.is_empty() {
+        return describe(session, true);
+    }
     if let Some(change) = args.strip_prefix('M') {
         let mut mi = Mi::of(session.dataset())?;
         let old = mi.count;
         let parts = change.split_once('=');
         let (sign, number) = parts.ok_or_else(|| fail(198, "= expected"))?;
-        let new = match (sign.trim(), number.trim().parse::<usize>()) {
-            ("", Ok(number)) => Some(number),
-            ("+", Ok(number)) => Some(old.saturating_add(number)),
-            ("-", Ok(number)) => old.checked_sub(number),
+        let number = number.trim().parse::<i64>().ok();
+        let new = match sign.trim_start() {
+            "" => number,
+            "+" if sign != "+" => number.map(|number| number.saturating_add(old as i64)),
+            "-" if sign != "-" => number.map(|number| (old as i64).saturating_sub(number)),
             _ => None,
         };
-        let new = new.filter(|new| *new <= 1000);
+        let new = new
+            .filter(|new| (0..=1000).contains(new))
+            .map(|new| new as usize);
         let new = new.ok_or_else(|| fail(198, "M must be between 0 and 1000"))?;
         let data = session.dataset();
         let mut sets = mi.sets(data)?;
@@ -537,7 +671,8 @@ fn set(session: &mut StataSession, args: &str) -> Outcome {
         return mi.write(session, sets, &order, false);
     }
     let mut styles = ["wide", "mlong", "flong"].into_iter();
-    let style = styles.find(|style| *style == args);
+    let short = |style: &&str| style.starts_with(args) && (args.len() > 1 || args == "w");
+    let style = styles.find(short);
     let style = style.ok_or_else(|| match args.split_whitespace().next() {
         Some("flongsep" | "m") => absent(format!("mi set {args}")),
         _ => fail(198, format!("mi set {args} invalid")),
@@ -546,6 +681,7 @@ fn set(session: &mut StataSession, args: &str) -> Outcome {
     match data.characteristic("_dta", "_mi_style") {
         Some(old) if old == style => return Ok(()),
         Some(_) => return Err(fail(459, "data already mi set")),
+        None if data.n_obs() == 0 => return Err(fail(2000, "no observations")),
         None => {}
     }
 
@@ -570,9 +706,19 @@ fn register(session: &mut StataSession, args: &str) -> Outcome {
     let kind = ["imputed", "passive", "regular"].iter().position(named);
     let kind = kind.ok_or_else(|| fail(198, "imputed, passive or regular expected"))?;
     let data = session.dataset();
-    let names = resolve_varlist(data, list, false)?;
+    let names = listed(data, list)?;
+    if names.iter().collect::<HashSet<_>>().len() < names.len() {
+        return Err(fail(198, "variables may be named only once"));
+    }
     if names.iter().any(|name| mi.own.contains(name)) {
         return Err(fail(198, "variables of mi may not be registered"));
+    }
+    let text = |name: &String| {
+        data.variable(name)
+            .is_some_and(|v| v.storage_type().is_string())
+    };
+    if kind < 2 && names.iter().any(text) {
+        return Err(fail(109, "string variables can only be regular"));
     }
     // Regular variables stay regular, only passive ones may change.
     let taken = [&mi.lists[0], &mi.lists[2], &mi.lists[1]];
@@ -600,14 +746,14 @@ fn register(session: &mut StataSession, args: &str) -> Outcome {
 
 /// Without `names` only the update that some commands do before they run.
 fn unregister(session: &mut StataSession, names: &[String], passive: bool) -> Outcome {
-    let dirty = session.dataset().is_dirty();
+    let (dirty, rows) = (session.dataset().is_dirty(), session.dataset().n_obs());
     let mut mi = Mi::of(session.dataset())?;
     mi.passive = passive;
     let sets = mi.sets(session.dataset())?;
     mi.forget(names);
     let order = mi.refresh(session, &sets[0])?;
     mi.write(session, sets, &order, false)?;
-    if !dirty {
+    if !dirty && session.dataset().n_obs() == rows {
         session.dataset_mut().mark_clean();
     }
     Ok(())
@@ -653,6 +799,13 @@ fn extract(session: &mut StataSession, args: &str) -> Outcome {
     let m = m.trim().parse::<usize>().ok().filter(|m| *m <= mi.count);
     let m = m.ok_or_else(|| fail(198, "imputation number invalid"))?;
     let mut out = mi.set(session.dataset(), m)?;
+    if out.variables().is_empty() {
+        let mut empty = StataDataset::new();
+        empty.value_labels_mut().clone_from(out.value_labels());
+        session.set_dataset(empty);
+        session.dataset_mut().mark_clean();
+        return Ok(());
+    }
     if mi.style == "mlong" && m > 0 {
         // The complete observations come first.
         let incomplete = mi.incomplete(&mi.set(session.dataset(), 0)?);
@@ -765,20 +918,42 @@ fn execute(session: &mut StataSession, args: &str, run: &mut Run<'_>, passive: b
     let colon = find_top_level(args, ':').ok_or_else(|| fail(198, "command required"))?;
     let (list, mut command) = (args[..colon].trim(), Cow::from(args[colon + 1..].trim()));
     let mut chosen: Vec<usize> = (0..=mi.count).collect();
+    // Only flong has `_mi_id` for `mi passive`.
+    let own_id = !passive || mi.style == "flong";
+    let id_name = if own_id { "_mi_id" } else { "__mi_row" };
+    let mut made = None;
     if passive {
         // `by` may stand in front of the command, and sorts here.
+        let sorts = command.starts_with("bys");
         let by = command.strip_prefix("by ").map(|by| format!("bysort {by}"));
         command = by.map_or(command, Cow::Owned);
         let own = find_top_level(&command, ':').map_or(0, |colon| colon + 1);
-        let words = command[own..].split(|c: char| c.is_whitespace() || c == '=');
-        let mut words = words.filter(|word| !word.is_empty());
-        let [verb, name] = [(); 2].map(|()| words.next().unwrap_or_default());
-        if "replace" == verb && !mi.lists[1].iter().any(|v| v == name) {
-            return Err(fail(111, format!("{name} is not a passive variable")));
+        let (body, _) = split_options(&command[own..]);
+        let left = body.split('=').next().unwrap_or_default();
+        let words: Vec<&str> = left.split_whitespace().collect();
+        let [verb, name] = [0, 1].map(|at| words.get(at).copied().unwrap_or_default());
+        if verb == "replace" {
+            let names = resolve_varlist(session.dataset(), name, false).unwrap_or_default();
+            if name.contains('*') || names.len() != 1 || !mi.lists[1].contains(&names[0]) {
+                return Err(fail(111, format!("{name} is not a passive variable")));
+            }
         }
         let creates = "generate".starts_with(verb) || verb == "egen" || verb == "replace";
-        if verb.is_empty() || !creates || !list.is_empty() {
+        if verb.is_empty() || !creates || sorts || !["", ", nopreserve"].contains(&list) {
             return Err(fail(198, "mi passive: generate, egen or replace expected"));
+        }
+        if extract_if_in_after_exp(body).is_ok_and(|(_, _, range)| range.is_some()) {
+            return Err(fail(101, "in range not allowed"));
+        }
+        if words.len() == 3 && name.starts_with("str") {
+            return Err(fail(
+                if name == "strL" { 7 } else { 198 },
+                "string type not allowed",
+            ));
+        }
+        // `egen` may make a string, except in flong.
+        if verb != "egen" || own_id {
+            made = words.last().map(|name| name.to_string());
         }
     } else if !list.is_empty() {
         chosen = numlist(list, mi.count)?;
@@ -793,33 +968,38 @@ fn execute(session: &mut StataSession, args: &str, run: &mut Run<'_>, passive: b
     let mut changed = data.is_dirty();
     let result = (|| {
         let mut sets = mi.sets(&data)?;
-        let ids: Vec<usize> = (1..=sets[0].n_obs()).collect();
+        let commands = pieces(&command);
         for m in chosen {
-            sets[m].add_variable(StataVariable::new("_mi_id", counter(&ids)))?;
-            session.set_dataset(std::mem::take(&mut sets[m]));
+            session.set_dataset(numbered(std::mem::take(&mut sets[m]), id_name)?);
             session.dataset_mut().mark_clean();
             if !passive {
                 session.write_output_line(&format!("\nm={m} data:"));
             }
-            for command in command.split(';').map(str::trim).filter(|c| !c.is_empty()) {
+            for command in &commands {
                 session.check_cancelled()?;
                 if !passive {
                     session.write_output_line(&format!("-> {command}"));
                 }
                 run(session, command)?;
             }
+            let var = |name: &str| session.dataset().variable(name);
+            if var(id_name).is_none() {
+                return Err(fail(111, "variable _mi_id not found"));
+            }
+            let made = made.as_deref().and_then(var);
+            if made.is_some_and(|var| var.storage_type().is_string()) {
+                return Err(fail(109, "passive variables must be numeric"));
+            }
             changed |= session.dataset().is_dirty();
             sets[m] = session.dataset().clone();
         }
-        let ids: Vec<usize> = (1..=data.n_obs()).collect();
         let mut kept: Option<Vec<Option<usize>>> = None;
         for set in &mut sets {
             // Those without a run have all of the observations.
-            if set.variable("_mi_id").is_none() {
-                let ids = &ids[..set.n_obs()];
-                set.add_variable(StataVariable::new("_mi_id", counter(ids)))?;
+            if set.variable(id_name).is_none() {
+                *set = numbered(std::mem::take(set), id_name)?;
             }
-            let id = numbers(set, "_mi_id")?;
+            let id = numbers(set, id_name)?;
             let first = kept.get_or_insert_with(|| {
                 let mut first = id.clone();
                 // Only `mi passive` leaves the data in a new order, except in flong.
@@ -836,7 +1016,7 @@ fn execute(session: &mut StataSession, args: &str, run: &mut Run<'_>, passive: b
             if *first != id {
                 *set = set.select_rows(&rows)?;
             }
-            set.remove_variable("_mi_id")?;
+            set.remove_variable(id_name)?;
         }
         Ok(sets)
     })();
@@ -895,7 +1075,7 @@ fn numlist(text: &str, count: usize) -> Outcome<Vec<usize>> {
 /// The options of `mi estimate`.
 #[derive(Default)]
 struct Options {
-    level: Option<f64>,
+    level: f64,
     /// The options without an argument, by their full names.
     on: Vec<&'static str>,
     /// How the exponentiated coefficients are called.
@@ -928,8 +1108,10 @@ impl Options {
     }
 }
 
-fn read_options(text: &str, count: usize) -> Outcome<Options> {
+/// `usual` is the level without an option.
+fn read_options(text: &str, count: usize, usual: f64, replay: bool) -> Outcome<Options> {
     let mut o = Options::default();
+    let mut levels = Vec::new();
     for option in parse_options(text)? {
         let name = &*option.raw_name;
         let is = |full: &str, least| name.len() >= least && full.starts_with(name);
@@ -941,6 +1123,9 @@ fn read_options(text: &str, count: usize) -> Outcome<Options> {
             if ["or", "irr", "hr", "rrr", "shr", "eform"].contains(&name) && o.eform.is_none() {
                 o.eform = Some(name.to_string());
             } else if let Some(full) = full_name(SWITCHES, name) {
+                if o.has(full) && full != "cmdok" && full != "nocitable" {
+                    return Err(fail(198, format!("option {full} repeated")));
+                }
                 o.on.push(full);
             } else {
                 return Err(bad());
@@ -948,21 +1133,27 @@ fn read_options(text: &str, count: usize) -> Outcome<Options> {
             continue;
         };
         if is_level_option(name) {
-            o.level = Some(parse_level_option(Some(arg))?);
+            levels.push(parse_level_option(Some(arg))?);
         } else if name == "eform" && o.eform.is_none() {
             o.eform = Some(arg.trim_matches('"').to_string());
-        } else if is("nimputations", 2) {
+        } else if is("nimputations", 2) && o.imputations.is_none() {
             let number = arg.trim().parse::<usize>().ok();
             let number = number.filter(|number| *number >= 2 && *number <= count);
             let number = number.ok_or_else(|| fail(198, "nimputations() invalid"))?;
             o.imputations = Some((1..=number).collect());
-        } else if is("imputations", 2) {
+        } else if is("imputations", 2) && o.imputations.is_none() {
             let list = numlist(arg, count)?;
-            if list.contains(&0) || list.len() < 2 {
-                return Err(fail(125, "imputations() invalid"));
+            let once = list.iter().collect::<HashSet<_>>().len() == list.len();
+            if list.contains(&0) || list.len() < 2 || !once {
+                let rc = if !once {
+                    198
+                } else {
+                    122 + 3 * i32::from(list.contains(&0))
+                };
+                return Err(fail(rc, "imputations() invalid"));
             }
             o.imputations = Some(list);
-        } else if name == "esample" {
+        } else if name == "esample" && o.sample.is_none() {
             if arg.split_whitespace().count() != 1 {
                 return Err(fail(103, "esample() needs one new variable"));
             }
@@ -971,6 +1162,15 @@ fn read_options(text: &str, count: usize) -> Outcome<Options> {
             return Err(bad());
         }
     }
+    // Of two levels Stata takes the last one that is not the usual one, and `mi estimate` alone the
+    // first one. A third one has to be the usual one.
+    o.level = match levels[..] {
+        [] => usual,
+        [_, _, last] if last != usual => return Err(fail(198, "option level() not allowed")),
+        [_, _, _, _, ..] => return Err(fail(198, "option level() not allowed")),
+        [_, second, ..] if !replay && second != usual => second,
+        [first, ..] => first,
+    };
     Ok(o)
 }
 
@@ -1015,7 +1215,7 @@ fn estimate(session: &mut StataSession, args: &str, run: &mut Run<'_>) -> Outcom
             return Err(fail(301, "last mi estimates not found"));
         }
         let (what, options) = split_options(args);
-        let o = read_options(options, 0)?;
+        let o = read_options(options, 0, confidence_level(session), true)?;
         let fits = ["post", "cmdok", "esampvaryok", "nosmall"];
         if !what.trim().is_empty() || fits.iter().any(|name| o.has(name)) {
             return Err(fail(198, "invalid replay of mi estimate"));
@@ -1027,7 +1227,7 @@ fn estimate(session: &mut StataSession, args: &str, run: &mut Run<'_>) -> Outcom
     if !spec.trim().is_empty() {
         return Err(absent("mi estimate with expressions"));
     }
-    let o = read_options(options, mi.count)?;
+    let o = read_options(options, mi.count, confidence_level(session), false)?;
     let command = args[colon + 1..].trim();
     if !o.has("cmdok") && !supported(command) {
         let text = "mi estimate: command not supported; use option cmdok";
@@ -1039,6 +1239,16 @@ fn estimate(session: &mut StataSession, args: &str, run: &mut Run<'_>) -> Outcom
     }
     if mi.count < 2 {
         return Err(fail([2000, 2001][mi.count], "insufficient imputations"));
+    }
+    let data = session.dataset();
+    let mut marks: Vec<&str> = data.ts_panel().into_iter().chain(data.ts_var()).collect();
+    if data.characteristic("_dta", "_dta") == Some("st") {
+        marks.extend(&STSET[..4]);
+        marks.extend(data.characteristic("_dta", "st_id"));
+    }
+    let gone = |name: &&&str| **name != "_mi_id" && data.variable(name).is_none();
+    if let Some(name) = marks.iter().find(gone) {
+        return Err(fail(111, format!("variable {name} not found")));
     }
     if let Some(name) = &o.sample {
         if mi.style != "flong" {
@@ -1062,7 +1272,7 @@ fn estimate(session: &mut StataSession, args: &str, run: &mut Run<'_>) -> Outcom
         let (mut samples, mut left) = (Vec::new(), None);
         for m in &chosen {
             session.check_cancelled()?;
-            let mut set = mi.set(&data, *m)?;
+            let mut set = numbered(mi.set(&data, *m)?, "_mi_id")?;
             let mut rows: Vec<usize> = (0..set.n_obs()).collect();
             if data.ts_var().is_some() {
                 let at = keys.iter().filter_map(|key| set.variable_index(key));
@@ -1134,15 +1344,44 @@ fn pool(fits: &[ReturnStore], chosen: &[usize], vary: bool, o: &Options) -> Outc
     let (k, count) = (b0.cols, fits.len() as f64);
     let (mut b, mut within) = (vec![0.0; k], vec![0.0; k * k]);
     let mut all = Vec::new();
+    // Of a coefficient with a variance of zero the variance is not known, unless it is the mean of
+    // several equal values or the sample is the whole population. One that is zero itself counts as
+    // omitted, but not the mean of a group and not a share.
+    let command = first.get_macro("cmd").unwrap_or_default();
+    let by_group = first.get_macro("over").is_some() || command == "proportion";
+    let means = ["mean", "total", "proportion"].contains(&command);
+    let plain = means && first.get_macro("prefix") != Some("svy");
+    let census = fits.iter().all(|e| scalar(e, "census") == Some(1.0));
+    let (mut unknown, mut omitted) = (vec![false; k], None);
     for e in fits {
         let (bm, vm) = (get(e, "b")?, get(e, "V")?);
         if bm.col_stripes != b0.col_stripes || vm.values.len() != k * k {
             return Err(fail(498, "the coefficients vary between imputations"));
         }
-        let bm = floats(&bm);
+        let (bm, vm) = (floats(&bm), floats(&vm));
+        let rows = e.get_matrix("_N").map(floats).unwrap_or_default();
+        let without: Vec<bool> = (0..k).map(|j| vm[j * (k + 1)] == 0.0).collect();
+        for j in (0..k).filter(|j| without[*j]) {
+            unknown[j] |= match bm[j] == 0.0 {
+                _ if census => false,
+                true => by_group,
+                false => !(plain && rows.get(j).is_some_and(|rows| *rows > 1.0)),
+            };
+        }
+        let zeros: Vec<bool> = (0..k).map(|j| without[j] && bm[j] == 0.0).collect();
+        if omitted.get_or_insert_with(|| zeros.clone()) != &zeros {
+            return Err(fail(498, "omitted terms vary between imputations"));
+        }
         (b.iter_mut().zip(&bm)).for_each(|(sum, x)| *sum += x / count);
-        (within.iter_mut().zip(floats(&vm))).for_each(|(sum, x)| *sum += x / count);
+        (within.iter_mut().zip(vm)).for_each(|(sum, x)| *sum += x / count);
         all.push(bm);
+    }
+    let omitted = omitted.unwrap_or_default();
+    // Beside a variance of zero the rounding of the mean of equal estimates would be all there is.
+    for j in (0..k).filter(|j| within[j * (k + 1)] == 0.0) {
+        if all.iter().all(|bm: &Vec<f64>| bm[j] == all[0][j]) {
+            b[j] = all[0][j];
+        }
     }
     let mut between = vec![0.0; k * k];
     for bm in &all {
@@ -1154,16 +1393,22 @@ fn pool(fits: &[ReturnStore], chosen: &[usize], vary: bool, o: &Options) -> Outc
     }
     let more = 1.0 + 1.0 / count;
     let total = within.iter().zip(&between).map(|(w, b)| w + more * b);
-    let total: Vec<f64> = total.collect();
-    // The degrees of freedom of the complete data, the smallest if they vary.
+    let mut total: Vec<f64> = total.collect();
+    for at in (0..k * k).filter(|at| unknown[at / k] && unknown[at % k]) {
+        (within[at], total[at]) = (0.0, 0.0);
+    }
+    // The degrees of freedom of the complete data, the smallest if they vary. The whole population
+    // has none.
     let complete = fits.iter().filter_map(|e| scalar(e, "df_r"));
-    let complete = complete.reduce(f64::min);
+    let complete = complete.reduce(f64::min).filter(|_| !census);
     let small = complete.filter(|_| !o.has("nosmall"));
     let observed = small.map(|df| df * (df + 1.0) / (df + 3.0));
     // `r` is the relative increase in variance, `share` that part of the total.
     let freedom = |r: f64, share: f64| {
         let large = (count - 1.0) * (1.0 + 1.0 / r).powi(2);
         match observed {
+            // Without any in the complete data the normal distribution is used.
+            Some(0.0) => f64::INFINITY,
             Some(df) => 1.0 / (1.0 / large + 1.0 / (df * (1.0 - share))),
             None => large,
         }
@@ -1171,8 +1416,15 @@ fn pool(fits: &[ReturnStore], chosen: &[usize], vary: bool, o: &Options) -> Outc
     let mut shares = [(); 5].map(|()| vec![0.0; k]);
     let [df, rvi, fmi, re, pise] = &mut shares;
     let live: Vec<usize> = (0..k).filter(|j| total[j * (k + 1)] > 0.0).collect();
-    for &j in &live {
+    let present: Vec<usize> = (0..k).filter(|j| by_group || !omitted[*j]).collect();
+    for &j in &present {
         let at = j * (k + 1);
+        if unknown[j] {
+            for share in [&mut *df, rvi, fmi, re, pise] {
+                share[j] = f64::NAN;
+            }
+            continue;
+        }
         let r = more * between[at] / within[at];
         // Without any variation there is no loss of information, whatever the sample.
         let r = if r > 1e-20 { r } else { 0.0 };
@@ -1180,27 +1432,57 @@ fn pool(fits: &[ReturnStore], chosen: &[usize], vary: bool, o: &Options) -> Outc
         rvi[j] = r;
         let known = |df: f64| 1.0 - 2.0 / (df + 3.0);
         let whole = small.map_or(1.0, known);
-        fmi[j] = f64::from(r > 0.0) * (1.0 - known(df[j]) / whole / (1.0 + r));
-        re[j] = 1.0 / (1.0 + fmi[j] / count);
-        pise[j] = 100.0 * ((1.0 + r).sqrt() - 1.0);
+        fmi[j] = match r {
+            0.0 => 0.0,
+            f64::INFINITY => 1.0,
+            _ if small == Some(0.0) => f64::NAN,
+            _ => 1.0 - known(df[j]) / whole / (1.0 + r),
+        };
+        // A missing fraction counts as a very large one.
+        re[j] = match fmi[j].is_nan() {
+            true => 0.0,
+            false => 1.0 / (1.0 + fmi[j] / count),
+        };
+        pise[j] = 100.0 * (((within[at] + more * between[at]) / within[at]).sqrt() - 1.0);
     }
+    // Without the variance of one of them there are no averages over all.
+    let all_known = match census {
+        true => !present.iter().any(|j| unknown[*j]),
+        false => present.len() == live.len(),
+    };
 
     let mut e = common(fits);
     let mut scalars: Vec<(&str, f64)> = Vec::new();
-    // The model test is about all slopes in the equations of the model.
-    let equations = scalar(first, "k_eq_model").map_or(1, |k| k.max(1.0) as usize);
-    let mut names: Vec<&str> = Vec::new();
-    let mut slopes = Vec::new();
-    for (j, (equation, name)) in b0.col_stripes.iter().enumerate() {
-        if !names.contains(&&**equation) {
-            names.push(equation);
-        }
-        if names.len() <= equations && name != "_cons" && live.contains(&j) && equation != "/" {
-            slopes.push(j);
-        }
+    // The model test is about all slopes in the equations of the model, the first ones. A later
+    // equation can have the name of the first one, if the outcome is called `sigma_e`.
+    let (mut place, mut before) = (0, "/");
+    let mut places = Vec::new();
+    for (equation, _) in &b0.col_stripes {
+        place += usize::from(equation != "/" && equation != before);
+        before = equation;
+        places.push(place);
     }
-    let tested = |name: &str| first.get_scalar(name).is_some();
-    let tested = ["F", "chi2", "df_m"].into_iter().any(tested);
+    let equations = match scalar(first, "k_eq_model") {
+        Some(_) if command == "glm" => 1,
+        Some(equations) => equations as usize,
+        None => place,
+    };
+    let slope = |j: usize, of_model: bool| {
+        let (equation, name) = &b0.col_stripes[j];
+        equation != "/" && name != "_cons" && (places[j] <= equations) == of_model
+    };
+    let among = |of_model| -> Vec<usize> {
+        let mut live = live.clone();
+        live.retain(|j| slope(*j, of_model));
+        live
+    };
+    let slopes = among(true);
+    // The survey models among them do not store `e(df_m)` if they have no test of their own.
+    let survey = [
+        "regress", "logit", "logistic", "probit", "poisson", "fracreg",
+    ];
+    let survey = first.get_macro("prefix") == Some("svy") && survey.contains(&command);
+    let tested = survey || scalar(first, "df_m").is_some();
     let (q, n) = (slopes.len(), live.len());
 
     let part = |m: &[f64], of: &[usize]| -> Vec<f64> {
@@ -1215,10 +1497,20 @@ fn pool(fits: &[ReturnStore], chosen: &[usize], vary: bool, o: &Options) -> Outc
     let counts = |x: &&f64| **x > all[0] * n as f64 * f64::EPSILON;
     let rank = all.iter().filter(counts).count();
     let average = more * dot(&inverse(&within, &live).0, &part(&between, &live)) / rank as f64;
+    let last = get(&fits[fits.len() - 1], "V")?;
+    let (_, own_rank) = inverse(&floats(&last), &slopes);
     let ((inverse, rank), (whole, _)) = (inverse(&within, &slopes), inverse(&total, &slopes));
-    scalars.extend(tested.then_some(("df_m_mi", rank as f64)));
-    // No test with two or more linear dependencies, which few clusters can bring.
-    if tested && q > 0 && rank + 1 >= q {
+    scalars.push(("df_m_mi", if tested { rank as f64 } else { f64::NAN }));
+    // There is no test if the equations have more slopes than it has degrees of freedom. One more is
+    // allowed if a term is omitted, if a variance is not known or if few clusters make the slopes of
+    // the last one dependent.
+    let lost = own_rank < (0..k).filter(|j| slope(*j, true)).count();
+    let more_slopes = match command {
+        "gnbreg" | "treatreg" => 0,
+        _ => among(false).len(),
+    };
+    let without = (0..k).filter(|j| unknown[*j] && slope(*j, true)).count();
+    if tested && rank > 0 && rank + usize::from(lost) >= q + without + more_slopes {
         let between = part(&between, &slopes);
         let trace = |a: &[f64]| dot(a, &between);
         let kq = rank as f64;
@@ -1249,13 +1541,33 @@ fn pool(fits: &[ReturnStore], chosen: &[usize], vary: bool, o: &Options) -> Outc
         scalars.extend([("F_mi", stat), ("df_r_mi", second)]);
         scalars.extend([("p_mi", p), ("rvi_avg_F_mi", r)]);
     }
-    // The smallest, the mean and the largest.
+    // The smallest, the mean and the largest. A missing value is larger than all others.
     let range = |x: Vec<f64>| {
-        let [least, most] = [f64::min, f64::max].map(|pick| x.iter().copied().fold(f64::NAN, pick));
-        [least, x.iter().sum::<f64>() / x.len() as f64, most]
+        let known: Vec<f64> = x.iter().copied().filter(|x| x.is_finite()).collect();
+        let [least, most] =
+            [f64::min, f64::max].map(|pick| known.iter().copied().fold(f64::NAN, pick));
+        let most = if known.len() < x.len() {
+            f64::NAN
+        } else {
+            most
+        };
+        [least, known.iter().sum::<f64>() / known.len() as f64, most]
     };
-    let of = |x: &[f64]| range(live.iter().map(|j| x[*j]).collect());
-    let [df_min, df_avg, df_max] = of(df);
+    let averages = |x: &[f64]| match all_known {
+        true if present.is_empty() => [0.0; 3],
+        true => range(present.iter().map(|j| x[*j]).collect()),
+        // Then the zeros of the omitted terms count for the smallest.
+        false => [range(x.to_vec())[0], f64::NAN, f64::NAN],
+    };
+    let [df_min, df_avg, df_max] = averages(df);
+    let average = match all_known {
+        true if present.is_empty() && k == 1 => 0.0,
+        // In the whole population the variance grows without limit or not at all.
+        true if census && present.len() > live.len() => 0.0,
+        true if census || present.is_empty() => f64::NAN,
+        true => average,
+        false => f64::NAN,
+    };
     let [least, _, most] = range(fits.iter().filter_map(|e| scalar(e, "N")).collect());
     scalars.extend([
         ("M_mi", count),
@@ -1265,7 +1577,7 @@ fn pool(fits: &[ReturnStore], chosen: &[usize], vary: bool, o: &Options) -> Outc
         ("esampvary_mi", f64::from(u8::from(vary))),
         ("df_c_mi", complete.unwrap_or(f64::NAN)),
         ("rvi_avg_mi", average),
-        ("fmi_max_mi", of(fmi)[2]),
+        ("fmi_max_mi", averages(fmi)[2]),
         ("df_min_mi", df_min),
         ("df_avg_mi", df_avg),
         ("df_max_mi", df_max),
@@ -1279,7 +1591,6 @@ fn pool(fits: &[ReturnStore], chosen: &[usize], vary: bool, o: &Options) -> Outc
     for (name, value) in scalars {
         e.set_scalar(name, StataScalar::from_f64(value));
     }
-    let command = first.get_macro("cmd").unwrap_or_default();
     let small = ["Large sample", "Small sample"][usize::from(observed.is_some())];
     let chosen: Vec<String> = chosen.iter().map(usize::to_string).collect();
     let chosen = chosen.join(" ");
@@ -1363,26 +1674,41 @@ fn common(fits: &[ReturnStore]) -> ReturnStore {
 
 /// The table, from the stored results, and `r()`.
 fn show(session: &mut StataSession, o: &Options) -> Outcome {
-    let level = o.level.unwrap_or_else(|| confidence_level(session));
+    let level = o.level;
     let e = session.e_returns().clone();
     let get = |name: &str| e.get_matrix(name).map(floats).unwrap_or_default();
     let Some(b) = e.get_matrix("b_mi") else {
         return Err(fail(301, "last mi estimates not found"));
     };
     let (k, stripes) = (b.cols, &b.col_stripes);
-    let (b, v, df) = (floats(b), get("V_mi"), get("df_mi"));
+    let (b, v, df, fmi) = (floats(b), get("V_mi"), get("df_mi"), get("fmi_mi"));
+    let text = |name: &str| e.get_macro(name).unwrap_or_default().to_string();
+    let among = |list: &str| list.split(' ').any(|name| name == text("cmd_mi"));
+    // Means and the like stay as they are, and most commands exponentiate only their first equation.
+    let eform = o.eform.is_some() && !among("mean total proportion ratio");
+    let every = among("mlogit mprobit") || e.get_scalar("k_eq_model").is_none();
+    // `xtreg, mle` and old versions of `xttobit` end with two standard deviations, whatever the
+    // outcome is called.
+    let last = stripes.iter().rev().map(|(equation, _)| &**equation);
+    let two = among("xtreg xttobit") && last.take(2).eq(["sigma_e", "sigma_u"]);
+    let deviation = |j: usize| two && j + 2 >= k;
+    let several = scalar(&e, "N_mi").is_some_and(|n| n > 1.0);
+    let plain = among("mean total proportion") && e.get_scalar("N_psu").is_none() && several
+        || scalar(&e, "census") == Some(1.0);
+    let ancillary = |j: usize| deviation(j) || stripes[j].0 == "/" || stripes[j].1.starts_with('/');
     let mut table = vec![cell(f64::NAN); 9 * k];
     for j in 0..k {
+        // The variance is not known if the shares are missing.
         let se = v[j * (k + 1)].sqrt();
+        let unknown = fmi[j].is_nan();
         // Cut points and the like have no test.
-        let other = stripes[j].0 == "/" || stripes[j].1.starts_with('/');
+        let other = ancillary(j) && !(deviation(j) && among("xttobit"));
         let free = Some(df[j]).filter(|df| *df < MANY);
         let crit = match free {
             Some(df) => invttail(df, (1.0 - level / 100.0) / 2.0),
             None => crate::commands::data_glue::norm_inv(0.5 + level / 200.0),
         };
-        // Means and the like stay as they are.
-        let eform = o.eform.is_some() && !other && e.get_scalar("df_m_mi").is_some();
+        let eform = eform && !ancillary(j) && (every || stripes[j].0 == stripes[0].0);
         let shown = |x: f64| cell(if eform { x.exp() } else { x });
         let test = |x: f64| match other {
             true => MatrixCell::Missing(StataMissing::B),
@@ -1401,8 +1727,17 @@ fn show(session: &mut StataSession, o: &Options) -> Outcome {
             cell(f64::from(u8::from(eform))),
         ];
         for (row, value) in values.into_iter().enumerate() {
-            // Those are all that an omitted term has.
-            if se > 0.0 || [0, 6, 8].contains(&row) {
+            let has = match row {
+                0 | 6 | 8 => true,
+                // A constant has a standard error of zero, and as a share limits. A group mean or a
+                // share of zero has none.
+                1 if b[j] == 0.0 => !unknown && df[j] == 0.0 && plain,
+                1 => !unknown && (df[j] != 0.0 || plain),
+                4 | 5 => !unknown && b[j] != 0.0 && among("proportion"),
+                7 => df[j] != 0.0,
+                _ => false,
+            };
+            if se > 0.0 || has {
                 table[row * k + j] = value;
             }
         }
@@ -1415,7 +1750,6 @@ fn show(session: &mut StataSession, o: &Options) -> Outcome {
         let text = format_display(StataNum::from_f64(x), &format!("%{width}.0g"));
         format!("{:>width$}", text.unwrap_or_default().trim())
     };
-    let text = |name: &str| e.get_macro(name).unwrap_or_default().to_string();
     let mut lines = Vec::new();
     if !o.has("noheader") {
         let [df1, df2] = ["df_m_mi", "df_r_mi"].map(|name| scalar(&e, name).unwrap_or(f64::NAN));
@@ -1461,11 +1795,11 @@ fn show(session: &mut StataSession, o: &Options) -> Outcome {
     let r = session.r_returns_mut();
     r.clear();
     r.set_scalar("level", StataScalar::from_f64(level));
-    // Models with transformed parameters have more columns in Stata, and those are not here.
-    let plain = |(e, name): &(String, String)| e != "/" || !name.starts_with("ln");
-    let transformed = "mixed xtmixed nbreg gnbreg streg truncreg tobit";
-    let transformed = transformed.split(' ').any(|name| name == text("cmd_mi"));
-    if shown && !transformed && stripes.iter().all(plain) {
+    // Models with other parameters than coefficients and cut points have other intervals or more
+    // columns in Stata, and those are not here.
+    let plain = |j: usize| !ancillary(j) || stripes[j].1.contains("cut");
+    let transformed = among("mixed xtmixed nbreg gnbreg streg truncreg tobit intreg");
+    if shown && !transformed && (0..k).all(plain) {
         r.set_matrix("table", table);
     }
     Ok(())

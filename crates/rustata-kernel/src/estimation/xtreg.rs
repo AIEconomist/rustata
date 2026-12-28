@@ -9,6 +9,8 @@
 
 use std::collections::{BTreeMap, HashMap};
 
+use rustata_mata::linalg::{QrMatrix, QrMatrixRef, QrPinInput, QuadSum, hqrdp};
+use rustata_mata::{MataReal, Matrix};
 use statrs::distribution::{ChiSquared, ContinuousCDF, FisherSnedecor};
 
 use crate::commands::{extract_if_in, split_options};
@@ -21,14 +23,17 @@ use crate::estimation::factor::{
 };
 use crate::estimation::fixreg_bridge::extract_numeric_cow;
 use crate::estimation::gram::{
-    invert_square_gauss_jordan, screen_collinear_sequential, solve_ols_pivoted,
+    LargestFirst, invert_square_gauss_jordan, screen_collinear_sequential, solve_ols_pivoted,
     solve_wls_gram_normal_eq_or_tsqr, stream_centered_gram, stream_uncentered_gram,
+    sweep_largest_first,
 };
 use crate::estimation::ml_common::{
-    cross, embed, put_macros, row_matrix, sym_eigen, sym_invsym_pivoted, transpose, wald_invsym,
+    cross, embed, put_macros, row_matrix, screen_class, sym_eigen, sym_invsym_pivoted, transpose,
+    wald_invsym,
 };
 use crate::estimation::result::{
     AbsorbedFeEstimate, AbsorbedFeRows, EstimationResult, FeGroupKey, FeKeyAtom, PredictionLink,
+    UNSCALED_INVERSE,
 };
 use crate::estimation::sample::{
     SampleIndexMap, SampleRoleSpec, WeightKind, build_estimation_sample, extract_weight_clause,
@@ -46,6 +51,8 @@ pub(crate) const COLLINEAR_TOL: f64 = 1e-9;
 /// Every step also drops a column with less than this left, whatever its scale: the panel means of
 /// a demeaned regressor are rounding noise, not a between effect.
 const SWEEP_FLOOR: f64 = 1e-19;
+/// The share of the largest sum of squares at which `fe` with clusters other than the panels stops.
+const SWEEP_SHARE: f64 = 1e-20;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum XtVce {
@@ -165,6 +172,15 @@ pub(crate) fn largest_norm_basis(mut gram: Vec<f64>, m: usize) -> Vec<usize> {
     }
 }
 
+/// The number of eigenvalues above a `share` of the largest, and never 0. Black-box Stata 19.5: with
+/// 1e-9 this is `e(rank)` if the clusters are not the groups (134 of 134 random designs).
+pub(crate) fn eigenvalue_rank(v: &[f64], n: usize, share: f64) -> usize {
+    let (values, _) = sym_eigen(v, n);
+    let largest = values.iter().copied().fold(0.0, f64::max);
+    let above = values.iter().filter(|&&v| v > share * largest);
+    above.count().max(1)
+}
+
 /// Weighted sum of squares around the mean.
 fn centered_ss(col: &[f64], w: Option<&[f64]>) -> f64 {
     let wt = |i: usize| w.map_or(1.0, |w| w[i]);
@@ -174,6 +190,75 @@ fn centered_ss(col: &[f64], w: Option<&[f64]>) -> f64 {
     (0..col.len())
         .map(|i| wt(i) * (col[i] - col[0] - sd / sw).powi(2))
         .sum()
+}
+
+/// The regressors that `areg` and `xtreg, fe` with clusters of another variable keep when some are
+/// equal within the groups: `year` or `age`. Black-box Stata 19.5: they go into a QR decomposition
+/// with pivots, the one of Mata's `hqrdp()`, as `(x - group mean) + mean` behind the constant. So
+/// the last bits of these sums decide, and with them the order of the `rows`: that of the data for
+/// `areg`, by panel and time for `xtreg`. `to_n` is for weights that are scaled to sum to `N`.
+///
+/// Returns positions in `cols`, ascending, or none if the columns are too large for it.
+pub(crate) fn choose_among_ties(
+    cols: &[&[f64]],
+    groups: &[usize],
+    n_groups: usize,
+    weights: Option<&[f64]>,
+    to_n: bool,
+    rows: impl Iterator<Item = usize> + Clone,
+) -> Vec<usize> {
+    let (n, k) = (groups.len(), cols.len() + 1);
+    if n * k > 50_000_000 || n * k * k > 2_000_000_000 {
+        return Vec::new();
+    }
+    let quad_sum = |terms: &mut dyn Iterator<Item = f64>| {
+        let mut sum = QuadSum::default();
+        terms.for_each(|term| sum.add(term));
+        sum.value()
+    };
+    let mean_weight = match weights.filter(|_| to_n) {
+        Some(w) => quad_sum(&mut rows.clone().map(|i| w[i])) / n as f64,
+        None => 1.0,
+    };
+    let w: Vec<f64> = (0..n)
+        .map(|i| weights.map_or(1.0, |w| w[i] / mean_weight))
+        .collect();
+    let total = quad_sum(&mut rows.clone().map(|i| w[i]));
+    let mut group_w = vec![0.0; n_groups];
+    rows.clone().for_each(|i| group_w[groups[i]] += w[i]);
+    let mut cells = vec![MataReal::ZERO; n * k];
+    for (at, i) in rows.clone().enumerate() {
+        cells[at * k] = MataReal::new(w[i].sqrt());
+    }
+    for (c, col) in cols.iter().enumerate() {
+        let mut means = vec![0.0; n_groups];
+        rows.clone().for_each(|i| means[groups[i]] += w[i] * col[i]);
+        for (mean, w) in means.iter_mut().zip(&group_w) {
+            *mean /= w;
+        }
+        let mean = quad_sum(&mut rows.clone().map(|i| w[i] * col[i])) / total;
+        for (at, i) in rows.clone().enumerate() {
+            let within = (col[i] - means[groups[i]]) + mean;
+            cells[at * k + c + 1] = MataReal::new(within * w[i].sqrt());
+        }
+    }
+    let mut first = vec![MataReal::ZERO; k];
+    first[0] = MataReal::ONE;
+    let decomposed = Matrix::from_vec(n, k, cells).and_then(|x| {
+        let first = Matrix::from_vec(1, k, first)?;
+        hqrdp(QrMatrixRef::Real(&x), &QrPinInput::Explicit(&first), "p")
+    });
+    let Ok((_, _, QrMatrix::Real(r), pivots)) = decomposed else {
+        return Vec::new();
+    };
+    let number = |x: &MataReal| x.value().unwrap_or(0.0);
+    let size = |i: usize| number(&r.as_slice()[i * k + i]).abs();
+    let least = 1e-10 * (0..r.rows()).map(size).fold(0.0, f64::max);
+    let rank = (0..r.rows()).filter(|&i| size(i) > least).count();
+    let taken = pivots.as_slice()[..rank].iter().skip(1);
+    let mut kept: Vec<usize> = taken.map(|p| number(p) as usize - 2).collect();
+    kept.sort_unstable();
+    kept
 }
 
 /// Whether the first collinearity check has anything of `col` to work with.
@@ -940,12 +1025,13 @@ fn exec_xtreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessio
 
         let mut expanded = expand_design_matrix_borrowed(ds, &sample, &parsed_rhs, "", true)?;
         let cons_idx = expanded.spec.n_cols() - 1;
-        let candidate_cols: Vec<usize> = expanded
+        let mut candidate_cols: Vec<usize> = expanded
             .spec
             .active_col_indices()
             .into_iter()
             .filter(|&c| c != cons_idx)
             .collect();
+        candidate_cols.sort_by_key(|&c| screen_class(&expanded.spec.columns[c]));
 
         // Weighted panel and grand means, computed on deviations from a pivot (each panel's first
         // observation, and the sample's first observation for the grand mean) with a correction
@@ -1079,21 +1165,42 @@ fn exec_xtreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessio
                 cols, n, None, weights, constant, false, tol, threads, &cancel,
             )
         };
+        // The order in which `xtset` has left the rows, whatever has been sorted since.
+        let by_panel_and_time = || -> Vec<usize> {
+            let time = (ds
+                .ts_var()
+                .filter(|_| ds.ts_panel() == Some(panel.as_str())))
+            .and_then(|time| extract_numeric_cow(ds, time, kept_rows).ok());
+            let key = |i: usize| (panel_vals[i], time.as_ref().map_or(0.0, |time| time[i]));
+            let mut rows: Vec<usize> = (0..n).collect();
+            rows.sort_by(|&a, &b| {
+                let ((p, t), (q, u)) = (key(a), key(b));
+                p.total_cmp(&q).then(t.total_cmp(&u))
+            });
+            rows
+        };
         let mut model_stripes = None;
-        let kept_slots: Vec<usize> = if own_panels {
-            (screen(&cand_xc_slices, false, FE_COLLINEAR_TOL)?
-                .kept_slots
-                .into_iter())
-            .filter(|&slot| above_sweep_floor(cand_xc_slices[slot], w_opt))
-            .collect()
+        // Set if the regressors themselves are too nearly collinear for the normal equations.
+        let mut basis: Option<LargestFirst> = None;
+        let mut kept_slots: Vec<usize> = if own_panels {
+            let slots: Vec<usize> = (0..candidate_cols.len())
+                .filter(|&slot| above_sweep_floor(cand_xc_slices[slot], w_opt))
+                .collect();
+            let within: Vec<&[f64]> = slots.iter().map(|&slot| cand_xc_slices[slot]).collect();
+            let kept = screen(&within, false, FE_COLLINEAR_TOL)?.kept_slots;
+            kept.into_iter().map(|at| slots[at]).collect()
         } else {
             // The other routines pick the within columns by largest norm. Clustering first drops, in
-            // varlist order, the terms that are collinear before the within transformation.
-            let slots: Vec<usize> = if legacy {
-                (0..candidate_cols.len()).collect()
-            } else {
-                screen(&raw_cols[1..], true, COLLINEAR_TOL)?.kept_slots
-            };
+            // varlist order, the terms that are collinear before the within transformation. Then it
+            // sweeps like `areg`, so regressors stay that hardly differ within the panels.
+            let mut slots: Vec<usize> = (0..candidate_cols.len()).collect();
+            if !legacy {
+                slots.retain(|&slot| above_sweep_floor(raw_cols[slot + 1], w_opt));
+                let raw: Vec<&[f64]> = slots.iter().map(|&slot| raw_cols[slot + 1]).collect();
+                let kept = screen(&raw, true, COLLINEAR_TOL)?.kept_slots;
+                slots = kept.into_iter().map(|at| slots[at]).collect();
+            }
+            slots.sort_by_key(|&slot| candidate_cols[slot]);
             for (slot, &c) in candidate_cols.iter().enumerate() {
                 if !slots.contains(&slot) {
                     expanded.spec.mark_collinear_omitted(c);
@@ -1101,10 +1208,36 @@ fn exec_xtreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessio
             }
             model_stripes = Some(expanded.spec.stripes());
             let within: Vec<&[f64]> = slots.iter().map(|&slot| cand_xc_slices[slot]).collect();
-            let gram = stream_uncentered_gram(&within, None, w_opt, threads, &cancel)?.gram;
-            let basis = largest_norm_basis(gram, within.len());
-            basis.into_iter().map(|b| slots[b]).collect()
+            if legacy {
+                let gram = stream_uncentered_gram(&within, None, w_opt, threads, &cancel)?.gram;
+                let kept = largest_norm_basis(gram, within.len());
+                kept.into_iter().map(|at| slots[at]).collect()
+            } else {
+                let mut swept =
+                    sweep_largest_first(&within, w_opt, sw, SWEEP_SHARE, threads, &cancel)?;
+                if swept.tied && swept.order.len() < slots.len() {
+                    let raw: Vec<&[f64]> = slots.iter().map(|&slot| raw_cols[slot + 1]).collect();
+                    let to_n = wkind != Some(WeightKind::Frequency);
+                    let rows = by_panel_and_time();
+                    let rows = rows.iter().copied();
+                    let weights = sample.weights();
+                    let chosen = choose_among_ties(&raw, &group_of, n_g, weights, to_n, rows);
+                    if chosen.len() == swept.order.len() {
+                        slots = chosen.iter().map(|&at| slots[at]).collect();
+                        let within: Vec<&[f64]> =
+                            slots.iter().map(|&slot| cand_xc_slices[slot]).collect();
+                        swept = sweep_largest_first(&within, w_opt, sw, 0.0, threads, &cancel)?;
+                    }
+                }
+                let kept = swept.order.iter().map(|&at| slots[at]).collect();
+                for at in &mut swept.order {
+                    *at = candidate_cols[slots[*at]];
+                }
+                basis = (swept.least_share < 1e-6).then_some(swept);
+                kept
+            }
         };
+        kept_slots.sort_by_key(|&slot| candidate_cols[slot]);
         let mut is_kept_slot = vec![false; candidate_cols.len()];
         for &slot in &kept_slots {
             is_kept_slot[slot] = true;
@@ -1131,13 +1264,34 @@ fn exec_xtreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessio
             .iter()
             .map(|&slot| transformed[slot].2.as_slice())
             .collect();
-        let (beta_slopes, a_inv_mat, _, _, _) =
-            solve_wls_gram_normal_eq_or_tsqr(&centered_cols, &y_c, w_opt, false, threads, &cancel)?;
+        let on_basis: Vec<Vec<f64>> = basis.as_ref().map_or_else(Vec::new, |basis| {
+            let taken = basis.order.iter().map(|c| slope_cols.binary_search(c));
+            let mut cols: Vec<Vec<f64>> = taken
+                .map(|at| centered_cols[at.expect("a kept column")].to_vec())
+                .collect();
+            basis.to_basis(&mut cols);
+            cols
+        });
+        let fit_cols: Vec<&[f64]> = if basis.is_some() {
+            on_basis.iter().map(Vec::as_slice).collect()
+        } else {
+            centered_cols
+        };
+        let (mut beta_slopes, a_inv_mat, _, _, _) =
+            solve_wls_gram_normal_eq_or_tsqr(&fit_cols, &y_c, w_opt, false, threads, &cancel)?;
         if beta_slopes.iter().any(|v| !v.is_finite())
             || (0..k_slopes).any(|a| (0..k_slopes).any(|c| !a_inv_mat[(a, c)].is_finite()))
         {
             return Err(SessionError::runtime(2001, "insufficient observations"));
         }
+        let basis_resid = basis.as_ref().map(|basis| {
+            let mut resid = y_c.clone();
+            for (col, b) in fit_cols.iter().zip(&beta_slopes) {
+                resid.iter_mut().zip(*col).for_each(|(e, x)| *e -= b * x);
+            }
+            basis.undo(&mut beta_slopes, 1);
+            resid
+        });
         let x_bar: Vec<f64> = kept_slots.iter().map(|&slot| transformed[slot].3).collect();
         let cons = y_tmean
             - x_bar
@@ -1175,7 +1329,8 @@ fn exec_xtreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessio
             .zip(&panel_n)
             .map(|(s, &m)| s / m as f64)
             .collect();
-        let resid: Vec<f64> = (0..n).map(|i| fit_r[i] - u_g[group_of[i]]).collect();
+        let resid: Vec<f64> =
+            basis_resid.unwrap_or_else(|| (0..n).map(|i| fit_r[i] - u_g[group_of[i]]).collect());
         let (rss, within_tss, tss): (f64, f64, f64) = match w_opt {
             Some(ws) => {
                 let mut rss_acc = 0.0;
@@ -1274,7 +1429,7 @@ fn exec_xtreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessio
             }
         }
         bread[p * p - 1] = 1.0 / sw;
-        let (v_centered, df_r, cluster_info) = match &vce {
+        let (mut v_centered, df_r, cluster_info) = match &vce {
             XtVce::Conventional => {
                 let s2 = rss / df_r_conv;
                 (
@@ -1328,13 +1483,17 @@ fn exec_xtreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessio
                     let dof_denom = if dfadj { df_r_conv } else { big_n - p as f64 };
                     let factor = (g / (g - 1.0)) * ((big_n - 1.0) / dof_denom);
                     let ones = vec![1.0; n];
-                    let mut cols = centered_cols.clone();
+                    let mut cols = fit_cols.clone();
                     cols.push(&ones);
                     cluster_sandwich(&bread, &cols, w_opt, &resid, (&cl_of, n_cl), factor)
                 };
                 (v, g - 1.0, Some((var.clone(), n_cl)))
             }
         };
+        if let Some(basis) = &basis {
+            basis.undo_covariance(&mut v_centered);
+            basis.undo_covariance(&mut bread);
+        }
         // Back to the reported parametrization `(beta, _cons)` with `_cons = ybar - xbar'beta`:
         // `V = M V_c M'` where `M = [[I, 0], [-xbar', 1]]`.
         let v_solver = reparametrize_cons(&v_centered, &x_bar);
@@ -1364,15 +1523,9 @@ fn exec_xtreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessio
         // Stata 19.5 posts `e(rank) = rank(e(V))` (observed black-box): a regressor whose grand mean
         // dwarfs its within variation (`x + 1e8`) leaves `_cons` numerically determined by the
         // slopes, so the rank drops below the parameter count while every slope is still estimated.
-        // Clusters that nest the panels without being the panels count singular values instead, down
-        // to 1e-9 of the largest (black-box: 434 of 438 random designs).
+        // Clusters that nest the panels without being the panels count eigenvalues instead.
         let v_rank = match &cluster_info {
-            Some(_) if !own_panels && !legacy => {
-                let (values, _) = sym_eigen(&v_solver, p);
-                let largest = values.iter().copied().fold(0.0, f64::max);
-                let above = values.iter().filter(|&&v| v > 1e-9 * largest);
-                above.count().max(1)
-            }
+            Some(_) if !own_panels && !legacy => eigenvalue_rank(&v_solver, p, 1e-9),
             _ => sym_invsym_pivoted(&v_full, k_total).1,
         };
         // Analytic weights (normalized to sum to N) add 0.5 * sum(ln w_i); pweights do not.
@@ -1461,6 +1614,17 @@ fn exec_xtreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessio
                 ] {
                     put(name, value);
                 }
+            }
+            if cluster_info.is_none() && rss == 0.0 {
+                let (_, inverse) = embed(
+                    &beta,
+                    &reparametrize_cons(&bread, &x_bar),
+                    &solver_to_full,
+                    k_total,
+                );
+                let stripes = expanded.spec.stripes();
+                let inverse = float_matrix(stripes.clone(), stripes, &inverse);
+                extra_matrices.insert(UNSCALED_INVERSE.to_string(), inverse);
             }
             if cluster_info.is_some() {
                 // The inverse cross products and their degrees of freedom. The panel routine uses
@@ -2072,7 +2236,8 @@ fn exec_xtreg_re(
             .into_iter()
             .filter(|&c| c != cons_idx)
             .collect();
-        // The first check sweeps the raw cross products in varlist order behind `_cons` and the
+        candidate_cols.sort_by_key(|&c| screen_class(&expanded.spec.columns[c]));
+        // The first check sweeps the raw cross products in this order behind `_cons` and the
         // outcome: a column goes when too little of its sum of squares is left (`1e4 + runiform()`,
         // `year^2` after `year`, the outcome itself), and it goes from every later step too.
         let wide_y = extract_numeric_cow(ds, &depvar, design_sample.kept_rows())?;
@@ -2096,10 +2261,11 @@ fn exec_xtreg_re(
         if !screen.kept_slots.contains(&0) {
             return Err(SessionError::runtime(2000, "no observations"));
         }
-        let kept: Vec<usize> = (screen.kept_slots.iter())
+        let mut kept: Vec<usize> = (screen.kept_slots.iter())
             .filter(|&&s| s > 0 && above_sweep_floor(cols[s], None))
             .map(|&s| candidate_cols[s - 1])
             .collect();
+        kept.sort_unstable();
         for &c in candidate_cols.iter().filter(|c| !kept.contains(c)) {
             expanded.spec.mark_collinear_omitted(c);
         }

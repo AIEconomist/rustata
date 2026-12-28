@@ -53,7 +53,7 @@ fn summarize_detail_returns_moments_and_deferred_features_return_rc_199() {
     assert!((r_scalar(&session, "p50") - 7.0).abs() < 1e-12);
 
     let err_fn = session
-        .eval("gen double z = tukeyprob(3, 10, x)")
+        .eval("gen double z = ustrcompare(\"a\", \"b\")")
         .expect_err("unimplemented function must return _rc = 199");
     assert_eq!(err_fn.rc(), 199);
     assert!(

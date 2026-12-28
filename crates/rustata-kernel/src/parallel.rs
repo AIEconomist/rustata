@@ -24,7 +24,6 @@ use std::sync::{Arc, Mutex, OnceLock};
 pub(crate) const CHUNK_SIZE: usize = 16_384;
 
 /// Row threshold above which parallel sorting activates when `threads > 1`.
-#[cfg(not(target_arch = "wasm32"))]
 pub(crate) const PARALLEL_SORT_THRESHOLD: usize = 32_768;
 
 /// Cell (`n_obs * n_vars`) threshold above which parallel row permutation activates.
@@ -160,6 +159,23 @@ pub(crate) fn clear_cached_pool() {
 pub(crate) fn try_run_in_pool<R: Send>(threads: usize, f: impl FnOnce() -> R + Send) -> Option<R> {
     let pool = cached_pool(threads)?;
     Some(pool.install(f))
+}
+
+/// A stable sort, on several of the `threads` workers if there are many items.
+#[cfg_attr(target_arch = "wasm32", allow(unused_variables))]
+pub(crate) fn sort_by<T: Send>(
+    threads: usize,
+    items: &mut [T],
+    compare: impl Fn(&T, &T) -> std::cmp::Ordering + Sync,
+) {
+    #[cfg(not(target_arch = "wasm32"))]
+    if items.len() >= 50_000 {
+        use rayon::slice::ParallelSliceMut;
+        if try_run_in_pool(threads, || items.par_sort_by(&compare)).is_some() {
+            return;
+        }
+    }
+    items.sort_by(compare);
 }
 
 /// Calls `f` for every task, on several of the `threads` workers if there is more than one task.

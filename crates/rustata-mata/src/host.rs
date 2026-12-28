@@ -27,6 +27,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 use crate::error::{MataError, MataResult};
+use crate::sort_order::SortStream;
 use crate::value::{MataReal, MataString, MataValue, RealMatrix, StringMatrix, ViewHandle};
 
 /// Which observations `st_data`/`st_view`/`st_store` address (Mata's `i` argument), with
@@ -387,6 +388,13 @@ pub trait MataHost {
     /// any confinement policy) for `fopen`, `fileexists`, `findfile`, `cat`, ...
     fn resolve_path(&self, path: &str) -> MataResult<PathBuf>;
 
+    /// The random numbers of `sort` for a sort of `rows` rows. The stream moves behind them.
+    /// `needed` says whether they decide the order of the result, which they do for equal rows.
+    fn sort_numbers(&mut self, rows: usize, needed: bool) -> MataResult<SortStream> {
+        let _ = (rows, needed);
+        Ok(SortStream::default())
+    }
+
     /// Next uniform `(0, 1)` variate from the session's shared random-number stream
     /// (`runiform()`).
     fn rng_uniform(&mut self) -> f64;
@@ -479,6 +487,13 @@ pub trait MataHost {
     /// `st_vldir()`: names of all defined value labels on the session dataset.
     fn st_vldir(&self) -> MataResult<Vec<String>> {
         Err(MataError::NotImplemented("st_vldir()".to_string()))
+    }
+
+    /// `st_dir(place, kind, ...)`: the names of that kind, `None` when there is no such place or
+    /// kind.
+    fn st_dir(&self, place: &str, kind: &str) -> MataResult<Option<Vec<String>>> {
+        let _ = (place, kind);
+        Err(MataError::NotImplemented("st_dir()".to_string()))
     }
 
     /// `st_vlmap(name, values)`: map each element of `values` through value label `name`

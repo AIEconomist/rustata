@@ -1,0 +1,118 @@
+{
+  "schema_version": 1,
+  "case_id": "data_glue_fn_input_loops",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(rows)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(text)": {
+        "kind": "string",
+        "value": "$word"
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": null,
+      "n_obs": 5,
+      "variables": [
+        {
+          "name": "kind",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": null,
+          "display_format": "%10.0g",
+          "value_label_name": "size",
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 6.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 5.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 6.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "shown",
+          "storage_type": {
+            "kind": "str",
+            "width": 10
+          },
+          "label": null,
+          "display_format": "%10s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "small"
+            },
+            {
+              "kind": "str",
+              "value": "very large"
+            },
+            {
+              "kind": "str",
+              "value": "large"
+            },
+            {
+              "kind": "str",
+              "value": "very large"
+            },
+            {
+              "kind": "str",
+              "value": ""
+            }
+          ]
+        }
+      ],
+      "value_labels": {
+        "size": {
+          "2": "small",
+          "5": "large",
+          "6": "very large",
+          "7": "last"
+        }
+      },
+      "characteristics": [],
+      "sort_keys": [],
+      "unordered_tie_keys": null
+    },
+    "stdout": "\n             text     number\n  1. \"$word\" 1\n  2. $word 2\n'word' cannot be read as a number\n  2. `none' 3\n'none' cannot be read as a number\n  2. plain 4\n  3. end\n\n             p\n  1. 7\n  2. 8\n\n             q\n  1. \"8\"\n'8' cannot be read as a number\n  1. 8\n  2. 9\ndelimiter now ;\n. input r\n>   s;\n\n             r          s\n  1. 1\n> 2;\n  2.  3 4;\ndelimiter now cr\n. clear\n\n          kind\n  1. small\n  2. \"very large\"\n  3. large\n  4. \"very large\"\n  5. 3\n  6. end\n",
+    "output_files": {},
+    "completed": true
+  }
+}

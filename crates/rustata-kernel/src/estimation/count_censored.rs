@@ -19,6 +19,9 @@ use crate::dataset::ts_ops::{
     canonical_term, is_ts_column_name, materialize_ts_columns, with_ts_columns,
 };
 use crate::estimation::VceOptionBuilder;
+use crate::estimation::censor_limits::{
+    CensorLimits, LimitOption, TobitCensor, infeasible, outcome_range,
+};
 use crate::estimation::design_rows::{DesignRows, likelihood_threads};
 use crate::estimation::factor::{
     expand_design_matrix, expand_plain_wildcards, parse_factor_varlist,
@@ -30,12 +33,14 @@ use crate::estimation::heavy_math::{
     ln_reg_gamma_p, maximize_damped, norm_cdf, resolve_single_var, split_leading_tokens,
     trigamma_diff, weighted_ols,
 };
+use crate::estimation::mixed_effects::with_own_bases;
 use crate::estimation::ml_common::{
     MlDerivs, MlFit, MlProblem, ModelDataSpec, Technique, VceSpec, abbrev, build_model_data,
     chi2_tail, cluster_groups, effective_n, embed, f_tail, gather_x, invert_sym,
     is_ignorable_ml_option, kept_values, mat_vec, parse_iterate, parse_vce, put, put_macros,
     put_weight_macros, sandwich, screen_collinear, sym_invsym_pivoted, symmetrize, wald,
 };
+use crate::estimation::ml_constraints::{Restricted, is_constraints};
 use crate::estimation::ordered_products::Cells;
 use crate::estimation::result::{
     DEFAULT_CONFIDENCE_LEVEL, DisplayOptions, EstimationResult, PredictionLink,
@@ -727,6 +732,7 @@ fn exec_nbreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessio
     let mut max_iter = 300usize;
     let mut level = DEFAULT_CONFIDENCE_LEVEL;
     let mut display = DisplayOptions::default();
+    let (mut constraints, mut own_start) = (None, false);
 
     for OptionToken { name, arg, .. } in split_option_tokens(opts_raw) {
         let lower = name.to_ascii_lowercase();
@@ -777,14 +783,12 @@ fn exec_nbreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessio
             level = parse_level_option(arg.as_deref())?;
         } else if let Some(dopt) = abbreviated_display_option(&lower) {
             display.set(dopt);
-        } else if abbrev(&lower, "constraints", 1) {
-            return Err(SessionError::not_implemented(
-                "nbreg: constraints() not yet implemented",
-            ));
+        } else if is_constraints(&lower, arg.as_deref(), &mut constraints)? {
         } else if abbrev(&lower, "technique", 4) {
             technique.set(arg.as_deref())?;
         } else if is_ignorable_ml_option(&lower) || lower == "from" || lower == "collinear" {
             // accepted display / optimization control
+            own_start |= matches!(&lower[..], "from" | "collinear");
         } else {
             return Err(SessionError::option_not_allowed(&name));
         }
@@ -792,6 +796,10 @@ fn exec_nbreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessio
 
     if try_replay_cmd(session, "nbreg", main_raw, level, display)? {
         return Ok(());
+    }
+    if constraints.is_some() && own_start {
+        let form = "nbreg, constraints() with from() or collinear";
+        return Err(SessionError::not_implemented(form));
     }
     if exposure.is_some() && offset.is_some() {
         return Err(SessionError::runtime(
@@ -891,7 +899,22 @@ fn exec_nbreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessio
         n,
         px,
     };
-    let fits = if include_constant && matches!(disp, NbDispersion::Mean) {
+    let aux_name = match disp {
+        NbDispersion::Mean => "lnalpha",
+        NbDispersion::Constant => "lndelta",
+    };
+    let mut names = data.expanded.spec.stripes();
+    names.push(("/".to_string(), aux_name.to_string()));
+    let kept: Vec<usize> = kept_cols.iter().copied().chain([names.len() - 1]).collect();
+    let constraints = constraints
+        .as_deref()
+        .filter(|list| !list.trim().is_empty());
+    // Black-box Stata 19.5: before version 11 a constraint that is not defined changes nothing
+    let is_new = session.version_num() >= 11.0;
+    let mut restricted = Restricted::read(session, "nbreg", constraints, &names, &kept)?
+        .filter(|restricted| is_new || restricted.cns.is_some());
+    let is_free = restricted.is_none();
+    let fits = if is_free && include_constant && matches!(disp, NbDispersion::Mean) {
         let fweights = matches!(&data.weight, Some(w) if w.kind == WeightKind::Frequency);
         fit_nbreg(&prob, fweights, max_iter, &cancel)?
     } else {
@@ -902,11 +925,15 @@ fn exec_nbreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessio
     } else {
         let mut b0 = b_pois.clone();
         b0.push(init_nb_theta(&prob, &b_pois));
-        (None, maximize_damped(&prob, b0, max_iter, &cancel)?)
+        let fit = match &restricted {
+            Some(r) => r.maximize(&prob, &b0, false, max_iter, &cancel)?,
+            None => maximize_damped(&prob, b0, max_iter, &cancel)?,
+        };
+        (None, fit)
     };
 
     // Constant-only null NB fit (for ll_0 and rank0) when constant is included
-    let (ll_0, rank0) = if include_constant {
+    let (ll_0, rank0) = if is_free && include_constant {
         let ones = vec![1.0; n];
         let ones = DesignRows::all(&ones, n, 1);
         let (b0_p, ll_pois0) =
@@ -952,10 +979,20 @@ fn exec_nbreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessio
     // Boundary check: if NB did not improve over Poisson, dispersion is at boundary -> 0.
     // Zero the boundary dispersion row/col of V and drop e(rank) by 1 (matching Stata 19.5
     // across OIM, OPG, robust, and cluster; `outreg.rs::p_value` guards zero SE).
-    let at_boundary = fit.derivs.ll <= ll_pois + 1e-10 && fit.b[px] < -12.0;
+    let at_boundary = is_free && fit.derivs.ll <= ll_pois + 1e-10 && fit.b[px] < -12.0;
     if at_boundary {
         fit.b[..px].copy_from_slice(&b_pois[..px]);
         fit.derivs = prob.derivs(&fit.b);
+    }
+    // With constraints it is there if no dispersion at all fits as well.
+    if let Some(r) = &mut restricted
+        && fit.b[px] < -12.0
+    {
+        let none = [&fit.b[..px], &[-35.0]].concat();
+        let ll = fit.derivs.ll;
+        if prob.loglik(&none) >= ll - 1e-10 * ll.abs().max(1.0) {
+            r.hold(px);
+        }
     }
 
     let p = px + 1;
@@ -966,7 +1003,18 @@ fn exec_nbreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessio
         _ => None,
     };
     let scores = prob.scores(&fit.b);
-    let (v_act, rank_act) = if at_boundary {
+    let groups = clusters.as_ref().map(|(ids, g)| (ids.as_slice(), *g));
+    let (v_act, rank_act) = if let Some(r) = &restricted {
+        let v = match &vce {
+            VceSpec::Opg => r.opg_variance(&DesignRows::all(&scores, n, p), &data.w, w_kind)?,
+            _ => r.inverse(&fit.derivs.neg_h)?,
+        };
+        let v = match &vce {
+            VceSpec::Oim | VceSpec::Opg => v,
+            _ => sandwich(&v, p, &scores, &data.w, w_kind, groups, n_eff),
+        };
+        (v, p)
+    } else if at_boundary {
         // Evaluate the boundary px x px Hessian & scores at the exact Poisson limit
         // (alpha = delta = 0, triggered by theta = -35.0 < ln(1e-12)), avoiding O(delta)
         // NB1 score bias (e.g. constant y under dispersion(constant) vce(opg)).
@@ -1011,10 +1059,6 @@ fn exec_nbreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessio
     };
 
     // Assemble full stripes: depvar regressors + /lnalpha (or /lndelta)
-    let aux_name = match disp {
-        NbDispersion::Mean => "lnalpha",
-        NbDispersion::Constant => "lndelta",
-    };
     let k_x = data.expanded.spec.n_cols();
     let is_consonly = include_constant && k_x == 1;
     let k_auto_cns = k_x.saturating_sub(px);
@@ -1145,7 +1189,8 @@ fn exec_nbreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessio
             ("properties", "b V"),
         ],
     );
-    if matches!(vce, VceSpec::Oim | VceSpec::Opg) {
+    // Black-box Stata 19.5: `constraints()` takes this test out, also where no constraint applies
+    if matches!(vce, VceSpec::Oim | VceSpec::Opg) && constraints.is_none() {
         let chi2_c = if at_boundary {
             0.0
         } else {
@@ -1176,7 +1221,7 @@ fn exec_nbreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessio
     }
     put_weight_macros(&mut macros, data.weight.as_ref());
 
-    let res = EstimationResult {
+    let mut res = EstimationResult {
         cmd: "nbreg".to_string(),
         depvar: data.depvar,
         title: "Negative binomial regression".to_string(),
@@ -1196,6 +1241,11 @@ fn exec_nbreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessio
         ml_model: None,
         anova_state: None,
     };
+    if let Some(restricted) = restricted {
+        let is_constant = |j: &usize| include_constant && *j == px - 1;
+        let slopes: Vec<usize> = (0..px).filter(|j| !is_constant(j)).collect();
+        restricted.post(session, &mut res, (&fit.b, &v_act), &slopes);
+    }
     res.publish_owned_with_display(session, level, display)
 }
 
@@ -3255,25 +3305,18 @@ fn tobit_var_hessian_and_scores(
 #[derive(Debug, Clone)]
 enum BoundOpt {
     None,
-    MinOrMax,
     Const(f64),
     Var(String),
 }
 
-fn parse_bound_opt(session: &StataSession, arg: Option<&str>) -> Result<BoundOpt, SessionError> {
-    let Some(raw) = arg else {
-        return Ok(BoundOpt::MinOrMax);
-    };
-    let t = raw.trim();
-    if t.is_empty() {
-        return Ok(BoundOpt::MinOrMax);
-    }
+/// A limit of `truncreg`.
+fn parse_bound_opt(session: &StataSession, t: &str) -> BoundOpt {
     if let Ok(v) = t.parse::<f64>()
         && v.is_finite()
     {
-        return Ok(BoundOpt::Const(v));
+        return BoundOpt::Const(v);
     }
-    Ok(BoundOpt::Var(resolve_single_var(session, t)))
+    BoundOpt::Var(resolve_single_var(session, t))
 }
 
 /// Execute `tobit depvar [indepvars] [if] [in] [weight] [, ll[(#)] ul[(#)] options]`.
@@ -3283,8 +3326,8 @@ pub fn exec_tobit(session: &mut StataSession, rest: &str) -> Result<(), SessionE
 
 fn exec_tobit_inner(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     let (main_raw, opts_raw) = split_options(rest);
-    let mut ll_opt = BoundOpt::None;
-    let mut ul_opt = BoundOpt::None;
+    let mut ll_opt = LimitOption::None;
+    let mut ul_opt = LimitOption::None;
     let mut include_constant = true;
     let mut offset: Option<String> = None;
     let mut vce_builder = VceOptionBuilder::default();
@@ -3296,9 +3339,9 @@ fn exec_tobit_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessio
     for OptionToken { name, arg, .. } in split_option_tokens(opts_raw) {
         let lower = name.to_ascii_lowercase();
         if lower == "ll" {
-            ll_opt = parse_bound_opt(session, arg.as_deref())?;
+            ll_opt.read(session, "ll", arg.as_deref())?;
         } else if lower == "ul" {
-            ul_opt = parse_bound_opt(session, arg.as_deref())?;
+            ul_opt.read(session, "ul", arg.as_deref())?;
         } else if abbrev(&lower, "noconstant", 3) && arg.is_none() {
             include_constant = false;
         } else if abbrev(&lower, "offset", 3) {
@@ -3343,12 +3386,6 @@ fn exec_tobit_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessio
     }
 
     let mut extra_num = Vec::new();
-    if let BoundOpt::Var(ref v) = ll_opt {
-        extra_num.push(v.clone());
-    }
-    if let BoundOpt::Var(ref v) = ul_opt {
-        extra_num.push(v.clone());
-    }
     if let Some(ref v) = offset {
         extra_num.push(v.clone());
     }
@@ -3378,6 +3415,21 @@ fn exec_tobit_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessio
             has_depvar: true,
         },
     )?;
+    // Black-box Stata 19.5: a list like `2.f 3.f` has the base level that it has in `melogit`, but
+    // not with `vce(bootstrap)`, nor under `version 14` and before, where an older `tobit` runs.
+    if !session.in_vce_bootstrap
+        && session.version_num() >= 15.0
+        && let Some(terms) =
+            with_own_bases(session.dataset(), &data.parsed_rhs, &data.expanded.spec)
+    {
+        data.expanded = expand_design_matrix(
+            session.dataset(),
+            &data.sample,
+            &terms,
+            &data.depvar,
+            include_constant,
+        )?;
+    }
 
     let weight_kind = data.weight.as_ref().map(|w| w.kind);
     let vce = resolve_ml_vce(technique.vce(vce_opt, weight_kind), weight_kind)?;
@@ -3400,30 +3452,21 @@ fn exec_tobit_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessio
 
     let (off_vec, offset_macro) = build_offset_vec(session, &data.sample, offset.as_deref(), None)?;
 
-    let (ll_vals, llopt_str): (Option<Vec<f64>>, Option<String>) = match &ll_opt {
-        BoundOpt::None => (None, None),
-        BoundOpt::MinOrMax => {
-            let m = data.y.iter().copied().fold(f64::INFINITY, f64::min);
-            (Some(vec![m; n]), Some(format!("{m}")))
-        }
-        BoundOpt::Const(c) => (Some(vec![*c; n]), Some(format!("{c}"))),
-        BoundOpt::Var(v) => (
-            Some(kept_values(session, v, &data.sample)?),
-            Some(v.clone()),
-        ),
-    };
-    let (ul_vals, ulopt_str): (Option<Vec<f64>>, Option<String>) = match &ul_opt {
-        BoundOpt::None => (None, None),
-        BoundOpt::MinOrMax => {
-            let m = data.y.iter().copied().fold(f64::NEG_INFINITY, f64::max);
-            (Some(vec![m; n]), Some(format!("{m}")))
-        }
-        BoundOpt::Const(c) => (Some(vec![*c; n]), Some(format!("{c}"))),
-        BoundOpt::Var(v) => (
-            Some(kept_values(session, v, &data.sample)?),
-            Some(v.clone()),
-        ),
-    };
+    let limits = CensorLimits::new(session, [&ll_opt, &ul_opt], &data.sample, || {
+        // Black-box: rows without a cluster or an offset are not in the fit, but they count here.
+        let (body, weight) = extract_weight_clause_with_default(main_raw, WeightKind::Analytic)?;
+        let (_, if_expr, in_range) = extract_if_in(&body)?;
+        let mut needed = data.parsed_rhs.referenced_variables();
+        needed.push(data.depvar.clone());
+        let spec = SampleRoleSpec {
+            if_expr,
+            in_range,
+            required_numeric_vars: needed,
+            required_any_type_vars: Vec::new(),
+            weight,
+        };
+        outcome_range(session, &data.depvar, &spec)
+    })?;
 
     let mut kind = vec![CensorKind::Uncensored; n];
     let mut bound = vec![0.0; n];
@@ -3434,23 +3477,21 @@ fn exec_tobit_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessio
     let is_fw = w_kind == Some(WeightKind::Frequency);
     for i in 0..n {
         let wi = if is_fw { data.w[i] } else { 1.0 };
-        if let Some(ref lv) = ll_vals
-            && data.y[i] <= lv[i]
-        {
-            kind[i] = CensorKind::Left;
-            bound[i] = lv[i];
-            n_lc += wi;
-            continue;
+        match limits.side(i, data.y[i]).ok_or_else(infeasible)? {
+            TobitCensor::Uncensored => n_unc += wi,
+            TobitCensor::Left(limit) => {
+                (kind[i], bound[i]) = (CensorKind::Left, limit);
+                n_lc += wi;
+            }
+            TobitCensor::Right(limit) => {
+                (kind[i], bound[i]) = (CensorKind::Right, limit);
+                n_rc += wi;
+            }
         }
-        if let Some(ref uv) = ul_vals
-            && data.y[i] >= uv[i]
-        {
-            kind[i] = CensorKind::Right;
-            bound[i] = uv[i];
-            n_rc += wi;
-            continue;
-        }
-        n_unc += wi;
+    }
+    // Black-box: `metobit` can start where the two limits are the same number, `tobit` cannot.
+    if n_unc == 0.0 && (n_lc == 0.0 || n_rc == 0.0 || limits.meet()) {
+        return Err(infeasible());
     }
 
     let all_rows: Vec<usize> = (0..n).collect();
@@ -3682,12 +3723,7 @@ fn exec_tobit_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessio
         );
     }
 
-    if let Some(s) = llopt_str {
-        macros.insert("llopt".to_string(), s);
-    }
-    if let Some(s) = ulopt_str {
-        macros.insert("ulopt".to_string(), s);
-    }
+    limits.put_macros(&mut macros);
     if let Some(off_m) = offset_macro {
         macros.insert("offset".to_string(), off_m);
     }
@@ -4544,14 +4580,14 @@ fn exec_truncreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Ses
                 .map(str::trim)
                 .filter(|s| !s.is_empty())
                 .ok_or_else(|| SessionError::runtime(198, "option ll() requires an argument"))?;
-            ll_opt = parse_bound_opt(session, Some(a))?;
+            ll_opt = parse_bound_opt(session, a);
         } else if lower == "ul" {
             let a = arg
                 .as_deref()
                 .map(str::trim)
                 .filter(|s| !s.is_empty())
                 .ok_or_else(|| SessionError::runtime(198, "option ul() requires an argument"))?;
-            ul_opt = parse_bound_opt(session, Some(a))?;
+            ul_opt = parse_bound_opt(session, a);
         } else if abbrev(&lower, "noconstant", 3) && arg.is_none() {
             include_constant = false;
         } else if abbrev(&lower, "offset", 3) {
@@ -4651,12 +4687,12 @@ fn exec_truncreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Ses
     let y_all = extract_numeric_vec(session.dataset(), &depvar, base_sample.kept_rows())?;
     let n_bf = base_sample.n_kept();
     let (lo_all, llopt_str) = match &ll_opt {
-        BoundOpt::None | BoundOpt::MinOrMax => (vec![f64::NEG_INFINITY; n_bf], None),
+        BoundOpt::None => (vec![f64::NEG_INFINITY; n_bf], None),
         BoundOpt::Const(c) => (vec![*c; n_bf], Some(format!("{c}"))),
         BoundOpt::Var(v) => (kept_values(session, v, &base_sample)?, Some(v.clone())),
     };
     let (hi_all, ulopt_str) = match &ul_opt {
-        BoundOpt::None | BoundOpt::MinOrMax => (vec![f64::INFINITY; n_bf], None),
+        BoundOpt::None => (vec![f64::INFINITY; n_bf], None),
         BoundOpt::Const(c) => (vec![*c; n_bf], Some(format!("{c}"))),
         BoundOpt::Var(v) => (kept_values(session, v, &base_sample)?, Some(v.clone())),
     };

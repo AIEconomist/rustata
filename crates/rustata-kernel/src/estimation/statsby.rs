@@ -524,6 +524,8 @@ pub fn exec_statsby(
         let hidden = mask_strings(&main);
         let weight = crate::estimation::sample::extract_raw_weight_clause(&hidden).1;
         let weight = weight.unwrap_or_default();
+        let expression = weight.split_once('=').map_or("", |(_, exp)| exp);
+        crate::estimation::sample::refuse_random_weight(expression.trim_end_matches(']'))?;
         let (main, tail) = main.split_at(hidden.find(&weight).unwrap_or(0));
         let (weight, tail) = tail.split_at(weight.len());
         let mut main = format!("{main} {tail}");
@@ -601,6 +603,9 @@ pub fn exec_statsby(
         return Err(SessionError::runtime(2000, "no observations"));
     }
 
+    let mut kept = vec![false; session.dataset().n_obs()];
+    kept_rows.iter().for_each(|&row| kept[row] = true);
+    session.inner_sort_of_kept(&kept, &by_vars);
     let original = session.dataset().clone();
     let by_columns: Vec<_> = by_vars
         .iter()

@@ -1306,7 +1306,7 @@ scalar r4_view_rc = _rc
 
 #[test]
 fn mata_m1_round5_pending_ranges_swap_method_addrof_parity() {
-    // P0-1, P2-1: pin against live StataNow/SE 19.5
+    // Pin against live StataNow/SE 19.5
     // across all 4 (ast, fast) × (ref, opt) modes.
     let script = r##"
 clear all

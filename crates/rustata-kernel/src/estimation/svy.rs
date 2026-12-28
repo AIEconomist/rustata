@@ -24,7 +24,9 @@ use crate::estimation::result::{
     DEFAULT_CONFIDENCE_LEVEL, DisplayOptions, EstimationResult, PredictionLink,
     abbreviated_display_option, parse_level_option,
 };
-use crate::estimation::sample::{SampleIndexMap, WeightKind, extract_weight_clause};
+use crate::estimation::sample::{
+    SampleIndexMap, WeightKind, extract_weight_clause, extract_weight_clause_with_default,
+};
 use crate::runtime::expr::{Expr, eval_expr, parse_expr};
 use crate::session::{MatrixCell, SessionError, StataMatrix, StataScalar, StataSession};
 
@@ -154,27 +156,19 @@ impl SvyDesign {
         if let (Some(wt), Some(we)) = (&self.wtype, &self.wexp) {
             s.push_str(&format!(" [{wt}{we}]"));
         }
-        let mut opts = Vec::new();
-        if let Some(st) = &self.strata1 {
-            opts.push(format!("strata({st})"));
+        s.push_str(", ");
+        let dof = self.dof.map(|dof| dof.to_string());
+        let options = [
+            ("strata", &self.strata1),
+            ("fpc", &self.fpc1),
+            ("dof", &dof),
+        ];
+        for (name, value) in options {
+            if let Some(value) = value {
+                s.push_str(&format!("{name}({value}) "));
+            }
         }
-        if let Some(fp) = &self.fpc1 {
-            opts.push(format!("fpc({fp})"));
-        }
-        if self.vce != "linearized" {
-            opts.push(format!("vce({})", self.vce));
-        }
-        if self.singleunit != "missing" {
-            opts.push(format!("singleunit({})", self.singleunit));
-        }
-        if let Some(d) = self.dof {
-            opts.push(format!("dof({d})"));
-        }
-        if !opts.is_empty() {
-            s.push_str(", ");
-            s.push_str(&opts.join(" "));
-        }
-        s
+        s + &format!("singleunit({}) vce({})", self.singleunit, self.vce)
     }
 
     fn post_r_returns(&self, session: &mut StataSession) {
@@ -182,13 +176,14 @@ impl SvyDesign {
         let r = session.r_returns_mut();
         r.clear();
         r.set_scalar("stages", StataScalar::Float(self.stages as f64));
+        r.set_scalar("stages_wt", StataScalar::Float(0.0));
         if let Some(d) = self.dof {
             r.set_scalar("dof", StataScalar::Float(d));
         }
         r.set_macro("settings", settings);
         r.set_macro("vce", self.vce.clone());
         r.set_macro("singleunit", self.singleunit.clone());
-        if let Some(v) = &self.su1 {
+        if let Some(v) = self.su1.as_ref().filter(|name| *name != "_n") {
             r.set_macro("su1", v.clone());
         }
         if let Some(v) = &self.strata1 {
@@ -211,8 +206,9 @@ impl SvyDesign {
 
 /// Execute `svyset [psu] [weight] [, strata(var) fpc(var) vce(linearized) singleunit(...) clear]`.
 pub fn exec_svyset(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
-    let trimmed = rest.trim();
-    if trimmed.is_empty() {
+    let (main_raw, opts_raw) = split_options(rest.trim());
+    let options = parse_options(opts_raw)?;
+    if main_raw.trim().is_empty() && options.is_empty() {
         if let Some(design) = SvyDesign::load(session) {
             design.post_r_returns(session);
             session.write_output_line(&format!("Sampling design: {}", design.settings_string()));
@@ -227,215 +223,154 @@ pub fn exec_svyset(session: &mut StataSession, rest: &str) -> Result<(), Session
 
     // Multi-stage survey designs (`||`) are not yet implemented; fail closed instead of
     // silently discarding stage 2+ sampling units and FPC corrections.
-    let stage_chunks: Vec<&str> = trimmed.split("||").collect();
-    if stage_chunks.len() > 1 {
+    if rest.contains("||") {
         return Err(SessionError::not_implemented("multi-stage svyset (||)"));
     }
-    let stage1_raw = stage_chunks[0].trim();
-    let (main_raw, opts_raw) = split_options(stage1_raw);
-    let (body_raw, weight_spec) = extract_weight_clause(main_raw)?;
-
-    let mut clear_flag = false;
-    let mut psu_opt: Option<String> = None;
-    let mut saw_psu_opt = false;
-    let mut strata1: Option<String> = None;
-    let mut fpc1: Option<String> = None;
-    let mut vce = "linearized".to_string();
-    let mut singleunit = "missing".to_string();
-    let mut dof: Option<f64> = None;
-
-    for opt in parse_options(opts_raw)? {
-        let lower = opt.name.to_ascii_lowercase();
-        if opt_is(&lower, "clear", 5) && opt.arg.is_none() {
-            clear_flag = true;
-        } else if opt.raw_name == "psu" {
-            if saw_psu_opt {
-                return Err(SessionError::runtime(
-                    198,
-                    "option psu() specified more than once",
-                ));
-            }
-            saw_psu_opt = true;
-            let Some(raw_arg) = opt.arg.as_deref() else {
-                return Err(SessionError::syntax("psu() requires parentheses"));
-            };
-            let arg = raw_arg.trim();
-            if !arg.is_empty() {
-                let vars = resolve_varlist(session.dataset(), arg, false)?;
-                if vars.len() != 1 {
-                    return Err(SessionError::runtime(103, "too many variables in psu()"));
-                }
-                psu_opt = Some(vars[0].clone());
-            }
-        } else if opt_is(&lower, "strata", 3) {
-            let arg = opt
-                .arg
-                .as_deref()
-                .map(str::trim)
-                .filter(|s| !s.is_empty())
-                .ok_or_else(|| SessionError::syntax("strata() requires a variable"))?;
-            let vars = resolve_varlist(session.dataset(), arg, false)?;
-            if vars.len() != 1 {
-                return Err(SessionError::runtime(103, "too many variables in strata()"));
-            }
-            strata1 = Some(vars[0].clone());
-        } else if opt_is(&lower, "fpc", 3) {
-            let arg = opt
-                .arg
-                .as_deref()
-                .map(str::trim)
-                .filter(|s| !s.is_empty())
-                .ok_or_else(|| SessionError::syntax("fpc() requires a variable"))?;
-            let vars = resolve_varlist(session.dataset(), arg, false)?;
-            if vars.len() != 1 {
-                return Err(SessionError::runtime(103, "too many variables in fpc()"));
-            }
-            fpc1 = Some(vars[0].clone());
-        } else if lower == "vce" {
-            let arg = opt.arg.as_deref().unwrap_or("").trim().to_ascii_lowercase();
-            if opt_is(&arg, "linearized", 3) || arg.is_empty() {
-                vce = "linearized".to_string();
-            } else if matches!(
-                arg.as_str(),
-                "brr" | "jackknife" | "jknife" | "bootstrap" | "bs" | "sdr"
-            ) {
-                return Err(SessionError::not_implemented(format!("svyset vce({arg})")));
-            } else {
-                return Err(SessionError::syntax(format!("vce({arg}) not allowed")));
-            }
-        } else if opt_is(&lower, "singleunit", 6) {
-            let arg = opt.arg.as_deref().unwrap_or("").trim().to_ascii_lowercase();
-            singleunit = if opt_is(&arg, "missing", 3) {
-                "missing".to_string()
-            } else if opt_is(&arg, "certainty", 3) {
-                "certainty".to_string()
-            } else if opt_is(&arg, "scaled", 3) {
-                "scaled".to_string()
-            } else if opt_is(&arg, "centered", 3) {
-                "centered".to_string()
-            } else {
-                return Err(SessionError::syntax(format!(
-                    "singleunit({arg}) not allowed"
-                )));
-            };
-        } else if opt_is(&lower, "dof", 3) {
-            let arg = opt.arg.as_deref().unwrap_or("").trim();
-            let val = arg
-                .parse::<f64>()
-                .ok()
-                .filter(|d| d.is_finite() && *d > 0.0)
-                .ok_or_else(|| SessionError::runtime(198, "option dof() incorrectly specified"))?;
-            dof = Some(val);
-        } else if opt_is(&lower, "poststrata", 5)
-            || opt_is(&lower, "postweight", 5)
-            || opt_is(&lower, "weight", 1)
-            || opt_is(&lower, "srsweight", 4)
-            || opt_is(&lower, "brrweight", 4)
-            || opt_is(&lower, "jkrweight", 4)
-            || opt_is(&lower, "bsrweight", 4)
-            || opt_is(&lower, "sdrweight", 4)
-            || opt_is(&lower, "mse", 3)
-            || opt_is(&lower, "fay", 3)
-        {
-            return Err(SessionError::not_implemented(format!(
-                "svyset {}",
-                opt.name
-            )));
-        } else {
-            return Err(SessionError::syntax(format!(
-                "option {} not allowed on svyset",
-                opt.name
-            )));
-        }
+    let (body, weight) = extract_weight_clause_with_default(main_raw, WeightKind::Probability)?;
+    let (psu, condition, range) = extract_if_in(&body)?;
+    if condition.is_some() || range.is_some() {
+        return Err(SessionError::runtime(101, "if and in not allowed"));
     }
 
-    if clear_flag
-        && body_raw.trim().is_empty()
-        && psu_opt.is_none()
-        && weight_spec.is_none()
-        && strata1.is_none()
-        && fpc1.is_none()
-        && dof.is_none()
-    {
+    // Each option can be given once. An empty one is as if it was not given.
+    let mut given: BTreeMap<&str, String> = BTreeMap::new();
+    for opt in options {
+        let known = [
+            ("clear", 5),
+            ("psu", 3),
+            ("strata", 3),
+            ("fpc", 3),
+            ("vce", 3),
+            ("singleunit", 6),
+            ("dof", 3),
+        ];
+        let mut known = known.into_iter();
+        let known = known.find(|(full, least)| opt_is(&opt.raw_name, full, *least));
+        let Some((name, _)) = known.filter(|(name, _)| (*name == "clear") == opt.arg.is_none())
+        else {
+            let later = [
+                ("poststrata", 5),
+                ("postweight", 5),
+                ("weight", 1),
+                ("srsweight", 4),
+                ("brrweight", 4),
+                ("jkrweight", 4),
+                ("bsrweight", 4),
+                ("sdrweight", 4),
+                ("mse", 3),
+                ("fay", 3),
+                ("noclear", 7),
+            ];
+            let mut later = later.into_iter();
+            return Err(
+                match later.any(|(full, least)| opt_is(&opt.raw_name, full, least)) {
+                    true => SessionError::not_implemented(format!("svyset {}", opt.name)),
+                    false => SessionError::option_not_allowed(&opt.name),
+                },
+            );
+        };
+        let arg = opt.arg.unwrap_or_default().trim().to_string();
+        if given.insert(name, arg).is_some() {
+            let text = format!("option {name}() specified more than once");
+            return Err(SessionError::runtime(198, text));
+        }
+    }
+    let psu = psu.trim();
+    if given.len() == 1 && given.contains_key("clear") && psu.is_empty() && weight.is_none() {
         SvyDesign::clear(session);
         let r = session.r_returns_mut();
         r.clear();
         r.set_macro("settings", ", clear".to_string());
         return Ok(());
     }
+    given.retain(|_, arg| !arg.is_empty());
 
-    let psu_raw = body_raw.trim();
-    let su1 = if psu_raw.is_empty() {
-        Some(psu_opt.unwrap_or_else(|| "_n".to_string()))
-    } else if psu_raw == "_n" {
-        if psu_opt.is_some() {
-            return Err(SessionError::runtime(
-                198,
-                "cannot specify both positional PSU and psu() option with different units",
-            ));
+    let one_variable = |names: &str, what: &str| -> Result<String, SessionError> {
+        let mut found = resolve_varlist(session.dataset(), names, false)?;
+        match (found.pop(), found.is_empty()) {
+            (Some(name), true) => Ok(name),
+            _ => {
+                let text = format!("{what} must be one variable");
+                Err(SessionError::runtime(103, text))
+            }
         }
-        Some("_n".to_string())
-    } else {
-        let vars = resolve_varlist(session.dataset(), psu_raw, false)?;
-        if vars.len() != 1 {
-            return Err(SessionError::runtime(103, "too many PSU variables"));
+    };
+    let of_option = |name: &str| given.get(name).map(|arg| one_variable(arg, name));
+    let (strata1, fpc1) = (of_option("strata"), of_option("fpc"));
+    let (strata1, fpc1) = (strata1.transpose()?, fpc1.transpose()?);
+    let is_text = |name: &String| {
+        let var = session.dataset().variable(name);
+        var.is_some_and(|var| !var.storage_type().is_numeric())
+    };
+    if fpc1.as_ref().is_some_and(is_text) {
+        return Err(SessionError::type_mismatch("fpc() must be numeric"));
+    }
+    if let Some(vce) = given.get("vce")
+        && !opt_is(vce, "linearized", 6)
+    {
+        let others = ["brr", "jackknife", "jknife", "bootstrap", "bs", "sdr"];
+        return Err(match others.contains(&&**vce) {
+            true => SessionError::not_implemented(format!("svyset vce({vce})")),
+            false => SessionError::syntax(format!("vce({vce}) not allowed")),
+        });
+    }
+    let singleunit = match given.get("singleunit") {
+        None => "missing",
+        Some(arg) => {
+            let mut kinds = ["missing", "certainty", "scaled", "centered"].into_iter();
+            let kind = kinds.find(|kind| opt_is(arg, kind, 3));
+            kind.ok_or_else(|| SessionError::syntax(format!("singleunit({arg}) not allowed")))?
         }
-        if let Some(ref po) = psu_opt
-            && po != &vars[0]
-        {
-            return Err(SessionError::runtime(
-                198,
-                "cannot specify both positional PSU and a different psu() variable",
-            ));
+    };
+    let dof = match given.get("dof").map(|arg| arg.parse::<f64>()) {
+        None => None,
+        Some(Ok(dof)) if dof.is_finite() && dof > 0.0 => Some(dof),
+        Some(number) => {
+            let rc = if number.is_ok() { 125 } else { 121 };
+            return Err(SessionError::runtime(rc, "dof() must be a number above 0"));
         }
-        Some(vars[0].clone())
     };
 
-    let (wtype, wvar, wexp) = match weight_spec {
-        Some(ws) => {
-            if !matches!(ws.kind, WeightKind::Probability | WeightKind::Importance) {
-                return Err(SessionError::runtime(
-                    101,
-                    format!("{} not allowed in svyset", ws.kind.stata_name()),
-                ));
+    let psu_option = of_option("psu").transpose()?;
+    let psu = match psu {
+        "" => None,
+        "_n" => Some("_n".to_string()),
+        // It reads the name before the `*` and does not expect the rest.
+        _ if psu.contains(['*', '?', '~']) => {
+            resolve_varlist(session.dataset(), psu, false)?;
+            let name = psu.split(['*', '?']).next().unwrap_or_default();
+            if !name.is_empty() {
+                resolve_varlist(session.dataset(), &name.replace('~', "."), false)?;
             }
-            let expr_trim = ws.expr.trim();
-            let resolved = resolve_varlist(session.dataset(), expr_trim, false)?;
-            if resolved.len() != 1 {
-                return Err(SessionError::runtime(
-                    103,
-                    "too many weight variables in svyset",
-                ));
-            }
-            let var_name = resolved[0].clone();
-            if session
-                .dataset()
-                .variable(&var_name)
-                .is_none_or(|v| !v.storage_type().is_numeric())
-            {
-                return Err(SessionError::type_mismatch(format!(
-                    "weight variable {var_name} must be numeric"
-                )));
-            }
-            (
-                Some(ws.kind.stata_name().to_string()),
-                Some(var_name.clone()),
-                Some(format!("= {var_name}")),
-            )
+            let text = "the PSU must be the name of a variable";
+            return Err(SessionError::syntax(text));
         }
-        None => (None, None, None),
+        _ => Some(one_variable(psu, "the PSU")?),
     };
+    if psu.is_some() && psu_option.is_some() && psu != psu_option {
+        return Err(SessionError::runtime(198, "psu() names another variable"));
+    }
+    let (mut wtype, mut wvar) = (None, None);
+    if let Some(weight) = weight {
+        let kind = weight.kind.stata_name();
+        if !["pweight", "iweight"].contains(&kind) {
+            return Err(SessionError::runtime(101, format!("{kind}s not allowed")));
+        }
+        let var = super::survival::weight_variable(session, &weight.expr)?;
+        let var = var.ok_or_else(|| SessionError::syntax("the weight must be a variable"))?;
+        (wtype, wvar) = (Some(kind.to_string()), Some(var));
+    }
 
     let design = SvyDesign {
         stages: 1,
-        su1,
+        su1: Some(psu.or(psu_option).unwrap_or_else(|| "_n".to_string())),
         strata1,
         fpc1,
         wtype,
+        wexp: wvar.as_ref().map(|name| format!("= {name}")),
         wvar,
-        wexp,
-        vce,
-        singleunit,
+        vce: "linearized".to_string(),
+        singleunit: singleunit.to_string(),
         dof,
     };
     design.save(session);
@@ -449,12 +384,19 @@ pub fn exec_svyset(session: &mut StataSession, rest: &str) -> Result<(), Session
 pub(super) struct SvySampleRows {
     /// All rows included in the survey design sample (for strata/PSU/df_r).
     pub(super) rows: Vec<usize>,
+    /// The rows of the strata that are omitted because none of their rows is in the subpopulation.
+    omitted: Vec<usize>,
     /// True when the row belongs to the active subpopulation (all true if no `subpop()`).
     pub(super) in_subpop: Vec<bool>,
     /// Survey weight per row in `rows`.
     weights: Vec<f64>,
     /// The strata and PSUs of the rows.
     units: SvyUnits,
+    /// Whether units without a weight are left out of the sum of squares, but not of the count.
+    skips_unweighted: bool,
+    /// Whether the sample is the whole population: the sampling rate is one in every stratum, also
+    /// in the omitted ones.
+    census: bool,
     /// Optional finite population correction value per row.
     fpcs: Option<Vec<f64>>,
     pub(super) n_strata: usize,
@@ -486,12 +428,13 @@ struct SvyUnits {
 }
 
 impl SvyUnits {
-    /// Takes the numbers of the strata and the PSUs of the rows, in the order of their keys.
-    fn new(strata: &[usize], psus: &[usize]) -> Self {
-        let rows = sorted_by_code(&(0..psus.len()).collect::<Vec<_>>(), psus);
+    /// Takes the numbers of the strata and the PSUs of all rows, in the order of their keys, and the
+    /// rows to be counted in ascending order. The unit of the others is 0.
+    fn new(strata: &[usize], psus: &[usize], counted: &[usize]) -> Self {
+        let rows = sorted_by_code(counted, psus);
         let rows = sorted_by_code(&rows, strata);
         let mut units = Self {
-            of_row: vec![0; rows.len()],
+            of_row: vec![0; psus.len()],
             starts: Vec::new(),
             strata: Vec::new(),
             rows,
@@ -525,8 +468,8 @@ impl SvyUnits {
 /// `rows` by their `codes`. Rows with the same code keep their order.
 fn sorted_by_code(rows: &[usize], codes: &[usize]) -> Vec<usize> {
     let mut next = vec![0; codes.iter().max().map_or(0, |last| last + 1)];
-    for &code in codes {
-        next[code] += 1;
+    for &row in rows {
+        next[codes[row]] += 1;
     }
     let mut start = 0;
     for count in &mut next {
@@ -782,6 +725,9 @@ fn linearized_vce(
             scaled.clear();
             centered.clear();
             for unit in first..units.end.min(first + rows_at_once(m)) {
+                if svy.skips_unweighted && svy.weights[svy.units.rows_of(unit)[0]] == 0.0 {
+                    continue;
+                }
                 total(unit, &mut z);
                 centered.extend(used.iter().map(|&c| z[c] - z_mean[c]));
             }
@@ -953,6 +899,7 @@ fn parse_svy_prefix(session: &StataSession, prefix: &str) -> Result<SvyPrefixOpt
     })
 }
 
+/// The sample of a model. All its rows count as units if there is no PSU variable.
 pub(super) fn build_svy_sample(
     session: &StataSession,
     design: &SvyDesign,
@@ -961,6 +908,22 @@ pub(super) fn build_svy_sample(
     cmd_in: Option<&crate::commands::InRange>,
     required_vars: &[String],
     any_type_vars: &[String],
+) -> Result<SvySampleRows, SessionError> {
+    let names = [required_vars, any_type_vars];
+    svy_sample(session, design, prefix, cmd_if, cmd_in, names, false)
+}
+
+/// The sample of means, totals and shares if `of_means`, or that of a model. Without a PSU variable
+/// a mean counts in each stratum only the rows with a weight. Without strata it counts all, but
+/// those without a weight add nothing to the sum of squares (black-box Stata 19.5).
+fn svy_sample(
+    session: &StataSession,
+    design: &SvyDesign,
+    prefix: &SvyPrefixOpts,
+    cmd_if: Option<&str>,
+    cmd_in: Option<&crate::commands::InRange>,
+    [required_vars, any_type_vars]: [&[String]; 2],
+    of_means: bool,
 ) -> Result<SvySampleRows, SessionError> {
     let n_obs = session.dataset().n_obs();
     for vname in [
@@ -1120,6 +1083,9 @@ pub(super) fn build_svy_sample(
     let (stratum_keys, mut strata) = strata.finish();
     let (_, mut psus) = psus.finish();
     let mut n_strata_omit = 0usize;
+    let mut omitted = Vec::new();
+    let whole = |fpcs: &Vec<f64>| fpcs.iter().all(|x| *x == 1.0);
+    let census = fpcs_vec.as_ref().is_some_and(whole);
     if has_subpop || weights.contains(&0.0) {
         let mut is_active = vec![false; stratum_keys.len()];
         for (&stratum, &sub) in strata.iter().zip(&in_subpop) {
@@ -1131,6 +1097,8 @@ pub(super) fn build_svy_sample(
             for (&row, &stratum) in rows.iter().zip(&strata) {
                 esample[row] = is_active[stratum];
             }
+            let outside = (0..rows.len()).filter(|&i| !is_active[strata[i]]);
+            omitted = outside.map(|i| rows[i]).collect();
             rows = kept.iter().map(|&i| rows[i]).collect();
             in_subpop = kept.iter().map(|&i| in_subpop[i]).collect();
             weights = kept.iter().map(|&i| weights[i]).collect();
@@ -1139,7 +1107,10 @@ pub(super) fn build_svy_sample(
             fpcs_vec = fpcs_vec.map(|fpcs| kept.iter().map(|&i| fpcs[i]).collect());
         }
     }
-    let units = SvyUnits::new(&strata, &psus);
+    let rows_are_units = of_means && psu_name.is_none();
+    let by_weight = rows_are_units && design.strata1.is_some();
+    let counted = (0..rows.len()).filter(|&i| !by_weight || weights[i] > 0.0);
+    let units = SvyUnits::new(&strata, &psus, &counted.collect::<Vec<_>>());
 
     // Validate FPC consistency and bounds within each stratum.
     // Note: `fv == 1.0` is valid in both rate mode (100% sampled certainty unit) and
@@ -1196,9 +1167,12 @@ pub(super) fn build_svy_sample(
 
     Ok(SvySampleRows {
         rows,
+        omitted,
         in_subpop,
         weights,
         units,
+        skips_unweighted: rows_are_units && !by_weight,
+        census,
         fpcs: fpcs_vec,
         n_strata,
         n_strata_omit,
@@ -1341,12 +1315,10 @@ fn populate_common_svy_meta(
         "N_strata".to_string(),
         StataScalar::Float(svy.n_strata as f64),
     );
-    if svy.n_strata_omit > 0 {
-        scalars.insert(
-            "N_strata_omit".to_string(),
-            StataScalar::Float(svy.n_strata_omit as f64),
-        );
-    }
+    let omitted = StataScalar::Float(svy.n_strata_omit as f64);
+    scalars.insert("N_strata_omit".to_string(), omitted);
+    let census = StataScalar::Float(f64::from(u8::from(svy.census)));
+    scalars.insert("census".to_string(), census);
     scalars.insert("N_psu".to_string(), StataScalar::Float(svy.n_psu as f64));
     scalars.insert("N_pop".to_string(), StataScalar::Float(svy.n_pop));
     scalars.insert("df_r".to_string(), StataScalar::Float(df_r));
@@ -1649,15 +1621,9 @@ fn exec_svy_mean_total(
             )));
         }
     }
-    let svy = build_svy_sample(
-        session,
-        design,
-        prefix,
-        if_expr.as_deref(),
-        in_range.as_ref(),
-        &vars,
-        &over_vars,
-    )?;
+    let names = [&*vars, &*over_vars];
+    let (cmd_if, cmd_in) = (if_expr.as_deref(), in_range.as_ref());
+    let svy = svy_sample(session, design, prefix, cmd_if, cmd_in, names, true)?;
 
     // The groups in their order, and the group of each row in the subpopulation.
     let mut over_groups: Vec<Vec<KeyVal>> = vec![Vec::new()];
@@ -1936,37 +1902,40 @@ fn exec_svy_proportion(
             )));
         }
     }
-    let svy = build_svy_sample(
-        session,
-        design,
-        prefix,
-        if_expr.as_deref(),
-        in_range.as_ref(),
-        &vars,
-        &[],
-    )?;
+    let (cmd_if, cmd_in) = (if_expr.as_deref(), in_range.as_ref());
+    let svy = svy_sample(session, design, prefix, cmd_if, cmd_in, [&vars, &[]], true)?;
 
     let sub_at: Vec<usize> = (0..svy.rows.len()).filter(|&i| svy.in_subpop[i]).collect();
     let mut stripes: Vec<(String, String)> = Vec::new();
     // For each variable, the slot of each row in the subpopulation.
     let mut row_slots: Vec<Vec<usize>> = Vec::new();
-    for vname in &vars {
+    let columns = vars.iter().map(|name| session.dataset().variable(name));
+    let columns: Vec<Option<&StataVariable>> = columns.collect();
+    let value = |column: Option<&StataVariable>, row: usize| match column?.data().get_num(row) {
+        Some(StataNum::Finite(x)) => Some(x),
+        _ => None,
+    };
+    // The categories come from all rows of the sample that have a value in each variable, also from
+    // those that do not count. The ones that do come first here.
+    let others = (0..svy.rows.len()).filter(|&i| !svy.in_subpop[i]);
+    let others = others.map(|i| svy.rows[i]).chain(svy.omitted.clone());
+    let others = others.filter(|&row| columns.iter().all(|var| value(*var, row).is_some()));
+    let of_levels = sub_at.iter().map(|&i| svy.rows[i]).chain(others);
+    let of_levels: Vec<usize> = of_levels.collect();
+    for (vname, column) in vars.iter().zip(&columns) {
         let mut levels = KeyCodes::new();
-        let column = session.dataset().variable(vname);
-        for &i in &sub_at {
-            let value = column.and_then(|v| v.data().get_num(svy.rows[i]));
-            if let Some(StataNum::Finite(x)) = value {
-                if (x - x.round()).abs() > 1e-12 || x < 0.0 {
-                    return Err(SessionError::runtime(
-                        452,
-                        format!("{vname} must contain only nonnegative integer values"),
-                    ));
-                }
-                levels.push(&KeyVal::from_f64(x));
+        for x in of_levels.iter().filter_map(|&row| value(*column, row)) {
+            if (x - x.round()).abs() > 1e-12 || x < 0.0 {
+                return Err(SessionError::runtime(
+                    452,
+                    format!("{vname} must contain only nonnegative integer values"),
+                ));
             }
+            levels.push(&KeyVal::from_f64(x));
         }
         let (uniq, codes) = levels.finish();
-        row_slots.push(codes.iter().map(|code| stripes.len() + code).collect());
+        let codes = codes.iter().take(sub_at.len());
+        row_slots.push(codes.map(|code| stripes.len() + code).collect());
         for (ci, kv) in uniq.into_iter().enumerate() {
             let label = match &kv {
                 KeyVal::Num(ord) => {
@@ -2041,7 +2010,14 @@ fn exec_svy_proportion(
 
     let table_stripes = stripes.clone();
     let table_b = b_out.clone();
-    let table_v = v.clone();
+    // Only a share of the whole population is known to have a standard error of zero.
+    let mut table_v = v.clone();
+    for (j, share) in b_out.iter().enumerate() {
+        let at = j * (b_out.len() + 1);
+        if v[at] == 0.0 && !(svy.census && *share != 0.0) {
+            table_v[at] = f64::NAN;
+        }
+    }
     let result = EstimationResult {
         cmd: "proportion".to_string(),
         depvar: String::new(),
@@ -3427,15 +3403,9 @@ fn exec_svy_tabulate(
     }
     let any_type_req: &[String] = if include_missing { &[] } else { &vars };
     let sample = |required: &[String]| {
-        build_svy_sample(
-            session,
-            design,
-            &eff_prefix,
-            if_expr.as_deref(),
-            in_range.as_ref(),
-            required,
-            any_type_req,
-        )
+        let names = [required, any_type_req];
+        let (cmd_if, cmd_in) = (if_expr.as_deref(), in_range.as_ref());
+        svy_sample(session, design, &eff_prefix, cmd_if, cmd_in, names, true)
     };
     let svy = sample(tab_var.as_slice())?;
     // `e(Obs)` and the categories come from all rows with a cell, whatever `subpop()` and `tab()`
@@ -4167,7 +4137,6 @@ fn exec_svy_ordered_inner(
     if macros.get("su1").map(String::as_str) == Some("_n") {
         macros.remove("su1");
     }
-    put(&mut scalars, "N_strata_omit", svy.n_strata_omit as f64);
     put(&mut scalars, "rank", v_rank as f64);
     put(&mut scalars, "ic", fit_z.iterations as f64);
     put(&mut scalars, "k", k_total as f64);
@@ -4682,7 +4651,6 @@ fn exec_svy_mlogit_inner(
     if macros.get("su1").map(String::as_str) == Some("_n") {
         macros.remove("su1");
     }
-    put(&mut scalars, "N_strata_omit", svy.n_strata_omit as f64);
     put(&mut scalars, "rank", v_rank as f64);
     put(&mut scalars, "ic", fit_z.iterations as f64);
     put(&mut scalars, "k", (kx_total * n_eq) as f64);
@@ -4822,15 +4790,18 @@ mod tests {
 
     fn sample(strata: &[usize], psus: &[usize], singleunit: &str) -> SvySampleRows {
         let n = strata.len();
-        let units = SvyUnits::new(strata, psus);
+        let units = SvyUnits::new(strata, psus, &(0..n).collect::<Vec<_>>());
         SvySampleRows {
             rows: (0..n).collect(),
+            omitted: Vec::new(),
             in_subpop: vec![true; n],
             weights: vec![1.0; n],
             n_strata: units.strata.len() - 1,
             n_strata_omit: 0,
             n_psu: units.starts.len() - 1,
             units,
+            skips_unweighted: false,
+            census: false,
             fpcs: None,
             n_pop: n as f64,
             n_sub: n,
@@ -4896,11 +4867,17 @@ mod tests {
     #[test]
     fn units_have_the_order_of_their_keys_and_keep_the_order_of_their_rows() {
         let (strata, psus) = ([5, 0, 5, 0, 5, 0], [1, 9, 0, 2, 1, 9]);
-        let units = SvyUnits::new(&strata, &psus);
+        let units = SvyUnits::new(&strata, &psus, &[0, 1, 2, 3, 4, 5]);
         assert_eq!(units.rows, [3, 1, 5, 2, 0, 4]);
         assert_eq!(units.starts, [0, 1, 3, 4, 6]);
         assert_eq!(units.strata, [0, 2, 4]);
         assert_eq!(units.of_row, [3, 1, 2, 0, 3, 1]);
+        // Without the rows 2 and 3.
+        let units = SvyUnits::new(&strata, &psus, &[0, 1, 4, 5]);
+        assert_eq!(units.rows, [1, 5, 0, 4]);
+        assert_eq!(units.starts, [0, 2, 4]);
+        assert_eq!(units.strata, [0, 1, 2]);
+        assert_eq!(units.of_row, [1, 0, 0, 0, 1, 0]);
     }
 
     #[test]
@@ -4952,7 +4929,7 @@ mod tests {
         let n = 100_000;
         let order: Vec<usize> = (0..n).collect();
         let groups: Vec<Option<usize>> = (0..n).map(|i| (i % 3 > 0).then_some(n - 1 - i)).collect();
-        let units = SvyUnits::new(&vec![0; n], &order);
+        let units = SvyUnits::new(&vec![0; n], &order, &order);
         let cells = SvyCells::new(&units, &groups, n);
         assert_eq!(cells.groups.len(), groups.iter().flatten().count());
         assert_eq!(cells.starts.len(), n + 1);

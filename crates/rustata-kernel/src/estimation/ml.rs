@@ -1463,7 +1463,7 @@ fn parse_nonneg_f64(arg: Option<&str>, name: &str) -> Result<f64, SessionError> 
 
 /// The system of the constraints `cns`, which loses repeated rows. Stata only looks for these where
 /// there are fewer rows than coefficients, and refuses rows that depend on each other, even if they agree.
-fn constraint_system(cns: &mut StataMatrix) -> Result<ConstraintSystem, SessionError> {
+pub(crate) fn constraint_system(cns: &mut StataMatrix) -> Result<ConstraintSystem, SessionError> {
     let k = cns.cols - 1;
     let mut rows: Vec<Vec<f64>> = Vec::new();
     for row in cns.values.chunks(cns.cols) {
@@ -1489,7 +1489,7 @@ fn constraint_system(cns: &mut StataMatrix) -> Result<ConstraintSystem, SessionE
 
 /// The coefficients `tested` that still vary with all others held fixed. Of those that depend on each
 /// other, the ones with the largest variance stay, as with the pivots of Stata's `invsym()`.
-fn free_beside_others(v: &[f64], k: usize, tested: &[usize]) -> Vec<usize> {
+pub(crate) fn free_beside_others(v: &[f64], k: usize, tested: &[usize]) -> Vec<usize> {
     let var = |v: &[f64], j: usize| v[j * (k + 1)];
     let varies = |left: &[f64], j: usize| var(left, j) > (1e-9 * var(v, j)).max(1e-19);
     let fix = |left: &mut [f64], j: usize| {

@@ -1992,7 +1992,7 @@ impl StataNum {
     #[must_use]
     pub fn pow_stata(self, rhs: Self) -> Self {
         match (self, rhs) {
-            (Self::Finite(a), Self::Finite(b)) => Self::from_f64(a.powf(b)),
+            (Self::Finite(a), Self::Finite(b)) => Self::from_f64(rustata_mata::vmath::power(a, b)),
             _ => Self::Missing(StataMissing::Dot),
         }
     }
@@ -3584,6 +3584,25 @@ pub enum StrLValue {
 }
 
 impl StrLValue {
+    /// The value of a text, which is binary if it holds a zero byte.
+    #[must_use]
+    pub fn of_text(text: String) -> Self {
+        if text.as_bytes().contains(&0) {
+            Self::Binary(text.into_bytes())
+        } else {
+            Self::Text(text)
+        }
+    }
+
+    /// The value of the bytes of a text, which is binary with a zero byte or invalid UTF-8.
+    #[must_use]
+    pub fn of_bytes(bytes: &[u8]) -> Self {
+        match std::str::from_utf8(bytes) {
+            Ok(text) => Self::of_text(text.to_string()),
+            Err(_) => Self::Binary(bytes.to_vec()),
+        }
+    }
+
     #[must_use]
     pub fn as_bytes(&self) -> &[u8] {
         match self {
@@ -3948,6 +3967,37 @@ impl ColumnData {
         }
     }
 
+    /// A column for `texts`: `str#` for the longest one, but at least `least` bytes, or `strL` if
+    /// one is too long for that or holds a zero byte, at which a `str#` would end.
+    #[must_use]
+    pub fn of_texts<T: AsRef<[u8]>>(texts: &[T], least: usize) -> Self {
+        let longest = texts.iter().map(|t| t.as_ref().len()).max().unwrap_or(0);
+        let width = longest.max(least).max(1);
+        let fits = width <= usize::from(MAX_FIXED_STR_WIDTH);
+        if fits && !texts.iter().any(|t| t.as_ref().contains(&0)) {
+            return Self::Str(FixedStrColumn::from_bytes_iter(width as u16, texts));
+        }
+        let cells = texts.iter().map(|t| StrLValue::of_bytes(t.as_ref()));
+        Self::StrL(cells.collect())
+    }
+
+    /// This column with every text that holds a zero byte as a binary value, or `None` if there is
+    /// none to change.
+    pub(crate) fn with_binary_texts(&self) -> Option<Self> {
+        let Self::StrL(cells) = self else {
+            return None;
+        };
+        let is_wrong = |c: &StrLValue| matches!(c, StrLValue::Text(s) if s.as_bytes().contains(&0));
+        if !cells.iter().any(is_wrong) {
+            return None;
+        }
+        let right = |c: &StrLValue| match c {
+            StrLValue::Text(s) => StrLValue::of_text(s.clone()),
+            StrLValue::Binary(_) => c.clone(),
+        };
+        Some(Self::StrL(cells.iter().map(right).collect()))
+    }
+
     /// Validate that every cell satisfies Stata's storage bounds and payload invariants:
     /// - Numeric cells are either in exact Stata finite bounds or one of the 27 canonical native
     ///   missing sentinels.
@@ -4059,8 +4109,8 @@ impl ColumnData {
     /// - Numeric -> `byte`/`int`/`long`/`float`/`double` applies exact truncation/rounding and
     ///   overflow-to-missing `.`, preserving all 27 missing codes.
     /// - String -> `str#` truncates at `width` bytes per Stata `str#` byte-width semantics;
-    ///   binary `strL` into `str#` returns `_rc = 109`.
-    /// - Text `strL` containing embedded NUL bytes returns `_rc = 198` (use `StrLValue::Binary`).
+    ///   a `strL` with zero bytes ends at the first one.
+    /// - A text with zero bytes becomes a binary `strL`.
     /// - Mixed numeric/string returns `_rc = 109` (`type mismatch`).
     pub fn set_value(&mut self, row: usize, value: StataValue) -> Result<(), SessionError> {
         if row >= self.len() {
@@ -4099,18 +4149,12 @@ impl ColumnData {
                 col.set_bytes(row, &b);
                 Ok(())
             }
-            (Self::Str(col), StataValue::StrL(StrLValue::Binary(b))) if !b.contains(&0) => {
+            (Self::Str(col), StataValue::StrL(StrLValue::Binary(b))) => {
                 col.set_bytes(row, &b);
                 Ok(())
             }
-            (Self::StrL(col), StataValue::Str(s)) => {
-                if s.as_bytes().contains(&0) {
-                    return Err(SessionError::runtime(
-                        198,
-                        "strL text value cannot contain embedded NUL byte (use StrLValue::Binary)",
-                    ));
-                }
-                col[row] = StrLValue::Text(s);
+            (Self::StrL(col), StataValue::Str(s) | StataValue::StrL(StrLValue::Text(s))) => {
+                col[row] = StrLValue::of_text(s);
                 Ok(())
             }
             (Self::StrL(col), StataValue::StrBytes(b)) => {
@@ -4118,14 +4162,6 @@ impl ColumnData {
                 Ok(())
             }
             (Self::StrL(col), StataValue::StrL(v)) => {
-                if let StrLValue::Text(ref s) = v
-                    && s.as_bytes().contains(&0)
-                {
-                    return Err(SessionError::runtime(
-                        198,
-                        "strL text value cannot contain embedded NUL byte (use StrLValue::Binary)",
-                    ));
-                }
                 col[row] = v;
                 Ok(())
             }

@@ -193,7 +193,7 @@ pub(crate) fn tabstat_stat(
         "iqr" => {
             let mut sorted: Vec<(f64, f64)> = vals.to_vec();
             sorted.sort_by(|a, b| a.0.total_cmp(&b.0));
-            let q = pctile_cuts(&sorted, &[25.0, 75.0], false, kind.is_some());
+            let q = pctile_cuts(&sorted, &[25.0, 75.0], kind.is_some());
             Some(q[1] - q[0])
         }
         _ => name
@@ -202,7 +202,7 @@ pub(crate) fn tabstat_stat(
             .map(|p| {
                 let mut sorted: Vec<(f64, f64)> = vals.to_vec();
                 sorted.sort_by(|a, b| a.0.total_cmp(&b.0));
-                pctile_cuts(&sorted, &[p], false, kind.is_some())[0]
+                pctile_cuts(&sorted, &[p], kind.is_some())[0]
             }),
     }
 }

@@ -40,6 +40,7 @@ pub(crate) mod scratch_pool;
 mod shortcuts;
 #[forbid(unsafe_code)]
 mod simd_kernels;
+pub mod sort_order;
 pub mod stdlib;
 #[forbid(unsafe_code)]
 mod tiny_linalg;

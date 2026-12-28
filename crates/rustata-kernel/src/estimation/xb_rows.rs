@@ -134,7 +134,7 @@ struct Blocks<'a> {
     /// The columns that are not omitted, in order, with their coefficients.
     terms: Vec<(Term, f64)>,
     /// The omitted columns with a prediction rule, and the value that keeps a row.
-    rules: Vec<(Term, f64)>,
+    rules: Vec<(Term, f32)>,
     /// The block in `xb` and `present`, `usize::MAX` before the first.
     block: usize,
     xb: [f64; BLOCK],
@@ -164,7 +164,7 @@ impl<'a> Blocks<'a> {
             if !column.is_omitted {
                 terms.push((term, b));
             } else if apply_rules && column.drops_predicted_obs {
-                rules.push((term, column.perfect_pred_kept_value));
+                rules.push((term, column.perfect_pred_kept_value as f32));
             }
         }
         let level_columns = terms.iter().filter(|(term, _)| !term.levels.is_empty());
@@ -209,7 +209,7 @@ impl<'a> Blocks<'a> {
         for (term, kept) in &self.rules {
             term.write(&self.values, column);
             for (present, x) in present.iter_mut().zip(&*column) {
-                *present &= x == kept;
+                *present &= *x as f32 == *kept;
             }
         }
         for (term, b) in &self.terms {

@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "case_id": "ties_mata",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(after)": {
+        "kind": "float",
+        "value": 593226649.0
+      },
+      "scalar(k1)": {
+        "kind": "float",
+        "value": 298881.0
+      },
+      "scalar(k2)": {
+        "kind": "float",
+        "value": 938110.0
+      },
+      "scalar(k3)": {
+        "kind": "float",
+        "value": 767437.0
+      },
+      "scalar(k4)": {
+        "kind": "float",
+        "value": 38922.0
+      },
+      "scalar(k5)": {
+        "kind": "float",
+        "value": 169650.0
+      },
+      "scalar(k6)": {
+        "kind": "float",
+        "value": 739703.0
+      },
+      "scalar(k7)": {
+        "kind": "float",
+        "value": 980466.0
+      },
+      "scalar(k8)": {
+        "kind": "float",
+        "value": 986115.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: void keep(string scalar name, real matrix p) {\n>     real scalar h, i\n>     h = 0\n>     for (i = 1; i <= rows(p); i++) h = mod(h * 31 + p[i, 1], 1000003)\n>     st_numscalar(name, h)\n> }\n\n: X = mod((1::500) :* 7919, 6), mod((1::500) :* 104729, 4), (1::500)\n\n: keep(\"m1\", order(X, 1))\n\n: keep(\"m2\", order(X, (2, 1)))\n\n: keep(\"m3\", order(X, -1))\n\n: keep(\"m4\", sort(X, (1, -2))[., 3])\n\n: Y = X\n\n: _sort(Y, 2)\n\n: keep(\"m5\", Y[., 3])\n\n: keep(\"m6\", order(X[|1, 1 \\ 5, 3|], 1))\n\n: keep(\"m7\", order(strofreal(X), 1))\n\n: keep(\"m8\", uniqrows(X[., 1]))\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

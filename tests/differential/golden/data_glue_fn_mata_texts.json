@@ -1,0 +1,115 @@
+{
+  "schema_version": 1,
+  "case_id": "data_glue_fn_mata_texts",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(byte_cut)": {
+        "kind": "string",
+        "value": "65,66"
+      },
+      "scalar(byte_missing)": {
+        "kind": "string",
+        "value": "65"
+      },
+      "scalar(byte_negative)": {
+        "kind": "string",
+        "value": "65"
+      },
+      "scalar(byte_none)": {
+        "kind": "string",
+        "value": ""
+      },
+      "scalar(byte_zero)": {
+        "kind": "string",
+        "value": "65,0,255"
+      },
+      "scalar(codes)": {
+        "kind": "string",
+        "value": " 3202 3202 3202 0 3001 3001 0"
+      },
+      "scalar(count_last)": {
+        "kind": "string",
+        "value": "98,98,98"
+      },
+      "scalar(count_past)": {
+        "kind": "string",
+        "value": "97,97,97"
+      },
+      "scalar(format_date)": {
+        "kind": "string",
+        "value": "48,49,106,97,110,50,48,50,48"
+      },
+      "scalar(format_empty)": {
+        "kind": "string",
+        "value": ""
+      },
+      "scalar(format_left)": {
+        "kind": "string",
+        "value": ""
+      },
+      "scalar(format_left_missing)": {
+        "kind": "string",
+        "value": "46,32,32,32,32,32,32,32,32"
+      },
+      "scalar(format_none)": {
+        "kind": "string",
+        "value": ""
+      },
+      "scalar(format_right_missing)": {
+        "kind": "string",
+        "value": "46,98"
+      },
+      "scalar(format_text)": {
+        "kind": "string",
+        "value": ""
+      },
+      "scalar(pattern)": {
+        "kind": "string",
+        "value": "97,98"
+      },
+      "scalar(print_format)": {
+        "kind": "string",
+        "value": "49"
+      },
+      "scalar(print_zero)": {
+        "kind": "string",
+        "value": "120,124,32,32,32,32,32,124,97,98,32,32,124"
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": null,
+      "n_obs": 1,
+      "variables": [
+        {
+          "name": "x",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": null,
+          "display_format": "%9.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            }
+          ]
+        }
+      ],
+      "value_labels": {},
+      "characteristics": [],
+      "sort_keys": [],
+      "unordered_tie_keys": null
+    },
+    "stdout": "------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: string scalar codes(string scalar s) return(strlen(s) ? invtokens(strofreal(ascii(s)), \",\") : \"\")\n\n: void keep(string scalar name, string scalar s) st_strscalar(name, codes(s))\n\n: keep(\"byte_cut\", char((65, 66.9, 255.0001, 67)))\n\n: keep(\"byte_missing\", char((65, ., 66)))\n\n: keep(\"byte_negative\", char((65, -.5, 66)))\n\n: keep(\"byte_zero\", char((65, 0, 255)))\n\n: keep(\"byte_none\", char(J(1, 0, .)))\n\n: keep(\"format_none\", strofreal(1.5, \"%zz\"))\n\n: keep(\"format_text\", strofreal(1.5, \"%9s\"))\n\n: keep(\"format_empty\", strofreal(.a, \"\"))\n\n: keep(\"format_left\", strofreal(., \"-%9.2f\"))\n\n: keep(\"format_left_missing\", strofreal(., \"%-9.2f\"))\n\n: keep(\"format_right_missing\", strofreal(.b, \"%9.2f\"))\n\n: keep(\"format_date\", strofreal(21915, \"%td\" + char(0) + \"x\"))\n\n: keep(\"print_zero\", sprintf(\"%s|%5s|%-4s|\", \"x\" + char(0) + \"y\", char(0) + \"y\", \"ab\" + char(0)))\n\n: keep(\"print_format\", sprintf(\"%g\" + char(0) + \"%g\", 1))\n\n: keep(\"count_past\", subinstr(\"aaa\", \"a\", \"b\", 2147483648))\n\n: keep(\"count_last\", subinstr(\"aaa\", \"a\", \"b\", 2147483647.9))\n\n: keep(\"pattern\", regexr(\"ab\" + char(0) + \"c\", \"(\", \"x\"))\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n  2.     capture mata: x = `e'\n  3.     scalar codes = codes + \" \" + string(_rc)\n  4. }\nNumber of observations (_N) was 0, now 1.\n",
+    "output_files": {},
+    "completed": true
+  }
+}

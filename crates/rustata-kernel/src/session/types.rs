@@ -275,13 +275,13 @@ impl StataScalar {
     }
 
     /// Format scalar the way Stata stores it in a macro (`local x = exp`, `` `=exp' ``,
-    /// `` `r(name)' ``): see [`format_macro_number`].
+    /// `` `r(name)' ``): see [`format_macro_number`]. A text ends at its first zero byte.
     #[must_use]
     pub fn to_macro_string(&self) -> String {
         match self {
             Self::Float(v) => format_macro_number(*v),
             Self::Missing(tag) => tag.as_str().to_string(),
-            Self::String(s) => s.clone(),
+            Self::String(s) => crate::byte_text::text_before_nul(s).to_string(),
         }
     }
 }
@@ -303,6 +303,20 @@ pub fn format_stata_number(v: f64) -> String {
         format!("{normalized:.0}")
     } else {
         format!("{normalized}")
+    }
+}
+
+/// Rounds an exact tie away from zero, as Stata does (black-box). `text` was rounded to the even
+/// digit and `exact` has one digit more, all there are: where the 5 was dropped, the last digit
+/// is even and goes up by one.
+fn tie_away_from_zero(text: &mut String, exact: &str) {
+    let dropped = exact
+        .strip_suffix('5')
+        .map(|kept| kept.trim_end_matches('.'));
+    if dropped == Some(text.as_str())
+        && let Some(last) = text.pop()
+    {
+        text.push(char::from(last as u8 + 1));
     }
 }
 
@@ -336,6 +350,11 @@ pub fn format_macro_number(v: f64) -> String {
             usize::try_from(15 - exponent).unwrap_or(0)
         };
         let mut text = format!("{v:.decimals$}");
+        // Only a multiple of `2^-more` ends within `more` decimals.
+        let more = decimals + 1;
+        if (v * 2f64.powi(more as i32)).fract() == 0.0 {
+            tie_away_from_zero(&mut text, &format!("{v:.more$}"));
+        }
         if text.contains('.') {
             let trimmed_len = text.trim_end_matches('0').trim_end_matches('.').len();
             text.truncate(trimmed_len);
@@ -349,6 +368,13 @@ pub fn format_macro_number(v: f64) -> String {
     }
     let sci = format!("{v:.11e}");
     let (mantissa, exp) = sci.split_once('e').unwrap_or((sci.as_str(), "0"));
+    let mut mantissa = mantissa.to_string();
+    let twelve = format!("{v:.12e}");
+    if let Some((exact, _)) = twelve.split_once('e')
+        && format!("{v:.60e}") == format!("{exact}{:048}e{exp}", 0)
+    {
+        tie_away_from_zero(&mut mantissa, exact);
+    }
     let exp: i32 = exp.parse().unwrap_or(0);
     let sign = if exp < 0 { '-' } else { '+' };
     format!("{mantissa}e{sign}{:02}", exp.abs())

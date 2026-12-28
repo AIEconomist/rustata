@@ -2,11 +2,13 @@ pub mod community_helpers;
 pub mod constraints;
 pub mod data;
 pub mod data_glue;
+pub(crate) mod destring;
 pub mod excel;
 pub mod gis;
 pub mod graphics;
 pub mod gtools;
 pub mod ineqdeco;
+pub mod input;
 pub mod inspect;
 pub mod io;
 pub mod nonparam;
@@ -1292,6 +1294,7 @@ pub fn resolve_varlist(
         return Err(SessionError::syntax("varlist required"));
     }
 
+    use crate::dataset::ts_ops::{is_ts_column_name, may_stand_for};
     let vars = dataset.variables();
     let mut out: Vec<String> = Vec::new();
     let mut seen = vec![false; vars.len()];
@@ -1304,12 +1307,16 @@ pub fn resolve_varlist(
 
     for tok in tokens {
         if tok == "_all" || tok == "*" {
-            for idx in 0..vars.len() {
+            for idx in (0..vars.len()).filter(|&idx| may_stand_for(tok, &vars[idx].name)) {
                 push_idx(idx);
             }
             continue;
         }
         if let Some((start_name, end_name)) = tok.split_once('-') {
+            // Black-box Stata 19.5: no range begins or ends with a lag.
+            if is_ts_column_name(start_name) || is_ts_column_name(end_name) {
+                return Err(SessionError::syntax(format!("{tok} invalid")));
+            }
             let s_idx = abbreviated_variable_index(dataset, start_name)?;
             let e_idx = abbreviated_variable_index(dataset, end_name)?;
             if s_idx <= e_idx {
@@ -1326,7 +1333,7 @@ pub fn resolve_varlist(
         if tok.contains(['*', '?']) && !tok.contains('~') {
             let mut matched = false;
             for (idx, var) in vars.iter().enumerate() {
-                if wildcard_match(tok, &var.name) {
+                if wildcard_match(tok, &var.name) && may_stand_for(tok, &var.name) {
                     push_idx(idx);
                     matched = true;
                 }
@@ -1385,7 +1392,9 @@ pub(crate) fn abbreviated_variable_index(
     let mut found: Option<usize> = None;
     if !name.is_empty() && (tilde || varabbrev_enabled()) {
         for (idx, var) in dataset.variables().iter().enumerate() {
-            if var.name.starts_with(name) || (tilde && wildcard_match(&pattern, &var.name)) {
+            let is_meant =
+                var.name.starts_with(name) || (tilde && wildcard_match(&pattern, &var.name));
+            if is_meant && crate::dataset::ts_ops::may_stand_for(name, &var.name) {
                 if found.is_some() {
                     return Err(SessionError::runtime(
                         111,
@@ -1477,14 +1486,21 @@ pub fn is_valid_stata_varname(name: &str) -> bool {
 #[must_use]
 pub fn is_reserved_stata_name(name: &str) -> bool {
     match name {
-        "_b" | "_coef" | "_cons" | "_n" | "_N" | "_pi" | "_pred" | "_rc" | "byte" | "int"
-        | "long" | "float" | "double" | "strL" | "if" | "in" | "using" | "with" => true,
+        "_b" | "_coef" | "_cons" | "_n" | "_N" | "_pi" | "_pred" | "_rc" | "_uniform" | "byte"
+        | "int" | "long" | "float" | "double" | "strL" | "if" | "in" | "using" | "with" => true,
         _ => name.strip_prefix("str").is_some_and(|digits| {
             !digits.is_empty()
                 && !digits.starts_with('0')
                 && digits.bytes().all(|b| b.is_ascii_digit())
         }),
     }
+}
+
+/// Whether `confirm name` holds for `name`. Black-box Stata 19.5: of the reserved words it takes
+/// `_cons` and those like `str5`.
+pub(crate) fn is_confirmed_name(name: &str) -> bool {
+    let allowed = name == "_cons" || name.starts_with("str") && name != "strL";
+    is_valid_stata_name_syntax(name) && (allowed || !is_reserved_stata_name(name))
 }
 
 /// Whether `name` is a syntactically well-formed Stata name (a letter or underscore, then

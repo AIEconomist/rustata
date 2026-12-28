@@ -18,9 +18,10 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use crate::commands::inspect::{abbreviated_name, fit_cell};
+use statrs::distribution::{Continuous, ContinuousCDF, Normal};
+
 use crate::dataset::{StataNum, StataValue};
-use crate::runtime::expr::{Expr, NumFn};
+use crate::runtime::expr::{AnyNumFn, Expr, NumFn};
 use crate::runtime::str_expr;
 use crate::session::{
     MatrixCell, SessionError, StataMatrix, StataMissing, StataScalar, StataSession,
@@ -45,6 +46,16 @@ pub(super) fn old_function_name(session: &StataSession, name: &str) -> Option<&'
         _ => return None,
     };
     (session.version_num() < 10.0).then_some(present)
+}
+
+/// Whether `name()` of `count` arguments means something else under another `version`: see
+/// [`old_function_name`] and [`distribution`].
+pub(super) fn depends_on_version(name: &str, count: usize) -> bool {
+    match name.to_ascii_lowercase().as_str() {
+        "norm" | "normd" | "normden" => true,
+        "normalden" | "lnnormalden" => count == 2,
+        _ => false,
+    }
 }
 
 /// Evaluate an extended function call not handled by the core expression evaluator.
@@ -90,8 +101,6 @@ pub fn eval_ext_function(
         "string" | "strofreal" => fn_string(&lower, vals),
         "subinstr" => fn_subinstr(vals),
         "word" => fn_word(vals),
-        "char" => fn_char(vals),
-        "uchar" => fn_uchar(vals),
         "wordcount" => fn_wordcount(vals),
         "strltrim" | "ltrim" => fn_trim_side(&lower, vals, true),
         "strrtrim" | "rtrim" => fn_trim_side(&lower, vals, false),
@@ -121,12 +130,13 @@ pub fn eval_ext_function(
             ))))
         }
         "_result" => fn_legacy_result(session, vals),
-        "abbrev" => fn_abbrev(vals),
-        "strreverse" | "ustrreverse" | "reverse" => fn_strreverse(&lower, vals),
+        "char" | "uchar" | "abbrev" | "strreverse" | "ustrreverse" | "reverse" => {
+            str_expr::made(&lower, vals)
+        }
         "normal" | "normprob" | "invnormal" | "invnorm" | "normalden" | "lnnormalden"
         | "lnnormal" | "ttail" | "tprob" | "invttail" | "invt" | "t" | "f" | "fden" | "ftail"
         | "fprob" | "invf" | "invftail" | "chi2" | "chi2tail" | "chiprob" | "invchi2"
-        | "invchi2tail" | "invchi" | "comb" | "binormal" | "binorm" => {
+        | "invchi2tail" | "invchi" | "binormal" | "binorm" => {
             fn_distribution(&lower, vals, session.version_num())
         }
         "tin" | "twithin" => fn_tin_twithin(session, &lower, vals, row),
@@ -135,11 +145,13 @@ pub fn eval_ext_function(
         | "minfloat" | "maxdouble" | "mindouble" | "epsdouble" | "epsfloat" | "smallestdouble" => {
             fn_limit(&lower, vals)
         }
-        _ => crate::expr::eval_fn_pack(session, name, &lower, vals).unwrap_or_else(|| {
-            Err(SessionError::not_implemented(format!(
-                "function {name}() (not implemented in {STUB_MODULE}::eval_ext_function)"
-            )))
-        }),
+        _ => (crate::expr::eval_fn_pack(session, name, &lower, vals))
+            .or_else(|| fn_table(name, vals))
+            .unwrap_or_else(|| {
+                Err(SessionError::not_implemented(format!(
+                    "function {name}() (not implemented in {STUB_MODULE}::eval_ext_function)"
+                )))
+            }),
     }
 }
 
@@ -188,11 +200,6 @@ fn num_value(x: f64) -> StataValue {
 
 fn sysmiss() -> StataValue {
     StataValue::Numeric(StataNum::Missing(StataMissing::Dot))
-}
-
-/// Truncated integer value of a finite numeric argument, `None` for missing.
-fn trunc_arg(val: &StataValue) -> Result<Option<i64>, SessionError> {
-    Ok(str_expr::whole_number(val.as_num()?))
 }
 
 // ===========================================================================
@@ -815,25 +822,6 @@ fn fn_matrix_mreldif(
 // String and conversion functions
 // ===========================================================================
 
-/// `char(n)`: the single byte `n` (1..=255); anything else is `""`.
-fn fn_char(vals: &[StataValue]) -> Result<StataValue, SessionError> {
-    check_arity("char", vals, 1, 1)?;
-    Ok(match trunc_arg(&vals[0])? {
-        Some(n) if (1..=255).contains(&n) => str_value(vec![n as u8]),
-        _ => StataValue::Str(String::new()),
-    })
-}
-
-/// `uchar(n)`: the Unicode character with code point `n`; invalid code points give `""`.
-fn fn_uchar(vals: &[StataValue]) -> Result<StataValue, SessionError> {
-    check_arity("uchar", vals, 1, 1)?;
-    let ch = trunc_arg(&vals[0])?
-        .and_then(|n| u32::try_from(n).ok())
-        .filter(|n| *n > 0)
-        .and_then(char::from_u32);
-    Ok(StataValue::Str(ch.map(String::from).unwrap_or_default()))
-}
-
 fn fn_real(vals: &[StataValue]) -> Result<StataValue, SessionError> {
     check_arity("real", vals, 1, 1)?;
     let bytes = str_arg(&vals[0])?;
@@ -946,34 +934,37 @@ fn hex_nibble(b: u8) -> u64 {
 /// missing `.`.
 #[must_use]
 pub fn parse_stata_real(bytes: &[u8]) -> StataNum {
+    stata_number(bytes).unwrap_or(StataNum::Missing(StataMissing::Dot))
+}
+
+/// [`parse_stata_real`], but `None` for a text that is neither a number nor a missing value.
+pub(crate) fn stata_number(bytes: &[u8]) -> Option<StataNum> {
     // Up to 15 digits are a whole number that a double holds exactly.
     if (1..=15).contains(&bytes.len()) && bytes.iter().all(u8::is_ascii_digit) {
         let digits = bytes.iter().map(|b| u64::from(b - b'0'));
-        return StataNum::Finite(digits.fold(0, |number, digit| number * 10 + digit) as f64);
+        let number = digits.fold(0, |number, digit| number * 10 + digit);
+        return Some(StataNum::Finite(number as f64));
     }
-    let text = String::from_utf8_lossy(bytes);
+    let text = String::from_utf8_lossy(&bytes[str_expr::before_nul(bytes)]);
     let t = text.trim_matches(' ');
     if t.starts_with('.')
         && t.len() <= 2
         && let Some(tag) = StataMissing::parse_tag(t)
     {
-        return StataNum::Missing(tag);
+        return Some(StataNum::Missing(tag));
     }
     if let Some(hex_val) = parse_stata_hex_float(t, true) {
-        return hex_val;
+        return Some(hex_val);
     }
     if !is_stata_real_literal(t) {
-        return StataNum::Missing(StataMissing::Dot);
+        return None;
     }
     let normalized = if t.contains(['d', 'D']) {
         Cow::Owned(t.replace(['d', 'D'], "e"))
     } else {
         Cow::Borrowed(t)
     };
-    match normalized.parse::<f64>() {
-        Ok(v) => StataNum::from_f64(v),
-        Err(_) => StataNum::Missing(StataMissing::Dot),
-    }
+    normalized.parse::<f64>().ok().map(StataNum::from_f64)
 }
 
 fn is_stata_real_literal(t: &str) -> bool {
@@ -1022,7 +1013,8 @@ fn fn_string(name: &str, vals: &[StataValue]) -> Result<StataValue, SessionError
     } else {
         "%9.0g".to_string()
     };
-    let out = format_display(x, &fmt).unwrap_or_default();
+    let fmt = crate::byte_text::text_before_nul(&fmt);
+    let out = format_display(x, fmt).unwrap_or_default();
     Ok(StataValue::Str(out))
 }
 
@@ -1207,6 +1199,38 @@ pub(crate) fn function_of_dates(lower: &str) -> Option<(usize, NumFn)> {
     Some((1, of_one))
 }
 
+/// `name()` of `count` numbers, for the functions that need nothing else: no text, no random draw
+/// and nothing of the session but its `version`. `None` leaves the call to the row evaluator, which
+/// calls the same functions and reports the errors.
+pub(crate) fn function_of_numbers(
+    name: &str,
+    lower: &str,
+    count: usize,
+    version: f64,
+) -> Option<AnyNumFn> {
+    // These are case-sensitive, see `eval_ext_function()`.
+    match (name, count) {
+        ("comb", 2) => return distribution(name, count, version),
+        ("autocode", 4) => return Some(AnyNumFn::Any(autocode)),
+        ("hypergeometric", 4) => return Some(AnyNumFn::Finite(|x, _| hypergeometric(x, true))),
+        ("hypergeometricp", 4) => return Some(AnyNumFn::Finite(|x, _| hypergeometric(x, false))),
+        _ => {}
+    }
+    match (lower, count) {
+        ("float", 1) => Some(AnyNumFn::Any(float)),
+        ("reldif", 2) => Some(AnyNumFn::Any(crate::expr::reldif)),
+        ("irecode", 2..) => Some(AnyNumFn::Any(crate::expr::irecode)),
+        ("recode", 3..) => Some(AnyNumFn::Any(crate::expr::recode)),
+        ("chop", 2) => Some(AnyNumFn::Any(crate::expr::chop)),
+        ("atan2", 2) => Some(AnyNumFn::Finite(|x, _| Some(x[0].atan2(x[1])))),
+        ("comb", _) => None,
+        _ => distribution(lower, count, version).or_else(|| {
+            let (numbers, value) = crate::expr::function_of_dates(name, lower)?;
+            (numbers == count).then_some(AnyNumFn::Finite(value))
+        }),
+    }
+}
+
 /// Evaluate a function of [`function_of_dates`].
 fn fn_date_value(name: &str, vals: &[StataValue]) -> Result<StataValue, SessionError> {
     let Some((count, value)) = function_of_dates(name) else {
@@ -1225,15 +1249,19 @@ fn fn_date_value(name: &str, vals: &[StataValue]) -> Result<StataValue, SessionE
 
 fn fn_float(vals: &[StataValue]) -> Result<StataValue, SessionError> {
     check_arity("float", vals, 1, 1)?;
-    let v = match vals[0].as_num()? {
-        StataNum::Finite(v) => v,
-        StataNum::Missing(m) => return Ok(StataValue::Numeric(StataNum::Missing(m))),
+    Ok(StataValue::Numeric(float(&[vals[0].as_num()?])))
+}
+
+/// `float(x)`: `x` rounded to a `float`.
+fn float(x: &[StataNum]) -> StataNum {
+    let StataNum::Finite(v) = x[0] else {
+        return x[0];
     };
     let f = v as f32;
     if !f.is_finite() || f.abs() > crate::dataset::MAX_STATA_FLOAT {
-        return Ok(sysmiss());
+        return StataNum::Missing(StataMissing::Dot);
     }
-    Ok(num_value(f64::from(f)))
+    StataNum::from_f64(f64::from(f))
 }
 
 fn parse_ym_pair(
@@ -1242,6 +1270,10 @@ fn parse_ym_pair(
     topyear: Option<i64>,
     is_quarterly: bool,
 ) -> Option<(i64, i64)> {
+    let (s, mask) = (
+        &s[str_expr::before_nul(s)],
+        &mask[str_expr::before_nul(mask)],
+    );
     let text = std::str::from_utf8(s).ok()?.trim();
     let mstr = std::str::from_utf8(mask).ok()?.trim().to_ascii_uppercase();
     if text.is_empty() || mstr.is_empty() {
@@ -1603,6 +1635,24 @@ impl RowCaptureState {
         }
         self.last_row = Some(row);
     }
+
+    /// Give each row `to` the captures that row `from` has now, for the `(from, to)` of `moves`.
+    fn move_rows(&mut self, moves: impl Iterator<Item = (usize, usize)>) {
+        let slots: Vec<(usize, RowCapSlot)> = moves
+            .map(|(from, to)| (to, self.slot_at(from)))
+            .filter(|(_, slot)| !matches!(slot, RowCapSlot::Unset))
+            .collect();
+        self.dense.clear();
+        self.sparse.clear();
+        self.base_row = Some(0);
+        let mut end = 0;
+        for (row, slot) in slots {
+            self.store_slot(row, slot);
+            end = end.max(row + 1);
+        }
+        // The order of the rows says nothing now about which of them came last: all are done.
+        self.last_row = Some(end);
+    }
 }
 
 type RegexCacheKey = (bool, bool, String);
@@ -1839,6 +1889,21 @@ fn record_row_captures(session: &StataSession, row: Option<usize>, captures: &[O
     });
 }
 
+/// Move the captures that the current command recorded with the rows of the data: `moves` gives the
+/// old and the new place of each row.
+pub(crate) fn move_row_captures(
+    session: &StataSession,
+    moves: impl Iterator<Item = (usize, usize)>,
+) {
+    ROW_CAPTURES.with(|cell| {
+        let mut state = cell.borrow_mut();
+        state.sync_command(session);
+        if state.last_row.is_some() {
+            state.move_rows(moves);
+        }
+    });
+}
+
 /// Look up capture group `idx` for `row` if the current command already recorded a later row.
 /// Returns `None` when no row-scoped record applies (caller falls back to session's last match),
 /// `Some(None)` when the row was recorded as non-matching or `idx` was unmatched/out-of-bounds,
@@ -1974,6 +2039,7 @@ fn fn_regexs(
 fn fn_regexr(vals: &[StataValue]) -> Result<StataValue, SessionError> {
     check_arity("regexr", vals, 3, 3)?;
     let subject = str_arg(&vals[0])?;
+    let subject = &subject[str_expr::before_nul(subject)];
     let pattern = String::from_utf8_lossy(str_arg(&vals[1])?);
     let replacement = str_arg(&vals[2])?;
     let Some(compiled) = lookup_or_compile_regex(&pattern, false, false)? else {
@@ -1982,8 +2048,9 @@ fn fn_regexr(vals: &[StataValue]) -> Result<StataValue, SessionError> {
     let CompiledRegex::Bytes { re, .. } = compiled.as_ref() else {
         return Ok(str_value(subject.to_vec()));
     };
+    // A zero byte in the replacement ends the result, too.
     let out = re.replacen(subject, 1, regex::bytes::NoExpand(replacement));
-    Ok(str_value(out.into_owned()))
+    Ok(str_value(out[str_expr::before_nul(&out)].to_vec()))
 }
 
 /// Translate an ICU-style replacement (`$n`, `\$`, `\\`) into `regex` crate syntax.
@@ -2039,51 +2106,6 @@ fn fn_ustrregexrf(vals: &[StataValue]) -> Result<StataValue, SessionError> {
 }
 
 // ===========================================================================
-// abbrev()
-// ===========================================================================
-
-/// `abbrev(s, n)`: the first 32 characters of `s` as a name in `n` columns (at least 5), see
-/// `abbreviated_name()`. What stands before the first `.` (`L2.`, `1b.`) is cut to end in `..`
-/// above 20 characters, and above `n - 5` unless all fits; `n` is then at least 7, or it is 8.
-/// A missing `n` keeps `s` whole.
-fn fn_abbrev(vals: &[StataValue]) -> Result<StataValue, SessionError> {
-    check_arity("abbrev", vals, 2, 2)?;
-    let s = str_arg(&vals[0])?;
-    let StataNum::Finite(n) = vals[1].as_num()? else {
-        return Ok(str_value(s.to_vec()));
-    };
-    let n = n.round().max(0.0) as usize;
-    let text = lossy(s);
-    let text = text.trim_matches(' ');
-    let (prefix, name) = text.split_at(text.find('.').map_or(0, |dot| dot + 1));
-    let name = name.char_indices().nth(32).map_or(name, |c| &name[..c.0]);
-    if prefix.len() <= 1 {
-        return Ok(StataValue::Str(abbreviated_name(name, n.min(32))));
-    }
-    let n = if n < 7 { 8 } else { n };
-    let prefix = fit_cell(prefix, 20, true);
-    let whole = format!("{}{name}", prefix.trim_end());
-    if abbreviated_name(&whole, n.max(8)) == whole {
-        return Ok(StataValue::Str(whole));
-    }
-    let prefix = fit_cell(prefix.trim_end(), (n - 5).clamp(3, 20), true);
-    let prefix = prefix.trim_end();
-    let left = n.saturating_sub(prefix.chars().count());
-    let name = abbreviated_name(name, left.min(32));
-    Ok(StataValue::Str(format!("{prefix}{name}")))
-}
-
-/// `strreverse(s)` (once `reverse()`) reverses the bytes of `s`, `ustrreverse(s)` its characters.
-fn fn_strreverse(name: &str, vals: &[StataValue]) -> Result<StataValue, SessionError> {
-    check_arity(name, vals, 1, 1)?;
-    let s = str_arg(&vals[0])?;
-    Ok(match name {
-        "ustrreverse" => StataValue::Str(lossy(s).chars().rev().collect()),
-        _ => str_value(s.iter().rev().copied().collect()),
-    })
-}
-
-// ===========================================================================
 // Legacy `_result(#)`
 // ===========================================================================
 
@@ -2124,12 +2146,17 @@ fn fn_legacy_result(
 /// `maxfloat()`, `epsdouble()`, `smallestdouble()`, ...: the zero-argument storage-type limit
 /// functions.
 fn fn_limit(name: &str, vals: &[StataValue]) -> Result<StataValue, SessionError> {
+    check_arity(name, vals, 0, 0)?;
+    Ok(limit(name).map_or_else(sysmiss, num_value))
+}
+
+/// The value of `maxbyte()`, `epsdouble()` and the other limits of the storage types.
+pub(super) fn limit(name: &str) -> Option<f64> {
     use crate::dataset::{
         MAX_STATA_BYTE, MAX_STATA_DOUBLE, MAX_STATA_FLOAT, MAX_STATA_INT, MAX_STATA_LONG,
         MIN_STATA_BYTE, MIN_STATA_DOUBLE, MIN_STATA_FLOAT, MIN_STATA_INT, MIN_STATA_LONG,
     };
-    check_arity(name, vals, 0, 0)?;
-    let v = match name {
+    Some(match name {
         "maxbyte" => f64::from(MAX_STATA_BYTE),
         "minbyte" => f64::from(MIN_STATA_BYTE),
         "maxint" => f64::from(MAX_STATA_INT),
@@ -2142,9 +2169,9 @@ fn fn_limit(name: &str, vals: &[StataValue]) -> Result<StataValue, SessionError>
         "mindouble" => MIN_STATA_DOUBLE,
         "epsdouble" => f64::EPSILON,
         "epsfloat" => f64::from(f32::EPSILON),
-        _ => f64::MIN_POSITIVE,
-    };
-    Ok(num_value(v))
+        "smallestdouble" => f64::MIN_POSITIVE,
+        _ => return None,
+    })
 }
 
 // ===========================================================================
@@ -2156,14 +2183,23 @@ fn open_unit(p: f64) -> bool {
     p.is_finite() && p > 0.0 && p < 1.0
 }
 
+fn std_normal() -> Normal {
+    Normal::new(0.0, 1.0).expect("standard normal")
+}
+
+fn df_ok(df: f64) -> bool {
+    df.is_finite() && df > 0.0
+}
+
+fn half_ln_2pi() -> f64 {
+    0.5 * std::f64::consts::TAU.ln()
+}
+
 /// `normal(z)`, `invnormal(p)`, `normalden(z)`, `t(df, t)`, `ttail(df, t)`, `invttail(df, p)`,
 /// `Ftail(df1, df2, f)`, `chi2(df, x)`, `chi2tail(df, x)`. Every function is total: a missing
 /// argument, a degrees of freedom `<= 0`, or a probability outside `(0, 1)` yields missing
 /// without calling into `statrs` (whose CDFs panic outside their domain).
 fn fn_distribution(name: &str, vals: &[StataValue], ver: f64) -> Result<StataValue, SessionError> {
-    use statrs::distribution::{
-        ChiSquared, Continuous, ContinuousCDF, FisherSnedecor, Normal, StudentsT,
-    };
     let (min_arity, max_arity) = match name {
         "normal" | "normprob" | "invnormal" | "invnorm" | "lnnormal" => (1, 1),
         "normalden" | "lnnormalden" => (1, 3),
@@ -2171,31 +2207,48 @@ fn fn_distribution(name: &str, vals: &[StataValue], ver: f64) -> Result<StataVal
         _ => (2, 2),
     };
     check_arity(name, vals, min_arity, max_arity)?;
-    let mut args = [0.0_f64; 3];
+    let mut args = [StataNum::Missing(StataMissing::Dot); 3];
+    let sees_missing = name == "normalden" && vals.len() == 2;
     for (i, (slot, val)) in args.iter_mut().zip(vals).enumerate() {
-        match val.as_num()? {
-            StataNum::Finite(v) => *slot = v,
-            // Black-box Stata: the density `normalden(., s)` is 0.
-            _ if name == "normalden" && vals.len() == 2 && i == 0 => *slot = f64::INFINITY,
-            StataNum::Missing(_) => return Ok(sysmiss()),
+        *slot = val.as_num()?;
+        if matches!(slot, StataNum::Missing(_)) && !(sees_missing && i == 0) {
+            return Ok(sysmiss());
         }
     }
-    // `normalden(z, s)` was `normalden(z) / s` below version 13.
-    let scale = if ver < 13.0 { 1.0 } else { args[1] };
-    let df_ok = |df: f64| df.is_finite() && df > 0.0;
-    let std_normal = || Normal::new(0.0, 1.0).expect("standard normal");
-    let student = |df: f64| {
-        df_ok(df)
-            .then(|| StudentsT::new(0.0, 1.0, df).ok())
-            .flatten()
+    Ok(
+        distribution(name, vals.len(), ver).map_or_else(sysmiss, |value| {
+            StataValue::Numeric(value.of(&args[..vals.len()]))
+        }),
+    )
+}
+
+/// The functions of [`fn_distribution`] for `count` arguments. Below version 13 the density
+/// `normalden(z, s)` was `normalden(z) / s`.
+fn distribution(name: &str, count: usize, version: f64) -> Option<AnyNumFn> {
+    use rustata_mata::stdlib::{Numeric, numeric_function};
+    let shared = match name {
+        "t" | "ttail" | "chi2" | "chi2tail" | "chiprob" | "comb" => name,
+        "f" => "F",
+        "fden" => "Fden",
+        "ftail" | "fprob" => "Ftail",
+        _ => "",
     };
-    let half_ln_2pi = 0.5 * std::f64::consts::TAU.ln();
-    let value = match name {
-        "normal" | "normprob" => Some(std_normal().cdf(args[0])),
-        "invnormal" | "invnorm" => open_unit(args[0]).then(|| std_normal().inverse_cdf(args[0])),
-        "lnnormal" => {
-            let z = args[0];
-            if z > -30.0 {
+    match numeric_function(shared, count) {
+        Some(Numeric::Two(value)) => return Some(AnyNumFn::Two(value)),
+        Some(Numeric::Three(value)) => return Some(AnyNumFn::Three(value)),
+        _ => {}
+    }
+    let old_density = version < 13.0;
+    let value: NumFn = match (name, count) {
+        ("normal" | "normprob", 1) => |x, _| Some(std_normal().cdf(x[0])),
+        ("invnormal" | "invnorm", 1) => {
+            |x, _| open_unit(x[0]).then(|| std_normal().inverse_cdf(x[0]))
+        }
+        ("lnnormal", 1) => |x, _| {
+            let z = x[0];
+            if z > 1.0 {
+                Some((-std_normal().cdf(-z)).ln_1p())
+            } else if z > -30.0 {
                 let p = std_normal().cdf(z);
                 (p > 0.0).then(|| p.ln())
             } else {
@@ -2204,165 +2257,162 @@ fn fn_distribution(name: &str, vals: &[StataValue], ver: f64) -> Result<StataVal
                 let inv_z2 = 1.0 / (z * z);
                 let series =
                     1.0 - inv_z2 * (1.0 - inv_z2 * (3.0 - inv_z2 * (15.0 - 105.0 * inv_z2)));
-                Some(-0.5 * z * z - half_ln_2pi - (-z).ln() + series.ln())
+                Some(-0.5 * z * z - half_ln_2pi() - (-z).ln() + series.ln())
             }
-        }
-        "normalden" => match vals.len() {
-            1 => Some(std_normal().pdf(args[0])),
-            2 => (args[1] > 0.0).then(|| std_normal().pdf(args[0] / scale) / args[1]),
-            3 => (args[2] > 0.0).then(|| std_normal().pdf((args[0] - args[1]) / args[2]) / args[2]),
-            _ => None,
         },
-        "lnnormalden" => match vals.len() {
-            1 => Some(-half_ln_2pi - 0.5 * args[0] * args[0]),
-            2 => (args[1] > 0.0).then(|| {
-                let z = args[0] / scale;
-                -half_ln_2pi - args[1].ln() - 0.5 * z * z
-            }),
-            3 => (args[2] > 0.0).then(|| {
-                let z = (args[0] - args[1]) / args[2];
-                -half_ln_2pi - args[2].ln() - 0.5 * z * z
-            }),
-            _ => None,
+        ("normalden", 1) => |x, _| Some(std_normal().pdf(x[0])),
+        ("normalden", 2) if old_density => {
+            return Some(AnyNumFn::Any(|x| scaled_density(x, false)));
+        }
+        ("normalden", 2) => return Some(AnyNumFn::Any(|x| scaled_density(x, true))),
+        ("normalden", 3) => {
+            |x, _| (x[2] > 0.0).then(|| std_normal().pdf((x[0] - x[1]) / x[2]) / x[2])
+        }
+        ("lnnormalden", 1) => |x, _| Some(-half_ln_2pi() - 0.5 * x[0] * x[0]),
+        ("lnnormalden", 2) if old_density => {
+            |x, _| (x[1] > 0.0).then(|| -half_ln_2pi() - x[1].ln() - 0.5 * x[0] * x[0])
+        }
+        ("lnnormalden", 2) => |x, _| {
+            (x[1] > 0.0).then(|| {
+                let z = x[0] / x[1];
+                -half_ln_2pi() - x[1].ln() - 0.5 * z * z
+            })
+        },
+        ("lnnormalden", 3) => |x, _| {
+            (x[2] > 0.0).then(|| {
+                let z = (x[0] - x[1]) / x[2];
+                -half_ln_2pi() - x[2].ln() - 0.5 * z * z
+            })
         },
         // Not `bvn_cdf`: it takes a correlation within 1e-15 of 1 as 1, and the probability moves
         // by up to 7e-9 there.
-        "binormal" | "binorm" => {
-            rustata_mata::MataReal::binormal(args[0], args[1], args[2]).value()
+        ("binormal" | "binorm", 3) => {
+            |x, _| rustata_mata::MataReal::binormal(x[0], x[1], x[2]).value()
         }
-        "t" => student(args[0]).map(|d| d.cdf(args[1])),
-        "ttail" => student(args[0]).map(|d| d.sf(args[1])),
-        "tprob" => student(args[0]).map(|d| 2.0 * d.sf(args[1].abs())),
-        "invttail" => (df_ok(args[0]) && open_unit(args[1]))
-            .then(|| inv_t_tail_safe(args[0], args[1]))
-            .flatten(),
-        "invt" => (df_ok(args[0]) && open_unit(args[1]))
-            .then(|| {
-                let (df, p) = (args[0], args[1]);
-                if p <= 0.5 {
-                    inv_t_tail_safe(df, p).map(|v| -v)
-                } else {
-                    inv_t_tail_safe(df, 1.0 - p)
-                }
-            })
-            .flatten(),
-        "f" => (df_ok(args[0]) && df_ok(args[1]))
-            .then(|| {
-                if args[2] <= 0.0 {
-                    Some(0.0)
-                } else {
-                    FisherSnedecor::new(args[0], args[1])
-                        .ok()
-                        .map(|d| d.cdf(args[2]))
-                }
-            })
-            .flatten(),
-        "fden" => (df_ok(args[0]) && df_ok(args[1]))
-            .then(|| {
-                let (d1, d2, x) = (args[0], args[1], args[2]);
-                if x < 0.0 {
-                    Some(0.0)
-                } else if x == 0.0 {
-                    if (d1 - 2.0).abs() == 0.0 {
-                        Some(1.0)
-                    } else if d1 > 2.0 {
-                        Some(0.0)
-                    } else {
-                        None
-                    }
-                } else {
-                    // Log-domain F density using cancellation-free `ln_beta_safe`.
-                    let a = d1 * 0.5;
-                    let b = d2 * 0.5;
-                    let log_pdf = -ln_beta_safe(a, b) + a * (d1 / d2).ln() + (a - 1.0) * x.ln()
-                        - (a + b) * ((d1 / d2) * x).ln_1p();
-                    let val = log_pdf.exp();
-                    val.is_finite().then_some(val)
-                }
-            })
-            .flatten(),
-        "ftail" | "fprob" => (df_ok(args[0]) && df_ok(args[1]) && args[2] >= 0.0)
-            .then(|| FisherSnedecor::new(args[0], args[1]).ok())
-            .flatten()
-            .map(|d| d.sf(args[2])),
-        "invf" => (df_ok(args[0]) && df_ok(args[1]) && args[2] >= 0.0 && args[2] < 1.0)
-            .then(|| {
-                let (d1, d2, p) = (args[0], args[1], args[2]);
-                if p == 0.0 {
-                    Some(0.0)
-                } else if p >= 0.5 {
-                    inv_f_tail_safe(d1, d2, 1.0 - p)
-                } else {
-                    inv_f_tail_safe(d2, d1, p).and_then(|v| (v > 0.0).then(|| 1.0 / v))
-                }
-            })
-            .flatten(),
-        "invftail" => (df_ok(args[0]) && df_ok(args[1]) && args[2] > 0.0 && args[2] <= 1.0)
-            .then(|| {
-                let (d1, d2, p) = (args[0], args[1], args[2]);
-                if p == 1.0 {
-                    Some(0.0)
-                } else {
-                    inv_f_tail_safe(d1, d2, p)
-                }
-            })
-            .flatten(),
-        "chi2" | "chi2tail" | "chiprob" => (df_ok(args[0]) && args[1] >= 0.0)
-            .then(|| ChiSquared::new(args[0]).ok())
-            .flatten()
-            .map(|d| {
-                if name == "chi2" {
-                    d.cdf(args[1])
-                } else {
-                    d.sf(args[1])
-                }
-            }),
-        "invchi2" => (df_ok(args[0]) && args[1] >= 0.0 && args[1] < 1.0)
-            .then(|| {
-                let (df, p) = (args[0], args[1]);
-                if p == 0.0 {
-                    Some(0.0)
-                } else if p <= 0.5 {
-                    inv_chi2_lower_safe(df, p)
-                } else {
-                    inv_chi2_upper_safe(df, 1.0 - p)
-                }
-            })
-            .flatten(),
-        "invchi2tail" | "invchi" => (df_ok(args[0]) && args[1] > 0.0 && args[1] <= 1.0)
-            .then(|| {
-                let (df, p) = (args[0], args[1]);
-                if p == 1.0 {
-                    Some(0.0)
-                } else if p <= 0.5 {
-                    inv_chi2_upper_safe(df, p)
-                } else {
-                    inv_chi2_lower_safe(df, 1.0 - p)
-                }
-            })
-            .flatten(),
-        "comb" => {
-            let n = args[0].trunc();
-            let k = args[1].trunc();
-            if !n.is_finite() || !k.is_finite() || n < 0.0 || k < 0.0 || k > n {
+        ("tprob", 2) => |x, _| match numeric_function("ttail", 2) {
+            Some(Numeric::Two(tail)) => Some(2.0 * tail(x[0], x[1].abs())),
+            _ => None,
+        },
+        ("invttail", 2) => |x, _| {
+            (df_ok(x[0]) && open_unit(x[1]))
+                .then(|| inv_t_tail_safe(x[0], x[1]))
+                .flatten()
+        },
+        ("invt", 2) => |x, _| {
+            let (df, p) = (x[0], x[1]);
+            if !(df_ok(df) && open_unit(p)) {
                 None
-            } else if k == 0.0 || k == n {
-                Some(1.0)
+            } else if p <= 0.5 {
+                inv_t_tail_safe(df, p).map(|v| -v)
             } else {
-                let ln_c = statrs::function::gamma::ln_gamma(n + 1.0)
-                    - statrs::function::gamma::ln_gamma(k + 1.0)
-                    - statrs::function::gamma::ln_gamma(n - k + 1.0);
-                let c = ln_c.exp();
-                if c.is_finite() {
-                    Some(if c < 9e15 { c.round() } else { c })
-                } else {
-                    None
-                }
+                inv_t_tail_safe(df, 1.0 - p)
             }
-        }
-        _ => None,
+        },
+        ("invf", 3) => |x, _| {
+            let (d1, d2, p) = (x[0], x[1], x[2]);
+            if !(df_ok(d1) && df_ok(d2) && (0.0..1.0).contains(&p)) {
+                None
+            } else if p == 0.0 {
+                Some(0.0)
+            } else if p >= 0.5 {
+                inv_f_tail_safe(d1, d2, 1.0 - p)
+            } else {
+                inv_f_tail_safe(d2, d1, p).and_then(|v| (v > 0.0).then(|| 1.0 / v))
+            }
+        },
+        ("invftail", 3) => |x, _| {
+            let (d1, d2, p) = (x[0], x[1], x[2]);
+            if !(df_ok(d1) && df_ok(d2) && p > 0.0 && p <= 1.0) {
+                None
+            } else if p == 1.0 {
+                Some(0.0)
+            } else {
+                inv_f_tail_safe(d1, d2, p)
+            }
+        },
+        ("invchi2", 2) => |x, _| {
+            let (df, p) = (x[0], x[1]);
+            if !(df_ok(df) && (0.0..1.0).contains(&p)) {
+                None
+            } else if p == 0.0 {
+                Some(0.0)
+            } else if p <= 0.5 {
+                inv_chi2_lower_safe(df, p)
+            } else {
+                inv_chi2_upper_safe(df, 1.0 - p)
+            }
+        },
+        ("invchi2tail" | "invchi", 2) => |x, _| {
+            let (df, p) = (x[0], x[1]);
+            if !(df_ok(df) && p > 0.0 && p <= 1.0) {
+                None
+            } else if p == 1.0 {
+                Some(0.0)
+            } else if p <= 0.5 {
+                inv_chi2_upper_safe(df, p)
+            } else {
+                inv_chi2_lower_safe(df, 1.0 - p)
+            }
+        },
+        _ => return None,
     };
-    Ok(value.map_or_else(sysmiss, num_value))
+    Some(AnyNumFn::Finite(value))
+}
+
+/// `normalden(z, s)`, with `z` divided by `s` or not. Black-box Stata: it is 0 where `z` is missing.
+fn scaled_density(x: &[StataNum], divide: bool) -> StataNum {
+    let z = match x[0] {
+        StataNum::Finite(z) => z,
+        StataNum::Missing(_) => f64::INFINITY,
+    };
+    match x[1] {
+        StataNum::Finite(s) if s > 0.0 => {
+            StataNum::from_f64(std_normal().pdf(if divide { z / s } else { z }) / s)
+        }
+        _ => StataNum::Missing(StataMissing::Dot),
+    }
+}
+
+/// The functions of a fixed number of reals that Mata has too, such as `binomial()`.
+fn fn_table(name: &str, vals: &[StataValue]) -> Option<Result<StataValue, SessionError>> {
+    use rustata_mata::stdlib::{Numeric, count, numeric_function};
+    let known =
+        |args| (!matches!(name, "gamma" | "factorial")).then(|| numeric_function(name, args));
+    let Some(function) = known(vals.len()).flatten() else {
+        let other_count = (1..5).any(|args| known(args).flatten().is_some());
+        return other_count.then(|| {
+            Err(SessionError::syntax(format!(
+                "invalid number of arguments of {name}()"
+            )))
+        });
+    };
+    let mut args = [0.0; 4];
+    for (slot, val) in args.iter_mut().zip(vals) {
+        match val.as_num() {
+            Ok(StataNum::Finite(value)) => *slot = value,
+            Ok(StataNum::Missing(_)) => *slot = f64::NAN,
+            Err(error) => return Some(Err(error)),
+        }
+    }
+    // Three functions give other results in Mata, and four take missing degrees of freedom as
+    // infinite ones.
+    match name {
+        "tukeyprob" | "invtukeyprob" | "dunnettprob" | "invdunnettprob" if args[1].is_nan() => {
+            args[1] = f64::INFINITY;
+        }
+        "binomial" | "binomialtail" => (args[0], args[1]) = (args[0].floor(), args[1].floor()),
+        "invcloglog" if args[0] > 709.0 => args[0] = f64::NAN,
+        "lnfactorial" => args[0] = count(args[0], args[0]).unwrap_or(f64::NAN),
+        _ => {}
+    }
+    let [a, b, c, d] = args;
+    Some(Ok(num_value(match function {
+        _ if args.iter().any(|arg| arg.is_nan()) => f64::NAN,
+        Numeric::One(f) => f(a),
+        Numeric::Two(f) => f(a, b),
+        Numeric::Three(f) => f(a, b, c),
+        Numeric::Four(f) => f(a, b, c, d),
+    })))
 }
 
 /// `autocode(x, n, x0, x1)`: partition `(x0, x1]` into `floor(n)` bins of width `(x1 - x0) / n`
@@ -2374,23 +2424,28 @@ fn fn_autocode(vals: &[StataValue]) -> Result<StataValue, SessionError> {
     for (slot, val) in nums.iter_mut().zip(vals) {
         *slot = val.as_num()?;
     }
+    Ok(StataValue::Numeric(autocode(&nums)))
+}
+
+fn autocode(nums: &[StataNum]) -> StataNum {
+    let dot = StataNum::Missing(StataMissing::Dot);
     let (StataNum::Finite(n), StataNum::Finite(x0), StataNum::Finite(x1)) =
         (nums[1], nums[2], nums[3])
     else {
-        return Ok(sysmiss());
+        return dot;
     };
     if !n.is_finite() || !x0.is_finite() || !x1.is_finite() || n <= 0.0 || n > 10_000.0 || x0 >= x1
     {
-        return Ok(sysmiss());
+        return dot;
     }
     let x = match nums[0] {
         StataNum::Finite(v) if v.is_finite() => v,
-        StataNum::Missing(m) => return Ok(StataValue::Numeric(StataNum::Missing(m))),
-        StataNum::Finite(_) => return Ok(sysmiss()),
+        missing @ StataNum::Missing(_) => return missing,
+        StataNum::Finite(_) => return dot,
     };
     let n_int = n.floor() as u64;
     if n_int <= 1 {
-        return Ok(num_value(x1));
+        return StataNum::from_f64(x1);
     }
     // Black-box StataNow/SE 19.5 exact sequential bin-accumulation rule (bit-identical):
     // `h = (x1 - x0) / n`, `b = x0 + h`, step `b += h` while `k < floor(n)` and `x > b`.
@@ -2401,7 +2456,7 @@ fn fn_autocode(vals: &[StataValue]) -> Result<StataValue, SessionError> {
         b += h;
         k += 1;
     }
-    Ok(num_value(if k >= n_int { x1 } else { b }))
+    StataNum::from_f64(if k >= n_int { x1 } else { b })
 }
 
 /// Loader (2000) cancellation-free binomial deviance `x * ln(x / np) + np - x`.
@@ -2476,10 +2531,14 @@ fn fn_hypergeometric(
             StataNum::Missing(_) => return Ok(sysmiss()),
         }
     }
-    let [raw_n_pop, raw_k_pop, raw_n, raw_k] = args;
+    Ok(hypergeometric(&args, is_cdf).map_or_else(sysmiss, num_value))
+}
+
+fn hypergeometric(args: &[f64], is_cdf: bool) -> Option<f64> {
+    let [raw_n_pop, raw_k_pop, raw_n, raw_k] = [args[0], args[1], args[2], args[3]];
     if !raw_n_pop.is_finite() || !raw_k_pop.is_finite() || !raw_n.is_finite() || !raw_k.is_finite()
     {
-        return Ok(sysmiss());
+        return None;
     }
     let (cap_n, cap_k, n, k) = (
         raw_n_pop.floor(),
@@ -2494,12 +2553,12 @@ fn fn_hypergeometric(
         || n > cap_n - 1.0
         || (is_cdf && cap_n > 100_000.0)
     {
-        return Ok(sysmiss());
+        return None;
     }
     let lo = (n + cap_k - cap_n).max(0.0);
     let hi = cap_k.min(n);
     if k < lo || k > hi {
-        return Ok(sysmiss());
+        return None;
     }
     // Loader's exact binomial-ratio identity:
     //   P(X = j) = dbinom(j, K, p) * dbinom(n - j, N - K, p) / dbinom(n, N, p)
@@ -2515,14 +2574,10 @@ fn fn_hypergeometric(
     };
     if !is_cdf {
         let p = pmf(k);
-        return Ok(if p.is_finite() {
-            num_value(p.clamp(0.0, 1.0))
-        } else {
-            sysmiss()
-        });
+        return p.is_finite().then(|| p.clamp(0.0, 1.0));
     }
     if k == hi {
-        return Ok(num_value(1.0));
+        return Some(1.0);
     }
     let lo_u = lo as u64;
     let hi_u = hi as u64;
@@ -2551,7 +2606,7 @@ fn fn_hypergeometric(
         }
         (1.0 - tail).clamp(0.0, 1.0)
     };
-    Ok(num_value(cdf))
+    Some(cdf)
 }
 
 /// Stirling remainder `ln_gamma(z) - ((z - 0.5)*ln(z) - z + 0.5*ln(2*pi))` for large `z`.
@@ -3396,6 +3451,8 @@ pub enum NumericKind {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TimeUnit {
     Clock,
+    /// `%tC`, which counts leap seconds.
+    LeapClock,
     Day,
     Week,
     Month,
@@ -3418,7 +3475,7 @@ pub enum DisplayFormat {
     },
     Time {
         unit: TimeUnit,
-        codes: Option<String>,
+        codes: Option<TimeCodes>,
         left: bool,
     },
     Str {
@@ -3426,6 +3483,23 @@ pub enum DisplayFormat {
         left: bool,
         center: bool,
     },
+}
+
+impl DisplayFormat {
+    /// The format as `outsheet` and `export delimited, datafmt` use it (black-box Stata 19.5):
+    /// `1234.50` for `%9.2fc` and for `%9,2f`. A format with both, `%9,2fc`, loses only its decimal
+    /// comma there: `1,234.50`.
+    #[must_use]
+    pub(crate) fn in_data_file(mut self) -> Self {
+        if let Self::Numeric {
+            comma, euro_comma, ..
+        } = &mut self
+        {
+            *comma &= *euro_comma;
+            *euro_comma = false;
+        }
+        self
+    }
 }
 
 /// Parse a Stata display format such as `%9.0g`, `%-12.2fc`, `%10.3e`, `%21x`, `%16H`,
@@ -3477,12 +3551,7 @@ pub fn parse_display_format(fmt: &str) -> Option<DisplayFormat> {
             return None;
         }
         let width = match opt_codes.filter(|s| !s.is_empty()) {
-            Some(codes) => {
-                let parsed = parse_time_codes(codes)?;
-                tokenize_time_codes(&parsed)
-                    .map(|tokens| tokens.iter().map(TimeToken::max_width).sum())
-                    .unwrap_or(9)
-            }
+            Some(codes) => parse_time_codes(codes)?.max_width(),
             None => 9,
         };
         // Without a loaded `.stbcal` business calendar, Stata displays the underlying number in
@@ -3500,7 +3569,8 @@ pub fn parse_display_format(fmt: &str) -> Option<DisplayFormat> {
     if let Some(time) = rest.strip_prefix('t') {
         let mut chars = time.chars();
         let unit = match chars.next()? {
-            'c' | 'C' => TimeUnit::Clock,
+            'c' => TimeUnit::Clock,
+            'C' => TimeUnit::LeapClock,
             'd' => TimeUnit::Day,
             'w' => TimeUnit::Week,
             'm' => TimeUnit::Month,
@@ -3720,11 +3790,9 @@ pub fn display_width(fmt: &DisplayFormat) -> usize {
     match fmt {
         DisplayFormat::Numeric { width, .. } | DisplayFormat::Str { width, .. } => *width,
         DisplayFormat::Time { unit, codes, .. } => match codes {
-            Some(codes) => tokenize_time_codes(codes)
-                .map(|tokens| tokens.iter().map(TimeToken::max_width).sum())
-                .unwrap_or(9),
+            Some(codes) => codes.max_width(),
             None => match unit {
-                TimeUnit::Clock => 18,
+                TimeUnit::Clock | TimeUnit::LeapClock => 18,
                 TimeUnit::Day => 9,
                 TimeUnit::Week | TimeUnit::Month => 7,
                 TimeUnit::Quarter | TimeUnit::Half => 6,
@@ -3880,7 +3948,7 @@ fn render_with(fmt: &DisplayFormat, value: StataNum) -> String {
                 text
             }
         }
-        DisplayFormat::Time { unit, codes, .. } => render_time(x, *unit, codes.as_deref())
+        DisplayFormat::Time { unit, codes, .. } => render_time(x, *unit, codes.as_ref())
             .unwrap_or_else(|| render_g(x, display_width(fmt).min(12), false)),
         DisplayFormat::Str { .. } => String::new(),
     }
@@ -4366,8 +4434,18 @@ fn render_e(x: f64, width: usize, decimals: usize) -> String {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum TimeToken {
-    Literal(String),
+    Literal(char),
     Code(&'static str),
+}
+
+/// The codes after `%t<unit>` or `%d`, taken apart once for all the values they show.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TimeCodes(Vec<TimeToken>);
+
+impl TimeCodes {
+    fn max_width(&self) -> usize {
+        self.0.iter().map(TimeToken::max_width).sum()
+    }
 }
 
 const TIME_CODES: [&str; 44] = [
@@ -4380,7 +4458,7 @@ const TIME_CODES: [&str; 44] = [
 impl TimeToken {
     fn max_width(&self) -> usize {
         match self {
-            Self::Literal(text) => text.chars().count(),
+            Self::Literal(_) => 1,
             Self::Code(code) => match *code {
                 "DAYNAME" | "Dayname" | "dayname" | "Month" | "month" => 9,
                 ".sss" | "a.m." | "A.M." => 4,
@@ -4394,12 +4472,10 @@ impl TimeToken {
 
 /// Parse `%t<unit>` / `%d` detail codes: all modern `%t` codes, or (if modern fails) all legacy
 /// single-letter codes; mixed modern + legacy strings are rejected (`None`).
-fn parse_time_codes(codes: &str) -> Option<String> {
-    if tokenize_time_codes(codes).is_some() {
-        Some(codes.to_string())
-    } else {
-        translate_legacy_d_codes(codes)
-    }
+fn parse_time_codes(codes: &str) -> Option<TimeCodes> {
+    tokenize_time_codes(codes)
+        .or_else(|| tokenize_time_codes(&translate_legacy_d_codes(codes)?))
+        .map(TimeCodes)
 }
 
 fn translate_legacy_d_codes(codes: &str) -> Option<String> {
@@ -4455,16 +4531,17 @@ fn tokenize_time_codes(codes: &str) -> Option<Vec<TimeToken>> {
         if let Some(after) = rest.strip_prefix('!') {
             let mut chars = after.chars();
             let c = chars.next()?;
-            tokens.push(TimeToken::Literal(c.to_string()));
+            tokens.push(TimeToken::Literal(c));
             rest = chars.as_str();
             continue;
         }
         if let Some(code) = TIME_CODES.iter().find(|code| rest.starts_with(**code)) {
             rest = &rest[code.len()..];
             match *code {
-                "_" => tokens.push(TimeToken::Literal(" ".to_string())),
+                "_" => tokens.push(TimeToken::Literal(' ')),
                 "+" => {}
-                "-" | "/" => tokens.push(TimeToken::Literal((*code).to_string())),
+                "-" => tokens.push(TimeToken::Literal('-')),
+                "/" => tokens.push(TimeToken::Literal('/')),
                 _ => tokens.push(TimeToken::Code(code)),
             }
             continue;
@@ -4472,7 +4549,7 @@ fn tokenize_time_codes(codes: &str) -> Option<Vec<TimeToken>> {
         let mut chars = rest.chars();
         let c = chars.next()?;
         if matches!(c, '.' | ':' | ',' | '\'' | '\\') {
-            tokens.push(TimeToken::Literal(c.to_string()));
+            tokens.push(TimeToken::Literal(c));
             rest = chars.as_str();
             continue;
         }
@@ -4481,11 +4558,21 @@ fn tokenize_time_codes(codes: &str) -> Option<Vec<TimeToken>> {
     Some(tokens)
 }
 
-fn capitalize(s: &str) -> String {
-    let mut chars = s.chars();
-    chars.next().map_or_else(String::new, |first| {
-        first.to_ascii_uppercase().to_string() + chars.as_str()
-    })
+fn push_capitalized(out: &mut String, name: &str) {
+    let mut chars = name.chars();
+    out.extend(chars.next().map(|first| first.to_ascii_uppercase()));
+    out.push_str(chars.as_str());
+}
+
+/// `{n:02}`
+fn push_two_digits(out: &mut String, n: i64) {
+    if (0..100).contains(&n) {
+        out.push(char::from(b'0' + (n / 10) as u8));
+        out.push(char::from(b'0' + (n % 10) as u8));
+    } else {
+        use std::fmt::Write as _;
+        let _ = write!(out, "{n:02}");
+    }
 }
 
 struct TimeParts {
@@ -4503,22 +4590,28 @@ struct TimeParts {
 impl TimeParts {
     fn from_day_ms(days: i64, ms_in_day: i64) -> Self {
         let (year, month, day) = civil_from_days(days);
+        // A leap second is second 60 of the last minute.
+        let minutes = (ms_in_day / 60_000).min(24 * 60 - 1);
+        let ms = ms_in_day - minutes * 60_000;
         Self {
             year,
             month,
             day,
             dow: (days + 5).rem_euclid(7) as usize,
             doy: days - days_from_civil(year, 1, 1) + 1,
-            hour: ms_in_day / 3_600_000,
-            minute: (ms_in_day / 60_000) % 60,
-            second: (ms_in_day / 1000) % 60,
-            millis: ms_in_day % 1000,
+            hour: minutes / 60,
+            minute: minutes % 60,
+            second: ms / 1000,
+            millis: ms % 1000,
         }
     }
 
-    fn render(&self, code: &str) -> String {
+    fn write(&self, code: &str, out: &mut String) {
+        use std::fmt::Write as _;
         let month_name = MONTH_NAMES[(self.month - 1) as usize];
         let day_name = DAY_NAMES[self.dow];
+        let month = i64::from(self.month);
+        let day = i64::from(self.day);
         let hour12 = if self.hour % 12 == 0 {
             12
         } else {
@@ -4526,52 +4619,67 @@ impl TimeParts {
         };
         let pm = self.hour >= 12;
         let week = ((self.doy - 1) / 7 + 1).min(52);
+        let two = push_two_digits;
+        let plain = |out: &mut String, n: i64| {
+            let _ = write!(out, "{n}");
+        };
         match code {
-            "CC" => format!("{:02}", self.year / 100),
-            "cc" => format!("{}", self.year / 100),
-            "YY" => format!("{:02}", self.year % 100),
-            "yy" => format!("{}", self.year % 100),
-            "JJJ" => format!("{:03}", self.doy),
-            "jjj" => format!("{}", self.doy),
-            "Month" => capitalize(month_name),
-            "month" => month_name.to_string(),
-            "Mon" => capitalize(&month_name[..3]),
-            "mon" => month_name[..3].to_string(),
-            "NN" => format!("{:02}", self.month),
-            "nn" => format!("{}", self.month),
-            "DD" => format!("{:02}", self.day),
-            "dd" => format!("{}", self.day),
-            "DAYNAME" | "Dayname" => capitalize(day_name),
-            "dayname" => day_name.to_string(),
-            "Day" => capitalize(&day_name[..3]),
-            "day" => day_name[..3].to_string(),
-            "Da" => capitalize(&day_name[..2]),
-            "da" => day_name[..2].to_string(),
-            "h" => format!("{}", (self.month - 1) / 6 + 1),
-            "q" => format!("{}", (self.month - 1) / 3 + 1),
-            "WW" => format!("{week:02}"),
-            "ww" => format!("{week}"),
-            "HH" => format!("{:02}", self.hour),
-            "Hh" => format!("{hour12:02}"),
-            "hH" => format!("{}", self.hour),
-            "hh" => format!("{hour12}"),
-            "MM" => format!("{:02}", self.minute),
-            "mm" => format!("{}", self.minute),
-            "SS" => format!("{:02}", self.second),
-            "ss" => format!("{}", self.second),
-            ".s" => format!(".{}", self.millis / 100),
-            ".ss" => format!(".{:02}", self.millis / 10),
-            ".sss" => format!(".{:03}", self.millis),
-            "am" | "pm" => (if pm { "pm" } else { "am" }).to_string(),
-            "AM" | "PM" => (if pm { "PM" } else { "AM" }).to_string(),
-            "a.m." | "p.m." => (if pm { "p.m." } else { "a.m." }).to_string(),
-            _ => (if pm { "P.M." } else { "A.M." }).to_string(),
+            "CC" => two(out, self.year / 100),
+            "cc" => plain(out, self.year / 100),
+            "YY" => two(out, self.year % 100),
+            "yy" => plain(out, self.year % 100),
+            "JJJ" => {
+                let _ = write!(out, "{:03}", self.doy);
+            }
+            "jjj" => plain(out, self.doy),
+            "Month" => push_capitalized(out, month_name),
+            "month" => out.push_str(month_name),
+            "Mon" => push_capitalized(out, &month_name[..3]),
+            "mon" => out.push_str(&month_name[..3]),
+            "NN" => two(out, month),
+            "nn" => plain(out, month),
+            "DD" => two(out, day),
+            "dd" => plain(out, day),
+            "DAYNAME" | "Dayname" => push_capitalized(out, day_name),
+            "dayname" => out.push_str(day_name),
+            "Day" => push_capitalized(out, &day_name[..3]),
+            "day" => out.push_str(&day_name[..3]),
+            "Da" => push_capitalized(out, &day_name[..2]),
+            "da" => out.push_str(&day_name[..2]),
+            "h" => plain(out, (month - 1) / 6 + 1),
+            "q" => plain(out, (month - 1) / 3 + 1),
+            "WW" => two(out, week),
+            "ww" => plain(out, week),
+            "HH" => two(out, self.hour),
+            "Hh" => two(out, hour12),
+            "hH" => plain(out, self.hour),
+            "hh" => plain(out, hour12),
+            "MM" => two(out, self.minute),
+            "mm" => plain(out, self.minute),
+            "SS" => two(out, self.second),
+            "ss" => plain(out, self.second),
+            ".s" => {
+                out.push('.');
+                plain(out, self.millis / 100);
+            }
+            ".ss" => {
+                out.push('.');
+                two(out, self.millis / 10);
+            }
+            ".sss" => {
+                let _ = write!(out, ".{:03}", self.millis);
+            }
+            "am" | "pm" => out.push_str(if pm { "pm" } else { "am" }),
+            "AM" | "PM" => out.push_str(if pm { "PM" } else { "AM" }),
+            "a.m." | "p.m." => out.push_str(if pm { "p.m." } else { "a.m." }),
+            _ => out.push_str(if pm { "P.M." } else { "A.M." }),
         }
     }
 }
 
-/// Convert a `%t` value of the given unit to `(days since 01jan1960, ms within day)`; `None`
-/// outside Stata's representable calendar range (years 100..=9999).
+/// Convert a `%t` value of the given unit to `(days since 01jan1960, ms within day)`, where a leap
+/// second is the 1000 ms after the end of its day; `None` outside Stata's representable calendar
+/// range (years 100..=9999).
 #[must_use]
 pub fn time_value_to_day_ms(x: f64, unit: TimeUnit) -> Option<(i64, i64)> {
     let year_range = |y: i64| (100..=9999).contains(&y);
@@ -4585,6 +4693,7 @@ pub fn time_value_to_day_ms(x: f64, unit: TimeUnit) -> Option<(i64, i64)> {
             let ms_in_day = (ms - days * MS_PER_DAY) as i64;
             Some((days as i64, ms_in_day))
         }
+        TimeUnit::LeapClock => rustata_mata::MataReal::leap_clock(x),
         TimeUnit::Day => {
             let d = x.floor();
             (d >= MIN_STATA_DATE as f64 && d <= MAX_STATA_DATE as f64).then_some((d as i64, 0))
@@ -4616,43 +4725,41 @@ pub fn time_value_to_day_ms(x: f64, unit: TimeUnit) -> Option<(i64, i64)> {
     }
 }
 
-fn render_time(x: f64, unit: TimeUnit, codes: Option<&str>) -> Option<String> {
+fn render_time(x: f64, unit: TimeUnit, codes: Option<&TimeCodes>) -> Option<String> {
+    use std::fmt::Write as _;
     let (days, ms_in_day) = time_value_to_day_ms(x, unit)?;
     let parts = TimeParts::from_day_ms(days, ms_in_day);
-    let Some(codes) = codes else {
-        let v = x.floor() as i64;
-        return Some(match unit {
-            TimeUnit::Clock => format!(
-                "{}{}{:04} {}:{}:{}",
-                parts.render("DD"),
-                parts.render("mon"),
-                parts.year,
-                parts.render("HH"),
-                parts.render("MM"),
-                parts.render("SS")
-            ),
-            TimeUnit::Day => format!(
-                "{}{}{:04}",
-                parts.render("DD"),
-                parts.render("mon"),
-                parts.year
-            ),
-            TimeUnit::Week => format!("{:04}w{}", parts.year, v.rem_euclid(52) + 1),
-            TimeUnit::Month => format!("{:04}m{}", parts.year, parts.month),
-            TimeUnit::Quarter => format!("{:04}q{}", parts.year, (parts.month - 1) / 3 + 1),
-            TimeUnit::Half => format!("{:04}h{}", parts.year, (parts.month - 1) / 6 + 1),
-            TimeUnit::Year => format!("{:04}", parts.year),
-        });
+    let mut out = String::with_capacity(20);
+    if let Some(TimeCodes(tokens)) = codes {
+        for token in tokens {
+            match token {
+                TimeToken::Literal(c) => out.push(*c),
+                TimeToken::Code(code) => parts.write(code, &mut out),
+            }
+        }
+        return Some(out);
+    }
+    let v = x.floor() as i64;
+    if matches!(unit, TimeUnit::Clock | TimeUnit::LeapClock | TimeUnit::Day) {
+        parts.write("DD", &mut out);
+        parts.write("mon", &mut out);
+    }
+    let _ = write!(out, "{:04}", parts.year);
+    let _ = match unit {
+        TimeUnit::Clock | TimeUnit::LeapClock => {
+            for (before, code) in [(' ', "HH"), (':', "MM"), (':', "SS")] {
+                out.push(before);
+                parts.write(code, &mut out);
+            }
+            Ok(())
+        }
+        TimeUnit::Day | TimeUnit::Year => Ok(()),
+        TimeUnit::Week => write!(out, "w{}", v.rem_euclid(52) + 1),
+        TimeUnit::Month => write!(out, "m{}", parts.month),
+        TimeUnit::Quarter => write!(out, "q{}", (parts.month - 1) / 3 + 1),
+        TimeUnit::Half => write!(out, "h{}", (parts.month - 1) / 6 + 1),
     };
-    Some(
-        tokenize_time_codes(codes)?
-            .iter()
-            .map(|token| match token {
-                TimeToken::Literal(text) => text.clone(),
-                TimeToken::Code(code) => parts.render(code),
-            })
-            .collect(),
-    )
+    Some(out)
 }
 
 #[cfg(test)]

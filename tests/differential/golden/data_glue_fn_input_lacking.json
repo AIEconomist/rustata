@@ -1,0 +1,350 @@
+{
+  "schema_version": 1,
+  "case_id": "data_glue_fn_input_lacking",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(exact)": {
+        "kind": "string",
+        "value": "+1.199999999999aX+000"
+      },
+      "scalar(format)": {
+        "kind": "string",
+        "value": "%10.0g %9s %33.0g"
+      },
+      "scalar(format2)": {
+        "kind": "string",
+        "value": "%9.0g"
+      },
+      "scalar(rows)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(type)": {
+        "kind": "string",
+        "value": "double str2 double str1"
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": null,
+      "n_obs": 4,
+      "variables": [
+        {
+          "name": "id",
+          "storage_type": {
+            "kind": "byte"
+          },
+          "label": null,
+          "display_format": "%8.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 4.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 5.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "value",
+          "storage_type": {
+            "kind": "double"
+          },
+          "label": null,
+          "display_format": "%10.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.1
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.2
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 4.4
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 5.5
+              }
+            }
+          ]
+        },
+        {
+          "name": "note",
+          "storage_type": {
+            "kind": "str",
+            "width": 4
+          },
+          "label": null,
+          "display_format": "%9s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "a"
+            },
+            {
+              "kind": "str",
+              "value": "b"
+            },
+            {
+              "kind": "str",
+              "value": "c"
+            },
+            {
+              "kind": "str",
+              "value": "d"
+            }
+          ]
+        },
+        {
+          "name": "kind",
+          "storage_type": {
+            "kind": "double"
+          },
+          "label": null,
+          "display_format": "%33.0g",
+          "value_label_name": "size",
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 4.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 5.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 6.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "code",
+          "storage_type": {
+            "kind": "str",
+            "width": 2
+          },
+          "label": null,
+          "display_format": "%9s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": "xy"
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            }
+          ]
+        },
+        {
+          "name": "p",
+          "storage_type": {
+            "kind": "str",
+            "width": 1
+          },
+          "label": null,
+          "display_format": "%9s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "x"
+            },
+            {
+              "kind": "str",
+              "value": "y"
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": "1"
+            }
+          ]
+        },
+        {
+          "name": "q",
+          "storage_type": {
+            "kind": "str",
+            "width": 1
+          },
+          "label": null,
+          "display_format": "%9s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": "z"
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": "2"
+            }
+          ]
+        },
+        {
+          "name": "shown",
+          "storage_type": {
+            "kind": "str",
+            "width": 33
+          },
+          "label": null,
+          "display_format": "%33s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": " two"
+            },
+            {
+              "kind": "str",
+              "value": "three"
+            },
+            {
+              "kind": "str",
+              "value": "a text that makes the format wide"
+            }
+          ]
+        },
+        {
+          "name": "kind2",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": null,
+          "display_format": "%9.0g",
+          "value_label_name": "size",
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 5.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            }
+          ]
+        }
+      ],
+      "value_labels": {
+        "size": {
+          "1": "one",
+          "2": " two",
+          "3": "three ",
+          "4": "",
+          "5": "three",
+          "6": "a text that makes the format wide"
+        }
+      },
+      "characteristics": [],
+      "sort_keys": [],
+      "unordered_tie_keys": null
+    },
+    "stdout": "\n           id       value       note        kind       code\n  1. 1 1.1 \"a\"\n  2. 2 2.2 \"b\" \" two  \" \"xyz\"\n  3. 3\n'' cannot be read as a number\n  3. \n. 4 4.4 \"c\" \"three \"\n  4. 5 5.5 \"d\" \"a text that makes the format wide\"\n  5. end\n\n             p          q\n  1. x\n  2. \n. y z\n  3. \"\" \"\"\n  4. 1 2\n\n         kind2\n  1. 1\n  2. \"three \"\n  3. nothing\n'nothing' cannot be read as a number\n  3. \" two\"\n  4. 2\n",
+    "output_files": {},
+    "completed": true
+  }
+}

@@ -109,6 +109,7 @@ pub fn exec_cloglog(session: &mut StataSession, rest: &str) -> Result<(), Sessio
 
 fn fit(session: &mut StataSession, command: &Command<'_>) -> Result<(), SessionError> {
     let constant = command.has_constant();
+    let start = session.rng_state();
     let mut data = command.model_data(session, command.main, command.offset.as_slice())?;
     if !constant && data.expanded.spec.columns.is_empty() {
         return Err(SessionError::runtime(102, "too few variables specified"));
@@ -134,6 +135,8 @@ fn fit(session: &mut StataSession, command: &Command<'_>) -> Result<(), SessionE
     let before = session.estimation_snapshot();
     let shown = session.output_enabled();
     session.set_output_enabled(false);
+    // Random numbers in `if` are drawn once: the start values come from the same rows.
+    session.set_rng_state(start);
     let logit = exec_logit_mle(session, &format!("{main}, {options}"));
     session.set_output_enabled(shown);
     if logit.is_err() {

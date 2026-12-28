@@ -165,8 +165,7 @@ matrix P = P, r(N), r(mean)
     // Refused here on purpose: the numbers would differ from Stata's.
     let mut session = StataSession::new(std::env::temp_dir());
     session.run_script(HEAD).unwrap();
-    for command in "xtnbreg cnt x z, re @; xtreg y L.x if g < 9, fe @; regress y ib(freq).g, @; \
-        regress y x, vce(bootstrap, reps(3) cluster(g) idcluster(id)); \
+    for command in "xtnbreg cnt x z, re @; xtreg y L.x if g < 9, fe @; regress y ib(FREQ).g, @; \
         regress y x if e(sample), @; logit b x if z < r(mean), @; \
         regress y x\nregress y x if x < _b[x], @; xtreg y x if runiform() < .7, fe @; \
         gsort -y\nxtreg y x in 9/200, fe @; xtreg y x if x > x[1], fe @"

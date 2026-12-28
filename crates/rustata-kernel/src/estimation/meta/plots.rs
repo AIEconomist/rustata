@@ -3790,7 +3790,7 @@ fn addplot_layers(session: &mut StataSession, plots: &[String]) -> Option<Vec<Pl
     let drawn = crate::commands::graphics::exec_twoway(session, &command).is_ok();
     let mut temp = session.plots().iter().rev();
     let temp = temp.find(|p| drawn && p.name.as_deref() == Some(TEMP));
-    let layers = temp.map(|p| p.layers.clone());
+    let layers = temp.map(|p| crate::commands::graphics::drawable(p).layers);
     session.set_plots_only(graphs);
     session.set_current_plot_name(current);
     layers

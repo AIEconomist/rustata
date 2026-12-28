@@ -16,9 +16,13 @@ use std::time::Instant;
 use web_time::Instant;
 
 use super::{mean_one_percentile, opt_is, select_percentile};
+use crate::byte_text::text_to_bytes;
+use crate::commands::destring::{Ignored, TextNumbers};
+use crate::commands::vars_egen::parse_numlist;
 use crate::commands::{
-    RowSelection, eval_row_mask, eval_row_selection, extract_if_in, is_valid_stata_name_syntax,
-    parse_options, resolve_varlist, split_options, split_quoted_tokens, unquote_stata_string,
+    RowSelection, eval_row_mask, eval_row_selection, extract_if_in, is_reserved_stata_name,
+    is_valid_stata_name_syntax, parse_options, resolve_varlist, split_options, split_quoted_tokens,
+    unquote_stata_string,
 };
 use crate::dataset::{
     ColumnData, StataDataset, StataNum, StataStorageType, StataValue, StataVariable,
@@ -736,164 +740,157 @@ fn exec_clonevar(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
 // split
 // =============================================================================================
 
-/// The pieces of `text`: without `parse()` its blank-separated words; with `parse()` the text
-/// between successive earliest occurrences of any parse string (empty pieces kept), each piece
-/// trimmed of blanks unless `notrim`.
+/// The pieces of `text`, whose outer blanks go first unless `notrim`: without `parse()` its words
+/// between blanks; with `parse()` the texts between the parse strings, with their blanks. Where two
+/// parse strings begin at the same place the last one in the list counts. A text of blanks is one
+/// empty piece (black-box Stata 19.5).
 fn split_pieces(
     text: &str,
     parse: Option<&[String]>,
     trim: bool,
     limit: Option<usize>,
 ) -> Vec<String> {
+    if text.is_empty() {
+        return Vec::new();
+    }
     let limit = limit.unwrap_or(usize::MAX);
-    let Some(parse) = parse else {
-        return text
-            .split(' ')
-            .filter(|w| !w.is_empty())
-            .take(limit)
-            .map(str::to_string)
-            .collect();
-    };
-    let clean = |s: &str| {
-        if trim {
-            s.trim_matches(' ').to_string()
-        } else {
-            s.to_string()
-        }
-    };
-    let mut rest = clean(text);
+    let text = if trim { text.trim_matches(' ') } else { text };
     let mut out = Vec::new();
-    while !rest.is_empty() && out.len() < limit {
-        let hit = parse
-            .iter()
-            .filter(|p| !p.is_empty())
-            .filter_map(|p| rest.find(p.as_str()).map(|pos| (pos, p.len())))
-            .min_by_key(|&(pos, len)| (pos, std::cmp::Reverse(len)));
-        match hit {
-            Some((pos, len)) => {
-                out.push(clean(&rest[..pos]));
-                rest = rest[pos + len..].to_string();
-            }
-            None => {
-                out.push(clean(&rest));
-                break;
+    match parse {
+        None => {
+            let words = text.split(' ').filter(|w| !w.is_empty());
+            out.extend(words.take(limit).map(str::to_string));
+        }
+        Some(parse) => {
+            let mut rest = text;
+            while !rest.is_empty() && out.len() < limit {
+                let hits = parse.iter().rev().filter_map(|p| Some((rest.find(p)?, p)));
+                let (piece, left) = match hits.min_by_key(|&(at, _)| at) {
+                    Some((at, p)) => (&rest[..at], &rest[at + p.len()..]),
+                    None => (rest, ""),
+                };
+                out.push(piece.to_string());
+                rest = left;
             }
         }
+    }
+    if out.is_empty() {
+        out.push(String::new());
     }
     out
 }
 
-/// `destring` of one new `split` variable: integers take the smallest integer type, others
-/// `double` (`float` with the option); `None` keeps the strings.
-fn destring_column(
-    values: &[String],
-    ignore: &str,
-    force: bool,
-    float: bool,
-    percent: bool,
-) -> Option<ColumnData> {
-    let mut numbers = Vec::with_capacity(values.len());
-    for value in values {
-        let mut text: String = value.chars().filter(|c| !ignore.contains(*c)).collect();
-        let mut scale = 1.0;
-        if percent && text.trim_end().ends_with('%') {
-            text = text.trim_end().trim_end_matches('%').to_string();
-            scale = 0.01;
-        }
-        let t = text.trim();
-        if t.is_empty() || t == "." {
-            numbers.push(None);
-            continue;
-        }
-        let parsed = t
-            .bytes()
-            .all(|b| b.is_ascii_digit() || matches!(b, b'.' | b'e' | b'E' | b'+' | b'-'))
-            .then(|| t.parse::<f64>().ok())
-            .flatten()
-            .filter(|v| v.is_finite());
-        match parsed {
-            Some(v) => numbers.push(Some(v * scale)),
-            None if force => numbers.push(None),
-            None => return None,
-        }
+/// The number in `limit()` of `split`: a number list of one integer from 1 on.
+fn split_limit(arg: &str) -> Result<Option<usize>, SessionError> {
+    let arg = unquote_stata_string(arg.trim())?;
+    if arg.trim().is_empty() {
+        return Ok(None);
     }
-    let finite: Vec<f64> = numbers.iter().flatten().copied().collect();
-    let integral = finite.iter().all(|v| v.fract() == 0.0);
-    let within = |lo: f64, hi: f64| finite.iter().all(|v| (lo..=hi).contains(v));
-    let kind = if float {
-        StataStorageType::Float
-    } else if integral && within(-127.0, 100.0) {
-        StataStorageType::Byte
-    } else if integral && within(-32_767.0, 32_740.0) {
-        StataStorageType::Int
-    } else if integral && within(-2_147_483_647.0, 2_147_483_620.0) {
-        StataStorageType::Long
-    } else {
-        StataStorageType::Double
+    let invalid = |rc, what: &str| {
+        let text = format!("option limit() incorrectly specified: {what}");
+        Err(SessionError::runtime(rc, text))
     };
-    let mut column = ColumnData::empty_of_type(kind, numbers.len());
-    for (row, v) in numbers.into_iter().enumerate() {
-        if let Some(v) = v {
-            let _ = column.set_value(row, StataValue::Numeric(StataNum::Finite(v)));
-        }
+    if arg.trim().starts_with('.') && arg.trim().parse::<f64>().is_err() {
+        return invalid(127, "missing value not allowed");
     }
-    Some(column)
+    match parse_numlist(&arg)?.as_slice() {
+        [n] if *n < 0.0 => invalid(125, "number out of range"),
+        [n] if n.fract() != 0.0 => invalid(126, "integer expected"),
+        [n] if *n < 1.0 => invalid(125, "number out of range"),
+        [n] => Ok(Some(*n as usize)),
+        _ => invalid(123, "too many numbers"),
+    }
 }
 
 /// `split strvar [if] [in] [, generate(stub) parse(strings) limit(#) notrim destring
-/// ignore("chars") force float percent]`: `r(nvars)` and `r(varlist)` (macros).
+/// ignore("chars") force float percent]`: `r(nvars)` and `r(varlist)` (macros), `r(k_new)`; none
+/// of the old results are left after an error.
 fn exec_split(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
+    let result = split_variable(session, rest);
+    if result.is_err() {
+        session.r_returns_mut().clear();
+    }
+    result
+}
+
+fn split_variable(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     let (main, opts_raw) = split_options(rest);
+    let (varlist, if_expr, in_range) = extract_if_in(main)?;
+    if varlist.trim().is_empty() {
+        return Err(SessionError::runtime(100, "varlist required"));
+    }
+    let vars = resolve_varlist(session.dataset(), &varlist, false)?;
+    let [var] = vars.as_slice() else {
+        return Err(SessionError::runtime(103, "too many variables specified"));
+    };
+    let is_string = |v: &StataVariable| v.storage_type().is_string();
+    if !session.dataset().variable(var).is_some_and(is_string) {
+        return Err(SessionError::type_mismatch(format!(
+            "{var} is not a string variable"
+        )));
+    }
     let mut stub: Option<String> = None;
     let mut parse: Option<Vec<String>> = None;
     let mut limit: Option<usize> = None;
     let (mut trim, mut destring, mut force, mut float, mut percent) =
         (true, false, false, false, false);
-    let mut ignore = String::new();
+    let mut ignore: Option<String> = None;
+    const OPTIONS: [(&str, usize); 9] = [
+        ("generate", 1),
+        ("parse", 1),
+        ("limit", 1),
+        ("ignore", 1),
+        ("notrim", 3),
+        ("destring", 8),
+        ("force", 5),
+        ("float", 5),
+        ("percent", 7),
+    ];
+    let mut seen: Vec<&str> = Vec::new();
     for opt in parse_options(opts_raw)? {
-        let name = opt.name.as_str();
-        match opt.arg {
-            Some(arg) if opt_is(name, "generate", 1) => stub = Some(arg.trim().to_string()),
-            Some(arg) if opt_is(name, "parse", 1) => {
+        let is_this = |o: &&(&str, usize)| opt_is(&opt.name, o.0, o.1);
+        let Some(&(name, _)) = OPTIONS.iter().find(is_this) else {
+            return Err(SessionError::option_not_allowed(&opt.name));
+        };
+        if seen.contains(&name) {
+            return Err(SessionError::syntax(format!("option {name} repeated")));
+        }
+        seen.push(name);
+        match (name, opt.arg) {
+            ("generate", Some(arg)) => {
+                stub = Some(unquote_stata_string(arg.trim())?).filter(|s| !s.is_empty());
+            }
+            ("parse", Some(arg)) => {
                 let tokens = split_quoted_tokens(&arg)?;
                 let strings: Vec<String> = tokens
                     .iter()
                     .map(|t| unquote_stata_string(t))
                     .collect::<Result<_, _>>()?;
-                parse = Some(if strings.is_empty() {
-                    vec![" ".to_string()]
-                } else {
-                    strings
-                });
+                // Without any text it is no option; an empty one beside others never ends.
+                if strings.iter().any(|p| !p.is_empty()) {
+                    if strings.iter().any(String::is_empty) {
+                        let what = "no room to add more variables";
+                        return Err(SessionError::runtime(900, what));
+                    }
+                    parse = Some(strings);
+                }
             }
-            Some(arg) if opt_is(name, "limit", 1) => {
-                limit = Some(
-                    arg.trim()
-                        .parse()
-                        .map_err(|_| SessionError::syntax(format!("limit({arg}) invalid")))?,
-                );
-            }
-            Some(arg) if name == "ignore" => ignore = unquote_stata_string(&arg)?,
-            None if name == "notrim" => trim = false,
-            None if name == "destring" => destring = true,
-            None if name == "force" => force = true,
-            None if name == "float" => float = true,
-            None if name == "percent" => percent = true,
+            ("limit", Some(arg)) => limit = split_limit(&arg)?,
+            ("ignore", Some(_)) => ignore = opt.raw_arg.filter(|a| !a.trim().is_empty()),
+            ("notrim", None) => trim = false,
+            ("destring", None) => destring = true,
+            ("force", None) => force = true,
+            ("float", None) => float = true,
+            ("percent", None) => percent = true,
             _ => return Err(SessionError::option_not_allowed(name)),
         }
     }
-    let (varlist, if_expr, in_range) = extract_if_in(main)?;
-    let vars = resolve_varlist(session.dataset(), &varlist, false)?;
-    let [var] = vars.as_slice() else {
-        return Err(SessionError::syntax("split requires one string variable"));
-    };
+    if !destring && (force || float || percent || ignore.is_some()) {
+        let what = "options force, float, percent and ignore() require destring";
+        return Err(SessionError::syntax(what));
+    }
     let ds = session.dataset();
     let source = ds.variable(var).expect("resolved variable");
-    if !source.storage_type().is_string() {
-        return Err(SessionError::type_mismatch(format!(
-            "{var} is not a string variable"
-        )));
-    }
     let mask = eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
     let stub = stub.unwrap_or_else(|| var.clone());
     let rows: Vec<Vec<String>> = (0..ds.n_obs())
@@ -910,10 +907,32 @@ fn exec_split(session: &mut StataSession, rest: &str) -> Result<(), SessionError
         })
         .collect();
     let k = rows.iter().map(Vec::len).max().unwrap_or(0);
+    if k == 0 {
+        return Err(SessionError::runtime(2000, "no observations"));
+    }
+    if !trim && parse.is_none() {
+        return Err(SessionError::syntax("option notrim requires parse()"));
+    }
     let names: Vec<String> = (1..=k).map(|i| format!("{stub}{i}")).collect();
     for name in &names {
-        if !is_valid_stata_name_syntax(name) {
-            return Err(SessionError::syntax(format!("{name} invalid name")));
+        // The names of the types `str1` to `str2045`, also with zeros in front.
+        let digits = name.strip_prefix("str").filter(|rest| {
+            let digit = rest.bytes().all(|b| b.is_ascii_digit());
+            digit && !rest.is_empty()
+        });
+        let reserved = digits.is_some() || is_reserved_stata_name(&stub) && stub != "_cons";
+        if reserved || !is_valid_stata_name_syntax(name) {
+            let width = digits.map(|digits| digits.parse::<u32>().unwrap_or(u32::MAX));
+            let rc = if width
+                .is_some_and(|width| width <= u32::from(crate::dataset::MAX_FIXED_STR_WIDTH))
+            {
+                102
+            } else if width.is_some() || stub.contains(' ') || name.chars().count() > 32 {
+                198
+            } else {
+                7
+            };
+            return Err(SessionError::runtime(rc, format!("{name} invalid name")));
         }
         if ds.variable_index(name).is_some() {
             return Err(SessionError::runtime(
@@ -923,51 +942,40 @@ fn exec_split(session: &mut StataSession, rest: &str) -> Result<(), SessionError
         }
     }
     let mut new_vars = Vec::with_capacity(k);
-    let mut destrung: Vec<String> = Vec::new();
+    let reading = TextNumbers {
+        ignore: match &ignore {
+            Some(argument) => Ignored::read(argument)?,
+            None => Ignored::default(),
+        },
+        force,
+        float,
+        percent,
+        dpcomma: false,
+    };
+    let mut destrung: Vec<(String, String)> = Vec::new();
     for (j, name) in names.iter().enumerate() {
         let values: Vec<String> = rows
             .iter()
             .map(|r| r.get(j).cloned().unwrap_or_default())
             .collect();
         let numeric = if destring {
-            destring_column(&values, &ignore, force, float, percent)
+            reading.convert(values.len(), |row| text_to_bytes(&values[row]))?
         } else {
             None
         };
         let var = match numeric {
-            Some(column) => {
-                destrung.push(name.clone());
-                let mut v = StataVariable::new(name.clone(), column);
-                v.display_format = if float { "%9.0g" } else { "%10.0g" }.to_string();
+            Some(numbers) => {
+                destrung.push((name.clone(), numbers.note));
+                let mut v = StataVariable::new(name.clone(), numbers.column);
+                v.display_format = numbers.format.to_string();
                 v
             }
             None => {
-                let raw_vals: Vec<Vec<u8>> = values
+                let raw_vals: Vec<_> = values
                     .iter()
-                    .map(|s| crate::byte_text::text_to_bytes(s).into_owned())
+                    .map(|s| crate::byte_text::text_to_bytes(s))
                     .collect();
-                let max_len = raw_vals.iter().map(Vec::len).max().unwrap_or(0);
-                let col = if max_len > usize::from(crate::dataset::MAX_FIXED_STR_WIDTH) {
-                    ColumnData::StrL(
-                        raw_vals
-                            .into_iter()
-                            .map(|b| match String::from_utf8(b) {
-                                Ok(s) => crate::dataset::StrLValue::Text(s),
-                                Err(e) => crate::dataset::StrLValue::Binary(e.into_bytes()),
-                            })
-                            .collect(),
-                    )
-                } else {
-                    let width = u16::try_from(max_len.max(1))
-                        .unwrap_or(crate::dataset::MAX_FIXED_STR_WIDTH);
-                    let mut col =
-                        crate::dataset::FixedStrColumn::with_capacity(width, raw_vals.len());
-                    for b in raw_vals {
-                        col.push_clipped_bytes(&b);
-                    }
-                    ColumnData::Str(col)
-                };
-                StataVariable::new(name.clone(), col)
+                StataVariable::new(name.clone(), ColumnData::of_texts(&raw_vals, 1))
             }
         };
         new_vars.push(var);
@@ -977,11 +985,7 @@ fn exec_split(session: &mut StataSession, rest: &str) -> Result<(), SessionError
         ds.add_variable(var)?;
     }
     // `destring` records how each converted variable was made.
-    let ignore_opt = if ignore.is_empty() {
-        String::new()
-    } else {
-        format!("ignore(\"{ignore}\")")
-    };
+    let ignore_opt = ignore.map_or_else(String::new, |ignore| format!("ignore({ignore})"));
     let command = format!(
         "destring {} , replace {} {} {} {}",
         names.join(" "),
@@ -990,19 +994,17 @@ fn exec_split(session: &mut StataSession, rest: &str) -> Result<(), SessionError
         ignore_opt,
         if percent { "percent" } else { "" },
     );
-    for name in &destrung {
-        ds.set_characteristic(
-            name,
-            "destring",
-            format!("Characters removed were:{ignore}"),
-        );
-        ds.set_characteristic(name, "destring_cmd", command.clone());
+    let command = text_to_bytes(&command).into_owned();
+    for (name, note) in destrung {
+        ds.set_characteristic(&name, "destring", note);
+        ds.set_characteristic_bytes(&name, "destring_cmd", command.clone());
     }
     let varlist: String = names.iter().map(|n| format!("{n} ")).collect();
     let r = session.r_returns_mut();
     r.clear();
     r.set_macro("nvars", k.to_string());
     r.set_macro("varlist", varlist);
+    r.set_scalar("k_new", StataScalar::from_f64(k as f64));
     Ok(())
 }
 
@@ -1168,6 +1170,42 @@ fn exec_mkmat(session: &mut StataSession, rest: &str) -> Result<(), SessionError
 
 /// `tsfill [, full]`: add the missing time points of each panel (between the panel's first and
 /// last, or the overall first and last under `full`), sorted by panel and time.
+/// The rows behind which `tsfill` adds others, in the order of panel and time.
+#[derive(Default)]
+struct Gaps {
+    rows: Vec<usize>,
+    /// Whether several rows are missing in one of them.
+    has_wide: bool,
+    /// Whether a panel starts too late.
+    at_start: bool,
+}
+
+impl Gaps {
+    /// A row that is missing in front of the row `before` of the panel that starts at `start`.
+    fn add(&mut self, start: usize, before: usize) {
+        self.at_start |= before == 0;
+        let row = start + before.max(1) - 1;
+        // The missing rows before the first one and those behind it are two gaps.
+        let place = 2 * row + usize::from(before > 0);
+        if self.rows.last() == Some(&place) {
+            self.has_wide = true;
+        } else {
+            self.rows.push(place);
+        }
+    }
+
+    /// `tsfill` sorts the rows with a gap to the front, and then all rows once, once more if a gap
+    /// has several rows, and once more if a panel starts too late.
+    fn count_sorts(&self, session: &StataSession, before: usize, after: usize) {
+        let mut rows: Vec<usize> = self.rows.iter().map(|place| place / 2).collect();
+        rows.dedup();
+        if rows.iter().enumerate().any(|(k, &row)| k != row) {
+            session.skip_sort(before);
+        }
+        session.skip_sort(after * (1 + usize::from(self.has_wide) + usize::from(self.at_start)));
+    }
+}
+
 fn exec_tsfill(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     let (main, opts_raw) = split_options(rest);
     let mut full = false;
@@ -1235,6 +1273,7 @@ fn exec_tsfill(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
 
     let tol = 1e-9 * delta.max(1.0);
     let mut additions: Vec<(Option<f64>, f64)> = Vec::new();
+    let mut gaps = Gaps::default();
     let mut start = 0;
     while start < keys.len() {
         let p = keys[start].0;
@@ -1259,6 +1298,7 @@ fn exec_tsfill(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
                 let exists = idx < slice.len() && (slice[idx].1 - t).abs() < tol;
                 if !exists {
                     additions.push((p, t));
+                    gaps.add(start, idx);
                 }
             }
         }
@@ -1266,6 +1306,12 @@ fn exec_tsfill(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
     }
 
     let total = n + additions.len();
+    if !additions.is_empty() {
+        let declared = [pvar.as_deref(), Some(tvar.as_str())].map(|name| ds.variable_index(name?));
+        let declared: Vec<usize> = declared.into_iter().flatten().collect();
+        session.inner_sort(&declared);
+        gaps.count_sorts(session, n, total);
+    }
     let ds = session.dataset_mut();
     if !additions.is_empty() {
         ds.set_obs(total)?;
@@ -1300,11 +1346,12 @@ fn exec_tsfill(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
         .filter_map(|name| ds.variable_index(name))
         .collect();
     let threads = session.processors();
-    if let Some(perm) =
-        session
-            .dataset()
-            .sort_order_for_keys_with_threads(&key_indices, 0, total, threads)
-    {
+    let order = |session: &mut StataSession| session.sort_order(&key_indices, 0, total, false);
+    let perm = match additions.is_empty() {
+        true => order(session),
+        false => session.without_sort_numbers(order),
+    };
+    if let Some(perm) = perm {
         session
             .dataset_mut()
             .permute_rows_unchecked_with_threads(&perm, threads);
@@ -8042,6 +8089,23 @@ mod tests {
         let comma_space = vec![",".to_string(), " ".to_string()];
         assert_eq!(split_pieces("a b  c", None, true, None), ["a", "b", "c"]);
         assert_eq!(split_pieces(" x ", Some(&space), false, None), ["", "x"]);
+        assert_eq!(split_pieces("", Some(&space), true, None), [""; 0]);
+        for parse in [None, Some(space.as_slice())] {
+            assert_eq!(split_pieces("  ", parse, true, None), [""]);
+        }
+        let comma = [",".to_string()];
+        assert_eq!(
+            split_pieces(" a , b ", Some(&comma), true, None),
+            ["a ", " b"]
+        );
+        assert_eq!(
+            split_pieces(" a, b,", Some(&comma), false, None),
+            [" a", " b"]
+        );
+        for (parse, pieces) in [([",", ", "], ["a", "b"]), ([", ", ","], ["a", " b"])] {
+            let parse = parse.map(str::to_string);
+            assert_eq!(split_pieces("a, b", Some(&parse), true, None), pieces);
+        }
         assert_eq!(
             split_pieces("a b  c", Some(&comma_space), true, None),
             ["a", "b", "", "c"]

@@ -4,10 +4,10 @@ use crate::dataset::ts_ops::{
     BoundTsRef, TsChain, TsReader, TsVarRef, eval_ts_chain, parse_op_chunk,
 };
 use crate::dataset::{
-    BYTE_MISSING_BASE, ColumnData, DOUBLE_MISSING_BASE_BITS, FixedStr, INT_MISSING_BASE,
-    LONG_MISSING_BASE, MAX_STATA_BYTE, MAX_STATA_DOUBLE, MAX_STATA_FLOAT, MAX_STATA_INT,
-    MAX_STATA_LONG, MIN_STATA_BYTE, MIN_STATA_DOUBLE, MIN_STATA_FLOAT, MIN_STATA_INT,
-    MIN_STATA_LONG, PackedDouble, StataNum, StataValue, StataVariable, StrLValue,
+    BYTE_MISSING_BASE, ColumnData, DOUBLE_MISSING_BASE_BITS, INT_MISSING_BASE, LONG_MISSING_BASE,
+    MAX_STATA_BYTE, MAX_STATA_DOUBLE, MAX_STATA_FLOAT, MAX_STATA_INT, MAX_STATA_LONG,
+    MIN_STATA_BYTE, MIN_STATA_DOUBLE, MIN_STATA_FLOAT, MIN_STATA_INT, MIN_STATA_LONG, PackedDouble,
+    StataNum, StataValue, StataVariable, StrLValue,
 };
 use crate::estimation::postest::{MATRIX_SCALAR_FUNCS, matching_close, split_top_commas};
 use crate::runtime::str_expr::{self, BoundStrNum};
@@ -443,6 +443,42 @@ pub fn expr_mentions_ident(expr: &Expr, name: &str) -> bool {
     }
 }
 
+/// Whether the place of a row in its group matters to `expr`: `_n`, `_N`, `x[...]`, `sum()`.
+#[must_use]
+pub(crate) fn expr_counts_rows(expr: &Expr) -> bool {
+    match expr {
+        Expr::Num(_) | Expr::Str(_) | Expr::Coef(_) | Expr::TsVar { .. } => false,
+        Expr::Ident(name) => name == "_n" || name == "_N",
+        Expr::Subscript { .. } => true,
+        Expr::Unary { expr, .. } => expr_counts_rows(expr),
+        Expr::Call { name, args } => {
+            name.eq_ignore_ascii_case("sum") || args.iter().any(expr_counts_rows)
+        }
+        Expr::Binary { left, right, .. } => expr_counts_rows(left) || expr_counts_rows(right),
+    }
+}
+
+/// Whether `expr` may read the variable `name`. A name in an expression can be an abbreviation.
+#[must_use]
+pub(crate) fn expr_may_read(expr: &Expr, name: &str) -> bool {
+    match expr {
+        Expr::Num(_) | Expr::Str(_) => false,
+        // `L.x` reads the panel and time variables too, and `_b[x]` looks its name up in the data.
+        Expr::TsVar { .. } | Expr::Coef(_) => true,
+        Expr::Ident(ident) => name.starts_with(ident.as_str()),
+        Expr::Subscript { name: var, index } => {
+            name.starts_with(var.as_str()) || expr_may_read(index, name)
+        }
+        Expr::Unary { expr, .. } => expr_may_read(expr, name),
+        // `c(k)` and `c(width)` depend on all variables.
+        Expr::Call {
+            name: function,
+            args,
+        } => function.eq_ignore_ascii_case("c") || args.iter().any(|arg| expr_may_read(arg, name)),
+        Expr::Binary { left, right, .. } => expr_may_read(left, name) || expr_may_read(right, name),
+    }
+}
+
 /// Whether `expr` contains a time-series term (`L.x`). Such a term also reads the panel and time
 /// variables and needs the data sorted by them.
 #[must_use]
@@ -733,6 +769,15 @@ fn lag_col_fill_packed_block(
     }
 }
 
+/// Two packed numbers for [`vmath::powers`]: no numbers if one of them is missing.
+fn finite_pair(x: f64, y: f64) -> (f64, f64) {
+    if x <= MAX_STATA_DOUBLE && y <= MAX_STATA_DOUBLE {
+        (x, y)
+    } else {
+        (f64::NAN, f64::NAN)
+    }
+}
+
 #[inline]
 fn eval_binary_block(op: BinaryOp, a: &mut [f64], b: &[f64]) {
     debug_assert_eq!(a.len(), b.len());
@@ -774,13 +819,8 @@ fn eval_binary_block(op: BinaryOp, a: &mut [f64], b: &[f64]) {
             }
         }
         BinaryOp::Pow => {
-            for (sa, &sb) in a.iter_mut().zip(b) {
-                *sa = if *sa <= MAX_STATA_DOUBLE && sb <= MAX_STATA_DOUBLE {
-                    pack_f64(sa.powf(sb))
-                } else {
-                    PACKED_MISSING_DOT
-                };
-            }
+            vmath::powers(a, |i, x| finite_pair(x, b[i]));
+            a.iter_mut().for_each(|v| *v = pack_f64(*v));
         }
         BinaryOp::Eq => {
             for (sa, &sb) in a.iter_mut().zip(b) {
@@ -885,13 +925,18 @@ fn eval_binary_block_const_rhs(op: BinaryOp, a: &mut [f64], rhs: f64) {
                 a.fill(PACKED_MISSING_DOT);
                 return;
             }
-            for sa in a.iter_mut() {
-                *sa = if *sa <= MAX_STATA_DOUBLE {
-                    pack_f64(sa.powf(rhs))
-                } else {
-                    PACKED_MISSING_DOT
-                };
+            if rhs == 2.0 {
+                for sa in a.iter_mut() {
+                    *sa = if *sa <= MAX_STATA_DOUBLE {
+                        pack_f64(*sa * *sa)
+                    } else {
+                        PACKED_MISSING_DOT
+                    };
+                }
+                return;
             }
+            vmath::powers(a, |_, x| finite_pair(x, rhs));
+            a.iter_mut().for_each(|v| *v = pack_f64(*v));
         }
         BinaryOp::Eq => {
             for sa in a.iter_mut() {
@@ -1004,13 +1049,8 @@ fn eval_binary_block_const_lhs(op: BinaryOp, lhs: f64, b: &mut [f64]) {
                 b.fill(PACKED_MISSING_DOT);
                 return;
             }
-            for sb in b.iter_mut() {
-                *sb = if *sb <= MAX_STATA_DOUBLE {
-                    pack_f64(lhs.powf(*sb))
-                } else {
-                    PACKED_MISSING_DOT
-                };
-            }
+            vmath::powers(b, |_, y| finite_pair(lhs, y));
+            b.iter_mut().for_each(|v| *v = pack_f64(*v));
         }
         BinaryOp::Eq => {
             for sb in b.iter_mut() {
@@ -1238,7 +1278,7 @@ fn packed_binary(op: BinaryOp, a: f64, b: f64) -> f64 {
         }
         BinaryOp::Pow => {
             if a <= MAX_STATA_DOUBLE && b <= MAX_STATA_DOUBLE {
-                pack_f64(a.powf(b))
+                pack_f64(vmath::power(a, b))
             } else {
                 PACKED_MISSING_DOT
             }
@@ -1358,6 +1398,17 @@ impl<'a> BoundEvalCtx<'a> {
         }
         ctx.group_bounds(row)
     }
+
+    /// The row whose value `x[index]` is in `row`: `index` counts within the group of a `by`
+    /// prefix. `None` outside of it and for a missing `index`.
+    #[inline]
+    pub(super) fn subscript_row(&self, row: usize, index: StataNum) -> Option<usize> {
+        let StataNum::Finite(index) = index else {
+            return None;
+        };
+        let (start, end) = self.group_bounds(row).unwrap_or((0, self.n_obs));
+        subscript_offset(index, end - start).map(|offset| start + offset)
+    }
 }
 
 #[inline]
@@ -1410,7 +1461,47 @@ pub(crate) enum UnaryMathFn {
     Round1,
 }
 
+/// `mod(x, y)` of a positive `y`: `x - y * floor(x / y)`. Black-box Stata 19.5: where rounding
+/// makes that negative, as in `mod(1.7, .1)`, `y` is added.
+#[inline(always)]
+fn remainder(x: f64, y: f64) -> f64 {
+    let rest = x - y * (x / y).floor();
+    if rest < 0.0 { rest + y } else { rest }
+}
+
+/// `round(x, y)`. Black-box Stata 19.5: `y` may be negative, and `.a` stays `.a`.
+fn round_to(x: StataNum, y: StataNum) -> StataNum {
+    match (x, y) {
+        (_, StataNum::Missing(_)) => StataNum::Missing(StataMissing::Dot),
+        (StataNum::Finite(x), StataNum::Finite(y)) if y != 0.0 => {
+            StataNum::from_f64((x / y + 0.5).floor() * y)
+        }
+        _ => x,
+    }
+}
+
+/// [`round_to`] for packed values.
+#[inline(always)]
+fn round_packed(x: f64, y: f64) -> f64 {
+    if y > MAX_STATA_DOUBLE {
+        PACKED_MISSING_DOT
+    } else if x > MAX_STATA_DOUBLE || y == 0.0 {
+        x
+    } else {
+        pack_f64((x / y + 0.5).floor() * y)
+    }
+}
+
 impl UnaryMathFn {
+    /// Whether `.a` stays `.a` (black-box Stata 19.5: only where the result is a whole number).
+    #[inline(always)]
+    fn keeps_missing(self) -> bool {
+        matches!(
+            self,
+            Self::Floor | Self::Ceil | Self::Int | Self::Trunc | Self::Round1
+        )
+    }
+
     #[inline]
     fn eval_finite(self, v: f64) -> Option<f64> {
         match self {
@@ -1467,8 +1558,11 @@ impl UnaryMathFn {
             Self::LnNormalDen1 => Some(-0.5 * std::f64::consts::TAU.ln() - 0.5 * v * v),
             Self::LnNormal => {
                 use statrs::distribution::{ContinuousCDF, Normal};
-                if v > -30.0 {
-                    let p = Normal::new(0.0, 1.0).expect("standard normal").cdf(v);
+                let cdf = |v| Normal::new(0.0, 1.0).expect("standard normal").cdf(v);
+                if v > 1.0 {
+                    Some((-cdf(-v)).ln_1p())
+                } else if v > -30.0 {
+                    let p = cdf(v);
                     (p > 0.0).then(|| p.ln())
                 } else {
                     let inv_z2 = 1.0 / (v * v);
@@ -1484,14 +1578,10 @@ impl UnaryMathFn {
 
     #[inline]
     fn eval(self, x: StataNum) -> StataNum {
-        if matches!(self, Self::Trunc) {
-            return match x {
-                StataNum::Finite(v) => StataNum::from_f64(v.trunc()),
-                missing @ StataNum::Missing(_) => missing,
-            };
-        }
-        let StataNum::Finite(v) = x else {
-            return StataNum::Missing(StataMissing::Dot);
+        let v = match x {
+            StataNum::Finite(v) => v,
+            _ if self.keeps_missing() => return x,
+            _ => return StataNum::Missing(StataMissing::Dot),
         };
         self.eval_finite(v)
             .map_or(StataNum::Missing(StataMissing::Dot), StataNum::from_f64)
@@ -1500,7 +1590,7 @@ impl UnaryMathFn {
     #[inline(always)]
     fn eval_packed(self, raw: f64) -> f64 {
         if raw > MAX_STATA_DOUBLE {
-            return if matches!(self, Self::Trunc) {
+            return if self.keeps_missing() {
                 raw
             } else {
                 PACKED_MISSING_DOT
@@ -1709,7 +1799,7 @@ pub(crate) struct FlatBoundProg {
     ts_refs: Vec<BoundTsRef>,
     literals: Vec<Vec<u8>>,
     str_nums: Vec<BoundStrNum>,
-    num_fns: Vec<NumFn>,
+    num_fns: Vec<AnyNumFn>,
     max_stack: usize,
     has_jumps: bool,
     has_running_sum: bool,
@@ -1724,7 +1814,7 @@ struct FlatLowerer {
     ts_refs: Vec<BoundTsRef>,
     literals: Vec<Vec<u8>>,
     str_nums: Vec<BoundStrNum>,
-    num_fns: Vec<NumFn>,
+    num_fns: Vec<AnyNumFn>,
     cur_stack: usize,
     max_stack: usize,
     has_jumps: bool,
@@ -2814,16 +2904,9 @@ impl FlatBoundProg {
                     sp += 1;
                 }
                 FlatOp::NumFn { slot, args } => {
-                    let value = self.num_fns[slot as usize];
-                    let args = usize::from(args);
-                    sp -= args;
-                    for i in 0..len {
-                        let mut x = [0.0; MAX_FN_ARGS];
-                        for (x, arg) in x.iter_mut().zip(&stack[sp..sp + args]) {
-                            *x = arg[i];
-                        }
-                        stack[sp][i] = packed_num_fn(value, &x[..args]);
-                    }
+                    let end = sp;
+                    sp -= usize::from(args);
+                    self.num_fns[slot as usize].of_block(&mut stack[sp..end], len);
                     sp += 1;
                 }
                 FlatOp::Unary(uop) => {
@@ -2858,18 +2941,7 @@ impl FlatBoundProg {
                 FlatOp::Round2 => {
                     let (left, right) = stack.split_at_mut(sp - 1);
                     for (sx, &sy) in left[sp - 2][..len].iter_mut().zip(&right[0][..len]) {
-                        let x = *sx;
-                        *sx = if x <= MAX_STATA_DOUBLE && sy <= MAX_STATA_DOUBLE {
-                            if sy == 0.0 {
-                                pack_f64(x)
-                            } else if sy > 0.0 {
-                                pack_f64(((x / sy) + 0.5).floor() * sy)
-                            } else {
-                                PACKED_MISSING_DOT
-                            }
-                        } else {
-                            PACKED_MISSING_DOT
-                        };
+                        *sx = round_packed(*sx, sy);
                     }
                     sp -= 1;
                 }
@@ -2878,7 +2950,7 @@ impl FlatBoundProg {
                     for (sx, &sy) in left[sp - 2][..len].iter_mut().zip(&right[0][..len]) {
                         let x = *sx;
                         *sx = if x <= MAX_STATA_DOUBLE && sy <= MAX_STATA_DOUBLE && sy > 0.0 {
-                            pack_f64(x - sy * (x / sy).floor())
+                            pack_f64(remainder(x, sy))
                         } else {
                             PACKED_MISSING_DOT
                         };
@@ -3133,7 +3205,7 @@ impl FlatBoundProg {
                 FlatOp::NumFn { slot, args } => {
                     let value = self.num_fns[slot as usize];
                     sp -= usize::from(args);
-                    stack[sp] = packed_num_fn(value, &stack[sp..sp + usize::from(args)]);
+                    stack[sp] = value.of_packed(&stack[sp..sp + usize::from(args)]);
                     sp += 1;
                 }
                 FlatOp::Unary(uop) => {
@@ -3184,7 +3256,7 @@ impl FlatBoundProg {
                     let a = stack[sp - 2];
                     sp -= 1;
                     stack[sp - 1] = if a <= MAX_STATA_DOUBLE && b <= MAX_STATA_DOUBLE {
-                        pack_f64(a.powf(b))
+                        pack_f64(vmath::power(a, b))
                     } else {
                         PACKED_MISSING_DOT
                     };
@@ -3249,26 +3321,15 @@ impl FlatBoundProg {
                 }
                 FlatOp::Round2 => {
                     let y = stack[sp - 1];
-                    let x = stack[sp - 2];
                     sp -= 1;
-                    stack[sp - 1] = if x <= MAX_STATA_DOUBLE && y <= MAX_STATA_DOUBLE {
-                        if y == 0.0 {
-                            pack_f64(x)
-                        } else if y > 0.0 {
-                            pack_f64(((x / y) + 0.5).floor() * y)
-                        } else {
-                            PACKED_MISSING_DOT
-                        }
-                    } else {
-                        PACKED_MISSING_DOT
-                    };
+                    stack[sp - 1] = round_packed(stack[sp - 1], y);
                 }
                 FlatOp::Mod => {
                     let y = stack[sp - 1];
                     let x = stack[sp - 2];
                     sp -= 1;
                     stack[sp - 1] = if x <= MAX_STATA_DOUBLE && y <= MAX_STATA_DOUBLE && y > 0.0 {
-                        pack_f64(x - y * (x / y).floor())
+                        pack_f64(remainder(x, y))
                     } else {
                         PACKED_MISSING_DOT
                     };
@@ -3445,8 +3506,8 @@ pub(crate) enum BoundNumExpr {
     RealStrCol(usize),
     /// A number computed from strings (`strlen()`, `strpos()`, `s > "m"`).
     StrNum(Box<BoundStrNum>),
-    /// A function of numbers alone (`year()`, `mdy()`).
-    NumFn(NumFn, Vec<BoundNumExpr>),
+    /// A function of numbers alone (`year()`, `float()`, `ttail()`).
+    NumFn(AnyNumFn, Vec<BoundNumExpr>),
     Runiform0,
     Runiform2(Box<BoundNumExpr>, Box<BoundNumExpr>),
     Rnormal {
@@ -3465,16 +3526,72 @@ pub(crate) enum BoundNumExpr {
 /// The value of a function of finite numbers, `None` for missing. The texts that some functions of
 /// dates also take are never given here.
 pub(crate) type NumFn = fn(&[f64], &[&[u8]]) -> Option<f64>;
-/// The most numbers a [`NumFn`] takes.
-const MAX_FN_ARGS: usize = 8;
+/// The most numbers a function of a [`BoundNumExpr`] takes.
+const MAX_FN_ARGS: usize = 16;
 
-/// `value` of packed numbers: missing as soon as one of them is.
-#[inline]
-fn packed_num_fn(value: NumFn, args: &[f64]) -> f64 {
-    if args.iter().any(|&x| x > MAX_STATA_DOUBLE) {
-        return PACKED_MISSING_DOT;
+/// A function of numbers alone.
+#[derive(Debug, Clone, Copy)]
+pub(crate) enum AnyNumFn {
+    /// It is missing as soon as one of the numbers is.
+    Finite(NumFn),
+    /// Two or three numbers of which none may be missing, and NaN for a missing value.
+    Two(fn(f64, f64) -> f64),
+    Three(fn(f64, f64, f64) -> f64),
+    /// It has a rule of its own for missing numbers.
+    Any(fn(&[StataNum]) -> StataNum),
+}
+
+impl AnyNumFn {
+    /// The values for the first `len` numbers of each argument, put in place of the first one.
+    /// Not a part of the loop over the operations, which would get slower for all others.
+    #[inline(never)]
+    fn of_block(self, args: &mut [[f64; FLAT_BLOCK_LEN]], len: usize) {
+        if let (Self::Finite(value), [numbers]) = (self, &mut *args) {
+            for x in &mut numbers[..len] {
+                *x = if *x > MAX_STATA_DOUBLE {
+                    PACKED_MISSING_DOT
+                } else {
+                    value(&[*x], &[]).map_or(PACKED_MISSING_DOT, pack_f64)
+                };
+            }
+            return;
+        }
+        let mut x = [0.0; MAX_FN_ARGS];
+        for i in 0..len {
+            for (x, arg) in x.iter_mut().zip(&*args) {
+                *x = arg[i];
+            }
+            args[0][i] = self.of_packed(&x[..args.len()]);
+        }
     }
-    value(args, &[]).map_or(PACKED_MISSING_DOT, pack_f64)
+
+    /// The value for at most [`MAX_FN_ARGS`] packed numbers.
+    #[inline(never)]
+    fn of_packed(self, args: &[f64]) -> f64 {
+        let missing = || args.iter().any(|&x| x > MAX_STATA_DOUBLE);
+        match self {
+            Self::Finite(_) | Self::Two(_) | Self::Three(_) if missing() => PACKED_MISSING_DOT,
+            Self::Finite(value) => value(args, &[]).map_or(PACKED_MISSING_DOT, pack_f64),
+            Self::Two(value) => pack_f64(value(args[0], args[1])),
+            Self::Three(value) => pack_f64(value(args[0], args[1], args[2])),
+            Self::Any(value) => {
+                let mut x = [StataNum::Finite(0.0); MAX_FN_ARGS];
+                for (x, &arg) in x.iter_mut().zip(args) {
+                    *x = PackedDouble::from_raw(arg).to_stata_num();
+                }
+                value(&x[..args.len()]).to_packed_double().raw()
+            }
+        }
+    }
+
+    /// The value for at most [`MAX_FN_ARGS`] numbers.
+    pub(super) fn of(self, args: &[StataNum]) -> StataNum {
+        let mut x = [0.0; MAX_FN_ARGS];
+        for (x, arg) in x.iter_mut().zip(args) {
+            *x = arg.to_packed_double().raw();
+        }
+        PackedDouble::from_raw(self.of_packed(&x[..args.len()])).to_stata_num()
+    }
 }
 
 impl BoundNumExpr {
@@ -4243,21 +4360,10 @@ impl BoundNumExpr {
                 PackedDouble::from_raw(prog.eval_direct_with_sums(ctx, sums, row)).to_stata_num()
             }
             Self::SubscriptCol { col, index } => {
-                let idx_num = index.eval_inner(ctx, rng.as_deref_mut(), sums.as_deref_mut(), row);
-                let (base, span) = match ctx.group_bounds(row) {
-                    Some((start, end)) => (start, end - start),
-                    None => (0, ctx.n_obs),
-                };
-                match idx_num {
-                    StataNum::Finite(v) => match subscript_offset(v, span) {
-                        Some(off) => ctx
-                            .cols
-                            .col(*col)
-                            .get_num(base + off)
-                            .expect("valid subscript row"),
-                        None => StataNum::Missing(StataMissing::Dot),
-                    },
-                    StataNum::Missing(_) => StataNum::Missing(StataMissing::Dot),
+                let index = index.eval_inner(ctx, rng.as_deref_mut(), sums.as_deref_mut(), row);
+                match ctx.subscript_row(row, index) {
+                    Some(row) => (ctx.cols.col(*col).get_num(row)).expect("valid subscript row"),
+                    None => StataNum::Missing(StataMissing::Dot),
                 }
             }
             Self::Ts(ts_ref) => ctx.ts_reader(ts_ref).eval(row),
@@ -4307,14 +4413,7 @@ impl BoundNumExpr {
             Self::Round2(x, y) => {
                 // The last argument first, as in `eval_function`.
                 let yv = y.eval_inner(ctx, rng.as_deref_mut(), sums.as_deref_mut(), row);
-                let xv = x.eval_inner(ctx, rng, sums, row);
-                match (xv, yv) {
-                    (StataNum::Finite(xv), StataNum::Finite(0.0)) => StataNum::from_f64(xv),
-                    (StataNum::Finite(xv), StataNum::Finite(yv)) if yv > 0.0 => {
-                        StataNum::from_f64(((xv / yv) + 0.5).floor() * yv)
-                    }
-                    _ => StataNum::Missing(StataMissing::Dot),
-                }
+                round_to(x.eval_inner(ctx, rng, sums, row), yv)
             }
             Self::Mod(x, y) => {
                 // The last argument first, as in `eval_function`.
@@ -4322,7 +4421,7 @@ impl BoundNumExpr {
                 let xv = x.eval_inner(ctx, rng, sums, row);
                 match (xv, yv) {
                     (StataNum::Finite(xv), StataNum::Finite(yv)) if yv > 0.0 => {
-                        StataNum::from_f64(xv - yv * (xv / yv).floor())
+                        StataNum::from_f64(remainder(xv, yv))
                     }
                     _ => StataNum::Missing(StataMissing::Dot),
                 }
@@ -4431,7 +4530,7 @@ impl BoundNumExpr {
                         .to_packed_double()
                         .raw();
                 }
-                PackedDouble::from_raw(packed_num_fn(*value, &x[..args.len()])).to_stata_num()
+                PackedDouble::from_raw(value.of_packed(&x[..args.len()])).to_stata_num()
             }
             Self::Runiform0 => {
                 let u = rng.expect("rng provided for Runiform0").uniform();
@@ -4730,10 +4829,9 @@ fn compile_call(
         "abs" | "sqrt" | "ln" | "log" | "log10" | "exp" | "sin" | "cos" | "tan" | "asin"
         | "acos" | "atan" | "sinh" | "cosh" | "tanh" | "asinh" | "acosh" | "atanh" | "floor"
         | "ceil" | "int" | "trunc" | "sign" | "logit" | "invlogit" | "normal" | "normprob"
-        | "invnormal" | "invnorm" | "normalden" | "lnnormalden" | "lnnormal" | "lngamma" => {
-            if args.len() != 1 {
-                return None;
-            }
+        | "invnormal" | "invnorm" | "normalden" | "lnnormalden" | "lnnormal" | "lngamma"
+            if args.len() == 1 =>
+        {
             let inner = BoundNumExpr::compile_inner(
                 &args[0],
                 session,
@@ -4976,19 +5074,33 @@ fn compile_call(
             real => Some(BoundNumExpr::str_num(real)),
         },
         "strlen" | "length" | "ustrlen" | "wordcount" | "strpos" | "index" | "strrpos"
-        | "indexnot" | "strmatch" | "date" | "daily" => {
+        | "indexnot" | "strmatch" | "date" | "daily" | "clock"
+            if name != "Clock" =>
+        {
             BoundStrNum::compile_call(&lower, args, session, forbid_subscript_col)
                 .map(BoundNumExpr::str_num)
         }
         _ => {
-            let (count, value) = crate::expr::function_of_dates(name, &lower)?;
-            if args.len() != count || count > MAX_FN_ARGS {
+            if args.is_empty() {
+                let limit = super::expr_ext::limit(&lower)?;
+                return Some(BoundNumExpr::Const(StataNum::from_f64(limit)));
+            }
+            if args.len() > MAX_FN_ARGS {
                 return None;
             }
+            let version = session.version_num();
+            let value = super::expr_ext::function_of_numbers(name, &lower, args.len(), version)?;
             let compile = |arg: &Expr| {
                 BoundNumExpr::compile_inner(arg, session, forbid_subscript_col, false, None)
             };
-            let args = args.iter().map(compile).collect::<Option<_>>()?;
+            let args = args.iter().map(compile).collect::<Option<Vec<_>>>()?;
+            let constant = |arg: &BoundNumExpr| match arg {
+                BoundNumExpr::Const(value) => Some(*value),
+                _ => None,
+            };
+            if let Some(numbers) = args.iter().map(constant).collect::<Option<Vec<_>>>() {
+                return Some(BoundNumExpr::Const(value.of(&numbers)));
+            }
             Some(BoundNumExpr::NumFn(value, args))
         }
     }
@@ -5132,7 +5244,7 @@ pub(super) fn abbreviated_variable_idx(
     }
     let mut found = None;
     for (idx, var) in dataset.variables().iter().enumerate() {
-        if var.name.starts_with(name) {
+        if var.name.starts_with(name) && crate::dataset::ts_ops::may_stand_for(name, &var.name) {
             if found.is_some() {
                 return Err(());
             }
@@ -5231,7 +5343,7 @@ fn abbreviated_variable<'a>(
     }
     let mut found = None;
     for var in dataset.variables() {
-        if var.name.starts_with(name) {
+        if var.name.starts_with(name) && crate::dataset::ts_ops::may_stand_for(name, &var.name) {
             if found.is_some() {
                 return Err(());
             }
@@ -5461,18 +5573,12 @@ fn eval_function(
         // 8. floor(x)
         "floor" => {
             let x = expect_1_num(&lower, &vals)?;
-            Ok(StataValue::Numeric(match x {
-                StataNum::Finite(v) => StataNum::from_f64(v.floor()),
-                StataNum::Missing(_) => StataNum::Missing(StataMissing::Dot),
-            }))
+            Ok(StataValue::Numeric(UnaryMathFn::Floor.eval(x)))
         }
         // 9. ceil(x)
         "ceil" => {
             let x = expect_1_num(&lower, &vals)?;
-            Ok(StataValue::Numeric(match x {
-                StataNum::Finite(v) => StataNum::from_f64(v.ceil()),
-                StataNum::Missing(_) => StataNum::Missing(StataMissing::Dot),
-            }))
+            Ok(StataValue::Numeric(UnaryMathFn::Ceil.eval(x)))
         }
         // 10. round(x [, y]) — Stata rounds half toward +infinity: floor(x + 0.5).
         "round" => {
@@ -5480,31 +5586,17 @@ fn eval_function(
                 return Err(SessionError::syntax("round() requires 1 or 2 arguments"));
             }
             let x = vals[0].as_num()?;
-            if vals.len() == 1 {
-                Ok(StataValue::Numeric(match x {
-                    StataNum::Finite(v) => StataNum::from_f64((v + 0.5).floor()),
-                    StataNum::Missing(_) => StataNum::Missing(StataMissing::Dot),
-                }))
-            } else {
-                let y = vals[1].as_num()?;
-                Ok(StataValue::Numeric(match (x, y) {
-                    (StataNum::Finite(xv), StataNum::Finite(0.0)) => StataNum::from_f64(xv),
-                    (StataNum::Finite(xv), StataNum::Finite(yv)) if yv > 0.0 => {
-                        StataNum::from_f64(((xv / yv) + 0.5).floor() * yv)
-                    }
-                    _ => StataNum::Missing(StataMissing::Dot),
-                }))
-            }
+            Ok(StataValue::Numeric(match vals.get(1) {
+                None => UnaryMathFn::Round1.eval(x),
+                Some(y) => round_to(x, y.as_num()?),
+            }))
         }
         // 11. int(x)
         "int" => {
             let x = expect_1_num(&lower, &vals)?;
-            Ok(StataValue::Numeric(match x {
-                StataNum::Finite(v) => StataNum::from_f64(v.trunc()),
-                StataNum::Missing(_) => StataNum::Missing(StataMissing::Dot),
-            }))
+            Ok(StataValue::Numeric(UnaryMathFn::Int.eval(x)))
         }
-        // 12. mod(x, y) — Stata: x - y * floor(x / y) when y > 0, otherwise missing.
+        // 12. mod(x, y) — Stata: `remainder()` when y > 0, otherwise missing.
         "mod" => {
             if vals.len() != 2 {
                 return Err(SessionError::syntax("mod() requires 2 arguments"));
@@ -5513,7 +5605,7 @@ fn eval_function(
             let y = vals[1].as_num()?;
             Ok(StataValue::Numeric(match (x, y) {
                 (StataNum::Finite(xv), StataNum::Finite(yv)) if yv > 0.0 => {
-                    StataNum::from_f64(xv - yv * (xv / yv).floor())
+                    StataNum::from_f64(remainder(xv, yv))
                 }
                 _ => StataNum::Missing(StataMissing::Dot),
             }))
@@ -5887,10 +5979,9 @@ fn expect_str_bytes(val: &StataValue) -> Result<&[u8], SessionError> {
 }
 
 fn bytes_to_stata_str(bytes: &[u8]) -> StataValue {
-    let fs = FixedStr::from_raw_bytes(bytes.to_vec());
-    match fs.as_str() {
-        Some(valid) => StataValue::Str(valid.to_string()),
-        None => StataValue::StrBytes(fs.as_bytes().to_vec()),
+    match std::str::from_utf8(bytes) {
+        Ok(valid) => StataValue::Str(valid.to_string()),
+        Err(_) => StataValue::StrBytes(bytes.to_vec()),
     }
 }
 
@@ -6811,10 +6902,10 @@ impl ExprParser {
     }
 
     fn parse_and(&mut self) -> Result<Expr, SessionError> {
-        let mut left = self.parse_comparison(0)?;
+        let mut left = self.parse_binary(0)?;
         while matches!(self.peek(), Some(Token::Amp)) {
             self.next();
-            let right = self.parse_comparison(0)?;
+            let right = self.parse_binary(0)?;
             left = Expr::Binary {
                 op: BinaryOp::And,
                 left: Box::new(left),
@@ -6824,11 +6915,11 @@ impl ExprParser {
         Ok(left)
     }
 
-    /// Relational operators that bind at least as tight as `level`. Black-box Stata 19.5: each of
-    /// them has its own precedence (`1 == 2 > 0` is `1 == (2 > 0)`), and `~=` binds tighter than
-    /// `!=`.
-    fn parse_comparison(&mut self, level: u8) -> Result<Expr, SessionError> {
-        let mut left = self.parse_add()?;
+    /// Operators that bind at least as tight as `level`. Black-box Stata 19.5: each of them has its
+    /// own precedence. `1 == 2 > 0` is `1 == (2 > 0)`, `~=` binds tighter than `!=`, `a * b / c` is
+    /// `a * (b / c)` and `a + b - c` is `a + (b - c)`.
+    fn parse_binary(&mut self, level: u8) -> Result<Expr, SessionError> {
+        let mut left = self.parse_unary()?;
         loop {
             let (op, binds) = match self.peek() {
                 Some(Token::EqEq) => (BinaryOp::Eq, 0),
@@ -6838,51 +6929,17 @@ impl ExprParser {
                 Some(Token::Gt) => (BinaryOp::Gt, 4),
                 Some(Token::BangEq) => (BinaryOp::Ne, 5),
                 Some(Token::TildeEq) => (BinaryOp::Ne, 6),
+                Some(Token::Plus) => (BinaryOp::Add, 7),
+                Some(Token::Minus) => (BinaryOp::Sub, 8),
+                Some(Token::Star) => (BinaryOp::Mul, 9),
+                Some(Token::Slash) => (BinaryOp::Div, 10),
                 _ => break,
             };
             if binds < level {
                 break;
             }
             self.next();
-            let right = self.parse_comparison(binds + 1)?;
-            left = Expr::Binary {
-                op,
-                left: Box::new(left),
-                right: Box::new(right),
-            };
-        }
-        Ok(left)
-    }
-
-    fn parse_add(&mut self) -> Result<Expr, SessionError> {
-        let mut left = self.parse_mul()?;
-        loop {
-            let op = match self.peek() {
-                Some(Token::Plus) => BinaryOp::Add,
-                Some(Token::Minus) => BinaryOp::Sub,
-                _ => break,
-            };
-            self.next();
-            let right = self.parse_mul()?;
-            left = Expr::Binary {
-                op,
-                left: Box::new(left),
-                right: Box::new(right),
-            };
-        }
-        Ok(left)
-    }
-
-    fn parse_mul(&mut self) -> Result<Expr, SessionError> {
-        let mut left = self.parse_unary()?;
-        loop {
-            let op = match self.peek() {
-                Some(Token::Star) => BinaryOp::Mul,
-                Some(Token::Slash) => BinaryOp::Div,
-                _ => break,
-            };
-            self.next();
-            let right = self.parse_unary()?;
+            let right = self.parse_binary(binds + 1)?;
             left = Expr::Binary {
                 op,
                 left: Box::new(left),

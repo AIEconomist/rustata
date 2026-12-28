@@ -8343,7 +8343,7 @@ gen double u5 = mod(abs(sin((_n + 888)*1.4195)*27696.437), 1)
 gen double w1 = invnormal(0.02 + 0.96*u1)
 gen double w2 = 2*u2
 gen byte zb = u3 > 0.6
-gen double tt = exp((1 + 0.5*w1 - 0.3*w2) + 0.7*invnormal(0.001 + 0.998*u4))
+gen double tt = exp(((1 + 0.5*w1) - 0.3*w2) + 0.7*invnormal(0.001 + 0.998*u4))
 gen double ct = 3 + 20*u5
 gen byte dd = tt <= ct
 gen double tobs = min(tt, ct)
@@ -19348,16 +19348,6 @@ named statsby _b, by(g) saving(perms, replace): regress y ué"#,
     );
 }
 
-/// Stata draws the rows with a missing stratum in a way Rustata does not know: no numbers then.
-#[test]
-fn wave2f_m25_bootstrap_missing_strata_fails_closed() {
-    let mut session = rustata_kernel::StataSession::new(std::env::temp_dir());
-    let program = "set obs 12\ngen y = sin(_n)\ngen g = 1 + mod(_n, 2) if _n > 1\nbootstrap r(mean), reps(3) strata(g): summarize y\n";
-    let error = session.run_script(program).unwrap_err();
-    assert_eq!(error.rc(), 199, "{error}");
-    assert!(error.to_string().contains("strata()"), "{error}");
-}
-
 /// Two cluster options of the command, or one of them twice: no numbers.
 #[test]
 fn wave2f_m25_bootstrap_two_cluster_options_fail_closed() {
@@ -19794,4 +19784,796 @@ fn wave2f_m27_pwcompare_titles_parity() {
     let case = DiffCase::new("wave2f_m27_pwcompare_titles", script);
     let case = case.with_input_file("show.do", program.into_bytes());
     run(&case.compare_stdout(true));
+}
+
+const M28_SETUP: &str = r#"
+constraint 1 x = z
+constraint 2 x = .2
+constraint 3 x = z + .5
+constraint 4 3.c = 4.c
+constraint 5 2.c = 0
+constraint 6 1b.c = 0
+constraint 7 _cons = .3
+constraint 8 nosuch = 0
+constraint 10 x + _cons = 0
+gen double aw = 1 + x^2
+gen double longname = y
+gen byte e1 = c
+gen byte d1 = o
+gen int t = _n
+quietly tsset t
+gen int kk = k * mod(_n * 7, 5)
+gen byte flat = 1 + (_n < 60)
+program define kept
+    * a row of ALL: the return code, or a hash of the names, counts and constraints and the values
+    local rc = _rc
+    capture mat drop row
+    if `rc' mat row = J(1, 5, `rc')
+    else {
+        mat B = e(b)
+        mat V = e(V)
+        local text : colfullnames B
+        local text "`text' `e(cmd)' `e(chi2type)' `e(vce)' `=e(rank)' `=e(df_m)'"
+        local text "`text' `=string(e(N), "%9.0g")' `=string(e(df_r), "%9.0g")'"
+        local text "`text' `=string(e(p), "%5.3f")' `=string(e(rmse), "%7.5f")'"
+        capture confirm matrix e(Cns)
+        if !_rc {
+            mat C = e(Cns)
+            local names : colfullnames C
+            local text "`text' `names'"
+            forvalues i = 1/`=rowsof(C)' {
+                forvalues j = 1/`=colsof(C)' {
+                    local text "`text' `=string(C[`i', `j'], "%9.0g")'"
+                }
+            }
+        }
+        local text : subinstr local text "/:" "/", all
+        hashed row "`text'"
+        scalar sumb = 0
+        scalar sumse = 0
+        forvalues j = 1/`=colsof(B)' {
+            scalar sumb = sumb + `j' * B[1, `j']
+            scalar sumse = sumse + `j' * sqrt(V[`j', `j']) + V[1, `j']
+        }
+        mat row = (row, e(ll), cond(e(F) < ., e(F), e(chi2)), sumb, sumse)
+    }
+    mat ALL = (nullmat(ALL) \ row)
+    mat colnames ALL = _
+    mat coleq ALL = _
+    mat rownames ALL = _
+end"#;
+
+fn m28_rows(name: &str, calls: impl IntoIterator<Item = String>) {
+    let calls = calls
+        .into_iter()
+        .map(|call| format!("capture {call}\nkept"));
+    let mut lines = vec![M28_SETUP.to_string()];
+    lines.extend(calls);
+    lines.push("matrix ALL = ALL".to_string());
+    run_m14(name, &lines, 1e-5);
+}
+
+/// Black-box Stata 19.5: with `constraints()` the maximum-likelihood commands post a Wald test and
+/// `e(Cns)`, and no constant-only model. Where no constraint applies, `poisson` still does, and the
+/// others do if one is not defined.
+#[test]
+fn wave2f_m28_constraints_parity() {
+    let forms = "x z i.c, constraints(1) | x z i.c, constraints(2) | x z i.c, constraints(4 5) \
+        | i.c x z, constraints(6 1) | x z, constraints(8) | x z, constraints(8 99) \
+        | x z i.c, constraints(1) vce(robust) | x z i.c, constraints(1 5) vce(cluster b) \
+        | x z i.c [pw=w], constraints(1) | x z i.c [fw=w], constraints(1) \
+        | x z i.c if x > 0, constraints(1/2) | x z, constraints(1 1) \
+        | x z, const(1)";
+    let commands = [
+        "poisson k",
+        "nbreg kk",
+        "ologit o",
+        "oprobit o",
+        "logit d",
+        "probit d",
+    ];
+    let calls = commands.iter().flat_map(|command| {
+        forms
+            .split(" | ")
+            .map(move |form| format!("{command} {form}"))
+    });
+    let others = "poisson k x z, constraints(7) | logit d x z, constraints(7) | probit d x z, constraints(1) nocons \
+        | poisson k x z, constraints(1) exposure(aw) vce(opg) | nbreg kk x z, constraints(1) dispersion(constant) \
+        | nbreg kk x z, constraints(1) vce(opg) | poisson k x z, constraints(1) irr | logit d x z x, constraints(1) \
+        | logistic d x z i.c, constraints(1) | poisson k x z, constraints(1/3) | logit d x z, constraints() \
+        | nbreg kk x z, constraints(1) constraints(2) | oprobit o x z, cons(1) | version 10: ologit o x z, constraints(1) \
+        | version 10: probit d x z, constraints(1)";
+    let cuts =
+        ["/lnalpha = 0", "/lnalpha = _cons", "[/]lnalpha = -.5"].map(|text| (text, "nbreg kk"));
+    let points = "/cut2 = 1 | /cut1 = /cut2 - 1 | [/]cut1 = -.5 | /cut1 = 9".split(" | ");
+    let points = points.map(|text| (text, "ologit o"));
+    // `x` varies more than `z`, so that the model test is that of `x`
+    let slopes = [("x = 2*z + 1", "poisson k"), ("x + .5*z = 1", "logit d")];
+    let auxiliary = cuts.into_iter().chain(points).chain(slopes);
+    let auxiliary = auxiliary.map(|(text, command)| {
+        format!("constraint 9 {text}\ncapture {command} x z, constraints(9)")
+    });
+    // Without overdispersion `/lnalpha` is arbitrary, and is held
+    let flat = "nbreg flat x z, constraints(1)\n\
+        matrix FLAT = (e(rank), e(df_m), e(chi2), _se[x], _se[/lnalpha])\ncapture nbreg flat x z, constraints(2 7)\n\
+        matrix FLAT = (FLAT, e(rank), e(df_m), e(chi2), _se[z])\nconstraint 9 z = 0\n\
+        capture nbreg flat x z, constraints(2 7 9)\n\
+        matrix FLAT = (FLAT, e(rank), e(df_m), e(chi2), _se[x])\ncapture poisson flat x z";
+    // `estat gof` counts the estimated columns, not `e(rank)`
+    let gof = "logit d x z i.c, constraints(1)\nestat gof\nmatrix GA = (r(chi2), r(df), r(p))\n\
+        quietly probit d x z i.c, vce(cluster top)\nestat gof\nmatrix GB = (r(chi2), r(df), r(p), e(rank))\n\
+        capture probit d x z i.c, constraints(1 5)";
+    // Before version 15 `/cut1` is `[cut1]_cons`. A name alone is searched in all equations
+    let names = "constraint 9 [cut1]_cons = 0\nquietly version 14: oprobit o x z, constraints(9)\n\
+        matrix OLD = (e(rank), e(ll))\nconstraint 9 _cons = x\nquietly version 14: ologit o x z, constraints(9)\n\
+        matrix OLD = (OLD, e(rank), e(ll))\nquietly sureg (y x z x) (k x top)\nconstraint 9 top = z\n\
+        constraint 10 x _cons x\nconstraint 11 _b[top] = 0\nquietly makecns 9/11\nmatrix EQS = e(Cns)\n\
+        capture logit d x z, constraints(9/11)";
+    let others = others.split(" | ").chain([flat, gof, names]);
+    let others = others.map(str::to_string);
+    m28_rows(
+        "wave2f_m28_constraints",
+        calls.chain(others).chain(auxiliary),
+    );
+}
+
+/// Black-box Stata 19.5: which spellings of a constraint apply (here to `poisson`). An abbreviation is
+/// one of the variables of the data (`a` is none, as several begin with it).
+#[test]
+fn wave2f_m28_constraint_spellings_parity() {
+    let texts = "x == z | _coef[x] = 0 | _b[k:x] = _b[k:z] | [k]x = [k]z | [ k ]x = 1 | x z | x | .5 = x \
+        | 2*x = z | x/2 = .1 | (x + z) = .3 | c.x = z | o.x = 0 | c.x#3.c = 0 | 3.c#x = 0 | i3.c = 0 | 3bn.c = 0 \
+        | k:x = 0 | 2.c#c.z = 0 | x#z = 0";
+    let calls = texts.split(" | ").map(|text| {
+        format!("constraint 9 {text}\ncapture poisson k x z c.x#i.c i.c, constraints(9 1)")
+    });
+    let names = "l1.x = 0 | c.L.x#z = 0 | z#L.x | x#z = 0 | S2D.z = .1 | L.x | 2.e1 = 0 | 3.e1+4.e1 = 0 | 2.d1 3.d1 \
+        | aw = +.1 | longn = .1 | a = 0 | lon | t | _b[#1:aw] = 0 | _b[#2:aw] = 0 | aw = 1d-1 | aw = 1.e1 | aw = 2/+8 | 2.d = 0 \
+        | 2o.e1 = 0 | 2b.e1 = 0 | 1b.d1 | o.aw";
+    let names = names.split(" | ").map(|text| {
+        format!("constraint 9 {text}\ncapture poisson k aw longname L.x cL.x#c.z DS2.z i.e1 i.d1, constraints(9 7)")
+    });
+    let columns = "L.2.e1 = 0 | l1.2.e1 | L2.e1 = 0 | L.c.x = 0 | 2.e1#L.c.x = 0 | C.x = 0 | c..L.x | I2.e1 = 0 | 2BN.e1 = 0 \
+        | 1BN.e1 | O.x = 0 | _b[O.x] = 0 | ib2.e1 = 0 | i2o.e1 = 0 | i.2.e1 = 0 | 2.i.e1 | 2.i.L0.e1 | c2.e1 = 0 | 2.e1#b.x = 0 | D.2.x = 0 \
+        | 2.e1#oc.x = 0 | 2.e1#x | 2.3.e1 | _b[ 2.e1 # c.x ] = 0 | 2.e1 # c.x = 0 | x = 1.e-1 | 1.d-1*x = z \
+        | x = 1.e1 | x = 1.e+1 | x = 1.k | _b[#1:x] = 0 | [#1]x = 0 | _b[:x] = 0 | _b[2.e#c.x] = 0 | [#1]lo = 0 | 2.e = 0 | 7 | X = 0 | 2x = 0 | nosuch";
+    let columns: Vec<String> = columns
+        .split(" | ")
+        .map(|text| format!("\"{text}\""))
+        .collect();
+    let columns = format!(
+        "regress y longname x z L.x L2.e1 i.L.e1 i.e1 i.e1#c.x i.e1#cL.x\nlocal all\nmatrix drop row\nforeach text in {} {{\n\
+            constraint 9 `text'\nmakecns 9, r\nlocal all \"`all'`r(clist)' `r(cns1)';\"\n}}\n\
+            hashed row \"`all'\"\nmatrix ALL = (ALL \\ (row, J(1, 4, 0)))\nregress y x",
+        columns.join(" ")
+    );
+    m28_rows(
+        "wave2f_m28_constraint_spellings",
+        calls.chain(names).chain([columns]),
+    );
+}
+
+/// Black-box Stata 19.5: `cnsreg`. It has no F test if a constraint of a slope has a constant, unless
+/// the variance is robust, and `e(ll)` with `aweight`s scales them over all rows of the data.
+#[test]
+fn wave2f_m28_cnsreg_parity() {
+    let forms = "x z i.c, constraints(1) | x z i.c, constraints(2) | x z i.c, constraints(3) | x z i.c, constraints(4 5) \
+        | i.c x z, constraints(6 1) | x z, constraints(8) | x z, constraints(8 1) | x z, constraints(99) | x z, constraints(7) \
+        | x z, constraints(1 7) | x z, constraints(1/3) | x z, constraints(1-2) | x z i.c, constraints(1) vce(robust) \
+        | x z i.c, constraints(2) robust | x z i.c, constraints(1 5) vce(cluster b) | x z i.c, constraints(1) cluster(top) \
+        | x z i.c [pw=w], constraints(1) | x z i.c [fw=w], constraints(1) vce(robust) | x z i.c [iw=aw], constraints(1) \
+        | x z i.c [aw=aw], constraints(1) | x z [aw=aw] if x > 0, constraints(1) | x z [aw=aw] in 1/100, c(1) robust \
+        | x z if x > 0, constraints(1) nocons | x z x, constraints(1) | x z | x z, constraints() | , constraints(7) \
+        | ibn.c x, constraints(2) nocons | one x z, constraints(1) nocons | x z, constraints(10 7) | x z, constraints(1) nocon \
+        | x z [aw=101-_n] in 1/100, constraints(1) | x z sa, constraints(1) | x z if x > 9, constraints(1) | x z, constraints(1) vce(hc3) | x z, constraints(1) level(80)";
+    let calls = forms.split(" | ").map(|form| format!("cnsreg y {form}"));
+    let after = "cnsreg y x z i.c if x > -1, constraints(1)\ncnsreg, level(90)\ntest x 3.c\n\
+        matrix T = (r(F), r(df), r(df_r))\npredict p\npredict r, residuals\npredict s, stdp\n\
+        summarize p\nmatrix P = (r(N), r(mean), r(sd))\nsummarize r\nmatrix R = (r(N), r(mean), r(sd))\n\
+        summarize s\nmatrix S = (r(mean), r(sd))\nby top (b), sort: cnsreg y x z, constraints(1)";
+    m28_rows("wave2f_m28_cnsreg", calls.chain([after.to_string()]));
+}
+
+/// Black-box Stata 19.5: `estat gof` and `estat classification` use every estimated coefficient. In a
+/// model without the main effects that is also the one of `1b.c#c.x`. Rows that predict perfectly are
+/// not in the tables, also with `if`. Whether a row has the value that is kept is decided in `float`, in
+/// `predict` too.
+#[test]
+fn wave2f_m29_binary_fit_parity() {
+    let designs = "i.c#c.x | i.c#i.w x | ibn.c#i.top x, nocons | i.top i.top#i.c | i.c#i.top#c.z \
+        | i.c##c.x z | x i.c#c.x | 2.c#c.x z | x i.pp | L.x i.pp#c.z \
+        | x dm | x c.fa#c.fb | z big | x dm i.area#i.c";
+    let tables = designs.split(" | ").flat_map(|design| {
+        ["logit", "probit"].map(|command| {
+            format!(
+                "quietly {command} d {design}\nforeach options in \"\" \", group(6)\" \" if x > 0\" {{\n\
+                    quietly estat gof`options'\nmat GOF = (nullmat(GOF) \\ (r(chi2), r(df), r(m), r(p)))\n}}\n\
+                foreach options in \"\" \" if x > 0\" {{\nquietly estat classification`options'\n\
+                    mat HITS = (nullmat(HITS) \\ (r(P_corr), r(P_p1), r(P_n0), r(P_1p)))\n}}\n\
+                foreach kind in pr xb stdp {{\npredict double fitted, `kind'\nquietly summarize fitted\n\
+                    mat FITTED = (nullmat(FITTED) \\ (r(N), r(sum)))\ndrop fitted\n}}"
+            )
+        })
+    });
+    let setup = "gen byte pp = cond(d & !mod(_n, 5), 4, mod(_n, 3))\ngen int t = _n\nquietly tsset t\n\
+        gen double dm = (pp == 4) - .07\ngen float fa = cond(pp == 4, 1, .1)\ngen float fb = .3\n\
+        gen long big = cond(pp == 4, 30000000, 20000000 + mod(_n, 2))";
+    let kept = ["GOF", "HITS", "FITTED"].map(|name| format!("matrix {name} = {name}"));
+    let lines = [setup.to_string()].into_iter().chain(tables).chain(kept);
+    run_m14("wave2f_m29_binary_fit", &lines.collect::<Vec<_>>(), 1e-6);
+}
+
+/// Black-box Stata 19.5: before version 11 a constraint that is not defined leaves `nbreg` as it is, and
+/// `cnsreg` takes `robust` beside `cluster()`. `i2` is a level behind any operator, and in a list `o.x`,
+/// omitted in one equation, is `x` in all of them.
+#[test]
+fn wave2f_m29_constraints_parity() {
+    let tests = "version 10: nbreg kk x z, constraints(99) | version 10: nbreg kk x z, constraints(99) vce(robust) \
+        | version 10: nbreg kk x z, constraints(1 99) | version 11: nbreg kk x z, constraints(99) \
+        | nbreg kk x z, constraints(8) | nbreg kk x z, constraints()";
+    let tests = tests.split(" | ").map(|fit| {
+        format!(
+            "{fit}\nmat TEST = (nullmat(TEST) \\ (e(df_m), e(chi2), e(ll), e(ll_0), e(ll_c), e(chi2_c)))\n\
+                capture poisson k x"
+        )
+    });
+    let fits = "cnsreg y x z i.c, constraints(1) robust cluster(b) | cnsreg y x z, constraints(1) cl(b) r \
+        | cnsreg y x z, constraints(1) vce(cluster b) cluster(b) | cnsreg y x z, constraints(1) robust cluster() \
+        | cnsreg y x z, constraints(1) vce(cluster b) robust | cnsreg y x z, constraints(1) vce(robust) cluster(b) \
+        | cnsreg y x z, constraints(1) robust robust | cnsreg y x z, constraints(1) cluster(b) cluster(b) \
+        | cnsreg, cluster()";
+    let texts = "bni3.c = 0 | 3.bni.c = 0 | 3bni.c = 0 | 3bni3.c = 0 | bn.3i.c | 3i.c = 0 | Li2.c = 0 | 2.Li.c | 3i3.c = 0 \
+        | o.x | co.x z | o.z | 2o.c | 2.c | 1b.c | o.x = 0 | oi2.c | L.x | x | 3i2.c | o.longn";
+    let texts: Vec<String> = texts
+        .split(" | ")
+        .map(|text| format!("\"{text}\""))
+        .collect();
+    let lists = format!(
+        "mat B = J(1, 15, 1)\n\
+        mat colnames B = p:x p:longname p:o.z p:1b.c p:2.c p:3.c p:2L.c q:o.x q:z q:1b.c q:2o.c q:3.c q:L.x r:x r:o.longname\n\
+        posted\nlocal all\nmat drop row\nforeach text in {} {{\nconstraint 9 `text'\nmakecns 9, r\n\
+            local all \"`all'`r(clist)' `r(k)' `r(cns1)' `r(cns2)' `r(cns3)';\"\n}}\n\
+        hashed row \"`all'\"\nmat ALL = (ALL \\ (row, J(1, 4, 0)))\nmatrix TEST = TEST\npoisson k x",
+        texts.join(" ")
+    );
+    let posted = "poisson k x\nprogram define posted, eclass\ntempname b V\nmat `b' = B\nmat `V' = `b''*`b'\n\
+        ereturn post `b' `V'\nend\npoisson k x";
+    m28_rows(
+        "wave2f_m29_constraints",
+        [posted.to_string()]
+            .into_iter()
+            .chain(tests)
+            .chain(fits.split(" | ").map(str::to_string))
+            .chain([lists]),
+    );
+}
+
+/// What Stata runs and Rustata refuses, and the model test that depends in Stata on rounding errors:
+/// `x` and `z` cannot both be zero under constraint 3.
+#[test]
+fn wave2f_m28_constraints_fail_closed() {
+    let mut session = rustata_kernel::StataSession::new(std::env::temp_dir());
+    session
+        .run_script(&format!("{M14_SETUP}{M28_SETUP}"))
+        .unwrap();
+    let refused = "poisson k x, constraints(2 7); nbreg kk x z, constraints(1) from(b); mlogit o x z, constraints(1); \
+        cnsreg y x z, constraints(1) mse1; cnsreg y x z, constraints(1) collinear; cnsreg one x z, constraints(1); \
+        logit d x z, constraints(1) vce(jackknife)";
+    let texts = "x - z; x = +z; x = 2^2; x = z = 1; x = 0, z = 0; x = .; x != z; [k] x = 0; [#1]x; ?; x = 1e400; [#1]L. = 0; x # z";
+    let texts = texts
+        .split("; ")
+        .map(|text| format!("constraint 9 {text}\npoisson k x z i.c, constraints(9)"));
+    for call in refused.split("; ").map(str::to_string).chain(texts) {
+        assert_eq!(
+            session.run_script(&call).map_or_else(|e| e.rc(), |_| 0),
+            199,
+            "{call}"
+        );
+    }
+    for (call, test) in [("poisson k x z", "chi2"), ("cnsreg y x z", "F")] {
+        let call = format!(
+            "{call}, constraints(3) vce(robust)\nassert e({test}) == . & e(p) == . & e(df_m) == 1"
+        );
+        session.run_script(&call).unwrap();
+    }
+}
+
+/// `leaves BEFORE SEED ...` runs one command, then `bootstrap`, and returns what that leaves behind.
+const M30_PROGRAMS: &str = r#"
+gen str4 area = cond(g == 1, "a, b", "c: d")
+save base, replace
+program define panels
+    gen int pid = 90 - k
+    gen byte time = 1 + mod(_n - 1, 4)
+    xtset pid time
+end
+program define unsorted
+    panels
+    gsort -y time
+end
+program define untimed
+    panels
+    drop time
+end
+program define unnamed
+    panels
+    drop pid
+end
+program define collapsed
+    panels
+    collapse (mean) y u x (max) time, by(pid k h)
+    gsort -y
+end
+program define twice
+    panels
+    expand 2 in 7
+end
+program define holes
+    panels
+    replace g = . if inlist(_n, 9, 20, 21)
+    replace g = .a if inlist(_n, 5, 34)
+end
+program define gaps
+    holes
+    xtset, clear
+end
+program define shuffled
+    holes
+    gsort -y
+end
+program define spaced
+    panels
+    replace time = 6 * time + 3 * mod(k, 2)
+    xtset pid time, delta(2)
+    gen byte half = ceil(k / 2)
+end
+program define merged
+    panels
+    replace time = time + 4 * mod(k, 2)
+    gen byte half = ceil(k / 2)
+end
+program define leaves, rclass
+    gettoken before 0 : 0
+    gettoken seed 0 : 0
+    `before'
+    set seed `seed'
+    gettoken first : 0
+    if inlist("`first'", "xtreg", "regress", "clogit") capture `0'
+    else capture bootstrap `0'
+    local about "`=_rc'"
+    if _rc == 0 {
+        capture mat M = r(table)
+        scalar others = 0
+        foreach m in table b_bs ci_bc ci_bca accel {
+            if "`m'" != "table" capture mat M = e(`m')
+            if _rc continue
+            mata: M = vec(st_matrix("M"))
+            mata: st_numscalar("total", sum(M :* (1::rows(M))))
+            mata: st_local("lost", strofreal(missing(M)))
+            local about "`about' `lost' `: colfullnames M'"
+            if "`m'" == "table" return scalar table = total
+            else scalar others = 1.7 * others + total
+        }
+        return scalar others = others
+        count if e(sample)
+        foreach s in r(N) e(N) e(N_reps) e(N_misreps) e(N_clust) e(rank) runiform() {
+            local about "`about' `=`s''"
+        }
+        * ties are in random order if rows have been left out
+        if e(N) == _N & !strpos(`"`0'"', "pid)") & "`first'" != "xtreg" local order : sortedby
+        local about "`about';`order';`e(cluster)';`e(clustvar)';`e(size)';`e(command)';`e(ties)'"
+    }
+    unab all : *
+    * after collapse Stata has the name of a temporary variable there
+    if "`before'" != "collapsed" local about "`about';`: char _dta[_TSpanel]' `: char _dta[_TStvar]'"
+    local about "`about' `=e(N)' `all'"
+    capture local about "`about' `: variable label new' `: type new'"
+    capture describe using perms
+    if _rc == 0 {
+        local about "`about' `=r(width)'"
+        erase perms.dta
+    }
+    return local about "`about';`=e(seed) == e(rngstate)'"
+    sort t
+end
+program define rows, rclass
+    syntax varlist(ts) [if] [in]
+    marksample touse
+    regress `varlist' if `touse'
+    return scalar b = _b[_cons]
+    return scalar rows = _N
+end"#;
+
+fn m30_stores(name: &str, calls: impl Iterator<Item = String>) {
+    let calls: Vec<String> = calls.map(|call| format!("leaves {call}")).collect();
+    let programs = format!("{M25_PROGRAMS}{M30_PROGRAMS}");
+    series_stores(name, 4, &programs, &calls);
+}
+
+/// Black-box Stata 19.5: the options of `bootstrap` in every short form, those that exclude another
+/// one, and those that may be given only once. A missing value in `reject()` is true, `ties` counts a
+/// repetition equal to the observed value half, and `or`, `irr`, ... go to the command.
+#[test]
+fn wave2f_m30_bootstrap_options_parity() {
+    let regress = "r(6) | rep(1e1) | reps(8.0) | reps(1) | reps(2.5) | reps() | r(6) r(6) | Reps(6) | r(6) nodots nodots \
+        | r(6) nodots dots | r(6) dots(2) | r(6) dots(x) | r(6) noh nol | r(6) noh h | r(6) table notable | r(6) tie | r(6) ti(A) \
+        | r(6) ties bca | r(6) doub | r(6) double mse | r(6) sa(perms, replace double) | r(6) noci nopv | r(6) nopv vsquish \
+        | r(6) nodrop drop | r(6) nowarn force | r(6) cformat(%5.1f) | r(6) cformat(foo) | r(6) coefl | r(6) level(80) | r(6) l(80) \
+        | r(6) seed() si() reject() str() cl() id() group() | r(6) seed(4) si(12) | r(6) cl(k) idc(new) | r(6) cl(k) idc(2w) \
+        | r(6) idc(new) | r(6) cl(k) id(new b) | r(6) cl(k) str(g) | r(6) nosuch | r(6) reject(_b[u] > .1) \
+        | r(6) reject(e(N)) | r(6) reject(e(N) > 40) | r(6) reject(sqrt(_b[u])) | r(6) reject(nosuch) | r(6) reject(\"a\") \
+        | r(6) bca reject(_b[u] < -.2) | r(6) si(r(N) / 2) | r(6) dots() nodots | r(6) saving() | r(6) saving() saving(perms) \
+        | r(6) cformat(%5.1f) cformat() | r(6) cformat() cformat(%5.1f) | r(6) dots() dots(2) | r(6) double sa(perms, replace) \
+        | r(6) sa(perms, replace) | r(6) ties seed(4) bca | r(6) dots(0) nodots | r(6) level(80) l(80) | r(6) cl(g) bca";
+    let regress = regress
+        .split(" | ")
+        .map(|options| format!("\"\" 3 _b, {options}: regress y u"));
+    let others = "_b, r(6) or: logit b x | _b, r(6): logit b x, or | _b, r(6) or: logit b x, or | _b, r(6) ef: logit b x \
+        | _b, r(6) eform(OR): logit b x | _b, r(6) or eform: logit b x | _b, r(6) eform: logit b x, or | _b, r(6) irr: poisson lvl x \
+        | _b, r(6) or irr: logit b x | b=_b[u], r(6) eform: logit b x, or | u=_b[u], r(6) bca: regress y u | t=_b[u]/_se[u], r(6) bca: regress y u, vce(cluster k) \
+        | t=_b[u]/_se[u], r(6) bca: regress y u, cluster(k) | _b, r(6): qui: regress y u | _b, r(6): regress y u, vce(robust) \
+        | b=_b[u] n=e(N), r(6) nodrop bca: regress y u | _b, r(6) cl(k) id(g): regress y u g | _b, r(6) cl(k) str(g) id(g): regress y u \
+        | _b, r(6) eform() or: logit b x | _b, r(6) irr or: logit b x | _b, r(6) or: logistic b x, coef | _b, r(6) coef: logistic b x \
+        | b=_b[x], r(6) eform: logistic b x | b=r(F), r(6): test u | b=_b[u], r(6): summarize y | _b, r(6): summarize y \
+        | _b, r(6) cl(k): regress y u if k == 3 | _b, r(6) cl(one): regress y u | _b, r(6) cl(k) str(g) id(new): regress y u \
+        | b=_b[u] s=_se[u], r(6) ef: regress y u | (q: b=_b[u] s=_se[u]), r(6) eform: regress y u | _b, r(6) eform: poisson lvl x \
+        | _b, r(6) force: regress y u if x > 0 [fw=w] | _b, r(6) force bca: regress y u [fw=w] | _b, r(6) force bca: regress y u [aw=w] \
+        | _b, r(6) force bca: tobit y u [w=w], ll(0) | _b, r(6) force bca: logit b x [iw=w] \
+        | m=r(mean), r(6) force bca: summarize u [iw=w]";
+    let others = others
+        .split(" | ")
+        .map(|call| format!("\"regress y x\" 3 {call}"));
+    m30_stores("wave2f_m30_bootstrap_options", regress.chain(others));
+}
+
+/// Black-box Stata 19.5: the first run of `bootstrap` reads all rows and the condition, the repetitions
+/// the rows that count in the first run. With `nodrop` they draw from all rows and read the condition
+/// again; the jackknife of `bca` does not. Panels that `idcluster()` numbers anew keep every row that the
+/// condition picks, which sees the data in their order, and so does `vce(bootstrap)` of the `xt`
+/// commands with a time variable. `collapse` that computes the time leaves no panels declared.
+#[test]
+fn wave2f_m30_bootstrap_rows_parity() {
+    let calls = "n=_N b=_b[u], r(6): regress y u if x > 0 | n=_N b=_b[u] if x > 0, r(6): regress y u | n=c(N) m=r(mean), r(6): summarize y in 5/30 \
+        | b=r(b) n=r(rows), r(6): rows y u if x > 0 | b=r(b) n=r(rows), r(6) nodrop: rows y u if x > 0 | _b, r(6) nodrop: regress y u if x > 0 \
+        | _b if x > 0, r(6) nodrop: regress y u, robust | _b, r(6) nodrop bca: regress y u if x > 0 | b=_b[u] n=e(N), r(6) nodrop bca: regress y u if x > 0 \
+        | _b, r(6) nodrop: regress y u in 5/30 | _b, r(6) nodrop: regress y u if _n > 8 | _b, r(6) nodrop: regress y u \
+        | _b, r(6) nodrop cl(k): regress y u if x > 0 | _b, r(6) nodrop str(g): regress y u if x > 0 | _b, r(6): regress y u if x > 0 in 5/30 \
+        | _b if x > 0, r(6): regress y u in 5/30 | _b if x > 0, r(6): regress y u if u > 0 | _b, r(6) bca: regress y u if x > 0 \
+        | _b, r(6): regress y u if area == \"a, b\" | _b if area == \"c: d\", r(6): regress y u | _b, r(6): areg y u if x > 0, absorb(h) \
+        | _b, r(6) str(h) cl(k) bca: regress y u | _b, r(6) cl(k) id(new): areg y u if x > 0, absorb(new) | _b, r(6) cl(k) id(new): regress y u new if k > 4 \
+        | clogit b x, group(k) vce(bootstrap, r(6) bca)";
+    let panels = "_b, r(6) cl(k) id(pid): regress y L.u | _b, r(6) cl(k) id(pid): regress D.y u | b=_b[L.u] n=e(N), r(6) cl(k) id(pid): xtreg y L.u, fe \
+        | b=_b[L.u] n=e(N), r(6) cl(k) id(pid): regress y L.u if time > 1 | b=_b[u] n=_N, r(6) cl(k) id(pid): regress y u if L.u > 0 \
+        | _b, r(6) cl(k) id(pid) nodrop: regress y L.u if g == 1 | b=_b[L.u] n=e(N), r(6) cl(k) id(pid): regress y L.u in 4/33 \
+        | _b, r(6) cl(k) id(pid) str(g): regress y L.u | _b, r(6) cl(k) id(pid) bca: regress y L.u | _b, r(6) cl(k) id(pid) bca: regress y u \
+        | _b, r(6): regress y L.u | m=r(mean), r(6): summarize L.u | _b, r(6) cl(h) id(pid): regress y u | _b, r(6): xtreg y u, fe | m=r(b), r(6) cl(k) id(pid): rows y L.u \
+        | xtreg y x, re vce(bootstrap, r(6) size(5)) | xtreg y x if u > -.6, fe vce(bootstrap, r(6) size(_N / 8)) | xtreg y L.u, re vce(bootstrap, r(6) bca)";
+    let stale = "_b, r(6) cl(k): regress y u | regress y u, vce(bootstrap, r(6) cl(k)) | xtreg y u, fe i(k) vce(bootstrap, r(6)) \
+        | _b, r(6) cl(k) id(new): xtreg y u, fe i(new)";
+    let collapsed =
+        "_b, r(6) cl(k): regress y u | n=_N b=_b[u], r(6) cl(h) id(new): regress y u if _n > 2";
+    let twice = "_b, r(6) cl(k) id(pid): regress y u | regress y u, vce(bootstrap, r(6) cl(k))";
+    let holes = "xtreg y u, fe vce(bootstrap, r(6) str(g)) | _b, r(6) str(g): regress y u | _b, r(6) str(g) nodrop: regress y u if u > -.8 \
+        | _b, r(6) str(g) cl(k) id(pid): regress y u | m=r(mean), r(6) str(g) si(_N / 5): summarize y | regress y u, vce(bootstrap, r(6) str(g) si(4))";
+    let gaps = "_b, r(6) str(g) cl(k) bca: regress y u | _b, r(6) str(g h) cl(k) id(new): regress y u if u > -.8 \
+        | regress y u if u > -9, vce(bootstrap, r(6) str(g)) | _b, r(6) str(g) cl(t): regress y u | b=_b[u], r(6) str(g) cl(k) si(1): regress y u";
+    let shuffled = "xtreg y u, fe vce(bootstrap, r(6) str(g)) | xtreg y u, re vce(bootstrap, r(6) str(g)) \
+        | _b, r(6) str(g) force: regress y u [fw=w]";
+    let spaced = "_b, r(6) cl(half) id(pid): regress y u | _b, r(6) cl(h) id(pid): regress y u";
+    let merged = "_b, r(6) cl(half) id(pid): regress y L.u | _b, r(6) cl(half) id(pid) nodrop: regress y D.u | _b, r(6) cl(h) id(pid): regress y u \
+        | regress y u, vce(bootstrap, r(6) cl(h) id(pid))";
+    let more = "xtreg y u, re i(h) vce(bootstrap, r(6)) | xtreg y nosuch, fe i(k) vce(bootstrap, r(6)) | xtreg y u, fe i(k) vce(bootstrap, r(6)) \
+        | _b, r(6) cl(k) si(1): regress y L.u \
+        | regress y u, vce(bootstrap, r(6) cl(k) si(1) id(new)) | regress y new, vce(bootstrap, r(6) cl(k) id(new)) | _b, r(6): regress y oL.u u \
+        | _b, r(6) cl(k) bca: regress y L.u | b=_b[u], r(6): xtreg y u, fe i(k) \
+        | _b, r(6) cl(k) id(pid): regress y ib2L.h | _b, r(6) cl(k) id(pid): regress y coL.u u \
+        | _b, r(6) cl(k) id(pid) bca: regress y u if L.u > 0";
+    let unsorted = panels.split(" | ").take(7).collect::<Vec<_>>().join(" | ");
+    let sorted = "regress y u in 5/30, vce(bootstrap, r(6) cl(h) si(2)) | regress y u if _n > 8, vce(bootstrap, r(6) cl(k) id(pid)) \
+        | regress y u if u > u[_n - 1], vce(bootstrap, r(6) cl(k)) | regress y u in 5/30, vce(bootstrap, r(6))";
+    let before = [
+        (r#""""#, calls),
+        ("panels", panels),
+        ("unsorted", &unsorted),
+        ("unsorted", sorted),
+        ("panels", more),
+        ("untimed", stale),
+        ("unnamed", stale),
+        ("collapsed", collapsed),
+        ("twice", twice),
+        ("holes", holes),
+        ("gaps", gaps),
+        ("shuffled", shuffled),
+        ("spaced", spaced),
+        ("merged", merged),
+    ];
+    let calls = before.into_iter().flat_map(|(before, calls)| {
+        let calls = calls.split(" | ");
+        calls.map(move |call| format!("{before} 5 {call}"))
+    });
+    m30_stores("wave2f_m30_bootstrap_rows", calls);
+}
+
+/// What Stata runs and Rustata does not know: how `group()` numbers, the two levels, in which order
+/// the rows of drawn clusters stand, and `eform` where it is not for the whole table.
+#[test]
+fn wave2f_m30_bootstrap_fails_closed() {
+    let data =
+        "clear\nset obs 40\ngen g = ceil(_n / 4)\ngen z = cos(_n)\ngen y = sin(_n)\nset seed 1";
+    for call in [
+        "_b, reps(5) cluster(g) idcluster(new) group(g): regress y z",
+        "_b, reps(5) level(80) level(90): regress y z",
+        "_b, reps(5) level() level(80): regress y z",
+        "_b, reps(5) nodrop cluster(g): regress y z if _n > 4",
+        "_b, reps(5) nodrop cluster(g): regress y z in 4/30",
+        "_b, reps(5) nodrop bca: regress y z if z > z[1]",
+        "_b _se, reps(5) eform: regress y z",
+        "_b, reps(5) eform: qreg y z",
+        "_b, reps(5) force bca: reg y z [iw=g]",
+        "_b, reps(5) force bca: total y [iw=g / 3]",
+        "m=r(mean), reps(5) force bca: summarize y [fw=g / (g > 2)]",
+        "m=r(mean), reps(5) force bca: summarize y [iw=g - 1]",
+    ] {
+        let mut session = rustata_kernel::StataSession::new(std::env::temp_dir());
+        session.run_script(data).unwrap();
+        let error = session.run_script(&format!("bootstrap {call}"));
+        assert_eq!(error.map_or_else(|error| error.rc(), |_| 0), 199, "{call}");
+    }
+    let panels = "gen t = mod(_n, 4)\nxtset g t\ngsort -y";
+    for (more, call) in [
+        ("", "xtreg y z in 4/30, fe vce(bootstrap, reps(5))"),
+        (
+            "replace t = 2 in 1/9",
+            "regress y z if z > z[_n - 1], vce(bootstrap, reps(5) cluster(g))",
+        ),
+        (
+            "gen k = ceil(g / 2)",
+            "bootstrap _b, reps(5) nodrop bca cluster(k) idcluster(g): regress y z if L.z > 0",
+        ),
+        (
+            "stset z [fw=g] if z > 0",
+            "bootstrap _b, reps(5) force bca: stcox y",
+        ),
+    ] {
+        let mut session = rustata_kernel::StataSession::new(std::env::temp_dir());
+        session
+            .run_script(&format!("{data}\n{panels}\n{more}"))
+            .unwrap();
+        let error = session.run_script(call);
+        assert_eq!(error.map_or_else(|error| error.rc(), |_| 0), 199, "{call}");
+    }
+}
+
+/// Black-box Stata 19.5: the offset does not make other covariate patterns, and the successes expected
+/// in a pattern are the sum over its rows. `predict, equation()` also reaches the rows that a perfect
+/// predictor took out of the fit.
+#[test]
+fn wave2f_m30_offset_fit_parity() {
+    let fits = "logit d i.c x, offset(off) | probit d i.c i.w, offset(off) | logistic d i.c if x > 0, offset(rough) \
+        | logit d i.c [fw=w], offset(off) | logit d pp z, offset(off) | probit d dm x | probit d i.pp#i.top z";
+    let after = "mat FIT = J(1, 6, 0)\nlocal k 0\nlocal texts\n\
+        foreach options in \"\" \", all\" \" if x > 0\" \" if c < 3, outsample\" \", group(6)\" {\n\
+            quietly estat gof`options'\nlocal ++k\n\
+            mat FIT = FIT + `k' * (r(chi2), r(df), r(m), max(r(p), 0), 0, 0)\n}\n\
+        foreach test in \"gof if x > 0, all\" \"gof in 1/99, all outsample\" \"gof if c == 1\" \"gof if c < 3\" \"classification if x > 0, all\" {\n\
+            capture estat `test'\nlocal texts \"`texts' `=_rc'\"\n}\n\
+        foreach options in \"eq(#1)\" \"equation(#1) xb\" \"eq(d) stdp\" \"eq(d) nooffset\" xb pr stdp {\n\
+            predict double fitted if z > -.9, `options'\nquietly summarize fitted\nlocal ++k\n\
+            local texts \"`texts' `: variable label fitted'\"\nmat FIT = FIT + `k' * (0, 0, 0, 0, r(N), r(sum))\ndrop fitted\n}\n\
+        hashed TEXTS \"`texts'\"\nmat FITS = (nullmat(FITS) \\ FIT)";
+    let fits = fits
+        .split(" | ")
+        .map(|fit| format!("quietly {fit}\n{after}"));
+    let setup = "gen byte pp = cond(d & !mod(_n, 5), 4, mod(_n, 3)) == 4\ngen float dm = pp - .1\n\
+        gen double off = .3 * sin(_n * .7)\ngen double rough = round(off, .2)";
+    let kept = ["FITS", "TEXTS"].map(|name| format!("matrix {name} = {name}"));
+    let lines = [setup.to_string()].into_iter().chain(fits).chain(kept);
+    run_m14("wave2f_m30_offset_fit", &lines.collect::<Vec<_>>(), 1e-6);
+}
+
+/// `binom` runs one fit and appends its results to `FITS`, with all names and whole numbers in a hash.
+/// `shape` only adds the sample and the names, for fits with an infinite coefficient.
+const M31_SETUP: &str = r#"gen byte rare = d & !mod(_n, 5)
+gen byte never = !d & !mod(_n, 7)
+gen float dm = rare - .1
+gen byte c0 = c if !(c == 3 & !d)
+gen byte ones = 1
+gen byte three = 3
+gen byte late = 1 + 2 * (_n > 230)
+gen byte early = 1 if _n > 3
+gen byte d3 = 3 * d
+gen byte zero = 0
+gen double off = .2 * sin(_n * .7)
+gen double half = cond(_n > 200, .5, d)
+gen byte dmiss = d if _n < 239
+program define binom
+    capture `0'
+    local all "`=_rc'"
+    mat ROW = J(1, 6, 0)
+    if !_rc {
+        quietly count if e(sample)
+        local names : colfullnames e(b)
+        local all "`names';`e(varfunct)';`e(varfuncf)';`e(linkf)';`e(m)';`e(vce)';`e(hac_lag)';`: word count `e(rules)''"
+        local all "`all';`e(N)';`r(N)';`e(rank)';`e(df_m)';`e(df)';`e(converged)'"
+        mat ROW = (e(ll), e(bic), e(deviance_p))
+        mata: st_matrix("ROW", (st_matrix("ROW"), sum(st_matrix("e(b)")), sum(sqrt(diagonal(st_matrix("e(V)"))))))
+        predict double fitted
+        quietly summarize fitted
+        mat ROW = (ROW, r(sum))
+        local all "`all';`r(N)'"
+        drop fitted
+    }
+    hashed ROW "`all'"
+    mat FITS = (nullmat(FITS) \ ROW)
+end
+program define shape
+    capture `0'
+    mat ROW = J(1, 5, 0)
+    if !_rc {
+        mat ROW = (e(N), e(rank), e(df_m), e(df))
+        local names : colfullnames e(b)
+        hashed ROW "`names'"
+    }
+    mat SHAPES = (nullmat(SHAPES) \ (_rc, ROW))
+end"#;
+
+/// Three fits per row, since the golden file has a label for every row.
+const M31_KEPT: &str =
+    "mata: st_matrix(\"FITS\", colshape(st_matrix(\"FITS\"), 21))\nmatrix FITS = FITS";
+
+/// Black-box Stata 19.5: with one trial per row `glm, family(binomial)` leaves out the same terms and
+/// rows as `logit`, for every link, but `predict` fills those rows, and the deviance and the Pearson
+/// statistic still count them. A variable for the trials counts as one trial only if it is 1 in all
+/// the data, and a fraction only if it is in the sample.
+#[test]
+fn wave2f_m31_glm_perfect_predictors_parity() {
+    let links = "|link(logit) irls|link(probit)|link(probit) irls|link(cloglog)|link(cloglog) irls|vce(robust)|vce(cluster b)\
+        |link(probit) vce(opg)|link(cloglog) vce(robust) irls|noconstant|offset(off)|link(cloglog) exposure(w)|scale(x2)\
+        |irls scale(x2)|link(probit) irls scale(dev)";
+    let designs = "x rare never|i.rare z|x i.c0|x dm|z rare [fw=w]|x never [aw=w]|x rare [pw=w]|z rare [iw=w]|x rare never if z > -.8\
+        |c.x##i.rare|x rare rare o.z|i.c0##i.never|x z";
+    let every = links.split('|').enumerate().flat_map(|(i, link)| {
+        let designs = designs.split('|').enumerate();
+        // Four of the links meet every design, the others an eighth of them.
+        designs
+            .filter(move |(j, _)| [0, 1, 2, 4].contains(&i) || (i + j) % 8 == 0)
+            .map(move |(_, design)| format!("binom glm d {design}, family(binomial) {link}"))
+    });
+    let others = "glm d x rare, family(binomial ones)|glm d x rare, family(binomial ones) irls|glm d x z, family(binomial ones) asis\
+        |glm half x rare if _n < 200, family(binomial)|glm d x rare never [aw=w], family(binomial) irls scale(x2)\
+        |glm zero x, family(binomial)|glm ones x, family(binomial) link(probit) irls|glm d x d, family(binomial)\
+        |glm rare x if rare, family(binomial)|glm d x rare, family(bernoulli)|glm d x rare, family(be 1) link(cloglog)\
+        |glm d top rare, family(binomial) link(identity)|glm d top rare never, family(binomial) link(log)\
+        |glm d x rare, family(binomial) from(x=.1)|glm d rare never, family(binomial)|glm d rare, family(binomial) link(probit)\
+        |glm dmiss x rare, family(binomial)|glm d x z, family(binomial) asis|glm d x z, family(binomial) asis irls link(probit)\
+        |glm d x rare, family(binomial) vce(eim)|glm d x rare, family(binomial 3) asis|glm d x rare, family(binomial late) asis\
+        |glm d x rare, family(gaussian) asis|glm k x rare, family(poisson) asis";
+    let shapes = "glm d x rare, family(binomial late)|glm d x rare if _n < 230, family(binomial late)|glm d x rare, family(binomial early)\
+        |glm d3 x rare, family(binomial 3)|glm d3 x rare, family(binomial three)|glm d3 x rare, family(bernoulli 3)\
+        |glm half x rare, family(binomial)|glm half x rare, family(binomial) asis";
+    let others = others.split('|').map(|fit| format!("binom {fit}"));
+    let shapes = shapes.split('|').map(|fit| format!("shape {fit}"));
+    let kept = [M31_KEPT, "matrix SHAPES = SHAPES"].map(str::to_string);
+    let lines = [M31_SETUP.to_string()].into_iter().chain(every);
+    let lines = lines.chain(others).chain(shapes).chain(kept);
+    run_m14(
+        "wave2f_m31_glm_perfect_predictors",
+        &lines.collect::<Vec<_>>(),
+        1e-6,
+    );
+}
+
+/// With `asis` a perfect predictor has an infinite coefficient, and the number that Stata posts depends
+/// on its last step.
+#[test]
+fn wave2f_m31_glm_asis_fails_closed() {
+    let mut session = rustata_kernel::StataSession::new(std::env::temp_dir());
+    session
+        .run_script(&format!("{M14_SETUP}{M31_SETUP}"))
+        .unwrap();
+    for fit in [
+        "glm d x rare",
+        "glm d i.c0",
+        "glm zero x",
+        "glm d x never [fw=w]",
+    ] {
+        for options in ["", "link(probit) irls", "link(cloglog)"] {
+            let call = format!("{fit}, family(binomial) asis {options}");
+            let error = session.run_script(&call).unwrap_err();
+            assert_eq!(error.rc(), 199, "{call}");
+        }
+    }
+}
+
+/// Black-box Stata 19.5: `ml` keeps the mean of a binomial row between 1e-8 and the trials less 1e-8,
+/// and takes the likelihood, its derivatives and the fit statistics there. One outlying row used to
+/// stop the steps of `glm` far from the maximum, with return code 0. `iterate(0)` with `from()` shows
+/// single rows at a given predictor. `margins, vce(unconditional)` takes the scores at the same means.
+#[test]
+fn wave2f_m31_glm_means_at_the_limit_parity() {
+    let setup = "gen byte up = d & sum(d) == 1
+gen byte down = !d & sum(!d) == 1
+gen double x40 = cond(up, 40, cond(down, -40, x))
+gen double x90 = cond(up, 90, x)
+gen double xa = cond(down, 3, x)
+gen byte n = 4
+gen byte s = cond(up, 4, cond(down, 0, 1 + 2 * d))
+gen byte steep = 3 * x + z + 1.6 * sin(_n * 12.9898) > 0
+program define after_glm
+    quietly glm `0'
+    quietly margins, vce(unconditional)
+    mat ROW = (r(b), r(V))
+    quietly margins, dydx(z) vce(unconditional)
+    mat MARGINS = (nullmat(MARGINS), ROW, r(b), r(V))
+end";
+    let mut lines = vec![format!("{M31_SETUP}\n{setup}")];
+    for link in ["logit", "probit", "cloglog"] {
+        let fits = "d x90 z, family(binomial) vce(eim)|d x90 z i.top [aw=w], family(binomial) vce(robust)|s x40 z, family(binomial n) scale(x2)\
+            |s x90 z [fw=w], family(binomial 4) vce(opg)|d xa z [pw=w], family(binomial) offset(off)";
+        // The contradiction of the limit, on both sides, and a row between them.
+        let rows = "s up, from(-30 0, copy) iterate(0)|s down, from(30 0, copy) iterate(0)|s top, from(-30 30, copy) iterate(0)";
+        let rows = rows
+            .split('|')
+            .map(|row| format!("{row} family(binomial n)"));
+        let fits = fits.split('|').map(str::to_string).chain(rows);
+        lines.extend(fits.map(|fit| format!("binom glm {fit} link({link})")));
+    }
+    for link in ["logit", "probit"] {
+        let fits = "steep x z, vce(robust)|d x90 z i.top [aw=w], vce(robust)|d x90 z [fw=w], vce(cluster b)\
+            |d x40 z [pw=w], vce(robust) offset(off)";
+        let fits = fits.split('|');
+        lines.extend(fits.map(|fit| format!("after_glm {fit} family(binomial) link({link})")));
+    }
+    lines.push(M31_KEPT.to_string());
+    lines.push("matrix colnames MARGINS = _\nmatrix MARGINS = MARGINS".to_string());
+    run_m14("wave2f_m31_glm_means_at_the_limit", &lines, 1e-6);
+}
+
+/// Black-box Stata 19.5: after `irls` this variance leaves out the rows whose mean rounds to 0 or 1, and
+/// with aweights it also depends on the weights of the rows that perfect predictors took out.
+#[test]
+fn wave2f_m31_unconditional_margins_after_irls_fail_closed() {
+    let mut session = rustata_kernel::StataSession::new(std::env::temp_dir());
+    let setup = "gen double x90 = cond(d & sum(d) == 1, 90, x)";
+    let setup = format!("{M14_SETUP}{M31_SETUP}\n{setup}");
+    session.run_script(&setup).unwrap();
+    for (fit, rc) in [
+        ("d x90 z", 199),
+        ("d x rare [aw=w]", 199),
+        ("d x rare z [pw=w]", 0),
+        ("d x z [aw=w]", 0),
+        ("d x z x [aw=w]", 0),
+    ] {
+        let fit = format!("glm {fit}, family(binomial) irls vce(robust)");
+        session.run_script(&fit).unwrap();
+        let result = session.run_script("margins, vce(unconditional)");
+        assert_eq!(result.map_or_else(|error| error.rc(), |_| 0), rc, "{fit}");
+    }
+}
+
+/// Black-box Stata 19.5: a row against the model can keep `glm` going for ever. It stops after
+/// `c(maxiter)` steps with return code 0. A row at the limit adds nothing to `vce(eim)`: r(504).
+#[test]
+fn wave2f_m31_glm_stops_after_maxiter_steps() {
+    let mut session = rustata_kernel::StataSession::new(std::env::temp_dir());
+    let setup = "gen double far = cond(_n == 1, 21.5, 0)
+gen byte against = d & _n > 1
+gen byte first = _n == 1
+gen byte n = 4";
+    session.run_script(&format!("{M14_SETUP}{setup}")).unwrap();
+    for (options, steps) in [
+        ("", 300),
+        ("link(probit)", 300),
+        ("link(cloglog) iterate(7)", 7),
+    ] {
+        let fit = format!("glm against x z, family(binomial) offset(far) {options}");
+        let check = format!("assert e(ic) == {steps} & e(converged) == 0");
+        session.run_script(&format!("{fit}\n{check}")).unwrap();
+    }
+    let short = "set maxiter 20\nglm against x z, family(binomial) offset(far)\nassert e(ic) == 20";
+    session.run_script(short).unwrap();
+    let fit = "glm d first, family(binomial n) from(40 0, copy) iterate(0)";
+    session.run_script(&format!("{fit} vce(oim)")).unwrap();
+    let error = session.run_script(&format!("{fit} vce(eim)")).unwrap_err();
+    assert_eq!(error.rc(), 504);
 }

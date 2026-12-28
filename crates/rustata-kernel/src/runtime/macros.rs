@@ -6,7 +6,7 @@ use crate::commands::{quoted_len, split_options};
 use crate::dataset::FxBuildHasher;
 use crate::runtime::expr::{eval_inline_expr, eval_scalar_expr};
 use crate::runtime::source::is_valid_stata_name;
-use crate::session::{SessionError, StataMatrix, StataSession};
+use crate::session::{Named, SessionError, StataMatrix, StataScalar, StataSession};
 
 /// Upper bound on macro substitutions while expanding one line; substituted contents are
 /// rescanned, so a self-referencing macro would otherwise never terminate.
@@ -1157,22 +1157,6 @@ fn eval_extended_function_ro_with_overlay(
         // Inline too: `` `: di %3.2fc r(p_1)' ``.
         return super::render_display(session, rest);
     }
-    if func == "set" {
-        // Black-box Stata 19.5: `: set <setting>` reads the settings below (`more` reads 1 in
-        // batch, where `c(more)` is `off`); any other setting is r(198).
-        let setting = rest.trim().to_ascii_lowercase();
-        return match setting.as_str() {
-            "more" => Ok("1".to_string()),
-            "linesize" | "type" | "level" | "matsize" | "pagesize" | "dp" => {
-                lookup_c_macro(session, &format!("c({setting})")).ok_or_else(|| {
-                    SessionError::syntax(format!("set {setting}: value not available"))
-                })
-            }
-            _ => Err(SessionError::syntax(format!(
-                "extended macro function set {setting} not allowed"
-            ))),
-        };
-    }
     if matches!(func, "e" | "r" | "s") {
         return ext_return_names(session, func, rest).ok_or_else(|| {
             SessionError::syntax(format!("invalid extended macro function `{spec}`"))
@@ -1197,6 +1181,8 @@ fn eval_extended_function_ro_with_overlay(
         "constraint" => crate::commands::constraints::ext_constraint(session, rest),
         "list" => ext_list(session, rest),
         "word" => ext_word(rest),
+        "set" => ext_set(session, rest),
+        _ if func.len() >= 3 && "environment".starts_with(func) => ext_environment(rest),
         "length" | "strlen" => Ok(crate::byte_text::text_to_bytes(named_macro()?)
             .len()
             .to_string()),
@@ -1233,6 +1219,7 @@ fn eval_extended_function_ro_with_overlay(
                 .clone()
                 .unwrap_or_default())
         }
+        "all" => ext_all(session, rest),
         "dir" => ext_dir(session, rest),
         "pwd" => Ok(lookup_c_macro(session, "c(pwd)").unwrap_or_default()),
         "char" => ext_char(session, rest),
@@ -1351,16 +1338,14 @@ fn ext_permname(session: &StataSession, rest: &str) -> Result<String, SessionErr
 }
 
 /// Functions of Stata 19.5 that Rustata does not have, with their shortest abbreviations.
-const MISSING_FUNCTIONS: [(&str, usize); 25] = [
+const MISSING_FUNCTIONS: [(&str, usize); 23] = [
     ("adosubdir", 9),
-    ("all", 3),
     ("coleqnumb", 9),
     ("collfnames", 10),
     ("colnfreeparms", 13),
     ("colnlfs", 7),
     ("colnumb", 7),
     ("current", 7),
-    ("environment", 3),
     ("properties", 10),
     ("regex", 5),
     ("regexm", 6),
@@ -1378,6 +1363,62 @@ const MISSING_FUNCTIONS: [(&str, usize); 25] = [
     ("tsnorm", 6),
     ("udstrlen", 8),
 ];
+
+/// `: set setting`: its value. Black-box Stata 19.5: names are lower case and not abbreviated;
+/// `display linesize` and the like only work before version 7; `more` is 1 where `c(more)` is `off`.
+fn ext_set(session: &StataSession, rest: &str) -> Result<String, SessionError> {
+    let setting = rest.split_whitespace().collect::<Vec<_>>().join(" ");
+    let old = ["display ", "log "].iter();
+    let old = old.filter_map(|word| setting.strip_prefix(word));
+    let old = old.filter(|name| ["linesize", "pagesize"].contains(name));
+    let old = old.filter(|_| session.version_num() < 7.0).last();
+    let name = old.unwrap_or(&setting);
+    let known = "dp graphics level linesize logtype matafavor matsize maxiter pagesize rmsg rng \
+        rngstate seed trace type";
+    if known.split_whitespace().any(|known| known == name) {
+        return lookup_c_macro(session, &format!("c({name})"))
+            .ok_or_else(|| SessionError::not_implemented(format!("`: set {name}`")));
+    }
+    // These have the value that Stata starts with, as `set` cannot change them here.
+    Ok(match name {
+        "more" => "1",
+        "adosize" => "1000",
+        "beep" | "virtual" => "off",
+        "clevel" => "95",
+        "iterlog" => "on",
+        "matacache" => "2000",
+        "textsize" => "100",
+        "rngstream" => return Err(SessionError::not_implemented("`: set rngstream`")),
+        _ => {
+            return Err(SessionError::syntax(format!(
+                "extended macro function set {setting} not allowed"
+            )));
+        }
+    }
+    .to_string())
+}
+
+/// `: environment name`: the text of an environment variable, nothing when it is not set.
+/// Black-box Stata 19.5: one word or one quoted text, which names no variable.
+fn ext_environment(rest: &str) -> Result<String, SessionError> {
+    let quoted = rest.starts_with('"') || rest.starts_with("`\"");
+    let length = if quoted {
+        quoted_len(rest).unwrap_or(rest.len())
+    } else {
+        let end = |c: char| c.is_ascii() && !c.is_ascii_alphanumeric() && !"_.".contains(c);
+        rest.find(end).unwrap_or(rest.len())
+    };
+    let (name, more) = rest.split_at(length.max(rest.chars().next().map_or(0, char::len_utf8)));
+    if name.is_empty() {
+        return Err(SessionError::syntax("name required"));
+    }
+    if !more.trim().is_empty() {
+        return Err(SessionError::runtime(101, "only one name allowed"));
+    }
+    let value = (length == name.len() && !quoted).then(|| std::env::var_os(name));
+    let value = value.flatten().unwrap_or_default();
+    Ok(crate::byte_text::bytes_to_text(value.as_encoded_bytes()).into_owned())
+}
 
 /// `: piece #1 #2 of "string" [, nobreak]`: break `string` into lines of at most `#2` characters
 /// at word boundaries (breaking long words unless `nobreak`) and return 1-based piece `#1`.
@@ -1565,170 +1606,167 @@ fn lookup_variable<'s>(
     }
 }
 
-/// Elements of a `: list` operand: a local macro name, or `local(name)` / `global(name)`
-/// (black-box verified: `: list sizeof local(a)` and `: list sizeof global(g)` both work).
-fn list_elements<'s>(session: &'s StataSession, name: &str) -> Result<Elements<'s>, SessionError> {
-    let explicit = |prefix: &str| {
-        name.strip_prefix(prefix)
-            .and_then(|r| r.strip_prefix('('))
-            .and_then(|r| r.strip_suffix(')'))
-            .map(str::trim)
+/// The length of the name at the start of `text`.
+fn name_length(text: &str) -> usize {
+    text.find(|c: char| c.is_ascii() && !c.is_ascii_alphanumeric() && c != '_')
+        .unwrap_or(text.len())
+}
+
+/// The macro list named at the start of `text`, and the text behind it: `name`, `local name`,
+/// `local(name)`, `global name` or `global(name)`. Black-box Stata 19.5: these words are lower
+/// case, and nothing (or `local` alone) as the `last` operand is an empty list.
+fn list_operand<'s, 't>(
+    session: &'s StataSession,
+    text: &'t str,
+    last: bool,
+) -> Result<(Elements<'s>, &'t str), SessionError> {
+    let invalid = || SessionError::syntax(format!("invalid macro list `{}`", text.trim()));
+    let start = text.trim_start();
+    let (scope, tail) = start.split_at(name_length(start));
+    let scoped = ["local", "global"].contains(&scope);
+    let open = tail.trim_start().strip_prefix('(').filter(|_| scoped);
+    let named = match open {
+        Some(inner) => inner.trim_start(),
+        None if scoped => tail.trim_start(),
+        None => start,
     };
-    let elements = |text: Option<&'s str>| {
-        Ok(Elements {
-            rest: text.unwrap_or(""),
-        })
+    let (name, mut rest) = named.split_at(name_length(named));
+    if open.is_some() {
+        rest = rest.trim_start().strip_prefix(')').ok_or_else(invalid)?;
+    }
+    if name.is_empty() {
+        let nothing = last && open.is_none() && scope != "global" && rest.is_empty();
+        return nothing
+            .then_some((Elements { rest: "" }, ""))
+            .ok_or_else(invalid);
+    }
+    let valid = match scope {
+        "global" => is_global_macro_name(name) && name.chars().count() <= 32,
+        _ => is_local_macro_name(name),
     };
-    if let Some(inner) = explicit("local").filter(|n| is_valid_stata_name(n)) {
-        return elements(session.local_macro(inner));
+    if !valid || last && !rest.trim().is_empty() {
+        return Err(invalid());
     }
-    if let Some(inner) = explicit("global").filter(|n| is_valid_stata_name(n)) {
-        return elements(session.global_macro(inner));
-    }
-    // Operands name LOCAL macros, so positional names such as `0` / `1` are valid
-    // (`local 0 : list 0 - noplot`).
-    if !is_local_macro_name(name) {
-        return Err(SessionError::syntax(format!("invalid macro name `{name}`")));
-    }
-    elements(session.local_macro(name))
+    let list = match scope {
+        "global" => session.global_macro(name),
+        _ => session.local_macro(name),
+    };
+    let list = list.unwrap_or("");
+    Ok((Elements { rest: list }, rest))
 }
 
 fn bool_text(value: bool) -> String {
     if value { "1" } else { "0" }.to_string()
 }
 
-/// Split a binary `: list` expression whose symbolic operator (`===`, `==`, `-`, `&`, `|`) is
-/// not surrounded by whitespace (e.g. `a-b`, `a -b`, `a&b`, `a|b`, `a==b`, `a===b`).
-fn split_list_binary_unspaced(rest: &str) -> Option<(&str, &str, &str)> {
-    let trimmed = rest.trim();
-    for op in ["===", "==", "-", "&", "|"] {
-        if let Some(idx) = trimmed.find(op) {
-            let lhs = trimmed[..idx].trim();
-            let rhs = trimmed[idx + op.len()..].trim();
-            if !lhs.is_empty()
-                && !rhs.is_empty()
-                && !lhs.contains(char::is_whitespace)
-                && !rhs.contains(char::is_whitespace)
-            {
-                return Some((lhs, op, rhs));
-            }
+/// `: list ...`: functions of one macro list, and operators between two.
+fn ext_list(session: &StataSession, spec: &str) -> Result<String, SessionError> {
+    let invalid = || SessionError::syntax(format!("invalid `: list {spec}`"));
+    let (function, rest) = spec.split_at(name_length(spec));
+    let long = function.len() >= 5 && "retokenize".starts_with(function);
+    let function = if long { "retokenize" } else { function };
+    if ["uniq", "dups", "sort", "retokenize", "clean", "sizeof"].contains(&function) {
+        if rest.starts_with(|c: char| !c.is_whitespace()) {
+            return Err(invalid());
         }
-    }
-    None
-}
-
-/// `: list ...` macro-list operators (operands are local macro names).
-fn ext_list(session: &StataSession, rest: &str) -> Result<String, SessionError> {
-    let words = macro_tokens(rest)?;
-    let word = |i: usize| words.get(i).map(String::as_str).unwrap_or("");
-    let first = word(0).to_ascii_lowercase();
-    match first.as_str() {
-        "uniq" | "dups" | "sort" | "retokenize" | "retok" | "clean" | "sizeof" => {
-            if words.len() != 2 {
-                return Err(SessionError::syntax(format!("invalid `: list {rest}`")));
+        let list = list_operand(session, rest, true)?.0;
+        let mut seen = HashSet::with_hasher(FxBuildHasher::new());
+        return Ok(match function {
+            "uniq" => join_elements(list.filter(|element| seen.insert(element.unquoted()))),
+            "dups" => join_elements(list.filter(|element| !seen.insert(element.unquoted()))),
+            "sort" => {
+                let mut sorted: Vec<Element<'_>> = list.collect();
+                sorted.sort_by_key(|element| element.unquoted());
+                join_elements(sorted)
             }
-            let list = list_elements(session, word(1))?;
-            Ok(match first.as_str() {
-                "uniq" => {
-                    let mut seen = HashSet::with_hasher(FxBuildHasher::new());
-                    join_elements(list.filter(|element| seen.insert(element.unquoted())))
+            // Black-box Stata 19.5: only the quotes that an element needs.
+            "clean" => {
+                let mut out = String::new();
+                for text in list.map(Element::unquoted) {
+                    let (open, close) = match text {
+                        _ if text.contains('"') => ("`\"", "\"'"),
+                        _ if text.contains(' ') => ("\"", "\""),
+                        _ => ("", ""),
+                    };
+                    let blank = if out.is_empty() { "" } else { " " };
+                    out.extend([blank, open, text, close]);
                 }
-                "dups" => {
-                    let mut seen = HashSet::with_hasher(FxBuildHasher::new());
-                    join_elements(list.filter(|element| !seen.insert(element.unquoted())))
+                out
+            }
+            "sizeof" => list.count().to_string(),
+            _ => join_elements(list),
+        });
+    }
+    if function == "posof" {
+        // `: list posof "element" in A`
+        let mut words = Elements { rest };
+        let sought = words.next().filter(|word| !word.open);
+        let sought = sought.filter(|word| word.text.starts_with(['"', '`']));
+        let sought = sought.ok_or_else(invalid)?.unquoted();
+        let tail = words.rest.trim_start();
+        let list = tail.strip_prefix("in").filter(|_| name_length(tail) == 2);
+        return Ok(list_operand(session, list.ok_or_else(invalid)?, true)?
+            .0
+            .position(|element| element.unquoted() == sought)
+            .map_or(0, |idx| idx + 1)
+            .to_string());
+    }
+    let (a, rest) = list_operand(session, spec, false)?;
+    let rest = rest.trim_start();
+    let op = ["===", "==", "-", "&", "|"].into_iter();
+    let op = op.chain((name_length(rest) == 2).then_some("in"));
+    let op = op.into_iter().find(|op| rest.starts_with(op));
+    let op = op.ok_or_else(invalid)?;
+    let b = list_operand(session, &rest[op.len()..], true)?.0;
+    Ok(match op {
+        "in" => {
+            let sought: Vec<&str> = a.map(Element::unquoted).collect();
+            let mut b = b.map(Element::unquoted);
+            bool_text(match sought[..] {
+                // One name in a long list, the usual question.
+                [sought] => b.any(|element| element == sought),
+                _ => {
+                    let b: HashSet<&str, FxBuildHasher> = b.collect();
+                    sought.iter().all(|element| b.contains(element))
                 }
-                "sort" => {
-                    let mut sorted: Vec<Element<'_>> = list.collect();
-                    sorted.sort_by_key(|element| element.unquoted());
-                    join_elements(sorted)
-                }
-                "retokenize" | "retok" => join_elements(list),
-                "clean" => join_elements(list.map(|element| {
-                    let text = element.unquoted();
-                    let plain = !text.is_empty()
-                        && !text.contains(char::is_whitespace)
-                        && !text.contains('"');
-                    if plain {
-                        Element { text, open: false }
-                    } else {
-                        element
-                    }
-                })),
-                _ => list.count().to_string(),
             })
         }
-        "posof" => {
-            // `: list posof "element" in A`
-            if words.len() != 4 || !word(2).eq_ignore_ascii_case("in") {
-                return Err(SessionError::syntax(format!("invalid `: list {rest}`")));
-            }
-            let sought = unquote_token(word(1));
-            Ok(list_elements(session, word(3))?
-                .position(|element| element.unquoted() == sought)
-                .map_or(0, |idx| idx + 1)
-                .to_string())
+        "&" => {
+            // Multiset intersection in A's order.
+            let mut pool = Counts::new(b);
+            join_elements(a.filter(|&element| pool.take(element)))
         }
-        _ => {
-            let (lhs, op, rhs) = if words.len() == 3 {
-                (word(0), word(1), word(2))
-            } else if let Some(parts) = split_list_binary_unspaced(rest) {
-                parts
+        "|" => {
+            // A as it stands, then the elements of B that do not pair with an element of A.
+            let text = a.rest;
+            let mut pool = Counts::new(a);
+            let more = join_elements(b.filter(|&element| !pool.take(element)));
+            let blank = if text.is_empty() || more.is_empty() {
+                ""
             } else {
-                return Err(SessionError::syntax(format!("invalid `: list {rest}`")));
+                " "
             };
-            let a = list_elements(session, lhs)?;
-            let b = list_elements(session, rhs)?;
-            match op {
-                "in" => {
-                    let sought: Vec<&str> = a.map(Element::unquoted).collect();
-                    let mut b = b.map(Element::unquoted);
-                    Ok(bool_text(match sought[..] {
-                        // One name in a long list, the usual question.
-                        [sought] => b.any(|element| element == sought),
-                        _ => {
-                            let b: HashSet<&str, FxBuildHasher> = b.collect();
-                            sought.iter().all(|element| b.contains(element))
-                        }
-                    }))
-                }
-                "&" => {
-                    // Multiset intersection in A's order.
-                    let mut pool = Counts::new(b);
-                    Ok(join_elements(a.filter(|&element| pool.take(element))))
-                }
-                "|" => {
-                    // A followed by the elements of B that do not pair with an element of A.
-                    let mut pool = Counts::new(a.clone());
-                    Ok(join_elements(
-                        a.chain(b.filter(|&element| !pool.take(element))),
-                    ))
-                }
-                "-" => {
-                    // Each element of B removes the last matching occurrence from A.
-                    let mut pool = Counts::new(b);
-                    let mut left: Vec<Element<'_>> = a.collect();
-                    left.reverse();
-                    left.retain(|&element| !pool.take(element));
-                    left.reverse();
-                    Ok(join_elements(left))
-                }
-                "==" => Ok(bool_text(
-                    a.map(Element::unquoted).eq(b.map(Element::unquoted)),
-                )),
-                "===" => {
-                    let [a, b] = [a, b].map(|list| {
-                        let mut list: Vec<&str> = list.map(Element::unquoted).collect();
-                        list.sort_unstable();
-                        list
-                    });
-                    Ok(bool_text(a == b))
-                }
-                other => Err(SessionError::syntax(format!(
-                    "invalid macro list operator `{other}`"
-                ))),
-            }
+            format!("{text}{blank}{more}")
         }
-    }
+        "-" => {
+            // Each element of B removes the last matching occurrence from A.
+            let mut pool = Counts::new(b);
+            let mut left: Vec<Element<'_>> = a.collect();
+            left.reverse();
+            left.retain(|&element| !pool.take(element));
+            left.reverse();
+            join_elements(left)
+        }
+        "==" => bool_text(a.map(Element::unquoted).eq(b.map(Element::unquoted))),
+        _ => {
+            let [a, b] = [a, b].map(|list| {
+                let mut list: Vec<&str> = list.map(Element::unquoted).collect();
+                list.sort_unstable();
+                list
+            });
+            bool_text(a == b)
+        }
+    })
 }
 
 /// `: word count string` and `: word # of string`.
@@ -1888,6 +1926,54 @@ fn substitute(source: &str, from: &str, to: &str, all: bool, whole_words: bool) 
     out.push_str(&source[last..]);
     (out, count)
 }
+
+/// `: all globals|matrices|[numeric|string] scalars ["pattern"]`.
+///
+/// Black-box Stata 19.5: the newest names come first, no word may be shortened, the pattern needs
+/// quotes and knows `*` and `?` only.
+fn ext_all(session: &StataSession, rest: &str) -> Result<String, SessionError> {
+    let (what, pattern) = rest.split_at(rest.find(['"', '`']).unwrap_or(rest.len()));
+    let (what, pattern) = (what.split_whitespace(), macro_tokens(pattern)?);
+    let (kind, text) = match &*what.collect::<Vec<_>>().join(" ") {
+        "globals" => (Named::Global, None),
+        "matrices" => (Named::Matrix, None),
+        "scalars" => (Named::Scalar, None),
+        "numeric scalars" => (Named::Scalar, Some(false)),
+        "string scalars" => (Named::Scalar, Some(true)),
+        _ => {
+            return Err(SessionError::syntax(
+                "globals, scalars or matrices expected",
+            ));
+        }
+    };
+    if pattern.len() > 1 {
+        return Err(SessionError::syntax("only one pattern allowed"));
+    }
+    let pattern = pattern.first().map_or("", |pattern| unquote_token(pattern));
+    let mut names = session.newest_first(kind);
+    names.retain(|name| {
+        let is_text = || matches!(session.scalar(name), Some(StataScalar::String(_)));
+        text.is_none_or(|text| text == is_text())
+    });
+    if matches!(kind, Named::Global) {
+        // Stata's own, which are the oldest.
+        names.retain(|name| !SYSTEM_GLOBALS.contains(name));
+        names.extend(SYSTEM_GLOBALS);
+    }
+    names.retain(|name| pattern.is_empty() || glob_match(pattern.as_bytes(), name.as_bytes()));
+    Ok(names.join(" "))
+}
+
+const SYSTEM_GLOBALS: [&str; 8] = [
+    "S_ADO",
+    "S_StataSE",
+    "S_CONSOLE",
+    "S_FLAVOR",
+    "S_OS",
+    "S_MACH",
+    "S_level",
+    "S_MODE",
+];
 
 /// `: dir "dirname" files|dirs|other "pattern" [, nofail respectcase]`.
 fn ext_dir(session: &StataSession, rest: &str) -> Result<String, SessionError> {

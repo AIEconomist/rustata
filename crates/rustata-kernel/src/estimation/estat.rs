@@ -181,6 +181,21 @@ const KNOWN_UNIMPLEMENTED: &[&str] = &[
     "rotatecompare",
 ];
 
+/// The error of a command that needs the rows of `e(sample)` when none is left.
+pub(crate) fn lost_sample(rc: i32) -> SessionError {
+    SessionError::runtime(rc, "no observations of the estimation sample in the data")
+}
+
+/// The rows of `e(sample)`, or the error `rc`: `use` and a dropped `_est_<name>` take them away
+/// (black-box).
+fn sample_mask(session: &mut StataSession, rc: i32) -> Result<Vec<bool>, SessionError> {
+    session.materialize_deferred_esample();
+    let n = session.dataset().n_obs();
+    let rows = session.e_sample();
+    let rows = rows.filter(|rows| rows.len() == n && rows.contains(&true));
+    Ok(rows.ok_or_else(|| lost_sample(rc))?.to_vec())
+}
+
 fn no_estimates() -> SessionError {
     SessionError::runtime(301, "last estimates not found")
 }
@@ -801,12 +816,7 @@ fn estat_summarize(session: &mut StataSession, args: &str) -> Result<(), Session
         .iter()
         .map(|name| bn_label(&mut pending, "", name).unwrap_or_else(|| name.clone()))
         .collect();
-    session.materialize_deferred_esample();
-    let esample: Vec<bool> = match session.e_sample() {
-        Some(live) if live.len() == session.dataset().n_obs() => live.to_vec(),
-        _ => est.esample.clone(),
-    };
-    let rows: Vec<usize> = esample
+    let rows: Vec<usize> = sample_mask(session, 498)?
         .iter()
         .enumerate()
         .filter_map(|(i, &k)| k.then_some(i))
@@ -2194,6 +2204,7 @@ fn extract_ols_diag_inner(
         .unwrap_or("")
         .trim()
         .to_string();
+    crate::estimation::sample::refuse_random_weight(&wexp)?;
     let vce = session
         .e_returns()
         .get_macro("vce")
@@ -2206,22 +2217,20 @@ fn extract_ols_diag_inner(
         .unwrap_or("")
         .trim()
         .to_string();
-    session.materialize_deferred_esample();
+    // `OlsDiagData::check` gives the error when no row is left.
+    let sample = sample_mask(session, 2000);
     let model = session
         .active_estimation()
         .ok_or_else(|| SessionError::runtime(301, "last estimates not found"))?;
     let ds = session.dataset();
-    let esample_slice: &[bool] = match session.e_sample() {
-        Some(live) if live.len() == ds.n_obs() => live,
-        _ => &model.esample,
-    };
-    let sample_rows: Vec<usize> = esample_slice
+    let sample_rows: Vec<usize> = sample
         .iter()
+        .flatten()
         .enumerate()
         .filter_map(|(i, &s)| s.then_some(i))
         .collect();
     let n = sample_rows.len();
-    if n < 2 {
+    if n < 2 && sample.is_ok() {
         return Err(SessionError::runtime(2001, "insufficient observations"));
     }
     // Black-box Stata 19.5: the outcome does not matter for `vif`, not even a dropped one.
@@ -2332,7 +2341,7 @@ fn extract_ols_diag_inner(
     let rss = e_scalar(session, "rss").unwrap_or_else(|| wss(&resid, &weights));
     Ok(OlsDiagData {
         s2: rss / e_scalar(session, "N").unwrap_or(n_eff),
-        values,
+        values: sample.and(values),
         levels: check_design_levels(ds, &model.design, &sample_rows),
         n,
         sample_rows,
@@ -3073,6 +3082,7 @@ fn estat_phtest(session: &mut StataSession, args: &str) -> Result<(), SessionErr
         .filter(|s| !s.is_empty())
         .map(str::to_string);
 
+    let sample = sample_mask(session, 111)?;
     let model = session
         .active_estimation()
         .ok_or_else(|| SessionError::runtime(301, "last estimates not found"))?;
@@ -3124,12 +3134,8 @@ fn estat_phtest(session: &mut StataSession, args: &str) -> Result<(), SessionErr
         x: Vec<f64>,
         eb: f64,
     }
-    let esample_slice: &[bool] = match session.e_sample() {
-        Some(live) if live.len() == ds.n_obs() => live,
-        _ => &model.esample,
-    };
     let mut rows: Vec<ObsRow> = Vec::new();
-    for (r_idx, &in_s) in esample_slice.iter().enumerate() {
+    for (r_idx, &in_s) in sample.iter().enumerate() {
         if !in_s {
             continue;
         }
@@ -5171,6 +5177,11 @@ fn eval_binary_model_predictions(
             format!("{cmd_label}: unexpected `{rem_vars}`"),
         ));
     }
+    if use_all && (if_expr.is_some() || in_range.is_some()) {
+        return Err(SessionError::syntax(
+            "all may not be combined with if or in",
+        ));
+    }
     let if_in_mask =
         crate::commands::eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
     let is_probit = matches!(
@@ -5284,22 +5295,22 @@ fn eval_binary_model_predictions(
         ));
     }
     let n_obs = session.dataset().n_obs();
-    let live_esample: Vec<bool> = match session.e_sample() {
-        Some(live) if live.len() == n_obs => live.to_vec(),
-        _ if model.esample.len() == n_obs => model.esample.clone(),
-        _ => vec![false; n_obs],
+    let live_esample = if use_all || if_expr.is_some() || in_range.is_some() {
+        vec![true; n_obs]
+    } else {
+        sample_mask(session, 2000)?
     };
     let mut rows = Vec::new();
     let mut y_vals = Vec::new();
     let mut p_vals = Vec::new();
     let mut w_vals = Vec::new();
     let mut x_keys = Vec::new();
-    let restrict_esample = !use_all && if_expr.is_none() && in_range.is_none();
+    let mut design_rows = design.rows(session.dataset());
     for (r, &in_esample) in live_esample.iter().enumerate().take(n_obs) {
         if !if_in_mask.get(r).copied().unwrap_or(false) {
             continue;
         }
-        if restrict_esample && !in_esample {
+        if !in_esample {
             continue;
         }
         let Some(yv) = numeric_at(session, &depvar, r) else {
@@ -5329,60 +5340,17 @@ fn eval_binary_model_predictions(
             },
             None => 0.0,
         };
-        let mut eta = off;
-        let mut row_key = Vec::with_capacity(p_len + 1);
-        let mut ok = true;
-        for (j, col) in design.columns.iter().enumerate() {
-            let mut val = 1.0_f64;
-            for comp in &col.components {
-                match comp {
-                    crate::estimation::factor::FittedComponent::Constant => {}
-                    crate::estimation::factor::FittedComponent::Continuous { var: vn, .. } => {
-                        let Some(v) = numeric_at(session, vn, r) else {
-                            ok = false;
-                            break;
-                        };
-                        val *= v;
-                    }
-                    crate::estimation::factor::FittedComponent::FactorLevel {
-                        var, level, ..
-                    } => {
-                        let Some(v) = numeric_at(session, var, r) else {
-                            ok = false;
-                            break;
-                        };
-                        val *= if (v - (*level as f64)).abs() < 1e-9 {
-                            1.0
-                        } else {
-                            0.0
-                        };
-                    }
-                }
-            }
-            if !ok {
-                break;
-            }
-            let active = !col.is_omitted
-                && !col.components.iter().any(|c| {
-                    matches!(
-                        c,
-                        crate::estimation::factor::FittedComponent::FactorLevel {
-                            tag: crate::estimation::factor::LevelTag::Base
-                                | crate::estimation::factor::LevelTag::Omitted,
-                            ..
-                        }
-                    )
-                });
-            if active {
-                eta += val * model.b[j];
-                row_key.push(stata_f64_sort_key(val));
-            }
-        }
-        if !ok {
+        // Black-box Stata 19.5: rows that `predict` leaves missing do not count, such as those a perfect
+        // predictor took out of the estimation.
+        let Some(values) = design_rows.get(r)? else {
             continue;
-        }
-        if offset_spec.is_some() {
-            row_key.push(stata_f64_sort_key(off));
+        };
+        let mut eta = off;
+        // Black-box Stata 19.5: the offset does not make other covariate patterns.
+        let mut row_key = Vec::with_capacity(p_len);
+        for (value, b) in values.iter().zip(&model.b) {
+            eta += value * b;
+            row_key.push(stata_f64_sort_key(*value));
         }
         rows.push(r);
         y_vals.push(if yv != 0.0 { 1.0 } else { 0.0 });
@@ -5393,9 +5361,8 @@ fn eval_binary_model_predictions(
     if rows.is_empty() {
         return Err(SessionError::runtime(2000, "no observations"));
     }
-    let rank = e_scalar(session, "rank")
-        .map(|v| v.round() as usize)
-        .unwrap_or_else(|| design.columns.iter().filter(|c| !c.is_omitted).count());
+    // Not `e(rank)`, which few clusters or `constraints()` make smaller
+    let rank = design.columns.iter().filter(|c| !c.is_omitted).count();
     Ok(BinaryPredSample {
         depvar,
         rows,
@@ -5663,29 +5630,32 @@ fn estat_gof(session: &mut StataSession, args: &str) -> Result<(), SessionError>
         let _ = show_table;
         (m_eff, df_val, hl)
     } else {
-        // Pearson covariate-pattern chi-squared test.
+        // Pearson covariate-pattern chi-squared test: the weights of a pattern, its successes, and
+        // the successes expected, which `offset()` makes different from row to row.
         let mut patterns: std::collections::HashMap<&[u64], (f64, f64, f64)> =
             std::collections::HashMap::new();
         for i in 0..sample.rows.len() {
-            let entry = patterns
-                .entry(&sample.x_keys[i])
-                .or_insert((0.0, 0.0, sample.p[i]));
+            let entry = patterns.entry(&sample.x_keys[i]).or_default();
             entry.0 += sample.w[i];
             entry.1 += sample.w[i] * sample.y[i];
+            entry.2 += sample.w[i] * sample.p[i];
         }
         let m_pat = patterns.len();
+        if m_pat < sample.rank && !outsample {
+            return Err(SessionError::runtime(322, "too few covariate patterns"));
+        }
         let mut pearson = 0.0_f64;
-        for (mj, yj, pj) in in_key_order(patterns) {
-            let denom = mj * pj * (1.0 - pj);
+        for (mj, yj, expected) in in_key_order(patterns) {
+            let denom = expected * (1.0 - expected / mj);
             if denom > 0.0 && denom.is_finite() {
-                let diff = yj - mj * pj;
+                let diff = yj - expected;
                 pearson += (diff * diff) / denom;
             }
         }
         let df_val = if outsample {
             m_pat as f64
         } else {
-            (m_pat as isize - sample.rank as isize).max(0) as f64
+            (m_pat - sample.rank) as f64
         };
         (m_pat, df_val, pearson)
     };
@@ -5716,7 +5686,10 @@ fn estat_gof(session: &mut StataSession, args: &str) -> Result<(), SessionError>
                 chi2
             ));
         }
-        session.write_output_line(&format!("                 Prob > chi2 = {:>8.4}", p_val));
+        session.write_output_line(&format!(
+            "                 Prob > chi2 = {}",
+            show(p_val, "%8.4f")
+        ));
     }
 
     let r = session.r_returns_mut();
@@ -10577,12 +10550,8 @@ fn estat_gof_poisson(session: &mut StataSession, pearson_opt: bool) -> Result<()
         } else {
             None
         };
-    let n_rows_ds = session.dataset().n_obs();
-    let live_esample: Vec<bool> = match session.e_sample() {
-        Some(live) if live.len() == n_rows_ds => live.to_vec(),
-        _ if model.esample.len() == n_rows_ds => model.esample.clone(),
-        _ => return Err(SessionError::runtime(301, "last estimates not found")),
-    };
+    // Black-box: no row left is no error here, but the deviance is missing.
+    let live_esample = sample_mask(session, 2000).unwrap_or_default();
     let offset_var = offset_spec.as_ref().map(|(name, _)| name);
     for name in std::iter::once(depvar).chain(offset_var) {
         if session.dataset().variable(name).is_none() {
@@ -10592,18 +10561,47 @@ fn estat_gof_poisson(session: &mut StataSession, pearson_opt: bool) -> Result<()
             ));
         }
     }
+    // Errors of the model's variables, also when no row is left. `regexs()` stays as it is.
+    if session.dataset().n_obs() > 0 {
+        design.evaluate_xb(session.dataset(), 0, &model.b, UnseenLevelPolicy::Zero)?;
+    }
+    let parts = design.columns.iter().flat_map(|column| &column.components);
+    for part in parts.filter(|_| session.dataset().n_obs() == 0) {
+        if let FittedComponent::Continuous { var, .. } | FittedComponent::FactorLevel { var, .. } =
+            part
+            && let Some(name) = var.rsplit('.').next()
+            && session.dataset().variable(name).is_none()
+        {
+            let message = format!("variable {name} not found");
+            return Err(SessionError::runtime(111, message));
+        }
+    }
+    let type_mismatch = || SessionError::runtime(109, "type mismatch");
+    let outcome = session.dataset().variable(depvar);
+    if outcome.is_some_and(|var| var.storage_type().is_string()) {
+        return Err(type_mismatch());
+    }
+    if let (Some(ast), false) = (&w_ast, live_esample.contains(&true)) {
+        let row = (session.dataset().n_obs() > 0).then_some(0);
+        let captures = session.last_regex_captures();
+        let value = crate::runtime::expr::eval_expr(ast, session, row);
+        session.set_last_regex_captures(captures);
+        value?.as_num().map_err(|_| type_mismatch())?;
+    }
     let missing = || SessionError::runtime(301, "last estimates not found");
     let stored = |name| e_scalar(session, name).ok_or_else(missing);
     let df = (stored("N")? - stored("df_m")? - 1.0).max(0.0);
-    let mut dev = -2.0 * stored("ll")?;
+    let ll = stored("ll")?;
+    let mut dev = if live_esample.is_empty() {
+        f64::NAN
+    } else {
+        -2.0 * ll
+    };
     let mut pearson = 0.0_f64;
     for (r, &in_s) in live_esample.iter().enumerate() {
         if !in_s {
             continue;
         }
-        let Some(yv) = numeric_at(session, depvar, r) else {
-            continue;
-        };
         let w = match &w_ast {
             Some(ast) => match crate::runtime::expr::eval_expr(ast, session, Some(r))? {
                 crate::dataset::StataValue::Numeric(crate::dataset::StataNum::Finite(v))
@@ -10611,9 +10609,13 @@ fn estat_gof_poisson(session: &mut StataSession, pearson_opt: bool) -> Result<()
                 {
                     v
                 }
-                _ => continue,
+                crate::dataset::StataValue::Numeric(_) => continue,
+                _ => return Err(type_mismatch()),
             },
             None => 1.0,
+        };
+        let Some(yv) = numeric_at(session, depvar, r) else {
+            continue;
         };
         let y_log_y = if yv > 0.0 { yv * yv.ln() } else { 0.0 };
         dev += 2.0 * w * (y_log_y - yv - statrs::function::gamma::ln_gamma(yv + 1.0));
@@ -10659,14 +10661,17 @@ fn estat_gof_poisson(session: &mut StataSession, pearson_opt: bool) -> Result<()
                 pearson
             ));
             session.write_output_line(&format!(
-                "               Prob > chi2({df:.0}) = {:>10.4}",
-                p_p
+                "               Prob > chi2({df:.0}) = {}",
+                show(p_p, "%10.4f")
             ));
         } else {
-            session.write_output_line(&format!("        Deviance goodness-of-fit = {:>10.5}", dev));
             session.write_output_line(&format!(
-                "               Prob > chi2({df:.0}) = {:>10.4}",
-                p_d
+                "        Deviance goodness-of-fit = {}",
+                show(dev, "%10.5f")
+            ));
+            session.write_output_line(&format!(
+                "               Prob > chi2({df:.0}) = {}",
+                show(p_d, "%10.4f")
             ));
             session.write_output_line("");
             session.write_output_line(&format!(
@@ -10674,8 +10679,8 @@ fn estat_gof_poisson(session: &mut StataSession, pearson_opt: bool) -> Result<()
                 pearson
             ));
             session.write_output_line(&format!(
-                "               Prob > chi2({df:.0}) = {:>10.4}",
-                p_p
+                "               Prob > chi2({df:.0}) = {}",
+                show(p_p, "%10.4f")
             ));
         }
     }

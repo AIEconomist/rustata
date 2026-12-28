@@ -1,0 +1,121 @@
+{
+  "schema_version": 1,
+  "case_id": "data_glue_fn_input_below",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(big_first)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(codes)": {
+        "kind": "string",
+        "value": " 198 101 198 181 101 198 198"
+      },
+      "scalar(columns)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(cut)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(first)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(missing)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(rc_again)": {
+        "kind": "float",
+        "value": 110.0
+      },
+      "scalar(rc_name)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_nothing)": {
+        "kind": "float",
+        "value": 104.0
+      },
+      "scalar(rc_option)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_range)": {
+        "kind": "float",
+        "value": 198.0
+      },
+      "scalar(rc_text)": {
+        "kind": "float",
+        "value": 181.0
+      },
+      "scalar(rc_twice)": {
+        "kind": "float",
+        "value": 110.0
+      },
+      "scalar(rows)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(rows_after)": {
+        "kind": "float",
+        "value": 5.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": null,
+      "n_obs": 1,
+      "variables": [
+        {
+          "name": "a",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": null,
+          "display_format": "%9.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "b",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": null,
+          "display_format": "%9.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            }
+          ]
+        }
+      ],
+      "value_labels": {},
+      "characteristics": [],
+      "sort_keys": [],
+      "unordered_tie_keys": null
+    },
+    "stdout": "Number of observations (_N) was 0, now 3.\n(2 missing values generated)\n\n             x          t\n  1. 1 \"é\"\n  2. 2 \"éé\"\n  3. 3 \"abc\"\n\n             y\n  1. 5\n  2. end\n\n             s        big          x          t          y\n  4. \"abcd\" \"new\" 100 zz .b\n  5. \"ééé\" new\n'' cannot be read as a number\n  5. \"\" \"\" . \"\" 6\n  6. end\n\n             a          b\n  1. end\n\n             a          b\n  1. 1 2\n  2. end\n",
+    "output_files": {},
+    "completed": true
+  }
+}

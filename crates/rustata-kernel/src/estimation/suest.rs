@@ -26,7 +26,7 @@
 use std::collections::BTreeMap;
 
 use crate::commands::{parse_options, split_options};
-use crate::dataset::StataNum;
+use crate::dataset::{ColumnData, StataNum};
 use crate::estimation::bootstrap::post_table_r;
 use crate::estimation::factor::{FittedDesignSpec, UnseenLevelPolicy};
 use crate::estimation::heavy_math::{digamma_diff, inv_mills, ln_norm_interval};
@@ -722,6 +722,27 @@ fn compute_svy_bread(
     Ok(d_full)
 }
 
+/// The rows of a stored model. Stata reads them from the byte variable `_est_<name>` of 0 and 1,
+/// also when it was replaced (black-box).
+fn stored_rows(session: &StataSession, variable: &str) -> Result<Vec<bool>, SessionError> {
+    let lost = || {
+        let message = format!("{variable} does not mark the estimation sample in the data");
+        SessionError::runtime(198, message)
+    };
+    let Some(ColumnData::Byte(cells)) = session.dataset().variable(variable).map(|v| v.data())
+    else {
+        return Err(lost());
+    };
+    let rows = cells.iter().map(|cell| match cell.raw() {
+        0 => Ok(false),
+        1 => Ok(true),
+        _ if cell.is_missing() => Err(lost()),
+        _ => Err(SessionError::runtime(13, "invalid stored results")),
+    });
+    let rows = rows.collect::<Result<Vec<bool>, _>>()?;
+    rows.contains(&true).then_some(rows).ok_or_else(lost)
+}
+
 fn build_block(
     session: &StataSession,
     name: &str,
@@ -762,6 +783,7 @@ fn build_block(
         .unwrap_or_default()
         .to_ascii_lowercase();
     let wexp_raw = e.get_macro("wexp").unwrap_or_default().to_string();
+    crate::estimation::sample::refuse_random_weight(&wexp_raw)?;
     let wtype = match wtype_str.as_str() {
         "" => SuestWeightKind::None,
         "fweight" => SuestWeightKind::Frequency,
@@ -1826,7 +1848,7 @@ pub fn exec_suest(session: &mut StataSession, rest: &str) -> Result<(), SessionE
                 name,
                 &slot.e_returns,
                 slot.estimation.as_ref(),
-                None,
+                Some(stored_rows(session, &slot.effective_sample_var())?),
             )?);
         }
     }

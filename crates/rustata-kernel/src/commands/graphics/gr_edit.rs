@@ -14,7 +14,7 @@ use serde_json::json;
 use super::{
     COMPOSITE, INK, KERNEL_DRAWN, KERNEL_LAYERS, Layout, c, drawable, esc, finalize_plot, is_flag,
 };
-use crate::plot::PlotSpec;
+use crate::plot::{AxisTick, PlotSpec};
 use crate::session::{SessionError, StataSession};
 
 /// Metadata key storing `gr_edit` `.AddLine` annotations on a [`PlotSpec`].
@@ -94,7 +94,7 @@ pub fn exec_gr_edit(session: &mut StataSession, rest: &str) -> Result<(), Sessio
             // (including one created with `nodraw` or renamed via `graph rename`) and displays it
             // in the active window; named `gr_edit <name> .<cmd>` updates `<name>` in memory (and
             // refreshes the displayed window if `<name>` is already displayed).
-            let is_bare_dot = trimmed.starts_with('.');
+            let is_bare_dot = targets_current_graph(trimmed);
             let update_displayed = is_bare_dot
                 || session
                     .displayed_plot()
@@ -118,6 +118,13 @@ pub fn exec_gr_edit(session: &mut StataSession, rest: &str) -> Result<(), Sessio
     }
 }
 
+/// An editor command (`.yaxis1.add_ticks ...`, with or without the first dot) and not the name
+/// of a graph.
+fn targets_current_graph(trimmed: &str) -> bool {
+    let first = trimmed.split_whitespace().next();
+    first.is_some_and(|word| word.contains('.'))
+}
+
 fn resolve_target_graph<'a>(
     session: &StataSession,
     trimmed: &'a str,
@@ -126,7 +133,7 @@ fn resolve_target_graph<'a>(
     if plots.is_empty() {
         return Err(SessionError::runtime(111, "graph not found"));
     }
-    if trimmed.starts_with('.') {
+    if targets_current_graph(trimmed) {
         // Black-box StataNow/SE 19.5: bare `gr_edit .<cmd>` targets the current memory graph
         // (`session.current_plot_name()` — e.g. a `nodraw` or renamed graph), falling back to
         // `"Graph"` when no current graph is set (e.g. after `graph close` on an unnamed graph),
@@ -238,7 +245,61 @@ fn apply_gr_edit(spec: &mut PlotSpec, edit_cmd: &str) -> EditOutcome {
         return outcome;
     }
 
+    // 8. `.yaxis1.add_ticks # ["text"] [# ["text"] ...], tickset(major|minor)`
+    for (method, ticks, axis) in [
+        ("xaxis1.add_ticks", &mut spec.x_ticks, &spec.x_axis),
+        ("yaxis1.add_ticks", &mut spec.y_ticks, &spec.y_axis),
+    ] {
+        if let (Some(args), Some(axis)) = (strip_method_prefix(body, method), axis) {
+            let drawn = if ticks.is_empty() {
+                &axis.ticks
+            } else {
+                &*ticks
+            };
+            if let Some(all) = with_added_ticks(drawn, args) {
+                *ticks = all;
+                return EditOutcome::Applied;
+            }
+        }
+    }
+
     EditOutcome::Unsupported
+}
+
+/// Black-box Stata 19.5: a new tick takes the place of one at the same value, but a minor one
+/// does not hide the text there. A major tick without a text shows its value. `None` when `args`
+/// has another form.
+fn with_added_ticks(drawn: &[AxisTick], args: &str) -> Option<Vec<AxisTick>> {
+    let (list, options) = split_gr_edit_options(args);
+    let minor = match extract_paren_arg(options, "tickset")? {
+        "major" => false,
+        "minor" => true,
+        _ => return None,
+    };
+    let mut ticks = drawn.to_vec();
+    let mut words = tokenize_gr_edit(list).into_iter().peekable();
+    while let Some(word) = words.next() {
+        let value = word.parse().ok().filter(|v: &f64| v.is_finite())?;
+        let text = words.next_if(|next| next.starts_with(['"', '`']));
+        let label = match text {
+            Some(text) => strip_quotes_and_braces(&text),
+            None if minor => String::new(),
+            None => word,
+        };
+        let is_labelled = |tick: &AxisTick| tick.value == value && !tick.label.is_empty();
+        let hides = minor && ticks.iter().any(is_labelled);
+        // Two texts at one value and a text of several lines are not drawn yet.
+        if label.contains('"') || hides && !label.is_empty() {
+            return None;
+        }
+        if hides {
+            continue;
+        }
+        ticks.retain(|tick| tick.value != value);
+        ticks.push(AxisTick { value, label });
+    }
+    ticks.sort_by(|a, b| a.value.total_cmp(&b.value));
+    Some(ticks)
 }
 
 fn is_recorder_bookkeeping(body: &str) -> bool {

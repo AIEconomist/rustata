@@ -2,8 +2,8 @@
 //!
 //! [`BoundStrExpr`] and [`BoundStrNum`] are to strings what [`BoundNumExpr`] is to numbers.
 //! `compile` resolves names and functions once and returns `None` for everything that could fail
-//! or that is not covered (mixed types, a wrong number of arguments, subscripts, random draws,
-//! `sum()`, regular expressions): the caller then evaluates row by row with
+//! or that is not covered (mixed types, a wrong number of arguments, random draws, `sum()`,
+//! regular expressions): the caller then evaluates row by row with
 //! [`eval_expr`](super::expr::eval_expr), which reports the error. Both ways share the functions of
 //! bytes at the top of this file.
 
@@ -13,19 +13,24 @@ use std::ops::Range;
 
 use super::expr::{
     BinaryOp, BoundEvalCtx, BoundNumExpr, Expr, FLAT_BLOCK_LEN, abbreviated_variable_idx,
-    col_str_bytes,
+    col_str_bytes, eval_expr,
 };
 use super::expr_ext::{
     DisplayFormat, format_parsed, parse_date_with_mask, parse_display_format, parse_stata_real,
 };
+use crate::byte_text::{bytes_to_text, text_to_bytes};
 use crate::commands::RowSelection;
+use crate::commands::inspect::{abbreviated_name, fit_cell};
 use crate::dataset::{
     ColumnData, FixedStrColumn, MAX_FIXED_STR_WIDTH, StataDataset, StataNum, StataStorageType,
+    StataValue, StrLValue,
 };
+use crate::expr::parse_clock;
 use crate::parallel::CHUNK_SIZE;
 #[cfg(not(target_arch = "wasm32"))]
 use crate::parallel::{PARALLEL_EXPR_THRESHOLD, try_run_in_pool};
 use crate::session::{SessionError, StataMissing, StataScalar, StataSession};
+use rustata_mata::stdlib::name_byte;
 
 // ===========================================================================
 // Functions of bytes
@@ -39,22 +44,31 @@ pub(crate) fn whole_number(n: StataNum) -> Option<i64> {
     }
 }
 
-/// The bytes before the first zero byte: `substr()`, `lower()`, `upper()` and `trim()` end there.
+/// How often a function is to replace something: always with a missing `n`, never from 2^31 on.
+fn replacements(n: StataNum) -> i64 {
+    match whole_number(n) {
+        Some(n) if n.unsigned_abs() >= 1 << 31 => 0,
+        Some(n) => n,
+        None => i64::MAX,
+    }
+}
+
+/// The bytes before the first zero byte, where `abbrev()`, `real()`, `regexr()`, `strtoname()` and
+/// the dates end; `substr()`, `lower()`, `upper()`, `trim()` and the others go on.
 pub(crate) fn before_nul(s: &[u8]) -> Range<usize> {
     0..s.iter().position(|&b| b == 0).unwrap_or(s.len())
 }
 
-/// `substr(s, from, count)`. Black-box Stata: position 0 is position 1, a negative one counts from
-/// the end, and a missing count means the rest.
+/// `substr(s, from, count)`. Black-box Stata 19.5: nothing is at position 0 (nor at 0.5, whose
+/// fraction is cut), a negative position counts from the end, and a missing count means the rest.
 pub(crate) fn substr(s: &[u8], from: StataNum, count: StataNum) -> Range<usize> {
     let StataNum::Finite(from) = from else {
         return 0..0;
     };
-    let from = from.trunc() as i64;
-    let start = match from {
-        0 => 0,
-        1.. => from - 1,
-        _ => s.len() as i64 + from,
+    let start = match from.trunc() as i64 {
+        0 => return 0..0,
+        from @ 1.. => from - 1,
+        from => s.len() as i64 + from,
     };
     if start < 0 || start >= s.len() as i64 {
         return 0..0;
@@ -198,7 +212,8 @@ pub(crate) fn usubstr(s: &str, from: StataNum, count: StataNum) -> Range<usize> 
 /// `strproper(s)`: a letter is uppercase unless another letter stands before it.
 pub(crate) fn proper(s: &mut [u8]) {
     let mut after_letter = false;
-    for b in s {
+    let end = before_nul(s);
+    for b in &mut s[end] {
         if after_letter {
             b.make_ascii_lowercase();
         } else {
@@ -211,6 +226,220 @@ pub(crate) fn proper(s: &mut [u8]) {
 // ===========================================================================
 // Bound string expressions
 // ===========================================================================
+
+/// A function that writes a text of its own, from up to three texts and at most one number.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Made {
+    Char,
+    Uchar,
+    Abbrev,
+    Reverse,
+    ReverseCharacters,
+    Name,
+    Plural,
+    Subinword,
+}
+
+impl Made {
+    /// `name()` of `count` arguments, and the place of its number among them.
+    fn named(name: &str, count: usize) -> Option<(Self, Option<usize>)> {
+        Some(match (name, count) {
+            ("char", 1) => (Self::Char, Some(0)),
+            ("uchar", 1) => (Self::Uchar, Some(0)),
+            ("abbrev", 2) => (Self::Abbrev, Some(1)),
+            ("strreverse" | "reverse", 1) => (Self::Reverse, None),
+            ("ustrreverse", 1) => (Self::ReverseCharacters, None),
+            ("strtoname", 1) => (Self::Name, None),
+            ("strtoname", 2) => (Self::Name, Some(1)),
+            ("plural", 2 | 3) => (Self::Plural, Some(0)),
+            ("subinword", 4) => (Self::Subinword, Some(3)),
+            _ => return None,
+        })
+    }
+
+    /// Append the function of `texts`, which are parts of `stack`, and of `number` to `stack`.
+    fn write(self, texts: &[Range<usize>], number: Option<StataNum>, stack: &mut Vec<u8>) {
+        let start = stack.len();
+        let text = texts.first().cloned().unwrap_or_default();
+        match self {
+            Self::Char => {
+                // Black-box Stata: `char(0)` is a zero byte, `char(0.5)` and `char(256)` are no text.
+                match number {
+                    Some(StataNum::Finite(0.0)) => stack.push(0),
+                    Some(StataNum::Finite(n)) if (1.0..256.0).contains(&n) => stack.push(n as u8),
+                    _ => {}
+                }
+            }
+            Self::Uchar => {
+                let code = number.and_then(whole_number).map(u32::try_from);
+                let code = code.and_then(Result::ok);
+                if let Some(c) = code.and_then(char::from_u32) {
+                    stack.extend_from_slice(c.encode_utf8(&mut [0; 4]).as_bytes());
+                }
+            }
+            Self::Abbrev => abbrev(text, number, stack),
+            Self::Reverse => {
+                stack.extend_from_within(text);
+                stack[start..].reverse();
+            }
+            Self::ReverseCharacters => {
+                let characters = String::from_utf8_lossy(&stack[text])
+                    .chars()
+                    .rev()
+                    .collect();
+                let characters: String = characters;
+                stack.extend_from_slice(characters.as_bytes());
+            }
+            Self::Name => {
+                let is_yes = |n| matches!(n, StataNum::Finite(_)) && replacements(n) != 0;
+                let prefix = number.is_none_or(is_yes);
+                strtoname(text, prefix, stack);
+            }
+            Self::Plural => {
+                stack.extend_from_within(text.clone());
+                if matches!(number, Some(StataNum::Finite(n)) if n.abs() == 1.0) {
+                    return;
+                }
+                let Some(other) = texts.get(1).cloned() else {
+                    stack.push(b's');
+                    return;
+                };
+                match stack[other.clone()].first() {
+                    Some(b'+') => stack.extend_from_within(other.start + 1..other.end),
+                    Some(b'-') => {
+                        if stack[text].ends_with(&stack[other.start + 1..other.end]) {
+                            stack.truncate(stack.len() - (other.len() - 1));
+                        }
+                    }
+                    _ => {
+                        stack.truncate(start);
+                        stack.extend_from_within(other);
+                    }
+                }
+            }
+            Self::Subinword => {
+                let limit = number.map_or(i64::MAX, replacements).max(0) as usize;
+                subinword(text, &texts[1..], limit, stack);
+            }
+        }
+    }
+}
+
+/// `abbrev(s, n)`: the first 32 characters of `s` as a name in `n` columns (at least 5), see
+/// `abbreviated_name()`. What stands before the first `.` (`L2.`, `1b.`) is cut to end in `..`
+/// above 20 characters, and above `n - 5` unless all fits; `n` is then at least 7, or it is 8.
+/// A missing `n` keeps `s` whole, up to a zero byte and without the blanks around it.
+fn abbrev(s: Range<usize>, n: Option<StataNum>, stack: &mut Vec<u8>) {
+    let s = s.start..s.start + before_nul(&stack[s.clone()]).end;
+    let inside = trim(&stack[s.clone()], true, true);
+    let inside = s.start + inside.start..s.start + inside.end;
+    let Some(StataNum::Finite(n)) = n else {
+        stack.extend_from_within(inside);
+        return;
+    };
+    let n = n.round().max(0.0) as usize;
+    let name = &stack[inside.clone()];
+    if name.len() <= n.clamp(5, 32) && name.is_ascii() && !name.contains(&b'.') {
+        stack.extend_from_within(inside);
+        return;
+    }
+    // A byte that is no UTF-8 is one character.
+    let text = bytes_to_text(&stack[inside]).into_owned();
+    let mut push = |text: &str| stack.extend_from_slice(&text_to_bytes(text));
+    let text = text.as_str();
+    let (prefix, name) = text.split_at(text.find('.').map_or(0, |dot| dot + 1));
+    let name = name.char_indices().nth(32).map_or(name, |c| &name[..c.0]);
+    if prefix.len() <= 1 {
+        push(&abbreviated_name(name, n.min(32)));
+        return;
+    }
+    let n = if n < 7 { 8 } else { n };
+    let prefix = fit_cell(prefix, 20, true);
+    let whole = format!("{}{name}", prefix.trim_end());
+    if abbreviated_name(&whole, n.max(8)) == whole {
+        push(&whole);
+        return;
+    }
+    let prefix = fit_cell(prefix.trim_end(), (n - 5).clamp(3, 20), true);
+    let prefix = prefix.trim_end();
+    let left = n.saturating_sub(prefix.chars().count());
+    push(prefix);
+    push(&abbreviated_name(name, left.min(32)));
+}
+
+/// `strtoname(s, p)`, see [`rustata_mata::stdlib::name_byte`]: a digit in front gets a `_` before
+/// it with `prefix`, and the result has at most 32 bytes.
+fn strtoname(s: Range<usize>, prefix: bool, stack: &mut Vec<u8>) {
+    let start = stack.len();
+    if prefix && stack[s.clone()].first().is_some_and(u8::is_ascii_digit) {
+        stack.push(b'_');
+    }
+    let len = before_nul(&stack[s.clone()])
+        .len()
+        .min(32 - (stack.len() - start));
+    stack.extend_from_within(s.start..s.start + len);
+    for b in &mut stack[start..] {
+        *b = name_byte(*b);
+    }
+}
+
+/// `subinword(s, from, to, limit)`: the first `limit` places where `from`, one word or more,
+/// stands between blanks or the ends of `s` become `to`. Black-box Stata: the blank behind such a
+/// place is not looked at, which matters if `from` is a blank itself.
+fn subinword(s: Range<usize>, change: &[Range<usize>], limit: usize, stack: &mut Vec<u8>) {
+    let [from, to] = change else {
+        return;
+    };
+    let (mut at, mut left) = (s.start, limit);
+    while at < s.end {
+        // `at` is behind a blank or at the start.
+        let end = at + from.len();
+        let found = left > 0
+            && !from.is_empty()
+            && end <= s.end
+            && (end == s.end || stack[end] == b' ')
+            && stack[at..end] == stack[from.clone()];
+        let copied = if found {
+            stack.extend_from_within(to.clone());
+            left -= 1;
+            end
+        } else {
+            at
+        };
+        let next = (copied..s.end).find(|&i| stack[i] == b' ');
+        at = next.map_or(s.end, |blank| blank + 1);
+        stack.extend_from_within(copied..at);
+    }
+}
+
+/// `name(vals)` of a function in [`Made`], whose number of arguments is right.
+pub(crate) fn made(name: &str, vals: &[StataValue]) -> Result<StataValue, SessionError> {
+    let (function, number_at) = Made::named(name, vals.len())
+        .ok_or_else(|| SessionError::syntax(format!("{name}(): wrong number of arguments")))?;
+    let (mut texts, mut number, mut stack) = (Vec::new(), None, Vec::new());
+    for (i, val) in vals.iter().enumerate() {
+        if Some(i) == number_at {
+            number = Some(val.as_num()?);
+        } else {
+            let start = stack.len();
+            let text = val.as_bytes_if_string();
+            stack.extend_from_slice(
+                text.ok_or_else(|| SessionError::type_mismatch("type mismatch"))?,
+            );
+            texts.push(start..stack.len());
+        }
+    }
+    let start = stack.len();
+    function.write(&texts, number, &mut stack);
+    let text = stack.split_off(start);
+    if text.contains(&0) {
+        return Ok(StataValue::StrL(StrLValue::Binary(text)));
+    }
+    Ok(match String::from_utf8(text) {
+        Ok(text) => StataValue::Str(text),
+        Err(err) => StataValue::StrBytes(err.into_bytes()),
+    })
+}
 
 /// The text of one row: bytes of a column or a literal, or a part of the stack the evaluation
 /// writes new text to.
@@ -238,10 +467,6 @@ impl<'a> Piece<'a> {
         }
     }
 
-    fn to_nul(self, stack: &[u8]) -> Self {
-        self.part(before_nul(self.bytes(stack)))
-    }
-
     fn push_to(self, stack: &mut Vec<u8>) {
         match self {
             Self::Slice(bytes) => stack.extend_from_slice(bytes),
@@ -254,26 +479,55 @@ impl<'a> Piece<'a> {
 #[derive(Debug, Clone)]
 pub(crate) enum PartOf {
     Substr(BoundNumExpr, BoundNumExpr),
-    /// `trim()`, which ends at a zero byte; its one-sided siblings do not.
-    Trim,
-    TrimSide {
-        leading: bool,
-    },
+    Trim { leading: bool, trailing: bool },
     Word(BoundNumExpr),
 }
 
 /// A function that changes its argument in place.
 #[derive(Debug, Clone, Copy)]
 pub(crate) enum MapTo {
-    /// `lower()` and `upper()` end at a zero byte, `strlower()` and `strupper()` do not.
-    Lower {
-        to_nul: bool,
-    },
-    Upper {
-        to_nul: bool,
-    },
+    Lower,
+    Upper,
     Proper,
     SqueezeBlanks,
+}
+
+/// The row that `s[index]` reads.
+#[derive(Debug, Clone)]
+pub(crate) enum OtherRow {
+    /// `_n - 1` or `_n + 1`, so many rows away.
+    Away(isize),
+    At(BoundNumExpr),
+}
+
+impl OtherRow {
+    fn compile(index: &Expr, session: &StataSession, forbid: Option<usize>) -> Option<Self> {
+        if let Expr::Binary { op, left, right } = index
+            && let (Expr::Ident(name), Expr::Num(StataNum::Finite(by))) = (&**left, &**right)
+            && name == "_n"
+            && by.fract() == 0.0
+            && by.abs() < 1e9
+        {
+            match op {
+                BinaryOp::Add => return Some(Self::Away(*by as isize)),
+                BinaryOp::Sub => return Some(Self::Away(-(*by as isize))),
+                _ => {}
+            }
+        }
+        number(index, session, forbid).map(Self::At)
+    }
+
+    /// `None` where the group or the dataset has no such row.
+    #[inline]
+    fn of(&self, ctx: &BoundEvalCtx<'_>, row: usize) -> Option<usize> {
+        match self {
+            Self::Away(by) => {
+                let (start, end) = ctx.group_bounds(row).unwrap_or((0, ctx.n_obs));
+                (row.checked_add_signed(*by)).filter(|from| (start..end).contains(from))
+            }
+            Self::At(index) => ctx.subscript_row(row, index.at(ctx, row)),
+        }
+    }
 }
 
 /// Pre-bound, infallible per-row string expression.
@@ -281,6 +535,8 @@ pub(crate) enum MapTo {
 pub(crate) enum BoundStrExpr {
     Const(Vec<u8>),
     Col(usize),
+    /// `s[index]`: the text in another row, empty where there is no such row.
+    Element(usize, OtherRow),
     Part(PartOf, Box<BoundStrExpr>),
     Map(MapTo, Box<BoundStrExpr>),
     Usubstr(Box<BoundStrExpr>, BoundNumExpr, BoundNumExpr),
@@ -288,6 +544,8 @@ pub(crate) enum BoundStrExpr {
     Subinstr(Box<[BoundStrExpr; 3]>, BoundNumExpr),
     /// `string(x[, "format"])`.
     Number(BoundNumExpr, Option<DisplayFormat>),
+    /// Its texts and its number.
+    Made(Made, Vec<BoundStrExpr>, Option<BoundNumExpr>),
     Concat(Vec<BoundStrExpr>),
     Cond {
         cond: BoundNumExpr,
@@ -334,6 +592,7 @@ pub(crate) fn is_string(expr: &Expr, session: &StataSession) -> bool {
         Expr::Ident(name) => {
             string_column(name, session).is_some() || string_scalar(name, session).is_some()
         }
+        Expr::Subscript { name, .. } => string_column(name, session).is_some(),
         Expr::Binary {
             op: BinaryOp::Add,
             left,
@@ -344,7 +603,7 @@ pub(crate) fn is_string(expr: &Expr, session: &StataSession) -> bool {
             "substr" | "trim" | "strtrim" | "ltrim" | "strltrim" | "rtrim" | "strrtrim"
             | "itrim" | "stritrim" | "word" | "lower" | "upper" | "strlower" | "strupper"
             | "proper" | "strproper" | "usubstr" | "subinstr" | "string" | "strofreal" => true,
-            _ => false,
+            name => Made::named(name, args.len()).is_some(),
         },
         _ => false,
     }
@@ -377,6 +636,13 @@ impl BoundStrExpr {
                 Some(col) => Some(Self::Col(col)),
                 None => string_scalar(name, session).map(Self::Const),
             },
+            Expr::Subscript { name, index } => {
+                let col = string_column(name, session).filter(|&col| Some(col) != forbid)?;
+                Some(Self::Element(
+                    col,
+                    OtherRow::compile(index, session, forbid)?,
+                ))
+            }
             Expr::Binary {
                 op: BinaryOp::Add,
                 left,
@@ -392,18 +658,17 @@ impl BoundStrExpr {
             Expr::Call { name, args } => {
                 let map = |to: MapTo, s: &Expr| Some(Self::Map(to, boxed(s)?));
                 let part = |of: PartOf, s: &Expr| Some(Self::Part(of, boxed(s)?));
+                let trim = |leading, trailing, s| part(PartOf::Trim { leading, trailing }, s);
                 match (name.to_ascii_lowercase().as_str(), args.as_slice()) {
                     ("substr", [s, from, count]) => {
                         part(PartOf::Substr(num(from)?, num(count)?), s)
                     }
-                    ("trim" | "strtrim", [s]) => part(PartOf::Trim, s),
-                    ("ltrim" | "strltrim", [s]) => part(PartOf::TrimSide { leading: true }, s),
-                    ("rtrim" | "strrtrim", [s]) => part(PartOf::TrimSide { leading: false }, s),
+                    ("trim" | "strtrim", [s]) => trim(true, true, s),
+                    ("ltrim" | "strltrim", [s]) => trim(true, false, s),
+                    ("rtrim" | "strrtrim", [s]) => trim(false, true, s),
                     ("word", [s, n]) => part(PartOf::Word(num(n)?), s),
-                    ("lower", [s]) => map(MapTo::Lower { to_nul: true }, s),
-                    ("upper", [s]) => map(MapTo::Upper { to_nul: true }, s),
-                    ("strlower", [s]) => map(MapTo::Lower { to_nul: false }, s),
-                    ("strupper", [s]) => map(MapTo::Upper { to_nul: false }, s),
+                    ("lower" | "strlower", [s]) => map(MapTo::Lower, s),
+                    ("upper" | "strupper", [s]) => map(MapTo::Upper, s),
                     ("proper" | "strproper", [s]) => map(MapTo::Proper, s),
                     ("itrim" | "stritrim", [s]) => map(MapTo::SqueezeBlanks, s),
                     ("usubstr", [s, from, count]) => {
@@ -420,7 +685,8 @@ impl BoundStrExpr {
                         let Self::Const(format) = text(format)? else {
                             return None;
                         };
-                        let format = parse_display_format(&String::from_utf8_lossy(&format));
+                        let format = String::from_utf8_lossy(&format[before_nul(&format)]);
+                        let format = parse_display_format(&format);
                         Some(Self::Number(num(x)?, format))
                     }
                     ("cond", [cond, a, b, rest @ ..]) if rest.len() <= 1 => Some(Self::Cond {
@@ -432,7 +698,25 @@ impl BoundStrExpr {
                             _ => None,
                         },
                     }),
-                    _ => None,
+                    (name, args) => {
+                        let (function, number_at) = Made::named(name, args.len())?;
+                        let (mut texts, mut number) = (Vec::new(), None);
+                        for (i, arg) in args.iter().enumerate() {
+                            if Some(i) == number_at {
+                                number = Some(num(arg)?);
+                            } else {
+                                texts.push(text(arg)?);
+                            }
+                        }
+                        // `char(34)` is as good as a literal.
+                        if matches!(number, None | Some(BoundNumExpr::Const(_)))
+                            && texts.iter().all(|text| matches!(text, Self::Const(_)))
+                        {
+                            let value = eval_expr(expr, session, None).ok()?;
+                            return Some(Self::Const(value.as_bytes_if_string()?.to_vec()));
+                        }
+                        Some(Self::Made(function, texts, number))
+                    }
                 }
             }
             _ => None,
@@ -443,16 +727,19 @@ impl BoundStrExpr {
         match self {
             Self::Const(bytes) => Piece::Slice(bytes),
             Self::Col(col) => Piece::Slice(col_str_bytes(ctx.cols.col(*col), row)),
+            Self::Element(col, index) => {
+                let from = index.of(ctx, row);
+                Piece::Slice(from.map_or(&[], |row| col_str_bytes(ctx.cols.col(*col), row)))
+            }
             Self::Part(of, s) => {
                 let s = s.eval(ctx, row, stack);
                 match of {
                     PartOf::Substr(from, count) => {
                         let (from, count) = (from.at(ctx, row), count.at(ctx, row));
-                        s.part(substr(s.bytes(stack), from, count)).to_nul(stack)
+                        s.part(substr(s.bytes(stack), from, count))
                     }
-                    PartOf::Trim => s.part(trim(s.bytes(stack), true, true)).to_nul(stack),
-                    PartOf::TrimSide { leading } => {
-                        s.part(trim(s.bytes(stack), *leading, !*leading))
+                    PartOf::Trim { leading, trailing } => {
+                        s.part(trim(s.bytes(stack), *leading, *trailing))
                     }
                     PartOf::Word(n) => s.part(word(s.bytes(stack), n.at(ctx, row))),
                 }
@@ -461,28 +748,16 @@ impl BoundStrExpr {
                 let start = stack.len();
                 s.write(ctx, row, stack);
                 let s = &mut stack[start..];
-                let end = match to {
-                    MapTo::Lower { to_nul: true } | MapTo::Upper { to_nul: true } => {
-                        before_nul(s).end
+                match to {
+                    MapTo::Lower => s.make_ascii_lowercase(),
+                    MapTo::Upper => s.make_ascii_uppercase(),
+                    MapTo::Proper => proper(s),
+                    MapTo::SqueezeBlanks => {
+                        let len = squeeze_blanks(s);
+                        stack.truncate(start + len);
                     }
-                    _ => s.len(),
-                };
-                let end = match to {
-                    MapTo::Lower { .. } => {
-                        s.make_ascii_lowercase();
-                        end
-                    }
-                    MapTo::Upper { .. } => {
-                        s.make_ascii_uppercase();
-                        end
-                    }
-                    MapTo::Proper => {
-                        proper(s);
-                        end
-                    }
-                    MapTo::SqueezeBlanks => squeeze_blanks(s),
-                };
-                Piece::Stack(start, start + end)
+                }
+                Piece::Stack(start, stack.len())
             }
             Self::Usubstr(s, from, count) => {
                 let mut s = s.eval(ctx, row, stack);
@@ -510,6 +785,18 @@ impl BoundStrExpr {
                 {
                     stack.extend_from_slice(text.as_bytes());
                 }
+                Piece::Stack(start, stack.len())
+            }
+            Self::Made(function, texts, number) => {
+                let mut ranges: [Range<usize>; 3] = Default::default();
+                for (range, text) in ranges.iter_mut().zip(texts) {
+                    let start = stack.len();
+                    text.write(ctx, row, stack);
+                    *range = start..stack.len();
+                }
+                let start = stack.len();
+                let number = number.as_ref().map(|number| number.at(ctx, row));
+                function.write(&ranges[..texts.len()], number, stack);
                 Piece::Stack(start, stack.len())
             }
             Self::Concat(parts) => {
@@ -555,6 +842,12 @@ impl BoundStrExpr {
         match self {
             Self::Const(_) => {}
             Self::Col(col) => found(*col, false),
+            Self::Element(col, index) => {
+                found(*col, true);
+                if let OtherRow::At(index) = index {
+                    index.for_each_col(found);
+                }
+            }
             Self::Part(of, s) => {
                 match of {
                     PartOf::Substr(from, count) => {
@@ -562,7 +855,7 @@ impl BoundStrExpr {
                         count.for_each_col(found);
                     }
                     PartOf::Word(n) => n.for_each_col(found),
-                    PartOf::Trim | PartOf::TrimSide { .. } => {}
+                    PartOf::Trim { .. } => {}
                 }
                 s.for_each_col(found);
             }
@@ -577,6 +870,12 @@ impl BoundStrExpr {
                 limit.for_each_col(found);
             }
             Self::Number(x, _) => x.for_each_col(found),
+            Self::Made(_, texts, number) => {
+                texts.iter().for_each(|text| text.for_each_col(found));
+                if let Some(number) = number {
+                    number.for_each_col(found);
+                }
+            }
             Self::Concat(parts) => parts.iter().for_each(|part| part.for_each_col(found)),
             Self::Cond {
                 cond,
@@ -603,7 +902,7 @@ fn subinstr<'a>(
     limit: StataNum,
     stack: &mut Vec<u8>,
 ) -> Piece<'a> {
-    let limit = whole_number(limit).unwrap_or(i64::MAX);
+    let limit = replacements(limit);
     let (len, from_len) = (s.bytes(stack).len(), from.bytes(stack).len());
     let (start, mut done, mut replaced) = (stack.len(), 0, 0);
     while replaced < limit {
@@ -634,6 +933,9 @@ pub(crate) fn subinstr_bytes(s: &[u8], from: &[u8], to: &[u8], limit: StataNum) 
 // Numbers from strings
 // ===========================================================================
 
+/// Reads a text with a mask and a top year: days or milliseconds since 1960.
+type ReadDate = fn(&[u8], &[u8], Option<f64>) -> Option<i64>;
+
 /// Pre-bound, infallible number that is computed from strings.
 #[derive(Debug, Clone)]
 pub(crate) enum BoundStrNum {
@@ -647,7 +949,9 @@ pub(crate) enum BoundStrNum {
     Compare(BinaryOp, BoundStrExpr, BoundStrExpr),
     InList(BoundStrExpr, Vec<BoundStrExpr>),
     InRange(Box<[BoundStrExpr; 3]>),
+    /// `date()` or `clock()`.
     Date {
+        parse: ReadDate,
         text: BoundStrExpr,
         mask: BoundStrExpr,
         top_year: Option<BoundNumExpr>,
@@ -700,14 +1004,20 @@ impl BoundStrNum {
             ("inrange", [s, low, high]) => {
                 Some(Self::InRange(Box::new([text(s)?, text(low)?, text(high)?])))
             }
-            ("date" | "daily", [s, mask, rest @ ..]) if rest.len() <= 1 => Some(Self::Date {
-                text: text(s)?,
-                mask: text(mask)?,
-                top_year: match rest {
-                    [year] => Some(number(year, session, forbid)?),
-                    _ => None,
-                },
-            }),
+            ("date" | "daily" | "clock", [s, mask, rest @ ..]) if rest.len() <= 1 => {
+                Some(Self::Date {
+                    parse: match lower {
+                        "clock" => parse_clock,
+                        _ => parse_date_with_mask,
+                    },
+                    text: text(s)?,
+                    mask: text(mask)?,
+                    top_year: match rest {
+                        [year] => Some(number(year, session, forbid)?),
+                        _ => None,
+                    },
+                })
+            }
             _ => None,
         }
     }
@@ -790,6 +1100,7 @@ impl BoundStrNum {
                 flag(s >= low.bytes(stack) && s <= high.bytes(stack))
             }
             Self::Date {
+                parse,
                 text,
                 mask,
                 top_year,
@@ -800,9 +1111,9 @@ impl BoundStrNum {
                     StataNum::Finite(year) => Some(year),
                     StataNum::Missing(_) => None,
                 });
-                parse_date_with_mask(text.bytes(stack), mask.bytes(stack), top_year)
-                    .map_or(StataNum::Missing(StataMissing::Dot), |days| {
-                        StataNum::from_f64(days as f64)
+                parse(text.bytes(stack), mask.bytes(stack), top_year)
+                    .map_or(StataNum::Missing(StataMissing::Dot), |time| {
+                        StataNum::from_f64(time as f64)
                     })
             }
         }
@@ -829,6 +1140,7 @@ impl BoundStrNum {
                 text,
                 mask,
                 top_year,
+                ..
             } => {
                 text.for_each_col(found);
                 mask.for_each_col(found);
@@ -851,7 +1163,8 @@ struct Texts {
 }
 
 impl Texts {
-    /// `None` when a text needs a `strL`: a zero byte, or more than [`MAX_FIXED_STR_WIDTH`] bytes.
+    /// `text` in `rows`, empty in a row past the last one. `None` when a text needs a `strL`: a
+    /// zero byte, or more than [`MAX_FIXED_STR_WIDTH`] bytes.
     fn compute(
         text: &BoundStrExpr,
         ctx: &BoundEvalCtx<'_>,
@@ -863,7 +1176,9 @@ impl Texts {
             let mut lens = Vec::with_capacity(rows.len());
             for &row in rows {
                 let start = bytes.len();
-                text.write(ctx, row, &mut bytes);
+                if row < ctx.n_obs {
+                    text.write(ctx, row, &mut bytes);
+                }
                 let text = &bytes[start..];
                 if text.len() > usize::from(MAX_FIXED_STR_WIDTH) || text.contains(&0) {
                     return None;
@@ -972,14 +1287,23 @@ pub(crate) fn replace_text(
         return None;
     };
     // `target` is read in the row itself only, so that no row would see a new value of another.
-    let text = BoundStrExpr::compile(expr, session, Some(target))?;
+    // In `replace s = s[index]` it may: every new value is one of the old ones.
+    let (text, copied_from) = match expr {
+        Expr::Subscript { name, index } if string_column(name, session) == Some(target) => {
+            let index = OtherRow::compile(index, session, Some(target))?;
+            (BoundStrExpr::Col(target), Some(index))
+        }
+        _ => (BoundStrExpr::compile(expr, session, Some(target))?, None),
+    };
     let ctx = BoundEvalCtx::from_session(session);
     let mut rows = selected_rows(selection);
     if let Some(condition) = condition {
         let condition = BoundNumExpr::compile(condition, session, Some(target), false)?;
         rows = rows_where(&condition, &ctx, &rows);
     }
-    let texts = Texts::compute(&text, &ctx, &rows, session.processors())?;
+    let sources = copied_from.map(|index| rows_copied_from(&index, &ctx, &rows));
+    let read = sources.as_deref().unwrap_or(&rows);
+    let texts = Texts::compute(&text, &ctx, read, session.processors())?;
     let wider = promote && texts.longest > usize::from(old.width());
     Some(NewTexts {
         wider: wider.then_some(texts.longest as u16),
@@ -1004,13 +1328,14 @@ impl NewTexts {
             let (name, wide) = (variable.name.clone(), old.recast_width(width));
             dataset.replace_variable_data_unchecked_valid(&name, ColumnData::Str(wide))?;
         }
-        let (mut changes, mut to_missing) = (0, 0);
+        let (mut changes, mut to_missing, mut shortened) = (0, 0, 0);
         dataset.with_column_mut_and_refs(target, |_, column, _, _| {
             let ColumnData::Str(column) = column else {
                 return;
             };
-            for (&row, text) in self.rows.iter().zip(self.texts.iter()) {
-                let text = cut(text, column.width());
+            for (&row, whole) in self.rows.iter().zip(self.texts.iter()) {
+                let text = cut(whole, column.width());
+                shortened += usize::from(text.len() < whole.len());
                 if text != column.bytes_at(row) {
                     column.set_bytes(row, text);
                     changes += 1;
@@ -1018,9 +1343,21 @@ impl NewTexts {
                 }
             }
         });
-        dataset.finalize_column_mutation(target, true);
+        // Black-box Stata 19.5: a text that was too long counts as a change of the data, also when
+        // what is left of it stood there before.
+        dataset.finish_replace(target, true, changes + shortened);
         Ok((changes, to_missing))
     }
+}
+
+/// Where the texts come from that `replace s = s[index]` puts into `rows`, one after the other: a
+/// row that copies an earlier one gets the text which that one got. `ctx.n_obs` stands for no row.
+fn rows_copied_from(index: &OtherRow, ctx: &BoundEvalCtx<'_>, rows: &[usize]) -> Vec<usize> {
+    let mut sources: Vec<usize> = (0..ctx.n_obs).collect();
+    for &row in rows {
+        sources[row] = index.of(ctx, row).map_or(ctx.n_obs, |from| sources[from]);
+    }
+    rows.iter().map(|&row| sources[row]).collect()
 }
 
 /// The rows of `rows` where `condition` holds.
@@ -1166,12 +1503,18 @@ mod tests {
                 "\"é\"",
                 "\"d\"",
                 "\"Words\"",
+                "s[_n-1]",
+                "a[_n+1]",
+                "big[_N]",
+                "lng[1]",
+                "s[k * 2 + _n]",
+                "num[x]",
             ];
             return random.pick(&leaves).to_string();
         }
         let [s, t, u] = [(); 3].map(|()| string(random, depth - 1));
         let [n, m] = [(); 2].map(|()| number(random, depth - 1));
-        match random.below(12) {
+        match random.below(16) {
             0 | 1 => format!("substr({s}, {n}, {m})"),
             2 => {
                 let f = random.pick(&["lower", "upper", "strlower", "strupper", "proper"]);
@@ -1194,6 +1537,24 @@ mod tests {
             }
             9 => format!("cond({n}, {s}, {t})"),
             10 => format!("cond({n}, {s}, {t}, {u})"),
+            11 => {
+                let code = random.pick(&["34", "65 + k", "9", "233", "0", "256", "8364", "x"]);
+                let f = random.pick(&["char", "uchar"]);
+                format!("{f}({code})")
+            }
+            12 => {
+                let f = random.pick(&["strreverse", "ustrreverse", "strtoname"]);
+                format!("{f}({s})")
+            }
+            13 => {
+                let f = random.pick(&["abbrev", "strtoname"]);
+                format!("{f}({s}, {n})")
+            }
+            14 => match random.below(3) {
+                0 => format!("plural({n}, {s})"),
+                1 => format!("plural({n}, {s}, {t})"),
+                _ => format!("subinword({s}, {t}, {u}, {n})"),
+            },
             _ => format!("({s} + {t} + {u})"),
         }
     }
@@ -1253,6 +1614,13 @@ mod tests {
             "strlen(strlower(big))",
             "strlen(trim(big)) + strlen(ltrim(big))",
             "strlen(s) + _n / _N",
+            "s != s[_n-1]",
+            "s[_n] == s[_N]",
+            "\"\" == s[_n+1]",
+            "strlen(big[_n-1]) + strlen(s[0]) + strlen(s[_N+1])",
+            "s[_n - (s == s[_n-1])] < s[strlen(s)]",
+            "missing(s[_n+1])",
+            "inlist(s[.], a, \"\") + inrange(s[2.9], a[k], s)",
         ] {
             assert_same(&session, source);
         }
@@ -1333,6 +1701,51 @@ mod tests {
     }
 
     #[test]
+    fn functions_of_numbers_match_the_row_evaluator() {
+        let mut session = session();
+        session
+            .run_script("generate double p = _n / 91\nreplace p = . in 9\nreplace p = 1 in 10")
+            .expect("probabilities");
+        let of_one = "float normden normalden lnnormalden normprob invnorm lnnormal";
+        let of_two = "t ttail tprob invttail invt chi2 chi2tail chiprob invchi2 invchi2tail invchi \
+                      comb normalden normden lnnormalden reldif irecode atan2";
+        let of_three = "F Fden Ftail fprob invF invFtail binormal binorm normalden lnnormalden \
+                        irecode";
+        let of_four = "autocode hypergeometric hypergeometricp irecode";
+        let numbers = [
+            "x", "k", "p", "_n", "x[_n-1]", "2", "0", "-3", "2.5", ".", ".b",
+        ];
+        for version in ["19", "12", "9"] {
+            session
+                .run_script(&format!("version {version}"))
+                .expect("version");
+            let mut random = Random(0x5851_F42D_4C95_7F2D);
+            for (count, names) in [(1, of_one), (2, of_two), (3, of_three), (4, of_four)] {
+                for f in names.split_whitespace() {
+                    if version != "9" && f == "normden" {
+                        continue;
+                    }
+                    for _ in 0..12 {
+                        let args = [(); 4].map(|()| random.pick(&numbers));
+                        assert_same(&session, &format!("{f}({})", args[..count].join(", ")));
+                    }
+                }
+            }
+        }
+        for source in [
+            "float(1/3) == x",
+            "autocode(x, 5, -8, 10)",
+            "hypergeometric(20, 8, 6, k)",
+            "irecode(x, -5, -1, 0, 2, 5.5, 7, 8, 9, 10, 11)",
+            "irecode(x, 1, 1)",
+            "min(x, maxdouble(), minbyte() * k) + epsfloat() + smallestdouble()",
+            "x * invttail(40, .025) + Ftail(2, 30, x) - float(.b)",
+        ] {
+            assert_same(&session, source);
+        }
+    }
+
+    #[test]
     fn everything_else_is_left_to_the_row_evaluator() {
         let session = session();
         for source in [
@@ -1350,7 +1763,11 @@ mod tests {
             "substr(s, \"1\", 1) == \"a\"",
             "cond(s, \"a\", \"b\") == \"a\"",
             "cond(x, \"a\", 1) == \"a\"",
-            "strlen(s[_n - 1])",
+            "strlen(x[_n - 1])",
+            "strlen(s[a])",
+            "strlen(s[runiform()])",
+            "strlen(nosuch[1])",
+            "strlen(text[1])",
             "strlen(nosuch)",
             "strlen(substr(s, runiform(), 1))",
             "strlen(substr(s, sum(x), 1))",
@@ -1359,11 +1776,21 @@ mod tests {
             "year(s)",
             "year(x, x)",
             "mdy(1, 2)",
+            "float(x, 1)",
+            "float(s)",
+            "normden(x)",
+            "irecode(x)",
+            "chi2(x)",
+            "AUTOCODE(x, 5, -8, 10)",
             "dofc(\"a\")",
             "DOFC(x)",
             "today()",
             "-s == s",
             "s * 2 == s",
+            "char(s) == s",
+            "char(34, 1) == s",
+            "strtoname(x) == s",
+            "plural(s, 2) == s",
         ] {
             let expr = parse_expr(source).unwrap_or_else(|err| panic!("{source}: {err:?}"));
             assert!(eval_numeric_bound(&expr, &session).is_none(), "{source}");
@@ -1390,8 +1817,8 @@ mod tests {
         assert!(BoundNumExpr::compile(&expr, &session, Some(col("x")), false).is_some());
     }
 
-    /// A condition is kept between the passes of a loop while its column becomes a `strL`, whose
-    /// zero bytes `substr()` and `strlen()` treat differently.
+    /// A condition is kept between the passes of a loop while its column becomes a `strL`, which
+    /// can hold zero bytes. The counts are Stata's.
     #[test]
     fn a_kept_condition_reads_a_column_that_became_strl() {
         let mut session = session();
@@ -1406,7 +1833,145 @@ mod tests {
             )
             .expect("loop");
         let counts = ["n1", "n2", "n3", "m1", "m2", "m3"].map(|n| session.local_macro(n));
-        assert_eq!(counts, ["0", "4", "4", "0", "3", "3"].map(Some));
+        assert_eq!(counts, ["0", "4", "4", "0", "4", "4"].map(Some));
+    }
+
+    /// `normalden(z, s)` changed in version 13, `norm()` ended with version 10: a loop that changes
+    /// the version must not keep what it compiled in the pass before.
+    #[test]
+    fn a_kept_expression_follows_the_version() {
+        let mut session = session();
+        session
+            .run_script(
+                "generate double density = 0\n\
+                 foreach v in 12 19 12 {\nversion `v'\n\
+                 quietly count if normalden(x, 2) > .15\nlocal counts `counts' `r(N)'\n\
+                 quietly replace density = lnnormalden(x, 2)\n\
+                 quietly count if density > -2\nlocal counts `counts' `r(N)'\n}\n\
+                 foreach v in 9 19 9 {\nversion `v'\n\
+                 capture count if norm(x) > .5\nlocal codes `codes' `=_rc'\n}\n",
+            )
+            .expect("loops");
+        assert_eq!(session.local_macro("codes"), Some("0 133 0"));
+        let counts = session.local_macro("counts").expect("counts");
+        let counts: Vec<&str> = counts.split_whitespace().collect();
+        assert_eq!(counts[..2], counts[4..]);
+        assert!(
+            counts[0] != counts[2] && counts[1] != counts[3],
+            "{counts:?}"
+        );
+    }
+
+    /// The functions of [`Made`] against their plainest forms.
+    #[test]
+    fn made_texts_match_their_definitions() {
+        let text = |bytes: &[u8]| match std::str::from_utf8(bytes) {
+            Ok(text) => StataValue::Str(text.to_string()),
+            Err(_) => StataValue::StrBytes(bytes.to_vec()),
+        };
+        let whole = |n: i64| StataValue::Numeric(StataNum::Finite(n as f64));
+        let made = |name: &str, vals: &[StataValue]| -> Vec<u8> {
+            let value = made(name, vals).unwrap_or_else(|err| panic!("{name}: {err:?}"));
+            value.as_bytes_if_string().expect("text").to_vec()
+        };
+        let mut random = Random(0x9E6C_63D0_876A_3F6B);
+        for _ in 0..20_000 {
+            let s = random.bytes(b" a_B19.-`\t \xc3\xa9", 40);
+            let (from, to) = (random.bytes(b"aB", 2), random.bytes(b"-+a", 3));
+            let n = random.below(40) as i64 - 3;
+            let args = [text(&s), whole(n)];
+            let chars: Vec<char> = String::from_utf8_lossy(&s).chars().collect();
+
+            let mut reversed = s.clone();
+            reversed.reverse();
+            assert_eq!(made("strreverse", &args[..1]), reversed);
+            let reversed: String = chars.iter().rev().collect();
+            assert_eq!(made("ustrreverse", &args[..1]), reversed.as_bytes());
+
+            for prefix in [true, false] {
+                let digit = prefix && s.first().is_some_and(u8::is_ascii_digit);
+                let kept =
+                    |b: u8| b.is_ascii_alphanumeric() || !(b' '..=b'~').contains(&b) || b == b'`';
+                let name = s.iter().map(|&b| if kept(b) { b } else { b'_' });
+                let name: Vec<u8> = digit
+                    .then_some(b'_')
+                    .into_iter()
+                    .chain(name)
+                    .take(32)
+                    .collect();
+                let vals = [args[0].clone(), whole(i64::from(prefix) * 2)];
+                assert_eq!(made("strtoname", &vals), name, "{s:?}");
+            }
+
+            let mut left = n.max(0);
+            let words: Vec<&[u8]> = s
+                .split(|&b| b == b' ')
+                .map(|word| {
+                    let found = !word.is_empty() && word == from && left > 0;
+                    left -= i64::from(found);
+                    if found { &to[..] } else { word }
+                })
+                .collect();
+            let vals = [args[0].clone(), text(&from), text(&to), whole(n)];
+            assert_eq!(
+                made("subinword", &vals),
+                words.join(&b' '),
+                "{s:?} {from:?}"
+            );
+
+            // A byte that is no UTF-8 stays, as one character.
+            let short = made("abbrev", &args);
+            let inside = bytes_to_text(&s).trim_matches(' ').to_string();
+            if !inside.contains('.') {
+                let width = n.clamp(5, 32) as usize;
+                let short = bytes_to_text(&short);
+                let cut: String = inside.chars().take(32).collect();
+                assert_eq!(short.chars().count(), cut.chars().count().min(width));
+                assert!(short == cut || short.contains('~'), "{inside} {n} {short}");
+            }
+
+            let plural = match (n.abs(), to.first()) {
+                (1, _) => s.clone(),
+                (_, Some(b'+')) => [&s[..], &to[1..]].concat(),
+                (_, Some(b'-')) => s.strip_suffix(&to[1..]).unwrap_or(&s).to_vec(),
+                _ => to.clone(),
+            };
+            assert_eq!(
+                made("plural", &[whole(n), args[0].clone(), text(&to)]),
+                plural
+            );
+        }
+        assert_eq!(made("char", &[whole(233)]), [233]);
+        assert_eq!(made("uchar", &[whole(233)]), "é".as_bytes());
+        assert_eq!(made("char", &[whole(256)]), b"");
+        assert_eq!(made("char", &[whole(0)]), [0]);
+        assert_eq!(made("uchar", &[whole(0)]), [0]);
+        let words = |s: &[u8], from: &[u8], to: &[u8], n| {
+            made("subinword", &[text(s), text(from), text(to), whole(n)])
+        };
+        assert_eq!(words(b"a b c", b"a b", b"x", 9), b"x c");
+        assert_eq!(words(b"   ", b" ", b"X", 2), b"X X");
+        assert_eq!(words(b"b   ", b" ", b"ab", 2), b"b ab ");
+        assert_eq!(made("uchar", &[whole(0xD800)]), b"");
+        assert_eq!(made("plural", &[whole(2), text(b"cat")]), b"cats");
+    }
+
+    /// A call of constants is a literal, so that `subinstr(s, char(9), " ", .)` is as fast.
+    #[test]
+    fn made_constants_are_literals() {
+        let session = session();
+        for (source, expected) in [
+            ("char(34)", &b"\""[..]),
+            ("strtoname(\"1 a\")", b"_1_a"),
+            ("plural(2, \"cat\")", b"cats"),
+            ("strreverse(text)", b"1d"),
+        ] {
+            let expr = parse_expr(source).expect("expression");
+            match BoundStrExpr::compile(&expr, &session, None) {
+                Some(BoundStrExpr::Const(text)) => assert_eq!(text, expected, "{source}"),
+                other => panic!("{source}: {other:?}"),
+            }
+        }
     }
 
     /// The functions of bytes against their plainest forms.
@@ -1458,7 +2023,7 @@ mod tests {
             } else if n < 0 {
                 s.len() as i64 + n
             } else {
-                0
+                s.len() as i64
             };
             let expected: Vec<u8> = (start..start + m.max(0))
                 .filter(|_| start >= 0)
@@ -1562,11 +2127,19 @@ mod tests {
             }
 
             let target = targets[random.below(targets.len())];
+            let own_element = format!("{}[", session.dataset().variables()[target].name);
+            if source.starts_with(&own_element) {
+                // See `a_text_is_carried_from_row_to_row`.
+                continue;
+            }
+            let mut reads_itself = source.contains(&own_element);
             let promote = random.below(3) > 0;
             let (condition, active): (_, Vec<bool>) = if random.below(2) == 0 {
                 (None, vec![true; rows.len()])
             } else {
-                let condition = parse_expr(&number(&mut random, 1)).expect("condition");
+                let condition = number(&mut random, 1);
+                reads_itself |= condition.contains(&own_element);
+                let condition = parse_expr(&condition).expect("condition");
                 let truth = |&row: &usize| {
                     let value = eval_expr(&condition, &session, Some(row)).expect("condition");
                     value.as_num().expect("condition").is_truthy()
@@ -1593,7 +2166,7 @@ mod tests {
             let needs_strl = changed
                 .iter()
                 .any(|(_, s)| s.len() > 2045 || s.contains(&0));
-            assert_eq!(new.is_none(), needs_strl, "{source}");
+            assert_eq!(new.is_none(), needs_strl || reads_itself, "{source}");
             let Some(new) = new else { continue };
             replaced += 1;
             let longest = changed.iter().map(|(_, s)| s.len()).max().unwrap_or(0);
@@ -1622,6 +2195,71 @@ mod tests {
         assert!(generated > 600 && replaced > 400, "{generated} {replaced}");
     }
 
+    /// `replace s = s[index]` copies texts that the same command has put into earlier rows. With
+    /// `+ ""` the row evaluator does the same.
+    #[test]
+    fn a_text_is_carried_from_row_to_row() {
+        let mut random = Random(0x94D0_49BB_1331_11EB);
+        let mut session = session();
+        session
+            .run_script(
+                "replace s = \"\" if mod(_n, 3)\nreplace num = \"\" if mod(_n, 4) < 2\n\
+                 generate row = _n\nsort g row",
+            )
+            .expect("gaps");
+        let indices = [
+            "_n-1",
+            "_n+1",
+            "1",
+            "_N",
+            "_n-2",
+            "_n",
+            "0",
+            "_N+1",
+            ".",
+            "k",
+            "_n-k",
+            "_N-_n+1",
+            "x",
+            "_n - (x > 0)",
+            "k[_n-1]",
+            "2.7",
+            "strlen(s)",
+            "real(num)",
+        ];
+        let mut different = std::collections::HashSet::new();
+        for _ in 0..500 {
+            let target = random.pick(&["s", "a", "num", "lng"]);
+            let index = random.pick(&indices);
+            let by = random.pick(&["", "by g: "]);
+            let rows = random.pick(&["", "", " in 5/60", " in 30/l"]);
+            let condition = match random.below(5) {
+                0 => String::new(),
+                1 | 2 => format!(" if {target} == \"\""),
+                3 => format!(
+                    " if {}",
+                    random.pick(&["k > 0", "x < 3", "s < num", "_n > 2"])
+                ),
+                _ => format!(" if {target}[_n-1] != \"\" & {target} != a[_n+1]"),
+            };
+            let rows = if by.is_empty() { rows } else { "" };
+            // Both in one session: `preserve` brings the data back.
+            let texts = ["", " + \"\""].map(|added| {
+                session
+                    .run_script(&format!(
+                        "preserve\n{by}replace {target} = {target}[{index}]{added}{condition}{rows}\n\
+                         mata: st_local(\"texts\", invtokens(st_sdata(., \"{target}\")', \"|\"))\n\
+                         restore"
+                    ))
+                    .unwrap_or_else(|err| panic!("{by}{target}[{index}]{condition}: {err:?}"));
+                session.local_macro("texts").expect("texts").to_string()
+            });
+            different.insert(texts[0].clone());
+            assert_eq!(texts[0], texts[1], "{by}{target}[{index}]{condition}{rows}");
+        }
+        assert!(different.len() > 100, "{}", different.len());
+    }
+
     fn column_width(column: &ColumnData) -> u16 {
         match column.storage_type() {
             StataStorageType::Str(width) => width,
@@ -1640,8 +2278,13 @@ mod tests {
         for storage in [StataStorageType::StrL, StataStorageType::Byte] {
             assert!(generate_text(&session, &parse("s"), Some(storage), &all).is_none());
         }
-        for source in ["x", "s[_n-1]", "s + x", "regexr(s, \"1\", \"\")", "nosuch"] {
+        for source in ["x", "x[_n-1]", "s + x", "regexr(s, \"1\", \"\")", "nosuch"] {
             assert!(generate_text(&session, &parse(source), None, &all).is_none());
+            assert!(
+                replace_text(&session, column("s"), &parse(source), &all, None, true).is_none()
+            );
+        }
+        for source in ["s[_n-1] + a", "substr(s[1], 1, 2)", "s[strlen(s[1])]"] {
             assert!(
                 replace_text(&session, column("s"), &parse(source), &all, None, true).is_none()
             );

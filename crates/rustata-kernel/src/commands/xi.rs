@@ -1192,6 +1192,7 @@ impl XiBuilder<'_> {
         let noomit = self.noomit;
         let load = |session: &StataSession, var: &str| -> Result<Categorical, SessionError> {
             let cat = categorical(session, var, noomit)?;
+            session.inner_sort_by_names(std::slice::from_ref(&cat.name));
             if cat.labels.is_empty() {
                 return Err(SessionError::runtime(
                     198,

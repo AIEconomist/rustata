@@ -257,6 +257,21 @@ fn st_sdata_keeps_full_strl_payloads() {
     assert_eq!(sdata(&mut s, "big"), [long, "tail".to_string()]);
 }
 
+/// What Mata hands to Stata ends at a zero byte (black-box Stata 19.5); a string scalar keeps it.
+#[test]
+fn texts_for_stata_end_at_a_zero_byte() {
+    let mut s = session("");
+    let h = host(&mut s);
+    let options = ExecStataOptions::default;
+    assert_eq!(h.exec_stata("local a x\0y", options()).unwrap(), 0);
+    assert_eq!(h.exec_stata("\0local a z", options()).unwrap(), 0);
+    h.st_local_set("b", b"p\0q").unwrap();
+    h.st_strscalar_set("c", Some(b"p\0q")).unwrap();
+    assert_eq!(h.st_local("a").unwrap(), b"x");
+    assert_eq!(h.st_local("b").unwrap(), b"p");
+    run(&mut s, "assert strlen(c) == 3");
+}
+
 #[test]
 fn selectvar_follows_stata_semantics() {
     let mut s = session(&format!(
@@ -1407,8 +1422,9 @@ fn numeric_and_string_scalars_in_every_namespace() {
 
 #[test]
 fn string_scalars_macros_and_characteristics_round_trip_exact_bytes() {
-    // Stata 19.5 keeps any bytes (a lone UTF-8 lead byte, 0xFF, NUL) in string scalars,
-    // macros, and characteristics; reading them back returns the same bytes.
+    // Stata 19.5 keeps any bytes (a lone UTF-8 lead byte, 0xFF) in string scalars, macros, and
+    // characteristics; reading them back returns the same bytes. Only a scalar keeps a NUL and
+    // what follows it.
     let mut s = session(BASE);
     let h = host(&mut s);
     let lead: &[u8] = &[0xC3];
@@ -1421,7 +1437,7 @@ fn string_scalars_macros_and_characteristics_round_trip_exact_bytes() {
     assert_eq!(h.st_strscalar("sc").unwrap().as_deref(), Some(lead));
     assert_eq!(h.st_strscalar("sm").unwrap().as_deref(), Some(mixed));
     assert_eq!(h.st_local("lc").unwrap(), lead);
-    assert_eq!(h.st_global("gc").unwrap(), mixed);
+    assert_eq!(h.st_global("gc").unwrap(), mixed[..2]);
     assert_eq!(h.st_global("n[raw]").unwrap(), [0xFF, 0xFE]);
     // The Stata side sees the same bytes.
     run(
@@ -2813,7 +2829,8 @@ fn underscore_data_and_store_intrinsics_cover_all_types_boundaries_and_errors() 
     assert!(s.dataset_revision() > rev0);
     assert_eq!(s.structural_revision(), srev0);
     assert!(!s.dataset().is_dirty());
-    assert!(s.dataset().sort_keys().is_empty());
+    // Black-box Stata 19.5: `: sortedby` stays as it was.
+    assert_eq!(s.dataset().sort_keys(), ["b"]);
 
     let vmat = read_real(host(&mut s), &view);
     assert_eq!(vmat.get(0, 0).copied(), Some(r(100.0)));

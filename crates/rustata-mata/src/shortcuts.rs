@@ -511,13 +511,13 @@ st_matrix("rest", (s.k, v[1].k, v[2].k, b.n, d.n, b.count, i, j, z))
     /// A function of numbers gives the bits that it gives for a matrix, however it is called.
     #[test]
     fn functions_of_numbers_give_the_bits_of_functions_of_matrices() {
-        let calls = |of: &str, element: &str| -> String {
+        let calls = |of: &str, y: &str, element: &str| -> String {
             let one = [
                 "abs", "sqrt", "exp", "ln", "log", "floor", "ceil", "trunc", "sign",
             ];
             let two = ["mod", "round", "reldif"];
             let one = one.iter().map(|f| format!("{f}({of}){element}"));
-            let two = two.iter().map(|f| format!("{f}({of}, y){element}"));
+            let two = two.iter().map(|f| format!("{f}({of}, {y}){element}"));
             one.chain(two).collect::<Vec<_>>().join(", ")
         };
         let text = format!(
@@ -545,9 +545,9 @@ st_matrix("T", T)
 }}
 f()
 "#,
-            calls("x", ""),
-            calls("(j > 0 ? x : y)", ""),
-            calls("M", "[1]"),
+            calls("x", "y", ""),
+            calls("(j > 0 ? x : y)", "y", ""),
+            calls("M", "J(1, 2, y)", "[1]"),
         );
         for engine in [MataEngineMode::Ast, MataEngineMode::Bytecode] {
             let mut vm = MataVm::new();

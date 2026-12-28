@@ -14,7 +14,7 @@ use super::bootstrap::{
 };
 use super::result::{is_level_option, parse_level_option};
 use super::rolling::save_rolling_dataset;
-use super::sample::{WeightKind, extract_weight_clause_with_default};
+use super::sample::{WeightKind, split_weight_clause};
 use super::simulate::{
     Run, add_result, check_file, list_stats, read_list, read_saving, shown_command, squeeze,
     typed_command, unquoted_list, values,
@@ -269,7 +269,7 @@ fn read_call(session: &StataSession, rest: &str, old: bool) -> Result<Call, Sess
     }
     let var = resolve_varlist(session.dataset(), word, false)?.remove(0);
     let (list, outer_if, outer_in) = extract_if_in(list)?;
-    let weights = |text: &str| extract_weight_clause_with_default(text, WeightKind::Frequency);
+    let weights = |text: &str| split_weight_clause(text, WeightKind::Frequency);
     if matches!(weights(&list), Ok((_, Some(_)))) {
         return Err(fail(101, "weights not allowed"));
     }

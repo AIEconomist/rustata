@@ -1,6 +1,7 @@
 pub mod cancel;
 mod checkpoint;
 pub mod column_summary;
+pub(crate) mod inner_sorts;
 pub(crate) mod json_form;
 mod log_file;
 pub mod memory_fs;
@@ -11,7 +12,7 @@ pub mod workspace;
 
 use std::borrow::Cow;
 use std::cell::{Cell, OnceCell, RefCell};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fs::{self, File};
 use std::io;
 use std::ops::Bound;
@@ -26,7 +27,7 @@ use web_time::{SystemTime, UNIX_EPOCH};
 use serde::{Deserialize, Serialize};
 
 use crate::dataset::dta_io::{DtaSelector, DtaSource};
-use crate::dataset::{DatasetEpochs, StataDataset, StataStorageType};
+use crate::dataset::{DatasetEpochs, SortStream, StataDataset, StataStorageType};
 use crate::estimation::EstimationResult;
 use crate::plot::PlotSpec;
 use crate::runtime::control_flow::StoredProgram;
@@ -496,6 +497,8 @@ struct FrameResources {
     preserved: Option<Preserved>,
     /// Tempvars this frame had allocated when it preserved (the snapshot may hold them).
     preserved_tempvars: Vec<String>,
+    /// The snapshot is the working dataset again (see [`StataSession::restore_at_program_end`]).
+    came_back: bool,
     tempvars: Vec<String>,
     tempnames: Vec<String>,
     tempfiles: Vec<PathBuf>,
@@ -788,6 +791,43 @@ pub struct SessionCheckpoint {
     pub community_dispatch_policy: CommunityDispatchPolicy,
 }
 
+/// The three kinds of names that `: all` lists.
+#[derive(Debug, Clone, Copy)]
+pub(crate) enum Named {
+    Global,
+    Scalar,
+    Matrix,
+}
+
+/// When each global and matrix was last set, and when each scalar was made or changed its size. A
+/// name is a scalar or a matrix in Stata, whichever is newer.
+#[derive(Debug, Clone, Default)]
+struct Births {
+    count: u64,
+    of: [HashMap<String, u64>; 3],
+}
+
+impl Births {
+    fn add(&mut self, kind: Named, name: &str) {
+        self.count += 1;
+        let births = &mut self.of[kind as usize];
+        if let Some(birth) = births.get_mut(name) {
+            *birth = self.count;
+            return;
+        }
+        births.insert(name.to_string(), self.count);
+        match kind {
+            Named::Global => None,
+            Named::Scalar => self.of[Named::Matrix as usize].remove(name),
+            Named::Matrix => self.of[Named::Scalar as usize].remove(name),
+        };
+    }
+
+    fn remove(&mut self, kind: Named, name: &str) {
+        self.of[kind as usize].remove(name);
+    }
+}
+
 /// Public, standalone Stata execution session.
 ///
 /// Directly owns all live process-scoped Stata state (dataset handle, local macro frame stack,
@@ -822,12 +862,17 @@ pub struct StataSession {
     long_macro_writes: u64,
     scalars: BTreeMap<String, StataScalar>,
     matrices: BTreeMap<String, StataMatrix>,
+    births: Births,
     r_returns: ReturnStore,
     displayed_etable: Option<DisplayedEtable>,
     r_returns_etable_grace: u8,
     e_returns: ReturnStore,
     s_returns: ReturnStore,
     active_estimation: Option<EstimationResult>,
+    /// Whether the command that runs is one that its `vce(bootstrap)` repeats.
+    pub(crate) in_vce_bootstrap: bool,
+    /// Whether a built-in command runs for a group of `by` after the first.
+    pub(crate) in_later_by_group: bool,
     stored_estimates: BTreeMap<String, StoredEstimateSlot>,
     stored_estimate_order: Vec<String>,
     /// Stata's first-free-slot table for stored estimates (black-box verified: dropping or
@@ -861,6 +906,10 @@ pub struct StataSession {
     /// `mt64` random-number generator (`set seed`, `runiform()`, `rnormal()`); interior
     /// mutability lets expression evaluation draw variates through an immutable session borrow.
     rng: RefCell<crate::runtime::rng::StataRng>,
+    /// The random numbers that `sort` shuffles rows with (`set sortseed`).
+    sort_stream: Cell<SortStream>,
+    /// How many more searches of `ml` count, see [`Self::limit_searches`].
+    searches_left: Cell<Option<usize>>,
     /// Open `log using` files (several with `name()`).
     log_files: Vec<OpenLog>,
     /// `by` group restriction for masked per-group execution (estimation commands under `by`).
@@ -1106,12 +1155,15 @@ impl StataSession {
             long_macro_writes: 0,
             scalars: BTreeMap::new(),
             matrices: BTreeMap::new(),
+            births: Births::default(),
             r_returns: ReturnStore::default(),
             displayed_etable: None,
             r_returns_etable_grace: 0,
             e_returns: ReturnStore::default(),
             s_returns: ReturnStore::default(),
             active_estimation: None,
+            in_vce_bootstrap: false,
+            in_later_by_group: false,
             stored_estimates: BTreeMap::new(),
             stored_estimate_order: Vec::new(),
             stored_estimate_slots: Vec::new(),
@@ -1130,6 +1182,8 @@ impl StataSession {
             execution_trace: Vec::new(),
             last_regex_captures: RefCell::new(Vec::new()),
             rng: RefCell::new(crate::runtime::rng::StataRng::default()),
+            sort_stream: Cell::default(),
+            searches_left: Cell::default(),
             log_files: Vec::new(),
             row_restriction: None,
             defer_esample: false,
@@ -1627,6 +1681,10 @@ impl StataSession {
         self.long_macro_writes += 1;
         self.scalars = checkpoint.scalars;
         self.matrices = checkpoint.matrices;
+        self.births = Births::default();
+        (self.globals.keys()).for_each(|name| self.births.add(Named::Global, name));
+        (self.scalars.keys()).for_each(|name| self.births.add(Named::Scalar, name));
+        (self.matrices.keys()).for_each(|name| self.births.add(Named::Matrix, name));
         self.r_returns = checkpoint.r_returns;
         self.displayed_etable = None;
         self.r_returns_etable_grace = 0;
@@ -2827,6 +2885,25 @@ impl StataSession {
         self.local_frames.pop().map(LocalFrame::into_macros)
     }
 
+    /// At the end of a `sortpreserve` program: the data that it preserved and did not restore come
+    /// back before its rows are put back. Its temporary variables go with [`Self::pop_local_frame`].
+    pub(crate) fn restore_at_program_end(&mut self) {
+        let Some(frame) = self.frame_resources.last_mut() else {
+            return;
+        };
+        // A temporary frame goes away first.
+        if frame.tempnames.contains(&self.current_frame) {
+            return;
+        }
+        match frame.preserved.take() {
+            Some(Preserved::Data(snapshot)) => {
+                frame.came_back = true;
+                self.restore_preserved_snapshot(*snapshot);
+            }
+            other => frame.preserved = other,
+        }
+    }
+
     fn release_frame_resources(&mut self, resources: FrameResources) {
         // Tempvars are dropped from the frame's working dataset FIRST, then a snapshot this
         // frame preserved is restored; from the restored data only the tempvars that this frame
@@ -2846,7 +2923,9 @@ impl StataSession {
             .chain(&resources.tempnames)
             .collect();
         let prefixed_vars = allocated.len() >= 3;
-        self.drop_temporary_variables(&allocated, prefixed_vars);
+        if !resources.came_back {
+            self.drop_temporary_variables(&allocated, prefixed_vars);
+        }
         self.ado_spine.drop_temporary_holds(&allocated);
         for name in &allocated {
             if self.current_frame == **name {
@@ -2883,8 +2962,12 @@ impl StataSession {
                 let _ = self.dataset.remove_variable(&slot.effective_sample_var());
             }
         }
+        let mut came_back = resources.came_back;
         if let Some(Preserved::Data(snapshot)) = resources.preserved {
             self.restore_preserved_snapshot(*snapshot);
+            came_back = true;
+        }
+        if came_back {
             let owned: Vec<&String> = resources.preserved_tempvars.iter().collect();
             self.drop_temporary_variables(&owned, prefixed_vars);
         }
@@ -2892,6 +2975,8 @@ impl StataSession {
             |name: &str| allocated.iter().any(|temp| name.starts_with(temp.as_str()));
         self.scalars.retain(|name, _| !is_temporary(name));
         self.matrices.retain(|name, _| !is_temporary(name));
+        let births = self.births.of.iter_mut().skip(1);
+        births.for_each(|births| births.retain(|name, _| !is_temporary(name)));
         for name in &resources.tempnames {
             self.file_handles.remove(name);
             self.file_descriptors.remove(name);
@@ -3278,7 +3363,16 @@ impl StataSession {
     }
 
     pub fn remove_matrix(&mut self, name: &str) -> Option<StataMatrix> {
+        self.births.remove(Named::Matrix, name);
         self.matrices.remove(name)
+    }
+
+    /// The names of a kind in the order of Stata's lists: the newest first.
+    pub(crate) fn newest_first(&self, kind: Named) -> Vec<&str> {
+        let births = self.births.of[kind as usize].iter();
+        let mut names: Vec<(u64, &str)> = births.map(|(name, at)| (*at, &**name)).collect();
+        names.sort_unstable_by(|a, b| b.cmp(a));
+        names.into_iter().map(|(_, name)| name).collect()
     }
 
     #[must_use]
@@ -3350,8 +3444,10 @@ impl StataSession {
             return;
         }
         let old = if value.is_empty() {
+            self.births.remove(Named::Global, &name);
             self.globals.remove(&name)
         } else {
+            self.births.add(Named::Global, &name);
             self.globals.insert(name, value)
         };
         self.count_long_macro_write(old);
@@ -3366,12 +3462,14 @@ impl StataSession {
             self.dataset_mut().set_file_date(None);
             return;
         }
+        self.births.remove(Named::Global, name);
         let old = self.globals.remove(name);
         self.count_long_macro_write(old);
     }
 
     pub fn clear_globals(&mut self) {
         self.globals.clear();
+        self.births.of[Named::Global as usize].clear();
         self.long_macro_writes += 1;
         self.ml_store.active = None;
         self.ml_store.eval_ctx = None;
@@ -3397,15 +3495,28 @@ impl StataSession {
     }
 
     pub fn set_scalar(&mut self, name: impl Into<String>, value: StataScalar) {
-        self.scalars.insert(name.into(), value);
+        let name = name.into();
+        // A number has one size, a text the size of its bytes.
+        let size = |value: &StataScalar| match value {
+            StataScalar::String(text) => Some(crate::byte_text::text_to_bytes(text).len()),
+            _ => None,
+        };
+        let known = self.births.of[Named::Scalar as usize].contains_key(&name);
+        let old = self.scalars.get(&name).filter(|_| known);
+        if old.is_none_or(|old| size(old) != size(&value)) {
+            self.births.add(Named::Scalar, &name);
+        }
+        self.scalars.insert(name, value);
     }
 
     pub fn remove_scalar(&mut self, name: &str) -> Option<StataScalar> {
+        self.births.remove(Named::Scalar, name);
         self.scalars.remove(name)
     }
 
     pub fn clear_scalars(&mut self) {
         self.scalars.clear();
+        self.births.of[Named::Scalar as usize].clear();
     }
 
     #[must_use]
@@ -3423,11 +3534,14 @@ impl StataSession {
     }
 
     pub fn set_matrix(&mut self, name: impl Into<String>, matrix: StataMatrix) {
-        self.matrices.insert(name.into(), matrix);
+        let name = name.into();
+        self.births.add(Named::Matrix, &name);
+        self.matrices.insert(name, matrix);
     }
 
     pub fn clear_matrices(&mut self) {
         self.matrices.clear();
+        self.births.of[Named::Matrix as usize].clear();
     }
 
     #[must_use]
@@ -3633,6 +3747,24 @@ impl StataSession {
         self.dataset.set_active_sample(sample)
     }
 
+    /// Whether the estimates use this row where it stands now. The mask in the estimates does not move
+    /// with the rows, for example after `sort`.
+    #[must_use]
+    pub(crate) fn in_e_sample(&self, row: usize) -> bool {
+        let sample = self.e_sample().and_then(|rows| rows.get(row));
+        sample.copied().unwrap_or(false)
+    }
+
+    /// The mask in the estimates follows `e(sample)` after rows have moved.
+    pub(crate) fn refresh_estimation_sample(&mut self) {
+        let rows = self.dataset.active_sample();
+        if let (Some(estimates), Some(rows)) = (self.active_estimation.as_mut(), rows)
+            && estimates.esample.len() == rows.len()
+        {
+            estimates.esample = rows.to_vec();
+        }
+    }
+
     /// Whether `e(sample)` full-mask materialization is currently deferred for a `by:` loop.
     #[must_use]
     pub(crate) fn defer_esample(&self) -> bool {
@@ -3642,6 +3774,12 @@ impl StataSession {
     /// Enable or disable deferred `e(sample)` materialization, returning the previous setting.
     pub(crate) fn set_defer_esample(&mut self, defer: bool) -> bool {
         std::mem::replace(&mut self.defer_esample, defer)
+    }
+
+    /// The rows of the last estimation sample while `e(sample)` waits for the end of a `by:` loop.
+    #[must_use]
+    pub(crate) fn deferred_esample_rows(&self) -> Option<&[usize]> {
+        self.deferred_esample_rows.as_deref()
     }
 
     /// Record kept original row indices for deferred `e(sample)` materialization without
@@ -4590,6 +4728,94 @@ impl StataSession {
         *self.rng.borrow_mut() = state;
     }
 
+    /// The state of the random numbers of `sort` (`c(sortseed)`).
+    #[must_use]
+    pub fn sort_stream(&self) -> SortStream {
+        self.sort_stream.get()
+    }
+
+    /// `set sortseed`.
+    pub fn set_sort_stream(&self, stream: SortStream) {
+        self.sort_stream.set(stream);
+    }
+
+    /// Lets only the next `left` searches of `ml` move the random numbers of `sort`, or all of them.
+    /// Returns the limit that held before.
+    pub(crate) fn limit_searches(&self, left: Option<usize>) -> Option<usize> {
+        self.searches_left.replace(left)
+    }
+
+    /// The sort of 50 numbers in each search of `ml`.
+    pub(crate) fn skip_search(&self) {
+        let left = self.searches_left.get();
+        if left != Some(0) {
+            self.searches_left.set(left.map(|left| left - 1));
+            self.skip_sort(50);
+        }
+    }
+
+    /// Moves the random numbers of `sort` as if it had shuffled `rows` rows.
+    pub(crate) fn skip_sort(&self, rows: usize) {
+        let mut stream = self.sort_stream.get();
+        stream.skip_rows(rows);
+        self.sort_stream.set(stream);
+    }
+
+    /// The order in which `sort` puts the rows `first..end`, or `None` where they are in order
+    /// already. Rows with equal keys come as in Stata, or as they are when `stable`.
+    pub(crate) fn sort_order(
+        &self,
+        key_indices: &[usize],
+        first: usize,
+        end: usize,
+        stable: bool,
+    ) -> Option<Vec<usize>> {
+        self.sort_order_of(self.dataset(), key_indices, first, end, stable)
+    }
+
+    /// [`Self::sort_order`] for other data than those in memory.
+    pub(crate) fn sort_order_of(
+        &self,
+        data: &StataDataset,
+        key_indices: &[usize],
+        first: usize,
+        end: usize,
+        stable: bool,
+    ) -> Option<Vec<usize>> {
+        let threads = self.processors();
+        let mut order = data.sort_order_for_keys_with_threads(key_indices, first, end, threads)?;
+        let mut stream = self.sort_stream.get();
+        if stable {
+            stream.skip_rows(end - first);
+        } else {
+            data.place_ties(&mut order, key_indices, first..end, &mut stream, threads);
+        }
+        self.sort_stream.set(stream);
+        Some(order)
+    }
+
+    /// Puts equal rows in the order that Stata gives them. `order` has all rows of `data`, sorted
+    /// by the keys.
+    pub(crate) fn place_ties(&self, data: &StataDataset, order: &mut [usize], keys: &[usize]) {
+        let mut stream = self.sort_stream.get();
+        let rows = 0..order.len();
+        data.place_ties(order, keys, rows, &mut stream, self.processors());
+        self.sort_stream.set(stream);
+    }
+
+    /// The order of all rows by `key_indices` at the end of a `sortpreserve` program, or `None`
+    /// where they are in order already.
+    pub(crate) fn order_of_added_rows(&self, key_indices: &[usize]) -> Option<Vec<usize>> {
+        let data = self.dataset();
+        let rows = data.n_obs();
+        let mut order =
+            data.sort_order_for_keys_with_threads(key_indices, 0, rows, self.processors())?;
+        let mut stream = self.sort_stream.get();
+        data.place_added_rows(&mut order, key_indices, &mut stream);
+        self.sort_stream.set(stream);
+        Some(order)
+    }
+
     /// Whether the active RNG state supports native `mt64` draws without erroring.
     #[must_use]
     pub fn rng_is_supported(&self) -> bool {
@@ -5527,7 +5753,7 @@ _estimates hold m_cust, estimates varname(custom_samp)
         // `margins` after unsupported GLM links/denominators must fail closed with r(199).
         let err_clog = s2
             .run_script(
-                "gen byte yb = (x > 2.5)\nquietly glm yb x, family(binomial) link(cloglog)\nmargins, dydx(x)",
+                "gen byte yb = mod(_n, 3) == 0\nquietly glm yb x, family(binomial) link(cloglog)\nmargins, dydx(x)",
             )
             .unwrap_err();
         assert_eq!(err_clog.rc(), 199);

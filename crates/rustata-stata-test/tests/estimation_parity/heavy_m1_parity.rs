@@ -345,6 +345,45 @@ fn heavy_m1_tobit_intreg_truncreg() {
     run_bundle(&case);
 }
 
+/// The base of `2.g 3.g` is the lowest level in the sample that the list does not name. Beside an
+/// interaction with `g` it is the lowest level, named or not. `version 14` and `vce(bootstrap)` have
+/// the lowest named one.
+#[test]
+fn tobit_listed_levels() {
+    let models = [
+        "x1 2.cl4 3.cl4, ll(0)",
+        "x1 1.cl4 2.cl4 3.cl4, ll(0) vce(robust)",
+        "x1 3.cl4 4.cl4 if cl4 > 1 [aw=aw], ll(0)",
+        "x1 1.cl4 2.cl4 2.cl4#c.x1, ll(0)",
+        "x1 2o.cl4 3.cl4 4.cl4, ll(0)",
+        "x1 2b.cl4 3.cl4, ll(0)",
+        "x1 2.cl4, ll(0)",
+        "x1 2.cl4 3.cl4, ll(0) vce(bootstrap, reps(3) seed(1))",
+        "x1 1.cl4 2.cl4 3.cl4, ll(0) vce(bootstrap, reps(3) seed(1))",
+    ];
+    let mut script = format!("{CENSORED_FIXTURE}\nkeep y_lc x1 cl4 aw\n");
+    script
+        .push_str("quietly version 14: tobit y_lc x1 2.cl4 3.cl4, ll(0)\nscalar old_ll = e(ll)\n");
+    for model in models {
+        script.push_str(&format!(
+            "quietly tobit y_lc {model}\nscalar se = _se[x1]\n* @OBSERVE\n"
+        ));
+    }
+    let case = DiffCase::workflow("tobit_listed_levels", script)
+        .require_scalars(strings(&[
+            "scalar(old_ll)",
+            "scalar(se)",
+            "e(N)",
+            "e(ll)",
+            "e(ll_0)",
+            "e(df_m)",
+            "e(rank)",
+        ]))
+        .require_matrices(strings(&["e(b)"]))
+        .tolerances(1e-5, 1e-4);
+    run_bundle(&case);
+}
+
 #[test]
 fn heavy_m1_selection_models() {
     let script = packed_script(
@@ -806,8 +845,6 @@ gen double huge_cat = cond(_n <= 20, 1e20, 2e20)
     .unwrap();
 
     // 1. constraints() must fail loudly with r(199), not silently ignore
-    let err = s.eval("nbreg cnt x1 x2, constraints(1)").unwrap_err();
-    assert_eq!(err.rc(), 199);
     let err = s
         .eval("sureg (y = x1) (y2 = x2), constraints(1)")
         .unwrap_err();

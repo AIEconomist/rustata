@@ -1,7 +1,8 @@
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
-use crate::byte_text::display_text;
+use crate::byte_text::{display_text, is_escape};
+use crate::commands::stats::resolve_varlist_as_listed;
 use crate::commands::vars_egen::label_key;
 use crate::commands::{
     RowSelection, eval_row_mask, eval_row_selection, extract_if_in, parse_options, resolve_varlist,
@@ -9,6 +10,9 @@ use crate::commands::{
 };
 use crate::dataset::{
     ColumnData, StataNum, StataStorageType, StataValue, StataVariable, StrLValue,
+};
+use crate::estimation::factor::{
+    FactorAtom, InteractionTerm, expand_plain_wildcards, parse_factor_varlist,
 };
 use crate::runtime::expr_ext::{
     DisplayFormat, display_width, parse_display_format, write_display_trimmed,
@@ -215,6 +219,51 @@ pub(crate) enum SummarizeCol {
     },
 }
 
+/// The terms of a `summarize` list as Stata 19.5 orders them. A plain variable stays where it is,
+/// as often as it is named. The factor terms of the same variables are one block at the place of
+/// the first, each cell once and by level: `2.g x 1.g 2.g` is `1.g 2.g x`. `i.g` adds nothing to a
+/// block with `1.g`: only the terms with the fewest open factors count.
+fn merge_factor_terms(terms: &[InteractionTerm]) -> Vec<InteractionTerm> {
+    type Variable<'a> = (bool, &'a str);
+    fn variable(atom: &FactorAtom) -> Variable<'_> {
+        (atom.is_factor(), atom.var_name())
+    }
+    let mut blocks: Vec<(Vec<Variable>, Vec<&InteractionTerm>)> = Vec::new();
+    for term in terms {
+        let mut variables: Vec<_> = term.atoms.iter().map(variable).collect();
+        variables.sort_unstable();
+        let plain = matches!(term.atoms.as_slice(), [FactorAtom::Continuous { .. }]);
+        match blocks.iter_mut().find(|b| !plain && b.0 == variables) {
+            Some((_, members)) => members.push(term),
+            None => blocks.push((variables, vec![term])),
+        }
+    }
+    let mut out = Vec::new();
+    for (_, members) in blocks {
+        let is_open = |atom: &&FactorAtom| matches!(atom, FactorAtom::Factor { .. });
+        let open = |term: &InteractionTerm| term.atoms.iter().filter(is_open).count();
+        let fewest = members.iter().map(|term| open(term)).min();
+        let mut by_level = BTreeMap::new();
+        for member in members.iter().filter(|term| Some(open(term)) == fewest) {
+            let mut atoms = member.atoms.clone();
+            atoms.sort_by_key(|atom| {
+                let mut first = members[0].atoms.iter();
+                first.position(|a| variable(a) == variable(atom))
+            });
+            let levels: Vec<Option<i64>> = atoms
+                .iter()
+                .map(|atom| match atom {
+                    FactorAtom::SingleLevel { level, .. } => Some(*level),
+                    _ => None,
+                })
+                .collect();
+            by_level.insert(levels, InteractionTerm::new(atoms));
+        }
+        out.extend(by_level.into_values());
+    }
+    out
+}
+
 /// Resolve a `summarize` varlist that may include Stata factor-variable terms (`i.g`, `ibn.g`,
 /// `1.g`, `c.x`, `i.a#i.b`, `i.a##c.x`). Plain varlists take the zero-allocation fast path.
 pub(crate) fn resolve_summarize_columns(
@@ -222,10 +271,15 @@ pub(crate) fn resolve_summarize_columns(
     varlist_raw: &str,
     selection: &RowSelection,
 ) -> Result<Vec<SummarizeCol>, SessionError> {
-    use crate::estimation::factor::{FactorAtom, expand_plain_wildcards, parse_factor_varlist};
     let trimmed = varlist_raw.trim();
     if trimmed.is_empty() || (!trimmed.contains('.') && !trimmed.contains('#')) {
-        return Ok(resolve_varlist(session.dataset(), trimmed, true)?
+        // Stata 19.5: the groups of `by` after the first go through each variable once.
+        let resolve = if session.in_later_by_group {
+            resolve_varlist
+        } else {
+            resolve_varlist_as_listed
+        };
+        return Ok(resolve(session.dataset(), trimmed, true)?
             .into_iter()
             .map(SummarizeCol::Var)
             .collect());
@@ -237,7 +291,7 @@ pub(crate) fn resolve_summarize_columns(
     selection.for_each_row(|r| selected_rows.push(r));
 
     let mut out = Vec::new();
-    for term in &parsed.terms {
+    for term in &merge_factor_terms(&parsed.terms) {
         if let [FactorAtom::Continuous { var, .. }] = term.atoms.as_slice() {
             let resolved = resolve_varlist(ds, var, false)?;
             for v in resolved {
@@ -786,7 +840,8 @@ pub(crate) fn screen_width(text: &str) -> usize {
     if text.is_ascii() {
         return text.len();
     }
-    let width = |c: char| 1 + usize::from(c >= '\u{2E80}' && c != '\u{FFFD}');
+    let is_wide = |c: char| c >= '\u{2E80}' && c != '\u{FFFD}' && !is_escape(c);
+    let width = |c: char| 1 + usize::from(is_wide(c));
     text.chars().map(width).sum()
 }
 
@@ -1543,7 +1598,7 @@ pub fn exec_inspect(session: &mut StataSession, rest: &str) -> Result<(), Sessio
         return Err(SessionError::runtime(101, "options not allowed"));
     }
     let (varlist_raw, if_expr, in_range) = extract_if_in(main)?;
-    let var_names = resolve_varlist(session.dataset(), &varlist_raw, true)?;
+    let var_names = resolve_varlist_as_listed(session.dataset(), &varlist_raw, true)?;
     let mask = eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
     if var_names.is_empty() {
         return Ok(());

@@ -51,6 +51,7 @@ use crate::runtime::ByPrefix;
 use crate::runtime::expr::{
     BoundEvalCtx, BoundNumExpr, ByGroupContext, checked_draw, eval_expr, parse_expr,
 };
+use crate::session::inner_sorts::sort_keys;
 use crate::session::{SessionError, StataScalar, StataSession, format_stata_number};
 
 /// Module path embedded in this module's `_rc = 199` diagnostics.
@@ -209,7 +210,7 @@ fn resolve_col_indices(ds: &StataDataset, vars: &[String]) -> Vec<usize> {
         .collect()
 }
 
-fn cell_is_missing_at(col: &ColumnData, row: usize) -> bool {
+pub(crate) fn cell_is_missing_at(col: &ColumnData, row: usize) -> bool {
     match col {
         ColumnData::Str(col) => col.is_row_empty(row),
         ColumnData::StrL(values) => values[row].is_empty(),
@@ -496,6 +497,8 @@ struct MergeOptions {
     uniqusing: bool,
     assert: Option<[bool; 6]>,
     keep: Option<[bool; 6]>,
+    /// The words of `assert()` and `keep()` where one of them has several, which Stata sorts.
+    sorted_words: usize,
 }
 
 /// Parse `assert()`/`keep()` result codes (`master`/`1`, `using`/`2`, `match`/`3`,
@@ -531,6 +534,14 @@ fn parse_merge_results(raw: &str) -> Result<[bool; 6], SessionError> {
     Ok(set)
 }
 
+/// How many words Stata sorts when it reads the list `raw`.
+fn sorted_words(raw: &str) -> usize {
+    match raw.split_whitespace().count() {
+        1 => 0,
+        words => words,
+    }
+}
+
 fn parse_merge_options(raw: &str, legacy: bool) -> Result<MergeOptions, SessionError> {
     let mut opts = MergeOptions::default();
     for opt in parse_options(raw)? {
@@ -542,6 +553,7 @@ fn parse_merge_options(raw: &str, legacy: bool) -> Result<MergeOptions, SessionE
             }
             Some(arg) if opt_is(name, "assert", 6) => {
                 opts.assert = Some(parse_merge_results(arg)?);
+                opts.sorted_words += sorted_words(arg);
             }
             Some(arg) if name == "keep" => {
                 if legacy {
@@ -549,6 +561,7 @@ fn parse_merge_options(raw: &str, legacy: bool) -> Result<MergeOptions, SessionE
                     opts.keepusing = Some(arg.to_string());
                 } else {
                     opts.keep = Some(parse_merge_results(arg)?);
+                    opts.sorted_words += sorted_words(arg);
                 }
             }
             None if opt_is(name, "nogenerate", 5) => opts.nogenerate = true,
@@ -1018,6 +1031,7 @@ fn exec_merge(session: &mut StataSession, rest: &str) -> Result<(), SessionError
     };
     let legacy = modern_kind.is_none();
     let opts = parse_merge_options(opts_raw, legacy)?;
+    session.skip_sort(opts.sorted_words);
     let using_idx = tokens
         .iter()
         .position(|t| t.eq_ignore_ascii_case("using"))
@@ -1227,6 +1241,11 @@ fn exec_merge(session: &mut StataSession, rest: &str) -> Result<(), SessionError
             master.group_all_rows_sorted_with_threads(&m_idx, threads),
             using.group_all_rows_sorted_with_threads(&u_idx, threads),
         );
+        let ugroups = if require_presorted {
+            ugroups
+        } else {
+            sorted_using_groups(session, &using, &u_idx, ugroups)
+        };
         let key_text = keys.join(" ");
         if matches!(kind, MergeKind::OneOne | MergeKind::OneMany)
             && (0..mgroups.len()).any(|i| mgroups.group_len(i) > 1)
@@ -1781,6 +1800,25 @@ fn exec_merge(session: &mut StataSession, rest: &str) -> Result<(), SessionError
     }
     session.set_dataset(merged);
     Ok(())
+}
+
+/// The groups of the using data of `merge` after Stata has sorted them by `keys`.
+fn sorted_using_groups(
+    session: &StataSession,
+    using: &StataDataset,
+    keys: &[usize],
+    groups: RowGroups,
+) -> RowGroups {
+    if groups.is_identity() || groups.row_order().is_sorted() {
+        return groups;
+    }
+    if groups.len() == groups.total_rows() {
+        session.skip_sort(groups.total_rows());
+        return groups;
+    }
+    let mut order = groups.row_order().to_vec();
+    session.place_ties(using, &mut order, keys);
+    RowGroups::from_raw_parts(order, groups.offsets().to_vec())
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -5020,6 +5058,11 @@ fn reshape_long(session: &mut StataSession, mut args: ReshapeArgs) -> Result<(),
     }
     let wide_rows: Vec<usize> = (0..i_groups.len()).map(|g| i_groups.first_row(g)).collect();
     let n_long = wide_rows.len() * n_j;
+    // Stata sorts the wide data by `i()`, the values of `j()`, and the long data.
+    session.skip_sort(if n_j > 1 { n_j } else { 0 });
+    if !ds.rows_in_order(&i_idx, session.processors()) {
+        session.skip_sort(ds.n_obs() + n_long);
+    }
     let src_rows: Vec<Option<usize>> = wide_rows
         .iter()
         .flat_map(|&r| std::iter::repeat_n(Some(r), n_j))
@@ -5895,6 +5938,18 @@ fn reshape_wide(session: &mut StataSession, mut args: ReshapeArgs) -> Result<(),
     }
     let present_long_vars: Vec<&StataVariable> =
         found_long_vars.iter().flatten().copied().collect();
+    // Stata sorts by `i()`, by `i()` and `j()`, by `j()` and `i()`, each time from the order of the
+    // data, and the values of `j()`.
+    let i_keys = resolve_col_indices(ds, &i_vars);
+    let j_key = resolve_col_indices(ds, std::slice::from_ref(&j_name));
+    session.inner_sort(&i_keys);
+    session.inner_sort(&[i_keys.as_slice(), &j_key].concat());
+    session.inner_sort(&[j_key.as_slice(), &i_keys].concat());
+    session.skip_sort(if observed_set.len() > 1 {
+        observed_set.len()
+    } else {
+        0
+    });
     if args.j_list.is_some() {
         check_listed_wide_names(&args, &surviving_vars, favor_memory)?;
     }
@@ -6342,6 +6397,7 @@ fn exec_isid(session: &mut StataSession, rest: &str) -> Result<(), SessionError>
     let col_idx = resolve_col_indices(ds, &vars);
     let threads = session.processors();
     let groups = ds.group_all_rows_sorted_with_threads(&col_idx, threads);
+    session.inner_sort_of(ds, &col_idx);
     if (0..groups.len()).any(|i| groups.group_len(i) > 1) {
         return Err(SessionError::runtime(
             459,
@@ -6354,6 +6410,8 @@ fn exec_isid(session: &mut StataSession, rest: &str) -> Result<(), SessionError>
         ));
     }
     if sort && using_ds.is_none() {
+        // The data go back to their order after the check, and are sorted again.
+        session.inner_sort(&col_idx);
         let ds_mut = session.dataset_mut();
         if ds_mut.n_obs() <= 1 || groups.is_identity() {
             ds_mut.mark_identity_sort();
@@ -6699,6 +6757,14 @@ fn exec_sample(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
         rows.extend(kept.iter().map(|&(_, row)| row as usize));
         rows.extend(order[n_in..].iter().map(|&(_, row)| row as usize));
     }
+    let columns: Vec<&ColumnData> = (keys.iter())
+        .map(|&k| dataset.variables()[k].data())
+        .collect();
+    session.inner_sort_by(n_obs, |a, b| {
+        let by_group = columns.iter().map(|column| column.cmp_rows(a, b));
+        let by_group = by_group.fold(Ordering::Equal, Ordering::then);
+        by_group.then_with(|| key(a).cmp(&key(b)))
+    });
     let deleted = n_obs - rows.len();
     let mut kept = dataset.select_rows_with_threads(&rows, threads)?;
     kept.set_sort_keys(by_vars);
@@ -6878,6 +6944,32 @@ fn exec_contract(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
             out_vars.push(var_like(src, gather_column(src.data(), &picks)));
         }
         freqs = cells.iter().map(|c| c.1).collect();
+        // `contract, zero` is `contract` and then `fillin`.
+        let sizes: Vec<usize> = distinct.iter().map(Vec::len).collect();
+        let keys: Vec<usize> = (0..vars.len()).collect();
+        let last: Vec<Cell> = groups
+            .iter()
+            .last()
+            .map(|group| cols.iter().map(|col| Cell::of(col, group[0])).collect())
+            .unwrap_or_default();
+        let last = cells.iter().position(|(reps, _)| {
+            let cell = cols.iter().zip(reps).map(|(col, &row)| Cell::of(col, row));
+            cell.eq(last.iter().cloned())
+        });
+        let present: Vec<Option<usize>> = groups.iter().map(|group| Some(group[0])).collect();
+        let columns = vars.iter().filter_map(|name| ds.variable(name));
+        let contracted = sort_keys(
+            present.len(),
+            columns.map(|var| var_like(var, gather_column(var.data(), &present))),
+        );
+        count_fillin_sorts(
+            session,
+            &contracted,
+            &keys,
+            &sizes,
+            present.len(),
+            last.unwrap_or(0),
+        );
     } else {
         // Zero per-group allocations: all variables share the single representative row per group.
         let picks: Vec<Option<usize>> = (0..groups.len())
@@ -7003,6 +7095,9 @@ fn exec_fillin(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
     // original order within a key. A slot below `n_obs` is that row, a slot above it is the added
     // combination `slot - n_obs`.
     let groups = ds.group_all_rows_sorted_with_threads(&key_indices, threads);
+    let sizes: Vec<usize> = values.iter().map(Vec::len).collect();
+    let last = groups.iter().last().map_or(0, |rows| combination[rows[0]]);
+    count_fillin_sorts(session, ds, &key_indices, &sizes, groups.len(), last);
     let mut slots: Vec<usize> = Vec::with_capacity(n_obs + n_combinations - groups.len());
     let mut next = 0;
     for rows in &groups {
@@ -7047,6 +7142,37 @@ fn exec_fillin(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
     filled.set_file_date(file_date);
     session.set_dataset(filled);
     Ok(())
+}
+
+/// The sorts inside `fillin` of `data`: by each variable for its values (`sizes`: how many), by all
+/// of them, and for the combinations and the merge with them. `present` combinations have rows,
+/// `last` is the number of the last one of these.
+fn count_fillin_sorts(
+    session: &StataSession,
+    data: &StataDataset,
+    keys: &[usize],
+    sizes: &[usize],
+    present: usize,
+    last: usize,
+) {
+    for key in keys {
+        session.inner_sort_of(data, std::slice::from_ref(key));
+    }
+    session.inner_sort_of(data, keys);
+    let mut combined = 1;
+    for (k, &size) in sizes.iter().enumerate() {
+        let before = combined;
+        combined *= size;
+        if k > 0 && before > 1 && size > 1 {
+            let in_order = before == 2;
+            session.skip_sort(if in_order { 2 } else { 3 } * combined);
+        }
+    }
+    // The missing combinations are added at the end, where they may belong.
+    let added = combined - present;
+    if added > 0 && last >= present {
+        session.skip_sort(data.n_obs() + added);
+    }
 }
 
 /// `joinby [varlist] using filename [, unmatched(none|both|master|using) _merge(varname)
@@ -7158,6 +7284,8 @@ fn exec_joinby(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
             .find(|ord| ord.is_ne())
             .unwrap_or(Ordering::Equal)
     };
+    session.inner_sort_of(master, &resolve_col_indices(master, &keys));
+    session.inner_sort_of(&using_ds, &resolve_col_indices(&using_ds, &keys));
     // For every master row the group of using rows with its key. Both lists of groups are in key
     // order.
     let mut partner: Vec<Option<usize>> = vec![None; master.n_obs()];
@@ -7294,6 +7422,12 @@ fn exec_joinby(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
             chars.insert((target, name), value);
         }
     }
+    // The combinations are sorted three times, or once with single rows of the using data.
+    if using_groups.len() < using_groups.total_rows() {
+        session.skip_sort(3 * pairs.len());
+    } else if !pairs.is_sorted_by(|a, b| a.1 <= b.1) {
+        session.skip_sort(pairs.len());
+    }
     let sort_keys = master.sort_keys().to_vec();
     let mut joined = Assembly {
         n_obs: pairs.len(),
@@ -7411,6 +7545,7 @@ fn exec_cross(session: &mut StataSession, rest: &str) -> Result<(), SessionError
         let n_out = n_m
             .checked_mul(n_u)
             .ok_or_else(|| SessionError::runtime(900, "cross: too many observations"))?;
+        session.skip_sort(2 * n_out);
         let mut master_rows = Vec::with_capacity(n_out);
         let mut using_rows = Vec::with_capacity(n_out);
         for u in 0..n_u {
@@ -7703,6 +7838,9 @@ fn separate(session: &mut StataSession, rest: &str) -> Result<(), SessionError> 
         None
     };
 
+    let by_index = single_by_var
+        .as_ref()
+        .and_then(|name| session.dataset().variable_index(name));
     // Build `(group_name, group_label, member_mask)` triples in Stata order.
     let mut groups: Vec<(String, String, Vec<bool>)> = Vec::new();
     if let Some(by_var_name) = single_by_var {
@@ -7912,6 +8050,18 @@ fn separate(session: &mut StataSession, rest: &str) -> Result<(), SessionError> 
         }
     }
 
+    match by_index {
+        Some(by) => session.inner_sort_of_sample(&mask, &[by]),
+        None => {
+            let mut group = vec![usize::MAX; n_obs];
+            for (number, (_, _, rows)) in groups.iter().enumerate() {
+                for row in (0..n_obs).filter(|&row| rows[row]) {
+                    group[row] = number;
+                }
+            }
+            session.inner_sort_by(n_obs, |a, b| (mask[a], group[a]).cmp(&(mask[b], group[b])));
+        }
+    }
     let mut created_names = Vec::with_capacity(groups.len());
     for (new_name, label, gmask) in groups {
         let mut col = ColumnData::empty_of_type(src_var.storage_type(), n_obs);

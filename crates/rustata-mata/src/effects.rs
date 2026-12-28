@@ -594,6 +594,8 @@ mod tests {
             ("rbinomial", 4),
             ("rbeta", 4),
             ("rgamma", 4),
+            ("rpoisson", 3),
+            ("rt", 3),
             ("rseed", 0),
             ("rseed", 1),
             ("uniformseed", 0),

@@ -1851,7 +1851,7 @@ fn encode_estimation(est: &EstimationResult) -> Option<serde_json::Value> {
         let mut materialized = est.clone();
         materialized.design.aliases =
             crate::estimation::estimability::DesignAliases::compute_from_snapshot(
-                &materialized.design,
+                &crate::estimation::margins::estimability_design(est),
                 snap,
             );
         return serde_json::to_value(&materialized).ok();

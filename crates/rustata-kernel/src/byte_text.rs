@@ -24,8 +24,14 @@ use std::borrow::Cow;
 /// First code point of the escape block (`U+10FF00` stands for byte `0x00`).
 const ESCAPE_BASE: u32 = 0x10_FF00;
 
-fn is_escape(ch: char) -> bool {
+pub(crate) fn is_escape(ch: char) -> bool {
     u32::from(ch) >= ESCAPE_BASE
+}
+
+/// `text` up to its first zero byte, where macros, labels and most text files end.
+#[must_use]
+pub(crate) fn text_before_nul(text: &str) -> &str {
+    text.split('\0').next().unwrap_or_default()
 }
 
 fn escape_byte(out: &mut String, byte: u8) {

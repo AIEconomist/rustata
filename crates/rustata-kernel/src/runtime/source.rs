@@ -1,6 +1,7 @@
 use std::collections::VecDeque;
 use std::rc::Rc;
 
+use crate::commands::input::ends_rows;
 use crate::session::{ProgramClass, ProgramLine, SessionError, UserProgram};
 
 /// Logical item yielded incrementally from raw Stata source.
@@ -36,6 +37,8 @@ pub struct SourceCursor {
     buffer: String,
     buffer_start_line: Option<usize>,
     pending: VecDeque<SourceItem>,
+    /// Whether the lines are rows of data, which open neither a program nor a Mata block.
+    in_rows: bool,
 }
 
 impl SourceCursor {
@@ -65,7 +68,20 @@ impl SourceCursor {
             buffer: String::new(),
             buffer_start_line: None,
             pending: VecDeque::new(),
+            in_rows: false,
         }
+    }
+
+    /// The next line as a row of data for `input`. Comments, `///`, `#delimit` and lines that begin
+    /// with `#` count as everywhere (black-box Stata 19.5).
+    pub(crate) fn next_row(&mut self) -> Result<Option<String>, SessionError> {
+        self.in_rows = true;
+        let item = self.next_item();
+        self.in_rows = false;
+        Ok(item?.map(|item| match item {
+            SourceItem::Statement { text, .. } => text,
+            SourceItem::DefineProgram(program) => program.render_definition(),
+        }))
     }
 
     fn next_physical_line(&mut self) -> Option<(usize, String)> {
@@ -194,6 +210,7 @@ impl SourceCursor {
                 if (probe_depth == 0
                     || (self.delimit == DelimiterMode::Semicolon
                         && find_unquoted_semicolon(trimmed).is_some()))
+                    && !self.in_rows
                     && looks_like_program_define_start(trimmed)
                 {
                     let saved_cursor = self.cursor;
@@ -260,36 +277,8 @@ impl SourceCursor {
                 }
                 if self.delimit == DelimiterMode::Cr
                     && probe_depth == 0
-                    && is_input_block_header(trimmed)
-                {
-                    let mut full_header = probe_cleaned;
-                    let mut cont = probe_cont;
-                    let mut h_depth = probe_depth;
-                    while (cont || h_depth > 0) && self.cursor < self.lines.len() {
-                        let next_line = self.lines[self.cursor].clone();
-                        self.cursor += 1;
-                        let (next_cleaned, next_cont) =
-                            strip_line_comments_and_continuation(&next_line, &mut h_depth);
-                        if !next_cleaned.is_empty() {
-                            if !full_header.is_empty()
-                                && !full_header.ends_with(' ')
-                                && !next_cleaned.starts_with(' ')
-                            {
-                                full_header.push(' ');
-                            }
-                            full_header.push_str(&next_cleaned);
-                        }
-                        cont = next_cont;
-                    }
-                    clear_empty_cont(self);
-                    return Ok(Some(SourceItem::Statement {
-                        line_number: line_no,
-                        text: self.collect_input_block(full_header),
-                    }));
-                }
-                if self.delimit == DelimiterMode::Cr
-                    && probe_depth == 0
                     && !probe_cont
+                    && !self.in_rows
                     && crate::runtime::mata_runtime::prefixed_block_opener(trimmed).is_some()
                 {
                     clear_empty_cont(self);
@@ -303,6 +292,7 @@ impl SourceCursor {
                     && !probe_cont
                     && let Some((_, depth)) =
                         crate::runtime::mata_runtime::prefixed_brace_opener(trimmed)
+                            .filter(|_| !self.in_rows)
                 {
                     clear_empty_cont(self);
                     return Ok(Some(SourceItem::Statement {
@@ -357,6 +347,12 @@ impl SourceCursor {
                             self.delimit = new_mode;
                             continue;
                         }
+                        if self.in_rows {
+                            return Ok(Some(SourceItem::Statement {
+                                line_number: start_line,
+                                text: stmt,
+                            }));
+                        }
                         if crate::runtime::mata_runtime::prefixed_block_opener(&stmt).is_some() {
                             return Ok(Some(SourceItem::Statement {
                                 line_number: start_line,
@@ -402,6 +398,42 @@ impl SourceCursor {
                         let head = self.buffer[..semi_idx].trim().to_string();
                         let rest = self.buffer[semi_idx + 1..].to_string();
                         let start_line = self.buffer_start_line.unwrap_or(line_no);
+                        // What is left of the line waits until the statements before it ran, as
+                        // `input` reads rows: `mata:;` may be one, and behind `end;` none follow.
+                        let opens_mata =
+                            || crate::runtime::mata_runtime::prefixed_block_opener(&head).is_some();
+                        let ends = self.in_rows && ends_rows(&head);
+                        let wait_from = if ends {
+                            Some(nth_semi)
+                        } else if !self.in_rows && !self.pending.is_empty() && opens_mata() {
+                            Some(nth_semi - 1)
+                        } else {
+                            None
+                        };
+                        let semicolon = wait_from.and_then(|nth| {
+                            find_nth_raw_semicolon(
+                                &raw_line,
+                                raw_depth_before,
+                                raw_in_quote_before,
+                                raw_compound_before,
+                                nth,
+                            )
+                        });
+                        if let Some(at) = semicolon {
+                            if ends {
+                                self.pending.push_back(SourceItem::Statement {
+                                    line_number: start_line,
+                                    text: head,
+                                });
+                            }
+                            self.pushback_line = Some((line_no, raw_line[at + 1..].to_string()));
+                            self.buffer.clear();
+                            self.buffer_start_line = None;
+                            self.block_comment_depth = 0;
+                            self.semi_in_quote = false;
+                            self.semi_compound_depth = 0;
+                            return Ok(self.pending.pop_front());
+                        }
                         self.buffer = rest;
                         if self.buffer.trim().is_empty() {
                             self.buffer.clear();
@@ -422,8 +454,9 @@ impl SourceCursor {
                                     }
                                     break;
                                 }
-                            } else if crate::runtime::mata_runtime::prefixed_block_opener(&head)
-                                .is_some()
+                            } else if !self.in_rows
+                                && crate::runtime::mata_runtime::prefixed_block_opener(&head)
+                                    .is_some()
                             {
                                 // `#delimit ;` Mata block (`mata:;`, `mata;`, `m:;`, `capture mata:;`,
                                 // etc.): slice the verbatim remainder of the current physical line
@@ -499,22 +532,6 @@ impl SourceCursor {
                 }
             }
         }
-    }
-
-    /// Collect an inline `input [varlist]` data block verbatim up to a line holding `end`.
-    fn collect_input_block(&mut self, opener: String) -> String {
-        let mut text = opener;
-        while self.cursor < self.lines.len() {
-            let line = &self.lines[self.cursor];
-            self.cursor += 1;
-            let trimmed = line.trim();
-            if trimmed == "end" {
-                break;
-            }
-            text.push('\n');
-            text.push_str(line);
-        }
-        text
     }
 
     /// Collect a `mata` / `mata:` block (possibly behind `capture` / `quietly` / `noisily`
@@ -908,7 +925,7 @@ fn expand_tabs(line: &str) -> String {
     out
 }
 
-/// Eagerly parse all logical items (used by dry-run `validate`).
+/// Eagerly parse all logical items (used by dry-run `validate`), `input` with its rows up to `end`.
 pub fn parse_source_items(
     source_name: &str,
     raw_source: &str,
@@ -923,7 +940,18 @@ pub fn parse_source_items_with_delimit(
 ) -> Result<Vec<SourceItem>, SessionError> {
     let mut cursor = SourceCursor::with_delimit(source_name, raw_source, delimit_semicolon);
     let mut items = Vec::new();
-    while let Some(item) = cursor.next_item()? {
+    while let Some(mut item) = cursor.next_item()? {
+        if let SourceItem::Statement { text, .. } = &mut item
+            && is_input_block_header(text)
+        {
+            while let Some(row) = cursor.next_row()? {
+                if ends_rows(&row) {
+                    break;
+                }
+                text.push('\n');
+                text.push_str(&row);
+            }
+        }
         items.push(item);
     }
     Ok(items)

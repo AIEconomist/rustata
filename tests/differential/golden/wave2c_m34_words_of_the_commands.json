@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2c_m34_words_of_the_commands",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {},
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "stset t, failure(f) origin(min): 0 12 221 0 min \nstset t, id(id) failure(f) exit(failure): 0 7 134 12  \nstset t, failure(f) origin(time time_var == 0): 0 12 253 0 time time_var == 0 \nstset t, failure(f) enter(time (time_var == 1)): 0 12 257 4  \nstset t, failure(f) origin(time minu): 0 12 239 0 time minu \nstset t, failure(f) origin(tim~r==2): 0 10 165 0 time_var==2 \nstset t, failure(f) origin(mi?): 0 12 239 0 time min \nstset t, failure(f) id(i~d*): 198  \nsvyset _n [pw = w]: 0 2.298295  \nsvyset _n, strata(minu): 0 1.694444  \nsvyset _nu [pw = w]: 0 2.104167  \nstset t, failure(f) origin(min): 0 18 251 0 min \nstset t, id(id) failure(f) exit(failure): 0 11 166 12  \nstset t, failure(f) origin(time time_var == 0): 0 18 299 0 time time_var == 0 \nstset t, failure(f) enter(time (time_var == 1)): 0 18 305 6  \nstset t, failure(f) origin(time minu): 0 18 277 0 time minu \nstset t, failure(f) origin(tim~r==2): 0 12 173 0 time_var==2 \nstset t, failure(f) origin(mi?): 0 18 275 0 time min \nstset t, failure(f) id(i~d*): 198  \nsvyset _n [pw = w]: 0 2.298295  \nsvyset _n, strata(minu): 0 1.694444  \nsvyset _nu [pw = w]: 0 2.104167  \n",
+    "output_files": {},
+    "completed": true
+  }
+}

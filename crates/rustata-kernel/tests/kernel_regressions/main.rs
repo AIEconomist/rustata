@@ -27,6 +27,7 @@ mod panel_checks;
 mod positional_macros;
 mod program_calls;
 mod random_effects;
+mod replace_cells;
 mod stcox_sweep;
 mod stepner_support;
 mod sts_sweep;

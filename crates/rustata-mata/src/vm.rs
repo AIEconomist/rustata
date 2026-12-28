@@ -1917,7 +1917,7 @@ pub(crate) fn c_add(a: MataComplex, b: MataComplex) -> MataComplex {
     )
 }
 
-fn c_sub(a: MataComplex, b: MataComplex) -> MataComplex {
+pub(crate) fn c_sub(a: MataComplex, b: MataComplex) -> MataComplex {
     MataComplex::from_parts(
         arith(a.re, b.re, |x, y| x - y),
         arith(a.im, b.im, |x, y| x - y),
@@ -2170,13 +2170,6 @@ fn kron<T: Clone>(a: &Matrix<T>, b: &Matrix<T>, f: impl Fn(&T, &T) -> T) -> Mata
         }
     }
     Matrix::from_vec(rows, cols, data)
-}
-
-fn pow_real(x: f64, y: f64) -> f64 {
-    if y == 0.0 {
-        return 1.0;
-    }
-    x.powf(y)
 }
 
 /// Repeat a string `n` times (`"ab" * 3`), returning `r(3900)` on overflow or OOM.
@@ -11332,7 +11325,7 @@ pub(crate) fn scalar_binary_real(op: BinaryOp, x: MataReal, y: MataReal) -> Opti
         B::Sub | B::ColonSub => arith(x, y, |s, t| s - t),
         B::Mul | B::ColonMul => arith(x, y, |s, t| s * t),
         B::Div | B::ColonDiv => arith(x, y, |s, t| if t == 0.0 { f64::NAN } else { s / t }),
-        B::Pow | B::ColonPow => arith(x, y, pow_real),
+        B::Pow | B::ColonPow => arith(x, y, crate::vmath::power),
         B::Eq
         | B::Ne
         | B::Lt
@@ -11676,7 +11669,7 @@ fn binary_op_inner(
             let f: fn(f64, f64) -> f64 = match op {
                 B::ColonMul => |p, q| p * q,
                 B::ColonDiv => |p, q| if q == 0.0 { f64::NAN } else { p / q },
-                _ => pow_real,
+                _ => crate::vmath::power,
             };
             match (a, b) {
                 (MataValue::RealMatrix(x), MataValue::RealMatrix(y)) => {
@@ -11732,15 +11725,13 @@ fn binary_op_inner(
                 (
                     a @ (MataValue::ComplexMatrix(_) | MataValue::RealMatrix(_)),
                     b @ (MataValue::ComplexMatrix(_) | MataValue::RealMatrix(_)),
-                ) if op != B::ColonPow => {
+                ) => {
                     let x = try_complex_of(&a)?.expect("numeric");
                     let y = try_complex_of(&b)?.expect("numeric");
-                    let g = |p: &MataComplex, q: &MataComplex| {
-                        if op == B::ColonMul {
-                            c_mul(*p, *q)
-                        } else {
-                            c_div(*p, *q)
-                        }
+                    let g = |p: &MataComplex, q: &MataComplex| match op {
+                        B::ColonMul => c_mul(*p, *q),
+                        B::ColonDiv => c_div(*p, *q),
+                        _ => crate::stdlib::complex::pow(*p, *q),
                     };
                     plain(Ok(complex_value(colon_map(&x, &y, g)?)))
                 }
@@ -11786,23 +11777,18 @@ fn binary_op_inner(
             }
             _ => Err(nonreal("/")),
         },
-        B::Pow => match (&a, &b) {
-            (MataValue::RealMatrix(x), MataValue::RealMatrix(y)) => {
-                let (Some(xv), Some(yv)) = (x.as_scalar_copy(), y.as_scalar_copy()) else {
-                    return Err(scalar_required("^"));
-                };
-                plain(Ok(MataValue::RealMatrix(Matrix::scalar(arith(
-                    xv, yv, pow_real,
-                )))))
-            }
-            _ => Err(nonreal("^")),
-        },
+        B::Pow if a.shape() != (1, 1) || b.shape() != (1, 1) => Err(scalar_required("^")),
+        B::Pow => binary_op_inner(B::ColonPow, a, b, use_opt, scratch, scratch_budget),
         B::Kron => match (&a, &b) {
             (MataValue::RealMatrix(x), MataValue::RealMatrix(y)) => {
                 plain(Ok(MataValue::RealMatrix(kron(x, y, |p, q| {
                     arith(*p, *q, |s, t| s * t)
                 })?)))
             }
+            (MataValue::ComplexMatrix(x), MataValue::ComplexMatrix(y)) => {
+                plain(Ok(complex_value(kron(x, y, |p, q| c_mul(*p, *q))?)))
+            }
+            // Stata takes real cells for `C(x, 1)` beside complex ones: `2 # C(1, 2)` is 5i there.
             _ => Err(nonreal("#")),
         },
     }
@@ -13460,6 +13446,7 @@ C1 = J(16, 0, 1i)
 C2 = J(0, 16, 1i)
 M16 = J(16, 16, 2)
 M16_alias = M16
+M256 = J(1, 256, 2)
 V16 = J(2, 16, 1)
 H16 = J(16, 4, 1)
 SV_A = J(1, 8, .)
@@ -13487,7 +13474,7 @@ C_RHS = J(16, 2, 1i)
             ),
             ("exp_map1", b"Z = exp(M16)"),
             ("floor_map1", b"Z = floor(M16)"),
-            ("runningsum", b"Z = runningsum(M16)"),
+            ("runningsum", b"Z = runningsum(M256)"),
             ("editmissing", b"Z = editmissing(M16, 0)"),
             ("variance", b"Z = variance(V16)"),
             ("range", b"Z = range(1, 100, 1)"),

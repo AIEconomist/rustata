@@ -6316,7 +6316,7 @@ W = (1.5 \ 2.5 \ 0.5 \ 3.0)
 M16 = J(1, 16, 1.5)
 "#;
         let quad_src = r#"
-Q = quadsum(X) \ vec(quadcolsum(X16)) \ vec(quadrowsum(X16)) \ vec(quadrunningsum(X16))
+Q = quadsum(X) \ vec(quadcolsum(X16)) \ vec(quadrowsum(X16)) \ quadrunningsum(vec(X16))
 Q = Q \ vec(quadcross(X16, W, X16)) \ vec(quadcrossdev(X16, M16, W, X16, M16))
 Q = Q \ vec(quadmean(X16, W)) \ vec(quadvariance(X16, W)) \ vec(quadmeanvariance(X16, W)) \ vec(quadcorrelation(X16, W))
 Q = Q \ vec(quadmean(X16)) \ vec(quadvariance(X16)) \ vec(quadmeanvariance(X16)) \ vec(quadcorrelation(X16))

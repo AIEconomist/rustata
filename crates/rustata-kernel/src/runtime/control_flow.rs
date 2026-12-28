@@ -56,6 +56,8 @@ pub(crate) struct LineStream {
     skipped: Cell<(bool, Option<usize>)>,
     /// Every line read, for the transcript.
     record: Option<RefCell<Vec<SourceItem>>>,
+    /// Whether these are the lines of a do-file, where `input` finds its rows.
+    of_do_file: bool,
 }
 
 #[derive(Clone)]
@@ -131,10 +133,20 @@ impl LineStream {
     /// The lines of `program` for a call. Under a name that is not valid they are those of a
     /// do-file ([`in_stored_code`]), where the lines behind a `program define` are its text.
     pub(crate) fn of_program(program: &Arc<StoredProgram>) -> Self {
-        if program.called.swap(true, Ordering::Relaxed) && is_valid_stata_name(&program.name) {
+        let known = program.called.swap(true, Ordering::Relaxed);
+        let lines = if known && is_valid_stata_name(&program.name) {
             Self::from_lines(Lines::Stored(Arc::clone(program), Cell::new(0)), false)
         } else {
             Self::new(program.cursor(), false)
+        };
+        lines.of_command()
+    }
+
+    /// These lines as those of a program or of Mata's `stata()`.
+    pub(crate) fn of_command(self) -> Self {
+        Self {
+            of_do_file: false,
+            ..self
         }
     }
 
@@ -145,6 +157,7 @@ impl LineStream {
             open: Cell::new(0),
             skipped: Cell::default(),
             record: record.then(RefCell::default),
+            of_do_file: true,
         }
     }
 
@@ -182,6 +195,24 @@ impl LineStream {
             record.borrow_mut().push(item.clone().into_owned());
         }
         Ok(item)
+    }
+
+    /// The next line as a row of data ([`SourceCursor::next_row`]).
+    fn next_row(&self) -> Result<Option<String>, SessionError> {
+        if let Some(SourceItem::Statement { text, .. }) = self.unread.borrow_mut().pop_front() {
+            return Ok(Some(text));
+        }
+        let Lines::Text(source) = &self.source else {
+            return Ok(None);
+        };
+        let row = source.borrow_mut().next_row()?;
+        if let (Some(record), Some(row)) = (&self.record, &row) {
+            record.borrow_mut().push(SourceItem::Statement {
+                line_number: 0,
+                text: row.clone(),
+            });
+        }
+        Ok(row)
     }
 
     /// The body of the loop whose lines come next, if an earlier call left it, with the stream
@@ -333,23 +364,35 @@ impl ItemSource for &LineStream {
 }
 
 thread_local! {
-    /// The lines of the innermost source that is running, and its depth.
-    static RUNNING: RefCell<Option<(usize, Rc<LineStream>)>> = const { RefCell::new(None) };
+    /// The lines of the sources that are running, the innermost one last, and their depths.
+    static RUNNING: RefCell<Vec<(usize, Rc<LineStream>)>> = const { RefCell::new(Vec::new()) };
 }
 
-/// Makes the lines of a source those that [`begin_definition`] reads, until dropped.
-pub(crate) struct RunningLines(Option<(usize, Rc<LineStream>)>);
+/// Makes the lines of a source those that [`begin_definition`] and [`next_row_of_do_file`] read,
+/// until dropped.
+pub(crate) struct RunningLines;
 
 impl RunningLines {
     pub(crate) fn set(depth: usize, lines: &Rc<LineStream>) -> Self {
-        Self(RUNNING.replace(Some((depth, Rc::clone(lines)))))
+        RUNNING.with_borrow_mut(|running| running.push((depth, Rc::clone(lines))));
+        Self
     }
 }
 
 impl Drop for RunningLines {
     fn drop(&mut self) {
-        RUNNING.set(self.0.take());
+        RUNNING.with_borrow_mut(Vec::pop);
     }
+}
+
+/// The next row for `input`, `None` at the end of the file. Black-box Stata 19.5: they are the lines
+/// that follow in the do-file, also when a loop, a program or Mata asks for them.
+pub(crate) fn next_row_of_do_file() -> Result<Option<String>, SessionError> {
+    let lines = RUNNING.with_borrow(|running| {
+        let do_file = running.iter().rev().find(|(_, lines)| lines.of_do_file);
+        do_file.map(|(_, lines)| Rc::clone(lines))
+    });
+    lines.map_or(Ok(None), |lines| lines.next_row())
 }
 
 /// Run `program define`, whose command line is `header`. Black-box Stata 19.5: it is an ordinary
@@ -367,7 +410,7 @@ pub(crate) fn begin_definition(
         let message = format!("program {name} already defined");
         return Err(SessionError::runtime(110, message));
     }
-    match RUNNING.with_borrow(Clone::clone) {
+    match RUNNING.with_borrow(|running| running.last().cloned()) {
         Some((depth, lines)) if depth == ctx.depth && !in_stored_code(session, ctx) => {
             lines.define(session, header)
         }

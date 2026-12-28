@@ -18,21 +18,20 @@ use crate::commands::{extract_if_in, parse_options, split_options_relocated};
 use crate::dataset::ts_ops::{is_ts_column_name, with_ts_columns};
 use crate::estimation::design_column::{ColumnRef, DesignColumn, write_centered};
 use crate::estimation::factor::{
-    DesignColumnView, borrow_finite_column, expand_design_matrix_borrowed,
+    BorrowedDesignMatrix, DesignColumnView, FactorAtom, ParsedTermList, borrow_finite_column,
+    expand_design_matrix_borrowed,
 };
-use crate::estimation::gram::{self, solve_ols_ordered};
-use crate::estimation::result::{EstimationResult, PredictionLink};
+use crate::estimation::gram::{self, RegressScreen, solve_ols_by_class};
+use crate::estimation::ml_common::{screen_class, sym_invsym_pivoted};
+use crate::estimation::result::{EstimationResult, PredictionLink, UNSCALED_INVERSE};
 use crate::estimation::sample::{
     SampleRoleSpec, WeightKind, build_estimation_sample, extract_weight_clause,
 };
+use crate::estimation::xtreg::eigenvalue_rank;
 use crate::session::{
     EstimationSnapshot, MatrixCell, SessionError, StataMatrix, StataMissing, StataScalar,
     StataSession,
 };
-
-/// Relative residual-norm collinearity threshold (`rem_norm / base_norm <= 1e-6`, i.e.
-/// `1 - R^2 <= 1e-12`, matching Stata's collinearity drop boundary).
-const COLLINEARITY_REL_NORM_TOL: f64 = 1e-6;
 
 /// Variance-covariance estimator for `regress`.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -125,6 +124,12 @@ enum Twice {
     Allowed,
 }
 use Twice::{Allowed, ClearsR, KeepsR};
+
+/// Whether residuals are only rounding. Black-box Stata 19.5: `regress` and `areg` then post zeros and
+/// no `e(ll)`; a robust `e(V)` stays as it is. In this form the limit is 9.9365e-15 of `tss`, not 1e-14.
+pub(crate) fn is_exact_fit(rss: f64, tss: f64) -> bool {
+    rss <= 0.0 || (tss > 0.0 && 1.0 - rss / tss > 1.0 - 1e-14)
+}
 
 /// The options without an argument and their shortest forms, lowercase only (black-box Stata 19.5).
 const SWITCHES: &[(&str, usize, Twice)] = &[
@@ -1551,6 +1556,17 @@ fn exec_regress_from_parts(
     let is_fweight = sample.weight_kind() == Some(WeightKind::Frequency);
     let need_residuals = !matches!(effective_vce, RegressVce::Ols);
 
+    // Black-box Stata 19.5: `vce(jackknife)` hands the list to `_rmcoll` first, which compares what is
+    // left of a regressor with its sum of squares around zero, so that `year` costs `year2`. What
+    // that omits comes back as `o.year2`, a term with a factor-variable operator.
+    let operator_added = matches!(effective_vce, RegressVce::Jackknife(_))
+        && omit_like_rmcoll(
+            &mut expanded,
+            !saw_noconstant,
+            w_eff.as_deref(),
+            threads,
+            &cancel,
+        )?;
     let active_before = expanded.spec.active_col_indices();
     let cons_full_idx = if include_constant {
         Some(expanded.spec.n_cols() - 1)
@@ -1575,28 +1591,23 @@ fn exec_regress_from_parts(
     let mut cached_slope_sq_norms: HashMap<usize, f64> = HashMap::new();
     let mut cached_y_centered_sq_norm: Option<f64> = None;
 
-    // Black-box Stata 19.5: plain continuous RHS uses max-norm pivoted collinearity screening
-    // on non-jackknife `regress`, while `vce(jackknife)` or any RHS containing a factor variable
-    // (`i.`/`ib*.`/`#.`) or `#`/`##` interaction screens collinearity sequentially left-to-right
-    // (`_rmcoll` order).
-    let sequential_collinear = matches!(effective_vce, RegressVce::Jackknife(_))
-        || parsed_rhs.terms.iter().any(|t| {
-            t.atoms.len() > 1
-                || t.atoms
-                    .iter()
-                    .any(crate::estimation::factor::FactorAtom::is_factor)
-        });
+    // Black-box Stata 19.5: `regress` omits by size, but goes in the order of `screen_class` if any
+    // term has a factor-variable operator.
+    let screen = if has_factor_terms(parsed_rhs) || operator_added {
+        RegressScreen::ByClass
+    } else {
+        RegressScreen::BySize
+    };
 
     let effective_tsscons = noconstant && tsscons;
     // Under `hascons`, `_cons` is included in the design matrix but screened LAST so if the
     // active RHS columns already span the constant vector (`d1 d2 d3`, `ibn.g`, a constant
     // predictor), `_cons` is omitted as `o._cons` while retaining centered TSS/MSS/R²/ll_0.
-    // Black-box Stata 19.5: under `vce(jackknife)`, Stata's pre-estimation collinearity screen
-    // honors `noconstant` rather than `hascons`, so `hascons` omits `o._cons` under jackknife
-    // only when `noconstant` was also specified.
-    let use_hascons_span =
-        hascons && (!matches!(effective_vce, RegressVce::Jackknife(_)) || saw_noconstant);
-    let hascons_spanned_sol = if use_hascons_span {
+    // Black-box Stata 19.5: the limit is that of the other terms, so `yr yr2` go without `_cons`, and
+    // the terms themselves are compared with sums of squares around zero, as under `noconstant`.
+    // `omit_like_rmcoll` has already broken a span under `vce(jackknife)` without `noconstant`.
+    let mut omitted_beside_cons = Vec::new();
+    let hascons_spanned_sol = if hascons {
         let slope_candidates: Vec<usize> = active_before
             .iter()
             .copied()
@@ -1613,13 +1624,14 @@ fn exec_regress_from_parts(
                         .expect("active slope column has slice backing")
                 })
                 .collect();
-            let sol = solve_ols_ordered(
+            let sol = solve_ols_by_class(
                 &slope_candidates,
                 &slope_slices,
                 &y_vals,
                 w_eff.as_deref(),
                 false,
-                sequential_collinear,
+                screen,
+                |c| screen_class(&expanded.spec.columns[c]),
                 threads,
                 &cancel,
             )?;
@@ -1628,8 +1640,17 @@ fn exec_regress_from_parts(
                 .iter()
                 .map(|&slot| slope_slices[slot])
                 .collect();
-            constant_in_column_span(&kept_slices, &sol.xtx_inv, w_eff.as_deref(), n_eff)
-                .map(|c0| (slope_candidates, sol, c0))
+            let spanned = constant_in_column_span(
+                &kept_slices,
+                &sol.xtx_inv,
+                w_eff.as_deref(),
+                n_eff,
+                screen.tol(),
+            );
+            if spanned.is_none() {
+                omitted_beside_cons.clone_from(&sol.dropped_full_indices);
+            }
+            spanned.map(|c0| (slope_candidates, sol, c0))
         }
     } else {
         None
@@ -1649,7 +1670,7 @@ fn exec_regress_from_parts(
         let slope_candidates: Vec<usize> = active_before
             .iter()
             .copied()
-            .filter(|&idx| Some(idx) != cons_full_idx)
+            .filter(|&idx| Some(idx) != cons_full_idx && !omitted_beside_cons.contains(&idx))
             .collect();
         let slope_columns: Vec<ColumnRef<'_>> = slope_candidates
             .iter()
@@ -1660,16 +1681,22 @@ fn exec_regress_from_parts(
             })
             .collect();
 
-        let sol = solve_ols_ordered(
+        let sol = solve_ols_by_class(
             &slope_candidates,
             &slope_columns,
             &y_vals,
             w_eff.as_deref(),
             true,
-            sequential_collinear,
+            if hascons {
+                RegressScreen::Passed
+            } else {
+                screen
+            },
+            |c| screen_class(&expanded.spec.columns[c]),
             threads,
             &cancel,
         )?;
+        let dropped = [omitted_beside_cons, sol.dropped_full_indices].concat();
 
         for (&full_idx, &sq) in slope_candidates.iter().zip(&sol.x_centered_sq_norms) {
             cached_slope_sq_norms.insert(full_idx, sq);
@@ -1922,7 +1949,7 @@ fn exec_regress_from_parts(
             residuals,
             tss,
             rss,
-            sol.dropped_full_indices,
+            dropped,
             InfluenceSource::Centered {
                 kept_full_slopes,
                 x_pivots_kept,
@@ -1946,13 +1973,14 @@ fn exec_regress_from_parts(
                             .expect("active column has values")
                     })
                     .collect();
-                let sol = solve_ols_ordered(
+                let sol = solve_ols_by_class(
                     &active_before,
                     &active_columns,
                     &y_vals,
                     w_eff.as_deref(),
                     false,
-                    sequential_collinear,
+                    screen,
+                    |c| screen_class(&expanded.spec.columns[c]),
                     threads,
                     &cancel,
                 )?;
@@ -2251,8 +2279,17 @@ fn exec_regress_from_parts(
 
     // Exact-fit (`regress x x`), zero-variance-y (`regress one x`), and saturated (`df_r == 0`) handling.
     let centered_tss = has_active_cons || cons_dropped_by_hascons || effective_tsscons;
-    let is_zero_tss = tss <= 1e-24;
-    let is_zero_rss = rss <= 1e-24 * tss.max(1.0) || n_enough <= design_rank as f64;
+    // Around the mean of a constant `y`, rounding can leave something.
+    let raw_ss = || {
+        let w = |i: usize| w_eff.as_deref().map_or(1.0, |w| w[i]);
+        let squares = y_vals.iter().enumerate().map(|(i, y)| w(i) * y * y);
+        squares.sum::<f64>()
+    };
+    let is_zero_tss = tss <= 0.0 || (tss <= 1e-24 && tss <= 1e-27 * raw_ss());
+    // Of residuals this small no covariance is estimated.
+    let rounding = if is_zero_tss { 1e-24 } else { 1e-24 * tss };
+    let no_residuals = rss <= rounding || n_enough <= design_rank as f64;
+    let is_zero_rss = no_residuals || is_exact_fit(rss, tss);
     let rss_clean = if is_zero_rss { 0.0 } else { rss };
     let tsscons_exceeds_tss = effective_tsscons && rss_clean > tss + 1e-12 * tss.max(1.0);
     let mss_clean = if is_zero_tss || tsscons_exceeds_tss {
@@ -2312,6 +2349,7 @@ fn exec_regress_from_parts(
     let mut deferred_pre_rep_err: Option<SessionError> = None;
     let mut n_clust: Option<usize> = None;
     let mse1_ols = mse1 && matches!(effective_vce, RegressVce::Ols);
+    let exact_ols = is_zero_rss && !mse1 && matches!(effective_vce, RegressVce::Ols);
     let mut df_r = if mse1_ols {
         n_report
     } else if is_iweight_ols {
@@ -2386,7 +2424,11 @@ fn exec_regress_from_parts(
             }
         };
         let mut base_n_clust: Option<usize> = None;
-        let v_mb_kept = if design_rank == 0 || is_zero_rss || df_resid <= 0.0 {
+        let without_v = match &base_vce {
+            RegressVce::Ols => is_zero_rss,
+            _ => no_residuals,
+        };
+        let v_mb_kept = if design_rank == 0 || without_v || df_resid <= 0.0 {
             if let RegressVce::Cluster(bc) = &base_vce {
                 base_n_clust = Some(count_clusters(session, bc, sample.kept_rows()));
             }
@@ -2523,9 +2565,8 @@ fn exec_regress_from_parts(
             cur_v
         }
     } else if design_rank == 0
-        || (is_zero_rss
-            && !mse1_ols
-            && (!depvar_omitted || matches!(effective_vce, RegressVce::Ols)))
+        || exact_ols
+        || (no_residuals && !mse1_ols && !depvar_omitted)
         || iweight_saturated
     {
         if let RegressVce::Cluster(cvar) = &effective_vce {
@@ -2638,28 +2679,32 @@ fn exec_regress_from_parts(
         }
     };
 
-    // Compute scale-invariant covariance rank `e(rank) = rank(e(V))`, `e(df_m)`, and `e(F)`.
-    let v_rank = scale_invariant_matrix_rank(&v_kept);
+    // `e(rank)`, `e(df_m)` and `e(F)`, which is missing if the rank is short.
+    let slope_positions: Vec<usize> = (0..design_rank)
+        .filter(|&j| Some(kept_full_indices[j]) != cons_full_idx)
+        .collect();
+    let (v_rank, tested_rank) = match effective_vce {
+        RegressVce::Ols | RegressVce::Jackknife(_) => (covariance_rank(&v_kept), 0),
+        _ => sandwich_ranks(&v_kept, &slope_positions),
+    };
     let (df_m, f_stat): (f64, Option<f64>) = if matches!(effective_vce, RegressVce::Jackknife(_)) {
         // Black-box Stata 19.5: `vce(jackknife)` runs the model Wald F test over all active
         // non-constant coefficients using the submatrix `V_SS`: `e(df_m) = rank(V_SS)`, `e(F)` is
         // computed whenever `rank(V_SS) == test_indices.len()` and `df_r > 0` (even when
         // `rank(V_full) < design_rank`, e.g. 3 clusters with 2 slopes + `_cons`), and missing
         // for constant-only models or rank-deficient `V_SS`.
-        let test_indices: Vec<usize> = (0..design_rank)
-            .filter(|&j| Some(kept_full_indices[j]) != cons_full_idx)
-            .collect();
+        let test_indices = &slope_positions;
         if test_indices.is_empty() {
             (0.0, None)
         } else {
             let m = test_indices.len();
             let v_sub =
                 Mat::<f64>::from_fn(m, m, |r, c| v_kept[(test_indices[r], test_indices[c])]);
-            let sub_rank = scale_invariant_matrix_rank(&v_sub);
+            let sub_rank = covariance_rank(&v_sub);
             let f = if sub_rank < m || df_r <= 0.0 {
                 None
             } else {
-                compute_unit_invariant_wald_f(&b_kept, &v_kept, &test_indices)
+                compute_unit_invariant_wald_f(&b_kept, &v_kept, test_indices)
             };
             (sub_rank as f64, f)
         }
@@ -2701,7 +2746,7 @@ fn exec_regress_from_parts(
             };
             let f = if test_indices.is_empty() {
                 Some(0.0)
-            } else if v_rank < design_rank || (is_zero_rss && !depvar_omitted) || df_r <= 0.0 {
+            } else if v_rank < design_rank || (no_residuals && !depvar_omitted) || df_r <= 0.0 {
                 None
             } else {
                 compute_unit_invariant_wald_f(&b_kept, &v_kept, &test_indices)
@@ -2713,24 +2758,19 @@ fn exec_regress_from_parts(
         // reports `df_m = 0` and `F = 0`.
         (0.0, Some(0.0))
     } else {
-        let eff_df_m = if has_active_cons {
-            v_rank.saturating_sub(1)
-        } else {
-            v_rank
-        };
         let f = if n_slopes == 0 {
             Some(0.0)
-        } else if v_rank < design_rank || (is_zero_rss && !depvar_omitted) || df_r <= 0.0 {
+        } else if tested_rank < slope_positions.len()
+            || (no_residuals && !depvar_omitted)
+            || df_r <= 0.0
+        {
             // Rank-deficient V relative to full active parameter vector (e.g. G=2 cluster or
             // HC2 singleton): Stata reports missing F and reduced df_m.
             None
         } else {
-            let test_indices: Vec<usize> = (0..design_rank)
-                .filter(|&j| Some(kept_full_indices[j]) != cons_full_idx)
-                .collect();
-            compute_unit_invariant_wald_f(&b_kept, &v_kept, &test_indices)
+            compute_unit_invariant_wald_f(&b_kept, &v_kept, &slope_positions)
         };
-        (eff_df_m as f64, f)
+        (tested_rank as f64, f)
     };
 
     // Embed `b_kept` and `v_kept` into full `k_total` arrays (with 0.0 on base/omitted/collinear cols).
@@ -2922,8 +2962,9 @@ fn exec_regress_from_parts(
                 values: b_jk_full.into_iter().map(MatrixCell::Finite).collect(),
             },
         );
-    } else if !matches!(effective_vce, RegressVce::Ols) {
+    } else if exact_ols || !matches!(effective_vce, RegressVce::Ols) {
         let v_mb_scale = match sample.weight_kind() {
+            _ if exact_ols => 1.0,
             Some(WeightKind::Analytic | WeightKind::Probability | WeightKind::Importance)
                 if sum_w > 0.0 =>
             {
@@ -2945,7 +2986,10 @@ fn exec_regress_from_parts(
             }
         }
         extra_matrices.insert(
-            "V_modelbased".to_string(),
+            match exact_ols {
+                true => UNSCALED_INVERSE.to_string(),
+                false => "V_modelbased".to_string(),
+            },
             StataMatrix {
                 rows: k_total,
                 cols: k_total,
@@ -3025,12 +3069,48 @@ fn exec_regress_from_parts(
     publish_res
 }
 
+/// Omits what `_rmcoll` omits from the list. Whether there was anything. The list is tested beside
+/// a `constant` or not: `noconstant hascons` has one in the design, but not here.
+fn omit_like_rmcoll(
+    expanded: &mut BorrowedDesignMatrix<'_>,
+    constant: bool,
+    weights: Option<&[f64]>,
+    threads: usize,
+    cancel: &crate::session::CancelToken,
+) -> Result<bool, SessionError> {
+    let mut order = expanded.spec.active_col_indices();
+    if expanded.spec.include_constant {
+        order.pop();
+    }
+    order.sort_by_key(|&c| screen_class(&expanded.spec.columns[c]));
+    let columns: Vec<ColumnRef<'_>> = (order.iter())
+        .map(|&c| expanded.full_columns[c].as_column())
+        .collect::<Option<_>>()
+        .expect("active slope column has values");
+    let kept = gram::screen_collinear_sequential(
+        &columns, 0, None, weights, constant, false, 1e-9, threads, cancel,
+    )?
+    .kept_slots;
+    for (slot, &c) in order.iter().enumerate() {
+        if !kept.contains(&slot) {
+            expanded.spec.mark_collinear_omitted(c);
+            expanded.full_columns[c] = DesignColumnView::Zero;
+        }
+    }
+    Ok(kept.len() < order.len())
+}
+
+/// Whether a term has a factor-variable operator other than a single `c.`.
+pub(crate) fn has_factor_terms(terms: &ParsedTermList) -> bool {
+    let plain = |a: &FactorAtom| matches!(a, FactorAtom::Continuous { omitted: false, .. });
+    (terms.terms.iter()).any(|t| t.atoms.len() > 1 || !t.atoms.iter().all(plain))
+}
+
 /// Column-pivoted collinearity sweep using the shared Gram + TSQR engine.
 ///
 /// Candidates whose plain weighted sum of squares (centered when `centered = true`, raw otherwise)
 /// overflows (`!d.is_finite()`) or underflows to zero (`d <= 0.0`) are omitted before the TSQR
-/// sweep (same plain-Gram overflow/underflow guard as `solve_ols_pivoted`; note Stata's own
-/// tiny-scale omission cutoff is relative at ~1e-12).
+/// sweep (same plain-Gram overflow/underflow guard as `solve_ols_pivoted`).
 pub(crate) fn pivoted_collinearity_sweep_with_threads(
     candidates: &[usize],
     cols: &[&[f64]],
@@ -3039,6 +3119,25 @@ pub(crate) fn pivoted_collinearity_sweep_with_threads(
     threads: usize,
     cancel: &crate::session::CancelToken,
 ) -> Result<(Vec<usize>, Vec<usize>), SessionError> {
+    let screen = RegressScreen::BySize;
+    collinearity_sweep(candidates, cols, weights, centered, screen, threads, cancel)
+}
+
+/// The same with the choice of the screen; the caller has put the candidates in its order.
+pub(crate) fn collinearity_sweep(
+    candidates: &[usize],
+    cols: &[&[f64]],
+    weights: Option<&[f64]>,
+    centered: bool,
+    screen: RegressScreen,
+    threads: usize,
+    cancel: &crate::session::CancelToken,
+) -> Result<(Vec<usize>, Vec<usize>), SessionError> {
+    let tol = screen.tol();
+    let screen = match screen {
+        RegressScreen::BySize | RegressScreen::Passed => gram::pivoted_mgs_on_small_matrix,
+        RegressScreen::ByClass => gram::sequential_ols_mgs_on_small_matrix,
+    };
     let m = candidates.len();
     if m == 0 {
         return Ok((Vec::new(), Vec::new()));
@@ -3067,8 +3166,7 @@ pub(crate) fn pivoted_collinearity_sweep_with_threads(
             threads,
             cancel,
         )?;
-        let (sub_kept, _sub_dropped) =
-            gram::pivoted_mgs_on_small_matrix(&r_all, &sub_candidates, COLLINEARITY_REL_NORM_TOL);
+        let (sub_kept, _sub_dropped) = screen(&r_all, &sub_candidates, tol);
         let mut is_kept = vec![false; m];
         let mut kept = Vec::with_capacity(sub_kept.len());
         for s in sub_kept {
@@ -3096,8 +3194,7 @@ pub(crate) fn pivoted_collinearity_sweep_with_threads(
         let sub_candidates: Vec<usize> = valid_slots.iter().map(|&j| candidates[j]).collect();
         let r_all =
             gram::chunked_tsqr_factor(&sub_cols, None, None, None, weights, threads, cancel)?;
-        let (sub_kept, _sub_dropped) =
-            gram::pivoted_mgs_on_small_matrix(&r_all, &sub_candidates, COLLINEARITY_REL_NORM_TOL);
+        let (sub_kept, _sub_dropped) = screen(&r_all, &sub_candidates, tol);
         let mut is_kept = vec![false; m];
         let mut kept = Vec::with_capacity(sub_kept.len());
         for s in sub_kept {
@@ -3140,65 +3237,83 @@ fn count_clusters(session: &StataSession, cvar: &str, kept_rows: &[usize]) -> us
     }
 }
 
-/// Compute scale-invariant numerical rank of a symmetric PSD covariance matrix `V` via its
-/// correlation matrix `R = D^{-1} V D^{-1}` over strictly positive diagonal entries.
-fn scale_invariant_matrix_rank(v: &Mat<f64>) -> usize {
+/// `e(rank)` from `e(V)`: what [`sym_invsym_pivoted`] finds. Black-box Stata 19.5: the limits are
+/// 1e-9 of a variance and 1e-19, so the coefficient of GDP in dollars does not count.
+fn covariance_rank(v: &Mat<f64>) -> usize {
+    if is_far_from_singular(v) {
+        return v.nrows();
+    }
     let n = v.nrows();
-    let active: Vec<(usize, f64)> = (0..n)
-        .filter_map(|i| {
-            let d = v[(i, i)];
-            if d.is_finite() && d > 1e-30 {
-                Some((i, d.sqrt()))
-            } else {
-                None
-            }
-        })
-        .collect();
-    let m = active.len();
-    if m == 0 {
+    let cells: Vec<f64> = (0..n * n).map(|at| v[(at / n, at % n)]).collect();
+    if cells.iter().any(|v| !v.is_finite()) {
         return 0;
     }
-    if m == 1 {
-        return 1;
+    sym_invsym_pivoted(&cells, n).1
+}
+
+/// A pivot of the sweep is at least the smallest eigenvalue of the correlations times its variance.
+/// If a millionth of their trace can be taken from their diagonal and they stay positive definite,
+/// all pivots and eigenvalues are far above the limits here, and those of any block of `v` too.
+fn is_far_from_singular(v: &Mat<f64>) -> bool {
+    let n = v.nrows();
+    let least = (0..n).map(|i| v[(i, i)]).fold(f64::INFINITY, f64::min);
+    let margin = 1e-6 * n as f64;
+    if least.is_nan() || least * margin <= 1e-18 {
+        return false;
     }
-    if m == 2 {
-        let (i0, s0) = active[0];
-        let (i1, s1) = active[1];
-        let r = (v[(i0, i1)] / (s0 * s1)).abs();
-        if !r.is_finite() {
-            return 0;
-        }
-        return if 1.0 - r > 1e-10 * (1.0 + r) { 2 } else { 1 };
+    let mut shifted = correlations(v);
+    for i in 0..n {
+        shifted[(i, i)] -= margin;
     }
-    let corr = Mat::<f64>::from_fn(m, m, |r, c| {
-        if r == c {
-            1.0
-        } else {
-            let (ir, sr) = active[r];
-            let (ic, sc) = active[c];
-            v[(ir, ic)] / (sr * sc)
-        }
-    });
-    // No singular value of `corr` exceeds its trace `m`. If a millionth of that can be taken from
-    // the diagonal and `corr` stays positive definite, all of them are far above the limit below.
-    let mut shifted = corr.clone();
-    for i in 0..m {
-        shifted[(i, i)] -= 1e-6 * m as f64;
+    shifted.llt(faer::Side::Lower).is_ok()
+}
+
+fn correlations(v: &Mat<f64>) -> Mat<f64> {
+    let scale: Vec<f64> = (0..v.nrows()).map(|i| v[(i, i)].sqrt()).collect();
+    Mat::from_fn(v.nrows(), v.nrows(), |r, c| {
+        let scale = scale[r] * scale[c];
+        if scale > 0.0 { v[(r, c)] / scale } else { 0.0 }
+    })
+}
+
+/// The number of eigenvalues of the correlations above a `share` of the largest.
+fn correlation_rank(v: &Mat<f64>, share: f64) -> usize {
+    let (n, of) = (v.nrows(), correlations(v));
+    let cells: Vec<f64> = (0..n * n).map(|at| of[(at / n, at % n)]).collect();
+    eigenvalue_rank(&cells, n, share)
+}
+
+/// The number of terms in a row-major `e(V)` that are not nearly collinear, whatever their units.
+pub(crate) fn terms_by_variance(v: &[f64], n: usize) -> usize {
+    let counts = |i: &usize| (1e-30..f64::INFINITY).contains(&v[i * n + i]);
+    let terms: Vec<usize> = (0..n).filter(counts).collect();
+    let v = Mat::from_fn(terms.len(), terms.len(), |r, c| v[terms[r] * n + terms[c]]);
+    if terms.is_empty() || is_far_from_singular(&v) {
+        return terms.len();
     }
-    if shifted.llt(faer::Side::Lower).is_ok() {
-        return m;
+    correlation_rank(&v, 1e-10)
+}
+
+/// `e(rank)` and `e(df_m)` of a robust or cluster `e(V)`; `e(F)` is missing if the second is below
+/// the number of `slopes`.
+///
+/// Black-box Stata 19.5: both are pivots of a sweep, as in [`covariance_rank`]. But the matrix of
+/// nearly collinear regressors is less exact there than here, and rounding hides what is small
+/// beside the largest eigenvalue of the correlations: 1e-9 among the slopes, 1e-10 with `_cons`. Of
+/// 1,728 random fits this tells for 1,389 whether `e(F)` is missing. The rest are in no order.
+fn sandwich_ranks(v: &Mat<f64>, slopes: &[usize]) -> (usize, usize) {
+    let (n, m) = (v.nrows(), slopes.len());
+    if is_far_from_singular(v) {
+        return (n, m);
     }
-    let Ok(svals) = corr.singular_values() else {
-        return 0;
-    };
-    let max_sv = svals.first().copied().unwrap_or(0.0);
-    if max_sv <= 0.0 || !max_sv.is_finite() {
-        return 0;
+    let rank = covariance_rank(v);
+    if rank == 0 {
+        return (0, 0);
     }
-    svals
-        .iter()
-        .filter(|&&sv| sv.is_finite() && sv > 1e-10 * max_sv)
-        .count()
+    let block = Mat::from_fn(m, m, |r, c| v[(slopes[r], slopes[c])]);
+    let whole = correlation_rank(v, 1e-10);
+    let tested = covariance_rank(&block).min(correlation_rank(&block, 1e-9));
+    (rank.min(whole), tested.min(whole.saturating_sub(n - m)))
 }
 
 /// Compute unit-invariant Wald model `F = (1/m) * b_S' V_SS^{-1} b_S` by solving in standardized
@@ -6280,48 +6395,43 @@ fn weighted_centered_ss(vals: &[f64], w_eff: Option<&[f64]>, n_eff: f64) -> f64 
 }
 
 /// Test whether the constant vector `1` lies in the weighted column space of `kept_cols` within
-/// [`COLLINEARITY_REL_NORM_TOL`] (`hascons` screening of `_cons` last), returning the linear
+/// `tol`, a share of its norm (`hascons` screening of `_cons` last), returning the linear
 /// combination weights `gamma` (`X gamma == 1`) when spanned.
 fn constant_in_column_span(
     kept_cols: &[&[f64]],
     xtx_inv: &Mat<f64>,
     w_eff: Option<&[f64]>,
     n_eff: f64,
+    tol: f64,
 ) -> Option<Vec<f64>> {
     let r = kept_cols.len();
     if r == 0 || n_eff <= 0.0 {
         return None;
     }
-    let n_rows = kept_cols[0].len();
-    let mut s = vec![0.0f64; r];
-    for (j, col) in kept_cols.iter().enumerate() {
-        s[j] = match w_eff {
-            None => col.iter().sum(),
-            Some(ws) => col.iter().zip(ws.iter()).map(|(&x, &w)| w * x).sum(),
-        };
-    }
+    let weight = |i: usize| w_eff.map_or(1.0, |ws| ws[i]);
     let mut gamma = vec![0.0f64; r];
-    for a in 0..r {
-        let mut acc = 0.0f64;
-        for b in 0..r {
-            acc += xtx_inv[(a, b)] * s[b];
+    let mut left = vec![1.0f64; kept_cols[0].len()];
+    // The later steps take back the rounding of the first: `yr yr2` leave 1e-10 of the constant.
+    for _ in 0..3 {
+        let s: Vec<f64> = (kept_cols.iter())
+            .map(|col| {
+                let terms = col.iter().zip(&left).enumerate();
+                terms.map(|(i, (x, e))| weight(i) * x * e).sum()
+            })
+            .collect();
+        for (a, col) in kept_cols.iter().enumerate() {
+            let step: f64 = (0..r).map(|b| xtx_inv[(a, b)] * s[b]).sum();
+            if !step.is_finite() {
+                return None;
+            }
+            gamma[a] += step;
+            left.iter_mut().zip(*col).for_each(|(e, x)| *e -= step * x);
         }
-        if !acc.is_finite() {
-            return None;
-        }
-        gamma[a] = acc;
     }
-    let mut rem_sq = 0.0f64;
-    for i in 0..n_rows {
-        let mut pred = 0.0f64;
-        for j in 0..r {
-            pred += kept_cols[j][i] * gamma[j];
-        }
-        let d = 1.0 - pred;
-        let wi = w_eff.map_or(1.0, |ws| ws[i]);
-        rem_sq += wi * d * d;
-    }
-    ((rem_sq / n_eff).sqrt() <= COLLINEARITY_REL_NORM_TOL).then_some(gamma)
+    let rem_sq: f64 = (left.iter().enumerate())
+        .map(|(i, e)| weight(i) * e * e)
+        .sum();
+    ((rem_sq / n_eff).sqrt() <= tol).then_some(gamma)
 }
 
 /// `None` if `x` is constant across the sample or non-finite.
@@ -6774,13 +6884,13 @@ gen double y = 1.2 + 0.8 * x1 - 0.5 * x2 + 0.4 * x3 - 0.2 * x4 + 0.3 * x5 + 0.1 
                     adj_slices[0] = &unshifted_col0;
                 }
 
-                let sol = solve_ols_ordered(
+                let sol = gram::solve_ols_ordered(
                     &candidates,
                     &adj_slices,
                     &y,
                     w_opt,
                     centered,
-                    false,
+                    RegressScreen::BySize,
                     4,
                     &cancel,
                 )
@@ -7087,12 +7197,15 @@ gen double y = 10.0 + 20.0 * x1 - 8.0 * x3 + 5.0 * sin(_n * 0.05)
                     (Some(&w), false),
                 ] {
                     let weights = weights.map(Vec::as_slice);
-                    let a =
-                        solve_ols_ordered(&slots, &listed, &y, weights, centered, true, 1, &cancel)
-                            .expect("listed");
-                    let b =
-                        solve_ols_ordered(&slots, &stored, &y, weights, centered, true, 1, &cancel)
-                            .expect("stored");
+                    let screen = RegressScreen::ByClass;
+                    let a = gram::solve_ols_ordered(
+                        &slots, &listed, &y, weights, centered, screen, 1, &cancel,
+                    )
+                    .expect("listed");
+                    let b = gram::solve_ols_ordered(
+                        &slots, &stored, &y, weights, centered, screen, 1, &cancel,
+                    )
+                    .expect("stored");
                     let label = format!("{levels} levels from {first}, centered {centered}");
                     let numbers = |s: &gram::OlsPivotedSolution| {
                         format!(
@@ -7213,9 +7326,9 @@ regress y x1
         }
     }
 
-    /// The short proof of full rank must agree with the singular values on both sides of the limit.
+    /// The short proof of full rank must agree with the sweep on both sides of its limits.
     #[test]
-    fn covariance_rank_counts_the_singular_values_above_the_limit() {
+    fn covariance_rank_counts_the_pivots_above_the_limits() {
         let m = 40;
         // `D * (I + (c - 1) u u') * D` has one eigenvalue `c` beside ones, scaled by `D`.
         let v = |c: f64| {
@@ -7234,15 +7347,53 @@ regress y x1
             (1e-12, m - 1),
             (0.0, m - 1),
         ] {
-            assert_eq!(scale_invariant_matrix_rank(&v(c)), rank, "eigenvalue {c}");
+            assert_eq!(covariance_rank(&v(c)), rank, "eigenvalue {c}");
         }
         let mut dropped = v(1.0);
         dropped[(3, 3)] = 0.0;
-        assert_eq!(scale_invariant_matrix_rank(&dropped), m - 1);
+        assert_eq!(covariance_rank(&dropped), m - 1);
+        // A standard error of 1e-10 does not count, one of 1e-9 does.
+        let small =
+            |se: f64| Mat::from_fn(2, 2, |i, j| f64::from(u8::from(i == j)) * [1.0, se * se][i]);
+        assert_eq!(covariance_rank(&small(1e-10)), 1);
+        assert_eq!(covariance_rank(&small(1e-9)), 2);
+        // Influence statistics count both, but not a variance of zero or a nearly collinear term.
+        for (v, terms) in [
+            ([1.0, 0.0, 0.0, 1e-20], 2),
+            ([1.0, 0.0, 0.0, 0.0], 1),
+            ([0.0; 4], 0),
+            ([1.0, 1.0 - 1e-9, 1.0 - 1e-9, 1.0], 2),
+            ([1.0, 1.0 - 1e-11, 1.0 - 1e-11, 1.0], 1),
+        ] {
+            assert_eq!(terms_by_variance(&v, 2), terms, "{v:?}");
+        }
         let mut broken = v(1.0);
         broken[(7, 5)] = f64::NAN;
         broken[(5, 7)] = f64::NAN;
-        assert_eq!(scale_invariant_matrix_rank(&broken), 0);
+        assert_eq!(covariance_rank(&broken), 0);
+        assert_eq!(sandwich_ranks(&broken, &[0, 1]), (0, 0));
+
+        // Slopes with little left beside each other are not tested. Beside `_cons` they are.
+        let slopes: Vec<usize> = (0..m - 1).collect();
+        let pair = |with: usize, share: f64| {
+            Mat::from_fn(m, m, |i, j| match (i, j) {
+                _ if i == j => 1.0,
+                (0, j) if j == with => (1.0 - share).sqrt(),
+                (i, 0) if i == with => (1.0 - share).sqrt(),
+                _ => 0.0,
+            })
+        };
+        for (with, share, ranks) in [
+            (1, 1e-3, (m, m - 1)),
+            (1, 1.5e-9, (m, m - 2)),
+            (1, 1e-11, (m - 1, m - 2)),
+            (m - 1, 1.5e-9, (m, m - 1)),
+            (m - 1, 5e-10, (m - 1, m - 1)),
+            (m - 1, 1e-11, (m - 1, m - 2)),
+        ] {
+            let found = sandwich_ranks(&pair(with, share), &slopes);
+            assert_eq!(found, ranks, "{share} beside {with}");
+        }
     }
 
     #[test]

@@ -21517,7 +21517,7 @@ fn wave2d_m32_influence_statistics_live_parity() {
     cases += "quietly regress y x z in 1/90, mse1^predict double q, covratio\n";
     // Without the outlier the fit is perfect.
     let outlier = "quietly gen o = _n == 3^quietly gen m = mod(_n, 2)^quietly regress o m in 1/4";
-    for option in ["dfits", "welsch", "dfbeta(m)", "covratio"] {
+    for option in ["dfits", "welsch", "covratio"] {
         cases += &format!("{outlier}^predict double q, {option}\n");
     }
     m28_run(
@@ -21535,26 +21535,33 @@ fn wave2d_m32_influence_statistics_live_parity() {
     );
 }
 
-/// `dfbeta()` where Stata fits other rows or another constant is refused.
+/// `dfbeta()` is refused where Stata fits other rows or another constant.
 #[test]
 fn wave2d_m32_dfbeta_refusals() {
     let work = tempfile::tempdir().expect("work tempdir");
     let mut s = rustata_kernel::session::StataSession::new(work.path());
     let setup = "set obs 30\ngen x = mod(_n * 37, 61) / 10\ngen d = mod(_n, 3) == 1\n\
-        gen e = !d\ngen y = x + mod(_n * 7, 11)\n";
+        gen e = !d\ngen y = x + mod(_n * 7, 11)\ngen o = 3 * d + 2 + 5 * (_n == 3)\n\
+        gen yr = 1980 + _n\ngen double u = (yr - 1990) / 8 + 1e4 * (_n == 7)\n\
+        gen double v = u + mod(_n * 7, 11) / 10\n";
     s.run_script(setup).expect("setup");
-    for (model, qualifier, rc) in [
-        ("x d in 1/20", "if e(sample)", 0),
-        ("x d in 1/20", "in 1/25", 0),
-        ("x d in 1/20", "if x > 2", 199),
-        ("x d in 1/20", "in 1/19", 199),
-        ("x d, noconstant", "", 199),
-        ("x d e, hascons", "", 199),
+    for (model, options, rc) in [
+        ("y x d in 1/20", "if e(sample), dfbeta(x)", 0),
+        ("y x d in 1/20", "in 1/25, dfbeta(x)", 0),
+        ("y x d in 1/20", "if x > 2, dfbeta(x)", 199),
+        ("y x d in 1/20", "in 1/19, dfbeta(x)", 199),
+        ("y x d, noconstant", ", dfbeta(x)", 199),
+        ("y x d e, hascons", ", dfbeta(x)", 199),
+        // Without row 3 the fit is perfect.
+        ("o d", ", dfbeta(d)", 199),
+        ("o x d", ", dfbeta(d)", 199),
+        ("u yr", ", dfbeta(yr)", 199),
+        ("v yr", ", dfbeta(yr)", 0),
+        ("o d", ", dfits", 0),
     ] {
-        let script =
-            format!("regress y {model}\ncapture drop q\npredict q {qualifier}, dfbeta(x)\n");
+        let script = format!("regress {model}\ncapture drop q\npredict q {options}\n");
         let found = s.run_script(&script).map_or_else(|error| error.rc(), |_| 0);
-        assert_eq!(found, rc, "{model} {qualifier}");
+        assert_eq!(found, rc, "{model} {options}");
     }
 }
 
@@ -21632,4 +21639,1005 @@ fn wave2d_m32_cutpoint_rows_of_tables() {
             .collect();
         assert_eq!(names.join("|"), rows, "{command}");
     }
+}
+
+/// `hat` and `covratio` after `regress` with iweights, whose sum need not be a whole number.
+#[test]
+fn wave2d_m33_influence_with_iweights_live_parity() {
+    let mut cases = String::new();
+    for weight in [
+        "g / 3",
+        "g",
+        "id",
+        "1 / (g + .5)",
+        "cond(g == 2, 0, .7)",
+        "1e6 * g + .3",
+    ] {
+        for model in [
+            "y x z i.g in 1/90",
+            "y x in 1/12",
+            "y x z in 1/90, noconstant",
+            "y x, mse1",
+        ] {
+            for option in ["hat", "leverage", "covratio"] {
+                let model = match model.split_once(',') {
+                    Some((model, option)) => format!("{model} [iw=v], {option}"),
+                    None => format!("{model} [iw=v]"),
+                };
+                cases += &format!(
+                    "quietly gen double v = {weight}^quietly regress {model}^predict double q, {option}\n"
+                );
+            }
+        }
+    }
+    m28_run(
+        "wave2d_m33_influence_with_iweights",
+        M32_DATA.split("program").next().expect("data"),
+        "quietly use m32, clear\n@\nscalar rc = _rc\nforeach i in 3 88 {\nscalar q`i' = 0\ncapture scalar q`i' = round(q[`i'], 1e-9)\n}",
+        &cases,
+        &["scalar(rc)", "scalar(q3)", "scalar(q88)"],
+    );
+}
+
+/// `dfbeta()` with an outlier that leaves only 1e-14 to 1e-2 of the residual sum of squares to the
+/// other rows. Of its own value Stata has only two digits then.
+#[test]
+fn wave2d_m33_dfbeta_with_outliers_live_parity() {
+    let mut cases = String::new();
+    for (noise, outlier) in [
+        ("1", "-99"),
+        ("1", "9999"),
+        ("1", "99999"),
+        ("1", "999999"),
+        (".01", "99999"),
+    ] {
+        for model in ["x z", "x i.g", "x z in 1/40", "x yr", "x z i.id"] {
+            let x = if model == "x yr" { "yr" } else { "x" };
+            cases += &format!(
+                "quietly gen double v = .05 + .002 * {x} + {noise} * (y - x)^quietly replace v = {outlier} in 3^quietly regress v {model}^predict double q, dfbeta({x})\n"
+            );
+        }
+    }
+    // Other coefficients, or two other rows of the outcome that leave the sum of squares as it is.
+    let edit = "quietly predict double e, residuals^quietly replace v = v - (2 * e[5] + 1) / (2 * e[6]) in 6^quietly replace v = v + 1 in 5";
+    for change in ["m34_repost .1", "m34_repost -1e-3", edit] {
+        for model in ["x z", "x i.g", "x z in 1/40"] {
+            cases += &format!(
+                "quietly gen double v = .002 * x + .01 * (y - x)^quietly replace v = 99999 in 3^quietly regress v {model}^{change}^predict double q, dfbeta(x)\n"
+            );
+        }
+    }
+    let setup = M32_DATA.split("program").next().expect("data").to_string()
+        + "program m34_repost, eclass\nmatrix b = e(b)\nmatrix b[1, 1] = b[1, 1] + `0'\n\
+           ereturn repost b = b\nend\n";
+    m28_run(
+        "wave2d_m33_dfbeta_with_outliers",
+        &setup,
+        "quietly use m32, clear\ngen yr = 1980 + mod(_n, 30)\n@\nscalar rc = _rc\nforeach i in 2 28 150 {\nscalar q`i' = round(q[`i'], 1e-9)\n}",
+        cases.trim_end(),
+        &[
+            "scalar(rc)",
+            "scalar(q2)",
+            "scalar(q28)",
+            "scalar(q150)",
+            // Stata prints about 1e-304 where the difference is negative, not a missing value.
+            "max(sign(q[3]) * round(log10(abs(q[3])), .1), -300)",
+        ],
+    );
+}
+
+/// Everything that `_ms_lf_info` leaves in `r()`, as one text whose hash the cases compare.
+const M33_LF_INFO: &str = r#"
+scalar rc = _rc
+local t "`r(k_lf)'|`r(varlist)'|`r(old)'"
+forvalues i = 1/7 {
+local t "`t'|`r(lf`i')'|`r(varlist`i')'|`r(k`i')'|`r(freeparm`i')'|`r(cons`i')'"
+}
+mata: st_numscalar("h", hash1(st_local("t")))"#;
+
+/// `_ms_lf_info`: the linear forms of matrices with all kinds of names, its options and errors.
+#[test]
+fn wave2d_m33_linear_forms_of_matrices_live_parity() {
+    let mut cases = String::new();
+    for names in [
+        "x z g y:x y:_cons w",
+        "x _cons z y:x y:z y:_cons",
+        "_cons x _cons y:_cons y:x y:_cons",
+        "_cons _cons _cons y:_cons w:_cons w:_cons",
+        "y:_cons w:x w:z /l v:q v:_cons",
+        "y:x w:x y:x w:x w:z y:z",
+        "/cut1 /cut2 y:x y:_cons /cut3 _:x",
+        "/:cut1 /:_cons y:/cut1 /x _:x _:_cons",
+        "/cut1 /cut1 /cut1 /cut2 /cut2 /cut1",
+        "/:o.x /:1b.g /:2o.g /:3.g /:1b.g#co.x /:L2.x",
+        "o.x 1b.g 2o.g 3.g 1b.g#co.x 2.g#c.x",
+        "o._cons 1bn.g 2.g L.x L2D.x c.x#c.z",
+        "e.y var(e.y) y:e.x _:cov(x,z) mean(x) /var(e.y)",
+        "r1 c2 y1 c4 c5 c6",
+        "é ñandu:x ñandu:é y:b /é _:_cons",
+        "_cons:x _cons:_cons x:_cons 1:x 2:x 3:_cons",
+        "cut1:_cons cut2:_cons y:x y:_cons lnsig:_cons w:x",
+        "_ x _CONS _cons2 x _cons",
+        "y:x y:o._cons w:o._cons w:x w:o._cons v:o._cons",
+        "_:x _:o.z _:o._cons /:o._cons /:_cons y:o._cons",
+        "/mills:lambda /mills:o.lambda y:x /a:2o.g /a:_cons /:c",
+        "_:x _:c.x#c.z _:x _:x _:1.g#c._cons _:c._cons",
+        "_:x _:x _:x _:x _:x _:1.g#c._cons",
+        "y:x y:1._cons w:x w:e._cons v:x v:c._cons",
+        "y:x y:2o._cons w:x w:1b._cons v:x v:L._cons",
+        "_:x _:/cut1 /:/x /eq:/x /cut2 y:/x",
+        "_:/cut1 _:/cut2 /cut3 y:x /y:/x _:/_cons",
+    ] {
+        cases += &format!("matrix colnames A = {names}^_ms_lf_info, matrix(A)\n");
+    }
+    cases += r#"_ms_lf_info, mat(A) ;; _ms_lf_info, matrix( A ) ;; _ms_lf_info, matrix("A") ;; _ms_lf_info, matrix(A) row ;; matrix rownames A = y:x^_ms_lf_info, row matrix(A) ;; _ms_lf_info, matrix(B) ;; _ms_lf_info, matrix(B) row ;; _ms_lf_info, matrix(e(b)) ;; _ms_lf_info, matrix(e(V)) ;; _ms_lf_info, matrix() ;; _ms_lf_info ;; version 9: _ms_lf_info ;; matrix A = A[1, 2..3]^_ms_lf_info, matrix(A)
+_ms_lf_info, row ;; _ms_lf_info, matrix(e(b)) row ;; _ms_lf_info, matrix(e(V)) row ;; _ms_lf_info, matrix(e(z)) row ;; _ms_lf_info, matrix(e(z)) ;; _ms_lf_info, matrix(z) ;; _ms_lf_info, matrix(z) row ;; _ms_lf_info, matrix ;; _ms_lf_info, matrix(A A) ;; _ms_lf_info, matrix(A') ;; _ms_lf_info, matrix(e(N)) ;; _ms_lf_info, m(A) ;; _ms_lf_info, matrix(A) ro ;; _ms_lf_info, matrix(A) zz ;; _ms_lf_info A ;; _ms_lf_info x ;; _ms_lf_info if x ;; _ms_lf_info in 1 ;; by g, sort: _ms_lf_info ;; _ms_lf ;; ereturn clear^_ms_lf_info ;; ereturn clear^_ms_lf_info, row
+ereturn clear^_ms_lf_info, matrix(e(b)) row ;; ereturn clear^_ms_lf_info, matrix(e(V)) row ;; _ms_lf_info, matrix(e(Cns)) ;; _ms_lf_info, matrix(e(Cns)) row ;; _ms_lf_info, matrix(s(b)) ;; _ms_lf_info, matrix(c(b)) row ;; _ms_lf_info, matrix(e(beta)) row ;; m33_post^_ms_lf_info, matrix(e(V)) ;; m33_post^_ms_lf_info, matrix(e(V)) row ;; m33_post C^_ms_lf_info, matrix(e(Cns)) ;; quietly regress y x i.g, robust^_ms_lf_info, matrix(e(V_modelbased)) row ;; quietly regress y i.g^quietly margins g, post^_ms_lf_info, matrix(e(Jacobian)) row"#;
+    let setup = M32_DATA.split("program").next().expect("data").to_string()
+        + "program m33_old, rclass\nreturn scalar old = 1\nend\n\
+           program m33_post, eclass\nmatrix b = (1, 2)\nmatrix colnames b = q:x q:_cons\n\
+           if \"`0'\" == \"\" {\nereturn post b\n}\nelse {\nmatrix V = I(2)\n\
+           matrix colnames V = q:x q:_cons\nmatrix rownames V = q:x q:_cons\nmatrix C = (1, 0, 3)\n\
+           matrix colnames C = q:x q:_cons _Cns:_r\nereturn post b V C\n}\nend\n";
+    m28_run(
+        "wave2d_m33_linear_forms_of_matrices",
+        &setup,
+        &("quietly use m32, clear\nquietly regress y x z\nmatrix A = (1, 2, 3, 4, 5, 6)\nmatrix B = I(3)\nmatrix rownames B = y:x y:_cons /cut1\nm33_old\ncapture @"
+            .to_string()
+            + M33_LF_INFO),
+        &cases,
+        &["scalar(rc)", "scalar(h)"],
+    );
+}
+
+/// `_ms_lf_info` after estimation commands, and that a matrix in `r()` is refused.
+#[test]
+fn wave2d_m33_linear_forms_of_models_live_parity() {
+    let cases = r#"regress y x z, noconstant ;; regress y ;; regress y ib2.g##c.x ;; logit b2 x i.g ;; logit b2 x, noconstant offset(z) ;; mlogit b x z ;; mlogit b x, base(2) ;; ologit b x z ;; version 10: ologit b x z ;; oprobit b x i.g ;; poisson b x ;; nbreg b x z ;; tobit y x z, ll(0) ;; heckman y x, select(b2 = x z) ;; heckman y x, select(b2 = x z) twostep ;; biprobit (b2 = x) (b3 = z) ;; sureg (y x z) (b x) ;; reg3 (y x z) (b x) ;; ivregress 2sls y x (z = id) ;; areg y x z, absorb(g) ;; xtset id^xtreg y x z, fe ;; mixed y x || g: ;; truncreg y x, ll(-1) ;; zip b0 x, inflate(z) ;; glm y x z ;; stset id^streg x z, distribution(weibull) ;; stset id^stcox x z ;; mean x z ;; qreg y x z ;; regress y x i.g^margins g, post ;; regress y x i.g^margins, dydx(*) post ;; nl (y = {a} + {b} * x) ;; regress y x^estimates store m1^regress z x^estimates store m2^suest m1 m2"#;
+    let setup = M32_DATA.split("program").next().expect("data").to_string()
+        + "gen byte b2 = b > 1\ngen byte b3 = mod(_n, 3) == 1\ngen b0 = b - 1\nsave m32, replace\n";
+    m28_run(
+        "wave2d_m33_linear_forms_of_models",
+        &setup,
+        &("quietly use m32, clear\nquietly @\ncapture _ms_lf_info".to_string() + M33_LF_INFO),
+        cases,
+        &["scalar(rc)", "scalar(h)"],
+    );
+    let work = tempfile::tempdir().expect("work tempdir");
+    let mut s = rustata_kernel::session::StataSession::new(work.path());
+    s.run_script("set obs 9\ngen x = _n\ngen y = x^2\nregress y x\n")
+        .expect("fit");
+    s.run_script("matrix A = (1, 2)\nmatrix colnames A = /:1.g|2.h /a:1.g@2.h\n")
+        .expect("names");
+    for (source, rc) in [("r(table)", 199), ("r(nosuch)", 111), ("A", 199)] {
+        let command = format!("_ms_lf_info, matrix({source})\n");
+        let error = s.run_script(&command).expect_err(source);
+        assert_eq!(error.rc(), rc, "{source}");
+    }
+}
+
+/// The names of `e(b)`, with their marks for omitted terms, as a number.
+const M34_NAMES: &str = "\nscalar rc = _rc\nscalar names = 0\nif !rc {\nlocal t : colfullnames e(b)\n\
+     mata: st_numscalar(\"names\", hash1(st_local(\"t\")))\n}";
+
+/// Which of several collinear terms an estimator omits: it tests the variables first and then the
+/// interactions, so that `did` stays and a cell of `i.f##i.g` goes, wherever they stand.
+#[test]
+fn wave2d_m34_order_of_collinear_terms_live_parity() {
+    let mut cases = String::new();
+    for model in [
+        "regress y @",
+        "regress y @ [aw=w], robust",
+        "regress y @, noconstant",
+        "regress y @, vce(jackknife)",
+        "rreg y @",
+        "areg y @, absorb(id)",
+        "areg y @, absorb(id) vce(cluster h)",
+        "xtreg y @, fe",
+        "xtreg y @, fe vce(cluster id)",
+        "xtreg y @, re",
+        "xtreg y @, mle",
+        "ivregress 2sls y @ (z = e1)",
+        "newey y @, lag(1) force",
+        "qreg y @",
+        "logit b @",
+        "probit b @",
+        "poisson cnt @",
+        "nbreg cnt @, iterate(3)",
+        "glm y @",
+        "tobit y @, ll(5)",
+        "ologit o @",
+        "mlogit o @",
+        "sureg (y @) (y2 z)",
+        "prais y @",
+        "mixed y @ || id:, iterate(2)",
+        "stcox @",
+        "heckman y @, select(b = z) iterate(3)",
+        "svy: regress y @",
+    ] {
+        for terms in ["i.f##i.g did", "i.f##i.g##c.x did x2", "c.x#i.f x2 x"] {
+            cases += &format!("{}\n", model.replace('@', terms));
+        }
+    }
+    for terms in [
+        "did i.f##i.g",
+        "i.g two",
+        "i.g#c.x x",
+        "x i.g#c.x",
+        "ibn.g did i.f",
+        "c.x#c.x xx",
+        "c.x#c.x i.g xx",
+        "i.f#i.g c.x#c.x#c.x xx c.x#c.x i.g",
+    ] {
+        cases += &format!("regress y {terms}\nareg y {terms}, absorb(id)\nlogit b {terms}\n");
+    }
+    // Regressors and instruments are tested as one list.
+    for lists in [
+        "did (e1 = z i.f##i.g)",
+        "i.g (e1 = z did i.g#i.f i.f)",
+        "x (e1 = z i.g#c.x i.g)",
+        "x x2 (e1 = z)",
+        "x (e1 = z x2)",
+    ] {
+        cases += &format!("ivprobit b {lists}, twostep\n");
+    }
+    cases += "ivregress 2sls y x (e1 = z i.f##i.g did)^assert strpos(e(insts), \" did\")\n";
+    // Collinear only within the groups. With clusters of another variable the order of the terms
+    // does not count for these: the one that varies least within the groups goes, here the last.
+    for terms in [
+        "x small z",
+        "large i.g x",
+        "i.f##i.g tenth",
+        "x i.f##i.g##c.x tenth small",
+    ] {
+        for rest in [
+            ", absorb(id) vce(cluster h)",
+            " [aw=w], absorb(id) vce(cluster h)",
+            ", absorb(id) vce(cluster id)",
+        ] {
+            cases += &format!("areg y {terms}{rest}\n");
+        }
+    }
+    m28_run(
+        "wave2d_m34_order_of_collinear_terms",
+        "clear all\nset obs 240\ngen g = mod(_n, 4) + 1\ngen f = 1 + (_n > 120)\n\
+         gen byte did = f == 2 & g > 2\ngen byte two = g == 2\n\
+         gen double x = mod(_n * 37, 101) / 10\ngen double z = mod(_n * 53, 89) / 9\n\
+         gen double x2 = 3 * x + 1\ngen double xx = x^2\ngen double e1 = z + mod(_n * 7, 13)\n\
+         gen y = 2 * did + g + f + x + mod(_n * 29, 97) / 20\ngen double y2 = y + z\n\
+         gen byte b = y > 9\ngen int cnt = floor(y)\ngen o = 1 + (y > 8) + (y > 11)\n\
+         gen h = mod(_n * 7, 9)\n\
+         gen w = 1 + mod(_n, 3)\ngen id = ceil(_n / 6)\ngen t = mod(_n - 1, 6) + 1\n\
+         gen double small = x / 2 + id\ngen double large = 3 * x - 2 * id\n\
+         gen double tenth = did / 10 + id / 7\n\
+         xtset id t\nstset y\nsvyset id [pw=w]\n",
+        &("quietly @".to_string() + M34_NAMES),
+        cases.trim_end(),
+        &["scalar(rc)", "scalar(names)", "e(rank)"],
+    );
+}
+
+/// How much of a regressor's sum of squares may be left when `regress` omits it: 1e-9, but 1e-8 as
+/// soon as any term has a factor-variable operator.
+#[test]
+fn wave2d_m34_limits_of_collinear_regressors_live_parity() {
+    let mut cases = String::new();
+    for share in ["8e-10", "1.25e-9", "8e-9", "1.25e-8"] {
+        for model in [
+            "regress y x x2",
+            "regress y x2 z x, robust",
+            "regress y c.x c.x2 [aw=w]",
+            "regress y x x2, vce(cluster id)",
+            "regress y x x2 i.g",
+            "regress y x x2 2.g, vce(hc3)",
+            "regress y x x2 c.z#c.w [fw=w]",
+            "rreg y x x2",
+            "rreg y x x2 i.g",
+            "regress y x x2 i.g, vce(jackknife)",
+        ] {
+            cases += &format!("gen double x2 = x + sqrt({share}) * left^quietly {model}\n");
+        }
+    }
+    for (x2, model) in [
+        ("x + sqrt(8e-10) * left", "regress y x x2, vce(jackknife)"),
+        ("x + sqrt(8e-9) * left", "regress y x x2, vce(jackknife)"),
+        // Clusters of another variable have a lower limit.
+        ("x + sqrt(8e-9) * left + id", "areg y x x2, absorb(id)"),
+        (
+            "x + sqrt(8e-9) * left + id",
+            "areg y x x2, absorb(id) vce(cluster w)",
+        ),
+        (
+            "x + z / 10 + 8e-7 * age + id",
+            "areg y x x2 z, absorb(id) vce(cluster w)",
+        ),
+    ] {
+        cases += &format!("gen double x2 = {x2}^quietly {model}\n");
+    }
+    for terms in [
+        "yr yr2",
+        "yr2 yr3 yr",
+        "yr yr2 yr3 yr4",
+        "c.yr##c.yr",
+        "c.yr##c.yr##c.yr",
+        "i.g##c.yr##c.yr",
+        "i.g#c.yr yr3 yr4",
+        "yr c.yr#c.yr yr2 i.g",
+        "age age2 age3 age4 yr",
+    ] {
+        cases += &format!("quietly regress y {terms}\n");
+    }
+    m28_run(
+        "wave2d_m34_limits_of_collinear_regressors",
+        "clear all\nset obs 240\ngen g = mod(_n, 4) + 1\ngen double x = mod(_n * 37, 101) / 10\n\
+         gen double z = mod(_n * 53, 89) / 9\ngen y = g + x + mod(_n * 29, 97) / 20\n\
+         gen w = 1 + mod(_n, 3)\ngen id = ceil(_n / 6)\ngen yr = 1980 + mod(_n, 40)\n\
+         gen age = 18 + mod(_n * 37, 61)\nforeach v in yr age {\nforeach p in 2 3 4 {\n\
+         gen double `v'`p' = `v'^`p'\n}\n}\nquietly summarize x\nscalar all = r(Var)\n\
+         quietly regress z x\nquietly predict double left, residuals\nquietly summarize left\n\
+         quietly replace left = left * sqrt(all / r(Var))\nsave m34, replace\n",
+        &("quietly use m34, clear\n@".to_string() + M34_NAMES),
+        cases.trim_end(),
+        &["scalar(rc)", "scalar(names)", "round(e(rss), 1e-3)"],
+    );
+}
+
+/// `areg` with clusters of another variable: of the regressors that are collinear only within the
+/// groups the smallest goes, regressors stay that hardly differ within them, and one of a size far
+/// from that of the others or of the constant goes, wherever it stands.
+#[test]
+fn wave2d_m35_areg_omits_by_size_within_groups_live_parity() {
+    let mut cases = String::new();
+    for terms in [
+        // Collinear within the groups.
+        "bonus wage total",
+        "total bonus wage",
+        "wage total bonus",
+        "log10_rev log_net tax_pct growth",
+        "growth tax_pct log_net log10_rev",
+        "i.f##i.g policy",
+        "i.f##i.g tenth",
+        // Nearly collinear there.
+        "fee_k base_rev total_rev",
+        "total_rev fee_k base_rev",
+        "log_rev log_net tax_pct",
+        "bid ask",
+        "x bid ask i.g",
+        // Of very different size.
+        "cell_e11 i.f##i.g",
+        "x_e12 x",
+        "gdp share",
+        "share gdp_m x",
+        "x k100 gdp10",
+        "gdp x k100",
+        "c.gdp_m##c.share",
+    ] {
+        for rest in [
+            ", absorb(id) vce(cluster h)",
+            " [aw=w], absorb(id) vce(cluster h)",
+            " if t > 2 & h != 4 [pw=w], absorb(id) vce(cluster h)",
+        ] {
+            cases += &format!("areg y {terms}{rest}\n");
+        }
+        cases += &format!("areg y {terms}, absorb(id) vce(cluster id)\n");
+        cases += &format!("areg y {terms}, absorb(id)\n");
+    }
+    m28_run(
+        "wave2d_m35_areg_omits_by_size_within_groups",
+        "clear all\nset obs 400\ngen id = mod(_n - 1, 20) + 1\ngen t = floor((_n - 1) / 20)\n\
+         gen h = mod(_n - 1, 17) + 1\ngen w = (1 + mod(_n, 3)) / 4000\nsort id t\n\
+         gen f = 1 + (mod(_n, 5) > 2)\ngen g = mod(_n, 4) + 1\n\
+         gen double x = sin(_n * .37) + .3 * id\n\
+         gen double bonus = mod(_n * 61, 83) / 40\ngen double wage = mod(_n * 53, 97)\n\
+         gen double total = wage + 2 * bonus + (10 / 3) * id\ngen double fee_k = bonus / 10\n\
+         gen double base_rev = 1000 * wage\n\
+         gen double total_rev = base_rev + bonus + (10000 / 3) * id\n\
+         gen double log_rev = 10 + mod(_n * 37, 101) / 20\n\
+         gen double tax_pct = mod(_n * 41, 89) / 44\n\
+         gen double log_net = log_rev + ln(1 - tax_pct / 100)\n\
+         gen double log10_rev = log_rev / ln(10)\n\
+         bysort id (t): gen double growth = log_rev - log_rev[1]\n\
+         gen double policy = 1.5 * (f == 2 & g == 2) + 2 * id\ngen double tenth = policy / 10\n\
+         gen double cell_e11 = 1e-11 * (f == 2 & g == 2)\ngen double x_e12 = 1e-12 * x\n\
+         gen double bid = 100 + mod(_n * 29, 71) / 3 + id\n\
+         gen double ask = bid + .0002 * (1 + mod(_n * 31, 13) / 13)\n\
+         gen double gdp = 1e12 * (5 + sin(_n * .7) + id)\ngen double gdp_m = gdp / 1e6\n\
+         gen double gdp10 = gdp / 30\ngen double k100 = 100 * cos(_n * 1.9)\n\
+         gen double share = .2 + mod(_n * 17, 53) / 100\n\
+         gen double y = 1 + wage / 50 + bonus + 2 * (f == 2 & g == 2) + .5 * x + g + 2 * log_rev \
+         + 10 * tax_pct + 2000 * (ask - bid) + mod(_n * 19, 23) / 10\n",
+        &("capture @".to_string() + M34_NAMES),
+        cases.trim_end(),
+        &[
+            "scalar(rc)",
+            "scalar(names)",
+            "round(e(rss), 1e-2)",
+            "round(_b[_cons], 1e-3)",
+        ],
+    );
+}
+
+/// `regress, vce(jackknife)` first omits what is collinear beside its sum of squares around zero,
+/// as `_rmcoll` does, and an omission there changes the test of `regress` itself.
+#[test]
+fn wave2d_m35_jackknife_omits_by_raw_size_live_parity() {
+    let mut cases = String::new();
+    for terms in [
+        "yr yr2",
+        "yr2 yr",
+        "x yr yr2 i.g",
+        "c.yr##c.yr",
+        "c.yr##c.yr i.g",
+        "age age2",
+        "x twice near",
+        "x near twice",
+        "x near",
+        "big x",
+        "x big yr yr2",
+        "i.g#c.yr yr2",
+    ] {
+        for rest in [
+            ", vce(jackknife)",
+            " [pw=w], vce(jackknife)",
+            " if x > 2, vce(jackknife) noconstant",
+            " if g != 2, vce(jackknife)",
+            ", vce(hc3)",
+        ] {
+            cases += &format!("regress y {terms}{rest}\n");
+        }
+    }
+    // The first test follows `noconstant`, although `hascons` keeps a constant in the design.
+    cases += "regress y x twice near ibn.g, vce(jackknife) noconstant hascons\n";
+    m28_run(
+        "wave2d_m35_jackknife_omits_by_raw_size",
+        "clear all\nset obs 120\ngen g = mod(_n, 4) + 1\ngen double x = mod(_n * 37, 101) / 10\n\
+         gen w = 1 + mod(_n, 3)\ngen yr = 1980 + mod(_n, 40)\n\
+         gen age = 18 + mod(_n * 37, 61)\ngen double yr2 = yr^2\ngen double yr3 = yr^3\n\
+         gen double age2 = age^2\ngen double age3 = age^3\ngen double twice = 2 * x + 3\n\
+         gen double near = x + 4e-5 * mod(_n * 17, 23)\ngen double big = 1e6 + mod(_n * 7, 13)\n\
+         gen y = g + x + yr / 10 + mod(_n * 29, 97) / 20\n",
+        &("capture @".to_string() + M34_NAMES),
+        cases.trim_end(),
+        &["scalar(rc)", "scalar(names)", "round(e(rss), 1e-3)"],
+    );
+}
+
+/// `xtreg, fe` with clusters of panels omits like `areg` with clusters of another variable: in
+/// varlist order what is collinear in the data, then the smallest of what is collinear within the
+/// panels. Regressors stay that hardly differ there.
+#[test]
+fn wave2d_m36_xtreg_fe_cluster_omits_by_size_within_panels_live_parity() {
+    let mut cases = String::new();
+    for terms in [
+        // Collinear within the panels.
+        "total bonus wage",
+        "log10_rev log_net tax_pct growth",
+        "i.f##i.g policy lasting",
+        // Nearly collinear there.
+        "total_rev fee_k base_rev",
+        "x bid ask i.g",
+        // Of very different size.
+        "cell_e11 i.f##i.g",
+        "x_e12 x",
+        "gdp x k100",
+        "c.gdp_m##c.share",
+    ] {
+        for rest in [
+            ", fe vce(cluster h)",
+            " if t > 2 & h != 4 [pw=w], fe vce(cluster h)",
+            ", fe vce(cluster id)",
+        ] {
+            cases += &format!("xtreg y {terms}{rest}\n");
+        }
+    }
+    m28_run(
+        "wave2d_m36_xtreg_fe_cluster_omits_by_size_within_panels",
+        "clear all\nset obs 400\ngen id = ceil(_n / 10)\ngen t = mod(_n - 1, 10) + 1\n\
+         gen h = ceil(id / 3)\ngen w = 1 + mod(id, 3)\nxtset id t\n\
+         gen f = 1 + (mod(_n, 5) > 2)\ngen g = mod(_n, 4) + 1\n\
+         gen double x = sin(_n * .37) + .3 * id\ngen double lasting = 3 * mod(id, 7)\n\
+         gen double bonus = mod(_n * 61, 83) / 40\ngen double wage = mod(_n * 53, 97)\n\
+         gen double total = wage + 2 * bonus + (10 / 3) * id\ngen double fee_k = bonus / 10\n\
+         gen double base_rev = 1000 * wage\n\
+         gen double total_rev = base_rev + bonus + (10000 / 3) * id\n\
+         gen double log_rev = 10 + mod(_n * 37, 101) / 20\n\
+         gen double tax_pct = mod(_n * 41, 89) / 44\n\
+         gen double log_net = log_rev + ln(1 - tax_pct / 100)\n\
+         gen double log10_rev = log_rev / ln(10)\n\
+         bysort id (t): gen double growth = log_rev - log_rev[1]\n\
+         gen double policy = 1.5 * (f == 2 & g == 2) + 2 * id\n\
+         gen double cell_e11 = 1e-11 * (f == 2 & g == 2)\ngen double x_e12 = 1e-12 * x\n\
+         gen double bid = 100 + mod(_n * 29, 71) / 3 + id\n\
+         gen double ask = bid + .0002 * (1 + mod(_n * 31, 13) / 13)\n\
+         gen double gdp = 1e12 * (5 + sin(_n * .7) + id)\ngen double gdp_m = gdp / 1e6\n\
+         gen double k100 = 100 * cos(_n * 1.9)\n\
+         gen double share = .2 + mod(_n * 17, 53) / 100\n\
+         gen double y = 1 + wage / 50 + bonus + 2 * (f == 2 & g == 2) + .5 * x + g + 2 * log_rev \
+         + 10 * tax_pct + 2000 * (ask - bid) + mod(_n * 19, 23) / 10\n",
+        &("capture @".to_string() + M34_NAMES),
+        cases.trim_end(),
+        &[
+            "scalar(rc)",
+            "scalar(names)",
+            "round(e(rss), 1e-2)",
+            "e(rank)",
+            "round(_b[_cons], 1e-3)",
+        ],
+    );
+}
+
+/// `regress, hascons` tests its regressors like `noconstant` and then `_cons`, which goes if they
+/// nearly span it, as a year and its square do.
+#[test]
+fn wave2d_m36_hascons_omits_a_nearly_spanned_constant_live_parity() {
+    let mut cases = String::new();
+    for terms in [
+        "yr2 x yr",
+        "c.yr##c.yr gdp",
+        "yr",
+        "d1 d2 d3 x",
+        "ibn.g yr yr2",
+        // The others leave 5e-8 or 2e-10 of the constant.
+        "x sum5e8",
+        "i.g x sum5e8",
+        "x sum2e10",
+        // Collinear beside sums of squares around zero, not around the mean.
+        "x log_rev log_net",
+        "log_net tax_pct log_rev i.g",
+        "shifted z",
+    ] {
+        for rest in [", hascons", " [aw=w], hascons", ", hascons vce(jackknife)"] {
+            cases += &format!("regress y {terms}{rest}\n");
+        }
+    }
+    // The rounding of Stata decides over `e(rank)` if less is left of the constant.
+    for terms in ["yr2 x yr", "c.yr##c.yr gdp", "ibn.g yr yr2"] {
+        cases += &format!("regress y {terms}, hascons vce(hc3)\n");
+    }
+    m28_run(
+        "wave2d_m36_hascons_omits_a_nearly_spanned_constant",
+        "clear all\nset obs 120\ngen g = mod(_n, 3) + 1\ngen w = 1 + mod(_n, 4)\n\
+         gen double z = mod(_n * 53, 89) / 9\ngen double x = mod(_n * 37, 101) / 10\n\
+         gen double sign = 1 - 2 * mod(_n, 2)\ngen yr = 1980 + mod(_n, 40)\n\
+         gen double yr2 = yr^2\ngen double gdp = 1e6 * (5 + sin(_n * 1.7))\n\
+         gen d1 = g == 1\ngen d2 = g == 2\ngen d3 = g == 3\n\
+         gen double sum5e8 = 1 + x + sqrt(5e-8) * sign\n\
+         gen double sum2e10 = 1 + x + sqrt(2e-10) * sign\n\
+         gen double log_rev = 14 + sin(_n * .29)\ngen double tax_pct = mod(_n * 41, 89) / 99\n\
+         gen double log_net = log_rev + ln(1 - tax_pct / 1000)\n\
+         gen double shifted = 1e6 + z\n\
+         gen double y = g + x + yr / 10 + mod(_n * 29, 97) / 20\n",
+        &("capture @".to_string() + M34_NAMES),
+        cases.trim_end(),
+        &[
+            "scalar(rc)",
+            "scalar(names)",
+            "round(e(rss), 1e-3)",
+            "round(e(mss), 1e-3)",
+            "e(rank)",
+            "e(df_m)",
+        ],
+    );
+}
+
+/// `e(rank)` does not count a coefficient with a standard error below about 3e-10, as that of GDP
+/// in dollars. With a robust VCE the test of the model then has fewer terms, and no `e(F)`.
+#[test]
+fn wave2d_m36_rank_leaves_out_tiny_variances_live_parity() {
+    let mut cases = String::new();
+    for terms in ["gdp x", "x gdp_m", "x gdp i.g", "c.gdp##c.x", "stamp x"] {
+        for model in [
+            "regress y @",
+            "regress y @ [aw=w], robust",
+            "regress y @, vce(cluster id)",
+            "regress y @, noconstant vce(hc3)",
+            "regress y @, vce(jackknife)",
+            "areg y @, absorb(id)",
+            "areg y @, absorb(id) robust",
+            "areg y @, absorb(id) vce(cluster h)",
+        ] {
+            cases += &model.replace('@', terms);
+            cases.push('\n');
+        }
+    }
+    cases += "regress y yr yr2\nregress y yr yr2 z\nregress y utm_n utm_e\nregress y x price\n\
+              areg y x price, absorb(id) vce(cluster h)\n";
+    m28_run(
+        "wave2d_m36_rank_leaves_out_tiny_variances",
+        "clear all\nset obs 600\ngen id = ceil(_n / 15)\ngen t = mod(_n - 1, 15) + 1\n\
+         gen h = ceil(id / 2)\ngen g = mod(_n, 4) + 1\ngen w = 1 + mod(_n, 3)\n\
+         gen yr = 1999 + t\ngen double yr2 = yr^2\ngen double x = mod(_n * 37, 101) / 10\n\
+         gen double z = mod(_n * 53, 89) / 9\ngen double gdp = 1e10 * (5 + sin(_n) + id / 9)\n\
+         gen double gdp_m = gdp / 1e6\ngen double utm_n = 4500000 + 30 * x\n\
+         gen double utm_e = 585000 + 4 * z\ngen double stamp = 1.5e12 + 86400000 * (_n - 1)\n\
+         gen double price = 1e-6 * z\n\
+         gen double y = x + z + sin(_n * 2.3) + mod(id, 5) + .1 * t\n",
+        "capture @",
+        cases.trim_end(),
+        &["e(rank)", "e(df_m)", "e(F) < .", "round(e(F), .1)"],
+    );
+}
+
+/// `predict, cooksd` and `dfbeta()` count the terms of the model, not `e(rank)`. An exact fit has no
+/// Cook's distance.
+#[test]
+fn wave2d_m36_influence_counts_tiny_variances_live_parity() {
+    m28_run(
+        "wave2d_m36_influence_counts_tiny_variances",
+        "clear all\nset obs 60\ngen g = mod(_n, 5)\ngen double x = mod(_n * 37, 101) / 10\n\
+         gen double gdp = 1e10 * (5 + sin(_n))\ngen double twice = 2 * x\n\
+         gen yr = 1980 + mod(_n, 40)\ngen double yr2 = yr^2\ngen one = 1\n\
+         gen double y = 5 + sin(_n) + x + g + mod(_n * 29, 97) / 20\n\
+         program define zero, eclass\nmatrix V = e(V)\nmatrix V[1, 1] = J(1, 3, 0)\nmatrix V[1, 1] = J(3, 1, 0)\n\
+         ereturn repost V = V\nend\n",
+        "capture drop p\ncapture @\nscalar rc = _rc\nscalar m = .\ncapture summarize p\n\
+         if _rc == 0 scalar m = r(mean) + r(sd)",
+        "regress y gdp x^predict double p, dfbeta(x)\n\
+         regress y gdp, noconstant^predict double p, cooksd\n\
+         regress y i.g gdp x twice^predict double p, cooksd\n\
+         areg y gdp x, absorb(g)^predict double p, cooksd\n\
+         areg twice x, absorb(g)^predict double p, cooksd\n\
+         regress y one gdp x, hascons^zero^predict double p, cooksd\n\
+         regress y gdp x^zero^predict double p, cooksd\nregress y yr yr2^predict double p, cooksd",
+        &["scalar(rc)", "round(scalar(m), 1e-7)"],
+    );
+}
+
+/// `pcorr` is arithmetic on the `regress` of its list, which stays in `e()`, and says r(102) if that
+/// has an `e(rank)` below 3.
+#[test]
+fn wave2d_m36_pcorr_reads_its_regression_live_parity() {
+    m28_run(
+        "wave2d_m36_pcorr_reads_its_regression",
+        "clear all\nset obs 120\ngen t = _n\ntsset t\ngen g = mod(_n, 3)\ngen w = 1 + mod(_n, 3)\n\
+         gen double u = mod(_n * 37, 101) / 10\ngen double v = mod(_n * 53, 89) / 9\n\
+         gen double z = mod(_n * 31, 71) / 9\ngen double twice = 2 * u + 1\ngen five = 5\n\
+         gen double lagged = 2 * L.u\ngen double gu = (g == 1) * u\n\
+         gen double utm_n = 4500000 + 30 * u\ngen double utm_e = 585000 + 4 * v\n\
+         gen double stamp = 2e12 + 1e6 * u\ngen double stamp2 = 2e12 + 1e6 * v\n\
+         gen double yr = 1980 + mod(_n, 40)\ngen double yr2 = yr^2\n\
+         gen double y = u + v / 2 + z / 3 + mod(_n * 29, 97) / 20\ngen double sum = u + 2 * v\n\
+         gen double y100 = 100 * y\ngen double gdp = 1e10 * (5 + sin(_n))\n",
+        "quietly regress y t\nquietly summarize t\nmatrix A = J(1, 1, 0)\nmatrix B = A\n\
+         capture pcorr @\nscalar rc = _rc\ncapture matrix A = r(p_corr)\ncapture matrix B = r(sp_corr)\n\
+         local rows : rowfullnames A\nmata: st_numscalar(\"rows\", hash1(st_local(\"rows\")))\n\
+         matrix one = J(1, rowsof(A), 1)\nforeach m in A B {\nscalar sum`m' = 0\n\
+         forvalues i = 1/`=rowsof(A)' {\nif `m'[`i', 1] < . scalar sum`m' = sum`m' + `i' * `m'[`i', 1]\n}\n}",
+        "y u v\ny z u u v\ny ibn.g u\ny gu u i.g#c.u v\ny lagged L.u v\ny gdp gdp u v\ny100 gdp u v\ny y v\ny twice u v z\n\
+         y u v five\ny u twice\nfive u v\nsum u v\ny utm_n utm_e\ny stamp stamp2 z\ny yr yr2\n\
+         y yr yr2 z\ny u v [aw=w]\ny u v [fw=w]\ny u v [pw=w]\ny u v [fw=w/2]\ny u v [aw=2-w]\n\
+         y u v z if z > 3 in 5/80 [aw=w]\ny u v if t < 4\ny u v if t < 1\ny u v ,\n\
+         y u\ny u nosuch\ny u-z",
+        &[
+            "scalar(rc)",
+            "scalar(rows)",
+            "round(scalar(sumA), 1e-6)",
+            "round(scalar(sumB), 1e-6)",
+            "r(N)",
+            "r(df)",
+            "e(rank)",
+            "e(N)",
+            "round(e(rss), 1e-4)",
+            "\"`e(cmd)'\" == \"regress\"",
+        ],
+    );
+}
+
+const M37_DATA: &str = "clear all\nset obs 60\ngen g = mod(_n, 5) + 1\ngen h = ceil(_n / 6)\n\
+    gen w = 1 + mod(_n, 3)\ngen one = 1\ngen double x = mod(_n * 37, 101) / 10\n\
+    gen double z = mod(_n * 53, 89) / 9\ngen double e = mod(_n * 29, 97) / 48 - 1\n\
+    gen double yr = 1980 + mod(_n, 40)\ngen double yr2 = yr^2\ngen double big = 1e5 + z\n\
+    gen double exact = 3 + 2 * x - z\ngen double low = exact + 6e-7 * e\n\
+    gen double over = exact + 2e-6 * e\ngen double low_g = 40 * g + low\n\
+    gen double tiny = 1e-14 * (exact + 4 * e)\ngen flat = 5\ngen flat_g = 7 * g\n\
+    gen double high = 1e7 + low\nquietly regress e x z\npredict double edge, residuals\n\
+    scalar rss = e(rss)\nquietly regress exact x z\n\
+    replace edge = exact + sqrt(9.97e-15 * e(mss) / rss) * edge\n";
+
+/// Up to 1e-14 of the total sum of squares, `regress` and `areg` take residuals for rounding and
+/// post zeros without an `e(ll)`. A robust `e(V)` stays, and so do the residuals with clusters of
+/// another variable than the absorbed one. A tiny outcome is as good as any.
+#[test]
+fn wave2d_m37_exact_fits_post_zeros_live_parity() {
+    let robust = [
+        "regress @ x z, vce(robust)",
+        "regress @ x z, vce(cluster h)",
+        "regress @ x z, vce(hc3)",
+        "regress @ x z [pw=w]",
+        "regress @ x z, noconstant tsscons robust",
+        "areg @ x z, absorb(g) vce(robust)",
+        "areg @ x z [pw=w], absorb(g)",
+        "areg @ x z, absorb(g) vce(cluster g)",
+        "areg @ x z, absorb(g) vce(cluster h)",
+    ];
+    let plain = [
+        "regress @ x z",
+        "regress @ x z, noconstant",
+        "regress @ one x z, hascons",
+        "regress @ x z, mse1",
+        "regress @ x z [fw=w]",
+        "regress @ x z [aw=w], beta",
+        "regress @ x z [iw=w]",
+        "regress @ i.g x z",
+        "areg @ x z, absorb(g)",
+        "areg @ x z [aw=w], absorb(g)",
+        "areg @ x z [fw=w] if z > 1, absorb(h)",
+    ];
+    let mut cases = String::new();
+    for y in ["low", "over", "low_g", "exact", "tiny", "flat", "flat_g"] {
+        let noisy = y.starts_with("low") || y == "over";
+        for model in plain.iter().chain(robust.iter().filter(|_| noisy)) {
+            cases += &model.replace('@', y);
+            cases.push('\n');
+        }
+    }
+    // Just above the limit, and fits without a degree of freedom left.
+    cases += "regress edge x z\nregress edge x z, robust\nareg exact x in 1/6, absorb(g)\n\
+        areg low_g in 1/5, absorb(g)\nareg exact x [aw=w] in 1/6, absorb(g)\n\
+        areg exact x in 1/6, absorb(g) vce(robust)\nareg exact x in 1/7, absorb(g)\n\
+        regress low x z in 1/3\nregress exact x i.g in 1/6\n";
+    m28_run(
+        "wave2d_m37_exact_fits_post_zeros",
+        M37_DATA,
+        "capture @\nmatrix V = e(V)",
+        cases.trim_end(),
+        &[
+            "(e(rss) == 0) + 2 * (e(rmse) == 0) + 4 * (trace(V) == 0) + 8 * (e(rank) > 0) \
+             + 16 * (e(F) < .) + 32 * (e(ll) < .) + 64 * (e(ll_0) < .) + 128 * (e(mss) > 0) \
+             + 256 * (e(F_absorb) < .)",
+            "round(e(r2), 1e-9)",
+            "round(e(r2_a), 1e-9)",
+        ],
+    );
+}
+
+/// `predict` after an exact fit: the leverage comes from the fit, whatever happened to the data
+/// since, and studentized residuals are zero.
+#[test]
+fn wave2d_m37_exact_fits_predict_live_parity() {
+    let mut cases = String::new();
+    for model in [
+        "regress low x z",
+        "regress low yr yr2 x z",
+        "regress exact yr yr2 x z",
+        "regress low x big if h > 1",
+        "regress exact x big",
+        "regress low x z [aw=w]^drop w",
+        "regress exact x z [aw=w]^replace w = 4 - w",
+        "regress low x z^keep in 1/30",
+        "regress exact x z^replace x = x + e in 1/9",
+        "regress low x z^estimates store A^regress x z^estimates restore A",
+        "regress low x z in 1/4",
+        "regress low x z in 1/5",
+        "regress tiny x z",
+        "areg low_g x z, absorb(g)",
+        "areg low_g yr yr2 x [aw=w], absorb(g)^drop g w",
+        "areg exact x z, absorb(g)",
+    ] {
+        cases += &format!("{model}^predict double p, hat\n");
+    }
+    for stat in "leverage stdp stdr stdf rstandard rstudent cooksd dfits welsch covratio".split(' ')
+    {
+        for model in [
+            "regress low x z",
+            "regress low x z if h > 1, noconstant",
+            "regress over x z",
+            "regress high x z",
+            "areg low_g x z, absorb(g)",
+        ] {
+            cases += &format!("{model}^predict double p, {stat}\n");
+        }
+    }
+    m28_run(
+        "wave2d_m37_exact_fits_predict",
+        M37_DATA,
+        "preserve\ncapture @\nscalar rc = _rc\nscalar m = .\nscalar n = .\n\
+         capture summarize p\nif _rc == 0 scalar n = r(N)\n\
+         if _rc == 0 scalar m = r(mean) + r(max)\nlocal posted : e(matrices)\nrestore",
+        cases.trim_end(),
+        &[
+            "scalar(rc)",
+            "scalar(n)",
+            "round(scalar(m), 1e-6)",
+            "wordcount(\"`posted'\")",
+        ],
+    );
+}
+
+const M38_DATA: &str = "clear all\nset obs 120\ngen id = ceil(_n / 5)\ngen state = ceil(id / 3)\n\
+    gen year = 2000 + _n - (id - 1) * 5\ngen birth = 1950 + mod(id * 17, 31)\n\
+    gen age = year - birth\ngen school = 10 + mod(id, 7)\ngen exper = age - school\n\
+    gen w = 1 + mod(id, 3)\ngen f = 1 + mod(_n, 2)\ngen u = mod(_n * 37, 121)\n\
+    gen double x = mod(_n * 37, 101) / 25 - 2\ngen double z = mod(_n * 53, 89) / 9\n\
+    gen double big = 1000 * id + x\ngen double both = 3 * x + id\ngen double third = x / 3 + id / 7\n\
+    gen float rough = x + id / 10\ngen double e = mod(_n * 29, 97) / 48 - 1\n\
+    gen double y = x / 2 + z / 9 + e + id / 10\ngen double k = mod(_n * 11, 7)\n\
+    gen double exact = 3 + 2 * x - z\ngen double near = exact + 1e-9 * (e + 0.001)\ngen double exact_id = exact + id\ngen double xz = x + z\n\
+    gen double gdp = x * 3e9\ngen double low = y / 100\ngen double high = y * 100\n\
+    gen double far = 1e8 + x\ngen double off = 1e8 + z\ngen double left = 2 * far - 2 * off + 1e-7 * e\n\
+    quietly xtset id year\n";
+
+/// Regressors that are equal within the groups, up to a multiple: with clusters of another variable
+/// the last bits of a QR decomposition choose the one that stays, whatever its place in the list.
+#[test]
+fn wave2d_m38_ties_within_groups_live_parity() {
+    let lists = [
+        "year age",
+        "age year",
+        "exper year age",
+        "age x school year z",
+        "x big both",
+        "both z big x",
+        "rough x big z",
+        "i.year age",
+        "c.x##c.year c.x#c.age age",
+        "year age x if year > 2001",
+    ];
+    let mut cases = String::new();
+    for list in lists {
+        let (terms, rows) = list.split_once(" if ").map_or((list, ""), |(t, r)| (t, r));
+        let rows = if rows.is_empty() {
+            String::new()
+        } else {
+            format!(" if {rows}")
+        };
+        for weight in ["", " [aw=w]"] {
+            cases += &format!("xtreg y {terms}{rows}{weight}, fe vce(cluster state)\n");
+        }
+        for weight in ["", " [aw=f]", " [pw=w]", " [fw=w]"] {
+            cases += &format!("areg y {terms}{rows}{weight}, absorb(id) vce(cluster state)\n");
+        }
+        cases += &format!("sort u^xtreg y {terms}{rows}, fe vce(cluster state)\n");
+        cases += &format!("sort u^areg y {terms}{rows}, absorb(id) vce(cluster state)\n");
+    }
+    m28_run(
+        "wave2d_m38_ties_within_groups",
+        M38_DATA,
+        "sort id year\ncapture @\nmatrix b = e(b)\nscalar kept = 0\n\
+         forvalues i = 1/`=colsof(b)' {\nscalar kept = 2 * kept + (b[1, `i'] != 0)\n}",
+        cases.trim_end(),
+        &["scalar(kept)", "round(e(rss), 1e-6)"],
+    );
+}
+
+/// After ordinary least squares `test` goes by `(X'WX)^-1`: the units of the outcome do not matter,
+/// and an exact fit has restrictions but no `F`. After anything else it goes by `e(V)`.
+#[test]
+fn wave2d_m38_test_variance_limit_live_parity() {
+    let tests = ["test gdp = 0", "testparm gdp z"];
+    let mut cases = String::new();
+    for y in ["low", "high"] {
+        for fit in [
+            "regress @ gdp z [aw=w]",
+            "regress @ gdp z, mse1",
+            "regress @ gdp z, robust",
+            "areg @ gdp z, absorb(id)",
+            "areg @ gdp z, absorb(id) vce(cluster id)",
+            "xtreg @ gdp z, fe",
+            "xtreg @ gdp z, re",
+            "prais @ gdp z",
+        ] {
+            for test in tests {
+                cases += &format!("{}^{test}\n", fit.replace('@', y));
+            }
+        }
+        for change in [
+            "matrix V = e(V)^change repost V = V",
+            "matrix b = 2 * e(b)^change repost b = b",
+            "matrix b = e(b)^matrix V = e(V)^change post b V",
+            "estimates store A^regress y x^estimates restore A",
+        ] {
+            cases += &format!("regress {y} gdp z^{change}^test gdp z\n");
+        }
+        let post = "matrix b = e(b)^matrix V = e(V)^change post b V, noclear";
+        for fit in [
+            "regress @ gdp z",
+            "areg @ gdp z, absorb(id)",
+            "xtreg @ gdp z, fe",
+            "rreg @ gdp z",
+        ] {
+            cases += &format!(
+                "{0}^test gdp z\n{0}^{post}^test gdp z\n",
+                fit.replace('@', y)
+            );
+        }
+        cases += &format!("bootstrap, reps(5) seed(1): rreg {y} gdp z^test gdp z\n");
+        cases += &format!("jackknife: anova {y} c.gdp c.z k^test gdp\n");
+    }
+    cases += "anova y c.gdp c.z k^test gdp\n";
+    cases += "anova exact c.x c.z k^test x\nanova exact c.x c.z k^test x = z\n";
+    for fit in [
+        "regress exact x z xz",
+        "regress exact x z i.k",
+        "regress exact x z [aw=w]",
+        "regress exact x z xz, robust",
+        "regress exact x z, mse1",
+        "areg exact_id x z xz, absorb(id)",
+        "xtreg exact_id x z xz, fe",
+        "xtreg exact_id x z, fe vce(cluster state)",
+        "regress y x z in 1/3",
+        "regress exact x z^matrix V = e(V)^change repost V = V",
+        "regress exact x z^matrix b = 2 * e(b)^change repost b = b",
+        "regress exact x z^estimates store A^regress y x^estimates restore A",
+    ] {
+        for test in ["test (x = 0) (z = 0) (x = z)", "test _cons"] {
+            cases += &format!("{fit}^{test}\n");
+        }
+    }
+    m28_run(
+        "wave2d_m38_test_variance_limit",
+        &format!("{M38_DATA}program change, eclass\nereturn `0'\nend\n"),
+        "mata: st_rclear()\ncapture @",
+        cases.trim_end(),
+        &[
+            "r(df)",
+            "r(drop) + 2 * (r(dropped_1) < .) * r(dropped_1) + 16 * (r(dropped_2) < .) * r(dropped_2)",
+            "round(r(F), 1e-6)",
+            "round(r(chi2), 1e-6)",
+        ],
+    );
+}
+
+/// Studentized residuals after an exact fit whose terms cancel, and `predict` once `e(V)` is
+/// replaced: the leverage is zero then.
+#[test]
+fn wave2d_m38_exact_fit_residuals_live_parity() {
+    let mut cases = String::new();
+    for fit in [
+        "regress left far off",
+        "regress left far off [aw=w]",
+        "regress near x z^matrix V = e(V)^change repost V = V",
+    ] {
+        for stat in ["rstudent", "dfits", "welsch", "stdp", "cooksd"] {
+            cases += &format!("{fit}^predict double p, {stat}\n");
+        }
+    }
+    cases += "regress near x z^predict double p, hat\n";
+    cases += "regress near x z^matrix V = e(V)^change repost V = V^predict double p, hat\n";
+    cases += "xtreg near x z, fe^matrix b = e(b)^matrix V = e(V)^change post b V, noclear^xtreg\n";
+    m28_run(
+        "wave2d_m38_exact_fit_residuals",
+        &format!("{M38_DATA}program change, eclass\nereturn `0'\nend\n"),
+        "capture drop p\ncapture @\nscalar rc = _rc\nscalar n = .\nscalar m = .\n\
+         capture summarize p\nif _rc == 0 scalar n = r(N)\nif _rc == 0 scalar m = r(mean)",
+        cases.trim_end(),
+        &[
+            "scalar(rc)",
+            "scalar(n)",
+            "round(scalar(m), 1e-6)",
+            "strpos(\"`: e(macros)'\", \"posted\")",
+        ],
+    );
+}
+
+/// Every bit of `hqrdp()` with one pinned column, whose arithmetic changes with the number of rows
+/// and with the place of a column.
+#[test]
+fn wave2d_m38_one_pinned_column_live_parity() {
+    let setup = "clear all\nmata:\nreal scalar bits(real matrix X)\n{\n\
+        real matrix unit\nunit = 2 :^ (floor(ln(abs(X) + (X :== 0)) / ln(2)) :- 52)\n\
+        return(sum(mod(abs(X) :/ unit, 65536) :* (mod(1::rows(X), 97) * (1..cols(X)))))\n}\n\
+        void pinned(real scalar n, real scalar k, real scalar constant)\n{\n\
+        real matrix X, H, tau, R\nreal rowvector p\n\
+        X = 3 :+ mod((1::n) * (7919 :* (1..k)) :+ (1::n):^2 * (104729 :+ 31 :* (1..k)), 1048573) :/ 99991\n\
+        X[., 2] = (constant == 1 ? J(n, 1, 1) : X[., 2] / 10^constant)\np = J(1, k, 0)\np[2] = 1\nH = tau = R = .\n\
+        hqrdp(X, H, tau, R, p)\nst_numscalar(\"r\", bits(R))\nst_numscalar(\"h\", bits(H))\n\
+        st_numscalar(\"tau\", bits(tau))\nst_numscalar(\"p\", p * (10 :^ (0::k-1)))\n}\nend\n";
+    let mut cases = String::new();
+    for rows in [1, 2, 9, 20, 21, 64, 65, 200] {
+        for cols in [2, 5, 8] {
+            for constant in [0, 1] {
+                cases += &format!("mata: pinned({rows}, {cols}, {constant})\n");
+            }
+        }
+    }
+    // The squares of these are too small for a plain dot product, or just large enough.
+    cases += "mata: pinned(200, 3, 156)\nmata: pinned(200, 3, 148)\nmata: pinned(200, 3, 146)\n";
+    m28_run(
+        "wave2d_m38_one_pinned_column",
+        setup,
+        "capture @",
+        cases.trim_end(),
+        &["scalar(r)", "scalar(h) + scalar(tau)", "scalar(p)"],
+    );
 }

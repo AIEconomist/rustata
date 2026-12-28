@@ -13,7 +13,7 @@ use std::collections::{BTreeMap, HashMap};
 use statrs::distribution::{ContinuousCDF, FisherSnedecor};
 
 use fixreg_core::Session as FrSession;
-use fixreg_core::api::{AbsorbTerm, DofOptions, Family, Layout, Prep, Spec, Vce};
+use fixreg_core::api::{AbsorbTerm, DofOptions, EstResult, Family, Layout, Prep, Spec, Vce};
 
 use crate::commands::{extract_if_in, parse_options, split_options};
 use crate::dataset::FxBuildHasher;
@@ -27,12 +27,19 @@ use crate::estimation::fixreg_bridge::{
     with_interrupt_rollback,
 };
 use crate::estimation::gram::{
-    invert_gram_or_tsqr, pooled_centered_rss_share, screen_collinear_sequential,
+    LargestFirst, invert_gram_or_tsqr, pooled_centered_rss_share, screen_collinear_sequential,
+    sweep_largest_first,
 };
-use crate::estimation::result::{AregSampleSignature, EstimationResult, PredictionLink};
+use crate::estimation::ml_common::{screen_class, sym_invsym_pivoted};
+use crate::estimation::ols_direct::is_exact_fit;
+use crate::estimation::result::{
+    AregSampleSignature, EstimationResult, PredictionLink, UNSCALED_INVERSE,
+};
 use crate::estimation::sample::{
     SampleRoleSpec, WeightKind, build_estimation_sample, extract_weight_clause,
 };
+use crate::estimation::xtreg::{choose_among_ties, eigenvalue_rank};
+use crate::parallel::for_each_task;
 use crate::session::{
     MatrixCell, SessionError, StataMatrix, StataMissing, StataScalar, StataSession,
 };
@@ -333,10 +340,6 @@ fn exec_areg_inner(session: &mut StataSession, rest: &str) -> Result<(), Session
         .filter(|&j| fr_res.status[j] == 0)
         .collect();
     let kept_cols = |kept: &[usize]| -> Vec<&[f64]> { kept.iter().map(|&j| cols[j + 1]).collect() };
-    let mut v_mb = (!is_ols)
-        .then(|| modelbased(&kept_cols(&kept)))
-        .transpose()?;
-
     // The solver compares what the groups leave of a column with the column's raw sum of squares,
     // so a level or group means that dwarf the variation within the groups look like collinearity.
     // Whether that can matter shows in the inverse cross-products of the first fit.
@@ -349,54 +352,98 @@ fn exec_areg_inner(session: &mut StataSession, rest: &str) -> Result<(), Session
     };
     let floor = SWEEP_FLOOR / to_n;
     let w_scale = if normalize_w { to_n } else { 1.0 };
-    let doubtful = |v_fr: &[f64], width: usize| {
+    let w_sum = weights.map_or(n_kept as f64, |w| w.iter().sum());
+    let doubtful = |v_fr: &[f64], v_mb: Option<&Vec<f64>>, width: usize| {
         let mse = fr_res.scalar("rmse").unwrap_or(0.0).powi(2);
-        kept.iter().enumerate().any(|(a, &j)| {
-            let inverse = match &v_mb {
-                Some(v) => v[a * (kept.len() + 1) + a],
-                None => v_fr[j * width + j] / mse,
-            };
-            let raw_ss: f64 = match weights {
-                None => cols[j + 1].iter().map(|x| x * x).sum(),
-                Some(w) => (cols[j + 1].iter().zip(w)).map(|(x, w)| w * x * x).sum(),
-            };
-            let clear = 1.0 / inverse > w_scale * (2e-8 * raw_ss).max(floor);
-            !clear
-        })
+        let raw_ss: Vec<f64> = (kept_cols(&kept).into_iter())
+            .map(|col| match weights {
+                None => col.iter().map(|x| x * x).sum(),
+                Some(w) => (col.iter().zip(w)).map(|(x, w)| w * x * x).sum(),
+            })
+            .collect();
+        let least = if clusters_other_var {
+            floor.max(10.0 * SWEEP_SHARE * raw_ss.iter().copied().fold(w_sum, f64::max))
+        } else {
+            floor
+        };
+        w_sum <= least
+            || kept.iter().enumerate().any(|(a, &j)| {
+                let inverse = match v_mb {
+                    Some(v) => v[a * (kept.len() + 1) + a],
+                    None => v_fr[j * width + j] / mse,
+                };
+                let clear = 1.0 / inverse > w_scale * (2e-8 * raw_ss[a]).max(least);
+                !clear
+            })
     };
     let first_v = fr_res
         .matrix("V")
         .ok_or_else(|| SessionError::runtime(198, "fixreg-core missing e(V)"))?;
     // The means that the second fit takes out of the columns, by position in `kept`, and out of `y`.
     let mut taken_out: Option<(Vec<f64>, f64)> = None;
-    if y_is_level
-        || fr_res.status.contains(&STATUS_ABSORBED)
-        || doubtful(&first_v.data, active_x_full_indices.len() + 1)
-    {
-        let within: Vec<Within> = (cols[1..].iter())
-            .map(|col| within_groups(col, weights, &group_ids, n_groups))
-            .collect();
+    // Set if the second fit is one on a basis of the columns.
+    let mut basis: Option<LargestFirst> = None;
+    let mut order: Vec<usize> = (0..active_x_full_indices.len()).collect();
+    order.sort_by_key(|&j| screen_class(&expanded.spec.columns[active_x_full_indices[j]]));
+    // The solver goes by the list, and Stata by `order` or by size.
+    let other_pick = kept.len() < order.len() && (clusters_other_var || !order.is_sorted());
+    let again = y_is_level || other_pick || fr_res.status.contains(&STATUS_ABSORBED);
+    // Black-box Stata 19.5: clusters of another variable keep the residuals of an exact fit.
+    let total_ss = within_y.total_ss * to_n;
+    let is_exact = |fit: &EstResult| {
+        !clusters_other_var
+            && fit
+                .scalar("rss")
+                .is_some_and(|rss| is_exact_fit(rss, total_ss))
+    };
+    let mut v_mb = ((!is_ols || is_exact(&fr_res)) && !again)
+        .then(|| modelbased(&kept_cols(&kept)))
+        .transpose()?;
+    if again || doubtful(&first_v.data, v_mb.as_ref(), order.len() + 1) {
+        let mut within: Vec<_> = cols[1..].iter().map(|col| (col, None)).collect();
+        for_each_task(threads, within.iter_mut().collect(), |(col, found)| {
+            *found = Some(within_groups(col, weights, &group_ids, n_groups));
+        });
+        let mut within: Vec<Within> = within.into_iter().filter_map(|(_, found)| found).collect();
         let screened = areg_kept_slopes(
             &cols[1..],
             &within,
+            order,
             weights,
+            w_sum,
             floor,
-            clusters_other_var,
+            clusters_other_var.then_some((&group_ids, n_groups, normalize_w)),
             threads,
             &cancel,
         )?;
-        if y_is_level || screened != kept {
-            kept = screened;
+        basis = screened.1;
+        if y_is_level || basis.is_some() || screened.0 != kept {
+            kept = screened.0;
+            let fitted = basis.as_ref().map_or(&kept, |basis| &basis.order);
+            let mut devs: Vec<Vec<f64>> = (fitted.iter())
+                .map(|&j| std::mem::take(&mut within[j].dev))
+                .collect();
+            if let Some(basis) = &basis {
+                basis.to_basis(&mut devs);
+            }
             let mut within_cols: Vec<&[f64]> =
                 vec![if y_is_level { &within_y.dev } else { cols[0] }];
-            within_cols.extend(kept.iter().map(|&j| within[j].dev.as_slice()));
+            within_cols.extend(devs.iter().map(Vec::as_slice));
             fr_res = fit(&within_cols)?;
-            if !is_ols {
-                v_mb = Some(modelbased(&within_cols[1..])?);
+            if !is_ols || is_exact(&fr_res) {
+                let mut v = modelbased(&within_cols[1..])?;
+                if let Some(basis) = &basis {
+                    basis.undo_covariance(&mut v);
+                }
+                v_mb = Some(v);
             }
             let y_mean = if y_is_level { within_y.mean } else { 0.0 };
             taken_out = Some((kept.iter().map(|&j| within[j].mean).collect(), y_mean));
         }
+    }
+    let exact = is_exact(&fr_res);
+    if (!is_ols || exact) && v_mb.is_none() {
+        v_mb = Some(modelbased(&kept_cols(&kept))?);
     }
 
     // Map `fixreg-core`'s kept indices back to original dataset rows (no drops for `areg`,
@@ -409,12 +456,20 @@ fn exec_areg_inner(session: &mut StataSession, rest: &str) -> Result<(), Session
         .collect();
     let solver_map = sample.project_solver_drops(&dropped_kept)?;
 
-    let b_mat = fr_res
+    let mut b_fit = fr_res
         .matrix("b")
-        .ok_or_else(|| SessionError::runtime(198, "fixreg-core missing e(b)"))?;
-    let v_mat = fr_res
+        .ok_or_else(|| SessionError::runtime(198, "fixreg-core missing e(b)"))?
+        .data
+        .clone();
+    let mut v_fit = fr_res
         .matrix("V")
-        .ok_or_else(|| SessionError::runtime(198, "fixreg-core missing e(V)"))?;
+        .ok_or_else(|| SessionError::runtime(198, "fixreg-core missing e(V)"))?
+        .data
+        .clone();
+    if let Some(basis) = &basis {
+        basis.undo(&mut b_fit, 1);
+        basis.undo_covariance(&mut v_fit);
+    }
 
     let kept_full: Vec<usize> = kept.iter().map(|&j| active_x_full_indices[j]).collect();
     let fitted = if taken_out.is_some() {
@@ -432,8 +487,8 @@ fn exec_areg_inner(session: &mut StataSession, rest: &str) -> Result<(), Session
         fitted,
         Some(cons_full_idx),
         &fr_res.status,
-        &b_mat.data,
-        &v_mat.data,
+        &b_fit,
+        &v_fit,
     )?;
     let n_cols = expanded.spec.n_cols();
     if let Some((x_means, y_mean)) = &taken_out {
@@ -524,25 +579,38 @@ fn exec_areg_inner(session: &mut StataSession, rest: &str) -> Result<(), Session
     let fr_df_a = fr_res.scalar("df_a").unwrap_or(1.0);
     let areg_df_a = (fr_df_a - 1.0).max(0.0);
     let model_df_m = fr_res.scalar("df_m").unwrap_or(0.0);
+    let slopes: Vec<usize> = (0..n_cols)
+        .filter(|&j| j != cons_full_idx && !expanded.spec.columns[j].is_omitted)
+        .collect();
+    let k = slopes.len();
+    // Black-box Stata 19.5: with a robust VCE, a coefficient counts for the test of all slopes only if
+    // the others leave more than 1e-9 of its variance, and more than 1e-19. Of nearly collinear
+    // regressors some do not, nor does GDP in dollars, and then there is no e(F).
+    let block: Vec<f64> = (0..k * k)
+        .map(|at| v_full[slopes[at / k] * n_cols + slopes[at % k]])
+        .collect();
+    let tested = if is_ols {
+        k
+    } else {
+        sym_invsym_pivoted(&block, k).1
+    };
     // Black-box Stata 19.5: with a cluster VCE, e(df_m) is the rank of the slopes' block of
     // e(V), which the cluster count caps at G - 1 (2 slopes, 2 clusters -> 1).
-    let df_m = if matches!(effective_vce, AregVce::Cluster(_)) {
-        let slopes: Vec<usize> = (0..n_cols)
-            .filter(|&j| j != cons_full_idx && !expanded.spec.columns[j].is_omitted)
-            .collect();
-        let k = slopes.len();
-        let mut block = vec![0.0; k * k];
-        for (a, &ja) in slopes.iter().enumerate() {
-            for (b, &jb) in slopes.iter().enumerate() {
-                block[a * k + b] = v_full[ja * n_cols + jb];
-            }
-        }
+    let df_m = if tested < k {
+        model_df_m.min(tested as f64)
+    } else if matches!(effective_vce, AregVce::Cluster(_)) {
+        // The rank is the same on the basis, and rounding cannot hide it there.
+        let on_basis = fr_res.matrix("V").filter(|_| basis.is_some());
+        let block = on_basis.map_or(block, |v| {
+            let cells = (0..k * k).map(|at| v.data[at / k * (k + 1) + at % k]);
+            cells.collect()
+        });
         model_df_m.min(scale_invariant_rank_row_major(&block, k) as f64)
     } else {
         model_df_m
     };
     let df_r = fr_res.scalar("df_r").unwrap_or(0.0);
-    let rss = fr_res.scalar("rss").unwrap_or(0.0);
+    let mut rss = fr_res.scalar("rss").unwrap_or(0.0);
     let mut mss = fr_res.scalar("mss").unwrap_or(0.0);
     let mut r2 = fr_res.scalar("r2").unwrap_or(f64::NAN);
     let mut r2_a = fr_res.scalar("r2_a").unwrap_or(f64::NAN);
@@ -553,14 +621,29 @@ fn exec_areg_inner(session: &mut StataSession, rest: &str) -> Result<(), Session
         r2_a = 1.0 - (1.0 - r2_a) * within_share;
         mss = (mss + rss) / within_share - rss;
     }
+    if exact {
+        (mss, rss) = (mss + rss, 0.0);
+        if mss > 0.0 {
+            r2 = 1.0;
+            // A saturated fit has none.
+            let has_df = fr_n - 1.0 - areg_df_a - model_df_m > 0.0;
+            r2_a = if has_df { 1.0 } else { f64::NAN };
+        }
+        if is_ols {
+            v_full.fill(0.0);
+        }
+    }
     // Black-box Stata 19.5: clusters of the absorbed variable (by name) make e(rmse) use e(df_m).
     let clusters_absorbed = matches!(&effective_vce, AregVce::Cluster(c) if *c == absvar);
     let rmse = if clusters_absorbed {
         (rss / (fr_n - 1.0 - areg_df_a - df_m)).sqrt()
     } else {
-        fr_res.scalar("rmse").unwrap_or(0.0)
+        fr_res.scalar("rmse").filter(|_| !exact).unwrap_or(0.0)
     };
-    let f_stat = fr_res.scalar("F").unwrap_or(f64::NAN);
+    let f_stat = match fr_res.scalar("F") {
+        Some(f) if tested == k && !(exact && is_ols) => f,
+        _ => f64::NAN,
+    };
     // Under analytic weights Stata's Gaussian log likelihoods carry the Jacobian of the
     // normalised weights: `+ 0.5 * sum(ln(w_i * N / sum(w)))`.
     let aweight_ll_shift = match (sample.weight_kind(), sample.weights()) {
@@ -573,7 +656,12 @@ fn exec_areg_inner(session: &mut StataSession, rest: &str) -> Result<(), Session
     };
     let ll = fr_res.scalar("ll").unwrap_or(f64::NAN) + aweight_ll_shift;
     let ll_0 = fr_res.scalar("ll_0").unwrap_or(f64::NAN) + aweight_ll_shift;
-    let v_rank = scale_invariant_rank_row_major(&v_full, expanded.spec.n_cols());
+    // Black-box Stata 19.5: clusters of another variable count eigenvalues, as in `xtreg, fe`.
+    let v_rank = if clusters_other_var {
+        eigenvalue_rank(&v_full, n_cols, 1e-9)
+    } else {
+        sym_invsym_pivoted(&v_full, n_cols).1
+    };
 
     let mut scalars = BTreeMap::new();
     scalars.insert("N".to_string(), StataScalar::from_f64(fr_n));
@@ -587,7 +675,7 @@ fn exec_areg_inner(session: &mut StataSession, rest: &str) -> Result<(), Session
     scalars.insert("rmse".to_string(), to_stata_scalar(rmse));
     scalars.insert("rss".to_string(), to_stata_scalar(rss));
     scalars.insert("mss".to_string(), to_stata_scalar(mss));
-    if ll.is_finite() {
+    if ll.is_finite() && !exact {
         scalars.insert("ll".to_string(), StataScalar::from_f64(ll));
     }
     if ll_0.is_finite() {
@@ -687,7 +775,12 @@ fn exec_areg_inner(session: &mut StataSession, rest: &str) -> Result<(), Session
 
     let stripes = expanded.spec.stripes();
     let mut extra_matrices = BTreeMap::new();
-    if let Some(v) = v_mb {
+    if let Some(v) = v_mb.filter(|_| exact || !is_ols) {
+        let name = if is_ols {
+            UNSCALED_INVERSE
+        } else {
+            "V_modelbased"
+        };
         let mut values = vec![MatrixCell::Finite(0.0); n_cols * n_cols];
         let width = kept.len() + 1;
         let full = |a: usize| kept_full.get(a).copied().unwrap_or(cons_full_idx);
@@ -695,7 +788,7 @@ fn exec_areg_inner(session: &mut StataSession, rest: &str) -> Result<(), Session
             values[full(at / width) * n_cols + full(at % width)] = MatrixCell::Finite(v);
         }
         extra_matrices.insert(
-            "V_modelbased".to_string(),
+            name.to_string(),
             StataMatrix {
                 rows: n_cols,
                 cols: n_cols,
@@ -744,6 +837,8 @@ fn ftail(df1: f64, df2: f64, f: f64) -> f64 {
 
 /// Below this sum of squares, Stata's sweep sees nothing.
 const SWEEP_FLOOR: f64 = 1e-19;
+/// The share of the largest sum of squares at which `areg` with clusters of another variable stops.
+const SWEEP_SHARE: f64 = 1e-20;
 /// A share of the raw sum of squares that rounding alone can leave within the groups.
 const ROUNDING: f64 = 1e-30;
 /// `fixreg-core`'s status of a column that it takes for a combination of the absorbed groups.
@@ -801,38 +896,89 @@ fn within_groups(
     }
 }
 
-/// The regressors that `areg` keeps. Black-box Stata 19.5: it omits one when at most 1e-8 of its
-/// variation within the groups is left after the earlier ones, whatever its level and group means.
-/// With clusters of another variable it tests the raw columns beside `_cons` instead, and omits
-/// one when at most 1e-9 of its sum of squares is left.
+/// The regressors that `areg` keeps, tested in the given `order`. Black-box Stata 19.5: it omits one
+/// when at most 1e-8 of its variation within the groups is left after the earlier ones, whatever its
+/// level and group means.
+///
+/// With clusters of another variable it tests twice. First it looks at the raw columns beside
+/// `_cons`, and omits one when at most 1e-9 of its sum of squares is left. Then it sweeps the
+/// deviations from the group means, the largest first, until at most [`SWEEP_SHARE`] of the largest
+/// sum of squares is left, with that of the constant (`w_sum`) among them. So regressors stay that
+/// hardly differ within the groups. Of regressors that are equal within the groups
+/// [`choose_among_ties`] takes one. It gets the groups, `clusters`.
+///
+/// The second result is a basis for the solver, if the regressors themselves are too nearly collinear
+/// for it.
+#[allow(clippy::too_many_arguments)]
 fn areg_kept_slopes(
     xs: &[&[f64]],
     within: &[Within],
+    order: Vec<usize>,
     weights: Option<&[f64]>,
+    w_sum: f64,
     floor: f64,
-    clusters_other_var: bool,
+    clusters: Option<(&[usize], usize, bool)>,
     threads: usize,
     cancel: &crate::session::CancelToken,
-) -> Result<Vec<usize>, SessionError> {
+) -> Result<(Vec<usize>, Option<LargestFirst>), SessionError> {
+    let clusters_other_var = clusters.is_some();
     let n = xs.first().map_or(0, |x| x.len());
-    let screen = |slots: &[usize], cols: &[&[f64]], constant: bool, tol: f64| {
+    let screen = |slots: Vec<usize>, cols: &[&[f64]], constant: bool, tol: f64| {
         screen_collinear_sequential(
             cols, n, None, weights, constant, false, tol, threads, cancel,
         )
-        .map(|screened| -> Vec<usize> { screened.kept_slots.iter().map(|&a| slots[a]).collect() })
+        .map(|screened| {
+            let mut kept: Vec<usize> = screened.kept_slots.iter().map(|&a| slots[a]).collect();
+            kept.sort_unstable();
+            kept
+        })
     };
-    let mut kept: Vec<usize> = (0..xs.len()).collect();
+    let devs = |slots: &[usize]| -> Vec<&[f64]> {
+        slots.iter().map(|&j| within[j].dev.as_slice()).collect()
+    };
+    let (mut kept, mut largest) = (order, w_sum);
     if clusters_other_var {
-        kept = screen(&kept, xs, true, 1e-9)?;
+        kept.retain(|&j| within[j].total_ss > floor);
+        let raw: Vec<&[f64]> = kept.iter().map(|&j| xs[j]).collect();
+        kept = screen(kept, &raw, true, 1e-9)?;
+        largest = kept.iter().map(|&j| within[j].ss).fold(w_sum, f64::max);
     }
-    kept.retain(|&j| within[j].ss > (ROUNDING * within[j].raw_ss).max(floor));
-    let devs: Vec<&[f64]> = kept.iter().map(|&j| within[j].dev.as_slice()).collect();
-    screen(
-        &kept,
-        &devs,
-        false,
-        if clusters_other_var { 1e-9 } else { 1e-8 },
-    )
+    let before = kept.clone();
+    let least = if clusters_other_var {
+        SWEEP_SHARE * largest
+    } else {
+        floor
+    };
+    kept.retain(|&j| within[j].ss > (ROUNDING * within[j].raw_ss).max(least));
+    if !clusters_other_var {
+        let cols = devs(&kept);
+        kept = screen(kept, &cols, false, 1e-8)?;
+    }
+
+    let share = if clusters_other_var { SWEEP_SHARE } else { 0.0 };
+    let mut basis = sweep_largest_first(&devs(&kept), weights, w_sum, share, threads, cancel)?;
+    if let Some((groups, n_groups, to_n)) = clusters
+        && basis.tied
+        && basis.order.len() < kept.len()
+    {
+        let raw: Vec<&[f64]> = before.iter().map(|&j| xs[j]).collect();
+        let rows = 0..n;
+        let chosen = choose_among_ties(&raw, groups, n_groups, weights, to_n, rows);
+        let chosen: Vec<usize> = chosen.iter().map(|&at| before[at]).collect();
+        if chosen.len() == basis.order.len() && chosen.iter().all(|j| kept.contains(j)) {
+            basis = sweep_largest_first(&devs(&chosen), weights, w_sum, 0.0, threads, cancel)?;
+            kept = chosen;
+        }
+    }
+    for slot in &mut basis.order {
+        *slot = kept[*slot];
+    }
+    if clusters_other_var {
+        kept.clone_from(&basis.order);
+        kept.sort_unstable();
+    }
+    let of_use = basis.order.len() == kept.len() && basis.least_share < 1e-6;
+    Ok((kept, of_use.then_some(basis)))
 }
 
 /// Turns the covariance of a fit on regressors without their means into that of the fit on the

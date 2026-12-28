@@ -102,6 +102,11 @@ pub(crate) fn invsym_tracked(
     order: Option<&[usize]>,
 ) -> MataResult<(RealMatrix, bool)> {
     let n = require_square(a, "invsym()")?;
+    // Of a matrix that is not symmetric, Stata uses the upper triangle, and the code below the lower.
+    let cell = |i: usize, j: usize| a.as_slice()[i * n + j];
+    if (0..n).any(|i| (0..i).any(|j| cell(i, j) != cell(j, i))) {
+        return Ok((invsym(&a.try_transpose_tracked()?.0, order)?, false));
+    }
     if order.is_none() {
         if n == 2 {
             return Ok((crate::tiny_linalg::invsym_tiny::<2>(a)?, true));
@@ -762,6 +767,50 @@ pub fn lusolve(a: &RealMatrix, b: &RealMatrix, tol: Option<f64>) -> MataResult<R
     from_faer(lu.solve(&fb).as_ref())
 }
 
+/// The complex matrix `a`; `None` when a cell is missing.
+fn complex_to_faer(a: &ComplexMatrix) -> Option<Mat<Complex64>> {
+    let missing = a.as_slice().iter().any(|z| z.is_missing());
+    let cell = |i: usize, j: usize| {
+        let z = a.as_slice()[i * a.cols() + j];
+        Complex64::new(z.re.to_stata_double(), z.im.to_stata_double())
+    };
+    (!missing).then(|| Mat::from_fn(a.rows(), a.cols(), cell))
+}
+
+/// Mata `lusolve(A, B [, tol])` of complex numbers, and `luinv(A [, tol])` without `b`.
+pub(crate) fn complex_lusolve(
+    a: &ComplexMatrix,
+    b: Option<&ComplexMatrix>,
+    tol: Option<f64>,
+) -> MataResult<ComplexMatrix> {
+    let (n, k) = (a.rows(), b.map_or(a.rows(), Matrix::cols));
+    let b = match b {
+        Some(b) => complex_to_faer(b),
+        None => Some(Mat::<Complex64>::identity(n, n)),
+    };
+    let missing = || Matrix::filled(n, k, MataComplex::MISSING);
+    let (Some(a), Some(b)) = (complex_to_faer(a), b) else {
+        return missing();
+    };
+    let lu = a.partial_piv_lu();
+    let diagonal: Vec<f64> = (0..n).map(|i| lu.U()[(i, i)].norm()).collect();
+    if factor_singular(&diagonal, n, tol) {
+        return missing();
+    }
+    let x = lu.solve(&b);
+    let cells = (0..n * k).map(|i| x[(i / k, i % k)]);
+    Matrix::from_vec(n, k, cells.map(|z| MataComplex::new(z.re, z.im)).collect())
+}
+
+/// Mata `det(A)` of a square complex matrix.
+pub(crate) fn complex_det(a: &ComplexMatrix) -> MataComplex {
+    let Some(a) = complex_to_faer(a) else {
+        return MataComplex::MISSING;
+    };
+    let det = a.determinant();
+    MataComplex::new(det.re, det.im)
+}
+
 /// Mata `cholsolve(A, B [, tol])`: `X` with `AX = B` for positive-definite `A`; all missing
 /// otherwise. Each column of `B` is solved on its own: a column with a missing value gives a
 /// missing column of `X` (Stata 19.5).
@@ -1244,6 +1293,12 @@ trait QrScalar: Copy {
         v: &[Self],
         tau: Self,
     );
+    /// The step of `hqrdp()` for its only pinned column, which is the first of the `n` columns.
+    fn only_pinned_step(h: &mut [Self], m: usize, n: usize, v: &mut Vec<Self>) -> MataResult<Self> {
+        let tau = Self::householder_step_col(&mut h[..m], v)?;
+        Self::apply_left_col_major(h, m, 0, 1, n - 1, v, tau.conj());
+        Ok(tau)
+    }
     fn wrap(m: Matrix<Self::Elem>) -> QrMatrix;
 }
 
@@ -1336,6 +1391,43 @@ fn apply_reflector_col_major_f64(
     }
 }
 
+/// LAPACK `dlarfg`: the reflector `v` (`v[0] = 1`) of `col`, whose cells below the first have the
+/// norm `xnorm`. It leaves `beta` and `v[1..]` in `col` and returns `tau`.
+fn householder_step_f64(
+    col: &mut [f64],
+    v: &mut Vec<f64>,
+    xnorm: f64,
+    divide: bool,
+) -> MataResult<f64> {
+    let len = col.len();
+    v.clear();
+    if v.capacity() < len {
+        v.try_reserve(len - v.capacity())
+            .map_err(|_| MataError::runtime(3900, "out of memory"))?;
+    }
+    v.push(1.0);
+    let alpha = col[0];
+    if xnorm == 0.0 {
+        v.resize(len, 0.0);
+        return Ok(0.0);
+    }
+    let norm = lapy2(alpha, xnorm);
+    let beta = if alpha < 0.0 { norm } else { -norm };
+    let denom = alpha - beta;
+    let scale = 1.0 / denom;
+    for cell in &mut col[1..] {
+        let vi = if scale.is_finite() && !divide {
+            *cell * scale
+        } else {
+            *cell / denom
+        };
+        *cell = vi;
+        v.push(vi);
+    }
+    col[0] = beta;
+    Ok((beta - alpha) / beta)
+}
+
 impl QrScalar for f64 {
     type Elem = MataReal;
     const ZERO: Self = 0.0;
@@ -1367,34 +1459,8 @@ impl QrScalar for f64 {
         dnrm2(iter)
     }
     fn householder_step_col(col: &mut [f64], v: &mut Vec<f64>) -> MataResult<f64> {
-        let len = col.len();
-        v.clear();
-        if v.capacity() < len {
-            v.try_reserve(len - v.capacity())
-                .map_err(|_| MataError::runtime(3900, "out of memory"))?;
-        }
-        v.push(1.0);
-        let alpha = col[0];
         let xnorm = dnrm2(col[1..].iter().copied());
-        if xnorm == 0.0 {
-            v.resize(len, 0.0);
-            return Ok(0.0);
-        }
-        let norm = lapy2(alpha, xnorm);
-        let beta = if alpha < 0.0 { norm } else { -norm };
-        let denom = alpha - beta;
-        let scale = 1.0 / denom;
-        for cell in &mut col[1..] {
-            let vi = if scale.is_finite() {
-                *cell * scale
-            } else {
-                *cell / denom
-            };
-            *cell = vi;
-            v.push(vi);
-        }
-        col[0] = beta;
-        Ok((beta - alpha) / beta)
+        householder_step_f64(col, v, xnorm, false)
     }
     fn apply_left_row_major(
         a: &mut [f64],
@@ -1417,6 +1483,30 @@ impl QrScalar for f64 {
         tau: f64,
     ) {
         apply_reflector_col_major_f64(h_col, m, row0, col0, ncols, v, tau);
+    }
+    /// LAPACK takes the pinned columns as a block, whose arithmetic differs a little from that of
+    /// the free ones (fitted black-box from the outputs of `hqrdp()` with one pinned column in
+    /// Stata 19.5): the norm of more than 64 rows is a plain dot product, up to 20 rows are
+    /// divided, and the first row is added last to the dot products with the other columns.
+    fn only_pinned_step(h: &mut [f64], m: usize, n: usize, v: &mut Vec<f64>) -> MataResult<f64> {
+        let (first, others) = h.split_at_mut(m);
+        let x = &first[1..];
+        // Where no square can have lost bits or overflowed.
+        let safe = 2.0 * f64::MIN_POSITIVE / f64::EPSILON..f64::INFINITY;
+        let xnorm = match lanes_dot(x, |t| x[t], 4, 8) {
+            squares if m > 64 && safe.contains(&squares) => squares.sqrt(),
+            _ => dnrm2(x.iter().copied()),
+        };
+        let tau = householder_step_f64(first, v, xnorm, m <= 20)?;
+        if tau != 0.0 {
+            for (j, col) in others.chunks_exact_mut(m).enumerate() {
+                let tw = tau * (col[0] + reflector_dot(&v[1..], |t| col[t + 1], j, n - 1));
+                for (cell, vt) in col.iter_mut().zip(v.iter()) {
+                    *cell -= vt * tw;
+                }
+            }
+        }
+        Ok(tau)
     }
     fn wrap(m: RealMatrix) -> QrMatrix {
         QrMatrix::Real(m)
@@ -1859,6 +1949,10 @@ fn hqrdp_scalar<T: QrScalar>(
     let mut v = crate::value::alloc_elements(1, m)?;
     let pinned_steps = nfxd.min(k);
     for (i, tau_slot) in taus.iter_mut().enumerate().take(pinned_steps) {
+        if nfxd == 1 {
+            *tau_slot = T::only_pinned_step(&mut h, m, n, &mut v)?;
+            break;
+        }
         let tau = T::householder_step_col(&mut h[i * m + i..(i + 1) * m], &mut v)?;
         *tau_slot = tau;
         if i + 1 < n {
@@ -3003,10 +3097,11 @@ pub(crate) fn correlation_tracked(
         for b in 0..k {
             let idx = a * k + b;
             data.push(match v.as_slice()[idx].value() {
-                Some(_) if a == b && d[a] != 0.0 => MataReal::ONE,
+                // Even without any variance.
+                _ if a == b => MataReal::ONE,
                 // The variances share one denominator; when it is negative (weights summing
                 // to less than 1) Stata still reports the correlation of the deviations.
-                Some(cov) if a != b => {
+                Some(cov) => {
                     let sign = if d[a] < 0.0 { -1.0 } else { 1.0 };
                     MataReal::new(sign * cov / (d[a] * d[b]).sqrt())
                 }

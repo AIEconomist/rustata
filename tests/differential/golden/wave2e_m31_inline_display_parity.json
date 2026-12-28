@@ -1,0 +1,132 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2e_m31_inline_display_parity",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(m31_show_0)": {
+        "kind": "string",
+        "value": "0|[1.5]"
+      },
+      "scalar(m31_show_1)": {
+        "kind": "string",
+        "value": "0|[1.5]"
+      },
+      "scalar(m31_show_10)": {
+        "kind": "string",
+        "value": "0|[x1.5y]"
+      },
+      "scalar(m31_show_11)": {
+        "kind": "string",
+        "value": "0|[1.52]"
+      },
+      "scalar(m31_show_12)": {
+        "kind": "string",
+        "value": "0|[1.5 2]"
+      },
+      "scalar(m31_show_13)": {
+        "kind": "string",
+        "value": "0|[1.5,2]"
+      },
+      "scalar(m31_show_14)": {
+        "kind": "string",
+        "value": "0|[    -1.50]"
+      },
+      "scalar(m31_show_15)": {
+        "kind": "string",
+        "value": "0|[1]"
+      },
+      "scalar(m31_show_16)": {
+        "kind": "string",
+        "value": "0|[    0.108***]"
+      },
+      "scalar(m31_show_17)": {
+        "kind": "string",
+        "value": "0|[5.9378532.02384266]"
+      },
+      "scalar(m31_show_18)": {
+        "kind": "string",
+        "value": "0|[2]"
+      },
+      "scalar(m31_show_19)": {
+        "kind": "string",
+        "value": "0|[3]"
+      },
+      "scalar(m31_show_2)": {
+        "kind": "string",
+        "value": "0|[1.5]"
+      },
+      "scalar(m31_show_20)": {
+        "kind": "string",
+        "value": "0|[2q]"
+      },
+      "scalar(m31_show_21)": {
+        "kind": "string",
+        "value": "0|[23]"
+      },
+      "scalar(m31_show_22)": {
+        "kind": "string",
+        "value": "0|[5.9378532]"
+      },
+      "scalar(m31_show_23)": {
+        "kind": "string",
+        "value": "0|[yes 1.5]"
+      },
+      "scalar(m31_show_24)": {
+        "kind": "string",
+        "value": "0|[.]"
+      },
+      "scalar(m31_show_25)": {
+        "kind": "string",
+        "value": "0|[]"
+      },
+      "scalar(m31_show_26)": {
+        "kind": "string",
+        "value": "0|[]"
+      },
+      "scalar(m31_show_27)": {
+        "kind": "string",
+        "value": "0|[B[1, 1]]"
+      },
+      "scalar(m31_show_28)": {
+        "kind": "string",
+        "value": "0|[     1.50]"
+      },
+      "scalar(m31_show_3)": {
+        "kind": "string",
+        "value": "0|[3]"
+      },
+      "scalar(m31_show_4)": {
+        "kind": "string",
+        "value": "0|[3]"
+      },
+      "scalar(m31_show_5)": {
+        "kind": "string",
+        "value": "0|[3]"
+      },
+      "scalar(m31_show_6)": {
+        "kind": "string",
+        "value": "0|[4]"
+      },
+      "scalar(m31_show_7)": {
+        "kind": "string",
+        "value": "0|[3.5]"
+      },
+      "scalar(m31_show_8)": {
+        "kind": "string",
+        "value": "0|[     1.50]"
+      },
+      "scalar(m31_show_9)": {
+        "kind": "string",
+        "value": "0|[     1.50 (  2.0)]"
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 60.\n(5 missing values generated)\n. program define m19_ri, rclass\n  1.     return add\n  2.     matrix X = return(b)\n  3.     return scalar inner = X[1, 2] + return(s)\n  4. end\n\n      Source |       SS           df       MS      Number of obs   =        60\n-------------+----------------------------------   F(1, 58)        =     20.33\n       Model |   207.96277         1   207.96277   Prob > F        =    0.0000\n    Residual |  593.320543        58  10.2296645   R-squared       =    0.2595\n-------------+----------------------------------   Adj R-squared   =    0.2468\n       Total |  801.283313        59  13.5810731   Root MSE        =    3.1984\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |   .1075021   .0238427     4.51   0.000     .0597758    .1552284\n       _cons |   5.937853   .8362512     7.10   0.000     4.263915    7.611792\n------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

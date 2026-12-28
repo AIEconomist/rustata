@@ -3480,6 +3480,7 @@ pub(crate) fn c_value(session: &StataSession, name: &str) -> Option<StataValue> 
         "maxiter" => num(300.0),
         "searchdefault" => text("all"),
         "noisily" => num(if session.output_enabled() { 1.0 } else { 0.0 }),
+        "sortseed" | "sortrngstate" => text(session.sort_stream().code()),
         "rng" => text(session.rng_state().setting().name()),
         "rng_current" => text(session.rng_state().current().name()),
         "niceness" => num(5.0),

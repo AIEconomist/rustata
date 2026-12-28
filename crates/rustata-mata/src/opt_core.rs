@@ -953,11 +953,11 @@ impl<'a, E, Ev: OptEvaluator<E>> Driver<'a, E, Ev> {
         [first, mut more]: [f64; 2],
         halvings: usize,
     ) -> Result<Option<Point>, E> {
-        let ahead = |length: f64| {
-            let steps = from.theta.iter().zip(d);
+        let ahead = |from: &[f64], length: f64| {
+            let steps = from.iter().zip(d);
             steps.map(|(t, x)| t + length * x).collect::<Vec<f64>>()
         };
-        let mut best = self.at(cns, ahead(first))?;
+        let mut best = self.at(cns, ahead(&from.theta, first))?;
         let mut halved = 0;
         while best.val.is_nan() || best.val < from.val {
             if halved == halvings {
@@ -970,10 +970,9 @@ impl<'a, E, Ev: OptEvaluator<E>> Driver<'a, E, Ev> {
         if halved > 0 {
             return Ok(Some(best));
         }
-        let mut length = first;
         loop {
-            length += more;
-            let next = self.at(cns, ahead(length))?;
+            // Black-box: the pieces are added one after another, which decides the last bit.
+            let next = self.at(cns, ahead(&best.theta, more))?;
             if next.val.is_nan() || next.val <= best.val {
                 return Ok(Some(best));
             }

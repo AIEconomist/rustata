@@ -17,8 +17,8 @@ use crate::dataset::StataNum;
 use crate::dataset::ts_ops::{is_ts_column_name, materialize_ts_columns};
 use crate::estimation::design_rows::DesignRows;
 use crate::estimation::factor::{
-    ExpandedDesignMatrix, ParsedTermList, expand_design_matrix, expand_plain_wildcards,
-    parse_factor_varlist,
+    ExpandedDesignMatrix, FittedColumnSpec, FittedComponent, ParsedTermList, expand_design_matrix,
+    expand_plain_wildcards, parse_factor_varlist,
 };
 use crate::estimation::fixreg_bridge::extract_numeric_vec;
 use crate::estimation::glm_count::parse_stata_float;
@@ -447,7 +447,27 @@ pub(crate) fn kept_values(
 /// `1e7 + _n` is omitted. The ratio is invariant to the units of each regressor.
 pub(crate) const COLLINEAR_TOL: f64 = 1e-9;
 
-/// Sequential (varlist-order) collinearity screen on the weighted rows `rows` of the design:
+/// The place of a column in Stata's screen for collinear terms when any term has a factor.
+///
+/// Black-box (StataNow/SE 19.5, all estimators): the variables come first, then the interactions
+/// without a factor, and then the others by their number of factors, where all that is continuous
+/// counts as one. Ties stay in list order. So `i.f##i.g did` omits a cell and not `did`.
+pub(crate) fn screen_class(column: &FittedColumnSpec) -> usize {
+    let is_factor = |c: &FittedComponent| matches!(c, FittedComponent::FactorLevel { .. });
+    screen_place(column.components.iter().map(is_factor))
+}
+
+/// [`screen_class`] of a term, told for each of its variables whether it is a factor.
+pub(crate) fn screen_place(is_factor: impl ExactSizeIterator<Item = bool>) -> usize {
+    let all = is_factor.len();
+    match is_factor.filter(|is| *is).count() {
+        _ if all < 2 => 0,
+        0 => 1,
+        factors => factors + usize::from(factors < all),
+    }
+}
+
+/// Sequential collinearity screen, in the order of [`screen_class`], on the rows `rows` of the design:
 /// the constant column (when present) and, with `implicit_constant`, an implicit intercept
 /// enter the basis first; any later column whose weighted squared residual norm is at most
 /// [`COLLINEAR_TOL`] of its own squared norm is marked omitted. Returns the kept active
@@ -472,12 +492,13 @@ pub(crate) fn screen_collinear_with_threads(
         .spec
         .include_constant
         .then(|| expanded.spec.n_cols() - 1);
-    let non_cons_order: Vec<usize> = expanded
+    let mut non_cons_order: Vec<usize> = expanded
         .spec
         .active_col_indices()
         .into_iter()
         .filter(|&i| Some(i) != cons_idx)
         .collect();
+    non_cons_order.sort_by_key(|&c| screen_class(&expanded.spec.columns[c]));
     let has_constant = cons_idx.is_some() || implicit_constant;
     let x_cols: Vec<&[f64]> = non_cons_order
         .iter()

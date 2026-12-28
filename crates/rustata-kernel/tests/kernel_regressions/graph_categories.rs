@@ -79,7 +79,7 @@ fn bars_hold_the_rows_of_their_categories_in_data_order() {
 
     let got = bars(
         &mut session,
-        "graph hbar (sum) y, over(a, missing descending) over(s)",
+        "graph hbar (sum) y if s != \"\", over(a, descending) over(s) missing",
     );
     let want: Vec<_> = ["p", "q"]
         .iter()

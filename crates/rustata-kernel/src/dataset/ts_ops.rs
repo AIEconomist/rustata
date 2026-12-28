@@ -234,6 +234,13 @@ pub fn is_ts_column_name(name: &str) -> bool {
     name.contains('.') && parse_ts_varname(name).is_some()
 }
 
+/// Whether `word` of a command may stand for the column `name`. Black-box Stata 19.5: `L`, `L*`, `*`
+/// and `_all` never mean the temporary column of an `L.x` in the same command.
+#[must_use]
+pub(crate) fn may_stand_for(word: &str, name: &str) -> bool {
+    word.contains('.') || !name.contains('.')
+}
+
 // ---------------------------------------------------------------------------------------------
 // `delta()` encoding (`%21x`)
 // ---------------------------------------------------------------------------------------------
@@ -1176,8 +1183,9 @@ fn expand_ts_varlist_token(
 
     let mut rewritten = Vec::with_capacity(chains.len() * vars.len());
     let mut terms = Vec::new();
-    for chain in &chains {
-        for var in &vars {
+    // Black-box Stata 19.5: `L(1/2).(y x)` is `L.y L2.y L.x L2.x`.
+    for var in &vars {
+        for chain in &chains {
             if chain.is_identity() {
                 rewritten.push(var.clone());
             } else {
@@ -1420,146 +1428,47 @@ pub(crate) fn rewrite_ts_collapse(
     Ok(Some((out, terms)))
 }
 
-/// Rewrite TS-operated variables in `twoway`/`tsline`/`line`/`scatter`/`connected` plot varlists
-/// (outside quotes, option sections after `,`, and `if`/`in` expressions).
-pub(crate) fn rewrite_ts_plot(
+/// The variables under time-series operators in `list`, a list of variables of a graph command
+/// (with groups in parentheses and statistics such as `(mean)`): the list with the names of their
+/// temporary columns, and the columns it needs.
+pub(crate) fn rewrite_ts_list(
     dataset: &StataDataset,
-    rest: &str,
-) -> Result<Option<(String, Vec<String>)>, SessionError> {
-    let bytes = rest.as_bytes();
-    let mut out = String::with_capacity(rest.len());
+    list: &str,
+) -> Result<(String, Vec<String>), SessionError> {
+    let mut out = String::with_capacity(list.len());
     let mut terms = Vec::new();
-    let mut any_rewritten = false;
-    let mut i = 0usize;
-    let mut depth = 0usize;
-    let mut in_opts_depth: Option<usize> = None;
-    let mut in_expr_clause = false;
-
-    while i < bytes.len() {
-        let b = bytes[i];
-        // Compound quotes `` `"..."' `` or plain quotes `"..."`: copy verbatim.
-        if b == b'`' && bytes.get(i + 1) == Some(&b'"') {
-            let start = i;
-            i += 2;
-            let mut qdepth = 1usize;
-            while i < bytes.len() && qdepth > 0 {
-                if bytes[i] == b'`' && bytes.get(i + 1) == Some(&b'"') {
-                    qdepth += 1;
-                    i += 2;
-                } else if bytes[i] == b'"' && bytes.get(i + 1) == Some(&b'\'') {
-                    qdepth -= 1;
-                    i += 2;
-                } else {
-                    i += 1;
-                }
-            }
-            out.push_str(&rest[start..i]);
-            continue;
-        }
-        if b == b'"' {
-            let start = i;
-            i += 1;
-            while i < bytes.len() && bytes[i] != b'"' {
-                i += 1;
-            }
-            if i < bytes.len() {
-                i += 1;
-            }
-            out.push_str(&rest[start..i]);
-            continue;
-        }
-        if b == b'|' && bytes.get(i + 1) == Some(&b'|') && depth == 0 {
-            out.push_str("||");
-            i += 2;
-            in_opts_depth = None;
-            in_expr_clause = false;
-            continue;
-        }
-        if b == b'(' {
-            depth += 1;
-            out.push('(');
-            i += 1;
-            continue;
-        }
-        if b == b')' {
-            if in_opts_depth == Some(depth) {
-                in_opts_depth = None;
-            }
-            depth = depth.saturating_sub(1);
-            if depth == 0 {
-                in_expr_clause = false;
-            }
-            out.push(')');
-            i += 1;
-            continue;
-        }
-        if b == b',' {
-            if in_opts_depth.is_none() {
-                in_opts_depth = Some(depth);
-            }
-            in_expr_clause = false;
-            out.push(',');
-            i += 1;
-            continue;
-        }
-        if b.is_ascii_whitespace() {
-            out.push(b as char);
-            i += 1;
-            continue;
-        }
-        // Scan a token up to whitespace, `,`, `)`, `"`, or `||` (keeping `L(1/2).x` parens).
-        let start = i;
-        let mut tok_depth = 0usize;
-        while i < bytes.len() {
-            let c = bytes[i];
-            if c == b'(' {
-                tok_depth += 1;
-                i += 1;
-            } else if c == b')' {
-                if tok_depth == 0 {
-                    break;
-                }
-                tok_depth -= 1;
-                i += 1;
-            } else if tok_depth == 0
-                && (c.is_ascii_whitespace()
-                    || c == b','
-                    || c == b'"'
-                    || (c == b'|' && bytes.get(i + 1) == Some(&b'|')))
-            {
-                break;
-            } else {
-                i += 1;
-            }
-        }
-        let tok = &rest[start..i];
-        if in_opts_depth.is_some() {
-            out.push_str(tok);
-            continue;
-        }
-        if tok == "if" || tok.starts_with("if(") || tok == "in" || tok.starts_with('[') {
-            in_expr_clause = true;
-            out.push_str(tok);
-            continue;
-        }
-        if in_expr_clause {
-            out.push_str(tok);
-            continue;
-        }
-        if let Some((expanded, ts_terms)) = expand_ts_varlist_token(dataset, tok)? {
-            any_rewritten = true;
-            out.push_str(&expanded.join(" "));
-            terms.extend(ts_terms);
+    let mut rest = list;
+    while let Some(first) = rest.chars().next() {
+        let mut depth = 0usize;
+        // A blank or a parenthesis, or a word with its own parentheses (`L(1/2).x`, `L.(x y)`).
+        let end = if first.is_whitespace() || matches!(first, '(' | ')') {
+            first.len_utf8()
         } else {
-            out.push_str(tok);
+            let after = rest.find(|c: char| match c {
+                '(' => {
+                    depth += 1;
+                    false
+                }
+                ')' if depth > 0 => {
+                    depth -= 1;
+                    false
+                }
+                _ => depth == 0 && (c.is_whitespace() || c == ')'),
+            });
+            after.unwrap_or(rest.len())
+        };
+        let (word, tail) = rest.split_at(end);
+        if let Some((names, columns)) = expand_ts_varlist_token(dataset, word)? {
+            out.push_str(&names.join(" "));
+            terms.extend(columns);
+        } else {
+            out.push_str(word);
         }
-    }
-    if !any_rewritten {
-        return Ok(None);
+        rest = tail;
     }
     terms.sort();
     terms.dedup();
-    Ok(Some((out, terms)))
+    Ok((out, terms))
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1629,6 +1538,19 @@ mod tests {
         let mut session = StataSession::new(std::env::temp_dir());
         session.run_script(script).expect("setup script");
         session
+    }
+
+    /// `r(rho)` belongs to the first two terms; the numbers are Stata 19.5's.
+    #[test]
+    fn a_list_holds_every_lag_of_its_first_variable_first() {
+        session_with(
+            "set obs 60\ngen t = _n\ntsset t
+gen x = 20 + mod(_n * 17, 41)\ngen y = 5 + mod(_n * 13, 29)
+correlate L(1/2).(y x)\nassert abs(r(rho) + .485714) < 1e-6
+correlate L(0/1).(y x)\nassert abs(r(rho) + .480260) < 1e-6
+correlate LD(1/2).(y x)\nassert abs(r(rho) - .958830) < 1e-6
+collapse (mean) L(1/2).(y x)\nunab all : _all\nassert \"`all'\" == \"Ly L2y Lx L2x\"",
+        );
     }
 
     fn ts_values(session: &StataSession, term: &str) -> Vec<Option<f64>> {

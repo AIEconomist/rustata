@@ -14,6 +14,7 @@ use crate::dataset::{
     ColumnData, PackedByte, PackedCol, PackedDouble, PackedNum, StataDataset, StataNum,
     StataStorageType, StataValue, StataVariable,
 };
+use crate::estimation::ml_common::screen_place;
 use crate::runtime::ado_loader::{VarlistRules, expand_varlist, resolve_var_abbrev};
 use crate::session::{SessionError, StataScalar, StataSession};
 
@@ -2943,6 +2944,13 @@ fn compact_group(terms: &[ExpTerm]) -> String {
     format!("{out}{}.{}", comp0.ts, comp0.var)
 }
 
+/// The order in which `_rmcoll` and the estimators test the terms.
+fn screen_order(terms: &[ExpTerm]) -> Vec<usize> {
+    let mut order: Vec<usize> = (0..terms.len()).collect();
+    order.sort_by_key(|&at| screen_place(terms[at].comps.iter().map(|c| c.level.is_some())));
+    order
+}
+
 fn exec_rmcoll(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     session.r_returns_mut().clear();
     let (vars, mut sample, opts, weight) = varlist_and_sample(session, rest)?;
@@ -3103,7 +3111,7 @@ fn exec_rmcoll(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
         forcedrop_sweep(session, &mut exp, &sample, &weights, noconstant)?;
     }
 
-    // Numerical collinearity (modified Gram-Schmidt, constant first, left to right).
+    // Numerical collinearity (modified Gram-Schmidt, constant first).
     if !collinear && !drop_mode {
         let rows: Vec<usize> = (0..sample.len()).filter(|r| sample[*r]).collect();
         let wsum: f64 = rows.iter().map(|&r| weights[r]).sum();
@@ -3112,7 +3120,8 @@ fn exec_rmcoll(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
             let norm = wsum.sqrt();
             basis.push(rows.iter().map(|&r| weights[r].sqrt() / norm).collect());
         }
-        for term in &mut exp.terms {
+        for at in screen_order(&exp.terms) {
+            let term = &mut exp.terms[at];
             if term.is_omitted() {
                 continue;
             }
@@ -3408,7 +3417,8 @@ fn exec_rmdcoll(session: &mut StataSession, rest: &str) -> Result<(), SessionErr
             }
         }
     } else if !collinear {
-        for term in &mut exp.terms {
+        for at in screen_order(&exp.terms) {
+            let term = &mut exp.terms[at];
             if term.is_omitted() {
                 continue;
             }

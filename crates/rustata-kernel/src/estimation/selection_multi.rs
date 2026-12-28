@@ -2012,6 +2012,7 @@ fn exec_heckprobit_inner(session: &mut StataSession, rest: &str) -> Result<(), S
         extra_any.push(c.clone());
     }
 
+    let before = session.rng_state();
     let (sample, selected, y_vals, w) = build_selection_sample(
         session,
         if_expr,
@@ -2025,6 +2026,7 @@ fn exec_heckprobit_inner(session: &mut StataSession, rest: &str) -> Result<(), S
         sel_spec.offset_var.as_deref(),
         &extra_any,
     )?;
+    crate::estimation::sample::refuse_random_sample(session, &before, "heckprobit")?;
 
     let w_kind = weight.as_ref().map(|w| w.kind);
 

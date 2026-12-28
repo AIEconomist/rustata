@@ -1,0 +1,88 @@
+{
+  "schema_version": 1,
+  "case_id": "wave2e_m32_poisson_gof_edges_parity",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(m31_0)": {
+        "kind": "string",
+        "value": "0| 0 0 0         .         .         .        40   .025408 -.0145962 next  .1338766"
+      },
+      "scalar(m31_1)": {
+        "kind": "string",
+        "value": "0| 0 0 111         .         .         .        40   .025408 -.0145962 next  .1338766"
+      },
+      "scalar(m31_10)": {
+        "kind": "string",
+        "value": "0| 0 0 0         .         .         .        40  .1342036 -.0252907 next  .1338766"
+      },
+      "scalar(m31_11)": {
+        "kind": "string",
+        "value": "0| 0 0 0         .         .         .        40  .1342036 -.0252907 next  .1338766"
+      },
+      "scalar(m31_12)": {
+        "kind": "string",
+        "value": "0| 0 0 0 0         .         .         .        40   .025408 -.0145962 new 40         1 next  .1338766"
+      },
+      "scalar(m31_13)": {
+        "kind": "string",
+        "value": "0| 0 0 0 111         .         .         .        80  .0267102 -.0107466 next  .1338766"
+      },
+      "scalar(m31_14)": {
+        "kind": "string",
+        "value": "0| 0 0 0 0 109         .         .         .        80  .0267102 -.0107466 next  .1338766"
+      },
+      "scalar(m31_15)": {
+        "kind": "string",
+        "value": "0| 0 0 0 0 0 0         .         .         .        35  .0438889 -.0157228 new 5        77 next  .1338766"
+      },
+      "scalar(m31_16)": {
+        "kind": "string",
+        "value": "0| 0 0 111         .         .         .        40  .0016329 -.0036636 next  .1338766"
+      },
+      "scalar(m31_17)": {
+        "kind": "string",
+        "value": "0| 0 0 111         .         .         .        40  .1984344         0 next  .1338766"
+      },
+      "scalar(m31_2)": {
+        "kind": "string",
+        "value": "0| 0 0 0         .         .         .        35   .082002 -.0216465 next  .1338766"
+      },
+      "scalar(m31_3)": {
+        "kind": "string",
+        "value": "0| 0 0 0 109         .         .         .        40   .025408 -.0145962 next  .1338766"
+      },
+      "scalar(m31_4)": {
+        "kind": "string",
+        "value": "0| 0 0 0 109         .         .         .        40   .025408 -.0145962 next  .1338766"
+      },
+      "scalar(m31_5)": {
+        "kind": "string",
+        "value": "0| 0 0 0 0 109         .         .         .        35  .0029676 -.0055133 next  .1338766"
+      },
+      "scalar(m31_6)": {
+        "kind": "string",
+        "value": "0| 0 0 0 109         .         .         .        40  .1342036 -.0252907 next  .1338766"
+      },
+      "scalar(m31_7)": {
+        "kind": "string",
+        "value": "0| 0 0 0 109         .         .         .        40  .1342036 -.0252907 next  .1338766"
+      },
+      "scalar(m31_8)": {
+        "kind": "string",
+        "value": "0| 0 0 0 0 109         .         .         .        35   .082002 -.0216465 next  .1338766"
+      },
+      "scalar(m31_9)": {
+        "kind": "string",
+        "value": "0| 0 0 111         .         .         .        40  .1342036 -.0252907 next  .1338766"
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 60.\n(5 missing values generated)\n. program define m19_ri, rclass\n  1.     return add\n  2.     matrix X = return(b)\n  3.     return scalar inner = X[1, 2] + return(s)\n  4. end\n",
+    "output_files": {},
+    "completed": true
+  }
+}

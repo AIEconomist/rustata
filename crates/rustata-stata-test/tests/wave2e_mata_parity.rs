@@ -26495,3 +26495,853 @@ member()
     let setup = format!("{M30_VIEW_DATA}{setup}");
     run(&m30_case("wave2e_m30_st_select_parity", &setup, calls));
 }
+
+/// `m31 <command> | <command>`: the return codes, a few results, and the next random number.
+const M31_SETUP: &str = r##"
+program define m31_data
+    clear
+    set seed 77
+    set obs 40
+    generate id = ceil(_n / 4)
+    generate double y = rnormal()
+    generate double x = rnormal() + .3 * y
+    generate byte g = 1 + mod(_n, 3)
+    generate byte b = mod(_n, 2)
+    generate byte f = 1 + mod(_n, 4)
+    generate byte d = runiform() < .5
+    generate double t = 1 + runiform()
+    generate byte died = _n > 9
+    stset t, failure(died)
+    logit b x if _n > 5
+    estimates store m1
+    regress y x if _n < 30
+    estimates store m2
+end
+program define m31_small
+    regress y x [aw=t]
+    clear
+    set obs 5
+    generate y = _n
+    generate x = 1
+    generate t = 1
+end
+program define m31
+    quietly m31_data
+    local rest `"`0'"'
+    local out
+    set seed 1
+    while `"`rest'"' != "" {
+        gettoken line rest : rest, parse("|")
+        if `"`line'"' == "|" continue
+        capture `line'
+        local out "`out' `=_rc'"
+    }
+    foreach result in r(N) r(mean) r(chi2) e(N) e(chi2) {
+        local out "`out' `: display %9.0g `result''"
+    }
+    capture matrix B = e(b)
+    if _rc == 0 local out "`out' `: display %9.0g B[1, 1]'"
+    capture matrix drop B
+    capture summarize new
+    if _rc == 0 local out "`out' new `r(N)' `: display %9.0g r(mean)'"
+    c_local out "`out' next `: display %9.0g runiform()'"
+end
+"##;
+
+/// How often a command evaluates random numbers in its `if`: the sample it takes and
+/// the number that comes next.
+#[test]
+fn wave2e_m31_random_sample_parity() {
+    let _guard = engine_lock();
+    let calls = r##"
+mean y if runiform() < .7 ; mean y x if g < 3 & runiform() < .7 ; mean y if runiform() < .7 in 1/20
+mean y if runiform() < .7, over(g) ; mean y [pw=t] if rnormal() < .7 ; mean y [pw=t], over(g)
+total y if runiform() < .7, vce(cluster f) ; total y x if runiform() < .7, over(b) ; proportion g if runiform() < .7
+proportion g b if runiform() < .7 in 5/40 ; tab1 g b f if runiform() < .7 in 3/35 ; tab1 g b [fw=f] if runiform() < .7
+tab2 g b f if runiform() < .7 ; tab2 g b f ; tabulate g if runiform() < .7
+cloglog b x if runiform() < .7 ; cloglog b x [pw=t] if runiform() < .7 in 2/38 ; cloglog b x, vce(cluster f)
+stepwise, pr(.9): regress y x t if runiform() < .7 ; stepwise, pr(.9): logit b x t if runiform() < .7
+regress y x if runiform() < .7 ; oneway y g
+egen new = median(y) if runiform() < .7 ; egen new = rank(y) if runiform() < .7
+egen new = tag(g) if runiform() < .7 ; egen new = group(g b) if runiform() < .7 ; egen new = seq() if runiform() < .7, from(2)
+egen new = rowmean(y x) if runiform() < .7 ; egen new = anycount(g b) if runiform() < .7, values(1)
+egen new = pctile(y) if runiform() < .7, p(30) ; egen new = cut(y) if runiform() < .7, at(-9, 0, 9) ; egen new = mean(y), by(g)
+mean y if runiform() < .1 in 1/3 | count ; total y if runiform() < .1 in 1/3 | count ; proportion b if runiform() < .1 in 1/3 | count ; mean y if runiform() < 0 | count
+mean y [pw=die] if runiform() < .7 ; total y [pw=t * 2] if runiform() < .7 ; proportion b [pw=t * 2] if runiform() < .7
+cloglog b x [pw=die] if runiform() < .7 ; cloglog b x [pw=t * 2] if runiform() < .7
+stepwise, pr(.9): regress y x t [pw=die] if runiform() < .7 ; stepwise, pr(.9): regress y x t [pw=t * 2] if runiform() < .7
+"##;
+    let name = "wave2e_m31_random_sample_parity";
+    run(&m19_case(name, M31_SETUP, m21_cases("m31", calls)));
+}
+
+/// Stata reads the `if` or the weight of these commands several times, each time with
+/// new random numbers. They are refused; without random numbers they run.
+#[test]
+fn wave2e_m31_random_sample_refusals() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut s = rustata_kernel::StataSession::new(dir.path());
+    s.set_output_enabled(false);
+    s.run_script(M31_SETUP).unwrap();
+    for command in [
+        "egen new = mean(y) if RANDOM < .7",
+        "egen new = sd(y) if RANDOM < .7",
+        "egen new = total(y) if RANDOM < .7",
+        "egen new = count(y) if RANDOM < .7",
+        "bysort g: egen new = median(y) if RANDOM < .7",
+        "egen new = rank(y) if RANDOM < .7, by(g)",
+        "oneway y g if RANDOM < .7",
+        "heckprobit b x if RANDOM < .7, select(d = t)",
+        "mean y [pw=RANDOM]",
+        "total y [pw=RANDOM] if g < 3",
+        "proportion g [pw=RANDOM]",
+        "cloglog b x [pw=RANDOM]",
+        "stepwise, pr(.9): regress y x t [pw=RANDOM]",
+        "stepwise, pr(.9): regress y x t [pw=cond(_n > 9, RANDOM, 1)]",
+        "proportion id if RANDOM < .3",
+        "oneway y g [aw=RANDOM]",
+    ] {
+        for (number, rc) in [("runiform()", 199), ("(id / 11)", 0)] {
+            s.run_script("quietly m31_data").unwrap();
+            let got = s.run_script(&command.replace("RANDOM", number));
+            assert_eq!(got.map_or_else(|e| e.rc(), |_| 0), rc, "{command} {number}");
+            if rc != 0 {
+                s.run_script(r#"assert e(cmd) == "regress" & e(N) == 29 & r(level) == 95"#)
+                    .expect(command);
+            }
+        }
+    }
+}
+
+/// Commands that need the rows of a stored model, after its `_est_<name>` was
+/// dropped or changed and after other data came in.
+#[test]
+fn wave2e_m31_lost_sample_parity() {
+    let _guard = engine_lock();
+    let calls = r##"
+suest m1 m2 ; drop _est_m1 | suest m1 m2 ; drop _est_m2 | suest m1 ; replace _est_m1 = 0 in 7 | suest m1 m2
+replace _est_m1 = 1 in 2 | suest m1 m2 ; replace _est_m1 = 0 | suest m1 m2 ; replace _est_m1 = . in 7 | suest m1 m2
+gsort -t | suest m1 m2 ; keep if _n > 10 | suest m1 m2
+drop _est_m1 | generate byte _est_m1 = _n > 9 | suest m1 m2 ; recast float _est_m1 | suest m1 m2 ; rename _est_m1 zz | suest m1 m2
+estat summarize ; m31_data | estat summarize ; drop _est_m2 | estimates restore m2 | estat summarize
+drop _est_m2 | estimates restore m2 | estat hettest ; drop _est_m2 | estimates restore m2 | estat ovtest
+drop _est_m2 | estimates restore m2 | estat imtest ; drop _est_m2 | estimates restore m2 | estat vif ; drop _est_m2 | estimates restore m2 | estat ic
+drop _est_m1 | estimates restore m1 | estat gof ; drop _est_m1 | estimates restore m1 | estat classification ; estimates restore m1 | estat gof
+stcox x | estimates store m3 | drop _est_m3 | estimates restore m3 | estat phtest
+stcox x | estimates store m3 | drop _est_m3 | estimates restore m3 | predict new, basesurv
+stcox x | estimates store m3 | drop _est_m3 | estimates restore m3 | predict new, mgale
+stcox x | estimates store m3 | drop _est_m3 | estimates restore m3 | predict new, hr
+stcox x | estat phtest ; stcox x | predict new, basechazard ; stcox x if _n > 10 | predict new, csnell
+ivregress 2sls y (x = t) | estat firststage ; ivregress 2sls y (x = t) | estimates store m3 | drop _est_m3 | estimates restore m3 | estat firststage
+ivregress 2sls y (x = t) | estimates store m3 | drop _est_m3 | estimates restore m3 | estat endogenous
+estimates restore m1 | keep if _n < 6 | estat gof ; estimates restore m1 | keep if _n < 6 | estat gof, all
+estimates restore m1 | keep if _n < 6 | estat gof if x < 9, group(2) ; estimates restore m1 | m31_data | estimates restore m1 | estat gof in 2/30
+estimates restore m1 | keep if _n < 6 | estat classification ; estimates restore m1 | keep if _n < 6 | estat classification, all | generate new = r(P_corr)
+probit b x if _n > 5 | keep if _n < 6 | estat classification in 1/4 | generate new = r(P_corr)
+sem (x -> y) | drop _all | estat gof ; poisson f x if _n > 5 | keep if _n < 6 | estat gof | generate new = r(chi2_d)
+poisson f x if _n > 5 | keep if _n < 6 | drop x | estat gof ; poisson f x if _n > 5 [pw=t] | keep if _n < 6 | drop t | estat gof
+m31_small | estat vif ; m31_small | estat hettest ; m31_small | estat ovtest
+drop _est_m1 | estimates restore m1 | estat hettest ; drop _est_m2 | estimates restore m2 | estat gof ; drop _est_m2 | estimates restore m2 | estat phtest
+"##;
+    let name = "wave2e_m31_lost_sample_parity";
+    run(&m19_case(name, M31_SETUP, m21_cases("m31", calls)));
+}
+
+/// Bars whose limits or heights do not fit into the variables that hold them, and
+/// numbers in macros that end in a tie.
+#[test]
+fn wave2e_m31_histogram_and_macro_number_parity() {
+    let _guard = engine_lock();
+    let setup = r##"
+program define m31_bars
+    gettoken type 0 : 0
+    clear
+    set type `type'
+    set obs 8
+    generate double y = _n
+    generate double big = _n * 1e300
+    generate double two = cond(_n < 4, 0, 1e39)
+    generate double mid = cond(_n < 4, 0, cond(_n < 6, 1.5e38, 2e38))
+    generate double low = cond(_n < 4, -1e40, 1)
+    generate double huge = cond(_n < 4, 0, cond(_n < 6, 8e307, 1))
+    capture twoway__histogram_gen `0' generate(h at)
+    local out `=_rc'
+    capture confirm variable h at
+    if _rc == 0 {
+        forvalues i = 1/6 {
+            local out "`out' `: display %9.0g h[`i']',`: display %9.0g at[`i']'"
+        }
+    }
+    set type float
+    c_local out "`out'"
+end
+program define m31_number
+    local a = `0'
+    clear
+    set obs 1
+    generate double x = `0'
+    matrix M = x[1]
+    c_local out "`a' `=x[1]' `=M[1, 1]' `=-(`0')'"
+end
+"##;
+    let bars = r##"
+float y, ; float big, width(1) ; float two, width(1) ; float two, width(10) ; float mid, width(1) ; float mid, width(1) freq
+float mid, width(1) start(-1) ; float low, width(1) ; float huge, width(1) ; float huge, bin(5) ; float two, discrete
+float mid, discrete width(1) ; float two in 4/8, width(1) ; double y, ; double big, width(1) ; double two, width(1) ; double mid, width(1)
+double huge, width(1) ; double huge, bin(5) ; double two, discrete ; double low, width(1) percent
+"##;
+    let numbers = r##"
+626.72564697265625 ; .5 ; 1234567890123456.5 ; 1234567890123457.5 ; 123456789012345.25 ; 123456789012345.75 ; 5/2^14 ; 7/2^14
+11/2^15 ; 1023/2^16 ; 4097/2^18 ; 3/2^20 ; 1/3 ; 2/3 ; 1e15 + .5 ; 9999999999999999.5 ; 1e-5 ; 2^60 + 2^8 ; 99999.5 ; 2^-30 ; 3 * 2^-34
+"##;
+    let cases = m21_cases("m31_bars", bars).chain(m21_cases("m31_number", numbers));
+    let name = "wave2e_m31_histogram_and_macro_number_parity";
+    run(&m19_case(name, setup, cases));
+}
+
+/// `` `: display' `` of subscripts with blanks and strings in them.
+#[test]
+fn wave2e_m31_inline_display_parity() {
+    let _guard = engine_lock();
+    let setup = r##"
+regress y x
+matrix B = (1.5, 2 \ 3, 4)
+matrix rownames B = one two
+program define m31_show
+    c_local out `"[`: display `0'']"'
+end
+"##;
+    let calls = r##"
+B[1,1] ; B[1, 1] ; B[ 1 , 1 ] ; B["two","c1"] ; B["two", "c1"] ; B[2, "c1"] ; B[rowsof(B), colnumb(B, "c2")] ; B[1, 1] + B[1, 2]
+%9.2f B[1, 1] ; %9.2f B[1, 1] " (" %5.1f B[1, 2] ")" ; "x" B[1, 1] "y" ; B[1, 1] B[1, 2] ; B[1, 1], B[1, 2] ; B[1, 1] "," B[1, 2]
+%9.2f -B[1, 1] ; B[1, 1] > 1 & B[1, 2] < 3 ; %9.3f _b[ x ] "***" ; _b[ _cons ] _se[ x ] ; x[ 2 ] ; x[ B[2, 1] ] ; str[ 2 ] + "q" ; str[ 2 ] str[ 3 ]
+e(b)[1, 2] ; cond(B[1, 1] > 1, "yes", "no") " " B[1, 1] ; B[3, 1] ; nosuch[1, 1] ; B[1, 1 ; "B[1, 1]" ; %9.2f (B[1, 1])
+"##;
+    let name = "wave2e_m31_inline_display_parity";
+    run(&m19_case(name, setup, m21_cases("m31_show", calls)));
+}
+
+/// Powers, functions and sums of complex numbers, and which of them Mata refuses.
+#[test]
+fn wave2e_m31_complex_parity() {
+    let _guard = engine_lock();
+    let setup = r##"
+mata:
+complex matrix Z() return((C(1, 2), C(3, -1) \ C(0, 1), C(-2)))
+real matrix S() return((4, 1 \ 1, 3))
+real scalar gap(numeric matrix A, numeric matrix B) return(max(abs(A - B)) < 1e-11)
+void inverse_root()
+{
+    complex matrix X
+    complex rowvector L
+    X = .
+    L = .
+    eigensystem(S(), X, L)
+    sh(gap(X * diag(L :^ (-1/2)) * luinv(X) * X * diag(L :^ (-1/2)) * luinv(X), luinv(S())))
+}
+end
+"##;
+    let calls = r##"
+inverse_root()
+sh(Z() :^ 2); sh(Z() :^ -1); sh(Z() :^ .5); sh(Z() :^ 0); sh(Z() :^ C(1, 1))
+sh(2 :^ Z()); sh((1, 2) :^ Z()); sh((1 \ -2) :^ C(0, 1)); sh(-8 :^ (1/3)); sh(C(-8) :^ (1/3))
+sh(C(0) :^ (0, 1, -1, .5)); sh(C(0) :^ C(2, 3)); sh(C(.) :^ (0, 1)); sh(C(2) :^ (., .a)); sh(C(1e300, 1) :^ 2); sh(C(1e-300, 1e-300) :^ 2)
+sh(C(2, 1) ^ 2); sh(2 ^ C(2, 1)); sh(C(0) ^ 0); sh(C(5, 6) ^ 0); sh(C(-4) ^ .5)
+sh(Z() ^ 2)
+sh(C(1, 2) ^ (1, 2))
+sh(Z() :^ (1, 2, 3))
+sh(Z() :^ "a")
+sh(J(0, 2, C(1)) :^ 2); sh(C((1, 2, 3)) :^ 2); sh(C((1, 2, 3)) :^ (2 \ 3))
+sh(exp(Z())); sh(exp(C(0, (0, 1, 2, 3, -1, 4) * pi() / 2))); sh(exp(C((700, 710, 800, -800, .), 1)))
+sh(ln(Z())); sh(log(C((-1, 0, 1, .)))); sh(log10(C((100, -100), (0, 0)))); sh(log10(C(3, 4))); sh(sqrt(Z())); sh(sqrt(C((-4, 9, 0, .))))
+sh(abs(Z())); sh(abs(C((8e200, 1e-200, 0, .), (6e200, 1e-200, 0, 0)))); sh(arg(Z())); sh(arg(C((0, -1, .))))
+sh(arg(5))
+sh(conj(Z())); sh(conj((1, .a))); sh(conj(C(.)))
+sh(conj("a"))
+sh(sum(Z())); sh(rowsum(Z())); sh(colsum(Z())); sh(quadsum(Z())); sh(quadrowsum(Z())); sh(quadcolsum(Z())); sh(sum((C(1, 1), C(.)))); sh(sum((C(1, 1), C(.)), 1))
+sh(quadsum((C(1e20, 1), C(1, 1e20), C(-1e20, -1e20)))); sh(runningsum((C(1, 1), C(.), C(2, 1)))); sh(runningsum((C(1, 1) \ C(2, 1)))); sh(quadrunningsum((C(1, 1), C(2, 1)), 1))
+sh(runningsum(Z()))
+sh(diag((C(1, 2), C(3)))); sh(vec(Z())); sh(vech(Z())); sh(lowertriangle(Z())); sh(uppertriangle(Z())); sh(makesymmetric(Z())); sh(editmissing((C(1, 1), C(.)), 7))
+sh(isdiagonal(Z())); sh(isdiagonal(C((1, 0, 0)))); sh(issymmetric(Z())); sh(issymmetric((C(1), C(2, 1) \ C(2, -1), C(3)))); sh(issymmetric((C(1), C(2, 1) \ C(2, 1), C(3))))
+sh(isrealvalues(Z())); sh(isrealvalues(C((1, .)))); sh(isrealvalues("a"))
+sh(reldif(Z(), Z() :+ 1)); sh(reldif(C(1, 2), 3)); sh(mreldif(Z(), Z() :+ 1)); sh(mreldif((C(1), C(.)), (C(1), C(.))))
+sh(mreldif(Z(), C(1)))
+sh(rowmaxabs(Z())); sh(colmaxabs(Z())); sh(rowmaxabs((-1, . \ ., .))); sh(colmaxabs((-1, 2 \ 3, -4))); sh(colmaxabs(J(0, 2, 1))); sh(rowmaxabs(J(2, 0, 1)))
+sh(rowmaxabs("a"))
+sh(C(1, 2) # C(3, 4)); sh(Z() # C((1, 2))); sh((1, 2) # (3 \ 4)); sh(J(0, 2, C(1)) # C((1, 2)))
+sh(missingof(C(1))); sh(missingof(1)); sh(missingof("a"))
+sh(luinv(Z())); sh(luinv(C(2, 1))); sh(luinv((C(1), C(2) \ C(2), C(4)))); sh(luinv((C(1), C(.) \ C(2), C(3)))); sh(luinv(J(0, 0, C(1))))
+sh(det(Z())); sh(det(C(.))); sh(det(J(0, 0, C(1)))); sh(lusolve(Z(), (1 \ 2))); sh(lusolve((1, 2 \ 3, 4), Z())); sh(luinv(Z(), 1e-3))
+sh(luinv(J(2, 3, C(1))))
+sh(det(J(2, 3, C(1))))
+sh(lusolve(Z(), C(1)))
+"##;
+    run(&m30_case("wave2e_m31_complex_parity", setup, calls));
+}
+
+/// Distribution functions at the ends of their ranges and outside of them.
+#[test]
+fn wave2e_m31_distribution_edges_parity() {
+    let _guard = engine_lock();
+    let setup = r##"
+mata:
+real rowvector X() return((-1, -.5, 0, 1e-10, .3, 1, 1.5, 2, 3, 7, 40, 200, .))
+real rowvector P() return((-.1, 0, 1e-12, .01, .3, .5, .95, 1, 1.1, .))
+real colvector N() return((-1 \ 0 \ .3 \ 1 \ 2.5 \ 30))
+real rowvector K() return((-1, -.5, 0, .5, 1, 1.7, 3, 5, 6, .))
+end
+"##;
+    let calls = r##"
+sh(chi2(N(), X()))
+sh(chi2tail(N(), X()))
+sh(chi2den(N(), X()))
+sh(invchi2(N(), P()))
+sh(invchi2tail(N(), P()))
+sh(gammap(N(), X()))
+sh(gammaptail(N(), X()))
+sh(invgammap(N(), P()))
+sh(invgammaptail(N(), P()))
+sh(poisson(N(), K()))
+sh(poissontail(N(), K()))
+sh(poissonp(N(), K()))
+sh(comb((-1 \ 0 \ .5 \ 2.5 \ 5 \ 60), K())); sh(comb((1000, 170, 1e10), (500, 85, 2)))
+sh(t(N(), (-40, 0, .5, 3, .))); sh(ttail(N(), (-40, 0, .5, 3, .))); sh(tden(N(), (-40, 0, .5, 3, .)))
+sh(invt(N(), P()))
+sh(invttail(N(), P()))
+sh(F(N(), 2.5, X()))
+sh(Ftail(2, N(), X()))
+sh(Fden(N(), 2.5, X())); sh(Fden((.5, 1, 2, 5), 4, 0))
+sh(invF(N(), 2.5, P()))
+sh(invFtail(2, N(), P()))
+sh(ibeta(N(), .5, P()))
+sh(ibetatail(2, N(), P()))
+sh(invibeta(N(), .5, P()))
+sh(betaden(N(), 2, P())); sh(betaden(2, N(), P()))
+sh(binomial(5, K()', (-.1, 0, .3, 1, 1.1))); sh(binomial((-1, 0, 2.5), 1, .3))
+sh(binomialtail(5, K()', (-.1, 0, .3, 1, 1.1))); sh(binomialtail((-1, 0, 2.5), 1, .3))
+sh(binomialp(5, K()', (-.1, 0, .3, 1, 1.1))); sh(binomialp((-1, 0, 2.5), 1, .3))
+sh(gammaden(N(), 2, 0, X())); sh(gammaden(2, (-1, 0, 3), 1, 2))
+sh(normal(X())); sh(lnnormal((-5, -20, -36.9, -37.1, -60, -1e10, 3, .))); sh(invnormal(P())); sh(normalden(X(), N())); sh(normalden((1, .), 2)); sh(normalden((1, .), 0, 2)); sh(normalden((1, .), 1))
+sh(lngamma((-2147483647.5, -2147483648.5, -1e10 - .5))); sh(trigamma((-9999999.5, -10000000.5))); sh(digamma((-9999999.5, -10000000.5)))
+sh(lngamma((X(), -1.5, -2.5, -2, 171, 1e6))); sh(gamma((X(), -1.5, -2.5, -2, 171))); sh(digamma((X(), -1.5, -2))); sh(trigamma((X(), -1.5, -2)))
+sh(factorial((X(), 2.5, 5, 20, 170))); sh(lnfactorial((X(), 2.5, 5, 20, 170)))
+sh(logit(P())); sh(cloglog(P())); sh(invcloglog((-800, -2, 0, 2, 800, .))); sh(invlogit((-800, -2, 0, 2, 800, .)))
+sh(logistic(N(), (-2, 0, 2))); sh(invlogistic(N(), P())); sh(ln1m(P())); sh(ln1p((-2, -1, 0, 1e-12, 3))); sh(expm1((1e-12, 1)))
+sh(chi2(1e6, (9e5, 1e6))); sh(chi2(3e17, 1)); sh(ibeta(1, 2e17, .5)); sh(ttail(1e6, 1)); sh(Ftail(1, 1e30, 1))
+"##;
+    run(&m30_case(
+        "wave2e_m31_distribution_edges_parity",
+        setup,
+        calls,
+    ));
+}
+
+/// Shapes that functions combine, unlike operators, and other rules at their edges:
+/// missing values, triangles, minima, `invsym()` of an asymmetric matrix.
+#[test]
+fn wave2e_m31_function_shapes_parity() {
+    let _guard = engine_lock();
+    let calls = r##"
+sh(mod((5, 7, 9), (2 \ 3)))
+sh(normalden((1 \ 2), (1, 2 \ 3, 4))); sh(normalden((1, 2 \ 3, 4), (1, 2)))
+sh(normalden((1, 2 \ 3, 4), (1, 2, 3)))
+sh(normalden(1, J(0, 2, .)))
+sh(normalden(J(0, 1, .), (1, 2)))
+sh(normalden(J(0, 0, .), J(0, 0, .)))
+sh(normalden((1, 2, 3), 0, (1 \ 2))); sh(gammaden((1, 2, 3), 1, 0, (1 \ 2)))
+sh(C((1, 2), (3 \ 4))); sh(mdy((1, 2), (3 \ 4), 2020)); sh(round((1, 7), (2 \ .3)))
+sh((1, 2) :+ (3 \ 4))
+sh(floor((1.5, .a, .)) :== (1, .a, .)); sh(trunc((-1.5, .z)) :== (-1, .z)); sh(round((1.5, .a)) :== (2, .a)); sh(round((1.5, .a), 1) :== (2, .))
+sh(lowertriangle((1, 2, 3 \ 4, 5, 6))); sh(uppertriangle((1, 2 \ 3, 4 \ 5, 6))); sh(uppertriangle((1, 2 \ 3, 4 \ 5, 6), .)); sh(lowertriangle(J(0, 3, 1)))
+sh(runningsum((1, 2 \ 3, 4)))
+sh(runningsum(J(1, 0, 1))); sh(quadrunningsum((1 \ . \ 3), 1))
+sh(sum((1, 2), "a"))
+sh(sum((1, 2), (1, 2)))
+sh(rowsum((1, . \ 3, 4), 1)); sh(rowsum((1, . \ 3, 4)))
+sh(reldif((1, .), (1, .))); sh(reldif((.a, 1), (.b, .))); sh(mreldif((2, .), (1, .))); sh(mreldif(J(0, 3, 1), J(0, 3, 1)))
+sh(mreldif((1, 2), 1))
+sh(minmax((1, ., 3))); sh(minmax((1, .c, 3, .), 1)); sh(minmax((1, ., 3), 0)); sh(rowminmax((1, ., 3 \ ., 2, 4), 1)); sh(colminmax((1, ., 3 \ ., 2, 4), 1))
+sh(minmax((1, 2), "a"))
+sh(max((1, 2), 1))
+sh(rowmax((1, 2), 1))
+sh(invsym((4, 1 \ 2, 3))); sh(invsym((4, 1, 0 \ 2, 5, 1 \ 3, 4, 6))); sh(invsym((4, 1, 0 \ 2, 5, 1 \ 3, 4, 6), (2, 1, 3)))
+sh(correlation((1, 2 \ 1, 3 \ 1, 5))); sh(correlation((1, 2, 4 \ 1, 3, 1 \ 2, 5, 7))); sh(correlation((1 \ 1)))
+sh(isdiagonal((1, 0 \ .1, 2))); sh(isdiagonal((1, 0, 0)))
+sh(isdiagonal("a"))
+sh(issymmetric(J(0, 0, ""))); sh(issymmetric((NULL, NULL \ NULL, NULL))); sh(isrealvalues((1, .)))
+"##;
+    run(&m30_case("wave2e_m31_function_shapes_parity", "", calls));
+}
+
+/// Commands that read a random weight once for every row of the `if`, a weight
+/// without random numbers from a random function, and what is left of a model afterwards.
+#[test]
+fn wave2e_m32_random_weight_parity() {
+    let _guard = engine_lock();
+    let calls = r##"
+regress y x [pw=runiform()] ; regress y x [aw=runiform()] if g < 3 ; regress y x [aw=runiform()] if _n > 5 in 3/38, noconstant
+replace x = . in 3/9 | regress y x [aw=runiform()] ; replace x = . in 3/9 | regress y x i.g [pw=1 + runiform()] if b, vce(cluster f)
+regress y x [fw=ceil(3 * runiform())] ; regress y x [iw=cond(_n > 9, runiform(), 1)] ; regress y x [w=runiform()] if y > 0
+replace x = . in 3/9 | summarize x [aw=runiform()] ; summarize y [iw=runiform()] if g < 3 ; summarize y x [fw=1 + (runiform() < .5)]
+summarize y [iw=t] ; summarize y [iw=g] if b ; by id, sort: summarize y [iw=t] ; summarize y [iw=t], detail
+replace x = . in 3/9 | correlate y x [aw=runiform()] ; correlate y x t [aw=runiform()] if g < 3
+tabulate g [aw=runiform()] ; tabulate g b [fw=ceil(3 * runiform())], chi2 ; tabulate g [iw=runiform()] if b ; replace g = . in 3/9 | tabulate g [aw=runiform()]
+replace g = . in 3/9 | replace b = . in 7/12 | tabulate g b [fw=ceil(3 * runiform())], chi2 ; replace g = . in 3/9 | tabulate g b [iw=runiform()], missing
+replace x = . in 3/9 | matrix accum A = y x [iw=runiform()] ; matrix vecaccum A = y x [aw=runiform()] if g < 3
+by id, sort: summarize y [aw=runiform()] ; regress y x if string(id) != "runiform()" [aw=runiform()]
+mean y [pw=rnormal(2, 0)] ; mean y [pw=runiformint(3, 3)] ; cloglog b x [pw=runiformint(1, 1)]
+regress y x [pw=nosuch * runiform()] ; regress y nosuch [pw=runiform()]
+regress y x, noconstant, [aw=runiform()] ; summarize y, meanonly, [aw=runiform()] if g < 3 ; regress y x, noconstant, if (g < 3)[aw=runiform()]
+tabulate g [fw=ceil(3 * runiform())], nofreq ; tabulate g b [aw=runiform()], nofr row ; summarize [aw=runiform()] if b ; correlate y* x* [aw=runiform()], covariance ; tabulate di [aw=runiform()]
+drop _all | set obs 10 | regress y x [aw=runiform()] | assert _N == 10 & c(changed) == 1 ; replace x = . | regress y x [aw=runiform()] ; regress y x [aw=runiform() + nosuch]
+regress y x [aw=runiform()] in 1/1 ; summarize y [fw=runiform()] ; summarize y [aw=runiform() - .5] ; tabulate g [fw=1 + (runiform() > .3) / 2] if b ; correlate y x [pw=runiform()]
+matrix accum _ = y x [aw=runiform()] ; matrix vecaccum __ = y x [aw=runiform()] ; matrix accum _0 = y* [fw=runiform()] ; regress y x [aw=runiform()], vce(bogus) ; summarize y [aw=runiform()], vce(boot)
+regress y x* i.b#c.t [aw=runiform()] ; matrix accum _=y x* [aw=runiform()] ; summarize x - t [aw=runiform()]
+regress y x [aw=runiform()] | predict new ; regress y x [aw=runiform()] | test x ; regress y x if _n > 9 | sts test b, cox | estat vif | count if e(sample)
+"##;
+    let name = "wave2e_m32_random_weight_parity";
+    run(&m19_case(name, M31_SETUP, m21_cases("m31", calls)));
+}
+
+/// Stata reads the weight of these commands several times, each time with new random
+/// numbers. They are refused and leave the model; without random numbers they run.
+#[test]
+fn wave2e_m32_random_weight_refusals() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut s = rustata_kernel::StataSession::new(dir.path());
+    s.set_output_enabled(false);
+    s.run_script(M31_SETUP).unwrap();
+    for command in [
+        "logit b x [pw=RANDOM]",
+        "poisson f x [pw=RANDOM] if g < 3",
+        "mean y [pw=RANDOM]",
+        "cloglog b x [pw=RANDOM]",
+        "stepwise, pr(.9): regress y x t [pw=RANDOM]",
+        "summarize y [aw=RANDOM], detail",
+        "regress y x [pw=RANDOM], vce( jackknife)",
+        "tabulate g [aw=RANDOM], ge(d_)",
+        "tabulate g if b [aw=RANDOM], summarize(y)",
+        "qreg y x [pw=RANDOM]",
+        "ivregress 2sls y (x = t) [pw=RANDOM]",
+        "collapse y [aw=RANDOM], by(g)",
+        "statsby, by(g) clear: regress y x [aw=RANDOM]",
+        // A pattern beside an operator would find the temporary variable of the weight.
+        "regress y c.*#i.b [aw=RANDOM]",
+        "regress y c.(x _all) [pw=RANDOM]",
+        "summarize c.x#i.g [aw=RANDOM]",
+        "matrix accum A = c.*#i.g [iw=RANDOM]",
+        // Terms for which Stata reads the weight again.
+        "summarize i.g [aw=RANDOM]",
+        "summarize x ib2.g [aw=RANDOM]",
+        "matrix vecaccum A = y i.g [aw=RANDOM]",
+        "matrix vecaccum A = y g#c.x [iw=RANDOM]",
+        // Our `matrix accum` leaves out what is named twice.
+        "matrix accum A = x * [aw=RANDOM]",
+        "matrix accum A = c.x t x [aw=RANDOM]",
+        "matrix vecaccum A = y x t x [aw=RANDOM]",
+        "matrix accum A = c.x##c.t c.x##c.y [aw=RANDOM]",
+        "matrix accum A = 2.g i.b 2.g [aw=RANDOM]",
+        "matrix vecaccum A = y o2.g [aw=RANDOM]",
+        "summarize ( x * y ) [aw=RANDOM]",
+        "summarize c.x - g [aw=RANDOM]",
+        "summarize x y - x [aw=RANDOM]",
+    ] {
+        for (number, rc) in [("runiform()", 199), ("(id / 11)", 0)] {
+            s.run_script("quietly m31_data").unwrap();
+            let got = s.run_script(&command.replace("RANDOM", number));
+            assert_eq!(got.map_or_else(|e| e.rc(), |_| 0), rc, "{command} {number}");
+            if rc != 0 {
+                s.run_script(
+                    r#"assert e(cmd) == "regress" & e(N) == 29 & r(level) == 95 & _N == 40"#,
+                )
+                .expect(command);
+            }
+        }
+    }
+    for (command, rc) in [
+        ("regress y x [aw=runiform()], vce(bootstrap, reps(3))", 101),
+        ("jackknife: regress y x [aw=runiform()]", 101),
+        ("jackknife: regress y x [pw=runiform()]", 199),
+        ("matrix vecaccum A = y _all * [aw=runiform()]", 199),
+    ] {
+        assert_eq!(s.run_script(command).unwrap_err().rc(), rc, "{command}");
+    }
+    for after in ["estat vif", "estat hettest", "suest m3"] {
+        for (number, rc) in [("runiform()", 199), ("(id / 11)", 0)] {
+            s.run_script("quietly m31_data").unwrap();
+            s.run_script(&format!("regress y x [iw={number}]\nestimates store m3"))
+                .unwrap();
+            let got = s.run_script(after);
+            assert_eq!(got.map_or_else(|e| e.rc(), |_| 0), rc, "{after} {number}");
+        }
+    }
+}
+
+/// `estat gof` after `poisson` when the data have changed: no rows, other types, a
+/// weight that is a string, is gone or has an effect of its own.
+#[test]
+fn wave2e_m32_poisson_gof_edges_parity() {
+    let _guard = engine_lock();
+    let calls = r##"
+poisson f x | keep if _n < 0 | estat gof ; poisson f x | drop _all | estat gof ; poisson f x if _n > 5 [pw=t] | keep if _n < 6 | estat gof
+poisson f x | drop f | generate str3 f = "a" | estat gof ; poisson f x | drop f | generate strL f = "a" | estat gof
+poisson f x if _n > 5 | keep if _n < 6 | drop f | generate strL f = "a" | estat gof
+poisson f x [pw=t] | drop t | generate str3 t = "a" | estat gof ; poisson f x [pw=t] | drop t | generate strL t = "a" | estat gof
+poisson f x if _n > 5 [pw=t] | keep if _n < 6 | drop t | generate str3 t = "a" | estat gof
+poisson f x [pw=t] | drop t | estat gof ; poisson f x [pw=t] | replace t = . in 1/5 | estat gof ; poisson f x [pw=t] | replace t = . | estat gof
+poisson f x | replace x = . | estat gof | generate new = r(p_p)
+poisson f x [fw=g] | replace f = . | drop g | estat gof ; poisson f x [fw=g] | replace f = . | drop g | generate str3 g = "a" | estat gof
+generate str9 s = "a" + string(_n) | poisson f x if _n > 5 [pw=regexm(s, "a([0-9]+)") + t] | keep if _n < 6 | count if regexm("b77", "b([0-9]+)") | estat gof | generate new = real(regexs(1))
+poisson f x, exposure(t) | drop t | estat gof ; poisson f i.g x | drop g | estat gof
+"##;
+    let name = "wave2e_m32_poisson_gof_edges_parity";
+    run(&m19_case(name, M31_SETUP, m21_cases("m31", calls)));
+}
+
+/// Distribution and rounding functions in expressions: missing values, the ends of
+/// their ranges, nearly whole counts, wrong arguments.
+#[test]
+fn wave2e_m32_expression_functions_parity() {
+    let _guard = engine_lock();
+    let setup = r##"
+generate double x = .
+generate double p = .
+quietly {
+    local i = 0
+    foreach v in -3.5 -1 -.5 0 .25 .5 1 1.5 2.5 40 1e6 . .a .z -1e-9 {
+        local ++i
+        replace x = `v' in `i'
+    }
+    local i = 0
+    foreach v in 0 1e-30 1e-11 1e-8 .01 .3 .5 .95 1-1e-8 1-1e-11 1 1.1 -.1 .b 1.00001 {
+        local ++i
+        replace p = `v' in `i'
+    }
+    generate double w = mod(_n, 4) - 1
+    replace w = .c in 3
+    generate byte bb = x if abs(x) < 50
+    replace bb = .d in 11
+    generate str3 s = "a"
+}
+program define m32
+    local out
+    capture drop z
+    capture generate double z = `0'
+    local rc = _rc
+    if _rc == 0 {
+        forvalues i = 1/15 {
+            local out "`out' `: display %8.0g z[`i']'"
+        }
+        count if missing(`0')
+        capture scalar one = `=subinstr("`0'", "x", "1.5", .)'
+        local out "`out' | `r(N)' `: display %8.0g one'"
+    }
+    c_local out "`rc'`out'"
+end
+"##;
+    let calls = r##"
+floor(x) ; ceil(x) ; int(x) ; trunc(bb) ; round(x) ; round(x, 1) ; round(x, -2) ; round(x, w) ; round(w, x) ; round(bb, .a) ; floor(x[_n - 1] / 2)
+lnnormal(x) ; chi2tail(2, x) ; chi2(w, x) ; Ftail(2, w, x) ; F(2, 3, x) ; comb(x, w) ; comb(10, x) ; comb(.3 / .1, 1) ; comb(1e12, 1) ; comb(5 + 4e-5, 2) ; comb(1001, 500)
+binomial(10, x, .3) ; binomial(w + 1.5, 1, p) ; binomialtail(10, x, .5) ; binomialp(10, x, p) ; binomialp(2000, 1000, .5) ; binomial(5, 2 - 1e-9, .3)
+poisson(2, x) ; poisson(p, 2) ; poissontail(2, x) ; poissonp(x, 2) ; nbinomial(3, x, .5) ; nbinomialtail(3, x, .5) ; nbinomialp(3, x, p) ; nbinomialp(p, 2, .4)
+invbinomial(10, x, .4) ; invbinomial(10, 3, p) ; invbinomialtail(10, 3, p) ; invnbinomial(4, 3, p) ; invnbinomialtail(4, 3, p) ; invpoisson(3, p) ; invpoissontail(3, p)
+gammap(2, x) ; gammaptail(2, x) ; invgammap(2, p) ; gammaden(2, 1, 0, x) ; ibeta(2, 3, x) ; ibetatail(2, 3, x) ; invibetatail(2, 3, p) ; betaden(2, 3, p) ; tden(5, x)
+digamma(x) ; trigamma(x) ; lnfactorial(x) ; lnfactorial(5 + 4e-5) ; invcloglog(x) ; invcloglog(709 + x) ; cloglog(p) ; ln1m(p) ; ln1p(x) ; expm1(x) ; log1m(p)
+exponential(2, x) ; exponentialtail(2, x) ; exponentialden(2, x) ; invexponential(2, p) ; invexponentialtail(2, p)
+weibull(2, 3, x) ; weibull(2, 3, .5, x) ; weibulltail(2, 3, .5, x) ; weibullden(2, 3, x) ; weibullden(2, 3, .5, x) ; invweibull(2, 3, .5, p) ; invweibulltail(2, 3, p)
+weibullph(2, 3, x) ; weibullph(2, w, .5, x) ; weibullphtail(2, 3, x) ; weibullphden(2, 3, .5, x) ; invweibullph(2, 3, p) ; invweibullphtail(2, 3, .5, p)
+logistic(x) ; logistic(2, x) ; logistic(1, 2, x) ; logistictail(x) ; logisticden(1, w, x) ; invlogistic(p) ; invlogistictail(1, 2, p)
+cauchy(0, w, x) ; cauchytail(1, 2, x) ; cauchyden(1, 2, x) ; lncauchyden(1, 2, x) ; invcauchy(1, 2, p) ; invcauchytail(1, 2, p)
+laplace(0, w, x) ; laplacetail(1, 2, x) ; laplaceden(1, 2, x) ; lnlaplaceden(1, 2, x) ; invlaplace(1, 2, p) ; invlaplacetail(1, 2, p)
+igaussian(1, 2, x) ; igaussian(1, 900, x) ; round(igaussiantail(1, 2, x), 1e-12) ; igaussianden(w, 2, x) ; lnigaussianden(1, 2, x) ; invigaussian(1, 2, p) ; invigaussiantail(3, .5, p)
+binomial(1e7, 3e6, .3) ; binomialtail(1e6, 3e5, .3) ; nbinomial(1e6, 1e6, .5) ; ibeta(1e7, 2e7, 1 / 3) ; gammap(1e10, 1e10) ; poisson(1e12, 1e12 + 1e6 * w) ; poisson(2^53, 5)
+binomialp(1e6 + w, 5e5, .5) ; poissonp(1e8 + w, 1e8) ; nbinomialp(1e6 + w, 1e6, .5) ; invibeta(1e7, 1e7, p) ; invbinomial(1e7, 3e6, p) ; invibeta(.2, 90, p)
+ttail(1e9, x) ; tden(1e16, x) ; F(5, 1e9, x) ; Ftail(5, 1e9, x) ; F(3, 5, 1e300 * x) ; chi2(1e9, 1e9 + 1e4 * w) ; chi2tail(1e9, 1e9 + 1e4 * w)
+tprob(500, 3 * x) ; tprob(30, -x) ; ttail(100, -10 * x) ; t(1, 1e160 * x) ; tden(5, 1e160 * x) ; tden(1e150, x) ; tden(1e-200, x) ; tden(2, 1e-170 * x)
+F(3, 5, 8e307 * x) ; Fden(3, 5, 8e307 * p) ; F(1, 1, 1e-310) ; ibeta(.5, .5, 1e-310) ; Ftail(2e-10, 5, x) ; Ftail(1e-10, 5, x) ; ibeta(5e3, 1e-9, 1 - 1e-13) ; ibeta(p, 1e-3, .9999)
+gammap(9e-11, x) ; chi2(1e-10, x) ; chi2tail(3e17, 1e17 * x) ; chiprob(1e-12, x) ; chi2den(1e-10, x) ; binomial(2e17, 0, .5) ; binomialtail(2e17, x, .5) ; nbinomialtail(2e17, 0, .5)
+gammaden(1e-20, 1, 0, 1e305) ; betaden(1e-20, 1e305, .5) ; weibullden(2, 1e-310, 0) ; weibullden(w, 2, 0) ; Fden(5, 8e307, 0) ; Fden(w, 7, 0)
+weibullden(2, 1e-200, 1e-90 * x) ; weibulltail(1e-200, 1e-110, 1e300) ; weibullden(1e107, 1e-243, x) ; weibullden(1, 1e200, 1e-300 * x)
+weibullph(.01, 1e4, x) ; weibullphden(.001, 10, x) ; invweibullph(.01, 1e4, p) ; weibullden(10, 1, 1e40 * x) ; lncauchyden(0, 1, 1e200 * x) ; lnigaussianden(1, 2, 1e110 * x)
+binomial(1, 2) ; binomial(1, 2, 3, 4) ; binomial(s, 1, .5) ; floor(s) ; round(1, s) ; logistic(s) ; weibull(1, 2) ; expm1() ; tden(5, s) ; cauchy(0, 1)
+"##;
+    let setup = format!("clear\nset obs 15\n{setup}");
+    let name = "wave2e_m32_expression_functions_parity";
+    run(&m19_case(name, &setup, m21_cases("m32", calls)));
+}
+
+/// The same distributions in Mata, where some of them have other edges.
+#[test]
+fn wave2e_m32_mata_distributions_parity() {
+    let _guard = engine_lock();
+    let setup = r##"
+mata:
+real rowvector X() return((-1, 0, 1e-10, .3, 1, 2.5, 40, .))
+real rowvector P() return((-.1, 0, 1e-11, 1e-9, .01, .5, .95, 1, 1.1, .))
+real colvector N() return((-1 \ 0 \ .3 \ 2.5 \ 30))
+end
+"##;
+    let calls = r##"
+sh(binomial(5.5, X(), .3)); sh(binomialtail(5.5, X(), .3)); sh(invcloglog((709, 710))); sh(lnfactorial((5, 5 + 1e-9)))
+sh(comb((5 + 4e-5, 5 + 6e-5, 1e5 + .3, 1001), (2, 2, 1, 500))); sh(poisson((1e-11, 1e-10), 1)); sh(poissonp((1e-11, 1e-10), 1)); sh(poissontail((1e-11, 1e-10), 1))
+sh(nbinomial(N(), 2, P())); sh(nbinomialtail(N(), 2, P())); sh(nbinomialp(N(), 2, P())); sh(nbinomial(3, X(), .4))
+sh(invbinomial(N(), 2, .4)); sh(invbinomialtail(N(), 2, .4)); sh(invnbinomial(N(), 2, P())); sh(invnbinomialtail(N(), 2, P())); sh(invpoisson(N(), P())); sh(invpoissontail(N(), P()))
+sh(exponential(N(), X())); sh(exponentialtail(N(), X())); sh(exponentialden(N(), X())); sh(invexponential(N(), P())); sh(invexponentialtail(N(), P()))
+sh(weibull(N(), 2, X())); sh(weibulltail(2, N(), 1, X())); sh(weibullden(N(), 2, X())); sh(invweibull(N(), 2, P())); sh(invweibulltail(2, N(), 1, P()))
+sh(weibullph(N(), 2, X())); sh(weibullphtail(2, N(), 1, X())); sh(weibullphden(N(), 2, X())); sh(invweibullph(N(), 2, P())); sh(invweibullphtail(2, N(), 1, P()))
+sh(logistic(1, N(), X())); sh(logistictail(N(), X())); sh(logisticden(X())); sh(invlogistictail(1, N(), P()))
+sh(cauchy(1, N(), X())); sh(cauchytail(1, N(), X())); sh(cauchyden(1, N(), X())); sh(lncauchyden(1, N(), X())); sh(invcauchy(1, N(), P())); sh(invcauchytail(1, N(), P()))
+sh(laplace(1, N(), X())); sh(laplacetail(1, N(), X())); sh(laplaceden(1, N(), X())); sh(lnlaplaceden(1, N(), X())); sh(invlaplace(1, N(), P())); sh(invlaplacetail(1, N(), P()))
+sh(igaussian(1, N(), X())); sh(igaussiantail(N(), 2, X())); sh(igaussianden(1, N(), X())); sh(lnigaussianden(N(), 2, X())); sh(invigaussian(1, N(), P())); sh(invigaussiantail(N(), 2, P())); sh(igaussian(1, 900, (.9, 1, 1.1)))
+sh(binomial(1e7, 3e6, (.3, .3001))); sh(ttail(1e9, (1, 2))); sh(Ftail(5, 1e9, 2)); sh(weibullphtail(.001, 10, X()))
+sh(invibetatail(N(), 2, P())); sh(weibull((1, 2), (3 \ 4), 0, 2)); sh(logistic((1, 2), (3 \ 4), (1, 2 \ 3, 4)))
+sh(logistic("a"))
+sh(laplace((1, 2), (1, 2, 3), 1))
+"##;
+    let name = "wave2e_m32_mata_distributions_parity";
+    run(&m30_case(name, setup, calls));
+}
+
+/// `m33 <function call>`: 8,000 draws in an expression and in Mata after the same seed.
+/// The sum and the number that comes next show whether every draw is Stata's.
+#[test]
+fn wave2e_m33_random_numbers_parity() {
+    let _guard = engine_lock();
+    let setup = r##"
+clear
+quietly set obs 8000
+generate double w = .3 + mod(_n, 7)
+generate str1 s = "a"
+program define m33
+    capture drop z
+    set seed 33
+    capture generate double z = `0'
+    local out "`=_rc'"
+    if _rc == 0 {
+        quietly summarize z
+        local out "`out' `r(N)' `: display %10.0g z[1]' `: display %10.0g z[_N]' `: display %10.0g r(sum)'"
+    }
+    local out "`out' next `: display %10.0g runiform()'"
+    gettoken name rest : 0, parse("(")
+    local rest = substr("`rest'", 2, .)
+    if "`rest'" != ")" local rest ", `rest'"
+    set seed 33
+    capture mata: st_local("sum", strofreal(sum(`name'(80, 100`rest'), "%10.0g"))
+    c_local out "`out' mata `=_rc' `sum' next `: display %10.0g runiform()'"
+end
+"##;
+    let calls = r##"
+rpoisson(.3) ; rpoisson(5) ; rpoisson(14.9) ; rpoisson(40.5) ; rpoisson(124) ; rpoisson(200.7) ; rpoisson(1e9) ; rpoisson(1e-6) ; rpoisson(9e-7) ; rpoisson(1.1e11)
+rbinomial(10, .5) ; rbinomial(10.9, .9) ; rbinomial(200, .4) ; rbinomial(200, .75) ; rbinomial(1e5, .3) ; rbinomial(1e5, .7) ; rbinomial(1, .5) ; rbinomial(.5, .5) ; rbinomial(5, 0) ; rbinomial(1e8, 8e-7)
+rhypergeometric(100, 50, 20) ; rhypergeometric(1e5, 500, 3e4) ; rhypergeometric(1e5, 9e4, 98000) ; rhypergeometric(1e4, 7e3, 900) ; rhypergeometric(20, 10, 20) ; rhypergeometric(2e6, 5, 5)
+rnbinomial(1, .3) ; rnbinomial(4, .1) ; rnbinomial(5, .5) ; rnbinomial(3.7, .01) ; rnbinomial(.05, 1e-4) ; rnbinomial(200, .3) ; rnbinomial(40, .1) ; rnbinomial(1e-5, .5)
+rgamma(.3, 2) ; rgamma(1, 2) ; rgamma(1.5, 1) ; rgamma(3, 1) ; rgamma(5, .2) ; rgamma(1e5, 1e-3) ; rgamma(1e-5, 1) ; rgamma(2, 0) ; rchi2(1) ; rchi2(3) ; rchi2(1e-4) ; rchi2(-2)
+rbeta(.3, .4) ; rbeta(.9, .3) ; rbeta(.5, 3) ; rbeta(3, .5) ; rbeta(1, 1) ; rbeta(1, 2) ; rbeta(2, 1) ; rbeta(1, 3) ; rbeta(3, 1) ; rbeta(2, 2) ; rbeta(2, 3) ; rbeta(16.7, 6) ; rbeta(5, 1.0001) ; rbeta(.04, 1)
+rt(1) ; rt(2.5) ; rt(40) ; rt(1e13) ; rt(.9) ; rexponential(2) ; rexponential(0) ; rlogistic() ; rlogistic(2) ; rlogistic(1, 2) ; rlogistic(5, 1e-320) ; rlaplace(1, 2) ; rlaplace(0, 1e-301) ; rcauchy(1, 2)
+rweibull(.5, 2) ; rweibull(2, 3) ; rweibullph(2, 3) ; rweibullph(.001, 1) ; rweibullph(2, 1e-308) ; rigaussian(1, 2) ; rigaussian(1e-170, 1) ; rigaussian(1e155, 1e155) ; rigaussian(1e3, 1e-3) ; rigaussian(0, 1) ; rpareto(2, 3) ; rgeometric(.3) ; rgeometric(0)
+rpoisson(w) ; rchi2(w) ; rgamma(w, w) ; rbinomial(10 * w, .5) ; rnbinomial(w, .4) ; rweibull(2, 3, w) ; rgamma(w, cond(w > 3, ., 1)) ; rgamma(1) ; rt(s) ; rlogistic(1, 2, 3)
+"##;
+    let name = "wave2e_m33_random_numbers_parity";
+    run(&m19_case(name, setup, m21_cases("m33", calls)));
+}
+
+/// Parameters that are matrices, the order of the draws, the errors; `Lmatrix()`,
+/// `Dmatrix()`, `Kmatrix()` and `st_dir()`.
+#[test]
+fn wave2e_m33_mata_functions_parity() {
+    let _guard = engine_lock();
+    let setup = r##"
+global m33_one 1
+global m33_two 2
+scalar m33_s1 = 1
+scalar m33_s2 = "t"
+scalar m33_s3 = 3
+matrix m33_a = 1
+matrix m33_b = 2
+clear
+quietly set obs 5
+generate x = _n^2
+char x[note] "n"
+generate long_name = _n
+char long_name[note] "z"
+generate y = _n
+char y[one] 1
+char y[two] 2
+quietly regress y x
+quietly summarize x
+"##;
+    let calls = r##"
+rseed(4); sh(rgamma(2, 2, (1, 2), (3 \ 4))); sh(runiform(1, 1))
+rseed(4); sh(rnbinomial(2, 3, (2, 200), .3)); sh(rbeta(2, 3, (2 \ 3), 2)); sh(runiform(1, 1))
+rseed(4); sh(rhypergeometric(1, 2, (100, 60), 50, (20 \ 30))); sh(rlogistic(1, 2, (1, 2))); sh(rpoisson(2, 1, (1, 200 \ 30, .))); sh(runiform(1, 1))
+rseed(4); sh(rgamma(2, 2, J(0, 0, .), 1)); sh(rpoisson(1, 2, J(0, 0, .))); sh(rgamma(0, 2, 1, 1)); sh(rgamma(2, 0, 1, 1)); sh(rgamma(1.7, 1, 1, 1)); sh(runiform(1, 1))
+rseed(4); sh(rbinomial(2, 2, J(0, 1, .), .5)); sh(rgamma(1, 2, 2, J(0, 0, .))); sh(rchi2(1, 2, J(0, 2, .))); sh(rhypergeometric(1, 2, 9, 5, J(0, 0, .))); sh(rbeta(2, 2, J(0, 0, .), J(0, 0, .))); sh(runiform(1, 1))
+sh(rgamma(2, 2, (1, 2, 3), (1, 2)))
+sh(rgamma(1, 2, (1, 2), J(0, 0, .)))
+sh(rweibull(1, 2, 2, 3, J(0, 0, .)))
+sh(rgamma(2, 2, 1))
+sh(rlogistic(2))
+sh(rpoisson(-1, 2, 1))
+sh(rpoisson(1, 2, "a"))
+sh(rpoisson(1, 2, 1i))
+sh(Lmatrix(3)); sh(Dmatrix(3)); sh(Kmatrix(2, 3)); sh(Kmatrix(3, 1)); sh(Lmatrix(0)); sh(Kmatrix(2, 0)); sh(Dmatrix(2.9))
+A = (1, 2 \ 3, 4); sh(Lmatrix(2) * vec(A) == vech(A)); sh(Kmatrix(2, 2) * vec(A) == vec(A')); sh(Dmatrix(2) * vech(A + A') == vec(A + A'))
+sh(Lmatrix(-1))
+sh(Lmatrix(-.5)); sh(Kmatrix(2, -.5))
+sh(Kmatrix(2))
+sh(Dmatrix(J(1, 2, 1)))
+sh(st_dir("global", "macro", "m33_*")); sh(st_dir("global", "numscalar", "m33*")); sh(st_dir("global", "strscalar", "m33*")); sh(st_dir("global", "matrix", "m33_?"))
+sh(sort(st_dir("r()", "numscalar", "*"), 1)); sh(sort(st_dir("r()", "numscalar", "m*", 1), 1)); sh(sort(st_dir("e()", "macro", "cmd*", 1), 1)); sh(st_dir("e()", "matrix", "?")); sh(st_dir("e()", "numscalar", "r*"))
+sh(st_dir("r()", "macro", "*")); sh(st_dir("char", "x", "*", 1)); sh(sort(st_dir("char", "y", "*"), 1)); sh(st_dir("char", "_dta", "*")); sh(st_dir("global", "macro", "")); sh(st_dir("local", "matrix", "*"))
+sh(st_dir("char", "long", "*")); sh(st_dir("char", "nothere", "*")); sh(st_dir("char", "long_name", "*", .)); sh(st_dir("char", "_all", "*"))
+sh(st_dir("char", " x", "*"))
+sh(st_dir("char", "", "*"))
+sh(st_dir("dta", "macro", "*"))
+sh(st_dir("r()", "scalar", "*"))
+sh(st_dir("r()", "macro"))
+sh(st_dir("r()", "macro", 1))
+"##;
+    run(&m30_case("wave2e_m33_mata_functions_parity", setup, calls));
+}
+
+/// A weight of random numbers beside time-series operators, blanks in the list and
+/// other functions; imputation with one degree of freedom.
+#[test]
+fn wave2e_m33_random_weight_parity() {
+    let _guard = engine_lock();
+    let calls = r##"
+generate n = _n | tsset n | summarize L.x [aw=runiform()] ; generate n = _n | tsset n | summarize y L(1/2).x [fw=ceil(3 * runiform())] if b ; generate n = _n | tsset n | summarize D.(y x) [iw=runiform()]
+summarize c.x [aw=runiform()] ; summarize y (x t) [aw=runiform()] ; regress y x - g t* [aw=runiform()] ; matrix accum A = x - g t* [aw=runiform()] ; summarize x -g died* [aw=runiform()]
+matrix vecaccum A = y c.x#c.t [aw=runiform()] ; matrix vecaccum A = y y [aw=runiform()] ; matrix vecaccum A = y x y c.(x t)#c.g [aw=runiform()] ; matrix vecaccum A = y x o.t [aw=runiform()] ; regress y x [aw=runiform()], vce(cluster id)
+matrix accum A = i.g##c.x i.g##c.t [aw=runiform()] ; matrix accum A = i.g i.g##c.x i.g#c.x [aw=runiform()] ; matrix accum A = 1.g 2.g 1.g x [aw=runiform()] ; matrix vecaccum A = y c.x#c.t c.x#c.t [aw=runiform()] ; matrix accum A = i.g##i.b i.b##c.x [fw=ceil(3 * runiform())], noconstant
+regress y x [pw=rchi2(3)] ; summarize y [aw=rgamma(2, 1)] ; tabulate g [fw=1 + rpoisson(2)] ; tabulate g [fw=rgeometric(.3)]
+mean y if rpareto(2, 1) < 3 ; replace y = rgamma(2, 1) if rpoisson(1) > 0 | summarize y ; replace y = rweibullph(2, 1) if rgeometric(.5) | summarize y
+keep in 1/9 | replace y = . in 4/9 | mi set wide | mi register imputed y | mi impute regress y = x, add(2) rseed(7) | summarize _2_y
+"##;
+    let name = "wave2e_m33_random_weight_parity";
+    run(&m19_case(name, M31_SETUP, m21_cases("m31", calls)));
+}
+
+/// Random numbers whose parameters are a rounding error away from a special case, as
+/// `sum(.1)` is from 1.
+#[test]
+fn wave2e_m34_random_special_cases_parity() {
+    let _guard = engine_lock();
+    let setup = r##"
+clear
+quietly set obs 400
+generate double s = sum(.1)
+generate double a = .2 * _n
+generate double b = sum(.2)
+program define m34
+    capture drop z
+    set seed 34
+    capture generate double z = `0'
+    local out "`=_rc'"
+    if _rc == 0 {
+        quietly summarize z
+        local out "`out' `r(N)' `: display %10.0g z[10]' `: display %10.0g z[20]' `: display %10.0g r(sum)'"
+    }
+    local out "`out' next `: display %10.0g runiform()'"
+    gettoken name rest : 0, parse("(")
+    local rest = substr("`rest'", 2, .)
+    set seed 34
+    capture mata: st_local("sum", strofreal(sum(`name'(4, 100, `rest'), "%10.0g"))
+    c_local out "`out' mata `=_rc' `sum' next `: display %10.0g runiform()'"
+end
+"##;
+    let calls = r##"
+rgamma(s, 1) ; rchi2(2 * s) ; rnbinomial(s, .4) ; rbeta(s, 2) ; rbeta(2, s) ; rbeta(s, s) ; rbeta(1, s) ; rbeta(a, b) ; rbeta(1 + a, 1 + b) ; rpoisson(s)
+rgamma(1 - 2^-53, 2) ; rgamma(1 + 2^-43, 2) ; rgamma(1 + 2^-41, 2) ; rchi2(2 - 2^-52) ; rbeta(3, 1 + 2^-52) ; rbeta(1 + 2^-43, 3) ; rbeta(1 + 2^-41, 3) ; rbeta(5, 5 + 2^-45) ; rbeta(1e4, 1 + 2^-40)
+rnbinomial(1 - 2^-53, .4) ; rnbinomial(8, .1^.5) ; rnbinomial(3, .5) ; rnbinomial(8, .1^.5 * (1 + 2^-52)) ; rnbinomial(3, .5) ; rnbinomial(8, .1^.5 * (1 - 2^-52))
+rpoisson(1 - 2^-53) ; rpoisson(1 - 2^-52) ; rpoisson(4 - 2^-51) ; rpoisson(4 - 2^-50) ; rpoisson(3 - 2^-51)
+"##;
+    let name = "wave2e_m34_random_special_cases_parity";
+    run(&m19_case(name, setup, m21_cases("m34", calls)));
+}
+
+/// The noncentral distributions, those of ranges and of differences from a control
+/// group, and the log density of the inverse gamma distribution.
+#[test]
+fn wave2e_m34_distribution_functions_parity() {
+    let _guard = engine_lock();
+    let setup = r##"
+program define m34
+    local out
+    while `"`0'"' != "" {
+        gettoken call 0 : 0, parse("|")
+        if `"`call'"' == "|" continue
+        capture scalar v = `call'
+        local out "`out' `=_rc' `: display %10.0g cond(_rc, ., v)'"
+    }
+    c_local out "`out'"
+end
+"##;
+    let calls = r##"
+nchi2den(3, 2, 4) | nchi2den(.3, 77, 40) | nchi2den(900, 9000, 9500) | nchi2den(2, 2, 0) | nchi2den(1, 2, 0) | nchi2den(5, 2, -1) | nchi2den(5, 10001, 3) | nchi2den(0, 2, 3)
+npnchi2(3, 4, .4) | npnchi2(40, 900, .05) | npnchi2(1, 8000, .8) | npnchi2(3, 4, .8) | npnchi2(3, 1e5, .5) | npnchi2(3, 4, 0) | npnchi2(3, ., .2) | npnchi2(3, 4)
+nt(9, 1, .5) | nt(2.5, -1.5, -4) | nt(300, 25, 26) | nt(1, 3, 0) | nt(1e6, 3, 4) | nt(5, 1001, 4) | nt(0, 1, 4) | nttail(9, 1, .5) | nttail(17, .2, 26) | nttail(2.5, -30, -20) | nttail(5, 0, 2)
+ntden(9, 1, .5) | ntden(1, 3, 0) | ntden(17, 25, 26) | ntden(300, -1.5, -2) | ntden(.5, .2, 1e5) | invnt(9, 1, .5) | invnt(17, 3, .01) | invnt(2.5, 0, .5) | invnt(300, -30, .95) | invnt(.5, 1, .5)
+nt(5.5, 0, -2) == t(5.5, -2) | nt(1e-20, 0, 2) | nt(1e11, 0, 2) | ntden(5, 0, 1) == tden(5, 1) | invnttail(9, 1, .4) | invnttail(17, -30, .01) | invnttail(9, 1, 0) | npnt(9, .5, .4) | npnt(17, 4, .95) | npnt(2.5, -20, .01) | npnt(300, 0, .5) | npnt(9, 1, 1e-9)
+nF(3, 9, 2, 1.5) | nF(1, 500, 20, 30) | nF(60, 2, 900, 30) | nF(5, 9, .5, 0) | nF(5, 9, 10001, 2) | nFtail(3, 9, 2, 1.5) | nFtail(5, 500, 20, 1.5) | nFtail(5, 9, 1001, 2) | nFtail(2, 9, 20, -1)
+nFden(3, 9, 2, 1.5) | nFden(.5, 2, 20, .01) | nFden(60, 500, 900, 30) | nFden(2, 9, 20, 0) | invnF(3, 9, 2, .4) | invnF(60, 500, 900, .95) | invnF(3, 9, 2, .9998) | invnFtail(3, 9, 2, .4) | invnFtail(1, 9, 20, .05)
+npnF(3, 9, 1.5, .4) | npnF(5, 500, 20, .05) | npnF(3, 9, .1, .9) | npnF(3, 60, 50, .9996) | nibeta(2, 3, 1, .4) | nibeta(.5, 9, 20, .97) | nibeta(1, 2, 3, 1) | nbetaden(2, 3, 1, .4) | nbetaden(60, 9, 20, .97) | nbetaden(1, 1, 3, 1)
+invnibeta(2, 3, 1, .4) | invnibeta(60, 2, 20, .97) | invnibeta(2, 3, 1, 0) | lnigammaden(2, 3, .4) | lnigammaden(.5, 100, 50) | lnigammaden(2, 3, 0) | lnigammaden(0, 3, 1)
+tukeyprob(3, 20, 3.5) | tukeyprob(2, 2, 6) | tukeyprob(60, 500, 6) | tukeyprob(8, 3.5, 6) | tukeyprob(4, 900, 3) | tukeyprob(4, 6000, 3) | tukeyprob(60, 1e5, 3) | tukeyprob(4, 9, 0) | tukeyprob(2.5, 9, 3) | tukeyprob(3, 1.9, 3)
+invtukeyprob(3, 20, .95) | invtukeyprob(8, 60, .9) | invtukeyprob(5, 1e6, .99) | invtukeyprob(3, 20, 0) | invtukeyprob(3, 20, 1) | tukeyprob(3, 20) | tukeyprob("a", 20, 3)
+dunnettprob(3, 20, 2.1) | dunnettprob(1, 2, 1) | dunnettprob(60, 321, 2.5) | dunnettprob(60, 323, 2.5) | dunnettprob(2, 3.5, .1) | dunnettprob(2, 9, -1) | dunnettprob(0, 9, 2)
+tukeyprob(3, ., 3.5) | tukeyprob(3, .a, 0) | tukeyprob(., ., 3) | tukeyprob(3, ., .) | dunnettprob(3, ., 2.5) | dunnettprob(0, ., 2) | reldif(invtukeyprob(3, ., .95), 3.3144935) < 1e-6 | reldif(invdunnettprob(3, .z, .95), 2.348995) < 1e-6 | invtukeyprob(3, ., 1)
+invnF(3, 9, 2, 0) | invnF(3, 9, 10001, 0) | invnF(3, 0, 2, 0) | invnF(3, 9, 2, 1) | nt(1e-10, 1, 1e140) | nttail(.01, 1, 1e152) | nt(1e-10, 1, -1e200)
+nt(1e-10, 1, 1e154) | nttail(1e-100, 1, 1e130) | ntden(1e-100, 1, 8e307) | nibeta(1e-11, 2, 0, .5) | nibeta(1e-11, 2, 1, .5) | nibeta(1e-20, 2, 10, .3) | nFtail(10, 1e18, 2, 1.5) | nFtail(1e-20, 10, 0, 1.5) | nbetaden(1e-20, 10, 2, .5) | nFden(1e18, 10, 2, 1.5) | invnibeta(2, 1e-20, 1, .5) | invnFtail(-1, 2, 1, 1) | invnFtail(2, 3, 1001, 1)
+invdunnettprob(3, 20, .95) | invdunnettprob(8, 60, .9) | invdunnettprob(4, 1e4, .99) | invdunnettprob(3, 20, 1)
+"##;
+    let name = "wave2e_m34_distribution_functions_parity";
+    run(&m19_case(name, setup, m21_cases("m34", calls)));
+}
+
+/// The Lorenz curve of `roctab`, a graph over the specificity, wide cutpoints, groups
+/// that are `strL` or only one, and a variable with the name of the count.
+#[test]
+fn wave2e_m34_roctab_lorenz_parity() {
+    let _guard = engine_lock();
+    let program = r##"
+quietly {
+    generate strL t = s
+    generate __count = x1
+    generate double wide = 1e7 * a
+    generate apart = 2 * y + mod(_n, 2)
+}
+program define m34
+    summarize g
+    capture `0'
+    local out "`=_rc'|`r(cutpoints)'|"
+    foreach name in N N_g kappa area se pietra gini chi2 {
+        local out "`out' `=string(r(`name'), "%11.0g")'"
+    }
+    c_local out `"`out'"'
+end
+"##;
+    let calls = r##"
+roctab y x1, lorenz ; roctab y x2, lorenz ; roctab y a9 [fw=w], lorenz detail ; roctab y x1 if g > 1, lorenz table summary level(90) ; roctab y apart, lorenz ; roctab y one, lorenz ; roctab y one, lorenz detail
+roctab y x1, lorenz graph ; roctab y x1, lorenz graph norefline ; roctab y x1, lorenz norefline ; roctab y x1, lorenz graph nograph ; roctab y x1, lorenz hanley ; roctab y x1 if g > 9, lorenz bamber
+roctab y x1, lorenz binomial ; roctab y x1 if g > 9, lorenz ; roctab one x1, lorenz ; roctab y x1, lorenz specificity ; roctab y x1, graph specificity ; roctab y x1, graph specificity norefline ; roctab y x1, specificity
+roctab y wide, detail ; roctab y __count, table ; kap a __count, tab ; kap a a in 1 ; kap a a ; roccomp y x1, by(one) graph ; roccomp y x1, by(one) graph summary ; roccomp y x1, by(t) ; roccomp y x1 if g > 9, by(t)
+"##;
+    let setup = format!("{M29_SETUP}{program}");
+    let name = "wave2e_m34_roctab_lorenz_parity";
+    run(&m19_case(name, &setup, m21_cases("m34", calls)));
+}
+
+/// The table of `roctab, lorenz`.
+#[test]
+fn wave2e_m34_roctab_lorenz_text_parity() {
+    let _guard = engine_lock();
+    let calls = r##"
+roctab y x1, lorenz ; roctab y a9 [fw=w], lorenz detail ; roctab y one, lorenz ; roctab y x1, lorenz summary ; roctab y a, lorenz graph
+roctab y a, lorenz graph summary ; roctab y a, graph ; roctab y x1, graph summary ; roctab y a, graph detail
+roctab y g, graph table ; roctab y a, lorenz graph detail ; roctab y g, lorenz graph table ; roctab y g, graph hanley ; roctab y g, graph binomial
+"##;
+    let name = "wave2e_m34_roctab_lorenz_text_parity";
+    let script = M29_SETUP.to_string() + &calls.replace(" ; ", "\n");
+    run(&DiffCase::new(name, script).compare_stdout(true));
+}

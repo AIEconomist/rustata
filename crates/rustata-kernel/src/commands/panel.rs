@@ -5,7 +5,7 @@ use crate::commands::data_glue::detail_percentile;
 use crate::commands::{parse_options, split_options};
 use crate::dataset::ts_ops::{set_ts_delta, ts_delta};
 use crate::dataset::types::stata_f64_sort_key;
-use crate::dataset::{CHAR_TARGET_DTA, StataNum, StataVariable};
+use crate::dataset::{CHAR_TARGET_DTA, ColumnData, StataNum, StataVariable};
 use crate::estimation::ml_common::in_key_order;
 use crate::runtime::expr::eval_scalar_expr;
 use crate::session::{SessionError, StataMissing, StataScalar, StataSession};
@@ -347,11 +347,18 @@ fn parse_panel_options(
     opts_raw: &str,
     command: &str,
 ) -> Result<PanelOptions, SessionError> {
+    use crate::runtime::expr_ext::{DisplayFormat, parse_display_format};
     let opts = parse_options(opts_raw)?;
     let mut clear_flag = false;
     let mut delta = 1.0;
     let mut time_format: Option<String> = None;
     let mut noquery = false;
+    let of_format = |opt: &&crate::commands::ParsedOption| {
+        "format".starts_with(&opt.raw_name) && opt.arg.is_some()
+    };
+    if opts.iter().filter(of_format).count() > 1 {
+        return Err(SessionError::syntax("only one format() allowed"));
+    }
     for opt in opts {
         let lower = opt.name.to_ascii_lowercase();
         if lower == "clear" && opt.arg.is_none() {
@@ -371,12 +378,24 @@ fn parse_panel_options(
                 return Err(SessionError::syntax(format!("delta({raw}) invalid")));
             }
             delta = value;
-        } else if lower.len() >= 4 && "format".starts_with(lower.as_str()) && opt.arg.is_some() {
-            let fmt = opt.arg.as_deref().unwrap_or("").trim();
+        } else if "format".starts_with(&opt.raw_name)
+            && let Some(fmt) = opt.arg.as_deref().map(str::trim)
+        {
+            if fmt.is_empty() {
+                continue;
+            }
             if !fmt.starts_with('%') {
                 return Err(SessionError::syntax(format!("invalid format {fmt}")));
             }
-            time_format = Some(fmt.to_string());
+            let format = parse_display_format(fmt);
+            if format.is_none_or(|format| matches!(format, DisplayFormat::Str { .. })) {
+                return Err(SessionError::runtime(120, format!("invalid %format {fmt}")));
+            }
+            if time_format.replace(fmt.to_string()).is_some() {
+                return Err(SessionError::syntax(
+                    "only one format or unit of time allowed",
+                ));
+            }
         } else if lower == "noquery" && opt.arg.is_none() {
             noquery = true;
         } else if opt.arg.is_none()
@@ -392,7 +411,11 @@ fn parse_panel_options(
                 _ => None,
             }
         {
-            time_format = Some(fmt.to_string());
+            if time_format.replace(fmt.to_string()).is_some() {
+                return Err(SessionError::syntax(
+                    "only one format or unit of time allowed",
+                ));
+            }
         } else {
             return Err(SessionError::syntax(format!(
                 "option {} not allowed on {command}",
@@ -438,6 +461,10 @@ fn validate_and_sort_panel_time(
     }
 
     let Some(tvar) = time_var else {
+        if let Some(panel) = panel_var.and_then(|name| session.dataset().variable_index(name)) {
+            // Stata sorts to count the panels, and puts the data back.
+            session.inner_sort(&[panel]);
+        }
         return Ok(());
     };
 
@@ -454,11 +481,7 @@ fn validate_and_sort_panel_time(
         .collect();
     let n_obs = session.dataset().n_obs();
     let threads = session.processors();
-    if let Some(perm) =
-        session
-            .dataset()
-            .sort_order_for_keys_with_threads(&key_indices, 0, n_obs, threads)
-    {
+    if let Some(perm) = session.sort_order(&key_indices, 0, n_obs, false) {
         session
             .dataset_mut()
             .permute_rows_unchecked_with_threads(&perm, threads);
@@ -501,8 +524,25 @@ fn validate_and_sort_panel_time(
             "time values with period less than delta() found",
         ));
     }
+    let has_time = |row| matches!(t_col.get_num(row), Some(StataNum::Finite(_)));
+    if let Some(panel) = p_col.filter(|_| (0..n_obs).all(has_time)) {
+        count_sort_of_balanced_panels(session, panel, &key_indices);
+    }
 
     Ok(())
+}
+
+/// Stata sorts panels that all have the same number of rows by time as well, to see whether they
+/// have the same times, and puts them back. It does not when a time is missing. `keys` are the panel and the time, which sort the data.
+fn count_sort_of_balanced_panels(session: &StataSession, panel: &ColumnData, keys: &[usize]) {
+    let rows = session.dataset().n_obs();
+    let starts = |row: usize| row == rows || panel.cmp_rows(row - 1, row) != Ordering::Equal;
+    let Some(size) = (1..=rows).find(|&row| starts(row)) else {
+        return;
+    };
+    if size < rows && (size + 1..=rows).all(|row| starts(row) == (row % size == 0)) {
+        session.inner_sort(&keys[1..]);
+    }
 }
 
 fn apply_panel_time_declaration(

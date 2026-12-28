@@ -18,6 +18,7 @@ use std::collections::HashSet;
 use std::rc::Rc;
 use std::sync::{Arc, LazyLock};
 
+use crate::estimation::sample::{WeightKind, split_weight_clause};
 use crate::session::{
     ExecutionOutcome, ProgramClass, ReturnStore, SessionError, StataScalar, StataSession,
     TranscriptOrigin, UserProgram,
@@ -77,6 +78,17 @@ pub(crate) fn execute_source_at_depth(
         output,
         exited_early,
     })
+}
+
+/// Run `text`, a command that Mata gives to `stata()`.
+pub(crate) fn execute_command_of_mata(
+    session: &mut StataSession,
+    text: &str,
+    depth: usize,
+) -> Result<(), SessionError> {
+    let name = "<mata stata()>";
+    let stream = control_flow::LineStream::new(SourceCursor::new(name, text), false);
+    execute_lines(session, name, stream.of_command(), None, depth).map(|_| ())
 }
 
 /// Run the lines of `stream`; the result is the number of commands and whether an `exit` ended them.
@@ -783,7 +795,7 @@ fn classify_by_command(
         "cou" | "coun" | "count" | "su" | "sum" | "summ" | "summa" | "summar" | "summari"
         | "summariz" | "summarize" | "l" | "li" | "lis" | "list" | "ta" | "tab" | "tabu"
         | "tabul" | "tabula" | "tabulat" | "tabulate" | "tab1" | "tab2" | "tabstat"
-        | "misstable" | "pwcorr" | "cor" | "corr" | "corre" | "correl" | "correla"
+        | "pwcorr" | "cor" | "corr" | "corre" | "correl" | "correla"
         | "correlat" | "correlate" | "ttest" | "ranksum" | "kwallis" | "median" | "spearman"
         | "prtest" | "bitest" | "ci" | "means" | "ameans" | "gmeans" | "hmeans" | "swilk"
         | "xtsum" | "sdtest" | "oneway" | "signtest" | "pcorr" | "robvar" | "stdes"
@@ -795,6 +807,7 @@ fn classify_by_command(
         | "regre"
         | "regres"
         | "regress"
+        | "cnsreg"
         | "areg"
         | "logit"
         | "logistic"
@@ -851,6 +864,8 @@ fn classify_by_command(
         | "lpoly"
         | "lowess"
         | "cross"
+        | "jackknife"
+        | "jknife"
         | "permute"
         | "rolling"
         | "simulate"
@@ -862,6 +877,7 @@ fn classify_by_command(
         | "rot"
         | "rota"
         | "rotat"
+        | "misstable"
         | "rotate"
         | "renpfix"
         | "unabbrev"
@@ -1071,7 +1087,9 @@ fn run_by_per_group(
         (parsed_once && mentions_returns(inner_body, b'r')).then(|| session.r_returns().clone());
     let mut outcome = Ok(Flow::Normal);
     let mut any_group = false;
+    let outer_later_group = session.in_later_by_group;
     for (start, end) in bounds {
+        session.in_later_by_group = start > 0;
         if session.output_enabled() {
             session.write_output_line(&"-".repeat(79));
             let header = crate::commands::wrangle::by_group_header(&original, &by_vars, start);
@@ -1127,6 +1145,7 @@ fn run_by_per_group(
             }
         }
     }
+    session.in_later_by_group = outer_later_group;
     session.set_dataset(original);
     session.set_by_group_context(previous);
     outcome
@@ -1752,12 +1771,24 @@ fn dispatch_command(
         rest
     };
 
+    if !has_upper && rest.contains('[') {
+        let mut run = |session: &mut StataSession, rest: &str| {
+            let body = format!("{cmd_word} {rest}");
+            dispatch_command(session, ctx, line_number, &body).map(|_| ())
+        };
+        if crate::estimation::sample::run_with_drawn_weight(session, cmd_lower, rest, &mut run)? {
+            return Ok(Flow::Normal);
+        }
+    }
     if !has_upper
         && let Some(call) =
             crate::estimation::bootstrap::vce_bootstrap(session, cmd_lower, rest, program_args)?
     {
         let mut run = |session: &mut StataSession, cmd: &str| {
-            execute_expanded(session, ctx, line_number, cmd).map(|_| ())
+            session.in_vce_bootstrap = true;
+            let result = execute_expanded(session, ctx, line_number, cmd);
+            session.in_vce_bootstrap = false;
+            result.map(|_| ())
         };
         crate::estimation::bootstrap::run_bootstrap(session, call, &mut run)?;
         return Ok(Flow::Normal);
@@ -2122,6 +2153,7 @@ fn dispatch_command(
         }
         "newey" => crate::estimation::newey::exec_newey(session, rest)?,
         "eivreg" => crate::estimation::eivreg::exec_eivreg(session, rest)?,
+        "cnsreg" => crate::estimation::cnsreg::exec_cnsreg(session, rest)?,
         "prais" => crate::estimation::timeseries::exec_prais(session, rest)?,
         "wntestq" if session.program("wntestq").is_none() => {
             crate::estimation::timeseries::exec_wntestq(session, rest)?
@@ -2388,7 +2420,7 @@ fn dispatch_command(
         "predictnl" if session.program("predictnl").is_none() => {
             crate::estimation::postest::exec_predictnl(session, rest)?
         }
-        "inp" | "inpu" | "input" => crate::commands::data::exec_input(session, rest)?,
+        "inp" | "inpu" | "input" => crate::commands::input::exec_input(session, rest)?,
         "for" if session.program("for").is_none() => {
             return control_flow::exec_legacy_for(session, ctx, line_number, rest);
         }
@@ -2482,6 +2514,11 @@ fn dispatch_command(
                 execute_expanded(session, ctx, line_number, cmd).map(|_| ())
             })?
         }
+        "jackknife" | "jknife" if !has_upper && session.program("jackknife").is_none() => {
+            crate::estimation::jackknife::exec_jackknife(session, rest, &mut |session, cmd| {
+                execute_expanded(session, ctx, line_number, cmd).map(|_| ())
+            })?
+        }
         "rolling" if session.program("rolling").is_none() => {
             crate::estimation::rolling::exec_rolling(session, rest, &mut |session, cmd| {
                 execute_expanded(session, ctx, line_number, cmd).map(|_| ())
@@ -2500,8 +2537,7 @@ fn dispatch_command(
         "permute" if session.program("permute").is_none() => {
             crate::estimation::permute::exec_permute(session, rest, &mut |session, cmd| {
                 execute_expanded(session, ctx, line_number, cmd).map(|_| ())
-            })?;
-            return Ok(Flow::Normal);
+            })?
         }
         "mi" if session.program("mi").is_none() => {
             crate::estimation::mi::exec_mi(session, rest, &mut |session, cmd| {
@@ -2581,15 +2617,7 @@ fn dispatch_command(
         // Structured graphics (`PlotSpec`): `commands::graphics` owns every graph command.
         "gr" | "gra" | "grap" | "graph" => crate::commands::graphics::exec_graph(session, rest)?,
         "tw" | "two" | "twow" | "twowa" | "twoway" => {
-            match crate::dataset::ts_ops::rewrite_ts_plot(session.dataset(), rest)? {
-                Some((rewritten, terms)) => {
-                    crate::dataset::ts_ops::with_ts_columns(session, true, |session| {
-                        crate::dataset::ts_ops::materialize_ts_columns(session, &terms)?;
-                        crate::commands::graphics::exec_twoway(session, &rewritten)
-                    })?;
-                }
-                None => crate::commands::graphics::exec_twoway(session, rest)?,
-            }
+            crate::commands::graphics::exec_twoway(session, rest)?
         }
         // Plottype shorthands for `twoway <plottype> ...` (`scatter y x`, `line y x`).
         "sc" | "scatter" | "line" | "connected" | "tsline" | "tsrline" => {
@@ -2599,15 +2627,7 @@ fn dispatch_command(
                 cmd_lower
             };
             let spec = format!("{plottype} {}", rest.trim_start());
-            match crate::dataset::ts_ops::rewrite_ts_plot(session.dataset(), &spec)? {
-                Some((rewritten, terms)) => {
-                    crate::dataset::ts_ops::with_ts_columns(session, true, |session| {
-                        crate::dataset::ts_ops::materialize_ts_columns(session, &terms)?;
-                        crate::commands::graphics::exec_twoway(session, &rewritten)
-                    })?;
-                }
-                None => crate::commands::graphics::exec_twoway(session, &spec)?,
-            }
+            crate::commands::graphics::exec_twoway(session, &spec)?
         }
         "hist" | "histo" | "histog" | "histogr" | "histogra" | "histogram" => {
             crate::commands::graphics::exec_histogram(session, rest)?
@@ -2848,6 +2868,7 @@ fn dispatch_command(
             return Err(SessionError::not_implemented(command_id));
         }
     }
+    crate::estimation::sorts::count_sorts_of_command(session, cmd_lower, rest);
     Ok(Flow::Normal)
 }
 
@@ -3177,7 +3198,7 @@ fn extract_post_qualifier_weight(seg: &str) -> Result<(String, Option<&str>), Se
                             i = j;
                             continue;
                         }
-                        let (_, wt_opt) = crate::estimation::sample::extract_weight_clause(slice)?;
+                        let (_, wt_opt) = split_weight_clause(slice, WeightKind::Analytic)?;
                         if wt_opt.is_some() {
                             if wt_span.is_some() {
                                 return Err(SessionError::syntax(
@@ -3196,7 +3217,7 @@ fn extract_post_qualifier_weight(seg: &str) -> Result<(String, Option<&str>), Se
                     // on built-ins are stripped earlier by `strip_empty_weight_clauses`.
                     if clause == Clause::If
                         && (is_empty_br
-                            || crate::estimation::sample::extract_weight_clause(slice)
+                            || split_weight_clause(slice, WeightKind::Analytic)
                                 .is_ok_and(|(_, w)| w.is_some()))
                     {
                         if bytes[i - 1] == b')' {
@@ -3304,7 +3325,7 @@ fn relocate_clauses<'a>(rest: &'a str, cmd_lower: &str) -> Result<Cow<'a, str>, 
         };
     }
 
-    let (main_no_wt, main_wt) = crate::estimation::sample::extract_weight_clause(clauses.main)?;
+    let (main_no_wt, main_wt) = split_weight_clause(clauses.main, WeightKind::Analytic)?;
     let (_, main_if, main_in) = crate::commands::extract_if_in(&main_no_wt)?;
     let mut has_weight = main_wt.is_some();
     let mut has_if = main_if.is_some();
@@ -4061,15 +4082,15 @@ fn program_byable(program: &UserProgram) -> Option<ByableMode> {
 }
 
 /// Original order and declared sort keys saved on entry to a `sortpreserve` program.
-struct SortPreserve {
+pub(crate) struct SortPreserve {
     /// Frame tempvar holding each observation's original position (`1..=N`).
-    position_var: String,
+    pub(crate) position_var: String,
     sort_keys: Vec<String>,
 }
 
 /// Enter a `sortpreserve` program: like Stata 19.5, record each observation's position in a
 /// temporary variable (visible to the program: `c(k)` grows by one) and the declared sort order.
-fn begin_sortpreserve(session: &mut StataSession) -> Result<SortPreserve, SessionError> {
+pub(crate) fn begin_sortpreserve(session: &mut StataSession) -> Result<SortPreserve, SessionError> {
     use crate::dataset::{ColumnData, PackedCol, PackedDouble, StataVariable};
     let sort_keys = session.dataset().sort_keys().to_vec();
     let position_var = session.allocate_tempvar();
@@ -4086,44 +4107,70 @@ fn begin_sortpreserve(session: &mut StataSession) -> Result<SortPreserve, Sessio
     })
 }
 
-/// Leave a `sortpreserve` program (normally or with an error): sort the observations on the
-/// sort keys declared at entry, ties broken by original position (observations the program
-/// added have no position and go last), drop the position variable, and declare those keys
-/// again. Black-box Stata 19.5: when the program left the keys' values alone this is exactly
-/// the original order; when it changed a key (`replace k = mod(k, 2)` on data sorted by `k`)
-/// the data come back re-sorted on the new key values (stable in the original order), never
-/// the stale order under a stale `sortedby`. With no declared keys, only the original order
-/// comes back and nothing is declared. When a saved key no longer exists by name (dropped or
-/// renamed, even if the program then sorted on something else), nothing is restored: the rows
-/// stay in the program's order under the program's `sortedby` (`drop j; sort id` exits sorted
-/// by `id`; `rename j jj` leaves `k jj`), and only the position variable is dropped. Nothing
-/// is restored when the program dropped the position variable.
-fn end_sortpreserve(session: &mut StataSession, saved: SortPreserve) {
-    let Some(pos_idx) = session.dataset().variable_index(&saved.position_var) else {
+/// Leave a `sortpreserve` program (normally or with an error): put the observations back, drop
+/// the position variable and declare the sort keys of the entry again. Data that the program
+/// preserved are back already, see [`StataSession::restore_at_program_end`].
+///
+/// Black-box Stata 19.5: first each row goes to its old place. That stops at the first row that
+/// has none, because the program added it, because another row is there already, or because fewer
+/// rows are left than its place says. Then the rows are sorted by the keys and the old place. That
+/// has work after such a stop or when the program changed a key (`replace k = mod(k, 2)` on data
+/// sorted by `k`), and moves the random numbers behind `sort` like any other sort. When a saved key
+/// no longer exists by name (dropped or renamed, even if the program then sorted on something
+/// else), nothing is restored: the rows stay in the program's order under the program's `sortedby`
+/// (`drop j; sort id` exits sorted by `id`; `rename j jj` leaves `k jj`), and only the position
+/// variable is dropped.
+/// Nothing is restored when the program dropped the position variable.
+pub(crate) fn end_sortpreserve(session: &mut StataSession, saved: SortPreserve) {
+    let Some(position) = session.dataset().variable_index(&saved.position_var) else {
         return;
     };
-    let mut key_indices = Vec::with_capacity(saved.sort_keys.len() + 1);
-    for key in &saved.sort_keys {
-        let Some(idx) = session.dataset().variable_index(key) else {
-            let _ = session.dataset_mut().remove_variable(&saved.position_var);
-            return;
-        };
-        key_indices.push(idx);
-    }
-    key_indices.push(pos_idx);
-    let n_obs = session.dataset().n_obs();
+    let keys = saved.sort_keys.iter();
+    let keys = keys.map(|key| session.dataset().variable_index(key));
+    let Some(mut keys) = keys.collect::<Option<Vec<_>>>() else {
+        let _ = session.dataset_mut().remove_variable(&saved.position_var);
+        return;
+    };
     let threads = session.processors();
-    if let Some(perm) =
-        session
-            .dataset()
-            .sort_order_for_keys_with_threads(&key_indices, 0, n_obs, threads)
-    {
+    if let Some(order) = rows_at_old_places(session.dataset().variables()[position].data()) {
         session
             .dataset_mut()
-            .permute_rows_unchecked_with_threads(&perm, threads);
+            .permute_rows_unchecked_with_threads(&order, threads);
+    }
+    keys.push(position);
+    if let Some(order) = session.order_of_added_rows(&keys) {
+        session
+            .dataset_mut()
+            .permute_rows_unchecked_with_threads(&order, threads);
     }
     let _ = session.dataset_mut().remove_variable(&saved.position_var);
     session.dataset_mut().set_sort_keys(saved.sort_keys);
+}
+
+/// The rows, each at the place that `position` says, as far as Stata gets before it finds a row
+/// without one. `None` when they stay where they are.
+fn rows_at_old_places(position: &crate::dataset::ColumnData) -> Option<Vec<usize>> {
+    let n = position.len();
+    let old_place = |row| {
+        let place = position.get_num(row).and_then(|place| place.finite());
+        place.map_or(usize::MAX, |place| (place as usize).wrapping_sub(1))
+    };
+    let start = (0..n).find(|&row| old_place(row) != row)?;
+    let mut order: Vec<usize> = (0..n).collect();
+    for place in start..n {
+        loop {
+            let target = old_place(order[place]);
+            if target == place {
+                break;
+            }
+            // Also stops at the second row from the same place, a copy that `expand` made.
+            if target >= n || old_place(order[target]) == target {
+                return Some(order);
+            }
+            order.swap(place, target);
+        }
+    }
+    Some(order)
 }
 
 fn exec_user_program(
@@ -4170,6 +4217,7 @@ fn exec_user_program(
     session.set_version(caller_version);
     session.set_user_version(caller_user_version);
     if let Some(saved) = sortpreserve {
+        session.restore_at_program_end();
         end_sortpreserve(session, saved);
     }
     session.pop_program_class(run_result.is_ok());
@@ -4689,17 +4737,18 @@ fn exec_fvset(session: &mut StataSession, rest: &str) -> Result<(), SessionError
                 "fvset base requires a base spec and varlist",
             ));
         }
-        let spec = toks[1].to_ascii_lowercase();
-        let valid = matches!(
-            spec.as_str(),
-            "first" | "last" | "freq" | "frequent" | "none" | "default"
-        ) || spec.parse::<i64>().is_ok();
-        if !valid {
-            return Err(SessionError::runtime(
-                198,
-                format!("fvset base: invalid base specification `{spec}`"),
-            ));
-        }
+        // Black-box Stata 19.5: an abbreviation is stored in full, but upper-case letters are r(198).
+        let spec = match toks[1] {
+            "f" | "fi" | "fir" | "firs" | "first" => "first",
+            "l" | "la" | "las" | "last" => "last",
+            "freq" | "frequ" | "freque" | "frequen" | "frequent" => "frequent",
+            "none" | "default" => toks[1],
+            level if level.parse::<u32>().is_ok() => level,
+            other => {
+                let what = format!("fvset base: invalid base specification `{other}`");
+                return Err(SessionError::runtime(198, what));
+            }
+        };
         let vars_raw = toks[2..].join(" ");
         let vars = crate::commands::resolve_varlist(session.dataset(), &vars_raw, false)?;
         for v in vars {
@@ -4712,7 +4761,7 @@ fn exec_fvset(session: &mut StataSession, rest: &str) -> Result<(), SessionError
                 session
                     .dataset_mut()
                     .characteristics_mut()
-                    .insert((v, "_fv_base".to_string()), spec.clone());
+                    .insert((v, "_fv_base".to_string()), spec.to_string());
             }
         }
         Ok(())
@@ -4998,6 +5047,9 @@ fn exec_frlink(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
         }
     }
 
+    session.inner_sort_by_names(&cur_keys);
+    let target_columns = tgt_keys.iter().map(|key| target_ds.variable_index(key));
+    session.inner_sort_of(&target_ds, &target_columns.flatten().collect::<Vec<_>>());
     let (target_sig, target_index) = frlink_target_signature(&target_ds, &tgt_keys)?;
     let mut target_keys_by_row: Vec<Vec<String>> = vec![Vec::new(); target_ds.n_obs()];
     for (k, &r0) in &target_index {
@@ -6262,6 +6314,14 @@ fn display_items(
         // Matrix functions (`rowsof(A)`, `el(A,i,j)`, `A[i,j]`) resolve as in a statement.
         let value = crate::runtime::expr::eval_inline_expr(session, expr_item)?;
         let fmt = pending_format.take();
+        let value = match value {
+            // A file gets the text up to a zero byte; everywhere else the byte shows as `\0`.
+            StataScalar::String(text) if text.contains('\0') => StataScalar::String(match target {
+                DisplayTarget::File => StataScalar::String(text).to_macro_string(),
+                DisplayTarget::Screen | DisplayTarget::Macro => text.replace('\0', "\\0"),
+            }),
+            value => value,
+        };
         let rendered = render_display_value(&value, fmt.as_deref())?;
         let times = pending_dup.take().unwrap_or(1);
         out.push_str(&rendered.repeat(times));
@@ -6428,16 +6488,13 @@ fn split_display_items(input: &str) -> Result<Vec<String>, SessionError> {
     let mut compound_depth = 0usize;
 
     while i < bytes.len() {
+        // Blanks and strings in `(...)` and `[...]` do not end an item.
+        let top_level = paren_depth == 0 && bracket_depth == 0;
         // Once a top-level `%...` display format token starts, every non-whitespace character
         // belongs to that format token (including `%t` escapes `!(`, `!)`, `!"`, `!,`, `!+`,
         // `!-`, `` !`" ``, European `%9,2fc`, and malformed tails like `%9.2f(1)` / `%9.2f,`,
         // which Stata rejects with r(120)).
-        if !in_quotes
-            && compound_depth == 0
-            && paren_depth == 0
-            && bracket_depth == 0
-            && current.starts_with('%')
-        {
+        if !in_quotes && compound_depth == 0 && top_level && current.starts_with('%') {
             let ch = input[i..].chars().next().expect("valid char boundary");
             if ch.is_whitespace() {
                 raw_tokens.push(std::mem::take(&mut current));
@@ -6448,7 +6505,7 @@ fn split_display_items(input: &str) -> Result<Vec<String>, SessionError> {
             continue;
         }
         if !in_quotes && bytes[i..].starts_with(b"`\"") {
-            if compound_depth == 0 && paren_depth == 0 && !current.trim().is_empty() {
+            if compound_depth == 0 && top_level && !current.trim().is_empty() {
                 raw_tokens.push(std::mem::take(&mut current));
             }
             compound_depth += 1;
@@ -6460,7 +6517,7 @@ fn split_display_items(input: &str) -> Result<Vec<String>, SessionError> {
             compound_depth -= 1;
             current.push_str("\"'");
             i += 2;
-            if compound_depth == 0 && paren_depth == 0 {
+            if compound_depth == 0 && top_level {
                 raw_tokens.push(std::mem::take(&mut current));
             }
             continue;
@@ -6477,7 +6534,7 @@ fn split_display_items(input: &str) -> Result<Vec<String>, SessionError> {
             current.push(ch);
             if ch == '"' {
                 in_quotes = false;
-                if paren_depth == 0 {
+                if top_level {
                     raw_tokens.push(std::mem::take(&mut current));
                 }
             }
@@ -6486,7 +6543,7 @@ fn split_display_items(input: &str) -> Result<Vec<String>, SessionError> {
         }
 
         if ch == '"' {
-            if paren_depth == 0 && !current.trim().is_empty() {
+            if top_level && !current.trim().is_empty() {
                 raw_tokens.push(std::mem::take(&mut current));
             }
             in_quotes = true;
@@ -6518,7 +6575,7 @@ fn split_display_items(input: &str) -> Result<Vec<String>, SessionError> {
             };
         }
         // A top-level comma separates items.
-        if ch == ',' && paren_depth == 0 && bracket_depth == 0 {
+        if ch == ',' && top_level {
             if !current.trim().is_empty() {
                 raw_tokens.push(std::mem::take(&mut current));
             }
@@ -6526,7 +6583,7 @@ fn split_display_items(input: &str) -> Result<Vec<String>, SessionError> {
             i += 1;
             continue;
         }
-        if ch.is_whitespace() && paren_depth == 0 {
+        if ch.is_whitespace() && top_level {
             if !current.trim().is_empty() {
                 raw_tokens.push(std::mem::take(&mut current));
             }
