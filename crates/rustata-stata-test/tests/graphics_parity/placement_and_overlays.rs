@@ -538,7 +538,6 @@ fn curves_and_added_plots_match_stata() {
 const BY_OR_BELOW: &str = "
 histogram x, addplot(line z x, by(g))
 ac x, addplot(line z x)
-kdensity x, addplot((line z x, below) (scatter z x, below))
 ";
 
 const MERGED: &str = r#"
@@ -582,8 +581,19 @@ fn added_plots_are_drawn_over_or_below_the_graph() {
             s.eval(&format!("{command}{comma} addplot({added}{tail})"))
                 .unwrap();
             let all = points(&layers(&s));
-            let mut expected = [own.clone(), extra.clone()];
-            expected.rotate_left(usize::from(below));
+            let mut own_layers = own.clone();
+            let mut added_layers = extra.clone();
+            if below {
+                added_layers.reverse();
+                if command != "marginsplot" {
+                    own_layers.reverse();
+                }
+            }
+            let expected = if below {
+                [added_layers, own_layers]
+            } else {
+                [own_layers, added_layers]
+            };
             assert_eq!(all, expected.concat(), "{command}{tail}");
             let shown = legend(&s);
             assert_eq!(shown.len(), keys + 2, "{command}");
@@ -695,4 +705,347 @@ fn graph_editor_adds_ticks() {
     }
     let unknown = "gr_edit nosuch .yaxis1.add_ticks 5, tickset(major)";
     assert_eq!(rc(&mut s, unknown), 111);
+}
+
+const BELOW_CASES: &str = r#"
+twoway (line y1 x) (line y2 x), below
+twoway (line y1 x, below) (line y2 x)
+twoway (line y1 x) (line y2 x, below)
+twoway (line y1 x) (line y2 x) (line y3 x), below
+twoway line y1 y2 x, below
+twoway (line y1 x) (line y2 x), by(g) below
+twoway (line y1 x) (line y2 x), below legend(order(2 "B" 1 "A"))
+twoway (lfitci y3 x) (scatter y3 x), below
+twoway line y1 x , below
+kdensity x, addplot((line y1 x, below) (line y2 x))
+kdensity x, addplot((line y1 x) (line y2 x, below))
+twoway (line y1 x, below) (line y2 x, below)
+twoway (line y1 x, below) (line y2 x), below
+twoway (line y1 x) (line y2 x), below below
+twoway line y1 x, below below
+twoway line y1 x, bel
+twoway line y1 x, belo
+twoway line y1 x, BELOW
+twoway line y1 x, below(1)
+twoway line y1 x, below()
+twoway (line y1 x, bel) (line y2 x)
+twoway line y1 x , bel
+twoway (line y1 x) (line y2 x), by(g, below)
+kdensity x, addplot((line y1 x, below) (line y2 x, below))
+kdensity x, addplot(line y1 x, bel)
+kdensity x, addplot(line y1 x, below(1))
+"#;
+
+/// Black-box Stata 19.5: `below` may appear at most once in a `twoway` or `addplot()` (exact
+/// spelling, no argument), reversing the drawn layers while keeping palette slots and legend order.
+#[test]
+fn below_reverses_layers_and_validates_syntax() {
+    let data =
+        "set obs 12\ngen x = _n\ngen g = mod(_n, 2)\ngen y1 = x\ngen y2 = x + 1\ngen y3 = x * x";
+    let commands: Vec<String> = lines(BELOW_CASES).map(String::from).collect();
+    let stata = recorded_by("graphs_twoway_below", data, &commands, |_| String::new());
+    let (_dir, mut s) = session(data);
+    for (command, (stata_rc, _)) in commands.iter().zip(&stata) {
+        assert_eq!(rc(&mut s, command), *stata_rc, "{command}");
+    }
+
+    // Three plots with `below`: drawn as y3, y2, y1 with original slots 2, 1, 0 and legend y1, y2, y3.
+    for cmd in [
+        "twoway (line y1 x) (line y2 x) (line y3 x), below",
+        "twoway (line y1 x, below) (line y2 x) (line y3 x)",
+        "twoway (line y1 x) (line y2 x, below) (line y3 x)",
+    ] {
+        s.eval(cmd).unwrap();
+        let drawn = layers(&s);
+        let slots: Vec<_> = drawn.iter().map(PlotLayer::palette_slot).collect();
+        assert_eq!(slots, [Some(2), Some(1), Some(0)], "{cmd}");
+        let texts: Vec<_> = legend(&s).into_iter().map(|(_, t)| t).collect();
+        assert_eq!(texts, ["y1", "y2", "y3"], "{cmd}");
+        // Each legend entry points to the layer that carries its own palette slot.
+        for (idx, (layer_idx, _)) in legend(&s).into_iter().enumerate() {
+            assert_eq!(drawn[layer_idx].palette_slot(), Some(idx as u8), "{cmd}");
+        }
+    }
+
+    // Multi-y `twoway line y1 y2 x, below` reverses layers while keeping slots & legend order.
+    s.eval("twoway line y1 y2 x, below").unwrap();
+    let drawn = layers(&s);
+    assert_eq!(
+        drawn
+            .iter()
+            .map(PlotLayer::palette_slot)
+            .collect::<Vec<_>>(),
+        [Some(1), Some(0)]
+    );
+    assert_eq!(
+        legend(&s).into_iter().map(|(_, t)| t).collect::<Vec<_>>(),
+        ["y1", "y2"]
+    );
+
+    // `by() below` reverses layers inside every panel while preserving legend order.
+    s.eval("twoway (line y1 x) (line y2 x), by(g) below")
+        .unwrap();
+    let drawn = layers(&s);
+    assert_eq!(
+        drawn
+            .iter()
+            .map(PlotLayer::palette_slot)
+            .collect::<Vec<_>>(),
+        [Some(1), Some(0), Some(1), Some(0)]
+    );
+    assert_eq!(
+        legend(&s).into_iter().map(|(_, t)| t).collect::<Vec<_>>(),
+        ["y1", "y2"]
+    );
+
+    // Explicit `legend(order(...))` still maps keys to the logical plots under `below`.
+    s.eval(r#"twoway (line y1 x) (line y2 x), below legend(order(2 "B" 1 "A"))"#)
+        .unwrap();
+    let drawn = layers(&s);
+    let keys = legend(&s);
+    assert_eq!(keys.len(), 2);
+    assert_eq!(keys[0].1, "B");
+    assert_eq!(drawn[keys[0].0].palette_slot(), Some(1));
+    assert_eq!(keys[1].1, "A");
+    assert_eq!(drawn[keys[1].0].palette_slot(), Some(0));
+
+    // `lfitci` + `scatter` with `below` reverses all three layers (scatter, fitted line, CI band).
+    s.eval("twoway (lfitci y3 x) (scatter y3 x), below")
+        .unwrap();
+    let drawn = layers(&s);
+    assert!(matches!(drawn[0], PlotLayer::Scatter { .. }));
+    assert!(matches!(drawn[1], PlotLayer::Lfit { .. }));
+    assert!(matches!(drawn[2], PlotLayer::Rarea { .. }));
+}
+
+const HIST_RECAST_CASES: &str = r#"
+twoway histogram x, recast(scatter)
+twoway histogram x, recast(line)
+twoway histogram x, recast(connected)
+twoway histogram x, recast(area)
+twoway histogram x, recast(bar)
+twoway histogram x, recast(spike)
+twoway histogram x, recast(dropline)
+twoway histogram x, recast(dot)
+twoway histogram x, recast(rarea)
+twoway histogram x, recast(rbar)
+twoway histogram x, recast(rspike)
+twoway histogram x, recast(rline)
+twoway histogram x, recast(rcap)
+twoway histogram x, recast(rcapsym)
+twoway histogram x, recast(rscatter)
+twoway histogram x, recast(rconnected)
+twoway histogram x, recast(rli)
+twoway histogram x, recast(rsca)
+twoway histogram x, recast(rconn)
+twoway histogram x, recast(sc)
+twoway histogram x, recast(bogus)
+twoway histogram x, horizontal
+twoway histogram x, recast(scatter) horizontal
+twoway histogram x, recast(line) horizontal
+twoway histogram x, recast(area) horizontal
+twoway histogram x, recast(rline) horizontal
+twoway histogram x, discrete freq recast(scatter)
+twoway histogram x [fw=w], recast(scatter)
+twoway histogram x, by(g) recast(scatter)
+twoway histogram x, base(0.1)
+twoway histogram x, recast(bar) base(0.1)
+twoway histogram x, recast(area) base(0.1)
+twoway histogram x, recast(scatter) base(0.1)
+twoway histogram x, recast(rarea) base(0.1)
+twoway histogram x, recast(sc) base(0.1)
+twoway histogram x, recast(bogus) base(0.1)
+twoway histogram x, recast(BAR) base(0.1)
+twoway histogram x, barwidth(0.5)
+twoway histogram x, recast(bar) barwidth(0.5)
+twoway histogram x, recast(rbar) barwidth(0.5)
+twoway histogram x, recast(area) barwidth(0.5)
+twoway histogram x, recast(scatter) barwidth(0.5)
+twoway histogram x, recast(line) barwidth(0.5)
+twoway histogram x, recast(rarea) barwidth(0.5)
+twoway histogram x, RECAST(scatter)
+twoway histogram x, recast
+twoway histogram x, mlabel(g)
+twoway histogram x, mlabel(g*)
+twoway histogram x, mlabel(x*)
+twoway histogram x, mlabel(g) mlabsize(small) frequency
+twoway (histogram x, mlabel(g)) (kdensity x)
+twoway histogram x, mlabel(x)
+twoway histogram x, mlabel(g x)
+twoway histogram x, discrete mlabel(x)
+twoway histogram x, mlabel(x) mlabel(g)
+twoway histogram x, mlabel(g) mlabel(x)
+twoway histogram x, mlabel(x) mlabel()
+twoway histogram x, recast(scatter) mlabel(g)
+twoway histogram x, recast(line) mlabel(g)
+twoway histogram x, recast(connected) mlabel(g)
+twoway histogram x, recast(dropline) mlabel(g)
+twoway histogram x, recast(scatter) mlabel(x)
+twoway histogram x, recast(scatter) mlabel(g x)
+histogram y, addplot(histogram x, recast(scatter))
+histogram y, addplot(histogram x, recast(scatter) below)
+histogram x, recast()
+histogram x, recast(bar)
+histogram x, recast(rbar)
+histogram x, recast(area)
+histogram x, recast(spike)
+histogram x, recast(dropline)
+histogram x, recast(dot)
+histogram x, recast(area) normal
+histogram x, recast(bar) addplot(line x x, below)
+histogram x, recast
+histogram x, RECAST(bar)
+histogram x, recast(scatter)
+histogram x, recast(line)
+histogram x, recast(bogus)
+"#;
+
+/// Black-box Stata 19.5: `twoway histogram` (including inside `addplot()`) is a computed plot, so
+/// `recast()` changes its view while keeping the single-variable histogram bin calculation.
+#[test]
+fn twoway_histogram_recast_matches_stata() {
+    let data = "set obs 20\ngen x = mod(_n, 5) + 1\ngen y = _n / 2\ngen g = mod(_n, 2)\ngen w = 1 + mod(_n, 3)";
+    let commands: Vec<String> = lines(HIST_RECAST_CASES).map(String::from).collect();
+    let pick = (0, "1 3", "_n <= 10");
+    let stata = recorded("graphs_histogram_recast", data, &commands, pick);
+    let (_dir, mut s) = session(data);
+    for (command, (stata_rc, expected)) in commands.iter().zip(&stata) {
+        assert_eq!(rc(&mut s, command), *stata_rc, "{command}");
+        if *stata_rc != 0 {
+            continue;
+        }
+        // Check bin coordinates against Stata's serset for the standard vertical single-panel views.
+        if matches!(
+            command.as_str(),
+            "twoway histogram x, recast(scatter)"
+                | "twoway histogram x, recast(line)"
+                | "twoway histogram x, recast(connected)"
+                | "twoway histogram x, recast(area)"
+                | "twoway histogram x, discrete freq recast(scatter)"
+                | "twoway histogram x [fw=w], recast(scatter)"
+        ) {
+            let pts: Vec<(f64, f64)> = match &layers(&s)[0] {
+                PlotLayer::Scatter { points, .. }
+                | PlotLayer::Line { points, .. }
+                | PlotLayer::Connected { points, .. }
+                | PlotLayer::Area { points, .. } => points.clone(),
+                other => panic!("{command}: unexpected layer {other:?}"),
+            };
+            let kernel: Vec<f64> = pts.iter().flat_map(|&(x, h)| [h, x]).collect();
+            assert_close(command, &kernel, expected);
+        }
+    }
+
+    // Verify exact layer kinds for recast views, fallback-to-spike, horizontal swap, and addplot.
+    s.eval("twoway histogram x, recast(sc)").unwrap();
+    assert!(matches!(
+        &layers(&s)[0],
+        PlotLayer::Rcap { style, .. } if style.marker.as_deref() == Some("rspike")
+    ));
+    s.eval("twoway histogram x, recast(scatter) horizontal")
+        .unwrap();
+    let plot = s.latest_plot().unwrap();
+    assert_eq!(plot.x_title.as_deref(), Some("Density"));
+    assert_eq!(plot.y_title.as_deref(), Some("x"));
+    assert!(matches!(&layers(&s)[0], PlotLayer::Scatter { .. }));
+
+    // Horizontal `rcapsym` on histogram is explicitly refused (r(199)), never drawn vertically.
+    assert_eq!(
+        rc(&mut s, "twoway histogram x, recast(rcapsym) horizontal"),
+        199
+    );
+
+    // `addplot(histogram x, recast(scatter) below)` puts the scatter layer before the histogram bars.
+    s.eval("histogram y, addplot(histogram x, recast(scatter) below)")
+        .unwrap();
+    let drawn = layers(&s);
+    assert!(matches!(drawn[0], PlotLayer::Scatter { .. }));
+    assert!(matches!(drawn[1], PlotLayer::Histogram { .. }));
+    let keys = legend(&s);
+    assert_eq!(keys.len(), 2);
+    assert_eq!(keys[0].0, 1);
+    assert_eq!(keys[1].0, 0);
+
+    // Standalone `histogram` valid `recast()` views produce the matching layer kinds.
+    s.eval("histogram x, recast(area) normal").unwrap();
+    let drawn = layers(&s);
+    assert!(matches!(drawn[0], PlotLayer::Area { .. }));
+    assert!(matches!(drawn[1], PlotLayer::Line { .. }));
+    s.eval("histogram x, recast(spike)").unwrap();
+    assert!(matches!(
+        &layers(&s)[0],
+        PlotLayer::Rcap { style, .. } if style.marker.as_deref() == Some("rspike")
+    ));
+    s.eval("histogram x, recast(dropline)").unwrap();
+    assert!(matches!(
+        &layers(&s)[0],
+        PlotLayer::Rcap { style, .. } if style.marker.as_deref() == Some("dropline")
+    ));
+    s.eval("histogram x, recast(dot)").unwrap();
+    assert!(matches!(&layers(&s)[0], PlotLayer::Scatter { .. }));
+
+    // `mlabel()` for non-plotted variables is accepted and draws the exact same SVG (no labels).
+    let (ml_dir, mut ml) = session(data);
+    for (without, with_ml) in [
+        ("twoway histogram x", "twoway histogram x, mlabel(g)"),
+        (
+            "twoway histogram x, recast(scatter)",
+            "twoway histogram x, recast(scatter) mlabel(g)",
+        ),
+        (
+            "twoway histogram x [fw=w], recast(scatter)",
+            "twoway histogram x [fw=w], recast(scatter) mlabel(g)",
+        ),
+    ] {
+        let p_a = ml_dir.path().join("a.svg");
+        let p_b = ml_dir.path().join("b.svg");
+        ml.run_script(&format!(
+            "{without}\ngraph export \"{}\", replace",
+            p_a.display()
+        ))
+        .unwrap();
+        ml.run_script(&format!(
+            "{with_ml}\ngraph export \"{}\", replace",
+            p_b.display()
+        ))
+        .unwrap();
+        let strip_desc = |svg: String| {
+            svg.lines()
+                .filter(|line| !line.starts_with("<desc>"))
+                .collect::<Vec<_>>()
+                .join("\n")
+        };
+        assert_eq!(
+            strip_desc(std::fs::read_to_string(&p_a).unwrap()),
+            strip_desc(std::fs::read_to_string(&p_b).unwrap()),
+            "{with_ml} should draw the exact same SVG as {without}"
+        );
+    }
+
+    // Empty interior bins must not bloat the x-axis domain on gapped / bimodal histograms.
+    let (bi_dir, mut bi) = session("set obs 10\ngen x = cond(_n <= 5, 0, 100)");
+    let svg_path = bi_dir.path().join("bimodal.svg");
+    bi.run_script(&format!(
+        "twoway histogram x, bin(10)\ngraph export \"{}\", replace",
+        svg_path.display()
+    ))
+    .unwrap();
+    let svg = std::fs::read_to_string(&svg_path).unwrap();
+    for tick in [">0<", ">20<", ">40<", ">60<", ">80<", ">100<"] {
+        assert!(svg.contains(tick), "expected x tick {tick} in SVG");
+    }
+    assert!(!svg.contains(">-40<") && !svg.contains(">140<"));
+
+    let (gap_dir, mut gap) = session("set obs 10\ngen x = cond(_n <= 5, 1, 5)");
+    let gap_svg = gap_dir.path().join("gapped.svg");
+    gap.run_script(&format!(
+        "twoway histogram x, bin(5)\ngraph export \"{}\", replace",
+        gap_svg.display()
+    ))
+    .unwrap();
+    let svg = std::fs::read_to_string(&gap_svg).unwrap();
+    for tick in [">1<", ">2<", ">3<", ">4<", ">5<"] {
+        assert!(svg.contains(tick), "expected x tick {tick} in gapped SVG");
+    }
+    assert!(!svg.contains(">6<"));
 }

@@ -3121,10 +3121,10 @@ struct GraphOptions {
     /// `xsize(#)` / `ysize(#)` in inches (used to preserve aspect ratio on SVG export).
     xsize: Option<f64>,
     ysize: Option<f64>,
-    /// `addplot()` of a command that draws its own graph, and how many of its plots go `below`.
+    /// `addplot()` of a command that draws its own graph, and whether `below` was specified.
     add_plots: Option<String>,
     added: Option<PlotSpec>,
-    below: usize,
+    below: bool,
     nodraw: bool,
     ignored: Vec<String>,
 }
@@ -3347,6 +3347,21 @@ impl GraphOptions {
         Ok(true)
     }
 
+    /// Take `below`; twice, with an argument, or abbreviated/uppercased (`bel`/`belo`/`BELOW`),
+    /// it is r(198). Black-box Stata 19.5: `below` may appear at most once across all plot and
+    /// graph options, reversing the drawing order of all plots while keeping palette slots and
+    /// legend key order.
+    fn take_below(&mut self, opt: &ParsedOption) -> Result<bool, SessionError> {
+        if !opt_is(&opt.name, "below", 3) {
+            return Ok(false);
+        }
+        if opt.raw_name != "below" || self.below || opt.arg.is_some() {
+            return Err(SessionError::option_not_allowed(&opt.raw_name));
+        }
+        self.below = true;
+        Ok(true)
+    }
+
     /// Draw the plots of `addplot()` from palette slot `slot` on, unless that is done. A command
     /// that changes the data or `r()` calls this first: a wrong plot leaves both as they were.
     /// Black-box Stata 19.5: the options in `addplot()` apply on top of those of the command.
@@ -3381,6 +3396,8 @@ impl GraphOptions {
                 by.missing = true;
             } else if opt_is(n, "legend", 3) {
                 parse_legend(opt.arg.as_deref().unwrap_or(""), &mut self.legend, true)?;
+            } else if opt_is(n, "below", 3) {
+                return Err(SessionError::option_not_allowed(&opt.raw_name));
             } else if self.take(&opt, false)? {
                 // `by(g, title(...) legend(off))` sets the graph's own options.
             } else {
@@ -3536,7 +3553,10 @@ fn resolve_legend(opts: &LegendOptions, defaults: &[String]) -> (LegendSpec, Vec
 /// Add the plots of `addplot()` to the graph `spec` of a command and make its legend. Black-box
 /// Stata 19.5: the plots are those of `twoway`, of every observation, and the titles stay those of
 /// the command. In the legend the plots of the command (`labels`; by default those `shown`, or
-/// none when `quiet`) come first, also when the others are drawn `below` them.
+/// none when `quiet`) come first, also when the others are drawn `below` them. With `below`,
+/// added plots are drawn before the command's own plots in reverse order; commands built on a
+/// single `twoway` (`histogram`, `kdensity`, `lowess`, `lpoly`) also reverse their own layers
+/// (`reverse_own`), while `marginsplot` keeps its own layers in forward order.
 fn finish_layers(
     session: &StataSession,
     spec: &mut PlotSpec,
@@ -3544,6 +3564,7 @@ fn finish_layers(
     mut labels: Vec<String>,
     mut shown: Vec<usize>,
     quiet: bool,
+    reverse_own: bool,
 ) -> Result<(), SessionError> {
     let own = spec.layers.len();
     let mut below = 0;
@@ -3553,19 +3574,38 @@ fn finish_layers(
         if !spec.panels.is_empty() {
             return Err(not_yet("graph", "by() addplot()"));
         }
-        below = added.layers.len() * usize::from(gopts.below > 0);
+        below = added.layers.len() * usize::from(gopts.below);
         let at = if below > 0 { 0 } else { own };
         let first = labels.len() + 1;
-        labels.extend(added.layers.iter().map(marginsplot::layer_label));
+        // `added.layers` is already in draw order (reversed when `gopts.below` is true), so
+        // append logical legend-key labels in command order.
+        if gopts.below {
+            labels.extend(added.layers.iter().rev().map(marginsplot::layer_label));
+        } else {
+            labels.extend(added.layers.iter().map(marginsplot::layer_label));
+        }
         shown.extend(first..=labels.len());
-        // These are kept by the number of the layer.
+        if below > 0 && reverse_own {
+            spec.layers.reverse();
+        }
+        // These are kept by the draw-order index of the layer.
         for key in ["subpath_starts", "area_opts", MARKER_SIZES] {
             let mut merged = serde_json::Map::new();
-            let maps = [&mut spec.metadata, &mut added.metadata].into_iter();
-            for (metadata, shift) in maps.zip([below, at]) {
-                if let Some(serde_json::Value::Object(map)) = metadata.remove(key) {
-                    let number = |k: &str| k.parse::<usize>().unwrap_or(0) + shift;
-                    merged.extend(map.into_iter().map(|(k, v)| (number(&k).to_string(), v)));
+            if let Some(serde_json::Value::Object(map)) = spec.metadata.remove(key) {
+                for (k, v) in map {
+                    let i = k.parse::<usize>().unwrap_or(0);
+                    let target = if below > 0 && reverse_own {
+                        below + (own - 1 - i)
+                    } else {
+                        below + i
+                    };
+                    merged.insert(target.to_string(), v);
+                }
+            }
+            if let Some(serde_json::Value::Object(map)) = added.metadata.remove(key) {
+                for (k, v) in map {
+                    let i = k.parse::<usize>().unwrap_or(0);
+                    merged.insert((at + i).to_string(), v);
                 }
             }
             if !merged.is_empty() {
@@ -3591,9 +3631,26 @@ fn finish_layers(
         gopts.legend.order = Some(shown);
     }
     let (mut legend, mut order) = resolve_legend(&gopts.legend, &labels);
-    legend.labels.rotate_right(below);
-    for key in &mut order {
-        *key = (*key + below) % labels.len();
+    if below > 0 {
+        let pos = |k: usize| {
+            if k < own {
+                if reverse_own {
+                    below + (own - 1 - k)
+                } else {
+                    below + k
+                }
+            } else {
+                below - 1 - (k - own)
+            }
+        };
+        let mut drawn_labels = vec![String::new(); legend.labels.len()];
+        for (k, text) in legend.labels.into_iter().enumerate() {
+            drawn_labels[pos(k)] = text;
+        }
+        legend.labels = drawn_labels;
+        for key in &mut order {
+            *key = pos(*key);
+        }
     }
     spec.legend = legend;
     spec.metadata.insert("legend_order".into(), json!(order));
@@ -4564,6 +4621,7 @@ impl TwKind {
                 | Self::Mband
                 | Self::Lpoly
                 | Self::Kdensity
+                | Self::Histogram
                 | Self::Fpfit
         )
     }
@@ -6267,7 +6325,7 @@ fn parse_graph_tail_clause(
             let joined = opt_buf.join(" ");
             opt_buf.clear();
             for opt in parse_options(&joined)? {
-                if !gopts.take(&opt, true)? {
+                if !gopts.take_below(&opt)? && !gopts.take(&opt, true)? {
                     return Err(SessionError::option_not_allowed(&opt.name));
                 }
             }
@@ -6597,6 +6655,8 @@ fn parse_plot(
         cmd.view = Some(TwKind::Connected);
     }
     let mut recast: Option<String> = None;
+    let mut has_base = false;
+    let mut has_barwidth = false;
     for (clause_kind, clause_text) in &opt_clauses {
         if *clause_kind == OptClauseKind::GraphTail {
             parse_graph_tail_clause(clause_text, gopts, &mut if_expr, &mut in_range, &mut weight)?;
@@ -6615,13 +6675,18 @@ fn parse_plot(
                     Some(list) => Some(SortSpec::Vars(parse_sort_keys(session, list)?)),
                 };
             } else if n == "recast" {
+                if opt.raw_name != "recast" || opt.arg.is_none() {
+                    return Err(SessionError::option_not_allowed(&opt.raw_name));
+                }
                 // `recast()` (empty) changes nothing (black-box Stata 19.5).
                 let word = strip_enclosing_quotes(opt.arg.as_deref().unwrap_or("").trim()).trim();
                 recast = (!word.is_empty()).then(|| word.to_string());
             } else if opt_is(n, "barwidth", 4) {
                 cmd.bar_width = Some(parse_number(&opt)?);
+                has_barwidth = true;
             } else if n == "base" {
                 cmd.base = parse_number(&opt)?;
+                has_base = true;
             } else if opt_is(n, "horizontal", 3) && opt.arg.is_none() {
                 cmd.horizontal = true;
             } else if opt_is(n, "vertical", 4) && opt.arg.is_none() {
@@ -6734,8 +6799,8 @@ fn parse_plot(
                 && take_function_option(session, f, &opt)?
             {
                 // A `twoway function` option.
-            } else if n == "below" {
-                gopts.below += 1;
+            } else if gopts.take_below(&opt)? {
+                // `below` reverses the drawing order of the graph.
             } else if opt_is(n, "msize", 3) {
                 cmd.msize = opt.arg.filter(|list| !is_blank(list)).unwrap_or(cmd.msize);
             } else if opt_is(n, "mlabels", 2) {
@@ -6797,6 +6862,28 @@ fn parse_plot(
             if word == "pcscatter" {
                 cmd.view = Some(TwKind::Scatter);
             }
+        } else if declared == TwKind::Histogram {
+            // Black-box Stata 19.5: `twoway histogram` builds a `(height, 0, midpoint)` serset, so
+            // `recast()` accepts exact lowercase y-vs-x names, range names (`rline`/`rscatter`/
+            // `rconnected` also abbreviated), and turns any other word into spikes from 0.
+            cmd.view = Some(match word {
+                "scatter" => TwKind::Scatter,
+                "line" => TwKind::Line,
+                "connected" => TwKind::Connected,
+                "area" => TwKind::Area,
+                "rarea" => TwKind::Rarea,
+                "bar" => TwKind::Bar,
+                "rbar" => TwKind::Rbar,
+                "dropline" => TwKind::Dropline,
+                "dot" => TwKind::Dot,
+                "rcap" => TwKind::Rcap,
+                "rcapsym" => TwKind::Rcapsym,
+                "rspike" => TwKind::Rspike,
+                _ if opt_is(word, "rline", 3) => TwKind::Rline,
+                _ if opt_is(word, "rscatter", 3) => TwKind::Rscatter,
+                _ if opt_is(word, "rconnected", 4) => TwKind::Rconnected,
+                _ => TwKind::Spike,
+            });
         } else if declared == TwKind::Scatteri && word == "scatteri" {
             cmd.view = Some(TwKind::Scatteri);
         } else {
@@ -6813,6 +6900,35 @@ fn parse_plot(
             } else {
                 kind = view;
             }
+        }
+    }
+    if declared == TwKind::Histogram {
+        if has_base
+            && !matches!(
+                recast.as_deref(),
+                Some("bar" | "area" | "spike" | "dropline" | "dot")
+            )
+        {
+            return Err(SessionError::option_not_allowed("base"));
+        }
+        if has_barwidth
+            && !matches!(
+                recast.as_deref(),
+                None | Some("bar" | "rbar" | "area" | "spike" | "dropline" | "dot")
+            )
+        {
+            return Err(SessionError::option_not_allowed("barwidth"));
+        }
+        if !cmd.mlabel.is_empty() {
+            // Black-box Stata 19.5: `twoway histogram` returns r(100) only when `mlabel()`
+            // contains the exact plotted variable token (`mlabel(x)`, `mlabel(g x)`,
+            // `mlabel("x")`); other variable lists (`mlabel(g)`, `mlabel(g*)`, `mlabel(x*)`,
+            // abbreviated tokens) succeed with no labels drawn.
+            let plotted = varlist.trim();
+            if !plotted.is_empty() && cmd.mlabel.split_whitespace().any(|t| t == plotted) {
+                return Err(SessionError::runtime(100, "varlist required"));
+            }
+            cmd.mlabel.clear();
         }
     }
     if declared.is_fit() {
@@ -6855,7 +6971,8 @@ fn parse_plot(
     // and `scatteri, recast(scatteri)` accept `horizontal` based on their effective view.
     let effective_kind = cmd.view.unwrap_or(kind);
     let declared_allows_horizontal =
-        matches!(declared, TwKind::Function | TwKind::Kdensity | TwKind::Pci);
+        matches!(declared, TwKind::Function | TwKind::Kdensity | TwKind::Pci)
+            || (declared == TwKind::Histogram && cmd.view != Some(TwKind::Rcapsym));
     let recast_scatteri_h = declared == TwKind::Scatteri && cmd.view == Some(TwKind::Scatteri);
     if cmd.horizontal
         && !declared_allows_horizontal
@@ -8986,7 +9103,7 @@ const MEDIUM_MARKER: f64 = 1.4733;
 fn parse_twoway_plots(
     session: &StataSession,
     (plots, tail): TwowayParts,
-    command: &str,
+    _command: &str,
     gopts: &mut GraphOptions,
 ) -> Result<TwowayPlots, SessionError> {
     if plots.is_empty() {
@@ -9005,16 +9122,9 @@ fn parse_twoway_plots(
         ));
     }
     for opt in parse_options(tail_opts)? {
-        if opt.name == "below" {
-            gopts.below = usize::MAX;
-        } else if !gopts.take(&opt, true)? {
+        if !gopts.take_below(&opt)? && !gopts.take(&opt, true)? {
             gopts.ignored.push(opt.name.clone());
         }
-    }
-    let is_one = cmds.len() == 1;
-    let of_all = gopts.below == usize::MAX && (is_one || command.is_empty());
-    if gopts.below > usize::from(is_one) && !of_all {
-        return Err(not_yet("twoway", "below for some of the plots"));
     }
     Ok(TwowayPlots {
         cmds,
@@ -9374,7 +9484,7 @@ fn build_twoway_plots(
     // `finish_layers` chooses the labels of added plots, with those of the whole graph.
     let own = LegendOptions::default();
     let options = [&gopts.legend, &own][usize::from(command.is_empty())];
-    let (legend, legend_order) = resolve_legend(options, &legend_defaults);
+    let (mut legend, mut legend_order) = resolve_legend(options, &legend_defaults);
 
     let mut spec = PlotSpec::new("", PlotKind::Twoway);
     spec.command = Some(command.to_string());
@@ -9417,11 +9527,17 @@ fn build_twoway_plots(
             _ => {}
         }
     }
+    let draw_order: Vec<usize> = if gopts.below {
+        (0..series.len()).rev().collect()
+    } else {
+        (0..series.len()).collect()
+    };
     for (panel, rows, view) in &panels {
         let panel_id = panel.as_ref().map(|p| p.id.clone());
         let mut surfaces: BTreeMap<usize, contour::Surface> = BTreeMap::new();
         let mut regress_fits: BTreeMap<usize, RegressFit> = BTreeMap::new();
-        for (si, s) in series.iter().enumerate() {
+        for &si in &draw_order {
+            let s = &series[si];
             let cmd = &view.cmds[s.cmd];
             let mask = &view.rows[s.cmd];
             let mut sel: Vec<usize> = rows
@@ -10131,17 +10247,29 @@ fn build_twoway_plots(
                         .filter_map(|&r| Some((xcol[r]?, weights[r])))
                         .filter(|&(_, w)| w > 0.0)
                         .collect();
-                    let mut bars = Vec::new();
+                    let view = cmd.view.unwrap_or(TwKind::Bar);
+                    let plain_bars = matches!(view, TwKind::Bar | TwKind::Rbar)
+                        && !cmd.horizontal
+                        && (view == TwKind::Rbar || cmd.base == 0.0);
+                    let mut bins = Vec::new();
                     let mut bw_out = cmd.bar_width;
                     // A plot without observations draws nothing (black-box Stata 19.5).
                     if !sample.is_empty() {
                         let opts = &cmd.smooth.histogram;
                         let grid = HistogramGrid::new(&sample, opts)?;
                         let scale = opts.scale.unwrap_or_default();
-                        bars = grid
+                        // Black-box Stata 19.5: `twoway histogram` omits empty bins from its
+                        // serset (so non-bar recasts, horizontal bars, and non-zero `base()`
+                        // never draw markers/vertices/bars at height 0). Plain vertical 0-base
+                        // bars keep zero-height bins so `data_extent_for` preserves exact bin
+                        // spacing on gapped/bimodal histograms.
+                        bins = grid
                             .bins(&sample)
                             .iter()
-                            .map(|b| (0.5 * (b.start + b.end), bin_height(b, scale)))
+                            .filter_map(|b| {
+                                let h = bin_height(b, scale);
+                                (plain_bars || h > 0.0).then_some((0.5 * (b.start + b.end), h))
+                            })
                             .collect();
                         let gap = cmd.smooth.gap.unwrap_or(5.0);
                         bw_out = bw_out.or(Some(grid.width * (1.0 - gap / 100.0)));
@@ -10150,16 +10278,158 @@ fn build_twoway_plots(
                     if let Some(c) = &cmd.fill_color {
                         style.color = Some(c.clone());
                     }
+                    if let Some(w) = cmd.line_width {
+                        style.line_width = Some(w);
+                    }
+                    if let Some(p) = &cmd.line_pattern {
+                        style.line_pattern = Some(p.clone());
+                    }
                     if let Some(op) = cmd.fill_opacity {
                         style.fill_opacity = Some(op);
                     }
-                    PlotLayer::Bar {
-                        label,
-                        bars,
-                        bar_width: bw_out,
-                        panel,
-                        style,
-                        palette_slot,
+                    match view {
+                        TwKind::Bar | TwKind::Rbar => {
+                            let mut bar_cmd = cmd.clone();
+                            bar_cmd.bar_width = bw_out;
+                            if view == TwKind::Rbar {
+                                bar_cmd.base = 0.0;
+                            }
+                            yx_layer(
+                                TwKind::Bar,
+                                &bar_cmd,
+                                bins,
+                                label,
+                                panel,
+                                style,
+                                palette_slot,
+                            )
+                        }
+                        TwKind::Area | TwKind::Rarea => {
+                            if cmd.horizontal || cmd.nodropbase || cmd.line_color.is_some() {
+                                let mut entry = serde_json::Map::new();
+                                if cmd.horizontal {
+                                    entry.insert("horizontal".into(), json!(true));
+                                }
+                                if cmd.nodropbase {
+                                    entry.insert("nodropbase".into(), json!(true));
+                                }
+                                if let Some(lc) = &cmd.line_color {
+                                    entry.insert("line_color".into(), json!(lc));
+                                }
+                                area_opts.insert(
+                                    layer_index.to_string(),
+                                    serde_json::Value::Object(entry),
+                                );
+                            }
+                            let points = if cmd.horizontal {
+                                bins.into_iter().map(|(x, h)| (h, x)).collect()
+                            } else {
+                                bins
+                            };
+                            PlotLayer::Area {
+                                label,
+                                points,
+                                baseline: if view == TwKind::Rarea { 0.0 } else { cmd.base },
+                                panel,
+                                style,
+                                palette_slot,
+                            }
+                        }
+                        TwKind::Spike | TwKind::Rspike | TwKind::Dropline => {
+                            let mut spike_cmd = cmd.clone();
+                            if view == TwKind::Rspike {
+                                spike_cmd.base = 0.0;
+                            }
+                            let target = if view == TwKind::Rspike {
+                                TwKind::Spike
+                            } else {
+                                view
+                            };
+                            yx_layer(target, &spike_cmd, bins, label, panel, style, palette_slot)
+                        }
+                        TwKind::Rline => {
+                            if cmd.horizontal {
+                                let n = bins.len();
+                                let mut points = Vec::with_capacity(2 * n);
+                                for &(x, h) in &bins {
+                                    points.push((h, x));
+                                }
+                                for &(x, _) in &bins {
+                                    points.push((0.0, x));
+                                }
+                                if n > 0 {
+                                    subpaths.insert(layer_index.to_string(), json!([n]));
+                                }
+                                PlotLayer::Line {
+                                    label,
+                                    points,
+                                    panel,
+                                    style,
+                                    palette_slot,
+                                }
+                            } else {
+                                let intervals = bins
+                                    .into_iter()
+                                    .map(|(x, h)| (x, 0.0_f64.min(h), 0.0_f64.max(h)))
+                                    .collect();
+                                PlotLayer::Rline {
+                                    label,
+                                    intervals,
+                                    panel,
+                                    style,
+                                    palette_slot,
+                                }
+                            }
+                        }
+                        TwKind::Rcap | TwKind::Rcapsym => {
+                            let intervals = bins
+                                .into_iter()
+                                .map(|(x, h)| (x, 0.0_f64.min(h), 0.0_f64.max(h)))
+                                .collect();
+                            if view == TwKind::Rcapsym {
+                                style.marker = Some(if hollow(&style) {
+                                    "capsym-hollow".into()
+                                } else {
+                                    "capsym".into()
+                                });
+                            } else if cmd.horizontal {
+                                style.marker = Some("horizontal".into());
+                            }
+                            PlotLayer::Rcap {
+                                label,
+                                intervals,
+                                panel,
+                                style,
+                                palette_slot,
+                            }
+                        }
+                        TwKind::Rscatter | TwKind::Rconnected => {
+                            let n = bins.len();
+                            let mut points = Vec::with_capacity(2 * n);
+                            for &(x, h) in &bins {
+                                points.push(if cmd.horizontal { (h, x) } else { (x, h) });
+                            }
+                            for &(x, _) in &bins {
+                                points.push(if cmd.horizontal { (0.0, x) } else { (x, 0.0) });
+                            }
+                            if n > 0 {
+                                subpaths.insert(layer_index.to_string(), json!([n]));
+                            }
+                            let target = if view == TwKind::Rconnected {
+                                TwKind::Connected
+                            } else {
+                                TwKind::Scatter
+                            };
+                            yx_layer(target, cmd, points, label, panel, style, palette_slot)
+                        }
+                        _ => {
+                            let points = if cmd.horizontal {
+                                bins.into_iter().map(|(x, h)| (h, x)).collect()
+                            } else {
+                                bins
+                            };
+                            yx_layer(view, cmd, points, label, panel, style, palette_slot)
+                        }
                     }
                 }
                 TwKind::Scatteri => {
@@ -10372,6 +10642,13 @@ fn build_twoway_plots(
     }
     if !sized.is_empty() {
         spec.metadata.insert(MARKER_SIZES.into(), sized.into());
+    }
+    if gopts.below {
+        let n = series.len();
+        legend.labels.reverse();
+        for key in &mut legend_order {
+            *key = n - 1 - *key;
+        }
     }
     spec.legend = legend;
     spec.metadata
@@ -10749,6 +11026,7 @@ fn build_histogram(
 
     let mut gopts = GraphOptions::default();
     let mut hist = HistogramOptions::default();
+    let mut recast: Option<TwKind> = None;
     // `kdensity` and `normal` with their options.
     let mut curves: [Option<SmoothOptions>; 2] = [None, None];
     for opt in parse_options(opts_raw)? {
@@ -10765,6 +11043,26 @@ fn build_histogram(
                 return Err(SessionError::option_not_allowed(&format!("{n}()")));
             }
             _ if opt_is(n, "horizontal", 3) => return Err(not_yet("histogram", rest)),
+            _ if n == "recast" => {
+                // Black-box Stata 19.5: standalone `histogram` accepts `recast()` (no-op) and
+                // exact lowercase `bar`/`rbar`/`area`/`spike`/`dropline`/`dot`, rejecting others
+                // and bare/uppercased `recast` with r(198).
+                if opt.raw_name != "recast" || opt.arg.is_none() {
+                    return Err(SessionError::option_not_allowed(&opt.raw_name));
+                }
+                let word = strip_enclosing_quotes(opt.arg.as_deref().unwrap_or("").trim()).trim();
+                recast = match word {
+                    "" | "bar" | "rbar" => None,
+                    "area" => Some(TwKind::Area),
+                    "spike" => Some(TwKind::Spike),
+                    "dropline" => Some(TwKind::Dropline),
+                    "dot" => Some(TwKind::Dot),
+                    _ => {
+                        return Err(SessionError::option_not_allowed(&format!("recast({word})")));
+                    }
+                };
+                continue;
+            }
             _ => {
                 // addlabels, gap() and colour options only add styling.
                 gopts.ignored.push(opt.name.clone());
@@ -10832,14 +11130,65 @@ fn build_histogram(
     let mut spec = PlotSpec::new("", PlotKind::Histogram);
     spec.command = Some(command.to_string());
     for (panel, prow) in &panels {
-        spec.layers.push(PlotLayer::Histogram {
-            label: Some(label.clone()),
-            bins: grid.bins(&sample_of(prow)),
-            scale,
-            panel: panel.as_ref().map(|p| p.id.clone()),
-            style: LayerStyle::default(),
-            palette_slot: Some(0),
-        });
+        let panel_id = panel.as_ref().map(|p| p.id.clone());
+        let bins = grid.bins(&sample_of(prow));
+        if let Some(view) = recast {
+            let points: Vec<(f64, f64)> = bins
+                .iter()
+                .filter_map(|b| {
+                    let h = bin_height(b, scale);
+                    (h > 0.0).then_some((0.5 * (b.start + b.end), h))
+                })
+                .collect();
+            let dummy = PlotCmd {
+                kind: view,
+                vars: Vec::new(),
+                if_expr: None,
+                in_range: None,
+                weight: None,
+                msize: String::new(),
+                mlabel: String::new(),
+                is_ts: false,
+                qualifier: String::new(),
+                sort_by: None,
+                bar_width: None,
+                base: 0.0,
+                fit: FitOptions::default(),
+                function: None,
+                scatteri_points: Vec::new(),
+                view: None,
+                smooth: SmoothOptions::default(),
+                yaxis: vec![1],
+                horizontal: false,
+                vertical: false,
+                nodropbase: false,
+                cmissing: None,
+                fill_color: None,
+                line_color: None,
+                line_width: None,
+                line_pattern: None,
+                fill_opacity: None,
+            };
+            spec.layers.push(yx_layer(
+                view,
+                &dummy,
+                points,
+                Some(label.clone()),
+                panel_id.clone(),
+                LayerStyle::default(),
+                Some(0),
+            ));
+            spec.metadata.insert(KERNEL_DRAWN.into(), json!(true));
+        } else {
+            spec.layers.push(PlotLayer::Histogram {
+                label: Some(label.clone()),
+                bins,
+                scale,
+                panel: panel_id.clone(),
+                style: LayerStyle::default(),
+                palette_slot: Some(0),
+            });
+        }
         let sample = sample_of(prow);
         let area = grid.width
             * match scale {
@@ -10876,7 +11225,7 @@ fn build_histogram(
         spec.metadata.insert(KERNEL_DRAWN.into(), json!(true));
     }
     let shown = (1..=labels.len()).collect();
-    finish_layers(session, &mut spec, &mut gopts, labels, shown, true)?;
+    finish_layers(session, &mut spec, &mut gopts, labels, shown, true, true)?;
     apply_graph_options(&mut spec, &gopts, Some(label), Some(y_default.to_string()));
     spec.metadata.insert("variable".into(), json!(var));
     spec.metadata.insert("N".into(), json!(n_total));

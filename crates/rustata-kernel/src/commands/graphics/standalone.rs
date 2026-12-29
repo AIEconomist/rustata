@@ -308,7 +308,15 @@ fn finish_graph(
 ) -> Result<(), SessionError> {
     let labels: Vec<String> = spec.layers.iter().map(marginsplot::layer_label).collect();
     let shown = (1..=labels.len()).collect();
-    finish_layers(session, &mut spec, &mut gopts, labels, shown, quiet_legend)?;
+    finish_layers(
+        session,
+        &mut spec,
+        &mut gopts,
+        labels,
+        shown,
+        quiet_legend,
+        true,
+    )?;
     apply_graph_options(&mut spec, &gopts, Some(defaults.0), Some(defaults.1));
     if gopts.title.is_none() {
         spec.title = Some(default_title.to_string());

@@ -829,7 +829,9 @@ pub fn exec_marginsplot(session: &mut StataSession, rest: &str) -> Result<(), Se
     };
     let shown: Vec<usize> = line_layers.iter().map(|i| i + 1).collect();
     let quiet = gopts.legend.order.is_none() && shown.len() < 2;
-    finish_layers(session, &mut spec, &mut gopts, defaults, shown, quiet)?;
+    finish_layers(
+        session, &mut spec, &mut gopts, defaults, shown, quiet, false,
+    )?;
     apply_graph_options(&mut spec, &gopts, default_x, default_y);
     if gopts.title.is_none() {
         spec.title = Some(default_title);
