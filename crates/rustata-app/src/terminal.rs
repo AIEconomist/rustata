@@ -137,13 +137,32 @@ fn outside_package(
 /// `value` without the entries inside `package`, or `None` when it has none of those.
 #[cfg(target_os = "linux")]
 fn without_package(value: &OsStr, package: &OsStr) -> Option<OsString> {
-    let inside = |entry: &PathBuf| entry.starts_with(package);
+    let inside = |entry: &PathBuf| in_package(entry, Path::new(package));
     let entries: Vec<PathBuf> = std::env::split_paths(value).collect();
     if !entries.iter().any(inside) {
         return None;
     }
     let outside = entries.into_iter().filter(|entry| !inside(entry));
     std::env::join_paths(outside).ok()
+}
+
+/// Whether `entry` lies in the AppImage at `package`, or in the one it replaced: after an update the
+/// old AppImage starts the new one, stays mounted beside it, and leaves its folders in the variables.
+#[cfg(target_os = "linux")]
+fn in_package(entry: &Path, package: &Path) -> bool {
+    if entry.starts_with(package) {
+        return true;
+    }
+    // `/tmp/.mount_RustatAbCdEf`: the start of the file's name, then six characters by chance.
+    let file = |mount: &Path| {
+        let name = mount.file_name()?.to_str()?;
+        let file = name.get(..name.len().checked_sub(6)?)?;
+        file.starts_with(".mount_").then(|| file.to_owned())
+    };
+    let depth = package.components().count();
+    let mount: PathBuf = entry.components().take(depth).collect();
+    let same_file = file(package).is_some_and(|name| file(&mount) == Some(name));
+    same_file && mount.parent() == package.parent()
 }
 
 /// What makes `rustata` work in a terminal.
@@ -434,6 +453,28 @@ mod tests {
             Some("/usr/share:/tmp/.mount_Rx".into())
         );
         assert_eq!(clean("/home/me/.mount_R"), None);
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn the_folders_of_the_appimage_before_an_update_leave_too() {
+        let clean = |value: &str| {
+            without_package(OsStr::new(value), OsStr::new("/tmp/.mount_RustatkLIcEI"))
+                .map(|kept| kept.into_string().unwrap())
+        };
+        assert_eq!(
+            clean("/tmp/.mount_RustatkLIcEI/usr/bin/:/tmp/.mount_RustatmHhAJA/usr/bin/:/usr/bin"),
+            Some("/usr/bin".into())
+        );
+        assert_eq!(
+            clean("/tmp/.mount_RustatmHhAJA/usr/lib/:"),
+            Some(String::new())
+        );
+        // Another program's AppImage, another folder, and names that only look alike.
+        assert_eq!(clean("/tmp/.mount_OtheraBcDeF/usr/bin:/usr/bin"), None);
+        assert_eq!(clean("/home/.mount_RustatmHhAJA/usr/bin"), None);
+        assert_eq!(clean("/tmp/.mount_RustatmHhAJA2/usr/bin"), None);
+        assert_eq!(clean("/tmp"), None);
     }
 
     #[cfg(target_os = "linux")]
