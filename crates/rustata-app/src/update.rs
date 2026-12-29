@@ -700,6 +700,8 @@ fn open_page(url: &str) -> std::io::Result<()> {
     } else {
         Command::new("xdg-open")
     };
+    #[cfg(target_os = "linux")]
+    crate::terminal::outside_appimage(&mut command);
     let mut child = command.arg(url).spawn()?;
     // Reap it whenever it ends; `xdg-open` may live as long as the browser it starts.
     thread::spawn(move || child.wait());

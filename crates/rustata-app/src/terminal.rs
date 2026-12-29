@@ -90,18 +90,48 @@ fn leave_appimage() {
     if let Some(folder) = std::env::var_os("OWD").or_else(|| std::env::var_os("PWD")) {
         let _ = std::env::set_current_dir(folder);
     }
-    for (name, value) in std::env::vars_os() {
-        let own = ["APPDIR", "APPIMAGE", "ARGV0", "OWD", "GTK_THEME"];
-        let kept = without_package(&value, &package);
+    for (name, value) in outside_package(std::env::vars_os(), &package) {
         // SAFETY: `run` comes first in the program, which has a single thread then.
         unsafe {
-            if own.iter().any(|own| name == *own) || kept.as_ref().is_some_and(|v| v.is_empty()) {
-                std::env::remove_var(&name);
-            } else if let Some(kept) = kept {
-                std::env::set_var(&name, kept);
+            match value {
+                Some(value) => std::env::set_var(&name, value),
+                None => std::env::remove_var(&name),
             }
         }
     }
+}
+
+/// Start `command` with the variables of the system, not of the AppImage: with the libraries that
+/// Rustata carries, a browser may not start.
+#[cfg(target_os = "linux")]
+pub fn outside_appimage(command: &mut std::process::Command) {
+    let Some(package) = std::env::var_os("APPDIR").filter(|dir| !dir.is_empty()) else {
+        return;
+    };
+    for (name, value) in outside_package(std::env::vars_os(), &package) {
+        match value {
+            Some(value) => command.env(name, value),
+            None => command.env_remove(name),
+        };
+    }
+}
+
+/// The variables that differ outside the AppImage at `package`, with `None` for one to remove.
+#[cfg(target_os = "linux")]
+fn outside_package(
+    vars: impl IntoIterator<Item = (OsString, OsString)>,
+    package: &OsStr,
+) -> Vec<(OsString, Option<OsString>)> {
+    let own = ["APPDIR", "APPIMAGE", "ARGV0", "OWD", "GTK_THEME"];
+    vars.into_iter()
+        .filter_map(|(name, value)| {
+            if own.iter().any(|own| name == *own) {
+                return Some((name, None));
+            }
+            let kept = without_package(&value, package)?;
+            Some((name, Some(kept).filter(|kept| !kept.is_empty())))
+        })
+        .collect()
 }
 
 /// `value` without the entries inside `package`, or `None` when it has none of those.
@@ -404,6 +434,30 @@ mod tests {
             Some("/usr/share:/tmp/.mount_Rx".into())
         );
         assert_eq!(clean("/home/me/.mount_R"), None);
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_browser_gets_none_of_the_libraries_of_the_appimage() {
+        let vars = [
+            ("APPDIR", "/tmp/.mount_R"),
+            ("HOME", "/home/me"),
+            (
+                "LD_LIBRARY_PATH",
+                "/tmp/.mount_R/usr/lib/:/tmp/.mount_R/lib/",
+            ),
+            ("PATH", "/tmp/.mount_R/usr/bin/:/usr/bin:/bin"),
+        ];
+        let vars = vars.map(|(name, value)| (name.into(), value.into()));
+        let changed = outside_package(vars, OsStr::new("/tmp/.mount_R"));
+        assert_eq!(
+            changed,
+            [
+                ("APPDIR".into(), None),
+                ("LD_LIBRARY_PATH".into(), None),
+                ("PATH".into(), Some("/usr/bin:/bin".into())),
+            ]
+        );
     }
 
     #[cfg(target_os = "linux")]
