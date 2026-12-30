@@ -5881,7 +5881,10 @@ fn exec_return_command(
                     Some(pending) => pending.clear(),
                     None => session.r_returns_mut().clear(),
                 },
-                ReturnTarget::E => session.clear_estimation(),
+                ReturnTarget::E => {
+                    ado_support::settle_result_notes(session);
+                    session.clear_estimation();
+                }
                 ReturnTarget::S => session.s_returns_mut().clear(),
             }
             Ok(())

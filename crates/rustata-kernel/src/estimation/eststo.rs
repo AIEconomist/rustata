@@ -1109,6 +1109,7 @@ fn refresh_stored_copy(session: &mut StataSession) {
             est.macros.insert("_estimates_title".to_string(), title);
         }
     }
+    e_returns.is_from_file = false;
     let slot = StoredEstimateSlot {
         name: name.clone(),
         e_returns,

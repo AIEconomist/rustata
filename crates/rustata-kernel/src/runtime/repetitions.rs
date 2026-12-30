@@ -915,7 +915,8 @@ mod tests {
     /// Compares one thread with four, with the list of commands in `plain` and without it. The
     /// programs make data of their own if `own`.
     fn need_their_order(own: bool, bodies: &[&str]) {
-        let before = "scalar total = 0\nglobal count = 0\nmatrix SUM = (0, 0)\nregress y x\n\
+        let before = "scalar total = 0\nglobal count = 0\nmatrix SUM = (0, 0)\n\
+            regress y i.g\nmatrix NOTED = e(b)\nregress y x\n\
             estimates store m\nmata: total = 0\nchar x[a] 0";
         let made = format!("{MADE}generate g = 1 + mod(_n, 2)\n");
         for body in bodies {
@@ -948,6 +949,10 @@ mod tests {
                 "if \"$RARE\" != \"\" scalar seen = $RARE\nif y[1] > 1 global RARE = y[1]",
                 "scalar before = _b[x]",
                 "return scalar before = e(N)",
+                // Only what the matrix remembers of its names changes.
+                "local names : colnames NOTED\nif y[1] > 1 matrix colnames NOTED = `names'\n\
+                    _ms_display, element(1) matrix(NOTED)\n\
+                    if \"`r(note)'\" == \"(base)\" replace y = y + x",
                 "set seed 5",
                 "set sortseed 5",
                 "generate k = rgamma(2, 1)",

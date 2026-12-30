@@ -1,7 +1,7 @@
 //! Unified [`EstimationResult`], `e()` publication, and Stata-like regression table formatting.
 
 use std::borrow::Cow;
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
@@ -11,7 +11,7 @@ use crate::dataset::{
     ColumnData, FixedStrColumn, FxBuildHasher, StataDataset, StataNum, StataValue,
 };
 use crate::estimation::factor::FittedDesignSpec;
-use crate::runtime::ado_support::find_notes;
+use crate::runtime::ado_support::{find_notes, fit_notes};
 use crate::runtime::expr::{BoundEvalCtx, BoundNumExpr, eval_expr, parse_expr};
 use crate::session::{MatrixCell, SessionError, StataMatrix, StataScalar, StataSession};
 
@@ -45,7 +45,7 @@ pub enum FactorNote {
 /// By [`note_key`].
 type Notes = BTreeMap<String, FactorNote>;
 
-/// What a matrix remembers of the omitted levels and cells among its row or column names.
+/// What a matrix remembers of the levels and cells among its row or column names.
 ///
 /// Black-box StataNow/SE 19.5: estimates and `matrix accum` write it, and it goes wherever the names
 /// go, whatever happens to the estimates or the data later. Names set by hand have none.
@@ -77,10 +77,10 @@ mod shared_notes {
 }
 
 impl NameNotes {
-    /// Those of names set by hand. Without an omitted level among them there is nothing to lose.
+    /// Those of names set by hand. Without a level among them there is nothing to lose.
     #[must_use]
     pub(crate) fn by_hand(names: &[(String, String)]) -> Self {
-        if names.iter().any(|(_, name)| has_omitted_level(name)) {
+        if names.iter().any(|(_, name)| has_level(name)) {
             Self::Lost
         } else {
             Self::Unknown
@@ -100,13 +100,15 @@ impl NameNotes {
     }
 
     /// The notes of names followed by the names `others`: those of the latter count for both.
+    /// Black-box Stata 19.5: `2.g#c.x` tells about the level `2.g`, too, estimated or not.
     #[must_use]
     pub(crate) fn join(&self, notes: &Self, others: &[(String, String)]) -> Self {
         let Self::Known(first) = self else {
             return notes.clone();
         };
         let mut joined = first.clone();
-        for (_, name) in others.iter().filter(|(_, name)| has_omitted_level(name)) {
+        let cells = others.iter().flat_map(|(_, name)| cell_and_levels(name));
+        for name in cells.collect::<BTreeSet<_>>() {
             let (key, note) = (note_key(name), notes.get(name));
             if joined.get(&key).copied() != note {
                 let joined = Arc::make_mut(&mut joined);
@@ -132,11 +134,17 @@ fn split_level(part: &str) -> [&str; 3] {
     [level, &rest[..rest.len() - name.len()], name]
 }
 
-/// Whether a name like `1b.g` or `2o.g#co.x` has a level that is a base or omitted.
+/// Whether a name like `1b.g` or `2.g#c.x` has a level.
 #[must_use]
-pub(crate) fn has_omitted_level(name: &str) -> bool {
-    let mut marks = name.split('#').map(|part| split_level(part)[1]);
-    marks.any(|marks| marks == "b" || marks.contains('o'))
+pub(crate) fn has_level(name: &str) -> bool {
+    name.split('#').any(|part| !split_level(part)[0].is_empty())
+}
+
+/// A name with a level, and its levels: also `1b.g` and `2.h` for `1b.g#2.h#c.x`.
+pub(crate) fn cell_and_levels(name: &str) -> impl Iterator<Item = &str> {
+    let levels = name.split('#').filter(|part| has_level(part));
+    let whole = (name.contains('#') && has_level(name)).then_some(name);
+    whole.into_iter().chain(levels)
 }
 
 /// A name without its marks: black-box Stata 19.5 takes `1b.g` and the `1bno.g` of `margins` for the
@@ -644,6 +652,20 @@ impl EstimationResult {
         }
     }
 
+    /// Whether `session` has these results, with names that may have notes.
+    fn is_active_in(&self, session: &StataSession) -> bool {
+        self.stripes.iter().any(|(_, name)| has_level(name))
+            && session.estimation_to_compare().is_some_and(|before| {
+                let mut pairs = before.b.iter().zip(&self.b);
+                before.cmd == self.cmd
+                    && before.stripes == self.stripes
+                    && before.b.len() == self.b.len()
+                    && pairs.all(|(a, b)| a.to_bits() == b.to_bits())
+                    && before.macros.get("cmdline") == self.macros.get("cmdline")
+                    && before.esample == self.esample
+            })
+    }
+
     /// Populate `session`'s `e()` store (`e(b)`, `e(V)`, scalars, macros, extra matrices),
     /// `e(sample)`, and `active_estimation`, and emit the Stata-like summary table to stdout
     /// (respecting `quietly`).
@@ -697,6 +719,30 @@ impl EstimationResult {
         display: DisplayOptions,
         kept_rows: Option<&[usize]>,
     ) -> Result<(), SessionError> {
+        // Detect replay-via-publish (`let Some(est) = session.active_estimation().cloned();
+        // est.publish_owned_with_display(...)`) BEFORE populating `design.aliases`/`alias_snapshot`:
+        // fresh fits (even identical consecutive re-fits) always enter with `aliases == None` and
+        // either `alias_snapshot == None` or a freshly allocated `Arc`, whereas a cloned replay
+        // carries the previously published `aliases` or identical `Arc` pointer.
+        let is_replay_publish = self.cmd != "anova"
+            && (self.design.aliases.is_some()
+                || self
+                    .design
+                    .alias_snapshot
+                    .as_ref()
+                    .zip(
+                        session
+                            .estimation_to_compare()
+                            .and_then(|p| p.design.alias_snapshot.as_ref()),
+                    )
+                    .is_some_and(|(a, b)| std::sync::Arc::ptr_eq(a, b)));
+
+        // Black-box Stata 19.5: results that are shown again keep their notes, whatever has happened
+        // to the data, and stay those of a file.
+        let kept = (is_replay_publish && self.is_active_in(session)).then(|| {
+            let notes = fit_notes(session, &[]);
+            (notes, session.e_returns().is_from_file)
+        });
         // `subpop(if e(sample))` is about the results that these replace.
         let unused = if self.design.columns.iter().any(|c| c.is_omitted) {
             super::margins::unused_in_survey(session, &self.macros)
@@ -729,24 +775,6 @@ impl EstimationResult {
                 e.set_macro(name.clone(), val.clone());
             }
         }
-
-        // Detect replay-via-publish (`let Some(est) = session.active_estimation().cloned();
-        // est.publish_owned_with_display(...)`) BEFORE populating `design.aliases`/`alias_snapshot`:
-        // fresh fits (even identical consecutive re-fits) always enter with `aliases == None` and
-        // either `alias_snapshot == None` or a freshly allocated `Arc`, whereas a cloned replay
-        // carries the previously published `aliases` or identical `Arc` pointer.
-        let is_replay_publish = self.cmd != "anova"
-            && (self.design.aliases.is_some()
-                || self
-                    .design
-                    .alias_snapshot
-                    .as_ref()
-                    .zip(
-                        session
-                            .estimation_to_compare()
-                            .and_then(|p| p.design.alias_snapshot.as_ref()),
-                    )
-                    .is_some_and(|(a, b)| std::sync::Arc::ptr_eq(a, b)));
 
         // `irr coeflegend`: the table holds the coefficients.
         let mut display = display;
@@ -884,6 +912,11 @@ impl EstimationResult {
         // Black-box Stata 19.5: `ivreghdfe` sets the names by hand if it absorbs effects.
         if self.cmd == "ivreghdfe" && self.macros.contains_key("absvars") {
             session.e_returns_mut().fit_notes = NameNotes::Lost.into();
+        }
+        if let Some((notes, is_from_file)) = kept {
+            let e = session.e_returns_mut();
+            e.fit_notes = notes.into();
+            e.is_from_file = is_from_file;
         }
         let level = self.post_table_r_results_for_cmd(
             session,
@@ -2300,22 +2333,30 @@ mod tests {
         let joined = fit.join(&other, &names(&["3o.g", "0b.h", "x"]));
         assert_eq!(get(&joined), [base, omitted, base]);
         // Names set by hand take the note away; other names do not.
+        for by_hand in [&["1b.g", "2.g"][..], &["1.g#c.x"], &["1b.g#2.h"]] {
+            let by_hand = names(by_hand);
+            let joined = fit.join(&NameNotes::by_hand(&by_hand), &by_hand);
+            assert_eq!(get(&joined), [None, Some(FactorNote::Empty), None]);
+        }
         let by_hand = names(&["1b.g", "2.g"]);
-        let joined = fit.join(&NameNotes::by_hand(&by_hand), &by_hand);
-        assert_eq!(get(&joined), [None, Some(FactorNote::Empty), None]);
         let joined = NameNotes::by_hand(&by_hand).join(&fit, &names(&["1b.g", "3o.g"]));
         assert_eq!(get(&joined), get(&fit));
     }
 
     #[test]
-    fn only_omitted_levels_have_notes() {
-        for name in ["1b.g", "2o.g", "2.g#1b.h", "0b.g#co.x", "1bL2.g", "1bno.g"] {
-            assert!(has_omitted_level(name), "{name}");
+    fn only_levels_have_notes() {
+        for name in ["1b.g", "2.g", "1bn.g", "c.x#1b.h", "0b.g#co.x", "1bL2.g"] {
+            assert!(has_level(name), "{name}");
         }
-        for name in [
-            "2.g", "o.x", "1bn.g", "co.x", "b", "x1b", "2.g#c.x", "_cons",
+        for name in ["o.x", "co.x", "b", "x1b", "c.x#c.x", "_cons", "L2.x"] {
+            assert!(!has_level(name), "{name}");
+            assert_eq!(cell_and_levels(name).count(), 0);
+        }
+        for (name, all) in [
+            ("1b.g#2.h#co.x", &["1b.g#2.h#co.x", "1b.g", "2.h"][..]),
+            ("1b.g", &["1b.g"]),
         ] {
-            assert!(!has_omitted_level(name), "{name}");
+            assert_eq!(cell_and_levels(name).collect::<Vec<_>>(), all);
         }
         for (name, key) in [
             ("1bno.g#2o.h", "1.g#2.h"),

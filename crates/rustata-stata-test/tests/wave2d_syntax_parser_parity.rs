@@ -23152,6 +23152,12 @@ quietly regress y L(0/1).x i.g##i.h i.g#c.some_long_name12 c.x#c.some_long_name1
 els 20
 els 20 width(8)
 els 20 width(16) nofvlabel
+foreach option in nofvl nolev allbaselevels noomit noempty vsquish lstretch fvwrap(1) fvwrapon(width) ///
+fvwrapon(x) indent(3) noabbrev abbrev cformat(%9.0g) level(95) sort {
+el element(2) `option'
+el element(5) `option'
+el element(8) `option'
+}
 matrix B = e(b)
 els 20 matrix(B)
 el element(6) matrix(e(V)) equation(#1)
@@ -23181,7 +23187,7 @@ frame change out
     run_wave2d(&DiffCase::new("ms_element_info_results", script).compare_dataset(true));
 }
 
-/// Programs for the next two tests. `notes` posts one observation for each side of a matrix, with
+/// Programs for the next three tests. `notes` posts one observation for each side of a matrix, with
 /// the first letter of the note of every name.
 const NAME_NOTES: &str = r#"clear all
 program notes
@@ -23425,5 +23431,154 @@ frame change out
     ]
     .concat();
     let case = DiffCase::new("posted_and_saved_results_factor_notes", script);
+    run_wave2d(&case.compare_dataset(true));
+}
+
+/// Names of several matrices tell about each other, a variable may have the name `_at`, and
+/// `buildfvinfo` looks at lagged levels and refuses samples without observations.
+#[test]
+fn factor_notes_of_joined_names_and_new_samples() {
+    let script = [
+        NAME_NOTES,
+        r#"data
+gen t = _n
+gen k = mod(_n, 2) + 1
+gen _at = h
+tsset t
+program again, eclass
+args how
+matrix B = e(b)
+matrix V = e(V)
+capture drop used
+gen byte used = e(sample)
+if "`how'" == "rename" ereturn repost b = B, rename buildfvinfo
+else ereturn post B V, esample(used) buildfvinfo
+end
+local n = 0
+foreach terms in "i.g##i.h x" "i.g#c.x" "i.g##i.h##c.x" "i.g#i.h#i.k" "ibn.g##ibn.h, noconstant" "i._at##i.g" {
+local ++n
+quietly regress y `terms'
+notes "`terms'"
+matrix M`n' = e(b)
+local names : colnames M`n'
+matrix H`n' = J(1, colsof(M`n'), 1)
+matrix colnames H`n' = `names'
+}
+forvalues i = 1/`n' {
+forvalues j = 1/`n' {
+matrix P = M`i', M`j'
+notes "fits `i' `j'" P
+if !inlist(5, `i', `j') {
+matrix P = M`i', H`j'
+notes "fit `i', hand `j'" P
+matrix P = H`i', M`j'
+notes "hand `i', fit `j'" P
+}
+}
+}
+* A cell needs the main effect in its own equation.
+matrix E1 = 1
+matrix colnames E1 = one
+matrix E2 = 1
+matrix colnames E2 = two
+matrix P = E1 # M1[1, 6..11], E2 # M1[1, 1..5]
+notes "two equations" P
+foreach edit in none gap missing unsorted {
+foreach terms in "iL.g##i.h x" "i.g##i.h c.L.x" {
+foreach how in rename post {
+data
+gen t = _n
+quietly tsset t
+quietly regress y `terms'
+if "`edit'" == "gap" quietly drop if mod(t, 2)
+if "`edit'" == "missing" quietly replace g = . if h == 1
+if "`edit'" == "unsorted" sort x
+capture again `how'
+local rc = _rc
+notes "`edit' `terms' `how' `rc'"
+}
+}
+}
+foreach edit in allx one negative fraction string gone _at {
+data
+gen _at = h
+if "`edit'" == "_at" quietly regress y i.g##i._at
+if "`edit'" == "allx" quietly replace x = .
+if "`edit'" == "one" quietly replace g = . if _n != 10
+if "`edit'" == "negative" quietly replace g = -1 in 9
+if "`edit'" == "fraction" quietly replace g = 1.5 in 8
+if "`edit'" == "string" {
+drop x
+gen str1 x = "a"
+}
+if "`edit'" == "gone" drop g
+if "`edit'" == "_at" drop _at
+capture again post
+local rc = _rc
+notes "sample `edit' `rc'"
+}
+* Results that go away, and those that a file brings back.
+data
+ereturn clear
+matrix P = r(table)
+notes "table without results" P
+data
+tempfile f
+quietly estimates save `f'
+quietly estimates use `f'
+quietly estimates store kept, nocopy
+quietly regress y x
+quietly estimates restore kept
+notes "used, moved"
+quietly regress y x
+quietly estimates restore kept
+notes "used, moved twice"
+data
+quietly jackknife, nodots: regress y i.g##i.h x
+matrix P = e(b_jk)
+notes "jackknife" P
+* Each equation needs observations of its own.
+program equations, eclass
+matrix B = (0, 1, 0, 1)
+matrix colnames B = `0'
+gen byte used = 1
+ereturn post B, esample(used) buildfvinfo
+end
+foreach names in "a:1b.g a:2.g b:1b.h b:2.h" "a:1b.g a:2.g b:x b:y" "a:x a:y b:1b.h b:2.h" {
+foreach last in 0 1 5 {
+data
+quietly replace g = . if _n > 10
+quietly replace y = . if _n > 10
+quietly replace h = . if !inrange(_n, 11, 10 + `last')
+quietly replace x = . if !inrange(_n, 11, 10 + `last')
+capture equations `names'
+local rc = _rc
+notes "`names' `last' `rc'"
+}
+}
+* The same command again is a new fit, not the old one shown again.
+program renamed, eclass
+matrix B = e(b)
+local names : colnames B
+matrix colnames B = `names'
+ereturn repost b = B, rename
+end
+foreach fit in "areg y i.g##i.h x, absorb(id)" "ivregress 2sls y i.g##i.h x" "anova y g##h" "regress y i.g##i.h x" {
+data
+quietly `fit'
+renamed
+quietly `fit'
+notes "`fit'"
+}
+data
+constraint 1 x = 1
+quietly cnsreg y i.g##i.h x, constraints(1)
+matrix P = get(Cns)
+notes "constraints" P
+frame change out
+"#,
+    ]
+    .concat();
+    let case = DiffCase::new("factor_notes_of_joined_names_and_new_samples", script);
     run_wave2d(&case.compare_dataset(true));
 }

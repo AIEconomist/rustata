@@ -20,7 +20,7 @@ use crate::commands::{parse_options, split_options};
 use crate::dataset::{ColumnData, PackedByte, PackedCol, StataNum, StataVariable};
 use crate::estimation::EstimationResult;
 use crate::estimation::result::NameNotes;
-use crate::runtime::ado_support::fit_notes;
+use crate::runtime::ado_support::{fit_notes, settle_result_notes};
 use crate::session::{
     MatrixCell, SessionError, StataMissing, StataScalar, StataSession, StoredEstimateSlot,
 };
@@ -192,6 +192,8 @@ fn exec_estimates_store(
         return Err(SessionError::runtime(301, "last estimates not found"));
     }
 
+    // The copy carries the notes of its names, since the data may change.
+    fit_notes(session, &[]);
     let mut e_returns = session.e_returns().clone();
     let mut estimation = session.active_estimation().cloned();
     e_returns.set_macro("_estimates_name", name.to_string());
@@ -242,7 +244,10 @@ fn exec_estimates_store(
     if nocopy {
         // Black-box: moving the results reverses their `e()` scalar list, as restoring them does.
         crate::estimation::outreg::reverse_e_scalar_list(&mut e_returns);
+        settle_result_notes(session);
     }
+    // Black-box Stata 19.5: only the results themselves stay those of a file, not a copy.
+    e_returns.is_from_file &= nocopy;
     let slot = StoredEstimateSlot {
         name: name.to_string(),
         e_returns,
@@ -350,11 +355,12 @@ fn exec_estimates_restore(session: &mut StataSession, args: &[&str]) -> Result<(
     // `outreg2, e(all)` prints).
     if let Some(stored) = session.stored_estimates_mut().get_mut(name) {
         crate::estimation::outreg::reverse_e_scalar_list(&mut stored.e_returns);
+        // Moved results stay those of a file only the first time they come back.
+        stored.e_returns.is_from_file = false;
     }
     crate::estimation::outreg::reverse_e_scalar_list(&mut slot.e_returns);
     slot.e_returns
         .set_macro("_estimates_name", name.to_string());
-    slot.e_returns.is_from_file = false;
     *session.e_returns_mut() = slot.e_returns;
     let mut active_est = slot.estimation;
     if let Some(est) = active_est.as_mut() {
@@ -2067,7 +2073,6 @@ fn exec_estimates_use(
     };
     let mut e_returns = entry.e_returns;
     e_returns.macros.remove("_estimates_name");
-    // Black-box Stata 19.5: stays with them after `estimates store`, but not with the stored copy.
     e_returns.is_from_file = true;
     if !entry.notes.is_unknown() {
         e_returns.fit_notes = entry.notes.clone().into();
