@@ -996,54 +996,11 @@ pub fn with_ts_columns<T>(
 // `dfuller`, `pperron`, `corrgram`, `collapse`, `twoway`/`tsline`)
 // ---------------------------------------------------------------------------------------------
 
-fn parse_ts_numlist_spec(spec: &str) -> Option<Vec<u32>> {
-    let mut out = Vec::new();
-    for item in spec.split_whitespace() {
-        if let Some((a, b)) = item.split_once('/') {
-            let start: u32 = a.parse().ok()?;
-            let end: u32 = b.parse().ok()?;
-            if start <= end {
-                for n in start..=end {
-                    out.push(n);
-                }
-            } else {
-                for n in (end..=start).rev() {
-                    out.push(n);
-                }
-            }
-        } else if let Some(open) = item.find('(')
-            && let Some(close) = item.find(')')
-            && open > 0
-            && close > open + 1
-            && close + 1 < item.len()
-        {
-            let start: i64 = item[..open].parse().ok()?;
-            let step: i64 = item[open + 1..close].parse().ok()?;
-            let end: i64 = item[close + 1..].parse().ok()?;
-            if step == 0 {
-                return None;
-            }
-            let mut cur = start;
-            let mut count = 0usize;
-            while (step > 0 && cur <= end) || (step < 0 && cur >= end) {
-                if cur < 0 || count > 2048 {
-                    return None;
-                }
-                out.push(cur as u32);
-                cur += step;
-                count += 1;
-            }
-        } else {
-            out.push(item.parse::<u32>().ok()?);
-        }
-    }
-    (!out.is_empty()).then_some(out)
-}
-
 /// Expand a TS operator prefix (`d`, `L2`, `L.D`, `L(1/2)`, `L(0/2).D`) into one or more
 /// normalized [`TsChain`]s. Returns `None` if `prefix` is not a valid pure time-series operator.
 fn expand_ts_prefix_chains(prefix: &str) -> Option<Vec<TsChain>> {
-    if prefix.is_empty() {
+    // Black-box Stata 19.5: one number list at most, `L(1)F(1).x` is an error.
+    if prefix.is_empty() || crate::runtime::ado_loader::n_ts_number_lists(prefix) > 1 {
         return None;
     }
     let mut chains: Vec<Vec<TsOperator>> = vec![Vec::new()];
@@ -1068,50 +1025,20 @@ fn expand_ts_prefix_chains(prefix: &str) -> Option<Vec<TsChain>> {
     chunks.push(&prefix[start..]);
 
     for chunk in chunks {
-        if chunk.is_empty() {
-            return None;
+        // `L(-1/1)` is a lead, the variable itself and a lag.
+        let mut more = Vec::new();
+        for operators in crate::runtime::ado_loader::expand_ts_ops(chunk)? {
+            more.push(match &*operators {
+                "" => Vec::new(),
+                operators => parse_op_chunk(operators)?,
+            });
         }
-        let bytes = chunk.as_bytes();
-        let mut i = 0usize;
-        while i < bytes.len() {
-            let letter = bytes[i].to_ascii_uppercase();
-            let ctor: fn(u32) -> TsOperator = match letter {
-                b'L' => TsOperator::Lag,
-                b'F' => TsOperator::Lead,
-                b'D' => TsOperator::Difference,
-                b'S' => TsOperator::SeasonalDifference,
-                _ => return None,
-            };
-            i += 1;
-            let orders: Vec<u32> = if bytes.get(i) == Some(&b'(') {
-                let close = chunk[i..].find(')').map(|off| i + off)?;
-                let nums = parse_ts_numlist_spec(&chunk[i + 1..close])?;
-                i = close + 1;
-                nums
-            } else {
-                let dstart = i;
-                while i < bytes.len() && bytes[i].is_ascii_digit() {
-                    i += 1;
-                }
-                if i == dstart {
-                    vec![1]
-                } else {
-                    vec![chunk[dstart..i].parse::<u32>().ok()?]
-                }
-            };
-            if letter == b'D' && orders.iter().any(|&o| o > MAX_DIFFERENCE_ORDER) {
-                return None;
-            }
-            let mut next_chains = Vec::with_capacity(chains.len() * orders.len());
-            for existing in &chains {
-                for &order in &orders {
-                    let mut c = existing.clone();
-                    c.push(ctor(order));
-                    next_chains.push(c);
-                }
-            }
-            chains = next_chains;
-        }
+        let with_more = |chain: Vec<TsOperator>| {
+            more.iter()
+                .map(move |ops| [&chain[..], ops].concat())
+                .collect::<Vec<_>>()
+        };
+        chains = chains.into_iter().flat_map(with_more).collect();
     }
 
     Some(
@@ -1395,7 +1322,11 @@ pub(crate) fn rewrite_ts_collapse(
         if let Some((expanded, ts_terms)) = expand_ts_varlist_token(dataset, tok)? {
             any_rewritten = true;
             if after_eq {
-                out.push_str(&expanded.join(" "));
+                // `q = L(1/2).x`: one name cannot take two variables.
+                let [one] = &expanded[..] else {
+                    return Err(SessionError::runtime(103, "too many variables specified"));
+                };
+                out.push_str(one);
             } else {
                 let mut pairs = Vec::with_capacity(expanded.len());
                 for item in &expanded {

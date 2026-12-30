@@ -209,7 +209,7 @@ mod deriv;
 mod dist;
 pub(crate) use deriv::{TYPE_NAME as DERIV_HANDLE, refuse_handle_copy};
 use dist::ttail;
-pub use dist::{Numeric, count, numeric_function};
+pub use dist::{Numeric, count, ln_normal, normal, numeric_function};
 mod ext;
 mod files;
 mod optimize;
@@ -5023,7 +5023,8 @@ fn ln_normal_far(z: f64) -> f64 {
 }
 
 fn norm_pdf(z: f64) -> f64 {
-    (-0.5 * z * z).exp() / (2.0 * std::f64::consts::PI).sqrt()
+    // The square root of `2 * pi`, which is a bit more than the root of the rounded product.
+    (-0.5 * z * z).exp() / 2.506_628_274_631_000_5
 }
 
 fn invnormal(p: f64) -> f64 {
@@ -5038,83 +5039,15 @@ fn invttail(df: f64, p: f64) -> f64 {
         return f64::NAN;
     }
     if p == 0.5 {
-        return 0.0;
+        return 0.0 * ttail(df, 1.0);
     }
     if p > 0.5 {
         return -invttail(df, 1.0 - p);
     }
     // Stata has no larger number than this, whose square is hardly below the largest `double`.
     let most = (1000.0 * 2_f64.powi(1013)).sqrt();
-    let t = invert_positive(|t| ttail(df, t), p, false);
+    let t = dist::quantile(f64::MAX, p, false, |t| ttail(df, t));
     if t > most { f64::NAN } else { t }
-}
-
-/// Solve `f(x) = p` for `x >= 0` with `f` increasing (`increasing`) or decreasing.
-/// Missing where `f` is.
-fn invert_positive(f: impl Fn(f64) -> f64, p: f64, increasing: bool) -> f64 {
-    if f(1.0).is_nan() {
-        return f64::NAN;
-    }
-    if p == f64::from(u8::from(!increasing)) {
-        return 0.0;
-    }
-    if !(p > 0.0 && p < 1.0) {
-        return f64::NAN;
-    }
-    let below = |x: f64| {
-        let v = f(x);
-        if increasing { v < p } else { v > p }
-    };
-    let mut lo = 0.0f64;
-    let mut hi = 1.0f64;
-    let mut guard = 0;
-    while below(hi) {
-        lo = hi;
-        hi *= 2.0;
-        guard += 1;
-        if guard > 2100 || !hi.is_finite() {
-            return f64::NAN;
-        }
-    }
-    for _ in 0..1100 {
-        let mid = if lo > 0.0 && hi / lo > 4.0 {
-            (lo * hi).sqrt()
-        } else {
-            0.5 * (lo + hi)
-        };
-        if mid <= lo || mid >= hi {
-            break;
-        }
-        if below(mid) {
-            lo = mid;
-        } else {
-            hi = mid;
-        }
-    }
-    0.5 * (lo + hi)
-}
-
-/// Solve `f(x) = p` for increasing `f` on `[0, 1]`.
-fn invert_unit(f: impl Fn(f64) -> f64, p: f64) -> f64 {
-    if f(0.5).is_nan() || !(0.0..=1.0).contains(&p) {
-        return f64::NAN;
-    }
-    if p == 0.0 || p == 1.0 {
-        return p;
-    }
-    let (mut lo, mut hi) = (0.0f64, 1.0f64);
-    for _ in 0..1100 {
-        let mid = 0.5 * (lo + hi);
-        if mid <= lo || mid >= hi {
-            break;
-        }
-        if f(mid) < p {
-            lo = mid;
-        } else {
-            hi = mid;
-        }
-    }
-    0.5 * (lo + hi)
 }
 
 // ---------------------------------------------------------------------------------------------

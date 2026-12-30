@@ -2047,6 +2047,10 @@ fn split_rename_groups(main: &str, only_old: bool) -> Result<Vec<Vec<String>>, S
                 }
                 j += 1;
             }
+            let alone = groups.is_empty() && chars[j + 1..].iter().all(|c| c.is_whitespace());
+            if only_old && !alone {
+                return Err(SessionError::syntax("rename: too many names specified"));
+            }
             let inner: String = chars[i + 1..j].iter().collect();
             let inner = join_range_spacing(&inner);
             groups.push(inner.split_whitespace().map(str::to_string).collect());
@@ -2140,36 +2144,43 @@ fn parse_old_pattern(token: &str) -> Result<Vec<OldPiece>, SessionError> {
     Ok(pieces)
 }
 
-fn parse_new_pattern(token: &str) -> Result<Vec<NewPiece>, SessionError> {
+/// The pieces of a new name; `*[2]` takes the value of the second wildcard.
+fn parse_new_pattern(token: &str) -> Result<Vec<(NewPiece, Option<usize>)>, SessionError> {
+    let invalid = || SessionError::syntax(format!("{token} invalid new variable-name pattern"));
     let chars: Vec<char> = token.chars().collect();
     let mut pieces = Vec::new();
     let mut i = 0usize;
     while i < chars.len() {
-        let c = chars[i];
-        match c {
-            '*' => pieces.push(NewPiece::Star),
-            '?' => pieces.push(NewPiece::Quest),
-            '#' => pieces.push(NewPiece::Hash),
-            '.' => pieces.push(NewPiece::Skip),
-            '=' => pieces.push(NewPiece::Whole),
+        let mut next = i + 1;
+        let piece = match chars[i] {
+            '*' => NewPiece::Star,
+            '?' => NewPiece::Quest,
+            '#' => NewPiece::Hash,
+            '.' => NewPiece::Skip,
+            '=' => NewPiece::Whole,
             '(' => {
-                let (width, next) = parse_digit_group(&chars, i).ok_or_else(|| {
-                    SessionError::syntax(format!("{token} invalid new variable-name pattern"))
-                })?;
-                pieces.push(NewPiece::Digits(width));
-                i = next;
-                continue;
+                let (width, after) = parse_digit_group(&chars, i).ok_or_else(invalid)?;
+                next = after;
+                NewPiece::Digits(width)
             }
-            c if c.is_alphabetic() || c.is_ascii_digit() || c == '_' => {
-                pieces.push(NewPiece::Lit(c))
-            }
-            _ => {
-                return Err(SessionError::syntax(format!(
-                    "{token} invalid new variable-name pattern"
-                )));
+            c if c.is_alphabetic() || c.is_ascii_digit() || c == '_' => NewPiece::Lit(c),
+            _ => return Err(invalid()),
+        };
+        let mut at = None;
+        if chars.get(next) == Some(&'[') {
+            let text: String = chars[next + 1..]
+                .iter()
+                .take_while(|c| **c != ']')
+                .collect();
+            let wildcard = !matches!(piece, NewPiece::Lit(_) | NewPiece::Whole | NewPiece::Skip);
+            at = text.parse().ok().filter(|n| wildcard && *n > 0);
+            next += text.chars().count() + 2;
+            if at.is_none() || next > chars.len() {
+                return Err(invalid());
             }
         }
-        i += 1;
+        pieces.push((piece, at));
+        i = next;
     }
     Ok(pieces)
 }
@@ -2225,7 +2236,21 @@ fn pad_digits(value: &str, width: usize) -> String {
 struct RenameSource {
     name: String,
     captures: Vec<(String, CaptureKind)>,
-    new_pattern: Option<usize>,
+    /// Its new name among `new_tokens`; none with `upper`, `lower` and `proper`.
+    new: Option<usize>,
+}
+
+/// Black-box Stata 19.5: `rename` pairs units, not names. A name with one of the characters
+/// `wild` is a unit of its own; plain names next to each other, ranges and `_all` are one unit.
+fn rename_units(tokens: &[String], wild: &[char]) -> Vec<std::ops::Range<usize>> {
+    let mut start = 0;
+    let units = tokens.chunk_by(|a, b| !a.contains(wild) && !b.contains(wild));
+    units
+        .map(|unit| {
+            start += unit.len();
+            start - unit.len()..start
+        })
+        .collect()
 }
 
 fn rename_pattern_error(new_token: &str) -> SessionError {
@@ -2240,15 +2265,14 @@ fn plan_rename(
     groups: &[Vec<String>],
     opts: &RenameOptions,
 ) -> Result<Vec<(String, String)>, SessionError> {
+    let all_old;
     let (old_tokens, new_tokens): (&[String], &[String]) = match (groups, opts.case) {
-        ([old], Some(_)) => (old.as_slice(), &[]),
+        (_, Some(_)) => {
+            all_old = groups.concat();
+            (&all_old, &[])
+        }
         ([_], None) => {
             return Err(SessionError::syntax("rename: new variable names required"));
-        }
-        ([_, _], Some(_)) => {
-            return Err(SessionError::syntax(
-                "options upper, lower and proper do not allow new variable names",
-            ));
         }
         ([old, new], None) => (old.as_slice(), new.as_slice()),
         _ => return Err(SessionError::syntax("rename: too many names specified")),
@@ -2256,41 +2280,25 @@ fn plan_rename(
     if old_tokens.is_empty() || (opts.case.is_none() && new_tokens.is_empty()) {
         return Err(SessionError::syntax("rename: variable names required"));
     }
-    // Black-box Stata 19.5: the variables of a range or of `_all` pair with one new name each, as
-    // do those of a single pattern with several new names.
-    let mut listed = Vec::new();
-    for token in old_tokens {
-        let pattern = old_tokens.len() == 1 && new_tokens.len() > 1 && token.contains(['*', '?']);
-        if token.contains('-') || token == "_all" || pattern {
-            listed.extend(resolve_varlist(session.dataset(), token, false)?);
-        } else {
-            listed.push(token.clone());
-        }
+    let differ = || SessionError::syntax("rename: the old and new name lists differ in length");
+    let old_units = rename_units(old_tokens, &['*', '?', '#', '~']);
+    let new_units = rename_units(new_tokens, &['*', '?', '#', '=', '.']);
+    if new_units.len() > old_units.len() {
+        return Err(differ());
     }
-    let old_tokens = &listed[..];
-    // Black-box Stata 19.5: `=` in one of several new names needs a pattern among the old names.
-    let patterns = old_tokens.iter().any(|t| t.contains(['*', '?', '#', '~']));
-    if new_tokens.len() > 1 && !patterns && new_tokens.iter().any(|t| t.contains('=')) {
-        return Err(SessionError::syntax(
-            "rename: = in a list of new names needs old names with a wildcard",
-        ));
-    }
-    if opts.case.is_none() && new_tokens.len() != old_tokens.len() && new_tokens.len() != 1 {
-        return Err(SessionError::syntax(
-            "rename: the old and new name lists differ in length",
-        ));
-    }
-    let new_patterns: Vec<Vec<NewPiece>> = new_tokens
+    let new_patterns: Vec<Vec<(NewPiece, Option<usize>)>> = new_tokens
         .iter()
         .map(|t| parse_new_pattern(t))
         .collect::<Result<_, _>>()?;
-    if opts.numbering.is_some() {
+    if let Some((mode, _)) = opts.numbering {
         for (token, pattern) in new_tokens.iter().zip(&new_patterns) {
-            let numbers = pattern
+            let mut numbers = pattern
                 .iter()
-                .filter(|p| matches!(p, NewPiece::Hash | NewPiece::Digits(_)))
-                .count();
-            if numbers != 1 {
+                .filter(|(p, _)| matches!(p, NewPiece::Hash | NewPiece::Digits(_)));
+            // A number that is added belongs to no old wildcard: `a#[1]` is an error.
+            let added = matches!(mode, RenameNumbering::Add);
+            let one = numbers.next().is_some_and(|(_, at)| !added || at.is_none());
+            if !one || numbers.next().is_some() {
                 return Err(SessionError::syntax(format!(
                     "{token}: addnumber and renumber need exactly one # in the new name"
                 )));
@@ -2300,50 +2308,53 @@ fn plan_rename(
 
     let dataset = session.dataset();
     let mut sources: Vec<RenameSource> = Vec::new();
-    for (i, token) in old_tokens.iter().enumerate() {
-        let new_pattern = match new_tokens.len() {
-            0 => None,
-            1 => Some(0),
-            _ => Some(i),
-        };
+    for (i, unit) in old_units.into_iter().enumerate() {
+        let first = sources.len();
         let mut push = |name: String, captures: Vec<(String, CaptureKind)>| {
-            if sources.iter().any(|s| s.name == name) {
-                return Err(SessionError::syntax(format!(
-                    "{name} mentioned more than once"
-                )));
-            }
             sources.push(RenameSource {
                 name,
                 captures,
-                new_pattern,
+                new: None,
             });
-            Ok(())
         };
-        if token.contains('~') {
-            for name in resolve_varlist(dataset, token, false)? {
-                push(name, Vec::new())?;
-            }
-        } else if token.contains(['*', '?', '#']) {
-            let pattern = parse_old_pattern(token)?;
-            let mut matched = false;
-            for var in dataset.variables() {
-                let chars: Vec<char> = var.name.chars().collect();
-                let mut caps = Vec::new();
-                if match_old_pattern(&pattern, &chars, &mut caps) {
-                    matched = true;
-                    push(var.name.clone(), caps)?;
+        for token in &old_tokens[unit] {
+            if token.contains(['~', '-']) || token == "_all" {
+                for name in resolve_varlist(dataset, token, false)? {
+                    push(name, Vec::new());
                 }
+            } else if token.contains(['*', '?', '#']) {
+                let pattern = parse_old_pattern(token)?;
+                let mut matched = false;
+                for var in dataset.variables() {
+                    let chars: Vec<char> = var.name.chars().collect();
+                    let mut caps = Vec::new();
+                    if match_old_pattern(&pattern, &chars, &mut caps) {
+                        matched = true;
+                        push(var.name.clone(), caps);
+                    }
+                }
+                if !matched {
+                    return Err(SessionError::runtime(
+                        111,
+                        format!("variable {token} not found"),
+                    ));
+                }
+            } else {
+                parse_old_pattern(token)?;
+                let name = crate::runtime::ado_loader::resolve_var_abbrev(session, token)?;
+                push(name, Vec::new());
             }
-            if !matched {
-                return Err(SessionError::runtime(
-                    111,
-                    format!("variable {token} not found"),
-                ));
-            }
-        } else {
-            parse_old_pattern(token)?;
-            let name = crate::runtime::ado_loader::resolve_var_abbrev(session, token)?;
-            push(name, Vec::new())?;
+        }
+        // The last new unit also serves the old units that are left over. A single new name is for
+        // every variable of its unit; several ones need one variable each.
+        let Some(new) = new_units.get(i).or(new_units.last()) else {
+            continue;
+        };
+        if new.len() > 1 && new.len() != sources.len() - first {
+            return Err(differ());
+        }
+        for (k, source) in sources[first..].iter_mut().enumerate() {
+            source.new = Some(new.start + k.min(new.len() - 1));
         }
     }
 
@@ -2370,46 +2381,42 @@ fn plan_rename(
                 })
                 .collect()
         } else {
-            let pattern_index = source.new_pattern.unwrap_or(0);
-            let token = &new_tokens[pattern_index];
+            let new = source.new.unwrap_or(0);
             let number = opts
                 .numbering
                 .map(|(mode, start)| (mode, (start + index as u64).to_string()));
-            let mut captures = source.captures.iter();
+            let mut wildcards = 0;
             let mut out = String::new();
-            for piece in &new_patterns[pattern_index] {
-                match *piece {
+            for &(piece, at) in &new_patterns[new] {
+                let numbered = matches!(piece, NewPiece::Hash | NewPiece::Digits(_));
+                let number = number.as_ref().filter(|_| numbered);
+                let mut value = "";
+                let mut kind = CaptureKind::Any;
+                let takes = !matches!(piece, NewPiece::Lit(_) | NewPiece::Whole);
+                if takes && !matches!(number, Some((RenameNumbering::Add, _))) {
+                    let at = at.unwrap_or_else(|| {
+                        wildcards += 1;
+                        wildcards
+                    });
+                    let captured = source.captures.get(at - 1);
+                    (value, kind) = captured
+                        .map(|(text, kind)| (text.as_str(), *kind))
+                        .ok_or_else(|| rename_pattern_error(&new_tokens[new]))?;
+                }
+                if let Some((_, number)) = number {
+                    (value, kind) = (number, CaptureKind::Digits);
+                }
+                match piece {
                     NewPiece::Lit(c) => out.push(c),
                     NewPiece::Whole => out.push_str(&source.name),
-                    NewPiece::Skip => {
-                        captures.next().ok_or_else(|| rename_pattern_error(token))?;
+                    NewPiece::Skip => {}
+                    NewPiece::Star => out.push_str(value),
+                    NewPiece::Quest if kind == CaptureKind::One => out.push_str(value),
+                    NewPiece::Hash if kind == CaptureKind::Digits => out.push_str(value),
+                    NewPiece::Digits(width) if kind == CaptureKind::Digits => {
+                        out.push_str(&pad_digits(value, width));
                     }
-                    NewPiece::Star => {
-                        let (text, _) =
-                            captures.next().ok_or_else(|| rename_pattern_error(token))?;
-                        out.push_str(text);
-                    }
-                    NewPiece::Quest => match captures.next() {
-                        Some((text, CaptureKind::One)) => out.push_str(text),
-                        _ => return Err(rename_pattern_error(token)),
-                    },
-                    NewPiece::Hash | NewPiece::Digits(_) => {
-                        let value = match &number {
-                            Some((RenameNumbering::Add, n)) => n.clone(),
-                            Some((RenameNumbering::Re, n)) => {
-                                captures.next().ok_or_else(|| rename_pattern_error(token))?;
-                                n.clone()
-                            }
-                            None => match captures.next() {
-                                Some((text, CaptureKind::Digits)) => text.clone(),
-                                _ => return Err(rename_pattern_error(token)),
-                            },
-                        };
-                        match *piece {
-                            NewPiece::Digits(width) => out.push_str(&pad_digits(&value, width)),
-                            _ => out.push_str(&value),
-                        }
-                    }
+                    _ => return Err(rename_pattern_error(&new_tokens[new])),
                 }
             }
             out
@@ -2417,13 +2424,15 @@ fn plan_rename(
         pairs.push((source.name.clone(), new_name));
     }
 
+    // A variable may come twice only next to itself and with the same new name.
+    pairs.dedup();
     for (i, (old, new)) in pairs.iter().enumerate() {
         if new != old && !is_valid_stata_varname(new) {
             return Err(SessionError::syntax(format!("{new} invalid name")));
         }
-        if pairs[..i].iter().any(|(_, n)| n == new) {
+        if pairs[..i].iter().any(|(o, n)| o == old || n == new) {
             return Err(SessionError::syntax(format!(
-                "{new} mentioned more than once as a new name"
+                "{old} or its new name {new} mentioned more than once"
             )));
         }
     }

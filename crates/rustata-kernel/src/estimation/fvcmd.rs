@@ -2263,6 +2263,13 @@ fn exec_unab(session: &mut StataSession, rest: &str, fv: bool) -> Result<(), Ses
             Some(dot) => (&item[..dot], &item[dot + 1..]),
             None => ("", item.as_str()),
         };
+        // Black-box Stata 19.5: time-series operators are written out, `L(1/2).x` as `L.x L2.x`,
+        // and `c.x` is `x`.
+        let has_ts = parsed.iter().flatten().any(|atom| !atom.ts.is_empty());
+        if has_ts || !parsed.iter().flatten().any(Atom::is_factor) {
+            out.extend(parsed.iter().map(render_unab_term));
+            continue;
+        }
         for name in ctx.resolve_names(names)? {
             out.push(if ops.is_empty() {
                 name

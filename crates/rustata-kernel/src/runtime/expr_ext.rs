@@ -2187,10 +2187,6 @@ fn std_normal() -> Normal {
     Normal::new(0.0, 1.0).expect("standard normal")
 }
 
-fn df_ok(df: f64) -> bool {
-    df.is_finite() && df > 0.0
-}
-
 fn half_ln_2pi() -> f64 {
     0.5 * std::f64::consts::TAU.ln()
 }
@@ -2227,10 +2223,14 @@ fn fn_distribution(name: &str, vals: &[StataValue], ver: f64) -> Result<StataVal
 fn distribution(name: &str, count: usize, version: f64) -> Option<AnyNumFn> {
     use rustata_mata::stdlib::{Numeric, numeric_function};
     let shared = match name {
-        "t" | "ttail" | "chi2" | "chi2tail" | "chiprob" | "comb" => name,
+        "t" | "ttail" | "invt" | "invttail" | "chi2" | "chi2tail" | "chiprob" | "invchi2"
+        | "invchi2tail" | "comb" => name,
+        "invchi" => "invchi2tail",
         "f" => "F",
         "fden" => "Fden",
         "ftail" | "fprob" => "Ftail",
+        "invf" => "invF",
+        "invftail" => "invFtail",
         _ => "",
     };
     match numeric_function(shared, count) {
@@ -2240,26 +2240,11 @@ fn distribution(name: &str, count: usize, version: f64) -> Option<AnyNumFn> {
     }
     let old_density = version < 13.0;
     let value: NumFn = match (name, count) {
-        ("normal" | "normprob", 1) => |x, _| Some(std_normal().cdf(x[0])),
+        ("normal" | "normprob", 1) => |x, _| Some(normal_or_zero(x[0])),
         ("invnormal" | "invnorm", 1) => {
             |x, _| open_unit(x[0]).then(|| std_normal().inverse_cdf(x[0]))
         }
-        ("lnnormal", 1) => |x, _| {
-            let z = x[0];
-            if z > 1.0 {
-                Some((-std_normal().cdf(-z)).ln_1p())
-            } else if z > -30.0 {
-                let p = std_normal().cdf(z);
-                (p > 0.0).then(|| p.ln())
-            } else {
-                // Asymptotic Mills-ratio expansion for extreme left tail (avoids underflow;
-                // at z <= -30, 5 terms give full 53-bit IEEE-754 precision with zero jump).
-                let inv_z2 = 1.0 / (z * z);
-                let series =
-                    1.0 - inv_z2 * (1.0 - inv_z2 * (3.0 - inv_z2 * (15.0 - 105.0 * inv_z2)));
-                Some(-0.5 * z * z - half_ln_2pi() - (-z).ln() + series.ln())
-            }
-        },
+        ("lnnormal", 1) => |x, _| Some(rustata_mata::stdlib::ln_normal(x[0])),
         ("normalden", 1) => |x, _| Some(std_normal().pdf(x[0])),
         ("normalden", 2) if old_density => {
             return Some(AnyNumFn::Any(|x| scaled_density(x, false)));
@@ -2293,70 +2278,15 @@ fn distribution(name: &str, count: usize, version: f64) -> Option<AnyNumFn> {
             Some(Numeric::Two(tail)) => Some(2.0 * tail(x[0], x[1].abs())),
             _ => None,
         },
-        ("invttail", 2) => |x, _| {
-            (df_ok(x[0]) && open_unit(x[1]))
-                .then(|| inv_t_tail_safe(x[0], x[1]))
-                .flatten()
-        },
-        ("invt", 2) => |x, _| {
-            let (df, p) = (x[0], x[1]);
-            if !(df_ok(df) && open_unit(p)) {
-                None
-            } else if p <= 0.5 {
-                inv_t_tail_safe(df, p).map(|v| -v)
-            } else {
-                inv_t_tail_safe(df, 1.0 - p)
-            }
-        },
-        ("invf", 3) => |x, _| {
-            let (d1, d2, p) = (x[0], x[1], x[2]);
-            if !(df_ok(d1) && df_ok(d2) && (0.0..1.0).contains(&p)) {
-                None
-            } else if p == 0.0 {
-                Some(0.0)
-            } else if p >= 0.5 {
-                inv_f_tail_safe(d1, d2, 1.0 - p)
-            } else {
-                inv_f_tail_safe(d2, d1, p).and_then(|v| (v > 0.0).then(|| 1.0 / v))
-            }
-        },
-        ("invftail", 3) => |x, _| {
-            let (d1, d2, p) = (x[0], x[1], x[2]);
-            if !(df_ok(d1) && df_ok(d2) && p > 0.0 && p <= 1.0) {
-                None
-            } else if p == 1.0 {
-                Some(0.0)
-            } else {
-                inv_f_tail_safe(d1, d2, p)
-            }
-        },
-        ("invchi2", 2) => |x, _| {
-            let (df, p) = (x[0], x[1]);
-            if !(df_ok(df) && (0.0..1.0).contains(&p)) {
-                None
-            } else if p == 0.0 {
-                Some(0.0)
-            } else if p <= 0.5 {
-                inv_chi2_lower_safe(df, p)
-            } else {
-                inv_chi2_upper_safe(df, 1.0 - p)
-            }
-        },
-        ("invchi2tail" | "invchi", 2) => |x, _| {
-            let (df, p) = (x[0], x[1]);
-            if !(df_ok(df) && p > 0.0 && p <= 1.0) {
-                None
-            } else if p == 1.0 {
-                Some(0.0)
-            } else if p <= 0.5 {
-                inv_chi2_upper_safe(df, p)
-            } else {
-                inv_chi2_lower_safe(df, 1.0 - p)
-            }
-        },
         _ => return None,
     };
     Some(AnyNumFn::Finite(value))
+}
+
+/// `normal(z)`. Black-box Stata 19.5: 0 in place of a number below the least normal one.
+pub(crate) fn normal_or_zero(z: f64) -> f64 {
+    let p = rustata_mata::stdlib::normal(z);
+    if p < f64::MIN_POSITIVE { 0.0 } else { p }
 }
 
 /// `normalden(z, s)`, with `z` divided by `s` or not. Black-box Stata: it is 0 where `z` is missing.
@@ -2616,550 +2546,24 @@ fn stirling_rem(z: f64) -> f64 {
     inv * (1.0 / 12.0 - inv2 * (1.0 / 360.0 - inv2 * (1.0 / 1260.0 - inv2 / 1680.0)))
 }
 
-/// Cancellation-free `ln B(a, b) = ln Gamma(a) + ln Gamma(b) - ln Gamma(a + b)` for all
-/// positive `(a, b)`, including extreme aspect ratios (`b = 1e8, a = 0.5`).
-fn ln_beta_safe(mut a: f64, mut b: f64) -> f64 {
-    use statrs::function::gamma::ln_gamma;
-    if a > b {
-        std::mem::swap(&mut a, &mut b);
-    }
-    if b > 1e4 && a <= 0.05 * b {
-        let u = a / b;
-        // `b * ln(1 + u) - a = -a * u * sum_{k>=2} (-u)^(k-2) / k`
-        let mut s = 0.0_f64;
-        let mut term = 1.0_f64;
-        for k in 2..32 {
-            s += term / f64::from(k);
-            term *= -u;
-            if term.abs() < 1e-17 {
-                break;
-            }
-        }
-        let b_ln1p_minus_a = -a * u * s;
-        let ln_ratio = a * b.ln()
-            + (a - 0.5) * u.ln_1p()
-            + b_ln1p_minus_a
-            + (stirling_rem(b + a) - stirling_rem(b));
-        ln_gamma(a) - ln_ratio
-    } else {
-        ln_gamma(a) + ln_gamma(b) - ln_gamma(a + b)
-    }
-}
-
-/// Panic-free, bounded-iteration, cancellation-free Lentz continued fraction for `I_x(a, b)`
-/// when `0 < x <= (a + 1) / (a + b + 2)`, taking both `x` and `omx = 1 - x` to preserve full
-/// precision when `x` is very close to `1`.
-fn beta_cf_exact(a: f64, b: f64, x: f64, omx: f64) -> f64 {
-    const TINY: f64 = 1e-300;
-    const EPS: f64 = 3e-16;
-    let qab = a + b;
-    let qap = a + 1.0;
-    let qam = a - 1.0;
-    let mut c = 1.0_f64;
-    // `1 - (a + b) * x / (a + 1) = ((a + 1) * (1 - x) + (1 - b) * x) / (a + 1)` avoids
-    // catastrophic cancellation when `x -> 1`.
-    let mut d = (qap * omx + (1.0 - b) * x) / qap;
-    if d.abs() < TINY {
-        d = TINY;
-    }
-    d = 1.0 / d;
-    let mut h = d;
-    for m in 1..=2000 {
-        let mf = f64::from(m);
-        let m2 = 2.0 * mf;
-        let aa = mf * (b - mf) * x / ((qam + m2) * (a + m2));
-        d = 1.0 + aa * d;
-        if d.abs() < TINY {
-            d = TINY;
-        }
-        c = 1.0 + aa / c;
-        if c.abs() < TINY {
-            c = TINY;
-        }
-        d = 1.0 / d;
-        h *= d * c;
-        let aa = -(a + mf) * (qab + mf) * x / ((a + m2) * (qap + m2));
-        d = 1.0 + aa * d;
-        if d.abs() < TINY {
-            d = TINY;
-        }
-        c = 1.0 + aa / c;
-        if c.abs() < TINY {
-            c = TINY;
-        }
-        d = 1.0 / d;
-        let delta = d * c;
-        h *= delta;
-        if (delta - 1.0).abs() <= EPS {
-            break;
-        }
-    }
-    h
-}
-
-/// Compute `(x, 1 - x, ln(x), ln(1 - x))` for `x = 1 / (1 + exp(s))` without overflow,
-/// underflow, or cancellation across the entire real line.
-fn logistic_log_parts(s: f64) -> (f64, f64, f64, f64) {
-    if s > 40.0 {
-        let x = if s < 700.0 { (-s).exp() } else { 0.0 };
-        (x, 1.0, -s, -x)
-    } else if s < -40.0 {
-        let w = if s > -700.0 { s.exp() } else { 0.0 };
-        (1.0, w, -w, s)
-    } else {
-        let w = s.exp();
-        let (ln_x, ln_omx) = if w <= 1.0 {
-            let lp = w.ln_1p();
-            (-lp, s - lp)
-        } else {
-            let lp = (1.0 / w).ln_1p();
-            (-s - lp, -lp)
-        };
-        let x = 1.0 / (1.0 + w);
-        let omx = w / (1.0 + w);
-        (x, omx, ln_x, ln_omx)
-    }
-}
-
-/// Panic-free log upper-tail F probability `ln Ftail(d1, d2, F) = ln I_x(d2/2, d1/2)` parameterized
-/// by `s = ln(d1 * F / d2)` so `x = 1 / (1 + exp(s))` and `1 - x = exp(s) / (1 + exp(s))`.
-fn ln_ftail_from_s(d1: f64, d2: f64, s: f64) -> f64 {
-    let a = d2 * 0.5;
-    let b = d1 * 0.5;
-    let (x, omx, ln_x, ln_omx) = logistic_log_parts(s);
-    let s_thresh = ((b + 1.0) / (a + 1.0)).ln();
-    let ln_b = ln_beta_safe(a, b);
-    if s >= s_thresh {
-        if x == 0.0 {
-            return a * ln_x - ln_b - a.ln();
-        }
-        let h = beta_cf_exact(a, b, x, omx);
-        a * ln_x + b * ln_omx - ln_b - a.ln() + h.ln()
-    } else {
-        if omx == 0.0 {
-            return 0.0;
-        }
-        let h = beta_cf_exact(b, a, omx, x);
-        let ln_comp = b * ln_omx + a * ln_x - ln_b - b.ln() + h.ln();
-        if ln_comp >= 0.0 {
-            f64::NEG_INFINITY
-        } else {
-            (-ln_comp.exp_m1()).ln()
-        }
-    }
-}
-
-/// Solve `ln Ftail(d1, d2, (d2/d1) * exp(s)) = ln(p)` for `s` with `0 < p <= 0.5` and
-/// `min(d1, d2) < 1e6`. Bounded 80-iteration Newton-bisection in `s = ln(d1 * F / d2)` space;
-/// never panics, never hangs, accurate down to `p = 1e-320`.
-fn solve_f_log_w(d1: f64, d2: f64, p: f64) -> Option<f64> {
-    if !(d1 > 0.0 && d2 > 0.0 && p > 0.0 && p < 1.0) {
-        return None;
-    }
-    let a = d2 * 0.5;
-    let b = d1 * 0.5;
-    let ln_p = p.ln();
-    let ln_b = ln_beta_safe(a, b);
-    let s_asymp = -(ln_p + ln_b + a.ln()) / a;
-    if !s_asymp.is_finite() {
-        return None;
-    }
-    if s_asymp > 600.0 {
-        return Some(s_asymp);
-    }
-    let s0 = (b / a).ln();
-    let mut lo = (s0 - 1.0).min(s_asymp - 5.0);
-    let mut hi = (s0 + 1.0).max(s_asymp + 5.0);
-    let mut step = 2.0_f64;
-    while lo > -700.0 && ln_ftail_from_s(d1, d2, lo) < ln_p {
-        hi = lo;
-        lo -= step;
-        step *= 2.0;
-    }
-    step = 2.0;
-    while hi < 700.0 && ln_ftail_from_s(d1, d2, hi) > ln_p {
-        lo = hi;
-        hi += step;
-        step *= 2.0;
-    }
-    let mut s = 0.5 * (lo + hi);
-    for _ in 0..80 {
-        let ln_q = ln_ftail_from_s(d1, d2, s);
-        let f = ln_q - ln_p;
-        if f > 0.0 {
-            lo = s;
-        } else {
-            hi = s;
-        }
-        if (hi - lo) <= 1e-14 * s.abs().max(1.0) {
-            break;
-        }
-        if ln_q.is_finite() {
-            let (_, _, ln_x, ln_omx) = logistic_log_parts(s);
-            let ln_neg_df = a * ln_x + b * ln_omx - ln_b - ln_q;
-            if ln_neg_df > -500.0 && ln_neg_df < 500.0 {
-                let cand = s + f * (-ln_neg_df).exp();
-                if cand.is_finite() && cand > lo && cand < hi {
-                    s = cand;
-                    continue;
-                }
-            }
-        }
-        s = 0.5 * (lo + hi);
-    }
-    s.is_finite().then_some(s)
-}
-
-/// Panic-free standard normal upper-tail inverse `sf(z) = p` for `0 < p < 1`, accurate to 15
-/// digits down to subnormal `p = 1e-320`.
-fn inv_normal_tail_safe(p: f64) -> Option<f64> {
-    use statrs::distribution::{ContinuousCDF, Normal};
-    if !(p > 0.0 && p < 1.0) {
-        return None;
-    }
-    if (p - 0.5).abs() == 0.0 {
-        return Some(0.0);
-    }
-    if p > 0.5 {
-        return inv_normal_tail_safe(1.0 - p).map(|v| -v);
-    }
-    let ln_p = p.ln();
-    let t = (-2.0 * ln_p).sqrt();
-    let mut z = t
-        - (2.515_517 + 0.802_853 * t + 0.010_328 * t * t)
-            / (1.0 + 1.432_788 * t + 0.189_269 * t * t + 0.001_308 * t * t * t);
-    let half_ln_2pi = 0.5 * (2.0 * std::f64::consts::PI).ln();
-    let std_norm = Normal::new(0.0, 1.0).ok()?;
-    for _ in 0..8 {
-        let ln_sf = if z < 26.0 {
-            let sf = std_norm.sf(z);
-            if sf > 0.0 {
-                sf.ln()
-            } else {
-                let inv2 = 1.0 / (z * z);
-                let series = 1.0 - inv2 * (1.0 - inv2 * (3.0 - inv2 * (15.0 - 105.0 * inv2)));
-                -0.5 * z * z - half_ln_2pi - z.ln() + series.ln()
-            }
-        } else {
-            let inv2 = 1.0 / (z * z);
-            let series = 1.0 - inv2 * (1.0 - inv2 * (3.0 - inv2 * (15.0 - 105.0 * inv2)));
-            -0.5 * z * z - half_ln_2pi - z.ln() + series.ln()
-        };
-        let diff = ln_sf - ln_p;
-        let ln_neg_d = -0.5 * z * z - half_ln_2pi - ln_sf;
-        let step = diff * (-ln_neg_d).exp();
-        if !step.is_finite() {
-            break;
-        }
-        z += step;
-        if step.abs() <= 1e-15 * z.abs().max(1.0) {
-            break;
-        }
-    }
-    z.is_finite().then_some(z)
-}
-
-/// Panic-free, hang-free `invttail(df, p)` exposed for internal kernel callers.
+/// `invttail(df, p)` for the commands, also where Stata's function has no value for a large `df`.
 pub(crate) fn eval_inv_t_tail_pub(df: f64, p: f64) -> Option<f64> {
-    inv_t_tail_safe(df, p)
+    shared_inverse("invttail", &[if df > 1e17 { 1e17 } else { df }, p])
 }
 
-/// Panic-free, hang-free `invFtail(d1, d2, p)` exposed for internal kernel callers.
+/// `invFtail(d1, d2, p)` for the commands.
 pub(crate) fn eval_inv_f_tail_pub(d1: f64, d2: f64, p: f64) -> Option<f64> {
-    inv_f_tail_safe(d1, d2, p)
+    shared_inverse("invFtail", &[d1, d2, p])
 }
 
-/// Panic-free, hang-free `invttail(df, p)` for `df > 0, 0 < p < 1` across arbitrary `df`
-/// (including `df >= 1e8`) and extreme tails (`p = 1e-320`).
-fn inv_t_tail_safe(df: f64, p: f64) -> Option<f64> {
-    if !(df > 0.0 && p > 0.0 && p < 1.0) {
-        return None;
-    }
-    if (p - 0.5).abs() == 0.0 {
-        return Some(0.0);
-    }
-    if p > 0.5 {
-        return inv_t_tail_safe(df, 1.0 - p).map(|v| -v);
-    }
-    if (df - 1.0).abs() == 0.0 {
-        let x = std::f64::consts::PI * p;
-        let val = if p < 1e-8 {
-            1.0 / x - x / 3.0
-        } else {
-            1.0 / x.tan()
-        };
-        return val.is_finite().then_some(val);
-    }
-    if (df - 2.0).abs() == 0.0 {
-        let val = (1.0 - 2.0 * p) / (2.0 * p * (1.0 - p)).sqrt();
-        return val.is_finite().then_some(val);
-    }
-    if df >= 1e6 {
-        // 4-term Cornish-Fisher expansion: error O((z^2/df)^5 * z) < 1e-13 even at p = 1e-320.
-        let z = inv_normal_tail_safe(p)?;
-        let z2 = z * z;
-        let z4 = z2 * z2;
-        let c1 = (z2 + 1.0) * z / 4.0;
-        let c2 = (5.0 * z4 + 16.0 * z2 + 3.0) * z / 96.0;
-        let c3 = (3.0 * z4 * z2 + 19.0 * z4 + 17.0 * z2 - 15.0) * z / 384.0;
-        let c4 =
-            (79.0 * z4 * z4 + 776.0 * z4 * z2 + 1482.0 * z4 - 1920.0 * z2 - 945.0) * z / 92_160.0;
-        let val = z + c1 / df + c2 / (df * df) + c3 / (df * df * df) + c4 / (df * df * df * df);
-        return val.is_finite().then_some(val);
-    }
-    // `T^2 ~ F(1, df)`, so `P(T > t) = p <=> P(F(1, df) > t^2) = 2 * p`.
-    // In `s = ln(t^2 / df)` space: `t = sqrt(df) * exp(s / 2)`.
-    let s = solve_f_log_w(1.0, df, 2.0 * p)?;
-    let ln_t = 0.5 * (df.ln() + s);
-    if ln_t > 709.0 {
-        return None;
-    }
-    let val = ln_t.exp();
-    val.is_finite().then_some(val)
-}
-
-/// Panic-free, hang-free `invFtail(d1, d2, p)` for `d1 > 0, d2 > 0, 0 < p < 1`.
-fn inv_f_tail_safe(d1: f64, d2: f64, p: f64) -> Option<f64> {
-    if !(d1 > 0.0 && d2 > 0.0 && p > 0.0 && p < 1.0) {
-        return None;
-    }
-    if p > 0.5 {
-        // F-inversion symmetry: `invFtail(d1, d2, p) = 1 / invFtail(d2, d1, 1 - p)`.
-        return inv_f_tail_safe(d2, d1, 1.0 - p)
-            .and_then(|v| (v > 0.0).then(|| 1.0 / v))
-            .filter(|v| v.is_finite());
-    }
-    if (d1 - 1.0).abs() == 0.0 {
-        let t = inv_t_tail_safe(d2, 0.5 * p)?;
-        let val = t * t;
-        return val.is_finite().then_some(val);
-    }
-    if (d1 - 2.0).abs() == 0.0 {
-        let arg = -2.0 * p.ln() / d2;
-        if arg > 709.0 {
-            return None;
-        }
-        let val = 0.5 * d2 * arg.exp_m1();
-        return val.is_finite().then_some(val);
-    }
-    if (d2 - 2.0).abs() == 0.0 {
-        let ln_u = (2.0 / d1) * (-p).ln_1p();
-        let denom = -ln_u.exp_m1();
-        if denom <= 0.0 {
-            return None;
-        }
-        let val = (2.0 / d1) * ln_u.exp() / denom;
-        return val.is_finite().then_some(val);
-    }
-    if d1 >= 1e6 && d2 >= 1e6 {
-        // Fisher-z Cornish-Fisher approximation (A&S 26.6.15): error O(1 / h^2) < 1e-11 for h >= 1e6.
-        let z = inv_normal_tail_safe(p)?;
-        let lam = (z * z - 3.0) / 6.0;
-        let h = 2.0 / (1.0 / d1 + 1.0 / d2);
-        let w =
-            z * (h + lam).sqrt() / h - (1.0 / d1 - 1.0 / d2) * (lam + 5.0 / 6.0 - 2.0 / (3.0 * h));
-        let val = (2.0 * w).exp();
-        return val.is_finite().then_some(val);
-    }
-    let s = solve_f_log_w(d1, d2, p)?;
-    let ln_f = (d2 / d1).ln() + s;
-    if ln_f > 709.0 {
-        return None;
-    }
-    let val = ln_f.exp();
-    val.is_finite().then_some(val)
-}
-
-/// Panic-free log regularized incomplete gamma `ln Q(a, z)` (`upper = true`) or
-/// `ln P(a, z)` (`upper = false`), bounded to 4000 iterations and underflow-free down to `1e-320`.
-fn ln_gamma_reg_safe(a: f64, z: f64, upper: bool) -> f64 {
-    use statrs::function::gamma::ln_gamma;
-    if z <= 0.0 {
-        return if upper { 0.0 } else { f64::NEG_INFINITY };
-    }
-    let ln_ga = ln_gamma(a);
-    if z < a + 1.0 {
-        let mut ap = a;
-        let mut term = 1.0 / a;
-        let mut total = term;
-        for _ in 0..4000 {
-            ap += 1.0;
-            term *= z / ap;
-            total += term;
-            if term <= total * 3e-16 {
-                break;
-            }
-        }
-        let ln_p = a * z.ln() - z - ln_ga + total.ln();
-        if !upper {
-            ln_p
-        } else if ln_p >= 0.0 {
-            f64::NEG_INFINITY
-        } else {
-            (-ln_p.exp_m1()).ln()
-        }
-    } else {
-        const TINY: f64 = 1e-300;
-        let mut b = z + 1.0 - a;
-        let mut c = 1.0 / TINY;
-        let mut d = if b.abs() >= TINY { 1.0 / b } else { 1.0 / TINY };
-        let mut h = d;
-        for i in 1..=4000 {
-            let fi = f64::from(i);
-            let an = -fi * (fi - a);
-            b += 2.0;
-            d = an * d + b;
-            if d.abs() < TINY {
-                d = TINY;
-            }
-            c = b + an / c;
-            if c.abs() < TINY {
-                c = TINY;
-            }
-            d = 1.0 / d;
-            let delta = d * c;
-            h *= delta;
-            if (delta - 1.0).abs() <= 3e-16 {
-                break;
-            }
-        }
-        let ln_q = a * z.ln() - z - ln_ga + h.ln();
-        if upper {
-            ln_q
-        } else if ln_q >= 0.0 {
-            f64::NEG_INFINITY
-        } else {
-            (-ln_q.exp_m1()).ln()
-        }
-    }
-}
-
-/// Panic-free Cornish-Fisher `chi2(df)` quantile for large `df >= 1e5` given standard normal `z`.
-fn chi2_cornish_fisher(df: f64, z: f64) -> Option<f64> {
-    let s = (2.0 * df).sqrt();
-    let z2 = z * z;
-    let val = df + s * z + (2.0 / 3.0) * (z2 - 1.0) + (z * z2 - 7.0 * z) / (9.0 * s)
-        - (6.0 * z2 * z2 + 14.0 * z2 - 32.0) / (405.0 * df);
-    (val.is_finite() && val >= 0.0).then_some(val)
-}
-
-/// Invert `chi2tail(df, x) = Q(df/2, x/2) = p` directly in log-tail space for `0 < p <= 0.5`.
-fn inv_chi2_upper_safe(df: f64, p: f64) -> Option<f64> {
-    use statrs::function::gamma::ln_gamma;
-    if (df - 1.0).abs() == 0.0 {
-        let z = inv_normal_tail_safe(0.5 * p)?;
-        let val = z * z;
-        return val.is_finite().then_some(val);
-    }
-    if (df - 2.0).abs() == 0.0 {
-        let x = -2.0 * p.ln();
-        return x.is_finite().then_some(x);
-    }
-    if df >= 1e5 {
-        let z = inv_normal_tail_safe(p)?;
-        return chi2_cornish_fisher(df, z);
-    }
-    let a = df * 0.5;
-    let ln_ga = ln_gamma(a);
-    let ln_p = p.ln();
-    let mut lo = 0.0_f64;
-    let mut hi = a.max(1.0) + (-ln_p).max(1.0) * 2.0;
-    while hi < 1e300 && ln_gamma_reg_safe(a, hi, true) > ln_p {
-        lo = hi;
-        hi *= 2.0;
-    }
-    if !hi.is_finite() || hi >= 1e300 {
-        return None;
-    }
-    let mut z = 0.5 * (lo + hi);
-    for _ in 0..80 {
-        let ln_q = ln_gamma_reg_safe(a, z, true);
-        let f = ln_q - ln_p;
-        if f > 0.0 {
-            lo = z;
-        } else {
-            hi = z;
-        }
-        if (hi - lo) <= 1e-14 * z.max(1.0) {
-            break;
-        }
-        if z > 0.0 && ln_q.is_finite() {
-            let ln_neg_df = (a - 1.0) * z.ln() - z - ln_ga - ln_q;
-            if ln_neg_df > -500.0 && ln_neg_df < 500.0 {
-                let cand = z + f * (-ln_neg_df).exp();
-                if cand.is_finite() && cand > lo && cand < hi {
-                    z = cand;
-                    continue;
-                }
-            }
-        }
-        z = 0.5 * (lo + hi);
-    }
-    let x = 2.0 * z;
-    x.is_finite().then_some(x)
-}
-
-/// Invert `chi2(df, x) = P(df/2, x/2) = p` directly in `t = ln(x/2)` space for `0 < p <= 0.5`.
-fn inv_chi2_lower_safe(df: f64, p: f64) -> Option<f64> {
-    use statrs::function::gamma::ln_gamma;
-    if (df - 2.0).abs() == 0.0 {
-        let x = -2.0 * (-p).ln_1p();
-        return x.is_finite().then_some(x);
-    }
-    if df >= 1e5 {
-        let z = -inv_normal_tail_safe(p)?;
-        return chi2_cornish_fisher(df, z);
-    }
-    let a = df * 0.5;
-    let ln_ga = ln_gamma(a);
-    let ln_p = p.ln();
-    let t_asymp = (ln_p + a.ln() + ln_ga) / a;
-    if !t_asymp.is_finite() {
-        return None;
-    }
-    if t_asymp < -40.0 {
-        // `z < 4e-18`: `P(a, z) = z^a / (a Gamma(a))` to full binary64 precision.
-        let ln_x = std::f64::consts::LN_2 + t_asymp;
-        let x = if ln_x > -745.0 { ln_x.exp() } else { 0.0 };
-        return x.is_finite().then_some(x);
-    }
-    let mut lo = t_asymp - 5.0;
-    let mut hi = (a + 1.0).ln() + 2.0;
-    while lo > -700.0 && ln_gamma_reg_safe(a, lo.exp(), false) > ln_p {
-        hi = lo;
-        lo -= 5.0;
-    }
-    while hi < 30.0 && ln_gamma_reg_safe(a, hi.exp(), false) < ln_p {
-        lo = hi;
-        hi += 5.0;
-    }
-    let mut t = 0.5 * (lo + hi);
-    for _ in 0..80 {
-        let z = t.exp();
-        let ln_g = ln_gamma_reg_safe(a, z, false);
-        let f = ln_g - ln_p;
-        if f < 0.0 {
-            lo = t;
-        } else {
-            hi = t;
-        }
-        if (hi - lo) <= 1e-14 * t.abs().max(1.0) {
-            break;
-        }
-        if ln_g.is_finite() {
-            let ln_df = a * t - z - ln_ga - ln_g;
-            if ln_df > -500.0 && ln_df < 500.0 {
-                let cand = t - f * (-ln_df).exp();
-                if cand.is_finite() && cand > lo && cand < hi {
-                    t = cand;
-                    continue;
-                }
-            }
-        }
-        t = 0.5 * (lo + hi);
-    }
-    let x = 2.0 * t.exp();
-    x.is_finite().then_some(x)
+fn shared_inverse(name: &str, x: &[f64]) -> Option<f64> {
+    use rustata_mata::stdlib::{Numeric, numeric_function};
+    let value = match (numeric_function(name, x.len())?, x) {
+        (Numeric::Two(value), &[df, p]) if p < 1.0 => value(df, p),
+        (Numeric::Three(value), &[d1, d2, p]) if p < 1.0 => value(d1, d2, p),
+        _ => return None,
+    };
+    value.is_finite().then_some(value)
 }
 
 fn parse_tin_bound_for_format(

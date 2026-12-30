@@ -73,29 +73,29 @@ pub fn numeric_function(name: &str, args: usize) -> Option<Numeric> {
             let inside = df / 2.0 <= *SHAPES.end();
             gamma_integral(if inside { df / 2.0 } else { f64::NAN }, x / 2.0, false)
         }),
-        "invchi2" => Two(|df, p| invert_positive(|x| gamma_p(df / 2.0, x / 2.0), p, true)),
-        "invchi2tail" => Two(|df, p| invert_positive(|x| gamma_q(df / 2.0, x / 2.0), p, false)),
+        "invchi2" => Two(|df, p| 2.0 * inv_gamma(df / 2.0, p, true)),
+        "invchi2tail" => Two(|df, p| 2.0 * inv_gamma(df / 2.0, p, false)),
         "chi2den" => Two(|df, x| {
             let inside = SHAPES.contains(&(df / 2.0));
             gamma_den(if inside { df / 2.0 } else { f64::NAN }, 2.0, x)
         }),
         "gammap" => Two(gamma_p),
         "gammaptail" => Two(gamma_q),
-        "invgammap" => Two(|a, p| invert_positive(|x| gamma_p(a, x), p, true)),
-        "invgammaptail" => Two(|a, p| invert_positive(|x| gamma_q(a, x), p, false)),
+        "invgammap" => Two(|a, p| inv_gamma(a, p, true)),
+        "invgammaptail" => Two(|a, p| inv_gamma(a, p, false)),
         "gammaden" => Four(|a, b, g, x| gamma_den(a, b, x - g)),
         "F" => Three(|d1, d2, f| f_part(d1, d2, f, true)),
         "Ftail" => Three(|d1, d2, f| f_part(d1, d2, f, false)),
-        "invF" => Three(|d1, d2, p| invert_positive(|x| f_part(d1, d2, x, true), p, true)),
-        "invFtail" => Three(|d1, d2, p| invert_positive(|x| f_part(d1, d2, x, false), p, false)),
+        "invF" => Three(|d1, d2, p| inv_f(d1, d2, p, true)),
+        "invFtail" => Three(|d1, d2, p| inv_f(d1, d2, p, false)),
         "Fden" => Three(f_den),
         "ibeta" => Three(beta_i),
         "ibetatail" => Three(|a, b, x| {
             let x = x.clamp(0.0, 1.0);
             beta_part(b, a, 1.0 - x, x)
         }),
-        "invibeta" => Three(|a, b, p| invert_unit(|x| beta_i(a, b, x), p)),
-        "invibetatail" => Three(|a, b, p| 1.0 - invert_unit(|x| beta_i(b, a, x), p)),
+        "invibeta" => Three(|a, b, p| inv_beta(a, b, p, true)),
+        "invibetatail" => Three(|a, b, p| inv_beta(a, b, p, false)),
         "betaden" => Three(beta_den),
         "binomial" => Three(|n, k, p| {
             if !(0.0..=1e17).contains(&n) || !(0.0..=1.0).contains(&p) {
@@ -153,39 +153,33 @@ pub fn numeric_function(name: &str, args: usize) -> Option<Numeric> {
         // The probability of a success, or the mean, that gives the probability `p`.
         "invbinomial" => Three(|n, k, p| {
             let (n, k) = (n.floor(), k.floor());
-            inner(k >= 0.0 && k < n, p, |p| {
-                1.0 - invert_unit(|x| beta_i(n - k, k + 1.0, x), p)
-            })
+            inner(k >= 0.0 && k < n, p, |p| inv_beta(k + 1.0, n - k, p, false))
         }),
         "invbinomialtail" => Three(|n, k, p| {
             let (n, k) = (n.floor(), k.floor());
-            inner(k >= 1.0 && k <= n, p, |p| {
-                invert_unit(|x| beta_i(k, n - k + 1.0, x), p)
-            })
+            inner(k >= 1.0 && k <= n, p, |p| inv_beta(k, n - k + 1.0, p, true))
         }),
         "invnbinomial" => Three(|n, k, p| {
             let k = k.floor();
             inner(n >= LEAST && (0.0..MOST).contains(&k), p, |p| {
-                invert_unit(|x| beta_i(n, k + 1.0, x), p)
+                inv_beta(n, k + 1.0, p, true)
             })
         }),
         "invnbinomialtail" => Three(|n, k, p| {
             let k = k.floor();
             inner(n >= LEAST && (1.0..MOST).contains(&k), p, |p| {
-                1.0 - invert_unit(|x| beta_i(k, n, x), p)
+                inv_beta(n, k, p, false)
             })
         }),
         "invpoisson" => Two(|k, p| {
             let k = k.floor();
             inner((0.0..MOST).contains(&k), p, |p| {
-                invert_positive(|m| gamma_q(k + 1.0, m), p, false)
+                inv_gamma(k + 1.0, p, false)
             })
         }),
         "invpoissontail" => Two(|k, p| {
             let k = k.floor();
-            inner((1.0..MOST).contains(&k), p, |p| {
-                invert_positive(|m| gamma_p(k, m), p, true)
-            })
+            inner((1.0..MOST).contains(&k), p, |p| inv_gamma(k, p, true))
         }),
         "nbinomial" => Three(|n, k, p| failures(n, k, p, |k| beta_i(n, k + 1.0, p))),
         "nbinomialtail" => Three(|n, k, p| {
@@ -242,7 +236,7 @@ pub fn numeric_function(name: &str, args: usize) -> Option<Numeric> {
             let end = np <= 1e3 && (p == 0.0 || p == 1.0);
             match np {
                 _ if end => p,
-                0.0 => invert_unit(|x| beta_i(a, b, x), p),
+                0.0 => inv_beta(a, b, p, true),
                 _ => quantile(1.0, p, true, part),
             }
         }),
@@ -263,7 +257,7 @@ pub fn numeric_function(name: &str, args: usize) -> Option<Numeric> {
             if !valid || p > most {
                 f64::NAN
             } else if np == 0.0 {
-                invert_positive(|x| f_part(d1, d2, x, true), p, true)
+                inv_f(d1, d2, p, true)
             } else if p == 0.0 || p >= 1e-8 {
                 quantile(f64::MAX, p, true, |f| noncentral_f(d1, d2, np, f, true))
             } else {
@@ -276,7 +270,7 @@ pub fn numeric_function(name: &str, args: usize) -> Option<Numeric> {
             let end = np <= 1e3 && p == 1.0;
             match np {
                 _ if end => 0.0,
-                0.0 => invert_positive(|x| f_part(d1, d2, x, false), p, false),
+                0.0 => inv_f(d1, d2, p, false),
                 _ => quantile(f64::MAX, p, false, part),
             }
         }),
@@ -520,7 +514,13 @@ fn noncentral_beta_den(a: f64, b: f64, np: f64, (x, y): (f64, f64), unit: f64) -
             f64::NAN
         };
     }
-    let at = |j: f64| [0.0, beta_power(a + j, b, x, y)];
+    // The terms are too small for a number without a very small unit.
+    let (each, unit) = if unit < 1e-30 {
+        (unit, 1.0)
+    } else {
+        (1.0, unit)
+    };
+    let at = |j: f64| [0.0, beta_per(a + j, b, x, y, each)];
     over_events(np, 0.0, at, |j| x * (a + b + j) / (a + j)) / unit
 }
 
@@ -557,12 +557,7 @@ fn inv_noncentral_chi2(df: f64, np: f64, p: f64, below: bool) -> f64 {
     if too_far {
         return f64::NAN;
     }
-    let part = |x| noncentral_chi2(df, np, x, below);
-    if np == 0.0 && CHI2.contains(&df) {
-        invert_positive(part, p, below)
-    } else {
-        quantile(f64::MAX, p, below, part)
-    }
+    quantile(f64::MAX, p, below, |x| noncentral_chi2(df, np, x, below))
 }
 
 fn noncentral_f(d1: f64, d2: f64, np: f64, f: f64, below: bool) -> f64 {
@@ -613,18 +608,21 @@ fn root(
     let mut last = 0.0;
     for step in 0..400 {
         let width = high[0] - low[0];
-        let bit = f64::EPSILON * low[0].abs().max(high[0].abs());
-        if width <= 2.0 * bit {
-            break;
-        }
-        let x = if step % 4 < 3 {
-            low[0] + width * low[1] / (low[1] - high[1])
+        let bit = (f64::EPSILON * low[0].abs().max(high[0].abs())).max(f64::from_bits(1));
+        let x = if width <= 2.0 * bit {
+            // The last few numbers in between, one by one.
+            low[0].next_up()
+        } else if step % 4 < 3 {
+            let x = low[0] + width * low[1] / (low[1] - high[1]);
+            x.clamp(low[0] + bit, high[0] - bit)
         } else if low[0] > 0.0 && high[0] / low[0] > 4.0 {
             low[0].sqrt() * high[0].sqrt()
         } else {
             low[0] + 0.5 * width
         };
-        let x = x.clamp(low[0] + bit, high[0] - bit);
+        if x >= high[0] {
+            break;
+        }
         let value = f(x);
         if value == 0.0 || value.is_nan() {
             return x + value;
@@ -641,7 +639,7 @@ fn root(
 }
 
 /// The point from 0 to `most` below which, or above which, the probability `part` is `p`.
-fn quantile(most: f64, p: f64, below: bool, part: impl Fn(f64) -> f64) -> f64 {
+pub(super) fn quantile(most: f64, p: f64, below: bool, part: impl Fn(f64) -> f64) -> f64 {
     let start = most.min(2.0) / 2.0;
     let least = if below { 0.0 } else { 1.0 };
     let sign = 1.0 - 2.0 * least;
@@ -650,11 +648,38 @@ fn quantile(most: f64, p: f64, below: bool, part: impl Fn(f64) -> f64) -> f64 {
     match p {
         _ if part(start).is_nan() => f64::NAN,
         _ if p == least => 0.0,
-        _ if p == 1.0 && most == 1.0 => 1.0,
+        _ if p == 1.0 - least && most == 1.0 => 1.0,
         _ => inner(true, p, |_| {
             root(from_p, start, 0.0..=most, |x, by| x * by.exp2())
         }),
     }
+}
+
+/// `quantile` by the smaller one of the two tails. Next to 1 a probability is too coarse, while
+/// `1 - p` is exact.
+fn quantile_by_tail(most: f64, p: f64, below: bool, part: impl Fn(f64, bool) -> f64) -> f64 {
+    let (p, below) = if p > 0.5 {
+        (1.0 - p, !below)
+    } else {
+        (p, below)
+    };
+    quantile(most, p, below, |x| part(x, below))
+}
+
+fn inv_gamma(a: f64, p: f64, below: bool) -> f64 {
+    let part = |x, below| if below { gamma_p(a, x) } else { gamma_q(a, x) };
+    quantile_by_tail(f64::MAX, p, below, part)
+}
+
+fn inv_beta(a: f64, b: f64, p: f64, below: bool) -> f64 {
+    quantile_by_tail(1.0, p, below, |x, below| match below {
+        true => beta_i(a, b, x),
+        false => beta_part(b, a, 1.0 - x, x),
+    })
+}
+
+fn inv_f(d1: f64, d2: f64, p: f64, below: bool) -> f64 {
+    quantile_by_tail(f64::MAX, p, below, |x, below| f_part(d1, d2, x, below))
 }
 
 /// The noncentrality in `limits` at which `part`, which falls with it, is `p`.
@@ -672,30 +697,41 @@ fn centre(
     root(|np| p - part(np), start, limits, |np, by| np + by)
 }
 
+/// `ln(normal(z))`, also where `normal(z)` is 0 or 1.
+pub fn ln_normal(z: f64) -> f64 {
+    if z > 1.0 {
+        (-normal(-z)).ln_1p()
+    } else if z > -37.0 {
+        normal(z).ln()
+    } else {
+        ln_normal_far(z)
+    }
+}
+
 fn normal_den(z: f64) -> f64 {
     (-0.5 * z * z).exp() / std::f64::consts::TAU.sqrt()
 }
 
-/// `norm_cdf` for the terms of a sum: up to the last bits, and a lot faster. The ratio of tail and
-/// density comes from its Taylor series at the next of the points 0, 1/16, 2/16, ...
-fn normal(z: f64) -> f64 {
-    static RATIOS: std::sync::LazyLock<Vec<f64>> = std::sync::LazyLock::new(|| {
-        let ratio = |z: f64| norm_cdf(-z) / normal_den(z);
-        (0..=592).map(|i| ratio(f64::from(i) / 16.0)).collect()
+/// `norm_cdf` up to the last bits, and a lot faster. The ratio of tail and density comes from its
+/// Taylor series at the next of the points 0, 1/16, 2/16, ..., whose squares are exact.
+pub fn normal(z: f64) -> f64 {
+    static NODES: std::sync::LazyLock<Vec<[f64; 2]>> = std::sync::LazyLock::new(|| {
+        let node = |z: f64| [normal_den(z), norm_cdf(-z) / normal_den(z)];
+        (0..=604).map(|i| node(f64::from(i) / 16.0)).collect()
     });
     let size = z.abs();
-    if size >= 37.0 {
+    if size >= 37.7 {
         return f64::from(u8::from(z > 0.0));
     }
     let node = (16.0 * size).round();
-    let first = RATIOS[node as usize];
+    let [density, first] = NODES[node as usize];
     let (at, h) = (node / 16.0, size - node / 16.0);
     let (mut before, mut term, mut sum) = (first, (at * first - 1.0) * h, first);
     for n in (2..=9).map(f64::from) {
         sum += term;
         (before, term) = (term, (at * term + before * h) * h / n);
     }
-    let tail = normal_den(size) * (sum + term);
+    let tail = density * (-0.5 * h * (size + at)).exp() * (sum + term);
     if z > 0.0 { 1.0 - tail } else { tail }
 }
 
@@ -1037,12 +1073,7 @@ fn inv_igaussian(m: f64, a: f64, p: f64, below: bool) -> f64 {
     if p <= LEAST || p > 1.0 - LEAST {
         return f64::NAN;
     }
-    let (p, below) = if p > 0.5 {
-        (1.0 - p, !below)
-    } else {
-        (p, below)
-    };
-    invert_positive(|x| igaussian(m, a, x, below), p, below)
+    quantile_by_tail(f64::MAX, p, below, |x, below| igaussian(m, a, x, below))
 }
 
 fn ln_igaussian_den(m: f64, a: f64, x: f64) -> f64 {
@@ -1232,7 +1263,7 @@ fn f_den(d1: f64, d2: f64, f: f64) -> f64 {
         return (at_zero + times_ln(0.5 * d1 - 1.0, f)).exp();
     }
     let (x, y) = shares(d1, f, d2);
-    beta_power(0.5 * d1, 0.5 * d2, x, y) / f
+    beta_per(0.5 * d1, 0.5 * d2, x, y, f)
 }
 
 fn beta_den(a: f64, b: f64, x: f64) -> f64 {
@@ -1245,7 +1276,7 @@ fn beta_den(a: f64, b: f64, x: f64) -> f64 {
     if x == 0.0 || x == 1.0 {
         return (times_ln(a - 1.0, x) + times_ln(b - 1.0, 1.0 - x) - ln_beta(a, b)).exp();
     }
-    beta_power(a, b, x, 1.0 - x) / (x * (1.0 - x))
+    beta_per(a, b, x, 1.0 - x, x * (1.0 - x))
 }
 
 fn gamma_den(a: f64, b: f64, x: f64) -> f64 {
@@ -1262,7 +1293,11 @@ fn gamma_den(a: f64, b: f64, x: f64) -> f64 {
             _ => 0.0,
         };
     }
-    gamma_power(a, x / b) / x
+    per(
+        (a / std::f64::consts::TAU).sqrt(),
+        -stirling(a) - deviance(a, x / b),
+        x,
+    )
 }
 
 pub(super) fn ttail(df: f64, t: f64) -> f64 {
@@ -1428,14 +1463,31 @@ fn beyond(slope: f64, root: f64, end: f64, ln: impl Fn(f64) -> f64) -> f64 {
 
 /// `x^a * y^b / beta(a, b)` for `x + y = 1`.
 fn beta_power(a: f64, b: f64, x: f64, y: f64) -> f64 {
+    beta_per(a, b, x, y, 1.0)
+}
+
+fn beta_per(a: f64, b: f64, x: f64, y: f64, unit: f64) -> f64 {
     let n = a + b;
     let ln = stirling(n) - stirling(a) - stirling(b) - deviance(a, n * x) - deviance(b, n * y);
-    (a / std::f64::consts::TAU * (b / n)).sqrt() * ln.exp()
+    per((a / std::f64::consts::TAU * (b / n)).sqrt(), ln, unit)
 }
 
 /// `x^a * exp(-x) / gamma(a)`.
 fn gamma_power(a: f64, x: f64) -> f64 {
     (a / std::f64::consts::TAU).sqrt() * (-stirling(a) - deviance(a, x)).exp()
+}
+
+/// Powers below this lose digits, down to 0.
+const SMALL: f64 = 1e-290;
+
+/// `root * exp(ln) / unit`, also where only the division brings it back into range.
+fn per(root: f64, ln: f64, unit: f64) -> f64 {
+    let power = root * ln.exp();
+    if power < SMALL && unit < 1.0 {
+        root * (ln - unit.ln()).exp()
+    } else {
+        power / unit
+    }
 }
 
 /// `x * ln(x / y) + y - x`, which keeps its digits for `x` close to `y` (Loader, 2000).

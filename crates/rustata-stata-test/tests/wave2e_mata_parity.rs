@@ -27571,3 +27571,133 @@ matrix A = vech(S) ; matrix A = vech(S)' ; matrix A = vech(S[1..2, 1..2]) ; matr
     let by = std::iter::once(("chk_by".to_string(), "chk_all".to_string()));
     run(&m19_case(name, setup, m21_cases("chk", calls).chain(by)));
 }
+
+/// `rename` pairs units (runs of plain names, single patterns), not names; explicit
+/// subscripts, numbering across units, and lists of names with a case option.
+#[test]
+fn rename_units_parity() {
+    let _guard = engine_lock();
+    let setup = r##"
+program define chk2
+    clear
+    quietly set obs 1
+    foreach v in x1 x2 x3 y1 y2 ab a_b p1q20 {
+        generate `v' = 1
+    }
+    capture rename `0'
+    local rc = _rc
+    unab names : _all
+    c_local out "`rc' `names'"
+end
+"##;
+    let calls = r##"
+(x1 x2 y*) (=_a b =_c) ; (x1-x2 y*) (=_a b =_c) ; (x* y*) (=_a b c) ; (y1 x* y2) (=_a =_b) ; (y1 x* y2) (a =_b) ; (y1 x* y2) (a =_b c) ; (x# y#) (=_a b c) ; (x~1 y1) (a b) ; (x~1 y*) (=_a b c)
+(x#) (p q r) ; (x(#)) (p q r) ; (x*) (p q) ; (x* y*) (a b c d e) ; (x* y*) (a b c =_d) ; (x1 y* x2) (a b c d) ; (x1 y* x2) (a =_b d) ; (x1 y* x2) (=_a) ; (x1 y* x2) (a b) ; (x1 y* x2) (=_a c b)
+(x1-x3 y*) (a b c =_d) ; (x1-x3 y*) (=_d) ; (x1-x3 y1 a*) (a b c d *_e) ; (x3-y1 a*) (=_a b_=) ; (_all) (=_z) ; (_all x*) (=_z) ; (x* _all) (=_a =_b) ; (y* x1-x2 ab) (z# =_a) ; (y* x1-x2 ab) (z# =_a c)
+(x* x1) (=_a) ; (x1 x1) (a a) ; (x1 x1) (a b) ; (x1 x*) (=_a) ; (x3 x*) (=_a) ; (x* x3) (=_a) ; (x3 x3 y*) (a a b_=) ; (y1 x* y1) (=_a) ; (x~1 x1) (a a) ; (x1 x2 x1) (=_a) ; (y1 y1) (a) ; (y1 y2) (a) ; (x1 x1 y1 y1) (a =_b) ; (x* y1 y1) (=_a b)
+(x* y*) (*_a y*) ; (x* y*) (y* x*) ; (x* ab) (x*b y1) ; (x# y#) (y# x#) ; (x1 x2) (x2 x1) ; (x* y*) (z* z*) ; (x* y*) (1* =) ; (x* nosuch) (=_a) ; (x* y*) (=_a =_b =_c) ; (y# nosuch*) (=_a)
+p#q# q#[2]p#[1] ; p#q# *[2]_*[1] ; p#q# r#[2] ; p#q# r#[3] ; p#q# r#[0] ; p#q# r#[1 ; p#q# r=[1] ; p*q* *[2]*_a ; p*q* n#[1] ; (p#q# x*) (r(###)[2] *[1]_n) ; p?q* s?[1]*[2] ; p?q* s?[2]
+(x* y*) (a# b#), addnumber ; (x* y1 a*) (a# b# c#), addnumber(5) ; (x* y*) (n#), addnumber ; (x# y#) (a# b(##)), renumber(8) ; (x1 y*) (a b#), addnumber ; (x* y*) (a# a#), addnumber ; (x1-ab) (v(##)), addnumber
+x# w#[1], addnumber ; x# w#[99], addnumber ; x# w(##)[1], addnumber ; p#q# r#[1]*[2], addnumber ; p#q# r#*[2], addnumber ; x# w#[1], renumber(5) ; x# w#[2], renumber ; p#q# r#[2], renumber ; (x# p#q#) (a# b#[2]), renumber ; (x# p#q#) (a# b#[2]), addnumber
+x1 x2, upper ; x* ab, proper ; x* x1, upper ; (x1 y1 a*), upper ; (x1 y1) ab, upper ; x1 (y1), upper ; x1 y1-ab, upper ; x1 nosuch, upper ; p#q# y?, upper ; (x1) (y1), upper ; x3 x*, upper ; a* ab, proper
+"##;
+    let name = "rename_units_parity";
+    run(&m19_case(name, setup, m21_cases("chk2", calls)));
+}
+
+/// Densities whose power alone underflows, inverse functions in expressions, small
+/// results of the upper tails, and the digits of `normal()`.
+#[test]
+fn distribution_digits_parity() {
+    let _guard = engine_lock();
+    let setup = r##"
+program define chk2
+    scalar v = .
+    capture scalar v = `0'
+    local out "`=_rc' `: display %18.11e v'"
+    scalar v = .
+    capture mata: st_numscalar("v", `0')
+    c_local out "`out' `=_rc' `: display %18.11e v'"
+end
+"##;
+    let calls = r##"
+Fden(3, 9, 1e-300) ; Fden(3, 9, 1e-210) ; Fden(1.5, 4, 1e-307) ; nFden(3, 9, 0, 1e-300) ; nFden(3, 9, 2, 1e-300) ; nFden(3, 9, 40, 1e-210) ; nFden(1, 9, 900, 1e-300) ; nFden(3, 9, 2, .7)
+betaden(2, 9, 1e-300) ; betaden(2, 9, .3) ; nbetaden(2, 9, .5, 1e-300) ; nbetaden(1, 9, 900, 1e-300) ; nbetaden(.5, 9, 900, 1e-300) ; nbetaden(2, 9, .5, .3)
+gammaden(1.5, 1, 0, 1e-300) ; gammaden(3, 1, 0, 1e-200) ; gammaden(1.5, 2, 1, 4) ; chi2den(3, 1e-300) ; chi2den(3, 4) ; nchi2den(3, 2, 1e-300) ; nchi2den(3, 0, 1e-300) ; nchi2den(3, 2, 4)
+invibetatail(.05, .3, .95) ; invibetatail(.05, .3, .999) ; invibetatail(.1, 3, .999) ; invibetatail(2, 3, .025) ; invibetatail(2, 3, 0) ; invibetatail(2, 3, 1) ; invibetatail(2, 3, 1.1) ; invnbinomialtail(1, 1, .99) ; invttail(1e17, .5) ; invttail(1e18, .5)
+invibeta(2, 3, 0) ; invibeta(2, 3, 1) ; invibeta(2, 3, .6) ; invbinomial(20, 4, .3) ; invbinomialtail(20, 4, .3) ; invnbinomial(5, 3, .4) ; invpoisson(4, .2) ; invpoissontail(4, .2) ; invgammap(.3, .01) ; invgammaptail(8, .01)
+invt(7, .975) ; invt(1e-3, .3) ; invt(2.5, 1e-100) ; invt(8e307, .3) ; invt(5, .5) ; invt(5, 0) ; invt(5, 1) ; invttail(7.5, .025) ; invttail(3, 1e-9) ; invttail(1e17, .025) ; invttail(1e18, .025) ; invttail(0, .025)
+invF(3, 9, .95) ; invF(1e-300, 9, .95) ; invF(8e307, 9, .95) ; invF(3, 1e17, .5) ; invF(3, 9, 0) ; invF(3, 9, 1) ; invF(2, 2, 1e-9) ; invFtail(3, 9, .05) ; invFtail(3, 1e17, 1e-9) ; invFtail(3, 9, 1) ; invFtail(3, 9, 0) ; invFtail(400, 1200, .3)
+invchi2(3, .95) ; invchi2(.01, .7) ; invchi2(1e-11, .7) ; invchi2(3, 0) ; invchi2(3, 1) ; invchi2(150000, .2) ; invchi2tail(3, .05) ; invchi2tail(.01, .3) ; invchi2tail(3, 1) ; invchi2tail(3, 1e-300) ; invchi2tail(2, 1e-300)
+normal(-1.29) ; normal(-1.5) ; normal(-4.4) ; normal(-9) ; normal(-21) ; normal(-37.4) ; normal(-39) ; normal(0) ; normal(.3) ; normal(2.5) ; normal(9) ; 1 - normal(1.96)
+invF(3, 9, 1 - 1e-9) ; invF(3, 9, 1 - 1e-12) ; invF(1, 1, 1 - 1e-15) ; invFtail(3, 9, 1 - 1e-12) ; invFtail(1, 10, 1 - 1e-15) ; invchi2(3, 1 - 1e-12) ; invchi2(1, 1 - 1e-15) ; invchi2tail(3, 1 - 1e-12) ; invchi2tail(.1, 1 - 1e-15)
+invgammap(4, 1 - 1e-13) ; invgammaptail(4, 1 - 1e-13) ; invibeta(2, 3, 1 - 1e-13) ; invibetatail(2, 3, 1 - 1e-13) ; invpoisson(4, 1 - 1e-13) ; invpoissontail(4, 1 - 1e-13) ; invt(9, 1 - 1e-13) ; invttail(9, 1 - 1e-13)
+lnnormal(-40) ; lnnormal(-37) ; lnnormal(-9.7) ; lnnormal(-.5) ; lnnormal(0) ; lnnormal(.97) ; lnnormal(3.4) ; lnnormal(9.9) ; lnnormal(37) ; lnnormal(39) ; normalden(1.7) ; normalden(-12, 3) ; normalden(1, 2, .7)
+"##;
+    let name = "distribution_digits_parity";
+    run(&m19_case(name, setup, m21_cases("chk2", calls)));
+}
+
+/// Leads and lags in one list, stepped lists, `testparm, equation()`, and the `r()`
+/// that a failed `testparm` leaves.
+#[test]
+fn ts_operator_lists_parity() {
+    let _guard = engine_lock();
+    let setup = r##"
+quietly {
+    clear
+    set obs 120
+    generate id = ceil(_n / 24)
+    generate t = mod(_n - 1, 24) + 1
+    xtset id t
+    generate x = mod(_n * 37, 101) / 20
+    generate z = mod(_n * 53, 97) / 20
+    generate g = 1 + mod(_n * 7, 5)
+    replace g = 1 if g > 3
+    generate y = x + z / 3 + mod(_n * 29, 31) / 8
+    generate d = y > 5
+    generate c = floor(y)
+    generate m = 1 + (y > 4) + (z + mod(_n * 11, 13) / 4 > 4)
+}
+program define chk2
+    if substr("`1'", 1, 8) == "testparm" {
+        quietly regress y x z
+        quietly testparm x
+        if "`1'" == "testparm_sureg" quietly sureg (y x z i.g) (c x i.g)
+        if "`1'" == "testparm_mlogit" quietly mlogit m x z, baseoutcome(1)
+        gettoken 1 0 : 0
+        local 0 "testparm `0'"
+    }
+    capture `0'
+    local rc = _rc
+    local names "`r(varlist)'"
+    if `rc' == 0 capture local names "`names' `: colnames e(b)'"
+    c_local out "`rc' `names' `=round(r(N), 1)' `: display %9.3f r(mean)' `: display %9.3f r(rho)' `r(df)' `: display %8.3f r(F)' `: display %8.3f r(chi2)' `: display %8.3f el(e(b), 1, 1)'"
+end
+program define chk2_unab
+    capture noisily `1' names : `2'
+    c_local out "`=_rc' `names'"
+end
+"##;
+    let calls = r##"
+regress y L(-1/1).x ; regress y F(-1/2).x ; regress y L(1(1)3).x ; regress y L(-2/0).D.x ; regress y L(-1/1)D.x ; regress y L(0/-2).(x z) ; regress y i.g L(-1/1).x ; regress y c.L(-1/1).x#i.g ; regress y iL(-1/0).g ; regress y L(-1/1)x
+regress y L(4(-2)0).x ; regress y D(-1/1).x ; regress y L(1/).x ; regress y L(-1/1).x if t > 3 [aw=c+1] ; newey y L(-1/1).x, lag(1) force ; areg y F(-1/1).x, absorb(id) ; xtreg y L(-1/1).x, fe ; logit d L(-1/1).x ; poisson c L(-2 1).x ; ivregress 2sls y (z = c) L(-1/1).x
+summarize L(-1/1).x ; summarize F(-1/2).x ; summarize L(3(-1)1).x ; summarize L(1/3 6).x ; summarize D(-1).x ; summarize L(1.5/2).x ; correlate y L(-1/1).x ; pwcorr y L(1/-1).x ; fvexpand L(-1/1).x ; fvexpand i.g F(-1/0).x
+regress y L(-1/1)F(-1/1).x ; regress y L(1/2)F(1/2).x ; regress y L(1/2).D(1/2).x ; regress y L(1)F(1).x ; regress y L(1)F.x ; regress y L(1/2)D.x ; regress y L(1/2).(D(1/2).x) ; regress y c.L(1/2).x#c.F(1/2).z ; summarize L(-1/1).F(-1/1).x ; summarize L(1/2)F(1/2).x ; summarize DL(1/2).x ; collapse (mean) q = L(1/2).x ; collapse (mean) q = L(-1/0).x ; collapse (mean) q = F(-1/1).x if t > 2
+testparm x ; testparm nosuch ; testparm x nosuch ; testparm ; testparm x, nosuch ; testparm x, equal ; testparm x z, equal ; testparm x, equation(#1) ; testparm x z, eq(#1) ; testparm x, equation(#2) ; testparm x, equation(y) ; testparm x, equation() ; testparm x, equation(#0)
+testparm_sureg x ; testparm_sureg x, equation(#1) ; testparm_sureg x, equation(#2) ; testparm_sureg z, equation(#2) ; testparm_sureg i.g, equation(c) ; testparm_sureg i.g, equation(c) equal ; testparm_sureg x, equation(#3) ; testparm_sureg x, equation(nosuch) ; testparm_sureg x, eq(#1) eq(#2) ; testparm_sureg x, eq(#1) equation() ; testparm_sureg x, eq() eq(#1) ; testparm_sureg x, equation() ; testparm_sureg x i.g, equal equal ; testparm_sureg z
+testparm_mlogit x ; testparm_mlogit x, equation(#1) ; testparm_mlogit x, equation(2) ; testparm_mlogit x z, equation(#3) ; testparm_mlogit x, equation(4)
+"##;
+    let name = "ts_operator_lists_parity";
+    let lists = "L(1/2).x;L(2/1).(x z);D.L(2/1).x;L(0/1).x z;l1.x;d.l.x;L(-1/1).x;L(1/2).nosuch;x-z;L.x L.x";
+    let factors =
+        "L(1/2).i.g;i.L(1/2).g;iL(1/2).g;ib2.L(1/2).g;o.L(1/2).x;L(1/2).x-z;c.x;i.g;ib2.g;L2.x z";
+    let mut more = Vec::new();
+    for (word, lists) in [("tsunab", lists), ("fvunab", lists), ("fvunab", factors)] {
+        for list in lists.split(';') {
+            let key = format!("chk2_unab_{}", more.len());
+            more.push((key, format!("chk2_unab {word} \"{list}\"")));
+        }
+    }
+    run(&m19_case(name, setup, m21_cases("chk2", calls).chain(more)));
+}

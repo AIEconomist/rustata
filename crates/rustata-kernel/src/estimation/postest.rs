@@ -10379,16 +10379,30 @@ fn split_test_varlist_tokens(main: &str) -> Vec<String> {
 /// Terms naming the same factor more than once merge (see `merge_testparm_terms`:
 /// `ib(last).g 1.g` tests only `1.g`), two different base operators for one factor are r(198),
 /// and names may hold any Unicode letter (`testparm i.région`).
+/// `equation()` takes an equation by name or as `#1`, `#2`, ...; without it the terms are tested in
+/// all equations. An option given twice is r(198). An error leaves an empty `r()`.
 pub fn exec_testparm(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
+    session.r_returns_mut().clear();
     let (main, opts) = crate::commands::split_options(rest);
     let mut equal = false;
+    let mut equation = String::new();
     let mut passthrough: Vec<String> = Vec::new();
+    let mut seen = std::collections::HashSet::new();
     for opt in crate::runtime::ado_loader::split_option_tokens(opts) {
-        match opt.name.to_ascii_lowercase().as_str() {
+        let name = opt.name.to_ascii_lowercase();
+        let is_equation = name.len() > 1 && "equation".starts_with(&*name) && opt.arg.is_some();
+        let name = if is_equation { "equation" } else { &*name };
+        if !seen.insert(name.to_string()) {
+            return Err(SessionError::option_not_allowed(name));
+        }
+        match name {
             "equal" => equal = true,
             "nosvyadjust" => passthrough.push("nosvyadjust".to_string()),
             "df" if opt.arg.is_some() => {
                 passthrough.push(format!("df({})", opt.arg.as_deref().unwrap_or_default()));
+            }
+            "equation" if is_equation => {
+                equation = opt.arg.as_deref().unwrap_or_default().trim().to_string();
             }
             other => {
                 return Err(SessionError::option_not_allowed(other));
@@ -10405,11 +10419,27 @@ pub fn exec_testparm(session: &mut StataSession, rest: &str) -> Result<(), Sessi
     // (except after `mlogit` when the first outcome is the base, `e(ibaseout) == 1`, where every
     // stripe in equation 1 is omitted `o.` and Stata matches against the second equation), then
     // delegates those matched names to `test`, which tests them across every equation.
-    let match_eq = if session.e_returns().get_macro("cmd") == Some("mlogit")
+    let match_eq = if !equation.is_empty() {
+        let mut names: Vec<&String> = view.stripes.iter().map(|(e, _)| e).collect();
+        names.dedup();
+        let number = equation.strip_prefix('#').and_then(|n| n.parse().ok());
+        let found = match number {
+            Some(number) => names.iter().zip(1..).find(|(_, n)| *n == number),
+            None => names.iter().zip(1..).find(|(name, _)| ***name == equation),
+        };
+        let rc = if first_eq.is_empty() || number == Some(0) {
+            111
+        } else {
+            303
+        };
+        let missing = || SessionError::runtime(rc, format!("equation {equation} not found"));
+        found.ok_or_else(missing)?.0.to_string()
+    } else if session.e_returns().get_macro("cmd") == Some("mlogit")
         && matches!(
             session.e_returns().get_scalar("ibaseout"),
             Some(StataScalar::Float(v)) if (*v - 1.0).abs() < 1e-12
-        ) {
+        )
+    {
         view.stripes
             .iter()
             .map(|(e, _)| e)
@@ -10428,6 +10458,9 @@ pub fn exec_testparm(session: &mut StataSession, rest: &str) -> Result<(), Sessi
             (n.as_str(), parts, skipped)
         })
         .collect();
+    if main.trim().is_empty() {
+        return Err(SessionError::runtime(100, "varlist required"));
+    }
     let mut terms: Vec<TpTerm> = Vec::new();
     for token in split_testparm_tokens(&crate::commands::join_range_spacing(main)) {
         terms.extend(parse_testparm_token(session.dataset(), &token)?);
@@ -10442,6 +10475,11 @@ pub fn exec_testparm(session: &mut StataSession, rest: &str) -> Result<(), Sessi
     }
     if picked.is_empty() {
         return Err(SessionError::runtime(111, "no such variables"));
+    }
+    if !(equation.is_empty() || match_eq.is_empty()) {
+        for name in &mut picked {
+            *name = format!("[{match_eq}]{name}");
+        }
     }
     let mut spec = if equal {
         if picked.len() < 2 {

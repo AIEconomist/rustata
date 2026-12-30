@@ -4871,7 +4871,7 @@ fn parse_piece_ops_detailed(
 }
 
 /// The number of time-series operators in `operators` that have a number list.
-fn n_ts_number_lists(operators: &str) -> usize {
+pub(crate) fn n_ts_number_lists(operators: &str) -> usize {
     let (mut depth, mut before, mut n) = (0usize, b' ', 0);
     for b in operators.bytes() {
         match b {
@@ -4912,7 +4912,7 @@ fn ts_numbers(text: &str) -> Option<Vec<f64>> {
 /// against Stata 19.5). A negative lag is a lead, and the other way round (`L(-1/1)` -> `F`, ``,
 /// `L`). An empty (`L()`), unbalanced (`L(1(2)5`) or malformed (`L(1/q)`, `L2(1/2)`, `L(1e0)`,
 /// `D(-1)`) range is `None`, i.e. r(198).
-fn expand_ts_ops(op: &str) -> Option<Vec<String>> {
+pub(crate) fn expand_ts_ops(op: &str) -> Option<Vec<String>> {
     let chars: Vec<char> = op.to_ascii_uppercase().chars().collect();
     if chars.is_empty() {
         return None;

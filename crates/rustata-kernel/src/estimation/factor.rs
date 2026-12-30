@@ -2512,6 +2512,12 @@ fn expand_ts_numlists(raw: &str) -> Result<Vec<String>, SessionError> {
     if segments.len() < 2 {
         return Ok(vec![raw.to_string()]);
     }
+    let operators = segments[..segments.len() - 1].join(".");
+    if crate::runtime::ado_loader::n_ts_number_lists(&operators) > 1 {
+        return Err(SessionError::syntax(format!(
+            "{raw}: more than one number list in the time-series operators"
+        )));
+    }
     let mut variants: Vec<Vec<String>> = vec![Vec::new()];
     for (idx, seg) in segments.iter().enumerate() {
         let is_op = idx + 1 < segments.len();
@@ -2549,25 +2555,15 @@ fn expand_ts_numlists_in_segment(seg: &str) -> Vec<String> {
             b'L' | b'l' | b'F' | b'f' | b'D' | b'd' | b'S' | b's'
                 if depth == 0 && bytes.get(i + 1) == Some(&b'(') =>
             {
-                if let Some(rel_close) = seg[i + 2..].find(')') {
-                    let close = i + 2 + rel_close;
-                    let candidate = &seg[i..=close];
-                    if let Some((letter, orders)) = parse_ts_numlist_segment(candidate) {
-                        let prefix = &seg[..i];
-                        let suffix_variants = expand_ts_numlists_in_segment(&seg[close + 1..]);
-                        let mut out = Vec::with_capacity(orders.len() * suffix_variants.len());
-                        for k in orders {
-                            let piece = if k == 0 {
-                                String::new()
-                            } else {
-                                format!("{letter}{k}")
-                            };
-                            for tail in &suffix_variants {
-                                out.push(format!("{prefix}{piece}{tail}"));
-                            }
-                        }
-                        return out;
-                    }
+                if let Some((len, operators)) = parse_ts_numlist_segment(&seg[i..]) {
+                    let prefix = &seg[..i];
+                    let tails = expand_ts_numlists_in_segment(&seg[i + len..]);
+                    let with_tails = |operator: &String| {
+                        let start = format!("{prefix}{operator}");
+                        let join = |tail: &String| format!("{start}{tail}");
+                        tails.iter().map(join).collect::<Vec<_>>()
+                    };
+                    return operators.iter().flat_map(with_tails).collect();
                 }
             }
             _ => {}
@@ -2606,11 +2602,9 @@ fn normalize_dotless_ts_numlist(raw: &str) -> String {
             b'L' | b'l' | b'F' | b'f' | b'D' | b'd' | b'S' | b's'
                 if depth == 0 && bytes.get(i + 1) == Some(&b'(') =>
             {
-                if let Some(close_rel) = raw[i + 2..].find(')') {
-                    let close = i + 2 + close_rel;
-                    if parse_ts_numlist_segment(&raw[i..=close]).is_some()
-                        && is_valid_compact_op_prefix(&raw[seg_start..i], raw)
-                    {
+                if let Some((len, _)) = parse_ts_numlist_segment(&raw[i..]) {
+                    let close = i + len - 1;
+                    if is_valid_compact_op_prefix(&raw[seg_start..i], raw) {
                         let after = close + 1;
                         let next_is_ts_numlist = bytes.get(after).is_some_and(|b| {
                             matches!(b, b'L' | b'l' | b'F' | b'f' | b'D' | b'd' | b'S' | b's')
@@ -2634,32 +2628,18 @@ fn normalize_dotless_ts_numlist(raw: &str) -> String {
     raw.to_string()
 }
 
-/// Parse `L(1/2)` / `l(0 2)` / `D(1/3)` into the operator letter and its expanded orders.
-fn parse_ts_numlist_segment(seg: &str) -> Option<(char, Vec<u32>)> {
-    let letter = seg.chars().next()?.to_ascii_uppercase();
-    if !matches!(letter, 'L' | 'F' | 'D' | 'S') {
-        return None;
-    }
-    let inner = seg[1..].strip_prefix('(')?.strip_suffix(')')?;
-    let mut orders = Vec::new();
-    for tok in inner.split_whitespace() {
-        if let Some((a, b)) = tok.split_once('/') {
-            let a: u32 = a.trim().parse().ok()?;
-            let b: u32 = b.trim().parse().ok()?;
-            if a <= b {
-                orders.extend(a..=b);
-            } else {
-                orders.extend((b..=a).rev());
-            }
-        } else {
-            orders.push(tok.parse().ok()?);
-        }
-    }
-    if orders.is_empty() {
-        None
-    } else {
-        Some((letter, orders))
-    }
+/// The operator with a number list at the start of `text`, `L(1/2)` or `F(-1(1)1)`: its length and
+/// the operators it stands for, in order.
+fn parse_ts_numlist_segment(text: &str) -> Option<(usize, Vec<String>)> {
+    let mut depth = 0usize;
+    let close = text.bytes().position(|b| {
+        depth += usize::from(b == b'(');
+        let closes = b == b')' && depth == 1;
+        depth -= usize::from(b == b')' && depth > 0);
+        closes
+    })?;
+    let operators = crate::runtime::ado_loader::expand_ts_ops(&text[..=close])?;
+    Some((close + 1, operators))
 }
 
 /// Detect whether `raw` ends with a parenthesized variable list (`(...)` or `<op>.(...)`),

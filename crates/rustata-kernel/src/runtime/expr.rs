@@ -1539,10 +1539,7 @@ impl UnaryMathFn {
                 let e = v.exp();
                 e / (1.0 + e)
             }),
-            Self::Normal => {
-                use statrs::distribution::{ContinuousCDF, Normal};
-                Some(Normal::new(0.0, 1.0).expect("standard normal").cdf(v))
-            }
+            Self::Normal => Some(crate::runtime::expr_ext::normal_or_zero(v)),
             Self::InvNormal => {
                 use statrs::distribution::{ContinuousCDF, Normal};
                 (v > 0.0 && v < 1.0).then(|| {
@@ -1556,21 +1553,7 @@ impl UnaryMathFn {
                 Some(Normal::new(0.0, 1.0).expect("standard normal").pdf(v))
             }
             Self::LnNormalDen1 => Some(-0.5 * std::f64::consts::TAU.ln() - 0.5 * v * v),
-            Self::LnNormal => {
-                use statrs::distribution::{ContinuousCDF, Normal};
-                let cdf = |v| Normal::new(0.0, 1.0).expect("standard normal").cdf(v);
-                if v > 1.0 {
-                    Some((-cdf(-v)).ln_1p())
-                } else if v > -30.0 {
-                    let p = cdf(v);
-                    (p > 0.0).then(|| p.ln())
-                } else {
-                    let inv_z2 = 1.0 / (v * v);
-                    let series =
-                        1.0 - inv_z2 * (1.0 - inv_z2 * (3.0 - inv_z2 * (15.0 - 105.0 * inv_z2)));
-                    Some(-0.5 * v * v - 0.5 * std::f64::consts::TAU.ln() - (-v).ln() + series.ln())
-                }
-            }
+            Self::LnNormal => Some(rustata_mata::stdlib::ln_normal(v)),
             Self::LnGamma => crate::expr::ln_abs_gamma(v),
             Self::Round1 => Some((v + 0.5).floor()),
         }
