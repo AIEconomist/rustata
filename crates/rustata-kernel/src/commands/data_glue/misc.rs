@@ -6589,7 +6589,11 @@ fn build_etable_model_col(
                 && !is_xtreg_sigma;
 
             let mut stats = std::collections::BTreeMap::new();
-            if let Some(b) = b_val {
+            let errors = eret.get_matrix("error");
+            if crate::estimation::result::EstimationResult::is_unweighted(&cmd, errors, j) {
+                // Black-box Stata 19.5: such a group has a standard error of zero and no estimate.
+                stats.insert("_r_se".to_string(), 0.0);
+            } else if let Some(b) = b_val {
                 let d_b = if apply_eform { b.exp() } else { b };
                 if d_b.is_finite() {
                     stats.insert("_r_b".to_string(), d_b);

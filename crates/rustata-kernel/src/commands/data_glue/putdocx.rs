@@ -3278,7 +3278,7 @@ fn build_etable_5col(
                             .unwrap_or_default()
                     }
                 }
-                _ => String::new(),
+                _ => ".".to_string(),
             };
             let legend = if eq.is_empty() {
                 format!("_b[{term}]")
@@ -3736,6 +3736,27 @@ fn append_etable_body_rows(
 ) {
     let ncols = if five_col { 5 } else { 7 };
     let max_lbl_len = if five_col { 27 } else { 11 };
+    // Black-box Stata 19.5: `e(error)` of `mean` and `total` says which `over()` groups have no
+    // estimate, and why.
+    let group_errors = active_est
+        .filter(|_| matches!(est_cmd, "mean" | "total"))
+        .and_then(|est| est.extra_matrices.get("error"));
+    let group_note = |col: usize| match group_errors?.values.get(col)? {
+        MatrixCell::Finite(1.0) => Some(("0", "(no observations)")),
+        MatrixCell::Finite(3.0) => Some((".", "(sum of weights equals zero)")),
+        _ => None,
+    };
+    let mut unmarked = table_mat.clone();
+    if group_errors.is_some() {
+        for (_, term) in unmarked
+            .col_stripes
+            .iter_mut()
+            .filter(|(_, t)| t.contains('@'))
+        {
+            *term = crate::estimation::estimates::over_union_name(term);
+        }
+    }
+    let table_mat = &unmarked;
     let is_mixed = matches!(est_cmd, "mixed" | "xtmixed" | "xtmelogit");
     let is_intreg = est_cmd == "intreg";
     let is_xtreg_mle = est_cmd == "xtreg"
@@ -3835,7 +3856,17 @@ fn append_etable_body_rows(
             };
         }
         if five_col {
-            if otag != OmittedTag::None {
+            if let Some((estimate, note)) = group_note(c) {
+                DocxRow {
+                    cells: vec![
+                        DocxCell::from_text(label),
+                        DocxCell::from_text(estimate.to_string()),
+                        DocxCell::from_text(note.to_string()),
+                        DocxCell::default(),
+                        DocxCell::default(),
+                    ],
+                }
+            } else if otag != OmittedTag::None {
                 let tag = if otag == OmittedTag::Empty {
                     "(empty)"
                 } else {

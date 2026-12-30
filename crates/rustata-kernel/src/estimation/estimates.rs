@@ -2208,8 +2208,8 @@ fn is_empty_over_cell(term: &str) -> bool {
     term.starts_with("co.") && term.contains('@')
 }
 
-/// The name of an `over()` group in a table of several models: without the marks of an empty one.
-fn over_union_name(term: &str) -> String {
+/// The name of an `over()` group without the marks of an empty one.
+pub(crate) fn over_union_name(term: &str) -> String {
     let unmarked = |piece: &str| match piece.split_once('.') {
         Some((op, var)) => format!("{}.{var}", op.replace('o', "")),
         None => piece.to_string(),

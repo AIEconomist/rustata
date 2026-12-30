@@ -1,6 +1,11 @@
 //! `mean` and `total` with `over()`: groups without observations or without weight, against
 //! StataNow/SE 19.5.
 
+use std::fs::File;
+use std::io::Read as _;
+use std::path::Path;
+
+use rustata_kernel::StataSession;
 use rustata_stata_test::{DiffCase, GoldenStore, run_case_from_env};
 
 use crate::tabulate_summarize::printed_for;
@@ -289,4 +294,106 @@ coefficients hole short
 "#;
     let data = format!("{DATA}{program}");
     printed_for(&data, "over_groups_estimates_table", calls);
+}
+
+#[test]
+fn imputed_means() {
+    let program = r#"
+program estimates_of
+    matrix T = r(table)
+    local terms : colfullnames T
+    display "`0'"
+    forvalues j = 1/`= colsof(T)' {
+        gettoken term terms : terms
+        display "  `term' " %9.0g T[1, `j'] %10.0g T[2, `j']
+    }
+end
+replace x = . if mod(_n, 13) == 0
+mi set wide
+mi register imputed x
+mi impute regress x y, add(3) rseed(123)
+mi svyset unit [pw=first]
+"#;
+    let calls = r#"
+foreach call in "mean x y [fw=light], over(g)" "total x [iw=first] if !empty, over(g h)" "svy: mean x, over(g)" {
+    quietly mi estimate: `call'
+    estimates_of `call'
+    quietly mi estimate
+    estimates_of replay
+}
+quietly mi estimate, post: mean x [fw=light], over(g)
+estimates_of post
+"#;
+    printed_for(&format!("{DATA}{program}"), "over_groups_imputed", calls);
+}
+
+/// The rows of the tables in a Word file, a text for each cell.
+fn word_rows(path: &Path) -> Vec<Vec<String>> {
+    let mut archive = zip::ZipArchive::new(File::open(path).expect("open the file")).unwrap();
+    let mut xml = String::new();
+    let mut document = archive.by_name("word/document.xml").unwrap();
+    document.read_to_string(&mut xml).unwrap();
+    let text = |cell: &str| {
+        let runs = cell.split("<w:t").skip(1);
+        let runs = runs.filter(|run| run.starts_with(['>', ' ']));
+        let runs = runs.filter_map(|run| run.split_once('>')?.1.split_once("</w:t>"));
+        runs.map(|(text, _)| text.trim()).collect()
+    };
+    let cells = |row: &str| {
+        let cells = row.split("</w:tc>").filter(|cell| cell.contains("<w:tc>"));
+        cells.map(text).collect()
+    };
+    let rows = xml.split("</w:tr>").filter(|row| row.contains("<w:tc>"));
+    rows.map(cells).collect()
+}
+
+/// What `StataNow/SE` 19.5 writes for a group without weight and for one without observations.
+#[test]
+fn exported_notes() {
+    let folder = tempfile::tempdir().unwrap();
+    let script = r#"
+mean x [fw=light], over(g)
+putdocx begin
+putdocx table t = etable
+mean, coeflegend
+putdocx table l = etable
+putdocx save weight.docx
+total x [iw=light] if !(g == 1 & h == 1), over(g h)
+putdocx begin
+putdocx table t = etable
+putdocx save both.docx
+estimates store m
+etable, estimates(m) export(etable.docx)
+"#;
+    let run = StataSession::new(folder.path()).run_script(&format!("{DATA}{script}"));
+    let run = run.expect("run the script");
+    assert_eq!(run.rc, 0, "{}", run.output);
+    let rows = |name: &str| word_rows(&folder.path().join(name));
+
+    let unweighted = [".", "(sum of weights equals zero)", "", ""];
+    let empty = ["0", "(no observations)", "", ""];
+    let weight = rows("weight.docx");
+    assert!(
+        weight.contains(
+            &["2"]
+                .iter()
+                .chain(&unweighted)
+                .map(ToString::to_string)
+                .collect()
+        )
+    );
+    let legend = ["c.x@2.g", ".", "_b[c.x@2.g]"].map(ToString::to_string);
+    assert!(weight.contains(&legend.to_vec()), "{weight:?}");
+
+    let both = rows("both.docx");
+    let count = |cells: [&str; 4]| {
+        let cells = cells.map(String::from);
+        both.iter().filter(|row| row.ends_with(&cells)).count()
+    };
+    assert_eq!(count(unweighted), 2, "{both:?}");
+    assert_eq!(count(empty), 1, "{both:?}");
+
+    let etable = rows("etable.docx");
+    let cells = |text: &str| etable.iter().flatten().filter(|cell| *cell == text).count();
+    assert_eq!((cells("(0.000)"), cells("0.000")), (2, 0), "{etable:?}");
 }
