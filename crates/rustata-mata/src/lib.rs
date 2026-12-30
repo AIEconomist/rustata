@@ -29,6 +29,8 @@ pub mod host;
 pub mod lexer;
 #[forbid(unsafe_code)]
 pub mod linalg;
+#[forbid(unsafe_code)]
+mod number_loops;
 pub mod opt_core;
 pub mod opt_numderiv;
 #[forbid(unsafe_code)]

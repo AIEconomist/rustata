@@ -434,14 +434,10 @@ fn add_generated_variable(
     if !new_var.storage_type().is_string() {
         new_var.value_label_name = value_label.map(str::to_string);
     }
-    let name = new_var.name.clone();
     let dataset = session.dataset_mut();
     dataset.add_variable_unchecked_valid(new_var)?;
     if let Some(position) = position {
-        let mut order: Vec<String> = dataset.variables().iter().map(|v| v.name.clone()).collect();
-        order.pop();
-        order.insert(position, name);
-        dataset.reorder_variables(&order)?;
+        dataset.move_variable(dataset.n_vars() - 1, position);
     }
     if missing_count > 0 && session.output_enabled() {
         session.write_output_line(&format!(

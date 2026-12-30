@@ -431,6 +431,48 @@ fn parse_panel_options(
     })
 }
 
+/// What `xtset` and `tsset` found in the data the last time. Programs ask again and again for the
+/// settings, and the answer reads every row. It stays true while the cells of the panel and the time
+/// variable do.
+#[derive(Debug, Clone, Default)]
+pub(crate) struct PanelMemory {
+    /// The data whose times were accepted, and whether Stata's sort by time alone has work there.
+    accepted: Option<(PanelCells, bool)>,
+    described: Option<(PanelCells, PanelDescription)>,
+}
+
+/// What the answers of `xtset` depend on: the tokens of the cells of the panel and the time variable,
+/// which are renewed by each change of a value, of the rows or of their order, and `delta()`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct PanelCells {
+    panel: Option<u64>,
+    time: Option<u64>,
+    delta: u64,
+}
+
+impl PanelCells {
+    fn of(session: &StataSession, panel: Option<&str>, time: Option<&str>, delta: f64) -> Self {
+        let token = |name: Option<&str>| {
+            let variable = session.dataset().variable(name?)?;
+            Some(variable.cells_epoch())
+        };
+        Self {
+            panel: token(panel),
+            time: token(time),
+            delta: delta.to_bits(),
+        }
+    }
+}
+
+/// What `xtset` and `tsset` report about the rows.
+#[derive(Debug, Clone, Copy)]
+struct PanelDescription {
+    imin_max: Option<(f64, f64)>,
+    tmin_max: Option<(f64, f64)>,
+    balanced: Option<&'static str>,
+    gaps: bool,
+}
+
 /// Validate existing panel/time variable types (numeric panel var; numeric integer time var) and,
 /// when a time variable is declared, sort by `[panelvar?, timevar]`, update `sort_keys` (preserving
 /// `c(changed)`), and verify uniqueness and `delta` spacing.
@@ -445,6 +487,9 @@ fn validate_and_sort_panel_time(
     time_var: Option<&str>,
     delta: f64,
 ) -> Result<(), SessionError> {
+    let cells = PanelCells::of(session, panel_var, time_var, delta);
+    let known = session.panel_memory.accepted;
+    let known = known.filter(|(accepted, _)| *accepted == cells);
     if let Some(pvar) = panel_var {
         let v = session
             .dataset()
@@ -457,7 +502,9 @@ fn validate_and_sort_panel_time(
             .dataset()
             .variable(tvar)
             .ok_or_else(|| SessionError::runtime(111, format!("variable {tvar} not found")))?;
-        validate_numeric_integer_var(v, "time variable")?;
+        if known.is_none() {
+            validate_numeric_integer_var(v, "time variable")?;
+        }
     }
 
     let Some(tvar) = time_var else {
@@ -481,7 +528,9 @@ fn validate_and_sort_panel_time(
         .collect();
     let n_obs = session.dataset().n_obs();
     let threads = session.processors();
-    if let Some(perm) = session.sort_order(&key_indices, 0, n_obs, false) {
+    let order = session.sort_order(&key_indices, 0, n_obs, false);
+    let known = known.filter(|_| order.is_none());
+    if let Some(perm) = order {
         session
             .dataset_mut()
             .permute_rows_unchecked_with_threads(&perm, threads);
@@ -489,6 +538,12 @@ fn validate_and_sort_panel_time(
         session.dataset_mut().mark_identity_sort();
     }
     session.dataset_mut().set_sort_keys(sort_keys);
+    if let Some((_, sorts_by_time)) = known {
+        if sorts_by_time {
+            session.skip_sort(n_obs);
+        }
+        return Ok(());
+    }
 
     // Finite time values must be unique (globally for `tsset tvar`, or within each distinct
     // panel value, missing codes included) and at least `delta` apart. The data are sorted by panel
@@ -525,24 +580,33 @@ fn validate_and_sort_panel_time(
         ));
     }
     let has_time = |row| matches!(t_col.get_num(row), Some(StataNum::Finite(_)));
-    if let Some(panel) = p_col.filter(|_| (0..n_obs).all(has_time)) {
-        count_sort_of_balanced_panels(session, panel, &key_indices);
+    let sorts_by_time = p_col
+        .filter(|_| (0..n_obs).all(has_time))
+        .is_some_and(|panel| sorts_balanced_panels(session, panel, &key_indices));
+    if sorts_by_time {
+        session.skip_sort(n_obs);
     }
+    // The sort above may have moved the rows.
+    let cells = PanelCells::of(session, panel_var, time_var, delta);
+    session.panel_memory.accepted = Some((cells, sorts_by_time));
 
     Ok(())
 }
 
-/// Stata sorts panels that all have the same number of rows by time as well, to see whether they
-/// have the same times, and puts them back. It does not when a time is missing. `keys` are the panel and the time, which sort the data.
-fn count_sort_of_balanced_panels(session: &StataSession, panel: &ColumnData, keys: &[usize]) {
+/// Whether Stata sorts the rows by time as well and has work to do there: it does so with panels that
+/// all have the same number of rows, to see whether they have the same times, and puts them back. It
+/// does not when a time is missing. `keys` are the panel and the time, which sort the data.
+fn sorts_balanced_panels(session: &StataSession, panel: &ColumnData, keys: &[usize]) -> bool {
     let rows = session.dataset().n_obs();
     let starts = |row: usize| row == rows || panel.cmp_rows(row - 1, row) != Ordering::Equal;
     let Some(size) = (1..=rows).find(|&row| starts(row)) else {
-        return;
+        return false;
     };
-    if size < rows && (size + 1..=rows).all(|row| starts(row) == (row % size == 0)) {
-        session.inner_sort(&keys[1..]);
-    }
+    size < rows
+        && (size + 1..=rows).all(|row| starts(row) == (row % size == 0))
+        && !session
+            .dataset()
+            .rows_in_order(&keys[1..], session.processors())
 }
 
 fn apply_panel_time_declaration(
@@ -608,40 +672,26 @@ fn populate_panel_time_returns(
     noquery: bool,
 ) -> Result<(), SessionError> {
     let delta = ts_delta(session.dataset());
-    let mut imin_max: Option<(f64, f64)> = None;
-    let mut tmin_max: Option<(f64, f64)> = None;
-
-    if let Some(pvar) = panel_var {
-        let v = session
-            .dataset()
-            .variable(pvar)
-            .ok_or_else(|| SessionError::runtime(111, format!("variable {pvar} not found")))?;
-        if !noquery {
-            imin_max = finite_min_max(v);
+    for name in [panel_var, time_var].into_iter().flatten() {
+        if session.dataset().variable_index(name).is_none() {
+            return Err(SessionError::runtime(
+                111,
+                format!("variable {name} not found"),
+            ));
         }
     }
-    if let Some(tvar) = time_var {
-        let v = session
-            .dataset()
-            .variable(tvar)
-            .ok_or_else(|| SessionError::runtime(111, format!("variable {tvar} not found")))?;
-        if !noquery {
-            // Black-box Stata 19.5: `r(tmin)`/`r(tmax)` skip rows whose panel value is `.`
-            // (while keeping finite panels and extended missing `.a`..`.z`).
-            let p_var = panel_var.and_then(|p| session.dataset().variable(p));
-            tmin_max = finite_min_max_excluding_dot_panel(v, p_var);
-        }
-    }
+    let description = (!noquery).then(|| describe_panels(session, panel_var, time_var, delta));
 
     session.r_returns_mut().clear();
     if let Some(pvar) = panel_var {
         session.r_returns_mut().set_macro("panelvar", pvar);
-        if !noquery {
-            if time_var.is_none() {
-                let balanced = panel_only_balance(session, pvar);
+        if let Some(found) = &description {
+            if time_var.is_none()
+                && let Some(balanced) = found.balanced
+            {
                 session.r_returns_mut().set_macro("balanced", balanced);
             }
-            if let Some((imin, imax)) = imin_max {
+            if let Some((imin, imax)) = found.imin_max {
                 session
                     .r_returns_mut()
                     .set_scalar("imin", StataScalar::from_f64(imin));
@@ -652,14 +702,14 @@ fn populate_panel_time_returns(
         }
     }
     if let Some(tvar) = time_var {
-        if !noquery {
-            let (balanced, gaps) = panel_balance(session, panel_var, tvar, delta);
-            if let Some(balanced) = balanced {
+        if let Some(found) = &description {
+            if let Some(balanced) = found.balanced {
                 session.r_returns_mut().set_macro("balanced", balanced);
             }
+            let gaps = f64::from(u8::from(found.gaps));
             session
                 .r_returns_mut()
-                .set_scalar("gaps", StataScalar::from_f64(if gaps { 1.0 } else { 0.0 }));
+                .set_scalar("gaps", StataScalar::from_f64(gaps));
         }
         session.r_returns_mut().set_macro("timevar", tvar);
         if let Some(fmt) = session
@@ -674,7 +724,7 @@ fn populate_panel_time_returns(
         session
             .r_returns_mut()
             .set_scalar("tdelta", StataScalar::from_f64(delta));
-        if !noquery && let Some((tmin, tmax)) = tmin_max {
+        if let Some((tmin, tmax)) = description.and_then(|found| found.tmin_max) {
             session
                 .r_returns_mut()
                 .set_scalar("tmin", StataScalar::from_f64(tmin));
@@ -684,14 +734,14 @@ fn populate_panel_time_returns(
         }
     }
 
-    if noquery {
+    let Some(found) = description else {
         return Ok(());
-    }
+    };
     if let Some(pvar) = panel_var {
         session.write_output_line(&format!("Panel variable: {pvar}"));
     }
     if let Some(tvar) = time_var {
-        if let Some((tmin, tmax)) = tmin_max {
+        if let Some((tmin, tmax)) = found.tmin_max {
             session.write_output_line(&format!(
                 "Time variable: {tvar}, {} to {}",
                 tmin as i64, tmax as i64
@@ -707,6 +757,42 @@ fn populate_panel_time_returns(
     }
 
     Ok(())
+}
+
+/// Describe the rows by the panel and the time variable, which exist, or take the description from
+/// memory while their cells are the same.
+fn describe_panels(
+    session: &mut StataSession,
+    panel_var: Option<&str>,
+    time_var: Option<&str>,
+    delta: f64,
+) -> PanelDescription {
+    let cells = PanelCells::of(session, panel_var, time_var, delta);
+    if let Some((described, description)) = session.panel_memory.described
+        && described == cells
+    {
+        return description;
+    }
+    let variable = |name: Option<&str>| session.dataset().variable(name?);
+    let panel = variable(panel_var);
+    let (balanced, gaps) = match time_var {
+        Some(time) => panel_balance(session, panel_var, time, delta),
+        None => {
+            let balanced = panel_var.map(|panel| panel_only_balance(session, panel));
+            (balanced, false)
+        }
+    };
+    let description = PanelDescription {
+        imin_max: panel.and_then(finite_min_max),
+        // Black-box Stata 19.5: `r(tmin)`/`r(tmax)` skip rows whose panel value is `.` (while
+        // keeping finite panels and extended missing `.a`..`.z`).
+        tmin_max: variable(time_var)
+            .and_then(|time| finite_min_max_excluding_dot_panel(time, panel)),
+        balanced,
+        gaps,
+    };
+    session.panel_memory.described = Some((cells, description));
+    description
 }
 
 /// `r(balanced)` for panel-only `xtset panelvar` (black-box Stata 19.5): `"balanced"` when
@@ -2015,4 +2101,115 @@ pub fn exec_xttest0(session: &mut StataSession, rest: &str) -> Result<(), Sessio
         ));
         Ok(())
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const PANELS: &str = "set obs 12
+generate id = ceil(_n / 4)
+generate t = _n - 4 * (id - 1)
+generate x = mod(_n * 7, 5)
+xtset id t
+";
+    const QUERIES: [&str; 8] = [
+        "xtset",
+        "tsset",
+        "xtset",
+        "tsset, noquery",
+        "xtset id t",
+        "xtset id t, delta(2)",
+        "xtset id",
+        "tsset t",
+    ];
+
+    fn run(session: &mut StataSession, code: &str) -> i32 {
+        crate::runtime::execute_source(session, "panel.do", code, None)
+            .map_or_else(|error| error.rc(), |_| 0)
+    }
+
+    /// After every kind of change `xtset` says what it says in a session that remembers nothing, and
+    /// it leaves the same data and the same numbers for the next `sort`.
+    #[test]
+    fn a_remembered_answer_never_outlives_the_data() {
+        for change in [
+            "",
+            "generate byte touse = 1",
+            "replace x = 100",
+            "replace t = 9 in 12",
+            "replace t = 3 in 4",
+            "replace t = t + 0.5 in 4",
+            "replace t = .a in 3",
+            "replace t = .",
+            "replace t = 2 * t",
+            "replace id = . in 1/4",
+            "replace id = .b in 9/12",
+            "replace id = 7 in 1",
+            "replace id = 1",
+            "mata: st_store(5, \"t\", 77)",
+            "mata: st_view(v = ., ., \"id\"); v[12] = 30",
+            "set obs 14",
+            "drop in 2",
+            "drop in 1/12",
+            "drop if id == 2",
+            "sort x",
+            "gsort -t",
+            "expand 2",
+            "expand 2 in 1",
+            "recast double t",
+            "tostring t, replace",
+            "drop t",
+            "drop id",
+            "rename t when",
+            "rename (id t) (t id)",
+            "drop t\ngenerate t = _n",
+            "format t %ty",
+            "sort id t x",
+            "xtset, clear",
+            "xtset id t, delta(3)",
+            "char _dta[_TSdelta] +1.0000000000000X+001",
+            "preserve\nreplace t = 50 in 1\nxtset\nrestore",
+            "frame create other\nframe change other\nset obs 3\ngenerate t = _n\ntsset t\nframe change default",
+            "append using nosuch",
+            "clear\nset obs 5\ngenerate id = 1\ngenerate t = _n\nxtset id t",
+        ] {
+            let mut session = StataSession::new(std::env::temp_dir());
+            assert_eq!(run(&mut session, PANELS), 0);
+            run(&mut session, change);
+            for query in QUERIES {
+                let mut forgetful = session.clone();
+                forgetful.panel_memory = PanelMemory::default();
+                let answers = [&mut session, &mut forgetful].map(|session| {
+                    session.take_output();
+                    let rc = run(session, query);
+                    let returned = format!("{:?}", session.r_returns());
+                    let next_sort = session.sort_stream().code();
+                    (rc, session.take_output(), returned, next_sort)
+                });
+                assert_eq!(answers[0], answers[1], "{change}: {query}");
+                assert!(
+                    session.dataset() == forgetful.dataset(),
+                    "{change}: {query}"
+                );
+            }
+        }
+    }
+
+    /// A change of other variables does not cost a new look at the panels.
+    #[test]
+    fn other_variables_leave_the_answer_in_memory() {
+        let mut session = StataSession::new(std::env::temp_dir());
+        assert_eq!(run(&mut session, PANELS), 0);
+        run(
+            &mut session,
+            "generate z = x\nreplace x = 3\nregress z t\ndrop z",
+        );
+        let cells = PanelCells::of(&session, Some("id"), Some("t"), 1.0);
+        let memory = &session.panel_memory;
+        assert!(memory.accepted.is_some_and(|(known, _)| known == cells));
+        assert!(memory.described.is_some_and(|(known, _)| known == cells));
+        run(&mut session, "replace t = 5 in 12");
+        assert_ne!(cells, PanelCells::of(&session, Some("id"), Some("t"), 1.0));
+    }
 }

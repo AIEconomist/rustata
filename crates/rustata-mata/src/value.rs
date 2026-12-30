@@ -1995,6 +1995,16 @@ impl RealMatrix {
         }
     }
 
+    /// Says that the cells changed since [`Self::missing_state`] was `before`, but that no missing
+    /// value came.
+    pub(crate) fn keep_missing_state(&self, before: MissingState) {
+        if before == MissingState::None
+            && let MatrixRepr::Dense { data, .. } = &self.repr
+        {
+            data.set_missing_state(before);
+        }
+    }
+
     /// Whether any cell is missing, memoized in `DenseBuf::missing` (`Ordering::Relaxed`).
     ///
     /// On [`MissingState::Unknown`], scans via `pulp` SIMD (`abs(x) <= MAX_MATA_DOUBLE`).

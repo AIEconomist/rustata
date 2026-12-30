@@ -617,6 +617,7 @@ pub(crate) struct BytecodeFunc {
     /// [`BcOp::TryParallelFor::plan_idx`].
     pub(crate) parallel_loops: Vec<crate::parallel::ParallelLoopPlan>,
     pub(crate) shortcuts: crate::shortcuts::Shortcuts,
+    pub(crate) number_loops: crate::number_loops::NumberLoops,
     pub(crate) ops: Vec<BcOp>,
 }
 
@@ -683,6 +684,13 @@ impl BytecodeFunc {
         };
         self.this_local != Some(idx) && !self.static_field_locals.iter().any(|(r, _)| *r == idx)
     }
+}
+
+/// The variables in `block`.
+pub(crate) fn variables_in(block: &Block) -> Vec<String> {
+    let mut c = BcCompiler::new(None);
+    c.prescan_block(block);
+    c.local_names.iter().map(ToString::to_string).collect()
 }
 
 /// Compile free function `def` directly into [`BytecodeFunc`].
@@ -818,6 +826,7 @@ pub(crate) fn compile_bytecode_with_class(
         summary: crate::parallel::BcFuncSummary::default(),
         parallel_loops: Vec::new(),
         shortcuts: crate::shortcuts::Shortcuts::default(),
+        number_loops: crate::number_loops::NumberLoops::default(),
         ops: c.ops,
     };
 
@@ -843,6 +852,7 @@ pub(crate) fn compile_bytecode_with_class(
     }
 
     func.shortcuts = crate::shortcuts::Shortcuts::find(&func);
+    func.number_loops = crate::number_loops::NumberLoops::find(&func);
 
     debug_assert!(
         validate_bytecode(&func),

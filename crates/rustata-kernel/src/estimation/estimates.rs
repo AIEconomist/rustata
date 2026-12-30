@@ -17,7 +17,7 @@
 
 use crate::commands::result_tables::information_criteria;
 use crate::commands::{parse_options, split_options};
-use crate::dataset::{ColumnData, StataNum, StataStorageType, StataValue, StataVariable};
+use crate::dataset::{ColumnData, PackedByte, PackedCol, StataNum, StataVariable};
 use crate::estimation::EstimationResult;
 use crate::session::{
     MatrixCell, SessionError, StataMissing, StataScalar, StataSession, StoredEstimateSlot,
@@ -322,32 +322,27 @@ fn exec_estimates_restore(session: &mut StataSession, args: &[&str]) -> Result<(
     let n_obs = session.dataset().n_obs();
     let var_name = slot.effective_sample_var();
     // Physical cells: `1`/`0`, or a missing tag for rows added after `estimates store`.
-    let (physical, has_var) = if let Some(var) = session.dataset().variable(&var_name) {
+    let physical = if let Some(var) = session.dataset().variable(&var_name) {
         if !var.storage_type().is_numeric() {
             return Err(SessionError::runtime(
                 109,
                 format!("variable {var_name} is not numeric"),
             ));
         }
-        let mut cells = Vec::with_capacity(n_obs);
-        for row in 0..n_obs {
-            match var.data().get_num(row) {
-                Some(StataNum::Finite(0.0)) => cells.push(SampleCell::Out),
-                Some(StataNum::Finite(1.0)) => cells.push(SampleCell::In),
-                Some(StataNum::Missing(tag)) => cells.push(SampleCell::Missing(tag)),
-                _ => {
-                    return Err(SessionError::runtime(
-                        6,
-                        format!("variable {var_name} contains values other than 0 and 1"),
-                    ));
-                }
-            }
-        }
-        (cells, true)
+        let Some(cells) = sample_cells(var.data()) else {
+            return Err(SessionError::runtime(
+                6,
+                format!("variable {var_name} contains values other than 0 and 1"),
+            ));
+        };
+        Some(cells)
     } else {
-        (vec![SampleCell::Out; n_obs], false)
+        None
     };
-    let restored_mask: Vec<bool> = physical.iter().map(|c| *c == SampleCell::In).collect();
+    let restored_mask: Vec<bool> = match &physical {
+        Some(cells) => cells.iter().map(|cell| *cell == IN_SAMPLE).collect(),
+        None => vec![false; n_obs],
+    };
 
     // Black-box Stata 19.5: the swap reverses the `e()` scalar list on both sides (the order
     // `outreg2, e(all)` prints).
@@ -368,11 +363,19 @@ fn exec_estimates_restore(session: &mut StataSession, args: &[&str]) -> Result<(
     session.set_e_sample(Some(restored_mask.clone()))?;
     // Match Stata `estimates restore`: if `_est_<name>` exists, move it to the end of the
     // variable list; if it was dropped, leave it absent.
-    if has_var {
+    if let Some(cells) = physical {
         let _ = session.dataset_mut().remove_variable(&var_name);
-        sync_est_sample_cells_var(session, &var_name, &physical)?;
-        let tri: Vec<Option<bool>> = physical.iter().map(|c| c.flag()).collect();
-        let _ = session.set_stored_estimate_sample_tristate(name, &tri);
+        if cells.iter().any(|cell| cell.is_missing()) {
+            let tri: Vec<Option<bool>> = cells
+                .iter()
+                .map(|cell| (!cell.is_missing()).then_some(*cell == IN_SAMPLE))
+                .collect();
+            sync_est_sample_cells_var(session, &var_name, cells)?;
+            let _ = session.set_stored_estimate_sample_tristate(name, &tri);
+        } else {
+            sync_est_sample_cells_var(session, &var_name, cells)?;
+            let _ = session.set_stored_estimate_sample(name, restored_mask);
+        }
     } else {
         session.dataset_mut().remove_stored_sample(name);
     }
@@ -1684,31 +1687,26 @@ fn exec_estimates_dir(session: &mut StataSession, args: &[&str]) -> Result<(), S
     Ok(())
 }
 
-/// One physical `_est_<name>` cell: Stata `byte` `1`, `0`, or a missing tag.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum SampleCell {
-    In,
-    Out,
-    Missing(StataMissing),
-}
+/// The two cells of a physical `_est_<name>` besides the missing ones.
+const IN_SAMPLE: PackedByte = PackedByte::finite(1);
+const OUT_OF_SAMPLE: PackedByte = PackedByte::finite(0);
 
-impl SampleCell {
-    /// Tri-state stored-mask flag (`None` = missing).
-    const fn flag(self) -> Option<bool> {
-        match self {
-            Self::In => Some(true),
-            Self::Out => Some(false),
-            Self::Missing(_) => None,
-        }
+/// The cells of a numeric `_est_<name>`, `None` when one is neither 0 nor 1 nor missing.
+fn sample_cells(column: &ColumnData) -> Option<Vec<PackedByte>> {
+    if let ColumnData::Byte(cells) = column {
+        let cells = cells.as_slice();
+        let allowed =
+            |cell: &PackedByte| *cell == IN_SAMPLE || *cell == OUT_OF_SAMPLE || cell.is_missing();
+        return cells.iter().all(allowed).then(|| cells.to_vec());
     }
-
-    const fn value(self) -> StataValue {
-        StataValue::Numeric(match self {
-            Self::In => StataNum::Finite(1.0),
-            Self::Out => StataNum::Finite(0.0),
-            Self::Missing(tag) => StataNum::Missing(tag),
+    (0..column.len())
+        .map(|row| match column.get_num(row) {
+            Some(StataNum::Finite(0.0)) => Some(OUT_OF_SAMPLE),
+            Some(StataNum::Finite(1.0)) => Some(IN_SAMPLE),
+            Some(StataNum::Missing(tag)) => Some(PackedByte::missing(tag)),
+            _ => None,
         })
-    }
+        .collect()
 }
 
 /// Store `e_returns` (and the fitted results, if any) under `name` with estimation sample
@@ -1765,31 +1763,22 @@ fn sync_est_sample_var(
     name: &str,
     mask: &[bool],
 ) -> Result<(), SessionError> {
-    let cells: Vec<SampleCell> = mask
+    let cells = mask
         .iter()
-        .map(|&in_sample| {
-            if in_sample {
-                SampleCell::In
-            } else {
-                SampleCell::Out
-            }
-        })
+        .map(|&in_sample| PackedByte::finite(i8::from(in_sample)))
         .collect();
     let var_name = format!("_est_{name}");
-    sync_est_sample_cells_var(session, &var_name, &cells)?;
+    sync_est_sample_cells_var(session, &var_name, cells)?;
     crate::estimation::outreg::move_stored_sample_last(session, name)
 }
 
-/// Materialize (or overwrite) the physical `byte` sample variable `var_name` from tri-state cells.
+/// Materialize (or overwrite) the physical `byte` sample variable `var_name` from its cells.
 fn sync_est_sample_cells_var(
     session: &mut StataSession,
     var_name: &str,
-    cells: &[SampleCell],
+    cells: Vec<PackedByte>,
 ) -> Result<(), SessionError> {
-    let mut col = ColumnData::empty_of_type(StataStorageType::Byte, cells.len());
-    for (row, cell) in cells.iter().enumerate() {
-        col.set_value(row, cell.value())?;
-    }
+    let col = ColumnData::Byte(PackedCol::from_vec_with_hint(cells, None));
     if session.dataset().variable_index(var_name).is_some() {
         session.dataset_mut().replace_variable_data(var_name, col)?;
         session

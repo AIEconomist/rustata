@@ -17,6 +17,53 @@ enum DelimiterMode {
     Semicolon,
 }
 
+/// The text of the statement that is being read, line by line, and how far it was searched for `;`.
+#[derive(Clone, Default)]
+struct StatementBuffer {
+    text: String,
+    search: SemicolonSearch,
+}
+
+impl std::ops::Deref for StatementBuffer {
+    type Target = str;
+
+    fn deref(&self) -> &str {
+        &self.text
+    }
+}
+
+impl StatementBuffer {
+    fn push(&mut self, ch: char) {
+        self.text.push(ch);
+    }
+
+    fn push_str(&mut self, text: &str) {
+        self.text.push_str(text);
+    }
+
+    fn clear(&mut self) {
+        self.text.clear();
+        self.search = SemicolonSearch::default();
+    }
+
+    fn take(&mut self) -> String {
+        self.search = SemicolonSearch::default();
+        std::mem::take(&mut self.text)
+    }
+
+    /// Where [`find_unquoted_semicolon`] finds the `;`. Each call reads only what is new, so that a
+    /// statement of thousands of lines is read once.
+    fn find_semicolon(&mut self) -> Option<usize> {
+        self.search.next_in(&self.text)
+    }
+
+    /// Remove the statement that ends with the `;` at `semicolon`.
+    fn remove_through(&mut self, semicolon: usize) {
+        self.text.drain(..=semicolon);
+        self.search = SemicolonSearch::default();
+    }
+}
+
 /// Streaming cursor over raw Stata source so earlier statements execute and commit mutations
 /// before later syntax/program errors in the same script are reached.
 #[derive(Clone)]
@@ -34,7 +81,7 @@ pub struct SourceCursor {
     /// literals keep `//`, `/*`, `///`, `#delimit`, and `end;` literal (black-box Stata 19.5).
     semi_in_quote: bool,
     semi_compound_depth: usize,
-    buffer: String,
+    buffer: StatementBuffer,
     buffer_start_line: Option<usize>,
     pending: VecDeque<SourceItem>,
     /// Whether the lines are rows of data, which open neither a program nor a Mata block.
@@ -65,7 +112,7 @@ impl SourceCursor {
             block_comment_depth: 0,
             semi_in_quote: false,
             semi_compound_depth: 0,
-            buffer: String::new(),
+            buffer: StatementBuffer::default(),
             buffer_start_line: None,
             pending: VecDeque::new(),
             in_rows: false,
@@ -390,13 +437,12 @@ impl SourceCursor {
                         // (single apostrophes like `don't` are unquoted in Stata). Drain complete
                         // `;`-terminated statements even when `///` follows `;` on the same line
                         // (e.g. `return scalar v = 64; /// note`).
-                        let Some(semi_idx) = find_unquoted_semicolon(&self.buffer) else {
+                        let Some(semi_idx) = self.buffer.find_semicolon() else {
                             break;
                         };
                         let nth_semi = semi_idx_on_line;
                         semi_idx_on_line += 1;
                         let head = self.buffer[..semi_idx].trim().to_string();
-                        let rest = self.buffer[semi_idx + 1..].to_string();
                         let start_line = self.buffer_start_line.unwrap_or(line_no);
                         // What is left of the line waits until the statements before it ran, as
                         // `input` reads rows: `mata:;` may be one, and behind `end;` none follow.
@@ -434,7 +480,7 @@ impl SourceCursor {
                             self.semi_compound_depth = 0;
                             return Ok(self.pending.pop_front());
                         }
-                        self.buffer = rest;
+                        self.buffer.remove_through(semi_idx);
                         if self.buffer.trim().is_empty() {
                             self.buffer.clear();
                             self.buffer_start_line = None;
@@ -448,7 +494,7 @@ impl SourceCursor {
                                     self.semi_in_quote = false;
                                     self.semi_compound_depth = 0;
                                     if !self.buffer.trim().is_empty() {
-                                        let tail = std::mem::take(&mut self.buffer);
+                                        let tail = self.buffer.take();
                                         self.buffer_start_line = None;
                                         self.pushback_line = Some((line_no, tail));
                                     }
@@ -471,7 +517,7 @@ impl SourceCursor {
                                     nth_semi,
                                 )
                                 .map(|pos| raw_line[pos + 1..].to_string())
-                                .unwrap_or_else(|| std::mem::take(&mut self.buffer));
+                                .unwrap_or_else(|| self.buffer.take());
                                 self.buffer.clear();
                                 self.buffer_start_line = None;
                                 self.block_comment_depth = 0;
@@ -657,7 +703,7 @@ impl SourceCursor {
                     rest = rest + "; " + &tail;
                 }
             }
-            rest += &std::mem::take(&mut self.buffer);
+            rest += &self.buffer.take();
             rest += &" /*".repeat(std::mem::take(&mut self.block_comment_depth));
             self.buffer_start_line = None;
             self.semi_in_quote = false;
@@ -1103,33 +1149,48 @@ pub(crate) fn strip_line_comments_with_quote_state(
     (out, false)
 }
 
-pub(crate) fn find_unquoted_semicolon(text: &str) -> Option<usize> {
-    let bytes = text.as_bytes();
-    let mut in_quotes = false;
-    let mut compound_depth = 0usize;
-    let mut i = 0usize;
-    while i < bytes.len() {
-        if !in_quotes && bytes[i..].starts_with(b"`\"") {
-            compound_depth += 1;
-            i += 2;
-            continue;
+/// A search for the first `;` outside quotes. The text may grow at its end between two calls: the
+/// search goes on where it stopped, with the quotes that were open there.
+#[derive(Clone, Copy, Default)]
+struct SemicolonSearch {
+    at: usize,
+    in_quotes: bool,
+    compound_depth: usize,
+}
+
+impl SemicolonSearch {
+    fn next_in(&mut self, text: &str) -> Option<usize> {
+        let bytes = text.as_bytes();
+        while let Some(&byte) = bytes.get(self.at) {
+            let next = bytes.get(self.at + 1).copied();
+            let (opens, closes) = (
+                !self.in_quotes && byte == b'`',
+                self.compound_depth > 0 && byte == b'"',
+            );
+            if opens && next == Some(b'"') {
+                self.compound_depth += 1;
+                self.at += 2;
+            } else if closes && next == Some(b'\'') {
+                self.compound_depth -= 1;
+                self.at += 2;
+            } else if (opens || closes) && next.is_none() {
+                // The other half of the quote may still come.
+                return None;
+            } else if self.compound_depth == 0 && byte == b'"' {
+                self.in_quotes = !self.in_quotes;
+                self.at += 1;
+            } else if !self.in_quotes && byte == b';' {
+                return Some(self.at);
+            } else {
+                self.at += 1;
+            }
         }
-        if compound_depth > 0 && bytes[i..].starts_with(b"\"'") {
-            compound_depth -= 1;
-            i += 2;
-            continue;
-        }
-        if compound_depth == 0 && bytes[i] == b'"' {
-            in_quotes = !in_quotes;
-            i += 1;
-            continue;
-        }
-        if !in_quotes && bytes[i] == b';' {
-            return Some(i);
-        }
-        i += 1;
+        None
     }
-    None
+}
+
+pub(crate) fn find_unquoted_semicolon(text: &str) -> Option<usize> {
+    SemicolonSearch::default().next_in(text)
 }
 
 /// A parsed `program define` header: name, class, `sortpreserve`, and `byable()` mode.
@@ -1728,6 +1789,100 @@ mod tests {
                 "local c = 5",
                 "mata:\n/*\nstill comment\n*/ end",
                 "display \"after\"",
+            ]
+        );
+    }
+
+    /// A `;` is found in the same place whether the text comes in one piece or in many.
+    #[test]
+    fn a_semicolon_is_found_in_a_text_that_grows() {
+        fn in_one_piece(text: &str) -> Option<usize> {
+            let bytes = text.as_bytes();
+            let (mut quoted, mut depth, mut i) = (false, 0, 0);
+            while i < bytes.len() {
+                if !quoted && bytes[i..].starts_with(b"`\"") {
+                    depth += 1;
+                    i += 1;
+                } else if depth > 0 && bytes[i..].starts_with(b"\"'") {
+                    depth -= 1;
+                    i += 1;
+                } else if depth == 0 && bytes[i] == b'"' {
+                    quoted = !quoted;
+                } else if !quoted && bytes[i] == b';' {
+                    return Some(i);
+                }
+                i += 1;
+            }
+            None
+        }
+
+        let pieces = [
+            "`", "\"", "'", ";", "`\"", "\"'", " ", "a", "é", "/*", "\"a;b\"",
+        ];
+        let mut state = 1u64;
+        let mut random = |below: usize| {
+            state = state
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(1);
+            (state >> 33) as usize % below
+        };
+        let mut found = 0;
+        for _ in 0..20_000 {
+            let mut buffer = StatementBuffer::default();
+            for _ in 0..12 {
+                buffer.push_str(pieces[random(pieces.len())]);
+                if random(2) == 0 {
+                    continue;
+                }
+                while let Some(at) = buffer.find_semicolon() {
+                    assert_eq!(Some(at), in_one_piece(&buffer), "{}", &*buffer);
+                    buffer.remove_through(at);
+                    found += 1;
+                }
+                assert_eq!(None, in_one_piece(&buffer), "{}", &*buffer);
+            }
+        }
+        assert!(found > 10_000, "{found}");
+    }
+
+    /// `;` inside comments and quotes that are open for several lines ends nothing.
+    #[test]
+    fn statements_of_many_lines_end_at_their_own_semicolon() {
+        let src = concat!(
+            "#delimit ;\n",
+            "local a /* ; one\n",
+            "; two */ 1 // ; three\n",
+            "  + 2 /// ; four\n",
+            "  + 3\n",
+            ";\n",
+            "local b \"x;\n",
+            "y /* ; */\" `\"p \"q\"\n",
+            "r\"' ; local c 1; local d\n",
+            "2;\n",
+            "* a star; local e 3;\n",
+            "* \"a;b\n",
+            "c\" d; local f 4;\n",
+            "#delimit cr\n",
+            "local g 5\n",
+        );
+        let texts: Vec<String> = parse_source_items("long.do", src)
+            .unwrap()
+            .into_iter()
+            .map(|item| match item {
+                SourceItem::Statement { text, .. } => text,
+                SourceItem::DefineProgram(program) => program.name,
+            })
+            .collect();
+        assert_eq!(
+            texts,
+            [
+                "local a  1   + 2   + 3",
+                "local b \"x; y /* ; */\" `\"p \"q\" r\"'",
+                "local c 1",
+                "local d 2",
+                "local e 3",
+                "local f 4",
+                "local g 5",
             ]
         );
     }

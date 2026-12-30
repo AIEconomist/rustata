@@ -12,6 +12,7 @@
 pub fn configure() -> bool {
     #[cfg(all(target_os = "linux", target_env = "gnu"))]
     if !glibc::set_by_user(|name| std::env::var_os(name)) {
+        rustata_kernel::keep_large_blocks();
         return glibc::share_freed_memory();
     }
     true
@@ -19,6 +20,7 @@ pub fn configure() -> bool {
 
 /// Gives free memory back to the kernel, for a session that waits for its user.
 pub(crate) fn release_freed_memory() {
+    rustata_kernel::release_large_blocks();
     #[cfg(all(target_os = "linux", target_env = "gnu"))]
     if !glibc::set_by_user(|name| std::env::var_os(name)) {
         glibc::malloc_trim(0);

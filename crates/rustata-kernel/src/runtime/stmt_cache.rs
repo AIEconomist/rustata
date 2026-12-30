@@ -19,6 +19,10 @@
 //!    60,000-rep permutation loop): always runs full `expand_line_mut_cow` once per iteration,
 //!    then reuses the compiled plan whenever the expanded text and `(schema_epoch, varabbrev)`
 //!    match (giving up permanently after `MAX_RECOMPILE_MISSES` consecutive text changes).
+//!
+//! `local`, `scalar` and the one-line `if` and `else` have plans of their own ([`line_plan`]).
+
+pub(crate) mod line_plan;
 
 use std::borrow::Cow;
 
@@ -35,10 +39,12 @@ use crate::estimation::postest::contains_matrix_scalar_func;
 use crate::estimation::sample::{WeightKind, extract_weight_clause};
 use crate::session::{SessionError, StataMissing, StataScalar, StataSession};
 
+use self::line_plan::{BranchPlan, LinePlan, Taken};
+use super::control_flow::run_branch;
 use super::expr::{BinaryOp, BoundEvalCtx, BoundNumExpr, Expr, parse_expr};
 use super::{
-    ExecCtx, Flow, SmallPrefixes, execute_expanded, is_single_line_else, peel_prefixes,
-    split_command_word, visible_program, with_prefixes,
+    ExecCtx, Flow, SmallPrefixes, execute_expanded, execute_statement, is_single_line_else,
+    peel_prefixes, split_command_word, visible_program, with_prefixes,
 };
 
 /// Stop attempting `ExpandedCache` recompiles after this many consecutive expanded-text misses.
@@ -68,6 +74,19 @@ impl CachedStmtSlot {
     pub(crate) const fn uncompiled() -> Self {
         Self(CachedStmtState::Uncompiled)
     }
+
+    /// Drop what depends on the data and the settings of a run.
+    pub(crate) fn forget(&mut self) {
+        match &mut self.0 {
+            CachedStmtState::Line(_) => {}
+            CachedStmtState::Branch(plan) => {
+                if let Some(branch) = &mut plan.branch {
+                    branch.cache.forget();
+                }
+            }
+            _ => *self = Self::uncompiled(),
+        }
+    }
 }
 
 #[derive(Debug, Default)]
@@ -76,6 +95,10 @@ enum CachedStmtState {
     Uncompiled,
     /// Statement is not eligible for caching; dispatch directly via `execute_statement`.
     PermanentFallback,
+    /// A `local` or `scalar`.
+    Line(Box<LinePlan>),
+    /// A one-line `if` or `else`.
+    Branch(Box<BranchPlan>),
     /// Macro-free statement (contains neither `` ` `` nor `$`) with pre-peeled prefixes.
     MacroFree {
         prefixes: SmallPrefixes,
@@ -123,7 +146,11 @@ enum CompiledPlan {
         detail: bool,
         meanonly: bool,
     },
-    Regress(Box<ParsedRegressPlan>),
+    Regress {
+        /// The command as typed. A program of that name runs in its place.
+        word: String,
+        plan: Box<ParsedRegressPlan>,
+    },
 }
 
 #[derive(Debug, Clone)]
@@ -263,6 +290,10 @@ pub(crate) fn try_exec_cached(
 
     match state {
         CachedStmtState::PermanentFallback => None,
+        CachedStmtState::Line(_) => exec_line_plan(session, raw_statement, state),
+        CachedStmtState::Branch(_) => {
+            exec_branch_plan(session, ctx, line_number, raw_statement, state)
+        }
         CachedStmtState::MacroFree {
             prefixes,
             body_start,
@@ -351,6 +382,61 @@ pub(crate) fn try_exec_cached(
     }
 }
 
+fn exec_line_plan(
+    session: &mut StataSession,
+    raw_statement: &str,
+    state: &mut CachedStmtState,
+) -> Option<Result<Flow, SessionError>> {
+    let CachedStmtState::Line(plan) = state else {
+        return None;
+    };
+    if let Some(done) = plan.run(session, raw_statement) {
+        let done = done.map(|()| Flow::Normal);
+        return Some(with_prefixes(session, &plan.prefixes, |_| done));
+    }
+    if plan.is_spent() {
+        *state = CachedStmtState::PermanentFallback;
+    }
+    None
+}
+
+fn exec_branch_plan(
+    session: &mut StataSession,
+    ctx: ExecCtx<'_>,
+    line_number: usize,
+    raw_statement: &str,
+    state: &mut CachedStmtState,
+) -> Option<Result<Flow, SessionError>> {
+    let CachedStmtState::Branch(plan) = state else {
+        return None;
+    };
+    let taken = plan.test(session, raw_statement);
+    if let (Some(taken), Some(branch)) = (taken, &mut plan.branch) {
+        let mut run = |session: &mut StataSession| {
+            let (command, cache) = (&branch.command, &mut branch.cache);
+            try_exec_cached(session, ctx, line_number, command, cache)
+                .unwrap_or_else(|| execute_statement(session, ctx, line_number, command))
+        };
+        return Some(with_prefixes(
+            session,
+            &plan.prefixes,
+            |session| match taken? {
+                Taken::Passed => Ok(Flow::Normal),
+                Taken::If(true) => run_branch(session, run),
+                Taken::If(false) => {
+                    session.set_else_skip(false);
+                    Ok(Flow::Normal)
+                }
+                Taken::Else => run(session),
+            },
+        ));
+    }
+    if plan.is_spent() {
+        *state = CachedStmtState::PermanentFallback;
+    }
+    None
+}
+
 enum ExpandOutcome<'a> {
     Expanded(Cow<'a, str>),
     Finished(Result<Flow, SessionError>),
@@ -379,6 +465,14 @@ fn init_and_exec(
     if trimmed.is_empty() || trimmed.starts_with('*') || trimmed.starts_with("//") {
         *slot = CachedStmtState::PermanentFallback;
         return None;
+    }
+    if let Some(plan) = LinePlan::new(trimmed) {
+        *slot = CachedStmtState::Line(Box::new(plan));
+        return exec_line_plan(session, raw_statement, slot);
+    }
+    if let Some(plan) = BranchPlan::new(trimmed) {
+        *slot = CachedStmtState::Branch(Box::new(plan));
+        return exec_branch_plan(session, ctx, line_number, raw_statement, slot);
     }
 
     let has_macros = raw_statement
@@ -738,7 +832,10 @@ fn compile_regress_plan(session: &StataSession, body: &str, rest: &str) -> Optio
     // scalars/r() IS evaluated fresh on every call! Only `rewrite_statement_refs` must be
     // guaranteed a no-op (which our `contains_matrix_scalar_func` + `[` check above guarantees!).
     let plan = try_compile_regress_plan(session, rest).ok()??;
-    Some(CompiledPlan::Regress(Box::new(plan)))
+    Some(CompiledPlan::Regress {
+        word: split_command_word(body).0.to_string(),
+        plan: Box::new(plan),
+    })
 }
 
 fn exec_compiled_plan(
@@ -754,6 +851,11 @@ fn exec_compiled_plan(
             ..
         }
     ) && !session.rng_is_supported()
+    {
+        return None;
+    }
+    if let CompiledPlan::Regress { word, .. } = plan
+        && visible_program(session, word).is_some()
     {
         return None;
     }
@@ -813,7 +915,7 @@ fn exec_compiled_plan(
                     )?;
                 }
             }
-            CompiledPlan::Regress(plan) => {
+            CompiledPlan::Regress { plan, .. } => {
                 exec_regress_plan(session, plan)?;
                 crate::estimation::sorts::count_sorts_of_regress(session);
             }

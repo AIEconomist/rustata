@@ -84,9 +84,12 @@ use crate::value::{
 #[forbid(unsafe_code)]
 #[path = "vm_bc.rs"]
 mod bc_exec;
-#[cfg(not(target_arch = "wasm32"))]
 pub(crate) use bc_exec::BcExecScratch;
 pub(crate) use bc_exec::BcReg;
+#[path = "vm_numbers.rs"]
+mod numbers;
+#[path = "vm_outer.rs"]
+mod outer;
 
 /// Maximum per-function trace hits forwarded to `MataHost::record_mata_fn_trace`.
 /// Preserves exact call-count assertions in small tests (1..8 calls) while preventing
@@ -1143,6 +1146,9 @@ pub struct MataVm {
     traced_builtin_bits: Vec<Vec<u64>>,
     /// Per-`(fn_id, callee_idx)` direct-call cache; cleared whenever definitions change.
     resolved_callees: Vec<Vec<Option<CachedCallee>>>,
+    /// The memory of [`crate::number_loops`].
+    loop_numbers: Vec<MataReal>,
+    outer_loops: outer::OuterLoops,
     /// Method calls by function id, sorted by `pc`; cleared with `resolved_callees`.
     method_sites: Vec<Vec<MethodSite>>,
     /// Cached inheritance chains for global classes (`eval_scope == None`);
@@ -1322,6 +1328,8 @@ impl Default for MataVm {
             traced_user_fn_counts: Vec::default(),
             traced_builtin_bits: Vec::default(),
             resolved_callees: Vec::default(),
+            loop_numbers: Vec::new(),
+            outer_loops: outer::OuterLoops::default(),
             method_sites: Vec::default(),
             global_class_chains: HashMap::default(),
             scoped_class_chains: HashMap::default(),
@@ -2438,6 +2446,8 @@ impl MataVm {
             traced_user_fn_counts: self.traced_user_fn_counts.clone(),
             traced_builtin_bits: self.traced_builtin_bits.clone(),
             resolved_callees: Vec::default(),
+            loop_numbers: Vec::new(),
+            outer_loops: outer::OuterLoops::default(),
             method_sites: Vec::default(),
             global_class_chains: HashMap::default(),
             scoped_class_chains: HashMap::default(),
@@ -2942,6 +2952,7 @@ impl MataVm {
 
     #[inline]
     fn invalidate_call_cache(&mut self) {
+        self.outer_loops.forget_functions();
         self.resolved_callees.clear();
         self.method_sites.clear();
         self.global_class_chains.clear();
@@ -3422,6 +3433,7 @@ impl MataVm {
             }
             ItemKind::Directive(d) => self.directive(host, d),
             ItemKind::Stmt(stmt) => {
+                self.outer_loops = outer::OuterLoops::default();
                 let res = (|| -> MataResult<()> {
                     // Interactive expression statements display their value.
                     if let StmtKind::Expr(e) = &stmt.kind {
@@ -3445,6 +3457,7 @@ impl MataVm {
                         }
                     }
                 })();
+                self.outer_loops = outer::OuterLoops::default();
                 if self.nesting <= 1 {
                     self.runtime.break_intr_disabled = false;
                 }
@@ -9108,6 +9121,9 @@ impl MataVm {
                     if host.is_interrupted() {
                         return Err(MataError::Interrupted);
                     }
+                    if let Some(end) = self.finish_outer_loop(host, stmt) {
+                        return end.map(|()| Flow::Normal);
+                    }
                     if let Some(cond) = cond
                         && !self.cond(host, cond)?
                     {
@@ -9129,6 +9145,9 @@ impl MataVm {
                     if host.is_interrupted() {
                         return Err(MataError::Interrupted);
                     }
+                    if let Some(end) = self.finish_outer_loop(host, stmt) {
+                        return end.map(|()| Flow::Normal);
+                    }
                     if !self.cond(host, cond)? {
                         break;
                     }
@@ -9144,6 +9163,9 @@ impl MataVm {
                 loop {
                     if host.is_interrupted() {
                         return Err(MataError::Interrupted);
+                    }
+                    if let Some(end) = self.finish_outer_loop(host, stmt) {
+                        return end.map(|()| Flow::Normal);
                     }
                     match self.exec_stmt(host, body)? {
                         Flow::Break => break,

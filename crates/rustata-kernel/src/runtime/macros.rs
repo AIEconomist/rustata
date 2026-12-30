@@ -243,7 +243,7 @@ pub(crate) fn is_global_macro_name(s: &str) -> bool {
 }
 
 #[inline]
-fn is_direct_safe_value(val: &str, open_compound_quotes: usize) -> bool {
+pub(super) fn is_direct_safe_value(val: &str, open_compound_quotes: usize) -> bool {
     if open_compound_quotes == 0 {
         !contains_any(val, *b"`$\\")
     } else {

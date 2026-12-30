@@ -1,0 +1,574 @@
+{
+  "schema_version": 1,
+  "case_id": "loop_lines_text_and_names_with_macros_of_every_kind",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {},
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": null,
+      "n_obs": 12,
+      "variables": [
+        {
+          "name": "x",
+          "storage_type": {
+            "kind": "str",
+            "width": 60
+          },
+          "label": null,
+          "display_format": "%60s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "one"
+            },
+            {
+              "kind": "str",
+              "value": "two"
+            },
+            {
+              "kind": "str",
+              "value": "three"
+            },
+            {
+              "kind": "str",
+              "value": "four"
+            },
+            {
+              "kind": "str",
+              "value": "Five"
+            },
+            {
+              "kind": "str",
+              "value": "_six"
+            },
+            {
+              "kind": "str",
+              "value": "seven"
+            },
+            {
+              "kind": "str",
+              "value": "8"
+            },
+            {
+              "kind": "str",
+              "value": "a_b"
+            },
+            {
+              "kind": "str",
+              "value": "one"
+            },
+            {
+              "kind": "str",
+              "value": "two"
+            },
+            {
+              "kind": "str",
+              "value": "three"
+            }
+          ]
+        },
+        {
+          "name": "list",
+          "storage_type": {
+            "kind": "str",
+            "width": 60
+          },
+          "label": null,
+          "display_format": "%60s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            }
+          ]
+        },
+        {
+          "name": "quoted",
+          "storage_type": {
+            "kind": "str",
+            "width": 60
+          },
+          "label": null,
+          "display_format": "%60s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "<one>  "
+            },
+            {
+              "kind": "str",
+              "value": "<two>  "
+            },
+            {
+              "kind": "str",
+              "value": "<three>  "
+            },
+            {
+              "kind": "str",
+              "value": "<four>  "
+            },
+            {
+              "kind": "str",
+              "value": "<Five>  "
+            },
+            {
+              "kind": "str",
+              "value": "<_six>  "
+            },
+            {
+              "kind": "str",
+              "value": "<seven>  "
+            },
+            {
+              "kind": "str",
+              "value": "<8>  "
+            },
+            {
+              "kind": "str",
+              "value": "<a_b>  "
+            },
+            {
+              "kind": "str",
+              "value": "<one>  "
+            },
+            {
+              "kind": "str",
+              "value": "<two>  "
+            },
+            {
+              "kind": "str",
+              "value": "<three>  "
+            }
+          ]
+        },
+        {
+          "name": "joined",
+          "storage_type": {
+            "kind": "str",
+            "width": 60
+          },
+          "label": null,
+          "display_format": "%60s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "one 5"
+            },
+            {
+              "kind": "str",
+              "value": "two 5"
+            },
+            {
+              "kind": "str",
+              "value": "three 5"
+            },
+            {
+              "kind": "str",
+              "value": "four 5"
+            },
+            {
+              "kind": "str",
+              "value": "Five 5"
+            },
+            {
+              "kind": "str",
+              "value": "_six 5"
+            },
+            {
+              "kind": "str",
+              "value": "seven 5"
+            },
+            {
+              "kind": "str",
+              "value": "8 5"
+            },
+            {
+              "kind": "str",
+              "value": "a_b 5"
+            },
+            {
+              "kind": "str",
+              "value": "one 5"
+            },
+            {
+              "kind": "str",
+              "value": "two 5"
+            },
+            {
+              "kind": "str",
+              "value": "three 5"
+            }
+          ]
+        },
+        {
+          "name": "counter",
+          "storage_type": {
+            "kind": "str",
+            "width": 60
+          },
+          "label": null,
+          "display_format": "%60s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "5"
+            },
+            {
+              "kind": "str",
+              "value": "5"
+            },
+            {
+              "kind": "str",
+              "value": "5"
+            },
+            {
+              "kind": "str",
+              "value": "5"
+            },
+            {
+              "kind": "str",
+              "value": "5"
+            },
+            {
+              "kind": "str",
+              "value": "5"
+            },
+            {
+              "kind": "str",
+              "value": "5"
+            },
+            {
+              "kind": "str",
+              "value": "5"
+            },
+            {
+              "kind": "str",
+              "value": "5"
+            },
+            {
+              "kind": "str",
+              "value": "5"
+            },
+            {
+              "kind": "str",
+              "value": "5"
+            },
+            {
+              "kind": "str",
+              "value": "5"
+            }
+          ]
+        },
+        {
+          "name": "scalar",
+          "storage_type": {
+            "kind": "str",
+            "width": 60
+          },
+          "label": null,
+          "display_format": "%60s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "10"
+            },
+            {
+              "kind": "str",
+              "value": "10"
+            },
+            {
+              "kind": "str",
+              "value": "10"
+            },
+            {
+              "kind": "str",
+              "value": "10"
+            },
+            {
+              "kind": "str",
+              "value": "10"
+            },
+            {
+              "kind": "str",
+              "value": "10"
+            },
+            {
+              "kind": "str",
+              "value": "10"
+            },
+            {
+              "kind": "str",
+              "value": "10"
+            },
+            {
+              "kind": "str",
+              "value": "10"
+            },
+            {
+              "kind": "str",
+              "value": "10"
+            },
+            {
+              "kind": "str",
+              "value": "10"
+            },
+            {
+              "kind": "str",
+              "value": "10"
+            }
+          ]
+        },
+        {
+          "name": "rc1",
+          "storage_type": {
+            "kind": "int"
+          },
+          "label": null,
+          "display_format": "%8.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "rc2",
+          "storage_type": {
+            "kind": "int"
+          },
+          "label": null,
+          "display_format": "%8.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            }
+          ]
+        }
+      ],
+      "value_labels": {},
+      "characteristics": [],
+      "sort_keys": [],
+      "unordered_tie_keys": null
+    },
+    "stdout": "",
+    "output_files": {},
+    "completed": true
+  }
+}

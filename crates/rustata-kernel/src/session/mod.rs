@@ -506,6 +506,9 @@ struct FrameResources {
     tempfile_counter_base: u64,
 }
 
+/// How the names of `tempvar` and `tempname` begin.
+const TEMPORARY_NAME: &str = "__";
+
 /// `value` as `width` upper-case base-36 digits (zero-padded; more digits when it overflows).
 fn base36_digits(mut value: u64, width: usize) -> String {
     const DIGITS: &[u8; 36] = b"0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
@@ -516,6 +519,39 @@ fn base36_digits(mut value: u64, width: usize) -> String {
     }
     out.reverse();
     String::from_utf8(out).expect("base-36 digits are ASCII")
+}
+
+/// Remove the scalars or the matrices in `map` whose names start with one of `temps`.
+fn forget_temporary<T>(
+    map: &mut BTreeMap<String, T>,
+    births: &mut HashMap<String, u64>,
+    temps: &[&String],
+) {
+    // To read this many names takes less time than to look for each of `temps`.
+    const FEW: usize = 32;
+    if map.len() <= FEW {
+        map.retain(|name, _| {
+            let temporary = temps.iter().any(|temp| name.starts_with(temp.as_str()));
+            if temporary {
+                births.remove(name);
+            }
+            !temporary
+        });
+        return;
+    }
+    for temp in temps {
+        // They stand side by side, so no other name is read.
+        let temporary: Vec<String> = map
+            .range::<str, _>((Bound::Included(temp.as_str()), Bound::Unbounded))
+            .map(|(name, _)| name)
+            .take_while(|name| name.starts_with(temp.as_str()))
+            .cloned()
+            .collect();
+        for name in temporary {
+            births.remove(&name);
+            map.remove(&name);
+        }
+    }
 }
 
 /// What `preserve` saved in a frame.
@@ -975,6 +1011,8 @@ pub struct StataSession {
     execution_policy: Option<RestrictedExecutionPolicy>,
     /// Monotonic `dataset_revision` / `structural_revision` counters.
     revisions: RevisionCounters,
+    /// What the last `xtset` or `tsset` found in the data.
+    pub(crate) panel_memory: crate::commands::panel::PanelMemory,
     /// Persistent Mata state (moved out while a Mata block runs; see
     /// [`StataSession::swap_mata_vm`]).
     mata_vm: rustata_mata::vm::MataVm,
@@ -1212,6 +1250,7 @@ impl StataSession {
             estimation_generation: 0,
             execution_policy: None,
             revisions,
+            panel_memory: crate::commands::panel::PanelMemory::default(),
             mata_vm: rustata_mata::vm::MataVm::default(),
             mata_libraries: crate::runtime::mata_runtime::MataLibraryState::default(),
             mata_timers: crate::mata_host::MataTimers::default(),
@@ -2786,6 +2825,19 @@ impl StataSession {
         }
     }
 
+    /// [`Self::set_local_macro`] in the memory of the text that `value` replaces.
+    pub(crate) fn put_local_macro(&mut self, name: &str, value: &str) {
+        let frame = self.local_frames.last_mut();
+        let text = frame.and_then(|frame| frame.macros.get_mut(name));
+        match text.filter(|text| text.capacity() < Self::LONG_MACRO) {
+            Some(text) if !value.is_empty() && !is_positional_local_name(name) => {
+                text.clear();
+                text.push_str(value);
+            }
+            _ => self.set_local_macro(name, value),
+        }
+    }
+
     /// Set a local macro in the caller's frame (`c_local`); falls back to the current frame at
     /// top level.
     pub fn set_caller_local_macro(&mut self, name: impl Into<String>, value: impl Into<String>) {
@@ -2971,12 +3023,9 @@ impl StataSession {
             let owned: Vec<&String> = resources.preserved_tempvars.iter().collect();
             self.drop_temporary_variables(&owned, prefixed_vars);
         }
-        let is_temporary =
-            |name: &str| allocated.iter().any(|temp| name.starts_with(temp.as_str()));
-        self.scalars.retain(|name, _| !is_temporary(name));
-        self.matrices.retain(|name, _| !is_temporary(name));
-        let births = self.births.of.iter_mut().skip(1);
-        births.for_each(|births| births.retain(|name, _| !is_temporary(name)));
+        let [_, of_scalars, of_matrices] = &mut self.births.of;
+        forget_temporary(&mut self.scalars, of_scalars, &allocated);
+        forget_temporary(&mut self.matrices, of_matrices, &allocated);
         for name in &resources.tempnames {
             self.file_handles.remove(name);
             self.file_descriptors.remove(name);
@@ -2998,32 +3047,37 @@ impl StataSession {
         if temps.is_empty() {
             return;
         }
-        let doomed: Vec<String> = if !prefixed {
-            temps
-                .iter()
-                .filter(|temp| self.dataset.variable_index(temp.as_str()).is_some())
-                .map(|temp| (*temp).clone())
-                .collect()
-        } else {
-            self.dataset
-                .variables()
-                .iter()
-                .filter(|var| {
-                    temps.iter().any(|temp| {
-                        var.name == temp.as_str() || var.name.starts_with(temp.as_str())
-                    })
-                })
-                .map(|var| var.name.clone())
-                .collect()
-        };
-        if !doomed.is_empty() {
+        let unique: Vec<String> = if !prefixed {
             // Deduplicate in case `temps` listed the same tempvar twice.
-            let mut unique: Vec<String> = Vec::with_capacity(doomed.len());
-            for name in doomed {
-                if !unique.contains(&name) {
-                    unique.push(name);
+            let mut unique: Vec<String> = Vec::with_capacity(temps.len());
+            for temp in temps {
+                if self.dataset.variable_index(temp.as_str()).is_some() && !unique.contains(temp) {
+                    unique.push((*temp).clone());
                 }
             }
+            unique
+        } else {
+            // Few names begin as every temporary name does, and wide data have many others.
+            let variables = self.dataset.variables().iter().map(|var| var.name.as_str());
+            let alike: Vec<&str> = variables
+                .filter(|name| name.starts_with(TEMPORARY_NAME))
+                .collect();
+            if alike.is_empty() {
+                return;
+            }
+            // Sorted, and without the names that start with another one: then the last of them
+            // that is not above a name is the only one that the name can start with.
+            let mut sorted: Vec<&str> = temps.iter().map(|temp| temp.as_str()).collect();
+            sorted.sort_unstable();
+            sorted.dedup_by(|name, before| name.starts_with(*before));
+            let is_temporary = |name: &&str| {
+                let after = sorted.partition_point(|temp| temp <= name);
+                after > 0 && name.starts_with(sorted[after - 1])
+            };
+            let doomed = alike.into_iter().filter(is_temporary);
+            doomed.map(str::to_string).collect()
+        };
+        if !unique.is_empty() {
             if self.by_recall_depth > 0 {
                 // Recycle uniquely owned bounded byte-marker tempvars in `O(|group|)` time by
                 // zeroing only their verified `nonzero_bound` slice before returning to the pool.
@@ -3227,7 +3281,7 @@ impl StataSession {
     /// `__00000Z`, `__000010`), as black-box Stata 19.5 does.
     fn next_temp_name(&mut self) -> String {
         loop {
-            let name = format!("__{}", base36_digits(self.temp_counter, 6));
+            let name = format!("{TEMPORARY_NAME}{}", base36_digits(self.temp_counter, 6));
             self.temp_counter += 1;
             if !self.temp_name_in_use(&name) {
                 return name;

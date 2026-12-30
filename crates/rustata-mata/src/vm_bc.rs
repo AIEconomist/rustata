@@ -1075,7 +1075,7 @@ impl MataVm {
     }
 
     #[inline]
-    fn bc_reg_as_real(&self, regs: &[BcReg], reg: u16) -> Option<MataReal> {
+    pub(super) fn bc_reg_as_real(&self, regs: &[BcReg], reg: u16) -> Option<MataReal> {
         match &regs[reg as usize] {
             BcReg::Real(r) => Some(*r),
             BcReg::Slot(id) if self.attached_member_loc(*id).is_none() => {
@@ -1684,6 +1684,12 @@ impl MataVm {
                 BcOp::JumpBack { target } => {
                     if host.is_interrupted() {
                         return Err(MataError::Interrupted);
+                    }
+                    if !PARALLEL_WORKER
+                        && let Some(next) = self.bc_number_loop(host, fn_id, bf, sc, pc)?
+                    {
+                        pc = next;
+                        continue;
                     }
                     pc = target as usize;
                     continue;

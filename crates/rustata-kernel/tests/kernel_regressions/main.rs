@@ -17,6 +17,7 @@ mod ivregress_stages;
 mod local_ado;
 mod log_file;
 mod many_groups;
+mod mata_outer_loops;
 mod matrix_looks;
 mod mixed_many_groups;
 mod mp_scaling;

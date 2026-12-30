@@ -6504,10 +6504,10 @@ fn exec_expand(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
                 selection.for_each_row(|row| rows.extend(std::iter::repeat_n(row, k)));
                 let c = rows.len();
                 if c > 0 {
-                    let expanded = session
-                        .dataset()
-                        .expand_rows_with_threads(&rows, session.processors())?;
-                    session.set_dataset(expanded);
+                    let threads = session.processors();
+                    session
+                        .dataset_mut()
+                        .append_copies_with_threads(&rows, threads)?;
                 }
                 c
             }
@@ -6536,10 +6536,10 @@ fn exec_expand(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
             })?;
             let c = rows.len();
             if c > 0 {
-                let expanded = session
-                    .dataset()
-                    .expand_rows_with_threads(&rows, session.processors())?;
-                session.set_dataset(expanded);
+                let threads = session.processors();
+                session
+                    .dataset_mut()
+                    .append_copies_with_threads(&rows, threads)?;
             }
             c
         }
@@ -6568,10 +6568,10 @@ fn exec_expand(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
         })?;
         let c = rows.len();
         if c > 0 {
-            let expanded = session
-                .dataset()
-                .expand_rows_with_threads(&rows, session.processors())?;
-            session.set_dataset(expanded);
+            let threads = session.processors();
+            session
+                .dataset_mut()
+                .append_copies_with_threads(&rows, threads)?;
         }
         c
     };

@@ -70,7 +70,7 @@ pub(crate) struct BuiltinEntry {
 }
 
 /// A function of finite reals.
-#[derive(Clone, Copy)]
+#[derive(Debug, Clone, Copy)]
 pub(crate) enum OfReals {
     One(fn(f64) -> f64),
     Two(fn(f64, f64) -> f64),
@@ -91,7 +91,7 @@ impl OfReals {
     }
 }
 
-fn of_reals(name: &str) -> Option<OfReals> {
+pub(crate) fn of_reals(name: &str) -> Option<OfReals> {
     use OfReals::{One, Two};
     Some(match name {
         "abs" => One(f64::abs),
@@ -3227,11 +3227,23 @@ fn register_core(map: &mut HashMap<&'static str, BuiltinEntry>, next_id: &mut u1
         },
         "st_data" [M::readonly(E::READS_HOST)] => |c| {
             c.arity(2, 3)?;
+            if c.n() == 2
+                && let Some((i, j)) = one_cell(c, false)
+                && let Ok(x) = c.host_mut()._st_data(i, j)
+            {
+                return Ok(rv(Matrix::scalar(x)));
+            }
             let (obs, vars, sel) = data_specs(c, 0)?;
             Ok(rv(c.host_mut().st_data(&obs, &vars, sel.as_ref())?))
         },
         "st_sdata" [M::readonly(E::READS_HOST)] => |c| {
             c.arity(2, 3)?;
+            if c.n() == 2
+                && let Some((i, j)) = one_cell(c, true)
+                && let Ok(x) = c.host_mut()._st_sdata(i, j)
+            {
+                return Ok(MataValue::StringMatrix(Matrix::scalar(x)));
+            }
             let (obs, vars, sel) = data_specs(c, 0)?;
             Ok(MataValue::StringMatrix(c.host_mut().st_sdata(
                 &obs,
@@ -3241,6 +3253,14 @@ fn register_core(map: &mut HashMap<&'static str, BuiltinEntry>, next_id: &mut u1
         },
         "st_store" [M::readonly(E::WRITES_HOST)] => |c| {
             c.arity(3, 4)?;
+            if c.n() == 3
+                && let MataValue::RealMatrix(x) = c.raw(2)?
+                && let Some(x) = x.as_scalar_copy()
+                && let Some((i, j)) = one_cell(c, false)
+                && c.host_mut()._st_store(i, j, x).is_ok()
+            {
+                return Ok(MataValue::Void);
+            }
             let (obs, vars, sel) = store_specs(c)?;
             let x = c.real(c.n() - 1)?.into_owned();
             c.host_mut().st_store(&obs, &vars, sel.as_ref(), &x)?;
@@ -8043,6 +8063,43 @@ fn data_specs(c: &Call<'_>, first: usize) -> MataResult<(ObsSpec, VarSpec, Optio
         None
     };
     Ok((obs, vars, sel))
+}
+
+/// The observation and the variable of `st_data(i, j)` and the like where they mean one cell: whole
+/// numbers in the data, or the name of a variable, which holds strings if `is_string`. None leaves
+/// the call, and every error in it, to the general way.
+fn one_cell(c: &Call<'_>, is_string: bool) -> Option<(MataReal, MataReal)> {
+    let host = c.host.borrow();
+    let is_within = |x: MataReal, n: usize| {
+        let x = x.value();
+        x.is_some_and(|x| (1.0..=n as f64).contains(&x) && x.fract() == 0.0)
+    };
+    let MataValue::RealMatrix(obs) = c.raw(0).ok()? else {
+        return None;
+    };
+    let obs = obs.as_scalar_copy()?;
+    if !is_within(obs, host.st_nobs()) {
+        return None;
+    }
+    let var = match c.raw(1).ok()? {
+        MataValue::RealMatrix(var) => var.as_scalar_copy()?.value()? as usize,
+        MataValue::StringMatrix(name) if name.is_scalar() => {
+            let name = name.as_slice()[0].to_str_lossy();
+            host.st_varindex(&name, false).ok()??
+        }
+        _ => return None,
+    };
+    let number = MataReal::new(var as f64);
+    if !is_within(number, host.st_nvar()) {
+        return None;
+    }
+    let var = VarRef::Index(var);
+    let has_kind = if is_string {
+        host.st_isstrvar(&var)
+    } else {
+        host.st_isnumvar(&var)
+    };
+    has_kind.ok()?.then_some((obs, number))
 }
 
 /// `(i, j, [selectvar,] X)`.

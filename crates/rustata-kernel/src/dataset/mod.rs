@@ -723,23 +723,100 @@ impl fmt::Debug for EqIndexCache {
 /// Copy-on-write variable-name index (`name -> position in variables`). Derived strictly from
 /// `StataDataset::variables`, so it is ignored by equality and rebuilt on deserialization.
 #[derive(Clone, Default)]
-struct NameIndex(Arc<HashMap<String, usize>>);
+struct NameIndex(Arc<NamePlaces>);
+
+/// Each name has a number that stays the same while the variable exists. When variables move, only
+/// the two small tables of numbers change, so no name has to be hashed and looked up again.
+#[derive(Clone, Default)]
+struct NamePlaces {
+    numbers: HashMap<String, usize>,
+    /// The position of the variable with each number.
+    places: Vec<usize>,
+    /// The number of the variable at each position.
+    order: Vec<usize>,
+    /// Numbers without a variable, for the next new ones.
+    free: Vec<usize>,
+}
 
 impl NameIndex {
     fn from_variables(variables: &[StataVariable]) -> Self {
-        let mut map = HashMap::with_capacity(variables.len());
-        for (idx, var) in variables.iter().enumerate() {
-            map.insert(var.name.clone(), idx);
+        let mut index = NamePlaces::default();
+        index.numbers.reserve(variables.len());
+        for var in variables {
+            index.push(var.name.clone());
         }
-        Self(Arc::new(map))
+        Self(Arc::new(index))
     }
 
     fn get(&self, name: &str) -> Option<usize> {
-        self.0.get(name).copied()
+        let number = *self.0.numbers.get(name)?;
+        Some(self.0.places[number])
     }
 
-    fn make_mut(&mut self) -> &mut HashMap<String, usize> {
+    fn make_mut(&mut self) -> &mut NamePlaces {
         Arc::make_mut(&mut self.0)
+    }
+}
+
+impl NamePlaces {
+    /// A new variable at the end.
+    fn push(&mut self, name: String) {
+        let place = self.order.len();
+        let number = if let Some(number) = self.free.pop() {
+            self.places[number] = place;
+            number
+        } else {
+            self.places.push(place);
+            self.places.len() - 1
+        };
+        self.order.push(number);
+        self.numbers.insert(name, number);
+    }
+
+    /// Without the variable `name`, which stands at `place`.
+    fn remove(&mut self, name: &str, place: usize) {
+        self.numbers.remove(name);
+        self.free.push(self.order.remove(place));
+        self.renumber(place..self.order.len());
+    }
+
+    /// Without the variables `names`, which stand where `dropped` is set.
+    fn remove_all(&mut self, names: &[String], dropped: &[bool]) {
+        for name in names {
+            self.numbers.remove(name);
+        }
+        let mut place = 0;
+        let free = &mut self.free;
+        self.order.retain(|&number| {
+            let keep = !dropped[place];
+            place += 1;
+            if !keep {
+                free.push(number);
+            }
+            keep
+        });
+        self.renumber(0..self.order.len());
+    }
+
+    fn rename(&mut self, old: &str, new: &str) {
+        if let Some(number) = self.numbers.remove(old) {
+            self.numbers.insert(new.to_string(), number);
+        }
+    }
+
+    /// The variables from `first` on have moved: position `first + i` now holds the one that was at
+    /// `from[i]`.
+    fn rearrange(&mut self, first: usize, from: &[usize]) {
+        let moved: Vec<usize> = from.iter().map(|&place| self.order[place]).collect();
+        let places = first..first + moved.len();
+        self.order[places.clone()].copy_from_slice(&moved);
+        self.renumber(places);
+    }
+
+    fn renumber(&mut self, places: std::ops::Range<usize>) {
+        for place in places {
+            self.places[self.order[place]] = place;
+        }
     }
 }
 
@@ -1562,11 +1639,10 @@ impl StataDataset {
         // Guarantee every variable inside a dataset has a unique `ColEpoch` even if cloned from
         // another `StataVariable`.
         var.bump_epoch();
-        let idx = self.variables.len();
         let name = var.name.clone();
         let is_temp = Self::is_temp_var_name(&name);
         self.variables.push(var);
-        self.name_index.make_mut().insert(name, idx);
+        self.name_index.make_mut().push(name);
         if !is_temp {
             self.dirty = true;
         }
@@ -1599,15 +1675,7 @@ impl StataDataset {
             .variable_index(name)
             .ok_or_else(|| SessionError::runtime(111, format!("variable {name} not found")))?;
         let removed = self.variables.remove(idx);
-        {
-            let map = self.name_index.make_mut();
-            map.remove(name);
-            for (i, var) in self.variables.iter().enumerate().skip(idx) {
-                if let Some(slot) = map.get_mut(&var.name) {
-                    *slot = i;
-                }
-            }
-        }
+        self.name_index.make_mut().remove(name, idx);
         if !self.characteristics.is_empty() {
             self.characteristics.retain(|(target, _), _| target != name);
         }
@@ -1661,12 +1729,10 @@ impl StataDataset {
             idx += 1;
             keep
         });
-        {
-            let map = self.name_index.make_mut();
-            map.clear();
-            for (i, var) in self.variables.iter().enumerate() {
-                map.insert(var.name.clone(), i);
-            }
+        if self.variables.len() < names.len() {
+            self.name_index = NameIndex::from_variables(&self.variables);
+        } else {
+            self.name_index.make_mut().remove_all(names, &drop_mask);
         }
         if !self.characteristics.is_empty()
             || !self.characteristic_bytes.is_empty()
@@ -1702,10 +1768,24 @@ impl StataDataset {
     /// cells, labels, characteristics, sort keys, samples and the dirty flag stay as they are.
     /// Any other list is `r(111)` and leaves the dataset untouched.
     pub(crate) fn reorder_variables(&mut self, order: &[String]) -> Result<(), SessionError> {
-        let mut new_position = vec![usize::MAX; self.variables.len()];
-        for (position, name) in order.iter().enumerate() {
-            match self.variable_index(name) {
-                Some(idx) if new_position[idx] == usize::MAX => new_position[idx] = position,
+        let mut from = Vec::with_capacity(order.len());
+        let mut seen = vec![false; self.variables.len()];
+        let mut next = 0;
+        for name in order {
+            // Neighbours mostly stay together, so the next variable is tried before a lookup.
+            let follows = self
+                .variables
+                .get(next)
+                .is_some_and(|var| var.name == *name);
+            match follows
+                .then_some(next)
+                .or_else(|| self.variable_index(name))
+            {
+                Some(idx) if !seen[idx] => {
+                    seen[idx] = true;
+                    from.push(idx);
+                    next = idx + 1;
+                }
                 _ => {
                     return Err(SessionError::runtime(
                         111,
@@ -1717,18 +1797,43 @@ impl StataDataset {
         if order.len() != self.variables.len() {
             return Err(SessionError::runtime(111, "variable list is incomplete"));
         }
-        if new_position.iter().enumerate().all(|(idx, &p)| idx == p) {
-            return Ok(());
-        }
-        let mut placed: Vec<(usize, StataVariable)> = new_position
-            .into_iter()
-            .zip(std::mem::take(&mut self.variables))
-            .collect();
-        placed.sort_unstable_by_key(|(position, _)| *position);
-        self.variables = placed.into_iter().map(|(_, var)| var).collect();
-        self.name_index = NameIndex::from_variables(&self.variables);
-        self.mark_structure_changed();
+        self.reorder_variables_by_index(&from);
         Ok(())
+    }
+
+    /// [`Self::reorder_variables`] by position: `from` holds every present position once, and the
+    /// variable at `from[i]` goes to position `i`.
+    pub(crate) fn reorder_variables_by_index(&mut self, from: &[usize]) {
+        assert_eq!(from.len(), self.variables.len());
+        let moves = |(place, &idx): (usize, &usize)| place != idx;
+        let Some(first) = from.iter().enumerate().position(moves) else {
+            return;
+        };
+        let last = from.iter().enumerate().rposition(moves).unwrap_or(first);
+        let from = &from[first..=last];
+        // Exchange along each cycle, so that a variable is not copied out of the list.
+        let mut placed = vec![false; from.len()];
+        for start in 0..from.len() {
+            let mut place = start;
+            while !placed[place] {
+                placed[place] = true;
+                let next = from[place] - first;
+                if next != start {
+                    self.variables.swap(first + place, first + next);
+                    place = next;
+                }
+            }
+        }
+        self.name_index.make_mut().rearrange(first, from);
+        self.mark_structure_changed();
+    }
+
+    /// Moves the variable at position `from` to position `to`, in front of the one that is there.
+    pub(crate) fn move_variable(&mut self, from: usize, to: usize) {
+        let mut order: Vec<usize> = (0..self.variables.len()).collect();
+        order.remove(from);
+        order.insert(to, from);
+        self.reorder_variables_by_index(&order);
     }
 
     pub fn rename_variable(&mut self, old_name: &str, new_name: &str) -> Result<(), SessionError> {
@@ -1754,11 +1859,7 @@ impl StataDataset {
             .variable_index(old_name)
             .ok_or_else(|| SessionError::runtime(111, format!("variable {old_name} not found")))?;
         self.variables[idx].name = new_name.to_string();
-        {
-            let map = self.name_index.make_mut();
-            map.remove(old_name);
-            map.insert(new_name.to_string(), idx);
-        }
+        self.name_index.make_mut().rename(old_name, new_name);
 
         // Update variable-level characteristics and sort keys cleanly.
         let moved: Vec<((String, String), String)> = self
@@ -3304,43 +3405,7 @@ impl StataDataset {
         extra_rows: &[usize],
         #[cfg_attr(target_arch = "wasm32", allow(unused_variables))] threads: usize,
     ) -> Result<Self, SessionError> {
-        if let Some(&bad) = extra_rows.iter().find(|&&row| row >= self.n_obs) {
-            return Err(SessionError::runtime(
-                198,
-                format!("row index {bad} out of range 0..{}", self.n_obs),
-            ));
-        }
-        let total = self
-            .n_obs
-            .checked_add(extra_rows.len())
-            .ok_or_else(|| SessionError::runtime(198, "expanded observation count overflow"))?;
-        // Preflight fixed-string and Arena byte capacities BEFORE allocating output columns.
-        for var in &self.variables {
-            if let ColumnData::Str(col) = var.data.as_ref() {
-                if col.width() <= FIXED_STR_INLINE_MAX_WIDTH {
-                    total.checked_mul(usize::from(col.width())).ok_or_else(|| {
-                        SessionError::runtime(198, "expanded string buffer size overflow")
-                    })?;
-                } else {
-                    let extra_bytes =
-                        col.arena_extra_bytes_for_rows(extra_rows).ok_or_else(|| {
-                            SessionError::runtime(198, "expanded string arena size overflow")
-                        })?;
-                    let expanded_bytes =
-                        col.live_byte_len()
-                            .checked_add(extra_bytes)
-                            .ok_or_else(|| {
-                                SessionError::runtime(198, "expanded string arena size overflow")
-                            })?;
-                    if (expanded_bytes as u64) > types::ARENA_OFFSET_MASK {
-                        return Err(SessionError::runtime(
-                            198,
-                            "expanded string arena exceeds 48-bit offset limit",
-                        ));
-                    }
-                }
-            }
-        }
+        let total = self.check_extra_rows(extra_rows)?;
         let expand_var = |var: &StataVariable| {
             var.with_data(Arc::new(var.data.gather_with_identity_prefix(extra_rows)).into())
         };
@@ -3401,6 +3466,103 @@ impl StataDataset {
             out.set_stored_sample_tristate(name.clone(), &picked)?;
         }
         Ok(out)
+    }
+
+    /// The number of rows with `extra_rows` added, or the reason why they cannot be added.
+    fn check_extra_rows(&self, extra_rows: &[usize]) -> Result<usize, SessionError> {
+        if let Some(&bad) = extra_rows.iter().find(|&&row| row >= self.n_obs) {
+            return Err(SessionError::runtime(
+                198,
+                format!("row index {bad} out of range 0..{}", self.n_obs),
+            ));
+        }
+        let total = self
+            .n_obs
+            .checked_add(extra_rows.len())
+            .ok_or_else(|| SessionError::runtime(198, "expanded observation count overflow"))?;
+        // Preflight fixed-string and Arena byte capacities BEFORE allocating output columns.
+        for var in &self.variables {
+            if let ColumnData::Str(col) = var.data.as_ref() {
+                if col.width() <= FIXED_STR_INLINE_MAX_WIDTH {
+                    total.checked_mul(usize::from(col.width())).ok_or_else(|| {
+                        SessionError::runtime(198, "expanded string buffer size overflow")
+                    })?;
+                } else {
+                    let extra_bytes =
+                        col.arena_extra_bytes_for_rows(extra_rows).ok_or_else(|| {
+                            SessionError::runtime(198, "expanded string arena size overflow")
+                        })?;
+                    let expanded_bytes =
+                        col.live_byte_len()
+                            .checked_add(extra_bytes)
+                            .ok_or_else(|| {
+                                SessionError::runtime(198, "expanded string arena size overflow")
+                            })?;
+                    if (expanded_bytes as u64) > types::ARENA_OFFSET_MASK {
+                        return Err(SessionError::runtime(
+                            198,
+                            "expanded string arena exceeds 48-bit offset limit",
+                        ));
+                    }
+                }
+            }
+        }
+        Ok(total)
+    }
+
+    /// Append a copy of each of `extra_rows` at the end of the data, as `expand` does. A few copies
+    /// go behind the cells that are there. Many are gathered into new columns: then the time for the
+    /// old cells hardly counts, and no copy is made twice.
+    pub(crate) fn append_copies_with_threads(
+        &mut self,
+        extra_rows: &[usize],
+        #[cfg_attr(target_arch = "wasm32", allow(unused_variables))] threads: usize,
+    ) -> Result<(), SessionError> {
+        if extra_rows.len() > self.n_obs / 8 {
+            *self = self.expand_rows_with_threads(extra_rows, threads)?;
+            return Ok(());
+        }
+        let total = self.check_extra_rows(extra_rows)?;
+        let append = |var: &mut StataVariable| {
+            if let Some(cells) = Arc::get_mut(&mut var.data) {
+                let copies = cells.gather_rows(extra_rows);
+                extend_cast_column_into(cells, &copies).expect("the copies have the same type");
+            } else {
+                var.data = Arc::new(var.data.gather_with_identity_prefix(extra_rows)).into();
+            }
+            var.bump_epoch();
+        };
+        let variables = self.variables.as_mut_slice();
+        #[cfg(not(target_arch = "wasm32"))]
+        let ran_parallel = threads > 1
+            && variables.len() >= 2
+            && total.saturating_mul(variables.len())
+                >= crate::parallel::PARALLEL_PERMUTE_CELL_THRESHOLD
+            && {
+                use rayon::prelude::*;
+                let append_all = || variables.par_iter_mut().for_each(append);
+                crate::parallel::try_run_in_pool(threads, append_all).is_some()
+            };
+        #[cfg(target_arch = "wasm32")]
+        let ran_parallel = false;
+        if !ran_parallel {
+            variables.iter_mut().for_each(append);
+        }
+        let samples = self.stored_samples.values_mut();
+        let samples = samples.chain(self.stored_sample_missing.values_mut());
+        for mask in samples.chain(&mut self.active_sample) {
+            for &row in extra_rows {
+                mask.push(mask[row]);
+            }
+        }
+        self.n_obs = total;
+        self.sort_keys.clear();
+        self.invalidate_verified_sort();
+        self.eq_cache = EqIndexCache::default();
+        self.legacy_sync_wrote_delta = LegacySyncDeltaFlag::default();
+        self.dirty = true;
+        self.mark_structure_changed();
+        Ok(())
     }
 
     /// Parallel-capable CoW in-place specialization for uniform `expand k` over all rows
@@ -5353,6 +5515,136 @@ mod epoch_tests {
         assert_eq!(ds.n_vars(), 0);
         assert_eq!(ds.n_obs(), 0);
         assert!(ds.sort_keys().is_empty());
+    }
+
+    /// A name finds its variable after any mix of changes, also in a copy that shared the index.
+    #[test]
+    fn names_are_found_after_any_mix_of_changes() {
+        let mut state = 7_u64;
+        let mut random = |below: usize| {
+            state = state.wrapping_mul(6_364_136_223_846_793_005);
+            state = state.wrapping_add(1_442_695_040_888_963_407);
+            (state >> 33) as usize % below
+        };
+        let name = |number: usize| format!("v{number}");
+        let mut pair = [0, 1].map(|_| (StataDataset::with_obs(2), Vec::<String>::new()));
+        for step in 0..4_000 {
+            if step % 50 == 0 {
+                pair[1] = pair[0].clone();
+            }
+            let (ds, names) = &mut pair[random(2)];
+            let new = name(random(40));
+            let taken = names.contains(&new);
+            match random(7) {
+                3 if !names.is_empty() => {
+                    let old = names.remove(random(names.len()));
+                    assert_eq!(ds.remove_variable(&old).unwrap().name, old);
+                }
+                4 => {
+                    let share = random(10);
+                    let (dropped, kept): (Vec<String>, Vec<String>) =
+                        names.drain(..).partition(|_| random(10) < share);
+                    ds.remove_variables(&dropped).unwrap();
+                    *names = kept;
+                }
+                5 if !names.is_empty() => {
+                    for _ in 0..random(4) {
+                        let moved = names.remove(random(names.len()));
+                        names.insert(random(names.len() + 1), moved);
+                    }
+                    ds.reorder_variables(names).unwrap();
+                }
+                6 if !names.is_empty() && !taken => {
+                    let place = random(names.len());
+                    ds.rename_variable(&names[place], &new).unwrap();
+                    names[place] = new;
+                }
+                _ => {
+                    let cells = doubles(&vec![0.0; ds.n_obs()]);
+                    let added = ds.add_variable(StataVariable::new(&new, cells));
+                    assert_eq!(added.is_err(), taken);
+                    if !taken {
+                        names.push(new);
+                    }
+                }
+            }
+            let present: Vec<&String> = ds.variables().iter().map(|var| &var.name).collect();
+            assert_eq!(present, names.iter().collect::<Vec<_>>());
+            for name in (0..40).map(name) {
+                let place = names.iter().position(|other| *other == name);
+                assert_eq!(ds.variable_index(&name), place, "{name} in step {step}");
+            }
+        }
+    }
+
+    /// Copies behind the present cells give the dataset that gathering all rows gives, and a dataset
+    /// that shares the columns keeps its own rows.
+    #[test]
+    fn copies_of_a_few_rows_equal_a_new_dataset() {
+        use StataStorageType::{Byte, Double, Float, Int, Long, Str, StrL};
+        for n in [8, 100, 40_000] {
+            let mut ds = StataDataset::with_obs(n);
+            for storage in [Byte, Int, Long, Float, Double, Str(3), Str(40), StrL] {
+                let mut cells = ColumnData::empty_of_type(storage, n);
+                for row in 0..n {
+                    let value = match (storage.is_numeric(), row % 5) {
+                        (true, 0) => {
+                            StataValue::Numeric(StataNum::Missing(StataMissing::ALL[row % 27]))
+                        }
+                        (true, _) => StataValue::Numeric(StataNum::Finite((row % 90) as f64)),
+                        (false, 0) => continue,
+                        (false, 1) => StataValue::StrBytes(vec![0xff, b'a']),
+                        (false, _) => StataValue::Str(format!("é{row}")),
+                    };
+                    cells.set_value(row, value).unwrap();
+                }
+                let name = format!("v{}", ds.n_vars());
+                ds.add_variable(StataVariable::new(name, cells)).unwrap();
+            }
+            let whole = doubles(&vec![1.0; n]);
+            ds.add_variable(StataVariable::new("whole", whole)).unwrap();
+            ds.set_sort_keys(vec!["v1".into()]);
+            ds.set_characteristic("v2", "note1", "about v2");
+            ds.set_active_sample(Some((0..n).map(|row| row % 3 == 0).collect()))
+                .unwrap();
+            let stored: Vec<Option<bool>> = (0..n)
+                .map(|row| (row % 7 != 2).then_some(row % 2 == 0))
+                .collect();
+            ds.set_stored_sample_tristate("some", &stored).unwrap();
+            ds.set_stored_sample("full", vec![true; n]).unwrap();
+            for threads in [1, 4] {
+                for rows in [vec![0], vec![n - 1, 3, 3], (0..n / 8).collect(), vec![2; n]] {
+                    ds.mark_clean();
+                    let before = ds.clone();
+                    let expected = ds.expand_rows_with_threads(&rows, threads).unwrap();
+                    // The first time the columns are shared with `before`, the second time not.
+                    for shared in [true, false] {
+                        let mut grown = ds.clone();
+                        if !shared {
+                            for var in &mut grown.variables {
+                                Arc::make_mut(&mut var.data);
+                            }
+                        }
+                        assert_eq!(
+                            change(&mut grown, |d| {
+                                d.append_copies_with_threads(&rows, threads).unwrap();
+                            }),
+                            Change::Structure
+                        );
+                        assert!(grown == expected, "{n} rows and {} copies", rows.len());
+                        assert!(grown.is_dirty() && grown.sort_keys().is_empty());
+                        for (new, old) in grown.variables().iter().zip(expected.variables()) {
+                            let missing = |var: &StataVariable| var.data().has_any_missing();
+                            assert_eq!(missing(new), missing(old), "{}", new.name);
+                            assert!(new.data().validate().is_ok());
+                        }
+                        assert!(ds == before);
+                    }
+                }
+            }
+            let bad = ds.append_copies_with_threads(&[n], 1);
+            assert_eq!(bad.unwrap_err().rc(), 198);
+        }
     }
 
     /// Only the positions change, and no column is read or stamped again: cached row orders stay

@@ -22,14 +22,20 @@
 //! [`TraceKind::DiskAdo`] execution-trace entry (see `runtime::exec_user_program`).
 
 use std::borrow::Cow;
-use std::collections::{BTreeSet, VecDeque};
+use std::cell::RefCell;
+use std::collections::{BTreeSet, HashMap, VecDeque};
 use std::path::{Path, PathBuf};
+use std::rc::Rc;
 
 use sha2::{Digest, Sha256};
 
-use crate::dataset::{ColumnData, StataNum, StataStorageType, StataValue, StataVariable};
+use crate::dataset::ts_ops::{BoundTsRef, TsReader};
+use crate::dataset::{
+    ColumnData, PackedByte, PackedCol, PackedNum, StataNum, StataStorageType, StataValue,
+    StataVariable,
+};
 use crate::estimation::postest::{MATRIX_SCALAR_FUNCS, split_top_commas};
-use crate::runtime::expr::{Expr, eval_expr, parse_expr};
+use crate::runtime::expr::{Expr, eval_expr, eval_numeric_bound, parse_expr};
 use crate::runtime::source::is_valid_stata_name;
 use crate::session::{
     AdoPathEntry, AdoProvenance, ProgramClass, ProgramLine, SessionError, StataScalar,
@@ -7875,6 +7881,30 @@ fn parse_option_spec(
     }))
 }
 
+/// The description `text` of a command line. A program asks for the same one on every call, so it is
+/// read once.
+fn syntax_spec(session: &StataSession, text: &str) -> Result<Rc<SyntaxSpec>, SessionError> {
+    const MOST: usize = 256;
+    thread_local! {
+        /// The descriptions that were read, each with the `c(maxvar)` of then.
+        static READ: RefCell<HashMap<String, (usize, Rc<SyntaxSpec>)>> = RefCell::default();
+    }
+    let max_vars = max_variables(session);
+    READ.with_borrow_mut(|read| {
+        if let Some((of_then, spec)) = read.get(text)
+            && *of_then == max_vars
+        {
+            return Ok(Rc::clone(spec));
+        }
+        let spec = Rc::new(parse_syntax_spec(text, max_vars)?);
+        if read.len() >= MOST {
+            read.clear();
+        }
+        read.insert(text.to_string(), (max_vars, Rc::clone(&spec)));
+        Ok(spec)
+    })
+}
+
 /// Read the description of a command line; `max_vars` is `c(maxvar)`.
 fn parse_syntax_spec(spec_text: &str, max_vars: usize) -> Result<SyntaxSpec, SessionError> {
     let mut spec = SyntaxSpec::default();
@@ -9716,11 +9746,12 @@ pub(crate) fn keeps_reference_text(session: &StataSession, command: &str) -> boo
 /// Execute `syntax <description>` against local macro `0`.
 pub fn exec_syntax(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     let input = session.local_macro("0").unwrap_or_default().to_string();
-    let spec = parse_syntax_spec(rest, max_variables(session))?;
+    let spec = syntax_spec(session, rest)?;
     let mut locals = Vec::new();
     let bound = bind_syntax(session, &spec, &input, &mut locals);
     // `newvarlist(generate)` creates the variables once the whole line is right.
-    if bound.is_ok() && spec.main.is_some_and(|main| main.rules.generate) {
+    let generates = |main: &MainSpec| main.rules.generate;
+    if bound.is_ok() && spec.main.as_ref().is_some_and(generates) {
         let words = |local: &str| {
             let bound = locals.iter().rev().find(|(name, _)| name == local);
             bound.map_or("", |(_, value)| value).split_whitespace()
@@ -9753,7 +9784,7 @@ pub(crate) fn bind_command_line(
     description: &str,
     input: &str,
 ) -> Result<Vec<(String, String)>, SessionError> {
-    let spec = parse_syntax_spec(description, max_variables(session))?;
+    let spec = syntax_spec(session, description)?;
     let mut locals = Vec::new();
     bind_syntax(session, &spec, input, &mut locals)?;
     Ok(locals)
@@ -11722,6 +11753,10 @@ pub(crate) fn base_mark_selection(
         extra_range,
     )?;
     if let Some(ast) = weight_ast {
+        // The whole column at once, unless only a small `by` group is asked for.
+        let weights = (sel.count() > n / 8)
+            .then(|| eval_numeric_bound(&ast, session))
+            .flatten();
         let mut kept = Vec::new();
         let mut err: Option<SessionError> = None;
         sel.for_each_row(|row| {
@@ -11730,7 +11765,11 @@ pub(crate) fn base_mark_selection(
             }
             // Black-box Stata 19.5: only importance weights may be negative, and frequency
             // weights are whole numbers.
-            match eval_expr(&ast, session, Some(row)).and_then(|v| v.as_num()) {
+            let weight_of_row = match &weights {
+                Some(weights) => Ok(weights[row]),
+                None => eval_expr(&ast, session, Some(row)).and_then(|v| v.as_num()),
+            };
+            match weight_of_row {
                 Ok(StataNum::Finite(w)) if w < 0.0 && weight != "iweight" => {
                     let message = "negative weights encountered";
                     err = Some(SessionError::runtime(402, message));
@@ -11760,12 +11799,90 @@ pub(crate) fn base_mark_selection(
 /// an extended missing value (`.a`-`.z`; system missing `.` is acceptable).
 fn marks_out(value: &StataValue, sysmissok: bool) -> bool {
     match value {
-        StataValue::Numeric(StataNum::Missing(tag)) => {
-            !sysmissok || *tag != crate::session::StataMissing::Dot
-        }
-        StataValue::Numeric(StataNum::Finite(_)) => false,
+        StataValue::Numeric(number) => number_marks_out(*number, sysmissok),
         other => other.is_missing(),
     }
+}
+
+/// [`marks_out`] for a number.
+fn number_marks_out(number: StataNum, sysmissok: bool) -> bool {
+    match number {
+        StataNum::Missing(tag) => !sysmissok || tag != crate::session::StataMissing::Dot,
+        StataNum::Finite(_) => false,
+    }
+}
+
+/// Hand the cells of `$column` to `$numbers` or, where they are strings, to `$strings`, which gets
+/// whether the string of a row is empty.
+macro_rules! with_cells {
+    ($column:expr, $numbers:expr, $strings:expr) => {
+        match $column {
+            ColumnData::Byte(cells) => $numbers(cells),
+            ColumnData::Int(cells) => $numbers(cells),
+            ColumnData::Long(cells) => $numbers(cells),
+            ColumnData::Float(cells) => $numbers(cells),
+            ColumnData::Double(cells) => $numbers(cells),
+            ColumnData::Str(cells) => $strings(&|row| cells.is_row_empty(row)),
+            ColumnData::StrL(cells) => $strings(&|row| cells[row].is_empty()),
+        }
+    };
+}
+
+/// Clear `mask` where the value of `column` marks out. `mask[0]` belongs to observation `first`.
+fn unmark_missing_cells(column: &ColumnData, mask: &mut [bool], first: usize, sysmissok: bool) {
+    fn numbers<P: PackedNum>(
+        cells: &PackedCol<P>,
+        mask: &mut [bool],
+        first: usize,
+        sysmissok: bool,
+    ) {
+        if !cells.has_missing() {
+            return;
+        }
+        let cells = mask.iter_mut().zip(&cells.as_slice()[first..]);
+        if sysmissok {
+            cells.for_each(|(on, cell)| *on = *on && !number_marks_out(cell.to_stata_num(), true));
+        } else {
+            cells.for_each(|(on, cell)| *on &= !cell.is_missing());
+        }
+    }
+    fn strings(mask: &mut [bool], first: usize, is_empty: &dyn Fn(usize) -> bool) {
+        for (row, on) in mask.iter_mut().enumerate() {
+            *on = *on && !is_empty(first + row);
+        }
+    }
+    with_cells!(
+        column,
+        |cells| numbers(cells, mask, first, sysmissok),
+        |is_empty| strings(mask, first, is_empty)
+    );
+}
+
+/// Remove the `rows` where the value of `column` marks out.
+fn remove_missing_cells(column: &ColumnData, rows: &mut Vec<usize>, sysmissok: bool) {
+    fn numbers<P: PackedNum>(cells: &PackedCol<P>, rows: &mut Vec<usize>, sysmissok: bool) {
+        if cells.has_missing() {
+            rows.retain(|&row| !number_marks_out(cells[row].to_stata_num(), sysmissok));
+        }
+    }
+    with_cells!(
+        column,
+        |cells| numbers(cells, rows, sysmissok),
+        |is_empty: &dyn Fn(usize) -> bool| rows.retain(|&row| !is_empty(row))
+    );
+}
+
+/// Whether each of the observations `rows` holds a number other than 0 and missing.
+fn nonzero_cells(column: &ColumnData, rows: std::ops::Range<usize>) -> Vec<bool> {
+    fn numbers<P: PackedNum>(cells: &PackedCol<P>, rows: std::ops::Range<usize>) -> Vec<bool> {
+        let is_on = |cell: &P| matches!(cell.to_stata_num(), StataNum::Finite(x) if x != 0.0);
+        cells.as_slice()[rows].iter().map(is_on).collect()
+    }
+    with_cells!(
+        column,
+        |cells| numbers(cells, rows.clone()),
+        |_: &dyn Fn(usize) -> bool| vec![false; rows.len()]
+    )
 }
 
 /// Resolve markout terms into the plain / time-series terms to evaluate, BEFORE anything is
@@ -11876,9 +11993,12 @@ fn resolve_markout_terms_checked(
 /// otherwise any string variable marks every observation out; `sysmissok`: only extended
 /// missing values mark out numeric terms). Time-series operators inside factor-variable
 /// interactions (`c.L.x#c.z`) are evaluated, so a lag across a calendar gap marks out.
+///
+/// `mask[0]` belongs to observation `first`.
 fn markout_terms(
     session: &StataSession,
     mask: &mut [bool],
+    first: usize,
     terms: &[String],
     strok: bool,
     sysmissok: bool,
@@ -11891,18 +12011,9 @@ fn markout_terms(
                 .variable(term)
                 .ok_or_else(|| SessionError::runtime(111, format!("variable {term} not found")))?;
             if var.storage_type().is_string() && !strok {
-                mask.iter_mut().for_each(|m| *m = false);
-                continue;
-            }
-            for (row, slot) in mask.iter_mut().enumerate() {
-                if *slot
-                    && var
-                        .data()
-                        .get(row)
-                        .is_some_and(|v| marks_out(&v, sysmissok))
-                {
-                    *slot = false;
-                }
+                mask.fill(false);
+            } else {
+                unmark_missing_cells(var.data(), mask, first, sysmissok);
             }
             continue;
         }
@@ -11911,17 +12022,35 @@ fn markout_terms(
                 .is_some_and(|d| parse_piece_ops(&term[..d], term).is_ok_and(|(fv, _, _, _)| fv))
         {
             let pieces = resolve_markout_terms_checked(session, std::slice::from_ref(term))?;
-            markout_terms(session, mask, &pieces, strok, sysmissok)?;
+            markout_terms(session, mask, first, &pieces, strok, sysmissok)?;
             continue;
         }
         let ast = parse_expr(term)?;
+        // Without a marked observation nothing is evaluated, so nothing fails either.
+        if !mask.contains(&true) {
+            continue;
+        }
+        if let Expr::TsVar { chain, var } = &ast {
+            let shifted = BoundTsRef::bind(session.dataset(), chain, var)?;
+            let shifted = shifted_reader(session, &shifted);
+            for (row, slot) in mask.iter_mut().enumerate() {
+                *slot = *slot && !number_marks_out(shifted.eval(first + row), sysmissok);
+            }
+            continue;
+        }
         for (row, slot) in mask.iter_mut().enumerate() {
-            if *slot && marks_out(&eval_expr(&ast, session, Some(row))?, sysmissok) {
+            if *slot && marks_out(&eval_expr(&ast, session, Some(first + row))?, sysmissok) {
                 *slot = false;
             }
         }
     }
     Ok(())
+}
+
+/// The reader of `shifted` on the current data.
+fn shifted_reader<'a>(session: &'a StataSession, shifted: &'a BoundTsRef) -> TsReader<'a> {
+    let dataset = session.dataset();
+    shifted.reader(dataset.n_obs(), |column| dataset.variables()[column].data())
 }
 
 /// Filter `rows` in-place removing any row where a term of `terms` is missing (`O(|rows|)`
@@ -11944,11 +12073,7 @@ fn markout_rows(
                 rows.clear();
                 continue;
             }
-            if rows.is_empty() {
-                continue;
-            }
-            let data = var.data();
-            rows.retain(|&row| !data.get(row).is_some_and(|v| marks_out(&v, sysmissok)));
+            remove_missing_cells(var.data(), rows, sysmissok);
             continue;
         }
         if term.contains('#')
@@ -11961,6 +12086,12 @@ fn markout_rows(
         }
         let ast = parse_expr(term)?;
         if rows.is_empty() {
+            continue;
+        }
+        if let Expr::TsVar { chain, var } = &ast {
+            let shifted = BoundTsRef::bind(session.dataset(), chain, var)?;
+            let shifted = shifted_reader(session, &shifted);
+            rows.retain(|&row| !number_marks_out(shifted.eval(row), sysmissok));
             continue;
         }
         let mut kept = Vec::with_capacity(rows.len());
@@ -11979,14 +12110,9 @@ fn write_byte_marker(
     name: &str,
     mask: &[bool],
 ) -> Result<(), SessionError> {
-    use crate::dataset::{PackedByte, PackedCol};
-    let n = session.dataset().n_obs();
-    let mut buf = vec![PackedByte::finite(0); n];
-    for (dst, &m) in buf.iter_mut().zip(mask.iter()) {
-        if m {
-            *dst = PackedByte::finite(1);
-        }
-    }
+    debug_assert_eq!(mask.len(), session.dataset().n_obs());
+    let marks = mask.iter().map(|&on| PackedByte::finite(i8::from(on)));
+    let buf: Vec<PackedByte> = marks.collect();
     let col = ColumnData::Byte(PackedCol::from_vec_with_hint(buf, Some(false)));
     if session.dataset().variable(name).is_some() {
         session
@@ -12005,7 +12131,6 @@ fn write_byte_marker_selection(
     sel: &crate::commands::RowSelection,
 ) -> Result<(), SessionError> {
     use crate::commands::RowSelection;
-    use crate::dataset::{PackedByte, PackedCol};
     let n = session.dataset().n_obs();
     let mut buf = session.take_zero_byte_buf(n);
     let bound: Option<std::ops::Range<usize>> = match sel {
@@ -12197,7 +12322,7 @@ pub fn exec_marksample(session: &mut StataSession, rest: &str) -> Result<(), Ses
             crate::commands::RowSelection::Mask(m) => m,
             other => other.to_mask(n),
         };
-        markout_terms(session, &mut mask, &terms, strok, false)?;
+        markout_terms(session, &mut mask, 0, &terms, strok, false)?;
         write_byte_marker(session, &name, &mask)?;
     } else {
         let mut rows = Vec::new();
@@ -12236,17 +12361,9 @@ pub fn exec_markout(session: &mut StataSession, rest: &str) -> Result<(), Sessio
         let n_obs = session.dataset().n_obs();
         let lo = bound.start.min(n_obs);
         let hi = bound.end.min(n_obs);
-        let mut rows = Vec::with_capacity(hi.saturating_sub(lo));
-        for row in lo..hi {
-            if var
-                .data()
-                .get(row)
-                .is_some_and(|v| matches!(v, StataValue::Numeric(StataNum::Finite(x)) if x != 0.0))
-            {
-                rows.push(row);
-            }
-        }
-        markout_rows(session, &mut rows, &terms, flags[0], flags[1])?;
+        let mut mask = nonzero_cells(var.data(), lo..hi);
+        markout_terms(session, &mut mask, lo, &terms, flags[0], flags[1])?;
+        let rows: Vec<usize> = (lo..hi).filter(|&row| mask[row - lo]).collect();
         if session
             .dataset_mut()
             .update_byte_marker_in_bound(&marker, lo..hi, &rows)?
@@ -12260,14 +12377,8 @@ pub fn exec_markout(session: &mut StataSession, rest: &str) -> Result<(), Sessio
         };
         return write_byte_marker_selection(session, &marker, &filtered);
     }
-    let mut mask: Vec<bool> = (0..session.dataset().n_obs())
-        .map(|row| {
-            var.data()
-                .get(row)
-                .is_some_and(|v| matches!(v, StataValue::Numeric(StataNum::Finite(x)) if x != 0.0))
-        })
-        .collect();
-    markout_terms(session, &mut mask, &terms, flags[0], flags[1])?;
+    let mut mask = nonzero_cells(var.data(), 0..session.dataset().n_obs());
+    markout_terms(session, &mut mask, 0, &terms, flags[0], flags[1])?;
     write_byte_marker(session, &marker, &mask)
 }
 
@@ -12895,6 +13006,28 @@ mod tests {
         assert_eq!(spec.options[3].min_len, 3);
         assert!(matches!(spec.options[3].kind, OptKind::NegFlag));
         assert_eq!(spec.weights.unwrap(), vec!["aweight", "fweight"]);
+    }
+
+    /// `c(maxvar)` limits how many variables a description may ask for.
+    #[test]
+    fn a_description_that_was_read_before_is_the_same_one() {
+        let mut session = StataSession::new(std::env::temp_dir());
+        let text = "varlist(min=6000) [, Level(real 95)]";
+        for _ in 0..2 {
+            assert!(syntax_spec(&session, "varlist [if").is_err());
+            let first = syntax_spec(&session, text).map(|spec| format!("{spec:?}"));
+            let again = syntax_spec(&session, text).map(|spec| format!("{spec:?}"));
+            let read = parse_syntax_spec(text, max_variables(&session));
+            let read = read.map(|spec| format!("{spec:?}"));
+            assert_eq!(first.as_ref().ok(), read.as_ref().ok());
+            assert_eq!(again.as_ref().ok(), read.as_ref().ok());
+            assert_eq!(first.err().map(|e| e.rc()), read.err().map(|e| e.rc()));
+            session.run_script("set maxvar 7000").expect("set maxvar");
+        }
+        for i in 0..600 {
+            let text = format!("varlist [, Option{i}]");
+            assert_eq!(syntax_spec(&session, &text).unwrap().options.len(), 1);
+        }
     }
 
     #[cfg(unix)]

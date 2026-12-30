@@ -4558,7 +4558,7 @@ fn exec_destring(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
             for (cname, raw) in src_chars {
                 ds.set_characteristic_bytes(target.as_str(), cname, raw);
             }
-            place_after(ds, target, src)?;
+            place_after(ds, src);
             session.write_output_line(&format!(
                 "{src}: all characters numeric; {target} generated as {}",
                 storage_name(storage)
@@ -4572,20 +4572,11 @@ fn exec_destring(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
     Ok(())
 }
 
-/// Move variable `name` to sit immediately after `anchor`.
-fn place_after(ds: &mut StataDataset, name: &str, anchor: &str) -> Result<(), SessionError> {
-    let mut order: Vec<String> = ds
-        .variables()
-        .iter()
-        .map(|v| v.name.clone())
-        .filter(|n| n != name)
-        .collect();
-    let pos = order
-        .iter()
-        .position(|n| n == anchor)
-        .map_or(order.len(), |p| p + 1);
-    order.insert(pos, name.to_string());
-    ds.reorder_variables(&order)
+/// Move the variable at the end to sit immediately after `anchor`.
+fn place_after(ds: &mut StataDataset, anchor: &str) {
+    if let Some(place) = ds.variable_index(anchor) {
+        ds.move_variable(ds.n_vars() - 1, place + 1);
+    }
 }
 
 fn storage_name(t: StataStorageType) -> String {
@@ -4706,7 +4697,7 @@ fn exec_tostring(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
             for (cname, raw) in src_chars {
                 ds.set_characteristic_bytes(target.as_str(), cname, raw);
             }
-            place_after(ds, target, src)?;
+            place_after(ds, src);
             session.write_output_line(&format!("{target} generated as str{width}"));
         }
         if !reversible {
@@ -5500,49 +5491,42 @@ fn exec_order(session: &mut StataSession, rest: &str) -> Result<(), SessionError
     } else if opts.flag("alphabetic") {
         vars.sort();
     }
-    let listed: std::collections::HashSet<&String> = vars.iter().collect();
-    let mut rest_vars: Vec<String> = session
-        .dataset()
-        .variables()
-        .iter()
-        .map(|v| &v.name)
-        .filter(|n| !listed.contains(n))
-        .cloned()
-        .collect();
-    let anchor = |raw: &str, session: &StataSession| -> Result<String, SessionError> {
-        let name = single_var(session.dataset(), raw)?;
-        if vars.contains(&name) {
+    // Positions instead of names: wide data are reordered in long loops.
+    let ds = session.dataset();
+    let position = |name: &String| ds.variable_index(name).expect("resolved");
+    let vars: Vec<usize> = vars.iter().map(position).collect();
+    let n_vars = ds.n_vars();
+    let mut listed = vec![false; n_vars];
+    for &idx in &vars {
+        listed[idx] = true;
+    }
+    let anchor = |raw: &str| -> Result<usize, SessionError> {
+        let name = single_var(ds, raw)?;
+        let idx = position(&name);
+        if listed[idx] {
             return Err(SessionError::runtime(
                 198,
                 format!("{name} may not be in the varlist"),
             ));
         }
-        Ok(name)
+        Ok(idx)
     };
-    let new_order: Vec<String> = if opts.flag("last") {
-        rest_vars.extend(vars.iter().cloned());
-        rest_vars
+    // The variables that are not listed and stand before this position stay in front.
+    let split = if opts.flag("last") {
+        n_vars
     } else if let Some(b) = opts.arg("before") {
-        let target = anchor(b, session)?;
-        let pos = rest_vars
-            .iter()
-            .position(|n| *n == target)
-            .expect("anchor present");
-        rest_vars.splice(pos..pos, vars.iter().cloned());
-        rest_vars
+        anchor(b)?
     } else if let Some(a) = opts.arg("after") {
-        let target = anchor(a, session)?;
-        let pos = rest_vars
-            .iter()
-            .position(|n| *n == target)
-            .expect("anchor present")
-            + 1;
-        rest_vars.splice(pos..pos, vars.iter().cloned());
-        rest_vars
+        anchor(a)? + 1
     } else {
-        vars.iter().cloned().chain(rest_vars).collect()
+        0
     };
-    session.dataset_mut().reorder_variables(&new_order)
+    let mut new_order = Vec::with_capacity(n_vars);
+    new_order.extend((0..split).filter(|&idx| !listed[idx]));
+    new_order.extend(vars);
+    new_order.extend((split..n_vars).filter(|&idx| !listed[idx]));
+    session.dataset_mut().reorder_variables_by_index(&new_order);
+    Ok(())
 }
 
 /// `aorder [varlist]`: legacy alphabetical-sequential variable ordering (`order varlist, seq`).
@@ -5952,6 +5936,41 @@ fn narrowed_string_format(fmt: &str, width: usize) -> Option<String> {
     (w > target).then(|| format!("%{left}{target}s"))
 }
 
+/// The integer type that `compress` gives to a numeric column, if any.
+///
+/// Black-box Stata 19.5: `compress` only demotes a numeric variable to a strictly narrower integer
+/// storage type (`storage_bytes(t) < storage_bytes(cur)`): it never demotes `double` to `float`
+/// (even for exact binary fractions) and never demotes `float` to `long` (both are 4 bytes).
+fn narrower_integer_type(col: &ColumnData) -> Option<StataStorageType> {
+    /// Reads the cells only as far as a narrower type is still possible.
+    fn scan<P: PackedNum>(cells: &[P], bytes: usize) -> Option<StataStorageType> {
+        let (mut low, mut high) = (0.0_f64, 0.0_f64);
+        let mut narrower = Some(StataStorageType::Byte);
+        for block in cells.chunks(1024) {
+            let mut whole = true;
+            for value in block.iter().filter_map(|cell| cell.finite_f64()) {
+                // Numbers beyond the range of an `i32` do not come back either: no type holds them.
+                whole &= f64::from(value as i32) == value;
+                low = low.min(value);
+                high = high.max(value);
+            }
+            let range = [StataNum::Finite(low), StataNum::Finite(high)];
+            let holds_all = smallest_integer_type(&range).filter(|_| whole);
+            narrower = Some(holds_all.filter(|&ty| storage_bytes(ty) < bytes)?);
+        }
+        narrower
+    }
+    let bytes = storage_bytes(col.storage_type());
+    match col {
+        ColumnData::Int(cells) => scan(cells, bytes),
+        ColumnData::Long(cells) => scan(cells, bytes),
+        ColumnData::Float(cells) => scan(cells, bytes),
+        ColumnData::Double(cells) => scan(cells, bytes),
+        // No type is narrower than `byte`.
+        ColumnData::Byte(_) | ColumnData::Str(_) | ColumnData::StrL(_) => None,
+    }
+}
+
 fn exec_compress(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     let vars = resolve_varlist(session.dataset(), rest, true)?;
     let mut saved = 0usize;
@@ -6040,20 +6059,9 @@ fn exec_compress(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
                 }
             }
             col => {
-                let col = col.clone();
-                let col = &col;
-                let values: Vec<StataNum> = (0..col.len())
-                    .map(|r| col.get_num(r).unwrap_or(MISSING))
-                    .collect();
-                // Black-box Stata 19.5: `compress` only demotes a numeric variable to a strictly
-                // narrower integer storage type (`storage_bytes(t) < storage_bytes(cur)`): it
-                // never demotes `double` to `float` (even for exact binary fractions) and never
-                // demotes `float` to `long` (both are 4 bytes).
-                let target = smallest_integer_type(&values)
-                    .filter(|&t| storage_bytes(t) < storage_bytes(cur));
-                if let Some(t) = target {
+                if let Some(t) = narrower_integer_type(col) {
                     let col = crate::dataset::cast_column(col, t)?;
-                    saved += (storage_bytes(cur) - storage_bytes(t)) * values.len();
+                    saved += (storage_bytes(cur) - storage_bytes(t)) * col.len();
                     session.dataset_mut().recast_variable_data(name, col)?;
                     session.write_output_line(&format!(
                         "  variable {name} was {} now {}",
@@ -8680,6 +8688,7 @@ mod tabulate_tests {
 
 #[cfg(test)]
 mod recast_tests {
+    use super::{narrower_integer_type, numeric_column, smallest_integer_type, storage_bytes};
     use crate::dataset::{StataNum, StataStorageType, StataValue};
     use crate::session::{StataMissing, StataSession};
 
@@ -8708,6 +8717,56 @@ mod recast_tests {
 
     fn rc(session: &mut StataSession, line: &str) -> i32 {
         session.eval(line).map_or_else(|e| e.rc(), |_| 0)
+    }
+
+    /// `compress` finds the type that looking at every value gives.
+    #[test]
+    fn the_narrower_type_holds_every_value() {
+        use StataStorageType::{Byte, Double, Float, Int, Long};
+        let edges = [
+            100.0,
+            101.0,
+            -127.0,
+            -128.0,
+            32_740.0,
+            32_741.0,
+            -32_767.0,
+            -32_768.0,
+            2_147_483_620.0,
+            2_147_483_621.0,
+            2_147_483_648.0,
+            -2_147_483_647.0,
+            -2_147_483_648.0,
+            0.5,
+            -0.0,
+            1e-300,
+            1e10,
+            1e300,
+            -1e300,
+            16_777_217.0,
+        ];
+        for storage in [Byte, Int, Long, Float, Double] {
+            for n in [0, 1, 1_023, 1_024, 1_025, 3_000] {
+                for (case, &edge) in edges.iter().enumerate() {
+                    for others in [
+                        StataNum::Finite(3.0),
+                        StataNum::Missing(StataMissing::ALL[case]),
+                    ] {
+                        let mut values = vec![others; n];
+                        if let Some(value) = values.get_mut(case * 997 % n.max(1)) {
+                            *value = StataNum::Finite(edge);
+                        }
+                        let col = numeric_column(storage, &values).unwrap();
+                        let stored: Vec<StataNum> =
+                            (0..n).map(|row| col.get_num(row).unwrap()).collect();
+                        let expected = smallest_integer_type(&stored)
+                            .filter(|&ty| storage_bytes(ty) < storage_bytes(storage));
+                        let found = narrower_integer_type(&col);
+                        assert_eq!(found, expected, "{edge} in {n} cells of {storage:?}");
+                    }
+                }
+            }
+        }
     }
 
     /// Black-box Stata 19: narrowing that would change values is skipped (`_rc = 0`) unless

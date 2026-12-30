@@ -22,6 +22,7 @@ use crate::session::{
 use super::expr::{eval_scalar_expr, parse_expr};
 use super::macros::{expand_line_mut_cow, unquoted_elements};
 use super::source::{SourceCursor, SourceItem, is_valid_stata_name, program_define_name};
+use super::stmt_cache::line_plan::{Header, HeaderPlan};
 use super::stmt_cache::{CachedStmtSlot, try_exec_cached, validate_num_atom};
 use super::{
     ExecCtx, Flow, PrefixKind, ends_with_operator, execute_expanded, execute_source_at_depth,
@@ -742,7 +743,7 @@ fn exec_brace_line(
                 }
                 let body = (!body.is_empty()).then(|| statement(body));
                 let items = compile_block(body.as_slice(), stored || loops, rules)?;
-                exec_compiled_block(session, ctx, header, &items, true)
+                exec_compiled_block(session, ctx, header, &RefCell::default(), &items, true)
             }))
         }
         BraceLine::MultiLine { first_stmt, .. } => {
@@ -799,7 +800,7 @@ fn exec_line_block(
                 items: &items,
                 entered: Cell::new(false),
             };
-            let flow = exec_block_passes(session, ctx, header, &body);
+            let flow = exec_block_passes(session, ctx, header, &RefCell::default(), &body);
             if !entered(&body) && matches!(flow, Ok(Flow::Normal) | Err(_)) {
                 // The header failed and opened nothing.
                 stream.go_to(start);
@@ -815,7 +816,7 @@ fn exec_line_block(
         start,
         text,
     };
-    exec_block_passes(session, ctx, header, &body)
+    exec_block_passes(session, ctx, header, &RefCell::default(), &body)
 }
 
 /// Run a loop straight from a do-file. Black-box Stata 19.5 reads the whole loop, up to the line
@@ -840,7 +841,14 @@ fn exec_do_file_loop(
             let (lines, unsure) = collect_body(&mut &*stream, true, false, false)?;
             if !unsure {
                 let items = compile_block(&lines, true, false)?;
-                return exec_compiled_block(session, ctx, header, &items, false);
+                return exec_compiled_block(
+                    session,
+                    ctx,
+                    header,
+                    &RefCell::default(),
+                    &items,
+                    false,
+                );
             }
             stream.go_to(&start);
         }
@@ -868,7 +876,7 @@ fn exec_do_file_loop(
                 start: Some(&lines.clone()),
                 text: false,
             };
-            exec_block_passes(session, ctx, header, &body)?
+            exec_block_passes(session, ctx, header, &RefCell::default(), &body)?
         };
         while flow == Flow::Normal
             && let Some(item) = lines.next()?
@@ -898,6 +906,7 @@ pub(crate) enum BlockItem {
     },
     Block {
         header: String,
+        plan: RefCell<HeaderPlan>,
         body: Vec<BlockItem>,
         /// Its braces are on one line.
         closed: bool,
@@ -1257,6 +1266,7 @@ fn compile_block_items(
                     };
                     out.push(BlockItem::Block {
                         header: header.to_string(),
+                        plan: RefCell::default(),
                         body,
                         closed,
                     });
@@ -1277,11 +1287,11 @@ fn compile_block_items(
     Ok(out)
 }
 
-/// Set `items` back to how [`compile_block`] left them.
+/// Drop what `items` remember of the data and the settings of a run.
 fn forget_plans(items: &mut [BlockItem]) {
     for item in items {
         match item {
-            BlockItem::Statement { cache, .. } => *cache.get_mut() = CachedStmtSlot::uncompiled(),
+            BlockItem::Statement { cache, .. } => cache.get_mut().forget(),
             BlockItem::Block { body, .. } => forget_plans(body),
             _ => {}
         }
@@ -1306,11 +1316,12 @@ fn run_items(
             }
             BlockItem::Block {
                 header,
+                plan,
                 body,
                 closed,
             } => {
                 session.check_cancelled()?;
-                let flow = exec_compiled_block(session, ctx, header, body, *closed)?;
+                let flow = exec_compiled_block(session, ctx, header, plan, body, *closed)?;
                 if flow != Flow::Normal {
                     return Ok(flow);
                 }
@@ -1355,7 +1366,7 @@ fn is_prefix_word(word: &str) -> bool {
 /// First word of `input`, split at whitespace, `(` or `:`. The keywords `if` and `while` also end
 /// where a condition is glued on (black-box Stata 19.5: `else if"`x'" == "a" {`, `if!missing(x) {`,
 /// `while-1 {`; a glued digit, `.` or macro reference makes another word: r(199)).
-fn leading_word(input: &str) -> (&str, &str) {
+pub(super) fn leading_word(input: &str) -> (&str, &str) {
     let trimmed = input.trim_start();
     let end = trimmed.find(|c: char| !c.is_ascii_alphabetic());
     let (head, glued) = trimmed.split_at(end.unwrap_or(trimmed.len()));
@@ -1520,7 +1531,7 @@ pub(crate) fn exec_block(
     let legacy = guarded(header, is_legacy_brace_version(session)).legacy;
     let stored = in_stored_code(session, ctx) || guarded(header, legacy).loops();
     let block = compile_block(body, stored, legacy)?;
-    exec_compiled_block(session, ctx, header, &block, false)
+    exec_compiled_block(session, ctx, header, &RefCell::default(), &block, false)
 }
 
 /// Structure the collected `lines` of a block.
@@ -1536,6 +1547,7 @@ fn exec_compiled_block(
     session: &mut StataSession,
     ctx: ExecCtx<'_>,
     header: &str,
+    plan: &RefCell<HeaderPlan>,
     items: &[BlockItem],
     closed: bool,
 ) -> Result<Flow, SessionError> {
@@ -1543,7 +1555,7 @@ fn exec_compiled_block(
         items,
         entered: Cell::new(false),
     };
-    let flow = exec_block_passes(session, ctx, header, &body)?;
+    let flow = exec_block_passes(session, ctx, header, plan, &body)?;
     if flow == Flow::Exit(0) && !in_stored_code(session, ctx) && guarded(header, false).loops() {
         // As behind [`exec_do_file_loop`].
         return Ok(Flow::Normal);
@@ -1568,13 +1580,43 @@ fn exec_block_passes(
     session: &mut StataSession,
     ctx: ExecCtx<'_>,
     header: &str,
+    plan: &RefCell<HeaderPlan>,
     body: &Body<'_>,
 ) -> Result<Flow, SessionError> {
     let (prefixes, rest) = peel_prefixes(header);
     let rest = rest.trim();
+    // Of the lines still to be read, only those of a loop run again.
+    let only_while = matches!(body, Body::Lines { .. });
     repeat_block(session, ctx, &prefixes, body, |session, again| {
-        exec_block_kind(session, ctx, rest, body, again)
+        let tested = plan.borrow_mut().test(rest, only_while, session);
+        match tested {
+            Some(tested) => exec_tested_block(session, ctx, tested?, body, again),
+            None => exec_block_kind(session, ctx, rest, body, again),
+        }
     })
+}
+
+/// [`exec_block_kind`] behind a header that was read before and says `header`.
+fn exec_tested_block(
+    session: &mut StataSession,
+    ctx: ExecCtx<'_>,
+    header: Header,
+    body: &Body<'_>,
+    again: &Cell<bool>,
+) -> Result<Flow, SessionError> {
+    match header {
+        Header::Else => exec_expanded_block(session, ctx, "else", "", body, again),
+        Header::Passed => body.skip("if", in_stored_code(session, ctx)),
+        Header::If(true) => run_branch(session, |session| {
+            body.enter();
+            body.run(session, ctx)
+        }),
+        Header::If(false) => {
+            session.set_else_skip(false);
+            body.skip("", in_stored_code(session, ctx))
+        }
+        Header::While(holds) => run_while_pass(session, ctx, holds, body, again),
+    }
 }
 
 /// Run a block, and run it again while a pass of its `while` sets `again` ([`exec_while_pass`]).
@@ -1640,7 +1682,7 @@ pub(crate) fn keep_else_state<T>(
 
 /// Run what the true condition of an `if` or `while` guards. Black-box Stata 19.5: no `else` in it
 /// or after it applies to that condition, even when it failed under `capture if 1 {`.
-fn run_branch(
+pub(super) fn run_branch(
     session: &mut StataSession,
     run: impl FnOnce(&mut StataSession) -> Result<Flow, SessionError>,
 ) -> Result<Flow, SessionError> {
@@ -1891,8 +1933,13 @@ fn eval_condition(session: &StataSession, cond: &str) -> Result<bool, SessionErr
     if let Some(fast) = try_eval_simple_condition(session, cond) {
         return Ok(fast);
     }
-    match eval_scalar_expr(session, cond)? {
-        StataScalar::Float(v) => Ok(v != 0.0),
+    holds_as_condition(&eval_scalar_expr(session, cond)?)
+}
+
+/// Whether a condition with this `value` holds.
+pub(super) fn holds_as_condition(value: &StataScalar) -> Result<bool, SessionError> {
+    match value {
+        StataScalar::Float(v) => Ok(*v != 0.0),
         StataScalar::Missing(_) => Ok(true),
         StataScalar::String(_) => Err(SessionError::type_mismatch("type mismatch")),
     }
@@ -2244,7 +2291,7 @@ fn juxtaposes_operands(expr: &str) -> bool {
 
 /// Split `exp command` at the first top-level whitespace boundary where the left side is a
 /// complete expression and the right side starts a command word.
-fn split_condition(text: &str) -> Option<(&str, &str)> {
+pub(super) fn split_condition(text: &str) -> Option<(&str, &str)> {
     let mut boundaries = Vec::new();
     let mut paren = 0usize;
     visit_outside_quotes(text, |at, byte| match byte {
@@ -2383,6 +2430,17 @@ fn exec_while_pass(
     again: &Cell<bool>,
 ) -> Result<Flow, SessionError> {
     let holds = eval_condition(session, cond)?;
+    run_while_pass(session, ctx, holds, body, again)
+}
+
+/// [`exec_while_pass`] behind its condition.
+fn run_while_pass(
+    session: &mut StataSession,
+    ctx: ExecCtx<'_>,
+    holds: bool,
+    body: &Body<'_>,
+    again: &Cell<bool>,
+) -> Result<Flow, SessionError> {
     if !holds {
         session.set_else_skip(false);
         return body.skip("", true);

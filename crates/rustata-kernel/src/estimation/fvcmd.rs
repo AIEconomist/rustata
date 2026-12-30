@@ -6,7 +6,8 @@
 //! were established by black-box differential execution against StataNow/SE 19.5
 //! (`crates/rustata-stata-test/tests/mata_lang_parity/ado_spine_parity.rs`).
 
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::borrow::Cow;
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use crate::commands::{eval_row_mask, extract_if_in, parse_options, split_options};
 use crate::dataset::ts_ops::{TsVarRef, parse_op_chunk, resolve_layout, ts_column};
@@ -1389,17 +1390,7 @@ impl ExpTerm {
 
 /// Per-variable values over all observations (`None` = missing).
 fn numeric_values(session: &StataSession, var: &str) -> Result<Vec<Option<f64>>, SessionError> {
-    let ds = session.dataset();
-    let v = ds
-        .variable(var)
-        .ok_or_else(|| SessionError::runtime(111, format!("variable {var} not found")))?;
-    if v.storage_type().is_string() {
-        return Err(SessionError::runtime(
-            109,
-            format!("{var}: string variable"),
-        ));
-    }
-    Ok(finite_values(v.data()))
+    atom_numeric_values(session, var, "")
 }
 
 /// The cells of a column (`None` = missing, or not a number).
@@ -1423,9 +1414,15 @@ fn atom_numeric_values(
     var: &str,
     ts: &str,
 ) -> Result<Vec<Option<f64>>, SessionError> {
-    if ts.is_empty() {
-        return numeric_values(session, var);
-    }
+    Ok(finite_values(&*atom_column(session, var, ts)?))
+}
+
+/// The column of a numeric variable, or its values under the time-series operators `ts`.
+fn atom_column<'a>(
+    session: &'a StataSession,
+    var: &str,
+    ts: &str,
+) -> Result<Cow<'a, ColumnData>, SessionError> {
     let ds = session.dataset();
     let v = ds
         .variable(var)
@@ -1436,13 +1433,48 @@ fn atom_numeric_values(
             format!("{var}: string variable"),
         ));
     }
+    if ts.is_empty() {
+        return Ok(Cow::Borrowed(v.data()));
+    }
     let parsed = crate::dataset::ts_ops::parse_ts_varname(&format!("{ts}.{var}"))
         .ok_or_else(|| syntax_err(format!("{ts}.{var}: invalid")))?;
-    Ok(finite_values(&ts_column(ds, &parsed)?))
+    Ok(Cow::Owned(ts_column(ds, &parsed)?))
 }
 
-/// Levels below this number are counted in a table.
-const SMALL_LEVELS: f64 = 65_536.0;
+/// The number of rows with each factor level.
+#[derive(Default)]
+struct LevelCounts {
+    /// The counts of the levels 0, 1, 2, ...
+    small: Vec<usize>,
+    /// The counts of the levels from [`Self::SMALL`] on.
+    large: BTreeMap<i64, usize>,
+}
+
+impl LevelCounts {
+    /// Levels below this number are counted in a table.
+    const SMALL: usize = 65_536;
+
+    /// Counts the cells in the sample. False if one is negative or not a whole number.
+    fn add<P: PackedNum>(&mut self, cells: &[P], sample: &[bool]) -> bool {
+        for (cell, _) in cells.iter().zip(sample).filter(|(_, used)| **used) {
+            let Some(x) = cell.finite_f64() else {
+                continue;
+            };
+            let level = x as usize;
+            if level < Self::SMALL && level as f64 == x {
+                if level >= self.small.len() {
+                    self.small.resize(level + 1, 0);
+                }
+                self.small[level] += 1;
+            } else if x < 0.0 || x.fract() != 0.0 {
+                return false;
+            } else {
+                *self.large.entry(x as i64).or_default() += 1;
+            }
+        }
+        true
+    }
+}
 
 /// Sorted distinct factor levels of `var` (with optional TS prefix `ts`) over `sample`
 /// (`r(452)` for negative / noninteger).
@@ -1452,44 +1484,26 @@ fn factor_levels(
     ts: &str,
     sample: &[bool],
 ) -> Result<(Vec<f64>, Vec<usize>), SessionError> {
-    let values = atom_numeric_values(session, var, ts)?;
-    // The counts of 0, 1, 2, ... are in a table, those of larger levels in a map behind it
-    let mut small: Vec<usize> = Vec::new();
-    let mut counts: std::collections::BTreeMap<i64, usize> = std::collections::BTreeMap::new();
-    for (row, v) in values.iter().enumerate() {
-        if !sample.get(row).copied().unwrap_or(false) {
-            continue;
-        }
-        if let Some(x) = v {
-            if *x < 0.0 || x.fract() != 0.0 {
-                return Err(SessionError::runtime(
-                    452,
-                    format!(
-                        "factor variables may not contain noninteger or negative values: {var}"
-                    ),
-                ));
-            }
-            if *x < SMALL_LEVELS {
-                let level = *x as usize;
-                if level >= small.len() {
-                    small.resize(level + 1, 0);
-                }
-                small[level] += 1;
-            } else {
-                *counts.entry(*x as i64).or_default() += 1;
-            }
-        }
+    let mut counts = LevelCounts::default();
+    let are_levels = match &*atom_column(session, var, ts)? {
+        ColumnData::Byte(cells) => counts.add(cells, sample),
+        ColumnData::Int(cells) => counts.add(cells, sample),
+        ColumnData::Long(cells) => counts.add(cells, sample),
+        ColumnData::Float(cells) => counts.add(cells, sample),
+        ColumnData::Double(cells) => counts.add(cells, sample),
+        ColumnData::Str(_) | ColumnData::StrL(_) => true,
+    };
+    if !are_levels {
+        return Err(SessionError::runtime(
+            452,
+            format!("factor variables may not contain noninteger or negative values: {var}"),
+        ));
     }
-    let small = small
-        .into_iter()
-        .enumerate()
-        .filter(|&(_, count)| count > 0);
+    let small = counts.small.into_iter().enumerate();
+    let small = small.filter(|&(_, count)| count > 0);
     let levels = small.map(|(level, count)| (level as f64, count));
-    let levels = levels.chain(
-        counts
-            .into_iter()
-            .map(|(level, count)| (level as f64, count)),
-    );
+    let large = counts.large.into_iter();
+    let levels = levels.chain(large.map(|(level, count)| (level as f64, count)));
     Ok(levels.unzip())
 }
 

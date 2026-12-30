@@ -214,3 +214,122 @@ fn an_ado_program_is_traced_once() {
     shown(&mut session, "early\nearly");
     assert_eq!(names(&session), ["early"]);
 }
+
+/// At the end of a program the scalars and matrices go whose names start with one of its temporary
+/// names, and with three or more of these names the variables, too. Names beside them stay, however
+/// many others there are.
+#[test]
+fn temporary_names_take_only_their_own_with_them() {
+    let (two, three) = (("a b", "x __000001y"), ("a b c", "x"));
+    for ((names, variables), others) in [(two, 0), (three, 0), (two, 50), (three, 50)] {
+        let (_dir, mut session) = session();
+        let code = format!(
+            "clear
+quietly set obs 1
+generate x = 1
+forvalues i = 1/{others} {{
+scalar s`i' = 1
+matrix m`i' = (1)
+}}
+scalar __00000 = 1
+scalar __0000 = 2
+scalar __zz = 3
+matrix __00000 = (4)
+program p
+tempname {names}
+display \"`a' `b'\"
+scalar `a' = 1
+scalar `a'x = 2
+scalar `b'_y = 3
+scalar __00000Z = 4
+matrix `b' = (5)
+matrix `a'more = (6)
+matrix __000 = (7)
+generate `a' = 1
+generate `b'y = 1
+end
+p
+local scalars : all scalars \"__*\"
+local matrices : all matrices \"__*\"
+display \"`scalars'\"
+display \"`matrices'\"
+unab all : _all
+display \"`all'\""
+        );
+        let said = shown(&mut session, &code);
+        let lines: Vec<&str> = said.lines().collect();
+        assert_eq!(
+            lines,
+            [
+                "__000000 __000001",
+                "__00000Z __zz __0000",
+                "__000 __00000",
+                variables,
+            ],
+            "{names}, {others} others"
+        );
+    }
+}
+
+/// A program that makes thousands of temporary names, and one that a loop calls, leave nothing.
+#[test]
+fn many_temporary_names_leave_nothing() {
+    let (_dir, mut session) = session();
+    let said = shown(
+        &mut session,
+        "clear
+quietly set obs 1
+generate x = 1
+scalar kept = 1
+matrix kept_matrix = (1)
+program many
+forvalues i = 1/3000 {
+tempname s m
+tempvar v
+scalar `s' = `i'
+scalar `s'x = `i'
+matrix `m' = (`i')
+if `i' <= 300 generate byte `v' = 1
+}
+end
+program single
+tempname s
+scalar `s' = 1
+end
+many
+forvalues i = 1/3 {
+single
+}
+local scalars : all scalars
+local matrices : all matrices
+unab all : _all
+display \"`scalars'|`matrices'|`all'\"",
+    );
+    assert_eq!(said, "kept|kept_matrix|x\n");
+}
+
+/// A program that a loop defines takes the place of the command that lines behind an `if` named
+/// before.
+#[test]
+fn a_program_of_a_loop_hides_a_command_of_its_later_lines() {
+    let (_dir, mut session) = session();
+    let code = r"quietly set obs 20
+generate double y = _n + mod(_n, 3)
+generate double x = _n
+local dep y
+forvalues i = 1/9 {
+    scalar calls = 0
+    if `i' == 5 {
+        program define reg
+            scalar calls = calls + 1
+        end
+    }
+    if `i' == 8 program drop reg
+    if `i' > 0 quietly reg y x
+    if `i' < 0 local z = 1
+    else quietly reg `dep' x
+    display calls
+}";
+    let calls = "0\n0\n0\n0\n2\n2\n2\n0\n0\n";
+    assert_eq!(shown(&mut session, code), calls);
+}

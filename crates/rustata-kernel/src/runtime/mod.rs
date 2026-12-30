@@ -4361,14 +4361,7 @@ fn exec_macro_assignment(
     } else if let Some(spec) = tail.strip_prefix(':') {
         macros::eval_extended_function(session, spec)?
     } else if let Some(expr_src) = tail.strip_prefix('=') {
-        let mut s = eval_scalar_expr(session, expr_src.trim())?.to_macro_string();
-        // Black-box Stata 19.5: under `version < 13`, `local/global name = expr` trims leading
-        // ASCII spaces (preserving leading tabs and trailing blanks: `v12: "  a  " -> "a  "`,
-        // `char(9) + "  a"` keeps length 4).
-        if session.version_num() < 13.0 {
-            s = s.trim_start_matches(' ').to_string();
-        }
-        s
+        expression_text(session, &eval_scalar_expr(session, expr_src.trim())?)
     } else {
         macro_literal_value(tail)?
     };
@@ -4379,6 +4372,18 @@ fn exec_macro_assignment(
         session.set_local_macro(name, value);
     }
     Ok(())
+}
+
+/// What `local name = exp` / `global name = exp` stores for the `value` of the expression.
+fn expression_text(session: &StataSession, value: &StataScalar) -> String {
+    let text = value.to_macro_string();
+    // Black-box Stata 19.5: under `version < 13`, `local/global name = expr` trims leading
+    // ASCII spaces (preserving leading tabs and trailing blanks: `v12: "  a  " -> "a  "`,
+    // `char(9) + "  a"` keeps length 4).
+    if session.version_num() < 13.0 {
+        return text.trim_start_matches(' ').to_string();
+    }
+    text
 }
 
 /// The value of `local name text` / `global name text`. Black-box Stata 19.5: text that starts
@@ -4439,7 +4444,7 @@ fn increment_local(session: &mut StataSession, name: &str, delta: f64) -> Result
         .filter(|v| v.is_finite())
         .ok_or_else(|| SessionError::type_mismatch(format!("macro `{name}` is not numeric")))?;
     let value = StataScalar::from_f64(value + delta).to_macro_string();
-    session.set_local_macro(name, value);
+    session.put_local_macro(name, &value);
     Ok(())
 }
 

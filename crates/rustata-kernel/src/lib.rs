@@ -8,6 +8,7 @@ pub mod dataset;
 pub mod estimation;
 pub mod expr;
 pub mod inspection;
+mod large_blocks;
 pub mod mata_host;
 pub mod parallel;
 pub mod plot;
@@ -76,14 +77,51 @@ pub fn evict_mata_scratch_pools() -> bool {
 /// uses `try_lock` only and performs zero heap allocations, preventing any re-entry deadlock.
 pub struct EvictingSystemAlloc;
 
+/// Where a freed column waits for the next statement. Only glibc can make a block larger without a
+/// copy, and only these processors have its plain blocks at multiples of 16, so that the other
+/// systems do without.
+static LARGE_BLOCKS: large_blocks::LargeBlocks = large_blocks::LargeBlocks::new();
+
+/// Makes [`EvictingSystemAlloc`] keep large blocks for their next use.
+pub fn keep_large_blocks() {
+    #[cfg(all(
+        target_os = "linux",
+        target_env = "gnu",
+        any(target_arch = "x86_64", target_arch = "aarch64")
+    ))]
+    LARGE_BLOCKS.turn_on();
+}
+
+/// Gives the blocks that wait for their next use back to the system.
+pub fn release_large_blocks() {
+    LARGE_BLOCKS.give_back();
+}
+
 impl EvictingSystemAlloc {
+    /// Gives everything back that only waits for its next use. True if there was something.
+    fn release_unused() -> bool {
+        // The large buffers of the pools first go to the waiting blocks.
+        evict_mata_scratch_pools() | LARGE_BLOCKS.give_back()
+    }
+
+    /// `start`, a block that `System` has made of one with `before` bytes. Counts it unless it is
+    /// null.
+    #[inline]
+    fn counted(start: *mut u8, before: usize, after: usize, align: usize) -> *mut u8 {
+        if !start.is_null() && LARGE_BLOCKS.takes(before.max(after), align) {
+            LARGE_BLOCKS.resized(before, after);
+        }
+        start
+    }
+
     #[cold]
     #[inline(never)]
     unsafe fn evict_and_alloc(layout: std::alloc::Layout) -> *mut u8 {
         use std::alloc::GlobalAlloc as _;
-        if evict_mata_scratch_pools() {
+        if Self::release_unused() {
             // SAFETY: caller upholds `GlobalAlloc::alloc` preconditions.
-            unsafe { std::alloc::System.alloc(layout) }
+            let start = unsafe { std::alloc::System.alloc(layout) };
+            Self::counted(start, 0, layout.size(), layout.align())
         } else {
             std::ptr::null_mut()
         }
@@ -93,9 +131,10 @@ impl EvictingSystemAlloc {
     #[inline(never)]
     unsafe fn evict_and_alloc_zeroed(layout: std::alloc::Layout) -> *mut u8 {
         use std::alloc::GlobalAlloc as _;
-        if evict_mata_scratch_pools() {
+        if Self::release_unused() {
             // SAFETY: caller upholds `GlobalAlloc::alloc_zeroed` preconditions.
-            unsafe { std::alloc::System.alloc_zeroed(layout) }
+            let start = unsafe { std::alloc::System.alloc_zeroed(layout) };
+            Self::counted(start, 0, layout.size(), layout.align())
         } else {
             std::ptr::null_mut()
         }
@@ -109,10 +148,11 @@ impl EvictingSystemAlloc {
         new_size: usize,
     ) -> *mut u8 {
         use std::alloc::GlobalAlloc as _;
-        if evict_mata_scratch_pools() {
+        if Self::release_unused() {
             // SAFETY: failed `System.realloc` left `ptr` valid and untouched; caller upholds
             // `GlobalAlloc::realloc` preconditions.
-            unsafe { std::alloc::System.realloc(ptr, layout, new_size) }
+            let start = unsafe { std::alloc::System.realloc(ptr, layout, new_size) };
+            Self::counted(start, layout.size(), new_size, layout.align())
         } else {
             std::ptr::null_mut()
         }
@@ -125,8 +165,12 @@ impl EvictingSystemAlloc {
 unsafe impl std::alloc::GlobalAlloc for EvictingSystemAlloc {
     #[inline]
     unsafe fn alloc(&self, layout: std::alloc::Layout) -> *mut u8 {
-        // SAFETY: caller upholds `GlobalAlloc::alloc` preconditions.
-        let ptr = unsafe { std::alloc::System.alloc(layout) };
+        let ptr = if LARGE_BLOCKS.takes(layout.size(), layout.align()) {
+            LARGE_BLOCKS.allocate(layout.size(), false)
+        } else {
+            // SAFETY: caller upholds `GlobalAlloc::alloc` preconditions.
+            unsafe { std::alloc::System.alloc(layout) }
+        };
         if !ptr.is_null() {
             return ptr;
         }
@@ -136,8 +180,12 @@ unsafe impl std::alloc::GlobalAlloc for EvictingSystemAlloc {
 
     #[inline]
     unsafe fn alloc_zeroed(&self, layout: std::alloc::Layout) -> *mut u8 {
-        // SAFETY: caller upholds `GlobalAlloc::alloc_zeroed` preconditions.
-        let ptr = unsafe { std::alloc::System.alloc_zeroed(layout) };
+        let ptr = if LARGE_BLOCKS.takes(layout.size(), layout.align()) {
+            LARGE_BLOCKS.allocate(layout.size(), true)
+        } else {
+            // SAFETY: caller upholds `GlobalAlloc::alloc_zeroed` preconditions.
+            unsafe { std::alloc::System.alloc_zeroed(layout) }
+        };
         if !ptr.is_null() {
             return ptr;
         }
@@ -147,10 +195,13 @@ unsafe impl std::alloc::GlobalAlloc for EvictingSystemAlloc {
 
     #[inline]
     unsafe fn realloc(&self, ptr: *mut u8, layout: std::alloc::Layout, new_size: usize) -> *mut u8 {
+        if new_size > layout.size() && LARGE_BLOCKS.takes(new_size, layout.align()) {
+            LARGE_BLOCKS.make_room(new_size - layout.size());
+        }
         // SAFETY: caller upholds `GlobalAlloc::realloc` preconditions.
         let new_ptr = unsafe { std::alloc::System.realloc(ptr, layout, new_size) };
         if !new_ptr.is_null() {
-            return new_ptr;
+            return Self::counted(new_ptr, layout.size(), new_size, layout.align());
         }
         // SAFETY: failed `System.realloc` preserved `ptr`; same preconditions.
         unsafe { Self::evict_and_realloc(ptr, layout, new_size) }
@@ -158,7 +209,12 @@ unsafe impl std::alloc::GlobalAlloc for EvictingSystemAlloc {
 
     #[inline]
     unsafe fn dealloc(&self, ptr: *mut u8, layout: std::alloc::Layout) {
-        // SAFETY: caller upholds `GlobalAlloc::dealloc` preconditions.
-        unsafe { std::alloc::System.dealloc(ptr, layout) }
+        if LARGE_BLOCKS.takes(layout.size(), layout.align()) {
+            // SAFETY: the caller hands over a block that `System` has allocated with this layout.
+            unsafe { LARGE_BLOCKS.free(ptr, layout.size()) }
+        } else {
+            // SAFETY: caller upholds `GlobalAlloc::dealloc` preconditions.
+            unsafe { std::alloc::System.dealloc(ptr, layout) }
+        }
     }
 }
