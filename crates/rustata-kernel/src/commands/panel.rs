@@ -7,7 +7,7 @@ use crate::dataset::ts_ops::{set_ts_delta, ts_delta};
 use crate::dataset::types::stata_f64_sort_key;
 use crate::dataset::{CHAR_TARGET_DTA, ColumnData, StataNum, StataVariable};
 use crate::estimation::ml_common::in_key_order;
-use crate::estimation::timeseries::declared_panel;
+use crate::estimation::timeseries::{DeclaredSeries, SeriesKey, rows_with_numbers};
 use crate::runtime::expr::eval_scalar_expr;
 use crate::session::{SessionError, StataMissing, StataScalar, StataSession};
 
@@ -1416,22 +1416,19 @@ pub(crate) fn mackinnon_p(z: f64, trend: bool) -> f64 {
     Normal::new(0.0, 1.0).map_or(f64::NAN, |d| d.cdf(arg))
 }
 
-/// Extract a single-panel time series `(series_map, active_times, step)` for `dfuller`/`pperron`.
-///
-/// When the dataset is `xtset` with a panel variable, verifies that the `if`/`in`-selected rows
-/// belong to at most one panel (returning `r(459)` if multiple panels are selected) and populates
-/// the lag-lookup map exclusively from that panel so observations from other panels never mix in.
-type SingleTsSeries = (std::collections::BTreeMap<i64, f64>, Vec<i64>, i64);
+/// The series, the numbers of `var_name` in the panels of the sample by their keys, and the keys of
+/// the sample, for `dfuller` and `pperron`.
+type SingleTsSeries = (
+    DeclaredSeries,
+    std::collections::BTreeMap<SeriesKey, f64>,
+    Vec<SeriesKey>,
+);
 
 fn extract_single_ts_series(
     ds: &crate::dataset::StataDataset,
     mask: &[bool],
-    time_var: &str,
     var_name: &str,
 ) -> Result<SingleTsSeries, SessionError> {
-    let t_var = ds
-        .variable(time_var)
-        .ok_or_else(|| SessionError::runtime(111, format!("variable {time_var} not found")))?;
     let y_var = ds
         .variable(var_name)
         .ok_or_else(|| SessionError::runtime(111, format!("variable {var_name} not found")))?;
@@ -1440,69 +1437,20 @@ fn extract_single_ts_series(
             "variable {var_name} must be numeric"
         )));
     }
-    let step = ts_delta(ds).round().max(1.0) as i64;
-    let panel_col = declared_panel(ds)?;
-
-    let selected_panel: Option<u64> = if let Some(p_var) = panel_col {
-        let mut seen: Vec<u64> = Vec::new();
-        for (row, &on) in mask.iter().enumerate().take(ds.n_obs()) {
-            if !on {
-                continue;
-            }
-            let Some(StataNum::Finite(_)) = t_var.data().get_num(row) else {
-                continue;
-            };
-            let Some(StataNum::Finite(_)) = y_var.data().get_num(row) else {
-                continue;
-            };
-            let Some(StataNum::Finite(pv)) = p_var.data().get_num(row) else {
-                continue;
-            };
-            let bits = (if pv == 0.0 { 0.0 } else { pv }).to_bits();
-            if !seen.contains(&bits) {
-                seen.push(bits);
-                if seen.len() > 1 {
-                    return Err(SessionError::runtime(
-                        459,
-                        "sample may not include multiple panels",
-                    ));
-                }
-            }
-        }
-        let Some(&p) = seen.first() else {
-            return Err(SessionError::runtime(2000, "no observations"));
-        };
-        Some(p)
-    } else {
-        None
-    };
-
-    let mut series: std::collections::BTreeMap<i64, f64> = std::collections::BTreeMap::new();
-    let mut active_times: Vec<i64> = Vec::new();
-    for (row, &on) in mask.iter().enumerate().take(ds.n_obs()) {
-        if let (Some(p_var), Some(target_bits)) = (panel_col, selected_panel) {
-            let Some(StataNum::Finite(pv)) = p_var.data().get_num(row) else {
-                continue;
-            };
-            let bits = (if pv == 0.0 { 0.0 } else { pv }).to_bits();
-            if bits != target_bits {
-                continue;
-            }
-        }
-        let Some(StataNum::Finite(t)) = t_var.data().get_num(row) else {
-            continue;
-        };
-        let ti = t.round() as i64;
-        if let Some(StataNum::Finite(yv)) = y_var.data().get_num(row) {
-            series.insert(ti, yv);
-            if on {
-                active_times.push(ti);
-            }
-        }
+    // Black-box Stata 19.5: a panel without a number counts for r(459) too.
+    let declared = DeclaredSeries::of_one_panel(ds, mask)?;
+    let mask = rows_with_numbers(ds, mask, var_name);
+    let mut active: Vec<SeriesKey> = declared.sample(&mask).map(|(_, key)| key).collect();
+    if active.is_empty() {
+        return Err(SessionError::runtime(2000, "no observations"));
     }
-    active_times.sort_unstable();
-    active_times.dedup();
-    Ok((series, active_times, step))
+    active.sort_unstable();
+    let number = |(row, key)| match y_var.data().get_num(row) {
+        Some(StataNum::Finite(value)) => Some((key, value)),
+        _ => None,
+    };
+    let series = declared.around(&mask).filter_map(number).collect();
+    Ok((declared, series, active))
 }
 
 /// Execute `dfuller varname [if] [in] [, noconstant trend drift regress lags(#)]`.
@@ -1542,30 +1490,26 @@ pub fn exec_dfuller(session: &mut StataSession, rest: &str) -> Result<(), Sessio
     if trend && drift {
         return Err(SessionError::syntax("trend and drift may not be combined"));
     }
-    let time_var = session
-        .dataset()
-        .ts_var()
-        .map(str::to_string)
-        .ok_or_else(|| SessionError::runtime(111, "time variable not set"))?;
     let (var_raw, if_expr, in_range) = crate::commands::extract_if_in(main)?;
     let vars = crate::commands::resolve_varlist(session.dataset(), var_raw.trim(), false)?;
     let [var_name] = vars.as_slice() else {
         return Err(SessionError::runtime(103, "too many variables specified"));
     };
     let mask = crate::commands::eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
-    let (series, active_times, step) =
-        extract_single_ts_series(session.dataset(), &mask, &time_var, var_name)?;
+    let (declared, series, active_times) =
+        extract_single_ts_series(session.dataset(), &mask, var_name)?;
 
     // Build ADF regression: `D.y_t = rho * L.y_t + sum_{j=1..=lags} g_j * D.L^j.y_t [+ c] [+ b*t]`.
     let n_cols = 1 + lags + usize::from(!noconstant) + usize::from(trend);
     let mut y_vec: Vec<f64> = Vec::new();
     let mut x_rows: Vec<Vec<f64>> = Vec::new();
-    let t_origin = active_times.first().copied().unwrap_or(0) as f64;
+    let steps = active_times.iter().map(|&t| declared.step(t));
+    let first = steps.reduce(f64::min).unwrap_or(0.0);
     for &t in &active_times {
         let Some(&y_t) = series.get(&t) else {
             continue;
         };
-        let Some(&y_l1) = series.get(&(t - step)) else {
+        let Some(&y_l1) = series.get(&(t - declared.period)) else {
             continue;
         };
         let dy = y_t - y_l1;
@@ -1573,8 +1517,8 @@ pub fn exec_dfuller(session: &mut StataSession, rest: &str) -> Result<(), Sessio
         row.push(y_l1);
         let mut ok = true;
         for j in 1..=lags {
-            let t_a = t - (j as i64) * step;
-            let t_b = t - ((j as i64) + 1) * step;
+            let t_a = t - declared.periods(j);
+            let t_b = t_a - declared.period;
             match (series.get(&t_a), series.get(&t_b)) {
                 (Some(&va), Some(&vb)) => row.push(va - vb),
                 _ => {
@@ -1587,7 +1531,7 @@ pub fn exec_dfuller(session: &mut StataSession, rest: &str) -> Result<(), Sessio
             continue;
         }
         if trend {
-            row.push((t as f64 - t_origin) / (step as f64) + 1.0);
+            row.push(declared.step(t) - first + 1.0);
         }
         if !noconstant {
             row.push(1.0);
@@ -1730,19 +1674,14 @@ pub fn exec_pperron(session: &mut StataSession, rest: &str) -> Result<(), Sessio
             "options noconstant and trend may not be combined",
         ));
     }
-    let time_var = session
-        .dataset()
-        .ts_var()
-        .map(str::to_string)
-        .ok_or_else(|| SessionError::runtime(111, "time variable not set"))?;
     let (var_raw, if_expr, in_range) = crate::commands::extract_if_in(main)?;
     let vars = crate::commands::resolve_varlist(session.dataset(), var_raw.trim(), false)?;
     let [var_name] = vars.as_slice() else {
         return Err(SessionError::syntax("pperron requires one variable"));
     };
     let mask = crate::commands::eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
-    let (series, active_times, step) =
-        extract_single_ts_series(session.dataset(), &mask, &time_var, var_name)?;
+    let (declared, series, active_times) =
+        extract_single_ts_series(session.dataset(), &mask, var_name)?;
     if active_times.len() < 3 {
         return Err(SessionError::runtime(2001, "insufficient observations"));
     }
@@ -1751,13 +1690,14 @@ pub fn exec_pperron(session: &mut StataSession, rest: &str) -> Result<(), Sessio
     // lags from `series` and the declared `delta` step.
     let mut y_dep = Vec::new();
     let mut x_rows: Vec<Vec<f64>> = Vec::new();
-    let mut reg_times: Vec<i64> = Vec::new();
-    let t_origin = active_times.first().copied().unwrap_or(0) as f64;
+    let mut reg_times: Vec<SeriesKey> = Vec::new();
+    let steps = active_times.iter().map(|&t| declared.step(t));
+    let first = steps.reduce(f64::min).unwrap_or(0.0);
     for &t in &active_times {
         let Some(&y_t) = series.get(&t) else {
             continue;
         };
-        let Some(&y_l1) = series.get(&(t - step)) else {
+        let Some(&y_l1) = series.get(&(t - declared.period)) else {
             continue;
         };
         let mut x = vec![y_l1];
@@ -1765,7 +1705,7 @@ pub fn exec_pperron(session: &mut StataSession, rest: &str) -> Result<(), Sessio
             x.push(1.0);
         }
         if trend {
-            x.push((t as f64 - t_origin) / (step as f64) + 1.0);
+            x.push(declared.step(t) - first + 1.0);
         }
         y_dep.push(y_t);
         x_rows.push(x);
@@ -1794,7 +1734,8 @@ pub fn exec_pperron(session: &mut StataSession, rest: &str) -> Result<(), Sessio
             beta[a] += inv[a * k + b] * xty[b];
         }
     }
-    let mut resid_by_time: std::collections::BTreeMap<i64, f64> = std::collections::BTreeMap::new();
+    let mut resid_by_time: std::collections::BTreeMap<SeriesKey, f64> =
+        std::collections::BTreeMap::new();
     let mut rss = 0.0;
     for i in 0..t_n {
         let yhat: f64 = x_rows[i].iter().zip(&beta).map(|(x, b)| x * b).sum();
@@ -1813,7 +1754,7 @@ pub fn exec_pperron(session: &mut StataSession, rest: &str) -> Result<(), Sessio
     let gamma0 = rss / tf;
     let mut lam = gamma0;
     for j in 1..=q {
-        let lag_delta = (j as i64) * step;
+        let lag_delta = declared.periods(j);
         let gj: f64 = resid_by_time
             .iter()
             .filter_map(|(&t, &e_t)| {

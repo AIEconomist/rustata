@@ -580,12 +580,13 @@ impl Session {
         let sz = selector(r, &zcols);
         ctx.check()?;
 
-        // ivreghdfe `abw` on the 2SLS residuals and the row sums of Z (no weights).
+        // ivreghdfe `abw` on the 2SLS residuals and the row sums of Z without the constant (no weights).
         if let Some(p) = kplan.as_mut().filter(|p| p.auto_pending) {
+            let summed: Vec<usize> = zcols.iter().copied().filter(|&c| Some(c) != cons_col).collect();
             let f: Vec<f64> = (0..n)
                 .map(|i| {
                     let row = &rows[i * r..(i + 1) * r];
-                    dot(row, &ce.d) * zcols.iter().map(|&c| row[c]).sum::<f64>()
+                    dot(row, &ce.d) * summed.iter().map(|&c| row[c]).sum::<f64>()
                 })
                 .collect();
             p.resolve_auto(&f, big_n, pool);

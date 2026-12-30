@@ -919,7 +919,7 @@ fn fit(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
         return Err(SessionError::runtime(100, "varlist required"));
     }
     let qualifiers = &body.trim_start()[names.len()..];
-    let [time, _] = tsset_names(session);
+    let [time, panel] = tsset_names(session);
     if time.is_empty() {
         return Err(time_not_set());
     }
@@ -953,7 +953,12 @@ fn fit(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
         eq_is_depvar: true,
         include_constant: options.constant,
         extra_numeric: std::slice::from_ref(&time),
-        extra_any: &[],
+        // Black-box: unlike in the other commands for one series, rows without a panel leave.
+        extra_any: if panel.is_empty() {
+            &[]
+        } else {
+            std::slice::from_ref(&panel)
+        },
         allowed_weights: &[],
         deferred_weights: &[],
         has_depvar: true,

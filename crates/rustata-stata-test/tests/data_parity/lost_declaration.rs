@@ -182,3 +182,109 @@ fn panel_models_that_need_no_time_parity() {
     }
     check("panel_models_unread_time", &body);
 }
+
+/// Stata's lags among rows with the same missing time depend on how it breaks ties.
+#[test]
+fn var_with_several_missing_times_is_refused() {
+    let data = "set obs 40\ngenerate t = _n\ngenerate x = sin(_n^2)\n\
+        generate y = x + cos(3 * _n^2)\ntsset t\n";
+    for (missing, rc) in [
+        ("replace t = . in 7", 0),
+        ("replace t = . in 7/8", 199),
+        ("set obs 45", 0),
+        ("replace t = . in 7\nset obs 45", 0),
+    ] {
+        for command in ["var y x, lags(1)", "varsoc y x, maxlag(2)"] {
+            let mut session = rustata_kernel::session::StataSession::new(".");
+            let script = format!("{data}{missing}\ncapture {command}\nscalar code = _rc\n");
+            session.run_script(&script).expect("the script runs");
+            session
+                .eval(&format!("assert code == {rc}"))
+                .unwrap_or_else(|e| panic!("`{command}` after `{missing}`: {e}"));
+        }
+    }
+}
+
+/// Rows without a panel stay in a series, and each missing value is a panel of its own for lags.
+#[test]
+fn series_with_missing_panels_parity() {
+    let panels = [
+        "quietly replace g = cond(_n <= 40, 1, .)",
+        "quietly replace g = cond(_n <= 40, 1, cond(_n <= 70, .a, .))|quietly replace t = _n - 40 if _n > 40",
+        "quietly replace g = . in 30|quietly replace g = 1 if g < .",
+        "quietly replace g = .|quietly replace t = . in 12",
+        "quietly replace g = .|quietly replace t = mod(_n, 48)",
+        "quietly replace g = 1 + (_n > 50)",
+        "generate str1 g2 = cond(_n > 40, \"a\", \"b\")|drop g",
+        "quietly generate g2 = .|drop g",
+        "quietly replace g = cond(_n <= 40, 1, 2)|quietly replace y = . if g == 2",
+        "quietly replace g = 1 + (_n > 60)|quietly replace t = . if g == 2",
+        "quietly replace g = max(1, _n - 60)|quietly replace t = 1e18 in 96",
+        "quietly replace g = 1 + (_n > 50)|quietly replace t = _n - 4 * (g == 2)",
+    ];
+    check_series("series_with_missing_panels", &panels);
+}
+
+/// Times that are no whole number of periods apart are never lags of each other, also on a clock.
+#[test]
+fn series_with_uneven_times_parity() {
+    let panels = [
+        "quietly replace g = cond(_n <= 48, 1, .)|quietly replace t = 2 * _n - 95 * (_n > 48)|quietly xtset g t, delta(2)",
+        "quietly replace t = 5 * _n|quietly xtset g t, delta(5)|quietly replace t = 52 in 10",
+        "quietly replace g = 1|quietly replace t = 3 * _n + (_n > 50)|quietly xtset g t, delta(3)",
+        "quietly replace g = 1|quietly replace t = 3600000 * _n + (_n > 50)|quietly xtset g t, delta(3600000)",
+        "quietly replace g = cond(_n <= 50, 1, .)|quietly replace t = 3600000 * (_n + 9) - 1000 * (_n > 50)|quietly xtset g t, delta(3600000)",
+        "quietly replace g = 1 + (_n > 50)|quietly replace t = _n - 2 * (g == 2)",
+    ];
+    check_series("series_with_uneven_times", &panels);
+}
+
+/// Every command for one series on each declaration in `panels`.
+fn check_series(name: &str, panels: &[&str]) {
+    let calls = [
+        "dfuller y|display r(N) %10.5f r(Zt)",
+        "dfuller y, trend lags(1)|display r(N) %10.5f r(Zt)",
+        "pperron y, trend lags(2)|display r(N) %10.5f r(Zt) %10.4f r(Zrho)",
+        "corrgram y, lags(3)|display %9.5f r(ac1) %9.5f r(pac2) %9.4f r(q3)",
+        "pac y, lags(3) generate(q)|summarize q|display r(N) %9.5f r(mean)",
+        "var y x, lags(1/2)|display e(N) \" \" e(tmin) \" \" e(tmax) \" \" e(N_gaps) %12.5f e(ll)",
+        "varsoc y x, maxlag(2)|display r(N) \" \" r(tmin) \" \" r(N_gaps)",
+        "vecrank y x, lags(2)|matrix c = e(ll)|display e(N) %12.5f c[1,1]",
+        "corrgram y if t > 20, lags(3) yw|display %9.5f r(ac1) %9.5f r(pac2) %9.5f r(pac3)",
+        "regress y x|estat dwatson|display %9.5f r(dw) \" \" r(N_gaps)",
+        "regress y x|estat bgodfrey, nomiss0|matrix c = r(chi2)|display %9.5f c[1,1] \" \" r(N_gaps)",
+        "arima y, ar(1)|display e(N) %10.4f e(ll)",
+        "dfuller y if t > 20|display r(N) %10.5f r(Zt)",
+        "dfuller y if r < 60|display r(N) %10.5f r(Zt)",
+        "var y x if g == 1 + (t > 50), lags(1)|display e(N) \" \" e(tmin) \" \" e(tmax) \" \" e(N_gaps)",
+        "vecrank y x if g == 1 + (t > 50), lags(2)",
+        "corrgram y if r < 60, lags(3)|display %9.5f r(ac1) %9.5f r(pac2) %9.4f r(q3)",
+    ];
+    let mut body = String::new();
+    for (nth, panel) in panels.iter().enumerate() {
+        for call in calls {
+            // These refuse missing and repeated times, with which Stata runs, and `arima` a panel
+            // that is only an abbreviation. `var` and `varsoc` refuse several rows without a time.
+            // Stata's `arima` stops where not all times are whole periods apart.
+            let times = panel.contains("replace t = . in") || panel.contains("mod(_n");
+            if times && (call.contains("estat") || call.contains("yw"))
+                || (panel.contains("drop g") || panel.contains("delta")) && call.contains("arima")
+                || panel.contains("t = . if") && ["var", "ari"].contains(&&call[..3])
+            {
+                continue;
+            }
+            body += &format!(
+                "data\ngenerate r = _n\nquietly replace y = y + sin(_n^2)\nquietly replace x = x + cos(3 * _n^2)\nquietly replace t = _n\n{}\nlocal bad 0\n",
+                panel.replace('|', "\n")
+            );
+            body += &format!("display \"{nth} {call:.12}\"\n");
+            for step in call.split('|') {
+                body += &match step.starts_with("display") {
+                    true => format!("if !`bad' {step}\n"),
+                    false => format!("capture {step}\nlocal bad = `bad' + _rc\ndisplay _rc\n"),
+                };
+            }
+        }
+    }
+    check(name, &body);
+}
