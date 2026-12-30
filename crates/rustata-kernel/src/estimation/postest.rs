@@ -10505,20 +10505,9 @@ pub fn exec_testparm(session: &mut StataSession, rest: &str) -> Result<(), Sessi
             // An empty `df()` is the default.
             _ if arg.is_empty() => {}
             _ => {
-                let rc = match arg.parse::<f64>() {
-                    _ if arg.contains(char::is_whitespace) => 123,
-                    _ if arg == "." => 127,
-                    Ok(df) if df > 0.0 => 0,
-                    Ok(_) => 125,
-                    Err(_) => 121,
-                };
-                if rc > 0 {
-                    return Err(SessionError::runtime(
-                        rc,
-                        "option df() incorrectly specified",
-                    ));
-                }
-                passthrough.push(format!("df({arg})"));
+                let df = testparm_df(arg)
+                    .map_err(|rc| SessionError::runtime(rc, "option df() incorrectly specified"))?;
+                passthrough.push(format!("df({df:e})"));
             }
         }
     }
@@ -10577,7 +10566,10 @@ pub fn exec_testparm(session: &mut StataSession, rest: &str) -> Result<(), Sessi
     let mut terms: Vec<TpTerm> = Vec::new();
     let list = crate::commands::join_range_spacing(main);
     for token in split_testparm_tokens(&crate::dataset::ts_ops::dot_number_lists(&list)) {
-        terms.extend(parse_testparm_token(session.dataset(), &token)?);
+        terms.extend(parse_testparm_token(
+            session.dataset(),
+            &dot_operator_group(token),
+        )?);
     }
     let mut picked: Vec<String> = Vec::new();
     for term in merge_testparm_terms(terms)? {
@@ -10612,6 +10604,62 @@ pub fn exec_testparm(session: &mut StataSession, rest: &str) -> Result<(), Sessi
         spec.push_str(&passthrough.join(" "));
     }
     exec_test(session, &spec)
+}
+
+/// Puts the dot into `L(x z)` and `L(1)F(x)`. Black-box Stata 19.5: `testparm` reads time-series
+/// operators in front of names in parentheses as `L.(x z)` and `L(1)F.(x)`. The number list has its
+/// dot already: `L(1).F(x)`. Behind a digit there is no such dot: `l1(x)` is the variables `l1` and `x`.
+fn dot_operator_group(token: String) -> String {
+    let dotted = || {
+        let head = token.strip_suffix(')')?;
+        let (operators, names) = head.split_at(head.rfind('(')?);
+        let mut depth = 0usize;
+        let is_chain = operators.bytes().all(|b| {
+            depth = (depth + usize::from(b == b'(')).saturating_sub(usize::from(b == b')'));
+            depth > 0 || b").LFDSlfds0123456789".contains(&b)
+        });
+        let starts = |text: &str, ok: fn(char) -> bool| text.starts_with(ok);
+        (is_chain
+            && starts(operators, char::is_alphabetic)
+            && operators.ends_with(|c: char| "LFDSlfds".contains(c))
+            && starts(&names[1..], |c| c.is_alphabetic() || c == '_'))
+        .then(|| format!("{operators}.{names})"))
+    };
+    dotted().unwrap_or(token)
+}
+
+/// The number in `df()` of `testparm`, else the return code. Black-box Stata 19.5: it is a number
+/// list of one number above 0. A list with a missing value or a number too large for Stata is
+/// r(127), a longer one r(123), a number of 0 or less r(125) and any other text r(121).
+fn testparm_df(arg: &str) -> Result<f64, i32> {
+    use crate::dataset::{MAX_STATA_DOUBLE, StataNum};
+    use crate::runtime::control_flow::{NUMLIST_MAX_ELEMENTS, NumlistItem, visit_numlist};
+    let unquoted = arg.strip_prefix('"').and_then(|a| a.strip_suffix('"'));
+    let arg = unquoted.unwrap_or(arg).trim();
+    let mut numbers = Vec::new();
+    let mut missing = false;
+    match crate::runtime::expr_ext::stata_number(arg.as_bytes()) {
+        // Too large for a double.
+        Some(StataNum::Missing(_)) if arg.starts_with('-') => return Err(125),
+        Some(StataNum::Missing(_)) => missing = true,
+        Some(StataNum::Finite(number)) => numbers.push(number),
+        None => {
+            visit_numlist(arg, NUMLIST_MAX_ELEMENTS, &mut |item| {
+                match item {
+                    NumlistItem::Num(number) => numbers.push(number),
+                    NumlistItem::Missing(_) => missing = true,
+                }
+                Ok(())
+            })
+            .map_err(|error| error.rc())?;
+        }
+    }
+    match numbers[..] {
+        _ if missing || numbers.iter().any(|n| *n > MAX_STATA_DOUBLE) => Err(127),
+        [number] if number > 0.0 => Ok(number),
+        [_] => Err(125),
+        _ => Err(123),
+    }
 }
 
 /// One component of a `testparm` term or of an `e(b)` column name.

@@ -12507,6 +12507,72 @@ fn parse_confirm_var_qualifier(token: &str) -> Result<Option<String>, SessionErr
     Ok(None)
 }
 
+/// Whether every name of `list` is a scalar, or a matrix if `matrix`, and at least one is there.
+///
+/// Black-box Stata 19.5: a name may be a stored result `r(name)`, `e(name)` or `return(name)`, which
+/// ends at its `)` (`r(N)e(N)` are two). One that is missing counts, a macro does not.
+fn confirm_stored(session: &StataSession, list: &str, matrix: bool) -> Result<(), SessionError> {
+    let kind = if matrix { "matrix" } else { "scalar" };
+    let mut rest = list.trim_start();
+    if rest.is_empty() {
+        return Err(SessionError::runtime(
+            6,
+            format!("nothing found where {kind} expected"),
+        ));
+    }
+    while !rest.is_empty() {
+        let stores = [
+            ("r(", Some(session.r_returns())),
+            ("e(", Some(session.e_returns())),
+            ("return(", session.pending_r_returns()),
+        ];
+        let result = stores.into_iter().find_map(|(open, store)| {
+            let (name, after) = rest.strip_prefix(open)?.split_once(')')?;
+            Some((store, name.trim(), after))
+        });
+        let (found, after) = if let Some((store, name, after)) = result {
+            let found = store.is_some_and(|store| {
+                if matrix {
+                    store.get_matrix(name).is_some()
+                } else {
+                    store.get_scalar(name).is_some()
+                }
+            });
+            (found, after)
+        } else {
+            let end = rest.find(char::is_whitespace).unwrap_or(rest.len());
+            let (name, after) = rest.split_at(end);
+            let found = if matrix {
+                session.matrix(name).is_some()
+            } else {
+                session.scalar(name).is_some()
+            };
+            (found, after)
+        };
+        if !found {
+            let name = &rest[..rest.len() - after.len()];
+            return Err(SessionError::runtime(
+                111,
+                format!("{kind} {name} not found"),
+            ));
+        }
+        rest = after.trim_start();
+    }
+    Ok(())
+}
+
+/// Whether `text` is a number for `confirm number`, or a whole one for `confirm integer number`.
+/// Black-box Stata 19.5: quotes and missing values are none, `1e400` is one, and only digits
+/// behind a sign make a whole number (`5.0` and `1e3` do not).
+fn is_confirmed_number(text: &str, integer: bool) -> bool {
+    if integer {
+        let digits = text.strip_prefix(['+', '-']).unwrap_or(text);
+        return !digits.is_empty() && digits.bytes().all(|b| b.is_ascii_digit());
+    }
+    let has_digit = text.contains(|c: char| c.is_ascii_digit());
+    has_digit && crate::runtime::expr_ext::stata_number(text.as_bytes()).is_some()
+}
+
 /// Execute `confirm ...` (variable / number / matrix / scalar / file / names / existence).
 pub fn exec_confirm(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     // Split off `, <opts>` only when the subcommand is `[type] variable` (handling both
@@ -12645,71 +12711,33 @@ pub fn exec_confirm(session: &mut StataSession, rest: &str) -> Result<(), Sessio
     let Some(&first) = words.first() else {
         return Err(SessionError::syntax("confirm: subcommand required"));
     };
-    let lower = first.to_ascii_lowercase();
+    // Black-box Stata 19.5: the words are in small letters.
     let mut idx = 1usize;
-    let mut qualifier: Option<String> = None;
-    let mut sub = lower.clone();
-    if matches!(
-        lower.as_str(),
-        "new" | "numeric" | "string" | "integer" | "date"
-    ) {
-        qualifier = Some(lower.clone());
-        sub = words
-            .get(1)
-            .map(|w| w.to_ascii_lowercase())
-            .unwrap_or_default();
+    let mut qualifier: Option<&str> = None;
+    let mut sub = first;
+    if matches!(first, "new" | "numeric" | "string" | "integer" | "date") {
+        qualifier = Some(first);
+        sub = words.get(1).copied().unwrap_or_default();
         idx = 2;
     }
     let args: Vec<&str> = words[idx.min(words.len())..].to_vec();
     let arg_text = args.join(" ");
-    if !sub.is_empty() && "number".starts_with(&sub) && sub != "na" {
-        let text = strip_enclosing_quotes(arg_text.trim());
-        let value = text.trim().parse::<f64>();
-        let ok = match value {
-            Ok(v) if v.is_finite() => qualifier.as_deref() != Some("integer") || v.fract() == 0.0,
-            _ => false,
-        };
-        if !ok {
+    let is_number = !sub.is_empty() && "number".starts_with(sub);
+    if is_number && matches!(qualifier, None | Some("integer")) {
+        if !is_confirmed_number(&arg_text, qualifier.is_some()) {
             return Err(SessionError::runtime(
                 7,
-                format!("'{text}' found where number expected"),
+                format!("'{arg_text}' found where number expected"),
             ));
         }
         return Ok(());
     }
-    match sub.as_str() {
-        "mat" | "matr" | "matri" | "matrix" => {
-            // `e(name)` / `r(name)` name a stored-result matrix, which counts as a
-            // matrix for `confirm` exactly like a named one.
-            // Every listed name must be a matrix.
-            let found = !args.is_empty()
-                && args.iter().all(|&name| {
-                    if let Some(inner) = name.strip_prefix("e(").and_then(|s| s.strip_suffix(')')) {
-                        session.e_returns().get_matrix(inner).is_some()
-                    } else if let Some(inner) =
-                        name.strip_prefix("r(").and_then(|s| s.strip_suffix(')'))
-                    {
-                        session.r_returns().get_matrix(inner).is_some()
-                    } else {
-                        session.matrix(name).is_some()
-                    }
-                });
-            if !found {
-                return Err(SessionError::runtime(
-                    111,
-                    format!("matrix {arg_text} not found"),
-                ));
-            }
-            Ok(())
+    match sub {
+        "mat" | "matr" | "matri" | "matrix" if qualifier.is_none() => {
+            confirm_stored(session, &arg_text, true)
         }
-        "sca" | "scal" | "scala" | "scalar" => {
-            if args.len() != 1 || session.scalar(args[0]).is_none() {
-                return Err(SessionError::runtime(
-                    111,
-                    format!("scalar {arg_text} not found"),
-                ));
-            }
-            Ok(())
+        "sca" | "scal" | "scala" | "scalar" if qualifier.is_none() => {
+            confirm_stored(session, &arg_text, false)
         }
         "file" => {
             // The name with its blanks.
@@ -12724,7 +12752,7 @@ pub fn exec_confirm(session: &mut StataSession, rest: &str) -> Result<(), Sessio
                 let exists = is_virtual_builtin_root(&vpath)
                     || is_virtual_builtin_style_dir(&vpath)
                     || builtin_color_style_bytes_for_path(&vpath).is_some();
-                if qualifier.as_deref() == Some("new") {
+                if qualifier == Some("new") {
                     if exists {
                         return Err(SessionError::runtime(
                             602,
@@ -12742,7 +12770,7 @@ pub fn exec_confirm(session: &mut StataSession, rest: &str) -> Result<(), Sessio
                 return Ok(());
             }
             let path = session.resolve_read_path(raw)?;
-            if qualifier.as_deref() == Some("new") {
+            if qualifier == Some("new") {
                 if session.fs_exists(&path) {
                     return Err(SessionError::runtime(
                         602,
@@ -12783,7 +12811,7 @@ pub fn exec_confirm(session: &mut StataSession, rest: &str) -> Result<(), Sessio
                 ));
             }
             let name = args[0];
-            if qualifier.as_deref() == Some("new") {
+            if qualifier == Some("new") {
                 if !is_valid_stata_name(name) || name.len() > 32 {
                     return Err(SessionError::runtime(198, format!("{name} invalid name")));
                 }
@@ -12816,7 +12844,7 @@ pub fn exec_confirm(session: &mut StataSession, rest: &str) -> Result<(), Sessio
                 || body_nosign == "s";
             let is_date = body_nosign.starts_with('t') && body_nosign.len() >= 2;
             let is_num = crate::runtime::ado_spine::is_numeric_display_format(fmt) || is_date;
-            let ok = match qualifier.as_deref() {
+            let ok = match qualifier {
                 Some("numeric") => is_num,
                 Some("string") => is_str,
                 Some("date") => is_date,
