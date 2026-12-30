@@ -403,7 +403,7 @@ forvalues i = 0/4 {
 /// The program adds an equation with slopes and lone parameters to those of `regress`.
 const OTHERS: &str = r#"
 program added, eclass
-    syntax varlist(fv), slopes(integer) lone(integer) aux(integer) [models(integer 1) slash]
+    syntax varlist(fv), slopes(integer) lone(integer) aux(integer) [models(integer 1) slash none]
     quietly regress `varlist'
     tempname b V
     matrix `b' = e(b)
@@ -425,6 +425,10 @@ program added, eclass
     local more = `: word count `all'' - colsof(`b')
     matrix `V' = (`V', J(rowsof(`V'), `more', 0)) \ (J(`more', colsof(`V'), 0), 0.02 * I(`more'))
     matrix `b' = `b', J(1, `more', 0.25)
+    if "`none'" != "" {
+        matrix `b'[1, colsof(`b')] = 0
+        matrix `V'[rowsof(`V'), rowsof(`V')] = 0
+    }
     matrix colnames `b' = `all'
     matrix colnames `V' = `all'
     matrix rownames `V' = `all'
@@ -434,11 +438,11 @@ program added, eclass
     ereturn scalar df_m = `df'
     ereturn local cmd "added"
 end
-matrix PROGRAMS = J(52, 5, .)
+matrix PROGRAMS = J(60, 5, .)
 matrix COMMANDS = J(16, 5, .)
 local at 0
 quietly foreach list in "miss z" "miss z o.x" {
-    foreach shape in "slopes(0) lone(2)" "slopes(1) lone(1)" "slopes(2) lone(2)" "slopes(3) lone(1)" "slopes(0) lone(2) slash" "slopes(1) lone(1) slash" {
+    foreach shape in "slopes(0) lone(2)" "slopes(1) lone(1)" "slopes(2) lone(2)" "slopes(3) lone(1)" "slopes(0) lone(2) slash" "slopes(1) lone(1) slash" "slopes(0) lone(1) slash none" {
         foreach aux in 0 1 2 3 {
             local ++at
             capture mi estimate, cmdok: added y `list', `shape' aux(`aux')

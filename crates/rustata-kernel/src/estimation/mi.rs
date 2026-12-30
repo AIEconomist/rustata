@@ -1532,9 +1532,11 @@ fn pool(fits: &[ReturnStore], chosen: &[usize], vary: bool, o: &Options) -> Outc
     // `e(k_aux)` says. One more is allowed if a term is omitted, if a variance is not known or if few
     // clusters make the slopes of the last one dependent.
     let lost = own_rank < (0..k).filter(|j| slope(*j, true)).count();
-    let others =
-        |(equation, name): &&(String, String)| equation == "/" && !name.starts_with("var(");
-    let others = b0.col_stripes.iter().filter(others).count();
+    let parameter = |j: &usize| {
+        let (equation, name) = &b0.col_stripes[*j];
+        equation == "/" && !omitted[*j] && !name.starts_with("var(")
+    };
+    let others = (0..k).filter(parameter).count();
     let others = match command {
         "gnbreg" | "treatreg" => others,
         _ => others + among(false).len(),

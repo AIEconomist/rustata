@@ -302,6 +302,8 @@ fn parse_stepwise_terms(
     let mut dup_cont_vars: std::collections::HashSet<String> = std::collections::HashSet::new();
     let mut vars_with_stage1_base: std::collections::HashSet<String> =
         std::collections::HashSet::new();
+    let mut vars_with_named_base: std::collections::HashSet<String> =
+        std::collections::HashSet::new();
 
     for (is_grouped, toks) in raw_items {
         if !is_grouped && toks.len() == 1 && !toks[0].contains('.') && !toks[0].contains('#') {
@@ -406,6 +408,9 @@ fn parse_stepwise_terms(
                         || exp_b_int_vars.contains(var)
                     {
                         vars_with_stage1_base.insert(var.clone());
+                        if is_grouped || col.components.len() == 1 {
+                            vars_with_named_base.insert(var.clone());
+                        }
                     }
                 }
             }
@@ -432,6 +437,18 @@ fn parse_stepwise_terms(
         let mut stage2_toks: Vec<String> = Vec::new();
         let mut emitted_stage2_bn: std::collections::HashSet<String> =
             std::collections::HashSet::new();
+        // `o.z` removes `z` from every term. It gives interactions a base, but not the single
+        // cells that `i.g#c.z` outside parentheses is split into, unless a group or a main
+        // effect names the base of `g`.
+        let mut has_omitted_var = false;
+        for col in stage1_items.iter().flat_map(|item| &item.cols) {
+            if let Some([(None, var)]) = col.key.as_deref()
+                && !col.active
+            {
+                has_omitted_var = true;
+                dup_cont_vars.insert(var.clone());
+            }
+        }
         for item in &stage1_items {
             for col in &item.cols {
                 let Some(ref key) = col.key else {
@@ -449,6 +466,17 @@ fn parse_stepwise_terms(
                     && emitted_stage2_bn.insert(var.clone())
                 {
                     stage2_toks.push(format!("{lvl}bn.{var}"));
+                } else if has_omitted_var && !item.is_grouped && col.stripe.contains('#') {
+                    let cell = col.stripe.split('#').map(|piece| {
+                        let (mark, var) = piece.split_once('.').unwrap_or(("", piece));
+                        let level = mark.strip_suffix('b').unwrap_or(mark);
+                        if level.parse::<i64>().is_ok() && !vars_with_named_base.contains(var) {
+                            format!("{level}bn.{var}")
+                        } else {
+                            piece.to_string()
+                        }
+                    });
+                    stage2_toks.push(cell.collect::<Vec<_>>().join("#"));
                 } else {
                     stage2_toks.push(col.stripe.clone());
                 }

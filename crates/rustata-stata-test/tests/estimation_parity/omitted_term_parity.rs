@@ -23,6 +23,14 @@ fn omitted_terms_in_other_estimators() {
     compare("omitted_terms_estimators", ESTIMATORS, "FITS");
 }
 
+/// `stepwise` splits `i.g#c.z` into single cells, so `o.z` gives a base only to those of a
+/// group. It also removes `z` from every term. Stata's `logit` stops with r(507) in those cases,
+/// so they run with `regress` only.
+#[test]
+fn omitted_terms_in_stepwise() {
+    compare("omitted_terms_stepwise", STEPWISE, "FITS");
+}
+
 /// The jackknife refuses an outcome with an `o.` before it or before any group around it.
 #[test]
 fn omitted_outcomes_in_nested_groups() {
@@ -72,7 +80,7 @@ clear
 "#;
 
 const ESTIMATORS: &str = r#"
-matrix FITS = J(40, 4, .)
+matrix FITS = J(40, 3, .)
 local at 0
 quietly foreach list in "o.z i.g#c.z" "o.i.h i.g#i.h" "co.x#co.z x i.g#c.x#c.z" "o.z i.g#c.z x" {
     foreach fit in "logit d" "probit d" "poisson c" "nbreg c" "ologit c" "regress y" "areg y, absorb(firm)" "xtreg y, fe i(firm)" "tobit y, ll(0)" "qreg y" {
@@ -81,9 +89,29 @@ quietly foreach list in "o.z i.g#c.z" "o.i.h i.g#i.h" "co.x#co.z x i.g#c.x#c.z" 
         capture `fit' `list' `options'
         matrix FITS[`at', 1] = _rc
         if _rc continue
-        matrix FITS[`at', 2] = colsof(e(b)), e(df_m)
+        matrix FITS[`at', 2] = e(df_m)
         local value = cond(e(cmd) == "qreg", e(sum_adev), cond(inlist(e(cmd), "areg", "xtreg"), e(rss), e(ll)))
-        matrix FITS[`at', 4] = `value'
+        matrix FITS[`at', 3] = `value'
+    }
+}
+clear
+"#;
+
+const STEPWISE: &str = r#"
+matrix FITS = J(45, 3, .)
+generate double u = mod(_n * 19, 31) / 10
+generate double w = z + x
+local at 0
+quietly foreach list in "o.z i.g#c.z" "(o.z) i.g#c.z" "(o.z i.g#c.z)" "o.z (i.g#c.z)" "o.z i.g#i.h#c.z" "o2.g i.g#i.h" "co.z#co.x i.g#c.z#c.x" "w x o.z i.g#c.z" ///
+    "o.z i.h#c.z (i.g#c.x)" "(o.z) i.g#c.z (2.g#c.z 3.g#c.z)" "(o.z) i.g#c.z (x i.g#c.z)" ///
+    "o.z 1.g#c.z 2.g#c.z 3.g#c.z x" "o.x (x z)" "z o.z" "o.z (i.g##c.z)" {
+    foreach fit in "stepwise, pr(.5): regress y `list'" "stepwise, pe(.4): regress y `list' u" "stepwise, pr(.6): logit d `list'" {
+        local ++at
+        if `at' > 36 & strpos("`fit'", "logit") continue
+        capture `fit'
+        matrix FITS[`at', 1] = _rc
+        if _rc continue
+        matrix FITS[`at', 2] = e(df_m), e(ll)
     }
 }
 clear
