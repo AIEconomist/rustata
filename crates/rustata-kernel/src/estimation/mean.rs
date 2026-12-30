@@ -726,24 +726,21 @@ fn exec_mean_or_total(
         let mins: Vec<i64> = (0..over_vars.len())
             .map(|j| subpop_keys.iter().map(|kv| kv[j]).min().unwrap_or(0))
             .collect();
-        for key in &subpop_keys {
-            let parts: Vec<String> = over_vars
-                .iter()
-                .enumerate()
-                .map(|(j, ov_name)| {
-                    let val = key[j];
-                    if val == mins[j] {
-                        format!("{val}bn.{ov_name}")
-                    } else {
-                        format!("{val}.{ov_name}")
-                    }
-                })
-                .collect();
-            over_namelist_tokens.push(parts.join("#"));
-        }
+        // `e(over_namelist)` marks the first level of a variable, the names of `e(b)` only if there
+        // are others.
+        let is_alone = |j: usize| subpop_keys.iter().all(|kv| kv[j] == mins[j]);
+        let is_alone: Vec<bool> = (0..over_vars.len()).map(is_alone).collect();
+        let name_of = |key: &Vec<i64>, marks_all: bool| {
+            let parts = over_vars.iter().enumerate().map(|(j, ov_name)| {
+                let is_marked = key[j] == mins[j] && (marks_all || !is_alone[j]);
+                format!("{}{}.{ov_name}", key[j], if is_marked { "bn" } else { "" })
+            });
+            parts.collect::<Vec<_>>().join("#")
+        };
+        over_namelist_tokens.extend(subpop_keys.iter().map(|key| name_of(key, true)));
         for var in &vars {
-            for tok in &over_namelist_tokens {
-                stripes.push((String::new(), format!("c.{var}@{tok}")));
+            for key in &subpop_keys {
+                stripes.push((String::new(), format!("c.{var}@{}", name_of(key, false))));
             }
         }
     }

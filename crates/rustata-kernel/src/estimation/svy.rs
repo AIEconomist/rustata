@@ -412,6 +412,48 @@ pub(super) struct SvySampleRows {
     has_subpop: bool,
     singleunit: String,
     esample: Vec<bool>,
+    /// For means, if rows of the subpopulation have weight zero.
+    whole: Option<WholeSample>,
+}
+
+/// A sample with the strata that are omitted and with the rows of weight zero.
+#[derive(Clone)]
+struct WholeSample {
+    rows: Vec<usize>,
+    /// Whether the row belongs to the subpopulation, whatever its weight.
+    in_subpop: Vec<bool>,
+    units: SvyUnits,
+}
+
+impl SvySampleRows {
+    /// The finite population correction of a stratum: zero if all of its units are drawn.
+    fn correction(&self, units: &Range<usize>) -> f64 {
+        let Some(fpcs) = &self.fpcs else {
+            return 1.0;
+        };
+        let n = units.len() as f64;
+        let fpc = fpcs[self.units.rows_of(units.start)[0]];
+        if fpc >= n {
+            (1.0 - n / fpc).max(0.0)
+        } else if (0.0..=1.0).contains(&fpc) {
+            (1.0 - fpc).max(0.0)
+        } else {
+            1.0
+        }
+    }
+
+    /// The strata whose units are all drawn, and the other strata with a single unit.
+    fn certain_and_single_strata(&self) -> [usize; 2] {
+        let mut counts = [0; 2];
+        for units in self.units.by_stratum() {
+            if self.correction(&units) == 0.0 {
+                counts[0] += 1;
+            } else if units.len() == 1 {
+                counts[1] += 1;
+            }
+        }
+        counts
+    }
 }
 
 /// The PSUs of a sample, numbered by stratum and within it, both in the order of their keys. Rows
@@ -654,19 +696,7 @@ fn linearized_vce(
 
     for units in svy.units.by_stratum() {
         let nh = units.len();
-        let fpc_factor = match &svy.fpcs {
-            Some(fpcs) => {
-                let fv = fpcs[svy.units.rows_of(units.start)[0]];
-                if fv >= nh as f64 {
-                    (1.0 - (nh as f64) / fv).max(0.0)
-                } else if (0.0..=1.0).contains(&fv) {
-                    (1.0 - fv).max(0.0)
-                } else {
-                    1.0
-                }
-            }
-            None => 1.0,
-        };
+        let fpc_factor = svy.correction(&units);
 
         // A stratum sampled completely has no variance. It counts neither as a stratum with one
         // unit nor in the factor of `singleunit(scaled)`.
@@ -755,6 +785,50 @@ fn linearized_vce(
     let centered = single_strata > 0 && svy.singleunit == "centered";
     let contributed = multi_strata > 0 || centered;
     (v, contributed && !any_missing_single)
+}
+
+/// The rank of a symmetric matrix: the number of pivots of `ml_common::sym_invsym_pivoted`, without
+/// the inverse and with the products of many pivots at once.
+fn rank_of(v: &[f64], p: usize) -> usize {
+    const AT_ONCE: usize = 64;
+    let first: Vec<f64> = v.iter().step_by(p + 1).copied().collect();
+    let mut left = first.clone();
+    let mut m = v.to_vec();
+    // The rows of the pivots that `m` still lacks, and the same over the pivots.
+    let (mut rows, mut shares) = (Vec::new(), Vec::new());
+    for rank in 0..p {
+        let is_pivot = |k: &usize| {
+            first[*k].is_finite()
+                && left[*k].is_finite()
+                && left[*k] > (1e-9 * first[*k]).max(1e-19)
+        };
+        let largest = (0..p)
+            .filter(is_pivot)
+            .max_by(|a, b| left[*a].total_cmp(&left[*b]));
+        let Some(k) = largest else {
+            return rank;
+        };
+        let mut row = m[k * p..][..p].to_vec();
+        for (pivot, shares) in rows.chunks(p).zip(shares.chunks(p)) {
+            for (x, y) in row.iter_mut().zip(pivot) {
+                *x += shares[k] * y;
+            }
+        }
+        let pivot = left[k];
+        for (left, x) in left.iter_mut().zip(&row) {
+            let share = -x / pivot;
+            *left += share * x;
+            shares.push(share);
+        }
+        left[k] = 0.0;
+        rows.extend(row);
+        if rows.len() == AT_ONCE * p {
+            add_products(&mut m, &shares, &rows, p, p);
+            rows.clear();
+            shares.clear();
+        }
+    }
+    p
 }
 
 /// A matrix stored by row, with its rows and columns exchanged.
@@ -980,6 +1054,7 @@ fn svy_sample(
 
     let mut rows = Vec::new();
     let mut in_subpop = Vec::new();
+    let mut unweighted = Vec::new();
     let mut weights = Vec::new();
     let mut strata = KeyCodes::new();
     let mut psus = KeyCodes::new();
@@ -1062,6 +1137,8 @@ fn svy_sample(
 
         if w > 0.0 || !sub_ok {
             drawn = (drawn.0 + 1.0, drawn.1 + w);
+        } else {
+            unweighted.push(rows.len());
         }
         rows.push(row);
         in_subpop.push(sub_ok && w > 0.0);
@@ -1083,10 +1160,21 @@ fn svy_sample(
     // and `e(N_pop)` while posting `e(N_strata_omit)`.
     let (stratum_keys, mut strata) = strata.finish();
     let (_, mut psus) = psus.finish();
+    let whole = (of_means && !unweighted.is_empty()).then(|| {
+        let mut in_subpop = in_subpop.clone();
+        for i in unweighted {
+            in_subpop[i] = true;
+        }
+        WholeSample {
+            units: SvyUnits::new(&strata, &psus, &(0..rows.len()).collect::<Vec<_>>()),
+            rows: rows.clone(),
+            in_subpop,
+        }
+    });
     let mut n_strata_omit = 0usize;
     let mut omitted = Vec::new();
-    let whole = |fpcs: &Vec<f64>| fpcs.iter().all(|x| *x == 1.0);
-    let census = fpcs_vec.as_ref().is_some_and(whole);
+    let is_census = |fpcs: &Vec<f64>| fpcs.iter().all(|x| *x == 1.0);
+    let census = fpcs_vec.as_ref().is_some_and(is_census);
     if has_subpop || weights.contains(&0.0) {
         let mut is_active = vec![false; stratum_keys.len()];
         for (&stratum, &sub) in strata.iter().zip(&in_subpop) {
@@ -1185,6 +1273,7 @@ fn svy_sample(
         has_subpop,
         singleunit: design.singleunit.clone(),
         esample,
+        whole,
     })
 }
 
@@ -1327,12 +1416,20 @@ fn populate_common_svy_meta(
         "stages".to_string(),
         StataScalar::Float(design.stages as f64),
     );
+    let [_, single] = svy.certain_and_single_strata();
+    let singleton = StataScalar::Float(f64::from(u8::from(single > 0)));
+    scalars.insert("singleton".to_string(), singleton);
+    scalars.insert("stages_wt".to_string(), StataScalar::Float(0.0));
     if svy.has_subpop {
         scalars.insert("N_sub".to_string(), StataScalar::Float(svy.n_sub as f64));
         scalars.insert("N_subpop".to_string(), StataScalar::Float(svy.n_subpop));
+        let is_used = |unit: &usize| svy.units.rows_of(*unit).iter().any(|&i| svy.in_subpop[i]);
+        let used = (0..svy.n_psu).filter(is_used).count();
+        scalars.insert("N_subpsu".to_string(), StataScalar::Float(used as f64));
     }
 
     macros.insert("prefix".to_string(), "svy".to_string());
+    macros.insert("estat_cmd".to_string(), "svy_estat".to_string());
     macros.insert("cmd".to_string(), cmd_name.to_string());
     macros.insert("cmdname".to_string(), cmd_name.to_string());
     macros.insert("vce".to_string(), "linearized".to_string());
@@ -1353,7 +1450,7 @@ fn populate_common_svy_meta(
             macros.insert("subpop".to_string(), sub_desc);
         }
     }
-    if let Some(v) = &design.su1 {
+    if let Some(v) = design.su1.as_ref().filter(|v| *v != "_n") {
         macros.insert("su1".to_string(), v.clone());
     }
     if let Some(v) = &design.strata1 {
@@ -1410,10 +1507,12 @@ pub fn exec_svy(
     if prefix.eform && opt_is(&lower, "mlogit", 4) {
         return Err(SessionError::runtime(198, "option eform not allowed"));
     }
-    if lower == "mean" {
-        exec_svy_mean_total(session, &design, &prefix, cmd_args, false)
-    } else if lower == "total" {
-        exec_svy_mean_total(session, &design, &prefix, cmd_args, true)
+    if matches!(&*lower, "mean" | "total") {
+        // A `svy:` that ends its word comes without the blank after it.
+        let blank = if prefix_tail.is_empty() { " " } else { "" };
+        let line = format!("svy {prefix_tail}:{blank}{cmd_rest}");
+        let line = line.split_whitespace().collect::<Vec<_>>().join(" ");
+        exec_svy_mean_total(session, &design, &prefix, cmd_args, &line, lower == "total")
     } else if opt_is(&lower, "proportion", 4) {
         exec_svy_proportion(session, &design, &prefix, cmd_args)
     } else if opt_is(&lower, "tabulate", 2) {
@@ -1471,6 +1570,11 @@ pub fn exec_svy(
 /// The rows and weights behind survey means, `e(_N)` and `e(_N_subp)`, and their variances in a
 /// simple random sample: `e(V_srs)` if all rows are drawn and, `by_group`, `e(V_srssub)` if those of
 /// each group are. With an `fpc()` their `wr` versions are those of drawing with replacement.
+///
+/// `moments` are the sums of `w (x - mean) (y - mean)` over the squared weight of the group. The
+/// variances of `totals` need those sums themselves and, if all rows are drawn, those around the
+/// means over all rows, where a variable is zero outside its group. Black-box Stata 19.5: the rows of
+/// the omitted strata count for the means but not for the sums around them.
 fn srs_matrices(
     svy: &SvySampleRows,
     counts: &[f64],
@@ -1478,8 +1582,28 @@ fn srs_matrices(
     group_w: &[f64],
     stripes: &[(String, String)],
     by_group: bool,
+    totals: Option<&[f64]>,
 ) -> BTreeMap<String, StataMatrix> {
     let p = stripes.len();
+    let mut around_all = Vec::new();
+    if let Some(totals) = totals {
+        let all = svy.drawn.1;
+        let mean_share = (2.0 - svy.n_pop / all) / all;
+        for (i, row) in moments.chunks_mut(p).enumerate() {
+            let group = i % group_w.len();
+            let w = group_w[group];
+            let around = |m: f64, j: usize, share: f64| m + totals[i] * totals[j] * share;
+            for (j, m) in row.iter_mut().enumerate() {
+                *m *= w * w;
+                around_all.push(around(*m, j, -mean_share));
+            }
+            if w > 0.0 {
+                for j in (group..p).step_by(group_w.len()) {
+                    around_all[i * p + j] = around(row[j], j, 1.0 / w - mean_share);
+                }
+            }
+        }
+    }
     let is_drawn = |row: &usize| svy.fpcs.as_ref().is_none_or(|fpcs| fpcs[*row] != 1.0);
     let mut drawn_units = svy.units.by_stratum().map(|units| {
         let is_drawn = |unit: &usize| svy.units.rows_of(*unit).iter().any(is_drawn);
@@ -1488,7 +1612,13 @@ fn srs_matrices(
     // A stratum with a single unit leaves no variance at all.
     if svy.singleunit == "missing" && drawn_units.any(|units| units == 1) {
         moments.fill(0.0);
+        around_all.fill(0.0);
     }
+    let around_all = if totals.is_some() {
+        &around_all
+    } else {
+        &moments
+    };
     let mut out = BTreeMap::new();
     let mut post = |name: &str, rows: &[(String, String)], values: Vec<f64>| {
         let matrix = StataMatrix {
@@ -1500,7 +1630,7 @@ fn srs_matrices(
         };
         out.insert(name.to_string(), matrix);
     };
-    let scaled = |factor: &dyn Fn(usize) -> f64| -> Vec<f64> {
+    let scaled = |moments: &[f64], factor: &dyn Fn(usize) -> f64| -> Vec<f64> {
         let cell = |(at, m): (usize, &f64)| m * factor(at / p % group_w.len());
         moments.iter().enumerate().map(cell).collect()
     };
@@ -1509,17 +1639,17 @@ fn srs_matrices(
     let own = |g: usize| share(group_w[g], counts[g]);
     if svy.fpcs.is_some() {
         let left = 1.0 - svy.rows.len() as f64 / svy.n_pop;
-        post("V_srs", stripes, scaled(&|_| whole * left));
-        post("V_srswr", stripes, scaled(&|_| whole));
+        post("V_srs", stripes, scaled(around_all, &|_| whole * left));
+        post("V_srswr", stripes, scaled(around_all, &|_| whole));
         if by_group {
             let left = |g: usize| 1.0 - counts[g] / group_w[g];
-            post("V_srssub", stripes, scaled(&|g| own(g) * left(g)));
-            post("V_srssubwr", stripes, scaled(&own));
+            post("V_srssub", stripes, scaled(&moments, &|g| own(g) * left(g)));
+            post("V_srssubwr", stripes, scaled(&moments, &own));
         }
     } else {
-        post("V_srs", stripes, scaled(&|_| whole));
+        post("V_srs", stripes, scaled(around_all, &|_| whole));
         if by_group {
-            post("V_srssub", stripes, scaled(&own));
+            post("V_srssub", stripes, scaled(&moments, &own));
         }
     }
     let row = match stripes {
@@ -1568,6 +1698,22 @@ impl SvyCells {
         }
         cells
     }
+
+    /// How many units, and how many strata, each group occurs in.
+    fn units_and_strata_of_groups(&self, units: &SvyUnits, n_groups: usize) -> [Vec<f64>; 2] {
+        let mut counts = [vec![0.0; n_groups], vec![0.0; n_groups]];
+        let mut last = vec![usize::MAX; n_groups];
+        for (stratum, units) in units.by_stratum().enumerate() {
+            for &group in &self.groups[self.starts[units.start]..self.starts[units.end]] {
+                counts[0][group] += 1.0;
+                if last[group] != stratum {
+                    last[group] = stratum;
+                    counts[1][group] += 1.0;
+                }
+            }
+        }
+        counts
+    }
 }
 
 fn exec_svy_mean_total(
@@ -1575,11 +1721,13 @@ fn exec_svy_mean_total(
     design: &SvyDesign,
     prefix: &SvyPrefixOpts,
     rest: &str,
+    line: &str,
     is_total: bool,
 ) -> Result<(), SessionError> {
     let (main_raw, opts_raw) = split_options(rest);
     let mut level = prefix.level.unwrap_or(DEFAULT_CONFIDENCE_LEVEL);
     let mut over_vars: Vec<String> = Vec::new();
+    let mut over_option = String::new();
     let mut display = DisplayOptions {
         noheader: prefix.noheader,
         notable: prefix.notable,
@@ -1600,6 +1748,8 @@ fn exec_svy_mean_total(
                 .ok_or_else(|| SessionError::syntax("over() requires a varlist"))?;
             let (ov_main, _) = split_options(raw);
             over_vars.extend(resolve_varlist(session.dataset(), ov_main.trim(), false)?);
+            let words: Vec<&str> = raw.split_whitespace().collect();
+            over_option = format!(" over({})", words.join(" "));
         } else if opt_is(&lower, "level", 1) {
             level = parse_level_option(opt.arg.as_deref())?;
         } else {
@@ -1630,6 +1780,9 @@ fn exec_svy_mean_total(
     let mut over_groups: Vec<Vec<KeyVal>> = vec![Vec::new()];
     let mut row_groups: Vec<Option<usize>> =
         svy.in_subpop.iter().map(|sub| sub.then_some(0)).collect();
+    // If there are several groups, their strata and units count whatever the weight: black-box
+    // Stata 19.5.
+    let mut whole = None;
     if !over_vars.is_empty() {
         let over_columns: Vec<&StataVariable> = over_vars
             .iter()
@@ -1659,6 +1812,19 @@ fn exec_svy_mean_total(
         for (group, code) in row_groups.iter_mut().flatten().zip(codes) {
             *group = code;
         }
+        whole = svy.whole.as_ref().and_then(|whole| {
+            let group = |row: usize| {
+                let key = over_columns.iter().map(|column| KeyVal::read(column, row));
+                over_groups.binary_search(&key.collect::<Option<_>>()?).ok()
+            };
+            let rows = whole.rows.iter().zip(&whole.in_subpop);
+            let groups: Vec<_> = rows.map(|(&row, &sub)| sub.then(|| group(row))?).collect();
+            let n_found = groups.iter().flatten().count();
+            let has_others = n_found < whole.in_subpop.iter().filter(|sub| **sub).count();
+            let cells = SvyCells::new(&whole.units, &groups, over_groups.len());
+            (over_groups.len() > 1 || has_others)
+                .then(|| cells.units_and_strata_of_groups(&whole.units, over_groups.len()))
+        });
     }
     let grouped_rows = || {
         let rows = row_groups.iter().enumerate();
@@ -1670,41 +1836,49 @@ fn exec_svy_mean_total(
     let first_over_level: Vec<Option<KeyVal>> = (0..over_vars.len())
         .map(|oi| over_groups.iter().map(|g| g[oi].clone()).min())
         .collect();
-    let mut stripes = Vec::with_capacity(p);
-    let mut b_out = vec![0.0; p];
+    let mut sums = vec![0.0; p];
     let mut group_w = vec![0.0; p];
 
+    // `e(over_namelist)` marks the first level of a variable, the names of `e(b)` only if there are
+    // others.
+    let is_alone = |oi: usize| over_groups.iter().all(|g| g[oi] == over_groups[0][oi]);
+    let is_alone: Vec<bool> = (0..over_vars.len()).map(is_alone).collect();
+    let group_name = |gkey: &Vec<KeyVal>, marks_all: bool| {
+        let glabel: Vec<String> = gkey
+            .iter()
+            .enumerate()
+            .zip(&over_vars)
+            .map(|((oi, kv), ov)| match kv {
+                KeyVal::Num(ord) => {
+                    let bits = if (ord & (1u64 << 63)) != 0 {
+                        ord ^ (1u64 << 63)
+                    } else {
+                        !ord
+                    };
+                    let iv = f64::from_bits(bits).round() as i64;
+                    let is_first = first_over_level[oi].as_ref() == Some(kv);
+                    if is_first && (marks_all || !is_alone[oi]) {
+                        format!("{iv}bn.{ov}")
+                    } else {
+                        format!("{iv}.{ov}")
+                    }
+                }
+                KeyVal::Missing(_) => format!(".{ov}"),
+                KeyVal::Str(s) => format!("{}.{ov}", String::from_utf8_lossy(s)),
+            })
+            .collect();
+        glabel.join("#")
+    };
+    let mut stripes = Vec::with_capacity(p);
     for vname in &vars {
-        for gkey in &over_groups {
-            let stripe = if over_vars.is_empty() {
-                (String::new(), vname.clone())
+        stripes.extend(over_groups.iter().map(|gkey| {
+            let name = if over_vars.is_empty() {
+                vname.clone()
             } else {
-                let glabel: Vec<String> = gkey
-                    .iter()
-                    .enumerate()
-                    .zip(&over_vars)
-                    .map(|((oi, kv), ov)| match kv {
-                        KeyVal::Num(ord) => {
-                            let bits = if (ord & (1u64 << 63)) != 0 {
-                                ord ^ (1u64 << 63)
-                            } else {
-                                !ord
-                            };
-                            let iv = f64::from_bits(bits).round() as i64;
-                            if first_over_level[oi].as_ref() == Some(kv) {
-                                format!("{iv}bn.{ov}")
-                            } else {
-                                format!("{iv}.{ov}")
-                            }
-                        }
-                        KeyVal::Missing(_) => format!(".{ov}"),
-                        KeyVal::Str(s) => format!("{}.{ov}", String::from_utf8_lossy(s)),
-                    })
-                    .collect();
-                (String::new(), format!("c.{vname}@{}", glabel.join("#")))
+                format!("c.{vname}@{}", group_name(gkey, false))
             };
-            stripes.push(stripe);
-        }
+            (String::new(), name)
+        }));
     }
 
     let columns: Vec<&StataVariable> = vars
@@ -1719,16 +1893,13 @@ fn exec_svy_mean_total(
         let w = svy.weights[i];
         for (vi, column) in columns.iter().enumerate() {
             if let Some(y) = value(column, i) {
-                b_out[vi * n_over + group] += w * y;
+                sums[vi * n_over + group] += w * y;
                 group_w[vi * n_over + group] += w;
             }
         }
     }
-    if !is_total {
-        for (b, den) in b_out.iter_mut().zip(&group_w) {
-            *b = if *den > 0.0 { *b / den } else { f64::NAN };
-        }
-    }
+    let mean_of = |(sum, den): (&f64, &f64)| if *den > 0.0 { sum / den } else { f64::NAN };
+    let means: Vec<f64> = sums.iter().zip(&group_w).map(mean_of).collect();
 
     // The sums of the scores in each cell, that is in each group that a unit has: a score is zero
     // for all other groups.
@@ -1736,36 +1907,32 @@ fn exec_svy_mean_total(
     let cells = SvyCells::new(&svy.units, &row_groups, n_over);
     let mut totals = vec![0.0; cells.groups.len() * n_vars];
     let mut counts = vec![0.0; n_over];
-    let mut group_moments = vec![
-        0.0;
-        if is_total {
-            0
-        } else {
-            n_over * n_vars * n_vars
-        }
-    ];
+    let mut group_moments = vec![0.0; n_over * n_vars * n_vars];
     let mut score = vec![0.0; n_vars];
     for (i, group) in grouped_rows() {
         let cell = cells.of_row[i];
         let w = svy.weights[i];
-        for (vi, (score, column)) in score.iter_mut().zip(&columns).enumerate() {
+        let cell_sums = totals[cell * n_vars..].iter_mut();
+        for (vi, ((score, sum), column)) in
+            score.iter_mut().zip(cell_sums).zip(&columns).enumerate()
+        {
             let slot = vi * n_over + group;
-            *score = match value(column, i) {
-                Some(y) if is_total => w * y,
-                Some(y) if group_w[slot] > 0.0 => w * (y - b_out[slot]) / group_w[slot],
+            let y = value(column, i);
+            *score = match y {
+                Some(y) if group_w[slot] > 0.0 => w * (y - means[slot]) / group_w[slot],
                 _ => 0.0,
             };
+            *sum += match y {
+                Some(y) if is_total => w * y,
+                _ if is_total => 0.0,
+                _ => *score,
+            };
         }
-        for (sum, score) in totals[cell * n_vars..].iter_mut().zip(&score) {
-            *sum += score;
-        }
-        if !is_total {
-            counts[group] += 1.0;
-            let moments = &mut group_moments[group * n_vars * n_vars..][..n_vars * n_vars];
-            // Half of it is enough: `x * y / w` has the bits of `y * x / w`.
-            for (a, &x) in score.iter().enumerate() {
-                add_shares(&mut moments[a * n_vars..][a..n_vars], x, &score[a..], w);
-            }
+        counts[group] += 1.0;
+        let moments = &mut group_moments[group * n_vars * n_vars..][..n_vars * n_vars];
+        // Half of it is enough: `x * y / w` has the bits of `y * x / w`.
+        for (a, &x) in score.iter().enumerate() {
+            add_shares(&mut moments[a * n_vars..][a..n_vars], x, &score[a..], w);
         }
     }
 
@@ -1778,43 +1945,104 @@ fn exec_svy_mean_total(
         }
     })
     .0;
-    let cmd_name = if is_total { "total" } else { "mean" };
+    let (cmd_name, depvar) = if is_total {
+        ("total", "Total")
+    } else {
+        ("mean", "Mean")
+    };
     let mut scalars = BTreeMap::new();
     let mut macros = BTreeMap::new();
     populate_common_svy_meta(&mut scalars, &mut macros, design, prefix, &svy, cmd_name);
-    macros.insert("varlist".to_string(), vars.join(" "));
-    macros.insert(
-        "title".to_string(),
-        if is_total {
-            "Survey: Total estimation".to_string()
-        } else {
-            "Survey: Mean estimation".to_string()
-        },
-    );
-    if !over_vars.is_empty() {
-        macros.insert("over".to_string(), over_vars.join(" "));
+    for (name, x) in [
+        ("N_over", n_over),
+        ("k_eq", 1),
+        ("rank", rank_of(&v, p)),
+        ("version", 2),
+    ] {
+        scalars.insert(name.to_string(), StataScalar::Float(x as f64));
     }
-    let extra_matrices = if is_total {
-        BTreeMap::new()
-    } else {
-        let by_group = svy.has_subpop || !over_vars.is_empty();
-        let mut moments = vec![0.0; p * p];
-        for (at, x) in group_moments.iter().enumerate() {
-            let (group, a, b) = (at / (n_vars * n_vars), at / n_vars % n_vars, at % n_vars);
-            if a <= b {
-                moments[(a * n_over + group) * p + b * n_over + group] = *x;
-                moments[(b * n_over + group) * p + a * n_over + group] = *x;
-            }
+    let varlist = vars.join(" ");
+    let group_names: Vec<String> = over_groups.iter().map(|g| group_name(g, true)).collect();
+    let group_names = group_names.join(" ");
+    let mut dimensions = over_vars.clone();
+    if vars.len() > 1 {
+        dimensions.push("_term".to_string());
+    }
+    for (name, text) in [
+        ("title", format!("Survey: {depvar} estimation")),
+        ("command", format!("{cmd_name} {varlist},{over_option}")),
+        ("cmdline", line.to_string()),
+        ("varlist", varlist),
+        ("depvar", depvar.to_string()),
+        ("marg_dims", dimensions.join(" ")),
+        ("marginsnotok", "_ALL".to_string()),
+        ("_r_z__CL", "t".to_string()),
+        ("_r_z_abs__CL", "|t|".to_string()),
+        ("over", over_vars.join(" ")),
+        ("over_namelist", group_names.clone()),
+        ("OVER_NAMELIST", group_names),
+    ] {
+        if !text.is_empty() {
+            macros.insert(name.to_string(), text);
         }
-        srs_matrices(
-            &svy,
-            &counts,
-            moments,
-            &group_w[..n_over],
-            &stripes,
-            by_group,
-        )
+    }
+    let by_group = svy.has_subpop || !over_vars.is_empty();
+    let mut moments = vec![0.0; p * p];
+    for (at, x) in group_moments.iter().enumerate() {
+        let (group, a, b) = (at / (n_vars * n_vars), at / n_vars % n_vars, at % n_vars);
+        if a <= b {
+            moments[(a * n_over + group) * p + b * n_over + group] = *x;
+            moments[(b * n_over + group) * p + a * n_over + group] = *x;
+        }
+    }
+    let mut extra_matrices = srs_matrices(
+        &svy,
+        &counts,
+        moments,
+        &group_w[..n_over],
+        &stripes,
+        by_group,
+        is_total.then_some(&sums[..]),
+    );
+    let mut post_row = |name: &str, columns: Option<&[(String, String)]>, values: Vec<f64>| {
+        let numbered = |j| (String::new(), format!("c{j}"));
+        let numbered = || (1..=values.len()).map(numbered).collect();
+        let matrix = StataMatrix {
+            rows: 1,
+            cols: values.len(),
+            row_stripes: vec![(String::new(), "r1".to_string())],
+            col_stripes: columns.map_or_else(numbered, <[_]>::to_vec),
+            values: values.into_iter().map(MatrixCell::Finite).collect(),
+        };
+        extra_matrices.insert(name.to_string(), matrix);
     };
+    let [certain, single] = svy.certain_and_single_strata();
+    post_row("_N_strata", None, vec![svy.n_strata as f64]);
+    post_row("_N_strata_certain", None, vec![certain as f64]);
+    post_row("_N_strata_single", None, vec![single as f64]);
+    if !over_vars.is_empty() {
+        let [mut units, strata] = match whole {
+            Some(counts) => counts,
+            None if n_over == 1 && !svy.has_subpop => {
+                [vec![svy.n_psu as f64], vec![svy.n_strata as f64]]
+            }
+            None => cells.units_and_strata_of_groups(&svy.units, n_over),
+        };
+        // Rows are units only with a weight.
+        if design.su1.as_deref().is_none_or(|unit| unit == "_n") {
+            units.clone_from(&counts);
+        }
+        let repeated = |x: &[f64]| x.repeat(n_vars);
+        post_row("_N_overpsu", Some(&stripes), repeated(&units));
+        post_row("_N_overstrata", Some(&stripes), repeated(&strata));
+    }
+    let b_out = if is_total { sums } else { means };
+    // Code 5 is a zero that is not an estimate: all values are zero.
+    let is_empty = |j: usize| b_out[j] == 0.0 && v[j * p + j] == 0.0;
+    let codes = (0..p)
+        .map(|j| if is_empty(j) { 5.0 } else { 0.0 })
+        .collect();
+    post_row("error", None, codes);
 
     let result = EstimationResult {
         cmd: cmd_name.to_string(),
@@ -4135,9 +4363,6 @@ fn exec_svy_ordered_inner(
     let mut scalars = BTreeMap::new();
     let mut macros = BTreeMap::new();
     populate_common_svy_meta(&mut scalars, &mut macros, design, prefix, &svy, cmd);
-    if macros.get("su1").map(String::as_str) == Some("_n") {
-        macros.remove("su1");
-    }
     put(&mut scalars, "rank", v_rank as f64);
     put(&mut scalars, "ic", fit_z.iterations as f64);
     put(&mut scalars, "k", k_total as f64);
@@ -4219,7 +4444,6 @@ fn exec_svy_ordered_inner(
             "oprobi_p".to_string()
         },
     );
-    macros.insert("estat_cmd".to_string(), "svy_estat".to_string());
     macros.insert("marginsprop".to_string(), "addcons".to_string());
     macros.insert(
         "depvar_outcomes".to_string(),
@@ -4649,9 +4873,6 @@ fn exec_svy_mlogit_inner(
     let mut scalars = BTreeMap::new();
     let mut macros = BTreeMap::new();
     populate_common_svy_meta(&mut scalars, &mut macros, design, prefix, &svy, "mlogit");
-    if macros.get("su1").map(String::as_str) == Some("_n") {
-        macros.remove("su1");
-    }
     put(&mut scalars, "rank", v_rank as f64);
     put(&mut scalars, "ic", fit_z.iterations as f64);
     put(&mut scalars, "k", (kx_total * n_eq) as f64);
@@ -4732,7 +4953,6 @@ fn exec_svy_mlogit_inner(
     macros.insert("depvar".to_string(), depvar.clone());
     macros.insert("title".to_string(), title.to_string());
     macros.insert("predict".to_string(), "mlogit_p".to_string());
-    macros.insert("estat_cmd".to_string(), "svy_estat".to_string());
     macros.insert("marginsnotok".to_string(), "stdp stddp SCores".to_string());
     let names_out: Vec<String> = eq_order.iter().map(|&j| eq_names[j].clone()).collect();
     macros.insert("eqnames".to_string(), names_out.join(" "));
@@ -4811,6 +5031,7 @@ mod tests {
             has_subpop: false,
             singleunit: singleunit.to_string(),
             esample: vec![true; n],
+            whole: None,
         }
     }
 
@@ -4921,6 +5142,34 @@ mod tests {
                 assert_eq!(bits(&v), bits(&expected), "seed {seed}, {singleunit}");
             }
         }
+    }
+
+    #[test]
+    fn rank_is_that_of_the_sweep() {
+        for seed in 0..80 {
+            let mut draw = draws(seed);
+            let p = 1 + draw([12, 200][seed as usize % 2]);
+            let n = 1 + draw(2 * p);
+            let scales: Vec<f64> = (0..p).map(|_| 10f64.powi(draw(9) as i32 - 4)).collect();
+            let mut v = vec![0.0; p * p];
+            for _ in 0..n {
+                let keeps = 1 + draw(4);
+                let mut z = || {
+                    if draw(keeps) == 0 {
+                        draw(2001) as f64 - 1e3
+                    } else {
+                        0.0
+                    }
+                };
+                let z: Vec<f64> = scales.iter().map(|scale| scale * z()).collect();
+                add_products(&mut v, &z, &z, p, p);
+            }
+            let expected = crate::estimation::ml_common::sym_invsym_pivoted(&v, p).1;
+            assert_eq!(rank_of(&v, p), expected, "seed {seed}");
+        }
+        assert_eq!(rank_of(&[f64::NAN, 0.0, 0.0, 1.0], 2), 1);
+        assert_eq!(rank_of(&[1e-20], 1), 0);
+        assert_eq!(rank_of(&[], 0), 0);
     }
 
     #[test]

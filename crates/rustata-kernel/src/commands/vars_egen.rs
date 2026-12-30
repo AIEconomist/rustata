@@ -31,9 +31,12 @@ use crate::commands::data_glue::{
     detail_percentile, interpolated_centile, pctile_cuts, weighted_percentile,
 };
 use crate::commands::destring::{Ignored, TextNumbers};
-use crate::commands::inspect::{CellRow, SummarizeCol, resolve_summarize_columns};
+use crate::commands::inspect::{
+    CellRow, SummarizeCol, SummaryStyle, SummaryTable, print_detail, resolve_summarize_columns,
+};
+use crate::commands::stats::reads_results;
 use crate::commands::{
-    ParsedOption, RowSelection, eval_row_mask, eval_row_selection, extract_if_in,
+    InRange, ParsedOption, RowSelection, eval_row_mask, eval_row_selection, extract_if_in,
     is_confirmed_name, is_valid_stata_varname, parse_options, resolve_varlist,
     resolve_varlist_repeats, split_options, split_quoted_tokens, unquote_stata_string,
 };
@@ -3152,16 +3155,13 @@ fn summarize_extended(session: &mut StataSession, rest: &str) -> Result<(), Sess
     let opts = parse_options(opts_raw)?;
     let mut detail = false;
     let mut meanonly = false;
+    let mut style = SummaryStyle::default();
     for opt in &opts {
         if opt_matches(&opt.name, "detail", 1) {
             detail = true;
         } else if opt_matches(&opt.name, "meanonly", 4) {
             meanonly = true;
-        } else if opt_matches(&opt.name, "format", 1)
-            || opt_matches(&opt.name, "separator", 3)
-            || opt_matches(&opt.name, "display", 4)
-        {
-        } else {
+        } else if !style.read(opt)? && !opt_matches(&opt.name, "display", 4) {
             return Err(SessionError::syntax(format!(
                 "option {} not allowed",
                 opt.name
@@ -3198,6 +3198,8 @@ fn summarize_extended(session: &mut StataSession, rest: &str) -> Result<(), Sess
     let kind = weight.as_ref().map(|w| w.kind);
 
     let emit_output = !meanonly && session.output_enabled();
+    let mut table = (emit_output && !detail && !sum_cols.is_empty())
+        .then(|| SummaryTable::new(session, style, has_weight_column(kind)));
     let mut last: Option<DetailStats> = None;
     for (idx, col_item) in sum_cols.iter().enumerate() {
         let is_last = idx + 1 == sum_cols.len();
@@ -3265,11 +3267,17 @@ fn summarize_extended(session: &mut StataSession, rest: &str) -> Result<(), Sess
             summary_need(detail, meanonly),
             emit_output,
         );
-        let note = cell.note().filter(|_| stats.n > 0.0);
-        if let (true, false, Some(note)) = (emit_output, detail, note) {
-            session.write_output_line(&format!("{display_name:>12} | {:>10}   {note}", stats.n));
-        } else if emit_output && cell != CellRow::Hidden {
-            write_summary_line(session, display_name, &stats, detail);
+        if cell == CellRow::Hidden {
+        } else if let Some(table) = &mut table {
+            table.row(
+                session,
+                display_name,
+                cell,
+                stats.counts(kind),
+                stats.shown(),
+            );
+        } else if emit_output {
+            print_detail(session, style, display_name, &stats);
         }
         last = Some(stats);
     }
@@ -3348,7 +3356,14 @@ pub(crate) fn exec_summarize_single_bound(
     );
     if emit_output {
         let name = session.dataset().variables()[var_idx].name.clone();
-        write_summary_line(session, &name, &stats, detail);
+        let style = SummaryStyle::default();
+        if detail {
+            print_detail(session, style, &name, &stats);
+        } else {
+            let mut table = SummaryTable::new(session, style, has_weight_column(kind));
+            let counts = stats.counts(kind);
+            table.row(session, &name, CellRow::Numbers, counts, stats.shown());
+        }
     }
     post_summarize_extended_r(session, Some(stats), kind, detail, meanonly);
     Ok(())
@@ -3365,12 +3380,7 @@ fn post_summarize_extended_r(
     rr.clear();
     let stats =
         last.unwrap_or_else(|| detail_stats(&mut [], kind, summary_need(detail, meanonly), false));
-    // Black-box Stata 19.5: `iweight`s do not count as observations here.
-    let n = match kind {
-        Some(WeightKind::Importance) => stats.count as f64,
-        _ => stats.n,
-    };
-    rr.set_scalar("N", StataScalar::from_f64(n));
+    rr.set_scalar("N", StataScalar::from_f64(stats.counts(kind)[0]));
     rr.set_scalar("sum_w", StataScalar::from_f64(stats.sum_w));
     if stats.count > 0 {
         rr.set_scalar("mean", scalar_or_missing(stats.mean));
@@ -3399,7 +3409,7 @@ const DETAIL_PCTILES: [u32; 9] = [1, 5, 10, 25, 50, 75, 90, 95, 99];
 pub(crate) struct DetailStats {
     count: usize,
     pub(crate) n: f64,
-    sum_w: f64,
+    pub(crate) sum_w: f64,
     pub(crate) sum: f64,
     pub(crate) mean: Option<f64>,
     pub(crate) var: Option<f64>,
@@ -3408,7 +3418,30 @@ pub(crate) struct DetailStats {
     pub(crate) skewness: Option<f64>,
     pub(crate) kurtosis: Option<f64>,
     pub(crate) pctiles: Vec<(u32, Option<f64>)>,
-    sorted: Vec<f64>,
+    pub(crate) sorted: Vec<f64>,
+}
+
+impl DetailStats {
+    /// The observations and the sum of the weights. Black-box Stata 19.5: `iweight`s do not count
+    /// as observations.
+    fn counts(&self, kind: Option<WeightKind>) -> [f64; 2] {
+        let is_importance = kind == Some(WeightKind::Importance);
+        let n = if is_importance {
+            self.count as f64
+        } else {
+            self.n
+        };
+        [n, self.sum_w]
+    }
+
+    /// The numbers of a row of the table of `summarize`.
+    fn shown(&self) -> [Option<f64>; 4] {
+        [self.mean, self.var.map(f64::sqrt), self.min, self.max]
+    }
+}
+
+fn has_weight_column(kind: Option<WeightKind>) -> bool {
+    kind.is_some_and(|kind| kind != WeightKind::Frequency)
 }
 
 /// What [`detail_stats`] computes besides count, sum, mean and range; each includes the ones before.
@@ -3507,57 +3540,6 @@ pub(crate) fn detail_stats(
         pctiles,
         sorted,
     }
-}
-
-fn fmt_g(v: Option<f64>) -> String {
-    match v {
-        Some(x) if x.is_finite() => {
-            let s = format!("{x:.7}");
-            let trimmed = s.trim_end_matches('0').trim_end_matches('.');
-            trimmed.to_string()
-        }
-        _ => ".".to_string(),
-    }
-}
-
-fn write_summary_line(session: &mut StataSession, name: &str, s: &DetailStats, detail: bool) {
-    if !detail {
-        session.write_output_line(&format!(
-            "{name:>12} | {:>10} {:>11} {:>10} {:>10} {:>10}",
-            format_stata_number(s.n),
-            fmt_g(s.mean),
-            fmt_g(s.var.map(f64::sqrt)),
-            fmt_g(s.min),
-            fmt_g(s.max)
-        ));
-        return;
-    }
-    session.write_output_line(&format!("{name:>40}"));
-    session.write_output_line(&"-".repeat(61));
-    for (i, (p, v)) in s.pctiles.iter().enumerate() {
-        let small = if i < 4 {
-            s.sorted.get(i).copied()
-        } else if i >= 5 {
-            s.sorted
-                .len()
-                .checked_sub(9 - i)
-                .and_then(|k| s.sorted.get(k).copied())
-        } else {
-            None
-        };
-        session.write_output_line(&format!(
-            "{:>3}% {:>12} {:>12}",
-            p,
-            fmt_g(*v),
-            small.map_or(String::new(), |x| fmt_g(Some(x)))
-        ));
-    }
-    session.write_output_line(&format!("Obs {:>12}", format_stata_number(s.n)));
-    session.write_output_line(&format!("Mean {:>12}", fmt_g(s.mean)));
-    session.write_output_line(&format!("Std. dev. {:>12}", fmt_g(s.var.map(f64::sqrt))));
-    session.write_output_line(&format!("Variance {:>12}", fmt_g(s.var)));
-    session.write_output_line(&format!("Skewness {:>12}", fmt_g(s.skewness)));
-    session.write_output_line(&format!("Kurtosis {:>12}", fmt_g(s.kurtosis)));
 }
 
 // =============================================================================================
@@ -6595,29 +6577,64 @@ fn exec_tab1(session: &mut StataSession, rest: &str) -> Result<(), SessionError>
     if vars.is_empty() {
         return Err(SessionError::runtime(100, "varlist required"));
     }
-    let mut suffix = String::new();
-    if let Some(if_e) = &if_expr {
-        suffix.push_str(&format!(" if ({if_e})"));
+    let tables = vars.into_iter().map(|v| vec![v]).collect();
+    tabulate_each(
+        session,
+        tables,
+        if_expr.as_deref(),
+        in_range,
+        weight_spec,
+        opts_raw,
+    )
+}
+
+/// `tabulate` for each of `tables`, one or two variables, below a line that names them. As in
+/// Stata 19.5 all have the same rows: random numbers are drawn once, and `r()` in `if` is that
+/// before the command. A weight reads the `r()` of the table before.
+fn tabulate_each(
+    session: &mut StataSession,
+    tables: Vec<Vec<String>>,
+    if_expr: Option<&str>,
+    in_range: Option<InRange>,
+    weight: Option<WeightSpec>,
+    options: &str,
+) -> Result<(), SessionError> {
+    let mut clause = String::new();
+    let [mut shown_if, mut shown_in] = [String::new(), String::new()];
+    if let Some(condition) = if_expr {
+        clause += &format!(" if ({condition})");
+        let words: Vec<&str> = condition.split_whitespace().collect();
+        let blank = if in_range.is_some() { " " } else { "" };
+        shown_if = format!("if {}{blank}", words.join(" "));
     }
-    if let Some(in_r) = &in_range {
-        let fmt_b = |b: crate::commands::InBound| match b {
-            crate::commands::InBound::First => "f".to_string(),
-            crate::commands::InBound::Last => "l".to_string(),
-            crate::commands::InBound::Index(i) => i.to_string(),
-        };
-        suffix.push_str(&format!(" in {}/{}", fmt_b(in_r.start), fmt_b(in_r.end)));
+    if let Some(range) = in_range {
+        let rows = range.resolve(session.dataset().n_obs())?;
+        shown_in = format!("in {}/{}", rows.start() + 1, rows.end() + 1);
+        clause += &format!(" {shown_in}");
     }
-    if let Some(ws) = &weight_spec {
-        suffix.push_str(&format!(" [{}={}]", ws.kind.stata_name(), ws.expr));
+    let keeps_results = if_expr.is_some_and(reads_results);
+    if let Some(weight) = weight {
+        if keeps_results && tables.len() > 1 && reads_results(&weight.expr) {
+            return Err(SessionError::not_implemented(
+                "r() in both the condition and the weight of several tables",
+            ));
+        }
+        clause += &format!(" [{}={}]", weight.kind.stata_name(), weight.expr);
     }
-    if !opts_raw.trim().is_empty() {
-        suffix.push_str(&format!(", {opts_raw}"));
+    if !options.trim().is_empty() {
+        clause += &format!(", {options}");
     }
-    // Random numbers in `if` are drawn once for all tables.
     let start = session.rng_state();
-    for v in vars {
+    let results = keeps_results.then(|| session.r_returns().clone());
+    for table in tables {
         session.set_rng_state(start.clone());
-        exec_tabulate(session, &format!("{v}{suffix}"))?;
+        if let Some(results) = &results {
+            *session.r_returns_mut() = results.clone();
+        }
+        session.write_output_line("");
+        let name = table.join(" by ");
+        session.write_output_line(&format!("-> tabulation of {name} {shown_if} {shown_in}"));
+        exec_tabulate(session, &format!("{}{clause}", table.join(" ")))?;
     }
     Ok(())
 }
@@ -6649,32 +6666,22 @@ fn exec_tab2(session: &mut StataSession, rest: &str) -> Result<(), SessionError>
     let others = crate::runtime::ado_support::rename_option(rest, &names, None);
     let opts_raw = split_options(&others).1;
     let first_only = others != rest;
-    let mut suffix = String::new();
-    if let Some(if_e) = &if_expr {
-        suffix.push_str(&format!(" if ({if_e})"));
-    }
-    if let Some(in_r) = &in_range {
-        let fmt_b = |b: crate::commands::InBound| match b {
-            crate::commands::InBound::First => "f".to_string(),
-            crate::commands::InBound::Last => "l".to_string(),
-            crate::commands::InBound::Index(i) => i.to_string(),
-        };
-        suffix.push_str(&format!(" in {}/{}", fmt_b(in_r.start), fmt_b(in_r.end)));
-    }
-    if let Some(ws) = &weight_spec {
-        suffix.push_str(&format!(" [{}={}]", ws.kind.stata_name(), ws.expr));
-    }
-    if !opts_raw.trim().is_empty() {
-        suffix.push_str(&format!(", {opts_raw}"));
-    }
-    let start = session.rng_state();
-    for i in 0..if first_only { 1 } else { vars.len() } {
-        for j in (i + 1)..vars.len() {
-            session.set_rng_state(start.clone());
-            exec_tabulate(session, &format!("{} {}{suffix}", vars[i], vars[j]))?;
+    let mut tables = Vec::new();
+    for (at, first) in vars.iter().enumerate() {
+        if at > 0 && first_only {
+            break;
         }
+        let others = vars[at + 1..].iter();
+        tables.extend(others.map(|second| vec![first.clone(), second.clone()]));
     }
-    Ok(())
+    tabulate_each(
+        session,
+        tables,
+        if_expr.as_deref(),
+        in_range,
+        weight_spec,
+        opts_raw,
+    )
 }
 
 fn exec_tabulate(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {

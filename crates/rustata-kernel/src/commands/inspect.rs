@@ -1,3 +1,5 @@
+mod summary_text;
+
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 
@@ -22,6 +24,8 @@ use crate::runtime::expr_ext::{
 use crate::session::{
     ReturnStore, SessionError, StataMissing, StataScalar, StataSession, format_stata_number,
 };
+
+pub(crate) use summary_text::{SummaryStyle, SummaryTable, print_detail};
 
 /// Execute `count [if] [in]`, storing `r(N)` and printing the count.
 pub fn exec_count(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
@@ -61,21 +65,10 @@ fn summarize(session: &mut StataSession, rest: &str) -> Result<(), SessionError>
     let opts = parse_options(opts_raw)?;
 
     let mut meanonly = false;
+    let mut style = SummaryStyle::default();
     for opt in opts {
         let lower = opt.name.to_ascii_lowercase();
-        if lower.len() >= 3 && "separator".starts_with(&lower) {
-            let arg = opt
-                .arg
-                .as_deref()
-                .map(str::trim)
-                .filter(|s| !s.is_empty())
-                .ok_or_else(|| SessionError::syntax("separator() requires an integer"))?;
-            let n: i64 = arg
-                .parse()
-                .map_err(|_| SessionError::syntax(format!("separator({arg}) invalid")))?;
-            if n < 0 {
-                return Err(SessionError::syntax(format!("separator({arg}) invalid")));
-            }
+        if style.read(&opt)? {
             continue;
         }
         if opt.arg.is_some() {
@@ -97,12 +90,6 @@ fn summarize(session: &mut StataSession, rest: &str) -> Result<(), SessionError>
             meanonly = true;
             continue;
         }
-        if matches!(
-            lower.as_str(),
-            "f" | "fo" | "for" | "form" | "forma" | "format"
-        ) {
-            continue;
-        }
         return Err(SessionError::syntax(format!(
             "option {} not allowed on summarize",
             opt.name
@@ -113,15 +100,8 @@ fn summarize(session: &mut StataSession, rest: &str) -> Result<(), SessionError>
     let selection = eval_row_selection(session, if_expr.as_deref(), in_range.as_ref())?;
     let cols = resolve_summarize_columns(session, &varlist_raw, &selection, None)?;
     let emit_output = !meanonly && session.output_enabled();
-
-    if emit_output {
-        session.write_output_line(
-            "    Variable |        Obs        Mean    Std. dev.       Min        Max",
-        );
-        session.write_output_line(
-            "-------------+---------------------------------------------------------",
-        );
-    }
+    let mut table =
+        (emit_output && !cols.is_empty()).then(|| SummaryTable::new(session, style, false));
 
     // Store r() from the last summarized variable (matching Stata).
     let mut last_stats: Option<SummaryStats> = None;
@@ -144,25 +124,11 @@ fn summarize(session: &mut StataSession, rest: &str) -> Result<(), SessionError>
                 (label.as_str(), stats, *row)
             }
         };
-        if emit_output && !(row == CellRow::Hidden && stats.n > 0) {
-            let line = if stats.n == 0 {
-                format!("{name:>12} | {:>10}", 0)
-            } else if let Some(note) = row.note() {
-                format!("{name:>12} | {:>10}   {note}", stats.n)
-            } else {
-                let sd_str = match stats.sd {
-                    Some(v) => format!("{v:>10.6}"),
-                    None => format!("{:>10}", "."),
-                };
-                format!(
-                    "{name:>12} | {:>10} {:>11.6} {sd_str} {:>10.6} {:>10.6}",
-                    stats.n,
-                    stats.mean.unwrap_or(0.0),
-                    stats.min.unwrap_or(0.0),
-                    stats.max.unwrap_or(0.0),
-                )
-            };
-            session.write_output_line(&line);
+        if let Some(table) = table
+            .as_mut()
+            .filter(|_| row != CellRow::Hidden || stats.n == 0)
+        {
+            table.row(session, name, row, [stats.n as f64; 2], stats.shown());
         }
         last_stats = Some(stats);
     }
@@ -425,15 +391,17 @@ pub(crate) fn resolve_summarize_columns(
     let expanded_str = expand_plain_wildcards(session.dataset(), trimmed)?;
     let mut terms = Vec::new();
     // The level 4 of `ib4.g`, if that is the first term with `g`. It is a level of `g` then, also
-    // when no row has it. Not so after `i.g`, and not in `ib4.g##i.h`.
+    // when no row has it. Not so after `i.g`, and not in `ib4.g#i.h`.
     let mut named_base: BTreeMap<String, Option<i64>> = BTreeMap::new();
     for token in split_varlist_tokens(&expanded_str)? {
-        // Stata 19.5 reads `o.(x y)` and `c.(x o.y)` as `x y`, but not `(x o.y)`.
-        let marks = token.split('(').next().unwrap_or_default();
-        let group = marks.len() < token.len()
-            && marks.ends_with('.')
-            && marks.chars().all(|c| "cCoO.".contains(c))
-            && !token.contains('#');
+        // Stata 19.5 reads `o.(x y)`, `c.(x o.y)` and `L.(x o.y)` without the `o.`, but not
+        // `(x o.y)` or `1.(g o.h)`.
+        let marks = token.split_once(".(").filter(|_| !token.contains('#'));
+        let is_level = |mark: &str| {
+            let mark = mark.trim_start_matches(['c', 'C', 'o', 'O']);
+            mark.starts_with(|c: char| c.is_ascii_digit())
+        };
+        let group = marks.is_some_and(|(marks, _)| !marks.split('.').any(is_level));
         for mut term in parse_factor_varlist(&token)?.terms {
             for atom in term.atoms.iter_mut().filter(|_| group) {
                 if let FactorAtom::Continuous { omitted, .. } = atom {
@@ -445,7 +413,7 @@ pub(crate) fn resolve_summarize_columns(
                     FactorAtom::Factor {
                         base: BaseSpec::Level(level),
                         ..
-                    } if term.atoms.len() == 1 && !token.contains("##") => Some(*level),
+                    } if !token.contains('#') => Some(*level),
                     _ => None,
                 };
                 let var = atom.var_name().to_owned();
@@ -760,28 +728,9 @@ pub(crate) fn exec_summarize_single_unweighted(
     );
     if emit_output {
         let name = session.dataset().variables()[var_idx].name.clone();
-        session.write_output_line(
-            "    Variable |        Obs        Mean    Std. dev.       Min        Max",
-        );
-        session.write_output_line(
-            "-------------+---------------------------------------------------------",
-        );
-        let line = if stats.n == 0 {
-            format!("{name:>12} | {:>10}", 0)
-        } else {
-            let sd_str = match stats.sd {
-                Some(v) => format!("{v:>10.6}"),
-                None => format!("{:>10}", "."),
-            };
-            format!(
-                "{name:>12} | {:>10} {:>11.6} {sd_str} {:>10.6} {:>10.6}",
-                stats.n,
-                stats.mean.unwrap_or(0.0),
-                stats.min.unwrap_or(0.0),
-                stats.max.unwrap_or(0.0),
-            )
-        };
-        session.write_output_line(&line);
+        let mut table = SummaryTable::new(session, SummaryStyle::default(), false);
+        let counts = [stats.n as f64; 2];
+        table.row(session, &name, CellRow::Numbers, counts, stats.shown());
     }
 
     let rr = session.r_returns_mut();
@@ -822,6 +771,13 @@ pub(crate) struct SummaryStats {
     pub(crate) sd: Option<f64>,
     pub(crate) min: Option<f64>,
     pub(crate) max: Option<f64>,
+}
+
+impl SummaryStats {
+    /// The numbers of a row of the table.
+    fn shown(&self) -> [Option<f64>; 4] {
+        [self.mean, self.sd, self.min, self.max]
+    }
 }
 
 /// `summarize` moments of `col` over the `mask` rows (shared with `outreg2 ..., sum(log)`).

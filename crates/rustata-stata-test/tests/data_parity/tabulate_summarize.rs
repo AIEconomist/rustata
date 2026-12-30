@@ -1,7 +1,7 @@
 //! `tabulate, summarize()`: a table of means, standard deviations and frequencies.
 //!
-//! Two goldens hold what StataNow/SE 19.5 prints, line by line. The third holds the return codes of
-//! the options and names that it accepts or refuses.
+//! Most goldens hold what StataNow/SE 19.5 prints, line by line. One holds the return codes of the
+//! options and names that it accepts or refuses.
 
 use std::fmt::Write as _;
 
@@ -36,10 +36,15 @@ label define groups 1 "one" 2 "a label of twenty characters" 3 "third"
 label values group groups
 "#;
 
-/// Both engines must print the same for `calls`.
 #[track_caller]
 fn printed(id: &str, calls: &str) {
-    let show = format!("{DATA}\nprogram show\nset linesize 80\n{calls}\nend\n");
+    printed_for(DATA, id, calls);
+}
+
+/// Both engines must print the same for `calls`.
+#[track_caller]
+pub(crate) fn printed_for(data: &str, id: &str, calls: &str) {
+    let show = format!("{data}\nprogram show\nset linesize 80\n{calls}\nend\n");
     let case = DiffCase::new(id, "run show.do\nshow\n* @OBSERVE\n")
         .with_input_file("show.do", show.into_bytes())
         .compare_stdout(true);
@@ -121,10 +126,55 @@ display _rc
     printed("tabulate_summarize_weights", calls);
 }
 
+/// An empty cell adds nothing to a total, also if the mean of its column is infinite.
+#[test]
+fn tables_of_huge_values_and_of_nothing() {
+    let calls = r#"
+generate double huge = cond(h == 1, 1e155, 1)
+generate double corner = cond(g == 1, 1, 3 * (h == 2) + (h == 1))
+format neg %12,2fc
+tabulate g h if g != 2 | h != 1, sum(huge) mean
+tabulate g h if !(g == 2 & h == 1), sum(corner)
+tabulate g, sum(neg)
+tabulate g h, sum(neg) mean
+tabulate g, sum(x) nomeans nostandard nofreq noobs
+tabulate g, sum(x) nomeans nostandard nofreq obs
+tabulate g h, sum(x) nomeans nostandard nofreq
+tabulate g if g > 9, sum(x) nomeans nostandard nofreq
+"#;
+    printed("tabulate_summarize_huge", calls);
+}
+
+/// Every table of `tab1` and `tab2` starts with its own command, and all read the same `r()`.
+#[test]
+fn several_tables() {
+    let calls = r#"
+quietly summarize x
+quietly tab1 g h if x > r(mean)
+display r(N) " " r(r)
+quietly summarize x
+quietly tab2 g h gaps if x > r(mean) in 3/20, missing
+display r(N) " " r(r) " " r(c)
+quietly summarize x
+tab1 g h if x  >  r(mean), summarize(x)
+quietly summarize x
+tab2 g h many if x > r(mean) in 3/l, summarize(x) mean
+tab1 g h in -5/l [fw=fw], summarize(x)
+quietly summarize fw
+quietly tab1 g h [fw=r(max)]
+display r(N) " " r(r)
+quietly summarize fw
+quietly tab1 g h [fw=cond(missing(r(N)), 2, r(N))] if x > 3
+display r(N) " " r(r)
+tab2 g h many, firstonly summarize(x) mean
+"#;
+    printed("tabulate_several_tables", calls);
+}
+
 #[test]
 fn accepted_and_refused_words() {
     let of_x = "nom|nome|m|me|nos|nost|s|st|std|no|nof|f|frequency|o|noo|l|nol|mi|nomi|w|now|MEAN|\
-                chi2|gen(q)|sum(neg)|mean nomean|obs noobs|mean nofreq";
+                chi2|gen(q)|sum(neg)|mean nomean|obs noobs|mean nofreq|mean mean|nof nof|NOF|obs obs";
     let with_words = of_x.split('|');
     let with_words = with_words.map(|words| format!("tabulate g, sum(x) {words}"));
     let mut calls: Vec<String> = with_words.collect();
@@ -134,6 +184,7 @@ fn accepted_and_refused_words() {
             "tabulate g, sum(x neg)",
             "tabulate g, sum(x*)",
             "tabulate g, sum(nosuch)",
+            "tabulate g, sum(_all)",
             "tabulate nosuch, sum(x)",
             "tabulate g [pw=w], sum(x)",
             "tabulate g [fw=w], sum(x)",

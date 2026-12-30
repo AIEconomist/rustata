@@ -57,7 +57,22 @@ const LAGS: [(&str, &str); 31] = [
     ("summarize i.L.nosuch", "N"),
 ];
 
-const MARKS: [(&str, &str); 20] = [
+const MARKS: [(&str, &str); 35] = [
+    ("summarize L.(x o.y)", "mean"),
+    ("summarize L.(o.x o.y)", "mean"),
+    ("summarize L(1/2).(x o.y)", "mean"),
+    ("summarize D.(o.x y)", "mean"),
+    ("summarize c.L.(x o.y)", "mean"),
+    ("summarize o1.(g h)", "mean"),
+    ("summarize ib9o2.g", "mean"),
+    ("summarize ib9o2.g if g < 3", "mean"),
+    ("summarize ib9o2.g y", "mean"),
+    ("summarize ib3o9.g if g < 3", "mean"),
+    ("summarize ib3o2.g 1.g if g < 3", "mean"),
+    ("summarize i.g ib9o2.g", "mean"),
+    ("summarize io2.g ib9.g", "mean"),
+    ("summarize ib9.g#i.g", "mean"),
+    ("summarize 2.g#ib9.g", "mean"),
     ("summarize o.(x y)", "mean"),
     ("summarize O.(x y)", "mean"),
     ("summarize c.o.(x y)", "mean"),
@@ -80,7 +95,13 @@ const MARKS: [(&str, &str); 20] = [
     ("summarize 1.g x ib2.g", "mean"),
 ];
 
-const RANGES: [(&str, &str); 9] = [
+const RANGES: [(&str, &str); 15] = [
+    ("correlate x y, NOF", "rho"),
+    ("correlate x y, noformat", "rho"),
+    ("correlate x y, nowrap c", "cov_12"),
+    ("correlate x y, covariance covariance", "rho"),
+    ("correlate x y, covariance(1)", "rho"),
+    ("correlate x y, nosuch", "rho"),
     ("correlate x - z", "rho"),
     ("correlate x- z", "rho"),
     ("correlate y x - z", "rho"),

@@ -151,21 +151,25 @@ fn exec_correlate(session: &mut StataSession, rest: &str) -> Result<(), SessionE
     use crate::runtime::expr::{eval_expr, parse_expr};
 
     let (main, opts_raw) = split_options(rest);
-    let mut covariance = false;
+    let mut given = std::collections::HashSet::new();
     for opt in parse_options(opts_raw)? {
-        let name = opt.name.to_ascii_lowercase();
-        if opt_matches(&name, "noformat", 3) || opt_matches(&name, "wrap", 1) {
-            continue;
+        let name = opt.raw_name.as_str();
+        let bare = name.strip_prefix("no").unwrap_or(name);
+        let words = [
+            ("covariance", name),
+            ("means", name),
+            ("format", bare),
+            ("wrap", bare),
+        ];
+        let known = words.iter().find(|(full, name)| opt_matches(name, full, 1));
+        if opt.arg.is_some() || !known.is_some_and(|(full, _)| given.insert(*full)) {
+            return Err(SessionError::option_not_allowed(name));
         }
-        if opt_matches(&name, "covariance", 1) {
-            covariance = true;
-            continue;
-        }
-        return Err(SessionError::not_implemented(format!(
-            "correlate, {}",
-            opt.name
-        )));
     }
+    if given.contains("means") {
+        return Err(SessionError::not_implemented("correlate, means"));
+    }
+    let covariance = given.contains("covariance");
     let (main_no_wt, weight_spec) = extract_weight_clause(main)?;
     if let Some(ref wt) = weight_spec
         && !matches!(wt.kind, WeightKind::Analytic | WeightKind::Frequency)
@@ -1226,10 +1230,10 @@ fn add_totals(cells: &mut [Vec<CellSums>], add: impl Fn(&mut CellSums, &CellSums
     }
 }
 
-/// `format` in `width` columns. Stata 19.5 shows numbers this way in a table of `tabulate,
-/// summarize()`: `%20.0g` becomes `%9.0g`, `%12.2f` becomes `%9.2f`, a format like `%9.2e` is not
-/// used, and a date format stays.
-fn table_format(format: &str, width: usize) -> DisplayFormat {
+/// `format` in `width` columns. Stata 19.5 shows numbers this way in a table of `summarize` or
+/// `tabulate, summarize()`: `%20.0g` becomes `%9.0g`, `%12.2f` and `%12,2f` become `%9.2f`, a
+/// format like `%9.2e` is not used, and a date format stays.
+pub(crate) fn table_format(format: &str, width: usize) -> DisplayFormat {
     let general = |decimals| format!("%{width}.{decimals}g");
     let plain = || parse_display_format(&general(0)).expect("a valid format");
     match parse_display_format(format) {
@@ -1237,14 +1241,13 @@ fn table_format(format: &str, width: usize) -> DisplayFormat {
             kind: kind @ (NumericKind::General | NumericKind::Fixed),
             decimals,
             comma,
-            euro_comma,
             ..
         }) => DisplayFormat::Numeric {
             kind,
             width,
             decimals,
             comma,
-            euro_comma,
+            euro_comma: false,
             left: false,
             zero_pad: false,
         },
@@ -1356,7 +1359,7 @@ fn summary_table(
         let (word, on) = name.strip_prefix("no").map_or((name, true), |w| (w, false));
         let known = |(full, least): &(&str, usize)| opt_matches(word, full, *least);
         match SUMMARIZE_OPTIONS.iter().position(known) {
-            Some(at) if opt.arg.is_none() && given[at] != Some(!on) => given[at] = Some(on),
+            Some(at) if opt.arg.is_none() && given[at].is_none() => given[at] = Some(on),
             _ => return Err(SessionError::option_not_allowed(name)),
         }
     }
@@ -1377,6 +1380,9 @@ fn summary_table(
     }
     if !summarized.chars().all(|c| c.is_alphanumeric() || c == '_') {
         return Err(SessionError::syntax(format!("{summarized} invalid name")));
+    }
+    if summarized == "_all" {
+        return Err(SessionError::runtime(111, "variable _all not found"));
     }
     let target = resolve_varlist(session.dataset(), &summarized, false)?;
 
@@ -1453,13 +1459,19 @@ fn summary_table(
         cell.squares += weight * (x - cell.mean).powi(2);
     }
     add_totals(&mut cells, |total, cell| {
-        total.squares += cell.squares + cell.weight * (cell.mean - total.mean).powi(2);
+        // An empty cell may be infinitely far from the mean.
+        if cell.rows > 0.0 {
+            total.squares += cell.squares + cell.weight * (cell.mean - total.mean).powi(2);
+        }
     });
 
     let chosen = given[..3].contains(&Some(true));
-    let shown: Vec<usize> = (0..CELL_STATS.len())
+    let mut shown: Vec<usize> = (0..CELL_STATS.len())
         .filter(|&stat| given[stat].unwrap_or(if stat == 3 { weight.is_some() } else { !chosen }))
         .collect();
+    if shown == [3] && given[3].is_none() {
+        shown.clear();
+    }
     let numbers = table_format(&summarized.display_format, 10);
     let whole = table_format(
         if across.is_some() {
@@ -1484,10 +1496,10 @@ fn summary_table(
         }
     };
     let name = title(summarized);
-    let lines = if shown.is_empty() {
-        Vec::new()
-    } else if !used.contains(&true) {
+    let lines = if !used.contains(&true) {
         vec!["no observations".to_owned()]
+    } else if shown.is_empty() {
+        Vec::new()
     } else if let Some(across) = &across {
         let wrap = given[6] == Some(true);
         summary_table_twoway(&name, &rows, across, &cells, &shown, wrap, text)
@@ -1675,7 +1687,7 @@ fn chained(mut left: Vec<Gaps<'_>>) -> Vec<Gaps<'_>> {
 }
 
 /// Whether an expression has `r(...)` in it, outside of quotes.
-fn reads_results(mut text: &str) -> bool {
+pub(crate) fn reads_results(mut text: &str) -> bool {
     while let Some(at) = text.find(['"', '(']) {
         let (before, rest) = text.split_at(at);
         if let Some(inside) = rest.strip_prefix('(') {
