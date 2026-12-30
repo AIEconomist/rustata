@@ -669,7 +669,7 @@ impl DesktopState {
             .first()
             .map(|file| file.folder().to_path_buf())
             .or_else(|| {
-                let dir = config.launch_dir.filter(|dir| dir.is_dir())?;
+                let dir = paths::plain(&config.launch_dir.filter(|dir| dir.is_dir())?);
                 // The system gives its real name, which differs when the home folder is a link.
                 let real = fs::canonicalize(&root).map_or(root.clone(), |real| paths::plain(&real));
                 let below = dir.strip_prefix(&root).or_else(|_| dir.strip_prefix(real));

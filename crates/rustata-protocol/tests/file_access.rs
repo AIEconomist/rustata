@@ -213,6 +213,25 @@ fn links_keep_their_names_and_saving_changes_the_file_behind_them() {
     assert_eq!(new["path"], "paper/new.do");
     assert!(desk.paper.join("new.do").is_file());
 
+    // A do-file that is also an open log has the lines written so far, whatever its link is called.
+    symlink(desk.home.join("log.do"), desk.home.join("other.do")).unwrap();
+    let logged = desk.eval(
+        "log using log.do, text replace\ndisplay \"display 800 + 88\"\ndo other.do\nlog close",
+    );
+    assert!(
+        logged["output"].as_str().unwrap().contains("888"),
+        "{logged}"
+    );
+
+    // Nobody waits for a named pipe that has no writer.
+    let pipe = desk.paper.join("pipe.do");
+    let made = std::process::Command::new("mkfifo").arg(&pipe).status();
+    assert!(made.unwrap().success());
+    for path in [text(&pipe), "paper/pipe.do".to_string()] {
+        let refused = desk.call("files.read_do", json!({ "path": path }));
+        assert_eq!(refused["error"]["data"]["rc"], 601, "{refused}");
+    }
+
     // Nothing is made at the end of a link that leads nowhere.
     let missing = desk.call("files.read_do", json!({ "path": "dangling.do" }));
     assert_eq!(missing["error"]["data"]["rc"], 601, "{missing}");

@@ -1135,6 +1135,9 @@ pub fn read_executable_source(session: &StataSession, path: &Path) -> Result<Vec
     } else {
         std::fs::canonicalize(path).ok()
     };
+    if let Some(real) = &real {
+        session.sync_log_at(real);
+    }
     let path = real.as_deref().unwrap_or(path);
     let working_directory = session.working_directory();
     // A `..` after a non-stable component is resolved VERBATIM (never lexically normalised):
