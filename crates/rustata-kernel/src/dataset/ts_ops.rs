@@ -1295,22 +1295,33 @@ fn expand_ts_source(
     dataset: &StataDataset,
     word: &str,
 ) -> Result<Option<(String, Vec<String>)>, SessionError> {
-    let Some((names, terms)) = expand_ts_varlist_token(dataset, word)? else {
-        return Ok(None);
+    let invalid = || SessionError::syntax(format!("{word} invalid name"));
+    // `L(1)(x)`, `(L.x)` and `L.(D.x)` name one variable, too.
+    let words = crate::estimation::postest::operator_words(word);
+    let [term] = &words[..] else {
+        return Err(invalid());
     };
-    let source = &word[last_top_level_dot_ts(word).map_or(0, |dot| dot + 1)..];
-    if word.contains(char::is_whitespace) || source.contains(['*', '?', '-']) {
-        return Err(SessionError::syntax(format!("{word} invalid name")));
+    let Some((names, terms)) = expand_ts_varlist_token(dataset, term)? else {
+        // `L().x` and `L(a).x`; a plain name is looked up later.
+        return if term.contains('(') {
+            Err(invalid())
+        } else {
+            Ok(None)
+        };
+    };
+    let source = &term[last_top_level_dot_ts(term).map_or(0, |dot| dot + 1)..];
+    let is_undotted = term != word && !word.contains('.') && !word.ends_with(')');
+    if is_undotted || word.contains(char::is_whitespace) || source.contains(['*', '?', '-']) {
+        return Err(invalid());
     }
-    if let [name] = &names[..] {
-        return Ok(Some((name.clone(), terms)));
-    }
-    let name = source.trim_matches(['(', ')']);
-    let at = resolve_ts_base_var_index(dataset, name)?;
+    let at = resolve_ts_base_var_index(dataset, source.trim_matches(['(', ')']))?;
     if !dataset.variables()[at].storage_type().is_numeric() {
         return Err(SessionError::runtime(109, "type mismatch"));
     }
-    Err(SessionError::runtime(103, "too many variables specified"))
+    match &names[..] {
+        [name] => Ok(Some((name.clone(), terms))),
+        _ => Err(SessionError::runtime(103, "too many variables specified")),
+    }
 }
 
 /// Rewrite TS-operated source variables in `collapse (stat) [target=]tsvar ...` (black-box Stata
@@ -1390,6 +1401,11 @@ pub(crate) fn rewrite_ts_collapse(
             any_rewritten = true;
             let mut pairs = Vec::with_capacity(expanded.len());
             for item in &expanded {
+                let name = item.rsplit('.').next().unwrap_or(item);
+                let variable = dataset.variable(name);
+                if variable.is_some_and(|v| !v.storage_type().is_numeric()) {
+                    return Err(SessionError::runtime(109, "type mismatch"));
+                }
                 if item.contains('.') {
                     let target = item.replace('.', "");
                     pairs.push(format!("{target}={item}"));

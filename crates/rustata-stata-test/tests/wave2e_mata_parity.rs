@@ -27937,3 +27937,145 @@ end
     let name = "rename_long_names_parity";
     run(&m19_case(name, setup, m21_cases("long", calls)));
 }
+
+/// `df()` of `testparm` and `test`: limits, extreme degrees of freedom, texts in quotes, and the
+/// first number that is wrong.
+#[test]
+fn test_df_option_limits_parity() {
+    let _guard = engine_lock();
+    let setup = r##"
+quietly {
+    clear
+    set obs 60
+    generate double x = mod(_n * 37, 101) / 20
+    generate double w = mod(_n * 53, 97) / 20
+    generate double y = x / 9 + mod(_n * 29, 31) / 8
+    regress y x w
+}
+program define dfs
+    quietly count if 0
+    capture `0'
+    c_local out "`=_rc' `: display %9.6f r(p)' `: display %9.0g r(df_r)' `: display %9.5f r(F)'"
+end
+"##;
+    let calls = r##"
+testparm x, df(5e-324) ; testparm x, df(1e-308) ; testparm x, df(1e-10) ; testparm x, df(1e-9) ; testparm x, df(0.01) ; testparm x w, df(1e10) ; testparm x w, df(1e16) ; testparm x w, df(1e18) ; testparm x, df(8.9e307) ; testparm x, df(9e307) ; testparm x, df(1e308) ; testparm x, df(1d1) ; testparm x, df(1.0X+003)
+test x, df(5e-324) ; test x, df(1e-308) ; test x, df(1e-10) ; test x w, df(1e18) ; test x, df(8.9e307) ; test x, df(9e307) ; test x = w, df(1D1) ; test x, df(5) df(6) ; test x, DF(5) ; test nope, df(x) ; test x, df(x) foo ; test x, df(1e-400)
+testparm x, df("") ; testparm x, df() ; testparm x, df( ) ; testparm x, df(`"5"') ; testparm x, df(`" 5 "') ; testparm x, df(" ") ; testparm x, df("5" "6") ; testparm x, df("1" "0") ; testparm x, df("5 "6") ; testparm x, df(5"") ; testparm x, df(""5) ; testparm x, df(5") ; testparm x, df("x")
+test x, df("") ; test x, df(`"5"') ; test x, df("5") ; test x, df(" ") ; test x, df("5" "6") ; test x, df("5 "6") ; test x, df(`"0"') ; test x, df(1/1) ; test x, df(1/3)
+testparm x, df(1 .) ; testparm x, df(1 -1) ; testparm x, df(5 0) ; testparm x, df(1 2 .) ; testparm x, df(1 2 x) ; testparm x, df(1/3 .) ; testparm x, df(1 0/2) ; testparm x, df(1 x) ; testparm x, df(-1e400) ; testparm x, df(1 .a 2) ; testparm nope, df(x) ; testparm , df(x) ; test x, df(1 .) ; test x, df(5 0) ; test x, df(1 x)
+"##;
+    let name = "test_df_option_limits_parity";
+    run(&m19_case(name, setup, m21_cases("dfs", calls)));
+}
+
+/// `confirm` with every kind of word in front, and what counts as a file, format, frame or name.
+#[test]
+fn confirm_kinds_and_qualifiers_parity() {
+    let _guard = engine_lock();
+    let setup = r##"
+quietly {
+    clear
+    set obs 3
+    generate double x = _n
+    generate str3 s = "a"
+    generate byte xy = 1
+    frame create other
+    file open made using "made.txt", write replace
+    file write made "a" _n
+    file close made
+    capture mkdir folder
+}
+scalar plain = 1
+program define conf
+    capture confirm `0'
+    c_local out "`=_rc'"
+end
+"##;
+    let calls = r##"
+numeric file made.txt ; string file made.txt ; foo file none.txt ; numeric file a b ; numeric file ; new file made.txt ; new file none.txt ; new file nodir/a.txt ; new file ; file ; file "" ; file made.txt ; file none.txt ; file "made.txt" ; file a b ; file a,b ; f made.txt ; fi made.txt ; fil made.txt ; files made.txt ; FILE made.txt
+file folder ; file folder/ ; new file folder ; new file folder/ ; file made.txt/ ; new file made.txt/ ; file . ; file nodir/. ; file folder/.
+name a b ; name a ; name ; name a 1b c ; name "a" ; names a b ; new name a ; numeric name a ; name _all ; name if ; na a
+existence "" ; existence ; existence a b ; existence , ; e "" ; ex a ; exist "a b" ; existenc x ; new existence a ; exists a
+str format %9s ; string format %9s ; stri format %9s ; st format %9s ; str format %9.0g ; numeric format %9.2f ; numeric format %9s ; date format %td ; date format %9.0g ; new format %9s ; foo format ; format %9.0g ; format %-9s ; format "%9s" ; format 9.0g ; format %9.0g x ; format ; fo %9s ; for %tdCCYY ; format %tc ; format %q
+frame other ; frame default ; frame nope ; new frame other ; new frame fresh ; frame ; frame a b ; frame 1a ; frame "other" ; numeric frame other ; numeric frame a b ; fram other ; new frame 1a
+new scalar plain ; numeric scalar plain ; scalar plain ; foo matrix M ; numeric matrix M ; integer number 5 ; numeric number 5 ; new number ; foo number
+variable x ; variable x* ; variable x-xy ; variable nope* ; variable x nope ; variable 5 ; variable 1a ; variable %9s ; variable "x" ; variable made.txt ; variable 5.5 ; variable L.x ; variable x#s ; variable _all ; variable ; foo variable x ; foo variable nope ; foo variable ; numeric variable s ; string variable s ; str3 variable s ; double variable x ; float variable x ; new variable x ; new variable fresh ; v x ; vars x ; numeric variable x s
+date variable , ; date variable, exact ; date variable ; numeric variable , ; variable , ; variable . ; variable .a ; variable x .5 ; foo variable _all ; numeric variable _all ; foo variable .x ; new variable ,
+foo ; foo x ; 5 ; x
+"##;
+    let name = "confirm_kinds_and_qualifiers_parity";
+    run(&m19_case(name, setup, m21_cases("conf", calls)));
+}
+
+/// Operators in front of names in parentheses, wildcards and strings, in `testparm` and in
+/// `collapse new=`.
+#[test]
+fn operator_groups_and_strings_parity() {
+    let _guard = engine_lock();
+    let setup = r##"
+quietly {
+    generate str1 s = "a"
+    regress y x z L.x L.z L2.x L2.z i.g i.g#c.L.x
+    estimates store lags
+}
+program define codes
+    gettoken word : 0
+    quietly count if 0
+    if "`word'" == "testparm" {
+        quietly estimates restore lags
+        capture `0'
+        c_local out "`=_rc' `r(df)' `: display %9.5f r(F)'"
+        exit
+    }
+    preserve
+    capture collapse `0'
+    local rc = _rc
+    unab names : _all
+    local first : word 1 of `names'
+    capture local value : display %9.5f `first'[1]
+    c_local out "`rc' `=_N' `names' `value'"
+    restore
+end
+"##;
+    let calls = r##"
+testparm L( x z ) ; testparm L( x ) z ; testparm L(*) ; testparm L(*x) ; testparm L(~x) ; testparm L(?) ; testparm L(_all) ; testparm c.L(x) ; testparm c.L( x z ) ; testparm cL(x) ; testparm iL(g) z ; testparm o.L(x) ; testparm c(x) ; testparm i(g) ; testparm L((x z)) ; testparm L(x)z ; testparm L(x)(z) ; testparm L(x)L(z)
+testparm i.g#c.L(x) ; testparm c.L(x)#i.g ; testparm i.g#cL(x) ; testparm i.g##c.L(x) ; testparm L.(L.x) ; testparm L.(L.x z) ; testparm L(L(x)) ; testparm L(L(x) z) ; testparm L(1/2).(x z) ; testparm L(1)(x z) ; testparm (L.x z) ; testparm ((L(x))) ; testparm L.s ; testparm L(s) ; testparm L(x s) ; testparm L(1)L(x) ; testparm L)x( z
+(first) q=L(0).s ; (first) q=L0.s ; (first) q=L.s ; (last) q=L(1).s ; (first) q=F.s ; (first) q=s ; (count) q=L0.s ; (first) L0.s ; q=L(0).x ; q=L0.x
+q=L(1)x ; q=L(1/2)x ; q=L(1/1)x ; q=L(1 2).x ; q=L.( x ) ; q=L.(L.x) ; q=L(1)(x) ; q=L(1/2)(x) ; q=L(1)(x z) ; q=L.(D.x) ; q=L.(D.x z) ; q=(L.x) ; q=L().x ; q=L(a).x ; q=L(1/2).(D.x)
+"##;
+    let name = "operator_groups_and_strings_parity";
+    let setup = format!("{TS_LISTS_SETUP}{setup}");
+    run(&m19_case(name, &setup, m21_cases("codes", calls)));
+}
+
+/// `rename` patterns that Stata refuses, abbreviations of the new name, and patterns that take a
+/// part of a number.
+#[test]
+fn rename_refusals_and_number_parts_parity() {
+    let _guard = engine_lock();
+    let setup = r##"
+program define names
+    gettoken list 0 : 0, parse("&")
+    gettoken and 0 : 0, parse("&")
+    clear
+    quietly set obs 1
+    foreach v of local list {
+        quietly generate `v' = 1
+    }
+    capture rename `0'
+    local rc = _rc
+    unab names : _all
+    c_local out "`rc' `names'"
+end
+"##;
+    let calls = r##"
+alpha beta & al alpha ; alpha beta & alpha alpha ; alpha beta & (al) (alpha) ; alpha beta & al = ; alpha beta & al ALPHA ; alpha beta & al alpha, dryrun ; longname & longn longname ; alpha & _all b ; alpha beta & _all b ; alpha & _all alpha ; alpha & _all =b ; alpha & (_all) (b)
+alpha a1 & 1z q ; alpha a1 & (1z) (q) ; alpha a1 & (alpha 1z) (q r) ; alpha a1 & 1z, upper ; alpha a1 & 1* q* ; alpha a1 & nope q
+alpha a1 & a** b* ; alpha a1 & a** b** ; alpha a1 & ** b* ; alpha a1 & a*** b* ; alpha a1 & a* b** ; alpha a1 & a?? b?? ; alpha a1 & *? b*? ; alpha a1 & a*? b*? ; alpha a1 & a#* b#* ; a12 & a**# b*#
+w_2001 w_2002 & *_20# A*B# ; w_2001 w_2002 & w_20#* A#B* ; x10 x20 & x1#* A#B* ; x10 x20 & *1# A*B# ; ab1234 & ab*#* A*B#C* ; ab1234 & ab*# A*B# ; x10 ab7 & *# A*B# ; x10y & *#y A*B# ; x120y & x*#0y A*B# ; a100 & a#0 A# ; x1a22 & x#a# A#B# ; x1a22 & *#a*# A*B#C*D# ; inc2010usd & inc#* A#B* ; inc2010usd & *#usd A*B#
+inc_2010_usd exp_2011_usd & *(####)_* A*B(####)C* ; pop1990m & *(####) A*B(####) ; pop1990m & pop(####)m A(####) ; inc_2010_usd exp_2011_usd & *_20#_* A*B#C* ; inc_2010_usd exp_2011_usd & *_201#_* A*B#C* ; sales_2010_01 sales_2011_12 & sales_20#_# A#B# ; sales_2010_01 sales_2011_12 & *_20#_# A*B#C# ; wave1_q1 wave2_q12 & w*#* A*B#C* ; wave1_q1 wave2_q12 & wave#_q1* A#B* ; x1_2001 x12_2002 & x#_20# A#B# ; v1 v10 v2 & v1* A*
+"##;
+    let name = "rename_refusals_and_number_parts_parity";
+    run(&m19_case(name, setup, m21_cases("names", calls)));
+}

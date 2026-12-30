@@ -6126,7 +6126,7 @@ impl MataHost for StataSession {
 
 /// Validate a Stata string display format (`%Ns`, `%-Ns`, `%~Ns`, width `1..=2045`; black-box
 /// Stata 19.5 rejects uppercase `%NS`, `%0s`, `%2046s`, and leading/trailing spaces).
-fn is_valid_string_display_format(fmt: &str) -> bool {
+pub(crate) fn is_valid_string_display_format(fmt: &str) -> bool {
     let Some(rest) = fmt.strip_prefix('%') else {
         return false;
     };
@@ -6146,7 +6146,7 @@ fn is_valid_string_display_format(fmt: &str) -> bool {
 
 /// Validate a Stata numeric display format (`%w.d[gfe][c]`, `%t*`, `%d*`, `%21x`, `%16H`/`%16L`,
 /// `%8H`/`%8L`, `%tb<cal>`; rejects string formats, `%w.dec`, and `decimals >= width`).
-fn is_valid_numeric_display_format(fmt: &str) -> bool {
+pub(crate) fn is_valid_numeric_display_format(fmt: &str) -> bool {
     use crate::runtime::expr_ext::{DisplayFormat, NumericKind, parse_display_format};
     match parse_display_format(fmt) {
         Some(DisplayFormat::Numeric {

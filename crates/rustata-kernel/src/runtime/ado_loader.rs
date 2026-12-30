@@ -7254,6 +7254,72 @@ pub(crate) fn ascending_numlist(spec: &str) -> Result<Vec<f64>, SessionError> {
     Ok(text.split(' ').filter_map(|n| n.parse().ok()).collect())
 }
 
+/// The number of an option that takes a `numlist` of one number above 0, `None` for an empty one.
+///
+/// Black-box Stata 19.5: the numbers are checked one by one. A missing or too large one is r(127),
+/// one of 0 or less r(125), any other text r(121) and what follows the second number r(123). Texts
+/// in quotes are pieces of the list (`"1" "0"`), but not behind a word (`5""` is r(121)); a single
+/// `""` is an empty list.
+pub(crate) fn positive_number_option(arg: &str) -> Result<Option<f64>, SessionError> {
+    use crate::dataset::{MAX_STATA_DOUBLE, StataNum};
+    use crate::runtime::control_flow::{
+        NUMLIST_MAX_ELEMENTS, NumlistEvent, NumlistItem, visit_numlist_events,
+    };
+    if strip_enclosing_quotes(arg.trim()).is_empty() {
+        return Ok(None);
+    }
+    let mut list = String::new();
+    let mut rest = arg.trim();
+    while !rest.is_empty() {
+        let quoted = rest.starts_with('"') || rest.starts_with("`\"");
+        let len = if quoted {
+            closed_string_end(rest.as_bytes(), 0)
+        } else {
+            let len = rest.find(char::is_whitespace).unwrap_or(rest.len());
+            let quotes = rest[..len].matches('"').count();
+            quotes.is_multiple_of(2).then_some(len)
+        };
+        let len = len.ok_or_else(|| SessionError::syntax("too few quotes"))?;
+        let (piece, after) = rest.split_at(len);
+        for word in strip_enclosing_quotes(piece).split_whitespace() {
+            // Spellings a number list does not know: `1d3`, `1.0X+003`, `1e400`.
+            match crate::runtime::expr_ext::stata_number(word.as_bytes()) {
+                Some(StataNum::Finite(number)) => list.push_str(&format!("{number:e}")),
+                Some(StataNum::Missing(_)) if word.starts_with('-') => list.push_str("-1"),
+                Some(StataNum::Missing(_)) => list.push('.'),
+                None => list.push_str(word),
+            }
+            list.push(' ');
+        }
+        rest = after.trim_start();
+    }
+    let error = |rc| SessionError::runtime(rc, format!("invalid number `{arg}`"));
+    let mut numbers = Vec::new();
+    visit_numlist_events(&list, NUMLIST_MAX_ELEMENTS, &mut |event| {
+        let (number, is_element) = match event {
+            NumlistEvent::CheckStart(value) | NumlistEvent::CheckEndpoint { value, .. } => {
+                (NumlistItem::Num(value), false)
+            }
+            NumlistEvent::EmitRangeItem(item) | NumlistEvent::Emit(item) => (item, true),
+        };
+        match number {
+            _ if numbers.len() > 1 => return Err(error(123)),
+            NumlistItem::Num(value) if value <= 0.0 => return Err(error(125)),
+            NumlistItem::Num(value) if value <= MAX_STATA_DOUBLE => {
+                numbers.extend(is_element.then_some(value));
+            }
+            _ => return Err(error(127)),
+        }
+        Ok(())
+    })
+    .map_err(|wrong| if numbers.len() > 1 { error(123) } else { wrong })?;
+    match numbers[..] {
+        [number] => Ok(Some(number)),
+        [] => Err(error(122)),
+        _ => Err(error(123)),
+    }
+}
+
 /// The numbers of the list `spec` with a blank between them, if they obey `opts`.
 fn checked_numlist(spec: &str, opts: &NumlistOptions) -> Result<String, SessionError> {
     use crate::runtime::control_flow::{
@@ -12573,6 +12639,90 @@ fn is_confirmed_number(text: &str, integer: bool) -> bool {
     has_digit && crate::runtime::expr_ext::stata_number(text.as_bytes()).is_some()
 }
 
+/// What `confirm` looks for. Black-box Stata 19.5: the words are in small letters, `f` to `file` is
+/// a file and `fo` to `format` a format; `frame`, `name` and `names` have no short form.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ConfirmKind {
+    Existence,
+    File,
+    Format,
+    Frame,
+    Matrix,
+    Name,
+    Number,
+    Scalar,
+    Variable,
+}
+
+impl ConfirmKind {
+    fn of(word: &str) -> Option<Self> {
+        let is = |full: &str, least: usize| word.len() >= least && full.starts_with(word);
+        [
+            (Self::Existence, "existence", 1),
+            (Self::File, "file", 1),
+            (Self::Format, "format", 2),
+            (Self::Frame, "frame", 5),
+            (Self::Matrix, "matrix", 3),
+            (Self::Name, "names", 4),
+            (Self::Number, "number", 1),
+            (Self::Scalar, "scalar", 3),
+            (Self::Variable, "variable", 1),
+        ]
+        .into_iter()
+        .find_map(|(kind, full, least)| is(full, least).then_some(kind))
+    }
+}
+
+/// The first word of `text` and the text behind it, both without blanks around them.
+fn first_word(text: &str) -> (&str, &str) {
+    let text = text.trim();
+    let (word, after) = text.split_at(text.find(char::is_whitespace).unwrap_or(text.len()));
+    (word, after.trim_start())
+}
+
+/// The file name `text` stands for, in quotes or as one word. Black-box Stata 19.5: anything
+/// behind it, a quote or a parenthesis inside a word are r(7).
+fn confirmed_file_name(text: &str) -> Option<&str> {
+    if text.starts_with('"') || text.starts_with("`\"") {
+        let name = strip_enclosing_quotes(text);
+        return (name.len() < text.len()).then_some(name);
+    }
+    let is_word = !text.contains(|c: char| c.is_whitespace() || "\"',()=".contains(c));
+    is_word.then_some(text)
+}
+
+/// `confirm [new] file`. Black-box Stata 19.5: a folder counts as a file, except for the bare `.`;
+/// a name with a `/` at its end is a folder; and a new file needs a folder to go into.
+fn confirm_file(session: &StataSession, raw: &str, new: bool) -> Result<(), SessionError> {
+    let working = session.working_directory();
+    let builtin = canonical_virtual_builtin_path(working, Path::new(raw));
+    let (exists, has_folder) = if let Some(path) = builtin {
+        (builtin_color_style_bytes_for_path(&path).is_some(), false)
+    } else {
+        let path = session.resolve_read_path(raw)?;
+        let is_folder = session.fs_is_dir(&path);
+        let must_be_folder = raw.ends_with('/') || raw.ends_with("/.") || raw == ".";
+        let folder = path.parent().filter(|_| !session.is_virtual_fs());
+        (
+            raw != "." && (is_folder || !must_be_folder && session.fs_exists(&path)),
+            !must_be_folder && folder.is_none_or(|folder| session.fs_is_dir(folder)),
+        )
+    };
+    match (new, exists) {
+        (false, true) => Ok(()),
+        (false, false) => Err(SessionError::runtime(601, format!("file {raw} not found"))),
+        (true, true) => Err(SessionError::runtime(
+            602,
+            format!("file {raw} already exists"),
+        )),
+        (true, false) if has_folder => Ok(()),
+        (true, false) => Err(SessionError::runtime(
+            603,
+            format!("file {raw} could not be opened"),
+        )),
+    }
+}
+
 /// Execute `confirm ...` (variable / number / matrix / scalar / file / names / existence).
 pub fn exec_confirm(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     // Split off `, <opts>` only when the subcommand is `[type] variable` (handling both
@@ -12584,16 +12734,14 @@ pub fn exec_confirm(session: &mut StataSession, rest: &str) -> Result<(), Sessio
     };
     let head_words: Vec<&str> = head_for_var.split_whitespace().collect();
     if let Some(&h0) = head_words.first() {
-        let maybe_q = parse_confirm_var_qualifier(h0);
-        let (var_q, var_sub_idx) = match &maybe_q {
-            Ok(Some(q)) if head_words.get(1).is_some_and(|w| is_variable_word(w)) => {
-                (Some(q.clone()), 1usize)
-            }
-            Err(_) if head_words.get(1).is_some_and(|w| is_variable_word(w)) => {
-                maybe_q?;
-                unreachable!()
-            }
-            _ => (None, 0usize),
+        // A word that is no kind of variable is refused behind the errors of the list.
+        let has_qualifier =
+            ConfirmKind::of(h0).is_none() && head_words.get(1).is_some_and(|w| is_variable_word(w));
+        let (var_q, var_sub_idx) = if has_qualifier {
+            let known = parse_confirm_var_qualifier(h0).ok().flatten();
+            (Some(known.unwrap_or_default()), 1usize)
+        } else {
+            (None, 0usize)
         };
         if head_words
             .get(var_sub_idx)
@@ -12622,10 +12770,13 @@ pub fn exec_confirm(session: &mut StataSession, rest: &str) -> Result<(), Sessio
             }
             let var_args = &head_words[var_sub_idx + 1..];
             if var_args.is_empty() {
-                if has_comma {
-                    return Ok(());
-                }
-                return Err(SessionError::runtime(7, "varlist required"));
+                return match (&var_q, has_comma) {
+                    (_, false) => Err(SessionError::runtime(7, "varlist required")),
+                    (Some(q), _) if q.is_empty() => {
+                        Err(SessionError::syntax(format!("confirm {h0} variable")))
+                    }
+                    _ => Ok(()),
+                };
             }
             if var_q.as_deref() == Some("new") {
                 for name in var_args {
@@ -12641,7 +12792,6 @@ pub fn exec_confirm(session: &mut StataSession, rest: &str) -> Result<(), Sessio
                 }
                 return Ok(());
             }
-            let arg_text = var_args.join(" ");
             let vars: Vec<String> = if exact {
                 // Black-box Stata 19.5:
                 // Pass 1 (left-to-right): invalid identifier syntax (`123`) is r(198) while
@@ -12671,9 +12821,36 @@ pub fn exec_confirm(session: &mut StataSession, rest: &str) -> Result<(), Sessio
                 }
                 out
             } else {
-                expand_varlist(session, &arg_text, VarlistRules::default())?
+                // Black-box Stata 19.5: the first word that is wrong counts.
+                let mut vars = Vec::new();
+                for name in var_args {
+                    let is_part = |c: char| c.is_alphanumeric() || "_*?~-".contains(c);
+                    let starts = name.starts_with(|c: char| is_part(c) && !c.is_ascii_digit());
+                    if let Some(at) = name.find(|c| !is_part(c)).or((!starts).then_some(0)) {
+                        let is_factor = at > 0 && name[at..].starts_with(['.', '#', ')', '[']);
+                        let rc = if is_factor { 101 } else { 198 };
+                        return Err(SessionError::runtime(rc, format!("{name} invalid name")));
+                    }
+                    if *name == "_all" {
+                        let rc = if var_q.as_deref() == Some("") {
+                            198
+                        } else {
+                            111
+                        };
+                        return Err(SessionError::runtime(rc, "variable _all not found"));
+                    }
+                    vars.extend(expand_varlist(session, name, VarlistRules::default())?);
+                }
+                // A pattern or a range is no name, also when it finds some.
+                if let Some(name) = var_args.iter().find(|a| a.contains(['*', '?', '~', '-'])) {
+                    return Err(SessionError::runtime(198, format!("{name} invalid name")));
+                }
+                vars
             };
             if let Some(q) = var_q {
+                if q.is_empty() {
+                    return Err(SessionError::syntax(format!("confirm {h0} variable")));
+                }
                 for var in &vars {
                     let ty = session
                         .dataset()
@@ -12707,167 +12884,106 @@ pub fn exec_confirm(session: &mut StataSession, rest: &str) -> Result<(), Sessio
         }
     }
 
-    let words: Vec<&str> = rest.split_whitespace().collect();
-    let Some(&first) = words.first() else {
-        return Err(SessionError::syntax("confirm: subcommand required"));
+    let (first, after) = first_word(rest);
+    let (qualifier, kind, list) = if let Some(kind) = ConfirmKind::of(first) {
+        (None, kind, after)
+    } else {
+        let (second, after) = first_word(after);
+        let kind = ConfirmKind::of(second)
+            .ok_or_else(|| SessionError::syntax(format!("confirm {first}: invalid subcommand")))?;
+        (Some(first), kind, after)
     };
-    // Black-box Stata 19.5: the words are in small letters.
-    let mut idx = 1usize;
-    let mut qualifier: Option<&str> = None;
-    let mut sub = first;
-    if matches!(first, "new" | "numeric" | "string" | "integer" | "date") {
-        qualifier = Some(first);
-        sub = words.get(1).copied().unwrap_or_default();
-        idx = 2;
-    }
-    let args: Vec<&str> = words[idx.min(words.len())..].to_vec();
-    let arg_text = args.join(" ");
-    let is_number = !sub.is_empty() && "number".starts_with(sub);
-    if is_number && matches!(qualifier, None | Some("integer")) {
-        if !is_confirmed_number(&arg_text, qualifier.is_some()) {
-            return Err(SessionError::runtime(
-                7,
-                format!("'{arg_text}' found where number expected"),
-            ));
-        }
-        return Ok(());
-    }
-    match sub {
-        "mat" | "matr" | "matri" | "matrix" if qualifier.is_none() => {
-            confirm_stored(session, &arg_text, true)
-        }
-        "sca" | "scal" | "scala" | "scalar" if qualifier.is_none() => {
-            confirm_stored(session, &arg_text, false)
-        }
-        "file" => {
-            // The name with its blanks.
-            let typed = words[..idx].iter().fold(rest, |rest, word| {
-                let rest = rest.trim_start();
-                rest.strip_prefix(word).unwrap_or(rest)
-            });
-            let raw = strip_enclosing_quotes(typed.trim());
-            if let Some(vpath) =
-                canonical_virtual_builtin_path(session.working_directory(), Path::new(raw))
-            {
-                let exists = is_virtual_builtin_root(&vpath)
-                    || is_virtual_builtin_style_dir(&vpath)
-                    || builtin_color_style_bytes_for_path(&vpath).is_some();
-                if qualifier == Some("new") {
-                    if exists {
-                        return Err(SessionError::runtime(
-                            602,
-                            format!("file {raw} already exists"),
-                        ));
-                    }
-                    return Err(SessionError::runtime(
-                        603,
-                        format!("file {raw} could not be opened"),
-                    ));
-                }
-                if builtin_color_style_bytes_for_path(&vpath).is_none() {
-                    return Err(SessionError::runtime(601, format!("file {raw} not found")));
-                }
-                return Ok(());
+    let not_allowed = || SessionError::syntax(format!("confirm {}", rest.trim()));
+    match (kind, qualifier) {
+        (ConfirmKind::Number, _) if list.is_empty() => Err(SessionError::runtime(
+            7,
+            "nothing found where number expected",
+        )),
+        (ConfirmKind::Number, None | Some("integer")) => {
+            if is_confirmed_number(list, qualifier.is_some()) {
+                Ok(())
+            } else {
+                Err(SessionError::runtime(
+                    7,
+                    format!("'{list}' found where number expected"),
+                ))
             }
-            let path = session.resolve_read_path(raw)?;
-            if qualifier == Some("new") {
-                if session.fs_exists(&path) {
-                    return Err(SessionError::runtime(
-                        602,
-                        format!("file {raw} already exists"),
-                    ));
-                }
-                // A new file needs a folder to go into.
-                let folder = path.parent().filter(|_| !session.is_virtual_fs());
-                if folder.is_some_and(|folder| !session.fs_is_dir(folder)) {
-                    return Err(SessionError::runtime(
-                        603,
-                        format!("file {raw} could not be opened"),
-                    ));
-                }
-                return Ok(());
-            }
-            if !session.fs_is_file(&path) {
-                return Err(SessionError::runtime(601, format!("file {raw} not found")));
-            }
-            Ok(())
         }
-        "name" | "names" => {
-            if args.is_empty() || (sub == "name" && args.len() != 1) {
-                return Err(SessionError::runtime(7, format!("{arg_text} invalid name")));
-            }
-            for name in &args {
+        (ConfirmKind::Matrix, None) => confirm_stored(session, list, true),
+        (ConfirmKind::Scalar, None) => confirm_stored(session, list, false),
+        (ConfirmKind::Name | ConfirmKind::Existence, None) if list.is_empty() => Err(
+            SessionError::runtime(6, "nothing found where something expected"),
+        ),
+        (ConfirmKind::Existence, None) => Ok(()),
+        (ConfirmKind::Name, None) => {
+            for name in list.split_whitespace() {
                 if !crate::commands::is_confirmed_name(name) {
                     return Err(SessionError::runtime(7, format!("{name} invalid name")));
                 }
             }
             Ok(())
         }
-        "frame" => {
-            if args.len() != 1 {
+        (ConfirmKind::File, _) => {
+            let name = confirmed_file_name(list);
+            let bad_name = || SessionError::runtime(7, format!("{list} invalid file name"));
+            match (name, qualifier) {
+                (Some(""), _) => Err(bad_name()),
+                (_, Some(word)) if word != "new" => Err(not_allowed()),
+                (Some(name), _) => confirm_file(session, name, qualifier.is_some()),
+                (None, _) => Err(bad_name()),
+            }
+        }
+        (ConfirmKind::Format, _) => {
+            use crate::mata_host::{
+                is_valid_numeric_display_format as is_numeric,
+                is_valid_string_display_format as is_string,
+            };
+            let ok = match qualifier {
+                None => is_numeric(list) || is_string(list),
+                Some("numeric") => is_numeric(list),
+                Some("str" | "stri" | "strin" | "string") => is_string(list),
+                Some("date") => {
+                    let body = list.strip_prefix('%').unwrap_or_default();
+                    is_numeric(list) && body.trim_start_matches('-').starts_with(['t', 'd'])
+                }
+                Some(_) => return Err(not_allowed()),
+            };
+            if ok && !list.contains(char::is_whitespace) {
+                Ok(())
+            } else {
+                Err(SessionError::runtime(
+                    7,
+                    format!("invalid %format `{list}`"),
+                ))
+            }
+        }
+        (ConfirmKind::Frame, _) => {
+            // One word of letters, digits and dots; a text in quotes is no name.
+            let is_word = |c: char| c.is_alphanumeric() || matches!(c, '_' | '.');
+            let is_known = matches!(qualifier, None | Some("new"));
+            let is_one = list.starts_with('"') || list.chars().all(is_word);
+            if list.is_empty() || is_known && !is_one {
                 return Err(SessionError::runtime(
                     7,
-                    format!("{arg_text} invalid frame name"),
+                    format!("'{list}' found where frame name expected"),
                 ));
             }
-            let name = args[0];
-            if qualifier == Some("new") {
-                if !is_valid_stata_name(name) || name.len() > 32 {
-                    return Err(SessionError::runtime(198, format!("{name} invalid name")));
-                }
-                if session.frame_exists(name) {
-                    return Err(SessionError::runtime(
-                        110,
-                        format!("frame {name} already defined"),
-                    ));
-                }
-                return Ok(());
+            if !is_known || !crate::commands::is_valid_stata_name_syntax(list) {
+                return Err(not_allowed());
             }
-            if !session.frame_exists(name) {
-                return Err(SessionError::runtime(
+            match (session.frame_exists(list), qualifier.is_some()) {
+                (true, true) => Err(SessionError::runtime(
+                    110,
+                    format!("frame {list} already defined"),
+                )),
+                (false, false) => Err(SessionError::runtime(
                     111,
-                    format!("frame {name} not found"),
-                ));
+                    format!("frame {list} not found"),
+                )),
+                _ => Ok(()),
             }
-            Ok(())
         }
-        "f" | "fo" | "for" | "form" | "forma" | "format" => {
-            let fmt = strip_enclosing_quotes(arg_text.trim()).trim();
-            if fmt.is_empty() || !fmt.starts_with('%') {
-                return Err(SessionError::runtime(7, format!("invalid %format `{fmt}`")));
-            }
-            let body = &fmt[1..];
-            let body_nosign = body.strip_prefix('-').unwrap_or(body);
-            let is_str = body_nosign
-                .strip_suffix('s')
-                .is_some_and(|w| !w.is_empty() && w.bytes().all(|b| b.is_ascii_digit()))
-                || body_nosign == "s";
-            let is_date = body_nosign.starts_with('t') && body_nosign.len() >= 2;
-            let is_num = crate::runtime::ado_spine::is_numeric_display_format(fmt) || is_date;
-            let ok = match qualifier {
-                Some("numeric") => is_num,
-                Some("string") => is_str,
-                Some("date") => is_date,
-                None => is_num || is_str,
-                Some(_) => false,
-            };
-            if !ok {
-                return Err(SessionError::runtime(7, format!("invalid %format `{fmt}`")));
-            }
-            Ok(())
-        }
-        "e" | "ex" | "exi" | "exis" | "exist" | "existe" | "existen" | "existenc" | "existence" => {
-            if strip_enclosing_quotes(arg_text.trim()).is_empty() {
-                return Err(SessionError::runtime(
-                    6,
-                    "nothing found where something expected",
-                ));
-            }
-            Ok(())
-        }
-        other => Err(SessionError::syntax(format!(
-            "confirm {other}: invalid subcommand"
-        ))),
+        _ => Err(not_allowed()),
     }
 }
 

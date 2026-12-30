@@ -11,7 +11,8 @@ use std::borrow::Cow;
 use std::collections::HashMap;
 
 use faer::traits::pulp::{Arch, Simd, WithSimd};
-use statrs::distribution::{ChiSquared, ContinuousCDF, FisherSnedecor, Normal, StudentsT};
+use rustata_mata::stdlib::{Numeric, numeric_function};
+use statrs::distribution::{ChiSquared, ContinuousCDF, Normal, StudentsT};
 
 use crate::commands::inspect::first_columns;
 use crate::commands::result_tables::{TTestForm, t_test};
@@ -113,7 +114,10 @@ fn ftail(df1: f64, df2: f64, f: f64) -> f64 {
     if !(f.is_finite() && valid_df(df1) && valid_df(df2)) {
         return f64::NAN;
     }
-    FisherSnedecor::new(df1, df2).map_or(f64::NAN, |d| d.sf(f))
+    match numeric_function("Ftail", 3) {
+        Some(Numeric::Three(tail)) => tail(df1, df2, f),
+        _ => f64::NAN,
+    }
 }
 
 fn chi2tail(df: f64, x: f64) -> f64 {
@@ -10541,6 +10545,11 @@ pub fn exec_testparm(session: &mut StataSession, rest: &str) -> Result<(), Sessi
     if main.trim().is_empty() {
         return Err(SessionError::runtime(100, "varlist required"));
     }
+    // Black-box Stata 19.5: an unknown variable is reported before a wrong option.
+    let mut terms: Vec<TpTerm> = Vec::new();
+    for word in operator_words(&crate::commands::join_range_spacing(main)) {
+        terms.extend(parse_testparm_token(session.dataset(), &word)?);
+    }
     for opt in crate::runtime::ado_loader::split_option_tokens(opts) {
         let arg = opt.arg.as_deref().map(str::trim);
         let is = |word: &str, least: usize| opt.name.len() >= least && word.starts_with(&*opt.name);
@@ -10559,12 +10568,10 @@ pub fn exec_testparm(session: &mut StataSession, rest: &str) -> Result<(), Sessi
             "equal" => equal = true,
             "nosvyadjust" => passthrough.push(name.to_string()),
             "equation" => equation = arg.to_string(),
-            // An empty `df()` is the default.
-            _ if arg.is_empty() => {}
             _ => {
-                let df = testparm_df(arg)
-                    .map_err(|rc| SessionError::runtime(rc, "option df() incorrectly specified"))?;
-                passthrough.push(format!("df({df:e})"));
+                if let Some(df) = crate::runtime::ado_loader::positive_number_option(arg)? {
+                    passthrough.push(format!("df({df:e})"));
+                }
             }
         }
     }
@@ -10620,14 +10627,6 @@ pub fn exec_testparm(session: &mut StataSession, rest: &str) -> Result<(), Sessi
             (n.as_str(), parts, skipped)
         })
         .collect();
-    let mut terms: Vec<TpTerm> = Vec::new();
-    let list = crate::commands::join_range_spacing(main);
-    for token in split_testparm_tokens(&crate::dataset::ts_ops::dot_number_lists(&list)) {
-        terms.extend(parse_testparm_token(
-            session.dataset(),
-            &dot_operator_group(token),
-        )?);
-    }
     let mut picked: Vec<String> = Vec::new();
     for term in merge_testparm_terms(terms)? {
         for (name, parts, skipped) in &coefs {
@@ -10663,59 +10662,129 @@ pub fn exec_testparm(session: &mut StataSession, rest: &str) -> Result<(), Sessi
     exec_test(session, &spec)
 }
 
-/// Puts the dot into `L(x z)` and `L(1)F(x)`. Black-box Stata 19.5: `testparm` reads time-series
-/// operators in front of names in parentheses as `L.(x z)` and `L(1)F.(x)`. The number list has its
-/// dot already: `L(1).F(x)`. Behind a digit there is no such dot: `l1(x)` is the variables `l1` and `x`.
-fn dot_operator_group(token: String) -> String {
-    let dotted = || {
-        let head = token.strip_suffix(')')?;
-        let (operators, names) = head.split_at(head.rfind('(')?);
-        let mut depth = 0usize;
-        let is_chain = operators.bytes().all(|b| {
-            depth = (depth + usize::from(b == b'(')).saturating_sub(usize::from(b == b')'));
-            depth > 0 || b").LFDSlfds0123456789".contains(&b)
-        });
-        let starts = |text: &str, ok: fn(char) -> bool| text.starts_with(ok);
-        (is_chain
-            && starts(operators, char::is_alphabetic)
-            && operators.ends_with(|c: char| "LFDSlfds".contains(c))
-            && starts(&names[1..], |c| c.is_alphabetic() || c == '_'))
-        .then(|| format!("{operators}.{names})"))
-    };
-    dotted().unwrap_or(token)
+/// The terms of a list of variables, each with a dot behind its operators and with no operator
+/// or interaction left inside parentheses: `c.L(x z)` is `c.L.(x z)`, `L(1/2)x` is `L(1/2).x`,
+/// `i.g#c.(x L.x)` is `i.g#c.x i.g#c.L.x`.
+///
+/// Black-box Stata 19.5: operators in front of parentheses belong to every name in them. The dot
+/// may be left out behind an operator letter only (`L(x)`, `cL(x)`), so that `l1(x)` is `l1 x` and
+/// `c(x)` is `c x`. A blank may follow the dot, and words need none between them: `L(x)L(z)`, `x(z)`.
+pub(crate) fn operator_words(list: &str) -> Vec<String> {
+    let mut words = Vec::new();
+    let mut rest = list.trim_start();
+    while !rest.is_empty() {
+        let mut terms = vec![String::new()];
+        loop {
+            let (parts, after) = operator_word_part(rest);
+            terms = terms
+                .iter()
+                .flat_map(|term| parts.iter().map(move |part| format!("{term}{part}")))
+                .collect();
+            let after_marks = after.trim_start_matches('#');
+            let marks = &after[..after.len() - after_marks.len()];
+            rest = after_marks;
+            if marks.is_empty() {
+                break;
+            }
+            for term in &mut terms {
+                term.push_str(marks);
+            }
+        }
+        words.extend(terms.into_iter().filter(|term| !term.is_empty()));
+        rest = rest.trim_start();
+    }
+    words
 }
 
-/// The number in `df()` of `testparm`, else the return code. Black-box Stata 19.5: it is a number
-/// list of one number above 0. A list with a missing value or a number too large for Stata is
-/// r(127), a longer one r(123), a number of 0 or less r(125) and any other text r(121).
-fn testparm_df(arg: &str) -> Result<f64, i32> {
-    use crate::dataset::{MAX_STATA_DOUBLE, StataNum};
-    use crate::runtime::control_flow::{NUMLIST_MAX_ELEMENTS, NumlistItem, visit_numlist};
-    let unquoted = arg.strip_prefix('"').and_then(|a| a.strip_suffix('"'));
-    let arg = unquoted.unwrap_or(arg).trim();
-    let mut numbers = Vec::new();
-    let mut missing = false;
-    match crate::runtime::expr_ext::stata_number(arg.as_bytes()) {
-        // Too large for a double.
-        Some(StataNum::Missing(_)) if arg.starts_with('-') => return Err(125),
-        Some(StataNum::Missing(_)) => missing = true,
-        Some(StataNum::Finite(number)) => numbers.push(number),
-        None => {
-            visit_numlist(arg, NUMLIST_MAX_ELEMENTS, &mut |item| {
-                match item {
-                    NumlistItem::Num(number) => numbers.push(number),
-                    NumlistItem::Missing(_) => missing = true,
-                }
-                Ok(())
-            })
-            .map_err(|error| error.rc())?;
+/// The first component of an interaction in `text` in every way it can be read, and the text
+/// behind it.
+fn operator_word_part(text: &str) -> (Vec<String>, &str) {
+    let is_name = |word: &str| !word.contains(['.', '(', '#']);
+    let mut operators = String::new();
+    let mut rest = text;
+    loop {
+        let end = rest
+            .find(|c: char| c.is_whitespace() || matches!(c, '(' | ')' | '#'))
+            .unwrap_or(rest.len());
+        let (run, after) = rest.split_at(end);
+        if !after.starts_with('(') {
+            let name = after.trim_start();
+            if run.ends_with('.') && name.starts_with(|c: char| c.is_alphabetic() || c == '_') {
+                operators.push_str(run);
+                rest = name;
+                continue;
+            }
+            // A `)` without its `(` stays with the word.
+            let end = end + usize::from(after.starts_with(')'));
+            return (vec![format!("{operators}{}", &rest[..end])], &rest[end..]);
         }
-    }
-    match numbers[..] {
-        _ if missing || numbers.iter().any(|n| *n > MAX_STATA_DOUBLE) => Err(127),
-        [number] if number > 0.0 => Ok(number),
-        [_] => Err(125),
-        _ => Err(123),
+        let Some(close) = matching_close(after.as_bytes(), 0, b'(', b')') else {
+            return (vec![format!("{operators}{rest}")], "");
+        };
+        let (group, behind) = after.split_at(close + 1);
+        let last = &run[run.rfind('.').map_or(0, |dot| dot + 1)..];
+        let is_operator = last.starts_with(char::is_alphabetic)
+            && last.ends_with(|c: char| "LFDSlfds".contains(c))
+            && last
+                .bytes()
+                .all(|b| b"LFDSlfdscioCIO0123456789".contains(&b));
+        let numbers = |letter: &str| {
+            crate::runtime::ado_loader::expand_ts_ops(&format!("{letter}{group}")).is_some()
+        };
+        let is_factor = matches!(&*last.to_ascii_lowercase(), "i" | "b" | "ib");
+        if is_factor && behind.starts_with('.') || is_operator && numbers(&last[last.len() - 1..]) {
+            operators.push_str(run);
+            operators.push_str(group);
+            if behind.starts_with(|c: char| c.is_alphabetic() || "_*?~(".contains(c)) {
+                operators.push('.');
+            }
+            rest = behind;
+            continue;
+        }
+        // `ib(2)o.g` and `oib(2).g` are one wrong word, unlike `i(g) x`.
+        let is_mark = |text: &str| text.bytes().all(|b| b"iboncIBONC".contains(&b));
+        let marks = behind.split_once('.').map(|(marks, _)| marks);
+        if last.contains(['i', 'b', 'I', 'B']) && is_mark(last) && marks.is_some_and(is_mark) {
+            let end = behind.find(char::is_whitespace).unwrap_or(behind.len());
+            let word = format!("{operators}{run}{group}{}", &behind[..end]);
+            return (vec![word], &behind[end..]);
+        }
+        if !(last.is_empty() || is_operator) {
+            return (vec![format!("{operators}{run}")], after);
+        }
+        operators.push_str(run);
+        let words = operator_words(&group[1..close]);
+        if is_operator {
+            // Names in parentheses are no operator: `L(x).z`.
+            if behind.starts_with('.') {
+                let end = behind.find(char::is_whitespace).unwrap_or(behind.len());
+                let word = format!("{operators}{group}{}", &behind[..end]);
+                return (vec![word], &behind[end..]);
+            }
+            // `L(L.x)` is r(111), unlike `L.(L.x)`, `L(L(x))` and `L(c.x)`.
+            let mut inner = group.split(|c: char| c.is_whitespace() || c == '(');
+            let is_lagged = |word: &str| {
+                let operators = word.split_once('.').map_or("", |(operators, _)| operators);
+                operators.contains(|c: char| "LFDSlfds".contains(c))
+            };
+            if words.is_empty() || inner.any(is_lagged) {
+                return (vec![format!("{operators}{group}")], behind);
+            }
+            operators.push('.');
+        }
+        let parts = if !words.is_empty() && words.iter().all(|word| is_name(word)) {
+            vec![format!("{operators}({})", words.join(" "))]
+        } else {
+            let with_operators = |word: &String| {
+                let parts = word.split_inclusive('#').map(|part| match part {
+                    "#" => part.to_string(),
+                    _ => format!("{operators}{part}"),
+                });
+                parts.collect()
+            };
+            words.iter().map(with_operators).collect()
+        };
+        return (parts, behind);
     }
 }
 
@@ -10834,31 +10903,6 @@ fn base_marked(ops_lower: &str) -> bool {
         .iter()
         .enumerate()
         .any(|(i, &c)| c == b'b' && bytes.get(i + 1) != Some(&b'n'))
-}
-
-/// The whitespace-separated tokens of a `testparm` varlist, keeping `( ... )` groups whole.
-fn split_testparm_tokens(text: &str) -> Vec<String> {
-    let mut out = Vec::new();
-    let mut cur = String::new();
-    let mut depth = 0usize;
-    for c in text.chars() {
-        match c {
-            '(' => depth += 1,
-            ')' => depth = depth.saturating_sub(1),
-            _ => {}
-        }
-        if c.is_whitespace() && depth == 0 {
-            if !cur.is_empty() {
-                out.push(std::mem::take(&mut cur));
-            }
-        } else {
-            cur.push(c);
-        }
-    }
-    if !cur.is_empty() {
-        out.push(cur);
-    }
-    out
 }
 
 /// The base a factor operator declares (black-box Stata 19.5).
@@ -11551,7 +11595,7 @@ fn parse_testparm_component(
     for spec in var_spec.split_whitespace() {
         // A name starts with a letter (any script: `région`, `élan`), `_` or a wildcard.
         if spec.contains(['.', '(', ')', '#'])
-            || !spec.starts_with(|c: char| c.is_alphabetic() || matches!(c, '_' | '*' | '?'))
+            || !spec.starts_with(|c: char| c.is_alphabetic() || matches!(c, '_' | '*' | '?' | '~'))
         {
             return Err(invalid());
         }
@@ -11593,6 +11637,10 @@ fn parse_testparm_component(
             continue;
         }
         for var in &vars {
+            let variable = dataset.variable(var).filter(|_| has_ts);
+            if variable.is_some_and(|variable| variable.storage_type().is_string()) {
+                return Err(SessionError::runtime(109, "type mismatch"));
+            }
             let ts_var = if ts_prefix.is_empty() {
                 var.clone()
             } else {
@@ -11691,6 +11739,7 @@ pub fn exec_test(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
     let (mut with_cons, mut show_coef) = (false, false);
     let mut matvlc: Option<String> = None;
     let mut df_override: Option<f64> = None;
+    let mut has_df = false;
     for opt in crate::runtime::ado_loader::split_option_tokens(opts) {
         match opt.name.to_ascii_lowercase().as_str() {
             "a" | "ac" | "acc" | "accu" | "accum" | "accumu" | "accumul" | "accumula"
@@ -11710,16 +11759,11 @@ pub fn exec_test(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
                 matvlc = Some(name.to_string()).filter(|name| !name.is_empty());
             }
             // `df(#)`: F reference distribution with `#` denominator degrees of freedom.
-            "df" if opt.arg.is_some() => {
-                let arg = opt.arg.as_deref().unwrap_or_default().trim();
-                let value = arg
-                    .parse::<f64>()
-                    .ok()
-                    .filter(|d| d.is_finite() && *d > 0.0)
-                    .ok_or_else(|| {
-                        SessionError::runtime(198, "option df() incorrectly specified")
-                    })?;
-                df_override = Some(value);
+            // Only in small letters and only once.
+            "df" if opt.arg.is_some() && opt.name == "df" && !has_df => {
+                has_df = true;
+                let arg = opt.arg.as_deref().unwrap_or_default();
+                df_override = crate::runtime::ado_loader::positive_number_option(arg)?;
             }
             other => {
                 return Err(SessionError::option_not_allowed(other));
