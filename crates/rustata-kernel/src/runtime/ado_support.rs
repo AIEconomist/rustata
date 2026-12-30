@@ -19,12 +19,13 @@ use crate::commands::{
     eval_row_mask, extract_if_in, is_reserved_stata_name, is_valid_stata_varname, parse_in_range,
     parse_options, split_options,
 };
+use crate::dataset::ts_ops::{parse_ts_varname, ts_column};
 use crate::dataset::{
     ColumnData, FxBuildHasher, PackedCol, PackedDouble, SortStream, StataDataset, StataNum,
     StataStorageType, StataVariable,
 };
 use crate::estimation::result::{
-    EstimationResult, FactorNote, NameNotes, has_omitted_level, note_key,
+    EstimationResult, FactorNote, MatrixNotes, NameNotes, cell_and_levels, has_level, note_key,
 };
 use crate::runtime::ado_loader::{
     OpenBrackets, OptionToken, ParsedCatFvOp, VarlistRules, base_mark_selection, bind_command_line,
@@ -1999,6 +2000,16 @@ struct MsFactor {
 }
 
 impl MsFactor {
+    /// `1.g` for `1b.g` and `1L2.g` for `1bL2.g`, as [`note_key`] has it.
+    fn level_key(&self) -> Option<String> {
+        match &self.kind {
+            MsFactorKind::Factor { level, .. } => {
+                Some(format!("{level}{}.{}", self.ts_op, self.name))
+            }
+            _ => None,
+        }
+    }
+
     /// Omission/base subsumption rank (black-box Stata 19.5 `_ms_findomitted` `r(507)` contract):
     /// `base (2) >= omitted (1) >= active (0)`.
     fn status_rank(&self) -> u8 {
@@ -7699,6 +7710,7 @@ fn starts_with_base(session: &StataSession, typed: &str, variable: &str) -> bool
 
 /// One column of a coefficient vector as `_ms_display` shows it.
 struct MsColumn {
+    equation: String,
     /// As the matrix has it, without the equation.
     name: String,
     factors: Vec<MsFactor>,
@@ -7747,6 +7759,7 @@ impl MsColumn {
         };
         let ranks = || factors.iter().map(MsFactor::status_rank);
         Self {
+            equation: eq.clone(),
             name: name.clone(),
             term: pieces.concat(),
             is_base: ranks().all(|rank| rank > 0) && ranks().any(|rank| rank == 2),
@@ -7813,11 +7826,15 @@ impl MsColumn {
     }
 }
 
-/// Whether an operator with letters and numbers is before the variable: `2vs1.g` or `gw1.g`.
+/// Whether an operator with letters and numbers is before the variable: `2vs1.g` or `gw1.g`, but not
+/// `var(1.g)` or the `L2e.y` of an error.
 fn is_contrast_name(name: &str) -> bool {
     let operator = name.split_once('.').map_or("", |(operator, _)| operator);
     let has = |what: fn(&char) -> bool| operator.chars().any(|c| what(&c));
-    has(char::is_ascii_digit) && has(char::is_ascii_alphabetic)
+    has(char::is_ascii_digit)
+        && has(char::is_ascii_alphabetic)
+        && !operator.contains('(')
+        && !operator.starts_with(['L', 'F', 'D', 'S'])
 }
 
 /// Whether the name is that of a statistic of the model like `var(e.y)`.
@@ -8000,12 +8017,8 @@ fn empty_columns(session: &StataSession, all: &[MsColumn], used: Option<&[bool]>
         None => vec![false; all.len()],
     };
     if let Some(sample) = used.or_else(|| session.e_sample()) {
-        let dataset = session.dataset();
-        let data_of = |f: &MsFactor| {
-            let lagged = dataset.variable(&format!("{}.{}", f.ts_op, f.name));
-            let variable = lagged.or_else(|| dataset.variable(&f.name));
-            variable.map(|variable| variable.data())
-        };
+        let lagged = lagged_columns(session, all).unwrap_or_default();
+        let data_of = |f: &MsFactor| data_of_factor(session.dataset(), &lagged, f);
         let is_open = |c: &MsColumn| {
             fitted.get(c.place).is_none_or(Option::is_none)
                 && (used.is_some() || c.factors.len() > 1)
@@ -8018,10 +8031,97 @@ fn empty_columns(session: &StataSession, all: &[MsColumn], used: Option<&[bool]>
     empty
 }
 
+type LaggedColumns = HashMap<String, ColumnData>;
+
+/// The variables like `L.g` among the levels of `all` that the data in memory do not have as columns.
+fn lagged_columns(session: &StataSession, all: &[MsColumn]) -> Result<LaggedColumns, SessionError> {
+    let dataset = session.dataset();
+    let mut columns = HashMap::new();
+    for f in all.iter().flat_map(|c| &c.factors) {
+        let name = format!("{}.{}", f.ts_op, f.name);
+        let is_open = !f.ts_op.is_empty() && dataset.variable(&f.name).is_some();
+        if !is_open || columns.contains_key(&name) || dataset.variable(&name).is_some() {
+            continue;
+        }
+        if let Some(lagged) = parse_ts_varname(&name) {
+            columns.insert(name, ts_column(dataset, &lagged)?);
+        }
+    }
+    Ok(columns)
+}
+
+fn data_of_factor<'a>(
+    dataset: &'a StataDataset,
+    lagged: &'a LaggedColumns,
+    f: &MsFactor,
+) -> Option<&'a ColumnData> {
+    if f.ts_op.is_empty() {
+        return dataset.variable(&f.name).map(StataVariable::data);
+    }
+    let name = format!("{}.{}", f.ts_op, f.name);
+    let column = dataset.variable(&name).map(StataVariable::data);
+    column.or_else(|| lagged.get(&name))
+}
+
+/// The notes that `buildfvinfo` builds for the names `stripes` of results, and why it stops: it does
+/// so after the results have been posted.
+///
+/// Black-box StataNow/SE 19.5: variables that are gone do not matter. A string counts as missing.
+pub(crate) fn build_notes(
+    session: &StataSession,
+    stripes: &[(String, String)],
+    used: &[bool],
+) -> (Option<NameNotes>, Result<(), SessionError>) {
+    let all = ms_columns(stripes);
+    if all.iter().all(|c| c.levels().next().is_none()) {
+        return (None, Ok(()));
+    }
+    let lagged = match lagged_columns(session, &all) {
+        Ok(lagged) => lagged,
+        Err(error) => return (None, Err(error)),
+    };
+    let factors = all.iter().flat_map(|c| &c.factors);
+    // Each variable once, and whether it has levels.
+    let mut columns: HashMap<(&str, &str), (&ColumnData, bool)> = HashMap::new();
+    for f in factors {
+        if let Some(data) = data_of_factor(session.dataset(), &lagged, f) {
+            let has_levels = matches!(f.kind, MsFactorKind::Factor { .. });
+            columns
+                .entry((&f.ts_op, &f.name))
+                .or_insert((data, false))
+                .1 |= has_levels;
+        }
+    }
+    let mut n = 0_usize;
+    let mut has_odd_level = false;
+    for (row, _) in used.iter().enumerate().filter(|(_, used)| **used) {
+        let mut is_complete = true;
+        for (data, has_levels) in columns.values() {
+            match data.get_num(row) {
+                Some(StataNum::Finite(v)) => {
+                    has_odd_level |= *has_levels && (v < 0.0 || v.fract() != 0.0);
+                }
+                _ => is_complete = false,
+            }
+        }
+        n += usize::from(is_complete);
+    }
+    let result = match n {
+        _ if has_odd_level => Err(SessionError::runtime(
+            452,
+            "factor variables may not contain negative or noninteger values",
+        )),
+        0 => Err(SessionError::runtime(2000, "no observations")),
+        1 => Err(SessionError::runtime(2001, "insufficient observations")),
+        _ => Ok(()),
+    };
+    (Some(find_notes(session, stripes, Some(used))), result)
+}
+
 /// Whether a cell without some of its base levels is a term, too: `1b.g#0b.h#co.x` is a base next to
 /// `x`, `g#c.x` or `h#c.x`, and else it is just omitted. The names of the matrix that is shown
-/// count, not those of the model.
-fn is_base_cell(all: &[MsColumn], c: &MsColumn) -> bool {
+/// count, not those of the model, and only those of the same equation.
+fn is_base_cell(all: &[MsColumn], c: &MsColumn, is_base: impl Fn(&MsFactor) -> bool) -> bool {
     let is_level = |f: &MsFactor| matches!(f.kind, MsFactorKind::Factor { .. });
     let is_same = |a: &MsFactor, b: &MsFactor| {
         a.name == b.name && a.ts_op == b.ts_op && is_level(a) == is_level(b)
@@ -8033,39 +8133,60 @@ fn is_base_cell(all: &[MsColumn], c: &MsColumn) -> bool {
             place.map(|place| rest.remove(place)).is_some()
         };
         other.factors.len() < c.factors.len()
+            && other.equation == c.equation
             && other.factors.iter().all(&mut is_found)
-            && rest.iter().all(|f| f.status_rank() == 2)
+            && rest.iter().all(|f| is_base(f))
     };
-    c.factors.len() == 1 || c.is_all_base() || all.iter().any(is_margin)
+    c.factors.iter().all(&is_base) || c.factors.iter().any(&is_base) && all.iter().any(is_margin)
 }
 
-/// The notes of the omitted levels and cells among `stripes`, the names of a model: from its fit, or
-/// from the observations `used` of the data in memory.
+/// The notes of the levels and cells among `stripes`, the names of a model: from its fit, or from the
+/// observations `used` of the data in memory.
 pub(crate) fn find_notes(
     session: &StataSession,
     stripes: &[(String, String)],
     used: Option<&[bool]>,
 ) -> NameNotes {
-    if !stripes.iter().any(|(_, name)| has_omitted_level(name)) {
+    let whole: HashSet<&str> = stripes.iter().map(|(_, name)| &**name).collect();
+    let mut known: HashSet<&str> = HashSet::new();
+    let mut cells: Vec<(String, String)> = Vec::new();
+    for (_, name) in stripes {
+        // Many cells share a level.
+        let new = cell_and_levels(name).filter(|name| known.insert(*name));
+        cells.extend(new.map(|name| (String::new(), name.to_string())));
+    }
+    if cells.is_empty() {
         return NameNotes::Unknown;
     }
-    let all = ms_columns(stripes);
+    let all = ms_columns(&cells);
     let empty = empty_columns(session, &all, used);
-    let is_cell = |c: &&MsColumn| c.is_omitted && c.levels().next().is_some();
-    // No observation has levels of `_at` of `margins`, or of a variable that is gone.
-    let is_dropped = |name: &str| used.is_some() && session.dataset().variable(name).is_none();
-    let is_no_variable = |f: &MsFactor| f.name == "_at" || is_dropped(&f.name);
-    let notes = all.iter().filter(is_cell).map(|c| {
-        let note = if empty[c.place] || c.levels().any(|(f, _)| is_no_variable(f)) {
+    // No observation has levels of a variable that is gone, like `_at` of `margins`.
+    let is_gone = |f: &MsFactor| {
+        (used.is_some() || f.name == "_at") && session.dataset().variable(&f.name).is_none()
+    };
+    // Black-box Stata 19.5: without the `x` of `g#h#c.x` all of its cells are empty if one is.
+    let is_undone = |c: &&MsColumn| empty[c.place] && c.factors.iter().any(is_gone);
+    let undone: HashSet<&str> = all.iter().filter(is_undone).map(|c| &*c.term).collect();
+    let mut notes = BTreeMap::new();
+    for c in &all {
+        let is_empty = empty[c.place]
+            || c.levels().any(|(f, _)| is_gone(f))
+            || c.is_omitted && undone.contains(&*c.term);
+        let note = if is_empty {
             FactorNote::Empty
         } else if c.is_base {
             FactorNote::Base
         } else {
             FactorNote::Omitted
         };
-        (note_key(&stripes[c.place].1), note)
-    });
-    NameNotes::Known(Arc::new(notes.collect()))
+        // The last of the names counts. A level may be in cells with other marks, too.
+        let known = notes.entry(note_key(&c.name)).or_insert(note);
+        let is_name = whole.contains(&*c.name);
+        if is_empty || is_name || c.is_base && *known == FactorNote::Omitted {
+            *known = note;
+        }
+    }
+    NameNotes::Known(Arc::new(notes))
 }
 
 /// The notes of the names of `e(b)`, and of `others` that a command like `margins` has made of them.
@@ -8082,13 +8203,8 @@ pub(crate) fn fit_notes(session: &StataSession, others: &[(String, String)]) -> 
     if others.is_empty() || others == b.col_stripes {
         return notes.clone();
     }
-    let known: HashSet<&str> = b
-        .col_stripes
-        .iter()
-        .map(|(_, name)| name.as_str())
-        .collect();
-    let is_new =
-        |(_, name): &&(String, String)| has_omitted_level(name) && !known.contains(name.as_str());
+    let known: HashSet<&str> = b.col_stripes.iter().map(|(_, name)| &**name).collect();
+    let is_new = |(_, name): &&(String, String)| has_level(name) && !known.contains(&**name);
     let new: Vec<_> = others.iter().filter(is_new).cloned().collect();
     if new.is_empty() {
         return notes.clone();
@@ -8108,7 +8224,7 @@ fn result_notes(
     match source {
         // Black-box Stata 19.5: `margins` and `bootstrap` set the names of these by hand, and so
         // does every table with a row like `alpha` of `nbreg`.
-        "r(V)" | "e(b_bs)" => NameNotes::by_hand(names),
+        "r(V)" | "e(b_bs)" | "e(b_jk)" => NameNotes::by_hand(names),
         _ if whole.col_stripes.iter().any(is_ancillary) => NameNotes::by_hand(names),
         _ => fit_notes(session, names),
     }
@@ -8123,7 +8239,7 @@ pub(crate) fn with_fit_notes<'a>(
     matrix: Cow<'a, StataMatrix>,
 ) -> Cow<'a, StataMatrix> {
     let is_open = |notes: &NameNotes, names: &[(String, String)]| {
-        notes.is_unknown() && names.iter().any(|(_, name)| has_omitted_level(name))
+        notes.is_unknown() && names.iter().any(|(_, name)| has_level(name))
     };
     let rows = is_open(&matrix.notes.rows, &matrix.row_stripes);
     let cols = is_open(&matrix.notes.cols, &matrix.col_stripes);
@@ -8138,6 +8254,26 @@ pub(crate) fn with_fit_notes<'a>(
         matrix.notes.cols = result_notes(session, source, whole, &matrix.col_stripes);
     }
     Cow::Owned(matrix)
+}
+
+/// Looks up the notes of all matrices in `r()`, before the estimates that they belong to go away.
+pub(crate) fn settle_result_notes(session: &mut StataSession) {
+    let results = session.r_returns();
+    let has_levels = |m: &StataMatrix| {
+        let mut names = m.col_stripes.iter().chain(&m.row_stripes);
+        m.notes.is_unknown() && names.any(|(_, name)| has_level(name))
+    };
+    let open = results.matrices.iter().filter(|(_, m)| has_levels(m));
+    let settled: Vec<(String, MatrixNotes)> = open
+        .map(|(name, m)| {
+            let source = format!("r({name})");
+            let settled = with_fit_notes(session, &source, m, Cow::Borrowed(m));
+            (name.clone(), settled.into_owned().notes)
+        })
+        .collect();
+    for (name, notes) in settled {
+        session.set_result_notes(&name, notes);
+    }
 }
 
 fn ms_columns(stripes: &[(String, String)]) -> Vec<MsColumn> {
@@ -8155,6 +8291,8 @@ struct MsTitles<'a> {
     args: &'a [(String, String)],
     all: Vec<MsColumn>,
     names: NameNotes,
+    /// The levels with a base mark in any of the names.
+    base_levels: HashSet<String>,
     /// Whether they are the names of `e(b)` itself, and `estimates use` has read it.
     is_from_file: bool,
     /// Whether they are the rows of one table, not columns that a caller asks for one by one.
@@ -8194,6 +8332,10 @@ impl<'a> MsTitles<'a> {
             session,
             args,
             notes: vec![OnceCell::new(); all.len()],
+            base_levels: (all.iter().flat_map(|c| &c.factors))
+                .filter(|f| f.status_rank() == 2)
+                .filter_map(MsFactor::level_key)
+                .collect(),
             all,
             names,
             is_from_file: false,
@@ -8214,6 +8356,15 @@ impl<'a> MsTitles<'a> {
         self.notes[c.place].get_or_init(|| self.find_note(c))
     }
 
+    /// Whether a level is the base of its variable. Black-box Stata 19.5: `1o.g#2o.h` is a base cell
+    /// next to the `1b.g` of a joined matrix.
+    fn is_base(&self, factor: &MsFactor) -> bool {
+        let is_known = |key: String| {
+            self.base_levels.contains(&key) || self.names.get(&key) == Some(FactorNote::Base)
+        };
+        factor.level_key().is_some_and(is_known)
+    }
+
     fn find_note(&self, c: &MsColumn) -> &'static str {
         if c.is_estimated.unwrap_or(!c.is_omitted) {
             return "";
@@ -8221,11 +8372,14 @@ impl<'a> MsTitles<'a> {
         if !c.is_omitted || c.levels().next().is_none() {
             return "(omitted)";
         }
+        if matches!(self.names.get(&c.name), None | Some(FactorNote::Empty)) {
+            return "(empty)";
+        }
         let hides_base = self.is_from_file && c.factors.len() > 1;
-        match self.names.get(&c.name) {
-            None | Some(FactorNote::Empty) => "(empty)",
-            Some(FactorNote::Base) if !hides_base && is_base_cell(&self.all, c) => "(base)",
-            Some(_) => "(omitted)",
+        if !hides_base && is_base_cell(&self.all, c, |f| self.is_base(f)) {
+            "(base)"
+        } else {
+            "(omitted)"
         }
     }
 
@@ -8371,17 +8525,23 @@ impl<'a> MsChoice<'a> {
     }
 }
 
-/// `_ms_element_info, element(#) [matrix(name) row equation(name) width(#) nofvlabel]`: describe
-/// one coefficient in `r()`, for commands that draw their own tables.
+/// `_ms_element_info, element(#) [matrix(name) row equation(name) width(#) nofvlabel nolevel]`:
+/// describe one coefficient in `r()`, for commands that draw their own tables.
 ///
-/// Black-box StataNow/SE 19.5: what is wider than `width()` comes in parts, too.
+/// Black-box StataNow/SE 19.5: what is wider than `width()` comes in parts, too. The options of
+/// tables like `noomitted` or `vsquish` are allowed and change nothing.
 fn exec_ms_element_info(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     let args = bind_command_line(
         session,
-        "[, ELement(string) MATrix(string) EQuation(string) row Width(integer 12) noFVLABEL \
-         compare]",
+        "[, ELement(string) MATrix(string) EQuation(string) row Width(integer 12) noFVLABel \
+         noLEVel FVWRAP(integer 1) FVWRAPON(string) INDENT(integer 0) noOMITted noEMPTYcells \
+         BASElevels ALLBASElevels noVBAR first VSQUISH noLSTRetch NOABBREV CFORMAT(string) \
+         noPVALues markdown compare]",
         rest,
     )?;
+    if !matches!(bound(&args, "fvwrapon"), "" | "word" | "width") {
+        return Err(opt_err("option fvwrapon() invalid"));
+    }
     let chosen = MsChoice::new(session, &args)?;
     let MsChoice {
         titles,
@@ -8412,8 +8572,9 @@ fn exec_ms_element_info(session: &mut StataSession, rest: &str) -> Result<(), Se
     if column.term.contains('(') && !term_pieces.is_empty() {
         return refused("a function wider than width() is");
     }
-    // `r2vs1.g` and `2vs1.g`.
-    if titles.all.iter().any(MsColumn::is_contrast) {
+    // `r2vs1.g` and `2vs1.g`, which could be in one group with the column.
+    let mut near = index.saturating_sub(1)..columns.len().min(index + 2);
+    if near.any(|i| at(i).is_contrast()) {
         return refused("contrasts are");
     }
 
@@ -8434,8 +8595,16 @@ fn exec_ms_element_info(session: &mut StataSession, rest: &str) -> Result<(), Se
         })
         .collect();
     let has_labels = labels.iter().any(Option::is_some);
-    let level = levels.join(if has_labels { "#" } else { " " });
-    let level_pieces = split_ms_levels(&levels, has_labels, width);
+    let mut level = levels.join(if has_labels { "#" } else { " " });
+    let mut level_pieces = split_ms_levels(&levels, has_labels, width);
+    if !bound(&args, "level").is_empty() {
+        level.clear();
+        level_pieces.clear();
+    }
+    let has_wraps = typed_number(bound(&args, "fvwrap")).is_some_and(|lines| lines > 1.0);
+    if has_wraps && has_labels && !level_pieces.is_empty() {
+        return refused("labels in several lines are");
+    }
 
     let kind = if is_statistic(&column.term) {
         "function"

@@ -29,7 +29,9 @@ use crate::estimation::result::{
     AregSampleSignature, EstimationResult, FeGroupKey, FeKeyAtom, NameNotes, POSTED_VARIANCE,
     UNSCALED_INVERSE,
 };
-use crate::runtime::ado_support::{find_notes, fit_notes, with_fit_notes};
+use crate::runtime::ado_support::{
+    build_notes, find_notes, fit_notes, settle_result_notes, with_fit_notes,
+};
 use crate::runtime::expr::{Expr, eval_expr, eval_scalar_expr, parse_expr};
 use crate::runtime::source::is_valid_stata_name;
 use crate::session::{
@@ -5522,12 +5524,16 @@ impl<'a> MParser<'a, '_> {
                     _ => return Err(SessionError::syntax("get() requires _b or VCE")),
                 };
                 self.expect(&MTok::RParen)?;
+                let store = self.session.e_returns();
                 let key = match what.as_str() {
                     "_b" => "b",
-                    "VCE" | "_se" => "V",
+                    "VCE" => "V",
+                    // Black-box Stata 19.5: `get()` knows no other results, also not by their names.
+                    _ if store.get_matrix("b").is_some() => {
+                        return Err(SessionError::runtime(111, format!("{what} not found")));
+                    }
                     other => other,
                 };
-                let store = self.session.e_returns();
                 if let Some(m) = store.get_matrix(key) {
                     let m = with_fit_notes(self.session, "e(b)", m, Cow::Borrowed(m));
                     return Ok(MVal::Matrix(m));
@@ -8989,6 +8995,8 @@ pub fn exec_ereturn_post(
     let mark_posted = !repost && b.is_none() && esample.is_none();
 
     // The command is accepted: consume the matrices and post.
+    settle_result_notes(session);
+    let has_esample = esample.is_some();
     for name in names.iter().flatten() {
         session.remove_matrix(name);
     }
@@ -9094,13 +9102,14 @@ pub fn exec_ereturn_post(
         session.set_e_sample(Some(mask))?;
         session.dataset_mut().remove_variable(&var)?;
     }
-    let notes = match session.e_sample() {
+    let (built, checked) = match session.e_sample() {
         // Black-box Stata 19.5: without estimation sample, as after `estimates use`, they stay.
-        Some(used) if builds_notes && used.contains(&true) => {
-            find_notes(session, &stripes, Some(used))
+        Some(used) if builds_notes && (has_esample || used.contains(&true)) => {
+            build_notes(session, &stripes, used)
         }
-        _ => notes,
+        _ => (None, Ok(())),
     };
+    let notes = built.unwrap_or(notes);
     for name in ["b", "V"] {
         if let Some(matrix) = session.e_returns_mut().matrices.get_mut(name)
             && matrix.cols == stripes.len()
@@ -9117,7 +9126,7 @@ pub fn exec_ereturn_post(
     if changed.b || changed.depname || changed.weight || changed.esample.is_some() {
         refresh_native_group_effects(session, resign);
     }
-    Ok(())
+    checked
 }
 
 /// Column names of `e(Cns)`: those of `e(b)` and the right-hand side `_r`, which gets an equation

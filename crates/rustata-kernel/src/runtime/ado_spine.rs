@@ -26,7 +26,7 @@ use crate::session::{
 };
 
 use super::ado_loader::{bind_command_line, check_brackets, quoted_end, strip_enclosing_quotes};
-use super::ado_support::bound;
+use super::ado_support::{bound, settle_result_notes};
 use super::source::is_valid_stata_name;
 
 // =============================================================================================
@@ -1928,6 +1928,7 @@ fn exec_estimates_subcommand(session: &mut StataSession, rest: &str) -> Result<(
             if !session.has_estimation_results() && !nullok {
                 return Err(SessionError::runtime(301, "last estimates not found"));
             }
+            settle_result_notes(session);
             if as_estimates {
                 // Black-box Stata 19.5: `_estimates hold name, estimates` stores its byte sample
                 // variable under `varname()` when specified, otherwise `<name>` (NOT `_est_<name>`).
@@ -1945,6 +1946,7 @@ fn exec_estimates_subcommand(session: &mut StataSession, rest: &str) -> Result<(
                 write_byte_variable(session, &sample_var, &mask)?;
                 session.set_stored_estimate_sample(&name, mask)?;
                 let mut e_returns = session.e_returns().clone();
+                e_returns.is_from_file = false;
                 let mut estimation = session.active_estimation().cloned();
                 e_returns.set_macro("_estimates_name", name.clone());
                 if let Some(est) = estimation.as_mut() {

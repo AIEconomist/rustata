@@ -6,6 +6,7 @@ use std::sync::OnceLock;
 
 use serde::{Deserialize, Serialize};
 
+use super::StataSession;
 use crate::estimation::result::{MatrixNotes, NameNotes};
 
 /// Kind of non-builtin code executed by a session, recorded in the structured execution trace.
@@ -501,6 +502,15 @@ pub struct ReturnStore {
     /// See [`Self::is_from_before`].
     #[serde(skip)]
     from_before: bool,
+}
+
+impl StataSession {
+    /// Sets the notes of a matrix in `r()`. The table on display stays the one of these results.
+    pub(crate) fn set_result_notes(&mut self, name: &str, notes: MatrixNotes) {
+        if let Some(matrix) = self.r_returns.matrices.get_mut(name) {
+            matrix.notes = notes;
+        }
+    }
 }
 
 impl PartialEq for ReturnStore {
