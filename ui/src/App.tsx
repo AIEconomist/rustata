@@ -252,7 +252,7 @@ export function App({ store }: { store: WorkbenchStore }) {
                   onChange={setEditor}
                 />
                 <div className="min-w-0 flex-1">
-                  <ResultsPane />
+                  <ResultsPane onPickFiles={isWasm ? pickFiles : undefined} />
                 </div>
               </div>
               {!collapsed && (

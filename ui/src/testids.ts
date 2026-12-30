@@ -97,6 +97,8 @@ export const TESTIDS = {
   binaryGuidanceToggleSnippet: "binary-guidance-toggle-snippet",
   binaryGuidanceSnippet: "binary-guidance-snippet",
   binaryGuidanceCopyStatus: "binary-guidance-copy-status",
+  hostPathHint: "host-path-hint",
+  hostPathHintImport: "host-path-hint-import",
   sysuseHint: "sysuse-hint",
   sysuseHintTutorial: "sysuse-hint-tutorial",
   sysuseHintOpenDataset: "sysuse-hint-open-dataset",
