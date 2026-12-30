@@ -182,3 +182,59 @@ fn panel_models_that_need_no_time_parity() {
     }
     check("panel_models_unread_time", &body);
 }
+
+/// Rows without a panel stay in a series, and each missing value is a panel of its own for lags.
+#[test]
+fn series_with_missing_panels_parity() {
+    let panels = [
+        "quietly replace g = cond(_n <= 40, 1, .)",
+        "quietly replace g = cond(_n <= 40, 1, cond(_n <= 70, .a, .))|quietly replace t = _n - 40 if _n > 40",
+        "quietly replace g = . in 30|quietly replace g = 1 if g < .",
+        "quietly replace g = .|quietly replace t = . in 12",
+        "quietly replace g = .|quietly replace t = mod(_n, 48)",
+        "quietly replace g = 1 + (_n > 50)",
+        "generate str1 g2 = cond(_n > 40, \"a\", \"b\")|drop g",
+        "quietly generate g2 = .|drop g",
+        "quietly replace g = cond(_n <= 40, 1, 2)|quietly replace y = . if g == 2",
+    ];
+    let calls = [
+        "dfuller y|display r(N) %10.5f r(Zt)",
+        "dfuller y, trend lags(1)|display r(N) %10.5f r(Zt)",
+        "pperron y, trend lags(2)|display r(N) %10.5f r(Zt) %10.4f r(Zrho)",
+        "corrgram y, lags(3)|display %9.5f r(ac1) %9.5f r(pac2) %9.4f r(q3)",
+        "pac y, lags(3) generate(q)|summarize q|display r(N) %9.5f r(mean)",
+        "var y x, lags(1/2)|display e(N) \" \" e(tmin) \" \" e(tmax) \" \" e(N_gaps) %12.5f e(ll)",
+        "varsoc y x, maxlag(2)|display r(N) \" \" r(tmin) \" \" r(N_gaps)",
+        "vecrank y x, lags(2)|matrix c = e(ll)|display e(N) %12.5f c[1,1]",
+        "corrgram y if t > 20, lags(3) yw|display %9.5f r(ac1) %9.5f r(pac2) %9.5f r(pac3)",
+        "regress y x|estat dwatson|display %9.5f r(dw) \" \" r(N_gaps)",
+        "regress y x|estat bgodfrey, nomiss0|matrix c = r(chi2)|display %9.5f c[1,1]",
+        "arima y, ar(1)|display e(N) %10.4f e(ll)",
+        "dfuller y if t > 20|display r(N) %10.5f r(Zt)",
+    ];
+    let mut body = String::new();
+    for (nth, panel) in panels.iter().enumerate() {
+        for call in calls {
+            // These refuse missing and repeated times, with which Stata runs, and `arima` a panel
+            // that is only an abbreviation.
+            let times = panel.contains("replace t = . in") || panel.contains("mod(_n");
+            if times && (call.contains("estat") || call.contains("yw"))
+                || panel.contains("drop g") && call.contains("arima")
+            {
+                continue;
+            }
+            body += &format!(
+                "data\nquietly replace y = y + sin(_n^2)\nquietly replace x = x + cos(3 * _n^2)\nquietly replace t = _n\n{}\nlocal bad 0\n",
+                panel.replace('|', "\n")
+            );
+            body += &format!("display \"{nth} {call:.12}\"\n");
+            for step in call.split('|') {
+                body += &match step.starts_with("display") {
+                    true => format!("if !`bad' {step}\n"),
+                    false => format!("capture {step}\nlocal bad = `bad' + _rc\ndisplay _rc\n"),
+                };
+            }
+        }
+    }
+    check("series_with_missing_panels", &body);
+}

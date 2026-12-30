@@ -13,7 +13,7 @@
 //! - Other subcommands are `_rc = 199`.
 
 use std::borrow::Cow;
-use std::collections::{BTreeMap, BTreeSet, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use crate::commands::result_tables::{
     MatrixStyle, SummaryCells, SummaryHeader, SummaryTerm, estimation_summary, first_stage,
@@ -45,7 +45,7 @@ use crate::estimation::result::EstimationResult;
 use crate::estimation::sample::SampleIndexMap;
 use crate::estimation::survival::SweptRecords;
 use crate::estimation::timeseries::{
-    PraisVce, UR_PERFECT, declared_panel, kept_panels, not_one_panel, numbers, panel_numbers,
+    DeclaredSeries, PraisVce, UR_PERFECT, kept_panels, not_one_panel, numbers, panel_numbers,
     prais_ols, prais_variance, read_call, time_not_set, tsset_names, ur_kept,
 };
 use crate::parallel::{CHUNK_SIZE, for_each_task};
@@ -5457,57 +5457,9 @@ fn estat_bgodfrey(session: &mut StataSession, args: &str) -> Result<(), SessionE
     }
     diag.check(true)?;
     // Reject multi-panel data (`xtset id t`) with `r(459)`, matching Stata `estat bgodfrey`.
-    if let Some(pv) = declared_panel(session.dataset())? {
-        let mut first_panel: Option<String> = None;
-        for &row in &diag.sample_rows {
-            let key = match pv.data().get(row) {
-                Some(crate::dataset::StataValue::Numeric(crate::dataset::StataNum::Finite(x))) => {
-                    format!("N:{:016x}", if x == 0.0 { 0.0 } else { x }.to_bits())
-                }
-                Some(crate::dataset::StataValue::Str(s)) => format!("S:{s}"),
-                _ => continue,
-            };
-            match &first_panel {
-                None => first_panel = Some(key),
-                Some(prev) if prev != &key => {
-                    return Err(SessionError::runtime(
-                        459,
-                        "sample may not include multiple panels",
-                    ));
-                }
-                _ => {}
-            }
-        }
-    }
-    // Require `tsset` time variable.
-    let ts_var = session
-        .dataset()
-        .characteristic("_dta", "_TStvar")
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-        .ok_or_else(|| SessionError::runtime(111, "time variable not set; use tsset varname"))?
-        .to_string();
-    let delta = crate::dataset::ts_ops::ts_delta(session.dataset());
-    let tvar = session
-        .dataset()
-        .variable(&ts_var)
-        .ok_or_else(|| SessionError::runtime(111, format!("variable {ts_var} not found")))?;
-
-    let mut raw_times: Vec<f64> = Vec::with_capacity(diag.n);
-    for &row in &diag.sample_rows {
-        let Some(crate::dataset::StataNum::Finite(tv)) = tvar.data().get_num(row) else {
-            return Err(SessionError::runtime(451, "missing time value in sample"));
-        };
-        raw_times.push(tv);
-    }
-    let t_origin = raw_times.iter().copied().reduce(f64::min).unwrap_or(0.0);
-    let mut time_to_resid: std::collections::HashMap<i64, f64> = std::collections::HashMap::new();
-    let mut obs_times: Vec<i64> = Vec::with_capacity(diag.n);
-    for (idx, &tv) in raw_times.iter().enumerate() {
-        let t_int = ((tv - t_origin) / delta).round() as i64;
-        obs_times.push(t_int);
-        time_to_resid.insert(t_int, diag.resid[idx]);
-    }
+    let obs_times = sample_keys(session.dataset(), &diag.sample_rows)?;
+    let time_to_resid: HashMap<i64, f64> =
+        (obs_times.iter().copied().zip(diag.resid.iter().copied())).collect();
 
     let mut chi2_vals = Vec::with_capacity(lags.len());
     let mut f_vals = Vec::with_capacity(lags.len());
@@ -11698,6 +11650,22 @@ fn estat_gof_poisson(session: &mut StataSession, pearson_opt: bool) -> Result<()
     Ok(())
 }
 
+/// The keys of [`DeclaredSeries`] of the rows of a sample that is one series.
+fn sample_keys(data: &StataDataset, rows: &[usize]) -> Result<Vec<i64>, SessionError> {
+    let declared = DeclaredSeries::read(data)?;
+    let mut mask = vec![false; data.n_obs()];
+    rows.iter().for_each(|&row| mask[row] = true);
+    declared.check_one_panel(&mask)?;
+    let keys: Option<Vec<i64>> = rows.iter().map(|&row| declared.keys[row]).collect();
+    let refused = |what| SessionError::runtime(451, what);
+    let keys = keys.ok_or_else(|| refused("missing time value in sample"))?;
+    let mut distinct = std::collections::HashSet::new();
+    if !keys.iter().all(|key| distinct.insert(*key)) {
+        return Err(refused("repeated time values in sample"));
+    }
+    Ok(keys)
+}
+
 // ---------------------------------------------------------------------------------------------
 // estat dwatson
 // ---------------------------------------------------------------------------------------------
@@ -11712,55 +11680,9 @@ fn estat_dwatson(session: &mut StataSession, args: &str) -> Result<(), SessionEr
     }
     let diag = extract_ols_diag(session, "estat dwatson")?;
     diag.check(false)?;
-    if let Some(pv) = declared_panel(session.dataset())? {
-        let mut first_panel: Option<String> = None;
-        for &row in &diag.sample_rows {
-            let key = match pv.data().get(row) {
-                Some(crate::dataset::StataValue::Numeric(crate::dataset::StataNum::Finite(x))) => {
-                    format!("N:{:016x}", if x == 0.0 { 0.0 } else { x }.to_bits())
-                }
-                Some(crate::dataset::StataValue::Str(s)) => format!("S:{s}"),
-                _ => continue,
-            };
-            match &first_panel {
-                None => first_panel = Some(key),
-                Some(prev) if prev != &key => {
-                    return Err(SessionError::runtime(
-                        459,
-                        "sample may not include multiple panels",
-                    ));
-                }
-                _ => {}
-            }
-        }
-    }
-    let ts_var = session
-        .dataset()
-        .characteristic("_dta", "_TStvar")
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-        .ok_or_else(|| SessionError::runtime(111, "time variable not set; use tsset varname"))?
-        .to_string();
-    let delta = crate::dataset::ts_ops::ts_delta(session.dataset());
-    let tvar = session
-        .dataset()
-        .variable(&ts_var)
-        .ok_or_else(|| SessionError::runtime(111, format!("variable {ts_var} not found")))?;
-    let mut raw_times: Vec<f64> = Vec::with_capacity(diag.n);
-    for &row in &diag.sample_rows {
-        let Some(crate::dataset::StataNum::Finite(tv)) = tvar.data().get_num(row) else {
-            return Err(SessionError::runtime(451, "missing time value in sample"));
-        };
-        raw_times.push(tv);
-    }
-    let t_origin = raw_times.iter().copied().reduce(f64::min).unwrap_or(0.0);
-    let mut time_to_resid: std::collections::HashMap<i64, f64> = std::collections::HashMap::new();
-    let mut obs_times: Vec<i64> = Vec::with_capacity(diag.n);
-    for (idx, &tv) in raw_times.iter().enumerate() {
-        let t_int = ((tv - t_origin) / delta).round() as i64;
-        obs_times.push(t_int);
-        time_to_resid.insert(t_int, diag.resid[idx]);
-    }
+    let mut obs_times = sample_keys(session.dataset(), &diag.sample_rows)?;
+    let time_to_resid: HashMap<i64, f64> =
+        (obs_times.iter().copied().zip(diag.resid.iter().copied())).collect();
     obs_times.sort_unstable();
     let n_gaps = obs_times.windows(2).filter(|w| w[1] - w[0] > 1).count();
     let mut num = 0.0_f64;

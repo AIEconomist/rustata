@@ -49,6 +49,7 @@ use crate::estimation::result::{EstimationResult, PredictionLink};
 use crate::estimation::sample::{
     SampleRoleSpec, WeightKind, build_estimation_sample, extract_weight_clause,
 };
+use crate::estimation::timeseries::DeclaredSeries;
 use crate::session::{
     MatrixCell, ReturnStore, SessionError, StataMatrix, StataMissing, StataScalar, StataSession,
     StoredEstimateSlot,
@@ -517,6 +518,10 @@ fn exec_iv_inner(
             })?;
         let pvar = session.dataset().ts_panel().map(str::to_string);
         let delta = ts_delta(session.dataset());
+        if opt_dkraay.is_some() && pvar.is_none() {
+            let text = "must tsset data and specify panelvar for dkraay()";
+            return Err(SessionError::runtime(5, text));
+        }
         Some((tvar, pvar, delta))
     } else {
         None
@@ -540,6 +545,14 @@ fn exec_iv_inner(
     ts_terms.extend(pre_endog.referenced_vars.iter().cloned());
     ts_terms.extend(pre_inst.referenced_vars.iter().cloned());
     materialize_ts_columns(session, &ts_terms)?;
+    if let (Some((_, Some(_), _)), Some(Bandwidth::Auto)) = (&ts_info, opt_bw) {
+        let text = "Automatic bandwidth selection not available for panel data";
+        return Err(SessionError::runtime(198, text));
+    }
+    let declared = match ts_info {
+        Some(_) => Some(kernel_series(session.dataset())?),
+        None => None,
+    };
 
     // Validate explicitly user-named output variables do not collide (`_rc = 110`).
     // Auto-generated `savefe` (`__hdfe#__`) and bare `resid` (`_reghdfe_resid`) are overwritten
@@ -603,11 +616,9 @@ fn exec_iv_inner(
             required_any_type_vars.push(part.trim().to_string());
         }
     }
-    if let Some((tvar, pvar, _)) = &ts_info {
+    // Black-box Stata 19.5: rows without a panel, and with `bw()` also those without a time, stay.
+    if let (Some((tvar, ..)), Some(_)) = (&ts_info, opt_dkraay) {
         required_numeric_vars.push(tvar.clone());
-        if let Some(pv) = pvar {
-            required_any_type_vars.push(pv.clone());
-        }
     }
 
     let sample = build_estimation_sample(
@@ -801,13 +812,31 @@ fn exec_iv_inner(
         cluster_dims.push(dim);
     }
 
-    let fr_vce = if let Some(dk_bw) = opt_dkraay {
-        let (tvar, pvar, delta) = ts_info.as_ref().expect("validated above");
-        let time_idx = get_or_add_factor(tvar)?;
-        let panel_idx = match pvar {
-            Some(pv) => Some(get_or_add_factor(pv)?),
-            None => None,
+    // The time and the panel of the lags.
+    let (mut time_idx, mut panel_idx) = (0, None);
+    if let (Some(declared), Some((tvar, pvar, _))) = (&declared, &ts_info) {
+        let rows = sample.kept_rows();
+        let untimed = rows.iter().any(|&row| declared.keys[row].is_none());
+        if untimed && pvar.is_none() && opt_bw == Some(Bandwidth::Auto) {
+            return Err(SessionError::not_implemented("bw(auto) with missing times"));
+        }
+        let (times, panels) = kernel_factors(session.dataset(), declared, tvar, rows);
+        // A cluster variable is a factor already, and then has no missing values.
+        let mut factor = |name: Option<&String>, values| {
+            let known = name.and_then(|name| factor_index_map.get(name)).copied();
+            known.unwrap_or_else(|| {
+                owned_factors.push(OwnedFactorValues::Num(values));
+                owned_factors.len() - 1
+            })
         };
+        time_idx = factor(Some(tvar), times);
+        if untimed || pvar.is_some() {
+            panel_idx = Some(factor(pvar.as_ref(), panels));
+        }
+    }
+
+    let fr_vce = if let Some(dk_bw) = opt_dkraay {
+        let (_, _, delta) = ts_info.as_ref().expect("validated above");
         Vce::Kernel(KernelVce {
             kernel: opt_kernel.unwrap_or(Kernel::Bartlett),
             bw: Bandwidth::Fixed(dk_bw),
@@ -822,12 +851,7 @@ fn exec_iv_inner(
             },
         })
     } else if let Some(bw) = opt_bw {
-        let (tvar, pvar, delta) = ts_info.as_ref().expect("validated above");
-        let time_idx = get_or_add_factor(tvar)?;
-        let panel_idx = match pvar {
-            Some(pv) => Some(get_or_add_factor(pv)?),
-            None => None,
-        };
+        let (_, _, delta) = ts_info.as_ref().expect("validated above");
         let is_robust = opt_robust || !cluster_dims.is_empty();
         Vce::Kernel(KernelVce {
             kernel: opt_kernel.unwrap_or(Kernel::Bartlett),
@@ -13080,31 +13104,55 @@ fn repair_psd_matrix(mat: &mut [f64], dim: usize, psd: Psd) {
     mat.copy_from_slice(&fixed);
 }
 
-/// Build `ranktest` lag pairs `(i, j)` where `i` is at time `t` and `j` is at `t - lag * delta`
-/// within the same panel (or single time series if `panel_keys` is `None`).
-fn ranktest_lag_pairs(
-    t_vals: &[f64],
-    panel_keys: Option<&[Vec<u8>]>,
-    delta: f64,
-    lag: usize,
-) -> Vec<(usize, usize)> {
-    let mut by_key: HashMap<(Option<&[u8]>, i64), usize> = HashMap::with_capacity(t_vals.len());
-    let mut ticks = Vec::with_capacity(t_vals.len());
-    for (i, &tv) in t_vals.iter().enumerate() {
-        let tick = (tv / delta).round() as i64;
-        ticks.push(tick);
-        let pk = panel_keys.map(|p| p[i].as_slice());
-        by_key.insert((pk, tick), i);
+/// The declared series for `bw()` and `dkraay()`: a panel variable that is a text is r(109), and
+/// a time that occurs twice in a panel, in any row of the data, r(451).
+fn kernel_series(data: &StataDataset) -> Result<DeclaredSeries, SessionError> {
+    let declared = DeclaredSeries::read(data)?;
+    if declared.text {
+        return Err(SessionError::type_mismatch("the panel variable is a text"));
     }
-    let lag_i64 = lag as i64;
-    let mut pairs = Vec::new();
-    for (i, &tick) in ticks.iter().enumerate() {
-        let pk = panel_keys.map(|p| p[i].as_slice());
-        if let Some(&j) = by_key.get(&(pk, tick - lag_i64)) {
-            pairs.push((i, j));
-        }
+    if declared.repeats {
+        let text = "repeated time values within panel";
+        return Err(SessionError::runtime(451, text));
     }
-    pairs
+    Ok(declared)
+}
+
+/// The times and the panels of `rows`, without missing values: a missing panel is one of its own,
+/// and a row without a time is alone in one.
+fn kernel_factors(
+    data: &StataDataset,
+    declared: &DeclaredSeries,
+    time: &str,
+    rows: &[usize],
+) -> (Vec<f64>, Vec<f64>) {
+    let column = data.variable(time).map(StataVariable::data);
+    let number = |row: usize| match column.and_then(|c| c.get_num(row)) {
+        Some(StataNum::Finite(value)) => Some(value),
+        _ => None,
+    };
+    let first = (rows.iter().filter_map(|&row| number(row))).reduce(f64::min);
+    let times = rows.iter().map(|&row| number(row).or(first).unwrap_or(0.0));
+    let alone = |row: usize| -1.0 - row as f64;
+    let panel = |row: usize| declared.keys[row].map_or(alone(row), |k| declared.panel(k) as f64);
+    (
+        times.collect(),
+        rows.iter().map(|&row| panel(row)).collect(),
+    )
+}
+
+/// The pairs `(i, j)` of rows of which `j` is `lag` periods before `i` in the same panel, by their
+/// keys of [`DeclaredSeries`].
+fn ranktest_lag_pairs(keys: &[Option<i64>], lag: usize) -> Vec<(usize, usize)> {
+    let rows = || {
+        (0..)
+            .zip(keys)
+            .filter_map(|(row, key)| key.map(|key| (row, key)))
+    };
+    let at: HashMap<i64, usize> = rows().map(|(row, key)| (key, row)).collect();
+    rows()
+        .filter_map(|(row, key)| at.get(&(key - lag as i64)).map(|&before| (row, before)))
+        .collect()
 }
 
 #[allow(clippy::too_many_lines)]
@@ -13393,6 +13441,7 @@ fn exec_ranktest_inner(session: &mut StataSession, rest: &str) -> Result<(), Ses
     };
 
     // Validate time-series declaration for `bw()` and cluster+bw compatibility
+    let mut declared = None;
     let ts_info: Option<(String, Option<String>, f64)> = if opt_bw.is_some() {
         let tvar = session
             .dataset()
@@ -13410,6 +13459,9 @@ fn exec_ranktest_inner(session: &mut StataSession, rest: &str) -> Result<(), Ses
                 "tvar() does not match tsset time variable",
             ));
         }
+        // Black-box: whatever is wrong with the declaration is r(5) here.
+        let wrong = |e: SessionError| SessionError::runtime(5, e.to_string());
+        declared = Some(kernel_series(session.dataset()).map_err(wrong)?);
         if let Some(ref req_i) = resolved_ivar_opt
             && pvar.as_deref() != Some(req_i.as_str())
         {
@@ -13464,13 +13516,7 @@ fn exec_ranktest_inner(session: &mut StataSession, rest: &str) -> Result<(), Ses
     required_numeric_vars.extend(pre1.referenced_vars.iter().cloned());
     required_numeric_vars.extend(pre2.referenced_vars.iter().cloned());
     required_numeric_vars.extend(pre_p.referenced_vars.iter().cloned());
-    let mut required_any_type_vars = all_cluster_vars.clone();
-    if let Some((ref tvar, ref pvar, _)) = ts_info {
-        required_numeric_vars.push(tvar.clone());
-        if let Some(pv) = pvar {
-            required_any_type_vars.push(pv.clone());
-        }
-    }
+    let required_any_type_vars = all_cluster_vars.clone();
 
     let sample = build_estimation_sample(
         session,
@@ -13486,6 +13532,13 @@ fn exec_ranktest_inner(session: &mut StataSession, rest: &str) -> Result<(), Ses
     let n = sample.n_kept();
     if n == 0 {
         return Err(SessionError::runtime(2000, "no observations"));
+    }
+    // The keys and the times for the lags of `bw()`.
+    let (mut keys, mut times) = (Vec::new(), Vec::new());
+    if let (Some(declared), Some((tvar, ..))) = (&declared, &ts_info) {
+        let rows = sample.kept_rows();
+        keys = rows.iter().map(|&row| declared.keys[row]).collect();
+        times = kernel_factors(session.dataset(), declared, tvar, rows).0;
     }
 
     // Expand factor variables on the estimation sample
@@ -13872,16 +13925,10 @@ fn exec_ranktest_inner(session: &mut StataSession, rest: &str) -> Result<(), Ses
         }
         dense_kron(&qee, k, k, &qzz, l, l)
     } else if is_ac_only {
-        let (ref tvar, ref pvar, delta) = ts_info.as_ref().expect("ts_info checked").clone();
+        let &(_, _, delta) = ts_info.as_ref().expect("ts_info checked");
         let bw = opt_bw.expect("bw checked");
         let kern = opt_kernel.unwrap_or(Kernel::Bartlett);
-        let t_vals = extract_numeric_vec(session.dataset(), tvar, sample.kept_rows())?;
-        let panel_keys: Option<Vec<Vec<u8>>> = if let Some(pv) = pvar {
-            let fv = extract_factor_values(session.dataset(), pv, sample.kept_rows())?;
-            Some((0..n).map(|i| civ_factor_key(&fv, i)).collect())
-        } else {
-            None
-        };
+        let t_vals = &times;
         let span = if kern.is_spectral() {
             let tmin = t_vals.iter().fold(f64::INFINITY, |m, &v| m.min(v));
             let tmax = t_vals.iter().fold(f64::NEG_INFINITY, |m, &v| m.max(v));
@@ -13917,7 +13964,7 @@ fn exec_ranktest_inner(session: &mut StataSession, rest: &str) -> Result<(), Ses
             if kw == 0.0 {
                 continue;
             }
-            let pairs = ranktest_lag_pairs(&t_vals, panel_keys.as_deref(), delta, lag0 + 1);
+            let pairs = ranktest_lag_pairs(&keys, lag0 + 1);
             let mut ge = vec![0.0; k * k];
             let mut gz = vec![0.0; l * l];
             for &(i, j) in &pairs {
@@ -13984,15 +14031,9 @@ fn exec_ranktest_inner(session: &mut StataSession, rest: &str) -> Result<(), Ses
             }
         }
         if let Some(bw) = opt_bw {
-            let (ref tvar, ref pvar, delta) = ts_info.as_ref().expect("ts_info checked").clone();
+            let &(_, _, delta) = ts_info.as_ref().expect("ts_info checked");
             let kern = opt_kernel.unwrap_or(Kernel::Bartlett);
-            let t_vals = extract_numeric_vec(session.dataset(), tvar, sample.kept_rows())?;
-            let panel_keys: Option<Vec<Vec<u8>>> = if let Some(pv) = pvar {
-                let fv = extract_factor_values(session.dataset(), pv, sample.kept_rows())?;
-                Some((0..n).map(|i| civ_factor_key(&fv, i)).collect())
-            } else {
-                None
-            };
+            let t_vals = &times;
             let span = if kern.is_spectral() {
                 let tmin = t_vals.iter().fold(f64::INFINITY, |m, &v| m.min(v));
                 let tmax = t_vals.iter().fold(f64::NEG_INFINITY, |m, &v| m.max(v));
@@ -14005,7 +14046,7 @@ fn exec_ranktest_inner(session: &mut StataSession, rest: &str) -> Result<(), Ses
                 if kw == 0.0 {
                     continue;
                 }
-                let pairs = ranktest_lag_pairs(&t_vals, panel_keys.as_deref(), delta, lag0 + 1);
+                let pairs = ranktest_lag_pairs(&keys, lag0 + 1);
                 for &(i, j) in &pairs {
                     let wi = wv[i] * wv[j];
                     let gi = &g[i * mdim..(i + 1) * mdim];
@@ -14154,7 +14195,7 @@ fn exec_ranktest_inner(session: &mut StataSession, rest: &str) -> Result<(), Ses
                 if kw == 0.0 {
                     continue;
                 }
-                let pairs = ranktest_lag_pairs(&t_vals, Some(&p_keys), delta, lag0 + 1);
+                let pairs = ranktest_lag_pairs(&keys, lag0 + 1);
                 for &(i, j) in &pairs {
                     let wi = wv[i] * wv[j];
                     let gi = &g_rob[i * mdim..(i + 1) * mdim];

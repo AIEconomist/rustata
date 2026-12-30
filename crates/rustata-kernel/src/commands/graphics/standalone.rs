@@ -1083,62 +1083,16 @@ fn extract_ts_steps(
     session: &StataSession,
     mask: &[bool],
 ) -> Result<Vec<(i64, usize)>, SessionError> {
-    let ds = session.dataset();
-    let ts = ds
-        .characteristic("_dta", "_TStvar")
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-        .ok_or_else(|| SessionError::runtime(111, "time variable not set; use tsset varname"))?
-        .to_string();
-    let delta = crate::dataset::ts_ops::ts_delta(ds);
-    let tvar = ds
-        .variable(&ts)
-        .ok_or_else(|| SessionError::runtime(111, format!("variable {ts} not found")))?;
-    let pvar_opt = crate::estimation::timeseries::declared_panel(ds)?;
-    let mut t_origin = f64::INFINITY;
-    for row in 0..ds.n_obs() {
-        if let Some(StataNum::Finite(v)) = tvar.data().get_num(row)
-            && v < t_origin
-        {
-            t_origin = v;
-        }
-    }
-    if !t_origin.is_finite() {
-        t_origin = 0.0;
-    }
-    let mut distinct_panels: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
-    let mut t_pairs: Vec<(i64, usize)> = Vec::new();
-    for (row, &on) in mask.iter().enumerate() {
-        if !on {
-            continue;
-        }
-        if let Some(pvar) = pvar_opt {
-            match pvar.data().get(row) {
-                Some(StataValue::Numeric(StataNum::Finite(v))) => {
-                    distinct_panels.insert(format!("{v:.12}"));
-                }
-                Some(StataValue::Str(s)) if !s.is_empty() => {
-                    distinct_panels.insert(s);
-                }
-                _ => continue,
-            }
-        }
-        if let Some(StataNum::Finite(v)) = tvar.data().get_num(row) {
-            let step = ((v - t_origin) / delta).round() as i64;
-            t_pairs.push((step, row));
-        }
-    }
-    t_pairs.sort_by_key(|&(t, _)| t);
-    if distinct_panels.len() > 1 {
-        return Err(SessionError::runtime(
-            459,
-            "sample may not include multiple panels",
-        ));
-    }
-    if t_pairs.windows(2).any(|w| w[0].0 == w[1].0) {
+    use crate::estimation::timeseries::DeclaredSeries;
+
+    let declared = DeclaredSeries::read(session.dataset())?;
+    declared.check_one_panel(mask)?;
+    let mut steps: Vec<(i64, usize)> = declared.sample(mask).map(|(row, t)| (t, row)).collect();
+    steps.sort_unstable();
+    if steps.windows(2).any(|w| w[0].0 == w[1].0) {
         return Err(SessionError::runtime(451, "repeated time values in sample"));
     }
-    Ok(t_pairs)
+    Ok(steps)
 }
 
 /// Solve `X'X beta = X'y` for regression-based `pac`; returns `None` if singular or exact fit

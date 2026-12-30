@@ -1,6 +1,7 @@
 //! Pure-Rust time-series commands: `corrgram`, `varsoc`, `var` (vector autoregression), `prais`,
 //! `wntestq`, `dfgls`, `tsreport` and `_ts`, black-box verified against StataNow/SE 19.5.
 
+use std::cmp::Ordering;
 use std::collections::{BTreeMap, HashMap};
 
 use crate::commands::data::exec_sort;
@@ -35,86 +36,163 @@ use crate::session::{
     MatrixCell, SessionError, StataMatrix, StataMissing, StataScalar, StataSession,
 };
 
-type TssetSeries = (String, f64, f64, Vec<(i64, usize)>);
 type VarSeriesMap = BTreeMap<i64, (usize, Vec<f64>, Vec<f64>)>;
 
-/// Extract `(timevar, delta, t_origin, sorted_time_steps)` from active `tsset`/`xtset` metadata,
-/// indexing steps relative to the minimum observed finite timestamp `t_origin` (avoiding rounding
-/// gaps across zero on negative/odd `delta > 1` timestamps) and enforcing single-panel, unique-time
-/// checks (`panel_rc` on multi-panel data, `dup_rc` on repeated time values).
-fn require_tsset_series_checked(
-    session: &StataSession,
-    mask: &[bool],
-    panel_rc: i32,
-    dup_rc: i32,
-) -> Result<TssetSeries, SessionError> {
-    let ds = session.dataset();
-    let ts = ds
-        .characteristic("_dta", "_TStvar")
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-        .ok_or_else(|| SessionError::runtime(111, "time variable not set; use tsset varname"))?
-        .to_string();
-    let delta = ts_delta(ds);
-    let tvar = ds
-        .variable(&ts)
-        .ok_or_else(|| SessionError::runtime(111, format!("variable {ts} not found")))?;
-    let pvar_opt = declared_panel(ds)?;
-    let mut t_origin = f64::INFINITY;
-    for row in 0..ds.n_obs() {
-        if let Some(StataNum::Finite(v)) = tvar.data().get_num(row)
-            && v < t_origin
-        {
-            t_origin = v;
+/// The rows of the data in the order of panel and time, for the commands that want one series.
+///
+/// Black-box Stata 19.5: a row whose panel is missing stays, and each missing value (`.`, `.a`, ...)
+/// is a panel of its own for lags, but does not count as a second panel. A text variable is only
+/// found where the name of a dropped panel is short for it: the rows are sorted by it, and lags run
+/// on as long as the time goes up.
+pub(crate) struct DeclaredSeries {
+    pub(crate) time: String,
+    pub(crate) delta: f64,
+    /// The first time of the data.
+    pub(crate) origin: f64,
+    /// Per row the panel and the steps since `origin` in one number, `None` without a time. A lag
+    /// of `l` periods is at `key - l`; the panels are too far apart for one to reach another.
+    pub(crate) keys: Vec<Option<i64>>,
+    stride: i64,
+    /// Per panel whether it counts as one, unlike missing values and text.
+    counts: Vec<bool>,
+    pub(crate) text: bool,
+    /// Whether a panel has a time twice, in any row of the data.
+    pub(crate) repeats: bool,
+}
+
+impl DeclaredSeries {
+    pub(crate) fn read(data: &StataDataset) -> Result<Self, SessionError> {
+        let time = data.ts_var().map_or("", str::trim).to_string();
+        if time.is_empty() {
+            return Err(time_not_set());
         }
-    }
-    if !t_origin.is_finite() {
-        t_origin = 0.0;
-    }
-    let mut distinct_panels: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
-    let mut pairs: Vec<(i64, usize)> = Vec::new();
-    for (row, &on) in mask.iter().enumerate() {
-        if !on {
-            continue;
-        }
-        if let Some(pvar) = pvar_opt {
-            match pvar.data().get(row) {
-                Some(crate::dataset::StataValue::Numeric(StataNum::Finite(v))) => {
-                    distinct_panels.insert(format!("{v:.12}"));
-                }
-                Some(crate::dataset::StataValue::Str(s)) if !s.is_empty() => {
-                    distinct_panels.insert(s);
-                }
-                _ => continue,
-            }
-        }
-        if let Some(StataNum::Finite(v)) = tvar.data().get_num(row) {
-            let step = ((v - t_origin) / delta).round() as i64;
-            pairs.push((step, row));
-        }
-    }
-    pairs.sort_by_key(|&(t, _)| t);
-    let has_dup_time = pairs.windows(2).any(|w| w[0].0 == w[1].0);
-    if distinct_panels.len() > 1 {
-        // Black-box Stata 19.5: `corrgram` reports `r(459)` on any multi-panel sample (even when
-        // panels overlap in time), while `var`/`varsoc` report `r(451)` on overlapping panel times.
-        let rc = if panel_rc == 459 || !has_dup_time {
-            panel_rc
-        } else {
-            dup_rc
+        let delta = ts_delta(data);
+        let times = data
+            .variable(&time)
+            .ok_or_else(|| SessionError::runtime(111, format!("variable {time} not found")))?
+            .data();
+        let panel = declared_panel(data)?;
+        let text = panel.is_some_and(|panel| !panel.storage_type().is_numeric());
+        let panel = panel.map(StataVariable::data);
+        let at = |row| match times.get_num(row) {
+            Some(StataNum::Finite(value)) => Some((row, value)),
+            _ => None,
         };
-        return Err(SessionError::runtime(
-            rc,
-            "sample may not include multiple panels",
-        ));
+        let rows: Vec<(usize, f64)> = (0..data.n_obs()).filter_map(at).collect();
+        let origin = rows.iter().map(|r| r.1).reduce(f64::min).unwrap_or(0.0);
+        let step = |value: f64| ((value - origin) / delta).round() as i64;
+        let mut rows: Vec<(usize, i64)> = rows.iter().map(|&(row, t)| (row, step(t))).collect();
+        let by_panel = |a: usize, b: usize| panel.map_or(Ordering::Equal, |p| p.cmp_rows(a, b));
+        rows.sort_by(|a, b| by_panel(a.0, b.0).then(a.1.cmp(&b.1)));
+
+        let longest = rows.iter().map(|r| r.1).max().unwrap_or(0);
+        let stride = longest.saturating_add(data.n_obs() as i64 + 2);
+        let mut keys = vec![None; data.n_obs()];
+        let (mut counts, mut repeats) = (Vec::new(), false);
+        for (i, &(row, step)) in rows.iter().enumerate() {
+            let before = i.checked_sub(1).map(|i| rows[i]);
+            let follows = before.is_some_and(|(other, earlier)| match text {
+                true => earlier < step,
+                false => by_panel(other, row).is_eq(),
+            });
+            if follows {
+                repeats |= before.is_some_and(|b| b.1 == step);
+            } else {
+                let value = panel.and_then(|p| p.get_num(row));
+                counts.push(matches!(value, Some(StataNum::Finite(_))));
+            }
+            keys[row] = Some((counts.len() as i64 - 1) * stride + step);
+        }
+        Ok(Self {
+            time,
+            delta,
+            origin,
+            keys,
+            stride,
+            counts,
+            text,
+            repeats,
+        })
     }
-    if has_dup_time {
-        return Err(SessionError::runtime(
-            dup_rc,
-            "repeated time values in sample",
-        ));
+
+    /// The same for a sample that must not have several panels, nor a time twice in the data.
+    pub(crate) fn of_one_panel(data: &StataDataset, mask: &[bool]) -> Result<Self, SessionError> {
+        let series = Self::read(data)?;
+        series.check_one_panel(mask)?;
+        if series.repeats {
+            return Err(repeated_times());
+        }
+        Ok(series)
     }
-    Ok((ts, delta, t_origin, pairs))
+
+    pub(crate) fn check_one_panel(&self, mask: &[bool]) -> Result<(), SessionError> {
+        let panels = self.panels_of(mask);
+        let several = (panels
+            .iter()
+            .zip(&self.counts)
+            .filter(|(used, c)| **used && **c))
+        .count();
+        if several > 1 {
+            return Err(not_one_panel());
+        }
+        Ok(())
+    }
+
+    /// Per panel whether `mask` has a row of it.
+    fn panels_of(&self, mask: &[bool]) -> Vec<bool> {
+        let mut used = vec![false; self.counts.len()];
+        for (_, key) in self.sample(mask) {
+            used[self.panel(key) as usize] = true;
+        }
+        used
+    }
+
+    /// The rows of `mask` that have a time, with their keys.
+    pub(crate) fn sample<'a>(
+        &'a self,
+        mask: &'a [bool],
+    ) -> impl Iterator<Item = (usize, i64)> + 'a {
+        let rows = self.keys.iter().zip(mask).enumerate();
+        rows.filter_map(|(row, (key, on))| key.filter(|_| *on).map(|key| (row, key)))
+    }
+
+    /// All rows of the panels of `mask`, with their keys: where its lags can be.
+    pub(crate) fn around<'a>(&'a self, mask: &[bool]) -> impl Iterator<Item = (usize, i64)> + 'a {
+        let used = self.panels_of(mask);
+        let rows = self.keys.iter().enumerate();
+        let rows = rows.filter_map(|(row, key)| key.map(|key| (row, key)));
+        rows.filter(move |(_, key)| used[self.panel(*key) as usize])
+    }
+
+    /// The number of the panel of `key`.
+    pub(crate) fn panel(&self, key: i64) -> i64 {
+        key / self.stride
+    }
+
+    /// The periods from the first time of the data to the one of `key`.
+    pub(crate) fn step(&self, key: i64) -> i64 {
+        key % self.stride
+    }
+
+    /// The first and the last time of `keys`.
+    fn range(&self, keys: &[i64]) -> (f64, f64) {
+        let time = |step: Option<i64>| self.origin + step.unwrap_or(0) as f64 * self.delta;
+        let steps = || keys.iter().map(|&key| self.step(key));
+        (time(steps().min()), time(steps().max()))
+    }
+}
+
+fn repeated_times() -> SessionError {
+    SessionError::runtime(451, "repeated time values in sample")
+}
+
+/// The rows of `mask` in which the variable `name` has a number.
+pub(crate) fn rows_with_numbers(data: &StataDataset, mask: &[bool], name: &str) -> Vec<bool> {
+    let column = data.variable(name).map(StataVariable::data);
+    let number = |row| column.and_then(|c| c.get_num(row));
+    let rows = mask.iter().enumerate();
+    rows.map(|(row, on)| *on && matches!(number(row), Some(StataNum::Finite(_))))
+        .collect()
 }
 
 /// Solve `X'X b = X'y` via symmetric inversion (`X` is `n x p` row-major).
@@ -224,17 +302,24 @@ pub fn exec_corrgram(session: &mut StataSession, rest: &str) -> Result<(), Sessi
         return Err(SessionError::syntax("corrgram requires one variable"));
     };
     let mask = eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
-    let (_, _, _, t_pairs) = require_tsset_series_checked(session, &mask, 459, 451)?;
+    // Black-box Stata 19.5: rows without a number count for r(459), and with `yw`, which ignores
+    // `if` and `in` for the partial autocorrelations, all rows do.
+    let every_row = vec![true; mask.len()];
+    let counted = if use_yw { &every_row } else { &mask };
+    let declared = DeclaredSeries::of_one_panel(session.dataset(), counted)?;
+    let mask = rows_with_numbers(session.dataset(), &mask, vname);
     let col = session
         .dataset()
         .variable(vname)
         .ok_or_else(|| SessionError::runtime(111, format!("variable {vname} not found")))?;
-    let mut series: BTreeMap<i64, f64> = BTreeMap::new();
-    for (t, row) in t_pairs {
-        if let Some(StataNum::Finite(v)) = col.data().get_num(row) {
-            series.insert(t, v);
-        }
-    }
+    let numbers = |mask: &[bool]| -> BTreeMap<i64, f64> {
+        let number = |(row, t)| match col.data().get_num(row) {
+            Some(StataNum::Finite(v)) => Some((t, v)),
+            _ => None,
+        };
+        declared.sample(mask).filter_map(number).collect()
+    };
+    let series = numbers(&mask);
     let n = series.len();
     if n < 2 {
         return Err(SessionError::runtime(2001, "insufficient observations"));
@@ -253,30 +338,35 @@ pub fn exec_corrgram(session: &mut StataSession, rest: &str) -> Result<(), Sessi
     let n_lags = lags_opt.unwrap_or(max_default);
 
     let nf = n as f64;
-    let ybar = series.values().sum::<f64>() / nf;
-    let denom: f64 = series.values().map(|&y| (y - ybar).powi(2)).sum();
+    let autocorrelations = |series: &BTreeMap<i64, f64>| -> Vec<f64> {
+        let ybar = series.values().sum::<f64>() / series.len() as f64;
+        let denom: f64 = series.values().map(|&y| (y - ybar).powi(2)).sum();
+        let at_lag = |k: usize| {
+            let mut cov = 0.0;
+            let mut pairs_cnt = 0usize;
+            for (&t, &yt) in series {
+                if let Some(&yl) = series.get(&(t - k as i64)) {
+                    cov += (yt - ybar) * (yl - ybar);
+                    pairs_cnt += 1;
+                }
+            }
+            if denom > 0.0 && pairs_cnt > 0 {
+                cov / denom
+            } else {
+                f64::NAN
+            }
+        };
+        (1..=n_lags).map(at_lag).collect()
+    };
 
-    let mut acs = Vec::with_capacity(n_lags);
+    let acs = autocorrelations(&series);
     let mut pacs = Vec::with_capacity(n_lags);
     let mut qs = Vec::with_capacity(n_lags);
     let mut ps = Vec::with_capacity(n_lags);
     let mut q_acc = 0.0_f64;
 
     for k in 1..=n_lags {
-        let mut cov = 0.0;
-        let mut pairs_cnt = 0usize;
-        for (&t, &yt) in &series {
-            if let Some(&yl) = series.get(&(t - k as i64)) {
-                cov += (yt - ybar) * (yl - ybar);
-                pairs_cnt += 1;
-            }
-        }
-        let ac = if denom > 0.0 && pairs_cnt > 0 {
-            cov / denom
-        } else {
-            f64::NAN
-        };
-        acs.push(ac);
+        let ac = acs[k - 1];
         if ac.is_finite() && (n > k) {
             q_acc += (ac * ac) / ((n - k) as f64);
             let qv = nf * (nf + 2.0) * q_acc;
@@ -320,7 +410,8 @@ pub fn exec_corrgram(session: &mut StataSession, rest: &str) -> Result<(), Sessi
         }
     }
     if use_yw {
-        // Yule-Walker PACF via Levinson-Durbin recursion on sample autocorrelations `acs`.
+        // Yule-Walker PACF via Levinson-Durbin recursion on the autocorrelations of all rows.
+        let acs = autocorrelations(&numbers(&every_row));
         let mut prev_phi: Vec<f64> = Vec::new();
         for k in 1..=n_lags {
             let r_k = acs[k - 1];
@@ -448,8 +539,7 @@ fn fit_var_model(
     include_cons: bool,
     dfk: bool,
     lutstats: bool,
-    delta: f64,
-    t_origin: f64,
+    declared: &DeclaredSeries,
 ) -> Result<VarFitResult, SessionError> {
     let mut valid_times: Vec<i64> = Vec::new();
     for &t in sample_map.keys() {
@@ -465,13 +555,10 @@ fn fit_var_model(
     if t_eff <= p_per_eq || t_eff < 2 {
         return Err(SessionError::runtime(2001, "insufficient observations"));
     }
-    let tmin_step = valid_times[0];
-    let tmax_step = valid_times[t_eff - 1];
     // Black-box Stata 19.5: `e(N_gaps)` counts the number of contiguous gap intervals in the
     // estimation sample, not the total number of missing time slots.
     let n_gaps = valid_times.windows(2).filter(|w| w[1] - w[0] > 1).count();
-    let tmin = t_origin + (tmin_step as f64) * delta;
-    let tmax = t_origin + (tmax_step as f64) * delta;
+    let (tmin, tmax) = declared.range(&valid_times);
 
     // Build shared design matrix X (`t_eff x p_per_eq`): for each endog j, L(lags[0]).y_j ...
     // then exog vars, then `_cons`.
@@ -634,7 +721,7 @@ fn fit_var_model(
     })
 }
 
-type VarSeriesSplit = (String, f64, f64, BTreeMap<i64, Vec<f64>>, VarSeriesMap);
+type VarSeriesSplit = (DeclaredSeries, BTreeMap<i64, Vec<f64>>, VarSeriesMap);
 
 /// Build both the unfiltered endogenous time series (used for pre-sample lags regardless of
 /// `if`/`in` or missing `exog`) and the estimation-sample row map.
@@ -643,51 +730,25 @@ fn collect_var_series_split(
     endog: &[String],
     exog: &[String],
     mask: &[bool],
-    panel_rc: i32,
     dup_rc: i32,
 ) -> Result<VarSeriesSplit, SessionError> {
-    let (ts_var, delta, t_origin, sample_pairs) =
-        require_tsset_series_checked(session, mask, panel_rc, dup_rc)?;
     let ds = session.dataset();
-    let tvar = ds
-        .variable(&ts_var)
-        .ok_or_else(|| SessionError::runtime(111, format!("variable {ts_var} not found")))?;
-    let pvar_opt = ds
-        .characteristic("_dta", "_TSpanel")
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-        .and_then(|p| ds.variable(p));
-    // If a panel variable exists and `mask` restricts to a single panel, restrict lag lookups
-    // to that same panel so lags never bleed across panels.
-    let single_panel_val: Option<String> = pvar_opt.and_then(|pvar| {
-        sample_pairs
-            .first()
-            .and_then(|&(_, r)| match pvar.data().get(r) {
-                Some(crate::dataset::StataValue::Numeric(StataNum::Finite(v))) => {
-                    Some(format!("{v:.12}"))
-                }
-                Some(crate::dataset::StataValue::Str(s)) if !s.is_empty() => Some(s),
-                _ => None,
-            })
-    });
+    let declared = DeclaredSeries::read(ds)?;
+    if declared.text {
+        return Err(SessionError::type_mismatch("the panel variable is a text"));
+    }
+    // Black-box Stata 19.5: rows of several panels are one sample as long as no time occurs twice.
+    let mut used = std::collections::BTreeSet::new();
+    let once = |(_, key): (usize, i64)| used.insert(declared.step(key));
+    if declared.repeats {
+        return Err(repeated_times());
+    }
+    if !declared.sample(mask).all(once) {
+        let text = "repeated time values in sample";
+        return Err(SessionError::runtime(dup_rc, text));
+    }
     let mut endog_all: BTreeMap<i64, Vec<f64>> = BTreeMap::new();
-    for row in 0..ds.n_obs() {
-        if let (Some(pvar), Some(want_p)) = (pvar_opt, &single_panel_val) {
-            let cur_p = match pvar.data().get(row) {
-                Some(crate::dataset::StataValue::Numeric(StataNum::Finite(v))) => {
-                    format!("{v:.12}")
-                }
-                Some(crate::dataset::StataValue::Str(s)) => s,
-                _ => continue,
-            };
-            if &cur_p != want_p {
-                continue;
-            }
-        }
-        let Some(StataNum::Finite(tv)) = tvar.data().get_num(row) else {
-            continue;
-        };
-        let step = ((tv - t_origin) / delta).round() as i64;
+    for (row, step) in declared.around(mask) {
         let mut yv = Vec::with_capacity(endog.len());
         let mut ok = true;
         for name in endog {
@@ -704,7 +765,7 @@ fn collect_var_series_split(
     }
 
     let mut sample_map = BTreeMap::new();
-    for (t, row) in sample_pairs {
+    for (row, t) in declared.sample(mask) {
         let Some(yv) = endog_all.get(&t).cloned() else {
             continue;
         };
@@ -722,7 +783,7 @@ fn collect_var_series_split(
             sample_map.insert(t, (row, yv, ev));
         }
     }
-    Ok((ts_var, delta, t_origin, endog_all, sample_map))
+    Ok((declared, endog_all, sample_map))
 }
 
 /// Resolve a varlist that may include Stata time-series operators (`L.x`, `D.y`, etc.),
@@ -797,8 +858,8 @@ fn exec_varsoc_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessi
         ));
     }
     let mask = eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
-    let (_, delta, t_origin, endog_all, sample_map) =
-        collect_var_series_split(session, &endog, &exog_vars, &mask, 2000, 451)?;
+    let (declared, endog_all, sample_map) =
+        collect_var_series_split(session, &endog, &exog_vars, &mask, 451)?;
     let k = endog.len();
     let df_lr = (k * k) as f64;
     let start_lag = usize::from(noconstant && exog_vars.is_empty());
@@ -823,8 +884,7 @@ fn exec_varsoc_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessi
             !noconstant,
             false,
             lutstats,
-            delta,
-            t_origin,
+            &declared,
         )?;
         common_n = fit.t_eff;
         common_tmin = fit.tmin;
@@ -974,8 +1034,8 @@ fn exec_var_inner(session: &mut StataSession, rest: &str) -> Result<(), SessionE
         return Err(SessionError::syntax("var requires at least one variable"));
     }
     let mask = eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
-    let (ts_var, delta, t_origin, endog_all, sample_map) =
-        collect_var_series_split(session, &endog, &exog_vars, &mask, 2000, 451)?;
+    let (declared, endog_all, sample_map) =
+        collect_var_series_split(session, &endog, &exog_vars, &mask, 451)?;
     let max_lag = lags.iter().copied().max().unwrap_or(0);
     let k = endog.len();
     let fit = fit_var_model(
@@ -988,8 +1048,7 @@ fn exec_var_inner(session: &mut StataSession, rest: &str) -> Result<(), SessionE
         !noconstant,
         dfk,
         lutstats,
-        delta,
-        t_origin,
+        &declared,
     )?;
 
     // Build equation-stacked `e(b)` (`1 x (k * p_per_eq)`) and Kronecker `e(V) = Sigma \otimes (X'X)^{-1}`.
@@ -1106,7 +1165,7 @@ fn exec_var_inner(session: &mut StataSession, rest: &str) -> Result<(), SessionE
             .collect::<Vec<_>>()
             .join(" "),
     );
-    macros.insert("timevar".to_string(), ts_var);
+    macros.insert("timevar".to_string(), declared.time);
     macros.insert("vce".to_string(), "unadjusted".to_string());
     macros.insert("title".to_string(), "Vector autoregression".to_string());
     macros.insert("properties".to_string(), "b V".to_string());
@@ -1610,8 +1669,8 @@ fn exec_vecrank_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
         ));
     }
     let mask = eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
-    let (_, delta, t_origin, endog_all, sample_map) =
-        collect_var_series_split(session, &endog, &sind_vars, &mask, 498, 498)?;
+    let (declared, endog_all, sample_map) =
+        collect_var_series_split(session, &endog, &sind_vars, &mask, 498)?;
 
     let k = endog.len();
     let valid_times: Vec<i64> = sample_map
@@ -1631,8 +1690,7 @@ fn exec_vecrank_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
             "vecrank: sample may not contain gaps",
         ));
     }
-    let tmin = t_origin + (tmin_step as f64) * delta;
-    let tmax = t_origin + (tmax_step as f64) * delta;
+    let (tmin, tmax) = declared.range(&valid_times);
     let tf = t_eff as f64;
 
     // Build `dY` (t_eff x k), `Y_lag1` (t_eff x m1), and short-run control matrix `Z` (t_eff x pz).

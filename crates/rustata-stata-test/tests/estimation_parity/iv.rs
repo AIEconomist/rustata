@@ -534,3 +534,90 @@ scalar rc_drop_res = _rc
     run_case_from_env(&case_repeat, &GoldenStore::workspace_default())
         .unwrap_or_else(|e| panic!("parity failed for ivreghdfe_repeat_and_deleted_resid: {e:?}"));
 }
+
+const LAG_DATA: &str = "clear all\nset linesize 80\nset seed 11\nquietly set obs 120\n\
+    generate g = ceil(_n / 10)\nbysort g: generate t = _n\ngenerate s = _n\n\
+    generate k = mod(_n, 7)\n\
+    foreach v in z z2 w x y {\ngenerate double `v' = rnormal()\n}\n\
+    quietly replace x = x + z + .5 * z2 + .4 * y\n\
+    quietly replace y = y + .6 * y[_n-1] if _n > 1\nquietly replace y = y + x + w\n\
+    quietly xtset g t\nquietly save lags\n";
+
+#[track_caller]
+fn check_lags(name: &str, body: &str) {
+    let show = format!("program show\n{body}end\n");
+    let case = DiffCase::new(name, format!("{LAG_DATA}run show.do\nshow\n* @OBSERVE\n"))
+        .with_input_file("show.do", show.into_bytes())
+        .require_addons(["ivreg2", "ranktest", "ivreghdfe", "reghdfe", "ftools"])
+        .compare_stdout(true);
+    run_case_from_env(&case, &GoldenStore::workspace_default())
+        .unwrap_or_else(|e| panic!("{name} failed: {e}"));
+}
+
+/// Rows without a panel stay in the sample, and with `bw()` alone also those without a time.
+#[test]
+fn ivreg2_lags_with_missing_panels_parity() {
+    let changes = [
+        "replace g = . in 3/10",
+        "replace g = cond(_n < 21, .a, .b) in 11/30",
+        "replace g = . in 11/20\nreplace t = . in 15",
+        "replace g = . in 11/25",
+        "generate g2 = g\ndrop g",
+        "generate g2 = string(g)\ndrop g",
+        "drop if g > 1\nreplace t = _n\ntsset t",
+    ];
+    let options = [
+        "dkraay(3)",
+        "bw(3)",
+        "bw(3) robust gmm2s",
+        "cluster(t) bw(3)",
+        "bw(3) kernel(qs) robust",
+    ];
+    let mut body = String::new();
+    for change in changes {
+        body += &format!(
+            "use lags, clear\nquietly {}\n",
+            change.replace('\n', "\nquietly ")
+        );
+        for option in options {
+            body += &format!(
+                "capture ivreg2 y w (x = z z2), {option}\ndisplay _rc\n\
+                 if !_rc display e(N) %10.5f _se[x] %10.4f e(widstat) %9.4f e(j)\n"
+            );
+        }
+        body += "capture ivreghdfe y (x = z z2), absorb(k) dkraay(2)\ndisplay _rc\n\
+                 if !_rc display e(N) %10.5f _se[x] %10.4f e(widstat)\n";
+        for option in ["", "robust", "cluster(t)"] {
+            body += &format!(
+                "capture ranktest (x) (z z2), partial(w) bw(3) {option}\ndisplay _rc\n\
+                 if !_rc display r(N) %10.4f r(chi2)\n"
+            );
+        }
+    }
+    check_lags("ivreg2_lags_with_missing_panels", &body);
+}
+
+/// The instruments that select the bandwidth are added up without the constant.
+#[test]
+fn ivreg2_automatic_bandwidth_parity() {
+    let models = [
+        "ivreg2 y w (x = z z2), ",
+        "ivreg2 y (x = z), ",
+        "ivreg2 y x w, ",
+        "ivreg2 y w (x = z), noconstant ",
+        "ivreghdfe y w (x = z z2), noabsorb ",
+    ];
+    let mut body = String::from("quietly tsset s\n");
+    for model in models {
+        for kernel in ["", "kernel(qs)", "kernel(parzen) robust"] {
+            for rows in [24, 60, 120] {
+                let call = model.replacen(", ", &format!(" if s <= {rows}, "), 1);
+                body += &format!(
+                    "capture {call}bw(auto) {kernel}\ndisplay _rc\n\
+                     if !_rc display e(N) \" \" e(bw) %10.5f _se[x]\n"
+                );
+            }
+        }
+    }
+    check_lags("ivreg2_automatic_bandwidth", &body);
+}
