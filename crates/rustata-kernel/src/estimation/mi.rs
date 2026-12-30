@@ -1392,14 +1392,18 @@ fn pool(fits: &[ReturnStore], chosen: &[usize], vary: bool, o: &Options) -> Outc
             };
         }
         let zeros: Vec<bool> = (0..k).map(|j| without[j] && bm[j] == 0.0).collect();
-        if omitted.get_or_insert_with(|| zeros.clone()) != &zeros {
+        // A group without weight has a zero as well, but does not count as a group of zeros.
+        let errors = e.get_matrix("error");
+        let is_blank = |j| super::result::EstimationResult::is_unweighted(command, errors, j);
+        let found = (zeros, (0..k).map(is_blank).collect::<Vec<_>>());
+        if omitted.get_or_insert_with(|| found.clone()) != &found {
             return Err(fail(498, "omitted terms vary between imputations"));
         }
         (b.iter_mut().zip(&bm)).for_each(|(sum, x)| *sum += x / count);
         (within.iter_mut().zip(vm)).for_each(|(sum, x)| *sum += x / count);
         all.push(bm);
     }
-    let omitted = omitted.unwrap_or_default();
+    let (omitted, _) = omitted.unwrap_or_default();
     // Beside a variance of zero the rounding of the mean of equal estimates would be all there is.
     for j in (0..k).filter(|j| within[j * (k + 1)] == 0.0) {
         if all.iter().all(|bm: &Vec<f64>| bm[j] == all[0][j]) {

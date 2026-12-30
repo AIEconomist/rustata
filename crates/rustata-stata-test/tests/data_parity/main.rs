@@ -6,6 +6,7 @@ mod aie314_percentiles;
 mod aie314_stats_dates;
 mod aie314_tables;
 mod aie314_tabstat;
+mod coefficient_tables;
 #[path = "../common/mod.rs"]
 mod common;
 mod crater_m1_parity;

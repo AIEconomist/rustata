@@ -15,11 +15,13 @@
 //! re-materialized `_est_<name>`. Restoring the results that are already active
 //! (`e(_estimates_name) == name`) is a no-op, so the variable keeps its position and contents.
 
+use std::collections::{HashMap, HashSet};
+
 use crate::commands::result_tables::information_criteria;
 use crate::commands::{parse_options, split_options};
 use crate::dataset::{ColumnData, PackedByte, PackedCol, StataNum, StataVariable};
 use crate::estimation::EstimationResult;
-use crate::estimation::result::NameNotes;
+use crate::estimation::result::{FactorNote, NameNotes};
 use crate::runtime::ado_support::fit_notes;
 use crate::session::{
     MatrixCell, SessionError, StataMissing, StataScalar, StataSession, StoredEstimateSlot,
@@ -192,6 +194,8 @@ fn exec_estimates_store(
         return Err(SessionError::runtime(301, "last estimates not found"));
     }
 
+    // The copy keeps the notes of its names, whatever happens to the data later.
+    let _ = fit_notes(session, &[]);
     let mut e_returns = session.e_returns().clone();
     let mut estimation = session.active_estimation().cloned();
     e_returns.set_macro("_estimates_name", name.to_string());
@@ -2097,28 +2101,96 @@ fn exec_estimates_use(
 
 struct TableModel {
     name: String,
+    /// These are the last results, without a name. Their column is called `Active`.
+    is_unnamed: bool,
     stripes: Vec<(String, String)>,
     b: Vec<f64>,
     var: Vec<f64>,
+    notes: NameNotes,
     store: crate::session::ReturnStore,
 }
 
+impl TableModel {
+    /// Why coefficient `j` has no estimate: `.b` is a base level, `.e` an empty cell, `.o` omitted.
+    ///
+    /// Black-box Stata 19.5: only a coefficient and variance of zero are replaced, and the names
+    /// alone do not tell a base level from an empty one: levels named by hand are all empty.
+    fn status(&self, j: usize) -> Option<StataMissing> {
+        let term = self.stripes[j].1.as_str();
+        if self.b[j] != 0.0 || !(self.var[j] == 0.0 || self.var[j].is_nan()) {
+            return None;
+        }
+        if is_empty_over_cell(term) {
+            return Some(StataMissing::E);
+        }
+        if term.contains('@') {
+            return None;
+        }
+        // An interaction is omitted only if every part has a mark: `2.g#1o.h` is not.
+        let marks: Vec<_> = term.split('#').map(level_marks).collect();
+        let is_omitted =
+            |(is_level, marks): &(bool, &str)| marks.contains('o') || (*is_level && *marks == "b");
+        let has_level = marks.iter().any(|(is_level, _)| *is_level);
+        if marks.iter().all(is_omitted) {
+            let is_base = marks.iter().any(|(_, marks)| *marks == "b");
+            return Some(match self.notes.get(term) {
+                _ if !has_level => StataMissing::O,
+                None | Some(FactorNote::Empty) => StataMissing::E,
+                Some(FactorNote::Omitted) if !is_base => StataMissing::O,
+                Some(_) => StataMissing::B,
+            });
+        }
+        // `pwcompare, post` leaves no mark on a margin that cannot be estimated.
+        let has_gaps = self.notes == NameNotes::Lost
+            || matches!(self.store.get_macro("cmd"), Some("pwcompare" | "contrast"));
+        (has_gaps && has_level && marks.len() == 1).then_some(StataMissing::E)
+    }
+
+    /// The name of the model in `r(names)`: results without a name are `.` there.
+    fn listed_name(&self) -> &str {
+        if self.is_unnamed { "." } else { &self.name }
+    }
+}
+
+/// Whether a part of a term has a level, and its marks: `bno` in `1bno.g`, `o` in `co.x`.
+fn level_marks(part: &str) -> (bool, &str) {
+    let op = part.split_once('.').map_or("", |(op, _)| op);
+    // `r2vs1o.g` is a contrast.
+    if let Some((_, marks, _)) =
+        level_parts(op.trim_start_matches(|c: char| c.is_ascii_lowercase()))
+    {
+        return (true, marks);
+    }
+    let marks = op.strip_prefix('c').unwrap_or(op);
+    let end = marks.find(|c| !matches!(c, 'b' | 'n' | 'o'));
+    (false, &marks[..end.unwrap_or(marks.len())])
+}
+
+/// The levels, the marks and the time-series operator of a factor term: `2vs1`, `bn` and `L` for
+/// the `2vs1bnL` of `2vs1bnL.g`. `None` for other operators.
+fn level_parts(op: &str) -> Option<(&str, &str, &str)> {
+    let rest = op.trim_start_matches(|c: char| c.is_ascii_digit() || matches!(c, 'v' | 's'));
+    let lag = rest.trim_start_matches(['b', 'n', 'o']);
+    let (levels, marks) = (
+        &op[..op.len() - rest.len()],
+        &rest[..rest.len() - lag.len()],
+    );
+    (levels.starts_with(|c: char| c.is_ascii_digit())).then_some((levels, marks, lag))
+}
+
 fn table_models(session: &StataSession, args: &[&str]) -> Result<Vec<TableModel>, SessionError> {
-    let mut picked: Vec<(String, crate::session::ReturnStore)> = Vec::new();
+    let mut picked: Vec<(Option<String>, crate::session::ReturnStore, NameNotes)> = Vec::new();
     let active_name = || {
-        session
-            .e_returns()
-            .get_macro("_estimates_name")
-            .filter(|n| !n.is_empty())
-            .unwrap_or("active")
-            .to_string()
+        let name = session.e_returns().get_macro("_estimates_name");
+        name.filter(|name| !name.is_empty()).map(String::from)
     };
     let has_active = session.e_returns().get_matrix("b").is_some();
     if args.is_empty() {
         if !has_active {
             return Err(SessionError::runtime(301, "last estimates not found"));
         }
-        picked.push((active_name(), session.e_returns().clone()));
+        let notes = fit_notes(session, &[]);
+        picked.push((active_name(), session.e_returns().clone(), notes));
     } else {
         let names = session.stored_estimate_names().to_vec();
         for &pat in args {
@@ -2126,7 +2198,11 @@ fn table_models(session: &StataSession, args: &[&str]) -> Result<Vec<TableModel>
                 if !has_active {
                     return Err(SessionError::runtime(301, "last estimates not found"));
                 }
-                picked.push((active_name(), session.e_returns().clone()));
+                // Black-box Stata 19.5: `M .` is one model if the last results are those of `M`.
+                if !picked.iter().any(|(name, ..)| *name == active_name()) {
+                    let notes = fit_notes(session, &[]);
+                    picked.push((active_name(), session.e_returns().clone(), notes));
+                }
                 continue;
             }
             let pattern = if pat == "_all" { "*" } else { pat };
@@ -2134,10 +2210,14 @@ fn table_models(session: &StataSession, args: &[&str]) -> Result<Vec<TableModel>
             for name in &names {
                 if crate::commands::wildcard_match(pattern, name) {
                     any = true;
-                    if !picked.iter().any(|(n, _)| n == name)
+                    if !picked.iter().any(|(n, ..)| n.as_ref() == Some(name))
                         && let Some(slot) = session.stored_estimates().get(name)
                     {
-                        picked.push((name.clone(), slot.e_returns.clone()));
+                        let store = slot.e_returns.clone();
+                        let names = store.get_matrix("b").map(|b| &b.notes.cols);
+                        let notes = names.filter(|notes| !notes.is_unknown());
+                        let notes = notes.or(store.fit_notes.get()).cloned();
+                        picked.push((Some(name.clone()), store, notes.unwrap_or_default()));
                     }
                 }
             }
@@ -2150,7 +2230,9 @@ fn table_models(session: &StataSession, args: &[&str]) -> Result<Vec<TableModel>
         }
     }
     let mut out = Vec::new();
-    for (name, store) in picked {
+    for (name, store, notes) in picked {
+        let is_unnamed = name.is_none();
+        let name = name.unwrap_or_else(|| "Active".into());
         let b = store
             .get_matrix("b")
             .ok_or_else(|| SessionError::runtime(301, format!("{name}: e(b) not found")))?;
@@ -2164,9 +2246,11 @@ fn table_models(session: &StataSession, args: &[&str]) -> Result<Vec<TableModel>
         };
         out.push(TableModel {
             name,
+            is_unnamed,
             stripes: b.col_stripes.clone(),
             b: bvals,
             var,
+            notes,
             store,
         });
     }
@@ -2178,16 +2262,6 @@ pub(super) fn matrix_cell_f64(cell: &crate::session::MatrixCell) -> f64 {
         crate::session::MatrixCell::Finite(v) => *v,
         crate::session::MatrixCell::Missing(_) => f64::NAN,
     }
-}
-
-/// `1b.g` / `2b.g#1b.h` base flags (the `b` marker without `n` on a factor level).
-fn is_base_term(term: &str) -> bool {
-    term.split('#').any(|atom| {
-        atom.split_once('.').is_some_and(|(op, _)| {
-            let flags = op.trim_start_matches(|c: char| c.is_ascii_digit() || c == '-');
-            flags.contains('b') && !flags.contains('n') && op.len() > flags.len()
-        })
-    })
 }
 
 /// The canonical identity of a coefficient (base/omitted flags dropped).
@@ -2204,7 +2278,9 @@ fn term_identity(eq: &str, term: &str) -> (String, String) {
                     format!("{kept}.{var}")
                 }
             } else {
-                format!("{digits}.{var}")
+                // `2vs1.g` keeps its levels, `1bn.g` and `1o.g` are `1.g`.
+                let kept = rest.replace(['b', 'n', 'o'], "");
+                format!("{digits}{kept}.{var}")
             }
         }
         None => piece.to_string(),
@@ -2215,9 +2291,15 @@ fn term_identity(eq: &str, term: &str) -> (String, String) {
     (eq.to_string(), atoms.join("#"))
 }
 
-/// Whether a coefficient belongs to a combination of `over()` groups without observations.
+/// Whether a coefficient has the name of a combination of `over()` groups without observations:
+/// a level is marked, as in `co.x@2o.g#1o.h`.
 fn is_empty_over_cell(term: &str) -> bool {
-    term.starts_with("co.") && term.contains('@')
+    let levels = term.split_once('@').filter(|_| term.starts_with("co."));
+    let marked = |atom: &str| {
+        let flags = atom.split_once('.').map(|(op, _)| op);
+        flags.is_some_and(|op| op.starts_with(|c: char| c.is_ascii_digit()) && op.ends_with('o'))
+    };
+    levels.is_some_and(|(_, levels)| levels.split('#').any(marked))
 }
 
 /// The name of an `over()` group without the marks of an empty one.
@@ -2230,17 +2312,91 @@ pub(crate) fn over_union_name(term: &str) -> String {
     term.split('#').map(atom).collect::<Vec<_>>().join("#")
 }
 
-/// `1b.g` -> `1bn.g` (the multi-model union name of a base level).
-fn base_union_name(term: &str) -> String {
-    term.split('#')
-        .map(|atom| match atom.split_once('.') {
-            Some((op, var)) if op.contains('b') && !op.contains('n') => {
-                format!("{}n.{var}", op)
+fn status_text(status: StataMissing) -> &'static str {
+    match status {
+        StataMissing::B => "(base)",
+        StataMissing::E => "(empty)",
+        StataMissing::O => "(omitted)",
+        _ => "",
+    }
+}
+
+/// Marks the first level of each factor variable in the names of the rows as `bn`.
+///
+/// Black-box Stata 19.5: `1bn.g`, `2.g`, `1bn.g#0bn.h`, `2vs1bn.g`, `1bnL.g`. The level that comes
+/// first has the mark wherever it is, unless it is the only level or one of them is a base. `L.g`
+/// is a variable of its own.
+fn mark_first_levels(rows: &mut [((String, String), String)]) {
+    fn parts(atom: &str) -> Option<((&str, &str), &str, &str)> {
+        let (op, var) = atom.split_once('.')?;
+        let (levels, marks, lag) = level_parts(op)?;
+        Some((
+            (lag, var),
+            levels,
+            marks.strip_prefix("bn").unwrap_or(marks),
+        ))
+    }
+    let names: Vec<String> = rows.iter().map(|(_, name)| name.clone()).collect();
+    let atoms = || {
+        names
+            .iter()
+            .flat_map(|name| name.split(['#', '@']))
+            .filter_map(parts)
+    };
+    let mut first = HashMap::new();
+    for (var, level, _) in atoms() {
+        first.entry(var).or_insert((level, false));
+    }
+    let bases = atoms().filter(|(.., marks)| marks.contains('b'));
+    let has_base: HashSet<_> = bases.map(|(var, ..)| var).collect();
+    for (var, level, _) in atoms() {
+        if let Some((first, is_marked)) = first.get_mut(&var) {
+            *is_marked |= *first != level && !has_base.contains(&var);
+        }
+    }
+    for ((_, row), name) in rows.iter_mut().zip(&names) {
+        let marked = |piece: &str| {
+            let atom = piece.trim_end_matches(['#', '@']);
+            let Some((var, level, marks)) = parts(atom) else {
+                return piece.to_string();
+            };
+            let mark = if first.get(&var) == Some(&(level, true)) {
+                "bn"
+            } else {
+                ""
+            };
+            let end = &piece[atom.len()..];
+            format!("{level}{mark}{marks}{}.{}{end}", var.0, var.1)
+        };
+        *row = name.split_inclusive(['#', '@']).map(marked).collect();
+    }
+}
+
+/// The patterns that `i.g` of `keep()` or `drop()` stands for.
+///
+/// Black-box Stata 19.5: one for each level, in the order in which the levels first come in the
+/// table, also in interactions and in other equations. Each is then looked up by itself, so `1.g`
+/// and `2.g` can come from two equations, and a level that is only in an interaction is an error.
+fn levels_of(pattern: &str, rows: &[((String, String), String)]) -> Vec<String> {
+    let (eq, term) = pattern.split_at(pattern.rfind(':').map_or(0, |colon| colon + 1));
+    let mut levels = Vec::new();
+    if let Some(factor) = term.strip_prefix("i.") {
+        let mut seen = HashSet::new();
+        for atom in rows.iter().flat_map(|(_, name)| name.split(['#', '@'])) {
+            if let Some((op, var)) = atom.split_once('.')
+                && var == factor
+                && let Some((level, _, "")) = level_parts(op)
+                && !level.contains('v')
+                && seen.insert(level)
+            {
+                levels.push(format!("{eq}{level}.{var}"));
             }
-            _ => atom.to_string(),
-        })
-        .collect::<Vec<_>>()
-        .join("#")
+        }
+    }
+    if levels.is_empty() {
+        levels.push(pattern.to_string());
+    }
+    levels
 }
 
 fn coef_pattern_matches(pattern: &str, eq: &str, term: &str) -> bool {
@@ -2737,42 +2893,47 @@ fn exec_estimates_table_inner(
     let models = table_models(session, args)?;
     let multi = models.len() > 1;
 
-    // Union of coefficient identities: within an equation, a model's new coefficient goes right
-    // after the previous coefficient of that model in the same equation (so `_cons` stays last),
-    // while a brand-new equation from a later model is appended after existing equations rather
-    // than spliced between equations of an earlier model.
+    // Black-box Stata 19.5: a model puts the coefficients that the models before it lack at the end
+    // of their equation, and then `_cons` last. A new equation goes to the end as it is. A variable,
+    // also with a time-series operator, goes after the last term that ends with it and an operator:
+    // `L.x z` and `L2.x x` make `L.x L2.x x z`.
     let mut rows: Vec<((String, String), String)> = Vec::new();
     for m in &models {
-        let mut last: Option<(String, usize)> = None;
+        let known: HashSet<String> = rows.iter().map(|((eq, _), _)| eq.clone()).collect();
         for (eq, term) in &m.stripes {
             let ident = term_identity(eq, term);
-            match rows.iter().position(|(id, _)| *id == ident) {
-                Some(pos) => last = Some((eq.clone(), pos)),
-                None => {
-                    let display = if multi && is_base_term(term) {
-                        base_union_name(term)
-                    } else {
-                        term.clone()
-                    };
-                    let at = match last.as_ref().filter(|(leq, _)| leq == eq) {
-                        Some((_, p)) => p + 1,
-                        None => rows
-                            .iter()
-                            .position(|(id, _)| {
-                                id.0 == *eq
-                                    && m.stripes
-                                        .iter()
-                                        .any(|(e2, t2)| term_identity(e2, t2) == *id)
-                            })
-                            .or_else(|| rows.iter().rposition(|(id, _)| id.0 == *eq).map(|p| p + 1))
-                            .unwrap_or(rows.len()),
-                    };
-                    rows.insert(at, (ident, display));
-                    last = Some((eq.clone(), at));
-                }
+            if !rows.iter().any(|(id, _)| *id == ident) {
+                let last = |suffix: &str| {
+                    rows.iter()
+                        .rposition(|((other, term), _)| other == eq && term.ends_with(suffix))
+                };
+                let (op, var) = ident.1.rsplit_once('.').unwrap_or(("", &ident.1));
+                let is_variable = !ident.1.contains(['#', '@'])
+                    && (op.is_empty() || op.starts_with(|c: char| c.is_ascii_uppercase()));
+                let related = (known.contains(eq) && is_variable).then(|| last(&format!(".{var}")));
+                let at = related.flatten().or_else(|| last(""));
+                let at = at.map_or(rows.len(), |last| last + 1);
+                rows.insert(at, (ident, term.clone()));
+            }
+        }
+        for eq in m.stripes.iter().map(|(eq, _)| eq) {
+            let is_cons =
+                |((other, term), _): &((String, String), String)| other == eq && term == "_cons";
+            if known.contains(eq)
+                && let Some(cons) = rows.iter().position(is_cons)
+                && let Some(last) = rows.iter().rposition(|((other, _), _)| other == eq)
+            {
+                rows[cons..=last].rotate_left(1);
             }
         }
     }
+    if multi {
+        for ((_, term), name) in &mut rows {
+            name.clone_from(term);
+        }
+    }
+    let expand = |patterns: &[String]| patterns.iter().flat_map(|p| levels_of(p, &rows)).collect();
+    let (keep, drop): (Vec<String>, Vec<String>) = (expand(&keep), expand(&drop));
     // Black-box Stata 19.5: an unqualified `keep(pat)` (no `:`) resolves to the first equation in
     // the merged table that contains at least one matching coefficient (e.g. `heckman` `keep(w)`
     // -> `d:w`, `keep(x w)` -> `y:x d:w`, `estimates table r1 hk, keep(x w)` -> `x d:w`, `mlogit`
@@ -2809,59 +2970,45 @@ fn exec_estimates_table_inner(
         }
     }
     if !keep_targets.is_empty() {
-        rows.retain(|((eq, _), display)| {
-            keep_targets.iter().any(|(pat, target_eq)| {
+        // Black-box Stata 19.5: in the order of `keep()`, `x z x` for `keep(x z x)`.
+        let matches = |(pat, target_eq): &(&str, Option<String>)| {
+            let kept = rows.iter().filter(|((eq, _), display)| {
                 target_eq.as_deref().is_none_or(|te| eq == te)
                     && coef_pattern_matches(pat, eq, display)
-            })
-        });
+            });
+            kept.cloned().collect::<Vec<_>>()
+        };
+        rows = keep_targets.iter().flat_map(matches).collect();
     }
     if !drop.is_empty() {
         rows.retain(|((eq, _), display)| {
             !drop.iter().any(|p| coef_pattern_matches(p, eq, display))
         });
     }
+    if multi || !keep.is_empty() || !drop.is_empty() {
+        mark_first_levels(&mut rows);
+    }
 
-    // r(coef): k x 2m (b, var) with .z absent and .b base cells.
+    // r(coef): k x 2m (b, var), `.z` where a model lacks the coefficient.
     let k = rows.len();
     let m_count = models.len();
     let mut coef_cells = Vec::with_capacity(k * 2 * m_count);
-    let mut per_model: Vec<Vec<Option<(f64, f64, bool)>>> = vec![Vec::with_capacity(k); m_count];
-    for (ident, display) in &mut rows {
-        if multi && is_empty_over_cell(display) {
-            *display = over_union_name(display);
-        }
-        for (mi, m) in models.iter().enumerate() {
-            let found = m
-                .stripes
-                .iter()
-                .position(|(e, t)| term_identity(e, t) == *ident);
-            match found {
-                // Black-box Stata 19.5: a group without observations is `.e`, not zero.
-                Some(j) if is_empty_over_cell(&m.stripes[j].1) => {
-                    per_model[mi].push(Some((f64::NAN, f64::NAN, false)));
-                    coef_cells.push(MatrixCell::Missing(StataMissing::E));
-                    coef_cells.push(MatrixCell::Missing(StataMissing::E));
-                }
-                Some(j) => {
-                    let base = is_base_term(&m.stripes[j].1)
-                        && m.b[j] == 0.0
-                        && (!m.var[j].is_finite() || m.var[j] == 0.0);
-                    per_model[mi].push(Some((m.b[j], m.var[j], base)));
-                    if base {
-                        coef_cells.push(MatrixCell::Missing(StataMissing::B));
-                        coef_cells.push(MatrixCell::Missing(StataMissing::B));
-                    } else {
-                        coef_cells.push(f64_cell(m.b[j]));
-                        coef_cells.push(f64_cell(m.var[j]));
-                    }
-                }
-                None => {
-                    per_model[mi].push(None);
-                    coef_cells.push(MatrixCell::Missing(StataMissing::Z));
-                    coef_cells.push(MatrixCell::Missing(StataMissing::Z));
-                }
-            }
+    let mut per_model: Vec<Vec<Result<(f64, f64), StataMissing>>> =
+        vec![Vec::with_capacity(k); m_count];
+    for (ident, _) in &rows {
+        for (cells, m) in per_model.iter_mut().zip(&models) {
+            let mut names = m.stripes.iter();
+            let found = names.position(|(e, t)| term_identity(e, t) == *ident);
+            let cell = match found.map(|j| (j, m.status(j))) {
+                None => Err(StataMissing::Z),
+                Some((_, Some(status))) => Err(status),
+                Some((j, None)) => Ok((m.b[j], m.var[j])),
+            };
+            coef_cells.extend(match cell {
+                Ok((b, var)) => [f64_cell(b), f64_cell(var)],
+                Err(status) => [status; 2].map(MatrixCell::Missing),
+            });
+            cells.push(cell);
         }
     }
     let row_stripes: Vec<(String, String)> = rows
@@ -2944,8 +3091,8 @@ fn exec_estimates_table_inner(
         let mut line = format!("{:>varwidth$} |", truncate_name(display, varwidth));
         for (mi, cells) in per_model.iter().enumerate() {
             let text = match cells[ri] {
-                Some((_, _, true)) => "(base)".to_string(),
-                Some((b, var, false)) => {
+                Err(status) => status_text(status).to_string(),
+                Ok((b, var)) => {
                     let b_disp = if eform { b.exp() } else { b };
                     let mut t = fmt_table_number(b_disp, b_fmt.as_deref());
                     if let Some(levels) = star {
@@ -2963,7 +3110,6 @@ fn exec_estimates_table_inner(
                     }
                     t
                 }
-                None => String::new(),
             };
             line.push_str(&format!(" {text:>modelwidth$}"));
         }
@@ -2972,7 +3118,7 @@ fn exec_estimates_table_inner(
             let mut sub = format!("{:>varwidth$} |", "");
             for (mi, cells) in per_model.iter().enumerate() {
                 let text = match cells[ri] {
-                    Some((b, var, false)) => {
+                    Ok((b, var)) => {
                         let se = var.sqrt();
                         let v = match stat {
                             TableStat::Se => {
@@ -3058,11 +3204,7 @@ fn exec_estimates_table_inner(
     let mut docx_hdr = Vec::with_capacity(m_count + 1);
     docx_hdr.push("Variable".to_string());
     for m in &models {
-        let mut h = if m.name == "active" {
-            "Active".to_string()
-        } else {
-            m.name.clone()
-        };
+        let mut h = m.name.clone();
         if star.is_some() {
             h.push_str("\u{2000}\u{2000}\u{2000}");
         }
@@ -3090,6 +3232,11 @@ fn exec_estimates_table_inner(
             }
         }
     }
+    // Whether every model that has the coefficient has the same reason for no estimate.
+    let is_all = |ri: usize, status: StataMissing| {
+        let mut cells = per_model.iter().map(|cells| cells[ri]);
+        cells.all(|cell| cell == Err(status) || cell == Err(StataMissing::Z))
+    };
     // Pre-compute visible (non-skipped) level counts and value-label resolution per `(eq, grp)`.
     // Black-box Stata 19.5:
     // - A factor prints inline (`1.kk`, `2.g`) only when `!show_baselevels`, exactly 1 visible
@@ -3107,10 +3254,7 @@ fn exec_estimates_table_inner(
         if eq == "/" {
             continue;
         }
-        let all_base_row = per_model
-            .iter()
-            .filter_map(|cells| cells[ri])
-            .all(|(_, _, is_b)| is_b);
+        let all_base_row = is_all(ri, StataMissing::B);
         if all_base_row && !show_baselevels {
             continue;
         }
@@ -3152,10 +3296,7 @@ fn exec_estimates_table_inner(
             last_docx_eq = Some("/");
         }
 
-        let all_base_row = per_model
-            .iter()
-            .filter_map(|cells| cells[ri])
-            .all(|(_, _, is_b)| is_b);
+        let all_base_row = is_all(ri, StataMissing::B);
         let fv_parsed = if is_slash_eq {
             None
         } else {
@@ -3201,8 +3342,7 @@ fn exec_estimates_table_inner(
             drow.push(fv_lvl);
             for (mi, cells) in per_model.iter().enumerate() {
                 let cell_txt = match cells[ri] {
-                    Some((_, _, true)) => "(base)".to_string(),
-                    Some((b, var, false)) => {
+                    Ok((b, var)) => {
                         let b_disp = if eform { b.exp() } else { b };
                         let mut t = fmt_docx_num(b_disp, b_fmt.as_deref());
                         if let Some(levels) = star {
@@ -3220,7 +3360,8 @@ fn exec_estimates_table_inner(
                         }
                         t
                     }
-                    None => {
+                    Err(status) if status != StataMissing::Z => status_text(status).to_string(),
+                    Err(_) => {
                         if star.is_some() {
                             "\u{2000}\u{2000}\u{2000}".to_string()
                         } else {
@@ -3253,8 +3394,7 @@ fn exec_estimates_table_inner(
                 docx_rows.push(empty_row());
             }
             skipped_base_before_next = false;
-            let is_omitted_prefix = display.starts_with("o.") && !is_slash_eq;
-            if is_omitted_prefix && !show_omitted {
+            if is_all(ri, StataMissing::O) && !show_omitted {
                 continue;
             }
             let row_label = if is_slash_eq {
@@ -3268,30 +3408,26 @@ fn exec_estimates_table_inner(
             drow.push(row_label);
             for (mi, cells) in per_model.iter().enumerate() {
                 let cell_txt = match cells[ri] {
-                    Some((_, _, true)) => "(base)".to_string(),
-                    Some((b, var, false)) => {
-                        if is_omitted_prefix && b == 0.0 && (!var.is_finite() || var == 0.0) {
-                            "(omitted)".to_string()
-                        } else {
-                            let b_disp = if eform && !is_slash_eq { b.exp() } else { b };
-                            let mut t = fmt_docx_num(b_disp, b_fmt.as_deref());
-                            if let Some(levels) = star {
-                                let p = coef_p(b, var, df_r[mi]);
-                                let suffix = if p < levels[2] {
-                                    "***"
-                                } else if p < levels[1] {
-                                    "**\u{2000}"
-                                } else if p < levels[0] {
-                                    "*\u{2000}\u{2000}"
-                                } else {
-                                    "\u{2000}\u{2000}\u{2000}"
-                                };
-                                t.push_str(suffix);
-                            }
-                            t
+                    Ok((b, var)) => {
+                        let b_disp = if eform && !is_slash_eq { b.exp() } else { b };
+                        let mut t = fmt_docx_num(b_disp, b_fmt.as_deref());
+                        if let Some(levels) = star {
+                            let p = coef_p(b, var, df_r[mi]);
+                            let suffix = if p < levels[2] {
+                                "***"
+                            } else if p < levels[1] {
+                                "**\u{2000}"
+                            } else if p < levels[0] {
+                                "*\u{2000}\u{2000}"
+                            } else {
+                                "\u{2000}\u{2000}\u{2000}"
+                            };
+                            t.push_str(suffix);
                         }
+                        t
                     }
-                    None => {
+                    Err(status) if status != StataMissing::Z => status_text(status).to_string(),
+                    Err(_) => {
                         if star.is_some() {
                             "\u{2000}\u{2000}\u{2000}".to_string()
                         } else {
@@ -3309,7 +3445,7 @@ fn exec_estimates_table_inner(
             srow.push(String::new());
             for (mi, cells) in per_model.iter().enumerate() {
                 let txt = match cells[ri] {
-                    Some((b, var, false)) => {
+                    Ok((b, var)) => {
                         if !var.is_finite() || var <= 0.0 {
                             String::new()
                         } else {
@@ -3359,7 +3495,7 @@ fn exec_estimates_table_inner(
         "names",
         models
             .iter()
-            .map(|m| m.name.as_str())
+            .map(TableModel::listed_name)
             .collect::<Vec<_>>()
             .join(" "),
     );

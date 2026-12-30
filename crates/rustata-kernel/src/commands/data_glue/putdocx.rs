@@ -3740,7 +3740,8 @@ fn append_etable_body_rows(
     // estimate, and why.
     let group_errors = active_est
         .filter(|_| matches!(est_cmd, "mean" | "total"))
-        .and_then(|est| est.extra_matrices.get("error"));
+        .and_then(|est| est.extra_matrices.get("error"))
+        .filter(|errors| (errors.rows, errors.cols) == (1, table_mat.cols));
     let group_note = |col: usize| match group_errors?.values.get(col)? {
         MatrixCell::Finite(1.0) => Some(("0", "(no observations)")),
         MatrixCell::Finite(3.0) => Some((".", "(sum of weights equals zero)")),

@@ -550,6 +550,7 @@ fn exec_mean_or_total(
         required_any_type_vars,
         weight: weight.clone(),
     };
+    let before = session.rng_state();
     let mut sample = build_sample_twice(session, &roles, &[])?;
     if sample.kept_rows().is_empty() {
         return Err(SessionError::runtime(2000, "no observations"));
@@ -567,7 +568,14 @@ fn exec_mean_or_total(
             Some(condition) => format!("{is_zero} & ({condition})"),
             None => is_zero,
         });
+        // Random numbers in the `if` are those that chose the other rows, not new ones.
+        let after = session.rng_state();
+        if after != before {
+            session.set_rng_state(before);
+            build_estimation_sample(session, &roles)?;
+        }
         let zero = build_estimation_sample(session, &roles)?;
+        session.set_rng_state(after);
         if zero.n_kept() > 0 {
             let used = sample.kept_rows().iter().copied().zip(weights.drain(..));
             let zeros = zero.kept_rows().iter().map(|&row| (row, 0.0));
@@ -625,7 +633,7 @@ fn exec_mean_or_total(
             for &r in &rows {
                 match col.get(r) {
                     Some(StataValue::Numeric(StataNum::Finite(x)))
-                        if x >= 0.0 && x.fract() == 0.0 && x <= (i64::MAX as f64) =>
+                        if x >= 0.0 && x.fract() == 0.0 && x <= f64::from(i32::MAX) =>
                     {
                         vals.push(x as i64);
                     }
@@ -743,18 +751,9 @@ fn exec_mean_or_total(
                     kb.extend_from_slice(&bits.to_be_bytes());
                     kb
                 }
-                Some(StataValue::Str(s)) => {
-                    let mut kb = Vec::with_capacity(1 + s.len());
-                    kb.push(1);
-                    kb.extend_from_slice(s.as_bytes());
-                    kb
-                }
-                Some(StataValue::StrBytes(b)) => {
-                    let mut kb = Vec::with_capacity(1 + b.len());
-                    kb.push(1);
-                    kb.extend_from_slice(&b);
-                    kb
-                }
+                Some(StataValue::Str(s)) => [&[1], s.as_bytes()].concat(),
+                Some(StataValue::StrBytes(b)) => [&[1], &b[..]].concat(),
+                Some(StataValue::StrL(l)) => [&[1], l.as_bytes()].concat(),
                 _ => vec![2],
             };
             let entry = clust_scores.entry(ckey).or_insert_with(|| vec![0.0; p]);
@@ -1428,7 +1427,8 @@ fn exec_proportion_inner(session: &mut StataSession, rest: &str) -> Result<(), S
                 .ok_or_else(|| SessionError::runtime(111, format!("variable {vname} not found")))?;
             match v.data().get(r) {
                 Some(StataValue::Numeric(StataNum::Finite(x))) => {
-                    if (x - x.round()).abs() > 1e-12 || (strict_nonneg_int && x < 0.0) {
+                    let level = x >= 0.0 && x <= f64::from(i32::MAX);
+                    if x.fract() != 0.0 || (strict_nonneg_int && !level) {
                         return Err(SessionError::runtime(
                             452,
                             format!("{vname} must contain only nonnegative integer values"),
