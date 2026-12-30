@@ -427,6 +427,7 @@ pub fn exec_marginsplot(session: &mut StataSession, rest: &str) -> Result<(), Se
     let mut plotdim: Option<String> = None;
     let mut bydim: Option<String> = None;
     let mut level: Option<f64> = None;
+    let mut has_base = false;
     for opt in graph_options(opts_raw)? {
         let n = opt.name.as_str();
         let arg = opt.arg.as_deref();
@@ -498,6 +499,8 @@ pub fn exec_marginsplot(session: &mut StataSession, rest: &str) -> Result<(), Se
         } else if gopts.take(&opt, false)? {
         } else {
             // plotopts(), ciopts(), plot#opts(), ci#opts(), allxlabels, nolabels, ... style.
+            let is_plot = n.starts_with("plot");
+            has_base |= is_plot && arg.is_some_and(|arg| arg.contains("base("));
             gopts.ignored.push(opt.name.clone());
         }
     }
@@ -733,6 +736,7 @@ pub fn exec_marginsplot(session: &mut StataSession, rest: &str) -> Result<(), Se
                 sort_by: None,
                 bar_width: (shown == TwKind::Bar).then_some(0.8 / n_series.max(1) as f64),
                 base: 0.0,
+                has_base,
                 fit: FitOptions::default(),
                 function: None,
                 scatteri_points: Vec::new(),
@@ -768,7 +772,14 @@ pub fn exec_marginsplot(session: &mut StataSession, rest: &str) -> Result<(), Se
             line_layers = (base..base + lines.len()).collect();
         }
         spec.layers.extend(ci_layers);
-        spec.layers.extend(lines);
+        for line in lines {
+            // Not yet done: a start from `plotopts(base())` other than 0.
+            if let Some(view) = view.filter(|_| !has_base && !horizontal) {
+                let n = spec.layers.len();
+                mark_loose(&mut spec, n, view);
+            }
+            spec.layers.push(line);
+        }
     }
 
     // Titles.

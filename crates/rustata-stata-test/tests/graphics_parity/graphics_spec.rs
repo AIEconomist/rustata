@@ -397,8 +397,10 @@ fn twoway_plottypes_keep_the_if_in_filtered_coordinates() {
         run(&mut s, &format!("twoway {plottype} y x if g != 2 in 4/27"));
         let spec = plot(&s);
         assert_eq!(spec.kind, PlotKind::Twoway);
-        assert_eq!(spec.layers.len(), 1, "{plottype}");
-        let layer = &spec.layers[0];
+        // The kernel draws bars and areas whose axis leaves out their start.
+        let layers = super::placement_and_overlays::layers(&s);
+        assert_eq!(layers.len(), 1, "{plottype}");
+        let layer = &layers[0];
         let kind_ok = matches!(
             (plottype, layer),
             ("scatter", PlotLayer::Scatter { .. })

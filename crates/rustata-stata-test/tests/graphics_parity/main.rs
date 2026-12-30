@@ -1,6 +1,7 @@
 //! Domain-consolidated integration test suite: `graphics_parity`.
 
 mod aie314_graphs;
+mod axis_range;
 mod fuzz_s5_smooth_gfx_parity;
 mod graph_options;
 mod graphics_spec;

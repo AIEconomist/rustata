@@ -199,7 +199,7 @@ impl ContourOptions {
 /// labels wins. In steps, the cost is 0.67 for what the labels leave out of the range and 0.33 for
 /// what they add to it, relative to the range, and 0.12 for each label more or less than `n`,
 /// relative to `n`.
-fn axis_labels(lo: f64, hi: f64, n: i32) -> Vec<f64> {
+pub(super) fn axis_labels(lo: f64, hi: f64, n: i32) -> Vec<f64> {
     if hi <= lo {
         return Vec::new();
     } else if n < 3 {
