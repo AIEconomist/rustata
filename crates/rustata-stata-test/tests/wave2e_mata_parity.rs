@@ -27638,12 +27638,8 @@ lnnormal(-40) ; lnnormal(-37) ; lnnormal(-9.7) ; lnnormal(-.5) ; lnnormal(0) ; l
     run(&m19_case(name, setup, m21_cases("chk2", calls)));
 }
 
-/// Leads and lags in one list, stepped lists, `testparm, equation()`, and the `r()`
-/// that a failed `testparm` leaves.
-#[test]
-fn ts_operator_lists_parity() {
-    let _guard = engine_lock();
-    let setup = r##"
+/// Shared dataset and probe programs for time-series and factor operator-list tests.
+const TS_LISTS_SETUP: &str = r##"
 quietly {
     clear
     set obs 120
@@ -27679,6 +27675,12 @@ program define chk2_unab
     c_local out "`=_rc' `names'"
 end
 "##;
+
+/// Leads and lags in one list, stepped lists, `testparm, equation()`, and the `r()`
+/// that a failed `testparm` leaves.
+#[test]
+fn ts_operator_lists_parity() {
+    let _guard = engine_lock();
     let calls = r##"
 regress y L(-1/1).x ; regress y F(-1/2).x ; regress y L(1(1)3).x ; regress y L(-2/0).D.x ; regress y L(-1/1)D.x ; regress y L(0/-2).(x z) ; regress y i.g L(-1/1).x ; regress y c.L(-1/1).x#i.g ; regress y iL(-1/0).g ; regress y L(-1/1)x
 regress y L(4(-2)0).x ; regress y D(-1/1).x ; regress y L(1/).x ; regress y L(-1/1).x if t > 3 [aw=c+1] ; newey y L(-1/1).x, lag(1) force ; areg y F(-1/1).x, absorb(id) ; xtreg y L(-1/1).x, fe ; logit d L(-1/1).x ; poisson c L(-2 1).x ; ivregress 2sls y (z = c) L(-1/1).x
@@ -27699,5 +27701,101 @@ testparm_mlogit x ; testparm_mlogit x, equation(#1) ; testparm_mlogit x, equatio
             more.push((key, format!("chk2_unab {word} \"{list}\"")));
         }
     }
-    run(&m19_case(name, setup, m21_cases("chk2", calls).chain(more)));
+    run(&m19_case(
+        name,
+        TS_LISTS_SETUP,
+        m21_cases("chk2", calls).chain(more),
+    ));
+}
+
+/// Wildcard matching, excluded system names, `sort` with and without `renumber`, options,
+/// and `sortseed` advancement for `rename`.
+#[test]
+fn rename_wildcard_sort_parity() {
+    let _guard = engine_lock();
+    let setup = r##"
+program define chk3
+    gettoken names 0 : 0, parse("&")
+    gettoken and 0 : 0, parse("&")
+    clear
+    quietly set obs 1
+    foreach v of local names {
+        generate `v' = 1
+    }
+    set sortseed 29
+    quietly count
+    capture rename `0'
+    local rc = _rc
+    local state = c(sortseed)
+    local state = substr("`state'", 1, strpos("`state'", "X") - 1)
+    if `rc' local state
+    local old "`r(oldnames)'"
+    unab names : _all
+    c_local out "`rc' `names' / `old' / `state'"
+end
+"##;
+    let calls = r##"
+x1 x10 x01 x001 & *# *_# ; x10 x20 y10 & *#0 *_# ; a12b3 a4b56 & *#* *_#_* ; a12b3 a4b56 & *#b* *_#_* ; a1b22_33 & *2_# *_# ; a12b34 & *?# *_?_# ; a12b345 & *(##) *_(##) ; x2001 x202 & x(###) y(###)
+w_2001 w_2002 & *_20# w*_# ; w_2001 w_2002 & *_200# w*_# ; w_2001 w_2002 & *_2# *_# ; w_2001 & w_2*# a*_# ; ab1234 abc12 a123 & ab*#* *_#_* ; var2019_usd var20190_usd & var*#_* w*_#_* ; gdp1990_2000 & gdp*#_# w*_#_# ; ab1234 abc12 a123 & a*#* *_#_* ; a12b3 & *?#* *_?_#_* ; x1y1 x12y12 & *y# *_# ; q1_2 q3_4 & *#_# *_#_#[3] ; x1 & x## y#
+_m a_b & *_* w_* ; _merge a1 a2 & * x* ; _m a & * (b) ; _m a & *, upper ; _m _k & * x* ; _m am & ?m x? ; _m am _k1 & *# *_# ; _m am & _*, upper ; _m am & _all, upper
+xa xb & x# w# ; xa xb & y# w# ; xa y1 & (x# y#) (w# z#) ; x xa & x# w# ; x & x# w# ; xab & x(##) w(##) ; xa & x#, upper ; ab a & ?# w#
+b a c & (c b a) (x y z), sort r ; B a c & (c B a) (x y z), sort r ; x10 x2 x1 & (x*) (a b c), sort r ; x10 x2 x1 & x# y#, sort r ; x10 x2 x1 b a & (b x# a) (p y# q), sort r ; b a & (b a) (=1), sort r
+p10q1 p2q3 p1q2 p2q1 & p#q# (a b c d), sort r ; d c b a & (d-c b a) (x y z w), sort r ; x10 x2 x1 b a & (x# b a) (y# p q), sort r
+p2q1 p1q10 p1q2 & p#q# r.#, renumber sort ; p2q1 p1q10 p1q2 p3q2 p4q2 & p#q# r#[2], renumber sort ; x2 x1 y10 y2 z3 z1 & (y# x# z#) (u# v# w#), renumber sort ; x2 x1 y10 y2 z3 z1 & (y# x# z#) (u# v#), renumber(5) sort
+x1 x01 x001 x2 & x# w#, renumber sort ; y1 y10 y2 & *# z#[1], renumber sort ; x10 x2 x1 & x* w#, renumber sort r ; x2 x1 x10 & x# w#, renumber
+x1 x2 & x# w#, renum ; x1 x2 & x# w#, RENUMBER ; x1 x2 & x# w#, addnum ; x1 x2 & x# w#, renumber(1e2) ; x1 x2 & x# w#, renumber(3.0) ; x1 & x# w#, renumber(999999) ; x1 & x# w#, renumber(1000000) ; x1 & x# w#, renumber( )
+x1 & x# w#, renumber(1.5) ; x1 & x# w#, addnumber(18446744073709551615) ; x1 & x# w#, renumber test(1) ; x1 & x# w#, test(1) renumber ; x1 & x# w#, renumber badopt ; x1 & x# w#, badopt renumber ; x1 & x# w#, renumber addnumber ; x1 & x# w#, upper renumber
+a b & (a b) (c d), replace ; a b & a c, replace ; a b & a c, test ; a b & a* c*, dry r ; a b & a* c*, test r ; a b & a b, u ; a b & a, upper upper ; a b & a, upper lower ; a b & a, upper sort
+a b & a c ; a b & a if ; a b & (a) (c) ; a b & a c, ; a b & a b ; a b & a a ; x1 x2 b & x* y*
+"##;
+    let name = "rename_wildcard_sort_parity";
+    run(&m19_case(name, setup, m21_cases("chk3", calls)));
+}
+
+/// Dotless, nested, and stepped operator lists and `testparm` options.
+#[test]
+fn operator_lists_and_testparm_parity() {
+    let _guard = engine_lock();
+    let setup = r##"
+quietly generate w = c + 1
+program define chk3
+    gettoken model 0 : 0
+    ereturn clear
+    if "`model'" == "ols" quietly regress y x z
+    if "`model'" == "ts" quietly regress y F.x x L.x L2.x z
+    if "`model'" == "svy" {
+        quietly svyset id [pw=w]
+        quietly svy: regress y x z
+    }
+    capture testparm `0'
+    c_local out "`=_rc' `r(df)' `r(df_r)' `: display %9.4f r(F)'"
+end
+"##;
+    let calls = r##"
+pwcorr y L(1/2).D(1/2).x ; correlate y L(1/2)F(1/2).x ; summarize L(1/2)F(1/2).x ; collapse (mean) q=L(1/2).x ; collapse (mean) q=L(1)F(1).x
+"##;
+    let tests = r##"
+ts L(-1/1).x ; ts L(-1/1)x ; ts L(1/2)x ; ts L(1(1)2).x ; ts F(-1/1).x ; ts L(-2/-1).x ; ts L(1/2)F(1/2).x ; ts L().x ; ts c.L(1/2).x ; ts L(1/2).(x)
+ts o.x ; ts o.x z ; ts co.L.x z ; ts z o.L(1/2).x ; ts L(1/2)x o.x ; ts x o.x ; ts o.(x z) ; ts co.L(1/2).(x z) ; ts z L.x o.x, equal ; ts o.x z, equal
+ols x z, e ; ols x z, equa ; ols x z, EQUAL ; ols x z, equal(1) ; ols x z, df() ; ols x z, df(20) ; ols x z, df(0) ; ols x z, df(-1) ; ols x z, df(abc) ; ols x z, df(.) ; ols x z, df(1 2) ; ols x z, DF(20)
+ols x z, df ; ols x z, nosvyadjust ; none ; none x, nosvyadjust ; none , nosvyadjust ; svy x z ; svy x z, nosvyadjust ; svy x z, nosvy ; svy x z, nosvyadjust(1) ; svy x z, df(20) nosvyadj
+"##;
+    let name = "operator_lists_and_testparm_parity";
+    let both = "L(1(1)3).x;L(1/2)x;L.(D(1/2).x);L.x-z;L(1/2).x*;L.(x-z);L(1/2).(D.x z);L.i.g;L().x";
+    let mut more = Vec::new();
+    for (word, lists) in [
+        ("tsunab", both),
+        (
+            "fvunab",
+            "L(1/2)x;L(1/2)(x z);L(1(2)5)x z;F(1/2)x;L(x)#g;L(x z)g;D(x)(z)",
+        ),
+    ] {
+        for list in lists.split(';') {
+            let key = format!("chk3_unab_{}", more.len());
+            more.push((key, format!("chk2_unab {word} \"{list}\"")));
+        }
+    }
+    let calls = m21_cases("chk2", calls).chain(m21_cases("chk3", tests));
+    let setup = format!("{TS_LISTS_SETUP}{setup}");
+    run(&m19_case(name, &setup, calls.chain(more)));
 }

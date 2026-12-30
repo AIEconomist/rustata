@@ -1063,6 +1063,37 @@ fn last_top_level_dot_ts(text: &str) -> Option<usize> {
     last
 }
 
+/// Black-box Stata 19.5: the dot behind the number list of an operator may be left out, `L(1/2)x`
+/// is `L(1/2).x` and `L(1/2)(x z)` is `L(1/2).(x z)`. Puts it into each word of `list`. `L(x)z` has
+/// no number list, it is `L.x z`.
+pub(crate) fn dot_number_lists(list: &str) -> String {
+    let mut words = Vec::new();
+    let mut at = 0;
+    while at < list.len() {
+        let end = next_paren_aware_token(list, at);
+        words.push(dot_number_list(&list[at..end]));
+        at = end + 1;
+    }
+    words.join(" ")
+}
+
+fn dot_number_list(token: &str) -> String {
+    let with_dot = || {
+        let open = token.find('(')?;
+        let operators = token[..open]
+            .bytes()
+            .all(|b| b"LFDSlfdsci0123456789.".contains(&b));
+        let bytes = token.as_bytes();
+        let close = crate::estimation::postest::matching_close(bytes, open, b'(', b')')?;
+        let (list, names) = token.split_at(close + 1);
+        let glued = !names.is_empty() && !names.starts_with('#');
+        let is_list = |at: usize| crate::runtime::ado_loader::expand_ts_ops(&list[at..]).is_some();
+        (operators && glued && last_top_level_dot_ts(names).is_none() && is_list(open.max(1) - 1))
+            .then(|| format!("{list}.{names}"))
+    };
+    with_dot().unwrap_or_else(|| token.to_string())
+}
+
 type TsVarlistExpansion = (Vec<String>, Vec<String>);
 
 /// Expand a single TS-operated varlist token (`d.x`, `L(1/2).x`, `L.x*`, `L.(x1 x2)`, `d.abbr`)
@@ -1075,6 +1106,9 @@ fn expand_ts_varlist_token(
         return Ok(None);
     };
     let (ops_prefix, tail) = (&tok[..dot], &tok[dot + 1..]);
+    if !ops_prefix.contains('#') && crate::runtime::ado_loader::n_ts_number_lists(ops_prefix) > 1 {
+        return Err(SessionError::syntax(format!("{tok} invalid name")));
+    }
     let Some(chains) = expand_ts_prefix_chains(ops_prefix) else {
         return Ok(None);
     };
@@ -1304,13 +1338,14 @@ pub(crate) fn rewrite_ts_collapse(
                 after_eq = true;
                 continue;
             }
-            if let Some((expanded, ts_terms)) = expand_ts_varlist_token(dataset, rhs_trim)?
-                && expanded.len() == 1
-            {
+            if let Some((expanded, ts_terms)) = expand_ts_varlist_token(dataset, rhs_trim)? {
+                let [one] = &expanded[..] else {
+                    return Err(SessionError::runtime(103, "too many variables specified"));
+                };
                 any_rewritten = true;
                 out.push_str(lhs);
                 out.push('=');
-                out.push_str(&expanded[0]);
+                out.push_str(one);
                 terms.extend(ts_terms);
                 after_eq = false;
                 continue;
@@ -1427,6 +1462,20 @@ pub fn exec_ts_command(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn dots_go_only_behind_number_lists() {
+        for (list, dotted) in [
+            ("L(1/2)x c.L(1(1)3)(x z)", "L(1/2).x c.L(1(1)3).(x z)"),
+            (
+                "L(x)#g d(x)z L(x z)g D(x)(z)",
+                "L(x)#g d(x)z L(x z)g D(x)(z)",
+            ),
+            ("c.L(1)##g L(1/2).x (x z)g", "c.L(1)##g L(1/2).x (x z)g"),
+        ] {
+            assert_eq!(dot_number_lists(list), dotted);
+        }
+    }
 
     #[test]
     fn canonical_names_follow_stata_ordering() {

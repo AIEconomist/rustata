@@ -10482,28 +10482,51 @@ pub fn exec_testparm(session: &mut StataSession, rest: &str) -> Result<(), Sessi
     let mut equation = String::new();
     let mut passthrough: Vec<String> = Vec::new();
     let mut seen = std::collections::HashSet::new();
+    if main.trim().is_empty() {
+        return Err(SessionError::runtime(100, "varlist required"));
+    }
     for opt in crate::runtime::ado_loader::split_option_tokens(opts) {
-        let name = opt.name.to_ascii_lowercase();
-        let is_equation = name.len() > 1 && "equation".starts_with(&*name) && opt.arg.is_some();
-        let name = if is_equation { "equation" } else { &*name };
-        if !seen.insert(name.to_string()) {
+        let arg = opt.arg.as_deref().map(str::trim);
+        let is = |word: &str, least: usize| opt.name.len() >= least && word.starts_with(&*opt.name);
+        let name = match arg {
+            Some(_) if is("equation", 2) => "equation",
+            Some(_) if opt.name == "df" => "df",
+            None if is("equal", 1) => "equal",
+            None if is("nosvyadjust", 5) => "nosvyadjust",
+            _ => return Err(SessionError::option_not_allowed(&opt.name)),
+        };
+        if !seen.insert(name) {
             return Err(SessionError::option_not_allowed(name));
         }
+        let arg = arg.unwrap_or_default();
         match name {
             "equal" => equal = true,
-            "nosvyadjust" => passthrough.push("nosvyadjust".to_string()),
-            "df" if opt.arg.is_some() => {
-                passthrough.push(format!("df({})", opt.arg.as_deref().unwrap_or_default()));
-            }
-            "equation" if is_equation => {
-                equation = opt.arg.as_deref().unwrap_or_default().trim().to_string();
-            }
-            other => {
-                return Err(SessionError::option_not_allowed(other));
+            "nosvyadjust" => passthrough.push(name.to_string()),
+            "equation" => equation = arg.to_string(),
+            // An empty `df()` is the default.
+            _ if arg.is_empty() => {}
+            _ => {
+                let rc = match arg.parse::<f64>() {
+                    _ if arg.contains(char::is_whitespace) => 123,
+                    _ if arg == "." => 127,
+                    Ok(df) if df > 0.0 => 0,
+                    Ok(_) => 125,
+                    Err(_) => 121,
+                };
+                if rc > 0 {
+                    return Err(SessionError::runtime(
+                        rc,
+                        "option df() incorrectly specified",
+                    ));
+                }
+                passthrough.push(format!("df({arg})"));
             }
         }
     }
     let view = coef_view(session)?;
+    if seen.contains("nosvyadjust") && session.e_returns().get_macro("prefix") != Some("svy") {
+        return Err(SessionError::option_not_allowed("nosvyadjust"));
+    }
     let first_eq = view
         .stripes
         .first()
@@ -10552,11 +10575,9 @@ pub fn exec_testparm(session: &mut StataSession, rest: &str) -> Result<(), Sessi
             (n.as_str(), parts, skipped)
         })
         .collect();
-    if main.trim().is_empty() {
-        return Err(SessionError::runtime(100, "varlist required"));
-    }
     let mut terms: Vec<TpTerm> = Vec::new();
-    for token in split_testparm_tokens(&crate::commands::join_range_spacing(main)) {
+    let list = crate::commands::join_range_spacing(main);
+    for token in split_testparm_tokens(&crate::dataset::ts_ops::dot_number_lists(&list)) {
         terms.extend(parse_testparm_token(session.dataset(), &token)?);
     }
     let mut picked: Vec<String> = Vec::new();
@@ -11302,46 +11323,23 @@ fn classify_testparm_operator(
     }
 }
 
-/// Expand any top-level time-series numlist (`L(1/2)`, `i.L(1/2)`) inside a `testparm` operator
-/// prefix without touching factor parenthesized arguments (`ib(last)`, `i(1 2)`).
-fn expand_testparm_ts_numlists(ops: &str) -> Result<Vec<String>, SessionError> {
-    let bytes = ops.as_bytes();
-    let mut depth = 0usize;
-    let mut i = 0usize;
-    while i < bytes.len() {
-        match bytes[i] {
-            b'(' => depth += 1,
-            b')' => depth = depth.saturating_sub(1),
-            b'L' | b'l' | b'F' | b'f' | b'D' | b'd' | b'S' | b's'
-                if depth == 0 && bytes.get(i + 1) == Some(&b'(') =>
-            {
-                if let Some(rel_close) = ops[i + 2..].find(')') {
-                    let close = i + 2 + rel_close;
-                    let letter = (bytes[i] as char).to_ascii_uppercase();
-                    let inner = ops[i + 2..close].trim();
-                    let orders = crate::runtime::ado_loader::expand_numlist(inner)?;
-                    let prefix = &ops[..i];
-                    let suffix_variants = expand_testparm_ts_numlists(&ops[close + 1..])?;
-                    let mut out = Vec::with_capacity(orders.len() * suffix_variants.len());
-                    for k in orders {
-                        let k_int = k as i64;
-                        let piece = if k_int == 0 {
-                            String::new()
-                        } else {
-                            format!("{letter}{k_int}")
-                        };
-                        for tail in &suffix_variants {
-                            out.push(format!("{prefix}{piece}{tail}"));
-                        }
-                    }
-                    return Ok(out);
-                }
-            }
-            _ => {}
+/// Expand the number list of a time-series operator (`L(1/2)`, `i.L(-1/1)`) inside a `testparm`
+/// operator prefix without touching factor parenthesized arguments (`ib(last)`, `i(1 2)`). `None`
+/// for a list that is no such list, and for two of them.
+fn expand_testparm_ts_numlists(ops: &str) -> Option<Vec<String>> {
+    use crate::runtime::ado_loader::{expand_ts_ops, n_ts_number_lists};
+    let is_list = |at: &usize| n_ts_number_lists(&ops[..=*at]) == 1;
+    match n_ts_number_lists(ops) {
+        0 => Some(vec![ops.to_string()]),
+        1 => {
+            let open = ops.match_indices('(').map(|(at, _)| at).find(is_list)?;
+            let close = matching_close(ops.as_bytes(), open, b'(', b')')?;
+            let pieces = expand_ts_ops(&ops[open - 1..=close])?;
+            let whole = |piece| format!("{}{piece}{}", &ops[..open - 1], &ops[close + 1..]);
+            Some(pieces.into_iter().map(whole).collect())
         }
-        i += 1;
+        _ => None,
     }
-    Ok(vec![ops.to_string()])
 }
 
 /// Separate time-series operators (`L#`, `F#`, `D#`, `S#`) from factor/continuous operators in a
@@ -11440,6 +11438,7 @@ fn parse_testparm_component(
         Some(i) => (&comp[..i], &comp[i + 1..]),
         None => ("", comp),
     };
+    let group = var_spec.starts_with('(');
     let var_spec = var_spec
         .strip_prefix('(')
         .and_then(|v| v.strip_suffix(')'))
@@ -11461,12 +11460,15 @@ fn parse_testparm_component(
     if vars.is_empty() {
         return Err(invalid());
     }
-    let op_variants = expand_testparm_ts_numlists(ops).map_err(|_| invalid())?;
+    let op_variants = expand_testparm_ts_numlists(ops).ok_or_else(invalid)?;
     let mut out = Vec::new();
     for ops_variant in op_variants {
         let (factor_rem, ts_chain) = split_testparm_ts_ops(&ops_variant);
         let ts_prefix = ts_chain.prefix();
         let has_ts = !ts_prefix.is_empty();
+        // Black-box Stata 19.5: `o.x` and `co.L(1/2).x` test nothing. The mark counts for one
+        // variable only, `o.(x z)` is `x z` and `o.x#i.g` is `c.x#i.g`.
+        let omitted = !factor_default && !group && factor_rem.contains(['o', 'O']);
         let operator = if factor_rem.is_empty() {
             if has_ts && !factor_default {
                 TpOperator::Continuous(ts_prefix.clone())
@@ -11482,6 +11484,9 @@ fn parse_testparm_component(
         ) || (matches!(operator, TpOperator::Bare) && factor_default);
         if is_factor && has_ts && !ts_chain.is_pure_shift() {
             return Err(invalid());
+        }
+        if omitted && matches!(operator, TpOperator::Continuous(_)) {
+            continue;
         }
         for var in &vars {
             let ts_var = if ts_prefix.is_empty() {

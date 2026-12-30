@@ -97,7 +97,7 @@ impl SortStream {
 
 /// Puts equal rows in the order of Stata. `order` holds the rows sorted, equal ones as they were;
 /// `group[place]` numbers the groups of equal rows from 0 on.
-pub(crate) fn place_ties(order: &mut [usize], group: &[u32], mut stream: SortStream) {
+pub fn place_ties(order: &mut [usize], group: &[u32], mut stream: SortStream) {
     let mut keys = vec![0u32; order.len()];
     for (&row, &group) in order.iter().zip(group) {
         keys[row] = group;

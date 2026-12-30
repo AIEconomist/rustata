@@ -1897,6 +1897,16 @@ pub fn exec_keep(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
 /// chains work).
 pub fn exec_rename(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     let (main, opts_raw) = split_options(rest);
+    // Black-box Stata 19.5: every `rename` moves the random numbers of `sort`, except for the
+    // plain `rename old new` without a comma. How far depends on the lists; this is the start.
+    let words: Vec<&str> = main.split_whitespace().collect();
+    let is_name = super::is_valid_stata_name_syntax;
+    let plain = !rest.contains(',')
+        && matches!(words[..], [old, new]
+            if old != new && is_name(old) && is_name(new));
+    if !plain {
+        session.skip_sort(13);
+    }
     let opts = RenameOptions::parse(opts_raw)?;
     // Black-box Stata 19.5: `r` makes rename r-class, so `r()` is cleared even when the
     // rename then fails (or renames nothing).
@@ -1904,7 +1914,7 @@ pub fn exec_rename(session: &mut StataSession, rest: &str) -> Result<(), Session
         session.r_returns_mut().clear();
     }
     let groups = split_rename_groups(main, opts.case.is_some())?;
-    let pairs = plan_rename(session, &groups, &opts)?;
+    let pairs = plan_rename(session, &groups, &opts, plain)?;
     let changed: Vec<&(String, String)> = pairs.iter().filter(|(o, n)| o != n).collect();
     if opts.dryrun {
         for (o, n) in &changed {
@@ -1913,7 +1923,7 @@ pub fn exec_rename(session: &mut StataSession, rest: &str) -> Result<(), Session
     } else if !changed.is_empty() {
         apply_simultaneous_rename(session, &changed)?;
     }
-    if opts.store_r && !changed.is_empty() {
+    if opts.store_r && !opts.test && !changed.is_empty() {
         let olds: Vec<&str> = changed.iter().map(|(o, _)| o.as_str()).collect();
         let news: Vec<&str> = changed.iter().map(|(_, n)| n.as_str()).collect();
         let r = session.r_returns_mut();
@@ -1945,6 +1955,7 @@ struct RenameOptions {
     numbering: Option<(RenameNumbering, u64)>,
     sort: bool,
     dryrun: bool,
+    test: bool,
     store_r: bool,
 }
 
@@ -1952,51 +1963,58 @@ impl RenameOptions {
     fn parse(raw: &str) -> Result<Self, SessionError> {
         let mut opts = Self::default();
         for opt in parse_options(raw)? {
-            let flag = opt.arg.is_none();
-            match opt.name.as_str() {
-                "upper" | "lower" | "proper" if flag => {
-                    if opts.case.is_some() {
-                        return Err(SessionError::syntax(
-                            "only one of upper, lower and proper may be specified",
-                        ));
-                    }
-                    opts.case = Some(match opt.name.as_str() {
-                        "upper" => RenameCase::Upper,
-                        "lower" => RenameCase::Lower,
-                        _ => RenameCase::Proper,
-                    });
+            let is = |word: &str, least: usize| {
+                opt.raw_name.len() >= least && word.starts_with(&opt.raw_name)
+            };
+            let case = if is("upper", 1) {
+                Some(RenameCase::Upper)
+            } else if is("lower", 1) {
+                Some(RenameCase::Lower)
+            } else {
+                is("proper", 1).then_some(RenameCase::Proper)
+            };
+            let mode = if is("addnumber", 6) {
+                Some(RenameNumbering::Add)
+            } else {
+                is("renumber", 5).then_some(RenameNumbering::Re)
+            };
+            if case.is_some() {
+                if opts.case.is_some_and(|other| Some(other) != case) {
+                    return Err(SessionError::syntax(
+                        "only one of upper, lower and proper may be specified",
+                    ));
                 }
-                "addnumber" | "renumber" => {
-                    if opts.numbering.is_some() {
-                        return Err(SessionError::syntax(
-                            "options addnumber and renumber may not be combined",
-                        ));
-                    }
-                    // Black-box Stata 19.5: the start must be a nonnegative integer
-                    // (`addnumber(-2)` and `renumber(1.5)` are `r(198)`).
-                    let start = match opt.arg.as_deref().map(str::trim) {
-                        None => 1,
-                        Some(text) => text.parse::<u64>().map_err(|_| {
-                            SessionError::syntax(format!(
-                                "{}() invalid -- invalid number",
-                                opt.name
-                            ))
-                        })?,
-                    };
-                    let mode = if opt.name == "addnumber" {
-                        RenameNumbering::Add
-                    } else {
-                        RenameNumbering::Re
-                    };
-                    opts.numbering = Some((mode, start));
+                opts.case = case;
+            } else if let Some(mode) = mode {
+                if opts.numbering.is_some() {
+                    return Err(SessionError::syntax(
+                        "options addnumber and renumber may not be combined",
+                    ));
                 }
-                "sort" if flag => opts.sort = true,
-                "dryrun" if flag => opts.dryrun = true,
-                "r" if flag => opts.store_r = true,
-                _ => {
-                    return Err(SessionError::option_not_allowed(&opt.name));
-                }
+                // Black-box Stata 19.5: the start is a whole number from 0 to 999999, also
+                // written `1e2` or `3.0`.
+                let start = opt.arg.as_deref().map_or(Ok(1.0), str::parse::<f64>);
+                let start = start
+                    .ok()
+                    .filter(|v| (0.0..1e6).contains(v) && v.fract() == 0.0)
+                    .ok_or_else(|| {
+                        SessionError::syntax(format!("{}() invalid -- invalid number", opt.name))
+                    })?;
+                opts.numbering = Some((mode, start as u64));
+            } else if opts.numbering.is_some() && opt.arg.is_some() {
+                return Err(SessionError::option_not_allowed(&opt.name));
+            } else if is("sort", 1) {
+                opts.sort = true;
+            } else if is("dryrun", 1) || is("test", 4) {
+                opts.dryrun = true;
+                // Black-box Stata 19.5: `test r` clears `r()` and fills nothing in.
+                opts.test |= is("test", 4);
+            } else if is("r", 1) {
+                opts.store_r = true;
+            } else if opts.numbering.is_some() {
+                return Err(SessionError::option_not_allowed(&opt.name));
             }
+            // Stata says nothing about any other word (`rename (a b) (c d), replace` runs).
         }
         if opts.case.is_some() && opts.numbering.is_some() {
             return Err(SessionError::syntax(
@@ -2089,12 +2107,16 @@ enum NewPiece {
     Whole,
 }
 
-/// The kind of value an old wildcard captured (new `?` needs an old `?`; new `#` an old `#`).
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum CaptureKind {
-    Any,
-    One,
-    Digits,
+impl OldPiece {
+    fn is_number(self) -> bool {
+        matches!(self, Self::Hash | Self::Digits(_))
+    }
+}
+
+impl NewPiece {
+    fn is_number(self) -> bool {
+        matches!(self, Self::Hash | Self::Digits(_))
+    }
 }
 
 /// Parse a run of `#` characters closed by `)` (the part after `(` in `(##)`).
@@ -2134,6 +2156,11 @@ fn parse_old_pattern(token: &str) -> Result<Vec<OldPiece>, SessionError> {
             }
         }
         i += 1;
+    }
+    if pieces.windows(2).any(|p| *p == [OldPiece::Hash; 2]) {
+        return Err(SessionError::syntax(format!(
+            "{token} invalid old variable-name pattern"
+        )));
     }
     Ok(pieces)
 }
@@ -2179,43 +2206,139 @@ fn parse_new_pattern(token: &str) -> Result<Vec<(NewPiece, Option<usize>)>, Sess
     Ok(pieces)
 }
 
-/// Anchored match of `name` against an old pattern; wildcards are greedy with backtracking
-/// (black-box Stata 19.5: `rename *_* *.` turns `q_r_s` into `q_r`). Pushes one capture per
-/// wildcard.
+/// Anchored match of `name`, from the place `at` on, against an old pattern. Wildcards are greedy
+/// with backtracking (black-box Stata 19.5: `rename *_* *.` turns `q_r_s` into `q_r`), but a `*`
+/// leaves the digits before a `#` to it. With `whole`, a `#` takes only whole numbers. Pushes one
+/// capture per wildcard.
 fn match_old_pattern(
     pieces: &[OldPiece],
     name: &[char],
-    caps: &mut Vec<(String, CaptureKind)>,
+    at: usize,
+    whole: bool,
+    caps: &mut Vec<String>,
 ) -> bool {
     let Some((first, rest)) = pieces.split_first() else {
-        return name.is_empty();
+        return at == name.len();
     };
-    let attempt = |len: usize, kind: CaptureKind, caps: &mut Vec<(String, CaptureKind)>| {
-        caps.push((name[..len].iter().collect(), kind));
-        if match_old_pattern(rest, &name[len..], caps) {
-            return true;
+    let is_digit = |i: usize| name.get(i).is_some_and(char::is_ascii_digit);
+    let in_number = |i: usize| i > 0 && is_digit(i - 1) && is_digit(i);
+    let digits = (at..name.len()).take_while(|&i| is_digit(i)).count();
+    let mut lengths: Vec<usize> = match *first {
+        OldPiece::Lit(c) => {
+            return name.get(at) == Some(&c) && match_old_pattern(rest, name, at + 1, whole, caps);
         }
-        caps.pop();
-        false
+        OldPiece::Star => (0..=name.len() - at).rev().collect(),
+        OldPiece::Quest => (1..=(name.len() - at).min(1)).collect(),
+        OldPiece::Hash if whole && !rest.contains(&OldPiece::Star) => {
+            let from = if in_number(at) {
+                digits + 1
+            } else {
+                digits.max(1)
+            };
+            (from..=digits).collect()
+        }
+        OldPiece::Hash => (1..=digits).rev().collect(),
+        OldPiece::Digits(width) => (width..=width.min(digits)).collect(),
     };
-    match *first {
-        OldPiece::Lit(c) => name.first() == Some(&c) && match_old_pattern(rest, &name[1..], caps),
-        OldPiece::Star => (0..=name.len())
-            .rev()
-            .any(|len| attempt(len, CaptureKind::Any, caps)),
-        OldPiece::Quest => !name.is_empty() && attempt(1, CaptureKind::One, caps),
-        OldPiece::Hash => {
-            let digits = name.iter().take_while(|c| c.is_ascii_digit()).count();
-            (1..=digits)
-                .rev()
-                .any(|len| attempt(len, CaptureKind::Digits, caps))
+    if *first == OldPiece::Star && rest.first() == Some(&OldPiece::Hash) {
+        let cuts = at > 0 && rest.contains(&OldPiece::Star);
+        lengths.sort_by_key(|length| {
+            let i = at + length;
+            let start = (0..=i).rev().take_while(|&i| is_digit(i)).last();
+            let end = (i..name.len()).take_while(|&i| is_digit(i)).last();
+            match (start, end) {
+                (Some(start), Some(end)) if cuts => i != (start + at).min(end),
+                _ => cuts || in_number(i),
+            }
+        });
+    }
+    lengths.into_iter().any(|length| {
+        caps.push(name[at..at + length].iter().collect());
+        let matched = match_old_pattern(rest, name, at + length, whole, caps);
+        if !matched {
+            caps.pop();
         }
-        OldPiece::Digits(width) => {
-            name.len() >= width
-                && name[..width].iter().all(char::is_ascii_digit)
-                && attempt(width, CaptureKind::Digits, caps)
+        matched
+    })
+}
+
+/// What the wildcards of an old pattern take of `name`.
+///
+/// Black-box Stata 19.5: a `#` takes a whole number if the pattern allows it (`*#` splits `x10`
+/// into `x` and `10`). If not, a last `#` behind a `*` starts as far left as it can when it follows
+/// the `*`, else an even number of digits into the number: `*_20#` splits `w_2001` into `w` and
+/// `01`, and `*_200#` does not rename it. If another `*` follows, a `*` in front of `#` takes as many
+/// digits as there are characters in front of it: `ab*#_*` splits `ab1234_c` into `12`, `34` and `c`.
+fn old_captures(pattern: &[OldPiece], name: &[char]) -> Option<Vec<String>> {
+    let capture = |pieces: &[OldPiece], name: &[char], whole: bool| {
+        let mut caps = Vec::new();
+        match_old_pattern(pieces, name, 0, whole, &mut caps).then_some(caps)
+    };
+    capture(pattern, name, true).or_else(|| match pattern {
+        [head @ .., OldPiece::Hash] if head.contains(&OldPiece::Star) => {
+            let digits = name.iter().rev().take_while(|c| c.is_ascii_digit());
+            let first = name.len() - digits.count();
+            let step = if head.ends_with(&[OldPiece::Star]) {
+                1
+            } else {
+                2
+            };
+            (first..name.len()).step_by(step).find_map(|at| {
+                let mut caps = capture(head, &name[..at], false)?;
+                caps.push(name[at..].iter().collect());
+                Some(caps)
+            })
+        }
+        _ => capture(pattern, name, false),
+    })
+}
+
+/// The variables that an old pattern finds, each with what its wildcards take.
+///
+/// Black-box Stata 19.5: `rename` finds variables as if `#` were one or more characters of any
+/// kind. Those that do not fit `#` keep their names without a message, as do names that start
+/// with `_` when a `*` or `?` in front would take the `_` (unless the pattern has a `#`).
+fn find_old_pattern(
+    dataset: &crate::dataset::StataDataset,
+    token: &str,
+    pattern: &[OldPiece],
+) -> Result<Vec<RenameSource>, SessionError> {
+    let loose: Vec<OldPiece> = pattern
+        .iter()
+        .flat_map(|piece| match *piece {
+            OldPiece::Hash => vec![OldPiece::Quest, OldPiece::Star],
+            OldPiece::Digits(width) => vec![OldPiece::Quest; width],
+            piece => vec![piece],
+        })
+        .collect();
+    let numbers = pattern.iter().any(|piece| piece.is_number());
+    let keeps_underscore = !numbers && !matches!(pattern[0], OldPiece::Lit(_));
+    let mut found = false;
+    let mut sources = Vec::new();
+    for var in dataset.variables() {
+        let name: Vec<char> = var.name.chars().collect();
+        if !match_old_pattern(&loose, &name, 0, false, &mut Vec::new()) {
+            continue;
+        }
+        found = true;
+        if keeps_underscore && name[0] == '_' {
+            continue;
+        }
+        if let Some(captures) = old_captures(pattern, &name) {
+            sources.push(RenameSource {
+                name: var.name.clone(),
+                captures,
+                new: None,
+            });
         }
     }
+    if !found {
+        return Err(SessionError::runtime(
+            111,
+            format!("variable {token} not found"),
+        ));
+    }
+    Ok(sources)
 }
 
 /// `value` zero-padded to `width` digits (wider values are kept whole: `v10` stays `v10`
@@ -2226,10 +2349,31 @@ fn pad_digits(value: &str, width: usize) -> String {
     format!("{trimmed:0>width$}")
 }
 
+/// Black-box Stata 19.5: reading a name of a list sorts, for each kind of wildcard in it, the
+/// wildcards up to the last one of that kind. `(##)` is of two kinds. Returns the sorted rows.
+fn wildcard_sorts(token: &str) -> usize {
+    let mut last = [0; 6];
+    let mut place = 0;
+    let mut chars = token.chars();
+    while let Some(c) = chars.next() {
+        let Some(kind) = "#*?=.(".find(c) else {
+            continue;
+        };
+        place += 1;
+        last[kind] = place;
+        if c == '(' {
+            last[0] = place;
+            chars.by_ref().find(|c| *c == ')');
+        }
+    }
+    last.iter().sum()
+}
+
 /// An old variable selected for renaming, with what its pattern captured.
+#[derive(Clone)]
 struct RenameSource {
     name: String,
-    captures: Vec<(String, CaptureKind)>,
+    captures: Vec<String>,
     /// Its new name among `new_tokens`; none with `upper`, `lower` and `proper`.
     new: Option<usize>,
 }
@@ -2247,10 +2391,48 @@ fn rename_units(tokens: &[String], wild: &[char]) -> Vec<std::ops::Range<usize>>
         .collect()
 }
 
-fn rename_pattern_error(new_token: &str) -> SessionError {
-    SessionError::syntax(format!(
-        "{new_token}: new variable-name pattern does not match the old pattern"
-    ))
+/// Puts the variables of one unit in the order of `sort`: by their names, or by what the wildcard
+/// `at` of the old pattern took, as a number if `numeric`. Black-box Stata 19.5: equal ones come as
+/// Mata's `order()` leaves them.
+fn sort_rename_unit(
+    session: &StataSession,
+    unit: &mut [RenameSource],
+    at: Option<usize>,
+    numeric: bool,
+) {
+    let number = |text: &str| text.parse::<f64>().unwrap_or(f64::INFINITY);
+    let compare = |a: &RenameSource, b: &RenameSource| match at {
+        Some(at) if numeric => number(&a.captures[at]).total_cmp(&number(&b.captures[at])),
+        Some(at) => a.captures[at].cmp(&b.captures[at]),
+        None => a.name.cmp(&b.name),
+    };
+    let mut order: Vec<usize> = (0..unit.len()).collect();
+    order.sort_by(|&a, &b| compare(&unit[a], &unit[b]));
+    let mut group = vec![0; order.len()];
+    for i in 1..order.len() {
+        let equal = compare(&unit[order[i - 1]], &unit[order[i]]).is_eq();
+        group[i] = group[i - 1] + u32::from(!equal);
+    }
+    rustata_mata::sort_order::place_ties(&mut order, &group, session.sort_stream());
+    let sorted: Vec<RenameSource> = order.iter().map(|&i| unit[i].clone()).collect();
+    unit.clone_from_slice(&sorted);
+}
+
+/// Gives each piece of a new name the place of the old wildcard it takes its value from; none for
+/// text, `=` and the number of `addnumber`.
+fn place_wildcards(pattern: &mut [(NewPiece, Option<usize>)], added: bool) {
+    let mut next = 0;
+    for (piece, at) in pattern {
+        let own = matches!(piece, NewPiece::Lit(_) | NewPiece::Whole);
+        *at = if own || added && piece.is_number() {
+            None
+        } else if let Some(at) = at {
+            Some(*at - 1)
+        } else {
+            next += 1;
+            Some(next - 1)
+        };
+    }
 }
 
 /// Compute the `(old, new)` pairs of a rename without changing anything.
@@ -2258,7 +2440,14 @@ fn plan_rename(
     session: &StataSession,
     groups: &[Vec<String>],
     opts: &RenameOptions,
+    plain: bool,
 ) -> Result<Vec<(String, String)>, SessionError> {
+    // The random numbers of `sort`, see `exec_rename`.
+    let count_sort = |rows: usize| {
+        if !plain {
+            session.skip_sort(rows);
+        }
+    };
     let all_old;
     let (old_tokens, new_tokens): (&[String], &[String]) = match (groups, opts.case) {
         (_, Some(_)) => {
@@ -2274,23 +2463,36 @@ fn plan_rename(
     if old_tokens.is_empty() || (opts.case.is_none() && new_tokens.is_empty()) {
         return Err(SessionError::syntax("rename: variable names required"));
     }
+    // Ranges, `_all` and `a~b` have no pattern of their own.
+    let is_range = |token: &str| token.contains(['~', '-']) || token == "_all";
+    let old_patterns: Vec<Vec<OldPiece>> = old_tokens
+        .iter()
+        .map(|token| {
+            if is_range(token) {
+                Ok(Vec::new())
+            } else {
+                parse_old_pattern(token)
+            }
+        })
+        .collect::<Result<_, _>>()?;
+    let tokens = old_tokens.iter().chain(new_tokens);
+    let wildcards: usize = tokens.map(|token| wildcard_sorts(token)).sum();
+    count_sort(if opts.case.is_some() { 3 } else { 6 } + wildcards);
     let differ = || SessionError::syntax("rename: the old and new name lists differ in length");
     let old_units = rename_units(old_tokens, &['*', '?', '#', '~']);
     let new_units = rename_units(new_tokens, &['*', '?', '#', '=', '.']);
     if new_units.len() > old_units.len() {
         return Err(differ());
     }
-    let new_patterns: Vec<Vec<(NewPiece, Option<usize>)>> = new_tokens
+    let mut new_patterns: Vec<Vec<(NewPiece, Option<usize>)>> = new_tokens
         .iter()
         .map(|t| parse_new_pattern(t))
         .collect::<Result<_, _>>()?;
-    if let Some((mode, _)) = opts.numbering {
+    let added = matches!(opts.numbering, Some((RenameNumbering::Add, _)));
+    if opts.numbering.is_some() {
         for (token, pattern) in new_tokens.iter().zip(&new_patterns) {
-            let mut numbers = pattern
-                .iter()
-                .filter(|(p, _)| matches!(p, NewPiece::Hash | NewPiece::Digits(_)));
+            let mut numbers = pattern.iter().filter(|(p, _)| p.is_number());
             // A number that is added belongs to no old wildcard: `a#[1]` is an error.
-            let added = matches!(mode, RenameNumbering::Add);
             let one = numbers.next().is_some_and(|(_, at)| !added || at.is_none());
             if !one || numbers.next().is_some() {
                 return Err(SessionError::syntax(format!(
@@ -2300,64 +2502,93 @@ fn plan_rename(
         }
     }
 
-    let dataset = session.dataset();
-    let mut sources: Vec<RenameSource> = Vec::new();
-    for (i, unit) in old_units.into_iter().enumerate() {
-        let first = sources.len();
-        let mut push = |name: String, captures: Vec<(String, CaptureKind)>| {
-            sources.push(RenameSource {
-                name,
-                captures,
-                new: None,
-            });
-        };
-        for token in &old_tokens[unit] {
-            if token.contains(['~', '-']) || token == "_all" {
-                for name in resolve_varlist(dataset, token, false)? {
-                    push(name, Vec::new());
-                }
-            } else if token.contains(['*', '?', '#']) {
-                let pattern = parse_old_pattern(token)?;
-                let mut matched = false;
-                for var in dataset.variables() {
-                    let chars: Vec<char> = var.name.chars().collect();
-                    let mut caps = Vec::new();
-                    if match_old_pattern(&pattern, &chars, &mut caps) {
-                        matched = true;
-                        push(var.name.clone(), caps);
+    for pattern in &mut new_patterns {
+        place_wildcards(pattern, added);
+    }
+
+    // The last new unit also serves the old units that are left over. A single new name is for
+    // every variable of its unit; several ones need one variable each.
+    let new_unit = |i: usize| new_units.get(i).or(new_units.last()).cloned();
+    let wildcards_of = |unit: &std::ops::Range<usize>| -> Vec<OldPiece> {
+        let pieces = old_patterns[unit.start].iter().copied();
+        pieces.filter(|p| !matches!(p, OldPiece::Lit(_))).collect()
+    };
+    for (i, unit) in old_units.iter().enumerate() {
+        let old = wildcards_of(unit);
+        for new in new_unit(i).unwrap_or_default() {
+            let fits = |(piece, at): &(NewPiece, Option<usize>)| {
+                at.is_none_or(|at| match (piece, old.get(at)) {
+                    (_, None) => false,
+                    (NewPiece::Quest, Some(old)) => *old == OldPiece::Quest,
+                    (piece, Some(old)) => {
+                        !piece.is_number() || opts.numbering.is_some() || old.is_number()
                     }
-                }
-                if !matched {
-                    return Err(SessionError::runtime(
-                        111,
-                        format!("variable {token} not found"),
-                    ));
-                }
-            } else {
-                parse_old_pattern(token)?;
-                let name = crate::runtime::ado_loader::resolve_var_abbrev(session, token)?;
-                push(name, Vec::new());
+                })
+            };
+            if !new_patterns[new].iter().all(fits) {
+                return Err(SessionError::syntax(format!(
+                    "{}: new variable-name pattern does not match the old pattern",
+                    new_tokens[new]
+                )));
             }
         }
-        // The last new unit also serves the old units that are left over. A single new name is for
-        // every variable of its unit; several ones need one variable each.
-        let Some(new) = new_units.get(i).or(new_units.last()) else {
-            continue;
+    }
+
+    // Black-box Stata 19.5: all units are looked up, then sorted, before the lengths count.
+    let dataset = session.dataset();
+    let mut units: Vec<Vec<RenameSource>> = Vec::with_capacity(old_units.len());
+    for unit in &old_units {
+        let mut sources = Vec::new();
+        let is_pattern = !wildcards_of(unit).is_empty();
+        for at in unit.clone() {
+            let token = &old_tokens[at];
+            if is_pattern {
+                sources = find_old_pattern(dataset, token, &old_patterns[at])?;
+                continue;
+            }
+            let names = if is_range(token) {
+                resolve_varlist(dataset, token, false)?
+            } else {
+                vec![crate::runtime::ado_loader::resolve_var_abbrev(
+                    session, token,
+                )?]
+            };
+            sources.extend(names.into_iter().map(|name| RenameSource {
+                name,
+                captures: Vec::new(),
+                new: None,
+            }));
+        }
+        units.push(sources);
+    }
+    for (i, sources) in units.iter_mut().enumerate().filter(|_| opts.sort) {
+        let Some(new) = new_unit(i) else {
+            break;
         };
-        if new.len() > 1 && new.len() != sources.len() - first {
+        // `renumber` sorts by the wildcard that the number replaces.
+        let old = wildcards_of(&old_units[i]);
+        let numbered = new_patterns[new.start].iter().find(|(p, _)| p.is_number());
+        let replaced = numbered.filter(|_| opts.numbering.is_some());
+        let at = replaced.and_then(|(_, at)| *at);
+        let at = at.or((old.len() == 1 && old[0].is_number()).then_some(0));
+        let numeric = at.is_some_and(|at| old[at].is_number());
+        sort_rename_unit(session, sources, at, numeric);
+        count_sort(sources.len());
+    }
+    for (i, sources) in units.iter_mut().enumerate() {
+        let Some(new) = new_unit(i) else {
+            break;
+        };
+        if new.len() > 1 && new.len() != sources.len() {
             return Err(differ());
         }
-        for (k, source) in sources[first..].iter_mut().enumerate() {
+        for (k, source) in sources.iter_mut().enumerate() {
             source.new = Some(new.start + k.min(new.len() - 1));
         }
     }
 
-    if opts.sort && opts.numbering.is_some() {
-        sources.sort_by(|a, b| crate::commands::vars_egen::natural_cmp(&a.name, &b.name));
-    }
-
-    let mut pairs = Vec::with_capacity(sources.len());
-    for (index, source) in sources.iter().enumerate() {
+    let mut pairs = Vec::new();
+    for (index, source) in units.iter().flatten().enumerate() {
         let new_name = if let Some(case) = opts.case {
             let mut after_letter = false;
             source
@@ -2378,39 +2609,21 @@ fn plan_rename(
             let new = source.new.unwrap_or(0);
             let number = opts
                 .numbering
-                .map(|(mode, start)| (mode, (start + index as u64).to_string()));
-            let mut wildcards = 0;
+                .map(|(_, start)| (start + index as u64).to_string());
             let mut out = String::new();
             for &(piece, at) in &new_patterns[new] {
-                let numbered = matches!(piece, NewPiece::Hash | NewPiece::Digits(_));
-                let number = number.as_ref().filter(|_| numbered);
-                let mut value = "";
-                let mut kind = CaptureKind::Any;
-                let takes = !matches!(piece, NewPiece::Lit(_) | NewPiece::Whole);
-                if takes && !matches!(number, Some((RenameNumbering::Add, _))) {
-                    let at = at.unwrap_or_else(|| {
-                        wildcards += 1;
-                        wildcards
-                    });
-                    let captured = source.captures.get(at - 1);
-                    (value, kind) = captured
-                        .map(|(text, kind)| (text.as_str(), *kind))
-                        .ok_or_else(|| rename_pattern_error(&new_tokens[new]))?;
-                }
-                if let Some((_, number)) = number {
-                    (value, kind) = (number, CaptureKind::Digits);
-                }
+                let number = number.as_deref().filter(|_| piece.is_number());
+                let value = number.or(at.map(|at| source.captures[at].as_str()));
                 match piece {
                     NewPiece::Lit(c) => out.push(c),
                     NewPiece::Whole => out.push_str(&source.name),
                     NewPiece::Skip => {}
-                    NewPiece::Star => out.push_str(value),
-                    NewPiece::Quest if kind == CaptureKind::One => out.push_str(value),
-                    NewPiece::Hash if kind == CaptureKind::Digits => out.push_str(value),
-                    NewPiece::Digits(width) if kind == CaptureKind::Digits => {
-                        out.push_str(&pad_digits(value, width));
+                    NewPiece::Star | NewPiece::Quest | NewPiece::Hash => {
+                        out.push_str(value.unwrap_or_default());
                     }
-                    _ => return Err(rename_pattern_error(&new_tokens[new])),
+                    NewPiece::Digits(width) => {
+                        out.push_str(&pad_digits(value.unwrap_or_default(), width));
+                    }
                 }
             }
             out
@@ -2420,13 +2633,26 @@ fn plan_rename(
 
     // A variable may come twice only next to itself and with the same new name.
     pairs.dedup();
-    for (i, (old, new)) in pairs.iter().enumerate() {
-        if new != old && !is_valid_stata_varname(new) {
-            return Err(SessionError::syntax(format!("{new} invalid name")));
-        }
-        if pairs[..i].iter().any(|(o, n)| o == old || n == new) {
+    if let Some((_, new)) = pairs
+        .iter()
+        .find(|(old, new)| new != old && !is_valid_stata_varname(new))
+    {
+        return Err(SessionError::syntax(format!("{new} invalid name")));
+    }
+    let (olds, news): (Vec<&String>, Vec<&String>) = pairs.iter().map(|(o, n)| (o, n)).unzip();
+    for names in [olds, news] {
+        let count = |rows: usize| {
+            if rows > 1 {
+                count_sort(rows);
+            }
+        };
+        count(pairs.len());
+        let mut seen = HashSet::new();
+        let twice: Vec<&String> = names.into_iter().filter(|n| !seen.insert(*n)).collect();
+        if let Some(name) = twice.first() {
+            count(twice.len());
             return Err(SessionError::syntax(format!(
-                "{old} or its new name {new} mentioned more than once"
+                "{name} mentioned more than once"
             )));
         }
     }
@@ -2438,6 +2664,7 @@ fn plan_rename(
             ));
         }
     }
+    count_sort(2 * pairs.iter().filter(|(old, new)| old != new).count());
     Ok(pairs)
 }
 

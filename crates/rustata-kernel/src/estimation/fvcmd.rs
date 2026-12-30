@@ -2247,15 +2247,28 @@ fn exec_unab(session: &mut StataSession, rest: &str, fv: bool) -> Result<(), Ses
         allow_fv: fv,
         allow_ts: true,
     };
-    let text = crate::commands::join_range_spacing(list);
+    let mut text = crate::commands::join_range_spacing(list);
+    if fv {
+        text = crate::dataset::ts_ops::dot_number_lists(&text);
+    }
     let text = expand_tildes(ctx.session.dataset(), &text)?;
     let mut groups = text.match_indices('(');
-    let is_item = |at: usize| is_glued(&text[..at]) && group_role(&text, at) == GroupRole::Item;
+    let is_item = |at: usize| {
+        let before = &text[..at];
+        let nested = before.matches('(').count() > before.matches(')').count();
+        !nested && is_glued(before) && group_role(&text, at) == GroupRole::Item
+    };
     if !fv && groups.any(|(at, _)| is_item(at)) {
         return Err(syntax_err("invalid varlist"));
     }
     let mut out: Vec<String> = Vec::new();
     for item in split_items(&text) {
+        // Black-box Stata 19.5: `tsunab` takes no range, wildcard or second number list behind an
+        // operator.
+        let names = last_top_dot(&item).map_or("", |dot| &item[dot + 1..]);
+        if !fv && (names.contains(['-', '*', '?']) || names.matches('(').count() > 1) {
+            return Err(syntax_err("invalid varlist"));
+        }
         // Validate (resolves names, checks operators / tsset).
         let parsed = ctx.item(&item)?;
         if item.contains('#') {

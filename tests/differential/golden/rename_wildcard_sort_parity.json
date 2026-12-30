@@ -1,0 +1,360 @@
+{
+  "schema_version": 1,
+  "case_id": "rename_wildcard_sort_parity",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(chk3_0)": {
+        "kind": "string",
+        "value": "0|0 x_1 x_10 x_01 x_001 /  / 40974189"
+      },
+      "scalar(chk3_1)": {
+        "kind": "string",
+        "value": "0|0 x_1 x_2 y_1 /  / 1946475053"
+      },
+      "scalar(chk3_10)": {
+        "kind": "string",
+        "value": "0|0 w_2001 w_2002 /  / 926327405"
+      },
+      "scalar(chk3_11)": {
+        "kind": "string",
+        "value": "0|0 a_001 /  / 1278467853"
+      },
+      "scalar(chk3_12)": {
+        "kind": "string",
+        "value": "0|198 ab1234 abc12 a123 /  / "
+      },
+      "scalar(chk3_13)": {
+        "kind": "string",
+        "value": "0|0 w201_9_usd w201_90_usd /  / 1946475053"
+      },
+      "scalar(chk3_14)": {
+        "kind": "string",
+        "value": "0|0 w_1990_2000 /  / 1425772461"
+      },
+      "scalar(chk3_15)": {
+        "kind": "string",
+        "value": "0|198 ab1234 abc12 a123 /  / "
+      },
+      "scalar(chk3_16)": {
+        "kind": "string",
+        "value": "0|0 a12_b_3_ /  / 358502093"
+      },
+      "scalar(chk3_17)": {
+        "kind": "string",
+        "value": "0|0 x1_1 x12_12 /  / 333729005"
+      },
+      "scalar(chk3_18)": {
+        "kind": "string",
+        "value": "0|0 q_1_2 q_3_4 /  / 1963612557"
+      },
+      "scalar(chk3_19)": {
+        "kind": "string",
+        "value": "0|198 x1 /  / "
+      },
+      "scalar(chk3_2)": {
+        "kind": "string",
+        "value": "0|0 a12b_3_ a4b_56_ /  / 1946475053"
+      },
+      "scalar(chk3_20)": {
+        "kind": "string",
+        "value": "0|0 _m w_a /  / 978814877"
+      },
+      "scalar(chk3_21)": {
+        "kind": "string",
+        "value": "0|0 _merge xa1 xa2 /  / 1425772461"
+      },
+      "scalar(chk3_22)": {
+        "kind": "string",
+        "value": "0|0 _m b /  / 852052221"
+      },
+      "scalar(chk3_23)": {
+        "kind": "string",
+        "value": "0|0 _m A /  / 1480893581"
+      },
+      "scalar(chk3_24)": {
+        "kind": "string",
+        "value": "0|0 _m _k /  / 125928749"
+      },
+      "scalar(chk3_25)": {
+        "kind": "string",
+        "value": "0|0 _m xa /  / 1938381261"
+      },
+      "scalar(chk3_26)": {
+        "kind": "string",
+        "value": "0|0 _m am _k_1 /  / 1278467853"
+      },
+      "scalar(chk3_27)": {
+        "kind": "string",
+        "value": "0|0 _M am /  / 1480893581"
+      },
+      "scalar(chk3_28)": {
+        "kind": "string",
+        "value": "0|0 _M AM /  / 978814877"
+      },
+      "scalar(chk3_29)": {
+        "kind": "string",
+        "value": "0|0 xa xb /  / 125928749"
+      },
+      "scalar(chk3_3)": {
+        "kind": "string",
+        "value": "0|0 a_12_3 a_4_56 /  / 1946475053"
+      },
+      "scalar(chk3_30)": {
+        "kind": "string",
+        "value": "0|111 xa xb /  / "
+      },
+      "scalar(chk3_31)": {
+        "kind": "string",
+        "value": "0|0 xa z1 /  / 926327405"
+      },
+      "scalar(chk3_32)": {
+        "kind": "string",
+        "value": "0|0 x xa /  / 125928749"
+      },
+      "scalar(chk3_33)": {
+        "kind": "string",
+        "value": "0|111 x /  / "
+      },
+      "scalar(chk3_34)": {
+        "kind": "string",
+        "value": "0|0 xab /  / 1938381261"
+      },
+      "scalar(chk3_35)": {
+        "kind": "string",
+        "value": "0|0 xa /  / 533215213"
+      },
+      "scalar(chk3_36)": {
+        "kind": "string",
+        "value": "0|198 ab a /  / "
+      },
+      "scalar(chk3_37)": {
+        "kind": "string",
+        "value": "0|0 y x z / a b c / 1011567805"
+      },
+      "scalar(chk3_38)": {
+        "kind": "string",
+        "value": "0|0 x y z / B a c / 1011567805"
+      },
+      "scalar(chk3_39)": {
+        "kind": "string",
+        "value": "0|0 b c a / x1 x10 x2 / 1963612557"
+      },
+      "scalar(chk3_4)": {
+        "kind": "string",
+        "value": "0|0 a1b2_33 /  / 1278467853"
+      },
+      "scalar(chk3_40)": {
+        "kind": "string",
+        "value": "0|0 y10 y2 y1 / x1 x2 x10 / 1198736221"
+      },
+      "scalar(chk3_41)": {
+        "kind": "string",
+        "value": "0|0 y10 y2 y1 p q / b x1 x2 x10 a / 1320722557"
+      },
+      "scalar(chk3_42)": {
+        "kind": "string",
+        "value": "0|0 b1 a1 / a b / 1461746557"
+      },
+      "scalar(chk3_43)": {
+        "kind": "string",
+        "value": "0|0 a d b c / p10q1 p1q2 p2q1 p2q3 / 40974189"
+      },
+      "scalar(chk3_44)": {
+        "kind": "string",
+        "value": "0|0 w z y x / a b c d / 358502093"
+      },
+      "scalar(chk3_45)": {
+        "kind": "string",
+        "value": "0|0 y10 y2 y1 q p / x1 x2 x10 a b / 1320722557"
+      },
+      "scalar(chk3_46)": {
+        "kind": "string",
+        "value": "0|0 r1 r3 r2 /  / 358502093"
+      },
+      "scalar(chk3_47)": {
+        "kind": "string",
+        "value": "0|0 r1 r5 r2 r3 r4 /  / 1740351821"
+      },
+      "scalar(chk3_48)": {
+        "kind": "string",
+        "value": "0|0 v4 v3 u2 u1 w6 w5 /  / 378553293"
+      },
+      "scalar(chk3_49)": {
+        "kind": "string",
+        "value": "0|0 v8 v7 u6 u5 v10 v9 /  / 792302333"
+      },
+      "scalar(chk3_5)": {
+        "kind": "string",
+        "value": "0|0 a12_b_34 /  / 333729005"
+      },
+      "scalar(chk3_50)": {
+        "kind": "string",
+        "value": "0|0 w3 w1 w2 w4 /  / 40974189"
+      },
+      "scalar(chk3_51)": {
+        "kind": "string",
+        "value": "0|0 z3 z2 z1 /  / 1446702589"
+      },
+      "scalar(chk3_52)": {
+        "kind": "string",
+        "value": "0|0 w2 w3 w1 / x1 x10 x2 / 1198736221"
+      },
+      "scalar(chk3_53)": {
+        "kind": "string",
+        "value": "0|0 w1 w2 w3 /  / 333729005"
+      },
+      "scalar(chk3_54)": {
+        "kind": "string",
+        "value": "0|0 w1 w2 /  / 1425772461"
+      },
+      "scalar(chk3_55)": {
+        "kind": "string",
+        "value": "0|0 w1 w2 /  / 1425772461"
+      },
+      "scalar(chk3_56)": {
+        "kind": "string",
+        "value": "0|0 w1 w2 /  / 1425772461"
+      },
+      "scalar(chk3_57)": {
+        "kind": "string",
+        "value": "0|0 w100 w101 /  / 1425772461"
+      },
+      "scalar(chk3_58)": {
+        "kind": "string",
+        "value": "0|0 w3 w4 /  / 1425772461"
+      },
+      "scalar(chk3_59)": {
+        "kind": "string",
+        "value": "0|0 w999999 /  / 1938381261"
+      },
+      "scalar(chk3_6)": {
+        "kind": "string",
+        "value": "0|0 a12b3_45 /  / 651703373"
+      },
+      "scalar(chk3_60)": {
+        "kind": "string",
+        "value": "0|198 x1 /  / "
+      },
+      "scalar(chk3_61)": {
+        "kind": "string",
+        "value": "0|198 x1 /  / "
+      },
+      "scalar(chk3_62)": {
+        "kind": "string",
+        "value": "0|198 x1 /  / "
+      },
+      "scalar(chk3_63)": {
+        "kind": "string",
+        "value": "0|198 x1 /  / "
+      },
+      "scalar(chk3_64)": {
+        "kind": "string",
+        "value": "0|198 x1 /  / "
+      },
+      "scalar(chk3_65)": {
+        "kind": "string",
+        "value": "0|0 x1 /  / 1938381261"
+      },
+      "scalar(chk3_66)": {
+        "kind": "string",
+        "value": "0|198 x1 /  / "
+      },
+      "scalar(chk3_67)": {
+        "kind": "string",
+        "value": "0|0 w1 /  / 1938381261"
+      },
+      "scalar(chk3_68)": {
+        "kind": "string",
+        "value": "0|198 x1 /  / "
+      },
+      "scalar(chk3_69)": {
+        "kind": "string",
+        "value": "0|198 x1 /  / "
+      },
+      "scalar(chk3_7)": {
+        "kind": "string",
+        "value": "0|0 x2001 y202 /  / 926327405"
+      },
+      "scalar(chk3_70)": {
+        "kind": "string",
+        "value": "0|0 c d /  / 1278467853"
+      },
+      "scalar(chk3_71)": {
+        "kind": "string",
+        "value": "0|0 c b /  / 125928749"
+      },
+      "scalar(chk3_72)": {
+        "kind": "string",
+        "value": "0|0 a b /  / 125928749"
+      },
+      "scalar(chk3_73)": {
+        "kind": "string",
+        "value": "0|0 a b / a / 1938381261"
+      },
+      "scalar(chk3_74)": {
+        "kind": "string",
+        "value": "0|0 a b /  / 1938381261"
+      },
+      "scalar(chk3_75)": {
+        "kind": "string",
+        "value": "0|0 A B /  / 978814877"
+      },
+      "scalar(chk3_76)": {
+        "kind": "string",
+        "value": "0|0 A b /  / 1073014717"
+      },
+      "scalar(chk3_77)": {
+        "kind": "string",
+        "value": "0|198 a b /  / "
+      },
+      "scalar(chk3_78)": {
+        "kind": "string",
+        "value": "0|0 A b /  / 1073014717"
+      },
+      "scalar(chk3_79)": {
+        "kind": "string",
+        "value": "0|0 c b /  / 29"
+      },
+      "scalar(chk3_8)": {
+        "kind": "string",
+        "value": "0|0 ww_01 ww_02 /  / 333729005"
+      },
+      "scalar(chk3_80)": {
+        "kind": "string",
+        "value": "0|198 a b /  / "
+      },
+      "scalar(chk3_81)": {
+        "kind": "string",
+        "value": "0|0 c b /  / 125928749"
+      },
+      "scalar(chk3_82)": {
+        "kind": "string",
+        "value": "0|0 c b /  / 125928749"
+      },
+      "scalar(chk3_83)": {
+        "kind": "string",
+        "value": "0|110 a b /  / "
+      },
+      "scalar(chk3_84)": {
+        "kind": "string",
+        "value": "0|0 a b /  / 1480893581"
+      },
+      "scalar(chk3_85)": {
+        "kind": "string",
+        "value": "0|0 y1 y2 b /  / 1425772461"
+      },
+      "scalar(chk3_9)": {
+        "kind": "string",
+        "value": "0|0 w_2001 w_2002 /  / 926327405"
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 60.\n(5 missing values generated)\n. program define m19_ri, rclass\n  1.     return add\n  2.     matrix X = return(b)\n  3.     return scalar inner = X[1, 2] + return(s)\n  4. end\n",
+    "output_files": {},
+    "completed": true
+  }
+}

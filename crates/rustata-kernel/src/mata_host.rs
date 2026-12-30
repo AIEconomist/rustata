@@ -946,81 +946,6 @@ fn parse_nonneg_int_numlist(text: &str) -> MataResult<Vec<i64>> {
     Ok(out)
 }
 
-/// Expand a TS operator segment (`L`, `L2`, `L(1/2)`, `L(1/2)D`, `l10`) into normalized TS
-/// operator strings (`["L", "L2"]`), or `None` if `seg` is not a valid TS operator segment.
-fn expand_ts_range_segment(seg: &str) -> Option<Vec<String>> {
-    let bytes = seg.as_bytes();
-    if bytes.is_empty() {
-        return None;
-    }
-    let mut prefixes = vec![String::new()];
-    let mut i = 0usize;
-    while i < bytes.len() {
-        let letter = bytes[i].to_ascii_uppercase();
-        if !matches!(letter, b'L' | b'F' | b'D' | b'S') {
-            return None;
-        }
-        i += 1;
-        let nums: Vec<u64> = if i < bytes.len() && bytes[i] == b'(' {
-            let start = i + 1;
-            let mut depth = 1usize;
-            let mut j = start;
-            while j < bytes.len() && depth > 0 {
-                match bytes[j] {
-                    b'(' => depth += 1,
-                    b')' => depth -= 1,
-                    _ => {}
-                }
-                j += 1;
-            }
-            if depth != 0 {
-                return None;
-            }
-            let inner = &seg[start..j - 1];
-            i = j;
-            let list = crate::runtime::control_flow::expand_numlist(inner.trim()).ok()?;
-            if list.is_empty() {
-                return None;
-            }
-            let mut parsed = Vec::with_capacity(list.len());
-            for v in list {
-                if !v.is_finite() || v < 0.0 || v.fract() != 0.0 || v > (u32::MAX as f64) {
-                    return None;
-                }
-                parsed.push(v as u64);
-            }
-            parsed
-        } else if i < bytes.len() && bytes[i].is_ascii_digit() {
-            let start = i;
-            while i < bytes.len() && bytes[i].is_ascii_digit() {
-                i += 1;
-            }
-            let n = seg[start..i].parse::<u64>().ok()?;
-            vec![n]
-        } else {
-            vec![1]
-        };
-        let mut next = Vec::with_capacity(prefixes.len().saturating_mul(nums.len()));
-        for p in &prefixes {
-            for &n in &nums {
-                let mut s = p.clone();
-                if n == 0 {
-                    s.push(letter as char);
-                    s.push('0');
-                } else {
-                    s.push(letter as char);
-                    if n != 1 {
-                        s.push_str(&n.to_string());
-                    }
-                }
-                next.push(s);
-            }
-        }
-        prefixes = next;
-    }
-    Some(prefixes)
-}
-
 #[derive(Debug, Default)]
 struct ParsedFvFlags {
     is_cont: bool,
@@ -1330,7 +1255,7 @@ fn parse_fv_op_segment(seg: &str, flags: &mut ParsedFvFlags) -> MataResult<Vec<S
     if parse_fv_only_segment(seg, flags)? {
         return Ok(vec![String::new()]);
     }
-    if let Some(ts) = expand_ts_range_segment(seg) {
+    if let Some(ts) = crate::runtime::ado_loader::expand_ts_ops(seg) {
         return Ok(ts);
     }
     // Combined single-segment FV+TS (`cL`, `1bL`, `iL2`, `ib(first)L`, `cL(1/2)`) or TS+FV
@@ -1341,13 +1266,13 @@ fn parse_fv_op_segment(seg: &str, flags: &mut ParsedFvFlags) -> MataResult<Vec<S
             let (left, right) = seg.split_at(pos);
             let mut probe = ParsedFvFlags::default();
             if parse_fv_only_segment(left, &mut probe)?
-                && let Some(ts) = expand_ts_range_segment(right)
+                && let Some(ts) = crate::runtime::ado_loader::expand_ts_ops(right)
             {
                 parse_fv_only_segment(left, flags)?;
                 return Ok(ts);
             }
             if !right.as_bytes()[0].is_ascii_digit()
-                && let Some(ts) = expand_ts_range_segment(left)
+                && let Some(ts) = crate::runtime::ado_loader::expand_ts_ops(left)
             {
                 let mut probe_r = ParsedFvFlags::default();
                 if parse_fv_only_segment(right, &mut probe_r)? {
