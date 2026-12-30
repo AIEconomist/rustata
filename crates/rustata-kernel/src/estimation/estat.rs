@@ -45,8 +45,9 @@ use crate::estimation::result::EstimationResult;
 use crate::estimation::sample::SampleIndexMap;
 use crate::estimation::survival::SweptRecords;
 use crate::estimation::timeseries::{
-    DeclaredSeries, PraisVce, SeriesKey, UR_PERFECT, kept_panels, not_one_panel, numbers,
-    panel_numbers, prais_ols, prais_variance, read_call, time_not_set, tsset_names, ur_kept,
+    DeclaredSeries, PERIOD, PraisVce, SeriesKey, UR_PERFECT, kept_panels, not_one_panel, numbers,
+    panel_numbers, periods, prais_ols, prais_variance, read_call, time_not_set, tsset_names,
+    ur_kept,
 };
 use crate::parallel::{CHUNK_SIZE, for_each_task};
 use crate::runtime::ado_loader::split_option_tokens;
@@ -5474,7 +5475,7 @@ fn estat_bgodfrey(session: &mut StataSession, args: &str) -> Result<(), SessionE
             let mut lagged = Vec::with_capacity(p);
             let mut all_present = true;
             for l in 1..=p {
-                if let Some(&er) = time_to_resid.get(&(ti - l as SeriesKey)) {
+                if let Some(&er) = time_to_resid.get(&(ti - periods(l))) {
                     lagged.push(er);
                 } else {
                     all_present = false;
@@ -5593,7 +5594,8 @@ fn estat_bgodfrey(session: &mut StataSession, args: &str) -> Result<(), SessionE
     };
     let mut sorted_times = obs_times.clone();
     sorted_times.sort_unstable();
-    let n_gaps = sorted_times.windows(2).filter(|w| w[1] - w[0] > 1).count();
+    let apart = |w: &&[SeriesKey]| w[1] - w[0] != PERIOD;
+    let n_gaps = sorted_times.windows(2).filter(apart).count();
     let k_x_total = diag.cols.len() + usize::from(diag.has_cons);
     let r = session.r_returns_mut();
     r.clear();
@@ -11684,13 +11686,14 @@ fn estat_dwatson(session: &mut StataSession, args: &str) -> Result<(), SessionEr
     let time_to_resid: HashMap<SeriesKey, f64> =
         (obs_times.iter().copied().zip(diag.resid.iter().copied())).collect();
     obs_times.sort_unstable();
-    let n_gaps = obs_times.windows(2).filter(|w| w[1] - w[0] > 1).count();
+    let apart = |w: &&[SeriesKey]| w[1] - w[0] != PERIOD;
+    let n_gaps = obs_times.windows(2).filter(apart).count();
     let mut num = 0.0_f64;
     let mut den = 0.0_f64;
     for &t in &obs_times {
         let e_t = time_to_resid[&t];
         den += e_t * e_t;
-        if let Some(&e_prev) = time_to_resid.get(&(t - 1)) {
+        if let Some(&e_prev) = time_to_resid.get(&(t - PERIOD)) {
             let diff = e_t - e_prev;
             num += diff * diff;
         }

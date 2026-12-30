@@ -1083,21 +1083,26 @@ fn extract_ts_steps(
     session: &StataSession,
     mask: &[bool],
 ) -> Result<Vec<(i64, usize)>, SessionError> {
-    use crate::estimation::timeseries::DeclaredSeries;
+    use crate::estimation::timeseries::{DeclaredSeries, PERIOD};
 
     let declared = DeclaredSeries::read(session.dataset())?;
     declared.check_one_panel(mask)?;
-    let mut keys: Vec<_> = declared.sample(mask).map(|(row, t)| (t, row)).collect();
+    // Times that are no whole number of periods apart are series of their own.
+    let place = |(row, t)| (t % PERIOD, t, row);
+    let mut keys: Vec<_> = declared.sample(mask).map(place).collect();
     keys.sort_unstable();
-    if keys.windows(2).any(|w| w[0].0 == w[1].0) {
+    if keys.windows(2).any(|w| w[0].1 == w[1].1) {
         return Err(SessionError::runtime(451, "repeated time values in sample"));
     }
     // A lag is shorter than the sample, so a longer gap, as between panels, needs no more.
     let gap = keys.len() as i64 + 1;
     let (mut step, mut before) = (0, None);
-    let short = keys.into_iter().map(|(key, row)| {
-        step += before.map_or(0, |b| i64::try_from(key - b).map_or(gap, |by| by.min(gap)));
-        before = Some(key);
+    let short = keys.into_iter().map(|(phase, key, row)| {
+        step += before.map_or(0, |(other, b)| {
+            let by = i64::try_from((key - b) / PERIOD).unwrap_or(gap);
+            if other == phase { by.min(gap) } else { gap }
+        });
+        before = Some((phase, key));
         (step, row)
     });
     Ok(short.collect())

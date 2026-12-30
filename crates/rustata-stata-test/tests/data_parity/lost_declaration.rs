@@ -192,6 +192,7 @@ fn var_with_several_missing_times_is_refused() {
         ("replace t = . in 7", 0),
         ("replace t = . in 7/8", 199),
         ("set obs 45", 0),
+        ("replace t = . in 7\nset obs 45", 0),
     ] {
         for command in ["var y x, lags(1)", "varsoc y x, maxlag(2)"] {
             let mut session = rustata_kernel::session::StataSession::new(".");
@@ -219,6 +220,10 @@ fn series_with_missing_panels_parity() {
         "quietly replace g = cond(_n <= 40, 1, 2)|quietly replace y = . if g == 2",
         "quietly replace g = 1 + (_n > 60)|quietly replace t = . if g == 2",
         "quietly replace g = max(1, _n - 60)|quietly replace t = 1e18 in 96",
+        "quietly replace g = 1 + (_n > 50)|quietly replace t = _n - 4 * (g == 2)",
+        "quietly replace g = cond(_n <= 48, 1, .)|quietly replace t = 2 * _n - 95 * (_n > 48)|quietly xtset g t, delta(2)",
+        "quietly replace t = 5 * _n|quietly xtset g t, delta(5)|quietly replace t = 52 in 10",
+        "quietly replace g = 1|quietly replace t = 3 * _n + (_n > 50)|quietly xtset g t, delta(3)",
     ];
     let calls = [
         "dfuller y|display r(N) %10.5f r(Zt)",
@@ -231,10 +236,12 @@ fn series_with_missing_panels_parity() {
         "vecrank y x, lags(2)|matrix c = e(ll)|display e(N) %12.5f c[1,1]",
         "corrgram y if t > 20, lags(3) yw|display %9.5f r(ac1) %9.5f r(pac2) %9.5f r(pac3)",
         "regress y x|estat dwatson|display %9.5f r(dw) \" \" r(N_gaps)",
-        "regress y x|estat bgodfrey, nomiss0|matrix c = r(chi2)|display %9.5f c[1,1]",
+        "regress y x|estat bgodfrey, nomiss0|matrix c = r(chi2)|display %9.5f c[1,1] \" \" r(N_gaps)",
         "arima y, ar(1)|display e(N) %10.4f e(ll)",
         "dfuller y if t > 20|display r(N) %10.5f r(Zt)",
         "dfuller y if r < 60|display r(N) %10.5f r(Zt)",
+        "var y x if g == 1 + (t > 50), lags(1)|display e(N) \" \" e(tmin) \" \" e(tmax) \" \" e(N_gaps)",
+        "vecrank y x if g == 1 + (t > 50), lags(2)",
         "corrgram y if r < 60, lags(3)|display %9.5f r(ac1) %9.5f r(pac2) %9.4f r(q3)",
     ];
     let mut body = String::new();
@@ -242,9 +249,10 @@ fn series_with_missing_panels_parity() {
         for call in calls {
             // These refuse missing and repeated times, with which Stata runs, and `arima` a panel
             // that is only an abbreviation. `var` and `varsoc` refuse several rows without a time.
+            // Stata's `arima` stops where not all times are whole periods apart.
             let times = panel.contains("replace t = . in") || panel.contains("mod(_n");
             if times && (call.contains("estat") || call.contains("yw"))
-                || panel.contains("drop g") && call.contains("arima")
+                || (panel.contains("drop g") || panel.contains("delta")) && call.contains("arima")
                 || panel.contains("t = . if") && ["var", "ari"].contains(&&call[..3])
             {
                 continue;

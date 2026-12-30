@@ -49,7 +49,7 @@ use crate::estimation::result::{EstimationResult, PredictionLink};
 use crate::estimation::sample::{
     SampleRoleSpec, WeightKind, build_estimation_sample, extract_weight_clause,
 };
-use crate::estimation::timeseries::{DeclaredSeries, SeriesKey};
+use crate::estimation::timeseries::{DeclaredSeries, SeriesKey, periods};
 use crate::session::{
     MatrixCell, ReturnStore, SessionError, StataMatrix, StataMissing, StataScalar, StataSession,
     StoredEstimateSlot,
@@ -820,7 +820,7 @@ fn exec_iv_inner(
         if untimed && pvar.is_none() && opt_bw == Some(Bandwidth::Auto) {
             return Err(SessionError::not_implemented("bw(auto) with missing times"));
         }
-        let (times, panels) = kernel_factors(session.dataset(), declared, tvar, rows)?;
+        let (times, panels) = kernel_factors(session.dataset(), declared, tvar, rows);
         // An absorbed or a cluster variable is a factor already, and has no missing values. The
         // panels are only the same if no row without a time has to be alone.
         let mut factor = |name: Option<&String>, values| {
@@ -953,6 +953,9 @@ fn exec_iv_inner(
     };
     let solver_map = sample.project_solver_drops(&dropped_kept)?;
     let post_singleton_rows = solver_map.solver_to_original();
+    if let Some(declared) = &declared {
+        check_neighbours(session.dataset(), declared, post_singleton_rows)?;
+    }
 
     // Expand `exog`, `endog`, and `inst` via faithful Stata `fvexpand` over the exact
     // post-singleton estimation sample, validate within- and cross-list base consistency,
@@ -13126,24 +13129,32 @@ fn kernel_factors(
     declared: &DeclaredSeries,
     time: &str,
     rows: &[usize],
-) -> Result<(Vec<f64>, Vec<f64>), SessionError> {
+) -> (Vec<f64>, Vec<f64>) {
     let column = data.variable(time).map(StataVariable::data);
     let number = |row: usize| match column.and_then(|c| c.get_num(row)) {
         Some(StataNum::Finite(value)) => Some(value),
         _ => None,
     };
     let untimed = |row: &usize| declared.keys[*row].is_none();
-    declared.check_missing_times(data, rows.iter().copied())?;
     let first = (rows.iter().filter_map(|&row| number(row))).reduce(f64::min);
     let times = rows.iter().map(|&row| number(row).or(first).unwrap_or(0.0));
     let panel = |row: usize| match untimed(&row) {
         true => -1.0 - row as f64,
         false => declared.panels[row] as f64,
     };
-    Ok((
+    (
         times.collect(),
         rows.iter().map(|&row| panel(row)).collect(),
-    ))
+    )
+}
+
+/// [`DeclaredSeries::check_missing_times`], where every row of the data can be a neighbour.
+fn check_neighbours(
+    data: &StataDataset,
+    declared: &DeclaredSeries,
+    rows: &[usize],
+) -> Result<(), SessionError> {
+    declared.check_missing_times(data, rows.iter().copied(), 0..data.n_obs())
 }
 
 /// The pairs `(i, j)` of rows of which `j` is `lag` periods before `i` in the same panel, by their
@@ -13156,10 +13167,7 @@ fn ranktest_lag_pairs(keys: &[Option<SeriesKey>], lag: usize) -> Vec<(usize, usi
     };
     let at: HashMap<SeriesKey, usize> = rows().map(|(row, key)| (key, row)).collect();
     rows()
-        .filter_map(|(row, key)| {
-            at.get(&(key - lag as SeriesKey))
-                .map(|&before| (row, before))
-        })
+        .filter_map(|(row, key)| at.get(&(key - periods(lag))).map(|&before| (row, before)))
         .collect()
 }
 
@@ -13469,7 +13477,11 @@ fn exec_ranktest_inner(session: &mut StataSession, rest: &str) -> Result<(), Ses
         }
         // Black-box: whatever is wrong with the declaration is r(5) here.
         let wrong = |e: SessionError| SessionError::runtime(5, e.to_string());
-        declared = Some(kernel_series(session.dataset()).map_err(wrong)?);
+        let series = kernel_series(session.dataset()).and_then(|series| match series.near {
+            true => Err(SessionError::runtime(451, "times nearer than a period")),
+            false => Ok(series),
+        });
+        declared = Some(series.map_err(wrong)?);
         if let Some(ref req_i) = resolved_ivar_opt
             && pvar.as_deref() != Some(req_i.as_str())
         {
@@ -13546,7 +13558,11 @@ fn exec_ranktest_inner(session: &mut StataSession, rest: &str) -> Result<(), Ses
     if let (Some(declared), Some((tvar, ..))) = (&declared, &ts_info) {
         let rows = sample.kept_rows();
         keys = rows.iter().map(|&row| declared.keys[row]).collect();
-        times = kernel_factors(session.dataset(), declared, tvar, rows)?.0;
+        times = kernel_factors(session.dataset(), declared, tvar, rows).0;
+        if keys.iter().all(Option::is_none) {
+            return Err(SessionError::not_implemented("bw() without any time"));
+        }
+        check_neighbours(session.dataset(), declared, rows)?;
     }
 
     // Expand factor variables on the estimation sample

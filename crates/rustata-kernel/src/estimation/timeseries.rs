@@ -38,11 +38,19 @@ use crate::session::{
 
 type VarSeriesMap = BTreeMap<SeriesKey, (usize, Vec<f64>, Vec<f64>)>;
 
-/// The panel and the time of a row in one number, for lags: `l` periods before `key` is `key - l`.
+/// The panel and the time of a row in one number, for lags: `l` periods before `key` is
+/// `key - periods(l)`. Times that are no whole number of periods apart never meet.
 pub(crate) type SeriesKey = i128;
 
+/// One period in a [`SeriesKey`].
+pub(crate) const PERIOD: SeriesKey = 1 << 20;
+
 /// The distance of two panels in a [`SeriesKey`], farther than any time or lag reaches.
-const PANEL_STRIDE: SeriesKey = 1 << 80;
+const PANEL_STRIDE: SeriesKey = 1 << 90;
+
+pub(crate) fn periods(lag: usize) -> SeriesKey {
+    lag as SeriesKey * PERIOD
+}
 
 /// The rows of the data in the order of panel and time, for the commands that want one series.
 ///
@@ -64,6 +72,8 @@ pub(crate) struct DeclaredSeries {
     pub(crate) text: bool,
     /// Whether a panel has a time twice, in any row of the data.
     pub(crate) repeats: bool,
+    /// Whether two times of a panel are nearer than a period, in any row of the data.
+    pub(crate) near: bool,
 }
 
 impl DeclaredSeries {
@@ -88,15 +98,21 @@ impl DeclaredSeries {
             _ => None,
         };
         let origin = (0..n).filter_map(at).reduce(f64::min).unwrap_or(0.0);
-        let step = |value: f64| ((value - origin) / delta).round() as i64;
-        let mut rows: Vec<(usize, Option<i64>)> = (0..n).map(|r| (r, at(r).map(step))).collect();
+        // The remainder is exact, so that all times of one phase have the same.
+        let step = |value: f64| {
+            let since = value.round() - origin.round();
+            let part = since.rem_euclid(delta);
+            let whole = ((since - part) / delta).round() as i64;
+            SeriesKey::from(whole) * PERIOD + (part / delta * PERIOD as f64).round() as SeriesKey
+        };
+        let mut rows: Vec<_> = (0..n).map(|row| (row, at(row).map(step))).collect();
         let by_panel = |a: usize, b: usize| panel.map_or(Ordering::Equal, |p| p.cmp_rows(a, b));
         // Rows without a time are the last of their panel.
-        let place = |step: Option<i64>| (step.is_none(), step);
+        let place = |step: Option<SeriesKey>| (step.is_none(), step);
         rows.sort_by(|a, b| by_panel(a.0, b.0).then(place(a.1).cmp(&place(b.1))));
 
         let (mut keys, mut panels) = (vec![None; n], vec![0; n]);
-        let (mut counts, mut repeats) = (Vec::new(), false);
+        let (mut counts, mut repeats, mut near) = (Vec::new(), false, false);
         for (i, &(row, step)) in rows.iter().enumerate() {
             let before = i.checked_sub(1).map(|i| rows[i]);
             let follows = before.is_some_and(|(other, earlier)| match text {
@@ -104,14 +120,16 @@ impl DeclaredSeries {
                 false => by_panel(other, row).is_eq(),
             });
             if follows {
-                repeats |= step.is_some() && before.is_some_and(|b| b.1 == step);
+                let by = step.zip(before.and_then(|b| b.1)).map(|(at, b)| at - b);
+                repeats |= by == Some(0);
+                near |= by.is_some_and(|by| by < PERIOD);
             } else {
                 let value = panel.and_then(|p| p.get_num(row));
                 counts.push(matches!(value, Some(StataNum::Finite(_))));
             }
             panels[row] = counts.len() - 1;
             let start = panels[row] as SeriesKey * PANEL_STRIDE;
-            keys[row] = step.map(|step| start + SeriesKey::from(step));
+            keys[row] = step.map(|step| start + step);
         }
         Ok(Self {
             time,
@@ -122,6 +140,7 @@ impl DeclaredSeries {
             counts,
             text,
             repeats,
+            near,
         })
     }
 
@@ -148,7 +167,7 @@ impl DeclaredSeries {
         Ok(())
     }
 
-    /// Stops if one of `rows` shares its panel and its missing time with another row of the data.
+    /// Stops if one of `rows` shares its panel and its missing time with another row of `chain`.
     ///
     /// Black-box Stata 19.5: in some commands such rows are neighbours at every lag, in the order
     /// that a sort happens to leave them in, whether they are in the sample or not.
@@ -156,6 +175,7 @@ impl DeclaredSeries {
         &self,
         data: &StataDataset,
         rows: impl Iterator<Item = usize>,
+        chain: impl Iterator<Item = usize>,
     ) -> Result<(), SessionError> {
         let times = data.variable(&self.time).map(StataVariable::data);
         let missing = |row: usize| match times.and_then(|t| t.get_num(row)) {
@@ -167,7 +187,7 @@ impl DeclaredSeries {
             return Ok(());
         }
         let mut seen = BTreeMap::new();
-        for place in (0..self.keys.len()).filter_map(missing) {
+        for place in chain.filter_map(missing) {
             *seen.entry(place).or_insert(0) += 1;
         }
         if picked.iter().any(|place| seen[place] > 1) {
@@ -200,16 +220,23 @@ impl DeclaredSeries {
         rows.filter(move |(row, _)| used[self.panels[*row]])
     }
 
+    /// The time of `key` since the first one of the data, in a unit of 1 / `PERIOD` periods.
+    fn since(key: SeriesKey) -> SeriesKey {
+        key % PANEL_STRIDE
+    }
+
     /// The periods from the first time of the data to the one of `key`.
-    pub(crate) fn step(key: SeriesKey) -> i64 {
-        (key % PANEL_STRIDE) as i64
+    pub(crate) fn step(key: SeriesKey) -> f64 {
+        Self::since(key) as f64 / PERIOD as f64
     }
 
     /// The first and the last time of `keys`.
     fn range(&self, keys: &[SeriesKey]) -> (f64, f64) {
-        let time = |step: Option<i64>| self.origin + step.unwrap_or(0) as f64 * self.delta;
-        let steps = || keys.iter().map(|&key| Self::step(key));
-        (time(steps().min()), time(steps().max()))
+        let time = |key: Option<SeriesKey>| {
+            self.origin + key.map_or(0.0, |since| (Self::step(since) * self.delta).round())
+        };
+        let times = || keys.iter().map(|&key| Self::since(key));
+        (time(times().min()), time(times().max()))
     }
 }
 
@@ -376,7 +403,7 @@ pub fn exec_corrgram(session: &mut StataSession, rest: &str) -> Result<(), Sessi
             let mut cov = 0.0;
             let mut pairs_cnt = 0usize;
             for (&t, &yt) in series {
-                if let Some(&yl) = series.get(&(t - k as SeriesKey)) {
+                if let Some(&yl) = series.get(&(t - periods(k))) {
                     cov += (yt - ybar) * (yl - ybar);
                     pairs_cnt += 1;
                 }
@@ -417,7 +444,7 @@ pub fn exec_corrgram(session: &mut StataSession, rest: &str) -> Result<(), Sessi
                 let mut lags_ok = true;
                 let mut row = Vec::with_capacity(p_cols);
                 for lag in 1..=k {
-                    if let Some(&yl) = series.get(&(t - lag as SeriesKey)) {
+                    if let Some(&yl) = series.get(&(t - periods(lag))) {
                         row.push(yl);
                     } else {
                         lags_ok = false;
@@ -576,7 +603,7 @@ fn fit_var_model(
     for &t in sample_map.keys() {
         let ok = required_lags
             .iter()
-            .all(|&l| endog_all.contains_key(&(t - l as SeriesKey)));
+            .all(|&l| endog_all.contains_key(&(t - periods(l))));
         if ok {
             valid_times.push(t);
         }
@@ -588,7 +615,13 @@ fn fit_var_model(
     }
     // Black-box Stata 19.5: `e(N_gaps)` counts the number of contiguous gap intervals in the
     // estimation sample, not the total number of missing time slots.
-    let n_gaps = valid_times.windows(2).filter(|w| w[1] - w[0] > 1).count();
+    // The panels of a sample do not overlap: the times count, whichever panel they are of.
+    let mut since: Vec<SeriesKey> = valid_times
+        .iter()
+        .map(|&t| DeclaredSeries::since(t))
+        .collect();
+    since.sort_unstable();
+    let n_gaps = since.windows(2).filter(|w| w[1] - w[0] > PERIOD).count();
     let (tmin, tmax) = declared.range(&valid_times);
 
     // Build shared design matrix X (`t_eff x p_per_eq`): for each endog j, L(lags[0]).y_j ...
@@ -604,7 +637,7 @@ fn fit_var_model(
         }
         for eq in 0..k {
             for &lag in lags {
-                let lagged = &endog_all[&(t - lag as SeriesKey)];
+                let lagged = &endog_all[&(t - periods(lag))];
                 x_mat.push(lagged[eq]);
             }
         }
@@ -768,21 +801,27 @@ fn collect_var_series_split(
     if declared.text {
         return Err(SessionError::type_mismatch("the panel variable is a text"));
     }
-    // Black-box Stata 19.5: rows of several panels are one sample as long as no time occurs twice.
-    let mut used = std::collections::BTreeSet::new();
-    let once = |(_, key): (usize, SeriesKey)| used.insert(DeclaredSeries::step(key));
-    if declared.repeats {
+    // Black-box Stata 19.5: rows of several panels are one sample as long as its times are a period
+    // or more apart. In a panel, the times of all rows of the data have to be.
+    if declared.near {
         return Err(repeated_times());
     }
-    if !declared.sample(mask).all(once) {
+    let times = declared.sample(mask).map(|(_, t)| DeclaredSeries::since(t));
+    let mut times: Vec<SeriesKey> = times.collect();
+    times.sort_unstable();
+    if times.windows(2).any(|w| w[1] - w[0] < PERIOD) {
         let text = "repeated time values in sample";
         return Err(SessionError::runtime(dup_rc, text));
     }
-    // `vecrank` leaves rows without a time out, `var` and `varsoc` do not.
+    // `vecrank` leaves rows without a time out, `var` and `varsoc` do not. A neighbour is only one
+    // if it has the numbers that are lagged.
     if dup_rc == 451 {
         let whole = |mask: Vec<bool>, name: &String| rows_with_numbers(ds, &mask, name);
-        let used = endog.iter().chain(exog).fold(mask.to_vec(), whole);
-        declared.check_missing_times(ds, (0..used.len()).filter(|&row| used[row]))?;
+        let lagged = endog.iter().fold(vec![true; mask.len()], whole);
+        let used = exog.iter().fold(lagged.clone(), whole);
+        let rows = |of: Vec<bool>| (0..of.len()).filter(move |&row| of[row]);
+        let picked = rows(used).filter(|&row| mask[row]);
+        declared.check_missing_times(ds, picked, rows(lagged))?;
     }
     let mut endog_all: BTreeMap<SeriesKey, Vec<f64>> = BTreeMap::new();
     for (row, step) in declared.around(mask) {
@@ -819,6 +858,9 @@ fn collect_var_series_split(
         if ok {
             sample_map.insert(t, (row, yv, ev));
         }
+    }
+    if sample_map.is_empty() {
+        return Err(SessionError::runtime(2000, "no observations"));
     }
     Ok((declared, endog_all, sample_map))
 }
@@ -1713,7 +1755,7 @@ fn exec_vecrank_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
     let valid_times: Vec<SeriesKey> = sample_map
         .keys()
         .copied()
-        .filter(|&t| (1..=lags).all(|l| endog_all.contains_key(&(t - l as SeriesKey))))
+        .filter(|&t| (1..=lags).all(|l| endog_all.contains_key(&(t - periods(l)))))
         .collect();
     let t_eff = valid_times.len();
     if t_eff <= k * lags + sind_vars.len() + 2 {
@@ -1721,7 +1763,7 @@ fn exec_vecrank_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
     }
     let tmin_step = valid_times[0];
     let tmax_step = valid_times[t_eff - 1];
-    if ((tmax_step - tmin_step + 1) as usize) != t_eff {
+    if tmax_step - tmin_step != periods(t_eff - 1) {
         return Err(SessionError::runtime(
             498,
             "vecrank: sample may not contain gaps",
@@ -1747,7 +1789,7 @@ fn exec_vecrank_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
 
     for (idx, &t) in valid_times.iter().enumerate() {
         let (_, ref yt, ref sv) = sample_map[&t];
-        let yt1 = &endog_all[&(t - 1)];
+        let yt1 = &endog_all[&(t - PERIOD)];
         for j in 0..k {
             dy_cols[j].push(yt[j] - yt1[j]);
             y1_cols[j].push(yt1[j]);
@@ -1758,8 +1800,8 @@ fn exec_vecrank_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
             y1_cols[k].push((idx + 1) as f64);
         }
         for l in 1..=n_sr_lags {
-            let a = &endog_all[&(t - l as SeriesKey)];
-            let b = &endog_all[&(t - (l + 1) as SeriesKey)];
+            let a = &endog_all[&(t - periods(l))];
+            let b = &endog_all[&(t - periods(l + 1))];
             for j in 0..k {
                 z_mat.push(a[j] - b[j]);
             }

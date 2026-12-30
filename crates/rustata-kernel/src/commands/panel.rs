@@ -7,7 +7,9 @@ use crate::dataset::ts_ops::{set_ts_delta, ts_delta};
 use crate::dataset::types::stata_f64_sort_key;
 use crate::dataset::{CHAR_TARGET_DTA, ColumnData, StataNum, StataVariable};
 use crate::estimation::ml_common::in_key_order;
-use crate::estimation::timeseries::{DeclaredSeries, SeriesKey, rows_with_numbers};
+use crate::estimation::timeseries::{
+    DeclaredSeries, PERIOD, SeriesKey, periods, rows_with_numbers,
+};
 use crate::runtime::expr::eval_scalar_expr;
 use crate::session::{SessionError, StataMissing, StataScalar, StataSession};
 
@@ -1498,12 +1500,13 @@ pub fn exec_dfuller(session: &mut StataSession, rest: &str) -> Result<(), Sessio
     let n_cols = 1 + lags + usize::from(!noconstant) + usize::from(trend);
     let mut y_vec: Vec<f64> = Vec::new();
     let mut x_rows: Vec<Vec<f64>> = Vec::new();
-    let first = (active_times.iter().map(|&t| DeclaredSeries::step(t)).min()).unwrap_or(0);
+    let steps = active_times.iter().map(|&t| DeclaredSeries::step(t));
+    let first = steps.reduce(f64::min).unwrap_or(0.0);
     for &t in &active_times {
         let Some(&y_t) = series.get(&t) else {
             continue;
         };
-        let Some(&y_l1) = series.get(&(t - 1)) else {
+        let Some(&y_l1) = series.get(&(t - PERIOD)) else {
             continue;
         };
         let dy = y_t - y_l1;
@@ -1511,8 +1514,8 @@ pub fn exec_dfuller(session: &mut StataSession, rest: &str) -> Result<(), Sessio
         row.push(y_l1);
         let mut ok = true;
         for j in 1..=lags {
-            let t_a = t - j as SeriesKey;
-            let t_b = t_a - 1;
+            let t_a = t - periods(j);
+            let t_b = t_a - PERIOD;
             match (series.get(&t_a), series.get(&t_b)) {
                 (Some(&va), Some(&vb)) => row.push(va - vb),
                 _ => {
@@ -1525,7 +1528,7 @@ pub fn exec_dfuller(session: &mut StataSession, rest: &str) -> Result<(), Sessio
             continue;
         }
         if trend {
-            row.push((DeclaredSeries::step(t) - first + 1) as f64);
+            row.push(DeclaredSeries::step(t) - first + 1.0);
         }
         if !noconstant {
             row.push(1.0);
@@ -1684,12 +1687,13 @@ pub fn exec_pperron(session: &mut StataSession, rest: &str) -> Result<(), Sessio
     let mut y_dep = Vec::new();
     let mut x_rows: Vec<Vec<f64>> = Vec::new();
     let mut reg_times: Vec<SeriesKey> = Vec::new();
-    let first = (active_times.iter().map(|&t| DeclaredSeries::step(t)).min()).unwrap_or(0);
+    let steps = active_times.iter().map(|&t| DeclaredSeries::step(t));
+    let first = steps.reduce(f64::min).unwrap_or(0.0);
     for &t in &active_times {
         let Some(&y_t) = series.get(&t) else {
             continue;
         };
-        let Some(&y_l1) = series.get(&(t - 1)) else {
+        let Some(&y_l1) = series.get(&(t - PERIOD)) else {
             continue;
         };
         let mut x = vec![y_l1];
@@ -1697,7 +1701,7 @@ pub fn exec_pperron(session: &mut StataSession, rest: &str) -> Result<(), Sessio
             x.push(1.0);
         }
         if trend {
-            x.push((DeclaredSeries::step(t) - first + 1) as f64);
+            x.push(DeclaredSeries::step(t) - first + 1.0);
         }
         y_dep.push(y_t);
         x_rows.push(x);
@@ -1746,7 +1750,7 @@ pub fn exec_pperron(session: &mut StataSession, rest: &str) -> Result<(), Sessio
     let gamma0 = rss / tf;
     let mut lam = gamma0;
     for j in 1..=q {
-        let lag_delta = j as SeriesKey;
+        let lag_delta = periods(j);
         let gj: f64 = resid_by_time
             .iter()
             .filter_map(|(&t, &e_t)| {
