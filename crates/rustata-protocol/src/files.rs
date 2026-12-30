@@ -391,6 +391,10 @@ pub fn read_do(
     if is_stata_source(&file.canonical) {
         return Err(clean_room_denied(&raw, PathAccess::Read));
     }
+    // Opening a named pipe would wait for a writer.
+    if !file.canonical.is_file() {
+        return Err(file_error(601, format!("file {raw} not found"), &raw));
+    }
     let opened = session.open_read_confined(&file.canonical).map_err(|err| {
         if err.is_denied() {
             denied(&raw, PathAccess::Read)
