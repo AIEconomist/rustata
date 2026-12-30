@@ -1528,18 +1528,28 @@ fn pool(fits: &[ReturnStore], chosen: &[usize], vary: bool, o: &Options) -> Outc
     let (_, own_rank) = inverse(&floats(&last), &slopes);
     let ((inverse, rank), (whole, _)) = (inverse(&within, &slopes), inverse(&total, &slopes));
     scalars.push(("df_m_mi", if tested { rank as f64 } else { f64::NAN }));
-    // There is no test if the equations have more slopes than it has degrees of freedom. One more is
-    // allowed if a term is omitted, if a variance is not known, if few clusters make the slopes of
-    // the last one dependent or if a parameter such as `lnalpha:_cons` has an equation of its own.
+    // There is no test if more parameters stand outside the model, slopes and `/lnalpha` alike, than
+    // `e(k_aux)` says. One more is allowed if a term is omitted, if a variance is not known or if few
+    // clusters make the slopes of the last one dependent.
     let lost = own_rank < (0..k).filter(|j| slope(*j, true)).count();
-    let more_slopes = match command {
-        "gnbreg" | "treatreg" => 0,
-        _ => among(false).len(),
+    let parameter = |j: &usize| {
+        let (equation, name) = &b0.col_stripes[*j];
+        equation == "/" && !omitted[*j] && name != "_cons" && !name.starts_with("var(")
+    };
+    let others = (0..k).filter(parameter).count();
+    let others = match command {
+        "gnbreg" | "treatreg" => others,
+        _ => others + among(false).len(),
     };
     let without = (0..k).filter(|j| unknown[*j] && slope(*j, true)).count();
-    let lone = !lone_parameters(first, &b0.col_stripes).is_empty();
-    let spare = usize::from(lost || lone);
-    if tested && rank > 0 && rank + spare >= q + without + more_slopes {
+    let known = match command {
+        // It has no effect for these two, and the multilevel models do not store it in Stata.
+        "xttobit" | "llogistic" => 0.0,
+        _ if command.starts_with("me") => 0.0,
+        _ => scalar(first, "k_aux").unwrap_or(0.0).max(0.0),
+    };
+    let spare = usize::from(lost) + known as usize;
+    if tested && rank > 0 && rank + spare >= q + without + others {
         let between = part(&between, &slopes);
         let trace = |a: &[f64]| dot(a, &between);
         let kq = rank as f64;
@@ -1752,7 +1762,7 @@ fn show(session: &mut StataSession, o: &Options) -> Outcome {
     let time = o.ratio == Some("hr") && !o.replay && text("frm2") == "time";
     let title = o.eform.as_deref().filter(|_| !means && !time);
     let eform = title.is_some();
-    let every = among("mlogit mprobit") || e.get_scalar("k_eq_model").is_none();
+    let every = among("mlogit mprobit sureg reg3");
     // `xtreg, mle` and old versions of `xttobit` end with two standard deviations, whatever the
     // outcome is called.
     let last = stripes.iter().rev().map(|(equation, _)| &**equation);

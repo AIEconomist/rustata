@@ -2232,16 +2232,33 @@ fn strip_bare_o_inside_cont_group(member: &str) -> (String, bool) {
 }
 
 /// The outcome under `vce(jackknife)`, which Stata 19.5 refuses for a bare `o.` in front of a group
-/// too: `o.(y)` counts as `o.y` here, and as `y` in a list of covariates.
+/// too: `o.(y)` counts as `o.y` here, and as `y` in a list of covariates. So does `(o.(y) x)`, where
+/// the first name is the outcome.
 fn parse_jackknife_outcome(piece: &str) -> Result<ParsedTermList, SessionError> {
     let mut parsed = parse_factor_varlist(piece)?;
     let first = parsed.terms.first_mut().map(|term| &mut term.atoms[..]);
     if let Some([crate::estimation::factor::FactorAtom::Continuous { omitted, .. }]) = first
-        && let Cow::Owned(_) = strip_bare_o_on_var_group(piece)
+        && is_first_omitted(piece)
     {
         *omitted = true;
     }
     Ok(parsed)
+}
+
+/// Whether the first name in the nested groups has a bare `o.` before it or before a group around it.
+fn is_first_omitted(piece: &str) -> bool {
+    let first = (outer_var_group_open_paren(piece) == Some(0))
+        .then(|| {
+            crate::estimation::factor::split_varlist_tokens(&piece[1..piece.len() - 1])
+                .ok()?
+                .into_iter()
+                .next()
+        })
+        .flatten();
+    match first {
+        Some(first) => is_first_omitted(first.trim()),
+        None => strip_bare_o_inside_cont_group(piece).1,
+    }
 }
 
 /// Black-box Stata 19.5 (`fvexpand`): when the *entire* dotted prefix before `.(...)` consists

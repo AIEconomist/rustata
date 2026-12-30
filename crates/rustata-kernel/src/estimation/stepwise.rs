@@ -883,6 +883,7 @@ fn run_stepwise_fit(
 /// Execute `stepwise [weight] [if] [in] [, pr(#) pe(#) forward hierarchical lockterm1 lr]: cmd depvar terms ...`.
 #[allow(clippy::too_many_lines)]
 pub fn exec_stepwise(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
+    let _rule = crate::estimation::factor::OmittedTermsSkipped::start();
     let Some(colon) = find_top_level(rest, ':') else {
         return Err(SessionError::syntax("stepwise requires `:` before command"));
     };

@@ -3693,6 +3693,26 @@ pub fn expand_design_matrix(
         .map(BorrowedDesignMatrix::into_owned)
 }
 
+std::thread_local! {
+    static SKIP_OMITTED_TERMS: Cell<bool> = const { Cell::new(false) };
+}
+
+/// While it lives, omitted terms give interactions no base. `stepwise` splits its list into single
+/// cells before it fits, and those take no base from an `o.x` beside them.
+pub(crate) struct OmittedTermsSkipped(bool);
+
+impl OmittedTermsSkipped {
+    pub(crate) fn start() -> Self {
+        Self(SKIP_OMITTED_TERMS.with(|skip| skip.replace(true)))
+    }
+}
+
+impl Drop for OmittedTermsSkipped {
+    fn drop(&mut self) {
+        SKIP_OMITTED_TERMS.with(|skip| skip.set(self.0));
+    }
+}
+
 /// Zero-copy counterpart of [`expand_design_matrix`] returning [`BorrowedDesignMatrix`]: borrows
 /// missing-free `ColumnData::Double` slices directly when `all_rows == true`, and keeps `_cons`
 /// and omitted columns allocation-free via [`DesignColumnView::Constant`] / [`DesignColumnView::Zero`].
@@ -4809,6 +4829,8 @@ pub fn expand_design_matrix_borrowed<'a>(
     // interactions (`i.z#c.x x` omitting `0b.z#co.x` regardless of order, `2.g1##i.g2` omitting
     // `2o.g1#1b.g2`, and `i.g#i.h 2b.g` omitting `0o.g#0b.h 1o.g#0b.h 2b.g#0b.h`) matches Stata
     // 19.5. Base-marked single levels (`2b.g`) still represent a main-effect term in the model.
+    // Omitted terms and levels count: with `o.x`, `i.z#c.x` omits `0b.z#co.x` too.
+    let skip_omitted = SKIP_OMITTED_TERMS.with(Cell::get);
     struct ActiveTermEntry {
         sig: TermVarSignature,
         omitted_levels_by_var: HashMap<String, BTreeSet<i64>>,
@@ -4824,7 +4846,7 @@ pub fn expand_design_matrix_borrowed<'a>(
                 }
                 LogicalAtom::Factor { omitted_all, .. } => *omitted_all,
             });
-        if term_all_omitted {
+        if skip_omitted && term_all_omitted {
             continue;
         }
         // Skip standalone factors that were narrowed by a standalone SingleLevel (`1.z i.z`).
@@ -4841,6 +4863,7 @@ pub fn expand_design_matrix_borrowed<'a>(
                 omitted_levels,
                 ..
             } = atom
+                && skip_omitted
                 && !omitted_levels.is_empty()
             {
                 omitted_levels_by_var
