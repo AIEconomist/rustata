@@ -1941,8 +1941,8 @@ fn w2_symlinked_outputs_ados_and_scripts_are_never_followed() {
             b"x\n"
         );
 
-        // Kernel: a symlinked `.ado` (file or directory) on the adopath is never autoloaded, and
-        // `do` through a symlink is refused.
+        // Kernel: a symlinked `.ado` (file or directory) on the adopath is never autoloaded. `do`
+        // through a symlink runs the do-file, as in Stata, but not under a restricted policy.
         fs::write(
             outside.path().join("w2symtool.ado"),
             b"program define w2symtool\n    scalar w2_sym = 1\nend\n",
@@ -1953,7 +1953,8 @@ fn w2_symlinked_outputs_ados_and_scripts_are_never_followed() {
             b"program define w2symdir\n    scalar w2_sym = 2\nend\n",
         )
         .unwrap();
-        fs::write(outside.path().join("helper.do"), b"scalar w2_sym = 3\n").unwrap();
+        let helper = b"scalar w2_sym = 3\n";
+        fs::write(outside.path().join("helper.do"), helper).unwrap();
         fs::create_dir(stage.path().join("ado")).unwrap();
         symlink(
             outside.path().join("w2symtool.ado"),
@@ -1966,20 +1967,32 @@ fn w2_symlinked_outputs_ados_and_scripts_are_never_followed() {
             stage.path().join("helper.do"),
         )
         .unwrap();
-        let mut session = StataSession::new(stage.path());
-        session
-            .run_script(
-                "adopath + \"ado\"\nadopath + \"adolink\"\nscalar w2_sym = 0\ncapture w2symtool\nscalar w2_ado_rc = _rc\ncapture w2symdir\nscalar w2_dir_rc = _rc\ncapture do helper.do\nscalar w2_do_rc = _rc\n",
-            )
-            .unwrap();
-        let num = |name: &str| match session.scalar(name) {
-            Some(rustata_kernel::StataScalar::Float(v)) => *v,
-            other => panic!("{name}: {other:?}"),
-        };
-        assert_eq!(num("w2_sym"), 0.0, "no symlinked source may execute");
-        assert_ne!(num("w2_ado_rc"), 0.0);
-        assert_ne!(num("w2_dir_rc"), 0.0);
-        assert_ne!(num("w2_do_rc"), 0.0);
+        let script = "adopath + \"ado\"\nadopath + \"adolink\"\nscalar w2_sym = 0\ncapture w2symtool\nscalar w2_ado_rc = _rc\ncapture w2symdir\nscalar w2_dir_rc = _rc\nscalar w2_ado_sym = w2_sym\ncapture do helper.do\nscalar w2_do_rc = _rc\n";
+        // The link's name is admitted with the right SHA-256: only the link itself is refused.
+        let admitted = [("helper.do".to_string(), sha256_hex(helper))];
+        for (policy, do_sym, do_rc) in [
+            (None, 3.0, 0.0),
+            (
+                Some(rustata_kernel::session::RestrictedExecutionPolicy::new(
+                    stage.path(),
+                    admitted.into(),
+                )),
+                0.0,
+                603.0,
+            ),
+        ] {
+            let mut session = StataSession::new(stage.path());
+            session.set_execution_policy(policy);
+            session.run_script(script).unwrap();
+            let num = |name: &str| match session.scalar(name) {
+                Some(rustata_kernel::StataScalar::Float(v)) => *v,
+                other => panic!("{name}: {other:?}"),
+            };
+            assert_eq!(num("w2_ado_sym"), 0.0, "no symlinked `.ado` may execute");
+            assert_ne!(num("w2_ado_rc"), 0.0);
+            assert_ne!(num("w2_dir_rc"), 0.0);
+            assert_eq!((num("w2_sym"), num("w2_do_rc")), (do_sym, do_rc));
+        }
     }
 }
 
