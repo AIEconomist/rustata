@@ -52,10 +52,15 @@
 //! `gquantiles`, and `fasterxtile ..., by()`. The bare `gtools` meta-command is not handled
 //! here (it stays on the package-mirror companion stub).
 
+mod group_stats;
+
 use std::cmp::Ordering;
 use std::collections::{HashMap, HashSet};
 
+use group_stats::{Cells, GroupStat, Ordered, column_of_groups};
+
 use crate::commands::data_glue::{mean_one_percentile, pctile_cuts};
+use crate::commands::wrangle::weights_of_rows;
 use crate::commands::{
     ParsedOption, eval_row_mask, extract_if_in, is_valid_stata_varname, parse_options,
     resolve_varlist, split_options, unquote_stata_string,
@@ -65,7 +70,7 @@ use crate::dataset::{
     StataVariable, gather_column,
 };
 use crate::estimation::sample::{WeightKind, WeightSpec, extract_weight_clause};
-use crate::runtime::expr::{ByGroupContext, eval_expr, parse_expr};
+use crate::runtime::expr::{ByGroupContext, RowNumbers, parse_expr};
 use crate::session::{
     MatrixCell, SessionError, StataMatrix, StataMissing, StataScalar, StataSession,
 };
@@ -232,6 +237,22 @@ fn sorted_groups(ds: &StataDataset, by: &[String], rows: &[usize], threads: usiz
     groups
 }
 
+/// [`sorted_groups`] of the rows marked in `sample`.
+fn groups_of_sample(
+    ds: &StataDataset,
+    by: &[String],
+    sample: &[bool],
+    threads: usize,
+) -> RowGroups {
+    if by.is_empty() || sample.is_empty() || sample.contains(&false) {
+        return sorted_groups(ds, by, &rows_of(sample), threads);
+    }
+    let columns = by
+        .iter()
+        .map(|name| ds.variable_index(name).expect("resolved variable"));
+    ds.group_all_rows_sorted_with_threads(&columns.collect::<Vec<_>>(), threads)
+}
+
 fn rows_of(mask: &[bool]) -> Vec<usize> {
     mask.iter()
         .enumerate()
@@ -262,42 +283,16 @@ fn post_group_shape(session: &mut StataSession, groups: &RowGroups) {
     r.set_scalar("maxJ", scalar(max.map(|v| v as f64)));
 }
 
-/// Evaluate a weight expression over the sample: missing weights and zero weights leave the
-/// sample, negative weights are `r(402)` (except `iweight`), non-integer `fweight` `r(401)`.
+/// The weights of the rows in `mask` by the rules of [`weights_of_rows`], or 1 without a weight.
 fn apply_weights(
     session: &StataSession,
     weight: Option<&WeightSpec>,
     mask: &mut [bool],
 ) -> Result<Vec<f64>, SessionError> {
-    let mut weights = vec![1.0_f64; mask.len()];
-    let Some(spec) = weight else {
-        return Ok(weights);
-    };
-    let ast = parse_expr(&spec.expr)?;
-    for row in 0..mask.len() {
-        if !mask[row] {
-            continue;
-        }
-        match eval_expr(&ast, session, Some(row))?.as_num()? {
-            StataNum::Missing(_) => mask[row] = false,
-            StataNum::Finite(w) => {
-                if w < 0.0 && spec.kind != WeightKind::Importance {
-                    return Err(SessionError::runtime(402, "negative weights encountered"));
-                }
-                if spec.kind == WeightKind::Frequency && w.fract() != 0.0 {
-                    return Err(SessionError::runtime(
-                        401,
-                        "may not use noninteger frequency weights",
-                    ));
-                }
-                if w == 0.0 {
-                    mask[row] = false;
-                }
-                weights[row] = w;
-            }
-        }
+    match weight {
+        Some(spec) => weights_of_rows(session, spec, mask),
+        None => Ok(vec![1.0; mask.len()]),
     }
-    Ok(weights)
 }
 
 /// A numeric column of `storage`, coercing as Stata stores into that type.
@@ -701,169 +696,6 @@ fn percentile(sorted: &[(f64, f64)], p: f64, weighted: bool) -> Option<f64> {
     }
 }
 
-/// One statistic over a group's `(value, weight)` cells in data order. `percent_total` is the
-/// sample-wide weight of nonmissing values (for `percent`).
-fn compute_stat(
-    stat: GStat,
-    cells: &[(StataNum, f64)],
-    kind: Option<WeightKind>,
-    percent_total: f64,
-) -> StataNum {
-    // Black-box gtools: in an unweighted call `rawselect#` / `rawselect-#` pick one position
-    // further from the requested end (`rawselect1` is the 2nd smallest); weighted calls pick the
-    // unweighted `#`-th value.
-    let stat = match (stat, kind) {
-        (GStat::RawSelect(k), None) => GStat::RawSelect(k + k.signum()),
-        _ => stat,
-    };
-    let raw = matches!(stat, GStat::RawSum | GStat::RawNanSum | GStat::RawSelect(_));
-    let kind = if raw { None } else { kind };
-    let fin: Vec<(f64, f64)> = cells
-        .iter()
-        .filter_map(|(v, w)| {
-            v.finite()
-                .map(|x| (x, if kind.is_some() { *w } else { 1.0 }))
-        })
-        .collect();
-    let n = fin.len() as f64;
-    let wsum: f64 = fin.iter().map(|p| p.1).sum();
-    let wxsum: f64 = fin.iter().map(|(x, w)| x * w).sum();
-    let mean = (!fin.is_empty() && wsum != 0.0).then(|| wxsum / wsum);
-    let size = || match kind {
-        Some(WeightKind::Frequency) => wsum,
-        _ => n,
-    };
-    let variance = || -> Option<f64> {
-        let m = mean?;
-        let ss: f64 = fin.iter().map(|(x, w)| w * (x - m) * (x - m)).sum();
-        let var = match kind {
-            None => (n >= 2.0).then(|| ss / (n - 1.0))?,
-            Some(WeightKind::Analytic) => (n >= 2.0).then(|| n / (n - 1.0) * ss / wsum)?,
-            Some(_) => (wsum > 1.0).then(|| ss / (wsum - 1.0))?,
-        };
-        (var >= 0.0).then_some(var)
-    };
-    let sd = || variance().map(f64::sqrt);
-    let sorted = || {
-        let mut s = fin.clone();
-        s.sort_by(by_value);
-        s
-    };
-    let pct = |p: f64| percentile(&sorted(), p, kind.is_some());
-    let moment = |k: i32| -> Option<f64> {
-        let m = mean?;
-        let c2: f64 = fin.iter().map(|(x, w)| w * (x - m).powi(2)).sum::<f64>() / wsum;
-        if c2 == 0.0 {
-            return None;
-        }
-        let ck: f64 = fin.iter().map(|(x, w)| w * (x - m).powi(k)).sum::<f64>() / wsum;
-        Some(if k == 3 {
-            ck / c2.powf(1.5)
-        } else {
-            ck / (c2 * c2)
-        })
-    };
-    let value = match stat {
-        GStat::First => return cells.first().map_or(MISSING, |c| c.0),
-        GStat::Last => return cells.last().map_or(MISSING, |c| c.0),
-        GStat::FirstNm => {
-            return cells
-                .iter()
-                .find(|c| !c.0.is_missing())
-                .map_or(MISSING, |c| c.0);
-        }
-        GStat::LastNm => {
-            return cells
-                .iter()
-                .rev()
-                .find(|c| !c.0.is_missing())
-                .map_or(MISSING, |c| c.0);
-        }
-        GStat::Min => fin.iter().map(|p| p.0).reduce(f64::min),
-        GStat::Max => fin.iter().map(|p| p.0).reduce(f64::max),
-        GStat::Range => {
-            let lo = fin.iter().map(|p| p.0).reduce(f64::min);
-            let hi = fin.iter().map(|p| p.0).reduce(f64::max);
-            lo.zip(hi).map(|(lo, hi)| hi - lo)
-        }
-        GStat::NUnique => {
-            let mut seen: HashSet<CellKey> = HashSet::new();
-            for (v, _) in cells {
-                seen.insert(match v {
-                    StataNum::Finite(x) => CellKey::Num(if *x == 0.0 {
-                        0.0_f64.to_bits()
-                    } else {
-                        x.to_bits()
-                    }),
-                    StataNum::Missing(tag) => CellKey::Missing(*tag),
-                });
-            }
-            Some(seen.len() as f64)
-        }
-        GStat::NMissing => {
-            let missing = cells.iter().filter(|c| c.0.is_missing());
-            Some(match kind {
-                None | Some(WeightKind::Analytic) => missing.count() as f64,
-                Some(_) => missing.map(|c| c.1).sum(),
-            })
-        }
-        GStat::Count => Some(match kind {
-            None | Some(WeightKind::Analytic) => n,
-            Some(_) => wsum,
-        }),
-        GStat::Sum | GStat::NanSum | GStat::RawSum | GStat::RawNanSum => {
-            if fin.is_empty() {
-                matches!(stat, GStat::Sum | GStat::RawSum).then_some(0.0)
-            } else {
-                Some(match kind {
-                    None => fin.iter().map(|p| p.0).sum(),
-                    Some(WeightKind::Analytic) => n * mean.unwrap_or(0.0),
-                    Some(_) => wxsum,
-                })
-            }
-        }
-        GStat::Mean => mean,
-        GStat::Sd => sd(),
-        GStat::Variance => variance(),
-        GStat::Cv => sd().zip(mean).map(|(s, m)| s / m),
-        GStat::SeMean => sd().map(|s| s / size().sqrt()),
-        GStat::SeBinomial => mean.and_then(|p| {
-            let v = p * (1.0 - p) / size();
-            (v >= 0.0).then(|| v.sqrt())
-        }),
-        GStat::SePoisson => mean.and_then(|m| {
-            let v = m / size();
-            (v >= 0.0).then(|| v.sqrt())
-        }),
-        GStat::Median => pct(50.0),
-        GStat::Pct(p) => pct(p),
-        GStat::Iqr => pct(75.0).zip(pct(25.0)).map(|(hi, lo)| hi - lo),
-        GStat::Percent => {
-            (!fin.is_empty() && percent_total > 0.0).then(|| 100.0 * wsum / percent_total)
-        }
-        GStat::Skewness => moment(3),
-        GStat::Kurtosis => moment(4),
-        GStat::GeoMean => {
-            if fin.is_empty() || fin.iter().any(|p| p.0 < 0.0) {
-                None
-            } else {
-                Some((fin.iter().map(|(x, w)| w * x.ln()).sum::<f64>() / wsum).exp())
-            }
-        }
-        GStat::Gini(mode) => gini(&fin, mode),
-        GStat::Select(k) | GStat::RawSelect(k) => select_value(&fin, k),
-    };
-    num_of(value.filter(|v| v.is_finite()))
-}
-
-/// Sample-wide weight of nonmissing values (the `percent` denominator).
-fn percent_total(col: &ColumnData, rows: &[usize], weights: &[f64], weighted: bool) -> f64 {
-    rows.iter()
-        .filter(|&&row| !num_at(col, row).is_missing())
-        .map(|&row| if weighted { weights[row] } else { 1.0 })
-        .sum()
-}
-
 // =============================================================================================
 // gcollapse
 // =============================================================================================
@@ -1242,8 +1074,14 @@ fn exec_gcollapse(session: &mut StataSession, rest: &str) -> Result<(), SessionE
     }
 
     let mut mask = eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
-    let weights = apply_weights(session, weight.as_ref(), &mut mask)?;
-    let kind = weight.as_ref().map(|spec| spec.kind);
+    let weights = match &weight {
+        Some(spec) => Some((weights_of_rows(session, spec, &mut mask)?, spec.kind)),
+        None => None,
+    };
+    let weights = weights
+        .as_ref()
+        .map(|(weights, kind)| (&weights[..], *kind));
+    let threads = session.processors();
     let ds = session.dataset();
     if casewise {
         let sources: Vec<&ColumnData> = items
@@ -1256,11 +1094,10 @@ fn exec_gcollapse(session: &mut StataSession, rest: &str) -> Result<(), SessionE
             }
         }
     }
-    let rows = rows_of(&mask);
-    if rows.is_empty() {
+    let groups = groups_of_sample(ds, &by_vars, &mask, threads);
+    if groups.is_empty() {
         return Err(SessionError::runtime(2000, "no observations"));
     }
-    let groups = sorted_groups(ds, &by_vars, &rows, session.processors());
     let mut uses: HashMap<&str, usize> = HashMap::new();
     for item in &items {
         *uses.entry(item.source.as_str()).or_default() += 1;
@@ -1282,24 +1119,13 @@ fn exec_gcollapse(session: &mut StataSession, rest: &str) -> Result<(), SessionE
     let mut outputs: Vec<(StataVariable, Vec<StataNum>)> = Vec::with_capacity(items.len());
     for item in &items {
         let source = ds.variable(&item.source).expect("resolved source");
-        let col = source.data();
-        let weighted = kind.is_some() && !rawstat.contains(&item.source);
-        let item_kind = if weighted { kind } else { None };
-        let total = percent_total(col, &rows, &weights, weighted);
-        let results: Vec<StataNum> = groups
-            .iter()
-            .map(|group| {
-                let cells: Vec<(StataNum, f64)> = group
-                    .iter()
-                    .map(|&row| (num_at(col, row), weights[row]))
-                    .collect();
-                compute_stat(item.stat, &cells, item_kind, total)
-            })
-            .collect();
+        let weights = weights.filter(|_| !rawstat.contains(&item.source));
+        let cells = Cells::Column(source.data());
+        let results = GroupStat::new(item.stat, cells, weights, &mask).of_groups(&groups, threads);
         let storage = gcollapse_type(
             item.stat,
             source.storage_type(),
-            weighted,
+            weights.is_some(),
             uses[item.source.as_str()] > 1,
             &flags,
             &results,
@@ -1343,19 +1169,13 @@ fn exec_gcollapse(session: &mut StataSession, rest: &str) -> Result<(), SessionE
             .chain(freq.iter().map(|_| false))
             .collect();
         for (meta, results) in outputs {
-            let mut values = vec![MISSING; n_obs];
-            for (group, value) in groups.iter().zip(&results) {
-                for &row in group {
-                    values[row] = *value;
-                }
-            }
             let storage = meta.storage_type();
             let var = StataVariable::with_metadata(
                 meta.name.clone(),
                 meta.label.clone(),
                 meta.display_format.clone(),
                 None,
-                num_column(storage, &values),
+                column_of_groups(storage, n_obs, &groups, |i| results[i]),
             );
             prepared.push(var);
         }
@@ -1417,9 +1237,7 @@ fn exec_gcollapse(session: &mut StataSession, rest: &str) -> Result<(), SessionE
                 num_column(storage, &results),
             ))?;
         }
-        for (name, labels) in ds.all_value_labels_raw_bytes() {
-            out.define_value_label_raw(name, labels);
-        }
+        out.set_value_labels(ds.shared_value_labels());
         for ((target, name), value) in ds.all_characteristics_raw_bytes() {
             for (copy_to, _) in char_sources.iter().filter(|(_, src)| *src == target) {
                 out.set_characteristic_bytes(copy_to.clone(), name.clone(), value.clone());
@@ -1436,7 +1254,7 @@ fn exec_gcollapse(session: &mut StataSession, rest: &str) -> Result<(), SessionE
     }
     let r = session.r_returns_mut();
     r.clear();
-    r.set_scalar("N", StataScalar::from_f64(rows.len() as f64));
+    r.set_scalar("N", StataScalar::from_f64(groups.total_rows() as f64));
     post_group_shape(session, &groups);
     Ok(())
 }
@@ -1644,44 +1462,41 @@ fn gegen_native(
         }
     }
     let mut mask = eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
-    let weights = apply_weights(session, weight.as_ref(), &mut mask)?;
-    let kind = weight.as_ref().map(|w| w.kind);
+    let weights = match &weight {
+        Some(spec) => Some((weights_of_rows(session, spec, &mut mask)?, spec.kind)),
+        None => None,
+    };
+    let weights = weights
+        .as_ref()
+        .map(|(weights, kind)| (&weights[..], *kind));
+    let threads = session.processors();
     let n_obs = session.dataset().n_obs();
 
-    let (values, storage, groups, sample_n) = match gfn {
+    let (column, groups) = match gfn {
         GegenFn::Tag | GegenFn::Group => {
             let ds = session.dataset();
             let mut vars = by_vars.clone();
             vars.extend(resolve_varlist(ds, &args, false)?);
-            let mut rows = rows_of(&mask);
-            if !missing {
+            let groups = if missing {
+                groups_of_sample(ds, &vars, &mask, threads)
+            } else {
+                let mut rows = rows_of(&mask);
                 drop_missing_rows(ds, &vars, &mut rows);
-            }
-            let groups = sorted_groups(ds, &vars, &rows, session.processors());
-            let mut values = vec![
-                if matches!(gfn, GegenFn::Tag) {
-                    StataNum::Finite(0.0)
-                } else {
-                    MISSING
-                };
-                n_obs
-            ];
-            for (k, group) in groups.iter().enumerate() {
-                if matches!(gfn, GegenFn::Tag) {
+                sorted_groups(ds, &vars, &rows, threads)
+            };
+            let storage = storage.unwrap_or(StataStorageType::Float);
+            let column = if matches!(gfn, GegenFn::Tag) {
+                let mut values = vec![StataNum::Finite(0.0); n_obs];
+                for group in &groups {
                     values[group[0]] = StataNum::Finite(1.0);
-                } else {
-                    for &row in group {
-                        values[row] = StataNum::from_f64((k + 1) as f64);
-                    }
                 }
-            }
-            let n = rows.len();
-            (
-                values,
-                storage.unwrap_or(StataStorageType::Float),
-                groups,
-                n,
-            )
+                num_column(storage, &values)
+            } else {
+                column_of_groups(storage, n_obs, &groups, |i| {
+                    StataNum::from_f64((i + 1) as f64)
+                })
+            };
+            (column, groups)
         }
         GegenFn::Stat(stat) => {
             if let Some(spec) = &weight
@@ -1695,33 +1510,29 @@ fn gegen_native(
             let outside = session.set_by_group_context(prefix.take());
             let source = gegen_source(session, &args);
             *prefix = session.set_by_group_context(outside);
-            let (source_vals, source_type, is_expr) = source?;
+            let source = source?;
             let ds = session.dataset();
-            let rows = rows_of(&mask);
-            let groups = sorted_groups(ds, &by_vars, &rows, session.processors());
-            let weighted = kind.is_some();
-            let total: f64 = rows
-                .iter()
-                .filter(|&&row| !source_vals[row].is_missing())
-                .map(|&row| if weighted { weights[row] } else { 1.0 })
-                .sum();
-            let mut values = vec![MISSING; n_obs];
-            for group in &groups {
-                let cells: Vec<(StataNum, f64)> = group
-                    .iter()
-                    .map(|&row| (source_vals[row], weights[row]))
-                    .collect();
-                let value = compute_stat(stat, &cells, kind, total);
-                for &row in group {
-                    values[row] = value;
+            let (cells, source_type, is_expr) = match &source {
+                GegenSource::Variable(place) => {
+                    let var = &ds.variables()[*place];
+                    (Cells::Column(var.data()), var.storage_type(), false)
                 }
-            }
+                GegenSource::Numbers(numbers) => {
+                    (Cells::Numbers(numbers), StataStorageType::Float, true)
+                }
+            };
+            let groups = groups_of_sample(ds, &by_vars, &mask, threads);
+            let results = GroupStat::new(stat, cells, weights, &mask).of_groups(&groups, threads);
             let default_type = {
                 use StataStorageType as T;
                 if stat.is_sum() {
                     T::Double
                 } else if stat.is_counting() {
-                    if weighted { T::Double } else { T::Long }
+                    if weights.is_some() {
+                        T::Double
+                    } else {
+                        T::Long
+                    }
                 } else if stat.is_rowpick() {
                     source_type
                 } else if stat == GStat::Range {
@@ -1736,19 +1547,19 @@ fn gegen_native(
                     T::Float
                 }
             };
-            let n = rows.len();
-            (values, storage.unwrap_or(default_type), groups, n)
+            let storage = storage.unwrap_or(default_type);
+            (
+                column_of_groups(storage, n_obs, &groups, |i| results[i]),
+                groups,
+            )
         }
     };
-    let var = StataVariable::new(newvar, num_column(storage, &values));
+    let var = StataVariable::new(newvar, column);
     let counts_var = counts.map(|name| {
-        let mut sizes = vec![MISSING; n_obs];
-        for group in &groups {
-            for &row in group {
-                sizes[row] = StataNum::from_f64(group.len() as f64);
-            }
-        }
-        StataVariable::new(name, num_column(StataStorageType::Long, &sizes))
+        let sizes = column_of_groups(StataStorageType::Long, n_obs, &groups, |i| {
+            StataNum::from_f64(groups.group_len(i) as f64)
+        });
+        StataVariable::new(name, sizes)
     });
     let ds = session.dataset_mut();
     put_variable(ds, var)?;
@@ -1757,17 +1568,20 @@ fn gegen_native(
     }
     let r = session.r_returns_mut();
     r.clear();
-    r.set_scalar("N", StataScalar::from_f64(sample_n as f64));
+    r.set_scalar("N", StataScalar::from_f64(groups.total_rows() as f64));
     post_group_shape(session, &groups);
     Ok(())
 }
 
-/// The `gegen` argument as numeric cells: a variable keeps its storage type; an expression is
-/// generated into a temporary `float` (`is_expr = true`).
-fn gegen_source(
-    session: &StataSession,
-    args: &str,
-) -> Result<(Vec<StataNum>, StataStorageType, bool), SessionError> {
+/// The argument of `gegen`.
+enum GegenSource {
+    /// The place of a numeric variable.
+    Variable(usize),
+    /// The numbers of an expression, rounded as a temporary `float` holds them.
+    Numbers(Vec<StataNum>),
+}
+
+fn gegen_source(session: &StataSession, args: &str) -> Result<GegenSource, SessionError> {
     let ds = session.dataset();
     let simple = !args.is_empty()
         && args
@@ -1786,21 +1600,19 @@ fn gegen_source(
                 format!("{} is a string variable", var.name),
             ));
         }
-        let col = var.data();
-        let values = (0..ds.n_obs()).map(|row| num_at(col, row)).collect();
-        return Ok((values, var.storage_type(), false));
+        let place = ds.variable_index(&names[0]).expect("resolved");
+        return Ok(GegenSource::Variable(place));
     }
     let ast = parse_expr(args)?;
+    let numbers = RowNumbers::new(session, &ast, None);
     let mut values = Vec::with_capacity(ds.n_obs());
     for row in 0..ds.n_obs() {
-        let value = eval_expr(&ast, session, Some(row))?;
-        let num = value.as_num()?;
-        values.push(match num.to_float() {
+        values.push(match numbers.at(row)?.to_float() {
             crate::dataset::TypedNum::Finite(x) => StataNum::from_f64(f64::from(x)),
             crate::dataset::TypedNum::Missing(tag) => StataNum::Missing(tag),
         });
     }
-    Ok((values, StataStorageType::Float, true))
+    Ok(GegenSource::Numbers(values))
 }
 
 // =============================================================================================
@@ -2879,18 +2691,14 @@ fn gstats_winsor(session: &mut StataSession, tail: &str) -> Result<(), SessionEr
             vec![MISSING; ds.n_obs()]
         };
         for group in &groups {
-            let mut pairs: Vec<(f64, f64)> = group
-                .iter()
-                .filter_map(|&row| {
-                    num_at(col, row)
-                        .finite()
-                        .map(|x| (x, if weighted { weights[row] } else { 1.0 }))
-                })
-                .collect();
-            pairs.sort_by(by_value);
-            let lo = percentile(&pairs, cuts.0, weighted);
+            let there = group.iter().filter_map(|&row| {
+                let x = num_at(col, row).finite()?;
+                Some((x, if weighted { weights[row] } else { 1.0 }))
+            });
+            let ordered = Ordered::of(there, weighted);
+            let lo = ordered.percentile(cuts.0);
             // Without an upper cut nothing is too large.
-            let hi = percentile(&pairs, cuts.1, weighted).unwrap_or(f64::INFINITY);
+            let hi = ordered.percentile(cuts.1).unwrap_or(f64::INFINITY);
             for &row in group {
                 let cell = num_at(col, row);
                 values[row] = match (cell, lo) {

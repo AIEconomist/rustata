@@ -540,6 +540,56 @@ pub fn exec_xtpcse(session: &mut StataSession, rest: &str) -> Result<(), Session
     with_ts_columns(session, true, |session| exec_xtpcse_inner(session, rest))
 }
 
+/// The rows of a design without their zeros. Most values of indicator variables are zero, and a
+/// product with zero does not change a sum.
+struct NonzeroRows {
+    columns: usize,
+    /// The entries of row `i` are `starts[i]..starts[i + 1]`.
+    starts: Vec<usize>,
+    entries: Vec<(usize, f64)>,
+}
+
+impl NonzeroRows {
+    /// For products with the numbers in `weights`. If one of them can be infinite or missing, the
+    /// zeros stay, because zero times infinity is not zero.
+    fn new(x: &[f64], columns: usize, weights: &[f64]) -> Self {
+        // `max` passes over what is not a number.
+        let largest = |values: &[f64]| match values.iter().all(|v| v.is_finite()) {
+            true => values.iter().fold(1.0_f64, |most, v| most.max(v.abs())),
+            false => f64::INFINITY,
+        };
+        let x_most = largest(x);
+        let all = !(largest(weights) * x_most * x_most).is_finite();
+        let mut out = Self {
+            columns,
+            starts: vec![0],
+            entries: Vec::new(),
+        };
+        for row in x.chunks_exact(columns.max(1)) {
+            let entries = row.iter().copied().enumerate();
+            out.entries
+                .extend(entries.filter(|(_, v)| all || *v != 0.0));
+            out.starts.push(out.entries.len());
+        }
+        out
+    }
+
+    fn row(&self, i: usize) -> &[(usize, f64)] {
+        &self.entries[self.starts[i]..self.starts[i + 1]]
+    }
+
+    /// Adds `weight * x_i x_j'` to `sum`.
+    fn add_product(&self, sum: &mut [f64], i: usize, weight: f64, j: usize) {
+        for &(a, xa) in self.row(i) {
+            let factor = weight * xa;
+            let sums = &mut sum[a * self.columns..(a + 1) * self.columns];
+            for &(b, xb) in self.row(j) {
+                sums[b] += factor * xb;
+            }
+        }
+    }
+}
+
 #[allow(clippy::too_many_lines)]
 fn exec_xtpcse_inner(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     let (main_raw, opts_raw) = split_options(rest);
@@ -878,16 +928,11 @@ fn exec_xtpcse_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessi
             }
             n_cf = n_g;
             let mut meat = vec![0.0; px * px];
+            let x_rows = NonzeroRows::new(&x_w, px, &sigma);
             for (i, pg) in layout.panels.iter().enumerate() {
                 let si = sigma[i * n_g + i];
                 for &r in &pg.rows {
-                    let xr = &x_w[r * px..(r + 1) * px];
-                    for a in 0..px {
-                        let fa = si * xr[a];
-                        for b in 0..px {
-                            meat[a * px + b] += fa * xr[b];
-                        }
-                    }
+                    x_rows.add_product(&mut meat, r, si, r);
                 }
             }
             let bm = matmul(&bread, &meat, px, px, px);
@@ -984,20 +1029,13 @@ fn exec_xtpcse_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessi
             }
             // Meat = sum_t (sum_{i in S_t} sum_{j in S_t} Sigma_{ij} x_{i,t} x_{j,t}')
             let mut meat = vec![0.0; px * px];
+            let x_rows = NonzeroRows::new(&x_w, px, &sigma);
             for entries in by_time.values() {
                 for &(pi, ri) in entries {
-                    let xi = &x_w[ri * px..(ri + 1) * px];
                     for &(pj, rj) in entries {
                         let sij = sigma[pi * n_g + pj];
-                        if sij == 0.0 {
-                            continue;
-                        }
-                        let xj = &x_w[rj * px..(rj + 1) * px];
-                        for a in 0..px {
-                            let fa = sij * xi[a];
-                            for b in 0..px {
-                                meat[a * px + b] += fa * xj[b];
-                            }
+                        if sij != 0.0 {
+                            x_rows.add_product(&mut meat, ri, sij, rj);
                         }
                     }
                 }
@@ -11983,6 +12021,54 @@ mod xtnbreg_tests {
                     bits(&one_by_one),
                     "{px} {scale} {random}"
                 );
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod nonzero_rows_tests {
+    use super::NonzeroRows;
+
+    #[test]
+    fn sums_without_zeros_have_the_same_bits() {
+        let (n, k) = (12, 5);
+        let mut x: Vec<f64> = (0..n * k)
+            .map(|i| match i * i % 7 {
+                1 | 2 => 0.0,
+                3 => -0.0,
+                m => (m as f64 - 4.3) * 1.7_f64.powi(i as i32 % 9 - 4),
+            })
+            .collect();
+        for special in [1.0, 1e200, f64::INFINITY, f64::NAN] {
+            x[7] = special;
+            for largest in [3.0, 1e300, f64::INFINITY, f64::NAN] {
+                let weights: Vec<f64> = (0..n * n)
+                    .map(|i| {
+                        if i == 17 {
+                            largest
+                        } else {
+                            (i % 13) as f64 - 6.1
+                        }
+                    })
+                    .collect();
+                let rows = NonzeroRows::new(&x, k, &weights);
+                let (mut got, mut want) = (vec![0.0; k * k], vec![0.0; k * k]);
+                for i in 0..n {
+                    for j in 0..n {
+                        let weight = weights[i * n + j];
+                        rows.add_product(&mut got, i, weight, j);
+                        for a in 0..k {
+                            for b in 0..k {
+                                want[a * k + b] += weight * x[i * k + a] * x[j * k + b];
+                            }
+                        }
+                    }
+                }
+                for (got, want) in got.iter().zip(&want) {
+                    let same = got.to_bits() == want.to_bits() || (got.is_nan() && want.is_nan());
+                    assert!(same, "{special} {largest}: {got} {want}");
+                }
             }
         }
     }

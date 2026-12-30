@@ -20,6 +20,7 @@
 //!
 //! Functions and options outside the enumerated scope return an explicit `_rc = 199`.
 
+mod rows;
 mod sorts;
 
 use std::cmp::Ordering;
@@ -2561,88 +2562,19 @@ fn egen_row(session: &mut StataSession, call: &EgenCall) -> Result<(), SessionEr
         cols.push(var.data());
     }
     let requested = call.storage.unwrap_or(session.default_numeric_type());
+    if let Some(values) = rows::RowValues::new(call, &cols, percent, requested) {
+        let (column, missing) = values.column(ds.n_obs(), session.processors());
+        let mut var = StataVariable::new(&call.newvar, column);
+        var.display_format = requested.default_format();
+        session.dataset_mut().add_variable(var)?;
+        report_missing_count(session, missing);
+        return Ok(());
+    }
     if let Some((storage, out)) = stepwise_row_values(call, &cols, requested)? {
         return add_row_variable(session, call, storage, requested, &out);
     }
-    let mut out = vec![MISSING; ds.n_obs()];
-    for (row, slot) in out.iter_mut().enumerate() {
-        if !call.mask[row] {
-            continue;
-        }
-        let mut sum = 0.0f64;
-        let mut nonmiss = 0usize;
-        let mut miss = 0usize;
-        let mut vals: Vec<f64> = Vec::new();
-        let track_vals = matches!(call.func.as_str(), "rowsd" | "rowmedian" | "rowpctile");
-        for col in &cols {
-            match col {
-                ColumnData::Str(col) => {
-                    if col.is_row_empty(row) {
-                        miss += 1;
-                    } else {
-                        nonmiss += 1;
-                    }
-                }
-                ColumnData::StrL(values) => {
-                    if values[row].is_empty() {
-                        miss += 1;
-                    } else {
-                        nonmiss += 1;
-                    }
-                }
-                _ => match col.get_num(row).expect("valid numeric row") {
-                    StataNum::Finite(x) => {
-                        nonmiss += 1;
-                        sum += x;
-                        if track_vals {
-                            vals.push(x);
-                        }
-                    }
-                    StataNum::Missing(_) => {
-                        miss += 1;
-                    }
-                },
-            }
-        }
-        *slot = match call.func.as_str() {
-            "rowmean" => {
-                if nonmiss == 0 {
-                    MISSING
-                } else {
-                    StataNum::from_f64(sum / nonmiss as f64)
-                }
-            }
-            "rowmedian" => {
-                if vals.is_empty() {
-                    MISSING
-                } else {
-                    vals.sort_by(f64::total_cmp);
-                    let m = vals.len();
-                    let med = if m % 2 == 1 {
-                        vals[m / 2]
-                    } else {
-                        0.5 * (vals[m / 2 - 1] + vals[m / 2])
-                    };
-                    StataNum::from_f64(med)
-                }
-            }
-            "rowpctile" => {
-                vals.sort_by(f64::total_cmp);
-                percentile(&vals, percent).map_or(MISSING, StataNum::from_f64)
-            }
-            "rowsd" => {
-                if vals.len() < 2 {
-                    MISSING
-                } else {
-                    let mean = sum / (vals.len() as f64);
-                    let ss: f64 = vals.iter().map(|&v| (v - mean) * (v - mean)).sum();
-                    StataNum::from_f64((ss / ((vals.len() - 1) as f64)).sqrt())
-                }
-            }
-            "rowmiss" => StataNum::Finite(miss as f64),
-            _ => StataNum::Finite(nonmiss as f64),
-        };
-    }
+    // Only a type of text is left.
+    let out = vec![MISSING; ds.n_obs()];
     add_row_variable(session, call, requested, requested, &out)
 }
 
@@ -9250,6 +9182,8 @@ mod duplicates_tests {
             assert_eq!(s.eval(line).unwrap_err().rc(), code, "{line}");
             assert!(*s.dataset() == unchanged, "{line} changed the data");
         }
+        // The two share the label as long as both are there.
+        drop(unchanged);
 
         // A code given twice takes the last text, an empty text takes away the one it has.
         s.run_script("label define L 4 \"four\" 4 \"fyra\" 6 \"six\" 6 \"\" 7 \"\", add\n")

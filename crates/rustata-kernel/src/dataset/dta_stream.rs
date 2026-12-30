@@ -14,7 +14,9 @@
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::io::{BufReader, BufWriter, Read, Seek, SeekFrom, Write};
+use std::ops::Range;
 use std::path::Path;
+use std::sync::Arc;
 
 use dta::stata::dta::byte_order::ByteOrder;
 
@@ -31,6 +33,7 @@ use crate::dataset::types::{
     PackedLong, PackedNum, StataStorageType, StrLValue,
 };
 use crate::dataset::{FxBuildHasher, StataDataset, StataVariable};
+use crate::session::kept_files::KeptRead;
 use crate::session::{SessionError, StataMissing};
 
 /// Target sliding chunk buffer size (4 MiB) for streaming `<data>` reads: fits comfortably in
@@ -1207,13 +1210,15 @@ pub(super) fn decode_binary_rows(
 }
 
 /// Stream-decode a V117/V118/V119 XML `.dta` file from any `Read + Seek` source, or only the part
-/// `select` chooses.
+/// `select` chooses. The columns that `kept` still has are not decoded; everything else of the file
+/// is read and checked all the same.
 pub(crate) fn read_dta_v117_plus<R: Read + Seek>(
     mut reader: R,
     file_len: u64,
     path: &Path,
     threads: usize,
     mut select: Option<&mut dyn DtaSelector>,
+    mut kept: Option<&mut KeptRead>,
 ) -> Result<StataDataset, SessionError> {
     reader
         .seek(SeekFrom::Start(0))
@@ -1728,9 +1733,32 @@ pub(crate) fn read_dta_v117_plus<R: Read + Seek>(
             .collect()
     });
     let rows = subset.rows.clone();
+    let reads_all_rows = test_vars.is_none() && rows == (0..n_obs);
+
+    // The columns that are in memory, by their place in the file; of a part of the observations
+    // all columns or none.
+    let mut in_memory: Vec<Option<Arc<ColumnData>>> = Vec::new();
+    if let Some(kept) = kept.as_deref_mut() {
+        let types: Vec<_> = kinds.iter().map(|kind| kind.storage_type()).collect();
+        let tested = test_vars.iter().flatten().copied();
+        let wanted: Vec<usize> = read_vars.iter().copied().chain(tested).collect();
+        in_memory = kept.take(&types, n_obs, &wanted, !reads_all_rows);
+    }
+    let mut n_selected = rows.len();
+    if !in_memory.is_empty() && !reads_all_rows {
+        let test = test_vars.as_deref().zip(select.as_deref_mut());
+        let names = &var_names;
+        n_selected = select_in_memory(&mut in_memory, names, &read_vars, test, &rows, threads)?;
+    }
+    let is_in_memory = |j: usize| in_memory.get(j).is_some_and(Option::is_some);
+    let decoded_vars: Vec<usize> = (read_vars.iter().copied())
+        .filter(|&j| !is_in_memory(j))
+        .collect();
+    let decodes = in_memory.is_empty() || !decoded_vars.is_empty();
 
     // 8. Stream `<data>` in fixed L3-resident chunks directly into pre-allocated column buffers.
-    let mut buf_reader = BufReader::with_capacity(1024 * 1024, reader);
+    let buffer_bytes = if decodes { 1024 * 1024 } else { 8 * 1024 };
+    let mut buf_reader = BufReader::with_capacity(buffer_bytes, reader);
     let mut tag_open = [0u8; 6];
     buf_reader
         .read_exact(&mut tag_open)
@@ -1741,14 +1769,18 @@ pub(crate) fn read_dta_v117_plus<R: Read + Seek>(
 
     // How many observations pass a test is unknown: their columns grow as they fill.
     let capacity = if test_vars.is_some() { 0 } else { rows.len() };
-    let mut cols: Vec<StreamColBuffer> = read_vars
+    let mut cols: Vec<StreamColBuffer> = decoded_vars
         .iter()
         .map(|&j| StreamColBuffer::preallocate(kinds[j], capacity, release))
         .collect();
     let decode_err = |vars: &[usize], (at, e): (usize, String)| {
         dta_read_err(path, format!("variable {:?}: {e}", var_names[vars[at]]))
     };
-    let mut n_read = if row_width == 0 { rows.len() } else { 0 };
+    let mut n_read = if row_width == 0 || !decodes {
+        n_selected
+    } else {
+        0
+    };
     let row_pos = |row: usize| slots[9] + tag_open.len() as u64 + row as u64 * row_width as u64;
     let mut row_base = rows.start;
     if row_base > 0 {
@@ -1757,7 +1789,7 @@ pub(crate) fn read_dta_v117_plus<R: Read + Seek>(
             .map_err(|e| dta_read_err(path, format!("seek in <data> failed: {e}")))?;
     }
 
-    if !rows.is_empty() && row_width > 0 {
+    if !rows.is_empty() && row_width > 0 && decodes {
         let chunk_rows = (READ_CHUNK_TARGET_BYTES / row_width)
             .clamp(1, 131_072)
             .min(rows.len());
@@ -1821,7 +1853,7 @@ pub(crate) fn read_dta_v117_plus<R: Read + Seek>(
                 let share = cols.len().div_ceil(threads);
                 crate::parallel::try_run_in_pool(threads, || {
                     cols.par_chunks_mut(share)
-                        .zip(read_vars.par_chunks(share))
+                        .zip(decoded_vars.par_chunks(share))
                         .try_for_each(decode)
                 })
             } else {
@@ -1832,7 +1864,7 @@ pub(crate) fn read_dta_v117_plus<R: Read + Seek>(
                 let _ = threads;
                 None
             };
-            done.unwrap_or_else(|| decode((&mut cols, &read_vars)))?;
+            done.unwrap_or_else(|| decode((&mut cols, &decoded_vars)))?;
         }
     }
     if row_base < n_obs {
@@ -2014,10 +2046,26 @@ pub(crate) fn read_dta_v117_plus<R: Read + Seek>(
             refs.iter().for_each(|&key| strls.expect(key));
         }
     }
-    for (col_buf, &j) in cols.into_iter().zip(&read_vars) {
-        let data = col_buf.into_column_data(&var_names[j], &mut strls, path)?;
+    let mut cols = cols.into_iter();
+    for &j in &read_vars {
+        let data = match in_memory.get_mut(j).and_then(Option::take) {
+            Some(data) => data,
+            None => {
+                let col_buf = cols.next().expect("a buffer for each decoded variable");
+                let data = Arc::new(col_buf.into_column_data(&var_names[j], &mut strls, path)?);
+                // A read with a selector has not checked the texts that no observation refers to.
+                let is_checked = select.is_none() || !matches!(*data, ColumnData::StrL(_));
+                if reads_all_rows
+                    && is_checked
+                    && let Some(kept) = kept.as_deref_mut()
+                {
+                    kept.add_decoded(j, &data);
+                }
+                data
+            }
+        };
         let (lbl_opt, raw_lbl_opt) = std::mem::take(&mut var_labels[j]);
-        let mut var = StataVariable::with_metadata(
+        let mut var = StataVariable::with_metadata_arc(
             var_names[j].clone(),
             lbl_opt,
             var_formats[j].clone(),
@@ -2130,6 +2178,60 @@ pub(crate) fn read_dta_v117_plus<R: Read + Seek>(
 
     dataset.mark_clean();
     Ok(dataset)
+}
+
+/// Leaves of the columns `read_vars` the observations `rows` that pass the test of the selector,
+/// if there is one, which sees the variables that come with it. Returns their number.
+fn select_in_memory(
+    columns: &mut [Option<Arc<ColumnData>>],
+    var_names: &[String],
+    read_vars: &[usize],
+    test: Option<(&[usize], &mut (dyn DtaSelector + '_))>,
+    rows: &Range<usize>,
+    threads: usize,
+) -> Result<usize, SessionError> {
+    let column = |j: usize| columns[j].as_ref().expect("all columns or none");
+    let mut selected: Vec<usize> = rows.clone().collect();
+    if let Some((test_vars, select)) = test
+        && !rows.is_empty()
+    {
+        let is_whole = test_vars.iter().all(|&j| column(j).len() == rows.len());
+        let mut tested = StataDataset::with_obs(rows.len());
+        for &j in test_vars {
+            let data = if is_whole {
+                Arc::clone(column(j))
+            } else {
+                Arc::new(column(j).gather_rows(&selected))
+            };
+            let name = var_names[j].clone();
+            tested.add_variable_unchecked_valid(StataVariable::with_arc(name, data))?;
+        }
+        let keep = select.test_rows(tested).unwrap_or_default();
+        selected = (selected.into_iter().zip(keep))
+            .filter_map(|(row, keep)| keep.then_some(row))
+            .collect();
+    }
+    let gather = |&j: &usize| Some(Arc::new(column(j).gather_rows(&selected)));
+    #[cfg(not(target_arch = "wasm32"))]
+    let gathered: Option<Vec<_>> = (threads > 1
+        && read_vars.len() >= 2
+        && selected.len().saturating_mul(read_vars.len())
+            >= crate::parallel::PARALLEL_PERMUTE_CELL_THRESHOLD)
+        .then(|| {
+            use rayon::prelude::*;
+            crate::parallel::try_run_in_pool(threads, || read_vars.par_iter().map(gather).collect())
+        })
+        .flatten();
+    #[cfg(target_arch = "wasm32")]
+    let gathered: Option<Vec<_>> = {
+        let _ = threads;
+        None
+    };
+    let gathered = gathered.unwrap_or_else(|| read_vars.iter().map(gather).collect());
+    for (&j, data) in read_vars.iter().zip(gathered) {
+        columns[j] = data;
+    }
+    Ok(selected.len())
 }
 
 // ===========================================================================
@@ -2732,7 +2834,6 @@ pub(crate) fn write_dta_v118_to_writer<W: Write + Seek>(
 mod tests {
     use std::cell::Cell;
     use std::io::Cursor;
-    use std::ops::Range;
 
     use super::*;
     use crate::dataset::dta_io::{encode_dta, read_dta_from_reader};
@@ -3041,7 +3142,7 @@ mod tests {
                 tested: Vec::new(),
                 stop_after,
             };
-            let kept = read_dta_from_reader(file, path, 1, Some(&mut select)).unwrap();
+            let kept = read_dta_from_reader(file, path, 1, Some(&mut select), None).unwrap();
             let values: Vec<f64> = (0..kept.n_obs())
                 .filter_map(|row| kept.variables()[0].data().get_num(row)?.finite())
                 .collect();

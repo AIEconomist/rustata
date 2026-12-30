@@ -388,6 +388,11 @@ pub trait MataHost {
     /// any confinement policy) for `fopen`, `fileexists`, `findfile`, `cat`, ...
     fn resolve_path(&self, path: &str) -> MataResult<PathBuf>;
 
+    /// A file at the resolved `path` was opened for writing.
+    fn opened_for_writing(&mut self, path: &Path) {
+        let _ = path;
+    }
+
     /// The random numbers of `sort` for a sort of `rows` rows. The stream moves behind them.
     /// `needed` says whether they decide the order of the result, which they do for equal rows.
     fn sort_numbers(&mut self, rows: usize, needed: bool) -> MataResult<SortStream> {

@@ -342,10 +342,13 @@ impl EventRing {
                 data: serde_json::json!({ "text": MISSING_OUTPUT }),
             });
         let published = state.published();
+        // `seq` only grows along the ring. A reader that keeps up, like the browser after every
+        // line, has nearly all of it already.
+        let new = state.events.partition_point(|event| event.seq <= after);
         let retained = state
             .events
-            .iter()
-            .filter(|event| event.seq > after && event.seq <= published)
+            .range(new..)
+            .take_while(|event| event.seq <= published)
             .cloned();
         let events: Vec<Event> = missing
             .into_iter()
@@ -377,6 +380,35 @@ mod tests {
             .filter(|event| event.kind == EventKind::Output)
             .map(|event| event.data["text"].as_str().unwrap())
             .collect()
+    }
+
+    /// Wherever a reader stands, it gets the events behind that point that it may see, also where
+    /// restoring a checkpoint has left a gap in the numbers.
+    #[test]
+    fn every_cursor_gets_what_is_behind_it() {
+        for joining in [false, true] {
+            let ring = EventRing::new(8);
+            for step in 0..13 {
+                if step == 9 {
+                    ring.restore_last_seq(20);
+                }
+                ring.push(EventKind::StateChanged, Value::Null, Value::Null);
+            }
+            let kept = [6, 7, 8, 9, 21, 22, 23, 24];
+            let mut state = ring.lock();
+            // As if the newest one still took more text.
+            state.joining_until = joining.then(|| Instant::now() + Duration::from_secs(3600));
+            for after in 0..30 {
+                for max in [0, 1, 3, 100] {
+                    let batch = EventRing::collect(&state, after, max);
+                    let seen = |&seq: &u64| seq > after && !(joining && seq == 24);
+                    let expected: Vec<u64> =
+                        (kept.into_iter().filter(seen)).take(max.max(1)).collect();
+                    let found: Vec<u64> = batch.events.iter().map(|event| event.seq).collect();
+                    assert_eq!(found, expected, "after {after}, at most {max}");
+                }
+            }
+        }
     }
 
     #[test]

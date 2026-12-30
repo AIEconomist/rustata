@@ -5,6 +5,8 @@ mod dta_stream;
 mod dta_text;
 mod equal_rows;
 mod levels;
+mod parts;
+mod shared;
 mod sort_group;
 mod tie_order;
 pub mod ts_ops;
@@ -15,6 +17,7 @@ mod write_behind;
 use std::cell::RefCell;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fmt;
+use std::ops::{Deref, DerefMut};
 use std::path::Path;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, OnceLock};
@@ -23,6 +26,8 @@ use serde::{Deserialize, Serialize};
 
 use self::column_cell::ColumnCell;
 use self::equal_rows::PreparedColumns;
+pub(crate) use self::parts::{Characteristics, StoredSamples, ValueLabels, of_target};
+use self::shared::Shared;
 use crate::session::SessionError;
 #[cfg(test)]
 use crate::session::StataMissing;
@@ -108,14 +113,9 @@ impl fmt::Debug for NonzeroBoundHint {
     }
 }
 
-/// Column definition and metadata inside a [`StataDataset`].
-///
-/// The underlying [`ColumnData`] is accessed read-only via [`data`](Self::data) and stored
-/// copy-on-write via [`Arc<ColumnData>`]; all length-preserving and schema-changing mutations
-/// go through [`StataDataset`] methods so `column.len() == dataset.n_obs()` and storage bounds
-/// remain strictly invariant.
+/// What a [`StataVariable`] is beside its cells.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct StataVariable {
+pub struct VariableMeta {
     pub name: String,
     pub label: Option<String>,
     /// Exact raw bytes of [`label`](Self::label) when it contains non-UTF-8 bytes; absent for
@@ -124,6 +124,19 @@ pub struct StataVariable {
     label_bytes: Option<Vec<u8>>,
     pub display_format: String,
     pub value_label_name: Option<String>,
+}
+
+/// Column definition and metadata inside a [`StataDataset`]. The fields of [`VariableMeta`] are
+/// used as if they were its own; copies of the variable share them until one is changed.
+///
+/// The underlying [`ColumnData`] is accessed read-only via [`data`](Self::data) and stored
+/// copy-on-write via [`Arc<ColumnData>`]; all length-preserving and schema-changing mutations
+/// go through [`StataDataset`] methods so `column.len() == dataset.n_obs()` and storage bounds
+/// remain strictly invariant.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct StataVariable {
+    #[serde(flatten)]
+    meta: Shared<VariableMeta>,
     #[serde(with = "arc_column_serde")]
     data: ColumnCell,
     #[serde(skip)]
@@ -133,6 +146,20 @@ pub struct StataVariable {
     cells_epoch: ColEpoch,
     #[serde(skip)]
     nonzero_bound: NonzeroBoundHint,
+}
+
+impl Deref for StataVariable {
+    type Target = VariableMeta;
+
+    fn deref(&self) -> &VariableMeta {
+        &self.meta
+    }
+}
+
+impl DerefMut for StataVariable {
+    fn deref_mut(&mut self) -> &mut VariableMeta {
+        &mut self.meta
+    }
 }
 
 impl StataVariable {
@@ -146,11 +173,13 @@ impl StataVariable {
     pub fn with_arc(name: impl Into<String>, data: Arc<ColumnData>) -> Self {
         let display_format = data.storage_type().default_format();
         Self {
-            name: name.into(),
-            label: None,
-            label_bytes: None,
-            display_format,
-            value_label_name: None,
+            meta: Shared::from(VariableMeta {
+                name: name.into(),
+                label: None,
+                label_bytes: None,
+                display_format,
+                value_label_name: None,
+            }),
             data: data.into(),
             col_epoch: ColEpoch::default(),
             cells_epoch: ColEpoch::default(),
@@ -191,11 +220,13 @@ impl StataVariable {
             fmt
         };
         Self {
-            name: name.into(),
-            label,
-            label_bytes: None,
-            display_format,
-            value_label_name,
+            meta: Shared::from(VariableMeta {
+                name: name.into(),
+                label,
+                label_bytes: None,
+                display_format,
+                value_label_name,
+            }),
             data: data.into(),
             col_epoch: ColEpoch::default(),
             cells_epoch: ColEpoch::default(),
@@ -253,14 +284,15 @@ impl StataVariable {
         Arc::clone(&self.data)
     }
 
+    /// The shared column buffer, unless its rows still wait to be copied out of another column.
+    pub(crate) fn held_data(&self) -> Option<&Arc<ColumnData>> {
+        self.data.held()
+    }
+
     /// A new variable like this one, with other data of the same type.
     fn with_data(&self, data: ColumnCell) -> Self {
         Self {
-            name: self.name.clone(),
-            label: self.label.clone(),
-            label_bytes: self.label_bytes.clone(),
-            display_format: self.display_format.clone(),
-            value_label_name: self.value_label_name.clone(),
+            meta: self.meta.clone(),
             data,
             col_epoch: ColEpoch::default(),
             cells_epoch: ColEpoch::default(),
@@ -278,22 +310,13 @@ impl StataVariable {
     /// [`StataDataset::columns_changed_since`].
     fn is_same_beside_cells(&self, other: &Self) -> bool {
         let Self {
-            name,
-            label,
-            label_bytes,
-            display_format,
-            value_label_name,
+            meta,
             data,
             col_epoch: _,
             cells_epoch: _,
             nonzero_bound: _,
         } = self;
-        *name == other.name
-            && data.storage_type() == other.data.storage_type()
-            && *label == other.label
-            && *label_bytes == other.label_bytes
-            && *display_format == other.display_format
-            && *value_label_name == other.value_label_name
+        *meta == other.meta && data.storage_type() == other.data.storage_type()
     }
 
     /// How much memory the values take.
@@ -657,14 +680,14 @@ impl From<StataDatasetSerde> for StataDataset {
             n_obs: raw.n_obs,
             variables: raw.variables,
             name_index,
-            value_labels: raw.value_labels,
-            value_label_bytes: raw.value_label_bytes,
-            characteristics: raw.characteristics,
-            characteristic_bytes: raw.characteristic_bytes,
+            value_labels: raw.value_labels.into(),
+            value_label_bytes: raw.value_label_bytes.into(),
+            characteristics: raw.characteristics.into(),
+            characteristic_bytes: raw.characteristic_bytes.into(),
             sort_keys: raw.sort_keys,
-            active_sample: raw.active_sample,
-            stored_samples: raw.stored_samples,
-            stored_sample_missing: raw.stored_sample_missing,
+            active_sample: raw.active_sample.map(Shared::from),
+            stored_samples: raw.stored_samples.into(),
+            stored_sample_missing: raw.stored_sample_missing.into(),
             dirty: raw.dirty,
             epochs: EpochStamp::default(),
             row_order_epoch: RowOrderEpoch::default(),
@@ -673,6 +696,29 @@ impl From<StataDatasetSerde> for StataDataset {
             source_path: SourcePath::default(),
             file_date: SourcePath::default(),
             legacy_sync_wrote_delta: LegacySyncDeltaFlag::default(),
+        }
+    }
+}
+
+fn is_empty_map<K, V>(map: &Shared<BTreeMap<K, V>>) -> bool {
+    map.is_empty()
+}
+
+/// Whether `characteristics` has some of the variable `name`.
+fn has_characteristics<V>(characteristics: &BTreeMap<(String, String), V>, name: &str) -> bool {
+    of_target(characteristics, name).next().is_some()
+}
+
+/// Gives the characteristics of the variable `from` to the variable `to`.
+fn move_characteristics<V: Clone>(
+    characteristics: &mut Shared<BTreeMap<(String, String), V>>,
+    from: &str,
+    to: &str,
+) {
+    let names = of_target(characteristics, from).map(|(name, _)| name.to_string());
+    for name in names.collect::<Vec<_>>() {
+        if let Some(value) = characteristics.remove(&(from.to_string(), name.clone())) {
+            characteristics.insert((to.to_string(), name), value);
         }
     }
 }
@@ -706,18 +752,18 @@ pub struct StataDataset {
     variables: Vec<StataVariable>,
     #[serde(skip)]
     name_index: NameIndex,
-    value_labels: BTreeMap<String, BTreeMap<i32, String>>,
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    value_label_bytes: BTreeMap<String, BTreeMap<i32, Vec<u8>>>,
-    characteristics: BTreeMap<(String, String), String>,
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    characteristic_bytes: BTreeMap<(String, String), Vec<u8>>,
+    value_labels: Shared<BTreeMap<String, BTreeMap<i32, String>>>,
+    #[serde(default, skip_serializing_if = "is_empty_map")]
+    value_label_bytes: Shared<BTreeMap<String, BTreeMap<i32, Vec<u8>>>>,
+    characteristics: Shared<BTreeMap<(String, String), String>>,
+    #[serde(default, skip_serializing_if = "is_empty_map")]
+    characteristic_bytes: Shared<BTreeMap<(String, String), Vec<u8>>>,
     sort_keys: Vec<String>,
-    active_sample: Option<Vec<bool>>,
-    stored_samples: BTreeMap<String, Vec<bool>>,
+    active_sample: Option<Shared<Vec<bool>>>,
+    stored_samples: Shared<BTreeMap<String, Vec<bool>>>,
     /// Rows whose stored `_est_<name>` cell is missing (`.`); absent when no row is missing.
     #[serde(default)]
-    stored_sample_missing: BTreeMap<String, Vec<bool>>,
+    stored_sample_missing: Shared<BTreeMap<String, Vec<bool>>>,
     #[serde(default)]
     dirty: bool,
     /// Change tokens folded into the session's revision counters (see [`DatasetEpochs`]).
@@ -745,6 +791,75 @@ pub struct StataDataset {
     /// preserves any pre-existing `_TSdelta`/`_TSitrvl` characteristics.
     #[serde(skip)]
     legacy_sync_wrote_delta: LegacySyncDeltaFlag,
+}
+
+/// What a data file has beside its cells: enough to make the data again with
+/// [`Self::with_cells`].
+pub(crate) struct WithoutCells {
+    dataset_label: Option<String>,
+    dataset_label_bytes: Option<Vec<u8>>,
+    n_obs: usize,
+    /// With an empty column each.
+    variables: Vec<StataVariable>,
+    name_index: NameIndex,
+    value_labels: Shared<BTreeMap<String, BTreeMap<i32, String>>>,
+    value_label_bytes: Shared<BTreeMap<String, BTreeMap<i32, Vec<u8>>>>,
+    characteristics: Shared<BTreeMap<(String, String), String>>,
+    characteristic_bytes: Shared<BTreeMap<(String, String), Vec<u8>>>,
+    sort_keys: Vec<String>,
+}
+
+impl WithoutCells {
+    /// Of `data`, which have just been read.
+    pub(crate) fn new(data: &StataDataset) -> Self {
+        let no_cells = Arc::new(ColumnData::empty_of_type(StataStorageType::Byte, 0));
+        let variables = data.variables.iter();
+        Self {
+            dataset_label: data.dataset_label.clone(),
+            dataset_label_bytes: data.dataset_label_bytes.clone(),
+            n_obs: data.n_obs,
+            variables: variables
+                .map(|var| var.with_data(Arc::clone(&no_cells).into()))
+                .collect(),
+            name_index: data.name_index.clone(),
+            value_labels: data.value_labels.clone(),
+            value_label_bytes: data.value_label_bytes.clone(),
+            characteristics: data.characteristics.clone(),
+            characteristic_bytes: data.characteristic_bytes.clone(),
+            sort_keys: data.sort_keys.clone(),
+        }
+    }
+
+    pub(crate) fn n_obs(&self) -> usize {
+        self.n_obs
+    }
+
+    /// About how much memory this takes.
+    pub(crate) fn size_in_bytes(&self) -> u64 {
+        let labels = self.value_labels.values().map(|label| label.len() as u64);
+        let texts = self.characteristics.values().map(|text| text.len() as u64);
+        400 * self.variables.len() as u64 + 60 * labels.sum::<u64>() + 2 * texts.sum::<u64>()
+    }
+
+    /// The data as a read of the file gives them, with `columns` as the cells.
+    pub(crate) fn with_cells(&self, columns: Vec<Arc<ColumnData>>) -> StataDataset {
+        let variables = self.variables.iter().zip(columns);
+        StataDataset {
+            dataset_label: self.dataset_label.clone(),
+            dataset_label_bytes: self.dataset_label_bytes.clone(),
+            n_obs: self.n_obs,
+            variables: variables
+                .map(|(var, column)| var.with_data(column.into()))
+                .collect(),
+            name_index: self.name_index.clone(),
+            value_labels: self.value_labels.clone(),
+            value_label_bytes: self.value_label_bytes.clone(),
+            characteristics: self.characteristics.clone(),
+            characteristic_bytes: self.characteristic_bytes.clone(),
+            sort_keys: self.sort_keys.clone(),
+            ..StataDataset::default()
+        }
+    }
 }
 
 #[derive(Debug, Clone, Default)]
@@ -1081,7 +1196,7 @@ impl StataDataset {
         index: usize,
         f: impl FnOnce(&[StataVariable], &mut ColumnData, &[StataVariable], Option<&[bool]>) -> R,
     ) -> R {
-        let active_sample = self.active_sample.as_deref();
+        let active_sample = self.active_sample.as_ref().map(|mask| mask.as_slice());
         let (left, rest) = self.variables.split_at_mut(index);
         let (target_var, right) = rest.split_first_mut().expect("valid variable index");
         let col = Arc::make_mut(&mut target_var.data);
@@ -1439,15 +1554,15 @@ impl StataDataset {
         self.dataset_label = None;
         self.dataset_label_bytes = None;
         self.active_sample = None;
-        self.stored_samples.clear();
-        self.stored_sample_missing.clear();
+        self.stored_samples = Shared::default();
+        self.stored_sample_missing = Shared::default();
         self.sort_keys.clear();
         self.invalidate_verified_sort();
         self.source_path = SourcePath::default();
         self.file_date = SourcePath::default();
         self.dirty = false;
-        self.characteristics.clear();
-        self.characteristic_bytes.clear();
+        self.characteristics = Shared::default();
+        self.characteristic_bytes = Shared::default();
     }
 
     pub fn remove_variable(&mut self, name: &str) -> Result<StataVariable, SessionError> {
@@ -1456,10 +1571,10 @@ impl StataDataset {
             .ok_or_else(|| SessionError::runtime(111, format!("variable {name} not found")))?;
         let removed = self.variables.remove(idx);
         self.name_index.make_mut().remove(name, idx);
-        if !self.characteristics.is_empty() {
+        if has_characteristics(&self.characteristics, name) {
             self.characteristics.retain(|(target, _), _| target != name);
         }
-        if !self.characteristic_bytes.is_empty() {
+        if has_characteristics(&self.characteristic_bytes, name) {
             self.characteristic_bytes
                 .retain(|(target, _), _| target != name);
         }
@@ -1519,11 +1634,11 @@ impl StataDataset {
             || !self.sort_keys.is_empty()
         {
             let drop_set: HashSet<&str> = names.iter().map(String::as_str).collect();
-            if !self.characteristics.is_empty() {
+            if (names.iter()).any(|name| has_characteristics(&self.characteristics, name)) {
                 self.characteristics
                     .retain(|(target, _), _| !drop_set.contains(target.as_str()));
             }
-            if !self.characteristic_bytes.is_empty() {
+            if (names.iter()).any(|name| has_characteristics(&self.characteristic_bytes, name)) {
                 self.characteristic_bytes
                     .retain(|(target, _), _| !drop_set.contains(target.as_str()));
             }
@@ -1642,27 +1757,8 @@ impl StataDataset {
         self.name_index.make_mut().rename(old_name, new_name);
 
         // Update variable-level characteristics and sort keys cleanly.
-        let moved: Vec<((String, String), String)> = self
-            .characteristics
-            .iter()
-            .filter(|((target, _), _)| target == old_name)
-            .map(|((t, n), v)| ((t.clone(), n.clone()), v.clone()))
-            .collect();
-        for ((t, n), v) in moved {
-            self.characteristics.remove(&(t, n.clone()));
-            self.characteristics.insert((new_name.to_string(), n), v);
-        }
-        let moved_bytes: Vec<((String, String), Vec<u8>)> = self
-            .characteristic_bytes
-            .iter()
-            .filter(|((target, _), _)| target == old_name)
-            .map(|((t, n), v)| ((t.clone(), n.clone()), v.clone()))
-            .collect();
-        for ((t, n), v) in moved_bytes {
-            self.characteristic_bytes.remove(&(t, n.clone()));
-            self.characteristic_bytes
-                .insert((new_name.to_string(), n), v);
-        }
+        move_characteristics(&mut self.characteristics, old_name, new_name);
+        move_characteristics(&mut self.characteristic_bytes, old_name, new_name);
         for key in &mut self.sort_keys {
             if key == old_name {
                 *key = new_name.to_string();
@@ -1751,7 +1847,7 @@ impl StataDataset {
     #[must_use]
     pub fn all_value_labels_raw_bytes(&self) -> BTreeMap<String, BTreeMap<i32, Vec<u8>>> {
         let mut out = BTreeMap::new();
-        for (name, map) in &self.value_labels {
+        for (name, map) in self.value_labels.iter() {
             let mut entries = BTreeMap::new();
             let raw_overrides = self.value_label_bytes.get(name);
             for (&code, text) in map {
@@ -1823,8 +1919,8 @@ impl StataDataset {
     }
 
     pub fn clear_value_labels(&mut self) {
-        self.value_labels.clear();
-        self.value_label_bytes.clear();
+        self.value_labels = Shared::default();
+        self.value_label_bytes = Shared::default();
         self.dirty = true;
         self.mark_data_changed();
     }
@@ -1859,7 +1955,7 @@ impl StataDataset {
     #[must_use]
     pub fn all_characteristics_raw_bytes(&self) -> BTreeMap<(String, String), Vec<u8>> {
         let mut out = BTreeMap::new();
-        for (key, value) in &self.characteristics {
+        for (key, value) in self.characteristics.iter() {
             let bytes = self
                 .characteristic_bytes
                 .get(key)
@@ -1870,9 +1966,54 @@ impl StataDataset {
         out
     }
 
+    /// The value labels, for a data set made from this one.
+    pub(crate) fn shared_value_labels(&self) -> ValueLabels {
+        ValueLabels {
+            texts: self.value_labels.clone(),
+            raw_bytes: self.value_label_bytes.clone(),
+        }
+    }
+
+    /// Takes `labels` in place of the present value labels.
+    pub(crate) fn set_value_labels(&mut self, labels: ValueLabels) {
+        if labels
+            .texts
+            .keys()
+            .any(|name| !Self::is_temp_var_name(name))
+        {
+            self.dirty = true;
+        }
+        self.value_labels = labels.texts;
+        self.value_label_bytes = labels.raw_bytes;
+        self.mark_data_changed();
+    }
+
+    /// The characteristics, for a data set made from this one.
+    pub(crate) fn shared_characteristics(&self) -> Characteristics {
+        Characteristics {
+            texts: self.characteristics.clone(),
+            raw_bytes: self.characteristic_bytes.clone(),
+        }
+    }
+
+    /// Takes those of `characteristics` that belong to the data or to one of its variables, in
+    /// place of the present ones.
+    pub(crate) fn set_characteristics(&mut self, mut characteristics: Characteristics) {
+        characteristics.keep_targets(|target| {
+            target == CHAR_TARGET_DTA || self.variable_index(target).is_some()
+        });
+        let mut targets = characteristics.texts.keys().map(|(target, _)| target);
+        if targets.any(|target| !Self::is_temp_var_name(target)) {
+            self.dirty = true;
+        }
+        self.characteristics = characteristics.texts;
+        self.characteristic_bytes = characteristics.raw_bytes;
+        self.mark_data_changed();
+    }
+
     pub fn replace_characteristics_raw(&mut self, entries: BTreeMap<(String, String), Vec<u8>>) {
-        self.characteristics.clear();
-        self.characteristic_bytes.clear();
+        self.characteristics = Shared::default();
+        self.characteristic_bytes = Shared::default();
         for ((target, name), raw) in entries {
             if !raw.is_empty() {
                 match String::from_utf8(raw) {
@@ -2272,7 +2413,7 @@ impl StataDataset {
 
     #[must_use]
     pub fn active_sample(&self) -> Option<&[bool]> {
-        self.active_sample.as_deref()
+        self.active_sample.as_ref().map(|mask| mask.as_slice())
     }
 
     pub fn set_active_sample(&mut self, sample: Option<Vec<bool>>) -> Result<(), SessionError> {
@@ -2288,7 +2429,7 @@ impl StataDataset {
                 ),
             ));
         }
-        self.active_sample = sample;
+        self.active_sample = sample.map(Shared::from);
         self.mark_data_changed();
         Ok(())
     }
@@ -2296,7 +2437,7 @@ impl StataDataset {
     /// Take the active `e(sample)` mask without cloning, clearing it on the dataset and renewing
     /// the data epoch (identical side effects to `set_active_sample(None)`).
     pub fn take_active_sample(&mut self) -> Option<Vec<bool>> {
-        let taken = self.active_sample.take();
+        let taken = self.active_sample.take().map(Shared::into_inner);
         self.mark_data_changed();
         taken
     }
@@ -2371,6 +2512,43 @@ impl StataDataset {
         Ok(())
     }
 
+    /// Takes the stored samples away, for a data set made from this one.
+    pub(crate) fn take_stored_samples(&mut self) -> StoredSamples {
+        let samples = self.shared_stored_samples();
+        self.clear_stored_samples();
+        samples
+    }
+
+    /// The stored samples, for a data set made from this one.
+    pub(crate) fn shared_stored_samples(&self) -> StoredSamples {
+        StoredSamples {
+            in_sample: self.stored_samples.clone(),
+            missing: self.stored_sample_missing.clone(),
+        }
+    }
+
+    /// Takes `samples`, which have a mark for each row, in place of the present stored samples.
+    pub(crate) fn set_stored_samples(
+        &mut self,
+        samples: StoredSamples,
+    ) -> Result<(), SessionError> {
+        let mut masks = samples.in_sample.values().chain(samples.missing.values());
+        if let Some(mask) = masks.find(|mask| mask.len() != self.n_obs) {
+            return Err(SessionError::runtime(
+                198,
+                format!(
+                    "stored sample mask length {} does not match dataset n_obs {}",
+                    mask.len(),
+                    self.n_obs
+                ),
+            ));
+        }
+        self.stored_samples = samples.in_sample;
+        self.stored_sample_missing = samples.missing;
+        self.mark_data_changed();
+        Ok(())
+    }
+
     pub fn remove_stored_sample(&mut self, name: &str) -> Option<Vec<bool>> {
         self.stored_sample_missing.remove(name);
         let removed = self.stored_samples.remove(name);
@@ -2384,8 +2562,8 @@ impl StataDataset {
         if !self.stored_samples.is_empty() {
             self.mark_data_changed();
         }
-        self.stored_samples.clear();
-        self.stored_sample_missing.clear();
+        self.stored_samples = Shared::default();
+        self.stored_sample_missing = Shared::default();
     }
 
     /// Grow the dataset observation count (matching Stata `set obs N`), padding new rows with
@@ -2412,14 +2590,13 @@ impl StataDataset {
         // New observations are outside every stored sample, and their physical `_est_<name>`
         // cells are missing (`.`), exactly like any other variable extended by `set obs`.
         let old_n = self.n_obs;
-        for (name, mask) in &mut self.stored_samples {
-            mask.resize(new_n, false);
-            let missing = self
-                .stored_sample_missing
-                .entry(name.clone())
-                .or_insert_with(|| vec![false; old_n]);
-            missing.resize(new_n, true);
-        }
+        let mut samples = StoredSamples {
+            in_sample: std::mem::take(&mut self.stored_samples),
+            missing: std::mem::take(&mut self.stored_sample_missing),
+        };
+        samples.add_rows(old_n, new_n);
+        self.stored_samples = samples.in_sample;
+        self.stored_sample_missing = samples.missing;
         // Black-box Stata 19.5: growing from 0 obs preserves all `sort_keys`; otherwise `set obs`
         // keeps the maximal leading prefix of `sort_keys` whose last existing value is `<=` the
         // appended missing value (`Finite(_)` or `.` for numeric; `""` for `str#`/`strL`).
@@ -2540,7 +2717,7 @@ impl StataDataset {
                 crate::parallel::try_run_in_pool(threads, || {
                     self.variables.par_iter_mut().for_each(|var| {
                         if let Some(plan) = plan_ref {
-                            if let Some(col) = Arc::get_mut(&mut var.data) {
+                            if let Some(col) = var.data.sole_owner_mut() {
                                 match col {
                                     ColumnData::Byte(v) => {
                                         let mut tmp = Vec::new();
@@ -2573,7 +2750,7 @@ impl StataDataset {
                             } else {
                                 var.data = Arc::new(var.data.permuted_copy_l2(plan, perm)).into();
                             }
-                        } else if let Some(col) = Arc::get_mut(&mut var.data) {
+                        } else if let Some(col) = var.data.sole_owner_mut() {
                             match col {
                                 ColumnData::Byte(v) => {
                                     let next: Vec<PackedByte> =
@@ -2618,7 +2795,7 @@ impl StataDataset {
                 && let Some(var) = self.variables.first_mut()
             {
                 crate::parallel::try_run_in_pool(threads, || {
-                    if let Some(col) = Arc::get_mut(&mut var.data) {
+                    if let Some(col) = var.data.sole_owner_mut() {
                         match col {
                             ColumnData::Byte(v) => {
                                 let next: Vec<PackedByte> =
@@ -2679,7 +2856,7 @@ impl StataDataset {
 
             for var in &mut self.variables {
                 if let Some(plan) = l2_plan.as_ref() {
-                    if let Some(col) = Arc::get_mut(&mut var.data) {
+                    if let Some(col) = var.data.sole_owner_mut() {
                         match col {
                             ColumnData::Byte(v) => v.permute_l2_in_place(plan, &mut s_byte),
                             ColumnData::Int(v) => v.permute_l2_in_place(plan, &mut s_int),
@@ -2695,7 +2872,7 @@ impl StataDataset {
                     } else {
                         var.data = Arc::new(var.data.permuted_copy_l2(plan, perm)).into();
                     }
-                } else if let Some(col) = Arc::get_mut(&mut var.data) {
+                } else if let Some(col) = var.data.sole_owner_mut() {
                     match col {
                         ColumnData::Byte(v) => v.gather_bijection_reuse(perm, &mut s_byte),
                         ColumnData::Int(v) => v.gather_bijection_reuse(perm, &mut s_int),
@@ -2923,7 +3100,7 @@ impl StataDataset {
     /// Parallel-capable CoW variant of [`Self::retain_rows`] using at most `threads` workers.
     ///
     /// Builds a single branchless `kept_indices` array once from `keep` and compacts uniquely
-    /// owned columns in place (`Arc::get_mut`) while building fused filtered copies
+    /// owned columns in place while building fused filtered copies
     /// (`ColumnData::retained_copy_by_indices`) for CoW-shared `Arc<ColumnData>` columns without
     /// deep-cloning the full pre-filter column first.
     pub fn retain_rows_with_threads(
@@ -2995,7 +3172,7 @@ impl StataDataset {
             let write = kept_count;
 
             let retain_var = |var: &mut StataVariable| {
-                if let Some(col) = Arc::get_mut(&mut var.data) {
+                if let Some(col) = var.data.sole_owner_mut() {
                     col.retain_by_indices_in_place(&kept_indices);
                 } else {
                     var.data = Arc::new(var.data.retained_copy_by_indices(&kept_indices)).into();
@@ -3044,7 +3221,7 @@ impl StataDataset {
 
         // Fallback for hypothetical `n_obs > u32::MAX`.
         for var in &mut self.variables {
-            if let Some(col) = Arc::get_mut(&mut var.data) {
+            if let Some(col) = var.data.sole_owner_mut() {
                 col.retain_by_mask(keep);
             } else {
                 var.data = Arc::new(var.data.retained_copy_by_mask(keep)).into();
@@ -3156,9 +3333,9 @@ impl StataDataset {
             active_sample: self
                 .active_sample
                 .as_ref()
-                .map(|mask| rows.iter().map(|&row| mask[row]).collect()),
-            stored_samples: BTreeMap::new(),
-            stored_sample_missing: BTreeMap::new(),
+                .map(|mask| Shared::from(rows.iter().map(|&row| mask[row]).collect::<Vec<_>>())),
+            stored_samples: Shared::default(),
+            stored_sample_missing: Shared::default(),
             dirty: true,
             epochs: EpochStamp::default(),
             row_order_epoch: RowOrderEpoch::default(),
@@ -3168,14 +3345,22 @@ impl StataDataset {
             file_date: self.file_date.clone(),
             legacy_sync_wrote_delta: LegacySyncDeltaFlag::default(),
         };
-        for name in self.stored_samples.keys() {
-            let tri = self
-                .stored_sample_tristate(name)
-                .expect("stored mask exists");
-            let picked: Vec<Option<bool>> = rows.iter().map(|&row| tri[row]).collect();
-            out.set_stored_sample_tristate(name.clone(), &picked)?;
-        }
+        self.pick_stored_samples(&mut out, |mask| rows.iter().map(|&row| mask[row]).collect());
         Ok(out)
+    }
+
+    /// Gives `out` the stored samples of `self`, of which `pick` takes the rows of `out`. Its cost
+    /// is that of `pick` alone: `by` selects the rows of each group on its own.
+    fn pick_stored_samples(&self, out: &mut Self, pick: impl Fn(&[bool]) -> Vec<bool>) {
+        for (name, mask) in self.stored_samples.iter() {
+            out.stored_samples.insert(name.clone(), pick(mask));
+            let missing = self.stored_sample_missing.get(name);
+            if let Some(missing) = missing.map(|mask| pick(mask))
+                && missing.contains(&true)
+            {
+                out.stored_sample_missing.insert(name.clone(), missing);
+            }
+        }
     }
 
     /// Parallel-capable specialization of [`Self::select_rows_with_threads`] for `expand`: builds
@@ -3212,7 +3397,7 @@ impl StataDataset {
             let mut out = Vec::with_capacity(total);
             out.extend_from_slice(mask);
             out.extend(extra_rows.iter().map(|&row| mask[row]));
-            out
+            Shared::from(out)
         });
         let mut out = Self {
             dataset_label: self.dataset_label.clone(),
@@ -3226,8 +3411,8 @@ impl StataDataset {
             characteristic_bytes: self.characteristic_bytes.clone(),
             sort_keys: Vec::new(),
             active_sample,
-            stored_samples: BTreeMap::new(),
-            stored_sample_missing: BTreeMap::new(),
+            stored_samples: Shared::default(),
+            stored_sample_missing: Shared::default(),
             dirty: true,
             epochs: EpochStamp::default(),
             row_order_epoch: RowOrderEpoch::default(),
@@ -3237,15 +3422,12 @@ impl StataDataset {
             file_date: self.file_date.clone(),
             legacy_sync_wrote_delta: LegacySyncDeltaFlag::default(),
         };
-        for name in self.stored_samples.keys() {
-            let tri = self
-                .stored_sample_tristate(name)
-                .expect("stored mask exists");
+        self.pick_stored_samples(&mut out, |mask| {
             let mut picked = Vec::with_capacity(total);
-            picked.extend_from_slice(&tri);
-            picked.extend(extra_rows.iter().map(|&row| tri[row]));
-            out.set_stored_sample_tristate(name.clone(), &picked)?;
-        }
+            picked.extend_from_slice(mask);
+            picked.extend(extra_rows.iter().map(|&row| mask[row]));
+            picked
+        });
         Ok(out)
     }
 
@@ -3305,7 +3487,7 @@ impl StataDataset {
         }
         let total = self.check_extra_rows(extra_rows)?;
         let append = |var: &mut StataVariable| {
-            if let Some(cells) = Arc::get_mut(&mut var.data) {
+            if let Some(cells) = var.data.sole_owner_mut() {
                 let copies = cells.gather_rows(extra_rows);
                 extend_cast_column_into(cells, &copies).expect("the copies have the same type");
             } else {
@@ -3331,7 +3513,7 @@ impl StataDataset {
         }
         let samples = self.stored_samples.values_mut();
         let samples = samples.chain(self.stored_sample_missing.values_mut());
-        for mask in samples.chain(&mut self.active_sample) {
+        for mask in samples.chain(self.active_sample.as_deref_mut()) {
             for &row in extra_rows {
                 mask.push(mask[row]);
             }
@@ -3395,7 +3577,7 @@ impl StataDataset {
         }
 
         let expand_var = |var: &mut StataVariable| {
-            if let Some(col) = Arc::get_mut(&mut var.data) {
+            if let Some(col) = var.data.sole_owner_mut() {
                 col.expand_uniform_copies_in_place(extra_copies_per_row);
             } else {
                 var.data = Arc::new(var.data.expand_uniform_copies(extra_copies_per_row)).into();
@@ -5355,6 +5537,146 @@ mod epoch_tests {
                 assert_eq!(ds.variable_index(&name), place, "{name} in step {step}");
             }
         }
+    }
+
+    #[test]
+    fn chosen_rows_keep_their_marks_in_stored_samples() {
+        let mut ds = StataDataset::with_obs(40);
+        let marks: Vec<Option<bool>> = (0..40)
+            .map(|row| (row % 7 != 2).then_some(row % 2 == 0))
+            .collect();
+        ds.set_stored_sample_tristate("some", &marks).unwrap();
+        ds.set_stored_sample("full", vec![true; 40]).unwrap();
+        ds.set_obs(50).unwrap();
+        for rows in [
+            vec![],
+            vec![0, 1],
+            vec![45, 2, 2, 7],
+            (0..50).rev().collect(),
+        ] {
+            let chosen = ds.select_rows(&rows).unwrap();
+            let later = ds.select_rows_when_read(rows.clone()).unwrap();
+            let more = ds.expand_rows_with_threads(&rows, 1).unwrap();
+            for name in ["some", "full"] {
+                let marks = ds.stored_sample_tristate(name).unwrap();
+                let of_rows: Vec<_> = rows.iter().map(|&row| marks[row]).collect();
+                for out in [&chosen, &later] {
+                    assert_eq!(out.stored_sample_tristate(name).as_ref(), Some(&of_rows));
+                    let any_missing = out.stored_sample_missing.contains_key(name);
+                    assert_eq!(any_missing, of_rows.contains(&None), "{name} {rows:?}");
+                }
+                let all = [marks, of_rows].concat();
+                assert_eq!(more.stored_sample_tristate(name), Some(all));
+            }
+        }
+    }
+
+    #[test]
+    fn stored_samples_of_picked_and_added_rows() {
+        let mut ds = StataDataset::with_obs(9);
+        let some: Vec<_> = (0..9)
+            .map(|row| (row % 4 != 2).then_some(row % 2 == 0))
+            .collect();
+        ds.set_stored_sample_tristate("some", &some).unwrap();
+        ds.set_stored_sample("full", vec![true; 9]).unwrap();
+        let samples = ds.shared_stored_samples();
+        for rows in [
+            vec![],
+            vec![Some(8), Some(0), Some(0)],
+            vec![None, Some(2), Some(3)],
+        ] {
+            let mut out = StataDataset::with_obs(rows.len());
+            out.set_stored_samples(samples.pick(&rows)).unwrap();
+            for name in ["some", "full"] {
+                let marks = ds.stored_sample_tristate(name).unwrap();
+                let marks: Vec<_> = rows.iter().map(|row| row.and_then(|r| marks[r])).collect();
+                assert_eq!(out.stored_sample_tristate(name).as_ref(), Some(&marks));
+                let any_missing = out.stored_sample_missing.contains_key(name);
+                assert_eq!(any_missing, marks.contains(&None), "{name} {rows:?}");
+            }
+        }
+        let mut more = samples.clone();
+        more.add_rows(9, 11);
+        let mut out = StataDataset::with_obs(11);
+        out.set_stored_samples(more).unwrap();
+        let longer: Vec<_> = some.iter().copied().chain([None, None]).collect();
+        assert_eq!(out.stored_sample_tristate("some"), Some(longer));
+        assert_eq!(ds.stored_sample_tristate("some"), Some(some));
+        assert!(out.set_stored_samples(samples).is_err());
+    }
+
+    /// `preserve`, `by` and the like copy the dataset for each step: the copy of what does not
+    /// change is free, and a change of one of them is not seen in the other.
+    #[test]
+    fn copies_share_labels_notes_and_names_until_one_changes() {
+        let mut ds = StataDataset::with_obs(3);
+        for name in ["a", "b"] {
+            let mut var =
+                StataVariable::new(name, ColumnData::empty_of_type(StataStorageType::Byte, 3));
+            var.label = Some(format!("label of {name}"));
+            ds.add_variable(var).unwrap();
+            ds.set_characteristic_bytes(name, "note1", b"caf\xe9".to_vec());
+        }
+        ds.define_value_label_raw("yes", BTreeMap::from([(1, b"caf\xe9".to_vec())]));
+        ds.set_stored_sample("model", vec![true; 3]).unwrap();
+        ds.set_active_sample(Some(vec![true; 3])).unwrap();
+
+        let shares = |copy: &StataDataset| {
+            let samples = copy.active_sample.iter().zip(&ds.active_sample);
+            [
+                copy.value_labels.is_shared_with(&ds.value_labels),
+                copy.value_label_bytes.is_shared_with(&ds.value_label_bytes),
+                copy.characteristics.is_shared_with(&ds.characteristics),
+                copy.characteristic_bytes
+                    .is_shared_with(&ds.characteristic_bytes),
+                copy.stored_samples.is_shared_with(&ds.stored_samples),
+                samples
+                    .into_iter()
+                    .all(|(copy, own)| copy.is_shared_with(own)),
+                copy.variables[0].meta.is_shared_with(&ds.variables[0].meta),
+                copy.variables[1].meta.is_shared_with(&ds.variables[1].meta),
+            ]
+        };
+        let mut copy = ds.clone();
+        assert_eq!(shares(&copy), [true; 8]);
+        // Statements that find nothing to change.
+        copy.set_characteristic(CHAR_TARGET_DTA, CHAR_TS_PANEL, "");
+        copy.remove_characteristic("a", "note2");
+        copy.remove_value_label("no");
+        copy.remove_stored_sample("other");
+        assert_eq!(shares(&copy), [true; 8]);
+
+        let rows = ds.select_rows(&[2, 0]).unwrap();
+        assert_eq!(shares(&rows)[..4], [true; 4]);
+        assert_eq!(shares(&rows)[6..], [true; 2]);
+
+        copy.rename_variable("a", "c").unwrap();
+        assert_eq!(shares(&copy)[2..4], [false; 2]);
+        assert_eq!(shares(&copy)[6..], [false, true]);
+        assert_eq!(
+            copy.characteristic_raw_bytes("c", "note1"),
+            Some(&b"caf\xe9"[..])
+        );
+        assert_eq!(copy.characteristic_raw_bytes("a", "note1"), None);
+        copy.variables[1].label = None;
+        copy.define_value_label("yes", BTreeMap::new());
+        copy.remove_variable("b").unwrap();
+        assert_eq!(copy.characteristics().len(), 1);
+
+        assert_eq!(
+            ds.characteristic_raw_bytes("a", "note1"),
+            Some(&b"caf\xe9"[..])
+        );
+        assert_eq!(ds.characteristics().len(), 2);
+        assert_eq!(ds.value_label_entry_bytes("yes", 1), Some(&b"caf\xe9"[..]));
+        assert_eq!(
+            ds.variable("a").unwrap().label.as_deref(),
+            Some("label of a")
+        );
+        assert_eq!(
+            ds.variable("b").unwrap().label.as_deref(),
+            Some("label of b")
+        );
     }
 
     /// Copies behind the present cells give the dataset that gathering all rows gives, and a dataset

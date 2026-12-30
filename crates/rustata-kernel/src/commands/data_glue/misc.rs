@@ -1716,9 +1716,7 @@ fn exec_table(session: &mut StataSession, rest: &str) -> Result<(), SessionError
         };
         out.add_variable(v)?;
     }
-    for (name, map) in ds.all_value_labels_raw_bytes() {
-        out.define_value_label_raw(name, map);
-    }
+    out.set_value_labels(ds.shared_value_labels());
     // Black-box Stata 19.5: `table ..., replace` preserves the dataset label, all `_dta[*]`
     // characteristics, and characteristics of the kept grouping variables.
     out.set_dataset_label_bytes(ds.dataset_label_raw_bytes().map(<[u8]>::to_vec));

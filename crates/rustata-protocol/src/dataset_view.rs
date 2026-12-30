@@ -13,8 +13,9 @@ use std::collections::BTreeMap;
 use std::hash::{DefaultHasher, Hasher};
 
 use rustata_kernel::{
-    ColumnData, ColumnHistogram, ColumnSummary, MissingTagCount, StataMissing, StataSession,
-    StrLValue, TypedNum, ValueCount, first_panel_gap, merge_column_counts, panel_declaration,
+    ColumnData, ColumnHistogram, ColumnSummary, MissingTagCount, StataDataset, StataMissing,
+    StataSession, StrLValue, TypedNum, ValueCount, first_panel_gap, merge_column_counts,
+    panel_declaration,
 };
 use serde::Serialize;
 use serde_json::{Map, Number, Value, json};
@@ -67,6 +68,27 @@ impl<'a> SummaryStats<'a> {
     }
 }
 
+fn variable_entries<'a>(
+    dataset: &'a StataDataset,
+    summaries: &'a [ColumnSummary],
+) -> Vec<VariableEntry<'a>> {
+    let variables = dataset.variables().iter().enumerate();
+    let entries = variables.map(|(index, var)| {
+        let storage = var.storage_type();
+        VariableEntry {
+            index,
+            name: &var.name,
+            storage_type: storage.to_string(),
+            is_numeric: storage.is_numeric(),
+            format: &var.display_format,
+            label: var.label.as_deref(),
+            value_label: var.value_label_name.as_deref(),
+            summary: summaries.get(index).map(SummaryStats::of),
+        }
+    });
+    entries.collect()
+}
+
 /// A name for what `entries` say, made from the very text a client would get: lists that differ
 /// have different names, and equal lists the same one, whatever session or engine they are in.
 /// `dataset_revision` cannot do this, as restoring a checkpoint sets it back.
@@ -75,6 +97,32 @@ fn variables_token(entries: &[VariableEntry<'_>]) -> Result<String, RpcError> {
     let mut hasher = DefaultHasher::new();
     hasher.write(&text);
     Ok(format!("{:x}-{:016x}", text.len(), hasher.finish()))
+}
+
+/// `variables` of the `dataset.meta` result, or `null` if it is the list that `known_token` names.
+/// With a `known_token` also the token of the list. `kept_token` is the token that an earlier call
+/// found for the same data and summaries: thousands of variables are not written out again only to
+/// find that nothing has changed.
+fn variables_and_token(
+    dataset: &StataDataset,
+    summaries: &[ColumnSummary],
+    known_token: Option<&str>,
+    kept_token: &mut Option<String>,
+) -> Result<(Value, Option<String>), RpcError> {
+    if known_token.is_some() && kept_token.as_deref() == known_token {
+        return Ok((Value::Null, kept_token.clone()));
+    }
+    let entries = variable_entries(dataset, summaries);
+    if known_token.is_some() && kept_token.is_none() {
+        *kept_token = Some(variables_token(&entries)?);
+    }
+    let token = known_token.and(kept_token.clone());
+    let variables = if token.is_some() && token.as_deref() == known_token {
+        Value::Null
+    } else {
+        serde_json::to_value(&entries).map_err(|err| RpcError::internal(err.to_string()))?
+    };
+    Ok((variables, token))
 }
 
 /// `dataset.meta` result for `params { summaries?, variables_token? }`: shape, revisions, variable
@@ -94,37 +142,14 @@ pub fn meta(session: &mut StataSession, params: &Value) -> Result<Value, RpcErro
     let with_summaries = params.bool_or("summaries", true)?;
     let known_token = params.optional_str("variables_token")?;
     let builds_before = session.histogram_build_count();
-    let summaries = if with_summaries {
-        session.column_summaries().to_vec()
+    let (variables, token) = if with_summaries {
+        let (dataset, summaries, kept_token) = session.named_column_summaries();
+        variables_and_token(dataset, summaries, known_token, kept_token)?
     } else {
-        Vec::new()
+        variables_and_token(session.dataset(), &[], known_token, &mut None)?
     };
     let builds_after = session.histogram_build_count();
     let dataset = session.dataset();
-    let entries: Vec<VariableEntry<'_>> = dataset
-        .variables()
-        .iter()
-        .enumerate()
-        .map(|(index, var)| {
-            let storage = var.storage_type();
-            VariableEntry {
-                index,
-                name: &var.name,
-                storage_type: storage.to_string(),
-                is_numeric: storage.is_numeric(),
-                format: &var.display_format,
-                label: var.label.as_deref(),
-                value_label: var.value_label_name.as_deref(),
-                summary: summaries.get(index).map(SummaryStats::of),
-            }
-        })
-        .collect();
-    let token = known_token.map(|_| variables_token(&entries)).transpose()?;
-    let variables = if token.is_some() && token.as_deref() == known_token {
-        Value::Null
-    } else {
-        serde_json::to_value(&entries).map_err(|err| RpcError::internal(err.to_string()))?
-    };
     let mut result = json!({
         "n_obs": dataset.n_obs(),
         "n_vars": dataset.n_vars(),

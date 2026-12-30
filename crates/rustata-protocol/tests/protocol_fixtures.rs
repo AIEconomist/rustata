@@ -917,6 +917,46 @@ fn a_variable_list_is_not_kept_for_other_data_at_the_same_revision() {
     assert_eq!(left_out, 1);
 }
 
+/// The list with column summaries and the one without have tokens of their own, in any order of
+/// questions, and a client that names neither gets the list and no token.
+#[test]
+fn lists_with_and_without_summaries_are_told_apart() {
+    use rustata_kernel::MemoryFs;
+    use rustata_protocol::DirectProtocolSession;
+
+    let mut session = DirectProtocolSession::new("list-kinds", MemoryFs::new(), None);
+    let mut ask = |method: &str, params: Value| {
+        let mut reply = session.handle_value(serde_json::json!({
+            "jsonrpc": "2.0", "id": 1, "method": method, "params": params
+        }));
+        reply["result"].take()
+    };
+    let code = "set obs 4\ngenerate x = _n";
+    assert_eq!(
+        ask("session.eval", serde_json::json!({ "code": code }))["rc"],
+        0
+    );
+    let mut meta = |summaries: bool, token: &str| {
+        let params = serde_json::json!({ "summaries": summaries, "variables_token": token });
+        let reply = ask("dataset.meta", params);
+        let token = reply["variables_token"].as_str().unwrap().to_string();
+        (token, reply["variables"].clone())
+    };
+    let (with, whole) = meta(true, "");
+    let (without, short) = meta(false, &with);
+    assert_ne!(with, without);
+    assert!(whole[0]["summary"].is_object() && short[0]["summary"].is_null());
+    for _ in 0..2 {
+        assert_eq!(meta(true, &with), (with.clone(), Value::Null));
+        assert_eq!(meta(true, &without), (with.clone(), whole.clone()));
+        assert_eq!(meta(false, &without), (without.clone(), Value::Null));
+        assert_eq!(meta(false, &with), (without.clone(), short.clone()));
+    }
+    let plain = ask("dataset.meta", serde_json::json!({}));
+    assert_eq!(plain["variables"], whole);
+    assert!(plain.get("variables_token").is_none());
+}
+
 /// Whatever ran in between, a client that keeps its list ends with the list of the session.
 #[test]
 fn a_kept_variable_list_is_right_after_random_commands() {

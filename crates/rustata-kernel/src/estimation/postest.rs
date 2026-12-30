@@ -159,7 +159,7 @@ fn names_from(src: Cow<'_, StataMatrix>, out: StataMatrix) -> StataMatrix {
     }
 }
 
-fn cell_value(cell: &MatrixCell) -> f64 {
+pub(super) fn cell_value(cell: &MatrixCell) -> f64 {
     match cell {
         MatrixCell::Finite(v) => *v,
         MatrixCell::Missing(_) => f64::NAN,
@@ -14515,25 +14515,6 @@ pub fn exec_predictnl(session: &mut StataSession, rest: &str) -> Result<(), Sess
     let n_obs = session.dataset().n_obs();
     let active_rows: Vec<usize> = (0..n_obs).filter(|&r| mask[r]).collect();
 
-    // Expand `xb()` / `predict()` shorthand in `exp_str` into linear combination of `_b[...]` if present.
-    let expanded_exp = expand_predictnl_xb(session, exp_str.trim());
-    let ast = crate::runtime::expr::parse_expr(&expanded_exp)?;
-
-    let eval_all = |session: &StataSession| -> Result<Vec<f64>, SessionError> {
-        let mut out = vec![f64::NAN; active_rows.len()];
-        for (idx, &row) in active_rows.iter().enumerate() {
-            match crate::runtime::expr::eval_expr(&ast, session, Some(row))? {
-                StataValue::Numeric(StataNum::Finite(v)) => out[idx] = v,
-                StataValue::Numeric(StataNum::Missing(_)) => out[idx] = f64::NAN,
-                StataValue::Str(_) | StataValue::StrBytes(_) | StataValue::StrL(_) => {
-                    return Err(SessionError::runtime(109, "type mismatch in predictnl"));
-                }
-            }
-        }
-        Ok(out)
-    };
-
-    let base_vals = eval_all(session)?;
     let need_delta = se_var.is_some()
         || var_var.is_some()
         || wald_var.is_some()
@@ -14541,55 +14522,17 @@ pub fn exec_predictnl(session: &mut StataSession, rest: &str) -> Result<(), Sess
         || ci_vars.is_some()
         || g_stub.is_some();
 
-    let mut grads: Vec<Vec<f64>> = Vec::new();
-    if need_delta {
-        grads = vec![vec![0.0_f64; active_rows.len()]; p_len];
-        let b_vals: Vec<f64> = b_orig.values.iter().map(cell_value).collect();
-        let mut work_b = b_orig.clone();
-        let mut delta_err: Option<SessionError> = None;
-        for j in 0..p_len {
-            let vjj = cell_value(&v_mat.values[j * p_len + j]);
-            let bj = b_vals[j];
-            if !(vjj.is_finite() && vjj > 0.0 && bj.is_finite()) {
-                continue;
-            }
-            let scale = bj.abs().max(vjj.sqrt());
-            let h = (1e-6 * scale).max(1e-14);
-            work_b.values[j] = MatrixCell::Finite(bj + h);
-            session.e_returns_mut().set_matrix("b", work_b.clone());
-            let f_plus = match eval_all(session) {
-                Ok(v) => v,
-                Err(e) => {
-                    delta_err = Some(e);
-                    break;
-                }
-            };
-            work_b.values[j] = MatrixCell::Finite(bj - h);
-            session.e_returns_mut().set_matrix("b", work_b.clone());
-            let f_minus = match eval_all(session) {
-                Ok(v) => v,
-                Err(e) => {
-                    delta_err = Some(e);
-                    break;
-                }
-            };
-            work_b.values[j] = b_orig.values[j];
-            for idx in 0..active_rows.len() {
-                let fp = f_plus[idx];
-                let fm = f_minus[idx];
-                grads[j][idx] = if fp.is_finite() && fm.is_finite() {
-                    (fp - fm) / (2.0 * h)
-                } else {
-                    f64::NAN
-                };
-            }
-        }
-        // Always restore original `e(b)`.
-        session.e_returns_mut().set_matrix("b", b_orig);
-        if let Some(err) = delta_err {
-            return Err(err);
-        }
-    }
+    // A coefficient without a variance is not moved.
+    let steps: Vec<Option<f64>> = (b_orig.values.iter().enumerate())
+        .map(|(j, b)| {
+            let (b, v) = (cell_value(b), cell_value(&v_mat.values[j * p_len + j]));
+            let moves = v.is_finite() && v > 0.0 && b.is_finite();
+            moves.then(|| (1e-6 * b.abs().max(v.sqrt())).max(1e-14))
+        })
+        .collect();
+    let steps = need_delta.then_some(steps.as_slice());
+    let values = super::predictnl::evaluate(session, exp_str.trim(), &active_rows, steps)?;
+    let base_vals = &values.base;
 
     let push_col = |session: &mut StataSession,
                     name: &str,
@@ -14612,7 +14555,7 @@ pub fn exec_predictnl(session: &mut StataSession, rest: &str) -> Result<(), Sess
         Ok(())
     };
 
-    push_col(session, &newvar, storage_ty, &base_vals)?;
+    push_col(session, &newvar, storage_ty, base_vals)?;
 
     if need_delta {
         let v_vals: Vec<f64> = v_mat.values.iter().map(cell_value).collect();
@@ -14624,38 +14567,26 @@ pub fn exec_predictnl(session: &mut StataSession, rest: &str) -> Result<(), Sess
         let mut lo_out = vec![f64::NAN; active_rows.len()];
         let mut hi_out = vec![f64::NAN; active_rows.len()];
 
+        let mut gradient: Vec<(usize, f64)> = Vec::new();
         for idx in 0..active_rows.len() {
             let yv = base_vals[idx];
             if !yv.is_finite() {
                 continue;
             }
-            let mut ok = true;
+            values.gradient(idx, &mut gradient);
+            if gradient.iter().any(|(_, g)| !g.is_finite()) {
+                continue;
+            }
             let mut quad = 0.0_f64;
-            for r in 0..p_len {
-                let gr = grads[r][idx];
-                if !gr.is_finite() {
-                    ok = false;
-                    break;
-                }
-                if gr == 0.0 {
-                    continue;
-                }
-                for c in 0..p_len {
-                    let gc = grads[c][idx];
-                    if !gc.is_finite() {
-                        ok = false;
-                        break;
-                    }
+            for &(r, gr) in &gradient {
+                for &(c, gc) in &gradient {
                     let vij = v_vals[r * p_len + c];
                     if vij.is_finite() {
                         quad += gr * vij * gc;
                     }
                 }
-                if !ok {
-                    break;
-                }
             }
-            if !ok || !quad.is_finite() {
+            if !quad.is_finite() {
                 continue;
             }
             let vr = quad.max(0.0);
@@ -14689,8 +14620,9 @@ pub fn exec_predictnl(session: &mut StataSession, rest: &str) -> Result<(), Sess
             push_col(session, hi, aux_ty, &hi_out)?;
         }
         if let Some(ref stub) = g_stub {
-            for (j, g_col) in grads.iter().enumerate() {
-                push_col(session, &format!("{stub}{}", j + 1), aux_ty, g_col)?;
+            for j in 0..p_len {
+                let slopes = values.derivatives_by(j);
+                push_col(session, &format!("{stub}{}", j + 1), aux_ty, &slopes)?;
             }
         }
         if session.output_enabled() {
@@ -14707,91 +14639,6 @@ pub fn exec_predictnl(session: &mut StataSession, rest: &str) -> Result<(), Sess
         }
     }
     Ok(())
-}
-
-/// Replace `xb()` or `predict(xb)` inside a `predictnl` expression with an explicit linear
-/// combination of `_b[...]` terms from equation 1 of the active estimation design when possible,
-/// propagating missingness on factor variables (matching Stata `predict, xb`). Only
-/// `predict(xb)` includes the offset of the model.
-fn expand_predictnl_xb(session: &StataSession, exp: &str) -> String {
-    if !exp.contains("xb(") && !exp.contains("predict(") {
-        return exp.to_string();
-    }
-    let Some(model) = session.active_estimation() else {
-        return exp.to_string();
-    };
-    let first_eq = model
-        .design
-        .columns
-        .first()
-        .map(|c| c.stripe.0.as_str())
-        .unwrap_or("");
-    // The coefficients are looked up in `e(b)`, whose names `ereturn repost` may have changed.
-    let posted = session
-        .e_returns()
-        .get_matrix("b")
-        .map(|b| b.col_stripes.as_slice())
-        .filter(|stripes| stripes.len() >= model.design.columns.len());
-    let mut terms = Vec::new();
-    let mut factor_vars: Vec<String> = Vec::new();
-    for (at, col) in model.design.columns.iter().enumerate() {
-        if col.stripe.0 != first_eq
-            || col.stripe.0.starts_with('/')
-            || col.stripe.1.starts_with('/')
-        {
-            continue;
-        }
-        for comp in &col.components {
-            if let crate::estimation::factor::FittedComponent::FactorLevel { var, .. } = comp
-                && !factor_vars.iter().any(|v| v == var)
-            {
-                factor_vars.push(var.clone());
-            }
-        }
-        if col.is_omitted {
-            continue;
-        }
-        let mut factors = Vec::new();
-        for comp in &col.components {
-            match comp {
-                crate::estimation::factor::FittedComponent::Constant => {}
-                crate::estimation::factor::FittedComponent::Continuous { var: vn, .. } => {
-                    factors.push(vn.clone());
-                }
-                crate::estimation::factor::FittedComponent::FactorLevel { var, level, .. } => {
-                    factors.push(format!("cond(missing({var}),.,({var}=={level}))"));
-                }
-            }
-        }
-        let (eq, term) = posted.map_or(&col.stripe, |stripes| &stripes[at]);
-        let coef_ref = if eq.is_empty() {
-            format!("_b[{term}]")
-        } else {
-            format!("[{eq}]_b[{term}]")
-        };
-        if factors.is_empty() {
-            terms.push(coef_ref);
-        } else {
-            terms.push(format!("({coef_ref}*{})", factors.join("*")));
-        }
-    }
-    if terms.is_empty() {
-        return exp.to_string();
-    }
-    for fv in &factor_vars {
-        terms.push(format!("cond(missing({fv}),.,0)"));
-    }
-    let xb_expr = format!("({})", terms.join("+"));
-    // A variable name or `ln(varname)`; `zip` and `zinb` keep that of equation 1 in `e(offset1)`.
-    let offset = ["offset", "offset1"]
-        .iter()
-        .find_map(|name| model.macros.get(*name));
-    let predict_expr = match offset.map(|o| o.trim()) {
-        Some(offset) if !offset.is_empty() => format!("({xb_expr}+{offset})"),
-        _ => xb_expr.clone(),
-    };
-    exp.replace("xb()", &xb_expr)
-        .replace("predict(xb)", &predict_expr)
 }
 
 #[cfg(test)]

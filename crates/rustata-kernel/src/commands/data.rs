@@ -1,5 +1,6 @@
 use std::collections::HashSet;
 
+use crate::commands::replace_blocks::{Beside, Replacement};
 use crate::commands::{
     RowSelection, eval_row_mask, eval_row_selection, eval_row_selection_from_ast, extract_if_in,
     extract_if_in_after_exp, for_each_row_of_mask, is_valid_stata_varname, join_range_spacing,
@@ -11,7 +12,7 @@ use crate::dataset::{
     PackedCol, StataDataset, StataNum, StataStorageType, StataValue, StataVariable, StrLValue,
 };
 use crate::runtime::expr::{
-    BoundEvalCtx, BoundNumExpr, ColumnView, DrawnExpr, Expr, FLAT_BLOCK_LEN, FlatChunk, eval_expr,
+    BoundEvalCtx, BoundNumExpr, ColumnView, DrawnExpr, Expr, FLAT_BLOCK_LEN, RowBlock, eval_expr,
     eval_scalar_expr, expr_has_ts_term, parse_expr,
 };
 use crate::runtime::str_expr::{generate_text, replace_text};
@@ -37,6 +38,7 @@ pub fn exec_clear(session: &mut StataSession, rest: &str) -> Result<(), SessionE
             // `clear all` keeps global (and local) macros.
             let _ = session.drop_program("_all");
             session.clear_mata();
+            session.forget_kept_files();
             Ok(())
         }
         "frames" => {
@@ -500,35 +502,14 @@ fn generate_position(
     }
 }
 
-enum SelectionChunk<'a> {
-    Contig(usize, usize),
-    Rows(&'a [usize]),
-}
-
-impl SelectionChunk<'_> {
-    fn len(&self) -> usize {
-        match self {
-            Self::Contig(_, len) => *len,
-            Self::Rows(rows) => rows.len(),
-        }
-    }
-
-    fn rows(&self) -> FlatChunk<'_> {
-        match *self {
-            Self::Contig(start, _) => FlatChunk::Contig(start),
-            Self::Rows(rows) => FlatChunk::Rows(rows),
-        }
-    }
-}
-
 #[inline]
-fn for_each_selection_chunk(selection: &RowSelection, mut f: impl FnMut(SelectionChunk<'_>)) {
+pub(super) fn for_each_selection_chunk(selection: &RowSelection, mut f: impl FnMut(RowBlock<'_>)) {
     match selection {
         RowSelection::All(n) => {
             let mut start = 0usize;
             while start < *n {
                 let len = (*n - start).min(FLAT_BLOCK_LEN);
-                f(SelectionChunk::Contig(start, len));
+                f(RowBlock::Contig(start, len));
                 start += len;
             }
         }
@@ -536,18 +517,18 @@ fn for_each_selection_chunk(selection: &RowSelection, mut f: impl FnMut(Selectio
             let mut start = *lo;
             while start < *hi {
                 let len = (*hi - start).min(FLAT_BLOCK_LEN);
-                f(SelectionChunk::Contig(start, len));
+                f(RowBlock::Contig(start, len));
                 start += len;
             }
         }
         RowSelection::Indexed(rows) => {
             for chunk in rows.as_slice().chunks(FLAT_BLOCK_LEN) {
-                f(SelectionChunk::Rows(chunk));
+                f(RowBlock::Rows(chunk));
             }
         }
         RowSelection::Vec(rows) => {
             for chunk in rows.chunks(FLAT_BLOCK_LEN) {
-                f(SelectionChunk::Rows(chunk));
+                f(RowBlock::Rows(chunk));
             }
         }
         RowSelection::Mask(mask) => {
@@ -557,12 +538,12 @@ fn for_each_selection_chunk(selection: &RowSelection, mut f: impl FnMut(Selectio
                 idx_buf[count] = row;
                 count += 1;
                 if count == FLAT_BLOCK_LEN {
-                    f(SelectionChunk::Rows(&idx_buf));
+                    f(RowBlock::Rows(&idx_buf));
                     count = 0;
                 }
             });
             if count > 0 {
-                f(SelectionChunk::Rows(&idx_buf[..count]));
+                f(RowBlock::Rows(&idx_buf[..count]));
             }
         }
     }
@@ -578,8 +559,6 @@ fn generate_numeric_column(
 ) -> (ColumnData, usize) {
     let n_obs = session.dataset().n_obs();
     let has_rng = bound.has_rng();
-    #[cfg(not(target_arch = "wasm32"))]
-    let is_stateful = has_rng || sum_slots > 0;
     #[cfg(not(target_arch = "wasm32"))]
     let threads = session.processors();
     session.with_dataset_ref_and_rng_mut(|ds, rng, by_ctx| {
@@ -611,111 +590,26 @@ fn generate_numeric_column(
                 } else {
                     None
                 };
-                // Parallel pure path: zero upfront memset on `All`/`Mask`, fixed-chunk
-                // parallel evaluation via `try_run_in_pool`, exact serial fallback on `None`.
+                let from_raw = $from_raw;
                 #[cfg(not(target_arch = "wasm32"))]
-                if !is_stateful && threads > 1 && !matches!(bound, BoundNumExpr::Const(_)) {
-                    use rayon::prelude::*;
-                    let chunk = crate::parallel::CHUNK_SIZE;
-                    let threshold = crate::parallel::PARALLEL_EXPR_THRESHOLD;
-                    let prep_ref = prep.as_ref().expect("pure expr prepares cols");
-                    let from_raw = $from_raw;
-                    let par_res: Option<(Vec<$packed>, usize)> = match selection {
-                        RowSelection::All(_) if n_obs >= threshold => {
-                            crate::parallel::try_run_in_pool(threads, || {
-                                let vec: Vec<$packed> = (0..n_obs)
-                                    .into_par_iter()
-                                    .with_min_len(chunk)
-                                    .map(|row| {
-                                        from_raw(
-                                            bound
-                                                .eval_pure_packed_prepared(prep_ref, &ctx, row)
-                                                .raw(),
-                                        )
-                                    })
-                                    .collect();
-                                let non_missing: usize = vec
-                                    .par_chunks(chunk)
-                                    .map(|c| c.iter().filter(|x| !x.is_missing()).count())
-                                    .sum();
-                                (vec, non_missing)
-                            })
-                        }
-                        RowSelection::Range(lo, hi) if hi.saturating_sub(*lo) >= threshold => {
-                            let lo = *lo;
-                            let hi = *hi;
-                            crate::parallel::try_run_in_pool(threads, || {
-                                let mut vec = vec![<$packed>::MISSING_DOT; n_obs];
-                                let non_missing: usize = vec[lo..hi]
-                                    .par_chunks_mut(chunk)
-                                    .enumerate()
-                                    .map(|(ci, slice)| {
-                                        let base = lo + ci * chunk;
-                                        let mut nm = 0usize;
-                                        let mut buf = [0.0f64; FLAT_BLOCK_LEN];
-                                        let mut off = 0usize;
-                                        while off < slice.len() {
-                                            let len = (slice.len() - off).min(FLAT_BLOCK_LEN);
-                                            bound.eval_block_packed_prepared(
-                                                prep_ref,
-                                                &ctx,
-                                                base + off,
-                                                &mut buf[..len],
-                                            );
-                                            for (slot, &raw) in
-                                                slice[off..off + len].iter_mut().zip(&buf[..len])
-                                            {
-                                                let cell = from_raw(raw);
-                                                if !cell.is_missing() {
-                                                    nm += 1;
-                                                }
-                                                *slot = cell;
-                                            }
-                                            off += len;
-                                        }
-                                        nm
-                                    })
-                                    .sum();
-                                (vec, non_missing)
-                            })
-                        }
-                        RowSelection::Mask(mask) if n_obs >= threshold => {
-                            crate::parallel::try_run_in_pool(threads, || {
-                                let vec: Vec<$packed> = mask
-                                    .par_iter()
-                                    .enumerate()
-                                    .with_min_len(chunk)
-                                    .map(|(row, &on)| {
-                                        if on {
-                                            from_raw(
-                                                bound
-                                                    .eval_pure_packed_prepared(prep_ref, &ctx, row)
-                                                    .raw(),
-                                            )
-                                        } else {
-                                            <$packed>::MISSING_DOT
-                                        }
-                                    })
-                                    .collect();
-                                let non_missing: usize = vec
-                                    .par_chunks(chunk)
-                                    .map(|c| c.iter().filter(|x| !x.is_missing()).count())
-                                    .sum();
-                                (vec, non_missing)
-                            })
-                        }
-                        _ => None,
-                    };
-                    if let Some((vec, non_missing)) = par_res {
-                        let missing_count = n_obs - non_missing;
-                        return (
-                            ColumnData::$variant(PackedCol::from_vec_with_hint(
-                                vec,
-                                Some(missing_count > 0),
-                            )),
-                            missing_count,
-                        );
-                    }
+                if let Some(rows) = selection.dense()
+                    && let Some(prep) = &prep
+                    && !matches!(bound, BoundNumExpr::Const(_))
+                    && let Some((vec, non_missing)) = bound.collect_in_parallel(
+                        threads,
+                        prep,
+                        &ctx,
+                        n_obs,
+                        rows,
+                        <$packed>::MISSING_DOT,
+                        &from_raw,
+                        |cell| !cell.is_missing(),
+                    )
+                {
+                    let missing_count = n_obs - non_missing;
+                    let hint = Some(missing_count > 0);
+                    let col = PackedCol::from_vec_with_hint(vec, hint);
+                    return (ColumnData::$variant(col), missing_count);
                 }
 
                 if let (BoundNumExpr::Const(c), RowSelection::All(_)) = (bound, selection) {
@@ -730,7 +624,6 @@ fn generate_numeric_column(
                     );
                 }
 
-                let from_raw = $from_raw;
                 // Zero-upfront-memset pure `All` fast path via 64-row block evaluation.
                 if !has_rng
                     && sum_slots == 0
@@ -792,7 +685,7 @@ fn generate_numeric_column(
                         let mut last_group: Option<usize> = None;
                         let mut buf = [0.0f64; FLAT_BLOCK_LEN];
                         for_each_selection_chunk(selection, |chunk| match chunk {
-                            SelectionChunk::Contig(start, len) => {
+                            RowBlock::Contig(start, len) => {
                                 inner.eval_block_packed_prepared(
                                     &inner_prep,
                                     &ctx,
@@ -820,7 +713,7 @@ fn generate_numeric_column(
                                     vec[row] = cell;
                                 }
                             }
-                            SelectionChunk::Rows(rows) => {
+                            RowBlock::Rows(rows) => {
                                 let len = rows.len();
                                 inner.eval_rows_packed_prepared(
                                     &inner_prep,
@@ -856,7 +749,7 @@ fn generate_numeric_column(
                         let sum_prep = bound.prepare_cols(&ctx);
                         let mut buf = [0.0f64; FLAT_BLOCK_LEN];
                         for_each_selection_chunk(selection, |chunk| match chunk {
-                            SelectionChunk::Contig(start, len) => {
+                            RowBlock::Contig(start, len) => {
                                 bound.eval_block_packed_with_sums(
                                     &sum_prep,
                                     &ctx,
@@ -874,7 +767,7 @@ fn generate_numeric_column(
                                     *slot = cell;
                                 }
                             }
-                            SelectionChunk::Rows(rows) => {
+                            RowBlock::Rows(rows) => {
                                 let len = rows.len();
                                 bound.eval_rows_packed_with_sums(
                                     &sum_prep,
@@ -915,7 +808,7 @@ fn generate_numeric_column(
                         let drawn = DrawnExpr::new(bound);
                         let mut buf = [0.0f64; FLAT_BLOCK_LEN];
                         for_each_selection_chunk(selection, |chunk| {
-                            let rows = chunk.rows();
+                            let rows = chunk.places();
                             let len = chunk.len();
                             drawn.fill(&ctx, rng, rows, &mut buf[..len]);
                             for (i, &raw) in buf[..len].iter().enumerate() {
@@ -931,7 +824,7 @@ fn generate_numeric_column(
                         let prep_ref = prep.as_ref().expect("pure expr prepares cols");
                         let mut buf = [0.0f64; FLAT_BLOCK_LEN];
                         for_each_selection_chunk(selection, |chunk| match chunk {
-                            SelectionChunk::Contig(start, len) => {
+                            RowBlock::Contig(start, len) => {
                                 bound.eval_block_packed_prepared(
                                     prep_ref,
                                     &ctx,
@@ -948,7 +841,7 @@ fn generate_numeric_column(
                                     *slot = cell;
                                 }
                             }
-                            SelectionChunk::Rows(rows) => {
+                            RowBlock::Rows(rows) => {
                                 let len = rows.len();
                                 bound.eval_rows_packed_prepared(
                                     prep_ref,
@@ -1059,7 +952,7 @@ fn expr_may_reference_col(expr: &Expr, ds: &StataDataset, target_idx: usize) -> 
 /// Apply one coerced numeric value into `col[row]`, auto-promoting `Byte`/`Int`/`Long` in exact
 /// Stata sequential order, and updating `(changes, to_missing)`.
 #[inline]
-fn replace_numeric_cell_in_place(
+pub(super) fn replace_numeric_cell_in_place(
     col: &mut ColumnData,
     row: usize,
     val: StataNum,
@@ -1230,28 +1123,61 @@ pub fn exec_replace(session: &mut StataSession, rest: &str) -> Result<(), Sessio
             && (expr_has_ts_term(&ast) || if_ast.as_ref().is_some_and(expr_has_ts_term))
     };
 
+    // Only an integer type changes for a number that does not fit.
+    let integer_stays = nopromote
+        && matches!(
+            session.dataset().variables()[target_idx].storage_type(),
+            StataStorageType::Byte | StataStorageType::Int | StataStorageType::Long
+        );
+
     // Fast path (`OPT-10`): bulk in-place numeric `replace` via `BoundNumExpr` +
     // `RowSelection` (including O(1) lazy equality index on `if key == const`, zero-alloc
     // `replace u = uniform()`, sequential running `sum()`, and self-subscripting sequential
     // `replace x = x[_n-1]` while keeping parallel replace strictly guarded by `has_subscript_on`).
-    if !nopromote
-        && !target_is_string
+    if !target_is_string
         && !target_orders_ts_terms
         && let Some((bound_rhs, rhs_sum_slots)) =
             BoundNumExpr::compile_with_running_sum(&ast, session, None, true)
+        && (!integer_stays
+            || (!bound_rhs.has_rng()
+                && rhs_sum_slots == 0
+                && !bound_rhs.has_subscript_on(target_idx)))
     {
         let rhs_has_rng = bound_rhs.has_rng();
         let compiled_if = match &if_ast {
             None => Some(None),
             Some(cond) => BoundNumExpr::compile(cond, session, None, true).map(Some),
         };
-        if let Some(opt_bound_if) = compiled_if {
+        let if_reads_changed_rows = compiled_if.as_ref().is_some_and(|cond| {
+            (cond.as_ref()).is_some_and(|cond| cond.has_subscript_on(target_idx))
+        });
+        if let Some(opt_bound_if) = compiled_if
+            && !(integer_stays && if_reads_changed_rows)
+        {
             let if_refs_target = opt_bound_if
                 .as_ref()
                 .is_some_and(|b| b.references_col(target_idx));
             let if_draws = opt_bound_if.as_ref().is_some_and(BoundNumExpr::has_rng);
+            // Several threads find the rows first. That is possible because the condition reads
+            // the old value of its own row.
+            #[cfg(not(target_arch = "wasm32"))]
+            let one_pass = session.processors() <= 1
+                || session.dataset().n_obs() < crate::parallel::PARALLEL_EXPR_THRESHOLD;
+            #[cfg(target_arch = "wasm32")]
+            let one_pass = true;
+            // A pass of its own for the condition would cost more than all the rest.
+            let one_pass = one_pass
+                || (bound_rhs.references_col(target_idx)
+                    && bound_rhs.is_light()
+                    && opt_bound_if.as_ref().is_some_and(BoundNumExpr::is_light)
+                    && matches!(
+                        session.dataset().variables()[target_idx].storage_type(),
+                        StataStorageType::Float | StataStorageType::Double
+                    ));
             // When both draw random numbers, they take turns in every row.
-            let row_by_row = if_refs_target || (if_draws && rhs_has_rng);
+            let row_by_row = if_reads_changed_rows
+                || (if_refs_target && one_pass && !integer_stays)
+                || (if_draws && rhs_has_rng);
             if !row_by_row {
                 let selection =
                     eval_row_selection_from_ast(session, if_ast.as_ref(), in_range.as_ref())?;
@@ -1261,6 +1187,7 @@ pub fn exec_replace(session: &mut StataSession, rest: &str) -> Result<(), Sessio
                     &bound_rhs,
                     rhs_sum_slots,
                     &selection,
+                    !integer_stays,
                 );
                 return Ok(());
             }
@@ -1311,7 +1238,7 @@ pub fn exec_replace(session: &mut StataSession, rest: &str) -> Result<(), Sessio
                                         let if_prep = bound_if.prepare_cols(&ctx);
                                         let mut n_act = 0usize;
                                         match chunk {
-                                            SelectionChunk::Contig(start, len) => {
+                                            RowBlock::Contig(start, len) => {
                                                 bound_if.eval_block_packed_prepared(
                                                     &if_prep,
                                                     &ctx,
@@ -1325,7 +1252,7 @@ pub fn exec_replace(session: &mut StataSession, rest: &str) -> Result<(), Sessio
                                                     }
                                                 }
                                             }
-                                            SelectionChunk::Rows(rows) => {
+                                            RowBlock::Rows(rows) => {
                                                 let len = rows.len();
                                                 bound_if.eval_rows_packed_prepared(
                                                     &if_prep,
@@ -1870,6 +1797,9 @@ pub fn exec_drop(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
     }
 
     let vars = resolve_varlist(session.dataset(), &prefix, false)?;
+    if vars.len() == session.dataset().n_vars() {
+        session.keep_saved_columns();
+    }
     session.dataset_mut().remove_variables(&vars)?;
     Ok(())
 }
@@ -2862,49 +2792,19 @@ pub(crate) fn exec_replace_bound_selection(
     bound_rhs: &BoundNumExpr,
     selection: &crate::commands::RowSelection,
 ) {
-    exec_replace_bound_selection_with_sums(session, target_idx, bound_rhs, 0, selection);
-}
-
-#[inline]
-fn eval_selection_chunk(
-    bound: &BoundNumExpr,
-    prep: &crate::runtime::expr::PreparedCols<'_>,
-    ctx: &BoundEvalCtx<'_>,
-    sums: Option<&mut [crate::runtime::expr::RunningSumState]>,
-    chunk: &SelectionChunk<'_>,
-    buf: &mut [f64; FLAT_BLOCK_LEN],
-) -> usize {
-    match *chunk {
-        SelectionChunk::Contig(start, len) => {
-            if let Some(s) = sums {
-                bound.eval_block_packed_with_sums(prep, ctx, Some(s), start, &mut buf[..len]);
-            } else {
-                bound.eval_block_packed_prepared(prep, ctx, start, &mut buf[..len]);
-            }
-            len
-        }
-        SelectionChunk::Rows(rows) => {
-            let len = rows.len();
-            if let Some(s) = sums {
-                bound.eval_rows_packed_with_sums(prep, ctx, Some(s), rows, &mut buf[..len]);
-            } else {
-                bound.eval_rows_packed_prepared(prep, ctx, rows, &mut buf[..len]);
-            }
-            len
-        }
-    }
+    exec_replace_bound_selection_with_sums(session, target_idx, bound_rhs, 0, selection, true);
 }
 
 #[inline]
 fn apply_packed_double_chunk(
     slice: &mut [crate::dataset::PackedDouble],
-    chunk: &SelectionChunk<'_>,
+    chunk: &RowBlock<'_>,
     buf: &[f64],
     changes: &mut usize,
     to_missing: &mut usize,
 ) {
     match *chunk {
-        SelectionChunk::Contig(start, len) => {
+        RowBlock::Contig(start, len) => {
             for (slot, &raw) in slice[start..start + len].iter_mut().zip(&buf[..len]) {
                 let cell = crate::dataset::PackedDouble::from_raw(raw);
                 let old = *slot;
@@ -2917,7 +2817,7 @@ fn apply_packed_double_chunk(
                 }
             }
         }
-        SelectionChunk::Rows(rows) => {
+        RowBlock::Rows(rows) => {
             for (&row, &raw) in rows.iter().zip(&buf[..rows.len()]) {
                 let cell = crate::dataset::PackedDouble::from_raw(raw);
                 let old = slice[row];
@@ -2936,13 +2836,13 @@ fn apply_packed_double_chunk(
 #[inline]
 fn apply_packed_float_chunk(
     slice: &mut [crate::dataset::PackedFloat],
-    chunk: &SelectionChunk<'_>,
+    chunk: &RowBlock<'_>,
     buf: &[f64],
     changes: &mut usize,
     to_missing: &mut usize,
 ) {
     match *chunk {
-        SelectionChunk::Contig(start, len) => {
+        RowBlock::Contig(start, len) => {
             for (slot, &raw) in slice[start..start + len].iter_mut().zip(&buf[..len]) {
                 let cell = crate::dataset::PackedDouble::from_raw(raw)
                     .to_stata_num()
@@ -2957,7 +2857,7 @@ fn apply_packed_float_chunk(
                 }
             }
         }
-        SelectionChunk::Rows(rows) => {
+        RowBlock::Rows(rows) => {
             for (&row, &raw) in rows.iter().zip(&buf[..rows.len()]) {
                 let cell = crate::dataset::PackedDouble::from_raw(raw)
                     .to_stata_num()
@@ -2981,11 +2881,13 @@ fn exec_replace_bound_selection_with_sums(
     bound_rhs: &BoundNumExpr,
     rhs_sum_slots: usize,
     selection: &crate::commands::RowSelection,
+    promote: bool,
 ) {
     let rhs_has_rng = bound_rhs.has_rng();
-    #[cfg(not(target_arch = "wasm32"))]
-    let rhs_is_stateful = rhs_has_rng || rhs_sum_slots > 0;
-    #[cfg(not(target_arch = "wasm32"))]
+    // Each new value depends on the old values of its own row only.
+    let rows_are_independent =
+        !rhs_has_rng && rhs_sum_slots == 0 && !bound_rhs.has_subscript_on(target_idx);
+    debug_assert!(promote || rows_are_independent);
     let threads = session.processors();
     let (changes, to_missing) = if selection.is_empty() {
         (0, 0)
@@ -2995,24 +2897,22 @@ fn exec_replace_bound_selection_with_sums(
             let (changes, to_missing) = ds.with_column_mut_and_refs(
                 target_idx,
                 |left, target_col, right, active_sample| {
-                    #[cfg(not(target_arch = "wasm32"))]
-                    if !rhs_is_stateful
-                        && threads > 1
-                        && !bound_rhs.has_subscript_on(target_idx)
-                        && let Some(counts) = try_replace_bound_parallel(
+                    if rows_are_independent {
+                        let beside = Beside {
                             left,
                             target_idx,
-                            target_col,
                             right,
                             n_obs,
                             by_ctx,
-                            active_sample,
-                            bound_rhs,
-                            selection,
+                            e_sample: active_sample,
+                        };
+                        let replacement = Replacement {
+                            beside,
+                            expr: bound_rhs,
+                            promote,
                             threads,
-                        )
-                    {
-                        return counts;
+                        };
+                        return replacement.run(target_col, selection);
                     }
 
                     let mut changes = 0usize;
@@ -3046,36 +2946,6 @@ fn exec_replace_bound_selection_with_sums(
                                 }
                             });
                         }
-                        (BoundNumExpr::Const(c), ColumnData::Float(v)) => {
-                            let cell = c.to_packed_float();
-                            let new_miss = cell.is_missing();
-                            let slice = v.as_mut_slice();
-                            selection.for_each_row(|row| {
-                                let old = slice[row];
-                                slice[row] = cell;
-                                if cell != old {
-                                    changes += 1;
-                                    if new_miss {
-                                        to_missing += 1;
-                                    }
-                                }
-                            });
-                        }
-                        (BoundNumExpr::Const(c), ColumnData::Double(v)) => {
-                            let cell = c.to_packed_double();
-                            let new_miss = cell.is_missing();
-                            let slice = v.as_mut_slice();
-                            selection.for_each_row(|row| {
-                                let old = slice[row];
-                                slice[row] = cell;
-                                if cell != old {
-                                    changes += 1;
-                                    if new_miss {
-                                        to_missing += 1;
-                                    }
-                                }
-                            });
-                        }
                         (_, ColumnData::Double(v))
                             if !rhs_has_rng && !bound_rhs.references_col(target_idx) =>
                         {
@@ -3097,14 +2967,13 @@ fn exec_replace_bound_selection_with_sums(
                                 rhs_sum_slots
                             ];
                             for_each_selection_chunk(selection, |chunk| {
-                                let sums = (rhs_sum_slots > 0).then_some(rhs_sums.as_mut_slice());
-                                let len = eval_selection_chunk(
-                                    bound_rhs, &prep, &ctx, sums, &chunk, &mut buf,
-                                );
+                                let sums = Some(rhs_sums.as_mut_slice());
+                                let values =
+                                    bound_rhs.eval_row_block(&prep, &ctx, sums, &chunk, &mut buf);
                                 apply_packed_double_chunk(
                                     slice,
                                     &chunk,
-                                    &buf[..len],
+                                    values,
                                     &mut changes,
                                     &mut to_missing,
                                 );
@@ -3131,14 +3000,13 @@ fn exec_replace_bound_selection_with_sums(
                                 rhs_sum_slots
                             ];
                             for_each_selection_chunk(selection, |chunk| {
-                                let sums = (rhs_sum_slots > 0).then_some(rhs_sums.as_mut_slice());
-                                let len = eval_selection_chunk(
-                                    bound_rhs, &prep, &ctx, sums, &chunk, &mut buf,
-                                );
+                                let sums = Some(rhs_sums.as_mut_slice());
+                                let values =
+                                    bound_rhs.eval_row_block(&prep, &ctx, sums, &chunk, &mut buf);
                                 apply_packed_float_chunk(
                                     slice,
                                     &chunk,
-                                    &buf[..len],
+                                    values,
                                     &mut changes,
                                     &mut to_missing,
                                 );
@@ -3153,7 +3021,7 @@ fn exec_replace_bound_selection_with_sums(
                                 rhs_sum_slots
                             ];
                             for_each_selection_chunk(selection, |chunk| {
-                                let len = {
+                                let values = {
                                     let ctx = BoundEvalCtx {
                                         cols: ColumnView::Split {
                                             left,
@@ -3166,11 +3034,8 @@ fn exec_replace_bound_selection_with_sums(
                                         e_sample: active_sample,
                                     };
                                     let prep = bound_rhs.prepare_cols(&ctx);
-                                    let sums =
-                                        (rhs_sum_slots > 0).then_some(rhs_sums.as_mut_slice());
-                                    eval_selection_chunk(
-                                        bound_rhs, &prep, &ctx, sums, &chunk, &mut buf,
-                                    )
+                                    let sums = Some(rhs_sums.as_mut_slice());
+                                    bound_rhs.eval_row_block(&prep, &ctx, sums, &chunk, &mut buf)
                                 };
                                 let ColumnData::Double(v) = &mut *target_col else {
                                     unreachable!();
@@ -3178,7 +3043,7 @@ fn exec_replace_bound_selection_with_sums(
                                 apply_packed_double_chunk(
                                     v.as_mut_slice(),
                                     &chunk,
-                                    &buf[..len],
+                                    values,
                                     &mut changes,
                                     &mut to_missing,
                                 );
@@ -3193,7 +3058,7 @@ fn exec_replace_bound_selection_with_sums(
                                 rhs_sum_slots
                             ];
                             for_each_selection_chunk(selection, |chunk| {
-                                let len = {
+                                let values = {
                                     let ctx = BoundEvalCtx {
                                         cols: ColumnView::Split {
                                             left,
@@ -3206,11 +3071,8 @@ fn exec_replace_bound_selection_with_sums(
                                         e_sample: active_sample,
                                     };
                                     let prep = bound_rhs.prepare_cols(&ctx);
-                                    let sums =
-                                        (rhs_sum_slots > 0).then_some(rhs_sums.as_mut_slice());
-                                    eval_selection_chunk(
-                                        bound_rhs, &prep, &ctx, sums, &chunk, &mut buf,
-                                    )
+                                    let sums = Some(rhs_sums.as_mut_slice());
+                                    bound_rhs.eval_row_block(&prep, &ctx, sums, &chunk, &mut buf)
                                 };
                                 let ColumnData::Float(v) = &mut *target_col else {
                                     unreachable!();
@@ -3218,7 +3080,7 @@ fn exec_replace_bound_selection_with_sums(
                                 apply_packed_float_chunk(
                                     v.as_mut_slice(),
                                     &chunk,
-                                    &buf[..len],
+                                    values,
                                     &mut changes,
                                     &mut to_missing,
                                 );
@@ -3305,7 +3167,7 @@ fn exec_replace_bound_selection_with_sums(
                                     by_ctx,
                                     e_sample: active_sample,
                                 };
-                                drawn.fill(&ctx, rng, chunk.rows(), buf);
+                                drawn.fill(&ctx, rng, chunk.places(), buf);
                                 let counts = (&mut changes, &mut to_missing);
                                 match &mut *target_col {
                                     ColumnData::Double(v) => apply_packed_double_chunk(
@@ -3375,379 +3237,6 @@ fn exec_replace_bound_selection_with_sums(
         })
     };
     emit_replace_summary(session, changes, to_missing);
-}
-
-#[cfg(not(target_arch = "wasm32"))]
-#[allow(clippy::too_many_arguments)]
-fn try_replace_bound_parallel(
-    left: &[StataVariable],
-    target_idx: usize,
-    target_col: &mut ColumnData,
-    right: &[StataVariable],
-    n_obs: usize,
-    by_ctx: Option<&crate::runtime::expr::ByGroupContext>,
-    active_sample: Option<&[bool]>,
-    bound_rhs: &BoundNumExpr,
-    selection: &RowSelection,
-    threads: usize,
-) -> Option<(usize, usize)> {
-    use rayon::prelude::*;
-    use std::sync::atomic::{AtomicBool, Ordering as AtomicOrdering};
-
-    let chunk = crate::parallel::CHUNK_SIZE;
-    let threshold = crate::parallel::PARALLEL_EXPR_THRESHOLD;
-
-    // Only parallelize dense selections (`All`, `Range`, `Mask`) large enough to amortize dispatch.
-    let active_span = match selection {
-        RowSelection::All(_) => n_obs,
-        RowSelection::Range(lo, hi) => hi.saturating_sub(*lo),
-        RowSelection::Mask(_) => n_obs,
-        RowSelection::Vec(_) | RowSelection::Indexed(_) => return None,
-    };
-    if active_span < threshold {
-        return None;
-    }
-
-    let refs_target = bound_rhs.references_col(target_idx);
-
-    macro_rules! replace_float_or_double {
-        ($variant:ident, $packed:ty, $conv:ident) => {{
-            if !refs_target {
-                let ctx = BoundEvalCtx {
-                    cols: ColumnView::SplitOmitted {
-                        left,
-                        target_idx,
-                        right,
-                    },
-                    n_obs,
-                    by_ctx,
-                    e_sample: active_sample,
-                };
-                let slice: &mut [$packed] = match target_col {
-                    ColumnData::$variant(v) => v.as_mut_slice(),
-                    _ => unreachable!(),
-                };
-                return crate::parallel::try_run_in_pool(threads, || match selection {
-                    RowSelection::All(_) => slice
-                        .par_chunks_mut(chunk)
-                        .enumerate()
-                        .map(|(ci, ch)| {
-                            let base = ci * chunk;
-                            let mut changes = 0usize;
-                            let mut to_missing = 0usize;
-                            for (i, slot) in ch.iter_mut().enumerate() {
-                                let old = *slot;
-                                let cell = bound_rhs.eval_pure(&ctx, base + i).$conv();
-                                *slot = cell;
-                                if cell != old {
-                                    changes += 1;
-                                    if cell.is_missing() {
-                                        to_missing += 1;
-                                    }
-                                }
-                            }
-                            (changes, to_missing)
-                        })
-                        .reduce(|| (0, 0), |a, b| (a.0 + b.0, a.1 + b.1)),
-                    RowSelection::Range(lo, hi) => slice[*lo..*hi]
-                        .par_chunks_mut(chunk)
-                        .enumerate()
-                        .map(|(ci, ch)| {
-                            let base = *lo + ci * chunk;
-                            let mut changes = 0usize;
-                            let mut to_missing = 0usize;
-                            for (i, slot) in ch.iter_mut().enumerate() {
-                                let old = *slot;
-                                let cell = bound_rhs.eval_pure(&ctx, base + i).$conv();
-                                *slot = cell;
-                                if cell != old {
-                                    changes += 1;
-                                    if cell.is_missing() {
-                                        to_missing += 1;
-                                    }
-                                }
-                            }
-                            (changes, to_missing)
-                        })
-                        .reduce(|| (0, 0), |a, b| (a.0 + b.0, a.1 + b.1)),
-                    RowSelection::Mask(mask) => slice
-                        .par_chunks_mut(chunk)
-                        .zip(mask.par_chunks(chunk))
-                        .enumerate()
-                        .map(|(ci, (ch, mch))| {
-                            let base = ci * chunk;
-                            let mut changes = 0usize;
-                            let mut to_missing = 0usize;
-                            for (i, (slot, &on)) in ch.iter_mut().zip(mch).enumerate() {
-                                if !on {
-                                    continue;
-                                }
-                                let old = *slot;
-                                let cell = bound_rhs.eval_pure(&ctx, base + i).$conv();
-                                *slot = cell;
-                                if cell != old {
-                                    changes += 1;
-                                    if cell.is_missing() {
-                                        to_missing += 1;
-                                    }
-                                }
-                            }
-                            (changes, to_missing)
-                        })
-                        .reduce(|| (0, 0), |a, b| (a.0 + b.0, a.1 + b.1)),
-                    _ => unreachable!(),
-                });
-            }
-
-            // `bound_rhs` reads `Col(target_idx)` at the current row (no subscript): read
-            // `&target_col` immutably while building the replacement buffer in parallel.
-            let old_slice: &[$packed] = match &*target_col {
-                ColumnData::$variant(v) => v.as_slice(),
-                _ => unreachable!(),
-            };
-            let ctx = BoundEvalCtx {
-                cols: ColumnView::Split {
-                    left,
-                    target_idx,
-                    target: target_col,
-                    right,
-                },
-                n_obs,
-                by_ctx,
-                e_sample: active_sample,
-            };
-            let (next_vec, counts): (Vec<$packed>, (usize, usize)) =
-                crate::parallel::try_run_in_pool(threads, || {
-                    let mut next = old_slice.to_vec();
-                    let counts = match selection {
-                        RowSelection::All(_) => next
-                            .par_chunks_mut(chunk)
-                            .enumerate()
-                            .map(|(ci, ch)| {
-                                let base = ci * chunk;
-                                let mut changes = 0usize;
-                                let mut to_missing = 0usize;
-                                for (i, slot) in ch.iter_mut().enumerate() {
-                                    let old = *slot;
-                                    let cell = bound_rhs.eval_pure(&ctx, base + i).$conv();
-                                    *slot = cell;
-                                    if cell != old {
-                                        changes += 1;
-                                        if cell.is_missing() {
-                                            to_missing += 1;
-                                        }
-                                    }
-                                }
-                                (changes, to_missing)
-                            })
-                            .reduce(|| (0, 0), |a, b| (a.0 + b.0, a.1 + b.1)),
-                        RowSelection::Range(lo, hi) => next[*lo..*hi]
-                            .par_chunks_mut(chunk)
-                            .enumerate()
-                            .map(|(ci, ch)| {
-                                let base = *lo + ci * chunk;
-                                let mut changes = 0usize;
-                                let mut to_missing = 0usize;
-                                for (i, slot) in ch.iter_mut().enumerate() {
-                                    let old = *slot;
-                                    let cell = bound_rhs.eval_pure(&ctx, base + i).$conv();
-                                    *slot = cell;
-                                    if cell != old {
-                                        changes += 1;
-                                        if cell.is_missing() {
-                                            to_missing += 1;
-                                        }
-                                    }
-                                }
-                                (changes, to_missing)
-                            })
-                            .reduce(|| (0, 0), |a, b| (a.0 + b.0, a.1 + b.1)),
-                        RowSelection::Mask(mask) => next
-                            .par_chunks_mut(chunk)
-                            .zip(mask.par_chunks(chunk))
-                            .enumerate()
-                            .map(|(ci, (ch, mch))| {
-                                let base = ci * chunk;
-                                let mut changes = 0usize;
-                                let mut to_missing = 0usize;
-                                for (i, (slot, &on)) in ch.iter_mut().zip(mch).enumerate() {
-                                    if !on {
-                                        continue;
-                                    }
-                                    let old = *slot;
-                                    let cell = bound_rhs.eval_pure(&ctx, base + i).$conv();
-                                    *slot = cell;
-                                    if cell != old {
-                                        changes += 1;
-                                        if cell.is_missing() {
-                                            to_missing += 1;
-                                        }
-                                    }
-                                }
-                                (changes, to_missing)
-                            })
-                            .reduce(|| (0, 0), |a, b| (a.0 + b.0, a.1 + b.1)),
-                        _ => unreachable!(),
-                    };
-                    (next, counts)
-                })?;
-            *target_col = ColumnData::$variant(PackedCol::from(next_vec));
-            return Some(counts);
-        }};
-    }
-
-    macro_rules! replace_integer_tentative {
-        ($variant:ident, $storage_ty:expr, $packed:ty, $conv:ident) => {{
-            let old_slice: &[$packed] = match &*target_col {
-                ColumnData::$variant(v) => v.as_slice(),
-                _ => unreachable!(),
-            };
-            let ctx = BoundEvalCtx {
-                cols: ColumnView::Split {
-                    left,
-                    target_idx,
-                    target: target_col,
-                    right,
-                },
-                n_obs,
-                by_ctx,
-                e_sample: active_sample,
-            };
-            let needs_promotion = AtomicBool::new(false);
-            let res: Option<(Vec<$packed>, (usize, usize))> =
-                crate::parallel::try_run_in_pool(threads, || {
-                    let mut next = old_slice.to_vec();
-                    let eval_row = |slot: &mut $packed, row: usize| -> (usize, usize) {
-                        let val = bound_rhs.eval_pure(&ctx, row);
-                        if let StataNum::Finite(x) = val
-                            && required_numeric_type_for_int_promotion($storage_ty, x).is_some()
-                        {
-                            needs_promotion.store(true, AtomicOrdering::Relaxed);
-                            return (0, 0);
-                        }
-                        let old = *slot;
-                        let cell = val.$conv();
-                        *slot = cell;
-                        if cell != old {
-                            (1, usize::from(cell.is_missing()))
-                        } else {
-                            (0, 0)
-                        }
-                    };
-                    let counts = match selection {
-                        RowSelection::All(_) => next
-                            .par_chunks_mut(chunk)
-                            .enumerate()
-                            .map(|(ci, ch)| {
-                                if needs_promotion.load(AtomicOrdering::Relaxed) {
-                                    return (0, 0);
-                                }
-                                let base = ci * chunk;
-                                let mut changes = 0usize;
-                                let mut to_missing = 0usize;
-                                for (i, slot) in ch.iter_mut().enumerate() {
-                                    if needs_promotion.load(AtomicOrdering::Relaxed) {
-                                        break;
-                                    }
-                                    let (c, m) = eval_row(slot, base + i);
-                                    changes += c;
-                                    to_missing += m;
-                                }
-                                (changes, to_missing)
-                            })
-                            .reduce(|| (0, 0), |a, b| (a.0 + b.0, a.1 + b.1)),
-                        RowSelection::Range(lo, hi) => next[*lo..*hi]
-                            .par_chunks_mut(chunk)
-                            .enumerate()
-                            .map(|(ci, ch)| {
-                                if needs_promotion.load(AtomicOrdering::Relaxed) {
-                                    return (0, 0);
-                                }
-                                let base = *lo + ci * chunk;
-                                let mut changes = 0usize;
-                                let mut to_missing = 0usize;
-                                for (i, slot) in ch.iter_mut().enumerate() {
-                                    if needs_promotion.load(AtomicOrdering::Relaxed) {
-                                        break;
-                                    }
-                                    let (c, m) = eval_row(slot, base + i);
-                                    changes += c;
-                                    to_missing += m;
-                                }
-                                (changes, to_missing)
-                            })
-                            .reduce(|| (0, 0), |a, b| (a.0 + b.0, a.1 + b.1)),
-                        RowSelection::Mask(mask) => next
-                            .par_chunks_mut(chunk)
-                            .zip(mask.par_chunks(chunk))
-                            .enumerate()
-                            .map(|(ci, (ch, mch))| {
-                                if needs_promotion.load(AtomicOrdering::Relaxed) {
-                                    return (0, 0);
-                                }
-                                let base = ci * chunk;
-                                let mut changes = 0usize;
-                                let mut to_missing = 0usize;
-                                for (i, (slot, &on)) in ch.iter_mut().zip(mch).enumerate() {
-                                    if !on {
-                                        continue;
-                                    }
-                                    if needs_promotion.load(AtomicOrdering::Relaxed) {
-                                        break;
-                                    }
-                                    let (c, m) = eval_row(slot, base + i);
-                                    changes += c;
-                                    to_missing += m;
-                                }
-                                (changes, to_missing)
-                            })
-                            .reduce(|| (0, 0), |a, b| (a.0 + b.0, a.1 + b.1)),
-                        _ => unreachable!(),
-                    };
-                    (next, counts)
-                });
-            if needs_promotion.load(AtomicOrdering::Relaxed) {
-                return None;
-            }
-            let (next_vec, counts) = res?;
-            *target_col = ColumnData::$variant(PackedCol::from(next_vec));
-            return Some(counts);
-        }};
-    }
-
-    match target_col {
-        ColumnData::Float(_) => {
-            replace_float_or_double!(Float, crate::dataset::PackedFloat, to_packed_float);
-        }
-        ColumnData::Double(_) => {
-            replace_float_or_double!(Double, crate::dataset::PackedDouble, to_packed_double);
-        }
-        ColumnData::Byte(_) => {
-            replace_integer_tentative!(
-                Byte,
-                StataStorageType::Byte,
-                crate::dataset::PackedByte,
-                to_packed_byte
-            );
-        }
-        ColumnData::Int(_) => {
-            replace_integer_tentative!(
-                Int,
-                StataStorageType::Int,
-                crate::dataset::PackedInt,
-                to_packed_int
-            );
-        }
-        ColumnData::Long(_) => {
-            replace_integer_tentative!(
-                Long,
-                StataStorageType::Long,
-                crate::dataset::PackedLong,
-                to_packed_long
-            );
-        }
-        ColumnData::Str(_) | ColumnData::StrL(_) => None,
-    }
 }
 
 /// The options of `assert`.
@@ -3904,8 +3393,8 @@ fn count_contradictions(
         let mut buf = [0.0f64; FLAT_BLOCK_LEN];
         for_each_selection_chunk(selection, |chunk| {
             if !(stop_at_first && contradictions > 0) {
-                let len = eval_selection_chunk(&bound, &prep, &ctx, None, &chunk, &mut buf);
-                contradictions += buf[..len].iter().filter(|&&value| value == 0.0).count();
+                let values = bound.eval_row_block(&prep, &ctx, None, &chunk, &mut buf);
+                contradictions += values.iter().filter(|&&value| value == 0.0).count();
             }
         });
         return Ok(contradictions);

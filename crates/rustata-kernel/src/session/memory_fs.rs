@@ -57,7 +57,8 @@ pub struct WorkspaceDelta {
 #[derive(Debug, Default)]
 struct MemoryFsInner {
     dirs: BTreeSet<PathBuf>,
-    files: BTreeMap<PathBuf, Vec<u8>>,
+    /// Contents are never changed while something else refers to them (see [`MemoryFs::contents`]).
+    files: BTreeMap<PathBuf, Arc<Vec<u8>>>,
     /// Monotonic counter incremented on every file mutation beneath `/workspace`.
     revision: u64,
     /// Last mutation revision for each live file beneath `/workspace`.
@@ -214,6 +215,12 @@ impl MemoryFs {
 
     /// Read the full byte contents of a file.
     pub fn read_bytes(&self, path: &Path) -> io::Result<Vec<u8>> {
+        self.contents(path).map(|bytes| bytes.as_ref().clone())
+    }
+
+    /// The contents of a file, shared. A later write to the file gives it other contents, so an
+    /// `Arc` or a `Weak` to them also tells whether the file has changed.
+    pub(crate) fn contents(&self, path: &Path) -> io::Result<Arc<Vec<u8>>> {
         let norm = Self::normalize(&self.root, path);
         let guard = self.read_lock();
         if guard.dirs.contains(&norm) {
@@ -245,6 +252,17 @@ impl MemoryFs {
         replace: bool,
         create_parents: bool,
     ) -> io::Result<()> {
+        self.write_contents(path, Arc::new(bytes.to_vec()), replace, create_parents)
+    }
+
+    /// [`Self::write_bytes`] of contents that others may share.
+    pub(crate) fn write_contents(
+        &self,
+        path: &Path,
+        bytes: Arc<Vec<u8>>,
+        replace: bool,
+        create_parents: bool,
+    ) -> io::Result<()> {
         let norm = Self::normalize(&self.root, path);
         let mut guard = self.write_lock();
         if guard.dirs.contains(&norm) {
@@ -269,7 +287,7 @@ impl MemoryFs {
                 ));
             }
         }
-        guard.files.insert(norm.clone(), bytes.to_vec());
+        guard.files.insert(norm.clone(), bytes);
         record_workspace_upsert(&mut guard, &self.root, &norm);
         Ok(())
     }
@@ -292,11 +310,8 @@ impl MemoryFs {
                 format!("directory {} not found", parent.display()),
             ));
         }
-        guard
-            .files
-            .entry(norm.clone())
-            .or_default()
-            .extend_from_slice(bytes);
+        let contents = guard.files.entry(norm.clone()).or_default();
+        Arc::make_mut(contents).extend_from_slice(bytes);
         record_workspace_upsert(&mut guard, &self.root, &norm);
         Ok(())
     }
@@ -505,7 +520,7 @@ impl MemoryFs {
             if let Some(bytes) = guard.files.get(path)
                 && let Some(key) = workspace_rel_key(&self.root, path)
             {
-                upserted.push((key, bytes.clone()));
+                upserted.push((key, bytes.as_ref().clone()));
             }
         }
         let mut deleted = Vec::with_capacity(guard.deleted_paths.len());

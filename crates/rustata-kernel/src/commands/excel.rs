@@ -2637,6 +2637,8 @@ fn workbook_has_sheet(
 
 struct SharedStrings {
     part: String,
+    /// The part as it is in the package.
+    xml: Option<String>,
     existing: usize,
     added: Vec<String>,
     index: BTreeMap<String, usize>,
@@ -2646,6 +2648,22 @@ struct SharedStrings {
     released: usize,
 }
 
+/// The number of texts from `pos` up to the end tag of `<sst>`, and where that starts, if each of
+/// them is one text without formats.
+fn plain_items(xml: &str, mut pos: usize) -> Option<(usize, usize)> {
+    let mut count = 0;
+    while !xml[pos..].starts_with("</sst>") {
+        let item = xml[pos..].strip_prefix("<si><t")?;
+        let text = item
+            .strip_prefix('>')
+            .or_else(|| item.strip_prefix(" xml:space=\"preserve\">"))?;
+        let rest = text[text.find('<')?..].strip_prefix("</t></si>")?;
+        pos = xml.len() - rest.len();
+        count += 1;
+    }
+    Some((count, pos))
+}
+
 impl SharedStrings {
     fn load(pkg: &XlsxPackage, wb: &WorkbookInfo) -> Result<Self, SessionError> {
         let part = wb
@@ -2653,22 +2671,25 @@ impl SharedStrings {
             .iter()
             .find(|r| rel_type_is(r, "sharedStrings") && !r.external)
             .map(|r| resolve_part(&wb.part, &r.target));
-        let (part, existing) = match part {
+        let (part, xml, existing) = match part {
             Some(part) => {
                 let xml = pkg.require_text(&part)?;
                 // The `<si>` items are the direct children of the `<sst>` document element.
-                let count = match root_named(&xml, "sst") {
-                    Some(sst) => child_tags(&xml, sst, "si")
+                let sst = root_named(&xml, "sst")
+                    .ok_or_else(|| pkg.fail(format!("{part} has no <sst> element")))?;
+                let count = match plain_items(&xml, sst.1) {
+                    Some((count, _)) if !is_empty_element(&xml[sst.0..sst.1]) => count,
+                    _ => child_tags(&xml, sst, "si")
                         .ok_or_else(|| pkg.fail(format!("{part} has a malformed <sst>")))?
                         .len(),
-                    None => return Err(pkg.fail(format!("{part} has no <sst> element"))),
                 };
-                (part, count)
+                (part, Some(xml), count)
             }
-            None => (resolve_part(&wb.part, "sharedStrings.xml"), 0),
+            None => (resolve_part(&wb.part, "sharedStrings.xml"), None, 0),
         };
         Ok(Self {
             part,
+            xml,
             existing,
             added: Vec::new(),
             index: BTreeMap::new(),
@@ -2717,7 +2738,11 @@ impl SharedStrings {
             return Ok(());
         }
         let unique = self.existing + self.added.len();
-        match pkg.part_text(&self.part)? {
+        let xml = match &self.xml {
+            Some(xml) => Some(Cow::Borrowed(xml.as_str())),
+            None => pkg.part_text(&self.part)?.map(Cow::Owned),
+        };
+        match xml {
             Some(xml) => {
                 let (s, e) = root_named(&xml, "sst")
                     .ok_or_else(|| pkg.fail(format!("{} has no <sst> element", self.part)))?;
@@ -2739,9 +2764,14 @@ impl SharedStrings {
                     let open = new_tag.trim_end_matches("/>").to_string() + ">";
                     format!("{}{open}{}</sst>{}", &xml[..s], self.items(), &xml[e..])
                 } else {
-                    let replaced = format!("{}{new_tag}{}", &xml[..s], &xml[e..]);
-                    insert_before_close(&replaced, s, &self.items())
-                        .ok_or_else(|| pkg.fail(format!("{} has no </sst>", self.part)))?
+                    let mut replaced = format!("{}{new_tag}{}", &xml[..s], &xml[e..]);
+                    if let Some((_, end)) = plain_items(&replaced, s + new_tag.len()) {
+                        replaced.insert_str(end, &self.items());
+                        replaced
+                    } else {
+                        insert_before_close(&replaced, s, &self.items())
+                            .ok_or_else(|| pkg.fail(format!("{} has no </sst>", self.part)))?
+                    }
                 };
                 pkg.set_text(&self.part, text);
             }
@@ -3078,6 +3108,8 @@ struct SheetRow {
     /// CDATA sections), verbatim and in document order; re-emitted after the cells when the row
     /// is rewritten (the schema places elements after the cells).
     extras: Vec<String>,
+    /// The first and last column of a row that [`rows_to_change`] left unread: `cells` is empty.
+    unread: Option<(u32, u32)>,
     touched: bool,
 }
 
@@ -3230,6 +3262,99 @@ fn sheet_data_columns(
     }
 }
 
+/// Column of the cell whose reference (`B3`) stands at the start of `text`, in the usual spelling.
+fn plain_column(text: &str) -> Option<u32> {
+    let reference = &text[..text.as_bytes().iter().take(12).position(|&b| b == b'"')?];
+    let is_plain = |b: u8| b.is_ascii_uppercase() || b.is_ascii_digit();
+    let (_, col) = parse_cell_ref(reference).filter(|_| reference.bytes().all(is_plain))?;
+    Some(col)
+}
+
+/// The first and last column of the row whose start tag ends at `pos`, and where the row ends, if
+/// all it has are cells with a reference and at most a value.
+fn plain_row(xml: &str, mut pos: usize) -> Option<(Option<(u32, u32)>, usize)> {
+    let mut columns: Option<(u32, u32)> = None;
+    loop {
+        if xml[pos..].starts_with("</row>") {
+            return Some((columns, pos + "</row>".len()));
+        }
+        let col = plain_column(xml[pos..].strip_prefix("<c r=\"")?)?;
+        columns = Some(columns.map_or((col, col), |(a, b)| (a.min(col), b.max(col))));
+        let start = pos;
+        pos = tag_end(xml, start + 1)?;
+        if is_empty_element(&xml[start..pos]) {
+            continue;
+        }
+        if let Some(value) = xml[pos..].strip_prefix("<v>") {
+            pos += "<v>".len() + value.find('<')?;
+            xml[pos..].strip_prefix("</v>")?;
+            pos += "</v>".len();
+        }
+        xml[pos..].strip_prefix("</c>")?;
+        pos += "</c>".len();
+    }
+}
+
+/// What [`parse_sheet_data`] gives, but plain rows that are not to be `changed` keep only their text
+/// and columns. A loop of `putexcel` changes one row at a time, and the sheet grows with it.
+///
+/// `None` if there is anything but rows, or something is wrong: [`parse_sheet_data`] then decides.
+fn rows_to_change(
+    pkg: &XlsxPackage,
+    part: &str,
+    xml: &str,
+    changed: impl Fn(u32) -> bool,
+) -> Option<SheetData> {
+    let (s, mut pos) = sheet_data_tag(pkg, part, xml).ok()?;
+    if is_empty_element(&xml[s..pos]) {
+        return None;
+    }
+    let head = xml[..pos].to_string();
+    let mut rows = BTreeMap::new();
+    let mut prev_row: Option<u32> = None;
+    while !xml[pos..].starts_with("</sheetData>") {
+        if !xml[pos..].starts_with("<row") {
+            return None;
+        }
+        let start = pos;
+        let start_end = tag_end(xml, start + 1)?;
+        let tag = &xml[start..start_end];
+        if tag_name(tag) != "row" {
+            return None;
+        }
+        let (row, explicit_ref) = row_index(tag, prev_row);
+        let plain = if changed(row) {
+            None
+        } else if is_empty_element(tag) {
+            Some((None, start_end))
+        } else {
+            plain_row(xml, start_end)
+        };
+        let parsed = if let Some((unread, end)) = plain {
+            pos = end;
+            SheetRow {
+                lead: Vec::new(),
+                raw: xml[start..end].to_string(),
+                explicit_ref,
+                attrs: Vec::new(),
+                cells: BTreeMap::new(),
+                extras: Vec::new(),
+                unread,
+                touched: false,
+            }
+        } else {
+            let (content_end, end) = element_close(xml, start, start_end)?;
+            pos = end;
+            let span = (start, start_end, content_end, end);
+            parse_row(pkg, part, xml, span, prev_row).ok()?.1
+        };
+        prev_row = Some(row);
+        rows.insert(row, parsed);
+    }
+    let tail = xml[pos..].to_string();
+    Some(SheetData { head, tail, rows })
+}
+
 fn parse_sheet_data(pkg: &XlsxPackage, part: &str, xml: &str) -> Result<SheetData, SessionError> {
     let (s, e) = sheet_data_tag(pkg, part, xml)?;
     let (inner_start, inner_end, tail_start, head) = if is_empty_element(&xml[s..e]) {
@@ -3347,6 +3472,7 @@ fn parse_row(
             attrs: tag_attrs(tag),
             cells,
             extras,
+            unread: None,
             touched: false,
         },
     ))
@@ -3381,7 +3507,11 @@ impl SheetData {
             String::with_capacity(self.head.len() + self.tail.len() + 64 * self.rows.len());
         let mut bounds: Option<(u32, u32, u32, u32)> = None;
         for (&r, row) in &self.rows {
-            for &c in row.cells.keys() {
+            let unread = row
+                .unread
+                .into_iter()
+                .flat_map(|(first, last)| [first, last]);
+            for c in row.cells.keys().copied().chain(unread) {
                 bounds = Some(match bounds {
                     None => (r, c, r, c),
                     Some((r1, c1, r2, c2)) => (r1.min(r), c1.min(c), r2.max(r), c2.max(c)),
@@ -3493,7 +3623,15 @@ fn modify_existing_workbook(
             let part = resolve_part(&wb.part, &rel.target);
             check_sheet_relationships(&pkg, &part, cells, replace)?;
             let xml = pkg.require_text(&part)?;
-            (part.clone(), parse_sheet_data(&pkg, &part, &xml)?)
+            let changed = |row| {
+                let mut cells = cells.range((row, 0)..=(row, u16::MAX));
+                replace || cells.next().is_some()
+            };
+            let data = match rows_to_change(&pkg, &part, &xml, changed) {
+                Some(data) => data,
+                None => parse_sheet_data(&pkg, &part, &xml)?,
+            };
+            (part.clone(), data)
         }
         None => {
             let dir = resolve_part(&wb.part, "worksheets");
@@ -3597,6 +3735,7 @@ fn modify_existing_workbook(
             attrs: Vec::new(),
             cells: BTreeMap::new(),
             extras: Vec::new(),
+            unread: None,
             touched: true,
         });
         row.touched = true;
@@ -7733,6 +7872,120 @@ mod modify_tests {
             .unwrap();
         let target = fx.session.putexcel_target().unwrap();
         assert_eq!(target.buffered_cells.len(), 203_000);
+    }
+
+    /// Sheets with plain and other rows, changed once with the plain rows unread and once with all
+    /// rows taken apart.
+    #[test]
+    fn unread_rows_do_not_change_what_is_written() {
+        let rows = [
+            "<row r=\"1\"><c r=\"A1\"><v>1</v></c><c r=\"C1\" s=\"0\" t=\"s\"><v>0</v></c></row>",
+            "<row r=\"2\" spans=\"1:3\" ht=\"20\"><c r=\"B2\"/><c r=\"AB2\"></c></row>",
+            "<row r=\"3\"></row>",
+            "<row r=\"4\"/>",
+            "<row><c r=\"D5\"><v>5</v></c></row>",
+            "<row r=\"6\"><c r=\"B6\"><f>B2*2</f><v>5</v></c></row>",
+            "<row r=\"6\"><c r=\"C6\"><v>7</v></c></row>",
+            "<row r=\"9\"><c r=\"E9\"><v>7</v></c><c r=\"A9\"><v>7</v></c></row>",
+            "<row r=\"8\"><c r=\"B8\"><v>7</v></c><c><v>8</v></c></row>",
+            "<row r=\"10\"><c r=\"b10\"><v>7</v></c><c r=\"A0\"><v>8</v></c></row>",
+            "<row r=\"11\"><c r=\"XFD11\" x=\"a>b\"><v>&lt;</v></c><c r=\"XFE11\"><v>1</v></c></row>",
+            "<row r=\"12\"><c r=\"A12\" t=\"inlineStr\"><is><t>x</t></is></c><extLst/></row>",
+            "<row r=\"13\"><!-- <c r=\"Z13\"/> --><c r=\"A13\"><v>1</v></c></row>",
+            "<row r=\"14\"> <c r=\"A14\"><v>1</v></c>text</row>",
+            "<rows r=\"15\"><c r=\"A15\"><v>1</v></c></rows>",
+            "<!-- a comment --><row r=\"16\"><c r=\"B16\"><v>1</v></c></row>",
+            "<row r=\"17\"><c r=\"A17\"><v>1</v></c>",
+            "<row r=\"18\"><c r=\"A18\"><v>1</c></row>",
+            "</row>",
+            " ",
+        ];
+        let pkg = XlsxPackage {
+            path: PathBuf::from("wb.xlsx"),
+            bytes: Vec::new(),
+            names: Vec::new(),
+            edits: BTreeMap::new(),
+            added: Vec::new(),
+        };
+        let part = "xl/worksheets/sheet1.xml";
+        let (mut unread, mut left, mut refused) = (0, 0, 0);
+        for first in 0..rows.len() {
+            for second in 0..rows.len() {
+                for third in [first, 0, 5] {
+                    let xml = worksheet(&[rows[first], rows[second], rows[third]].concat(), "<x/>");
+                    let whole = parse_sheet_data(&pkg, part, &xml);
+                    for change in 0..20 {
+                        let quick = rows_to_change(&pkg, part, &xml, |row| row == change);
+                        let Some(mut quick) = quick else {
+                            left += 1;
+                            continue;
+                        };
+                        let Ok(whole) = &whole else {
+                            panic!("{xml} is refused");
+                        };
+                        let mut whole = SheetData {
+                            head: whole.head.clone(),
+                            tail: whole.tail.clone(),
+                            rows: whole.rows.clone(),
+                        };
+                        unread += quick
+                            .rows
+                            .values()
+                            .filter(|row| row.unread.is_some())
+                            .count();
+                        assert_eq!(quick.render(), whole.render(), "{xml}");
+                        for data in [&mut quick, &mut whole] {
+                            if let Some(row) = data.rows.get_mut(&change) {
+                                row.touched = true;
+                                row.cells.remove(&0);
+                            }
+                        }
+                        assert_eq!(quick.render(), whole.render(), "{xml}");
+                        let formulas = |data: &SheetData| {
+                            let cells = data.rows.values().flat_map(|row| row.cells.values());
+                            cells.filter(|cell| cell.formula.is_some()).count()
+                        };
+                        assert_eq!(formulas(&quick), formulas(&whole), "{xml}");
+                    }
+                    refused += usize::from(whole.is_err());
+                }
+            }
+        }
+        assert!(unread > 10_000 && left > 1_000 && refused > 100);
+    }
+
+    #[test]
+    fn plain_texts_are_counted_as_all_others() {
+        let items = [
+            "<si><t>a &amp; b</t></si>",
+            "<si><t></t></si>",
+            "<si><t xml:space=\"preserve\"> a</t></si>",
+            "<si><r><t>a</t></r></si>",
+            "<si><t>a</t><t>b</t></si>",
+            "<si/>",
+            "<!-- <si/> -->",
+            "<extLst><si/></extLst>",
+            "<si><t>open",
+        ];
+        for a in items {
+            for b in items {
+                let xml = format!("<sst count=\"1\">{}{b}{a}</sst><!-- end -->", items[2]);
+                let start = root_named(&xml, "sst").unwrap();
+                let Some((count, end)) = plain_items(&xml, start.1) else {
+                    continue;
+                };
+                assert_eq!(count, child_tags(&xml, start, "si").unwrap().len(), "{xml}");
+                assert_eq!(
+                    element_close(&xml, start.0, start.1).unwrap().0,
+                    end,
+                    "{xml}"
+                );
+            }
+            let xml = format!("<sst>{a}</sst>");
+            let is_plain = plain_items(&xml, "<sst>".len()).is_some();
+            assert_eq!(is_plain, items[..3].contains(&a), "{a}");
+        }
+        assert_eq!(plain_items("<sst>", 5), None);
     }
 
     /// The one-pass readers against the ones that keep every cell, on sheets as they should not be.

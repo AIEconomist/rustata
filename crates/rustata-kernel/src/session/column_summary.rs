@@ -11,7 +11,9 @@ use std::collections::HashMap;
 
 use serde::{Deserialize, Serialize};
 
-use crate::dataset::{ColumnData, PackedNum, StataDataset, StataVariable, StrLValue};
+use crate::dataset::{
+    ColumnData, FxBuildHasher, PackedNum, StataDataset, StataVariable, StrLValue,
+};
 use crate::session::StataMissing;
 
 /// Number of equal-width bins of a numeric column histogram (fewer for a constant column).
@@ -108,6 +110,8 @@ pub(super) struct SummaryCache {
     pub(super) revision: u64,
     pub(super) summaries: Vec<ColumnSummary>,
     cells: Vec<u64>,
+    /// See [`StataSession::named_column_summaries`](super::StataSession::named_column_summaries).
+    pub(super) name: Option<String>,
 }
 
 impl SummaryCache {
@@ -143,6 +147,7 @@ impl SummaryCache {
             revision,
             summaries: summaries.into_iter().flatten().collect(),
             cells,
+            name: None,
         }
     }
 }
@@ -188,35 +193,25 @@ fn summarize_columns(
         use rayon::prelude::*;
 
         let threads = threads.max(1);
-        // Keep the numerical reduction algorithm strictly identical across ALL processor counts
-        // (`threads == 1`, `threads >= 2`, and pool-creation fallback):
-        // - For tall datasets (`n_obs >= PARALLEL_SUMMARY_ROW_THRESHOLD`), every numeric column
-        //   uses the exact same fixed-chunk (`CHUNK_SIZE = 16_384`) Neumaier-compensated scan
-        //   (parallelizing chunks when `threads > 1`, running the same chunks serially when
-        //   `threads == 1` or pool creation fails).
-        if dataset.n_obs() >= crate::parallel::PARALLEL_SUMMARY_ROW_THRESHOLD {
-            return columns
-                .iter()
-                .map(|&index| summarize_variable_with_threads(index, &variables[index], threads))
-                .collect();
-        }
+        // The numbers are strictly identical for every processor count, and without a pool: how a
+        // column is added up depends only on its length. A tall numeric column
+        // (`PARALLEL_SUMMARY_ROW_THRESHOLD`) goes through the same fixed chunks (`CHUNK_SIZE`) of a
+        // Neumaier-compensated scan, whether several workers share them or one takes them all.
+        let summarize =
+            |&index: &usize| summarize_variable_with_threads(index, &variables[index], threads);
         let cells = dataset.n_obs().saturating_mul(columns.len());
         if threads >= 2
             && columns.len() >= 2
             && cells >= PARALLEL_CELL_THRESHOLD
             && let Some(out) = crate::parallel::try_run_in_pool(threads, || {
-                columns
-                    .par_iter()
-                    .map(|&index| summarize_variable(index, &variables[index]))
-                    .collect()
+                // Tall columns share their chunks with the same workers. A string column has none,
+                // so it takes one worker, beside the other columns.
+                columns.par_iter().map(summarize).collect()
             })
         {
             return out;
         }
-        columns
-            .iter()
-            .map(|&index| summarize_variable(index, &variables[index]))
-            .collect()
+        columns.iter().map(summarize).collect()
     }
 }
 
@@ -624,7 +619,7 @@ fn numeric_stats<P: PackedNum>(values: &[P]) -> NumericStats {
 }
 
 fn string_stats<'a>(summary: &mut ColumnSummary, values: impl Iterator<Item = &'a [u8]>) {
-    let mut counts: HashMap<&'a [u8], u64> = HashMap::new();
+    let mut counts: HashMap<&'a [u8], u64, FxBuildHasher> = HashMap::default();
     for bytes in values {
         if bytes.is_empty() {
             summary.missing_count += 1;
@@ -652,7 +647,74 @@ fn string_stats<'a>(summary: &mut ColumnSummary, values: impl Iterator<Item = &'
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::dataset::{ColumnData, PackedByte, PackedCol, PackedDouble, PackedInt};
+    use crate::dataset::{
+        ColumnData, FixedStrColumn, PackedByte, PackedCol, PackedDouble, PackedInt,
+    };
+    use crate::parallel::PARALLEL_SUMMARY_ROW_THRESHOLD;
+
+    /// The most frequent values, counted in the plainest way: of the first
+    /// [`MAX_TRACKED_DISTINCT`] different ones.
+    fn plain_top_values(texts: &[String]) -> Vec<ValueCount> {
+        let mut counts = std::collections::BTreeMap::new();
+        for text in texts.iter().filter(|text| !text.is_empty()) {
+            if counts.contains_key(text) || counts.len() < MAX_TRACKED_DISTINCT {
+                *counts.entry(text).or_insert(0) += 1;
+            }
+        }
+        let mut ranked: Vec<_> = counts.into_iter().collect();
+        ranked.sort_by_key(|&(_, count)| std::cmp::Reverse(count));
+        let top = ranked.into_iter().take(TOP_VALUES);
+        top.map(|(value, count)| ValueCount {
+            value: value.clone(),
+            count,
+        })
+        .collect()
+    }
+
+    /// Text columns beside numeric ones, on both sides of the number of rows from which numeric
+    /// columns are read in chunks, and with more different values than are tracked.
+    #[test]
+    fn columns_are_the_same_for_every_number_of_threads() {
+        for rows in [
+            0,
+            1,
+            50_000,
+            PARALLEL_SUMMARY_ROW_THRESHOLD - 1,
+            PARALLEL_SUMMARY_ROW_THRESHOLD,
+        ] {
+            let mut data = StataDataset::with_obs(rows);
+            let mut texts = Vec::new();
+            for distinct in [1, 7, 9_999, 10_000, 10_001, 200_000] {
+                let column: Vec<String> = (0..rows)
+                    .map(|row| match row * 7_919 % distinct {
+                        3 => String::new(),
+                        value => format!("é{value}"),
+                    })
+                    .collect();
+                let cells =
+                    FixedStrColumn::from_bytes_iter(12, column.iter().map(String::as_bytes));
+                let var = StataVariable::new(format!("s{distinct}"), ColumnData::Str(cells));
+                data.add_variable(var).unwrap();
+                texts.push(column);
+                let numbers: PackedCol<PackedDouble> = (0..rows)
+                    .map(|row| PackedDouble::finite((row * 31 % distinct) as f64 / 7.0))
+                    .collect();
+                let var = StataVariable::new(format!("x{distinct}"), ColumnData::Double(numbers));
+                data.add_variable(var).unwrap();
+            }
+            let one = summarize_dataset_with_threads(&data, 1);
+            for (column, summary) in texts.iter().zip(one.iter().step_by(2)) {
+                let empty = column.iter().filter(|text| text.is_empty()).count() as u64;
+                assert_eq!(summary.missing_count, empty);
+                assert_eq!(summary.non_missing_count, rows as u64 - empty);
+                assert_eq!(summary.top_values, plain_top_values(column));
+            }
+            for threads in [2, 4, 9] {
+                let several = summarize_dataset_with_threads(&data, threads);
+                assert_eq!(one, several, "{rows} rows, {threads} threads");
+            }
+        }
+    }
 
     #[test]
     fn numeric_summary_counts_missing_tags_and_bins_every_value() {

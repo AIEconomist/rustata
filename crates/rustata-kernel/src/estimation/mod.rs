@@ -69,6 +69,7 @@ pub(crate) mod permute;
 pub mod postest;
 pub mod postest_diag;
 pub mod predict;
+mod predictnl;
 pub mod probit;
 mod product_factor;
 pub mod psychometrics;

@@ -59,6 +59,47 @@ struct Paragraph {
     blank_line: bool,
 }
 
+/// The text printed so far, which knows the column that the next character goes to.
+#[derive(Debug, Clone, Default)]
+pub(super) struct Printed {
+    text: String,
+    /// The first `measured` bytes of `text` end at `column`. A loop that prints one dot at a time
+    /// would otherwise read its whole line again for every dot.
+    measured: usize,
+    column: usize,
+}
+
+impl Printed {
+    pub fn as_str(&self) -> &str {
+        &self.text
+    }
+
+    pub fn push_str(&mut self, text: &str) {
+        self.text.push_str(text);
+    }
+
+    pub fn clear(&mut self) {
+        self.text.clear();
+        (self.measured, self.column) = (0, 0);
+    }
+
+    pub fn take(&mut self) -> String {
+        std::mem::take(self).text
+    }
+
+    /// Characters on the last, still open line.
+    fn column(&mut self) -> usize {
+        let new = &self.text[self.measured..];
+        let (line, start) = match new.rfind('\n') {
+            Some(at) => (&new[at + 1..], 0),
+            None => (new, self.column),
+        };
+        self.column = line.chars().fold(start, advance);
+        self.measured = self.text.len();
+        self.column
+    }
+}
+
 /// What one `display` leaves for the next.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct SmclState {
@@ -85,13 +126,14 @@ impl SmclState {
         self.swallow == Swallow::Nothing && self.paragraph.is_none()
     }
 
-    /// Render `text`, which follows `line` on the screen. `as_is` text (`display _asis`, Mata
+    /// Render `text`, which follows what is `printed`. `as_is` text (`display _asis`, Mata
     /// `display(s, 1)`) has no directives.
-    pub fn render(&mut self, line: &str, text: &str, as_is: bool) -> String {
+    pub fn render(&mut self, printed: &mut Printed, text: &str, as_is: bool) -> String {
         if self.is_plain() && !text.contains(['{', '\t']) {
             return text.to_string();
         }
-        let mut renderer = Renderer::new(self, line, MIN_BUDGET.max(4 * text.len()));
+        let budget = MIN_BUDGET.max(4 * text.len());
+        let mut renderer = Renderer::new(self, printed.column(), budget);
         if as_is && !renderer.state.asis {
             renderer.plain(text);
         } else {
@@ -102,11 +144,11 @@ impl SmclState {
 
     /// End what is pending before output that does not come from `display`; returns the text that
     /// closes an open paragraph.
-    pub fn leave(&mut self, line: &str) -> String {
+    pub fn leave(&mut self, printed: &mut Printed) -> String {
         if self.is_plain() {
             return String::new();
         }
-        let mut renderer = Renderer::new(self, line, MIN_BUDGET);
+        let mut renderer = Renderer::new(self, printed.column(), MIN_BUDGET);
         renderer.end_paragraph();
         renderer.state.swallow = Swallow::Nothing;
         renderer.out
@@ -135,11 +177,10 @@ struct Renderer<'a> {
 }
 
 impl<'a> Renderer<'a> {
-    fn new(state: &'a mut SmclState, line: &str, budget: usize) -> Self {
-        let (out, col) = (String::new(), line.chars().fold(0, advance));
+    const fn new(state: &'a mut SmclState, col: usize, budget: usize) -> Self {
         Self {
             state,
-            out,
+            out: String::new(),
             col,
             budget,
             bound: false,
@@ -432,7 +473,7 @@ impl<'a> Renderer<'a> {
             return Some(());
         }
         let mut alone = SmclState::new(self.state.linesize);
-        let mut measure = Renderer::new(&mut alone, "", self.budget);
+        let mut measure = Renderer::new(&mut alone, 0, self.budget);
         measure.render(body, depth + 1);
         let width = measure.col;
         self.budget = measure.budget;
@@ -526,7 +567,46 @@ fn character(name: &str) -> Option<char> {
 
 #[cfg(test)]
 mod tests {
-    use super::SmclState;
+    use super::{Printed, SmclState, advance};
+
+    /// However the text comes in, and whether or not somebody asks for the column in between, it
+    /// is that of the last line read as a whole.
+    #[test]
+    fn the_column_is_that_of_the_whole_last_line() {
+        let pieces = [
+            ".",
+            "",
+            "\n",
+            "ab\ncd",
+            "\t",
+            "é",
+            "日本",
+            "x\t",
+            "\n\n",
+            "\u{FFFD}",
+            "\r",
+            "123456789",
+        ];
+        let mut printed = Printed::default();
+        let mut state = 1_u64;
+        for step in 0..20_000 {
+            // xorshift
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            let draw = usize::try_from(state >> 32).unwrap();
+            match draw % 101 {
+                0 => printed.clear(),
+                1 => _ = printed.take(),
+                draw => printed.push_str(pieces[draw % pieces.len()]),
+            }
+            if draw % 3 > 0 {
+                let line = printed.as_str().rsplit('\n').next().unwrap();
+                let column = line.chars().fold(0, advance);
+                assert_eq!(printed.column(), column, "step {step}");
+            }
+        }
+    }
 
     /// Text nobody would write on purpose must neither stop the session nor flood it.
     #[test]
@@ -542,7 +622,10 @@ mod tests {
             "é{日本{c ".repeat(20_000),
         ] {
             let mut state = SmclState::new(80);
-            let shown = state.render("ab", &text, false) + &state.leave("");
+            let mut printed = Printed::default();
+            printed.push_str("ab");
+            let shown =
+                state.render(&mut printed, &text, false) + &state.leave(&mut Printed::default());
             assert!(shown.len() < 20_000_000, "{}", shown.len());
         }
     }
