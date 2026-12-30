@@ -6862,6 +6862,7 @@ fn eval_putexcel_rhs(
                 values,
                 row_stripes: mat_ref.col_stripes.clone(),
                 col_stripes: mat_ref.row_stripes.clone(),
+                notes: Default::default(),
             }
         } else {
             mat_ref.clone()

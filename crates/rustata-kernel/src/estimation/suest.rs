@@ -2311,6 +2311,7 @@ pub fn exec_suest(session: &mut StataSession, rest: &str) -> Result<(), SessionE
             row_stripes: vec![(String::new(), "r1".to_string())],
             col_stripes: stripes.clone(),
             values: pclass,
+            notes: Default::default(),
         },
     );
     let result = EstimationResult {

@@ -220,6 +220,7 @@ fn row_vector(row: &str, cols: Vec<(String, String)>, values: Vec<Option<f64>>) 
                 _ => MatrixCell::Missing(StataMissing::Dot),
             })
             .collect(),
+        notes: Default::default(),
     }
 }
 
@@ -1030,6 +1031,7 @@ fn estpost_correlate(session: &mut StataSession, rest: &str) -> Result<(), Sessi
             row_stripes: vec![(String::new(), "r1".to_string())],
             col_stripes: stripes.clone(),
             values: p_cells,
+            notes: Default::default(),
         },
     );
     e.set_matrix("count", row_vector("r1", stripes, cnt_vals));
@@ -1906,6 +1908,7 @@ fn estpost_tabulate(session: &mut StataSession, rest: &str) -> Result<(), Sessio
             row_stripes: vec![(String::new(), row_name.to_string())],
             col_stripes: stripes.clone(),
             values: vals,
+            notes: Default::default(),
         };
 
         let e = session.e_returns_mut();
@@ -2188,6 +2191,7 @@ fn estpost_tabulate(session: &mut StataSession, rest: &str) -> Result<(), Sessio
             row_stripes: vec![(String::new(), row_name.to_string())],
             col_stripes: stripes.clone(),
             values: vals,
+            notes: Default::default(),
         };
 
         let e = session.e_returns_mut();

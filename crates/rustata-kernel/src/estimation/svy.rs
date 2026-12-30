@@ -1497,6 +1497,7 @@ fn srs_matrices(
             row_stripes: rows.to_vec(),
             col_stripes: stripes.to_vec(),
             values: values.into_iter().map(MatrixCell::Finite).collect(),
+            notes: Default::default(),
         };
         out.insert(name.to_string(), matrix);
     };

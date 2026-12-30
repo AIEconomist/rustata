@@ -2148,6 +2148,7 @@ fn report(session: &mut StataSession, est: &EstimationResult, show: &Show) {
         row_stripes: full.row_stripes,
         col_stripes: stripes,
         values: (0..9 * cols).map(|i| columns[i % cols][i / cols]).collect(),
+        notes: Default::default(),
     };
     let shown = session.output_enabled();
     let r = session.r_returns_mut();

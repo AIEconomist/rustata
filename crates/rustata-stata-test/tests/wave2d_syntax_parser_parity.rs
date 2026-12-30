@@ -23106,3 +23106,307 @@ frame change out
 "#;
     run_wave2d(&DiffCase::new("ms_display_notes_and_widths", script).compare_dataset(true));
 }
+
+/// Every result of `_ms_element_info`, one observation a call.
+#[test]
+fn ms_element_info_results() {
+    let script = r#"clear all
+program el
+local 0 = strtrim(`"`0'"')
+capture _ms_element_info, `0'
+local all = _rc
+if !`all' {
+foreach c in scalars macros {
+local names : r(`c')
+local unposted beta
+local names : list sort names
+if "`e(cmd)'" == "anova" local names : list names - unposted
+foreach k of local names {
+if "`c'" == "scalars" local all `"`all' `k'=`=string(r(`k'), "%6.4f")'"'
+else local all `"`all' `k'=[`r(`k')']"'
+}
+}
+local all = subinstr(`"`all'"', ".0000", "", .)
+}
+frame post out (`"`0'"') (`"`all'"')
+end
+program els
+args last
+local options : list 0 - last
+forvalues i = 1/`last' {
+el element(`i') `options'
+}
+end
+frame create out str60 call str400 answer
+set obs 60
+gen x = mod(_n * 37, 61)
+gen g = mod(_n, 3) + 1
+gen h = mod(int(_n / 2), 2)
+gen t = _n
+gen some_long_name12 = mod(_n * 11, 23)
+gen y = x + mod(_n * 7, 11)
+tsset t
+label define gl 1 "low" 2 "a rather long label" 3 "ab_cdefghijk12"
+label values g gl
+quietly regress y L(0/1).x i.g##i.h i.g#c.some_long_name12 c.x#c.some_long_name12 if g != 2 | h == 0
+els 20
+els 20 width(8)
+els 20 width(16) nofvlabel
+matrix B = e(b)
+els 20 matrix(B)
+el element(6) matrix(e(V)) equation(#1)
+el element(6) row
+el element(0)
+el element(1.5)
+el element(99)
+el element(1) equation(zz)
+el element(1) matrix(nosuch)
+matrix M = J(2, 13, 1)
+matrix rownames M = 2.g x
+matrix colnames M = a:x a:x a:L.x a:o.x a:2.g a:2o.g a:3.g#c.x b:1b.g#c.x b:1b.g#1o.h b:L2D.x b:co.x#co.t /cut1 /var(e.y)
+els 7 matrix(M)
+els 4 matrix(M) equation(b)
+els 2 matrix(M) equation(/) width(8)
+els 2 matrix(M) row
+quietly regress y i.g#i.h, noconstant beta
+els 6
+quietly ologit g x h
+els 2 equation(/)
+quietly anova y g##h
+els 12
+ereturn clear
+el element(1)
+frame change out
+"#;
+    run_wave2d(&DiffCase::new("ms_element_info_results", script).compare_dataset(true));
+}
+
+/// Programs for the next two tests. `notes` posts one observation for each side of a matrix, with
+/// the first letters of the note of every name.
+const NAME_NOTES: &str = r#"clear all
+program notes
+args tag matrix
+if "`matrix'" == "" local matrix "e(b)"
+foreach side in col row {
+local count = `side'sof(`matrix')
+local option = cond("`side'" == "row", "row", "")
+local all
+forvalues i = 1/`count' {
+capture _ms_display, element(`i') matrix(`matrix') equation(#1) `option'
+local all `all' `=cond(_rc, "`=_rc'", substr("`r(note)'-", 1, 3))'
+}
+if `count' > 1 frame post out ("`tag' `side'") ("`all'")
+}
+end
+program data
+args edit
+clear
+set obs 60
+gen id = mod(_n, 10) + 1
+gen g = mod(_n - 1, 3) + 1
+gen h = mod(floor((_n - 1) / 3), 2) + 1
+replace h = 2 if g == 1
+gen x = mod(_n * 37, 61)
+gen y = g + h + x + mod(_n * 7, 11)
+quietly regress y i.g##i.h x if id < 10
+if "`edit'" == "fill" replace h = 1 if g == 1 & mod(_n, 2)
+if "`edit'" == "empty" drop if g == 2 & h == 2
+if "`edit'" == "base" drop if g == 1
+end
+frame create out str40 call str244 answer
+"#;
+
+/// Which omitted names of a matrix are a base and which are empty, after the ways to make a matrix
+/// from others.
+#[test]
+fn matrix_factor_notes_follow_names() {
+    let script = [
+        NAME_NOTES,
+        r#"data
+matrix B = e(b)
+matrix V = e(V)
+local names : colnames B
+local k = colsof(B)
+matrix U = J(1, `k', 0)
+matrix colnames U = `names'
+matrix W = J(`k', `k', 1)
+matrix colnames W = `names'
+matrix rownames W = `names'
+matrix S = I(`k') + diag(vecdiag(V))
+quietly regress y i.h x
+matrix H = e(b)
+quietly regress y ib2.g x if g != 3
+matrix G = e(b)
+matrix X = G[1, "x".."_cons"]
+foreach m in B V U W S H G X {
+notes `m' `m'
+}
+data
+foreach how in "U + B" "B + U" "B - U" "U, B" "B, U" "B \ U" "U \ B" "B * W" "U * V" "V * W" "W * V" "-B" "B / 2" "2 * B" "(B)" "hadamard(B, U)" "hadamard(U, B)" "vecdiag(V)" "vec(B')" "vec(B)" "I(1) # B" "B # I(1)" "diag(B)" "B'" "V[1..3, 4..6]" "syminv(S)" "invsym(S)" "inv(S)" "cholesky(S)" "corr(S)" "sweep(S, 1)" "(B, 5)" "nullmat(none) \ B" "G, H" "H, G" "B, H" "H, X" "X, H" "get(VCE)" "get(_b)" {
+matrix P = `how'
+notes "`how'" P
+}
+matrix T = r(table)
+matrix symeigen P L = S
+notes symeigen P
+matrix P = V
+matrix P[1, 1] = W[1..2, 1..2]
+notes "part of V" P
+matrix P = W
+matrix P[1, 1] = V[1..2, 1..2]
+notes "part of W" P
+matrix P = B
+matrix rownames P = z
+notes rownames P
+matrix P = B
+matrix roweq P = z
+notes roweq P
+matrix P = V
+matrix colnames P = `names'
+notes colnames P
+matrix P = V
+matrix coleq P = q
+notes coleq P
+matrix P = B
+matrix colnames P = q:
+notes equation P
+matrix P = B
+mata: st_replacematrix("P", st_matrix("B") * 2)
+notes st_replacematrix P
+matrix P = B
+mata: st_matrix("P", st_matrix("B") * 2)
+notes st_matrix P
+matrix P = V
+mata: st_matrixrowstripe("P", st_matrixrowstripe("V"))
+notes st_matrixrowstripe P
+matrix P = V
+mata: st_matrixcolstripe("P", st_matrixcolstripe("V"))
+notes st_matrixcolstripe P
+matrix P = J(1, `k', 0)
+capture _copy_mat_stripes P : B
+notes copied P
+program returns, rclass
+matrix Z = B
+return matrix mine = Z
+end
+returns
+matrix P = r(mine)
+notes returned P
+matrix accum A = i.g##i.h x if g != 2, means(M)
+notes accum A
+notes means M
+matrix vecaccum A = y i.g x
+notes vecaccum A
+* A cell with one base level is a base next to the main effect of the other factor.
+matrix P = B[1, 6..11]
+notes "without main effects" P
+matrix P = P, B[1, 1..5]
+notes "main effects behind" P
+matrix P = B[1, 4..11]
+notes "with one main effect" P
+quietly regress y i.g#c.x
+notes slopes
+frame change out
+"#,
+    ]
+    .concat();
+    run_wave2d(&DiffCase::new("matrix_factor_notes_follow_names", script).compare_dataset(true));
+}
+
+/// The same for results that programs post again, on data that has changed since the fit, and for
+/// stored and saved results.
+#[test]
+fn posted_and_saved_results_factor_notes() {
+    let script = [
+        NAME_NOTES,
+        r#"program again, eclass
+args how
+local names : colnames e(b)
+matrix B = e(b)
+matrix V = e(V)
+gen byte used = e(sample)
+if inlist("`how'", "eq", "eqbuild") matrix coleq B = q
+if "`how'" == "names" {
+matrix colnames B = `names'
+matrix colnames V = `names'
+matrix rownames V = `names'
+}
+if inlist("`how'", "eq", "rename") ereturn repost b = B, rename
+if "`how'" == "eqbuild" ereturn repost b = B, rename buildfvinfo
+if inlist("`how'", "post", "names") ereturn post B V, noclear
+if "`how'" == "sample" ereturn post B V, noclear esample(used)
+if "`how'" == "build" ereturn post B V, noclear esample(used) buildfvinfo
+if "`how'" == "repost" ereturn repost, esample(used)
+if "`how'" == "keep" ereturn repost b = B, buildfvinfo
+end
+foreach how in eq rename eqbuild post names sample build repost keep {
+foreach edit in none fill empty base {
+data `edit'
+again `how'
+notes "`how' `edit'"
+matrix P = e(b)
+notes "`how' `edit' copy" P
+}
+}
+program saved
+args tag
+notes "`tag'"
+matrix P = e(b)
+notes "`tag' copy" P
+matrix P = e(V)
+notes "`tag' V" P
+end
+tempfile f f2
+data
+estimates store kept
+quietly estimates save `f'
+data base
+quietly regress y x
+quietly estimates restore kept
+saved stored
+quietly estimates use `f'
+saved used
+quietly estimates store kept
+quietly regress y x
+quietly estimates restore kept
+saved "used, stored"
+quietly estimates save `f2'
+quietly estimates use `f2'
+saved "used twice"
+_estimates hold held
+_estimates unhold held
+saved "used, held"
+* `margins` has names and notes of its own.
+data
+generate zero = 0
+foreach what in "g" "g#h" ", dydx(g h x)" "h, at(x = (1 2))" {
+quietly regress y i.g##i.h x zero
+matrix E = e(b)
+quietly margins `what'
+matrix P = r(V)
+matrix R = r(table)
+notes "`what' V" P
+notes "`what' table" R
+quietly margins `what' `=cond(strpos("`what'", ","), "", ",")' post
+notes "`what' post"
+matrix P = e(b), E
+notes "`what' joined" P
+}
+* So has the table of a fit with a row like `alpha`.
+quietly generate count = rpoisson(exp(rnormal() + g))
+quietly nbreg count i.g x
+matrix P = r(table)
+notes "nbreg table" P
+data
+quietly anova y g##h
+quietly estimates save `f', replace
+clear
+quietly estimates use `f'
+saved "used anova"
+frame change out
+"#,
+    ]
+    .concat();
+    let case = DiffCase::new("posted_and_saved_results_factor_notes", script);
+    run_wave2d(&case.compare_dataset(true));
+}

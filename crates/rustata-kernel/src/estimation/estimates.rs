@@ -19,6 +19,8 @@ use crate::commands::result_tables::information_criteria;
 use crate::commands::{parse_options, split_options};
 use crate::dataset::{ColumnData, PackedByte, PackedCol, StataNum, StataVariable};
 use crate::estimation::EstimationResult;
+use crate::estimation::result::NameNotes;
+use crate::runtime::ado_support::fit_notes;
 use crate::session::{
     MatrixCell, SessionError, StataMissing, StataScalar, StataSession, StoredEstimateSlot,
 };
@@ -352,6 +354,7 @@ fn exec_estimates_restore(session: &mut StataSession, args: &[&str]) -> Result<(
     crate::estimation::outreg::reverse_e_scalar_list(&mut slot.e_returns);
     slot.e_returns
         .set_macro("_estimates_name", name.to_string());
+    slot.e_returns.is_from_file = false;
     *session.e_returns_mut() = slot.e_returns;
     let mut active_est = slot.estimation;
     if let Some(est) = active_est.as_mut() {
@@ -1826,6 +1829,9 @@ struct SterEntry {
     /// The fitted [`EstimationResult`] as JSON with NaN-safe `b` / `v` (`null` = missing).
     #[serde(default)]
     estimation: Option<serde_json::Value>,
+    /// Those of the names of `e(b)`.
+    #[serde(default, skip_serializing_if = "NameNotes::is_unknown")]
+    notes: NameNotes,
 }
 
 /// Not for a fit with group effects: black-box Stata 19.5 does not predict them from loaded results
@@ -1981,6 +1987,7 @@ fn exec_estimates_save(
     file.estimates.push(SterEntry {
         e_returns: session.e_returns().clone(),
         estimation: session.active_estimation().and_then(encode_estimation),
+        notes: fit_notes(session, &[]),
     });
     let bytes = serde_json::to_vec(&file).map_err(|err| SessionError::IoError {
         message: format!("could not encode {}: {err}", path.display()),
@@ -2060,6 +2067,11 @@ fn exec_estimates_use(
     };
     let mut e_returns = entry.e_returns.clone();
     e_returns.macros.remove("_estimates_name");
+    // Black-box Stata 19.5: stays with them after `estimates store`, but not with the stored copy.
+    e_returns.is_from_file = true;
+    if !entry.notes.is_unknown() {
+        e_returns.fit_notes = entry.notes.clone().into();
+    }
     let n_obs = session.dataset().n_obs();
     let mut estimation = entry.estimation.as_ref().and_then(decode_estimation);
     if let Some(est) = estimation.as_mut() {

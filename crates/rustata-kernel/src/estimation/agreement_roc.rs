@@ -121,6 +121,7 @@ fn matrix(columns: &[String], values: Vec<f64>) -> StataMatrix {
             .collect(),
         col_stripes: columns.iter().map(|c| (String::new(), c.clone())).collect(),
         values: values.into_iter().map(cell).collect(),
+        notes: Default::default(),
     }
 }
 

@@ -973,6 +973,7 @@ fn exec_estadd_summ(
             row_stripes: vec![(String::new(), row_stripe)],
             col_stripes: b.col_stripes.clone(),
             values,
+            notes: Default::default(),
         };
         session
             .e_returns_mut()

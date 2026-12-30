@@ -609,6 +609,7 @@ fn stata_matrix_with_stripes(stripes: &[(String, String)], values: &[f64]) -> St
         row_stripes: stripes.to_vec(),
         col_stripes: stripes.to_vec(),
         values: values.iter().map(|&v| cell_from_f64(v)).collect(),
+        notes: Default::default(),
     }
 }
 
@@ -619,6 +620,7 @@ fn row_matrix_with_stripes(stripes: &[(String, String)], values: &[f64]) -> Stat
         row_stripes: vec![(String::new(), "r1".to_string())],
         col_stripes: stripes.to_vec(),
         values: values.iter().map(|&v| cell_from_f64(v)).collect(),
+        notes: Default::default(),
     }
 }
 

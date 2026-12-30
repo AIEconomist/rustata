@@ -14594,6 +14594,7 @@ fn exec_ranktest_inner(session: &mut StataSession, rest: &str) -> Result<(), Ses
             row_stripes: sv_stripes.clone(),
             col_stripes: sv_stripes.clone(),
             values: s_mat.iter().map(|&v| f64_cell(v)).collect(),
+            notes: Default::default(),
         },
     );
     rs.set_matrix(
@@ -14604,6 +14605,7 @@ fn exec_ranktest_inner(session: &mut StataSession, rest: &str) -> Result<(), Ses
             row_stripes: sv_stripes.clone(),
             col_stripes: sv_stripes,
             values: v_kp.iter().map(|&v| f64_cell(v)).collect(),
+            notes: Default::default(),
         },
     );
 
@@ -14617,6 +14619,7 @@ fn exec_ranktest_inner(session: &mut StataSession, rest: &str) -> Result<(), Ses
             row_stripes: vec![(String::new(), "r1".to_string())],
             col_stripes: vec_cols.clone(),
             values: eval.iter().map(|&v| f64_cell(v)).collect(),
+            notes: Default::default(),
         },
     );
     rs.set_matrix(
@@ -14627,6 +14630,7 @@ fn exec_ranktest_inner(session: &mut StataSession, rest: &str) -> Result<(), Ses
             row_stripes: vec![(String::new(), "r1".to_string())],
             col_stripes: vec_cols,
             values: ccorr.iter().map(|&v| f64_cell(v)).collect(),
+            notes: Default::default(),
         },
     );
 
@@ -14652,6 +14656,7 @@ fn exec_ranktest_inner(session: &mut StataSession, rest: &str) -> Result<(), Ses
             row_stripes: rk_row_stripes,
             col_stripes: rk_col_stripes,
             values: rk_vals,
+            notes: Default::default(),
         },
     );
 

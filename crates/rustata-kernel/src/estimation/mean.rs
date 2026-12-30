@@ -30,6 +30,7 @@ fn row_matrix(
         row_stripes: vec![(String::new(), row_name.to_string())],
         col_stripes: cols.to_vec(),
         values: values.into_iter().map(MatrixCell::Finite).collect(),
+        notes: Default::default(),
     }
 }
 
@@ -41,6 +42,7 @@ fn square_matrix(stripes: &[(String, String)], values: Vec<f64>) -> StataMatrix 
         row_stripes: stripes.to_vec(),
         col_stripes: stripes.to_vec(),
         values: values.into_iter().map(MatrixCell::Finite).collect(),
+        notes: Default::default(),
     }
 }
 
@@ -51,6 +53,7 @@ fn constant_matrix(value: f64) -> StataMatrix {
         row_stripes: vec![(String::new(), "r1".to_string())],
         col_stripes: vec![(String::new(), "c1".to_string())],
         values: vec![MatrixCell::Finite(value)],
+        notes: Default::default(),
     }
 }
 

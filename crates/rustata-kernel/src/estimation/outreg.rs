@@ -12773,6 +12773,7 @@ mod tests {
             ],
             row_stripes: vec![(String::new(), "y1".into())],
             col_stripes: vec![("cnt".into(), "x1".into()), ("/".into(), "lnalpha".into())],
+            notes: Default::default(),
         };
         s_fb.e_returns_mut().set_matrix("b", b_nocons);
         assert_eq!(

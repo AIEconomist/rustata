@@ -2,8 +2,11 @@ use std::collections::BTreeMap;
 use std::error::Error;
 use std::fmt;
 use std::path::PathBuf;
+use std::sync::OnceLock;
 
 use serde::{Deserialize, Serialize};
+
+use crate::estimation::result::{MatrixNotes, NameNotes};
 
 /// Kind of non-builtin code executed by a session, recorded in the structured execution trace.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
@@ -419,7 +422,7 @@ pub enum MatrixCell {
 }
 
 /// Stata matrix with ordered `(equation, term)` row and column stripes.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct StataMatrix {
     pub rows: usize,
     pub cols: usize,
@@ -427,6 +430,18 @@ pub struct StataMatrix {
     pub col_stripes: Vec<(String, String)>,
     /// Row-major cells (`rows * cols`).
     pub values: Vec<MatrixCell>,
+    /// Bookkeeping only: ignored by equality.
+    #[serde(default, skip_serializing_if = "MatrixNotes::is_unknown")]
+    pub notes: MatrixNotes,
+}
+
+impl PartialEq for StataMatrix {
+    fn eq(&self, other: &Self) -> bool {
+        (self.rows, self.cols) == (other.rows, other.cols)
+            && self.row_stripes == other.row_stripes
+            && self.col_stripes == other.col_stripes
+            && self.values == other.values
+    }
 }
 
 impl StataMatrix {
@@ -444,7 +459,18 @@ impl StataMatrix {
             row_stripes,
             col_stripes,
             values,
+            notes: MatrixNotes::default(),
         }
+    }
+
+    /// The matrix with the notes of the matrices that its names come from.
+    #[must_use]
+    pub(crate) fn with_notes(mut self, rows: &NameNotes, cols: &NameNotes) -> Self {
+        self.notes = MatrixNotes {
+            rows: rows.clone(),
+            cols: cols.clone(),
+        };
+        self
     }
 }
 
@@ -466,6 +492,12 @@ pub struct ReturnStore {
     /// invisible to `e()` inspection and ignored by equality).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     etable_display_eform: Option<bool>,
+    /// The notes of the names of `e(b)`, once somebody has looked them up in the estimates.
+    #[serde(skip)]
+    pub(crate) fit_notes: OnceLock<NameNotes>,
+    /// Whether `estimates use` read them from a file.
+    #[serde(skip)]
+    pub(crate) is_from_file: bool,
 }
 
 impl PartialEq for ReturnStore {
@@ -484,6 +516,8 @@ impl ReturnStore {
         self.scalar_order.clear();
         self.etable_display_level = None;
         self.etable_display_eform = None;
+        self.fit_notes = OnceLock::new();
+        self.is_from_file = false;
     }
 
     pub(crate) fn set_etable_display_meta(&mut self, level: f64, eform: bool) {
@@ -543,7 +577,11 @@ impl ReturnStore {
     }
 
     pub fn set_matrix(&mut self, name: impl Into<String>, matrix: StataMatrix) {
-        self.matrices.insert(name.into(), matrix);
+        let name = name.into();
+        if name == "b" {
+            self.fit_notes = OnceLock::new();
+        }
+        self.matrices.insert(name, matrix);
     }
 
     #[must_use]

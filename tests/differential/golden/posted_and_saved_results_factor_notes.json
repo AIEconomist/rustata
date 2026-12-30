@@ -1,0 +1,1024 @@
+{
+  "schema_version": 1,
+  "case_id": "posted_and_saved_results_factor_notes",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {},
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": null,
+      "n_obs": 122,
+      "variables": [
+        {
+          "name": "call",
+          "storage_type": {
+            "kind": "str",
+            "width": 40
+          },
+          "label": null,
+          "display_format": "%40s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "eq none col"
+            },
+            {
+              "kind": "str",
+              "value": "eq none copy col"
+            },
+            {
+              "kind": "str",
+              "value": "eq fill col"
+            },
+            {
+              "kind": "str",
+              "value": "eq fill copy col"
+            },
+            {
+              "kind": "str",
+              "value": "eq empty col"
+            },
+            {
+              "kind": "str",
+              "value": "eq empty copy col"
+            },
+            {
+              "kind": "str",
+              "value": "eq base col"
+            },
+            {
+              "kind": "str",
+              "value": "eq base copy col"
+            },
+            {
+              "kind": "str",
+              "value": "rename none col"
+            },
+            {
+              "kind": "str",
+              "value": "rename none copy col"
+            },
+            {
+              "kind": "str",
+              "value": "rename fill col"
+            },
+            {
+              "kind": "str",
+              "value": "rename fill copy col"
+            },
+            {
+              "kind": "str",
+              "value": "rename empty col"
+            },
+            {
+              "kind": "str",
+              "value": "rename empty copy col"
+            },
+            {
+              "kind": "str",
+              "value": "rename base col"
+            },
+            {
+              "kind": "str",
+              "value": "rename base copy col"
+            },
+            {
+              "kind": "str",
+              "value": "eqbuild none col"
+            },
+            {
+              "kind": "str",
+              "value": "eqbuild none copy col"
+            },
+            {
+              "kind": "str",
+              "value": "eqbuild fill col"
+            },
+            {
+              "kind": "str",
+              "value": "eqbuild fill copy col"
+            },
+            {
+              "kind": "str",
+              "value": "eqbuild empty col"
+            },
+            {
+              "kind": "str",
+              "value": "eqbuild empty copy col"
+            },
+            {
+              "kind": "str",
+              "value": "eqbuild base col"
+            },
+            {
+              "kind": "str",
+              "value": "eqbuild base copy col"
+            },
+            {
+              "kind": "str",
+              "value": "post none col"
+            },
+            {
+              "kind": "str",
+              "value": "post none copy col"
+            },
+            {
+              "kind": "str",
+              "value": "post fill col"
+            },
+            {
+              "kind": "str",
+              "value": "post fill copy col"
+            },
+            {
+              "kind": "str",
+              "value": "post empty col"
+            },
+            {
+              "kind": "str",
+              "value": "post empty copy col"
+            },
+            {
+              "kind": "str",
+              "value": "post base col"
+            },
+            {
+              "kind": "str",
+              "value": "post base copy col"
+            },
+            {
+              "kind": "str",
+              "value": "names none col"
+            },
+            {
+              "kind": "str",
+              "value": "names none copy col"
+            },
+            {
+              "kind": "str",
+              "value": "names fill col"
+            },
+            {
+              "kind": "str",
+              "value": "names fill copy col"
+            },
+            {
+              "kind": "str",
+              "value": "names empty col"
+            },
+            {
+              "kind": "str",
+              "value": "names empty copy col"
+            },
+            {
+              "kind": "str",
+              "value": "names base col"
+            },
+            {
+              "kind": "str",
+              "value": "names base copy col"
+            },
+            {
+              "kind": "str",
+              "value": "sample none col"
+            },
+            {
+              "kind": "str",
+              "value": "sample none copy col"
+            },
+            {
+              "kind": "str",
+              "value": "sample fill col"
+            },
+            {
+              "kind": "str",
+              "value": "sample fill copy col"
+            },
+            {
+              "kind": "str",
+              "value": "sample empty col"
+            },
+            {
+              "kind": "str",
+              "value": "sample empty copy col"
+            },
+            {
+              "kind": "str",
+              "value": "sample base col"
+            },
+            {
+              "kind": "str",
+              "value": "sample base copy col"
+            },
+            {
+              "kind": "str",
+              "value": "build none col"
+            },
+            {
+              "kind": "str",
+              "value": "build none copy col"
+            },
+            {
+              "kind": "str",
+              "value": "build fill col"
+            },
+            {
+              "kind": "str",
+              "value": "build fill copy col"
+            },
+            {
+              "kind": "str",
+              "value": "build empty col"
+            },
+            {
+              "kind": "str",
+              "value": "build empty copy col"
+            },
+            {
+              "kind": "str",
+              "value": "build base col"
+            },
+            {
+              "kind": "str",
+              "value": "build base copy col"
+            },
+            {
+              "kind": "str",
+              "value": "repost none col"
+            },
+            {
+              "kind": "str",
+              "value": "repost none copy col"
+            },
+            {
+              "kind": "str",
+              "value": "repost fill col"
+            },
+            {
+              "kind": "str",
+              "value": "repost fill copy col"
+            },
+            {
+              "kind": "str",
+              "value": "repost empty col"
+            },
+            {
+              "kind": "str",
+              "value": "repost empty copy col"
+            },
+            {
+              "kind": "str",
+              "value": "repost base col"
+            },
+            {
+              "kind": "str",
+              "value": "repost base copy col"
+            },
+            {
+              "kind": "str",
+              "value": "keep none col"
+            },
+            {
+              "kind": "str",
+              "value": "keep none copy col"
+            },
+            {
+              "kind": "str",
+              "value": "keep fill col"
+            },
+            {
+              "kind": "str",
+              "value": "keep fill copy col"
+            },
+            {
+              "kind": "str",
+              "value": "keep empty col"
+            },
+            {
+              "kind": "str",
+              "value": "keep empty copy col"
+            },
+            {
+              "kind": "str",
+              "value": "keep base col"
+            },
+            {
+              "kind": "str",
+              "value": "keep base copy col"
+            },
+            {
+              "kind": "str",
+              "value": "stored col"
+            },
+            {
+              "kind": "str",
+              "value": "stored copy col"
+            },
+            {
+              "kind": "str",
+              "value": "stored V col"
+            },
+            {
+              "kind": "str",
+              "value": "stored V row"
+            },
+            {
+              "kind": "str",
+              "value": "used col"
+            },
+            {
+              "kind": "str",
+              "value": "used copy col"
+            },
+            {
+              "kind": "str",
+              "value": "used V col"
+            },
+            {
+              "kind": "str",
+              "value": "used V row"
+            },
+            {
+              "kind": "str",
+              "value": "used, stored col"
+            },
+            {
+              "kind": "str",
+              "value": "used, stored copy col"
+            },
+            {
+              "kind": "str",
+              "value": "used, stored V col"
+            },
+            {
+              "kind": "str",
+              "value": "used, stored V row"
+            },
+            {
+              "kind": "str",
+              "value": "used twice col"
+            },
+            {
+              "kind": "str",
+              "value": "used twice copy col"
+            },
+            {
+              "kind": "str",
+              "value": "used twice V col"
+            },
+            {
+              "kind": "str",
+              "value": "used twice V row"
+            },
+            {
+              "kind": "str",
+              "value": "used, held col"
+            },
+            {
+              "kind": "str",
+              "value": "used, held copy col"
+            },
+            {
+              "kind": "str",
+              "value": "used, held V col"
+            },
+            {
+              "kind": "str",
+              "value": "used, held V row"
+            },
+            {
+              "kind": "str",
+              "value": "g V col"
+            },
+            {
+              "kind": "str",
+              "value": "g V row"
+            },
+            {
+              "kind": "str",
+              "value": "g table col"
+            },
+            {
+              "kind": "str",
+              "value": "g table row"
+            },
+            {
+              "kind": "str",
+              "value": "g post col"
+            },
+            {
+              "kind": "str",
+              "value": "g joined col"
+            },
+            {
+              "kind": "str",
+              "value": "g#h V col"
+            },
+            {
+              "kind": "str",
+              "value": "g#h V row"
+            },
+            {
+              "kind": "str",
+              "value": "g#h table col"
+            },
+            {
+              "kind": "str",
+              "value": "g#h table row"
+            },
+            {
+              "kind": "str",
+              "value": "g#h post col"
+            },
+            {
+              "kind": "str",
+              "value": "g#h joined col"
+            },
+            {
+              "kind": "str",
+              "value": ", dydx(g h x) V col"
+            },
+            {
+              "kind": "str",
+              "value": ", dydx(g h x) V row"
+            },
+            {
+              "kind": "str",
+              "value": ", dydx(g h x) table col"
+            },
+            {
+              "kind": "str",
+              "value": ", dydx(g h x) table row"
+            },
+            {
+              "kind": "str",
+              "value": ", dydx(g h x) post col"
+            },
+            {
+              "kind": "str",
+              "value": ", dydx(g h x) joined col"
+            },
+            {
+              "kind": "str",
+              "value": "h, at(x = (1 2)) V col"
+            },
+            {
+              "kind": "str",
+              "value": "h, at(x = (1 2)) V row"
+            },
+            {
+              "kind": "str",
+              "value": "h, at(x = (1 2)) table col"
+            },
+            {
+              "kind": "str",
+              "value": "h, at(x = (1 2)) table row"
+            },
+            {
+              "kind": "str",
+              "value": "h, at(x = (1 2)) post col"
+            },
+            {
+              "kind": "str",
+              "value": "h, at(x = (1 2)) joined col"
+            },
+            {
+              "kind": "str",
+              "value": "nbreg table col"
+            },
+            {
+              "kind": "str",
+              "value": "nbreg table row"
+            },
+            {
+              "kind": "str",
+              "value": "used anova col"
+            },
+            {
+              "kind": "str",
+              "value": "used anova copy col"
+            },
+            {
+              "kind": "str",
+              "value": "used anova V col"
+            },
+            {
+              "kind": "str",
+              "value": "used anova V row"
+            }
+          ]
+        },
+        {
+          "name": "answer",
+          "storage_type": {
+            "kind": "str",
+            "width": 244
+          },
+          "label": null,
+          "display_format": "%244s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "(em - - (em - (em (em (em - (em (em - -"
+            },
+            {
+              "kind": "str",
+              "value": "(em - - (em - (em (em (em - (em (em - -"
+            },
+            {
+              "kind": "str",
+              "value": "(em - - (em - (em (em (em - (em (em - -"
+            },
+            {
+              "kind": "str",
+              "value": "(em - - (em - (em (em (em - (em (em - -"
+            },
+            {
+              "kind": "str",
+              "value": "(em - - (em - (em (em (em - (em (em - -"
+            },
+            {
+              "kind": "str",
+              "value": "(em - - (em - (em (em (em - (em (em - -"
+            },
+            {
+              "kind": "str",
+              "value": "(em - - (em - (em (em (em - (em (em - -"
+            },
+            {
+              "kind": "str",
+              "value": "(em - - (em - (em (em (em - (em (em - -"
+            },
+            {
+              "kind": "str",
+              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+            },
+            {
+              "kind": "str",
+              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+            },
+            {
+              "kind": "str",
+              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+            },
+            {
+              "kind": "str",
+              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+            },
+            {
+              "kind": "str",
+              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+            },
+            {
+              "kind": "str",
+              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+            },
+            {
+              "kind": "str",
+              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+            },
+            {
+              "kind": "str",
+              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+            },
+            {
+              "kind": "str",
+              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+            },
+            {
+              "kind": "str",
+              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+            },
+            {
+              "kind": "str",
+              "value": "(ba - - (ba - (ba (ba (ba - (ba (om - -"
+            },
+            {
+              "kind": "str",
+              "value": "(ba - - (ba - (ba (ba (ba - (ba (om - -"
+            },
+            {
+              "kind": "str",
+              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+            },
+            {
+              "kind": "str",
+              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+            },
+            {
+              "kind": "str",
+              "value": "(em - - (ba - (em (em (ba - (ba (om - -"
+            },
+            {
+              "kind": "str",
+              "value": "(em - - (ba - (em (em (ba - (ba (om - -"
+            },
+            {
+              "kind": "str",
+              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+            },
+            {
+              "kind": "str",
+              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+            },
+            {
+              "kind": "str",
+              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+            },
+            {
+              "kind": "str",
+              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+            },
+            {
+              "kind": "str",
+              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+            },
+            {
+              "kind": "str",
+              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+            },
+            {
+              "kind": "str",
+              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+            },
+            {
+              "kind": "str",
+              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+            },
+            {
+              "kind": "str",
+              "value": "(em - - (em - (em (em (em - (em (em - -"
+            },
+            {
+              "kind": "str",
+              "value": "(em - - (em - (em (em (em - (em (em - -"
+            },
+            {
+              "kind": "str",
+              "value": "(em - - (em - (em (em (em - (em (em - -"
+            },
+            {
+              "kind": "str",
+              "value": "(em - - (em - (em (em (em - (em (em - -"
+            },
+            {
+              "kind": "str",
+              "value": "(em - - (em - (em (em (em - (em (em - -"
+            },
+            {
+              "kind": "str",
+              "value": "(em - - (em - (em (em (em - (em (em - -"
+            },
+            {
+              "kind": "str",
+              "value": "(em - - (em - (em (em (em - (em (em - -"
+            },
+            {
+              "kind": "str",
+              "value": "(em - - (em - (em (em (em - (em (em - -"
+            },
+            {
+              "kind": "str",
+              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+            },
+            {
+              "kind": "str",
+              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+            },
+            {
+              "kind": "str",
+              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+            },
+            {
+              "kind": "str",
+              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+            },
+            {
+              "kind": "str",
+              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+            },
+            {
+              "kind": "str",
+              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+            },
+            {
+              "kind": "str",
+              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+            },
+            {
+              "kind": "str",
+              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+            },
+            {
+              "kind": "str",
+              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+            },
+            {
+              "kind": "str",
+              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+            },
+            {
+              "kind": "str",
+              "value": "(ba - - (ba - (ba (ba (ba - (ba (om - -"
+            },
+            {
+              "kind": "str",
+              "value": "(ba - - (ba - (ba (ba (ba - (ba (om - -"
+            },
+            {
+              "kind": "str",
+              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+            },
+            {
+              "kind": "str",
+              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+            },
+            {
+              "kind": "str",
+              "value": "(em - - (ba - (em (em (ba - (ba (om - -"
+            },
+            {
+              "kind": "str",
+              "value": "(em - - (ba - (em (em (ba - (ba (om - -"
+            },
+            {
+              "kind": "str",
+              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+            },
+            {
+              "kind": "str",
+              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+            },
+            {
+              "kind": "str",
+              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+            },
+            {
+              "kind": "str",
+              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+            },
+            {
+              "kind": "str",
+              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+            },
+            {
+              "kind": "str",
+              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+            },
+            {
+              "kind": "str",
+              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+            },
+            {
+              "kind": "str",
+              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+            },
+            {
+              "kind": "str",
+              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+            },
+            {
+              "kind": "str",
+              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+            },
+            {
+              "kind": "str",
+              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+            },
+            {
+              "kind": "str",
+              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+            },
+            {
+              "kind": "str",
+              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+            },
+            {
+              "kind": "str",
+              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+            },
+            {
+              "kind": "str",
+              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+            },
+            {
+              "kind": "str",
+              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+            },
+            {
+              "kind": "str",
+              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+            },
+            {
+              "kind": "str",
+              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+            },
+            {
+              "kind": "str",
+              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+            },
+            {
+              "kind": "str",
+              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+            },
+            {
+              "kind": "str",
+              "value": "(ba - - (ba - (em (om (om - (om (om - -"
+            },
+            {
+              "kind": "str",
+              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+            },
+            {
+              "kind": "str",
+              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+            },
+            {
+              "kind": "str",
+              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+            },
+            {
+              "kind": "str",
+              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+            },
+            {
+              "kind": "str",
+              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+            },
+            {
+              "kind": "str",
+              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+            },
+            {
+              "kind": "str",
+              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+            },
+            {
+              "kind": "str",
+              "value": "(ba - - (ba - (em (om (om - (om (om - -"
+            },
+            {
+              "kind": "str",
+              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+            },
+            {
+              "kind": "str",
+              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+            },
+            {
+              "kind": "str",
+              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+            },
+            {
+              "kind": "str",
+              "value": "(ba - - (ba - (em (om (om - (om (om - -"
+            },
+            {
+              "kind": "str",
+              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+            },
+            {
+              "kind": "str",
+              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+            },
+            {
+              "kind": "str",
+              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+            },
+            {
+              "kind": "str",
+              "value": "- - -"
+            },
+            {
+              "kind": "str",
+              "value": "- - -"
+            },
+            {
+              "kind": "str",
+              "value": "(om - -"
+            },
+            {
+              "kind": "str",
+              "value": "- - - - - - - - -"
+            },
+            {
+              "kind": "str",
+              "value": "(om - -"
+            },
+            {
+              "kind": "str",
+              "value": "(ba - - (ba - - (ba - (em (ba (ba - (ba (om - (om -"
+            },
+            {
+              "kind": "str",
+              "value": "- - - - - -"
+            },
+            {
+              "kind": "str",
+              "value": "- - - - - -"
+            },
+            {
+              "kind": "str",
+              "value": "(em - - - - -"
+            },
+            {
+              "kind": "str",
+              "value": "- - - - - - - - -"
+            },
+            {
+              "kind": "str",
+              "value": "(em - - - - -"
+            },
+            {
+              "kind": "str",
+              "value": "(em - - - - - (ba - - (ba - (em (ba (ba - (ba (om - (om -"
+            },
+            {
+              "kind": "str",
+              "value": "(em - - (em - -"
+            },
+            {
+              "kind": "str",
+              "value": "(em - - (em - -"
+            },
+            {
+              "kind": "str",
+              "value": "(ba (om (om (ba (om -"
+            },
+            {
+              "kind": "str",
+              "value": "- - - - - - - - -"
+            },
+            {
+              "kind": "str",
+              "value": "(ba (om (om (ba (om -"
+            },
+            {
+              "kind": "str",
+              "value": "(ba (om (om (ba (om - (ba - - (ba - (em (ba (ba - (ba (om - (om -"
+            },
+            {
+              "kind": "str",
+              "value": "- - - -"
+            },
+            {
+              "kind": "str",
+              "value": "- - - -"
+            },
+            {
+              "kind": "str",
+              "value": "(em - (em -"
+            },
+            {
+              "kind": "str",
+              "value": "- - - - - - - - -"
+            },
+            {
+              "kind": "str",
+              "value": "(em - (em -"
+            },
+            {
+              "kind": "str",
+              "value": "(em - (em - (ba - - (ba - (em (ba (ba - (ba (om - (om -"
+            },
+            {
+              "kind": "str",
+              "value": "(em - - - - 125 125"
+            },
+            {
+              "kind": "str",
+              "value": "- - - - - - - - -"
+            },
+            {
+              "kind": "str",
+              "value": "(ba - - (ba - (em (om (om - (om (om -"
+            },
+            {
+              "kind": "str",
+              "value": "(ba - - (ba - (em (ba (ba - (ba (om -"
+            },
+            {
+              "kind": "str",
+              "value": "(ba - - (ba - (em (ba (ba - (ba (om -"
+            },
+            {
+              "kind": "str",
+              "value": "(ba - - (ba - (em (ba (ba - (ba (om -"
+            }
+          ]
+        }
+      ],
+      "value_labels": {},
+      "characteristics": [],
+      "sort_keys": [],
+      "unordered_tie_keys": null
+    },
+    "stdout": "Number of observations (_N) was 0, now 60.\n(10 real changes made)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n(10 real changes made)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n(10 observations deleted)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n(20 observations deleted)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n(10 real changes made)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n(10 observations deleted)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n(20 observations deleted)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n(10 real changes made)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n(10 observations deleted)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n(20 observations deleted)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n(10 real changes made)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n(10 observations deleted)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n(20 observations deleted)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n(10 real changes made)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n(10 observations deleted)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n(20 observations deleted)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n(10 real changes made)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n(10 observations deleted)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n(20 observations deleted)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n(10 real changes made)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n(10 observations deleted)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n(20 observations deleted)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n(10 real changes made)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n(10 observations deleted)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n(20 observations deleted)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n(10 real changes made)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n(10 observations deleted)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n(20 observations deleted)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n(20 observations deleted)\n. data\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n. quietly generate count = rpoisson(exp(rnormal() + g))\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n",
+    "output_files": {},
+    "completed": true
+  }
+}

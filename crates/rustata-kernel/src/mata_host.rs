@@ -81,6 +81,7 @@ use crate::dataset::{
     MIN_STATA_BYTE, MIN_STATA_INT, MIN_STATA_LONG, PackedByte, PackedDouble, PackedFloat,
     PackedInt, PackedLong, StataDataset, StataNum, StataStorageType, StataVariable, StrLValue,
 };
+use crate::estimation::result::NameNotes;
 use crate::runtime::ado_loader::{
     VIRTUAL_BUILTIN_ROOT_DIR, VarlistRules, builtin_color_style,
     builtin_color_style_bytes_for_path, canonical_virtual_builtin_path, expand_varlist,
@@ -5285,6 +5286,7 @@ impl MataHost for StataSession {
                 }
                 None => default_stripe("r", matrix.rows),
             };
+            matrix.notes.rows = NameNotes::by_hand(&matrix.row_stripes);
             Ok(())
         })
     }
@@ -5312,6 +5314,7 @@ impl MataHost for StataSession {
                 }
                 None => default_stripe("c", matrix.cols),
             };
+            matrix.notes.cols = NameNotes::by_hand(&matrix.col_stripes);
             Ok(())
         })
     }

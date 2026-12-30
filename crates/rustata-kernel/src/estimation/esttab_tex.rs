@@ -6240,6 +6240,7 @@ fn set_returns(session: &mut StataSession, plan: &Plan) {
             .collect(),
         col_stripes,
         values,
+        notes: Default::default(),
     };
     let mut stats: Vec<&str> = Vec::new();
     for s in &plan.stats {
@@ -6285,6 +6286,7 @@ fn set_returns(session: &mut StataSession, plan: &Plan) {
             .map(|m| (String::new(), returns_name(&m.name)))
             .collect(),
         values: svals,
+        notes: Default::default(),
     };
     let r = session.r_returns_mut();
     r.clear();
@@ -7251,6 +7253,7 @@ fn resolve_matrix_spec(
         row_stripes: mat.col_stripes,
         col_stripes: mat.row_stripes,
         values,
+        notes: Default::default(),
     })
 }
 
@@ -7316,6 +7319,7 @@ fn transform_matrix_rows(
         row_stripes,
         col_stripes: mat.col_stripes,
         values,
+        notes: Default::default(),
     })
 }
 
