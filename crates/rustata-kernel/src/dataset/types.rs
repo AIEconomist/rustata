@@ -999,6 +999,8 @@ pub trait PackedNum: Copy + PartialEq + fmt::Debug + Sync + Send + 'static {
 
     fn missing(tag: StataMissing) -> Self;
     fn is_missing(self) -> bool;
+    /// Neither missing nor a value that Stata does not know. Takes no branch.
+    fn is_number(self) -> bool;
     fn missing_tag(self) -> Option<StataMissing>;
     fn finite_f64(self) -> Option<f64>;
     fn to_stata_num(self) -> StataNum;
@@ -1017,6 +1019,10 @@ impl PackedNum for PackedByte {
     #[inline]
     fn is_missing(self) -> bool {
         self.is_missing()
+    }
+    #[inline]
+    fn is_number(self) -> bool {
+        (MIN_STATA_BYTE..=MAX_STATA_BYTE).contains(&self.0)
     }
     #[inline]
     fn missing_tag(self) -> Option<StataMissing> {
@@ -1059,6 +1065,10 @@ impl PackedNum for PackedInt {
         self.is_missing()
     }
     #[inline]
+    fn is_number(self) -> bool {
+        (MIN_STATA_INT..=MAX_STATA_INT).contains(&self.0)
+    }
+    #[inline]
     fn missing_tag(self) -> Option<StataMissing> {
         self.missing_tag()
     }
@@ -1097,6 +1107,10 @@ impl PackedNum for PackedLong {
     #[inline]
     fn is_missing(self) -> bool {
         self.is_missing()
+    }
+    #[inline]
+    fn is_number(self) -> bool {
+        (MIN_STATA_LONG..=MAX_STATA_LONG).contains(&self.0)
     }
     #[inline]
     fn missing_tag(self) -> Option<StataMissing> {
@@ -1139,6 +1153,10 @@ impl PackedNum for PackedFloat {
         self.is_missing()
     }
     #[inline]
+    fn is_number(self) -> bool {
+        self.0.to_bits() & 0x7FFF_FFFF < FLOAT_MISSING_BASE_BITS
+    }
+    #[inline]
     fn missing_tag(self) -> Option<StataMissing> {
         self.missing_tag()
     }
@@ -1177,6 +1195,11 @@ impl PackedNum for PackedDouble {
     #[inline]
     fn is_missing(self) -> bool {
         self.is_missing()
+    }
+    #[inline]
+    fn is_number(self) -> bool {
+        // The lower half of the smallest missing value is 0.
+        (self.0.to_bits() >> 32) as u32 & 0x7FFF_FFFF < (DOUBLE_MISSING_BASE_BITS >> 32) as u32
     }
     #[inline]
     fn missing_tag(self) -> Option<StataMissing> {
@@ -1656,20 +1679,20 @@ impl<P: PackedNum> PackedCol<P> {
     /// Permute in-place using a scratch buffer `scratch` for bijection `perm`, preserving hint.
     #[inline]
     pub(crate) fn gather_bijection_reuse(&mut self, perm: &[usize], scratch: &mut Vec<P>) {
-        debug_assert_eq!(perm.len(), self.data.len());
-        scratch.clear();
-        scratch.reserve(perm.len());
-        for &idx in perm {
-            scratch.push(self.data[idx]);
-        }
-        std::mem::swap(&mut self.data, scratch);
+        permute_by_copy(&mut self.data, perm, scratch);
     }
 
     pub fn validate(&self) -> Result<(), SessionError> {
+        const BLOCK: usize = 256;
         let mut any_missing = false;
-        for (row, &cell) in self.data.iter().enumerate() {
-            cell.validate(row)?;
-            any_missing |= cell.is_missing();
+        for (block, cells) in self.data.chunks(BLOCK).enumerate() {
+            if cells.iter().fold(true, |all, cell| all & cell.is_number()) {
+                continue;
+            }
+            for (row, &cell) in cells.iter().enumerate() {
+                cell.validate(block * BLOCK + row)?;
+                any_missing |= cell.is_missing();
+            }
         }
         self.missing_hint.store(
             if any_missing {
@@ -2200,6 +2223,7 @@ macro_rules! dispatch_fixed_stride {
         }
     };
 }
+pub(super) use dispatch_fixed_stride;
 
 #[inline]
 fn retain_fixed_in_place_const<const S: usize>(bytes: &mut [u8], lens: &mut [u8], kept: &[u32]) {
@@ -2255,6 +2279,47 @@ fn gather_fixed_usize_const<const S: usize>(bytes: &[u8], perm: &[usize]) -> Vec
     let mut out: Vec<[u8; S]> = Vec::with_capacity(perm.len());
     out.extend(perm.iter().map(|&idx| slots[idx]));
     out.into_flattened()
+}
+
+/// Put `cells` into the order of `perm`. Reading from a copy in a buffer that all variables share
+/// touches less memory than filling a new buffer for every variable.
+fn permute_by_copy<T: Copy>(cells: &mut [T], perm: &[usize], scratch: &mut Vec<T>) {
+    debug_assert_eq!(perm.len(), cells.len());
+    scratch.clear();
+    scratch.extend_from_slice(cells);
+    for (to, &from) in cells.iter_mut().zip(perm) {
+        *to = scratch[from];
+    }
+}
+
+/// [`permute_by_copy`] for texts of `S` bytes.
+fn permute_fixed_by_copy<const S: usize>(bytes: &mut [u8], perm: &[usize], scratch: &mut Vec<u8>) {
+    scratch.clear();
+    scratch.extend_from_slice(bytes);
+    let (slots, _) = scratch.as_chunks::<S>();
+    for (to, &from) in bytes.as_chunks_mut::<S>().0.iter_mut().zip(perm) {
+        *to = slots[from];
+    }
+}
+
+/// Put texts of `S` bytes into the order of `plan`.
+fn permute_fixed_l2<const S: usize>(
+    bytes: &mut [u8],
+    plan: &super::sort_group::L2PermPlan,
+    scratch: &mut Vec<u8>,
+) {
+    scratch.resize(bytes.len(), 0);
+    let (slots, _) = bytes.as_chunks_mut::<S>();
+    plan.permute_slice_by_way_of(slots, scratch.as_chunks_mut::<S>().0);
+}
+
+/// [`permute_fixed_l2`] into a new buffer.
+fn permute_fixed_l2_copy<const S: usize>(
+    bytes: &[u8],
+    plan: &super::sort_group::L2PermPlan,
+) -> Vec<u8> {
+    plan.permute_slice_copy(bytes.as_chunks::<S>().0)
+        .into_flattened()
 }
 
 #[inline]
@@ -2320,6 +2385,18 @@ fn expand_fixed_uniform_in_place_const<const S: usize>(bytes: &mut Vec<u8>, k: u
             }
         }
     }
+}
+
+/// Whether a text is longer than its slot of `W` bytes or has a zero byte. Takes no branch.
+fn any_bad_text<const W: usize>(bytes: &[u8], lens: &[u8]) -> bool {
+    let mut bad = false;
+    for (slot, &len) in bytes.as_chunks::<W>().0.iter().zip(lens) {
+        bad |= usize::from(len) > W;
+        for (i, &byte) in slot.iter().enumerate() {
+            bad |= (byte == 0) & (len > i as u8);
+        }
+    }
+    bad
 }
 
 impl FixedStrColumn {
@@ -3253,19 +3330,14 @@ impl FixedStrColumn {
     /// Permute this column in place for a bijection `perm` on `0..self.len()`.
     ///
     /// In `Arena` mode this permutes ONLY the 8-byte `spans` array without copying string bytes.
-    pub fn permute_bijection(&mut self, perm: &[usize]) {
+    /// `scratch` may hold anything.
+    pub fn permute_bijection(&mut self, perm: &[usize], scratch: &mut Vec<u8>) {
         debug_assert_eq!(perm.len(), self.len());
         match &mut self.storage {
             FixedStrStorage::Fixed { bytes, lens } => {
                 let stride = usize::from(self.width);
-                let mut next_bytes = vec![0u8; perm.len() * stride];
-                for (dst_chunk, &src_row) in next_bytes.chunks_exact_mut(stride).zip(perm.iter()) {
-                    let src = src_row * stride;
-                    dst_chunk.copy_from_slice(&bytes[src..src + stride]);
-                }
-                let next_lens: Vec<u8> = perm.iter().map(|&src_row| lens[src_row]).collect();
-                *bytes = next_bytes;
-                *lens = next_lens;
+                dispatch_fixed_stride!(stride, permute_fixed_by_copy, bytes, perm, scratch);
+                permute_by_copy(lens, perm, scratch);
             }
             FixedStrStorage::Arena { spans, .. } => {
                 let next_spans: Vec<u64> = perm.iter().map(|&src_row| spans[src_row]).collect();
@@ -3275,13 +3347,17 @@ impl FixedStrColumn {
     }
 
     /// Permute this column in place using a precomputed 2-pass L2-blocked bijection schedule.
-    pub(crate) fn permute_bijection_l2(&mut self, plan: &super::sort_group::L2PermPlan) {
+    /// `scratch` may hold anything.
+    pub(crate) fn permute_bijection_l2(
+        &mut self,
+        plan: &super::sort_group::L2PermPlan,
+        scratch: &mut Vec<u8>,
+    ) {
         match &mut self.storage {
             FixedStrStorage::Fixed { bytes, lens } => {
                 let stride = usize::from(self.width);
-                plan.permute_fixed_stride_in_place(bytes, stride);
-                let mut tmp_lens = Vec::new();
-                plan.permute_slice_in_place(lens, &mut tmp_lens);
+                dispatch_fixed_stride!(stride, permute_fixed_l2, bytes, plan, scratch);
+                plan.permute_slice_in_place(lens, scratch);
             }
             FixedStrStorage::Arena { spans, .. } => {
                 let mut tmp_spans = Vec::new();
@@ -3296,7 +3372,7 @@ impl FixedStrColumn {
         match &self.storage {
             FixedStrStorage::Fixed { bytes, lens } => {
                 let stride = usize::from(self.width);
-                let out_bytes = plan.permute_fixed_stride_copy(bytes, stride);
+                let out_bytes = dispatch_fixed_stride!(stride, permute_fixed_l2_copy, bytes, plan);
                 let out_lens = plan.permute_slice_copy(lens);
                 Self {
                     width: self.width,
@@ -3368,6 +3444,9 @@ impl FixedStrColumn {
                         ),
                     ));
                 }
+                if !dispatch_fixed_stride!(max_bytes, any_bad_text, bytes, lens) {
+                    return Ok(());
+                }
                 for (row, &len) in lens.iter().enumerate() {
                     let len = usize::from(len);
                     if len > max_bytes {
@@ -3392,6 +3471,7 @@ impl FixedStrColumn {
                 }
             }
             FixedStrStorage::Arena { spans, bytes, .. } => {
+                let any_zero = bytes.contains(&0);
                 for (row, &span) in spans.iter().enumerate() {
                     let (off, len) = unpack_arena_span(span);
                     if len > max_bytes {
@@ -3409,7 +3489,7 @@ impl FixedStrColumn {
                             format!("str{} value at row {row} span out of bounds", self.width),
                         ));
                     }
-                    if bytes[off..off + len].contains(&0) {
+                    if any_zero && bytes[off..off + len].contains(&0) {
                         return Err(SessionError::runtime(
                             198,
                             format!(
@@ -4030,6 +4110,30 @@ impl ColumnData {
         Ok(())
     }
 
+    /// How much memory the cells take.
+    pub(crate) fn bytes(&self) -> usize {
+        let each = match self {
+            Self::Byte(_) => 1,
+            Self::Int(_) => 2,
+            Self::Long(_) | Self::Float(_) => 4,
+            Self::Double(_) => 8,
+            // At most: the texts themselves, and where each of them is.
+            Self::Str(column) => usize::from(column.width()) + 8,
+            Self::StrL(texts) => {
+                let of_heap = 2 * size_of::<usize>();
+                let sizes = texts.iter().map(|text| match text {
+                    StrLValue::Text(text) => text.capacity(),
+                    StrLValue::Binary(bytes) => bytes.capacity(),
+                });
+                return sizes.fold(0, |all, size| {
+                    all.saturating_add(size)
+                        .saturating_add(size_of::<StrLValue>() + of_heap)
+                });
+            }
+        };
+        self.len().saturating_mul(each)
+    }
+
     #[must_use]
     pub fn storage_type(&self) -> StataStorageType {
         match self {
@@ -4262,7 +4366,7 @@ impl ColumnData {
                 permute_slice_copy_in_place(v.as_mut_slice(), perm, visited);
                 v.set_missing_hint(hint);
             }
-            Self::Str(col) => col.permute_bijection(perm),
+            Self::Str(col) => col.permute_bijection(perm, &mut Vec::new()),
             Self::StrL(v) => permute_slice_swap_in_place(v, perm, visited),
         }
     }
@@ -4971,6 +5075,110 @@ mod sort_key_tests {
             .rc(),
             198
         );
+    }
+
+    /// Put each of `cells` into a long column of `common` numbers and test them cell by cell.
+    fn check_validation<P: PackedNum>(common: P, cells: &[P])
+    where
+        PackedCol<P>: From<Vec<P>>,
+    {
+        assert!(common.is_number());
+        for &cell in cells {
+            let expected = cell.validate(0).is_ok();
+            assert_eq!(cell.is_number(), expected && !cell.is_missing(), "{cell:?}");
+            for row in [0, 255, 256, 599] {
+                let mut column = vec![common; 600];
+                column[row] = cell;
+                let column = PackedCol::from(column);
+                match column.validate() {
+                    Ok(()) => {
+                        assert!(expected, "{cell:?}");
+                        assert_eq!(column.known_has_missing(), Some(cell.is_missing()));
+                    }
+                    Err(err) => {
+                        assert!(!expected, "{cell:?}");
+                        assert!(err.to_string().contains(&format!(" at row {row} ")));
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn validation_finds_a_bad_number_in_any_block() {
+        let all: Vec<PackedByte> = (i8::MIN..=i8::MAX).map(PackedByte::from_raw).collect();
+        check_validation(PackedByte::finite(1), &all);
+        let edges = [i16::MIN, -32_767, -1, 0, 32_740, 32_741, 32_767];
+        check_validation(PackedInt::finite(1), &edges.map(PackedInt::from_raw));
+        let edges = [i32::MIN, -i32::MAX, -1, 0, 2_147_483_620, 2_147_483_621];
+        check_validation(PackedLong::finite(1), &edges.map(PackedLong::from_raw));
+
+        let sign = 1 << 31;
+        let base = FLOAT_MISSING_BASE_BITS;
+        let edges = [
+            0,
+            1,
+            base - 1,
+            base,
+            base + 1,
+            base + FLOAT_MISSING_STEP_BITS,
+        ];
+        let edges = edges
+            .into_iter()
+            .chain([FLOAT_MISSING_MAX_BITS + 1, 0x7F80_0000, 0x7FC0_0000]);
+        let cells: Vec<PackedFloat> = (edges.flat_map(|bits| [bits, bits | sign]))
+            .map(|bits| PackedFloat::from_raw(f32::from_bits(bits)))
+            .collect();
+        check_validation(PackedFloat::finite(1.5), &cells);
+
+        let sign = 1 << 63;
+        let base = DOUBLE_MISSING_BASE_BITS;
+        let edges = [
+            0,
+            1,
+            base - 1,
+            base,
+            base + 1,
+            base + DOUBLE_MISSING_STEP_BITS,
+        ];
+        let edges =
+            edges
+                .into_iter()
+                .chain([DOUBLE_MISSING_MAX_BITS + 1, 0x7FF0 << 48, 0x7FF8 << 48]);
+        let cells: Vec<PackedDouble> = (edges.flat_map(|bits| [bits, bits | sign]))
+            .map(|bits| PackedDouble::from_raw(f64::from_bits(bits)))
+            .collect();
+        check_validation(PackedDouble::finite(1.5), &cells);
+    }
+
+    #[test]
+    fn validation_finds_a_zero_byte_in_a_text_of_any_width() {
+        for width in 1..=32_u16 {
+            let slot = usize::from(width);
+            let lens: Vec<u8> = (0..40).map(|row| (row * 7 % (slot + 1)) as u8).collect();
+            // What stands behind a text does not count.
+            for behind in [0, b'x'] {
+                let mut bytes = vec![b'a'; slot * lens.len()];
+                for (cell, &len) in bytes.chunks_exact_mut(slot).zip(&lens) {
+                    cell[usize::from(len)..].fill(behind);
+                }
+                let column = |bytes: &[u8], lens: &[u8]| {
+                    FixedStrColumn::from_fixed_raw_parts(width, bytes.to_vec(), lens.to_vec())
+                };
+                assert!(column(&bytes, &lens).validate().is_ok());
+                for row in [0, 1, 17, 39] {
+                    let mut bad = lens.clone();
+                    bad[row] = width as u8 + 1;
+                    assert!(column(&bytes, &bad).validate().is_err());
+                    for at in 0..slot {
+                        let mut bytes = bytes.clone();
+                        bytes[row * slot + at] = 0;
+                        let inside = at < usize::from(lens[row]);
+                        assert_eq!(column(&bytes, &lens).validate().is_err(), inside);
+                    }
+                }
+            }
+        }
     }
 
     #[test]

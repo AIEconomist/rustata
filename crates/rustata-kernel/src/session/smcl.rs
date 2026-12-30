@@ -43,7 +43,7 @@ enum Swallow {
 }
 
 /// An open `{p}` paragraph: words are placed one by one and wrapped at `limit`.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 struct Paragraph {
     /// Indentation of the line about to start, and of the lines after it.
     indent: usize,
@@ -60,7 +60,7 @@ struct Paragraph {
 }
 
 /// What one `display` leaves for the next.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct SmclState {
     /// `c(linesize)`
     pub linesize: usize,

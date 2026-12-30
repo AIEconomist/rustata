@@ -116,6 +116,72 @@ assert reldif(rss, e(rss)) < 1e-10 & mreldif(b, e(b)) < 1e-10
 }
 
 /// With about 160 columns and 40,000 rows, robust variances are computed from groups of rows with
+/// With hundreds of levels the products are solved in blocks: groups of any size, a regressor that is
+/// the same in all rows of a group, and a slope for each group.
+#[test]
+fn a_regression_on_hundreds_of_groups_is_the_one_within_groups() {
+    let script = r#"
+set seed 90
+set obs 9000
+generate int g = 1 + floor(420 * runiform()^2)
+replace g = 1000 + _n in 1/3
+generate byte t = 1 + floor(12 * runiform())
+generate double x = rnormal() + g / 100
+generate double z = mod(g, 7)
+generate double w = floor(4 * runiform())
+generate double y = 3 + x + z / 3 + mod(g, 5) + t / 9 + rnormal() * (1 + x^2 / 9)
+bysort g: generate long n = _N
+quietly levelsof g if w > 0
+local levels = r(r)
+quietly summarize g if w > 0
+local last = r(max)
+
+* `z` comes first, so a level goes for it: the last one.
+foreach vce in ols robust "cluster g" {
+    regress y x z i.g [aw = w], vce(`vce')
+    assert e(N) < _N & _b[z] != 0
+    assert _b[`last'.g] == 0 & _se[`last'.g] == 0
+    if "`vce'" == "ols" {
+        assert e(rank) == `levels' + 1 & e(df_m) == `levels'
+    }
+    scalar b = _b[x]
+    scalar se = _se[x]
+    scalar left = e(rss)
+    predict double fit, xb
+    areg y x [aw = w], absorb(g) vce(`vce')
+    assert reldif(b, _b[x]) < 1e-11
+    assert reldif(se, _se[x]) < 1e-9
+    assert reldif(left, e(rss)) < 1e-11
+    predict double fit2, xbd
+    assert reldif(fit, fit2) < 1e-9 if w > 0
+    drop fit fit2
+}
+
+* Behind the levels `z` itself is omitted.
+regress y x i.g z
+assert _b[z] == 0 & _se[z] == 0 & _se[1003.g] > 0
+
+* The model test of a robust fit is the one of all its slopes.
+regress y x i.g i.t if n > 5, vce(robust)
+scalar F = e(F)
+testparm x i.g i.t
+assert reldif(F, r(F)) < 1e-8
+
+* A slope for each group gives the regression of each group.
+regress y i.g##c.x if n > 5
+predict double fit, xb
+foreach group of numlist 7 60 120 {
+    regress y x if g == `group'
+    predict double own, xb
+    assert reldif(fit, own) < 1e-9 if g == `group'
+    drop own
+}
+"#;
+    StataSession::new(".")
+        .run_script(script)
+        .unwrap_or_else(|e| panic!("{e}"));
+}
+
 /// the same dummies. Dummies that are variables do not make such groups, and must give the same.
 #[test]
 fn robust_variances_from_groups_of_rows_are_those_of_all_rows() {
@@ -221,6 +287,52 @@ local se_2 = _se[2.k]
 local se_t = _se[3.t]
 regress y v d2-d150 s2-s10 [pw=w]
 assert reldif(`se_2', _se[d2]) < 1e-6 & reldif(`se_t', _se[s3]) < 1e-6
+"#;
+    StataSession::new(".")
+        .run_script(script)
+        .unwrap_or_else(|e| panic!("{e}"));
+}
+
+/// A row with next to no weight, or a dummy with nearly all of it: what the mean takes off is then
+/// huge beside what is left.
+#[test]
+fn robust_variances_hold_where_the_mean_takes_off_nearly_all() {
+    let script = r#"
+set seed 7003
+set obs 12000
+generate int g = 1 + mod(_n - 1, 300)
+generate double y = 1 + mod(g, 7) * .3 + rnormal()
+* The first row has a regressor of its own, so its coefficient is a difference from the others of its
+* group, and only these have residuals.
+quietly summarize y if g == 1 & _n > 1
+scalar b = y[1] - r(mean)
+scalar se = sqrt(12000 / (12000 - 301) * r(Var) * (r(N) - 1)) / r(N)
+generate double large = 1e15 + (_n == 1)
+generate byte others = _n > 1
+local fits = 0
+foreach case in "1e-12 large" "1e-12 others" "1e-20 large" "1e-20 others" "1e-40 others" {
+    gettoken weight x : case
+    generate double w = cond(_n == 1, `weight', 1)
+    regress y `x' i.g [pw=w]
+    assert "`x'" == " large" | e(df_m) == 300 & !missing(e(F))
+    assert reldif(abs(_b[`x']), abs(b)) < 1e-9 & reldif(_se[`x'], se) < 1e-9
+    drop w
+    local ++fits
+}
+* The sum of the dummies of fifteen groups. Without the last of these its coefficient is the
+* difference between the last group and the first, whose weights are the same within each.
+generate byte few = mod(_n, 20) == 0
+generate double w = cond(few, 1, 1e-32)
+quietly summarize y if g == 1
+scalar squares = r(Var) * 39 / 40 ^ 2
+quietly summarize y if g == 300
+scalar squares = squares + r(Var) * 39 / 40 ^ 2
+foreach x in few 1.few {
+    regress y `x' i.g [pw=w]
+    assert e(df_m) == 299
+    assert reldif(_se[`x'], sqrt(12000 / (12000 - 300) * squares)) < 1e-9
+}
+assert `fits' == 5
 "#;
     StataSession::new(".")
         .run_script(script)

@@ -175,10 +175,84 @@ pub(crate) fn largest_norm_basis(mut gram: Vec<f64>, m: usize) -> Vec<usize> {
 /// The number of eigenvalues above a `share` of the largest, and never 0. Black-box Stata 19.5: with
 /// 1e-9 this is `e(rank)` if the clusters are not the groups (134 of 134 random designs).
 pub(crate) fn eigenvalue_rank(v: &[f64], n: usize, share: f64) -> usize {
+    if let Some(rank) = rank_of_few_eigenvalues(v, n, share) {
+        return rank;
+    }
     let (values, _) = sym_eigen(v, n);
     let largest = values.iter().copied().fold(0.0, f64::max);
     let above = values.iter().filter(|&&v| v > share * largest);
     above.count().max(1)
+}
+
+/// [`eigenvalue_rank`] of a `v` that has few eigenvalues besides rounding, as the variance of
+/// thousands of coefficients from fifty clusters. `None` if it has more, or if one is close to the
+/// limit.
+///
+/// Such a `v` is nearly `L L'` for a narrow `L`, whose columns a Cholesky decomposition with the
+/// largest pivots finds. The eigenvalues of `L L'` are those of the small `L'L`, and zeros. No
+/// eigenvalue of `v` is farther from them than the length of `v - L L'`, which is computed.
+fn rank_of_few_eigenvalues(v: &[f64], n: usize, share: f64) -> Option<usize> {
+    const MIN_WIDTH: usize = 100;
+    // The largest eigenvalue is at least the trace divided by their number.
+    let trace: f64 = (0..n).map(|i| v[i * n + i]).sum();
+    // The squares below have to be numbers too.
+    if n < MIN_WIDTH || !(trace > 1e-100 && trace.is_finite()) {
+        return None;
+    }
+    let mut left: Vec<f64> = (0..n).map(|i| v[i * n + i]).collect();
+    let mut factor: Vec<Vec<f64>> = Vec::new();
+    loop {
+        let largest = (0..n).max_by(|&i, &j| left[i].total_cmp(&left[j]))?;
+        if left[largest] * n as f64 <= 0.05 * share * trace / (factor.len() + 1) as f64 {
+            break;
+        }
+        if factor.len() == n / 8 {
+            return None;
+        }
+        let mut column = v[largest * n..(largest + 1) * n].to_vec();
+        for earlier in &factor {
+            let times = earlier[largest];
+            for (c, e) in column.iter_mut().zip(earlier) {
+                *c -= times * e;
+            }
+        }
+        let size = left[largest].sqrt();
+        for (c, left) in column.iter_mut().zip(&mut left) {
+            *c /= size;
+            *left -= *c * *c;
+        }
+        left[largest] = 0.0;
+        factor.push(column);
+    }
+
+    let mut off = 0.0;
+    let mut row = vec![0.0; n];
+    for i in 0..n {
+        let row = &mut row[i..];
+        row.copy_from_slice(&v[i * n + i..(i + 1) * n]);
+        for column in &factor {
+            let times = column[i];
+            for (r, c) in row.iter_mut().zip(&column[i..]) {
+                *r -= times * c;
+            }
+        }
+        off += 2.0 * row.iter().map(|r| r * r).sum::<f64>();
+    }
+    let r = factor.len();
+    let products: Vec<f64> = (0..r * r)
+        .map(|at| {
+            (factor[at / r].iter().zip(&factor[at % r]))
+                .map(|(a, b)| a * b)
+                .sum()
+        })
+        .collect();
+    let (values, _) = sym_eigen(&products, r);
+    let limit = share * values.iter().copied().fold(0.0, f64::max);
+    let is_clear = |&v: &f64| v < 0.5 * limit || v > 2.0 * limit;
+    if !(off.sqrt() <= 0.1 * limit && values.iter().all(is_clear)) {
+        return None;
+    }
+    Some(values.iter().filter(|&&v| v > limit).count().max(1))
 }
 
 /// Weighted sum of squares around the mean.
@@ -2967,6 +3041,54 @@ fn predict_xtreg_inner(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The short count must be the one of all eigenvalues, and leave close cases to it.
+    #[test]
+    fn few_eigenvalues_are_counted_as_among_all() {
+        let n = 160;
+        let part = |k: usize, i: usize| ((k * 7919 + i * 104_729 + k * i * i) as f64).sin();
+        let mut short = 0;
+        for rank in [1, 4, 19, 60] {
+            for (weakest, noise) in [
+                (1.0, 0.0),
+                (1.0, 1e-16),
+                (1e-5, 1e-16),
+                (1e-8, 1e-15),
+                (3e-10, 1e-16),
+                (1e-10, 1e-16),
+                (3e-11, 1e-16),
+                (1e-13, 1e-16),
+                (1.0, 1e-9),
+            ] {
+                let size = |k: usize| if k + 1 == rank { weakest } else { 1.0 };
+                let mut v = vec![0.0; n * n];
+                for (i, j) in (0..n).flat_map(|i| (0..=i).map(move |j| (i, j))) {
+                    let sum: f64 = (0..rank).map(|k| size(k) * part(k, i) * part(k, j)).sum();
+                    let sum = sum + noise * part(i, j);
+                    v[i * n + j] = sum;
+                    v[j * n + i] = sum;
+                }
+                for share in [1e-9, 1e-10] {
+                    let (values, _) = sym_eigen(&v, n);
+                    let largest = values.iter().copied().fold(0.0, f64::max);
+                    let above = values.iter().filter(|&&v| v > share * largest).count();
+                    let found = rank_of_few_eigenvalues(&v, n, share);
+                    assert!(found.is_none_or(|found| found == above), "{rank} {weakest}");
+                    assert_eq!(eigenvalue_rank(&v, n, share), above);
+                    // With one eigenvalue, the weakest is also the largest.
+                    let size = if rank == 1 { weakest } else { 1.0 };
+                    let is_easy = rank < 20 && weakest > 1e-6 && noise < 1e-12 * size;
+                    assert!(found.is_some() || !is_easy, "{rank} {weakest} {noise}");
+                    short += usize::from(found.is_some());
+                }
+            }
+        }
+        assert!(short > 30, "{short}");
+        let mut broken = vec![0.0; n * n];
+        assert_eq!(rank_of_few_eigenvalues(&broken, n, 1e-9), None);
+        broken[0] = f64::NAN;
+        assert_eq!(rank_of_few_eigenvalues(&broken, n, 1e-9), None);
+    }
 
     #[test]
     fn reparametrize_cons_maps_centered_vce_to_raw_constant() {

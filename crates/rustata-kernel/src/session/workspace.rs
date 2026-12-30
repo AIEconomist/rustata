@@ -232,6 +232,8 @@ impl ConfinedDir {
 
     /// Rename `from` to `to` within this directory (an existing `to` is replaced).
     pub fn rename(&self, from: &OsStr, to: &OsStr) -> io::Result<()> {
+        // It may be a folder with files.
+        crate::outside::may_change()?;
         self.dir.rename(check_name(from)?, check_name(to)?)
     }
 
@@ -254,10 +256,22 @@ impl ConfinedDir {
     }
 
     /// Commit `bytes` as `name` through an exclusive sibling temporary file: `O_CREAT | O_EXCL`
-    /// (a planted entry at the temporary name is never followed), `fsync`, then `renameat` over
-    /// `name` (`replace`) or `linkat` to the new name (`!replace`: an existing `name` fails
-    /// atomically with `AlreadyExists`). The temporary file is removed on every failure.
+    /// (a planted entry at the temporary name is never followed), then `renameat` over `name`
+    /// (`replace`) or `linkat` to the new name (`!replace`: an existing `name` fails atomically
+    /// with `AlreadyExists`). The temporary file is removed on every failure.
+    ///
+    /// For files that a command writes and can write again. Like `save`, it does not wait until
+    /// the disk has the bytes, which takes longer than all the rest for a small file. For what a
+    /// person has typed: [`Self::write_durably`].
     pub fn write_atomically(&self, name: &OsStr, bytes: &[u8], replace: bool) -> io::Result<()> {
+        self.commit_with(name, replace, Flush::Later, |file| file.write_all(bytes))
+            .map_err(|err| match err {
+                AtomicWriteError::Io(e) | AtomicWriteError::Writer(e) => e,
+            })
+    }
+
+    /// [`Self::write_atomically`], with `fsync` before the file gets its name.
+    pub fn write_durably(&self, name: &OsStr, bytes: &[u8], replace: bool) -> io::Result<()> {
         self.write_atomically_with(name, replace, |file| file.write_all(bytes))
             .map_err(|err| match err {
                 AtomicWriteError::Io(e) | AtomicWriteError::Writer(e) => e,
@@ -273,6 +287,16 @@ impl ConfinedDir {
         replace: bool,
         write_fn: impl FnOnce(&mut File) -> Result<T, E>,
     ) -> Result<T, AtomicWriteError<E>> {
+        self.commit_with(name, replace, Flush::Now, write_fn)
+    }
+
+    fn commit_with<T, E>(
+        &self,
+        name: &OsStr,
+        replace: bool,
+        flush: Flush,
+        write_fn: impl FnOnce(&mut File) -> Result<T, E>,
+    ) -> Result<T, AtomicWriteError<E>> {
         let name = check_name(name).map_err(AtomicWriteError::Io)?;
         let mut temp = OsString::from(".");
         temp.push(name);
@@ -286,9 +310,9 @@ impl ConfinedDir {
             .open_leaf(&temp, fd::Leaf::Write(WriteMode::CreateNew))
             .map_err(AtomicWriteError::Io)?;
         let written = match write_fn(&mut file) {
-            Ok(val) => match file.sync_all() {
-                Ok(()) => Ok(val),
-                Err(e) => Err(AtomicWriteError::Io(e)),
+            Ok(val) => match flush {
+                Flush::Now => file.sync_all().map(|()| val).map_err(AtomicWriteError::Io),
+                Flush::Later => Ok(val),
             },
             Err(e) => Err(AtomicWriteError::Writer(e)),
         };
@@ -308,6 +332,15 @@ impl ConfinedDir {
         }
         committed
     }
+}
+
+/// When the bytes of a new file must be on the disk.
+#[derive(Clone, Copy)]
+enum Flush {
+    /// Before the file gets its name: a power failure leaves the old file or the new one.
+    Now,
+    /// When the system writes them.
+    Later,
 }
 
 /// Error returned by [`ConfinedDir::write_atomically_with`].
@@ -880,7 +913,7 @@ fn open_unconfined_dir(dir: &Path, create: bool) -> Result<ConfinedDir, Confined
         dir
     };
     let made = if create {
-        fs::create_dir_all(path)
+        crate::outside::create_folders(path)
     } else {
         Ok(())
     };
@@ -959,8 +992,17 @@ mod fd {
     }
 
     impl Leaf {
+        /// An error if it would be opened for changes that must not be made now.
+        fn may_open(self, path: &std::path::Path) -> std::io::Result<()> {
+            match self {
+                Self::Read => Ok(()),
+                Self::Write(_) | Self::Lock => crate::outside::may_change_file(path),
+            }
+        }
+
         /// A plain (path-following) open, for unrestricted sessions.
         pub(super) fn open_plain(self, path: &std::path::Path) -> std::io::Result<std::fs::File> {
+            self.may_open(path)?;
             let mut options = std::fs::OpenOptions::new();
             match self {
                 Self::Read => options.read(true),
@@ -1164,6 +1206,7 @@ mod fd {
             /// Create subdirectory `name` (one component); an existing entry, even a symbolic
             /// link, fails with `AlreadyExists`.
             pub fn create_subdir(&self, name: &OsStr) -> io::Result<()> {
+                crate::outside::may_change()?;
                 let c = cstring(name.as_bytes())?;
                 // Safety: valid directory descriptor + NUL-terminated single component.
                 check(unsafe { mkdirat(self.0.as_raw_fd(), c.as_ptr(), MODE_DIR) }).map(|_| ())
@@ -1172,6 +1215,7 @@ mod fd {
             /// Open leaf `name` (one component) without following a symbolic link (and without
             /// blocking on a FIFO); the caller `fstat`s it.
             pub fn open_leaf(&self, name: &OsStr, leaf: Leaf) -> io::Result<File> {
+                leaf.may_open(Path::new(name))?;
                 let flags = match leaf {
                     Leaf::Read => O_RDONLY,
                     Leaf::Write(WriteMode::Truncate) => O_WRONLY | O_CREAT | O_TRUNC,
@@ -1190,7 +1234,9 @@ mod fd {
                 Ok(unsafe { File::from_raw_fd(fd) })
             }
 
+            /// Of a file: see [`super::super::ConfinedDir::rename`] for others.
             pub fn rename(&self, from: &OsStr, to: &OsStr) -> io::Result<()> {
+                crate::outside::may_change_file(Path::new(to))?;
                 let (a, b) = (cstring(from.as_bytes())?, cstring(to.as_bytes())?);
                 let fd = self.0.as_raw_fd();
                 // Safety: valid descriptors + NUL-terminated single components.
@@ -1198,6 +1244,7 @@ mod fd {
             }
 
             pub fn link(&self, from: &OsStr, to: &OsStr) -> io::Result<()> {
+                crate::outside::may_change_file(Path::new(to))?;
                 let (a, b) = (cstring(from.as_bytes())?, cstring(to.as_bytes())?);
                 let fd = self.0.as_raw_fd();
                 // Safety: valid descriptors + NUL-terminated single components; flags 0 never
@@ -1206,6 +1253,7 @@ mod fd {
             }
 
             pub fn unlink(&self, name: &OsStr) -> io::Result<()> {
+                crate::outside::may_change_file(Path::new(name))?;
                 let c = cstring(name.as_bytes())?;
                 // Safety: valid descriptor + NUL-terminated single component.
                 check(unsafe { unlinkat(self.0.as_raw_fd(), c.as_ptr(), 0) }).map(|_| ())
@@ -1284,10 +1332,12 @@ mod fd {
             }
 
             pub fn create_subdir(&self, name: &OsStr) -> io::Result<()> {
+                crate::outside::may_change()?;
                 fs::create_dir(self.0.join(name))
             }
 
             pub fn open_leaf(&self, name: &OsStr, leaf: Leaf) -> io::Result<File> {
+                leaf.may_open(Path::new(name))?;
                 let path = self.0.join(name);
                 if fs::symlink_metadata(&path).is_ok_and(|meta| meta.file_type().is_symlink()) {
                     return Err(refuse(&path));
@@ -1295,15 +1345,19 @@ mod fd {
                 leaf.open_plain(&path)
             }
 
+            /// Of a file: see [`super::super::ConfinedDir::rename`] for others.
             pub fn rename(&self, from: &OsStr, to: &OsStr) -> io::Result<()> {
+                crate::outside::may_change_file(Path::new(to))?;
                 fs::rename(self.0.join(from), self.0.join(to))
             }
 
             pub fn link(&self, from: &OsStr, to: &OsStr) -> io::Result<()> {
+                crate::outside::may_change_file(Path::new(to))?;
                 fs::hard_link(self.0.join(from), self.0.join(to))
             }
 
             pub fn unlink(&self, name: &OsStr) -> io::Result<()> {
+                crate::outside::may_change_file(Path::new(name))?;
                 fs::remove_file(self.0.join(name))
             }
         }

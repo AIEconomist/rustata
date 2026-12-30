@@ -33,7 +33,9 @@ use faer::linalg::solvers::{FullPivLu, Solve, SolveLstsq};
 use faer::{Accum, Mat, MatRef, Par};
 
 use crate::estimation::design_column::{DesignColumn, for_each_listed, write_centered};
-use crate::estimation::product_factor::{ExactFactor, exact_factor, mostly_zero};
+use crate::estimation::product_factor::{
+    ExactFactor, ONLY_COMBINATIONS, exact_factor, mostly_zero,
+};
 use crate::parallel::{CHUNK_SIZE, for_each_task};
 #[cfg(not(target_arch = "wasm32"))]
 use crate::parallel::{PARALLEL_OLS_ROW_THRESHOLD, try_run_in_pool};
@@ -2330,7 +2332,7 @@ fn omission_limit(screen: RegressScreen) -> f64 {
     } else {
         // The factor leaves out what an omitted column has left. That must be nothing but rounding if
         // the column can take the place of another one.
-        1e-26
+        ONLY_COMBINATIONS
     }
 }
 
@@ -2359,8 +2361,9 @@ fn exact_solution(
     let (kept_slots, b, xtx_inv) = if let Some(inverse) = inverse {
         (factor.kept.clone(), factor.coefficients(m), inverse)
     } else {
-        let (kept, _) = pivoted_mgs_on_small_matrix(&factor.r, candidates, tol);
-        let (b, inverse) = solve_small_tsqr_lstsq(&factor.r, &kept, m);
+        let r = factor.triangle()?;
+        let (kept, _) = pivoted_mgs_on_small_matrix(r, candidates, tol);
+        let (b, inverse) = solve_small_tsqr_lstsq(r, &kept, m);
         if !factor.also_allows(&kept, &inverse) {
             return None;
         }
@@ -3026,14 +3029,16 @@ fn screen_by_exact_factor(
             *square += factor.weight * mean * mean;
         }
     }
-    let left = |j: usize| factor.r[(j, j)] * factor.r[(j, j)];
-    if factor.kept.iter().all(|&j| left(j) > sq_tol * orig_sq[j]) {
+    let left = factor.left();
+    let mut left = factor.kept.iter().zip(&left);
+    if left.all(|(&j, left)| *left > sq_tol * orig_sq[j]) {
         return Some(factor.kept);
     }
     // Some columns are little more than a constant. Without them, others can have more left. The factor
     // has no row for a column that it omits, so it does not say how much.
     let all = factor.kept.len() == orig_sq.len();
-    all.then(|| sequential_mgs_on_small_matrix(&factor.r, &orig_sq, sq_tol))
+    let r = factor.triangle().filter(|_| all)?;
+    Some(sequential_mgs_on_small_matrix(r, &orig_sq, sq_tol))
 }
 
 /// Exact sequential (varlist-order) double-reorthogonalized MGS on a tiny `r_rows × m` matrix
@@ -4663,7 +4668,7 @@ mod tests {
                     refused[usize::from(sequential)] += usize::from(n >= 256);
                     continue;
                 };
-                assert_eq!(factor.r, factor_4.r, "{label}");
+                assert_eq!(factor.triangle(), factor_4.triangle(), "{label}");
                 assert_eq!(factor.shifted_means, factor_4.shifted_means, "{label}");
                 let squares = factor.squares.clone();
                 let centers =

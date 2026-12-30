@@ -466,6 +466,9 @@ pub struct ReturnStore {
     /// invisible to `e()` inspection and ignored by equality).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     etable_display_eform: Option<bool>,
+    /// See [`Self::is_from_before`].
+    #[serde(skip)]
+    from_before: bool,
 }
 
 impl PartialEq for ReturnStore {
@@ -484,6 +487,35 @@ impl ReturnStore {
         self.scalar_order.clear();
         self.etable_display_level = None;
         self.etable_display_eform = None;
+        self.from_before = false;
+    }
+
+    /// Marks the results as those from before the run of a program that is watched, or not.
+    pub(super) fn mark_from_before(&mut self, yes: bool) {
+        self.from_before = yes;
+    }
+
+    /// Whether they were there when [`Self::mark_from_before`] was called. The mark goes wherever
+    /// the results go, and ends with them.
+    pub(super) fn is_from_before(&self) -> bool {
+        self.from_before
+    }
+
+    /// Whether what [`PartialEq`] ignores is the same, too.
+    pub(super) fn has_same_notes(&self, other: &Self) -> bool {
+        // No `..` here: whoever adds a field has to compare it.
+        let Self {
+            scalars: _,
+            macros: _,
+            matrices: _,
+            from_before: _,
+            scalar_order,
+            etable_display_level,
+            etable_display_eform,
+        } = self;
+        *scalar_order == other.scalar_order
+            && *etable_display_level == other.etable_display_level
+            && *etable_display_eform == other.etable_display_eform
     }
 
     pub(crate) fn set_etable_display_meta(&mut self, level: f64, eform: bool) {

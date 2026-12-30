@@ -22,6 +22,7 @@ use crate::dataset::dta_io::{
     DtaSelector, DtaSubset, decode_cp1252, decode_label_lenient,
     encode_v118_characteristics_body_raw, encode_v118_value_labels_body_raw,
 };
+use crate::dataset::dta_text::{nul_clipped, push_texts, put_texts};
 use crate::dataset::types::{
     ColumnData, DOUBLE_MISSING_BASE_BITS, DOUBLE_MISSING_MAX_BITS, FIXED_STR_INLINE_MAX_WIDTH,
     FLOAT_MISSING_BASE_BITS, FLOAT_MISSING_MAX_BITS, FLOAT_MISSING_STEP_BITS, FixedStrColumn,
@@ -29,7 +30,7 @@ use crate::dataset::types::{
     MIN_STATA_INT, MIN_STATA_LONG, PackedByte, PackedCol, PackedDouble, PackedFloat, PackedInt,
     PackedLong, PackedNum, StataStorageType, StrLValue,
 };
-use crate::dataset::{StataDataset, StataVariable};
+use crate::dataset::{FxBuildHasher, StataDataset, StataVariable};
 use crate::session::{SessionError, StataMissing};
 
 /// Target sliding chunk buffer size (4 MiB) for streaming `<data>` reads: fits comfortably in
@@ -48,6 +49,13 @@ const WRITE_CHUNK_TARGET_BYTES: usize = 4 * 1024 * 1024;
 /// L1-friendly tile height (rows) inside each write stripe so multi-column row interleaving stays
 /// hot in L1d/L2 cache instead of traversing the full stripe once per column.
 const WRITE_TILE_ROWS: usize = 512;
+
+/// The bytes of a tile: `rows` observations of `row_width` bytes each. An observation can have 64
+/// MB, and the product then does not fit into the 32 bits that a browser has for it: a tile without
+/// an end is one with all the rows there are.
+fn tile_len(rows: usize, row_width: usize) -> usize {
+    rows.saturating_mul(row_width)
+}
 /// Initial `<header><map>` probe window (dynamically extended if a custom `<label>` is larger).
 const HEADER_PROBE_INITIAL_BYTES: usize = 4096;
 /// Minimum rows in a chunk before fanning out across columns / stripes in `try_run_in_pool`.
@@ -216,12 +224,6 @@ fn read_strl_ref(buf: &[u8], release: XmlRelease, bo: ByteOrder) -> (u32, u64) {
             }
         },
     }
-}
-
-#[inline]
-fn nul_clipped(slot: &[u8]) -> &[u8] {
-    let end = slot.iter().position(|&b| b == 0).unwrap_or(slot.len());
-    &slot[..end]
 }
 
 fn dta_read_err(path: &Path, msg: impl std::fmt::Display) -> SessionError {
@@ -600,16 +602,15 @@ impl StreamColBuffer {
             } => {
                 let width = usize::from(*w);
                 let start = lens.len();
-                let take = cells.rows.len() / cells.row_width;
-                bytes.resize(bytes.len() + take * width, 0);
-                let tile = &mut bytes[start * width..];
-                let mut cursor = cells.offset;
-                lens.extend((0..take).map(|r| {
-                    let text = nul_clipped(&cells.rows[cursor..cursor + width]);
-                    cursor += cells.row_width;
-                    tile[r * width..][..text.len()].copy_from_slice(text);
-                    text.len() as u8
-                }));
+                push_texts(
+                    cells.rows,
+                    cells.row_width,
+                    cells.offset,
+                    width,
+                    bytes,
+                    lens,
+                );
+                let tile = &bytes[start * width..];
                 let is_utf8 = |slot: &[u8]| std::str::from_utf8(nul_clipped(slot)).is_ok();
                 if release != XmlRelease::V117
                     || tile.is_ascii()
@@ -912,8 +913,7 @@ impl StreamColBuffer {
                 for _ in 0..take {
                     let src = &chunk[cursor..cursor + w];
                     cursor += row_width;
-                    let len = src.iter().position(|&b| b == 0).unwrap_or(w);
-                    col.push_clipped_bytes(&src[..len]);
+                    col.push_clipped_bytes(nul_clipped(src));
                 }
             }
             Self::StrV117 {
@@ -964,7 +964,7 @@ impl StreamColBuffer {
     fn into_column_data(
         self,
         var_name: &str,
-        strls: &HashMap<(u32, u64), StrLValue>,
+        strls: &mut LongTexts,
         path: &Path,
     ) -> Result<ColumnData, SessionError> {
         Ok(match self {
@@ -1024,8 +1024,8 @@ impl StreamColBuffer {
                 for (row_idx, key) in refs.into_iter().enumerate() {
                     if key == (0, 0) {
                         resolved.push(StrLValue::Text(String::new()));
-                    } else if let Some(val) = strls.get(&key) {
-                        resolved.push(val.clone());
+                    } else if let Some(value) = strls.take(key) {
+                        resolved.push(value);
                     } else {
                         return Err(dta_read_err(
                             path,
@@ -1038,6 +1038,48 @@ impl StreamColBuffer {
                 }
                 ColumnData::StrL(resolved)
             }
+        })
+    }
+}
+
+/// The values of the `strL` variables of a file by their references.
+#[derive(Default)]
+struct LongTexts {
+    index: HashMap<(u32, u64), usize, FxBuildHasher>,
+    /// Each value and how many observations have yet to get it.
+    values: Vec<(StrLValue, usize)>,
+}
+
+impl LongTexts {
+    fn insert(&mut self, key: (u32, u64), value: StrLValue) {
+        let at = *self.index.entry(key).or_insert(self.values.len());
+        if at == self.values.len() {
+            self.values.push((value, 0));
+        } else {
+            self.values[at].0 = value;
+        }
+    }
+
+    fn len(&self) -> usize {
+        self.values.len()
+    }
+
+    /// Announce the reference of an observation.
+    fn expect(&mut self, key: (u32, u64)) {
+        if let Some(&at) = self.index.get(&key) {
+            self.values[at].1 += 1;
+        }
+    }
+
+    /// The value for one of the expected references. The last one gets the value itself, so that
+    /// a file whose values all differ is read without copying them.
+    fn take(&mut self, key: (u32, u64)) -> Option<StrLValue> {
+        let (value, expected) = &mut self.values[*self.index.get(&key)?];
+        *expected -= 1;
+        Some(if *expected == 0 {
+            std::mem::replace(value, StrLValue::Text(String::new()))
+        } else {
+            value.clone()
         })
     }
 }
@@ -1065,7 +1107,7 @@ impl RowLayout {
         let row_width = self.row_width;
         let mut failed: Option<(usize, String)> = None;
         let mut runs = [0u8; BYTE_BLOCK * READ_TILE_ROWS];
-        for rows in chunk.chunks(READ_TILE_ROWS * row_width) {
+        for rows in chunk.chunks(tile_len(READ_TILE_ROWS, row_width)) {
             let take = rows.len() / row_width;
             let mut i = 0;
             while i < cols.len() {
@@ -1160,7 +1202,7 @@ pub(super) fn decode_binary_rows(
             .map_err(|(_, e)| dta_read_err(path, e))?;
     }
     cols.into_iter()
-        .map(|col| col.into_column_data("", &HashMap::new(), path))
+        .map(|col| col.into_column_data("", &mut LongTexts::default(), path))
         .collect()
 }
 
@@ -1739,7 +1781,8 @@ pub(crate) fn read_dta_v117_plus<R: Read + Seek>(
                     .decode(&mut cols, test_vars, chunk_slice, take)
                     .map_err(|e| decode_err(test_vars, e))?;
                 for (col, &j) in cols.into_iter().zip(test_vars) {
-                    let data = col.into_column_data(&var_names[j], &HashMap::new(), path)?;
+                    let data =
+                        col.into_column_data(&var_names[j], &mut LongTexts::default(), path)?;
                     chunk.add_variable_unchecked_valid(StataVariable::new(
                         var_names[j].clone(),
                         data,
@@ -1812,7 +1855,7 @@ pub(crate) fn read_dta_v117_plus<R: Read + Seek>(
     if strl_sec_len < (b"<strls>".len() + b"</strls>".len()) as u64 {
         return Err(dta_read_err(path, "malformed <strls> section"));
     }
-    let mut strls: HashMap<(u32, u64), StrLValue> = HashMap::new();
+    let mut strls = LongTexts::default();
     buf_reader
         .seek(SeekFrom::Start(slots[10]))
         .map_err(|e| dta_read_err(path, format!("seek to <strls> failed: {e}")))?;
@@ -1966,8 +2009,13 @@ pub(crate) fn read_dta_v117_plus<R: Read + Seek>(
         }
     }
 
+    for col in &cols {
+        if let StreamColBuffer::StrL(refs) = col {
+            refs.iter().for_each(|&key| strls.expect(key));
+        }
+    }
     for (col_buf, &j) in cols.into_iter().zip(&read_vars) {
-        let data = col_buf.into_column_data(&var_names[j], &strls, path)?;
+        let data = col_buf.into_column_data(&var_names[j], &mut strls, path)?;
         let (lbl_opt, raw_lbl_opt) = std::mem::take(&mut var_labels[j]);
         let mut var = StataVariable::with_metadata(
             var_names[j].clone(),
@@ -2094,289 +2142,276 @@ enum WriteColRef<'a> {
     Long(&'a [PackedLong]),
     Float(&'a [PackedFloat]),
     Double(&'a [PackedDouble]),
-    StrInline {
-        width: usize,
-        bytes: &'a [u8],
-        lens: &'a [u8],
-    },
-    StrGeneral {
-        width: usize,
-        col: &'a FixedStrColumn,
-    },
-    /// Slot index into `StrlWritePlan::refs_per_col`.
-    StrL(usize),
+    Str(&'a FixedStrColumn),
+    /// The next of [`RowEncoder::strl_refs`].
+    StrL,
 }
 
-/// Content-deduplicated, observation-major `(o, v)`-ordered plan for writing Stata 118 `strL`
-/// references (`<data>`) and GSO records (`<strls>`).
-struct StrlWritePlan {
-    /// For each `strL` column slot and each observation row, the canonical `(v, o)` reference
-    /// (`(0, 0)` for empty strings).
-    refs_per_col: Vec<Vec<(u16, u64)>>,
-    /// Unique non-empty GSOs in strict ascending observation-major `(o, v)` order (required by
-    /// Stata when two or more `strL` variables are present): `(v_one_based, o_one_based, col_idx,
-    /// row_idx)`.
-    unique_gsos: Vec<(u32, u64, usize, usize)>,
-}
-
-fn build_strl_write_plan(
-    dataset: &StataDataset,
-    strl_col_indices: &[usize],
-    path: &Path,
-) -> Result<StrlWritePlan, SessionError> {
-    if strl_col_indices.is_empty() {
-        return Ok(StrlWritePlan {
-            refs_per_col: Vec::new(),
-            unique_gsos: Vec::new(),
-        });
-    }
-    let n_obs = dataset.n_obs();
-    let k_strl = strl_col_indices.len();
-    let strl_slices: Vec<&[StrLValue]> = strl_col_indices
-        .iter()
-        .map(|&col_idx| match dataset.variables()[col_idx].data() {
-            ColumnData::StrL(s) => s.as_slice(),
-            _ => unreachable!(),
-        })
-        .collect();
-
-    let mut refs_per_col: Vec<Vec<(u16, u64)>> =
-        (0..k_strl).map(|_| Vec::with_capacity(n_obs)).collect();
-    let mut unique_gsos: Vec<(u32, u64, usize, usize)> = Vec::new();
-    let mut dedup: HashMap<(bool, &[u8]), (u16, u64)> = HashMap::new();
-
-    for row_idx in 0..n_obs {
-        let o = (row_idx + 1) as u64;
-        for (slot_idx, (&col_idx, slice)) in strl_col_indices.iter().zip(&strl_slices).enumerate() {
-            let cell = &slice[row_idx];
-            let (is_binary, raw): (bool, &[u8]) = match cell {
-                StrLValue::Text(s) => {
-                    let b = s.as_bytes();
-                    if b.contains(&0) {
-                        return Err(dta_write_err(
-                            path,
-                            format!(
-                                "strL text in variable {:?} contains embedded NUL at row {row_idx}",
-                                dataset.variables()[col_idx].name
-                            ),
-                        ));
-                    }
-                    (false, b)
-                }
-                StrLValue::Binary(b) => (true, b.as_slice()),
-            };
-            if raw.is_empty() {
-                refs_per_col[slot_idx].push((0, 0));
-                continue;
-            }
-            let key = (is_binary, raw);
-            let vo = match dedup.get(&key) {
-                Some(&existing) => existing,
-                None => {
-                    let v16 = (col_idx + 1) as u16;
-                    let vo = (v16, o);
-                    dedup.insert(key, vo);
-                    unique_gsos.push((u32::from(v16), o, col_idx, row_idx));
-                    vo
-                }
-            };
-            refs_per_col[slot_idx].push(vo);
-        }
-    }
-
-    Ok(StrlWritePlan {
-        refs_per_col,
-        unique_gsos,
-    })
-}
-
-#[inline]
-fn validate_and_encode_f32(cell: PackedFloat) -> Result<[u8; 4], &'static str> {
-    let bits = cell.to_bits();
-    let abs_bits = bits & 0x7FFF_FFFF;
-    if abs_bits < FLOAT_MISSING_BASE_BITS {
-        let clean = if bits == 0x8000_0000 { 0 } else { bits };
-        return Ok(clean.to_le_bytes());
-    }
-    if (FLOAT_MISSING_BASE_BITS..=FLOAT_MISSING_MAX_BITS).contains(&bits)
-        && ((bits - FLOAT_MISSING_BASE_BITS) & (FLOAT_MISSING_STEP_BITS - 1)) == 0
-    {
-        return Ok(bits.to_le_bytes());
-    }
-    Err("float value outside Stata float range")
-}
-
-#[inline]
-fn validate_and_encode_f64(cell: PackedDouble) -> Result<[u8; 8], &'static str> {
-    let bits = cell.to_bits();
-    let abs_bits = bits & 0x7FFF_FFFF_FFFF_FFFF;
-    if abs_bits < DOUBLE_MISSING_BASE_BITS {
-        let clean = if bits == 0x8000_0000_0000_0000 {
-            0
-        } else {
-            bits
-        };
-        return Ok(clean.to_le_bytes());
-    }
-    if (DOUBLE_MISSING_BASE_BITS..=DOUBLE_MISSING_MAX_BITS).contains(&bits)
-        && ((bits - DOUBLE_MISSING_BASE_BITS) & ((1u64 << 40) - 1)) == 0
-    {
-        return Ok(bits.to_le_bytes());
-    }
-    Err("double value outside Stata double range")
-}
-
-#[allow(clippy::too_many_arguments)]
-fn encode_write_stripe(
-    stripe_buf: &mut [u8],
-    start_row: usize,
-    n_rows: usize,
+/// Writes observations as rows of a `.dta` file. The releases differ in the references of `strL`
+/// variables only.
+pub(super) struct RowEncoder<'a> {
     row_width: usize,
-    cols: &[WriteColRef<'_>],
-    col_offsets: &[usize],
-    strl_refs: &[Vec<(u16, u64)>],
-    has_str: bool,
-) -> Result<(), String> {
-    let mut local_off = 0usize;
-    while local_off < n_rows {
-        let tile_rows = (n_rows - local_off).min(WRITE_TILE_ROWS);
-        let tile_row_base = start_row + local_off;
-        let tile_buf = &mut stripe_buf[local_off * row_width..(local_off + tile_rows) * row_width];
-        encode_write_tile(
-            tile_buf,
-            tile_row_base,
-            tile_rows,
+    /// Where the cells of each variable lie in a row.
+    cols: Vec<(usize, WriteColRef<'a>)>,
+    pub(super) strl_refs: LongTextRefs,
+}
+
+/// Write one cell of every row, `offset` bytes into it.
+#[inline(always)]
+fn put_cells<const W: usize>(
+    rows: &mut [u8],
+    row_width: usize,
+    offset: usize,
+    cells: impl Iterator<Item = [u8; W]>,
+) {
+    for (row, cell) in rows.chunks_exact_mut(row_width).zip(cells) {
+        let to = row[offset..].first_chunk_mut();
+        *to.expect("the cell lies inside the row") = cell;
+    }
+}
+
+/// The first cell that is not `is_valid`. In nearly every column all cells are `is_common`, which
+/// takes few vector instructions to find out.
+#[inline(always)]
+fn first_invalid<P: Copy>(
+    cells: &[P],
+    is_common: impl Fn(P) -> bool,
+    is_valid: impl Fn(P) -> bool,
+) -> Option<usize> {
+    if cells.iter().fold(true, |all, &cell| all & is_common(cell)) {
+        return None;
+    }
+    cells.iter().position(|&cell| !is_valid(cell))
+}
+
+impl<'a> RowEncoder<'a> {
+    pub(super) fn new(dataset: &'a StataDataset) -> Self {
+        let mut row_width = 0;
+        let mut cols = Vec::with_capacity(dataset.n_vars());
+        for var in dataset.variables() {
+            let (width, col) = match var.data() {
+                ColumnData::Byte(c) => (1, WriteColRef::Byte(c.as_slice())),
+                ColumnData::Int(c) => (2, WriteColRef::Int(c.as_slice())),
+                ColumnData::Long(c) => (4, WriteColRef::Long(c.as_slice())),
+                ColumnData::Float(c) => (4, WriteColRef::Float(c.as_slice())),
+                ColumnData::Double(c) => (8, WriteColRef::Double(c.as_slice())),
+                ColumnData::Str(c) => (usize::from(c.width()), WriteColRef::Str(c)),
+                ColumnData::StrL(_) => (8, WriteColRef::StrL),
+            };
+            cols.push((row_width, col));
+            row_width += width;
+        }
+        Self {
             row_width,
             cols,
-            col_offsets,
-            strl_refs,
-            has_str,
-        )?;
-        local_off += tile_rows;
+            strl_refs: Vec::new(),
+        }
     }
-    Ok(())
-}
 
-#[allow(clippy::too_many_arguments)]
-fn encode_write_tile(
-    stripe_buf: &mut [u8],
-    start_row: usize,
-    n_rows: usize,
-    row_width: usize,
-    cols: &[WriteColRef<'_>],
-    col_offsets: &[usize],
-    strl_refs: &[Vec<(u16, u64)>],
-    has_str: bool,
-) -> Result<(), String> {
-    if has_str {
-        stripe_buf.fill(0);
+    /// Write the first `n_obs` observations, whatever values they have.
+    pub(super) fn write_rows(&self, w: &mut impl Write, n_obs: usize) -> std::io::Result<()> {
+        if self.row_width == 0 || n_obs == 0 {
+            return Ok(());
+        }
+        let chunk_rows = (WRITE_CHUNK_TARGET_BYTES / self.row_width).clamp(1, n_obs);
+        let mut chunk = vec![0; chunk_rows * self.row_width];
+        for first in (0..n_obs).step_by(chunk_rows) {
+            let n_rows = chunk_rows.min(n_obs - first);
+            let rows = &mut chunk[..n_rows * self.row_width];
+            let tiles = rows.chunks_mut(tile_len(WRITE_TILE_ROWS, self.row_width));
+            for (tile, first) in tiles.zip((first..).step_by(WRITE_TILE_ROWS)) {
+                self.encode_tile(tile, first, tile.len() / self.row_width);
+            }
+            w.write_all(rows)?;
+        }
+        Ok(())
     }
-    for (col_idx, col) in cols.iter().enumerate() {
-        let off = col_offsets[col_idx];
-        match col {
-            WriteColRef::Byte(slice) => {
-                let mut pos = off;
-                for (r, &cell) in slice[start_row..start_row + n_rows].iter().enumerate() {
-                    let raw = cell.raw();
-                    if raw < MIN_STATA_BYTE {
+
+    /// Fill `rows` with the observations from `first` on, if Stata knows all of their values.
+    fn encode_checked(&self, rows: &mut [u8], mut first: usize) -> Result<(), String> {
+        for tile in rows.chunks_mut(tile_len(WRITE_TILE_ROWS, self.row_width)) {
+            let n_rows = tile.len() / self.row_width;
+            self.check(first, n_rows)?;
+            self.encode_tile(tile, first, n_rows);
+            first += n_rows;
+        }
+        Ok(())
+    }
+
+    fn check(&self, first: usize, n_rows: usize) -> Result<(), String> {
+        let outside = |kind: &str, raw: i32, at: usize| {
+            let row = first + at;
+            Err(format!(
+                "{kind} value {raw} at row {row} outside Stata range"
+            ))
+        };
+        let wanted = first..first + n_rows;
+        for (_, col) in &self.cols {
+            match col {
+                WriteColRef::Byte(cells) => {
+                    let cells = &cells[wanted.clone()];
+                    let is_valid = |cell: PackedByte| cell.raw() >= MIN_STATA_BYTE;
+                    if let Some(at) = first_invalid(cells, is_valid, is_valid) {
+                        return outside("byte", cells[at].raw().into(), at);
+                    }
+                }
+                WriteColRef::Int(cells) => {
+                    let cells = &cells[wanted.clone()];
+                    let is_valid = |cell: PackedInt| cell.raw() >= MIN_STATA_INT;
+                    if let Some(at) = first_invalid(cells, is_valid, is_valid) {
+                        return outside("int", cells[at].raw().into(), at);
+                    }
+                }
+                WriteColRef::Long(cells) => {
+                    let cells = &cells[wanted.clone()];
+                    let is_valid = |cell: PackedLong| cell.raw() >= MIN_STATA_LONG;
+                    if let Some(at) = first_invalid(cells, is_valid, is_valid) {
+                        return outside("long", cells[at].raw(), at);
+                    }
+                }
+                WriteColRef::Float(cells) => {
+                    let cells = &cells[wanted.clone()];
+                    let bad = first_invalid(cells, PackedNum::is_number, is_stata_float);
+                    if let Some(at) = bad {
+                        let row = first + at;
                         return Err(format!(
-                            "byte value {raw} at row {} outside Stata range",
-                            start_row + r
+                            "float value outside Stata float range at row {row}"
                         ));
                     }
-                    stripe_buf[pos] = raw as u8;
-                    pos += row_width;
                 }
-            }
-            WriteColRef::Int(slice) => {
-                let mut pos = off;
-                for (r, &cell) in slice[start_row..start_row + n_rows].iter().enumerate() {
-                    let raw = cell.raw();
-                    if raw < MIN_STATA_INT {
+                WriteColRef::Double(cells) => {
+                    let cells = &cells[wanted.clone()];
+                    let bad = first_invalid(cells, PackedNum::is_number, is_stata_double);
+                    if let Some(at) = bad {
+                        let row = first + at;
                         return Err(format!(
-                            "int value {raw} at row {} outside Stata range",
-                            start_row + r
+                            "double value outside Stata double range at row {row}"
                         ));
                     }
-                    stripe_buf[pos..pos + 2].copy_from_slice(&raw.to_le_bytes());
-                    pos += row_width;
                 }
+                WriteColRef::Str(_) | WriteColRef::StrL => {}
             }
-            WriteColRef::Long(slice) => {
-                let mut pos = off;
-                for (r, &cell) in slice[start_row..start_row + n_rows].iter().enumerate() {
-                    let raw = cell.raw();
-                    if raw < MIN_STATA_LONG {
-                        return Err(format!(
-                            "long value {raw} at row {} outside Stata range",
-                            start_row + r
-                        ));
-                    }
-                    stripe_buf[pos..pos + 4].copy_from_slice(&raw.to_le_bytes());
-                    pos += row_width;
+        }
+        Ok(())
+    }
+
+    fn encode_tile(&self, rows: &mut [u8], first: usize, n_rows: usize) {
+        let row_width = self.row_width;
+        let wanted = first..first + n_rows;
+        let mut strl_refs = self.strl_refs.iter();
+        for &(offset, ref col) in &self.cols {
+            match col {
+                WriteColRef::Byte(cells) => {
+                    let cells = cells[wanted.clone()].iter();
+                    let cells = cells.map(|cell| cell.raw().to_le_bytes());
+                    put_cells(rows, row_width, offset, cells);
                 }
-            }
-            WriteColRef::Float(slice) => {
-                let mut pos = off;
-                for (r, &cell) in slice[start_row..start_row + n_rows].iter().enumerate() {
-                    let bytes = validate_and_encode_f32(cell)
-                        .map_err(|e| format!("{e} at row {}", start_row + r))?;
-                    stripe_buf[pos..pos + 4].copy_from_slice(&bytes);
-                    pos += row_width;
+                WriteColRef::Int(cells) => {
+                    let cells = cells[wanted.clone()].iter();
+                    let cells = cells.map(|cell| cell.raw().to_le_bytes());
+                    put_cells(rows, row_width, offset, cells);
                 }
-            }
-            WriteColRef::Double(slice) => {
-                let mut pos = off;
-                for (r, &cell) in slice[start_row..start_row + n_rows].iter().enumerate() {
-                    let bytes = validate_and_encode_f64(cell)
-                        .map_err(|e| format!("{e} at row {}", start_row + r))?;
-                    stripe_buf[pos..pos + 8].copy_from_slice(&bytes);
-                    pos += row_width;
+                WriteColRef::Long(cells) => {
+                    let cells = cells[wanted.clone()].iter();
+                    let cells = cells.map(|cell| cell.raw().to_le_bytes());
+                    put_cells(rows, row_width, offset, cells);
                 }
-            }
-            WriteColRef::StrInline { width, bytes, lens } => {
-                let w = *width;
-                let mut pos = off;
-                for r in 0..n_rows {
-                    let row = start_row + r;
-                    let len = usize::from(lens[row]).min(w);
-                    if len > 0 {
-                        let sbase = row * w;
-                        stripe_buf[pos..pos + len].copy_from_slice(&bytes[sbase..sbase + len]);
-                    }
-                    pos += row_width;
+                WriteColRef::Float(cells) => {
+                    let cells = cells[wanted.clone()].iter().map(|cell| {
+                        let bits = cell.to_bits();
+                        let bits = if bits == 0x8000_0000 { 0 } else { bits };
+                        bits.to_le_bytes()
+                    });
+                    put_cells(rows, row_width, offset, cells);
                 }
-            }
-            WriteColRef::StrGeneral { width, col } => {
-                let w = *width;
-                let mut pos = off;
-                for r in 0..n_rows {
-                    let raw = col.bytes_at(start_row + r);
-                    let len = raw.len().min(w);
-                    if len > 0 {
-                        stripe_buf[pos..pos + len].copy_from_slice(&raw[..len]);
-                    }
-                    pos += row_width;
+                WriteColRef::Double(cells) => {
+                    let cells = cells[wanted.clone()].iter().map(|cell| {
+                        let bits = cell.to_bits();
+                        let bits = if bits == 0x8000_0000_0000_0000 {
+                            0
+                        } else {
+                            bits
+                        };
+                        bits.to_le_bytes()
+                    });
+                    put_cells(rows, row_width, offset, cells);
                 }
-            }
-            WriteColRef::StrL(slot_idx) => {
-                let refs = &strl_refs[*slot_idx];
-                let mut pos = off;
-                for &(v, o) in &refs[start_row..start_row + n_rows] {
-                    if v == 0 && o == 0 {
-                        stripe_buf[pos..pos + 8].fill(0);
-                    } else {
-                        let v_bytes = v.to_le_bytes();
-                        let o_bytes = o.to_le_bytes();
-                        stripe_buf[pos..pos + 2].copy_from_slice(&v_bytes);
-                        stripe_buf[pos + 2..pos + 8].copy_from_slice(&o_bytes[..6]);
-                    }
-                    pos += row_width;
+                WriteColRef::Str(column) => put_texts(rows, row_width, offset, column, first),
+                WriteColRef::StrL => {
+                    let refs = strl_refs.next().expect("one list for each variable");
+                    let refs = refs[wanted.clone()].iter().copied();
+                    put_cells(rows, row_width, offset, refs);
                 }
             }
         }
     }
-    Ok(())
+}
+
+fn is_stata_float(cell: PackedFloat) -> bool {
+    let bits = cell.to_bits();
+    bits & 0x7FFF_FFFF < FLOAT_MISSING_BASE_BITS
+        || (FLOAT_MISSING_BASE_BITS..=FLOAT_MISSING_MAX_BITS).contains(&bits)
+            && (bits - FLOAT_MISSING_BASE_BITS) & (FLOAT_MISSING_STEP_BITS - 1) == 0
+}
+
+fn is_stata_double(cell: PackedDouble) -> bool {
+    let bits = cell.to_bits();
+    bits & 0x7FFF_FFFF_FFFF_FFFF < DOUBLE_MISSING_BASE_BITS
+        || (DOUBLE_MISSING_BASE_BITS..=DOUBLE_MISSING_MAX_BITS).contains(&bits)
+            && (bits - DOUBLE_MISSING_BASE_BITS) & ((1 << 40) - 1) == 0
+}
+
+/// The different values of the `strL` variables, each with the variable and the observation
+/// (both from 1) that has it first. They are in the order of the observations, as Stata needs
+/// them if there are several variables.
+pub(super) type LongTextRecords<'a> = Vec<(u32, u64, &'a StrLValue)>;
+
+/// For each `strL` variable the references of all observations.
+pub(super) type LongTextRefs = Vec<Vec<[u8; 8]>>;
+
+/// The references of every `strL` variable and the values they stand for. All equal values share
+/// one record; an empty text has none and the reference `(0, 0)`. `encode` gives the bytes of a
+/// reference. `check` sees every text with its variable and observation (both from 0).
+pub(super) fn plan_long_texts<'a>(
+    dataset: &'a StataDataset,
+    encode: impl Fn(u32, u64) -> [u8; 8],
+    check: impl Fn(&str, usize, usize) -> Result<(), SessionError>,
+) -> Result<(LongTextRefs, LongTextRecords<'a>), SessionError> {
+    let columns: Vec<(usize, &[StrLValue])> = (dataset.variables().iter().enumerate())
+        .filter_map(|(var, column)| match column.data() {
+            ColumnData::StrL(values) => Some((var, values.as_slice())),
+            _ => None,
+        })
+        .collect();
+    let mut records = LongTextRecords::new();
+    if columns.is_empty() {
+        return Ok((Vec::new(), records));
+    }
+    let n_obs = dataset.n_obs();
+    let mut refs: LongTextRefs = vec![Vec::with_capacity(n_obs); columns.len()];
+    let mut seen: HashMap<(bool, &[u8]), [u8; 8], FxBuildHasher> = HashMap::default();
+    for row in 0..n_obs {
+        for (&(var, values), refs) in columns.iter().zip(&mut refs) {
+            let value = &values[row];
+            let key = match value {
+                StrLValue::Text(text) => {
+                    check(text, var, row)?;
+                    (false, text.as_bytes())
+                }
+                StrLValue::Binary(bytes) => (true, bytes.as_slice()),
+            };
+            refs.push(if key.1.is_empty() {
+                [0; 8]
+            } else {
+                *seen.entry(key).or_insert_with(|| {
+                    let (v, o) = (var as u32 + 1, row as u64 + 1);
+                    records.push((v, o, value));
+                    encode(v, o)
+                })
+            });
+        }
+    }
+    Ok((refs, records))
 }
 
 fn write_fixed_slot<W: Write>(
@@ -2459,43 +2494,29 @@ pub(crate) fn write_dta_v118_to_writer<W: Write + Seek>(
     // 2. `<variable_types>`
     slots[2] = w.stream_position().map_err(werr)?;
     w.write_all(b"<variable_types>").map_err(werr)?;
-    let mut cols: Vec<WriteColRef<'_>> = Vec::with_capacity(n_vars);
-    let mut col_offsets: Vec<usize> = Vec::with_capacity(n_vars);
-    let mut row_width = 0usize;
+    let mut encoder = RowEncoder::new(dataset);
+    let row_width = encoder.row_width;
     let mut has_str = false;
-    let mut strl_col_indices: Vec<usize> = Vec::new();
-    for (col_idx, var) in dataset.variables().iter().enumerate() {
-        let (code, width, col_ref) = match var.data() {
-            ColumnData::Byte(c) => (65530u16, 1usize, WriteColRef::Byte(c.as_slice())),
-            ColumnData::Int(c) => (65529u16, 2usize, WriteColRef::Int(c.as_slice())),
-            ColumnData::Long(c) => (65528u16, 4usize, WriteColRef::Long(c.as_slice())),
-            ColumnData::Float(c) => (65527u16, 4usize, WriteColRef::Float(c.as_slice())),
-            ColumnData::Double(c) => (65526u16, 8usize, WriteColRef::Double(c.as_slice())),
+    for var in dataset.variables() {
+        let code = match var.data() {
+            ColumnData::Byte(_) => 65530u16,
+            ColumnData::Int(_) => 65529,
+            ColumnData::Long(_) => 65528,
+            ColumnData::Float(_) => 65527,
+            ColumnData::Double(_) => 65526,
             ColumnData::Str(c) => {
                 has_str = true;
-                let w_u16 = c.width();
-                if !(1..=MAX_FIXED_STR_WIDTH).contains(&w_u16) {
+                let width = c.width();
+                if !(1..=MAX_FIXED_STR_WIDTH).contains(&width) {
                     return Err(dta_write_err(
                         path,
                         format!(
-                            "str width {w_u16} in variable {:?} outside Stata range 1..={MAX_FIXED_STR_WIDTH}",
+                            "str width {width} in variable {:?} outside Stata range 1..={MAX_FIXED_STR_WIDTH}",
                             var.name
                         ),
                     ));
                 }
-                let w_usize = usize::from(w_u16);
-                let cr = match c.fixed_raw_parts() {
-                    Some((iw, b, l)) if iw == w_usize => WriteColRef::StrInline {
-                        width: iw,
-                        bytes: b,
-                        lens: l,
-                    },
-                    _ => WriteColRef::StrGeneral {
-                        width: w_usize,
-                        col: c,
-                    },
-                };
-                (w_u16, w_usize, cr)
+                width
             }
             ColumnData::StrL(_) => {
                 if (n_obs as u64) >= (1u64 << 48) {
@@ -2504,15 +2525,10 @@ pub(crate) fn write_dta_v118_to_writer<W: Write + Seek>(
                         format!("strL observation count {n_obs} exceeds DTA 118 48-bit offset"),
                     ));
                 }
-                let slot_idx = strl_col_indices.len();
-                strl_col_indices.push(col_idx);
-                (32768u16, 8usize, WriteColRef::StrL(slot_idx))
+                32768
             }
         };
         w.write_all(&code.to_le_bytes()).map_err(werr)?;
-        col_offsets.push(row_width);
-        row_width += width;
-        cols.push(col_ref);
     }
     w.write_all(b"</variable_types>").map_err(werr)?;
 
@@ -2596,7 +2612,23 @@ pub(crate) fn write_dta_v118_to_writer<W: Write + Seek>(
     w.write_all(b"</characteristics>").map_err(werr)?;
 
     // 9. `<data>` (streaming 4 MiB chunks; optional parallel row-stripe encoding)
-    let strl_plan = build_strl_write_plan(dataset, &strl_col_indices, path)?;
+    let encode_ref = |v: u32, o: u64| {
+        let mut cell = [0; 8];
+        cell[..2].copy_from_slice(&(v as u16).to_le_bytes());
+        cell[2..].copy_from_slice(&o.to_le_bytes()[..6]);
+        cell
+    };
+    let (strl_refs, strl_records) = plan_long_texts(dataset, encode_ref, |text, var, row| {
+        if !text.as_bytes().contains(&0) {
+            return Ok(());
+        }
+        let name = &dataset.variables()[var].name;
+        Err(dta_write_err(
+            path,
+            format!("strL text in variable {name:?} contains embedded NUL at row {row}"),
+        ))
+    })?;
+    encoder.strl_refs = strl_refs;
     slots[9] = w.stream_position().map_err(werr)?;
     w.write_all(b"<data>").map_err(werr)?;
     if n_obs > 0 && row_width > 0 {
@@ -2610,77 +2642,31 @@ pub(crate) fn write_dta_v118_to_writer<W: Write + Seek>(
             let take = (n_obs - row_base).min(chunk_rows);
             let active = &mut chunk_buf[..take * row_width];
 
-            // Parallel stripe encoding pays off for string-heavy datasets (zero-fill + variable
-            // byte copies), while pure fixed-width numeric encoding stays L2-hot on the writing
-            // thread right before `write_all` (avoiding cross-CCX dirty cacheline transfers).
+            // Parallel stripe encoding pays off for string-heavy datasets, while pure fixed-width
+            // numeric encoding stays L2-hot on the writing thread right before `write_all`
+            // (avoiding cross-CCX dirty cacheline transfers).
             #[cfg(not(target_arch = "wasm32"))]
-            if threads > 1 && has_str && take >= PARALLEL_DTA_CHUNK_MIN_ROWS {
+            let done = if threads > 1 && has_str && take >= PARALLEL_DTA_CHUNK_MIN_ROWS {
                 use rayon::prelude::*;
                 let stripe_rows = take.div_ceil(threads).max(1024);
-                let stripe_bytes = stripe_rows * row_width;
-                let par_res: Option<Result<(), String>> =
-                    crate::parallel::try_run_in_pool(threads, || {
-                        active
-                            .par_chunks_mut(stripe_bytes)
-                            .enumerate()
-                            .try_for_each(|(idx, stripe)| {
-                                let sr = row_base + idx * stripe_rows;
-                                let nr = stripe.len() / row_width;
-                                encode_write_stripe(
-                                    stripe,
-                                    sr,
-                                    nr,
-                                    row_width,
-                                    &cols,
-                                    &col_offsets,
-                                    &strl_plan.refs_per_col,
-                                    has_str,
-                                )
-                            })
-                    });
-                match par_res {
-                    Some(r) => r.map_err(|e| dta_write_err(path, e))?,
-                    None => encode_write_stripe(
-                        active,
-                        row_base,
-                        take,
-                        row_width,
-                        &cols,
-                        &col_offsets,
-                        &strl_plan.refs_per_col,
-                        has_str,
-                    )
-                    .map_err(|e| dta_write_err(path, e))?,
-                }
+                crate::parallel::try_run_in_pool(threads, || {
+                    active
+                        .par_chunks_mut(stripe_rows * row_width)
+                        .enumerate()
+                        .try_for_each(|(idx, stripe)| {
+                            encoder.encode_checked(stripe, row_base + idx * stripe_rows)
+                        })
+                })
             } else {
-                encode_write_stripe(
-                    active,
-                    row_base,
-                    take,
-                    row_width,
-                    &cols,
-                    &col_offsets,
-                    &strl_plan.refs_per_col,
-                    has_str,
-                )
-                .map_err(|e| dta_write_err(path, e))?;
-            }
-
+                None
+            };
             #[cfg(target_arch = "wasm32")]
-            {
-                let _ = threads;
-                encode_write_stripe(
-                    active,
-                    row_base,
-                    take,
-                    row_width,
-                    &cols,
-                    &col_offsets,
-                    &strl_plan.refs_per_col,
-                    has_str,
-                )
+            let done = {
+                let _ = (threads, has_str);
+                None
+            };
+            done.unwrap_or_else(|| encoder.encode_checked(active, row_base))
                 .map_err(|e| dta_write_err(path, e))?;
-            }
 
             w.write_all(active).map_err(werr)?;
             row_base += take;
@@ -2692,11 +2678,8 @@ pub(crate) fn write_dta_v118_to_writer<W: Write + Seek>(
     // required by Stata when two or more `strL` variables are present).
     slots[10] = w.stream_position().map_err(werr)?;
     w.write_all(b"<strls>").map_err(werr)?;
-    for &(v, o, col_idx, row_idx) in &strl_plan.unique_gsos {
-        let ColumnData::StrL(values) = dataset.variables()[col_idx].data() else {
-            unreachable!()
-        };
-        match &values[row_idx] {
+    for (v, o, value) in strl_records {
+        match value {
             StrLValue::Text(s) => {
                 let len = u32::try_from(s.len() + 1)
                     .map_err(|_| dta_write_err(path, "strL text exceeds u32"))?;
@@ -2770,6 +2753,65 @@ mod tests {
     impl Seek for CountedFile<'_> {
         fn seek(&mut self, pos: SeekFrom) -> std::io::Result<u64> {
             self.file.seek(pos)
+        }
+    }
+
+    #[test]
+    fn every_reference_to_a_long_text_gets_it() {
+        let text = |text: &str| StrLValue::Text(text.to_string());
+        let mut texts = LongTexts::default();
+        texts.insert((1, 1), text("replaced by the next one"));
+        texts.insert((1, 1), text("twice"));
+        texts.insert((2, 1), text("once"));
+        texts.insert((1, 7), text("never"));
+        assert_eq!(texts.len(), 3);
+        for key in [(1, 1), (2, 1), (1, 1), (9, 9)] {
+            texts.expect(key);
+        }
+        assert_eq!(texts.take((1, 1)), Some(text("twice")));
+        assert_eq!(texts.take((2, 1)), Some(text("once")));
+        assert_eq!(texts.take((1, 1)), Some(text("twice")));
+        assert_eq!(texts.take((9, 9)), None);
+    }
+
+    #[test]
+    fn values_that_stata_does_not_know_are_not_saved() {
+        let mut floats = vec![PackedFloat::from_raw(-1.5); 700];
+        floats[3] = PackedFloat::missing(StataMissing::ALL[26]);
+        floats[600] = PackedFloat::from_raw(f32::from_bits(FLOAT_MISSING_BASE_BITS + 1));
+        let mut doubles = vec![PackedDouble::from_raw(-0.0); 700];
+        doubles[3] = PackedDouble::missing(StataMissing::ALL[26]);
+        doubles[600] = PackedDouble::from_raw(f64::NAN);
+        let mut bytes = vec![PackedByte::from_raw(127); 700];
+        bytes[600] = PackedByte::from_raw(-128);
+        let fine = vec![PackedByte::from_raw(1); 700];
+        for (width, bad, message) in [
+            (
+                4,
+                WriteColRef::Float(&floats),
+                "float value outside Stata float range at row 600",
+            ),
+            (
+                8,
+                WriteColRef::Double(&doubles),
+                "double value outside Stata double range at row 600",
+            ),
+            (
+                1,
+                WriteColRef::Byte(&bytes),
+                "byte value -128 at row 600 outside Stata range",
+            ),
+        ] {
+            let encoder = RowEncoder {
+                row_width: 1 + width,
+                cols: vec![(0, WriteColRef::Byte(&fine)), (1, bad)],
+                strl_refs: Vec::new(),
+            };
+            let mut rows = vec![0; 700 * encoder.row_width];
+            let refused = encoder.encode_checked(&mut rows, 0);
+            assert_eq!(refused, Err(message.to_string()));
+            let before = &mut rows[..600 * encoder.row_width];
+            assert_eq!(encoder.encode_checked(before, 0), Ok(()));
         }
     }
 
@@ -2929,7 +2971,8 @@ mod tests {
                 };
                 layout.decode_slow(&mut cells, var, &rows, n).unwrap();
                 let [tiles, cells] = [col, cells].map(|col| {
-                    let data = col.into_column_data("x", &HashMap::new(), Path::new("f.dta"));
+                    let data =
+                        col.into_column_data("x", &mut LongTexts::default(), Path::new("f.dta"));
                     format!("{:?}", data.unwrap())
                 });
                 assert_eq!(tiles, cells, "{n} {bo:?} {release:?} {var}");

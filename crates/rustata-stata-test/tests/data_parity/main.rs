@@ -25,6 +25,7 @@ mod loop_lines;
 mod markers;
 mod number_functions;
 mod order_of_ties;
+mod repeated_programs;
 mod repeated_variables;
 mod row_order_invariant;
 mod summarize_tables;

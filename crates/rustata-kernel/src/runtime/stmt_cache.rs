@@ -285,6 +285,9 @@ enum SimpleMacroTemplate {
 
 /// Attempt to execute `raw_statement` through its per-`BlockItem` cache slot.
 ///
+/// In a repetition that is watched (`repetitions`), only statements of its list have a plan.
+/// Templates know no others.
+///
 /// Returns `Some(result)` when the statement was executed (either via a cached fast path or, for
 /// `ExpandedCache`, via a single macro expansion + `execute_expanded` so macro side effects never
 /// run twice). Returns `None` when the caller should run normal `execute_statement`.
@@ -643,6 +646,7 @@ fn is_cacheable_command_head(body: &str) -> bool {
 fn compile_expanded_plan(session: &StataSession, body: &str) -> Option<CompiledPlan> {
     if !is_cacheable_command_head(body)
         || visible_program(session, split_command_word(body).0).is_some()
+        || !super::repetitions::may_run_directly(session, body)
     {
         return None;
     }
@@ -939,6 +943,7 @@ fn exec_compiled_plan(
         }
         Ok(Flow::Normal)
     });
+    session.note_memory();
     Some(res)
 }
 
@@ -1034,7 +1039,6 @@ fn parse_summarize_template(rest: &str) -> Option<SimpleMacroTemplate> {
             detail = true;
         } else if n.len() >= 4 && "meanonly".starts_with(n) {
             meanonly = true;
-        } else if !n.is_empty() && "format".starts_with(n) {
         } else {
             return None;
         }
@@ -1112,6 +1116,16 @@ fn parse_simple_eq_if(cond: &str) -> Option<(AtomSlot, bool, NumSlot)> {
 }
 
 fn exec_macro_template(
+    session: &mut StataSession,
+    prefixes: &SmallPrefixes,
+    template: &SimpleMacroTemplate,
+) -> Option<Result<Flow, SessionError>> {
+    let result = exec_resolved_template(session, prefixes, template);
+    session.note_memory();
+    result
+}
+
+fn exec_resolved_template(
     session: &mut StataSession,
     prefixes: &SmallPrefixes,
     template: &SimpleMacroTemplate,
@@ -1845,6 +1859,36 @@ foreach cond of local vals {
         assert_eq!(eval_num(&s, "y", 4), 3.5);
         assert_eq!(eval_num(&s, "y", 5), 6.0);
         assert_eq!(eval_num(&s, "y", 2), 0.0);
+    }
+
+    /// `quietly` and `noisily` hold for what a line computes, on every pass.
+    #[test]
+    fn a_prefix_holds_for_the_values_of_its_line() {
+        let mut s = StataSession::new(std::env::temp_dir());
+        s.run_script(
+            r#"
+scalar loud = 0
+scalar silent = 0
+quietly forvalues i = 1/9 {
+    noisily local a = c(noisily)
+    scalar loud = loud + `a'
+    noisily scalar b = c(noisily)
+    scalar loud = loud + b
+    noisily if c(noisily) scalar loud = loud + 1
+    noisily if c(noisily) {
+        scalar loud = loud + 1
+    }
+}
+forvalues i = 1/9 {
+    quietly local a = c(noisily)
+    scalar silent = silent + `a'
+    quietly if c(noisily) scalar silent = silent + 1
+}
+"#,
+        )
+        .unwrap();
+        assert_eq!(s.scalar("loud"), Some(&StataScalar::Float(36.0)));
+        assert_eq!(s.scalar("silent"), Some(&StataScalar::Float(0.0)));
     }
 
     #[test]

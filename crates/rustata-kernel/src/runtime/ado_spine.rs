@@ -3373,11 +3373,14 @@ pub(crate) fn c_value(session: &StataSession, name: &str) -> Option<StataValue> 
         "frame" => text(session.current_frame_name().to_string()),
         "frames" => text(session.frame_names().join(" ")),
         "level" => num(confidence_level(session)),
+        // The order of the runs shows in the time.
         "current_date" => {
+            session.note_refused();
             let (y, m, d, ..) = local_now();
             text(format!("{d:>2} {} {y}", &MONTHS[(m - 1) as usize][..3]))
         }
         "current_time" => {
+            session.note_refused();
             let (.., hh, mm, ss) = local_now();
             text(format!("{hh:02}:{mm:02}:{ss:02}"))
         }

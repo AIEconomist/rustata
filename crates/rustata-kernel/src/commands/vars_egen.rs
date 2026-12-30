@@ -41,9 +41,9 @@ use crate::commands::{
     resolve_varlist_repeats, split_options, split_quoted_tokens, unquote_stata_string,
 };
 use crate::dataset::{
-    ColumnData, ColumnLevels, FixedStrColumn, MAX_FIXED_STR_WIDTH, PackedByte, PackedCol,
-    PackedDouble, PackedFloat, PackedInt, PackedLong, PackedNum, RowGroups, StataDataset, StataNum,
-    StataStorageType, StataValue, StataVariable, StrLValue,
+    ColumnData, ColumnLevels, FixedStrColumn, FxBuildHasher, MAX_FIXED_STR_WIDTH, PackedByte,
+    PackedCol, PackedDouble, PackedFloat, PackedInt, PackedLong, PackedNum, RowGroups,
+    StataDataset, StataNum, StataStorageType, StataValue, StataVariable, StrLValue,
 };
 use crate::estimation::estimates::with_changed_flag_kept;
 use crate::estimation::sample::{
@@ -4571,20 +4571,29 @@ fn exec_decode(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
                 .unwrap_or(0)
         })
         .unwrap_or(0);
-    let values: Vec<Vec<u8>> = mask
+    let text_of = |code: i32| -> &[u8] {
+        let Some(text) = ds.value_label_entry_bytes(lname, code) else {
+            return &[];
+        };
+        let len = match std::str::from_utf8(text) {
+            Ok(text) => crate::dataset::truncate_utf8_bytes(text, maxlen).len(),
+            Err(_) => text.len().min(maxlen),
+        };
+        &text[..len]
+    };
+    // Many observations share few labels: each label is looked up once.
+    let mut texts: HashMap<i32, &[u8], FxBuildHasher> = HashMap::default();
+    let values: Vec<&[u8]> = mask
         .iter()
         .enumerate()
         .map(|(row, &on)| {
             if !on {
-                return Vec::new();
+                return &[][..];
             }
-            let v = var.data().get_num(row).unwrap_or(MISSING);
-            lookup_value_label_bytes(ds, var, v)
-                .map(|b| match std::str::from_utf8(b) {
-                    Ok(t) => crate::dataset::truncate_utf8_bytes(t, maxlen).into_bytes(),
-                    Err(_) => b[..b.len().min(maxlen)].to_vec(),
-                })
-                .unwrap_or_default()
+            let value = var.data().get_num(row).unwrap_or(MISSING);
+            label_key(value).map_or(&[][..], |code| {
+                texts.entry(code).or_insert_with(|| text_of(code))
+            })
         })
         .collect();
     // Black-box Stata 19.5: `decode` sizes the generated string variable from the longest
@@ -4592,7 +4601,7 @@ fn exec_decode(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
     // does not occur in the current observations; widths > 2045 promote to `strL` (`%9s`).
     let width = def_max_len
         .min(maxlen)
-        .max(values.iter().map(Vec::len).max().unwrap_or(0))
+        .max(values.iter().map(|text| text.len()).max().unwrap_or(0))
         .max(1);
     let col = ColumnData::of_texts(&values, width);
     let mut new_var = StataVariable::new(gen_name.as_str(), col);

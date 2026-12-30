@@ -5938,7 +5938,7 @@ impl MataHost for StataSession {
         if canonical_virtual_builtin_path(self.working_directory(), &target).is_some() {
             return Ok(693);
         }
-        if StataSession::fs_create_dir(self, &target).is_err() {
+        if self.fs_may_change().is_err() || StataSession::fs_create_dir(self, &target).is_err() {
             return Ok(693);
         }
         #[cfg(unix)]
@@ -5961,7 +5961,7 @@ impl MataHost for StataSession {
         if canonical_virtual_builtin_path(self.working_directory(), &target).is_some() {
             return Ok(693);
         }
-        if self.is_virtual_fs() {
+        if self.is_virtual_fs() || self.fs_may_change().is_err() {
             return Ok(693);
         }
         // Reject removing the session working directory or confined workspace root (matches

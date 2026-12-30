@@ -13,6 +13,7 @@
 //!
 //! `vce(hc2)` and `vce(hc3)` also need `z' B z` of every row, which splits the same way.
 
+use std::collections::HashMap;
 use std::ops::Range;
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -21,6 +22,8 @@ use faer::{Accum, Mat, Par};
 
 use super::design_column::{ColumnRef, DesignColumn, for_each_listed};
 use super::gram::clear_upper_avx_state;
+use super::product_factor::{Double, MIN_LISTED, combine, has_fused_instructions};
+use crate::dataset::FxBuildHasher;
 use crate::parallel::for_each_task;
 use crate::session::{CancelToken, SessionError};
 
@@ -119,20 +122,27 @@ struct Grouping {
 }
 
 impl Grouping {
-    /// Splits the groups by the cells of `term`. `None` if there may be too many to be of use.
-    fn split(&self, term: &Term) -> Option<Self> {
+    /// Splits the groups by the cells of `term`.
+    fn split(&self, term: &Term) -> Self {
         let n_cells = term.slots.len() + 1;
-        let size = self.n_groups.checked_mul(n_cells)?;
-        if size > 4 * self.group_of_row.len() {
-            return None;
+        let size = self.n_groups as u64 * n_cells as u64;
+        // The dummies and the slopes of thousands of firms have millions of pairs of cells, but the same
+        // groups. So a table is only for few pairs.
+        let mut table = Vec::new();
+        let mut map = HashMap::<u64, u32, FxBuildHasher>::default();
+        if size <= 4 * self.group_of_row.len() as u64 {
+            table = vec![NO_CELL; size as usize];
         }
-        let mut number = vec![NO_CELL; size];
         let mut n_groups = 0;
         let cells = self.group_of_row.iter().zip(&term.cell_of_row);
         let group_of_row = cells
             .map(|(&group, &cell)| {
-                let cell = (cell as usize).min(n_cells - 1);
-                let number = &mut number[group as usize * n_cells + cell];
+                let pair =
+                    u64::from(group) * n_cells as u64 + u64::from(cell).min(n_cells as u64 - 1);
+                let number = match table.get_mut(pair as usize) {
+                    Some(number) => number,
+                    None => map.entry(pair).or_insert(NO_CELL),
+                };
                 if *number == NO_CELL {
                     *number = n_groups;
                     n_groups += 1;
@@ -140,10 +150,10 @@ impl Grouping {
                 *number
             })
             .collect();
-        Some(Self {
+        Self {
             group_of_row,
             n_groups: n_groups as usize,
-        })
+        }
     }
 }
 
@@ -219,16 +229,13 @@ impl<'a> RowGroups<'a> {
         for term in terms {
             let lead_then = lead + usize::from(!term.value_of_row.is_empty());
             let loose_then = n_loose - term.slots.len();
-            let split = groups
-                .split(&term)
-                .map(|then| (work(then.n_groups, lead_then, loose_then), then))
-                .filter(|&(work, _)| work < best);
-            match split {
-                Some((work, then)) => {
-                    (best, groups, lead, n_loose) = (work, then, lead_then, loose_then);
-                    shared.push(term);
-                }
-                None => loose_terms.push(term),
+            let then = groups.split(&term);
+            let work_then = work(then.n_groups, lead_then, loose_then);
+            if work_then < best {
+                (best, groups, lead, n_loose) = (work_then, then, lead_then, loose_then);
+                shared.push(term);
+            } else {
+                loose_terms.push(term);
             }
         }
         if best * min_gain > 3.0 * n_rows as f64 * width * width {
@@ -561,6 +568,97 @@ impl<'a> RowGroups<'a> {
     }
 }
 
+/// Products of a symmetric `B` with rows of [`RowGroups::reduced_rows`] that have few places of their
+/// own, as those of a design with thousands of dummies.
+///
+/// Where a row has no value, it has what the means take off, times the row's multiplier `c`. So
+/// `z = c s + d`, where `s` is the same for all rows and `d` has few places, and `B z` is `c (B s)` and
+/// a few columns of `B`. The sums have twice the digits of a number, so that nothing is lost if their
+/// terms cancel, unless those of `B s` are huge (see [`Self::find`]). Taking `c s` for its rounded
+/// values in `z` moves the row closer to the exact one.
+pub(super) struct FewPlaces<'b> {
+    b: &'b Mat<f64>,
+    shift: Vec<f64>,
+    /// `B` times the shift, in two parts.
+    of_shift: (Vec<f64>, Vec<f64>),
+    zeros: Vec<f64>,
+}
+
+impl<'b> FewPlaces<'b> {
+    /// `None` if the rows of the design have many places of their own, or if it has few dummies.
+    ///
+    /// A term `B_ij s_j` is at most `sqrt(B_ii)` times `sqrt(B_jj s_j^2)`, and the first is about what
+    /// matters in place `i` of the products. A column where the second is large would take off most of
+    /// `B s` again, so it stays out of `s`. That happens if nearly all weight is where it has a value,
+    /// or where another column that is almost the same has none. The weights add up to `n_eff`, which
+    /// `B` is divided by.
+    pub(super) fn find(
+        groups: &RowGroups<'_>,
+        (b, n_eff): (&'b Mat<f64>, f64),
+        rows: &[f64],
+    ) -> Option<Self> {
+        const MOST: f64 = 1e12;
+        let design = groups.design;
+        let mut shift = vec![0.0; design.cols.len()];
+        let mut dummies = 0;
+        for term in groups.shared.iter().chain(&groups.loose_terms) {
+            dummies += term.slots.len();
+            for &slot in &term.slots {
+                let s = design.shifted(slot, 0.0);
+                if n_eff * b[(slot, slot)] * s * s <= MOST {
+                    shift[slot] = s;
+                }
+            }
+        }
+        (dummies >= MIN_LISTED).then(|| Self::with_shift(shift, design.width(), b, rows))?
+    }
+
+    fn with_shift(shift: Vec<f64>, width: usize, b: &'b Mat<f64>, rows: &[f64]) -> Option<Self> {
+        // A column of `B` takes about as long here as 5 places of a product with the whole `B`.
+        const GAIN: usize = 8;
+        let n = shift.len();
+        let places = |z: &[f64]| own_places(&shift, z).count();
+        let places: usize = rows.chunks_exact(width).map(places).sum();
+        if places * GAIN > rows.len() || !has_fused_instructions() {
+            return None;
+        }
+        let zeros = vec![0.0; n];
+        let mut of_shift = (zeros.clone(), zeros.clone());
+        let column = |(j, &s): (usize, &f64)| (Double(s, 0.0), b.col_as_slice(j), &zeros[..]);
+        let columns: Vec<_> = shift.iter().enumerate().map(column).collect();
+        combine(&mut of_shift.0, &mut of_shift.1, &columns);
+        Some(Self {
+            b,
+            shift,
+            of_shift,
+            zeros,
+        })
+    }
+
+    /// `out = B z`, without the place of the constant.
+    pub(super) fn product(&self, z: &[f64], out: &mut [f64]) {
+        let times = Double(multiplier(&self.shift, z), 0.0);
+        let mut terms = vec![(times, &self.of_shift.0[..], &self.of_shift.1[..])];
+        terms.extend(own_places(&self.shift, z).map(|(j, z)| {
+            let own = Double(z, 0.0).minus(times.times(Double(self.shift[j], 0.0)));
+            (own, self.b.col_as_slice(j), &self.zeros[..])
+        }));
+        combine(out, &mut vec![0.0; out.len()], &terms);
+    }
+}
+
+/// The place of the constant, which is last; its shift is zero.
+fn multiplier(shift: &[f64], z: &[f64]) -> f64 {
+    z.get(shift.len()).copied().unwrap_or(0.0)
+}
+
+/// Where a row is not its multiplier times the shift.
+fn own_places<'z>(shift: &'z [f64], z: &'z [f64]) -> impl Iterator<Item = (usize, f64)> + 'z {
+    let times = multiplier(shift, z);
+    let places = shift.iter().zip(z).enumerate();
+    places.filter_map(move |(j, (&s, &z))| (z != times * s).then_some((j, z)))
+}
+
 /// Householder reflections that make the first `lead` columns of `block` (by column) zero with the
 /// `lead` rows of `top` (by row, a triangle in these columns). They are applied to all `width`
 /// columns; what is left in the first `lead` ones stands for zeros. `false` if a square is too large
@@ -726,6 +824,7 @@ mod tests {
             (&[&trends, &of_region, &of_firm], &[], 0),
         ];
         let cancel = CancelToken::new();
+        let mut few_places = 0;
         for (case, (terms, stored, n_loose)) in cases.into_iter().enumerate() {
             let mut cols: Vec<ColumnRef<'_>> = Vec::new();
             cols.extend(terms.iter().copied().flatten().map(ColumnRef::from));
@@ -785,6 +884,21 @@ mod tests {
                 let b = Mat::from_fn(k, k, |r, c| {
                     f64::from(u8::from(r == c)) + 0.1 / (1.0 + (r + 2 * c).min(2 * r + c) as f64)
                 });
+                let shift = (0..k).map(|slot| design.shifted(slot, 0.0)).collect();
+                if let Some(few) = FewPlaces::with_shift(shift, width, &b, &reduced) {
+                    few_places += 1;
+                    let mut product = vec![0.0; k];
+                    for z in reduced.chunks_exact(width) {
+                        few.product(z, &mut product);
+                        for (r, got) in product.iter().enumerate() {
+                            let terms = b.col_as_slice(r).iter().zip(z).map(|(b, z)| b * z);
+                            let (want, size) = terms
+                                .fold((0.0, 0.0), |(sum, size), t| (sum + t, size + f64::abs(t)));
+                            let off = f64::abs(got - want);
+                            assert!(off <= 1e-14 * size, "{label} {r}: {off} of {size}");
+                        }
+                    }
+                }
                 for weights in [None, Some(&weights[..])] {
                     let leverages = |threads| groups.leverages(&b, 0.25, weights, threads, &cancel);
                     let got = leverages(1).expect("leverages").expect("numbers in range");
@@ -805,6 +919,90 @@ mod tests {
                     assert_eq!(reduce(&m, 1).expect("rows"), None, "{label}, {scale:e}");
                 }
             }
+        }
+        if has_fused_instructions() {
+            assert!(few_places >= 6, "{few_places}");
+        }
+    }
+
+    /// Whole numbers, whose exact products cancel down to less than a hundred-millionth in one place.
+    #[test]
+    fn products_with_few_places_lose_no_digits() {
+        if !has_fused_instructions() {
+            return;
+        }
+        const K: usize = 70;
+        let mut draws = Draws(12);
+        let mut draw = |size: i64| (draws.unit() * (2 * size) as f64) as i64 - size;
+        let mut b = vec![[0i64; K]; K];
+        for (r, c) in (0..K).flat_map(|r| (0..=r).map(move |c| (r, c))) {
+            b[r][c] = draw(1 << 40);
+            b[c][r] = b[r][c];
+        }
+        // The means of the columns, and the values of a row in three of them.
+        let means: Vec<i64> = (0..K).map(|_| draw(1 << 20)).collect();
+        let (c, own) = (12_345_i64, [(3, draw(1 << 30)), (K - 1, draw(1 << 30))]);
+        let product = |r: usize, last: i64| -> i128 {
+            let own = own.iter().chain(&[(17, last)]).copied().collect::<Vec<_>>();
+            let z = |j: usize| {
+                let value = own.iter().find(|(place, _)| *place == j);
+                i128::from(value.map_or(-c * means[j], |(_, value)| *value))
+            };
+            (0..K).map(|j| i128::from(b[r][j]) * z(j)).sum()
+        };
+        // This leaves less than one times `b[r][17]` in row 17.
+        let last = -(product(17, 0) / i128::from(b[17][17])) as i64;
+        assert!(product(17, last).abs() < 1 << 41 && product(17, 0).abs() > 1 << 70);
+
+        let shift: Vec<f64> = means.iter().map(|&m| -m as f64).collect();
+        let bread = Mat::from_fn(K, K, |r, c| b[r][c] as f64);
+        let mut z: Vec<f64> = means.iter().map(|&m| (-c * m) as f64).collect();
+        for (place, value) in own.into_iter().chain([(17, last)]) {
+            z[place] = value as f64;
+        }
+        z.push(c as f64);
+        let few = FewPlaces::with_shift(shift.clone(), K + 1, &bread, &z).expect("few places");
+        let mut got = vec![0.0; K];
+        few.product(&z, &mut got);
+        for (r, got) in got.iter().enumerate() {
+            assert_eq!(*got, product(r, last) as f64, "{r}");
+        }
+        // With a value of its own in every fourth place it is not worth it.
+        z.iter_mut().step_by(4).for_each(|z| *z += 1.0);
+        assert!(FewPlaces::with_shift(shift, K + 1, &bread, &z).is_none());
+    }
+
+    /// Groups by pairs of cells are the same whether all pairs fit in a table or not.
+    #[test]
+    fn groups_are_split_into_the_pairs_that_occur() {
+        const ROWS: usize = 900;
+        for n_cells in [3, 100] {
+            let first = |row: usize| (row * 7 % n_cells) as u32;
+            let second = |row: usize| ((row * 7 + row / 850) % n_cells) as u32;
+            let groups = Grouping {
+                group_of_row: (0..ROWS).map(first).collect(),
+                n_groups: n_cells,
+            };
+            // The last cell stands for rows without one.
+            let of_row = |row: usize| match second(row) {
+                cell if cell as usize == n_cells - 1 => NO_CELL,
+                cell => cell,
+            };
+            let then = groups.split(&Term {
+                slots: (0..n_cells - 1).collect(),
+                cell_of_row: (0..ROWS).map(of_row).collect(),
+                value_of_row: Vec::new(),
+            });
+            let mut pairs = Vec::new();
+            for (row, &group) in then.group_of_row.iter().enumerate() {
+                let pair = (first(row), second(row));
+                if !pairs.contains(&pair) {
+                    pairs.push(pair);
+                }
+                assert_eq!(pairs[group as usize], pair, "{n_cells} cells, row {row}");
+            }
+            assert_eq!(then.n_groups, pairs.len());
+            assert!(pairs.len() < 2 * n_cells + 1);
         }
     }
 

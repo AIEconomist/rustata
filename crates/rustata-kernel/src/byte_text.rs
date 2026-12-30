@@ -28,6 +28,13 @@ pub(crate) fn is_escape(ch: char) -> bool {
     u32::from(ch) >= ESCAPE_BASE
 }
 
+/// Whether `text` holds an escaped byte.
+fn has_escape(text: &str) -> bool {
+    /// The first byte of every character from U+100000 on.
+    const FIRST: u8 = 0xF4;
+    text.as_bytes().contains(&FIRST) && text.chars().any(is_escape)
+}
+
 /// `text` up to its first zero byte, where macros, labels and most text files end.
 #[must_use]
 pub(crate) fn text_before_nul(text: &str) -> &str {
@@ -43,7 +50,7 @@ fn escape_byte(out: &mut String, byte: u8) {
 #[must_use]
 pub fn bytes_to_text(bytes: &[u8]) -> Cow<'_, str> {
     if let Ok(text) = std::str::from_utf8(bytes)
-        && !text.chars().any(is_escape)
+        && !has_escape(text)
     {
         return Cow::Borrowed(text);
     }
@@ -70,7 +77,7 @@ pub fn bytes_to_text(bytes: &[u8]) -> Cow<'_, str> {
 /// UTF-8 encoding).
 #[must_use]
 pub fn text_to_bytes(text: &str) -> Cow<'_, [u8]> {
-    if !text.chars().any(is_escape) {
+    if !has_escape(text) {
         return Cow::Borrowed(text.as_bytes());
     }
     let mut out = Vec::with_capacity(text.len());
@@ -169,6 +176,10 @@ mod tests {
         ));
         assert!(matches!(text_to_bytes("abc"), Cow::Borrowed(b"abc")));
         assert_eq!(bytes_to_text(&[0xC3]).chars().count(), 1);
+        // The last character before the escapes starts with the same byte.
+        let last = "\u{10FEFF}";
+        assert!(matches!(bytes_to_text(last.as_bytes()), Cow::Borrowed(text) if text == last));
+        assert!(matches!(text_to_bytes(last), Cow::Borrowed(bytes) if bytes == last.as_bytes()));
     }
 
     #[test]

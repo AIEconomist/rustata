@@ -1829,27 +1829,27 @@ struct SterEntry {
 }
 
 /// Not for a fit with group effects: black-box Stata 19.5 does not predict them from loaded results
-/// (`areg` `r(111)`, `mixed` `r(459)`, `xtreg` all missing), since `e(sample)` is empty.
+/// (`areg` `r(111)`, `mixed` `r(459)`, `xtreg` all missing), since `e(sample)` is empty. That is
+/// why the file does without the sample, which would be nearly all of it.
 fn encode_estimation(est: &EstimationResult) -> Option<serde_json::Value> {
     if est.absorbed_fe.iter().any(|fe| !fe.group_values.is_empty()) {
         return None;
     }
-    if est.design.aliases.is_none()
+    let mut saved = est.clone();
+    saved.esample = Vec::new();
+    if saved.design.aliases.is_none()
         && let Some(snap) = &est.design.alias_snapshot
     {
-        let mut materialized = est.clone();
-        materialized.design.aliases =
+        saved.design.aliases =
             crate::estimation::estimability::DesignAliases::compute_from_snapshot(
                 &crate::estimation::margins::estimability_design(est),
                 snap,
             );
-        return serde_json::to_value(&materialized).ok();
     }
-    serde_json::to_value(est).ok()
+    serde_json::to_value(&saved).ok()
 }
 
-fn decode_estimation(value: &serde_json::Value) -> Option<EstimationResult> {
-    let mut value = value.clone();
+fn decode_estimation(mut value: serde_json::Value) -> Option<EstimationResult> {
     let obj = value.as_object_mut()?;
     let take = |obj: &mut serde_json::Map<String, serde_json::Value>, key: &str| -> Vec<f64> {
         let out = obj
@@ -2052,16 +2052,16 @@ fn exec_estimates_use(
     let path = ster_path(raw);
     let file = read_ster(session, &path)?;
     let idx = usize::try_from(number - 1).unwrap_or(usize::MAX);
-    let Some(entry) = file.estimates.get(idx) else {
+    let Some(entry) = file.estimates.into_iter().nth(idx) else {
         return Err(SessionError::runtime(
             111,
             format!("estimation result {number} not found in {}", path.display()),
         ));
     };
-    let mut e_returns = entry.e_returns.clone();
+    let mut e_returns = entry.e_returns;
     e_returns.macros.remove("_estimates_name");
     let n_obs = session.dataset().n_obs();
-    let mut estimation = entry.estimation.as_ref().and_then(decode_estimation);
+    let mut estimation = entry.estimation.and_then(decode_estimation);
     if let Some(est) = estimation.as_mut() {
         est.macros.remove("_estimates_name");
         est.esample = vec![false; n_obs];

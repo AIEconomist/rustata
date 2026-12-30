@@ -1,6 +1,7 @@
 pub mod cancel;
 mod checkpoint;
 pub mod column_summary;
+mod held;
 pub(crate) mod inner_sorts;
 pub(crate) mod json_form;
 mod log_file;
@@ -8,6 +9,7 @@ pub mod memory_fs;
 mod smcl;
 pub mod transcript;
 pub mod types;
+pub(crate) mod watch;
 pub mod workspace;
 
 use std::borrow::Cow;
@@ -32,6 +34,7 @@ use crate::estimation::EstimationResult;
 use crate::plot::PlotSpec;
 use crate::runtime::control_flow::StoredProgram;
 use crate::runtime::expr::ByGroupContext;
+use held::{Fixed, Kept};
 
 pub use cancel::{CancelToken, INTERRUPTED_MESSAGE, INTERRUPTED_RC, OutputSink};
 pub use checkpoint::DatasetCheckpoint;
@@ -73,6 +76,7 @@ struct PrivateTempDir {
 
 impl PrivateTempDir {
     fn create(tag: &str) -> io::Result<Self> {
+        crate::outside::may_change()?;
         let base = fs::canonicalize(std::env::temp_dir())?;
         for _ in 0..64 {
             let candidate = base.join(format!(
@@ -828,7 +832,7 @@ pub struct SessionCheckpoint {
 }
 
 /// The three kinds of names that `: all` lists.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) enum Named {
     Global,
     Scalar,
@@ -862,6 +866,16 @@ impl Births {
     fn remove(&mut self, kind: Named, name: &str) {
         self.of[kind as usize].remove(name);
     }
+
+    /// As in `base` for this scalar or matrix.
+    fn put_back(&mut self, base: &Self, name: &str) {
+        for kind in [Named::Scalar as usize, Named::Matrix as usize] {
+            match base.of[kind].get(name) {
+                Some(birth) => _ = self.of[kind].insert(name.to_string(), *birth),
+                None => _ = self.of[kind].remove(name),
+            }
+        }
+    }
 }
 
 /// Public, standalone Stata execution session.
@@ -882,15 +896,15 @@ pub struct StataSession {
     /// Name of the active Stata 16+ data frame (starts as `"default"`).
     current_frame: String,
     /// Non-active Stata 16+ data frames keyed by name; switching frames swaps with `self.dataset` in O(1).
-    other_frames: BTreeMap<String, StataDataset>,
+    other_frames: Fixed<BTreeMap<String, StataDataset>>,
     /// Save timestamps recorded for `.dta` files written by this session (since on-disk `.dta`
     /// headers keep an empty `<timestamp>` for deterministic artifacts), used as a fallback by
     /// `use` when the `.dta` header itself has an empty `<timestamp>`.
-    saved_dta_filedates: BTreeMap<PathBuf, String>,
+    saved_dta_filedates: Fixed<BTreeMap<PathBuf, String>>,
     /// Named Stata 17+ `collect` / `table` rendered grids keyed by case-sensitive collection name.
-    collected_tables: BTreeMap<String, CollectedTable>,
+    collected_tables: Fixed<BTreeMap<String, CollectedTable>>,
     /// Active collection name for `collect style` / `collect export`.
-    current_collection: Option<String>,
+    current_collection: Fixed<Option<String>>,
     local_frames: Vec<LocalFrame>,
     program_class_stack: Vec<ProgramClass>,
     globals: BTreeMap<String, String>,
@@ -909,14 +923,14 @@ pub struct StataSession {
     pub(crate) in_vce_bootstrap: bool,
     /// Whether a built-in command runs for a group of `by` after the first.
     pub(crate) in_later_by_group: bool,
-    stored_estimates: BTreeMap<String, StoredEstimateSlot>,
-    stored_estimate_order: Vec<String>,
+    stored_estimates: Fixed<BTreeMap<String, StoredEstimateSlot>>,
+    stored_estimate_order: Fixed<Vec<String>>,
     /// Stata's first-free-slot table for stored estimates (black-box verified: dropping or
     /// unholding a middle slot lets the next store reuse that slot position).
-    stored_estimate_slots: Vec<Option<String>>,
+    stored_estimate_slots: Fixed<Vec<Option<String>>>,
     last_rc: i32,
-    programs: BTreeMap<String, Arc<StoredProgram>>,
-    output_buffer: String,
+    programs: Fixed<BTreeMap<String, Arc<StoredProgram>>>,
+    output_buffer: Kept<String>,
     /// What `display` left for the next call: SMCL or as-is mode, an open paragraph.
     smcl: smcl::SmclState,
     output_enabled: bool,
@@ -931,9 +945,9 @@ pub struct StataSession {
     varabbrev: bool,
     /// `set matsize #` (`query memory` / `c(matsize)`); Stata's default is 400.
     matsize: u32,
-    transcript: Vec<TranscriptEntry>,
+    transcript: Kept<Vec<TranscriptEntry>>,
     /// Structured trace of disk `.ado` programs and Mata functions executed by this session.
-    execution_trace: Vec<ExecutionTraceEntry>,
+    execution_trace: Kept<Vec<ExecutionTraceEntry>>,
     /// Capture groups `0..=9` recorded by the most recent `regexm()`-family match.
     ///
     /// Interior mutability lets expression evaluation (which borrows the session immutably)
@@ -944,10 +958,12 @@ pub struct StataSession {
     rng: RefCell<crate::runtime::rng::StataRng>,
     /// The random numbers that `sort` shuffles rows with (`set sortseed`).
     sort_stream: Cell<SortStream>,
+    /// Notes on what a program reads and leaves, while it runs beside others.
+    watch: Option<Box<watch::Watch>>,
     /// How many more searches of `ml` count, see [`Self::limit_searches`].
     searches_left: Cell<Option<usize>>,
     /// Open `log using` files (several with `name()`).
-    log_files: Vec<OpenLog>,
+    log_files: Kept<Vec<OpenLog>>,
     /// `by` group restriction for masked per-group execution (estimation commands under `by`).
     row_restriction: Option<RowRestriction>,
     /// When `true` (inside a `by:` masked estimation loop whose command does not read `e(sample)`
@@ -970,12 +986,12 @@ pub struct StataSession {
     /// Number of the last allocated `tempfile` (`St<pid>_<tag>.000001`, ...).
     tempfile_counter: u64,
     /// Open `file` handles keyed by handle name.
-    file_handles: BTreeMap<String, FileHandle>,
+    file_handles: Fixed<BTreeMap<String, FileHandle>>,
     /// The descriptor each open WRITE `file` handle writes through (keyed like
     /// `file_handles`): `file write` never reopens the handle's path.
-    file_descriptors: BTreeMap<String, Arc<File>>,
+    file_descriptors: Kept<BTreeMap<String, Arc<File>>>,
     /// A confined session's private `tempfile` directory (created on first use).
-    private_temp_dir: Option<Arc<PrivateTempDir>>,
+    private_temp_dir: Fixed<Option<Arc<PrivateTempDir>>>,
     /// Set after the most recently evaluated `if` took its true branch: the next `else` is
     /// skipped. Session-global, matching Stata (an `if` in a caller governs a callee's `else`).
     else_skip: bool,
@@ -983,21 +999,21 @@ pub struct StataSession {
     /// `Some` for `rclass` programs). Posted to `r()` when the program exits.
     pending_r_returns: Vec<Option<ReturnStore>>,
     /// Disk `.ado` search path (`adopath`).
-    ado_path: Vec<AdoPathEntry>,
+    ado_path: Fixed<Vec<AdoPathEntry>>,
     /// Resolved `PERSONAL`/`PLUS`/`OLDPLACE` directories.
-    ado_sysdirs: AdoSysdirs,
+    ado_sysdirs: Fixed<AdoSysdirs>,
     /// Optional user-configured non-StataCorp `SITE` ado directory (set via `sysdir set SITE`).
-    site_ado_dir: Option<PathBuf>,
+    site_ado_dir: Fixed<Option<PathBuf>>,
     /// Dispatch priority between native community fast paths and disk `.ado` files.
-    community_dispatch_policy: CommunityDispatchPolicy,
+    community_dispatch_policy: Fixed<CommunityDispatchPolicy>,
     /// `(command_lower, shadowed_local_path)` pairs already warned about under `PreferNative`.
-    shadowed_local_ado_warnings: BTreeSet<(String, PathBuf)>,
+    shadowed_local_ado_warnings: Fixed<BTreeSet<(String, PathBuf)>>,
     /// Provenance of each autoloaded (main) program, keyed by lowercase program name.
-    ado_programs: BTreeMap<String, AdoProvenance>,
+    ado_programs: Fixed<BTreeMap<String, AdoProvenance>>,
     /// Which of them stand in `execution_trace` with the file they come from now.
-    ado_traced: BTreeSet<String>,
+    ado_traced: Fixed<BTreeSet<String>>,
     /// Private subprograms of each loaded `.ado` file (file key -> lowercase name -> program).
-    ado_private: BTreeMap<String, BTreeMap<String, Arc<StoredProgram>>>,
+    ado_private: Fixed<BTreeMap<String, BTreeMap<String, Arc<StoredProgram>>>>,
     /// `.ado` file context of each executing program (aligned with program calls; `Some` for a
     /// program defined in a disk `.ado` file), used to resolve private subprograms.
     ado_context: Vec<Option<String>>,
@@ -1008,29 +1024,29 @@ pub struct StataSession {
     /// cleared (new fit, `ereturn post`, `ereturn clear`, `estimates restore`, `clear`).
     estimation_generation: u64,
     /// Restricted execution policy (differential harness confinement), if any.
-    execution_policy: Option<RestrictedExecutionPolicy>,
+    execution_policy: Fixed<Option<RestrictedExecutionPolicy>>,
     /// Monotonic `dataset_revision` / `structural_revision` counters.
     revisions: RevisionCounters,
     /// What the last `xtset` or `tsset` found in the data.
     pub(crate) panel_memory: crate::commands::panel::PanelMemory,
     /// Persistent Mata state (moved out while a Mata block runs; see
     /// [`StataSession::swap_mata_vm`]).
-    mata_vm: rustata_mata::vm::MataVm,
+    mata_vm: Kept<rustata_mata::vm::MataVm>,
     /// Source-backed Mata library registry (`mata mlib`, `mata mosave`, autoload index).
-    mata_libraries: crate::runtime::mata_runtime::MataLibraryState,
+    mata_libraries: Kept<crate::runtime::mata_runtime::MataLibraryState>,
     /// Timers 1-100 shared by Mata `timer_*()` and the `timer` command.
-    mata_timers: crate::mata_host::MataTimers,
+    mata_timers: Kept<crate::mata_host::MataTimers>,
     /// Cooperative cancellation flag polled at statement/loop boundaries, inside solvers, and by
     /// the Mata VM.
     cancel_token: CancelToken,
     /// Streaming receiver of visible output, if any.
-    output_sink: Option<OutputSink>,
+    output_sink: Kept<Option<OutputSink>>,
     /// Filesystem confinement of every path a command reaches.
-    workspace_policy: WorkspaceRootPolicy,
+    workspace_policy: Fixed<WorkspaceRootPolicy>,
     /// Policy controlling OS subprocess execution via `shell` / `!`.
-    shell_policy: ShellPolicy,
+    shell_policy: Fixed<ShellPolicy>,
     /// Policy controlling live network package fetches (`ssc` / `net` over HTTPS).
-    network_policy: NetworkPolicy,
+    network_policy: Fixed<NetworkPolicy>,
     /// Test-only switch to ignore ambient `RUSTATA_OFFLINE` / `RUSTATA_PKG_MIRROR` env vars.
     #[cfg(test)]
     ignore_ambient_pkg_env: bool,
@@ -1044,29 +1060,29 @@ pub struct StataSession {
     /// on native OS-backed sessions).
     memory_fs: Option<MemoryFs>,
     /// Graphs produced by graphics commands, oldest first (at most [`MAX_RETAINED_PLOTS`]).
-    plots: Vec<crate::plot::PlotSpec>,
+    plots: Kept<Vec<crate::plot::PlotSpec>>,
     /// Currently displayed graph targeted by `graph export` (separate from `plots` so `nodraw`,
     /// `graph drop <name>`, and `graph rename` preserve Stata's displayed-window state).
-    displayed_plot: Option<crate::plot::PlotSpec>,
+    displayed_plot: Kept<Option<crate::plot::PlotSpec>>,
     /// Name of Stata's active/current memory graph (targeted by bare `graph display` and bare
     /// `gr_edit .`; cleared when that graph is dropped).
-    current_plot_name: Option<String>,
+    current_plot_name: Fixed<Option<String>>,
     /// Number of the last allocated plot identifier.
-    plot_counter: u64,
+    plot_counter: Fixed<u64>,
     /// Column summaries of the last dataset state they were asked for.
     column_summary_cache: Option<column_summary::SummaryCache>,
     /// Number of column-summary (histogram) builds; see [`StataSession::histogram_build_count`].
     histogram_build_count: u64,
     /// `.ado` language-spine state (held results, constraints, byable program frames).
-    ado_spine: crate::runtime::ado_spine::AdoSpineState,
+    ado_spine: Fixed<crate::runtime::ado_spine::AdoSpineState>,
     /// `postfile` handles, `timer`s, `pause` and `set` options of the data-glue commands.
-    data_glue: crate::commands::data_glue::GlueState,
+    data_glue: Fixed<crate::commands::data_glue::GlueState>,
     /// Active / last-posted programmable `ml` model and evaluator context.
-    ml_store: crate::estimation::ml::MlSessionStore,
+    ml_store: Kept<crate::estimation::ml::MlSessionStore>,
     /// Active `putexcel set` target workbook/sheet state.
-    putexcel_target: Option<crate::commands::excel::PutExcelTarget>,
+    putexcel_target: Kept<Option<crate::commands::excel::PutExcelTarget>>,
     /// Contents of the last Excel workbook whose worksheets could all be read.
-    pub(crate) readable_workbook: Option<crate::commands::excel::WorkbookContents>,
+    pub(crate) readable_workbook: Kept<Option<crate::commands::excel::WorkbookContents>>,
     /// Maximum host CPU processors available to this session (`c(processors_max)` / `c(processors_lic)`).
     processors_max: usize,
     /// Active CPU processor count (`c(processors)`, controlled by `set processors` / `--threads` / `RUSTATA_THREADS`).
@@ -1183,10 +1199,10 @@ impl StataSession {
             working_directory: working_directory.into(),
             dataset,
             current_frame: "default".to_string(),
-            other_frames: BTreeMap::new(),
-            saved_dta_filedates: BTreeMap::new(),
-            collected_tables: BTreeMap::new(),
-            current_collection: None,
+            other_frames: BTreeMap::new().into(),
+            saved_dta_filedates: BTreeMap::new().into(),
+            collected_tables: BTreeMap::new().into(),
+            current_collection: None.into(),
             local_frames: vec![LocalFrame::default()],
             program_class_stack: Vec::new(),
             globals: BTreeMap::new(),
@@ -1202,12 +1218,12 @@ impl StataSession {
             active_estimation: None,
             in_vce_bootstrap: false,
             in_later_by_group: false,
-            stored_estimates: BTreeMap::new(),
-            stored_estimate_order: Vec::new(),
-            stored_estimate_slots: Vec::new(),
+            stored_estimates: BTreeMap::new().into(),
+            stored_estimate_order: Vec::new().into(),
+            stored_estimate_slots: Vec::new().into(),
             last_rc: 0,
-            programs: BTreeMap::new(),
-            output_buffer: String::new(),
+            programs: BTreeMap::new().into(),
+            output_buffer: String::new().into(),
             smcl: smcl::SmclState::new(80),
             output_enabled: true,
             version: "19.5".to_string(),
@@ -1216,13 +1232,14 @@ impl StataSession {
             default_numeric_type: StataStorageType::Float,
             varabbrev: true,
             matsize: 400,
-            transcript: Vec::new(),
-            execution_trace: Vec::new(),
+            transcript: Vec::new().into(),
+            execution_trace: Vec::new().into(),
             last_regex_captures: RefCell::new(Vec::new()),
             rng: RefCell::new(crate::runtime::rng::StataRng::default()),
             sort_stream: Cell::default(),
+            watch: None,
             searches_left: Cell::default(),
-            log_files: Vec::new(),
+            log_files: Vec::new().into(),
             row_restriction: None,
             defer_esample: false,
             deferred_esample_rows: None,
@@ -1232,33 +1249,33 @@ impl StataSession {
             frame_resources: vec![FrameResources::default()],
             temp_counter: 0,
             tempfile_counter: 0,
-            file_handles: BTreeMap::new(),
-            file_descriptors: BTreeMap::new(),
-            private_temp_dir: None,
+            file_handles: BTreeMap::new().into(),
+            file_descriptors: BTreeMap::new().into(),
+            private_temp_dir: None.into(),
             else_skip: false,
             pending_r_returns: Vec::new(),
-            ado_path: default_ado_path(),
-            ado_sysdirs: AdoSysdirs::from_env(),
-            site_ado_dir: None,
-            community_dispatch_policy: CommunityDispatchPolicy::Auto,
-            shadowed_local_ado_warnings: BTreeSet::new(),
-            ado_programs: BTreeMap::new(),
-            ado_traced: BTreeSet::new(),
-            ado_private: BTreeMap::new(),
+            ado_path: default_ado_path().into(),
+            ado_sysdirs: AdoSysdirs::from_env().into(),
+            site_ado_dir: None.into(),
+            community_dispatch_policy: CommunityDispatchPolicy::Auto.into(),
+            shadowed_local_ado_warnings: BTreeSet::new().into(),
+            ado_programs: BTreeMap::new().into(),
+            ado_traced: BTreeSet::new().into(),
+            ado_private: BTreeMap::new().into(),
             ado_context: Vec::new(),
             test_constraints: None,
             estimation_generation: 0,
-            execution_policy: None,
+            execution_policy: None.into(),
             revisions,
             panel_memory: crate::commands::panel::PanelMemory::default(),
-            mata_vm: rustata_mata::vm::MataVm::default(),
-            mata_libraries: crate::runtime::mata_runtime::MataLibraryState::default(),
-            mata_timers: crate::mata_host::MataTimers::default(),
+            mata_vm: rustata_mata::vm::MataVm::default().into(),
+            mata_libraries: crate::runtime::mata_runtime::MataLibraryState::default().into(),
+            mata_timers: crate::mata_host::MataTimers::default().into(),
             cancel_token: CancelToken::new(),
-            output_sink: None,
-            workspace_policy: WorkspaceRootPolicy::Unrestricted,
-            shell_policy: ShellPolicy::Default,
-            network_policy: NetworkPolicy::Default,
+            output_sink: None.into(),
+            workspace_policy: WorkspaceRootPolicy::Unrestricted.into(),
+            shell_policy: ShellPolicy::Default.into(),
+            network_policy: NetworkPolicy::Default.into(),
             #[cfg(test)]
             ignore_ambient_pkg_env: false,
             #[cfg(test)]
@@ -1266,17 +1283,17 @@ impl StataSession {
             #[cfg(test)]
             allow_loopback_http: false,
             memory_fs: None,
-            plots: Vec::new(),
-            displayed_plot: None,
-            current_plot_name: None,
-            plot_counter: 0,
+            plots: Vec::new().into(),
+            displayed_plot: None.into(),
+            current_plot_name: None.into(),
+            plot_counter: 0.into(),
             column_summary_cache: None,
             histogram_build_count: 0,
-            ado_spine: crate::runtime::ado_spine::AdoSpineState::default(),
-            data_glue: crate::commands::data_glue::GlueState::default(),
-            ml_store: crate::estimation::ml::MlSessionStore::default(),
-            putexcel_target: None,
-            readable_workbook: None,
+            ado_spine: crate::runtime::ado_spine::AdoSpineState::default().into(),
+            data_glue: crate::commands::data_glue::GlueState::default().into(),
+            ml_store: crate::estimation::ml::MlSessionStore::default().into(),
+            putexcel_target: None.into(),
+            readable_workbook: None.into(),
             processors_max,
             processors,
         }
@@ -1287,7 +1304,7 @@ impl StataSession {
     pub fn with_memory_fs(session_id: impl Into<String>, fs: MemoryFs) -> Self {
         let root = fs.root().to_path_buf();
         let mut session = Self::with_id(session_id, root);
-        session.ado_sysdirs = AdoSysdirs {
+        *session.ado_sysdirs = AdoSysdirs {
             personal: Some(PathBuf::from("/ado/personal")),
             plus: Some(PathBuf::from("/ado/plus")),
             oldplace: Some(PathBuf::from("/ado/oldplace")),
@@ -1326,6 +1343,20 @@ impl StataSession {
         }
     }
 
+    /// Has to be called before a file or a folder is changed: see [`crate::outside`].
+    pub(crate) fn fs_may_change(&self) -> io::Result<()> {
+        let refused = |error: SessionError| io::Error::other(error.to_string());
+        self.refuse_watched().map_err(refused)?;
+        crate::outside::may_change()
+    }
+
+    /// [`Self::fs_may_change`] for one file that is no folder.
+    pub(crate) fn fs_may_change_file(&self, path: &Path) -> io::Result<()> {
+        let refused = |error: SessionError| io::Error::other(error.to_string());
+        self.refuse_watched().map_err(refused)?;
+        crate::outside::may_change_file(path)
+    }
+
     /// Write bytes to `path` (via [`MemoryFs`] when virtual, or the host OS filesystem).
     pub fn fs_write_bytes(
         &self,
@@ -1334,6 +1365,7 @@ impl StataSession {
         replace: bool,
         create_parents: bool,
     ) -> io::Result<()> {
+        self.fs_may_change_file(path)?;
         if let Some(fs) = &self.memory_fs {
             return fs.write_bytes(path, bytes, replace, create_parents);
         }
@@ -1344,13 +1376,14 @@ impl StataSession {
             ));
         }
         if create_parents && let Some(parent) = path.parent() {
-            fs::create_dir_all(parent)?;
+            crate::outside::create_folders(parent)?;
         }
         fs::write(path, bytes)
     }
 
     /// Append bytes to `path` (via [`MemoryFs`] when virtual, or the host OS filesystem).
     pub fn fs_append_bytes(&self, path: &Path, bytes: &[u8]) -> io::Result<()> {
+        self.fs_may_change_file(path)?;
         if let Some(fs) = &self.memory_fs {
             return fs.append_bytes(path, bytes);
         }
@@ -1390,6 +1423,7 @@ impl StataSession {
     }
 
     pub fn fs_create_dir(&self, path: &Path) -> io::Result<()> {
+        self.fs_may_change()?;
         if let Some(fs) = &self.memory_fs {
             fs.create_dir(path)
         } else {
@@ -1398,6 +1432,7 @@ impl StataSession {
     }
 
     pub fn fs_create_dir_all(&self, path: &Path) -> io::Result<()> {
+        self.fs_may_change()?;
         if let Some(fs) = &self.memory_fs {
             fs.create_dir_all(path)
         } else {
@@ -1406,6 +1441,7 @@ impl StataSession {
     }
 
     pub fn fs_remove_file(&self, path: &Path) -> io::Result<()> {
+        self.fs_may_change()?;
         if let Some(fs) = &self.memory_fs {
             fs.remove_file(path)
         } else {
@@ -1414,6 +1450,7 @@ impl StataSession {
     }
 
     pub fn fs_copy(&self, from: &Path, to: &Path, replace: bool) -> io::Result<u64> {
+        self.fs_may_change()?;
         if let Some(fs) = &self.memory_fs {
             fs.copy(from, to, replace)
         } else {
@@ -1520,6 +1557,7 @@ impl StataSession {
         replace: bool,
         release: dta::stata::dta::release::Release,
     ) -> Result<(), SessionError> {
+        self.refuse_watched()?;
         let threads = self.processors();
         if let Some(fs) = &self.memory_fs {
             let bytes = crate::dataset::dta_io::encode_dta_release_with_threads(
@@ -1654,14 +1692,14 @@ impl StataSession {
             e_returns: self.e_returns.clone(),
             s_returns: self.s_returns.clone(),
             active_estimation: self.active_estimation.clone(),
-            stored_estimates: self.stored_estimates.clone(),
-            stored_estimate_order: self.stored_estimate_order.clone(),
-            stored_estimate_slots: self.stored_estimate_slots.clone(),
-            plots: self.plots.clone(),
-            displayed_plot: self.displayed_plot.clone(),
-            current_plot_name: self.current_plot_name.clone(),
-            plot_counter: self.plot_counter,
-            community_dispatch_policy: self.community_dispatch_policy,
+            stored_estimates: (*self.stored_estimates).clone(),
+            stored_estimate_order: (*self.stored_estimate_order).clone(),
+            stored_estimate_slots: (*self.stored_estimate_slots).clone(),
+            plots: (*self.plots).clone(),
+            displayed_plot: (*self.displayed_plot).clone(),
+            current_plot_name: (*self.current_plot_name).clone(),
+            plot_counter: *self.plot_counter,
+            community_dispatch_policy: *self.community_dispatch_policy,
         }
     }
 
@@ -1702,7 +1740,7 @@ impl StataSession {
             None => None,
         };
         self.current_frame = checkpoint.current_frame;
-        self.other_frames = other_frames;
+        *self.other_frames = other_frames;
         self.working_directory = PathBuf::from(checkpoint.working_directory);
         self.dataset = dataset;
         // The revision goes back below, so the cached one could come up again for other cells.
@@ -1730,9 +1768,9 @@ impl StataSession {
         self.e_returns = checkpoint.e_returns;
         self.s_returns = checkpoint.s_returns;
         self.active_estimation = checkpoint.active_estimation;
-        self.stored_estimates = checkpoint.stored_estimates;
-        self.stored_estimate_order = checkpoint.stored_estimate_order;
-        self.stored_estimate_slots = if checkpoint.stored_estimate_slots.is_empty() {
+        *self.stored_estimates = checkpoint.stored_estimates;
+        *self.stored_estimate_order = checkpoint.stored_estimate_order;
+        *self.stored_estimate_slots = if checkpoint.stored_estimate_slots.is_empty() {
             self.stored_estimate_order
                 .iter()
                 .cloned()
@@ -1741,11 +1779,11 @@ impl StataSession {
         } else {
             checkpoint.stored_estimate_slots
         };
-        self.plots = checkpoint.plots;
-        self.displayed_plot = checkpoint.displayed_plot;
-        self.current_plot_name = checkpoint.current_plot_name;
-        self.plot_counter = checkpoint.plot_counter;
-        self.community_dispatch_policy = checkpoint.community_dispatch_policy;
+        *self.plots = checkpoint.plots;
+        *self.displayed_plot = checkpoint.displayed_plot;
+        *self.current_plot_name = checkpoint.current_plot_name;
+        *self.plot_counter = checkpoint.plot_counter;
+        *self.community_dispatch_policy = checkpoint.community_dispatch_policy;
         self.shadowed_local_ado_warnings.clear();
         let top_locals = LocalFrame::from_macros(checkpoint.top_locals);
         if self.local_frames.is_empty() {
@@ -1854,12 +1892,14 @@ impl StataSession {
 
     #[must_use]
     pub fn dataset(&self) -> &StataDataset {
+        self.note_read(watch::DATA);
         &self.dataset
     }
 
     /// Mutable dataset access. Changes made through it, including assigning a whole new
     /// dataset, are reflected in [`Self::dataset_revision`] / [`Self::structural_revision`].
     pub fn dataset_mut(&mut self) -> &mut StataDataset {
+        self.note_read(watch::DATA);
         &mut self.dataset
     }
 
@@ -1871,6 +1911,7 @@ impl StataSession {
 
     /// Install `dataset` and count the replacement as one structural change.
     fn replace_dataset(&mut self, dataset: StataDataset) {
+        self.note_replaced(watch::DATA | watch::SHAPE);
         self.dataset = dataset;
         self.revisions.observed.set(self.dataset.epochs());
         self.revisions.bump_structural();
@@ -1892,7 +1933,7 @@ impl StataSession {
     }
 
     pub fn collected_table_mut(&mut self) -> Option<&mut CollectedTable> {
-        let name = self.current_collection.clone()?;
+        let name = (*self.current_collection).clone()?;
         self.collected_tables.get_mut(&name)
     }
 
@@ -1908,12 +1949,12 @@ impl StataSession {
     pub fn insert_collected_table(&mut self, table: CollectedTable) {
         let name = table.name.clone();
         self.collected_tables.insert(name.clone(), table);
-        self.current_collection = Some(name);
+        *self.current_collection = Some(name);
     }
 
     pub fn clear_collected_tables(&mut self) {
         self.collected_tables.clear();
-        self.current_collection = None;
+        *self.current_collection = None;
     }
 
     pub fn set_collected_table(&mut self, table: Option<CollectedTable>) {
@@ -1939,6 +1980,7 @@ impl StataSession {
 
     /// Create a new frame initialized with `ds`.
     pub fn frame_create(&mut self, name: &str, mut ds: StataDataset) -> Result<(), SessionError> {
+        self.note_refused();
         if self.frame_exists(name) {
             return Err(SessionError::runtime(
                 110,
@@ -1956,6 +1998,7 @@ impl StataSession {
 
     /// Switch the active frame to `name` in O(1) via `std::mem::swap`.
     pub fn frame_change(&mut self, name: &str) -> Result<(), SessionError> {
+        self.note_refused();
         if self.current_frame == name {
             return Ok(());
         }
@@ -1975,6 +2018,7 @@ impl StataSession {
 
     /// Copy frame `from` to frame `to` (overwriting `to` if `replace` is true).
     pub fn frame_copy(&mut self, from: &str, to: &str, replace: bool) -> Result<(), SessionError> {
+        self.note_refused();
         if !self.frame_exists(from) {
             return Err(SessionError::runtime(
                 111,
@@ -2005,6 +2049,7 @@ impl StataSession {
 
     /// Drop a non-active frame `name`.
     pub fn frame_drop(&mut self, name: &str) -> Result<(), SessionError> {
+        self.note_refused();
         if name == self.current_frame {
             return Err(SessionError::runtime(
                 111,
@@ -2022,6 +2067,7 @@ impl StataSession {
 
     /// Rename frame `old` to `new`.
     pub fn frame_rename(&mut self, old: &str, new: &str) -> Result<(), SessionError> {
+        self.note_refused();
         if !self.frame_exists(old) {
             return Err(SessionError::runtime(111, format!("frame {old} not found")));
         }
@@ -2044,6 +2090,7 @@ impl StataSession {
 
     /// Reset all frames back to a single empty `"default"` frame (`frames reset` / `clear frames`).
     pub fn frame_reset(&mut self) {
+        self.note_refused();
         self.other_frames.clear();
         self.current_frame = "default".to_string();
         self.set_dataset(StataDataset::new());
@@ -2051,6 +2098,7 @@ impl StataSession {
 
     /// Mutably borrow the dataset belonging to frame `name`.
     pub fn frame_dataset_mut(&mut self, name: &str) -> Result<&mut StataDataset, SessionError> {
+        self.note_refused();
         if self.current_frame == name {
             Ok(&mut self.dataset)
         } else {
@@ -2186,6 +2234,9 @@ impl StataSession {
         access: PathAccess,
         authorize: impl Fn(&WorkspaceRootPolicy, &Path, PathAccess) -> Result<PathBuf, PathDenied>,
     ) -> Result<PathBuf, SessionError> {
+        if access != PathAccess::Read {
+            self.refuse_watched()?;
+        }
         if access == PathAccess::Dir {
             self.sync_logs();
         } else {
@@ -2272,7 +2323,7 @@ impl StataSession {
 
     /// The session's filesystem confinement.
     #[must_use]
-    pub const fn workspace_policy(&self) -> &WorkspaceRootPolicy {
+    pub fn workspace_policy(&self) -> &WorkspaceRootPolicy {
         &self.workspace_policy
     }
 
@@ -2289,7 +2340,7 @@ impl StataSession {
         self.sync_log_at(path);
         if self.workspace_policy.is_confined()
             && self.is_session_tempfile(path)
-            && let Some(private) = &self.private_temp_dir
+            && let Some(private) = &*self.private_temp_dir
             && let Ok(policy) = WorkspaceRootPolicy::confined(&private.path)
         {
             return Cow::Owned(policy);
@@ -2312,6 +2363,11 @@ impl StataSession {
         mode: WriteMode,
     ) -> Result<ConfinedFile, ConfinedOpenError> {
         let absolute = self.resolve_os_path(path);
+        self.fs_may_change_file(&absolute)
+            .map_err(|error| ConfinedOpenError::Io {
+                path: absolute.clone(),
+                error,
+            })?;
         self.open_policy(&absolute)
             .open_confined_write(&absolute, mode)
     }
@@ -2323,6 +2379,11 @@ impl StataSession {
         path: &Path,
     ) -> Result<(ConfinedDir, std::ffi::OsString), ConfinedOpenError> {
         let absolute = self.resolve_os_path(path);
+        self.fs_may_change_file(&absolute)
+            .map_err(|error| ConfinedOpenError::Io {
+                path: absolute.clone(),
+                error,
+            })?;
         self.open_policy(&absolute).open_confined_parent(&absolute)
     }
 
@@ -2333,7 +2394,7 @@ impl StataSession {
     /// [`Self::open_read_confined`]. Without `clear`, a changed dataset in memory is kept
     /// (`r(4)`). Returns the canonical path read.
     pub fn open_dta_path(&mut self, path: &Path, clear: bool) -> Result<PathBuf, SessionError> {
-        if self.dataset.is_dirty() && !clear {
+        if self.dataset().is_dirty() && !clear {
             return Err(SessionError::runtime(
                 4,
                 "no; dataset in memory has changed since last saved",
@@ -2468,7 +2529,7 @@ impl StataSession {
     /// Install a filesystem confinement. A confined session should also start in (or beneath)
     /// the root: see [`Self::set_working_directory`].
     pub fn set_workspace_policy(&mut self, policy: WorkspaceRootPolicy) {
-        self.workspace_policy = policy;
+        *self.workspace_policy = policy;
     }
 
     /// The session's cancellation token (clone it to cancel from another thread).
@@ -2485,24 +2546,25 @@ impl StataSession {
     /// `Err(SessionError::interrupted())` once cancellation was requested.
     pub fn check_cancelled(&self) -> Result<(), SessionError> {
         crate::estimation::result::clear_last_explicit_level();
-        self.cancel_token.check()
+        self.cancel_token.check()?;
+        self.check_watch()
     }
 
     /// The streaming output receiver, if any.
     #[must_use]
-    pub const fn output_sink(&self) -> Option<&OutputSink> {
+    pub fn output_sink(&self) -> Option<&OutputSink> {
         self.output_sink.as_ref()
     }
 
     /// Install (or remove) the streaming output receiver.
     pub fn set_output_sink(&mut self, sink: Option<OutputSink>) {
-        self.output_sink = sink;
+        *self.output_sink = sink;
     }
 
     /// Next session-unique plot identifier (`plot-1`, `plot-2`, ...).
     pub fn next_plot_id(&mut self) -> String {
-        self.plot_counter += 1;
-        format!("plot-{}", self.plot_counter)
+        *self.plot_counter += 1;
+        format!("plot-{}", *self.plot_counter)
     }
 
     /// Record a graph produced by a graphics command (the oldest is dropped beyond
@@ -2544,7 +2606,7 @@ impl StataSession {
 
     /// Update the currently displayed graph (`None` when cleared).
     pub fn set_displayed_plot(&mut self, plot: Option<crate::plot::PlotSpec>) {
-        self.displayed_plot = plot;
+        *self.displayed_plot = plot;
     }
 
     /// Name of Stata's current memory graph (target of bare `graph display` and bare `gr_edit .`).
@@ -2555,7 +2617,7 @@ impl StataSession {
 
     /// Update Stata's current memory graph name.
     pub fn set_current_plot_name(&mut self, name: Option<String>) {
-        self.current_plot_name = name;
+        *self.current_plot_name = name;
     }
 
     /// Install a plot into memory in-place (avoiding O(N) full-list cloning and enforcing
@@ -2573,9 +2635,9 @@ impl StataSession {
         while self.plots.len() >= MAX_RETAINED_PLOTS {
             self.plots.remove(0);
         }
-        self.current_plot_name = plot.name.clone();
+        *self.current_plot_name = plot.name.clone();
         if make_displayed {
-            self.displayed_plot = Some(plot.clone());
+            *self.displayed_plot = Some(plot.clone());
         }
         self.plots.push(plot);
     }
@@ -2587,14 +2649,14 @@ impl StataSession {
     /// `graph display` returns r(111)).
     pub fn drop_all_plots(&mut self) {
         self.plots.clear();
-        self.current_plot_name = None;
+        *self.current_plot_name = None;
     }
 
     /// Drop every retained graph and completely clear the displayed graph.
     pub fn clear_plots(&mut self) {
         self.plots.clear();
-        self.displayed_plot = None;
-        self.current_plot_name = None;
+        *self.displayed_plot = None;
+        *self.current_plot_name = None;
     }
 
     /// Replace the retained memory graph list without changing the currently displayed graph,
@@ -2604,7 +2666,7 @@ impl StataSession {
             let excess = plots.len() - MAX_RETAINED_PLOTS;
             plots.drain(0..excess);
         }
-        self.plots = plots;
+        *self.plots = plots;
     }
 
     /// Per-column summaries of the dataset (storage type, missing counts, min/max/mean/sd,
@@ -2672,7 +2734,7 @@ impl StataSession {
     }
 
     /// State of the data-glue commands (`postfile` handles, `timer`s, `pause`, `set` options).
-    pub(crate) const fn data_glue_state(&self) -> &crate::commands::data_glue::GlueState {
+    pub(crate) fn data_glue_state(&self) -> &crate::commands::data_glue::GlueState {
         &self.data_glue
     }
 
@@ -2688,11 +2750,13 @@ impl StataSession {
     }
 
     #[must_use]
-    pub const fn last_rc(&self) -> i32 {
+    pub fn last_rc(&self) -> i32 {
+        self.note_read(watch::RC);
         self.last_rc
     }
 
     pub fn set_last_rc(&mut self, rc: i32) {
+        self.note_replaced(watch::RC);
         self.last_rc = rc;
         crate::estimation::result::clear_last_explicit_level();
     }
@@ -2978,7 +3042,9 @@ impl StataSession {
         if !resources.came_back {
             self.drop_temporary_variables(&allocated, prefixed_vars);
         }
-        self.ado_spine.drop_temporary_holds(&allocated);
+        self.with_unnoted_spine(|session| {
+            session.ado_spine.drop_temporary_holds(&allocated);
+        });
         for name in &allocated {
             if self.current_frame == **name {
                 // Black-box Stata 19.5: if a program exits while its tempname frame is active,
@@ -3000,7 +3066,9 @@ impl StataSession {
                     }
                 }
             }
-            self.other_frames.remove(*name);
+            if self.other_frames.contains_key(*name) {
+                self.other_frames.remove(*name);
+            }
         }
         let temp_stored: Vec<String> = self
             .stored_estimate_order
@@ -3027,15 +3095,13 @@ impl StataSession {
         forget_temporary(&mut self.scalars, of_scalars, &allocated);
         forget_temporary(&mut self.matrices, of_matrices, &allocated);
         for name in &resources.tempnames {
-            self.file_handles.remove(name);
-            self.file_descriptors.remove(name);
+            if self.file_handles.contains_key(name) {
+                self.file_handles.remove(name);
+                self.file_descriptors.remove(name);
+            }
         }
         for path in &resources.tempfiles {
-            if let Some(fs) = &self.memory_fs {
-                let _ = fs.remove_file(path);
-            } else {
-                let _ = fs::remove_file(path);
-            }
+            let _ = self.fs_remove_file(path);
         }
         self.temp_counter = resources.temp_counter_base;
         self.tempfile_counter = resources.tempfile_counter_base;
@@ -3156,7 +3222,7 @@ impl StataSession {
         if self.has_preserved_dataset() {
             return Err(SessionError::runtime(621, "already preserved"));
         }
-        let snapshot = Box::new(self.dataset.clone());
+        let snapshot = Box::new(self.dataset().clone());
         let frame = self.current_frame_resources();
         frame.preserved_tempvars = frame
             .tempvars
@@ -3236,13 +3302,13 @@ impl StataSession {
     /// left its active result).
     #[must_use]
     pub fn has_estimation_results(&self) -> bool {
-        self.active_estimation.is_some()
-            || self.e_returns.matrices.contains_key("b")
-            || self
-                .e_returns
-                .macros
-                .get("cmd")
-                .is_some_and(|cmd| !cmd.is_empty())
+        self.note_any_estimates_read();
+        self.active_estimation.is_some() || self.e_returns_have_estimates()
+    }
+
+    fn e_returns_have_estimates(&self) -> bool {
+        let command = self.e_returns.macros.get("cmd");
+        self.e_returns.matrices.contains_key("b") || command.is_some_and(|cmd| !cmd.is_empty())
     }
 
     /// Whether the current frame holds a preserved dataset.
@@ -3262,6 +3328,9 @@ impl StataSession {
             names.last().is_some_and(|last| name <= last.as_str())
                 && names.iter().any(|n| n == name)
         };
+        self.note_read(watch::SHAPE);
+        self.note_name_read(Named::Scalar, name);
+        self.note_name_read(Named::Matrix, name);
         self.dataset.variable_index(name).is_some()
             || self.scalars.contains_key(name)
             || self.matrices.contains_key(name)
@@ -3329,7 +3398,7 @@ impl StataSession {
         }
         let directory = if self.workspace_policy.is_confined() {
             if self.private_temp_dir.is_none() {
-                self.private_temp_dir = PrivateTempDir::create(&tag).ok().map(Arc::new);
+                *self.private_temp_dir = PrivateTempDir::create(&tag).ok().map(Arc::new);
             }
             self.private_temp_dir.as_ref().map(|dir| dir.path.clone())
         } else {
@@ -3417,12 +3486,17 @@ impl StataSession {
     }
 
     pub fn remove_matrix(&mut self, name: &str) -> Option<StataMatrix> {
+        // The caller learns whether there was one.
+        self.note_name_read(Named::Matrix, name);
+        self.note_name_set(Named::Matrix, name);
+        self.note_name_set(watch::Kind::Place, name);
         self.births.remove(Named::Matrix, name);
         self.matrices.remove(name)
     }
 
     /// The names of a kind in the order of Stata's lists: the newest first.
     pub(crate) fn newest_first(&self, kind: Named) -> Vec<&str> {
+        self.note_refused();
         let births = self.births.of[kind as usize].iter();
         let mut names: Vec<(u64, &str)> = births.map(|(name, at)| (*at, &**name)).collect();
         names.sort_unstable_by(|a, b| b.cmp(a));
@@ -3436,6 +3510,7 @@ impl StataSession {
 
     #[must_use]
     pub fn global_macro(&self, name: &str) -> Option<&str> {
+        self.note_name_read(Named::Global, name);
         if let Some(v) = self.globals.get(name) {
             return Some(v.as_str());
         }
@@ -3497,6 +3572,7 @@ impl StataSession {
                 .set_file_date((!value.is_empty()).then_some(value));
             return;
         }
+        self.note_name_set(Named::Global, &name);
         let old = if value.is_empty() {
             self.births.remove(Named::Global, &name);
             self.globals.remove(&name)
@@ -3516,12 +3592,14 @@ impl StataSession {
             self.dataset_mut().set_file_date(None);
             return;
         }
+        self.note_name_set(Named::Global, name);
         self.births.remove(Named::Global, name);
         let old = self.globals.remove(name);
         self.count_long_macro_write(old);
     }
 
     pub fn clear_globals(&mut self) {
+        self.note_refused();
         self.globals.clear();
         self.births.of[Named::Global as usize].clear();
         self.long_macro_writes += 1;
@@ -3540,16 +3618,22 @@ impl StataSession {
 
     #[must_use]
     pub fn globals(&self) -> &BTreeMap<String, String> {
+        // Their order tells which one is new.
+        self.note_refused();
         &self.globals
     }
 
     #[must_use]
     pub fn scalar(&self, name: &str) -> Option<&StataScalar> {
+        self.note_name_read(Named::Scalar, name);
         self.scalars.get(name)
     }
 
     pub fn set_scalar(&mut self, name: impl Into<String>, value: StataScalar) {
         let name = name.into();
+        // It keeps its place in the lists of names if it was there with this size.
+        self.note_name_read(watch::Kind::Place, &name);
+        self.note_name_set(Named::Scalar, &name);
         // A number has one size, a text the size of its bytes.
         let size = |value: &StataScalar| match value {
             StataScalar::String(text) => Some(crate::byte_text::text_to_bytes(text).len()),
@@ -3558,42 +3642,54 @@ impl StataSession {
         let known = self.births.of[Named::Scalar as usize].contains_key(&name);
         let old = self.scalars.get(&name).filter(|_| known);
         if old.is_none_or(|old| size(old) != size(&value)) {
+            self.note_name_set(watch::Kind::Place, &name);
             self.births.add(Named::Scalar, &name);
         }
         self.scalars.insert(name, value);
     }
 
     pub fn remove_scalar(&mut self, name: &str) -> Option<StataScalar> {
+        // The caller learns whether there was one.
+        self.note_name_read(Named::Scalar, name);
+        self.note_name_set(Named::Scalar, name);
+        self.note_name_set(watch::Kind::Place, name);
         self.births.remove(Named::Scalar, name);
         self.scalars.remove(name)
     }
 
     pub fn clear_scalars(&mut self) {
+        self.note_refused();
         self.scalars.clear();
         self.births.of[Named::Scalar as usize].clear();
     }
 
     #[must_use]
     pub fn scalars(&self) -> &BTreeMap<String, StataScalar> {
+        self.note_refused();
         &self.scalars
     }
 
     #[must_use]
     pub fn matrix(&self, name: &str) -> Option<&StataMatrix> {
+        self.note_name_read(Named::Matrix, name);
         self.matrices.get(name)
     }
 
     pub fn matrix_mut(&mut self, name: &str) -> Option<&mut StataMatrix> {
+        self.note_name_read(Named::Matrix, name);
         self.matrices.get_mut(name)
     }
 
     pub fn set_matrix(&mut self, name: impl Into<String>, matrix: StataMatrix) {
         let name = name.into();
+        self.note_name_set(Named::Matrix, &name);
+        self.note_name_set(watch::Kind::Place, &name);
         self.births.add(Named::Matrix, &name);
         self.matrices.insert(name, matrix);
     }
 
     pub fn clear_matrices(&mut self) {
+        self.note_refused();
         self.matrices.clear();
         self.births.of[Named::Matrix as usize].clear();
     }
@@ -3631,11 +3727,13 @@ impl StataSession {
 
     #[must_use]
     pub fn matrices(&self) -> &BTreeMap<String, StataMatrix> {
+        self.note_refused();
         &self.matrices
     }
 
     #[must_use]
     pub fn r_returns(&self) -> &ReturnStore {
+        self.note_results_read(watch::R, &self.r_returns);
         &self.r_returns
     }
 
@@ -3769,7 +3867,15 @@ impl StataSession {
 
     #[must_use]
     pub fn e_returns(&self) -> &ReturnStore {
+        self.note_results_read(watch::E, &self.e_returns);
         &self.e_returns
+    }
+
+    /// Whether `e()` is that of `xtreg, re` without its `e(rmse)`, which is computed later.
+    pub(crate) fn lacks_xtreg_re_rmse(&self) -> bool {
+        self.e_returns.get_macro("cmd") == Some("xtreg")
+            && self.e_returns.get_macro("model") == Some("re")
+            && self.e_returns.get_scalar("rmse").is_none()
     }
 
     pub fn e_returns_mut(&mut self) -> &mut ReturnStore {
@@ -3779,11 +3885,13 @@ impl StataSession {
     /// Temporarily swap `active_estimation` without bumping `estimation_generation` or clearing
     /// `displayed_etable` / `e(sample)` (used for side-effect-free per-model expression evaluation).
     pub(crate) fn swap_active_estimation(&mut self, other: &mut Option<EstimationResult>) {
+        self.note_estimates_read();
         std::mem::swap(&mut self.active_estimation, other);
     }
 
     #[must_use]
     pub fn s_returns(&self) -> &ReturnStore {
+        self.note_results_read(watch::S, &self.s_returns);
         &self.s_returns
     }
 
@@ -3793,10 +3901,11 @@ impl StataSession {
 
     #[must_use]
     pub fn e_sample(&self) -> Option<&[bool]> {
-        self.dataset.active_sample()
+        self.dataset().active_sample()
     }
 
     pub fn set_e_sample(&mut self, sample: Option<Vec<bool>>) -> Result<(), SessionError> {
+        self.note_read(watch::DATA);
         self.deferred_esample_rows = None;
         self.dataset.set_active_sample(sample)
     }
@@ -3811,6 +3920,8 @@ impl StataSession {
 
     /// The mask in the estimates follows `e(sample)` after rows have moved.
     pub(crate) fn refresh_estimation_sample(&mut self) {
+        self.note_estimates_read();
+        self.note_read(watch::DATA);
         let rows = self.dataset.active_sample();
         if let (Some(estimates), Some(rows)) = (self.active_estimation.as_mut(), rows)
             && estimates.esample.len() == rows.len()
@@ -3929,7 +4040,7 @@ impl StataSession {
     }
 
     fn rebuild_stored_estimate_order(&mut self) {
-        self.stored_estimate_order = self
+        *self.stored_estimate_order = self
             .stored_estimate_slots
             .iter()
             .filter_map(|s| s.clone())
@@ -3955,7 +4066,7 @@ impl StataSession {
     }
 
     pub fn remove_stored_estimate(&mut self, name: &str) -> Option<StoredEstimateSlot> {
-        for slot in &mut self.stored_estimate_slots {
+        for slot in self.stored_estimate_slots.iter_mut() {
             if slot.as_deref() == Some(name) {
                 *slot = None;
             }
@@ -3979,6 +4090,7 @@ impl StataSession {
 
     #[must_use]
     pub fn active_estimation(&self) -> Option<&EstimationResult> {
+        self.note_estimates_read();
         self.active_estimation.as_ref()
     }
 
@@ -4019,6 +4131,7 @@ impl StataSession {
     /// `e(sample)`, `displayed_etable`, and `test` constraints in one zero-clone step.
     #[must_use]
     pub fn take_estimation_snapshot(&mut self) -> EstimationSnapshot {
+        self.note_read(watch::DATA);
         self.displayed_etable = None;
         self.r_returns_etable_grace = 0;
         let snap = EstimationSnapshot {
@@ -4062,7 +4175,7 @@ impl StataSession {
 
     #[must_use]
     pub fn stored_estimate_sample(&self, name: &str) -> Option<&[bool]> {
-        self.dataset.stored_sample(name)
+        self.dataset().stored_sample(name)
     }
 
     pub fn set_stored_estimate_sample(
@@ -4070,7 +4183,7 @@ impl StataSession {
         name: impl Into<String>,
         mask: Vec<bool>,
     ) -> Result<(), SessionError> {
-        self.dataset.set_stored_sample(name, mask)
+        self.dataset_mut().set_stored_sample(name, mask)
     }
 
     /// Tri-state stored `_est_<name>` mask: `Some(true)` (`1`), `Some(false)` (`0`), or `None`
@@ -4078,7 +4191,7 @@ impl StataSession {
     /// estimates were stored.
     #[must_use]
     pub fn stored_estimate_sample_tristate(&self, name: &str) -> Option<Vec<Option<bool>>> {
-        self.dataset.stored_sample_tristate(name)
+        self.dataset().stored_sample_tristate(name)
     }
 
     pub fn set_stored_estimate_sample_tristate(
@@ -4086,7 +4199,7 @@ impl StataSession {
         name: impl Into<String>,
         mask: &[Option<bool>],
     ) -> Result<(), SessionError> {
-        self.dataset.set_stored_sample_tristate(name, mask)
+        self.dataset_mut().set_stored_sample_tristate(name, mask)
     }
 
     #[must_use]
@@ -4240,7 +4353,7 @@ impl StataSession {
 
     /// The session's persistent Mata state.
     #[must_use]
-    pub const fn mata_vm(&self) -> &rustata_mata::vm::MataVm {
+    pub fn mata_vm(&self) -> &rustata_mata::vm::MataVm {
         &self.mata_vm
     }
 
@@ -4253,7 +4366,9 @@ impl StataSession {
     /// Mata code (which borrows the session as its host) and swaps it back in around a
     /// re-entrant `stata()` call, so nested `mata` blocks see the same state.
     pub(crate) fn swap_mata_vm(&mut self, vm: &mut rustata_mata::vm::MataVm) {
-        std::mem::swap(&mut self.mata_vm, vm);
+        std::mem::swap(&mut *self.mata_vm, vm);
+        // Mata writes files of its own.
+        crate::outside::may_have_changed();
     }
 
     /// `mata clear` / `clear mata` / `clear all`: drop every Mata global, global function, and
@@ -4265,7 +4380,7 @@ impl StataSession {
     }
 
     /// The session's source-backed Mata library registry.
-    pub(crate) const fn mata_libraries(&self) -> &crate::runtime::mata_runtime::MataLibraryState {
+    pub(crate) fn mata_libraries(&self) -> &crate::runtime::mata_runtime::MataLibraryState {
         &self.mata_libraries
     }
 
@@ -4276,7 +4391,7 @@ impl StataSession {
     }
 
     /// Timers 1-100 (Mata `timer_*()` and the `timer` command).
-    pub(crate) const fn mata_timers(&self) -> &crate::mata_host::MataTimers {
+    pub(crate) fn mata_timers(&self) -> &crate::mata_host::MataTimers {
         &self.mata_timers
     }
 
@@ -4303,10 +4418,13 @@ impl StataSession {
     /// survive since the active estimation results were last replaced or cleared.
     #[must_use]
     pub fn test_constraints(&self) -> Option<&TestConstraints> {
+        self.note_estimates_read();
         self.test_constraints.as_ref()
     }
 
     pub fn set_test_constraints(&mut self, constraints: Option<TestConstraints>) {
+        self.note_estimates_read();
+        self.note_replaced(watch::ESTIMATES);
         self.test_constraints = constraints;
     }
 
@@ -4317,7 +4435,7 @@ impl StataSession {
     }
 
     pub fn set_ado_path(&mut self, path: Vec<AdoPathEntry>) {
-        self.ado_path = path;
+        *self.ado_path = path;
     }
 
     /// Resolved `PERSONAL`/`PLUS`/`OLDPLACE` directories.
@@ -4328,7 +4446,7 @@ impl StataSession {
 
     /// Override the `PERSONAL`/`PLUS`/`OLDPLACE` directories (library embedding and tests).
     pub fn set_ado_sysdirs(&mut self, sysdirs: AdoSysdirs) {
-        self.ado_sysdirs = sysdirs;
+        *self.ado_sysdirs = sysdirs;
     }
 
     /// Optional user-configured `SITE` ado directory (never a StataCorp installation dir).
@@ -4339,43 +4457,43 @@ impl StataSession {
 
     /// Set the user-configured `SITE` ado directory.
     pub fn set_site_ado_dir(&mut self, dir: Option<PathBuf>) {
-        self.site_ado_dir = dir;
+        *self.site_ado_dir = dir;
     }
 
     /// Dispatch priority between native community fast paths and disk `.ado` files.
     #[must_use]
-    pub const fn community_dispatch_policy(&self) -> CommunityDispatchPolicy {
-        self.community_dispatch_policy
+    pub fn community_dispatch_policy(&self) -> CommunityDispatchPolicy {
+        *self.community_dispatch_policy
     }
 
     /// Update the community-command dispatch policy (`Auto`, `PreferAdo`, `PreferNative`).
     pub fn set_community_dispatch_policy(&mut self, policy: CommunityDispatchPolicy) {
-        if self.community_dispatch_policy != policy {
-            self.community_dispatch_policy = policy;
+        if *self.community_dispatch_policy != policy {
+            *self.community_dispatch_policy = policy;
             self.shadowed_local_ado_warnings.clear();
         }
     }
 
     /// Policy controlling OS subprocess execution (`shell` / `!`).
     #[must_use]
-    pub const fn shell_policy(&self) -> ShellPolicy {
-        self.shell_policy
+    pub fn shell_policy(&self) -> ShellPolicy {
+        *self.shell_policy
     }
 
     /// Update the policy controlling OS subprocess execution (`shell` / `!`).
     pub fn set_shell_policy(&mut self, policy: ShellPolicy) {
-        self.shell_policy = policy;
+        *self.shell_policy = policy;
     }
 
     /// Policy controlling live network package fetches (`ssc` / `net`).
     #[must_use]
-    pub const fn network_policy(&self) -> NetworkPolicy {
-        self.network_policy
+    pub fn network_policy(&self) -> NetworkPolicy {
+        *self.network_policy
     }
 
     /// Update the policy controlling live network package fetches (`ssc` / `net`).
     pub fn set_network_policy(&mut self, policy: NetworkPolicy) {
-        self.network_policy = policy;
+        *self.network_policy = policy;
     }
 
     /// Test-only: ignore ambient `RUSTATA_OFFLINE` and `RUSTATA_PKG_MIRROR` environment variables
@@ -4434,6 +4552,8 @@ impl StataSession {
     /// `WorkspaceRootPolicy::Confined` (`serve` / desktop) sessions unless explicitly opted in
     /// via `NetworkPolicy::Allowed`.
     pub fn check_network_allowed(&self) -> Result<(), SessionError> {
+        // Requests are sent on threads of their own, where `outside` knows of no run.
+        self.refuse_watched()?;
         #[cfg(target_arch = "wasm32")]
         {
             return Err(SessionError::runtime(
@@ -4469,7 +4589,7 @@ impl StataSession {
                     ),
                 ));
             }
-            match self.network_policy {
+            match *self.network_policy {
                 NetworkPolicy::Offline => Err(SessionError::runtime(
                     NETWORK_DENIED_RC,
                     format!(
@@ -4477,7 +4597,7 @@ impl StataSession {
                     ),
                 )),
                 NetworkPolicy::Default
-                    if matches!(self.workspace_policy, WorkspaceRootPolicy::Confined { .. }) =>
+                    if matches!(*self.workspace_policy, WorkspaceRootPolicy::Confined { .. }) =>
                 {
                     Err(SessionError::runtime(
                         NETWORK_DENIED_RC,
@@ -4514,7 +4634,7 @@ impl StataSession {
                     ),
                 ));
             }
-            match self.shell_policy {
+            match *self.shell_policy {
                 ShellPolicy::Denied => Err(SessionError::runtime(
                     SHELL_DENIED_RC,
                     format!(
@@ -4530,7 +4650,7 @@ impl StataSession {
                     ))
                 }
                 ShellPolicy::Default
-                    if matches!(self.workspace_policy, WorkspaceRootPolicy::Confined { .. }) =>
+                    if matches!(*self.workspace_policy, WorkspaceRootPolicy::Confined { .. }) =>
                 {
                     Err(SessionError::runtime(
                         SHELL_DENIED_RC,
@@ -4557,22 +4677,22 @@ impl StataSession {
 
     /// Restricted execution policy in force, if any.
     #[must_use]
-    pub const fn execution_policy(&self) -> Option<&RestrictedExecutionPolicy> {
+    pub fn execution_policy(&self) -> Option<&RestrictedExecutionPolicy> {
         self.execution_policy.as_ref()
     }
 
     /// Install (or clear) the restricted execution policy.
     pub fn set_execution_policy(&mut self, policy: Option<RestrictedExecutionPolicy>) {
-        self.execution_policy = policy;
+        *self.execution_policy = policy;
     }
 
     #[must_use]
     pub fn sort_state(&self) -> &[String] {
-        self.dataset.sort_keys()
+        self.dataset().sort_keys()
     }
 
     pub fn set_sort_state(&mut self, keys: Vec<String>) {
-        self.dataset.set_sort_keys(keys);
+        self.dataset_mut().set_sort_keys(keys);
     }
 
     #[must_use]
@@ -4608,7 +4728,7 @@ impl StataSession {
             for log in self.log_files.iter().filter(|l| l.on) {
                 log.append(line, true);
             }
-            if let Some(sink) = &self.output_sink {
+            if let Some(sink) = &*self.output_sink {
                 let mut chunk = String::with_capacity(line.len() + 1);
                 chunk.push_str(line);
                 chunk.push('\n');
@@ -4660,7 +4780,7 @@ impl StataSession {
             for log in self.log_files.iter().filter(|l| l.on) {
                 log.append(text, false);
             }
-            if let Some(sink) = &self.output_sink {
+            if let Some(sink) = &*self.output_sink {
                 sink.emit(text);
             }
         }
@@ -4681,7 +4801,7 @@ impl StataSession {
     }
 
     pub fn replace_transcript(&mut self, entries: Vec<TranscriptEntry>) {
-        self.transcript = entries;
+        *self.transcript = entries;
     }
 
     /// Record one structured execution-trace entry (disk `.ado` program or Mata function).
@@ -4753,6 +4873,7 @@ impl StataSession {
     /// Capture group `index` (0 = whole match) from the most recent regex match.
     #[must_use]
     pub fn last_regex_capture(&self, index: usize) -> Option<String> {
+        self.note_refused();
         self.last_regex_captures
             .borrow()
             .get(index)
@@ -4763,7 +4884,12 @@ impl StataSession {
     /// Replace the recorded regex capture groups. Takes `&self` so expression evaluation, which
     /// only borrows the session immutably, can record `regexm()` captures.
     pub fn set_last_regex_captures(&self, captures: Vec<Option<String>>) {
-        *self.last_regex_captures.borrow_mut() = captures;
+        let mut last = self.last_regex_captures.borrow_mut();
+        // What each row has matched is noted outside of the session.
+        if *last != captures {
+            self.note_refused();
+        }
+        *last = captures;
     }
 
     /// `set seed #`.
@@ -4886,6 +5012,7 @@ impl StataSession {
         ) -> R,
     ) -> R {
         let mut rng = self.rng.borrow_mut();
+        self.note_read(watch::DATA);
         f(&mut self.dataset, &mut rng, self.by_group_context.as_ref())
     }
 
@@ -4899,7 +5026,7 @@ impl StataSession {
         ) -> R,
     ) -> R {
         let mut rng = self.rng.borrow_mut();
-        f(&self.dataset, &mut rng, self.by_group_context.as_ref())
+        f(self.dataset(), &mut rng, self.by_group_context.as_ref())
     }
 
     /// Next `runiform()` variate.
@@ -4964,7 +5091,7 @@ impl StataSession {
 
     /// Bring the open logs' files up to date.
     pub(crate) fn sync_logs(&self) {
-        for log in &self.log_files {
+        for log in self.log_files.iter() {
             log.sync();
         }
     }
@@ -4995,6 +5122,7 @@ impl StataSession {
     }
 
     pub fn clear_last_regex_captures(&self) {
+        self.note_refused();
         self.last_regex_captures.borrow_mut().clear();
     }
 
@@ -5031,7 +5159,7 @@ impl StataSession {
             session_incarnation_id: self.incarnation_id.clone(),
             session_id: self.session_id.clone(),
             working_directory: self.working_directory.clone(),
-            entries: self.transcript.clone(),
+            entries: (*self.transcript).clone(),
         }
     }
 }
@@ -5773,7 +5901,7 @@ _estimates hold m_cust, estimates varname(custom_samp)
         s2.restore_checkpoint(decoded, |part| s.export_checkpoint_part(part))
             .unwrap();
         assert_eq!(
-            s2.stored_estimate_slots,
+            *s2.stored_estimate_slots,
             vec![None, Some("m_cust".to_string()), Some("m3".to_string())]
         );
         // Storing a new model fills slot 0 (`n1 m_cust m3`).

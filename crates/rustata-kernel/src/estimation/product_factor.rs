@@ -24,6 +24,12 @@ use crate::estimation::gram::{
 use crate::parallel::{CHUNK_SIZE, for_each_task};
 use crate::session::{CancelToken, SessionError};
 
+mod blocks;
+
+pub(super) use blocks::MIN_LISTED;
+
+use blocks::BlockFactor;
+
 /// Every sum of a block goes over eight lanes, whatever the processor has, so that all give the same
 /// bits.
 const LANES: usize = 8;
@@ -73,13 +79,14 @@ const DOUBLE: Precision = Precision {
     least_left: 2e-12,
 };
 
+/// With this `limit` of [`exact_factor`] only a regressor that is a combination of others, up to
+/// rounding, may be left out. The caller chooses from the [`ExactFactor::triangle`] which one it is.
+pub(crate) const ONLY_COMBINATIONS: f64 = 1e-26;
+
 pub(crate) struct ExactFactor {
-    /// Upper triangular, `p x p`. The row of a column that is a combination of others is zero.
-    pub(crate) r: Mat<f64>,
-    /// The regressors that are not combinations of those before them, and the inverse of their factor,
-    /// row by row.
+    /// The regressors that are not combinations of those before them.
     pub(crate) kept: Vec<usize>,
-    inverse: Vec<f64>,
+    form: Form,
     /// The means are `pivots + shifted_means`; both are zero without a constant.
     pub(crate) pivots: Vec<f64>,
     pub(crate) shifted_means: Vec<f64>,
@@ -91,7 +98,36 @@ pub(crate) struct ExactFactor {
     max_growth: f64,
 }
 
+enum Form {
+    Triangle {
+        /// Upper triangular, `p x p`. The row of a column that is a combination of others is zero.
+        r: Mat<f64>,
+        /// The inverse of the factor of the regressors that are kept, row by row.
+        inverse: Vec<f64>,
+    },
+    Blocks(BlockFactor),
+}
+
 impl ExactFactor {
+    /// The factor, if it was computed in the order of the columns.
+    pub(crate) fn triangle(&self) -> Option<&Mat<f64>> {
+        match &self.form {
+            Form::Triangle { r, .. } => Some(r),
+            Form::Blocks(_) => None,
+        }
+    }
+
+    /// At least so much of its square do the regressors before it leave of each one that is kept.
+    pub(crate) fn left(&self) -> Vec<f64> {
+        match &self.form {
+            Form::Triangle { r, .. } => {
+                let left = |&j: &usize| r[(j, j)] * r[(j, j)];
+                self.kept.iter().map(left).collect()
+            }
+            Form::Blocks(blocks) => blocks.left.clone(),
+        }
+    }
+
     /// Zeros without a constant.
     pub(crate) fn means(&self) -> Vec<f64> {
         let parts = self.pivots.iter().zip(&self.shifted_means);
@@ -117,7 +153,10 @@ impl ExactFactor {
     /// The sum of squares that the regressors leave of the outcome in column `outcome`, if the products
     /// are exact enough for it.
     pub(crate) fn rest(&self, outcome: usize) -> Option<f64> {
-        let rest = self.r[(outcome, outcome)] * self.r[(outcome, outcome)];
+        let rest = match &self.form {
+            Form::Triangle { r, .. } => r[(outcome, outcome)] * r[(outcome, outcome)],
+            Form::Blocks(blocks) => blocks.rest,
+        };
         let least = if self.is_double() { 1e-12 } else { 0.05 };
         (rest >= least * self.squares[outcome]).then_some(rest)
     }
@@ -125,7 +164,11 @@ impl ExactFactor {
     /// `(X'WX)^-1` for the regressors that are kept.
     pub(crate) fn inverse_products(&self) -> Mat<f64> {
         let k = self.kept.len();
-        let across = Mat::from_fn(k, k, |i, j| self.inverse[j * k + i]);
+        let inverse = match &self.form {
+            Form::Triangle { inverse, .. } => inverse,
+            Form::Blocks(blocks) => return blocks.inverse_products(),
+        };
+        let across = Mat::from_fn(k, k, |i, j| inverse[j * k + i]);
         let mut upper = Mat::zeros(k, k);
         add_cross_products(&mut upper, across.as_ref());
         clear_upper_avx_state();
@@ -135,11 +178,15 @@ impl ExactFactor {
     /// The coefficients of the regressors that are kept, for the outcome in column `outcome`.
     pub(crate) fn coefficients(&self, outcome: usize) -> Vec<f64> {
         let k = self.kept.len();
+        let r = match &self.form {
+            Form::Triangle { r, .. } => r,
+            Form::Blocks(blocks) => return blocks.coefficients.clone(),
+        };
         let mut b = vec![0.0; k];
         for i in (0..k).rev() {
             let row = self.kept[i];
-            let known: f64 = (i + 1..k).map(|j| self.r[(row, self.kept[j])] * b[j]).sum();
-            b[i] = (self.r[(row, outcome)] - known) / self.r[(row, row)];
+            let known: f64 = (i + 1..k).map(|j| r[(row, self.kept[j])] * b[j]).sum();
+            b[i] = (r[(row, outcome)] - known) / r[(row, row)];
         }
         b
     }
@@ -170,7 +217,7 @@ pub(crate) fn exact_factor<'a, C: DesignColumn<'a>>(
     let Some(sums) = design.products(threads, cancel)? else {
         return Ok(None);
     };
-    Ok(design.factor(sums, regressors, limit))
+    Ok(design.factor(sums, regressors, limit, MIN_LISTED))
 }
 
 /// Whether at least half of the columns are zero on most rows, judged by 256 rows of each.
@@ -185,7 +232,7 @@ pub(crate) fn mostly_zero<'a, C: DesignColumn<'a>>(cols: &[C]) -> bool {
     2 * cols.iter().filter(few).count() >= cols.len()
 }
 
-fn has_fused_instructions() -> bool {
+pub(super) fn has_fused_instructions() -> bool {
     #[cfg(target_arch = "x86_64")]
     return std::arch::is_x86_feature_detected!("fma") && Arch::new().dispatch(HasVectors);
     #[cfg(all(not(target_arch = "x86_64"), not(target_arch = "wasm32")))]
@@ -217,7 +264,7 @@ fn add(hi: &mut f64, lo: &mut f64, v: f64) {
 
 /// A sum of two parts, the second below the last digit of the first.
 #[derive(Debug, Clone, Copy, Default)]
-struct Double(f64, f64);
+pub(super) struct Double(pub(super) f64, pub(super) f64);
 
 impl Double {
     #[inline(always)]
@@ -228,13 +275,13 @@ impl Double {
     }
 
     #[inline(always)]
-    fn minus(self, other: Self) -> Self {
+    pub(super) fn minus(self, other: Self) -> Self {
         let first = Self::of(self.0, -other.0);
         Self::of(first.0, first.1 + (self.1 - other.1))
     }
 
     #[inline(always)]
-    fn times(self, other: Self) -> Self {
+    pub(super) fn times(self, other: Self) -> Self {
         let p = self.0 * other.0;
         let e = self.0.mul_add(other.0, -p);
         Self::of(p, e + (self.0 * other.1 + self.1 * other.0))
@@ -588,7 +635,14 @@ impl<'d, 'a, C: DesignColumn<'a>> Design<'d, 'a, C> {
         }
     }
 
-    fn factor(&self, mut sums: Sums, regressors: usize, limit: Option<f64>) -> Option<ExactFactor> {
+    /// With `min_listed` listed columns or more, those in blocks go first if that is possible.
+    fn factor(
+        &self,
+        mut sums: Sums,
+        regressors: usize,
+        limit: Option<f64>,
+        min_listed: usize,
+    ) -> Option<ExactFactor> {
         let p = self.cols.len();
         let precision = self.precision();
         // Before the means are taken off: this is what the rounding of the products depends on.
@@ -623,6 +677,38 @@ impl<'d, 'a, C: DesignColumn<'a>> Design<'d, 'a, C> {
             }
         }
 
+        let factor = |kept: Vec<usize>, form: Form| ExactFactor {
+            kept,
+            form,
+            pivots: self.pivots.clone(),
+            shifted_means: shifted_means.clone(),
+            squares: squares.clone(),
+            weight,
+            max_growth: precision.max_growth,
+        };
+        if self.double && self.few.len() >= min_listed && p <= regressors + 1 {
+            let means = self.pivots.iter().zip(&shifted_means).map(|(a, b)| a + b);
+            let raw = squares
+                .iter()
+                .zip(means)
+                .map(|(s, mean)| s + weight * mean * mean);
+            let solver = blocks::Solver {
+                sums: &sums,
+                listed: self.few.iter().map(|&(j, _)| j).collect(),
+                full: self.dense.clone(),
+                regressors,
+                squares: &squares,
+                raw_squares: &raw.collect::<Vec<f64>>(),
+                limit,
+                may_omit: limit.is_some_and(|limit| limit > ONLY_COMBINATIONS),
+                error: precision.error,
+                max_growth: precision.max_growth,
+            };
+            if let Some(blocks) = solver.solve() {
+                return Some(factor(blocks.kept.clone(), Form::Blocks(blocks)));
+            }
+        }
+
         // A regressor with less than the first part left is omitted, one with more than the second is kept.
         let limit = limit.unwrap_or(0.0);
         let nothing = if self.double {
@@ -638,16 +724,18 @@ impl<'d, 'a, C: DesignColumn<'a>> Design<'d, 'a, C> {
             let (above_hi, row_hi) = sums.hi.split_at_mut(i * stride);
             let (above_lo, row_lo) = sums.lo.split_at_mut(i * stride);
             let above = (above_hi.chunks_exact(stride)).zip(above_lo.chunks_exact(stride));
-            let above: Vec<(&[f64], &[f64])> = std::iter::once((&*by_constant, &*by_constant_lo))
-                .chain(above)
-                .map(|(hi, lo)| (&hi[i..p], &lo[i..p]))
-                .filter(|(hi, _)| hi[0] != 0.0)
-                .collect();
+            // Each of them times its value in this column.
+            let above: Vec<(Double, &[f64], &[f64])> =
+                std::iter::once((&*by_constant, &*by_constant_lo))
+                    .chain(above)
+                    .map(|(hi, lo)| (Double(hi[i], lo[i]), &hi[i..p], &lo[i..p]))
+                    .filter(|(factor, ..)| factor.0 != 0.0)
+                    .collect();
             let (row_hi, row_lo) = (&mut row_hi[i..p], &mut row_lo[i..p]);
-            Arch::new().dispatch(Eliminate {
+            Arch::new().dispatch(Subtract {
                 hi: &mut *row_hi,
                 lo: &mut *row_lo,
-                above: &above,
+                rows: &above,
             });
             let left = (row_hi[0] / squares[i]).max(0.0);
             if empty(i) {
@@ -708,16 +796,8 @@ impl<'d, 'a, C: DesignColumn<'a>> Design<'d, 'a, C> {
             }
         }
         let value = |i, j| if i <= j { hi[i * stride + j] } else { 0.0 };
-        Some(ExactFactor {
-            r: Mat::from_fn(p, p, value),
-            kept: solved.to_vec(),
-            inverse,
-            pivots: self.pivots.clone(),
-            shifted_means,
-            squares,
-            weight,
-            max_growth: precision.max_growth,
-        })
+        let r = Mat::from_fn(p, p, value);
+        Some(factor(solved.to_vec(), Form::Triangle { r, inverse }))
     }
 
     /// The square of what column `j` has left without the other columns times their factors.
@@ -1043,26 +1123,39 @@ fn add_tile<S: Simd, const H: usize, const W: usize, const MODE: u8>(
     }
 }
 
-/// Takes off a row what the finished rows above it explain: each of them times its first value.
-struct Eliminate<'a> {
-    hi: &'a mut [f64],
-    lo: &'a mut [f64],
-    above: &'a [(&'a [f64], &'a [f64])],
+/// The sum of vectors, each a pair of parts, times their factors. It has twice the digits of a number:
+/// its two parts go to `hi` and `lo`. Needs [`has_fused_instructions`].
+pub(super) fn combine(hi: &mut [f64], lo: &mut [f64], terms: &[(Double, &[f64], &[f64])]) {
+    hi.fill(0.0);
+    lo.fill(0.0);
+    let less = |&(Double(f_hi, f_lo), hi, lo): &(Double, _, _)| (Double(-f_hi, -f_lo), hi, lo);
+    let rows: Vec<_> = terms.iter().map(less).collect();
+    Arch::new().dispatch(Subtract {
+        hi,
+        lo,
+        rows: &rows,
+    });
 }
 
-impl WithSimd for Eliminate<'_> {
+/// Takes other rows, each times its factor, off a row.
+struct Subtract<'a> {
+    hi: &'a mut [f64],
+    lo: &'a mut [f64],
+    rows: &'a [(Double, &'a [f64], &'a [f64])],
+}
+
+impl WithSimd for Subtract<'_> {
     type Output = ();
 
     #[inline(always)]
     fn with_simd<S: Simd>(self, simd: S) {
         let whole = self.hi.len() - self.hi.len() % S::F64_LANES;
-        for (above_hi, above_lo) in self.above {
-            let factor = Double(above_hi[0], above_lo[0]);
+        for &(factor, row_hi, row_lo) in self.rows {
             let (f_hi, f_lo) = (simd.splat_f64s(factor.0), simd.splat_f64s(factor.1));
             let hi: &mut [S::f64s] = cast_slice_mut(&mut self.hi[..whole]);
             let lo: &mut [S::f64s] = cast_slice_mut(&mut self.lo[..whole]);
-            let a_hi: &[S::f64s] = cast_slice(&above_hi[..whole]);
-            let a_lo: &[S::f64s] = cast_slice(&above_lo[..whole]);
+            let a_hi: &[S::f64s] = cast_slice(&row_hi[..whole]);
+            let a_lo: &[S::f64s] = cast_slice(&row_lo[..whole]);
             for ((hi, lo), (&a_hi, &a_lo)) in hi.iter_mut().zip(lo).zip(a_hi.iter().zip(a_lo)) {
                 let product = simd.mul_f64s(f_hi, a_hi);
                 let mut rest = simd.mul_add_f64s(f_hi, a_hi, simd.neg_f64s(product));
@@ -1076,7 +1169,7 @@ impl WithSimd for Eliminate<'_> {
                 *hi = s;
             }
             for j in whole..self.hi.len() {
-                let product = factor.times(Double(above_hi[j], above_lo[j]));
+                let product = factor.times(Double(row_hi[j], row_lo[j]));
                 let value = Double(self.hi[j], self.lo[j]).minus(product);
                 (self.hi[j], self.lo[j]) = (value.0, value.1);
             }
@@ -1095,20 +1188,181 @@ impl WithSimd for Normalize<'_> {
     type Output = ();
 
     #[inline(always)]
-    fn with_simd<S: Simd>(self, _: S) {
+    fn with_simd<S: Simd>(self, simd: S) {
         let root = Double(self.0[0], self.1[0]).sqrt();
-        let inverse = root.inverse();
-        for (hi, lo) in self.0.iter_mut().zip(&mut *self.1) {
-            let value = Double(*hi, *lo).times(inverse);
+        Scale(&mut *self.0, &mut *self.1, root.inverse()).with_simd(simd);
+        (self.0[0], self.1[0]) = (root.0, root.1);
+    }
+}
+
+/// Multiplies a row by a number.
+struct Scale<'a>(&'a mut [f64], &'a mut [f64], Double);
+
+impl WithSimd for Scale<'_> {
+    type Output = ();
+
+    #[inline(always)]
+    fn with_simd<S: Simd>(self, _: S) {
+        for (hi, lo) in self.0.iter_mut().zip(self.1) {
+            let value = Double(*hi, *lo).times(self.2);
             (*hi, *lo) = (value.0, value.1);
         }
-        (self.0[0], self.1[0]) = (root.0, root.1);
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Uneven groups, some with one or two rows, with a dummy and a slope each, a second factor, and
+    /// regressors that are constant within groups or almost collinear.
+    fn grouped_design(seed: u64) -> (Vec<Vec<f64>>, Option<Vec<f64>>, String) {
+        let mut state = seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1;
+        let mut uniform = move || {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            (state >> 11) as f64 / (1u64 << 53) as f64
+        };
+        let n = [300, 700, 1_500][(uniform() * 3.0) as usize];
+        let groups = 24 + (uniform() * 40.0) as usize;
+        let skew = 1.0 + 3.0 * uniform();
+        let group: Vec<usize> = (0..n)
+            .map(|_| (uniform().powf(skew) * groups as f64) as usize)
+            .collect();
+        let periods = 12 + (uniform() * 8.0) as usize;
+        let period: Vec<usize> = (0..n)
+            .map(|_| (uniform() * periods as f64) as usize)
+            .collect();
+        let level = [0.0, 0.0, 2_000.0][(uniform() * 3.0) as usize];
+        let x: Vec<f64> = (0..n).map(|_| level + uniform() * 8.0 - 4.0).collect();
+        let of_group = |f: &dyn Fn(usize) -> f64| group.iter().map(|&g| f(g)).collect::<Vec<f64>>();
+        let dummies = |of: &[usize], levels: usize, first: usize, value: Option<&[f64]>| {
+            let column = |level: usize| {
+                let values = of.iter().enumerate().map(|(row, &own)| {
+                    let value = value.map_or(1.0, |value| value[row]);
+                    if own == level { value } else { 0.0 }
+                });
+                values.collect::<Vec<f64>>()
+            };
+            (first..levels).map(column).collect::<Vec<_>>()
+        };
+        let mut terms: Vec<Vec<Vec<f64>>> = Vec::new();
+        let mut label = format!("seed {seed}, {n} rows, {groups} groups");
+        let first = usize::from(uniform() < 0.8);
+        terms.push(dummies(&group, groups, first, None));
+        for kind in 0..9 {
+            if uniform() < 0.7 {
+                continue;
+            }
+            label += &format!(" {kind}");
+            terms.push(match kind {
+                0 => dummies(&group, groups, first, Some(&x)),
+                1 | 2 => dummies(&period, periods, 1, None),
+                3 => vec![x.clone()],
+                4 => vec![of_group(&|g| (g % 7) as f64)],
+                5 => vec![
+                    of_group(&|g| (g as f64).sin()),
+                    of_group(&|g| (g * g) as f64),
+                ],
+                6 => {
+                    let size = 10f64.powf(-5.0 * uniform());
+                    vec![x.iter().map(|x| 2.0 * x + size * uniform()).collect()]
+                }
+                7 => dummies(
+                    &of_group(&|g| (g / 5) as f64)
+                        .iter()
+                        .map(|&s| s as usize)
+                        .collect::<Vec<_>>(),
+                    groups / 5,
+                    0,
+                    None,
+                ),
+                _ => vec![(0..n).map(|_| uniform()).collect(), vec![0.0; n]],
+            });
+        }
+        if uniform() < 0.5 {
+            let last = terms.pop().expect("a term");
+            terms.insert(0, last);
+        }
+        let weights = match (uniform() * 3.0) as usize {
+            0 => Some((0..n).map(|_| (uniform() * 4.0).floor()).collect()),
+            1 => Some((0..n).map(|_| uniform() + 1e-3).collect()),
+            _ => None,
+        };
+        let mut cols = terms.concat();
+        cols.push(
+            (0..n)
+                .map(|row| x[row] / 9.0 + (group[row] % 5) as f64 + uniform())
+                .collect(),
+        );
+        (cols, weights, label)
+    }
+
+    /// Columns that go first in blocks must give the regression, and omit the regressors, of columns in
+    /// their order.
+    #[test]
+    fn blocks_give_the_factor_of_columns_in_their_order() {
+        faer::set_global_parallelism(faer::Par::Seq);
+        let cancel = CancelToken::new();
+        let designs = std::env::var("SCREEN_DESIGNS").map_or(300, |n| n.parse().expect("a number"));
+        let (mut taken, mut with_omitted, mut in_order_only) = (0_u64, 0_u64, 0);
+        for seed in 0..designs {
+            let (stored, weights, label) = grouped_design(seed);
+            let cols: Vec<&[f64]> = stored.iter().map(Vec::as_slice).collect();
+            let m = cols.len() - 1;
+            for setting in 0..4 {
+                let centered = setting & 1 == 0;
+                let weights = weights.as_deref().filter(|_| setting & 2 == 0);
+                let label = format!("{label}, setting {setting}");
+                let design = Design::new(&cols, weights, centered, 1);
+                let factor = |min_listed: usize| {
+                    let sums = design.products(1, &cancel).expect("not cancelled");
+                    design.factor(sums.expect("products"), m, Some(1e-8), min_listed)
+                };
+                let (Some(blocks), in_order) = (factor(0), factor(usize::MAX)) else {
+                    continue;
+                };
+                if blocks.triangle().is_some() {
+                    in_order_only += 1;
+                    continue;
+                }
+                let in_order = in_order.unwrap_or_else(|| panic!("{label}: only in blocks"));
+                assert_eq!(blocks.kept, in_order.kept, "{label}");
+                taken += 1;
+                with_omitted += u64::from(blocks.kept.len() < m);
+
+                let (one, other) = (blocks.inverse_products(), in_order.inverse_products());
+                let k = blocks.kept.len();
+                let growth = (0..k).map(|i| other[(i, i)] * in_order.squares[in_order.kept[i]]);
+                let near = 1e-14 * growth.fold(1e2, f64::max);
+                for i in 0..k {
+                    for j in 0..k {
+                        let size = (other[(i, i)] * other[(j, j)]).sqrt();
+                        let off = (one[(i, j)] - other[(i, j)]).abs() / size;
+                        assert!(off < near, "{label}: element {i}, {j} is off by {off:e}");
+                    }
+                    let left = blocks.left()[i] * other[(i, i)];
+                    assert!((left - 1.0).abs() < near, "{label}: {left} is left of {i}");
+                }
+                let rest = (
+                    blocks.rest(m).expect("a rest"),
+                    in_order.rest(m).expect("a rest"),
+                );
+                assert!((rest.0 / rest.1 - 1.0).abs() < near, "{label}: {rest:?}");
+                let (b, other_b) = (blocks.coefficients(m), in_order.coefficients(m));
+                for (i, (b, other_b)) in b.iter().zip(&other_b).enumerate() {
+                    let off = (b - other_b).abs() / (other[(i, i)] * rest.1).sqrt();
+                    assert!(off < near, "{label}: coefficient {i} is off by {off:e}");
+                }
+            }
+        }
+        println!("{taken} in blocks, {with_omitted} omit, {in_order_only} only in order");
+        assert!(
+            taken > designs && with_omitted > designs / 3,
+            "{taken}, {with_omitted}"
+        );
+    }
 
     /// Two columns with the correlation `c` have the eigenvalues `1 + c` and `1 - c`, with the vectors
     /// `(1, 1)` and `(1, -1)`. Of two such pairs, the one that grows more is at right angles to

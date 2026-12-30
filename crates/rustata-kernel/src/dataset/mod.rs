@@ -2,6 +2,7 @@ mod column_cell;
 pub mod diagnostics;
 pub mod dta_io;
 mod dta_stream;
+mod dta_text;
 mod equal_rows;
 mod levels;
 mod sort_group;
@@ -271,6 +272,33 @@ impl StataVariable {
         self.col_epoch = ColEpoch(next_dataset_epoch());
         self.cells_epoch = self.col_epoch;
         self.nonzero_bound = NonzeroBoundHint::default();
+    }
+
+    /// Whether all but the values is the same. No `..` here, as in
+    /// [`StataDataset::columns_changed_since`].
+    fn is_same_beside_cells(&self, other: &Self) -> bool {
+        let Self {
+            name,
+            label,
+            label_bytes,
+            display_format,
+            value_label_name,
+            data,
+            col_epoch: _,
+            cells_epoch: _,
+            nonzero_bound: _,
+        } = self;
+        *name == other.name
+            && data.storage_type() == other.data.storage_type()
+            && *label == other.label
+            && *label_bytes == other.label_bytes
+            && *display_format == other.display_format
+            && *value_label_name == other.value_label_name
+    }
+
+    /// How much memory the values take.
+    pub(crate) fn bytes(&self) -> usize {
+        self.data.bytes()
     }
 
     /// Token of the exact cells: variables with equal tokens hold the same values in the same
@@ -837,6 +865,77 @@ impl StataDataset {
     #[must_use]
     pub const fn epochs(&self) -> DatasetEpochs {
         self.epochs.0
+    }
+
+    /// The columns with other values than in `other`, of which this is a copy. Values that were
+    /// written anew count as others, whatever they are. `None`: something else differs, too.
+    ///
+    /// No `..` here: whoever adds a field has to say whether it matters.
+    pub(crate) fn columns_changed_since(&self, other: &Self) -> Option<Vec<&str>> {
+        let Self {
+            dataset_label,
+            dataset_label_bytes,
+            n_obs,
+            variables,
+            value_labels: _,
+            value_label_bytes: _,
+            characteristics,
+            characteristic_bytes,
+            sort_keys,
+            active_sample,
+            stored_samples,
+            stored_sample_missing,
+            dirty,
+            source_path,
+            file_date,
+            legacy_sync_wrote_delta,
+            // These follow from the others: marks of changes, and what can be found again.
+            name_index: _,
+            epochs: _,
+            row_order_epoch: _,
+            verified_sort: _,
+            prepared_columns: _,
+        } = self;
+        let columns = || variables.iter().zip(&other.variables);
+        let same = *n_obs == other.n_obs
+            && variables.len() == other.variables.len()
+            && columns().all(|(a, b)| a.is_same_beside_cells(b))
+            && *dirty == other.dirty
+            && *dataset_label == other.dataset_label
+            && *dataset_label_bytes == other.dataset_label_bytes
+            && *characteristics == other.characteristics
+            && *characteristic_bytes == other.characteristic_bytes
+            && *sort_keys == other.sort_keys
+            && *active_sample == other.active_sample
+            && *stored_samples == other.stored_samples
+            && *stored_sample_missing == other.stored_sample_missing
+            && source_path.0 == other.source_path.0
+            && file_date.0 == other.file_date.0
+            && legacy_sync_wrote_delta.0 == other.legacy_sync_wrote_delta.0
+            && self.has_same_value_labels(other);
+        let changed = columns().filter(|(a, b)| {
+            a.cells_epoch.0 != b.cells_epoch.0 || !a.data.is_the_same_memory(&b.data)
+        });
+        same.then(|| changed.map(|(a, _)| a.name.as_str()).collect())
+    }
+
+    fn has_same_value_labels(&self, other: &Self) -> bool {
+        self.value_labels == other.value_labels && self.value_label_bytes == other.value_label_bytes
+    }
+
+    /// Whether `drop _all` tells the same about both and leaves the same. Data without variables
+    /// stay as they are then, and so do their observations.
+    pub(crate) fn keeps_the_same_when_emptied(&self, other: &Self) -> bool {
+        let temporary = |data: &Self| {
+            let names = data.variables.iter().map(|variable| &variable.name);
+            let mut names: Vec<String> = names.filter(|n| n.starts_with("__")).cloned().collect();
+            names.sort_unstable();
+            names
+        };
+        !self.variables.is_empty()
+            && self.variables.len() == other.variables.len()
+            && self.has_same_value_labels(other)
+            && temporary(self) == temporary(other)
     }
 
     /// Record a non-structural change (cell values or metadata). Every `StataDataset` mutator
@@ -2464,7 +2563,7 @@ impl StataDataset {
                                         v.permute_l2_in_place(plan, &mut tmp);
                                     }
                                     ColumnData::Str(col) => {
-                                        col.permute_bijection_l2(plan);
+                                        col.permute_bijection_l2(plan, &mut Vec::new());
                                     }
                                     ColumnData::StrL(v) => {
                                         let mut visited = vec![0u64; n.div_ceil(64)];
@@ -2502,7 +2601,7 @@ impl StataDataset {
                                     v.replace_bijection(next);
                                 }
                                 ColumnData::Str(col) => {
-                                    col.permute_bijection(perm);
+                                    col.permute_bijection(perm, &mut Vec::new());
                                 }
                                 ColumnData::StrL(v) => {
                                     let mut visited = vec![0u64; n.div_ceil(64)];
@@ -2547,7 +2646,7 @@ impl StataDataset {
                                 v.replace_bijection(next);
                             }
                             ColumnData::Str(col) => {
-                                col.permute_bijection(perm);
+                                col.permute_bijection(perm, &mut Vec::new());
                             }
                             ColumnData::StrL(v) => {
                                 let mut visited = vec![0u64; n.div_ceil(64)];
@@ -2575,6 +2674,7 @@ impl StataDataset {
             let mut s_long: Vec<PackedLong> = Vec::new();
             let mut s_float: Vec<PackedFloat> = Vec::new();
             let mut s_double: Vec<PackedDouble> = Vec::new();
+            let mut s_text: Vec<u8> = Vec::new();
             let mut visited: Vec<u64> = Vec::new();
 
             for var in &mut self.variables {
@@ -2586,7 +2686,7 @@ impl StataDataset {
                             ColumnData::Long(v) => v.permute_l2_in_place(plan, &mut s_long),
                             ColumnData::Float(v) => v.permute_l2_in_place(plan, &mut s_float),
                             ColumnData::Double(v) => v.permute_l2_in_place(plan, &mut s_double),
-                            ColumnData::Str(col) => col.permute_bijection_l2(plan),
+                            ColumnData::Str(col) => col.permute_bijection_l2(plan, &mut s_text),
                             ColumnData::StrL(v) => {
                                 visited.resize(n.div_ceil(64), 0);
                                 types::permute_slice_swap_in_place(v, perm, &mut visited);
@@ -2602,7 +2702,7 @@ impl StataDataset {
                         ColumnData::Long(v) => v.gather_bijection_reuse(perm, &mut s_long),
                         ColumnData::Float(v) => v.gather_bijection_reuse(perm, &mut s_float),
                         ColumnData::Double(v) => v.gather_bijection_reuse(perm, &mut s_double),
-                        ColumnData::Str(col) => col.permute_bijection(perm),
+                        ColumnData::Str(col) => col.permute_bijection(perm, &mut s_text),
                         ColumnData::StrL(v) => {
                             visited.resize(n.div_ceil(64), 0);
                             types::permute_slice_swap_in_place(v, perm, &mut visited);

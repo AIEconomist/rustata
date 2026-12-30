@@ -60,6 +60,33 @@ impl ColumnCell {
         }
     }
 
+    /// Whether both read the same memory. Nobody can write to it as long as there are two of them.
+    pub(super) fn is_the_same_memory(&self, other: &Self) -> bool {
+        match (self, other) {
+            (Self::Held(a), Self::Held(b)) => Arc::ptr_eq(a, b),
+            (Self::Selected(a), Self::Selected(b)) => Arc::ptr_eq(a, b),
+            (Self::Held(held), Self::Selected(rows)) | (Self::Selected(rows), Self::Held(held)) => {
+                rows.copy.get().is_some_and(|copy| Arc::ptr_eq(copy, held))
+            }
+        }
+    }
+
+    /// How much memory the cells take, those that are still to be copied included.
+    pub(super) fn bytes(&self) -> usize {
+        match self {
+            Self::Held(data) => data.bytes(),
+            Self::Selected(source) => {
+                let rows = source.rows.len();
+                let whole = source.column.bytes();
+                let copy = (whole / source.column.len().max(1)).saturating_mul(rows);
+                // Long texts are not alike, so the copy may need as much as the whole column.
+                let texts = source.column.storage_type() == StataStorageType::StrL;
+                let copy = if texts { copy.max(whole) } else { copy };
+                copy.saturating_add(rows.saturating_mul(size_of::<usize>()))
+            }
+        }
+    }
+
     #[cfg(test)]
     pub(super) fn is_copied(&self) -> bool {
         match self {

@@ -2922,11 +2922,16 @@ impl L2PermPlan {
     /// Permute `src` into `dst` (where `dst` may be `src` itself after Pass 1 copies into `tmp`).
     /// `tmp` is resized to `self.n_obs` and reused across calls on the same thread.
     pub(crate) fn permute_slice_in_place<T: Copy>(&self, data: &mut [T], tmp: &mut Vec<T>) {
-        debug_assert_eq!(data.len(), self.n_obs);
         if self.n_obs == 0 {
             return;
         }
         tmp.resize(self.n_obs, data[0]);
+        self.permute_slice_by_way_of(data, tmp);
+    }
+
+    /// [`Self::permute_slice_in_place`] with a buffer of the right length.
+    pub(crate) fn permute_slice_by_way_of<T: Copy>(&self, data: &mut [T], tmp: &mut [T]) {
+        debug_assert_eq!((data.len(), tmp.len()), (self.n_obs, self.n_obs));
         let mut write_pos = [0usize; L2_PERM_MAX_BUCKETS];
         write_pos[..self.n_buckets].copy_from_slice(&self.bucket_starts[..self.n_buckets]);
 
@@ -3005,103 +3010,6 @@ impl L2PermPlan {
                     let loc_block = &locals[start..end];
                     for (&val, &ld) in tmp_block.iter().zip(loc_block.iter()) {
                         dst_block[ld as usize] = val;
-                    }
-                }
-            }
-        }
-        dst
-    }
-
-    /// Permute fixed-stride byte rows (`bytes.len() == n_obs * stride`) in place using 2-pass
-    /// L2-blocked scatter (copies fixed `stride` bytes per row without depending on `lens`).
-    pub(crate) fn permute_fixed_stride_in_place(&self, bytes: &mut [u8], stride: usize) {
-        debug_assert_eq!(bytes.len(), self.n_obs * stride);
-        if self.n_obs == 0 || stride == 0 {
-            return;
-        }
-        let mut tmp = vec![0u8; bytes.len()];
-        let mut write_pos = [0usize; L2_PERM_MAX_BUCKETS];
-        write_pos[..self.n_buckets].copy_from_slice(&self.bucket_starts[..self.n_buckets]);
-
-        for (src_row, &b) in bytes.chunks_exact(stride).zip(self.bucket_of_src.iter()) {
-            let bi = usize::from(b);
-            let p = write_pos[bi];
-            let dst_off = p * stride;
-            tmp[dst_off..dst_off + stride].copy_from_slice(src_row);
-            write_pos[bi] = p + 1;
-        }
-
-        match &self.local_dsts {
-            LocalDsts::U16(locals) => {
-                for b in 0..self.n_buckets {
-                    let start = self.bucket_starts[b];
-                    let end = self.bucket_starts[b + 1];
-                    let dst_block = &mut bytes[start * stride..end * stride];
-                    let tmp_block = &tmp[start * stride..end * stride];
-                    let loc_block = &locals[start..end];
-                    for (src_row, &ld) in tmp_block.chunks_exact(stride).zip(loc_block.iter()) {
-                        let d_off = usize::from(ld) * stride;
-                        dst_block[d_off..d_off + stride].copy_from_slice(src_row);
-                    }
-                }
-            }
-            LocalDsts::U32(locals) => {
-                for b in 0..self.n_buckets {
-                    let start = self.bucket_starts[b];
-                    let end = self.bucket_starts[b + 1];
-                    let dst_block = &mut bytes[start * stride..end * stride];
-                    let tmp_block = &tmp[start * stride..end * stride];
-                    let loc_block = &locals[start..end];
-                    for (src_row, &ld) in tmp_block.chunks_exact(stride).zip(loc_block.iter()) {
-                        let d_off = (ld as usize) * stride;
-                        dst_block[d_off..d_off + stride].copy_from_slice(src_row);
-                    }
-                }
-            }
-        }
-    }
-
-    /// Permute read-only fixed-stride byte rows into a fresh `Vec<u8>`.
-    pub(crate) fn permute_fixed_stride_copy(&self, src: &[u8], stride: usize) -> Vec<u8> {
-        debug_assert_eq!(src.len(), self.n_obs * stride);
-        if self.n_obs == 0 || stride == 0 {
-            return Vec::new();
-        }
-        let mut tmp = vec![0u8; src.len()];
-        let mut write_pos = [0usize; L2_PERM_MAX_BUCKETS];
-        write_pos[..self.n_buckets].copy_from_slice(&self.bucket_starts[..self.n_buckets]);
-        for (src_row, &b) in src.chunks_exact(stride).zip(self.bucket_of_src.iter()) {
-            let bi = usize::from(b);
-            let p = write_pos[bi];
-            let dst_off = p * stride;
-            tmp[dst_off..dst_off + stride].copy_from_slice(src_row);
-            write_pos[bi] = p + 1;
-        }
-        let mut dst = vec![0u8; src.len()];
-        match &self.local_dsts {
-            LocalDsts::U16(locals) => {
-                for b in 0..self.n_buckets {
-                    let start = self.bucket_starts[b];
-                    let end = self.bucket_starts[b + 1];
-                    let dst_block = &mut dst[start * stride..end * stride];
-                    let tmp_block = &tmp[start * stride..end * stride];
-                    let loc_block = &locals[start..end];
-                    for (src_row, &ld) in tmp_block.chunks_exact(stride).zip(loc_block.iter()) {
-                        let d_off = usize::from(ld) * stride;
-                        dst_block[d_off..d_off + stride].copy_from_slice(src_row);
-                    }
-                }
-            }
-            LocalDsts::U32(locals) => {
-                for b in 0..self.n_buckets {
-                    let start = self.bucket_starts[b];
-                    let end = self.bucket_starts[b + 1];
-                    let dst_block = &mut dst[start * stride..end * stride];
-                    let tmp_block = &tmp[start * stride..end * stride];
-                    let loc_block = &locals[start..end];
-                    for (src_row, &ld) in tmp_block.chunks_exact(stride).zip(loc_block.iter()) {
-                        let d_off = (ld as usize) * stride;
-                        dst_block[d_off..d_off + stride].copy_from_slice(src_row);
                     }
                 }
             }

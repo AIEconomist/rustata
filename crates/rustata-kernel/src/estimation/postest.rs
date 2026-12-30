@@ -1926,8 +1926,7 @@ fn cell_literal(cell: MatrixCell) -> String {
 #[inline]
 pub(crate) fn has_matrix_ref_candidate(session: &StataSession, text: &str) -> bool {
     (text.contains('[')
-        && (!session.matrices().is_empty()
-            || session.e_returns().get_matrix("b").is_some()
+        && (session.may_have_matrix_refs()
             || text.contains("_b[")
             || text.contains("_se[")
             || text.contains("_coef[")

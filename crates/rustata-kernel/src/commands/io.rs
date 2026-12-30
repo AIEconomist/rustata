@@ -2893,7 +2893,9 @@ fn write_file_atomically(
         .parent()
         .filter(|p| !p.as_os_str().is_empty())
         .unwrap_or_else(|| Path::new("."));
-    fs::create_dir_all(parent).map_err(|e| SessionError::IoError {
+    let made =
+        crate::outside::may_change_file(path).and_then(|()| crate::outside::create_folders(parent));
+    made.map_err(|e| SessionError::IoError {
         message: format!("failed to create directory {}: {e}", parent.display()),
         rc: 603,
     })?;

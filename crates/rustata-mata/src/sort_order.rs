@@ -82,6 +82,20 @@ impl SortStream {
         }
     }
 
+    /// This place of a stream, moved as far as from the place `from` of the same stream to `to`.
+    #[must_use]
+    pub fn moved_as(self, from: Self, to: Self) -> Self {
+        // Every step is a product modulo 2^31, and so are all steps together. The common power of
+        // two is out of the way first: only odd numbers have an inverse.
+        let twos = from.0.trailing_zeros();
+        let (from, to) = (from.0 >> twos, to.0 >> twos);
+        // Each round doubles the number of right bits; an odd number is its own inverse in three.
+        let inverse = (0..4).fold(from, |inverse, _| {
+            inverse.wrapping_mul(2u32.wrapping_sub(from.wrapping_mul(inverse)))
+        });
+        Self(self.0.wrapping_mul(inverse.wrapping_mul(to)) & Self::MASK)
+    }
+
     /// As if `n` rows had been shuffled.
     pub fn skip_rows(&mut self, n: usize) {
         let (mut draws, mut step) = (2 * n as u64, Self::STEP);
@@ -144,6 +158,22 @@ fn quicksort(rows: &mut [(u32, usize)]) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_stream_moves_as_far_as_another() {
+        for seed in [0.0, 1.0, 12.0, 48.0, 1_073_741_824.0, 2_147_483_647.0] {
+            for steps in [0, 1, 2, 77, 100_000] {
+                let from = SortStream::from_seed(seed).unwrap();
+                let (mut to, mut far) = (from, from);
+                to.skip_rows(steps);
+                // Any place in the same stream.
+                far.skip_rows(12_345);
+                let mut expected = far;
+                expected.skip_rows(steps);
+                assert_eq!(far.moved_as(from, to), expected, "{seed} {steps}");
+            }
+        }
+    }
 
     fn order(keys: &[u32], seed: f64) -> Vec<usize> {
         let mut order: Vec<usize> = (0..keys.len()).collect();

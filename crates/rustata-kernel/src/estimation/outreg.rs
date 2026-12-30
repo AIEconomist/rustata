@@ -8532,6 +8532,10 @@ struct OutregTable {
 static OUTREG_TABLES: Mutex<Option<HashMap<String, OutregTable>>> = Mutex::new(None);
 
 fn with_outreg_tables<T>(f: impl FnOnce(&mut HashMap<String, OutregTable>) -> T) -> T {
+    // All sessions share these tables. A repetition that may not change them ends after this.
+    if crate::outside::may_change_other().is_err() {
+        return f(&mut HashMap::new());
+    }
     let mut guard = OUTREG_TABLES
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);

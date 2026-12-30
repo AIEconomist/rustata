@@ -1,6 +1,6 @@
 //! Large blocks of memory that wait for their next use.
 //!
-//! A column of some million rows has a mapping of its own (see `heap` in `rustata-protocol`). Given
+//! A column of some million rows has a mapping of its own (see [`crate::heap`]). Given
 //! back to the kernel and fetched again by the next statement, it costs one page fault per 4 KB,
 //! which takes longer than most work on the column. So a freed block stays here, and the next
 //! request gets it.

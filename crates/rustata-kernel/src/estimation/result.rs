@@ -594,7 +594,7 @@ impl EstimationResult {
                     .as_ref()
                     .zip(
                         session
-                            .active_estimation()
+                            .estimation_to_compare()
                             .and_then(|p| p.design.alias_snapshot.as_ref()),
                     )
                     .is_some_and(|(a, b)| std::sync::Arc::ptr_eq(a, b)));

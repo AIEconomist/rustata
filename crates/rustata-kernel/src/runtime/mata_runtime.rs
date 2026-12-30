@@ -2755,6 +2755,11 @@ fn run_options(session: &StataSession, ctx: ExecCtx<'_>, colon: bool) -> RunOpti
 /// is parsed once and run item by item (see [`run_parsed`]): `mata mlib` / `mata mosave` run in
 /// the kernel's source-backed library registry, and every global definition is recorded there.
 fn run_vm(session: &mut StataSession, src: &str, opts: &RunOptions) -> Result<(), MataError> {
+    // Mata has files, globals and views of its own, all of which end the matter for repetitions of
+    // a program on several threads.
+    session
+        .fs_may_change()
+        .map_err(|err| MataError::host(1, err.to_string()))?;
     let bytes = crate::byte_text::text_to_bytes(src);
     let parsed = rustata_mata::parser::parse_program_recovering(&*bytes);
     let mut vm = MataVm::default();

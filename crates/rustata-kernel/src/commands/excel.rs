@@ -543,7 +543,7 @@ fn open_workbook_bytes(
         }
     };
     if !known_readable {
-        session.readable_workbook = Some(contents);
+        *session.readable_workbook = Some(contents);
     }
     Ok(opened)
 }
@@ -6358,6 +6358,9 @@ fn modify_existing_workbook_for_path(
 static EXCEL_TMP_COUNTER: AtomicU64 = AtomicU64::new(0);
 
 fn write_file(session: &StataSession, path: &Path, bytes: &[u8]) -> Result<(), SessionError> {
+    session
+        .fs_may_change_file(path)
+        .map_err(|e| io_error(603, format!("failed to write {}: {e}", path.display())))?;
     if session.fs_is_dir(path) {
         return Err(io_error(
             603,
@@ -7662,7 +7665,7 @@ mod modify_tests {
             .unwrap();
         assert!(fx.session.readable_workbook.is_none());
         assign(&mut fx, "A1").unwrap();
-        let checked = fx.session.readable_workbook.clone();
+        let checked = (*fx.session.readable_workbook).clone();
         assert!(checked.is_some());
 
         // Another program breaks the file: the next statement says so, and so does every later one.
@@ -7671,15 +7674,15 @@ mod modify_tests {
             let err = assign(&mut fx, cell).unwrap_err();
             assert!(err.contains("could not be read"), "{err}");
         }
-        assert_eq!(fx.session.readable_workbook, checked);
+        assert_eq!(*fx.session.readable_workbook, checked);
         // What is known to be readable is not read again: nothing else hides the broken worksheet.
         let (_, contents) = read_workbook_file(&fx.session, &fx.path).unwrap();
-        fx.session.readable_workbook = Some(contents);
+        *fx.session.readable_workbook = Some(contents);
         assign(&mut fx, "A4").unwrap();
 
         fs::write(&fx.path, &good).unwrap();
         assign(&mut fx, "A5").unwrap();
-        assert_eq!(fx.session.readable_workbook, checked);
+        assert_eq!(*fx.session.readable_workbook, checked);
         fs::remove_file(&fx.path).unwrap();
         assign(&mut fx, "A6").unwrap();
         fs::write(&fx.path, &good).unwrap();

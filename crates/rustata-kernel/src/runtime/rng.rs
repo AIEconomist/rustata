@@ -102,21 +102,45 @@ impl Mt64 {
         }
     }
 
+    /// The next `NN` words of the state.
+    fn refill(&mut self) {
+        let next = |word: &mut u64, after: u64, far: u64| {
+            let x = (*word & UPPER_MASK) | (after & LOWER_MASK);
+            *word = far ^ (x >> 1) ^ ((x & 1).wrapping_neg() & MATRIX_A);
+        };
+        // The word after each, before it changes itself.
+        let mut after = *self.mt;
+        after.rotate_left(1);
+        let (first, second) = self.mt.split_at_mut(NN - MM);
+        for ((word, &after), &far) in first.iter_mut().zip(&after).zip(&*second) {
+            next(word, after, far);
+        }
+        after[NN - 1] = first[0];
+        for ((word, &after), &far) in second.iter_mut().zip(&after[NN - MM..]).zip(&*first) {
+            next(word, after, far);
+        }
+        self.mti = 0;
+    }
+
+    /// Go on as after `count` more outputs.
+    fn skip(&mut self, mut count: usize) {
+        if self.mti == UNSEEDED && count > 0 {
+            *self = Self::new(DEFAULT_SEED);
+        }
+        while count > NN - self.mti.min(NN) {
+            count -= NN - self.mti;
+            self.refill();
+        }
+        self.mti += count;
+    }
+
     /// Next raw 64-bit output (`genrand64_int64`).
     pub fn next_u64(&mut self) -> u64 {
         if self.mti == UNSEEDED {
             *self = Self::new(DEFAULT_SEED);
         }
         if self.mti >= NN {
-            for i in 0..NN {
-                let x = (self.mt[i] & UPPER_MASK) | (self.mt[(i + 1) % NN] & LOWER_MASK);
-                let mut x_a = x >> 1;
-                if x & 1 != 0 {
-                    x_a ^= MATRIX_A;
-                }
-                self.mt[i] = self.mt[(i + MM) % NN] ^ x_a;
-            }
-            self.mti = 0;
+            self.refill();
         }
         let mut x = self.mt[self.mti];
         self.mti += 1;
@@ -280,14 +304,59 @@ pub enum UnsupportedRng {
     BeforeVersion4,
 }
 
+/// What a caller can draw.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Draw {
+    Uniform,
+    Raw,
+    Normal,
+}
+
+/// Which numbers were drawn after each other: what, and how often in a row.
+#[derive(Debug, Clone, Default)]
+pub(crate) struct Draws {
+    runs: Vec<(Draw, usize)>,
+    /// Something else than a draw moved the generator, or the list became too long.
+    broken: bool,
+}
+
+impl Draws {
+    /// Repeating a longer list would not be much faster than drawing the numbers.
+    const LONGEST: usize = 1 << 18;
+
+    #[inline]
+    fn note(&mut self, draw: Draw) {
+        if let Some((last, count)) = self.runs.last_mut()
+            && *last == draw
+        {
+            *count += 1;
+        } else if self.runs.len() == Self::LONGEST {
+            self.broken = true;
+        } else {
+            self.runs.push((draw, 1));
+        }
+    }
+}
+
 /// Session random-number generator state.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone)]
 pub struct StataRng {
     mt: Mt64,
     kiss: Kiss32,
     setting: RngSetting,
     /// `c(userversion)`.
     user_version: f64,
+    /// The draws since [`Self::note_draws`], which are not part of the state.
+    noted: Option<Box<Draws>>,
+}
+
+impl PartialEq for StataRng {
+    fn eq(&self, other: &Self) -> bool {
+        self.mt == other.mt
+            && self.kiss == other.kiss
+            && self.setting == other.setting
+            && self.user_version == other.user_version
+    }
 }
 
 impl Default for StataRng {
@@ -306,11 +375,15 @@ impl StataRng {
             kiss: Kiss32::new(DEFAULT_SEED, f64::INFINITY),
             setting: RngSetting::Default,
             user_version: f64::INFINITY,
+            noted: None,
         }
     }
 
     /// `set seed #` under `version` (`c(version)`): seeds the generator in use.
     pub fn reseed(&mut self, seed: u64, version: f64) {
+        if let Some(noted) = &mut self.noted {
+            noted.broken = true;
+        }
         if self.uses_kiss32() {
             self.kiss = Kiss32::new(seed, version);
         } else {
@@ -406,8 +479,49 @@ impl StataRng {
         Some(state)
     }
 
+    /// Notes every draw from now on, for [`Self::repeat_draws`].
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+    pub(crate) fn note_draws(&mut self) {
+        self.noted = Some(Box::default());
+    }
+
+    /// The draws since [`Self::note_draws`]; `None` if they do not lead from the state of then to
+    /// this one.
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+    pub(crate) fn take_noted_draws(&mut self) -> Option<Draws> {
+        let noted = self.noted.take().filter(|noted| !noted.broken);
+        noted.map(|noted| *noted)
+    }
+
+    /// Go on as after these draws. As fast as possible: nobody gets the numbers.
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+    pub(crate) fn repeat_draws(&mut self, draws: &Draws) {
+        let slow = self.uses_kiss32() || self.unsupported().is_some();
+        for &(draw, count) in &draws.runs {
+            match draw {
+                Draw::Uniform | Draw::Raw if !slow => self.mt.skip(count),
+                Draw::Normal if !slow => (0..count).for_each(|_| self.skip_normal()),
+                Draw::Uniform => (0..count).for_each(|_| _ = self.draw_uniform()),
+                Draw::Raw => (0..count).for_each(|_| _ = self.draw_raw()),
+                Draw::Normal => (0..count).for_each(|_| _ = self.draw_normal()),
+            }
+        }
+    }
+
+    #[inline]
+    fn note(&mut self, draw: Draw) {
+        if let Some(noted) = &mut self.noted {
+            noted.note(draw);
+        }
+    }
+
     /// `runiform()` (NaN from an [`UnsupportedRng`]).
     pub fn uniform(&mut self) -> f64 {
+        self.note(Draw::Uniform);
+        self.draw_uniform()
+    }
+
+    fn draw_uniform(&mut self) -> f64 {
         if self.unsupported().is_some() {
             f64::NAN
         } else if self.uses_kiss32() {
@@ -420,6 +534,11 @@ impl StataRng {
     /// Next raw 64-bit integer (`None` from an [`UnsupportedRng`]); `runiformint()` reads its top
     /// bits.
     pub fn raw_u64(&mut self) -> Option<u64> {
+        self.note(Draw::Raw);
+        self.draw_raw()
+    }
+
+    fn draw_raw(&mut self) -> Option<u64> {
         if self.unsupported().is_some() {
             None
         } else if self.uses_kiss32() {
@@ -431,6 +550,11 @@ impl StataRng {
 
     /// `rnormal()` (standard normal; NaN from an [`UnsupportedRng`]).
     pub fn normal(&mut self) -> f64 {
+        self.note(Draw::Normal);
+        self.draw_normal()
+    }
+
+    fn draw_normal(&mut self) -> f64 {
         if self.unsupported().is_some() {
             return f64::NAN;
         }
@@ -440,16 +564,34 @@ impl StataRng {
             let sign = self.mt.next_u64();
             (sign >> 63 == 1, (self.mt.next_u64() >> 58) as usize)
         };
-        let f = self.uniform();
+        let f = self.draw_uniform();
         let [p, y, z, d] = STATA_NORMAL_TABLE[entry].map(f64::from_bits);
         let x = if f >= p {
             y + f * z
         } else if entry <= RECT_ENTRIES {
             cell_left(entry) + f * d
-        } else if entry == TAIL_ENTRY {
+        } else {
+            self.draw_outside_rectangles(entry)
+        };
+        if negative { -x } else { x }
+    }
+
+    /// Goes on as [`Self::draw_normal`] of `mt64`.
+    fn skip_normal(&mut self) {
+        self.mt.skip(1);
+        let entry = (self.mt.next_u64() >> 58) as usize;
+        let f = real3(self.mt.next_u64());
+        if entry > RECT_ENTRIES && f < f64::from_bits(STATA_NORMAL_TABLE[entry][0]) {
+            self.draw_outside_rectangles(entry);
+        }
+    }
+
+    /// The rejection rules of the tail and of the wedges.
+    fn draw_outside_rectangles(&mut self, entry: usize) -> f64 {
+        if entry == TAIL_ENTRY {
             loop {
-                let u = self.uniform();
-                let v = self.uniform();
+                let u = self.draw_uniform();
+                let v = self.draw_uniform();
                 let x = (TAIL_START * TAIL_START - 2.0 * v.ln()).sqrt();
                 if u * x < TAIL_START {
                     break x;
@@ -461,8 +603,8 @@ impl StataRng {
             let b = a + CELL;
             let e = wedge_scales()[wedge];
             loop {
-                let mut u = self.uniform();
-                let mut v = self.uniform();
+                let mut u = self.draw_uniform();
+                let mut v = self.draw_uniform();
                 if u > v {
                     std::mem::swap(&mut u, &mut v);
                 }
@@ -471,8 +613,7 @@ impl StataRng {
                     break x;
                 }
             }
-        };
-        if negative { -x } else { x }
+        }
     }
 }
 
@@ -858,6 +999,45 @@ mod tests {
         assert!(rng.with_state_code(good).is_none());
         rng.set_user_version(3.0);
         assert!(rng.uniform().is_nan());
+    }
+
+    #[test]
+    fn repeating_the_draws_ends_where_drawing_did() {
+        let old = |version| {
+            let mut rng = StataRng::new(1);
+            rng.set_user_version(version);
+            rng.reseed(77, version);
+            rng
+        };
+        for start in [StataRng::default(), StataRng::new(7), old(13.0), old(10.0)] {
+            for before in [0, 1, 311, 312, 313] {
+                for (uniforms, normals, raws) in
+                    [(0, 0, 0), (1, 0, 0), (312, 1, 1), (9, 40_000, 700)]
+                {
+                    let mut drawn = start.clone();
+                    (0..before).for_each(|_| _ = drawn.uniform());
+                    let mut repeated = drawn.clone();
+                    drawn.note_draws();
+                    (0..uniforms).for_each(|_| _ = drawn.uniform());
+                    (0..normals).for_each(|_| _ = drawn.normal());
+                    (0..raws).for_each(|_| _ = drawn.raw_u64());
+                    (0..normals.min(20)).for_each(|_| _ = (drawn.uniform(), drawn.normal()));
+                    let draws = drawn.take_noted_draws().unwrap();
+                    repeated.repeat_draws(&draws);
+                    assert!(repeated == drawn, "{before} {uniforms} {normals} {raws}");
+                    assert_eq!(repeated.normal().to_bits(), drawn.normal().to_bits());
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn draws_are_not_repeated_after_a_new_seed() {
+        let mut rng = StataRng::new(7);
+        rng.note_draws();
+        rng.uniform();
+        rng.reseed(7, 17.0);
+        assert!(rng.take_noted_draws().is_none());
     }
 
     fn parse_hex(s: &str) -> f64 {

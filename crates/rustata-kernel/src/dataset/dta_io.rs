@@ -1,6 +1,6 @@
 use std::collections::{BTreeMap, HashSet};
 use std::fs;
-use std::io::{Cursor, Read, Seek, SeekFrom};
+use std::io::{Cursor, Read, Seek, SeekFrom, Write};
 use std::ops::Range;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -1083,8 +1083,13 @@ pub(crate) fn write_dta_v118_to_writer<W: std::io::Write + Seek>(
     dta_stream::write_dta_v118_to_writer(dataset, writer, path, threads)
 }
 
-/// [`write_dta_checked`] in format `release` (`saveold`'s 114/115/117) instead of 118, using
-/// streaming multi-threaded I/O for V118.
+/// [`write_dta_checked`] in format `release` (`saveold`'s 114/115/117) instead of 118, streaming
+/// the observations, with several threads for V118.
+///
+/// A confined session ([`crate::session::WorkspaceRootPolicy`]) passes the canonical authorised
+/// path, so the parent is the canonical authorised directory: the temporary file is created
+/// strictly inside it (`O_EXCL`, never through a symbolic link) and renamed (or hard-linked)
+/// over the target without walking a `..` or a symbolic link.
 pub(crate) fn write_dta_release_with_threads(
     dataset: &StataDataset,
     path: &Path,
@@ -1092,39 +1097,9 @@ pub(crate) fn write_dta_release_with_threads(
     release: Release,
     threads: usize,
 ) -> Result<(), SessionError> {
-    if release == Release::V118 {
-        return write_dta_v118_streaming_atomic(dataset, path, replace, threads);
-    }
-    let bytes = encode_dta_release_legacy(dataset, path, release)?;
-    write_file_atomically(path, &bytes, replace)?;
-    Ok(())
-}
-
-/// [`encode_dta`] in format `release`.
-pub(crate) fn encode_dta_release_with_threads(
-    dataset: &StataDataset,
-    path: &Path,
-    release: Release,
-    threads: usize,
-) -> Result<Vec<u8>, SessionError> {
-    if release == Release::V118 {
-        let mut cursor = Cursor::new(Vec::<u8>::new());
-        dta_stream::write_dta_v118_to_writer(dataset, &mut cursor, path, threads)?;
-        return Ok(cursor.into_inner());
-    }
-    encode_dta_release_legacy(dataset, path, release)
-}
-
-/// Stream a V118 `.dta` directly into a sibling `O_CREAT | O_EXCL` temp file and commit atomically
-/// (fast-failing `r(602)` when `!replace && path.exists()`, and still committing via atomic
-/// `hard_link` so concurrent races cannot clobber).
-fn write_dta_v118_streaming_atomic(
-    dataset: &StataDataset,
-    path: &Path,
-    replace: bool,
-    threads: usize,
-) -> Result<(), SessionError> {
-    if !replace && path.exists() {
+    let file = DtaFile::new(dataset, path, release, threads)?;
+    // The older releases find out when the file takes its name.
+    if release == Release::V118 && !replace && path.exists() {
         return Err(SessionError::runtime(
             602,
             format!("file {} already exists", path.display()),
@@ -1135,7 +1110,9 @@ fn write_dta_v118_streaming_atomic(
         .parent()
         .filter(|p| !p.as_os_str().is_empty())
         .unwrap_or_else(|| Path::new("."));
-    fs::create_dir_all(parent).map_err(|e| SessionError::IoError {
+    let made =
+        crate::outside::may_change_file(path).and_then(|()| crate::outside::create_folders(parent));
+    made.map_err(|e| SessionError::IoError {
         message: format!("failed to create directory {}: {e}", parent.display()),
         rc: 603,
     })?;
@@ -1150,7 +1127,7 @@ fn write_dta_v118_streaming_atomic(
         std::process::id()
     ));
 
-    let file = fs::OpenOptions::new()
+    let target = fs::OpenOptions::new()
         .write(true)
         .create_new(true)
         .open(&tmp_path)
@@ -1162,16 +1139,13 @@ fn write_dta_v118_streaming_atomic(
     // Without a file to replace there is nothing the `rename` waits for.
     #[cfg(target_os = "linux")]
     let written = if replace && path.exists() {
-        std::thread::scope(|scope| {
-            let writer = WriteBehind::new(&file, scope);
-            dta_stream::write_dta_v118_to_writer(dataset, writer, path, threads)
-        })
+        std::thread::scope(|scope| file.write_to(WriteBehind::new(&target, scope), path))
     } else {
-        dta_stream::write_dta_v118_to_writer(dataset, &file, path, threads)
+        file.write_to(&target, path)
     };
     #[cfg(not(target_os = "linux"))]
-    let written = dta_stream::write_dta_v118_to_writer(dataset, &file, path, threads);
-    drop(file);
+    let written = file.write_to(&target, path);
+    drop(target);
     if let Err(err) = written {
         let _ = fs::remove_file(&tmp_path);
         return Err(err);
@@ -1180,15 +1154,81 @@ fn write_dta_v118_streaming_atomic(
     commit_temp_file_atomically(&tmp_path, path, replace)
 }
 
+/// [`encode_dta`] in format `release`.
+pub(crate) fn encode_dta_release_with_threads(
+    dataset: &StataDataset,
+    path: &Path,
+    release: Release,
+    threads: usize,
+) -> Result<Vec<u8>, SessionError> {
+    let file = DtaFile::new(dataset, path, release, threads)?;
+    let size = match &file {
+        DtaFile::Current { .. } => 0,
+        DtaFile::Old(file) => file.size,
+    };
+    let mut cursor = Cursor::new(Vec::with_capacity(size));
+    file.write_to(&mut cursor, path)?;
+    Ok(cursor.into_inner())
+}
+
+/// A `.dta` file that is about to be written.
+enum DtaFile<'a> {
+    Current {
+        dataset: &'a StataDataset,
+        threads: usize,
+    },
+    Old(OldDtaFile<'a>),
+}
+
+/// A file of the releases 114, 115 and 117: `head`, the observations and `tail`.
+struct OldDtaFile<'a> {
+    head: Vec<u8>,
+    rows: dta_stream::RowEncoder<'a>,
+    n_obs: usize,
+    tail: Vec<u8>,
+    size: usize,
+}
+
+impl<'a> DtaFile<'a> {
+    fn new(
+        dataset: &'a StataDataset,
+        path: &Path,
+        release: Release,
+        threads: usize,
+    ) -> Result<Self, SessionError> {
+        Ok(if release == Release::V118 {
+            Self::Current { dataset, threads }
+        } else {
+            Self::Old(encode_dta_release_legacy(dataset, path, release)?)
+        })
+    }
+
+    fn write_to<W: Write + Seek>(&self, mut w: W, path: &Path) -> Result<(), SessionError> {
+        match self {
+            Self::Current { dataset, threads } => {
+                dta_stream::write_dta_v118_to_writer(dataset, w, path, *threads)?;
+                Ok(())
+            }
+            Self::Old(file) => (w.write_all(&file.head))
+                .and_then(|()| file.rows.write_rows(&mut w, file.n_obs))
+                .and_then(|()| w.write_all(&file.tail))
+                .map_err(|err| SessionError::IoError {
+                    message: format!("failed to write {}: {err}", path.display()),
+                    rc: 603,
+                }),
+        }
+    }
+}
+
 /// Pure-Rust binary `.dta` encoder for `saveold` releases 114 (`version(11)`) and 115
 /// (`version(12)`), matching live Stata 19.5: preserves exact in-memory bytes (UTF-8 or legacy
 /// raw bytes) verbatim across header label, variable labels, characteristics, `str#` data, and
 /// value labels with zero CP1252 mangling and zero `r(603)` failures on raw metadata bytes.
-fn encode_dta_binary_v114_v115(
-    dataset: &StataDataset,
+fn encode_dta_binary_v114_v115<'a>(
+    dataset: &'a StataDataset,
     path: &Path,
     version_byte: u8,
-) -> Result<Vec<u8>, SessionError> {
+) -> Result<OldDtaFile<'a>, SessionError> {
     let n_vars = dataset.n_vars();
     let n_obs = dataset.n_obs();
     let nvar_i16 = i16::try_from(n_vars).map_err(|_| SessionError::IoError {
@@ -1261,7 +1301,7 @@ fn encode_dta_binary_v114_v115(
             message: format!("{}: data size overflow", path.display()),
             rc: 603,
         })?;
-    let mut out = Vec::with_capacity(109 + n_vars * 200 + data_bytes);
+    let mut out = Vec::with_capacity(109 + n_vars * 200);
 
     // 1. Header (109 bytes)
     out.push(version_byte);
@@ -1330,43 +1370,8 @@ fn encode_dta_binary_v114_v115(
     out.extend_from_slice(&0i32.to_le_bytes());
 
     // 4. Data records (exact LE numerics + exact raw str# bytes)
-    for row_idx in 0..n_obs {
-        for var in dataset.variables() {
-            match var.data() {
-                ColumnData::Byte(col) => {
-                    out.push(col[row_idx].raw() as u8);
-                }
-                ColumnData::Int(col) => {
-                    out.extend_from_slice(&col[row_idx].raw().to_le_bytes());
-                }
-                ColumnData::Long(col) => {
-                    out.extend_from_slice(&col[row_idx].raw().to_le_bytes());
-                }
-                ColumnData::Float(col) => {
-                    let mut bits = col[row_idx].to_bits();
-                    if bits == 0x8000_0000 {
-                        bits = 0;
-                    }
-                    out.extend_from_slice(&bits.to_le_bytes());
-                }
-                ColumnData::Double(col) => {
-                    let mut bits = col[row_idx].to_bits();
-                    if bits == 0x8000_0000_0000_0000 {
-                        bits = 0;
-                    }
-                    out.extend_from_slice(&bits.to_le_bytes());
-                }
-                ColumnData::Str(col) => {
-                    let w = usize::from(col.width());
-                    let raw = col.bytes_at(row_idx);
-                    let take = raw.len().min(w);
-                    out.extend_from_slice(&raw[..take]);
-                    out.resize(out.len() + (w - take), 0);
-                }
-                ColumnData::StrL(_) => unreachable!("strL rejected above"),
-            }
-        }
-    }
+    let rows = dta_stream::RowEncoder::new(dataset);
+    let head = std::mem::take(&mut out);
 
     // 5. Value label tables (raw bytes verbatim)
     for (name, entries) in dataset.value_labels() {
@@ -1416,7 +1421,13 @@ fn encode_dta_binary_v114_v115(
         out.extend_from_slice(&text_area);
     }
 
-    Ok(out)
+    Ok(OldDtaFile {
+        size: head.len() + data_bytes + out.len(),
+        head,
+        rows,
+        n_obs,
+        tail: out,
+    })
 }
 
 /// Pure-Rust XML `.dta` release 117 (`saveold` / `saveold, version(13)`) encoder matching
@@ -1427,7 +1438,10 @@ fn encode_dta_binary_v114_v115(
 ///   and all dataset/variable characteristics verbatim without truncating the final byte.
 /// - Supports `strL` text (`0x82`, NUL-terminated) and binary (`0x81`) GSO records with 4-byte
 ///   `(u32 v, u32 o)` references and `<map>` offsets matching Stata 13 format 117.
-fn encode_dta_xml_v117(dataset: &StataDataset, path: &Path) -> Result<Vec<u8>, SessionError> {
+fn encode_dta_xml_v117<'a>(
+    dataset: &'a StataDataset,
+    path: &Path,
+) -> Result<OldDtaFile<'a>, SessionError> {
     let n_vars = dataset.n_vars();
     let n_obs = dataset.n_obs();
     let k_u16 = u16::try_from(n_vars).map_err(|_| SessionError::IoError {
@@ -1491,7 +1505,7 @@ fn encode_dta_xml_v117(dataset: &StataDataset, path: &Path) -> Result<Vec<u8>, S
             message: format!("{}: data size overflow", path.display()),
             rc: 603,
         })?;
-    let mut out = Vec::with_capacity(512 + n_vars * 210 + data_bytes);
+    let mut out = Vec::with_capacity(512 + n_vars * 210);
     let mut slots = [0u64; 14];
 
     // Slot 0: `<stata_dta><header>...</header>`
@@ -1607,96 +1621,40 @@ fn encode_dta_xml_v117(dataset: &StataDataset, path: &Path) -> Result<Vec<u8>, S
     // Slot 9: `<data>` (LE numerics + raw str# bytes + 8-byte `(u32 v, u32 o)` strL refs)
     slots[9] = out.len() as u64;
     out.extend_from_slice(b"<data>");
-    let mut strl_dedup: std::collections::HashMap<(u8, Vec<u8>), (u32, u32)> =
-        std::collections::HashMap::new();
-    let mut strl_records: Vec<(u32, u32, u8, Vec<u8>)> = Vec::new();
-    for row_idx in 0..n_obs {
-        for (col_idx, var) in dataset.variables().iter().enumerate() {
-            match var.data() {
-                ColumnData::Byte(col) => {
-                    out.push(col[row_idx].raw() as u8);
-                }
-                ColumnData::Int(col) => {
-                    out.extend_from_slice(&col[row_idx].raw().to_le_bytes());
-                }
-                ColumnData::Long(col) => {
-                    out.extend_from_slice(&col[row_idx].raw().to_le_bytes());
-                }
-                ColumnData::Float(col) => {
-                    let mut bits = col[row_idx].to_bits();
-                    if bits == 0x8000_0000 {
-                        bits = 0;
-                    }
-                    out.extend_from_slice(&bits.to_le_bytes());
-                }
-                ColumnData::Double(col) => {
-                    let mut bits = col[row_idx].to_bits();
-                    if bits == 0x8000_0000_0000_0000 {
-                        bits = 0;
-                    }
-                    out.extend_from_slice(&bits.to_le_bytes());
-                }
-                ColumnData::Str(col) => {
-                    let w = usize::from(col.width());
-                    let raw = col.bytes_at(row_idx);
-                    let take = raw.len().min(w);
-                    out.extend_from_slice(&raw[..take]);
-                    out.resize(out.len() + (w - take), 0);
-                }
-                ColumnData::StrL(col) => {
-                    let (t, payload): (u8, Vec<u8>) = match &col[row_idx] {
-                        StrLValue::Text(s) if s.is_empty() => {
-                            out.extend_from_slice(&[0u8; 8]);
-                            continue;
-                        }
-                        StrLValue::Binary(b) if b.is_empty() => {
-                            out.extend_from_slice(&[0u8; 8]);
-                            continue;
-                        }
-                        StrLValue::Text(s) => {
-                            let mut p = Vec::with_capacity(s.len() + 1);
-                            p.extend_from_slice(s.as_bytes());
-                            p.push(0);
-                            (0x82, p)
-                        }
-                        StrLValue::Binary(b) => (0x81, b.clone()),
-                    };
-                    let key = (t, payload);
-                    let (v, o) = if let Some(&vo) = strl_dedup.get(&key) {
-                        vo
-                    } else {
-                        let vo = ((col_idx + 1) as u32, (row_idx + 1) as u32);
-                        strl_records.push((vo.0, vo.1, key.0, key.1.clone()));
-                        strl_dedup.insert(key, vo);
-                        vo
-                    };
-                    out.extend_from_slice(&v.to_le_bytes());
-                    out.extend_from_slice(&o.to_le_bytes());
-                }
-            }
-        }
-    }
+    let encode_ref = |v: u32, o: u64| (u64::from(v) | o << 32).to_le_bytes();
+    let (strl_refs, strl_records) =
+        dta_stream::plan_long_texts(dataset, encode_ref, |_, _, _| Ok(()))?;
+    let mut rows = dta_stream::RowEncoder::new(dataset);
+    rows.strl_refs = strl_refs;
+    let mut head = std::mem::take(&mut out);
+    let rows_end = head.len() + data_bytes;
     out.extend_from_slice(b"</data>");
 
     // Slot 10: `<strls>` (`GSO` + u32 v + u32 o + u8 t + u32 len + payload)
-    slots[10] = out.len() as u64;
+    slots[10] = (rows_end + out.len()) as u64;
     out.extend_from_slice(b"<strls>");
-    for (v, o, t, payload) in strl_records {
-        let len_u32 = u32::try_from(payload.len()).map_err(|_| SessionError::IoError {
+    for (v, o, value) in strl_records {
+        let (t, payload, end): (u8, &[u8], &[u8]) = match value {
+            StrLValue::Text(text) => (0x82, text.as_bytes(), &[0]),
+            StrLValue::Binary(bytes) => (0x81, bytes, &[]),
+        };
+        let len = payload.len() + end.len();
+        let len_u32 = u32::try_from(len).map_err(|_| SessionError::IoError {
             message: format!("{}: V117 strL payload exceeds 4 GiB", path.display()),
             rc: 603,
         })?;
         out.extend_from_slice(b"GSO");
         out.extend_from_slice(&v.to_le_bytes());
-        out.extend_from_slice(&o.to_le_bytes());
+        out.extend_from_slice(&(o as u32).to_le_bytes());
         out.push(t);
         out.extend_from_slice(&len_u32.to_le_bytes());
-        out.extend_from_slice(&payload);
+        out.extend_from_slice(payload);
+        out.extend_from_slice(end);
     }
     out.extend_from_slice(b"</strls>");
 
     // Slot 11: `<value_labels>` (raw bytes verbatim, 33-byte name + 3-byte pad)
-    slots[11] = out.len() as u64;
+    slots[11] = (rows_end + out.len()) as u64;
     out.extend_from_slice(b"<value_labels>");
     for (name, entries) in dataset.value_labels() {
         let mut offsets: Vec<i32> = Vec::with_capacity(entries.len());
@@ -1749,23 +1707,29 @@ fn encode_dta_xml_v117(dataset: &StataDataset, path: &Path) -> Result<Vec<u8>, S
     out.extend_from_slice(b"</value_labels>");
 
     // Slot 12: `</stata_dta>`, Slot 13: EOF
-    slots[12] = out.len() as u64;
+    slots[12] = (rows_end + out.len()) as u64;
     out.extend_from_slice(b"</stata_dta>");
-    slots[13] = out.len() as u64;
+    slots[13] = (rows_end + out.len()) as u64;
 
     for (idx, &pos) in slots.iter().enumerate() {
         let off = map_body_start + idx * 8;
-        out[off..off + 8].copy_from_slice(&pos.to_le_bytes());
+        head[off..off + 8].copy_from_slice(&pos.to_le_bytes());
     }
-    Ok(out)
+    Ok(OldDtaFile {
+        size: rows_end + out.len(),
+        head,
+        rows,
+        n_obs,
+        tail: out,
+    })
 }
 
 /// Encode `dataset` in legacy `saveold` release (114, 115, or 117).
-fn encode_dta_release_legacy(
-    dataset: &StataDataset,
+fn encode_dta_release_legacy<'a>(
+    dataset: &'a StataDataset,
     path: &Path,
     release: Release,
-) -> Result<Vec<u8>, SessionError> {
+) -> Result<OldDtaFile<'a>, SessionError> {
     // Validate every column upfront before creating or modifying any file.
     for var in dataset.variables() {
         if var.len() != dataset.n_obs() {
@@ -1806,7 +1770,7 @@ fn encode_dta_release_legacy(
 /// temporary name (including a planted symbolic link) is never followed or overwritten. A file
 /// this call created is removed again when writing it fails.
 pub(crate) fn write_new_file(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
-    use std::io::Write as _;
+    crate::outside::may_change_file(path)?;
     let mut file = fs::OpenOptions::new()
         .write(true)
         .create_new(true)
@@ -1819,48 +1783,14 @@ pub(crate) fn write_new_file(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     Ok(())
 }
 
-/// Commit `bytes` to `path` through a sibling temporary file in `path`'s parent directory.
-///
-/// A confined session ([`crate::session::WorkspaceRootPolicy`]) passes the canonical authorised
-/// path, so the parent is the canonical authorised directory: the temporary file is created
-/// strictly inside it (`O_EXCL`, never through a symbolic link) and renamed (or hard-linked)
-/// over the target without walking a `..` or a symbolic link.
-fn write_file_atomically(path: &Path, bytes: &[u8], replace: bool) -> Result<(), SessionError> {
-    let parent = path
-        .parent()
-        .filter(|p| !p.as_os_str().is_empty())
-        .unwrap_or_else(|| Path::new("."));
-    fs::create_dir_all(parent).map_err(|e| SessionError::IoError {
-        message: format!("failed to create directory {}: {e}", parent.display()),
-        rc: 603,
-    })?;
-
-    let seq = TEMP_FILE_COUNTER.fetch_add(1, Ordering::Relaxed);
-    let file_name = path
-        .file_name()
-        .and_then(|s| s.to_str())
-        .unwrap_or("dataset");
-    let tmp_path: PathBuf = parent.join(format!(
-        ".{file_name}.rustata-tmp-{}-{seq}",
-        std::process::id()
-    ));
-
-    if let Err(err) = write_new_file(&tmp_path, bytes) {
-        return Err(SessionError::IoError {
-            message: format!("failed to write {}: {err}", path.display()),
-            rc: 603,
-        });
-    }
-
-    commit_temp_file_atomically(&tmp_path, path, replace)
-}
-
 fn commit_temp_file_atomically(
     tmp_path: &Path,
     path: &Path,
     replace: bool,
 ) -> Result<(), SessionError> {
-    let commit_res = if replace {
+    let commit_res = if let Err(err) = crate::outside::may_change_file(path) {
+        Err(err)
+    } else if replace {
         fs::rename(tmp_path, path)
     } else {
         // `hard_link` fails atomically with `AlreadyExists` if `path` exists (no race window).

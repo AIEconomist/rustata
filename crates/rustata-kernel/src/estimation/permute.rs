@@ -16,7 +16,7 @@ use super::result::{is_level_option, parse_level_option};
 use super::rolling::save_rolling_dataset;
 use super::sample::{WeightKind, split_weight_clause};
 use super::simulate::{
-    Run, add_result, check_file, list_stats, read_list, read_saving, shown_command, squeeze,
+    Repeat, add_result, check_file, list_stats, read_list, read_saving, shown_command, squeeze,
     typed_command, unquoted_list, values,
 };
 use crate::byte_text::truncate_label_bytes;
@@ -32,6 +32,7 @@ use crate::runtime::ado_spine::confidence_level;
 use crate::runtime::control_flow::{expand_numlist_capped, visit_outside_quotes};
 use crate::runtime::expr::eval_scalar_expr;
 use crate::runtime::expr_ext::{eval_inv_f_tail_pub, format_display};
+use crate::runtime::repetitions::{Prepare, repeat, watched_run};
 use crate::session::{
     MatrixCell, SessionError, StataMatrix, StataMissing, StataScalar, StataSession,
     format_macro_number,
@@ -538,6 +539,16 @@ impl Shuffle {
         Ok((shuffle, groups.len()))
     }
 
+    /// The variables whose values [`Self::next`] reads.
+    fn reads(&self) -> Vec<String> {
+        let mut names = vec![self.var.clone()];
+        names.extend(self.group.clone());
+        if let Rule::First(name, _) | Rule::Sort(name) = &self.rule {
+            names.push(name.clone());
+        }
+        names
+    }
+
     fn next(&self, session: &mut StataSession) -> Result<(), SessionError> {
         let now = column(session, &self.var)?;
         let rows = session.dataset().n_obs();
@@ -646,14 +657,14 @@ fn is_expression(stat: &Stat) -> bool {
 fn runs(
     session: &mut StataSession,
     call: &Call,
-    run: &mut Run<'_>,
+    run: &Repeat<'_>,
     keep: &mut Option<StataDataset>,
 ) -> Result<Results, SessionError> {
     let o = &call.options;
-    let output = session.output_enabled();
     let noisily = o.has("noisily") || o.has("trace");
-    let mut execute = |session: &mut StataSession, command: &str| {
+    let execute = |session: &mut StataSession, command: &str| {
         session.check_cancelled()?;
+        let output = session.output_enabled();
         session.set_output_enabled(output && noisily);
         let result = run(session, command);
         session.set_output_enabled(output);
@@ -725,20 +736,40 @@ fn runs(
     }
     let (shuffle, strata) = Shuffle::new(session, call)?;
 
-    let mut found: Vec<Vec<f64>> = vec![Vec::new(); stats.len()];
-    let mut marks = String::new();
-    for i in 1..=o.reps {
-        shuffle.next(session)?;
+    // The values as bits, which are the same for the same missing ones.
+    let again = |session: &mut StataSession| {
         let good = match execute(session, &call.again) {
             Err(error) if error.is_interrupted() => return Err(error),
             result => result.is_ok() && !rejected(session).unwrap_or(true),
         };
-        let good = good && leaves_out_the_same(session, &left);
-        let mut now = vec![f64::NAN; stats.len()];
-        if good {
-            let new = values(session, &stats).into_iter();
-            now = new.map(|value| value.map_or(f64::NAN, stored)).collect();
+        if !good || !leaves_out_the_same(session, &left) {
+            return Ok(vec![f64::NAN.to_bits(); stats.len()]);
         }
+        let new = values(session, &stats).into_iter();
+        let new = new.map(|value| value.map_or(f64::NAN, stored).to_bits());
+        Ok(new.collect())
+    };
+    let change = |session: &mut StataSession| shuffle.next(session);
+    let shuffled = Prepare {
+        change: &change,
+        reads: &shuffle.reads(),
+    };
+    shuffle.next(session)?;
+    let (first, first_run) = watched_run(session, again);
+    let first_run = first_run.filter(|_| !noisily);
+    let mut calls: Vec<Vec<u64>> = vec![first?];
+    calls.extend(repeat(
+        session,
+        first_run,
+        o.reps - 1,
+        Some(shuffled),
+        again,
+    )?);
+
+    let mut found: Vec<Vec<f64>> = vec![Vec::new(); stats.len()];
+    let mut marks = String::new();
+    for (i, now) in (1..).zip(calls) {
+        let now: Vec<f64> = now.into_iter().map(f64::from_bits).collect();
         if o.dots > 0 && i % o.dots == 0 {
             match i / o.dots % 10 {
                 0 => marks += &with_commas(i),
@@ -801,7 +832,7 @@ fn proportion(count: usize, n: usize, level: f64, wald: bool) -> [f64; 5] {
 pub fn exec_permute(
     session: &mut StataSession,
     rest: &str,
-    run: &mut Run<'_>,
+    run: &Repeat<'_>,
 ) -> Result<(), SessionError> {
     let old = session.version_num() < 17.0;
     let call = read_call(session, rest, old);

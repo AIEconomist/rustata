@@ -8,6 +8,7 @@ pub mod expr_ext;
 pub mod macros;
 pub(crate) mod mata_runtime;
 pub(crate) mod regex_syntax;
+pub(crate) mod repetitions;
 pub mod rng;
 pub(crate) mod serset;
 pub mod source;
@@ -125,6 +126,7 @@ fn execute_lines(
         loop_depth: 0,
     };
     let _running = control_flow::RunningLines::set(depth, &stream);
+    let _absent = ado_loader::absent::Run::begin();
     let mut executed_commands = 0usize;
     let mut exited_early = false;
 
@@ -292,10 +294,7 @@ pub(crate) fn execute_expanded(
         let body = rewritten.as_deref().unwrap_or(body);
         dispatch_with_by_prefix(session, ctx, line_number, body)
     })?;
-    if session.e_returns().get_macro("cmd") == Some("xtreg")
-        && session.e_returns().get_macro("model") == Some("re")
-        && session.e_returns().get_scalar("rmse").is_none()
-    {
+    if session.lacks_xtreg_re_rmse() {
         crate::estimation::postest::cache_xtreg_re_rmse_if_missing(session);
     }
     Ok(flow)
@@ -1686,6 +1685,20 @@ fn dispatch_command(
     line_number: usize,
     body: &str,
 ) -> Result<Flow, SessionError> {
+    if session.is_watched() {
+        return repetitions::watched_command(session, body, |session| {
+            run_command(session, ctx, line_number, body)
+        });
+    }
+    run_command(session, ctx, line_number, body)
+}
+
+fn run_command(
+    session: &mut StataSession,
+    ctx: ExecCtx<'_>,
+    line_number: usize,
+    body: &str,
+) -> Result<Flow, SessionError> {
     let (cmd_word, rest) = split_command_word(body);
     let mut lower_buf = [0u8; 32];
     let lower_owned;
@@ -2533,12 +2546,12 @@ fn dispatch_command(
             })?
         }
         "simulate" | "simul" if session.program("simulate").is_none() => {
-            crate::estimation::simulate::exec_simulate(session, rest, &mut |session, cmd| {
+            crate::estimation::simulate::exec_simulate(session, rest, &|session, cmd| {
                 execute_expanded(session, ctx, line_number, cmd).map(|_| ())
             })?
         }
         "permute" if session.program("permute").is_none() => {
-            crate::estimation::permute::exec_permute(session, rest, &mut |session, cmd| {
+            crate::estimation::permute::exec_permute(session, rest, &|session, cmd| {
                 execute_expanded(session, ctx, line_number, cmd).map(|_| ())
             })?
         }
@@ -3884,15 +3897,18 @@ const BUILTIN_COMMANDS: &str = "\
     unabcmd unopvar*list update varabbrev vers*ion view wh*ich whil*e winexec xmlsav*e xmluse \
     xsh*ell";
 
+/// The names of `commands` and all their short forms, written like [`BUILTIN_COMMANDS`].
+fn all_spellings(commands: &str) -> HashSet<String> {
+    let words = commands.split(' ').flat_map(|command| {
+        let (shortest, tail) = command.split_once('*').unwrap_or((command, ""));
+        (0..=tail.len()).map(move |end| format!("{shortest}{}", &tail[..end]))
+    });
+    words.collect()
+}
+
 /// Whether `word` runs a command built into Stata ([`BUILTIN_COMMANDS`]).
 fn is_builtin_command(word: &str) -> bool {
-    static WORDS: LazyLock<HashSet<String>> = LazyLock::new(|| {
-        let words = BUILTIN_COMMANDS.split(' ').flat_map(|command| {
-            let (shortest, tail) = command.split_once('*').unwrap_or((command, ""));
-            (0..=tail.len()).map(move |end| format!("{shortest}{}", &tail[..end]))
-        });
-        words.collect()
-    });
+    static WORDS: LazyLock<HashSet<String>> = LazyLock::new(|| all_spellings(BUILTIN_COMMANDS));
     WORDS.contains(word)
 }
 
@@ -4198,7 +4214,7 @@ fn exec_user_program(
         None
     };
     session.push_program_class(program.class);
-    ado_spine::enter_program(session);
+    session.with_unnoted_spine(ado_spine::enter_program);
     // Black-box Stata 19.5: a `version` statement inside a program holds only until the program
     // returns (callees inherit it; `c(version)` is the caller's again afterwards).
     let caller_version = session.version().to_string();
@@ -4216,7 +4232,7 @@ fn exec_user_program(
     let run_result = control_flow::keep_else_state(session, |session| {
         execute_lines(session, &program.name, stream, None, depth + 1)
     });
-    ado_spine::exit_program(session);
+    session.with_unnoted_spine(ado_spine::exit_program);
     session.set_version(caller_version);
     session.set_user_version(caller_user_version);
     if let Some(saved) = sortpreserve {
@@ -6996,6 +7012,12 @@ fn read_bounded_stream<R: std::io::Read>(mut reader: R) -> (Vec<u8>, bool) {
 /// even when the OS subprocess exits non-zero (while policy denial or spawn failure errors).
 fn exec_shell(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     session.check_shell_allowed()?;
+    session
+        .fs_may_change()
+        .map_err(|err| SessionError::IoError {
+            message: err.to_string(),
+            rc: 603,
+        })?;
     session.check_cancelled()?;
     session.sync_logs();
     let cmd_str = rest.trim();
@@ -7446,6 +7468,12 @@ fn exec_file_write(session: &mut StataSession, rest: &str) -> Result<(), Session
         });
     }
     use std::io::Write as _;
+    if crate::outside::can_be_of_a_command(&path) {
+        // Its text is another one from now on.
+        session
+            .fs_may_change_file(&path)
+            .map_err(|err| SessionError::runtime(693, err.to_string()))?;
+    }
     // Write through the descriptor `file open` authorised and opened; the path is never
     // reopened, so swapping it (or a directory above it) cannot redirect the write.
     let out = session.file_handle_descriptor(handle).ok_or_else(|| {

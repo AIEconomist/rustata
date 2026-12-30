@@ -145,6 +145,17 @@ fn any_operand(exp: &mut Expr, matches: fn(&Expr) -> bool) -> bool {
             .any(|exp| any_operand(exp, matches))
 }
 
+/// Whether `exp` may be `c(noisily)`, which `quietly` and `noisily` in front of a line change: a plan
+/// computes its values before them.
+fn depends_on_prefix(exp: &Expr) -> bool {
+    match exp {
+        Expr::Call { name, args } if name == "c" => {
+            !matches!(args.as_slice(), [Expr::Ident(setting)] if setting != "noisily")
+        }
+        _ => false,
+    }
+}
+
 /// The paths of the operands of `exp` that equal `wanted`.
 fn find_operands(exp: &mut Expr, wanted: &Expr, at: &mut Vec<usize>, found: &mut Vec<Vec<usize>>) {
     if exp == wanted {
@@ -258,7 +269,9 @@ impl Template {
             return None;
         }
         let mut exp = parse_expr(&text).ok()?;
-        if any_operand(&mut exp, |exp| matches!(exp, Expr::Coef(_))) {
+        if any_operand(&mut exp, |exp| {
+            matches!(exp, Expr::Coef(_)) || depends_on_prefix(exp)
+        }) {
             return None;
         }
         let mut slots = Vec::new();

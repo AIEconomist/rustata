@@ -14,7 +14,6 @@ pub mod events;
 pub mod files;
 pub mod fixture;
 mod handlers;
-pub mod heap;
 pub mod inspect;
 pub mod rpc;
 mod worker;
@@ -22,6 +21,7 @@ mod worker;
 pub use card::{CardCoefficient, CardStat, EstimationCard, ExportFormat};
 pub use events::{Event, EventBatch, EventKind, EventRing};
 pub use rpc::{RpcError, RpcRequest, RpcResponse};
+pub use rustata_kernel::heap;
 pub use worker::{
     DirectProtocolSession, EventCallback, PendingResponse, ProtocolConfig, ProtocolSession,
 };

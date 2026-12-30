@@ -104,8 +104,9 @@ type CachedPoolSlot = Mutex<Option<(usize, Arc<rayon::ThreadPool>)>>;
 #[cfg(not(target_arch = "wasm32"))]
 static CACHED_POOL: OnceLock<CachedPoolSlot> = OnceLock::new();
 
+/// The pool of `threads` workers, which lasts until another size is asked for.
 #[cfg(not(target_arch = "wasm32"))]
-fn cached_pool(threads: usize) -> Option<Arc<rayon::ThreadPool>> {
+pub(crate) fn cached_pool(threads: usize) -> Option<Arc<rayon::ThreadPool>> {
     if threads <= 1 {
         return None;
     }
@@ -132,11 +133,28 @@ fn cached_pool(threads: usize) -> Option<Arc<rayon::ThreadPool>> {
     let pool = rayon::ThreadPoolBuilder::new()
         .num_threads(clamped)
         .thread_name(move |idx| format!("rustata-mp-{clamped}-{idx}"))
+        // They also run whole commands (`runtime::repetitions`), which need more than the usual 2 MB.
+        .stack_size(16 << 20)
+        .exit_handler(|_| crate::heap::release_heap_of_ending_thread())
         .build()
         .ok()
         .map(Arc::new)?;
     *guard = Some((clamped, Arc::clone(&pool)));
     Some(pool)
+}
+
+/// Runs `f` once on every thread of the cached pool, as soon as it has nothing else to do. Does not
+/// wait for them.
+#[cfg(all(target_os = "linux", target_env = "gnu"))]
+pub(crate) fn on_every_worker(f: fn()) {
+    if let Some(slot) = CACHED_POOL.get() {
+        let guard = slot
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if let Some((_, pool)) = guard.as_ref() {
+            pool.spawn_broadcast(move |_| f());
+        }
+    }
 }
 
 /// Drop any cached worker pool (called when resetting a session to `set processors 1`).
@@ -157,6 +175,10 @@ pub(crate) fn clear_cached_pool() {
 /// when `None` is returned rather than invoking Rayon parallel iterators on the global pool.
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) fn try_run_in_pool<R: Send>(threads: usize, f: impl FnOnce() -> R + Send) -> Option<R> {
+    // A thread of the pool that runs a whole command shares the work with the others.
+    if threads > 1 && rayon::current_thread_index().is_some() {
+        return Some(f());
+    }
     let pool = cached_pool(threads)?;
     Some(pool.install(f))
 }

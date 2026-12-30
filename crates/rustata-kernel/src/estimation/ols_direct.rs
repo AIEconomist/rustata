@@ -23,8 +23,9 @@ use crate::estimation::factor::{
 };
 use crate::estimation::gram::{self, RegressScreen, solve_ols_by_class};
 use crate::estimation::ml_common::{screen_class, sym_invsym_pivoted};
+use crate::estimation::product_factor::MIN_LISTED;
 use crate::estimation::result::{EstimationResult, PredictionLink, UNSCALED_INVERSE};
-use crate::estimation::row_groups::{Design, RowGroups};
+use crate::estimation::row_groups::{Design, FewPlaces, RowGroups};
 use crate::estimation::sample::{
     SampleRoleSpec, WeightKind, build_estimation_sample, extract_weight_clause,
 };
@@ -1746,12 +1747,10 @@ fn exec_regress_from_parts(
         //   [  S,         -S x_bar        ]
         //   [ -x_bar' S,  1/N + x_bar' S x_bar ]
         let mut s_xbar = vec![0.0f64; r_s];
-        for a in 0..r_s {
-            let mut acc = 0.0f64;
-            for b in 0..r_s {
-                acc += s_inv[(a, b)] * x_bar_kept[b];
+        for (b, mean) in x_bar_kept.iter().enumerate() {
+            for (sum, s) in s_xbar.iter_mut().zip(s_inv.col_as_slice(b)) {
+                *sum += s * mean;
             }
-            s_xbar[a] = acc;
         }
         let xbar_s_xbar: f64 = x_bar_kept
             .iter()
@@ -1761,9 +1760,7 @@ fn exec_regress_from_parts(
         let inv_n_eff = 1.0 / n_eff;
         let mut xtx_inv = Mat::<f64>::zeros(design_rank, design_rank);
         for a in 0..r_s {
-            for b in 0..r_s {
-                xtx_inv[(a, b)] = s_inv[(a, b)];
-            }
+            xtx_inv.col_as_slice_mut(a)[..r_s].copy_from_slice(s_inv.col_as_slice(a));
             xtx_inv[(a, r_s)] = -s_xbar[a];
             xtx_inv[(r_s, a)] = -s_xbar[a];
         }
@@ -2686,7 +2683,22 @@ fn exec_regress_from_parts(
     let slope_positions: Vec<usize> = (0..design_rank)
         .filter(|&j| Some(kept_full_indices[j]) != cons_full_idx)
         .collect();
+    let squares: Vec<f64> = match &influence_src {
+        // Around zero: `e(V)` has a row for the constant.
+        InfluenceSource::Centered {
+            kept_full_slopes,
+            x_bar_kept,
+            ..
+        } => (kept_full_slopes.iter().zip(x_bar_kept))
+            .map(|(slope, mean)| cached_slope_sq_norms[slope] + n_eff * mean * mean)
+            .chain([n_eff])
+            .collect(),
+        InfluenceSource::Uncentered => Vec::new(),
+    };
     let (v_rank, tested_rank) = match effective_vce {
+        RegressVce::Ols if variances_show_full_rank(&v_kept, &xtx_inv, &squares) => {
+            (design_rank, 0)
+        }
         RegressVce::Ols | RegressVce::Jackknife(_) => (covariance_rank(&v_kept), 0),
         _ => sandwich_ranks(&v_kept, &slope_positions),
     };
@@ -2771,27 +2783,26 @@ fn exec_regress_from_parts(
             // HC2 singleton): Stata reports missing F and reduced df_m.
             None
         } else {
-            compute_unit_invariant_wald_f(&b_kept, &v_kept, &slope_positions)
+            let of_few_rows = |&&j: &&usize| {
+                let column = expanded.full_columns[j].as_column();
+                column.is_some_and(|column| column.listed(0, 0).is_some())
+            };
+            let n_dummies = kept_full_indices.iter().filter(of_few_rows).count();
+            let solver = match n_dummies >= MIN_LISTED {
+                true => WaldSolver::Cholesky,
+                false => WaldSolver::FullPivots,
+            };
+            wald_f(&b_kept, &v_kept, &slope_positions, solver)
         };
         (tested_rank as f64, f)
     };
 
     // Embed `b_kept` and `v_kept` into full `k_total` arrays (with 0.0 on base/omitted/collinear cols).
     let mut b_full = vec![0.0f64; k_total];
-    let mut v_full = vec![0.0f64; k_total * k_total];
-    for (j, &full_j) in kept_full_indices.iter().enumerate() {
-        b_full[full_j] = b_kept[j];
-        for (l, &full_l) in kept_full_indices.iter().enumerate() {
-            v_full[full_j * k_total + full_l] = v_kept[(j, l)];
-        }
+    for (&full_j, &b) in kept_full_indices.iter().zip(&b_kept) {
+        b_full[full_j] = b;
     }
-    for i in 0..k_total {
-        for j in (i + 1)..k_total {
-            let avg = 0.5 * (v_full[i * k_total + j] + v_full[j * k_total + i]);
-            v_full[i * k_total + j] = avg;
-            v_full[j * k_total + i] = avg;
-        }
-    }
+    let v_full = embed_symmetric(&v_kept, 1.0, &kept_full_indices, k_total);
 
     // Assemble canonical Stata `e()` scalars and macros.
     let mut scalars = BTreeMap::new();
@@ -2930,20 +2941,10 @@ fn exec_regress_from_parts(
     //   for unweighted/`[fw]`, robust sandwich for `[pw]`) plus `e(b_jk)` (pseudovalue mean).
     let mut extra_matrices = BTreeMap::new();
     if let Some((jk_summary, v_mb_kept)) = jk_extra {
-        let mut v_mb_full = vec![0.0f64; k_total * k_total];
+        let v_mb_full = embed_symmetric(&v_mb_kept, 1.0, &kept_full_indices, k_total);
         let mut b_jk_full = vec![0.0f64; k_total];
-        for (j, &full_j) in kept_full_indices.iter().enumerate() {
-            b_jk_full[full_j] = jk_summary.b_jk[j];
-            for (l, &full_l) in kept_full_indices.iter().enumerate() {
-                v_mb_full[full_j * k_total + full_l] = v_mb_kept[(j, l)];
-            }
-        }
-        for i in 0..k_total {
-            for j in (i + 1)..k_total {
-                let avg = 0.5 * (v_mb_full[i * k_total + j] + v_mb_full[j * k_total + i]);
-                v_mb_full[i * k_total + j] = avg;
-                v_mb_full[j * k_total + i] = avg;
-            }
+        for (&full_j, &b) in kept_full_indices.iter().zip(&jk_summary.b_jk) {
+            b_jk_full[full_j] = b;
         }
         extra_matrices.insert(
             "V_modelbased".to_string(),
@@ -2975,19 +2976,7 @@ fn exec_regress_from_parts(
             }
             _ => 1.0,
         };
-        let mut v_mb_full = vec![0.0f64; k_total * k_total];
-        for (j, &full_j) in kept_full_indices.iter().enumerate() {
-            for (l, &full_l) in kept_full_indices.iter().enumerate() {
-                v_mb_full[full_j * k_total + full_l] = v_mb_scale * xtx_inv[(j, l)];
-            }
-        }
-        for i in 0..k_total {
-            for j in (i + 1)..k_total {
-                let avg = 0.5 * (v_mb_full[i * k_total + j] + v_mb_full[j * k_total + i]);
-                v_mb_full[i * k_total + j] = avg;
-                v_mb_full[j * k_total + i] = avg;
-            }
-        }
+        let v_mb_full = embed_symmetric(&xtx_inv, v_mb_scale, &kept_full_indices, k_total);
         extra_matrices.insert(
             match exact_ols {
                 true => UNSCALED_INVERSE.to_string(),
@@ -3243,10 +3232,10 @@ fn count_clusters(session: &StataSession, cvar: &str, kept_rows: &[usize]) -> us
 /// `e(rank)` from `e(V)`: what [`sym_invsym_pivoted`] finds. Black-box Stata 19.5: the limits are
 /// 1e-9 of a variance and 1e-19, so the coefficient of GDP in dollars does not count.
 fn covariance_rank(v: &Mat<f64>) -> usize {
-    if is_far_from_singular(v) {
-        return v.nrows();
-    }
     let n = v.nrows();
+    if eigenvalues_exceed(rounding_of_correlations(n), v) {
+        return n;
+    }
     let cells: Vec<f64> = (0..n * n).map(|at| v[(at / n, at % n)]).collect();
     if cells.iter().any(|v| !v.is_finite()) {
         return 0;
@@ -3254,13 +3243,61 @@ fn covariance_rank(v: &Mat<f64>) -> usize {
     sym_invsym_pivoted(&cells, n).1
 }
 
-/// A pivot of the sweep is at least the smallest eigenvalue of the correlations times its variance.
-/// If a millionth of their trace can be taken from their diagonal and they stay positive definite,
-/// all pivots and eigenvalues are far above the limits here, and those of any block of `v` too.
+/// Rounding in a Cholesky or a sweep of `n` columns is like a change of the correlations whose
+/// eigenvalues are below this, `n^2` times the machine precision.
+fn rounding_of_correlations(n: usize) -> f64 {
+    f64::max(1e-7, 20.0 * (n * n) as f64 * f64::EPSILON)
+}
+
+/// `scale * v` as rows of `n` terms, of which `v` has those `at` these places. Both halves get the
+/// mean of the two. With thousands of terms, going through it in tiles saves waiting for memory.
+fn embed_symmetric(v: &Mat<f64>, scale: f64, at: &[usize], n: usize) -> Vec<f64> {
+    const TILE: usize = 32;
+    let mut full = vec![0.0f64; n * n];
+    let tiles = |from: usize| (from..at.len()).step_by(TILE);
+    for (rows, cols) in tiles(0).flat_map(|rows| tiles(rows).map(move |cols| (rows, cols))) {
+        for c in cols..at.len().min(cols + TILE) {
+            for r in rows..(c + 1).min(rows + TILE) {
+                let (upper, lower) = (scale * v[(r, c)], scale * v[(c, r)]);
+                let mean = if r == c { upper } else { 0.5 * (upper + lower) };
+                full[at[r] * n + at[c]] = mean;
+                full[at[c] * n + at[r]] = mean;
+            }
+        }
+    }
+    full
+}
+
+/// Whether the variances alone show that `v`, a multiple of the `inverse` of `X'WX`, has full rank for
+/// [`covariance_rank`]. `squares` is the diagonal of `X'WX`.
+///
+/// The sweep leaves the least of a variance if it takes all others first: `v / (squares * inverse)`.
+/// The sum of `squares * inverse` is also at least the inverse of the smallest eigenvalue of the
+/// correlations, which has to be ten times their rounding.
+fn variances_show_full_rank(v: &Mat<f64>, inverse: &Mat<f64>, squares: &[f64]) -> bool {
+    let mut sum = 0.0;
+    let mut enough_left = squares.len() == v.nrows();
+    for (j, square) in squares.iter().enumerate() {
+        let inflation = square * inverse[(j, j)];
+        sum += inflation;
+        let variance = v[(j, j)];
+        // It is at least 1, unless the squares are too small for a number.
+        enough_left &= inflation > 0.5 && variance.is_finite() && variance / inflation > 1e-18;
+    }
+    enough_left && sum * rounding_of_correlations(v.nrows()) <= 0.1
+}
+
+/// Whether all pivots and eigenvalues of `v` and of any block of it are above every limit here. The
+/// strictest is 1e-9 of the largest eigenvalue of the correlations, which is at most their trace.
 fn is_far_from_singular(v: &Mat<f64>) -> bool {
+    eigenvalues_exceed(1e-8 * v.nrows() as f64, v)
+}
+
+/// Whether `margin` can be taken from the diagonal of the correlations and they stay positive
+/// definite. A pivot of the sweep is at least their smallest eigenvalue times its variance.
+fn eigenvalues_exceed(margin: f64, v: &Mat<f64>) -> bool {
     let n = v.nrows();
     let least = (0..n).map(|i| v[(i, i)]).fold(f64::INFINITY, f64::min);
-    let margin = 1e-6 * n as f64;
     if least.is_nan() || least * margin <= 1e-18 {
         return false;
     }
@@ -3326,6 +3363,24 @@ pub(crate) fn compute_unit_invariant_wald_f(
     v_kept: &Mat<f64>,
     test_indices: &[usize],
 ) -> Option<f64> {
+    wald_f(b_kept, v_kept, test_indices, WaldSolver::FullPivots)
+}
+
+/// How [`wald_f`] solves for the correlations.
+#[derive(Clone, Copy, PartialEq)]
+enum WaldSolver {
+    FullPivots,
+    /// For thousands of dummies, where the search for pivots takes seconds. Correlations that are far
+    /// from singular need no pivots; the last digits differ from those of the other way.
+    Cholesky,
+}
+
+fn wald_f(
+    b_kept: &[f64],
+    v_kept: &Mat<f64>,
+    test_indices: &[usize],
+    solver: WaldSolver,
+) -> Option<f64> {
     let m = test_indices.len();
     if m == 0 {
         return None;
@@ -3348,7 +3403,8 @@ pub(crate) fn compute_unit_invariant_wald_f(
     });
 
     // With many coefficients, the singular values take most of the time.
-    if !is_far_from_singular(&corr) {
+    let far_from_singular = is_far_from_singular(&corr);
+    if !far_from_singular {
         let svals = corr.singular_values().ok()?;
         let max_sv = svals.first().copied().unwrap_or(0.0);
         let min_sv = svals.last().copied().unwrap_or(0.0);
@@ -3357,7 +3413,12 @@ pub(crate) fn compute_unit_invariant_wald_f(
         }
     }
 
-    let sol = corr.full_piv_lu().solve(&d_vec);
+    let sol = match solver {
+        WaldSolver::Cholesky if far_from_singular => {
+            corr.llt(faer::Side::Lower).ok()?.solve(&d_vec)
+        }
+        _ => corr.full_piv_lu().solve(&d_vec),
+    };
     let mut quad = 0.0f64;
     for i in 0..m {
         quad += d_vec[(i, 0)] * sol[(i, 0)];
@@ -5378,16 +5439,27 @@ impl SplitBread {
 /// the threads.
 fn reduced_rows_vce_upper(
     mut rows: Vec<f64>,
+    groups: &RowGroups<'_>,
     bread: &ScaledBread,
     threads: usize,
     cancel: &crate::session::CancelToken,
 ) -> Result<Vec<f64>, SessionError> {
     const BLOCK: usize = 64;
     let k = bread.design_rank();
-    let split = SplitBread::new(match &bread.kind {
-        ScaledBreadKind::Centered { s_inv_scaled, .. } => s_inv_scaled,
-        ScaledBreadKind::Uncentered { xtx_inv_scaled } => xtx_inv_scaled,
-    });
+    let (b, n_eff) = match &bread.kind {
+        ScaledBreadKind::Centered {
+            s_inv_scaled,
+            inv_n_eff_scaled,
+            ..
+        } => {
+            let cons_exp = bread.col_exps[s_inv_scaled.nrows()];
+            (s_inv_scaled, scale_pow2(1.0 / inv_n_eff_scaled, -cons_exp))
+        }
+        // Nothing is taken off the values.
+        ScaledBreadKind::Uncentered { xtx_inv_scaled } => (xtx_inv_scaled, 1.0),
+    };
+    let few_places = FewPlaces::find(groups, (b, n_eff), &rows);
+    let split = few_places.is_none().then(|| SplitBread::new(b));
     let tiles = rows.chunks_mut(k * BLOCK).collect();
     crate::parallel::for_each_task(threads, tiles, |u: &mut [f64]| {
         if cancel.is_cancelled() {
@@ -5395,11 +5467,18 @@ fn reduced_rows_vce_upper(
         }
         let z = u.to_vec();
         let n = z.len() / k;
-        let slopes = split.scale.len();
-        split.product(
-            MatRef::from_column_major_slice(&z, k, n).subrows(0, slopes),
-            MatMut::from_column_major_slice_mut(u, k, n).subrows_mut(0, slopes),
-        );
+        let slopes = b.nrows();
+        if let Some(split) = &split {
+            split.product(
+                MatRef::from_column_major_slice(&z, k, n).subrows(0, slopes),
+                MatMut::from_column_major_slice_mut(u, k, n).subrows_mut(0, slopes),
+            );
+        }
+        if let Some(few_places) = &few_places {
+            for (u, z) in u.chunks_exact_mut(k).zip(z.chunks_exact(k)) {
+                few_places.product(z, &mut u[..slopes]);
+            }
+        }
         if let ScaledBreadKind::Centered {
             x_bar_scaled,
             inv_n_eff_scaled,
@@ -5467,7 +5546,7 @@ fn compute_robust_vce_upper(
             &mut scratch,
         );
         if let Some(rows) = groups.reduced_rows(row_mult, threads, cancel)? {
-            return reduced_rows_vce_upper(rows, bread, threads, cancel);
+            return reduced_rows_vce_upper(rows, &groups, bread, threads, cancel);
         }
     }
     let mut total = vec![0.0f64; k * k];
@@ -6536,7 +6615,7 @@ fn compute_hc23_vce(
         }
         factors.iter_mut().for_each(|factor| *factor *= r_scale);
         if let Some(rows) = groups.reduced_rows(&factors, threads, cancel)? {
-            let total = reduced_rows_vce_upper(rows, &bread, threads, cancel)?;
+            let total = reduced_rows_vce_upper(rows, &groups, &bread, threads, cancel)?;
             return Ok(finalize_scaled_vce_upper(
                 &total,
                 1.0,
@@ -7665,6 +7744,80 @@ regress y x1
         ] {
             let found = sandwich_ranks(&pair(with, share), &slopes);
             assert_eq!(found, ranks, "{share} beside {with}");
+        }
+    }
+
+    /// Where the variances are said to show the rank, the sweep must find all pivots.
+    #[test]
+    fn variances_show_full_rank_only_where_the_sweep_finds_it() {
+        let m = 40;
+        let same = |i: usize, j: usize| f64::from(u8::from(i == j));
+        let scale = |i: usize| 10f64.powi(i as i32 % 5 - 2);
+        // The correlations of the regressors have one eigenvalue `c` beside ones.
+        for c in [30.0, 1.0, 1e-2, 1e-4, 1e-5, 1e-6, 1e-7, 1e-9, 1e-11] {
+            let square = |i: usize| (1.0 + (c - 1.0) / m as f64) * scale(i) * scale(i);
+            let squares: Vec<f64> = (0..m).map(square).collect();
+            let inverse = Mat::from_fn(m, m, |i, j| {
+                (same(i, j) + (1.0 / c - 1.0) / m as f64) / (scale(i) * scale(j))
+            });
+            for variance in [1.0, 1e-9, 1e-12, 1e-15, 1e-18, 1e-21, 0.0] {
+                let v = Mat::from_fn(m, m, |i, j| variance * inverse[(i, j)]);
+                let shown = variances_show_full_rank(&v, &inverse, &squares);
+                if shown {
+                    let cells: Vec<f64> = (0..m * m).map(|at| v[(at / m, at % m)]).collect();
+                    assert_eq!(sym_invsym_pivoted(&cells, m).1, m, "{c} {variance}");
+                }
+                assert!(shown || c < 1e-4 || variance < 1e-13, "{c} {variance}");
+                assert!(!shown || c > 1e-7 && variance > 1e-15, "{c} {variance}");
+            }
+        }
+        let one = Mat::from_fn(1, 1, |_, _| 1.0);
+        assert!(variances_show_full_rank(&one, &one, &[1.0]));
+        for squares in [&[][..], &[0.0], &[f64::NAN]] {
+            assert!(!variances_show_full_rank(&one, &one, squares));
+        }
+        for variance in [f64::INFINITY, f64::NAN] {
+            let v = Mat::from_fn(1, 1, |_, _| variance);
+            assert!(!variances_show_full_rank(&v, &one, &[1.0]));
+            assert_eq!(covariance_rank(&v), 0);
+        }
+    }
+
+    #[test]
+    fn embedding_gives_both_halves_the_mean() {
+        let (k, n) = (70, 90);
+        let at: Vec<usize> = (0..k).map(|j| j + j / 4).collect();
+        let v = Mat::from_fn(k, k, |r, c| ((r * 37 + c * 11) % 101) as f64 / 7.0);
+        let full = embed_symmetric(&v, 0.3, &at, n);
+        for (r, c) in (0..n).flat_map(|r| (0..n).map(move |c| (r, c))) {
+            let place = |of: usize| at.iter().position(|&a| a == of);
+            let expected = match (place(r), place(c)) {
+                (Some(r), Some(c)) if r == c => 0.3 * v[(r, c)],
+                (Some(r), Some(c)) => 0.5 * (0.3 * v[(r, c)] + 0.3 * v[(c, r)]),
+                _ => 0.0,
+            };
+            assert_eq!(full[r * n + c].to_bits(), expected.to_bits(), "{r} {c}");
+        }
+    }
+
+    #[test]
+    fn the_wald_test_without_pivots_is_the_one_with_pivots() {
+        let m = 60;
+        let u = |i: usize| ((i * i) as f64).sin();
+        for ridge in [1.0, 1e-2, 1e-4] {
+            let v = Mat::from_fn(m, m, |i, j| {
+                let own = if i == j {
+                    ridge * (1.0 + i as f64)
+                } else {
+                    0.0
+                };
+                own + u(i) * u(j) + (u(i + 90) * u(j + 90)) / 3.0
+            });
+            let b: Vec<f64> = (0..m).map(|i| (i as f64).cos()).collect();
+            let test: Vec<usize> = (0..m).filter(|i| i % 7 != 3).collect();
+            let [with, without] = [WaldSolver::FullPivots, WaldSolver::Cholesky]
+                .map(|solver| wald_f(&b, &v, &test, solver).expect("full rank"));
+            assert!((with / without - 1.0).abs() < 1e-11, "{with} {without}");
         }
     }
 

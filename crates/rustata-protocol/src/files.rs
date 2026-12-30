@@ -454,7 +454,7 @@ pub fn write_do(session: &StataSession, params: &Value) -> Result<Value, RpcErro
                 file_error(601, format!("directory of {raw} not found"), &raw)
             }
         })?;
-    dir.write_atomically(&name, content.as_bytes(), true)
+    dir.write_durably(&name, content.as_bytes(), true)
         .map_err(|err| file_error(603, format!("cannot write {raw}: {err}"), &raw))?;
     Ok(json!({ "path": file.display, "bytes": content.len() }))
 }

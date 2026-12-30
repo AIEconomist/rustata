@@ -1,0 +1,188 @@
+{
+  "schema_version": 1,
+  "case_id": "repeated_programs_simulate_order",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(code0)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(code1)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(code2)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(en0)": {
+        "kind": "float",
+        "value": -1.0
+      },
+      "scalar(en1)": {
+        "kind": "float",
+        "value": -1.0
+      },
+      "scalar(en2)": {
+        "kind": "float",
+        "value": -1.0
+      },
+      "scalar(gone0)": {
+        "kind": "float",
+        "value": 92.0
+      },
+      "scalar(gone1)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(gone2)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(kept0)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(kept1)": {
+        "kind": "float",
+        "value": 491.0
+      },
+      "scalar(kept2)": {
+        "kind": "float",
+        "value": 17.0
+      },
+      "scalar(next0)": {
+        "kind": "float",
+        "value": 0.13111430645127858
+      },
+      "scalar(next1)": {
+        "kind": "float",
+        "value": -0.20620220353323526
+      },
+      "scalar(next2)": {
+        "kind": "float",
+        "value": -0.8327401084651154
+      },
+      "scalar(rn0)": {
+        "kind": "float",
+        "value": -1.0
+      },
+      "scalar(rn1)": {
+        "kind": "float",
+        "value": -1.0
+      },
+      "scalar(rn2)": {
+        "kind": "float",
+        "value": -1.0
+      },
+      "scalar(rows0)": {
+        "kind": "float",
+        "value": 300.0
+      },
+      "scalar(rows1)": {
+        "kind": "float",
+        "value": 150.0
+      },
+      "scalar(rows2)": {
+        "kind": "float",
+        "value": 9.0
+      },
+      "scalar(rss0)": {
+        "kind": "float",
+        "value": -1.0
+      },
+      "scalar(rss1)": {
+        "kind": "float",
+        "value": -1.0
+      },
+      "scalar(rss2)": {
+        "kind": "float",
+        "value": -1.0
+      },
+      "scalar(sort0)": {
+        "kind": "float",
+        "value": 549064131.0
+      },
+      "scalar(sort1)": {
+        "kind": "float",
+        "value": 549064131.0
+      },
+      "scalar(sort2)": {
+        "kind": "float",
+        "value": 549064131.0
+      },
+      "scalar(steps)": {
+        "kind": "float",
+        "value": 9.0
+      },
+      "scalar(steps0)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(steps1)": {
+        "kind": "float",
+        "value": 150.0
+      },
+      "scalar(steps2)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(sum0)": {
+        "kind": "float",
+        "value": -8.888223792555763
+      },
+      "scalar(sum1)": {
+        "kind": "float",
+        "value": 342.6315980437569
+      },
+      "scalar(sum2)": {
+        "kind": "float",
+        "value": 105.01647351009407
+      },
+      "scalar(tie0)": {
+        "kind": "float",
+        "value": 278.0
+      },
+      "scalar(tie1)": {
+        "kind": "float",
+        "value": 30.0
+      },
+      "scalar(tie2)": {
+        "kind": "float",
+        "value": 4.0
+      },
+      "scalar(tied0)": {
+        "kind": "float",
+        "value": 168.0
+      },
+      "scalar(tied1)": {
+        "kind": "float",
+        "value": 14.0
+      },
+      "scalar(tied2)": {
+        "kind": "float",
+        "value": 2.0
+      },
+      "scalar(width0)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(width1)": {
+        "kind": "float",
+        "value": 3.0
+      },
+      "scalar(width2)": {
+        "kind": "float",
+        "value": 4.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 60.\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n           z |         60    .0138008    .8998722  -2.039929   2.895148\n\n      Source |       SS           df       MS      Number of obs   =        60\n-------------+----------------------------------   F(1, 58)        =      1.04\n       Model |  2.86864551         1  2.86864551   Prob > F        =    0.3130\n    Residual |  160.642071        58  2.76969087   R-squared       =    0.0175\n-------------+----------------------------------   Adj R-squared   =    0.0006\n       Total |  163.510716        59  2.77136807   Root MSE        =    1.6642\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           z |    .245037   .2407736     1.02   0.313    -.2369237    .7269976\n       _cons |   1.023684    .214878     4.76   0.000     .5935591    1.453809\n------------------------------------------------------------------------------\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n           z |         60    .0138008    .8998722  -2.039929   2.895148\n\n      Source |       SS           df       MS      Number of obs   =        60\n-------------+----------------------------------   F(1, 58)        =      1.04\n       Model |  2.86864551         1  2.86864551   Prob > F        =    0.3130\n    Residual |  160.642071        58  2.76969087   R-squared       =    0.0175\n-------------+----------------------------------   Adj R-squared   =    0.0006\n       Total |  163.510716        59  2.77136807   Root MSE        =    1.6642\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           z |    .245037   .2407736     1.02   0.313    -.2369237    .7269976\n       _cons |   1.023684    .214878     4.76   0.000     .5935591    1.453809\n------------------------------------------------------------------------------\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n           z |         60    .0138008    .8998722  -2.039929   2.895148\n\n      Source |       SS           df       MS      Number of obs   =        60\n-------------+----------------------------------   F(1, 58)        =      1.04\n       Model |  2.86864551         1  2.86864551   Prob > F        =    0.3130\n    Residual |  160.642071        58  2.76969087   R-squared       =    0.0175\n-------------+----------------------------------   Adj R-squared   =    0.0006\n       Total |  163.510716        59  2.77136807   Root MSE        =    1.6642\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           z |    .245037   .2407736     1.02   0.313    -.2369237    .7269976\n       _cons |   1.023684    .214878     4.76   0.000     .5935591    1.453809\n------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

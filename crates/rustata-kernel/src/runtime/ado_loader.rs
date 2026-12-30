@@ -69,6 +69,8 @@ pub fn record_disk_ado_trace(
     );
 }
 
+pub(crate) mod absent;
+
 // =============================================================================================
 // Symlink-safe file access
 // =============================================================================================
@@ -1216,6 +1218,10 @@ pub fn try_autoload_scoped(
     if !is_valid_stata_name(command) || command.len() > 32 {
         return Ok(false);
     }
+    let search = absent::Search::begin(session, command, scope, skip_companion_stubs);
+    if search.as_ref().is_some_and(|s| s.is_known(session)) {
+        return Ok(false);
+    }
     let candidates = locate_named_sources_scoped(
         session,
         &format!("{command}.ado"),
@@ -1281,6 +1287,9 @@ pub fn try_autoload_scoped(
         }
         return Ok(true);
     }
+    if let Some(search) = search {
+        search.found_nothing(session);
+    }
     Ok(false)
 }
 
@@ -1295,7 +1304,12 @@ pub fn find_non_stub_ado_path(
     if !is_valid_stata_name(command) || command.len() > 32 {
         return None;
     }
+    let search = absent::Search::begin(session, command, scope, true);
+    if search.as_ref().is_some_and(|s| s.is_known(session)) {
+        return None;
+    }
     let candidates = locate_named_sources_scoped(session, &format!("{command}.ado"), true, scope);
+    let mut only_stubs = true;
     for located in candidates {
         let path = located.search_dir.join(&located.rel);
         let bytes = match session.execution_policy() {
@@ -1305,12 +1319,19 @@ pub fn find_non_stub_ado_path(
             },
             None => match located.source.read_bytes() {
                 Ok(b) => b,
-                Err(_) => continue,
+                Err(_) => {
+                    only_stubs = false;
+                    continue;
+                }
             },
         };
+        only_stubs &= crate::commands::pkg_mirror::is_companion_stub_bytes(&bytes);
         if defines_command(&located.real_path, command, bytes) {
             return Some(located.real_path);
         }
+    }
+    if let Some(search) = search.filter(|_| only_stubs) {
+        search.found_nothing(session);
     }
     None
 }
@@ -3019,6 +3040,7 @@ pub fn exec_discard(session: &mut StataSession, rest: &str) -> Result<(), Sessio
         return Err(SessionError::syntax("discard takes no arguments"));
     }
     session.discard_autoloaded_programs();
+    crate::outside::may_have_changed();
     crate::estimation::estimates::exec_estimates(session, "clear")?;
     session.clear_estimation();
     session.r_returns_mut().clear();

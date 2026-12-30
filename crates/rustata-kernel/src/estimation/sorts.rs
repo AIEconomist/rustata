@@ -112,6 +112,8 @@ pub(crate) fn count_sorts_of_command(session: &StataSession, command: &str, rest
         "spearman" => after(&|done| done.spearman(rest)),
         "median" => after(&|done| done.median(rest)),
         "xtsum" => After { session }.sort(After { session }.panel()),
+        // They count their own sorts, whatever model was fitted before.
+        "xtset" | "xtile" => {}
         _ if command.starts_with("xt") => after(&|done| done.panel_model(command, rest)),
         _ => {}
     }

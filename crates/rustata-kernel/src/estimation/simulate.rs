@@ -17,9 +17,14 @@ use crate::commands::{
 use crate::dataset::{ColumnData, StataDataset, StataNum, StataVariable};
 use crate::runtime::ado_loader::{quoted_end, strip_enclosing_quotes};
 use crate::runtime::expr::eval_scalar_expr;
+use crate::runtime::repetitions::{repeat, watched_run};
 use crate::session::{PathAccess, SessionError, StataMissing, StataScalar, StataSession};
 
 pub(super) type Run<'a> = dyn FnMut(&mut StataSession, &str) -> Result<(), SessionError> + 'a;
+
+/// Runs a command in any copy of the session, on any thread.
+pub(super) type Repeat<'a> =
+    dyn Fn(&mut StataSession, &str) -> Result<(), SessionError> + Sync + 'a;
 
 fn fail(rc: i32, text: &str) -> SessionError {
     SessionError::runtime(rc, text)
@@ -372,7 +377,7 @@ pub(super) fn add_result(
 pub fn exec_simulate(
     session: &mut StataSession,
     rest: &str,
-    run: &mut Run<'_>,
+    run: &Repeat<'_>,
 ) -> Result<(), SessionError> {
     let colon = find_top_level(rest, ':');
     let old = colon.is_none();
@@ -427,16 +432,17 @@ pub fn exec_simulate(
     let state = session.rng_state().state_code();
     session.clear_estimation();
     session.r_returns_mut().clear();
-    let output = session.output_enabled();
-    let mut call = |session: &mut StataSession| {
+    let call = |session: &mut StataSession| {
         session.check_cancelled()?;
+        let output = session.output_enabled();
         session.set_output_enabled(output && options.noisily);
         let result = run(session, command);
         session.set_output_enabled(output);
         result
     };
     // Stata looks at `reps()`, the file, and the values only after the first call.
-    call(session)?;
+    let (first_call, first_run) = watched_run(session, call);
+    first_call?;
     let reps = options.reps.filter(|reps| *reps >= 1.0);
     let reps = reps.ok_or_else(|| fail(198, "reps() must be a positive integer"))? as usize;
     if items.is_empty() {
@@ -453,22 +459,26 @@ pub fn exec_simulate(
     }
     const NONE: StataNum = StataNum::Missing(StataMissing::Dot);
     let mut marks = String::from(".");
-    for i in 2..=reps {
-        let result = call(session);
-        rows.push(match &result {
-            Err(error) if error.is_interrupted() => return result,
+    let first_run = first_run.filter(|_| !options.noisily);
+    let calls = repeat(session, first_run, reps - 1, None, |session| {
+        match call(session) {
+            Err(error) if error.is_interrupted() => Err(error),
             Err(_) => {
                 session.r_returns_mut().clear();
-                vec![NONE; stats.len()]
+                Ok((false, vec![NONE; stats.len()]))
             }
             Ok(()) => {
                 let values = values(session, &stats).into_iter();
-                values.map(|value| value.unwrap_or(NONE)).collect()
+                let values = values.map(|value| value.unwrap_or(NONE)).collect();
+                Ok((true, values))
             }
-        });
+        }
+    })?;
+    for (i, (good, values)) in (2..).zip(calls) {
+        rows.push(values);
         match i % 10 {
             0 => marks.push_str(&i.to_string()),
-            _ => marks.push(if result.is_ok() { '.' } else { 'x' }),
+            _ => marks.push(if good { '.' } else { 'x' }),
         }
     }
 
