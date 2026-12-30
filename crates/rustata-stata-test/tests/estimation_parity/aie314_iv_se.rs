@@ -3,7 +3,6 @@
 //! `xtivreg2` and `condivreg` are not in the default reference install. To record their goldens,
 //! set `RUSTATA_REFERENCE_PLUS_DIR` to a `PLUS` folder with ranktest, ivreg2, xtivreg2, st0033_2.
 
-use rustata_kernel::session::StataSession;
 use rustata_stata_test::{DiffCase, GoldenStore, run_case_from_env};
 
 fn check(case: DiffCase, scalars: &str) {
@@ -374,7 +373,8 @@ gen double g = 3 + x + rnormal()
 ";
 
 /// Without an `nr` step Stata scales the variance of a dispersion family by the dispersion of the
-/// starting values. These fits do not depend on it.
+/// first weighted least-squares step, or by 1 after `from()`, until the test for convergence has
+/// looked at the Hessian.
 #[test]
 fn glm_technique_with_a_dispersion_family() {
     let script = format!(
@@ -383,7 +383,7 @@ global tight tolerance(1e-10) ltolerance(1e-10) nrtolerance(1e-10)
 capture program drop fit
 program define fit
     glm `0' $tight
-    matrix fit = _se[x], _se[_cons], e(chi2), e(phi)
+    matrix fit = _se[x], _se[_cons], e(chi2), e(phi), e(ll)
     matrix fits = nullmat(fits) \\ fit
 end
 fit y x, family(gamma) link(log) technique(nr bhhh)
@@ -397,6 +397,14 @@ fit y x, family(igaussian) link(log) technique(bhhh) scale(1)
 fit g x x2, technique(bhhh)
 fit g x x2 [aw = w], technique(bhhh) mu(w)
 fit g x i.w if x > -1, technique(dfp)
+quietly fit y x, family(gamma) link(log) technique(bhhh)
+quietly fit y x, family(gamma) link(log) technique(bhhh) mu(y)
+quietly fit y x [aw = w], family(igaussian) link(log) technique(bfgs)
+quietly fit y x, family(gamma) link(log) technique(bhhh 3 dfp) scale(x2)
+quietly fit y x, family(gamma) link(log) technique(bhhh) vce(opg)
+quietly fit y x, link(log) technique(bhhh) vce(robust)
+quietly fit g x, technique(bhhh) offset(x2)
+quietly fit g x, technique(bfgs) from(x=1 _cons=3)
 * @OBSERVE
 "
     );
@@ -405,23 +413,4 @@ fit g x i.w if x > -1, technique(dfp)
         // Stata stops `bhhh` about 1e-6 from the maximum.
         .tolerances(1e-9, 3e-6);
     check(case, "");
-}
-
-#[test]
-fn glm_refuses_the_dispersion_of_starting_values() {
-    let mut session = StataSession::new(".");
-    assert_eq!(session.run_script(GLM_DATA).expect("data").rc, 0);
-    for cmd in [
-        "glm y x, family(gamma) link(log) technique(bhhh)",
-        "glm y x, family(gamma) link(log) technique(bhhh) mu(y)",
-        "glm y x [aw = w], family(igaussian) link(log) technique(bfgs)",
-        "glm y x, family(gamma) technique(bhhh 3 dfp) scale(x2)",
-        "glm y x, family(gamma) link(log) technique(bhhh) vce(opg)",
-        "glm y x, link(log) technique(bhhh) vce(robust)",
-        "glm g x, technique(bhhh) offset(x2)",
-        "glm g x, technique(bfgs) from(x=1 _cons=3)",
-    ] {
-        let error = session.eval(cmd).expect_err(cmd);
-        assert_eq!(error.rc(), 199, "{cmd}: {error}");
-    }
 }

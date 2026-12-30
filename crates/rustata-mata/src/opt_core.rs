@@ -1585,6 +1585,7 @@ fn optimize_with_gradient<E, Ev: OptEvaluator<E>>(
             let second = drv.search(cns, from, &rest, lengths(&rest), 10)?;
             second.or(first)
         };
+        let found_none = found.is_none();
         let mut next = found.unwrap_or_else(|| at.clone());
         let following = cfg.schedule.technique_at(iterations + 2);
         let need_hess = following == OptTechnique::Nr;
@@ -1610,6 +1611,10 @@ fn optimize_with_gradient<E, Ev: OptEvaluator<E>>(
             } else {
                 rate.clamp(1e-8, 0.01)
             };
+        }
+        if found_none {
+            // Black-box: Stata goes on from this value. It is another one if the evaluator has a memory.
+            next.val = new.val;
         }
         stays = if moved == 0.0 { stays + 1 } else { 0 };
         let step = next.theta.iter().zip(&at.theta).map(|(n, o)| n - o);

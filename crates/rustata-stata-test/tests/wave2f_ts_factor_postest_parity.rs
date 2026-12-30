@@ -20573,4 +20573,221 @@ gen byte n = 4";
     session.run_script(&format!("{fit} vce(oim)")).unwrap();
     let error = session.run_script(&format!("{fit} vce(eim)")).unwrap_err();
     assert_eq!(error.rc(), 504);
+    // Every link and family has this limit, and `irls` stops there with r(430).
+    let short = "set maxiter 3\nglm d x z, family(binomial) link(log)";
+    let check = "assert e(ic) == 3 & e(converged) == 0";
+    session.run_script(&format!("{short}\n{check}")).unwrap();
+    let irls = "glm d x z, family(binomial) irls";
+    let error = session.run_script(irls).unwrap_err();
+    assert_eq!(error.rc(), 430);
+    session.run_script(&format!("{irls} iterate(20)")).unwrap();
+}
+
+/// `ranked` runs one fit and appends its statistics to `RANKED`, with -9 for a missing value and the
+/// counts of `e()` or the return code in a hash.
+const GLM_FIT_SETUP: &str = r#"gen double gdp = 2e9 * z
+gen double level = 3e10 + 1e9 * z
+gen double tiny = x / 1e7
+gen double bigger = 1e11 * cos(_n * 0.31)
+gen double pos = exp(y / 3)
+gen double off = .2 * sin(_n * .7)
+gen byte five = 5
+gen byte s = min(5, k)
+gen byte none = 0
+gen byte few = 1 + mod(_n, 3)
+program define ranked
+    capture `0'
+    local counts "`=_rc'"
+    mat ROW = J(1, 6, 0)
+    if !_rc {
+        local counts "`e(rank)';`e(df)';`e(df_m)';`e(k_autoCns)';`e(consonly)';`e(converged)'"
+        mat ROW = (e(aic), e(dispers), e(phi), e(chi2), e(p))
+        mata: st_matrix("ROW", (st_matrix("ROW"), sum(sqrt(diagonal(st_matrix("e(V)"))))))
+        mata: st_matrix("ROW", editmissing(st_matrix("ROW"), -9))
+    }
+    hashed ROW "`counts'"
+    mat RANKED = (nullmat(RANKED) \ ROW)
+end"#;
+
+fn glm_fit_case(name: &str, setup: &str, fits: impl Iterator<Item = String>) {
+    let mut lines = vec![format!("{GLM_FIT_SETUP}\n{setup}")];
+    lines.extend(fits.map(|fit| format!("ranked {fit}")));
+    lines.push("matrix RANKED = RANKED".to_string());
+    run_m14(name, &lines, 1e-6);
+}
+
+/// Black-box Stata 19.5: `e(rank)` after `glm` and `poisson` is the numerical rank of `e(V)`, and a
+/// regressor in dollars has a variance below its limit. The degrees of freedom, the information
+/// criteria and the dispersion follow it. The Wald test then goes missing, the likelihood-ratio test
+/// of `poisson` stays. A linear model that starts at its solution also divides by this rank.
+#[test]
+fn glm_rank_of_large_regressors_parity() {
+    let forms = "y,gaussian|pos,gaussian) link(log|pos,gamma) link(log|k,poisson|d,binomial";
+    let designs =
+        "x gdp|gdp|x level|gdp bigger i.few|x tiny|x gdp, noconstant|gdp [aw=w]|x gdp [pw=w]";
+    let options = "|irls|vce(robust)|vce(cluster b)|vce(cluster few)|vce(opg)|vce(eim)|scale(x2)|irls scale(dev)|offset(off)";
+    let options: Vec<_> = options.split('|').collect();
+    let glm = forms.split('|').enumerate().flat_map(|(i, form)| {
+        let (outcome, family) = form.split_once(',').unwrap();
+        let options = &options;
+        let designs = designs.split('|').enumerate();
+        designs.map(move |(j, design)| {
+            let (terms, noconstant) = design.split_once(',').unwrap_or((design, ""));
+            let option = options[(3 * i + j) % options.len()];
+            format!("glm {outcome} {terms}, family({family}) {noconstant} {option}")
+        })
+    });
+    let gaussian = "glm y x gdp, technique(bhhh)|glm y x gdp, scale(dev)|glm y x gdp, scale(2)|glm y x gdp, vce(eim)\
+        |glm y x gdp, offset(off)|glm y x gdp, from(_cons=1)|glm y x gdp, iterate(0)|glm y x gdp z [fw=w]";
+    let poisson = "poisson k x gdp|poisson k gdp [pw=w]|poisson k x gdp, vce(robust)|poisson k x level, vce(cluster few)|poisson k x gdp, noconstant\
+        |poisson k tiny gdp [fw=w]";
+    let constant = "glm d none, family(binomial)|glm d none, family(binomial) irls|glm d, family(binomial)|poisson k none|poisson k";
+    let others = [gaussian, poisson, constant].map(|fits| fits.split('|').map(str::to_string));
+    glm_fit_case(
+        "glm_rank_of_large_regressors",
+        "",
+        glm.chain(others.into_iter().flatten()),
+    );
+}
+
+/// Black-box Stata 19.5: `vce(eim)` needs information about every term, and gives r(504) for base
+/// levels, omitted terms and a singular matrix. Only `irls` takes them. Next to the upper limit of the
+/// mean the variance keeps all its digits, however many trials there are.
+#[test]
+fn glm_information_parity() {
+    let setup = "gen double z10 = cond(_n <= 5, 10, z)
+gen byte high = 2 * z + x / 2 > 0 | _n <= 5
+gen double near = x + (_n == 1) - (_n == 2)
+gen byte first = d & sum(d) == 1
+gen byte last = !d & sum(!d) == 1
+gen double trials = 1e6
+gen double wins = cond(first, trials, cond(last, 0, trials * (.2 + .6 * d)))
+gen double trials8 = 1e8
+gen double wins8 = 100 * wins";
+    let links = ["logit", "probit", "cloglog"];
+    let designs = "d x z|d x i.few|d x ibn.few, noconstant|d x x|d x i.few, irls|d x ib2.few [pw=w]|high x near z10";
+    let binomial = links.into_iter().flat_map(|link| {
+        let designs = designs.split('|').map(move |design| {
+            let (terms, options) = design.split_once(',').unwrap_or((design, ""));
+            format!("glm {terms}, family(binomial) link({link}) vce(eim) {options}")
+        });
+        let limits = ["", "8"].into_iter().flat_map(move |m| {
+            ["first, from(30 0, copy)", "last, from(-30 0, copy)"].map(|start| {
+                format!("glm wins{m} {start} iterate(0) family(binomial trials{m}) link({link})")
+            })
+        });
+        designs.chain(limits)
+    });
+    let others = "y x i.few, family(gaussian)|pos x i.few, family(gamma) link(log)|k x i.few, family(poisson)|k x x, family(poisson) scale(x2)\
+        |k x ibn.few, family(poisson) noconstant";
+    let others = others.split('|').map(|fit| format!("glm {fit} vce(eim)"));
+    glm_fit_case("glm_information", setup, binomial.chain(others));
+}
+
+/// Black-box Stata 19.5: `ml` starts after one weighted least-squares step, and goes on as `optimize()`
+/// does, also where the likelihood is not concave. `e(V)` of the continuous families is scaled by the
+/// dispersion from before the last step, that of the first step if there is no other, and `e(phi)` is
+/// the one left for the next. Only a linear model with the literal `link(identity)` takes no step.
+#[test]
+fn glm_steps_parity() {
+    let setup = r"gen double pos = exp(y / 3)
+gen double part = pos if z > 0
+gen double low = cond(z < -.9, z, pos)
+gen byte zero = 0
+program define steps
+    quietly `0'
+    mat ROW = (_b[x], _se[x], e(phi), e(chi2), e(ic), e(ll))
+    mat STEPS = (nullmat(STEPS) \ ROW)
+end";
+    let mut lines = vec![setup.to_string()];
+    for model in [
+        "pos x z, family(gamma) link(log)",
+        "pos x z [aw=w], family(igaussian) link(log)",
+        "pos x z [fw=w], family(gaussian) link(log)",
+        "pos x z, family(gaussian) link(power .5)",
+        "k x z, family(poisson)",
+        "k x z [pw=w], family(poisson) link(power .5)",
+        "k x i.top, family(nbinomial 1)",
+        "d x z, family(binomial) link(cloglog)",
+    ] {
+        for options in ["", "iterate(1)"] {
+            lines.push(format!("steps glm {model} {options}"));
+        }
+    }
+    let options = "vce(robust)|vce(eim)|vce(opg)|technique(nr bhhh)|technique(bfgs)|technique(bfgs 2 nr) iterate(4)\
+        |technique(bhhh) iterate(4)|offset(z) iterate(0)|from(x=.1 _cons=1) iterate(0)|ltolerance(1e-9)\
+        |technique(bhhh 0 nr) iterate(2)|mu(low) iterate(0)";
+    for options in options.split('|') {
+        lines.push(format!(
+            "steps glm pos x z, family(gamma) link(log) {options}"
+        ));
+    }
+    for options in ["link(power 1)", "technique(nr bhhh)", "mu(part)"] {
+        lines.push(format!("steps glm pos x z, {options}"));
+    }
+    lines.push("steps version 10: glm k x zero, family(poisson) vce(eim)".to_string());
+    // Fits that go through a region where the likelihood is not concave. The second one takes 26 steps
+    // there, and rounding grows from step to step.
+    for (n, seed, last, y, fit) in [
+        (
+            30,
+            70161,
+            "",
+            "exp(.7 + .2 * x - .1 * z) * rgamma(.5, 2)",
+            "x c.x#c.z, family(igaussian) link(identity)",
+        ),
+        (
+            100,
+            80009,
+            "iterate(12)",
+            "exp(1 + .4 * x - .3 * z + .3 * g + 1.2 * rnormal())",
+            "x z i.g, family(igaussian) link(identity)",
+        ),
+        (
+            100,
+            80014,
+            "",
+            "exp(1 + .4 * x - .3 * z + .3 * g + 1.2 * rnormal())",
+            "i.g##c.x z, family(gaussian) link(log)",
+        ),
+        // The test for convergence looks at the Hessian and fails, which renews the dispersion
+        (
+            80,
+            808,
+            "technique(bhhh)",
+            "exp(.5 + .4 * x - .3 * z) * rgamma(1.5, 1)",
+            "x z, family(gamma) link(log)",
+        ),
+        // Outcomes below 0
+        (
+            60,
+            42424,
+            "technique(bfgs)",
+            "cond(g == 0, -abs(rnormal()), exp(.5 + .3 * x + .2 * g) + .3 * rnormal())",
+            "i.g x, family(gaussian) link(log)",
+        ),
+    ] {
+        lines.push(format!(
+            "clear
+quietly set obs {n}
+set seed {seed}
+gen double x = rnormal()
+gen double z = rnormal()
+gen byte g = mod(_n, 3)
+gen double y = {y}
+steps glm y {fit} iterate(4)
+steps glm y {fit} {last}"
+        ));
+    }
+    lines.push("matrix STEPS = STEPS".to_string());
+    lines.push(
+        "gen byte none = 0
+quietly glm y none, noconstant
+matrix NONE = (e(ll), e(phi), e(ic), e(rank))
+replace y = 2
+capture glm y x
+matrix NONE = (NONE, _rc)"
+            .to_string(),
+    );
+    run_m14("glm_steps", &lines, 1e-6);
 }
