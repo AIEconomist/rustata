@@ -46,6 +46,7 @@ fn make_matrix(
         row_stripes: rows.to_vec(),
         col_stripes: cols.to_vec(),
         values: values.into_iter().collect(),
+        notes: Default::default(),
     }
 }
 

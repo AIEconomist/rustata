@@ -367,6 +367,7 @@ fn same_matrix(a: &StataMatrix, b: &StataMatrix) -> bool {
         && a.cols == b.cols
         && a.row_stripes == b.row_stripes
         && a.col_stripes == b.col_stripes
+        && a.notes == b.notes
         && a.values.len() == b.values.len()
         && a.values.iter().zip(&b.values).all(same)
 }

@@ -2,6 +2,7 @@
 
 use std::borrow::Cow;
 use std::collections::{BTreeMap, HashMap};
+use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
 use statrs::distribution::{Continuous, ContinuousCDF, Normal};
@@ -10,6 +11,7 @@ use crate::dataset::{
     ColumnData, FixedStrColumn, FxBuildHasher, StataDataset, StataNum, StataValue,
 };
 use crate::estimation::factor::FittedDesignSpec;
+use crate::runtime::ado_support::find_notes;
 use crate::runtime::expr::{BoundEvalCtx, BoundNumExpr, eval_expr, parse_expr};
 use crate::session::{MatrixCell, SessionError, StataMatrix, StataScalar, StataSession};
 
@@ -29,6 +31,151 @@ pub enum PredictionLink {
     /// `glm, family(binomial n)`): handled by the estimator's own `predict`, not generic
     /// `margins` response shortcuts.
     Unsupported,
+}
+
+/// Why a level or cell among the names of a matrix has no estimate.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum FactorNote {
+    Base,
+    Empty,
+    Omitted,
+}
+
+/// By [`note_key`].
+type Notes = BTreeMap<String, FactorNote>;
+
+/// What a matrix remembers of the omitted levels and cells among its row or column names.
+///
+/// Black-box StataNow/SE 19.5: estimates and `matrix accum` write it, and it goes wherever the names
+/// go, whatever happens to the estimates or the data later. Names set by hand have none.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum NameNotes {
+    /// In `e()` and `r()`: those of the estimates, which nobody has looked up yet.
+    #[default]
+    Unknown,
+    /// The names were set by hand.
+    Lost,
+    Known(#[serde(with = "shared_notes")] Arc<Notes>),
+}
+
+mod shared_notes {
+    use std::sync::Arc;
+
+    use serde::{Deserialize, Serialize};
+
+    use super::Notes;
+
+    pub fn serialize<S: serde::Serializer>(notes: &Arc<Notes>, to: S) -> Result<S::Ok, S::Error> {
+        notes.as_ref().serialize(to)
+    }
+
+    pub fn deserialize<'de, D: serde::Deserializer<'de>>(from: D) -> Result<Arc<Notes>, D::Error> {
+        Notes::deserialize(from).map(Arc::new)
+    }
+}
+
+impl NameNotes {
+    /// Those of names set by hand. Without an omitted level among them there is nothing to lose.
+    #[must_use]
+    pub(crate) fn by_hand(names: &[(String, String)]) -> Self {
+        if names.iter().any(|(_, name)| has_omitted_level(name)) {
+            Self::Lost
+        } else {
+            Self::Unknown
+        }
+    }
+
+    pub(crate) fn is_unknown(&self) -> bool {
+        matches!(self, Self::Unknown)
+    }
+
+    #[must_use]
+    pub(crate) fn get(&self, name: &str) -> Option<FactorNote> {
+        match self {
+            Self::Known(notes) => notes.get(&note_key(name)).copied(),
+            _ => None,
+        }
+    }
+
+    /// The notes of names followed by the names `others`: those of the latter count for both.
+    #[must_use]
+    pub(crate) fn join(&self, notes: &Self, others: &[(String, String)]) -> Self {
+        let Self::Known(first) = self else {
+            return notes.clone();
+        };
+        let mut joined = first.clone();
+        for (_, name) in others.iter().filter(|(_, name)| has_omitted_level(name)) {
+            let (key, note) = (note_key(name), notes.get(name));
+            if joined.get(&key).copied() != note {
+                let joined = Arc::make_mut(&mut joined);
+                match note {
+                    Some(note) => joined.insert(key, note),
+                    None => joined.remove(&key),
+                };
+            }
+        }
+        Self::Known(joined)
+    }
+}
+
+/// The parts of `1bno.g`: the level `1`, the marks `bno` and the rest `.g`. A variable without a level
+/// has an empty one.
+fn split_level(part: &str) -> [&str; 3] {
+    let rest = part.trim_start_matches(|c: char| c.is_ascii_digit());
+    let level = &part[..part.len() - rest.len()];
+    let name = rest.trim_start_matches(['b', 'n', 'o']);
+    if level.is_empty() || !name.contains('.') {
+        return ["", "", part];
+    }
+    [level, &rest[..rest.len() - name.len()], name]
+}
+
+/// Whether a name like `1b.g` or `2o.g#co.x` has a level that is a base or omitted.
+#[must_use]
+pub(crate) fn has_omitted_level(name: &str) -> bool {
+    let mut marks = name.split('#').map(|part| split_level(part)[1]);
+    marks.any(|marks| marks == "b" || marks.contains('o'))
+}
+
+/// A name without its marks: black-box Stata 19.5 takes `1b.g` and the `1bno.g` of `margins` for the
+/// same level when it joins matrices.
+#[must_use]
+pub(crate) fn note_key(name: &str) -> String {
+    let parts = name.split('#').map(|part| {
+        let [level, _, name] = split_level(part);
+        let name = name
+            .strip_prefix("co.")
+            .or(name.strip_prefix("c."))
+            .unwrap_or(name);
+        format!("{level}{name}")
+    });
+    parts.collect::<Vec<_>>().join("#")
+}
+
+/// The [`NameNotes`] of both sides of a matrix.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MatrixNotes {
+    #[serde(default, skip_serializing_if = "NameNotes::is_unknown")]
+    pub(crate) rows: NameNotes,
+    #[serde(default, skip_serializing_if = "NameNotes::is_unknown")]
+    pub(crate) cols: NameNotes,
+}
+
+impl MatrixNotes {
+    pub(crate) fn is_unknown(&self) -> bool {
+        self.rows.is_unknown() && self.cols.is_unknown()
+    }
+
+    /// Outside `e()` and `r()` nobody can look up the notes of the names any more.
+    pub(crate) fn settle(&mut self, rows: &[(String, String)], cols: &[(String, String)]) {
+        for (notes, names) in [(&mut self.rows, rows), (&mut self.cols, cols)] {
+            if notes.is_unknown() {
+                *notes = NameNotes::by_hand(names);
+            }
+        }
+    }
 }
 
 /// Key identifying a fixed-effect group level for out-of-sample `predict, d` / `xbd` lookup.
@@ -470,6 +617,7 @@ impl EstimationResult {
                     }
                 })
                 .collect(),
+            notes: Default::default(),
         }
     }
 
@@ -492,6 +640,7 @@ impl EstimationResult {
                     }
                 })
                 .collect(),
+            notes: Default::default(),
         }
     }
 
@@ -726,6 +875,15 @@ impl EstimationResult {
                     }
                 }
             }
+        }
+        // `anova` and others do not keep their data: look the notes of the names up now.
+        if !deferred && !is_replay_publish && self.design.alias_snapshot.is_none() {
+            let notes = find_notes(session, &self.stripes, session.e_sample());
+            session.e_returns_mut().fit_notes = notes.into();
+        }
+        // Black-box Stata 19.5: `ivreghdfe` sets the names by hand if it absorbs effects.
+        if self.cmd == "ivreghdfe" && self.macros.contains_key("absvars") {
+            session.e_returns_mut().fit_notes = NameNotes::Lost.into();
         }
         let level = self.post_table_r_results_for_cmd(
             session,
@@ -1299,6 +1457,7 @@ impl EstimationResult {
                 .collect(),
             col_stripes: self.stripes.clone(),
             values,
+            notes: Default::default(),
         }
     }
 
@@ -2124,6 +2283,65 @@ mod table_r_results_tests {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn notes_of_joined_names_are_those_of_the_last_matrix() {
+        let names = |all: &[&str]| -> Vec<_> {
+            (all.iter().map(|name| (String::new(), (*name).to_string()))).collect()
+        };
+        let known = |all: &[(&str, FactorNote)]| {
+            let notes = all.iter().map(|(name, note)| (note_key(name), *note));
+            NameNotes::Known(Arc::new(notes.collect()))
+        };
+        let fit = known(&[("1b.g", FactorNote::Base), ("3o.g", FactorNote::Empty)]);
+        let other = known(&[("3o.g", FactorNote::Omitted), ("0b.h", FactorNote::Base)]);
+        let get = |notes: &NameNotes| ["1b.g", "3o.g", "0b.h"].map(|name| notes.get(name));
+        let (base, omitted) = (Some(FactorNote::Base), Some(FactorNote::Omitted));
+        let joined = fit.join(&other, &names(&["3o.g", "0b.h", "x"]));
+        assert_eq!(get(&joined), [base, omitted, base]);
+        // Names set by hand take the note away; other names do not.
+        let by_hand = names(&["1b.g", "2.g"]);
+        let joined = fit.join(&NameNotes::by_hand(&by_hand), &by_hand);
+        assert_eq!(get(&joined), [None, Some(FactorNote::Empty), None]);
+        let joined = NameNotes::by_hand(&by_hand).join(&fit, &names(&["1b.g", "3o.g"]));
+        assert_eq!(get(&joined), get(&fit));
+    }
+
+    #[test]
+    fn only_omitted_levels_have_notes() {
+        for name in ["1b.g", "2o.g", "2.g#1b.h", "0b.g#co.x", "1bL2.g", "1bno.g"] {
+            assert!(has_omitted_level(name), "{name}");
+        }
+        for name in [
+            "2.g", "o.x", "1bn.g", "co.x", "b", "x1b", "2.g#c.x", "_cons",
+        ] {
+            assert!(!has_omitted_level(name), "{name}");
+        }
+        for (name, key) in [
+            ("1bno.g#2o.h", "1.g#2.h"),
+            ("1bL2.g#co.x", "1L2.g#x"),
+            ("o.x", "o.x"),
+        ] {
+            assert_eq!(note_key(name), key);
+        }
+    }
+
+    #[test]
+    fn saved_matrices_have_notes_only_if_there_are_any() {
+        let names = vec![(String::new(), "1b.g".to_string())];
+        let mut matrix =
+            StataMatrix::new(1, 1, names.clone(), names, vec![MatrixCell::Finite(0.0)]);
+        let plain = serde_json::to_string(&matrix).unwrap();
+        assert!(!plain.contains("notes"));
+        let back: StataMatrix = serde_json::from_str(&plain).unwrap();
+        assert!(back.notes.is_unknown());
+        let base = BTreeMap::from([(note_key("1b.g"), FactorNote::Base)]);
+        matrix.notes.cols = NameNotes::Known(Arc::new(base));
+        let text = serde_json::to_string(&matrix).unwrap();
+        let back: StataMatrix = serde_json::from_str(&text).unwrap();
+        assert_eq!(back.notes.cols.get("1b.g"), Some(FactorNote::Base));
+        assert!(back.notes.rows.is_unknown());
+    }
 
     /// The lookup by hash finds what a key searched for every row finds.
     #[test]

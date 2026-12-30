@@ -511,6 +511,7 @@ pub fn exec_nlcom(session: &mut StataSession, rest: &str) -> Result<(), SessionE
             row_stripes: vec![(String::new(), "c1".to_string())],
             col_stripes: out_stripes.clone(),
             values: values.iter().map(|&x| MatrixCell::Finite(x)).collect(),
+            notes: Default::default(),
         },
     );
     r.set_matrix(
@@ -521,6 +522,7 @@ pub fn exec_nlcom(session: &mut StataSession, rest: &str) -> Result<(), SessionE
             row_stripes: out_stripes.clone(),
             col_stripes: out_stripes,
             values: vout.iter().map(|&x| MatrixCell::Finite(x)).collect(),
+            notes: Default::default(),
         },
     );
     Ok(())

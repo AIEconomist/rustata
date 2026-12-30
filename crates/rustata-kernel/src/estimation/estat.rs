@@ -12708,6 +12708,7 @@ fn estat_abond(session: &mut StataSession, args: &str) -> Result<(), SessionErro
             (String::new(), "p-values".to_string()),
         ],
         values,
+        notes: Default::default(),
     };
     let r = session.r_returns_mut();
     r.clear();

@@ -2861,6 +2861,7 @@ fn matrix(
         row_stripes,
         col_stripes,
         values: values.into_iter().map(MatrixCell::Finite).collect(),
+        notes: Default::default(),
     }
 }
 
@@ -2926,6 +2927,7 @@ fn results_table(
             .collect(),
         col_stripes: names.iter().map(|t| (String::new(), t.clone())).collect(),
         values,
+        notes: Default::default(),
     }
 }
 
@@ -15740,6 +15742,7 @@ fn apply_margins_contrasts(
         row_stripes: new_stripes.clone(),
         col_stripes: orig_stripes.to_vec(),
         values: l_vals,
+        notes: Default::default(),
     };
 
     Ok(Some(ContrastApplied {
@@ -16085,6 +16088,7 @@ fn cell_counts(
             .map(|i| MatrixCell::Finite(count(i)))
             .collect(),
         col_stripes: stripes,
+        notes: Default::default(),
     }
 }
 
@@ -16196,6 +16200,7 @@ fn build_at_matrix_and_stats(
             row_stripes,
             col_stripes: at_cols,
             values,
+            notes: Default::default(),
         }
     } else {
         StataMatrix {
@@ -16204,6 +16209,7 @@ fn build_at_matrix_and_stats(
             row_stripes: vec![(String::new(), "r1".to_string())],
             col_stripes: vec![(String::new(), "c1".to_string())],
             values: vec![MatrixCell::Missing(StataMissing::Dot)],
+            notes: Default::default(),
         }
     };
     let mut atstats: Vec<String> = Vec::new();
@@ -18819,6 +18825,7 @@ fn results_table_stripes(
             row_stripes: vec![(String::new(), "b".to_string())],
             col_stripes: stripes.to_vec(),
             values: b.iter().map(|&x| MatrixCell::Finite(x)).collect(),
+            notes: Default::default(),
         };
     }
     let names: Vec<String> = stripes.iter().map(|(_, n)| n.clone()).collect();
@@ -19594,6 +19601,7 @@ fn build_pwcompare_outputs(
         row_stripes: vec![(String::new(), "r1".to_string())],
         col_stripes: vs_stripes.clone(),
         values: b_vs_vals.iter().map(|&x| MatrixCell::Finite(x)).collect(),
+        notes: Default::default(),
     };
     let v_vs = StataMatrix {
         rows: k,
@@ -19601,6 +19609,7 @@ fn build_pwcompare_outputs(
         row_stripes: vs_stripes.clone(),
         col_stripes: vs_stripes.clone(),
         values: v_vs_vals.iter().map(|&x| MatrixCell::Finite(x)).collect(),
+        notes: Default::default(),
     };
     let l_mat = StataMatrix {
         rows: k,
@@ -19608,6 +19617,7 @@ fn build_pwcompare_outputs(
         row_stripes: vs_stripes,
         col_stripes: stripes.to_vec(),
         values: l_vals.iter().map(|&x| MatrixCell::Finite(x)).collect(),
+        notes: Default::default(),
     };
     let error_vs = StataMatrix {
         rows: 1,
@@ -19618,6 +19628,7 @@ fn build_pwcompare_outputs(
             .iter()
             .map(|&bad| MatrixCell::Finite(if bad { ESTIMABILITY_ERROR } else { 0.0 }))
             .collect(),
+        notes: Default::default(),
     };
     Ok(PwcompareOutput {
         pairs,
@@ -20744,6 +20755,7 @@ pub fn exec_mfx(session: &mut StataSession, rest: &str) -> Result<(), SessionErr
                 }
             })
             .collect(),
+        notes: Default::default(),
     };
     let mat_se = StataMatrix {
         rows: 1,
@@ -20760,6 +20772,7 @@ pub fn exec_mfx(session: &mut StataSession, rest: &str) -> Result<(), SessionErr
                 }
             })
             .collect(),
+        notes: Default::default(),
     };
     let mat_x = StataMatrix {
         rows: 1,
@@ -20767,6 +20780,7 @@ pub fn exec_mfx(session: &mut StataSession, rest: &str) -> Result<(), SessionErr
         row_stripes: row_stripe,
         col_stripes,
         values: x_vals.iter().map(|&v| MatrixCell::Finite(v)).collect(),
+        notes: Default::default(),
     };
 
     let model_depvar = e
@@ -21232,6 +21246,7 @@ pub fn exec_dprobit(session: &mut StataSession, rest: &str) -> Result<(), Sessio
         row_stripes: vec![(String::new(), "y1".to_string())],
         col_stripes: act_stripes.clone(),
         values: b_act.iter().map(|&v| MatrixCell::Finite(v)).collect(),
+        notes: Default::default(),
     };
     let mat_v = StataMatrix {
         rows: k_act,
@@ -21239,6 +21254,7 @@ pub fn exec_dprobit(session: &mut StataSession, rest: &str) -> Result<(), Sessio
         row_stripes: act_stripes.clone(),
         col_stripes: act_stripes.clone(),
         values: v_act.iter().map(|&v| MatrixCell::Finite(v)).collect(),
+        notes: Default::default(),
     };
     let mat_mns = StataMatrix {
         rows: 1,
@@ -21246,6 +21262,7 @@ pub fn exec_dprobit(session: &mut StataSession, rest: &str) -> Result<(), Sessio
         row_stripes: row_stripe,
         col_stripes: act_stripes.clone(),
         values: mns_act.iter().map(|&v| MatrixCell::Finite(v)).collect(),
+        notes: Default::default(),
     };
 
     // Black-box Stata 19.5: `dprobit` posts only its own compact `e()` return set (no `e(rc)`,
@@ -21531,6 +21548,7 @@ fn compute_and_post_dprobit_effects(
         row_stripes: row_stripe.clone(),
         col_stripes: dfdx_stripes.clone(),
         values: dfdx_vals.iter().copied().map(f64_to_cell).collect(),
+        notes: Default::default(),
     };
     let mat_se_dfdx = StataMatrix {
         rows: 1,
@@ -21538,6 +21556,7 @@ fn compute_and_post_dprobit_effects(
         row_stripes: row_stripe,
         col_stripes: dfdx_stripes.clone(),
         values: se_dfdx_vals.iter().copied().map(f64_to_cell).collect(),
+        notes: Default::default(),
     };
 
     {
@@ -21701,6 +21720,7 @@ fn build_dprobit_outreg2_bv(
         row_stripes: vec![(String::new(), "y1".to_string())],
         col_stripes: col_stripes.clone(),
         values: b_vals,
+        notes: Default::default(),
     };
     let v_mat = StataMatrix {
         rows: m,
@@ -21708,6 +21728,7 @@ fn build_dprobit_outreg2_bv(
         row_stripes: col_stripes.clone(),
         col_stripes,
         values: v_vals,
+        notes: Default::default(),
     };
     Some((b_mat, v_mat))
 }

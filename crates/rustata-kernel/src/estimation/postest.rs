@@ -26,8 +26,10 @@ use crate::estimation::ml_common::in_key_order;
 use crate::estimation::ols_direct::is_exact_fit;
 use crate::estimation::pair_sums::{PairSums, WeightOrder};
 use crate::estimation::result::{
-    AregSampleSignature, EstimationResult, FeGroupKey, FeKeyAtom, POSTED_VARIANCE, UNSCALED_INVERSE,
+    AregSampleSignature, EstimationResult, FeGroupKey, FeKeyAtom, NameNotes, POSTED_VARIANCE,
+    UNSCALED_INVERSE,
 };
+use crate::runtime::ado_support::{find_notes, fit_notes, with_fit_notes};
 use crate::runtime::expr::{Expr, eval_expr, eval_scalar_expr, parse_expr};
 use crate::runtime::source::is_valid_stata_name;
 use crate::session::{
@@ -271,6 +273,7 @@ fn mat_transpose(m: &StataMatrix) -> StataMatrix {
         m.row_stripes.clone(),
         out,
     )
+    .with_notes(&m.notes.cols, &m.notes.rows)
 }
 
 fn mat_issymmetric(m: &StataMatrix) -> f64 {
@@ -369,7 +372,8 @@ fn mat_mul(a: &StataMatrix, b: &StataMatrix) -> Result<StataMatrix, SessionError
         a.row_stripes.clone(),
         b.col_stripes.clone(),
         &out,
-    ))
+    )
+    .with_notes(&a.notes.rows, &b.notes.cols))
 }
 
 fn mat_scale(m: &StataMatrix, s: f64) -> StataMatrix {
@@ -391,6 +395,7 @@ fn mat_scale(m: &StataMatrix, s: f64) -> StataMatrix {
         m.col_stripes.clone(),
         cells,
     )
+    .with_notes(&m.notes.rows, &m.notes.cols)
 }
 
 /// `a + sign * b` (Stata labels the result with the right operand's stripes).
@@ -406,7 +411,8 @@ fn mat_add(a: &StataMatrix, b: &StataMatrix, sign: f64) -> Result<StataMatrix, S
         b.row_stripes.clone(),
         b.col_stripes.clone(),
         &vals,
-    ))
+    )
+    .with_notes(&b.notes.rows, &b.notes.cols))
 }
 
 fn mat_kron(a: &StataMatrix, b: &StataMatrix) -> StataMatrix {
@@ -446,7 +452,7 @@ fn mat_kron(a: &StataMatrix, b: &StataMatrix) -> StataMatrix {
             cs.push((eq.clone(), bn.clone()));
         }
     }
-    mat_from(rows, cols, rs, cs, &vals)
+    mat_from(rows, cols, rs, cs, &vals).with_notes(&b.notes.rows, &b.notes.cols)
 }
 
 fn hjoin(a: &StataMatrix, b: &StataMatrix) -> Result<StataMatrix, SessionError> {
@@ -472,7 +478,8 @@ fn hjoin(a: &StataMatrix, b: &StataMatrix) -> Result<StataMatrix, SessionError> 
     let mut cs = a.col_stripes.clone();
     cs.extend(b.col_stripes.iter().cloned());
     let rs = cross_stripes(&a.row_stripes);
-    Ok(StataMatrix::new(a.rows, cols, rs, cs, cells))
+    let notes = a.notes.cols.join(&b.notes.cols, &b.col_stripes);
+    Ok(StataMatrix::new(a.rows, cols, rs, cs, cells).with_notes(&a.notes.rows, &notes))
 }
 
 /// The cross-axis stripes of a join are the first operand's alone: a leading literal (empty
@@ -501,7 +508,8 @@ fn vjoin(a: &StataMatrix, b: &StataMatrix) -> Result<StataMatrix, SessionError> 
     let mut rs = a.row_stripes.clone();
     rs.extend(b.row_stripes.iter().cloned());
     let cs = cross_stripes(&a.col_stripes);
-    Ok(StataMatrix::new(a.rows + b.rows, a.cols, rs, cs, cells))
+    let notes = a.notes.rows.join(&b.notes.rows, &b.row_stripes);
+    Ok(StataMatrix::new(a.rows + b.rows, a.cols, rs, cs, cells).with_notes(&notes, &a.notes.cols))
 }
 
 /// How many pivots [`select_wald_restrictions`] and [`invert_general`] subtract in one pass over
@@ -5436,6 +5444,7 @@ impl<'a> MParser<'a, '_> {
                         )))));
                     }
                     if let Some(m) = matrix(&inner) {
+                        let (source, whole) = (format!("{name}({inner})"), m);
                         if !self.eat_empty_subscript() && self.at_adjacent(&MTok::LBracket) {
                             // Unlike a named matrix, a missing row or column subscript
                             // (`e(b)[1]`, `e(b)[,1]`) is `r(198)`.
@@ -5444,9 +5453,15 @@ impl<'a> MParser<'a, '_> {
                             {
                                 return Err(SessionError::syntax("invalid syntax"));
                             }
-                            return self.subscript(m);
+                            return Ok(match self.subscript(m)? {
+                                MVal::Matrix(m) => {
+                                    MVal::Matrix(with_fit_notes(self.session, &source, whole, m))
+                                }
+                                cell => cell,
+                            });
                         }
-                        return Ok(MVal::Matrix(Cow::Borrowed(m)));
+                        let m = with_fit_notes(self.session, &source, whole, Cow::Borrowed(m));
+                        return Ok(MVal::Matrix(m));
                     }
                     // Black-box Stata 19.5: absent `e(b)`, `e(V)`, and (in matrix expressions)
                     // `e(Cns)` do not read as `.` like any other absent result:
@@ -5468,6 +5483,7 @@ impl<'a> MParser<'a, '_> {
                             values: Vec::new(),
                             row_stripes: Vec::new(),
                             col_stripes: Vec::new(),
+                            notes: Default::default(),
                         };
                         if !self.eat_empty_subscript() && self.at_adjacent(&MTok::LBracket) {
                             if self.peek_at(1) == Some(&MTok::Comma)
@@ -5513,7 +5529,8 @@ impl<'a> MParser<'a, '_> {
                 };
                 let store = self.session.e_returns();
                 if let Some(m) = store.get_matrix(key) {
-                    return Ok(MVal::Matrix(Cow::Borrowed(m)));
+                    let m = with_fit_notes(self.session, "e(b)", m, Cow::Borrowed(m));
+                    return Ok(MVal::Matrix(m));
                 }
                 if key == "V" && store.get_matrix("b").is_some() {
                     return Ok(MVal::computed(StataMatrix {
@@ -5522,6 +5539,7 @@ impl<'a> MParser<'a, '_> {
                         values: Vec::new(),
                         row_stripes: Vec::new(),
                         col_stripes: Vec::new(),
+                        notes: Default::default(),
                     }));
                 }
                 Err(SessionError::runtime(301, "last estimates not found"))
@@ -5880,7 +5898,8 @@ impl<'a> MParser<'a, '_> {
                 let inv = invert_general(&mat_vals(&m), m.rows)
                     .ok_or_else(|| SessionError::runtime(504, "matrix has missing values"))?;
                 let (rows, cols) = (m.col_stripes.clone(), m.row_stripes.clone());
-                let out = mat_from(m.cols, m.rows, rows, cols, &inv);
+                let out = mat_from(m.cols, m.rows, rows, cols, &inv)
+                    .with_notes(&m.notes.cols, &m.notes.rows);
                 names_from(m, out)
             }
             // `invsym(M)` / `syminv(M)` (black-box Stata 19.5): non-square -> r(503),
@@ -5894,15 +5913,16 @@ impl<'a> MParser<'a, '_> {
                 check_no_missing(&m)?;
                 let inv = invsym_vals(&mat_vals(&m), m.rows);
                 let (rows, cols) = (m.col_stripes.clone(), m.row_stripes.clone());
-                let out = mat_from(m.cols, m.rows, rows, cols, &inv);
+                let out = mat_from(m.cols, m.rows, rows, cols, &inv)
+                    .with_notes(&m.notes.cols, &m.notes.rows);
                 names_from(m, out)
             }
             "diag" => {
                 let m = one(args)?;
-                let (n, stripes) = if m.rows == 1 {
-                    (m.cols, m.col_stripes.clone())
+                let (n, stripes, notes) = if m.rows == 1 {
+                    (m.cols, m.col_stripes.clone(), &m.notes.cols)
                 } else if m.cols == 1 {
-                    (m.rows, m.row_stripes.clone())
+                    (m.rows, m.row_stripes.clone(), &m.notes.rows)
                 } else {
                     return Err(conformability());
                 };
@@ -5910,7 +5930,7 @@ impl<'a> MParser<'a, '_> {
                 for i in 0..n {
                     cells[i * n + i] = m.values[i];
                 }
-                StataMatrix::new(n, n, stripes.clone(), stripes, cells)
+                StataMatrix::new(n, n, stripes.clone(), stripes, cells).with_notes(notes, notes)
             }
             "vec" | "vech" | "vecp" => {
                 let m = one(args)?;
@@ -5937,16 +5957,17 @@ impl<'a> MParser<'a, '_> {
                     }
                 }
                 StataMatrix::new(cells.len(), 1, rs, default_stripes(1, 'c'), cells)
+                    .with_notes(&m.notes.rows, &NameNotes::Unknown)
             }
             // Black-box Stata 19.5: the names are those of the first column of `vech()`, or of the
             // last one of `vecp()`, without equations.
             "invvech" | "invvecp" => {
                 let m = one(args)?;
                 // A single number has the name of its row.
-                let (len, names) = if m.rows == 1 && m.cols > 1 {
-                    (m.cols, &m.col_stripes)
+                let (len, names, notes) = if m.rows == 1 && m.cols > 1 {
+                    (m.cols, &m.col_stripes, &m.notes.cols)
                 } else {
-                    (m.rows, &m.row_stripes)
+                    (m.rows, &m.row_stripes, &m.notes.rows)
                 };
                 let size = |n: usize| n * (n + 1) / 2;
                 let n = (1..=len).find(|&n| size(n) >= len).unwrap_or(0);
@@ -5969,7 +5990,7 @@ impl<'a> MParser<'a, '_> {
                         });
                     }
                 }
-                StataMatrix::new(n, n, stripes.clone(), stripes, cells)
+                StataMatrix::new(n, n, stripes.clone(), stripes, cells).with_notes(notes, notes)
             }
             "sweep" => {
                 need_args(2)?;
@@ -5997,7 +6018,7 @@ impl<'a> MParser<'a, '_> {
                 }
                 let (mut rows, mut cols) = (m.row_stripes.clone(), m.col_stripes.clone());
                 std::mem::swap(&mut rows[k], &mut cols[k]);
-                mat_from(n, n, rows, cols, &out)
+                mat_from(n, n, rows, cols, &out).with_notes(&m.notes.rows, &m.notes.cols)
             }
             "matuniform" => {
                 need_args(2)?;
@@ -6019,6 +6040,7 @@ impl<'a> MParser<'a, '_> {
                     m.col_stripes.clone(),
                     cells,
                 )
+                .with_notes(&NameNotes::Unknown, &m.notes.cols)
             }
             "J" => {
                 need_args(3)?;
@@ -6063,6 +6085,7 @@ impl<'a> MParser<'a, '_> {
                     a.col_stripes.clone(),
                     &vals,
                 )
+                .with_notes(&a.notes.rows, &a.notes.cols)
             }
             "cholesky" => {
                 let m = one(args)?;
@@ -6094,6 +6117,7 @@ impl<'a> MParser<'a, '_> {
                     }
                 }
                 mat_from(n, n, m.row_stripes.clone(), m.col_stripes.clone(), &l)
+                    .with_notes(&m.notes.rows, &m.notes.cols)
             }
             "corr" => {
                 let m = one(args)?;
@@ -6118,6 +6142,7 @@ impl<'a> MParser<'a, '_> {
                     }
                 }
                 mat_from(n, n, m.row_stripes.clone(), m.col_stripes.clone(), &vals)
+                    .with_notes(&m.notes.rows, &m.notes.cols)
             }
             _ => unreachable!("listed matrix function"),
         }))
@@ -6197,13 +6222,9 @@ impl<'a> MParser<'a, '_> {
             cols.iter().map(|&c| m.col_stripes[c].clone()).collect();
         normalize_sliced_bn_stripes(&mut row_stripes, &m.row_stripes);
         normalize_sliced_bn_stripes(&mut col_stripes, &m.col_stripes);
-        Ok(MVal::computed(StataMatrix::new(
-            rows.len(),
-            cols.len(),
-            row_stripes,
-            col_stripes,
-            cells,
-        )))
+        let part = StataMatrix::new(rows.len(), cols.len(), row_stripes, col_stripes, cells);
+        let part = part.with_notes(&m.notes.rows, &m.notes.cols);
+        Ok(MVal::computed(part))
     }
 
     fn parse_raw_axis(&mut self) -> Result<RawAxis<'a>, SessionError> {
@@ -6553,7 +6574,9 @@ fn matrix_expression(
             "matrix expression: unexpected trailing input in `{text}`"
         )));
     }
-    Ok(name_literal_positions(val.into_matrix()?.into_owned()))
+    let mut m = name_literal_positions(val.into_matrix()?.into_owned());
+    m.notes.settle(&m.row_stripes, &m.col_stripes);
+    Ok(m)
 }
 
 // =============================================================================================
@@ -7072,10 +7095,10 @@ fn matrix_names(session: &mut StataSession, sub: &str, text: &str) -> Result<(),
     let m = session
         .matrix_mut(name)
         .ok_or_else(|| SessionError::runtime(111, format!("matrix {name} not found")))?;
-    let stripes = if is_row {
-        &mut m.row_stripes
+    let (stripes, notes) = if is_row {
+        (&mut m.row_stripes, &mut m.notes.rows)
     } else {
-        &mut m.col_stripes
+        (&mut m.col_stripes, &mut m.notes.cols)
     };
     // Fewer names than stripes repeat the last name (black-box Stata 19.5: `matrix rownames
     // A = a b` on 6 rows names them `a b b b b b`, and one equation name covers every stripe);
@@ -7120,6 +7143,7 @@ fn matrix_names(session: &mut StataSession, sub: &str, text: &str) -> Result<(),
             }
         }
     }
+    *notes = NameNotes::by_hand(stripes);
     Ok(())
 }
 
@@ -7248,6 +7272,7 @@ fn parse_accum_body(text: &str) -> Result<AccumBody, SessionError> {
 struct AccumDesign {
     columns: Vec<Vec<f64>>,
     stripes: Vec<(String, String)>,
+    notes: NameNotes,
     weights: Vec<f64>,
     n_report: f64,
     /// Extra leading numeric column (the `vecaccum` dependent variable) over kept rows.
@@ -7351,7 +7376,10 @@ fn accum_design(
             }
             None => None,
         };
+        let mut used = vec![false; session.dataset().n_obs()];
+        (sample.kept_rows().iter()).for_each(|&row| used[row] = true);
         Ok(AccumDesign {
+            notes: find_notes(session, &stripes, Some(&used)),
             stripes,
             columns,
             weights,
@@ -7421,7 +7449,7 @@ fn matrix_accum(session: &mut StataSession, text: &str) -> Result<(), SessionErr
         }
     }
     let m = mat_from(k, k, design.stripes.clone(), design.stripes.clone(), &vals);
-    session.set_matrix(name, m);
+    session.set_matrix(name, m.with_notes(&design.notes, &design.notes));
     if let Some(mname) = means_name {
         let mm = mat_from(
             1,
@@ -7430,7 +7458,7 @@ fn matrix_accum(session: &mut StataSession, text: &str) -> Result<(), SessionErr
             design.stripes.clone(),
             &means,
         );
-        session.set_matrix(&mname, mm);
+        session.set_matrix(&mname, mm.with_notes(&NameNotes::Unknown, &design.notes));
     }
     let r = session.r_returns_mut();
     r.clear();
@@ -7487,7 +7515,7 @@ fn matrix_vecaccum(session: &mut StataSession, text: &str) -> Result<(), Session
         design.stripes,
         &vals,
     );
-    session.set_matrix(name, m);
+    session.set_matrix(name, m.with_notes(&NameNotes::Unknown, &design.notes));
     let r = session.r_returns_mut();
     r.clear();
     r.set_scalar("N", scalar(design.n_report));
@@ -8003,7 +8031,8 @@ fn matrix_symeigen(session: &mut StataSession, text: &str) -> Result<(), Session
     let (evals, xvals) = sorted_eigen(&vals, n);
     let e_stripes: Vec<(String, String)> =
         (1..=n).map(|i| (String::new(), format!("e{i}"))).collect();
-    let xmat = mat_from(n, n, a.row_stripes.clone(), e_stripes.clone(), &xvals);
+    let xmat = mat_from(n, n, a.row_stripes.clone(), e_stripes.clone(), &xvals)
+        .with_notes(&a.notes.rows, &NameNotes::Unknown);
     let vmat = mat_from(
         1,
         n,
@@ -8581,6 +8610,7 @@ struct PostOptions {
     properties: Option<String>,
     noclear: bool,
     rename: bool,
+    buildfvinfo: bool,
 }
 
 /// Parse the options of `ereturn post` / `repost`. Names are case-sensitive with Stata's
@@ -8641,6 +8671,7 @@ fn parse_post_options(opts: &str, repost: bool) -> Result<PostOptions, SessionEr
             }
             "noclear" => out.noclear = true,
             "rename" => out.rename = true,
+            "buildfvinfo" => out.buildfvinfo = true,
             _ => {}
         }
     }
@@ -8926,10 +8957,16 @@ pub fn exec_ereturn_post(
     {
         return Err(conformability());
     }
-    let stripes = match (current, &b) {
-        (Some(current), _) if !options.rename => current,
-        (_, Some(b)) => b.col_stripes.clone(),
-        _ => Vec::new(),
+    // Black-box Stata 19.5: `buildfvinfo` does nothing to names that stay.
+    let builds_notes = options.buildfvinfo && (options.rename || current.is_none());
+    let (stripes, notes) = match (current, &b) {
+        (Some(current), _) if !options.rename => (current, fit_notes(session, &[])),
+        (_, Some(b)) => {
+            let mut notes = b.notes.clone();
+            notes.settle(&b.row_stripes, &b.col_stripes);
+            (b.col_stripes.clone(), notes.cols)
+        }
+        _ => (Vec::new(), NameNotes::Unknown),
     };
     for (matrix, name) in [&b, &v, &cns].into_iter().zip(&names) {
         if let (Some(matrix), Some(name)) = (matrix, name)
@@ -8986,6 +9023,8 @@ pub fn exec_ereturn_post(
         esample: esample.as_ref().map(|(_, mask)| mask.clone()),
     };
     let e = session.e_returns_mut();
+    // Black-box Stata 19.5: `ereturn repost` leaves the names as `estimates use` has read them.
+    e.is_from_file &= repost && !options.rename;
     // These are no longer the stored results, so `estimates restore` has to bring those back.
     for name in STORED_SET_MACROS {
         e.macros.remove(name);
@@ -9054,6 +9093,23 @@ pub fn exec_ereturn_post(
     if let Some((var, mask)) = esample {
         session.set_e_sample(Some(mask))?;
         session.dataset_mut().remove_variable(&var)?;
+    }
+    let notes = match session.e_sample() {
+        // Black-box Stata 19.5: without estimation sample, as after `estimates use`, they stay.
+        Some(used) if builds_notes && used.contains(&true) => {
+            find_notes(session, &stripes, Some(used))
+        }
+        _ => notes,
+    };
+    for name in ["b", "V"] {
+        if let Some(matrix) = session.e_returns_mut().matrices.get_mut(name)
+            && matrix.cols == stripes.len()
+        {
+            matrix.notes.cols = notes.clone();
+            if name == "V" {
+                matrix.notes.rows = notes.clone();
+            }
+        }
     }
     if mark_posted && session.e_sample().is_none() {
         session.set_e_sample(Some(vec![false; session.dataset().n_obs()]))?;
@@ -9638,6 +9694,7 @@ pub fn exec_ereturn_display(session: &mut StataSession, text: &str) -> Result<()
                 row_stripes: (1..=k).map(|i| (String::new(), format!("r{i}"))).collect(),
                 col_stripes: (1..=6).map(|c| (String::new(), format!("c{c}"))).collect(),
                 values: vals,
+                notes: Default::default(),
             })
         } else {
             None

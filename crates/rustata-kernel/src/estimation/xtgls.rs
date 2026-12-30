@@ -185,6 +185,7 @@ fn stata_matrix_from_vals(
                 }
             })
             .collect(),
+        notes: Default::default(),
     }
 }
 

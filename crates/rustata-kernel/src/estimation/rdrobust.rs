@@ -1996,6 +1996,7 @@ fn matrix(rows: Vec<(String, String)>, cols: Vec<(String, String)>, values: &[f6
         row_stripes: rows,
         col_stripes: cols,
         values: values.iter().map(|&v| cell(v)).collect(),
+        notes: Default::default(),
     }
 }
 

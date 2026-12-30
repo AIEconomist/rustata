@@ -1498,6 +1498,7 @@ pub(super) fn row_matrix(
         row_stripes: vec![(String::new(), row_name.to_string())],
         col_stripes: stripes.to_vec(),
         values: values.iter().map(|&v| to_cell(v)).collect(),
+        notes: Default::default(),
     }
 }
 
@@ -3628,6 +3629,7 @@ fn bootstrap_and_post(
         ],
         col_stripes: stripes.clone(),
         values: vals.iter().map(|&x| to_cell(x)).collect(),
+        notes: Default::default(),
     };
     let mut matrices = vec![
         ("b_bs", row(&b_bs)),

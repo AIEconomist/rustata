@@ -1954,6 +1954,7 @@ fn row_matrix(vals: &[f64], _col_names: &[String]) -> StataMatrix {
                 }
             })
             .collect(),
+        notes: Default::default(),
     }
 }
 

@@ -347,6 +347,7 @@ fn dm_to_matrix(m: &Dm, rows: &[(String, String)], cols: &[(String, String)]) ->
                 }
             })
             .collect(),
+        notes: Default::default(),
     }
 }
 

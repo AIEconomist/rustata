@@ -1266,6 +1266,7 @@ fn post_and_display_sem_table(
             .collect(),
         col_stripes: b_mat.col_stripes.clone(),
         values: vals,
+        notes: Default::default(),
     };
     {
         let r = session.r_returns_mut();
@@ -5035,6 +5036,7 @@ fn sym_matrix(n: usize, stripes: &[(String, String)], vals: &[f64]) -> StataMatr
         row_stripes: stripes.to_vec(),
         col_stripes: stripes.to_vec(),
         values: vals.iter().copied().map(MatrixCell::Finite).collect(),
+        notes: Default::default(),
     }
 }
 
@@ -5055,6 +5057,7 @@ fn row_vec_matrix(row_name: &str, col_stripes: &[(String, String)], vals: &[f64]
                 }
             })
             .collect(),
+        notes: Default::default(),
     }
 }
 

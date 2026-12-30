@@ -816,6 +816,7 @@ fn exec_areg_inner(session: &mut StataSession, rest: &str) -> Result<(), Session
                 row_stripes: stripes.clone(),
                 col_stripes: stripes.clone(),
                 values,
+                notes: Default::default(),
             },
         );
     }

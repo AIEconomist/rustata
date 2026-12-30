@@ -2954,6 +2954,7 @@ fn exec_regress_from_parts(
                 row_stripes: stripes.clone(),
                 col_stripes: stripes.clone(),
                 values: v_mb_full.into_iter().map(MatrixCell::Finite).collect(),
+                notes: Default::default(),
             },
         );
         extra_matrices.insert(
@@ -2964,6 +2965,7 @@ fn exec_regress_from_parts(
                 row_stripes: vec![(String::new(), "y1".to_string())],
                 col_stripes: stripes.clone(),
                 values: b_jk_full.into_iter().map(MatrixCell::Finite).collect(),
+                notes: Default::default(),
             },
         );
     } else if exact_ols || !matches!(effective_vce, RegressVce::Ols) {
@@ -2988,6 +2990,7 @@ fn exec_regress_from_parts(
                 row_stripes: stripes.clone(),
                 col_stripes: stripes.clone(),
                 values: v_mb_full.into_iter().map(MatrixCell::Finite).collect(),
+                notes: Default::default(),
             },
         );
     }
@@ -3012,6 +3015,7 @@ fn exec_regress_from_parts(
                 row_stripes: vec![(String::new(), "r1".to_string())],
                 col_stripes: beta_col_stripes,
                 values: beta_values,
+                notes: Default::default(),
             },
         );
     }

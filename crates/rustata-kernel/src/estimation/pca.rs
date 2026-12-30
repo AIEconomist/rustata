@@ -45,6 +45,7 @@ fn matrix(
         row_stripes: rows.to_vec(),
         col_stripes: cols.to_vec(),
         values: values.into_iter().map(MatrixCell::Finite).collect(),
+        notes: Default::default(),
     }
 }
 
@@ -470,6 +471,7 @@ pub fn predict_pca(
                 row_stripes: rl.row_stripes,
                 col_stripes: rl.col_stripes,
                 values: vals,
+                notes: Default::default(),
             }
         } else {
             rl

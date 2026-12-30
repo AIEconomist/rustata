@@ -2233,6 +2233,7 @@ fn exec_cem(session: &mut StataSession, rest: &str) -> Result<(), SessionError> 
                 .map(|c| (String::new(), (*c).to_string()))
                 .collect(),
             values: imbal_vals,
+            notes: Default::default(),
         });
     }
 
@@ -2244,6 +2245,7 @@ fn exec_cem(session: &mut StataSession, rest: &str) -> Result<(), SessionError> 
             .collect(),
         col_stripes: vec![(String::new(), "c1".to_string())],
         values: group_set.iter().map(|&g| MatrixCell::Finite(g)).collect(),
+        notes: Default::default(),
     };
     let mut match_vals = Vec::with_capacity(3 * n_groups);
     for &cnt in all_counts.iter().take(n_groups) {
@@ -2278,6 +2280,7 @@ fn exec_cem(session: &mut StataSession, rest: &str) -> Result<(), SessionError> 
             })
             .collect(),
         values: match_vals,
+        notes: Default::default(),
     };
 
     // All fallible computations succeeded; atomically replace `cem_*` dataset variables without

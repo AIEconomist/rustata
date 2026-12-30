@@ -1972,6 +1972,7 @@ fn make_matrix(
         row_stripes: row_names.into_iter().map(|r| (String::new(), r)).collect(),
         col_stripes: col_names.into_iter().map(|c| (String::new(), c)).collect(),
         values: vals.iter().copied().map(matrix_cell).collect(),
+        notes: Default::default(),
     }
 }
 

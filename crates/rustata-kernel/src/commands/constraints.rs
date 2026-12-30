@@ -904,6 +904,7 @@ fn exec_makecns(session: &mut StataSession, rest: &str) -> Result<(), SessionErr
                 .collect(),
             col_stripes,
             values,
+            notes: Default::default(),
         };
         let e = session.e_returns_mut();
         e.set_matrix("Cns", cns);
@@ -1015,6 +1016,7 @@ pub(crate) fn build_cns_matrix(
                     .collect(),
                 col_stripes: out_stripes,
                 values,
+                notes: Default::default(),
             },
             k_auto,
         )),

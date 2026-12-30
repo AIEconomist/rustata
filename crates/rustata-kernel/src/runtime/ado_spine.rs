@@ -3679,6 +3679,7 @@ pub(crate) fn generic_coef_table(session: &StataSession, level: f64) -> Option<S
         .collect(),
         col_stripes: b.col_stripes.clone(),
         values: rows.into_iter().flatten().collect(),
+        notes: Default::default(),
     })
 }
 

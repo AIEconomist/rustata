@@ -1636,6 +1636,7 @@ fn srs_matrices(
             row_stripes: rows.to_vec(),
             col_stripes: stripes.to_vec(),
             values: values.into_iter().map(MatrixCell::Finite).collect(),
+            notes: Default::default(),
         };
         out.insert(name.to_string(), matrix);
     };
@@ -1975,6 +1976,7 @@ fn exec_svy_mean_total(
             row_stripes: vec![(String::new(), "r1".to_string())],
             col_stripes: columns.map_or_else(numbered, <[_]>::to_vec),
             values: values.into_iter().map(MatrixCell::Finite).collect(),
+            notes: Default::default(),
         };
         extra_matrices.insert(name.to_string(), matrix);
     };
