@@ -10547,8 +10547,16 @@ pub fn exec_testparm(session: &mut StataSession, rest: &str) -> Result<(), Sessi
     }
     // Black-box Stata 19.5: an unknown variable is reported before a wrong option.
     let mut terms: Vec<TpTerm> = Vec::new();
-    for word in operator_words(&crate::commands::join_range_spacing(main)) {
-        terms.extend(parse_testparm_token(session.dataset(), &word)?);
+    let list = crate::commands::join_range_spacing(main);
+    let words = operator_words(&list);
+    let is_expanded = words.iter().any(|word| !list.contains(word));
+    for word in words {
+        let found = parse_testparm_token(session.dataset(), &word)?;
+        // `i.h#(i.g i.h)` has the term `i.h` in Stata: not supported.
+        if is_expanded && found.iter().any(has_factor_twice) {
+            return Err(SessionError::runtime(198, format!("{word} invalid name")));
+        }
+        terms.extend(found);
     }
     for opt in crate::runtime::ado_loader::split_option_tokens(opts) {
         let arg = opt.arg.as_deref().map(str::trim);
@@ -10674,7 +10682,6 @@ pub(crate) fn operator_words(list: &str) -> Vec<String> {
     let mut words = Vec::new();
     let mut rest = list.trim_start();
     while !rest.is_empty() {
-        let word = rest;
         let mut terms = vec![String::new()];
         loop {
             let (parts, after) = operator_word_part(rest);
@@ -10692,10 +10699,6 @@ pub(crate) fn operator_words(list: &str) -> Vec<String> {
                 term.push_str(marks);
             }
         }
-        // `i.h#(i.g i.h)` has the term `i.h` in Stata: not supported.
-        if terms.len() > 1 && terms.iter().any(|term| has_factor_twice(term)) {
-            terms = vec![word[..word.len() - rest.len()].to_string()];
-        }
         words.extend(terms.into_iter().filter(|term| !term.is_empty()));
         rest = rest.trim_start();
     }
@@ -10703,17 +10706,10 @@ pub(crate) fn operator_words(list: &str) -> Vec<String> {
 }
 
 /// Whether an interaction has a factor variable in two of its components, such as `i.h#1.h`.
-fn has_factor_twice(term: &str) -> bool {
-    let factor = |component: &str| {
-        let (marks, name) = component.rsplit_once('.').unwrap_or(("", component));
-        let lags: String = marks.chars().filter(|c| "LFDS".contains(*c)).collect();
-        (!marks.contains(['c', 'C']) && !name.is_empty()).then(|| format!("{lags}.{name}"))
-    };
-    let mut factors: Vec<String> = term.split('#').filter_map(factor).collect();
-    let count = factors.len();
-    factors.sort();
-    factors.dedup();
-    factors.len() < count
+fn has_factor_twice(term: &TpTerm) -> bool {
+    let mut seen = std::collections::HashSet::new();
+    let mut parts = term.parts.iter();
+    parts.any(|part| matches!(part, TpPart::Factor { var, .. } if !seen.insert(var)))
 }
 
 /// The first component of an interaction in `text` in every way it can be read, and the text
@@ -10818,7 +10814,10 @@ fn operator_word_part(text: &str) -> (Vec<String>, &str) {
             word.contains('#') || has_factor_mark(word) || is_omitting && !is_name(word)
         };
         let is_omitted = |word: &String| !operators.is_empty() && has_omit_mark(word);
-        if words.iter().any(is_omitted) || has_factor_mark(&operators) && words.iter().any(is_mixed)
+        // `L(0/1).(c.x#c.z)` is `c.x#c.z cL.x#cL.z` in Stata: not supported.
+        let is_paired = |word: &String| operators.contains('(') && word.contains('#');
+        if words.iter().any(|word| is_omitted(word) || is_paired(word))
+            || has_factor_mark(&operators) && words.iter().any(is_mixed)
         {
             return (vec![format!("{operators}{group}")], behind);
         }

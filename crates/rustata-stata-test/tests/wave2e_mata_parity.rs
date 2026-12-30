@@ -28124,6 +28124,13 @@ fn mixed_operator_group_and_number_split_refusals() {
         "LC.(x i.g)",
         "c.(x Lxyz.z)",
         "i.g#(c.x i.g)",
+        "i.g#(i.g)",
+        "i.g#i.g i.g#(c.x)",
+        "i.g#(i.g* c.x)",
+        "L(0/1).(c.x#c.z)",
+        "L(0/1).(i.g##c.x)",
+        "D(1/2).(L.(c.x#c.z))",
+        "L.(L(0/1).(c.x#c.z))",
     ] {
         let got = s.run_script(&format!("testparm {list}"));
         assert_eq!(got.map_or_else(|e| e.rc(), |_| 0), 198, "{list}");
