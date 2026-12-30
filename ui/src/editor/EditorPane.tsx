@@ -150,10 +150,12 @@ export function EditorPane() {
           className="rs-btn"
           disabled={!connected || busy || doc.text.trim() === ""}
           title={`Run the whole do-file (${mod}+Shift+Enter)`}
+          aria-label="Run file"
           onClick={() => void store.runDocument()}
         >
           <PlayFileIcon />
-          <span>Run file</span>
+          {/* On a phone the pane is narrower than both buttons with their words. */}
+          <span className="@max-[200px]:hidden">Run file</span>
         </button>
         <button
           type="button"
