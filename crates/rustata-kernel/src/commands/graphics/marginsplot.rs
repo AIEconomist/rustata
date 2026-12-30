@@ -502,10 +502,8 @@ pub fn exec_marginsplot(session: &mut StataSession, rest: &str) -> Result<(), Se
         } else if gopts.take(&opt, false)? {
         } else {
             // plotopts(), ciopts(), plot#opts(), ci#opts(), allxlabels, nolabels, ... style.
-            let of_plot = n.strip_prefix("plot").unwrap_or("");
-            let of_plot = of_plot.trim_start_matches(|c: char| c.is_ascii_digit());
-            let of_plot = arg.filter(|_| is_in("op.ts", of_plot)).unwrap_or("");
-            for opt in graph_options(of_plot)? {
+            let of_plot = arg.filter(|_| n.starts_with("plot"));
+            for opt in graph_options(of_plot.unwrap_or(""))? {
                 if opt.name == "base" && opt.arg.is_none() {
                     return Err(SessionError::option_not_allowed("base"));
                 }

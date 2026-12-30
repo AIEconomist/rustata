@@ -9905,28 +9905,28 @@ fn time_numbers(list: &str, format: &str) -> Option<String> {
     Some(numbers)
 }
 
-/// The numbers of `tscale(range(list))`. Black-box Stata 19.5: if the x variable has a format for
-/// dates, up to 100 numbers and dates, also `1990.1`; parentheses only part them, so that the step
-/// of `a(d)b` is a number of the range too. Else, and with a format like `%-tq`, it is a list of
-/// numbers, each of which may have quotes. Neither holds `a/b` or `to`, and the list no `a[d]b` or
-/// `a b : c`. Numbers in quotes next to dates are not supported.
+/// The numbers of `tscale(range(list))`. Black-box Stata 19.5: if the x variable has one of the
+/// formats below, up to 100 numbers and dates, also `1990.1`; parentheses only part them, so that
+/// the step of `a(d)b` is a number of the range too. Else, also with `%tc`, `%tg` or `%-tq`, it is a
+/// list of numbers. Neither holds `a/b` or `to`, and the list no `a[d]b` or `a b : c`. Numbers in
+/// quotes are not supported.
 fn time_range(list: &str, format: &str) -> Result<Vec<f64>, SessionError> {
     let invalid = || SessionError::runtime(121, "option tscale(range()) invalid");
-    if list.contains(['/', ',']) || list.split_whitespace().any(|word| word == "to") {
+    if list.contains(['/', ',', '"']) || list.split_whitespace().any(|word| word == "to") {
         return Err(invalid());
     }
-    if !format.trim_start_matches('%').starts_with(['t', 'd']) {
-        let is_bad = |c: char| c.is_whitespace() || "[:".contains(c);
-        let words = range_words(list)?;
-        let mut words = words.iter().map(|word| word.trim());
-        if words.any(|word| word.is_empty() || word.contains(is_bad)) {
+    let of_dates = ["%d", "%td", "%tw", "%tm", "%tq", "%th", "%ty"];
+    if !of_dates.iter().any(|start| format.starts_with(start)) {
+        if list.contains(['[', ':']) {
             return Err(invalid());
         }
         return range_numbers(list);
     }
-    let steps = list.split('(').skip(1);
-    let mut steps = steps.map(|text| text.split(')').next().unwrap_or("").trim());
-    if list.contains('"') || steps.any(|step| step.is_empty() || is_missing_word(step)) {
+    let is_step = |text: &str| {
+        let mut words = text.split(')').next().unwrap_or("").split_whitespace();
+        words.next().is_some_and(|step| !is_missing_word(step)) && words.next().is_none()
+    };
+    if !list.split('(').skip(1).all(is_step) {
         return Err(invalid());
     }
     let list = list.replace(['(', ')'], " ");

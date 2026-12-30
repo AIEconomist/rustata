@@ -22,6 +22,10 @@ gen left = tq
 format left %-tq
 gen td = mdy(1, 1, 1990) + _n
 format td %td
+gen tg = 100 + _n
+format tg %tg
+gen double tc = 100 + _n
+format tc %tc
 tsset t";
 
 /// Graphs with one y axis, whose labels are far enough apart to measure it. The first one tells
@@ -268,11 +272,6 @@ fn axes_that_reach_further() {
             [80.0, 200.0],
         ),
         ("line y late, tscale(range(60(2)130))", true, [60.0, 130.0]),
-        (
-            "line y late, tscale(range(60 `\"130\"'))",
-            true,
-            [60.0, 130.0],
-        ),
         // Only the first range holds dates.
         (
             "line y tq, tscale(range(1980q1) range(200))",
@@ -284,17 +283,14 @@ fn axes_that_reach_further() {
             true,
             [80.0, 2005.1],
         ),
-        // With `%-tq` the range is a list of numbers.
+        // With these formats the range is a list of numbers.
         (
             "line y left, tscale(range(100(5)150))",
             true,
             [100.0, 150.0],
         ),
-        (
-            "line y late, tscale(range(\" 60 \" \" 130 \"))",
-            true,
-            [60.0, 130.0],
-        ),
+        ("line y tg, tscale(range(80(5)150))", true, [80.0, 150.0]),
+        ("line y tc, tscale(range(80(5)150))", true, [80.0, 150.0]),
         // The labels of the whole range may reach the 0. The other end stays at the data, while
         // Stata's goes on to the next label.
         ("twoway bar small t, ylabel(#2)", false, [0.0, 51.0]),
@@ -418,6 +414,9 @@ fn starts_outside_of_the_axis() {
         ("", false),
         ("plotopts(base(0))", true),
         ("plotopts(base (0))", true),
+        ("plot1(base(0))", true),
+        ("plot1o(lcolor(red) base(0))", true),
+        ("plot1(lcolor(red))", false),
         ("yscale(range(5))", false),
         ("yscale(range(5)) ylabel(#5)", true),
     ] {
@@ -447,6 +446,7 @@ fn starts_outside_of_the_axis() {
         "by(b) byopts(YRESCALE)",
         "plotopts(base)",
         "plot1opts(BASE(0))",
+        "plot1(base)",
     ] {
         let command = format!("marginsplot, recast(bar) {option}");
         assert_eq!(rc(&mut s, &command), 198, "{command}");
@@ -534,12 +534,16 @@ line y tq, tscale(range(1980q1,))
 line y tq, tscale(range(80 to 90))
 line y tq, tscale(range(1980q1) range(2005q1))
 line y tq, tscale(range(80) range(60(0)90))
-line y tq, tscale(range(80) range("200"))
+line y tq, tscale(range(1980q1(4 5)2010q1))
+line y tg, tscale(range(80(0)150))
+line y tg, tscale(range(1980q1))
+line y tc, tscale(range(01jan1960))
+line y late, tscale(range(60 70 "to" 130))
+line y late, tscale(range(" 60(10)130 "))
 line y tq, tscale(range(80) range(200))
 line y tq, tscale(range(1980q1)) tscale(range(2005q1))
 line y late, tscale(range(60(2)130))
 line y late, tscale(range(60(0)130))
-line y late, tscale(range("60" .a))
 line y late, tscale(range("60 130"))
 line y late, tscale(range(60/130))
 line y late, tscale(range(60[2]130))
@@ -583,6 +587,15 @@ fn return_codes_of_scales() {
     let commands: Vec<String> = lines(CODES).map(String::from).collect();
     let stata = recorded_by("graph_axis_codes", DATA, &commands, |_| String::new());
     let (_dir, mut s) = session(DATA);
+    // Stata takes these; here they are not supported.
+    for command in [
+        "line y tq, tscale(range(\"80\" \"200\"))",
+        "line y late, tscale(range(\"60\" \"130\"))",
+        "line y late, tscale(range(\"60\" .a))",
+        "line y tq, tscale(range(80) range(\"200\"))",
+    ] {
+        assert_eq!(rc(&mut s, command), 121, "{command}");
+    }
     let codes = commands.iter().zip(stata);
     let unlike: Vec<_> = codes
         .map(|(command, (expected, _))| (command, rc(&mut s, command), expected))
