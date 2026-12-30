@@ -5,12 +5,13 @@
 //! Supported syntax: literals and `\`-escapes, `.`, bracket expressions (ranges, negation,
 //! POSIX classes such as `[:digit:]`, and `\d \w \s` inside), `^ $`, groups `( )` and
 //! `(?: )`, alternation `|`, quantifiers `* + ? {n} {n,} {n,m}` with lazy `?` forms,
-//! `\d \D \w \W \s \S`, word boundaries `\b \B` and back-references `\1`-`\9`. Matching is
+//! `\d \D \w \W \s \S`, word boundaries `\b \B`, lookahead `(?=..)` and `(?!..)`, and
+//! back-references `\1`-`\9`. Matching is
 //! leftmost with ordered (Perl-style) alternation and greedy quantifiers, which is also what
 //! Stata's byte-oriented engine does for this subset. The byte functions treat each byte as
 //! one character; the Unicode functions work on code points.
 //!
-//! A leading `(?i)` ignores case. Other syntax Stata accepts (lookaround, atomic groups, inline
+//! A leading `(?i)` ignores case. Other syntax Stata accepts (lookbehind, atomic groups, inline
 //! flags elsewhere, `\p{..}`, `\x41`, ...) stops with `r(199)`.
 //!
 //! An invalid pattern is no match for `regexm()` (`0`), `-1` from `ustrregexm()`, the
@@ -35,6 +36,19 @@ enum ClassItem {
     Word(bool),
     Space(bool),
     Posix(&'static str),
+    /// A set within the set, negated or not.
+    Set(Vec<ClassItem>, bool),
+}
+
+/// A part of a pattern that is not entered again once it has matched.
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Sub {
+    /// `(?=..)`: matches here; the position stays.
+    Ahead,
+    /// `(?!..)`: does not match here.
+    NotAhead,
+    /// `x++`: goes on behind the match.
+    Possessive,
 }
 
 #[derive(Debug, Clone)]
@@ -54,8 +68,18 @@ enum Inst {
     Backref(usize),
     /// Record the position in register `r` (loop entry).
     Mark(usize),
-    /// Fail when the position has not moved since `Mark(r)` (empty loop iteration).
-    Progress(usize),
+    /// The end of a loop's round that began with `Mark(reg)` in front of `body`: another round or on
+    /// behind the loop, which a round that matched nothing ends.
+    Again {
+        reg: usize,
+        body: usize,
+        greedy: bool,
+    },
+    /// Run the program behind this instruction on its own and go on at `end`.
+    Sub {
+        end: usize,
+        kind: Sub,
+    },
     Match,
 }
 
@@ -69,6 +93,7 @@ enum Node {
     WordBoundary(bool),
     Backref(usize),
     Group(Box<Node>, Option<usize>),
+    Sub(Box<Node>, Sub),
     Concat(Vec<Node>),
     Alt(Vec<Node>),
     Repeat {
@@ -93,6 +118,14 @@ struct Parser<'a> {
     s: &'a [u32],
     pos: usize,
     groups: usize,
+    depth: usize,
+    /// The groups inside each lookahead.
+    ahead: Vec<std::ops::RangeInclusive<usize>>,
+    closed: Vec<usize>,
+    /// The highest group a back-reference names.
+    highest: usize,
+    /// The last literal member of a set, in ICU other than a plain `&` or `-`.
+    literal: Option<u32>,
     unicode: bool,
 }
 
@@ -110,6 +143,12 @@ impl Parser<'_> {
         self.s.get(self.pos).copied()
     }
 
+    /// The character `ahead` places further on.
+    fn char_at(&self, ahead: usize) -> Option<char> {
+        let c = self.s.get(self.pos + ahead)?;
+        Some(char::from_u32(*c).unwrap_or('\u{fffd}'))
+    }
+
     fn eat(&mut self, c: char) -> bool {
         if self.peek() == Some(c as u32) {
             self.pos += 1;
@@ -119,11 +158,23 @@ impl Parser<'_> {
         }
     }
 
+    /// One level further down; ICU takes 99 groups and sets within each other.
+    fn deeper(&mut self) -> MataResult<()> {
+        self.depth += 1;
+        match self.depth {
+            101.. if self.unicode => Err(syntax("too deeply nested")),
+            401.. => Err(unsupported("(((..")),
+            _ => Ok(()),
+        }
+    }
+
     fn alt(&mut self) -> MataResult<Node> {
+        self.deeper()?;
         let mut branches = vec![self.concat()?];
         while self.eat('|') {
             branches.push(self.concat()?);
         }
+        self.depth -= 1;
         Ok(if branches.len() == 1 {
             branches.swap_remove(0)
         } else {
@@ -143,7 +194,14 @@ impl Parser<'_> {
         Ok(Node::Concat(items))
     }
 
+    /// The number in a repetition count; Boost allows blanks around it.
     fn number(&mut self) -> Option<usize> {
+        let blanks = |p: &mut Self| {
+            while !p.unicode && matches!(p.char_at(0), Some('\t'..='\r' | ' ')) {
+                p.pos += 1;
+            }
+        };
+        blanks(self);
         let start = self.pos;
         while self
             .peek()
@@ -151,13 +209,9 @@ impl Parser<'_> {
         {
             self.pos += 1;
         }
-        if start == self.pos {
-            return None;
-        }
-        let text: String = self.s[start..self.pos]
-            .iter()
-            .filter_map(|&c| char::from_u32(c))
-            .collect();
+        let digits = self.s[start..self.pos].iter();
+        let text: String = digits.filter_map(|&c| char::from_u32(c)).collect();
+        blanks(self);
         text.parse().ok()
     }
 
@@ -201,11 +255,17 @@ impl Parser<'_> {
                 _ => return Ok(node),
             };
             let greedy = !self.eat('?');
-            // Possessive `+` is treated as greedy.
-            if self.unicode {
-                self.eat('+');
-            }
-            if matches!(node, Node::Bol | Node::Eol) {
+            let possessive = (greedy || !self.unicode) && self.eat('+');
+            let fixed = match &node {
+                Node::Bol | Node::Eol => !self.unicode,
+                Node::Sub(_, Sub::Ahead | Sub::NotAhead) if !self.unicode => {
+                    return Err(unsupported("(?=..)*"));
+                }
+                Node::Sub(..) => true,
+                Node::WordBoundary(_) | Node::Repeat { .. } => true,
+                _ => false,
+            };
+            if fixed {
                 return Err(syntax("nothing to repeat"));
             }
             node = Node::Repeat {
@@ -214,6 +274,9 @@ impl Parser<'_> {
                 max,
                 greedy,
             };
+            if possessive {
+                node = Node::Sub(Box::new(node), Sub::Possessive);
+            }
         }
     }
 
@@ -238,7 +301,7 @@ impl Parser<'_> {
             'v' => '\u{b}',
             'a' => '\u{7}',
             'e' => '\u{1b}',
-            c if "AGHKLNPQRUVXZcghklpuxz".contains(c) => {
+            c if "0AGHKLNPQRUVXZcghklpuxz".contains(c) => {
                 return Err(unsupported(&format!("\\{c}")));
             }
             other => other,
@@ -255,13 +318,30 @@ impl Parser<'_> {
             '$' => Node::Eol,
             '(' => {
                 let capture = if self.eat('?') {
+                    if let Some(c @ ('=' | '!')) = self.char_at(0) {
+                        self.pos += 1;
+                        if !self.unicode && self.char_at(0) == Some(')') {
+                            return Err(syntax("empty lookahead"));
+                        }
+                        let first = self.groups + 1;
+                        let inner = Box::new(self.alt()?);
+                        if !self.eat(')') {
+                            return Err(syntax("missing )"));
+                        }
+                        self.ahead.push(first..=self.groups);
+                        let negated = c == '!';
+                        return Ok(Node::Sub(
+                            inner,
+                            if negated { Sub::NotAhead } else { Sub::Ahead },
+                        ));
+                    }
                     if self.eat(':') {
                         None
                     } else {
                         let known = if self.unicode {
-                            "=!<>#-imsxduw"
+                            "<>#-imsxduw"
                         } else {
-                            "=!<>#-imsx'|"
+                            "<>#-imsx'|"
                         };
                         return Err(match self.peek().and_then(char::from_u32) {
                             Some(c) if known.contains(c) => unsupported(&format!("(?{c}")),
@@ -276,6 +356,7 @@ impl Parser<'_> {
                 if !self.eat(')') {
                     return Err(syntax("missing )"));
                 }
+                self.closed.extend(capture);
                 Node::Group(Box::new(inner), capture)
             }
             ')' => return Err(syntax("unmatched )")),
@@ -290,88 +371,204 @@ impl Parser<'_> {
                     match e {
                         'b' => Node::WordBoundary(true),
                         'B' => Node::WordBoundary(false),
-                        '1'..='9' => Node::Backref(e as usize - '0' as usize),
+                        '<' | '>' | '`' | '\'' if !self.unicode => {
+                            return Err(unsupported(&format!("\\{e}")));
+                        }
+                        '1'..='9' => {
+                            let k = e as usize - '0' as usize;
+                            // ICU looks for the start of a match without these groups.
+                            if self.unicode && self.ahead.iter().any(|a| a.contains(&k)) {
+                                return Err(unsupported(&format!("(?=..)\\{k}")));
+                            }
+                            // Boost knows the groups that are closed, ICU also those to come.
+                            if !self.closed.contains(&k) {
+                                if !self.unicode {
+                                    return Err(syntax("no such group"));
+                                }
+                                if k <= self.groups {
+                                    return Err(unsupported(&format!("(..\\{k}..)")));
+                                }
+                            }
+                            self.highest = self.highest.max(k);
+                            Node::Backref(k)
+                        }
                         other => Node::Char(Self::escape_char(other)?),
                     }
                 }
             }
             '*' | '+' | '?' => return Err(syntax("nothing to repeat")),
+            '{' | '}' if self.unicode => return Err(syntax("unmatched brace")),
             _ => Node::Char(c),
         })
     }
 
+    /// A bracket expression behind its `[`. A byte pattern follows Boost: `[` is a plain member and
+    /// a dash behind a range or class an error. A Unicode pattern follows ICU: `[` opens a set
+    /// within the set, and `&&` and `--` are operators, which stop with `r(199)`.
     fn bracket(&mut self) -> MataResult<Node> {
+        if self.unicode && self.char_at(0) == Some(':') {
+            // `[:alpha:]` alone is the class, too.
+            self.pos -= 1;
+            if let Some((name, inverse)) = self.posix_name()? {
+                return Ok(Node::Class(vec![ClassItem::Posix(name)], inverse));
+            }
+            self.pos += 1;
+        }
+        self.deeper()?;
         let negated = self.eat('^');
+        let start = self.pos;
         let mut items = Vec::new();
-        let mut first = true;
+        // Boost joins the negated classes of a set: `[\D\S]` holds what is neither.
+        let mut neither = Vec::new();
+        let mut last_is_set = false;
         loop {
-            let c = self.peek().ok_or_else(|| syntax("missing ]"))?;
-            if c == ']' as u32 && !first {
+            let c = self.char_at(0).ok_or_else(|| syntax("missing ]"))?;
+            let next = self.char_at(1);
+            let behind_set = std::mem::replace(&mut last_is_set, false);
+            if c == ']' && self.pos > start {
                 self.pos += 1;
                 break;
             }
-            first = false;
-            self.pos += 1;
-            let ch = char::from_u32(c).unwrap_or('\u{fffd}');
-            let lo = if ch == '[' && self.peek() == Some(':' as u32) {
-                let rest: String = self.s[self.pos..]
-                    .iter()
-                    .filter_map(|&c| char::from_u32(c))
-                    .collect();
-                let Some(end) = rest.find(":]") else {
-                    return Err(syntax("bad character class"));
-                };
-                let name = &rest[1..end];
-                let cls = match name {
-                    "alpha" => "alpha",
-                    "digit" => "digit",
-                    "alnum" => "alnum",
-                    "upper" => "upper",
-                    "lower" => "lower",
-                    "space" => "space",
-                    "punct" => "punct",
-                    "xdigit" => "xdigit",
-                    "blank" => "blank",
-                    "cntrl" => "cntrl",
-                    "print" => "print",
-                    "graph" => "graph",
-                    _ => return Err(syntax("bad character class")),
-                };
-                self.pos += rest[..end + 2].chars().count();
-                items.push(ClassItem::Posix(cls));
+            if c == '['
+                && next == Some(':')
+                && let Some((name, inverse)) = self.posix_name()?
+            {
+                let class = ClassItem::Posix(name);
+                match (inverse, self.unicode) {
+                    (false, _) => items.push(class),
+                    (true, true) => items.push(ClassItem::Set(vec![class], true)),
+                    (true, false) => neither.push(class),
+                }
+                last_is_set = true;
                 continue;
-            } else if ch == '\\' {
-                let e = self.peek().ok_or_else(|| syntax("missing ]"))?;
-                self.pos += 1;
-                let e = char::from_u32(e).unwrap_or('\u{fffd}');
-                if let Some(item) = Self::escape_class(e) {
-                    items.push(item);
+            }
+            if let Some(item) = next.filter(|_| c == '\\').and_then(Self::escape_class) {
+                self.pos += 2;
+                match item {
+                    ClassItem::Digit(false) if !self.unicode => {
+                        neither.push(ClassItem::Digit(true));
+                    }
+                    ClassItem::Word(false) if !self.unicode => neither.push(ClassItem::Word(true)),
+                    ClassItem::Space(false) if !self.unicode => {
+                        neither.push(ClassItem::Space(true));
+                    }
+                    item => items.push(item),
+                }
+                continue;
+            }
+            if self.unicode {
+                if c == '[' {
+                    self.pos += 1;
+                    if let Node::Class(inner, inverse) = self.bracket()? {
+                        items.push(ClassItem::Set(inner, inverse));
+                    }
+                    last_is_set = true;
                     continue;
                 }
-                Self::escape_char(e)?
-            } else {
-                c
-            };
-            if self.peek() == Some('-' as u32)
-                && self.s.get(self.pos + 1).is_some_and(|&n| n != ']' as u32)
-            {
-                self.pos += 1;
-                let mut hi = self.peek().ok_or_else(|| syntax("missing ]"))?;
-                self.pos += 1;
-                if hi == '\\' as u32 {
-                    let e = self.peek().ok_or_else(|| syntax("missing ]"))?;
-                    self.pos += 1;
-                    hi = Self::escape_char(char::from_u32(e).unwrap_or('\u{fffd}'))?;
+                if matches!(c, '&' | '-') && (next == Some(c) || behind_set && next == Some('[')) {
+                    return Err(if items.is_empty() {
+                        syntax("set operator without a left side")
+                    } else {
+                        unsupported(&format!("[..{c}{c}..]"))
+                    });
                 }
-                if hi < lo {
-                    return Err(syntax("invalid range"));
-                }
-                items.push(ClassItem::Range(lo, hi));
-            } else {
-                items.push(ClassItem::Char(lo));
             }
+            let first = self.pos == start;
+            let lo = self.member(first)?;
+            if self.unicode && matches!(c, '&' | '-') {
+                items.push(ClassItem::Char(lo));
+            } else {
+                self.literal = Some(lo);
+            }
+            let range = self.char_at(0) == Some('-')
+                && match self.char_at(1) {
+                    Some('-' | '[') => !self.unicode,
+                    after => after != Some(']'),
+                };
+            if !range {
+                items.push(ClassItem::Char(lo));
+                continue;
+            }
+            self.pos += 1;
+            let class = self.char_at(1).and_then(Self::escape_class);
+            let hi = match class.filter(|_| self.unicode && self.char_at(0) == Some('\\')) {
+                Some(_) => return Err(syntax("invalid range")),
+                None => self.member(first)?,
+            };
+            // Behind a plain `&`, ICU begins the range at the literal before it, even in an earlier set.
+            let lo = self.literal.unwrap_or(u32::MAX);
+            let dash = self.char_at(0) == Some('-') && self.char_at(1) != Some(']');
+            if hi < lo || (dash && !self.unicode) {
+                return Err(syntax("invalid range"));
+            }
+            items.push(ClassItem::Range(lo, hi));
         }
+        if !neither.is_empty() {
+            items.push(ClassItem::Set(neither, true));
+        }
+        self.depth -= 1;
         Ok(Node::Class(items, negated))
+    }
+
+    /// One character of a bracket expression, alone or as an end of a range.
+    fn member(&mut self, first: bool) -> MataResult<u32> {
+        let c = self.peek().ok_or_else(|| syntax("missing ]"))?;
+        let next = self.char_at(1);
+        self.pos += 1;
+        match char::from_u32(c).unwrap_or('\u{fffd}') {
+            '-' if !self.unicode && !first && next != Some(']') => Err(syntax("invalid range")),
+            '[' if !self.unicode && matches!(next, Some('.' | '=')) => {
+                Err(unsupported(&format!("[{}", next.unwrap_or_default())))
+            }
+            '\\' => {
+                self.pos += 1;
+                match next.ok_or_else(|| syntax("missing ]"))? {
+                    'b' if !self.unicode => Ok(8),
+                    '1'..='9' if !self.unicode => Err(syntax("invalid escape")),
+                    'v' if self.unicode => Err(unsupported("\\v")),
+                    // In a Boost range these letters stand for themselves.
+                    c => Self::escape_char(c),
+                }
+            }
+            _ => Ok(c),
+        }
+    }
+
+    /// The class at a `[:`, and whether `^` negates it. In a Unicode pattern a `[:` without its
+    /// `:]` opens a set (`None`).
+    fn posix_name(&mut self) -> MataResult<Option<(&'static str, bool)>> {
+        let rest = &self.s[self.pos + 2..];
+        let end = rest.iter().skip(1).position(|&c| c == ':' as u32);
+        let end = end
+            .map(|i| i + 1)
+            .filter(|&i| rest.get(i + 1) == Some(&(']' as u32)));
+        // `[:^:]` names no class.
+        let Some(end) = end.filter(|&i| !self.unicode || rest[..i] != ['^' as u32]) else {
+            return if self.unicode {
+                Ok(None)
+            } else {
+                Err(syntax("bad character class"))
+            };
+        };
+        let name = rest[..end].iter().filter_map(|&c| char::from_u32(c));
+        let name = name.collect::<String>().to_ascii_lowercase();
+        let (plain, inverse) = match name.strip_prefix('^') {
+            Some(plain) => (plain, true),
+            None => (name.as_str(), false),
+        };
+        const NAMES: [&str; 13] = [
+            "alpha", "digit", "alnum", "upper", "lower", "space", "punct", "xdigit", "blank",
+            "cntrl", "print", "graph", "word",
+        ];
+        match NAMES.into_iter().find(|known| *known == plain) {
+            Some(known) => {
+                self.pos += end + 4;
+                Ok(Some((known, inverse)))
+            }
+            // ICU knows every Unicode property here.
+            None if self.unicode => Err(unsupported(&format!("[:{plain}:]"))),
+            None => Err(syntax("bad character class")),
+        }
     }
 }
 
@@ -421,6 +618,13 @@ impl Compiler {
                     self.node(inner);
                 }
             }
+            Node::Sub(inner, kind) => {
+                let start = self.emit(Inst::Match);
+                self.node(inner);
+                self.emit(Inst::Save(1));
+                let end = self.emit(Inst::Match) + 1;
+                self.prog[start] = Inst::Sub { end, kind: *kind };
+            }
             Node::Concat(items) => {
                 for i in items {
                     self.node(i);
@@ -450,24 +654,29 @@ impl Compiler {
                 max,
                 greedy,
             } => {
-                for _ in 0..*min {
+                for _ in 0..min.saturating_sub(max.is_none().into()) {
                     self.node(node);
                 }
                 match max {
                     None => {
                         let reg = self.marks;
                         self.marks += 1;
-                        let split = self.emit(Inst::Split(0, 0));
-                        self.emit(Inst::Mark(reg));
+                        let split = (*min == 0).then(|| self.emit(Inst::Split(0, 0)));
+                        let body = self.emit(Inst::Mark(reg));
                         self.node(node);
-                        self.emit(Inst::Progress(reg));
-                        self.emit(Inst::Jmp(split));
+                        self.emit(Inst::Again {
+                            reg,
+                            body,
+                            greedy: *greedy,
+                        });
                         let end = self.prog.len();
-                        self.prog[split] = if *greedy {
-                            Inst::Split(split + 1, end)
-                        } else {
-                            Inst::Split(end, split + 1)
-                        };
+                        if let Some(split) = split {
+                            self.prog[split] = if *greedy {
+                                Inst::Split(body, end)
+                            } else {
+                                Inst::Split(end, body)
+                            };
+                        }
                     }
                     Some(max) => {
                         let mut splits = Vec::new();
@@ -490,12 +699,26 @@ impl Compiler {
     }
 }
 
-fn is_word(c: u32) -> bool {
-    char::from_u32(c).is_some_and(|c| c.is_alphanumeric() || c == '_')
+/// The character `c` as the classes see it: a byte above 127 belongs to none.
+fn class_char(c: u32, unicode: bool) -> Option<char> {
+    char::from_u32(c).filter(|ch| unicode || ch.is_ascii())
 }
 
-fn posix(name: &str, c: u32) -> bool {
-    let Some(ch) = char::from_u32(c) else {
+/// Whether the character `c` ends a line, in Boost (bytes) or in ICU.
+fn ends_line(c: u32, unicode: bool) -> bool {
+    matches!(c, 10 | 12 | 13) || unicode && matches!(c, 11 | 0x85 | 0x2028 | 0x2029)
+}
+
+fn is_word(c: u32, unicode: bool) -> bool {
+    class_char(c, unicode).is_some_and(|c| c.is_alphanumeric() || c == '_')
+}
+
+fn is_space(c: u32, unicode: bool) -> bool {
+    class_char(c, unicode).is_some_and(|c| c.is_whitespace())
+}
+
+fn posix(name: &str, c: u32, unicode: bool) -> bool {
+    let Some(ch) = class_char(c, unicode) else {
         return false;
     };
     match name {
@@ -505,12 +728,27 @@ fn posix(name: &str, c: u32) -> bool {
         "upper" => ch.is_uppercase(),
         "lower" => ch.is_lowercase(),
         "space" => ch.is_whitespace(),
+        // The ASCII symbols are no punctuation in ICU.
+        "punct" if unicode => {
+            ch.is_ascii_punctuation() && !"$+<=>^`|~".contains(ch)
+                || "\u{a1}\u{a7}\u{ab}\u{b6}\u{b7}\u{bb}\u{bf}".contains(ch)
+                || (('\u{2010}'..='\u{205e}').contains(&ch)
+                    && !ch.is_whitespace()
+                    && !matches!(ch, '\u{2028}'..='\u{202f}' | '\u{2044}' | '\u{2052}'))
+                || matches!(ch, '\u{3001}'..='\u{3003}' | '\u{3008}'..='\u{3011}')
+        }
         "punct" => ch.is_ascii_punctuation(),
         "xdigit" => ch.is_ascii_hexdigit(),
-        "blank" => ch == ' ' || ch == '\t',
+        // Boost counts the vertical tab as a blank.
+        "blank" if unicode => {
+            ch == '\t'
+                || ch.is_whitespace() && !ch.is_control() && !matches!(ch, '\u{2028}' | '\u{2029}')
+        }
+        "blank" => matches!(ch, ' ' | '\t' | '\u{b}'),
         "cntrl" => ch.is_control(),
         "print" => !ch.is_control(),
         "graph" => !ch.is_control() && !ch.is_whitespace(),
+        "word" => is_word(c, unicode),
         _ => false,
     }
 }
@@ -533,11 +771,19 @@ impl Regex {
             s: pattern,
             pos: 0,
             groups: 0,
+            depth: 0,
+            ahead: Vec::new(),
+            closed: Vec::new(),
+            highest: 0,
+            literal: None,
             unicode,
         };
         let ast = p.alt()?;
         if p.pos != pattern.len() {
             return Err(syntax("unmatched )"));
+        }
+        if p.highest > p.groups {
+            return Err(syntax("no such group"));
         }
         let mut c = Compiler {
             prog: Vec::new(),
@@ -561,6 +807,7 @@ impl Regex {
     }
 
     fn class_match(&self, items: &[ClassItem], negated: bool, c: u32) -> bool {
+        let unicode = self.unicode;
         let test = |c: u32| {
             items.iter().any(|it| match it {
                 ClassItem::Char(x) => *x == c,
@@ -568,9 +815,10 @@ impl Regex {
                 ClassItem::Digit(pos) => {
                     char::from_u32(c).is_some_and(|ch| ch.is_ascii_digit()) == *pos
                 }
-                ClassItem::Word(pos) => is_word(c) == *pos,
-                ClassItem::Space(pos) => char::from_u32(c).is_some_and(char::is_whitespace) == *pos,
-                ClassItem::Posix(name) => posix(name, c),
+                ClassItem::Word(pos) => is_word(c, unicode) == *pos,
+                ClassItem::Space(pos) => is_space(c, unicode) == *pos,
+                ClassItem::Posix(name) => posix(name, c, unicode),
+                ClassItem::Set(items, negated) => self.class_match(items, *negated, c),
             })
         };
         let hit = test(c)
@@ -592,13 +840,27 @@ impl Regex {
         steps: &mut usize,
     ) -> MataResult<Option<Vec<Option<usize>>>> {
         let ncap = 2 * (self.groups + 1);
-        let mut regs: Vec<Option<usize>> = vec![None; ncap + self.marks];
+        let mut regs = vec![None; ncap + self.marks];
+        let found = self.run(s, (0, start), &mut regs, steps)?;
+        regs.truncate(ncap);
+        Ok(found.then_some(regs))
+    }
+
+    /// Run the program from `(instruction, position)` to its `Match`, if it gets there.
+    fn run(
+        &self,
+        s: &[u32],
+        (pc, start): (usize, usize),
+        regs: &mut Vec<Option<usize>>,
+        steps: &mut usize,
+    ) -> MataResult<bool> {
+        let ncap = 2 * (self.groups + 1);
         // Backtrack stack: (pc, pos, register undo log length) entries and undo records.
         enum Frame {
             Try(usize, usize),
             Undo(usize, Option<usize>),
         }
-        let mut stack: Vec<Frame> = vec![Frame::Try(0, start)];
+        let mut stack: Vec<Frame> = vec![Frame::Try(pc, start)];
         while let Some(frame) = stack.pop() {
             let (mut pc, mut pos) = match frame {
                 Frame::Undo(r, v) => {
@@ -613,9 +875,28 @@ impl Regex {
                     return Err(MataError::runtime(3300, "regular expression too complex"));
                 }
                 match &self.prog[pc] {
-                    Inst::Match => {
-                        regs.truncate(ncap);
-                        return Ok(Some(regs));
+                    Inst::Match => return Ok(true),
+                    Inst::Sub { end, kind } => {
+                        *steps += regs.len() / 16;
+                        let before = regs.clone();
+                        let found = self.run(s, (pc + 1, pos), regs, steps)?;
+                        let behind = regs[1];
+                        // The groups inside keep what they matched: in Boost for good, in ICU until
+                        // the match takes this place back.
+                        if self.unicode && *kind == Sub::NotAhead {
+                            *regs = before;
+                        } else if self.unicode {
+                            let changed = before.into_iter().enumerate();
+                            let changed = changed.filter(|&(r, v)| regs[r] != v);
+                            stack.extend(changed.map(|(r, v)| Frame::Undo(r, v)));
+                        }
+                        if found == (*kind == Sub::NotAhead) {
+                            break;
+                        }
+                        if *kind == Sub::Possessive {
+                            pos = behind.unwrap_or(pos);
+                        }
+                        pc = *end;
                     }
                     Inst::Char(c) => {
                         let ok = s.get(pos).is_some_and(|&x| self.same_char(x, *c));
@@ -628,7 +909,7 @@ impl Regex {
                     Inst::Any => {
                         let ok = s
                             .get(pos)
-                            .is_some_and(|&x| !self.unicode || x != '\n' as u32);
+                            .is_some_and(|&x| !self.unicode || !ends_line(x, true));
                         if !ok {
                             break;
                         }
@@ -646,22 +927,30 @@ impl Regex {
                         pos += 1;
                     }
                     Inst::Bol => {
-                        if pos != 0 {
+                        if pos != 0
+                            && (self.unicode
+                                || !ends_line(s[pos - 1], false)
+                                || s[pos - 1..].starts_with(&[13, 10]))
+                        {
                             break;
                         }
                         pc += 1;
                     }
                     Inst::Eol => {
+                        // Boost: the end of any line; ICU: also before a line end that closes the text.
+                        let crlf = |at: usize| s[at..].starts_with(&[13, 10]);
                         let at_end = pos == s.len()
-                            || (self.unicode && pos + 1 == s.len() && s[pos] == '\n' as u32);
+                            || ends_line(s[pos], self.unicode)
+                                && !(pos > 0 && crlf(pos - 1))
+                                && (!self.unicode || pos + 1 + usize::from(crlf(pos)) == s.len());
                         if !at_end {
                             break;
                         }
                         pc += 1;
                     }
                     Inst::WordBoundary(want) => {
-                        let before = pos > 0 && is_word(s[pos - 1]);
-                        let after = pos < s.len() && is_word(s[pos]);
+                        let before = pos > 0 && is_word(s[pos - 1], self.unicode);
+                        let after = pos < s.len() && is_word(s[pos], self.unicode);
                         if (before != after) != *want {
                             break;
                         }
@@ -677,11 +966,16 @@ impl Regex {
                         regs[r] = Some(pos);
                         pc += 1;
                     }
-                    Inst::Progress(r) => {
-                        if regs[ncap + r] == Some(pos) {
-                            break;
-                        }
+                    Inst::Again { reg, body, greedy } => {
+                        let (first, second) = match greedy {
+                            true => (*body, pc + 1),
+                            false => (pc + 1, *body),
+                        };
                         pc += 1;
+                        if regs[ncap + reg] != Some(pos) {
+                            stack.push(Frame::Try(second, pos));
+                            pc = first;
+                        }
                     }
                     Inst::Split(a, b) => {
                         stack.push(Frame::Try(*b, pos));
@@ -689,13 +983,10 @@ impl Regex {
                     }
                     Inst::Jmp(a) => pc = *a,
                     Inst::Backref(k) => {
-                        let (Some(Some(a)), Some(Some(b))) = (regs.get(2 * k), regs.get(2 * k + 1))
-                        else {
-                            // An unset group matches the empty string.
-                            pc += 1;
-                            continue;
+                        // A group that has not matched matches nothing.
+                        let (Some(a), Some(b)) = (regs[2 * k], regs[2 * k + 1]) else {
+                            break;
                         };
-                        let (a, b) = (*a, *b);
                         let len = b - a;
                         if pos + len > s.len()
                             || (0..len).any(|i| !self.same_char(s[a + i], s[pos + i]))
@@ -708,7 +999,7 @@ impl Regex {
                 }
             }
         }
-        Ok(None)
+        Ok(false)
     }
 
     /// The leftmost match at or after `from`: capture positions (pairs per group).

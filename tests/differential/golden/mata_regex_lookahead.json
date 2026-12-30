@@ -1,0 +1,304 @@
+{
+  "schema_version": 1,
+  "case_id": "mata_regex_lookahead",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {},
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": null,
+      "n_obs": 67,
+      "variables": [
+        {
+          "name": "answers",
+          "storage_type": {
+            "kind": "str",
+            "width": 300
+          },
+          "label": null,
+          "display_format": "%300s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "a(?=b)  <a><> <a><> a~b a~b  <a><> <a><> ~b1 ~b1  0 0 b a b a  0 0 aaa aaa  0 0  "
+            },
+            {
+              "kind": "str",
+              "value": "a(?!b)  <a><> <a><> ~ab ~ab  0 0 ab1 ab1  <a><> <a><> b ~ b ~  <a><> <a><> ~aa ~~~  0 0  "
+            },
+            {
+              "kind": "str",
+              "value": "(?=a)\\w  <a><> <a><> ~ab ~~b  <a><> <a><> ~b1 ~b1  <a><> <a><> b ~ b ~  <a><> <a><> ~aa ~~~  0 0  "
+            },
+            {
+              "kind": "str",
+              "value": "(?!a)\\w  <b><> <b><> aa~ aa~  <b><> <b><> a~1 a~~  <b><> <b><> ~ a ~ a  0 0 aaa aaa  0 0  "
+            },
+            {
+              "kind": "str",
+              "value": "(?!.*a)\\w  <b><> <b><> aa~ aa~  <b><> <b><> a~1 a~~  0 0 b a b a  0 0 aaa aaa  0 0  "
+            },
+            {
+              "kind": "str",
+              "value": "(?=.*\\d)\\w+  0 0 aab aab  <ab1><> <ab1><> ~ ~  0 0 b a b a  0 0 aaa aaa  0 0  "
+            },
+            {
+              "kind": "str",
+              "value": "^(?=.*b)(?!.*c)\\w+$  <aab><> <aab><> ~ ~  <ab1><> <ab1><> ~ ~  0 0 b a b a  0 0 aaa aaa  0 0  "
+            },
+            {
+              "kind": "str",
+              "value": "(?=$)  <><> <><> aab~ aab~  <><> <><> ab1~ ab1~  <><> <><> b a~ b a~  <><> <><> aaa~ aaa~  <><> <><> ~ ~"
+            },
+            {
+              "kind": "str",
+              "value": "(?!$)  <><> <><> ~aab ~a~a~b  <><> <><> ~ab1 ~a~b~1  <><> <><> ~b a ~b~ ~a  <><> <><> ~aaa ~a~a~a  0 0  "
+            },
+            {
+              "kind": "str",
+              "value": "(?=(a+))a  <a><aa> <a><aa> ~ab ~~b  <a><a> <a><a> ~b1 ~b1  <a><a> <a><a> b ~ b ~  <a><aaa> <a><aaa> ~aa ~~~  0 0  "
+            },
+            {
+              "kind": "str",
+              "value": "(?=(a)|(b))\\w  <a><a> <a><a> ~ab ~~~  <a><a> <a><a> ~b1 ~~1  <b><> <b><> ~ a ~ ~  <a><a> <a><a> ~aa ~~~  0 0  "
+            },
+            {
+              "kind": "str",
+              "value": "(?!(a))b  <b><> <b><> aa~ aa~  <b><> <b><> a~1 a~1  <b><> <b><> ~ a ~ a  0 0 aaa aaa  0 0  "
+            },
+            {
+              "kind": "str",
+              "value": "(?:(?=(\\w))\\w)+  <aab><b> <aab><b> ~ ~  <ab1><1> <ab1><1> ~ ~  <b><b> <b><b> ~ a ~ ~  <aaa><a> <aaa><a> ~ ~  0 0  "
+            },
+            {
+              "kind": "str",
+              "value": "((?=a)a)+  <aa><a> <aa><a> ~b ~b  <a><a> <a><a> ~b1 ~b1  <a><a> <a><a> b ~ b ~  <aaa><a> <aaa><a> ~ ~  0 0  "
+            },
+            {
+              "kind": "str",
+              "value": "(?=(?=(a)))a  <a><a> <a><a> ~ab ~~b  <a><a> <a><a> ~b1 ~b1  <a><a> <a><a> b ~ b ~  <a><a> <a><a> ~aa ~~~  0 0  "
+            },
+            {
+              "kind": "str",
+              "value": "(?=(?!b)a)a  <a><> <a><> ~ab ~~b  <a><> <a><> ~b1 ~b1  <a><> <a><> b ~ b ~  <a><> <a><> ~aa ~~~  0 0  "
+            },
+            {
+              "kind": "str",
+              "value": "(?=)  0 <><> aab ~a~a~b~  0 <><> ab1 ~a~b~1~  0 <><> b a ~b~ ~a~  0 <><> aaa ~a~a~a~  0 <><>  ~"
+            },
+            {
+              "kind": "str",
+              "value": "(?!)  0 0 aab aab  0 0 ab1 ab1  0 0 b a b a  0 0 aaa aaa  0 0  "
+            },
+            {
+              "kind": "str",
+              "value": "(?=)b  0 <b><> aab aa~  0 <b><> ab1 a~1  0 <b><> b a ~ a  0 0 aaa aaa  0 0  "
+            },
+            {
+              "kind": "str",
+              "value": "(?=|a)b  <b><> <b><> aa~ aa~  <b><> <b><> a~1 a~1  <b><> <b><> ~ a ~ a  0 0 aaa aaa  0 0  "
+            },
+            {
+              "kind": "str",
+              "value": "(?=a  0 -1 aab   0 -1 ab1   0 -1 b a   0 -1 aaa   0 -1  "
+            },
+            {
+              "kind": "str",
+              "value": "(?!a  0 -1 aab   0 -1 ab1   0 -1 b a   0 -1 aaa   0 -1  "
+            },
+            {
+              "kind": "str",
+              "value": "(?=a))  0 -1 aab   0 -1 ab1   0 -1 b a   0 -1 aaa   0 -1  "
+            },
+            {
+              "kind": "str",
+              "value": "(?=(a)\\1)a  <a><a> <a><a> ~ab ~ab  0 0 ab1 ab1  0 0 b a b a  <a><a> <a><a> ~aa ~~a  0 0  "
+            },
+            {
+              "kind": "str",
+              "value": "(a)(?=\\1)a  <aa><a> <aa><a> ~b ~b  0 0 ab1 ab1  0 0 b a b a  <aa><a> <aa><a> ~a ~a  0 0  "
+            },
+            {
+              "kind": "str",
+              "value": "(\\w+)(?=1)  0 0 aab aab  <ab><ab> <ab><ab> ~1 ~1  0 0 b a b a  0 0 aaa aaa  0 0  "
+            },
+            {
+              "kind": "str",
+              "value": "(\\w+?)(?=1)  0 0 aab aab  <ab><ab> <ab><ab> ~1 ~1  0 0 b a b a  0 0 aaa aaa  0 0  "
+            },
+            {
+              "kind": "str",
+              "value": "((?=b))*a  <a><> <a><> ~ab ~~b  <a><> <a><> ~b1 ~b1  <a><> <a><> b ~ b ~  <a><> <a><> ~aa ~~~  0 0  "
+            },
+            {
+              "kind": "str",
+              "value": "(?:(?=a))+a  <a><> <a><> ~ab ~~b  <a><> <a><> ~b1 ~b1  <a><> <a><> b ~ b ~  <a><> <a><> ~aa ~~~  0 0  "
+            },
+            {
+              "kind": "str",
+              "value": "(?=a)|(?=b)  <><> <><> ~aab ~a~a~b  <><> <><> ~ab1 ~a~b1  <><> <><> ~b a ~b ~a  <><> <><> ~aaa ~a~a~a  0 0  "
+            },
+            {
+              "kind": "str",
+              "value": "b1\\1  0 -1 aab   0 -1 ab1   0 -1 b a   0 -1 aaa   0 -1  "
+            },
+            {
+              "kind": "str",
+              "value": "(a)?b\\1  0 0 aab aab  0 0 ab1 ab1  0 0 b a b a  0 0 aaa aaa  0 0  "
+            },
+            {
+              "kind": "str",
+              "value": "\\1(a)b  0 0 aab aab  0 0 ab1 ab1  0 0 b a b a  0 0 aaa aaa  0 0  "
+            },
+            {
+              "kind": "str",
+              "value": "(a)\\2  0 -1 aab   0 -1 ab1   0 -1 b a   0 -1 aaa   0 -1  "
+            },
+            {
+              "kind": "str",
+              "value": "(a)\\1  <aa><a> <aa><a> ~b ~b  0 0 ab1 ab1  0 0 b a b a  <aa><a> <aa><a> ~a ~a  0 0  "
+            },
+            {
+              "kind": "str",
+              "value": "(a*)b\\1  <b><> <b><> aa~ aa~  <b><> <b><> a~1 a~1  <b><> <b><> ~ a ~ a  0 0 aaa aaa  0 0  "
+            },
+            {
+              "kind": "str",
+              "value": "a++a  0 0 aab aab  0 0 ab1 ab1  0 0 b a b a  0 0 aaa aaa  0 0  "
+            },
+            {
+              "kind": "str",
+              "value": "a++b  <aab><> <aab><> ~ ~  <ab><> <ab><> ~1 ~1  0 0 b a b a  0 0 aaa aaa  0 0  "
+            },
+            {
+              "kind": "str",
+              "value": "a*+a  0 0 aab aab  0 0 ab1 ab1  0 0 b a b a  0 0 aaa aaa  0 0  "
+            },
+            {
+              "kind": "str",
+              "value": "a?+a  <aa><> <aa><> ~b ~b  0 0 ab1 ab1  0 0 b a b a  <aa><> <aa><> ~a ~a  0 0  "
+            },
+            {
+              "kind": "str",
+              "value": "[a]++a  0 0 aab aab  0 0 ab1 ab1  0 0 b a b a  0 0 aaa aaa  0 0  "
+            },
+            {
+              "kind": "str",
+              "value": "(a+)++a  0 0 aab aab  0 0 ab1 ab1  0 0 b a b a  0 0 aaa aaa  0 0  "
+            },
+            {
+              "kind": "str",
+              "value": "(a|aa)++b  <aab><a> <aab><a> ~ ~  <ab><a> <ab><a> ~1 ~1  0 0 b a b a  0 0 aaa aaa  0 0  "
+            },
+            {
+              "kind": "str",
+              "value": "a{1,2}+a  0 0 aab aab  0 0 ab1 ab1  0 0 b a b a  <aaa><> <aaa><> ~ ~  0 0  "
+            },
+            {
+              "kind": "str",
+              "value": "(?:a|b)++1  0 0 aab aab  <ab1><> <ab1><> ~ ~  0 0 b a b a  0 0 aaa aaa  0 0  "
+            },
+            {
+              "kind": "str",
+              "value": "((a)|b)++  <aab><b> <aab><b> ~ ~  <ab><b> <ab><b> ~1 ~1  <b><b> <b><b> ~ a ~ ~  <aaa><a> <aaa><a> ~ ~  0 0  "
+            },
+            {
+              "kind": "str",
+              "value": "(?=a++a)a  0 0 aab aab  0 0 ab1 ab1  0 0 b a b a  0 0 aaa aaa  0 0  "
+            },
+            {
+              "kind": "str",
+              "value": "(?:a++)*b  <aab><> <aab><> ~ ~  <ab><> <ab><> ~1 ~1  <b><> <b><> ~ a ~ a  0 0 aaa aaa  0 0  "
+            },
+            {
+              "kind": "str",
+              "value": "(?:a?+)+b  <aab><> <aab><> ~ ~  <ab><> <ab><> ~1 ~1  <b><> <b><> ~ a ~ a  0 0 aaa aaa  0 0  "
+            },
+            {
+              "kind": "str",
+              "value": "a++(?=b)  <aa><> <aa><> ~b ~b  <a><> <a><> ~b1 ~b1  0 0 b a b a  0 0 aaa aaa  0 0  "
+            },
+            {
+              "kind": "str",
+              "value": "([ab]++)(?!1)  <aab><aab> <aab><aab> ~ ~  0 0 ab1 ab1  <b><b> <b><b> ~ a ~ ~  <aaa><aaa> <aaa><aaa> ~ ~  0 0  "
+            },
+            {
+              "kind": "str",
+              "value": "(?i)A++(?=B)  <aa><> <aa><> ~b ~b  <a><> <a><> ~b1 ~b1  0 0 b a b a  0 0 aaa aaa  0 0  "
+            },
+            {
+              "kind": "str",
+              "value": "(?i)(?=A)a  <a><> <a><> ~ab ~~b  <a><> <a><> ~b1 ~b1  <a><> <a><> b ~ b ~  <a><> <a><> ~aa ~~~  0 0  "
+            },
+            {
+              "kind": "str",
+              "value": "(?:(?=(a))b|a)  <a><a> <a><> ~ab ~~b  <a><a> <a><> ~b1 ~b1  <a><a> <a><> b ~ b ~  <a><a> <a><> ~aa ~~~  0 0  "
+            },
+            {
+              "kind": "str",
+              "value": "(?!(?=(a))b)a  <a><a> <a><> ~ab ~~b  <a><a> <a><> ~b1 ~b1  <a><a> <a><> b ~ b ~  <a><a> <a><> ~aa ~~~  0 0  "
+            },
+            {
+              "kind": "str",
+              "value": "(?:(?=(a))|a)+b  <aab><a> <aab><> ~ ~  <ab><a> <ab><> ~1 ~1  0 0 b a b a  0 0 aaa aaa  0 0  "
+            },
+            {
+              "kind": "str",
+              "value": "(?!(?!(a)))a  <a><a> <a><> ~ab ~~b  <a><a> <a><> ~b1 ~b1  <a><a> <a><> b ~ b ~  <a><a> <a><> ~aa ~~~  0 0  "
+            },
+            {
+              "kind": "str",
+              "value": "(?:(a)++x)?a  <a><a> <a><> ~ab ~~b  <a><a> <a><> ~b1 ~b1  <a><a> <a><> b ~ b ~  <a><a> <a><> ~aa ~~~  0 0  "
+            },
+            {
+              "kind": "str",
+              "value": "(?:(?=(a+))a)*b  <aab><a> <aab><a> ~ ~  <ab><a> <ab><a> ~1 ~1  <b><> <b><> ~ a ~ a  0 0 aaa aaa  0 0  "
+            },
+            {
+              "kind": "str",
+              "value": "((?=\\w).*?)*  <><> <><> ~aab ~a~a~b~  <><> <><> ~ab1 ~a~b~1~  <><> <><> ~b a ~b~ ~a~  <><> <><> ~aaa ~a~a~a~  <><> <><> ~ ~"
+            },
+            {
+              "kind": "str",
+              "value": "(?:a??)*b  <aab><> <aab><> ~ ~  <ab><> <ab><> ~1 ~1  <b><> <b><> ~ a ~ a  0 0 aaa aaa  0 0  "
+            },
+            {
+              "kind": "str",
+              "value": "(a??)+  <><> <><> ~aab ~a~a~b~  <><> <><> ~ab1 ~a~b~1~  <><> <><> ~b a ~b~ ~a~  <><> <><> ~aaa ~a~a~a~  <><> <><> ~ ~"
+            },
+            {
+              "kind": "str",
+              "value": "(a|)+b  <aab><> <aab><> ~ ~  <ab><> <ab><> ~1 ~1  <b><> <b><> ~ a ~ a  0 0 aaa aaa  0 0  "
+            },
+            {
+              "kind": "str",
+              "value": "(|a)+b  <aab><> <aab><> ~ ~  <ab><> <ab><> ~1 ~1  <b><> <b><> ~ a ~ a  0 0 aaa aaa  0 0  "
+            },
+            {
+              "kind": "str",
+              "value": "(?:()|a)+b  <aab><> <aab><> ~ ~  <ab><> <ab><> ~1 ~1  <b><> <b><> ~ a ~ a  0 0 aaa aaa  0 0  "
+            },
+            {
+              "kind": "str",
+              "value": "((a)?b?)*  <aab><> <aab><> ~ ~~  <ab><> <ab><> ~1 ~~1~  <b><> <b><> ~ a ~~ ~~  <aaa><> <aaa><> ~ ~~  <><> <><> ~ ~"
+            },
+            {
+              "kind": "str",
+              "value": "((((a+)+)+)+)+  <aa><aa> <aa><aa> ~b ~b  <a><a> <a><a> ~b1 ~b1  <a><a> <a><a> b ~ b ~  <aaa><aaa> <aaa><aaa> ~ ~  0 0  "
+            }
+          ]
+        }
+      ],
+      "value_labels": {},
+      "characteristics": [],
+      "sort_keys": [],
+      "unordered_tie_keys": null
+    },
+    "stdout": "------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: string scalar bytes(string scalar s, string scalar p)\n> {\n>     if (!regexm(s, p)) return(\"0\")\n>     return(\"<\" + regexs(0) + \"><\" + (strpos(subinstr(p, \"(?\", \"\"), \"(\") ? regexs(1) : \"\") + \">\")\n> }\n\n: string scalar text(string scalar s, string scalar p)\n> {\n>     real scalar r\n>     r = ustrregexm(s, p)\n>     if (r != 1) return(strofreal(r))\n>     return(\"<\" + ustrregexs(0) + \"><\" + (strpos(subinstr(p, \"(?\", \"\"), \"(\") ? ustrregexs(1) : \"\") + \">\")\n> }\n\n: P = J(0, 1, \"\")\n\n: P = P \\ tokens(`\"a(?=b) a(?!b) (?=a)\\w (?!a)\\w (?!.*a)\\w (?=.*\\d)\\w+ ^(?=.*b)(?!.*c)\\w+$ (?=$) (?!$)\"')'\n\n: P = P \\ tokens(`\"(?=(a+))a (?=(a)|(b))\\w (?!(a))b (?:(?=(\\w))\\w)+ ((?=a)a)+ (?=(?=(a)))a (?=(?!b)a)a\"')'\n\n: P = P \\ tokens(`\"(?=) (?!) (?=)b (?=|a)b (?=a (?!a (?=a)) (?=(a)\\1)a (a)(?=\\1)a (\\w+)(?=1) (\\w+?)(?=1)\"')'\n\n: P = P \\ tokens(`\"((?=b))*a (?:(?=a))+a (?=a)|(?=b) b1\\1 (a)?b\\1 \\1(a)b (a)\\2 (a)\\1 (a*)b\\1\"')'\n\n: P = P \\ tokens(`\"a++a a++b a*+a a?+a [a]++a (a+)++a (a|aa)++b a{1,2}+a (?:a|b)++1 ((a)|b)++ (?=a++a)a\"')'\n\n: P = P \\ tokens(`\"(?:a++)*b (?:a?+)+b a++(?=b) ([ab]++)(?!1) (?i)A++(?=B) (?i)(?=A)a\"')'\n\n: P = P \\ tokens(`\"(?:(?=(a))b|a) (?!(?=(a))b)a (?:(?=(a))|a)+b (?!(?!(a)))a (?:(a)++x)?a (?:(?=(a+))a)*b\"')'\n\n: P = P \\ tokens(`\"((?=\\w).*?)* (?:a??)*b (a??)+ (a|)+b (|a)+b (?:()|a)+b ((a)?b?)* ((((a+)+)+)+)+\"')'\n\n: S = \"aab\", \"ab1\", \"b a\", \"aaa\", \"\"\n\n: C = P\n\n: for (i = 1; i <= rows(P); i++) {\n> for (j = 1; j <= cols(S); j++) {\n> C[i] = C[i] + \"  \" + bytes(S[j], P[i]) + \" \" + text(S[j], P[i])\n> C[i] = C[i] + \" \" + regexr(S[j], P[i], \"~\") + \" \" + ustrregexra(S[j], P[i], \"~\")\n> }\n> }\n\n: st_addobs(rows(P))\n\n: (void) st_addvar(\"str300\", \"answers\")\n\n: st_sstore(., \"answers\", C)\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

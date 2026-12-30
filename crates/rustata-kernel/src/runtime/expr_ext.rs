@@ -22,7 +22,7 @@ use statrs::distribution::{Continuous, ContinuousCDF, Normal};
 
 use crate::dataset::{StataNum, StataValue};
 use crate::runtime::expr::{AnyNumFn, Expr, NumFn};
-use crate::runtime::str_expr;
+use crate::runtime::{regex_syntax, str_expr};
 use crate::session::{
     MatrixCell, SessionError, StataMatrix, StataMissing, StataScalar, StataSession,
 };
@@ -1485,8 +1485,30 @@ const REGEX_MRU_SLOTS: usize = 4;
 const REGEX_CACHE_LIMIT: usize = 1024;
 const MAX_DENSE_ROW_OFFSET: usize = 4_194_304;
 
+/// How a pattern is compiled.
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+enum RegexMode {
+    Bytes,
+    /// For a text with line ends, see [`regex_syntax::compile_bytes`].
+    Lines,
+    Unicode,
+}
+
+impl RegexMode {
+    /// The mode of `regexm()` and `regexr()`. Line ends only matter to `.`, `^` and `$`.
+    fn of(pattern: &str, subject: &[u8]) -> Self {
+        if (subject.contains(&b'\n') || subject.contains(&b'\r'))
+            && pattern.contains(['.', '^', '$'])
+        {
+            RegexMode::Lines
+        } else {
+            RegexMode::Bytes
+        }
+    }
+}
+
 struct MruRegexEntry {
-    unicode: bool,
+    mode: RegexMode,
     nocase: bool,
     pattern: String,
     compiled: Option<Rc<CompiledRegex>>,
@@ -1505,7 +1527,7 @@ struct RegexCache {
 impl RegexCache {
     fn promote_mru(
         &mut self,
-        unicode: bool,
+        mode: RegexMode,
         nocase: bool,
         pattern: &str,
         compiled: Option<Rc<CompiledRegex>>,
@@ -1516,7 +1538,7 @@ impl RegexCache {
         self.mru.insert(
             0,
             MruRegexEntry {
-                unicode,
+                mode,
                 nocase,
                 pattern: pattern.to_string(),
                 compiled,
@@ -1655,88 +1677,18 @@ impl RowCaptureState {
     }
 }
 
-type RegexCacheKey = (bool, bool, String);
+type RegexCacheKey = (RegexMode, bool, String);
 
 thread_local! {
     static REGEX_CACHE: RefCell<RegexCache> = RefCell::new(RegexCache::default());
     static ROW_CAPTURES: RefCell<RowCaptureState> = RefCell::new(RowCaptureState::default());
 }
 
-/// Reject regex features outside the bounded engine (lookaround and backreferences) with an
-/// explicit `_rc = 199`.
-///
-/// The scan is escape- and character-class-aware: `\x` consumes the escaped byte, and inside a
-/// bracket expression (`[...]`, where a leading `]` or `^]` is a literal and nested `[...]` /
-/// `[:class:]` sets are balanced) nothing is a group or a backreference. So `[(?=]`, `\(?\=`, and
-/// `[\\1]` are ordinary patterns, while `(?=..)`, `(?!..)`, `(?<=..)`, `(?<!..)`, `(?>..)`,
-/// `(?#..)`, `\1`..`\9`, and `\k<name>` outside a class are rejected, as are the escapes the
-/// `regex` crate does not know (`\h`, `\Z`, `\Q`, ...).
-pub fn reject_unsupported_regex(pattern: &str) -> Result<(), SessionError> {
-    let unsupported = |what: &str, text: &str| {
-        Err(SessionError::not_implemented(format!(
-            "regular-expression {what} `{text}` is not supported by the bounded regex engine"
-        )))
-    };
-    let bytes = pattern.as_bytes();
-    // Nesting depth of bracket expressions (0 = outside any class).
-    let mut class_depth = 0usize;
-    let mut i = 0;
-    while i < bytes.len() {
-        match bytes[i] {
-            b'\\' => {
-                let Some(&next) = bytes.get(i + 1) else {
-                    break;
-                };
-                if b"GHKLQRVXZhl".contains(&next) {
-                    return unsupported("escape", &format!("\\{}", char::from(next)));
-                }
-                if class_depth == 0 {
-                    if (b'1'..=b'9').contains(&next) {
-                        return unsupported("backreference", &format!("\\{}", char::from(next)));
-                    }
-                    if next == b'k' && matches!(bytes.get(i + 2), Some(b'<' | b'{' | b'\'')) {
-                        return unsupported("named backreference", "\\k");
-                    }
-                }
-                i += 2;
-            }
-            b'[' => {
-                class_depth += 1;
-                i += 1;
-                // A leading `]` (after an optional `^`) is a literal member, not the close.
-                if bytes.get(i) == Some(&b'^') {
-                    i += 1;
-                }
-                if bytes.get(i) == Some(&b']') {
-                    i += 1;
-                }
-            }
-            b']' if class_depth > 0 => {
-                class_depth -= 1;
-                i += 1;
-            }
-            b'(' if class_depth == 0 && bytes.get(i + 1) == Some(&b'?') => {
-                let rest = &pattern[i..];
-                if let Some(group) = ["(?=", "(?!", "(?<=", "(?<!", "(?>", "(?#", "(?'", "(?|"]
-                    .into_iter()
-                    .find(|p| rest.starts_with(p))
-                {
-                    return unsupported("group", group);
-                }
-                i += 2;
-            }
-            _ => i += 1,
-        }
-    }
-    Ok(())
-}
-
-/// Look up or validate+compile a regex, caching only patterns that pass
-/// [`reject_unsupported_regex`]. Hits return a shared `Rc<CompiledRegex>` without cloning the
+/// Look up or compile a regex, caching only patterns that are not refused. Hits return a shared `Rc<CompiledRegex>` without cloning the
 /// underlying `regex::Regex` DFA cache pool.
 fn lookup_or_compile_regex(
     pattern: &str,
-    unicode: bool,
+    mode: RegexMode,
     nocase: bool,
 ) -> Result<Option<Rc<CompiledRegex>>, SessionError> {
     let fast_hit = REGEX_CACHE.with(|cell| {
@@ -1744,7 +1696,7 @@ fn lookup_or_compile_regex(
         if let Some(pos) = cache
             .mru
             .iter()
-            .position(|e| e.unicode == unicode && e.nocase == nocase && e.pattern == pattern)
+            .position(|e| e.mode == mode && e.nocase == nocase && e.pattern == pattern)
         {
             if pos > 0 {
                 cache.mru.swap(0, pos);
@@ -1757,11 +1709,11 @@ fn lookup_or_compile_regex(
         return Ok(hit);
     }
 
-    let key = (unicode, nocase, pattern.to_string());
+    let key = (mode, nocase, pattern.to_string());
     let map_hit = REGEX_CACHE.with(|cell| {
         let mut cache = cell.borrow_mut();
         if let Some(entry) = cache.map.get(&key).cloned() {
-            cache.promote_mru(unicode, nocase, pattern, entry.clone());
+            cache.promote_mru(mode, nocase, pattern, entry.clone());
             return Some(entry);
         }
         None
@@ -1770,26 +1722,16 @@ fn lookup_or_compile_regex(
         return Ok(hit);
     }
 
-    reject_unsupported_regex(pattern)?;
-    let compiled = if unicode {
-        regex::RegexBuilder::new(pattern)
-            .case_insensitive(nocase)
-            .build()
-            .ok()
-            .map(|re| {
-                let locs = RefCell::new(re.capture_locations());
-                Rc::new(CompiledRegex::Unicode { re, locs })
-            })
+    let compiled = if mode == RegexMode::Unicode {
+        regex_syntax::compile_unicode(pattern, nocase)?.map(|re| {
+            let locs = RefCell::new(re.capture_locations());
+            Rc::new(CompiledRegex::Unicode { re, locs })
+        })
     } else {
-        regex::bytes::RegexBuilder::new(pattern)
-            .unicode(false)
-            .case_insensitive(nocase)
-            .build()
-            .ok()
-            .map(|re| {
-                let locs = RefCell::new(re.capture_locations());
-                Rc::new(CompiledRegex::Bytes { re, locs })
-            })
+        regex_syntax::compile_bytes(pattern, mode == RegexMode::Lines)?.map(|re| {
+            let locs = RefCell::new(re.capture_locations());
+            Rc::new(CompiledRegex::Bytes { re, locs })
+        })
     };
 
     REGEX_CACHE.with(|cell| {
@@ -1798,16 +1740,9 @@ fn lookup_or_compile_regex(
             cache.map.clear();
         }
         cache.map.insert(key, compiled.clone());
-        cache.promote_mru(unicode, nocase, pattern, compiled.clone());
+        cache.promote_mru(mode, nocase, pattern, compiled.clone());
     });
     Ok(compiled)
-}
-
-#[cfg(test)]
-fn compile_regex(pattern: &str, unicode: bool, nocase: bool) -> Option<Rc<CompiledRegex>> {
-    lookup_or_compile_regex(pattern, unicode, nocase)
-        .ok()
-        .flatten()
 }
 
 fn nocase_arg(vals: &[StataValue], idx: usize) -> Result<bool, SessionError> {
@@ -1957,10 +1892,15 @@ fn fn_regexm(
     let subject = str_arg(&vals[0])?;
     let pattern = String::from_utf8_lossy(str_arg(&vals[1])?);
     let nocase = nocase_arg(vals, 2)?;
-    let Some(compiled) = lookup_or_compile_regex(&pattern, unicode, nocase)? else {
+    let mode = if unicode {
+        RegexMode::Unicode
+    } else {
+        RegexMode::of(&pattern, subject)
+    };
+    let Some(compiled) = lookup_or_compile_regex(&pattern, mode, nocase)? else {
         record_row_empty_or_clear(session, row);
         session.clear_last_regex_captures();
-        return Ok(num_value(0.0));
+        return Ok(num_value(if unicode { -1.0 } else { 0.0 }));
     };
 
     match compiled.as_ref() {
@@ -2042,7 +1982,8 @@ fn fn_regexr(vals: &[StataValue]) -> Result<StataValue, SessionError> {
     let subject = &subject[str_expr::before_nul(subject)];
     let pattern = String::from_utf8_lossy(str_arg(&vals[1])?);
     let replacement = str_arg(&vals[2])?;
-    let Some(compiled) = lookup_or_compile_regex(&pattern, false, false)? else {
+    let mode = RegexMode::of(&pattern, subject);
+    let Some(compiled) = lookup_or_compile_regex(&pattern, mode, false)? else {
         return Ok(str_value(subject.to_vec()));
     };
     let CompiledRegex::Bytes { re, .. } = compiled.as_ref() else {
@@ -2094,8 +2035,8 @@ fn fn_ustrregexrf(vals: &[StataValue]) -> Result<StataValue, SessionError> {
     let rep_raw = String::from_utf8_lossy(str_arg(&vals[2])?);
     let replacement = icu_replacement(&rep_raw);
     let nocase = nocase_arg(vals, 3)?;
-    let Some(compiled) = lookup_or_compile_regex(&pattern, true, nocase)? else {
-        return Ok(StataValue::Str(subject.into_owned()));
+    let Some(compiled) = lookup_or_compile_regex(&pattern, RegexMode::Unicode, nocase)? else {
+        return Ok(StataValue::Str(String::new()));
     };
     let CompiledRegex::Unicode { re, .. } = compiled.as_ref() else {
         return Ok(StataValue::Str(subject.into_owned()));
@@ -4299,48 +4240,6 @@ mod tests {
                 StataNum::Missing(StataMissing::Dot),
                 "{bad}"
             );
-        }
-    }
-
-    #[test]
-    fn unsupported_regex_features_are_rejected() {
-        for rejected in [
-            "a(?=b)",
-            "(?<!x)y",
-            "(?<=a)b",
-            "(?!x)",
-            r"(a)\1",
-            r"(a)(b)\2",
-            r"(?<n>a)\k<n>",
-            r"[a]\1",
-            r"[]]\1",
-            r"[^]](?=x)",
-            r"[[:digit:]](?=x)",
-            r"\\\1",
-        ] {
-            let err = reject_unsupported_regex(rejected).expect_err(rejected);
-            assert_eq!(err.rc(), 199, "{rejected}");
-        }
-        for accepted in [
-            r"\\1",
-            r"([0-9]+)-x",
-            "[(?=]",
-            r"\(?\=",
-            r"[\\1]",
-            r"[\1]",
-            "[]a](?:b)",
-            "[^](?=]",
-            "[[:alpha:](?=]x",
-            r"a\(?!b\)",
-            "(?i)abc",
-            "(?:ab)+",
-        ] {
-            assert!(reject_unsupported_regex(accepted).is_ok(), "{accepted}");
-        }
-        // Accepted patterns still compile in the bounded engine.
-        for pattern in ["[(?=]", r"\(?\=", r"[\\1]"] {
-            assert!(compile_regex(pattern, true, false).is_some(), "{pattern}");
-            assert!(compile_regex(pattern, false, false).is_some(), "{pattern}");
         }
     }
 

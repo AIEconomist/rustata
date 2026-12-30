@@ -7,6 +7,7 @@ pub mod expr;
 pub mod expr_ext;
 pub mod macros;
 pub(crate) mod mata_runtime;
+pub(crate) mod regex_syntax;
 pub mod rng;
 pub(crate) mod serset;
 pub mod source;

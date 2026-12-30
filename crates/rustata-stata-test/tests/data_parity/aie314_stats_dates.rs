@@ -315,14 +315,17 @@ end
 fn regex_syntax_the_engines_lack_stops_with_r199() {
     let dir = tempfile::tempdir().unwrap();
     let mut session = rustata_kernel::StataSession::new(dir.path());
+    // Mata has a lookahead.
+    for pattern in ["foo(?=bar)", "foo(?!x)"] {
+        let line = format!(r#"display ustrregexm("foobar", "{pattern}")"#);
+        let err = session.eval(&line).expect_err(&line);
+        assert_eq!(err.rc(), 199, "{line}: {err}");
+    }
     for pattern in [
-        "foo(?=bar)",
-        "foo(?!x)",
         "(?<=o)bar",
         "(?<!x)bar",
         "(?>foo)",
         "(?#note)foo",
-        r"foo\h*",
         r"bar\Z",
         r"\Qfoo\E",
     ] {
@@ -346,6 +349,7 @@ fn regex_syntax_the_engines_lack_stops_with_r199() {
         r"\p{L}+",
         r"[\p{L}]",
         r"\x66",
+        r"foo\h*",
     ] {
         let line = format!(r#"mata: ustrregexm("foobar", "{pattern}")"#);
         let err = session.eval(&line).expect_err(&line);

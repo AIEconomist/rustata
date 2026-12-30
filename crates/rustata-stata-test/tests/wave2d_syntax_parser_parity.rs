@@ -22641,3 +22641,193 @@ fn wave2d_m38_one_pinned_column_live_parity() {
         &["scalar(r)", "scalar(h) + scalar(tau)", "scalar(p)"],
     );
 }
+
+/// Patterns for `regex_bracket_table`, whose bracket expressions the `regex` crate would read in its
+/// own way: `[`, a leading `]`, `&&`, `--` and `~~`, dashes, escapes, classes and braces.
+const REGEX_BRACKET_PATTERNS: &str = r#"[[] [[]b [^[] [x[] [([] [][()] [][] [[][0-9]+[]] [^][] ^[^]]$ [\[]b \[b []] [^]] a] [a[] [[-a] [a-[] [a-]] [a-]b
+[~~] [a~~b] [~~a]b [a&b] [&-a] [&-] [-&] [x&-z] [\w&-c] [a][&-c] [a-c&-] [a&-[b]] [\-&-c] [a-c] [a-] [-a] [^-a] [^-] [a\-c] [a-c-] [a-c-e] [\w-] [-\w] [\w.-] [\w-.] [--a] [---] [c-a] [.] [$] [^$] [a^] [\^a]
+[\\] [/\] [\\-a] [a-\\] [\]] [\]a] [\d] [^\d] [\D\S] [\s\S] [^\s\S] [\W\D] [^\W_] [\n] [^\n] [\t.] [\.] [\5] [\y] [\e] [\a] [\
+[[:alpha:]] [^[:alpha:]] [[:^alpha:]] [[:ALPHA:]] [[:digit:]-] [[:digit:]-a] [[:punct:]] [^[:space:]] [[:blank:]] [[:alpha:] [:alpha:] [[:alnum:]_]+ [[:upper:][:digit:]]
+{ {a} a{ {a}} \{a\} a{1} a{1,} a{1,2}b a{,1} a{1}{1} a+* a??b ^* \b+ b. .c ^c b$ ^a.*d$ b[^x]c \y \_ (a|b)[[] [[](a|b)
+"#;
+
+/// Compares `functions` (one line of Stata or Mata per pattern list) on every pattern and text: one
+/// observation for each pattern with the answers for all texts. `!` is a line end in a pattern.
+fn regex_bracket_table(name: &str, extra: &[&str], calls: &str) {
+    let list: Vec<_> = REGEX_BRACKET_PATTERNS
+        .split_whitespace()
+        .chain(extra.iter().copied())
+        .map(|p| format!("\"{p}\""))
+        .collect();
+    let mut patterns = String::new();
+    for part in list.chunks(12) {
+        patterns += &format!("P = P \\ ({})\n", part.join(" \\ "));
+    }
+    let script = format!(
+        r#"clear all
+mata:
+P = J(0, 1, "")
+{patterns}P = subinstr(P, "!", char(10))
+S = "a[b" \ "[1]" \ "x&&y" \ "a-b" \ "a]b" \ "{{a}}" \ "(~^\/" \ "a.b_" \ "Ae é5" \ ("ab" + char(10) + "cd") \ "+,-." \ "$ y"
+n = rows(P)
+k = rows(S)
+st_addobs(n * k)
+(void) st_addvar("str80", ("p", "s"))
+st_sstore(., "p", P[ceil((1::n * k) / k)])
+st_sstore(., "s", S[mod(0::n * k - 1, k) :+ 1])
+end
+"#
+    );
+    run_wave2d(&DiffCase::new(name, script + calls).compare_dataset(true));
+}
+
+const REGEX_BRACKET_COLLECT: &str = r#"
+mata:
+R = st_sdata(., ("m", "r", "um", "ur"))
+C = P
+for (i = 1; i <= n; i++) {
+for (c = 1; c <= 4; c++) {
+C[i] = C[i] + "  "
+for (j = 1; j <= k; j++) C[i] = C[i] + subinstr(R[(i - 1) * k + j, c], char(10), "N") + (mod(c, 2) ? "" : " ")
+}
+}
+stata("clear")
+st_addobs(n)
+(void) st_addvar("str300", "answers")
+st_sstore(., "answers", C)
+end
+"#;
+
+/// Which texts a pattern matches and what is left after a replacement: `regexm()` and `regexr()`
+/// follow Boost, the `ustrregex*()` functions ICU.
+#[test]
+fn regex_brackets_live_parity() {
+    let calls = "gen str m = string(regexm(s, p))\ngen str r = regexr(s, p, \"#\")\n\
+                 gen str um = string(ustrregexm(s, p))\ngen str ur = ustrregexra(s, p, \"#\")\n";
+    regex_bracket_table(
+        "regex_brackets",
+        &[
+            "[[:foo:]]",
+            "[+--]",
+            "[a&&b]",
+            "[x&&y]&",
+            "[a-c&&b]",
+            "[a-c&&[^b]]",
+            "[a--b]",
+            "[a-c--b]",
+            "[&&a]",
+            "[a&&]",
+            "[[a-c]&[b]]",
+            "[[a-c]-[b]]",
+            "[a-c[x-z]]",
+            "[a-c-[b]]",
+            "[^A-Z &-.]",
+            "[a&--c]",
+            r"[[a-c]-[b]\d1]",
+            r"[[a-c]-[b]1\d]",
+            r"\x41",
+            r"[\x41]",
+            r"\h",
+            r"[\h]",
+            "[[.a.]]",
+            r"\<b",
+            r"b\'",
+            r"\u",
+            "a{1, 2}",
+            "a{1, }",
+            "{ 1 }",
+            r"\k",
+            r"\0400",
+            r"[\p{L}-[a]]",
+            r"[^\p{L}&[ab]]",
+            "[:}:]",
+            "(?x)a # [c!b",
+            r"(?x)a # \!b",
+            "(?x)[ a - c ]",
+            "(?x)a{1, 2} b",
+            "((?x) a b)| y",
+            "(?x:a b)(?-x: )",
+            "(?x) [] a]",
+            "(?x) [^] #c! ]+",
+            r"(?x:[$\[]) y",
+            r"(?x)[(\[ \\ ] #c",
+            "(?x)[a - #c! b & [ b ] ]",
+            "(?x)a{1, #c! 2}",
+            r"(?x)[\x {61}]",
+            "(?x)(? :a)",
+            r"(?x)[\p #c! {L}]",
+            "(?x)([[: General_Category = Uppercase_Letter #c! : ]])",
+            "(?x)a{00000000000000000000000000000001 , 2}",
+            r"\x{80}",
+        ],
+        &format!("{calls}{REGEX_BRACKET_COLLECT}"),
+    );
+}
+
+/// The same table for the functions of Mata, which have an engine of their own.
+#[test]
+fn mata_regex_brackets_live_parity() {
+    let calls = "mata:\nm = r = um = ur = J(n * k, 1, \"\")\nfor (i = 1; i <= n; i++) {\n\
+                 for (j = 1; j <= k; j++) {\nat = (i - 1) * k + j\nm[at] = strofreal(regexm(S[j], P[i]))\n\
+                 r[at] = regexr(S[j], P[i], \"#\")\num[at] = strofreal(ustrregexm(S[j], P[i]))\n\
+                 ur[at] = ustrregexra(S[j], P[i], \"#\")\n}\n}\n\
+                 (void) st_addvar(\"str20\", (\"m\", \"r\", \"um\", \"ur\"))\n\
+                 st_sstore(., (\"m\", \"r\", \"um\", \"ur\"), (m, r, um, ur))\nend\n";
+    regex_bracket_table(
+        "mata_regex_brackets",
+        &["a?", "a{1, 2}", "a{ 1 }", "[:^:]", "[^A-Z &-.]"],
+        &format!("{calls}{REGEX_BRACKET_COLLECT}"),
+    );
+}
+
+/// Lookahead and possessive repeats in Mata: what matches, the first two groups and what is left
+/// after a replacement, one observation for each pattern.
+#[test]
+fn mata_regex_lookahead_live_parity() {
+    let patterns: String = [
+        r"a(?=b) a(?!b) (?=a)\w (?!a)\w (?!.*a)\w (?=.*\d)\w+ ^(?=.*b)(?!.*c)\w+$ (?=$) (?!$)",
+        r"(?=(a+))a (?=(a)|(b))\w (?!(a))b (?:(?=(\w))\w)+ ((?=a)a)+ (?=(?=(a)))a (?=(?!b)a)a",
+        r"(?=) (?!) (?=)b (?=|a)b (?=a (?!a (?=a)) (?=(a)\1)a (a)(?=\1)a (\w+)(?=1) (\w+?)(?=1)",
+        r"((?=b))*a (?:(?=a))+a (?=a)|(?=b) b1\1 (a)?b\1 \1(a)b (a)\2 (a)\1 (a*)b\1",
+        r"a++a a++b a*+a a?+a [a]++a (a+)++a (a|aa)++b a{1,2}+a (?:a|b)++1 ((a)|b)++ (?=a++a)a",
+        r"(?:a++)*b (?:a?+)+b a++(?=b) ([ab]++)(?!1) (?i)A++(?=B) (?i)(?=A)a",
+        r"(?:(?=(a))b|a) (?!(?=(a))b)a (?:(?=(a))|a)+b (?!(?!(a)))a (?:(a)++x)?a (?:(?=(a+))a)*b",
+        r"((?=\w).*?)* (?:a??)*b (a??)+ (a|)+b (|a)+b (?:()|a)+b ((a)?b?)* ((((a+)+)+)+)+",
+    ]
+    .iter()
+    .map(|line| format!("P = P \\ tokens(`\"{line}\"')'\n"))
+    .collect();
+    let script = r#"clear all
+mata:
+string scalar bytes(string scalar s, string scalar p)
+{
+    if (!regexm(s, p)) return("0")
+    return("<" + regexs(0) + "><" + (strpos(subinstr(p, "(?", ""), "(") ? regexs(1) : "") + ">")
+}
+string scalar text(string scalar s, string scalar p)
+{
+    real scalar r
+    r = ustrregexm(s, p)
+    if (r != 1) return(strofreal(r))
+    return("<" + ustrregexs(0) + "><" + (strpos(subinstr(p, "(?", ""), "(") ? ustrregexs(1) : "") + ">")
+}
+P = J(0, 1, "")
+"#
+    .to_string()
+        + &patterns
+        + r#"S = "aab", "ab1", "b a", "aaa", ""
+C = P
+for (i = 1; i <= rows(P); i++) {
+for (j = 1; j <= cols(S); j++) {
+C[i] = C[i] + "  " + bytes(S[j], P[i]) + " " + text(S[j], P[i])
+C[i] = C[i] + " " + regexr(S[j], P[i], "~") + " " + ustrregexra(S[j], P[i], "~")
+}
+}
+st_addobs(rows(P))
+(void) st_addvar("str300", "answers")
+st_sstore(., "answers", C)
+end
+"#;
+    let case = DiffCase::new("mata_regex_lookahead", script).compare_dataset(true);
+    run_wave2d(&case);
+}

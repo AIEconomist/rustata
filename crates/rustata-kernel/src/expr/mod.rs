@@ -39,9 +39,8 @@ use crate::commands::vars_egen::cmp_stata_num;
 use crate::dataset::{StataNum, StataValue};
 use crate::runtime::expr_ext::{
     MAX_STATA_DATE, MIN_STATA_DATE, civil_from_days, days_from_civil, parse_date_with_mask,
-    reject_unsupported_regex,
 };
-use crate::runtime::str_expr;
+use crate::runtime::{regex_syntax, str_expr};
 use crate::session::{SessionError, StataMissing, StataSession};
 use rustata_mata::stdlib::random;
 
@@ -731,16 +730,12 @@ fn with_recent_regex<T>(
             *misses = 0;
             return Ok(apply(kept[0].2.as_ref()));
         }
-        reject_unsupported_regex(pattern)?;
+        let re = regex_syntax::compile_unicode(pattern, nocase)?;
         // While no pattern comes back, keeping them only costs time: the next one is built in cold
         // memory. Then keep 16 of every 256, enough to notice when patterns start to repeat.
         let keep = *misses % 256 < 2 * RECENT_REGEX_SLOTS;
         *misses += 1;
         kept.truncate(if keep { RECENT_REGEX_SLOTS - 1 } else { 0 });
-        let re = regex::RegexBuilder::new(pattern)
-            .case_insensitive(nocase)
-            .build()
-            .ok();
         let out = apply(re.as_ref());
         if keep {
             kept.insert(0, (nocase, pattern.to_string(), re));
