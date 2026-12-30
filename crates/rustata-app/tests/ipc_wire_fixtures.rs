@@ -4,9 +4,10 @@
 //!   `crates/rustata-protocol/tests/protocol_fixtures.rs` runs against a bare
 //!   `ProtocolSession`, and the browser transport is held to) runs here through the real Tauri
 //!   command layer, `invoke("rustata_rpc", { request })` on the mock runtime with the app's real
-//!   `tauri.conf.json` and capability ACL. Responses must match the same expectations exactly.
-//! - Files reach the webview from the launch command line and while the app runs; a file outside
-//!   the workspace root is granted individually and never widens the root.
+//!   `tauri.conf.json` and capability ACL. Responses must match the same expectations exactly,
+//!   except where a `serve` session keeps to its folder ([`CONFINED_ONLY`]).
+//! - Files reach the webview from the launch command line and while the app runs, from every
+//!   folder of the computer.
 //! - Session events stream to the webview as protocol notifications.
 //! - `tauri.conf.json`, `capabilities/default.json`, the icons and the native menu model are
 //!   checked against `ui/src/protocol/tauri.ts` and the desktop chrome spec.
@@ -32,7 +33,7 @@ use rustata_app::update;
 use rustata_kernel::PlotSpec;
 use rustata_kernel::session::AdoSysdirs;
 use rustata_protocol::fixture::match_value;
-use rustata_protocol::{PROTOCOL_VERSION, ProtocolSession, codes};
+use rustata_protocol::{PROTOCOL_VERSION, ProtocolSession};
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
 use tauri::ipc::{CallbackFn, InvokeBody};
@@ -401,6 +402,28 @@ fn cancel_step(harness: &Harness, request: Value, delay: Duration, step: &str) -
     (cancel, response)
 }
 
+/// The steps that show how a confined session keeps to its folder. The app opens every file its
+/// user can, so there they do not apply; `the_app_reaches_every_folder` shows what it does.
+const CONFINED_ONLY: [(&str, &str); 17] = [
+    ("files.json", "list_root_hides_escapes"),
+    ("files.json", "list_parent_denied"),
+    ("files.json", "list_symlinked_dir_denied"),
+    ("files.json", "read_do_inner_symlink_reports_target"),
+    ("files.json", "read_do_symlink_escape_denied"),
+    ("files.json", "read_do_dangling_symlink_denied"),
+    ("files.json", "read_do_absolute_outside_denied"),
+    ("files.json", "write_do_parent_escape_denied"),
+    ("files.json", "write_do_through_symlink_escape_denied"),
+    ("files.json", "write_do_into_symlinked_dir_denied"),
+    ("files.json", "save_dta_outside_denied"),
+    ("files.json", "open_dta_outside_denied"),
+    ("files.json", "import_data_outside_denied"),
+    ("session_inspect.json", "cd_outside_denied"),
+    ("session_run_file.json", "parent_escape_denied"),
+    ("session_run_file.json", "symlink_escape_denied"),
+    ("session_run_file.json", "kernel_do_escape_is_rc_603"),
+];
+
 fn run_rpc_fixture(name: &str, channel: Channel) {
     let fixture: RpcFixture = serde_json::from_value(load_fixture(name))
         .unwrap_or_else(|err| panic!("{name}: fixture does not match the runner schema: {err}"));
@@ -420,7 +443,12 @@ fn run_rpc_fixture(name: &str, channel: Channel) {
     let harness = Harness::start(channel, &fixture.name);
     apply_setup(&harness, &fixture.setup, &fixture.name);
     let mut failures = Vec::new();
+    let confined_only = CONFINED_ONLY.iter().filter(|(file, _)| *file == name);
+    let mut confined_only: BTreeSet<&str> = confined_only.map(|(_, step)| *step).collect();
     for step in &fixture.steps {
+        if confined_only.remove(step.name.as_str()) {
+            continue;
+        }
         let actual = match (&step.request, &step.raw) {
             (Some(request), None) => {
                 let request = harness.substitute(request);
@@ -470,6 +498,7 @@ fn run_rpc_fixture(name: &str, channel: Channel) {
             }
         }
     }
+    assert!(confined_only.is_empty(), "{name}: no {confined_only:?}");
     assert!(
         failures.is_empty(),
         "fixture failures:\n{}",
@@ -729,7 +758,7 @@ fn launch_arguments_select_existing_dta_and_do_files() {
 
 #[cfg(unix)]
 #[test]
-fn launch_arguments_follow_symlinks_to_their_targets() {
+fn launch_arguments_keep_the_names_of_links() {
     let tree = tree();
     let link = tree.home.join("proj/link.dta");
     std::os::unix::fs::symlink(&tree.three_dta, &link).unwrap();
@@ -738,7 +767,7 @@ fn launch_arguments_follow_symlinks_to_their_targets() {
     let files =
         commands::parse_launch_open_files(["proj/link.dta", "proj/disguised.dta"], &tree.home);
     assert_eq!(files.len(), 1);
-    assert_eq!(files[0].path(), tree.three_dta);
+    assert_eq!(files[0].path(), link);
     assert!(matches!(
         OpenFile::resolve(&disguised, &tree.home),
         Err(OpenFileError::Unsupported(_))
@@ -754,7 +783,7 @@ fn cold_launch_files_are_queued_drained_once_and_open_through_rpc() {
     config.launch_dir = Some(tree.home.clone());
     config.launch_files = files;
     let state = DesktopState::start(config).unwrap();
-    assert_eq!(state.workspace_root(), tree.home);
+    assert_eq!(state.root(), tree.home);
     let expected = vec![
         payload(&tree.analysis_do, OpenFileKind::Do),
         payload(&tree.three_dta, OpenFileKind::Dta),
@@ -801,20 +830,21 @@ fn cold_launch_files_are_queued_drained_once_and_open_through_rpc() {
     drop(app);
 }
 
+/// Like a do-file double-clicked in Stata, wherever it lies.
 #[test]
-fn launch_files_outside_home_are_granted_without_widening_the_root() {
+fn the_first_launch_file_sets_the_working_directory_in_every_folder() {
     let tree = tree();
-    let sibling = tree.base.join("elsewhere/sibling.do");
-    fs::write(&sibling, "display \"sibling\"\n").unwrap();
-    let mut config = fixture_config(&tree.home, "cold-grant");
-    config.launch_files =
-        commands::parse_launch_open_files([&tree.elsewhere_do, &tree.analysis_do], &tree.base);
+    let folder = tree.base.join("elsewhere");
+    let mut config = fixture_config(&tree.home, "cold-elsewhere");
+    // A relative argument with `..` names the same folder.
+    config.launch_files = commands::parse_launch_open_files(
+        ["../elsewhere/other.do", "proj/analysis.do"],
+        &tree.home,
+    );
     let state = DesktopState::start(config).unwrap();
-    assert_eq!(state.workspace_root(), tree.home);
     let caller = Caller::Direct(Arc::clone(state.session()));
-    // The outside file's folder is not in the root, so the session starts in the first launch
-    // file's folder that is.
-    assert_eq!(working_directory(&caller), "proj");
+    assert_eq!(working_directory(&caller), folder.to_str().unwrap());
+    assert_eq!(state.dialog_folder(), tree.home.join("proj"));
     let queued = state.pending().drain();
     assert_eq!(
         queued,
@@ -823,68 +853,50 @@ fn launch_files_outside_home_are_granted_without_widening_the_root() {
             payload(&tree.analysis_do, OpenFileKind::Do),
         ]
     );
-    let outside = commands::dispatch_open_file(state.session(), &queued[0], "q0");
-    assert_eq!(
-        outside["result"]["path"],
-        tree.elsewhere_do.to_str().unwrap(),
-        "{outside}"
-    );
-    assert_eq!(outside["result"]["content"], "display \"other\"\n");
-    let inside = commands::dispatch_open_file(state.session(), &queued[1], "q1");
-    assert_eq!(inside["result"]["path"], "proj/analysis.do", "{inside}");
-    // Only the launch file was granted: its sibling, its folder and `/` stay denied.
-    assert_denied_outside_the_grant(&caller, &tree, &sibling);
+    for (payload, path, content) in [
+        (
+            &queued[0],
+            tree.elsewhere_do.to_str().unwrap(),
+            "display \"other\"\n",
+        ),
+        (&queued[1], "proj/analysis.do", "display 2+2\n"),
+    ] {
+        let read = commands::dispatch_open_file(state.session(), payload, "read");
+        assert_eq!(read["result"]["path"], path, "{read}");
+        assert_eq!(read["result"]["content"], content, "{read}");
+    }
     state.shutdown();
 }
 
-/// RPC and commands are refused everything outside the root but the granted `other.do`.
-fn assert_denied_outside_the_grant(caller: &Caller, tree: &Tree, sibling: &Path) {
-    let sibling_text = sibling.to_str().unwrap();
-    let folder = tree.base.join("elsewhere");
-    for (id, method, params) in [
-        ("sib-read", "files.read_do", json!({ "path": sibling_text })),
-        (
-            "sib-write",
-            "files.write_do",
-            json!({ "path": sibling_text, "content": "display 0\n" }),
-        ),
-        (
-            "new-write",
-            "files.write_do",
-            json!({ "path": folder.join("new.do").to_str().unwrap(), "content": "x\n" }),
-        ),
-        (
-            "list-folder",
-            "files.list",
-            json!({ "dir": folder.to_str().unwrap() }),
-        ),
-        ("list-root", "files.list", json!({ "dir": "/" })),
-        (
-            "dots",
-            "files.read_do",
-            json!({ "path": "../elsewhere/sibling.do" }),
-        ),
+/// An app opened from the dock starts in `/`: that is no place to work.
+#[test]
+fn without_a_launch_file_the_session_starts_in_the_home_folder_or_below_it() {
+    let tree = tree();
+    for (launch_dir, expected) in [
+        (Some(tree.home.join("proj")), "proj"),
+        (Some(PathBuf::from("/")), "."),
+        (Some(tree.base.join("elsewhere")), "."),
+        (Some(tree.home.join("gone")), "."),
+        (None, "."),
     ] {
-        let response = caller.rpc(request(id, method, params));
-        assert_eq!(
-            response["error"]["code"],
-            codes::WORKSPACE_DENIED,
-            "{id}: {response}"
-        );
+        let mut config = fixture_config(&tree.home, "launch-dir");
+        config.launch_dir.clone_from(&launch_dir);
+        let state = DesktopState::start(config).unwrap();
+        let caller = Caller::Direct(Arc::clone(state.session()));
+        assert_eq!(working_directory(&caller), expected, "{launch_dir:?}");
+        assert_eq!(state.dialog_folder(), tree.home);
+        state.shutdown();
     }
-    assert_eq!(
-        fs::read_to_string(sibling).unwrap(),
-        "display \"sibling\"\n"
-    );
-    assert!(!folder.join("new.do").exists());
-    let folder_text = folder.to_str().unwrap();
-    for (id, code) in [
-        ("do-sibling", format!("do \"{sibling_text}\"")),
-        ("cd-folder", format!("cd \"{folder_text}\"")),
-        ("cd-slash", "cd /".to_string()),
-    ] {
-        let response = caller.rpc(eval_request(id, &code));
-        assert_eq!(response["result"]["rc"], 603, "{code}: {response}");
+    #[cfg(unix)]
+    {
+        let home = tree.base.join("home-link");
+        std::os::unix::fs::symlink(&tree.home, &home).unwrap();
+        let mut config = fixture_config(&home, "launch-dir");
+        config.launch_dir = Some(tree.home.join("proj"));
+        let state = DesktopState::start(config).unwrap();
+        let caller = Caller::Direct(Arc::clone(state.session()));
+        assert_eq!(working_directory(&caller), "proj");
+        state.shutdown();
     }
 }
 
@@ -913,7 +925,6 @@ fn files_opened_while_running_are_emitted_and_open_through_rpc() {
     // After it, files arrive as `rustata://open-file` events.
     let outcome = commands::handle_open_file_event(&state, &tree.three_dta, &handle).unwrap();
     assert_eq!(outcome.delivery, Delivery::Emitted);
-    assert_eq!(outcome.granted, None);
     let emitted = rx.recv_timeout(Duration::from_secs(5)).unwrap();
     assert_eq!(
         emitted,
@@ -947,11 +958,11 @@ fn files_opened_while_running_are_emitted_and_open_through_rpc() {
 }
 
 #[test]
-fn a_file_outside_the_root_is_granted_alone_and_the_live_session_keeps_its_root_and_state() {
+fn the_app_reaches_every_folder_and_an_opened_file_changes_nothing_else() {
     let tree = tree();
-    let sibling = tree.base.join("elsewhere/sibling.do");
-    fs::write(&sibling, "display \"sibling\"\n").unwrap();
-    let state = DesktopState::start(fixture_config(&tree.home, "grant")).unwrap();
+    let folder = tree.base.join("elsewhere");
+    let folder_text = folder.to_str().unwrap();
+    let state = DesktopState::start(fixture_config(&tree.home, "elsewhere")).unwrap();
     let recorder = Recorder::default();
     let caller = Caller::Direct(Arc::clone(state.session()));
     state.pending().drain();
@@ -959,29 +970,8 @@ fn a_file_outside_the_root_is_granted_alone_and_the_live_session_keeps_its_root_
         let response = caller.rpc(eval_request(id, code));
         assert_eq!(response["result"]["rc"], 0, "{code}: {response}");
     }
-    // A root-relative document is open in the editor before the outside file arrives.
-    let open_doc = caller.rpc(request(
-        "doc",
-        "files.read_do",
-        json!({ "path": "proj/analysis.do" }),
-    ));
-    assert_eq!(open_doc["result"]["path"], "proj/analysis.do", "{open_doc}");
-    let escape = request(
-        "escape",
-        "files.read_do",
-        json!({ "path": tree.elsewhere_do.to_str().unwrap() }),
-    );
-    assert_eq!(
-        caller.rpc(escape.clone())["error"]["code"],
-        codes::WORKSPACE_DENIED
-    );
 
     let outcome = commands::handle_open_file_event(&state, &tree.elsewhere_do, &recorder).unwrap();
-    assert_eq!(
-        outcome.granted.as_deref(),
-        Some(tree.elsewhere_do.as_path())
-    );
-    assert_eq!(state.workspace_root(), tree.home);
     assert_eq!(outcome.delivery, Delivery::Emitted);
     assert_eq!(
         recorder.take(),
@@ -990,28 +980,32 @@ fn a_file_outside_the_root_is_granted_alone_and_the_live_session_keeps_its_root_
             json!({ "path": tree.elsewhere_do.to_str().unwrap(), "kind": "do" })
         )]
     );
-    // The granted file opens and saves by its absolute path, from RPC and from commands.
-    let absolute = tree.elsewhere_do.to_str().unwrap();
     let read = commands::dispatch_open_file(state.session(), &outcome.payload, "read");
-    assert_eq!(read["result"]["path"], absolute, "{read}");
-    assert_eq!(caller.rpc(escape)["result"]["path"], absolute);
-    let saved = caller.rpc(request(
-        "save-granted",
-        "files.write_do",
-        json!({ "path": absolute, "content": "display \"edited\"\n" }),
-    ));
-    assert!(saved.get("result").is_some(), "{saved}");
-    assert_eq!(
-        fs::read_to_string(&tree.elsewhere_do).unwrap(),
-        "display \"edited\"\n"
-    );
-    let ran = caller.rpc(eval_request("run-granted", &format!("do \"{absolute}\"")));
-    assert_eq!(ran["result"]["rc"], 0, "{ran}");
-    // Data and the working directory survive; the root did not move.
+    assert_eq!(read["result"]["content"], "display \"other\"\n", "{read}");
+    // The next file dialog starts where this file was; data, folder and root stay.
+    assert_eq!(state.dialog_folder(), folder);
+    assert_eq!(state.root(), tree.home);
     let meta = caller.rpc(request("m", "dataset.meta", Value::Null));
     assert_eq!(meta["result"]["n_obs"], 7, "{meta}");
     assert_eq!(working_directory(&caller), "proj");
-    // The already-open root-relative document still saves to its original path.
+
+    // Commands and the Files panel go there without the file being opened first.
+    for code in [
+        format!("cd \"{folder_text}\""),
+        "save seven.dta".to_string(),
+        "use seven.dta, clear".to_string(),
+        "do other.do".to_string(),
+        "erase seven.dta".to_string(),
+    ] {
+        let response = caller.rpc(eval_request(&*code, &code));
+        assert_eq!(response["result"]["rc"], 0, "{code}: {response}");
+    }
+    assert_eq!(working_directory(&caller), folder_text);
+    let list = caller.rpc(request("list", "files.list", json!({ "dir": folder_text })));
+    assert_eq!(list["result"]["dir"], folder_text, "{list}");
+    assert_eq!(list["result"]["entries"][0]["name"], "other.do", "{list}");
+
+    // The do-file that was open before still saves to its own place.
     let resave = caller.rpc(request(
         "doc-save",
         "files.write_do",
@@ -1022,13 +1016,11 @@ fn a_file_outside_the_root_is_granted_alone_and_the_live_session_keeps_its_root_
         fs::read_to_string(&tree.analysis_do).unwrap(),
         "display 3+3\n"
     );
-    assert!(!tree.base.join("proj").exists());
-    assert!(!tree.base.join("home/home").exists());
-    // Siblings, the granted file's folder and `/` stay denied.
-    assert_denied_outside_the_grant(&caller, &tree, &sibling);
-    // A file inside the root needs no grant.
-    let again = commands::handle_open_file_event(&state, &tree.three_dta, &recorder).unwrap();
-    assert_eq!(again.granted, None);
+    assert!(!folder.join("proj").exists());
+
+    // A file dialog falls back to the home folder when the last one is gone.
+    fs::remove_dir_all(&folder).unwrap();
+    assert_eq!(state.dialog_folder(), tree.home);
     state.shutdown();
 }
 

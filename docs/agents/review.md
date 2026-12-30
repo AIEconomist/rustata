@@ -107,9 +107,9 @@ Rebuild the binary after any source change. "Prove it" below gives the `--test` 
 ### The boundary around a user's files
 
 - Where: `ui/src/lib/telemetry.ts`, `ui/src/state/store.ts`, `crates/rustata-app/src/telemetry.rs`; `crates/rustata-kernel/src/session/workspace.rs`, `crates/rustata-protocol/src/files.rs`, `crates/rustata-cli/src/commands/serve.rs`
-- Must stay true: no file name, path, variable name or data value leaves in a report, and a browser or desktop session reaches only its own folder and files the user opened.
+- Must stay true: no file name, path, variable name or data value leaves in a report, and a `serve` or browser session reaches only its own folder and files the user opened. The desktop app reaches every file its user can, like `rustata run`, but never an installed Stata, and `shell` stays off in it.
 - Has gone wrong: betas up to `v0.2.0-beta.4` sent error messages with file paths such as `data/smith.dta`, and variable names as if they were commands. A signed-out browser session kept receiving output.
-- Prove it: `cargo test --locked -p rustata-protocol --test security_regressions`. For reports, start from `ui/src/lib/telemetry.test.ts` and the tests inside `crates/rustata-app/src/telemetry.rs`.
+- Prove it: `cargo test --locked -p rustata-protocol --test security_regressions --test file_access`. For reports, start from `ui/src/lib/telemetry.test.ts` and the tests inside `crates/rustata-app/src/telemetry.rs`.
 
 ## Hard to undo
 

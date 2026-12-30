@@ -433,6 +433,33 @@ test.describe("Browser WASM Playground (real Web Worker +simd128)", () => {
     });
   }
 
+  test("says what to do about a do-file with the folders of a computer", async ({ page }) => {
+    await page.goto(`${baseUrl}/?mode=wasm`);
+    await expect(page.getByTestId(TESTIDS.fileBrowserToggle)).toBeEnabled({ timeout: 30_000 });
+    const entries = page.getByTestId(TESTIDS.streamEntry);
+    const run = async (code: string) => {
+      const before = await entries.count();
+      await page.getByTestId(TESTIDS.commandInput).fill(code);
+      await page.getByTestId(TESTIDS.commandSubmit).click();
+      await expect(entries).toHaveCount(before + 1);
+      await expect(entries.last()).toHaveAttribute("data-status", "error");
+      return entries.last().getByTestId(TESTIDS.hostPathHint);
+    };
+    for (const [code, path] of [
+      ['cd "C:\\paper"', "C:/paper"],
+      ['use "/Users/ann/paper/panel.dta", clear', "/Users/ann/paper/panel.dta"],
+      ["do ~/paper/main.do", "~/paper/main.do"],
+    ]) {
+      await expect(await run(code), code).toHaveAttribute("data-path", path);
+    }
+    // A file that was not imported is only missing.
+    await expect(await run("use panel.dta")).toHaveCount(0);
+
+    const chooser = page.waitForEvent("filechooser");
+    await page.getByTestId(TESTIDS.hostPathHintImport).last().click();
+    await chooser;
+  });
+
   test("starts the welcome at its heading after Clear and follows the results that come next", async ({
     page,
   }) => {

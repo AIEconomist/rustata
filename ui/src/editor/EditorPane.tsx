@@ -54,10 +54,18 @@ export function EditorPane() {
     handle?.focus();
   };
 
+  /**
+   * Where a new do-file goes. The desktop app works in any folder, and its user expects the file
+   * there; a bare name would put it in the home folder.
+   */
+  const working = inspect?.working_directory ?? ".";
+  const folder =
+    store.reachesEverything && working !== "." ? `${working.replace(/\/$/, "")}/` : "";
+
   /** Save: write the file, or ask for a name when the do-file has none. */
   const save = () => {
     if (doc.path === null) {
-      setName("");
+      setName(folder);
       setNaming(true);
     } else {
       void store.saveDoc();
@@ -142,10 +150,12 @@ export function EditorPane() {
           className="rs-btn"
           disabled={!connected || busy || doc.text.trim() === ""}
           title={`Run the whole do-file (${mod}+Shift+Enter)`}
+          aria-label="Run file"
           onClick={() => void store.runDocument()}
         >
           <PlayFileIcon />
-          <span>Run file</span>
+          {/* On a phone the pane is narrower than both buttons with their words. */}
+          <span className="@max-[200px]:hidden">Run file</span>
         </button>
         <button
           type="button"
@@ -222,6 +232,7 @@ export function EditorPane() {
             spellCheck={false}
             value={name}
             onChange={(event) => setName(event.target.value)}
+            onFocus={({ target }) => target.setSelectionRange(target.value.length, target.value.length)}
             onKeyDown={(event) => {
               if (event.key === "Escape") setNaming(false);
             }}
@@ -230,7 +241,7 @@ export function EditorPane() {
             type="submit"
             data-testid={TESTIDS.savePathSubmit}
             className="rs-btn rs-btn-sm"
-            disabled={name.trim() === ""}
+            disabled={name.trim() === "" || name.endsWith("/")}
           >
             Save
           </button>

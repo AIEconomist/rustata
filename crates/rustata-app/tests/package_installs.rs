@@ -1,6 +1,6 @@
 //! `ssc install` and `net install` in the desktop app: packages go into the user's
-//! Rustata `PLUS` and run at once, whatever workspace folder is open and whether or not that
-//! directory exists yet, while the rest of the disk outside the workspace stays denied.
+//! Rustata `PLUS` and run at once, whatever folder is open and whether or not that directory
+//! exists yet.
 //!
 //! No test reaches the network: packages come from a local directory or mirror, and a URL is
 //! only ever recorded (`net from`) or refused before a request is made.
@@ -147,7 +147,7 @@ fn a_fresh_machine_installs_into_user_plus_and_runs_the_package_at_once() {
 fn the_app_and_the_command_line_share_installed_packages() {
     let desk = Desk::new();
     let sysdirs = AdoSysdirs::from_ado_root(&desk.ado_root());
-    // `rustata-cli run` / `eval`: an unconfined session with the same ado directories.
+    // `rustata run` / `eval`: a session with the same ado directories.
     let mut cli = StataSession::new(&desk.workspace);
     cli.set_ado_sysdirs(sysdirs);
     cli.eval("net install deskdemo, from(\"pkg\")").unwrap();
@@ -169,11 +169,10 @@ fn the_app_and_the_command_line_share_installed_packages() {
     assert!(!desk.installed().exists());
 }
 
-/// Mata code in a do-file cannot change installed packages, while everything Stata finds along
-/// the ado-path, Mata sources and libraries included, still loads from a `PLUS` outside the
-/// workspace.
+/// Everything Stata finds along the ado-path, Mata sources and libraries included, loads from
+/// `PLUS`.
 #[test]
-fn mata_cannot_change_installed_packages_and_still_loads_from_them() {
+fn installed_packages_bring_their_mata_code() {
     let desk = Desk::new();
     let pkg = desk.workspace.join("pkg");
     for (name, text) in [
@@ -208,7 +207,6 @@ fn mata_cannot_change_installed_packages_and_still_loads_from_them() {
     }
     let state = desk.open();
     assert_runs(&state, "net install deskdemo, from(\"pkg\")\ndeskdemo");
-    let plus = desk.ado_root().join("plus");
     for code in [
         // The library built from the package's Mata source.
         "net install matademo, from(\"pkg\")\nmatademo\nassert squared == 81",
@@ -218,62 +216,6 @@ fn mata_cannot_change_installed_packages_and_still_loads_from_them() {
     ] {
         let (rc, output) = eval(&state, code);
         assert_eq!(rc, 0, "{code}: {output}");
-    }
-
-    let before = fs::read_to_string(plus.join("stata.trk")).unwrap();
-    let (plus_text, demo) = (plus.display(), desk.installed());
-    let demo = demo.display();
-    for code in [
-        format!("mata: fh = fopen(\"{demo}\", \"rw\")"),
-        format!("mata: fh = fopen(\"{demo}\", \"a\")"),
-        format!("mata: fh = fopen(\"{plus_text}/d/planted.ado\", \"w\")"),
-        format!("mata: unlink(\"{demo}\")"),
-        format!("mata: unlink(\"{plus_text}/stata.trk\")"),
-    ] {
-        let (rc, output) = eval(&state, &code);
-        assert_eq!(rc, 603, "{code}: {output}");
-    }
-    assert_eq!(fs::read_to_string(desk.installed()).unwrap(), DEMO_ADO);
-    assert_eq!(fs::read_to_string(plus.join("stata.trk")).unwrap(), before);
-    assert!(!plus.join("d/planted.ado").exists());
-    state.shutdown();
-}
-
-#[test]
-fn the_user_ado_directory_opens_nothing_else_outside_the_workspace() {
-    let desk = Desk::new();
-    fs::write(desk.home.join("private.do"), "display 1\n").unwrap();
-    let state = desk.open();
-    let install = "net install deskdemo, from(\"pkg\")\ndeskdemo";
-    assert_runs(&state, install);
-    let home = desk.home.display();
-    let plus = desk.ado_root().join("plus");
-    let plus_text = plus.display();
-    assert_eq!(eval(&state, "set obs 1\ngenerate x = 1").0, 0);
-    for code in [
-        format!("do \"{home}/private.do\""),
-        format!("do \"{plus_text}/../../../private.do\""),
-        format!("save \"{home}/x.dta\""),
-        format!("save \"{plus_text}/x.dta\""),
-        format!("erase \"{}\"", desk.installed().display()),
-        format!("cd \"{home}\""),
-        format!("cd \"{plus_text}\""),
-        "save ../x.dta".to_string(),
-        "use ../x.dta, clear".to_string(),
-        format!("net set ado \"{home}\""),
-    ] {
-        let (rc, output) = eval(&state, &code);
-        assert_eq!(rc, 603, "{code}: {output}");
-    }
-    assert_eq!(fs::read_to_string(desk.installed()).unwrap(), DEMO_ADO);
-
-    // A letter directory replaced by a link to somewhere else is not installed through.
-    #[cfg(unix)]
-    {
-        fs::remove_dir_all(plus.join("d")).unwrap();
-        std::os::unix::fs::symlink(&desk.home, plus.join("d")).unwrap();
-        assert_eq!(eval(&state, "net install deskdemo, from(\"pkg\")").0, 603);
-        assert!(!desk.home.join("deskdemo.ado").exists());
     }
     state.shutdown();
 }
@@ -354,13 +296,17 @@ fn child_installs_with_ssc_by_default() {
     state.shutdown();
 }
 
-/// Addresses a package URL may never reach from a confined session.
-const PRIVATE_URLS: [&str; 6] = [
-    "http://127.0.0.1:18080/repo",
-    "https://localhost/repo",
+/// Addresses of other computers on a private network, which a package URL may never reach.
+const PRIVATE_URLS: [&str; 4] = [
     "https://10.0.0.1/repo",
     "https://192.168.1.1/repo",
     "https://169.254.169.254/latest",
+    "http://192.168.1.1/repo",
+];
+/// Addresses of this computer, for which `RUSTATA_ALLOW_LOOPBACK_HTTP` is needed.
+const LOOPBACK_URLS: [&str; 3] = [
+    "http://127.0.0.1:18080/repo",
+    "https://localhost/repo",
     "https://[::ffff:127.0.0.1]/repo",
 ];
 
@@ -370,8 +316,33 @@ fn package_urls_are_allowed_except_offline_and_to_private_addresses() {
     let loopback = ("RUSTATA_ALLOW_LOOPBACK_HTTP", "1");
     let offline = ("RUSTATA_OFFLINE", "1");
     run_with_env(&desk, "child_online", "HOME", &[]);
-    run_with_env(&desk, "child_online", "HOME", &[loopback]);
+    run_with_env(&desk, "child_online_with_loopback", "HOME", &[loopback]);
     run_with_env(&desk, "child_offline", "HOME", &[offline]);
+}
+
+fn assert_refused(state: &DesktopState, url: &str) {
+    for code in [
+        format!("net from {url}"),
+        format!("net install x, from(\"{url}\")"),
+    ] {
+        let (rc, output) = eval(state, &code);
+        assert_eq!(rc, 631, "{code}: {output}");
+        assert!(!output.contains("network policy violation"), "{output}");
+    }
+}
+
+/// The variable opens this computer, as it does for the command line, and nothing else.
+#[test]
+#[ignore = "run in its own process by package_urls_are_allowed_except_offline_and_to_private_addresses"]
+fn child_online_with_loopback() {
+    let state = open_default();
+    for url in PRIVATE_URLS {
+        assert_refused(&state, url);
+    }
+    // Recorded without a request.
+    let (rc, output) = eval(&state, &format!("net from {}", LOOPBACK_URLS[0]));
+    assert_eq!(rc, 0, "{output}");
+    state.shutdown();
 }
 
 #[test]
@@ -381,15 +352,8 @@ fn child_online() {
     // `net from <url>` passes the network policy and records the URL without a request.
     let (rc, output) = eval(&state, "net from https://example.org/stata");
     assert_eq!(rc, 0, "{output}");
-    for url in PRIVATE_URLS {
-        for code in [
-            format!("net from {url}"),
-            format!("net install x, from(\"{url}\")"),
-        ] {
-            let (rc, output) = eval(&state, &code);
-            assert_eq!(rc, 631, "{code}: {output}");
-            assert!(!output.contains("network policy violation"), "{output}");
-        }
+    for url in PRIVATE_URLS.into_iter().chain(LOOPBACK_URLS) {
+        assert_refused(&state, url);
     }
     // Packages are all the network policy opens: the shell stays off.
     assert_ne!(eval(&state, "shell echo hi").0, 0);

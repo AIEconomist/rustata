@@ -13,7 +13,7 @@ import {
   fixtureSession,
 } from "../test/session";
 import { connectedWorkbench, createWorkbench, disposeWorkbenches } from "../test/workbench";
-import { STARTER_DO, describeError, errorTelemetry, parentDir } from "./store";
+import { STARTER_DO, describeError, errorTelemetry } from "./store";
 
 afterEach(() => {
   disposeWorkbenches();
@@ -865,13 +865,6 @@ describe("view state", () => {
 });
 
 describe("helpers", () => {
-  it("parentDir walks up to the workspace root and no further", () => {
-    expect(parentDir("a/b/c")).toBe("a/b");
-    expect(parentDir("a")).toBe(".");
-    expect(parentDir(".")).toBe(".");
-    expect(parentDir("")).toBe(".");
-  });
-
   it("describeError keeps the server's words", () => {
     expect(describeError(new Error("boom"))).toEqual({ tone: "error", message: "boom", rc: null });
     expect(describeError("plain")).toEqual({ tone: "error", message: "plain", rc: null });

@@ -1115,6 +1115,10 @@ pub fn clean_room_source_check(real: &Path) -> std::io::Result<()> {
 /// symlink: from the working directory when the path is beneath it (every component below the
 /// working directory is checked), otherwise from the file's own parent directory; the opened
 /// descriptor must pass the clean-room check before it is read.
+///
+/// Links in the path are resolved before that walk, as Stata does: `~/Dropbox` is a link on many
+/// Macs. Not in a confined session, whose paths are authorised and real already: a link found
+/// there now is one that was not there then.
 pub fn read_executable_source(session: &StataSession, path: &Path) -> Result<Vec<u8>, String> {
     session.sync_log_at(path);
     if let Some(policy) = session.execution_policy() {
@@ -1126,6 +1130,15 @@ pub fn read_executable_source(session: &StataSession, path: &Path) -> Result<Vec
             .map_err(|err| err.to_string())?;
         return mem_fs.read_bytes(&resolved).map_err(|err| err.to_string());
     }
+    let real = if session.workspace_policy().is_confined() {
+        None
+    } else {
+        std::fs::canonicalize(path).ok()
+    };
+    if let Some(real) = &real {
+        session.sync_log_at(real);
+    }
+    let path = real.as_deref().unwrap_or(path);
     let working_directory = session.working_directory();
     // A `..` after a non-stable component is resolved VERBATIM (never lexically normalised):
     // the directory part is walked `O_NOFOLLOW` component by component (from the working
@@ -13251,14 +13264,14 @@ mod tests {
         );
     }
 
-    /// Executable sources are read by a descriptor-relative walk that
-    /// never follows a symlink (beneath the working directory every component is checked;
-    /// outside it the leaf is opened `O_NOFOLLOW` from its parent), the opened descriptor's real
-    /// path is inspected BEFORE any byte is read, and a source inside a StataCorp installation
-    /// directory is refused (clean room).
+    /// Executable sources behind a link are read, as in Stata, but not in a confined session,
+    /// where the descriptor-relative walk never follows a symlink (beneath the working directory
+    /// every component is checked; outside it the leaf is opened `O_NOFOLLOW` from its parent).
+    /// The opened descriptor's real path is inspected BEFORE any byte is read, and a source inside
+    /// a StataCorp installation directory is refused (clean room), also behind a link.
     #[cfg(unix)]
     #[test]
-    fn executable_sources_are_read_descriptor_relative_without_following_symlinks() {
+    fn executable_sources_follow_links_except_in_a_confined_session() {
         use std::os::unix::fs::symlink;
         let wd = tempfile::tempdir().unwrap();
         let outside = tempfile::tempdir().unwrap();
@@ -13276,11 +13289,16 @@ mod tests {
             read_executable_source(&session, &wd.path().join("real/ok.do")).unwrap(),
             b"ok"
         );
+        let mut confined = StataSession::new(wd.path());
+        let policy = crate::session::WorkspaceRootPolicy::confined(wd.path()).unwrap();
+        confined.set_workspace_policy(policy);
         for rel in ["linkdir/secret.do", "real/leaf.do"] {
-            let err = read_executable_source(&session, &wd.path().join(rel)).unwrap_err();
+            let path = wd.path().join(rel);
+            assert_eq!(read_executable_source(&session, &path).unwrap(), b"secret");
+            let err = read_executable_source(&confined, &path).unwrap_err();
             assert!(err.contains("refusing"), "{rel}: {err}");
         }
-        // Outside the working directory: the leaf is still opened without following symlinks.
+        // Outside the working directory.
         let other = tempfile::tempdir().unwrap();
         std::fs::write(other.path().join("plain.do"), b"plain").unwrap();
         symlink(
@@ -13292,7 +13310,9 @@ mod tests {
             read_executable_source(&session, &other.path().join("plain.do")).unwrap(),
             b"plain"
         );
-        assert!(read_executable_source(&session, &other.path().join("leaf.do")).is_err());
+        let leaf = other.path().join("leaf.do");
+        assert_eq!(read_executable_source(&session, &leaf).unwrap(), b"secret");
+        assert!(read_executable_source(&confined, &leaf).is_err());
         // The inspection sees the descriptor's real path before reading, and can refuse it.
         let seen = std::cell::RefCell::new(None);
         safe_open::read_beneath_checked(wd.path(), Path::new("real/ok.do"), &|real| {
@@ -13314,8 +13334,12 @@ mod tests {
         std::fs::create_dir(wd.path().join("inst")).unwrap();
         std::fs::write(wd.path().join("inst/stata.lic"), b"").unwrap();
         std::fs::write(wd.path().join("inst/x.do"), b"display 1").unwrap();
-        let err = read_executable_source(&session, &wd.path().join("inst/x.do")).unwrap_err();
-        assert!(err.contains("clean-room"), "{err}");
+        symlink(wd.path().join("inst"), wd.path().join("instdir")).unwrap();
+        symlink(wd.path().join("inst/x.do"), wd.path().join("inst.do")).unwrap();
+        for rel in ["inst/x.do", "instdir/x.do", "inst.do"] {
+            let err = read_executable_source(&session, &wd.path().join(rel)).unwrap_err();
+            assert!(err.contains("clean-room"), "{rel}: {err}");
+        }
         // A FIFO is never opened for reading (no hang, not a regular file).
         let fifo = wd.path().join("pipe.do");
         if std::process::Command::new("mkfifo")
@@ -13660,7 +13684,8 @@ mod tests {
     /// `missing/../existing` is not a search directory when `missing` is absent, nor when it is
     /// a symlink (whose `..` would be the parent of the link TARGET). Only a real directory
     /// before the `..` lets the walk through. The same holds for an entry beneath the working
-    /// directory, for executable sources read by path, and under the restricted policy.
+    /// directory, for executable sources that a confined session reads by path, and under the
+    /// restricted policy. An open session finds a source where the system finds it.
     #[test]
     fn absolute_adopath_entries_and_sources_resolve_dotdot_verbatim() {
         use crate::session::{AdoPathEntry, RestrictedExecutionPolicy};
@@ -13729,12 +13754,18 @@ mod tests {
             assert_eq!(dirs, vec![root.join("existing")], "{label}");
             assert!(found, "{label}");
 
-            // Executable sources read by path: the same verbatim resolution.
+            // Executable sources read by path.
             let session = StataSession::new(wd.path());
+            let source = |session: &StataSession, via: &str| {
+                read_executable_source(session, &entry(via).join("x.do"))
+            };
+            assert!(source(&session, "missing").is_err(), "{label}");
+            assert_eq!(source(&session, "link").unwrap(), b"display 2\n", "{label}");
+            let mut confined = StataSession::new(wd.path());
+            let policy = crate::session::WorkspaceRootPolicy::confined(wd.path()).unwrap();
+            confined.set_workspace_policy(policy);
             for via in ["missing", "link"] {
-                let path = entry(via).join("x.do");
-                let err = read_executable_source(&session, &path).unwrap_err();
-                assert!(!err.is_empty(), "{label}: {via}");
+                assert!(source(&confined, via).is_err(), "{label}: {via}");
             }
             assert_eq!(
                 read_executable_source(&session, &entry("real").join("x.do")).unwrap(),

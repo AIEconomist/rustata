@@ -3,9 +3,10 @@
 //! The crate owns everything between a decoded request and the kernel: a per-session worker
 //! thread that executes requests one at a time, out-of-band cancellation through the kernel
 //! [`rustata_kernel::CancelToken`], a bounded sequence-numbered event ring, dataset paging,
-//! session inspection, workspace-confined file access and estimation cards. It deliberately has
-//! no HTTP, WebSocket or desktop-shell dependency: transports (`rustata serve`, the Tauri
-//! workbench) only move JSON text in and out of [`ProtocolSession`].
+//! session inspection, file access (confined to a workspace unless the host opens it, see
+//! [`FileAccess`]) and estimation cards. It deliberately has no HTTP, WebSocket or desktop-shell
+//! dependency: transports (`rustata serve`, the Tauri workbench) only move JSON text in and out
+//! of [`ProtocolSession`].
 
 pub mod auth;
 pub mod card;
@@ -15,6 +16,7 @@ pub mod files;
 pub mod fixture;
 mod handlers;
 pub mod inspect;
+pub mod paths;
 pub mod rpc;
 mod worker;
 
@@ -23,7 +25,8 @@ pub use events::{Event, EventBatch, EventKind, EventRing};
 pub use rpc::{RpcError, RpcRequest, RpcResponse};
 pub use rustata_kernel::heap;
 pub use worker::{
-    DirectProtocolSession, EventCallback, PendingResponse, ProtocolConfig, ProtocolSession,
+    DirectProtocolSession, EventCallback, FileAccess, PendingResponse, ProtocolConfig,
+    ProtocolSession,
 };
 
 /// Wire protocol version every request may carry and every response and event reports.
