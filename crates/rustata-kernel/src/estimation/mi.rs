@@ -24,7 +24,6 @@ use crate::dataset::{
 };
 use crate::runtime::ado_spine::confidence_level;
 use crate::runtime::control_flow::expand_numlist_capped;
-use crate::runtime::expr_ext::format_display;
 use crate::session::{
     MatrixCell, ReturnStore, SessionError, StataMatrix, StataMissing, StataScalar, StataSession,
 };
@@ -33,6 +32,7 @@ use std::cell::Cell;
 use std::collections::{HashMap, HashSet};
 
 mod impute;
+mod table;
 
 /// The characteristics with the imputed, the passive and the regular variables.
 const LISTS: [&str; 3] = ["_mi_ivars", "_mi_pvars", "_mi_rvars"];
@@ -1075,11 +1075,14 @@ fn numlist(text: &str, count: usize) -> Outcome<Vec<usize>> {
 /// The options of `mi estimate`.
 #[derive(Default)]
 struct Options {
+    replay: bool,
     level: f64,
     /// The options without an argument, by their full names.
     on: Vec<&'static str>,
     /// How the exponentiated coefficients are called.
     eform: Option<String>,
+    /// The option that asked for them, one of [`table::RATIOS`].
+    ratio: Option<&'static str>,
     imputations: Option<Vec<usize>>,
     /// The name of the new variable with the estimation samples.
     sample: Option<String>,
@@ -1110,7 +1113,10 @@ impl Options {
 
 /// `usual` is the level without an option.
 fn read_options(text: &str, count: usize, usual: f64, replay: bool) -> Outcome<Options> {
-    let mut o = Options::default();
+    let mut o = Options {
+        replay,
+        ..Options::default()
+    };
     let mut levels = Vec::new();
     for option in parse_options(text)? {
         let name = &*option.raw_name;
@@ -1120,8 +1126,13 @@ fn read_options(text: &str, count: usize, usual: f64, replay: bool) -> Outcome<O
             None => fail(198, format!("option {name} not allowed")),
         };
         let Some(arg) = option.arg.as_deref() else {
-            if ["or", "irr", "hr", "rrr", "shr", "eform"].contains(&name) && o.eform.is_none() {
-                o.eform = Some(name.to_string());
+            let ratio = table::RATIOS.iter().find(|ratio| ratio.0 == name);
+            if ratio.is_some() || name == "eform" {
+                if o.eform.is_some() {
+                    return Err(fail(198, "only one of the options for ratios is allowed"));
+                }
+                o.eform = Some(ratio.map_or("exp(b)", |ratio| ratio.1).to_string());
+                o.ratio = ratio.map(|ratio| ratio.0);
             } else if let Some(full) = full_name(SWITCHES, name) {
                 if o.has(full) && full != "cmdok" && full != "nocitable" {
                     return Err(fail(198, format!("option {full} repeated")));
@@ -1181,14 +1192,16 @@ const COMMANDS: &str = "regress/3 cnsreg/4 mean/4 proportion/4 ratio/5 total/3 l
     xtreg/5 xtmixed/7 mixed/5 xtrc/4 xtlogit/7 xtprobit/8 xtcloglog/9 xtpoisson/7 xtnbreg/7 \
     xtgee/5 areg/4 meqrlogit/9 meqrpoisson/11 xtmelogit/9 xtmepoisson/11";
 
-fn supported(command: &str) -> bool {
+/// The first word of the command, in full for those that need no `cmdok`, and whether it is one.
+fn command_word(command: &str) -> (&str, bool) {
     // `svy, subpop(x): logit ...`, `quietly logit ...`.
     let prefix = find_top_level(command, ':').filter(|_| command.starts_with("svy"));
     let command = &command[prefix.map_or(0, |colon| colon + 1)..];
     let mut words = command.split(|c: char| !c.is_alphanumeric() && c != '_');
     let quiet = ["", "qui", "quietly", "cap", "capture", "noi", "noisily"];
-    let word = words.find(|word| !quiet.contains(word));
-    word.is_some_and(|word| full_name(COMMANDS, word).is_some())
+    let word = words.find(|word| !quiet.contains(word)).unwrap_or_default();
+    let full = full_name(COMMANDS, word);
+    (full.unwrap_or(word), full.is_some())
 }
 
 fn cell(value: f64) -> MatrixCell {
@@ -1229,8 +1242,14 @@ fn estimate(session: &mut StataSession, args: &str, run: &mut Run<'_>) -> Outcom
     }
     let o = read_options(options, mi.count, confidence_level(session), false)?;
     let command = args[colon + 1..].trim();
-    if !o.has("cmdok") && !supported(command) {
+    let (word, supported) = command_word(command);
+    if !o.has("cmdok") && !supported {
         let text = "mi estimate: command not supported; use option cmdok";
+        return Err(fail(198, text));
+    }
+    let ratio = table::RATIOS.iter().find(|ratio| o.ratio == Some(ratio.0));
+    if let Some(ratio) = ratio.filter(|ratio| !ratio.4.split(' ').any(|name| name == word)) {
+        let text = format!("option {} not allowed with mi estimate: {word}", ratio.0);
         return Err(fail(198, text));
     }
     if !o.has("noupdate") {
@@ -1337,8 +1356,9 @@ fn estimate(session: &mut StataSession, args: &str, run: &mut Run<'_>) -> Outcom
 fn pool(fits: &[ReturnStore], chosen: &[usize], vary: bool, o: &Options) -> Outcome<ReturnStore> {
     let first = &fits[0];
     let get = |e: &ReturnStore, name: &str| {
-        let matrix = e.get_matrix(name).cloned();
-        matrix.ok_or_else(|| fail(301, "the command does not store e(b) and e(V)"))
+        let matrix = e.get_matrix(name).filter(|matrix| matrix.cols > 0);
+        let matrix = matrix.cloned();
+        matrix.ok_or_else(|| fail(301, "the command stores no coefficients in e(b) and e(V)"))
     };
     let (b0, v0) = (get(first, "b")?, get(first, "V")?);
     let (k, count) = (b0.cols, fits.len() as f64);
@@ -1397,10 +1417,14 @@ fn pool(fits: &[ReturnStore], chosen: &[usize], vary: bool, o: &Options) -> Outc
     for at in (0..k * k).filter(|at| unknown[at / k] && unknown[at % k]) {
         (within[at], total[at]) = (0.0, 0.0);
     }
-    // The degrees of freedom of the complete data, the smallest if they vary. The whole population
-    // has none.
-    let complete = fits.iter().filter_map(|e| scalar(e, "df_r"));
-    let complete = complete.reduce(f64::min).filter(|_| !census);
+    // The degrees of freedom of the complete data and all counts come from one imputation: the first
+    // with the fewest degrees of freedom, or the fewest observations if the first of all has none.
+    // The whole population has no degrees of freedom.
+    let size = scalar(first, "df_r").map_or("N", |_| "df_r");
+    let size = |e: &ReturnStore| scalar(e, size).unwrap_or(f64::INFINITY);
+    let fewest = fits.iter().min_by(|a, b| size(a).total_cmp(&size(b)));
+    let fewest = fewest.unwrap_or(first);
+    let complete = scalar(fewest, "df_r").filter(|_| !census);
     let small = complete.filter(|_| !o.has("nosmall"));
     let observed = small.map(|df| df * (df + 1.0) / (df + 3.0));
     // `r` is the relative increase in variance, `share` that part of the total.
@@ -1571,7 +1595,7 @@ fn pool(fits: &[ReturnStore], chosen: &[usize], vary: bool, o: &Options) -> Outc
     let [least, _, most] = range(fits.iter().filter_map(|e| scalar(e, "N")).collect());
     scalars.extend([
         ("M_mi", count),
-        ("N_mi", least),
+        ("N_mi", scalar(fewest, "N").unwrap_or(f64::NAN)),
         ("N_min_mi", least),
         ("N_max_mi", most),
         ("esampvary_mi", f64::from(u8::from(vary))),
@@ -1583,9 +1607,19 @@ fn pool(fits: &[ReturnStore], chosen: &[usize], vary: bool, o: &Options) -> Outc
         ("df_max_mi", df_max),
         ("k_eq_model_mi", equations as f64),
     ]);
-    for (name, new) in [("N_clust", "N_clust_mi"), ("N_g", "N_g_mi")] {
-        let least = fits.iter().filter_map(|e| scalar(e, name)).reduce(f64::min);
-        scalars.extend(least.map(|least| (new, least)));
+    for name in table::COUNTS.map(|count| count.0) {
+        if let Some(count) = scalar(fewest, name) {
+            e.set_scalar(format!("{name}_mi"), StataScalar::from_f64(count));
+        }
+        // `mixed` has a number for each level.
+        if let Some(counts) = fewest.get_matrix(name) {
+            e.set_matrix(format!("{name}_mi"), counts.clone());
+        }
+    }
+    for (name, new) in [("sigma_u", "sigma_u_mi"), ("sigma_e", "sigma_e_mi")] {
+        let values: Option<Vec<f64>> = fits.iter().map(|e| scalar(e, name)).collect();
+        let mean = values.map(|values| values.iter().sum::<f64>() / count);
+        scalars.extend(mean.filter(|_| command == "xtreg").map(|mean| (new, mean)));
     }
 
     for (name, value) in scalars {
@@ -1685,7 +1719,14 @@ fn show(session: &mut StataSession, o: &Options) -> Outcome {
     let text = |name: &str| e.get_macro(name).unwrap_or_default().to_string();
     let among = |list: &str| list.split(' ').any(|name| name == text("cmd_mi"));
     // Means and the like stay as they are, and most commands exponentiate only their first equation.
-    let eform = o.eform.is_some() && !among("mean total proportion ratio");
+    let means = among("mean total proportion ratio");
+    if o.eform.is_some() && means {
+        let note = "note: eform options are ignored with mi estimate";
+        session.write_output_line(&format!("{note}: {}.", text("cmd_mi")));
+    }
+    let time = o.ratio == Some("hr") && !o.replay && text("frm2") == "time";
+    let title = o.eform.as_deref().filter(|_| !means && !time);
+    let eform = title.is_some();
     let every = among("mlogit mprobit") || e.get_scalar("k_eq_model").is_none();
     // `xtreg, mle` and old versions of `xttobit` end with two standard deviations, whatever the
     // outcome is called.
@@ -1696,13 +1737,20 @@ fn show(session: &mut StataSession, o: &Options) -> Outcome {
     let plain = among("mean total proportion") && e.get_scalar("N_psu").is_none() && several
         || scalar(&e, "census") == Some(1.0);
     let ancillary = |j: usize| deviation(j) || stripes[j].0 == "/" || stripes[j].1.starts_with('/');
+    // Some commands test these too. The limits of a variance come from those of its logarithm.
+    let tests = among("xttobit truncreg streg heckman zinb heckprobit heckprob biprobit ivprobit");
+    let variance = |j: usize| {
+        let name = stripes[j].1.trim_start_matches('/');
+        let named = ancillary(j) && (name.starts_with("var(") || name == "sigma2_u");
+        named || deviation(j) && among("xtreg")
+    };
     let mut table = vec![cell(f64::NAN); 9 * k];
     for j in 0..k {
         // The variance is not known if the shares are missing.
         let se = v[j * (k + 1)].sqrt();
         let unknown = fmi[j].is_nan();
         // Cut points and the like have no test.
-        let other = ancillary(j) && !(deviation(j) && among("xttobit"));
+        let other = ancillary(j) && !tests;
         let free = Some(df[j]).filter(|df| *df < MANY);
         let crit = match free {
             Some(df) => invttail(df, (1.0 - level / 100.0) / 2.0),
@@ -1715,13 +1763,18 @@ fn show(session: &mut StataSession, o: &Options) -> Outcome {
             false => cell(x),
         };
         let t = b[j] / se;
+        let limit = |away: f64| match variance(j) {
+            true if (crit * se / b[j]).exp().is_infinite() => cell(f64::NAN),
+            true => cell(b[j] * (away / b[j]).exp()),
+            false => shown(b[j] + away),
+        };
         let values = [
             shown(b[j]),
             cell(if eform { se * b[j].exp() } else { se }),
             test(t),
             test(two_sided_tail(t, free)),
-            shown(b[j] - crit * se),
-            shown(b[j] + crit * se),
+            limit(-crit * se),
+            limit(crit * se),
             cell(df[j]),
             cell(crit),
             cell(f64::from(u8::from(eform))),
@@ -1729,6 +1782,7 @@ fn show(session: &mut StataSession, o: &Options) -> Outcome {
         for (row, value) in values.into_iter().enumerate() {
             let has = match row {
                 0 | 6 | 8 => true,
+                2 | 3 => other,
                 // A constant has a standard error of zero, and as a share limits. A group mean or a
                 // share of zero has none.
                 1 if b[j] == 0.0 => !unknown && df[j] == 0.0 && plain,
@@ -1744,53 +1798,24 @@ fn show(session: &mut StataSession, o: &Options) -> Outcome {
     }
     let rows = ["b", "se", "t", "pvalue", "ll", "ul", "df", "crit", "eform"];
     let rows = rows.map(|name| (String::new(), name.to_string())).to_vec();
-    let table = StataMatrix::new(9, k, rows, stripes.clone(), table);
-    let values = floats(&table);
-    let number = |x: f64, width: usize| {
-        let text = format_display(StataNum::from_f64(x), &format!("%{width}.0g"));
-        format!("{:>width$}", text.unwrap_or_default().trim())
+    let mut names = stripes.clone();
+    for name in names
+        .iter_mut()
+        .skip(k - 2 * usize::from(two))
+        .filter(|_| two)
+    {
+        *name = ("/".to_string(), std::mem::take(&mut name.0));
+    }
+    let table = StataMatrix::new(9, k, rows, names, table);
+    let report = table::Report {
+        e: &e,
+        data: session.dataset(),
+        table: &table,
+        level,
+        options: o,
+        eform: title,
     };
-    let mut lines = Vec::new();
-    if !o.has("noheader") {
-        let [df1, df2] = ["df_m_mi", "df_r_mi"].map(|name| scalar(&e, name).unwrap_or(f64::NAN));
-        let adjust = format!("DF adjustment:   {}", text("dfadjust_mi"));
-        let vce = format!("Within VCE type: {}", text("wvce_mi"));
-        let rows = [
-            (text("title_mi"), "Imputations", "M_mi"),
-            (text("title"), "Number of obs", "N_mi"),
-            (String::new(), "Average RVI", "rvi_avg_mi"),
-            (String::new(), "Largest FMI", "fmi_max_mi"),
-            (String::new(), "Complete DF", "df_c_mi"),
-            (adjust, "DF:     min", "df_min_mi"),
-            (vce, "        max", "df_max_mi"),
-            (String::new(), &format!("F({df1}, {df2:.1})"), "F_mi"),
-            (String::new(), "Prob > F", "p_mi"),
-        ];
-        for (left, name, value) in rows {
-            if let Some(value) = scalar(&e, value) {
-                lines.push(format!("{left:<48}{name:<18}= {}", number(value, 10)));
-            }
-        }
-    }
-    let hidden = ["nocoef", "notable", "nocitable"];
-    let shown = !hidden.iter().any(|name| o.has(name));
-    if shown {
-        let first = o.eform.as_deref().unwrap_or("Coefficient");
-        let head = "  Std. err.          t      P>|t|";
-        let range = format!("[{level}% conf. interval]");
-        lines.push(format!(
-            "\n{:>20} |{first:>11}{head}{range:>22}\n{:-<88}",
-            "", ""
-        ));
-        for (j, (equation, name)) in stripes.iter().enumerate() {
-            let label = match &**equation {
-                "" | "_" => name.clone(),
-                _ => format!("{equation}:{name}"),
-            };
-            let cells = (0..6).map(|row| number(values[row * k + j], 11));
-            lines.push(format!("{label:>20} |{}", cells.collect::<String>()));
-        }
-    }
+    let lines = report.lines();
     (lines.iter()).for_each(|line| session.write_output_line(line));
     let r = session.r_returns_mut();
     r.clear();
@@ -1799,6 +1824,8 @@ fn show(session: &mut StataSession, o: &Options) -> Outcome {
     // columns in Stata, and those are not here.
     let plain = |j: usize| !ancillary(j) || stripes[j].1.contains("cut");
     let transformed = among("mixed xtmixed nbreg gnbreg streg truncreg tobit intreg");
+    let hidden = ["nocoef", "notable", "nocitable"];
+    let shown = !hidden.iter().any(|name| o.has(name));
     if shown && !transformed && (0..k).all(plain) {
         r.set_matrix("table", table);
     }

@@ -1001,13 +1001,13 @@ pub fn exec_stset(session: &mut StataSession, rest: &str) -> Result<(), SessionE
             return Err(SessionError::runtime(119, "data not st"));
         }
         let [.., noshow, show, _, clear] = seen;
+        if clear {
+            return clear_st(session);
+        }
         if noshow && show {
             return Err(SessionError::syntax(
                 "options show and noshow may not be combined",
             ));
-        }
-        if clear {
-            return clear_st(session);
         }
         let ds = session.dataset_mut();
         if noshow {
@@ -7667,8 +7667,14 @@ fn survivor_sums(
             _ => Vec::new(),
         };
         let mut sweep = RiskSweep::new(recs.iter().copied(), g);
-        let rounding = 1e-11 * recs.iter().map(|r| r.4).sum::<f64>();
+        // The weights that enter before each failure time: the running sum rounds in their size.
+        let mut entries = vec![0.0; times.len() + 1];
+        for r in recs {
+            entries[times.partition_point(|&t| t <= r.1)] += r.4;
+        }
+        let mut weight_entered = 0.0;
         for (at, &t) in times.iter().enumerate() {
+            weight_entered += entries[at];
             let (n_j, d_j) = at_failure_time(&mut sweep, recs, t, g);
             let n_tot: f64 = n_j.iter().sum();
             let d_tot: f64 = d_j.iter().sum();
@@ -7698,7 +7704,7 @@ fn survivor_sums(
             // any binary fractions, but only short ones at risk if all fail: then `n_tot - d_tot`
             // is rounding as well, and with it whether the estimate becomes zero, on which the
             // weights of `fh()` at later times depend.
-            let all_fail = n_tot - d_tot < rounding;
+            let all_fail = n_tot - d_tot < 1e-11 * weight_entered;
             let entered = || recs.iter().filter(|r| r.1 < t);
             let exact = |r: &StRecord| {
                 let unit = 2_f64.powi(if all_fail && r.2 >= t { 20 } else { 40 });

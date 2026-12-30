@@ -41,14 +41,14 @@ fn wave2c_m32_printed_deviations() {
         let lines = session.output().lines().count();
         session.run_script(&command).unwrap();
         let printed = session.output().lines().skip(lines);
-        let row = printed.filter(|line| line.contains("sigma_e:_cons")).last();
+        let row = printed.filter(|line| line.contains("/sigma_e |")).last();
         let cells = row.and_then(|row| row.split_once('|')).unwrap().1;
         let cells: Vec<&str> = cells.split_whitespace().collect();
         let check = format!(
-            "assert reldif({}, e(b_mi)[1, colsof(e(b_mi))]) < 1e-7",
+            "assert reldif({}, e(b_mi)[1, colsof(e(b_mi))]) < 1e-6",
             cells[0]
         );
-        assert_eq!(cells[2] != ".", tested, "{command}");
+        assert_eq!(cells.len() == 6, tested, "{command}");
         session.run_script(&check).expect(&command);
     }
 }

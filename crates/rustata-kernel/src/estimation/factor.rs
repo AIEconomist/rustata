@@ -2392,6 +2392,16 @@ fn parse_atom_or_group(
                 out.extend(parse_atom_variants(&combined, in_interaction)?);
             }
         }
+        // Black-box Stata 19.5: outside `#`, a bare `o.` in front of a group or of a member of a
+        // group with a prefix has no effect: `o.(x z)` and `c.(x o.z)` are `x z`. A group of one
+        // keeps it: `regress o.(y) x, vce(jackknife)` is refused for it.
+        if !prefix.is_empty() && !in_interaction && members.len() > 1 {
+            for atom in out.iter_mut().filter(|bundle| bundle.len() == 1).flatten() {
+                if let FactorAtom::Continuous { omitted, .. } = atom {
+                    *omitted = false;
+                }
+            }
+        }
         return Ok(out);
     }
 
