@@ -20,8 +20,8 @@ use std::rc::Rc;
 
 use statrs::distribution::{Continuous, ContinuousCDF, Normal};
 
-use crate::dataset::{StataNum, StataValue};
-use crate::runtime::expr::{AnyNumFn, Expr, NumFn};
+use crate::dataset::{MAX_STATA_DOUBLE, StataNum, StataValue};
+use crate::runtime::expr::{AnyNumFn, BinaryOp, BoundNumExpr, Expr, NumFn, SharedFn};
 use crate::runtime::{regex_syntax, str_expr};
 use crate::session::{
     MatrixCell, SessionError, StataMatrix, StataMissing, StataScalar, StataSession,
@@ -48,11 +48,12 @@ pub(super) fn old_function_name(session: &StataSession, name: &str) -> Option<&'
     (session.version_num() < 10.0).then_some(present)
 }
 
-/// Whether `name()` of `count` arguments means something else under another `version`: see
-/// [`old_function_name`] and [`distribution`].
+/// Whether `name()` of `count` arguments can mean something else in the next pass of a loop, though
+/// the variables are the same: under another `version`, see [`old_function_name`] and
+/// [`distribution`], or after another `tsset`, see [`compile_time_range`].
 pub(super) fn depends_on_version(name: &str, count: usize) -> bool {
     match name.to_ascii_lowercase().as_str() {
-        "norm" | "normd" | "normden" => true,
+        "norm" | "normd" | "normden" | "tin" | "twithin" => true,
         "normalden" | "lnnormalden" => count == 2,
         _ => false,
     }
@@ -526,6 +527,22 @@ fn fn_matrix_dim(
     check_arity(name, vals, 1, 1)?;
     let m = resolve_matrix_arg(session, &args[0], &vals[0], true, false)?;
     Ok(fn_matrix_dim_from(m, is_rows))
+}
+
+/// The matrix that `el()` finds by its argument `expr`, if it is the same one in every row.
+pub(super) fn constant_matrix_arg<'a>(
+    session: &'a StataSession,
+    expr: &Expr,
+) -> Option<&'a StataMatrix> {
+    let is_constant = match expr {
+        Expr::Str(_) => true,
+        Expr::Call { name, args } => {
+            matches!(name.as_str(), "e" | "r" | "__stata_r") && args.len() == 1
+        }
+        _ => false,
+    };
+    let value = is_constant.then(|| super::expr::eval_expr(expr, session, None))?;
+    resolve_matrix_arg(session, expr, &value.ok()?, true, true).ok()?
 }
 
 fn fn_matrix_el_from(
@@ -1223,11 +1240,17 @@ pub(crate) fn function_of_numbers(
         ("recode", 3..) => Some(AnyNumFn::Any(crate::expr::recode)),
         ("chop", 2) => Some(AnyNumFn::Any(crate::expr::chop)),
         ("atan2", 2) => Some(AnyNumFn::Finite(|x, _| Some(x[0].atan2(x[1])))),
+        // In any case of the letters, unlike the others of `fn_table`.
+        ("nchi2" | "nchi2tail" | "invnchi2" | "invnchi2tail", 3) => {
+            SharedFn::named(lower, count).map(AnyNumFn::Shared)
+        }
         ("comb", _) => None,
-        _ => distribution(lower, count, version).or_else(|| {
-            let (numbers, value) = crate::expr::function_of_dates(name, lower)?;
-            (numbers == count).then_some(AnyNumFn::Finite(value))
-        }),
+        _ => distribution(lower, count, version)
+            .or_else(|| {
+                let (numbers, value) = crate::expr::function_of_dates(name, lower)?;
+                (numbers == count).then_some(AnyNumFn::Finite(value))
+            })
+            .or_else(|| SharedFn::named(name, count).map(AnyNumFn::Shared)),
     }
 }
 
@@ -2138,10 +2161,8 @@ fn distribution(name: &str, count: usize, version: f64) -> Option<AnyNumFn> {
         "invftail" => "invFtail",
         _ => "",
     };
-    match numeric_function(shared, count) {
-        Some(Numeric::Two(value)) => return Some(AnyNumFn::Two(value)),
-        Some(Numeric::Three(value)) => return Some(AnyNumFn::Three(value)),
-        _ => {}
+    if let Some(value) = SharedFn::named(shared, count) {
+        return Some(AnyNumFn::Shared(value));
     }
     let old_density = version < 13.0;
     let value: NumFn = match (name, count) {
@@ -2210,11 +2231,8 @@ fn scaled_density(x: &[StataNum], divide: bool) -> StataNum {
 
 /// The functions of a fixed number of reals that Mata has too, such as `binomial()`.
 fn fn_table(name: &str, vals: &[StataValue]) -> Option<Result<StataValue, SessionError>> {
-    use rustata_mata::stdlib::{Numeric, count, numeric_function};
-    let known =
-        |args| (!matches!(name, "gamma" | "factorial")).then(|| numeric_function(name, args));
-    let Some(function) = known(vals.len()).flatten() else {
-        let other_count = (1..5).any(|args| known(args).flatten().is_some());
+    let Some(function) = SharedFn::named(name, vals.len()) else {
+        let other_count = (1..5).any(|args| SharedFn::named(name, args).is_some());
         return other_count.then(|| {
             Err(SessionError::syntax(format!(
                 "invalid number of arguments of {name}()"
@@ -2229,25 +2247,7 @@ fn fn_table(name: &str, vals: &[StataValue]) -> Option<Result<StataValue, Sessio
             Err(error) => return Some(Err(error)),
         }
     }
-    // Three functions give other results in Mata, and four take missing degrees of freedom as
-    // infinite ones.
-    match name {
-        "tukeyprob" | "invtukeyprob" | "dunnettprob" | "invdunnettprob" if args[1].is_nan() => {
-            args[1] = f64::INFINITY;
-        }
-        "binomial" | "binomialtail" => (args[0], args[1]) = (args[0].floor(), args[1].floor()),
-        "invcloglog" if args[0] > 709.0 => args[0] = f64::NAN,
-        "lnfactorial" => args[0] = count(args[0], args[0]).unwrap_or(f64::NAN),
-        _ => {}
-    }
-    let [a, b, c, d] = args;
-    Some(Ok(num_value(match function {
-        _ if args.iter().any(|arg| arg.is_nan()) => f64::NAN,
-        Numeric::One(f) => f(a),
-        Numeric::Two(f) => f(a, b),
-        Numeric::Three(f) => f(a, b, c),
-        Numeric::Four(f) => f(a, b, c, d),
-    })))
+    Some(Ok(num_value(function.of(args))))
 }
 
 /// `autocode(x, n, x0, x1)`: partition `(x0, x1]` into `floor(n)` bins of width `(x1 - x0) / n`
@@ -2516,7 +2516,7 @@ fn parse_tin_bound_for_format(
         trimmed
             .parse::<f64>()
             .ok()
-            .filter(|v| v.is_finite())
+            .filter(|&v| v.is_finite() && v <= MAX_STATA_DOUBLE)
             .map(Some)
             .ok_or_else(|| {
                 SessionError::runtime(198, format!("invalid {name}() bound `{trimmed}`"))
@@ -2538,6 +2538,9 @@ fn fn_tin_twithin(
         .dataset()
         .variable(tvar_name)
         .ok_or_else(|| SessionError::runtime(111, format!("variable {tvar_name} not found")))?;
+    if !tvar.storage_type().is_numeric() {
+        return Err(SessionError::type_mismatch("type mismatch"));
+    }
     let lo_raw = match &vals[0] {
         StataValue::Str(s) => s.as_str(),
         _ => {
@@ -2558,16 +2561,52 @@ fn fn_tin_twithin(
     };
     let lo = parse_tin_bound_for_format(name, &tvar.display_format, lo_raw)?;
     let hi = parse_tin_bound_for_format(name, &tvar.display_format, hi_raw)?;
-    let Some(row_idx) = row else {
-        return Ok(num_value(0.0));
-    };
-    let Some(StataNum::Finite(t)) = tvar.data().get_num(row_idx) else {
-        return Ok(num_value(0.0));
-    };
+    // As for any variable: outside of rows the first one counts, and without rows it is missing.
+    let row = row.or((session.dataset().n_obs() > 0).then_some(0));
+    let time = row.and_then(|row| tvar.data().get_num(row)?.finite());
+    // Black-box: a missing time is above every number, so a range without an end has it.
+    let t = time.unwrap_or(f64::INFINITY);
     let strict = name == "twithin";
     let ok_lo = lo.is_none_or(|a| if strict { t > a } else { t >= a });
     let ok_hi = hi.is_none_or(|b| if strict { t < b } else { t <= b });
     Ok(num_value(if ok_lo && ok_hi { 1.0 } else { 0.0 }))
+}
+
+/// [`fn_tin_twithin`] as two comparisons with the time variable. Whatever is an error there is left
+/// to it.
+pub(super) fn compile_time_range(
+    session: &StataSession,
+    name: &str,
+    args: &[Expr],
+) -> Option<BoundNumExpr> {
+    let [Expr::Str(from), Expr::Str(to)] = args else {
+        return None;
+    };
+    let data = session.dataset();
+    let time = data.variable_index(data.ts_var()?)?;
+    let format = &data.variables()[time].display_format;
+    let bound = |text| parse_tin_bound_for_format(name, format, text).ok();
+    let (from, to) = (bound(from)?, bound(to)?);
+    // A constant below every number would be a missing one.
+    let is_number = |x: Option<f64>| x.is_none_or(|x| x >= -MAX_STATA_DOUBLE);
+    if !data.variables()[time].storage_type().is_numeric() || !is_number(from) || !is_number(to) {
+        return None;
+    }
+    // A missing time is above every number.
+    let compare = |op, bound: Option<f64>| {
+        let bound = BoundNumExpr::Const(StataNum::Finite(bound?));
+        let time = BoundNumExpr::Col(time);
+        Some(BoundNumExpr::Binary(op, Box::new(time), Box::new(bound)))
+    };
+    let (after, before) = match name {
+        "twithin" => (BinaryOp::Gt, BinaryOp::Lt),
+        _ => (BinaryOp::Ge, BinaryOp::Le),
+    };
+    Some(match (compare(after, from), compare(before, to)) {
+        (Some(from), Some(to)) => BoundNumExpr::Binary(BinaryOp::And, Box::new(from), Box::new(to)),
+        (Some(only), None) | (None, Some(only)) => only,
+        (None, None) => BoundNumExpr::Const(StataNum::Finite(1.0)),
+    })
 }
 
 fn fn_ustrunescape(vals: &[StataValue]) -> Result<StataValue, SessionError> {

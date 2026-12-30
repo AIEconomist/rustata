@@ -14,6 +14,9 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::ops::Range;
 
+use rustata_mata::choice_sets::{Choices, DpOrder};
+use rustata_mata::triangles::{add_outer_product, unpack_upper};
+
 use crate::commands::{extract_if_in, is_valid_stata_varname, parse_options, split_options};
 use crate::dataset::ts_ops::{materialize_ts_columns, with_ts_columns};
 use crate::dataset::{ColumnData, StataNum, StataStorageType, StataValue, StataVariable};
@@ -4836,74 +4839,6 @@ pub(crate) struct ClogitGroup {
     pub weight: f64,
 }
 
-/// The highest derivative of `ln B_g(d)` that [`ClogitMl::group_dp`] forms.
-#[derive(Clone, Copy, PartialEq, PartialOrd)]
-enum DpOrder {
-    Value,
-    Gradient,
-    Hessian,
-}
-
-/// Adds `e (H_prev + x D_prev' + D_prev x' + b x x')` to `cur`. `H_prev` and `cur` hold the upper
-/// triangle by rows.
-#[inline]
-fn add_hessian_step(
-    mut cur: &mut [f64],
-    mut prev: &[f64],
-    d_prev: &[f64],
-    x: &[f64],
-    b_prev: f64,
-    e: f64,
-) {
-    for a in 0..x.len() {
-        let (xa, da, bxa) = (x[a], d_prev[a], b_prev * x[a]);
-        let (row, cur_rest) = cur.split_at_mut(x.len() - a);
-        let (h_row, prev_rest) = prev.split_at(x.len() - a);
-        let terms = h_row.iter().zip(&d_prev[a..]).zip(&x[a..]);
-        for (cell, ((h, dc), xc)) in row.iter_mut().zip(terms) {
-            *cell += e * (h + xa * dc + xc * da + bxa * xc);
-        }
-        (cur, prev) = (cur_rest, prev_rest);
-    }
-}
-
-/// Adds `x D' + D x' + b x x'` to `cells`, the upper triangle by rows.
-#[inline]
-fn add_shift(mut cells: &mut [f64], d: &[f64], x: &[f64], b: f64) {
-    for (a, (xa, da)) in x.iter().zip(d).enumerate() {
-        let (row, rest) = cells.split_at_mut(x.len() - a);
-        let terms = row.iter_mut().zip(d[a..].iter().zip(&x[a..]));
-        terms.for_each(|(cell, (dc, xc))| *cell += xa * dc + xc * da + b * xa * xc);
-        cells = rest;
-    }
-}
-
-/// Adds `e x x'` to `cells`, the upper triangle by rows.
-#[inline]
-fn add_outer_product(mut cells: &mut [f64], x: &[f64], e: f64) {
-    for (a, xa) in x.iter().enumerate() {
-        let (row, rest) = cells.split_at_mut(x.len() - a);
-        if *xa != 0.0 {
-            let row = row.iter_mut().zip(&x[a..]);
-            row.for_each(|(cell, xc)| *cell += e * (xa * xc));
-        }
-        cells = rest;
-    }
-}
-
-/// Copies the upper triangle by rows to a full symmetric matrix.
-fn unpack_upper(cells: &[f64], p: usize) -> Vec<f64> {
-    let mut full = vec![0.0; p * p];
-    let mut cells = cells.iter();
-    for a in 0..p {
-        for (c, v) in (a..p).zip(&mut cells) {
-            full[a * p + c] = *v;
-            full[c * p + a] = *v;
-        }
-    }
-    full
-}
-
 /// Where Stata starts `clogit` and `xtlogit, fe`: the coefficients of a logistic regression of `y`
 /// on the `fitted` ones of `columns` and a constant that ignores the groups. As in `logit`, a column
 /// that predicts the outcome perfectly is left out together with the rows it predicts, even if it is
@@ -5129,9 +5064,6 @@ pub(crate) struct ClogitMl<'a> {
 /// [`ClogitMl::group_dp`], and the columns that they belong to, unless these are all columns
 type GroupParts<'a> = (f64, Vec<f64>, Vec<f64>, Option<&'a [u32]>);
 
-/// The logarithm of half the smallest positive `f64`. A smaller product rounds to zero.
-const LN_UNDERFLOW: f64 = -745.133_219_101_941_1;
-
 impl<'a> ClogitMl<'a> {
     pub(crate) fn new(
         x: &'a [f64],
@@ -5272,21 +5204,7 @@ impl<'a> ClogitMl<'a> {
         Some((next, false))
     }
 
-    /// Exact Krailo-Pike (1984) / Howard (1972) differentiated DP for the `rows` of a group with
-    /// `d` choices: returns `ln B_g(d)`, the score `sum_{i in g} y_i x_i - d(ln B)/db`, and
-    /// `d^2(ln B)/(db db')`, with dynamic scaling so even large groups (`n_g = 200+`) never
-    /// overflow or underflow. Derivatives above `order` are left empty.
-    ///
-    /// Stata does not scale. With several choices per group it calls coefficients infeasible where
-    /// `B_g(d)`, with the indices measured from the largest one, underflows (observed black-box with
-    /// `from()` and `iterate(0)`; factors below `e^-709` count as zero). `ln B_g(d)` is infinite
-    /// there, because where `clogit` starts and which steps it halves depend on it.
-    ///
-    /// The derivatives compare each set of `d` rows with the likeliest one, the `d` largest indices:
-    /// one of those rows counts, negatively, where it is left out, and any other where it is
-    /// chosen. This changes neither the score nor the information. Where a regressor predicts the
-    /// choice almost perfectly, both are tiny. As differences of sums over whole sets they would
-    /// be rounding errors, and variances could be negative.
+    /// [`Choices::sums`] of the `rows` of a group with `d` choices.
     fn group_dp(
         &self,
         rows: &[usize],
@@ -5294,170 +5212,30 @@ impl<'a> ClogitMl<'a> {
         b: &[f64],
         order: DpOrder,
     ) -> (f64, Vec<f64>, Vec<f64>) {
-        let row = |at: usize| &self.x[rows[at] * self.p..][..self.p];
-        self.group_dp_of(rows, row, d, b, order).1
+        self.choices(rows, d).sums(self.x, b, order).1
     }
 
-    /// [`Self::group_dp`], where `row(at)` holds the regressors of the row `rows[at]` that the
-    /// coefficients `b` belong to, and before it the sum of the indices of the chosen rows.
-    fn group_dp_of<'x>(
-        &self,
-        rows: &[usize],
-        row: impl Fn(usize) -> &'x [f64],
-        d: usize,
-        b: &[f64],
-        order: DpOrder,
-    ) -> (f64, (f64, Vec<f64>, Vec<f64>)) {
-        let (ng, p) = (rows.len(), b.len());
-        let mut etas = Vec::with_capacity(ng);
-        let (mut max_eta, mut origin, mut chosen) = (f64::NEG_INFINITY, 0, 0.0);
-        for (at, &i) in rows.iter().enumerate() {
-            let terms = row(at).iter().zip(b);
-            let eta = terms.fold(self.off[i], |e, (x, b)| e + x * b);
-            if eta > max_eta {
-                (max_eta, origin) = (eta, at);
-            }
-            if self.y[i] {
-                chosen += eta;
-            }
-            etas.push(eta);
+    fn choices<'b>(&'b self, rows: &'b [usize], d: usize) -> Choices<'b> {
+        Choices {
+            rows,
+            d,
+            y: self.y,
+            off: self.off,
         }
-
-        // Entries per `k`: the value, its gradient, and the upper triangle of its Hessian by rows.
-        let n_grad = if order >= DpOrder::Gradient { p } else { 0 };
-        let n_hess = if order == DpOrder::Hessian {
-            p * (p + 1) / 2
-        } else {
-            0
-        };
-        let mut b_dp = vec![0.0; d + 1];
-        let mut d_dp = vec![0.0; (d + 1) * n_grad];
-        let mut h_dp = vec![0.0; (d + 1) * n_hess];
-        b_dp[0] = 1.0;
-        let mut log_scale = 0.0;
-        let mut z = vec![0.0; n_grad];
-        let mut score = vec![0.0; n_grad];
-        // With one choice, that set is the row `origin`, and `z` is zero there.
-        let compares = d > 1 && order > DpOrder::Value;
-        let mut likeliest = vec![false; if compares { ng } else { 0 }];
-        if !likeliest.is_empty() {
-            let mut by_eta: Vec<usize> = (0..ng).collect();
-            by_eta
-                .select_nth_unstable_by(d - 1, |a, b| etas[*b].total_cmp(&etas[*a]).then(a.cmp(b)));
-            by_eta[..d].iter().for_each(|&idx| likeliest[idx] = true);
-        }
-
-        for (idx, (&i, eta)) in rows.iter().zip(&etas).enumerate() {
-            let e = match eta - max_eta {
-                far if far < -709.0 && d > 1 => 0.0,
-                near => near.exp(),
-            };
-            let likely = likeliest.get(idx) == Some(&true);
-            for (z, (x, x0)) in z.iter_mut().zip(row(idx).iter().zip(row(origin))) {
-                *z = if likely { x0 - x } else { x - x0 };
-            }
-            if self.y[i] != likely {
-                score.iter_mut().zip(&z).for_each(|(sum, z)| *sum += z);
-            }
-            if d == 1 {
-                // One choice per group: `B = sum e`, and its derivatives are the weighted sums of
-                // `z` and `z z'`. The other terms of the recursion are zero, and `B <= n_g` needs
-                // no rescaling.
-                b_dp[1] += e;
-                let grad = d_dp[n_grad..].iter_mut();
-                grad.zip(&z).for_each(|(cell, z)| *cell += e * z);
-                if order < DpOrder::Hessian {
-                    continue;
-                }
-                add_outer_product(&mut h_dp[n_hess..], &z, e);
-                continue;
-            }
-            let k_hi = (idx + 1).min(d);
-            let k_lo = (idx + 1 + d).saturating_sub(ng);
-            for k in (k_lo..=k_hi).rev() {
-                if likely && b_dp[k] != 0.0 {
-                    // The sets without this row
-                    let d_cur = &mut d_dp[k * n_grad..(k + 1) * n_grad];
-                    if order == DpOrder::Hessian {
-                        let h_cur = &mut h_dp[k * n_hess..(k + 1) * n_hess];
-                        add_shift(h_cur, d_cur, &z, b_dp[k]);
-                    }
-                    let cells = d_cur.iter_mut().zip(&z);
-                    cells.for_each(|(cell, z)| *cell += b_dp[k] * z);
-                }
-                let b_prev = if k == 0 { 0.0 } else { b_dp[k - 1] };
-                if b_prev == 0.0 {
-                    continue;
-                }
-                b_dp[k] += e * b_prev;
-                if order == DpOrder::Value {
-                    continue;
-                }
-                if likely {
-                    for (cells, width) in [(&mut d_dp, n_grad), (&mut h_dp, n_hess)] {
-                        let (prev, cur) =
-                            cells[(k - 1) * width..(k + 1) * width].split_at_mut(width);
-                        let cells = cur.iter_mut().zip(prev);
-                        cells.for_each(|(cell, prev)| *cell += e * *prev);
-                    }
-                    continue;
-                }
-                let (d_prev, d_cur) = d_dp[(k - 1) * p..(k + 1) * p].split_at_mut(p);
-                if order == DpOrder::Hessian {
-                    let steps = &mut h_dp[(k - 1) * n_hess..(k + 1) * n_hess];
-                    let (h_prev, h_cur) = steps.split_at_mut(n_hess);
-                    add_hessian_step(h_cur, h_prev, d_prev, &z, b_prev, e);
-                }
-                for (cell, (d_prev, z)) in d_cur.iter_mut().zip(d_prev.iter().zip(&z)) {
-                    *cell += e * (d_prev + b_prev * z);
-                }
-            }
-            // Periodic dynamic rescaling to keep B_dp well inside finite f64 range
-            let max_b = b_dp.iter().copied().fold(0.0f64, f64::max);
-            if max_b > 1e100 || (max_b > 0.0 && max_b < 1e-100) {
-                let inv = 1.0 / max_b;
-                log_scale += max_b.ln();
-                for v in b_dp.iter_mut().chain(&mut d_dp).chain(&mut h_dp) {
-                    *v *= inv;
-                }
-            }
-        }
-
-        let bd = b_dp[d];
-        let ln_bd = bd.ln() + log_scale;
-        if !(bd > 0.0 && bd.is_finite()) || (d > 1 && ln_bd < LN_UNDERFLOW) {
-            return (chosen, (f64::INFINITY, vec![0.0; p], vec![0.0; p * p]));
-        }
-        let ln_b = ln_bd + (d as f64) * max_eta;
-        let mu: Vec<f64> = d_dp[d * n_grad..].iter().map(|v| v / bd).collect();
-        score.iter_mut().zip(&mu).for_each(|(sum, mu)| *sum -= mu);
-        let mut cov = Vec::new();
-        if order == DpOrder::Hessian {
-            cov = unpack_upper(&h_dp[d * n_hess..], p);
-            for (a, row) in cov.chunks_exact_mut(p.max(1)).enumerate() {
-                let row = row.iter_mut().zip(&mu);
-                row.for_each(|(cell, mu_c)| *cell = *cell / bd - mu[a] * mu_c);
-            }
-        }
-        (chosen, (ln_b, score, cov))
     }
 
     /// The parts of all groups at `b`, one after the other.
     fn parts(&self, b: &[f64], order: DpOrder) -> impl Iterator<Item = GroupParts<'_>> {
         let columns = self.columns.as_ref().filter(|_| small(b));
         self.groups.iter().enumerate().map(move |(g, group)| {
-            let (rows, d) = (&group.rows[..], group.d);
+            let choices = self.choices(&group.rows, group.d);
             let compact = columns.map(|columns| columns.panel(g));
             let (chosen, (ln_b, score, cov)) = match compact {
                 Some((cols, x)) => {
                     let b: Vec<f64> = cols.iter().map(|&c| b[c as usize]).collect();
-                    let row = |at: usize| &x[at * cols.len()..][..cols.len()];
-                    self.group_dp_of(rows, row, d, &b, order)
+                    choices.sums_of_panel(x, &b, order)
                 }
-                None => {
-                    let row = |at: usize| &self.x[rows[at] * self.p..][..self.p];
-                    self.group_dp_of(rows, row, d, b, order)
-                }
+                None => choices.sums(self.x, b, order),
             };
             let part = if ln_b.is_finite() {
                 chosen - ln_b

@@ -8,7 +8,8 @@ use std::cell::RefCell;
 use std::ops::Range;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use faer::traits::pulp::{Arch, Simd, WithSimd};
+pub(crate) use rustata_mata::outer_sums::{Cells, add_rows_by_node};
+use rustata_mata::outer_sums::{Outer, OuterRows};
 
 use crate::estimation::design_rows::balanced_ranges;
 use crate::estimation::heavy_math::neg_hessian_from_grad;
@@ -233,100 +234,6 @@ pub(crate) fn same_bits(a: &[f64], b: &[f64]) -> bool {
         .eq(b.iter().map(|v| v.to_bits()))
 }
 
-/// `out += f1 v1 + f2 v2 + ...`, one after the other.
-#[inline(always)]
-fn add_four(out: &mut [f64], terms: [(f64, &[f64]); 4]) {
-    let len = out.len();
-    let [(f0, v0), (f1, v1), (f2, v2), (f3, v3)] = terms.map(|(f, v)| (f, &v[..len]));
-    for (i, out) in out.iter_mut().enumerate() {
-        *out = *out + f0 * v0[i] + f1 * v1[i] + f2 * v2[i] + f3 * v3[i];
-    }
-}
-
-/// Adds `factors[node * rows.len() + k] * x[rows[k]]` to row `node` of `out`, `rows` in order. The
-/// rows of `x` have `px` entries, those of `out` at least as many.
-pub(crate) fn add_rows_by_node(
-    out: &mut [f64],
-    p: usize,
-    factors: &[f64],
-    (x, px): (&[f64], usize),
-    rows: &[usize],
-) {
-    Arch::new().dispatch(RowsByNode {
-        out,
-        p,
-        factors,
-        x,
-        px,
-        rows,
-    });
-}
-
-struct RowsByNode<'a> {
-    out: &'a mut [f64],
-    p: usize,
-    factors: &'a [f64],
-    x: &'a [f64],
-    px: usize,
-    rows: &'a [usize],
-}
-
-/// `WithSimd` only selects the instruction set that everything inlined here is compiled for.
-impl WithSimd for RowsByNode<'_> {
-    type Output = ();
-
-    #[inline(always)]
-    fn with_simd<S: Simd>(self, _simd: S) {
-        let (px, len) = (self.px, self.rows.len());
-        let (fours, rest) = self.rows.as_chunks::<4>();
-        for (at, rows) in fours.iter().enumerate() {
-            let rows = rows.map(|row| &self.x[row * px..][..px]);
-            for (out, f) in self
-                .out
-                .chunks_exact_mut(self.p)
-                .zip(self.factors.chunks_exact(len))
-            {
-                let f = &f[4 * at..][..4];
-                let terms = [
-                    (f[0], rows[0]),
-                    (f[1], rows[1]),
-                    (f[2], rows[2]),
-                    (f[3], rows[3]),
-                ];
-                add_four(&mut out[..px], terms);
-            }
-        }
-        for (k, &row) in rest.iter().enumerate() {
-            let row = &self.x[row * px..][..px];
-            for (out, f) in self
-                .out
-                .chunks_exact_mut(self.p)
-                .zip(self.factors.chunks_exact(len))
-            {
-                let f = f[4 * fours.len() + k];
-                out[..px]
-                    .iter_mut()
-                    .zip(row)
-                    .for_each(|(out, x)| *out += f * x);
-            }
-        }
-    }
-}
-
-/// Which cells [`Outers`] adds to.
-#[derive(Clone, Copy, PartialEq)]
-pub(crate) enum Cells {
-    /// `a <= c`, and nothing where `v[a]` is zero.
-    Upper,
-    All,
-}
-
-/// The matrix `f v v'`.
-struct Outer<'a> {
-    f: f64,
-    v: &'a [f64],
-}
-
 /// Matrices `f v v'` that a negative Hessian is the sum of. They go into the first `k` rows and
 /// columns of a matrix with rows of `stride` cells, one after the other.
 pub(crate) struct Outers<'a> {
@@ -393,50 +300,7 @@ impl<'a> Outers<'a> {
                 cells,
             });
         }
-        for_each_task(self.threads, tasks, |task| Arch::new().dispatch(task));
-    }
-}
-
-struct OuterRows<'a> {
-    terms: &'a [Outer<'a>],
-    /// Rows of the matrix, which `h` starts at.
-    a: Range<usize>,
-    k: usize,
-    h: &'a mut [f64],
-    stride: usize,
-    cells: Cells,
-}
-
-/// `WithSimd` only selects the instruction set that everything inlined here is compiled for.
-impl WithSimd for OuterRows<'_> {
-    type Output = ();
-
-    #[inline(always)]
-    fn with_simd<S: Simd>(self, _simd: S) {
-        // So many vectors stay in the cache while the rows of the matrix pass by.
-        for terms in self.terms.chunks(64) {
-            for (a, row) in self.a.clone().zip(self.h.chunks_mut(self.stride)) {
-                let from = if self.cells == Cells::All { 0 } else { a };
-                let out = &mut row[from..self.k];
-                let mut four: [(f64, &[f64]); 4] = [(0.0, &[]); 4];
-                let mut found = 0;
-                for term in terms {
-                    let v = term.v[a];
-                    if v == 0.0 && self.cells == Cells::Upper {
-                        continue;
-                    }
-                    four[found] = (term.f * v, &term.v[from..self.k]);
-                    found += 1;
-                    if found == 4 {
-                        add_four(out, four);
-                        found = 0;
-                    }
-                }
-                for (f, v) in &four[..found] {
-                    out.iter_mut().zip(*v).for_each(|(out, v)| *out += f * v);
-                }
-            }
-        }
+        for_each_task(self.threads, tasks, OuterRows::add);
     }
 }
 

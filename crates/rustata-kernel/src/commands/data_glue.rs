@@ -20,6 +20,7 @@
 //!   `cumul` (float ECDF labelled `ECDF of var`);
 //! - the file and session commands documented on their functions below.
 
+use rustata_mata::pairwise::place_of_pair;
 use statrs::distribution::{Binomial, Continuous, ContinuousCDF, DiscreteCDF, Normal, StudentsT};
 
 use crate::commands::result_tables::{self, CentileRow, CentileRows};
@@ -32,6 +33,7 @@ use crate::dataset::{
     ColumnData, PackedByte, PackedCol, PackedDouble, PackedInt, PackedLong, PackedNum, StataNum,
     StataValue, StataVariable,
 };
+use crate::estimation::pairwise::sums_of_pairs;
 use crate::estimation::sample::{WeightKind, WeightSpec, extract_weight_clause};
 use crate::runtime::expr::{
     BoundEvalCtx, BoundNumExpr, FLAT_BLOCK_LEN, eval_expr, eval_numeric_bound, parse_expr,
@@ -424,10 +426,15 @@ fn binomial_bound(sorted: &[f64], p: f64, target: f64, upper: bool, cci: bool) -
         return (f64::NAN, false);
     };
     let cdf = |k: i64| if k < 0 { 0.0 } else { binom.cdf(k as u64) };
-    // j: the largest k in [-1, n] with F(k) <= target.
-    let mut j: i64 = -1;
-    while j < n as i64 && cdf(j + 1) <= target {
-        j += 1;
+    // j: the largest k in [-1, n] with F(k) <= target. F(j) is below the target, F(above) is not.
+    let (mut j, mut above) = (-1, n as i64 + 1);
+    while above - j > 1 {
+        let middle = (j + above) / 2;
+        if cdf(middle) <= target {
+            j = middle;
+        } else {
+            above = middle;
+        }
     }
     let (a, b) = (j + 1, j + 2);
     if cci {
@@ -1166,42 +1173,21 @@ fn exec_pwcorr(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
         }
     }
     let values: Vec<Vec<f64>> = columns.iter().map(|c| c.values_or_nan(&usable)).collect();
-    let weight_at = |row: usize| weights.as_ref().and_then(|w| w[row]).unwrap_or(1.0);
+    let weights: Option<Vec<f64>> = weights.map(|w| w.iter().map(|w| w.unwrap_or(1.0)).collect());
+    let pairs = sums_of_pairs(session.processors(), &values, weights.as_deref());
     let mut corr = vec![MatrixCell::Missing(StataMissing::Dot); k * k];
     let mut nobs = vec![MatrixCell::Finite(0.0); k * k];
     let mut sigs = vec![MatrixCell::Missing(StataMissing::Dot); k * k];
     let tests = (k * (k - 1) / 2) as f64;
     for a in 0..k {
         for b in 0..=a {
-            let both = || {
-                let pairs = values[a].iter().zip(&values[b]).enumerate();
-                pairs.filter(|(_, (x, y))| !x.is_nan() && !y.is_nan())
-            };
-            let sw: f64 = both().map(|(row, _)| weight_at(row)).sum();
-            let n = both().count();
+            let both = &pairs[place_of_pair(a, b)];
+            let r = both.correlation();
             // Stata counts nothing for a pair with a single row, whatever its frequency weight.
-            let count = match n {
+            let count = match both.rows {
                 0 | 1 => 0.0,
-                _ if is_fw => sw,
-                _ => n as f64,
-            };
-            let r = if n < 2 {
-                f64::NAN
-            } else {
-                let (mut sx, mut sy) = (0.0, 0.0);
-                for (row, (x, y)) in both() {
-                    sx += x * weight_at(row);
-                    sy += y * weight_at(row);
-                }
-                let (mx, my) = (sx / sw, sy / sw);
-                let (mut sxx, mut syy, mut sxy) = (0.0, 0.0, 0.0);
-                for (row, (x, y)) in both() {
-                    let w = weight_at(row);
-                    sxx += w * (x - mx) * (x - mx);
-                    syy += w * (y - my) * (y - my);
-                    sxy += w * (x - mx) * (y - my);
-                }
-                sxy / sxx.sqrt() / syy.sqrt()
+                _ if is_fw => both.weight,
+                rows => rows as f64,
             };
             // Rounding can put `r` at or beyond +-1, where the t statistic does not exist. Stata
             // reports 0 for r >= 1 and 1 for r <= -1, and 1 for two observations.
@@ -1886,6 +1872,27 @@ generate str4 s = \"n\" + string(g)
                 format!("{:?}", session.sort_stream()),
                 "{sample} {value}"
             );
+        }
+    }
+
+    #[test]
+    fn binomial_bounds_are_those_of_a_step_by_step_search() {
+        for n in [1_u32, 2, 5, 40, 333] {
+            // The value is its own place, so that a bound tells which values it lies between.
+            let sorted: Vec<f64> = (1..=n).map(f64::from).collect();
+            for p in [0.0, 1e-9, 0.05, 0.5, 0.93, 1.0] {
+                let binom = Binomial::new(p, n.into()).unwrap();
+                for target in [0.0001, 0.025, 0.3, 0.7, 0.975, 0.9999] {
+                    let below = (0..=n).take_while(|&k| binom.cdf(k.into()) <= target);
+                    let steps = below.count() as i64;
+                    for upper in [false, true] {
+                        let place = steps + i64::from(upper);
+                        let outer = binomial_bound(&sorted, p, target, upper, true);
+                        let held = place.clamp(1, n.into());
+                        assert_eq!(outer, (held as f64, held != place), "{n} {p} {target}");
+                    }
+                }
+            }
         }
     }
 

@@ -10,9 +10,8 @@ use std::collections::{BTreeMap, HashMap};
 use std::f64::consts::PI;
 
 use faer::linalg::matmul::matmul as faer_matmul;
-use faer::linalg::matmul::triangular::{BlockStructure, matmul as tri_matmul};
-use faer::prelude::Solve;
 use faer::{Accum, Mat, MatMut, MatRef, Par};
+use rustata_mata::dense;
 
 use crate::commands::{extract_if_in, parse_options, split_options_relocated};
 use crate::dataset::ts_ops::{is_ts_column_name, with_ts_columns};
@@ -3409,7 +3408,7 @@ fn wald_f(
     // With many coefficients, the singular values take most of the time.
     let far_from_singular = is_far_from_singular(&corr);
     if !far_from_singular {
-        let svals = corr.singular_values().ok()?;
+        let svals = dense::singular_values(corr.as_ref()).ok()?;
         let max_sv = svals.first().copied().unwrap_or(0.0);
         let min_sv = svals.last().copied().unwrap_or(0.0);
         if max_sv <= 0.0 || !min_sv.is_finite() || min_sv <= 1e-10 * max_sv {
@@ -3419,9 +3418,9 @@ fn wald_f(
 
     let sol = match solver {
         WaldSolver::Cholesky if far_from_singular => {
-            corr.llt(faer::Side::Lower).ok()?.solve(&d_vec)
+            dense::solve_positive_definite(corr.as_ref(), d_vec.as_ref())?
         }
-        _ => corr.full_piv_lu().solve(&d_vec),
+        _ => dense::solve(corr.as_ref(), d_vec.as_ref()),
     };
     let mut quad = 0.0f64;
     for i in 0..m {
@@ -3522,14 +3521,14 @@ fn solve_regress_leave_subset_out(
                     s_rem[r * r_s + c] * d_inv[r] * d_inv[c]
                 }
             });
-            let svals = corr.singular_values().ok()?;
+            let svals = dense::singular_values(corr.as_ref()).ok()?;
             let max_sv = svals.first().copied().unwrap_or(0.0);
             let min_sv = svals.last().copied().unwrap_or(0.0);
             if max_sv <= 0.0 || !min_sv.is_finite() || min_sv <= 1e-12 * max_sv {
                 return None;
             }
             let rhs_scaled = Mat::<f64>::from_fn(r_s, 1, |r, _| s_xy[r] * d_inv[r]);
-            let u_sol = corr.full_piv_lu().solve(&rhs_scaled);
+            let u_sol = dense::solve(corr.as_ref(), rhs_scaled.as_ref());
             let mut b_rep = Vec::with_capacity(r_s + 1);
             let mut xbar_b = 0.0f64;
             for j in 0..r_s {
@@ -3591,14 +3590,14 @@ fn solve_regress_leave_subset_out(
                     g_rem[r * p + c] * d_inv[r] * d_inv[c]
                 }
             });
-            let svals = corr.singular_values().ok()?;
+            let svals = dense::singular_values(corr.as_ref()).ok()?;
             let max_sv = svals.first().copied().unwrap_or(0.0);
             let min_sv = svals.last().copied().unwrap_or(0.0);
             if max_sv <= 0.0 || !min_sv.is_finite() || min_sv <= 1e-12 * max_sv {
                 return None;
             }
             let rhs_scaled = Mat::<f64>::from_fn(p, 1, |r, _| g_xy[r] * d_inv[r]);
-            let u_sol = corr.full_piv_lu().solve(&rhs_scaled);
+            let u_sol = dense::solve(corr.as_ref(), rhs_scaled.as_ref());
             let mut b_rep = Vec::with_capacity(p);
             for j in 0..p {
                 let bj = d_inv[j] * u_sol[(j, 0)];
@@ -4035,7 +4034,7 @@ fn compute_regress_jackknife(
                             a_rem[r * p + c] * d_inv[r] * d_inv[c]
                         }
                     });
-                    let svals = corr.singular_values().ok();
+                    let svals = dense::singular_values(corr.as_ref()).ok();
                     let cond_ok = svals.as_ref().is_some_and(|sv| {
                         let max_sv = sv.first().copied().unwrap_or(0.0);
                         let min_sv = sv.last().copied().unwrap_or(0.0);
@@ -4045,7 +4044,7 @@ fn compute_regress_jackknife(
                         None
                     } else {
                         let rhs_scaled = Mat::<f64>::from_fn(p, 1, |r, _| rhs_rem[r] * d_inv[r]);
-                        let u_sol = corr.full_piv_lu().solve(&rhs_scaled);
+                        let u_sol = dense::solve(corr.as_ref(), rhs_scaled.as_ref());
                         let mut delta_theta = vec![0.0f64; p];
                         let mut finite_ok = true;
                         for j in 0..p {
@@ -4944,13 +4943,10 @@ fn apply_bread_mat_to_u(
             inv_n_eff_scaled,
         } => {
             let r_s = x_bar_scaled.len();
-            faer_matmul(
+            dense::set_product(
                 u_tile.as_mut().submatrix_mut(0, 0, tlen, r_s),
-                Accum::Replace,
                 z_sub.subcols(0, r_s),
                 s_inv_scaled.as_ref().transpose(),
-                1.0,
-                Par::Seq,
             );
             xbar_dot_u[..tlen].fill(0.0);
             for (a, &xb) in x_bar_scaled.iter().enumerate() {
@@ -4972,13 +4968,10 @@ fn apply_bread_mat_to_u(
             }
         }
         ScaledBreadKind::Uncentered { xtx_inv_scaled } => {
-            faer_matmul(
+            dense::set_product(
                 u_tile.as_mut().subrows_mut(0, tlen),
-                Accum::Replace,
                 z_sub,
                 xtx_inv_scaled.as_ref().transpose(),
-                1.0,
-                Par::Seq,
             );
         }
     }
@@ -5343,17 +5336,7 @@ fn accumulate_robust_vce_chunk(
             &mut xbar_dot_u,
         );
         let u_sub = u_tile.as_ref().subrows(0, tlen);
-        tri_matmul(
-            v_mat.as_mut(),
-            BlockStructure::TriangularUpper,
-            Accum::Add,
-            u_sub.transpose(),
-            BlockStructure::Rectangular,
-            u_sub,
-            BlockStructure::Rectangular,
-            1.0,
-            Par::Seq,
-        );
+        dense::add_cross_products(v_mat.as_mut(), u_sub);
         cursor += tlen;
     }
     clear_upper_avx_state();
@@ -5857,17 +5840,7 @@ fn accumulate_mat_scores_vce_upper(
                     &mut xbar_dot_u,
                 );
                 let u_sub = u_tile.as_ref().subrows(0, tlen);
-                tri_matmul(
-                    v_mat.as_mut(),
-                    BlockStructure::TriangularUpper,
-                    Accum::Add,
-                    u_sub.transpose(),
-                    BlockStructure::Rectangular,
-                    u_sub,
-                    BlockStructure::Rectangular,
-                    1.0,
-                    Par::Seq,
-                );
+                dense::add_cross_products(v_mat.as_mut(), u_sub);
                 cursor += tlen;
             }
             clear_upper_avx_state();
@@ -6443,13 +6416,10 @@ fn accumulate_hc23_chunk(
                     let dst = &mut x_tile.col_as_slice_mut(j)[..tlen];
                     write_centered(slope_cols[j], cursor, x_pivots[j], x_shifted[j], dst);
                 }
-                faer_matmul(
+                dense::set_product(
                     u_tile.as_mut().submatrix_mut(0, 0, tlen, r_s),
-                    Accum::Replace,
                     x_tile.as_ref().subrows(0, tlen),
                     s_inv.as_ref().transpose(),
-                    1.0,
-                    Par::Seq,
                 );
                 quad[..tlen].fill(0.0);
                 xbar_dot_u[..tlen].fill(0.0);
@@ -6500,13 +6470,10 @@ fn accumulate_hc23_chunk(
                     let src = col.part(cursor, t_hi, &mut buffer);
                     x_tile.col_as_slice_mut(j)[..tlen].copy_from_slice(src);
                 }
-                faer_matmul(
+                dense::set_product(
                     u_tile.as_mut().subrows_mut(0, tlen),
-                    Accum::Replace,
                     x_tile.as_ref().subrows(0, tlen),
                     xtx_inv.as_ref().transpose(),
-                    1.0,
-                    Par::Seq,
                 );
                 quad[..tlen].fill(0.0);
                 for j in 0..k {
@@ -6543,17 +6510,7 @@ fn accumulate_hc23_chunk(
             }
         }
         let u_sub = u_tile.as_ref().subrows(0, tlen);
-        tri_matmul(
-            v_mat.as_mut(),
-            BlockStructure::TriangularUpper,
-            Accum::Add,
-            u_sub.transpose(),
-            BlockStructure::Rectangular,
-            u_sub,
-            BlockStructure::Rectangular,
-            1.0,
-            Par::Seq,
-        );
+        dense::add_cross_products(v_mat.as_mut(), u_sub);
         cursor = t_hi;
     }
     clear_upper_avx_state();

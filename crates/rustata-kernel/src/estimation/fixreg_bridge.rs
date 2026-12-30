@@ -419,7 +419,7 @@ pub fn scale_invariant_rank_row_major(v: &[f64], k: usize) -> usize {
             continue;
         }
         let part = Mat::<f64>::from_fn(block.len(), block.len(), |r, c| corr(block[r], block[c]));
-        let Ok(values) = part.singular_values() else {
+        let Ok(values) = rustata_mata::dense::singular_values(part.as_ref()) else {
             return 0;
         };
         svals.extend(values);

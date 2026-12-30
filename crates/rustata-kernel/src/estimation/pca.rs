@@ -21,7 +21,6 @@
 use std::collections::BTreeMap;
 
 use faer::Mat;
-use faer::linalg::solvers::Solve;
 
 use crate::commands::{
     eval_row_mask, extract_if_in, parse_options, resolve_varlist, split_options_relocated,
@@ -445,7 +444,7 @@ pub fn predict_pca(
                 MatrixCell::Missing(_) => 0.0,
             });
             let eye = Mat::<f64>::identity(rf, rf);
-            let inv_t_tr = t_tr.full_piv_lu().solve(&eye);
+            let inv_t_tr = rustata_mata::dense::solve(t_tr.as_ref(), eye.as_ref());
             let p = l_unrot.rows;
             let mut vals = Vec::with_capacity(p * rf);
             for i in 0..p {

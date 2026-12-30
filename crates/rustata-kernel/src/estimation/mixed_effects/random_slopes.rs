@@ -12,7 +12,7 @@
 //! its last digits.
 
 use faer::traits::pulp::{Arch, Simd, WithSimd};
-use rustata_mata::vmath;
+use rustata_mata::{vectors, vmath};
 
 use super::*;
 use crate::estimation::count_censored::Nb1Row;
@@ -732,7 +732,7 @@ impl<'a> RandomSlopes<'a> {
         work.fill_moments(q, points);
         let one = vec![1.0; points];
         let sums = work.moments.chunks_exact(points).skip(1);
-        let mut sums = sums.map(|m| dot_lanes(m, &one));
+        let mut sums = sums.map(|m| vectors::dot(m, &one));
         let mean: Vec<f64> = sums.by_ref().take(q).collect();
         let mut cov = vec![0.0; q * q];
         let cells = (0..q).flat_map(|a| (0..=a).map(move |c| (a, c)));
@@ -883,7 +883,7 @@ impl<'a> RandomSlopes<'a> {
             }
         }
         for (score, grad) in work.scores.chunks_exact_mut(points).zip(&mut out.grad) {
-            let mean = dot_lanes(score, &work.shares);
+            let mean = vectors::dot(score, &work.shares);
             *grad += mean;
             score.iter_mut().for_each(|s| *s -= mean);
         }
@@ -1045,10 +1045,7 @@ impl Work {
 fn fill_eta(eta: &mut [f64], line: &[f64], grid: &[f64], points: usize, from: usize) {
     eta.fill(line[0]);
     for (s, z) in line[1..].iter().zip(grid.chunks_exact(points)) {
-        let z = &z[from..from + eta.len()];
-        for (eta, z) in eta.iter_mut().zip(z) {
-            *eta += s * z;
-        }
+        vectors::add_scaled(eta, *s, &z[from..from + eta.len()]);
     }
 }
 
@@ -1481,31 +1478,31 @@ impl WithSimd for AddRows<'_> {
             let x = &model.data.x_mat[i * px..(i + 1) * px];
             let z = model.z(i);
             for (score, x) in work.scores.chunks_exact_mut(points).zip(x) {
-                add_lanes(score, *x, kept(0));
+                vectors::add_scaled(score, *x, kept(0));
             }
             for (by_effect, z) in work.by_effect.chunks_exact_mut(points).zip(z) {
-                add_lanes(by_effect, *z, kept(0));
+                vectors::add_scaled(by_effect, *z, kept(0));
             }
             let own = model.others_of(i);
             for (other, to) in own.into_iter().enumerate().take(others) {
                 if let Some(to) = to {
                     let score = &mut work.scores[to * points..(to + 1) * points];
-                    add_lanes(score, 1.0, kept(2 + 3 * other));
+                    vectors::add_scaled(score, 1.0, kept(2 + 3 * other));
                 }
             }
             if h.is_empty() {
                 continue;
             }
             for (sum, moment) in sums.iter_mut().zip(work.moments.chunks_exact(points)) {
-                *sum = -dot_lanes(moment, kept(1));
+                *sum = -vectors::dot(moment, kept(1));
             }
             for (f, &(r, c)) in with_cells.iter_mut().zip(&model.cells) {
                 *f = sums[1 + c] * z[r];
             }
             for (a, xa) in x.iter().enumerate() {
                 let row = &mut h[a * len..(a + 1) * len];
-                add_lanes(&mut row[a..px], sums[0] * xa, &x[a..]);
-                add_lanes(&mut row[first_cell..first_cell + cells], *xa, with_cells);
+                vectors::add_scaled(&mut row[a..px], sums[0] * xa, &x[a..]);
+                vectors::add_scaled(&mut row[first_cell..first_cell + cells], *xa, with_cells);
             }
             for (j, &(r, c)) in model.cells.iter().enumerate() {
                 let row = &mut h[(first_cell + j) * len + first_cell..][..cells];
@@ -1518,7 +1515,7 @@ impl WithSimd for AddRows<'_> {
                 let mut moments = work.moments.chunks_exact(points);
                 let mut mean = |kind| {
                     let moment = moments.next().unwrap_or_default();
-                    -dot_lanes(moment, kept(kind))
+                    -vectors::dot(moment, kept(kind))
                 };
                 let with_eta = mean(3 + 3 * other);
                 for (a, xa) in x.iter().enumerate() {
@@ -1532,10 +1529,10 @@ impl WithSimd for AddRows<'_> {
                         h[to.min(cell) * len + to.max(cell)] += f;
                     }
                 }
-                h[to * len + to] -= dot_lanes(&work.shares, kept(4 + 3 * other));
+                h[to * len + to] -= vectors::dot(&work.shares, kept(4 + 3 * other));
             }
             if let [Some(high), Some(low)] = own {
-                h[low * len + high] -= dot_lanes(&work.shares, kept(8));
+                h[low * len + high] -= vectors::dot(&work.shares, kept(8));
             }
         }
     }
@@ -1569,31 +1566,9 @@ impl WithSimd for TakeCovariance<'_> {
                 weighted[m] = own[m] * self.shares[m];
             }
             for (cell, other) in out[a..].iter_mut().zip(rows.clone().skip(a)) {
-                *cell -= dot_lanes(weighted, other);
+                *cell -= vectors::dot(weighted, other);
             }
         }
-    }
-}
-
-/// The sum of the products of two slices, four at a time.
-#[inline(always)]
-fn dot_lanes(a: &[f64], b: &[f64]) -> f64 {
-    let ((a, a_rest), (b, b_rest)) = (a.as_chunks::<4>(), b.as_chunks::<4>());
-    let mut sums = [0.0; 4];
-    for (a, b) in a.iter().zip(b) {
-        for lane in 0..4 {
-            sums[lane] += a[lane] * b[lane];
-        }
-    }
-    let rest: f64 = a_rest.iter().zip(b_rest).map(|(a, b)| a * b).sum();
-    (sums[0] + sums[1]) + (sums[2] + sums[3]) + rest
-}
-
-/// `out += f * v`, compiled for the instruction set of the caller.
-#[inline(always)]
-fn add_lanes(out: &mut [f64], f: f64, v: &[f64]) {
-    for (out, v) in out.iter_mut().zip(v) {
-        *out += f * v;
     }
 }
 

@@ -15,6 +15,8 @@
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 
+use rustata_mata::vectors::{add_scaled, dot, set_products};
+
 use crate::commands::result_tables::{
     MatrixStyle, SummaryCells, SummaryHeader, SummaryTerm, estimation_summary, first_stage,
     information_criteria, named_matrix, shea_partial_r2, show, test_lines, weak_instruments,
@@ -2908,27 +2910,11 @@ impl<'a> DesignColumn<'a> for AuxColumn<'a> {
         match self {
             Self::Stored(x) => &x[lo..hi],
             Self::Product(a, b) => {
-                buffer.clear();
-                buffer.extend(a[lo..hi].iter().zip(&b[lo..hi]).map(|(a, b)| a * b));
+                set_products(buffer, &a[lo..hi], &b[lo..hi]);
                 buffer
             }
         }
     }
-}
-
-/// `sum(a b)`, in four sums that a processor adds up at once.
-fn dot(a: &[f64], b: &[f64]) -> f64 {
-    let (mut sums, mut rest) = ([0.0; 4], 0.0);
-    let (a4, b4) = (a.chunks_exact(4), b.chunks_exact(4));
-    for (a, b) in a4.remainder().iter().zip(b4.remainder()) {
-        rest += a * b;
-    }
-    for (a, b) in a4.zip(b4) {
-        for (sum, (a, b)) in sums.iter_mut().zip(a.iter().zip(b)) {
-            *sum += a * b;
-        }
-    }
-    (sums[0] + sums[1]) + (sums[2] + sums[3]) + rest
 }
 
 /// What [`aux_ols_fit_w`] computes, for regressions of several outcomes on leading columns of one
@@ -3214,7 +3200,7 @@ impl<'a> AuxDesign<'a> {
                                 Some(l) => &done[l][tile..hi],
                                 None => self.column(j).part(lo, lo + out.len(), &mut buffer),
                             };
-                            out.iter_mut().zip(x).for_each(|(out, x)| *out -= b * x);
+                            add_scaled(out, -b, x);
                         }
                     }
                 }
@@ -8738,7 +8724,7 @@ fn sem_pinv(a: &[f64], n: usize) -> Vec<f64> {
         return Vec::new();
     }
     let fa = faer::Mat::<f64>::from_fn(n, n, |i, j| a[i * n + j]);
-    let Ok(svd) = fa.svd() else {
+    let Ok(svd) = rustata_mata::dense::svd(fa.as_ref()) else {
         return vec![0.0; n * n];
     };
     let (fu, fs, fv) = (svd.U(), svd.S().column_vector(), svd.V());

@@ -5934,7 +5934,7 @@ fn sym_eigen_desc(a: &[f64], n: usize) -> (Vec<f64>, Vec<f64>) {
         return (vec![0.0; n], vecs);
     }
     let fa = faer::Mat::<f64>::from_fn(n, n, |i, j| mat[i * n + j] / scale);
-    if let Ok(eig) = fa.self_adjoint_eigen(faer::Side::Lower) {
+    if let Ok(eig) = rustata_mata::dense::symmetric_eigen(fa.as_ref()) {
         let s = eig.S().column_vector();
         let u = eig.U();
         let vals: Vec<f64> = (0..n).map(|i| s[i] * scale).collect();
@@ -7426,7 +7426,7 @@ fn compute_cluster_kp_invsym(
         let lyi_t = dense_transpose(&lyi, k1, k1);
         let that = dense_mul(&dense_mul(&lz_t, l1, l1, &pihat, k1), l1, k1, &lyi_t, k1);
         let fa = faer::Mat::<f64>::from_fn(l1, k1, |i, j| that[i * k1 + j]);
-        let Ok(svd) = fa.svd() else {
+        let Ok(svd) = rustata_mata::dense::svd(fa.as_ref()) else {
             return (None, None);
         };
         let (fu, fs, fv) = (svd.U(), svd.S().column_vector(), svd.V());
@@ -12212,7 +12212,7 @@ fn civ_c_statistic(
             s_corr[i * l + j] = s[i * l + j] * d_inv[i] * d_inv[j];
         }
     }
-    let (eig, _) = crate::estimation::postest::jacobi_symmetric(&s_corr, l);
+    let (eig, _) = rustata_mata::jacobi::jacobi_symmetric(&s_corr, l);
     let min_eig = eig.iter().fold(f64::INFINITY, |m, v| m.min(*v));
     if !(min_eig.is_finite() && min_eig > 1e-11) {
         return None;
@@ -13762,8 +13762,7 @@ fn exec_ranktest_inner(session: &mut StataSession, rest: &str) -> Result<(), Ses
 
     // SVD of `that` (`l x k`)
     let fa = faer::Mat::<f64>::from_fn(l, k, |i, j| that[i * k + j]);
-    let svd = fa
-        .svd()
+    let svd = rustata_mata::dense::svd(fa.as_ref())
         .map_err(|_| SessionError::runtime(498, "ranktest: SVD failed"))?;
     let (fu, fs, fv) = (svd.U(), svd.S().column_vector(), svd.V());
     let mut order: Vec<usize> = (0..k).collect();

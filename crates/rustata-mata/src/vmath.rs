@@ -113,6 +113,9 @@ impl Function {
         if let Some(lanes) = lanes::Lanes::with_bits_of_library(self) {
             return lanes.apply(self, values);
         }
+        #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
+        return wasm_lanes::apply(self, values);
+        #[cfg(not(all(target_arch = "wasm32", target_feature = "simd128")))]
         self.apply_library(values);
     }
 
@@ -123,6 +126,291 @@ impl Function {
             Self::Ln1p => f64::ln_1p,
         };
         values.iter_mut().for_each(|v| *v = library(*v));
+    }
+}
+
+/// Two values at a time in the browser, with the bits of the library that is compiled in there: the
+/// `libm` crate, which follows FreeBSD's msun. Every step below is the same operation on the same
+/// numbers as there; only the choices between its branches are made for both lanes at once.
+#[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
+mod wasm_lanes {
+    use super::Function;
+    use std::arch::wasm32::{
+        f64x2, f64x2_abs as abs, f64x2_add as add, f64x2_div as div, f64x2_extract_lane as lane,
+        f64x2_ge as ge, f64x2_lt as lt, f64x2_mul as mul, f64x2_splat, f64x2_sub as sub,
+        f64x2_trunc as trunc, i64x2_add as add_bits, i64x2_all_true as both, i64x2_shl as left,
+        u64x2_shr as right, v128, v128_and as and, v128_bitselect as select, v128_or as or,
+    };
+    use std::hint::black_box;
+
+    pub(super) fn apply(function: Function, values: &mut [f64]) {
+        if values.len() < 8 {
+            // Not worth preparing the constants.
+            return function.apply_library(values);
+        }
+        match function {
+            Function::Exp => {
+                let c = Exp::new();
+                in_twos(values, |x| c.exp(x), f64::exp);
+            }
+            Function::Ln => {
+                let c = Ln::new();
+                in_twos(values, |x| c.ln(x), f64::ln);
+            }
+            Function::Ln1p => {
+                let (c, near) = (Ln::new(), Near::new());
+                in_twos(values, |x| c.ln_1p(&near, x), f64::ln_1p);
+            }
+        }
+    }
+
+    /// `lanes` gives two results and whether both count; else `library` computes them, and the
+    /// last value of an odd number.
+    #[inline(always)]
+    fn in_twos(
+        values: &mut [f64],
+        lanes: impl Fn(v128) -> (v128, bool),
+        library: impl Fn(f64) -> f64,
+    ) {
+        let (twos, last) = pulp::as_arrays_mut::<2, f64>(values);
+        for two in twos {
+            let (y, ok) = lanes(f64x2(two[0], two[1]));
+            *two = if ok {
+                [lane::<0>(y), lane::<1>(y)]
+            } else {
+                two.map(&library)
+            };
+        }
+        for v in last {
+            *v = library(*v);
+        }
+    }
+
+    /// A constant for both lanes. Browsers build a vector constant anew wherever it is used, also
+    /// inside a loop, which took more time than the arithmetic. The compiler does not know the
+    /// value of this one, so it is made once and kept.
+    #[inline(always)]
+    fn all(value: f64) -> v128 {
+        f64x2_splat(black_box(value))
+    }
+
+    #[inline(always)]
+    fn all_bits(bits: u64) -> v128 {
+        all(f64::from_bits(bits))
+    }
+
+    /// The number whose upper half is `upper` and whose lower half is 0: the library tells ranges
+    /// apart by the upper half.
+    #[inline(always)]
+    fn upper(upper: u64) -> v128 {
+        all_bits(upper << 32)
+    }
+
+    /// `x * (a + b)`, one step of the library's nested products.
+    #[inline(always)]
+    fn step(x: v128, a: v128, b: v128) -> v128 {
+        mul(x, add(a, b))
+    }
+
+    const LN2_HI: u64 = 0x3fe6_2e42_fee0_0000;
+    const LN2_LO: u64 = 0x3dea_39ef_3579_3c76;
+    /// 2^52, whose last bits count ones.
+    const ONES: f64 = 4_503_599_627_370_496.0;
+
+    struct Exp {
+        /// From here on the library checks for results that are too large or too small.
+        far: v128,
+        sign: v128,
+        half: v128,
+        one: v128,
+        two: v128,
+        inv_ln2: v128,
+        ln2_hi: v128,
+        ln2_lo: v128,
+        /// From here on `k` is not 0, and not 1 or -1.
+        k_is_one: v128,
+        k_is_more: v128,
+        p: [v128; 5],
+        bias: v128,
+        tiny: v128,
+    }
+
+    impl Exp {
+        #[inline(always)]
+        fn new() -> Self {
+            Self {
+                far: upper(0x4086_232b),
+                sign: all(-0.0),
+                half: all(0.5),
+                one: all(1.0),
+                two: all(2.0),
+                inv_ln2: all_bits(0x3ff7_1547_652b_82fe),
+                ln2_hi: all_bits(LN2_HI),
+                ln2_lo: all_bits(LN2_LO),
+                k_is_one: upper(0x3fd6_2e43),
+                k_is_more: upper(0x3ff0_a2b2),
+                p: [
+                    all_bits(0x3fc5_5555_5555_553e),
+                    all_bits(0xbf66_c16c_16be_bd93),
+                    all_bits(0x3f11_566a_af25_de2c),
+                    all_bits(0xbebb_bd41_c5d2_6bf1),
+                    all_bits(0x3e66_3769_72be_a4d0),
+                ],
+                bias: all(ONES + 1023.0),
+                tiny: upper(0x3e30_0001),
+            }
+        }
+
+        /// All but `x` beyond 708.39 on either side and a NaN.
+        #[inline(always)]
+        fn exp(&self, x: v128) -> (v128, bool) {
+            let size = abs(x);
+            let ok = both(lt(size, self.far));
+            // x = k ln2 + r, with k = 0 up to ln2 / 2 and k = 1 or -1 up to 3 ln2 / 2
+            let sign = and(x, self.sign);
+            let k = trunc(add(mul(self.inv_ln2, x), or(self.half, sign)));
+            let k = select(k, or(self.one, sign), ge(size, self.k_is_more));
+            let k = and(k, ge(size, self.k_is_one));
+            let hi = sub(x, mul(k, self.ln2_hi));
+            let lo = mul(k, self.ln2_lo);
+            let r = sub(hi, lo);
+            let rr = mul(r, r);
+            let [p1, p2, p3, p4, p5] = self.p;
+            let p = step(rr, p3, step(rr, p4, mul(rr, p5)));
+            let c = sub(r, step(rr, p1, step(rr, p2, p)));
+            let y = sub(div(mul(r, c), sub(self.two, c)), lo);
+            let y = add(self.one, add(y, hi));
+            // 2^k from the last bits of k + 1023 + 2^52
+            let y = mul(y, left(add(k, self.bias), 52));
+            let tiny = lt(size, self.tiny);
+            (select(add(self.one, x), y, tiny), ok)
+        }
+    }
+
+    struct Ln {
+        smallest: v128,
+        infinity: v128,
+        /// `1.0` and the upper half of `sqrt(1/2)`, and the difference of their bits.
+        one: v128,
+        root: v128,
+        to_root: v128,
+        fraction: v128,
+        ones: v128,
+        bias: v128,
+        half: v128,
+        two: v128,
+        l: [v128; 7],
+        ln2_hi: v128,
+        ln2_lo: v128,
+    }
+
+    impl Ln {
+        #[inline(always)]
+        fn new() -> Self {
+            Self {
+                smallest: all(f64::MIN_POSITIVE),
+                infinity: all(f64::INFINITY),
+                one: all(1.0),
+                root: upper(0x3fe6_a09e),
+                to_root: upper(0x3ff0_0000 - 0x3fe6_a09e),
+                fraction: all_bits((1 << 52) - 1),
+                ones: all(ONES),
+                bias: all(ONES + 1023.0),
+                half: all(0.5),
+                two: all(2.0),
+                l: [
+                    all_bits(0x3fe5_5555_5555_5593),
+                    all_bits(0x3fd9_9999_9997_fa04),
+                    all_bits(0x3fd2_4924_9422_9359),
+                    all_bits(0x3fcc_71c5_1d8e_78af),
+                    all_bits(0x3fc7_4664_96cb_03de),
+                    all_bits(0x3fc3_9a09_d078_c69f),
+                    all_bits(0x3fc2_f112_df3e_5244),
+                ],
+                ln2_hi: all_bits(LN2_HI),
+                ln2_lo: all_bits(LN2_LO),
+            }
+        }
+
+        /// The part that `ln` and `ln_1p` share: `ln(1 + f) + k ln2 + lost`.
+        #[inline(always)]
+        fn sum(&self, f: v128, k: v128, lost: Option<v128>) -> v128 {
+            let [l1, l2, l3, l4, l5, l6, l7] = self.l;
+            let half_square = mul(mul(self.half, f), f);
+            let s = div(f, add(self.two, f));
+            let z = mul(s, s);
+            let w = mul(z, z);
+            let even = step(w, l2, step(w, l4, mul(w, l6)));
+            let odd = step(w, l3, step(w, l5, mul(w, l7)));
+            let r = add(step(z, l1, odd), even);
+            let low = mul(k, self.ln2_lo);
+            let low = lost.map_or(low, |lost| add(low, lost));
+            let sum = add(mul(s, add(half_square, r)), low);
+            add(add(sub(sum, half_square), f), mul(k, self.ln2_hi))
+        }
+
+        /// `x = 2^k m` with `m` from `sqrt(1/2)` to `sqrt(2)`: `k` and `m`, for a normal `x`.
+        #[inline(always)]
+        fn split(&self, x: v128) -> (v128, v128) {
+            let shifted = add_bits(x, self.to_root);
+            let k = sub(or(right(shifted, 52), self.ones), self.bias);
+            (k, add_bits(and(shifted, self.fraction), self.root))
+        }
+
+        /// All but zero, negative, subnormal, infinite and NaN.
+        #[inline(always)]
+        fn ln(&self, x: v128) -> (v128, bool) {
+            let ok = both(and(ge(x, self.smallest), lt(x, self.infinity)));
+            let (k, m) = self.split(x);
+            (self.sum(sub(m, self.one), k, None), ok)
+        }
+
+        /// All but `x <= -1`, infinite and NaN.
+        #[inline(always)]
+        fn ln_1p(&self, near: &Near, x: v128) -> (v128, bool) {
+            let ok = both(and(ge(x, near.lowest), lt(x, self.infinity)));
+            let u = add(self.one, x);
+            let (k, m) = self.split(u);
+            // What rounding took from 1 + x, for k below 54.
+            let lost = select(
+                sub(self.one, sub(u, x)),
+                sub(x, sub(u, self.one)),
+                ge(k, self.two),
+            );
+            let lost = and(div(lost, u), lt(k, near.bits));
+            // Near 0: k = 0 and f = x.
+            let is_near = and(lt(x, near.high), ge(x, near.low));
+            let f = select(x, sub(m, self.one), is_near);
+            let k = select(near.zero, k, is_near);
+            let lost = select(near.zero, lost, is_near);
+            let y = self.sum(f, k, Some(lost));
+            (select(x, y, lt(abs(x), near.tiny)), ok)
+        }
+    }
+
+    /// What `ln_1p` needs besides [`Ln`].
+    struct Near {
+        /// The number after -1.
+        lowest: v128,
+        low: v128,
+        high: v128,
+        tiny: v128,
+        bits: v128,
+        zero: v128,
+    }
+
+    impl Near {
+        #[inline(always)]
+        fn new() -> Self {
+            Self {
+                lowest: all_bits(0xbfef_ffff_ffff_ffff),
+                low: all_bits(0xbfd2_bec4_ffff_ffff),
+                high: upper(0x3fda_827a),
+                tiny: upper(0x3ca0_0000),
+                bits: all(54.0),
+                zero: all(0.0),
+            }
+        }
     }
 }
 

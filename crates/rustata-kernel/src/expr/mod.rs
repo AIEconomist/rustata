@@ -196,7 +196,7 @@ fn eval_pack(
             let (Some(a), Some(b)) = (opt_num(&vals[0])?, opt_num(&vals[1])?) else {
                 return Ok(sysmiss());
             };
-            Ok(runiformint(session, a, b)?.map_or_else(sysmiss, num))
+            Ok(runiformint(a, b, || raw_draw(session))?.map_or_else(sysmiss, num))
         }
         "logit" => unary(lower, vals, |p| {
             (p > 0.0 && p < 1.0).then(|| (p / (1.0 - p)).ln())
@@ -421,7 +421,15 @@ pub fn rewrite_date_literals(source: &str) -> Result<Cow<'_, str>, SessionError>
                 i = close + 1;
                 last = i;
                 changed = true;
-            } else if matches!(word, "tin" | "twithin") && bytes.get(i) == Some(&b'(') {
+            } else if bytes.get(i) == Some(&b'(')
+                && ["tin", "twithin"]
+                    .iter()
+                    .any(|name| word.eq_ignore_ascii_case(name))
+            {
+                if !matches!(word, "tin" | "twithin") {
+                    let message = format!("unknown function {word}()");
+                    return Err(SessionError::runtime(133, message));
+                }
                 // `tin(d1, d2)` / `twithin(d1, d2)` take raw unquoted Stata time bounds (or empty
                 // omitted bounds like `tin(, 2000q4)`). Pass them as string literals to
                 // `fn_tin_twithin` so runtime parsing honors the declared `tvar` display format
@@ -430,13 +438,16 @@ pub fn rewrite_date_literals(source: &str) -> Result<Cow<'_, str>, SessionError>
                 let close = find_matching_rparen(source, i)
                     .ok_or_else(|| SessionError::syntax(format!("unmatched `(` after {word}")))?;
                 let inner = &source[i + 1..close];
-                let Some(comma) = find_top_level_comma(inner) else {
-                    return Err(SessionError::syntax(format!(
-                        "{word}() requires two comma-separated bounds"
-                    )));
+                let (left, right) = match find_top_level_comma(inner) {
+                    Some(comma) => (inner[..comma].trim(), inner[comma + 1..].trim()),
+                    // Black-box: `tin()` is `tin(, )`.
+                    None if inner.trim().is_empty() => ("", ""),
+                    None => {
+                        return Err(SessionError::syntax(format!(
+                            "{word}() requires two comma-separated bounds"
+                        )));
+                    }
                 };
-                let left = inner[..comma].trim();
-                let right = inner[comma + 1..].trim();
                 if left.contains('"') || right.contains('"') {
                     return Err(SessionError::syntax(format!("invalid {word}() bound")));
                 }
@@ -812,8 +823,12 @@ pub(crate) fn is_random_function(name: &str) -> bool {
     ) || random::parameters(&name).is_some()
 }
 
-/// `runiformint(a, b)` (`None` when the range is empty).
-fn runiformint(session: &StataSession, a: f64, b: f64) -> Result<Option<f64>, SessionError> {
+/// `runiformint(a, b)` (`None` when the range is empty) from the 64-bit integers of `draw`.
+pub(crate) fn runiformint<E>(
+    a: f64,
+    b: f64,
+    mut draw: impl FnMut() -> Result<u64, E>,
+) -> Result<Option<f64>, E> {
     let n = (b - a).floor() + 1.0;
     if !n.is_finite() || n < 1.0 {
         return Ok(None);
@@ -829,8 +844,7 @@ fn runiformint(session: &StataSession, a: f64, b: f64) -> Result<Option<f64>, Se
         k += 1;
     }
     loop {
-        let x = raw_draw(session)?;
-        let r = (x >> (64 - k)) as f64;
+        let r = (draw()? >> (64 - k)) as f64;
         if r < n {
             return Ok(Some(a + r));
         }

@@ -19,6 +19,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use faer::linalg::matmul::matmul;
 use faer::{Accum, Mat, Par};
+use rustata_mata::dense;
+use rustata_mata::vectors::dot;
 
 use super::design_column::{ColumnRef, DesignColumn, for_each_listed};
 use super::gram::clear_upper_avx_state;
@@ -695,19 +697,6 @@ fn eliminate(top: &mut [f64], block: &mut [f64], lead: usize, width: usize) -> b
     true
 }
 
-fn dot(a: &[f64], b: &[f64]) -> f64 {
-    let (a, b) = (a.chunks_exact(4), b.chunks_exact(4));
-    let rest = a.remainder().iter().zip(b.remainder());
-    let rest: f64 = rest.map(|(a, b)| a * b).sum();
-    let mut sums = [0.0; 4];
-    for (a, b) in a.zip(b) {
-        for lane in 0..4 {
-            sums[lane] += a[lane] * b[lane];
-        }
-    }
-    (sums[0] + sums[1]) + (sums[2] + sums[3]) + rest
-}
-
 /// Rows of which only the sum of products matters. A QR makes a triangle of them now and then.
 struct Pool {
     rows: Mat<f64>,
@@ -742,7 +731,7 @@ impl Pool {
         if rows.nrows() <= rows.ncols() {
             return rows.to_owned();
         }
-        let triangle = rows.qr().thin_R().to_owned();
+        let triangle = dense::qr_factor(rows);
         clear_upper_avx_state();
         triangle
     }

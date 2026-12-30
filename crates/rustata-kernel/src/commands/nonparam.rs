@@ -8,11 +8,11 @@
 use std::cmp::Ordering;
 
 use statrs::distribution::{ChiSquared, ContinuousCDF, Normal};
-use statrs::function::beta::beta_reg;
 
 use crate::byte_text::display_text;
 use crate::commands::data_glue::{numeric_as_listed, significance_level};
 use crate::commands::inspect::{abbreviated_name, first_columns, fit_cell};
+use crate::commands::rank_correlation::rank_correlations;
 use crate::commands::result_tables::{self, OnewayRow};
 use crate::commands::stats::resolve_varlist_as_listed;
 use crate::commands::vars_egen::{label_key, lookup_value_label};
@@ -20,7 +20,7 @@ use crate::commands::{
     RowSelection, eval_row_mask, eval_row_selection, extract_if_in, parse_options, resolve_varlist,
     resolve_varlist_repeats, split_options,
 };
-use crate::dataset::{StataNum, StataStorageType, StataValue, StataVariable};
+use crate::dataset::{ColumnData, StataNum, StataStorageType, StataValue, StataVariable};
 use crate::estimation::ml_common::f_tail;
 use crate::estimation::ols_direct::exec_regress;
 use crate::estimation::sample::{WeightKind, extract_weight_clause};
@@ -916,121 +916,6 @@ pub fn exec_median(session: &mut StataSession, rest: &str) -> Result<(), Session
 // spearman — Spearman's rank correlation coefficients
 // =============================================================================================
 
-/// Exact Pitman (1937) permutation skewness & kurtosis of the correlation of two centered rank
-/// vectors `u` and `v`, paired with the Pearson Type II Beta p-value matching Stata 19.5.
-fn spearman_pair(xs: &[f64], ys: &[f64]) -> (f64, f64, f64, f64, f64, f64, f64) {
-    let n = xs.len();
-    if n < 2 {
-        return (
-            f64::NAN,
-            f64::NAN,
-            f64::NAN,
-            f64::NAN,
-            f64::NAN,
-            f64::NAN,
-            f64::NAN,
-        );
-    }
-    let nf = n as f64;
-    let (rx, _) = midranks(xs);
-    let (ry, _) = midranks(ys);
-    let mean_r = 0.5 * (nf + 1.0);
-    let u: Vec<f64> = rx.iter().map(|&r| r - mean_r).collect();
-    let v: Vec<f64> = ry.iter().map(|&r| r - mean_r).collect();
-    let s2_u: f64 = u.iter().map(|&a| a * a).sum();
-    let s2_v: f64 = v.iter().map(|&a| a * a).sum();
-    let sxy: f64 = u.iter().zip(&v).map(|(&a, &b)| a * b).sum();
-    if s2_u <= 0.0 || s2_v <= 0.0 {
-        return (
-            f64::NAN,
-            f64::NAN,
-            f64::NAN,
-            f64::NAN,
-            f64::NAN,
-            f64::NAN,
-            f64::NAN,
-        );
-    }
-    let rho = (sxy / (s2_u * s2_v).sqrt()).clamp(-1.0, 1.0);
-    let p_tdist = if n > 2 {
-        let denom = (1.0 - rho * rho).max(0.0);
-        if denom == 0.0 {
-            0.0
-        } else {
-            let t = rho.abs() * ((nf - 2.0) / denom).sqrt();
-            crate::estimation::result::two_sided_tail(t, Some(nf - 2.0))
-        }
-    } else {
-        f64::NAN
-    };
-
-    // Exact Pitman permutation skewness & kurtosis of `r` under random pairing of `u` and `v`.
-    let (skew, kurt) = if n >= 4 {
-        let s3_u: f64 = u.iter().map(|&a| a * a * a).sum();
-        let s3_v: f64 = v.iter().map(|&a| a * a * a).sum();
-        let s4_u: f64 = u.iter().map(|&a| a.powi(4)).sum();
-        let s4_v: f64 = v.iter().map(|&a| a.powi(4)).sum();
-        let mu3 = (nf * s3_u * s3_v) / ((nf - 1.0) * (nf - 2.0)) / (s2_u * s2_v).powf(1.5);
-        let skew = mu3 * (nf - 1.0).powf(1.5);
-        let e4 = (s4_u * s4_v / nf
-            + 3.0 * (s2_u * s2_u - s4_u) * (s2_v * s2_v - s4_v) / (nf * (nf - 1.0))
-            + 4.0 * (s4_u * s4_v) / (nf * (nf - 1.0))
-            + 6.0 * (2.0 * s4_u - s2_u * s2_u) * (2.0 * s4_v - s2_v * s2_v)
-                / (nf * (nf - 1.0) * (nf - 2.0))
-            + (3.0 * s2_u * s2_u - 6.0 * s4_u) * (3.0 * s2_v * s2_v - 6.0 * s4_v)
-                / (nf * (nf - 1.0) * (nf - 2.0) * (nf - 3.0)))
-            / (s2_u * s2_u * s2_v * s2_v);
-        let kurt = e4 * (nf - 1.0).powi(2);
-        (skew, kurt)
-    } else {
-        (0.0, f64::NAN)
-    };
-
-    // Pearson Type I (4-moment asymmetric Beta) p-value matching exact Pitman permutation
-    // mean 0, variance 1/(n-1), skewness `skew`, and kurtosis `kurt` (reduces to symmetric
-    // Pearson Type II Beta(a, a) when `skew == 0`).
-    let b1 = skew * skew;
-    let b2 = kurt;
-    let denom = 6.0 + 3.0 * b1 - 2.0 * b2;
-    let (p, p_l, p_u) =
-        if skew.is_finite() && kurt.is_finite() && b2 > b1 + 1.0 + 1e-12 && denom > 1e-12 {
-            let r = 6.0 * (b2 - b1 - 1.0) / denom;
-            let rad = (b1 * (r + 2.0).powi(2) + 16.0 * (r + 1.0)).sqrt();
-            let diff = r * (r + 2.0) * (-skew) / rad;
-            let pa = 0.5 * (r + diff);
-            let pb = 0.5 * (r - diff);
-            if pa > 0.0 && pb > 0.0 && rad > 0.0 {
-                let range = r * (r + 1.0).sqrt() / (pa * pb).sqrt();
-                let z = rho * (nf - 1.0).sqrt();
-                let x = (pa / r + z / range).clamp(0.0, 1.0);
-                let pl = beta_reg(pa, pb, x);
-                let pu = (1.0 - pl).clamp(0.0, 1.0);
-                let p_two = (2.0 * pl.min(pu)).min(1.0);
-                (p_two, pl, pu)
-            } else {
-                let z = rho * (nf - 1.0).sqrt();
-                let pl = std_normal_cdf(z);
-                let pu = 1.0 - pl;
-                ((2.0 * pl.min(pu)).min(1.0), pl, pu)
-            }
-        } else if (1.0 - rho * rho).abs() <= 1e-15 {
-            let z = rho * (nf - 1.0).sqrt();
-            let pl = std_normal_cdf(z);
-            let pu = 1.0 - pl;
-            ((2.0 * pl.min(pu)).min(1.0), pl, pu)
-        } else {
-            let half = 0.5 * p_tdist;
-            let (pl, pu) = if rho >= 0.0 {
-                (1.0 - half, half)
-            } else {
-                (half, 1.0 - half)
-            };
-            (p_tdist, pl, pu)
-        };
-
-    (rho, p, p_l, p_u, p_tdist, skew, kurt)
-}
-
 /// Execute `spearman varlist [if] [in] [, stats(...) pw print(...) star(...) bonferroni sidak]`.
 pub fn exec_spearman(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     let (main, opts_raw) = split_options(rest);
@@ -1068,20 +953,15 @@ pub fn exec_spearman(session: &mut StataSession, rest: &str) -> Result<(), Sessi
         return Err(SessionError::runtime(102, "too few variables specified"));
     }
     let mut mask = eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
-    let n_obs = session.dataset().n_obs();
+    let columns: Vec<&ColumnData> = (vars.iter())
+        .filter_map(|v| Some(session.dataset().variable(v)?.data()))
+        .collect();
     if !pairwise {
-        for (row, on) in mask.iter_mut().enumerate().take(n_obs) {
-            if !*on {
-                continue;
-            }
-            for v in &vars {
-                if read_numeric(session, v, row)?.is_none() {
-                    *on = false;
-                    break;
-                }
-            }
+        for column in &columns {
+            column.unselect_missing(&mut mask);
         }
     }
+    let (pairs, counts) = rank_correlations(session.processors(), &columns, &mask);
 
     let k = vars.len();
     let n_pairs = (k * (k - 1) / 2) as f64;
@@ -1103,47 +983,25 @@ pub fn exec_spearman(session: &mut StataSession, rest: &str) -> Result<(), Sessi
     let mut n_mat = vec![0.0; k * k];
 
     let mut last_pair = Vec::new();
+    let mut in_order = pairs.iter();
     for i in 0..k {
-        let mut ni = 0usize;
-        for (row, &on) in mask.iter().enumerate().take(n_obs) {
-            if on && read_numeric(session, &vars[i], row)?.is_some() {
-                ni += 1;
+        n_mat[i * k + i] = counts[i] as f64;
+        for (j, pair) in ((i + 1)..k).zip(&mut in_order) {
+            let p_adj = adjust_p(pair.p);
+            for place in [i * k + j, j * k + i] {
+                rho_mat[place] = pair.rho;
+                p_mat[place] = p_adj;
+                n_mat[place] = pair.rows as f64;
             }
-        }
-        n_mat[i * k + i] = ni as f64;
-        for j in (i + 1)..k {
-            let mut xs = Vec::new();
-            let mut ys = Vec::new();
-            for (row, &on) in mask.iter().enumerate().take(n_obs) {
-                if !on {
-                    continue;
-                }
-                if let (Some(x), Some(y)) = (
-                    read_numeric(session, &vars[i], row)?,
-                    read_numeric(session, &vars[j], row)?,
-                ) {
-                    xs.push(x);
-                    ys.push(y);
-                }
-            }
-            let (rho, p, pl, pu, pt, skew, kurt) = spearman_pair(&xs, &ys);
-            let p_adj = adjust_p(p);
-            let n_ij = xs.len() as f64;
-            rho_mat[i * k + j] = rho;
-            rho_mat[j * k + i] = rho;
-            p_mat[i * k + j] = p_adj;
-            p_mat[j * k + i] = p_adj;
-            n_mat[i * k + j] = n_ij;
-            n_mat[j * k + i] = n_ij;
             if (i, j) == (k - 2, k - 1) {
                 last_pair = vec![
-                    ("rho", rho),
+                    ("rho", pair.rho),
                     ("p", p_adj),
-                    ("p_l", adjust_p(pl)),
-                    ("p_u", adjust_p(pu)),
-                    ("p_tdist", adjust_p(pt)),
-                    ("skewness", skew),
-                    ("kurtosis", kurt),
+                    ("p_l", adjust_p(pair.p_l)),
+                    ("p_u", adjust_p(pair.p_u)),
+                    ("p_tdist", adjust_p(pair.p_tdist)),
+                    ("skewness", pair.skewness),
+                    ("kurtosis", pair.kurtosis),
                 ];
             }
         }

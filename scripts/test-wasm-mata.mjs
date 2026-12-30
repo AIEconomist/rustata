@@ -6,8 +6,9 @@
  * Mata numerical/missing/SIMD-boundary/linalg/struct/RNG suite inside `WasmWorkbench`, extracts
  * raw IEEE 754 64-bit words from the saved DTA 118 `<data>...</data>` section, cross-checks
  * every single cell `to_bits()` against native `rustata-cli` (both `opt` and `ref` kernels),
- * checks recoverable `r(3900)` OOM behavior on wasm32 (`panic = "abort"`), and probes the
- * maximum Mata recursion depth achievable on stacker-free `wasm32-unknown-unknown`.
+ * compares `exp()`, `ln()` and `ln1p()` of long vectors with those of single numbers, checks
+ * recoverable `r(3900)` OOM behavior on wasm32 (`panic = "abort"`), and probes the maximum Mata
+ * recursion depth achievable on stacker-free `wasm32-unknown-unknown`.
  *
  * Usage:
  *   node scripts/test-wasm-mata.mjs [--wasm-dir <dir>] [--native-cli <path>] [--require-depth-200] [--json]
@@ -51,6 +52,15 @@ function parseArgs(argv) {
   }
   return opts;
 }
+
+/** The end of a probe: saves the bits of the column `RES` for `extractDtaDoubleBits`. */
+const SAVE_BITS = `NZ = (RES :== 0) :* (atan2(J(rows(RES), 1, -1), RES) :< 0)
+st_addobs(rows(RES))
+idx = st_addvar("double", ("v", "nz"))
+st_store(., idx, (RES, NZ))
+end
+save "mata_probe_bits.dta", replace
+`;
 
 /**
  * Deterministic Mata bit-identity suite. Writes every scalar/matrix output cell into a single
@@ -251,13 +261,90 @@ real colvector run_wasm_probe()
 }
 
 RES = run_wasm_probe()
-NZ = (RES :== 0) :* (atan2(J(rows(RES), 1, -1), RES) :< 0)
-st_addobs(rows(RES))
-idx = st_addvar("double", ("v", "nz"))
-st_store(., idx, (RES, NZ))
-end
-save "mata_probe_bits.dta", replace
-`;
+${SAVE_BITS}`;
+
+/**
+ * The browser engine computes `exp()`, `ln()` and `ln1p()` of a vector two numbers at a time, with the
+ * steps of the `libm` crate, which computes a number alone. An update of that crate could part the
+ * two. For each function: random numbers of ordinary and of all sizes, and the numbers where its
+ * steps change, given by the upper half of their bits.
+ */
+const RANDOM_VALUES = 40000;
+const VECTOR_FUNCTIONS = {
+  exp: {
+    random: [
+      "(runiform(n, 1) :- 0.5) :* 3",
+      "(runiform(n, 1) :- 0.5) :* 2 :^ floor(runiform(n, 1) :* 52 :- 40)",
+    ],
+    // 2^-28, ln(2) / 2, 3 ln(2) / 2, and where results become too large or too small
+    edges: [
+      0x3e300000, 0x3e300001, 0x3fd62e42, 0x3fd62e43, 0x3ff0a2b1, 0x3ff0a2b2, 0x4086232b, 0x40862e42,
+      0x40874910,
+    ],
+  },
+  ln: {
+    random: [
+      "runiform(n, 1) :* 2 :+ 0.5",
+      "runiform(n, 1) :* 2 :^ floor(runiform(n, 1) :* 2098 :- 1074)",
+    ],
+    // The smallest numbers, 1, 2, and sqrt(1/2) and sqrt(2) times powers of 2
+    edges: [
+      0x00000001, 0x00100000, 0x0016a09e, 0x3fe6a09e, 0x3ff00000, 0x3ff6a09e, 0x40000000, 0x7fd6a09e,
+      0x7fdfffff,
+    ],
+  },
+  ln1p: {
+    random: [
+      "runiform(n, 1) :* 2 :- 0.9",
+      "runiform(n, 1) :* 2 :^ floor(runiform(n, 1) :* 130 :- 60)",
+      "-runiform(n, 1) :* 2 :^ floor(runiform(n, 1) :* 61 :- 60)",
+    ],
+    // 2^-53, 1 - sqrt(1/2), sqrt(2) - 1, 1, 3, and where adding 1 changes little or nothing
+    edges: [
+      0x3ca00000, 0x3fd2bec4, 0x3fda8279, 0x3fda827a, 0x3fefffff, 0x3ff00000, 0x40080000, 0x43400000,
+      0x43500000, 0x7fdfffff,
+    ],
+  },
+};
+
+/** The numbers next to `edges`, with both signs, each paired with an ordinary number on either side. */
+function edgeNumbers(edges) {
+  const word = new DataView(new ArrayBuffer(8));
+  const near = edges.flatMap((upper) =>
+    [-1n, 0n, 1n, 0xffffffffn].map((step) => {
+      word.setBigUint64(0, (BigInt(upper) << 32n) + step);
+      return word.getFloat64(0);
+    })
+  );
+  const numbers = [0, ...near].filter((x) => x < 8.98e307);
+  return numbers.flatMap((x) => [x, 1.25, 0.75, x, -x, 0.375, 2.5, -x]);
+}
+
+/** Saves for each function the numbers, its results for the vector, and those for one at a time. */
+function vectorProbe(edgesOf) {
+  const parts = Object.entries(VECTOR_FUNCTIONS).map(([name, { random }]) => {
+    const edges = edgesOf[name].map((x) => (Object.is(x, -0) ? "-0.0" : String(x)));
+    return `
+real colvector ${name}_alone(real colvector x)
+{
+    real colvector y
+    real scalar i
+
+    y = J(rows(x), 1, .)
+    for (i = 1; i <= rows(x); i++) y[i] = ${name}(x[i])
+    return(y)
+}
+X = ${[`(${edges.join(" \\ ")})`, ...random].join(" \\ ")}
+RES = RES \\ X \\ ${name}(X) \\ ${name}_alone(X)`;
+  });
+  return `
+clear all
+set seed 20261230
+mata:
+n = ${RANDOM_VALUES}
+RES = J(0, 1, .)${parts.join("\n")}
+${SAVE_BITS}`;
+}
 
 /**
  * Extract the exact raw IEEE 754 64-bit little-endian words from a DTA 118 file's
@@ -679,7 +766,7 @@ function probeWasmOom(WasmWorkbench) {
     ],
     [
       "real_oom_runningsum",
-      "mata: A_big = J(16384, 12288, 1); B_big = J(16384, 12288, 1)\n",
+      "mata: A_big = J(201326592, 1, 1); B_big = J(16384, 12288, 1)\n",
       "Z_big = runningsum(A_big)",
     ],
     [
@@ -1267,6 +1354,51 @@ if (_r11_c1_p != 7 | _r11_c1_eq != 1 | _r11_c1_neq != 0 | _r11_c1_bx != 5 | _r11
   }
 }
 
+/** How many numbers `vectorProbe` compared, and the first of those with two different results. */
+function probeVectorFunctions(WasmWorkbench) {
+  const edgesOf = Object.fromEntries(
+    Object.entries(VECTOR_FUNCTIONS).map(([name, { edges }]) => [name, edgeNumbers(edges)])
+  );
+  const wb = new WasmWorkbench(null);
+  let bits;
+  try {
+    const res = rpcEval(wb, 1, vectorProbe(edgesOf));
+    if (!res?.result?.ok) {
+      throw new Error(`WASM exp/ln/ln1p probe failed: ${JSON.stringify(res).slice(0, 2000)}`);
+    }
+    bits = extractDtaDoubleBits(wb.download_file("mata_probe_bits.dta"));
+  } finally {
+    wb.free();
+  }
+  const word = new DataView(new ArrayBuffer(8));
+  const hex = (bits) => `0x${bits.toString(16).padStart(16, "0")}`;
+  let start = 0;
+  let differing = 0;
+  const differences = [];
+  for (const [name, edges] of Object.entries(edgesOf)) {
+    const n = edges.length + VECTOR_FUNCTIONS[name].random.length * RANDOM_VALUES;
+    for (let i = 0; i < n; i++) {
+      const [x, vector, alone] = [0, n, 2 * n].map((column) => bits[start + column + i]);
+      if (i < edges.length) {
+        word.setFloat64(0, edges[i]);
+        if (x !== word.getBigUint64(0)) {
+          throw new Error(`WASM ${name} probe read ${edges[i]} as ${hex(x)}`);
+        }
+      }
+      if (vector === alone) continue;
+      differing++;
+      if (differences.length < 10) {
+        differences.push({ name, x: hex(x), vector: hex(vector), alone: hex(alone) });
+      }
+    }
+    start += 3 * n;
+  }
+  if (start !== bits.length) {
+    throw new Error(`WASM exp/ln/ln1p probe saved ${bits.length} numbers, expected ${start}`);
+  }
+  return { compared: start / 3, differing, differences };
+}
+
 async function main() {
   const opts = parseArgs(process.argv.slice(2));
   const jsPath = path.join(opts.wasmDir, "rustata_wasm.js");
@@ -1398,6 +1530,10 @@ async function main() {
   // 4. Recursion-depth probe on stacker-free wasm32.
   const recursion = probeRecursionDepth(WasmWorkbench);
 
+  // 5. exp(), ln() and ln1p() of a vector against single numbers, both inside WASM. After the OOM
+  // probe: the memory of the engine never shrinks, and that probe needs nearly all of it.
+  const vectorFunctions = probeVectorFunctions(WasmWorkbench);
+
   const summary = {
     node_version: process.version,
     wasm_dir: opts.wasmDir,
@@ -1413,6 +1549,7 @@ async function main() {
     bit_identical_vs_native_bytecode: mismatches.length === 0,
     bit_identical_vs_native_ast: mismatches.length === 0,
     mismatches,
+    vector_functions: vectorFunctions,
     oom_r3900_ok: oom.ok,
     recursion,
   };
@@ -1427,6 +1564,10 @@ async function main() {
       `  to_bits() cross-check: ${summary.cells_compared}/${summary.cells_compared} cells ` +
         `bit-identical across WASM +simd128, native bytecode, and native ast (${mismatches.length} mismatches)`
     );
+    console.log(
+      `  exp/ln/ln1p of a vector against single numbers: ${vectorFunctions.compared} numbers, ` +
+        `${vectorFunctions.differing} with other bits`
+    );
     console.log(`  wasm32 recoverable OOM r(3900): ${oom.ok ? "PASS" : "FAIL"}`);
     console.log(
       `  wasm32 stacker-free recursion depth: max_ok=${recursion.max_depth_succeeded}` +
@@ -1438,6 +1579,10 @@ async function main() {
 
   if (mismatches.length > 0) {
     console.error("Bit-identity mismatches:", mismatches);
+    process.exit(1);
+  }
+  if (vectorFunctions.differing > 0) {
+    console.error("exp/ln/ln1p of a vector left the libm crate:", vectorFunctions.differences);
     process.exit(1);
   }
   if (!oom.ok) {

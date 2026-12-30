@@ -1519,8 +1519,8 @@ fn pool(fits: &[ReturnStore], chosen: &[usize], vary: bool, o: &Options) -> Outc
     let dot = |a: &[f64], b: &[f64]| a.iter().zip(b).map(|(a, b)| a * b).sum::<f64>();
     let inverse = |m: &[f64], of: &[usize]| sym_invsym_pivoted(&part(m, of), of.len());
     // The rank as Mata finds it, which counts smaller parts than `invsym()` does.
-    let all = faer::Mat::from_fn(n, n, |i, j| total[live[i] * k + live[j]]).singular_values();
-    let all = all.unwrap_or_default();
+    let all = faer::Mat::from_fn(n, n, |i, j| total[live[i] * k + live[j]]);
+    let all = rustata_mata::dense::singular_values(all.as_ref()).unwrap_or_default();
     let counts = |x: &&f64| **x > all[0] * n as f64 * f64::EPSILON;
     let rank = all.iter().filter(counts).count();
     let average = more * dot(&inverse(&within, &live).0, &part(&between, &live)) / rank as f64;

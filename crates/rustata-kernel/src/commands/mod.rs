@@ -15,6 +15,7 @@ pub(crate) mod narrowing;
 pub mod nonparam;
 pub mod panel;
 pub mod pkg_mirror;
+mod rank_correlation;
 pub(crate) mod result_tables;
 pub mod spss;
 pub mod stats;
@@ -46,7 +47,8 @@ pub(crate) fn varabbrev_enabled() -> bool {
 
 use crate::dataset::{RowList, StataDataset};
 use crate::runtime::expr::{
-    BoundEvalCtx, BoundNumExpr, Expr, FLAT_BLOCK_LEN, PreparedCols, eval_expr, parse_expr,
+    BoundEvalCtx, BoundNumExpr, DrawnExpr, Expr, FLAT_BLOCK_LEN, PreparedCols, draws, eval_expr,
+    parse_expr,
 };
 use crate::session::{SessionError, StataSession};
 
@@ -1141,6 +1143,30 @@ pub(crate) fn eval_row_selection_with_extra_range(
                 mask_restriction.map(|r| &r[lo..hi]),
             );
         }
+        return Ok(RowSelection::Mask(mask));
+    }
+
+    // The same with random numbers, which are drawn in the order of the rows.
+    if draws(ast)
+        && let Some(bound) = BoundNumExpr::compile(ast, session, None, true)
+    {
+        let drawn = DrawnExpr::new(&bound);
+        if sparse_window {
+            let mut kept = Vec::new();
+            drawn.rows_where(session, lo..hi, mask_restriction, |rows| {
+                kept.extend_from_slice(rows);
+            });
+            return Ok(match kept.is_empty() {
+                true => RowSelection::Range(0, 0),
+                false => RowSelection::Vec(kept),
+            });
+        }
+        let mut mask = vec![false; n_obs];
+        drawn.rows_where(session, lo..hi, mask_restriction, |rows| {
+            for &row in rows {
+                mask[row] = true;
+            }
+        });
         return Ok(RowSelection::Mask(mask));
     }
 

@@ -547,6 +547,9 @@ pub(crate) enum BoundStrExpr {
     /// Its texts and its number.
     Made(Made, Vec<BoundStrExpr>, Option<BoundNumExpr>),
     Concat(Vec<BoundStrExpr>),
+    /// `s * 2`: the text so many times. Only as a part of a whole text, see
+    /// [`Self::compile_whole`].
+    Repeat(Box<BoundStrExpr>, BoundNumExpr),
     Cond {
         cond: BoundNumExpr,
         if_true: Box<BoundStrExpr>,
@@ -598,6 +601,11 @@ pub(crate) fn is_string(expr: &Expr, session: &StataSession) -> bool {
             left,
             ..
         } => is_string(left, session),
+        Expr::Binary {
+            op: BinaryOp::Mul,
+            left,
+            right,
+        } => is_string(left, session) || is_string(right, session),
         Expr::Call { name, args } => match name.to_ascii_lowercase().as_str() {
             "cond" => args.get(1).is_some_and(|arg| is_string(arg, session)),
             "substr" | "trim" | "strtrim" | "ltrim" | "strltrim" | "rtrim" | "strrtrim"
@@ -723,6 +731,39 @@ impl BoundStrExpr {
         }
     }
 
+    /// As [`Self::compile`], for a text that is stored as it is. A part of it can then be repeated,
+    /// as in `"0" * (5 - strlen(s)) + s`: [`Texts::compute`] sees when it gets too long. Anywhere
+    /// else, a repeated `strL` could become longer than any text can be, which is an error.
+    fn compile_whole(expr: &Expr, session: &StataSession, forbid: Option<usize>) -> Option<Self> {
+        match expr {
+            Expr::Binary {
+                op: BinaryOp::Add,
+                left,
+                right,
+            } if is_string(left, session) => {
+                let mut parts = match Self::compile_whole(left, session, forbid)? {
+                    Self::Concat(parts) => parts,
+                    left => vec![left],
+                };
+                parts.push(Self::compile_whole(right, session, forbid)?);
+                Some(Self::Concat(parts))
+            }
+            Expr::Binary {
+                op: BinaryOp::Mul,
+                left,
+                right,
+            } => {
+                let (repeated, times) = match is_string(left, session) {
+                    true => (left, right),
+                    false => (right, left),
+                };
+                let repeated = Box::new(Self::compile(repeated, session, forbid)?);
+                Some(Self::Repeat(repeated, number(times, session, forbid)?))
+            }
+            expr => Self::compile(expr, session, forbid),
+        }
+    }
+
     fn eval<'a>(&'a self, ctx: &BoundEvalCtx<'a>, row: usize, stack: &mut Vec<u8>) -> Piece<'a> {
         match self {
             Self::Const(bytes) => Piece::Slice(bytes),
@@ -806,6 +847,23 @@ impl BoundStrExpr {
                 }
                 Piece::Stack(start, stack.len())
             }
+            Self::Repeat(s, times) => {
+                let times = match times.at(ctx, row) {
+                    StataNum::Finite(times) if times >= 1.0 => times as usize,
+                    _ => 0,
+                };
+                let s = s.eval(ctx, row, stack);
+                let start = stack.len();
+                // One byte more than fits is enough to see that the text is too long.
+                let most = usize::from(MAX_FIXED_STR_WIDTH) + 1;
+                for _ in 0..times.min(most) {
+                    if stack.len() - start >= most {
+                        break;
+                    }
+                    s.push_to(stack);
+                }
+                Piece::Stack(start, stack.len())
+            }
             Self::Cond {
                 cond,
                 if_true,
@@ -860,6 +918,10 @@ impl BoundStrExpr {
                 s.for_each_col(found);
             }
             Self::Map(_, s) => s.for_each_col(found),
+            Self::Repeat(s, times) => {
+                s.for_each_col(found);
+                times.for_each_col(found);
+            }
             Self::Usubstr(s, from, count) => {
                 s.for_each_col(found);
                 from.for_each_col(found);
@@ -1244,12 +1306,9 @@ pub(crate) fn generate_text(
         Some(StataStorageType::Str(width)) => Some(width),
         Some(_) => return None,
     };
-    let text = BoundStrExpr::compile(expr, session, None)?;
+    let text = BoundStrExpr::compile_whole(expr, session, None)?;
     let n_obs = session.dataset().n_obs();
     let rows = selected_rows(selection);
-    if rows.is_empty() {
-        return None;
-    }
     let ctx = BoundEvalCtx::from_session(session);
     let texts = Texts::compute(&text, &ctx, &rows, session.processors())?;
     let width = width.unwrap_or(texts.longest.max(1) as u16);
@@ -1293,7 +1352,10 @@ pub(crate) fn replace_text(
             let index = OtherRow::compile(index, session, Some(target))?;
             (BoundStrExpr::Col(target), Some(index))
         }
-        _ => (BoundStrExpr::compile(expr, session, Some(target))?, None),
+        _ => (
+            BoundStrExpr::compile_whole(expr, session, Some(target))?,
+            None,
+        ),
     };
     let ctx = BoundEvalCtx::from_session(session);
     let mut rows = selected_rows(selection);
@@ -1787,6 +1849,7 @@ mod tests {
             "today()",
             "-s == s",
             "s * 2 == s",
+            "s * s == s",
             "char(s) == s",
             "char(34, 1) == s",
             "strtoname(x) == s",
@@ -2090,7 +2153,27 @@ mod tests {
                     .expect("groups");
                 session.set_by_group_context(Some(context));
             }
-            let source = string(&mut random, 3);
+            let mut source = string(&mut random, 3);
+            if random.below(3) == 0 {
+                let times = random.pick(&[
+                    "2",
+                    "0",
+                    "3.7",
+                    "40",
+                    "k",
+                    "x",
+                    "(7 - strlen(a))",
+                    "cond(k > 0, 2.9, .)",
+                    "strpos(s, \"1\")",
+                    "(300 * k)",
+                ]);
+                source = match random.below(4) {
+                    0 => format!("{source} * {times}"),
+                    1 => format!("{times} * {source}"),
+                    2 => format!("\"0\" * {times} + {source}"),
+                    _ => format!("{source} + {times} * s + a"),
+                };
+            }
             let expr = parse_expr(&source).expect("expression");
             let selection = match random.below(4) {
                 0 => RowSelection::All(n_obs),
@@ -2108,7 +2191,7 @@ mod tests {
                 _ => None,
             };
             let made = generate_text(&session, &expr, explicit, &selection);
-            assert_eq!(made.is_none(), needs_strl || rows.is_empty(), "{source}");
+            assert_eq!(made.is_none(), needs_strl, "{source}");
             if let Some((column, missing)) = made {
                 generated += 1;
                 let longest = expected.iter().map(Vec::len).max().unwrap_or(0).max(1);

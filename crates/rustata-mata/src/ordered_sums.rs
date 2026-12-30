@@ -2,13 +2,15 @@
 //! other, in the order of the rows. Only the cells are taken several at a time.
 
 /// How many rows of `q` columns are taken at once, so that they stay in the nearest cache.
-pub(crate) fn rows_at_once(q: usize) -> usize {
+#[must_use]
+pub fn rows_at_once(q: usize) -> usize {
     (2_048 / q.max(1)).clamp(16, 256)
 }
 
 /// Adds `left[i, a] * right[i, b]` to `sums[a, b]` for the rows `i` in their order. The matrices
 /// are stored by row: `left` has `p` columns, `right` has `q`, and `sums` is `p` by `q`.
-pub(crate) fn add_products(sums: &mut [f64], left: &[f64], right: &[f64], p: usize, q: usize) {
+#[inline(never)]
+pub fn add_products(sums: &mut [f64], left: &[f64], right: &[f64], p: usize, q: usize) {
     debug_assert!(sums.len() == p * q && left.len() * q == right.len() * p);
     if sums.is_empty() {
         return;
@@ -84,7 +86,8 @@ fn add_tile<const P: usize, const Q: usize>(
 }
 
 /// Adds `x * y[j] / total` to each `sums[j]`.
-pub(crate) fn add_shares(sums: &mut [f64], x: f64, y: &[f64], total: f64) {
+#[inline(never)]
+pub fn add_shares(sums: &mut [f64], x: f64, y: &[f64], total: f64) {
     #[cfg(target_arch = "x86_64")]
     if sums.len() >= 4 && std::is_x86_feature_detected!("avx") {
         #[target_feature(enable = "avx")]
@@ -106,7 +109,9 @@ fn add_shares_in_turn(sums: &mut [f64], x: f64, y: &[f64], total: f64) {
 
 /// The products of the rows of `x`, which has the columns of `b`, with `b`, plus `offset`. Each adds
 /// its terms in the order of the columns.
-pub(crate) fn row_products(x: &[f64], b: &[f64], offset: &[f64]) -> Vec<f64> {
+#[inline(never)]
+#[must_use]
+pub fn row_products(x: &[f64], b: &[f64], offset: &[f64]) -> Vec<f64> {
     const AT_ONCE: usize = 8;
     let k = b.len();
     let mut out = Vec::with_capacity(offset.len());
@@ -124,7 +129,9 @@ pub(crate) fn row_products(x: &[f64], b: &[f64], offset: &[f64]) -> Vec<f64> {
 }
 
 /// As [`row_products`], of a matrix stored by column.
-pub(crate) fn column_products(columns: &[&[f64]], b: &[f64], offset: &[f64]) -> Vec<f64> {
+#[inline(never)]
+#[must_use]
+pub fn column_products(columns: &[&[f64]], b: &[f64], offset: &[f64]) -> Vec<f64> {
     const AT_ONCE: usize = 1_024;
     let mut out = vec![-0.0; offset.len()];
     for (start, sums) in (0..).step_by(AT_ONCE).zip(out.chunks_mut(AT_ONCE)) {

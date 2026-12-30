@@ -1,4 +1,5 @@
 use std::cmp::Ordering;
+use std::sync::Arc;
 
 use crate::dataset::ts_ops::{
     BoundTsRef, TsChain, TsReader, TsVarRef, eval_ts_chain, parse_op_chunk,
@@ -13,6 +14,10 @@ use crate::estimation::postest::{MATRIX_SCALAR_FUNCS, matching_close, split_top_
 use crate::runtime::str_expr::{self, BoundStrNum};
 use crate::session::{SessionError, StataMissing, StataScalar, StataSession};
 use rustata_mata::vmath;
+
+mod num_fns;
+
+pub(crate) use num_fns::{DrawnExpr, SharedFn, draws};
 
 /// Parsed Stata expression AST reusable across all rows of a dataset.
 #[derive(Debug, Clone, PartialEq)]
@@ -2187,7 +2192,7 @@ impl FlatLowerer {
                     self.lower(arg)?;
                 }
                 let slot = u16::try_from(self.num_fns.len()).ok()?;
-                self.num_fns.push(*value);
+                self.num_fns.push(value.clone());
                 let count = u16::try_from(args.len()).ok()?;
                 self.emit(FlatOp::NumFn { slot, args: count })?;
                 self.cur_stack -= args.len() - 1;
@@ -2199,6 +2204,7 @@ impl FlatLowerer {
                 self.has_running_sum = true;
             }
             BoundNumExpr::Flat(_)
+            | BoundNumExpr::Random(..)
             | BoundNumExpr::Runiform0
             | BoundNumExpr::Runiform2(_, _)
             | BoundNumExpr::Rnormal { .. } => return None,
@@ -2207,15 +2213,16 @@ impl FlatLowerer {
     }
 }
 
+/// The rows of a block: from this one on, or these.
 #[derive(Clone, Copy)]
-enum FlatChunk<'a> {
+pub(crate) enum FlatChunk<'a> {
     Contig(usize),
     Rows(&'a [usize]),
 }
 
 impl FlatChunk<'_> {
     #[inline(always)]
-    fn row_at(self, i: usize) -> usize {
+    pub(crate) fn row_at(self, i: usize) -> usize {
         match self {
             Self::Contig(start) => start + i,
             Self::Rows(rows) => rows[i],
@@ -3186,7 +3193,7 @@ impl FlatBoundProg {
                     sp += 1;
                 }
                 FlatOp::NumFn { slot, args } => {
-                    let value = self.num_fns[slot as usize];
+                    let value = &self.num_fns[slot as usize];
                     sp -= usize::from(args);
                     stack[sp] = value.of_packed(&stack[sp..sp + usize::from(args)]);
                     sp += 1;
@@ -3497,6 +3504,8 @@ pub(crate) enum BoundNumExpr {
         mean: Option<Box<BoundNumExpr>>,
         sd: Option<Box<BoundNumExpr>>,
     },
+    /// Any other function that draws random numbers, of its parameters.
+    Random(num_fns::RandomFn, Vec<BoundNumExpr>),
     /// Sequential running `sum(exp)` accumulator bound to `slot` in `&mut [RunningSumState]`.
     RunningSum {
         slot: usize,
@@ -3513,22 +3522,27 @@ pub(crate) type NumFn = fn(&[f64], &[&[u8]]) -> Option<f64>;
 const MAX_FN_ARGS: usize = 16;
 
 /// A function of numbers alone.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone)]
 pub(crate) enum AnyNumFn {
     /// It is missing as soon as one of the numbers is.
     Finite(NumFn),
-    /// Two or three numbers of which none may be missing, and NaN for a missing value.
-    Two(fn(f64, f64) -> f64),
-    Three(fn(f64, f64, f64) -> f64),
+    Shared(SharedFn),
     /// It has a rule of its own for missing numbers.
     Any(fn(&[StataNum]) -> StataNum),
+    /// The element of a matrix for one or two subscripts.
+    Element(Arc<num_fns::Elements>),
+    WithTexts(Arc<num_fns::WithTexts>),
 }
 
 impl AnyNumFn {
     /// The values for the first `len` numbers of each argument, put in place of the first one.
     /// Not a part of the loop over the operations, which would get slower for all others.
     #[inline(never)]
-    fn of_block(self, args: &mut [[f64; FLAT_BLOCK_LEN]], len: usize) {
+    fn of_block(&self, args: &mut [[f64; FLAT_BLOCK_LEN]], len: usize) {
+        if let Self::Shared(function) = self {
+            function.of_block(args, len);
+            return;
+        }
         if let (Self::Finite(value), [numbers]) = (self, &mut *args) {
             for x in &mut numbers[..len] {
                 *x = if *x > MAX_STATA_DOUBLE {
@@ -3550,13 +3564,14 @@ impl AnyNumFn {
 
     /// The value for at most [`MAX_FN_ARGS`] packed numbers.
     #[inline(never)]
-    fn of_packed(self, args: &[f64]) -> f64 {
+    fn of_packed(&self, args: &[f64]) -> f64 {
         let missing = || args.iter().any(|&x| x > MAX_STATA_DOUBLE);
         match self {
-            Self::Finite(_) | Self::Two(_) | Self::Three(_) if missing() => PACKED_MISSING_DOT,
+            Self::Finite(_) if missing() => PACKED_MISSING_DOT,
             Self::Finite(value) => value(args, &[]).map_or(PACKED_MISSING_DOT, pack_f64),
-            Self::Two(value) => pack_f64(value(args[0], args[1])),
-            Self::Three(value) => pack_f64(value(args[0], args[1], args[2])),
+            Self::Shared(function) => function.of_packed(args),
+            Self::Element(elements) => elements.at(args),
+            Self::WithTexts(function) => function.of_packed(args),
             Self::Any(value) => {
                 let mut x = [StataNum::Finite(0.0); MAX_FN_ARGS];
                 for (x, &arg) in x.iter_mut().zip(args) {
@@ -3568,7 +3583,7 @@ impl AnyNumFn {
     }
 
     /// The value for at most [`MAX_FN_ARGS`] numbers.
-    pub(super) fn of(self, args: &[StataNum]) -> StataNum {
+    pub(super) fn of(&self, args: &[StataNum]) -> StataNum {
         let mut x = [0.0; MAX_FN_ARGS];
         for (x, arg) in x.iter_mut().zip(args) {
             *x = arg.to_packed_double().raw();
@@ -3668,6 +3683,14 @@ impl BoundNumExpr {
                 mean: mean.map(|e| Box::new(e.into_flat_if_pure())),
                 sd: sd.map(|e| Box::new(e.into_flat_if_pure())),
             },
+            Self::NumFn(value, args) => Self::NumFn(
+                value,
+                args.into_iter().map(Self::into_flat_if_pure).collect(),
+            ),
+            Self::Random(function, args) => {
+                let args = args.into_iter().map(Self::into_flat_if_pure).collect();
+                Self::Random(function, args)
+            }
             other => other,
         }
     }
@@ -3835,7 +3858,9 @@ impl BoundNumExpr {
     #[must_use]
     pub(crate) fn has_rng(&self) -> bool {
         match self {
-            Self::Runiform0 | Self::Runiform2(_, _) | Self::Rnormal { .. } => true,
+            Self::Runiform0 | Self::Runiform2(_, _) | Self::Rnormal { .. } | Self::Random(..) => {
+                true
+            }
             Self::Const(_)
             | Self::Col(_)
             | Self::Ts(_)
@@ -3910,7 +3935,7 @@ impl BoundNumExpr {
                 BoundMissingArg::Num(e) => e.has_running_sum(),
                 BoundMissingArg::StrCol(_) => false,
             }),
-            Self::Min(args) | Self::Max(args) | Self::NumFn(_, args) => {
+            Self::Min(args) | Self::Max(args) | Self::NumFn(_, args) | Self::Random(_, args) => {
                 args.iter().any(Self::has_running_sum)
             }
             Self::Cond {
@@ -3956,7 +3981,7 @@ impl BoundNumExpr {
                 BoundMissingArg::Num(e) => e.references_col(col_idx),
                 BoundMissingArg::StrCol(c) => *c == col_idx,
             }),
-            Self::Min(args) | Self::Max(args) | Self::NumFn(_, args) => {
+            Self::Min(args) | Self::Max(args) | Self::NumFn(_, args) | Self::Random(_, args) => {
                 args.iter().any(|e| e.references_col(col_idx))
             }
             Self::StrNum(num) => {
@@ -4022,7 +4047,7 @@ impl BoundNumExpr {
                 BoundMissingArg::Num(e) => e.has_subscript_on(col_idx),
                 BoundMissingArg::StrCol(_) => false,
             }),
-            Self::Min(args) | Self::Max(args) | Self::NumFn(_, args) => {
+            Self::Min(args) | Self::Max(args) | Self::NumFn(_, args) | Self::Random(_, args) => {
                 args.iter().any(|e| e.has_subscript_on(col_idx))
             }
             Self::StrNum(num) => {
@@ -4507,9 +4532,10 @@ impl BoundNumExpr {
             Self::StrNum(num) => PackedDouble::from_raw(num.at(ctx, row)).to_stata_num(),
             Self::NumFn(value, args) => {
                 let mut x = [0.0; MAX_FN_ARGS];
-                for (x, arg) in x.iter_mut().zip(args) {
-                    *x = arg
-                        .eval_inner(ctx, None, None, row)
+                // The last argument first, as in `eval_function`.
+                for (i, arg) in args.iter().enumerate().rev() {
+                    x[i] = arg
+                        .eval_inner(ctx, rng.as_deref_mut(), None, row)
                         .to_packed_double()
                         .raw();
                 }
@@ -4547,6 +4573,10 @@ impl BoundNumExpr {
                     }
                     _ => StataNum::Missing(StataMissing::Dot),
                 }
+            }
+            Self::Random(function, args) => {
+                let rng = rng.expect("rng provided for Random");
+                PackedDouble::from_raw(function.eval(args, ctx, rng, row)).to_stata_num()
             }
             Self::RunningSum { slot, inner } => {
                 let x = match inner.eval_inner(ctx, rng, sums.as_deref_mut(), row) {
@@ -4626,7 +4656,17 @@ fn compile_call(
 ) -> Option<BoundNumExpr> {
     let name = super::expr_ext::old_function_name(session, name).unwrap_or(name);
     let lower = name.to_ascii_lowercase();
+    if allow_rng
+        && let Some(found) =
+            num_fns::compile_draws(name, &lower, args, session, forbid_subscript_col)
+    {
+        return found;
+    }
     match lower.as_str() {
+        "tin" | "twithin" => super::expr_ext::compile_time_range(session, &lower, args),
+        "el" if name == "el" => {
+            num_fns::compile_element(args, session, forbid_subscript_col, allow_rng)
+        }
         "sum" => {
             let slots = sum_slots?;
             if args.len() != 1 {
@@ -5071,10 +5111,13 @@ fn compile_call(
             if args.len() > MAX_FN_ARGS {
                 return None;
             }
+            if args.iter().any(|arg| matches!(arg, Expr::Str(_))) {
+                return num_fns::compile_with_texts(name, args, session, forbid_subscript_col);
+            }
             let version = session.version_num();
             let value = super::expr_ext::function_of_numbers(name, &lower, args.len(), version)?;
             let compile = |arg: &Expr| {
-                BoundNumExpr::compile_inner(arg, session, forbid_subscript_col, false, None)
+                BoundNumExpr::compile_inner(arg, session, forbid_subscript_col, allow_rng, None)
             };
             let args = args.iter().map(compile).collect::<Option<Vec<_>>>()?;
             let constant = |arg: &BoundNumExpr| match arg {

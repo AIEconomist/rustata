@@ -7,6 +7,7 @@
 
 use std::collections::{BTreeMap, HashSet};
 
+use rustata_mata::pairwise::{Both, ROWS, place_of_pair, sums_of_the_others};
 use statrs::distribution::{ChiSquared, ContinuousCDF};
 
 use crate::commands::{
@@ -16,13 +17,14 @@ use crate::commands::{
 use crate::dataset::{ColumnData, StataNum, StataValue, StataVariable};
 use crate::estimation::factor::FittedDesignSpec;
 use crate::estimation::ml_common::sym_eigen;
-use crate::estimation::pair_sums::{PairSums, WeightOrder};
+use crate::estimation::pairwise::{sums_of_pairs, sums_side_by_side};
 use crate::estimation::pca::{jacobi_eigen, parse_score_targets};
 use crate::estimation::postest::arranged_eigen;
 use crate::estimation::result::{DisplayOptions, EstimationResult, PredictionLink};
 use crate::estimation::sample::{
     SampleRoleSpec, WeightKind, WeightSpec, build_estimation_sample, extract_weight_clause,
 };
+use crate::parallel::for_each_task;
 use crate::session::{
     MatrixCell, ReturnStore, SessionError, StataMatrix, StataMissing, StataScalar, StataSession,
 };
@@ -312,118 +314,52 @@ pub fn exec_alpha(session: &mut StataSession, rest: &str) -> Result<(), SessionE
         eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?
     };
 
-    // Extract raw item columns over all rows (Option<f64> per cell).
-    let ds = session.dataset();
-    let mut raw_cols: Vec<Vec<Option<f64>>> = Vec::with_capacity(k);
+    // The items over the active rows, NaN where they are missing: all rows with an item, or with
+    // `casewise` those with all items.
+    let mut columns: Vec<Vec<f64>> = Vec::with_capacity(k);
+    let mut items_of_row = vec![0usize; n_obs];
     for name in &vars {
-        let var = ds
+        let var = session
+            .dataset()
             .variable(name)
             .ok_or_else(|| SessionError::runtime(111, format!("variable {name} not found")))?;
-        let col = (0..n_obs)
-            .map(|r| {
-                if !base_mask[r] {
-                    None
-                } else {
-                    match var.data().get_num(r) {
-                        Some(StataNum::Finite(v)) => Some(v),
-                        _ => None,
-                    }
-                }
-            })
-            .collect();
-        raw_cols.push(col);
-    }
-
-    // Active row mask: if `casewise`, require all k items present; else keep any row in base_mask.
-    let mut row_mask = vec![false; n_obs];
-    for r in 0..n_obs {
-        if !base_mask[r] {
-            continue;
+        let column = var.data().values_or_nan(&base_mask);
+        for (items, x) in items_of_row.iter_mut().zip(&column) {
+            *items += usize::from(!x.is_nan());
         }
-        if casewise {
-            if (0..k).all(|j| raw_cols[j][r].is_some()) {
-                row_mask[r] = true;
-            }
-        } else if (0..k).any(|j| raw_cols[j][r].is_some()) {
-            row_mask[r] = true;
-        }
+        columns.push(column);
     }
-    let active_rows: Vec<usize> = (0..n_obs).filter(|&r| row_mask[r]).collect();
+    let least = if casewise { k } else { 1 };
+    let active_rows: Vec<usize> = (0..n_obs).filter(|&r| items_of_row[r] >= least).collect();
     if active_rows.len() < 2 {
         return Err(SessionError::runtime(2001, "insufficient observations"));
     }
-
-    // Per-item mean, variance, sd, and count over active rows.
-    let mut item_n = vec![0usize; k];
-    let mut item_mean = vec![0.0; k];
-    let mut item_var = vec![0.0; k];
-    let mut item_sd = vec![0.0; k];
-    for j in 0..k {
-        let vals: Vec<f64> = active_rows.iter().filter_map(|&r| raw_cols[j][r]).collect();
-        if vals.len() < 2 {
-            return Err(SessionError::runtime(2001, "insufficient observations"));
+    if active_rows.len() < n_obs {
+        for column in &mut columns {
+            *column = active_rows.iter().map(|&r| column[r]).collect();
         }
-        let m = vals.iter().sum::<f64>() / vals.len() as f64;
-        let ss: f64 = vals.iter().map(|&x| (x - m) * (x - m)).sum();
-        let v = ss / (vals.len() - 1) as f64;
-        item_n[j] = vals.len();
-        item_mean[j] = m;
-        item_var[j] = v;
-        item_sd[j] = v.sqrt();
     }
 
-    // Pairwise covariances, correlations, and pair counts on unsigned items.
+    // Each item over its own rows, and each pair of items over the rows that both have.
+    let sums = sums_of_pairs(session.processors(), &columns, None);
+    if sums.iter().any(|both| both.rows < 2) {
+        return Err(SessionError::runtime(2001, "insufficient observations"));
+    }
+    let of_item = |j: usize| &sums[place_of_pair(j, j)];
+    let item_mean: Vec<f64> = (0..k).map(|j| of_item(j).mean_x).collect();
+    let mut item_sd = vec![0.0; k];
     let mut cov_raw = vec![0.0; k * k];
     let mut cor_raw = vec![0.0; k * k];
     let mut pair_n = vec![0usize; k * k];
-    // Two items without missing values share all active rows.
-    let complete: Vec<usize> = (0..k).filter(|&j| item_n[j] == active_rows.len()).collect();
-    let ones = vec![1.0; active_rows.len()];
-    let complete_sums = PairSums::new(complete.len(), &ones, WeightOrder::First, 0.0, |c| {
-        let (x, mean) = (&raw_cols[complete[c]], item_mean[complete[c]]);
-        (active_rows.iter()).map(move |&r| x[r].unwrap_or(f64::NAN) - mean)
-    });
     for i in 0..k {
-        cov_raw[i * k + i] = item_var[i];
-        cor_raw[i * k + i] = 1.0;
-        pair_n[i * k + i] = item_n[i];
-        for j in 0..i {
-            let places = (complete.binary_search(&i), complete.binary_search(&j));
-            let (n, sxx, syy, sxy) = if let (Ok(a), Ok(b)) = places {
-                let sum = |a, b| complete_sums.get(a, b);
-                (active_rows.len(), sum(a, a), sum(b, b), sum(a, b))
-            } else {
-                let mut sx = 0.0;
-                let mut sy = 0.0;
-                let mut pairs = Vec::new();
-                for &r in &active_rows {
-                    if let (Some(xi), Some(xj)) = (raw_cols[i][r], raw_cols[j][r]) {
-                        sx += xi;
-                        sy += xj;
-                        pairs.push((xi, xj));
-                    }
-                }
-                if pairs.len() < 2 {
-                    return Err(SessionError::runtime(2001, "insufficient observations"));
-                }
-                let nf = pairs.len() as f64;
-                let mx = sx / nf;
-                let my = sy / nf;
-                let mut sxx = 0.0;
-                let mut syy = 0.0;
-                let mut sxy = 0.0;
-                for &(xi, xj) in &pairs {
-                    let dx = xi - mx;
-                    let dy = xj - my;
-                    sxx += dx * dx;
-                    syy += dy * dy;
-                    sxy += dx * dy;
-                }
-                (pairs.len(), sxx, syy, sxy)
-            };
-            let c = sxy / (n as f64 - 1.0);
-            let r = if sxx > 0.0 && syy > 0.0 {
-                (sxy / (sxx * syy).sqrt()).clamp(-1.0, 1.0)
+        for j in 0..=i {
+            let both = &sums[place_of_pair(i, j)];
+            let c = both.xy / (both.rows as f64 - 1.0);
+            let r = if i == j {
+                item_sd[i] = c.sqrt();
+                1.0
+            } else if both.xx > 0.0 && both.yy > 0.0 {
+                (both.xy / (both.xx * both.yy).sqrt()).clamp(-1.0, 1.0)
             } else {
                 0.0
             };
@@ -431,8 +367,8 @@ pub fn exec_alpha(session: &mut StataSession, rest: &str) -> Result<(), SessionE
             cov_raw[j * k + i] = c;
             cor_raw[i * k + j] = r;
             cor_raw[j * k + i] = r;
-            pair_n[i * k + j] = n;
-            pair_n[j * k + i] = n;
+            pair_n[i * k + j] = both.rows;
+            pair_n[j * k + i] = both.rows;
         }
     }
 
@@ -515,49 +451,31 @@ pub fn exec_alpha(session: &mut StataSession, rest: &str) -> Result<(), SessionE
     let all_idx: Vec<usize> = (0..k).collect();
     let (avg_interitem, overall_alpha) = calc_alpha(&all_idx);
 
-    // Transformed item values for scale scoring & item-test/item-rest correlations.
-    let eff_min = if casewise { k } else { min_items.unwrap_or(1) };
-    let mut z_cols: Vec<Vec<Option<f64>>> = vec![vec![None; n_obs]; k];
-    for j in 0..k {
-        for &r in &active_rows {
-            if let Some(x) = raw_cols[j][r] {
-                let z = if std_items {
-                    if item_sd[j] > 0.0 {
-                        signs[j] * (x - item_mean[j]) / item_sd[j]
-                    } else {
-                        0.0
-                    }
-                } else {
-                    signs[j] * x
-                };
-                z_cols[j][r] = Some(z);
-            }
+    // The items as they enter the scale.
+    for (j, column) in columns.iter_mut().enumerate() {
+        for x in column.iter_mut().filter(|x| !x.is_nan()) {
+            *x = match (std_items, item_sd[j] > 0.0) {
+                (true, true) => signs[j] * (*x - item_mean[j]) / item_sd[j],
+                (true, false) => 0.0,
+                (false, _) => signs[j] * *x,
+            };
         }
     }
-
-    // Scale score per row.
-    let mut scale_score = vec![None; n_obs];
-    for &r in &active_rows {
-        let mut sum = 0.0;
-        let mut cnt = 0usize;
-        for zc in &z_cols {
-            if let Some(v) = zc[r] {
-                sum += v;
-                cnt += 1;
-            }
-        }
-        if cnt >= eff_min {
-            scale_score[r] = Some(sum / cnt as f64);
-        }
-    }
+    let with_items = item && k > 2;
+    let scale = if with_items || gen_name.is_some() {
+        let least = if casewise { k } else { min_items.unwrap_or(1) };
+        Scale::new(session.processors(), &columns, least, with_items)
+    } else {
+        Scale::default()
+    };
 
     // Optional generate(newvar).
     if let Some(ref gname) = gen_name {
         let storage = session.default_numeric_type();
         let mut col = ColumnData::empty_of_type(storage, n_obs);
-        for (r, score) in scale_score.iter().enumerate() {
-            if let Some(v) = *score {
-                col.set_value(r, StataValue::Numeric(StataNum::from_f64(v)))?;
+        for (&r, &score) in active_rows.iter().zip(&scale.score) {
+            if !score.is_nan() {
+                col.set_value(r, StataValue::Numeric(StataNum::from_f64(score)))?;
             }
         }
         let mut var = StataVariable::new(gname.as_str(), col);
@@ -582,12 +500,9 @@ pub fn exec_alpha(session: &mut StataSession, rest: &str) -> Result<(), SessionE
         r_store.set_scalar("cov", StataScalar::Float(avg_interitem));
     }
 
-    if item && k > 2 {
+    if with_items {
         let mut alpha_del = Vec::with_capacity(k);
         let mut mean_cov_del = Vec::with_capacity(k);
-        let mut it_corr = Vec::with_capacity(k);
-        let mut ir_corr = Vec::with_capacity(k);
-
         for j in 0..k {
             let sub_idx: Vec<usize> = (0..k).filter(|&i| i != j).collect();
             let (r_sub, a_sub) = calc_alpha(&sub_idx);
@@ -600,34 +515,16 @@ pub fn exec_alpha(session: &mut StataSession, rest: &str) -> Result<(), SessionE
                 Some(a) => MatrixCell::Finite(a),
                 None => MatrixCell::Missing(StataMissing::Dot),
             });
-
-            // Item-test correlation: corr(z_j, scale_score) over rows where both present.
-            let it_pairs: Vec<(f64, f64)> = active_rows
-                .iter()
-                .filter_map(|&r| Some((z_cols[j][r]?, scale_score[r]?)))
-                .collect();
-            it_corr.push(pair_corr_cell(&it_pairs));
-
-            // Item-rest correlation: corr(z_j, mean of remaining non-missing items).
-            let ir_pairs: Vec<(f64, f64)> = active_rows
-                .iter()
-                .filter_map(|&r| {
-                    let zj = z_cols[j][r]?;
-                    let mut s = 0.0;
-                    let mut cnt = 0usize;
-                    for (i, zc) in z_cols.iter().enumerate() {
-                        if i != j
-                            && let Some(v) = zc[r]
-                        {
-                            s += v;
-                            cnt += 1;
-                        }
-                    }
-                    (cnt > 0).then_some((zj, s / cnt as f64))
-                })
-                .collect();
-            ir_corr.push(pair_corr_cell(&ir_pairs));
         }
+        // The correlations of each item with the scale and with the mean of the other items.
+        let items: Vec<&[f64]> = columns.iter().map(Vec::as_slice).collect();
+        let others: Vec<&[f64]> = scale.others.iter().map(Vec::as_slice).collect();
+        let correlations = |partners: &[&[f64]]| -> Vec<MatrixCell> {
+            let sums = sums_side_by_side(session.processors(), &items, partners);
+            sums.iter().map(correlation_cell).collect()
+        };
+        let it_corr = correlations(&vec![&scale.score[..]; k]);
+        let ir_corr = correlations(&others);
 
         let r1 = plain(["r1".to_string()]);
         let col_stripes = plain(vars.clone());
@@ -676,27 +573,84 @@ pub fn exec_alpha(session: &mut StataSession, rest: &str) -> Result<(), SessionE
     Ok(())
 }
 
-fn pair_corr_cell(pairs: &[(f64, f64)]) -> MatrixCell {
-    if pairs.len() < 2 {
-        return MatrixCell::Missing(StataMissing::Dot);
+/// The scale of `alpha`, by active row; NaN where it is missing.
+#[derive(Default)]
+struct Scale {
+    /// The mean of the items of the row.
+    score: Vec<f64>,
+    /// The same without the item, for each item.
+    others: Vec<Vec<f64>>,
+}
+
+impl Scale {
+    /// `items` are NaN where they are missing. A score needs `least` of them.
+    fn new(threads: usize, items: &[Vec<f64>], least: usize, with_others: bool) -> Self {
+        struct Block<'a> {
+            from: usize,
+            score: &'a mut [f64],
+            others: Vec<&'a mut [f64]>,
+        }
+        let n = items[0].len();
+        let mut score = vec![0.0; n];
+        let mut others = vec![vec![0.0; n]; if with_others { items.len() } else { 0 }];
+        let parts = score.chunks_mut(ROWS).enumerate();
+        let mut blocks: Vec<Block> = parts
+            .map(|(block, score)| Block {
+                from: block * ROWS,
+                score,
+                others: Vec::with_capacity(others.len()),
+            })
+            .collect();
+        for others in &mut others {
+            for (block, part) in blocks.iter_mut().zip(others.chunks_mut(ROWS)) {
+                block.others.push(part);
+            }
+        }
+        for_each_task(threads, blocks, |mut block| {
+            let n = block.score.len();
+            let column = |item: &Vec<f64>| -> Vec<f64> { item[block.from..][..n].to_vec() };
+            // A missing item adds 0, which changes no sum.
+            let mut values: Vec<f64> = items.iter().flat_map(column).collect();
+            let mut known = vec![0.0; n];
+            let mut is_known = vec![0.0; values.len()];
+            for (values, is_known) in values.chunks_mut(n).zip(is_known.chunks_mut(n)) {
+                for ((x, is_known), known) in values.iter_mut().zip(is_known).zip(&mut known) {
+                    *is_known = if x.is_nan() { 0.0 } else { 1.0 };
+                    *x = if x.is_nan() { 0.0 } else { *x };
+                    *known += *is_known;
+                }
+                for (score, x) in block.score.iter_mut().zip(values) {
+                    *score += *x;
+                }
+            }
+            for (score, &known) in block.score.iter_mut().zip(&known) {
+                let is_enough = known >= least as f64;
+                *score = if is_enough { *score / known } else { f64::NAN };
+            }
+            if block.others.is_empty() {
+                return;
+            }
+            let mut sums = vec![0.0; values.len()];
+            sums_of_the_others(&values, n, &mut sums);
+            let sums = sums.chunks(n).zip(is_known.chunks(n));
+            for (means, (sums, is_known)) in block.others.iter_mut().zip(sums) {
+                for (((mean, sum), is_known), known) in
+                    means.iter_mut().zip(sums).zip(is_known).zip(&known)
+                {
+                    let others = known - is_known;
+                    *mean = if others > 0.0 { sum / others } else { f64::NAN };
+                }
+            }
+        });
+        Self { score, others }
     }
-    let nf = pairs.len() as f64;
-    let mx = pairs.iter().map(|p| p.0).sum::<f64>() / nf;
-    let my = pairs.iter().map(|p| p.1).sum::<f64>() / nf;
-    let mut sxx = 0.0;
-    let mut syy = 0.0;
-    let mut sxy = 0.0;
-    for &(x, y) in pairs {
-        let dx = x - mx;
-        let dy = y - my;
-        sxx += dx * dx;
-        syy += dy * dy;
-        sxy += dx * dy;
-    }
-    if sxx <= 0.0 || syy <= 0.0 {
+}
+
+fn correlation_cell(both: &Both) -> MatrixCell {
+    if both.rows < 2 || both.xx <= 0.0 || both.yy <= 0.0 {
         MatrixCell::Missing(StataMissing::Dot)
     } else {
-        MatrixCell::Finite((sxy / (sxx * syy).sqrt()).clamp(-1.0, 1.0))
+        MatrixCell::Finite((both.xy / (both.xx * both.yy).sqrt()).clamp(-1.0, 1.0))
     }
 }
 

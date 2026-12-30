@@ -28,9 +28,9 @@
 #[cfg(target_arch = "x86_64")]
 use std::collections::HashMap;
 
-use faer::linalg::matmul::triangular::{BlockStructure, matmul as tri_matmul};
-use faer::linalg::solvers::{FullPivLu, Solve, SolveLstsq};
-use faer::{Accum, Mat, MatRef, Par};
+use faer::{Mat, MatRef};
+use rustata_mata::dense;
+pub(crate) use rustata_mata::vectors::add_scaled;
 
 use crate::estimation::design_column::{DesignColumn, for_each_listed, write_centered};
 use crate::estimation::product_factor::{
@@ -312,17 +312,7 @@ fn accumulate_syrk_upper_direct(
 
 /// `s += tile' * tile` on the upper triangle.
 pub(crate) fn add_cross_products(s: &mut Mat<f64>, tile: MatRef<'_, f64>) {
-    tri_matmul(
-        s.as_mut(),
-        BlockStructure::TriangularUpper,
-        Accum::Add,
-        tile.transpose(),
-        BlockStructure::Rectangular,
-        tile,
-        BlockStructure::Rectangular,
-        1.0,
-        Par::Seq,
-    );
+    dense::add_cross_products(s.as_mut(), tile);
 }
 
 /// The one value that a column has on the rows `lo..hi`, if there is only one.
@@ -1270,17 +1260,7 @@ fn compute_uncentered_chunk<'a, C: DesignColumn<'a>>(
         }
 
         let sub = tile.as_ref().subrows(0, tlen);
-        tri_matmul(
-            s_mat.as_mut(),
-            BlockStructure::TriangularUpper,
-            Accum::Add,
-            sub.transpose(),
-            BlockStructure::Rectangular,
-            sub,
-            BlockStructure::Rectangular,
-            1.0,
-            Par::Seq,
-        );
+        add_cross_products(&mut s_mat, sub);
         cursor = t_hi;
     }
     clear_upper_avx_state();
@@ -1553,7 +1533,7 @@ fn build_and_qr_chunk<'a, C: DesignColumn<'a>>(
     if len <= p {
         block
     } else {
-        let r = block.qr().thin_R().to_owned();
+        let r = dense::qr_factor(block.as_ref());
         clear_upper_avx_state();
         r
     }
@@ -1600,7 +1580,7 @@ fn reduce_tsqr_tree(mut blocks: Vec<Mat<f64>>, p: usize) -> Mat<f64> {
             if total_rows <= p {
                 next.push(stacked);
             } else {
-                let r = stacked.qr().thin_R().to_owned();
+                let r = dense::qr_factor(stacked.as_ref());
                 clear_upper_avx_state();
                 next.push(r);
             }
@@ -1773,15 +1753,6 @@ pub(crate) fn project_columns_via_tsqr(
         out_cols.push((0..nr).map(|i| r_all[(i, offset + j)]).collect());
     }
     Ok((ones_col, out_cols, vec![1.0; nr]))
-}
-
-/// `acc[j] += f * row[j]`. Taking a table of dot products row by row with this adds the same terms in
-/// the same order as one loop per dot product, so the bits are the same, but memory is read in order.
-#[inline]
-pub(crate) fn add_scaled(acc: &mut [f64], f: f64, row: &[f64]) {
-    for (a, &v) in acc.iter_mut().zip(row) {
-        *a += f * v;
-    }
 }
 
 /// Invert an upper-triangular `k × k` matrix `R` stored row-major (`r[i * k + j]` for `i <= j`).
@@ -2226,10 +2197,8 @@ fn solve_small_tsqr_lstsq(
     }
     let a = Mat::<f64>::from_fn(nr, k, |i, j| r_all[(i, kept_slots[j])]);
     let y = Mat::<f64>::from_fn(nr, 1, |i, _| r_all[(i, y_col)]);
-    let qr = a.qr();
-    let sol = qr.solve_lstsq(&y);
+    let (sol, thin_r) = dense::least_squares(a.as_ref(), y.as_ref());
     let b: Vec<f64> = (0..k).map(|j| sol[(j, 0)]).collect();
-    let thin_r = qr.thin_R().to_owned();
     let xtx_inv = if k == 1 {
         let r00 = thin_r[(0, 0)];
         let mut m = Mat::<f64>::zeros(1, 1);
@@ -2239,9 +2208,7 @@ fn solve_small_tsqr_lstsq(
         }
         m
     } else {
-        let eye = Mat::<f64>::identity(k, k);
-        let r_inv = FullPivLu::new(thin_r.as_ref()).solve(&eye);
-        &r_inv * r_inv.transpose()
+        dense::inverse_of_cross_product(thin_r.as_ref())
     };
     clear_upper_avx_state();
     (b, xtx_inv)
@@ -3861,9 +3828,7 @@ pub(crate) fn invert_gram_or_tsqr(
         }
         m
     } else {
-        let eye = Mat::<f64>::identity(k, k);
-        let r_inv = FullPivLu::new(thin_r.as_ref()).solve(&eye);
-        &r_inv * r_inv.transpose()
+        dense::inverse_of_cross_product(thin_r.as_ref())
     };
     clear_upper_avx_state();
     Ok((inv, x_means, true))
@@ -4291,6 +4256,7 @@ pub(crate) fn canonical_correlation_cross_matrix(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use faer::linalg::solvers::SolveLstsq;
 
     fn make_synthetic_data(n: usize) -> (Vec<f64>, Vec<f64>, Vec<f64>, Vec<f64>) {
         let mut x1 = Vec::with_capacity(n);

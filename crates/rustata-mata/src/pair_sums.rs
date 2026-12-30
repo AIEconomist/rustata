@@ -17,7 +17,7 @@ const MANY: usize = 32;
 
 /// Where the weight of a row goes in the product of a pair, which decides about its last bits.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum WeightOrder {
+pub enum WeightOrder {
     /// `(w * x_a) * x_b` with `b <= a`.
     First,
     /// `(x_a * x_b) * w`.
@@ -25,7 +25,7 @@ pub(crate) enum WeightOrder {
 }
 
 /// The sums of all pairs of columns.
-pub(crate) struct PairSums {
+pub struct PairSums {
     /// The sums of each pair of panels `(p, q)` with `q <= p`.
     sums: Vec<[[f64; WIDTH]; WIDTH]>,
     /// The place of each column in `sums`; empty if they are in their own order.
@@ -46,7 +46,7 @@ impl PairSums {
     /// Each sum takes the rows one after the other and so has the bits of a plain loop. It is
     /// faster because many sums take a row together. Only the sign of a sum that is zero is open:
     /// with [`WeightOrder::Last`], columns such as the levels of a factor leave out their zeros.
-    pub(crate) fn new<C: Iterator<Item = f64>>(
+    pub fn new<C: Iterator<Item = f64>>(
         k: usize,
         w: &[f64],
         order: WeightOrder,
@@ -63,6 +63,10 @@ impl PairSums {
         let mut sums = vec![[[start; WIDTH]; WIDTH]; pairs_of_panels(k)];
         match k {
             0 => {}
+            // `add_few` is compiled by the calling crate, in the browser build for size.
+            2.. if cfg!(target_arch = "wasm32") => {
+                add_many((0..k).map(column).collect(), w, order, None, &mut sums);
+            }
             1 => add_few::<1, C>(&mut sums[0], w, order, column),
             2 => add_few::<2, C>(&mut sums[0], w, order, column),
             3 => add_few::<3, C>(&mut sums[0], w, order, column),
@@ -155,7 +159,8 @@ impl PairSums {
     }
 
     /// The sum for the columns `a` and `b <= a`.
-    pub(crate) fn get(&self, a: usize, b: usize) -> f64 {
+    #[must_use]
+    pub fn get(&self, a: usize, b: usize) -> f64 {
         debug_assert!(b <= a);
         let (a, b) = match (self.places.get(a), self.places.get(b)) {
             (Some(&a), Some(&b)) => (a.max(b), a.min(b)),
@@ -238,7 +243,7 @@ fn add_many(
         if let Some(lists) = &mut lists {
             lists.take_rows(block * rows, &mut listed);
         }
-        Arch::new().dispatch(AddBlock {
+        add_block(AddBlock {
             k,
             rows,
             packed: &packed,
@@ -248,6 +253,12 @@ fn add_many(
             sums,
         });
     }
+}
+
+/// Not part of the generic functions above, which the crates that call them compile.
+#[inline(never)]
+fn add_block(block: AddBlock<'_>) {
+    Arch::new().dispatch(block);
 }
 
 struct AddBlock<'a> {
@@ -441,5 +452,24 @@ mod tests {
         let w = vec![1.0; 1000];
         assert!(!uses_lists(&columns, &w));
         assert_plain_sums("shared rows", &columns, &w, WeightOrder::Last);
+    }
+
+    #[test]
+    fn sums_have_the_bits_of_a_loop_over_the_rows() {
+        let number = |k: usize| ((k * 7919) % 1_013) as f64 / 17.0 - 29.0;
+        for (n, k) in [(0, 3), (1, 1), (9, 2), (130, 6), (300, 7), (257, 21)] {
+            let w: Vec<f64> = (0..n).map(|r| number(r + 5).abs()).collect();
+            for order in [WeightOrder::First, WeightOrder::Last] {
+                let cell = |r: usize, j: usize| number(r * k + j) * 1.1;
+                let sums = PairSums::new(k, &w, order, -0.0, |j| (0..n).map(move |r| cell(r, j)));
+                for (a, b) in (0..k).flat_map(|a| (0..=a).map(move |b| (a, b))) {
+                    let products = w.iter().enumerate().map(|(r, w)| match order {
+                        WeightOrder::First => w * cell(r, a) * cell(r, b),
+                        WeightOrder::Last => cell(r, a) * cell(r, b) * w,
+                    });
+                    assert_eq!(sums.get(a, b).to_bits(), products.sum::<f64>().to_bits());
+                }
+            }
+        }
     }
 }

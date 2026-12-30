@@ -273,6 +273,8 @@ fn init_tree_adapt_from_laplace(
     build_tree_adapt_from_covs(nodes, mu, &cov_uu, &cov_ua)
 }
 
+use rustata_mata::vectors::add_scaled;
+
 use crate::commands::{InRange, extract_if_in, split_options};
 use crate::dataset::ts_ops::{materialize_ts_columns, with_ts_columns};
 use crate::dataset::{StataDataset, StataNum};
@@ -3477,13 +3479,6 @@ struct ClusterWork {
     /// `[X_c y_c]' [X_c y_c]` when it is not cached.
     moments: Vec<f64>,
     dot: Vec<f64>,
-}
-
-/// `dst += f * src`, element by element.
-fn add_scaled(dst: &mut [f64], f: f64, src: &[f64]) {
-    for (d, &s) in dst.iter_mut().zip(src) {
-        *d += f * s;
-    }
 }
 
 impl MixedModelData {

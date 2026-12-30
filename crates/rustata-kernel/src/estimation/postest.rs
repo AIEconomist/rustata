@@ -11,6 +11,7 @@ use std::borrow::Cow;
 use std::collections::HashMap;
 
 use faer::traits::pulp::{Arch, Simd, WithSimd};
+use rustata_mata::jacobi::jacobi_symmetric;
 use statrs::distribution::{ChiSquared, ContinuousCDF, FisherSnedecor, Normal, StudentsT};
 
 use crate::commands::inspect::first_columns;
@@ -4609,6 +4610,20 @@ impl<'a> MParser<'a, '_> {
         }
     }
 
+    /// An error if something is left of a matrix expression.
+    fn end(&self) -> Result<(), SessionError> {
+        if self.pos == self.toks.len() {
+            return Ok(());
+        }
+        if self.peek() == Some(&MTok::DotDot) {
+            return Err(SessionError::runtime(111, "invalid matrix expression"));
+        }
+        Err(SessionError::syntax(format!(
+            "matrix expression: unexpected trailing input in `{}`",
+            self.text
+        )))
+    }
+
     fn rowlist(&mut self) -> Result<MVal<'a>, SessionError> {
         let mut acc = self.collist()?;
         while self.peek() == Some(&MTok::Backslash) {
@@ -6566,14 +6581,7 @@ fn matrix_expression(
         forbid_matrix_ops: false,
     };
     let val = p.rowlist()?;
-    if p.pos != p.toks.len() {
-        if p.peek() == Some(&MTok::DotDot) {
-            return Err(SessionError::runtime(111, "invalid matrix expression"));
-        }
-        return Err(SessionError::syntax(format!(
-            "matrix expression: unexpected trailing input in `{text}`"
-        )));
-    }
+    p.end()?;
     let mut m = name_literal_positions(val.into_matrix()?.into_owned());
     m.notes.settle(&m.row_stripes, &m.col_stripes);
     Ok(m)
@@ -6881,9 +6889,110 @@ fn matrix_assign(session: &mut StataSession, text: &str) -> Result<(), SessionEr
         return Ok(());
     }
     check_matrix_name(lhs)?;
-    let m = matrix_expression(session, rhs, session.pending_r_returns())?;
+    let m = match rows_to_append(session, lhs, rhs)? {
+        Some(added) => {
+            let old = session.matrix_mut(lhs).expect("the matrix that grows");
+            let empty = StataMatrix::new(0, 0, Vec::new(), Vec::new(), Vec::new());
+            let mut grown = std::mem::replace(old, empty);
+            if added.rows > 0 {
+                let had_lost_rows =
+                    matches!(grown.notes.rows, crate::estimation::result::NameNotes::Lost);
+                grown.notes.rows = grown.notes.rows.join(&added.notes.rows, &added.row_stripes);
+                if grown.notes.rows.is_unknown() {
+                    grown.notes.rows = if had_lost_rows {
+                        crate::estimation::result::NameNotes::Lost
+                    } else {
+                        crate::estimation::result::NameNotes::by_hand(&added.row_stripes)
+                    };
+                }
+                grown.rows += added.rows;
+                grown.values.extend(added.values);
+                grown.row_stripes.extend(added.row_stripes);
+            }
+            name_literal_positions(grown)
+        }
+        None => matrix_expression(session, rhs, session.pending_r_returns())?,
+    };
     session.set_matrix(lhs, m);
     Ok(())
+}
+
+/// The rows behind the backslash in `matrix name = nullmat(name) \ rows` and
+/// `matrix name = name \ rows`, also in parentheses; `None` for every other expression.
+///
+/// Programs collect their results this way, one row after the other. [`vjoin`] would copy all earlier
+/// rows and their names each time.
+fn rows_to_append(
+    session: &StataSession,
+    name: &str,
+    text: &str,
+) -> Result<Option<StataMatrix>, SessionError> {
+    let first = text.trim_start_matches(|c: char| c == '(' || c.is_ascii_whitespace());
+    if !first.starts_with(name) && !first.starts_with("nullmat") {
+        return Ok(None);
+    }
+    let text = &*normalize_operands(text, false)?;
+    let toks = mtokenize(text)?;
+    let is_name = |tok: &SpannedTok| matches!(&tok.tok, MTok::Ident(ident) if ident == name);
+    let groups = (toks.iter())
+        .take_while(|tok| tok.tok == MTok::LParen)
+        .count();
+    let start = match &toks[groups..] {
+        [matrix, join, ..] if is_name(matrix) && join.tok == MTok::Backslash => groups + 2,
+        [function, open, matrix, close, join, ..]
+            if matches!(&function.tok, MTok::Ident(ident) if ident == "nullmat")
+                && function.end == open.start
+                && open.tok == MTok::LParen
+                && is_name(matrix)
+                && close.tok == MTok::RParen
+                && join.tok == MTok::Backslash =>
+        {
+            groups + 5
+        }
+        _ => return Ok(None),
+    };
+    // One list of columns up to the end of the groups, and nothing behind them.
+    let mut depth = 0_usize;
+    for (at, tok) in toks.iter().enumerate().skip(start) {
+        match tok.tok {
+            MTok::LParen | MTok::LBracket => depth += 1,
+            MTok::RParen | MTok::RBracket if depth > 0 => depth -= 1,
+            MTok::RParen if at + groups >= toks.len() => break,
+            MTok::RParen | MTok::RBracket => return Ok(None),
+            MTok::Backslash if depth == 0 => return Ok(None),
+            _ => {}
+        }
+    }
+    let Some(columns) = (session.matrix(name))
+        .filter(|matrix| matrix.rows > 0 && matrix.cols > 0)
+        .map(|matrix| matrix.cols)
+    else {
+        return Ok(None);
+    };
+    let mut p = MParser {
+        session,
+        returns: session.pending_r_returns(),
+        text,
+        toks,
+        pos: start,
+        forbid_dataset_var: false,
+        forbid_matrix_ops: false,
+    };
+    let rows = match p.collist()? {
+        MVal::UndefNullmat(_) => StataMatrix::new(0, 0, Vec::new(), Vec::new(), Vec::new()),
+        rows => rows.into_matrix()?.into_owned(),
+    };
+    if (rows.rows, rows.cols) != (0, 0) && rows.cols != columns {
+        return Err(conformability());
+    }
+    for _ in 0..groups {
+        if p.peek() == Some(&MTok::DotDot) {
+            return Err(SessionError::runtime(111, "invalid matrix expression"));
+        }
+        p.expect(&MTok::RParen)?;
+    }
+    p.end()?;
+    Ok(Some(rows))
 }
 
 /// Zero-alloc fast path for plain numeric/missing literals and non-matrix `r(name)` / `e(name)`
@@ -7883,62 +7992,6 @@ fn matrix_score_inner(session: &mut StataSession, text: &str) -> Result<(), Sess
             .add_variable(StataVariable::new(newvar, col))?;
     }
     Ok(())
-}
-
-/// Cyclic Jacobi eigendecomposition of the symmetric `n x n` row-major matrix `a`: returns
-/// `(eigenvalues, eigenvectors)` with the eigenvectors as the columns of a row-major matrix.
-pub(crate) fn jacobi_symmetric(a: &[f64], n: usize) -> (Vec<f64>, Vec<f64>) {
-    let mut m = a.to_vec();
-    let mut v = vec![0.0; n * n];
-    for i in 0..n {
-        v[i * n + i] = 1.0;
-    }
-    let scale: f64 = m.iter().map(|x| x * x).sum::<f64>().sqrt();
-    for _sweep in 0..100 {
-        let off: f64 = (0..n)
-            .flat_map(|i| (0..n).filter(move |&j| j != i).map(move |j| (i, j)))
-            .map(|(i, j)| m[i * n + j] * m[i * n + j])
-            .sum::<f64>()
-            .sqrt();
-        if off <= f64::EPSILON * 1e-2 * scale.max(f64::MIN_POSITIVE) || off == 0.0 {
-            break;
-        }
-        for p in 0..n {
-            for q in p + 1..n {
-                let apq = m[p * n + q];
-                if apq == 0.0 {
-                    continue;
-                }
-                let app = m[p * n + p];
-                let aqq = m[q * n + q];
-                let theta = (aqq - app) / (2.0 * apq);
-                let t = theta.signum() / (theta.abs() + (theta * theta + 1.0).sqrt());
-                let t = if theta == 0.0 { 1.0 } else { t };
-                let c = 1.0 / (t * t + 1.0).sqrt();
-                let s = t * c;
-                for k in 0..n {
-                    let akp = m[k * n + p];
-                    let akq = m[k * n + q];
-                    m[k * n + p] = c * akp - s * akq;
-                    m[k * n + q] = s * akp + c * akq;
-                }
-                for k in 0..n {
-                    let apk = m[p * n + k];
-                    let aqk = m[q * n + k];
-                    m[p * n + k] = c * apk - s * aqk;
-                    m[q * n + k] = s * apk + c * aqk;
-                }
-                for k in 0..n {
-                    let vkp = v[k * n + p];
-                    let vkq = v[k * n + q];
-                    v[k * n + p] = c * vkp - s * vkq;
-                    v[k * n + q] = s * vkp + c * vkq;
-                }
-            }
-        }
-    }
-    let values: Vec<f64> = (0..n).map(|i| m[i * n + i]).collect();
-    (values, v)
 }
 
 /// Black-box Stata 19.5 symmetry tolerance for `syminv()` / `matrix symeigen` (`1e-8` relative
@@ -14754,6 +14807,79 @@ mod tests {
         for text in ["A", "(A)", "e(b)"] {
             let val = eval_scalar_matrix_arg(&session, text, "trace").unwrap();
             assert!(matches!(val, MVal::Matrix(Cow::Borrowed(_))), "{text}");
+        }
+    }
+
+    /// `rows` behind `a`, once appended and once with the whole matrix built again.
+    #[test]
+    fn appended_rows_are_those_of_a_new_matrix() {
+        let start = "clear all
+            set obs 5
+            set seed 7
+            generate x = _n
+            scalar two = 2
+            matrix b = (7, 8 \\ 9, .a)
+            matrix rownames b = q:one two
+            matrix colnames b = u v
+            matrix a = b[1, 1...]";
+        let after = |assignment: &str| {
+            let mut session = StataSession::new(std::env::temp_dir());
+            session.run_script(start).unwrap();
+            let code = matrix_assign(&mut session, assignment).map_err(|e| e.rc());
+            session.run_script("matrix last = (runiform(), 1)").unwrap();
+            let matrix = |name: &str| session.matrix(name).cloned();
+            (code, matrix("a"), matrix("last"))
+        };
+        for rows in [
+            "(1, 2)",
+            "1, two",
+            "b",
+            "b, b",
+            "b[2, 1...]",
+            "a",
+            "(b \\ 1, runiform())",
+            "J(2, 2, .)",
+            "J(0, 0, .)",
+            "nullmat(b)",
+            "nullmat(nosuch)",
+            "nosuch",
+            "\"text\"",
+            "5",
+            "(1, 2) .. 3",
+            "(1, 2) 3",
+            "-",
+            "",
+            "b \\ b",
+            "b \\ (1, runiform(), 2)",
+        ] {
+            for (open, close) in [
+                ("", ""),
+                ("(", ")"),
+                ("((", "))"),
+                ("(", ")'"),
+                ("(", ") * 2"),
+            ] {
+                // A part of a matrix is no short form, so it takes the way of all other expressions.
+                let whole = after(&format!("a = {open}a[1..., 1...] \\ {rows}{close}"));
+                for left in ["a", "nullmat(a)", " nullmat( a )"] {
+                    let short = after(&format!("a = {open}{left} \\ {rows}{close}"));
+                    assert_eq!(short, whole, "{open}{left} {rows}{close}");
+                }
+            }
+        }
+        let mut session = StataSession::new(std::env::temp_dir());
+        session.run_script(start).unwrap();
+        for (text, appends) in [
+            ("nullmat(a) \\ (1, 2)", true),
+            ("((a \\ 1, 2))", true),
+            ("a \\ b \\ b", false),
+            ("(a \\ b)'", false),
+            ("(a) \\ b", false),
+            ("b \\ a", false),
+            ("a, b", false),
+        ] {
+            let rows = rows_to_append(&session, "a", text).unwrap();
+            assert_eq!(rows.is_some(), appends, "{text}");
         }
     }
 

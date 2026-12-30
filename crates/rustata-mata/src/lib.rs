@@ -21,11 +21,17 @@ mod assoc_class;
 pub mod ast;
 #[forbid(unsafe_code)]
 pub(crate) mod bytecode;
+#[forbid(unsafe_code)]
+pub mod choice_sets;
+#[forbid(unsafe_code)]
+pub mod dense;
 pub(crate) mod effects;
 mod eigen;
 pub mod error;
 mod fast_ir;
 pub mod host;
+#[forbid(unsafe_code)]
+pub mod jacobi;
 pub mod lexer;
 #[forbid(unsafe_code)]
 pub mod linalg;
@@ -33,6 +39,14 @@ pub mod linalg;
 mod number_loops;
 pub mod opt_core;
 pub mod opt_numderiv;
+#[forbid(unsafe_code)]
+pub mod ordered_products;
+pub mod ordered_sums;
+#[forbid(unsafe_code)]
+pub mod outer_sums;
+#[forbid(unsafe_code)]
+pub mod pair_sums;
+pub mod pairwise;
 #[forbid(unsafe_code)]
 pub(crate) mod parallel;
 pub mod parser;
@@ -45,8 +59,14 @@ mod simd_kernels;
 pub mod sort_order;
 pub mod stdlib;
 #[forbid(unsafe_code)]
+pub mod tiled_sums;
+#[forbid(unsafe_code)]
 mod tiny_linalg;
+#[forbid(unsafe_code)]
+pub mod triangles;
 pub mod value;
+#[forbid(unsafe_code)]
+pub mod vectors;
 pub mod vm;
 #[forbid(unsafe_code)]
 pub mod vmath;

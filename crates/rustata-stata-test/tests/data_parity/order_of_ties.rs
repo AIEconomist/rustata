@@ -859,6 +859,27 @@ fn xtset_with_missing_times_leaves_the_stream_of_stata() {
     compare_streams("ties_after_xtset", "sort u", &cases);
 }
 
+/// `xtset` and `xtile` are no panel models, although their names begin like those of one: the sample
+/// of the last model does not make them sort.
+#[test]
+fn xtset_and_xtile_behind_a_panel_model_leave_the_stream_of_stata() {
+    let models = [
+        "xtprobit d x if c < 3, pa",
+        "xtlogit d x z if c < 3, pa",
+        "xtreg y x if c < 3, fe",
+        "xtreg y x if c < 3, re",
+        "xtlogit d x if c < 3, fe",
+        "regress y x if c < 3",
+    ];
+    let commands = models.iter().flat_map(|model| {
+        ["xtset id", "xtset id t", "xtile q = x, nquantiles(4)"]
+            .map(|command| format!("{{\n{model}\nset sortseed 88\n{command}\n}}"))
+    });
+    let commands: Vec<String> = commands.collect();
+    let commands: Vec<&str> = commands.iter().map(String::as_str).collect();
+    compare_streams("ties_xtset_behind_panel_models", "sort id t", &commands);
+}
+
 #[test]
 fn mata_sorts_leave_the_ties_and_the_stream_of_stata() {
     let script = format!(

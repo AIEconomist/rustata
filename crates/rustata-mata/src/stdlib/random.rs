@@ -39,11 +39,38 @@ fn like(a: f64, b: f64) -> bool {
     (a - b).abs() < b / 4_398_046_511_104.0
 }
 
+/// Whether `rbeta(a, b)` uses the second normal of a pair for the next number, see
+/// [`symmetric_beta`].
+fn uses_pairs(a: f64, b: f64) -> bool {
+    a > 1.0 && b > 1.0 && !like(a, 1.0) && !like(b, 1.0) && like(b, a)
+}
+
+/// Whether `rnbinomial(a, b)` counts up from zero. Otherwise it draws means first.
+fn counts_up(a: f64, b: f64) -> bool {
+    // Black-box: by the logarithm, for which 0.1^4 is not above the limit.
+    a * b.ln() > 1e-4_f64.ln() && a * (1.0 - b) / b < 100.0
+}
+
+/// Whether one call of [`fill`] for many numbers gives those of one call for each of them, and uses
+/// the same random numbers. `false` is right for every function, only slower.
+#[must_use]
+pub fn draws_one_by_one(name: &str, parameters: &[f64]) -> bool {
+    match (name, parameters) {
+        ("rbeta", &[a, b]) => !uses_pairs(a, b),
+        ("rnbinomial", &[a, b]) => like(a, 1.0) || counts_up(a, b),
+        ("rbinomial" | "rcauchy" | "rchi2" | "rexponential" | "rgamma" | "rgeometric", _) => true,
+        ("rhypergeometric" | "rigaussian" | "rlaplace" | "rlogistic" | "rpareto", _) => true,
+        ("rpoisson" | "rt" | "rweibull" | "rweibullph", _) => true,
+        _ => false,
+    }
+}
+
 /// Fills `row` with draws of the function `name`, NaN for missing. Parameters outside of the
 /// domain, or NaN, give missing and use no random numbers.
 ///
 /// Mata draws a matrix row by row, and two functions depend on it: `rnbinomial()` draws the means
-/// of the whole row first, and `rbeta(a, a)` uses the second normal of a pair within the row.
+/// of the whole row first, and `rbeta(a, a)` uses the second normal of a pair within the row, see
+/// [`draws_one_by_one`].
 pub fn fill<S: Source>(
     name: &str,
     parameters: &[f64],
@@ -136,10 +163,9 @@ pub fn fill<S: Source>(
             }
         }
         "rnbinomial" if (1e-4..=1e5).contains(&a) && (1e-4..=1.0 - 1e-4).contains(&b) => {
-            // Black-box: by the logarithm, for which 0.1^4 is not above the limit.
             if like(a, 1.0) {
                 return fill("rgeometric", &[b], row, s);
-            } else if a * b.ln() > 1e-4_f64.ln() && a * (1.0 - b) / b < 100.0 {
+            } else if counts_up(a, b) {
                 let none = b.powf(a);
                 for x in row.iter_mut() {
                     *x = upwards(s.uniform()?, none, |k| (1.0 - b) * (a + k - 1.0) / k);
@@ -217,7 +243,8 @@ fn gammas<S: Source>(a: f64, scale: f64, row: &mut [f64], s: &mut S) -> Result<(
 
 fn betas<S: Source>(a: f64, b: f64, row: &mut [f64], s: &mut S) -> Result<(), S::Error> {
     let [a_is_1, b_is_1] = [a, b].map(|x| like(x, 1.0));
-    if a > 1.0 && b > 1.0 && !(a_is_1 || b_is_1 || like(b, a)) {
+    let pairs = uses_pairs(a, b);
+    if a > 1.0 && b > 1.0 && !(a_is_1 || b_is_1 || pairs) {
         let (p, q) = (a - 1.0, b - 1.0);
         let sum = p + q;
         let mode = p / sum;
@@ -247,7 +274,7 @@ fn betas<S: Source>(a: f64, b: f64, row: &mut [f64], s: &mut S) -> Result<(), S:
             1.0 - s.uniform()?.powf(1.0 / b)
         } else if b_is_1 {
             s.uniform()?.powf(1.0 / a)
-        } else if a > 1.0 && b > 1.0 {
+        } else if pairs {
             symmetric_beta(a, &mut spare, s)?
         } else if a + b <= 1.0 {
             // Joehnk (1964).
@@ -769,4 +796,180 @@ fn hypergeometric<S: Source>(
         (true, false) => marked - found,
         (true, true) => drawn - (all - marked) + found,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::convert::Infallible;
+
+    /// SplitMix64, whose state is one number.
+    #[derive(Clone, Debug, PartialEq)]
+    struct Numbers(u64);
+
+    impl Source for Numbers {
+        type Error = Infallible;
+
+        fn uniform(&mut self) -> Result<f64, Infallible> {
+            self.0 = self.0.wrapping_add(0x9e37_79b9_7f4a_7c15);
+            let z = (self.0 ^ (self.0 >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+            let z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
+            Ok((((z ^ (z >> 31)) >> 12) as f64 + 0.5) / 4_503_599_627_370_496.0)
+        }
+
+        fn normal(&mut self) -> Result<f64, Infallible> {
+            let (u, v) = (self.uniform()?, self.uniform()?);
+            Ok((-2.0 * u.ln()).sqrt() * (TAU * v).cos())
+        }
+    }
+
+    /// 40 draws in calls for `at_once` numbers, bit by bit, and the state behind them.
+    fn forty(name: &str, parameters: &[f64], at_once: usize) -> (Vec<u64>, Numbers) {
+        let (mut x, mut s) = ([0.0; 40], Numbers(7));
+        for row in x.chunks_mut(at_once) {
+            let Ok(()) = fill(name, parameters, row, &mut s);
+        }
+        (x.iter().map(|x| x.to_bits()).collect(), s)
+    }
+
+    /// Each limit and numbers on both sides of it: next to it, within and beyond the width of
+    /// [`like`], and further away.
+    fn around(limits: &[f64]) -> Vec<f64> {
+        let steps = [0.0, 1e-13, 4e-13, 5e-10, 1e-6, 0.01];
+        let both = |&limit: &f64| {
+            let beside = steps.map(|step| [limit * (1.0 - step), limit * (1.0 + step)]);
+            let next = [limit.next_down(), limit.next_up()];
+            beside.into_iter().flatten().chain(next)
+        };
+        limits.iter().flat_map(both).collect()
+    }
+
+    /// Every function with parameters around the points where [`fill`] changes its way.
+    fn grid() -> Vec<(&'static str, Vec<f64>)> {
+        let mut grid = Vec::new();
+        for (name, limits) in [
+            ("rchi2", &[2e-4, 1.0, 2.0, 9.0, 2e8][..]),
+            ("rexponential", &[0.0, f64::MIN_POSITIVE, 1.0, 1e300]),
+            ("rgeometric", &[0.0, 1e-9, 0.5, 1.0]),
+            ("rpoisson", &[1e-6, 1.0, 2.0, 4.0, 8.0, 15.0, 125.0, 1e11]),
+            ("rt", &[1.0, 3.0, 9_007_199_254_740_992.0]),
+            ("rlogistic", &[0.0, f64::MIN_POSITIVE, 1.0]),
+        ] {
+            grid.extend(around(limits).into_iter().map(|a| (name, vec![a])));
+        }
+        for (name, a, b) in [
+            ("rbeta", &[0.05, 0.15, 0.5, 1.0, 2.0, 3.5, 1e5][..], &[][..]),
+            (
+                "rgamma",
+                &[1e-4, 0.5, 1.0, 2.0, 1e8],
+                &[f64::MIN_POSITIVE, 3.0],
+            ),
+            ("rcauchy", &[0.0, 1e300], &[1e-100, 1.0, 1e300]),
+            ("rlaplace", &[0.0, 1e300], &[1e-300, 1.0, 1e300]),
+            ("rlogistic", &[0.0, 5.0], &[0.0, f64::MIN_POSITIVE, 1.0]),
+            ("rpareto", &[0.0, 1.0, 3.0], &[0.0, 1.0]),
+            ("rigaussian", &[0.0, 1.0, 1e9], &[0.0, 1e-9, 1.0]),
+            ("rweibull", &[0.01, 1.0, 1e6], &[0.0, 1.0]),
+            ("rweibullph", &[0.01, 1.0, 1e6], &[0.0, 1e-300, 1.0]),
+        ] {
+            let b = around(if b.is_empty() { a } else { b });
+            let pairs = |a| b.iter().map(move |&b| (name, vec![a, b]));
+            grid.extend(around(a).into_iter().flat_map(pairs));
+        }
+        for n in [1.0, 2.5, 40.0, 1000.0, 2_147_483_620.0, 1e11, 1e11 + 1.0] {
+            let limits = [1e-8, 15.0 / n, 125.0 / n, 0.5, 1.0 - 1e-8];
+            grid.extend(
+                around(&limits)
+                    .into_iter()
+                    .map(|p| ("rbinomial", vec![n, p])),
+            );
+        }
+        for b in around(&[1e-4, 0.01, 0.1, 0.5, 0.95, 1.0 - 1e-4]) {
+            // Where the logarithm and where the mean reaches its limit.
+            let limits = [
+                1e-4,
+                1.0,
+                1e-4_f64.ln() / b.ln(),
+                100.0 * b / (1.0 - b),
+                1e5,
+            ];
+            let pairs = around(&limits).into_iter().map(|a| vec![a, b]);
+            grid.extend(pairs.map(|pair| ("rnbinomial", pair)));
+        }
+        for all in [2.0, 50.0, 1e6, 1e6 + 1.0] {
+            for marked in [0.0, 1.0, 0.3 * all, 0.5 * all, all - 1.0, all] {
+                for drawn in [0.0, 1.0, 20.0, 0.5 * all, 0.7 * all, all] {
+                    grid.push(("rhypergeometric", vec![all, marked, drawn]));
+                }
+            }
+        }
+        for name in ["rweibull", "rweibullph"] {
+            grid.push((name, vec![2.0, 3.0, 10.0]));
+        }
+        grid.push(("rlogistic", Vec::new()));
+        grid
+    }
+
+    #[test]
+    fn many_draws_at_once_are_those_of_single_calls() {
+        let mut kinds = std::collections::BTreeMap::new();
+        for (name, parameters) in grid() {
+            let (least, most) = super::parameters(name).expect("a function of `fill`");
+            assert!((least..=most).contains(&parameters.len()), "{name}");
+            let (at_once, single) = (forty(name, &parameters, 40), forty(name, &parameters, 1));
+            let answer = draws_one_by_one(name, &parameters);
+            if answer {
+                assert!(at_once == single, "{name}{parameters:?}");
+            } else if at_once.1 != Numbers(7) {
+                // The answer is not more careful than it has to be.
+                assert!(at_once != single, "{name}{parameters:?}");
+            }
+            let counts: &mut [usize; 2] = kinds.entry(name).or_default();
+            counts[usize::from(answer)] += usize::from(at_once.1 != Numbers(7));
+        }
+        // Each function draws in many cases, and the two that look beside them do so in some.
+        assert_eq!(kinds.len(), 17);
+        for (name, [no, yes]) in kinds {
+            assert!(yes >= 15, "{name}: {yes}");
+            assert_eq!(
+                no >= 15,
+                ["rbeta", "rnbinomial"].contains(&name),
+                "{name}: {no}"
+            );
+        }
+    }
+
+    #[test]
+    fn the_limits_of_draws_that_look_beside_them() {
+        // Within and beyond 2^-42, the width of `like`.
+        let (near, far) = (1.0 + 2e-13, 1.0 + 3e-13);
+        for (name, a, b, expected) in [
+            ("rbeta", 2.0, 2.0, false),
+            ("rbeta", 2.0, 2.0 * near, false),
+            ("rbeta", 2.0, 2.0 * far, true),
+            ("rbeta", far, far, false),
+            ("rbeta", near, near, true),
+            ("rbeta", 1.0, 1.0, true),
+            ("rbeta", 0.7, 0.7, true),
+            // The probability of zero at 1e-4.
+            ("rnbinomial", 4.0, 0.1, false),
+            ("rnbinomial", 4.0 * (1.0 - 1e-12), 0.1, true),
+            ("rnbinomial", 4.0, 0.1 * (1.0 + 1e-12), true),
+            // The mean at 100.
+            ("rnbinomial", 1.0101, 0.01, true),
+            ("rnbinomial", 1.0102, 0.01, false),
+            // A geometric distribution, whatever the mean.
+            ("rnbinomial", near, 0.001, true),
+            ("rnbinomial", far, 0.001, false),
+        ] {
+            assert_eq!(
+                draws_one_by_one(name, &[a, b]),
+                expected,
+                "{name}({a}, {b})"
+            );
+            let same = forty(name, &[a, b], 40) == forty(name, &[a, b], 1);
+            assert_eq!(same, expected, "{name}({a}, {b})");
+        }
+        assert!(!draws_one_by_one("a function that is not named", &[1.0]));
+    }
 }

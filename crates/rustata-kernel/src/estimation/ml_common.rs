@@ -1087,7 +1087,7 @@ pub(crate) fn sym_eigen(a: &[f64], n: usize) -> (Vec<f64>, Vec<f64>) {
                 0.0
             }
         });
-        if let Ok(eig) = fa.self_adjoint_eigen(faer::Side::Lower) {
+        if let Ok(eig) = rustata_mata::dense::symmetric_eigen(fa.as_ref()) {
             let s = eig.S().column_vector();
             let u = eig.U();
             let vals: Vec<f64> = (0..n).map(|k| s[k] * scale).collect();
