@@ -23399,6 +23399,14 @@ notes "`what' post"
 matrix P = e(b), E
 notes "`what' joined" P
 }
+foreach gone in x g {
+data
+quietly regress y i.g##c.x
+drop `gone'
+again build
+notes "without `gone'"
+}
+data
 * So has the table of a fit with a row like `alpha`.
 quietly generate count = rpoisson(exp(rnormal() + g))
 quietly nbreg count i.g x

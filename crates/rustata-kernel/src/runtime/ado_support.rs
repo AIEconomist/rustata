@@ -8056,7 +8056,7 @@ pub(crate) fn find_notes(
     let is_dropped = |name: &str| used.is_some() && session.dataset().variable(name).is_none();
     let is_no_variable = |f: &MsFactor| f.name == "_at" || is_dropped(&f.name);
     let notes = all.iter().filter(is_cell).map(|c| {
-        let note = if empty[c.place] || c.factors.iter().any(is_no_variable) {
+        let note = if empty[c.place] || c.levels().any(|(f, _)| is_no_variable(f)) {
             FactorNote::Empty
         } else if c.is_base {
             FactorNote::Base

@@ -9,7 +9,7 @@
     "sample": null,
     "dataset": {
       "dataset_label": null,
-      "n_obs": 127,
+      "n_obs": 129,
       "variables": [
         {
           "name": "call",
@@ -500,6 +500,14 @@
             {
               "kind": "str",
               "value": "h, at(x = (1 2)) joined col"
+            },
+            {
+              "kind": "str",
+              "value": "without x col"
+            },
+            {
+              "kind": "str",
+              "value": "without g col"
             },
             {
               "kind": "str",
@@ -1023,6 +1031,14 @@
             },
             {
               "kind": "str",
+              "value": "b - - - b - - -"
+            },
+            {
+              "kind": "str",
+              "value": "e - - - e - - -"
+            },
+            {
+              "kind": "str",
               "value": "e - - - - 125 125"
             },
             {
@@ -1057,7 +1073,7 @@
       "sort_keys": [],
       "unordered_tie_keys": null
     },
-    "stdout": "Number of observations (_N) was 0, now 60.\n(10 real changes made)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n(10 real changes made)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n(10 observations deleted)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n(20 observations deleted)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n(10 real changes made)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n(10 observations deleted)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n(20 observations deleted)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n(10 real changes made)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n(10 observations deleted)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n(20 observations deleted)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n(10 real changes made)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n(10 observations deleted)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n(20 observations deleted)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n(10 real changes made)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n(10 observations deleted)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n(20 observations deleted)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n(10 real changes made)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n(10 observations deleted)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n(20 observations deleted)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n(10 real changes made)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n(10 observations deleted)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n(20 observations deleted)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n(10 real changes made)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n(10 observations deleted)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n(20 observations deleted)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n(10 real changes made)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n(10 observations deleted)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n(20 observations deleted)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n(20 observations deleted)\n. data\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n. quietly generate count = rpoisson(exp(rnormal() + g))\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n",
+    "stdout": "Number of observations (_N) was 0, now 60.\n(10 real changes made)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n(10 real changes made)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n(10 observations deleted)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n(20 observations deleted)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n(10 real changes made)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n(10 observations deleted)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n(20 observations deleted)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n(10 real changes made)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n(10 observations deleted)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n(20 observations deleted)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n(10 real changes made)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n(10 observations deleted)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n(20 observations deleted)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n(10 real changes made)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n(10 observations deleted)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n(20 observations deleted)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n(10 real changes made)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n(10 observations deleted)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n(20 observations deleted)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n(10 real changes made)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n(10 observations deleted)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n(20 observations deleted)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n(10 real changes made)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n(10 observations deleted)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n(20 observations deleted)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n(10 real changes made)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n(10 observations deleted)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n(20 observations deleted)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n(20 observations deleted)\n. data\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n. quietly generate count = rpoisson(exp(rnormal() + g))\nNumber of observations (_N) was 0, now 60.\n(10 real changes made)\n",
     "output_files": {},
     "completed": true
   }
