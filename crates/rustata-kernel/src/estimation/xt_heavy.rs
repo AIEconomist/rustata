@@ -10800,6 +10800,7 @@ fn exec_xtivreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
             &mut macros,
             &[
                 ("cmd", "xtivreg"),
+                ("version", "1.1.4"),
                 ("cmdline", &format!("xtivreg {}", rest.trim())),
                 ("depvar", &dep_fd),
                 ("predict", "xtivreg_p"),
@@ -11462,6 +11463,7 @@ fn exec_xtivreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
         &mut macros,
         &[
             ("cmd", "xtivreg"),
+            ("version", "1.1.4"),
             ("cmdline", &format!("xtivreg {}", rest.trim())),
             ("depvar", &depvar),
             ("predict", "xtivreg_p"),

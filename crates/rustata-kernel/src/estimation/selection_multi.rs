@@ -232,6 +232,19 @@ struct ParsedSelectSpec {
     offset_var: Option<String>,
 }
 
+/// The outcome of `varlist` and its regressors. Black-box Stata 19.5: `y = x` is `y x` here.
+fn split_outcome(varlist: &str) -> (&str, &str) {
+    let (depvar, rest) = match varlist.find(|c: char| c == '=' || c.is_whitespace()) {
+        Some(end) => varlist.split_at(end),
+        None => (varlist, ""),
+    };
+    let rest = rest.trim_start();
+    match rest.strip_prefix('=') {
+        Some(list) if !list.starts_with('=') => (depvar, list.trim()),
+        _ => (depvar, rest.trim_end()),
+    }
+}
+
 fn parse_select_clause(
     session: &StataSession,
     raw: &str,
@@ -878,10 +891,7 @@ fn exec_heckman_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
     if varlist.is_empty() {
         return Err(SessionError::runtime(100, "varlist required"));
     }
-    let (dep_raw, rhs_raw) = match varlist.split_once(char::is_whitespace) {
-        Some((d, r)) => (d, r.trim()),
-        None => (varlist, ""),
-    };
+    let (dep_raw, rhs_raw) = split_outcome(varlist);
     let depvar = resolve_single_var(session, dep_raw);
     let rhs_exp_str = expand_plain_wildcards(session.dataset(), rhs_raw)?;
     let parsed_x = parse_factor_varlist(&rhs_exp_str)?;
@@ -1993,10 +2003,7 @@ fn exec_heckprobit_inner(session: &mut StataSession, rest: &str) -> Result<(), S
     if varlist.is_empty() {
         return Err(SessionError::runtime(100, "varlist required"));
     }
-    let (dep_raw, rhs_raw) = match varlist.split_once(char::is_whitespace) {
-        Some((d, r)) => (d, r.trim()),
-        None => (varlist, ""),
-    };
+    let (dep_raw, rhs_raw) = split_outcome(varlist);
     let depvar = resolve_single_var(session, dep_raw);
     let rhs_exp_str = expand_plain_wildcards(session.dataset(), rhs_raw)?;
     let parsed_x = parse_factor_varlist(&rhs_exp_str)?;
@@ -2708,10 +2715,7 @@ fn exec_etregress_inner(session: &mut StataSession, rest: &str) -> Result<(), Se
     if varlist.is_empty() {
         return Err(SessionError::runtime(100, "varlist required"));
     }
-    let (dep_raw, rhs_raw) = match varlist.split_once(char::is_whitespace) {
-        Some((d, r)) => (d, r.trim()),
-        None => (varlist, ""),
-    };
+    let (dep_raw, rhs_raw) = split_outcome(varlist);
     let depvar = resolve_single_var(session, dep_raw);
     let rhs_exp_str = expand_plain_wildcards(session.dataset(), rhs_raw)?;
     let parsed_x = parse_factor_varlist(&rhs_exp_str)?;

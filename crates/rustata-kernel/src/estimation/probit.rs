@@ -2248,6 +2248,16 @@ fn exec_binary_mle(
         } else if crate::estimation::result::is_level_option(&lower) {
             level = crate::estimation::result::parse_level_option(arg)?;
         } else if matches!(lower.as_str(), "nolo" | "nolog" | "lo" | "log") && arg.is_none() {
+        } else if arg.is_none()
+            && (abbrev(&lower, "difficult", 3)
+                || abbrev(&lower, "trace", 2)
+                || abbrev(&lower, "gradient", 4)
+                || abbrev(&lower, "hessian", 4)
+                || abbrev(&lower, "showtolerance", 7)
+                || lower == "showstep")
+        {
+            // The likelihood is concave, so `difficult` changes no step. The others only show steps.
+        } else if abbrev(&lower, "technique", 4) && arg.is_some_and(|a| a.trim() == "nr") {
         } else if link == BinaryLink::Logit && lower == "or" && arg.is_none() {
             display.eform = true;
         } else if is_logistic && abbrev(&lower, "coef", 4) && arg.is_none() {

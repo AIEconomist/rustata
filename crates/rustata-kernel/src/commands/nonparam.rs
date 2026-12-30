@@ -1141,7 +1141,7 @@ fn post_prtest_two(session: &mut StataSession, n1: f64, p1: f64, n2: f64, p2: f6
 pub fn exec_prtest(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     let (main, opts_raw) = split_options(rest);
     let mut byvar: Option<String> = None;
-    let mut level = 95.0;
+    let mut level = crate::runtime::ado_spine::confidence_level(session);
     for opt in parse_options(opts_raw)? {
         let l = opt.name.to_ascii_lowercase();
         match l.as_str() {
@@ -1309,7 +1309,7 @@ pub fn exec_prtest(session: &mut StataSession, rest: &str) -> Result<(), Session
 pub fn exec_prtesti(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     let (main, opts_raw) = split_options(rest);
     let mut is_count = false;
-    let mut level = 95.0;
+    let mut level = crate::runtime::ado_spine::confidence_level(session);
     for opt in parse_options(opts_raw)? {
         let l = opt.name.to_ascii_lowercase();
         match l.as_str() {
@@ -1677,7 +1677,7 @@ pub fn exec_ci(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
     };
 
     let (main_raw, opts_raw) = split_options(body_rest);
-    let mut level = 95.0;
+    let mut level = crate::runtime::ado_spine::confidence_level(session);
     let mut is_binom = mode == "proportions";
     let mut prop_method = "exact".to_string();
     let mut report_sd = false;
@@ -1969,7 +1969,7 @@ pub fn exec_ci(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
 /// Execute `ameans|gmeans|hmeans [varlist] [if] [in] [weight] [, add(#) only level(#)]`.
 pub fn exec_ameans(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     let (main_raw, opts_raw) = split_options(rest);
-    let mut level = 95.0;
+    let mut level = crate::runtime::ado_spine::confidence_level(session);
     let mut add_val = 0.0;
     let mut only = false;
     for opt in parse_options(opts_raw)? {

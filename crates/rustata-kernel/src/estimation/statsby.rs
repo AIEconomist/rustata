@@ -18,6 +18,7 @@ use crate::estimation::bootstrap::{
 };
 use crate::estimation::result::{is_level_option, parse_level_option};
 use crate::estimation::rolling::{f64_to_column, save_rolling_dataset, stat_var_label};
+use crate::estimation::simulate::all_scalars;
 use crate::runtime::{peel_prefixes, split_command_word};
 use crate::session::{SessionError, StataSession};
 use std::collections::BTreeMap;
@@ -680,6 +681,9 @@ pub fn exec_statsby(
         prefixed || any_cut && (stored || looks_at_other_periods(&command[start..]));
 
     let run_result: Result<StataDataset, SessionError> = (|| {
+        if parsed_items.is_empty() {
+            session.r_returns_mut().clear();
+        }
         let gen_before = session.estimation_generation();
         let e_before = session.e_returns().clone();
         // Stata finds out on all of the data whether the command takes an `if`: with `in 1/N`,
@@ -783,16 +787,14 @@ pub fn exec_statsby(
             session.estimation_generation() != gen_before || *session.e_returns() != e_before;
         let eclass = posted && session.e_returns().get_matrix("b").is_some();
         let items = if parsed_items.is_empty() {
-            if !eclass {
-                return Err(SessionError::runtime(
-                    198,
-                    "expression list required for commands that do not post e(b)",
-                ));
+            if eclass {
+                vec![ExpItem::Blanket {
+                    se: false,
+                    eq: None,
+                }]
+            } else {
+                all_scalars(session, split_command_word(&command[start..]).0)?
             }
-            vec![ExpItem::Blanket {
-                se: false,
-                eq: None,
-            }]
         } else {
             parsed_items
         };

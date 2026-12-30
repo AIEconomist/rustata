@@ -807,7 +807,7 @@ fn exec_insheet(session: &mut StataSession, rest: &str) -> Result<(), SessionErr
     let options = parse_options(opts_raw)?;
     let clear = options
         .iter()
-        .any(|opt| opt.name == "clear" && opt.arg.is_none());
+        .any(|opt| opt.raw_name == "clear" && opt.arg.is_none());
     if clear {
         session.set_dataset(StataDataset::new());
     }
@@ -816,14 +816,18 @@ fn exec_insheet(session: &mut StataSession, rest: &str) -> Result<(), SessionErr
     let mut double = false;
     let mut delimiter: Option<u8> = None;
     for opt in options {
-        match (opt.name.as_str(), opt.arg.as_deref()) {
+        match (opt.raw_name.as_str(), opt.arg.as_deref()) {
             ("clear", None) => {}
-            ("case", None) => keep_case = true,
-            ("names", None) => names_opt = Some(true),
-            ("nonames", None) => names_opt = Some(false),
-            ("double", None) => double = true,
-            ("tab", None) => delimiter = Some(b'\t'),
-            ("comma", None) => delimiter = Some(b','),
+            (n, None) if opt_is(n, "comma", 1) && delimiter != Some(b'\t') => {
+                delimiter = Some(b',');
+            }
+            (n, None) if opt_is(n, "case", 2) => keep_case = true,
+            (n, None) if opt_is(n, "names", 1) => names_opt = Some(true),
+            (n, None) if opt_is(n, "nonames", 3) => names_opt = Some(false),
+            (n, None) if opt_is(n, "double", 1) => double = true,
+            (n, None) if opt_is(n, "tab", 1) && delimiter != Some(b',') => {
+                delimiter = Some(b'\t');
+            }
             (n, Some(arg)) if opt_is(n, "delimiter", 5) => {
                 let text = unquote_stata_string(arg)?;
                 let [byte] = text.as_bytes() else {

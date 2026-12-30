@@ -931,7 +931,7 @@ fn build_block(
                     format!("{name}: malformed intreg estimates"),
                 ));
             }
-            let kx = k - 1;
+            let kx = est.stripes.iter().filter(|(eq, _)| eq == "model").count();
             let aw_model = if wtype == SuestWeightKind::Analytic {
                 Some(compute_model_aw_norm(session, &sample, &wexp_raw)?)
             } else {
@@ -1299,7 +1299,12 @@ fn score_row_with_b(
                 return Ok(None);
             }
             let mu: f64 = (0..*kx).map(|j| x_all[j] * b_vec[j]).sum::<f64>() + off;
-            let ln_s = b_vec[*kx];
+            // Without `het()` the log of sigma is one parameter.
+            let own_z = match est.macros.contains_key("het") {
+                true => &x_all[*kx..],
+                false => &[1.0][..],
+            };
+            let ln_s: f64 = own_z.iter().zip(&b_vec[*kx..]).map(|(z, b)| z * b).sum();
             let aw_sqrt = aw_model.as_ref().map_or(1.0, |v| v[row].sqrt());
             let s = ln_s.exp() / aw_sqrt;
             let inv_s = 1.0 / s;
@@ -1333,12 +1338,8 @@ fn score_row_with_b(
                 (None, None) => unreachable!(),
             };
             let (d_mu, d_ls) = (d_mu / aw_sqrt, d_ls / aw_sqrt);
-            let mut v = Vec::with_capacity(*kx + 1);
-            for &xj in &x_all[..*kx] {
-                v.push(d_mu * xj);
-            }
-            v.push(d_ls);
-            v
+            let of_mean = x_all[..*kx].iter().map(|x| d_mu * x);
+            of_mean.chain(own_z.iter().map(|z| d_ls * z)).collect()
         }
         ScoreMeta::Tobit { kx, ll, ul } => {
             let Some(y) = numeric_at(session, &est.depvar, row) else {

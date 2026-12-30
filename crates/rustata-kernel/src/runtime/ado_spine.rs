@@ -1882,7 +1882,10 @@ fn exec_estimates(session: &mut StataSession, rest: &str) -> Result<(), SessionE
     with_changed_flag_kept(session, |session| exec_estimates_subcommand(session, rest))
 }
 
-fn exec_estimates_subcommand(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
+pub(crate) fn exec_estimates_subcommand(
+    session: &mut StataSession,
+    rest: &str,
+) -> Result<(), SessionError> {
     let (main, opts) = split_options(rest);
     let (sub, args) = first_word(main);
     match sub {
@@ -1898,12 +1901,12 @@ fn exec_estimates_subcommand(session: &mut StataSession, rest: &str) -> Result<(
             let mut varname: Option<String> = None;
             for opt in parse_options(opts)? {
                 match opt.name.to_ascii_lowercase().as_str() {
-                    "copy" => copy = true,
-                    "restore" => restore = true,
-                    "nullok" => nullok = true,
+                    o if abbrev(o, "copy", 1) && opt.arg.is_none() => copy = true,
+                    o if abbrev(o, "restore", 1) && opt.arg.is_none() => restore = true,
+                    o if abbrev(o, "nullok", 1) && opt.arg.is_none() => nullok = true,
                     "estsystem" if opt.arg.is_none() => {}
                     "estimates" if opt.arg.is_none() => as_estimates = true,
-                    "varname" => {
+                    o if abbrev(o, "varname", 3) => {
                         let v = opt.arg.as_deref().unwrap_or("").trim().to_string();
                         if !is_valid_stata_name(&v) {
                             return Err(opt_err("varname() invalid"));

@@ -131,6 +131,14 @@ pub fn exec_estimates(session: &mut StataSession, rest: &str) -> Result<(), Sess
             )));
         }
         exec_estimates_dir(session, &tail_tokens)
+    } else if matches!(sub_raw, "hold" | "unhold") {
+        // Before Stata 8 `estimates` was the command that is `_estimates` now.
+        if session.version_num() < 8.0 {
+            crate::runtime::ado_spine::exec_estimates_subcommand(session, rest.trim())
+        } else {
+            let text = format!("{sub_raw}: invalid subcommand");
+            Err(SessionError::syntax(text))
+        }
     } else if !sub_lower.is_empty() && "replay".starts_with(&sub_lower) {
         exec_estimates_replay(session, &tail_tokens, opts_raw)
     } else {

@@ -29,7 +29,6 @@ use crate::stata_parser::{PrefixKind, SourceContext, parse_command_shape};
 
 use self::control_flow::StoredProgram;
 use self::expr::eval_scalar_expr;
-use self::macros::unquote_stata_literal;
 use self::source::{SourceCursor, SourceItem, is_valid_stata_name};
 
 const MAX_PROGRAM_DEPTH: usize = 64;
@@ -4405,15 +4404,14 @@ fn expression_text(session: &StataSession, value: &StataScalar) -> String {
 /// The value of `local name text` / `global name text`. Black-box Stata 19.5: text that starts
 /// AND ends with a simple `"` loses that outer pair even when it contains inner quotes
 /// (`"a" "b"` -> `a" "b`, `" "p q" "r" "` -> ` "p q" "r" `, `""a""` -> `"a"`); text that starts
-/// with `"` but ends otherwise (`"a"b`) is r(198); compound quotes keep their own rule.
+/// with `"` but ends otherwise (`"a"b`) is r(198). The same goes for compound quotes, whether or
+/// not those inside have a partner.
 fn macro_literal_value(tail: &str) -> Result<String, SessionError> {
-    if tail.starts_with("`\"") {
-        // An expansion that left the compound quote open (`` `"  `:word 1 of "a""' ``) is
-        // r(198) here, though `display` tolerates it.
-        if open_compound_quotes(tail) > 0 {
-            return Err(SessionError::syntax("invalid syntax"));
-        }
-        return Ok(unquote_stata_literal(tail).to_string());
+    if let Some(after) = tail.strip_prefix("`\"") {
+        return match after.strip_suffix("\"'") {
+            Some(inner) => Ok(inner.to_string()),
+            None => Err(SessionError::syntax("invalid syntax")),
+        };
     }
     if let Some(after) = tail.strip_prefix('"') {
         return match after.strip_suffix('"') {

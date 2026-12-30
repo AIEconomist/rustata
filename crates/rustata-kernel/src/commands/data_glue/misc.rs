@@ -1811,6 +1811,7 @@ fn exec_table_v17(
     };
 
     let mut stat_specs: Vec<(String, Vec<String>, Vec<Vec<String>>)> = Vec::new();
+    let mut showcounts = false;
     let mut nformat: Option<String> = None;
     let mut opt_stat_nformats: Vec<(String, String)> = Vec::new();
     let mut opt_default_sformat: Option<String> = None;
@@ -2005,6 +2006,8 @@ fn exec_table_v17(
             "append" | "replace" | "style" | "title" | "note" | "zerocounts"
         ) {
             // Accepted Stata 17+ table options.
+        } else if l == "showcounts" && opt.arg.is_none() {
+            showcounts = true;
         } else if l == "command" {
             return Err(SessionError::not_implemented("table, command()"));
         } else {
@@ -2012,6 +2015,18 @@ fn exec_table_v17(
         }
     }
     let (body, weight_spec) = crate::estimation::sample::extract_weight_clause(main)?;
+    if showcounts {
+        // Black-box Stata 19.5: the same as `statistic(count ...)` of all variables, at the end.
+        let mut counted: Vec<String> = Vec::new();
+        for name in stat_specs.iter().flat_map(|(_, vars, _)| vars) {
+            if !counted.contains(name) {
+                counted.push(name.clone());
+            }
+        }
+        if !counted.is_empty() {
+            stat_specs.push(("count".to_string(), counted, Vec::new()));
+        }
+    }
     if stat_specs.is_empty() {
         if weight_spec.is_some() {
             stat_specs.push(("sumw".to_string(), Vec::new(), Vec::new()));
@@ -6381,7 +6396,11 @@ fn build_etable_model_col(
                         }
                     }
                 }
-            } else if cmd == "intreg" && raw_eq == "lnsigma" && raw_name == "_cons" {
+            } else if cmd == "intreg"
+                && raw_eq == "lnsigma"
+                && raw_name == "_cons"
+                && eret.get_macro("het").is_none()
+            {
                 idx_lnsigma = Some(j);
             } else if is_xtreg_mle && raw_eq == "sigma_u" {
                 idx_sigma_u = Some(j);

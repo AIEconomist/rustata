@@ -5498,11 +5498,7 @@ fn eval_function(
     match lower.as_str() {
         // 1 & 2. missing() / mi()
         "missing" | "mi" => {
-            if vals.is_empty() {
-                return Err(SessionError::syntax(format!(
-                    "{lower}() requires at least 1 argument"
-                )));
-            }
+            // Black-box Stata 19.5: 0 without arguments.
             let any_missing = vals.iter().any(StataValue::is_missing);
             Ok(StataValue::Numeric(StataNum::Finite(if any_missing {
                 1.0

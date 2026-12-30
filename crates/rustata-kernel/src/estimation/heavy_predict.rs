@@ -953,6 +953,12 @@ fn predict_censored_trunc(
             Stat::Pr(a_arg, b_arg) | Stat::E(a_arg, b_arg) | Stat::Ystar(a_arg, b_arg) => {
                 let xb = eval_equation_xb(&est.design, &est.b, &eq, session, row)?;
                 let off = eval_offset_macro(est, offset, session, row, nooffset)?;
+                // `intreg, het()`: every observation has its own.
+                let own_sigma = if est.macros.contains_key("het") {
+                    eval_equation_xb(&est.design, &est.b, "lnsigma", session, row)?.map(f64::exp)
+                } else {
+                    Some(sigma)
+                };
                 let a = eval_bound_arg(a_arg, session, row)?;
                 let b = eval_bound_arg(b_arg, session, row)?;
                 if a.zip(b).is_some_and(|(a, b)| a > b) {
@@ -964,7 +970,9 @@ fn predict_censored_trunc(
                     Stat::E(..) => normal_cond_e,
                     _ => normal_ystar,
                 };
-                xb.zip(off).map(|(x, o)| of_index(x + o, sigma, a, b))
+                xb.zip(off)
+                    .zip(own_sigma)
+                    .map(|((x, o), sigma)| of_index(x + o, sigma, a, b))
             }
         };
         vals.push(v);
@@ -2289,6 +2297,11 @@ fn predict_mixed(
     let (main_raw, opts_raw) = split_options(rest);
     let mut stat: Option<Stat> = None;
     let mut reses_opt: Option<String> = None;
+    let mut only_level: Option<String> = None;
+    let is_level = |word: &str| match est.cmd.as_str() {
+        "xtmixed" => abbrev(word, "level", 1),
+        _ => abbrev(word, "relevel", 5),
+    };
     let mut set_s = |s: Stat| -> Result<(), SessionError> {
         if stat.is_some() {
             return Err(SessionError::runtime(
@@ -2319,6 +2332,8 @@ fn predict_mixed(
             } else {
                 set_s(Stat::Reses)?;
             }
+        } else if let (true, None, Some(level)) = (is_level(&lower), &only_level, &arg) {
+            only_level = Some(level.trim().to_string());
         } else {
             return Err(SessionError::option_not_allowed(&name));
         }
@@ -2330,12 +2345,12 @@ fn predict_mixed(
         ));
     }
     let stat = stat.unwrap_or(Stat::Xb);
-    let re_entries: Vec<&AbsorbedFeEstimate> = est
+    let mut re_entries: Vec<&AbsorbedFeEstimate> = est
         .absorbed_fe
         .iter()
         .filter(|e| e.saved_var.as_deref().is_some_and(|s| s.starts_with("re:")))
         .collect();
-    let se_entries: Vec<&AbsorbedFeEstimate> = est
+    let mut se_entries: Vec<&AbsorbedFeEstimate> = est
         .absorbed_fe
         .iter()
         .filter(|e| {
@@ -2344,6 +2359,39 @@ fn predict_mixed(
                 .is_some_and(|s| s.starts_with("reses:"))
         })
         .collect();
+    let mut level_label = String::new();
+    if let Some(level) = only_level.filter(|level| !level.is_empty()) {
+        // Black-box Stata 19.5: random effects of this level alone, but fitted values and
+        // residuals with those of the levels above it, too.
+        let level = match level.as_str() {
+            "_all" => level,
+            name => match resolve_varlist(session.dataset(), name, false)?.as_slice() {
+                [one] => one.clone(),
+                _ => return Err(SessionError::syntax(format!("{name} is not a level"))),
+            },
+        };
+        let is_at = |e: &&AbsorbedFeEstimate| {
+            let tag = e.saved_var.as_deref().unwrap_or("");
+            tag.split(':').nth(3) == Some(level.as_str())
+        };
+        let Some(last) = re_entries.iter().rposition(is_at) else {
+            let text = format!("{level} is not a level of the model");
+            return Err(SessionError::syntax(text));
+        };
+        match stat {
+            Stat::Reffects | Stat::Reses => {
+                re_entries.retain(is_at);
+                se_entries.retain(is_at);
+            }
+            Stat::Fitted | Stat::Residuals | Stat::Rstandard => re_entries.truncate(last + 1),
+            Stat::Xb | Stat::Stdp => {
+                let text =
+                    "a level is allowed only with random effects, fitted values and residuals";
+                return Err(SessionError::syntax(text));
+            }
+        }
+        level_label = format!(", level({level})");
+    }
 
     let (head, mask) = predict_head_and_mask(session, main_raw)?;
     let n_obs = session.dataset().n_obs();
@@ -2364,7 +2412,11 @@ fn predict_mixed(
             parse_predict_targets(session, &head, list.len(), session.default_numeric_type())?;
         if targets.vars.len() != list.len() {
             return Err(SessionError::runtime(
-                102,
+                if targets.vars.len() > list.len() {
+                    103
+                } else {
+                    102
+                },
                 format!("expected {} new variable(s)", list.len()),
             ));
         }
@@ -2397,7 +2449,11 @@ fn predict_mixed(
             )?;
             if se_targets.vars.len() != se_entries.len() {
                 return Err(SessionError::runtime(
-                    102,
+                    if se_targets.vars.len() > se_entries.len() {
+                        103
+                    } else {
+                        102
+                    },
                     format!("expected {} new variable(s) in reses()", se_entries.len()),
                 ));
             }
@@ -2561,7 +2617,8 @@ fn predict_mixed(
         Stat::Rstandard => "Standardized residuals",
         Stat::Reffects | Stat::Reses => unreachable!(),
     };
-    add_prediction_variable(session, newvar, *storage, &vals, label)?;
+    let label = format!("{label}{level_label}");
+    add_prediction_variable(session, newvar, *storage, &vals, &label)?;
     if label.is_empty() {
         session.dataset_mut().set_variable_label(newvar, None)?;
     }

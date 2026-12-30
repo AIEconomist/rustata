@@ -5,7 +5,7 @@
 //! (every math function) evaluates the combination. The gradient is taken numerically with
 //! Richardson-extrapolated central differences; `V = G e(V) G'`.
 //!
-//! Black-box Stata 19.5 posting: `r(b)`, `r(V)`, `r(table)` (always z statistics), `r(N)` and
+//! Black-box Stata 19.5 posting: `r(b)`, `r(V)`, `r(table)` (z statistics unless `df()` is given), `r(N)` and
 //! `r(level)`; unnamed expressions are `_nl_1`, `_nl_2`, ...; `post` replaces `e()` with
 //! `e(cmd) = "nlcom"` (`e(b)`, `e(V)`, `e(N)`, `e(rank)`, `e(depvar)`, `e(predict)`).
 
@@ -14,8 +14,7 @@ use std::collections::BTreeMap;
 use crate::commands::{parse_options, split_options};
 use crate::estimation::factor::FittedDesignSpec;
 use crate::estimation::result::{
-    DEFAULT_CONFIDENCE_LEVEL, DisplayOptions, EstimationResult, PredictionLink, is_level_option,
-    parse_level_option,
+    DisplayOptions, EstimationResult, PredictionLink, is_level_option, parse_level_option,
 };
 use crate::session::{MatrixCell, SessionError, StataMatrix, StataScalar, StataSession};
 
@@ -314,20 +313,37 @@ fn expand_logit_functions(text: &str) -> String {
 /// Execute `nlcom (name: exp) ... [, post level(#) iterate(#) noheader]`.
 pub fn exec_nlcom(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     let (main, opts_text) = split_options(rest);
-    let mut level = DEFAULT_CONFIDENCE_LEVEL;
+    let mut level = crate::runtime::ado_spine::confidence_level(session);
     let mut post = false;
+    let mut df = None;
     let mut display = DisplayOptions::default();
     for opt in parse_options(opts_text)? {
         let lower = opt.name.to_ascii_lowercase();
         if is_level_option(&lower) {
-            level = parse_level_option(opt.arg.as_deref())?;
+            // `level()` is the default.
+            if opt.arg.as_deref().is_none_or(|arg| !arg.trim().is_empty()) {
+                level = parse_level_option(opt.arg.as_deref())?;
+            }
             continue;
         }
         match lower.as_str() {
             "post" => post = true,
             "noheader" => display.noheader = true,
             "iterate" | "iter" | "itera" | "iterat" => {}
-            "df" => return Err(SessionError::not_implemented("nlcom, df()")),
+            // Black-box Stata 19.5: `df()` and `df(.)` keep the normal distribution.
+            "df" => {
+                let arg = opt.arg.as_deref().map(str::trim);
+                let arg = arg.ok_or_else(|| SessionError::option_not_allowed("df"))?;
+                if !matches!(arg, "" | ".") {
+                    let number = arg.parse::<f64>().ok().filter(|v| v.is_finite());
+                    let number =
+                        number.ok_or_else(|| SessionError::runtime(121, "invalid numlist"))?;
+                    if number <= 0.0 {
+                        return Err(SessionError::runtime(125, "df() must be positive"));
+                    }
+                    df = Some(number);
+                }
+            }
             other => {
                 return Err(SessionError::option_not_allowed(other));
             }
@@ -434,6 +450,9 @@ pub fn exec_nlcom(session: &mut StataSession, rest: &str) -> Result<(), SessionE
         "rank".to_string(),
         StataScalar::from_f64((0..m).filter(|&j| vout[j * m + j] > 0.0).count() as f64),
     );
+    if let Some(df) = df {
+        scalars.insert("df_r".to_string(), StataScalar::from_f64(df));
+    }
     let mut macros = BTreeMap::new();
     macros.insert("cmd".to_string(), "nlcom".to_string());
     macros.insert("predict".to_string(), "_no_predict".to_string());
@@ -468,7 +487,7 @@ pub fn exec_nlcom(session: &mut StataSession, rest: &str) -> Result<(), SessionE
         absorbed_fe: Vec::new(),
         absorbed_constant_shift: 0.0,
         prediction_link: PredictionLink::Linear,
-        use_t_dist: false,
+        use_t_dist: df.is_some(),
         areg_sample_signature: None,
         ml_model: None,
         anova_state: None,
@@ -502,6 +521,9 @@ pub fn exec_nlcom(session: &mut StataSession, rest: &str) -> Result<(), SessionE
     r.clear();
     r.set_scalar("level", StataScalar::from_f64(level));
     r.set_scalar("N", StataScalar::from_f64(n_obs));
+    if let Some(df) = df {
+        r.set_scalar("df_r", StataScalar::from_f64(df));
+    }
     r.set_matrix("table", table);
     r.set_matrix(
         "b",

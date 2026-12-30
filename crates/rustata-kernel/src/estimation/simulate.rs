@@ -290,6 +290,25 @@ fn all_results(session: &StataSession, name: &str) -> Result<Vec<ExpItem>, Sessi
             eq: None,
         }]);
     }
+    all_scalars(session, name)
+}
+
+/// The order of the `r()` scalars of commands whose own order here differs from Stata's. The first
+/// list with all names counts (black-box Stata 19.5).
+const SCALAR_ORDERS: [&str; 6] = [
+    "N sum_w sum mean min max",
+    "N sum_w mean Var sd min max sum",
+    "N mean se lb ub level",
+    "N sum_w mean Var sd skewness kurtosis sum min max p1 p5 p10 p25 p50 p75 p90 p95 p99",
+    "mean N proportion se lb ub level",
+    "ub_h lb_h Var_h mean_h ub_g lb_g Var_g mean_g N_pos ub lb Var mean N level",
+];
+
+/// All `r()` scalars that the command `name` left, in the order of Stata's `return list`.
+pub(super) fn all_scalars(
+    session: &StataSession,
+    name: &str,
+) -> Result<Vec<ExpItem>, SessionError> {
     let mut names = session.r_returns().scalar_names_in_posting_order();
     if names.is_empty() {
         return Err(fail(100, "expression list required"));
@@ -297,6 +316,16 @@ fn all_results(session: &StataSession, name: &str) -> Result<Vec<ExpItem>, Sessi
     // A program lists the last one first.
     if session.program(name).is_some() {
         names.reverse();
+    } else {
+        let places = SCALAR_ORDERS.iter().find_map(|order| {
+            let place = |name: &&str| order.split(' ').position(|other| other == *name);
+            names.iter().map(place).collect::<Option<Vec<_>>>()
+        });
+        if let Some(places) = places {
+            let mut placed: Vec<_> = places.into_iter().zip(names).collect();
+            placed.sort_unstable();
+            names = placed.into_iter().map(|(_, name)| name).collect();
+        }
     }
     let item = |name: &str| ExpItem::Expr {
         eq: None,

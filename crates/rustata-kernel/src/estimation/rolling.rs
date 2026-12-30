@@ -15,6 +15,8 @@ use crate::estimation::bootstrap::{
     ExpItem, SavingSpec, Stat, StatSource, evaluate_stats, find_top_level, parse_exp_list,
     parse_saving, resolve_stats_with_prefix,
 };
+use crate::estimation::simulate::all_scalars;
+use crate::runtime::{peel_prefixes, split_command_word};
 use crate::session::{SessionError, StataScalar, StataSession};
 
 /// Safety cap on total generated rolling windows so pathological `start()`/`end()` inputs fail
@@ -654,6 +656,9 @@ pub fn exec_rolling(
         //    command and resolve `exp_list` (`_b`/`_se`, unnamed `_stat_<pos>`, or default `_b`).
         let prev_output = session.output_enabled();
         session.set_dataset(work.clone());
+        if parsed_items.is_empty() {
+            session.r_returns_mut().clear();
+        }
         let gen_before = session.estimation_generation();
         let e_before = session.e_returns().clone();
         session.set_output_enabled(opts.noisily && prev_output);
@@ -678,16 +683,14 @@ pub fn exec_rolling(
             session.estimation_generation() != gen_before || *session.e_returns() != e_before;
         let eclass = posted && session.e_returns().get_matrix("b").is_some();
         let items = if parsed_items.is_empty() {
-            if !eclass {
-                return Err(SessionError::runtime(
-                    198,
-                    "expression list required for commands that do not post e(b)",
-                ));
+            if eclass {
+                vec![ExpItem::Blanket {
+                    se: false,
+                    eq: None,
+                }]
+            } else {
+                all_scalars(session, split_command_word(peel_prefixes(&command).1).0)?
             }
-            vec![ExpItem::Blanket {
-                se: false,
-                eq: None,
-            }]
         } else {
             parsed_items
         };
