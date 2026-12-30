@@ -38,6 +38,10 @@ describe("the path on a computer that stopped a script in the browser", () => {
       "could not create directory /workspace/C:/out: parent directory /workspace/C: not found",
       "C:/out",
     ],
+    [
+      "could not write /workspace/C:/out/tab.tex: directory /workspace/C:/out not found",
+      "C:/out/tab.tex",
+    ],
   ])("%s", (message, path) => {
     expect(pathIn(message)).toBe(path);
   });
@@ -46,6 +50,9 @@ describe("the path on a computer that stopped a script in the browser", () => {
     "file /workspace/x.dta not found",
     "file /workspace/data/x.dta not found",
     "file x.dta not found",
+    "file /tmp/St0_abcd.000001.dta not found",
+    "file /ado/plus/x.ado not found",
+    "could not write /workspace/tab.tex: no space left",
     'file "auto.dta" not found',
     "unable to change to /workspace/paper",
     "workspace root violation: cannot use directory /workspace/..: it resolves outside the workspace root",

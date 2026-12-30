@@ -50,11 +50,11 @@ pub fn display(root: &Path, path: &Path) -> String {
 #[must_use]
 pub fn plain(path: &Path) -> PathBuf {
     let path = std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf());
-    if cfg!(windows)
-        && let Some(short) = path.to_str().and_then(without_verbatim_prefix)
-    {
-        return PathBuf::from(short);
-    }
+    let short = path
+        .to_str()
+        .filter(|_| cfg!(windows))
+        .and_then(without_verbatim_prefix);
+    let path = short.map_or(path, PathBuf::from);
     path.components().collect()
 }
 
