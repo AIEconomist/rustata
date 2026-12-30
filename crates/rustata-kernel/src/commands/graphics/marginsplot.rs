@@ -271,10 +271,14 @@ fn read_margins(
                         seen.len() as f64
                     }
                 };
+                // Black-box Stata 19.5: `r3vs1.g` is drawn at 3, and effects at 1, 2 and so on.
+                let level = lhs.trim_start_matches(|c: char| c.is_ascii_alphabetic());
+                let level = level.split(|c: char| !c.is_ascii_digit()).next();
+                let level = level.filter(|_| !lhs.starts_with(|c: char| c.is_ascii_digit()));
                 dims.insert(
                     var.to_string(),
                     DimValue {
-                        value: idx,
+                        value: level.and_then(|level| level.parse().ok()).unwrap_or(idx),
                         label: format!("{lhs}.{var}"),
                     },
                 );
@@ -828,28 +832,29 @@ pub fn exec_marginsplot(session: &mut StataSession, rest: &str) -> Result<(), Se
         (dim_title, Some(value_title))
     };
     let shown: Vec<usize> = line_layers.iter().map(|i| i + 1).collect();
-    let quiet = gopts.legend.order.is_none() && shown.len() < 2;
+    let quiet = shown.len() < 2;
     finish_layers(
         session, &mut spec, &mut gopts, defaults, shown, quiet, false,
     )?;
-    apply_graph_options(&mut spec, &gopts, default_x, default_y);
-    if gopts.title.is_none() {
-        spec.title = Some(default_title);
-    }
-
     // Factor and derivative x dimensions get one labelled tick per value.
+    let axis = u8::from(horizontal);
+    gopts.axis_vars.insert(axis, x_name.clone());
+    if by_name.is_some() {
+        gopts
+            .labels
+            .values_mut()
+            .for_each(|labels| labels.is_hidden = false);
+    }
+    let own = &mut gopts.labels.entry(axis).or_default().own;
     if x_name.is_none() {
         // Black-box Stata 19.5: the one tick of a margin that has no factor.
         let all = derivs.is_empty() && store.get_macro("margins").is_none_or(str::is_empty);
         let label = if all { "Overall" } else { "" }.to_string();
-        let ticks = if horizontal {
-            &mut spec.y_ticks
-        } else {
-            &mut spec.x_ticks
-        };
-        *ticks = vec![AxisTick { value: 1.0, label }];
+        own.push(AxisTick { value: 1.0, label });
     } else if let Some(n) = &x_name {
+        // Black-box Stata 19.5: a date axis has labels at the dates of the margins only.
         let is_factor = n == "_deriv"
+            || axis_format(session, Some(n)).is_some()
             || margins
                 .iter()
                 .all(|m| m.dims.get(n).is_none_or(|d| !d.label.contains('=')))
@@ -862,12 +867,10 @@ pub fn exec_marginsplot(session: &mut StataSession, rest: &str) -> Result<(), Se
             if let Some(d) = m.dims.get(n) {
                 let v = x_of(m, i);
                 if !ticks.iter().any(|t| t.value == v) {
-                    let label = if n == "_deriv" {
+                    let label = if n == "_deriv" || !d.label.contains('=') {
                         d.label.clone()
                     } else {
-                        d.label
-                            .split_once('=')
-                            .map_or(d.label.clone(), |(_, v)| v.to_string())
+                        atom_text(session, n, &KeyAtom::Num(StataNum::Finite(v))).0
                     };
                     ticks.push(AxisTick { value: v, label });
                 }
@@ -875,13 +878,14 @@ pub fn exec_marginsplot(session: &mut StataSession, rest: &str) -> Result<(), Se
         }
         ticks.sort_by(|a, b| a.value.total_cmp(&b.value));
         if is_factor && ticks.len() <= 25 {
-            if horizontal {
-                spec.y_ticks = ticks;
-            } else {
-                spec.x_ticks = ticks;
-            }
+            *own = ticks;
         }
     }
+    apply_graph_options(session, &mut spec, &gopts, default_x, default_y)?;
+    if gopts.title.is_none() {
+        spec.title = Some(default_title);
+    }
+
     if horizontal {
         spec.metadata.insert(KERNEL_DRAWN.into(), json!(true));
     }
@@ -905,7 +909,7 @@ fn deriv_index(derivs: &mut Vec<String>, name: &str) -> f64 {
         derivs.push(name.to_string());
         derivs.len() - 1
     });
-    i as f64
+    (i + 1) as f64
 }
 
 /// Two dimension keys are equal (missing dimensions compare equal).

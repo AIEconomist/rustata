@@ -273,7 +273,13 @@ fn finish_graph(
         quiet_legend,
         true,
     )?;
-    apply_graph_options(&mut spec, &gopts, Some(defaults.0), Some(defaults.1));
+    apply_graph_options(
+        session,
+        &mut spec,
+        &gopts,
+        Some(defaults.0),
+        Some(defaults.1),
+    )?;
     if gopts.title.is_none() {
         spec.title = Some(default_title.to_string());
     }
@@ -353,6 +359,7 @@ pub fn exec_lowess(session: &mut StataSession, rest: &str) -> Result<(), Session
     let sorted: Vec<(f64, f64)> = sample.iter().map(|&(_, x, y)| (x, y)).collect();
     let smoothed = smooth::lowess(&sorted, opts);
     if !nograph {
+        (gopts.axis_vars).extend([(0, Some(x.clone())), (1, Some(y.clone()))]);
         gopts.draw_added(session, 2)?;
     }
     if let Some(name) = generate.first() {
@@ -568,6 +575,10 @@ pub fn exec_lpoly(session: &mut StataSession, rest: &str) -> Result<(), SessionE
     };
     let ngrid = estimates.iter().filter(|e| e.is_some()).count();
     if !nograph {
+        // Black-box Stata 19.5: without the points as the first plot, the numbers are computed.
+        if !noscatter && !ci {
+            (gopts.axis_vars).extend([(0, Some(x.clone())), (1, Some(y.clone()))]);
+        }
         gopts.draw_added(session, 1 + usize::from(!noscatter))?;
     }
 

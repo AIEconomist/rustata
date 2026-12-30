@@ -249,6 +249,9 @@ fn draw_twoway(session: &mut StataSession, rest: &str, sorts: bool) -> Result<()
     session.r_returns_mut().clear();
     let command = format!("twoway {}", rest.trim());
     let (plots, columns) = read_twoway(session, rest)?;
+    if plots.0.is_empty() {
+        return Err(SessionError::syntax("twoway: plot required"));
+    }
     with_lag_columns(session, &columns, |session| {
         let mut gopts = GraphOptions::default();
         let plots = parse_twoway_plots(session, plots, &mut gopts)?;
@@ -507,6 +510,7 @@ pub fn exec_serrbar(session: &mut StataSession, rest: &str) -> Result<(), Sessio
         pts.push((x, m));
         intervals.push((x, m - scale * s, m + scale * s));
     }
+    gopts.axis_vars.insert(0, Some(vars[2].clone()));
     let mut spec = PlotSpec::new("", PlotKind::Twoway);
     spec.layers.push(PlotLayer::Rcap {
         label: Some(format!("±{scale}*{}", vars[1])),
@@ -523,11 +527,13 @@ pub fn exec_serrbar(session: &mut StataSession, rest: &str) -> Result<(), Sessio
         palette_slot: Some(0),
     });
     apply_graph_options(
+        session,
         &mut spec,
         &gopts,
         Some(vars[2].clone()),
         Some(vars[0].clone()),
-    );
+    )?;
+    spec.legend.show = false;
     record_plot(session, spec, gopts.target())
 }
 
@@ -591,11 +597,12 @@ pub fn exec_screeplot(session: &mut StataSession, rest: &str) -> Result<(), Sess
         palette_slot: Some(0),
     });
     apply_graph_options(
+        session,
         &mut spec,
         &gopts,
         Some("Number".to_string()),
         Some("Eigenvalues".to_string()),
-    );
+    )?;
     record_plot(session, spec, gopts.target())
 }
 
@@ -624,7 +631,7 @@ fn draw_xtline(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
     if split_weight(main_raw)?.1.is_some() {
         return Err(SessionError::runtime(101, "weights not allowed"));
     }
-    let (mut overlay, mut panel_opt, mut time_opt) = (false, None, None);
+    let (mut overlay, mut panel_opt, mut time_opt) = (None, None, None);
     // Black-box Stata 19.5: the options of the graph, of `by()`, of the lines, and of the line of
     // each panel under `overlay`, which knows no other than `recast()` for all of them.
     let (mut passthrough, mut by, mut added) = (Vec::new(), String::new(), GraphOptions::default());
@@ -640,11 +647,19 @@ fn draw_xtline(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
             "opts".starts_with(word).then_some(k)
         });
         match (&opt.arg, plot) {
-            (None, _) if is_switch(n, "ov.erlay") => overlay |= !n.starts_with("no"),
-            (Some(arg), _) if n == "i" => panel_opt = Some(arg.trim().to_string()),
+            (None, _) if overlay.is_none() && is_switch(n, "ov.erlay") => {
+                overlay = Some(!n.starts_with("no"));
+            }
+            (Some(arg), _) if n == "i" && panel_opt.is_none() => {
+                panel_opt = Some(arg.trim().to_string());
+            }
             (Some(arg), _) if n == "t" => time_opt = Some(arg.trim().to_string()),
             _ if added.take_addplot(&opt)? => {}
-            (Some(arg), _) if opt_is(n, "byopts", 4) => by = format!("{by} {arg}"),
+            (Some(arg), _) if opt_is(n, "byopts", 4) => {
+                by += arg;
+                by += if opt.is_given() { " " } else { "" };
+            }
+            (None, _) if is_switch(n, "sort") => return Err(SessionError::option_not_allowed(n)),
             (Some(arg), Some(k)) => *lines_of.entry(k).or_default() += &format!(" {arg}"),
             _ if GraphOptions::default().take(&opt, true)? => passthrough.push(text),
             _ => {
@@ -662,7 +677,8 @@ fn draw_xtline(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
         (session.dataset().variable(name).map(drop)).ok_or_else(error)
     };
     panel_opt.iter().chain(&time_opt).try_for_each(known)?;
-    if overlay && !by.trim().is_empty() {
+    let overlay = overlay == Some(true);
+    if overlay && !by.is_empty() {
         not_overlaid = Some("byopts".to_string());
     }
     let plot_of = |k: &usize| format!("plot{k}opts");
@@ -712,6 +728,9 @@ fn draw_xtline(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
     if panels.is_empty() {
         return Err(SessionError::runtime(2000, "no observations"));
     }
+    // Black-box Stata 19.5: the options of the graph come after those of the lines and before those
+    // of `addplot()`. The names of the panels come before all.
+    let mut defaults = String::new();
     let plots = if overlay {
         // Black-box Stata 19.5: the keys of the legend name the panels, by their value labels if
         // the variable has any.
@@ -742,7 +761,7 @@ fn draw_xtline(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
         if let Some(k) = lines_of.keys().find(|&&k| k == 0 || k > panels.len()) {
             return Err(SessionError::option_not_allowed(&plot_of(k)));
         }
-        passthrough.insert(0, format!("legend({keys})"));
+        defaults = format!(", legend({keys}) || ");
         plots
     } else {
         passthrough.push(format!("by({panel_var}, {by})"));
@@ -753,14 +772,16 @@ fn draw_xtline(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
     if let ([y], true) = (&vars[..], added.has_added()) {
         passthrough.insert(0, format!("ytitle(`\"{}\"')", var_label(session, y)));
     }
-    // The options of the graph come after those of the lines and before those of `addplot()`.
-    let added = added.add_plots.map(Option::unwrap_or_default).join(" || ");
-    let tw_spec = format!(
-        "({} {}) || {added}",
-        plots.join(") ("),
-        passthrough.join(" ")
+    let mut added = added.add_plots.into_iter().flatten().collect::<Vec<_>>();
+    added.insert(
+        0,
+        format!(
+            "{defaults}({} {})",
+            plots.join(") ("),
+            passthrough.join(" ")
+        ),
     );
-    draw_twoway(session, &tw_spec, false)
+    draw_twoway(session, &added.join(" || "), false)
 }
 
 /// `binscatter y [y ...] x [if] [in] [, nquantiles(#) controls(...) absorb(...) by(...)
@@ -2149,8 +2170,7 @@ fn exec_graph_matrix(session: &mut StataSession, rest: &str) -> Result<(), Sessi
         return Err(SessionError::option_not_allowed("connect"));
     }
     if let Some(by) = &gopts.by {
-        by.check()?;
-        resolve_varlist(session.dataset(), &by.vars.join(" "), false)?;
+        by.check(session)?;
         return Err(not_yet("graph matrix", "by()"));
     }
     let mut mask = eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
@@ -2220,7 +2240,8 @@ fn exec_graph_matrix(session: &mut StataSession, rest: &str) -> Result<(), Sessi
             });
         }
     }
-    apply_graph_options(&mut spec, &gopts, None, None);
+    gopts.labels.clear();
+    apply_graph_options(session, &mut spec, &gopts, None, None)?;
     spec.metadata.insert("matrix_vars".into(), json!(vars));
     spec.metadata.insert("matrix_half".into(), json!(half));
     // Black-box Stata 19.5: there is no legend.
@@ -3109,9 +3130,18 @@ struct GraphOptions {
     subtitle: Option<Vec<String>>,
     note: Option<Vec<String>>,
     x_title: Option<Vec<String>>,
+    /// `ttitle()`, which wins over `xtitle()`.
+    t_title: Option<Vec<String>>,
     y_title: Option<Vec<String>>,
     x_lines: Vec<f64>,
+    /// The arguments of `tline()`, for [`time_lines`].
+    t_lines: Vec<String>,
     y_lines: Vec<f64>,
+    /// `xlabel()` with `tlabel()` for axis 0, and `ylabel()` for the y axes from 1 on; and the
+    /// variables on these axes, whose formats the labels have; none if the first plot there
+    /// computes its numbers.
+    labels: BTreeMap<u8, AxisLabels>,
+    axis_vars: BTreeMap<u8, Option<String>>,
     legend: LegendOptions,
     by: Option<ByOptions>,
     name: Option<(String, bool)>,
@@ -3135,6 +3165,246 @@ struct GraphOptions {
     ignored: Vec<String>,
 }
 
+/// The labels that a graph command asks for on an axis.
+#[derive(Debug, Default)]
+struct AxisLabels {
+    /// The last list of `xlabel()` or `ylabel()` and those that `add` put behind it, and the same of
+    /// `tlabel()`, which wins.
+    lists: [Vec<String>; 2],
+    /// Those that the command gives the axis itself, whose texts numbers of the lists have too.
+    own: Vec<AxisTick>,
+    format: Option<String>,
+    /// `valuelabel` or `novaluelabel`.
+    has_names: Option<bool>,
+    is_hidden: bool,
+}
+
+impl AxisLabels {
+    /// Whether the list in `arg` counts. Not yet done: `minmax`, like `#1` and `#0`, the ends of
+    /// the data. A list that starts with one of these leaves the labels of any graph.
+    fn take(&mut self, arg: &str, is_time: bool) -> Result<bool, SessionError> {
+        let (list, options) = split_options(arg);
+        let (mut is_more, mut has_names, mut is_shown) = (false, None, None);
+        for opt in parse_options(options)? {
+            let n = opt.name.as_str();
+            match opt.arg {
+                Some(format) if opt_is(n, "format", 3) => {
+                    // Black-box Stata 19.5: numbers ignore a format for texts.
+                    let format = match strip_enclosing_quotes(format.trim()) {
+                        "" => continue,
+                        format => format,
+                    };
+                    let width = (format.strip_prefix('%')).and_then(|text| text.strip_suffix('s'));
+                    let width = width.map(|text| text.trim_start_matches(['-', '~']).parse());
+                    let format = match width {
+                        Some(Ok(1..=2045_u16)) => "%9.0g",
+                        Some(_) => "",
+                        None => format,
+                    };
+                    crate::runtime::expr_ext::format_display(StataNum::Finite(0.0), format)
+                        .ok_or_else(|| SessionError::syntax(format!("invalid format {format}")))?;
+                    self.format = Some(format.to_string());
+                }
+                None if n == "add" => is_more = true,
+                None if is_switch(n, "val.uelabels") => {
+                    has_names = Some(has_names == Some(true) || !n.starts_with("no"));
+                }
+                None if is_switch(n, "lab.els") => {
+                    is_shown = Some(is_shown == Some(true) || !n.starts_with("no"));
+                }
+                // `xlabel(0, 5, 10)`
+                None if n.starts_with(|c: char| c.is_ascii_digit()) => {
+                    return Err(SessionError::option_not_allowed(n));
+                }
+                _ => {}
+            }
+        }
+        self.has_names = has_names.or(self.has_names);
+        self.is_hidden = is_shown.map_or(self.is_hidden, |is_shown: bool| !is_shown);
+        let mut list = list.trim().to_string();
+        // Black-box Stata 19.5: after a list, `""` and `.` are none, also with `by()`.
+        let is_bare = |list: &str| list == "." || list.starts_with("\"\"");
+        let is_list = |old: &String| !is_bare(old) && !old.starts_with('#');
+        if is_bare(&list) && !is_more && self.lists.iter().flatten().any(is_list) {
+            list = "none".to_string();
+        }
+        if let Some(count) = list.strip_prefix('#') {
+            let count = count.trim_start();
+            let number = count.split_whitespace().next().unwrap_or("");
+            list = match number.parse::<i64>() {
+                Ok(..2) => "minmax".to_string(),
+                Ok(_) => format!("#{count}"),
+                Err(_) => {
+                    return Err(SessionError::syntax(format!("axis labels {list} invalid")));
+                }
+            };
+        }
+        let first = list.split_whitespace().next().unwrap_or("");
+        let is_read = unquote_stata_string(first).map_or(true, |word| word != "minmax");
+        if !list.is_empty() {
+            let lists = &mut self.lists[usize::from(is_time)];
+            if !is_more {
+                lists.clear();
+            } else if lists.is_empty() && is_read {
+                lists.push("#".to_string());
+            }
+            lists.extend(Some(list).filter(|_| is_read));
+        }
+        Ok(is_read)
+    }
+
+    /// The labels, and how [`labelled_axis`] draws them if that is not as in any graph.
+    /// Black-box Stata 19.5: a text stands for the number before it, `none` is no label, and `#5`
+    /// are round ones. A list may start with one of these or with a range, which takes the place
+    /// of the one before, also after `add`; `.` leaves it. Labels have the display format of the
+    /// variable on the axis.
+    fn read(
+        &self,
+        session: &StataSession,
+        var: Option<&StataVariable>,
+    ) -> Result<(Vec<AxisTick>, serde_json::Value), SessionError> {
+        let of_var = var.map_or("%9.0g", |var| var.display_format.as_str());
+        // `tlabel()` wins, but if all have `add`, they go behind `xlabel()`.
+        let [others, times] = &self.lists;
+        let is_behind = !others.is_empty() && times.first().is_none_or(|list| list == "#");
+        let others = others.iter().filter(|_| is_behind).map(|list| (list, ""));
+        let times = times.iter().skip(usize::from(is_behind));
+        let lists: Vec<_> = others.chain(times.map(|list| (list, of_var))).collect();
+        let text_of = |tick: &AxisTick| (tick.value.to_string(), tick.label.clone());
+        // The dates of `marginsplot` are no names: `format()` counts for them.
+        let is_name = |tick: &&AxisTick| {
+            let shown =
+                crate::runtime::expr_ext::format_display(StataNum::Finite(tick.value), of_var);
+            self.has_names != Some(false)
+                && (self.format.is_none() || shown.is_none_or(|text| text.trim() != tick.label))
+        };
+        let own = self.own.iter().filter(is_name);
+        let mut names: BTreeMap<String, String> = own.map(text_of).collect();
+        if let Some(var) = var.filter(|_| self.has_names == Some(true)) {
+            let texts = value_label_map(session, &var.name).into_iter().flatten();
+            names.extend(texts.map(|(code, text)| (code.to_string(), text.clone())));
+        }
+        let is_usual = names.len() == self.own.len() && self.format.is_none() && !self.is_hidden;
+        if lists.is_empty() && is_usual {
+            return Ok((self.own.clone(), json!(null)));
+        }
+        let invalid = |list: &str| SessionError::syntax(format!("axis labels {list} invalid"));
+        let format = self.format.as_deref().unwrap_or(of_var);
+        let put = |ticks: &mut Vec<AxisTick>, value: f64| {
+            let shown = crate::runtime::expr_ext::format_display(StataNum::Finite(value), format);
+            let name = names.get(&value.to_string()).cloned();
+            let label = name.or_else(|| Some(shown?.trim().to_string()));
+            let label = label.ok_or_else(|| invalid(format))?;
+            ticks.retain(|tick| tick.value != value);
+            ticks.push(AxisTick { value, label });
+            Ok::<_, SessionError>(())
+        };
+        let has_lists = !lists.is_empty();
+        let is_new = lists.first().is_some_and(|(list, _)| *list != "#");
+        let mut ticks = Vec::new();
+        for tick in self.own.iter().filter(|_| !is_new) {
+            put(&mut ticks, tick.value)?;
+        }
+        // The number of round labels, `null` for the usual one, or these labels.
+        let mut count = json!((is_new || !ticks.is_empty()).then_some(0));
+        let mut round = Vec::new();
+        for (list, dates) in lists {
+            // Black-box Stata 19.5: `15/3/2005` is a date at the ends of a range, but not alone.
+            let read = |numbers: &str| {
+                let mut numbers = numbers.to_string();
+                if !dates.is_empty() {
+                    numbers = numbers.replace(" (", "(").replace(") ", ")");
+                    let mut words = numbers.split_whitespace();
+                    let is_alone = words.any(|word| word.contains('/') && !word.contains('('));
+                    let read = time_numbers(&numbers, dates).filter(|_| !is_alone);
+                    numbers = read.ok_or_else(|| invalid(list))?;
+                }
+                Ok::<_, SessionError>(year_periods(&numbers, of_var, dates.is_empty()))
+            };
+            // Numbers, whether the list starts with them, and the text of the last one.
+            let mut groups: Vec<(String, bool, Option<String>)> = Vec::new();
+            let (mut numbers, mut is_first, mut has_text) = (String::new(), true, false);
+            for word in crate::commands::split_tokens(list, true).0 {
+                let text = unquote_stata_string(&word)?;
+                let is_quoted = text != word;
+                // Only the first word is `none` or the like.
+                let number = text.strip_prefix('#').filter(|_| !is_quoted);
+                let is_none = text == "none";
+                if (is_none || number.is_some() || text == ".") && is_first && numbers.is_empty() {
+                    is_first = false;
+                    if is_none || number.is_some_and(|n| !n.is_empty()) {
+                        round.clear();
+                        count = json!(number.map_or(Some(0), |n| n.parse::<usize>().ok()));
+                    }
+                    continue;
+                }
+                // The numbers of `0(10)40` at the start have no text.
+                let first = (is_quoted && is_first)
+                    .then(|| read(&numbers))
+                    .transpose()?;
+                if first_range(&first.unwrap_or_default()).is_some_and(|(_, rest)| is_blank(rest)) {
+                    groups.push((std::mem::take(&mut numbers), true, None));
+                    is_first = false;
+                }
+                // Where numbers are due, quotes count for nothing, and `""` ends the list.
+                if is_quoted && !numbers.is_empty() {
+                    groups.push((std::mem::take(&mut numbers), is_first, Some(text)));
+                    (is_first, has_text) = (false, true);
+                } else if text.is_empty() && !has_text {
+                    break;
+                } else {
+                    let text = Some(text.replace(',', " ")).filter(|text| !is_blank(text));
+                    numbers += &(text.ok_or_else(|| invalid(list))? + " ");
+                    is_first &= !is_quoted;
+                }
+            }
+            groups.push((numbers, is_first, None));
+            let expand = |numbers: &str| {
+                let values = crate::runtime::control_flow::expand_numlist(numbers);
+                values.map_err(|_| invalid(list))
+            };
+            for (numbers, is_first, text) in groups {
+                let numbers = read(&numbers)?;
+                let range = first_range(&numbers).filter(|_| is_first);
+                let rest = range.as_ref().map_or(numbers.as_str(), |(_, rest)| rest);
+                if let Some((range, _)) = &range {
+                    (count, round) = (json!(0), Vec::new());
+                    for value in expand(range)? {
+                        put(&mut round, value)?;
+                    }
+                }
+                for value in expand(rest)? {
+                    put(&mut ticks, value)?;
+                }
+                if let Some(mut text) = text {
+                    // `"a" "b"` are two lines, and `"a"` alone keeps its quotes.
+                    if text.trim_start().starts_with(['"', '`']) {
+                        let lines = text_lines(Some(&text))?;
+                        if lines.len() > 1 {
+                            text = lines.join(" ");
+                        }
+                    }
+                    let last = ticks.last_mut().ok_or_else(|| invalid(list))?;
+                    if !text.is_empty() {
+                        last.label = text;
+                    }
+                }
+            }
+        }
+        round.retain(|tick| ticks.iter().all(|other| other.value != tick.value));
+        ticks.extend(round);
+        if self.is_hidden {
+            ticks.iter_mut().for_each(|tick| tick.label.clear());
+        }
+        ticks.sort_by(|a, b| a.value.total_cmp(&b.value));
+        let format = (self.format.as_deref()).or_else(|| has_lists.then_some(of_var));
+        let rule = json!({
+            "count": count, "format": format, "hidden": self.is_hidden, "names": names,
+        });
+        Ok((ticks, rule))
+    }
+}
+
 #[derive(Debug, Default, PartialEq)]
 struct LegendOptions {
     off: bool,
@@ -3153,7 +3423,9 @@ struct LegendOptions {
 
 #[derive(Debug, Default, Clone)]
 struct ByOptions {
+    /// The variables of the last `by()` with any, and the lists of all.
     vars: Vec<String>,
+    lists: Vec<String>,
     has_options: bool,
     total: bool,
     missing: bool,
@@ -3168,8 +3440,23 @@ fn refuse_by(opt: &ParsedOption) -> Result<(), SessionError> {
 }
 
 impl ByOptions {
-    /// Black-box Stata 19.5: `by(, options)` needs the variables of another `by()`.
-    fn check(&self) -> Result<(), SessionError> {
+    /// Black-box Stata 19.5: `by(, options)` needs the variables of another `by()`, and every
+    /// `by()` holds nothing but names of variables.
+    fn check(&self, session: &StataSession) -> Result<(), SessionError> {
+        for list in &self.lists {
+            let is_other = |word: &str| {
+                matches!(word, "if" | "in" | "using") || word.contains(['=', '[', '.'])
+            };
+            let names: Vec<_> = (list.split_whitespace())
+                .take_while(|w| !is_other(w))
+                .collect();
+            if !names.is_empty() {
+                resolve_varlist(session.dataset(), &names.join(" "), false)?;
+            }
+            if names.len() < list.split_whitespace().count() {
+                return Err(SessionError::runtime(101, "by(): varlist expected"));
+            }
+        }
         let rc = if self.has_options { 100 } else { 198 };
         let has_vars = (!self.vars.is_empty()).then_some(());
         has_vars.ok_or_else(|| SessionError::runtime(rc, "by(): varlist required"))
@@ -3178,10 +3465,10 @@ impl ByOptions {
 
 /// Graph options that only change styling, accepted and ignored.
 const COSMETIC_GRAPH_OPTIONS: &str = "\
-    sch.eme bgc.olor graphr.egion plotr.egion xl.abels yl.abels xsc.ale ysc.ale xtic.ks ytic.ks \
-    xml.abels yml.abels xmt.icks ymt.icks xlines ylines tl.abels tsc.ale ttic.ks tmt.icks \
-    tml.abels tli.nes tin capt.ion aspect.ratio xsiz.e ysiz.e fxsiz.e fysiz.e play pcyc.le scale \
-    text ttext tt.itle t1.title t2.title b.1title b2.title l.1title l2.title r.1title r2.title \
+    sch.eme bgc.olor graphr.egion plotr.egion xsc.ale ysc.ale xtic.ks ytic.ks \
+    xml.abels yml.abels xmt.icks ymt.icks tsc.ale ttic.ks tmt.icks \
+    tml.abels tin capt.ion aspect.ratio xsiz.e ysiz.e fxsiz.e fysiz.e play pcyc.le scale \
+    text ttext t1.title t2.title b.1title b2.title l.1title l2.title r.1title r2.title \
     zsc.ale ztic.ks zmt.icks zml.abels cleg.end pleg.end";
 
 /// `name(gname[, replace])` / `saving(filename[, replace])`: the word and its `replace` flag.
@@ -3215,7 +3502,8 @@ fn parse_target_arg(what: &str, arg: Option<&str>) -> Result<(String, bool), Ses
 /// The `axis(#)` of a `ytitle()`-style argument.
 fn axis_of(arg: Option<&str>) -> Result<u8, SessionError> {
     let (_, sub) = split_options(arg.unwrap_or(""));
-    let axis = parse_options(sub)?.into_iter().find(|o| o.name == "axis");
+    let mut options = parse_options(sub)?.into_iter();
+    let axis = options.find(|o| opt_is(&o.name, "axis", 2));
     Ok(axis.map_or(1, |o| o.arg.unwrap_or_default().trim().parse().unwrap_or(1)))
 }
 
@@ -3246,6 +3534,7 @@ impl GraphOptions {
             self.nodraw |= n == "nodraw";
             return Ok(is_switch(n, "draw xoverhang.s yoverhang.s xcommon ycommon"));
         }
+        let invalid = || SessionError::syntax(format!("option {n}() invalid"));
         if opt_is(n, "title", 1) {
             self.title = title_lines(arg)?.or(self.title.take());
         } else if opt_is(n, "subtitle", 3) || n == "s" {
@@ -3254,10 +3543,22 @@ impl GraphOptions {
             self.note = title_lines(arg)?.or(self.note.take());
         } else if opt_is(n, "xtitle", 2) {
             self.x_title = title_lines(arg)?.or(self.x_title.take());
+        } else if opt_is(n, "ttitle", 2) {
+            self.t_title = title_lines(arg)?.or(self.t_title.take());
         } else if opt_is(n, "ytitle", 2) {
             match axis_of(arg)? {
                 1 => self.y_title = title_lines(arg)?.or(self.y_title.take()),
                 axis => (self.right_titles).extend(title_lines(arg)?.map(|lines| (axis, lines))),
+            }
+        } else if is_in("xl.abels yl.abels tl.abels", n) {
+            let axis = match (axis_of(arg)?, n.starts_with('y')) {
+                (axis, true) => axis,
+                (1, false) => 0,
+                _ => return Ok(true),
+            };
+            let labels = self.labels.entry(axis).or_default();
+            if !labels.take(arg.unwrap_or(""), n.starts_with('t'))? {
+                self.ignored.push(n.to_string());
             }
         } else if opt_is(n, "zlabels", 2) {
             self.z_labels.extend(arg.map(str::to_string));
@@ -3271,10 +3572,14 @@ impl GraphOptions {
                 ));
             }
             self.saving = Some(parse_saving_spec(arg.unwrap_or(""), true, true)?);
-        } else if opt_is(n, "xline", 3) {
-            self.x_lines.extend(numlist_arg(arg)?);
-        } else if opt_is(n, "yline", 3) {
-            self.y_lines.extend(numlist_arg(arg)?);
+        } else if opt_is(n, "xlines", 3) {
+            self.x_lines
+                .extend(numlist_arg(arg).map_err(|_| invalid())?);
+        } else if opt_is(n, "tlines", 3) {
+            self.t_lines.extend(arg.map(str::to_string));
+        } else if opt_is(n, "ylines", 3) {
+            self.y_lines
+                .extend(numlist_arg(arg).map_err(|_| invalid())?);
         } else if opt_is(n, "legend", 3) {
             parse_legend(arg.unwrap_or(""), &mut self.legend, false)?;
         } else if n == "name" {
@@ -3328,10 +3633,31 @@ impl GraphOptions {
         Ok(true)
     }
 
-    /// Black-box Stata 19.5: `by()` alone is no `by()`.
-    fn settle_by(&mut self) -> Result<(), SessionError> {
+    /// Black-box Stata 19.5: `by()` alone is no `by()`, and its graphs ignore `nolabels`.
+    fn settle_by(&mut self, session: &StataSession) -> Result<(), SessionError> {
         self.by = (self.by.take()).filter(|by| by.has_options || !by.vars.is_empty());
-        self.by.as_ref().map_or(Ok(()), ByOptions::check)
+        self.settle_labels();
+        self.by.as_ref().map_or(Ok(()), |by| by.check(session))
+    }
+
+    /// Black-box Stata 19.5: with `by()`, `nolabels` and `xlabel("")` change nothing.
+    fn settle_labels(&mut self) {
+        for labels in self.labels.values_mut().filter(|_| self.by.is_some()) {
+            labels.is_hidden = false;
+            for list in labels
+                .lists
+                .iter_mut()
+                .filter_map(|lists| lists.first_mut())
+            {
+                if list.starts_with("\"\"") || list.starts_with("`\"\"'") || list == "." {
+                    *list = "#".to_string();
+                }
+            }
+        }
+    }
+
+    fn axis_var(&self, axis: u8) -> Option<&str> {
+        self.axis_vars.get(&axis)?.as_deref()
     }
 
     fn has_added(&self) -> bool {
@@ -3367,11 +3693,14 @@ impl GraphOptions {
     /// that changes the data or `r()` calls this first: a wrong plot leaves both as they were.
     /// Black-box Stata 19.5: the options in `addplot()` apply on top of those of the command.
     fn draw_added(&mut self, session: &StataSession, slot: usize) -> Result<(), SessionError> {
-        let plots = std::mem::take(&mut self.add_plots).map(Option::unwrap_or_default);
-        let plots = plots.join(" || ");
-        if plots.trim() != "||" {
+        if self.has_added() {
+            let plots = std::mem::take(&mut self.add_plots).map(Option::unwrap_or_default);
+            let plots = plots.join(" || ");
             // Without the columns of lags, a lag in `addplot()` is r(111).
             let (plots, _) = read_twoway(session, &plots)?;
+            for axis in [0, 1] {
+                self.axis_vars.entry(axis).or_default();
+            }
             let plots = parse_twoway_plots(session, plots, self)?;
             let rows = RowGroups::from_single((0..session.dataset().n_obs()).collect());
             let view = TwowayView::new(session, &plots, &rows, None, None)?.0;
@@ -3386,8 +3715,9 @@ impl GraphOptions {
     fn merge_by(&mut self, arg: &str) -> Result<(), SessionError> {
         refuse_post_option_qualifiers(arg, 101)?;
         let (vars, sub) = split_options_relocated(arg)?;
-        let vars: Vec<String> = vars.split_whitespace().map(str::to_string).collect();
         let mut by = self.by.take().unwrap_or_default();
+        by.lists.push(vars.to_string());
+        let vars: Vec<String> = vars.split_whitespace().map(str::to_string).collect();
         if !vars.is_empty() {
             by.vars = vars;
         }
@@ -3544,7 +3874,8 @@ fn resolve_legend(opts: &LegendOptions, defaults: &[String]) -> (LegendSpec, Vec
             .collect(),
         None => (0..defaults.len()).collect(),
     };
-    let show = !opts.off && !order.is_empty() && (opts.on || order.len() >= 2);
+    // Black-box Stata 19.5: two plots have a legend, also if `order()` keeps one key.
+    let show = !opts.off && !order.is_empty() && (opts.on || defaults.len() >= 2);
     let position = match opts.position {
         Some(5..=7) => LegendPosition::Bottom,
         Some(2..=4) => LegendPosition::Right,
@@ -3673,18 +4004,35 @@ fn finish_layers(
     Ok(())
 }
 
-/// Apply the shared title / axis-title / reference-line options to `spec`.
+/// Apply the shared options for titles, axis labels and reference lines to `spec`.
 fn apply_graph_options(
+    session: &StataSession,
     spec: &mut PlotSpec,
     opts: &GraphOptions,
     default_x: Option<String>,
     default_y: Option<String>,
-) {
+) -> Result<(), SessionError> {
+    let var = |axis: u8| axis_variable(session, opts.axis_var(axis));
+    for (&axis, labels) in &opts.labels {
+        let (ticks, mut rule) = labels.read(session, var(axis))?;
+        match axis {
+            _ if ticks.is_empty() => {}
+            0 => spec.x_ticks = ticks,
+            1 => spec.y_ticks = ticks,
+            _ => rule["ticks"] = json!(ticks),
+        }
+        if !rule.is_null() {
+            spec.metadata.insert(format!("labels_{axis}"), rule);
+        }
+    }
+    if let Some(format) = axis_format(session, opts.axis_var(0)) {
+        spec.metadata.insert("x_format".into(), json!(format));
+    }
     let joined = |lines: &Vec<String>| (!lines.is_empty()).then(|| lines.join("\n"));
     spec.title = opts.title.as_ref().and_then(joined);
     spec.subtitle = opts.subtitle.as_ref().and_then(joined);
     spec.note = opts.note.as_ref().and_then(joined);
-    spec.x_title = match &opts.x_title {
+    spec.x_title = match opts.t_title.as_ref().or(opts.x_title.as_ref()) {
         Some(lines) => joined(lines),
         None => default_x,
     };
@@ -3693,6 +4041,10 @@ fn apply_graph_options(
         None => default_y,
     };
     spec.x_lines = opts.x_lines.clone();
+    let format = var(0).map_or("", |var| var.display_format.as_str());
+    for list in &opts.t_lines {
+        spec.x_lines.extend(time_lines(list, format)?);
+    }
     spec.y_lines = opts.y_lines.clone();
     if opts.xsize.is_some() || opts.ysize.is_some() {
         let aspect = opts.xsize.unwrap_or(7.5) / opts.ysize.unwrap_or(4.5);
@@ -3702,6 +4054,7 @@ fn apply_graph_options(
         spec.metadata
             .insert("ignored_options".into(), json!(opts.ignored.clone()));
     }
+    Ok(())
 }
 
 // =============================================================================================
@@ -5198,6 +5551,7 @@ fn plots_in_parentheses(command: &str) -> Option<&str> {
 /// Split `twoway` text into its plots and what holds for all of them.
 /// Black-box Stata 19.5: the text up to the next `||` is a plot too, also right after a plot in
 /// parentheses, unless it starts with a comma, `if` or `in`: `(p1) if a, options || p2, options`.
+/// A comma right after these options ends them, as `||` does.
 fn split_twoway(rest: &str) -> Result<(Vec<String>, TwowayTail), SessionError> {
     let s = plots_in_parentheses(rest.trim()).unwrap_or(rest.trim());
     let b = s.as_bytes();
@@ -5219,15 +5573,25 @@ fn split_twoway(rest: &str) -> Result<(Vec<String>, TwowayTail), SessionError> {
         } else {
             let end = find_pipes(s, i).unwrap_or(b.len());
             let text = &s[i..end];
-            // No type of a plot begins with `if` or `in`.
-            if b[i] == b',' || !segments.is_empty() && b[i] == b'i' {
-                let (condition, text) = split_options_relocated(text)?;
-                conditions += &format!("{condition} ");
-                options.push((segments.len(), text.into_owned()));
-            } else {
-                segments.push(text.to_string());
-            }
             i = end;
+            // No type of a plot begins with `if` or `in`.
+            if !matches!(text.as_bytes()[0], b',' | b'i') {
+                segments.push(text.to_string());
+                continue;
+            }
+            let condition = split_options(text).0;
+            conditions += &format!("{condition} ");
+            let Some(text) = text[condition.len()..].strip_prefix(',') else {
+                continue;
+            };
+            let own = split_options(text).0;
+            options.push((segments.len(), own.to_string()));
+            if own.len() < text.len() {
+                if own.ends_with(char::is_whitespace) {
+                    return Err(SessionError::option_not_allowed(","));
+                }
+                i = end - text.len() + own.len() + 1;
+            }
         }
     }
     options.push((segments.len(), String::new()));
@@ -9287,9 +9651,6 @@ fn parse_twoway_plots(
     (plots, (conditions, options)): TwowayParts,
     gopts: &mut GraphOptions,
 ) -> Result<TwowayPlots, SessionError> {
-    if plots.is_empty() {
-        return Err(SessionError::syntax("twoway: plot required"));
-    }
     let (mut cmds, mut plots, mut taken) = (Vec::new(), plots.into_iter(), Ok(()));
     // Black-box Stata 19.5: the last option in the text counts, but errors of plots come first.
     for (before, text) in options {
@@ -9304,12 +9665,143 @@ fn parse_twoway_plots(
         return Err(SessionError::syntax(message));
     }
     taken?;
-    gopts.settle_by()?;
+    gopts.settle_by(session)?;
+    for cmd in &cmds {
+        // Black-box Stata 19.5: which axes of each plot show a variable, with its format. The x
+        // axis has that of the first plot on the last y axis.
+        use TwKind as K;
+        let (x, y) = match cmd.kind {
+            K::Lfit | K::Lfitci | K::Qfit | K::Qfitci | K::Lpoly | K::Lpolyci => (None, None),
+            K::Kdensity | K::Function | K::Scatteri | K::Pci => (None, None),
+            K::Histogram | K::Lowess | K::Fpfit | K::Fpfitci => (cmd.vars.last(), None),
+            K::Pc | K::Pcscatter => (cmd.vars.get(1), cmd.vars.first()),
+            K::Contour | K::Contourline => (cmd.vars.last(), cmd.vars.get(1)),
+            _ => (cmd.vars.last(), cmd.vars.first()),
+        };
+        let (x, y) = if cmd.horizontal { (y, x) } else { (x, y) };
+        for &axis in &cmd.yaxis {
+            if let std::collections::btree_map::Entry::Vacant(free) = gopts.axis_vars.entry(axis) {
+                free.insert(y.cloned());
+                gopts.axis_vars.insert(0, x.cloned());
+            }
+        }
+    }
     Ok(TwowayPlots {
         cmds,
         if_expr: g_if,
         in_range: g_in,
     })
+}
+
+/// `tq` for the display format `%tq` or `%q`.
+fn time_unit(format: &str) -> String {
+    let unit = format.trim_start_matches(['%', '-']);
+    let unit = unit.strip_prefix('t').unwrap_or(unit);
+    format!("t{}", unit.get(..1).unwrap_or(""))
+}
+
+/// The labels in `list`, where `1990.2` is the second week, month, quarter or half-year of 1990 if
+/// `format` counts these (black-box Stata 19.5). `xlabel()` reads `1990.10` as the number `1990.1`.
+fn year_periods(list: &str, format: &str, is_number: bool) -> String {
+    let unit = time_unit(format);
+    let ends_word = |c: char| c.is_whitespace() || "()/:[]".contains(c);
+    let mut numbers = String::new();
+    for part in list.split_inclusive(ends_word) {
+        let word = part.trim_end_matches(ends_word);
+        let value = word.parse::<f64>().ok().filter(|_| is_number);
+        let period = value.map_or(word.to_string(), |value| value.to_string());
+        let date = period.split_once('.').and_then(|(year, number)| {
+            let date = format!("{year}{}{number}", &unit[1..]);
+            crate::expr::date_literal_value(&unit, &date)
+        });
+        let is_counted = matches!(unit.as_str(), "tw" | "tm" | "tq" | "th");
+        let date = date.filter(|_| is_counted);
+        numbers += &date.map_or(word.to_string(), |date| date.to_string());
+        numbers += &part[word.len()..];
+    }
+    numbers
+}
+
+/// The date `word`, read by the display format of the variable on the x axis, which may not be one
+/// for times of day. Black-box Stata 19.5: `1990-1` and `1990jan` are months, like `1990m1`.
+fn time_date(word: &str, format: &str) -> Option<f64> {
+    let unit = time_unit(format);
+    let month = || {
+        let date = crate::runtime::expr_ext::parse_date_with_mask(word.as_bytes(), b"YM", None);
+        let day = date.filter(|_| unit == "tm")?;
+        let (year, month, _) = crate::runtime::expr_ext::civil_from_days(day);
+        Some((year - 1960) * 12 + i64::from(month) - 1)
+    };
+    let period = || {
+        let (year, rest) = word.split_at_checked(4)?;
+        let rest = rest.trim_start_matches(|c: char| !c.is_alphanumeric());
+        let number = rest.strip_prefix(char::is_alphabetic).unwrap_or(rest);
+        crate::expr::date_literal_value(&unit, &format!("{year}{}{number}", &unit[1..]))
+    };
+    let date = crate::expr::date_literal_value(&unit, word);
+    let date = date.or_else(month).or_else(period)?;
+    Some(date as f64).filter(|_| !unit.eq_ignore_ascii_case("tc"))
+}
+
+/// `list` with numbers for its dates. Black-box Stata 19.5: it holds numbers, dates, and `a(d)b`
+/// with either at both ends, but neither `a/b` nor `to`: `15/3/2005` is one date.
+fn time_numbers(list: &str, format: &str) -> Option<String> {
+    let ends_word = |c: char| c.is_whitespace() || "()".contains(c);
+    let mut numbers = String::new();
+    for part in list.split_inclusive(ends_word) {
+        let word = part.trim_end_matches(ends_word);
+        let is_step = numbers.ends_with('(');
+        if word.is_empty() || word.parse().is_ok_and(f64::is_finite) {
+            numbers += word;
+        } else {
+            numbers += &time_date(word, format).filter(|_| !is_step)?.to_string();
+        }
+        numbers += &part[word.len()..];
+    }
+    Some(numbers)
+}
+
+/// The lines of `tline(arg)`. Black-box Stata 19.5: a list of numbers, or else words of which each
+/// is a number, a date or a range, in which `1990.1` is a date too, and texts in quotes: each one
+/// number or date, in which blanks and commas count for nothing.
+fn time_lines(arg: &str, format: &str) -> Result<Vec<f64>, SessionError> {
+    if let Ok(lines) = numlist_arg(Some(arg)) {
+        return Ok(lines);
+    }
+    let invalid = || SessionError::syntax("option tline() invalid");
+    let mut lines = Vec::new();
+    for word in crate::commands::split_tokens(split_options(arg).0, true).0 {
+        let text = unquote_stata_string(&word)?;
+        let date = text.replace(|c: char| c.is_whitespace() || c == ',', "");
+        let is_number = date.parse::<f64>().is_ok();
+        let is_list = date.contains('(') || is_number && date != text.trim();
+        // A step that stands alone is a number like any other.
+        let alone = date.strip_prefix('(').map(|word| word.replace(')', " "));
+        let numbers = time_numbers(&alone.unwrap_or(date), format);
+        let numbers = numbers.filter(|list| !is_blank(list) && (text == word || !is_list));
+        let numbers = numbers.ok_or_else(invalid)?;
+        let dates = year_periods(&numbers, format, false);
+        let numbers = if numbers == text { numbers } else { dates };
+        let numbers = crate::runtime::control_flow::expand_numlist(&numbers);
+        lines.extend(numbers.map_err(|_| invalid())?);
+    }
+    Ok(lines)
+}
+
+/// The range that `list` starts with, with an end that lets labels go on, and what follows it.
+/// Black-box Stata 19.5: the last label may be up to 0.48 steps past the end, as in `1980(5)2018`,
+/// and `0(0)40` has none. Descending ranges are those of any list of numbers.
+fn first_range(list: &str) -> Option<(String, &str)> {
+    let (first, rest) = list.split_once('(')?;
+    let (step, rest) = rest.split_once(')')?;
+    let (end, rest) = rest.trim_start().split_once(' ')?;
+    let number = |text: &str| text.trim().parse::<f64>().ok().filter(|n| n.is_finite());
+    let (from, by, to) = (number(first)?, number(step)?, number(end)?);
+    let range = match by > 0.0 {
+        true => format!("{first}({step}){} ", to + 0.48 * by),
+        false => String::new(),
+    };
+    Some((range, rest)).filter(|_| to > from)
 }
 
 /// The graph of the plots in `views`, coloured from palette slot `next_slot` on. The last one is
@@ -10922,10 +11414,14 @@ fn build_twoway_plots(
     if series.first().is_some_and(|s| cmds[s.cmd].horizontal) {
         std::mem::swap(&mut default_x, &mut default_y);
     }
-    apply_graph_options(&mut spec, gopts, default_x, default_y);
     let right_axes: Vec<u8> = (2..=9)
         .filter(|axis| layer_axes.iter().any(|a| a.contains(axis)))
         .collect();
+    if !right_axes.is_empty() {
+        spec.metadata
+            .insert("layer_yaxis".into(), json!(layer_axes));
+    }
+    apply_graph_options(session, &mut spec, gopts, default_x, default_y)?;
     for axis in &right_axes {
         let title = match gopts.right_titles.get(axis) {
             Some(lines) => (!lines.is_empty()).then(|| lines.join("\n")),
@@ -10934,10 +11430,6 @@ fn build_twoway_plots(
         if let Some(t) = title {
             spec.metadata.insert(format!("y{axis}_title"), json!(t));
         }
-    }
-    if !right_axes.is_empty() {
-        spec.metadata
-            .insert("layer_yaxis".into(), json!(layer_axes));
     }
     if !right_axes.is_empty() || !cuts.is_empty() {
         spec.metadata.insert(KERNEL_DRAWN.into(), json!(true));
@@ -11001,21 +11493,17 @@ fn build_twoway_plots(
                 .collect::<Vec<_>>()
         ),
     );
-    if let Some(fmt) = axis_format(
-        session,
-        series
-            .first()
-            .filter(|s| !matches!(s.kind, TwKind::Function | TwKind::Scatteri | TwKind::Pci))
-            .map(|s| s.x.as_str()),
-    ) {
-        spec.metadata.insert("x_format".into(), json!(fmt));
-    }
     Ok(spec)
+}
+
+/// The variable `name` of an axis. Black-box Stata 19.5: `L.x`, `D.x` and the like are shown as `x`.
+fn axis_variable<'a>(session: &'a StataSession, name: Option<&str>) -> Option<&'a StataVariable> {
+    session.dataset().variable(name?.rsplit('.').next()?)
 }
 
 /// The display format of `var` when it is a date/time format (tick labels then use it).
 fn axis_format(session: &StataSession, var: Option<&str>) -> Option<String> {
-    let fmt = &session.dataset().variable(var?)?.display_format;
+    let fmt = &axis_variable(session, var)?.display_format;
     let body = fmt.trim_start_matches('%').trim_start_matches('-');
     (body.starts_with('t') || body.starts_with('d')).then(|| fmt.clone())
 }
@@ -11430,7 +11918,7 @@ fn build_histogram(
         "dot" => Some(TwKind::Dot),
         word => return Err(SessionError::option_not_allowed(&format!("recast({word})"))),
     };
-    gopts.settle_by()?;
+    gopts.settle_by(session)?;
     let is_frequency = matches!(hist.scale, Some(HistogramScale::Frequency));
     if gopts.by.is_some() && is_frequency && curves.iter().any(Option::is_some) {
         let msg = "frequency may not be combined with kdensity or normal under by()";
@@ -11601,8 +12089,10 @@ fn build_histogram(
         spec.metadata.insert(KERNEL_DRAWN.into(), json!(true));
     }
     let shown = (1..=labels.len()).collect();
+    gopts.axis_vars.insert(0, Some(var.clone()));
     finish_layers(session, &mut spec, &mut gopts, labels, shown, true, true)?;
-    apply_graph_options(&mut spec, &gopts, Some(label), Some(y_default.to_string()));
+    let y_title = Some(y_default.to_string());
+    apply_graph_options(session, &mut spec, &gopts, Some(label), y_title)?;
     spec.metadata.insert("variable".into(), json!(var));
     spec.metadata.insert("N".into(), json!(n_total));
     spec.metadata
@@ -11613,9 +12103,6 @@ fn build_histogram(
     spec.metadata.insert("max".into(), json!(max));
     spec.metadata
         .insert("discrete".into(), json!(hist.discrete));
-    if let Some(fmt) = axis_format(session, Some(&var)) {
-        spec.metadata.insert("x_format".into(), json!(fmt));
-    }
     Ok((spec, gopts.target()))
 }
 
@@ -12029,7 +12516,8 @@ fn build_binscatter(
         }
     }
     let default_y = (yvars.len() == 1).then(|| var_label(session, &yvars[0]));
-    apply_graph_options(&mut spec, &gopts, Some(var_label(session, xvar)), default_y);
+    let default_x = Some(var_label(session, xvar));
+    apply_graph_options(session, &mut spec, &gopts, default_x, default_y)?;
     spec.legend = legend;
     spec.metadata
         .insert("legend_order".into(), json!(legend_order));
@@ -14873,7 +15361,7 @@ fn build_coefplot(
             *l = Some(label.clone());
         }
     }
-    apply_graph_options(&mut spec, &gopts, None, None);
+    apply_graph_options(session, &mut spec, &gopts, None, None)?;
     spec.legend = legend;
     let row_meta: Vec<serde_json::Value> = coef_rows(&rows, horizontal)
         .iter()
@@ -15797,6 +16285,7 @@ impl Layout {
             y: ext_y,
             baseline: has_baseline,
             bar_gap,
+            ..
         } = data_extent(spec);
         // Several y axes: each spans the layers drawn against it.
         let on_axis = |axis: u8| data_extent_for(spec, &|i| layer_axes(spec, i).contains(&axis));
@@ -15817,12 +16306,14 @@ impl Layout {
                     None => Some((v, v)),
                 })
         };
+        // The labels of the terms of a vertical `coefplot` are not on the axis of the estimates.
+        let x_ticks = (spec.x_ticks.iter()).filter(|_| mode != Mode::CoefVertical);
         let ext_x = widen(
             ext_x,
             spec.x_range
                 .iter()
                 .flat_map(|&(a, b)| [a, b])
-                .chain(spec.x_ticks.iter().map(|t| t.value))
+                .chain(x_ticks.map(|t| t.value))
                 .collect(),
         );
         let ext_y = widen(
@@ -15837,11 +16328,6 @@ impl Layout {
         let by = !spec.panels.is_empty();
         let x_target = if by { TICK_TARGET_BY_X } else { TICK_TARGET };
         let y_target = if by { TICK_TARGET_BY_Y } else { TICK_TARGET };
-        let x_format = spec
-            .metadata
-            .get("x_format")
-            .and_then(|v| v.as_str())
-            .map(str::to_string);
         let has_xtitle = spec.x_title.is_some();
         let has_ytitle = spec.y_title.is_some();
 
@@ -15981,15 +16467,11 @@ impl Layout {
                 layout.y_axis = layout.y.spec();
             }
             Mode::Cartesian => {
-                let y_axis = if spec.y_ticks.is_empty() {
-                    num_axis_from(vy_lo, vy_hi, choose_ticks(vy_lo, vy_hi, y_target), None)
-                } else {
-                    fixed_axis(vy_lo, vy_hi, &spec.y_ticks)
-                };
+                let y_axis = labelled_axis(spec, 1, 0.0, (vy_lo, vy_hi), y_target);
                 let mut right_width = 0.0;
                 for (id, (a, b)) in right_extents {
                     let (lo, hi) = tight_domain(a, b);
-                    let axis = num_axis_from(lo, hi, choose_ticks(lo, hi, y_target), None);
+                    let axis = labelled_axis(spec, id, 0.0, (lo, hi), y_target);
                     let w = axis
                         .ticks
                         .iter()
@@ -16060,11 +16542,7 @@ impl Layout {
                         + rows_n as f64 * (BY_FACET_H + ph)
                         + (rows_n - 1) as f64 * gap_y
                         + m_bottom;
-                    let x_axis = if spec.x_ticks.is_empty() {
-                        x_axis_with_guard(vx_lo, vx_hi, x_target, pw, x_format.as_deref())
-                    } else {
-                        fixed_axis(vx_lo, vx_hi, &spec.x_ticks)
-                    };
+                    let x_axis = labelled_axis(spec, 0, pw, (vx_lo, vx_hi), x_target);
                     for (i, panel) in spec.panels.iter().enumerate() {
                         let (c, r) = (i % cols, i / cols);
                         let x0 = m_left + c as f64 * (pw + gap_x);
@@ -16110,17 +16588,8 @@ impl Layout {
                 } else {
                     let mut m_right = PAD_R + right_width;
                     let axis_for = |m_right: f64| {
-                        if spec.x_ticks.is_empty() {
-                            x_axis_with_guard(
-                                vx_lo,
-                                vx_hi,
-                                x_target,
-                                CANVAS_W - m_left - m_right,
-                                x_format.as_deref(),
-                            )
-                        } else {
-                            fixed_axis(vx_lo, vx_hi, &spec.x_ticks)
-                        }
+                        let width = CANVAS_W - m_left - m_right;
+                        labelled_axis(spec, 0, width, (vx_lo, vx_hi), x_target)
                     };
                     let mut x_axis = axis_for(m_right);
                     for _ in 0..2 {
@@ -16193,21 +16662,18 @@ impl Layout {
                     height = m_top + MIN_PLOT_H + m_bottom;
                 }
                 let mut m_right = PAD_R;
-                let mut x_axis =
-                    x_axis_with_guard(vx_lo, vx_hi, TICK_TARGET, CANVAS_W - m_left - m_right, None);
+                let axis_for = |m_right: f64| {
+                    let width = CANVAS_W - m_left - m_right;
+                    labelled_axis(spec, 0, width, (vx_lo, vx_hi), TICK_TARGET)
+                };
+                let mut x_axis = axis_for(m_right);
                 for _ in 0..2 {
                     let w_last = x_axis
                         .ticks
                         .last()
                         .map_or(0.0, |(_, l)| text_width(l, TICK_PX, false));
                     m_right = PAD_R.max((w_last / 2.0).ceil() + 4.0);
-                    x_axis = x_axis_with_guard(
-                        vx_lo,
-                        vx_hi,
-                        TICK_TARGET,
-                        CANVAS_W - m_left - m_right,
-                        None,
-                    );
+                    x_axis = axis_for(m_right);
                 }
                 let frame = Frame {
                     x0: m_left,
@@ -16246,7 +16712,7 @@ impl Layout {
             }
             Mode::CoefVertical => {
                 let (lo, hi) = (vx_lo, vx_hi);
-                let y_axis = num_axis_from(lo, hi, choose_ticks(lo, hi, TICK_TARGET), None);
+                let y_axis = labelled_axis(spec, 1, 0.0, (lo, hi), TICK_TARGET);
                 let w_y = y_axis
                     .ticks
                     .iter()
@@ -16435,6 +16901,83 @@ fn fixed_axis(lo: f64, hi: f64, ticks: &[AxisTick]) -> NumAxis {
     let lo = ticks.iter().map(|t| t.0).fold(lo, f64::min);
     let hi = ticks.iter().map(|t| t.0).fold(hi, f64::max);
     NumAxis { lo, hi, ticks }
+}
+
+/// The x axis (0) of a graph with room for `width`, or one of its y axes, from `lo` to `hi`: with
+/// about `target` round labels or those of [`AxisLabels::read`]. Labels of the x axis that would
+/// touch are left out.
+fn labelled_axis(
+    spec: &PlotSpec,
+    axis: u8,
+    width: f64,
+    (lo, hi): (f64, f64),
+    target: usize,
+) -> NumAxis {
+    let is_x = axis == 0;
+    let rule = spec.metadata.get(&format!("labels_{axis}"));
+    let of_right = rule.and_then(|rule| serde_json::from_value(rule["ticks"].clone()).ok());
+    let of_right: Vec<AxisTick> = of_right.unwrap_or_default();
+    let ticks = match axis {
+        0 => &spec.x_ticks,
+        1 => &spec.y_ticks,
+        _ => &of_right,
+    };
+    if rule.is_none() && !ticks.is_empty() {
+        return fixed_axis(lo, hi, ticks);
+    }
+    let rule = rule.unwrap_or(&serde_json::Value::Null);
+    let count = rule["count"]
+        .as_u64()
+        .map_or(target, |count| count as usize);
+    let own_format = spec.metadata.get("x_format").filter(|_| is_x);
+    let format = (rule["format"].as_str()).or_else(|| own_format?.as_str());
+    let mut axis = match count {
+        0 => fixed_axis(lo, hi, &[]),
+        _ if is_x => x_axis_with_guard(lo, hi, count, width, format),
+        _ => num_axis_from(lo, hi, choose_ticks(lo, hi, count), format),
+    };
+    for (value, label) in &mut axis.ticks {
+        if rule["hidden"] == true {
+            label.clear();
+        } else if let Some(name) = rule["names"][value.to_string()].as_str() {
+            *label = name.to_string();
+        }
+    }
+    let given = fixed_axis(axis.lo, axis.hi, ticks);
+    axis.ticks
+        .retain(|(value, _)| given.ticks.iter().all(|(other, _)| other != value));
+    axis = NumAxis {
+        ticks: [axis.ticks, given.ticks].concat(),
+        ..given
+    };
+    axis.ticks.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let mut end = f64::NEG_INFINITY;
+    for (value, label) in &mut axis.ticks {
+        if !is_x {
+            *label = truncate_width(label, TICK_PX, false, 96.0);
+            continue;
+        }
+        let at = *value * (width - 2.0 * INSET).max(1.0) / (axis.hi - axis.lo);
+        let half = text_width(label, TICK_PX, false) / 2.0;
+        if is_blank(label) {
+            continue;
+        }
+        if at - half < end + 4.0 {
+            label.clear();
+        } else {
+            end = at + half;
+        }
+    }
+    axis
+}
+
+/// The value axis of a chart whose bars run across is the x axis.
+fn turn_value_axis(spec: &mut PlotSpec) {
+    spec.x_lines = std::mem::take(&mut spec.y_lines);
+    spec.x_ticks = std::mem::take(&mut spec.y_ticks);
+    if let Some(labels) = spec.metadata.remove("labels_1") {
+        spec.metadata.insert("labels_0".into(), labels);
+    }
 }
 
 /// The category axis of a coefplot: one tick per term row at `row index + 0.5`.

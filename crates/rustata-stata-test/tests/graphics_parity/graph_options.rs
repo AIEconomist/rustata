@@ -164,6 +164,369 @@ scalar c{i} = c{i} + \" \" + string(1000 + n{i})
     }
 }
 
+/// More data for [`NUMBERS`].
+const AXES: &str = "
+gen k = 5 * mod(_n, 5)
+gen yr = 1979 + _n
+gen tq = yq(1990, 1) + _n - 1
+format tq %tq
+gen tm = ym(1990, 1) + _n - 1
+format tm %tm
+gen u = _n / 7
+gen f2 = _n
+format f2 %9.2f
+gen td = _n
+format td %td
+gen kf = k
+format kf %4.1f
+gen c = 1 + mod(_n, 3)
+label define cl 1 \"C11\" 2 \"C12\"
+label values c cl
+program define mp
+  mq i.c c `0'
+end
+program define mq
+  gettoken model 0 : 0
+  gettoken margins 0 : 0
+  quietly regress y `model'
+  quietly margins `margins'
+  marginsplot, title(\"\") `0'
+end";
+
+/// Whose axis labels, titles and legends hold which numbers. Both axes have no labels unless the
+/// command asks for some.
+const NUMBERS: &str = r#"
+scatter y t, xlabel(0(5)15)
+scatter y t, xlabel(0 5 "A77" 10) xtitle("")
+scatter y yr, xlabel(1980(5)1993)
+scatter y yr, xlabel(1980(5)1992)
+scatter y t, xlabel(0(10)5.19)
+scatter y t, xlabel(0(10)5.2)
+scatter y t, xlabel(0(10)15 20)
+scatter y t, xlabel(1/4)
+scatter y t, xlabel(1 5 to 14)
+scatter y t, xlabel(12(-5)0)
+scatter y t, xlabel(15(-5)0 "A70")
+scatter y t, xlabel(0 5(5)13)
+scatter y t, xlabel(0 5(5)15 "A71")
+scatter y t, xlabel(0(10)8 3(4)13 "A71")
+scatter y t, xlabel(none 0(5)14)
+scatter y t, xlabel(1) xlabel(0(5)14, add)
+scatter y t, xlabel(5(5)5 "A71")
+scatter y t, xlabel(0(0)14)
+scatter y t, xlabel(0(-5)14)
+scatter y t, xlabel(1"A71"7"A72")
+scatter y t, xlabel(1 `" "A71" "low" "' 7 `"A72"')
+scatter y t, xlabel(1 "" 7 "A72")
+scatter y t, xlabel(1 "A7, 1")
+scatter y t, xlabel(1e1)
+scatter y t, xlabel(. 5)
+scatter y t, xlabel(none)
+scatter y t, xlabel("")
+scatter y t, xlabel("" 5 "A71")
+scatter y t, xlabel(none "" 5)
+scatter y t, xlabel("1 5 9")
+scatter y t, xlabel("0(5)14" "A71")
+scatter y t, xlabel("5" "A71" 9 "A72" "13" "A73")
+scatter y t, xlabel(0(5)10 "7" "A71")
+scatter y t, xlabel(0(5)10 "" 12)
+scatter y t, xlabel(5) xlabel("", add)
+scatter y t, xlabel(5) ylabel("")
+scatter y k, xlabel(, angle(45))
+scatter y k, xlabel(, format(%4.1f))
+scatter y k, xlabel(, nolabels)
+scatter y k, xlabel(7 "A77", add)
+scatter y k, xlabel(#5 7)
+scatter y t, xlabel(1 2) xlabel(5(5)15)
+scatter y t, xlabel(1 9) xlabel(, angle(45)) xlabel()
+scatter y t, xlabel(1 9) xlabel(5, add) xlabel(13 "A77", add)
+scatter y t, xlabel(1 9, format(%4.1f))
+scatter y t, xlabel(1 9, for(%4.1f)) xlabel(5 9)
+scatter y t, xlabel(1 9 "A77", nolab)
+scatter y f2, xlabel(1 9)
+scatter y c, xlabel(1/3)
+scatter y c, xlabel(1/3, valuelabel)
+scatter y c, xlabel(1 "A71" 2 3, val)
+scatter y t, xlabel(0 1000)
+scatter y t, xlabel(100000 200000)
+scatter y t, xlabel(1 9, format("%4.1f"))
+scatter y t, by(b) xlabel(1 14)
+scatter k t, by(b) ylabel("")
+graph box y, over(b) ylabel("")
+graph bar y, by(b) ylabel(0 5, nolabels)
+scatter y t, by(b) xlabel(1 14, nolabels)
+scatter y t, ylabel(0(5)18)
+scatter c t, ylabel(1/3, valuelabel angle(0))
+scatter y t, ylabel(0 "A70" 20)
+twoway bar y c, horizontal ylabel(1/3, valuelabel)
+twoway (scatter y t) (line z t, yaxis(2)), ylabel(0 20) ylabel(none, axis(2))
+twoway (scatter y t) (line z t, yaxis(2)), ylabel(3 "A73" 20, axis(2)) ylabel(0(5)18)
+twoway (scatter y t) (line f2 t, yaxis(2)), ylabel(none) ylabel(0(5)14, axis(2))
+twoway (scatter y t) (line z t), xlabel(1 9) || scatter w t, xlabel(5)
+tsline y, tlabel(1 9) xlabel(5)
+line y tq, tlabel(1990q1 1992q3)
+line y tm, tlabel(1990jan 1990-10)
+line y tq, tlabel(1990q1(4)1993q1, format(%tqCCYY))
+line y tq, xlabel(120 "A77" 130) tlabel(, format(%tqCCYY))
+line y tq, xlabel(120(4)130)
+histogram y, xlabel(0(5)18)
+histogram y, by(b) xlabel(0 20)
+kdensity y, xlabel(0 20) note("")
+lowess y x, ylabel(0 20) note("")
+lowess f2 tq, tlabel(1990q1 1991q1) ylabel(1 9) note("")
+lpoly f2 tq, tlabel(1990q1 1991q1) ylabel(1 9) note("")
+lpoly f2 tq, noscatter xlabel(120 130) ylabel(1 9) note("")
+kdensity f2, xlabel(1 9) addplot(scatter y f2) note("") legend(off)
+twoway histogram tq, xlabel(120) ylabel(0 .1)
+twoway histogram f2, horizontal xlabel(0 .1) ylabel(1 9)
+twoway (lfit f2 tq) (scatter f2 tq), xlabel(120 130) ylabel(1 9) ytitle("") legend(off)
+twoway (scatter f2 tq) (lfit f2 tq), xlabel(120 130) ylabel(1 9) ytitle("") legend(off)
+twoway (scatter y f2) (lfit f2 f2, yaxis(2)), xtitle("") xlabel(1 9) ylabel(none) ylabel(1 9, axis(2)) legend(off)
+twoway (scatter y t) (line z f2, yaxis(2)), xtitle("") xlabel(1 9) ylabel(none) ylabel(1 9, axis(2)) legend(off)
+histogram y, xlabel(1 9) ylabel(none) addplot(scatter y f2, yaxis(2) ylabel(3 5, axis(2))) legend(off)
+twoway fpfit f2 tq, xlabel(120 130) ylabel(1 9) ytitle("")
+twoway mband f2 tq, xlabel(120 130) ylabel(1 9)
+twoway pcspike y f2 t tq, xlabel(1 9) ylabel(1 9)
+twoway contourline y f2 t, xlabel(1 9) ylabel(1 9) legend(off)
+graph bar y, over(b) ylabel(0(5)14)
+graph hbar y, over(b) ylabel(0 "A70" 10)
+graph box y, over(b) ylabel(0 20)
+xtline y, i(b) t(t) overlay xlabel(0 15)
+mp xlabel(, angle(45))
+mp xlabel(1 3)
+mp xlabel(1 "A71" 2 3)
+mp xlabel(4 "A74", add)
+mp xlabel(, nolabels)
+mp horizontal ylabel(1 3)
+mp xlabel(, novaluelabel)
+mp xlabel(1 2, valuelabel) xlabel(, noval format(%4.1f))
+mp horizontal ylabel(, novaluelabel)
+mp legend(order(2 "L88"))
+mp legend(on order(2 "L88"))
+mq f2 ", at(f2 = (1 9))" xlabel(1 9)
+mq f2 ", at(f2 = (1 9))" horizontal ylabel(1 9)
+mq tq ", at(tq = (120 130))" tlabel(1990q1 1992q3) tline(1991q1)
+mq tq ", at(tq = (120 122))" ytitle(T77)
+mq tq ", at(tq = (120 122))" horizontal xtitle(T77)
+mq tq ", at(tq = (120 122))" xlabel(, format(%9.0g))
+mq tq ", at(tq = (120 125))" horizontal ylabel(, format(%tqCCYY))
+mq "i.c x" ", dydx(c x)" xlabel(1/4)
+mq "i.c x" ", dydx(c x)" xlabel(, novaluelabel)
+mq i.c r.c xlabel(, novaluelabel)
+mq i.c ar.c xlabel(0 1)
+serrbar y w f2, xlabel(1 9) ylabel(3 5)
+serrbar y w c, xlabel(1 2, valuelabel)
+serrbar y w tq, tlabel(1990q1 1992q3) tline(1991q1)
+line y L.tq, tlabel(1990q1 1992q1) xtitle("")
+scatter y D.f2, xlabel(1) xtitle("")
+tsline L.f2, ylabel(1 9) ytitle("")
+tsline L2.c, ylabel(1 2, valuelabel) ytitle("")
+line y tq, tlabel(1990.1(4)1992.1)
+line y tq, xlabel(1990.1 1991.3, format(%tqCCYY))
+line y tm, tlabel(1990.10)
+line y tm, xlabel(1990.10)
+line y tm, tlabel(1990.13)
+line y t, xlabel(5.1)
+line y tq, xlabel(122 126) tlabel(1993q1 "A77", add)
+line y tq, tlabel(1993q1 "A77", add) xlabel(122 126)
+line y tq, tlabel(1993q1 "A77") xlabel(122 126, add)
+scatter y c, xlabel(1/2, valuelabel) xlabel(, novaluelabel)
+scatter y c, xlabel(1/2, novaluelabel valuelabel)
+scatter y t, xlabel(0(5)14) xlabel(3(5)14, add)
+scatter y t, xlabel(0(5)14 7) xlabel(none, add)
+scatter y t, xlabel(minmax) xlabel(0(5)14, add)
+scatter y t, xlabel(0(5)14) xlabel(. 7, add)
+scatter y t, xlabel(3(5)14, add)
+scatter y kf, xlabel(none 3) xlabel(#5, add)
+line y tq, xlabel(120(4)130) tlabel(1990q3(4)1993q1, add)
+scatter y t, by(b) xlabel(1 6) xlabel("")
+scatter y t, xlabel(1 6, labels nolabels)
+twoway (scatter y t) (line f2 t, yaxis(2)), ylabel(none) ylabel(1 40, ax(2)) ytitle(T77, axi(2))
+scatter y kf, xlabel(#5)
+scatter y kf, xlabel(# 5)
+scatter y kf, xlabel(7, add)
+scatter kf y, ylabel(7, add)
+scatter y t, xlabel(5.5, format(%9s))
+scatter y t, xlabel(1 " " 2 "A long text 72")
+tsline y, ttitle(T77) xtitle(X88)
+scatter y x, xtitle(X88) ttitle(T77, size(small))
+kdensity y, xtitle(X88) ttitle(T77) note("")
+tsline y, xtitle(X88) ttitle("")
+xtline y, i(b) t(t) ttitle(T77)
+xtline y, i(b) t(t) overlay plot2opts(legend(label(2 "L88")))
+xtline y, i(b) t(t) overlay plot2opts(legend(label(2 "L88"))) legend(label(1 "L77"))
+xtline y, i(b) t(t) overlay plot2opts(legend(label(2 "L88"))) legend(label(2 "L77"))
+xtline y, i(b) t(t) overlay plot2opts(legend(off))
+xtline y, i(b) t(t) overlay plot1opts(legend(order(2 "L88"))) addplot(scatter z t, legend(off))
+twoway (scatter y x) (scatter z x), legend(order(2 "L88"))
+twoway (scatter y x) (scatter z x), legend(order(1 "L77"))
+twoway (scatter y x), legend(order(1 "L77"))
+twoway (scatter y x), legend(on order(1 "L77"))
+histogram y, normal legend(order(2 "L88"))
+histogram y, normal legend(on order(2 "L88"))
+lowess y x, legend(order(1 "L77")) note("")
+twoway (scatter y x), title(T77) || scatter z x, subtitle(S99)
+twoway (scatter y x), title(T77), scatter z x, legend(label(2 "L88"))
+"#;
+
+/// The digits of `text`, with 7 for a point.
+fn digits(text: &str) -> Option<f64> {
+    let text: String = text.replace('.', "7").matches(char::is_numeric).collect();
+    text.parse().ok()
+}
+
+#[test]
+fn numbers_on_axes_and_in_legends() {
+    let data = format!("{DATA}{AXES}");
+    let mut commands: Vec<String> = lines(NUMBERS).map(String::from).collect();
+    for command in &mut commands {
+        for (labels, axis) in [(["xlabel(", "tlabel("], "x"), (["ylabel("; 2], "y")] {
+            let has_axis = axis == "y" || !command.starts_with("graph ");
+            if has_axis && !labels.iter().any(|label| command.contains(label)) {
+                let has_comma = command.contains(',')
+                    || command.starts_with("mp ")
+                    || command.starts_with("mq ");
+                *command += if has_comma { "" } else { "," };
+                *command += &format!(" {axis}label(none)");
+            }
+        }
+    }
+    let stata = recorded_by("graph_options_numbers", &data, &commands, |i| {
+        format!(
+            "if c{i} == \"0\" {{
+  quietly graph export g.svg, replace
+  file open svg using g.svg, read text
+  file read svg line
+  while r(eof) == 0 {{
+    if regexm(`\"`macval(line)'\"', `\">([^<>]+)</text>\"') {{
+      scalar c{i} = c{i} + \" \" + ustrregexra(subinstr(regexs(1), \".\", \"7\", .), \"[^0-9]\", \"\")
+    }}
+    file read svg line
+  }}
+  file close svg
+}}
+"
+        )
+    });
+    let (dir, mut s) = session(&data);
+    let mut unlike = Vec::new();
+    for (command, (stata_rc, mut expected)) in commands.iter().zip(stata) {
+        if (stata_rc, rc(&mut s, command)) != (0, 0) {
+            unlike.push(format!("{command}: r({stata_rc}) in Stata"));
+            continue;
+        }
+        s.run_script("graph export g.svg, replace").unwrap();
+        let svg = std::fs::read_to_string(dir.path().join("g.svg")).unwrap();
+        let texts = svg
+            .split("</text>")
+            .filter_map(|text| text.rsplit_once('>'));
+        let mut numbers: Vec<f64> = texts.filter_map(|(_, text)| digits(text)).collect();
+        numbers.sort_by(f64::total_cmp);
+        expected.sort_by(f64::total_cmp);
+        if numbers != expected {
+            unlike.push(format!("{command}: {numbers:?}, but {expected:?} in Stata"));
+        }
+    }
+    assert!(unlike.is_empty(), "{unlike:#?}");
+}
+
+/// The vertical lines of `tline()`, whose dates have the display format of the x variable.
+#[test]
+fn lines_at_dates() {
+    let (dir, mut s) = session(&format!("{DATA}{AXES}"));
+    for (command, expected) in [
+        ("line y tq, tline(1990Q2 1992q3)", vec![121.0, 130.0]),
+        ("line y tq, tline(1990m2 1992-3)", vec![121.0, 130.0]),
+        (
+            "line y tq, tline(1990q1(4)1992q1)",
+            vec![120.0, 124.0, 128.0],
+        ),
+        (
+            "line y tq, xline(121) tline(130, lcolor(red))",
+            vec![121.0, 130.0],
+        ),
+        ("scatter y t, tline(2(4)13)", vec![2.0, 6.0, 10.0]),
+        ("xtline y, i(b) t(t) tline(3 4)", vec![3.0, 4.0]),
+        ("line y tq, tlines(1992q3)", vec![130.0]),
+        (
+            "line y tq, tline(\"1990q2\" 122 `\"1992q3\"')",
+            vec![121.0, 122.0, 130.0],
+        ),
+        ("scatter y t, tline(\"5\") xlines(6)", vec![5.0, 6.0]),
+        (
+            "line y tq, tline(\"1990 q2\" \" 1992/3 \" 1993:1 122(1)123)",
+            vec![121.0, 122.0, 123.0, 130.0, 132.0],
+        ),
+        (
+            "line y tq, tline(1990.1(4)1992/1 1992/3)",
+            vec![120.0, 124.0, 128.0, 130.0],
+        ),
+        ("line y td, tline(5.1.1960(2)9/1/1960)", vec![4.0, 6.0, 8.0]),
+        (
+            "line y td, tline(\"3 jan 1960\" 5.1.1960 7/1/1960)",
+            vec![2.0, 4.0, 6.0],
+        ),
+    ] {
+        assert_eq!(rc(&mut s, command), 0, "{command}");
+        let mut lines = s.latest_plot().unwrap().x_lines.clone();
+        lines.sort_by(f64::total_cmp);
+        assert_eq!(lines, expected, "{command}");
+    }
+    let command = "line y tq, tlabel(1992-3 \"A\" 1990:1 (4) 1992/1)";
+    assert_eq!(rc(&mut s, command), 0);
+    assert_eq!(rc(&mut s, &command.replace('-', "/")), 198);
+    let ticks = s.latest_plot().unwrap().x_ticks.iter();
+    let ticks: Vec<f64> = ticks.map(|tick| tick.value).collect();
+    assert_eq!(ticks, [120.0, 124.0, 128.0, 130.0]);
+    let lists = "1990q1/1991q1, 1990q1 1990q3 to 1991q3, 1990q1[4]1992q1, 1990q1 120/122, 1990foo2";
+    for list in lists.split(", ") {
+        for option in ["tline", "tlabel"] {
+            let command = format!("line y tq, {option}({list})");
+            assert_eq!(rc(&mut s, &command), 198, "{command}");
+        }
+    }
+    assert_eq!(rc(&mut s, "scatter y t, tline(1992q3)"), 198);
+    assert_eq!(rc(&mut s, "line y tq, xline(1992q3)"), 198);
+    // Labels of the terms of a vertical `coefplot` leave the axis of the estimates alone.
+    s.run_script("quietly regress y x").unwrap();
+    let drawn = ["", "xlabel(1 \"A\" 2 \"B\")"].map(|option| {
+        let command = format!("coefplot, vertical {option}\ngraph export g.svg, replace");
+        s.run_script(&command).unwrap();
+        let svg = std::fs::read_to_string(dir.path().join("g.svg")).unwrap();
+        svg.split_once("</desc>").unwrap().1.to_string()
+    });
+    assert_eq!(drawn[0], drawn[1]);
+    // One text in quotes keeps them, and two are two lines.
+    let command = "scatter y t, xlabel(1 `\"\"A\"\"' 9 `\"\"B\" \"C\"\"')";
+    assert_eq!(rc(&mut s, command), 0);
+    let ticks = &s.latest_plot().unwrap().x_ticks;
+    assert_eq!([&ticks[0].label, &ticks[1].label], ["\"A\"", "B C"]);
+}
+
+/// `minmax`, `#1` and `#0` are not done yet, and leave the labels of any graph.
+#[test]
+fn lists_with_minmax_count_for_nothing() {
+    let (dir, mut s) = session(&format!("{DATA}{AXES}"));
+    let mut svg_of = |command: &str| {
+        let script = format!("{command}\ngraph export g.svg, replace");
+        s.run_script(&script).expect(command);
+        let svg = std::fs::read_to_string(dir.path().join("g.svg")).unwrap();
+        svg.split_once("</desc>").unwrap().1.to_string()
+    };
+    for graph in [
+        "twoway contour y f2 t,",
+        "twoway histogram f2, recast(area) horizontal",
+        "scatter y tq, by(b)",
+        "graph box y, over(b)",
+    ] {
+        let plain = svg_of(graph);
+        for list in ["minmax", "minmax 7", "\"minmax\"", "#1", "# 0 7", "#-1"] {
+            let command = format!("{graph} ylabel(5(5)10) ylabel({list})");
+            assert!(svg_of(&command) == plain, "{command}");
+        }
+    }
+}
+
 /// Commands of which only the return code counts.
 const CODES: &str = r#"
 scatter y x, by
@@ -267,6 +630,69 @@ scatter y x, by(b, note(N), if b == 1) by(b)
 serrbar y w t, by(b)
 histogram y, by(, total) by(b)
 ac t, lags(3) , if t > 5 , title(T)
+twoway (line y x),,
+twoway (line y x), ,
+twoway (line y x),, (scatter z x), title(T)
+twoway (line y x), title(T),, note(N)
+scatter y t, yline(3 to 5)
+xtline y, i(b) t(t) overlay nooverlay
+xtline y, i(b) t(t) overlay overlay
+xtline y, i(b) i(b) t(t)
+xtline y, i(b) t(t) sort
+xtline y, i(b) t(t) overlay byopts( )
+xtline y, i(b) t(t) overlay byopts()
+scatter y x, by(b if b == 1) by(m)
+scatter y x, by(b [aw=w]) by(m)
+scatter y x, by(b = 1) by(m)
+scatter y x, by(if) by(m)
+scatter y x, by(nosuch) by(b)
+histogram y, by(b in 1/5) by(m)
+graph bar y, by(nosuch) by(b)
+graph matrix y x, by(b if b == 1) by(m)
+kdensity y, addplot(, title(T))
+twoway (scatter y x), title(T) , scatter z x
+twoway (scatter y x), , title(T)
+scatter y t, xlabel(1 "a" "b")
+scatter y t, xlabel("a")
+scatter y t, xlabel(" ")
+scatter y t, xlabel(5 "a" "")
+scatter y t, xlabel(0(10)15 "a")
+scatter y t, xlabel(0(10)15 "a" 5)
+scatter y t, xlabel(5 #5)
+scatter y t, xlabel(5 none)
+scatter y t, xlabel(0(0)15 "a")
+scatter y t, xlabel(0,5,10)
+scatter y t, xlabel(1990q1)
+scatter y t, xlabel(1 2, format(%zz))
+scatter y t, xlabel(, format(%zz))
+scatter y t, xlabel(minmax, format(9.2f))
+scatter y t, xlabel(5, format(%9s))
+scatter y t, xlabel(#abc)
+scatter y t, xlabel(#2.5)
+scatter y t, xlabel(#)
+scatter y t, xlabel(#-1)
+scatter y t, tline("5")
+scatter y t, tline("5 6")
+scatter y t, tline("5" 1/3)
+scatter y t, tlabel(1/3)
+scatter y t, tline(" 5 ")
+scatter y t, tline("5(5)10")
+line y td, tline("3 jan 1960" "4 jan 1960 ")
+line y td, tline("3 jan 1960 4 jan 1960")
+scatter y t, xlabel(0(NaN)6)
+scatter y t, xlabel(1 6, format(%zzs))
+scatter y t, xlabel(1 6, format(%9.2s))
+scatter y t, tline("")
+scatter y t, xline("5")
+twoway, xlabel(0 5)
+twoway, by(b)
+serrbar y w t, tlabel(1990q1)
+scatter y t, tlabel(1990q1)
+graph bar y, over(b) xlabel(1 2)
+graph bar y, over(b) tlabel(1 2)
+graph bar y, over(b) tlines(1)
+graph hbox y, over(b) tlines(1)
+graph box y, over(b) ttitle(T)
 "#;
 
 #[test]

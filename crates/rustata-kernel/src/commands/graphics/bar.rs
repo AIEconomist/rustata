@@ -254,7 +254,7 @@ fn mask_of(
     (if_expr, in_range): (Option<&str>, Option<&InRange>),
     overs: Option<&[Over]>,
 ) -> Result<Vec<bool>, SessionError> {
-    by.map_or(Ok(()), ByOptions::check)?;
+    by.map_or(Ok(()), |by| by.check(session))?;
     if by.is_some() && in_range.is_some() {
         return Err(SessionError::runtime(190, "in may not be combined with by"));
     }
@@ -1173,6 +1173,9 @@ pub(super) fn exec_graph_bar(
         } else if [
             ("xtitle", 2),
             ("xlabels", 2),
+            ("ttitle", 2),
+            ("tlabels", 2),
+            ("tlines", 3),
             ("xscale", 3),
             ("xticks", 4),
             ("xmticks", 3),
@@ -1221,6 +1224,7 @@ pub(super) fn exec_graph_bar(
         return Err(not_yet("graph", "bar, ascategory percentages"));
     }
     placement.in_panels = gopts.by.is_some();
+    gopts.settle_labels();
     placement.settle(&mut overs, yvars.len())?;
     stack &= !placement.ascategory;
     // `reverse` does not turn a stack.
@@ -1471,17 +1475,16 @@ pub(super) fn exec_graph_bar(
         *key = layers.iter().position(|j| j == key).unwrap_or(*key);
     }
     if horizontal {
-        apply_graph_options(&mut spec, &gopts, None, None);
+        apply_graph_options(session, &mut spec, &gopts, None, None)?;
         // The value axis of an hbar runs across: its ytitle()/yline() are the x axis'.
         spec.x_title = match &gopts.y_title {
             Some(lines) => (!lines.is_empty()).then(|| lines.join("\n")),
             None => value_title,
         };
         spec.y_title = None;
-        spec.x_lines = gopts.y_lines.clone();
-        spec.y_lines = Vec::new();
+        turn_value_axis(&mut spec);
     } else {
-        apply_graph_options(&mut spec, &gopts, None, value_title);
+        apply_graph_options(session, &mut spec, &gopts, None, value_title)?;
         spec.x_title = gopts
             .x_title
             .as_ref()
@@ -1646,6 +1649,9 @@ pub(super) fn exec_graph_box(
         } else if [
             ("xtitle", 2),
             ("xlabels", 2),
+            ("ttitle", 2),
+            ("tlabels", 2),
+            ("tlines", 3),
             ("xscale", 3),
             ("xticks", 4),
             ("xmticks", 3),
@@ -1684,6 +1690,7 @@ pub(super) fn exec_graph_box(
     }
     let is_odd = total.is_some() && overs.iter().any(Over::sorts_by_variable);
     placement.in_panels = gopts.by.is_some();
+    gopts.settle_labels();
     placement.settle(&mut overs, yvars.len())?;
     if is_odd || is_second || total.is_some() && moves {
         return Err(not_yet("graph", "box, total or sort() with these options"));
@@ -1872,11 +1879,10 @@ pub(super) fn exec_graph_box(
     }
 
     let (legend, legend_order) = resolve_legend(&gopts.legend, &labels);
-    apply_graph_options(&mut spec, &gopts, None, value_title);
+    apply_graph_options(session, &mut spec, &gopts, None, value_title)?;
     if horizontal {
-        // The value axis runs across: its ytitle() and yline() are the x axis'.
         spec.x_title = spec.y_title.take();
-        spec.x_lines = std::mem::take(&mut spec.y_lines);
+        turn_value_axis(&mut spec);
     }
     put_categories(&mut spec, horizontal, has_categories, &drawn);
     spec.legend = legend;
@@ -2255,7 +2261,8 @@ pub(super) fn exec_graph_pie(session: &mut StataSession, rest: &str) -> Result<(
             last_total = total;
         }
     }
-    apply_graph_options(&mut spec, &gopts, None, Some("Percent".to_string()));
+    let value_title = Some("Percent".to_string());
+    apply_graph_options(session, &mut spec, &gopts, None, value_title)?;
     if panel_meta.len() > 1 {
         spec.metadata
             .insert("pie".into(), json!({ "panels": panel_meta }));

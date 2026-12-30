@@ -800,8 +800,14 @@ fn titles_axis_titles_and_legend_options() {
     assert_eq!(spec.title, None);
     assert_eq!(
         spec.metadata["ignored_options"],
-        serde_json::json!(["scheme", "xlabel"])
+        serde_json::json!(["scheme"])
     );
+    let labels: Vec<_> = spec
+        .x_ticks
+        .iter()
+        .map(|tick| tick.label.as_str())
+        .collect();
+    assert_eq!(labels, ["0", "5", "10", "15", "20", "25", "30"]);
 }
 
 // =============================================================================================
