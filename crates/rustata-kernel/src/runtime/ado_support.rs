@@ -8066,7 +8066,9 @@ fn data_of_factor<'a>(
 /// The notes that `buildfvinfo` builds for the names `stripes` of results, and why it stops: it does
 /// so after the results have been posted.
 ///
-/// Black-box StataNow/SE 19.5: variables that are gone do not matter. A string counts as missing.
+/// Black-box StataNow/SE 19.5: each equation needs observations of its own, unless it has no factor.
+/// Variables that are gone do not matter. A string counts as missing. The old notes stay when a
+/// level is no level.
 pub(crate) fn build_notes(
     session: &StataSession,
     stripes: &[(String, String)],
@@ -8080,41 +8082,53 @@ pub(crate) fn build_notes(
         Ok(lagged) => lagged,
         Err(error) => return (None, Err(error)),
     };
-    let factors = all.iter().flat_map(|c| &c.factors);
-    // Each variable once, and whether it has levels.
-    let mut columns: HashMap<(&str, &str), (&ColumnData, bool)> = HashMap::new();
-    for f in factors {
-        if let Some(data) = data_of_factor(session.dataset(), &lagged, f) {
-            let has_levels = matches!(f.kind, MsFactorKind::Factor { .. });
-            columns
-                .entry((&f.ts_op, &f.name))
-                .or_insert((data, false))
-                .1 |= has_levels;
+    // The variables of each equation with a factor: each once, and whether it has levels.
+    type Variables<'a> = HashMap<(&'a str, &'a str), (&'a ColumnData, bool)>;
+    let mut equations: Vec<(&str, Variables)> = Vec::new();
+    for c in &all {
+        let is_new = equations.iter().all(|(name, _)| *name != c.equation);
+        if is_new && c.levels().next().is_some() {
+            equations.push((&c.equation, HashMap::new()));
         }
     }
-    let mut n = 0_usize;
-    let mut has_odd_level = false;
-    for (row, _) in used.iter().enumerate().filter(|(_, used)| **used) {
-        let mut is_complete = true;
-        for (data, has_levels) in columns.values() {
-            match data.get_num(row) {
-                Some(StataNum::Finite(v)) => {
-                    has_odd_level |= *has_levels && (v < 0.0 || v.fract() != 0.0);
-                }
-                _ => is_complete = false,
+    for c in &all {
+        let Some((_, columns)) = (equations.iter_mut()).find(|(name, _)| *name == c.equation)
+        else {
+            continue;
+        };
+        for f in &c.factors {
+            if let Some(data) = data_of_factor(session.dataset(), &lagged, f) {
+                let has_levels = matches!(f.kind, MsFactorKind::Factor { .. });
+                let column = columns.entry((&f.ts_op, &f.name)).or_insert((data, false));
+                column.1 |= has_levels;
             }
         }
-        n += usize::from(is_complete);
     }
-    let result = match n {
-        _ if has_odd_level => Err(SessionError::runtime(
-            452,
-            "factor variables may not contain negative or noninteger values",
-        )),
-        0 => Err(SessionError::runtime(2000, "no observations")),
-        1 => Err(SessionError::runtime(2001, "insufficient observations")),
-        _ => Ok(()),
-    };
+    let mut result = Ok(());
+    for (_, columns) in &equations {
+        let mut n = 0_usize;
+        for (row, _) in used.iter().enumerate().filter(|(_, used)| **used) {
+            let mut is_complete = true;
+            for (data, has_levels) in columns.values() {
+                match data.get_num(row) {
+                    Some(StataNum::Finite(v)) if *has_levels && (v < 0.0 || v.fract() != 0.0) => {
+                        let message =
+                            "factor variables may not contain negative or noninteger values";
+                        return (None, Err(SessionError::runtime(452, message)));
+                    }
+                    Some(StataNum::Finite(_)) => {}
+                    _ => is_complete = false,
+                }
+            }
+            n += usize::from(is_complete);
+        }
+        if result.is_ok() && n < 2 {
+            result = Err(match n {
+                0 => SessionError::runtime(2000, "no observations"),
+                _ => SessionError::runtime(2001, "insufficient observations"),
+            });
+        }
+    }
     (Some(find_notes(session, stripes, Some(used))), result)
 }
 
@@ -8534,9 +8548,9 @@ fn exec_ms_element_info(session: &mut StataSession, rest: &str) -> Result<(), Se
     let args = bind_command_line(
         session,
         "[, ELement(string) MATrix(string) EQuation(string) row Width(integer 12) noFVLABel \
-         noLEVel FVWRAP(integer 1) FVWRAPON(string) INDENT(integer 0) noOMITted noEMPTYcells \
+         NOLEVel FVWRAP(integer 1) FVWRAPON(string) INDENT(integer 0) noOMITted noEMPTYcells \
          BASElevels ALLBASElevels noVBAR first VSQUISH noLSTRetch NOABBREV CFORMAT(string) \
-         noPVALues markdown compare]",
+         NOPVALues markdown compare]",
         rest,
     )?;
     if !matches!(bound(&args, "fvwrapon"), "" | "word" | "width") {
@@ -8597,7 +8611,7 @@ fn exec_ms_element_info(session: &mut StataSession, rest: &str) -> Result<(), Se
     let has_labels = labels.iter().any(Option::is_some);
     let mut level = levels.join(if has_labels { "#" } else { " " });
     let mut level_pieces = split_ms_levels(&levels, has_labels, width);
-    if !bound(&args, "level").is_empty() {
+    if !bound(&args, "nolevel").is_empty() {
         level.clear();
         level_pieces.clear();
     }

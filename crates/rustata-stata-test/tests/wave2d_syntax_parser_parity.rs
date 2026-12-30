@@ -23537,6 +23537,44 @@ data
 quietly jackknife, nodots: regress y i.g##i.h x
 matrix P = e(b_jk)
 notes "jackknife" P
+* Each equation needs observations of its own.
+program equations, eclass
+matrix B = (0, 1, 0, 1)
+matrix colnames B = `0'
+gen byte used = 1
+ereturn post B, esample(used) buildfvinfo
+end
+foreach names in "a:1b.g a:2.g b:1b.h b:2.h" "a:1b.g a:2.g b:x b:y" "a:x a:y b:1b.h b:2.h" {
+foreach last in 0 1 5 {
+data
+quietly replace g = . if _n > 10
+quietly replace y = . if _n > 10
+quietly replace h = . if !inrange(_n, 11, 10 + `last')
+quietly replace x = . if !inrange(_n, 11, 10 + `last')
+capture equations `names'
+local rc = _rc
+notes "`names' `last' `rc'"
+}
+}
+* The same command again is a new fit, not the old one shown again.
+program renamed, eclass
+matrix B = e(b)
+local names : colnames B
+matrix colnames B = `names'
+ereturn repost b = B, rename
+end
+foreach fit in "areg y i.g##i.h x, absorb(id)" "ivregress 2sls y i.g##i.h x" "anova y g##h" "regress y i.g##i.h x" {
+data
+quietly `fit'
+renamed
+quietly `fit'
+notes "`fit'"
+}
+data
+constraint 1 x = 1
+quietly cnsreg y i.g##i.h x, constraints(1)
+matrix P = get(Cns)
+notes "constraints" P
 frame change out
 "#,
     ]

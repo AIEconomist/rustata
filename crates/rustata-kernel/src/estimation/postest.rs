@@ -5528,7 +5528,8 @@ impl<'a> MParser<'a, '_> {
                 let key = match what.as_str() {
                     "_b" => "b",
                     "VCE" => "V",
-                    // Black-box Stata 19.5: `get()` knows no other results, also not by their names.
+                    "Cns" if store.get_matrix("Cns").is_some() => "Cns",
+                    // Black-box Stata 19.5: only `get(Rr)` and `get(H)` are more, which are not here.
                     _ if store.get_matrix("b").is_some() => {
                         return Err(SessionError::runtime(111, format!("{what} not found")));
                     }

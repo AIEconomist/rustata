@@ -652,10 +652,9 @@ impl EstimationResult {
         }
     }
 
-    /// Whether `session` has these results already, with a name of an omitted level.
+    /// Whether `session` has these results, with names that may have notes.
     fn is_active_in(&self, session: &StataSession) -> bool {
-        let is_omitted = |(_, name): &(String, String)| name.contains('.');
-        self.stripes.iter().any(is_omitted)
+        self.stripes.iter().any(|(_, name)| has_level(name))
             && session.estimation_to_compare().is_some_and(|before| {
                 let mut pairs = before.b.iter().zip(&self.b);
                 before.cmd == self.cmd
@@ -720,9 +719,27 @@ impl EstimationResult {
         display: DisplayOptions,
         kept_rows: Option<&[usize]>,
     ) -> Result<(), SessionError> {
+        // Detect replay-via-publish (`let Some(est) = session.active_estimation().cloned();
+        // est.publish_owned_with_display(...)`) BEFORE populating `design.aliases`/`alias_snapshot`:
+        // fresh fits (even identical consecutive re-fits) always enter with `aliases == None` and
+        // either `alias_snapshot == None` or a freshly allocated `Arc`, whereas a cloned replay
+        // carries the previously published `aliases` or identical `Arc` pointer.
+        let is_replay_publish = self.cmd != "anova"
+            && (self.design.aliases.is_some()
+                || self
+                    .design
+                    .alias_snapshot
+                    .as_ref()
+                    .zip(
+                        session
+                            .estimation_to_compare()
+                            .and_then(|p| p.design.alias_snapshot.as_ref()),
+                    )
+                    .is_some_and(|(a, b)| std::sync::Arc::ptr_eq(a, b)));
+
         // Black-box Stata 19.5: results that are shown again keep their notes, whatever has happened
         // to the data, and stay those of a file.
-        let kept = self.is_active_in(session).then(|| {
+        let kept = (is_replay_publish && self.is_active_in(session)).then(|| {
             let notes = fit_notes(session, &[]);
             (notes, session.e_returns().is_from_file)
         });
@@ -758,24 +775,6 @@ impl EstimationResult {
                 e.set_macro(name.clone(), val.clone());
             }
         }
-
-        // Detect replay-via-publish (`let Some(est) = session.active_estimation().cloned();
-        // est.publish_owned_with_display(...)`) BEFORE populating `design.aliases`/`alias_snapshot`:
-        // fresh fits (even identical consecutive re-fits) always enter with `aliases == None` and
-        // either `alias_snapshot == None` or a freshly allocated `Arc`, whereas a cloned replay
-        // carries the previously published `aliases` or identical `Arc` pointer.
-        let is_replay_publish = self.cmd != "anova"
-            && (self.design.aliases.is_some()
-                || self
-                    .design
-                    .alias_snapshot
-                    .as_ref()
-                    .zip(
-                        session
-                            .estimation_to_compare()
-                            .and_then(|p| p.design.alias_snapshot.as_ref()),
-                    )
-                    .is_some_and(|(a, b)| std::sync::Arc::ptr_eq(a, b)));
 
         // `irr coeflegend`: the table holds the coefficients.
         let mut display = display;
