@@ -64,6 +64,7 @@ use crate::plot::{
     LegendSpec, Orientation, PlotKind, PlotLayer, PlotPanel, PlotSpec,
 };
 use crate::runtime::ado_loader::strip_enclosing_quotes;
+use crate::runtime::control_flow::{NumlistItem, visit_numlist};
 use crate::runtime::expr::{Expr, eval_expr, parse_expr};
 use crate::runtime::expr_ext::reset_running_sums;
 use crate::runtime::relocate_post_option_qualifiers;
@@ -3541,21 +3542,33 @@ fn axis_in(options: &[ParsedOption]) -> Result<u8, SessionError> {
         .ok_or_else(|| SessionError::syntax("option axis() invalid"))
 }
 
-/// The numbers of `yscale(range(list))`. Black-box Stata 19.5: at most 100, in which commas and
-/// quotes count for nothing and missing values only for the limit.
+/// The words of a `range()`, without the quotes around them. Black-box Stata 19.5: quotes within a
+/// word are r(121).
+fn range_words(list: &str) -> Result<Vec<String>, SessionError> {
+    let words = crate::commands::split_tokens(list, false).0;
+    let words = words.iter().map(|word| unquote_stata_string(word).ok());
+    let words: Option<Vec<String>> = words
+        .map(|word| word.filter(|word| !word.contains('"')))
+        .collect();
+    words.ok_or_else(|| SessionError::runtime(121, "option range() invalid"))
+}
+
+/// The numbers of `yscale(range(list))`. Black-box Stata 19.5: at most 100, in which commas count
+/// for nothing and missing values only for the limit.
 fn range_numbers(list: &str) -> Result<Vec<f64>, SessionError> {
-    let list = list.replace("`\"", " ").replace("\"'", " ");
-    let list = list.replace(['"', ','], " ");
-    let (missing, words): (Vec<_>, Vec<_>) = list.split_whitespace().partition(is_missing_word);
-    if words.is_empty() {
-        return Ok(Vec::new());
-    }
-    let most = 100_usize.saturating_sub(missing.len());
-    crate::runtime::control_flow::expand_numlist_capped(&words.join(" "), most)
+    let list = range_words(list)?.join(" ").replace(',', " ");
+    let mut numbers = Vec::new();
+    visit_numlist(&list, 100, &mut |item| {
+        if let NumlistItem::Num(number) = item {
+            numbers.push(number);
+        }
+        Ok(())
+    })?;
+    Ok(numbers)
 }
 
 /// Whether `word` is a missing value: `.` or `.a` to `.z`.
-fn is_missing_word(word: &&str) -> bool {
+fn is_missing_word(word: &str) -> bool {
     matches!(word.as_bytes(), [b'.'] | [b'.', b'a'..=b'z'])
 }
 
@@ -3809,8 +3822,12 @@ impl GraphOptions {
         Ok(())
     }
 
-    /// Note `rescale`, `xrescale` and `yrescale` among the options of `by()`.
+    /// Note `rescale`, `xrescale` and `yrescale` among the options of `by()`, in which `r(1)` is
+    /// `rows(1)`.
     fn take_rescale(&mut self, opt: &ParsedOption) {
+        if opt.arg.is_some() {
+            return;
+        }
         self.rescale[0] |= is_in("r.escale xr.escale", &opt.name);
         self.rescale[1] |= is_in("r.escale yr.escale", &opt.name);
     }
@@ -9890,25 +9907,27 @@ fn time_numbers(list: &str, format: &str) -> Option<String> {
 
 /// The numbers of `tscale(range(list))`. Black-box Stata 19.5: if the x variable has a format for
 /// dates, up to 100 numbers and dates, also `1990.1`; parentheses only part them, so that the step
-/// of `a(d)b` is a number of the range too. Else it is a list of numbers, each of which may have
-/// quotes. Neither holds `a/b` or `to`, and the list no `a[d]b` or `a b : c`.
+/// of `a(d)b` is a number of the range too. Else, and with a format like `%-tq`, it is a list of
+/// numbers, each of which may have quotes. Neither holds `a/b` or `to`, and the list no `a[d]b` or
+/// `a b : c`. Numbers in quotes next to dates are not supported.
 fn time_range(list: &str, format: &str) -> Result<Vec<f64>, SessionError> {
     let invalid = || SessionError::runtime(121, "option tscale(range()) invalid");
     if list.contains(['/', ',']) || list.split_whitespace().any(|word| word == "to") {
         return Err(invalid());
     }
-    if !format
-        .trim_start_matches(['%', '-'])
-        .starts_with(['t', 'd'])
-    {
-        let words = crate::commands::split_tokens(list, true).0;
-        let words = words.iter().map(|word| unquote_stata_string(word));
-        let words: Vec<String> = words.collect::<Result<_, _>>()?;
+    if !format.trim_start_matches('%').starts_with(['t', 'd']) {
         let is_bad = |c: char| c.is_whitespace() || "[:".contains(c);
-        if words.iter().any(|word| word.contains(is_bad)) {
+        let words = range_words(list)?;
+        let mut words = words.iter().map(|word| word.trim());
+        if words.any(|word| word.is_empty() || word.contains(is_bad)) {
             return Err(invalid());
         }
-        return range_numbers(&words.join(" "));
+        return range_numbers(list);
+    }
+    let steps = list.split('(').skip(1);
+    let mut steps = steps.map(|text| text.split(')').next().unwrap_or("").trim());
+    if list.contains('"') || steps.any(|step| step.is_empty() || is_missing_word(step)) {
+        return Err(invalid());
     }
     let list = list.replace(['(', ')'], " ");
     let words: Vec<&str> = list.split_whitespace().collect();

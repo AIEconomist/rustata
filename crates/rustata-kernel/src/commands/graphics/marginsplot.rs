@@ -495,16 +495,22 @@ pub fn exec_marginsplot(session: &mut StataSession, rest: &str) -> Result<(), Se
                 bydim = Some(d);
             }
         } else if opt_is(n, "byopts", 4) {
-            for opt in parse_options(arg.unwrap_or(""))? {
+            for opt in graph_options(arg.unwrap_or(""))? {
                 gopts.take_rescale(&opt);
             }
             gopts.ignored.push(opt.name.clone());
         } else if gopts.take(&opt, false)? {
         } else {
             // plotopts(), ciopts(), plot#opts(), ci#opts(), allxlabels, nolabels, ... style.
-            let is_plot = n.starts_with("plot");
-            let options = parse_options(arg.filter(|_| is_plot).unwrap_or(""))?;
-            has_base |= options.iter().any(|opt| opt.name == "base");
+            let of_plot = n.strip_prefix("plot").unwrap_or("");
+            let of_plot = of_plot.trim_start_matches(|c: char| c.is_ascii_digit());
+            let of_plot = arg.filter(|_| is_in("op.ts", of_plot)).unwrap_or("");
+            for opt in graph_options(of_plot)? {
+                if opt.name == "base" && opt.arg.is_none() {
+                    return Err(SessionError::option_not_allowed("base"));
+                }
+                has_base |= opt.name == "base";
+            }
             gopts.ignored.push(opt.name.clone());
         }
     }

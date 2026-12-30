@@ -18,6 +18,10 @@ gen g = 1 + mod(_n, 3)
 gen late = 100 + _n
 gen tq = yq(1990, 1) + _n - 1
 format tq %tq
+gen left = tq
+format left %-tq
+gen td = mdy(1, 1, 1990) + _n
+format td %td
 tsset t";
 
 /// Graphs with one y axis, whose labels are far enough apart to measure it. The first one tells
@@ -280,6 +284,17 @@ fn axes_that_reach_further() {
             true,
             [80.0, 2005.1],
         ),
+        // With `%-tq` the range is a list of numbers.
+        (
+            "line y left, tscale(range(100(5)150))",
+            true,
+            [100.0, 150.0],
+        ),
+        (
+            "line y late, tscale(range(\" 60 \" \" 130 \"))",
+            true,
+            [60.0, 130.0],
+        ),
         // The labels of the whole range may reach the 0. The other end stays at the data, while
         // Stata's goes on to the next label.
         ("twoway bar small t, ylabel(#2)", false, [0.0, 51.0]),
@@ -416,6 +431,8 @@ fn starts_outside_of_the_axis() {
         .unwrap();
     for (option, reaches_100) in [
         ("by(b)", true),
+        ("by(b) byopts(r(1))", true),
+        ("by(b) byopts(r(1) yr)", false),
         ("by(b) byopts(yrescale)", false),
         ("bydimension(b) byopts(res cols(1))", false),
         ("by(b) byopts(xrescale)", true),
@@ -425,6 +442,14 @@ fn starts_outside_of_the_axis() {
         assert_eq!(rc(&mut s, &command), 0, "{command}");
         let axis = s.latest_plot().unwrap().y_axis.clone().unwrap();
         assert_eq!(axis.domain[1] == 100.0, reaches_100, "{command}: {axis:?}");
+    }
+    for option in [
+        "by(b) byopts(YRESCALE)",
+        "plotopts(base)",
+        "plot1opts(BASE(0))",
+    ] {
+        let command = format!("marginsplot, recast(bar) {option}");
+        assert_eq!(rc(&mut s, &command), 198, "{command}");
     }
     // The data hold the 0, and every bar is as wide as the others.
     assert_eq!(rc(&mut s, "twoway bar y t"), 0);
@@ -497,6 +522,14 @@ line y tq, tscale(range(1980q1(0)2010q1))
 line y tq, tscale(range(1980q1 .a))
 line y tq, tscale(range((80)))
 line y tq, tscale(range(1980/1))
+line y tq, tscale(range(1980q1()2010q1))
+line y tq, tscale(range(1980q1(.a)2010q1))
+line y tq, tscale(range((1980q1)))
+line y td, tscale(range("01jan1985" "01jan2000"))
+line y left, tscale(range(1980q1 2010q1))
+line y left, tscale(range(100(5)150))
+line y late, tscale(range(""))
+line y late, tscale(range(1`"3"'0))
 line y tq, tscale(range(1980q1,))
 line y tq, tscale(range(80 to 90))
 line y tq, tscale(range(1980q1) range(2005q1))
@@ -527,6 +560,12 @@ scatter y t, yscale(range(0) AXIS(1))
 scatter y t, yscale(range(0/99 .))
 scatter y t, yscale(range(0/98 .a))
 scatter y t, yscale(range(`"0 100"'))
+scatter y t, yscale(range(`"`"0 100"'"'))
+scatter y t, yscale(range(1`"0"'0))
+scatter y t, yscale(range(0"100"))
+scatter y t, yscale(range("0"100))
+scatter y t, yscale(range("0(10)100" 120))
+scatter y t, yscale(range("" 0))
 scatter y t, ylabel(41 50, axis)
 scatter y t, ytitle(A, axis)
 scatter y t, yline(45, axis)
