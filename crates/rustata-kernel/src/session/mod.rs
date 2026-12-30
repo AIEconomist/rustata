@@ -1504,11 +1504,13 @@ impl StataSession {
                     format!("file {} already exists", to.display()),
                 ));
             }
-            // `fs::copy` empties the target before it reads the source.
+            // Creating the target would empty the source.
             if is_same_file(from, to) {
                 return Ok(fs::metadata(from)?.len());
             }
-            fs::copy(from, to)
+            // `fs::copy` would also copy the permissions, and nothing could replace the copy of a
+            // read-only file. Stata makes an ordinary file.
+            io::copy(&mut fs::File::open(from)?, &mut fs::File::create(to)?)
         }
     }
 

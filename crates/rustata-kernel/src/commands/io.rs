@@ -22,7 +22,7 @@ mod delimited_cells;
 mod delimited_export;
 mod delimited_table;
 
-use delimited_cells::CellRules;
+use delimited_cells::{CellRules, has_longer_record};
 use delimited_export::{ExportOptions, ExportTable};
 use delimited_table::{ColumnPlan, DelimitedTable, Rows, StringStorage};
 
@@ -939,6 +939,29 @@ pub(crate) fn attached_value_label_names(ds: &StataDataset) -> HashSet<&str> {
     attached
 }
 
+/// `import delimited, bindquotes(strict)` without `maxquotedrows()`.
+const DEFAULT_MAX_QUOTED_ROWS: usize = 20;
+
+/// The argument of `maxquotedrows()`. Black-box Stata 19.5: nothing stands for the default, 0 and
+/// negative numbers for `unlimited`.
+fn parse_max_quoted_rows(raw_arg: &str) -> Result<usize, SessionError> {
+    let arg = unquote_stata_string(raw_arg)?;
+    let digits = arg.strip_prefix(['+', '-']).unwrap_or(&arg);
+    match arg.as_str() {
+        "" => Ok(DEFAULT_MAX_QUOTED_ROWS),
+        "unlimited" => Ok(usize::MAX),
+        _ if digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit()) => Err(
+            SessionError::syntax(format!("invalid maxquotedrows({raw_arg})")),
+        ),
+        _ => Ok(match arg.parse::<i64>() {
+            Ok(n) if n > 0 => usize::try_from(n).unwrap_or(usize::MAX),
+            Ok(_) => usize::MAX,
+            // Black-box Stata 19.5: a number that 64 bits do not hold counts as not given.
+            Err(_) => DEFAULT_MAX_QUOTED_ROWS,
+        }),
+    }
+}
+
 /// Execute `import delimited [using] "<file>" [, varnames(1|nonames|#) delimiter(...) case(...) bindquotes(...) asdouble asfloat clear]`.
 pub fn exec_import_delimited(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     let (main, opts_raw) = split_options(rest);
@@ -949,6 +972,7 @@ pub fn exec_import_delimited(session: &mut StataSession, rest: &str) -> Result<(
     let mut delimiter_opt: Option<(u8, bool)> = None;
     let mut header_case = HeaderCase::Lower;
     let mut bind_quotes = BindQuotesMode::Loose;
+    let mut max_quoted_rows = None;
     let mut strip_quotes = StripQuotesMode::Default;
     let mut as_double = false;
     let mut string_cols = ColumnSelection::None;
@@ -1021,6 +1045,15 @@ pub fn exec_import_delimited(session: &mut StataSession, rest: &str) -> Result<(
                         )));
                     }
                 };
+            }
+            name if name.len() >= 10
+                && "maxquotedrows".starts_with(name)
+                && max_quoted_rows.is_none() =>
+            {
+                let raw_arg = opt
+                    .arg
+                    .ok_or_else(|| SessionError::syntax("maxquotedrows() requires an argument"))?;
+                max_quoted_rows = Some(parse_max_quoted_rows(&raw_arg)?);
             }
             name if name.len() >= 5 && "stripquotes".starts_with(name) => {
                 let raw_arg = opt
@@ -1100,6 +1133,7 @@ pub fn exec_import_delimited(session: &mut StataSession, rest: &str) -> Result<(
         delimiter_opt,
         header_case,
         bind_quotes,
+        max_quoted_rows.unwrap_or(DEFAULT_MAX_QUOTED_ROWS),
         strip_quotes,
         as_double,
         &string_cols,
@@ -1319,6 +1353,7 @@ pub(crate) fn import_delimited_path(
         None,
         HeaderCase::Lower,
         BindQuotesMode::Loose,
+        DEFAULT_MAX_QUOTED_ROWS,
         StripQuotesMode::Default,
         false,
         &ColumnSelection::None,
@@ -1732,6 +1767,7 @@ fn import_delimited_resolved(
     delimiter_opt: Option<(u8, bool)>,
     header_case: HeaderCase,
     bind_quotes: BindQuotesMode,
+    max_quoted_rows: usize,
     strip_quotes: StripQuotesMode,
     as_double: bool,
     string_cols: &ColumnSelection,
@@ -1764,6 +1800,16 @@ fn import_delimited_resolved(
 
     let (delim, collapse_delim) =
         delimiter_opt.unwrap_or_else(|| (detect_delimiter(&decoded_text), false));
+
+    if bind_quotes == BindQuotesMode::Strict && has_longer_record(&decoded_text, max_quoted_rows) {
+        return Err(SessionError::runtime(
+            5101,
+            format!(
+                "quotes bind more than {max_quoted_rows} rows of the file together; a quote may be \
+                 unmatched, or specify maxquotedrows(unlimited)"
+            ),
+        ));
+    }
 
     let cancel = session.cancel_token().clone();
     let rules = CellRules {

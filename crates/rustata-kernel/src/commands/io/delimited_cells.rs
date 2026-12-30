@@ -168,6 +168,39 @@ fn after_line_end(text: &[u8], end: usize) -> usize {
     }
 }
 
+/// Whether quotes bind more than `max` lines of the text into one record.
+///
+/// Black-box Stata 19.5 `maxquotedrows()`: every quote opens or closes, also inside a cell. All
+/// lines of a record count together, those of several cells too, and what `rowrange()` leaves out
+/// counts as well.
+pub(super) fn has_longer_record(text: &[u8], max: usize) -> bool {
+    if max == usize::MAX {
+        return false;
+    }
+    let mut lines = 1;
+    let mut inside = false;
+    let mut at = find_any(text, 0, [b'"']);
+    while at < text.len() {
+        if text[at] == b'"' {
+            inside = !inside;
+            at += 1;
+        } else {
+            at = after_line_end(text, at);
+            lines = if inside { lines + 1 } else { 1 };
+            if lines > max {
+                return true;
+            }
+            if !inside {
+                // No line end matters before the next quote.
+                at = find_any(text, at, [b'"']);
+                continue;
+            }
+        }
+        at = find_any(text, at, [b'"', b'\n', b'\r']);
+    }
+    false
+}
+
 impl CellRules {
     /// Where to cut the text into blocks of about `block_bytes` whose cells are the same as in one
     /// piece: behind line ends, with `bindquotes(strict)` only behind those that end a record.

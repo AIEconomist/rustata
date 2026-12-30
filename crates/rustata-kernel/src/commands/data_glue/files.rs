@@ -13,7 +13,7 @@
 //!   and value labels quoted; `comma` format);
 //! - `filefilter` (byte-pattern substitution with the `\n \r \t \BS \Q \LQ \RQ \U \W \M \$
 //!   \###d \##h` escapes, `r(occurrences)`, `r(bytes_from)`, `r(bytes_to)`);
-//! - `copy`, `saveold` (`.dta` releases 114/115/117/118 by `version()`), `dtaversion`, and
+//! - `copy` (also from a web address), `saveold` (`.dta` releases 114/115/117/118 by `version()`), `dtaversion`, and
 //!   `sysuse` (a `.dta` on the ado path, `r(fn)`).
 
 use std::ops::Range;
@@ -1305,14 +1305,40 @@ fn exec_filefilter(session: &mut StataSession, rest: &str) -> Result<(), Session
 // copy / saveold / dtaversion / sysuse
 // =============================================================================================
 
-/// `copy fromfile tofile [, replace public text binary]`.
+/// What stands behind the scheme of a web address (`http://`, `https://`).
+fn after_web_scheme(name: &str) -> Option<&str> {
+    ["http://", "https://"].into_iter().find_map(|scheme| {
+        let start = name.get(..scheme.len())?;
+        (start.eq_ignore_ascii_case(scheme)).then(|| &name[scheme.len()..])
+    })
+}
+
+/// What `copy, text` makes of a file: every `\r\n` and `\r` is a line end, and the last line
+/// gets one if it has none (black-box Stata 19.5 on Linux).
+fn with_plain_line_ends(bytes: &[u8]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(bytes.len());
+    for (i, &b) in bytes.iter().enumerate() {
+        match b {
+            b'\r' => out.push(b'\n'),
+            b'\n' if i > 0 && bytes[i - 1] == b'\r' => {}
+            _ => out.push(b),
+        }
+    }
+    if out.last().is_some_and(|&b| b != b'\n') {
+        out.push(b'\n');
+    }
+    out
+}
+
+/// `copy fromfile tofile [, replace public text binary]`, where `fromfile` may be a web address.
 fn exec_copy(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     let (main, opts_raw) = split_options(rest);
-    let mut replace = false;
+    let (mut replace, mut text) = (false, false);
     for opt in parse_options(opts_raw)? {
         match opt.name.as_str() {
             "replace" => replace = true,
-            "public" | "text" | "binary" => {}
+            name if opt_is(name, "text", 1) => text = true,
+            name if name == "binary" || opt_is(name, "public", 3) => {}
             other => return Err(SessionError::option_not_allowed(other)),
         }
     }
@@ -1320,11 +1346,24 @@ fn exec_copy(session: &mut StataSession, rest: &str) -> Result<(), SessionError>
     let [from, to] = tokens.as_slice() else {
         return Err(SessionError::syntax("copy requires a source and a target"));
     };
-    let from = session.resolve_read_path(unquote_stata_string(from)?)?;
+    let (from, to) = (unquote_stata_string(from)?, unquote_stata_string(to)?);
+    if after_web_scheme(&to).is_some() {
+        return Err(SessionError::runtime(
+            633,
+            "may not write files over Internet",
+        ));
+    }
+    if after_web_scheme(&from).is_some() {
+        return copy_from_web(session, &from, &to, replace, text);
+    }
+    if (from.get(..6)).is_some_and(|start| start.eq_ignore_ascii_case("ftp://")) {
+        return Err(SessionError::not_implemented("copy from ftp://"));
+    }
+    let from = session.resolve_read_path(from)?;
     if !session.fs_is_file(&from) {
         return Err(not_found(&from));
     }
-    let mut target = session.lexical_path(unquote_stata_string(to)?);
+    let mut target = session.lexical_path(to);
     if session.fs_is_dir(&target)
         && let Some(name) = from.file_name()
     {
@@ -1334,10 +1373,65 @@ fn exec_copy(session: &mut StataSession, rest: &str) -> Result<(), SessionError>
     if !replace && session.fs_exists(&target) {
         return Err(already_exists(&target));
     }
+    if text {
+        let bytes = session
+            .fs_read_bytes(&from)
+            .map_err(|err| io_error(&from, &err))?;
+        session.fs_write_bytes(&target, &with_plain_line_ends(&bytes), replace, false)
+    } else {
+        session.fs_copy(&from, &target, replace).map(|_| ())
+    }
+    .map_err(|err| io_error(&target, &err))
+}
+
+/// `copy` from a web address.
+///
+/// Black-box Stata 19.5: a target that ends with a slash is a folder, and the file gets everything
+/// behind the last slash of the address as its name, also a query. Any other folder is in the way.
+/// A target that may not be written is refused before the download. When the download fails, Stata
+/// has deleted the file that `replace` names; here it stays.
+fn copy_from_web(
+    session: &mut StataSession,
+    url: &str,
+    to: &str,
+    replace: bool,
+    text: bool,
+) -> Result<(), SessionError> {
+    if to.is_empty() {
+        return Err(SessionError::syntax("copy requires a source and a target"));
+    }
+    let mut target = session.lexical_path(to);
+    if to == "." || to.ends_with('/') || (cfg!(windows) && to.ends_with('\\')) {
+        let name = after_web_scheme(url).and_then(|rest| rest.rsplit('/').next());
+        if let Some(name) = name.filter(|name| !matches!(*name, "" | "." | ".."))
+            && !name.contains('\\')
+        {
+            target = target.join(name);
+        }
+    }
+    let target = session.authorize_path(&target, crate::session::PathAccess::Write)?;
+    if !replace && session.fs_exists(&target) {
+        return Err(already_exists(&target));
+    }
+    if session.fs_is_dir(&target) {
+        return Err(SessionError::IoError {
+            message: format!("{} is a folder", target.display()),
+            rc: 608,
+        });
+    }
+    if (target.parent()).is_some_and(|parent| !session.fs_is_dir(parent)) {
+        return Err(SessionError::IoError {
+            message: format!("file {} could not be opened", target.display()),
+            rc: 603,
+        });
+    }
+    let mut bytes = crate::commands::pkg_mirror::download(session, url)?;
+    if text {
+        bytes = with_plain_line_ends(&bytes);
+    }
     session
-        .fs_copy(&from, &target, replace)
-        .map_err(|err| io_error(&target, &err))?;
-    Ok(())
+        .fs_write_bytes(&target, &bytes, replace, false)
+        .map_err(|err| io_error(&target, &err))
 }
 
 /// `saveold filename [, version(#) replace nolabel all]`: release 117 by default, 115 for
@@ -2082,6 +2176,7 @@ pub(super) fn is_file_command(cmd: &str) -> bool {
             | "outfile"
             | "filefilter"
             | "copy"
+            | "unzipfile"
             | "saveold"
             | "dtaversion"
             | "sysuse"
@@ -2103,6 +2198,7 @@ pub(super) fn exec_file_command(
         "outfile" => exec_outfile(session, rest),
         "filefilter" => exec_filefilter(session, rest),
         "copy" => exec_copy(session, rest),
+        "unzipfile" => super::unzip::exec_unzipfile(session, rest),
         "saveold" => exec_saveold(session, rest),
         "dtaversion" => exec_dtaversion(session, rest),
         "sysuse" => exec_sysuse(session, rest),
