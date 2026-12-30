@@ -27957,6 +27957,15 @@ program define dfs
     capture `0'
     c_local out "`=_rc' `: display %9.6f r(p)' `: display %9.0g r(df_r)' `: display %9.5f r(F)'"
 end
+program define after_anova
+    quietly count if 0
+    generate byte g = mod(_n, 3)
+    generate byte h = mod(_n, 2)
+    quietly anova y g h
+    capture test `0'
+    c_local out "`=_rc' `: display %9.5f r(F)'"
+    drop g h
+end
 "##;
     let calls = r##"
 testparm x, df(5e-324) ; testparm x, df(1e-308) ; testparm x, df(1e-10) ; testparm x, df(1e-9) ; testparm x, df(0.01) ; testparm x w, df(1e10) ; testparm x w, df(1e16) ; testparm x w, df(1e18) ; testparm x, df(8.9e307) ; testparm x, df(9e307) ; testparm x, df(1e308) ; testparm x, df(1d1) ; testparm x, df(1.0X+003)
@@ -27966,7 +27975,9 @@ test x, df("") ; test x, df(`"5"') ; test x, df("5") ; test x, df(" ") ; test x,
 testparm x, df(1 .) ; testparm x, df(1 -1) ; testparm x, df(5 0) ; testparm x, df(1 2 .) ; testparm x, df(1 2 x) ; testparm x, df(1/3 .) ; testparm x, df(1 0/2) ; testparm x, df(1 x) ; testparm x, df(-1e400) ; testparm x, df(1 .a 2) ; testparm nope, df(x) ; testparm , df(x) ; test x, df(1 .) ; test x, df(5 0) ; test x, df(1 x)
 "##;
     let name = "test_df_option_limits_parity";
-    run(&m19_case(name, setup, m21_cases("dfs", calls)));
+    let after_anova = "g ; g, df() ; g, df(\"\") ; g, df(5) ; g h, df()";
+    let calls = m21_cases("dfs", calls).chain(m21_cases("after_anova", after_anova));
+    run(&m19_case(name, setup, calls));
 }
 
 /// `confirm` with every kind of word in front, and what counts as a file, format, frame or name.
@@ -28041,6 +28052,7 @@ end
     let calls = r##"
 testparm L( x z ) ; testparm L( x ) z ; testparm L(*) ; testparm L(*x) ; testparm L(~x) ; testparm L(?) ; testparm L(_all) ; testparm c.L(x) ; testparm c.L( x z ) ; testparm cL(x) ; testparm iL(g) z ; testparm o.L(x) ; testparm c(x) ; testparm i(g) ; testparm L((x z)) ; testparm L(x)z ; testparm L(x)(z) ; testparm L(x)L(z)
 testparm i.g#c.L(x) ; testparm c.L(x)#i.g ; testparm i.g#cL(x) ; testparm i.g##c.L(x) ; testparm L.(L.x) ; testparm L.(L.x z) ; testparm L(L(x)) ; testparm L(L(x) z) ; testparm L(1/2).(x z) ; testparm L(1)(x z) ; testparm (L.x z) ; testparm ((L(x))) ; testparm L.s ; testparm L(s) ; testparm L(x s) ; testparm L(1)L(x) ; testparm L)x( z
+testparm c.(x L.x) ; testparm i.(g L.x) ; testparm i.g#c.(x L.x) ; testparm i.g#(c.L.x) ; testparm L.(L.x x) ; testparm c. x ; testparm c. x z ; testparm i.g#c. x ; testparm c. L.x ; testparm c. L.x#i.g ; testparm L. L.x ; testparm i. g#c.L.x ; testparm c. ( x z )
 (first) q=L(0).s ; (first) q=L0.s ; (first) q=L.s ; (last) q=L(1).s ; (first) q=F.s ; (first) q=s ; (count) q=L0.s ; (first) L0.s ; q=L(0).x ; q=L0.x
 q=L(1)x ; q=L(1/2)x ; q=L(1/1)x ; q=L(1 2).x ; q=L.( x ) ; q=L.(L.x) ; q=L(1)(x) ; q=L(1/2)(x) ; q=L(1)(x z) ; q=L.(D.x) ; q=L.(D.x z) ; q=(L.x) ; q=L().x ; q=L(a).x ; q=L(1/2).(D.x)
 "##;
@@ -28075,7 +28087,59 @@ alpha a1 & 1z q ; alpha a1 & (1z) (q) ; alpha a1 & (alpha 1z) (q r) ; alpha a1 &
 alpha a1 & a** b* ; alpha a1 & a** b** ; alpha a1 & ** b* ; alpha a1 & a*** b* ; alpha a1 & a* b** ; alpha a1 & a?? b?? ; alpha a1 & *? b*? ; alpha a1 & a*? b*? ; alpha a1 & a#* b#* ; a12 & a**# b*#
 w_2001 w_2002 & *_20# A*B# ; w_2001 w_2002 & w_20#* A#B* ; x10 x20 & x1#* A#B* ; x10 x20 & *1# A*B# ; ab1234 & ab*#* A*B#C* ; ab1234 & ab*# A*B# ; x10 ab7 & *# A*B# ; x10y & *#y A*B# ; x120y & x*#0y A*B# ; a100 & a#0 A# ; x1a22 & x#a# A#B# ; x1a22 & *#a*# A*B#C*D# ; inc2010usd & inc#* A#B* ; inc2010usd & *#usd A*B#
 inc_2010_usd exp_2011_usd & *(####)_* A*B(####)C* ; pop1990m & *(####) A*B(####) ; pop1990m & pop(####)m A(####) ; inc_2010_usd exp_2011_usd & *_20#_* A*B#C* ; inc_2010_usd exp_2011_usd & *_201#_* A*B#C* ; sales_2010_01 sales_2011_12 & sales_20#_# A#B# ; sales_2010_01 sales_2011_12 & *_20#_# A*B#C# ; wave1_q1 wave2_q12 & w*#* A*B#C* ; wave1_q1 wave2_q12 & wave#_q1* A#B* ; x1_2001 x12_2002 & x#_20# A#B# ; v1 v10 v2 & v1* A*
+hh_inc_2010 hh_exp_2011 & *_*_20# A*B*C# ; us_gdp_2010_q1 uk_gdp_2011_q2 & *_*_20#_* A*B*C#D* ; us_gdp_2010_q1 uk_gdp_2011_q2 & *_*_20#_q# A*B*C#D# ; hh_inc_2010 hh_exp_2020 & *_*_#0 A*B*C# ; v1_100 v2_200 & v#_#00 A#B# ; t01_val_100 t02_val_200 & t#_val_#0 A#B# ; q1_2010 q2_2020 & q#_20#0 A#B# ; sales_2010_12 sales_2020_01 & *_#0_# A*B#C#
+us_gdp_2010_q1 uk_gdp_2011_q2 & *_*#* A*B*C#D* ; q1_item_5_a q1_item_6_b & q1_*#* A*B#C* ; sales2010_1 sales2011_2 & sales*#* A*B#C*
 "##;
     let name = "rename_refusals_and_number_parts_parity";
     run(&m19_case(name, setup, m21_cases("names", calls)));
+}
+
+/// Lists of `testparm` where Stata lets the inner mark win (`c.(x i.g)` is `c.x i.g`) and patterns
+/// of `rename` that cut a number by no known rule. They are refused and change nothing.
+#[test]
+fn mixed_operator_group_and_number_split_refusals() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut s = rustata_kernel::StataSession::new(dir.path());
+    s.set_output_enabled(false);
+    s.run_script(TS_LISTS_SETUP).unwrap();
+    s.run_script("quietly regress y x z L.x i.g i.g#c.x")
+        .unwrap();
+    for list in [
+        "c.(x i.g)",
+        "c.(x 2.g)",
+        "i.(g c.x)",
+        "ib1.(g c.x)",
+        "1.(g c.x)",
+        "c.(g#g)",
+        "c.(x#z)",
+        "i.g#c.(x i.g)",
+        "i.g##c.(x#z)",
+        "o.(x L.x)",
+        "L.(x oL.x)",
+    ] {
+        let got = s.run_script(&format!("testparm {list}"));
+        assert_eq!(got.map_or_else(|e| e.rc(), |_| 0), 198, "{list}");
+    }
+    for (name, pattern) in [
+        ("inc_2010_usd", "*_201#_usd"),
+        ("us_gdp_2010_q1", "*_*_201#_q#"),
+        ("sales_2010_12", "sales*#*"),
+        ("inc2012", "*2#2"),
+        ("a_b1_c22", "a_b*#*"),
+        ("t01_val_100", "*_*#*"),
+        ("p1_s20_q3", "p#_s#0_q#"),
+        ("inc2010_usd", "*(####)_usd"),
+    ] {
+        s.run_script(&format!("clear\nquietly set obs 1\ngenerate {name} = 1"))
+            .unwrap();
+        let new = format!("new_{pattern}");
+        let got = s.run_script(&format!("rename {pattern} {new}"));
+        assert_eq!(
+            got.map_or_else(|e| e.rc(), |_| 0),
+            198,
+            "{pattern} on {name}"
+        );
+        s.run_script(&format!("confirm variable {name}, exact"))
+            .unwrap();
+    }
 }

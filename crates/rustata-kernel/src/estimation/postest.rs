@@ -10668,7 +10668,8 @@ pub fn exec_testparm(session: &mut StataSession, rest: &str) -> Result<(), Sessi
 ///
 /// Black-box Stata 19.5: operators in front of parentheses belong to every name in them. The dot
 /// may be left out behind an operator letter only (`L(x)`, `cL(x)`), so that `l1(x)` is `l1 x` and
-/// `c(x)` is `c x`. A blank may follow the dot, and words need none between them: `L(x)L(z)`, `x(z)`.
+/// `c(x)` is `c x`. A blank may stand between the dot and a name without operators, and words need
+/// none between them: `L(x)L(z)`, `x(z)`.
 pub(crate) fn operator_words(list: &str) -> Vec<String> {
     let mut words = Vec::new();
     let mut rest = list.trim_start();
@@ -10700,6 +10701,14 @@ pub(crate) fn operator_words(list: &str) -> Vec<String> {
 /// behind it.
 fn operator_word_part(text: &str) -> (Vec<String>, &str) {
     let is_name = |word: &str| !word.contains(['.', '(', '#']);
+    // Whether a word has `i.`, `c.`, `o.`, `b.` or a level in front.
+    let has_factor_mark = |word: &str| {
+        let is_lag = |part: &str| {
+            part.starts_with(|c: char| "LFDSlfds".contains(c)) && !part.contains(['c', 'i', 'o'])
+        };
+        let mut parts = word.split('.').rev().skip(1);
+        parts.any(|part| !part.is_empty() && !is_lag(part))
+    };
     let mut operators = String::new();
     let mut rest = text;
     loop {
@@ -10709,7 +10718,11 @@ fn operator_word_part(text: &str) -> (Vec<String>, &str) {
         let (run, after) = rest.split_at(end);
         if !after.starts_with('(') {
             let name = after.trim_start();
-            if run.ends_with('.') && name.starts_with(|c: char| c.is_alphabetic() || c == '_') {
+            let end_of_name = name.find(|c: char| c.is_whitespace() || c == ')');
+            if run.ends_with('.')
+                && name.starts_with(|c: char| c.is_alphabetic() || c == '_')
+                && is_name(&name[..end_of_name.unwrap_or(name.len())])
+            {
                 operators.push_str(run);
                 rest = name;
                 continue;
@@ -10771,6 +10784,19 @@ fn operator_word_part(text: &str) -> (Vec<String>, &str) {
                 return (vec![format!("{operators}{group}")], behind);
             }
             operators.push('.');
+        }
+        // In `c.(x i.g)` the inner mark wins, `o.(x L.x)` and `L.(x oL.x)` test all: not supported.
+        let is_omitting = operators.contains(['o', 'O']);
+        let is_mixed = |word: &String| {
+            word.contains('#') || has_factor_mark(word) || is_omitting && !is_name(word)
+        };
+        let is_omitted = |word: &String| {
+            let mark = word.rsplit_once('.').map_or("", |(mark, _)| mark);
+            !operators.is_empty() && mark.contains(['o', 'O'])
+        };
+        if words.iter().any(is_omitted) || has_factor_mark(&operators) && words.iter().any(is_mixed)
+        {
+            return (vec![format!("{operators}{group}")], behind);
         }
         let parts = if !words.is_empty() && words.iter().all(|word| is_name(word)) {
             vec![format!("{operators}({})", words.join(" "))]
@@ -11780,7 +11806,7 @@ pub fn exec_test(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
     }
     if !accumulate
         && !is_quoted
-        && df_override.is_none()
+        && !has_df
         && matvlc.is_none()
         && !show_coef
         && crate::estimation::anova::try_exec_anova_test(session, main)?.is_some()

@@ -2338,6 +2338,7 @@ fn old_captures(pattern: &[OldPiece], name: &[char]) -> Option<Vec<std::ops::Ran
 fn is_known_split(pattern: &[OldPiece], name: &[char], taken: &[std::ops::Range<usize>]) -> bool {
     use OldPiece::{Digits, Hash, Lit, Star};
     let is_digit = |i: usize| name.get(i).is_some_and(char::is_ascii_digit);
+    let is_digit_text = |piece: &OldPiece| matches!(piece, Lit(c) if c.is_ascii_digit());
     let in_number = |i: usize| i > 0 && is_digit(i - 1) && is_digit(i);
     let numbers = (0..name.len()).filter(|&i| is_digit(i) && !in_number(i));
     let several = numbers.count() > 1;
@@ -2350,33 +2351,44 @@ fn is_known_split(pattern: &[OldPiece], name: &[char], taken: &[std::ops::Range<
         .enumerate()
         .all(|(n, ((at, piece), place))| {
             let (before, after) = (&pattern[..at], &pattern[at + 1..]);
-            let after_digit = matches!(before, [.., Lit(c)] if c.is_ascii_digit());
             let (from, to) = (in_number(place.start), in_number(place.end));
+            let star_follows = after.contains(&Star);
             match piece {
                 // `sales*#*` on `sales_2010_12`.
-                Star if after.starts_with(&[Hash, Star]) && place.start > 0 => {
+                Star if after.starts_with(&[Hash, Star]) && place.start > 0 && to => {
                     let digits_first = (0..place.start).any(is_digit);
-                    !digits_first && !(several && (is_digit(place.start) || to && place.start > 1))
+                    !digits_first && (!several || place.start == 1 && !is_digit(1))
                 }
                 Hash if from || to => {
                     let stars_before = count(before, Star);
-                    let is_text = after.iter().all(|p| matches!(p, Lit(_)));
-                    let is_end_known =
-                        hashes == 1 && (stars == 0 || !from && stars_before < 2 && is_text);
                     let digits = (0..place.start).rev().take_while(|&i| is_digit(i)).count();
+                    let text_before = before.iter().rev().take_while(|p| is_digit_text(p)).count();
+                    let text_after = after.iter().take_while(|p| is_digit_text(p)).count();
+                    // The text behind `#` holds the rest of the number: `*_#0_#` on `a_20_1`.
+                    let is_rest = text_after > 0
+                        && !is_digit(place.end + text_after)
+                        && matches!(after.get(text_after), None | Some(Lit(_)));
+                    let is_even = text_before > 0 && digits % 2 == 0;
+                    // Without a `*`, no text may follow: `p#_s#0_q#` finds nothing in `p1_s20_q3`.
+                    let is_end_known = if stars == 0 {
+                        hashes == 1 || is_rest && after.len() == text_after
+                    } else {
+                        is_rest && !star_follows && (!from || is_even)
+                    };
                     // The `*` in front takes the first digits of the number: `_*#_*` on `_02_`.
                     let is_after_text = matches!(before, [.., Lit(c), Star] if !c.is_ascii_digit())
                         && taken[n - 1] == (place.start - digits..place.start);
                     let is_start_known = is_after_text
-                        || stars_before < 2
-                            && if after_digit {
-                                stars == 0 || after.contains(&Star) || digits % 2 == 0
-                            } else {
-                                stars == 0 || hashes == 1
-                            };
+                        || stars == 0
+                        || if text_before > 0 {
+                            (star_follows || digits % 2 == 0)
+                                && (stars_before < 2 || text_before == digits)
+                        } else {
+                            hashes == 1 && stars_before < 2
+                        };
                     (!to || is_end_known) && (!from || is_start_known)
                 }
-                Digits(_) => count(before, Star) == 0 || after.is_empty() || after.contains(&Star),
+                Digits(_) => count(before, Star) == 0 || after.is_empty() || star_follows,
                 _ => true,
             }
         })
