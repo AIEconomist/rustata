@@ -38,7 +38,7 @@ use crate::commands::{
 };
 use crate::dataset::{
     ColumnData, PackedCol, PackedDouble, PackedLong, SortStream, StataDataset, StataNum,
-    StataValue, StataVariable,
+    StataStorageType, StataValue, StataVariable,
 };
 use crate::estimation::fixreg_bridge::scale_invariant_rank_row_major;
 use crate::estimation::mean::publish_proportion_r_table;
@@ -1741,6 +1741,43 @@ pub(super) fn command_options(name: &str, args: &str) -> Vec<ParsedOption> {
     }
 }
 
+/// Takes the weight out of a command or an expression list. Black-box Stata 19.5: only `if` and `in`
+/// may stand behind it. So `if~x` is a condition there, not a short name of `if_x`, and `in*` or
+/// `if_x` is an error.
+pub(super) fn split_weight(text: &str) -> Result<(String, Option<String>), SessionError> {
+    let (rest, Some(weight)) = extract_raw_weight_clause(text) else {
+        return Ok((text.to_string(), None));
+    };
+    let (before, behind) = text.split_once(&weight).unwrap_or((&rest, ""));
+    let behind = behind.trim_start();
+    let next = behind.chars().nth(2).unwrap_or(' ');
+    let is_condition = match behind.get(..2) {
+        Some("if") => next.is_whitespace() || "([\"`!~-".contains(next),
+        Some("in") => next.is_whitespace(),
+        _ => behind.is_empty(),
+    };
+    if !is_condition {
+        return Err(SessionError::syntax("a weight in front of a list"));
+    }
+    // Without the weight, `if~x` would be a name again.
+    let rest = match behind.strip_prefix("if~") {
+        Some(condition) => format!("{} if ~{condition}", before.trim_end()),
+        None => rest,
+    };
+    Ok((rest, Some(weight)))
+}
+
+/// Whether a jackknife run that counts `n` observations has used the `expected` ones. Black-box
+/// Stata 19.5: `pweight`s and `iweight`s grow in the runs, and there the numbers are only nearly equal.
+pub(super) fn counts_all(weight: Option<WeightKind>, n: f64, expected: f64) -> bool {
+    match weight {
+        Some(WeightKind::Probability | WeightKind::Importance) => {
+            (n - expected).abs() / (expected.abs() + 1.0) <= 1e-5
+        }
+        _ => n == expected,
+    }
+}
+
 /// Black-box Stata 19.5: `if` / `in` of the command belong to the prefix. They pick the
 /// observations to resample from, once; the replications run the command without them.
 pub(super) fn take_condition(
@@ -1757,7 +1794,7 @@ pub(super) fn take_condition(
         let bars = find_bars(&args[start..]).filter(|_| is_multilevel(&name));
         let end = bars.map_or(args.len(), |at| start + at);
         let (main, cmd_opts) = split_options(&args[start..end]);
-        let (main, weight) = extract_raw_weight_clause(main);
+        let (main, weight) = split_weight(main)?;
         let Ok((mut main, cmd_if, cmd_in)) = extract_if_in(&main) else {
             return Ok(());
         };
@@ -1799,8 +1836,14 @@ pub(super) fn take_condition(
 /// Add `condition` to the (first equation of the) command, in front of its options, and `option` to
 /// the options at its end.
 fn add_to_command(command: &mut String, condition: &str, option: Option<&str>) {
-    let (name, args) = split_bootstrap_command(command);
-    let args = args.unwrap_or(command);
+    command.truncate(command.trim_end().len());
+    let (mut name, args) = split_bootstrap_command(command);
+    let mut args = args.unwrap_or(command);
+    // The condition of `stepwise` is that of its command.
+    if let ("stepwise", None, Some((_, inner))) = (name.as_str(), option, args.split_once(':')) {
+        let (inner_name, inner) = split_bootstrap_command(inner);
+        (name, args) = (inner_name, inner.unwrap_or(""));
+    }
     let start = command.len() - args.len();
     let bars = |text: &str| find_bars(text).filter(|_| is_multilevel(&name));
     let first = &args[..bars(args).unwrap_or(args.len())];
@@ -2055,11 +2098,14 @@ const ROW_FUNCTIONS: &str = "abbrev abs acos acosh asin asinh atan atan2 atanh a
     ustrlen ustrregexm ustrregexra ustrregexrf ustrreverse usubstr week wofd word wordcount year \
     ym yofd yq";
 
+/// What reads another row than its own.
+const ROW_ORDER: &str = r"\[|\b_n\b|\bsum\s*\(";
+
 /// Whether a condition, as the user wrote it, may pick other rows when it is read again. Black-box
 /// Stata 19.5: the `vce(bootstrap)` forms do that after they cleared the stored results, and some
 /// sort the data first (`sorts`). Of the values of `c()`, these are the same then.
 pub(super) fn may_change(condition: &str, sorts: bool) -> bool {
-    let order = r"\[|\b_n\b|\bsum\s*\(";
+    let order = ROW_ORDER;
     let stored = r"\b_(?:b|coef|se|rc)\b";
     let number = r"(?:eps|max|min|smallest)(?:byte|int|long|float|double)|max_\w+|sysdir_\w+";
     let setting = "N|level|matsize|maxvar|stata_version|userversion|alpha|ALPHA|Mons|Months|Wdays\
@@ -2073,6 +2119,28 @@ pub(super) fn may_change(condition: &str, sorts: bool) -> bool {
         let other_call = part.get(3).is_some_and(|call| !listed(call.as_str()));
         (sorts && part.get(1).is_some()) || part.get(2).is_some() || other_call
     })
+}
+
+/// Whether `weight` may give the rows of `data` other values when they stand in another order.
+fn depends_on_order(
+    session: &mut StataSession,
+    data: &StataDataset,
+    weight: &str,
+) -> Result<bool, SessionError> {
+    let order = regex::Regex::new(ROW_ORDER).expect("a fixed pattern");
+    if order.is_match(&outside_quotes(weight)) {
+        return Ok(true);
+    }
+    if !may_change(weight, true) {
+        return Ok(false);
+    }
+    // With a function that is not in the list, such as `runiform()` or `r()`, the values decide.
+    session.set_dataset(data.clone());
+    let read = eval_numeric(session, weight)?;
+    let backward = (0..data.n_obs()).rev().collect();
+    session.set_dataset(data.select_rows_when_read(backward)?);
+    let backward = eval_numeric(session, weight);
+    Ok(!backward.is_ok_and(|backward| backward.iter().rev().eq(&read)))
 }
 
 /// `text` without what stands in quotes, plain or compound.
@@ -2296,9 +2364,12 @@ fn bootstrap_and_post(
     let (exp_raw, opts_text) = split_options(&call.head);
     let (exp_text, mut prefix_if, mut prefix_in) = extract_if_in(exp_raw)?;
     take_condition(&mut command, &mut prefix_if, &mut prefix_in)?;
-    // Black-box Stata 19.5: `[w=...]` is a frequency weight, whatever the command.
+    // Black-box Stata 19.5: `[w=...]` is a frequency weight, whatever the command. One behind a comma,
+    // as in `stepwise, pr(.1): regress y x [w=...]`, is no weight of the bootstrap.
     let mut weight = None;
-    if let (_, Some(clause)) = extract_raw_weight_clause(&command) {
+    let args = split_bootstrap_command(&command).1.unwrap_or(&command);
+    let main = &args[..find_top_level(args, ',').unwrap_or(args.len())];
+    if let (_, Some(clause)) = extract_raw_weight_clause(main) {
         weight = extract_weight_clause_with_default(&clause, WeightKind::Frequency)?.1;
         if let Some(weight) = &weight {
             let full = format!("[{}= {}]", weight.kind.stata_name(), weight.expr);
@@ -2342,6 +2413,14 @@ fn bootstrap_and_post(
         add_to_command(&mut first_command, &condition, None);
     }
     if opts.nodrop {
+        // Black-box Stata 19.5: its conditions stand behind the options of the command of `stepwise`.
+        let (name, args) = split_bootstrap_command(&command);
+        let inner = args.and_then(|args| args.split_once(':'));
+        if name == "stepwise"
+            && inner.is_some_and(|(_, inner)| find_top_level(inner, ',').is_some())
+        {
+            return Err(SessionError::syntax("invalid syntax"));
+        }
         command = first_command.clone();
     }
     let (cmdname, cmd_args) = split_bootstrap_command(&command);
@@ -2475,6 +2554,13 @@ fn bootstrap_and_post(
     let prev_output = session.output_enabled();
     let rows =
         |session: &StataSession| condition_rows(session, prefix_if.as_deref(), prefix_in.as_ref());
+    // The first run draws the random numbers of its condition itself.
+    let same_draws = |session: &StataSession| {
+        let state = session.rng_state();
+        let mask = rows(session);
+        session.set_rng_state(state);
+        mask
+    };
     let mut prefix_mask: Option<Vec<bool>> = None;
     if !condition.is_empty() {
         // Black-box Stata 19.5: the prefix reads its condition without the `r()` of the last
@@ -2485,7 +2571,7 @@ fn bootstrap_and_post(
         let mut mask = rows(session)?;
         if vce.is_none() && !refuses_lags {
             session.clear_estimation();
-            let first_run = rows(session)?;
+            let first_run = same_draws(session)?;
             if first_run != mask && first_run.contains(&true) {
                 return refuse("if conditions that read the last estimation results");
             }
@@ -2509,7 +2595,7 @@ fn bootstrap_and_post(
         };
         let sorted = SortedRows::new(session, order, first);
         if prefix_mask.is_some() {
-            let (ds, mask) = (session.dataset(), rows(session)?);
+            let (ds, mask) = (session.dataset(), same_draws(session)?);
             let key = |row| row_key(ds, order, row);
             let next = prefix_if
                 .as_ref()
@@ -2635,11 +2721,6 @@ fn bootstrap_and_post(
         if stats.is_empty() {
             return Err(SessionError::runtime(198, "nothing to bootstrap"));
         }
-        let taken = |stat: &&Stat| session.dataset().variable(&stat.var).is_some();
-        if let Some(stat) = stats.iter().find(taken).filter(|_| opts.bca) {
-            let text = format!("variable {} already defined", stat.var);
-            return Err(SessionError::runtime(110, text));
-        }
         let observed = evaluate_stats(session, &stats);
         let left = left_out(session);
         let names = session.e_returns().get_matrix("b");
@@ -2705,7 +2786,7 @@ fn bootstrap_and_post(
         if leaves_out {
             for (row, &has) in esample.iter().enumerate() {
                 picked[row] &= has;
-                used[row] &= has;
+                used[row] &= has || opts.nodrop;
             }
         }
         if !opts.nodrop {
@@ -2725,28 +2806,25 @@ fn bootstrap_and_post(
         };
         let counted = weights.iter().zip(&esample).filter(|(_, has)| **has);
         let counted: Vec<Option<f64>> = counted.map(|(w, _)| w.finite()).collect();
-        let n_obs_stat = counted.iter().flatten().sum::<f64>();
-        // The weights for which it is known which runs the jackknife of `bca` counts
-        let known = match kind {
-            // Black-box Stata 19.5: each row, if the command counts rows.
-            Some("iweight") => match model_e.get_macro("cmd") {
-                Some(cmd) => {
-                    COUNTS_ROWS.contains(&cmd) || model_e.get_macro("cmd2") == Some("streg")
-                }
-                // `summarize` does so for the rows that it reads.
-                None => {
-                    let read = session.r_returns().get_scalar("sum_w");
-                    let all = |w: &f64| (w - n_obs_stat).abs() <= 1e-9 * w.abs();
-                    canonical_bootstrap_cmdname(&cmdname) == "summarize"
-                        && !counted.iter().any(|w| w.is_none_or(|w| w == 0.0))
-                        && matches!(read, Some(StataScalar::Float(w)) if all(w))
-                }
-            },
-            // Those of `stset` are not in the command.
-            Some("fweight") => weight.is_some() && !counted.contains(&None),
-            _ => true,
+        // It holds them as a variable of the type that is set.
+        let is_double = session.default_numeric_type() == StataStorageType::Double;
+        let held = |w: &f64| if is_double { *w } else { f64::from(*w as f32) };
+        let n_obs_stat = counted.iter().flatten().map(held).sum::<f64>();
+        // It is not known which runs the jackknife of `bca` counts with frequency weights that are
+        // missing or stand in `stset`, and with importance weights if the command does not count rows.
+        let named =
+            |key, names: &[&str]| model_e.get_macro(key).is_some_and(|x| names.contains(&x));
+        let counts_rows = match model_e.get_macro("cmd") {
+            Some(cmd) => COUNTS_ROWS.contains(&cmd) || named("cmd2", &["streg"]),
+            None => canonical_bootstrap_cmdname(&cmdname) == "summarize",
         };
-        if opts.bca && !known {
+        let unknown = match (kind, &weight) {
+            (Some("iweight"), _) => !counts_rows,
+            (Some("fweight"), None) => named("cmd2", &["streg", "stcox"]),
+            (Some("fweight"), Some(_)) => counted.contains(&None),
+            _ => false,
+        };
+        if opts.bca && unknown {
             refuse("bca and these weights")?;
         }
         for (stat, value) in stats.iter().zip(&observed) {
@@ -2819,7 +2897,7 @@ fn bootstrap_and_post(
             let (main, options) = command.split_at(comma);
             command = Cow::Owned(format!("{}{options}", named.replace_all(main, kept)));
         }
-        let in_sample = used.clone();
+        let mut in_sample = used.clone();
         if whole_panels {
             for rows in group_rows(&base, &opts.design.cluster, 0..n_rows)? {
                 let drawn = rows.iter().any(|&row| used[row]);
@@ -2827,13 +2905,12 @@ fn bootstrap_and_post(
                     .for_each(|&row| used[row] = drawn && picked[row]);
             }
         }
-        let mut dropped = base.clone();
-        dropped.retain_rows(&used)?;
         if !opts.nodrop {
-            base = dropped.clone();
+            base.retain_rows(&used)?;
+            let mut rows = used.iter();
+            in_sample.retain(|_| *rows.next().expect("a flag for each row"));
+            used.retain(|&row| row);
         }
-        let in_sample = in_sample.iter().zip(&used).filter(|(_, used)| **used);
-        let in_sample: Vec<bool> = in_sample.map(|(&row, _)| row).collect();
         let counted = have_strata(&base, &opts.design.strata)?;
         let not_counted = counted.iter().filter(|&&row| !row).count();
         let eligible = vec![true; base.n_obs()];
@@ -2878,71 +2955,156 @@ fn bootstrap_and_post(
 
         // `bca`: the command without each unit (row or cluster) of the first run, for the
         // acceleration, also with `nodrop`. Black-box Stata 19.5: this comes before the first draw,
-        // knows no strata and runs the command without its `vce(cluster ...)`.
+        // runs the command without its `vce(cluster ...)`, and strata only change the order of the runs.
         let k = stats.len();
         let mut jackknife: Vec<Vec<f64>> = Vec::new();
         if opts.bca {
-            let vce = regex::Regex::new(r"\bvce\s*\(\s*cl\w*\s[^()]*\)").expect("a fixed pattern");
-            let command = vce.replace(&command, "");
-            let by_row = opts.design.cluster.is_empty();
-            let rows = (0..dropped.n_obs()).filter(|&row| in_sample[row]);
-            let units = if by_row {
-                rows.map(|row| vec![row]).collect()
-            } else {
-                group_rows(&dropped, &opts.design.cluster, rows)?
-            };
-            if units.len() < if by_row { 2 } else { 3 } {
-                return Err(SessionError::runtime(459, "too few units to leave one out"));
+            let taken = |stat: &&Stat| base.variable(&stat.var).is_some();
+            if let Some(stat) = stats.iter().find(taken) {
+                let text = format!("variable {} already defined", stat.var);
+                return Err(SessionError::runtime(110, text));
             }
-            if kind == Some("aweight") {
+            let vce = regex::Regex::new(r"\bvce\s*\(\s*cl\w*\s[^()]*\)").expect("a fixed pattern");
+            let mut command = vce.replace(&command, "").into_owned();
+            if opts.nodrop {
+                command = command.replacen(&condition, "", 1);
+            }
+            let by_row = opts.design.cluster.is_empty();
+            let kind = weight.as_ref().map(|weight| weight.kind);
+            if kind == Some(WeightKind::Analytic) {
                 return Err(SessionError::runtime(101, "aweights not allowed with bca"));
             }
-            if kind == Some("fweight") && !by_row {
+            if kind == Some(WeightKind::Frequency) && !by_row {
                 return Err(SessionError::syntax("fweights with bca and cluster()"));
             }
-            let copies = weight.filter(|_| kind == Some("fweight"));
-            // The number of rows that a run without the rows of `unit` counts
-            let mut run_without = |session: &mut StataSession, mut unit: &[usize]| {
-                let mut command = Cow::Borrowed(command.as_ref());
-                if let (Some(weight), [row]) = (&copies, unit) {
-                    // Black-box Stata 19.5: it leaves out one of the observations that a frequency
-                    // weight stands for.
-                    let (all, row) = (&weight.expr, row + 1);
-                    let fewer = format!("[fweight= ({all}) - (_n == {row})]");
-                    command = Cow::Owned(command.replacen(&format!("[fweight= {all}]"), &fewer, 1));
-                    unit = &[];
+            // Black-box Stata 19.5: all runs read the rows that are drawn from, sorted by strata and
+            // clusters, and pick theirs by a condition. The weights are read once, from these data.
+            let sorted_by = [&opts.design.strata[..], &opts.design.cluster].concat();
+            let order = group_rows(&base, &sorted_by, 0..base.n_obs())?.concat();
+            let of_sorted = |rows: &[bool]| order.iter().map(|&row| rows[row]).collect::<Vec<_>>();
+            let (used, in_sample) = (of_sorted(&used), of_sorted(&in_sample));
+            let mut data = base.select_rows_when_read(order)?;
+            let n_rows = data.n_obs();
+            let [touse, number, read, grown] = [(); 4].map(|()| session.allocate_tempvar());
+            let mut weights = Vec::new();
+            if let Some(weight) = &weight {
+                session.set_dataset(data.clone());
+                let values = eval_numeric(session, &weight.expr)?;
+                weights.extend(values.iter().map(|w| w.finite().unwrap_or(f64::NAN)));
+            }
+            let weights_times = |factor: f64| {
+                let values = weights.iter().map(|w| StataNum::from_f64(w * factor));
+                ColumnData::Double(values.map(StataNum::to_packed_double).collect())
+            };
+            let numbers =
+                |of: Vec<i32>| ColumnData::Long(of.into_iter().map(PackedLong::finite).collect());
+            // Black-box Stata 19.5: only then is `by` possible in a program.
+            if sorted_by.is_empty() {
+                data.set_sort_keys(base.sort_keys().to_vec());
+            }
+            let marks = numbers(used.into_iter().map(i32::from).collect());
+            data.add_variable(StataVariable::new(&touse, marks))?;
+            if weight.is_some() {
+                data.add_variable(StataVariable::new(&read, weights_times(1.0)))?;
+            }
+            let mut run_on = |session: &mut StataSession,
+                              data: &StataDataset,
+                              weights: &str,
+                              condition: &str| {
+                let mut command = command.clone();
+                if let Some(weight) = &weight {
+                    let kind = weight.kind.stata_name();
+                    let given = format!("[{kind}= {}]", weight.expr);
+                    command = command.replacen(&given, &format!("[{kind}= {weights}]"), 1);
                 }
-                let rows = (0..dropped.n_obs()).filter(|row| unit.binary_search(row).is_err());
-                let mut ds = dropped.select_rows_when_read(rows.collect())?;
-                // The rows left keep their order.
-                ds.set_sort_keys(dropped.sort_keys().to_vec());
-                session.set_dataset(ds);
+                add_to_command(&mut command, &format!(" if {condition}"), None);
+                session.set_dataset(data.clone());
                 session.r_returns_mut().clear();
                 session.set_output_enabled(false);
                 let result = run(session, &command);
                 session.set_output_enabled(prev_output);
                 result?;
+                // The number of rows it counts
                 let [e, r] = [session.e_returns(), session.r_returns()];
-                let r = r.get_scalar("N").filter(|_| kind != Some("iweight"));
-                let count = e.get_scalar("N").or(r);
-                Ok::<_, SessionError>(match count {
-                    Some(StataScalar::Float(n)) => Some(n.floor()),
+                Ok::<_, SessionError>(match e.get_scalar("N").or(r.get_scalar("N")) {
+                    Some(StataScalar::Float(n)) => Some(*n),
                     _ => None,
                 })
             };
             let first_run = session.take_estimation_snapshot();
-            let all = run_without(session, &[])?;
-            for unit in &units {
+            let all = run_on(session, &data, &read, &touse)?;
+            if eclass && session.e_sample().is_none() {
+                return Err(SessionError::runtime(459, "bca needs e(sample)"));
+            }
+            // Black-box Stata 19.5: here `r(N)` must be a whole number. The other runs cut it.
+            let is_r = session.e_returns().get_scalar("N").is_none();
+            if is_r && all.is_some_and(|n| n.fract() != 0.0) {
+                return Err(SessionError::runtime(322, "r(N) is not a whole number"));
+            }
+            let all = all.map(f64::floor);
+            // Weights that change with the rows can leave out others now.
+            let sample = session.e_sample().filter(|rows| rows.len() == n_rows);
+            let sample = sample.filter(|_| eclass).unwrap_or(&in_sample);
+            let rows = (0..n_rows).filter(|&row| sample[row]);
+            let units: Vec<Vec<usize>> = if by_row {
+                rows.map(|row| vec![row]).collect()
+            } else {
+                group_rows(&data, &opts.design.cluster, rows)?
+            };
+            if units.len() < if by_row { 2 } else { 3 } {
+                return Err(SessionError::runtime(459, "too few units to leave one out"));
+            }
+            let mut unit_of = vec![0; n_rows];
+            for (i, unit) in (1..).zip(&units) {
+                unit.iter().for_each(|&row| unit_of[row] = i);
+            }
+            let mut groups = Vec::new();
+            if sorted_by.is_empty() && unit_of.contains(&0) {
+                groups = group_rows(&data, data.sort_keys(), 0..n_rows)?;
+                let of_no_unit = |row: &usize| unit_of[*row] == 0;
+                groups
+                    .iter_mut()
+                    .for_each(|rows| rows.sort_by_key(of_no_unit));
+            }
+            data.add_variable(StataVariable::new(&number, numbers(unit_of)))?;
+            // An `fweight` stands for equal rows, and a run leaves out one of them. Other weights grow by
+            // n / (n - 1): the units that are left stand for the one without, too.
+            let by_copy = kind == Some(WeightKind::Frequency);
+            if weight.is_some() {
+                let n = units.len() as f64;
+                data.add_variable(StataVariable::new(&grown, weights_times(n / (n - 1.0))))?;
+            }
+            // Black-box Stata 19.5: without strata and clusters, the rows of the units stand first now
+            // among those that tie in the order of the data.
+            if !groups.is_empty() {
+                let keys = data.sort_keys().to_vec();
+                data = data.select_rows_when_read(groups.concat())?;
+                data.set_sort_keys(keys);
+            }
+            for (i, unit) in (1..).zip(&units) {
                 session.check_cancelled()?;
                 // Black-box Stata 19.5: a run that did not use just the other rows is missing.
                 let others = all.map(|n| n - unit.len() as f64);
-                let values = match run_without(session, unit) {
+                let is_right = |n: Option<f64>| match (n, others) {
+                    (Some(n), Some(others)) => counts_all(kind, n, others),
+                    (n, others) => n == others,
+                };
+                let result = if by_copy {
+                    let less = format!("{read} - ({number} == {i})");
+                    run_on(session, &data, &less, &touse)
+                } else {
+                    let others = format!("{touse} & {number} != {i}");
+                    run_on(session, &data, &grown, &others)
+                };
+                let values = match result {
                     Err(err) if err.is_interrupted() => return Err(err),
-                    Ok(n) if n == others && !rejects(session).unwrap_or(true) => evaluate(session),
+                    Ok(n) if is_right(n.map(f64::floor)) && !rejects(session).unwrap_or(true) => {
+                        evaluate(session)
+                    }
                     _ => vec![f64::NAN; k],
                 };
-                // These are held like bootstrap replicates (float).
-                let held = |x: f64| if opts.double { x } else { f64::from(x as f32) };
+                // Black-box Stata 19.5: these are held as floats, also with `double`.
+                let held = |x: f64| f64::from(x as f32);
                 jackknife.push(values.into_iter().map(held).collect());
             }
             let complete = |rep: &&Vec<f64>| rep.iter().all(|x| x.is_finite());
@@ -2953,6 +3115,19 @@ fn bootstrap_and_post(
                 ));
             }
             session.restore_estimation_snapshot(first_run);
+        }
+
+        // It is not known in which order the rows of drawn clusters stand, unless they are panels with
+        // new numbers, and for `bca` those of all clusters or without a stratum.
+        let unknown = if opts.bca {
+            has_clusters || not_counted > 0
+        } else {
+            has_clusters && !numbers_panels
+        };
+        if let Some(weight) = weight.as_ref().filter(|_| unknown)
+            && depends_on_order(session, &base, &weight.expr)?
+        {
+            refuse("weights that depend on the order of rows")?;
         }
 
         // 3. Replications.
@@ -4070,7 +4245,13 @@ mod tests {
         // and two samples.
         assert_eq!(copied.len(), 24);
         assert_eq!(copied[0], "y x s z");
-        assert!(copied[1..].iter().all(|names| names == "x"), "{copied:?}");
+        // The runs of the jackknife also read its markers of the rows.
+        let copies_only_x = |names: &String| {
+            let mut names = names.split(' ').filter(|name| !name.starts_with("__"));
+            names.next() == Some("x") && names.next().is_none()
+        };
+        assert!(copied[1..].iter().all(copies_only_x), "{copied:?}");
+        assert!(copied[22..].iter().all(|names| names == "x"), "{copied:?}");
     }
 
     #[test]

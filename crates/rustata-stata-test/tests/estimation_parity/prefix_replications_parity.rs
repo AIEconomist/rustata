@@ -360,6 +360,276 @@ fn vce_bootstrap_conditions_and_base_levels_parity() {
     check("vce_bootstrap_conditions_and_base_levels", &commands);
 }
 
+/// Behind a weight, `if~x` is a condition and `if*`, `in~x` or a name are errors, whatever variables
+/// they could stand for.
+#[test]
+fn prefix_conditions_behind_weights_parity() {
+    let forms = [
+        "jackknife _b: regress y x [pw=dur]@",
+        "jackknife _b [pw=dur]@: regress y x",
+        "bootstrap _b, reps(5) seed(1) force: regress y x [fw=tt]@",
+        "bootstrap m=r(mean), reps(5) seed(1) force: summarize y [fw=tt]@",
+    ];
+    let conditions = "if~treated| if~treated in 5/50|if~(treated) & x > -1| if*| in~sample| if_treated\
+        | if~treated x";
+    let calls = forms.iter().flat_map(|form| {
+        let conditions = conditions.split('|');
+        conditions.map(move |condition| form.replace('@', condition))
+    });
+    let mut calls: Vec<String> = calls.collect();
+    let new = "generate treated = g == 2; generate if_treated = z; generate in_sample = z";
+    calls[0] = format!("{new}; {}", calls[0]);
+    let calls: Vec<&str> = calls.iter().map(String::as_str).collect();
+    check("prefix_conditions_behind_weights", &calls);
+}
+
+/// The return code, the next random number, `e(N)`, `e(N_reps)` and `e(accel)` with weights. In the
+/// jackknife of `bca` the weights are read once and grow by n / (n - 1), and only the runs count
+/// whose number of observations fits.
+#[test]
+fn bootstrap_bca_weights_parity() {
+    let calls = [
+        "_b: logit b x [iw=half], vce(cluster id)",
+        "_b: logit b x [iw=1]",
+        "_b: checks b x [iw=half]",
+        "_b: survives x [iw=half]",
+        "_b: logit b x if z > -1 [iw=_n]",
+        "_b, nodrop: logit b x if z > -1 [iw=_n]",
+        "_b, nodrop: regress y x if z > -1 [fw=1 + mod(_n, 3)]",
+        "_b, double: regress y x [fw=90000 + 7000 * mod(_n, 3)]",
+        "_b, strata(g): regress y x [pw=_n]",
+        "_b, strata(b g) nodrop: regress y x if z > -1 [fw=_n]",
+        "_b: logit b x [iw=x[_n - 1] + 9]",
+        "l=exp(e(ll) / 100): logit b x [pw=half]",
+        "l=exp(e(ll) / 100), cluster(un): poisson cnt x [iw=half]",
+        "a=r(mean) s=r(sd) v=r(Var): summarize y [iw=half / 9]",
+        "a=r(mean) s=r(sd): summarize m [iw=tt - 1]",
+        "a=r(mean) s=r(sd), strata(gone) cluster(id): summarize hole [iw=tt]",
+        "a=r(mean) s=r(sd), nodrop: summarize y if x > -1 [iw=tt]",
+        "a=r(m): inside y",
+        "m=r(m): inside y",
+        "a=r(m): fixed y [pw=tt], n(100000)",
+        "a=r(m): fixed y [pw=tt], n(99999)",
+        "a=r(m): fixed y, n(100001)",
+        "a=r(m): cuts y [fw=tt]",
+        "_b: stepwise, pr(.9): regress y x z [fw=tt]",
+        "_b if z > -1: stepwise, pr(.9): regress y x z",
+        "_b if z > -1, nodrop: stepwise, pr(.9): regress y x z",
+        "_b: version 18, missing: regress y x [fw=tt]",
+        "_b: version 18, missing: regress y x [aw=tt]",
+        "_b, cluster(id): version 18, missing: regress y x [fw=tt]",
+        "_b, cluster(id): quietly version 18, missing: logit b x [iw=half]",
+        "_b: regress y x if runiform() > 1",
+        "a=r(m): plain y",
+        "a=r(m): deaf y",
+        "a=r(m), cluster(id): deaf y count",
+        "a=r(m), strata(g): above y",
+        "a=r(m), nodrop: above y if x > -1",
+    ];
+    let mut body = format!(
+        r#"{HEAD}
+xtset, clear
+stset, clear
+generate byte un = 1 + (_n > 1) + (_n > 3) + (_n > 9) + (_n > 20) + (_n > 40) + (_n > 57)
+generate double half = .5 + .7 * mod(_n, 4)
+generate byte gone = cond(id < 3, ., g)
+generate double hole = cond(inlist(id, 4, 5), ., y)
+program checks, eclass
+    syntax varlist [if] [in] [iw]
+    gettoken equal weights : exp
+    confirm numeric variable `weights'
+    logit `varlist' `if' `in' [iw=`weights']
+end
+program survives, eclass
+    syntax varlist [if] [in] [iw]
+    stset dur [iw`exp'], failure(died)
+    streg `varlist' `if' `in', distribution(weibull)
+end
+program cuts, rclass
+    syntax varname [if] [in] [fw]
+    summarize `varlist' `if' `in' [`weight'`exp']
+    return scalar m = r(mean)
+    return scalar N = r(sum_w) + cond(r(sum_w) == 150, 0, .4)
+end
+program inside, rclass
+    syntax varname [if] [in]
+    summarize `varlist' `if' `in' [iw=half]
+    return scalar m = r(mean)
+    return scalar N = r(N)
+end
+program fixed, rclass
+    syntax varname [if] [in] [pw], n(real)
+    summarize `varlist' `if' `in'
+    return scalar m = r(mean)
+    return scalar N = `n'
+end
+program plain, rclass
+    syntax varname
+    summarize `varlist'
+    return scalar m = r(mean)
+end
+program deaf, rclass
+    summarize `1'
+    return scalar m = r(mean)
+    if "`2'" == "count" return scalar N = r(N)
+end
+program above, rclass
+    syntax varname [if] [in]
+    tempvar step
+    generate double `step' = `varlist' - `varlist'[_n - 1]
+    summarize `step' `if' `in'
+    return scalar m = r(mean) * _N
+end
+program note
+    args row
+    matrix A[`row', 1] = _rc
+    matrix A[`row', 2] = runiform()
+    if A[`row', 1] exit
+    matrix A[`row', 3] = (e(N), e(N_reps))
+    matrix b = e(b)
+    matrix a = e(accel)
+    matrix A[`row', 5] = b[1, 1]
+    forvalues j = 1/`=min(3, colsof(a))' {{
+        matrix A[`row', 5 + `j'] = a[1, `j']
+    }}
+end
+matrix A = J({}, 8, .)
+"#,
+        calls.len()
+    );
+    for (row, call) in (1..).zip(calls) {
+        let (list, command) = call.split_once(": ").expect("a list and a command");
+        let (list, options) = list.split_once(", ").unwrap_or((list, ""));
+        body += &format!(
+            "set seed 11\ncapture bootstrap {list}, reps(4) seed(2) force bca {options}: {command}\nnote {row}\n"
+        );
+    }
+    let case = DiffCase::new("bootstrap_bca_weights", body)
+        .require_matrices(["A"])
+        .tolerances(1e-7, 3e-5);
+    run_case_from_env(&case, &GoldenStore::workspace_default())
+        .unwrap_or_else(|e| panic!("bootstrap_bca_weights failed: {e:?}"));
+}
+
+/// Panels that the prefix numbers anew keep the order of `xtset`, so weights may read other rows.
+/// The numbers are those of Stata.
+#[test]
+fn bootstrap_weights_of_other_rows() {
+    let script = r#"
+generate id2 = id
+local L "L.dur 45 1.2fe2c07dcf19aX-007"
+local F "F.dur 45 1.0c8651b76d1a6X-005"
+local above "dur[_n-1] 59 1.ad16d23119b34X-006"
+local row "_n 60 1.31e41508c4d33X-006"
+foreach name in L F above row {
+    gettoken w numbers : `name'
+    gettoken n v : numbers
+    foreach o in "" nodrop {
+        xtset id2 tt
+        quietly bootstrap _b, reps(5) seed(1) force cluster(id) idcluster(id2) `o': regress y x [pw = `w']
+        assert e(N) == cond("`o'" == "", `n', 60) & reldif(el(e(V), 1, 1), `v') < 1e-9
+    }
+    xtset id2 tt
+    capture bootstrap _b, reps(5) force bca cluster(id) idcluster(id2): regress y x [pw = `w']
+    assert _rc == cond(strpos("`w'", "."), 5, 199)
+}
+"#;
+    let mut session = StataSession::new(std::env::temp_dir());
+    let result = session.run_script(&format!("{HEAD}{script}"));
+    result.expect("the results of Stata");
+}
+
+/// Weights with which Stata's jackknife of `bca` counts other runs, or that depend on the unknown
+/// order of the drawn rows: an error, never other numbers.
+#[test]
+fn bootstrap_bca_refusals() {
+    let script = r#"
+foreach w in "iw = tt" "fw = tt" {
+    stset dur [`w'], failure(died)
+    capture bootstrap _b, reps(5) force bca: stcox x
+    assert _rc == 199
+}
+capture bootstrap _b, reps(5) force bca: streg x, distribution(weibull)
+assert _rc == 199
+gsort -y
+foreach w in "pw = _n" "pw = x[_n - 1] + 9" "iw = 1 + sum(1)" "pw = 1 + (g == g[1])" "pw = 1 + runiform()" {
+    capture bootstrap _b, reps(5) force cluster(id): regress y x [`w']
+    assert _rc == 199
+}
+generate byte gone = cond(id < 3, ., g)
+capture bootstrap _b, reps(5) force bca strata(gone): regress y x [pw = _n]
+assert _rc == 199
+program mean_one, eclass
+    syntax varlist [iw] [if] [in]
+    tempvar w
+    generate double `w' `exp' `if' `in'
+    summarize `w'
+    replace `w' = `w' / r(mean)
+    regress `varlist' [iw = `w']
+end
+program floors, rclass
+    syntax varname [iw] [if] [in]
+    summarize `varlist' `if' `in' [`weight'`exp']
+    return scalar m = r(mean)
+    return scalar N = floor(r(sum_w))
+end
+program ratio, eclass
+    syntax [iw] [if] [in]
+    ivregress liml y (x = z) `if' `in' [`weight'`exp']
+    nlcom (ratio: _b[x] / _b[_cons]), post
+end
+logit b x
+foreach c in "total y [iw = tt]" "proportion b [iw = tt]" "regress y x [iw = tt]" "mean_one y x [iw = tt]" "floors y [iw = tt]" "ratio [iw = tt]" "tabulate g [iw = tt]" "ivregress liml y (x = z) [iw = tt]" "gmm (y - {a} - {b} * x) [iw = dur / 9], instruments(x)" "summarize y [fw = cond(_n == 4, ., 1)]" "stepwise, pr(.9): regress y x z [iw = tt]" {
+    local word = word("`c'", 1)
+    local list = cond(inlist("`word'", "summarize", "tabulate"), "r(N)", cond("`word'" == "floors", "r(m)", "_b"))
+    capture bootstrap `list', reps(5) force bca: `c'
+    assert _rc == 199
+}
+capture bootstrap _b, reps(5) or: stepwise, pr(.9): logit b x z
+assert _rc
+capture bootstrap _b if z > -1, reps(5) nodrop: stepwise, pr(.9): logit b x z, nolog
+assert _rc == 198
+"#;
+    let mut session = StataSession::new(std::env::temp_dir());
+    let result = session.run_script(&format!("{HEAD}{script}"));
+    result.expect("the refusals");
+}
+
+/// With `bca`, Stata stops if `r(N)` is no whole number, and for estimates without `e(sample)`.
+#[test]
+fn bootstrap_bca_errors_of_programs() {
+    let script = r#"
+program adds, rclass
+    syntax varname [pw] [if] [in]
+    tempvar w
+    generate double `w' `exp'
+    summarize `w' `if' `in'
+    return scalar N = r(sum)
+    summarize `varlist' `if' `in'
+    return scalar m = r(mean)
+end
+program posts, eclass
+    syntax varname [pw] [if] [in]
+    summarize `varlist' `if' `in'
+    tempname b
+    matrix `b' = r(mean)
+    matrix colnames `b' = m
+    local n = r(N)
+    ereturn post `b'
+    ereturn scalar N = `n'
+end
+capture bootstrap r(m), reps(5) force bca: adds y [pw = .51 + .7 * mod(_n, 4)]
+assert _rc == 322
+foreach w in "" "[pw = tt]" {
+    capture bootstrap _b, reps(5) force bca: posts y `w'
+    assert _rc == 459
+}
+"#;
+    let mut session = StataSession::new(std::env::temp_dir());
+    let result = session.run_script(&format!("{HEAD}{script}"));
+    result.expect("the errors");
+}
+
 /// A refusal comes before `saving()` writes to its file and before `keep` adds to the data.
 #[test]
 fn jackknife_refusals_write_nothing() {

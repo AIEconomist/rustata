@@ -24,18 +24,17 @@ use crate::dataset::{
 };
 use crate::estimation::bootstrap::{
     ExpItem, KeyAtom, Replicated, SavingSpec, Stat, StatSource, canonical_bootstrap_cmdname,
-    check_base_outcome, command_cluster, command_options, condition_rows, evaluate_stats,
-    find_bars, find_top_level, group_rows, joint_level, leaves_out_the_same, left_out,
-    name_expressions, parse_exp_list, posted_command, posted_stripes, resolve_stats, row_key,
-    row_matrix, shows_ratios, split_bootstrap_command, split_top_tokens, stat_var_label,
-    take_condition,
+    check_base_outcome, command_cluster, command_options, condition_rows, counts_all,
+    evaluate_stats, find_bars, find_top_level, group_rows, joint_level, leaves_out_the_same,
+    left_out, name_expressions, parse_exp_list, posted_command, posted_stripes, resolve_stats,
+    row_key, row_matrix, shows_ratios, split_bootstrap_command, split_top_tokens, split_weight,
+    stat_var_label, take_condition,
 };
 use crate::estimation::ml_common::{aggregate_jackknife, apply_jackknife_weight_adjustment};
 use crate::estimation::result::{DisplayOptions, is_level_option, parse_level_option};
 use crate::estimation::rolling::save_rolling_dataset;
 use crate::estimation::sample::{
-    WeightKind, WeightSpec, extract_raw_weight_clause, parse_weight_spec_with_default,
-    refuse_random_weight,
+    WeightKind, WeightSpec, parse_weight_spec_with_default, refuse_random_weight,
 };
 use crate::estimation::simulate::{add_result, check_file, leading_quote};
 use crate::runtime::ado_loader::{OptionToken, scan_syntax_options, split_option_tokens};
@@ -254,18 +253,11 @@ impl Options {
     }
 }
 
-/// Takes the weight out of a command or an expression list, where only `if` and `in` may follow it.
-/// What is wrong with it, its reader says.
+/// Takes the weight out of a command or an expression list and reads it.
 fn take_weight(text: &str) -> Result<(String, Option<WeightSpec>), SessionError> {
-    let (rest, Some(weight)) = extract_raw_weight_clause(text) else {
+    let (rest, Some(weight)) = split_weight(text)? else {
         return Ok((text.to_string(), None));
     };
-    let behind = text.split_once(&weight).map_or("", |(_, behind)| behind);
-    let is_name = |c: char| c.is_alphanumeric() || c == '_';
-    let mut words = behind.trim_start().split(|c| !is_name(c));
-    if !behind.trim().is_empty() && !matches!(words.next(), Some("if" | "in")) {
-        return Err(SessionError::syntax("a weight in front of a list"));
-    }
     let inner = weight.trim().strip_prefix('[');
     let weight = inner.and_then(|w| w.strip_suffix(']')).unwrap_or(&weight);
     let weight = parse_weight_spec_with_default(weight, WeightKind::Frequency)?;
@@ -1221,7 +1213,9 @@ impl Call {
             let reject = reject.map_or(Ok(StataScalar::Float(0.0)), |exp| {
                 eval_scalar_expr(session, exp)
             });
-            if others.is_some_and(|others| !matches!(n, Some(Ok(n)) if n.floor() == others))
+            let kind = self.weight.as_ref().map(|weight| weight.kind);
+            let is_right = |n: f64, others| counts_all(kind, n.floor(), others);
+            if others.is_some_and(|others| !matches!(n, Some(Ok(n)) if is_right(n, others)))
                 || !matches!(reject, Ok(StataScalar::Float(0.0)))
                 || !leaves_out_the_same(session, &left)
             {

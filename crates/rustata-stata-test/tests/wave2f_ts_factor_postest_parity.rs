@@ -20309,10 +20309,7 @@ fn wave2f_m30_bootstrap_fails_closed() {
         "_b, reps(5) nodrop bca: regress y z if z > z[1]",
         "_b _se, reps(5) eform: regress y z",
         "_b, reps(5) eform: qreg y z",
-        "_b, reps(5) force bca: reg y z [iw=g]",
-        "_b, reps(5) force bca: total y [iw=g / 3]",
         "m=r(mean), reps(5) force bca: summarize y [fw=g / (g > 2)]",
-        "m=r(mean), reps(5) force bca: summarize y [iw=g - 1]",
     ] {
         let mut session = rustata_kernel::StataSession::new(std::env::temp_dir());
         session.run_script(data).unwrap();
