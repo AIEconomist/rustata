@@ -755,7 +755,7 @@ fn pick_and_open<R: Runtime>(app: &AppHandle<R>, kind: OpenFileKind) {
         .set_title(title)
         .add_filter(filter, extensions);
     if let Some(state) = app.try_state::<DesktopState>() {
-        dialog = dialog.set_directory(state.workspace_root());
+        dialog = dialog.set_directory(state.dialog_folder());
     }
     if let Some(window) = app.get_webview_window(MAIN_WINDOW) {
         dialog = dialog.set_parent(&window);

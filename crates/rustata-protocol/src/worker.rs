@@ -7,7 +7,7 @@
 
 use std::collections::BTreeSet;
 use std::panic::{AssertUnwindSafe, catch_unwind};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -25,6 +25,7 @@ use serde_json::{Value, json};
 use crate::events::{Event, EventKind, EventRing};
 use crate::handlers::{self, OUT_OF_BAND_METHODS, StateMark, WORKER_METHODS};
 use crate::heap;
+use crate::paths;
 use crate::rpc::{
     Params, RpcError, RpcRequest, RpcResponse, parse_request_text, parse_request_value,
 };
@@ -38,19 +39,34 @@ pub const MAX_POLL_TIMEOUT_MS: u64 = 30_000;
 /// Requests that follow each other faster than this use the memory that the last one freed.
 const IDLE_BEFORE_RELEASE: Duration = Duration::from_millis(200);
 
+/// Which files the commands and the file methods of a session reach.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum FileAccess {
+    /// Only what lies beneath [`ProtocolConfig::workspace_root`]. `serve` always runs like this:
+    /// whoever has its link and token must not get the rest of the disk.
+    #[default]
+    Workspace,
+    /// Every file the user of this process reaches, as with `rustata run`. For the desktop app,
+    /// where the person at the window is that user. The root is then only where the relative
+    /// paths of the file methods start.
+    Everywhere,
+}
+
 /// Configuration of one protocol session.
 #[derive(Debug, Clone)]
 pub struct ProtocolConfig {
-    /// Directory the session is confined to (canonicalized at start).
+    /// Directory the session is confined to (canonicalized at start); with
+    /// [`FileAccess::Everywhere`], the directory it starts in.
     pub workspace_root: PathBuf,
+    pub file_access: FileAccess,
     pub session_id: String,
     /// Ado system directories; `None` keeps the kernel defaults derived from `HOME`.
     pub ado_sysdirs: Option<AdoSysdirs>,
     /// Authorise the session's user ado directories (`ado_sysdirs`, else
     /// [`AdoSysdirs::from_env`]) even when they lie outside `workspace_root`: commands may read
     /// there and package commands (`ssc`, `net install`, `ado uninstall`) may install there (see
-    /// [`WorkspaceRootPolicy::grant_ado_dirs`]). Off by default and in `serve`; the desktop app
-    /// turns it on.
+    /// [`WorkspaceRootPolicy::grant_ado_dirs`]). Off by default and in `serve`; without effect
+    /// where every file is within reach.
     pub grant_ado_sysdirs: bool,
     /// Dispatch priority between native community fast paths and disk `.ado` files.
     pub community_dispatch_policy: rustata_kernel::CommunityDispatchPolicy,
@@ -74,6 +90,7 @@ impl ProtocolConfig {
     pub fn new(workspace_root: impl Into<PathBuf>) -> Self {
         Self {
             workspace_root: workspace_root.into(),
+            file_access: FileAccess::default(),
             session_id: "session-1".to_string(),
             ado_sysdirs: None,
             grant_ado_sysdirs: false,
@@ -101,9 +118,16 @@ pub(crate) struct Shared {
     pub(crate) max_output_bytes: usize,
     session_id: String,
     workspace_name: String,
+    /// The root of a session with [`FileAccess::Everywhere`].
+    open_root: Option<PathBuf>,
 }
 
 impl Shared {
+    /// Where relative paths start in a session that may open every file, `None` in others.
+    pub(crate) fn open_root(&self) -> Option<&Path> {
+        self.open_root.as_deref()
+    }
+
     fn running(&self) -> MutexGuard<'_, Option<Value>> {
         self.running.lock().unwrap_or_else(PoisonError::into_inner)
     }
@@ -266,7 +290,7 @@ pub struct ProtocolSession {
 }
 
 impl ProtocolSession {
-    /// Start the worker thread for a session confined to `config.workspace_root`.
+    /// Start the worker thread for a session on `config.workspace_root`.
     pub fn start(config: ProtocolConfig) -> std::io::Result<Self> {
         if config.threads == Some(0) {
             return Err(std::io::Error::new(
@@ -274,11 +298,25 @@ impl ProtocolSession {
                 "threads must be a positive integer",
             ));
         }
-        let mut policy = WorkspaceRootPolicy::confined(&config.workspace_root)?;
-        let root = policy
-            .root()
-            .map(PathBuf::from)
-            .unwrap_or_else(|| config.workspace_root.clone());
+        let (mut policy, root, open_root) = match config.file_access {
+            FileAccess::Workspace => {
+                let policy = WorkspaceRootPolicy::confined(&config.workspace_root)?;
+                let root = policy
+                    .root()
+                    .map_or_else(|| config.workspace_root.clone(), PathBuf::from);
+                (policy, root, None)
+            }
+            FileAccess::Everywhere => {
+                let root = paths::plain(&config.workspace_root);
+                if !std::fs::metadata(&root)?.is_dir() {
+                    return Err(std::io::Error::new(
+                        std::io::ErrorKind::NotADirectory,
+                        format!("{} is not a directory", root.display()),
+                    ));
+                }
+                (WorkspaceRootPolicy::Unrestricted, root.clone(), Some(root))
+            }
+        };
         let workspace_name = root
             .file_name()
             .map(|name| name.to_string_lossy().into_owned())
@@ -291,6 +329,7 @@ impl ProtocolSession {
             max_output_bytes: config.max_output_bytes.max(1),
             session_id: config.session_id.clone(),
             workspace_name,
+            open_root,
         });
         let (jobs_tx, jobs_rx) = mpsc::channel::<Job>();
         let worker_shared = Arc::clone(&shared);
@@ -629,6 +668,7 @@ impl DirectProtocolSession {
             max_output_bytes: DEFAULT_MAX_OUTPUT_BYTES,
             session_id: session_id.clone(),
             workspace_name: "workspace".to_string(),
+            open_root: None,
         });
         let last_emitted_seq = Arc::new(Mutex::new(0u64));
         let mut session = StataSession::with_memory_fs(&session_id, memory_fs.clone());

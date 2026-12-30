@@ -373,13 +373,6 @@ export function errorTelemetry(error: unknown): TelemetryProps {
   return { error_type: "client_error", error_category: "other" };
 }
 
-export function parentDir(dir: string): string {
-  if (dir === "." || dir === "" || dir === "/") return ".";
-  const parts = dir.split("/").filter(Boolean);
-  parts.pop();
-  return parts.length === 0 ? "." : parts.join("/");
-}
-
 function quoteArg(path: string): string {
   return `"${path}"`;
 }
@@ -429,6 +422,8 @@ export class WorkbenchStore {
    * for them ({@link freeToOpen}).
    */
   private docReads = 0;
+  /** The working directory the file browser last went to. */
+  private listedWorking = ".";
   /** Files the desktop shell asked to open, in the order they arrived. */
   private readonly openQueue: OpenFileRequest[] = [];
   private openingQueued = false;
@@ -1388,7 +1383,17 @@ export class WorkbenchStore {
 
   setFilesOpen(open: boolean): void {
     this.set({ files: { ...this.state.files, open } });
-    if (open) void this.listFiles(this.state.files.dir);
+    if (!open) return;
+    // The files of a session that can work in any folder are looked for where it works now.
+    const working = this.state.inspect?.working_directory;
+    const moved = this.reachesEverything && working !== undefined && working !== this.listedWorking;
+    if (moved) this.listedWorking = working;
+    void this.listFiles(moved ? working : this.state.files.dir);
+  }
+
+  /** The desktop app opens every file its user can; the other sessions keep to one folder. */
+  get reachesEverything(): boolean {
+    return this.transport.kind === "tauri";
   }
 
   async listFiles(dir: string): Promise<void> {

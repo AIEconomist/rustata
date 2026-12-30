@@ -1,8 +1,8 @@
 import { useEffect, useRef } from "react";
 
+import { crumbsOf, isAbsolutePath, parentDir, shortCrumbs } from "../lib/paths";
 import type { FileEntry } from "../protocol/types";
 import { useStore, useWorkbench } from "../state/hooks";
-import { parentDir } from "../state/store";
 import { TESTIDS } from "../testids";
 import {
   AlertIcon,
@@ -11,6 +11,7 @@ import {
   DownloadIcon,
   FileIcon,
   FolderIcon,
+  HomeIcon,
   TableIcon,
   UploadIcon,
 } from "./icons";
@@ -43,14 +44,16 @@ const ACTION: Record<ReturnType<typeof entryKind>, string> = {
 };
 
 /**
- * The workspace file browser: a popover under the top bar listing `files.list`. Do-files open in
- * the editor, datasets are loaded with `files.open_dta`, folders are entered.
+ * The file browser: a popover under the top bar listing `files.list`. Do-files open in the editor,
+ * datasets are loaded with `files.open_dta`, folders are entered. In the desktop app it leads out
+ * of the home folder too.
  */
 export function FileBrowser({ onPickFiles }: { onPickFiles?: () => void }) {
   const store = useStore();
   const files = useWorkbench((state) => state.files);
   const transportKind = useWorkbench((state) => state.transportKind);
   const busy = useWorkbench((state) => state.running !== null);
+  const home = useWorkbench((state) => state.session?.workspace);
   const isWasm = transportKind === "wasm";
   const panel = useRef<HTMLDivElement>(null);
 
@@ -66,7 +69,10 @@ export function FileBrowser({ onPickFiles }: { onPickFiles?: () => void }) {
 
   if (!files.open) return null;
 
-  const crumbs = files.dir === "." ? [] : files.dir.split("/").filter(Boolean);
+  const { reachesEverything } = store;
+  const outside = isAbsolutePath(files.dir);
+  const crumbs = shortCrumbs(crumbsOf(files.dir));
+  const parent = parentDir(files.dir, reachesEverything);
 
   return (
     <div
@@ -74,7 +80,7 @@ export function FileBrowser({ onPickFiles }: { onPickFiles?: () => void }) {
       ref={panel}
       tabIndex={-1}
       role="dialog"
-      aria-label="Workspace files"
+      aria-label={reachesEverything ? "Files" : "Workspace files"}
       data-testid={TESTIDS.fileBrowser}
       className="absolute top-12 left-3 z-40 flex max-h-[70vh] w-[420px] flex-col overflow-hidden rounded-card border border-line bg-raised shadow-popover outline-none"
     >
@@ -84,8 +90,8 @@ export function FileBrowser({ onPickFiles }: { onPickFiles?: () => void }) {
           data-testid={TESTIDS.fileUp}
           className="rs-btn rs-btn-sm rs-btn-ghost w-6 px-0"
           aria-label="Parent folder"
-          disabled={files.dir === "."}
-          onClick={() => void store.listFiles(parentDir(files.dir))}
+          disabled={parent === null}
+          onClick={() => parent !== null && void store.listFiles(parent)}
         >
           <ChevronIcon direction="left" size={14} />
         </button>
@@ -95,20 +101,40 @@ export function FileBrowser({ onPickFiles }: { onPickFiles?: () => void }) {
           data-dir={files.dir}
           className="rs-mono flex min-w-0 flex-1 items-center gap-1 text-dense text-ink-2"
         >
-          <button
-            type="button"
-            className="rounded-badge px-1 hover:bg-hover"
-            onClick={() => void store.listFiles(".")}
-          >
-            workspace
-          </button>
-          {crumbs.map((name, index) => (
-            <span key={`${index}:${name}`} className="flex min-w-0 items-center gap-1">
-              <span className="text-ink-3">/</span>
+          {outside ? (
+            <button
+              type="button"
+              className="rs-btn rs-btn-sm rs-btn-ghost w-6 shrink-0 px-0"
+              aria-label="Home folder"
+              title="Home folder"
+              onClick={() => void store.listFiles(".")}
+            >
+              <HomeIcon size={14} />
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="truncate rounded-badge px-1 hover:bg-hover"
+              onClick={() => void store.listFiles(".")}
+            >
+              {(reachesEverything && home) || "workspace"}
+            </button>
+          )}
+          {crumbs.map(({ name, dir }, index) => (
+            <span
+              key={dir}
+              // The folder that is open keeps its name longest.
+              className={`flex min-w-0 items-center gap-1 ${index < crumbs.length - 1 ? "shrink-[4]" : ""}`}
+            >
+              {(!outside || index > 1 || (index === 1 && crumbs[0].name !== "/")) && (
+                <span className="text-ink-3">/</span>
+              )}
               <button
                 type="button"
                 className="truncate rounded-badge px-1 hover:bg-hover"
-                onClick={() => void store.listFiles(crumbs.slice(0, index + 1).join("/"))}
+                title={dir}
+                aria-label={name === "…" ? dir : undefined}
+                onClick={() => void store.listFiles(dir)}
               >
                 {name}
               </button>

@@ -56,6 +56,12 @@ export const FolderIcon = (props: IconProps) => (
   </Icon>
 );
 
+export const HomeIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M2 7.75 8 2.5l6 5.25M3.75 6.5v7h8.5v-7" />
+  </Icon>
+);
+
 export const TableIcon = (props: IconProps) => (
   <Icon {...props}>
     <rect x="1.75" y="2.75" width="12.5" height="10.5" rx="1" />
