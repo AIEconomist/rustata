@@ -1994,46 +1994,11 @@ fn fn_regexr(vals: &[StataValue]) -> Result<StataValue, SessionError> {
     Ok(str_value(out[str_expr::before_nul(&out)].to_vec()))
 }
 
-/// Translate an ICU-style replacement (`$n`, `\$`, `\\`) into `regex` crate syntax.
-fn icu_replacement(rep: &str) -> Cow<'_, str> {
-    if !rep.contains('\\') && !rep.contains('$') {
-        return Cow::Borrowed(rep);
-    }
-    let mut out = String::with_capacity(rep.len() + 4);
-    let mut chars = rep.chars().peekable();
-    while let Some(c) = chars.next() {
-        match c {
-            '\\' => match chars.next() {
-                Some('$') => out.push_str("$$"),
-                Some(other) => out.push(other),
-                None => out.push('\\'),
-            },
-            '$' => {
-                let mut digits = String::new();
-                while let Some(d) = chars.peek().copied().filter(char::is_ascii_digit) {
-                    digits.push(d);
-                    chars.next();
-                }
-                if digits.is_empty() {
-                    out.push_str("$$");
-                } else {
-                    out.push_str("${");
-                    out.push_str(&digits);
-                    out.push('}');
-                }
-            }
-            other => out.push(other),
-        }
-    }
-    Cow::Owned(out)
-}
-
 fn fn_ustrregexrf(vals: &[StataValue]) -> Result<StataValue, SessionError> {
     check_arity("ustrregexrf", vals, 3, 4)?;
     let subject = String::from_utf8_lossy(str_arg(&vals[0])?);
     let pattern = String::from_utf8_lossy(str_arg(&vals[1])?);
-    let rep_raw = String::from_utf8_lossy(str_arg(&vals[2])?);
-    let replacement = icu_replacement(&rep_raw);
+    let replacement = String::from_utf8_lossy(str_arg(&vals[2])?);
     let nocase = nocase_arg(vals, 3)?;
     let Some(compiled) = lookup_or_compile_regex(&pattern, RegexMode::Unicode, nocase)? else {
         return Ok(StataValue::Str(String::new()));
@@ -2041,9 +2006,8 @@ fn fn_ustrregexrf(vals: &[StataValue]) -> Result<StataValue, SessionError> {
     let CompiledRegex::Unicode { re, .. } = compiled.as_ref() else {
         return Ok(StataValue::Str(subject.into_owned()));
     };
-    Ok(StataValue::Str(
-        re.replacen(&subject, 1, replacement.as_ref()).into_owned(),
-    ))
+    let out = regex_syntax::replace(re, &subject, &replacement, false)?;
+    Ok(StataValue::Str(out))
 }
 
 // ===========================================================================

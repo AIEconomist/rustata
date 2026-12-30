@@ -1160,31 +1160,82 @@ fn regex_sub(c: &mut Call<'_>, unicode: bool) -> MataResult<MataValue> {
     Ok(sv(value))
 }
 
-/// ICU replacement text: `$n` inserts group `n`, `\x` is `x`.
-fn icu_replacement(repl: &[u32], s: &[u32], caps: &[Option<usize>]) -> Vec<u32> {
-    let mut out = Vec::new();
+/// A replacement text in pieces: some characters, and the group that comes behind them.
+pub type IcuReplacement = Vec<(Vec<u32>, Option<usize>)>;
+
+/// Read the replacement text of `ustrregexrf()` and `ustrregexra()` by the rules of ICU for a
+/// pattern with `groups` groups, which `named` finds by their names. `None` if a `$` has no group
+/// behind it: the result is then empty, unless nothing matches.
+pub fn icu_replacement(
+    text: &[u32],
+    groups: usize,
+    named: impl Fn(&str) -> Option<usize>,
+) -> MataResult<Option<IcuReplacement>> {
+    let mut pieces: IcuReplacement = vec![(Vec::new(), None)];
+    let char_at = |i: usize| text.get(i).copied().and_then(char::from_u32);
+    let digit_at = |i: usize, radix: u32| char_at(i).and_then(|c| c.to_digit(radix));
     let mut i = 0;
-    while i < repl.len() {
-        let c = repl[i];
-        if c == '\\' as u32 && i + 1 < repl.len() {
-            out.push(repl[i + 1]);
-            i += 2;
-        } else if c == '$' as u32
-            && repl
-                .get(i + 1)
-                .is_some_and(|d| (b'0' as u32..=b'9' as u32).contains(d))
-        {
-            let k = (repl[i + 1] - '0' as u32) as usize;
-            if let (Some(Some(a)), Some(Some(b))) = (caps.get(2 * k), caps.get(2 * k + 1)) {
-                out.extend_from_slice(&s[*a..*b]);
+    while i < text.len() {
+        let c = char_at(i);
+        i += 1;
+        let group = match (c, char_at(i)) {
+            (Some('$'), Some('{')) => {
+                let name = text[i + 1..].iter().map_while(|&c| char::from_u32(c));
+                let name: String = name.take_while(|&c| c != '}').collect();
+                i += name.chars().count() + 2;
+                named(&name).filter(|_| i <= text.len())
             }
-            i += 2;
-        } else {
-            out.push(c);
-            i += 1;
-        }
+            (Some('$'), _) => {
+                // `$10` is group 1 and a zero if there is no group 10.
+                let mut group = None;
+                while let Some(digit) = digit_at(i, 10) {
+                    let next = group.unwrap_or(0) * 10 + digit as usize;
+                    if next > groups {
+                        break;
+                    }
+                    group = Some(next);
+                    i += 1;
+                }
+                group
+            }
+            (literal, next) => {
+                let mut code = text[i - 1];
+                if literal == Some('\\') {
+                    // A backslash at the end is nothing.
+                    let Some(&escaped) = text.get(i) else { break };
+                    code = escaped;
+                    i += 1;
+                }
+                let digits = match next {
+                    Some('u') if literal == Some('\\') => 4,
+                    Some('U') if literal == Some('\\') => 8,
+                    _ => 0,
+                };
+                if digits > 0 {
+                    let read = (i..i + digits).map_while(|i| digit_at(i, 16));
+                    let read: Vec<u32> = read.collect();
+                    i += read.len();
+                    if read.len() < digits {
+                        // Without all of its digits nothing is left of it, nor of what follows.
+                        i += 1;
+                        continue;
+                    }
+                    code = read.iter().fold(0, |code, digit| code << 4 | digit);
+                    if char::from_u32(code).is_none() {
+                        return Err(unsupported("a surrogate in a replacement text"));
+                    }
+                }
+                pieces.last_mut().expect("one piece").0.push(code);
+                continue;
+            }
+        };
+        let Some(group) = group else {
+            return Ok(None);
+        };
+        pieces.last_mut().expect("one piece").1 = Some(group);
+        pieces.push((Vec::new(), None));
     }
-    out
+    Ok(Some(pieces))
 }
 
 fn regex_replace(c: &mut Call<'_>, unicode: bool, all: bool) -> MataResult<MataValue> {
@@ -1213,6 +1264,11 @@ fn regex_replace(c: &mut Call<'_>, unicode: bool, all: bool) -> MataResult<MataV
         return Ok(MataValue::StringMatrix(out));
     };
     let repl_units = to_units(repl.as_bytes());
+    let pieces = if unicode {
+        icu_replacement(&repl_units, rx.groups, |_| None)?
+    } else {
+        Some(vec![(repl_units, None)])
+    };
     let mut out = crate::value::alloc_elements(s.rows(), s.cols())?;
     for subject in s.as_slice() {
         let units = to_units(subject.as_bytes());
@@ -1226,10 +1282,16 @@ fn regex_replace(c: &mut Call<'_>, unicode: bool, all: bool) -> MataResult<MataV
                 break;
             };
             result.extend_from_slice(&units[at..a]);
-            if unicode {
-                result.extend(icu_replacement(&repl_units, &units, &caps));
-            } else {
-                result.extend_from_slice(&repl_units);
+            let Some(pieces) = &pieces else {
+                (result, at) = (Vec::new(), units.len());
+                break;
+            };
+            for (piece, group) in pieces {
+                result.extend_from_slice(piece);
+                let ends = group.map(|k| (caps.get(2 * k), caps.get(2 * k + 1)));
+                if let Some((Some(Some(a)), Some(Some(b)))) = ends {
+                    result.extend_from_slice(&units[*a..*b]);
+                }
             }
             if b == a {
                 if a < units.len() {

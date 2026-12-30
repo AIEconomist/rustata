@@ -1,0 +1,1096 @@
+{
+  "schema_version": 1,
+  "case_id": "ustrregex_replacements",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {},
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": null,
+      "n_obs": 64,
+      "variables": [
+        {
+          "name": "what",
+          "storage_type": {
+            "kind": "str",
+            "width": 30
+          },
+          "label": null,
+          "display_format": "%30s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "[a-\\h]"
+            },
+            {
+              "kind": "str",
+              "value": "[a-\\H]"
+            },
+            {
+              "kind": "str",
+              "value": "[+-\\v]"
+            },
+            {
+              "kind": "str",
+              "value": "[+-\\V]"
+            },
+            {
+              "kind": "str",
+              "value": "[a-\\p{L}]"
+            },
+            {
+              "kind": "str",
+              "value": "[A-\\P{L}]"
+            },
+            {
+              "kind": "str",
+              "value": "[a-\\d]"
+            },
+            {
+              "kind": "str",
+              "value": "[a-\\h-z]"
+            },
+            {
+              "kind": "str",
+              "value": "[a-\\h&&[b]]"
+            },
+            {
+              "kind": "str",
+              "value": "[a&-\\h]"
+            },
+            {
+              "kind": "str",
+              "value": "(?x)[a - \\h ]"
+            },
+            {
+              "kind": "str",
+              "value": "(?x)[a - \\p {L}]"
+            },
+            {
+              "kind": "str",
+              "value": "(?x)\\x{ 61}"
+            },
+            {
+              "kind": "str",
+              "value": "(?x)[\\x 61-c]"
+            },
+            {
+              "kind": "str",
+              "value": "\\x{0x61}"
+            },
+            {
+              "kind": "str",
+              "value": "\\x{+61}"
+            },
+            {
+              "kind": "str",
+              "value": "\\x{61 }"
+            },
+            {
+              "kind": "str",
+              "value": "\\x 1"
+            },
+            {
+              "kind": "str",
+              "value": "a{ +2}"
+            },
+            {
+              "kind": "str",
+              "value": "a{1,+2}"
+            },
+            {
+              "kind": "str",
+              "value": ".*"
+            },
+            {
+              "kind": "str",
+              "value": "a*"
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": "a*?"
+            },
+            {
+              "kind": "str",
+              "value": "\\b"
+            },
+            {
+              "kind": "str",
+              "value": "X?"
+            },
+            {
+              "kind": "str",
+              "value": "(a)|"
+            },
+            {
+              "kind": "str",
+              "value": "$"
+            },
+            {
+              "kind": "str",
+              "value": "^"
+            },
+            {
+              "kind": "str",
+              "value": "b*$"
+            },
+            {
+              "kind": "str",
+              "value": "a|"
+            },
+            {
+              "kind": "str",
+              "value": "[a-z]*"
+            },
+            {
+              "kind": "str",
+              "value": ".*$"
+            },
+            {
+              "kind": "str",
+              "value": "^.*"
+            },
+            {
+              "kind": "str",
+              "value": "[0-9]*$"
+            },
+            {
+              "kind": "str",
+              "value": "é*"
+            },
+            {
+              "kind": "str",
+              "value": "\\s*"
+            },
+            {
+              "kind": "str",
+              "value": "D"
+            },
+            {
+              "kind": "str",
+              "value": "Dx"
+            },
+            {
+              "kind": "str",
+              "value": "DD"
+            },
+            {
+              "kind": "str",
+              "value": "BD"
+            },
+            {
+              "kind": "str",
+              "value": "D1"
+            },
+            {
+              "kind": "str",
+              "value": "D2"
+            },
+            {
+              "kind": "str",
+              "value": "D10"
+            },
+            {
+              "kind": "str",
+              "value": "D01"
+            },
+            {
+              "kind": "str",
+              "value": "D3"
+            },
+            {
+              "kind": "str",
+              "value": "xD"
+            },
+            {
+              "kind": "str",
+              "value": "D{n}"
+            },
+            {
+              "kind": "str",
+              "value": "D{1}"
+            },
+            {
+              "kind": "str",
+              "value": "D{n"
+            },
+            {
+              "kind": "str",
+              "value": "D-1"
+            },
+            {
+              "kind": "str",
+              "value": "B"
+            },
+            {
+              "kind": "str",
+              "value": "xB"
+            },
+            {
+              "kind": "str",
+              "value": "Bn"
+            },
+            {
+              "kind": "str",
+              "value": "BB1"
+            },
+            {
+              "kind": "str",
+              "value": "BBD1"
+            },
+            {
+              "kind": "str",
+              "value": "D1B"
+            },
+            {
+              "kind": "str",
+              "value": "Bu0041"
+            },
+            {
+              "kind": "str",
+              "value": "Bu41xyz"
+            },
+            {
+              "kind": "str",
+              "value": "BU00000041x"
+            },
+            {
+              "kind": "str",
+              "value": "Bu"
+            },
+            {
+              "kind": "str",
+              "value": "Bx41"
+            },
+            {
+              "kind": "str",
+              "value": "D1BD"
+            },
+            {
+              "kind": "str",
+              "value": "BuFFFF"
+            }
+          ]
+        },
+        {
+          "name": "one",
+          "storage_type": {
+            "kind": "str",
+            "width": 60
+          },
+          "label": null,
+          "display_format": "%60s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": " 1 1 1 1 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": " 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": " 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": " 0 0 0 0 0 0 0 0 1 1"
+            },
+            {
+              "kind": "str",
+              "value": " 1 1 1 1 1 1 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": " 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": " 1 1 1 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": " 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": " 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": " 1 1 1 1 0 0 0 0 1 1"
+            },
+            {
+              "kind": "str",
+              "value": " 1 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": " 1 0 0 0 0 1 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": " 1 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": " 1 1 1 0 0 0 0 0 1 1"
+            },
+            {
+              "kind": "str",
+              "value": " 1 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": " 1 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": " 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": " 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": " 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": " 1 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": "##"
+            },
+            {
+              "kind": "str",
+              "value": "##b# ##1#b#2# #"
+            },
+            {
+              "kind": "str",
+              "value": "#a#a#b# #a#1#b#2# #"
+            },
+            {
+              "kind": "str",
+              "value": "#a#a#b# #a#1#b#2# #"
+            },
+            {
+              "kind": "str",
+              "value": "#aab# #a1b2# "
+            },
+            {
+              "kind": "str",
+              "value": "#a#a#b# #a#1#b#2# #"
+            },
+            {
+              "kind": "str",
+              "value": "###b# ##1#b#2# #"
+            },
+            {
+              "kind": "str",
+              "value": "aab a1b2 #"
+            },
+            {
+              "kind": "str",
+              "value": "#aab a1b2 "
+            },
+            {
+              "kind": "str",
+              "value": "aab a1b2 #"
+            },
+            {
+              "kind": "str",
+              "value": "###b# ##1#b#2# #"
+            },
+            {
+              "kind": "str",
+              "value": "## ##1##2# #"
+            },
+            {
+              "kind": "str",
+              "value": "##"
+            },
+            {
+              "kind": "str",
+              "value": "#"
+            },
+            {
+              "kind": "str",
+              "value": "aab a1b2 #"
+            },
+            {
+              "kind": "str",
+              "value": "#a#a#b# #a#1#b#2# #"
+            },
+            {
+              "kind": "str",
+              "value": "#a#a#b##a#1#b#2##"
+            },
+            {
+              "kind": "str",
+              "value": ","
+            },
+            {
+              "kind": "str",
+              "value": ","
+            },
+            {
+              "kind": "str",
+              "value": ","
+            },
+            {
+              "kind": "str",
+              "value": "$c$,$cab"
+            },
+            {
+              "kind": "str",
+              "value": "bcb,bcab"
+            },
+            {
+              "kind": "str",
+              "value": ","
+            },
+            {
+              "kind": "str",
+              "value": "b0cb0,b0cab"
+            },
+            {
+              "kind": "str",
+              "value": "bcb,bcab"
+            },
+            {
+              "kind": "str",
+              "value": ","
+            },
+            {
+              "kind": "str",
+              "value": ","
+            },
+            {
+              "kind": "str",
+              "value": ","
+            },
+            {
+              "kind": "str",
+              "value": ","
+            },
+            {
+              "kind": "str",
+              "value": ","
+            },
+            {
+              "kind": "str",
+              "value": ","
+            },
+            {
+              "kind": "str",
+              "value": "c,cab"
+            },
+            {
+              "kind": "str",
+              "value": "xcx,xcab"
+            },
+            {
+              "kind": "str",
+              "value": "ncn,ncab"
+            },
+            {
+              "kind": "str",
+              "value": "\\1c\\1,\\1cab"
+            },
+            {
+              "kind": "str",
+              "value": "\\bc\\b,\\bcab"
+            },
+            {
+              "kind": "str",
+              "value": "bcb,bcab"
+            },
+            {
+              "kind": "str",
+              "value": "AcA,Acab"
+            },
+            {
+              "kind": "str",
+              "value": "yzcyz,yzcab"
+            },
+            {
+              "kind": "str",
+              "value": "AxcAx,Axcab"
+            },
+            {
+              "kind": "str",
+              "value": "c,cab"
+            },
+            {
+              "kind": "str",
+              "value": "x41cx41,x41cab"
+            },
+            {
+              "kind": "str",
+              "value": "b$cb$,b$cab"
+            },
+            {
+              "kind": "str",
+              "value": "￿c￿,￿cab"
+            }
+          ]
+        },
+        {
+          "name": "two",
+          "storage_type": {
+            "kind": "str",
+            "width": 60
+          },
+          "label": null,
+          "display_format": "%60s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": " 1 1 1 1 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": " -1 -1 -1 -1 -1 -1 -1 -1 -1 -1"
+            },
+            {
+              "kind": "str",
+              "value": " 1 1 1 1 1 1 1 0 1 1"
+            },
+            {
+              "kind": "str",
+              "value": " 0 0 0 0 0 0 0 0 1 1"
+            },
+            {
+              "kind": "str",
+              "value": " 1 1 1 1 1 1 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": " 0 0 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": " -1 -1 -1 -1 -1 -1 -1 -1 -1 -1"
+            },
+            {
+              "kind": "str",
+              "value": " 1 1 1 1 0 0 0 1 0 0"
+            },
+            {
+              "kind": "str",
+              "value": " 0 1 0 0 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": " 1 1 1 1 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": " 1 1 1 1 0 0 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": " 1 1 1 1 1 1 0 0 0 0"
+            },
+            {
+              "kind": "str",
+              "value": " -1 -1 -1 -1 -1 -1 -1 -1 -1 -1"
+            },
+            {
+              "kind": "str",
+              "value": " -1 -1 -1 -1 -1 -1 -1 -1 -1 -1"
+            },
+            {
+              "kind": "str",
+              "value": " -1 -1 -1 -1 -1 -1 -1 -1 -1 -1"
+            },
+            {
+              "kind": "str",
+              "value": " -1 -1 -1 -1 -1 -1 -1 -1 -1 -1"
+            },
+            {
+              "kind": "str",
+              "value": " -1 -1 -1 -1 -1 -1 -1 -1 -1 -1"
+            },
+            {
+              "kind": "str",
+              "value": " -1 -1 -1 -1 -1 -1 -1 -1 -1 -1"
+            },
+            {
+              "kind": "str",
+              "value": " -1 -1 -1 -1 -1 -1 -1 -1 -1 -1"
+            },
+            {
+              "kind": "str",
+              "value": " -1 -1 -1 -1 -1 -1 -1 -1 -1 -1"
+            },
+            {
+              "kind": "str",
+              "value": "<héé aXbX><>"
+            },
+            {
+              "kind": "str",
+              "value": "<>h<>é<>é<> <a><>X<>b<>X<>"
+            },
+            {
+              "kind": "str",
+              "value": "<>h<>é<>é<> <>a<>X<>b<>X<>"
+            },
+            {
+              "kind": "str",
+              "value": "<>h<>é<>é<> <>a<>X<>b<>X<>"
+            },
+            {
+              "kind": "str",
+              "value": "<>héé<> <>aXbX<>"
+            },
+            {
+              "kind": "str",
+              "value": "<>h<>é<>é<> <>a<X><>b<X><>"
+            },
+            {
+              "kind": "str",
+              "value": "<>h<>é<>é<> <a><>X<>b<>X<>"
+            },
+            {
+              "kind": "str",
+              "value": "héé aXbX<>"
+            },
+            {
+              "kind": "str",
+              "value": "<>héé aXbX"
+            },
+            {
+              "kind": "str",
+              "value": "héé aXbX<>"
+            },
+            {
+              "kind": "str",
+              "value": "<>h<>é<>é<> <a><>X<>b<>X<>"
+            },
+            {
+              "kind": "str",
+              "value": "<h><>é<>é<> <a><>X<b><>X<>"
+            },
+            {
+              "kind": "str",
+              "value": "<héé aXbX><>"
+            },
+            {
+              "kind": "str",
+              "value": "<héé aXbX>"
+            },
+            {
+              "kind": "str",
+              "value": "héé aXbX<>"
+            },
+            {
+              "kind": "str",
+              "value": "<>h<éé><> <>a<>X<>b<>X<>"
+            },
+            {
+              "kind": "str",
+              "value": "<>h<>é<>é< ><>a<>X<>b<>X<>"
+            },
+            {
+              "kind": "str",
+              "value": ",abcab"
+            },
+            {
+              "kind": "str",
+              "value": ",abcab"
+            },
+            {
+              "kind": "str",
+              "value": ",abcab"
+            },
+            {
+              "kind": "str",
+              "value": "$c$,abcab"
+            },
+            {
+              "kind": "str",
+              "value": "aca,abcab"
+            },
+            {
+              "kind": "str",
+              "value": ",abcab"
+            },
+            {
+              "kind": "str",
+              "value": "a0ca0,abcab"
+            },
+            {
+              "kind": "str",
+              "value": "aca,abcab"
+            },
+            {
+              "kind": "str",
+              "value": ",abcab"
+            },
+            {
+              "kind": "str",
+              "value": ",abcab"
+            },
+            {
+              "kind": "str",
+              "value": "aca,abcab"
+            },
+            {
+              "kind": "str",
+              "value": ",abcab"
+            },
+            {
+              "kind": "str",
+              "value": ",abcab"
+            },
+            {
+              "kind": "str",
+              "value": ",abcab"
+            },
+            {
+              "kind": "str",
+              "value": "c,abcab"
+            },
+            {
+              "kind": "str",
+              "value": "xcx,abcab"
+            },
+            {
+              "kind": "str",
+              "value": "ncn,abcab"
+            },
+            {
+              "kind": "str",
+              "value": "\\1c\\1,abcab"
+            },
+            {
+              "kind": "str",
+              "value": "\\ac\\a,abcab"
+            },
+            {
+              "kind": "str",
+              "value": "aca,abcab"
+            },
+            {
+              "kind": "str",
+              "value": "AcA,abcab"
+            },
+            {
+              "kind": "str",
+              "value": "yzcyz,abcab"
+            },
+            {
+              "kind": "str",
+              "value": "AxcAx,abcab"
+            },
+            {
+              "kind": "str",
+              "value": "c,abcab"
+            },
+            {
+              "kind": "str",
+              "value": "x41cx41,abcab"
+            },
+            {
+              "kind": "str",
+              "value": "a$ca$,abcab"
+            },
+            {
+              "kind": "str",
+              "value": "￿c￿,abcab"
+            }
+          ]
+        },
+        {
+          "name": "three",
+          "storage_type": {
+            "kind": "str",
+            "width": 60
+          },
+          "label": null,
+          "display_format": "%60s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "00xBC"
+            },
+            {
+              "kind": "str",
+              "value": "00"
+            },
+            {
+              "kind": "str",
+              "value": "00"
+            },
+            {
+              "kind": "str",
+              "value": "01"
+            },
+            {
+              "kind": "str",
+              "value": "00"
+            },
+            {
+              "kind": "str",
+              "value": "00"
+            },
+            {
+              "kind": "str",
+              "value": "00"
+            },
+            {
+              "kind": "str",
+              "value": "00"
+            },
+            {
+              "kind": "str",
+              "value": "00"
+            },
+            {
+              "kind": "str",
+              "value": "01"
+            },
+            {
+              "kind": "str",
+              "value": "00"
+            },
+            {
+              "kind": "str",
+              "value": "00"
+            },
+            {
+              "kind": "str",
+              "value": "00"
+            },
+            {
+              "kind": "str",
+              "value": "01"
+            },
+            {
+              "kind": "str",
+              "value": "00"
+            },
+            {
+              "kind": "str",
+              "value": "00"
+            },
+            {
+              "kind": "str",
+              "value": "00"
+            },
+            {
+              "kind": "str",
+              "value": "00"
+            },
+            {
+              "kind": "str",
+              "value": "10"
+            },
+            {
+              "kind": "str",
+              "value": "10"
+            },
+            {
+              "kind": "str",
+              "value": "#,#"
+            },
+            {
+              "kind": "str",
+              "value": "#,#ba"
+            },
+            {
+              "kind": "str",
+              "value": "#,#ba"
+            },
+            {
+              "kind": "str",
+              "value": "#,#ba"
+            },
+            {
+              "kind": "str",
+              "value": ",#ba"
+            },
+            {
+              "kind": "str",
+              "value": "#,#ba"
+            },
+            {
+              "kind": "str",
+              "value": "#,#ba"
+            },
+            {
+              "kind": "str",
+              "value": "#,ba#"
+            },
+            {
+              "kind": "str",
+              "value": "#,#ba"
+            },
+            {
+              "kind": "str",
+              "value": "#,ba#"
+            },
+            {
+              "kind": "str",
+              "value": "#,#ba"
+            },
+            {
+              "kind": "str",
+              "value": "#,#"
+            },
+            {
+              "kind": "str",
+              "value": "#,#"
+            },
+            {
+              "kind": "str",
+              "value": "#,#"
+            },
+            {
+              "kind": "str",
+              "value": "#,ba#"
+            },
+            {
+              "kind": "str",
+              "value": "#,#ba"
+            },
+            {
+              "kind": "str",
+              "value": "#,#ba"
+            },
+            {
+              "kind": "str",
+              "value": ","
+            },
+            {
+              "kind": "str",
+              "value": ","
+            },
+            {
+              "kind": "str",
+              "value": ","
+            },
+            {
+              "kind": "str",
+              "value": "$c$,a$cab"
+            },
+            {
+              "kind": "str",
+              "value": "bcb,"
+            },
+            {
+              "kind": "str",
+              "value": ","
+            },
+            {
+              "kind": "str",
+              "value": "b0cb0,"
+            },
+            {
+              "kind": "str",
+              "value": "bcb,ab1cab"
+            },
+            {
+              "kind": "str",
+              "value": ","
+            },
+            {
+              "kind": "str",
+              "value": ","
+            },
+            {
+              "kind": "str",
+              "value": ","
+            },
+            {
+              "kind": "str",
+              "value": ","
+            },
+            {
+              "kind": "str",
+              "value": ","
+            },
+            {
+              "kind": "str",
+              "value": ","
+            },
+            {
+              "kind": "str",
+              "value": "c,acab"
+            },
+            {
+              "kind": "str",
+              "value": "xcx,axcab"
+            },
+            {
+              "kind": "str",
+              "value": "ncn,ancab"
+            },
+            {
+              "kind": "str",
+              "value": "\\1c\\1,a\\1cab"
+            },
+            {
+              "kind": "str",
+              "value": "\\bc\\b,"
+            },
+            {
+              "kind": "str",
+              "value": "bcb,"
+            },
+            {
+              "kind": "str",
+              "value": "AcA,aAcab"
+            },
+            {
+              "kind": "str",
+              "value": "yzcyz,ayzcab"
+            },
+            {
+              "kind": "str",
+              "value": "AxcAx,aAxcab"
+            },
+            {
+              "kind": "str",
+              "value": "c,acab"
+            },
+            {
+              "kind": "str",
+              "value": "x41cx41,ax41cab"
+            },
+            {
+              "kind": "str",
+              "value": "b$cb$,"
+            },
+            {
+              "kind": "str",
+              "value": "￿c￿,a￿cab"
+            }
+          ]
+        }
+      ],
+      "value_labels": {},
+      "characteristics": [],
+      "sort_keys": [],
+      "unordered_tie_keys": null
+    },
+    "stdout": "Number of observations (_N) was 0, now 64.\n(64 missing values generated)\n(64 missing values generated)\n(64 missing values generated)\n(64 missing values generated)\n  2. local ++i\n  3. replace what = `\"`p'\"' in `i'\n  4. foreach s in a b c h i p v z 1 2 {\n  5. replace one = one + \" \" + string(regexm(\"`s'\", `\"`p'\"')) in `i'\n  6. replace two = two + \" \" + string(ustrregexm(\"`s'\", `\"`p'\"')) in `i'\n  7. }\n  8. replace three = string(regexm(\"aa\", `\"^(`p')$\"')) + string(regexm(char(6) + \"1\", `\"`p'\"')) in `i'\n  9. }\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(0 real changes made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n(1 real change made)\n",
+    "output_files": {},
+    "completed": true
+  }
+}

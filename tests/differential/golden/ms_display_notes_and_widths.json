@@ -1,0 +1,968 @@
+{
+  "schema_version": 1,
+  "case_id": "ms_display_notes_and_widths",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {},
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": null,
+      "n_obs": 115,
+      "variables": [
+        {
+          "name": "call",
+          "storage_type": {
+            "kind": "str",
+            "width": 60
+          },
+          "label": null,
+          "display_format": "%60s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "element(1)"
+            },
+            {
+              "kind": "str",
+              "value": "element(2)"
+            },
+            {
+              "kind": "str",
+              "value": "element(3)"
+            },
+            {
+              "kind": "str",
+              "value": "element(4)"
+            },
+            {
+              "kind": "str",
+              "value": "element(5)"
+            },
+            {
+              "kind": "str",
+              "value": "element(6)"
+            },
+            {
+              "kind": "str",
+              "value": "element(7)"
+            },
+            {
+              "kind": "str",
+              "value": "element(8)"
+            },
+            {
+              "kind": "str",
+              "value": "element(9)"
+            },
+            {
+              "kind": "str",
+              "value": "element(10)"
+            },
+            {
+              "kind": "str",
+              "value": "element(11)"
+            },
+            {
+              "kind": "str",
+              "value": "element(12)"
+            },
+            {
+              "kind": "str",
+              "value": "element(13)"
+            },
+            {
+              "kind": "str",
+              "value": "element(14)"
+            },
+            {
+              "kind": "str",
+              "value": "element(15)"
+            },
+            {
+              "kind": "str",
+              "value": "element(16)"
+            },
+            {
+              "kind": "str",
+              "value": "element(17)"
+            },
+            {
+              "kind": "str",
+              "value": "element(18)"
+            },
+            {
+              "kind": "str",
+              "value": "element(19)"
+            },
+            {
+              "kind": "str",
+              "value": "element(20)"
+            },
+            {
+              "kind": "str",
+              "value": "element(21)"
+            },
+            {
+              "kind": "str",
+              "value": "element(6) width(1)"
+            },
+            {
+              "kind": "str",
+              "value": "element(16) width(1) nofvlabel"
+            },
+            {
+              "kind": "str",
+              "value": "element(19) width(1)"
+            },
+            {
+              "kind": "str",
+              "value": "element(6) width(9)"
+            },
+            {
+              "kind": "str",
+              "value": "element(16) width(9) nofvlabel"
+            },
+            {
+              "kind": "str",
+              "value": "element(19) width(9)"
+            },
+            {
+              "kind": "str",
+              "value": "element(6) width(16)"
+            },
+            {
+              "kind": "str",
+              "value": "element(16) width(16) nofvlabel"
+            },
+            {
+              "kind": "str",
+              "value": "element(19) width(16)"
+            },
+            {
+              "kind": "str",
+              "value": "element(6) width(80)"
+            },
+            {
+              "kind": "str",
+              "value": "element(16) width(80) nofvlabel"
+            },
+            {
+              "kind": "str",
+              "value": "element(19) width(80)"
+            },
+            {
+              "kind": "str",
+              "value": "el(6) matrix(e(V)) eq(#1)"
+            },
+            {
+              "kind": "str",
+              "value": "element(6) row"
+            },
+            {
+              "kind": "str",
+              "value": "element(0)"
+            },
+            {
+              "kind": "str",
+              "value": "element(1.5)"
+            },
+            {
+              "kind": "str",
+              "value": "element(-1)"
+            },
+            {
+              "kind": "str",
+              "value": "element(99)"
+            },
+            {
+              "kind": "str",
+              "value": "element(1) eq(zz)"
+            },
+            {
+              "kind": "str",
+              "value": "element(1) matrix(nosuch)"
+            },
+            {
+              "kind": "str",
+              "value": "x, element(1)"
+            },
+            {
+              "kind": "str",
+              "value": "element(1) matrix(M)"
+            },
+            {
+              "kind": "str",
+              "value": "element(2) matrix(M)"
+            },
+            {
+              "kind": "str",
+              "value": "element(3) matrix(M)"
+            },
+            {
+              "kind": "str",
+              "value": "element(4) matrix(M)"
+            },
+            {
+              "kind": "str",
+              "value": "element(5) matrix(M)"
+            },
+            {
+              "kind": "str",
+              "value": "element(7) matrix(M)"
+            },
+            {
+              "kind": "str",
+              "value": "element(3) matrix(M) equation(b)"
+            },
+            {
+              "kind": "str",
+              "value": "element(4) matrix(M) equation(b)"
+            },
+            {
+              "kind": "str",
+              "value": "element(5) matrix(M) equation(b)"
+            },
+            {
+              "kind": "str",
+              "value": "element(6) matrix(M) equation(b)"
+            },
+            {
+              "kind": "str",
+              "value": "element(7) matrix(M) equation(b)"
+            },
+            {
+              "kind": "str",
+              "value": "element(5) matrix(M) equation(b) width(7)"
+            },
+            {
+              "kind": "str",
+              "value": "element(5) matrix(M) equation(b) width(8)"
+            },
+            {
+              "kind": "str",
+              "value": "element(5) matrix(M) equation(b) width(11)"
+            },
+            {
+              "kind": "str",
+              "value": "element(5) matrix(M) equation(b) width(13)"
+            },
+            {
+              "kind": "str",
+              "value": "element(5) matrix(M) equation(b) width(14)"
+            },
+            {
+              "kind": "str",
+              "value": "element(5) matrix(M) equation(b) width(17)"
+            },
+            {
+              "kind": "str",
+              "value": "element(5) matrix(M) equation(b) width(24)"
+            },
+            {
+              "kind": "str",
+              "value": "element(1) matrix(M) row"
+            },
+            {
+              "kind": "str",
+              "value": "element(3) matrix(M) row"
+            },
+            {
+              "kind": "str",
+              "value": "element(2) matrix(M) equation(/)"
+            },
+            {
+              "kind": "str",
+              "value": "element(3)"
+            },
+            {
+              "kind": "str",
+              "value": "element(5)"
+            },
+            {
+              "kind": "str",
+              "value": "element(2)"
+            },
+            {
+              "kind": "str",
+              "value": "element(2) equation(/)"
+            },
+            {
+              "kind": "str",
+              "value": "element(1)"
+            },
+            {
+              "kind": "str",
+              "value": "element(4)"
+            },
+            {
+              "kind": "str",
+              "value": "23,"
+            },
+            {
+              "kind": "str",
+              "value": "element(1)"
+            },
+            {
+              "kind": "str",
+              "value": "element(4)"
+            },
+            {
+              "kind": "str",
+              "value": "element(7)"
+            },
+            {
+              "kind": "str",
+              "value": "element(10)"
+            },
+            {
+              "kind": "str",
+              "value": "element(13)"
+            },
+            {
+              "kind": "str",
+              "value": "element(16)"
+            },
+            {
+              "kind": "str",
+              "value": "element(19)"
+            },
+            {
+              "kind": "str",
+              "value": "element(22)"
+            },
+            {
+              "kind": "str",
+              "value": "element(2)"
+            },
+            {
+              "kind": "str",
+              "value": "element(6)"
+            },
+            {
+              "kind": "str",
+              "value": "element(8)"
+            },
+            {
+              "kind": "str",
+              "value": "element(11)"
+            },
+            {
+              "kind": "str",
+              "value": "element(12)"
+            },
+            {
+              "kind": "str",
+              "value": "element(2)"
+            },
+            {
+              "kind": "str",
+              "value": "element(5) matrix(M) equation(b) width(7)"
+            },
+            {
+              "kind": "str",
+              "value": "element(7) matrix(M) width(7)"
+            },
+            {
+              "kind": "str",
+              "value": "element(5) matrix(M) equation(b) width(10)"
+            },
+            {
+              "kind": "str",
+              "value": "element(7) matrix(M) width(10)"
+            },
+            {
+              "kind": "str",
+              "value": "element(5) matrix(M) equation(b) width(17)"
+            },
+            {
+              "kind": "str",
+              "value": "element(7) matrix(M) width(17)"
+            },
+            {
+              "kind": "str",
+              "value": "element(2) matrix(M) equation(/) width(7)"
+            },
+            {
+              "kind": "str",
+              "value": "1,"
+            },
+            {
+              "kind": "str",
+              "value": "element(1)"
+            },
+            {
+              "kind": "str",
+              "value": "element(2)"
+            },
+            {
+              "kind": "str",
+              "value": "element(3)"
+            },
+            {
+              "kind": "str",
+              "value": "1, matrix(C) width(9)"
+            },
+            {
+              "kind": "str",
+              "value": "1, matrix(C) width(17)"
+            },
+            {
+              "kind": "str",
+              "value": "1, matrix(C) width(18)"
+            },
+            {
+              "kind": "str",
+              "value": "1, matrix(C) width(22)"
+            },
+            {
+              "kind": "str",
+              "value": "11,"
+            },
+            {
+              "kind": "str",
+              "value": "5,"
+            },
+            {
+              "kind": "str",
+              "value": "8,"
+            },
+            {
+              "kind": "str",
+              "value": "8,"
+            },
+            {
+              "kind": "str",
+              "value": "14,"
+            },
+            {
+              "kind": "str",
+              "value": "14,"
+            },
+            {
+              "kind": "str",
+              "value": "14,"
+            },
+            {
+              "kind": "str",
+              "value": "4,"
+            },
+            {
+              "kind": "str",
+              "value": "14,"
+            },
+            {
+              "kind": "str",
+              "value": "5,"
+            },
+            {
+              "kind": "str",
+              "value": "12,"
+            },
+            {
+              "kind": "str",
+              "value": "13,"
+            },
+            {
+              "kind": "str",
+              "value": "1,"
+            },
+            {
+              "kind": "str",
+              "value": "12,"
+            },
+            {
+              "kind": "str",
+              "value": "element(1)"
+            },
+            {
+              "kind": "str",
+              "value": "element(5) matrix(M)"
+            }
+          ]
+        },
+        {
+          "name": "answer",
+          "storage_type": {
+            "kind": "str",
+            "width": 400
+          },
+          "label": null,
+          "display_format": "%400s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "0 b=1.0580 beta=1.0330 first=1 k=0 k_di=0 k_level=0 k_operator=0 k_term=0 output=1 se=0.0664 skip=0 operator=[--.] term=[x] type=[variable]"
+            },
+            {
+              "kind": "str",
+              "value": "0 b=0.0363 beta=0.0362 first=0 k=0 k_di=0 k_level=0 k_operator=0 k_term=0 output=1 se=0.0339 skip=0 operator=[L1.] term=[x] type=[variable]"
+            },
+            {
+              "kind": "str",
+              "value": "0 b=0 beta=0 first=1 k=0 k_di=0 k_level=0 k_operator=0 k_term=0 output=1 se=0 skip=1 note=[(omitted)] term=[twice] type=[variable]"
+            },
+            {
+              "kind": "str",
+              "value": "0 b=0 beta=0 first=1 k=1 k_di=0 k_level=0 k_operator=0 k_term=0 output=0 se=0 skip=1 level=[low] note=[(base)] term=[g] type=[factor]"
+            },
+            {
+              "kind": "str",
+              "value": "0 b=-1.2633 beta=-0.0275 first=0 k=1 k_di=0 k_level=1 k_operator=0 k_term=0 output=1 se=3.2465 skip=0 level=[a rather long label] level1=[a rather ..] term=[g] type=[factor]"
+            },
+            {
+              "kind": "str",
+              "value": "0 b=-0.9226 beta=-0.0255 first=0 k=1 k_di=0 k_level=1 k_operator=0 k_term=0 output=1 se=2.5754 skip=0 level=[ab_cdefghijk12] level1=[ab_cdefg~12] term=[g] type=[factor]"
+            },
+            {
+              "kind": "str",
+              "value": "0 b=0 beta=0 first=0 k=0 k_di=0 k_level=0 k_operator=0 k_term=0 output=0 se=0 skip=1 note=[(base)] term=[0.h] type=[factor]"
+            },
+            {
+              "kind": "str",
+              "value": "0 b=1.7165 beta=0.0474 first=1 k=0 k_di=0 k_level=0 k_operator=0 k_term=0 output=1 se=1.7534 skip=1 term=[1.h] type=[factor]"
+            },
+            {
+              "kind": "str",
+              "value": "0 b=0 beta=0 first=1 fullfactorial=0 k=2 k_di=0 k_level=0 k_operator=0 k_term=0 output=0 se=0 skip=1 level=[low#0] note=[(base)] term=[g#h] type=[interaction]"
+            },
+            {
+              "kind": "str",
+              "value": "0 b=0 beta=0 first=0 fullfactorial=0 k=2 k_di=0 k_level=0 k_operator=0 k_term=0 output=0 se=0 skip=0 level=[low#1] note=[(base)] term=[g#h] type=[interaction]"
+            },
+            {
+              "kind": "str",
+              "value": "0 b=0 beta=0 first=0 fullfactorial=0 k=2 k_di=0 k_level=2 k_operator=0 k_term=0 output=0 se=0 skip=0 level=[a rather long label#0] level1=[a rather ..#] level2=[0] note=[(base)] term=[g#h] type=[interaction]"
+            },
+            {
+              "kind": "str",
+              "value": "0 b=0 first=0 fullfactorial=0 k=2 k_di=0 k_level=2 k_operator=0 k_term=0 output=1 se=0 skip=0 level=[a rather long label#1] level1=[a rather ..#] level2=[1] note=[(empty)] term=[g#h] type=[interaction]"
+            },
+            {
+              "kind": "str",
+              "value": "0 b=0 beta=0 first=0 fullfactorial=0 k=2 k_di=0 k_level=2 k_operator=0 k_term=0 output=0 se=0 skip=0 level=[ab_cdefghijk12#0] level1=[ab_cdefg~12#] level2=[0] note=[(base)] term=[g#h] type=[interaction]"
+            },
+            {
+              "kind": "str",
+              "value": "0 b=-1.0415 beta=-0.0236 first=0 fullfactorial=0 k=2 k_di=0 k_level=2 k_operator=0 k_term=0 output=1 se=2.6085 skip=0 level=[ab_cdefghijk12#1] level1=[ab_cdefg~12#] level2=[1] term=[g#h] type=[interaction]"
+            },
+            {
+              "kind": "str",
+              "value": "0 b=0.0311 beta=0.0124 first=1 fullfactorial=0 k=1 k_di=0 k_level=0 k_operator=0 k_term=3 output=1 se=0.1896 skip=1 level=[low] term=[g#c.some_long_name12] term1=[g#] term2=[c.] term3=[some_long~12] type=[interaction]"
+            },
+            {
+              "kind": "str",
+              "value": "0 b=0.1438 beta=0.0479 first=0 fullfactorial=0 k=1 k_di=0 k_level=1 k_operator=0 k_term=3 output=1 se=0.2195 skip=0 level=[a rather long label] level1=[a rather ..] term=[g#c.some_long_name12] term1=[g#] term2=[c.] term3=[some_long~12] type=[interaction]"
+            },
+            {
+              "kind": "str",
+              "value": "0 b=0.1273 beta=0.0501 first=0 fullfactorial=0 k=1 k_di=0 k_level=1 k_operator=0 k_term=3 output=1 se=0.2076 skip=0 level=[ab_cdefghijk12] level1=[ab_cdefg~12] term=[g#c.some_long_name12] term1=[g#] term2=[c.] term3=[some_long~12] type=[interaction]"
+            },
+            {
+              "kind": "str",
+              "value": "0 b=-0.0034 beta=-0.0528 first=1 fullfactorial=0 k=0 k_di=0 k_level=0 k_operator=0 k_term=3 output=1 se=0.0053 skip=1 term=[c.x#c.some_long_name12] term1=[c.x#] term2=[c.] term3=[some_long~12] type=[interaction]"
+            },
+            {
+              "kind": "str",
+              "value": "0 b=2.4930 first=1 k=0 k_di=0 k_level=0 k_operator=0 k_term=0 output=1 se=3.5192 skip=1 term=[_cons] type=[variable]"
+            },
+            {
+              "kind": "str",
+              "value": "125"
+            },
+            {
+              "kind": "str",
+              "value": "125"
+            },
+            {
+              "kind": "str",
+              "value": "0 b=-0.9226 beta=-0.0255 first=0 k=1 k_di=0 k_level=1 k_operator=0 k_term=0 output=1 se=2.5754 skip=0 level=[ab_cdefghijk12] level1=[ab_~12] term=[g] type=[factor]"
+            },
+            {
+              "kind": "str",
+              "value": "0 b=0.1438 beta=0.0479 first=0 fullfactorial=0 k=1 k_di=0 k_level=0 k_operator=0 k_term=3 output=1 se=0.2195 skip=0 level=[2] term=[g#c.some_long_name12] term1=[g#] term2=[c.] term3=[some~12] type=[interaction]"
+            },
+            {
+              "kind": "str",
+              "value": "0 b=2.4930 first=1 k=0 k_di=0 k_level=0 k_operator=0 k_term=0 output=1 se=3.5192 skip=1 term=[_cons] type=[variable]"
+            },
+            {
+              "kind": "str",
+              "value": "0 b=-0.9226 beta=-0.0255 first=0 k=1 k_di=0 k_level=1 k_operator=0 k_term=0 output=1 se=2.5754 skip=0 level=[ab_cdefghijk12] level1=[ab_cd~12] term=[g] type=[factor]"
+            },
+            {
+              "kind": "str",
+              "value": "0 b=0.1438 beta=0.0479 first=0 fullfactorial=0 k=1 k_di=0 k_level=0 k_operator=0 k_term=3 output=1 se=0.2195 skip=0 level=[2] term=[g#c.some_long_name12] term1=[g#] term2=[c.] term3=[some_l~12] type=[interaction]"
+            },
+            {
+              "kind": "str",
+              "value": "0 b=2.4930 first=1 k=0 k_di=0 k_level=0 k_operator=0 k_term=0 output=1 se=3.5192 skip=1 term=[_cons] type=[variable]"
+            },
+            {
+              "kind": "str",
+              "value": "0 b=-0.9226 beta=-0.0255 first=0 k=1 k_di=0 k_level=0 k_operator=0 k_term=0 output=1 se=2.5754 skip=0 level=[ab_cdefghijk12] term=[g] type=[factor]"
+            },
+            {
+              "kind": "str",
+              "value": "0 b=0.1438 beta=0.0479 first=0 fullfactorial=0 k=1 k_di=0 k_level=0 k_operator=0 k_term=3 output=1 se=0.2195 skip=0 level=[2] term=[g#c.some_long_name12] term1=[g#] term2=[c.] term3=[some_long_name12] type=[interaction]"
+            },
+            {
+              "kind": "str",
+              "value": "0 b=2.4930 first=1 k=0 k_di=0 k_level=0 k_operator=0 k_term=0 output=1 se=3.5192 skip=1 term=[_cons] type=[variable]"
+            },
+            {
+              "kind": "str",
+              "value": "0 b=-0.9226 beta=-0.0255 first=0 k=1 k_di=0 k_level=0 k_operator=0 k_term=0 output=1 se=2.5754 skip=0 level=[ab_cdefghijk12] term=[g] type=[factor]"
+            },
+            {
+              "kind": "str",
+              "value": "0 b=0.1438 beta=0.0479 first=0 fullfactorial=0 k=1 k_di=0 k_level=0 k_operator=0 k_term=0 output=1 se=0.2195 skip=0 level=[2] term=[g#c.some_long_name12] type=[interaction]"
+            },
+            {
+              "kind": "str",
+              "value": "0 b=2.4930 first=1 k=0 k_di=0 k_level=0 k_operator=0 k_term=0 output=1 se=3.5192 skip=1 term=[_cons] type=[variable]"
+            },
+            {
+              "kind": "str",
+              "value": "0 b=-0.9226 beta=-0.0255 first=0 k=1 k_di=0 k_level=1 k_operator=0 k_term=0 output=1 se=2.5754 skip=0 level=[ab_cdefghijk12] level1=[ab_cdefg~12] term=[g] type=[factor]"
+            },
+            {
+              "kind": "str",
+              "value": "198"
+            },
+            {
+              "kind": "str",
+              "value": "198"
+            },
+            {
+              "kind": "str",
+              "value": "198"
+            },
+            {
+              "kind": "str",
+              "value": "125"
+            },
+            {
+              "kind": "str",
+              "value": "125"
+            },
+            {
+              "kind": "str",
+              "value": "0 b=1.0580 beta=1.0330 first=1 k=0 k_di=0 k_level=0 k_operator=0 k_term=0 output=1 se=0.0664 skip=0 operator=[--.] term=[x] type=[variable]"
+            },
+            {
+              "kind": "str",
+              "value": "111"
+            },
+            {
+              "kind": "str",
+              "value": "198"
+            },
+            {
+              "kind": "str",
+              "value": "0 first=1 k=0 k_di=0 k_level=0 k_operator=0 k_term=0 output=1 skip=0 term=[x] type=[variable]"
+            },
+            {
+              "kind": "str",
+              "value": "0 first=1 k=0 k_di=0 k_level=0 k_operator=0 k_term=0 output=1 skip=0 operator=[--.] term=[x] type=[variable]"
+            },
+            {
+              "kind": "str",
+              "value": "0 first=0 k=0 k_di=0 k_level=0 k_operator=0 k_term=0 output=1 skip=0 operator=[L1.] term=[x] type=[variable]"
+            },
+            {
+              "kind": "str",
+              "value": "0 first=0 k=0 k_di=0 k_level=0 k_operator=0 k_term=0 output=1 skip=0 note=[(omitted)] operator=[--.] term=[x] type=[variable]"
+            },
+            {
+              "kind": "str",
+              "value": "0 first=1 k=1 k_di=0 k_level=1 k_operator=0 k_term=0 output=1 skip=1 level=[a rather long label] level1=[a rather ..] term=[g] type=[factor]"
+            },
+            {
+              "kind": "str",
+              "value": "0 first=1 fullfactorial=0 k=1 k_di=0 k_level=1 k_operator=0 k_term=0 output=1 skip=1 level=[ab_cdefghijk12] level1=[ab_cdefg~12] term=[g#c.x] type=[interaction]"
+            },
+            {
+              "kind": "str",
+              "value": "0 first=1 k=0 k_di=0 k_level=0 k_operator=0 k_term=0 output=1 skip=1 operator=[L2D.] term=[x] type=[variable]"
+            },
+            {
+              "kind": "str",
+              "value": "0 first=1 fullfactorial=0 k=0 k_di=0 k_level=0 k_operator=0 k_term=0 output=1 skip=1 note=[(omitted)] term=[c.x#c.t] type=[interaction]"
+            },
+            {
+              "kind": "str",
+              "value": "0 first=1 fullfactorial=0 k=2 k_di=0 k_level=2 k_operator=0 k_term=3 output=1 skip=1 level=[a rather long label#3] level1=[a rather ..#] level2=[3] term=[g#h#c.x#c.some_long_name12] term1=[g#h#c.x#] term2=[c.] term3=[some_long~12] type=[interaction]"
+            },
+            {
+              "kind": "str",
+              "value": "125"
+            },
+            {
+              "kind": "str",
+              "value": "125"
+            },
+            {
+              "kind": "str",
+              "value": "0 first=1 fullfactorial=0 k=2 k_di=0 k_level=2 k_operator=0 k_term=4 output=1 skip=1 level=[a rather long label#3] level1=[a ra..#] level2=[3] term=[g#h#c.x#c.some_long_name12] term1=[g#] term2=[h#c.x#] term3=[c.] term4=[some~12] type=[interaction]"
+            },
+            {
+              "kind": "str",
+              "value": "0 first=1 fullfactorial=0 k=2 k_di=0 k_level=2 k_operator=0 k_term=3 output=1 skip=1 level=[a rather long label#3] level1=[a rat..#] level2=[3] term=[g#h#c.x#c.some_long_name12] term1=[g#h#c.x#] term2=[c.] term3=[some_~12] type=[interaction]"
+            },
+            {
+              "kind": "str",
+              "value": "0 first=1 fullfactorial=0 k=2 k_di=0 k_level=2 k_operator=0 k_term=3 output=1 skip=1 level=[a rather long label#3] level1=[a rather..#] level2=[3] term=[g#h#c.x#c.some_long_name12] term1=[g#h#c.x#] term2=[c.] term3=[some_lon~12] type=[interaction]"
+            },
+            {
+              "kind": "str",
+              "value": "0 first=1 fullfactorial=0 k=2 k_di=0 k_level=2 k_operator=0 k_term=3 output=1 skip=1 level=[a rather long label#3] level1=[a rather l..#] level2=[3] term=[g#h#c.x#c.some_long_name12] term1=[g#h#c.x#] term2=[c.] term3=[some_long_~12] type=[interaction]"
+            },
+            {
+              "kind": "str",
+              "value": "0 first=1 fullfactorial=0 k=2 k_di=0 k_level=2 k_operator=0 k_term=3 output=1 skip=1 level=[a rather long label#3] level1=[a rather lo..#] level2=[3] term=[g#h#c.x#c.some_long_name12] term1=[g#h#c.x#] term2=[c.] term3=[some_long_n~12] type=[interaction]"
+            },
+            {
+              "kind": "str",
+              "value": "0 first=1 fullfactorial=0 k=2 k_di=0 k_level=2 k_operator=0 k_term=3 output=1 skip=1 level=[a rather long label#3] level1=[a rather long ..#] level2=[3] term=[g#h#c.x#c.some_long_name12] term1=[g#h#c.x#] term2=[c.] term3=[some_long_name12] type=[interaction]"
+            },
+            {
+              "kind": "str",
+              "value": "0 first=1 fullfactorial=0 k=2 k_di=0 k_level=0 k_operator=0 k_term=2 output=1 skip=1 level=[a rather long label#3] term=[g#h#c.x#c.some_long_name12] term1=[g#h#c.x#] term2=[c.some_long_name12] type=[interaction]"
+            },
+            {
+              "kind": "str",
+              "value": "0 first=1 k=1 k_di=0 k_level=1 k_operator=0 k_term=0 output=1 skip=0 level=[a rather long label] level1=[a rather ..] term=[g] type=[factor]"
+            },
+            {
+              "kind": "str",
+              "value": "125"
+            },
+            {
+              "kind": "str",
+              "value": "0 first=1 k=0 k_di=0 k_level=0 k_operator=0 k_term=0 output=1 skip=0 term=[var(e.y)] type=[function]"
+            },
+            {
+              "kind": "str",
+              "value": "0 b=0 first=0 k=1 k_di=0 k_level=0 k_operator=0 k_term=0 output=1 se=0.6326 skip=0 level=[2] term=[g] type=[factor]"
+            },
+            {
+              "kind": "str",
+              "value": "0 b=0 first=1 k=0 k_di=0 k_level=0 k_operator=0 k_term=0 output=1 se=0.6421 skip=1 term=[_cons] type=[variable]"
+            },
+            {
+              "kind": "str",
+              "value": "0 b=-0.0025 first=1 k=0 k_di=0 k_level=0 k_operator=0 k_term=0 output=1 se=0.4755 skip=0 term=[h] type=[variable]"
+            },
+            {
+              "kind": "str",
+              "value": "0 b=0.6609 first=1 k=0 k_di=0 k_level=0 k_operator=0 k_term=0 output=1 se=0.5675 skip=0 term=[/cut2] type=[variable]"
+            },
+            {
+              "kind": "str",
+              "value": "0 b=0 beta=0 first=1 fullfactorial=0 k=2 k_di=0 k_level=0 k_operator=0 k_term=0 output=0 se=0 skip=0 level=[1 0] note=[(base)] term=[g#h] type=[interaction]"
+            },
+            {
+              "kind": "str",
+              "value": "0 b=29.4000 beta=0.6158 first=0 fullfactorial=0 k=2 k_di=0 k_level=0 k_operator=0 k_term=0 output=1 se=7.0621 skip=0 level=[2 1] term=[g#h] type=[interaction]"
+            },
+            {
+              "kind": "str",
+              "value": " 001 001 001 001 (omitted)001 (omitted)001 (base)101 (base)001 (omitted)001 (omitted)001 (omitted)001 (omitted)001 101 001 (empty)100 11some_long~121 13g#c.some_long~121 03g#c.some_long~121 (omitted)03g#c.some_long~121 100 100 100 100"
+            },
+            {
+              "kind": "str",
+              "value": "0 b=0.0996 beta=0.0642 first=1 fullfactorial=0 k=2 k_di=0 k_level=0 k_operator=0 k_term=0 output=1 se=0.0542 skip=0 level=[1 0] term=[g#h#c.x] type=[interaction]"
+            },
+            {
+              "kind": "str",
+              "value": "0 b=-0.0442 beta=-0.0290 first=0 fullfactorial=0 k=2 k_di=0 k_level=0 k_operator=0 k_term=0 output=1 se=0.0505 skip=0 level=[2 1] term=[g#h#c.x] type=[interaction]"
+            },
+            {
+              "kind": "str",
+              "value": "0 b=0 beta=0 first=1 fullfactorial=0 k=2 k_di=0 k_level=0 k_operator=0 k_term=0 output=0 se=0 skip=1 level=[1 0] note=[(base)] term=[twin#h#c.x] type=[interaction]"
+            },
+            {
+              "kind": "str",
+              "value": "0 b=0 beta=0 first=0 fullfactorial=0 k=2 k_di=0 k_level=0 k_operator=0 k_term=0 output=1 se=0 skip=0 level=[2 1] note=[(omitted)] term=[twin#h#c.x] type=[interaction]"
+            },
+            {
+              "kind": "str",
+              "value": "0 b=0.9628 beta=1.0544 first=1 fullfactorial=0 k=1 k_di=0 k_level=0 k_operator=0 k_term=0 output=1 se=0.0395 skip=1 level=[0] term=[h#c.x] type=[interaction]"
+            },
+            {
+              "kind": "str",
+              "value": "0 b=0.1160 beta=0.0427 first=1 k=0 k_di=0 k_level=0 k_operator=0 k_term=1 output=1 se=0.0948 skip=1 term=[some_long_name12] term1=[some_long~12] type=[variable]"
+            },
+            {
+              "kind": "str",
+              "value": "0 b=0 beta=0 first=0 fullfactorial=0 k=1 k_di=0 k_level=0 k_operator=0 k_term=3 output=1 se=0 skip=0 level=[3] note=[(omitted)] term=[g#c.some_long_name12] term1=[g#] term2=[c.] term3=[some_long~12] type=[interaction]"
+            },
+            {
+              "kind": "str",
+              "value": "125"
+            },
+            {
+              "kind": "str",
+              "value": "0 b=0.2694 beta=0.0056 first=0 fullfactorial=0 k=2 k_di=0 k_level=0 k_operator=0 k_term=0 output=1 se=1.5317 skip=0 level=[1 1] term=[g#h] type=[interaction]"
+            },
+            {
+              "kind": "str",
+              "value": "0 b=2.8062 beta=0.0588 first=0 fullfactorial=0 k=2 k_di=0 k_level=0 k_operator=0 k_term=0 output=1 se=2.2432 skip=0 level=[3 1] term=[g#h] type=[interaction]"
+            },
+            {
+              "kind": "str",
+              "value": "0 b=0 beta=0 first=1 fullfactorial=0 k=1 k_di=0 k_level=0 k_operator=0 k_term=0 output=0 se=0 skip=1 level=[1] note=[(base)] term=[g#c.x] type=[interaction]"
+            },
+            {
+              "kind": "str",
+              "value": "0 b=0 beta=0 first=1 fullfactorial=0 k=1 k_di=0 k_level=0 k_operator=0 k_term=0 output=0 se=0 skip=1 level=[1] note=[(base)] term=[twin#c.x] type=[interaction]"
+            },
+            {
+              "kind": "str",
+              "value": "0 b=0 beta=0 first=0 fullfactorial=0 k=1 k_di=0 k_level=0 k_operator=0 k_term=0 output=1 se=0 skip=0 level=[2] note=[(omitted)] term=[twin#c.x] type=[interaction]"
+            },
+            {
+              "kind": "str",
+              "value": "0 b=0 first=0 k=1 k_di=0 k_level=0 k_operator=0 k_term=0 output=1 se=0 skip=0 level=[2] note=[(empty)] term=[g] type=[factor]"
+            },
+            {
+              "kind": "str",
+              "value": "0 first=1 fullfactorial=0 k=2 k_di=0 k_level=0 k_operator=0 k_term=4 output=1 skip=1 level=[2 3] term=[g#h#c.x#c.some_long_name12] term1=[g#] term2=[h#c.x#] term3=[c.] term4=[some~12] type=[interaction]"
+            },
+            {
+              "kind": "str",
+              "value": "0 first=1 fullfactorial=0 k=1 k_di=0 k_level=0 k_operator=0 k_term=0 output=1 skip=1 level=[3] term=[g#c.x] type=[interaction]"
+            },
+            {
+              "kind": "str",
+              "value": "0 first=1 fullfactorial=0 k=2 k_di=0 k_level=0 k_operator=0 k_term=3 output=1 skip=1 level=[2 3] term=[g#h#c.x#c.some_long_name12] term1=[g#h#c.x#] term2=[c.] term3=[some_lo~12] type=[interaction]"
+            },
+            {
+              "kind": "str",
+              "value": "0 first=1 fullfactorial=0 k=1 k_di=0 k_level=0 k_operator=0 k_term=0 output=1 skip=1 level=[3] term=[g#c.x] type=[interaction]"
+            },
+            {
+              "kind": "str",
+              "value": "0 first=1 fullfactorial=0 k=2 k_di=0 k_level=0 k_operator=0 k_term=3 output=1 skip=1 level=[2 3] term=[g#h#c.x#c.some_long_name12] term1=[g#h#c.x#] term2=[c.] term3=[some_long_name12] type=[interaction]"
+            },
+            {
+              "kind": "str",
+              "value": "0 first=1 fullfactorial=0 k=1 k_di=0 k_level=0 k_operator=0 k_term=0 output=1 skip=1 level=[3] term=[g#c.x] type=[interaction]"
+            },
+            {
+              "kind": "str",
+              "value": "0 first=1 k=0 k_di=0 k_level=0 k_operator=0 k_term=0 output=1 skip=0 term=[var(e.y)] type=[function]"
+            },
+            {
+              "kind": "str",
+              "value": " 000"
+            },
+            {
+              "kind": "str",
+              "value": "0 b=0 first=1 k=0 k_di=0 k_level=0 k_operator=0 k_term=0 output=1 skip=0 note=[(omitted)] term=[x] type=[variable]"
+            },
+            {
+              "kind": "str",
+              "value": "0 b=0 first=1 k=0 k_di=0 k_level=0 k_operator=0 k_term=0 output=1 skip=0 term=[x] type=[variable]"
+            },
+            {
+              "kind": "str",
+              "value": "0 b=1 first=1 k=0 k_di=0 k_level=0 k_operator=0 k_term=0 output=1 skip=0 term=[2.g] type=[factor]"
+            },
+            {
+              "kind": "str",
+              "value": " 04c.café_a#c.café_b#c.0"
+            },
+            {
+              "kind": "str",
+              "value": " 03c.café_a#c.café_b#c.中文测试变量名0"
+            },
+            {
+              "kind": "str",
+              "value": " 03c.café_a#c.café_b#c.中文测试变量名0"
+            },
+            {
+              "kind": "str",
+              "value": " 02c.café_a#c.café_b#c.中文测试变量名0"
+            },
+            {
+              "kind": "str",
+              "value": " (base)001 001 001 101 (omitted)001 (empty)000 (base)110.中文测~名1 111.中文测~名1 13c.中文测试~名#c.x1 100 100"
+            },
+            {
+              "kind": "str",
+              "value": " 001 (omitted)001 001 (omitted)001 000"
+            },
+            {
+              "kind": "str",
+              "value": " 000 (empty)000 (empty)000 (base)100 (empty)000 (empty)000 100 100"
+            },
+            {
+              "kind": "str",
+              "value": " 000 (empty)000 (empty)000 (base)100 (empty)000 (empty)000 100 100"
+            },
+            {
+              "kind": "str",
+              "value": " 001 (omitted)001 (base)101 001 001 (base)101 101 (base)101 (base)001 (empty)000 (omitted)001 (base)001 001 (empty)100"
+            },
+            {
+              "kind": "str",
+              "value": " 001 (omitted)001 (base)101 001 001 (base)101 101 (base)101 (base)001 (empty)000 (omitted)001 (base)001 001 (empty)100"
+            },
+            {
+              "kind": "str",
+              "value": " 001 (omitted)001 (base)101 001 001 (base)101 101 (base)101 (base)001 (empty)000 (omitted)001 (base)001 001 (empty)100"
+            },
+            {
+              "kind": "str",
+              "value": " 000 (base)000 (empty)000 000"
+            },
+            {
+              "kind": "str",
+              "value": " (empty)000 000 (omitted)000 (base)100 100 (empty)100 (empty)000 (base)000 000 (base)000 (omitted)000 (base)100 (empty)100 000"
+            },
+            {
+              "kind": "str",
+              "value": " 000 100 (omitted)000 (base)100 (omitted)100"
+            },
+            {
+              "kind": "str",
+              "value": " (base)000 000 000 (base)100 100 (empty)100 (base)000 (base)000 000 (base)000 (omitted)000 100"
+            },
+            {
+              "kind": "str",
+              "value": " (base)000 000 000 (base)100 100 (empty)100 (base)000 (base)000 (omitted)000 (base)000 (omitted)000 100 000"
+            },
+            {
+              "kind": "str",
+              "value": " 000"
+            },
+            {
+              "kind": "str",
+              "value": " (base)001 001 001 (base)101 101 (empty)100 (base)001 (base)001 (empty)000 (base)001 (omitted)001 100"
+            },
+            {
+              "kind": "str",
+              "value": "111"
+            },
+            {
+              "kind": "str",
+              "value": "0 first=1 k=1 k_di=0 k_level=0 k_operator=0 k_term=0 output=1 skip=1 level=[2] term=[g] type=[factor]"
+            }
+          ]
+        }
+      ],
+      "value_labels": {},
+      "characteristics": [],
+      "sort_keys": [],
+      "unordered_tie_keys": null
+    },
+    "stdout": "Number of observations (_N) was 0, now 60.\n\nTime variable: t, 1 to 60\n        Delta: 1 unit\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\n. preserve\n(50 real changes made)\n(20 observations deleted)\n(40 real changes made)\n. preserve\n(27 real changes made)\n(10 real changes made)\n(25 real changes made, 25 to missing)\n. quietly regress y i.g##i.h\ntype mismatch\ntype mismatch\ntype mismatch\n",
+    "output_files": {},
+    "completed": true
+  }
+}

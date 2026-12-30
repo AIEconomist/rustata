@@ -215,6 +215,7 @@ mod files;
 mod optimize;
 pub mod random;
 mod regex;
+pub use regex::icu_replacement;
 mod tokens;
 
 /// Per-VM state of the stateful built-ins: the captures of the last `regexm()` and

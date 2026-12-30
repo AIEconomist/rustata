@@ -7,6 +7,7 @@
 //! again with each member spelled as a code (`\x5B`).
 
 use crate::session::SessionError;
+use rustata_mata::stdlib::icu_replacement;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Dialect {
@@ -319,16 +320,32 @@ impl Translator {
             (Before::Repetition, '+') => return unsupported("repetition", "++"),
             _ => return Err(Fault::Invalid),
         };
-        for _ in 0..length {
-            match is_blank(self.at(0)) {
-                true => self.pos += 1,
-                false => self.copy(1),
+        let end = self.pos + length;
+        let mut is_upper = false;
+        while self.pos < end {
+            let is_negative = length > 1 && self.at(0) == '-';
+            if self.boost && is_upper && (is_negative || self.at(0).is_ascii_digit()) {
+                self.pos += usize::from(is_negative);
+                let digits = (0..).map(|i| self.at(i)).take_while(char::is_ascii_digit);
+                let digits: String = digits.collect();
+                // No text is that long, and a negative upper limit is none.
+                let most = if is_negative { 0 } else { i64::from(i32::MAX) };
+                if !digits.parse::<i64>().is_ok_and(|limit| limit > most) {
+                    self.out.push_str(&digits);
+                }
+                self.pos += digits.len();
+            } else if is_blank(self.at(0)) || length > 1 && self.at(0) == '+' {
+                self.pos += 1;
+            } else {
+                is_upper = self.at(0) == ',';
+                self.copy(1);
             }
         }
         Ok(())
     }
 
-    /// The length of the repetition `{n}`, `{n,}` or `{n,m}` at `pos`. Boost allows blanks in it.
+    /// The length of the repetition `{n}`, `{n,}` or `{n,m}` at `pos`. Boost allows blanks in it, a
+    /// `+` before a number and a `-` before the second one.
     fn count(&self) -> Option<usize> {
         let skip = |from: usize, what: fn(char) -> bool| {
             let is_end = |&i: &usize| !what(self.at(i));
@@ -339,10 +356,14 @@ impl Translator {
             false => from,
         };
         let digits = |from| skip(from, |c| c.is_ascii_digit());
-        let least = blanks(1);
+        let sign = |from: usize, signs: &[char]| {
+            let is_signed = self.boost && signs.contains(&self.at(from));
+            from + usize::from(is_signed && self.at(from + 1).is_ascii_digit())
+        };
+        let least = sign(blanks(1), &['+']);
         let mut end = blanks(digits(least));
         if self.at(end) == ',' {
-            end = blanks(digits(blanks(end + 1)));
+            end = blanks(digits(sign(blanks(end + 1), &['+', '-'])));
         }
         (self.at(least).is_ascii_digit() && self.at(end) == '}').then_some(end + 1)
     }
@@ -449,13 +470,24 @@ impl Translator {
     }
 
     /// A number of one to `most` digits. An octal one ends in ICU before it passes 255. In Boost it has
-    /// to stay below 128, and so has one in braces.
+    /// to stay below 128, and so has one in braces. Blanks, a `+` and a `0x` count as digits of a
+    /// hexadecimal one there.
     fn number(&mut self, radix: u32, most: usize) -> Result<u32, Fault> {
+        let end = self.pos.saturating_add(most);
+        if self.boost && radix == 16 {
+            while self.pos < end && is_blank(self.at(0)) {
+                self.pos += 1;
+            }
+            self.pos += usize::from(self.pos < end && self.at(0) == '+');
+            if self.pos + 1 < end && self.at(0) == '0' && matches!(self.at(1), 'x' | 'X') {
+                self.pos += 2;
+            }
+        }
         let start = self.pos;
         let mut value = 0u32;
         while let Some(digit) = self.at(0).to_digit(radix) {
             let next = value.saturating_mul(radix).saturating_add(digit);
-            if self.pos - start == most || (!self.boost && radix == 8 && next > 255) {
+            if self.pos == end || (!self.boost && radix == 8 && next > 255) {
                 break;
             }
             value = next;
@@ -669,9 +701,12 @@ impl Translator {
                     self.drop_spacing();
                     if self.at(0) == '-' && !matches!(self.at(1), '-' | '[' | ']') {
                         self.pos += 1;
-                        if self.at(0) == '\\' && self.class_letter(1) {
+                        let escaped = self.at(0) == '\\';
+                        if escaped && matches!(self.at(1), 'd' | 'D' | 's' | 'S' | 'w' | 'W') {
                             return Err(Fault::Invalid);
                         }
+                        // The letter of any other class is the end itself.
+                        self.pos += usize::from(escaped && self.class_letter(1));
                         let high = self.icu_literal()?;
                         // Behind a plain `&`, the range begins at the literal before it, which can
                         // even belong to an earlier set.
@@ -725,6 +760,68 @@ impl Translator {
         };
         self.out.push_str(&format!("[{caret}{members}]"));
     }
+}
+
+/// `text` with the first match of a pattern of ICU, or `all` of them, replaced by `template`.
+/// Unlike in the `regex` crate, an empty match counts right behind another match, too.
+pub fn replace(
+    re: &regex::Regex,
+    text: &str,
+    template: &str,
+    all: bool,
+) -> Result<String, SessionError> {
+    let pieces: Vec<(String, Option<usize>)> = if template.contains(['$', '\\']) {
+        let codes: Vec<u32> = template.chars().map(u32::from).collect();
+        let named = |name: &str| re.capture_names().position(|other| other == Some(name));
+        let pieces = icu_replacement(&codes, re.captures_len() - 1, named);
+        let pieces = pieces.map_err(|err| SessionError::not_implemented(err.to_string()))?;
+        let Some(pieces) = pieces else {
+            // The `regex` crate does not count a last group that cannot take part.
+            if ["{0}", "{0,0}"]
+                .iter()
+                .any(|none| re.as_str().contains(none))
+            {
+                let message = "replacement text: a group that is repeated 0 times is not supported";
+                return Err(SessionError::not_implemented(message));
+            }
+            let is_kept = !re.is_match(text);
+            return Ok(if is_kept { text } else { "" }.to_string());
+        };
+        let to_text = |codes: Vec<u32>| codes.into_iter().filter_map(char::from_u32).collect();
+        let pieces = pieces.into_iter();
+        pieces
+            .map(|(codes, group)| (to_text(codes), group))
+            .collect()
+    } else {
+        vec![(template.to_string(), None)]
+    };
+    let has_groups = pieces.len() > 1;
+    let mut out = String::with_capacity(text.len());
+    let (mut copied, mut from) = (0, 0);
+    while from <= text.len() {
+        let groups = has_groups.then(|| re.captures_at(text, from)).flatten();
+        let found = match &groups {
+            Some(groups) => groups.get(0),
+            None => re.find_at(text, from).filter(|_| !has_groups),
+        };
+        let Some(found) = found else { break };
+        out.push_str(&text[copied..found.start()]);
+        for (piece, group) in &pieces {
+            out.push_str(piece);
+            let group = group.and_then(|group| groups.as_ref()?.get(group));
+            out.push_str(group.map_or("", |group| group.as_str()));
+        }
+        copied = found.end();
+        if !all {
+            break;
+        }
+        from = copied;
+        if found.is_empty() {
+            from += text[copied..].chars().next().map_or(1, char::len_utf8);
+        }
+    }
+    out.push_str(&text[copied..]);
+    Ok(out)
 }
 
 /// The members of a named class of Boost.

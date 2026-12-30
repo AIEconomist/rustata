@@ -182,15 +182,13 @@ fn eval_pack(
             let pattern = String::from_utf8_lossy(text(&vals[1])?).into_owned();
             let rep = String::from_utf8_lossy(text(&vals[2])?).into_owned();
             let nocase = match vals.get(3) {
-                Some(v) => opt_num(v)?.is_some_and(|x| x != 0.0),
+                Some(v) => opt_num(v)?.is_none_or(|x| x != 0.0),
                 None => false,
             };
-            with_recent_regex(&pattern, nocase, |re| {
-                StataValue::Str(match re {
-                    Some(re) => re.replace_all(&s, icu_replacement(&rep)).into_owned(),
-                    None => String::new(),
-                })
-            })
+            with_recent_regex(&pattern, nocase, |re| -> Result<_, SessionError> {
+                let out = re.map(|re| regex_syntax::replace(re, &s, &rep, true));
+                Ok(StataValue::Str(out.transpose()?.unwrap_or_default()))
+            })?
         }
         // ---- math, distributions and random variates ----
         "runiformint" => {
@@ -744,37 +742,6 @@ fn with_recent_regex<T>(
     })
 }
 
-/// Rewrite an ICU replacement string (`$1`, `\$`) into the `regex` crate's syntax.
-fn icu_replacement(rep: &str) -> String {
-    let mut out = String::with_capacity(rep.len() + 4);
-    let mut chars = rep.chars().peekable();
-    while let Some(c) = chars.next() {
-        match c {
-            '\\' => match chars.next() {
-                Some('$') => out.push_str("$$"),
-                Some(other) => out.push(other),
-                None => out.push('\\'),
-            },
-            '$' => {
-                let mut digits = String::new();
-                while let Some(d) = chars.peek().copied().filter(char::is_ascii_digit) {
-                    digits.push(d);
-                    chars.next();
-                }
-                if digits.is_empty() {
-                    out.push_str("$$");
-                } else {
-                    out.push_str("${");
-                    out.push_str(&digits);
-                    out.push('}');
-                }
-            }
-            other => out.push(other),
-        }
-    }
-    out
-}
-
 /// `ln|Gamma(x)|`; missing at the poles (`x = 0, -1, -2, ...`).
 pub(crate) fn ln_abs_gamma(x: f64) -> Option<f64> {
     use statrs::function::gamma::ln_gamma;
@@ -894,10 +861,10 @@ mod tests {
         let on = Some(StataNum::Finite(1.0));
         let missing = Some(StataNum::Missing(StataMissing::Dot));
 
-        // Letter case is part of the key, and a missing 4th argument means that it matters.
+        // Letter case is part of the key, and a missing 4th argument counts as true.
         assert_eq!(all(["abAB", "[^b]", "-"], None).unwrap(), "-b--");
         assert_eq!(all(["abAB", "[^b]", "-"], on).unwrap(), "-b-B");
-        assert_eq!(all(["abAB", "[^b]", "-"], missing).unwrap(), "-b--");
+        assert_eq!(all(["abAB", "[^b]", "-"], missing).unwrap(), "-b-B");
         // An invalid pattern gives "", an unsupported one is refused, each time.
         for _ in 0..2 {
             assert_eq!(all(["ab", "a(", "-"], None).unwrap(), "");

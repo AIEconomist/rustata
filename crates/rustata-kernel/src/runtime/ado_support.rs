@@ -7,18 +7,21 @@
 //! established by black-box differential execution (`crates/rustata-stata-test/tests/
 //! community_ado.rs`).
 
+use std::cell::OnceCell;
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 use crate::commands::graphics::histogram_weights;
+use crate::commands::inspect::{abbreviated_name, fit_cell, screen_width};
 use crate::commands::{
     eval_row_mask, extract_if_in, is_reserved_stata_name, is_valid_stata_varname, parse_in_range,
     parse_options, split_options,
 };
 use crate::dataset::{
-    ColumnData, PackedCol, PackedDouble, SortStream, StataDataset, StataNum, StataStorageType,
-    StataVariable,
+    ColumnData, FxBuildHasher, PackedCol, PackedDouble, SortStream, StataDataset, StataNum,
+    StataStorageType, StataVariable,
 };
+use crate::estimation::result::EstimationResult;
 use crate::runtime::ado_loader::{
     OpenBrackets, OptionToken, ParsedCatFvOp, VarlistRules, base_mark_selection, bind_command_line,
     check_brackets, check_expression, expand_numlist, expand_varlist, expand_varlist_tagged,
@@ -7690,14 +7693,15 @@ struct MsColumn {
     factors: Vec<MsFactor>,
     /// The heading: variable names without levels, base marks and (for one variable) operators.
     term: String,
-    /// The heading, one piece per variable.
-    pieces: Vec<String>,
     /// `L1.`, `LD.`: the time-series operator of a single variable.
     operator: String,
     is_base: bool,
     is_omitted: bool,
-    /// Whether the estimation sample has no observation for it, which [`MsTitles`] finds out.
-    is_empty: bool,
+    /// Whether a column of `e(b)` has a value or a variance. If not, it is omitted, with or without
+    /// a mark.
+    is_estimated: Option<bool>,
+    /// Its place among the columns of [`MsTitles`].
+    place: usize,
 }
 
 impl MsColumn {
@@ -7735,15 +7739,28 @@ impl MsColumn {
             term: pieces.concat(),
             is_base: ranks().all(|rank| rank > 0) && ranks().any(|rank| rank == 2),
             is_omitted: ranks().all(|rank| rank > 0),
-            is_empty: false,
+            is_estimated: None,
+            place: 0,
             factors,
-            pieces,
             operator,
         }
     }
 
     fn is_factor(&self) -> bool {
         self.factors.len() == 1 && matches!(self.factors[0].kind, MsFactorKind::Factor { .. })
+    }
+
+    fn is_variable(&self) -> bool {
+        self.factors.len() == 1 && !self.is_factor()
+    }
+
+    /// Whether it is in one group with the column before it: a level or cell of the same term, or the
+    /// same variable if one of the two has a time-series operator.
+    fn joins(&self, before: &MsColumn) -> bool {
+        let has_operator = !self.operator.is_empty() || !before.operator.is_empty();
+        self.is_factor() == before.is_factor()
+            && self.term == before.term
+            && (has_operator || !self.is_variable())
     }
 
     /// The name without marks for bases and omitted terms: `2.g#c.x` for `2o.g#co.x`.
@@ -7767,9 +7784,9 @@ impl MsColumn {
     }
 
     /// The levels of the factor variables, with their variables.
-    fn levels(&self) -> impl Iterator<Item = (&str, &str)> {
+    fn levels(&self) -> impl Iterator<Item = (&MsFactor, &str)> {
         self.factors.iter().filter_map(|f| match &f.kind {
-            MsFactorKind::Factor { level, .. } => Some((f.name.as_str(), level.as_str())),
+            MsFactorKind::Factor { level, .. } => Some((f, level.as_str())),
             _ => None,
         })
     }
@@ -7819,25 +7836,57 @@ fn ms_equation_option<'a>(
     Ok((number.filter(|_| !is_single), equation.ok_or_else(unknown)?))
 }
 
-/// Whether no observation of the estimation sample has the levels of the interaction `column`.
-fn is_empty_cell(session: &StataSession, column: &MsColumn) -> bool {
-    let Some(sample) = session.e_sample().filter(|_| column.factors.len() > 1) else {
-        return false;
-    };
-    let mut conditions = Vec::new();
-    for (name, level) in column.levels() {
-        let (Some(variable), Ok(level)) = (session.dataset().variable(name), level.parse::<f64>())
-        else {
-            return false;
-        };
-        conditions.push((variable.data(), StataNum::Finite(level)));
+/// The levels of a column of `e(b)`, with the data of their variables.
+type MsCell<'a> = Vec<(&'a ColumnData, f64)>;
+
+/// Whether none of the observations `used` has all levels of a cell, for each of the `cells`.
+fn unseen_cells(cells: &[Option<MsCell>], used: &[bool]) -> Vec<bool> {
+    let mut unseen = vec![false; cells.len()];
+    let mut groups: BTreeMap<Vec<*const ColumnData>, Vec<usize>> = BTreeMap::new();
+    for (i, cell) in cells.iter().enumerate() {
+        if let Some(cell) = cell.as_ref().filter(|cell| !cell.is_empty()) {
+            let variables = cell.iter().map(|(data, _)| std::ptr::from_ref(*data));
+            groups.entry(variables.collect()).or_default().push(i);
+        }
     }
-    let matches = |row| {
-        conditions
-            .iter()
-            .all(|(data, level)| data.get_num(row) == Some(*level))
-    };
-    !(sample.iter().enumerate()).any(|(row, &used)| used && matches(row))
+    for group in groups.into_values() {
+        // A tree of the levels: a step leads from the levels of the first variables to one more.
+        let mut steps: HashMap<(u64, u64), u64, FxBuildHasher> = HashMap::default();
+        let mut ends = Vec::new();
+        for &i in &group {
+            let levels = cells[i].iter().flatten().map(|(_, level)| level.to_bits());
+            ends.push(levels.fold(0, |node, level| {
+                let next = steps.len() as u64 + 1;
+                *steps.entry((node, level)).or_insert(next)
+            }));
+        }
+        let mut is_seen = vec![true; steps.len() + 1];
+        ends.iter().for_each(|&end| is_seen[end as usize] = false);
+        let mut left = is_seen.iter().filter(|seen| !**seen).count();
+        let variables = || cells[group[0]].iter().flatten().map(|(data, _)| *data);
+        let variables: Vec<&ColumnData> = variables().collect();
+        for (row, _) in used.iter().enumerate().filter(|(_, used)| **used) {
+            let end = variables
+                .iter()
+                .try_fold(0, |node, data| match data.get_num(row) {
+                    Some(StataNum::Finite(level)) => {
+                        steps.get(&(node, (level + 0.0).to_bits())).copied()
+                    }
+                    _ => None,
+                });
+            if let Some(end) = end.filter(|&end| !is_seen[end as usize]) {
+                is_seen[end as usize] = true;
+                left -= 1;
+                if left == 0 {
+                    break;
+                }
+            }
+        }
+        for (&i, &end) in group.iter().zip(&ends) {
+            unseen[i] = !is_seen[end as usize];
+        }
+    }
+    unseen
 }
 
 /// `name` cut to `width` characters around a `~` (`verylongva~x`).
@@ -7871,6 +7920,16 @@ fn level_label(session: &StataSession, name: &str, level: &str) -> Option<String
 fn exec_ms_display(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     // An error leaves `r()` alone.
     let (scalars, macros, lines) = describe_ms_column(session, rest)?;
+    set_ms_results(session, scalars, macros);
+    session.write_output_text(&lines.join("\n"));
+    Ok(())
+}
+
+fn set_ms_results(
+    session: &mut StataSession,
+    scalars: Vec<(&'static str, f64)>,
+    macros: Vec<(String, String)>,
+) {
     let r = session.r_returns_mut();
     r.clear();
     for (name, value) in scalars {
@@ -7879,8 +7938,6 @@ fn exec_ms_display(session: &mut StataSession, rest: &str) -> Result<(), Session
     for (name, value) in macros.into_iter().filter(|(_, value)| !value.is_empty()) {
         r.set_macro(name, value);
     }
-    session.write_output_text(&lines.join("\n"));
-    Ok(())
 }
 
 type MsDescription<Line> = (Vec<(&'static str, f64)>, Vec<(String, String)>, Vec<Line>);
@@ -7899,6 +7956,9 @@ struct MsTitles<'a> {
     shows_all: Option<bool>,
     /// The factor variables of the estimates: only they have labels.
     model: HashSet<String>,
+    /// Which of the columns had no observations, and what is noted for them.
+    empty: OnceCell<Vec<bool>>,
+    notes: Vec<OnceCell<&'static str>>,
 }
 
 /// One line of a title, and what stands between it and the bar: a blank behind names, two behind
@@ -7920,9 +7980,7 @@ impl<'a> MsTitles<'a> {
         is_table: bool,
     ) -> Self {
         let mut all: Vec<MsColumn> = stripes.iter().map(MsColumn::new).collect();
-        for column in all.iter_mut().filter(|c| c.is_base || c.is_omitted) {
-            column.is_empty = is_empty_cell(session, column);
-        }
+        (all.iter_mut().enumerate()).for_each(|(place, column)| column.place = place);
         // Black-box Stata 19.5 remembers which names of a matrix come from estimates, also in parts
         // of it. Rustata goes by the names.
         let b = session.e_returns().get_matrix("b");
@@ -7936,13 +7994,122 @@ impl<'a> MsTitles<'a> {
         Self {
             session,
             args,
+            notes: vec![OnceCell::new(); all.len()],
             all,
             knows_bases: b.is_some_and(|b| is_result || is_copy(b)),
             is_table,
             shows_all: (is_table && !bound(args, "linesize").is_empty())
                 .then(|| bound(args, "emptycells").is_empty()),
-            model: model.map(|(name, _)| name.to_string()).collect(),
+            model: model.map(|(factor, _)| factor.name.clone()).collect(),
+            empty: OnceCell::new(),
         }
+    }
+
+    /// Which columns have levels that no observation had.
+    ///
+    /// Black-box Stata 19.5: the fit counts, with its own data and `e(sample)`, and nothing that has
+    /// happened to them since. `anova`, results from a file and those that a program has posted do
+    /// not keep their data: for their interactions today's have to tell.
+    fn empty_columns(&self) -> Vec<bool> {
+        let cell = |c: &MsColumn, data_of: &dyn Fn(&MsFactor) -> Option<&'a ColumnData>| {
+            let levels = c.levels().filter(|_| c.is_omitted);
+            let level = |(f, level): (&MsFactor, &str)| Some((data_of(f)?, level.parse().ok()?));
+            levels.map(level).collect::<Option<MsCell>>()
+        };
+        let snapshot = self.session.active_estimation();
+        let snapshot = snapshot.and_then(|fit| fit.design.alias_snapshot.as_deref());
+        let fitted: Vec<Option<MsCell>> = snapshot.map_or_else(Vec::new, |snapshot| {
+            let data_of = |f: &MsFactor| {
+                let is_it = |name: &str| match name.rsplit_once('.') {
+                    Some((operator, name)) => operator == f.ts_op && name == f.name,
+                    None => f.ts_op.is_empty() && name == f.name,
+                };
+                let column = snapshot.columns.iter().find(|(name, _)| is_it(name));
+                column.map(|(_, data)| data.as_ref())
+            };
+            self.all.iter().map(|c| cell(c, &data_of)).collect()
+        });
+        let mut empty = match snapshot {
+            Some(snapshot) => unseen_cells(&fitted, &snapshot.esample),
+            None => vec![false; self.all.len()],
+        };
+        if let Some(sample) = self.session.e_sample() {
+            let dataset = self.session.dataset();
+            let data_of = |f: &MsFactor| dataset.variable(&f.name).map(|variable| variable.data());
+            let is_open = |c: &MsColumn| {
+                fitted.get(c.place).is_none_or(Option::is_none) && c.factors.len() > 1
+            };
+            let today = |c: &MsColumn| cell(c, &data_of).filter(|_| is_open(c));
+            let today: Vec<Option<MsCell>> = self.all.iter().map(today).collect();
+            let unseen = unseen_cells(&today, sample);
+            empty
+                .iter_mut()
+                .zip(unseen)
+                .for_each(|(empty, unseen)| *empty |= unseen);
+        }
+        empty
+    }
+
+    fn has_main_effect(&self, factor: &MsFactor) -> bool {
+        let is_main = |c: &MsColumn| c.is_factor() && c.factors[0].name == factor.name;
+        self.all.iter().any(is_main)
+    }
+
+    /// Whether a cell without some of its base levels is a term, too: `1b.g#0b.h#co.x` is a base next
+    /// to `x`, `g#c.x` or `h#c.x`, and else it is just omitted.
+    fn is_base_cell(&self, c: &MsColumn) -> bool {
+        let is_level = |f: &MsFactor| matches!(f.kind, MsFactorKind::Factor { .. });
+        let is_same = |a: &MsFactor, b: &MsFactor| {
+            a.name == b.name && a.ts_op == b.ts_op && is_level(a) == is_level(b)
+        };
+        let is_margin = |other: &MsColumn| {
+            let mut rest: Vec<&MsFactor> = c.factors.iter().collect();
+            let mut is_found = |f: &MsFactor| {
+                let place = rest.iter().position(|one| is_same(one, f));
+                place.map(|place| rest.remove(place)).is_some()
+            };
+            other.factors.len() < c.factors.len()
+                && other.factors.iter().all(&mut is_found)
+                && rest.iter().all(|f| f.status_rank() == 2)
+        };
+        c.is_all_base() || self.all.iter().any(is_margin)
+    }
+
+    /// Why a column has no estimate: `(base)`, `(empty)` or `(omitted)`.
+    fn note(&self, c: &MsColumn) -> &'static str {
+        self.notes[c.place].get_or_init(|| self.find_note(c))
+    }
+
+    fn find_note(&self, c: &MsColumn) -> &'static str {
+        let is_empty = || match self.knows_bases {
+            true => self.empty.get_or_init(|| self.empty_columns())[c.place],
+            false => c.levels().next().is_some(),
+        };
+        if c.is_estimated.unwrap_or(!c.is_omitted) {
+            ""
+        } else if c.is_omitted && is_empty() {
+            "(empty)"
+        } else if c.is_base && self.is_base_cell(c) {
+            "(base)"
+        } else {
+            "(omitted)"
+        }
+    }
+
+    /// The label of a level, which only a factor variable of the estimates has.
+    fn label(&self, factor: &MsFactor, level: &str) -> Option<String> {
+        let name = factor.name.as_str();
+        let has_labels = bound(self.args, "fvlabel").is_empty() && self.model.contains(name);
+        has_labels.then(|| level_label(self.session, name, level))?
+    }
+
+    /// A level without a label: in an interaction it takes the width of the widest level.
+    fn aligned(&self, column: &MsColumn, factor: &MsFactor, level: &str) -> String {
+        let widths = (self.all.iter().flat_map(MsColumn::levels))
+            .filter(|(other, _)| other.name == factor.name && other.ts_op == factor.ts_op)
+            .map(|(_, level)| level.len());
+        let width = widths.max().filter(|_| !column.is_factor()).unwrap_or(0);
+        format!("{level:>width$}")
     }
 }
 
@@ -7950,6 +8117,192 @@ impl<'a> MsTitles<'a> {
 fn is_other_result(source: &str) -> bool {
     let is_class = |b: &u8| b.is_ascii_alphabetic() && !matches!(b, b'e' | b'r');
     matches!(source.as_bytes(), [b, b'(', ..] if is_class(b))
+}
+
+/// The number of blanks that an option asks for, at least `least`.
+fn blanks_option(
+    args: &[(String, String)],
+    name: &str,
+    least: usize,
+) -> Result<usize, SessionError> {
+    // Black-box StataNow/SE 19.5 draws a column 2,500 wide, and stops working at 3,000.
+    match bound(args, name).parse::<i64>() {
+        Ok(v) if v > 2_500 => Err(opt_err(format!("option {name}() too large"))),
+        Ok(v) => Ok(usize::try_from(v).unwrap_or(0).max(least)),
+        Err(_) => Ok(least),
+    }
+}
+
+/// The column of a matrix that `element()`, `matrix()`, `row` and `equation()` choose.
+struct MsChoice<'a> {
+    titles: MsTitles<'a>,
+    /// Where the columns of its equation are in the matrix.
+    columns: Vec<usize>,
+    /// Its place among them.
+    index: usize,
+    width: usize,
+    /// `r(b)`, `r(se)` and `r(beta)` of a column of `e(b)`.
+    results: Vec<(&'static str, f64)>,
+}
+
+impl<'a> MsChoice<'a> {
+    fn new(session: &'a StataSession, args: &'a [(String, String)]) -> Result<Self, SessionError> {
+        let estimates = session.e_returns();
+        let source = bound(args, "matrix").trim();
+        let from_estimates = matches!(source, "" | "e(b)" | "e(V)");
+        let is_row = !bound(args, "row").is_empty();
+        if from_estimates && is_row {
+            return Err(opt_err("option row not allowed with estimation results"));
+        }
+        // Black-box Stata 19.5: two words, `s(b)` and `c(b)` are r(198), other names just not found.
+        if source.contains(char::is_whitespace) || is_other_result(source) {
+            return Err(opt_err("option matrix() invalid"));
+        }
+        let matrix = if from_estimates {
+            estimates.get_matrix("b")
+        } else {
+            named_matrix(session, source)
+        };
+        let matrix = matrix.ok_or_else(|| SessionError::runtime(111, "matrix not found"))?;
+        let stripes = if is_row {
+            &matrix.row_stripes
+        } else {
+            &matrix.col_stripes
+        };
+        let element = match typed_number(bound(args, "element").trim()) {
+            Some(v) if v != 0.0 && v == f64::from(v as i32) => v as i32,
+            _ => return Err(opt_err("option element() incorrectly specified")),
+        };
+        let width = blanks_option(args, "width", 7)?;
+        let (number, equation) = ms_equation_option(stripes, bound(args, "equation").trim())?;
+        let is_result = source.is_empty() || source.starts_with("e(");
+        let mut titles = MsTitles::new(session, args, (stripes, is_result), false);
+        let in_equation = |i: &usize| number == Some(0) || ms_equation(&stripes[*i]) == equation;
+        let columns: Vec<usize> = (0..stripes.len()).filter(in_equation).collect();
+        // A negative number is out of range like one past the end.
+        let index = usize::try_from(i64::from(element) - 1).unwrap_or(usize::MAX);
+        let &position = columns
+            .get(index)
+            .ok_or_else(|| SessionError::runtime(125, "element() out of range"))?;
+        let cell = |matrix: &StataMatrix, i: usize| match matrix.values.get(i) {
+            Some(MatrixCell::Finite(value)) => *value,
+            _ => f64::NAN,
+        };
+        let mut results = Vec::new();
+        if from_estimates {
+            let variances = estimates.get_matrix("V");
+            let variance = |i: usize| variances.map(|v| cell(v, i * (v.cols + 1)));
+            for (i, column) in titles.all.iter_mut().enumerate() {
+                let is_zero = variance(i).map(|variance| variance == 0.0);
+                let has_value = cell(matrix, i) != 0.0 || is_zero == Some(false);
+                column.is_estimated = if has_value {
+                    Some(true)
+                } else {
+                    is_zero.map(|_| false)
+                };
+            }
+            results.push(("b", cell(matrix, position)));
+            results.extend(variance(position).map(|variance| ("se", variance.sqrt())));
+            // Black-box Stata 19.5 keeps them with these fits, whatever is in `e(beta)`. `xtreg, be`
+            // has that matrix, too, but no such results.
+            let is_resampled =
+                matches!(estimates.get_macro("vce"), Some("bootstrap" | "jackknife"));
+            let has_betas = |fit: &&EstimationResult| {
+                matches!(fit.cmd.as_str(), "regress" | "rreg" | "prais" | "qreg") && !is_resampled
+            };
+            let fit = session.active_estimation().filter(has_betas);
+            let beta = fit.and_then(|fit| fit.extra_matrices.get("beta"));
+            if let Some(MatrixCell::Finite(beta)) = beta.and_then(|m| m.values.get(position)) {
+                results.push(("beta", *beta));
+            }
+        }
+        Ok(Self {
+            results,
+            titles,
+            columns,
+            index,
+            width,
+        })
+    }
+}
+
+/// A value label in at most `width` columns: a word is cut like a name.
+fn cut_label(label: &str, width: usize) -> String {
+    if screen_width(label) <= width {
+        label.to_string()
+    } else if label.contains(' ') || label.chars().count() > 32 {
+        fit_cell(label, width, true)
+    } else {
+        abbreviated_name(label, width)
+    }
+}
+
+/// The levels of a column if they take `width` columns or more: a label a part, cut to fit, and as
+/// many numbers as fit, which are never cut.
+fn split_ms_levels(levels: &[String], has_labels: bool, width: usize) -> Vec<String> {
+    let total = levels
+        .iter()
+        .map(|level| screen_width(level) + 1)
+        .sum::<usize>();
+    if total <= width || !has_labels && levels.len() == 1 {
+        return Vec::new();
+    }
+    if has_labels {
+        let mut pieces: Vec<String> = levels
+            .iter()
+            .map(|level| cut_label(level, width - 1) + "#")
+            .collect();
+        pieces.last_mut().expect("a level").pop();
+        return pieces;
+    }
+    let mut lines: Vec<String> = Vec::new();
+    for level in levels {
+        match lines.last_mut() {
+            Some(line) if line.len() + 1 + level.len() < width => {
+                line.push(' ');
+                line.push_str(level);
+            }
+            _ => lines.push(level.clone()),
+        }
+    }
+    lines
+}
+
+/// The parts of a term that is wider than `width`: as many of its variables as fit, or else one of
+/// them, and a time-series operator or `c.` before a variable that does not fit is on its own.
+/// Black-box Stata 19.5 measures terms in columns of the screen, but finds the marks by bytes.
+fn split_ms_term(term: &str, width: usize) -> Vec<String> {
+    let is_mark = |c: char| matches!(c, '#' | '@' | '|');
+    let mut pieces = Vec::new();
+    // No blank follows a function.
+    if is_statistic(term) && screen_width(term) == width + 1 {
+        return pieces;
+    }
+    let mut rest = term;
+    while screen_width(rest) > width {
+        let marks = rest.char_indices().take_while(|(at, _)| *at <= width);
+        let last = marks.filter(|(_, c)| is_mark(*c)).last();
+        // If the last mark alone is too much, only the first variable goes.
+        if let Some((at, _)) = last.filter(|(at, _)| screen_width(&rest[..*at]) < width) {
+            pieces.push(rest[..=at].to_string());
+            rest = &rest[at + 1..];
+            continue;
+        }
+        let (first, others) = rest.split_at(rest.find(is_mark).unwrap_or(rest.len()));
+        let (mark, others) = others.split_at(usize::from(!others.is_empty()));
+        rest = others;
+        let is_whole = last.is_none() && screen_width(first) < width;
+        let dot = first.find('.').filter(|_| !is_whole);
+        let (operator, name) = first.split_at(dot.map_or(0, |dot| dot + 1));
+        if !operator.is_empty() {
+            pieces.push(operator.to_string());
+        }
+        pieces.push(abbreviated_name(name, width) + mark);
+    }
+    if !pieces.is_empty() && !rest.is_empty() {
+        pieces.push(rest.to_string());
+    }
+    pieces
 }
 
 fn describe_ms_column(
@@ -7963,79 +8316,24 @@ fn describe_ms_column(
          VSQUISH noFVLABEL FVWRAP(string) FVWRAPON(string) noLSTRETCH]",
         rest,
     )?;
-    let given = |name: &str| !bound(&args, name).is_empty();
-    let estimates = session.e_returns();
-    let source = bound(&args, "matrix").trim();
-    let from_estimates = matches!(source, "" | "e(b)" | "e(V)");
-    if from_estimates && given("row") {
-        return Err(opt_err("option row not allowed with estimation results"));
-    }
-    // Black-box Stata 19.5: two words, `s(b)` and `c(b)` are r(198), other names just not found.
-    if source.contains(char::is_whitespace) || is_other_result(source) {
-        return Err(opt_err("option matrix() invalid"));
-    }
-    let matrix = if from_estimates {
-        estimates.get_matrix("b")
-    } else {
-        named_matrix(session, source)
-    };
-    let matrix = matrix.ok_or_else(|| SessionError::runtime(111, "matrix not found"))?;
-    let stripes = if given("row") {
-        &matrix.row_stripes
-    } else {
-        &matrix.col_stripes
-    };
-    let invalid = || opt_err("option element() incorrectly specified");
-    let element = match typed_number(bound(&args, "element").trim()) {
-        Some(v) if v != 0.0 && v == f64::from(v as i32) => v as i32,
-        _ => return Err(invalid()),
-    };
-    // Black-box StataNow/SE 19.5 draws a column 2,500 wide, and stops working at 3,000.
-    let blanks = |name: &str, least: usize| match bound(&args, name).parse::<i64>() {
-        Ok(v) if v > 2_500 => Err(opt_err(format!("option {name}() too large"))),
-        Ok(v) => Ok(usize::try_from(v).unwrap_or(0).max(least)),
-        Err(_) => Ok(least),
-    };
-    let width = blanks("width", 7)?;
-    let indent = " ".repeat(blanks("indent", 0)?);
-
-    // The columns of the equation.
-    let (number, equation) = ms_equation_option(stripes, bound(&args, "equation").trim())?;
-    let is_result = source.is_empty() || source.starts_with("e(");
-    let titles = MsTitles::new(session, &args, (stripes, is_result), false);
-    let columns: Vec<(usize, &MsColumn)> = (titles.all.iter().enumerate())
-        .filter(|(i, _)| number == Some(0) || ms_equation(&stripes[*i]) == equation)
-        .collect();
-    // A negative number is out of range like one past the end.
-    let index = usize::try_from(i64::from(element) - 1).unwrap_or(usize::MAX);
-    let &(position, _) = columns
-        .get(index)
-        .ok_or_else(|| SessionError::runtime(125, "element() out of range"))?;
-    let (mut scalars, macros, lines) = describe_ms_title(&titles, &columns, index, width);
-    if from_estimates {
-        let cell =
-            |matrix: Option<&StataMatrix>, i: usize| match matrix.and_then(|m| m.values.get(i)) {
-                Some(MatrixCell::Finite(value)) => *value,
-                _ => f64::NAN,
-            };
-        let variances = estimates.get_matrix("V");
-        let diagonal = variances.map_or(0, |v| position * (v.cols + 1));
-        let results = [
-            ("b", cell(Some(matrix), position)),
-            ("se", cell(variances, diagonal).sqrt()),
-        ];
-        // They come behind the seven counts.
-        scalars.splice(7..7, results);
-    }
+    let chosen = MsChoice::new(session, &args)?;
+    let indent = " ".repeat(blanks_option(&args, "indent", 0)?);
+    let columns = chosen.columns.iter().map(|&i| (i, &chosen.titles.all[i]));
+    let columns: Vec<(usize, &MsColumn)> = columns.collect();
+    let (mut scalars, macros, lines) =
+        describe_ms_title(&chosen.titles, &columns, chosen.index, chosen.width);
+    // They come behind the seven counts.
+    scalars.splice(7..7, chosen.results);
+    let has_no_bar = !bound(&args, "vbar").is_empty();
     let count = lines.len();
     let lines = lines.into_iter().enumerate().map(|(i, (line, end))| {
         // `novbar` is only about the last line.
-        let bar = if given("vbar") && i + 1 == count {
+        let bar = if has_no_bar && i + 1 == count {
             ""
         } else {
             "|"
         };
-        format!("{indent}{line:>0$}{end}{bar}", width + 1 - end.len())
+        format!("{indent}{line:>0$}{end}{bar}", chosen.width + 1 - end.len())
     });
     Ok((scalars, macros, lines.collect()))
 }
@@ -8060,48 +8358,21 @@ fn describe_ms_title(
     let given = |name: &str| !bound(args, name).is_empty();
     let column = columns[index].1;
     let show_bases = given("allbaselevels") || given("baselevels");
-    let has_main_effect = |factor: &MsFactor| {
-        let is_main = |c: &MsColumn| c.is_factor() && c.factors[0].name == factor.name;
-        all.iter().any(is_main)
-    };
-    let note = |c: &MsColumn| {
-        // `2o.h#0b.b` is a base only next to the main effects of `h`.
-        let is_covered = |f: &MsFactor| {
-            let is_level = matches!(f.kind, MsFactorKind::Factor { .. });
-            !is_level || f.status_rank() != 1 || has_main_effect(f)
-        };
-        let is_cell = c.factors.len() > 1;
-        if c.is_base && !c.is_empty && knows_bases {
-            let is_base = !is_cell || c.factors.iter().all(is_covered);
-            if is_base { "(base)" } else { "(omitted)" }
-        } else if c.is_base
-            || (c.is_omitted && c.is_factor() && !knows_bases)
-            || (c.is_omitted && c.is_empty)
-        {
-            "(empty)"
-        } else if c.is_omitted {
-            "(omitted)"
-        } else {
-            ""
-        }
-    };
+    let note = |c: &MsColumn| titles.note(c);
     let shows_level = |c: &MsColumn| shows_all.filter(|_| c.levels().next().is_some());
     let hidden = |c: &MsColumn| match note(c) {
         note if shows_level(c).is_some() => shows_level(c) == Some(false) && !note.is_empty(),
         "(base)" => {
             // `baselevels` shows the base cell of an interaction without main effects.
-            let is_alone = || c.is_all_base() && !c.factors.iter().any(has_main_effect);
+            let is_alone =
+                || c.is_all_base() && !c.factors.iter().any(|f| titles.has_main_effect(f));
             !(given("allbaselevels") || given("baselevels") && (c.is_factor() || is_alone()))
         }
         "(omitted)" => !c.is_factor() && given("omitted"),
         "(empty)" => !c.is_factor() && given("emptycells"),
         _ => false,
     };
-    let label = |name: &str, level: &str| {
-        (!given("fvlabel") && model.contains(name))
-            .then(|| level_label(session, name, level))
-            .flatten()
-    };
+    let label = |factor: &MsFactor, level: &str| titles.label(factor, level);
     let has_labels = |c: &MsColumn| c.levels().any(|(name, level)| label(name, level).is_some());
     let is_labeled = |c: &MsColumn| {
         let dataset = session.dataset();
@@ -8146,10 +8417,9 @@ fn describe_ms_title(
         |c: &MsColumn| is_wide && c.factors[0].ts_op.is_empty() && shows_one(c) && !is_labeled(c);
     let same_term = |c: &MsColumn| c.is_factor() == column.is_factor() && c.term == column.term;
     let before = &columns[..index];
-    let term_behind = columns[index..].iter().take_while(|(_, c)| same_term(c));
-    let term_before = before.iter().rev().take_while(|(_, c)| same_term(c));
-    let mut neighbors = term_before.chain(term_behind);
-    let neighbor_has_operator = neighbors.any(|(_, c)| !c.operator.is_empty());
+    let is_joined = |i: usize| i > 0 && i < columns.len() && columns[i].1.joins(columns[i - 1].1);
+    let is_grouped = is_joined(index) || is_joined(index + 1);
+    let neighbor_has_operator = is_grouped && column.is_variable();
     let has_heading = |c: &MsColumn| {
         c.factors.len() > 1 || (c.is_factor() && !one_line(c)) || !c.operator.is_empty()
     };
@@ -8163,7 +8433,7 @@ fn describe_ms_title(
     let is_absent = |c: &MsColumn| hidden(c) || (titles.is_table && is_dropped(c));
     let term_before = before.iter().rev().take_while(|(_, c)| same_term(c));
     let mut shown_before = term_before.map(|(_, c)| !titles.is_table || !is_absent(c));
-    let follows = shown_before.any(|is_shown| is_shown);
+    let follows = is_joined(index) && shown_before.any(|is_shown| is_shown);
     let single = is_wide && shows_one(column);
     let starts = if follows {
         single && !hidden(column) && (one_line(column) || index > 1)
@@ -8181,7 +8451,7 @@ fn describe_ms_title(
     let is_apart = !is_statistic(&column.term)
         && last_shown.is_some_and(|c| {
             has_heading(column)
-                || neighbor_has_operator
+                || (neighbor_has_operator && !same_term(c))
                 || is_behind(c)
                 || (has_heading(c) && !shows_one(c))
         });
@@ -8192,19 +8462,13 @@ fn describe_ms_title(
     let first = starts && !(index > 0 && hidden(column) && one_line(column));
 
     let one_line = one_line(column);
-    // In an interaction a level without a label takes the width of the widest level.
-    let aligned = |name: &str, level: &str| {
-        let widths = (all.iter().flat_map(MsColumn::levels))
-            .filter(|(other, _)| *other == name)
-            .map(|(_, level)| level.len());
-        let width = widths.max().filter(|_| !column.is_factor()).unwrap_or(0);
-        format!("{level:>width$}")
-    };
     let labels: Vec<Option<String>> = (column.levels())
-        .map(|(name, level)| label(name, level))
+        .map(|(factor, level)| label(factor, level))
         .collect();
     let levels: Vec<String> = (column.levels().zip(&labels))
-        .map(|((name, level), label)| label.clone().unwrap_or_else(|| aligned(name, level)))
+        .map(|((factor, level), label)| {
+            (label.clone()).unwrap_or_else(|| titles.aligned(column, factor, level))
+        })
         .collect();
     let separator = if has_labels(column) { "#" } else { "" };
     let (level, term) = if one_line {
@@ -8225,36 +8489,15 @@ fn describe_ms_title(
     };
 
     // Names and labels that are too wide for the title column.
-    let mut pieces: Vec<String> = Vec::new();
-    if one_line && term.chars().count() > width {
-        pieces.push(squeeze(&term, width));
-    } else if term.chars().count() > width {
-        for piece in &column.pieces {
-            let separator = piece.find(['#', '@', '|']).unwrap_or(piece.len());
-            let (name, separator) = piece.split_at(separator);
-            match name.split_once('.') {
-                Some((operator, variable)) if name.chars().count() > width => {
-                    pieces.push(format!("{operator}."));
-                    pieces.push(squeeze(variable, width) + separator);
-                }
-                _ => pieces.push(squeeze(name, width) + separator),
-            }
-        }
-    }
-    // A label of one word is cut like a name, and a number never.
-    let cut = |(level, label): (&String, &Option<String>)| match level.chars().count() {
-        n if n < width || label.is_none() => level.clone(),
-        n if n <= 32 && !level.contains(' ') => squeeze(level, width - 1),
-        _ => level.chars().take(width - 3).chain("..".chars()).collect(),
+    let pieces = match one_line {
+        true if screen_width(&term) > width => vec![abbreviated_name(&term, width)],
+        true => Vec::new(),
+        false => split_ms_term(&term, width),
     };
-    let mut level_pieces: Vec<String> = Vec::new();
-    if level.chars().count() >= width && (levels.len() > 1 || labels[0].is_some()) {
-        level_pieces.extend(levels.iter().zip(&labels).map(cut));
-        let (_, others) = level_pieces.split_last_mut().expect("a wide level");
-        for piece in others {
-            piece.push_str(separator);
-        }
-    }
+    let level_pieces = match level.is_empty() {
+        true => Vec::new(),
+        false => split_ms_levels(&levels, has_labels(column), width),
+    };
 
     let mut scalars = vec![
         ("skip", f64::from(u8::from(skip))),

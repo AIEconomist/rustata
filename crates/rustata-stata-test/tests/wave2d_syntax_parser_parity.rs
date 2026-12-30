@@ -22831,3 +22831,278 @@ end
     let case = DiffCase::new("mata_regex_lookahead", script).compare_dataset(true);
     run_wave2d(&case);
 }
+
+/// Ranges that end in the letter of a class, hexadecimal codes with blanks, matches of nothing and
+/// the replacement texts of ICU: one observation for each pattern or replacement.
+#[test]
+fn ustrregex_ranges_and_replacements_live_parity() {
+    let quoted = |list: &[&str]| -> String {
+        let texts = list.iter().map(|text| format!(" `\"{text}\"'"));
+        texts.collect()
+    };
+    let ranges = quoted(&[
+        r"[a-\h]",
+        r"[a-\H]",
+        r"[+-\v]",
+        r"[+-\V]",
+        r"[a-\p{L}]",
+        r"[A-\P{L}]",
+        r"[a-\d]",
+        r"[a-\h-z]",
+        r"[a-\h&&[b]]",
+        r"[a&-\h]",
+        r"(?x)[a - \h ]",
+        r"(?x)[a - \p {L}]",
+        r"(?x)\x{ 61}",
+        r"(?x)[\x 61-c]",
+        r"\x{0x61}",
+        r"\x{+61}",
+        r"\x{61 }",
+        r"\x 1",
+        r"a{ +2}",
+        r"a{1,+2}",
+    ]);
+    let nothing = quoted(&[
+        ".*", "a*", "", "a*?", r"\b", "X?", "(a)|", "$", "^", "b*$", "a|", "[a-z]*", ".*$", "^.*",
+        "[0-9]*$", "é*", r"\s*",
+    ]);
+    // `D` and `B` stand for a dollar sign and a backslash.
+    let texts = quoted(&[
+        "D",
+        "Dx",
+        "DD",
+        "BD",
+        "D1",
+        "D2",
+        "D10",
+        "D01",
+        "D3",
+        "xD",
+        "D{n}",
+        "D{1}",
+        "D{n",
+        "D-1",
+        "B",
+        "xB",
+        "Bn",
+        "BB1",
+        "BBD1",
+        "D1B",
+        "Bu0041",
+        "Bu41xyz",
+        "BU00000041x",
+        "Bu",
+        "Bx41",
+        "D1BD",
+        "BuFFFF",
+    ]);
+    let script = format!(
+        r##"clear all
+set obs 64
+gen str30 what = ""
+gen str60 one = ""
+gen str60 two = ""
+gen str60 three = ""
+local i = 0
+foreach p in{ranges} {{
+local ++i
+replace what = `"`p'"' in `i'
+foreach s in a b c h i p v z 1 2 {{
+replace one = one + " " + string(regexm("`s'", `"`p'"')) in `i'
+replace two = two + " " + string(ustrregexm("`s'", `"`p'"')) in `i'
+}}
+replace three = string(regexm("aa", `"^(`p')$"')) + string(regexm(char(6) + "1", `"`p'"')) in `i'
+}}
+foreach p in{nothing} {{
+local ++i
+replace what = `"`p'"' in `i'
+replace one = ustrregexra("aab a1b2 ", `"`p'"', "#") in `i'
+replace two = ustrregexra("héé aXbX", `"`p'"', "<\$0>") in `i'
+replace three = ustrregexra("", `"`p'"', "#") + "," + ustrregexrf("ba", `"`p'"', "#") in `i'
+}}
+foreach r in{texts} {{
+local ++i
+replace what = `"`r'"' in `i'
+local to subinstr(subinstr("`r'", "D", char(36), .), "B", char(92), .)
+replace one = ustrregexra("abcab", "a(b)", `to') + "," + ustrregexrf("abcab", "a(b)", `to') in `i'
+replace two = ustrregexra("abcab", "(?<n>a)b", `to') + "," + ustrregexra("abcab", "zz", `to') in `i'
+mata: st_sstore(`i', "three", ustrregexra("abcab", "a(b)", `to') + "," + ustrregexrf("abcab", "zz|b", `to'))
+}}
+replace three = three + ustrregexra("ABC", "a", "x", .) in 1
+"##
+    );
+    let case = DiffCase::new("ustrregex_replacements", script).compare_dataset(true);
+    run_wave2d(&case);
+}
+
+/// `_ms_display` after estimation and for a matrix, its notes and wide titles: every result, one
+/// observation a call.
+#[test]
+fn ms_display_notes_and_widths_live_parity() {
+    let script = r#"clear all
+program el
+capture _ms_display, `0'
+local all = _rc
+if !`all' {
+foreach c in scalars macros {
+local names : r(`c')
+local names : list sort names
+foreach k of local names {
+if "`c'" == "scalars" local all `"`all' `k'=`=string(r(`k'), "%6.4f")'"'
+else local all `"`all' `k'=[`r(`k')']"'
+}
+}
+local all = subinstr(`"`all'"', ".0000", "", .)
+}
+frame post out (`"`0'"') (`"`all'"')
+end
+program notes
+gettoken n 0 : 0, parse(,)
+local all
+forvalues i = 1/`n' {
+capture _ms_display `0' element(`i')
+local all `"`all' `r(note)'`=r(skip)'`=r(k_term)'`r(term1)'`r(term2)'`r(term3)'`=r(beta) < . & "`e(cmd)'" != "anova"'"'
+}
+frame post out (`"`n'`0'"') (`"`all'"')
+end
+frame create out str60 call str400 answer
+set obs 60
+gen x = mod(_n * 37, 61)
+gen g = mod(_n, 3) + 1
+gen h = mod(int(_n / 2), 2)
+gen t = _n
+gen some_long_name12 = mod(_n * 11, 23)
+gen y = x + mod(_n * 7, 11)
+gen twice = 2 * x
+gen twin = g
+gen start = cond(_n == 1, 1, 2 + mod(_n, 2))
+gen k = cond(h, 1, 1 + mod(_n, 3))
+gen 中文测试变量名 = mod(_n, 5) > 2
+tsset t
+label define gl 1 "low" 2 "a rather long label" 3 "ab_cdefghijk12"
+label values g gl
+quietly regress y L(0/1).x twice i.g##i.h i.g#c.some_long_name12 c.x#c.some_long_name12 if g != 2 | h == 0
+forvalues i = 1/21 {
+el element(`i')
+}
+foreach w in 1 9 16 80 {
+el element(6) width(`w')
+el element(16) width(`w') nofvlabel
+el element(19) width(`w')
+}
+el el(6) matrix(e(V)) eq(#1)
+el element(6) row
+el element(0)
+el element(1.5)
+el element(-1)
+el element(99)
+el element(1) eq(zz)
+el element(1) matrix(nosuch)
+el x, element(1)
+matrix M = J(2, 14, 1)
+matrix rownames M = 2.g x
+matrix colnames M = a:x a:x a:L.x a:o.x a:2.g a:2o.g a:3.g#c.x b:1b.g#c.x b:1b.g#1o.h b:L2D.x b:co.x#co.t b:2.g#3.h#c.x#c.some_long_name12 /cut1 /var(e.y)
+foreach i in 1 2 3 4 5 7 {
+el element(`i') matrix(M)
+}
+forvalues i = 3/7 {
+el element(`i') matrix(M) equation(b)
+}
+foreach w in 7 8 11 13 14 17 24 {
+el element(5) matrix(M) equation(b) width(`w')
+}
+el element(1) matrix(M) row
+el element(3) matrix(M) row
+el element(2) matrix(M) equation(/)
+label values g
+quietly logit h x i.g
+el element(3)
+el element(5)
+quietly ologit g x h
+el element(2)
+el element(2) equation(/)
+quietly regress y i.g#i.h, noconstant
+el element(1)
+el element(4)
+quietly regress y i.g#i.h#c.x i.twin#i.h#c.x i.h#c.x 9.g i.g##c.some_long_name12, beta
+notes 23,
+forvalues i = 1(3)22 {
+el element(`i')
+}
+quietly regress y i.g#i.h x i.g#c.x i.twin#c.x
+foreach i in 2 6 8 11 12 {
+el element(`i')
+}
+quietly regress y ib2.g if g != 2
+el element(2)
+foreach w in 7 10 17 {
+el element(5) matrix(M) equation(b) width(`w')
+el element(7) matrix(M) width(`w')
+}
+el element(2) matrix(M) equation(/) width(7)
+quietly regress y x h, vce(bootstrap, reps(2) seed(1))
+notes 1,
+matrix C = 0, 0, 1
+matrix colnames C = o.x x 2o.g
+ereturn post C
+el element(1)
+el element(2)
+el element(3)
+matrix C = 1
+matrix colnames C = c.café_a#c.café_b#c.中文测试变量名
+foreach w in 9 17 18 22 {
+notes 1, matrix(C) width(`w')
+}
+* The notes are those of the fit, whatever happens to the data.
+preserve
+quietly regress y i.L.start ib9.h i.中文测试变量名 c.中文测试变量名#c.x
+notes 11,
+quietly regress y x x L.x x
+notes 5,
+quietly logit h i.k#c.t i.k
+notes 8,
+replace k = 2
+notes 8,
+quietly regress y x twice i.g##i.h 9.k if g != 2 | h
+notes 14,
+drop if g == 1
+notes 14,
+replace g = 1
+notes 14,
+restore
+* Levels that predict perfectly, empty base cells, observations without an outcome.
+preserve
+generate treat = _n > 45
+generate up = treat | mod(_n, 3) == 1
+quietly logit up x i.treat
+notes 4,
+quietly logit up i.L.start##i.h i.treat
+notes 14,
+generate two = g == 2
+generate part = cond(two, max(0, _n - 40), mod(_n, 5))
+replace up = cond(two & part, 1, mod(_n, 2))
+quietly logit up two i.two#c.part i.two
+notes 5,
+replace h = 1 if g == 1
+quietly anova y g##h
+notes 12,
+replace y = . if g == 2 & h | mod(_n, 4) == 0
+quietly heckman y i.g##i.h x, select(some_long_name12 x) twostep
+notes 13,
+quietly xtreg y x, be i(g)
+notes 1,
+* The data and the sample of results that come back may be gone.
+quietly regress y i.g##i.h
+estimates store kept
+quietly regress y x
+clear
+quietly estimates restore kept
+notes 12,
+restore
+ereturn clear
+el element(1)
+el element(5) matrix(M)
+frame change out
+"#;
+    run_wave2d(&DiffCase::new("ms_display_notes_and_widths", script).compare_dataset(true));
+}
