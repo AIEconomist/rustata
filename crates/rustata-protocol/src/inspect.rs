@@ -98,10 +98,9 @@ pub fn return_store_json(store: &ReturnStore) -> Value {
     })
 }
 
-/// `session.inspect` result.
+/// `session.inspect` result; `working_directory` as the file methods write paths.
 #[must_use]
-pub fn inspect(session: &StataSession) -> Value {
-    let working_directory = crate::handlers::working_directory_display(session);
+pub fn inspect(session: &StataSession, working_directory: &str) -> Value {
     let plots: Vec<Value> = session
         .plots()
         .iter()

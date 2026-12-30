@@ -21,48 +21,37 @@
 //! A `.dta` or do-file reaches the shell four ways: on the launch command line
 //! ([`parse_launch_open_files`]), from a second launch or the OS while the app runs, from the
 //! File menu's native dialog, or dropped on the window ([`handle_open_file_event`]). The shell
-//! validates and canonicalizes the path, grants that one file to the session when it lies
-//! outside the workspace root, and hands `{ path, kind }` to the webview: queued in
+//! validates the path, makes it absolute and hands `{ path, kind }` to the webview: queued in
 //! [`PendingOpenFiles`] until the
 //! webview drains the queue, emitted as [`OPEN_FILE_EVENT`] after that. The webview then opens
 //! it with `files.open_dta` / `files.read_do` (`store.openDesktopFile`), exactly the request
 //! [`open_file_request`] builds, so each file is loaded once and appears in the results stream
 //! like any other command.
 //!
-//! # Desktop workspace root
+//! # Files the session reaches
 //!
-//! The desktop session is confined like a `rustata-cli serve` session: every RPC path and every
-//! path an evaluated command reaches must resolve beneath one canonical root, so `..` and
-//! symbolic-link escapes are refused with `WORKSPACE_DENIED` (r(603) from commands). The root is
-//! the user's home directory (the process directory when there is none) and it never changes:
-//! opening a file never widens it, so every root-relative path handed out earlier keeps naming
-//! the same file.
+//! Every file the user can: whoever sits at the window owns the files, and a do-file starts with
+//! `cd "D:/paper"` as often as not. Commands therefore resolve paths as in `rustata run`, and the
+//! file methods take any absolute path ([`FileAccess::Everywhere`]). A `serve` session, which
+//! others may reach over the network, stays confined to its folder. The shell (`shell`, `!`)
+//! stays off here, and nothing inside a Stata installation is listed or read as source.
 //!
-//! A file the user explicitly opens must never be refused, so a file outside the root is
-//! granted individually ([`WorkspaceRootPolicy::grant_file`](rustata_kernel::WorkspaceRootPolicy::grant_file)):
-//! that exact canonical file becomes readable and writable from RPC and from commands, while its
-//! folder, its siblings and every other path outside the root stay denied.
+//! The session has one fixed root, the user's home directory (the process directory when there is
+//! none). The webview's relative paths start there, whatever `cd` a do-file runs, so a path
+//! handed out earlier keeps naming the same file; files elsewhere have absolute paths.
 //!
-//! - files passed at launch are granted before the webview sees them;
-//! - the session starts in the first launch file's folder that lies inside the root, as Stata
-//!   does for a double-clicked do-file (else the process directory when it lies inside the root,
-//!   else the root);
-//! - a file opened later outside the root is granted in the running session, after any request
-//!   already running. Data, results and the working directory are kept.
-//!
-//! Payload paths are absolute canonical host paths: the desktop webview is the app's own bundled
-//! UI, not a remote client, and a granted file has no root-relative name.
+//! The session starts in the folder of the first launch file, as Stata does for a double-clicked
+//! do-file, else in the process directory when that lies beneath the root (an app opened from the
+//! dock starts in `/`), else in the root. A file opened later changes neither the data nor the
+//! working directory.
 //!
 //! # Installing packages
 //!
-//! `ssc install` and `net install` work as in `rustata-cli run`: they fetch over HTTPS
-//! (`NetworkPolicy::Allowed`, still off under `RUSTATA_OFFLINE`, never to loopback or private
-//! addresses) and install into the user's Rustata `PLUS`, `~/.rustata/ado/plus` unless
-//! `RUSTATA_ADO_HOME` or `XDG_DATA_HOME` moves it. The CLI and the app share that directory. When
-//! it lies outside the workspace root
-//! ([`WorkspaceRootPolicy::grant_ado_dirs`](rustata_kernel::WorkspaceRootPolicy::grant_ado_dirs)),
-//! commands read and autoload from it, only package commands change it, and Mata's file functions
-//! (`fopen()`, `unlink()`, ...) have no access.
+//! `ssc install` and `net install` work as in `rustata run`: they fetch over HTTPS
+//! (`NetworkPolicy::Allowed`, still off under `RUSTATA_OFFLINE`; private addresses never, this
+//! computer only under `RUSTATA_ALLOW_LOOPBACK_HTTP`) and install into the user's Rustata `PLUS`,
+//! `~/.rustata/ado/plus` unless `RUSTATA_ADO_HOME` or `XDG_DATA_HOME` moves it. The command line
+//! and the app share that directory.
 
 use std::ffi::OsStr;
 use std::fmt;
@@ -78,8 +67,8 @@ use rustata_kernel::NetworkPolicy;
 use rustata_kernel::session::AdoSysdirs;
 use rustata_protocol::files::DO_EXTENSIONS;
 use rustata_protocol::{
-    JSONRPC_VERSION, PROTOCOL_VERSION, ProtocolConfig, ProtocolSession, RpcError, RpcResponse,
-    codes,
+    FileAccess, JSONRPC_VERSION, PROTOCOL_VERSION, ProtocolConfig, ProtocolSession, RpcError,
+    RpcResponse, codes, paths,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -321,12 +310,12 @@ impl OpenFileKind {
 /// The `rustata://open-file` payload, also returned by `rustata_pending_open_files`.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct OpenFilePayload {
-    /// Absolute canonical host path.
+    /// Absolute host path.
     pub path: String,
     pub kind: OpenFileKind,
 }
 
-/// A validated file to open: an existing regular `.dta` or do-file, canonicalized.
+/// A validated file to open: an existing regular `.dta` or do-file, by its absolute path.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct OpenFile {
     path: PathBuf,
@@ -338,18 +327,16 @@ impl OpenFile {
     pub fn resolve(raw: &Path, base: &Path) -> Result<Self, OpenFileError> {
         let kind =
             OpenFileKind::from_path(raw).ok_or_else(|| OpenFileError::Unsupported(raw.into()))?;
-        let absolute = if raw.is_absolute() {
-            raw.to_path_buf()
-        } else {
-            base.join(raw)
-        };
-        let path = fs::canonicalize(&absolute)
-            .ok()
-            .filter(|path| path.is_file())
-            .ok_or_else(|| OpenFileError::NotFound(absolute.clone()))?;
-        // A symbolic link named `x.dta` may point anywhere; the target must qualify too.
-        if OpenFileKind::from_path(&path) != Some(kind) {
-            return Err(OpenFileError::Unsupported(path));
+        let path = paths::locate(base, raw);
+        if !path.is_file() {
+            return Err(OpenFileError::NotFound(path));
+        }
+        // A symbolic link named `x.dta` may point anywhere; the target must qualify too. The
+        // path keeps the names the user knows, and Windows has no real path for some drives.
+        if let Ok(target) = fs::canonicalize(&path)
+            && OpenFileKind::from_path(&target) != Some(kind)
+        {
+            return Err(OpenFileError::Unsupported(target));
         }
         if path.to_str().is_none() {
             return Err(OpenFileError::NotUnicode(path));
@@ -357,7 +344,6 @@ impl OpenFile {
         Ok(Self { path, kind })
     }
 
-    /// The canonical path.
     #[must_use]
     pub fn path(&self) -> &Path {
         &self.path
@@ -368,7 +354,7 @@ impl OpenFile {
         self.kind
     }
 
-    /// The canonical folder holding the file.
+    /// The folder holding the file.
     #[must_use]
     pub fn folder(&self) -> &Path {
         self.path.parent().unwrap_or(&self.path)
@@ -393,8 +379,6 @@ pub enum OpenFileError {
     NotFound(PathBuf),
     /// The path cannot be passed to the webview as text.
     NotUnicode(PathBuf),
-    /// The session could not be granted access to it.
-    Workspace(String),
 }
 
 impl fmt::Display for OpenFileError {
@@ -407,7 +391,6 @@ impl fmt::Display for OpenFileError {
             ),
             Self::NotFound(path) => write!(f, "{} is not an existing file", path.display()),
             Self::NotUnicode(path) => write!(f, "{} is not a valid Unicode path", path.display()),
-            Self::Workspace(message) => write!(f, "cannot grant access to the file: {message}"),
         }
     }
 }
@@ -554,37 +537,21 @@ pub fn dispatch_open_file(
 pub struct OpenFileOutcome {
     pub payload: OpenFilePayload,
     pub delivery: Delivery,
-    /// The canonical path granted to the session, when the file lies outside the workspace
-    /// root (which never changes).
-    pub granted: Option<PathBuf>,
 }
 
 /// Open a file named while the app runs (second launch, OS open event, File menu dialog, drop):
-/// validate it, grant exactly that file when it lies outside the workspace root, then queue or
-/// emit `rustata://open-file`. A relative `path` is taken relative to the workspace root.
+/// validate it, then queue or emit `rustata://open-file`. A relative `path` is taken relative to
+/// the root.
 pub fn handle_open_file_event(
     state: &DesktopState,
     path: &Path,
     sink: &dyn EventSink,
 ) -> Result<OpenFileOutcome, OpenFileError> {
-    let file = OpenFile::resolve(path, state.workspace_root())?;
-    open_file(state, &file, sink)
-}
-
-/// [`handle_open_file_event`] for an already validated file.
-pub fn open_file(
-    state: &DesktopState,
-    file: &OpenFile,
-    sink: &dyn EventSink,
-) -> Result<OpenFileOutcome, OpenFileError> {
-    let granted = state.grant(file)?;
+    let file = OpenFile::resolve(path, state.root())?;
+    state.remember_folder(&file);
     let payload = file.payload();
     let delivery = state.pending.deliver(payload.clone(), sink);
-    Ok(OpenFileOutcome {
-        payload,
-        delivery,
-        granted,
-    })
+    Ok(OpenFileOutcome { payload, delivery })
 }
 
 /// `invoke("rustata_pending_open_files")`: drain the launch queue.
@@ -610,7 +577,7 @@ pub enum TelemetryConfigStorage {
 /// How to start the desktop session.
 #[derive(Debug, Clone)]
 pub struct DesktopConfig {
-    /// The workspace root (the user's home directory); it never changes.
+    /// Where relative paths start (the user's home directory); it never changes.
     pub default_root: PathBuf,
     /// The process's working directory at launch.
     pub launch_dir: Option<PathBuf>,
@@ -677,6 +644,8 @@ fn rpc_io(error: &RpcError) -> io::Error {
 pub struct DesktopState {
     session: Arc<ProtocolSession>,
     root: PathBuf,
+    /// The folder of the file opened last.
+    last_folder: Mutex<Option<PathBuf>>,
     pending: PendingOpenFiles,
     menu_state: Mutex<Option<MenuState>>,
     pump: Mutex<Option<EventPump>>,
@@ -685,28 +654,25 @@ pub struct DesktopState {
 }
 
 impl DesktopState {
-    /// Start the protocol session, grant the launch files outside the root and queue them.
-    /// A launch file that can no longer be granted (it vanished) is reported and skipped.
+    /// Start the protocol session and queue the launch files.
     pub fn start(config: DesktopConfig) -> io::Result<Self> {
-        let root = fs::canonicalize(&config.default_root)?;
+        let root = paths::plain(&config.default_root);
         let mut protocol = ProtocolConfig::new(&root);
+        protocol.file_access = FileAccess::Everywhere;
         protocol.session_id = config.session_id;
-        protocol.ado_sysdirs = config.ado_sysdirs;
-        protocol.grant_ado_sysdirs = true;
+        protocol.ado_sysdirs = config.ado_sysdirs.or_else(|| Some(AdoSysdirs::from_env()));
         protocol.network_policy = NetworkPolicy::Allowed;
         let session = Arc::new(ProtocolSession::start(protocol)?);
         let working_directory = config
             .launch_files
-            .iter()
-            .map(OpenFile::folder)
-            .find(|folder| folder.starts_with(&root))
-            .map(Path::to_path_buf)
+            .first()
+            .map(|file| file.folder().to_path_buf())
             .or_else(|| {
-                config
-                    .launch_dir
-                    .as_deref()
-                    .and_then(|dir| fs::canonicalize(dir).ok())
-                    .filter(|dir| dir.starts_with(&root) && dir.is_dir())
+                let dir = config.launch_dir.filter(|dir| dir.is_dir())?;
+                // The system gives its real name, which differs when the home folder is a link.
+                let real = fs::canonicalize(&root).ok()?;
+                let below = dir.strip_prefix(&root).or_else(|_| dir.strip_prefix(real));
+                below.ok().map(|below| root.join(below))
             })
             .unwrap_or_else(|| root.clone());
         if working_directory != root {
@@ -717,6 +683,7 @@ impl DesktopState {
         let state = Self {
             session,
             root,
+            last_folder: Mutex::new(None),
             pending: PendingOpenFiles::default(),
             menu_state: Mutex::new(None),
             pump: Mutex::new(None),
@@ -736,10 +703,8 @@ impl DesktopState {
             updates: Arc::new(DesktopUpdates::new(config.updates)),
         };
         for file in &config.launch_files {
-            match state.grant(file) {
-                Ok(_) => state.pending.queue(file.payload()),
-                Err(err) => eprintln!("rustata-app: cannot open {}: {err}", file.path().display()),
-            }
+            state.remember_folder(file);
+            state.pending.queue(file.payload());
         }
         Ok(state)
     }
@@ -750,10 +715,23 @@ impl DesktopState {
         &self.session
     }
 
-    /// The canonical workspace root, fixed for the life of the session.
+    /// Where relative paths start, fixed for the life of the session.
     #[must_use]
-    pub fn workspace_root(&self) -> &Path {
+    pub fn root(&self) -> &Path {
         &self.root
+    }
+
+    fn remember_folder(&self, file: &OpenFile) {
+        *lock(&self.last_folder) = Some(file.folder().to_path_buf());
+    }
+
+    /// Where a file dialog starts: the folder of the file opened last, else the root.
+    #[must_use]
+    pub fn dialog_folder(&self) -> PathBuf {
+        lock(&self.last_folder)
+            .clone()
+            .filter(|folder| folder.is_dir())
+            .unwrap_or_else(|| self.root.clone())
     }
 
     #[must_use]
@@ -783,23 +761,6 @@ impl DesktopState {
         lock(&self.menu_state)
             .as_ref()
             .is_some_and(|state| state.unsaved || state.data_changed || state.running)
-    }
-
-    /// Grant `file` to the session when it lies outside the root, and return the granted
-    /// canonical path; a file inside the root needs no grant (`None`). Only that exact file is
-    /// authorised: the root, the file's folder and its siblings are unchanged. The grant runs on
-    /// the session worker, after any request already running.
-    fn grant(&self, file: &OpenFile) -> Result<Option<PathBuf>, OpenFileError> {
-        if file.path().starts_with(&self.root) {
-            return Ok(None);
-        }
-        let path = file.path().to_path_buf();
-        let granted = self
-            .session
-            .run_on_session(move |kernel| kernel.grant_workspace_file(&path))
-            .map_err(|err| OpenFileError::Workspace(err.message))?
-            .map_err(|err| OpenFileError::Workspace(err.to_string()))?;
-        Ok(Some(granted))
     }
 
     /// Start streaming session events to `sink` (replacing an earlier pump).

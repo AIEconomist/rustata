@@ -1,5 +1,6 @@
 //! Worker-side method dispatch: everything here runs on the session's worker thread.
 
+use std::path::{Path, PathBuf};
 #[cfg(not(target_arch = "wasm32"))]
 use std::time::Instant;
 #[cfg(target_arch = "wasm32")]
@@ -12,7 +13,7 @@ use crate::card::{EstimationCard, ExportFormat};
 use crate::events::EventKind;
 use crate::rpc::{Params, RpcError, RpcRequest};
 use crate::worker::Shared;
-use crate::{codes, dataset_view, files, inspect};
+use crate::{codes, dataset_view, files, inspect, paths};
 
 /// Methods executed (serially) on the worker thread.
 pub(crate) const WORKER_METHODS: [&str; 18] = [
@@ -98,14 +99,17 @@ impl StateMark {
                     "n_obs": session.dataset().n_obs(),
                     "n_vars": session.dataset().n_vars(),
                     "estimation_generation": session.estimation_generation(),
-                    "working_directory": working_directory_display(session),
+                    "working_directory": working_directory_display(session, shared),
                 }),
             );
         }
     }
 }
 
-pub(crate) fn working_directory_display(session: &StataSession) -> String {
+fn working_directory_display(session: &StataSession, shared: &Shared) -> String {
+    if let Some(root) = shared.open_root() {
+        return paths::display(root, session.working_directory());
+    }
     if let Some(mem_fs) = session.memory_fs() {
         return mem_fs
             .display_relative(session.working_directory())
@@ -268,12 +272,15 @@ pub(crate) fn dispatch(
         }
         "session.run_file" => {
             let raw = params.required_str("path")?;
-            let resolved = files_run_path(session, raw)?;
+            let resolved = files_run_path(session, shared.open_root(), raw)?;
             Ok(execute(session, shared, id, |session| {
                 session.run_do_file(&resolved)
             }))
         }
-        "session.inspect" => Ok(inspect::inspect(session)),
+        "session.inspect" => Ok(inspect::inspect(
+            session,
+            &working_directory_display(session, shared),
+        )),
         "dataset.meta" => dataset_view::meta(session, raw_params),
         "dataset.page" => dataset_view::page(session, raw_params),
         "dataset.summary" => dataset_view::summary(session, raw_params),
@@ -307,12 +314,12 @@ pub(crate) fn dispatch(
                 ))
             })
         }
-        "files.list" => files::list(session, raw_params),
-        "files.read_do" => files::read_do(session, raw_params),
-        "files.write_do" => files::write_do(session, raw_params),
-        "files.open_dta" => files::open_dta(session, raw_params),
-        "files.import_data" => files::import_data(session, raw_params),
-        "files.save_dta" => files::save_dta(session, raw_params),
+        "files.list" => files::list(session, shared.open_root(), raw_params),
+        "files.read_do" => files::read_do(session, shared.open_root(), raw_params),
+        "files.write_do" => files::write_do(session, shared.open_root(), raw_params),
+        "files.open_dta" => files::open_dta(session, shared.open_root(), raw_params),
+        "files.import_data" => files::import_data(session, shared.open_root(), raw_params),
+        "files.save_dta" => files::save_dta(session, shared.open_root(), raw_params),
         other => Err(RpcError::new(
             codes::METHOD_NOT_FOUND,
             format!("method not found: {other}"),
@@ -321,8 +328,12 @@ pub(crate) fn dispatch(
 }
 
 /// `session.run_file` path: a workspace do-file (missing extension means `.do`).
-fn files_run_path(session: &StataSession, raw: &str) -> Result<std::path::PathBuf, RpcError> {
+fn files_run_path(
+    session: &StataSession,
+    open_root: Option<&Path>,
+    raw: &str,
+) -> Result<PathBuf, RpcError> {
     let value = json!({ "path": raw });
-    let read = files::read_do_path(session, &value)?;
+    let read = files::read_do_path(session, open_root, &value)?;
     Ok(read)
 }
