@@ -899,7 +899,13 @@ impl Report<'_> {
         let mut ratios = RATIOS.iter();
         if self.eform.is_some() {
             let ratio = ratios.clone().find(|r| self.options.ratio == Some(r.0));
-            if self.table.values[8 * stripes.len()..].contains(&MatrixCell::Finite(0.0)) {
+            // Commands that do not store how many equations they have get no note.
+            let counted = ["k_eq", "k_aux"]
+                .iter()
+                .any(|name| scalar(self.e, name).is_some());
+            let first_only =
+                self.table.values[8 * stripes.len()..].contains(&MatrixCell::Finite(0.0));
+            if counted && first_only {
                 let to = ratio.map(|ratio| format!(" to {}", ratio.2));
                 let to = to.unwrap_or_default();
                 let text = "Note: Estimates are transformed only in the first equation";

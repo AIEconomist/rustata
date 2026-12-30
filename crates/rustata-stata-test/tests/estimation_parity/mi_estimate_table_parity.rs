@@ -66,6 +66,18 @@ fn mi_estimate_stored_sizes_and_refused_ratios() {
     compare_with(PEOPLE, "mi_estimate_stored", STORED, "SIZES CODES");
 }
 
+/// `e(k_aux)` says how many parameters outside the model the test allows, and an omitted term allows
+/// one more. `eform` is only for the first equation.
+#[test]
+fn mi_estimate_model_test_beside_other_parameters() {
+    compare_with(
+        PEOPLE,
+        "mi_estimate_model_test",
+        OTHERS,
+        "PROGRAMS COMMANDS",
+    );
+}
+
 #[test]
 fn survival_omitted_groups() {
     compare_with("clear all\n", "survival_omitted_groups", OMITTED, "FITS");
@@ -178,6 +190,7 @@ mi estimate, hr noheader level(99)
 mi estimate, irr cmdok noheader: ztp score miss
 mi estimate, noheader: gnbreg cases miss, lnalpha(z) offset(x)
 mi estimate, noheader: ologit score, offset(w)
+mi estimate, cmdok eform noheader: heckman y miss, select(died = z) twostep
 quietly generate double sigma_u = x - z / 3
 quietly generate double lnalpha = x + z / 7
 mi estimate, noheader: nbreg id miss lnalpha
@@ -385,4 +398,66 @@ forvalues i = 0/4 {
     capture mi estimate
     matrix CODES[1, `i' + 1] = _rc
 }
+"#;
+
+/// The program adds an equation with slopes and lone parameters to those of `regress`.
+const OTHERS: &str = r#"
+program added, eclass
+    syntax varlist(fv), slopes(integer) lone(integer) aux(integer) [models(integer 1) slash]
+    quietly regress `varlist'
+    tempname b V
+    matrix `b' = e(b)
+    matrix `V' = e(V)
+    local df = e(df_m)
+    local names : colnames `b'
+    local all
+    foreach name of local names {
+        local all `all' y:`name'
+    }
+    forvalues j = 1/`slopes' {
+        local all `all' two:`: word `j' of x z w'
+    }
+    if `slopes' local all `all' two:_cons
+    forvalues j = 1/`lone' {
+        if "`slash'" == "" local all `all' lnp`j':_cons
+        else local all `all' /lnp`j'
+    }
+    local more = `: word count `all'' - colsof(`b')
+    matrix `V' = (`V', J(rowsof(`V'), `more', 0)) \ (J(`more', colsof(`V'), 0), 0.02 * I(`more'))
+    matrix `b' = `b', J(1, `more', 0.25)
+    matrix colnames `b' = `all'
+    matrix colnames `V' = `all'
+    matrix rownames `V' = `all'
+    ereturn post `b' `V', obs(200) depname(y)
+    if `aux' ereturn scalar k_aux = `aux'
+    if `models' ereturn scalar k_eq_model = `models'
+    ereturn scalar df_m = `df'
+    ereturn local cmd "added"
+end
+matrix PROGRAMS = J(52, 5, .)
+matrix COMMANDS = J(16, 5, .)
+local at 0
+quietly foreach list in "miss z" "miss z o.x" {
+    foreach shape in "slopes(0) lone(2)" "slopes(1) lone(1)" "slopes(2) lone(2)" "slopes(3) lone(1)" "slopes(0) lone(2) slash" "slopes(1) lone(1) slash" {
+        foreach aux in 0 1 2 3 {
+            local ++at
+            capture mi estimate, cmdok: added y `list', `shape' aux(`aux')
+            matrix PROGRAMS[`at', 1] = _rc
+            if _rc continue
+            matrix PROGRAMS[`at', 2] = e(df_m_mi), e(F_mi), e(df_r_mi), e(p_mi)
+        }
+    }
+}
+quietly foreach shape in "slopes(0) lone(1) aux(1) models(0)" "slopes(0) lone(2) aux(0) models(0)" "slopes(1) lone(1) aux(1) models(0)" "slopes(2) lone(2) aux(2) models(2)" {
+    capture mi estimate, cmdok eform: added y miss z, `shape'
+    matrix T = r(table)
+    matrix PROGRAMS[`++at', 1] = _rc, colsof(T), T[9, 1], T[9, colsof(T)], T[1, colsof(T)]
+}
+local at 0
+quietly foreach c in "nbreg cases miss" "tobit y miss, ll(0)" "ologit score miss" "gnbreg cases miss, lnalpha(z)" "zip cases miss, inflate(z)" "zinb cases miss, inflate(z)" "heckman y miss, select(died = z)" "xttobit y miss, ll(0)" "xtlogit died miss, re" "streg miss, distribution(weibull)" "streg miss, distribution(loglogistic)" "streg miss o.z, distribution(loglogistic)" "streg miss, distribution(lognormal)" "streg miss, distribution(weibull) ancillary(z)" "meologit score miss || id:" "biprobit died sex miss" {
+    capture mi estimate, cmdok: `c'
+    matrix COMMANDS[`++at', 1] = _rc
+    if !_rc matrix COMMANDS[`at', 2] = e(df_m_mi), e(F_mi) < .
+}
+clear
 "#;
