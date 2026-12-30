@@ -3632,7 +3632,13 @@ pub(crate) fn generic_coef_table(session: &StataSession, level: f64) -> Option<S
     };
     let mut rows: [Vec<MatrixCell>; 9] = Default::default();
     for i in 0..k {
-        let bi = cell_value(&b.values[i]);
+        let cmd = e.get_macro("cmd").unwrap_or_default();
+        let unweighted = crate::estimation::result::EstimationResult::is_unweighted(
+            cmd,
+            e.get_matrix("error"),
+            i,
+        );
+        let bi = cell_value(&b.values[i]).filter(|_| !unweighted);
         let var = v.and_then(|v| {
             (v.rows == k && v.cols == k)
                 .then(|| cell_value(&v.values[i * k + i]))

@@ -213,29 +213,6 @@ fn attach_mean_display_hints(session: &mut StataSession, cformat: Option<&str>, 
     }
 }
 
-/// Black-box Stata 19.5: `r(table)` has no estimate for a group whose weights are all zero, where
-/// `e(b)` has a zero.
-pub(super) fn clear_unweighted_groups(session: &mut StataSession) {
-    let errors = session
-        .active_estimation()
-        .and_then(|est| est.extra_matrices.get("error"));
-    let Some(errors) = errors.map(|m| m.values.clone()) else {
-        return;
-    };
-    let is_unweighted = |cell: &MatrixCell| matches!(cell, MatrixCell::Finite(x) if *x == 3.0);
-    if errors.iter().any(is_unweighted)
-        && let Some(mut table) = session.r_returns().get_matrix("table").cloned()
-        && table.cols == errors.len()
-    {
-        for (value, error) in table.values.iter_mut().zip(&errors) {
-            if is_unweighted(error) {
-                *value = MatrixCell::Missing(crate::session::StataMissing::Dot);
-            }
-        }
-        session.r_returns_mut().set_matrix("table", table);
-    }
-}
-
 /// Execute `mean`.
 pub fn exec_mean(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     let res = exec_mean_or_total(session, rest, false);
@@ -496,7 +473,6 @@ fn exec_mean_or_total(
             && est.cmd == cmd_name
         {
             est.replay_display_as(session, cmd_name, level, display)?;
-            clear_unweighted_groups(session);
             attach_mean_display_hints(session, cformat.as_deref(), saw_coeflegend);
             return Ok(());
         }
@@ -580,7 +556,8 @@ fn exec_mean_or_total(
         && matches!(w.kind, WeightKind::Frequency | WeightKind::Importance)
     {
         // Black-box Stata 19.5: rows of weight zero are part of the sample, and so are their groups
-        // and clusters.
+        // and clusters, even where an estimated variable is missing.
+        roles.required_numeric_vars.clone_from(&over_vars);
         let is_zero = format!("({}) == 0", w.expr);
         roles.weight = None;
         roles.if_expr = Some(match roles.if_expr {
@@ -622,7 +599,8 @@ fn exec_mean_or_total(
             rows.iter()
                 .map(|&r| match col.get_num(r) {
                     Some(StataNum::Finite(x)) => x,
-                    _ => f64::NAN,
+                    // Only a row of weight zero can have a missing value here.
+                    _ => 0.0,
                 })
                 .collect(),
         );
@@ -1045,7 +1023,6 @@ fn exec_mean_or_total(
         anova_state: None,
     };
     result.publish_with_display(session, level, display)?;
-    clear_unweighted_groups(session);
     attach_mean_display_hints(session, cformat.as_deref(), saw_coeflegend);
     Ok(())
 }

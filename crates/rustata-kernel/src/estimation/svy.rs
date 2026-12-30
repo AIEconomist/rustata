@@ -2029,7 +2029,6 @@ fn exec_svy_mean_total(
         anova_state: None,
     };
     result.publish_with_display(session, level, display)?;
-    crate::estimation::mean::clear_unweighted_groups(session);
     Ok(())
 }
 

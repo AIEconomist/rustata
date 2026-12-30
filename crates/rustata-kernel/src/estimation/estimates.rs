@@ -2180,27 +2180,42 @@ fn is_base_term(term: &str) -> bool {
 
 /// The canonical identity of a coefficient (base/omitted flags dropped).
 fn term_identity(eq: &str, term: &str) -> (String, String) {
-    let atoms: Vec<String> = term
-        .split('#')
-        .map(|atom| match atom.split_once('.') {
-            Some((op, var)) => {
-                let digits: String = op.chars().take_while(char::is_ascii_digit).collect();
-                let rest = &op[digits.len()..];
-                if digits.is_empty() {
-                    let kept: String = rest.chars().filter(|c| !matches!(c, 'o')).collect();
-                    if kept.is_empty() {
-                        var.to_string()
-                    } else {
-                        format!("{kept}.{var}")
-                    }
+    let bare = |piece: &str| match piece.split_once('.') {
+        Some((op, var)) => {
+            let digits: String = op.chars().take_while(char::is_ascii_digit).collect();
+            let rest = &op[digits.len()..];
+            if digits.is_empty() {
+                let kept: String = rest.chars().filter(|c| !matches!(c, 'o')).collect();
+                if kept.is_empty() {
+                    var.to_string()
                 } else {
-                    format!("{digits}.{var}")
+                    format!("{kept}.{var}")
                 }
+            } else {
+                format!("{digits}.{var}")
             }
-            None => atom.to_string(),
-        })
-        .collect();
+        }
+        None => piece.to_string(),
+    };
+    // `co.x@2o.g#1o.h` of `mean x, over(g h)` is `c.x@2.g#1.h`.
+    let atom = |atom: &str| atom.split('@').map(bare).collect::<Vec<_>>().join("@");
+    let atoms: Vec<String> = term.split('#').map(atom).collect();
     (eq.to_string(), atoms.join("#"))
+}
+
+/// Whether a coefficient belongs to a combination of `over()` groups without observations.
+fn is_empty_over_cell(term: &str) -> bool {
+    term.starts_with("co.") && term.contains('@')
+}
+
+/// The name of an `over()` group in a table of several models: without the marks of an empty one.
+fn over_union_name(term: &str) -> String {
+    let unmarked = |piece: &str| match piece.split_once('.') {
+        Some((op, var)) => format!("{}.{var}", op.replace('o', "")),
+        None => piece.to_string(),
+    };
+    let atom = |atom: &str| atom.split('@').map(unmarked).collect::<Vec<_>>().join("@");
+    term.split('#').map(atom).collect::<Vec<_>>().join("#")
 }
 
 /// `1b.g` -> `1bn.g` (the multi-model union name of a base level).
@@ -2800,13 +2815,22 @@ fn exec_estimates_table_inner(
     let m_count = models.len();
     let mut coef_cells = Vec::with_capacity(k * 2 * m_count);
     let mut per_model: Vec<Vec<Option<(f64, f64, bool)>>> = vec![Vec::with_capacity(k); m_count];
-    for (ident, _) in &rows {
+    for (ident, display) in &mut rows {
+        if multi && is_empty_over_cell(display) {
+            *display = over_union_name(display);
+        }
         for (mi, m) in models.iter().enumerate() {
             let found = m
                 .stripes
                 .iter()
                 .position(|(e, t)| term_identity(e, t) == *ident);
             match found {
+                // Black-box Stata 19.5: a group without observations is `.e`, not zero.
+                Some(j) if is_empty_over_cell(&m.stripes[j].1) => {
+                    per_model[mi].push(Some((f64::NAN, f64::NAN, false)));
+                    coef_cells.push(MatrixCell::Missing(StataMissing::E));
+                    coef_cells.push(MatrixCell::Missing(StataMissing::E));
+                }
                 Some(j) => {
                     let base = is_base_term(&m.stripes[j].1)
                         && m.b[j] == 0.0

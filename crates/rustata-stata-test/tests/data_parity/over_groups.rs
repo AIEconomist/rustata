@@ -1,6 +1,8 @@
 //! `mean` and `total` with `over()`: groups without observations or without weight, against
 //! StataNow/SE 19.5.
 
+use rustata_stata_test::{DiffCase, GoldenStore, run_case_from_env};
+
 use crate::tabulate_summarize::printed_for;
 
 /// Prints what depends on the groups, a line for each column.
@@ -162,4 +164,129 @@ quietly test _b[c.x@2.g#0.h] = _b[c.x@1.g#0.h]
 display r(df) %9.6f r(F)
 "#;
     printed_for(DATA, "over_groups_coefficients", calls);
+}
+
+/// Rows without weight count even where the variable itself is missing.
+#[test]
+fn unweighted_groups_with_missing_values() {
+    let calls = r#"
+generate part = cond(g == 2 & h == 1, ., x)
+generate none = cond(g == 2, ., x)
+generate some = cond(mod(_n, 7) == 0, ., x)
+generate few = cond(unit == 4, 0, w)
+generate gap = cond(unit == 4, ., x)
+quietly mean part [fw=light], over(g h)
+results
+quietly total none y [iw=light], over(g)
+results
+quietly mean some [fw=light], over(h)
+results
+quietly mean gap [fw=few], vce(cluster unit)
+results
+quietly mean part [pw=light], over(g h)
+results
+"#;
+    let data = format!("{DATA}{RESULTS}\n");
+    printed_for(&data, "over_groups_missing_values", calls);
+}
+
+/// A group without weight has no estimate in `r(table)`.
+#[test]
+fn replayed_tables() {
+    let program = r#"
+program posted
+    display "`0': " r(level)
+    matrix T = r(table)
+    forvalues j = 1/`= colsof(T)' {
+        display "  " %9.0g T[1, `j'] %10.0g T[2, `j']
+    }
+end
+"#;
+    let calls = r#"
+quietly svyset unit [pw=light], strata(stratum)
+foreach call in "mean x [fw=light], over(g)" "total x y [iw=first], over(g)" "svy: mean x, over(g h)" "svy: total y, over(g)" {
+    quietly `call'
+    posted `call'
+    estimates store kept
+    quietly estimates replay
+    posted estimates replay
+    quietly ereturn display, level(90)
+    posted ereturn display
+    quietly regress y x
+    quietly estimates replay kept
+    posted estimates replay kept
+    quietly estimates restore kept
+    quietly `e(cmd)'
+    posted replay
+}
+"#;
+    printed_for(&format!("{DATA}{program}"), "over_groups_replayed", calls);
+}
+
+/// `putdocx` finds the table that was displayed last.
+#[test]
+fn exported_tables() {
+    let script = r#"
+generate code = .
+svyset unit [pw=light], strata(stratum)
+local n = 0
+foreach call in "mean x [fw=light], over(g)" "total x y [iw=first], over(g h)" "svy: mean x, over(g)" {
+    `call'
+    foreach replay in "" "`e(cmd)'" "estimates replay" "`e(cmd)', level(90) cformat(%9.2f)" {
+        `replay'
+        putdocx begin
+        capture putdocx table t = etable
+        local ++n
+        replace code = _rc in `n'
+        putdocx clear
+    }
+}
+keep code
+keep in 1/`n'
+* @OBSERVE
+"#;
+    let case =
+        DiffCase::new("over_groups_exported", format!("{DATA}{script}")).compare_dataset(true);
+    run_case_from_env(&case, &GoldenStore::workspace_default())
+        .expect("Stata and Rustata must export the same tables");
+}
+
+#[test]
+fn tables_of_several_models() {
+    let program = r#"
+program coefficients
+    quietly estimates table `0'
+    matrix C = r(coef)
+    display "`0': " rowsof(C) " " colsof(C)
+    local terms : rowfullnames C
+    forvalues i = 1/`= rowsof(C)' {
+        gettoken term terms : terms
+        display "  `term'" _continue
+        forvalues j = 1/`= colsof(C)' {
+            display " " %9.0g C[`i', `j'] _continue
+        }
+        display
+    }
+end
+"#;
+    let calls = r#"
+quietly mean x if !empty, over(g h)
+estimates store hole
+quietly mean x, over(g h)
+estimates store full
+quietly total x y if !(g == 1 & h == 0), over(g h)
+estimates store first
+quietly mean x [fw=light], over(g h)
+estimates store light
+quietly mean x if !empty & g != 3, over(g h)
+estimates store short
+coefficients hole
+coefficients first
+coefficients hole full
+coefficients full hole
+coefficients first light hole
+coefficients hole short
+"#;
+    let data = format!("{DATA}{program}");
+    printed_for(&data, "over_groups_estimates_table", calls);
 }
