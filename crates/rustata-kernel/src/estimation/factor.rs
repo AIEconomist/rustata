@@ -3693,6 +3693,26 @@ pub fn expand_design_matrix(
         .map(BorrowedDesignMatrix::into_owned)
 }
 
+std::thread_local! {
+    static SKIP_OMITTED_TERMS: Cell<bool> = const { Cell::new(false) };
+}
+
+/// While it lives, omitted terms give interactions no base. `stepwise` splits its list into single
+/// cells before it fits, and those take no base from an `o.x` beside them.
+pub(crate) struct OmittedTermsSkipped(bool);
+
+impl OmittedTermsSkipped {
+    pub(crate) fn start() -> Self {
+        Self(SKIP_OMITTED_TERMS.with(|skip| skip.replace(true)))
+    }
+}
+
+impl Drop for OmittedTermsSkipped {
+    fn drop(&mut self) {
+        SKIP_OMITTED_TERMS.with(|skip| skip.set(self.0));
+    }
+}
+
 /// Zero-copy counterpart of [`expand_design_matrix`] returning [`BorrowedDesignMatrix`]: borrows
 /// missing-free `ColumnData::Double` slices directly when `all_rows == true`, and keeps `_cons`
 /// and omitted columns allocation-free via [`DesignColumnView::Constant`] / [`DesignColumnView::Zero`].
@@ -4810,8 +4830,25 @@ pub fn expand_design_matrix_borrowed<'a>(
     // `2o.g1#1b.g2`, and `i.g#i.h 2b.g` omitting `0o.g#0b.h 1o.g#0b.h 2b.g#0b.h`) matches Stata
     // 19.5. Base-marked single levels (`2b.g`) still represent a main-effect term in the model.
     // Omitted terms and levels count: with `o.x`, `i.z#c.x` omits `0b.z#co.x` too.
-    let mut all_term_sigs: Vec<TermVarSignature> = Vec::new();
+    let skip_omitted = SKIP_OMITTED_TERMS.with(Cell::get);
+    struct ActiveTermEntry {
+        sig: TermVarSignature,
+        omitted_levels_by_var: HashMap<String, BTreeSet<i64>>,
+    }
+    let mut all_term_sigs: Vec<ActiveTermEntry> = Vec::new();
     for latoms in &logical_terms {
+        let term_all_omitted = !latoms.is_empty()
+            && latoms.iter().all(|a| match a {
+                LogicalAtom::Continuous { omitted, .. } => *omitted,
+                // A lone `3o.g` is still a main effect of `g`.
+                LogicalAtom::SingleLevel { omitted, base, .. } => {
+                    *omitted && !*base && latoms.len() > 1
+                }
+                LogicalAtom::Factor { omitted_all, .. } => *omitted_all,
+            });
+        if skip_omitted && term_all_omitted {
+            continue;
+        }
         // Skip standalone factors that were narrowed by a standalone SingleLevel (`1.z i.z`).
         if latoms.len() == 1
             && let LogicalAtom::Factor { var, .. } = &latoms[0]
@@ -4819,7 +4856,26 @@ pub fn expand_design_matrix_borrowed<'a>(
         {
             continue;
         }
-        all_term_sigs.push(logical_term_sig(latoms));
+        let mut omitted_levels_by_var: HashMap<String, BTreeSet<i64>> = HashMap::new();
+        for atom in latoms {
+            if let LogicalAtom::Factor {
+                var,
+                omitted_levels,
+                ..
+            } = atom
+                && skip_omitted
+                && !omitted_levels.is_empty()
+            {
+                omitted_levels_by_var
+                    .entry(var.clone())
+                    .or_default()
+                    .extend(omitted_levels.iter().copied());
+            }
+        }
+        all_term_sigs.push(ActiveTermEntry {
+            sig: logical_term_sig(latoms),
+            omitted_levels_by_var,
+        });
     }
 
     // 3. Expand each term into columns with exact Stata ordering, base/empty/structural-omit
@@ -5237,10 +5293,16 @@ pub fn expand_design_matrix_borrowed<'a>(
             // the lower-order `{g}` term is a strict subset of `{g, h}` and `h` is at its base):
             let structurally_omitted = if factor_count > 0 && !is_base_cell {
                 all_term_sigs.iter().any(|other| {
-                    other.cont_vars == *term_cont_vars
-                        && other.factor_vars.len() < term_factor_vars.len()
-                        && other.factor_vars.is_subset(term_factor_vars)
-                        && nonbase_factor_vars.is_subset(&other.factor_vars)
+                    other.sig.cont_vars == *term_cont_vars
+                        && other.sig.factor_vars.len() < term_factor_vars.len()
+                        && other.sig.factor_vars.is_subset(term_factor_vars)
+                        && nonbase_factor_vars.is_subset(&other.sig.factor_vars)
+                        && nonbase_factor_vars.iter().all(|v| {
+                            other
+                                .omitted_levels_by_var
+                                .get(v)
+                                .is_none_or(|omits| !omits.contains(&col_key_factors[v]))
+                        })
                 })
             } else {
                 false
