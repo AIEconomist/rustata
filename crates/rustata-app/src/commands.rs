@@ -49,7 +49,8 @@
 //!
 //! `ssc install` and `net install` work as in `rustata run`: they fetch over HTTPS
 //! (`NetworkPolicy::Allowed`, still off under `RUSTATA_OFFLINE`; private addresses never, this
-//! computer only under `RUSTATA_ALLOW_LOOPBACK_HTTP`) and install into the user's Rustata `PLUS`,
+//! computer only when the environment of the process asks for it: `RUSTATA_ALLOW_LOOPBACK_HTTP`,
+//! or a base address for `ssc` that lies on it) and install into the user's Rustata `PLUS`,
 //! `~/.rustata/ado/plus` unless `RUSTATA_ADO_HOME` or `XDG_DATA_HOME` moves it. The command line
 //! and the app share that directory.
 
@@ -670,7 +671,7 @@ impl DesktopState {
             .or_else(|| {
                 let dir = config.launch_dir.filter(|dir| dir.is_dir())?;
                 // The system gives its real name, which differs when the home folder is a link.
-                let real = fs::canonicalize(&root).ok()?;
+                let real = fs::canonicalize(&root).map_or(root.clone(), |real| paths::plain(&real));
                 let below = dir.strip_prefix(&root).or_else(|_| dir.strip_prefix(real));
                 below.ok().map(|below| root.join(below))
             })

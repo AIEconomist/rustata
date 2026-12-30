@@ -10,14 +10,15 @@ import type { StreamEntry } from "../state/store";
 const MESSAGES = [
   /^workspace root violation: cannot (?:read|write|use directory) (.+): it resolves outside the workspace root$/,
   /^unable to change to (.+)$/,
-  /^file (.+?) (?:not found|could not be opened)(?::|$)/,
-  /^failed to write (.+?): /,
-  /^could not create directory (.+?): /,
+  /^file (.+?) (?:not found|could not be (?:opened|read|written))(?::|$)/,
+  /^(?:failed to|could not) (?:read|write|create directory) (.+?): /,
 ];
 
 /** In the browser a path that does not start with `/` is taken from its workspace. */
 const IN_WORKSPACE = /^\/workspace\/(?:.*\/)?(?=(?:[A-Za-z]:|~)(?:\/|$))/;
-const ON_A_COMPUTER = /^(?:[A-Za-z]:(?:[\\/]|$)|~(?:\/|$)|\/(?!workspace(?:\/|$)))/;
+/** `/workspace`, `/tmp` (of `tempfile`) and `/ado` are folders of the browser version itself. */
+const ON_A_COMPUTER =
+  /^(?:[A-Za-z]:(?:[\\/]|$)|~(?:\/|$)|\/(?!(?:workspace|tmp|ado)(?:\/|$)))/;
 
 /** The path on a computer that stopped `entry` (`C:/paper`), or null when it was something else. */
 export function hostPath(entry: Pick<StreamEntry, "status" | "message">): string | null {
