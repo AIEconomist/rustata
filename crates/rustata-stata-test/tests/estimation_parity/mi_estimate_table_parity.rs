@@ -7,7 +7,12 @@ use rustata_stata_test::{DiffCase, GoldenStore, run_case_from_env};
 /// Both engines must print the same for `calls`, one command per line.
 #[track_caller]
 fn printed(id: &str, calls: &str) {
-    let show = format!("{PEOPLE}\nprogram show\nset linesize 80\n{calls}\nend\n");
+    printed_for(PEOPLE, id, calls);
+}
+
+#[track_caller]
+fn printed_for(data: &str, id: &str, calls: &str) {
+    let show = format!("{data}\nprogram show\nset linesize 80\n{calls}\nend\n");
     let case = DiffCase::new(
         format!("mi_estimate_{id}"),
         "run show.do\nshow\n* @OBSERVE\n",
@@ -31,6 +36,29 @@ fn mi_estimate_names_and_levels() {
 #[test]
 fn mi_estimate_equations_and_ratios() {
     printed("equations_and_ratios", EQUATIONS);
+}
+
+/// A value label gives even a single level a heading, and a base alone leaves its blank line.
+#[test]
+fn mi_estimate_factors_with_one_row() {
+    printed_for(LABELS, "factors_with_one_row", ONE_ROW);
+}
+
+/// Only the base outcome is called so, and `/lnalpha` is `lnalpha:_cons` before version 15.
+#[test]
+fn mi_estimate_outcomes_and_lone_parameters() {
+    printed_for(LABELS, "outcomes_and_lone_parameters", LONE);
+}
+
+/// A program can store some of the results of `mi estimate` by hand.
+#[test]
+fn mi_estimate_replay_of_partial_results() {
+    compare_with(
+        "clear all\n",
+        "mi_estimate_partial_results",
+        PARTIAL,
+        "CODES",
+    );
 }
 
 #[test]
@@ -249,4 +277,112 @@ quietly foreach o in "show noshow clear" "show noshow" "noshow show clear" "clea
     matrix CODES[`at', 2] = _rc
 }
 clear
+"#;
+
+/// Labels on both levels, on one of them, on no level of the data, and none.
+const LABELS: &str = r#"
+clear all
+quietly {
+    set seed 91
+    set obs 400
+    generate double x = rnormal()
+    generate double z = rnormal()
+    generate double miss = x + rnormal() / 2 if mod(_n, 5)
+    generate double y = 1 + x + rnormal()
+    generate byte both = mod(_n, 2)
+    generate byte low = both
+    generate byte high = both
+    generate byte other = both
+    generate byte bare = both
+    generate int kilo = 1000 + both
+    generate byte three = mod(_n, 3)
+    generate byte arm = mod(_n * 5, 3)
+    generate int cases = cond(runiform() < 0.3, 0, rpoisson(exp(0.4 + 0.5 * x) * rgamma(1.2, 1 / 1.2)))
+    label define both 0 "zero" 1 "one"
+    label define low 0 "zero"
+    label define high 1 "only_one_labelled"
+    label define other 9 "nine"
+    label define kilo 1000 "thousand"
+    foreach v in both low high other kilo {
+        label values `v' `v'
+    }
+    label values three low
+    mi set wide
+    mi register imputed miss
+    mi impute regress miss x, add(3)
+}
+program old, eclass
+    version 14
+    quietly regress y miss z
+    tempname b V
+    matrix `b' = e(b), 0.25
+    matrix `V' = (e(V), J(3, 1, 0)) \ (J(1, 3, 0), 0.01)
+    foreach m in b V {
+        matrix colnames ``m'' = y:miss y:z y:_cons lnsigma:_cons
+    }
+    matrix rownames `V' = y:miss y:z y:_cons lnsigma:_cons
+    ereturn post `b' `V', obs(400) depname(y)
+    ereturn scalar k_eq = 2
+    if "`1'" != "" ereturn scalar k_aux = 1
+    ereturn local cmd "old"
+end
+"#;
+
+const ONE_ROW: &str = r#"
+mi estimate, noheader: regress y miss ib1.high z
+mi estimate, noheader: regress y miss i.high z
+mi estimate, noheader: regress y miss i.low z
+mi estimate, noheader: regress y miss i.other z
+mi estimate, noheader: regress y miss i.bare z
+mi estimate, noheader: regress y miss i.kilo z
+mi estimate, noheader: regress y ib1.high miss i.low i.bare
+mi estimate, noheader: regress y miss 0b.high z
+mi estimate, noheader: regress y miss 0b.bare z
+mi estimate, noheader: regress y miss 0b.arm z i.arm#c.z
+mi estimate, noheader: regress y miss 0b.bare z i.bare#c.z
+mi estimate, noheader: regress y 0b.high miss 0b.low 0b.both z
+mi estimate, noheader: regress y miss 1.three i.both
+mi estimate, noheader: regress y ib2.three miss i.arm
+mi estimate, noheader: regress y miss 0o.high 1o.low z
+mi estimate, noheader: regress y miss ib1.high##i.bare
+label values bare nowhere
+mi estimate, noheader: regress y miss i.bare z"#;
+
+const LONE: &str = r#"
+mi estimate, noheader: mlogit arm 0b.bare, noconstant
+mi estimate, noheader: mlogit arm 0b.bare o.x, noconstant baseoutcome(1)
+mi estimate, noheader rrr: mlogit arm o.x, noconstant baseoutcome(2)
+mi estimate, noheader: mlogit arm miss ib1.high, baseoutcome(1)
+mi estimate, noheader: mprobit arm 0b.bare, noconstant
+version 14: mi estimate, cmdok: zinb cases miss, inflate(z)
+version 14: mi estimate, cmdok noheader irr: zinb cases miss, inflate(z)
+mi estimate, noheader level(90)
+version 14: mi estimate, cmdok: zinb cases miss, inflate(z x)
+mi estimate, cmdok: zinb cases miss, inflate(z)
+mi estimate, cmdok noheader: intreg y y miss
+mi estimate, cmdok noheader: old
+mi estimate, cmdok noheader: old 1"#;
+
+const PARTIAL: &str = r#"
+matrix CODES = J(1, 5, .)
+program partial, eclass
+    matrix b = (1, 2)
+    matrix colnames b = u v
+    matrix V = I(2)
+    matrix rownames V = u v
+    matrix colnames V = u v
+    ereturn post b V
+    if `1' >= 1 ereturn local mi "mi"
+    matrix M = (1, 2)
+    if `1' >= 2 ereturn matrix b_mi = M
+    matrix M = I(2)
+    if `1' >= 3 ereturn matrix V_mi = M
+    matrix M = (5, 6)
+    if `1' >= 4 ereturn matrix df_mi = M
+end
+forvalues i = 0/4 {
+    partial `i'
+    capture mi estimate
+    matrix CODES[1, `i' + 1] = _rc
+}
 "#;

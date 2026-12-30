@@ -1227,6 +1227,9 @@ fn estimate(session: &mut StataSession, args: &str, run: &mut Run<'_>) -> Outcom
         if session.e_returns().get_macro("mi") != Some("mi") {
             return Err(fail(301, "last mi estimates not found"));
         }
+        if session.e_returns().get_macro("cmd_mi").is_none() {
+            return Err(fail(100, "last mi estimates are not complete"));
+        }
         let (what, options) = split_options(args);
         let o = read_options(options, 0, confidence_level(session), true)?;
         let fits = ["post", "cmdok", "esampvaryok", "nosmall"];
@@ -1526,15 +1529,17 @@ fn pool(fits: &[ReturnStore], chosen: &[usize], vary: bool, o: &Options) -> Outc
     let ((inverse, rank), (whole, _)) = (inverse(&within, &slopes), inverse(&total, &slopes));
     scalars.push(("df_m_mi", if tested { rank as f64 } else { f64::NAN }));
     // There is no test if the equations have more slopes than it has degrees of freedom. One more is
-    // allowed if a term is omitted, if a variance is not known or if few clusters make the slopes of
-    // the last one dependent.
+    // allowed if a term is omitted, if a variance is not known, if few clusters make the slopes of
+    // the last one dependent or if a parameter such as `lnalpha:_cons` has an equation of its own.
     let lost = own_rank < (0..k).filter(|j| slope(*j, true)).count();
     let more_slopes = match command {
         "gnbreg" | "treatreg" => 0,
         _ => among(false).len(),
     };
     let without = (0..k).filter(|j| unknown[*j] && slope(*j, true)).count();
-    if tested && rank > 0 && rank + usize::from(lost) >= q + without + more_slopes {
+    let lone = !lone_parameters(first, &b0.col_stripes).is_empty();
+    let spare = usize::from(lost || lone);
+    if tested && rank > 0 && rank + spare >= q + without + more_slopes {
         let between = part(&between, &slopes);
         let trace = |a: &[f64]| dot(a, &between);
         let kq = rank as f64;
@@ -1706,6 +1711,21 @@ fn common(fits: &[ReturnStore]) -> ReturnStore {
     e
 }
 
+/// The equations with one parameter each that count as ancillary, by position: old versions name
+/// `/lnalpha` `lnalpha:_cons`. They are the last `e(k_aux)` equations.
+fn lone_parameters(e: &ReturnStore, stripes: &[(String, String)]) -> Vec<usize> {
+    let named = stripes.iter().any(|(equation, _)| equation == "/");
+    let count = scalar(e, "k_aux").filter(|_| !named).unwrap_or(0.0) as usize;
+    let mut end = stripes.len();
+    let mut lone = Vec::new();
+    for equation in stripes.chunk_by(|a, b| a.0 == b.0).rev().take(count) {
+        end -= equation.len();
+        let plain = !equation[0].0.is_empty() && !equation[0].0.starts_with('/');
+        lone.extend((equation.len() == 1 && plain).then_some(end));
+    }
+    lone
+}
+
 /// The table, from the stored results, and `r()`.
 fn show(session: &mut StataSession, o: &Options) -> Outcome {
     let level = o.level;
@@ -1717,6 +1737,11 @@ fn show(session: &mut StataSession, o: &Options) -> Outcome {
     let (k, stripes) = (b.cols, &b.col_stripes);
     let (b, v, df, fmi) = (floats(b), get("V_mi"), get("df_mi"), get("fmi_mi"));
     let text = |name: &str| e.get_macro(name).unwrap_or_default().to_string();
+    // A program can set `e(mi)` and some of the matrices by hand.
+    let sizes = [b.len(), df.len(), fmi.len(), v.len()];
+    if k == 0 || sizes != [k, k, k, k * k] {
+        return Err(fail(301, "last mi estimates not found"));
+    }
     let among = |list: &str| list.split(' ').any(|name| name == text("cmd_mi"));
     // Means and the like stay as they are, and most commands exponentiate only their first equation.
     let means = among("mean total proportion ratio");
@@ -1807,10 +1832,15 @@ fn show(session: &mut StataSession, o: &Options) -> Outcome {
         *name = ("/".to_string(), std::mem::take(&mut name.0));
     }
     let table = StataMatrix::new(9, k, rows, names, table);
+    let mut shown = table.clone();
+    for j in lone_parameters(&e, &table.col_stripes) {
+        let equation = std::mem::replace(&mut shown.col_stripes[j].0, "/".to_string());
+        shown.col_stripes[j].1 = equation;
+    }
     let report = table::Report {
         e: &e,
         data: session.dataset(),
-        table: &table,
+        table: &shown,
         level,
         options: o,
         eform: title,

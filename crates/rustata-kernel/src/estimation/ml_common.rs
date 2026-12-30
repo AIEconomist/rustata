@@ -2231,6 +2231,19 @@ fn strip_bare_o_inside_cont_group(member: &str) -> (String, bool) {
     (member.to_string(), false)
 }
 
+/// The outcome under `vce(jackknife)`, which Stata 19.5 refuses for a bare `o.` in front of a group
+/// too: `o.(y)` counts as `o.y` here, and as `y` in a list of covariates.
+fn parse_jackknife_outcome(piece: &str) -> Result<ParsedTermList, SessionError> {
+    let mut parsed = parse_factor_varlist(piece)?;
+    let first = parsed.terms.first_mut().map(|term| &mut term.atoms[..]);
+    if let Some([crate::estimation::factor::FactorAtom::Continuous { omitted, .. }]) = first
+        && let Cow::Owned(_) = strip_bare_o_on_var_group(piece)
+    {
+        *omitted = true;
+    }
+    Ok(parsed)
+}
+
 /// Black-box Stata 19.5 (`fvexpand`): when the *entire* dotted prefix before `.(...)` consists
 /// strictly of continuous/TS operators (`o`, `c`, `L`/`F`/`D`/`S` with optional order digits or
 /// `(numlist)`), bare `o.` on the group prefix and on inner continuous/TS members is stripped
@@ -2251,6 +2264,10 @@ fn strip_bare_o_on_var_group(piece: &str) -> Cow<'_, str> {
             return Cow::Borrowed(piece);
         };
         let inner = &piece[oi + 1..piece.len() - 1];
+        // Products keep it: `o.(c.x#c.z)` is `co.x#co.z`. The parser knows the rest.
+        if inner.contains('#') {
+            return Cow::Borrowed(piece);
+        }
         let mut inner_changed = false;
         let new_inner = match crate::estimation::factor::split_varlist_tokens(inner) {
             Ok(members) => {
@@ -2747,12 +2764,11 @@ pub(crate) fn parse_and_validate_varlist_ltr(
             if is_jackknife && dep_term.is_none() && is_dotted_multi_var_group(&piece) {
                 return Err(SessionError::runtime(132, "too many '(' or '['"));
             }
-            let eff_piece = if is_jackknife && dep_term.is_none() {
-                Cow::Borrowed(piece.as_str())
+            let parsed = if is_jackknife && dep_term.is_none() {
+                parse_jackknife_outcome(&piece)?
             } else {
-                strip_bare_o_on_var_group(&piece)
+                parse_factor_varlist(&strip_bare_o_on_var_group(&piece))?
             };
-            let parsed = parse_factor_varlist(&eff_piece)?;
             let refs = parsed.referenced_variables();
             materialize_ts_columns(session, &refs)?;
             let is_dep_piece = dep_term.is_none();
@@ -2824,12 +2840,11 @@ pub(crate) fn parse_and_validate_varlist_ltr_no_ts(
             if is_jackknife && dep_term.is_none() && is_dotted_multi_var_group(&piece) {
                 return Err(SessionError::runtime(132, "too many '(' or '['"));
             }
-            let eff_piece = if is_jackknife && dep_term.is_none() {
-                Cow::Borrowed(piece.as_str())
+            let parsed = if is_jackknife && dep_term.is_none() {
+                parse_jackknife_outcome(&piece)?
             } else {
-                strip_bare_o_on_var_group(&piece)
+                parse_factor_varlist(&strip_bare_o_on_var_group(&piece))?
             };
-            let parsed = parse_factor_varlist(&eff_piece)?;
             let refs = parsed.referenced_variables();
             if refs.iter().any(|v| is_ts_column_name(v)) {
                 return Ok(None);
