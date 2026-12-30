@@ -2,6 +2,7 @@
 
 mod aie314_graphs;
 mod fuzz_s5_smooth_gfx_parity;
+mod graph_options;
 mod graphics_spec;
 mod graphics_w2_parity;
 mod marker_weights;

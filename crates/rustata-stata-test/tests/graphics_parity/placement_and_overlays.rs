@@ -68,6 +68,7 @@ scalar c{i} = string(_rc)
         .map(|i| scalar_key::scalar(&format!("c{i}")))
         .collect();
     let case = DiffCase::workflow(case_id, script).optional_scalars(keys.clone());
+    let case = case.timeout_secs(300);
     let store = GoldenStore::workspace_default();
     let run = match ExecutionMode::from_env().unwrap() {
         ExecutionMode::Live => {

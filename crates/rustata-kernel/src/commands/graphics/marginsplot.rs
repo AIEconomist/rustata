@@ -423,7 +423,7 @@ pub fn exec_marginsplot(session: &mut StataSession, rest: &str) -> Result<(), Se
     let mut plotdim: Option<String> = None;
     let mut bydim: Option<String> = None;
     let mut level: Option<f64> = None;
-    for opt in parse_options(opts_raw)? {
+    for opt in graph_options(opts_raw)? {
         let n = opt.name.as_str();
         let arg = opt.arg.as_deref();
         if n == "recast" {
@@ -723,8 +723,7 @@ pub fn exec_marginsplot(session: &mut StataSession, rest: &str) -> Result<(), Se
                 if_expr: None,
                 in_range: None,
                 weight: None,
-                msize: String::new(),
-                mlabel: String::new(),
+                markers: Default::default(),
                 is_ts: false,
                 qualifier: String::new(),
                 sort_by: None,
@@ -733,14 +732,15 @@ pub fn exec_marginsplot(session: &mut StataSession, rest: &str) -> Result<(), Se
                 fit: FitOptions::default(),
                 function: None,
                 scatteri_points: Vec::new(),
+                scatteri_labels: Vec::new(),
                 view: None,
                 smooth: SmoothOptions::default(),
                 yaxis: vec![1],
+                has_other_x: false,
                 // marginsplot draws its own sideways layers.
                 horizontal: false,
                 vertical: false,
                 nodropbase: false,
-                cmissing: None,
                 fill_color: None,
                 line_color: None,
                 line_width: None,

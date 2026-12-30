@@ -53,7 +53,8 @@ use statrs::distribution::{ContinuousCDF, Normal, StudentsT};
 
 use crate::commands::{
     InRange, ParsedOption, eval_row_mask, extract_if_in, parse_options, resolve_varlist,
-    split_command_clauses, split_options, split_quoted_tokens, unquote_stata_string,
+    split_command_clauses, split_options, split_options_relocated, split_quoted_tokens,
+    unquote_stata_string,
 };
 use crate::dataset::{
     ColumnData, PackedDouble, RowGroups, StataDataset, StataNum, StataValue, StataVariable, ts_ops,
@@ -250,7 +251,7 @@ fn draw_twoway(session: &mut StataSession, rest: &str, sorts: bool) -> Result<()
     let (plots, columns) = read_twoway(session, rest)?;
     with_lag_columns(session, &columns, |session| {
         let mut gopts = GraphOptions::default();
-        let plots = parse_twoway_plots(session, plots, &command, &mut gopts)?;
+        let plots = parse_twoway_plots(session, plots, &mut gopts)?;
         let by = gopts.by.clone().map(|by| (by, sorts));
         let (views, weights) = twoway_views(session, &plots, by, !columns.is_empty())?;
         let mut draw = |session: &mut StataSession| {
@@ -436,8 +437,9 @@ pub fn exec_serrbar(session: &mut StataSession, rest: &str) -> Result<(), Sessio
     let (vars_raw, if_expr, in_range) = extract_if_in(main_raw)?;
     let mut scale = 1.0f64;
     let mut gopts = GraphOptions::default();
-    for opt in parse_options(opts_raw)? {
+    for opt in graph_options(opts_raw)? {
         let l = opt.name.to_ascii_lowercase();
+        refuse_by(&opt)?;
         if opt_is(&l, "scale", 2) {
             scale = opt
                 .arg
@@ -446,21 +448,10 @@ pub fn exec_serrbar(session: &mut StataSession, rest: &str) -> Result<(), Sessio
                 .filter(|v| v.is_finite())
                 .ok_or_else(|| SessionError::runtime(198, "scale() requires a number"))?;
         } else if gopts.take(&opt, true)? {
-        } else if [
-            ("mvopts", 3),
-            ("mcolor", 2),
-            ("msymbol", 2),
-            ("symbol", 2),
-            ("msize", 3),
-            ("lcolor", 2),
-            ("lwidth", 2),
-            ("lpattern", 2),
-            ("addplot", 7),
-            ("reset", 5),
-        ]
-        .iter()
-        .any(|(full, min)| opt_is(&l, full, *min))
-        {
+        } else if is_in(
+            "mvo.pts mc.olor ms.ymbol sy.mbol msi.ze lc.olor lw.idth lp.attern addplot reset",
+            &l,
+        ) {
             gopts.ignored.push(opt.name.clone());
         } else {
             return Err(SessionError::option_not_allowed(&opt.name));
@@ -546,8 +537,9 @@ pub fn exec_screeplot(session: &mut StataSession, rest: &str) -> Result<(), Sess
     let (main_raw, opts_raw) = split_options(rest);
     let mut neigen: Option<usize> = None;
     let mut gopts = GraphOptions::default();
-    for opt in parse_options(opts_raw)? {
+    for opt in graph_options(opts_raw)? {
         let l = opt.name.to_ascii_lowercase();
+        refuse_by(&opt)?;
         if opt_is(&l, "neigen", 3) {
             neigen = Some(
                 opt.arg
@@ -629,65 +621,73 @@ pub fn exec_xtline(session: &mut StataSession, rest: &str) -> Result<(), Session
 
 fn draw_xtline(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     let (main_raw, opts_raw) = split_options(rest);
-    let mut overlay = false;
-    let mut panel_opt: Option<String> = None;
-    let mut time_opt: Option<String> = None;
-    let mut passthrough: Vec<String> = Vec::new();
-    for opt in parse_options(opts_raw)? {
-        let lower = opt.name.to_ascii_lowercase();
-        if lower == "overlay" && opt.arg.is_none() {
-            overlay = true;
-        } else if lower == "i" {
-            panel_opt = opt.arg.map(|s| s.trim().to_string());
-        } else if lower == "t" {
-            time_opt = opt.arg.map(|s| s.trim().to_string());
-        } else if matches!(lower.as_str(), "if" | "in") {
-            return Err(SessionError::syntax(format!(
-                "option {} not allowed on xtline",
-                opt.name
-            )));
-        } else {
-            match opt.arg {
-                Some(a) => passthrough.push(format!("{}({a})", opt.name)),
-                None => passthrough.push(opt.name),
+    if split_weight(main_raw)?.1.is_some() {
+        return Err(SessionError::runtime(101, "weights not allowed"));
+    }
+    let (mut overlay, mut panel_opt, mut time_opt) = (false, None, None);
+    // Black-box Stata 19.5: the options of the graph, of `by()`, of the lines, and of the line of
+    // each panel under `overlay`, which knows no other than `recast()` for all of them.
+    let (mut passthrough, mut by, mut added) = (Vec::new(), String::new(), GraphOptions::default());
+    let (mut lines, mut not_overlaid) = (String::new(), None);
+    let mut lines_of: BTreeMap<usize, String> = BTreeMap::new();
+    for opt in graph_options(opts_raw)? {
+        let n = opt.name.as_str();
+        refuse_by(&opt)?;
+        let text = (opt.arg.as_ref()).map_or(n.to_string(), |arg| format!("{n}({arg})"));
+        let plot = n.strip_prefix("plot").and_then(|rest| {
+            let word = rest.trim_start_matches(|c: char| c.is_ascii_digit());
+            let k = rest[..rest.len() - word.len()].parse::<usize>().ok()?;
+            "opts".starts_with(word).then_some(k)
+        });
+        match (&opt.arg, plot) {
+            (None, _) if is_switch(n, "ov.erlay") => overlay |= !n.starts_with("no"),
+            (Some(arg), _) if n == "i" => panel_opt = Some(arg.trim().to_string()),
+            (Some(arg), _) if n == "t" => time_opt = Some(arg.trim().to_string()),
+            _ if added.take_addplot(&opt)? => {}
+            (Some(arg), _) if opt_is(n, "byopts", 4) => by = format!("{by} {arg}"),
+            (Some(arg), Some(k)) => *lines_of.entry(k).or_default() += &format!(" {arg}"),
+            _ if GraphOptions::default().take(&opt, true)? => passthrough.push(text),
+            _ => {
+                if n != "recast" {
+                    not_overlaid = Some(n.to_string());
+                }
+                lines.push_str(&format!(" {text}"));
             }
         }
     }
-    let panel_var = panel_opt
-        .or_else(|| {
-            session
-                .dataset()
-                .characteristics()
-                .get(&(
-                    "_dta".to_string(),
-                    crate::dataset::CHAR_TS_PANEL.to_string(),
-                ))
-                .cloned()
-        })
-        .ok_or_else(|| SessionError::runtime(459, "panel variable not set; use xtset"))?;
-    let time_var = time_opt
-        .or_else(|| {
-            session
-                .dataset()
-                .characteristics()
-                .get(&("_dta".to_string(), "_TStvar".to_string()))
-                .cloned()
-        })
-        .ok_or_else(|| SessionError::runtime(459, "time variable not set; use xtset"))?;
-    if session.dataset().variable(&panel_var).is_none() {
-        return Err(SessionError::runtime(
-            111,
-            format!("variable {panel_var} not found"),
-        ));
-    }
-    if session.dataset().variable(&time_var).is_none() {
-        return Err(SessionError::runtime(
-            111,
-            format!("variable {time_var} not found"),
-        ));
-    }
     let (varlist_raw, if_expr, in_range) = extract_if_in(main_raw)?;
     let vars = resolve_varlist(session.dataset(), varlist_raw.trim(), false)?;
+    let known = |name: &String| {
+        let error = || SessionError::runtime(111, format!("variable {name} not found"));
+        (session.dataset().variable(name).map(drop)).ok_or_else(error)
+    };
+    panel_opt.iter().chain(&time_opt).try_for_each(known)?;
+    if overlay && !by.trim().is_empty() {
+        not_overlaid = Some("byopts".to_string());
+    }
+    let plot_of = |k: &usize| format!("plot{k}opts");
+    let wrong = if overlay {
+        not_overlaid
+    } else {
+        lines_of.keys().next().map(plot_of)
+    };
+    if let Some(name) = wrong {
+        return Err(SessionError::option_not_allowed(&name));
+    }
+    if panel_opt.is_some() != time_opt.is_some() {
+        return Err(SessionError::syntax("i() and t() must be given together"));
+    }
+    let declared = |name: &str| {
+        let key = ("_dta".to_string(), name.to_string());
+        session.dataset().characteristics().get(&key).cloned()
+    };
+    let panel_var = panel_opt
+        .or_else(|| declared(crate::dataset::CHAR_TS_PANEL))
+        .ok_or_else(|| SessionError::runtime(459, "panel variable not set; use xtset"))?;
+    let time_var = time_opt
+        .or_else(|| declared("_TStvar"))
+        .ok_or_else(|| SessionError::runtime(459, "time variable not set; use xtset"))?;
+    [&panel_var, &time_var].into_iter().try_for_each(known)?;
     if vars.is_empty() {
         return Err(too_few_variables());
     }
@@ -706,22 +706,18 @@ fn draw_xtline(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
     } else {
         String::new()
     };
-    let mut qual = String::new();
-    if let Some(if_e) = &if_expr {
-        qual.push_str(&format!(" if ({if_e})"));
-    }
-    qual.push_str(&in_clause);
+    let also = (if_expr.as_ref()).map_or(String::new(), |e| format!("({e}) & "));
     let mask = crate::commands::eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
     let panels = group_rows(session, std::slice::from_ref(&panel_var), &mask, false)?;
     if panels.is_empty() {
         return Err(SessionError::runtime(2000, "no observations"));
     }
-    let mut tw_spec = if overlay {
+    let plots = if overlay {
         // Black-box Stata 19.5: the keys of the legend name the panels, by their value labels if
         // the variable has any.
         let has_labels = (session.dataset().variable(&panel_var))
             .is_some_and(|variable| variable.value_label_name.is_some());
-        let (mut lines, mut keys) = (String::new(), String::new());
+        let (mut plots, mut keys) = (Vec::new(), String::new());
         for (i, (key, _)) in panels.iter().enumerate() {
             let (value, text) = match &key[0] {
                 KeyAtom::Num(v) => {
@@ -737,24 +733,33 @@ fn draw_xtline(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
                 None if has_labels => text,
                 None => format!("{panel_var} = {text}"),
             };
-            let also = (if_expr.as_ref()).map_or(String::new(), |e| format!("({e}) & "));
             let sample = format!("if {also}{panel_var} == {value}{in_clause}");
-            lines.push_str(&format!("(line {} {time_var} {sample}, sort) ", vars[0]));
+            let own = lines_of.get(&(i + 1)).map_or("", String::as_str);
+            let plot = format!("line {} {time_var} {sample}, sort{lines} {own}", vars[0]);
+            plots.push(plot);
             keys.push_str(&format!(" label({} `\"{text}\"')", i + 1));
         }
+        if let Some(k) = lines_of.keys().find(|&&k| k == 0 || k > panels.len()) {
+            return Err(SessionError::option_not_allowed(&plot_of(k)));
+        }
         passthrough.insert(0, format!("legend({keys})"));
-        lines
+        plots
     } else {
+        passthrough.push(format!("by({panel_var}, {by})"));
+        let sample = format!("if {also}!missing({panel_var}){in_clause}");
         let ys = vars.join(" ");
-        format!("(line {ys} {time_var}{qual}, sort)")
+        vec![format!("line {ys} {time_var} {sample}, sort{lines}")]
     };
-    if !overlay {
-        passthrough.push(format!("by({panel_var})"));
+    if let ([y], true) = (&vars[..], added.has_added()) {
+        passthrough.insert(0, format!("ytitle(`\"{}\"')", var_label(session, y)));
     }
-    if !passthrough.is_empty() {
-        tw_spec.push_str(", ");
-        tw_spec.push_str(&passthrough.join(" "));
-    }
+    // The options of the graph come after those of the lines and before those of `addplot()`.
+    let added = added.add_plots.map(Option::unwrap_or_default).join(" || ");
+    let tw_spec = format!(
+        "({} {}) || {added}",
+        plots.join(") ("),
+        passthrough.join(" ")
+    );
     draw_twoway(session, &tw_spec, false)
 }
 
@@ -875,8 +880,10 @@ struct GraphTarget {
 /// kernel's SVG.
 const KERNEL_DRAWN: &str = "kernel_drawn";
 /// Metadata key of the sizes of markers with weights: `{layer: [size of each marker]}`, where `1`
-/// is a normal marker and `null` one that is not drawn.
+/// is a normal marker and `null` one that is not drawn. An empty list hides all of them.
 const MARKER_SIZES: &str = "marker_sizes";
+/// Metadata key of the labels at markers: `{layer: [[text, hour of the clock] of each marker]}`.
+const MARKER_LABELS: &str = "marker_labels";
 /// Metadata key holding the layers of a [`KERNEL_DRAWN`] graph.
 const KERNEL_LAYERS: &str = "kernel_layers";
 /// Metadata key of the ticks of each `by()` panel with categories of its own: `[axis, ticks]`.
@@ -2104,18 +2111,12 @@ fn exec_graph_matrix(session: &mut StataSession, rest: &str) -> Result<(), Sessi
     }
     let mut gopts = GraphOptions::default();
     let mut half = false;
-    let (mut msize, mut mlabel) = (String::new(), String::new());
-    for opt in parse_options(opts_raw)? {
-        let l = opt.name.to_ascii_lowercase();
+    let mut markers = MarkerOptions::default();
+    for opt in graph_options(opts_raw)? {
+        let l = opt.name.as_str();
         if l == "half" && opt.arg.is_none() {
             half = true;
-        } else if gopts.take(&opt, true)? {
-        } else if opt_is(&l, "msize", 3) {
-            msize = opt.arg.filter(|list| !is_blank(list)).unwrap_or(msize);
-        } else if opt_is(&l, "mlabel", 3) {
-            if let Some(list) = opt.arg.filter(|list| !is_blank(list)) {
-                mlabel = marker_labels(session, &list)?;
-            }
+        } else if markers.take(session, &opt, true)? || gopts.take(&opt, true)? {
         } else if [
             ("diagonal", 4),
             ("dlabel", 4),
@@ -2123,14 +2124,10 @@ fn exec_graph_matrix(session: &mut StataSession, rest: &str) -> Result<(), Sessi
             ("iscale", 3),
             ("jitter", 3),
             ("jitterseed", 7),
-            ("msymbol", 2),
-            ("symbol", 1),
-            ("mcolor", 2),
             ("mfcolor", 3),
             ("mlcolor", 3),
             ("mlwidth", 3),
             ("mlalign", 4),
-            ("mlabposition", 5),
             ("mlabsize", 5),
             ("mlabcolor", 5),
             ("mlabgap", 5),
@@ -2141,12 +2138,20 @@ fn exec_graph_matrix(session: &mut StataSession, rest: &str) -> Result<(), Sessi
             ("graphregion", 6),
         ]
         .iter()
-        .any(|(full, min)| opt_is(&l, full, *min))
+        .any(|(full, min)| opt_is(l, full, *min))
         {
             gopts.ignored.push(opt.name.clone());
         } else {
             return Err(SessionError::option_not_allowed(&opt.name));
         }
+    }
+    if !is_blank(&markers.connect) {
+        return Err(SessionError::option_not_allowed("connect"));
+    }
+    if let Some(by) = &gopts.by {
+        by.check()?;
+        resolve_varlist(session.dataset(), &by.vars.join(" "), false)?;
+        return Err(not_yet("graph matrix", "by()"));
     }
     let mut mask = eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
     let cols: Vec<Vec<Option<f64>>> = vars
@@ -2170,33 +2175,35 @@ fn exec_graph_matrix(session: &mut StataSession, rest: &str) -> Result<(), Sessi
         for (on, weight) in mask.iter_mut().zip(&weights) {
             *on &= weight.is_some_and(|w| w > 0.0);
         }
-        if mlabel.is_empty() {
+        if markers.label.is_empty() {
             let sample: Vec<usize> = (0..mask.len()).filter(|&row| mask[row]).collect();
             let rows: Vec<usize> = (0..mask.len()).collect();
-            let scale = marker_scale(&msize, 0, MEDIUM_MARKER);
+            let scale = marker_scale(&markers.size, 0, MEDIUM_MARKER);
             sizes = marker_sizes(&weights, &sample, &rows, scale)?;
         }
     }
-    let mut sized = serde_json::Map::new();
     for row_i in 0..vars.len() {
         for col_j in 0..vars.len() {
             if row_i == col_j || (half && row_i < col_j) {
                 continue;
             }
             let mut pts = Vec::new();
-            let mut drawn: Vec<Option<f64>> = Vec::new();
+            let mut drawn = Vec::new();
             for r in 0..mask.len() {
                 if !mask[r] {
                     continue;
                 }
                 if let (Some(x), Some(y)) = (cols[col_j][r], cols[row_i][r]) {
                     pts.push((x, y));
-                    drawn.extend(sizes.get(r));
+                    drawn.push(r);
                 }
             }
+            let layer = spec.layers.len();
             if !sizes.is_empty() {
-                sized.insert(spec.layers.len().to_string(), json!(drawn));
+                let sizes: Vec<_> = drawn.iter().map(|&r| sizes[r]).collect();
+                set_of_layer(&mut spec, MARKER_SIZES, layer, json!(sizes));
             }
+            markers.mark(session, &mut spec, layer, drawn.into_iter())?;
             let panel_id = format!("m-{}-{}", row_i + 1, col_j + 1);
             let panel_title = format!("{} vs {}", vars[row_i], vars[col_j]);
             spec.panels.push(PlotPanel {
@@ -2216,10 +2223,8 @@ fn exec_graph_matrix(session: &mut StataSession, rest: &str) -> Result<(), Sessi
     apply_graph_options(&mut spec, &gopts, None, None);
     spec.metadata.insert("matrix_vars".into(), json!(vars));
     spec.metadata.insert("matrix_half".into(), json!(half));
-    if !sized.is_empty() {
-        spec.metadata.insert(MARKER_SIZES.into(), sized.into());
-        spec.metadata.insert(KERNEL_DRAWN.into(), json!(true));
-    }
+    // Black-box Stata 19.5: there is no legend.
+    spec.legend.show = false;
     record_plot(session, spec, gopts.target())
 }
 
@@ -3122,7 +3127,8 @@ struct GraphOptions {
     xsize: Option<f64>,
     ysize: Option<f64>,
     /// `addplot()` of a command that draws its own graph, and whether `below` was specified.
-    add_plots: Option<String>,
+    /// The arguments of `plot()` and `addplot()`.
+    add_plots: [Option<String>; 2],
     added: Option<PlotSpec>,
     below: bool,
     nodraw: bool,
@@ -3148,63 +3154,35 @@ struct LegendOptions {
 #[derive(Debug, Default, Clone)]
 struct ByOptions {
     vars: Vec<String>,
+    has_options: bool,
     total: bool,
     missing: bool,
 }
 
+/// Refuse `by()` with an argument for a graph without panels.
+fn refuse_by(opt: &ParsedOption) -> Result<(), SessionError> {
+    if opt.name == "by" && opt.is_given() {
+        return Err(SessionError::runtime(191, "option by() not allowed"));
+    }
+    Ok(())
+}
+
+impl ByOptions {
+    /// Black-box Stata 19.5: `by(, options)` needs the variables of another `by()`.
+    fn check(&self) -> Result<(), SessionError> {
+        let rc = if self.has_options { 100 } else { 198 };
+        let has_vars = (!self.vars.is_empty()).then_some(());
+        has_vars.ok_or_else(|| SessionError::runtime(rc, "by(): varlist required"))
+    }
+}
+
 /// Graph options that only change styling, accepted and ignored.
-const COSMETIC_GRAPH_OPTIONS: &[(&str, usize)] = &[
-    ("scheme", 3),
-    ("bgcolor", 3),
-    ("graphregion", 6),
-    ("plotregion", 5),
-    ("xlabels", 2),
-    ("ylabels", 2),
-    ("xscale", 3),
-    ("yscale", 3),
-    ("xticks", 4),
-    ("yticks", 4),
-    ("xmlabels", 3),
-    ("ymlabels", 3),
-    ("xmticks", 3),
-    ("ymticks", 3),
-    ("xlines", 6),
-    ("ylines", 6),
-    ("tlabels", 2),
-    ("tscale", 3),
-    ("tticks", 4),
-    ("tmticks", 3),
-    ("tmlabels", 3),
-    ("tlines", 3),
-    ("tin", 3),
-    ("caption", 4),
-    ("aspectratio", 6),
-    ("xsize", 4),
-    ("ysize", 4),
-    ("fxsize", 5),
-    ("fysize", 5),
-    ("nodraw", 6),
-    ("scale", 5),
-    ("text", 4),
-    ("ttext", 5),
-    ("ttitle", 2),
-    ("t1title", 2),
-    ("t2title", 2),
-    ("b1title", 1),
-    ("b2title", 2),
-    ("l1title", 1),
-    ("l2title", 2),
-    ("r1title", 1),
-    ("r2title", 2),
-    ("xcommon", 7),
-    ("ycommon", 7),
-    ("zscale", 3),
-    ("zticks", 4),
-    ("zmticks", 3),
-    ("zmlabels", 3),
-    ("clegend", 4),
-    ("plegend", 4),
-];
+const COSMETIC_GRAPH_OPTIONS: &str = "\
+    sch.eme bgc.olor graphr.egion plotr.egion xl.abels yl.abels xsc.ale ysc.ale xtic.ks ytic.ks \
+    xml.abels yml.abels xmt.icks ymt.icks xlines ylines tl.abels tsc.ale ttic.ks tmt.icks \
+    tml.abels tli.nes tin capt.ion aspect.ratio xsiz.e ysiz.e fxsiz.e fysiz.e play pcyc.le scale \
+    text ttext tt.itle t1.title t2.title b.1title b2.title l.1title l2.title r.1title r2.title \
+    zsc.ale ztic.ks zmt.icks zml.abels cleg.end pleg.end";
 
 /// `name(gname[, replace])` / `saving(filename[, replace])`: the word and its `replace` flag.
 fn parse_target_arg(what: &str, arg: Option<&str>) -> Result<(String, bool), SessionError> {
@@ -3241,6 +3219,15 @@ fn axis_of(arg: Option<&str>) -> Result<u8, SessionError> {
     Ok(axis.map_or(1, |o| o.arg.unwrap_or_default().trim().parse().unwrap_or(1)))
 }
 
+/// The options of a graph command. Black-box Stata 19.5: their names are lower case, else `r(198)`.
+fn graph_options(text: &str) -> Result<Vec<ParsedOption>, SessionError> {
+    let options = parse_options(text)?;
+    match options.iter().find(|opt| opt.raw_name != opt.name) {
+        Some(opt) => Err(SessionError::option_not_allowed(&opt.raw_name)),
+        None => Ok(options),
+    }
+}
+
 impl GraphOptions {
     fn target(&self) -> GraphTarget {
         GraphTarget {
@@ -3254,9 +3241,14 @@ impl GraphOptions {
     fn take(&mut self, opt: &ParsedOption, allow_by: bool) -> Result<bool, SessionError> {
         let n = opt.name.as_str();
         let arg = opt.arg.as_deref();
-        if opt_is(n, "title", 1) && arg.is_some() {
+        if arg.is_none() {
+            // Black-box Stata 19.5: only these need no parentheses, and `no` may precede them.
+            self.nodraw |= n == "nodraw";
+            return Ok(is_switch(n, "draw xoverhang.s yoverhang.s xcommon ycommon"));
+        }
+        if opt_is(n, "title", 1) {
             self.title = title_lines(arg)?.or(self.title.take());
-        } else if (opt_is(n, "subtitle", 3) || n == "s") && arg.is_some() {
+        } else if opt_is(n, "subtitle", 3) || n == "s" {
             self.subtitle = title_lines(arg)?.or(self.subtitle.take());
         } else if n == "note" || opt_is(n, "caption", 3) {
             self.note = title_lines(arg)?.or(self.note.take());
@@ -3267,11 +3259,11 @@ impl GraphOptions {
                 1 => self.y_title = title_lines(arg)?.or(self.y_title.take()),
                 axis => (self.right_titles).extend(title_lines(arg)?.map(|lines| (axis, lines))),
             }
-        } else if opt_is(n, "zlabels", 3) {
+        } else if opt_is(n, "zlabels", 2) {
             self.z_labels.extend(arg.map(str::to_string));
         } else if opt_is(n, "ztitle", 2) {
             self.z_title = title_lines(arg)?.or(self.z_title.take());
-        } else if opt_is(n, "saving", 6) {
+        } else if opt_is(n, "saving", 3) {
             if self.saving.is_some() {
                 return Err(SessionError::runtime(
                     198,
@@ -3312,22 +3304,9 @@ impl GraphOptions {
             {
                 self.ysize = Some(v);
             }
-        } else if n == "nodraw" && arg.is_none() {
-            self.nodraw = true;
         } else if allow_by && n == "by" {
             self.merge_by(arg.unwrap_or(""))?;
-        } else if COSMETIC_GRAPH_OPTIONS
-            .iter()
-            .any(|(full, min)| opt_is(n, full, *min))
-            && (n.len() > 1 || arg.is_some())
-            && !(arg.is_none()
-                && [
-                    "ttitle", "ttext", "t1title", "t2title", "b1title", "b2title", "l1title",
-                    "l2title", "r1title", "r2title",
-                ]
-                .iter()
-                .any(|full| opt_is(n, full, 2)))
-        {
+        } else if is_in(COSMETIC_GRAPH_OPTIONS, n) {
             self.ignored.push(opt.name.clone());
         } else {
             return Ok(false);
@@ -3335,16 +3314,38 @@ impl GraphOptions {
         Ok(true)
     }
 
-    /// Take `addplot()`; twice, or shorter, it is r(198).
+    /// Take `addplot()`, or `plot()` for plots before those; twice, or shorter, it is r(198).
     fn take_addplot(&mut self, opt: &ParsedOption) -> Result<bool, SessionError> {
-        if !opt_is(&opt.name, "addplot", 4) {
+        let slot = usize::from(opt.name != "plot");
+        if slot == 1 && !opt_is(&opt.name, "addplot", 4) {
             return Ok(false);
         }
-        if opt.name != "addplot" || self.add_plots.is_some() || opt.arg.is_none() {
+        let is_short = slot == 1 && opt.name != "addplot";
+        if is_short || self.add_plots[slot].is_some() || opt.arg.is_none() {
             return Err(SessionError::option_not_allowed(&opt.name));
         }
-        self.add_plots = Some(opt.arg.clone().unwrap_or_default());
+        self.add_plots[slot] = opt.arg.clone();
         Ok(true)
+    }
+
+    /// Black-box Stata 19.5: `by()` alone is no `by()`.
+    fn settle_by(&mut self) -> Result<(), SessionError> {
+        self.by = (self.by.take()).filter(|by| by.has_options || !by.vars.is_empty());
+        self.by.as_ref().map_or(Ok(()), ByOptions::check)
+    }
+
+    fn has_added(&self) -> bool {
+        self.add_plots.iter().any(Option::is_some)
+    }
+
+    /// Take the options in `text`, which are all for the graph.
+    fn take_all(&mut self, text: &str) -> Result<(), SessionError> {
+        for opt in graph_options(text)? {
+            if !self.take_below(&opt)? && !self.take(&opt, true)? {
+                return Err(SessionError::option_not_allowed(&opt.name));
+            }
+        }
+        Ok(())
     }
 
     /// Take `below`; twice, with an argument, or abbreviated/uppercased (`bel`/`belo`/`BELOW`),
@@ -3366,11 +3367,12 @@ impl GraphOptions {
     /// that changes the data or `r()` calls this first: a wrong plot leaves both as they were.
     /// Black-box Stata 19.5: the options in `addplot()` apply on top of those of the command.
     fn draw_added(&mut self, session: &StataSession, slot: usize) -> Result<(), SessionError> {
-        let plots = self.add_plots.take().unwrap_or_default();
-        if !plots.is_empty() {
+        let plots = std::mem::take(&mut self.add_plots).map(Option::unwrap_or_default);
+        let plots = plots.join(" || ");
+        if plots.trim() != "||" {
             // Without the columns of lags, a lag in `addplot()` is r(111).
             let (plots, _) = read_twoway(session, &plots)?;
-            let plots = parse_twoway_plots(session, plots, "", self)?;
+            let plots = parse_twoway_plots(session, plots, self)?;
             let rows = RowGroups::from_single((0..session.dataset().n_obs()).collect());
             let view = TwowayView::new(session, &plots, &rows, None, None)?.0;
             self.added = Some(build_twoway_plots(session, &[view], "", self, slot)?);
@@ -3382,26 +3384,38 @@ impl GraphOptions {
     }
 
     fn merge_by(&mut self, arg: &str) -> Result<(), SessionError> {
-        let (vars, sub) = split_options(arg);
+        refuse_post_option_qualifiers(arg, 101)?;
+        let (vars, sub) = split_options_relocated(arg)?;
         let vars: Vec<String> = vars.split_whitespace().map(str::to_string).collect();
         let mut by = self.by.take().unwrap_or_default();
         if !vars.is_empty() {
             by.vars = vars;
         }
-        for opt in parse_options(sub)? {
+        by.has_options |= !sub.trim().is_empty();
+        // Black-box Stata 19.5: these are all sub-options that there are.
+        for opt in graph_options(&sub)? {
             let n = opt.name.as_str();
-            if n == "total" {
-                by.total = true;
-            } else if opt_is(n, "missing", 4) {
-                by.missing = true;
-            } else if opt_is(n, "legend", 3) {
-                parse_legend(opt.arg.as_deref().unwrap_or(""), &mut self.legend, true)?;
-            } else if opt_is(n, "below", 3) {
-                return Err(SessionError::option_not_allowed(&opt.raw_name));
-            } else if self.take(&opt, false)? {
-                // `by(g, title(...) legend(off))` sets the graph's own options.
-            } else {
-                self.ignored.push(format!("by({n})"));
+            let is_style = match &opt.arg {
+                None if is_switch(n, "tot.al") => {
+                    by.total = !n.starts_with("no");
+                    continue;
+                }
+                None if is_switch(n, "miss.ing") => {
+                    by.missing = !n.starts_with("no");
+                    continue;
+                }
+                None => is_switch(n, BY_FLAGS),
+                Some(arg) if opt_is(n, "legend", 3) => {
+                    parse_legend(arg, &mut self.legend, true).map(|()| true)?
+                }
+                // `by(g, title(...))` sets the graph's own title.
+                Some(_) => {
+                    is_in("t.itle sub.title note cap.tion", n) && self.take(&opt, false)?
+                        || is_in(BY_STYLES, n)
+                }
+            };
+            if !is_style {
+                return Err(SessionError::option_not_allowed(n));
             }
         }
         self.by = Some(by);
@@ -3589,7 +3603,7 @@ fn finish_layers(
             spec.layers.reverse();
         }
         // These are kept by the draw-order index of the layer.
-        for key in ["subpath_starts", "area_opts", MARKER_SIZES] {
+        for key in ["subpath_starts", "area_opts", MARKER_SIZES, MARKER_LABELS] {
             let mut merged = serde_json::Map::new();
             if let Some(serde_json::Value::Object(map)) = spec.metadata.remove(key) {
                 for (k, v) in map {
@@ -3773,43 +3787,47 @@ fn key_column(session: &StataSession, name: &str) -> Result<Vec<KeyAtom>, Sessio
     Ok((0..data.len()).map(|row| key_atom(data.get(row))).collect())
 }
 
+/// The value labels of `var`.
+fn value_label_map<'a>(session: &'a StataSession, var: &str) -> Option<&'a BTreeMap<i32, String>> {
+    let name = session.dataset().variable(var)?.value_label_name.as_ref()?;
+    session.dataset().value_labels().get(name)
+}
+
 /// `(raw value text, value label)` of one grouping value of `var`.
 fn atom_text(session: &StataSession, var: &str, atom: &KeyAtom) -> (String, Option<String>) {
     match atom {
         KeyAtom::Str(s) => (s.clone(), None),
-        KeyAtom::Num(StataNum::Missing(_)) => (".".to_string(), None),
-        KeyAtom::Num(StataNum::Finite(v)) => {
+        KeyAtom::Num(value) => {
             let variable = session.dataset().variable(var);
             let raw = variable
-                .and_then(|x| {
-                    crate::runtime::expr_ext::format_display(
-                        StataNum::Finite(*v),
-                        &x.display_format,
-                    )
-                })
+                .and_then(|x| crate::runtime::expr_ext::format_display(*value, &x.display_format))
                 .map(|s| s.trim().to_string())
                 .filter(|s| !s.is_empty())
-                .unwrap_or_else(|| fmt_plain(*v));
-            let label = variable
-                .and_then(|x| x.value_label_name.as_ref())
-                .and_then(|lname| session.dataset().value_labels().get(lname))
-                .and_then(|map| {
-                    (v.fract() == 0.0 && v.abs() < 2_147_483_648.0)
-                        .then(|| map.get(&(*v as i32)))
-                        .flatten()
-                })
+                .unwrap_or_else(|| fmt_plain(value.finite().unwrap_or(f64::NAN)));
+            let code = match value {
+                StataNum::Missing(tag) => Some(crate::LONG_MISSING_BASE + *tag as i32),
+                StataNum::Finite(v) => {
+                    (v.fract() == 0.0 && v.abs() < 2_147_483_648.0).then_some(*v as i32)
+                }
+            };
+            // Black-box Stata 19.5: an empty label is none.
+            let label = (value_label_map(session, var).zip(code))
+                .and_then(|(map, code)| map.get(&code))
+                .filter(|label| !label.is_empty())
                 .cloned();
             (raw, label)
         }
     }
 }
 
-/// Facet / group label: the value label, else `var = value`.
+/// Facet / group label: the value label or the text, else `var = value`.
 fn group_label(session: &StataSession, vars: &[String], key: &[KeyAtom]) -> (String, Vec<String>) {
     let mut parts = Vec::new();
     let mut raws = Vec::new();
     for (var, atom) in vars.iter().zip(key) {
         let (raw, label) = atom_text(session, var, atom);
+        let is_text = matches!(atom, KeyAtom::Str(text) if !text.trim().is_empty());
+        let label = label.or_else(|| is_text.then(|| raw.clone()));
         parts.push(label.unwrap_or_else(|| format!("{var} = {raw}")));
         raws.push(raw);
     }
@@ -3877,9 +3895,6 @@ fn by_and_total_panels(
     eligible: &[bool],
     in_total: &[bool],
 ) -> Result<Vec<(PlotPanel, Vec<usize>)>, SessionError> {
-    if by.vars.is_empty() {
-        return Err(SessionError::syntax("by(): varlist required"));
-    }
     let vars = resolve_varlist(session.dataset(), &by.vars.join(" "), false)?;
     let groups = group_rows(session, &vars, eligible, by.missing)?;
     let mut all: Vec<usize> = Vec::new();
@@ -4626,111 +4641,72 @@ impl TwKind {
         )
     }
 
-    /// Plot types connected in drawing order, which `sort` / `sort(varlist)` reorders.
+    /// Plots of the data themselves, which `sort` / `sort(varlist)` reorders.
     const fn sortable(self) -> bool {
-        matches!(
-            self,
-            Self::Line
-                | Self::Connected
-                | Self::Area
-                | Self::Rarea
-                | Self::Rline
-                | Self::Rconnected
-        )
-    }
-
-    /// Plot types whose options are checked like Stata's: an option that is neither one of
-    /// theirs, a styling option ([`PLOT_STYLE_OPTIONS`]) nor a graph option is `r(198)`, so a
-    /// model-changing option is never silently ignored.
-    const fn strict_options(self) -> bool {
-        matches!(
-            self,
-            Self::Scatter
-                | Self::Lfit
-                | Self::Lfitci
-                | Self::Rarea
-                | Self::Rline
-                | Self::Function
-                | Self::Qfit
-                | Self::Qfitci
-                | Self::Lowess
-                | Self::Lpoly
-                | Self::Lpolyci
-                | Self::Kdensity
-        ) || self.is_paired()
-            || self.is_fp()
-            || self.is_contour()
+        let immediate = matches!(self, Self::Scatteri | Self::Pci);
+        !(immediate || self.computed() || self.is_fit() || self.is_contour())
     }
 }
 
 /// Line, area, marker and axis-choice styling options of a plot (`(name, minimum
-/// abbreviation)`): accepted and ignored by the plot types with [`TwKind::strict_options`].
-const PLOT_STYLE_OPTIONS: &[(&str, usize)] = &[
-    ("color", 3),
-    ("pstyle", 1),
-    ("lcolor", 2),
-    ("lwidth", 2),
-    ("lpattern", 2),
-    ("lstyle", 2),
-    ("lalign", 2),
-    ("fcolor", 2),
-    ("fintensity", 2),
-    ("bcolor", 2),
-    ("bfcolor", 3),
-    ("blcolor", 3),
-    ("blwidth", 3),
-    ("blpattern", 3),
-    ("blstyle", 3),
-    ("blalign", 3),
-    ("bstyle", 2),
-    ("acolor", 3),
-    ("astyle", 2),
-    ("alcolor", 3),
-    ("alwidth", 3),
-    ("alpattern", 3),
-    ("alstyle", 3),
-    ("alalign", 3),
-    ("afcolor", 3),
-    ("afintensity", 3),
-    ("bfintensity", 3),
-    ("clcolor", 3),
-    ("clwidth", 3),
-    ("clpattern", 3),
-    ("clstyle", 3),
-    ("clalign", 3),
-    ("connect", 1),
-    ("cmissing", 3),
-    ("mcolor", 2),
-    ("mfcolor", 3),
-    ("mlcolor", 3),
-    ("mlwidth", 3),
-    ("mlalign", 3),
-    ("mlstyle", 3),
-    ("msymbol", 1),
-    // The name of `msymbol()` before Stata 8.
-    ("symbol", 2),
-    ("msize", 2),
-    ("mstyle", 3),
-    ("msangle", 3),
-    ("mangle", 3),
-    ("mlabels", 2),
-    ("mlabposition", 5),
-    ("mlabvposition", 5),
-    ("mlabsize", 5),
-    ("mlabcolor", 5),
-    ("mlabgap", 5),
-    ("mlabangle", 5),
-    ("mlabformat", 5),
-    ("mlabstyle", 5),
-    ("mlabtextstyle", 5),
-    ("jitter", 3),
-    ("jitterseed", 7),
-    ("msym", 2),
-    ("sort", 4),
-    ("xaxis", 3),
-    ("yaxis", 3),
-    ("nodropbase", 6),
-];
+/// abbreviation)`): accepted and ignored. Black-box Stata 19.5: every plot type takes these, and
+/// another option that is neither one of its own nor one of the graph is `r(198)`.
+const PLOT_STYLE_OPTIONS: &str = "\
+    col.or p.style lc.olor lw.idth lp.attern ls.tyle la.lign fc.olor fi.ntensity bc.olor \
+    bfc.olor bl.color blw.idth blp.attern bls.tyle bla.lign bs.tyle ac.olor as.tyle al.color \
+    alw.idth alp.attern als.tyle ala.lign afc.olor afi.ntensity bfi.ntensity clc.olor clw.idth \
+    clp.attern cls.tyle cla.lign c.onnect cmi.ssing mc.olor mfc.olor mlc.olor mlw.idth mla.lign \
+    mls.tyle m.symbol sy.mbol ms.ize mst.yle msa.ngle man.gle ml.abels mlabp.osition \
+    mlabv.position mlabs.ize mlabc.olor mlabg.ap mlaba.ngle mlabf.ormat mlabjust.ification \
+    mlabalign mlabs.tyle mlabt.extstyle jit.ter jitters.eed ms.ym sort xax.is yax.is d.color \
+    dfc.olor dl.color dlw.idth dlp.attern dls.tyle dla.lign ds.ize dsy.mbol dst.yle ndot.s \
+    dotex.tend barg.ap yvarl.abel xvarl.abel zvarl.abel yvarf.ormat xvarf.ormat zvarf.ormat \
+    barbs.ize";
+
+/// Sub-options of `by()` for the look of the panels: words, and options with an argument.
+const BY_FLAGS: &str = "\
+    colf.irst com.pact xt.itle yt.itle r.escale xr.escale yr.escale ix.axes iy.axes ix.ticks \
+    iy.ticks ix.labels iy.labels ix.titles iy.titles edge.label";
+const BY_STYLES: &str = "\
+    c.ols r.ows hol.es iscale im.argin style plotr.egion graphr.egion bgc.olor cleg.end pleg.end \
+    scale t1.title t2.title b.1title b2.title l.1title l2.title r1.title r2.title";
+
+/// Whether `n` is one of `names`, whose shortest forms end at the dots.
+fn is_in(names: &str, n: &str) -> bool {
+    names.split_whitespace().any(|name| {
+        let (least, rest) = name.split_once('.').unwrap_or((name, ""));
+        (n.strip_prefix(least)).is_some_and(|more| rest.starts_with(more))
+    })
+}
+
+/// Whether `n` is one of `names`, or one of them after `no`.
+fn is_switch(n: &str, names: &str) -> bool {
+    is_in(names, n) || n.strip_prefix("no").is_some_and(|n| is_in(names, n))
+}
+
+/// Whether `n` is an option for the look of a plot.
+fn is_style_name(n: &str) -> bool {
+    is_in(PLOT_STYLE_OPTIONS, n)
+}
+
+/// Whether `n` is a word among the options of a plot that changes little. Black-box Stata 19.5:
+/// `no` before an option without an argument changes nothing, not even after the option.
+fn is_plot_flag(n: &str) -> bool {
+    let is_undone = |n: &str| smooth::Kernel::parse(n).is_some() || is_in(PLOT_FLAGS, n);
+    matches!(n, "below" | "sort" | "log")
+        || is_switch(n, "dropb.ase")
+        || n.strip_prefix("no").is_some_and(is_undone)
+}
+
+/// Words that `no` may precede among the options of a plot.
+const PLOT_FLAGS: &str = "\
+    below so.rt log add.labels hor.izontal vert.ical d.iscrete den.sity frac.tion freq.uency \
+    percent kden.sity norm.al m.ean lo.git a.djust ci";
+
+/// Whether `opt` is for the look of a plot, with its argument.
+fn is_plot_style(opt: &ParsedOption) -> bool {
+    opt.arg.is_some() && is_style_name(&opt.name)
+}
 
 /// `regress` options inside `estopts()` that only change the regression table, never the fit.
 const REGRESS_DISPLAY_OPTIONS: &[(&str, usize)] = &[
@@ -4986,9 +4962,7 @@ struct PlotCmd {
     in_range: Option<InRange>,
     /// Plot-local `[weight]` clause.
     weight: Option<(String, String)>,
-    /// The last `msize()` and `mlabel()`, for markers with weights.
-    msize: String,
-    mlabel: String,
+    markers: MarkerOptions,
     /// `tsline` and `tsrline`, which check their weights.
     is_ts: bool,
     /// Normalised `if`/`in` text (an `lfit` pairs with a `scatter` of the same qualifiers).
@@ -4998,8 +4972,9 @@ struct PlotCmd {
     base: f64,
     fit: FitOptions,
     function: Option<FunctionSpec>,
-    /// Immediate `(x, y)` points for `twoway scatteri y1 x1 y2 x2 ...`.
+    /// Immediate `(x, y)` points for `twoway scatteri y1 x1 y2 x2 ...`, and their labels.
     scatteri_points: Vec<(f64, f64)>,
+    scatteri_labels: Vec<(String, Option<f64>)>,
     /// `recast()` of an `lfit` or `function`: how its computed points are drawn (`Scatter`,
     /// `Line`, `Connected`, `Area` or `Bar`); the points themselves never change.
     view: Option<TwKind>,
@@ -5007,6 +4982,8 @@ struct PlotCmd {
     smooth: SmoothOptions,
     /// `yaxis(# [#])`: the y axes the plot is drawn against (`[1]` by default).
     yaxis: Vec<u8>,
+    /// `xaxis(2)`: not drawn against the first x axis.
+    has_other_x: bool,
     /// `horizontal`: draw sideways (a range plot's `(y, low, high)` intervals, a function's
     /// `x = f(y)`, or a horizontal `area` dropping to `x = base()`).
     horizontal: bool,
@@ -5014,9 +4991,6 @@ struct PlotCmd {
     vertical: bool,
     /// `nodropbase`: close `twoway area` polygons directly without dropping to `base()`.
     nodropbase: bool,
-    /// `cmissing(y|n)`: `Some(true)` bridges across missing values; `Some(false)` or default
-    /// `None` splits subpaths at missing values.
-    cmissing: Option<bool>,
     /// Optional explicit fill/line color & stroke overrides parsed from style options.
     fill_color: Option<String>,
     line_color: Option<String>,
@@ -5142,12 +5116,10 @@ fn take_smooth_option(
                     ));
                 }
                 sm.bands = Some(b);
-            } else if kind == TwKind::Mspline && n == "n" {
-                let npts = parse_count(opt)?;
-                if npts == 0 {
-                    return Err(SessionError::runtime(198, "n() must be positive"));
+            } else if n == "n" {
+                if kind == TwKind::Mspline || parse_number(opt)? != 0.0 {
+                    sm.n = Some(parse_count(opt)?);
                 }
-                sm.n = Some(npts);
             } else {
                 return Ok(false);
             }
@@ -5223,65 +5195,43 @@ fn plots_in_parentheses(command: &str) -> Option<&str> {
     (whole && (several || inner.starts_with('('))).then_some(inner)
 }
 
-/// Split `twoway` text into plot segments and the global `[if] [in] [, options]` tail.
-fn split_twoway(rest: &str) -> Result<(Vec<String>, String), SessionError> {
+/// Split `twoway` text into its plots and what holds for all of them.
+/// Black-box Stata 19.5: the text up to the next `||` is a plot too, also right after a plot in
+/// parentheses, unless it starts with a comma, `if` or `in`: `(p1) if a, options || p2, options`.
+fn split_twoway(rest: &str) -> Result<(Vec<String>, TwowayTail), SessionError> {
     let s = plots_in_parentheses(rest.trim()).unwrap_or(rest.trim());
     let b = s.as_bytes();
     let mut i = 0usize;
     let mut segments = Vec::new();
-    let mut expect_plot = true;
+    let (mut conditions, mut options) = (String::new(), Vec::new());
     while i < b.len() {
         if b[i].is_ascii_whitespace() {
             i += 1;
-            continue;
-        }
-        if b[i] == b'|' && b.get(i + 1) == Some(&b'|') {
+        } else if b[i..].starts_with(b"||") {
             i += 2;
-            expect_plot = true;
-            continue;
-        }
-        if b[i] == b'(' {
+        } else if b[i] == b'(' {
             let close = matching_paren(s, i)?;
             // Stata ignores empty parentheses.
             if !s[i + 1..close].trim().is_empty() {
                 segments.push(s[i + 1..close].to_string());
             }
             i = close + 1;
-            expect_plot = false;
-            continue;
-        }
-        // `p1 || p2 ||, options` / `p1 || p2 || if ...` / `p1 || p2 || in ...`: a comma or
-        // global `if`/`in` qualifier after `||` starts the graph-level tail (black-box Stata 19.5).
-        if expect_plot && b[i] != b',' && (segments.is_empty() || !starts_global_if_or_in(&s[i..]))
-        {
+        } else {
             let end = find_pipes(s, i).unwrap_or(b.len());
-            segments.push(s[i..end].to_string());
+            let text = &s[i..end];
+            // No type of a plot begins with `if` or `in`.
+            if b[i] == b',' || !segments.is_empty() && b[i] == b'i' {
+                let (condition, text) = split_options_relocated(text)?;
+                conditions += &format!("{condition} ");
+                options.push((segments.len(), text.into_owned()));
+            } else {
+                segments.push(text.to_string());
+            }
             i = end;
-            expect_plot = false;
-            continue;
         }
-        return Ok((segments, s[i..].to_string()));
     }
-    Ok((segments, String::new()))
-}
-
-/// Whether `tail` starts with a top-level `if` or `in` qualifier (matching Stata 19.5's
-/// `twoway ... || if ...` / `twoway ... || if(...)` / `twoway ... || in ...` syntax).
-fn starts_global_if_or_in(tail: &str) -> bool {
-    let bytes = tail.as_bytes();
-    if bytes.len() < 2 {
-        return false;
-    }
-    let next = bytes.get(2).copied();
-    if &bytes[..2] == b"if" {
-        return next.is_none_or(|c| {
-            c.is_ascii_whitespace() || matches!(c, b'(' | b'[' | b'"' | b'`' | b'!' | b'-' | b'+')
-        });
-    }
-    if &bytes[..2] == b"in" {
-        return next.is_none_or(|c| c.is_ascii_whitespace());
-    }
-    false
+    options.push((segments.len(), String::new()));
+    Ok((segments, (conditions, options)))
 }
 
 /// Whether `s` is a plain Stata name (`_x1`, `price`, `región`) with no wildcards or operators.
@@ -6317,27 +6267,13 @@ fn parse_graph_tail_clause(
     let tokens = split_top_level_tokens(&body)?;
     let mut i = 0usize;
     let mut opt_buf: Vec<&str> = Vec::new();
-    let flush_opts =
-        |opt_buf: &mut Vec<&str>, gopts: &mut GraphOptions| -> Result<(), SessionError> {
-            if opt_buf.is_empty() {
-                return Ok(());
-            }
-            let joined = opt_buf.join(" ");
-            opt_buf.clear();
-            for opt in parse_options(&joined)? {
-                if !gopts.take_below(&opt)? && !gopts.take(&opt, true)? {
-                    return Err(SessionError::option_not_allowed(&opt.name));
-                }
-            }
-            Ok(())
-        };
     while i < tokens.len() {
         let tok = tokens[i];
         let attached_if = tok
             .strip_prefix("if")
             .filter(|rest| rest.starts_with(['(', '!', '~', '-', '+', '"', '`']));
         if tok == "if" || attached_if.is_some() {
-            flush_opts(&mut opt_buf, gopts)?;
+            gopts.take_all(&std::mem::take(&mut opt_buf).join(" "))?;
             if if_expr.is_some() {
                 return Err(SessionError::runtime(
                     198,
@@ -6369,7 +6305,7 @@ fn parse_graph_tail_clause(
             }
             *if_expr = Some(parts.join(" "));
         } else if tok == "in" {
-            flush_opts(&mut opt_buf, gopts)?;
+            gopts.take_all(&std::mem::take(&mut opt_buf).join(" "))?;
             if in_range.is_some() {
                 return Err(SessionError::runtime(
                     198,
@@ -6404,8 +6340,7 @@ fn parse_graph_tail_clause(
             i += 1;
         }
     }
-    flush_opts(&mut opt_buf, gopts)?;
-    Ok(())
+    gopts.take_all(&opt_buf.join(" "))
 }
 
 /// Evaluate one coordinate token for `twoway scatteri` / `twoway pci`.
@@ -6436,8 +6371,9 @@ struct PlotParts {
     options: Vec<(OptClauseKind, String)>,
 }
 
-/// The plots of a `twoway` command and what follows them (`[if] [in] [, options]`).
-type TwowayParts = (Vec<Result<PlotParts, SessionError>>, String);
+/// The conditions for all plots of `twoway`, and the options with the number of plots before them.
+type TwowayTail = (String, Vec<(usize, String)>);
+type TwowayParts = (Vec<Result<PlotParts, SessionError>>, TwowayTail);
 
 /// Cut `rest` into plots and each plot into its parts. The time-series operators in the lists of
 /// variables become the names of temporary columns, which are returned too. Conditions, weights
@@ -6456,6 +6392,11 @@ fn read_twoway(
             && !matches!(plot.kind, TwKind::Function | TwKind::Scatteri | TwKind::Pci)
         {
             let (list, new) = ts_ops::rewrite_ts_list(session.dataset(), &plot.list)?;
+            if !new.is_empty() && matches!(plot.kind, TwKind::Histogram | TwKind::Kdensity) {
+                let message = "time-series operators not allowed";
+                plots.push(Err(SessionError::runtime(101, message)));
+                continue;
+            }
             plot.list = list;
             columns.extend(new);
         }
@@ -6476,9 +6417,7 @@ fn split_plot(segment: &str) -> Result<PlotParts, SessionError> {
     let kind = TwKind::parse(word_peek)?;
     let (reloc_main, options) = split_plot_segment_clauses(segment);
     let (word, body) = split_first_word(&reloc_main);
-    let (body, weight) = if kind == TwKind::Function {
-        (body.to_string(), None)
-    } else if matches!(kind, TwKind::Scatteri | TwKind::Pci) {
+    let (body, weight) = if matches!(kind, TwKind::Function | TwKind::Scatteri | TwKind::Pci) {
         // Immediate coordinate plots strip empty `[]` and detect canonical `[weight]` clauses
         // (rejected post-`opt_clauses` alongside `GraphTail` weights), while leaving trailing
         // non-weight bracket tokens (`[bogus]`, `[1]`, `[AW=wv]`) as trailing label tokens.
@@ -6520,6 +6459,7 @@ fn parse_plot(
     let (segment, declared) = (segment.as_str(), kind);
     let mut function = None;
     let mut scatteri_points: Vec<(f64, f64)> = Vec::new();
+    let mut scatteri_labels = Vec::new();
     let vars = if matches!(kind, TwKind::Scatteri | TwKind::Pci) {
         // `twoway scatteri y1 x1 ...` / `twoway pci y1 x1 y2 x2 ...`
         // Black-box Stata 19.5:
@@ -6573,10 +6513,41 @@ fn parse_plot(
             }
             nums.truncate((nums.len() / 4) * 4);
         }
-        for pair in nums.chunks_exact(2) {
+        // After the two numbers of a point: `(hour)` and `"text"`.
+        let mut labels = vec![(String::new(), None); nums.len() / 2];
+        let mut read = 0;
+        for token in raw_tokens
+            .iter()
+            .map(|t| t.trim())
+            .filter(|t| !t.is_empty())
+        {
+            let of_point = (read / 2_usize).checked_sub(1);
+            let label = of_point.and_then(|k| labels.get_mut(k));
+            match (
+                label,
+                token.strip_prefix('(').and_then(|t| t.strip_suffix(')')),
+            ) {
+                (Some(label), Some(hour)) => {
+                    let hour = hour.trim().parse().ok();
+                    // Black-box Stata 19.5: a number from 0 to 12, of which 6.5 is twelve o'clock.
+                    label.1 = hour.filter(|hour| (0.0..=12.0).contains(hour));
+                    if label.1.is_none() {
+                        return Err(SessionError::syntax(
+                            "twoway scatteri: invalid clock position",
+                        ));
+                    }
+                }
+                (Some(label), None) if token.starts_with(['"', '`']) => {
+                    label.0 = strip_enclosing_quotes(token).to_string();
+                }
+                _ => read += 1,
+            }
+        }
+        for (pair, label) in nums.chunks_exact(2).zip(labels) {
             let (y, x) = (pair[0], pair[1]);
             if x.is_finite() && y.is_finite() {
                 scatteri_points.push((x, y));
+                scatteri_labels.push(label);
             }
         }
         Vec::new()
@@ -6629,8 +6600,7 @@ fn parse_plot(
         if_expr: None,
         in_range: None,
         weight: None,
-        msize: String::new(),
-        mlabel: String::new(),
+        markers: MarkerOptions::default(),
         is_ts: ["tsline", "tsrline"].contains(&word.to_ascii_lowercase().as_str()),
         sort_by: None,
         bar_width: None,
@@ -6638,13 +6608,14 @@ fn parse_plot(
         fit: FitOptions::default(),
         function,
         scatteri_points,
+        scatteri_labels,
         view: None,
         smooth: SmoothOptions::default(),
         yaxis: vec![1],
+        has_other_x: false,
         horizontal: false,
         vertical: false,
         nodropbase: false,
-        cmissing: None,
         fill_color: None,
         line_color: None,
         line_width: None,
@@ -6662,8 +6633,12 @@ fn parse_plot(
             parse_graph_tail_clause(clause_text, gopts, &mut if_expr, &mut in_range, &mut weight)?;
             continue;
         }
-        for opt in parse_options(clause_text)? {
-            if gopts.take(&opt, true)? {
+        for opt in graph_options(clause_text)? {
+            let names = !matches!(
+                declared,
+                TwKind::Histogram | TwKind::Function | TwKind::Scatteri | TwKind::Pci
+            );
+            if cmd.markers.take(session, &opt, names)? || gopts.take(&opt, true)? {
                 continue;
             }
             let n = opt.name.as_str();
@@ -6678,9 +6653,12 @@ fn parse_plot(
                 if opt.raw_name != "recast" || opt.arg.is_none() {
                     return Err(SessionError::option_not_allowed(&opt.raw_name));
                 }
-                // `recast()` (empty) changes nothing (black-box Stata 19.5).
-                let word = strip_enclosing_quotes(opt.arg.as_deref().unwrap_or("").trim()).trim();
-                recast = (!word.is_empty()).then(|| word.to_string());
+                // `recast()` changes nothing, `recast( )` undoes an earlier one (black-box Stata 19.5).
+                if opt.is_given() {
+                    let word = opt.arg.as_deref().unwrap_or("").trim();
+                    let word = strip_enclosing_quotes(word).trim();
+                    recast = (!word.is_empty()).then(|| word.to_string());
+                }
             } else if opt_is(n, "barwidth", 4) {
                 cmd.bar_width = Some(parse_number(&opt)?);
                 has_barwidth = true;
@@ -6693,13 +6671,8 @@ fn parse_plot(
                 cmd.vertical = true;
             } else if opt_is(n, "nodropbase", 6) && opt.arg.is_none() {
                 cmd.nodropbase = true;
-            } else if opt_is(n, "cmissing", 3) {
-                let word = opt.arg.as_deref().unwrap_or("").trim().to_ascii_lowercase();
-                if word == "n" || word == "no" {
-                    cmd.cmissing = Some(false);
-                } else if word == "y" || word == "yes" {
-                    cmd.cmissing = Some(true);
-                }
+            } else if opt.arg.is_none() && is_style_name(n) {
+                return Err(SessionError::option_not_allowed(n));
             } else if opt_is(n, "fcolor", 2) || opt_is(n, "color", 3) || opt_is(n, "acolor", 3) {
                 if let Some(a) = opt.arg.as_deref() {
                     let t = a.trim().trim_matches('"').to_ascii_lowercase();
@@ -6772,6 +6745,7 @@ fn parse_plot(
                 let trimmed = raw_arg.trim();
                 if !trimmed.is_empty() {
                     let axes = crate::runtime::control_flow::expand_numlist(trimmed)?;
+                    cmd.has_other_x = !axes.contains(&1.0);
                     if axes
                         .iter()
                         .any(|&a| a.fract() != 0.0 || !(1.0..=9.0).contains(&a))
@@ -6801,20 +6775,12 @@ fn parse_plot(
                 // A `twoway function` option.
             } else if gopts.take_below(&opt)? {
                 // `below` reverses the drawing order of the graph.
-            } else if opt_is(n, "msize", 3) {
-                cmd.msize = opt.arg.filter(|list| !is_blank(list)).unwrap_or(cmd.msize);
-            } else if opt_is(n, "mlabels", 2) {
-                let list = opt.arg.as_deref().ok_or_else(|| {
-                    SessionError::runtime(198, format!("option {n}() requires a variable"))
-                })?;
-                if !is_blank(list) {
-                    cmd.mlabel = marker_labels(session, list)?;
-                }
-            } else if declared.strict_options()
-                && !(PLOT_STYLE_OPTIONS
-                    .iter()
-                    .any(|(full, min)| opt_is(n, full, *min))
-                    && (n.len() > 1 || opt.arg.is_some()))
+            } else if opt_is(n, "colorvar", 6) {
+                return Err(not_yet("twoway", segment));
+            } else if !(is_plot_style(&opt)
+                || opt.arg.is_none() && is_plot_flag(n)
+                || opt_is(n, "headlabel", 5)
+                || opt_is(n, "dropbase", 5))
             {
                 return Err(SessionError::runtime(
                     198,
@@ -6919,17 +6885,16 @@ fn parse_plot(
         {
             return Err(SessionError::option_not_allowed("barwidth"));
         }
-        if !cmd.mlabel.is_empty() {
-            // Black-box Stata 19.5: `twoway histogram` returns r(100) only when `mlabel()`
-            // contains the exact plotted variable token (`mlabel(x)`, `mlabel(g x)`,
-            // `mlabel("x")`); other variable lists (`mlabel(g)`, `mlabel(g*)`, `mlabel(x*)`,
-            // abbreviated tokens) succeed with no labels drawn.
-            let plotted = varlist.trim();
-            if !plotted.is_empty() && cmd.mlabel.split_whitespace().any(|t| t == plotted) {
-                return Err(SessionError::runtime(100, "varlist required"));
-            }
-            cmd.mlabel.clear();
-        }
+    }
+    if matches!(declared, TwKind::Histogram | TwKind::Kdensity) {
+        cmd.markers.refuse_label(varlist.trim())?;
+        cmd.markers.label.clear();
+    }
+    let has_label = !is_blank(&cmd.markers.label);
+    let has_hours = cmd.markers.hour_var.is_some()
+        && (declared.is_range() || declared.is_fit() || declared == TwKind::Kdensity);
+    if has_hours || matches!(declared, TwKind::Mband | TwKind::Mspline) && has_label {
+        return Err(too_many_variables());
     }
     if declared.is_fit() {
         cmd.view = cmd.view.or(cmd.fit.fitplot);
@@ -7004,7 +6969,15 @@ fn parse_plot(
     cmd.kind = kind;
     let nv = cmd.vars.len();
     match kind {
-        TwKind::Function | TwKind::Scatteri | TwKind::Pci => {}
+        // Black-box Stata 19.5: a function has no use for its weights, but reads them.
+        TwKind::Function => match weight.take() {
+            Some((kind, _)) if matches!(kind.as_str(), "iw" | "iweight") => {
+                return Err(SessionError::runtime(101, "iweights not allowed"));
+            }
+            Some((_, exp)) => drop(standalone::eval_weight_column(session, &exp)?),
+            None => {}
+        },
+        TwKind::Scatteri | TwKind::Pci => {}
         TwKind::Pc | TwKind::Pcscatter if nv < 4 => return Err(too_few_variables()),
         TwKind::Pc | TwKind::Pcscatter if nv > 4 => return Err(too_many_variables()),
         TwKind::Pc | TwKind::Pcscatter => {}
@@ -8778,9 +8751,7 @@ fn is_shared_twoway_addplot_opt(n: &str) -> bool {
         || opt_is(n, "vertical", 4)
         || opt_is(n, "cmissing", 3)
         || opt_is(n, "missing", 4)
-        || PLOT_STYLE_OPTIONS
-            .iter()
-            .any(|(full, min)| opt_is(n, full, *min))
+        || is_style_name(n)
 }
 
 /// The plots of a `twoway` command and the conditions after them.
@@ -9031,9 +9002,152 @@ fn marker_sizes(
     Ok(drawn.iter().map(size).collect())
 }
 
-/// Black-box Stata 19.5: `msize()` and `mlabel()` do not undo an earlier one, but `msize("")` does.
-fn is_blank(list: &str) -> bool {
-    list.trim().is_empty()
+/// The options of the markers of a plot: the last list of each, with a word for each variable.
+#[derive(Debug, Clone, Default)]
+struct MarkerOptions {
+    size: String,
+    symbol: String,
+    color: String,
+    style: String,
+    connect: String,
+    missing: String,
+    /// Names of variables; the hours of `mlabposition()`, and the variable of `mlabvposition()`.
+    label: String,
+    hour: String,
+    hour_var: Option<String>,
+    format: String,
+}
+
+impl MarkerOptions {
+    /// Take `opt` if it is one of these. `mlabel()` holds `names` of variables, or any text.
+    fn take(
+        &mut self,
+        session: &StataSession,
+        opt: &ParsedOption,
+        names: bool,
+    ) -> Result<bool, SessionError> {
+        let n = opt.name.as_str();
+        let list = match n {
+            _ if opt_is(n, "msize", 3) => &mut self.size,
+            _ if opt_is(n, "msymbol", 1) || opt_is(n, "symbol", 2) || n == "s" => &mut self.symbol,
+            _ if opt_is(n, "mcolor", 2) => &mut self.color,
+            _ if opt_is(n, "mstyle", 3) => &mut self.style,
+            _ if opt_is(n, "connect", 1) => &mut self.connect,
+            _ if opt_is(n, "cmissing", 3) => &mut self.missing,
+            _ if opt_is(n, "mlabels", 2) => &mut self.label,
+            _ if opt_is(n, "mlabposition", 5) => &mut self.hour,
+            _ if opt_is(n, "mlabformat", 5) => &mut self.format,
+            _ if opt_is(n, "mlabvposition", 5) && opt.is_given() && !opt.is_blank() => {
+                let list = opt.arg.as_deref().unwrap_or("");
+                let mut names = resolve_varlist(session.dataset(), list, false)?;
+                if names.len() > 1 {
+                    return Err(too_many_variables());
+                }
+                self.hour_var = names.pop();
+                return Ok(true);
+            }
+            _ => return Ok(false),
+        };
+        let Some(text) = opt.arg.as_deref() else {
+            return Err(SessionError::option_not_allowed(n));
+        };
+        // Black-box Stata 19.5: `msize()` keeps an earlier list, `msize( )` and `msize("")` do not.
+        if opt.is_given() {
+            *list = text.to_string();
+            if opt_is(n, "mlabels", 2) {
+                *list = marker_labels(session, text, names)?;
+            }
+        }
+        Ok(true)
+    }
+
+    /// Whether the plot of the `k`-th variable has no markers. Black-box Stata 19.5: only these
+    /// words hide them.
+    fn are_hidden(&self, k: usize) -> bool {
+        matches!(list_word(&self.symbol, k).as_str(), "none" | "i")
+            || [&self.color, &self.style]
+                .iter()
+                .any(|list| list_word(list, k) == "none")
+    }
+
+    /// Whether the line of the `k`-th variable has gaps at missing values. Black-box Stata 19.5:
+    /// only with `cmissing(n)`.
+    fn has_gaps(&self, k: usize) -> bool {
+        matches!(list_word(&self.missing, k).as_str(), "n" | "no")
+    }
+
+    /// `r(100)` when `mlabel()` has the plotted variable `name` of a plot of computed points.
+    fn refuse_label(&self, name: &str) -> Result<(), SessionError> {
+        if self.label.split_whitespace().any(|word| word == name) {
+            return Err(SessionError::runtime(100, "varlist required"));
+        }
+        Ok(())
+    }
+
+    /// Label the markers of `rows`, which are those of `layer`, or hide them.
+    fn mark(
+        &self,
+        session: &StataSession,
+        spec: &mut PlotSpec,
+        layer: usize,
+        rows: impl Iterator<Item = usize>,
+    ) -> Result<(), SessionError> {
+        if self.are_hidden(0) {
+            set_of_layer(spec, MARKER_SIZES, layer, json!([]));
+        }
+        if let Some(labels) = self.labels(session, 0, rows, 3.0)? {
+            set_of_layer(spec, MARKER_LABELS, layer, labels);
+        }
+        Ok(())
+    }
+
+    /// The hour of `mlabposition()` for the `k`-th variable, by the rule of `legend(position())`.
+    fn hour(&self, k: usize, default: f64) -> Result<f64, SessionError> {
+        let hour = match list_word(&self.hour, k).as_str() {
+            "." => None,
+            word => clock_position(word)?,
+        };
+        Ok(hour.map_or(default, |hour| hour as f64))
+    }
+
+    /// The texts and hours of the labels at the markers of `rows` for the `k`-th variable, if it
+    /// has labels. Black-box Stata 19.5: a value label, or the value in the format of its variable.
+    /// Another hour than `0` to `12` is twelve o'clock, none is `default`.
+    fn labels(
+        &self,
+        session: &StataSession,
+        k: usize,
+        rows: impl Iterator<Item = usize>,
+        default: f64,
+    ) -> Result<Option<serde_json::Value>, SessionError> {
+        let name = list_word(&self.label, k);
+        let Some(variable) = session.dataset().variable(&name) else {
+            return Ok(None);
+        };
+        let hours = match &self.hour_var {
+            // A string variable has no hours.
+            Some(name) => numeric_column(session, name).unwrap_or_default(),
+            None => Vec::new(),
+        };
+        let hour = self.hour(k, default)?;
+        let format = list_word(&self.format, k);
+        let has_value_labels = value_label_map(session, &name).is_some();
+        let label = |row: usize| {
+            let atom = key_atom(variable.data().get(row));
+            let (mut text, label) = atom_text(session, &name, &atom);
+            // Black-box Stata 19.5: no format changes a number without a label among those with.
+            if let (KeyAtom::Num(StataNum::Finite(v)), true) = (&atom, has_value_labels) {
+                text = crate::session::format_macro_number(*v);
+            } else if let (KeyAtom::Num(value), true) = (&atom, format.starts_with('%')) {
+                let shown = crate::runtime::expr_ext::format_display(*value, &format);
+                text = shown.map_or(text, |shown| shown.trim().to_string());
+            }
+            let hour = hours.get(row).copied().flatten().unwrap_or(hour);
+            let is_hour = (0.0..=12.0).contains(&hour) && hour.fract() == 0.0;
+            json!([label.unwrap_or(text), if is_hour { hour } else { 12.0 }])
+        };
+        Ok(Some(rows.map(label).collect()))
+    }
 }
 
 /// The `k`-th word of `msize(list)` or `mlabel(list)`, `.` when there is none. `=` repeats the word
@@ -9053,16 +9167,74 @@ fn list_word(list: &str, k: usize) -> String {
     word.to_string()
 }
 
-/// The words of `mlabel(list)`: `.` or a variable, else `r(111)`. Black-box Stata 19.5: quotes do
-/// not count here, so `"" s` is `s`.
-fn marker_labels(session: &StataSession, list: &str) -> Result<String, SessionError> {
+/// `points` as `connect(word)` joins them: with the corners of steps, where lines begin, and which
+/// points are corners. The lines already begin anew at `starts`. Black-box Stata 19.5: any other
+/// word is a straight line.
+fn connect_points(
+    word: &str,
+    points: &[(f64, f64)],
+    starts: &[usize],
+) -> (Vec<(f64, f64)>, Vec<usize>, Vec<bool>) {
+    let is_flat_first = word == "J" || opt_is(word, "stairstep", 1);
+    let has_steps = is_flat_first || opt_is(word, "stepstair", 4);
+    let is_apart = word == "i" || opt_is(word, "none", 1);
+    let is_ascending = word == "L" || opt_is(word, "ascending", 1);
+    let (mut joined, mut lines, mut is_corner) = (Vec::new(), Vec::new(), Vec::new());
+    for (k, &(x, y)) in points.iter().enumerate() {
+        if let Some(&(x0, y0)) = points[..k].last() {
+            if starts.binary_search(&k).is_ok() || is_apart || is_ascending && x < x0 {
+                lines.push(joined.len());
+            } else if has_steps {
+                joined.push(if is_flat_first { (x, y0) } else { (x0, y) });
+                is_corner.push(true);
+            }
+        }
+        joined.push((x, y));
+        is_corner.push(false);
+    }
+    (joined, lines, is_corner)
+}
+
+/// `values` of the points of a line, with `null` for its corners.
+fn without_corners(values: &serde_json::Value, is_corner: &[bool]) -> serde_json::Value {
+    let mut values = values.as_array().into_iter().flatten();
+    let value = |&is_corner: &bool| (!is_corner).then(|| values.next()).flatten().cloned();
+    is_corner.iter().map(value).collect()
+}
+
+/// The words of `mlabel(list)`: `.` or a variable, else `r(111)`, or any if there need be no
+/// `names`. Black-box Stata 19.5: quotes do not count here, so `"" s` is `s`.
+fn marker_labels(session: &StataSession, list: &str, names: bool) -> Result<String, SessionError> {
     let bare = |word: &String| strip_enclosing_quotes(word).to_string();
     let words: Vec<String> = split_quoted_tokens(list)?.iter().map(bare).collect();
     let words = words.join(" ");
-    for name in words.split_whitespace().filter(|name| *name != ".") {
-        resolve_varlist(session.dataset(), name, false)?;
+    if !names || is_blank(&words) {
+        return Ok(words.trim().to_string());
     }
-    Ok(words.trim().to_string())
+    if words.contains('=') {
+        return Err(SessionError::runtime(101, "= not allowed in mlabel()"));
+    }
+    let is_unnamed = |word: &str| matches!(word, "." | "..");
+    if words.split_whitespace().all(is_unnamed) {
+        return Err(too_few_variables());
+    }
+    let mut labels = Vec::new();
+    for word in words.split_whitespace() {
+        match word {
+            "." => labels.push(word.to_string()),
+            ".." => return Err(SessionError::syntax(".. invalid name")),
+            // A pattern of several variables labels nothing.
+            _ => match resolve_varlist(session.dataset(), word, false)?.as_slice() {
+                [name] => labels.push(name.clone()),
+                _ => labels.push(".".to_string()),
+            },
+        }
+    }
+    Ok(labels.join(" "))
+}
+
+fn is_blank(list: &str) -> bool {
+    list.trim().is_empty()
 }
 
 /// The size of the markers of the `k`-th variable under `msize(list)`, relative to a normal one,
@@ -9070,7 +9242,8 @@ fn marker_labels(session: &StataSession, list: &str) -> Result<String, SessionEr
 /// word is `medium`.
 fn marker_scale(list: &str, k: usize, normal: f64) -> f64 {
     let word = list_word(list, k);
-    let number = |unit: &str| word.strip_suffix(unit)?.parse::<f64>().ok();
+    let parse = |word: &str| word.parse().ok().filter(|v: &f64| v.is_finite());
+    let number = |unit: &str| parse(word.strip_suffix(unit)?);
     let size = match word.as_str() {
         "." => normal,
         "small" => 1.0,
@@ -9085,8 +9258,8 @@ fn marker_scale(list: &str, k: usize, normal: f64) -> f64 {
         "huge" => 4.674,
         "vhuge" => 5.334,
         "ehuge" => 10.675,
-        _ => (word.strip_prefix('*').and_then(|times| times.parse().ok()))
-            .map(|times: f64| times * normal)
+        _ => (word.strip_prefix('*').and_then(parse))
+            .map(|times| times * normal)
             .or_else(|| Some(0.96 * number("").or_else(|| number("rs"))?))
             .or_else(|| Some(0.2963 * number("pt")?))
             .or_else(|| Some(21.333 * number("in")?))
@@ -9099,33 +9272,39 @@ fn marker_scale(list: &str, k: usize, normal: f64) -> f64 {
 /// The size of `medium` markers in [`marker_scale`].
 const MEDIUM_MARKER: f64 = 1.4733;
 
+/// The default title for two variables. Black-box Stata 19.5: one text if both have the same.
+fn pair_title(session: &StataSession, first: &str, second: &str) -> String {
+    let (first, second) = (var_label(session, first), var_label(session, second));
+    if first == second {
+        return first;
+    }
+    format!("{first}/{second}")
+}
+
 /// Read the options of `plots`; their graph options go to `gopts`.
 fn parse_twoway_plots(
     session: &StataSession,
-    (plots, tail): TwowayParts,
-    _command: &str,
+    (plots, (conditions, options)): TwowayParts,
     gopts: &mut GraphOptions,
 ) -> Result<TwowayPlots, SessionError> {
     if plots.is_empty() {
         return Err(SessionError::syntax("twoway: plot required"));
     }
-    let cmds: Vec<PlotCmd> = plots
-        .into_iter()
-        .map(|plot| parse_plot(session, plot?, gopts))
-        .collect::<Result<_, _>>()?;
-    let (tail_main, tail_opts) = split_options(&tail);
-    let (prefix, g_if, g_in) = extract_if_in(tail_main)?;
-    if !prefix.trim().is_empty() {
-        return Err(SessionError::runtime(
-            198,
-            format!("{} invalid", prefix.trim()),
-        ));
-    }
-    for opt in parse_options(tail_opts)? {
-        if !gopts.take_below(&opt)? && !gopts.take(&opt, true)? {
-            gopts.ignored.push(opt.name.clone());
+    let (mut cmds, mut plots, mut taken) = (Vec::new(), plots.into_iter(), Ok(()));
+    // Black-box Stata 19.5: the last option in the text counts, but errors of plots come first.
+    for (before, text) in options {
+        for plot in plots.by_ref().take(before - cmds.len()) {
+            cmds.push(parse_plot(session, plot?, gopts)?);
         }
+        taken = taken.and(gopts.take_all(&text));
     }
+    let (prefix, g_if, g_in) = extract_if_in(&conditions)?;
+    if !prefix.trim().is_empty() {
+        let message = format!("{} invalid", prefix.trim());
+        return Err(SessionError::syntax(message));
+    }
+    taken?;
+    gopts.settle_by()?;
     Ok(TwowayPlots {
         cmds,
         if_expr: g_if,
@@ -9172,8 +9351,8 @@ fn build_twoway_plots(
                     cmd: ci,
                     ys: vec![y1.clone(), x1.clone(), y2.clone(), x2.clone()],
                     x: x1.clone(),
-                    x_title: var_label(session, x1),
-                    label: format!("{y1}/{y2}"),
+                    x_title: pair_title(session, x1, x2),
+                    label: pair_title(session, y1, y2),
                     slot,
                     style,
                 });
@@ -9345,7 +9524,7 @@ fn build_twoway_plots(
                     ys: vec![y1.clone(), y2.clone()],
                     x: x.clone(),
                     x_title: var_label(session, x),
-                    label: format!("{}/{}", var_label(session, y1), var_label(session, y2)),
+                    label: pair_title(session, y1, y2),
                     slot,
                     style,
                 });
@@ -9375,7 +9554,8 @@ fn build_twoway_plots(
     let mut sort_keys: BTreeMap<String, Vec<KeyAtom>> = BTreeMap::new();
     let sort_names = |s: &Series| -> Vec<String> {
         match (&cmds[s.cmd].sort_by, s.kind.sortable()) {
-            (Some(SortSpec::X), true) => vec![s.x.clone()],
+            // Paired coordinates (`y1 x1 y2 x2`) are sorted by the second x.
+            (Some(SortSpec::X), true) => vec![s.ys.get(3).unwrap_or(&s.x).clone()],
             (Some(SortSpec::Vars(v)), true) => v.clone(),
             _ => Vec::new(),
         }
@@ -9422,7 +9602,7 @@ fn build_twoway_plots(
     };
 
     let is_total = |panel: &PlotPanel| panel.by_values.is_empty();
-    let panels: Vec<(Option<PlotPanel>, Vec<usize>, &TwowayView)> = match &gopts.by {
+    let mut panels: Vec<(Option<PlotPanel>, Vec<usize>, &TwowayView)> = match &gopts.by {
         Some(by) => by_and_total_panels(session, by, global_mask, &views[views.len() - 1].all)?
             .into_iter()
             .map(|(p, rows)| {
@@ -9490,43 +9670,66 @@ fn build_twoway_plots(
     spec.command = Some(command.to_string());
     let mut subpaths = serde_json::Map::new();
     let mut area_opts = serde_json::Map::new();
-    let mut sized = serde_json::Map::new();
+    let (mut sized, mut labelled) = (serde_json::Map::new(), serde_json::Map::new());
     let mut fits_meta: Vec<serde_json::Value> = Vec::new();
     let mut layer_axes: Vec<Vec<u8>> = Vec::new();
-    // Black-box Stata 19.5: validate overall `twoway lpoly` / `twoway lpolyci` sample counts across
-    // the plot (`0` -> r(2000), `1` -> r(2001), or `by()` where every panel has < 2 rows -> r(198))
-    // before rendering panels, so a single 1-obs `by()` panel skips cleanly when another panel has
-    // >= 2 rows instead of aborting the whole graph.
+    // Black-box Stata 19.5: a fit that has too few rows takes its panel away, also beside other
+    // plots, and is an error without `by()`: one row for `lfit`, `lfitci` and `kdensity` (they draw
+    // nothing without any), and fewer than two for `lpoly`. Others need a row in each panel that is
+    // still there, `fpfit` one with a value of x: `mband` and `mspline` after all other plots.
+    let is_late = |s: &&Series| matches!(s.kind, TwKind::Mband | TwKind::Mspline);
+    let late = series.iter().filter(is_late);
+    for s in series.iter().filter(|s| !is_late(s)).chain(late) {
+        let needs_rows = match s.kind {
+            TwKind::Lfit | TwKind::Lfitci | TwKind::Kdensity => false,
+            TwKind::Lpoly | TwKind::Lpolyci => true,
+            TwKind::Fpfit | TwKind::Fpfitci | TwKind::Mband | TwKind::Mspline => {
+                let x = column(&s.x)?;
+                for (_, rows, view) in &panels {
+                    let mask = &view.rows[s.cmd];
+                    let is_used = |&row: &usize| mask[row] && (!s.kind.is_fp() || x[row].is_some());
+                    if !rows.iter().any(is_used) {
+                        return Err(SessionError::syntax("no observations"));
+                    }
+                }
+                continue;
+            }
+            _ => continue,
+        };
+        let count = |rows: &[usize], view: &TwowayView| -> Result<usize, SessionError> {
+            let (x, y) = (column(&s.x)?, column(&s.ys[0])?);
+            let weights = match &view.cmds[s.cmd].weight {
+                Some((_, exp)) => Some(standalone::eval_weight_column(session, exp)?),
+                None => None,
+            };
+            let has_weight = |row: usize| weights.as_ref().is_none_or(|w| w[row] > Some(0.0));
+            let mask = &view.rows[s.cmd];
+            let used = |row: usize| mask[row] && x[row].and(y[row]).is_some() && has_weight(row);
+            Ok(rows.iter().filter(|&&row| used(row)).count())
+        };
+        let mut kept = Vec::with_capacity(panels.len());
+        for (panel, rows, view) in panels {
+            match count(&rows, view)? {
+                0 if needs_rows && panel.is_none() => {
+                    return Err(SessionError::runtime(2000, "no observations"));
+                }
+                1 if panel.is_none() => {
+                    return Err(SessionError::runtime(2001, "insufficient observations"));
+                }
+                n if n == 1 || n == 0 && needs_rows => {}
+                _ => kept.push((panel, rows, view)),
+            }
+        }
+        if kept.is_empty() {
+            return Err(SessionError::syntax("no panel has enough observations"));
+        }
+        panels = kept;
+    }
     let mask_of = |rows: &[usize], mask: &[bool]| {
         let mut both = vec![false; mask.len()];
         rows.iter().for_each(|&row| both[row] = mask[row]);
         both
     };
-    for s in &series {
-        if !matches!(s.kind, TwKind::Lpoly | TwKind::Lpolyci) {
-            continue;
-        }
-        // The rows of the panels, and those of the panel of `total`.
-        let mut counts = [0, 0];
-        let mut most = 0;
-        for (panel, rows, view) in &panels {
-            let mask = mask_of(rows, &view.rows[s.cmd]);
-            let weight = view.cmds[s.cmd].weight.as_ref();
-            let (sample, _) =
-                standalone::build_lpoly_weighted_sample(session, &s.ys[0], &s.x, &mask, weight)?;
-            counts[usize::from(panel.as_ref().is_some_and(is_total))] += sample.len();
-            most = most.max(sample.len());
-        }
-        match counts[0].max(counts[1]) {
-            0 => return Err(SessionError::runtime(2000, "no observations")),
-            1 => return Err(SessionError::runtime(2001, "insufficient observations")),
-            _ if gopts.by.is_some() && most < 2 => {
-                let message = "lpoly: insufficient observations in every by() panel";
-                return Err(SessionError::syntax(message));
-            }
-            _ => {}
-        }
-    }
     let draw_order: Vec<usize> = if gopts.below {
         (0..series.len()).rev().collect()
     } else {
@@ -9553,6 +9756,8 @@ fn build_twoway_plots(
                     .collect();
                 sort_rows(&mut sel, &keys);
             }
+            // The plot of the `k`-th variable of the command.
+            let k = si - series.partition_point(|other| other.cmd < s.cmd);
             let layer_index = spec.layers.len();
             let label = legend.labels.get(si).cloned();
             let palette_slot = Some(s.slot);
@@ -9573,11 +9778,11 @@ fn build_twoway_plots(
                         let (xv, yv) = (xcol[r]?, ycol[r]?);
                         Some(if swap_dot { (yv, xv) } else { (xv, yv) })
                     }));
-                    let break_on_missing = !(s.kind == TwKind::Area && cmd.cmissing == Some(true));
-                    if break_on_missing
-                        && !starts.is_empty()
-                        && matches!(s.kind, TwKind::Line | TwKind::Connected | TwKind::Area)
-                    {
+                    let is_line = matches!(
+                        s.kind,
+                        TwKind::Scatter | TwKind::Line | TwKind::Connected | TwKind::Area
+                    );
+                    if is_line && !starts.is_empty() {
                         subpaths.insert(layer_index.to_string(), json!(starts));
                     }
                     let mut style = style;
@@ -9615,7 +9820,9 @@ fn build_twoway_plots(
                     let intervals = sel
                         .iter()
                         .filter_map(|&r| {
-                            let (x, a, b) = (xcol[r]?, y1[r]?, y2[r]?);
+                            // Black-box Stata 19.5: `rcapsym` also draws the only end of a row.
+                            let only = y1[r].or(y2[r]).filter(|_| s.kind == TwKind::Rcapsym);
+                            let (x, a, b) = (xcol[r]?, y1[r].or(only)?, y2[r].or(only)?);
                             Some((x, a.min(b), a.max(b)))
                         })
                         .collect();
@@ -9703,13 +9910,15 @@ fn build_twoway_plots(
                 }
                 TwKind::Rscatter | TwKind::Rconnected => {
                     let xcol = column(&s.x)?;
+                    let has_gaps = cmd.markers.has_gaps(k);
                     let mut rows: Vec<Option<(f64, f64)>> = Vec::new();
                     for y in &s.ys {
                         let ycol = column(y)?;
-                        rows.extend(sel.iter().map(|&r| {
+                        let points = sel.iter().map(|&r| {
                             let (x, y) = (xcol[r]?, ycol[r]?);
                             Some(if cmd.horizontal { (y, x) } else { (x, y) })
-                        }));
+                        });
+                        rows.extend(points.filter(|point| has_gaps || point.is_some()));
                         // The second line starts after the first one.
                         rows.push(None);
                     }
@@ -9725,9 +9934,6 @@ fn build_twoway_plots(
                         slot.insert(RegressFit::new(session, cmd, &sel, xcol)?);
                     }
                     let fit = &regress_fits[&s.cmd];
-                    if s.kind.is_fp() && fit.b.is_empty() && gopts.by.is_none() {
-                        return Err(SessionError::runtime(198, "fpfit: no observations"));
-                    }
                     let n = [QFIT_DEFAULT_N, LFIT_DEFAULT_N][usize::from(cmd.kind == TwKind::Lfit)];
                     let mut grid = fit_grid(&cmd.fit, n, &fit.xs);
                     grid.dedup();
@@ -10054,9 +10260,6 @@ fn build_twoway_plots(
                             effective_n += 1;
                             prev_all_missing = false;
                         }
-                    }
-                    if sel.is_empty() {
-                        return Err(SessionError::runtime(198, "no observations"));
                     }
                     let x_bounds = (xmin.is_finite() && xmax.is_finite()).then_some((xmin, xmax));
                     let knots =
@@ -10493,26 +10696,28 @@ fn build_twoway_plots(
                         column(&s.ys[2])?,
                         column(&s.ys[3])?,
                     );
-                    let mut points = Vec::new();
-                    for &r in &sel {
-                        if let (Some(y1), Some(x1), Some(y2), Some(x2)) =
-                            (y1c[r], x1c[r], y2c[r], x2c[r])
-                        {
-                            points.push((x1, y1));
-                            points.push((x2, y2));
-                        }
-                    }
                     let default_view = if s.kind == TwKind::Pcscatter {
                         TwKind::Scatter
                     } else {
                         TwKind::Line
                     };
                     let view = cmd.view.unwrap_or(default_view);
-                    if points.len() > 2
+                    let (mut points, mut starts) = (Vec::new(), Vec::new());
+                    for &r in &sel {
+                        let ends = [(x1c[r], y1c[r]), (x2c[r], y2c[r])];
+                        let ends = ends.into_iter().filter_map(|(x, y)| Some((x?, y?)));
+                        let ends: Vec<(f64, f64)> = ends.collect();
+                        // Black-box Stata 19.5: markers also show the only end of a row.
+                        let has_markers = matches!(view, TwKind::Scatter | TwKind::Connected);
+                        if ends.len() == 2 || !ends.is_empty() && has_markers {
+                            starts.push(points.len());
+                            points.extend(ends);
+                        }
+                    }
+                    if starts.len() > 1
                         && matches!(view, TwKind::Line | TwKind::Connected | TwKind::Area)
                     {
-                        let starts: Vec<usize> = (2..points.len()).step_by(2).collect();
-                        subpaths.insert(layer_index.to_string(), json!(starts));
+                        subpaths.insert(layer_index.to_string(), json!(starts[1..]));
                     }
                     yx_layer(view, cmd, points, label, panel, style, palette_slot)
                 }
@@ -10554,37 +10759,126 @@ fn build_twoway_plots(
                     yx_layer(view, cmd, points, label, panel, style, palette_slot)
                 }
             };
+            // Two lines, or one for each pair of points, never go on into the next one.
+            let is_paired = matches!(s.kind, TwKind::Pc | TwKind::Pcscatter);
+            let has_pieces = is_paired
+                || matches!(s.kind, TwKind::Rscatter | TwKind::Rconnected | TwKind::Pci)
+                || s.kind.is_contour();
+            if !has_pieces && !cmd.markers.has_gaps(k) {
+                subpaths.remove(&layer_index.to_string());
+            }
             // Black-box Stata 19.5: markers with labels are normal ones, but of `pcscatter` only those
             // at the first end have labels.
-            let first = series.partition_point(|other| other.cmd < s.cmd);
-            let has_labels = list_word(&cmd.mlabel, si - first) != ".";
-            let is_paired = matches!(s.kind, TwKind::Pc | TwKind::Pcscatter);
-            if let Some(weights) = &view.weights[s.cmd]
-                && draws_markers(&layer)
-                && !s.kind.is_fit()
-                && (is_paired || !has_labels)
+            let has_labels = list_word(&cmd.markers.label, k) != ".";
+            let (has_markers, hidden) = (draws_markers(&layer), cmd.markers.are_hidden(k));
+            if has_markers && hidden {
+                sized.insert(layer_index.to_string(), json!([]));
+            }
+            if has_markers && s.kind == TwKind::Scatteri {
+                if cmd.scatteri_labels.iter().any(|(text, _)| !text.is_empty()) {
+                    let other = cmd.markers.hour(k, 3.0)?;
+                    let label = |(text, hour): &(String, Option<f64>)| {
+                        let hour = hour.unwrap_or(other);
+                        json!([text, if hour.fract() == 0.0 { hour } else { 12.0 }])
+                    };
+                    let labels = cmd.scatteri_labels.iter().map(label).collect();
+                    labelled.insert(layer_index.to_string(), labels);
+                }
+            } else if !s.kind.computed()
+                && !cmd.vars.is_empty()
+                && (has_markers || matches!(layer, PlotLayer::Bar { .. }))
+                && (has_labels || view.weights[s.cmd].is_some())
             {
                 let columns = s.ys.iter().chain([&s.x]).map(|name| column(name));
                 let columns: Vec<_> = columns.collect::<Result<_, _>>()?;
-                // Two series of markers, one for each y, or one with as many at each row.
-                let one_by_one = matches!(s.kind, TwKind::Rscatter | TwKind::Rconnected);
-                let each = 1 + usize::from(is_paired);
-                let mut drawn = Vec::new();
-                for part in 0..if one_by_one { s.ys.len() } else { 1 } {
-                    let is_read = |k: usize| !one_by_one || k == part || k == s.ys.len();
-                    let rows = sel.iter().filter(|&&row| {
-                        let mut read = columns.iter().enumerate().filter(|(k, _)| is_read(*k));
-                        read.all(|(_, column)| column[row].is_some())
-                    });
-                    drawn.extend(rows.flat_map(|&row| std::iter::repeat_n(row, each)));
+                let has =
+                    |row: usize, read: [usize; 2]| read.iter().all(|&k| columns[k][row].is_some());
+                // The row of each marker, and whether it is at the first end of a pair.
+                let drawn: Vec<(usize, bool)> = match s.kind {
+                    // Two series of markers, one for each y.
+                    TwKind::Rscatter | TwKind::Rconnected => (0..2)
+                        .flat_map(|y| sel.iter().filter(move |row| has(**row, [y, 2])))
+                        .map(|&row| (row, true))
+                        .collect(),
+                    _ if is_paired => (sel.iter())
+                        .flat_map(|&row| [(row, true), (row, false)])
+                        .filter(|&(row, is_first)| {
+                            has(row, [[2, 3], [0, 1]][usize::from(is_first)])
+                        })
+                        .collect(),
+                    // `rcapsym` draws two markers at each row.
+                    kind => (sel.iter())
+                        .filter(|&&row| {
+                            let has_other = kind == TwKind::Rcapsym && has(row, [1, 2]);
+                            has(row, [0, s.ys.len()]) || has_other
+                        })
+                        .map(|&row| (row, true))
+                        .collect(),
+                };
+                if let Some(weights) = &view.weights[s.cmd]
+                    && has_markers
+                    && !hidden
+                    && (is_paired || !has_labels)
+                {
+                    let scale = marker_scale(&cmd.markers.size, k, 1.0);
+                    let rows: Vec<usize> = drawn.iter().map(|&(row, _)| row).collect();
+                    let mut sizes = marker_sizes(weights, &sel, &rows, scale)?;
+                    for (size, &(_, is_first)) in sizes.iter_mut().zip(&drawn) {
+                        if has_labels && is_first {
+                            *size = Some(1.0);
+                        }
+                    }
+                    sized.insert(layer_index.to_string(), json!(sizes));
                 }
-                let scale = marker_scale(&cmd.msize, si - first, 1.0);
-                let mut sizes = marker_sizes(weights, &sel, &drawn, scale)?;
-                if has_labels {
-                    let normal = sizes.iter_mut().step_by(each);
-                    normal.for_each(|size| *size = Some(1.0));
+                // The label of a bar stands on it.
+                let hour = if has_markers { 3.0 } else { 12.0 };
+                let rows = drawn.iter().map(|&(row, _)| row);
+                if let Some(mut labels) = cmd.markers.labels(session, k, rows, hour)? {
+                    let all = labels.as_array_mut().into_iter().flatten();
+                    for (label, _) in all.zip(&drawn).filter(|(_, (_, is_first))| !is_first) {
+                        *label = json!(null);
+                    }
+                    labelled.insert(layer_index.to_string(), labels);
                 }
-                sized.insert(layer_index.to_string(), json!(sizes));
+            }
+            let word = list_word(&cmd.markers.connect, k);
+            let is_joined = !matches!(word.as_str(), "." | "i") && !opt_is(&word, "none", 1);
+            let can_join = !matches!(s.kind, TwKind::Dot | TwKind::Rscatter) && !is_paired;
+            let mut layer = match layer {
+                PlotLayer::Scatter {
+                    label,
+                    points,
+                    panel,
+                    style,
+                    palette_slot,
+                } if is_joined && can_join => PlotLayer::Connected {
+                    label,
+                    points,
+                    panel,
+                    style,
+                    palette_slot,
+                },
+                layer => layer,
+            };
+            if let PlotLayer::Line { points, .. } | PlotLayer::Connected { points, .. } = &mut layer
+                && word != "."
+            {
+                let index = layer_index.to_string();
+                let starts = subpaths.get(&index).and_then(|starts| starts.as_array());
+                let starts = starts.into_iter().flatten().filter_map(|k| k.as_u64());
+                let starts: Vec<usize> = starts.map(|k| k as usize).collect();
+                let (joined, starts, is_corner) = connect_points(&word, points, &starts);
+                *points = joined;
+                subpaths.insert(index.clone(), json!(starts));
+                if has_markers && !hidden && is_corner.contains(&true) {
+                    // Corners have neither markers nor labels.
+                    let sizes = sized.remove(&index);
+                    let sizes = sizes.unwrap_or_else(|| json!(vec![1.0; is_corner.len()]));
+                    sized.insert(index.clone(), without_corners(&sizes, &is_corner));
+                }
+                if let Some(labels) = labelled.remove(&index) {
+                    labelled.insert(index, without_corners(&labels, &is_corner));
+                }
             }
             spec.layers.push(layer);
             layer_axes.push(cmd.yaxis.clone());
@@ -10599,7 +10893,15 @@ fn build_twoway_plots(
 
     // Default axis titles: the x of the first plot; the y shared by every non-fit series of
     // the axis.
-    let default_x = series.first().map(|s| s.x_title.clone());
+    let has_x = |s: &&Series| {
+        let is_computed = matches!(s.kind, TwKind::Function | TwKind::Scatteri | TwKind::Pci);
+        !is_computed && !cmds[s.cmd].has_other_x
+    };
+    let mut titles = series.iter().filter(has_x).map(|s| &s.x_title);
+    let default_x = match titles.next() {
+        Some(first) => titles.all(|title| title == first).then(|| first.clone()),
+        None => series.first().map(|s| s.x_title.clone()),
+    };
     let axis_default = |axis: u8| -> Option<String> {
         let on_axis: Vec<&Series> = series
             .iter()
@@ -10637,11 +10939,14 @@ fn build_twoway_plots(
         spec.metadata
             .insert("layer_yaxis".into(), json!(layer_axes));
     }
-    if !right_axes.is_empty() || !cuts.is_empty() || !sized.is_empty() {
+    if !right_axes.is_empty() || !cuts.is_empty() {
         spec.metadata.insert(KERNEL_DRAWN.into(), json!(true));
     }
-    if !sized.is_empty() {
-        spec.metadata.insert(MARKER_SIZES.into(), sized.into());
+    for (key, layers) in [(MARKER_SIZES, sized), (MARKER_LABELS, labelled)] {
+        if !layers.is_empty() {
+            spec.metadata.insert(key.into(), layers.into());
+            spec.metadata.insert(KERNEL_DRAWN.into(), json!(true));
+        }
     }
     if gopts.below {
         let n = series.len();
@@ -11026,48 +11331,60 @@ fn build_histogram(
 
     let mut gopts = GraphOptions::default();
     let mut hist = HistogramOptions::default();
-    let mut recast: Option<TwKind> = None;
+    let mut recast = "bar".to_string();
+    let mut markers = MarkerOptions::default();
+    // The labels of `addlabels`, and the options of `addlabopts()`.
+    let (mut has_labels, mut label_options) = (false, String::new());
     // `kdensity` and `normal` with their options.
     let mut curves: [Option<SmoothOptions>; 2] = [None, None];
-    for opt in parse_options(opts_raw)? {
-        if gopts.take_addplot(&opt)? || gopts.take(&opt, true)? || hist.take(&opt)? {
+    for opt in graph_options(opts_raw)? {
+        if gopts.take_addplot(&opt)?
+            || markers.take(session, &opt, false)?
+            || gopts.take(&opt, true)?
+            || hist.take(&opt)?
+        {
             continue;
         }
         let n = opt.name.as_str();
         let curve = match n {
-            "kdenopts" => 0,
-            "normopts" => 1,
+            // Black-box Stata 19.5: shorter than in `twoway histogram`.
+            "d" | "di" | "dis" if opt.arg.is_none() => {
+                hist.discrete = true;
+                continue;
+            }
+            _ if opt_is(n, "kdenopts", 6) => 0,
+            _ if opt_is(n, "normopts", 6) => 1,
             _ if opt.arg.is_none() && opt_is(n, "kdensity", 4) => 0,
             _ if opt.arg.is_none() && opt_is(n, "normal", 4) => 1,
             _ if opt_is(n, "kdensity", 4) || opt_is(n, "normal", 4) => {
                 return Err(SessionError::option_not_allowed(&format!("{n}()")));
             }
             _ if opt_is(n, "horizontal", 3) => return Err(not_yet("histogram", rest)),
-            _ if n == "recast" => {
-                // Black-box Stata 19.5: standalone `histogram` accepts `recast()` (no-op) and
-                // exact lowercase `bar`/`rbar`/`area`/`spike`/`dropline`/`dot`, rejecting others
-                // and bare/uppercased `recast` with r(198).
-                if opt.raw_name != "recast" || opt.arg.is_none() {
-                    return Err(SessionError::option_not_allowed(&opt.raw_name));
+            _ if n == "recast" && opt.arg.is_some() => {
+                // `recast()` changes nothing, `recast( )` undoes an earlier one.
+                if opt.is_given() {
+                    let word = opt.arg.as_deref().unwrap_or("").trim();
+                    recast = strip_enclosing_quotes(word).trim().to_string();
                 }
-                let word = strip_enclosing_quotes(opt.arg.as_deref().unwrap_or("").trim()).trim();
-                recast = match word {
-                    "" | "bar" | "rbar" => None,
-                    "area" => Some(TwKind::Area),
-                    "spike" => Some(TwKind::Spike),
-                    "dropline" => Some(TwKind::Dropline),
-                    "dot" => Some(TwKind::Dot),
-                    _ => {
-                        return Err(SessionError::option_not_allowed(&format!("recast({word})")));
-                    }
-                };
                 continue;
             }
-            _ => {
-                // addlabels, gap() and colour options only add styling.
+            _ if opt_is(n, "addlabels", 4) && opt.arg.is_none() => {
+                has_labels = true;
+                continue;
+            }
+            _ if opt_is(n, "addlabopts", 7) && opt.arg.is_some() => {
+                has_labels |= opt.is_given();
+                label_options = opt.arg.unwrap_or_default();
+                continue;
+            }
+            _ if is_plot_style(&opt)
+                || opt.arg.is_some() && (opt_is(n, "gap", 3) || opt_is(n, "barwidth", 4))
+                || opt.arg.is_none() && (is_plot_flag(n) || opt_is(n, "vertical", 4)) =>
+            {
                 gopts.ignored.push(opt.name.clone());
                 continue;
             }
+            _ => return Err(SessionError::option_not_allowed(n)),
         };
         // `area()` replaces the area of the bars.
         let of_the_bars = || SmoothOptions {
@@ -11084,6 +11401,36 @@ fn build_histogram(
             }
         }
     }
+    markers.refuse_label(&var)?;
+    // Black-box Stata 19.5: options for the graph are of use here too, over those of the graph.
+    let (mut bar_labels, mut height_format) = (MarkerOptions::default(), String::new());
+    for opt in graph_options(&label_options)? {
+        if opt_is(&opt.name, "yvarformat", 5) {
+            height_format = opt.arg.unwrap_or_default();
+        } else if !bar_labels.take(session, &opt, false)?
+            && !gopts.take(&opt, false)?
+            && !is_plot_style(&opt)
+            && (opt.arg.is_some() || !is_plot_flag(&opt.name))
+        {
+            return Err(SessionError::option_not_allowed(&opt.name));
+        }
+    }
+    let label_hour = bar_labels.hour(0, 12.0)?;
+    let label_format = [bar_labels.format, height_format]
+        .map(|format| list_word(&format, 0))
+        .into_iter()
+        .find(|format| format.starts_with('%'))
+        .unwrap_or_else(|| "%6.4g".to_string());
+    // Black-box Stata 19.5: only these words, in lower case and in full.
+    let recast = match recast.as_str() {
+        "" | "bar" | "rbar" => None,
+        "area" => Some(TwKind::Area),
+        "spike" => Some(TwKind::Spike),
+        "dropline" => Some(TwKind::Dropline),
+        "dot" => Some(TwKind::Dot),
+        word => return Err(SessionError::option_not_allowed(&format!("recast({word})"))),
+    };
+    gopts.settle_by()?;
     let is_frequency = matches!(hist.scale, Some(HistogramScale::Frequency));
     if gopts.by.is_some() && is_frequency && curves.iter().any(Option::is_some) {
         let msg = "frequency may not be combined with kdensity or normal under by()";
@@ -11120,10 +11467,21 @@ fn build_histogram(
     }
 
     let panels: Vec<(Option<PlotPanel>, Vec<usize>)> = match &gopts.by {
-        Some(by) => by_panels(session, by, &eligible)?
-            .into_iter()
-            .map(|(p, r)| (Some(p), r))
-            .collect(),
+        Some(by) => {
+            // Black-box Stata 19.5: a panel stays without values, but not with a density of one.
+            let mut panels = by_panels(session, by, &mask)?;
+            for (_, rows) in &mut panels {
+                rows.retain(|&row| eligible[row]);
+            }
+            panels.retain(|(_, rows)| curves[0].is_none() || rows.len() != 1);
+            if panels.is_empty() {
+                return Err(SessionError::syntax("no panel has enough observations"));
+            }
+            panels.into_iter().map(|(p, r)| (Some(p), r)).collect()
+        }
+        None if curves[0].is_some() && rows.len() == 1 => {
+            return Err(SessionError::runtime(2001, "insufficient observations"));
+        }
         None => vec![(None, rows.clone())],
     };
     let label = var_label(session, &var);
@@ -11132,6 +11490,21 @@ fn build_histogram(
     for (panel, prow) in &panels {
         let panel_id = panel.as_ref().map(|p| p.id.clone());
         let bins = grid.bins(&sample_of(prow));
+        if has_labels {
+            let label = |bin: &HistogramBin| {
+                let height = Some(bin_height(bin, scale)).filter(|height| *height > 0.0);
+                let text = height.and_then(|h| {
+                    crate::runtime::expr_ext::format_display(StataNum::Finite(h), &label_format)
+                });
+                json!([text.unwrap_or_default().trim(), label_hour])
+            };
+            let bars = bins
+                .iter()
+                .map(label)
+                .filter(|label| recast.is_none() || label[0] != "");
+            let (layer, bars) = (spec.layers.len(), bars.collect());
+            set_of_layer(&mut spec, MARKER_LABELS, layer, bars);
+        }
         if let Some(view) = recast {
             let points: Vec<(f64, f64)> = bins
                 .iter()
@@ -11146,8 +11519,7 @@ fn build_histogram(
                 if_expr: None,
                 in_range: None,
                 weight: None,
-                msize: String::new(),
-                mlabel: String::new(),
+                markers: MarkerOptions::default(),
                 is_ts: false,
                 qualifier: String::new(),
                 sort_by: None,
@@ -11156,13 +11528,14 @@ fn build_histogram(
                 fit: FitOptions::default(),
                 function: None,
                 scatteri_points: Vec::new(),
+                scatteri_labels: Vec::new(),
                 view: None,
                 smooth: SmoothOptions::default(),
                 yaxis: vec![1],
+                has_other_x: false,
                 horizontal: false,
                 vertical: false,
                 nodropbase: false,
-                cmissing: None,
                 fill_color: None,
                 line_color: None,
                 line_width: None,
@@ -11199,7 +11572,10 @@ fn build_histogram(
             };
         let ends = (grid.start, grid.start + grid.width * grid.curve_bins as f64);
         for (slot, sm) in (1..).zip(&curves) {
-            let Some(sm) = sm else { continue };
+            // A panel without values has no curve.
+            let Some(sm) = sm.as_ref().filter(|_| !sample.is_empty()) else {
+                continue;
+            };
             let points = density_curve(sm, slot == 2, &sample, weight.is_some(), ends);
             let area = if sm.area.is_nan() { area } else { sm.area };
             spec.layers.push(PlotLayer::Line {
@@ -12651,10 +13027,7 @@ fn apply_coef_scope_opt(
 }
 
 fn is_coefplot_cosmetic_option(n: &str) -> bool {
-    if PLOT_STYLE_OPTIONS
-        .iter()
-        .any(|(full, min)| opt_is(n, full, *min))
-    {
+    if is_style_name(n) {
         return true;
     }
     [
@@ -14936,12 +15309,14 @@ enum KeyShape {
     Ribbon,
     Rcap,
     Coef,
+    /// Hidden markers.
+    Nothing,
 }
 
 impl KeyShape {
     const fn width(self) -> f64 {
         match self {
-            Self::Marker | Self::Bar => 10.0,
+            Self::Marker | Self::Bar | Self::Nothing => 10.0,
             Self::Area | Self::Ribbon => 12.0,
             Self::Line | Self::Connected | Self::Rcap | Self::Coef => 18.0,
         }
@@ -15278,15 +15653,33 @@ fn legend_entries(spec: &PlotSpec) -> Vec<LegendEntry> {
                 .collect()
         })
         .unwrap_or_else(|| (0..series.len()).collect());
+    let has_marker = |i: usize| {
+        let mut layers = spec.layers.iter().enumerate().skip(i).step_by(series.len());
+        layers.all(|(k, layer)| match layer {
+            PlotLayer::Scatter { points, .. } | PlotLayer::Connected { points, .. } => {
+                let sizes = spec
+                    .metadata
+                    .get(MARKER_SIZES)
+                    .and_then(|sizes| sizes.get(k.to_string()));
+                points.is_empty() || sizes != Some(&json!([]))
+            }
+            _ => true,
+        })
+    };
     order
         .into_iter()
         .filter(|&i| i < series.len())
         .map(|i| {
             let layer = series[i];
+            let shape = match legend_shape(layer) {
+                KeyShape::Marker if !has_marker(i) => KeyShape::Nothing,
+                KeyShape::Connected if !has_marker(i) => KeyShape::Line,
+                shape => shape,
+            };
             let style = layer_style(layer);
             let label = spec.legend.labels.get(i).cloned().unwrap_or_default();
             (
-                legend_shape(layer),
+                shape,
                 layer.palette_slot().unwrap_or(0) % 8,
                 style.color.clone(),
                 style.fill_opacity,
@@ -16327,13 +16720,20 @@ fn draws_markers(layer: &PlotLayer) -> bool {
     }
 }
 
-/// Marker `k` of layer `i` at `(x, y)`, with the radius `r` unless weights size it.
+/// Keep `value` for layer `layer` under `key`, which only the kernel draws.
+fn set_of_layer(spec: &mut PlotSpec, key: &str, layer: usize, value: serde_json::Value) {
+    let layers = spec.metadata.entry(key.to_string());
+    layers.or_insert_with(|| json!({}))[layer.to_string()] = value;
+    spec.metadata.insert(KERNEL_DRAWN.into(), json!(true));
+}
+
+/// Marker `k` of layer `i` at `(x, y)`, with the radius `r` unless weights size it, and its label.
 fn write_marker(out: &mut String, spec: &PlotSpec, i: usize, k: usize, at: (f64, f64), r: &str) {
     let mut r = r.to_string();
     let sizes = spec.metadata.get(MARKER_SIZES);
     if let Some(sizes) = sizes.and_then(|sizes| sizes.get(i.to_string())) {
         let Some(size) = sizes.get(k).and_then(serde_json::Value::as_f64) else {
-            return;
+            return write_marker_label(out, spec, i, k, at, 0.0);
         };
         // A quarter of the radius of a normal marker is its outline, which has the same width at
         // every size.
@@ -16341,6 +16741,48 @@ fn write_marker(out: &mut String, spec: &PlotSpec, i: usize, k: usize, at: (f64,
     }
     let (x, y) = (c(at.0), c(at.1));
     let _ = write!(out, "<circle cx=\"{x}\" cy=\"{y}\" r=\"{r}\"/>");
+    write_marker_label(out, spec, i, k, at, r.parse().unwrap_or(3.0));
+}
+
+/// The label of marker `k` of layer `i` with the radius `r` at `(x, y)`, on its side of the marker.
+fn write_marker_label(
+    out: &mut String,
+    spec: &PlotSpec,
+    i: usize,
+    k: usize,
+    (x, y): (f64, f64),
+    r: f64,
+) {
+    let labels = spec.metadata.get(MARKER_LABELS);
+    let label = labels.and_then(|labels| labels.get(i.to_string())?.get(k));
+    let label = label.and_then(|label| Some((label.get(0)?.as_str()?, label.get(1)?.as_f64()?)));
+    let Some((text, hour)) = label.filter(|(text, _)| !text.is_empty()) else {
+        return;
+    };
+    let gap = if hour == 0.0 { 0.0 } else { r + 3.0 };
+    let (dx, dy) = (hour * std::f64::consts::PI / 6.0).sin_cos();
+    let anchor = match hour {
+        1.0..=5.0 => "start",
+        7.0..=11.0 => "end",
+        _ => "middle",
+    };
+    // The letters are 8 pixels high: they stand on the point, hang from it or have it in the middle.
+    let down = match hour {
+        4.0..=8.0 => 8.0,
+        0.0 | 3.0 | 9.0 => 4.0,
+        _ => 0.0,
+    };
+    let style = layer_style(&spec.layers[i]);
+    let col = style.color.as_deref().filter(|col| *col != "none");
+    let col = col.unwrap_or_else(|| color(spec.layers[i].palette_slot().unwrap_or(0)));
+    let _ = write!(
+        out,
+        "<text x=\"{}\" y=\"{}\" text-anchor=\"{anchor}\" font-size=\"11\" fill=\"{col}\" \
+         fill-opacity=\"1\" stroke=\"none\">{}</text>",
+        c(x + gap * dx),
+        c(y - gap * dy + down),
+        esc(text)
+    );
 }
 
 fn dash_attr(style: &LayerStyle) -> &'static str {
@@ -16512,7 +16954,7 @@ fn write_marks(out: &mut String, spec: &PlotSpec, layout: &Layout) {
                         layout.ys(v, f)
                     }
                 };
-                for &(v, height) in bars {
+                for (k, &(v, height)) in bars.iter().enumerate() {
                     let bw = match bar_width {
                         Some(w) => along(v + w / 2.0) - along(v - w / 2.0),
                         None => {
@@ -16533,6 +16975,7 @@ fn write_marks(out: &mut String, spec: &PlotSpec, layout: &Layout) {
                         c(width),
                         c(height)
                     );
+                    write_marker_label(out, spec, i, k, (along(v), yv), 0.0);
                 }
                 out.push_str("</g>");
             }
@@ -16742,8 +17185,8 @@ fn write_marks(out: &mut String, spec: &PlotSpec, layout: &Layout) {
                 };
                 let _ = write!(out, "</g><g {paint}>");
                 for (k, &(v, lo, hi)) in intervals.iter().enumerate() {
-                    for end in [lo, hi] {
-                        write_marker(out, spec, i, k, to_px(&(v, end)), CONNECTED_R);
+                    for end in &[lo, hi][usize::from(lo == hi)..] {
+                        write_marker(out, spec, i, k, to_px(&(v, *end)), CONNECTED_R);
                     }
                 }
                 out.push_str("</g></g>");
@@ -16912,7 +17355,7 @@ fn write_marks(out: &mut String, spec: &PlotSpec, layout: &Layout) {
                     "<g class=\"rs-layer rs-histogram\" data-layer=\"{i}\" fill=\"{HIST_FILL}\" \
                      stroke=\"{HIST_STROKE}\" stroke-width=\"1\" shape-rendering=\"crispEdges\">"
                 );
-                for bin in bins {
+                for (k, bin) in bins.iter().enumerate() {
                     let (xa, xb) = (layout.xs(bin.start, f), layout.xs(bin.end, f));
                     let yh = layout.ys(bin_height(bin, *scale), f);
                     let _ = write!(
@@ -16923,6 +17366,7 @@ fn write_marks(out: &mut String, spec: &PlotSpec, layout: &Layout) {
                         c(xb - xa),
                         c(f.y1 - yh)
                     );
+                    write_marker_label(out, spec, i, k, (0.5 * (xa + xb), yh), 0.0);
                 }
                 out.push_str("</g>");
             }
@@ -17289,6 +17733,7 @@ fn write_legend_items(out: &mut String, items: &[LegendItem], legend_top: f64, d
             ""
         };
         match item.shape {
+            KeyShape::Nothing => {}
             KeyShape::Marker => {
                 let _ = write!(
                     s,

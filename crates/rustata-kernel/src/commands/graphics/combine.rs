@@ -647,7 +647,7 @@ pub(super) fn exec_graph_combine(
     let (members, names) = parse_members(session, main, "graph combine")?;
     let mut grid = GridOptions::default();
     let mut gopts = GraphOptions::default();
-    for opt in parse_options(opts)? {
+    for opt in graph_options(opts)? {
         if take_grid_option(&mut grid, &opt)? || gopts.take(&opt, false)? {
             continue;
         }
@@ -685,7 +685,7 @@ pub fn exec_grc1leg(session: &mut StataSession, cmd: &str, rest: &str) -> Result
     let mut source = 0;
     let (mut hide_legend, mut hide_source) = (false, false);
     let mut position = 6i64;
-    for opt in parse_options(opts)? {
+    for opt in graph_options(opts)? {
         let n = opt.name.as_str();
         if opt_is(n, "legendfrom", if more { 1 } else { 7 }) {
             let name = unquote_stata_string(opt.arg.as_deref().unwrap_or("").trim())?;
@@ -718,7 +718,7 @@ pub fn exec_grc1leg(session: &mut StataSession, cmd: &str, rest: &str) -> Result
                 .ok()
                 .filter(|p| (0..=12).contains(p))
                 .ok_or_else(|| SessionError::runtime(198, "position() invalid"))?;
-        } else if !(more && opt_is(n, "nodraw", 6))
+        } else if !(more && matches!(n, "draw" | "nodraw"))
             && (take_grid_option(&mut grid, &opt)? || gopts.take(&opt, false)?)
         {
         } else {

@@ -213,66 +213,22 @@ fn note_number(v: f64) -> String {
         .map_or(s.clone(), |t| format!("-.{t}"))
 }
 
-/// Common twoway line / plot styling options accepted by `kdensity` (in addition to
-/// `GraphOptions::take`). Unrecognized options are rejected with `_rc = 198`.
-const TWOWAY_LINE_STYLE_OPTIONS: &[(&str, usize)] = &[
-    ("lcolor", 2),
-    ("lwidth", 2),
-    ("lpattern", 2),
-    ("lstyle", 3),
-    ("lalign", 3),
-    ("clcolor", 3),
-    ("clwidth", 3),
-    ("clpattern", 3),
-    ("clstyle", 4),
-    ("color", 3),
-    ("pstyle", 4),
-    ("connect", 1),
-    ("symbol", 1),
-    ("cmissing", 4),
-    ("sort", 4),
-    ("yaxis", 4),
-    ("xaxis", 4),
-    ("recast", 6),
-    ("fcolor", 2),
-    ("fintensity", 2),
-    ("horizontal", 4),
-    ("vertical", 4),
-    ("play", 4),
-    ("fxsize", 6),
-    ("fysize", 6),
-    ("imargin", 4),
-    ("region", 6),
-    ("by", 2),
-    ("legend", 3),
-    ("note", 4),
-];
-
-/// Strict graph-option check for `kdensity`: accepts known graph / twoway line options and
-/// rejects unknown / bogus options with `_rc = 198`.
-fn take_kdensity_graph_option(
-    gopts: &mut GraphOptions,
-    opt: &ParsedOption,
-) -> Result<(), SessionError> {
+/// An option of a smoother for the whole graph (`title()`, `saving()`, `name()`, ...), or for the
+/// look of its plots, which is ignored.
+fn take_graph_option(gopts: &mut GraphOptions, opt: &ParsedOption) -> Result<(), SessionError> {
+    refuse_by(opt)?;
     if gopts.take_addplot(opt)? || gopts.take(opt, true)? {
         return Ok(());
     }
-    if TWOWAY_LINE_STYLE_OPTIONS
-        .iter()
-        .any(|(full, min)| opt_is(&opt.name, full, *min))
-    {
-        gopts.ignored.push(opt.name.clone());
-        return Ok(());
+    let n = opt.name.as_str();
+    let is_plot_option = match &opt.arg {
+        None => is_plot_flag(n),
+        Some(_) => n == "recast" || is_plot_style(opt),
+    };
+    if !is_plot_option {
+        return Err(SessionError::option_not_allowed(&opt.name));
     }
-    Err(SessionError::option_not_allowed(&opt.name))
-}
-
-/// Shared graph options of a smoother (`title()`, `saving()`, `name()`, ...): every other
-/// option is styling and is ignored.
-fn take_graph_option(gopts: &mut GraphOptions, opt: &ParsedOption) -> Result<(), SessionError> {
-    if !gopts.take_addplot(opt)? && !gopts.take(opt, false)? {
-        gopts.ignored.push(opt.name.clone());
-    }
+    gopts.ignored.push(opt.name.clone());
     Ok(())
 }
 
@@ -341,10 +297,14 @@ pub fn exec_lowess(session: &mut StataSession, rest: &str) -> Result<(), Session
     let mut opts = LowessOptions::default();
     let mut generate: Vec<String> = Vec::new();
     let mut nograph = false;
-    let mut gopts = GraphOptions::default();
-    for opt in parse_options(opts_raw)? {
+    let (mut gopts, mut markers) = (GraphOptions::default(), MarkerOptions::default());
+    for opt in graph_options(opts_raw)? {
         let n = opt.name.as_str();
-        if opt_is(n, "bwidth", 2) {
+        if matches!(n, "m" | "s" | "so" | "sor") && opt.arg.is_none() {
+            opts.mean |= n == "m";
+        } else if markers.take(session, &opt, true)? || matches!(n, "g" | "ge") {
+            // Black-box Stata 19.5: `g(x)` makes no variable.
+        } else if opt_is(n, "bwidth", 2) {
             let text = opt.arg.as_deref().unwrap_or("").trim();
             if text.is_empty() {
                 return Err(SessionError::runtime(198, "option bwidth() invalid"));
@@ -373,7 +333,9 @@ pub fn exec_lowess(session: &mut StataSession, rest: &str) -> Result<(), Session
             }
         } else if opt_is(n, "nograph", 3) {
             nograph = true;
-        } else if opt_is(n, "lineopts", 5) {
+        } else if opt_is(n, "lineopts", 5) || opt_is(n, "rlopts", 4) {
+        } else if n == "by" && opt.is_given() && !opt.is_blank() {
+            return Err(not_yet("lowess", "by()"));
         } else {
             take_graph_option(&mut gopts, &opt)?;
         }
@@ -383,6 +345,7 @@ pub fn exec_lowess(session: &mut StataSession, rest: &str) -> Result<(), Session
         return Err(SessionError::runtime(2000, "no observations"));
     }
     let scatter: Vec<(f64, f64)> = sample.iter().map(|&(_, x, y)| (x, y)).collect();
+    let scatter_rows: Vec<usize> = sample.iter().map(|&(row, ..)| row).collect();
     if !Run::of(sample.iter().map(|p| p.1)).rises {
         session.skip_sort((sample.len() - 1) / 2);
     }
@@ -413,6 +376,7 @@ pub fn exec_lowess(session: &mut StataSession, rest: &str) -> Result<(), Session
     spec.command = Some(command);
     spec.layers
         .push(scatter_layer(scatter, var_label(session, &y), 0));
+    markers.mark(session, &mut spec, 0, scatter_rows.into_iter())?;
     let label = format!("lowess: {}", var_label(session, &y));
     spec.layers.push(line_layer(line, label, 1));
     spec.metadata.insert(
@@ -483,11 +447,14 @@ pub fn exec_lpoly(session: &mut StataSession, rest: &str) -> Result<(), SessionE
     let mut noscatter = false;
     let mut ci = false;
     let mut level = crate::estimation::result::DEFAULT_CONFIDENCE_LEVEL;
-    let mut gopts = GraphOptions::default();
-    for opt in parse_options(opts_raw)? {
+    let (mut gopts, mut markers) = (GraphOptions::default(), MarkerOptions::default());
+    for opt in graph_options(opts_raw)? {
         let n = opt.name.as_str();
-        if opt_is(n, "kernel", 1) {
+        if markers.take(session, &opt, true)? || matches!(n, "g" | "ge") {
+        } else if opt_is(n, "kernel", 1) {
             kernel = parse_kernel(&opt)?;
+        } else if let Some(word) = Kernel::parse(n).filter(|_| opt.arg.is_none()) {
+            kernel = word;
         } else if opt_is(n, "bwidth", 2) {
             bwidth = Some(parse_positive(&opt)?);
         } else if opt_is(n, "degree", 3) {
@@ -509,11 +476,13 @@ pub fn exec_lpoly(session: &mut StataSession, rest: &str) -> Result<(), SessionE
                 [one] => se_name = Some(one.clone()),
                 _ => return Err(SessionError::runtime(198, "se() requires one new variable")),
             }
+        } else if n == "plot" {
+            return Err(SessionError::option_not_allowed(n));
         } else if opt_is(n, "pwidth", 2) {
             pwidth = Some(parse_positive(&opt)?);
-        } else if opt_is(n, "nograph", 6) {
+        } else if opt_is(n, "nograph", 4) {
             nograph = true;
-        } else if opt_is(n, "noscatter", 6) {
+        } else if opt_is(n, "noscatter", 4) {
             noscatter = true;
         } else if n == "ci" {
             ci = true;
@@ -671,6 +640,7 @@ pub fn exec_lpoly(session: &mut StataSession, rest: &str) -> Result<(), SessionE
     if !noscatter {
         let scatter: Vec<(f64, f64)> = sample.iter().map(|&(_, x, y, _)| (x, y)).collect();
         spec.layers.push(scatter_layer(scatter, ylabel.clone(), 0));
+        markers.mark(session, &mut spec, 0, sample.iter().map(|&(row, ..)| row))?;
         slot = 1;
     }
     let mut curve: Vec<(usize, f64, f64)> = grid
@@ -680,13 +650,20 @@ pub fn exec_lpoly(session: &mut StataSession, rest: &str) -> Result<(), SessionE
         .filter_map(|(i, (&(_, x0), e))| e.map(|v| (i, x0, v)))
         .collect();
     curve.sort_by(|a, b| a.1.total_cmp(&b.1));
+    // Black-box Stata 19.5: unlike that of `twoway lpoly`, the line has a gap where there is no
+    // estimate on the grid.
+    let starts_of = |places: &[usize]| -> Vec<usize> {
+        let is_new = |&k: &usize| at.is_none() && places[k] > places[k - 1] + 1;
+        (1..places.len()).filter(is_new).collect()
+    };
+    let starts = starts_of(&curve.iter().map(|&(i, ..)| i).collect::<Vec<_>>());
+    let mut gaps = serde_json::Map::new();
     if ci {
         let z = smooth::z_critical(level);
-        let mut band: Vec<(f64, f64, f64)> = curve
-            .iter()
-            .filter_map(|&(i, x0, v)| ses[i].map(|s| (x0, v - z * s, v + z * s)))
-            .collect();
-        band.sort_by(|a, b| a.0.total_cmp(&b.0));
+        let of_point =
+            |&(i, x0, v): &(usize, f64, f64)| ses[i].map(|s| (i, (x0, v - z * s, v + z * s)));
+        let (places, band): (Vec<usize>, Vec<_>) = curve.iter().filter_map(of_point).unzip();
+        gaps.insert(spec.layers.len().to_string(), json!(starts_of(&places)));
         spec.layers.push(PlotLayer::Rarea {
             label: Some(format!("{}% CI", fmt_level(level))),
             intervals: band,
@@ -696,8 +673,12 @@ pub fn exec_lpoly(session: &mut StataSession, rest: &str) -> Result<(), SessionE
         });
     }
     let line: Vec<(f64, f64)> = curve.iter().map(|&(_, x0, v)| (x0, v)).collect();
+    gaps.insert(spec.layers.len().to_string(), json!(starts));
     spec.layers
         .push(line_layer(line, "lpoly smooth".to_string(), slot));
+    if gaps.values().any(|starts| *starts != json!([])) {
+        spec.metadata.insert("subpath_starts".into(), gaps.into());
+    }
     let mut meta = json!({
         "y": y, "x": x, "N": n_eff, "degree": degree, "kernel": kernel.name(),
         "ngrid": ngrid,
@@ -751,7 +732,10 @@ enum KdensityWeight {
 }
 
 /// Evaluate a weight expression across dataset rows (`Some(v)` = finite, `None` = missing).
-fn eval_weight_column(session: &StataSession, exp: &str) -> Result<Vec<Option<f64>>, SessionError> {
+pub(super) fn eval_weight_column(
+    session: &StataSession,
+    exp: &str,
+) -> Result<Vec<Option<f64>>, SessionError> {
     let trimmed = exp.trim();
     if let Ok(vars) = resolve_varlist(session.dataset(), trimmed, false)
         && vars.len() == 1
@@ -833,9 +817,11 @@ pub fn exec_kdensity_graph(session: &mut StataSession, rest: &str) -> Result<(),
     let mut nograph = false;
     let mut normal = false;
     let mut gopts = GraphOptions::default();
-    for opt in parse_options(opts_raw)? {
+    for opt in graph_options(opts_raw)? {
         let n = opt.name.as_str();
-        if opt_is(n, "kernel", 1) {
+        // There are no markers.
+        if MarkerOptions::default().take(session, &opt, true)? {
+        } else if opt_is(n, "kernel", 1) {
             kernel = parse_kernel(&opt)?;
         } else if opt_is(n, "bwidth", 2) || n == "width" || n == "w" {
             bwidth = Some(parse_positive(&opt)?);
@@ -875,10 +861,10 @@ pub fn exec_kdensity_graph(session: &mut StataSession, rest: &str) -> Result<(),
             kernel = Kernel::Triangle;
         } else if opt_is(n, "normopts", 5) || opt_is(n, "lineopts", 5) || opt_is(n, "stopts", 4) {
         } else {
-            take_kdensity_graph_option(&mut gopts, &opt)?;
+            take_graph_option(&mut gopts, &opt)?;
         }
     }
-    if nograph && gopts.add_plots.is_some() {
+    if nograph && gopts.has_added() {
         return Err(SessionError::option_not_allowed("addplot"));
     }
     if at.is_some() && saw_n {
@@ -1220,7 +1206,8 @@ fn exec_correlogram_graph(
 ) -> Result<(), SessionError> {
     let cmd_name = if is_pac { "pac" } else { "ac" };
     let command = format!("{cmd_name} {}", rest.trim());
-    let (main, opts_raw) = split_options(rest);
+    let rest = crate::runtime::relocate_post_option_qualifiers(rest)?;
+    let (main, opts_raw) = split_options(&rest);
     let (vars, mask) = parse_sample(session, main, 1)?;
     let var = vars[0].clone();
 
@@ -1230,7 +1217,7 @@ fn exec_correlogram_graph(
     let mut use_yw = false;
     let mut gopts = GraphOptions::default();
 
-    for opt in parse_options(opts_raw)? {
+    for opt in graph_options(opts_raw)? {
         let l = opt.name.to_ascii_lowercase();
         if opt_is(&l, "nograph", 4) {
             return Err(SessionError::runtime(198, "option nograph not allowed"));
@@ -1280,17 +1267,22 @@ fn exec_correlogram_graph(
             }
         } else if opt_is(&l, "ciopts", 4)
             || opt_is(&l, "rlopts", 4)
-            || opt_is(&l, "plotopts", 4)
             || opt_is(&l, "needles", 4)
             || opt_is(&l, "needleopts", 6)
+            || opt_is(&l, "barwidth", 4)
+            || opt_is(&l, "vertical", 4)
+            || l == "base"
         {
             gopts.ignored.push(opt.name.clone());
+        } else if opt_is(&l, "horizontal", 3) {
+            // Stata turns the needles but neither the band nor the titles.
+            return Err(not_yet(cmd_name, "horizontal"));
         } else {
             take_graph_option(&mut gopts, &opt)?;
         }
     }
 
-    if gopts.add_plots.is_some() {
+    if gopts.has_added() {
         return Err(not_yet(cmd_name, "addplot()"));
     }
     let t_pairs = extract_ts_steps(session, &mask)?;
@@ -1534,20 +1526,20 @@ pub(crate) fn record_power_graph(
                 "x" | "xdimension"
                     | "y"
                     | "ydimension"
+                    | "plot"
                     | "plotdimension"
                     | "bydimension"
                     | "graphdimension"
                     | "horizontal"
                     | "allsimplelabels"
                     | "nosimplelabels"
-            ) {
+            ) || !gopts.take_addplot(&opt)? && !gopts.take(&opt, false)?
+            {
                 gopts.ignored.push(opt.name.clone());
-            } else {
-                take_graph_option(&mut gopts, &opt)?;
             }
         }
     }
-    if gopts.add_plots.is_some() {
+    if gopts.has_added() {
         // Its variables are those of the results of `power`.
         return Err(not_yet("power", "graph(addplot())"));
     }

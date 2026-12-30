@@ -554,7 +554,7 @@ fn twoway_layer_syntaxes_apply_global_and_per_layer_qualifiers() {
 fn line_type_layers_break_their_path_at_missing_values() {
     let (_dir, mut s) = session_with(MAIN_DATA);
     // y(9) and y(18) are missing: three subpaths of 8, 8 and 2 points.
-    run(&mut s, "line y x in 1/20");
+    run(&mut s, "line y x in 1/20, cmissing(n)");
     assert_eq!(points(&plot(&s).layers[0]).len(), 18);
     let marks = group_body(svg(&s), "rs-marks").unwrap();
     let d = marks
@@ -567,7 +567,7 @@ fn line_type_layers_break_their_path_at_missing_values() {
     assert_eq!(d.matches('M').count(), 3, "{d}");
     assert_eq!(d.matches('L').count(), 15, "{d}");
 
-    run(&mut s, "connected y x in 1/12");
+    run(&mut s, "connected y x in 1/12, cmissing(n)");
     assert_eq!(mark_counts(svg(&s)), (11, 1, 0, 0));
     let marks = group_body(svg(&s), "rs-marks").unwrap();
     let d = marks
@@ -580,7 +580,7 @@ fn line_type_layers_break_their_path_at_missing_values() {
     assert_eq!(d.matches('M').count(), 2, "{d}");
 
     // area: the wash closes each subpath; the top line restarts after the gap.
-    run(&mut s, "twoway area y x in 1/12");
+    run(&mut s, "twoway area y x in 1/12, cmissing(n)");
     let doc = svg(&s);
     assert_eq!(mark_counts(doc), (0, 2, 0, 0));
     let fill = doc.split("class=\"rs-area-fill\" d=\"").nth(1).unwrap();
@@ -593,7 +593,10 @@ fn line_type_layers_break_their_path_at_missing_values() {
     let line = &line[..line.find('"').unwrap()];
     assert_eq!(line.matches('M').count(), 2);
 
-    // Without missing values one subpath remains; scatter is unaffected.
+    // Without `cmissing(n)` or missing values one subpath remains; scatter is unaffected.
+    run(&mut s, "line y x in 1/20");
+    let marks = group_body(svg(&s), "rs-marks").unwrap();
+    assert_eq!(marks.matches('M').count(), 1);
     run(&mut s, "line z x");
     let marks = group_body(svg(&s), "rs-marks").unwrap();
     assert_eq!(marks.matches('M').count(), 1);
@@ -1890,8 +1893,8 @@ fn rarea_and_rline_draw_range_bands() {
     let sorted: Vec<(f64, f64, f64)> = first.iter().rev().copied().collect();
     assert_eq!(intervals(&plot(&s).layers[0]), sorted);
 
-    // A missing bound (observation 9) splits the ribbon into two closed polygons.
-    run(&mut s, "twoway rarea lo hi x in 1/12");
+    // With `cmissing(n)` a missing bound (observation 9) splits the ribbon into two closed polygons.
+    run(&mut s, "twoway rarea lo hi x in 1/12, cmissing(n)");
     assert_eq!(intervals(&plot(&s).layers[0]).len(), 11);
     let doc = svg(&s);
     assert_eq!(mark_counts(doc), (0, 1, 0, 0));
@@ -1903,7 +1906,7 @@ fn rarea_and_rline_draw_range_bands() {
     );
 
     // rline: the two bounds as lines, broken at the same gap.
-    run(&mut s, "twoway rline lo hi x in 1/12");
+    run(&mut s, "twoway rline lo hi x in 1/12, cmissing(n)");
     assert!(matches!(plot(&s).layers[..], [PlotLayer::Rline { .. }]));
     let marks = group_body(svg(&s), "rs-marks").unwrap();
     assert_eq!(mark_counts(svg(&s)), (0, 2, 0, 0));
@@ -1975,8 +1978,11 @@ fn twoway_function_evaluates_on_an_even_grid() {
     run(&mut s, "twoway function y = 3, range(2 5) n(1)");
     assert_points(points(&plot(&s).layers[0]), &[(2.0, 3.0)], "n(1)");
 
-    // A missing value (1/0) breaks the curve.
-    run(&mut s, "twoway function y = 1/x, range(-1 1) n(3)");
+    // With `cmissing(n)` a missing value (1/0) breaks the curve.
+    run(
+        &mut s,
+        "twoway function y = 1/x, range(-1 1) n(3) cmissing(n)",
+    );
     assert_points(
         points(&plot(&s).layers[0]),
         &[(-1.0, -1.0), (1.0, 1.0)],

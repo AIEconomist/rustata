@@ -245,6 +245,45 @@ fn reads_other_rows(expr: &Expr, only_lags: bool) -> bool {
     }
 }
 
+/// The rows of `if` and `in`. Black-box Stata 19.5: `by()` sorts the rows first, so `_n` and `sum()`
+/// count in its order, once among all rows and once among those with levels of `over()`; a row must
+/// pass both times. `in` is `r(190)`. Pies have no `overs`.
+fn mask_of(
+    session: &mut StataSession,
+    by: Option<&ByOptions>,
+    (if_expr, in_range): (Option<&str>, Option<&InRange>),
+    overs: Option<&[Over]>,
+) -> Result<Vec<bool>, SessionError> {
+    by.map_or(Ok(()), ByOptions::check)?;
+    if by.is_some() && in_range.is_some() {
+        return Err(SessionError::runtime(190, "in may not be combined with by"));
+    }
+    let ast = if_expr.map(parse_expr).transpose()?;
+    let reads = |ast: &Expr| reads_other_rows(ast, false) && !reads_other_rows(ast, true);
+    let Some(by) = by.filter(|_| ast.as_ref().is_some_and(reads)) else {
+        return eval_row_mask(session, if_expr, in_range);
+    };
+    // A pie and the panel of `total` count in yet another order.
+    let Some(overs) = overs.filter(|_| !by.total) else {
+        return Err(not_yet("graph", "by() with a condition of this form"));
+    };
+    let vars = resolve_varlist(session.dataset(), &by.vars.join(" "), false)?;
+    let keys = vars.iter().map(|var| key_column(session, var));
+    let keys = keys.collect::<Result<Vec<_>, _>>()?;
+    let mut rows: Vec<usize> = (0..session.dataset().n_obs()).collect();
+    sort_rows(&mut rows, &keys.iter().map(|k| &**k).collect::<Vec<_>>());
+    let mut mask = vec![true; rows.len()];
+    let levels = with_levels(session, mask.clone(), overs, None)?;
+    for _ in 0..2 {
+        let data = session.dataset().select_rows_when_read(rows.clone())?;
+        let read = |session: &mut StataSession| eval_row_mask(session, if_expr, None);
+        let on = on_dataset(session, data, read)?;
+        rows.iter().zip(on).for_each(|(&row, on)| mask[row] &= on);
+        rows.retain(|&row| levels[row]);
+    }
+    Ok(mask)
+}
+
 /// The weights `[weight=exp]` of the rows in `mask`.
 ///
 /// Black-box Stata 19.5: rows without a level of `by()` are not looked at, those without a level of
@@ -291,8 +330,10 @@ fn eval_bar_weights(
         }
     }
     // The weights of the rows `chosen`, as they read in a dataset of `rows`. `sum()` adds up these
-    // rows, or `all_rows`.
-    let read = |session: &mut StataSession, rows: &[usize], chosen: &[bool], all_rows: bool| {
+    // rows. In the second reading it adds up all rows for a box plot, and for bars it begins anew in
+    // each panel.
+    let read = |session: &mut StataSession, rows: &[usize], chosen: &[bool], is_second: bool| {
+        let (all_rows, by_panel) = (is_second && is_box, is_second && !is_box);
         let mut all = None;
         if rows.len() < n_obs || !rows.is_sorted() {
             let mut data = session.dataset().select_rows_when_read(rows.to_vec())?;
@@ -303,7 +344,7 @@ fn eval_bar_weights(
         let mut last = None;
         let mut read = (rows.iter().enumerate()).filter(|(_, row)| all_rows || chosen[**row]);
         let result: Result<(), SessionError> = read.try_for_each(|(i, &row)| {
-            let is_new = |last: usize| !is_box && keys.iter().any(|k| k[last] != k[row]);
+            let is_new = |last: usize| by_panel && keys.iter().any(|k| k[last] != k[row]);
             if last.is_none_or(is_new) {
                 reset_running_sums();
             }
@@ -331,7 +372,7 @@ fn eval_bar_weights(
         let left = with_levels(session, left, overs, None)?;
         rows.retain(|&row| left[row]);
         let chosen: Vec<bool> = weights.iter().map(Option::is_some).collect();
-        weights = read(session, &rows, &chosen, is_box)?;
+        weights = read(session, &rows, &chosen, true)?;
     }
     Ok((weights, wt_kind))
 }
@@ -699,11 +740,10 @@ fn sort_columns(
 }
 
 /// Black-box Stata 19.5: a row without a level of `by()` or of an `over()` is not in the sample. Its
-/// other levels are no categories and `relabel()` does not count them. A sample without any level
-/// stays as it is.
+/// other levels are no categories and `relabel()` does not count them.
 fn with_levels(
     session: &StataSession,
-    sample: Vec<bool>,
+    mut sample: Vec<bool>,
     overs: &[Over],
     by: Option<&ByOptions>,
 ) -> Result<Vec<bool>, SessionError> {
@@ -716,13 +756,12 @@ fn with_levels(
             false,
         )?);
     }
-    let mut left = sample.clone();
     for var in vars {
-        for (row, level) in left.iter_mut().zip(key_column(session, &var)?) {
+        for (row, level) in sample.iter_mut().zip(key_column(session, &var)?) {
             *row &= !level.is_missing();
         }
     }
-    Ok(if left.contains(&true) { left } else { sample })
+    Ok(sample)
 }
 
 /// The values of the y variable `name`. Black-box Stata 19.5 takes `L.x` after it has dropped rows:
@@ -1118,7 +1157,7 @@ pub(super) fn exec_graph_bar(
     let mut casewise = false;
     let mut percentages = false;
     let mut nolabel = false;
-    for opt in parse_options(opts_raw)? {
+    for opt in graph_options(opts_raw)? {
         let n = opt.name.as_str();
         if n == "over" {
             overs.push(parse_over(session, opt.arg.as_deref().unwrap_or(""))?);
@@ -1131,8 +1170,6 @@ pub(super) fn exec_graph_bar(
             percentages = true;
         } else if opt_is(n, "nolabel", 5) {
             nolabel = true;
-        } else if opt_is(n, "legend", 3) {
-            gopts.take(&opt, true)?;
         } else if [
             ("xtitle", 2),
             ("xlabels", 2),
@@ -1188,7 +1225,8 @@ pub(super) fn exec_graph_bar(
     stack &= !placement.ascategory;
     // `reverse` does not turn a stack.
     placement.yvars.descending ^= stack && placement.reverse;
-    let mask = eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
+    let condition = (if_expr.as_deref(), in_range.as_ref());
+    let mask = mask_of(session, gopts.by.as_ref(), condition, Some(&overs))?;
     if weight
         .as_ref()
         .is_some_and(|(k, _)| matches!(k.as_str(), "pw" | "pweight"))
@@ -1222,6 +1260,9 @@ pub(super) fn exec_graph_bar(
     for (r, e) in eligible.iter_mut().enumerate() {
         *e &= !casewise || columns.iter().chain(&sort_columns).all(|c| c[r].is_some());
         weights[r] = weights[r].filter(|_| *e);
+    }
+    if gopts.by.is_none() && !eligible.contains(&true) {
+        return Err(SessionError::runtime(2000, "no observations"));
     }
 
     // Facets (`by()`), then categories of the over() variables inside each facet.
@@ -1593,7 +1634,7 @@ pub(super) fn exec_graph_box(
     let mut placement = Placement::default();
     let mut casewise = false;
     let mut nooutsides = false;
-    for opt in parse_options(opts_raw)? {
+    for opt in graph_options(opts_raw)? {
         let n = opt.name.as_str();
         if n == "over" {
             overs.push(parse_over(session, opt.arg.as_deref().unwrap_or(""))?);
@@ -1602,8 +1643,6 @@ pub(super) fn exec_graph_box(
             casewise = true;
         } else if opt_is(n, "nooutsides", 5) {
             nooutsides = true;
-        } else if opt_is(n, "legend", 3) {
-            gopts.take(&opt, true)?;
         } else if [
             ("xtitle", 2),
             ("xlabels", 2),
@@ -1650,7 +1689,8 @@ pub(super) fn exec_graph_box(
         return Err(not_yet("graph", "box, total or sort() with these options"));
     }
 
-    let mask = eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
+    let condition = (if_expr.as_deref(), in_range.as_ref());
+    let mask = mask_of(session, gopts.by.as_ref(), condition, Some(&overs))?;
     let (mut weights, wt_kind) = eval_bar_weights(
         session,
         weight.as_ref(),
@@ -1667,7 +1707,12 @@ pub(super) fn exec_graph_box(
     let columns = yvars.iter().map(|v| values_among(session, v, &rows));
     let columns: Vec<Vec<Option<f64>>> = columns.collect::<Result<_, _>>()?;
     let sample = (0..n_obs).map(|r| mask[r] && weights[r].is_some());
-    let sample = with_levels(session, sample.collect(), &overs, gopts.by.as_ref())?;
+    let mut sample: Vec<bool> = sample.collect();
+    let left = with_levels(session, sample.clone(), &overs, gopts.by.as_ref())?;
+    // An empty chart has the categories of the rows without a level.
+    if gopts.by.is_some() || left.contains(&true) {
+        sample = left;
+    }
     let mut eligible = sample.clone();
     for (r, e) in eligible.iter_mut().enumerate() {
         *e &= !casewise || columns.iter().all(|c| c[r].is_some());
@@ -1863,7 +1908,7 @@ pub(super) fn exec_graph_pie(session: &mut StataSession, rest: &str) -> Result<(
     let mut descending = false;
     let mut missing = false;
     let mut casewise = false;
-    for opt in parse_options(opts_raw)? {
+    for opt in graph_options(opts_raw)? {
         let n = opt.name.as_str();
         if n == "over" {
             if over_opt.is_some() {
@@ -1904,7 +1949,8 @@ pub(super) fn exec_graph_pie(session: &mut StataSession, rest: &str) -> Result<(
             return Err(SessionError::option_not_allowed(n));
         }
     }
-    let mask = eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
+    let condition = (if_expr.as_deref(), in_range.as_ref());
+    let mask = mask_of(session, gopts.by.as_ref(), condition, None)?;
     let weights: Option<Vec<Option<f64>>> = crate::commands::data_glue::weight_values(
         session,
         weight_spec.as_ref(),
@@ -1939,9 +1985,6 @@ pub(super) fn exec_graph_pie(session: &mut StataSession, rest: &str) -> Result<(
             198,
             "graph pie requires varlist or over()",
         ));
-    }
-    if in_range.is_some() && gopts.by.is_some() {
-        return Err(SessionError::runtime(190, "in may not be combined with by"));
     }
     let ycols: Vec<Vec<Option<f64>>> = yvars
         .iter()

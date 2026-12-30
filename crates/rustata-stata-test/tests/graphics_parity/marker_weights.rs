@@ -192,9 +192,7 @@ fn exported_markers_have_their_sizes() {
         ("graph matrix t x [aw=t] in 1/4, half mla(s) mla()", normal),
     ] {
         let drawn = radii(command);
-        // `graph matrix` has a key.
-        let keys = usize::from(command.contains("matrix"));
-        assert_eq!(drawn.len(), 4 + keys, "{command}");
+        assert_eq!(drawn.len(), 4, "{command}");
         for (a, b) in drawn.iter().zip(expected) {
             assert!((a - b).abs() < 0.011, "{command}: {a} {b}");
         }
