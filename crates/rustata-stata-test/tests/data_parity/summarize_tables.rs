@@ -68,11 +68,9 @@ summarize huge in 1/3, detail
     printed_for(DATA, "summarize_tables_detail", calls);
 }
 
-/// All that a survey mean or total leaves in `e()`. Printed variances have few digits: the last ones
-/// depend on the order of the sums.
-#[test]
-fn survey_results() {
-    let results = r#"
+/// Prints all that an estimation leaves in `e()`. Matrices have few digits: the last ones depend on
+/// the order of the sums.
+const RESULTS: &str = r#"
 program results
     foreach kind in scalars macros matrices {
         local names : e(`kind')
@@ -91,7 +89,12 @@ program results
             }
         }
     }
-end
+end"#;
+
+/// All that a survey mean or total leaves in `e()`.
+#[test]
+fn survey_results() {
+    let variables = r#"
 generate stratum = 1 + int((_n - 1) / 20)
 generate unit = int((_n - 1) / 5)
 generate part = mod(int(_n / 4), 2)
@@ -125,6 +128,49 @@ quietly svyset _n, strata(alone) singleunit(centered)
 quietly svy: mean zero if alone < 4 | _n == 60
 results
 "#;
-    let data = format!("{DATA}{results}");
+    let data = format!("{DATA}{RESULTS}{variables}");
     printed_for(&data, "summarize_tables_survey_results", calls);
+}
+
+/// `format` uses the format of `x` for `L.x`, and a negative `separator()` is like a positive one.
+#[test]
+fn lags_and_separators() {
+    let calls = r#"
+summarize L.day, format detail
+summarize F2.y, format detail
+summarize D.day, format detail
+summarize x y day x y, separator(-1)
+summarize x y day x y, separator(-3)
+foreach options in SEPARATOR(2) FORMAT "format format" "sep(2) separator(2)" separator(1.5) separator(x) {
+    capture summarize x, `options'
+    display "`options': " _rc
+}
+"#;
+    let data = format!("{DATA}generate t = _n\ntsset t\n");
+    printed_for(&data, "summarize_tables_lags_and_separators", calls);
+}
+
+/// The sum of analytic weights in the table of `detail`.
+#[test]
+fn sums_of_weights() {
+    let calls = r#"
+foreach total in 1000 1000.25 12345.678 999999.5 1234567.89 12345678.9 99999999 123456789.5 1234567890.5 {
+    quietly generate double share = `total' / 60
+    summarize x [aw=share], detail
+    drop share
+}
+"#;
+    printed_for(DATA, "summarize_tables_sums_of_weights", calls);
+}
+
+/// With a list, `describe` shows only the table, and runs of blanks in a label as one.
+#[test]
+fn described_lists() {
+    let calls = r#"
+describe x
+describe g x day text
+describe income_household_2015 x, short
+"#;
+    let data = format!("{DATA}label variable g \"two  blanks   and    more\"\n");
+    printed_for(&data, "describe_lists", calls);
 }

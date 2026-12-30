@@ -53,7 +53,9 @@ use crate::runtime::expr::{
     BoundEvalCtx, BoundNumExpr, ByGroupContext, Expr, FLAT_BLOCK_LEN, eval_expr, expr_counts_rows,
     expr_may_read, parse_expr,
 };
-use crate::runtime::expr_ext::{move_row_captures, stata_number};
+use crate::runtime::expr_ext::{
+    format_parsed, move_row_captures, parse_display_format, stata_number,
+};
 use crate::runtime::str_expr::before_nul;
 use crate::session::column_summary::compensated_sum;
 use crate::session::{
@@ -6397,6 +6399,8 @@ struct TabOpts {
     matcell: Option<String>,
     matrow: Option<String>,
     matcol: Option<String>,
+    /// The most frequent category of a one-way table first.
+    sort: bool,
 }
 
 fn parse_tab_opts(raw: &str) -> Result<TabOpts, SessionError> {
@@ -6454,7 +6458,9 @@ fn parse_tab_opts(raw: &str) -> Result<TabOpts, SessionError> {
             t.matrow = Some(arg()?);
         } else if l == "matcol" {
             t.matcol = Some(arg()?);
-        } else if matches!(l.as_str(), "sort" | "nokey" | "nofreq" | "missing")
+        } else if o.raw_name == "sort" && o.arg.is_none() && !t.sort {
+            t.sort = true;
+        } else if matches!(l.as_str(), "nokey" | "nofreq" | "missing")
             || opt_matches(&l, "expected", 3)
             || opt_matches(&l, "cchi2", 3)
             || opt_matches(&l, "clrchi2", 3)
@@ -6624,6 +6630,9 @@ fn tabulate_each(
     if !options.trim().is_empty() {
         clause += &format!(", {options}");
     }
+    // Stata 19.5 shows this error below the line that names the first table, and ends with `_rc` 0.
+    let refuses_sort = tables.iter().any(|table| table.len() == 2)
+        && parse_options(options)?.iter().any(|o| o.raw_name == "sort");
     let start = session.rng_state();
     let results = keeps_results.then(|| session.r_returns().clone());
     for table in tables {
@@ -6634,6 +6643,10 @@ fn tabulate_each(
         session.write_output_line("");
         let name = table.join(" by ");
         session.write_output_line(&format!("-> tabulation of {name} {shown_if} {shown_in}"));
+        if refuses_sort {
+            session.write_output_line("option sort not allowed");
+            return Ok(());
+        }
         exec_tabulate(session, &format!("{}{clause}", table.join(" ")))?;
     }
     Ok(())
@@ -6711,6 +6724,9 @@ fn exec_tabulate(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
     if vars.len() > 2 {
         return Err(SessionError::runtime(103, "too many variables specified"));
     }
+    if opts.sort && vars.len() == 2 {
+        return Err(SessionError::option_not_allowed("sort"));
+    }
     let mut mask = eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
     let mut weights: Option<Vec<f64>> = match &weight {
         Some(w) => {
@@ -6749,24 +6765,21 @@ fn exec_tabulate(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
             var.data().unselect_missing(&mut included);
         }
     }
-    if let Some(weights) = &mut weights
-        && weight.is_some_and(|w| w.kind == WeightKind::Analytic)
-    {
-        let n_obs_used = included.iter().filter(|&&b| b).count() as f64;
-        let used = weights.iter().zip(&included).filter(|(_, on)| **on);
-        let total_w: f64 = used.map(|(w, _)| *w).sum();
-        // aweights are rescaled to sum to the number of observations.
-        if total_w > 0.0 {
-            let scale = n_obs_used / total_w;
-            weights.iter_mut().for_each(|w| *w *= scale);
-        }
-    }
-    let axes: Vec<TabAxis> = vars
+    // aweights are rescaled to sum to the number of observations.
+    let is_analytic = weight.is_some_and(|w| w.kind == WeightKind::Analytic);
+    let rescaled_to = is_analytic.then(|| included.iter().filter(|&&b| b).count() as f64);
+    let mut axes: Vec<TabAxis> = vars
         .iter()
         .map(|v| tab_axis(ds, v, &included, session.processors()))
         .collect();
     if vars.len() == 1 {
-        tabulate_oneway(session, &opts, &axes[0], weights.as_deref())
+        tabulate_oneway(
+            session,
+            &opts,
+            axes.remove(0),
+            weights.as_deref(),
+            rescaled_to,
+        )
     } else {
         if opts.generate.is_some() {
             return Err(SessionError::runtime(
@@ -6774,15 +6787,65 @@ fn exec_tabulate(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
                 "generate() not allowed with two-way tables",
             ));
         }
+        if axes[0].reps.is_empty() {
+            if !opts.nofreq {
+                session.write_output_line("no observations");
+            }
+            session.r_returns_mut().clear();
+            return Ok(());
+        }
+        if let (Some(n), Some(weights)) = (rescaled_to, &mut weights) {
+            let used = weights.iter().zip(&included).filter(|(_, on)| **on);
+            let total: f64 = used.map(|(w, _)| *w).sum();
+            if total > 0.0 {
+                weights.iter_mut().for_each(|w| *w *= n / total);
+            }
+        }
         tabulate_twoway(session, &opts, &axes, weights.as_deref())
     }
 }
 
+/// A frequency in 11 characters. Black-box Stata 19.5: 11 digits if they fit without the zeros at the
+/// end, else `%11.0gc`. A table of a billion or more has no commas.
+fn frequency_text(x: f64, has_commas: bool) -> String {
+    let shown = |x: f64, format: &str| {
+        let format = parse_display_format(format).expect("a valid format");
+        let text = format_parsed(StataNum::Finite(x), &format).unwrap_or_default();
+        text.trim().to_string()
+    };
+    let with_commas = |text: &str| {
+        let (whole, rest) = text.split_at(text.find('.').unwrap_or(text.len()));
+        match whole.parse() {
+            Ok(whole) if has_commas => shown(whole, "%20.0gc") + rest,
+            _ => text.to_string(),
+        }
+    };
+    let fits = |text: &String| text.len() <= 11;
+    if (1e-4..1e11).contains(&x) {
+        let digits = 10 - x.log10().floor() as i32;
+        let text = format!("{x:.*}", digits.max(0) as usize);
+        let text = if text.contains('.') {
+            text.trim_end_matches('0').trim_end_matches('.')
+        } else {
+            &text
+        };
+        let text = with_commas(text.strip_prefix('0').unwrap_or(text));
+        if fits(&text) {
+            return text;
+        }
+    }
+    let text = shown(x, if has_commas { "%11.0gc" } else { "%11.0g" });
+    Some(with_commas(&text)).filter(fits).unwrap_or(text)
+}
+
+/// With `rescaled_to` the frequencies add up to it. Scaling the sums by `rescaled_to / total`, not
+/// each weight, gives the bits of Stata 19.5, and equal sums stay equal for `sort`.
 fn tabulate_oneway(
     session: &mut StataSession,
     opts: &TabOpts,
-    axis: &TabAxis,
+    mut axis: TabAxis,
     weights: Option<&[f64]>,
+    rescaled_to: Option<f64>,
 ) -> Result<(), SessionError> {
     let k = axis.reps.len();
     let mut freq = vec![0.0; k];
@@ -6791,7 +6854,32 @@ fn tabulate_oneway(
             freq[c as usize] += weights.map_or(1.0, |w| w[row]);
         }
     }
+    if let Some(n) = rescaled_to {
+        // Stata adds the groups in the order in which the rows reach them.
+        let mut is_new = vec![true; k];
+        let codes = axis.codes.iter().map(|&c| c as usize);
+        let first = codes.filter(|&c| c < k && std::mem::take(&mut is_new[c]));
+        let total: f64 = first.map(|c| freq[c]).sum();
+        if total > 0.0 {
+            let scale = n / total;
+            freq.iter_mut().for_each(|f| *f *= scale);
+        }
+    }
     let total: f64 = freq.iter().sum();
+    if opts.sort {
+        // Equal frequencies stay in the order of the values.
+        let mut order: Vec<usize> = (0..k).collect();
+        order.sort_by(|&a, &b| freq[b].total_cmp(&freq[a]));
+        let mut place = vec![0; k];
+        for (to, &from) in (0..).zip(&order) {
+            place[from] = to;
+        }
+        freq = order.iter().map(|&c| freq[c]).collect();
+        axis.reps = order.iter().map(|&c| axis.reps[c]).collect();
+        for code in axis.codes.iter_mut().filter(|c| **c != ColumnLevels::NONE) {
+            *code = place[*code as usize];
+        }
+    }
     if let Some(stub) = &opts.generate {
         let names: Vec<String> = (1..=k).map(|i| format!("{stub}{i}")).collect();
         for n in &names {
@@ -6826,10 +6914,14 @@ fn tabulate_oneway(
             session.dataset_mut().set_variable_format(name, "%8.0g")?;
         }
     }
-    if !opts.nofreq {
+    if k == 0 {
+        session.write_output_line("no observations");
+    } else if !opts.nofreq {
         let ds = session.dataset();
         let var = ds.variable(&axis.name).expect("resolved");
+        let number = |x| frequency_text(x, total < 1e9);
         let mut lines = vec![
+            String::new(),
             format!(
                 "{:>11} |      Freq.     Percent        Cum.",
                 truncate_chars(&axis.name, 11)
@@ -6840,32 +6932,29 @@ fn tabulate_oneway(
         for (c, &row) in axis.reps.iter().enumerate() {
             cum += freq[c];
             lines.push(format!(
-                "{:>11} | {:>10} {:>11.2} {:>11.2}",
+                "{:>11} |{:>11} {:>11.2} {:>11.2}",
                 truncate_chars(&tab_category_text(ds, var, row, opts.nolabel), 11),
-                format_stata_number(freq[c]),
+                number(freq[c]),
                 100.0 * freq[c] / total,
                 100.0 * cum / total
             ));
         }
         lines.push("------------+-----------------------------------".to_string());
         lines.push(format!(
-            "{:>11} | {:>10} {:>11.2}",
+            "{:>11} |{:>11} {:>11.2}",
             "Total",
-            format_stata_number(total),
+            number(total),
             100.0
         ));
-        if k == 0 {
-            lines = vec!["no observations".to_string()];
-        }
         for l in lines {
             session.write_output_line(&l);
         }
     }
-    if let Some(m) = &opts.matcell {
+    if let Some(m) = opts.matcell.as_ref().filter(|_| k > 0) {
         session.set_matrix(m.clone(), column_vector('r', &freq));
     }
-    if let Some(m) = &opts.matrow {
-        let cells = category_values(session.dataset(), axis)?;
+    if let Some(m) = opts.matrow.as_ref().filter(|_| k > 0) {
+        let cells = category_values(session.dataset(), &axis)?;
         let mut mat = column_vector('r', &vec![0.0; k]);
         mat.values = cells;
         session.set_matrix(m.clone(), mat);

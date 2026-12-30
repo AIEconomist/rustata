@@ -938,13 +938,17 @@ pub fn exec_describe(session: &mut StataSession, rest: &str) -> Result<(), Sessi
     }
     let describe_line = |name: &String| {
         let var = data.variable(name).expect("resolved variable");
+        // Runs of blanks are shown as one.
+        let mut label = var.label.clone().unwrap_or_default();
+        while label.contains("  ") {
+            label = label.replace("  ", " ");
+        }
         format!(
-            "{:<15} {:<9} {:<10} {:<10} {}",
-            var.name,
+            "{:<15} {:<7} {:<10} {:<10} {label}",
+            abbreviated_name(&var.name, 15),
             var.storage_type().to_string(),
             var.display_format,
             var.value_label_name.as_deref().unwrap_or(""),
-            var.label.as_deref().unwrap_or(""),
         )
     };
     let table: Vec<String> = var_names.iter().map(describe_line).collect();
@@ -955,13 +959,19 @@ pub fn exec_describe(session: &mut StataSession, rest: &str) -> Result<(), Sessi
         return Ok(());
     }
 
-    session.write_output_line(&format!("Observations: {n_obs}"));
-    session.write_output_line(&format!("   Variables: {n_vars}"));
-    if !short && !var_names.is_empty() {
-        session.write_output_line("Variable        Storage   Display    Value");
-        session.write_output_line("    name         type     format     label      Variable label");
-        session
-            .write_output_line("----------------------------------------------------------------");
+    // With a list of variables Stata 19.5 shows only the table, also with `short` for data in memory.
+    let is_list = !list.trim().is_empty();
+    if !is_list {
+        session.write_output_line(&format!("Observations: {n_obs}"));
+        session.write_output_line(&format!("   Variables: {n_vars}"));
+    }
+    if !(short && (!is_list || file.is_some())) && !var_names.is_empty() {
+        if is_list {
+            session.write_output_line("");
+        }
+        session.write_output_line("Variable      Storage   Display    Value");
+        session.write_output_line("    name         type    format    label      Variable label");
+        session.write_output_line(&"-".repeat(session.linesize()));
         for line in &table {
             session.write_output_line(line);
         }

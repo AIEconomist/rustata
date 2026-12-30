@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "case_id": "describe_lists",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {},
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "\nVariable      Storage   Display    Value\n    name         type    format    label      Variable label\n--------------------------------------------------------------------------------\nx               float   %9.0g                 Hours of work\n\nVariable      Storage   Display    Value\n    name         type    format    label      Variable label\n--------------------------------------------------------------------------------\ng               float   %9.0g                 two blanks and more\nx               float   %9.0g                 Hours of work\nday             float   %td                   \ntext            str3    %9s                   \n\nVariable      Storage   Display    Value\n    name         type    format    label      Variable label\n--------------------------------------------------------------------------------\nincome_hou~2015 double  %10.0g                \nx               float   %9.0g                 Hours of work\n",
+    "output_files": {},
+    "completed": true
+  }
+}

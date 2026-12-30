@@ -18,6 +18,7 @@ use crate::estimation::factor::{
     ExpandedDesignMatrix, FittedDesignSpec, expand_design_matrix, expand_plain_wildcards,
     parse_factor_varlist,
 };
+use crate::estimation::mean::OverCells;
 use crate::estimation::ordered_sums::{
     add_products, add_shares, column_products, row_products, rows_at_once,
 };
@@ -1151,8 +1152,16 @@ fn svy_sample(
         esample[row] = true;
     }
 
-    if rows.is_empty() || !in_subpop.iter().any(|&b| b) {
-        return Err(SessionError::runtime(2000, "no observations"));
+    if !in_subpop.contains(&true) {
+        let (rc, message) = if !has_subpop || rows.is_empty() {
+            (2000, "no observations")
+        } else if unweighted.is_empty() {
+            (461, "no observations in subpop() subpopulation")
+        } else {
+            let zero = "all observations in subpop() subpopulation have zero weights";
+            (461, zero)
+        };
+        return Err(SessionError::runtime(rc, message));
     }
 
     // Black-box Stata 19.5: strata with zero active (`subpop` & positive-weight) observations are
@@ -1642,7 +1651,7 @@ fn srs_matrices(
         post("V_srs", stripes, scaled(around_all, &|_| whole * left));
         post("V_srswr", stripes, scaled(around_all, &|_| whole));
         if by_group {
-            let left = |g: usize| 1.0 - counts[g] / group_w[g];
+            let left = |g: usize| 1.0 - counts[g] / group_w[g].max(f64::MIN_POSITIVE);
             post("V_srssub", stripes, scaled(&moments, &|g| own(g) * left(g)));
             post("V_srssubwr", stripes, scaled(&moments, &own));
         }
@@ -1776,110 +1785,64 @@ fn exec_svy_mean_total(
     let (cmd_if, cmd_in) = (if_expr.as_deref(), in_range.as_ref());
     let svy = svy_sample(session, design, prefix, cmd_if, cmd_in, names, true)?;
 
-    // The groups in their order, and the group of each row in the subpopulation.
-    let mut over_groups: Vec<Vec<KeyVal>> = vec![Vec::new()];
-    let mut row_groups: Vec<Option<usize>> =
-        svy.in_subpop.iter().map(|sub| sub.then_some(0)).collect();
-    // If there are several groups, their strata and units count whatever the weight: black-box
-    // Stata 19.5.
-    let mut whole = None;
-    if !over_vars.is_empty() {
-        let over_columns: Vec<&StataVariable> = over_vars
-            .iter()
-            .filter_map(|name| session.dataset().variable(name))
-            .collect();
-        let mut groups = KeyCodes::new();
-        let mut key = Vec::with_capacity(over_vars.len());
-        for (&r, _) in svy.rows.iter().zip(&svy.in_subpop).filter(|(_, sub)| **sub) {
-            key.clear();
-            for (ov, column) in over_vars.iter().zip(&over_columns) {
-                if let Some(StataNum::Finite(x)) = column.data().get_num(r)
-                    && ((x - x.round()).abs() > 1e-12 || x < 0.0)
-                {
-                    return Err(SessionError::runtime(
-                        452,
-                        format!("{ov} must contain only nonnegative integer values"),
-                    ));
-                }
-                let kv = KeyVal::read(column, r)
-                    .ok_or_else(|| SessionError::runtime(2000, "missing over() key"))?;
-                key.push(kv);
+    // The group of each row in the subpopulation. One without weight counts for the groups, and if
+    // there are several of them for their strata and units: black-box Stata 19.5.
+    let over_columns: Vec<&StataVariable> = over_vars
+        .iter()
+        .filter_map(|name| session.dataset().variable(name))
+        .collect();
+    let (rows, in_subpop) = match &svy.whole {
+        Some(whole) => (&whole.rows, &whole.in_subpop),
+        None => (&svy.rows, &svy.in_subpop),
+    };
+    let mut keys = KeyCodes::new();
+    let mut key = Vec::with_capacity(over_vars.len());
+    for (&row, _) in rows.iter().zip(in_subpop).filter(|(_, sub)| **sub) {
+        key.clear();
+        for (ov, column) in over_vars.iter().zip(&over_columns) {
+            let x = column.data().get_num(row).and_then(StataNum::finite);
+            let x = x.ok_or_else(|| SessionError::runtime(2000, "missing over() key"))?;
+            if (x - x.round()).abs() > 1e-12 || x < 0.0 {
+                return Err(SessionError::runtime(
+                    452,
+                    format!("{ov} must contain only nonnegative integer values"),
+                ));
             }
-            groups.push(&key);
+            key.push(x.round() as i64);
         }
-        let codes;
-        (over_groups, codes) = groups.finish();
-        for (group, code) in row_groups.iter_mut().flatten().zip(codes) {
-            *group = code;
-        }
-        whole = svy.whole.as_ref().and_then(|whole| {
-            let group = |row: usize| {
-                let key = over_columns.iter().map(|column| KeyVal::read(column, row));
-                over_groups.binary_search(&key.collect::<Option<_>>()?).ok()
-            };
-            let rows = whole.rows.iter().zip(&whole.in_subpop);
-            let groups: Vec<_> = rows.map(|(&row, &sub)| sub.then(|| group(row))?).collect();
-            let n_found = groups.iter().flatten().count();
-            let has_others = n_found < whole.in_subpop.iter().filter(|sub| **sub).count();
-            let cells = SvyCells::new(&whole.units, &groups, over_groups.len());
-            (over_groups.len() > 1 || has_others)
-                .then(|| cells.units_and_strata_of_groups(&whole.units, over_groups.len()))
-        });
+        keys.push(&key);
     }
+    let (found, codes) = keys.finish();
+    let (over_groups, places) = OverCells::new(session, &over_vars, found, vars.len())?;
+    let mut codes = codes.into_iter().map(|code| places[code]);
+    let group = |sub: &bool| sub.then(|| codes.next()).flatten();
+    let all_groups: Vec<Option<usize>> = in_subpop.iter().map(group).collect();
+    let n_over = over_groups.len();
+    let mut whole_counts = None;
+    let row_groups = if let Some(whole) = &svy.whole {
+        if over_groups.n_found() > 1 {
+            let cells = SvyCells::new(&whole.units, &all_groups, n_over);
+            whole_counts = Some(cells.units_and_strata_of_groups(&whole.units, n_over));
+        }
+        // `svy.rows` are some of `whole.rows`, in the same order.
+        let mut all = whole.rows.iter().zip(&all_groups);
+        let group = |(row, sub): (&usize, &bool)| {
+            let group = all.find(|(other, _)| *other == row);
+            group.and_then(|(_, group)| *group).filter(|_| *sub)
+        };
+        svy.rows.iter().zip(&svy.in_subpop).map(group).collect()
+    } else {
+        all_groups
+    };
     let grouped_rows = || {
         let rows = row_groups.iter().enumerate();
         rows.filter_map(|(i, group)| Some((i, (*group)?)))
     };
 
-    let n_over = over_groups.len();
     let p = vars.len() * n_over;
-    let first_over_level: Vec<Option<KeyVal>> = (0..over_vars.len())
-        .map(|oi| over_groups.iter().map(|g| g[oi].clone()).min())
-        .collect();
     let mut sums = vec![0.0; p];
     let mut group_w = vec![0.0; p];
-
-    // `e(over_namelist)` marks the first level of a variable, the names of `e(b)` only if there are
-    // others.
-    let is_alone = |oi: usize| over_groups.iter().all(|g| g[oi] == over_groups[0][oi]);
-    let is_alone: Vec<bool> = (0..over_vars.len()).map(is_alone).collect();
-    let group_name = |gkey: &Vec<KeyVal>, marks_all: bool| {
-        let glabel: Vec<String> = gkey
-            .iter()
-            .enumerate()
-            .zip(&over_vars)
-            .map(|((oi, kv), ov)| match kv {
-                KeyVal::Num(ord) => {
-                    let bits = if (ord & (1u64 << 63)) != 0 {
-                        ord ^ (1u64 << 63)
-                    } else {
-                        !ord
-                    };
-                    let iv = f64::from_bits(bits).round() as i64;
-                    let is_first = first_over_level[oi].as_ref() == Some(kv);
-                    if is_first && (marks_all || !is_alone[oi]) {
-                        format!("{iv}bn.{ov}")
-                    } else {
-                        format!("{iv}.{ov}")
-                    }
-                }
-                KeyVal::Missing(_) => format!(".{ov}"),
-                KeyVal::Str(s) => format!("{}.{ov}", String::from_utf8_lossy(s)),
-            })
-            .collect();
-        glabel.join("#")
-    };
-    let mut stripes = Vec::with_capacity(p);
-    for vname in &vars {
-        stripes.extend(over_groups.iter().map(|gkey| {
-            let name = if over_vars.is_empty() {
-                vname.clone()
-            } else {
-                format!("c.{vname}@{}", group_name(gkey, false))
-            };
-            (String::new(), name)
-        }));
-    }
+    let stripes = over_groups.stripes(&vars);
 
     let columns: Vec<&StataVariable> = vars
         .iter()
@@ -1898,7 +1861,7 @@ fn exec_svy_mean_total(
             }
         }
     }
-    let mean_of = |(sum, den): (&f64, &f64)| if *den > 0.0 { sum / den } else { f64::NAN };
+    let mean_of = |(sum, den): (&f64, &f64)| if *den > 0.0 { sum / den } else { 0.0 };
     let means: Vec<f64> = sums.iter().zip(&group_w).map(mean_of).collect();
 
     // The sums of the scores in each cell, that is in each group that a unit has: a score is zero
@@ -1954,7 +1917,7 @@ fn exec_svy_mean_total(
     let mut macros = BTreeMap::new();
     populate_common_svy_meta(&mut scalars, &mut macros, design, prefix, &svy, cmd_name);
     for (name, x) in [
-        ("N_over", n_over),
+        ("N_over", over_groups.n_found()),
         ("k_eq", 1),
         ("rank", rank_of(&v, p)),
         ("version", 2),
@@ -1962,8 +1925,7 @@ fn exec_svy_mean_total(
         scalars.insert(name.to_string(), StataScalar::Float(x as f64));
     }
     let varlist = vars.join(" ");
-    let group_names: Vec<String> = over_groups.iter().map(|g| group_name(g, true)).collect();
-    let group_names = group_names.join(" ");
+    let [found, all] = over_groups.namelists();
     let mut dimensions = over_vars.clone();
     if vars.len() > 1 {
         dimensions.push("_term".to_string());
@@ -1979,8 +1941,8 @@ fn exec_svy_mean_total(
         ("_r_z__CL", "t".to_string()),
         ("_r_z_abs__CL", "|t|".to_string()),
         ("over", over_vars.join(" ")),
-        ("over_namelist", group_names.clone()),
-        ("OVER_NAMELIST", group_names),
+        ("over_namelist", found),
+        ("OVER_NAMELIST", all),
     ] {
         if !text.is_empty() {
             macros.insert(name.to_string(), text);
@@ -2021,7 +1983,7 @@ fn exec_svy_mean_total(
     post_row("_N_strata_certain", None, vec![certain as f64]);
     post_row("_N_strata_single", None, vec![single as f64]);
     if !over_vars.is_empty() {
-        let [mut units, strata] = match whole {
+        let [mut units, strata] = match whole_counts {
             Some(counts) => counts,
             None if n_over == 1 && !svy.has_subpop => {
                 [vec![svy.n_psu as f64], vec![svy.n_strata as f64]]
@@ -2037,12 +1999,7 @@ fn exec_svy_mean_total(
         post_row("_N_overstrata", Some(&stripes), repeated(&strata));
     }
     let b_out = if is_total { sums } else { means };
-    // Code 5 is a zero that is not an estimate: all values are zero.
-    let is_empty = |j: usize| b_out[j] == 0.0 && v[j * p + j] == 0.0;
-    let codes = (0..p)
-        .map(|j| if is_empty(j) { 5.0 } else { 0.0 })
-        .collect();
-    post_row("error", None, codes);
+    post_row("error", None, over_groups.errors(&group_w, &b_out, &v));
 
     let result = EstimationResult {
         cmd: cmd_name.to_string(),
@@ -2071,7 +2028,9 @@ fn exec_svy_mean_total(
         ml_model: None,
         anova_state: None,
     };
-    result.publish_with_display(session, level, display)
+    result.publish_with_display(session, level, display)?;
+    crate::estimation::mean::clear_unweighted_groups(session);
+    Ok(())
 }
 
 fn exec_svy_proportion(

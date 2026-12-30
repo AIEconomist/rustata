@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "case_id": "tabulate_sort_refused",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {},
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "g h, sort: 198\ng, sort sort: 198\ng, SORT: 198\ng, so: 198\ng, sort(1): 198\ng, sort nosuch: 198\ng, sort summarize(x): 198\ng h, sort summarize(x): 198\n\n-> tabulation of g by h  \noption sort not allowed\n198\n",
+    "output_files": {},
+    "completed": true
+  }
+}

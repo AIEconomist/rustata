@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "case_id": "tabulate_sort_empty",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {},
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "no observations\n0 0 .\n8 10\nno observations\n. . .\n8 10\nno observations\n\n-> tabulation of g by h if x > 999 \nno observations\n",
+    "output_files": {},
+    "completed": true
+  }
+}

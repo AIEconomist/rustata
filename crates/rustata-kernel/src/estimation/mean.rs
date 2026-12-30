@@ -15,7 +15,9 @@ use crate::dataset::{StataNum, StataValue};
 use crate::estimation::factor::FittedDesignSpec;
 use crate::estimation::pair_sums::{PairSums, WeightOrder};
 use crate::estimation::result::{EstimationResult, PredictionLink};
-use crate::estimation::sample::{SampleRoleSpec, WeightKind, build_sample_twice};
+use crate::estimation::sample::{
+    SampleIndexMap, SampleRoleSpec, WeightKind, build_estimation_sample, build_sample_twice,
+};
 use crate::session::inner_sorts::sort_keys;
 use crate::session::{MatrixCell, SessionError, StataMatrix, StataScalar, StataSession};
 
@@ -211,6 +213,29 @@ fn attach_mean_display_hints(session: &mut StataSession, cformat: Option<&str>, 
     }
 }
 
+/// Black-box Stata 19.5: `r(table)` has no estimate for a group whose weights are all zero, where
+/// `e(b)` has a zero.
+pub(super) fn clear_unweighted_groups(session: &mut StataSession) {
+    let errors = session
+        .active_estimation()
+        .and_then(|est| est.extra_matrices.get("error"));
+    let Some(errors) = errors.map(|m| m.values.clone()) else {
+        return;
+    };
+    let is_unweighted = |cell: &MatrixCell| matches!(cell, MatrixCell::Finite(x) if *x == 3.0);
+    if errors.iter().any(is_unweighted)
+        && let Some(mut table) = session.r_returns().get_matrix("table").cloned()
+        && table.cols == errors.len()
+    {
+        for (value, error) in table.values.iter_mut().zip(&errors) {
+            if is_unweighted(error) {
+                *value = MatrixCell::Missing(crate::session::StataMissing::Dot);
+            }
+        }
+        session.r_returns_mut().set_matrix("table", table);
+    }
+}
+
 /// Execute `mean`.
 pub fn exec_mean(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     let res = exec_mean_or_total(session, rest, false);
@@ -227,6 +252,166 @@ pub fn exec_total(session: &mut StataSession, rest: &str) -> Result<(), SessionE
         session.clear_displayed_etable();
     }
     res
+}
+
+/// The most columns of `e(b)`, before a covariance matrix of their square is allocated.
+const MAX_MEAN_DIM: usize = if cfg!(target_arch = "wasm32") {
+    4_096
+} else {
+    11_000
+};
+
+/// The groups of `over()`: every combination of the levels of its variables, in order. Black-box
+/// Stata 19.5: one without observations is an omitted column of zeros, `co.x@2o.g#1o.h`.
+pub(super) struct OverCells {
+    vars: Vec<String>,
+    keys: Vec<Vec<i64>>,
+    /// The lowest level of each variable, and whether it is the only one.
+    lowest: Vec<(i64, bool)>,
+    /// Whether a group has observations, maybe all with weight zero.
+    pub(super) has_rows: Vec<bool>,
+}
+
+impl OverCells {
+    /// `found` are the groups with observations, in order, of `k` variables. Also gives the place of
+    /// each among all. There are no other groups with version 15 or `set emptycells drop`.
+    pub(super) fn new(
+        session: &StataSession,
+        vars: &[String],
+        found: Vec<Vec<i64>>,
+        k: usize,
+    ) -> Result<(Self, Vec<usize>), SessionError> {
+        let empty_cells = session.data_glue_state().settings.get("emptycells");
+        let only_found = caller_version_major(session) < 16.0
+            || empty_cells.is_some_and(|setting| setting.trim() == "drop");
+        let level = |j: usize| found.iter().map(|key| key[j]).collect::<BTreeSet<i64>>();
+        let levels: Vec<BTreeSet<i64>> = (0..vars.len()).map(level).collect();
+        let n = if only_found {
+            Some(found.len())
+        } else {
+            let sizes = levels.iter().map(BTreeSet::len);
+            sizes.into_iter().try_fold(1, usize::checked_mul)
+        };
+        if n.and_then(|n| n.checked_mul(k))
+            .is_none_or(|p| p > MAX_MEAN_DIM)
+        {
+            return Err(SessionError::runtime(
+                908,
+                format!(
+                    "matsize too small: {k} variables over all groups exceed matrix limit ({MAX_MEAN_DIM})"
+                ),
+            ));
+        }
+        let mut keys = vec![Vec::new()];
+        if only_found {
+            keys.clone_from(&found);
+        } else {
+            for levels in &levels {
+                let longer = |key: &Vec<i64>| {
+                    let key = key.clone();
+                    let with = move |level: &i64| [key.as_slice(), &[*level]].concat();
+                    levels.iter().map(with).collect::<Vec<_>>()
+                };
+                keys = keys.iter().flat_map(longer).collect();
+            }
+        }
+        let mut has_rows = vec![false; keys.len()];
+        let mut places = Vec::with_capacity(found.len());
+        let mut at = 0;
+        for key in &found {
+            while keys[at] != *key {
+                at += 1;
+            }
+            has_rows[at] = true;
+            places.push(at);
+        }
+        let vars = vars.to_vec();
+        let lowest = levels
+            .iter()
+            .filter_map(|all| Some((*all.first()?, all.len() == 1)));
+        let lowest = lowest.collect();
+        Ok((
+            Self {
+                vars,
+                keys,
+                lowest,
+                has_rows,
+            },
+            places,
+        ))
+    }
+
+    pub(super) fn len(&self) -> usize {
+        self.keys.len()
+    }
+
+    /// How many groups have observations.
+    pub(super) fn n_found(&self) -> usize {
+        self.has_rows.iter().filter(|has| **has).count()
+    }
+
+    /// `1bn.g#0bn.h`. The macros mark the lowest level of a variable, `marks_all`, the names of
+    /// `e(b)` that of the first group, and only if there are others.
+    fn name(&self, cell: usize, marks_all: bool) -> String {
+        let omit = if self.has_rows[cell] { "" } else { "o" };
+        let part = |(j, var): (usize, &String)| {
+            let level = self.keys[cell][j];
+            let (lowest, is_alone) = self.lowest[j];
+            let is_marked = if marks_all {
+                level == lowest
+            } else {
+                level == self.keys[0][j] && !is_alone
+            };
+            let base = if is_marked { "bn" } else { "" };
+            format!("{level}{base}{omit}.{var}")
+        };
+        let parts = self.vars.iter().enumerate().map(part);
+        parts.collect::<Vec<_>>().join("#")
+    }
+
+    /// The names of the columns of `e(b)`.
+    pub(super) fn stripes(&self, vars: &[String]) -> Vec<(String, String)> {
+        let column = |var: &String, cell: usize| {
+            if self.vars.is_empty() {
+                return (String::new(), var.clone());
+            }
+            let omit = if self.has_rows[cell] { "" } else { "o" };
+            (
+                String::new(),
+                format!("c{omit}.{var}@{}", self.name(cell, false)),
+            )
+        };
+        let of_var = |var| (0..self.len()).map(move |cell| column(var, cell));
+        vars.iter().flat_map(of_var).collect()
+    }
+
+    /// `e(over_namelist)`, the groups with observations, and `e(OVER_NAMELIST)`, all of them.
+    pub(super) fn namelists(&self) -> [String; 2] {
+        let names = |all: bool| {
+            let cells = (0..self.len()).filter(|&cell| all || self.has_rows[cell]);
+            let names: Vec<String> = cells.map(|cell| self.name(cell, true)).collect();
+            names.join(" ")
+        };
+        [names(false), names(true)]
+    }
+
+    /// `e(error)` for each column: 1 without observations, 3 without weight, 5 for a zero that is
+    /// not an estimate because all values are zero.
+    pub(super) fn errors(&self, group_w: &[f64], b: &[f64], v: &[f64]) -> Vec<f64> {
+        let code = |j: usize| {
+            let cell = j % self.len();
+            if !self.has_rows[cell] {
+                1.0
+            } else if group_w[cell] == 0.0 {
+                3.0
+            } else if b[j] == 0.0 && v[j * b.len() + j] == 0.0 {
+                5.0
+            } else {
+                0.0
+            }
+        };
+        (0..b.len()).map(code).collect()
+    }
 }
 
 #[allow(clippy::too_many_lines)]
@@ -311,6 +496,7 @@ fn exec_mean_or_total(
             && est.cmd == cmd_name
         {
             est.replay_display_as(session, cmd_name, level, display)?;
+            clear_unweighted_groups(session);
             attach_mean_display_hints(session, cformat.as_deref(), saw_coeflegend);
             return Ok(());
         }
@@ -378,21 +564,42 @@ fn exec_mean_or_total(
         required_any_type_vars.push(cv.clone());
     }
 
-    let sample = build_sample_twice(
-        session,
-        &SampleRoleSpec {
-            if_expr,
-            in_range,
-            required_numeric_vars,
-            required_any_type_vars,
-            weight: weight.clone(),
-        },
-        &[],
-    )?;
-    let rows = sample.kept_rows().to_vec();
-    if rows.is_empty() {
+    let mut roles = SampleRoleSpec {
+        if_expr,
+        in_range,
+        required_numeric_vars,
+        required_any_type_vars,
+        weight: weight.clone(),
+    };
+    let mut sample = build_sample_twice(session, &roles, &[])?;
+    if sample.kept_rows().is_empty() {
         return Err(SessionError::runtime(2000, "no observations"));
     }
+    let mut row_weights = sample.weights().map(<[f64]>::to_vec);
+    if let (Some(w), Some(weights)) = (&weight, &mut row_weights)
+        && matches!(w.kind, WeightKind::Frequency | WeightKind::Importance)
+    {
+        // Black-box Stata 19.5: rows of weight zero are part of the sample, and so are their groups
+        // and clusters.
+        let is_zero = format!("({}) == 0", w.expr);
+        roles.weight = None;
+        roles.if_expr = Some(match roles.if_expr {
+            Some(condition) => format!("{is_zero} & ({condition})"),
+            None => is_zero,
+        });
+        let zero = build_estimation_sample(session, &roles)?;
+        if zero.n_kept() > 0 {
+            let used = sample.kept_rows().iter().copied().zip(weights.drain(..));
+            let zeros = zero.kept_rows().iter().map(|&row| (row, 0.0));
+            let mut all: Vec<(usize, f64)> = used.chain(zeros).collect();
+            all.sort_by_key(|(row, _)| *row);
+            all.dedup_by_key(|(row, _)| *row);
+            let (rows, all_weights) = all.into_iter().unzip();
+            sample = SampleIndexMap::from_kept_rows(sample.original_n_obs(), rows);
+            *weights = all_weights;
+        }
+    }
+    let rows = sample.kept_rows().to_vec();
     session.inner_sort_by_names(&over_vars);
     if let MeanVce::Cluster(cluster) = &vce_spec {
         // By the clusters, and from there back to the groups.
@@ -424,7 +631,7 @@ fn exec_mean_or_total(
     // Build subpopulation assignments (either 1 trivial subpop or unique sorted tuples of `over()`).
     let n_rows = rows.len();
     let has_over = !over_vars.is_empty();
-    let (subpop_keys, row_subpop): (Vec<Vec<i64>>, Vec<usize>) = if !has_over {
+    let (subpop_keys, mut row_subpop): (Vec<Vec<i64>>, Vec<usize>) = if !has_over {
         (vec![Vec::new()], vec![0usize; n_rows])
     } else {
         let mut ov_cols: Vec<Vec<i64>> = Vec::with_capacity(over_vars.len());
@@ -453,29 +660,17 @@ fn exec_mean_or_total(
             }
             ov_cols.push(vals);
         }
-        let mut unique_map: BTreeMap<Vec<i64>, usize> = BTreeMap::new();
-        let mut tuple_per_row: Vec<Vec<i64>> = Vec::with_capacity(n_rows);
-        for i in 0..n_rows {
-            let key: Vec<i64> = ov_cols.iter().map(|c| c[i]).collect();
-            unique_map.entry(key.clone()).or_insert(0);
-            tuple_per_row.push(key);
-        }
-        let mut keys = Vec::with_capacity(unique_map.len());
-        for (idx, (k_vec, slot)) in unique_map.iter_mut().enumerate() {
-            *slot = idx;
-            keys.push(k_vec.clone());
-        }
-        let assign: Vec<usize> = tuple_per_row
-            .iter()
-            .map(|k_vec| unique_map[k_vec])
-            .collect();
-        (keys, assign)
+        let keys = (0..n_rows).map(|i| ov_cols.iter().map(|c| c[i]).collect());
+        number_keys(keys.collect())
     };
-    let n_sub = subpop_keys.len();
+    let legacy_v15 = caller_version_major(session) < 16.0;
+    let (groups, places) = OverCells::new(session, &over_vars, subpop_keys, k)?;
+    for s in &mut row_subpop {
+        *s = places[*s];
+    }
+    let n_sub = groups.len();
 
-    let raw_w: Vec<f64> = sample
-        .weights()
-        .map_or_else(|| vec![1.0; n_rows], <[f64]>::to_vec);
+    let raw_w = row_weights.unwrap_or_else(|| vec![1.0; n_rows]);
     let is_fw = weight
         .as_ref()
         .is_some_and(|w| w.kind == WeightKind::Frequency);
@@ -495,27 +690,8 @@ fn exec_mean_or_total(
         sub_rows[s].push(i);
     }
 
-    // Enforce Stata/SE matrix dimension bounds before allocating the `p x p` covariance matrix
-    // (prevents 32 GiB OOM on native and `usize` overflow on `wasm32`).
-    const MAX_MEAN_DIM: usize = if cfg!(target_arch = "wasm32") {
-        4_096
-    } else {
-        11_000
-    };
-    let p = k
-        .checked_mul(n_sub)
-        .filter(|&dim| dim <= MAX_MEAN_DIM && dim.checked_mul(dim).is_some())
-        .ok_or_else(|| {
-            SessionError::runtime(
-                908,
-                format!(
-                    "matsize too small: mean over {n_sub} groups x {k} variables exceeds matrix limit ({MAX_MEAN_DIM})"
-                ),
-            )
-        })?;
-    let p_sq = p
-        .checked_mul(p)
-        .ok_or_else(|| SessionError::runtime(908, "matsize too small"))?;
+    let p = k * n_sub;
+    let p_sq = p * p;
     let mut means = vec![0.0f64; p];
     let mut sd = vec![0.0f64; p];
     let mut sub_n_phys = vec![0.0f64; p];
@@ -525,8 +701,12 @@ fn exec_mean_or_total(
 
     for s in 0..n_sub {
         let srows = &sub_rows[s];
-        let ns_phys = srows.len() as f64;
+        let ns_phys = srows.iter().filter(|&&i| raw_w[i] != 0.0).count() as f64;
         let ws: f64 = srows.iter().map(|&i| raw_w[i]).sum();
+        if ws == 0.0 {
+            // The group has no observations or no weight: zeros.
+            continue;
+        }
         sub_w_sum[s] = ws;
         let ns_eff = if is_count_wt { ws } else { ns_phys };
         let w_scale = if is_count_wt { 1.0 } else { ns_eff / ws };
@@ -600,6 +780,9 @@ fn exec_mean_or_total(
             let s = row_subpop[i];
             let ws = sub_w_sum[s];
             let wi = raw_w[i];
+            if ws == 0.0 {
+                continue;
+            }
             for (vi, col_vi) in data.iter().enumerate().take(k) {
                 let slot = vi * n_sub + s;
                 entry[slot] += wi * (col_vi[i] - means[slot]) / ws;
@@ -681,17 +864,14 @@ fn exec_mean_or_total(
     };
 
     // Build column stripes and `over` macros matching Stata's version convention.
-    let legacy_v15 = caller_version_major(session) < 16.0;
     let mut stripes: Vec<(String, String)> = Vec::with_capacity(p);
     let mut over_namelist_tokens: Vec<String> = Vec::with_capacity(n_sub);
     let mut over_label_tokens: Vec<String> = Vec::with_capacity(n_sub);
 
-    if !has_over {
-        for var in &vars {
-            stripes.push((String::new(), var.clone()));
-        }
-    } else if legacy_v15 {
-        for (s_idx, key) in subpop_keys.iter().enumerate() {
+    if !has_over || !legacy_v15 {
+        stripes = groups.stripes(&vars);
+    } else {
+        for (s_idx, key) in groups.keys.iter().enumerate() {
             let mut label_parts = Vec::with_capacity(over_vars.len());
             for (j, ov_name) in over_vars.iter().enumerate() {
                 let val = key[j];
@@ -722,33 +902,13 @@ fn exec_mean_or_total(
                 stripes.push((var.clone(), tok.clone()));
             }
         }
-    } else {
-        let mins: Vec<i64> = (0..over_vars.len())
-            .map(|j| subpop_keys.iter().map(|kv| kv[j]).min().unwrap_or(0))
-            .collect();
-        // `e(over_namelist)` marks the first level of a variable, the names of `e(b)` only if there
-        // are others.
-        let is_alone = |j: usize| subpop_keys.iter().all(|kv| kv[j] == mins[j]);
-        let is_alone: Vec<bool> = (0..over_vars.len()).map(is_alone).collect();
-        let name_of = |key: &Vec<i64>, marks_all: bool| {
-            let parts = over_vars.iter().enumerate().map(|(j, ov_name)| {
-                let is_marked = key[j] == mins[j] && (marks_all || !is_alone[j]);
-                format!("{}{}.{ov_name}", key[j], if is_marked { "bn" } else { "" })
-            });
-            parts.collect::<Vec<_>>().join("#")
-        };
-        over_namelist_tokens.extend(subpop_keys.iter().map(|key| name_of(key, true)));
-        for var in &vars {
-            for key in &subpop_keys {
-                stripes.push((String::new(), format!("c.{var}@{}", name_of(key, false))));
-            }
-        }
     }
 
     let mut scalars = BTreeMap::new();
     scalars.insert("N".to_string(), StataScalar::Float(n_total));
     scalars.insert("df_r".to_string(), StataScalar::Float(df_r));
-    scalars.insert("N_over".to_string(), StataScalar::Float(n_sub as f64));
+    let n_over = groups.n_found() as f64;
+    scalars.insert("N_over".to_string(), StataScalar::Float(n_over));
     if !legacy_v15 {
         scalars.insert("version".to_string(), StataScalar::Float(2.0));
     }
@@ -803,12 +963,14 @@ fn exec_mean_or_total(
         if over_nolabel {
             macros.insert("over_nolabel".to_string(), "nolabel".to_string());
         }
-        let nl = over_namelist_tokens.join(" ");
-        macros.insert("over_namelist".to_string(), nl.clone());
         if legacy_v15 {
+            let names = over_namelist_tokens.join(" ");
+            macros.insert("over_namelist".to_string(), names);
             macros.insert("over_labels".to_string(), over_label_tokens.join(" "));
         } else {
-            macros.insert("OVER_NAMELIST".to_string(), nl);
+            let [found, all] = groups.namelists();
+            macros.insert("over_namelist".to_string(), found);
+            macros.insert("OVER_NAMELIST".to_string(), all);
         }
         if !legacy_v15 {
             let mdims = if k > 1 {
@@ -835,25 +997,21 @@ fn exec_mean_or_total(
     } else {
         "r1"
     };
-    let n_mat_vals = if has_over {
-        sub_n_phys
-    } else if is_total && is_iw {
-        vec![n_rows as f64; p]
-    } else {
-        vec![n_total; p]
-    };
-    extra.insert("_N".to_string(), row_matrix(n_row, &stripes, n_mat_vals));
-    if has_over && is_fw {
-        extra.insert("_N_subp".to_string(), row_matrix("r1", &stripes, sub_n_eff));
+    extra.insert("_N".to_string(), row_matrix(n_row, &stripes, sub_n_phys));
+    if is_count_wt {
+        extra.insert(
+            "_N_subp".to_string(),
+            row_matrix(n_row, &stripes, sub_n_eff),
+        );
     }
-    if use_taylor_vce {
+    if use_taylor_vce && !is_total {
         extra.insert("V_srs".to_string(), square_matrix(&stripes, v_srs));
     }
     let error_cols: Vec<(String, String)> =
         (1..=p).map(|i| (String::new(), format!("c{i}"))).collect();
     extra.insert(
         "error".to_string(),
-        row_matrix("r1", &error_cols, std::iter::repeat_n(0.0, p)),
+        row_matrix("r1", &error_cols, groups.errors(&sub_w_sum, &b_out, &v)),
     );
     extra.insert("_N_strata".to_string(), constant_matrix(1.0));
     extra.insert("_N_strata_single".to_string(), constant_matrix(0.0));
@@ -887,6 +1045,7 @@ fn exec_mean_or_total(
         anova_state: None,
     };
     result.publish_with_display(session, level, display)?;
+    clear_unweighted_groups(session);
     attach_mean_display_hints(session, cformat.as_deref(), saw_coeflegend);
     Ok(())
 }
