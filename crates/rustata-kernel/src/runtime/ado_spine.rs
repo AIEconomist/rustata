@@ -3617,44 +3617,87 @@ fn cell_value(c: &MatrixCell) -> Option<f64> {
     }
 }
 
+/// Black-box Stata 19.5: no coefficient table with an `e(error)` that does not fit `e(b)`.
+pub(crate) fn check_error_codes(session: &mut StataSession) -> Result<(), SessionError> {
+    let e = session.e_returns();
+    let Some(k) = e.get_matrix("b").map(|b| b.cols) else {
+        return Ok(());
+    };
+    let shape = |name: &str| e.get_matrix(name).map(|m| (m.rows, m.cols));
+    let is_imputed = e.get_macro("mi") == Some("mi");
+    let rc = match (shape("error"), shape("df_mi")) {
+        (Some((_, cols)), _) if cols != k => 503,
+        (Some((rows, _)), _) if rows != 1 => 3201,
+        (_, df) if is_imputed && df.is_none_or(|(_, cols)| cols != k) => 503,
+        (_, Some((rows, _))) if is_imputed && rows != 1 => 3201,
+        _ => return Ok(()),
+    };
+    session.r_returns_mut().clear();
+    Err(SessionError::runtime(rc, "conformability error"))
+}
+
+/// The code of coefficient `i` in `e(error)`.
+pub(crate) fn error_code(e: &ReturnStore, i: usize) -> Option<f64> {
+    let errors = e.get_matrix("error")?;
+    let is_conformable = errors.cols == e.get_matrix("b")?.cols;
+    is_conformable.then(|| cell_value(&errors.values[i]))?
+}
+
 /// Stata's 9-row `r(table)` from `e(b)`, `e(V)`, and `e(df_r)` at `level`.
+///
+/// Black-box Stata 19.5, for any `e(cmd)`: the codes of `e(error)` 2, 3, 4 and 8 hide the estimate
+/// and its standard error, 1 the standard error. After `mi estimate, post` each coefficient has its
+/// own degrees of freedom, `e(df_mi)`; a missing one stands for the normal distribution.
 pub(crate) fn generic_coef_table(session: &StataSession, level: f64) -> Option<StataMatrix> {
     let e = session.e_returns();
     let b = e.get_matrix("b")?;
     let k = b.cols;
     let v = e.get_matrix("V");
+    let imputed = e.get_matrix("df_mi");
+    let imputed = imputed.filter(|df| e.get_macro("mi") == Some("mi") && df.values.len() == k);
     let df = match e.get_scalar("df_r") {
         Some(StataScalar::Float(d)) if d.is_finite() && *d > 0.0 => Some(*d),
         _ => None,
     };
     let tail = (1.0 - level / 100.0) / 2.0;
+    use rustata_mata::stdlib::{Numeric, numeric_function};
     use statrs::distribution::ContinuousCDF;
-    let crit = match df {
+    let critical = |df: Option<f64>| match df {
         Some(d) => Some(crate::estimation::postest::invttail(d, tail)),
         None => statrs::distribution::Normal::new(0.0, 1.0)
             .ok()
             .map(|n| n.inverse_cdf(1.0 - tail)),
     };
+    let common = (df, critical(df));
     let mut rows: [Vec<MatrixCell>; 9] = Default::default();
     for i in 0..k {
-        let cmd = e.get_macro("cmd").unwrap_or_default();
-        let unweighted = crate::estimation::result::EstimationResult::is_unweighted(
-            cmd,
-            e.get_matrix("error"),
-            i,
-        );
-        let bi = cell_value(&b.values[i]).filter(|_| !unweighted);
+        let (df, crit) = imputed.map_or(common, |own| {
+            let df = cell_value(&own.values[i]);
+            (df, critical(df).filter(|_| df != Some(0.0)))
+        });
+        let error = error_code(e, i);
+        let hidden = error.is_some_and(|code| [2.0, 3.0, 4.0, 8.0].contains(&code));
+        let bi = cell_value(&b.values[i]).filter(|_| !hidden);
         let var = v.and_then(|v| {
             (v.rows == k && v.cols == k)
                 .then(|| cell_value(&v.values[i * k + i]))
                 .flatten()
         });
+        let var = var.filter(|_| !hidden && error != Some(1.0));
         let se = var.filter(|x| *x > 0.0 && x.is_finite()).map(f64::sqrt);
         let stat = match (bi, se) {
             (Some(b), Some(s)) => Some(b / s),
             _ => None,
         };
-        let p = stat.map(|t| crate::estimation::result::two_sided_tail(t, df));
+        let p = stat.map(|t| match (df, numeric_function("ttail", 2)) {
+            // `e(df_mi)` can be 1e8, where `two_sided_tail` has lost half of its digits. `ttail`
+            // has no value above 2e17.
+            (Some(df), Some(Numeric::Two(tail))) if imputed.is_some() && df <= 1e17 => {
+                2.0 * tail(df, t.abs())
+            }
+            (df, _) => crate::estimation::result::two_sided_tail(t, df.filter(|df| *df <= 1e17)),
+        });
+        let p = p.map(|p| if p < f64::MIN_POSITIVE { 0.0 } else { p });
         let (ll, ul) = match (bi, se, crit) {
             (Some(b), Some(s), Some(c)) => (Some(b - c * s), Some(b + c * s)),
             _ => (None, None),
@@ -3669,7 +3712,10 @@ pub(crate) fn generic_coef_table(session: &StataSession, level: f64) -> Option<S
         rows[7].push(finite_cell(crit));
         rows[8].push(MatrixCell::Finite(0.0));
     }
-    let stat_name = if df.is_some() { "t" } else { "z" };
+    let stat_name = match df.is_some() || imputed.is_some() {
+        true => "t",
+        false => "z",
+    };
     Some(StataMatrix {
         rows: 9,
         cols: k,
@@ -3729,6 +3775,7 @@ fn exec_coef_table(
     if !session.has_estimation_results() || session.e_returns().get_matrix("b").is_none() {
         return Err(SessionError::runtime(301, "last estimates not found"));
     }
+    check_error_codes(session)?;
     let mut table = match session.active_estimation() {
         Some(est) if !replication => est.coefficient_table(level),
         _ => generic_coef_table(session, level)

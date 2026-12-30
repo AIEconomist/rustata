@@ -986,12 +986,54 @@ pub(super) fn build_svy_sample(
     any_type_vars: &[String],
 ) -> Result<SvySampleRows, SessionError> {
     let names = [required_vars, any_type_vars];
-    svy_sample(session, design, prefix, cmd_if, cmd_in, names, false)
+    svy_sample(
+        session,
+        design,
+        prefix,
+        cmd_if,
+        cmd_in,
+        names,
+        SvySampleOf::Model,
+    )
 }
 
-/// The sample of means, totals and shares if `of_means`, or that of a model. Without a PSU variable
-/// a mean counts in each stratum only the rows with a weight. Without strata it counts all, but
-/// those without a weight add nothing to the sum of squares (black-box Stata 19.5).
+/// What a survey sample is for.
+#[derive(Clone, Copy, PartialEq)]
+enum SvySampleOf {
+    Model,
+    Table,
+    /// Means, totals and ratios, over groups of factor variables.
+    Means,
+    /// Shares of the levels of factor variables.
+    Proportions,
+}
+
+/// Whether a factor variable cannot have the value. Black-box Stata 19.5: the largest level is that
+/// of a `long`, and `1 + 1e-13` is not a level.
+fn is_bad_level(x: f64) -> bool {
+    x.fract() != 0.0 || !(0.0..=f64::from(i32::MAX)).contains(&x)
+}
+
+fn check_levels(
+    names: &[String],
+    columns: &[Option<&StataVariable>],
+    rows: impl Iterator<Item = usize>,
+) -> Result<(), SessionError> {
+    for row in rows {
+        for (name, column) in names.iter().zip(columns) {
+            let x = column.and_then(|column| column.data().get_num(row)?.finite());
+            if x.is_some_and(is_bad_level) {
+                let message = format!("{name} must contain only nonnegative integer values");
+                return Err(SessionError::runtime(452, message));
+            }
+        }
+    }
+    Ok(())
+}
+
+/// The rows, weights and units of a survey estimate. Without a PSU variable a mean counts in each
+/// stratum only the rows with a weight. Without strata it counts all, but those without a weight
+/// add nothing to the sum of squares (black-box Stata 19.5).
 fn svy_sample(
     session: &StataSession,
     design: &SvyDesign,
@@ -999,8 +1041,9 @@ fn svy_sample(
     cmd_if: Option<&str>,
     cmd_in: Option<&crate::commands::InRange>,
     [required_vars, any_type_vars]: [&[String]; 2],
-    of_means: bool,
+    purpose: SvySampleOf,
 ) -> Result<SvySampleRows, SessionError> {
+    let of_means = purpose != SvySampleOf::Model;
     let n_obs = session.dataset().n_obs();
     for vname in [
         design.su1.as_deref().filter(|&s| s != "_n"),
@@ -1053,8 +1096,22 @@ fn svy_sample(
         _ => None,
     };
 
+    // Black-box Stata 19.5: the levels of `proportion` are checked first in the complete rows of the
+    // `if`, then in the sample. Those of `over()` are checked first in the rows of the subpopulation
+    // that have all `over()` variables, also without an outcome or a weight, then in all rows of the
+    // strata that are not omitted. Without an outcome anywhere or a weight there is no first check.
+    if purpose == SvySampleOf::Proportions {
+        let is_complete = |row: &usize| {
+            let mut columns = required_columns.iter();
+            base_mask[*row] && columns.all(|column| number(*column, *row).is_some())
+        };
+        let complete = (0..n_obs).filter(is_complete);
+        check_levels(required_vars, &required_columns, complete)?;
+    }
+    let (mut members, mut has_weight, mut has_values) = (Vec::new(), false, false);
     let mut rows = Vec::new();
     let mut in_subpop = Vec::new();
+    let mut has_members = false;
     let mut unweighted = Vec::new();
     let mut weights = Vec::new();
     let mut strata = KeyCodes::new();
@@ -1121,14 +1178,20 @@ fn svy_sample(
         // (black-box Stata 19.5: zero-weight rows stay in the survey design sample for N/df_r
         // even when model variables are missing), whereas grouping/tabulation variables
         // (`any_type_vars`, e.g. `over()` or `svy: tabulate`) are required on every `sub_ok` row.
+        let is_known = |var: &Option<&StataVariable>| number(*var, row).is_some();
+        has_values = has_values || required_columns.iter().all(is_known);
         if sub_ok {
-            let is_known = |var: &Option<&StataVariable>| number(*var, row).is_some();
+            has_members |= w > 0.0;
             let is_filled = |var: &Option<&StataVariable>| {
                 is_known(var)
                     || var.is_some_and(|var| {
                         !var.storage_type().is_numeric() && KeyVal::read(var, row).is_some()
                     })
             };
+            if any_type_columns.iter().all(is_filled) {
+                has_weight |= w > 0.0;
+                members.push(row);
+            }
             if (w > 0.0 && !required_columns.iter().all(is_known))
                 || !any_type_columns.iter().all(is_filled)
             {
@@ -1152,8 +1215,18 @@ fn svy_sample(
         esample[row] = true;
     }
 
+    if purpose == SvySampleOf::Means && has_weight && has_values {
+        check_levels(any_type_vars, &any_type_columns, members.into_iter())?;
+    }
     if !in_subpop.contains(&true) {
-        let (rc, message) = if !has_subpop || rows.is_empty() {
+        // Black-box Stata 19.5: means count all rows of the design that have the variables, also
+        // outside the subpopulation, and other commands complain only of one without weight.
+        let without_values = if of_means {
+            !has_values
+        } else {
+            has_members || rows.is_empty()
+        };
+        let (rc, message) = if !has_subpop || without_values {
             (2000, "no observations")
         } else if unweighted.is_empty() {
             (461, "no observations in subpop() subpopulation")
@@ -1162,6 +1235,9 @@ fn svy_sample(
             (461, zero)
         };
         return Err(SessionError::runtime(rc, message));
+    }
+    if purpose == SvySampleOf::Proportions {
+        check_levels(required_vars, &required_columns, rows.iter().copied())?;
     }
 
     // Black-box Stata 19.5: strata with zero active (`subpop` & positive-weight) observations are
@@ -1204,6 +1280,9 @@ fn svy_sample(
             psus = kept.iter().map(|&i| psus[i]).collect();
             fpcs_vec = fpcs_vec.map(|fpcs| kept.iter().map(|&i| fpcs[i]).collect());
         }
+    }
+    if purpose == SvySampleOf::Means {
+        check_levels(any_type_vars, &any_type_columns, rows.iter().copied())?;
     }
     let rows_are_units = of_means && psu_name.is_none();
     let by_weight = rows_are_units && design.strata1.is_some();
@@ -1784,7 +1863,15 @@ fn exec_svy_mean_total(
     }
     let names = [&*vars, &*over_vars];
     let (cmd_if, cmd_in) = (if_expr.as_deref(), in_range.as_ref());
-    let svy = svy_sample(session, design, prefix, cmd_if, cmd_in, names, true)?;
+    let svy = svy_sample(
+        session,
+        design,
+        prefix,
+        cmd_if,
+        cmd_in,
+        names,
+        SvySampleOf::Means,
+    )?;
 
     // The group of each row in the subpopulation. One without weight counts for the groups, and if
     // there are several of them for their strata and units: black-box Stata 19.5.
@@ -1800,16 +1887,10 @@ fn exec_svy_mean_total(
     let mut key = Vec::with_capacity(over_vars.len());
     for (&row, _) in rows.iter().zip(in_subpop).filter(|(_, sub)| **sub) {
         key.clear();
-        for (ov, column) in over_vars.iter().zip(&over_columns) {
+        for column in &over_columns {
             let x = column.data().get_num(row).and_then(StataNum::finite);
             let x = x.ok_or_else(|| SessionError::runtime(2000, "missing over() key"))?;
-            if (x - x.round()).abs() > 1e-12 || x < 0.0 {
-                return Err(SessionError::runtime(
-                    452,
-                    format!("{ov} must contain only nonnegative integer values"),
-                ));
-            }
-            key.push(x.round() as i64);
+            key.push(x as i64);
         }
         keys.push(&key);
     }
@@ -2092,7 +2173,16 @@ fn exec_svy_proportion(
         }
     }
     let (cmd_if, cmd_in) = (if_expr.as_deref(), in_range.as_ref());
-    let svy = svy_sample(session, design, prefix, cmd_if, cmd_in, [&vars, &[]], true)?;
+    let shares = SvySampleOf::Proportions;
+    let svy = svy_sample(
+        session,
+        design,
+        prefix,
+        cmd_if,
+        cmd_in,
+        [&vars, &[]],
+        shares,
+    )?;
 
     let sub_at: Vec<usize> = (0..svy.rows.len()).filter(|&i| svy.in_subpop[i]).collect();
     let mut stripes: Vec<(String, String)> = Vec::new();
@@ -2114,12 +2204,6 @@ fn exec_svy_proportion(
     for (vname, column) in vars.iter().zip(&columns) {
         let mut levels = KeyCodes::new();
         for x in of_levels.iter().filter_map(|&row| value(*column, row)) {
-            if (x - x.round()).abs() > 1e-12 || x < 0.0 {
-                return Err(SessionError::runtime(
-                    452,
-                    format!("{vname} must contain only nonnegative integer values"),
-                ));
-            }
             levels.push(&KeyVal::from_f64(x));
         }
         let (uniq, codes) = levels.finish();
@@ -3594,7 +3678,15 @@ fn exec_svy_tabulate(
     let sample = |required: &[String]| {
         let names = [required, any_type_req];
         let (cmd_if, cmd_in) = (if_expr.as_deref(), in_range.as_ref());
-        svy_sample(session, design, &eff_prefix, cmd_if, cmd_in, names, true)
+        svy_sample(
+            session,
+            design,
+            &eff_prefix,
+            cmd_if,
+            cmd_in,
+            names,
+            SvySampleOf::Table,
+        )
     };
     let svy = sample(tab_var.as_slice())?;
     // `e(Obs)` and the categories come from all rows with a cell, whatever `subpop()` and `tab()`

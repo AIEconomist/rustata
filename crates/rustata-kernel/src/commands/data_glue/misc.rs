@@ -6592,6 +6592,7 @@ fn build_etable_model_col(
 
             let mut stats = std::collections::BTreeMap::new();
             let errors = eret.get_matrix("error");
+            let errors = errors.filter(|errors| (errors.rows, errors.cols) == (1, b_mat.cols));
             if crate::estimation::result::EstimationResult::is_unweighted(&cmd, errors, j) {
                 // Black-box Stata 19.5: such a group has a standard error of zero and no estimate.
                 stats.insert("_r_se".to_string(), 0.0);

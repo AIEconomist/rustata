@@ -1816,14 +1816,6 @@ impl CoefView {
         indices
     }
 
-    /// Standard error from the diagonal of `e(V)`: `sqrt(V[i,i])` for a finite, non-negative
-    /// variance (so `V[i,i] == 0` gives `0`), and missing when `e(V)` is not posted or the
-    /// variance is negative (even `-1e-20`) or non-finite, as Stata's `_se[]` does.
-    fn se(&self, idx: usize) -> f64 {
-        let k = self.k();
-        standard_error(self.v.as_ref().and_then(|v| v.get(idx * k + idx).copied()))
-    }
-
     /// `e(V)`, or Stata's r(321) for commands (`test`, `lincom`) that need it.
     fn require_v(&self) -> Result<&[f64], SessionError> {
         self.v.as_deref().ok_or_else(|| {
@@ -9697,40 +9689,33 @@ fn eval_number(session: &StataSession, text: &str) -> Result<f64, SessionError> 
 /// `ereturn display`: coefficient table from `e(b)`/`e(V)`.
 pub fn exec_ereturn_display(session: &mut StataSession, text: &str) -> Result<(), SessionError> {
     let level = parse_level(session, crate::commands::split_options(text).1)?;
-    let view = coef_view(session)?;
-    let mut lines = Vec::new();
-    let (stat, use_t) = if view.df_r.is_some() {
-        ("t", true)
-    } else {
-        ("z", false)
+    let stripes = posted_coefs(session)?.b.col_stripes.clone();
+    crate::runtime::ado_spine::check_error_codes(session)?;
+    let table = crate::runtime::ado_spine::generic_coef_table(session, level);
+    let values = table.map(|table| (table.row_stripes[2].1.clone(), mat_vals(&table)));
+    let (stat, values) = values.unwrap_or_default();
+    let mut lines = vec![format!(
+        "{:>12} | {:>11} {:>10} {stat:>8} {:>6}  [{level}% conf. interval]",
+        "",
+        "Coefficient",
+        "Std. err.",
+        format!("P>|{stat}|")
+    )];
+    let fixed = |x: f64, digits: usize| match x.is_finite() {
+        true => format!("{x:.digits$}"),
+        false => ".".to_string(),
     };
-    lines.push(format!(
-        "{:>12} | {:>11} {:>10} {:>8} {:>6}  [{level}% conf. interval]",
-        "", "Coefficient", "Std. err.", stat, "P>|z|"
-    ));
-    for (idx, (_, name)) in view.stripes.iter().enumerate() {
-        let (b, se) = (view.b[idx], view.se(idx));
-        let stat_v = b / se;
-        let (p, crit) = if use_t {
-            let df = view.df_r.unwrap_or(f64::NAN);
-            (
-                2.0 * ttail(df, stat_v.abs()),
-                invttail(df, (1.0 - level / 100.0) / 2.0),
-            )
-        } else {
-            (
-                2.0 * normal_tail(stat_v.abs()),
-                invnormal_tail((1.0 - level / 100.0) / 2.0),
-            )
-        };
+    for (idx, (_, name)) in stripes.iter().enumerate() {
+        let [b, se, stat, p, ll, ul] =
+            [0, 1, 2, 3, 4, 5].map(|row| values[row * stripes.len() + idx]);
         lines.push(format!(
-            "{name:>12} | {:>11} {:>10} {:>8.2} {:>6.3}  {:>10} {:>10}",
+            "{name:>12} | {:>11} {:>10} {:>8} {:>6}  {:>10} {:>10}",
             fmt_cell(b),
             fmt_cell(se),
-            stat_v,
-            p,
-            fmt_cell(b - crit * se),
-            fmt_cell(b + crit * se)
+            fixed(stat, 2),
+            fixed(p, 3),
+            fmt_cell(ll),
+            fmt_cell(ul)
         ));
     }
     let shown = session.output_enabled();
@@ -9751,8 +9736,15 @@ pub fn exec_ereturn_display(session: &mut StataSession, text: &str) -> Result<()
             let k = table.cols;
             let mut vals = Vec::with_capacity(k * 6);
             for j in 0..k {
+                // Black-box Stata 19.5: `r(PT)` has `.b` beside the coefficient for every code, also
+                // for those that leave `r(table)` as it is.
+                let error = crate::runtime::ado_spine::error_code(session.e_returns(), j);
+                let is_hidden = error.is_some_and(|code| (1..=10).any(|c| f64::from(c) == code));
                 for r_idx in 0..6 {
-                    vals.push(table.values[r_idx * k + j]);
+                    vals.push(match is_hidden && r_idx > 0 {
+                        true => MatrixCell::Missing(StataMissing::B),
+                        false => table.values[r_idx * k + j],
+                    });
                 }
             }
             Some(crate::session::StataMatrix {
