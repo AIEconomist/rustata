@@ -63,7 +63,7 @@ use crate::estimation::sample::{
 };
 use crate::estimation::selection_multi::MlTolerances;
 use crate::estimation::tiled_sums::{Change, FEW_COLUMNS, OuterSums};
-use crate::runtime::ado_loader::split_option_tokens;
+use crate::runtime::ado_loader::{OptionToken, split_option_tokens};
 use crate::runtime::expr_ext::format_display_padded;
 use crate::session::{
     CancelToken, SessionError, StataMatrix, StataMissing, StataScalar, StataSession,
@@ -73,7 +73,7 @@ const ST_CHARS: &[&str] = &[
     "st_bd", "st_ev", "st_bs", "st_bt", "st_bt0", "st_d", "st_o", "st_s", "st_t", "st_t0",
     "st_ver", "st_id", "st_enter", "st_enexp", "st_envn", "st_ennl", "st_exit", "st_exexp",
     "st_exvn", "st_exnl", "st_orig", "st_orexp", "st_orvn", "st_ornl", "st_ifexp", "st_w", "st_wv",
-    "st_wt",
+    "st_wt", "st_show",
 ];
 
 // ---------------------------------------------------------------------------------------------
@@ -88,6 +88,8 @@ enum StTimeExpr {
     Num(f64),
     Var(String),
     Expr(crate::runtime::expr::Expr),
+    /// The value in each row of an expression that counts rows, see [`counted_times`].
+    Values(Vec<Option<f64>>),
 }
 
 /// Full specification of `origin()`, `enter()`, or `exit()`.
@@ -398,12 +400,25 @@ fn parse_st_time_expr(
     if let Ok(v) = eval_trim.parse::<f64>() {
         return Ok((StTimeExpr::Num(v), norm));
     }
-    if is_simple_ident(eval_trim) {
+    // `_n`, `_N`, `_pi`, `_cons` and the names of scalars are expressions.
+    let scalar = (session.scalars().get(eval_trim))
+        .filter(|_| crate::commands::resolve_varlist(session.dataset(), eval_trim, false).is_err());
+    if let Some(StataScalar::String(_)) = scalar {
+        return Err(SessionError::runtime(109, "type mismatch"));
+    }
+    let is_value = scalar.is_some() || matches!(eval_trim, "_n" | "_N" | "_pi" | "_cons");
+    if is_simple_ident(eval_trim) && !is_value {
         let var = require_numeric_var_strict(session, eval_trim)?;
         return Ok((StTimeExpr::Var(var), norm));
     }
-    let ast = crate::runtime::expr::parse_expr(eval_trim)
-        .map_err(|_| SessionError::syntax(format!("{what}({body}) invalid")))?;
+    let ast = crate::runtime::expr::parse_expr(eval_trim).map_err(|_| {
+        // Black-box Stata 19.5: an operator without its right side, `time x*` too, is r(111).
+        let open = eval_trim.len() > 1 && eval_trim.ends_with(['*', '/', '+', '-', '^']);
+        SessionError::runtime(
+            if open { 111 } else { 198 },
+            format!("{what}({body}) invalid"),
+        )
+    })?;
     // Validate expression variable references and numeric return type up front (even if `if`
     // excludes all rows).
     if session.dataset().n_obs() > 0 {
@@ -561,6 +576,7 @@ impl StTimeExpr {
             Self::Missing => Ok(None),
             Self::Num(v) => Ok(Some(*v)),
             Self::Var(var) => Ok(num_at(session, var, row)),
+            Self::Values(values) => Ok(values[row]),
             Self::Expr(ast) => match crate::runtime::expr::eval_expr(ast, session, Some(row))? {
                 StataValue::Numeric(StataNum::Finite(v)) if v.is_finite() => Ok(Some(v)),
                 StataValue::Numeric(_) => Ok(None),
@@ -617,6 +633,71 @@ impl StTimeSpec {
             }
         }
     }
+}
+
+/// The values of a time expression in which the place of a row matters (`_n`, `_N`, `x[...]`,
+/// `sum()`). Black-box Stata 19.5: with `id()` it sees the rows of a subject that are in the `if`
+/// sample with a time, in the order of time.
+fn counted_times(
+    session: &mut StataSession,
+    expr: &crate::runtime::expr::Expr,
+    timevar: &str,
+    id: Option<&str>,
+    sample: &[bool],
+) -> Result<Vec<Option<f64>>, SessionError> {
+    use crate::runtime::expr::{
+        BoundEvalCtx, BoundNumExpr, ByGroupContext, RunningSumState, eval_expr,
+    };
+    let n = sample.len();
+    let mut order: Vec<usize> = (0..n).collect();
+    let mut unsorted = None;
+    if let Some(id) = id {
+        let mut subjects: BTreeMap<Option<CellKey>, Vec<usize>> = BTreeMap::new();
+        for (row, used) in sample.iter().enumerate() {
+            let key = cell_key(session, id, row).filter(|_| *used);
+            subjects.entry(key).or_default().push(row);
+        }
+        order.clear();
+        let mut starts = Vec::new();
+        for rows in subjects.values_mut() {
+            rows.sort_by(|&a, &b| {
+                let time = |row| num_at(session, timevar, row).unwrap_or(f64::INFINITY);
+                time(a).total_cmp(&time(b))
+            });
+            starts.push(order.len());
+            order.append(rows);
+        }
+        let context = ByGroupContext::from_group_starts(vec![id.to_string()], n, &starts)?;
+        let mut sorted = session.dataset().clone();
+        sorted.permute_rows(&order)?;
+        let data = std::mem::replace(session.dataset_mut(), sorted);
+        unsorted = Some((data, session.set_by_group_context(Some(context))));
+    }
+    let bound = BoundNumExpr::compile_with_running_sum(expr, session, None, false);
+    let context = BoundEvalCtx::from_session(session);
+    let mut sums = vec![RunningSumState::default(); bound.as_ref().map_or(0, |bound| bound.1)];
+    crate::runtime::expr_ext::reset_running_sums();
+    let values: Result<Vec<StataNum>, SessionError> = (order.iter().enumerate())
+        .map(|(row, &source)| match (&bound, sample[source]) {
+            (_, false) => Ok(StataNum::Missing(StataMissing::Dot)),
+            (Some((bound, _)), _) => {
+                Ok(bound.eval_with_state(&context, None, Some(&mut sums), row))
+            }
+            (None, _) => eval_expr(expr, session, Some(row))?.as_num(),
+        })
+        .collect();
+    if let Some((data, context)) = unsorted {
+        *session.dataset_mut() = data;
+        session.set_by_group_context(context);
+    }
+    let mut out = vec![None; n];
+    for (value, row) in values?.into_iter().zip(order) {
+        out[row] = match value {
+            StataNum::Finite(v) if v.is_finite() => Some(v),
+            _ => None,
+        };
+    }
+    Ok(out)
 }
 
 fn fmt_stata_origin(v: f64) -> String {
@@ -712,10 +793,28 @@ fn num_at(session: &StataSession, var: &str, row: usize) -> Option<f64> {
 /// folded into `0`) or the exact bytes of a string. Missing numbers (`.`, `.a`–`.z`) and empty
 /// strings have no key (black-box Stata 19.5: such `stset, id()` records and `stcox, strata()`
 /// observations are excluded).
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) enum CellKey {
     Num(u64),
     Bytes(Vec<u8>),
+}
+
+/// Numbers by value, then strings by their bytes.
+impl Ord for CellKey {
+    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
+        match (self, other) {
+            (Self::Num(a), Self::Num(b)) => f64::from_bits(*a).total_cmp(&f64::from_bits(*b)),
+            (Self::Bytes(a), Self::Bytes(b)) => a.cmp(b),
+            (Self::Num(_), Self::Bytes(_)) => std::cmp::Ordering::Less,
+            (Self::Bytes(_), Self::Num(_)) => std::cmp::Ordering::Greater,
+        }
+    }
+}
+
+impl PartialOrd for CellKey {
+    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
+        Some(self.cmp(other))
+    }
 }
 
 /// One `predict` record after `stcox`.
@@ -862,12 +961,59 @@ fn clear_st(session: &mut StataSession) -> Result<(), SessionError> {
 pub fn exec_stset(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     let (main_raw, opts_raw) = split_options(rest);
     let opts = split_option_tokens(opts_raw);
-    if main_raw.trim().is_empty() {
+    // Black-box Stata 19.5: no option may be given twice, but for `noshow` in `stset, noshow`, the
+    // form without a time variable. That one knows only `clear`, `show` and `noshow`.
+    let replay = main_raw.trim().is_empty();
+    let names = [
+        ("failure", 1),
+        ("id", 2),
+        ("origin", 1),
+        ("enter", 2),
+        ("exit", 2),
+        ("scale", 2),
+        ("noshow", 3),
+        ("show", 1),
+        ("time0", 4),
+        ("clear", 5),
+    ];
+    let full = |opt: &OptionToken| {
+        let lower = opt.name.to_ascii_lowercase();
+        names
+            .iter()
+            .position(|&(name, min)| abbrev(&lower, name, min))
+    };
+    let mut seen = [false; 10];
+    for opt in &opts {
+        let name = full(opt).map(|k| names[k].0);
+        let flag = matches!(name, Some("clear" | "show" | "noshow"));
+        if replay && !flag || flag && opt.arg.is_some() {
+            let message = format!("option {} not allowed", opt.name);
+            return Err(SessionError::runtime(198, message));
+        }
+        let twice = full(opt).is_some_and(|k| std::mem::replace(&mut seen[k], true));
+        if twice && !(replay && name == Some("noshow")) {
+            let message = format!("option {} specified more than once", opt.name);
+            return Err(SessionError::runtime(198, message));
+        }
+    }
+    if replay {
         if session.dataset().characteristic("_dta", "_dta") != Some("st") {
             return Err(SessionError::runtime(119, "data not st"));
         }
-        if opts.iter().any(|o| o.name.eq_ignore_ascii_case("clear")) {
+        let [.., noshow, show, _, clear] = seen;
+        if noshow && show {
+            return Err(SessionError::syntax(
+                "options show and noshow may not be combined",
+            ));
+        }
+        if clear {
             return clear_st(session);
+        }
+        let ds = session.dataset_mut();
+        if noshow {
+            ds.set_characteristic("_dta", "st_show", "noshow");
+        } else if show {
+            ds.remove_characteristic("_dta", "st_show");
         }
         return Ok(());
     }
@@ -891,9 +1037,6 @@ pub fn exec_stset(session: &mut StataSession, rest: &str) -> Result<(), SessionE
     let mut origin: Option<StTimeSpec> = None;
     let mut enter: Option<StTimeSpec> = None;
     let mut exit: Option<StTimeSpec> = None;
-    let mut seen_origin = false;
-    let mut seen_enter = false;
-    let mut seen_exit = false;
     let mut scale = (1.0f64, "1".to_string());
     let mut saw_show = false;
     let mut saw_noshow = false;
@@ -943,39 +1086,18 @@ pub fn exec_stset(session: &mut StataSession, rest: &str) -> Result<(), SessionE
             let resolved = require_any_var_wildcard(session, name)?;
             id = Some(resolved);
         } else if abbrev(&lower, "origin", 1) {
-            if seen_origin {
-                return Err(SessionError::runtime(
-                    198,
-                    "option origin() specified more than once",
-                ));
-            }
-            seen_origin = true;
             if arg.is_empty() {
                 origin = None;
                 continue;
             }
             origin = parse_st_time_spec(session, &arg, "origin")?;
         } else if abbrev(&lower, "enter", 2) {
-            if seen_enter {
-                return Err(SessionError::runtime(
-                    198,
-                    "option enter() specified more than once",
-                ));
-            }
-            seen_enter = true;
             if arg.is_empty() {
                 enter = None;
                 continue;
             }
             enter = parse_st_time_spec(session, &arg, "enter")?;
         } else if abbrev(&lower, "exit", 2) {
-            if seen_exit {
-                return Err(SessionError::runtime(
-                    198,
-                    "option exit() specified more than once",
-                ));
-            }
-            seen_exit = true;
             if arg.is_empty() {
                 exit = None;
                 continue;
@@ -995,9 +1117,9 @@ pub fn exec_stset(session: &mut StataSession, rest: &str) -> Result<(), SessionE
             }
         } else if abbrev(&lower, "noshow", 3) {
             saw_noshow = true;
-        } else if lower == "show" {
+        } else if abbrev(&lower, "show", 1) {
             saw_show = true;
-        } else if lower == "time0" {
+        } else if abbrev(&lower, "time0", 4) {
             if arg.is_empty() {
                 time0_var = None;
                 continue;
@@ -1066,6 +1188,19 @@ pub fn exec_stset(session: &mut StataSession, rest: &str) -> Result<(), SessionE
             }
         }
         weight_info = Some((w.kind, name, vals));
+    }
+    let sample: Vec<bool> = (0..n_obs)
+        .map(|row| mask[row] && num_at(session, &timevar, row).is_some())
+        .collect();
+    for spec in [&mut origin, &mut enter, &mut exit].into_iter().flatten() {
+        if let StTimeSpec::EventOrTime { time_expr, .. } = spec
+            && let Some((expr, _)) = time_expr
+            && let StTimeExpr::Expr(ast) = expr
+            && crate::runtime::expr::expr_counts_rows(ast)
+        {
+            let values = counted_times(session, ast, &timevar, id.as_deref(), &sample)?;
+            *expr = StTimeExpr::Values(values);
+        }
     }
     let mut st = vec![Some(0.0); n_obs];
     let mut dd: Vec<Option<f64>> = vec![None; n_obs];
@@ -1433,6 +1568,9 @@ pub fn exec_stset(session: &mut StataSession, rest: &str) -> Result<(), SessionE
         ds.set_characteristic("_dta", "st_t", "_t");
         ds.set_characteristic("_dta", "st_t0", "_t0");
         ds.set_characteristic("_dta", "st_ver", "2");
+        if saw_noshow {
+            ds.set_characteristic("_dta", "st_show", "noshow");
+        }
         match &origin {
             Some(spec) => {
                 let st_o = match const_origin {
@@ -1930,6 +2068,53 @@ struct SweepState {
     plans: std::cell::OnceCell<Vec<(Vec<FailTime>, RiskPlan)>>,
     /// Scan all records at every failure time instead; see [`CoxProblem::is_delicate`].
     off: std::cell::Cell<bool>,
+    /// The records in the order in which [`CoxProblem::evaluate_plain`] adds them; by default that of
+    /// the data.
+    order: Option<Vec<usize>>,
+}
+
+/// Running sums in doubles, with their rounding errors on the side if `exact`.
+struct RiskTotals {
+    total: Vec<f64>,
+    lost: Vec<f64>,
+    exact: bool,
+}
+
+impl RiskTotals {
+    fn new(p: usize, exact: bool) -> Self {
+        let zero = vec![0.0; 1 + p + p * (p + 1) / 2];
+        Self {
+            total: zero.clone(),
+            lost: zero,
+            exact,
+        }
+    }
+
+    fn add(&mut self, k: usize, v: f64) {
+        let total = self.total[k];
+        let sum = total + v;
+        if self.exact {
+            let up = sum - total;
+            self.lost[k] += (total - (sum - up)) + (v - up);
+        }
+        self.total[k] = sum;
+    }
+
+    /// Adds `v`, `v x_a` and `(v x_a) x_c` of a record with the non-zero covariates `x`.
+    fn add_record(&mut self, x: &[(usize, f64)], p: usize, v: f64) {
+        self.add(0, v);
+        for (k, &(a, xa)) in x.iter().enumerate() {
+            let va = v * xa;
+            self.add(1 + a, va);
+            for &(c, xc) in &x[..=k] {
+                self.add(1 + p + a * (a + 1) / 2 + c, va * xc);
+            }
+        }
+    }
+
+    fn at(&self, k: usize) -> f64 {
+        self.total[k] + self.lost[k]
+    }
 }
 
 /// Distinct failure times of one stratum with their failing rows.
@@ -2019,8 +2204,8 @@ impl CoxProblem {
         self.p_tvc == 0 && self.n() > SMALL && !self.sweep.off.get() && several_failures()
     }
 
-    /// Whether the last digits of this fit depend on the order in which the risk sets are summed. It
-    /// is then repeated with the scan, so that its results stay what they always were:
+    /// Whether the results of this fit hang on the last bits of the sums over the risk sets. It is then
+    /// repeated with [`Self::evaluate_plain`]:
     /// - a coefficient ran off to infinity: the flat likelihood stops the iterations by rounding
     ///   error;
     /// - covariates so collinear, or so far from zero for their coefficient, that rounding in the
@@ -2111,6 +2296,155 @@ impl CoxProblem {
                 );
             });
         }
+    }
+
+    /// [`Self::evaluate`] in the arithmetic of Stata 19.5 (black-box, to the last bit): sums over the
+    /// records at risk that change as time goes on, and the information as a difference of uncentred
+    /// moments. Stata's first pass (`exact` unset) loses the rounding errors of these sums, its second
+    /// one keeps them. With `tvc()` the sums start again at every failure time.
+    fn evaluate_plain(&self, b: &[f64], exact: bool) -> MlDerivs {
+        let p = self.p();
+        let (efron, moving) = (self.ties == Ties::Efron, self.p_tvc > 0);
+        let eta = |i: usize, g: f64| {
+            let xb: f64 = (0..p).map(|a| self.z_val(i, a, g) * b[a]).sum();
+            xb + self.off[i]
+        };
+        let nonzero = |i: usize, g: f64, out: &mut Vec<(usize, f64)>| {
+            out.clear();
+            let row = (0..p).map(|a| (a, self.z_val(i, a, g)));
+            out.extend(row.filter(|&(_, x)| x != 0.0));
+        };
+        let mut x = Vec::with_capacity(p);
+        let mut strata: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
+        for k in 0..self.n() {
+            let i = self.sweep.order.as_ref().map_or(k, |order| order[k]);
+            strata.entry(self.strata[i]).or_default().push(i);
+        }
+        let (mut ll, mut grad, mut neg_h) = (0.0, vec![0.0; p], vec![0.0; p * p]);
+        for rows in strata.into_values() {
+            // At one time the failures leave first, the last of them ahead (not with `tvc()`); then
+            // others enter; then the censored records leave.
+            let mut moves = Vec::with_capacity(2 * rows.len());
+            for (k, &i) in rows.iter().enumerate() {
+                if self.t0[i] < self.t[i] {
+                    moves.push((self.t0[i], 1, k, i));
+                    match self.d[i] {
+                        // With Efron ties they leave in shares, below.
+                        true if efron && !moving => {}
+                        true if moving => moves.push((self.t[i], 0, k, i)),
+                        true => moves.push((self.t[i], 0, rows.len() - k, i)),
+                        false => moves.push((self.t[i], 2, k, i)),
+                    }
+                }
+            }
+            moves.sort_unstable_by(|a, b| {
+                (a.0.total_cmp(&b.0)).then_with(|| (a.1, a.2).cmp(&(b.1, b.2)))
+            });
+            let mut at_risk = RiskTotals::new(p, exact);
+            let mut next = 0;
+            for ft in self.fail_times(&rows) {
+                let g = if moving {
+                    (at_risk, next) = (RiskTotals::new(p, exact), 0);
+                    let g = self.tvc_g_by_time.get(&ft.time.to_bits());
+                    g.copied().unwrap_or(0.0)
+                } else {
+                    1.0
+                };
+                while let Some(&(_, kind, _, i)) = moves.get(next).filter(|m| m.0 < ft.time) {
+                    let v = self.w[i] * eta(i, g).exp();
+                    nonzero(i, g, &mut x);
+                    at_risk.add_record(&x, p, if kind == 1 { v } else { -v });
+                    next += 1;
+                }
+                let steps = if efron { ft.deaths.len() } else { 1 };
+                let mut failing = RiskTotals::new(p, exact);
+                let (mut weight, mut change) = (0.0, 0.0);
+                let mut pull = vec![0.0; p];
+                for (k, &i) in ft.deaths.iter().enumerate() {
+                    let (w, xb) = (self.w[i], eta(i, g));
+                    weight += w;
+                    if k == 0 || efron {
+                        change += w * xb;
+                        for (a, pull) in pull.iter_mut().enumerate() {
+                            *pull += w * self.z_val(i, a, g);
+                        }
+                    } else {
+                        // Of tied failures all but the first have the weight in the covariates.
+                        let mut weighted = 0.0;
+                        for (a, pull) in pull.iter_mut().enumerate() {
+                            let x = match a.checked_sub(self.p_main) {
+                                Some(a) => w * self.x_tvc[i * self.p_tvc + a] * g,
+                                None => w * self.x[i * self.p_main + a],
+                            };
+                            *pull += x;
+                            weighted += x * b[a];
+                        }
+                        change += weighted + w * self.off[i];
+                    }
+                    if efron {
+                        nonzero(i, g, &mut x);
+                        failing.add_record(&x, p, w * xb.exp() / steps as f64);
+                    }
+                }
+                if efron {
+                    weight = 1.0;
+                }
+                if steps > 1 {
+                    ll += change;
+                    change = 0.0;
+                }
+                for _ in 0..steps {
+                    let s0 = at_risk.at(0);
+                    ll += change - weight * s0.ln();
+                    for a in 0..p {
+                        let mean = at_risk.at(1 + a) / s0;
+                        grad[a] += pull[a] / steps as f64 - weight * mean;
+                        let first = 1 + p + a * (a + 1) / 2;
+                        let (both, both_lost) = (&at_risk.total[first..], &at_risk.lost[first..]);
+                        let (one, one_lost) = (&at_risk.total[1..], &at_risk.lost[1..]);
+                        for (c, h) in neg_h[a * p..a * p + a].iter_mut().enumerate() {
+                            let apart = both[c] - one[c] * mean;
+                            let apart = apart + (both_lost[c] - one_lost[c] * mean);
+                            *h += weight * apart / s0;
+                        }
+                        neg_h[a * p + a] += weight * (at_risk.at(first + a) / s0 - mean * mean);
+                    }
+                    if efron {
+                        for k in 0..failing.total.len() {
+                            at_risk.add(k, -failing.at(k));
+                        }
+                    }
+                }
+            }
+        }
+        for a in 0..p {
+            for c in 0..a {
+                neg_h[c * p + a] = neg_h[a * p + c];
+            }
+        }
+        MlDerivs { ll, grad, neg_h }
+    }
+
+    /// Whether [`Self::evaluate`], which does not lose digits, finds the likelihood and information
+    /// that a fit with [`Self::evaluate_plain`] ended with at `seen`, and nothing left to gain there.
+    /// Not so where the running sums keep only rounding: a covariate that orders the failure times, or
+    /// one far from zero for its coefficient.
+    fn confirms(&self, fit: &MlFit, seen: &[f64]) -> bool {
+        let p = self.p();
+        let there = self.evaluate(seen, true);
+        let start = self.evaluate(&vec![0.0; p], true).neg_h;
+        let size = |h: &[f64], a: usize, c: usize| (h[a * p + a] * h[c * p + c]).max(0.0).sqrt();
+        let same_information = (0..p * p).all(|k| {
+            let (a, c) = (k / p, k % p);
+            let slack = 1e-6 * size(&there.neg_h, a, c) + 1e-9 * size(&start, a, c);
+            (fit.derivs.neg_h[k] - there.neg_h[k]).abs() <= slack
+        });
+        let (inverse, _) = plain_inverse(&fit.derivs.neg_h, p);
+        let step = mat_vec(&inverse, &there.grad, p);
+        let gain: f64 = step.iter().zip(&there.grad).map(|(s, g)| s * g).sum();
+        (fit.derivs.ll - there.ll).abs() <= 1e-9 * there.ll.abs() + 1e-9
+            && same_information
+            && (!fit.converged || gain < 1e-4)
     }
 
     /// [`Self::evaluate`] without `tvc()`: one pass over the records instead of one per failure time.
@@ -2781,8 +3115,40 @@ fn screen_clear_cases(
     (rounding * inverse < 0.1).then_some(kept)
 }
 
-/// Cox partial-likelihood Newton-Raphson maximizer using Stata-compatible generalized-inverse
-/// (`sym_invsym_pivoted`) steps so flat / semi-definite Hessians and monotone likelihoods
+/// [`sym_invsym_pivoted`] in the arithmetic of Stata's `invsym()` (black-box, to the last bit):
+/// symmetric sweeps of the lower triangle, the largest remaining diagonal element first.
+fn plain_inverse(a: &[f64], p: usize) -> (Vec<f64>, usize) {
+    let mut m = a.to_vec();
+    let mut left: Vec<usize> = (0..p).collect();
+    loop {
+        let usable = |k: usize| m[k * p + k] > 1e-19_f64.max(1e-9 * a[k * p + k]);
+        let best = (left.iter().copied())
+            .filter(|&k| usable(k))
+            .reduce(|k, i| if m[i * p + i] > m[k * p + k] { i } else { k });
+        let Some(k) = best else { break };
+        left.retain(|&i| i != k);
+        let pivot = m[k * p + k];
+        let column: Vec<f64> = (0..p).map(|i| m[i.max(k) * p + i.min(k)]).collect();
+        for i in (0..p).filter(|&i| i != k) {
+            for j in (0..=i).filter(|&j| j != k) {
+                m[i * p + j] -= column[i] * (column[j] / pivot);
+            }
+            m[i.max(k) * p + i.min(k)] = column[i] / pivot;
+        }
+        m[k * p + k] = -1.0 / pivot;
+    }
+    let mut inverse = vec![0.0; p * p];
+    for i in (0..p).filter(|i| !left.contains(i)) {
+        for j in (0..=i).filter(|j| !left.contains(j)) {
+            (inverse[i * p + j], inverse[j * p + i]) = (-m[i * p + j], -m[i * p + j]);
+        }
+    }
+    (inverse, p - left.len())
+}
+
+/// Maximizer for fits of which [`CoxProblem::evaluate_plain`] leaves only rounding, such as those
+/// with a covariate that orders the failure times: Newton steps with a generalized inverse
+/// (`sym_invsym_pivoted`) so flat / semi-definite Hessians and monotone likelihoods
 /// converge cleanly without spurious `_rc = 430` or negative diagonal variances.
 fn maximize_cox(
     problem: &CoxProblem,
@@ -2953,6 +3319,102 @@ fn maximize_cox(
     })
 }
 
+/// Maximizes the Cox partial likelihood the way Stata 19.5 does (black-box): two passes of Newton
+/// steps, the second from where the first one ends, with at most `max_iter` steps each.
+///
+/// A step too small to matter is taken without another look, so the likelihood and the information
+/// stay those before it. Otherwise a pass ends when the likelihood is zero or does not change in its
+/// last bit: that is where a coefficient on its way to infinity (a level without failures) stops,
+/// unless its information gets so small that the inverse drops it. Both hang on the last bits, so such
+/// a fit has to be `plain`: see [`CoxProblem::evaluate_plain`].
+///
+/// Returns the fit and the coefficients of its likelihood and information. `None` if these are no
+/// numbers or the steps find no end.
+fn newton_cox(
+    problem: &CoxProblem,
+    max_iter: usize,
+    plain: bool,
+    cancel: &CancelToken,
+) -> Result<Option<(MlFit, Vec<f64>)>, SessionError> {
+    /// A smaller loss of the likelihood is rounding, and the step stands.
+    const FALL: f64 = 1e-10;
+    /// Far more steps than a pass takes: a coefficient on its way to infinity needs about 50.
+    const NO_END: usize = 500;
+    let p = problem.dim();
+    let evaluate = |b: &[f64], pass: usize| match plain {
+        true => problem.evaluate_plain(b, pass > 0),
+        false => problem.derivs(b),
+    };
+    let mut b = vec![0.0; p];
+    let mut derivs = evaluate(&b, 0);
+    let mut seen = b.clone();
+    let (mut converged, mut iterations) = (p == 0, 0);
+    for pass in 0..2 {
+        if pass > 0 {
+            derivs = evaluate(&b, pass);
+            seen.clone_from(&b);
+        }
+        converged = p == 0;
+        for _ in 0..max_iter.min(NO_END) {
+            cancel.check()?;
+            if !is_finite(&derivs) {
+                // The next pass starts from here with exact sums.
+                converged = false;
+                break;
+            }
+            let (inverse, rank) = match plain {
+                true => plain_inverse(&derivs.neg_h, p),
+                false => sym_invsym_pivoted(&derivs.neg_h, p),
+            };
+            if rank == 0 {
+                converged = true;
+                break;
+            }
+            let step = mat_vec(&inverse, &derivs.grad, p);
+            iterations += 1;
+            let mut next: Vec<f64> = b.iter().zip(&step).map(|(b, s)| b + s).collect();
+            let gain: f64 = step.iter().zip(&derivs.grad).map(|(s, g)| s * g).sum();
+            let small = |(s, b): (&f64, &f64)| s.abs() < 1e-4 * (b.abs() + 1e-3);
+            if gain < 1e-5 && step.iter().zip(&b).all(small) {
+                b = next;
+                converged = true;
+                break;
+            }
+            let mut there = evaluate(&next, pass);
+            for _ in 0..60 {
+                if there.ll >= derivs.ll - FALL * derivs.ll.abs() {
+                    break;
+                }
+                for (next, b) in next.iter_mut().zip(&b) {
+                    *next = b + (*next - b) / 2.0;
+                }
+                there = evaluate(&next, pass);
+            }
+            converged = there.ll == derivs.ll || there.ll == 0.0;
+            seen.clone_from(&next);
+            (b, derivs) = (next, there);
+            if converged {
+                break;
+            }
+        }
+    }
+    if !is_finite(&derivs) || !converged && max_iter > NO_END {
+        return Ok(None);
+    }
+    let fit = MlFit {
+        b,
+        derivs,
+        converged,
+        iterations,
+    };
+    Ok(Some((fit, seen)))
+}
+
+fn is_finite(derivs: &MlDerivs) -> bool {
+    let MlDerivs { ll, grad, neg_h } = derivs;
+    ll.is_finite() && grad.iter().chain(neg_h).all(|v| v.is_finite())
+}
+
 fn require_st(session: &StataSession) -> Result<(), SessionError> {
     if session.dataset().characteristic("_dta", "_dta") != Some("st") {
         return Err(SessionError::runtime(
@@ -2965,9 +3427,18 @@ fn require_st(session: &StataSession) -> Result<(), SessionError> {
 
 /// Execute `stcox [varlist] [if] [in] [, options]`.
 pub fn exec_stcox(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
+    exec_stcox_sorted(session, rest, None)
+}
+
+/// [`exec_stcox`] as if the data were sorted by the numeric variable `sorted_by`.
+fn exec_stcox_sorted(
+    session: &mut StataSession,
+    rest: &str,
+    sorted_by: Option<&str>,
+) -> Result<(), SessionError> {
     crate::estimation::fixreg_bridge::with_interrupt_rollback(session, |session| {
         let created_vars = crate::dataset::ts_ops::with_ts_columns(session, true, |session| {
-            exec_stcox_inner(session, rest)
+            exec_stcox_inner(session, rest, sorted_by)
         })?;
         if created_vars {
             session.dataset_mut().mark_dirty();
@@ -3555,7 +4026,11 @@ fn compute_stcox_schoenfeld(
 }
 
 #[allow(clippy::too_many_lines)]
-fn exec_stcox_inner(session: &mut StataSession, rest: &str) -> Result<bool, SessionError> {
+fn exec_stcox_inner(
+    session: &mut StataSession,
+    rest: &str,
+    sorted_by: Option<&str>,
+) -> Result<bool, SessionError> {
     require_st(session)?;
     let (main_raw, opts_raw) = split_options(rest);
     let mut ties = Ties::Breslow;
@@ -3962,11 +4437,19 @@ fn exec_stcox_inner(session: &mut StataSession, rest: &str) -> Result<bool, Sess
         None => vec![1.0; n],
     };
     let sum_raw_w: f64 = raw_w.iter().sum();
-    // Black-box Stata 19.5: `stcox` after `stset [pw=...]` normalizes `pweight` to sum to `N`
-    // for the Breslow log-pseudolikelihood and Hessian, while `fweight` and `iweight` use raw weights.
-    let cox_w: Vec<f64> = if st_wt == Some(WeightKind::Probability) && sum_raw_w > 0.0 {
-        let scale = (n as f64) / sum_raw_w;
-        raw_w.iter().map(|&w| w * scale).collect()
+    // Black-box Stata 19.5: `stcox` scales `pweight`s to a mean of one, unless the model has a factor,
+    // `#` or `o.` term. `fweight` and `iweight` stay as they are.
+    let mut scaled = st_wt == Some(WeightKind::Probability) && sum_raw_w > 0.0;
+    if scaled {
+        let terms = expand_plain_wildcards(session.dataset(), &varlist_raw)?;
+        scaled = !has_factor_terms(&parse_factor_varlist(&terms)?);
+    }
+    let cox_w: Vec<f64> = if scaled {
+        let sum = (raw_w.iter()).fold(Twofold::default(), |sum, &w| {
+            sum.plus(Twofold::product(w, 1.0))
+        });
+        let mean = sum.value() / n as f64;
+        raw_w.iter().map(|&w| w / mean).collect()
     } else {
         raw_w.clone()
     };
@@ -3996,7 +4479,20 @@ fn exec_stcox_inner(session: &mut StataSession, rest: &str) -> Result<bool, Sess
             let next = map.len();
             ids.push(*map.entry(key).or_insert(next));
         }
-        ids
+        let mut sorted = vec![0; map.len()];
+        for (place, &id) in map.values().enumerate() {
+            sorted[id] = place;
+        }
+        ids.into_iter().map(|id| sorted[id]).collect()
+    };
+    let order = match sorted_by {
+        Some(name) => {
+            let by = kept_values(session, name, &md.sample)?;
+            let mut order: Vec<usize> = (0..n).collect();
+            order.sort_by(|&i, &j| by[i].total_cmp(&by[j]));
+            Some(order)
+        }
+        None => None,
     };
     let n_strata = strata_ids.iter().copied().max().map_or(0, |m| m + 1);
     // Black-box Stata 19.5: the global pre-screen runs against an implicit constant (marking
@@ -4038,7 +4534,10 @@ fn exec_stcox_inner(session: &mut StataSession, rest: &str) -> Result<bool, Sess
                 off,
                 strata: strata_ids,
                 ties,
-                sweep: SweepState::default(),
+                sweep: SweepState {
+                    order,
+                    ..SweepState::default()
+                },
                 threads: session.processors(),
             };
             md.expanded.spec.equation = "main".to_string();
@@ -4070,37 +4569,48 @@ fn exec_stcox_inner(session: &mut StataSession, rest: &str) -> Result<bool, Sess
                 off,
                 strata: strata_ids,
                 ties,
-                sweep: SweepState::default(),
+                sweep: SweepState {
+                    order,
+                    ..SweepState::default()
+                },
                 threads: session.processors(),
             };
             (cols, p, problem, None, Vec::new())
         };
     let cancel = session.cancel_token().clone();
     session.clear_estimation();
-    let mut fit = maximize_cox(&problem, vec![0.0; p], max_iter, &cancel)?;
-    if problem.sweeps() && (!fit.converged || problem.is_delicate(&fit.b, &fit.derivs.neg_h)) {
-        problem.sweep.off.set(true);
-        fit = maximize_cox(&problem, vec![0.0; p], max_iter, &cancel)?;
-    }
-    let ll_0 = problem.loglik(&vec![0.0; p]);
+    let run = |plain: bool| newton_cox(&problem, max_iter, plain, &cancel);
+    let settled = |(fit, _): &(MlFit, Vec<f64>)| {
+        fit.converged && !problem.is_delicate(&fit.b, &fit.derivs.neg_h)
+    };
+    let mut plain = false;
+    let first = match problem.p_tvc {
+        0 => run(false)?.filter(settled),
+        _ => None,
+    };
+    let fit = match first {
+        Some((fit, _)) => fit,
+        None => match run(true)?.filter(|(fit, seen)| problem.confirms(fit, seen)) {
+            Some((fit, _)) => {
+                plain = true;
+                fit
+            }
+            None => {
+                problem.sweep.off.set(true);
+                maximize_cox(&problem, vec![0.0; p], max_iter, &cancel)?
+            }
+        },
+    };
+    let ll_0 = match plain {
+        true => problem.evaluate_plain(&vec![0.0; p], true).ll,
+        false => problem.loglik(&vec![0.0; p]),
+    };
     let b = fit.b.clone();
     let ll = fit.derivs.ll;
-    // Black-box Stata 19.5: with a factor, `#` or `o.` term the likelihood is that of the `pweight`s
-    // as they are.
-    let mut as_given = st_wt == Some(WeightKind::Probability);
-    if as_given {
-        let terms = expand_plain_wildcards(session.dataset(), &varlist_raw)?;
-        as_given = has_factor_terms(&parse_factor_varlist(&terms)?);
-    }
-    let (ll, ll_0) = if as_given {
-        let scale = n as f64 / sum_raw_w;
-        let failed: f64 = (0..n).filter(|&i| d[i]).map(|i| raw_w[i]).sum();
-        let given = |ll: f64| ll / scale + scale.ln() * failed;
-        (given(ll), given(ll_0))
-    } else {
-        (ll, ll_0)
+    let v_oim = match plain {
+        true => plain_inverse(&fit.derivs.neg_h, p).0,
+        false => sym_invsym_pivoted(&fit.derivs.neg_h, p).0,
     };
-    let (v_oim, oim_rank) = sym_invsym_pivoted(&fit.derivs.neg_h, p);
     let robust = matches!(vce, Some(VceSpec::Robust | VceSpec::Cluster(_)))
         || st_wt == Some(WeightKind::Probability);
     let mut n_clust = None;
@@ -4151,12 +4661,27 @@ fn exec_stcox_inner(session: &mut StataSession, rest: &str) -> Result<bool, Sess
     } else {
         v_oim.clone()
     };
-    let idx: Vec<usize> = (0..p).collect();
-    let (chi2, df_m, v_rank, chi2type) = if robust {
+    // Black-box Stata 19.5: the degrees of freedom are the rank of `e(V)` itself, so a covariate with a
+    // variance below 1e-19 has none. The Wald test leaves out an `x` that comes after `o.x`.
+    let all: Vec<usize> = (0..p).collect();
+    let v_rank = match robust {
+        true => wald_invsym(&b, &v, p, &all).1,
+        false => plain_inverse(&v, p).1,
+    };
+    let (chi2, df_m, chi2type) = if robust {
+        let columns = &md.expanded.spec.columns;
+        let tested = |&k: &usize| {
+            let (eq, name) = &columns[cols[k]].stripe;
+            let omits = |(e, n): &(String, String)| e == eq && n.strip_prefix("o.") == Some(name);
+            !columns[..cols[k]]
+                .iter()
+                .any(|column| omits(&column.stripe))
+        };
+        let idx: Vec<usize> = all.into_iter().filter(tested).collect();
         let (c, r) = wald_invsym(&b, &v, p, &idx);
-        (c, r as f64, r, "Wald")
+        (c, r as f64, "Wald")
     } else {
-        (2.0 * (ll - ll_0), oim_rank as f64, oim_rank, "LR")
+        (2.0 * (ll - ll_0), v_rank as f64, "LR")
     };
     let n_fail: f64 = (0..n).filter(|&i| d[i]).map(|i| raw_w[i]).sum();
     let risk: f64 = (0..n).map(|i| raw_w[i] * (t[i] - t0[i])).sum();
@@ -5250,6 +5775,64 @@ impl RiskSweep {
             }
         }
     }
+}
+
+/// The weights at risk and failing per group at a failure time, by `sweep` where there is one.
+fn at_failure_time(
+    sweep: &mut Option<RiskSweep>,
+    records: &[StRecord],
+    t: f64,
+    groups: usize,
+) -> (Vec<f64>, Vec<f64>) {
+    if let Some(sweep) = sweep {
+        sweep.advance(t);
+        return (sweep.at_risk.clone(), sweep.fail.clone());
+    }
+    let (mut at_risk, mut fail) = (vec![0.0; groups], vec![0.0; groups]);
+    for &(g, t0, ti, failed, w) in records {
+        if t0 < t && ti >= t {
+            at_risk[g] += w;
+        }
+        if ti == t && failed {
+            fail[g] += w;
+        }
+    }
+    (at_risk, fail)
+}
+
+/// What the records that enter at a failure time add to its weight in `sts test, fh(p q)`.
+/// Black-box Stata 19.5: they have the weight of the last failure time up to their own end
+/// already, and the largest weight at a time counts. Empty if no record enters at such a time.
+fn entering_weights(records: &[StRecord], times: &[f64], p: f64, q: f64) -> Vec<f64> {
+    let up_to = |t: f64| times.partition_point(|time| *time <= t);
+    let entries: Vec<(usize, usize)> = (records.iter().filter(|r| r.1 < r.2))
+        .filter_map(|r| {
+            let at = up_to(r.1).checked_sub(1)?;
+            (times[at] == r.1).then(|| (at, up_to(r.2) - 1))
+        })
+        .collect();
+    if entries.is_empty() {
+        return Vec::new();
+    }
+    let all: Vec<StRecord> = (records.iter())
+        .map(|&(_, t0, t, failed, w)| (0, t0, t, failed, w))
+        .collect();
+    let mut sweep = RiskSweep::new(all.iter().copied(), 1);
+    let (mut s_km, mut s_prev) = (1.0_f64, 1.0_f64);
+    let mut weights = Vec::with_capacity(times.len());
+    for &t in times {
+        let (at_risk, fail) = at_failure_time(&mut sweep, &all, t, 1);
+        weights.push(s_prev.powf(p) * (1.0 - s_prev).powf(q));
+        s_km *= 1.0 - fail[0] / at_risk[0];
+        if s_km > 0.0 {
+            s_prev = s_km;
+        }
+    }
+    let mut largest = vec![0.0_f64; times.len()];
+    for (at, last) in entries {
+        largest[at] = largest[at].max(weights[last]);
+    }
+    largest
 }
 
 pub(super) fn compute_km_curve(records: &[(f64, f64, bool, f64)], level: f64) -> Vec<KmPoint> {
@@ -6705,7 +7288,8 @@ fn exec_sts_test(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
     let (main, opts_raw) = split_options(rest);
     let mut test_kind: Option<StsTestKind> = None;
     let mut strata_vars: Vec<String> = Vec::new();
-    let (mut noshow, mut detail) = (false, false);
+    let mut noshow = session.dataset().characteristic("_dta", "st_show") == Some("noshow");
+    let mut detail = false;
     for opt in crate::commands::parse_options(opts_raw)? {
         let l = opt.name.to_ascii_lowercase();
         let set_kind =
@@ -6832,7 +7416,7 @@ fn exec_sts_test(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
         let saved = session.estimation_snapshot();
         let saved_out = session.output_enabled();
         session.set_output_enabled(false);
-        let mut cmd = format!("stcox i.{number}");
+        let mut cmd = format!("i.{number}");
         if let Some(cond) = if_expr.as_deref() {
             cmd.push_str(&format!(" if {cond}"));
         }
@@ -6847,7 +7431,8 @@ fn exec_sts_test(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
         if !strata_vars.is_empty() {
             cmd.push_str(&format!(", strata({})", strata_vars.join(" ")));
         }
-        let res = session.run_script(&cmd);
+        // Black-box Stata 19.5: the last bits of the model are those of data sorted by the groups.
+        let res = exec_stcox_sorted(session, &cmd, Some(&number));
         // The table counts the rows of the model. The `if` condition is not evaluated again: it
         // may draw random numbers or read `r()`.
         let sample = session.e_sample().map(<[bool]>::to_vec);
@@ -7070,26 +7655,19 @@ fn survivor_sums(
         let mut times: Vec<f64> = recs.iter().filter(|r| r.3).map(|r| r.2).collect();
         times.sort_by(f64::total_cmp);
         times.dedup();
-        let mut s_km = 1.0_f64;
+        // The estimate up to a time, and before it. Black-box Stata 19.5: once all at risk have
+        // failed, its last positive value stays.
+        let (mut s_km, mut s_prev) = (1.0_f64, 1.0_f64);
         let mut s_peto = 1.0_f64;
+        let mut zero_or_not = false;
+        let entering = match kind {
+            StsTestKind::FlemingHarrington(p, q) => entering_weights(recs, &times, p, q),
+            _ => Vec::new(),
+        };
         let mut sweep = RiskSweep::new(recs.iter().copied(), g);
-        for t in times {
-            let mut n_j = vec![0.0_f64; g];
-            let mut d_j = vec![0.0_f64; g];
-            if let Some(sweep) = &mut sweep {
-                sweep.advance(t);
-                n_j.copy_from_slice(&sweep.at_risk);
-                d_j.copy_from_slice(&sweep.fail);
-            } else {
-                for &(gi, t0, ti, d, w) in recs {
-                    if t0 < t && ti >= t {
-                        n_j[gi] += w;
-                    }
-                    if ti == t && d {
-                        d_j[gi] += w;
-                    }
-                }
-            }
+        let rounding = 1e-11 * recs.iter().map(|r| r.4).sum::<f64>();
+        for (at, &t) in times.iter().enumerate() {
+            let (n_j, d_j) = at_failure_time(&mut sweep, recs, t, g);
             let n_tot: f64 = n_j.iter().sum();
             let d_tot: f64 = d_j.iter().sum();
             if n_tot <= 0.0 || d_tot <= 0.0 {
@@ -7099,7 +7677,6 @@ fn survivor_sums(
                 own.observed[a] += d_j[a];
                 own.expected[a] += d_tot * (n_j[a] / n_tot);
             }
-            let s_prev = s_km;
             s_km *= 1.0 - d_tot / n_tot;
             s_peto *= 1.0 - d_tot / (n_tot + 1.0);
             let w_j = match kind {
@@ -7107,25 +7684,35 @@ fn survivor_sums(
                 StsTestKind::Wilcoxon => n_tot,
                 StsTestKind::TaroneWare => n_tot.sqrt(),
                 StsTestKind::Peto => s_peto,
-                StsTestKind::FlemingHarrington(p, q) => s_prev.powf(p) * (1.0 - s_prev).powf(q),
+                StsTestKind::FlemingHarrington(p, q) => (s_prev.powf(p) * (1.0 - s_prev).powf(q))
+                    .max(entering.get(at).copied().unwrap_or(0.0)),
             };
+            if s_km > 0.0 {
+                s_prev = s_km;
+            }
             // Weights can make a risk set smaller than one, and the variance negative. Near one it
             // is only rounding, in Stata too, unless a single record is left or the weights add up
             // exactly. Stata keeps a running sum, so the records that have left count too. Exact are
             // any binary fractions, but only short ones at risk if all fail: then `n_tot - d_tot`
-            // is rounding as well.
-            if kind != StsTestKind::Cox && (n_tot - 1.0).abs() < 1e-6 {
-                let short = n_tot - d_tot < 1e-6;
-                let entered = || recs.iter().filter(|r| r.1 < t);
-                let exact = |r: &StRecord| {
-                    let unit = 2_f64.powi(if short && r.2 >= t { 20 } else { 40 });
-                    (r.4 * unit).fract() == 0.0
-                };
-                if entered().filter(|r| r.2 >= t).count() > 1 && !entered().all(exact) {
-                    let what = "sts test with weights that add up to one but for rounding";
-                    return Err(SessionError::not_implemented(what));
-                }
+            // is rounding as well, and with it whether the estimate becomes zero, on which the
+            // weights of `fh()` at later times depend.
+            let all_fail = n_tot - d_tot < rounding;
+            let entered = || recs.iter().filter(|r| r.1 < t);
+            let exact = |r: &StRecord| {
+                let unit = 2_f64.powi(if all_fail && r.2 >= t { 20 } else { 40 });
+                (r.4 * unit).fract() == 0.0
+            };
+            let near_one = kind != StsTestKind::Cox
+                && (n_tot - 1.0).abs() < 1e-6
+                && entered().filter(|r| r.2 >= t).count() > 1
+                && !entered().all(exact);
+            if near_one || zero_or_not && !all_fail {
+                let what = "sts test with weights whose rounding decides the result";
+                return Err(SessionError::not_implemented(what));
             }
+            zero_or_not |= all_fail
+                && matches!(kind, StsTestKind::FlemingHarrington(p, q) if p + q > 0.0)
+                && !entered().all(exact);
             let fac = match n_tot == 1.0 {
                 true => 0.0,
                 false => (w_j * w_j) * d_tot * (n_tot - d_tot) / (n_tot * n_tot * (n_tot - 1.0)),
@@ -11787,7 +12374,7 @@ mod tests {
         }
     }
 
-    /// Fits whose last digits hang on the order of the sums keep the scan.
+    /// Fits whose results hang on the last bits of the sums do not keep those of the sweep.
     #[test]
     fn cox_fits_that_hang_on_rounding_are_delicate() {
         let n = 200;
@@ -11811,8 +12398,8 @@ mod tests {
             threads: 1,
         };
         let delicate_fit = |problem: &CoxProblem| {
-            let start = vec![0.0; problem.p_main];
-            let fit = maximize_cox(problem, start, 16_000, &CancelToken::new()).expect("fit");
+            let fit = newton_cox(problem, 16_000, false, &CancelToken::new());
+            let (fit, _) = fit.expect("no error").expect("fit");
             problem.is_delicate(&fit.b, &fit.derivs.neg_h)
         };
 
