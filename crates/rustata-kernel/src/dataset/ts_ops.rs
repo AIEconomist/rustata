@@ -1290,12 +1290,23 @@ fn next_collapse_token(text: &str, start: usize) -> usize {
 ///
 /// Black-box Stata 19.5: `new=` takes one variable without a wildcard, a range or a list, so that
 /// `L.x*`, `L.x-z` and `L.(x z)` are r(198), also where they find one variable. A number list of
-/// several numbers in front of one variable is r(103).
+/// several numbers in front of one variable is r(103). Parentheses hold a name with one operator
+/// at most: `L.(D.x)`, but not `L.(D.S.x)`, `L.(D.(x))` or `L((x))`.
 fn expand_ts_source(
     dataset: &StataDataset,
     word: &str,
 ) -> Result<Option<(String, Vec<String>)>, SessionError> {
     let invalid = || SessionError::syntax(format!("{word} invalid name"));
+    let last_group = word.match_indices('(').find(|&(open, _)| {
+        crate::estimation::postest::matching_close(word.as_bytes(), open, b'(', b')')
+            == Some(word.len() - 1)
+    });
+    if let Some((open, _)) = last_group {
+        let inner = &word[open + 1..word.len() - 1];
+        if inner.contains('(') || inner.matches('.').count() > 1 {
+            return Err(invalid());
+        }
+    }
     // `L(1)(x)`, `(L.x)` and `L.(D.x)` name one variable, too.
     let words = crate::estimation::postest::operator_words(word);
     let [term] = &words[..] else {

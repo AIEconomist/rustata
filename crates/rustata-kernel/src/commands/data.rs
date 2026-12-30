@@ -2333,65 +2333,85 @@ fn old_captures(pattern: &[OldPiece], name: &[char]) -> Option<Vec<std::ops::Ran
 }
 
 /// Whether Stata is known to split `name` like `old_captures`. No rule was found for some patterns
-/// with `*` whose `#` takes a part of a number, such as `*3*#`, `x*#*#` and `*_201#_usd`,
-/// nor for `(##)` between a `*` and an end without `*`: `*(####)_usd` finds nothing in Stata.
+/// with `*` whose `#` takes a part of a number, such as `*3*#` and `x*#*#`.
+///
+/// Black-box Stata 19.5, where a pattern finds nothing though it fits the name:
+///
+/// - `(##)` behind the last `*` or `#`, unless the name ends in a number of at least as many digits:
+///   `*(####)_usd`, and `*_(####)_#` on `inc_2010_12`.
+/// - Nothing but `(##)` between the last `*` and a `#`: `*(####)#`, unlike `*_(####)#`.
+/// - `#` with an odd number of digits behind it, if a `*` follows, or a `#` and no `*` stands in
+///   front: `inc_#0_*` and `p#_s#0_q#`, unlike `inc_#10_*`, `*_#0_#` and `p#_s#0_usd`.
+/// - `#` behind text with an odd number of digits, if a `*` stands in front and none follows:
+///   `*_201#_usd`.
 fn is_known_split(pattern: &[OldPiece], name: &[char], taken: &[std::ops::Range<usize>]) -> bool {
     use OldPiece::{Digits, Hash, Lit, Star};
     let is_digit = |i: usize| name.get(i).is_some_and(char::is_ascii_digit);
-    let is_digit_text = |piece: &OldPiece| matches!(piece, Lit(c) if c.is_ascii_digit());
     let in_number = |i: usize| i > 0 && is_digit(i - 1) && is_digit(i);
     let numbers = (0..name.len()).filter(|&i| is_digit(i) && !in_number(i));
     let several = numbers.count() > 1;
-    let count = |pieces: &[OldPiece], piece| pieces.iter().filter(|p| **p == piece).count();
-    let (stars, hashes) = (count(pattern, Star), count(pattern, Hash));
+    let last_number = name.iter().rev().take_while(|c| c.is_ascii_digit()).count();
     let pieces = pattern.iter().enumerate();
-    let wildcards = pieces.filter(|(_, piece)| !matches!(piece, Lit(_)));
-    wildcards
+    let wildcards: Vec<_> = pieces
+        .filter(|(_, piece)| !matches!(piece, Lit(_)))
         .zip(taken)
-        .enumerate()
-        .all(|(n, ((at, piece), place))| {
-            let (before, after) = (&pattern[..at], &pattern[at + 1..]);
+        .collect();
+    let is_known =
+        |(n, ((at, piece), place)): (usize, &((usize, &OldPiece), &std::ops::Range<usize>))| {
+            let (before, after) = (&pattern[..*at], &pattern[at + 1..]);
             let (from, to) = (in_number(place.start), in_number(place.end));
+            let stars_before = before.iter().filter(|p| **p == Star).count();
             let star_follows = after.contains(&Star);
+            // A `*` or `#` follows that keeps Stata from looking at the end of the name.
+            let is_inner = star_follows || stars_before == 0 && after.contains(&Hash);
             match piece {
                 // `sales*#*` on `sales_2010_12`.
                 Star if after.starts_with(&[Hash, Star]) && place.start > 0 && to => {
                     let digits_first = (0..place.start).any(is_digit);
                     !digits_first && (!several || place.start == 1 && !is_digit(1))
                 }
+                Digits(width) => {
+                    let is_free = !before.iter().any(|p| matches!(p, Star | Hash));
+                    let mut in_front = before.iter().rev().skip_while(|p| matches!(p, Digits(_)));
+                    let is_lost = after.first() == Some(&Hash) && in_front.next() == Some(&Star);
+                    is_free || is_inner || *width <= last_number && !is_lost
+                }
                 Hash if from || to => {
-                    let stars_before = count(before, Star);
+                    let digits_behind = (place.end..).take_while(|&i| is_digit(i)).count();
+                    let end = place.end + digits_behind;
+                    // Only text, `?` and `(##)` take the rest of the number.
+                    let is_fixed = wildcards[n + 1..].iter().all(|((_, piece), place)| {
+                        !matches!(piece, Star | Hash) || place.start >= end
+                    });
+                    let is_end_known = is_fixed && (!is_inner || digits_behind % 2 == 0);
+
                     let digits = (0..place.start).rev().take_while(|&i| is_digit(i)).count();
-                    let text_before = before.iter().rev().take_while(|p| is_digit_text(p)).count();
-                    let text_after = after.iter().take_while(|p| is_digit_text(p)).count();
-                    // The text behind `#` holds the rest of the number: `*_#0_#` on `a_20_1`.
-                    let is_rest = text_after > 0
-                        && !is_digit(place.end + text_after)
-                        && matches!(after.get(text_after), None | Some(Lit(_)));
-                    let is_even = text_before > 0 && digits % 2 == 0;
-                    // Without a `*`, no text may follow: `p#_s#0_q#` finds nothing in `p1_s20_q3`.
-                    let is_end_known = if stars == 0 {
-                        hashes == 1 || is_rest && after.len() == text_after
-                    } else {
-                        is_rest && !star_follows && (!from || is_even)
-                    };
+                    let fixed_before: usize = before
+                        .iter()
+                        .rev()
+                        .map_while(|p| match p {
+                            Lit(c) if c.is_ascii_digit() => Some(1),
+                            Digits(width) => Some(*width),
+                            _ => None,
+                        })
+                        .sum();
                     // The `*` in front takes the first digits of the number: `_*#_*` on `_02_`.
                     let is_after_text = matches!(before, [.., Lit(c), Star] if !c.is_ascii_digit())
-                        && taken[n - 1] == (place.start - digits..place.start);
+                        && *wildcards[n - 1].1 == (place.start - digits..place.start);
                     let is_start_known = is_after_text
-                        || stars == 0
-                        || if text_before > 0 {
+                        || stars_before == 0 && !star_follows
+                        || if fixed_before > 0 {
                             (star_follows || digits % 2 == 0)
-                                && (stars_before < 2 || text_before == digits)
+                                && (stars_before < 2 || fixed_before == digits)
                         } else {
-                            hashes == 1 && stars_before < 2
+                            stars_before < 2 && pattern.iter().filter(|p| **p == Hash).count() == 1
                         };
                     (!to || is_end_known) && (!from || is_start_known)
                 }
-                Digits(_) => count(before, Star) == 0 || after.is_empty() || star_follows,
                 _ => true,
             }
-        })
+        };
+    wildcards.iter().enumerate().all(is_known)
 }
 
 /// The variables that an old pattern finds, each with what its wildcards take.

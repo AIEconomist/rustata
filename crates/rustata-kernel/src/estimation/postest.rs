@@ -10674,6 +10674,7 @@ pub(crate) fn operator_words(list: &str) -> Vec<String> {
     let mut words = Vec::new();
     let mut rest = list.trim_start();
     while !rest.is_empty() {
+        let word = rest;
         let mut terms = vec![String::new()];
         loop {
             let (parts, after) = operator_word_part(rest);
@@ -10691,23 +10692,49 @@ pub(crate) fn operator_words(list: &str) -> Vec<String> {
                 term.push_str(marks);
             }
         }
+        // `i.h#(i.g i.h)` has the term `i.h` in Stata: not supported.
+        if terms.len() > 1 && terms.iter().any(|term| has_factor_twice(term)) {
+            terms = vec![word[..word.len() - rest.len()].to_string()];
+        }
         words.extend(terms.into_iter().filter(|term| !term.is_empty()));
         rest = rest.trim_start();
     }
     words
 }
 
+/// Whether an interaction has a factor variable in two of its components, such as `i.h#1.h`.
+fn has_factor_twice(term: &str) -> bool {
+    let factor = |component: &str| {
+        let (marks, name) = component.rsplit_once('.').unwrap_or(("", component));
+        let lags: String = marks.chars().filter(|c| "LFDS".contains(*c)).collect();
+        (!marks.contains(['c', 'C']) && !name.is_empty()).then(|| format!("{lags}.{name}"))
+    };
+    let mut factors: Vec<String> = term.split('#').filter_map(factor).collect();
+    let count = factors.len();
+    factors.sort();
+    factors.dedup();
+    factors.len() < count
+}
+
 /// The first component of an interaction in `text` in every way it can be read, and the text
 /// behind it.
 fn operator_word_part(text: &str) -> (Vec<String>, &str) {
     let is_name = |word: &str| !word.contains(['.', '(', '#']);
-    // Whether a word has `i.`, `c.`, `o.`, `b.` or a level in front.
+    // Whether a word has an operator that is no lag, such as `i.`, `Lb1.` and a level.
     let has_factor_mark = |word: &str| {
         let is_lag = |part: &str| {
-            part.starts_with(|c: char| "LFDSlfds".contains(c)) && !part.contains(['c', 'i', 'o'])
+            part.starts_with(|c: char| "LFDSlfds".contains(c))
+                && part.chars().all(|c| "LFDSlfds0123456789(/) ".contains(c))
         };
         let mut parts = word.split('.').rev().skip(1);
         parts.any(|part| !part.is_empty() && !is_lag(part))
+    };
+    // Whether an operator of a word has an `o`, unlike `ib(none).` and `c.income#c.x`.
+    let has_omit_mark = |word: &str| {
+        word.split('#').any(|component| {
+            let mut parts = component.split('.').rev().skip(1);
+            parts.any(|part| part.split('(').next().unwrap_or("").contains(['o', 'O']))
+        })
     };
     let mut operators = String::new();
     let mut rest = text;
@@ -10786,14 +10813,11 @@ fn operator_word_part(text: &str) -> (Vec<String>, &str) {
             operators.push('.');
         }
         // In `c.(x i.g)` the inner mark wins, `o.(x L.x)` and `L.(x oL.x)` test all: not supported.
-        let is_omitting = operators.contains(['o', 'O']);
+        let is_omitting = has_omit_mark(&operators);
         let is_mixed = |word: &String| {
             word.contains('#') || has_factor_mark(word) || is_omitting && !is_name(word)
         };
-        let is_omitted = |word: &String| {
-            let mark = word.rsplit_once('.').map_or("", |(mark, _)| mark);
-            !operators.is_empty() && mark.contains(['o', 'O'])
-        };
+        let is_omitted = |word: &String| !operators.is_empty() && has_omit_mark(word);
         if words.iter().any(is_omitted) || has_factor_mark(&operators) && words.iter().any(is_mixed)
         {
             return (vec![format!("{operators}{group}")], behind);
