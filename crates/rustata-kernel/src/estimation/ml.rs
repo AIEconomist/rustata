@@ -380,10 +380,7 @@ fn exec_ml_query(session: &mut StataSession) -> Result<(), SessionError> {
     if session.output_enabled() {
         session.write_output_line(&format!("Method:          {}", m.method_raw));
         session.write_output_line(&format!("Evaluator:       {}", m.program));
-        session.write_output_line(&format!(
-            "Technique:       {}",
-            m.schedule.canonical_string()
-        ));
+        session.write_output_line(&format!("Technique:       {}", m.schedule.text));
         session.write_output_line(&format!("VCE:             {}", m.vce.stata_name()));
         session.write_output_line(&format!("Equations:       {}", m.equations.len()));
         for (idx, eq) in m.equations.iter().enumerate() {
@@ -3630,7 +3627,7 @@ fn exec_ml_maximize_inner(
             ("which", "max"),
             ("ml_method", model.method.as_str()),
             ("user", &model.program),
-            ("technique", &model.schedule.canonical_string()),
+            ("technique", &model.schedule.text),
             ("singularHmethod", model.singular_h.as_str()),
             ("crittype", &model.crittype),
             ("properties", "b V"),

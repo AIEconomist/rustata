@@ -8,6 +8,7 @@
 use std::collections::BTreeMap;
 
 use super::*;
+use crate::linalg::QuadSum;
 use crate::opt_core::{
     ConstraintSystem, EvalOutput, OptConfig, OptEvaluator, OptResult, SingularHMethod,
     TechniqueSchedule, evaluate_once, optimize_derivative, sandwich_vce,
@@ -642,6 +643,10 @@ impl OptEvaluator<MataError> for MataOptEvaluator<'_, '_> {
     fn has_scores(&self) -> bool {
         self.gf
     }
+    /// Stata waits with this look until a result needs the Hessian, and only then counts it.
+    fn looks_again(&self) -> bool {
+        false
+    }
 
     fn eval_obs_values(&mut self, p: &[f64]) -> MataResult<Option<Vec<f64>>> {
         if !self.gf {
@@ -682,18 +687,19 @@ impl OptEvaluator<MataError> for MataOptEvaluator<'_, '_> {
                 if m.is_empty() {
                     None
                 } else {
-                    let mut sum = 0.0;
+                    // Black-box Stata 19.5: the sum of the rows is that of `quadsum()`.
+                    let mut sum = QuadSum::default();
                     let mut ok = true;
                     for x in m.as_slice() {
                         match x.value() {
-                            Some(v) => sum += v,
+                            Some(v) => sum.add(v),
                             None => {
                                 ok = false;
                                 break;
                             }
                         }
                     }
-                    ok.then_some(sum)
+                    ok.then_some(sum.value())
                 }
             }
             MataValue::RealMatrix(m) if m.is_scalar() => m.as_slice()[0].value(),
@@ -713,14 +719,14 @@ impl OptEvaluator<MataError> for MataOptEvaluator<'_, '_> {
             if self.gf && m.cols() == self.dim && m.rows() > 0 {
                 let n_obs = m.rows();
                 let mut sc = Vec::with_capacity(n_obs * self.dim);
-                let mut g_sum = vec![0.0; self.dim];
+                let mut g_sum = vec![QuadSum::default(); self.dim];
                 let mut ok = true;
                 for r in 0..n_obs {
                     for (col, gs) in g_sum.iter_mut().enumerate().take(self.dim) {
                         match m.get(r, col).copied().and_then(MataReal::value) {
                             Some(x) => {
                                 sc.push(x);
-                                *gs += x;
+                                gs.add(x);
                             }
                             None => {
                                 ok = false;
@@ -733,7 +739,7 @@ impl OptEvaluator<MataError> for MataOptEvaluator<'_, '_> {
                     }
                 }
                 if ok {
-                    grad = Some(g_sum);
+                    grad = Some(g_sum.into_iter().map(QuadSum::value).collect());
                     scores = Some((n_obs, sc));
                 }
             } else if m.len() == self.dim {

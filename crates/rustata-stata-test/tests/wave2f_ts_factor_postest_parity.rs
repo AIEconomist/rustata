@@ -20791,3 +20791,314 @@ matrix NONE = (NONE, _rc)"
     );
     run_m14("glm_steps", &lines, 1e-6);
 }
+
+const GLM_OPT_SETUP: &str = r#"gen double pos = exp(y / 3)
+gen byte none = 0
+gen double shifted = 1e6 + x
+gen double away = 3e4 + z
+gen double far = 2.5 + .2 * z
+gen byte five = 5
+mata:
+void pack(real rowvector row, real matrix b, real matrix V)
+{
+    row = editmissing((row, sum(b), sum(sqrt(diagonal(V)))), -9)
+    st_matrix("ROW", (sum(row[(1, 2)]), sum(row[(3, 4, 5)])))
+}
+end
+program define posted
+    capture `0'
+    local texts "`=_rc'"
+    mat ROW = (0, 0)
+    if !_rc {
+        local texts "`e(ic)';`e(rank)';`e(converged)';`e(vce)';`e(vcetype)';`e(technique)'"
+        mat ROW = (e(ll), e(chi2), e(phi))
+        mata: pack(st_matrix("ROW"), st_matrix("e(b)"), st_matrix("e(V)"))
+    }
+    hashed ROW "`texts'"
+    mat POSTED = (nullmat(POSTED) \ ROW)
+end"#;
+
+/// Each fit posts a row: the likelihood plus the Wald test, the dispersion plus the sums of the
+/// coefficients and standard errors, and a hash of the counts and texts, or of the return code.
+fn glm_opt_case(name: &str, setup: &str, fits: &[String]) {
+    let mut lines = vec![format!("{GLM_OPT_SETUP}\n{setup}")];
+    lines.extend(fits.iter().map(|fit| match fit.strip_prefix('!') {
+        Some(line) => line.to_string(),
+        None => format!("posted {fit}"),
+    }));
+    lines.push("matrix POSTED = POSTED".to_string());
+    run_m14(name, &lines, 1e-6);
+}
+
+/// Black-box Stata 19.5: a fit that stops early posts the dispersion of its last look at the
+/// likelihood, and all but a plain `nr` or `bhhh` look once more after the last step.
+#[test]
+fn glm_early_stop_parity() {
+    let options = ["", "vce(eim)", "vce(robust)", "vce(opg)", "vce(oim)"];
+    let mut fits = Vec::new();
+    // `bhhh` has a failed test for convergence after the second of these steps
+    for (seed, family, steps) in [
+        (1003, "gaussian", [2, 14, 15]),
+        (808, "gamma", [3, 7, 8]),
+        (303, "igaussian", [0, 1, 4]),
+    ] {
+        fits.push(format!(
+            "!clear
+quietly set obs 80
+set seed {seed}
+gen double x = rnormal()
+gen double z = rnormal()
+gen double y = exp(.4 + .5 * x - .4 * z) * rgamma(1.5, 1)
+gen double w = .5 + runiform()"
+        ));
+        let mut add = |technique: &str, option: &str, step: i32| {
+            let weight = if step == 14 && option.is_empty() {
+                "[pw=w]"
+            } else {
+                ""
+            };
+            fits.push(format!(
+                "glm y x z {weight}, family({family}) link(log) technique({technique}) {option} iterate({step})"
+            ));
+        };
+        for step in steps {
+            let options = &options[..if step == steps[1] { 5 } else { 1 }];
+            for option in options {
+                add("bhhh", option, step);
+                add("bhhh 5", option, step);
+            }
+            for technique in ["bfgs", "bhhh 2 nr 2", "nr 2 bhhh 2", "bfgs 3 bhhh 2"] {
+                add(technique, "", step);
+            }
+        }
+    }
+    glm_opt_case("glm_early_stop", "", &fits);
+}
+
+/// Black-box Stata 19.5: `mu()` may leave the range of the family, unless the rows without a value of
+/// the link turn the sum of the weights in the first step around. A model without terms posts a
+/// dispersion of 0, and no degree of freedom left gives r(430). The Wald test needs every slope, but
+/// not the constant term.
+#[test]
+fn glm_start_parity() {
+    let mut fits = Vec::new();
+    for (model, starts) in [
+        ("pos x z, family(igaussian) link(log)", "-.002|-9"),
+        ("pos x z, family(igaussian) link(identity)", "-.002"),
+        ("pos x z, family(gamma) link(log)", "-9"),
+        ("k x z, family(poisson)", "-.5|-900"),
+        ("k x z [fw=w], family(nbinomial 1)", "-900"),
+        ("d x z, family(binomial)", "1.3|9"),
+    ] {
+        let outcome = model.split(' ').next().unwrap();
+        for start in starts.split('|') {
+            fits.push("!capture drop start".to_string());
+            fits.push(format!(
+                "!gen double start = cond(_n <= 8, {start}, ({outcome} + .5) / 2)"
+            ));
+            for option in ["", "iterate(0)"] {
+                fits.push(format!("glm {model} mu(start) {option}"));
+            }
+        }
+    }
+    for terms in ["x shifted", "shifted away"] {
+        for (y, family) in [
+            ("pos", "gaussian"),
+            ("pos", "gamma) link(log"),
+            ("k", "poisson"),
+        ] {
+            for option in ["", "vce(robust)"] {
+                fits.push(format!("glm {y} {terms}, family({family}) {option}"));
+            }
+        }
+    }
+    let empty = "none none|none none, scale(2)|y none|pos none, family(gamma) offset(far)\
+        |pos none, family(igaussian) offset(far)|five none, family(gamma) link(log) offset(z)";
+    fits.extend(empty.split('|').map(|fit| {
+        let (terms, options) = fit.split_once(',').unwrap_or((fit, ""));
+        format!("glm {terms}, noconstant {options}")
+    }));
+    for (n, size) in [(2, "2e9"), (2, "1"), (3, "1e11")] {
+        fits.push(format!(
+            "!clear
+quietly set obs {n}
+gen double x = {size} * _n
+gen double z = cos(_n)
+gen double y = exp(.5 + .2 * _n + .1 * sin(_n))"
+        ));
+        let terms = if n == 2 { "x" } else { "x z" };
+        for family in [
+            "gaussian) link(log",
+            "gamma) link(log",
+            "igaussian) link(log",
+        ] {
+            for option in ["", "iterate(0)"] {
+                fits.push(format!("glm y {terms}, family({family}) {option}"));
+            }
+        }
+    }
+    glm_opt_case("glm_start", "", &fits);
+}
+
+/// Black-box Stata 19.5: the number of steps of `dfp` and `bfgs` goes by the last bits of their
+/// matrix and of the likelihood, which `optimize()` and `glm` sum in quad precision.
+#[test]
+fn quasi_newton_steps_parity() {
+    let setup = r#"mata:
+void gauss(real scalar todo, real rowvector b, real colvector y, real matrix X, real colvector v, real matrix S, real matrix H)
+{
+    real colvector mu, r
+    mu = exp(X * b')
+    r = y - mu
+    v = -.5 * r:^2 / 11.5 :- .5 * ln(2 * pi() * 11.5)
+    if (todo >= 1) S = (r :* mu / 11.5) :* X
+    if (todo == 2) H = cross(X, mu :* (r - mu) / 11.5, X)
+}
+void go(string scalar technique, real scalar steps)
+{
+    transmorphic s
+    real rowvector counts
+    s = optimize_init()
+    optimize_init_evaluator(s, &gauss())
+    optimize_init_evaluatortype(s, "gf2")
+    optimize_init_argument(s, 1, st_data(., "y"))
+    optimize_init_argument(s, 2, st_data(., "x z one"))
+    optimize_init_params(s, (.5, -.25, .375))
+    optimize_init_technique(s, technique)
+    optimize_init_conv_maxiter(s, steps)
+    optimize_init_tracelevel(s, "none")
+    optimize_init_conv_warning(s, "off")
+    optimize_init_evaluations(s, "on")
+    (void) _optimize(s)
+    counts = (optimize_result_iterations(s), optimize_result_converged(s))
+    // Reading the variance can add a call
+    if (cols(tokens(technique)) > 2) counts = (counts, optimize_result_evaluations(s))
+    st_local("texts", invtokens(strofreal(counts), ";"))
+    pack((optimize_result_value(s), 0, 0), optimize_result_params(s), optimize_result_V(s))
+}
+end
+program define go
+    gettoken technique steps : 0, parse(",")
+    gettoken comma steps : steps, parse(",")
+    mata: go("`technique'", `steps')
+    hashed ROW "`texts'"
+    mat POSTED = (nullmat(POSTED) \ ROW)
+end"#;
+    let mut fits = Vec::new();
+    for seed in 101..=106 {
+        fits.push(format!(
+            "!clear
+quietly set obs 80
+set seed {seed}
+gen double x = rnormal()
+gen double z = rnormal()
+gen byte one = 1
+gen double y = exp(.4 + .5 * x - .3 * z) * rgamma(.9, 1.2)"
+        ));
+        for technique in ["dfp", "bfgs"] {
+            fits.push(format!("!go {technique}, 300"));
+            fits.push(format!("!go {technique}, 4"));
+            fits.push(format!(
+                "glm y x z, family(gaussian) link(log) technique({technique}) from(.5 -.25 .375, copy) scale(11.5)"
+            ));
+        }
+        if seed == 101 {
+            for technique in ["bhhh 5", "bhhh", "bhhh 3 bhhh 3", "nr 5"] {
+                fits.push(format!("!go {technique}, 300"));
+            }
+            for schedule in ["bhhh 2 nr 2, 2", "nr 2 bhhh 2, 1", "bfgs 2 nr 2, 3"] {
+                fits.push(format!("!go {schedule}"));
+            }
+        }
+    }
+    glm_opt_case("quasi_newton_steps", setup, &fits);
+}
+
+/// Black-box Stata 19.5: `technique()` is posted as it was typed, and the outer products give the
+/// variance of `ml` after `bhhh` alone, not after `bhhh 5` or `bhhh bhhh`. `arima` takes them after
+/// `bhhh 5`, too.
+#[test]
+fn optimize_technique_counts_parity() {
+    let setup = "gen int t = _n
+tsset t
+program define counted
+    args lnf xb
+    quietly replace `lnf' = $ML_y1 * `xb' - exp(`xb') - lnfactorial($ML_y1)
+end";
+    let mut fits = Vec::new();
+    let techniques = "bhhh|bhhh 5|bhhh bhhh|bhhh 3 bhhh 3|nr 5|bfgs 3|dfp 7|bhhh 2 nr";
+    for technique in techniques.split('|') {
+        for option in ["", "vce(robust)"] {
+            fits.push(format!(
+                "ml model lf counted (k = x z), technique({technique}) {option} maximize nolog"
+            ));
+        }
+        fits.push(format!("arima y x, ar(1) technique({technique}) nolog"));
+        fits.push(format!("glm k x z, family(poisson) technique({technique})"));
+    }
+    glm_opt_case("optimize_technique_counts", setup, &fits);
+}
+
+/// Black-box Stata 19.5: outside the limits of its family `glm` takes the likelihood at the limit, and
+/// it starts from the first weighted step also where that leaves the range. A step of `irls` without
+/// any usable row is r(459), like a `mu()` without one, also for a model without terms. The Wald test
+/// needs slopes that vary beside the constant term, here in the scores of two or three clusters.
+#[test]
+fn glm_held_means_parity() {
+    let mut fits = Vec::new();
+    for seed in [501, 503] {
+        fits.push(format!(
+            "!clear
+quietly set obs 40
+set seed {seed}
+gen double x = rnormal()
+gen double z = rnormal()
+gen byte g = ceil(_n / 20)
+gen byte h = ceil(_n / 14)
+gen byte none = 0
+gen double low = -2
+gen double hole = .
+gen double pos = exp(.5 + .6 * x - .2 * z) * rgamma(3, 1/3)
+gen k = rpoisson(exp(.5 + .6 * x - .2 * z))
+gen byte d = runiform() < invlogit(x - z)
+gen double y = rnormal()"
+        ));
+        for fit in "k x z, family(poisson) link(identity)|k x z, family(poisson) link(identity) vce(robust)\
+            |k x z, family(poisson) link(identity) iterate(0)|k x z, family(nbinomial 1) link(identity)\
+            |pos x z, family(gamma)|pos x z, family(gamma) link(identity)|pos x z, family(gamma) link(identity) iterate(0)\
+            |pos x z, family(igaussian) link(identity)|pos x z, family(igaussian) link(identity) iterate(0)\
+            |d x z, family(binomial) link(identity)|d x z, family(binomial) link(log)\
+            |k x z, family(nbinomial 1) link(power -3) irls mu(low)|k x z, family(poisson) link(power -2) irls mu(low)\
+            |k x z, family(poisson) link(power 2) irls mu(low)|k x z, family(poisson) link(power 3) mu(low)\
+            |k none, noconstant family(poisson) mu(low)|k none, noconstant family(poisson) irls mu(none)|pos none, noconstant family(gamma) link(log) mu(hole)\
+            |y x, vce(cluster g)|k x, family(poisson) vce(cluster g)|k x z, family(poisson) vce(cluster h)\
+            |pos x, family(gamma) link(log) vce(cluster g)"
+            .split('|')
+        {
+            fits.push(format!("glm {fit}"));
+        }
+    }
+    // Steps that Stata takes from very far: a search in vain, a likelihood of 1e21, a dispersion of
+    // 1e21 that a macro cuts to 12 digits, rows whose mean rounds to 0, and logit rows below -709
+    for seed in [208, 501] {
+        fits.push(format!(
+            "!clear
+quietly set obs 50
+set seed {seed}
+gen double x = rnormal()
+gen double z = rnormal()
+gen double pos = exp(.5 + .6 * x - .2 * z) * rgamma(3, 1/3)
+gen double y = 1 + .5 * x + rnormal()
+gen double off = cond(_n == 1, -300, 0)
+gen k = cond(_n == 1, 0, rpoisson(exp(.5 + .6 * x)))
+gen double away = cond(_n == 1, -2000, x)
+gen byte d = runiform() < invlogit(x - z)"
+        ));
+        let far = "pos x z, family(igaussian) link(identity)|k x z, family(poisson) from(0 0 50, copy) nonrtolerance\
+            |k away, family(poisson) vce(eim)|k away, family(nbinomial 1) vce(eim)\
+            |y x, family(gaussian) link(log) offset(off)|d x z, family(binomial) from(900 1 0, copy)\
+            |d x z, family(binomial 3) from(900 1 0, copy) iterate(0)";
+        fits.extend(far.split('|').map(|fit| format!("glm {fit}")));
+    }
+    glm_opt_case("glm_held_means", "", &fits);
+}

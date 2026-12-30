@@ -32,12 +32,15 @@ impl OptTechnique {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TechniqueSchedule {
     pub entries: Vec<(OptTechnique, usize)>,
+    /// The list as it was given.
+    pub text: String,
 }
 
 impl Default for TechniqueSchedule {
     fn default() -> Self {
         Self {
             entries: vec![(OptTechnique::Nr, 5)],
+            text: "nr".into(),
         }
     }
 }
@@ -77,7 +80,8 @@ impl TechniqueSchedule {
             };
             entries.push((tech, count));
         }
-        Ok(Self { entries })
+        let text = tokens.join(" ").to_ascii_lowercase();
+        Ok(Self { entries, text })
     }
 
     /// Active technique for 1-based iteration `iter`.
@@ -100,29 +104,23 @@ impl TechniqueSchedule {
         self.entries[0].0
     }
 
-    /// Canonical space-separated string (e.g. `"nr"`, `"bfgs"`, `"bfgs 5 nr"`).
-    #[must_use]
-    pub fn canonical_string(&self) -> String {
-        if self.entries.len() == 1 {
-            return self.entries[0].0.as_str().to_string();
-        }
-        self.entries
-            .iter()
-            .map(|(t, c)| format!("{} {c}", t.as_str()))
-            .collect::<Vec<_>>()
-            .join(" ")
-    }
-
     /// Whether the schedule uses BHHH at any iteration.
     #[must_use]
     pub fn uses_bhhh(&self) -> bool {
         self.entries.iter().any(|(t, _)| *t == OptTechnique::Bhhh)
     }
 
-    /// Whether every step in the schedule is pure BHHH (used to select default `vce(opg)`).
+    /// Whether `bhhh` is the only entry, also with a count.
+    #[must_use]
+    pub fn is_single_bhhh(&self) -> bool {
+        matches!(self.entries[..], [(OptTechnique::Bhhh, _)])
+    }
+
+    /// Whether the outer products give the default variance. Black-box Stata 19.5: only after `bhhh`
+    /// alone, not after `bhhh 5` or `bhhh bhhh`.
     #[must_use]
     pub fn is_pure_bhhh(&self) -> bool {
-        !self.entries.is_empty() && self.entries.iter().all(|(t, _)| *t == OptTechnique::Bhhh)
+        self.is_single_bhhh() && self.text == "bhhh"
     }
 }
 
@@ -464,6 +462,16 @@ pub trait OptEvaluator<E> {
     }
     /// Whether a point that passes the tolerances may be the last one, given its gradient.
     fn settled(&self, _b: &[f64], _grad: &[f64]) -> bool {
+        true
+    }
+    /// Whether `bfgs` and `dfp` take the order of operations that gives the bits of Stata's
+    /// `optimize()`. It is no gain where the likelihood has other last bits.
+    fn exact_updates(&self) -> bool {
+        true
+    }
+    /// Whether the end of a run looks once more at a Hessian that is already known, which tells
+    /// something new only where the evaluator changes from call to call.
+    fn looks_again(&self) -> bool {
         true
     }
     /// The scores at `b`, the last point of `eval`, if they need the steps of its gradient.
@@ -945,6 +953,9 @@ impl<'a, E, Ev: OptEvaluator<E>> Driver<'a, E, Ev> {
 
     /// Stata's search along `d`. The step `first * d` is halved until nothing is lost, up to `halvings`
     /// times. If it was good at once, it is made longer by `more`, twice that and so on while that gains.
+    ///
+    /// Black-box Stata 19.5: the last halving comes too late, even if it gains. The error is the value
+    /// there, not a number if there is none.
     fn search(
         &mut self,
         cns: Option<&ConstraintSystem>,
@@ -952,29 +963,30 @@ impl<'a, E, Ev: OptEvaluator<E>> Driver<'a, E, Ev> {
         d: &[f64],
         [first, mut more]: [f64; 2],
         halvings: usize,
-    ) -> Result<Option<Point>, E> {
+    ) -> Result<Result<Point, f64>, E> {
         let ahead = |from: &[f64], length: f64| {
             let steps = from.iter().zip(d);
             steps.map(|(t, x)| t + length * x).collect::<Vec<f64>>()
         };
         let mut best = self.at(cns, ahead(&from.theta, first))?;
         let mut halved = 0;
-        while best.val.is_nan() || best.val < from.val {
-            if halved == halvings {
-                return Ok(None);
-            }
+        let least = from.val;
+        while halved < halvings && (best.val.is_nan() || least.is_nan() || best.val < least) {
             halved += 1;
             let ends = best.theta.iter().zip(&from.theta);
             best = self.at(cns, ends.map(|(x, t)| 0.5 * (x + t)).collect())?;
         }
+        if halved == halvings {
+            return Ok(Err(best.val));
+        }
         if halved > 0 {
-            return Ok(Some(best));
+            return Ok(Ok(best));
         }
         loop {
             // Black-box: the pieces are added one after another, which decides the last bit.
             let next = self.at(cns, ahead(&best.theta, more))?;
             if next.val.is_nan() || next.val <= best.val {
-                return Ok(Some(best));
+                return Ok(Ok(best));
             }
             best = next;
             more *= 2.0;
@@ -1207,7 +1219,16 @@ fn hybrid_directions(info: &[f64], g: &[f64], q: usize) -> [Vec<f64>; 2] {
 
 /// The `bfgs` or `dfp` update of the inverse `h` for a step `s` that took the gradient from `g0` to
 /// `g`. With `y = g0 - g`, there is none when `s'y * y'hy` is less than `1e-8` of `s's * y'y`.
-fn quasi_newton_update(h: &mut [f64], s: &[f64], g0: &[f64], g: &[f64], bfgs: bool) -> bool {
+///
+/// Black-box Stata 19.5: with `exact`, the order of the operations gives the bits of its matrix. They
+/// count, because a search that gains nothing ends with the last bit of the value.
+fn quasi_newton_update(
+    h: &mut [f64],
+    s: &[f64],
+    [g0, g]: [&[f64]; 2],
+    bfgs: bool,
+    exact: bool,
+) -> bool {
     let q = s.len();
     let y: Vec<f64> = g0.iter().zip(g).map(|(a, b)| a - b).collect();
     let hy = mat_vec(h, &y, q);
@@ -1216,16 +1237,25 @@ fn quasi_newton_update(h: &mut [f64], s: &[f64], g0: &[f64], g: &[f64], bfgs: bo
     if sy == 0.0 || yhy == 0.0 || (sy * yhy).abs() < least {
         return false;
     }
-    let mut next = h.to_vec();
-    for r in 0..q {
-        for c in 0..q {
-            next[r * q + c] += if bfgs {
-                (1.0 + yhy / sy) * s[r] * s[c] / sy - (hy[r] * s[c] + s[r] * hy[c]) / sy
-            } else {
-                s[r] * s[c] / sy - hy[r] * hy[c] / yhy
-            };
-        }
-    }
+    let ahead: Vec<f64> = s.iter().map(|x| x / sy).collect();
+    let back: Vec<f64> = hy.iter().map(|x| x / yhy).collect();
+    let u: Vec<f64> = ahead.iter().zip(&back).map(|(a, b)| a - b).collect();
+    let cell = |r: usize, c: usize| {
+        let extra = if bfgs { yhy * u[r] * u[c] } else { 0.0 };
+        h[r * q + c] + s[r] * ahead[c] - (hy[r] * back[c] - extra)
+    };
+    let plain = |r: usize, c: usize| {
+        let change = if bfgs {
+            (1.0 + yhy / sy) * s[r] * s[c] / sy - (hy[r] * s[c] + s[r] * hy[c]) / sy
+        } else {
+            s[r] * s[c] / sy - hy[r] * hy[c] / yhy
+        };
+        h[r * q + c] + change
+    };
+    let mean = |i: usize| (cell(i / q, i % q) + cell(i % q, i / q)) / 2.0;
+    let next: Vec<f64> = (0..q * q)
+        .map(|i| if exact { mean(i) } else { plain(i / q, i % q) })
+        .collect();
     let usable = next.iter().all(|x| x.is_finite());
     if usable {
         h.copy_from_slice(&next);
@@ -1357,10 +1387,11 @@ pub fn optimize_derivative<E, Ev: OptEvaluator<E>>(
     b0: &[f64],
     cfg: &OptConfig,
 ) -> Result<OptResult, E> {
+    let again = eval.looks_again();
     if eval.has_grad() {
-        return optimize_with_gradient(eval, b0, cfg);
+        return optimize_with_gradient(eval, b0, cfg, again);
     }
-    optimize_with_gradient(&mut ValueOnly::new(eval, cfg), b0, cfg)
+    optimize_with_gradient(&mut ValueOnly::new(eval, cfg), b0, cfg, again)
 }
 
 #[allow(clippy::too_many_lines)]
@@ -1368,6 +1399,7 @@ fn optimize_with_gradient<E, Ev: OptEvaluator<E>>(
     eval: &mut Ev,
     b0: &[f64],
     cfg: &OptConfig,
+    again: bool,
 ) -> Result<OptResult, E> {
     let k = eval.dim();
     if k == 0 || b0.len() != k {
@@ -1510,7 +1542,8 @@ fn optimize_with_gradient<E, Ev: OptEvaluator<E>>(
                         break Some((9, "Hessian could not be updated -- Hessian is unstable"));
                     }
                     let bfgs = tech == OptTechnique::Bfgs;
-                    if !quasi_newton_update(&mut inverse, step, g0, &g_red, bfgs) {
+                    let exact = drv.eval.exact_updates();
+                    if !quasi_newton_update(&mut inverse, step, [g0, &g_red], bfgs, exact) {
                         inverse = identity(q);
                         failed_updates += 1;
                     }
@@ -1570,20 +1603,27 @@ fn optimize_with_gradient<E, Ev: OptEvaluator<E>>(
             None
         } else if definite {
             let d = mat_vec(&inverse, &g_red, q);
-            drv.search(cns, &at, &d, [1.0, 0.125], 60)?
+            drv.search(cns, &at, &d, [1.0, 0.125], 60)?.ok()
         } else if cfg.singular_h == SingularHMethod::ModifiedMarquardt {
             inverse = marquardt_inverse(info, q);
             let d = mat_vec(&inverse, &g_red, q);
-            drv.search(cns, &at, &d, lengths(&d), 60)?
+            drv.search(cns, &at, &d, lengths(&d), 60)?.ok()
         } else {
             let [newton, rest] = hybrid_directions(&info, &g_red, q);
             let first = match newton.iter().any(|x| *x != 0.0) {
                 true => drv.search(cns, &at, &newton, [1.0, 0.125], 60)?,
-                false => None,
+                false => Err(at.val),
             };
-            let from = first.as_ref().unwrap_or(&at);
-            let second = drv.search(cns, from, &rest, lengths(&rest), 10)?;
-            second.or(first)
+            // Black-box: after a first search in vain, the second one has to reach its last value
+            let from = match &first {
+                Ok(point) => point.clone(),
+                Err(val) => Point {
+                    val: *val,
+                    ..at.clone()
+                },
+            };
+            let second = drv.search(cns, &from, &rest, lengths(&rest), 10)?;
+            second.or(first).ok()
         };
         let found_none = found.is_none();
         let mut next = found.unwrap_or_else(|| at.clone());
@@ -1628,8 +1668,15 @@ fn optimize_with_gradient<E, Ev: OptEvaluator<E>>(
     };
     let Point { b, val, .. } = at;
 
-    // Final exact full-space derivatives (Hessian + scores if available) at converged b.
-    if stopped.is_none() && cur.hess.is_none() {
+    // Final exact full-space derivatives (Hessian + scores if available) at converged b. Black-box: Stata
+    // takes them anew, which an evaluator with a memory notices, unless `nr` is the only technique or
+    // the last test has just passed with them.
+    let tested_by_nr = cfg.schedule.technique_at(iterations + 1) == OptTechnique::Nr;
+    let anew = match cfg.schedule.entries[..] {
+        [_] => !converged && !tested_by_nr,
+        _ => !converged || tested_by_nr,
+    };
+    if stopped.is_none() && (cur.hess.is_none() || anew && again) {
         if let Some(mut final_fe) = drv.eval_full(&b, true, false)? {
             if final_fe.val.is_nan() && cfg.schedule.is_pure_bhhh() {
                 // Without the Hessian, which `bhhh` does not need, there is a value
@@ -1909,6 +1956,78 @@ mod tests {
         assert!((error / 1.000_002e-4 - 1.0).abs() < 1e-2, "{error}");
     }
 
+    /// The value rises where the first step has been halved so many times, and falls before that.
+    struct Late {
+        halvings: i32,
+        curvature: Vec<f64>,
+    }
+
+    impl OptEvaluator<()> for Late {
+        fn dim(&self) -> usize {
+            self.curvature.len()
+        }
+        fn has_grad(&self) -> bool {
+            true
+        }
+        fn has_hess(&self) -> bool {
+            true
+        }
+        fn eval(&mut self, b: &[f64], _: u8) -> Result<EvalOutput, ()> {
+            let size = dot(b, b).sqrt();
+            let change = match size {
+                0.0 => 0.0,
+                _ if size <= 0.5f64.powi(self.halvings) => 1.0,
+                _ => -1.0,
+            };
+            let q = self.dim();
+            let cell = |i: usize| {
+                if i.is_multiple_of(q + 1) {
+                    -self.curvature[i / q]
+                } else {
+                    0.0
+                }
+            };
+            Ok(EvalOutput {
+                value: Some(change - 100.0),
+                grad: Some(vec![1.0; q]),
+                hess: Some((0..q * q).map(cell).collect()),
+                scores: None,
+                opg: None,
+            })
+        }
+    }
+
+    /// Black-box Stata 19.5: the 60th halving, or the 10th of the second search of `hybrid`, comes too
+    /// late. If the first search of `hybrid` ends so, the second one has to reach its last value alone.
+    #[test]
+    fn the_last_halving_comes_too_late() {
+        let small = |halvings: i32| 0.5f64.powi(halvings);
+        for (halvings, curvature, hybrid, end, value) in [
+            (59, vec![1.0], false, vec![small(59)], -99.0),
+            (60, vec![1.0], false, vec![0.0], -100.0),
+            (9, vec![-2.0], true, vec![small(9)], -99.0),
+            (10, vec![-2.0], true, vec![0.0], -100.0),
+            (59, vec![1.0, -1.0], true, vec![small(59), 0.0], -99.0),
+            (60, vec![1.0, -1.0], true, vec![0.0, 0.0], -100.0),
+            (61, vec![1.0, -1.0], true, vec![0.0, 1.0], -101.0),
+        ] {
+            let q = curvature.len();
+            let mut late = Late {
+                halvings,
+                curvature,
+            };
+            let mut cfg = OptConfig {
+                max_iter: 1,
+                ..Default::default()
+            };
+            if hybrid {
+                cfg.singular_h = SingularHMethod::Hybrid;
+            }
+            let res = optimize_derivative(&mut late, &vec![0.0; q], &cfg).unwrap();
+            assert_eq!((res.params, res.value), (end, value), "{halvings} {q}");
+        }
+    }
+
     #[test]
     fn a_quasi_newton_update_needs_some_curvature() {
         // Two parameters on scales that are far apart need more of it
@@ -1917,8 +2036,16 @@ mod tests {
             let start = vec![1.0, 0.0, 0.0, scale * scale];
             let mut h = start.clone();
             let (s, g) = ([1.0, scale], [-curvature, -curvature / scale]);
-            let done = quasi_newton_update(&mut h, &s, &[0.0; 2], &g, true);
+            let (mut rough, zero) = (h.clone(), [0.0; 2]);
+            let done = quasi_newton_update(&mut h, &s, [&zero, &g], true, true);
             assert_eq!([done, h != start], [updated; 2]);
+            // The other order of the operations differs in the last bits alone
+            assert_eq!(
+                quasi_newton_update(&mut rough, &s, [&zero, &g], true, false),
+                updated
+            );
+            let far = |(a, b): (&f64, &f64)| (a - b).abs() > 1e-12 * scale * scale / curvature;
+            assert!(!h.iter().zip(&rough).any(far), "{h:?} {rough:?}");
         }
     }
 

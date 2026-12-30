@@ -413,6 +413,11 @@ impl OptEvaluator<SessionError> for Model<'_> {
         Ok(out)
     }
 
+    /// Measured on 360 fits: Stata's last bits in the updates bring `arima` no closer to its results.
+    fn exact_updates(&self) -> bool {
+        false
+    }
+
     fn settled(&self, b: &[f64], grad: &[f64]) -> bool {
         b.iter().zip(grad).all(|(b, g)| (b * g).abs() <= self.gtol)
     }
@@ -797,7 +802,7 @@ impl Options {
     fn vce(&self) -> VceSpec {
         self.vce.clone().unwrap_or(match &self.technique {
             None => VceSpec::Opg,
-            Some(_) if self.config.schedule.is_pure_bhhh() => VceSpec::Opg,
+            Some(_) if self.config.schedule.is_single_bhhh() => VceSpec::Opg,
             Some(_) => VceSpec::Oim,
         })
     }
