@@ -1208,6 +1208,14 @@ impl EstimationResult {
         self.coefficient_table_with_eform(level, false)
     }
 
+    /// Whether `r(table)` has no estimate in column `i`. Black-box Stata 19.5: `mean` and `total`
+    /// have none for a group whose weights are all zero (`e(error)` = 3), where `e(b)` has a zero.
+    pub(crate) fn is_unweighted(cmd: &str, errors: Option<&StataMatrix>, i: usize) -> bool {
+        let error = errors.and_then(|errors| errors.values.get(i));
+        matches!(cmd, "mean" | "total")
+            && matches!(error, Some(MatrixCell::Finite(code)) if *code == 3.0)
+    }
+
     /// Stata's 9-row `r(table)` with optional exponentiated form (`eform = true` for `stcox`
     /// hazard ratios and `logit, or` odds ratios: `b = exp(b)`, `se = exp(b) * se`, `ll/ul =
     /// exp(b +/- crit * se)`, `eform = 1`, omitted/base `b = 1` with missing `se..ul`).
@@ -1236,7 +1244,9 @@ impl EstimationResult {
             let is_sure_zero = eq == "inflate" && matches!(self.cmd.as_str(), "zinb" | "zip");
             let is_cut = self.cmd == "xtologit" && eq != self.depvar;
             let col_eform = eform && !matches!(eq, "/" | "lnalpha") && !is_sure_zero && !is_cut;
-            let b = self.b.get(i).copied().unwrap_or(f64::NAN);
+            let unweighted = Self::is_unweighted(&self.cmd, self.extra_matrices.get("error"), i);
+            let b = self.b.get(i).copied().filter(|_| !unweighted);
+            let b = b.unwrap_or(f64::NAN);
             let var = self.v.get(i * k + i).copied().unwrap_or(f64::NAN);
             let se = (var > 0.0 && var.is_finite()).then(|| var.sqrt());
             let stat = se.map(|s| b / s);

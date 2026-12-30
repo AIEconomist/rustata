@@ -16,6 +16,8 @@ pub(crate) struct SummaryStyle {
     separator: usize,
     /// Whether numbers are shown in the format of their variable.
     formats: bool,
+    /// Whether `separator()` was read.
+    separates: bool,
 }
 
 impl Default for SummaryStyle {
@@ -23,23 +25,28 @@ impl Default for SummaryStyle {
         Self {
             separator: 5,
             formats: false,
+            separates: false,
         }
     }
 }
 
 impl SummaryStyle {
-    /// Read `separator(#)` or `format`; `false` for any other option.
+    /// Read `separator(#)` or `format`, each in small letters and once; `false` for any other
+    /// option. Stata 19.5 takes a negative number like the positive one.
     pub(crate) fn read(&mut self, option: &ParsedOption) -> Result<bool, SessionError> {
-        let is = |full: &str, least| option.name.len() >= least && full.starts_with(&option.name);
-        if is("separator", 3) {
+        let name = option.raw_name.as_str();
+        let is = |full: &str, least| name.len() >= least && full.starts_with(name);
+        if is("separator", 3) && !self.separates {
             let rows = option
                 .arg
                 .as_deref()
-                .and_then(|arg| arg.trim().parse().ok());
-            self.separator = rows.ok_or_else(|| {
-                SessionError::syntax(format!("option {}() incorrectly specified", option.name))
+                .and_then(|arg| arg.trim().parse::<i32>().ok());
+            let rows = rows.ok_or_else(|| {
+                SessionError::syntax(format!("option {name}() incorrectly specified"))
             })?;
-        } else if is("format", 1) && option.arg.is_none() {
+            self.separator = rows.unsigned_abs() as usize;
+            self.separates = true;
+        } else if is("format", 1) && option.arg.is_none() && !self.formats {
             self.formats = true;
         } else {
             return Ok(false);
@@ -47,9 +54,16 @@ impl SummaryStyle {
         Ok(true)
     }
 
-    /// The format of the numbers of a variable, and that of its moments: a date has none.
+    /// The format of the numbers of a variable, and that of its moments: a date has none. `L.x`
+    /// has the format of `x`.
     fn formats_of(self, session: &StataSession, name: &str) -> [DisplayFormat; 2] {
-        let variable = session.dataset().variable(name);
+        let lagged = name.split_once('.').filter(|(operators, _)| {
+            let is_lag = |c: char| c.is_ascii_digit() || "LFDSlfds".contains(c);
+            operators.starts_with(char::is_alphabetic) && operators.chars().all(is_lag)
+        });
+        let variable = session
+            .dataset()
+            .variable(lagged.map_or(name, |(_, name)| name));
         let own = variable
             .filter(|_| self.formats)
             .map(|v| &*v.display_format);
@@ -179,6 +193,13 @@ pub(crate) fn print_detail(
     session.write_output_line("      Percentiles      Smallest");
     let [own, spread] = style.formats_of(session, name);
     let total = |value| format!("{:>12}", count(value, 11, true));
+    // A sum of analytic weights is not a count.
+    let sum_w = if stats.sum_w == stats.n {
+        total(stats.n)
+    } else {
+        let text = format_display(StataNum::from_f64(stats.sum_w), "%11.0gc");
+        format!("{:>12}", text.unwrap_or_default().trim())
+    };
     let moment = |value| format!("   {}", number(value, &spread));
     let sorted = &stats.sorted;
     for (at, (p, value)) in stats.pctiles.iter().enumerate() {
@@ -193,7 +214,7 @@ pub(crate) fn print_detail(
         }
         let (label, text) = match at {
             2 => ("Obs", total(stats.n)),
-            3 => ("Sum of wgt.", total(stats.sum_w)),
+            3 => ("Sum of wgt.", sum_w.clone()),
             4 => ("Mean", format!("   {}", number(stats.mean, &own))),
             6 => ("Variance", moment(stats.var)),
             7 => ("Skewness", moment(stats.skewness)),

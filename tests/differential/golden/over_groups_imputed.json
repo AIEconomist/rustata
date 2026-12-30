@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "case_id": "over_groups_imputed",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {},
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "mean x y [fw=light], over(g)\n  c.x@1bn.g   5.33443 .40495661\n  c.x@2.g         .         .\n  c.x@3.g  5.230105 .54170196\n  c.y@1bn.g      2.98 .27141353\n  c.y@2.g         .         .\n  c.y@3.g      3.03 .26434748\nreplay\n  c.x@1bn.g   5.33443 .40495661\n  c.x@2.g         .         .\n  c.x@3.g  5.230105 .54170196\n  c.y@1bn.g      2.98 .27141353\n  c.y@2.g         .         .\n  c.y@3.g      3.03 .26434748\ntotal x [iw=first] if !empty, over(g h)\n  c.x@1bn.g#0bn.h         .         .\n  c.x@1bn.g#1.h         .         .\n  c.x@2.g#0bn.h  102.4951 16.212082\n  co.x@2o.g#1o.h         0         .\n  c.x@3.g#0bn.h  107.5053 19.896863\n  c.x@3.g#1.h       154 18.628862\nreplay\n  c.x@1bn.g#0bn.h         .         .\n  c.x@1bn.g#1.h         .         .\n  c.x@2.g#0bn.h  102.4951 16.212082\n  co.x@2o.g#1o.h         0         .\n  c.x@3.g#0bn.h  107.5053 19.896863\n  c.x@3.g#1.h       154 18.628862\nsvy: mean x, over(g)\n  c.x@1bn.g         .         .\n  c.x@2.g  4.775796 .79132226\n  c.x@3.g  5.230105 .92384191\nreplay\n  c.x@1bn.g         .         .\n  c.x@2.g  4.775796 .79132226\n  c.x@3.g  5.230105 .92384191\npost\n  c.x@1bn.g   5.33443 .40495661\n  c.x@2.g         .         .\n  c.x@3.g  5.230105 .54170196\n",
+    "output_files": {},
+    "completed": true
+  }
+}

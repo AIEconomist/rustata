@@ -1794,7 +1794,14 @@ fn show(session: &mut StataSession, o: &Options) -> Outcome {
             false => shown(b[j] + away),
         };
         let values = [
-            shown(b[j]),
+            match super::result::EstimationResult::is_unweighted(
+                &text("cmd_mi"),
+                e.get_matrix("error"),
+                j,
+            ) {
+                true => cell(f64::NAN),
+                false => shown(b[j]),
+            },
             cell(if eform { se * b[j].exp() } else { se }),
             test(t),
             test(two_sided_tail(t, free)),
