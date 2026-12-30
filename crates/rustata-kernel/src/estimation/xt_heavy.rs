@@ -1899,10 +1899,11 @@ pub(crate) fn run_xtgee_engine(
     // rows without a time stay, and the time may be lost.
     let needs_time = matches!(corr, GeeCorr::Ar1 | GeeCorr::Unstructured);
     let time_var_opt = match &t_override {
-        Some(raw) if !needs_time => {
-            resolve_varlist(session.dataset(), raw, false)?;
-            None
-        }
+        Some(raw) if !needs_time => match resolve_varlist(session.dataset(), raw, false)?.len() {
+            0 => return Err(SessionError::runtime(100, "varlist required")),
+            1 => None,
+            _ => return Err(SessionError::runtime(103, "too many variables specified")),
+        },
         Some(raw) => Some(require_time_var(session, Some(raw))?),
         None => session
             .dataset()

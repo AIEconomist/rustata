@@ -6,7 +6,7 @@
 
 use super::rolling::f64_to_column;
 use super::timeseries::{
-    kept_panels, numbers, panel_numbers, read_call, time_not_set, tsset_names,
+    is_lost_panel, kept_panels, numbers, panel_numbers, read_call, time_not_set, tsset_names,
 };
 use crate::commands::data::required_numeric_type_for_int_promotion;
 use crate::commands::{eval_row_mask, extract_if_in};
@@ -755,11 +755,15 @@ fn tssmooth(session: &mut StataSession, rest: &str, run: &mut Run<'_>) -> Result
     let part = |name| call.get(name).map_or("", String::as_str);
     let numbers_of = |name: &str| call.get(name).map_or(Ok(Vec::new()), |v| expand_numlist(v));
     let one = |name: &str| numbers_of(name).map(|v| v.first().map(|v| *v as usize));
-    let ts = tsset_names(session);
+    let mut ts = tsset_names(session);
     if ts[0].is_empty() {
         return Err(time_not_set());
     }
     let forecast: i64 = part("forecast").parse().unwrap_or(0);
+    let lost = is_lost_panel(session, &ts[1]);
+    if lost {
+        ts[1].clear();
+    }
     let mut smoother = Smoother {
         kind,
         parms: numbers_of("parms")?,
@@ -810,6 +814,14 @@ fn tssmooth(session: &mut StataSession, rest: &str, run: &mut Run<'_>) -> Result
     let exp = part("exp").trim_start_matches([' ', '=']);
     let y = evaluate(session, &ts, exp, &kept, run)?;
     let series = all_series(session, &ts, &kept, &y, forecast > 0)?;
+    if lost && forecast > 0 {
+        return Err(fail(2000, "no observations"));
+    }
+    if lost && kind != Kind::Ma && series.iter().any(|s| s.rows.contains(&None)) {
+        return Err(SessionError::not_implemented(
+            "tssmooth of data with gaps in the time variable and without the panel variable of tsset",
+        ));
+    }
     let several = kept_panels(&panel_numbers(session, &ts[1])?, &kept).1;
     (smoother.several, smoother.sample) = (several, rows);
     // With rows of this kind the search of `dexponential` starts with so few values that all

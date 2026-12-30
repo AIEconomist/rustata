@@ -76,6 +76,57 @@ fn collapse_loses_the_declared_source_parity() {
     check("collapse_lost_declaration", &body.concat());
 }
 
+/// Commands for one series stop where the panel is lost, whether its rows would give one series or
+/// several. `gmm` and `tssmooth` go on with rows whose times do not repeat.
+#[test]
+fn series_commands_without_the_declared_panel_parity() {
+    let losses = [
+        "collapse y x t2 h (max) g, by(t)",
+        "collapse y x (first) id = g, by(h t)",
+        "quietly replace t = t + 100 * g\nquietly xtset g t\ncollapse y x g, by(h t)",
+        "collapse y x g t, by(h t2)",
+        "drop g",
+    ];
+    let calls = [
+        "dfuller y",
+        "pperron y",
+        "corrgram y",
+        "ac y, generate(q)",
+        "pac y, generate(q)",
+        "var y x, lags(1)",
+        "varsoc y x, maxlag(1)",
+        "regress y x|estat dwatson",
+        "regress y x|estat bgodfrey",
+        "dfuller y if h == 1",
+    ];
+    // After the other losses, a temporary variable of Stata can get the name of the lost panel.
+    let one_series = [
+        "gmm (y - {a} - {c} * x), instruments(x) onestep vce(hac bartlett 2)|display %9.4f _se[/c]",
+        "gmm (y - {a}) if t != 3, instruments(x) wmatrix(hac bartlett 1)|display %9.4f _se[/a]",
+        "tssmooth ma q = y, window(1 1 1)|summarize q|display %9.5f r(mean)",
+        "tssmooth hwinters q = y, parms(.3 .3)|summarize q|display %9.5f r(mean)",
+    ];
+    let mut body = String::new();
+    for loss in losses {
+        let more = if loss.ends_with("by(t)") {
+            &one_series[..]
+        } else {
+            &[]
+        };
+        for call in calls.iter().chain(more) {
+            body += &format!("data\n{loss}\ncapture generate h = 1\ndisplay \"{call:.40}\"\n");
+            for step in call.split('|') {
+                body += &match step.starts_with("display") {
+                    true => format!("if !_rc {step}\n"),
+                    false => format!("capture {step}\ndisplay _rc\n"),
+                };
+            }
+        }
+    }
+    body += "data\ndrop t\nquietly xtsum y\ndisplay r(n)\ndrop t2\ncapture xtsum y\ndisplay _rc\n";
+    check("collapse_lost_panel_series", &body);
+}
+
 /// `xtgee` and `xtgls` read the time, and declare that of `t()`, only for models that need it. Other
 /// models keep the rows without a time.
 #[test]
@@ -89,7 +140,7 @@ fn panel_models_that_need_no_time_parity() {
         "xtgls y x, corr(ar1) force",
         "xtpoisson n x, pa",
     ];
-    let options = ["", "t(t2)", "i(g) t(t2)", "i(g) t(nothing)"];
+    let options = ["", "t(t2)", "i(g) t(t2)", "i(g) t(nothing)", "i(g) t(t t2)"];
     let mut body = String::new();
     for model in models {
         for option in options {

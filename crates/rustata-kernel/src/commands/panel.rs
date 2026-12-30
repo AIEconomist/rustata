@@ -7,6 +7,7 @@ use crate::dataset::ts_ops::{set_ts_delta, ts_delta};
 use crate::dataset::types::stata_f64_sort_key;
 use crate::dataset::{CHAR_TARGET_DTA, ColumnData, StataNum, StataVariable};
 use crate::estimation::ml_common::in_key_order;
+use crate::estimation::timeseries::declared_panel;
 use crate::runtime::expr::eval_scalar_expr;
 use crate::session::{SessionError, StataMissing, StataScalar, StataSession};
 
@@ -997,10 +998,10 @@ pub fn exec_xtsum(session: &mut StataSession, rest: &str) -> Result<(), SessionE
     };
     let mask = crate::commands::eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
     let ds = session.dataset();
-    // Black-box Stata 19.5: a declared time that is lost stops it as well.
-    if let Some(time) = ds.ts_var().filter(|time| ds.variable(time).is_none()) {
-        let what = format!("variable {time} not found");
-        return Err(SessionError::runtime(111, what));
+    // Black-box Stata 19.5: a declared time that is lost stops it as well, unless its name is short
+    // for that of another variable.
+    if let Some(time) = ds.ts_var() {
+        crate::commands::resolve_varlist(ds, time, false)?;
     }
     let n_obs = ds.n_obs();
     let p_var = ds
@@ -1440,7 +1441,7 @@ fn extract_single_ts_series(
         )));
     }
     let step = ts_delta(ds).round().max(1.0) as i64;
-    let panel_col = ds.ts_panel().and_then(|p| ds.variable(p));
+    let panel_col = declared_panel(ds)?;
 
     let selected_panel: Option<u64> = if let Some(p_var) = panel_col {
         let mut seen: Vec<u64> = Vec::new();

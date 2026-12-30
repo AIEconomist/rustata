@@ -45,8 +45,8 @@ use crate::estimation::result::EstimationResult;
 use crate::estimation::sample::SampleIndexMap;
 use crate::estimation::survival::SweptRecords;
 use crate::estimation::timeseries::{
-    PraisVce, UR_PERFECT, kept_panels, not_one_panel, numbers, panel_numbers, prais_ols,
-    prais_variance, read_call, time_not_set, tsset_names, ur_kept,
+    PraisVce, UR_PERFECT, declared_panel, kept_panels, not_one_panel, numbers, panel_numbers,
+    prais_ols, prais_variance, read_call, time_not_set, tsset_names, ur_kept,
 };
 use crate::parallel::{CHUNK_SIZE, for_each_task};
 use crate::runtime::ado_loader::split_option_tokens;
@@ -1237,7 +1237,7 @@ struct IvFit {
 }
 
 /// The panel and the time of each row, and the step between times.
-type TimeLayout = (Vec<i64>, Vec<f64>, f64);
+pub(super) type TimeLayout = (Vec<i64>, Vec<f64>, f64);
 
 /// Rows in and outside of the sample. The weight of those outside is zero, so that coefficients come
 /// from the sample alone.
@@ -5457,13 +5457,7 @@ fn estat_bgodfrey(session: &mut StataSession, args: &str) -> Result<(), SessionE
     }
     diag.check(true)?;
     // Reject multi-panel data (`xtset id t`) with `r(459)`, matching Stata `estat bgodfrey`.
-    if let Some(pvar) = session
-        .dataset()
-        .characteristic("_dta", "_TSpanel")
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-        && let Some(pv) = session.dataset().variable(pvar)
-    {
+    if let Some(pv) = declared_panel(session.dataset())? {
         let mut first_panel: Option<String> = None;
         for &row in &diag.sample_rows {
             let key = match pv.data().get(row) {
@@ -11718,13 +11712,7 @@ fn estat_dwatson(session: &mut StataSession, args: &str) -> Result<(), SessionEr
     }
     let diag = extract_ols_diag(session, "estat dwatson")?;
     diag.check(false)?;
-    if let Some(pvar) = session
-        .dataset()
-        .characteristic("_dta", "_TSpanel")
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-        && let Some(pv) = session.dataset().variable(pvar)
-    {
+    if let Some(pv) = declared_panel(session.dataset())? {
         let mut first_panel: Option<String> = None;
         for &row in &diag.sample_rows {
             let key = match pv.data().get(row) {

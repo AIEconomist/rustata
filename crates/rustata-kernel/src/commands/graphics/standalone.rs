@@ -1094,11 +1094,7 @@ fn extract_ts_steps(
     let tvar = ds
         .variable(&ts)
         .ok_or_else(|| SessionError::runtime(111, format!("variable {ts} not found")))?;
-    let pvar_opt = ds
-        .characteristic("_dta", "_TSpanel")
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-        .and_then(|p| ds.variable(p));
+    let pvar_opt = crate::estimation::timeseries::declared_panel(ds)?;
     let mut t_origin = f64::INFINITY;
     for row in 0..ds.n_obs() {
         if let Some(StataNum::Finite(v)) = tvar.data().get_num(row)
