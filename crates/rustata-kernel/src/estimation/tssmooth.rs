@@ -814,9 +814,6 @@ fn tssmooth(session: &mut StataSession, rest: &str, run: &mut Run<'_>) -> Result
     let exp = part("exp").trim_start_matches([' ', '=']);
     let y = evaluate(session, &ts, exp, &kept, run)?;
     let series = all_series(session, &ts, &kept, &y, forecast > 0)?;
-    if lost && forecast > 0 {
-        return Err(fail(2000, "no observations"));
-    }
     if lost && kind != Kind::Ma && series.iter().any(|s| s.rows.contains(&None)) {
         return Err(SessionError::not_implemented(
             "tssmooth of data with gaps in the time variable and without the panel variable of tsset",

@@ -125,6 +125,37 @@ reghdfe y x1 x2, absorb(firm year) vce(cluster firm year)
         .expect("parity failed for reghdfe_2way_cluster_twoway");
 }
 
+/// Driscoll-Kraay errors read the time only: the panel may be missing, dropped, or lost by `collapse`.
+#[test]
+fn reghdfe_dkraay_does_not_read_the_panel() {
+    let changes = [
+        "collapse y x (count) g, by(h t)",
+        "collapse y x s (sd) q = y v = x (max) g, by(h t)",
+        "replace g = . in 3/7",
+        "drop g",
+        "collapse y x (max) t, by(h s)",
+    ];
+    let mut body = String::new();
+    for change in changes {
+        body += &format!(
+            "use panel, clear\nquietly {change}\n\
+             capture reghdfe y x, absorb(h) vce(dkraay 2)\ndisplay _rc\n\
+             if !_rc display e(N) %9.5f _b[x] %9.5f _se[x] \" `e(clustvar)'\"\n"
+        );
+    }
+    let show = format!("program show\n{body}end\n");
+    let script = "clear all\nquietly set obs 96\ngenerate g = ceil(_n / 6)\nbysort g: generate t = _n\n\
+                  generate h = ceil(g / 2)\ngenerate byte s = mod(_n, 2)\n\
+                  generate double x = cos(_n * .9)\n\
+                  generate double y = 1 + .5 * x + sin(_n * 5.1)\nquietly xtset g t\n\
+                  quietly save panel\nrun show.do\nshow\n* @OBSERVE\n";
+    let case = DiffCase::new("reghdfe_dkraay_without_panel", script)
+        .with_input_file("show.do", show.into_bytes())
+        .require_addons(["reghdfe", "ftools"])
+        .compare_stdout(true);
+    run_case_from_env(&case, &GoldenStore::workspace_default()).expect("parity failed");
+}
+
 #[test]
 fn reghdfe_interacted_fe_varying_slopes_factors_collinearity_and_weights() {
     let specs: &[(&str, &str)] = &[

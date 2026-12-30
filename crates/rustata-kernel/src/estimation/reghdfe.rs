@@ -464,15 +464,11 @@ fn exec_reghdfe_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
     let effective_vce = vce.unwrap_or(ReghdfeVce::Unadjusted);
 
     // Check `tsset`/`xtset` time declaration up front for `vce(dkraay ...)`.
-    let dkraay_vars: Option<(String, Option<String>)> = match &effective_vce {
+    // The panel is not read: Stata keeps the rows without one, and it may be lost.
+    let dkraay_time: Option<String> = match &effective_vce {
         ReghdfeVce::Dkraay(_) => {
-            let tvar = session
-                .dataset()
-                .ts_var()
-                .map(str::to_string)
-                .ok_or_else(|| SessionError::runtime(111, "time variable not set"))?;
-            let pvar = session.dataset().ts_panel().map(str::to_string);
-            Some((tvar, pvar))
+            let time = session.dataset().ts_var().map(str::to_string);
+            Some(time.ok_or_else(|| SessionError::runtime(111, "time variable not set"))?)
         }
         _ => None,
     };
@@ -548,12 +544,7 @@ fn exec_reghdfe_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
             }
         }
     }
-    if let Some((tvar, pvar)) = &dkraay_vars {
-        required_numeric_vars.push(tvar.clone());
-        if let Some(pv) = pvar {
-            required_any_type_vars.push(pv.clone());
-        }
-    }
+    required_numeric_vars.extend(dkraay_time.clone());
 
     let sample = build_estimation_sample(
         session,
@@ -674,16 +665,11 @@ fn exec_reghdfe_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
             Vce::Cluster(dims)
         }
         ReghdfeVce::Dkraay(bw) => {
-            let (tvar, pvar) = dkraay_vars.as_ref().expect("validated above");
-            let time_idx = get_or_add_factor(tvar)?;
-            let panel_idx = match pvar {
-                Some(pv) => Some(get_or_add_factor(pv)?),
-                None => None,
-            };
+            let time_idx = get_or_add_factor(dkraay_time.as_ref().expect("validated above"))?;
             Vce::Dkraay {
                 time: TimeVars {
                     time: time_idx,
-                    panel: panel_idx,
+                    panel: None,
                     delta: 1.0,
                 },
                 bw: *bw,
@@ -969,10 +955,12 @@ fn exec_reghdfe_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
             macros.insert("clustvar".to_string(), cl_vars.join(" "));
         }
         ReghdfeVce::Dkraay(_) => {
-            let (tvar, _) = dkraay_vars.as_ref().expect("validated");
             macros.insert("vce".to_string(), "dkraay".to_string());
             macros.insert("vcetype".to_string(), "Robust".to_string());
-            macros.insert("clustvar".to_string(), tvar.clone());
+            macros.insert(
+                "clustvar".to_string(),
+                dkraay_time.clone().expect("validated"),
+            );
         }
     }
     if let Some(w) = &weight {

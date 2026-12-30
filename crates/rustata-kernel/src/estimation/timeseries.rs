@@ -4563,13 +4563,16 @@ pub(crate) fn tsset_names(session: &StataSession) -> [String; 2] {
 }
 
 /// The panel variable of `tsset`, `None` where there is none. Black-box Stata 19.5: one that is no
-/// longer in the data, as after some `collapse`s, is r(111).
+/// longer in the data, as after some `collapse`s, is r(111), unless its name is short for another.
 pub(crate) fn declared_panel(data: &StataDataset) -> Result<Option<&StataVariable>, SessionError> {
     let name = data.ts_panel().map_or("", str::trim);
-    match (name, data.variable(name)) {
-        ("", _) => Ok(None),
-        (_, Some(panel)) => Ok(Some(panel)),
-        _ => Err(SessionError::runtime(
+    if name.is_empty() {
+        return Ok(None);
+    }
+    let names = resolve_varlist(data, name, false)?;
+    match names.first().and_then(|name| data.variable(name)) {
+        Some(panel) => Ok(Some(panel)),
+        None => Err(SessionError::runtime(
             111,
             format!("variable {name} not found"),
         )),
@@ -4577,10 +4580,11 @@ pub(crate) fn declared_panel(data: &StataDataset) -> Result<Option<&StataVariabl
 }
 
 /// Whether `collapse` read the panel variable into a statistic, so that the declaration names one
-/// that is not in the data. Black-box Stata 19.5: `gmm` with HAC and `tssmooth` then take the rows
-/// as one panel; after `drop` of the variable they stop.
+/// that is not in the data and `iis` still the one it was. Black-box Stata 19.5: `gmm` with HAC and
+/// `tssmooth` can then take the rows as one panel; after `drop` of the variable they stop.
 pub(crate) fn is_lost_panel(session: &StataSession, panel: &str) -> bool {
-    panel.starts_with("__0") && session.dataset().variable(panel).is_none()
+    let data = session.dataset();
+    panel.starts_with("__0") && data.variable(panel).is_none() && data.iis_panel() != Some(panel)
 }
 
 pub(crate) fn time_not_set() -> SessionError {

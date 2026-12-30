@@ -127,6 +127,32 @@ fn series_commands_without_the_declared_panel_parity() {
     check("collapse_lost_panel_series", &body);
 }
 
+/// A dropped panel variable whose name is short for another one is that one. A dropped temporary one
+/// is not like that of `collapse`.
+#[test]
+fn dropped_panels_with_another_name_parity() {
+    let temporary = "keep if g == 1|tempvar p|generate `p' = 1|xtset `p' t|drop `p'";
+    let calls = [
+        "keep if g == 1|generate g2 = g|drop g|dfuller y|display %9.5f r(Zt)".to_string(),
+        "keep if g == 1|generate g2 = g|drop g|regress y x|estat dwatson|display %9.5f r(dw)"
+            .to_string(),
+        "generate g2 = g|drop g|regress y x|estat bgodfrey".to_string(),
+        format!("{temporary}|gmm (y - {{a}} - {{c}} * x), instruments(x) vce(hac bartlett 2)"),
+        format!("{temporary}|tssmooth ma q = y, window(1 1)"),
+    ];
+    let mut body = String::new();
+    for (nth, call) in calls.iter().enumerate() {
+        body += &format!("display _n \"call {nth}\"\ndata\n");
+        for step in call.split('|') {
+            body += &match step.starts_with("display") {
+                true => format!("if !_rc {step}\n"),
+                false => format!("capture {step}\ndisplay _rc\n"),
+            };
+        }
+    }
+    check("panel_not_read_or_renamed", &body);
+}
+
 /// `xtgee` and `xtgls` read the time, and declare that of `t()`, only for models that need it. Other
 /// models keep the rows without a time.
 #[test]
