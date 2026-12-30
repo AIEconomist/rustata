@@ -1223,6 +1223,10 @@ fn exec_tsfill(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
         return Err(SessionError::runtime(111, "time variable not set"));
     };
     let pvar = ds.ts_panel().map(str::to_string);
+    if let Some(lost) = (pvar.iter().chain([&tvar])).find(|name| ds.variable(name).is_none()) {
+        let what = format!("variable {lost} not found");
+        return Err(SessionError::runtime(111, what));
+    }
     let delta = crate::dataset::ts_ops::ts_delta(ds);
     let n = ds.n_obs();
     let t_col = ds.variable(&tvar).map(|v| v.data());

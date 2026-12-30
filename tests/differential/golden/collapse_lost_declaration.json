@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "case_id": "collapse_lost_declaration",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {},
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "\ncollapse y t, by(g)\nxtset 111  \nL.y 111\nxtsum 111\nxtgls 0\ntsfill 111 16\ng t : g\n\ncollapse y (max) t, by(g h)\nxtset 111  \nL.y 111\nxtsum 111\nxtgls 0\ntsfill 111 16\ng t : g h\n\ncollapse y (last) end = t, by(g)\nxtset 111  \nL.y 111\nxtsum 111\nxtgls 0\ntsfill 111 16\ng t : g\n\ncollapse y g, by(h t)\nxtset 111  \nL.y 111\nxtsum 111\nxtgls 111\ntsfill 111 48\ng t : h t\n\ncollapse y g t [aw = t2], by(h) cw\nxtset 111  \nL.y 111\nxtsum 111\nxtgls 111\ntsfill 111 8\ng t : h\n\ncollapse (count) t if x > 0, by(g) fast\nxtset 111  \nL.y 111\nxtsum 111\nxtgls 111\ntsfill 111 16\ng t : g\n\ncollapse y, by(g t)\nxtset 0 g t\nL.y 0\nxtsum 0\nxtgls 0\ntsfill 0 96\ng t : g t\n\ncollapse y t = t2, by(g)\nxtset 451  \nL.y 5\nxtsum 0\nxtgls 0\ntsfill 0 16\ng t : g t\n\ncollapse y if t > 2 [aw = t], by(g)\nxtset 111  \nL.y 111\nxtsum 111\nxtgls 0\ntsfill 111 16\ng t : g\n\ncollapse y t\nxtset 459  \nL.y 111\nxtsum 459\nxtgls 459\ntsfill 111 1\n  : \n\ncollapse y t, by(g h); collapse y, by(g t)\nxtset 111  \nL.y 111\nxtsum 111\nxtgls 0\ntsfill 111 16\ng t : g t\n\ncollapse y t, by(g); quietly save lost, replace; use lost, clear\nxtset 111  \nL.y 111\nxtsum 111\nxtgls 0\ntsfill 111 16\ng t : g\n\ncollapse y t, by(g); rename (g t) (firm year)\nxtset 111  \nL.y 111\nxtsum 111\nxtgls 0\ntsfill 111 16\ng t : firm\n\ncollapse y (max) t, by(g); quietly xtset g t\nxtset 0 g t\nL.y 0\nxtsum 0\nxtgls 0\ntsfill 0 16\ng t : g t\n\ncollapse y t, by(g); quietly xtset g\nxtset 0 g \nL.y 111\nxtsum 0\nxtgls 0\ntsfill 111 16\ng  : g\n\ncollapse y t, by(g); xtset, clear\nxtset 459  \nL.y 111\nxtsum 459\nxtgls 459\ntsfill 111 16\n  : g\n\nquietly xtset g; collapse y t, by(g)\nxtset 0 g \nL.y 111\nxtsum 0\nxtgls 0\ntsfill 111 16\ng  : g\n\nquietly xtset g; collapse y g, by(h)\nxtset 111  \nL.y 111\nxtsum 111\nxtgls 111\ntsfill 111 8\ng  : h\n\ndrop t2; contract g t\nxtset 0 g t\nL.y 111\nxtsum 111\nxtgls 111\ntsfill 0 96\ng t : g t\n",
+    "output_files": {},
+    "completed": true
+  }
+}

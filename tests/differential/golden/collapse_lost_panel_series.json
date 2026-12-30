@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "case_id": "collapse_lost_panel_series",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {},
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "dfuller y\n111\npperron y\n111\ncorrgram y\n111\nac y, generate(q)\n111\npac y, generate(q)\n111\nvar y x, lags(1)\n111\nvarsoc y x, maxlag(1)\n111\nregress y x|estat dwatson\n0\n111\nregress y x|estat bgodfrey\n0\n111\ndfuller y if h == 1\n111\ngmm (y - {a} - {c} * x), instruments(x) \n0\n   0.0467\ngmm (y - {a}) if t != 3, instruments(x) \n0\n   0.0027\ntssmooth ma q = y, window(1 1 1)|summari\n0\n0\n  0.98760\ntssmooth hwinters q = y, parms(.3 .3)|su\n0\n0\n  0.96608\ndfuller y\n111\npperron y\n111\ncorrgram y\n111\nac y, generate(q)\n111\npac y, generate(q)\n111\nvar y x, lags(1)\n111\nvarsoc y x, maxlag(1)\n111\nregress y x|estat dwatson\n0\n111\nregress y x|estat bgodfrey\n0\n111\ndfuller y if h == 1\n111\ndfuller y\n111\npperron y\n111\ncorrgram y\n111\nac y, generate(q)\n111\npac y, generate(q)\n111\nvar y x, lags(1)\n111\nvarsoc y x, maxlag(1)\n111\nregress y x|estat dwatson\n0\n111\nregress y x|estat bgodfrey\n0\n111\ndfuller y if h == 1\n111\ndfuller y\n111\npperron y\n111\ncorrgram y\n111\nac y, generate(q)\n111\npac y, generate(q)\n111\nvar y x, lags(1)\n111\nvarsoc y x, maxlag(1)\n111\nregress y x|estat dwatson\n0\n111\nregress y x|estat bgodfrey\n0\n111\ndfuller y if h == 1\n111\ndfuller y\n111\npperron y\n111\ncorrgram y\n111\nac y, generate(q)\n111\npac y, generate(q)\n111\nvar y x, lags(1)\n111\nvarsoc y x, maxlag(1)\n111\nregress y x|estat dwatson\n0\n111\nregress y x|estat bgodfrey\n0\n111\ndfuller y if h == 1\n111\n16\n111\n",
+    "output_files": {},
+    "completed": true
+  }
+}

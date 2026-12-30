@@ -588,14 +588,16 @@ fn exec_xtgls_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessio
                 SessionError::runtime(459, "panel variable not set; use xtset varname ...")
             })?
     };
+    // Black-box Stata 19.5: other models neither read the time nor declare that of `t()`.
+    let need_tvar = corr_opt != GlsCorr::Independent || panels_opt == GlsPanels::Correlated;
     let time_var_opt = if let Some(ref raw_t) = t_opt {
         let tv = resolve_xtgls_decl_var(session, raw_t)?;
-        session.dataset_mut().set_ts_var(Some(tv.clone()));
-        Some(tv)
+        need_tvar.then(|| session.dataset_mut().set_ts_var(Some(tv.clone())));
+        need_tvar.then_some(tv)
     } else {
-        session.dataset().ts_var().map(str::to_string)
+        let time = session.dataset().ts_var().filter(|_| need_tvar);
+        time.map(str::to_string)
     };
-    let need_tvar = corr_opt != GlsCorr::Independent || panels_opt == GlsPanels::Correlated;
     if need_tvar && time_var_opt.is_none() {
         return Err(SessionError::runtime(
             459,

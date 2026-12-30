@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "case_id": "iv_estat_hac_times",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {},
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "\nivregress 2sls y c (x1 = z1 z2 z3), vce(hac nwest 2)\n\nestat overid\n\n  Test of overidentifying restrictions:\n\n  Score chi2(2)          =  4.75412  (p = 0.0928)\n    (Prewhitening performed with 1 lag)\ndf           2\nlags           1\nscore  4.75412083\n\nestat endogenous\n\n  Tests of endogeneity\n  H0: Variables are exogenous\n\n  HAC score chi2(1)               =  .029528  (p = 0.8636)\n    (Prewhitening performed with 1 lag)\n\n  HAC regression F(1,52)          =  .024093  (p = 0.8773)\n    (Based on Bartlett kernel with 2 lags)\ndf           1\nlags           1\nhac_score  .029528224\nregF  .024092694\nregFdf_n           1\n\nivregress 2sls y c (x1 = z1 z2 z3), vce(hac nwest 2)\n\nestat overid\nr(451)\n\nestat endogenous\nr(451)\n\nivregress 2sls y c (x1 = z1 z2 z3), vce(hac nwest 2)\n\nestat overid\nr(5)\n\nestat endogenous\nr(5)\n\nivregress 2sls y c (x1 = z1 z2 z3), vce(hac nwest 2)\n\nestat overid\n\n  Test of overidentifying restrictions:\n\n  Score chi2(2)          =  4.75412  (p = 0.0928)\n    (Prewhitening performed with 1 lag)\ndf           2\nlags           1\nscore  4.75412083\n\nestat endogenous\n\n  Tests of endogeneity\n  H0: Variables are exogenous\n\n  HAC score chi2(1)               =  .029528  (p = 0.8636)\n    (Prewhitening performed with 1 lag)\n\n  HAC regression F(1,52)          =  .024093  (p = 0.8773)\n    (Based on Bartlett kernel with 2 lags)\ndf           1\nlags           1\nhac_score  .029528224\nregF  .024092694\nregFdf_n           1\n\nivregress 2sls y c (x1 = z1 z2 z3), vce(hac nwest 2)\n\nestat overid\nr(451)\n\nestat endogenous\nr(451)\n",
+    "output_files": {},
+    "completed": true
+  }
+}

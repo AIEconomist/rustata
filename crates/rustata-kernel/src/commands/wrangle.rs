@@ -39,9 +39,9 @@ use crate::commands::{
 };
 use crate::dataset::dta_io::{DtaSelector, DtaSubset};
 use crate::dataset::{
-    CHAR_TARGET_DTA, ColumnData, MAX_STATA_BYTE, MAX_STATA_INT, MAX_STATA_LONG, PackedByte,
-    PackedCol, PackedDouble, PackedInt, PackedLong, RowGroups, StataDataset, StataNum,
-    StataStorageType, StataValue, StataVariable, cast_column, choose_rows,
+    CHAR_TARGET_DTA, CHAR_TS_PANEL, CHAR_TS_VAR, ColumnData, MAX_STATA_BYTE, MAX_STATA_INT,
+    MAX_STATA_LONG, PackedByte, PackedCol, PackedDouble, PackedInt, PackedLong, RowGroups,
+    StataDataset, StataNum, StataStorageType, StataValue, StataVariable, cast_column, choose_rows,
     concat_cast_owned_column, gather_column, gather_merged_column, gather_merged_column_update,
     preflight_concat_cast_capacity, promote_storage_types, sort_key_row_pairs_with_threads,
     widen_string_format,
@@ -2985,6 +2985,15 @@ fn exec_collapse(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
             })
             .collect()
     };
+    // Black-box Stata 19.5: a panel or time variable that a statistic reads is no longer declared, even
+    // if a result has its name. `xtset` then names a temporary variable.
+    let lost: Vec<&str> = [CHAR_TS_PANEL, CHAR_TS_VAR]
+        .into_iter()
+        .filter(|&key| {
+            let declared = ds.characteristic(CHAR_TARGET_DTA, key);
+            !by_vars.is_empty() && items.iter().any(|item| declared == Some(&item.source))
+        })
+        .collect();
     let mut collapsed = Assembly {
         n_obs: n_groups,
         vars,
@@ -3003,6 +3012,10 @@ fn exec_collapse(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
     .build()?;
     if by_vars.is_empty() {
         collapsed.mark_clean();
+    }
+    for key in lost {
+        let name = session.allocate_tempvar();
+        collapsed.set_characteristic(CHAR_TARGET_DTA, key, name);
     }
     session.set_dataset(collapsed);
     Ok(())

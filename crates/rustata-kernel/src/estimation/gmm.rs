@@ -16,9 +16,10 @@ use rustata_mata::opt_numderiv::{MAX_STEP, NO_DERIVATIVES, Stop, sides, single};
 use crate::commands::{
     extract_if_in, is_valid_stata_varname, resolve_varlist, split_options, split_options_relocated,
 };
-use crate::dataset::ts_ops::{materialize_ts_columns, with_ts_columns};
+use crate::dataset::ts_ops::{materialize_ts_columns, ts_delta, with_ts_columns};
 use crate::dataset::{ColumnData, StataNum, StataVariable};
 use crate::estimation::count_censored::try_replay_cmd;
+use crate::estimation::estat::TimeLayout;
 use crate::estimation::factor::{
     FittedColumnSpec, FittedComponent, FittedDesignSpec, ParsedTermList, UnseenLevelPolicy,
     expand_design_matrix, expand_plain_wildcards, parse_factor_varlist,
@@ -27,9 +28,9 @@ use crate::estimation::fixreg_bridge::with_interrupt_rollback;
 use crate::estimation::heavy_math::{aux_column_spec, combine_designs, eval_equation_xb};
 use crate::estimation::ivregress::{hac_meat, ts_layout_for};
 use crate::estimation::ml_common::{
-    VceSpec, abbrev, chi2_tail, cluster_groups, cross, embed, is_ignorable_ml_option, mat_vec,
-    matmul, parse_vce, put, put_macros, put_weight_macros, screen_collinear, sym_invsym_pivoted,
-    transpose,
+    VceSpec, abbrev, chi2_tail, cluster_groups, cross, embed, is_ignorable_ml_option, kept_values,
+    mat_vec, matmul, parse_vce, put, put_macros, put_weight_macros, screen_collinear,
+    sym_invsym_pivoted, transpose,
 };
 use crate::estimation::postest::matching_close;
 use crate::estimation::predict::{
@@ -43,6 +44,7 @@ use crate::estimation::sample::{
     SampleIndexMap, SampleRoleSpec, WeightKind, WeightSpec, build_estimation_sample,
     extract_weight_clause_with_default,
 };
+use crate::estimation::timeseries::{self, is_lost_panel, tsset_names};
 use crate::estimation::zero_inflated::typed_number;
 use crate::runtime::ado_loader::{OptionToken, split_option_tokens};
 use crate::runtime::expr::{
@@ -52,6 +54,22 @@ use crate::session::{MatrixCell, SessionError, StataMatrix, StataScalar, StataSe
 
 fn error(rc: i32, text: impl Into<String>) -> SessionError {
     SessionError::runtime(rc, text)
+}
+
+/// The panels, the times and the step of the sample for HAC. Of rows whose panel is lost, the times
+/// may not repeat, also outside the sample.
+fn hac_rows(session: &StataSession, sample: &SampleIndexMap) -> Result<TimeLayout, SessionError> {
+    let [time, panel] = tsset_names(session);
+    if !is_lost_panel(session, &panel) {
+        return ts_layout_for(session, sample);
+    }
+    let mut all = timeseries::numbers(session, &time)?;
+    all.sort_by(f64::total_cmp);
+    if all.windows(2).any(|pair| pair[0] == pair[1]) {
+        return Err(error(451, "repeated time values in sample"));
+    }
+    let times = kept_values(session, &time, sample)?;
+    Ok((vec![0; times.len()], times, ts_delta(session.dataset())))
 }
 
 // Expressions with parameters in braces
@@ -690,7 +708,7 @@ struct Model {
     derivatives: Option<Vec<Vec<Option<Expr>>>>,
     instruments: Vec<Instrument>,
     clusters: Option<(Vec<usize>, usize)>,
-    times: Option<(Vec<i64>, Vec<f64>, f64)>,
+    times: Option<TimeLayout>,
     /// The parameters that are not omitted.
     free: Vec<usize>,
 }
@@ -1127,7 +1145,7 @@ fn build_model(
                 }
                 model.clusters = Some(cluster_groups(session, &name[0], &model.sample, &rows)?);
             }
-            VceSpec::Hac { .. } => model.times = Some(ts_layout_for(session, &model.sample)?),
+            VceSpec::Hac { .. } => model.times = Some(hac_rows(session, &model.sample)?),
             _ => {}
         }
     }

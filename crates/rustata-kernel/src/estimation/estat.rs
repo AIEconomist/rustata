@@ -13,7 +13,7 @@
 //! - Other subcommands are `_rc = 199`.
 
 use std::borrow::Cow;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 use crate::commands::result_tables::{
     MatrixStyle, SummaryCells, SummaryHeader, SummaryTerm, estimation_summary, first_stage,
@@ -45,8 +45,8 @@ use crate::estimation::result::EstimationResult;
 use crate::estimation::sample::SampleIndexMap;
 use crate::estimation::survival::SweptRecords;
 use crate::estimation::timeseries::{
-    PraisVce, UR_PERFECT, kept_panels, not_one_panel, numbers, panel_numbers, prais_ols,
-    prais_variance, read_call, time_not_set, tsset_names, ur_kept,
+    PraisVce, UR_PERFECT, declared_panel, kept_panels, not_one_panel, numbers, panel_numbers,
+    prais_ols, prais_variance, read_call, time_not_set, tsset_names, ur_kept,
 };
 use crate::parallel::{CHUNK_SIZE, for_each_task};
 use crate::runtime::ado_loader::split_option_tokens;
@@ -1232,8 +1232,63 @@ struct IvFit {
     /// observation has any more; `setup.l` counts those still independent.
     l: usize,
     n_excl: usize,
-    /// Whether rows without a missing value are not in the sample.
-    left_out: bool,
+    /// The rows without a missing value after a HAC VCE, if some of them are not in the sample.
+    all: Option<AllRows>,
+}
+
+/// The panel and the time of each row, and the step between times.
+pub(super) type TimeLayout = (Vec<i64>, Vec<f64>, f64);
+
+/// Rows in and outside of the sample. The weight of those outside is zero, so that coefficients come
+/// from the sample alone.
+struct AllRows {
+    x: Vec<f64>,
+    z: Vec<f64>,
+    y: Vec<f64>,
+    w: Vec<f64>,
+    ts: TimeLayout,
+}
+
+/// The `rows` of today's data for the model `s`, whose slopes are the variables `x`.
+fn all_rows(
+    session: &StataSession,
+    s: &IvSetup,
+    x: &[String],
+    rows: &[usize],
+) -> Result<AllRows, SessionError> {
+    let depvar = session.e_returns().get_macro("depvar").unwrap_or("");
+    let [time, panel] = tsset_names(session);
+    let column = |name: &str| -> Result<Vec<f64>, SessionError> {
+        let values = numbers(session, name)?;
+        Ok(rows.iter().map(|&row| values[row]).collect())
+    };
+    let table = |names: &mut dyn Iterator<Item = &str>| -> Result<Vec<f64>, SessionError> {
+        let columns = names.map(|name| match name {
+            "_cons" => Ok(vec![1.0; rows.len()]),
+            name => column(name),
+        });
+        let columns = columns.collect::<Result<Vec<_>, _>>()?;
+        Ok((0..rows.len())
+            .flat_map(|i| columns.iter().map(move |c| c[i]))
+            .collect())
+    };
+    let slope = |&c: &usize| x.get(c).map_or("_cons", String::as_str);
+    let mut w = vec![0.0; session.dataset().n_obs()];
+    for (&row, &weight) in s.md.sample.kept_rows().iter().zip(&s.w) {
+        w[row] = weight;
+    }
+    let panels = match panel.is_empty() {
+        true => vec![0; rows.len()],
+        false => column(&panel)?.iter().map(|p| p.to_bits() as i64).collect(),
+    };
+    let delta = s.ts.as_ref().map_or(1.0, |ts| ts.2);
+    Ok(AllRows {
+        x: table(&mut s.cols.iter().map(slope))?,
+        z: table(&mut s.z_names.iter().map(String::as_str))?,
+        y: column(depvar)?,
+        w: rows.iter().map(|&row| w[row]).collect(),
+        ts: (panels, column(&time)?, delta),
+    })
 }
 
 fn changed_data() -> SessionError {
@@ -1279,7 +1334,8 @@ fn check_iv_variables(session: &mut StataSession) -> Result<Vec<bool>, SessionEr
         FittedComponent::Continuous { var, .. } => Some((var.clone(), false)),
         FittedComponent::Constant => None,
     });
-    let variables: BTreeSet<(String, bool)> = insts.chain(fitted).collect();
+    let depvar = std::iter::once((canonical_term(e("depvar")), false));
+    let variables: BTreeSet<(String, bool)> = insts.chain(fitted).chain(depvar).collect();
     let rows: Vec<usize> = (0..session.dataset().n_obs()).collect();
     let mut complete = vec![true; rows.len()];
     for (var, is_factor) in &variables {
@@ -1396,13 +1452,17 @@ fn iv_setup(session: &mut StataSession, what: &str) -> Result<IvFit, SessionErro
         };
         let n_excl = z.iter().filter(filled).count();
         let n_exog = exog.iter().filter(filled).count() + usize::from(k > slopes);
-        let left_out = complete.iter().filter(|has| **has).count() > rows.len();
-        Ok((setup, n_exog + n_excl, n_excl, left_out))
+        let valued: Vec<usize> = (0..complete.len()).filter(|&row| complete[row]).collect();
+        let hac = matches!(setup.vce_spec, MomentSpec::Hac { .. });
+        let all = (hac && valued.len() > rows.len())
+            .then(|| all_rows(session, &setup, x, &valued))
+            .transpose()?;
+        Ok((setup, n_exog + n_excl, n_excl, all))
     });
     if session.dataset().n_vars() != original.n_vars() {
         session.set_dataset(original);
     }
-    let (mut setup, l, n_excl, left_out) = fit?;
+    let (mut setup, l, n_excl, all) = fit?;
     // With importance weights `2sls` divides by the sum of the weights and stores it cut.
     let n_obs = trunc_iweight_sum(setup.n_eff);
     let same_n = e_scalar(session, "N").is_none_or(|n| (n - n_obs).abs() <= 1e-9);
@@ -1421,7 +1481,7 @@ fn iv_setup(session: &mut StataSession, what: &str) -> Result<IvFit, SessionErro
         k,
         l,
         n_excl,
-        left_out,
+        all,
     })
 }
 
@@ -1557,18 +1617,25 @@ fn critical_values(endogenous: usize, excluded: usize) -> StataMatrix {
     plain_matrix(&rows, &cols, &values)
 }
 
+/// Black-box Stata 19.5: only `estat endogenous` takes variables after `ivregress`.
+fn no_varlist(session: &StataSession, words: &str) -> Result<(), SessionError> {
+    let ivregress = session.e_returns().get_macro("cmd") == Some("ivregress");
+    match ivregress && !words.trim().is_empty() {
+        true => Err(SessionError::runtime(101, "varlist not allowed")),
+        false => Ok(()),
+    }
+}
+
 #[allow(clippy::too_many_lines)]
 fn estat_firststage(session: &mut StataSession, args: &str) -> Result<(), SessionError> {
-    let (_, opts) = split_args(args);
+    let (words, opts) = split_args(args);
+    no_varlist(session, words)?;
     let (mut force_nonrobust, mut all) = (false, false);
     for opt in split_option_tokens(opts) {
-        let lower = opt.name.to_ascii_lowercase();
-        if lower == "forcenonrobust" {
-            force_nonrobust = true;
-        } else if lower == "all" {
-            all = true;
-        } else {
-            return Err(SessionError::option_not_allowed(&opt.name));
+        match opt.name.as_str() {
+            "forcenonrobust" if !force_nonrobust => force_nonrobust = true,
+            "all" if !all => all = true,
+            _ => return Err(SessionError::option_not_allowed(&opt.name)),
         }
     }
     let fit = iv_setup(session, "firststage")?;
@@ -1778,17 +1845,29 @@ fn estat_firststage(session: &mut StataSession, args: &str) -> Result<(), Sessio
 // estat overid
 // ---------------------------------------------------------------------------------------------
 
-/// Black-box Stata 19.5: the tests that take out lags look at the times of all the data again.
+/// Black-box Stata 19.5: the tests that take out lags look at the times of all the data again. Times
+/// that are not whole need data marked as sorted by panel and time.
 fn whole_times(session: &StataSession) -> Result<(), SessionError> {
-    let [time, _] = tsset_names(session);
-    let mut times = numbers(session, &time)?;
-    times.retain(|time| !time.is_nan());
-    times.sort_by(f64::total_cmp);
-    if times.windows(2).any(|pair| pair[0] == pair[1]) {
-        return Err(SessionError::runtime(451, "repeated time values in sample"));
-    }
-    if times.iter().any(|time| time.fract() != 0.0) {
+    let names = tsset_names(session);
+    let [time, panel] = &names;
+    let times = numbers(session, time)?;
+    let keys = [panel, time].into_iter().filter(|name| !name.is_empty());
+    let sorted = session.dataset().sort_keys();
+    let in_order = keys.enumerate().all(|(i, key)| sorted.get(i) == Some(key));
+    if !in_order && times.iter().any(|t| t.is_finite() && t.fract() != 0.0) {
         return Err(SessionError::runtime(5, "not sorted"));
+    }
+    // Each kind of missing value is a panel of its own.
+    let panels = match panel.is_empty() {
+        true => vec![0; times.len()],
+        false => (numbers(session, panel)?.iter())
+            .map(|p| p.to_bits())
+            .collect(),
+    };
+    let mut seen = HashSet::new();
+    let mut timed = times.iter().zip(panels).filter(|(time, _)| !time.is_nan());
+    if !timed.all(|(time, panel)| seen.insert((panel, time.to_bits()))) {
+        return Err(SessionError::runtime(451, "repeated time values in sample"));
     }
     Ok(())
 }
@@ -1796,17 +1875,19 @@ fn whole_times(session: &StataSession) -> Result<(), SessionError> {
 /// Wooldridge (1995) score statistic `(sum w u r)' M^{-1} (sum w u r)`. Black-box Stata 19.5: it is
 /// `N - RSS` of a weighted regression of one on `u r`, so `M` takes the weights once. After a HAC
 /// VCE these are first the residuals of a regression on their own `lags` lags, without a constant.
+/// Rows with a weight of zero give lags only.
 fn robust_score(
     session: &StataSession,
-    s: &IvSetup,
+    (w, ts): (&[f64], Option<&TimeLayout>),
     u: &[f64],
     r: &[f64],
     q: usize,
     lags: usize,
 ) -> Result<f64, SessionError> {
-    let mut scores: Vec<f64> = (0..s.n * q).map(|c| r[c] * u[c / q]).collect();
-    let mut w = s.w.clone();
-    if let (1.., Some((panel, times, delta))) = (lags, &s.ts) {
+    let n = u.len();
+    let mut scores: Vec<f64> = (0..n * q).map(|c| r[c] * u[c / q]).collect();
+    let mut w = w.to_vec();
+    if let (1.., Some((panel, times, delta))) = (lags, ts) {
         whole_times(session)?;
         let enough = |rows: usize| match rows {
             0 => Err(SessionError::runtime(2000, "no observations")),
@@ -1814,16 +1895,16 @@ fn robust_score(
             n => Ok(n),
         };
         // The first rows have no lags. This also keeps a huge `lags()` from a long search.
-        enough(s.n.saturating_sub(lags))?;
+        enough(n.saturating_sub(lags))?;
         let row = |i: &usize| scores[i * q..(i + 1) * q].iter().copied();
         let partners = ts_lag_partners(panel, times, *delta, lags);
-        let complete = |i: &usize| partners[*i].len() == lags;
-        let rows: Vec<usize> = (0..s.n).filter(complete).collect();
+        let complete = |i: &usize| w[*i] > 0.0 && partners[*i].len() == lags;
+        let rows: Vec<usize> = (0..n).filter(complete).collect();
         let n = enough(rows.len())?;
         let before = rows.iter().flat_map(|&i| &partners[i]);
         let before: Vec<f64> = before.flat_map(|(_, j)| row(j)).collect();
         let now: Vec<f64> = rows.iter().flat_map(row).collect();
-        w = rows.iter().map(|&i| s.w[i]).collect();
+        w = rows.iter().map(|&i| w[i]).collect();
         let scale = n as f64 / w.iter().sum::<f64>();
         w.iter_mut().for_each(|w| *w *= scale);
         scores = ls_fit(&before, q * lags, &now, q, &w, n)
@@ -1920,7 +2001,8 @@ impl ScoreOptions {
 }
 
 fn estat_overid(session: &mut StataSession, args: &str) -> Result<(), SessionError> {
-    let (_, opts) = split_args(args);
+    let (words, opts) = split_args(args);
+    no_varlist(session, words)?;
     let options = parse_score_opts(session, opts)?;
     let force_nonrobust = options.force_nonrobust;
     if session.e_returns().get_macro("cmd") == Some("gmm") {
@@ -1981,7 +2063,7 @@ fn estat_overid(session: &mut StataSession, args: &str) -> Result<(), SessionErr
                 let idx: Vec<usize> = (s.excl_start..s.excl_start + q).collect();
                 let zq = take_cols(&s.z, n, l, &idx);
                 let (r, _) = ls_fit(&xhat, k, &zq, q, &s.w, n).ok_or_else(singular)?;
-                let score = robust_score(session, &s, &u, &r, q, lags)?;
+                let score = robust_score(session, (&s.w, s.ts.as_ref()), &u, &r, q, lags)?;
                 if hac {
                     out.push(("lags", lags as f64));
                 }
@@ -2152,6 +2234,9 @@ fn estat_endog(session: &mut StataSession, args: &str) -> Result<(), SessionErro
         out
     };
     let q = tested_pos.len();
+    if s.estimator == IvEstimator::Gmm && q == 0 {
+        return Err(SessionError::runtime(102, "no endogenous regressors"));
+    }
     // The robust tests are of all endogenous regressors.
     let robust = s.vce_spec != MomentSpec::Unadjusted;
     if s.estimator == IvEstimator::Gmm {
@@ -2268,12 +2353,20 @@ fn estat_endog(session: &mut StataSession, args: &str) -> Result<(), SessionErro
             if !matches!(s.vce_spec, MomentSpec::Cluster(_)) {
                 // Black-box Stata 19.5: the lags of this test come from rows outside of the sample
                 // as well.
-                if lags > 0 && fit.left_out {
-                    let form = "estat endogenous after vce(hac) of only some observations";
-                    return Err(SessionError::not_implemented(form));
-                }
-                let (r, _) = ls_fit(&xhat_r, k, &vhat, q, &s.w, n).ok_or_else(singular)?;
-                let score = robust_score(session, &s, &ur, &r, q, lags)?;
+                let score = if let (1.., Some(all)) = (lags, &fit.all) {
+                    let (n, w) = (all.y.len(), &all.w);
+                    let xt = take_cols(&all.x, n, k, &tested_pos);
+                    let zt = hcat(&all.z, l, &xt, q, n);
+                    let (vhat, _) = ls_fit(&all.z, l, &xt, q, w, n).ok_or_else(singular)?;
+                    let (b, xhat, _) =
+                        tsls(&all.x, k, &zt, lt, &all.y, w, n).ok_or_else(singular)?;
+                    let u = resid_of(&all.x, k, &b, &all.y, n);
+                    let (r, _) = ls_fit(&xhat, k, &vhat, q, w, n).ok_or_else(singular)?;
+                    robust_score(session, (w, Some(&all.ts)), &u, &r, q, lags)?
+                } else {
+                    let (r, _) = ls_fit(&xhat_r, k, &vhat, q, &s.w, n).ok_or_else(singular)?;
+                    robust_score(session, (&s.w, s.ts.as_ref()), &ur, &r, q, lags)?
+                };
                 if let MomentSpec::Hac { .. } = s.vce_spec {
                     out.push(("lags", lags as f64));
                     out.push(("hac_score", score));
@@ -5364,13 +5457,7 @@ fn estat_bgodfrey(session: &mut StataSession, args: &str) -> Result<(), SessionE
     }
     diag.check(true)?;
     // Reject multi-panel data (`xtset id t`) with `r(459)`, matching Stata `estat bgodfrey`.
-    if let Some(pvar) = session
-        .dataset()
-        .characteristic("_dta", "_TSpanel")
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-        && let Some(pv) = session.dataset().variable(pvar)
-    {
+    if let Some(pv) = declared_panel(session.dataset())? {
         let mut first_panel: Option<String> = None;
         for &row in &diag.sample_rows {
             let key = match pv.data().get(row) {
@@ -11625,13 +11712,7 @@ fn estat_dwatson(session: &mut StataSession, args: &str) -> Result<(), SessionEr
     }
     let diag = extract_ols_diag(session, "estat dwatson")?;
     diag.check(false)?;
-    if let Some(pvar) = session
-        .dataset()
-        .characteristic("_dta", "_TSpanel")
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-        && let Some(pv) = session.dataset().variable(pvar)
-    {
+    if let Some(pv) = declared_panel(session.dataset())? {
         let mut first_panel: Option<String> = None;
         for &row in &diag.sample_rows {
             let key = match pv.data().get(row) {

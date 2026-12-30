@@ -1,7 +1,6 @@
 //! The tests behind `ivregress`: `estat firststage`, `estat overid` and `estat endogenous`, with every
 //! kind of weight and of standard error, and what they refuse.
 
-use rustata_kernel::StataSession;
 use rustata_stata_test::{DiffCase, GoldenStore, run_case_from_env};
 
 /// `w` adds up to 45.8 and `low` to 4.4. `few` has fewer clusters than there are instruments. `country`
@@ -174,13 +173,78 @@ fn hac_with_a_panel_variable_parity() {
     );
 }
 
-/// Stata takes the lags of the test of endogeneity from rows outside of the sample as well.
+/// The lags of the test of endogeneity also come from rows outside of the sample, if all variables of
+/// the model have a value there. The weight need not have one.
 #[test]
-fn hac_test_of_endogeneity_needs_all_rows() {
-    let mut session = StataSession::new(".");
-    let fit = "quietly ivregress 2sls y c (x1 = z1 z2 z3) if t > 9, vce(hac nwest 2)\n";
-    let setup = session.run_script(&format!("{HEAD}{fit}")).expect("runs");
-    assert_eq!(setup.rc, 0);
-    assert!(session.eval("estat overid").is_ok());
-    assert_eq!(session.eval("estat endogenous").expect_err("").rc(), 199);
+fn hac_tests_with_rows_outside_of_the_sample_parity() {
+    let fit = |rest: &str| format!("2sls y c (x1 = z1 z2 z3){rest}, vce(hac nwest 2)");
+    let tests = "overid, forceweights|endogenous, forceweights|endogenous, forceweights lags(3)";
+    let lines = [
+        format!("{} |{tests}", fit(" if t != 10")),
+        format!("{} |{tests}", fit(" in 8/50 [aw = w]")),
+        "2sls y i.n (x1 x2 = L.z1 z2 z3 i.few) if t>9, vce(hac nwest 1) small|endogenous".into(),
+        "2sls D.y c.c#i.n (x1 = z1 z2) if c < 1, vce(hac parzen 2) noconstant|endogenous".into(),
+        ":quietly replace w = . in 20".into(),
+        ":quietly replace w = 0 in 30".into(),
+        format!("{} |{tests}", fit(" [aw = w]")),
+        ":quietly replace x1 = . in 40".into(),
+        format!("{} |{tests}", fit("")),
+        ":quietly replace y = . in 1".into(),
+        ":quietly replace y = .a in 33".into(),
+        format!("{} |{tests}", fit("")),
+        format!("{} |{tests}", fit(" [aw = w] if t < 55")),
+        ":quietly gsort -c".into(),
+        format!("{} |{tests}", fit(" if t != 10")),
+    ];
+    let lines: Vec<&str> = lines.iter().map(String::as_str).collect();
+    check("iv_estat_hac_rows", &lines);
+}
+
+/// The score tests look for a repeated time within each panel of the whole dataset, where every kind
+/// of missing value is a panel. Times that are not whole need sorted data.
+#[test]
+fn hac_tests_and_times_of_all_rows_parity() {
+    let model = "2sls y c (x1 = z1 z2 z3), vce(hac nwest 2)|overid|endogenous";
+    check(
+        "iv_estat_hac_times",
+        &[
+            ":quietly generate byte k = 1 in 1/56",
+            ":quietly replace k = .a in 59/60",
+            ":quietly replace year = cond(_n <= 56, _n, 1 + mod(_n, 2))",
+            ":quietly replace y = . if k >= .",
+            ":quietly xtset k year",
+            model,
+            ":quietly replace year = 1 if k == .",
+            model,
+            ":quietly tsset t",
+            ":quietly recast double t",
+            ":quietly replace t = t + .5",
+            model,
+            ":sort t",
+            model,
+            ":quietly replace t = 7.5 in 8",
+            ":sort t",
+            model,
+        ],
+    );
+}
+
+/// With times closer together than `delta()`, `ivregress` finds a lag of `l` periods only among the
+/// `l` rows before. The score tests find them all.
+#[test]
+fn hac_with_times_closer_than_delta_parity() {
+    let models = [
+        "2sls y c (x1 = z1 z2 z3), vce(hac nwest 2)|overid|endogenous, lags(2)",
+        "2sls y c (x1 = z1 z2 z3) if mod(_n, 6), vce(hac gallant 3)|overid|endogenous",
+        "gmm y c (x1 = z1 z2 z3), wmatrix(hac parzen 3)|overid|endogenous",
+    ];
+    let mut lines = vec![
+        ":quietly replace t = 2 * _n",
+        ":quietly tsset t, delta(2)",
+        ":quietly replace t = _n",
+    ];
+    lines.extend(models);
+    lines.push(":quietly replace t = _n + int(_n / 3) + int(_n / 7)");
+    lines.extend(models);
+    check("iv_estat_hac_delta", &lines);
 }

@@ -11,7 +11,7 @@ use crate::commands::{
     split_options_relocated,
 };
 use crate::dataset::ts_ops::{canonical_term, materialize_ts_columns, ts_delta, with_ts_columns};
-use crate::dataset::{ColumnData, PackedDouble, StataNum, StataVariable};
+use crate::dataset::{ColumnData, PackedDouble, StataDataset, StataNum, StataVariable};
 use crate::estimation::exec_regress;
 use crate::estimation::factor::{FactorAtom, FittedComponent, FittedDesignSpec, InteractionTerm};
 use crate::estimation::margins::is_valid_numeric_stata_fmt;
@@ -59,11 +59,7 @@ fn require_tsset_series_checked(
     let tvar = ds
         .variable(&ts)
         .ok_or_else(|| SessionError::runtime(111, format!("variable {ts} not found")))?;
-    let pvar_opt = ds
-        .characteristic("_dta", "_TSpanel")
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-        .and_then(|p| ds.variable(p));
+    let pvar_opt = declared_panel(ds)?;
     let mut t_origin = f64::INFINITY;
     for row in 0..ds.n_obs() {
         if let Some(StataNum::Finite(v)) = tvar.data().get_num(row)
@@ -4564,6 +4560,31 @@ fn called_series(
 pub(crate) fn tsset_names(session: &StataSession) -> [String; 2] {
     let data = session.dataset();
     [data.ts_var(), data.ts_panel()].map(|name| name.unwrap_or_default().trim().to_string())
+}
+
+/// The panel variable of `tsset`, `None` where there is none. Black-box Stata 19.5: one that is no
+/// longer in the data, as after some `collapse`s, is r(111), unless its name is short for another.
+pub(crate) fn declared_panel(data: &StataDataset) -> Result<Option<&StataVariable>, SessionError> {
+    let name = data.ts_panel().map_or("", str::trim);
+    if name.is_empty() {
+        return Ok(None);
+    }
+    let names = resolve_varlist(data, name, false)?;
+    match names.first().and_then(|name| data.variable(name)) {
+        Some(panel) => Ok(Some(panel)),
+        None => Err(SessionError::runtime(
+            111,
+            format!("variable {name} not found"),
+        )),
+    }
+}
+
+/// Whether `collapse` read the panel variable into a statistic, so that the declaration names one
+/// that is not in the data and `iis` still the one it was. Black-box Stata 19.5: `gmm` with HAC and
+/// `tssmooth` can then take the rows as one panel; after `drop` of the variable they stop.
+pub(crate) fn is_lost_panel(session: &StataSession, panel: &str) -> bool {
+    let data = session.dataset();
+    panel.starts_with("__0") && data.variable(panel).is_none() && data.iis_panel() != Some(panel)
 }
 
 pub(crate) fn time_not_set() -> SessionError {
