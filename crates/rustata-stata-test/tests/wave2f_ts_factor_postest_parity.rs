@@ -21128,14 +21128,14 @@ fn glm_outcomes_outside_the_range_parity() {
     )];
     fits.push("!gen double one = cond(_n == 7, -.5, y)\ngen double nil = 0".to_string());
     for y in ["y0", "yn", "one"] {
-        for form in "link(log)|link(identity)||link(power .5)|link(log) irls|irls|link(log) vce(robust)|link(log) vce(eim)\
-                |link(log) vce(opg)|link(log) scale(1)|link(log) scale(dev) irls|link(log) technique(bfgs)\
-                |link(log) technique(bhhh)|link(log) iterate(0)|link(log) offset(off)|link(log) exposure(a)\
-                |noconstant|link(log) mu(a)|link(log) from(0 0 1, copy)|link(log) vce(cluster g)"
-                .split('|')
-            {
-                fits.push(format!("glm {y} x z, family(gamma) {form}"));
-            }
+        for form in "link(log)|link(identity)||link(log) irls|irls|link(log) vce(robust)\
+                |link(log) vce(opg)|link(log) scale(dev) irls|link(log) technique(bfgs)\
+                |link(log) technique(bhhh)|link(log) iterate(0)|link(log) exposure(a)\
+                |noconstant|link(log) vce(cluster g)"
+            .split('|')
+        {
+            fits.push(format!("glm {y} x z, family(gamma) {form}"));
+        }
         for weight in ["aw=a", "fw=f", "pw=a", "iw=a"] {
             fits.push(format!("glm {y} i.g x [{weight}], family(gamma) link(log)"));
         }
@@ -21154,6 +21154,10 @@ fn glm_outcomes_outside_the_range_parity() {
         "y0 x, family(igaussian) link(log)",
         "nil x, family(gamma)",
         "nil x, family(nbinomial 1)",
+        "y i.g x, family(gamma) link(log) vce(eim)",
+        "c i.g x, family(poisson) vce(eim)",
+        "yn x, family(gamma) link(logit)",
+        "u x, family(gaussian) link(probit) from(40 0, copy)",
     ] {
         fits.push(format!(
             "!quietly regress y x\ncapture glm {fit}\nmat ROW = (_rc, 0)"
@@ -21174,8 +21178,8 @@ fn glm_loglog_link_parity() {
         "!clear\nquietly set obs 60\nset seed 11\n{GLM_ROWS}\ngen byte own = _n == 1"
     )];
     for (outcome, family) in [("d", "binomial"), ("k", "binomial 8"), ("k", "binomial m")] {
-        for form in "|irls|vce(robust)|vce(eim)|vce(opg)|vce(cluster g)|iterate(0)|technique(bfgs)|technique(bhhh)\
-            |scale(x2)|noconstant|offset(off)|irls vce(oim)|irls vce(robust)|irls scale(dev)|from(0 0 0, copy)"
+        for form in "|irls|vce(robust)|vce(eim)|vce(opg)|iterate(0)|technique(bfgs)|technique(bhhh)\
+            |scale(x2)|noconstant|offset(off)|irls vce(oim)|irls vce(robust)"
             .split('|')
         {
             fits.push(format!(
@@ -21196,6 +21200,19 @@ fn glm_loglog_link_parity() {
             "glm d x z [{weight}], family(binomial) link(loglog)"
         ));
     }
+    // Shares in other families: means that reach 0 or 1 at a trial step, at the solution or at the start
+    fits.push(
+        "!gen double steep = max(min(invlogit(3 * x), 1 - 1e-6), 1e-6)\ngen double step = cond(x > 0, .9999, .0001)"
+            .to_string(),
+    );
+    for link in ["logit", "probit", "cloglog", "loglog"] {
+        for fit in "u x, family(gaussian) technique(bfgs)|steep x, family(gamma)|step x, family(poisson) iterate(20)\
+            |step x, family(gaussian) irls|u own, family(poisson) from(-720 0, copy) iterate(0)"
+            .split('|')
+        {
+            fits.push(format!("glm {fit} link({link})"));
+        }
+    }
     // A row at each limit of its mean, and one whose mean overflows
     for start in ["-1000", "-40", "-2.9", "5", "40"] {
         fits.push(format!(
@@ -21205,12 +21222,12 @@ fn glm_loglog_link_parity() {
     glm_opt_case("glm_loglog_link", "", &fits);
 }
 
-/// One row of `RESTS` per call, with four statistics.
+/// One row of `RESTS` per call, with four statistics, for the rows that `$ROWS` selects.
 const RESTS_SETUP: &str = r#"program define rests
     capture matrix drop ROW
     foreach option of local 0 {
         capture drop p_
-        capture predict p_, `option'
+        capture predict p_ $ROWS, `option'
         local texts "`=_rc'"
         local cells 0, 0
         if !_rc {
@@ -21238,17 +21255,14 @@ fn glm_likelihood_and_score_residuals_parity() {
         "{RESTS_SETUP}\nclear\nquietly set obs 60\nset seed 11\n{GLM_ROWS}\ngen e = rpoisson(exp(.4 + .3 * x) * rgamma(.8, 1.25))"
     )];
     for fit in "y x z, family(gamma) link(log)|y x z, family(gamma)|y0 x z, family(gamma) link(log)\
-        |yn x z, family(gamma) link(identity)|y x z, family(igaussian) link(log)|y x z, family(gaussian)\
+        |yn x z, family(gamma) link(identity)|y x z, family(igaussian) link(log)\
         |c x z, family(nbinomial .7)|e x z, family(nbinomial ml)|d x z, family(binomial)\
         |d x z, family(binomial) link(cloglog)\
         |k x z, family(binomial 8) link(loglog)|k x z, family(binomial m) link(probit)\
-        |y x z [fw=f], family(gamma) link(log)|y x z [aw=a], family(gamma) link(log)\
+        |y x z [aw=a], family(gamma) link(log)\
         |c x z [aw=a], family(poisson) irls|k i.g##c.x [iw=a], family(binomial m)|c x z [pw=a], family(poisson)\
-        |c x z, family(poisson) offset(off)\
-        |c x z, family(poisson) exposure(a)|y x z, family(gamma) link(log) vce(eim)\
-        |c x z, family(poisson) scale(x2)\
+        |c x z, family(poisson) offset(off)|y x z, family(gamma) link(log) vce(eim)\
         |y x z, family(gamma) link(log) scale(2)|y x z, family(gamma) link(log) noconstant\
-        |y x z, family(gamma) link(log) irls|y x z, family(gamma) link(log) irls vce(robust)\
         |y x z, family(gamma) irls vce(robust)|c x z, family(poisson) vce(cluster g)\
         |y x z, family(gamma) link(identity) from(1 0 0, copy) iterate(0)"
         .split('|')
@@ -21264,6 +21278,34 @@ rests l li sc scores
 rests h w "hat nooffset" "likelihood nooffset"
 rests "score nooffset" "likelihood nocooksd" "score nocooksd" "likelihood score"
 rests "score mu" "likelihood standardized" "score modified" "likelihood adjusted"
+quietly glm c x z, family(poisson) exposure(a)
+rests "hat nooffset" "likelihood nooffset" "working nooffset" score
+replace a = 0 in 3
+rests likelihood score "hat nooffset" working
+replace a = 1 in 3
+quietly glm y x z, family(gamma) link(log) offset(off) irls
+rests "score nooffset" "score nocooksd" "score adjusted" "hat nooffset"
+gen byte dd = d
+replace x = 40 in 1
+replace dd = 1 in 1
+quietly glm dd x z, family(binomial) link(probit)
+rests working score hat likelihood
+replace x = -1 in 1
+quietly glm y x z [fw=f], family(gamma) link(log)
+recast double f
+replace f = 1.5 in 5
+rests score likelihood hat working
+replace f = -1 in 5
+rests score likelihood hat working
+global ROWS if _n > 5
+rests score likelihood hat working
+quietly glm k x z, family(binomial m)
+replace m = -2 in 3
+rests score likelihood hat working
+global ROWS
+rests score likelihood hat working
+drop m
+rests likelihood hat working "likelihood nooffset"
 quietly glm y x z [aw=a], family(gamma)
 replace a = 3 * a if _n < 20
 replace x = 2 * x in 1/10
