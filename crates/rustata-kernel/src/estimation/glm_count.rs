@@ -814,6 +814,10 @@ impl GlmProblem<'_> {
     /// pair (used by `glm, irls` where out-of-domain means are clamped to the boundary).
     fn obs_terms_at(&self, i: usize, eta: f64, mu: f64) -> Option<(f64, f64, f64)> {
         let m = self.m[i];
+        let eta = match self.link {
+            Link::Probit => self.link.eta(mu, m),
+            _ => eta,
+        };
         let (v, dv) = self.family.variance(mu, m);
         let (g1, g2) = self.link.derivs_oim(mu, eta, m);
         if !v.is_finite() || v == 0.0 || !g1.is_finite() || g1 == 0.0 {
@@ -1761,14 +1765,17 @@ impl OptEvaluator<SessionError> for MlEvaluator<'_, '_> {
 }
 
 /// Clamp an IRLS predicted mean `mu_raw = g^{-1}(eta)` to the family's open domain matching
-/// Stata 19.5 (`1e-8` boundary for positive/binomial families; non-finite `mu_raw` stays `None`
-/// and is skipped in that iteration's deviance, Pearson and WLS sums).
+/// Stata 19.5 (`1e-8` boundary for positive/binomial families). A binomial mean that does not exist
+/// goes to the upper limit. In other families it stays `None` and is skipped in that iteration's
+/// deviance, Pearson and WLS sums.
 #[inline]
 fn clamp_irls_mu(family: &Family, mu_raw: f64, m: f64) -> Option<f64> {
-    if !mu_raw.is_finite() {
-        return None;
-    }
     const EPS: f64 = 1e-8;
+    let mu_raw = match family {
+        _ if mu_raw.is_finite() => mu_raw,
+        Family::Binomial(_) => m,
+        _ => return None,
+    };
     match family {
         Family::Gaussian => Some(mu_raw),
         Family::Binomial(_) => {
@@ -1784,16 +1791,11 @@ fn clamp_irls_mu(family: &Family, mu_raw: f64, m: f64) -> Option<f64> {
 /// Mean of a row with `m` trials at the linear predictor `eta`, and the predictor that belongs to it.
 ///
 /// Black-box Stata 19.5: `ml` holds the mean inside the limits of [`clamp_irls_mu`], whatever the link,
-/// and takes the likelihood and its derivatives there. A binomial mean that does not exist goes to
-/// the upper limit; other rows have no likelihood without a mean.
+/// and takes the likelihood and its derivatives there. Rows without a mean have no likelihood.
 #[inline]
 fn limited_mean(family: &Family, link: Link, eta: f64, m: f64) -> (f64, f64) {
     let mu = link.mu(eta, m);
-    let limited = match family {
-        Family::Binomial(_) if !mu.is_finite() => clamp_irls_mu(family, m, m),
-        _ => clamp_irls_mu(family, mu, m),
-    };
-    match limited {
+    match clamp_irls_mu(family, mu, m) {
         Some(limited) if limited != mu => (limited, link.eta(limited, m)),
         _ => (mu, eta),
     }
@@ -1876,11 +1878,8 @@ fn fit_irls(
         for (i, (&mp_opt, e_i)) in mu_prev.iter().zip(etas).enumerate() {
             eta_cur.push(if e_i.is_finite() { Some(e_i) } else { None });
             let m_c = if e_i.is_finite() {
-                clamp_irls_mu(
-                    &problem.family,
-                    problem.link.mu(e_i, problem.m[i]),
-                    problem.m[i],
-                )
+                let mu = problem.link.mu(e_i, problem.m[i]);
+                clamp_irls_mu(&problem.family, mu, problem.m[i])
             } else {
                 None
             };
@@ -3642,12 +3641,14 @@ fn exec_glm_inner(session: &mut StataSession, rest: &str, cmd: &str) -> Result<(
         && !family.has_dispersion()
         && !matches!(opts.scale, Scale::Default);
     // Under `glm, irls`, robust/OPG finite-sample adjustments (`n/(n-1)` / `(n-1)/n`) count only
-    // observations with non-missing final `mu`.
+    // observations with a score: with a final `mu`, and with a slope there if the link is for shares.
     let n_eff_vce = if let Some(ref fit) = irls_fit {
         let valid_rows: Vec<usize> = rows
             .iter()
             .copied()
-            .filter(|&i| fit.mu_final[i].is_some())
+            .filter(|&i| {
+                fit.mu_final[i].is_some_and(|mu| !link.is_share() || link.has_slope(mu, m_vals[i]))
+            })
             .collect();
         effective_n(&md.w, &valid_rows, weight_kind)
     } else {
@@ -4565,7 +4566,8 @@ impl Leverage {
             Some("aweight") => count / total,
             _ => 1.0,
         };
-        if rows.iter().all(|(_, _, w, _)| *w == 0.0) {
+        let no_weight = text("wtype") == Some("aweight") && total == 0.0;
+        if no_weight || rows.iter().all(|(_, _, w, _)| *w == 0.0) {
             return Err(SessionError::runtime(2000, "no observations"));
         }
         let information: f64 = rows.iter().map(|(_, _, w, own)| scale * w * own).sum();
@@ -4792,20 +4794,56 @@ pub(crate) fn predict_glm_count(
             _ => None,
         }
     };
-    if matches!(
-        stat,
-        CountStat::Hat | CountStat::Likelihood | CountStat::Score | CountStat::Working
-    ) {
-        let offset = offset_expr.as_ref().filter(|_| !nooffset);
+    let outside_the_family = || {
+        let text = format!("{} has values outside the family's domain", est.depvar);
+        SessionError::runtime(499, text)
+    };
+    if is_glm {
+        let no_outcome = matches!(stat, CountStat::Xb | CountStat::Stdp | CountStat::Mu);
+        let with_hat = matches!(stat, CountStat::Hat | CountStat::Likelihood);
         let trials = match &denom {
-            Denom::Var(name) => Some(name),
-            Denom::Const(_) => None,
+            Denom::Var(name) if stat != CountStat::Stdp => Some(name),
+            _ => None,
         };
-        let needed = [Some(&est.depvar), offset.map(|(name, _)| name), trials];
-        for name in needed.into_iter().flatten() {
-            if session.dataset().variable(name).is_none() {
-                let text = format!("variable {name} not found");
-                return Err(SessionError::runtime(111, text));
+        let offset = offset_expr.as_ref().filter(|_| !nooffset || with_hat);
+        let checked = ml_score && !matches!(family, Family::Gaussian | Family::Gamma);
+        let needed = [
+            (Some(&est.depvar).filter(|_| !no_outcome), checked),
+            (trials, checked),
+            (offset.map(|(name, _)| name), false),
+        ];
+        for (name, in_family) in needed {
+            let Some(name) = name.filter(|name| session.dataset().variable(name).is_none()) else {
+                continue;
+            };
+            // Black-box: the first check of the likelihood stops with its own code.
+            return Err(match in_family {
+                true => outside_the_family(),
+                false => SessionError::runtime(111, format!("variable {name} not found")),
+            });
+        }
+    }
+    if ml_score {
+        // Black-box: `ml` evaluates the likelihood again. It first looks at the outcome and the trials
+        // of all rows that were asked for, whatever else is missing there.
+        for row in (0..n_obs).filter(|&row| mask[row]) {
+            let y = num_at(session, &est.depvar, row);
+            let outside = match &family {
+                Family::Binomial(trials) => {
+                    let m = match trials {
+                        Denom::Const(m) => Some(*m),
+                        Denom::Var(name) => num_at(session, name, row),
+                    };
+                    m.is_some_and(|m| m <= 0.0 || y.is_some_and(|y| y > m))
+                        || y.is_some_and(|y| y < 0.0)
+                }
+                Family::Poisson | Family::IGaussian | Family::Nbinomial { .. } => {
+                    y.is_some_and(|y| y < 0.0)
+                }
+                Family::Gaussian | Family::Gamma => false,
+            };
+            if outside {
+                return Err(outside_the_family());
             }
         }
     }
@@ -4838,6 +4876,27 @@ pub(crate) fn predict_glm_count(
             values[row] = leverage.as_ref().and_then(|leverage| leverage.of(row));
             continue;
         }
+        if ml_score {
+            // Black-box: rows without an outcome or a weight, or with a weight of 0, are left out. Other
+            // weights are checked before anything else can be missing.
+            if num_at(session, &est.depvar, row).is_none() {
+                continue;
+            }
+            if let Some(weight) = &weight {
+                let w = match eval_expr(weight, session, Some(row))?.as_num()? {
+                    StataNum::Finite(w) if w != 0.0 => w,
+                    _ => continue,
+                };
+                let kind = est.macros.get("wtype").map(String::as_str);
+                if w < 0.0 && kind != Some("iweight") {
+                    return Err(SessionError::runtime(402, "negative weights encountered"));
+                }
+                if w.fract() != 0.0 && kind == Some("fweight") {
+                    let text = "may not use noninteger frequency weights";
+                    return Err(SessionError::runtime(401, text));
+                }
+            }
+        }
         let xb0: f64 = xrow.iter().zip(&est.b).map(|(a, c)| a * c).sum();
         let off = match &offset_expr {
             Some((var, is_log)) if !nooffset => match num_at(session, var, row) {
@@ -4860,6 +4919,7 @@ pub(crate) fn predict_glm_count(
             Denom::Const(c) => *c,
             Denom::Var(v) => match num_at(session, v, row) {
                 Some(x) => x,
+                None if is_glm && stat == CountStat::Stdp => 1.0,
                 None => {
                     no_scores = true;
                     continue;
@@ -4886,31 +4946,6 @@ pub(crate) fn predict_glm_count(
                     let mu = link.mu(eta, m);
                     (y - mu) / (family.variance(mu, m).0 * link.slope_at(mu, m))
                 } else {
-                    // Black-box: `ml` evaluates the likelihood again. It leaves out rows with no
-                    // weight, or one of 0, checks the others, and holds the mean inside its limits.
-                    if let Some(weight) = &weight {
-                        let w = match eval_expr(weight, session, Some(row))?.as_num()? {
-                            StataNum::Finite(w) if w != 0.0 => w,
-                            _ => continue,
-                        };
-                        let kind = est.macros.get("wtype").map(String::as_str);
-                        if w < 0.0 && kind != Some("iweight") {
-                            return Err(SessionError::runtime(402, "negative weights encountered"));
-                        }
-                        if w.fract() != 0.0 && kind == Some("fweight") {
-                            let text = "may not use noninteger frequency weights";
-                            return Err(SessionError::runtime(401, text));
-                        }
-                    }
-                    let outside = match family {
-                        Family::Binomial(_) => y < 0.0 || y > m || m <= 0.0,
-                        Family::Poisson | Family::IGaussian | Family::Nbinomial { .. } => y < 0.0,
-                        Family::Gaussian | Family::Gamma => false,
-                    };
-                    if outside {
-                        let text = format!("{} has values outside the family's domain", est.depvar);
-                        return Err(SessionError::runtime(499, text));
-                    }
                     scored_rows += 1;
                     no_scores |= matches!(family, Family::IGaussian) && y == 0.0;
                     let (mu, eta) = limited_mean(&family, link, eta, m);

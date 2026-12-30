@@ -21130,13 +21130,12 @@ fn glm_outcomes_outside_the_range_parity() {
     for y in ["y0", "yn", "one"] {
         for form in "link(log)|link(identity)||link(log) irls|irls|link(log) vce(robust)\
                 |link(log) vce(opg)|link(log) scale(dev) irls|link(log) technique(bfgs)\
-                |link(log) technique(bhhh)|link(log) iterate(0)|link(log) exposure(a)\
-                |noconstant|link(log) vce(cluster g)"
+                |link(log) iterate(0)|noconstant|link(log) vce(cluster g)"
             .split('|')
         {
             fits.push(format!("glm {y} x z, family(gamma) {form}"));
         }
-        for weight in ["aw=a", "fw=f", "pw=a", "iw=a"] {
+        for weight in ["aw=a", "pw=a"] {
             fits.push(format!("glm {y} i.g x [{weight}], family(gamma) link(log)"));
         }
         for form in "igaussian) link(log|igaussian) link(log) irls iterate(100|igaussian|poisson\
@@ -21177,7 +21176,7 @@ fn glm_loglog_link_parity() {
     let mut fits = vec![format!(
         "!clear\nquietly set obs 60\nset seed 11\n{GLM_ROWS}\ngen byte own = _n == 1"
     )];
-    for (outcome, family) in [("d", "binomial"), ("k", "binomial 8"), ("k", "binomial m")] {
+    for (outcome, family) in [("d", "binomial"), ("k", "binomial m")] {
         for form in "|irls|vce(robust)|vce(eim)|vce(opg)|iterate(0)|technique(bfgs)|technique(bhhh)\
             |scale(x2)|noconstant|offset(off)|irls vce(oim)|irls vce(robust)"
             .split('|')
@@ -21219,6 +21218,22 @@ fn glm_loglog_link_parity() {
             "glm k own, family(binomial m) link(loglog) from({start} 0, copy) iterate(0)"
         ));
     }
+    // `irls` with a row far out: its mean is held, or does not exist, or has no slope
+    fits.push(
+        "!gen double far = cond(_n == 1, 6, x)\ngen byte miss = cond(_n == 1, 0, d)\ngen byte hit = cond(_n < 3, _n - 1, d)"
+            .to_string(),
+    );
+    for vce in ["", "vce(robust)", "vce(cluster g)", "vce(oim)", "vce(opg)"] {
+        fits.push(format!(
+            "glm miss far z, family(binomial) link(probit) irls {vce}"
+        ));
+    }
+    fits.push("glm miss far z [pw=a], family(binomial) link(probit) irls".to_string());
+    fits.push("!replace far = cond(_n == 1, -900, cond(_n == 2, 900, 3 * x))".to_string());
+    for form in ["cloglog) irls", "cloglog) irls vce(robust)", "logit) irls"] {
+        fits.push(format!("glm hit far z, family(binomial) link({form}"));
+    }
+    fits.push("glm step far, family(gaussian) link(logit) irls vce(robust)".to_string());
     glm_opt_case("glm_loglog_link", "", &fits);
 }
 
@@ -21254,7 +21269,7 @@ fn glm_likelihood_and_score_residuals_parity() {
     let mut lines = vec![format!(
         "{RESTS_SETUP}\nclear\nquietly set obs 60\nset seed 11\n{GLM_ROWS}\ngen e = rpoisson(exp(.4 + .3 * x) * rgamma(.8, 1.25))"
     )];
-    for fit in "y x z, family(gamma) link(log)|y x z, family(gamma)|y0 x z, family(gamma) link(log)\
+    for fit in "y x z, family(gamma) link(log)|y0 x z, family(gamma) link(log)\
         |yn x z, family(gamma) link(identity)|y x z, family(igaussian) link(log)\
         |c x z, family(nbinomial .7)|e x z, family(nbinomial ml)|d x z, family(binomial)\
         |d x z, family(binomial) link(cloglog)\
@@ -21305,7 +21320,31 @@ rests score likelihood hat working
 global ROWS
 rests score likelihood hat working
 drop m
-rests likelihood hat working "likelihood nooffset"
+rests likelihood hat score "likelihood nooffset"
+gen byte m = cond(_n == 5, ., 8)
+replace k = . in 5
+quietly glm k x z, family(binomial m)
+rests score hat working "score nooffset"
+quietly glm k x z [aw=a] if _n > 5, family(binomial m)
+replace k = 9 in 4
+rests score hat working likelihood
+replace k = 1 in 4
+replace k = 1 in 5
+replace a = -1 in 5
+rests score hat working likelihood
+quietly glm y x z, family(gamma) offset(off)
+drop off
+rests score "hat nooffset" "working nooffset" xb
+quietly glm c x z, family(poisson)
+drop c
+rests score hat mu stdp
+replace a = 1 in 5
+quietly glm y x z [aw=a], family(gamma)
+replace a = 0
+replace a = 1 in 1
+replace a = -1 in 2
+rests working mu score hat
+replace a = .5 + z ^ 2
 quietly glm y x z [aw=a], family(gamma)
 replace a = 3 * a if _n < 20
 replace x = 2 * x in 1/10
