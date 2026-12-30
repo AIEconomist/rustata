@@ -221,10 +221,26 @@ fn series_with_missing_panels_parity() {
         "quietly replace g = 1 + (_n > 60)|quietly replace t = . if g == 2",
         "quietly replace g = max(1, _n - 60)|quietly replace t = 1e18 in 96",
         "quietly replace g = 1 + (_n > 50)|quietly replace t = _n - 4 * (g == 2)",
+    ];
+    check_series("series_with_missing_panels", &panels);
+}
+
+/// Times that are no whole number of periods apart are never lags of each other, also on a clock.
+#[test]
+fn series_with_uneven_times_parity() {
+    let panels = [
         "quietly replace g = cond(_n <= 48, 1, .)|quietly replace t = 2 * _n - 95 * (_n > 48)|quietly xtset g t, delta(2)",
         "quietly replace t = 5 * _n|quietly xtset g t, delta(5)|quietly replace t = 52 in 10",
         "quietly replace g = 1|quietly replace t = 3 * _n + (_n > 50)|quietly xtset g t, delta(3)",
+        "quietly replace g = 1|quietly replace t = 3600000 * _n + (_n > 50)|quietly xtset g t, delta(3600000)",
+        "quietly replace g = cond(_n <= 50, 1, .)|quietly replace t = 3600000 * (_n + 9) - 1000 * (_n > 50)|quietly xtset g t, delta(3600000)",
+        "quietly replace g = 1 + (_n > 50)|quietly replace t = _n - 2 * (g == 2)",
     ];
+    check_series("series_with_uneven_times", &panels);
+}
+
+/// Every command for one series on each declaration in `panels`.
+fn check_series(name: &str, panels: &[&str]) {
     let calls = [
         "dfuller y|display r(N) %10.5f r(Zt)",
         "dfuller y, trend lags(1)|display r(N) %10.5f r(Zt)",
@@ -270,5 +286,5 @@ fn series_with_missing_panels_parity() {
             }
         }
     }
-    check("series_with_missing_panels", &body);
+    check(name, &body);
 }

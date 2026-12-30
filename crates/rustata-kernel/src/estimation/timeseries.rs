@@ -39,18 +39,15 @@ use crate::session::{
 type VarSeriesMap = BTreeMap<SeriesKey, (usize, Vec<f64>, Vec<f64>)>;
 
 /// The panel and the time of a row in one number, for lags: `l` periods before `key` is
-/// `key - periods(l)`. Times that are no whole number of periods apart never meet.
+/// `key - declared.periods(l)`. Times that are no whole number of periods apart never meet.
 pub(crate) type SeriesKey = i128;
 
-/// One period in a [`SeriesKey`].
-pub(crate) const PERIOD: SeriesKey = 1 << 20;
+/// One unit of the time variable in a [`SeriesKey`]: a clock counts milliseconds, so a period can
+/// be billions of them, and a time that is not whole stays apart from its neighbours.
+const UNIT: f64 = 1024.0;
 
 /// The distance of two panels in a [`SeriesKey`], farther than any time or lag reaches.
 const PANEL_STRIDE: SeriesKey = 1 << 90;
-
-pub(crate) fn periods(lag: usize) -> SeriesKey {
-    lag as SeriesKey * PERIOD
-}
 
 /// The rows of the data in the order of panel and time, for the commands that want one series.
 ///
@@ -60,7 +57,8 @@ pub(crate) fn periods(lag: usize) -> SeriesKey {
 /// on as long as the time goes up.
 pub(crate) struct DeclaredSeries {
     pub(crate) time: String,
-    pub(crate) delta: f64,
+    /// One period in a [`SeriesKey`].
+    pub(crate) period: SeriesKey,
     /// The first time of the data.
     pub(crate) origin: f64,
     /// Per row its key, `None` without a time.
@@ -82,7 +80,7 @@ impl DeclaredSeries {
         if time.is_empty() {
             return Err(time_not_set());
         }
-        let delta = ts_delta(data);
+        let period = ((ts_delta(data) * UNIT).round() as SeriesKey).max(1);
         let times = data
             .variable(&time)
             .ok_or_else(|| SessionError::runtime(111, format!("variable {time} not found")))?;
@@ -98,13 +96,8 @@ impl DeclaredSeries {
             _ => None,
         };
         let origin = (0..n).filter_map(at).reduce(f64::min).unwrap_or(0.0);
-        // The remainder is exact, so that all times of one phase have the same.
-        let step = |value: f64| {
-            let since = value.round() - origin.round();
-            let part = since.rem_euclid(delta);
-            let whole = ((since - part) / delta).round() as i64;
-            SeriesKey::from(whole) * PERIOD + (part / delta * PERIOD as f64).round() as SeriesKey
-        };
+        // Even a senseless time stays in its panel.
+        let step = |value: f64| (((value - origin) * UNIT).round() as SeriesKey).min(1 << 80);
         let mut rows: Vec<_> = (0..n).map(|row| (row, at(row).map(step))).collect();
         let by_panel = |a: usize, b: usize| panel.map_or(Ordering::Equal, |p| p.cmp_rows(a, b));
         // Rows without a time are the last of their panel.
@@ -122,7 +115,7 @@ impl DeclaredSeries {
             if follows {
                 let by = step.zip(before.and_then(|b| b.1)).map(|(at, b)| at - b);
                 repeats |= by == Some(0);
-                near |= by.is_some_and(|by| by < PERIOD);
+                near |= by.is_some_and(|by| by < period);
             } else {
                 let value = panel.and_then(|p| p.get_num(row));
                 counts.push(matches!(value, Some(StataNum::Finite(_))));
@@ -133,7 +126,7 @@ impl DeclaredSeries {
         }
         Ok(Self {
             time,
-            delta,
+            period,
             origin,
             keys,
             panels,
@@ -220,21 +213,23 @@ impl DeclaredSeries {
         rows.filter(move |(row, _)| used[self.panels[*row]])
     }
 
-    /// The time of `key` since the first one of the data, in a unit of 1 / `PERIOD` periods.
+    /// The time of `key` since the first one of the data.
     fn since(key: SeriesKey) -> SeriesKey {
         key % PANEL_STRIDE
     }
 
     /// The periods from the first time of the data to the one of `key`.
-    pub(crate) fn step(key: SeriesKey) -> f64 {
-        Self::since(key) as f64 / PERIOD as f64
+    pub(crate) fn step(&self, key: SeriesKey) -> f64 {
+        Self::since(key) as f64 / self.period as f64
+    }
+
+    pub(crate) fn periods(&self, lag: usize) -> SeriesKey {
+        lag as SeriesKey * self.period
     }
 
     /// The first and the last time of `keys`.
     fn range(&self, keys: &[SeriesKey]) -> (f64, f64) {
-        let time = |key: Option<SeriesKey>| {
-            self.origin + key.map_or(0.0, |since| (Self::step(since) * self.delta).round())
-        };
+        let time = |since: Option<SeriesKey>| self.origin + since.unwrap_or(0) as f64 / UNIT;
         let times = || keys.iter().map(|&key| Self::since(key));
         (time(times().min()), time(times().max()))
     }
@@ -403,7 +398,7 @@ pub fn exec_corrgram(session: &mut StataSession, rest: &str) -> Result<(), Sessi
             let mut cov = 0.0;
             let mut pairs_cnt = 0usize;
             for (&t, &yt) in series {
-                if let Some(&yl) = series.get(&(t - periods(k))) {
+                if let Some(&yl) = series.get(&(t - declared.periods(k))) {
                     cov += (yt - ybar) * (yl - ybar);
                     pairs_cnt += 1;
                 }
@@ -444,7 +439,7 @@ pub fn exec_corrgram(session: &mut StataSession, rest: &str) -> Result<(), Sessi
                 let mut lags_ok = true;
                 let mut row = Vec::with_capacity(p_cols);
                 for lag in 1..=k {
-                    if let Some(&yl) = series.get(&(t - periods(lag))) {
+                    if let Some(&yl) = series.get(&(t - declared.periods(lag))) {
                         row.push(yl);
                     } else {
                         lags_ok = false;
@@ -603,7 +598,7 @@ fn fit_var_model(
     for &t in sample_map.keys() {
         let ok = required_lags
             .iter()
-            .all(|&l| endog_all.contains_key(&(t - periods(l))));
+            .all(|&l| endog_all.contains_key(&(t - declared.periods(l))));
         if ok {
             valid_times.push(t);
         }
@@ -615,13 +610,20 @@ fn fit_var_model(
     }
     // Black-box Stata 19.5: `e(N_gaps)` counts the number of contiguous gap intervals in the
     // estimation sample, not the total number of missing time slots.
-    // The panels of a sample do not overlap: the times count, whichever panel they are of.
+    // Rows of several panels are one sample as long as the times that are left are a period or more
+    // apart: the times count, whichever panel they are of.
     let mut since: Vec<SeriesKey> = valid_times
         .iter()
         .map(|&t| DeclaredSeries::since(t))
         .collect();
     since.sort_unstable();
-    let n_gaps = since.windows(2).filter(|w| w[1] - w[0] > PERIOD).count();
+    if since.windows(2).any(|w| w[1] - w[0] < declared.period) {
+        return Err(repeated_times());
+    }
+    let n_gaps = since
+        .windows(2)
+        .filter(|w| w[1] - w[0] > declared.period)
+        .count();
     let (tmin, tmax) = declared.range(&valid_times);
 
     // Build shared design matrix X (`t_eff x p_per_eq`): for each endog j, L(lags[0]).y_j ...
@@ -637,7 +639,7 @@ fn fit_var_model(
         }
         for eq in 0..k {
             for &lag in lags {
-                let lagged = &endog_all[&(t - periods(lag))];
+                let lagged = &endog_all[&(t - declared.periods(lag))];
                 x_mat.push(lagged[eq]);
             }
         }
@@ -794,28 +796,21 @@ fn collect_var_series_split(
     endog: &[String],
     exog: &[String],
     mask: &[bool],
-    dup_rc: i32,
+    untimed: bool,
 ) -> Result<VarSeriesSplit, SessionError> {
     let ds = session.dataset();
     let declared = DeclaredSeries::read(ds)?;
     if declared.text {
         return Err(SessionError::type_mismatch("the panel variable is a text"));
     }
-    // Black-box Stata 19.5: rows of several panels are one sample as long as its times are a period
-    // or more apart. In a panel, the times of all rows of the data have to be.
+    // Black-box Stata 19.5: in a panel, the times of all rows of the data have to be a period or
+    // more apart.
     if declared.near {
         return Err(repeated_times());
     }
-    let times = declared.sample(mask).map(|(_, t)| DeclaredSeries::since(t));
-    let mut times: Vec<SeriesKey> = times.collect();
-    times.sort_unstable();
-    if times.windows(2).any(|w| w[1] - w[0] < PERIOD) {
-        let text = "repeated time values in sample";
-        return Err(SessionError::runtime(dup_rc, text));
-    }
     // `vecrank` leaves rows without a time out, `var` and `varsoc` do not. A neighbour is only one
     // if it has the numbers that are lagged.
-    if dup_rc == 451 {
+    if untimed {
         let whole = |mask: Vec<bool>, name: &String| rows_with_numbers(ds, &mask, name);
         let lagged = endog.iter().fold(vec![true; mask.len()], whole);
         let used = exog.iter().fold(lagged.clone(), whole);
@@ -938,7 +933,7 @@ fn exec_varsoc_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessi
     }
     let mask = eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
     let (declared, endog_all, sample_map) =
-        collect_var_series_split(session, &endog, &exog_vars, &mask, 451)?;
+        collect_var_series_split(session, &endog, &exog_vars, &mask, true)?;
     let k = endog.len();
     let df_lr = (k * k) as f64;
     let start_lag = usize::from(noconstant && exog_vars.is_empty());
@@ -1114,7 +1109,7 @@ fn exec_var_inner(session: &mut StataSession, rest: &str) -> Result<(), SessionE
     }
     let mask = eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
     let (declared, endog_all, sample_map) =
-        collect_var_series_split(session, &endog, &exog_vars, &mask, 451)?;
+        collect_var_series_split(session, &endog, &exog_vars, &mask, true)?;
     let max_lag = lags.iter().copied().max().unwrap_or(0);
     let k = endog.len();
     let fit = fit_var_model(
@@ -1749,13 +1744,13 @@ fn exec_vecrank_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
     }
     let mask = eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
     let (declared, endog_all, sample_map) =
-        collect_var_series_split(session, &endog, &sind_vars, &mask, 498)?;
+        collect_var_series_split(session, &endog, &sind_vars, &mask, false)?;
 
     let k = endog.len();
     let valid_times: Vec<SeriesKey> = sample_map
         .keys()
         .copied()
-        .filter(|&t| (1..=lags).all(|l| endog_all.contains_key(&(t - periods(l)))))
+        .filter(|&t| (1..=lags).all(|l| endog_all.contains_key(&(t - declared.periods(l)))))
         .collect();
     let t_eff = valid_times.len();
     if t_eff <= k * lags + sind_vars.len() + 2 {
@@ -1763,7 +1758,7 @@ fn exec_vecrank_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
     }
     let tmin_step = valid_times[0];
     let tmax_step = valid_times[t_eff - 1];
-    if tmax_step - tmin_step != periods(t_eff - 1) {
+    if tmax_step - tmin_step != declared.periods(t_eff - 1) {
         return Err(SessionError::runtime(
             498,
             "vecrank: sample may not contain gaps",
@@ -1789,7 +1784,7 @@ fn exec_vecrank_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
 
     for (idx, &t) in valid_times.iter().enumerate() {
         let (_, ref yt, ref sv) = sample_map[&t];
-        let yt1 = &endog_all[&(t - PERIOD)];
+        let yt1 = &endog_all[&(t - declared.period)];
         for j in 0..k {
             dy_cols[j].push(yt[j] - yt1[j]);
             y1_cols[j].push(yt1[j]);
@@ -1800,8 +1795,8 @@ fn exec_vecrank_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
             y1_cols[k].push((idx + 1) as f64);
         }
         for l in 1..=n_sr_lags {
-            let a = &endog_all[&(t - periods(l))];
-            let b = &endog_all[&(t - periods(l + 1))];
+            let a = &endog_all[&(t - declared.periods(l))];
+            let b = &endog_all[&(t - declared.periods(l + 1))];
             for j in 0..k {
                 z_mat.push(a[j] - b[j]);
             }

@@ -609,7 +609,10 @@ fn ivreg2_lags_with_missing_panels_parity() {
     }
     body += "use lags, clear\nquietly replace k = 900 + _n in 15/16\nquietly replace t = . in 15/16\n\
              capture ivreghdfe y (x = z z2), absorb(k) bw(2) robust\ndisplay _rc\n\
-             display e(N) %10.5f _se[x] %10.4f e(widstat)\n";
+             display e(N) %10.5f _se[x] %10.4f e(widstat)\n\
+             quietly keep if g == 1 | k > 900\nquietly tsset t\n\
+             capture ivreghdfe y (x = z z2), absorb(k) bw(auto) robust\ndisplay _rc\n\
+             display e(N) \" \" e(bw) %10.5f _se[x] %10.4f e(widstat)\n";
     check_lags("ivreg2_lags_with_missing_panels", &body);
 }
 

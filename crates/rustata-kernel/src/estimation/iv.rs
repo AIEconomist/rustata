@@ -49,7 +49,7 @@ use crate::estimation::result::{EstimationResult, PredictionLink};
 use crate::estimation::sample::{
     SampleRoleSpec, WeightKind, build_estimation_sample, extract_weight_clause,
 };
-use crate::estimation::timeseries::{DeclaredSeries, SeriesKey, periods};
+use crate::estimation::timeseries::{DeclaredSeries, SeriesKey};
 use crate::session::{
     MatrixCell, ReturnStore, SessionError, StataMatrix, StataMissing, StataScalar, StataSession,
     StoredEstimateSlot,
@@ -813,13 +813,12 @@ fn exec_iv_inner(
     }
 
     // The time and the panel of the lags.
-    let (mut time_idx, mut panel_idx) = (0, None);
+    let (mut time_idx, mut panel_idx, mut auto_untimed) = (0, None, false);
     if let (Some(declared), Some((tvar, pvar, _))) = (&declared, &ts_info) {
         let rows = sample.kept_rows();
         let untimed = rows.iter().any(|&row| declared.keys[row].is_none());
-        if untimed && pvar.is_none() && opt_bw == Some(Bandwidth::Auto) {
-            return Err(SessionError::not_implemented("bw(auto) with missing times"));
-        }
+        // There, only singletons may have no time.
+        auto_untimed = untimed && pvar.is_none() && opt_bw == Some(Bandwidth::Auto);
         let (times, panels) = kernel_factors(session.dataset(), declared, tvar, rows);
         // An absorbed or a cluster variable is a factor already, and has no missing values. The
         // panels are only the same if no row without a time has to be alone.
@@ -831,7 +830,7 @@ fn exec_iv_inner(
             })
         };
         time_idx = factor(Some(tvar), times);
-        if untimed || pvar.is_some() {
+        if untimed && !auto_untimed || pvar.is_some() {
             panel_idx = Some(factor(pvar.as_ref().filter(|_| !untimed), panels));
         }
     }
@@ -938,7 +937,12 @@ fn exec_iv_inner(
     // `Ctx.interrupt` polls the session's cancellation token between kernels/iterations.
     let cancel = session.cancel_token().clone();
     let ctx = make_ctx(&cancel, session.processors());
-    let mut fr_session = FrSession::prepare(prep, &ctx).map_err(map_fixreg_error)?;
+    let no_auto = || SessionError::not_implemented("bw(auto) with missing times");
+    let prepared = FrSession::prepare(prep, &ctx);
+    let mut fr_session = prepared.map_err(|error| match map_fixreg_error(error) {
+        repeats if auto_untimed && repeats.rc() == 451 => no_auto(),
+        other => other,
+    })?;
 
     // Map `fixreg-core` singleton drops back to original dataset rows.
     let dropped_kept: Vec<usize> = if split_single_fw_row {
@@ -954,6 +958,9 @@ fn exec_iv_inner(
     let solver_map = sample.project_solver_drops(&dropped_kept)?;
     let post_singleton_rows = solver_map.solver_to_original();
     if let Some(declared) = &declared {
+        if auto_untimed && (post_singleton_rows.iter()).any(|&row| declared.keys[row].is_none()) {
+            return Err(no_auto());
+        }
         check_neighbours(session.dataset(), declared, post_singleton_rows)?;
     }
 
@@ -13157,9 +13164,9 @@ fn check_neighbours(
     declared.check_missing_times(data, rows.iter().copied(), 0..data.n_obs())
 }
 
-/// The pairs `(i, j)` of rows of which `j` is `lag` periods before `i` in the same panel, by their
+/// The pairs `(i, j)` of rows of which `j` is `lag` before `i` in the same panel, by their
 /// keys of [`DeclaredSeries`].
-fn ranktest_lag_pairs(keys: &[Option<SeriesKey>], lag: usize) -> Vec<(usize, usize)> {
+fn ranktest_lag_pairs(keys: &[Option<SeriesKey>], lag: SeriesKey) -> Vec<(usize, usize)> {
     let rows = || {
         (0..)
             .zip(keys)
@@ -13167,7 +13174,7 @@ fn ranktest_lag_pairs(keys: &[Option<SeriesKey>], lag: usize) -> Vec<(usize, usi
     };
     let at: HashMap<SeriesKey, usize> = rows().map(|(row, key)| (key, row)).collect();
     rows()
-        .filter_map(|(row, key)| at.get(&(key - periods(lag))).map(|&before| (row, before)))
+        .filter_map(|(row, key)| at.get(&(key - lag)).map(|&before| (row, before)))
         .collect()
 }
 
@@ -13554,10 +13561,11 @@ fn exec_ranktest_inner(session: &mut StataSession, rest: &str) -> Result<(), Ses
         return Err(SessionError::runtime(2000, "no observations"));
     }
     // The keys and the times for the lags of `bw()`.
-    let (mut keys, mut times) = (Vec::new(), Vec::new());
+    let (mut keys, mut times, mut period) = (Vec::new(), Vec::new(), 0);
     if let (Some(declared), Some((tvar, ..))) = (&declared, &ts_info) {
         let rows = sample.kept_rows();
         keys = rows.iter().map(|&row| declared.keys[row]).collect();
+        period = declared.period;
         times = kernel_factors(session.dataset(), declared, tvar, rows).0;
         if keys.iter().all(Option::is_none) {
             return Err(SessionError::not_implemented("bw() without any time"));
@@ -13988,7 +13996,7 @@ fn exec_ranktest_inner(session: &mut StataSession, rest: &str) -> Result<(), Ses
             if kw == 0.0 {
                 continue;
             }
-            let pairs = ranktest_lag_pairs(&keys, lag0 + 1);
+            let pairs = ranktest_lag_pairs(&keys, period * (lag0 + 1) as SeriesKey);
             let mut ge = vec![0.0; k * k];
             let mut gz = vec![0.0; l * l];
             for &(i, j) in &pairs {
@@ -14070,7 +14078,7 @@ fn exec_ranktest_inner(session: &mut StataSession, rest: &str) -> Result<(), Ses
                 if kw == 0.0 {
                     continue;
                 }
-                let pairs = ranktest_lag_pairs(&keys, lag0 + 1);
+                let pairs = ranktest_lag_pairs(&keys, period * (lag0 + 1) as SeriesKey);
                 for &(i, j) in &pairs {
                     let wi = wv[i] * wv[j];
                     let gi = &g[i * mdim..(i + 1) * mdim];
@@ -14219,7 +14227,7 @@ fn exec_ranktest_inner(session: &mut StataSession, rest: &str) -> Result<(), Ses
                 if kw == 0.0 {
                     continue;
                 }
-                let pairs = ranktest_lag_pairs(&keys, lag0 + 1);
+                let pairs = ranktest_lag_pairs(&keys, period * (lag0 + 1) as SeriesKey);
                 for &(i, j) in &pairs {
                     let wi = wv[i] * wv[j];
                     let gi = &g_rob[i * mdim..(i + 1) * mdim];

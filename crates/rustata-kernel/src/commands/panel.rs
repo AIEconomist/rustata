@@ -7,9 +7,7 @@ use crate::dataset::ts_ops::{set_ts_delta, ts_delta};
 use crate::dataset::types::stata_f64_sort_key;
 use crate::dataset::{CHAR_TARGET_DTA, ColumnData, StataNum, StataVariable};
 use crate::estimation::ml_common::in_key_order;
-use crate::estimation::timeseries::{
-    DeclaredSeries, PERIOD, SeriesKey, periods, rows_with_numbers,
-};
+use crate::estimation::timeseries::{DeclaredSeries, SeriesKey, rows_with_numbers};
 use crate::runtime::expr::eval_scalar_expr;
 use crate::session::{SessionError, StataMissing, StataScalar, StataSession};
 
@@ -1418,9 +1416,13 @@ pub(crate) fn mackinnon_p(z: f64, trend: bool) -> f64 {
     Normal::new(0.0, 1.0).map_or(f64::NAN, |d| d.cdf(arg))
 }
 
-/// The numbers of `var_name` in the panels of the sample by their keys, and the keys of the sample,
-/// for `dfuller` and `pperron`.
-type SingleTsSeries = (std::collections::BTreeMap<SeriesKey, f64>, Vec<SeriesKey>);
+/// The series, the numbers of `var_name` in the panels of the sample by their keys, and the keys of
+/// the sample, for `dfuller` and `pperron`.
+type SingleTsSeries = (
+    DeclaredSeries,
+    std::collections::BTreeMap<SeriesKey, f64>,
+    Vec<SeriesKey>,
+);
 
 fn extract_single_ts_series(
     ds: &crate::dataset::StataDataset,
@@ -1448,7 +1450,7 @@ fn extract_single_ts_series(
         _ => None,
     };
     let series = declared.around(&mask).filter_map(number).collect();
-    Ok((series, active))
+    Ok((declared, series, active))
 }
 
 /// Execute `dfuller varname [if] [in] [, noconstant trend drift regress lags(#)]`.
@@ -1494,19 +1496,20 @@ pub fn exec_dfuller(session: &mut StataSession, rest: &str) -> Result<(), Sessio
         return Err(SessionError::runtime(103, "too many variables specified"));
     };
     let mask = crate::commands::eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
-    let (series, active_times) = extract_single_ts_series(session.dataset(), &mask, var_name)?;
+    let (declared, series, active_times) =
+        extract_single_ts_series(session.dataset(), &mask, var_name)?;
 
     // Build ADF regression: `D.y_t = rho * L.y_t + sum_{j=1..=lags} g_j * D.L^j.y_t [+ c] [+ b*t]`.
     let n_cols = 1 + lags + usize::from(!noconstant) + usize::from(trend);
     let mut y_vec: Vec<f64> = Vec::new();
     let mut x_rows: Vec<Vec<f64>> = Vec::new();
-    let steps = active_times.iter().map(|&t| DeclaredSeries::step(t));
+    let steps = active_times.iter().map(|&t| declared.step(t));
     let first = steps.reduce(f64::min).unwrap_or(0.0);
     for &t in &active_times {
         let Some(&y_t) = series.get(&t) else {
             continue;
         };
-        let Some(&y_l1) = series.get(&(t - PERIOD)) else {
+        let Some(&y_l1) = series.get(&(t - declared.period)) else {
             continue;
         };
         let dy = y_t - y_l1;
@@ -1514,8 +1517,8 @@ pub fn exec_dfuller(session: &mut StataSession, rest: &str) -> Result<(), Sessio
         row.push(y_l1);
         let mut ok = true;
         for j in 1..=lags {
-            let t_a = t - periods(j);
-            let t_b = t_a - PERIOD;
+            let t_a = t - declared.periods(j);
+            let t_b = t_a - declared.period;
             match (series.get(&t_a), series.get(&t_b)) {
                 (Some(&va), Some(&vb)) => row.push(va - vb),
                 _ => {
@@ -1528,7 +1531,7 @@ pub fn exec_dfuller(session: &mut StataSession, rest: &str) -> Result<(), Sessio
             continue;
         }
         if trend {
-            row.push(DeclaredSeries::step(t) - first + 1.0);
+            row.push(declared.step(t) - first + 1.0);
         }
         if !noconstant {
             row.push(1.0);
@@ -1677,7 +1680,8 @@ pub fn exec_pperron(session: &mut StataSession, rest: &str) -> Result<(), Sessio
         return Err(SessionError::syntax("pperron requires one variable"));
     };
     let mask = crate::commands::eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
-    let (series, active_times) = extract_single_ts_series(session.dataset(), &mask, var_name)?;
+    let (declared, series, active_times) =
+        extract_single_ts_series(session.dataset(), &mask, var_name)?;
     if active_times.len() < 3 {
         return Err(SessionError::runtime(2001, "insufficient observations"));
     }
@@ -1687,13 +1691,13 @@ pub fn exec_pperron(session: &mut StataSession, rest: &str) -> Result<(), Sessio
     let mut y_dep = Vec::new();
     let mut x_rows: Vec<Vec<f64>> = Vec::new();
     let mut reg_times: Vec<SeriesKey> = Vec::new();
-    let steps = active_times.iter().map(|&t| DeclaredSeries::step(t));
+    let steps = active_times.iter().map(|&t| declared.step(t));
     let first = steps.reduce(f64::min).unwrap_or(0.0);
     for &t in &active_times {
         let Some(&y_t) = series.get(&t) else {
             continue;
         };
-        let Some(&y_l1) = series.get(&(t - PERIOD)) else {
+        let Some(&y_l1) = series.get(&(t - declared.period)) else {
             continue;
         };
         let mut x = vec![y_l1];
@@ -1701,7 +1705,7 @@ pub fn exec_pperron(session: &mut StataSession, rest: &str) -> Result<(), Sessio
             x.push(1.0);
         }
         if trend {
-            x.push(DeclaredSeries::step(t) - first + 1.0);
+            x.push(declared.step(t) - first + 1.0);
         }
         y_dep.push(y_t);
         x_rows.push(x);
@@ -1750,7 +1754,7 @@ pub fn exec_pperron(session: &mut StataSession, rest: &str) -> Result<(), Sessio
     let gamma0 = rss / tf;
     let mut lam = gamma0;
     for j in 1..=q {
-        let lag_delta = periods(j);
+        let lag_delta = declared.periods(j);
         let gj: f64 = resid_by_time
             .iter()
             .filter_map(|(&t, &e_t)| {

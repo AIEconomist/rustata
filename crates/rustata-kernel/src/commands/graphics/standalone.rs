@@ -1083,12 +1083,12 @@ fn extract_ts_steps(
     session: &StataSession,
     mask: &[bool],
 ) -> Result<Vec<(i64, usize)>, SessionError> {
-    use crate::estimation::timeseries::{DeclaredSeries, PERIOD};
+    use crate::estimation::timeseries::DeclaredSeries;
 
     let declared = DeclaredSeries::read(session.dataset())?;
     declared.check_one_panel(mask)?;
     // Times that are no whole number of periods apart are series of their own.
-    let place = |(row, t)| (t % PERIOD, t, row);
+    let place = |(row, t)| (t % declared.period, t, row);
     let mut keys: Vec<_> = declared.sample(mask).map(place).collect();
     keys.sort_unstable();
     if keys.windows(2).any(|w| w[0].1 == w[1].1) {
@@ -1099,7 +1099,7 @@ fn extract_ts_steps(
     let (mut step, mut before) = (0, None);
     let short = keys.into_iter().map(|(phase, key, row)| {
         step += before.map_or(0, |(other, b)| {
-            let by = i64::try_from((key - b) / PERIOD).unwrap_or(gap);
+            let by = i64::try_from((key - b) / declared.period).unwrap_or(gap);
             if other == phase { by.min(gap) } else { gap }
         });
         before = Some((phase, key));
