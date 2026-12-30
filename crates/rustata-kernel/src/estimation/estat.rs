@@ -45,8 +45,8 @@ use crate::estimation::result::EstimationResult;
 use crate::estimation::sample::SampleIndexMap;
 use crate::estimation::survival::SweptRecords;
 use crate::estimation::timeseries::{
-    DeclaredSeries, PraisVce, UR_PERFECT, kept_panels, not_one_panel, numbers, panel_numbers,
-    prais_ols, prais_variance, read_call, time_not_set, tsset_names, ur_kept,
+    DeclaredSeries, PraisVce, SeriesKey, UR_PERFECT, kept_panels, not_one_panel, numbers,
+    panel_numbers, prais_ols, prais_variance, read_call, time_not_set, tsset_names, ur_kept,
 };
 use crate::parallel::{CHUNK_SIZE, for_each_task};
 use crate::runtime::ado_loader::split_option_tokens;
@@ -5458,7 +5458,7 @@ fn estat_bgodfrey(session: &mut StataSession, args: &str) -> Result<(), SessionE
     diag.check(true)?;
     // Reject multi-panel data (`xtset id t`) with `r(459)`, matching Stata `estat bgodfrey`.
     let obs_times = sample_keys(session.dataset(), &diag.sample_rows)?;
-    let time_to_resid: HashMap<i64, f64> =
+    let time_to_resid: HashMap<SeriesKey, f64> =
         (obs_times.iter().copied().zip(diag.resid.iter().copied())).collect();
 
     let mut chi2_vals = Vec::with_capacity(lags.len());
@@ -5474,7 +5474,7 @@ fn estat_bgodfrey(session: &mut StataSession, args: &str) -> Result<(), SessionE
             let mut lagged = Vec::with_capacity(p);
             let mut all_present = true;
             for l in 1..=p {
-                if let Some(&er) = time_to_resid.get(&(ti - l as i64)) {
+                if let Some(&er) = time_to_resid.get(&(ti - l as SeriesKey)) {
                     lagged.push(er);
                 } else {
                     all_present = false;
@@ -11651,12 +11651,12 @@ fn estat_gof_poisson(session: &mut StataSession, pearson_opt: bool) -> Result<()
 }
 
 /// The keys of [`DeclaredSeries`] of the rows of a sample that is one series.
-fn sample_keys(data: &StataDataset, rows: &[usize]) -> Result<Vec<i64>, SessionError> {
+fn sample_keys(data: &StataDataset, rows: &[usize]) -> Result<Vec<SeriesKey>, SessionError> {
     let declared = DeclaredSeries::read(data)?;
     let mut mask = vec![false; data.n_obs()];
     rows.iter().for_each(|&row| mask[row] = true);
     declared.check_one_panel(&mask)?;
-    let keys: Option<Vec<i64>> = rows.iter().map(|&row| declared.keys[row]).collect();
+    let keys: Option<Vec<SeriesKey>> = rows.iter().map(|&row| declared.keys[row]).collect();
     let refused = |what| SessionError::runtime(451, what);
     let keys = keys.ok_or_else(|| refused("missing time value in sample"))?;
     let mut distinct = std::collections::HashSet::new();
@@ -11681,7 +11681,7 @@ fn estat_dwatson(session: &mut StataSession, args: &str) -> Result<(), SessionEr
     let diag = extract_ols_diag(session, "estat dwatson")?;
     diag.check(false)?;
     let mut obs_times = sample_keys(session.dataset(), &diag.sample_rows)?;
-    let time_to_resid: HashMap<i64, f64> =
+    let time_to_resid: HashMap<SeriesKey, f64> =
         (obs_times.iter().copied().zip(diag.resid.iter().copied())).collect();
     obs_times.sort_unstable();
     let n_gaps = obs_times.windows(2).filter(|w| w[1] - w[0] > 1).count();

@@ -183,6 +183,27 @@ fn panel_models_that_need_no_time_parity() {
     check("panel_models_unread_time", &body);
 }
 
+/// Stata's lags among rows with the same missing time depend on how it breaks ties.
+#[test]
+fn var_with_several_missing_times_is_refused() {
+    let data = "set obs 40\ngenerate t = _n\ngenerate x = sin(_n^2)\n\
+        generate y = x + cos(3 * _n^2)\ntsset t\n";
+    for (missing, rc) in [
+        ("replace t = . in 7", 0),
+        ("replace t = . in 7/8", 199),
+        ("set obs 45", 0),
+    ] {
+        for command in ["var y x, lags(1)", "varsoc y x, maxlag(2)"] {
+            let mut session = rustata_kernel::session::StataSession::new(".");
+            let script = format!("{data}{missing}\ncapture {command}\nscalar code = _rc\n");
+            session.run_script(&script).expect("the script runs");
+            session
+                .eval(&format!("assert code == {rc}"))
+                .unwrap_or_else(|e| panic!("`{command}` after `{missing}`: {e}"));
+        }
+    }
+}
+
 /// Rows without a panel stay in a series, and each missing value is a panel of its own for lags.
 #[test]
 fn series_with_missing_panels_parity() {
@@ -196,6 +217,8 @@ fn series_with_missing_panels_parity() {
         "generate str1 g2 = cond(_n > 40, \"a\", \"b\")|drop g",
         "quietly generate g2 = .|drop g",
         "quietly replace g = cond(_n <= 40, 1, 2)|quietly replace y = . if g == 2",
+        "quietly replace g = 1 + (_n > 60)|quietly replace t = . if g == 2",
+        "quietly replace g = max(1, _n - 60)|quietly replace t = 1e18 in 96",
     ];
     let calls = [
         "dfuller y|display r(N) %10.5f r(Zt)",
@@ -211,20 +234,23 @@ fn series_with_missing_panels_parity() {
         "regress y x|estat bgodfrey, nomiss0|matrix c = r(chi2)|display %9.5f c[1,1]",
         "arima y, ar(1)|display e(N) %10.4f e(ll)",
         "dfuller y if t > 20|display r(N) %10.5f r(Zt)",
+        "dfuller y if r < 60|display r(N) %10.5f r(Zt)",
+        "corrgram y if r < 60, lags(3)|display %9.5f r(ac1) %9.5f r(pac2) %9.4f r(q3)",
     ];
     let mut body = String::new();
     for (nth, panel) in panels.iter().enumerate() {
         for call in calls {
             // These refuse missing and repeated times, with which Stata runs, and `arima` a panel
-            // that is only an abbreviation.
+            // that is only an abbreviation. `var` and `varsoc` refuse several rows without a time.
             let times = panel.contains("replace t = . in") || panel.contains("mod(_n");
             if times && (call.contains("estat") || call.contains("yw"))
                 || panel.contains("drop g") && call.contains("arima")
+                || panel.contains("t = . if") && ["var", "ari"].contains(&&call[..3])
             {
                 continue;
             }
             body += &format!(
-                "data\nquietly replace y = y + sin(_n^2)\nquietly replace x = x + cos(3 * _n^2)\nquietly replace t = _n\n{}\nlocal bad 0\n",
+                "data\ngenerate r = _n\nquietly replace y = y + sin(_n^2)\nquietly replace x = x + cos(3 * _n^2)\nquietly replace t = _n\n{}\nlocal bad 0\n",
                 panel.replace('|', "\n")
             );
             body += &format!("display \"{nth} {call:.12}\"\n");

@@ -1087,12 +1087,20 @@ fn extract_ts_steps(
 
     let declared = DeclaredSeries::read(session.dataset())?;
     declared.check_one_panel(mask)?;
-    let mut steps: Vec<(i64, usize)> = declared.sample(mask).map(|(row, t)| (t, row)).collect();
-    steps.sort_unstable();
-    if steps.windows(2).any(|w| w[0].0 == w[1].0) {
+    let mut keys: Vec<_> = declared.sample(mask).map(|(row, t)| (t, row)).collect();
+    keys.sort_unstable();
+    if keys.windows(2).any(|w| w[0].0 == w[1].0) {
         return Err(SessionError::runtime(451, "repeated time values in sample"));
     }
-    Ok(steps)
+    // A lag is shorter than the sample, so a longer gap, as between panels, needs no more.
+    let gap = keys.len() as i64 + 1;
+    let (mut step, mut before) = (0, None);
+    let short = keys.into_iter().map(|(key, row)| {
+        step += before.map_or(0, |b| i64::try_from(key - b).map_or(gap, |by| by.min(gap)));
+        before = Some(key);
+        (step, row)
+    });
+    Ok(short.collect())
 }
 
 /// Solve `X'X beta = X'y` for regression-based `pac`; returns `None` if singular or exact fit

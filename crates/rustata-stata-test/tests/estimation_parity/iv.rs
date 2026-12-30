@@ -565,6 +565,9 @@ fn ivreg2_lags_with_missing_panels_parity() {
         "generate g2 = g\ndrop g",
         "generate g2 = string(g)\ndrop g",
         "drop if g > 1\nreplace t = _n\ntsset t",
+        "replace t = . in 15",
+        "replace t = t + (g == 2)\nreplace t = . in 15",
+        "replace t = 21915 + 30 * t",
     ];
     let options = [
         "dkraay(3)",
@@ -585,11 +588,21 @@ fn ivreg2_lags_with_missing_panels_parity() {
                  if !_rc display e(N) %10.5f _se[x] %10.4f e(widstat) %9.4f e(j)\n"
             );
         }
-        body += "capture ivreghdfe y (x = z z2), absorb(k) dkraay(2)\ndisplay _rc\n\
-                 if !_rc display e(N) %10.5f _se[x] %10.4f e(widstat)\n";
-        for option in ["", "robust", "cluster(t)"] {
+        for option in ["k) dkraay(2)", "k) bw(2)", "g) bw(2) robust", "k#g) bw(2)"] {
             body += &format!(
-                "capture ranktest (x) (z z2), partial(w) bw(3) {option}\ndisplay _rc\n\
+                "capture ivreghdfe y (x = z z2), absorb({option}\ndisplay _rc\n\
+                 if !_rc display e(N) %10.5f _se[x] %10.4f e(widstat)\n"
+            );
+        }
+        for option in [
+            "bw(3)",
+            "bw(3) robust",
+            "bw(3) cluster(t)",
+            "bw(150) robust",
+            "bw(9) kernel(qs) robust",
+        ] {
+            body += &format!(
+                "capture ranktest (x) (z z2), partial(w) {option}\ndisplay _rc\n\
                  if !_rc display r(N) %10.4f r(chi2)\n"
             );
         }
@@ -620,4 +633,34 @@ fn ivreg2_automatic_bandwidth_parity() {
         }
     }
     check_lags("ivreg2_automatic_bandwidth", &body);
+}
+
+/// Which of the rows with the same missing time are neighbours depends on how Stata breaks ties.
+#[test]
+fn ivreg2_lags_among_missing_times_are_refused() {
+    let data = "set obs 40\ngenerate g = ceil(_n / 20)\nbysort g: generate t = _n\n\
+        generate x = rnormal()\ngenerate z = x + rnormal()\ngenerate y = x + rnormal()\n\
+        xtset g t\n";
+    let commands = [
+        "ivreg2 y (x = z), bw(2)",
+        "ivreghdfe y (x = z), absorb(g) bw(2) robust",
+        "ranktest (x) (z), bw(2)",
+        "ivreg2 y (x = z) if _n != 7, bw(2)",
+    ];
+    for command in commands {
+        for (missing, rc) in [
+            ("replace t = . in 7/8", 199),
+            (
+                "replace t = . in 7\nreplace t = .a in 8\nreplace t = . in 33",
+                0,
+            ),
+        ] {
+            let mut session = rustata_kernel::session::StataSession::new(".");
+            let script = format!("{data}{missing}\ncapture {command}\nscalar code = _rc\n");
+            session.run_script(&script).expect("the script runs");
+            session
+                .eval(&format!("assert code == {rc}"))
+                .unwrap_or_else(|e| panic!("`{command}` after `{missing}`: {e}"));
+        }
+    }
 }
