@@ -19,6 +19,7 @@ import {
   StopIcon,
   TableIcon,
   TrashIcon,
+  UploadIcon,
 } from "../chrome/icons";
 import { computeCompletions, type StataCompletionMatch } from "../editor/completions";
 import { copyText, shortcutLabel } from "../lib/browser";
@@ -28,6 +29,7 @@ import type { StreamEntry } from "../state/store";
 import { TESTIDS } from "../testids";
 import { BinaryPackageGuidanceCard } from "./BinaryPackageGuidanceCard";
 import { toCombinedLatex } from "./exporters";
+import { hostPath } from "./hostPath";
 import { comesWithStata, missingSysuseFile } from "./missingSysuse";
 import { OutputText } from "./OutputText";
 import { PlotCard } from "./PlotCard";
@@ -91,6 +93,8 @@ interface EntryViewProps {
   selectedForTable: boolean;
   showTableCheckbox: boolean;
   onToggleTableSelect: (entryKey: string) => void;
+  /** Set in the browser version, which has only the files the user picks. */
+  onPickFiles?: () => void;
 }
 
 const messages = {
@@ -236,6 +240,61 @@ function SysuseHint({ file }: { file: string }) {
   );
 }
 
+/**
+ * Under an error of the browser version about a path on a computer: that it has no such folder,
+ * and the two ways on. One is to import the files; the other is a version that has the folders.
+ */
+function HostPathHint({ path, onPickFiles }: { path: string; onPickFiles?: () => void }) {
+  const connected = useWorkbench((state) => state.connection.state === "connected");
+  const headingId = useId();
+  return (
+    <div className="@container mt-3 max-w-3xl min-w-0">
+      <article
+        aria-labelledby={headingId}
+        data-testid={TESTIDS.hostPathHint}
+        data-path={path}
+        className="min-w-0 rounded-card border border-line bg-raised p-3 text-ink @[360px]:p-4"
+      >
+        <h3 id={headingId} className="m-0 font-serif text-caption font-semibold text-ink">
+          The browser can’t open folders on your computer
+        </h3>
+        <p className="mt-2 mb-0 max-w-prose text-ui leading-relaxed text-ink-2 text-pretty">
+          <code className="rs-mono wrap-anywhere text-ink">{path}</code> is a path on a computer,
+          and this page only has the files you import. Import what the do-file needs, take out its{" "}
+          <code className="rs-mono text-ink">cd</code> line and use plain names, such as{" "}
+          <code className="rs-mono text-ink">use "mydata.dta"</code>.
+        </p>
+        <p className="mt-2 mb-0 max-w-prose text-ui leading-relaxed text-ink-2 text-pretty">
+          The desktop app and the command line can open any folder, so there the do-file runs as it
+          is.
+        </p>
+        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+          {onPickFiles && (
+            <button
+              type="button"
+              data-testid={TESTIDS.hostPathHintImport}
+              className={HINT_BUTTON}
+              disabled={!connected}
+              onClick={onPickFiles}
+            >
+              <UploadIcon size={13} className="shrink-0" />
+              <span>Import files…</span>
+            </button>
+          )}
+          <a
+            className="inline-flex min-h-6 items-center text-ui underline"
+            href="https://rustata.org/downloads"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Get the desktop app
+          </a>
+        </div>
+      </article>
+    </div>
+  );
+}
+
 const EntryView = memo(function EntryView({
   entry,
   activeSessionId,
@@ -247,10 +306,13 @@ const EntryView = memo(function EntryView({
   selectedForTable,
   showTableCheckbox,
   onToggleTableSelect,
+  onPickFiles,
 }: EntryViewProps) {
   const failed = entry.status === "error";
   const cancelled = entry.status === "cancelled";
   const missingDataset = useMemo(() => missingSysuseFile(entry), [entry]);
+  const isWasm = useWorkbench((state) => state.transportKind === "wasm");
+  const outsidePath = isWasm ? hostPath(entry) : null;
   const sameSession =
     activeSessionId === null || entry.sessionId === null || entry.sessionId === activeSessionId;
   return (
@@ -325,6 +387,7 @@ const EntryView = memo(function EntryView({
         <Support entry={entry} />
       )}
       {missingDataset && <SysuseHint file={missingDataset} />}
+      {outsidePath && <HostPathHint path={outsidePath} onPickFiles={onPickFiles} />}
       {cancelled && (
         <p
           role="status"
@@ -744,7 +807,7 @@ function EmptyStream() {
 }
 
 /** The results stream: every command with its output, regression cards and plots. */
-export function ResultsPane() {
+export function ResultsPane({ onPickFiles }: { onPickFiles?: () => void }) {
   const store = useStore();
   const entries = useWorkbench((state) => state.entries);
   const sessionId = useWorkbench((state) => state.sessionId);
@@ -957,6 +1020,7 @@ export function ResultsPane() {
                 selectedForTable={selectedSet.has(entry.key)}
                 showTableCheckbox={selectedCardKeys.length > 0}
                 onToggleTableSelect={onToggleTableSelect}
+                onPickFiles={onPickFiles}
               />
             ))}
           </ol>
