@@ -12,7 +12,8 @@ use std::collections::HashMap;
 
 use faer::traits::pulp::{Arch, Simd, WithSimd};
 use rustata_mata::jacobi::jacobi_symmetric;
-use statrs::distribution::{ChiSquared, ContinuousCDF, FisherSnedecor, Normal, StudentsT};
+use rustata_mata::stdlib::{Numeric, numeric_function};
+use statrs::distribution::{ChiSquared, ContinuousCDF, Normal, StudentsT};
 
 use crate::commands::inspect::first_columns;
 use crate::commands::result_tables::{TTestForm, t_test};
@@ -116,7 +117,10 @@ fn ftail(df1: f64, df2: f64, f: f64) -> f64 {
     if !(f.is_finite() && valid_df(df1) && valid_df(df2)) {
         return f64::NAN;
     }
-    FisherSnedecor::new(df1, df2).map_or(f64::NAN, |d| d.sf(f))
+    match numeric_function("Ftail", 3) {
+        Some(Numeric::Three(tail)) => tail(df1, df2, f),
+        _ => f64::NAN,
+    }
 }
 
 fn chi2tail(df: f64, x: f64) -> f64 {
@@ -10604,6 +10608,15 @@ pub fn exec_testparm(session: &mut StataSession, rest: &str) -> Result<(), Sessi
     if main.trim().is_empty() {
         return Err(SessionError::runtime(100, "varlist required"));
     }
+    // Black-box Stata 19.5: an unknown variable is reported before a wrong option.
+    let mut terms: Vec<TpTerm> = Vec::new();
+    let list = crate::commands::join_range_spacing(main);
+    for token in split_testparm_tokens(&crate::dataset::ts_ops::dot_number_lists(&list)) {
+        terms.extend(parse_testparm_token(
+            session.dataset(),
+            &dot_operator_group(token),
+        )?);
+    }
     for opt in crate::runtime::ado_loader::split_option_tokens(opts) {
         let arg = opt.arg.as_deref().map(str::trim);
         let is = |word: &str, least: usize| opt.name.len() >= least && word.starts_with(&*opt.name);
@@ -10622,12 +10635,10 @@ pub fn exec_testparm(session: &mut StataSession, rest: &str) -> Result<(), Sessi
             "equal" => equal = true,
             "nosvyadjust" => passthrough.push(name.to_string()),
             "equation" => equation = arg.to_string(),
-            // An empty `df()` is the default.
-            _ if arg.is_empty() => {}
             _ => {
-                let df = testparm_df(arg)
-                    .map_err(|rc| SessionError::runtime(rc, "option df() incorrectly specified"))?;
-                passthrough.push(format!("df({df:e})"));
+                if let Some(df) = crate::runtime::ado_loader::positive_number_option(arg)? {
+                    passthrough.push(format!("df({df:e})"));
+                }
             }
         }
     }
@@ -10683,14 +10694,6 @@ pub fn exec_testparm(session: &mut StataSession, rest: &str) -> Result<(), Sessi
             (n.as_str(), parts, skipped)
         })
         .collect();
-    let mut terms: Vec<TpTerm> = Vec::new();
-    let list = crate::commands::join_range_spacing(main);
-    for token in split_testparm_tokens(&crate::dataset::ts_ops::dot_number_lists(&list)) {
-        terms.extend(parse_testparm_token(
-            session.dataset(),
-            &dot_operator_group(token),
-        )?);
-    }
     let mut picked: Vec<String> = Vec::new();
     for term in merge_testparm_terms(terms)? {
         for (name, parts, skipped) in &coefs {
@@ -10746,40 +10749,6 @@ fn dot_operator_group(token: String) -> String {
         .then(|| format!("{operators}.{names})"))
     };
     dotted().unwrap_or(token)
-}
-
-/// The number in `df()` of `testparm`, else the return code. Black-box Stata 19.5: it is a number
-/// list of one number above 0. A list with a missing value or a number too large for Stata is
-/// r(127), a longer one r(123), a number of 0 or less r(125) and any other text r(121).
-fn testparm_df(arg: &str) -> Result<f64, i32> {
-    use crate::dataset::{MAX_STATA_DOUBLE, StataNum};
-    use crate::runtime::control_flow::{NUMLIST_MAX_ELEMENTS, NumlistItem, visit_numlist};
-    let unquoted = arg.strip_prefix('"').and_then(|a| a.strip_suffix('"'));
-    let arg = unquoted.unwrap_or(arg).trim();
-    let mut numbers = Vec::new();
-    let mut missing = false;
-    match crate::runtime::expr_ext::stata_number(arg.as_bytes()) {
-        // Too large for a double.
-        Some(StataNum::Missing(_)) if arg.starts_with('-') => return Err(125),
-        Some(StataNum::Missing(_)) => missing = true,
-        Some(StataNum::Finite(number)) => numbers.push(number),
-        None => {
-            visit_numlist(arg, NUMLIST_MAX_ELEMENTS, &mut |item| {
-                match item {
-                    NumlistItem::Num(number) => numbers.push(number),
-                    NumlistItem::Missing(_) => missing = true,
-                }
-                Ok(())
-            })
-            .map_err(|error| error.rc())?;
-        }
-    }
-    match numbers[..] {
-        _ if missing || numbers.iter().any(|n| *n > MAX_STATA_DOUBLE) => Err(127),
-        [number] if number > 0.0 => Ok(number),
-        [_] => Err(125),
-        _ => Err(123),
-    }
 }
 
 /// One component of a `testparm` term or of an `e(b)` column name.
@@ -11754,6 +11723,7 @@ pub fn exec_test(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
     let (mut with_cons, mut show_coef) = (false, false);
     let mut matvlc: Option<String> = None;
     let mut df_override: Option<f64> = None;
+    let mut has_df = false;
     for opt in crate::runtime::ado_loader::split_option_tokens(opts) {
         match opt.name.to_ascii_lowercase().as_str() {
             "a" | "ac" | "acc" | "accu" | "accum" | "accumu" | "accumul" | "accumula"
@@ -11773,16 +11743,11 @@ pub fn exec_test(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
                 matvlc = Some(name.to_string()).filter(|name| !name.is_empty());
             }
             // `df(#)`: F reference distribution with `#` denominator degrees of freedom.
-            "df" if opt.arg.is_some() => {
-                let arg = opt.arg.as_deref().unwrap_or_default().trim();
-                let value = arg
-                    .parse::<f64>()
-                    .ok()
-                    .filter(|d| d.is_finite() && *d > 0.0)
-                    .ok_or_else(|| {
-                        SessionError::runtime(198, "option df() incorrectly specified")
-                    })?;
-                df_override = Some(value);
+            // Only in small letters and only once.
+            "df" if opt.arg.is_some() && opt.name == "df" && !has_df => {
+                has_df = true;
+                let arg = opt.arg.as_deref().unwrap_or_default();
+                df_override = crate::runtime::ado_loader::positive_number_option(arg)?;
             }
             other => {
                 return Err(SessionError::option_not_allowed(other));
@@ -11799,7 +11764,7 @@ pub fn exec_test(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
     }
     if !accumulate
         && !is_quoted
-        && df_override.is_none()
+        && !has_df
         && matvlc.is_none()
         && !show_coef
         && crate::estimation::anova::try_exec_anova_test(session, main)?.is_some()

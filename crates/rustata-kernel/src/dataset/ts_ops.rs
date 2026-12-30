@@ -1302,15 +1302,15 @@ fn expand_ts_source(
     if word.contains(char::is_whitespace) || source.contains(['*', '?', '-']) {
         return Err(SessionError::syntax(format!("{word} invalid name")));
     }
-    if let [name] = &names[..] {
-        return Ok(Some((name.clone(), terms)));
-    }
     let name = source.trim_matches(['(', ')']);
     let at = resolve_ts_base_var_index(dataset, name)?;
     if !dataset.variables()[at].storage_type().is_numeric() {
         return Err(SessionError::runtime(109, "type mismatch"));
     }
-    Err(SessionError::runtime(103, "too many variables specified"))
+    match &names[..] {
+        [name] => Ok(Some((name.clone(), terms))),
+        _ => Err(SessionError::runtime(103, "too many variables specified")),
+    }
 }
 
 /// Rewrite TS-operated source variables in `collapse (stat) [target=]tsvar ...` (black-box Stata
@@ -1390,6 +1390,11 @@ pub(crate) fn rewrite_ts_collapse(
             any_rewritten = true;
             let mut pairs = Vec::with_capacity(expanded.len());
             for item in &expanded {
+                let name = item.rsplit('.').next().unwrap_or(item);
+                let variable = dataset.variable(name);
+                if variable.is_some_and(|v| !v.storage_type().is_numeric()) {
+                    return Err(SessionError::runtime(109, "type mismatch"));
+                }
                 if item.contains('.') {
                     let target = item.replace('.', "");
                     pairs.push(format!("{target}={item}"));

@@ -27937,3 +27937,215 @@ end
     let name = "rename_long_names_parity";
     run(&m19_case(name, setup, m21_cases("long", calls)));
 }
+
+/// `df()` of `testparm` and `test`: limits, extreme degrees of freedom, texts in quotes, and the
+/// first number that is wrong.
+#[test]
+fn test_df_option_limits_parity() {
+    let _guard = engine_lock();
+    let setup = r##"
+quietly {
+    clear
+    set obs 60
+    generate double x = mod(_n * 37, 101) / 20
+    generate double w = mod(_n * 53, 97) / 20
+    generate double y = x / 9 + mod(_n * 29, 31) / 8
+    regress y x w
+}
+program define dfs
+    quietly count if 0
+    capture `0'
+    c_local out "`=_rc' `: display %9.6f r(p)' `: display %9.0g r(df_r)' `: display %9.5f r(F)'"
+end
+program define after_anova
+    quietly count if 0
+    generate byte g = mod(_n, 3)
+    generate byte h = mod(_n, 2)
+    quietly anova y g h
+    capture test `0'
+    c_local out "`=_rc' `: display %9.5f r(F)'"
+    drop g h
+end
+"##;
+    let calls = r##"
+testparm x, df(5e-324) ; testparm x, df(1e-308) ; testparm x, df(1e-10) ; testparm x, df(1e-9) ; testparm x, df(0.01) ; testparm x w, df(1e10) ; testparm x w, df(1e16) ; testparm x w, df(1e18) ; testparm x, df(8.9e307) ; testparm x, df(9e307) ; testparm x, df(1e308) ; testparm x, df(1d1) ; testparm x, df(1.0X+003)
+test x, df(5e-324) ; test x, df(1e-308) ; test x, df(1e-10) ; test x w, df(1e18) ; test x, df(8.9e307) ; test x, df(9e307) ; test x = w, df(1D1) ; test x, df(5) df(6) ; test x, DF(5) ; test nope, df(x) ; test x, df(x) foo ; test x, df(1e-400)
+testparm x, df("") ; testparm x, df() ; testparm x, df( ) ; testparm x, df(`"5"') ; testparm x, df(`" 5 "') ; testparm x, df(" ") ; testparm x, df("5" "6") ; testparm x, df("1" "0") ; testparm x, df("5 "6") ; testparm x, df(5"") ; testparm x, df(""5) ; testparm x, df(5") ; testparm x, df("x")
+test x, df("") ; test x, df(`"5"') ; test x, df("5") ; test x, df(" ") ; test x, df("5" "6") ; test x, df("5 "6") ; test x, df(`"0"') ; test x, df(1/1) ; test x, df(1/3)
+testparm x, df(1 .) ; testparm x, df(1 -1) ; testparm x, df(5 0) ; testparm x, df(1 2 .) ; testparm x, df(1 2 x) ; testparm x, df(1/3 .) ; testparm x, df(1 0/2) ; testparm x, df(1 x) ; testparm x, df(-1e400) ; testparm x, df(1 .a 2) ; testparm nope, df(x) ; testparm , df(x) ; test x, df(1 .) ; test x, df(5 0) ; test x, df(1 x)
+"##;
+    let name = "test_df_option_limits_parity";
+    let after_anova = "g ; g, df() ; g, df(\"\") ; g, df(5) ; g h, df()";
+    let calls = m21_cases("dfs", calls).chain(m21_cases("after_anova", after_anova));
+    run(&m19_case(name, setup, calls));
+}
+
+/// `confirm` with every kind of word in front, and what counts as a file, format, frame or name.
+#[test]
+fn confirm_kinds_and_qualifiers_parity() {
+    let _guard = engine_lock();
+    let setup = r##"
+quietly {
+    clear
+    set obs 3
+    generate double x = _n
+    generate str3 s = "a"
+    generate byte xy = 1
+    frame create other
+    file open made using "made.txt", write replace
+    file write made "a" _n
+    file close made
+    capture mkdir folder
+}
+scalar plain = 1
+program define conf
+    capture confirm `0'
+    c_local out "`=_rc'"
+end
+"##;
+    let calls = r##"
+numeric file made.txt ; string file made.txt ; foo file none.txt ; numeric file a b ; numeric file ; new file made.txt ; new file none.txt ; new file nodir/a.txt ; new file ; file ; file "" ; file made.txt ; file none.txt ; file "made.txt" ; file a b ; file a,b ; f made.txt ; fi made.txt ; fil made.txt ; files made.txt ; FILE made.txt
+file folder ; file folder/ ; new file folder ; new file folder/ ; file made.txt/ ; new file made.txt/ ; file . ; file nodir/. ; file folder/.
+name a b ; name a ; name ; name a 1b c ; name "a" ; names a b ; new name a ; numeric name a ; name _all ; name if ; na a
+existence "" ; existence ; existence a b ; existence , ; e "" ; ex a ; exist "a b" ; existenc x ; new existence a ; exists a
+str format %9s ; string format %9s ; stri format %9s ; st format %9s ; str format %9.0g ; numeric format %9.2f ; numeric format %9s ; date format %td ; date format %9.0g ; new format %9s ; foo format ; format %9.0g ; format %-9s ; format "%9s" ; format 9.0g ; format %9.0g x ; format ; fo %9s ; for %tdCCYY ; format %tc ; format %q
+frame other ; frame default ; frame nope ; new frame other ; new frame fresh ; frame ; frame a b ; frame 1a ; frame "other" ; numeric frame other ; numeric frame a b ; fram other ; new frame 1a
+new scalar plain ; numeric scalar plain ; scalar plain ; foo matrix M ; numeric matrix M ; integer number 5 ; numeric number 5 ; new number ; foo number
+variable x ; variable x* ; variable x-xy ; variable nope* ; variable x nope ; variable 5 ; variable 1a ; variable %9s ; variable "x" ; variable made.txt ; variable 5.5 ; variable L.x ; variable x#s ; variable _all ; variable ; foo variable x ; foo variable nope ; foo variable ; numeric variable s ; string variable s ; str3 variable s ; double variable x ; float variable x ; new variable x ; new variable fresh ; v x ; vars x ; numeric variable x s
+date variable , ; date variable, exact ; date variable ; numeric variable , ; variable , ; variable . ; variable .a ; variable x .5 ; foo variable _all ; numeric variable _all ; foo variable .x ; new variable ,
+foo ; foo x ; 5 ; x
+"##;
+    let name = "confirm_kinds_and_qualifiers_parity";
+    run(&m19_case(name, setup, m21_cases("conf", calls)));
+}
+
+/// Strings and lags of 0 behind the operators of `collapse`.
+#[test]
+fn collapse_operators_of_strings_parity() {
+    let _guard = engine_lock();
+    let setup = r##"
+quietly generate str1 s = "a"
+program define codes
+    quietly count if 0
+    preserve
+    capture collapse `0'
+    local rc = _rc
+    unab names : _all
+    local first : word 1 of `names'
+    capture local value : display %9.5f `first'[1]
+    c_local out "`rc' `=_N' `names' `value'"
+    restore
+end
+"##;
+    let calls = r##"
+(first) q=L(0).s ; (first) q=L0.s ; (first) q=L.s ; (last) q=L(1).s ; (first) q=F.s ; (first) q=s ; (count) q=L0.s ; (first) L0.s ; q=L(0).x ; q=L0.x
+q=L(1).x ; q=L(1/2).x ; q=L(1 2).x ; q=L.D.x ; q=L2.x ; L(0/1).x ; q=L(1/2).D.x
+"##;
+    let name = "collapse_operators_of_strings_parity";
+    let setup = format!("{TS_LISTS_SETUP}{setup}");
+    run(&m19_case(name, &setup, m21_cases("codes", calls)));
+}
+
+/// `rename` patterns that Stata refuses, abbreviations of the new name, and patterns that take a
+/// part of a number.
+#[test]
+fn rename_refusals_and_number_parts_parity() {
+    let _guard = engine_lock();
+    let setup = r##"
+program define names
+    gettoken list 0 : 0, parse("&")
+    gettoken and 0 : 0, parse("&")
+    clear
+    quietly set obs 1
+    foreach v of local list {
+        quietly generate `v' = 1
+    }
+    capture rename `0'
+    local rc = _rc
+    unab names : _all
+    c_local out "`rc' `names'"
+end
+"##;
+    let calls = r##"
+alpha beta & al alpha ; alpha beta & alpha alpha ; alpha beta & (al) (alpha) ; alpha beta & al = ; alpha beta & al ALPHA ; alpha beta & al alpha, dryrun ; longname & longn longname ; alpha & _all b ; alpha beta & _all b ; alpha & _all alpha ; alpha & _all =b ; alpha & (_all) (b)
+alpha a1 & 1z q ; alpha a1 & (1z) (q) ; alpha a1 & (alpha 1z) (q r) ; alpha a1 & 1z, upper ; alpha a1 & 1* q* ; alpha a1 & nope q
+alpha a1 & a** b* ; alpha a1 & a** b** ; alpha a1 & ** b* ; alpha a1 & a*** b* ; alpha a1 & a* b** ; alpha a1 & a?? b?? ; alpha a1 & *? b*? ; alpha a1 & a*? b*? ; alpha a1 & a#* b#* ; a12 & a**# b*#
+w_2001 w_2002 & *_20# A*B# ; w_2001 w_2002 & w_20#* A#B* ; x10 x20 & x1#* A#B* ; x10 x20 & *1# A*B# ; ab1234 & ab*#* A*B#C* ; ab1234 & ab*# A*B# ; x10 ab7 & *# A*B# ; x10y & *#y A*B# ; x120y & x*#0y A*B# ; a100 & a#0 A# ; x1a22 & x#a# A#B# ; x1a22 & *#a*# A*B#C*D# ; inc2010usd & inc#* A#B* ; inc2010usd & *#usd A*B#
+inc_2010_usd exp_2011_usd & *(####)_* A*B(####)C* ; pop1990m & *(####) A*B(####) ; pop1990m & pop(####)m A(####) ; inc_2010_usd exp_2011_usd & *_20#_* A*B#C* ; inc_2010_usd exp_2011_usd & *_201#_* A*B#C* ; sales_2010_01 sales_2011_12 & sales_20#_# A#B# ; sales_2010_01 sales_2011_12 & *_20#_# A*B#C# ; wave1_q1 wave2_q12 & w*#* A*B#C* ; wave1_q1 wave2_q12 & wave#_q1* A#B* ; x1_2001 x12_2002 & x#_20# A#B# ; v1 v10 v2 & v1* A*
+hh_inc_2010 hh_exp_2011 & *_*_20# A*B*C# ; us_gdp_2010_q1 uk_gdp_2011_q2 & *_*_20#_* A*B*C#D* ; us_gdp_2010_q1 uk_gdp_2011_q2 & *_*_20#_q# A*B*C#D# ; hh_inc_2010 hh_exp_2020 & *_*_#0 A*B*C# ; v1_100 v2_200 & v#_#00 A#B# ; t01_val_100 t02_val_200 & t#_val_#0 A#B# ; q1_2010 q2_2020 & q#_20#0 A#B# ; sales_2010_12 sales_2020_01 & *_#0_# A*B#C#
+us_gdp_2010_q1 uk_gdp_2011_q2 & *_*#* A*B*C#D* ; q1_item_5_a q1_item_6_b & q1_*#* A*B#C* ; sales2010_1 sales2011_2 & sales*#* A*B#C*
+gdp201001 cpi201102 id & *(####)(##) A*B(####)C(##) ; px20200115 px20200116 & *(####)(##)(##) A*B(####)C(##)D(##) ; us_gdp_201001 & *_*_(####)(##) A*B*C(####)D(##) ; gdp201001 & *(####)01 A*B(####) ; gdp201001 & *#(##) A*B#C(##) ; inc1990 exp2000 & *(##)(##) A*B(##)C(##) ; hh_inc_2010_12 & *_*_(##)10_# A*B*C(##)D# ; score_t0_100 & *_t(#)_# A*B(#)C# ; x100_y200_z300 & *_y(###)_z(###) A*B(###)C(###)
+t01_val_100_usd t02_val_200_usd & t#_val_#0_usd A#B# ; s1_2010_usd s2_2020_usd & s#_2#0_usd A#B# ; q1_2010_a q2_2020_b & q#_20#0_? A#B#C? ; m1_y2010b & m#_y#0b A#B# ; inc_2010_usd exp_2011_usd & ???_#10_* A?B?C?D#E* ; rate_2010_m1 & *_20#0_m# A*B#C# ; loan2005_30y & loan#(##)_* A#B(##)C* ; v12_1999_m06 & v#_(####)_m# A#B(####)C#
+"##;
+    let name = "rename_refusals_and_number_parts_parity";
+    run(&m19_case(name, setup, m21_cases("names", calls)));
+}
+
+/// Lists of `testparm` with operators or interactions inside parentheses, and patterns of `rename`
+/// that cut a number by no known rule. They are refused and change nothing.
+#[test]
+fn mixed_operator_group_and_number_split_refusals() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut s = rustata_kernel::StataSession::new(dir.path());
+    s.set_output_enabled(false);
+    s.run_script(TS_LISTS_SETUP).unwrap();
+    s.run_script("quietly regress y x z L.x i.g i.g#c.x")
+        .unwrap();
+    for list in [
+        "c.(x i.g)",
+        "c.(x 2.g)",
+        "i.(g c.x)",
+        "ib1.(g c.x)",
+        "1.(g c.x)",
+        "c.(g#g)",
+        "c.(x#z)",
+        "i.g#c.(x i.g)",
+        "i.g##c.(x#z)",
+        "o.(x L.x)",
+        "L.(x oL.x)",
+        "c.(x Lb1.g)",
+        "c.(x LI.g)",
+        "LC.(x i.g)",
+        "c.(x Lxyz.z)",
+        "i.g#(c.x i.g)",
+        "i.g#(i.g)",
+        "i.g#i.g i.g#(c.x)",
+        "(i.g#i.g c.x)",
+        "i.g#(i.g c.x) i.g#i.g*",
+        "i.g#(i.g* c.x)",
+        "L(0/1).(c.x#c.z)",
+        "L(0/1).(i.g##c.x)",
+        "D(1/2).(L.(c.x#c.z))",
+        "L.(L(0/1).(c.x#c.z))",
+    ] {
+        let got = s.run_script(&format!("testparm {list}"));
+        assert_eq!(got.map_or_else(|e| e.rc(), |_| 0), 198, "{list}");
+    }
+    for (name, pattern) in [
+        ("inc_2010_usd", "*_201#_usd"),
+        ("us_gdp_2010_q1", "*_*_201#_q#"),
+        ("sales_2010_12", "sales*#*"),
+        ("inc2012", "*2#2"),
+        ("a_b1_c22", "a_b*#*"),
+        ("t01_val_100", "*_*#*"),
+        ("p1_s20_q3", "p#_s#0_q#"),
+        ("inc_2010_usd", "inc_#0_*"),
+        ("gdp201001", "*(####)#"),
+        ("inc_1990_usd", "inc_#(##)_usd"),
+        ("inc2010_usd", "*(####)_usd"),
+        ("gdp201001_a", "*(####)(##)_a"),
+        ("inc_2010_12", "*_(####)_#"),
+    ] {
+        s.run_script(&format!("clear\nquietly set obs 1\ngenerate {name} = 1"))
+            .unwrap();
+        let new = format!("new_{pattern}");
+        let got = s.run_script(&format!("rename {pattern} {new}"));
+        assert_eq!(
+            got.map_or_else(|e| e.rc(), |_| 0),
+            198,
+            "{pattern} on {name}"
+        );
+        s.run_script(&format!("confirm variable {name}, exact"))
+            .unwrap();
+    }
+}

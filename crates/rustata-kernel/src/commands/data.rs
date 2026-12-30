@@ -2110,7 +2110,11 @@ fn parse_old_pattern(token: &str) -> Result<Vec<OldPiece>, SessionError> {
         }
         i += 1;
     }
-    if pieces.windows(2).any(|p| *p == [OldPiece::Hash; 2]) {
+    let twice = [[OldPiece::Hash; 2], [OldPiece::Star; 2]];
+    let is_plain = pieces.iter().all(|p| matches!(p, OldPiece::Lit(_)));
+    if pieces.windows(2).any(|p| twice.iter().any(|t| p == t))
+        || is_plain && !super::is_valid_stata_name_syntax(token)
+    {
         return Err(SessionError::syntax(format!(
             "{token} invalid old variable-name pattern"
         )));
@@ -2261,13 +2265,8 @@ impl<'a> OldMatch<'a> {
 /// the `*`, else an even number of digits into the number: `*_20#` splits `w_2001` into `w` and
 /// `01`, and `*_200#` does not rename it. If another `*` follows, a `*` in front of `#` takes as many
 /// digits as there are characters in front of it: `ab*#_*` splits `ab1234_c` into `12`, `34` and `c`.
-fn old_captures(pattern: &[OldPiece], name: &[char]) -> Option<Vec<String>> {
-    let capture = |pieces: &[OldPiece], name: &[char], whole: bool| {
-        let taken = OldMatch::find(pieces, name, whole)?;
-        let text = |place: std::ops::Range<usize>| name[place].iter().collect::<String>();
-        Some(taken.into_iter().map(text).collect::<Vec<_>>())
-    };
-    capture(pattern, name, true).or_else(|| match pattern {
+fn old_captures(pattern: &[OldPiece], name: &[char]) -> Option<Vec<std::ops::Range<usize>>> {
+    OldMatch::find(pattern, name, true).or_else(|| match pattern {
         [head @ .., OldPiece::Hash] if head.contains(&OldPiece::Star) => {
             let digits = name.iter().rev().take_while(|c| c.is_ascii_digit());
             let first = name.len() - digits.count();
@@ -2277,13 +2276,95 @@ fn old_captures(pattern: &[OldPiece], name: &[char]) -> Option<Vec<String>> {
                 2
             };
             (first..name.len()).step_by(step).find_map(|at| {
-                let mut caps = capture(head, &name[..at], false)?;
-                caps.push(name[at..].iter().collect());
-                Some(caps)
+                let mut taken = OldMatch::find(head, &name[..at], false)?;
+                taken.push(at..name.len());
+                Some(taken)
             })
         }
-        _ => capture(pattern, name, false),
+        _ => OldMatch::find(pattern, name, false),
     })
+}
+
+/// Whether Stata is known to split `name` like `old_captures`. No rule was found for some patterns
+/// with `*` whose `#` takes a part of a number, such as `*3*#` and `x*#*#`.
+///
+/// Black-box Stata 19.5, where a pattern finds nothing though it fits the name:
+///
+/// - `(##)` behind the last `*` or `#`, unless the name ends in a number of at least as many digits:
+///   `*(####)_usd`, and `*_(####)_#` on `inc_2010_12`.
+/// - Nothing but `(##)` between the last `*` and a `#`: `*(####)#`, unlike `*_(####)#`.
+/// - `#` with an odd number of digits behind it, if a `*` follows, or a `#` and no `*` stands in
+///   front: `inc_#0_*` and `p#_s#0_q#`, unlike `inc_#10_*`, `*_#0_#` and `p#_s#0_usd`.
+/// - `#` behind text with an odd number of digits, if a `*` stands in front and none follows:
+///   `*_201#_usd`.
+fn is_known_split(pattern: &[OldPiece], name: &[char], taken: &[std::ops::Range<usize>]) -> bool {
+    use OldPiece::{Digits, Hash, Lit, Star};
+    let is_digit = |i: usize| name.get(i).is_some_and(char::is_ascii_digit);
+    let in_number = |i: usize| i > 0 && is_digit(i - 1) && is_digit(i);
+    let numbers = (0..name.len()).filter(|&i| is_digit(i) && !in_number(i));
+    let several = numbers.count() > 1;
+    let last_number = name.iter().rev().take_while(|c| c.is_ascii_digit()).count();
+    let pieces = pattern.iter().enumerate();
+    let wildcards: Vec<_> = pieces
+        .filter(|(_, piece)| !matches!(piece, Lit(_)))
+        .zip(taken)
+        .collect();
+    let is_known =
+        |(n, ((at, piece), place)): (usize, &((usize, &OldPiece), &std::ops::Range<usize>))| {
+            let (before, after) = (&pattern[..*at], &pattern[at + 1..]);
+            let (from, to) = (in_number(place.start), in_number(place.end));
+            let stars_before = before.iter().filter(|p| **p == Star).count();
+            let star_follows = after.contains(&Star);
+            // A `*` or `#` follows that keeps Stata from looking at the end of the name.
+            let is_inner = star_follows || stars_before == 0 && after.contains(&Hash);
+            match piece {
+                // `sales*#*` on `sales_2010_12`.
+                Star if after.starts_with(&[Hash, Star]) && place.start > 0 && to => {
+                    let digits_first = (0..place.start).any(is_digit);
+                    !digits_first && (!several || place.start == 1 && !is_digit(1))
+                }
+                Digits(width) => {
+                    let is_free = !before.iter().any(|p| matches!(p, Star | Hash));
+                    let mut in_front = before.iter().rev().skip_while(|p| matches!(p, Digits(_)));
+                    let is_lost = after.first() == Some(&Hash) && in_front.next() == Some(&Star);
+                    is_free || is_inner || *width <= last_number && !is_lost
+                }
+                Hash if from || to => {
+                    let digits_behind = (place.end..).take_while(|&i| is_digit(i)).count();
+                    let end = place.end + digits_behind;
+                    // Only text, `?` and `(##)` take the rest of the number.
+                    let is_fixed = wildcards[n + 1..].iter().all(|((_, piece), place)| {
+                        !matches!(piece, Star | Hash) || place.start >= end
+                    });
+                    let is_end_known = is_fixed && (!is_inner || digits_behind % 2 == 0);
+
+                    let digits = (0..place.start).rev().take_while(|&i| is_digit(i)).count();
+                    let fixed_before: usize = before
+                        .iter()
+                        .rev()
+                        .map_while(|p| match p {
+                            Lit(c) if c.is_ascii_digit() => Some(1),
+                            Digits(width) => Some(*width),
+                            _ => None,
+                        })
+                        .sum();
+                    // The `*` in front takes the first digits of the number: `_*#_*` on `_02_`.
+                    let is_after_text = matches!(before, [.., Lit(c), Star] if !c.is_ascii_digit())
+                        && *wildcards[n - 1].1 == (place.start - digits..place.start);
+                    let is_start_known = is_after_text
+                        || stars_before == 0 && !star_follows
+                        || if fixed_before > 0 {
+                            (star_follows || digits % 2 == 0)
+                                && (stars_before < 2 || fixed_before == digits)
+                        } else {
+                            stars_before < 2 && pattern.iter().filter(|p| **p == Hash).count() == 1
+                        };
+                    (!to || is_end_known) && (!from || is_start_known)
+                }
+                _ => true,
+            }
+        };
+    wildcards.iter().enumerate().all(is_known)
 }
 
 /// The variables that an old pattern finds, each with what its wildcards take.
@@ -2317,10 +2398,19 @@ fn find_old_pattern(
         if keeps_underscore && name[0] == '_' {
             continue;
         }
-        if let Some(captures) = old_captures(pattern, &name) {
+        if let Some(taken) = old_captures(pattern, &name) {
+            if !is_known_split(pattern, &name, &taken) {
+                return Err(SessionError::syntax(format!(
+                    "rename: splitting the numbers of {} by {token} is not supported",
+                    var.name
+                )));
+            }
             sources.push(RenameSource {
                 name: var.name.clone(),
-                captures,
+                captures: taken
+                    .into_iter()
+                    .map(|place| name[place].iter().collect())
+                    .collect(),
                 new: None,
             });
         }
@@ -2527,6 +2617,9 @@ fn plan_rename(
         }
     }
 
+    if plain && old_tokens[0] == "_all" {
+        return Err(SessionError::runtime(111, "variable _all not found"));
+    }
     // Black-box Stata 19.5: all units are looked up, then sorted, before the lengths count.
     let dataset = session.dataset();
     let mut units: Vec<Vec<RenameSource>> = Vec::with_capacity(old_units.len());
@@ -2624,6 +2717,13 @@ fn plan_rename(
         pairs.push((source.name.clone(), new_name));
     }
 
+    // Black-box Stata 19.5: `rename al alpha` finds `alpha`, but its new name is taken by itself.
+    if plain && pairs[0].0 == pairs[0].1 {
+        return Err(SessionError::runtime(
+            110,
+            format!("variable {} already defined", pairs[0].1),
+        ));
+    }
     // A variable may come twice only next to itself and with the same new name.
     pairs.dedup();
     if let Some((_, new)) = pairs
