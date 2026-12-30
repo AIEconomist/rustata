@@ -1236,6 +1236,9 @@ struct IvFit {
     all: Option<AllRows>,
 }
 
+/// The panel and the time of each row, and the step between times.
+type TimeLayout = (Vec<i64>, Vec<f64>, f64);
+
 /// Rows in and outside of the sample. The weight of those outside is zero, so that coefficients come
 /// from the sample alone.
 struct AllRows {
@@ -1243,7 +1246,7 @@ struct AllRows {
     z: Vec<f64>,
     y: Vec<f64>,
     w: Vec<f64>,
-    ts: (Vec<i64>, Vec<f64>, f64),
+    ts: TimeLayout,
 }
 
 /// The `rows` of today's data for the model `s`, whose slopes are the variables `x`.
@@ -1875,7 +1878,7 @@ fn whole_times(session: &StataSession) -> Result<(), SessionError> {
 /// Rows with a weight of zero give lags only.
 fn robust_score(
     session: &StataSession,
-    (w, ts): (&[f64], Option<&(Vec<i64>, Vec<f64>, f64)>),
+    (w, ts): (&[f64], Option<&TimeLayout>),
     u: &[f64],
     r: &[f64],
     q: usize,
