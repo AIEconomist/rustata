@@ -541,6 +541,14 @@ impl<'a> DesignRows<'a> {
         p >= 8 && 2 * x.iter().map(stored).sum::<usize>() <= x.iter().map(|x| x.len()).sum()
     }
 
+    /// All entries, row-major, unless the rows leave out their zeros.
+    pub(crate) fn all_entries(&self) -> Option<&[f64]> {
+        match &self.rows {
+            Rows::All(x) => Some(x),
+            Rows::Nonzero(_) => None,
+        }
+    }
+
     /// The columns and values of row `i` if the rows leave out their zeros and no product with
     /// the largest of the factors `f` overflows.
     pub(crate) fn nonzero_row(&self, i: usize, f: f64) -> Option<(&[u32], &[f64])> {
@@ -655,6 +663,10 @@ impl<'a> DesignRows<'a> {
             ptr.push(cols.len());
         }
         Self::nonzero(NonzeroRows::new(ptr, cols, vals), n, p, threads)
+    }
+
+    pub(crate) fn leaves_out_zeros(&self) -> bool {
+        matches!(self.rows, Rows::Nonzero(_))
     }
 
     /// Row `i` with its zeros.

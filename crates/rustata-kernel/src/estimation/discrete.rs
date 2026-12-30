@@ -19,6 +19,7 @@
 use std::collections::BTreeMap;
 use std::ops::Range;
 
+use faer::traits::pulp::{Arch, Simd, WithSimd};
 use rustata_mata::vmath;
 use statrs::distribution::{Continuous, ContinuousCDF, Normal};
 
@@ -34,6 +35,7 @@ use crate::estimation::ml_common::{
     put_weight_macros, row_matrix, sandwich, sandwich_rows, screen_collinear, wald,
 };
 use crate::estimation::ml_constraints::{Restricted, is_constraints};
+use crate::estimation::ordered_products::{Cells, Products, Table};
 use crate::estimation::predict::{
     add_prediction_variable, parse_predict_targets, predict_head_and_mask,
 };
@@ -1172,6 +1174,75 @@ impl MlogitProblem<'_> {
     }
 }
 
+/// Regressors from which on, without many zeros, the sums of one pair of equations after the other
+/// are faster.
+const LONG_ROW: usize = 8;
+
+/// Pairs of equations from which on their sums are faster side by side.
+const MIN_PAIRS: usize = 21;
+
+/// Adds the terms of some rows to the second derivatives of [`MlogitProblem`]. The cells of all
+/// pairs `(e, f)` of equations with `f <= e` lie side by side for each pair of columns. Every cell
+/// gets its terms in the order of the rows.
+struct PairSums<'a> {
+    problem: &'a MlogitProblem<'a>,
+    rows: Range<usize>,
+    /// [`ROW_BLOCK`] probabilities for each equation.
+    probs: &'a [f64],
+    cells: &'a mut [f64],
+}
+
+/// `WithSimd` only selects the instruction set that everything inlined here is compiled for.
+impl WithSimd for PairSums<'_> {
+    type Output = ();
+
+    #[inline(always)]
+    fn with_simd<S: Simd>(self, _simd: S) {
+        let MlogitProblem { x, p, w, eqs, .. } = self.problem;
+        let (p, ne) = (*p, eqs.len());
+        let columns: Vec<u32> = (0..p as u32).collect();
+        let mut own = vec![0.0; ne];
+        let mut coefs = vec![0.0; ne * (ne + 1) / 2];
+        let mut scaled = coefs.clone();
+        for (k, i) in self.rows.enumerate() {
+            for (own, probs) in own.iter_mut().zip(self.probs.chunks_exact(ROW_BLOCK)) {
+                *own = probs[k];
+            }
+            let mut left = &mut coefs[..];
+            for (e, prob_e) in own.iter().enumerate() {
+                let (coefs, rest) = left.split_at_mut(e + 1);
+                left = rest;
+                let f = w[i] * prob_e;
+                for (coef, prob_f) in coefs.iter_mut().zip(&own) {
+                    *coef = f * (0.0 - prob_f);
+                }
+                coefs[e] = f * (1.0 - prob_e);
+            }
+            let size = coefs.iter().fold(0.0, |sum, coef| sum + coef.abs());
+            let full;
+            let (cols, vals) = match x.nonzero_row(i, size) {
+                Some(row) => row,
+                None => {
+                    full = x.row(i);
+                    (&columns[..], &full[..])
+                }
+            };
+            for (&a, xa) in cols.iter().zip(vals) {
+                for (scaled, coef) in scaled.iter_mut().zip(&coefs) {
+                    *scaled = coef * xa;
+                }
+                for (&b, xb) in cols.iter().zip(vals) {
+                    let at = (a as usize * p + b as usize) * scaled.len();
+                    let cells = &mut self.cells[at..at + scaled.len()];
+                    for (cell, scaled) in cells.iter_mut().zip(&scaled) {
+                        *cell += scaled * xb;
+                    }
+                }
+            }
+        }
+    }
+}
+
 impl MlProblem for MlogitProblem<'_> {
     fn dim(&self) -> usize {
         self.p * self.eqs.len()
@@ -1195,9 +1266,22 @@ impl MlProblem for MlogitProblem<'_> {
         let mut grad = vec![0.0; q];
         let mut neg_h = vec![0.0; q * q];
         let mut ll = 0.0;
+        let pairs = ne * (ne + 1) / 2;
+        let long_rows = self.x.all_entries().filter(|_| p >= LONG_ROW);
+        let mut together =
+            (long_rows.is_none() && pairs >= MIN_PAIRS).then(|| vec![0.0; p * p * pairs]);
+        let mut coefs = [0.0; ROW_BLOCK];
         self.each_block(b, true, |rows, own, probs| {
             for (w, own) in self.w[rows.clone()].iter().zip(own) {
                 ll += w * own;
+            }
+            if let Some(cells) = &mut together {
+                Arch::new().dispatch(PairSums {
+                    problem: self,
+                    rows: rows.clone(),
+                    probs,
+                    cells,
+                });
             }
             for e in 0..ne {
                 let (probs_e, grad) = (&probs[e * ROW_BLOCK..], &mut grad[e * p..(e + 1) * p]);
@@ -1205,11 +1289,29 @@ impl MlProblem for MlogitProblem<'_> {
                     let r = f64::from(u8::from(self.yidx[i] == self.eqs[e])) - prob;
                     self.x.add_row(i, self.w[i] * r, 1.0, grad);
                 }
+                if together.is_some() {
+                    continue;
+                }
                 for f in 0..=e {
                     let (same, probs_f) = (f64::from(u8::from(e == f)), &probs[f * ROW_BLOCK..]);
+                    let factors = self.w[rows.clone()].iter().zip(probs_e.iter().zip(probs_f));
+                    for (coef, (w, (prob_e, prob_f))) in coefs.iter_mut().zip(factors) {
+                        *coef = w * prob_e * (same - prob_f);
+                    }
                     let block = &mut neg_h[e * p * q + f * p..];
-                    for (i, (prob_e, prob_f)) in rows.clone().zip(probs_e.iter().zip(probs_f)) {
-                        let coef = self.w[i] * prob_e * (same - prob_f);
+                    if let Some(x) = long_rows {
+                        let x = Table::rows(&x[rows.start * p..], p);
+                        let products = Products {
+                            rows: rows.len(),
+                            x,
+                            f: |k: usize| coefs[k],
+                            y: x,
+                            cells: if e == f { Cells::Lower } else { Cells::All },
+                        };
+                        products.add_to(block, q, 1);
+                        continue;
+                    }
+                    for (i, &coef) in rows.clone().zip(&coefs) {
                         if coef != 0.0 {
                             self.x.add_outer(i, coef, block, q);
                         }
@@ -1217,6 +1319,13 @@ impl MlProblem for MlogitProblem<'_> {
                 }
             }
         });
+        for (ab, sums) in together.iter().flat_map(|c| c.chunks(pairs).enumerate()) {
+            let (a, b) = (ab / p, ab % p);
+            let places = (0..ne).flat_map(|e| (0..=e).map(move |f| (e, f)));
+            for ((e, f), sum) in places.zip(sums) {
+                neg_h[(e * p + a) * q + f * p + b] = *sum;
+            }
+        }
         for r in 0..q {
             for c in (r + 1)..q {
                 neg_h[r * q + c] = neg_h[c * q + r];
@@ -2350,9 +2459,21 @@ mod tests {
 
     #[test]
     fn blocks_of_mlogit_match_the_rule_for_one_row_bit_for_bit() {
-        let (n, p, eqs) = (2 * ROW_BLOCK + 61, 3, vec![0, 2, 3]);
+        let few = (3, vec![0, 2, 3], 1);
+        let long = (11, vec![0, 1, 3], 1);
+        let many = (3, (1..8).collect(), 1);
+        for (p, eqs, every) in [few, long, many, (9, (0..6).collect(), 4)] {
+            mlogit_matches_the_rule_for_one_row(p, &eqs, every);
+        }
+    }
+
+    /// `every`: one of so many entries is not zero.
+    fn mlogit_matches_the_rule_for_one_row(p: usize, eqs: &[usize], every: usize) {
+        let n = 2 * ROW_BLOCK + 61;
         let q = p * eqs.len();
-        let mut x: Vec<f64> = (0..n * p).map(|i| (i as f64 * 0.77).sin()).collect();
+        let entry =
+            |i: usize| f64::from(u8::from(i.is_multiple_of(every))) * (i as f64 * 0.77).sin();
+        let mut x: Vec<f64> = (0..n * p).map(entry).collect();
         // Indices whose exponentials overflow or vanish, and a missing one.
         for (row, size) in [
             (3, 900.0),
@@ -2364,11 +2485,15 @@ mod tests {
         }
         for used in [n, n - 1, ROW_BLOCK, 7] {
             let prob = MlogitProblem {
-                x: DesignRows::all(&x[..used * p], used, p),
+                x: if every == 1 {
+                    DesignRows::all(&x[..used * p], used, p)
+                } else {
+                    DesignRows::nonzero_of(&x[..used * p], used, p)
+                },
                 p,
-                yidx: (0..used).map(|i| i * i % 5 % 4).collect(),
+                yidx: (0..used).map(|i| i * i % 11 % (eqs.len() + 1)).collect(),
                 w: (0..used).map(|i| [1.0, 0.0, 1e10, 0.3][i % 4]).collect(),
-                eqs: eqs.clone(),
+                eqs: eqs.to_vec(),
             };
             let b: Vec<f64> = (0..q).map(|a| 0.9 - 0.23 * a as f64).collect();
             let (mut grad, mut neg_h) = (vec![0.0; q], vec![0.0; q * q]);
@@ -2407,8 +2532,10 @@ mod tests {
             let old = [&old.concat()[..], &scores, &neg_h].concat();
             let new = [&new_ll, &new.grad[..], &new_scores, &new.neg_h].concat();
             for (i, (x, y)) in old.iter().zip(&new).enumerate() {
+                // Scores without their zeros have no `-0`.
+                let zeros = every > 1 && *x == 0.0 && *y == 0.0;
                 assert!(
-                    x.to_bits() == y.to_bits() || (x.is_nan() && y.is_nan()),
+                    x.to_bits() == y.to_bits() || (x.is_nan() && y.is_nan()) || zeros,
                     "{used} rows [{i}]: {x} vs {y}"
                 );
             }

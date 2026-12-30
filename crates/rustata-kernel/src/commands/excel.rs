@@ -16,6 +16,7 @@
 //! error cells, styles, and the workbook's 1900/1904 date epoch are preserved; date cells use the
 //! workbook's own epoch. Packages that cannot be edited safely fail before the file is changed.
 
+use std::borrow::Cow;
 use std::collections::{BTreeMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -41,6 +42,8 @@ use crate::runtime::expr_ext::{
     parse_display_format, time_value_to_day_ms,
 };
 use crate::session::{SessionError, StataMissing, StataScalar, StataSession};
+
+mod new_workbook;
 
 /// Stata day number of Excel 1900-system serial 0 (`31dec1899`) plus one: serials at or above 60
 /// are shifted by the phantom `29feb1900`.
@@ -3808,39 +3811,119 @@ fn excel_number_format(fmt: Option<&DisplayFormat>) -> Option<NumFmt> {
     }
 }
 
-/// Excel cell for one numeric Stata value under its display format.
-fn numeric_out_cell(
-    value: StataNum,
-    fmt: Option<&DisplayFormat>,
-    missing_text: Option<&str>,
+/// One variable of `export excel`: how its values become cells.
+struct ExportColumn<'a> {
+    col: u16,
+    var: &'a StataVariable,
+    /// The texts of its value label, and those that are not UTF-8.
+    labels: Option<ValueLabel<'a>>,
+    format: Option<DisplayFormat>,
+    /// The Excel format of its numbers. A period that is no date has none.
+    num_fmt: Option<NumFmt>,
+    missing: Option<&'a str>,
     is_1904: bool,
-) -> Option<OutCell> {
-    let x = match value {
-        StataNum::Finite(x) => x,
-        StataNum::Missing(_) => return missing_text.map(|t| OutCell::Text(t.to_string())),
-    };
-    if let Some(DisplayFormat::Time { unit, .. }) = fmt {
-        let days = match unit {
-            // `export excel` does not take the leap seconds out.
-            TimeUnit::Clock | TimeUnit::LeapClock => Some(x / MS_PER_DAY),
-            TimeUnit::Day => Some(x),
-            other => time_value_to_day_ms(x, *other).map(|(d, _)| d as f64),
+}
+
+type ValueLabel<'a> = (
+    &'a BTreeMap<i32, String>,
+    Option<&'a BTreeMap<i32, Vec<u8>>>,
+);
+
+enum ExportCell<'a> {
+    /// `formatted`: with the `num_fmt` of the column.
+    Number {
+        value: f64,
+        formatted: bool,
+    },
+    Text(Cow<'a, str>),
+    Blank,
+}
+
+impl<'a> ExportColumn<'a> {
+    /// Whether every cell is a text.
+    fn is_text(&self) -> bool {
+        self.labels.is_some() || matches!(self.var.data(), ColumnData::Str(_) | ColumnData::StrL(_))
+    }
+
+    fn cell(&self, obs: usize) -> Result<ExportCell<'a>, SessionError> {
+        let invalid = || SessionError::runtime(9901, "invalid UTF-8 string bytes in Excel export");
+        let utf8 = |bytes: &'a [u8]| std::str::from_utf8(bytes).map_err(|_| invalid());
+        let text = |bytes: &'a [u8]| {
+            let text = utf8(bytes)?;
+            match crate::byte_text::text_to_bytes(text) {
+                Cow::Borrowed(_) => Ok(Cow::Borrowed(text)),
+                Cow::Owned(bytes) => String::from_utf8(bytes)
+                    .map(Cow::Owned)
+                    .map_err(|_| invalid()),
+            }
         };
-        if let Some(days) = days {
-            let num_fmt = match unit {
-                TimeUnit::Clock | TimeUnit::LeapClock => 22,
-                _ => 14,
+        let num = match self.var.data() {
+            ColumnData::Str(col) => return Ok(ExportCell::Text(text(col.bytes_at(obs))?)),
+            ColumnData::StrL(col) => {
+                return Ok(ExportCell::Text(match &col[obs] {
+                    StrLValue::Text(s) => text(s.as_bytes())?,
+                    StrLValue::Binary(bytes) => Cow::Borrowed(utf8(bytes)?),
+                }));
+            }
+            data => data
+                .get_num(obs)
+                .unwrap_or(StataNum::Missing(StataMissing::Dot)),
+        };
+        if let Some(labels) = self.labels {
+            return self.labelled_cell(num, labels);
+        }
+        let StataNum::Finite(x) = num else {
+            return Ok(match self.missing {
+                Some(text) => ExportCell::Text(Cow::Borrowed(text)),
+                None => ExportCell::Blank,
+            });
+        };
+        if let Some(DisplayFormat::Time { unit, .. }) = &self.format {
+            let days = match unit {
+                // `export excel` does not take the leap seconds out.
+                TimeUnit::Clock | TimeUnit::LeapClock => Some(x / MS_PER_DAY),
+                TimeUnit::Day => Some(x),
+                other => time_value_to_day_ms(x, *other).map(|(d, _)| d as f64),
             };
-            return Some(OutCell::Number {
-                value: stata_days_to_excel_serial(days, is_1904),
-                num_fmt: Some(NumFmt::Builtin(num_fmt)),
+            return Ok(ExportCell::Number {
+                value: days.map_or(x, |days| stata_days_to_excel_serial(days, self.is_1904)),
+                formatted: days.is_some(),
             });
         }
+        Ok(ExportCell::Number {
+            value: x,
+            formatted: self.num_fmt.is_some(),
+        })
     }
-    Some(OutCell::Number {
-        value: x,
-        num_fmt: excel_number_format(fmt),
-    })
+
+    /// The text of a value label, or the number as Stata shows it.
+    fn labelled_cell(
+        &self,
+        num: StataNum,
+        (texts, raw_texts): ValueLabel<'a>,
+    ) -> Result<ExportCell<'a>, SessionError> {
+        let shown = || {
+            format_display(num, &self.var.display_format)
+                .or_else(|| format_display(num, "%9.0g"))
+                .unwrap_or_default()
+        };
+        let text = match num {
+            StataNum::Missing(_) => Cow::Borrowed(""),
+            StataNum::Finite(x) if x.fract() == 0.0 && x.abs() <= f64::from(i32::MAX) => {
+                let code = x as i32;
+                let raw = raw_texts.and_then(|texts| texts.get(&code));
+                let text = texts.get(&code).map(|text| text.as_bytes());
+                match raw.map(Vec::as_slice).or(text) {
+                    Some(raw) => Cow::Borrowed(std::str::from_utf8(raw).map_err(|_| {
+                        SessionError::runtime(9901, "invalid UTF-8 value label in Excel export")
+                    })?),
+                    None => Cow::Owned(shown()),
+                }
+            }
+            StataNum::Finite(_) => Cow::Owned(shown()),
+        };
+        Ok(ExportCell::Text(text))
+    }
 }
 
 fn value_text_strict_utf8(value: &StataValue, rc: i32) -> Result<String, SessionError> {
@@ -3860,8 +3943,91 @@ fn value_text_strict_utf8(value: &StataValue, rc: i32) -> Result<String, Session
     }
 }
 
-/// Build the exported cells for the in-memory dataset (date serials in the 1904 system when
-/// `is_1904`, i.e. when writing into an existing 1904-epoch workbook).
+/// The worksheet column of the exported variable number `index`.
+fn export_col_index(opts: &ExportOptions, index: usize) -> Result<u16, SessionError> {
+    let origin_col = opts.cell.map_or(0, |(_, col)| col);
+    u16::try_from(origin_col as usize + index)
+        .ok()
+        .filter(|c| *c < 16_384)
+        .ok_or_else(|| SessionError::runtime(198, "too many variables for an Excel worksheet"))
+}
+
+/// The texts of the first row (`firstrow()`), one for each variable.
+fn export_header(
+    dataset: &StataDataset,
+    var_names: &[String],
+    opts: &ExportOptions,
+) -> Result<Option<Vec<String>>, SessionError> {
+    let Some(mode) = opts.header else {
+        return Ok(None);
+    };
+    let mut header = Vec::with_capacity(var_names.len());
+    for (index, name) in var_names.iter().enumerate() {
+        let var = dataset
+            .variable(name)
+            .ok_or_else(|| SessionError::runtime(111, format!("variable {name} not found")))?;
+        let label = match mode {
+            HeaderMode::Names => None,
+            HeaderMode::Labels => var.label_raw_bytes().filter(|raw| !raw.is_empty()),
+        };
+        let (bytes, message) = match label {
+            Some(raw) => (
+                Cow::Borrowed(raw),
+                "invalid UTF-8 variable label in Excel export",
+            ),
+            None => (
+                crate::byte_text::text_to_bytes(name),
+                "invalid UTF-8 variable name in Excel export",
+            ),
+        };
+        let text = std::str::from_utf8(&bytes).map_err(|_| SessionError::runtime(9901, message))?;
+        header.push(text.to_string());
+        export_col_index(opts, index)?;
+    }
+    Ok(Some(header))
+}
+
+/// The exported variable number `index`, with date serials in the 1904 system when `is_1904`,
+/// i.e. when writing into an existing 1904-epoch workbook.
+fn export_column<'a>(
+    dataset: &'a StataDataset,
+    var_names: &[String],
+    index: usize,
+    opts: &'a ExportOptions,
+    is_1904: bool,
+) -> Result<ExportColumn<'a>, SessionError> {
+    let name = &var_names[index];
+    let var = dataset
+        .variable(name)
+        .ok_or_else(|| SessionError::runtime(111, format!("variable {name} not found")))?;
+    let format = parse_display_format(&var.display_format);
+    let label = (var.value_label_name.as_deref()).filter(|_| !opts.nolabel);
+    Ok(ExportColumn {
+        col: export_col_index(opts, index)?,
+        var,
+        labels: label.and_then(|name| {
+            let texts = dataset.value_labels().get(name)?;
+            Some((texts, dataset.value_label_raw_bytes_map(name)))
+        }),
+        num_fmt: match &format {
+            Some(DisplayFormat::Time { unit, .. }) => Some(NumFmt::Builtin(match unit {
+                TimeUnit::Clock | TimeUnit::LeapClock => 22,
+                _ => 14,
+            })),
+            other => excel_number_format(other.as_ref()),
+        },
+        format,
+        missing: opts.missing.as_deref(),
+        is_1904,
+    })
+}
+
+/// The observations that `if` and `in` keep.
+fn kept_rows(mask: &[bool]) -> impl Iterator<Item = usize> {
+    (mask.iter().enumerate()).filter_map(|(obs, keep)| keep.then_some(obs))
+}
+
+/// Build the exported cells for the in-memory dataset.
 fn export_cells(
     session: &StataSession,
     var_names: &[String],
@@ -3869,117 +4035,27 @@ fn export_cells(
     opts: &ExportOptions,
     is_1904: bool,
 ) -> Result<SheetCells, SessionError> {
-    let (origin_row, origin_col) = opts.cell.unwrap_or((0, 0));
     let dataset = session.dataset();
+    let mut row = opts.cell.map_or(0, |(row, _)| row);
     let mut cells = SheetCells::new();
-    let col_index = |offset: usize| -> Result<u16, SessionError> {
-        u16::try_from(origin_col as usize + offset)
-            .ok()
-            .filter(|c| *c < 16_384)
-            .ok_or_else(|| SessionError::runtime(198, "too many variables for an Excel worksheet"))
-    };
-    let mut row = origin_row;
-    if let Some(mode) = opts.header {
-        for (idx, name) in var_names.iter().enumerate() {
-            let var = dataset
-                .variable(name)
-                .ok_or_else(|| SessionError::runtime(111, format!("variable {name} not found")))?;
-            let text = match mode {
-                HeaderMode::Names => {
-                    let bytes = crate::byte_text::text_to_bytes(name);
-                    std::str::from_utf8(&bytes)
-                        .map(str::to_string)
-                        .map_err(|_| {
-                            SessionError::runtime(
-                                9901,
-                                "invalid UTF-8 variable name in Excel export",
-                            )
-                        })?
-                }
-                HeaderMode::Labels => match var.label_raw_bytes() {
-                    Some(raw) if !raw.is_empty() => {
-                        std::str::from_utf8(raw).map(str::to_string).map_err(|_| {
-                            SessionError::runtime(
-                                9901,
-                                "invalid UTF-8 variable label in Excel export",
-                            )
-                        })?
-                    }
-                    _ => {
-                        let bytes = crate::byte_text::text_to_bytes(name);
-                        std::str::from_utf8(&bytes)
-                            .map(str::to_string)
-                            .map_err(|_| {
-                                SessionError::runtime(
-                                    9901,
-                                    "invalid UTF-8 variable name in Excel export",
-                                )
-                            })?
-                    }
-                },
-            };
-            cells.insert((row, col_index(idx)?), OutCell::Text(text));
+    if let Some(header) = export_header(dataset, var_names, opts)? {
+        for (index, text) in header.into_iter().enumerate() {
+            cells.insert((row, export_col_index(opts, index)?), OutCell::Text(text));
         }
         row += 1;
     }
-    for (idx, name) in var_names.iter().enumerate() {
-        let var = dataset
-            .variable(name)
-            .ok_or_else(|| SessionError::runtime(111, format!("variable {name} not found")))?;
-        let col = col_index(idx)?;
-        let fmt = parse_display_format(&var.display_format);
-        let labels = if opts.nolabel {
-            None
-        } else {
-            var.value_label_name
-                .as_ref()
-                .and_then(|lbl| dataset.value_labels().get(lbl))
-        };
-        let mut out_row = row;
-        for (obs, keep) in mask.iter().enumerate() {
-            if !*keep {
-                continue;
-            }
-            let value = var
-                .data()
-                .get(obs)
-                .unwrap_or(StataValue::Numeric(StataNum::Missing(StataMissing::Dot)));
-            let cell = match (&value, labels) {
-                (StataValue::Numeric(num), Some(_)) => Some(OutCell::Text(match num {
-                    StataNum::Finite(x) if x.fract() == 0.0 && x.abs() <= f64::from(i32::MAX) => {
-                        if let Some(raw) = var
-                            .value_label_name
-                            .as_deref()
-                            .and_then(|ln| dataset.value_label_entry_bytes(ln, *x as i32))
-                        {
-                            std::str::from_utf8(raw).map(str::to_string).map_err(|_| {
-                                SessionError::runtime(
-                                    9901,
-                                    "invalid UTF-8 value label in Excel export",
-                                )
-                            })?
-                        } else {
-                            format_display(*num, &var.display_format)
-                                .or_else(|| format_display(*num, "%9.0g"))
-                                .unwrap_or_default()
-                        }
-                    }
-                    StataNum::Finite(_) => format_display(*num, &var.display_format)
-                        .or_else(|| format_display(*num, "%9.0g"))
-                        .unwrap_or_default(),
-                    StataNum::Missing(_) => String::new(),
-                })),
-                (StataValue::Numeric(num), None) => {
-                    numeric_out_cell(*num, fmt.as_ref(), opts.missing.as_deref(), is_1904)
-                }
-                (other, _) => Some(OutCell::Text(value_text_strict_utf8(other, 9901)?)),
+    for index in 0..var_names.len() {
+        let column = export_column(dataset, var_names, index, opts, is_1904)?;
+        for (out_row, obs) in (row..).zip(kept_rows(mask)) {
+            let cell = match column.cell(obs)? {
+                ExportCell::Number { value, formatted } => OutCell::Number {
+                    value,
+                    num_fmt: column.num_fmt.clone().filter(|_| formatted),
+                },
+                ExportCell::Text(text) => OutCell::Text(text.into_owned()),
+                ExportCell::Blank => OutCell::Blank,
             };
-            if let Some(cell) = cell {
-                cells.insert((out_row, col), cell);
-            } else {
-                cells.insert((out_row, col), OutCell::Blank);
-            }
-            out_row += 1;
+            cells.insert((out_row, column.col), cell);
         }
     }
     Ok(cells)
@@ -6423,9 +6499,11 @@ pub fn exec_export_excel(session: &mut StataSession, rest: &str) -> Result<(), S
             replace_sheet,
             opts.keepcellfmt,
         )?
-    } else {
+    } else if is_xls_path(&path) || var_names.len() * mask.len() < new_workbook::MIN_CELLS {
         let new_cells = export_cells(session, &var_names, &mask, &opts, false)?;
         write_workbook_for_path(&path, &[(sheet_name, new_cells)])?
+    } else {
+        new_workbook::export_new_workbook(session, sheet_name, &var_names, &mask, &opts)?
     };
     write_file(session, &path, &bytes)?;
     session.write_output_line(&format!("file {} saved", path.display()));

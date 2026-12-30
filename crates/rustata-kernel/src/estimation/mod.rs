@@ -61,6 +61,7 @@ mod ordered_products;
 pub(crate) mod ordered_sums;
 pub mod outreg;
 mod pair_sums;
+mod panel_columns;
 mod panel_sums;
 pub mod pca;
 pub(crate) mod permute;

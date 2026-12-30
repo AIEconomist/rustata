@@ -45,6 +45,7 @@ use crate::estimation::ml_common::{
     parse_iterate, parse_vce, put, put_macros, put_weight_macros, sandwich, screen_collinear,
     sym_invsym_pivoted, symmetrize, wald,
 };
+use crate::estimation::panel_columns::{PanelColumns, small};
 use crate::estimation::probit::{build_omitted_screen_cols, screen_column_float32};
 use crate::estimation::result::{
     DEFAULT_CONFIDENCE_LEVEL, DisplayOptions, EstimationResult, FeKeyAtom, PredictionLink,
@@ -5120,12 +5121,43 @@ pub(crate) struct ClogitMl<'a> {
     pub off: &'a [f64],
     pub groups: &'a [ClogitGroup],
     pub p: usize,
+    /// The columns of `x` that matter in each group, if they are few
+    pub columns: Option<PanelColumns>,
 }
+
+/// The log likelihood of a group without its weight, or an infinite one, the derivatives of
+/// [`ClogitMl::group_dp`], and the columns that they belong to, unless these are all columns
+type GroupParts<'a> = (f64, Vec<f64>, Vec<f64>, Option<&'a [u32]>);
 
 /// The logarithm of half the smallest positive `f64`. A smaller product rounds to zero.
 const LN_UNDERFLOW: f64 = -745.133_219_101_941_1;
 
-impl ClogitMl<'_> {
+impl<'a> ClogitMl<'a> {
+    pub(crate) fn new(
+        x: &'a [f64],
+        y: &'a [bool],
+        off: &'a [f64],
+        groups: &'a [ClogitGroup],
+        p: usize,
+    ) -> Self {
+        // Without such an offset no index is -0.0, whatever zeros are added to it. The order of
+        // the indices tells the two zeros apart.
+        let columns = if off.iter().any(|v| *v == 0.0 && v.is_sign_negative()) {
+            None
+        } else {
+            let rows = groups.iter().map(|group| &group.rows[..]);
+            PanelColumns::of(&DesignRows::of(x, y.len(), p, 1), p, rows)
+        };
+        Self {
+            x,
+            y,
+            off,
+            groups,
+            p,
+            columns,
+        }
+    }
+
     /// Maximizes the log likelihood from `b` along the path of Stata's `ml`, observed black-box
     /// with `iterate()`. The result is the first iterate that meets `tolerances`, so a coefficient
     /// without a finite maximum also stops where Stata's does.
@@ -5262,17 +5294,31 @@ impl ClogitMl<'_> {
         b: &[f64],
         order: DpOrder,
     ) -> (f64, Vec<f64>, Vec<f64>) {
-        let (ng, p) = (rows.len(), self.p);
-        let row = |i: usize| &self.x[i * p..(i + 1) * p];
+        let row = |at: usize| &self.x[rows[at] * self.p..][..self.p];
+        self.group_dp_of(rows, row, d, b, order).1
+    }
+
+    /// [`Self::group_dp`], where `row(at)` holds the regressors of the row `rows[at]` that the
+    /// coefficients `b` belong to, and before it the sum of the indices of the chosen rows.
+    fn group_dp_of<'x>(
+        &self,
+        rows: &[usize],
+        row: impl Fn(usize) -> &'x [f64],
+        d: usize,
+        b: &[f64],
+        order: DpOrder,
+    ) -> (f64, (f64, Vec<f64>, Vec<f64>)) {
+        let (ng, p) = (rows.len(), b.len());
         let mut etas = Vec::with_capacity(ng);
-        let (mut max_eta, mut origin) = (f64::NEG_INFINITY, rows[0]);
-        for &i in rows {
-            let eta = row(i)
-                .iter()
-                .zip(b)
-                .fold(self.off[i], |e, (x, b)| e + x * b);
+        let (mut max_eta, mut origin, mut chosen) = (f64::NEG_INFINITY, 0, 0.0);
+        for (at, &i) in rows.iter().enumerate() {
+            let terms = row(at).iter().zip(b);
+            let eta = terms.fold(self.off[i], |e, (x, b)| e + x * b);
             if eta > max_eta {
-                (max_eta, origin) = (eta, i);
+                (max_eta, origin) = (eta, at);
+            }
+            if self.y[i] {
+                chosen += eta;
             }
             etas.push(eta);
         }
@@ -5307,7 +5353,7 @@ impl ClogitMl<'_> {
                 near => near.exp(),
             };
             let likely = likeliest.get(idx) == Some(&true);
-            for (z, (x, x0)) in z.iter_mut().zip(row(i).iter().zip(row(origin))) {
+            for (z, (x, x0)) in z.iter_mut().zip(row(idx).iter().zip(row(origin))) {
                 *z = if likely { x0 - x } else { x - x0 };
             }
             if self.y[i] != likely {
@@ -5380,7 +5426,7 @@ impl ClogitMl<'_> {
         let bd = b_dp[d];
         let ln_bd = bd.ln() + log_scale;
         if !(bd > 0.0 && bd.is_finite()) || (d > 1 && ln_bd < LN_UNDERFLOW) {
-            return (f64::INFINITY, vec![0.0; p], vec![0.0; p * p]);
+            return (chosen, (f64::INFINITY, vec![0.0; p], vec![0.0; p * p]));
         }
         let ln_b = ln_bd + (d as f64) * max_eta;
         let mu: Vec<f64> = d_dp[d * n_grad..].iter().map(|v| v / bd).collect();
@@ -5393,16 +5439,50 @@ impl ClogitMl<'_> {
                 row.for_each(|(cell, mu_c)| *cell = *cell / bd - mu[a] * mu_c);
             }
         }
-        (ln_b, score, cov)
+        (chosen, (ln_b, score, cov))
+    }
+
+    /// The parts of all groups at `b`, one after the other.
+    fn parts(&self, b: &[f64], order: DpOrder) -> impl Iterator<Item = GroupParts<'_>> {
+        let columns = self.columns.as_ref().filter(|_| small(b));
+        self.groups.iter().enumerate().map(move |(g, group)| {
+            let (rows, d) = (&group.rows[..], group.d);
+            let compact = columns.map(|columns| columns.panel(g));
+            let (chosen, (ln_b, score, cov)) = match compact {
+                Some((cols, x)) => {
+                    let b: Vec<f64> = cols.iter().map(|&c| b[c as usize]).collect();
+                    let row = |at: usize| &x[at * cols.len()..][..cols.len()];
+                    self.group_dp_of(rows, row, d, &b, order)
+                }
+                None => {
+                    let row = |at: usize| &self.x[rows[at] * self.p..][..self.p];
+                    self.group_dp_of(rows, row, d, b, order)
+                }
+            };
+            let part = if ln_b.is_finite() {
+                chosen - ln_b
+            } else {
+                f64::NEG_INFINITY
+            };
+            (part, score, cov, compact.map(|(cols, _)| cols))
+        })
     }
 
     /// Per-group score vectors `s_g = sum_{i in g} y_i x_i - mu_g` (`G x p`).
     pub(crate) fn group_scores(&self, b: &[f64]) -> Vec<f64> {
-        let order = DpOrder::Gradient;
-        let groups = self.groups.iter();
-        groups
-            .flat_map(|grp| self.group_dp(&grp.rows, grp.d, b, order).1)
-            .collect()
+        let mut scores = Vec::with_capacity(self.groups.len() * self.p);
+        for (_, score, _, cols) in self.parts(b, DpOrder::Gradient) {
+            let Some(cols) = cols else {
+                scores.extend(score);
+                continue;
+            };
+            let start = scores.len();
+            scores.resize(start + self.p, 0.0);
+            for (&c, score) in cols.iter().zip(score) {
+                scores[start + c as usize] = score;
+            }
+        }
+        scores
     }
 
     /// Per-observation score vectors `s_i = (y_i - P(Y_i = 1 | sum Y_g = d)) * x_i` (`N x p`),
@@ -5451,57 +5531,45 @@ impl MlProblem for ClogitMl<'_> {
 
     fn loglik(&self, b: &[f64]) -> f64 {
         let mut ll = 0.0;
-        for grp in self.groups {
-            let mut sum_y_eta = 0.0;
-            for &i in &grp.rows {
-                if self.y[i] {
-                    let mut e = self.off[i];
-                    let xr = &self.x[i * self.p..(i + 1) * self.p];
-                    for j in 0..self.p {
-                        e += xr[j] * b[j];
-                    }
-                    sum_y_eta += e;
-                }
+        for (group, (part, ..)) in self.groups.iter().zip(self.parts(b, DpOrder::Value)) {
+            if part == f64::NEG_INFINITY {
+                return part;
             }
-            let (ln_b, _, _) = self.group_dp(&grp.rows, grp.d, b, DpOrder::Value);
-            if !ln_b.is_finite() {
-                return f64::NEG_INFINITY;
-            }
-            ll += grp.weight * (sum_y_eta - ln_b);
+            ll += group.weight * part;
         }
         ll
     }
 
     fn derivs(&self, b: &[f64]) -> MlDerivs {
+        let p = self.p;
         let mut ll = 0.0;
-        let mut grad = vec![0.0; self.p];
-        let mut neg_h = vec![0.0; self.p * self.p];
-        for grp in self.groups {
-            let mut sum_y_eta = 0.0;
-            for &i in &grp.rows {
-                if self.y[i] {
-                    let mut e = self.off[i];
-                    let xr = &self.x[i * self.p..(i + 1) * self.p];
-                    for j in 0..self.p {
-                        e += xr[j] * b[j];
-                    }
-                    sum_y_eta += e;
-                }
-            }
-            let (ln_b, score, cov) = self.group_dp(&grp.rows, grp.d, b, DpOrder::Hessian);
-            if !ln_b.is_finite() {
+        let mut grad = vec![0.0; p];
+        let mut neg_h = vec![0.0; p * p];
+        let parts = self.parts(b, DpOrder::Hessian);
+        for (group, (part, score, cov, cols)) in self.groups.iter().zip(parts) {
+            if part == f64::NEG_INFINITY {
                 return MlDerivs {
-                    ll: f64::NEG_INFINITY,
+                    ll: part,
                     grad,
                     neg_h,
                 };
             }
-            let wg = grp.weight;
-            ll += wg * (sum_y_eta - ln_b);
-            for a in 0..self.p {
-                grad[a] += wg * score[a];
-                for c in 0..self.p {
-                    neg_h[a * self.p + c] += wg * cov[a * self.p + c];
+            let wg = group.weight;
+            ll += wg * part;
+            let Some(cols) = cols else {
+                let add = |(cell, v): (&mut f64, &f64)| *cell += wg * v;
+                grad.iter_mut().zip(&score).for_each(add);
+                neg_h.iter_mut().zip(&cov).for_each(add);
+                continue;
+            };
+            for (&a, (score, cov)) in cols
+                .iter()
+                .zip(score.iter().zip(cov.chunks(cols.len().max(1))))
+            {
+                grad[a as usize] += wg * score;
+                let row = &mut neg_h[a as usize * p..][..p];
+                for (&c, cov) in cols.iter().zip(cov) {
+                    row[c as usize] += wg * cov;
                 }
             }
         }
@@ -5760,13 +5828,7 @@ pub(crate) fn run_clogit_engine(
         };
 
     session.clear_estimation();
-    let prob = ClogitMl {
-        x: &x_solver,
-        y: &y_solver,
-        off: &off_solver,
-        groups: &groups,
-        p: px,
-    };
+    let prob = ClogitMl::new(&x_solver, &y_solver, &off_solver, &groups, px);
     let ll_0 = prob.loglik(&vec![0.0; px]);
     // Like Stata, start at the coefficients of a logistic regression that ignores the groups. From
     // zero, one step along heavy-tailed regressors can pass the maximum by so much that most
@@ -8181,13 +8243,7 @@ mod aie279_biprobit_clogit_tests {
             let off: Vec<f64> = (0..n).map(|i| wave(i, 0.4) * 0.2).collect();
             let rows: Vec<usize> = (0..n).filter(|i| ![0, 2, ng].contains(i)).collect();
             let y: Vec<bool> = (0..n).map(|i| rows[..d].contains(&i)).collect();
-            let prob = ClogitMl {
-                x: &x,
-                y: &y,
-                off: &off,
-                groups: &[],
-                p,
-            };
+            let prob = ClogitMl::new(&x, &y, &off, &[], p);
             for scale in [0.0, 0.6, -1.5] {
                 let b: Vec<f64> = (0..p).map(|j| wave(j + 1, 1.1) * scale).collect();
                 let what = format!("ng={ng} d={d} p={p} scale={scale}");
@@ -8247,13 +8303,7 @@ mod aie279_biprobit_clogit_tests {
             // The rows by their first regressor
             let chosen = &[0, 2, 1, 4, 3, 5][..d];
             let y: Vec<bool> = (0..6).map(|i| chosen.contains(&i)).collect();
-            let prob = ClogitMl {
-                x: &x,
-                y: &y,
-                off: &[0.0; 6],
-                groups: &[],
-                p: 2,
-            };
+            let prob = ClogitMl::new(&x, &y, &[0.0; 6], &[], 2);
             let b = [steep, 0.3];
             let (_, score, cov) = prob.group_dp(&[0, 1, 2, 3, 4, 5], d, &b, DpOrder::Hessian);
 
@@ -8322,13 +8372,13 @@ mod aie279_biprobit_clogit_tests {
             d: 1,
             weight: 1.0,
         });
-        let prob = ClogitMl {
-            x: &[1.0, 0.0, 1.0, 0.0],
-            y: &[true, false, false, true],
-            off: &[0.0; 4],
-            groups: &groups,
-            p: 1,
-        };
+        let prob = ClogitMl::new(
+            &[1.0, 0.0, 1.0, 0.0],
+            &[true, false, false, true],
+            &[0.0; 4],
+            &groups,
+            1,
+        );
         let ll = prob.loglik(&[4.0]);
         assert_same_bits(&[ll], &[prob.loglik(&[-4.0])], "mirror");
         let found = prob.line_search(&[4.0], &[-16.0], ll, 1.0, 0.125);
@@ -8344,13 +8394,7 @@ mod aie279_biprobit_clogit_tests {
     fn one_choice_between_equal_indices() {
         let x = [-1.0, 2.0, 10.0];
         for zeros in [[-0.0, 0.0, 0.0], [0.0, -0.0, 0.0], [0.0; 3]] {
-            let prob = ClogitMl {
-                x: &x,
-                y: &[false, true, false],
-                off: &zeros,
-                groups: &[],
-                p: 1,
-            };
+            let prob = ClogitMl::new(&x, &[false, true, false], &zeros, &[], 1);
             let (ln_b, score, cov) = prob.group_dp(&[0, 1, 2], 1, &[0.0], DpOrder::Hessian);
             // Three rows with the same probability: mean 11 / 3, variance 35 - (11 / 3)^2
             for (new, expected) in [
@@ -8364,6 +8408,60 @@ mod aie279_biprobit_clogit_tests {
                 );
             }
         }
+    }
+
+    /// A group leaves out the dummies that are zero in all of its rows, and no bit changes.
+    #[test]
+    fn groups_with_few_dummies_give_the_bits_of_all_columns() {
+        let (n, p, n_groups) = (260, 60, 26);
+        let mut x = vec![0.0; n * p];
+        for (i, row) in x.chunks_exact_mut(p).enumerate() {
+            // The last group has no regressors.
+            if i % n_groups < n_groups - 1 {
+                row[1 + i * 7 % 59] = -0.5;
+                row[1 + i * i % 59] = 1.0;
+                row[0] = wave(i, 0.7);
+            }
+        }
+        let group = |g: usize| ClogitGroup {
+            rows: (g..n).step_by(n_groups).collect(),
+            d: [1, 3, 9][g % 3],
+            weight: 1.0 + g as f64 / 7.0,
+        };
+        let groups: Vec<ClogitGroup> = (0..n_groups).map(group).collect();
+        let y: Vec<bool> = (0..n)
+            .map(|i| (i / n_groups + i) % 10 < groups[i % n_groups].d)
+            .collect();
+        let zero = vec![0.0; n];
+        let waves: Vec<f64> = (0..n).map(|i| wave(i, 0.4)).collect();
+        for off in [&zero, &waves] {
+            let few = ClogitMl::new(&x, &y, off, &groups, p);
+            assert!(few.columns.is_some());
+            let all = ClogitMl {
+                columns: None,
+                ..ClogitMl::new(&x, &y, off, &groups, p)
+            };
+            for scale in [0.0, -0.0, 0.8, -30.0, 1e70] {
+                let b: Vec<f64> = (0..p).map(|j| wave(j + 1, 1.1) * scale).collect();
+                let of = |prob: &ClogitMl<'_>| {
+                    let MlDerivs { ll, grad, neg_h } = prob.derivs(&b);
+                    [
+                        vec![ll, prob.loglik(&b)],
+                        grad,
+                        neg_h,
+                        prob.group_scores(&b),
+                    ]
+                    .concat()
+                };
+                assert_same_bits(&of(&all), &of(&few), &format!("scale={scale}"));
+            }
+        }
+        // Another zero can turn such an index into 0.0, which comes before -0.0.
+        assert!(
+            ClogitMl::new(&x, &y, &[-0.0; 260], &groups, p)
+                .columns
+                .is_none()
+        );
     }
 
     #[test]
@@ -8392,13 +8490,7 @@ mod aie279_biprobit_clogit_tests {
     fn clogit_likelihood_underflows_like_the_unscaled_recursion() {
         let feasible = |below: f64, d: usize| {
             let off = [0.0, -below, -below, -below, -below];
-            let prob = ClogitMl {
-                x: &[],
-                y: &[true, true, true, false, false],
-                off: &off,
-                groups: &[],
-                p: 0,
-            };
+            let prob = ClogitMl::new(&[], &[true, true, true, false, false], &off, &[], 0);
             prob.group_dp(&[0, 1, 2, 3, 4], d, &[], DpOrder::Value)
                 .0
                 .is_finite()

@@ -41,7 +41,7 @@ use crate::estimation::ml_common::{
     put_weight_macros, sandwich, screen_collinear, sym_invsym_pivoted, symmetrize, wald,
 };
 use crate::estimation::ml_constraints::{Restricted, is_constraints};
-use crate::estimation::ordered_products::Cells;
+use crate::estimation::ordered_products::{Cells, FEW_COLS};
 use crate::estimation::result::{
     DEFAULT_CONFIDENCE_LEVEL, DisplayOptions, EstimationResult, PredictionLink,
     abbreviated_display_option, is_level_option, parse_level_option,
@@ -1254,8 +1254,8 @@ fn exec_nbreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessio
 // ---------------------------------------------------------------------------------------------
 
 struct GnbregMl<'a> {
-    x: &'a [f64],
-    z: &'a [f64],
+    x: &'a DesignRows<'a>,
+    z: &'a DesignRows<'a>,
     y: &'a [f64],
     w: &'a [f64],
     off: &'a [f64],
@@ -1265,27 +1265,21 @@ struct GnbregMl<'a> {
 }
 
 impl GnbregMl<'_> {
+    /// The index and `ln(alpha)` as functions of the row.
+    fn indices<'s>(&'s self, b: &'s [f64]) -> impl Fn(usize) -> (f64, f64) + 's {
+        let eta = self.x.index(&b[..self.px]);
+        let theta = self.z.index(&b[self.px..]);
+        move |i| (eta.at(i, self.off[i]), theta.at(i, 0.0))
+    }
+
     fn scores(&self, b: &[f64]) -> Vec<f64> {
-        let p = self.px + self.pz;
-        let mut s = vec![0.0; self.n * p];
+        let at = self.indices(b);
+        let mut s = Vec::with_capacity(self.n * self.dim());
         for i in 0..self.n {
-            let xrow = &self.x[i * self.px..(i + 1) * self.px];
-            let zrow = &self.z[i * self.pz..(i + 1) * self.pz];
-            let mut eta = self.off[i];
-            for j in 0..self.px {
-                eta += xrow[j] * b[j];
-            }
-            let mut theta = 0.0;
-            for j in 0..self.pz {
-                theta += zrow[j] * b[self.px + j];
-            }
+            let (eta, theta) = at(i);
             let (_, d_eta, d_th, _, _, _) = nb2_obs_derivs(self.y[i], eta, theta);
-            for j in 0..self.px {
-                s[i * p + j] = d_eta * xrow[j];
-            }
-            for j in 0..self.pz {
-                s[i * p + self.px + j] = d_th * zrow[j];
-            }
+            s.extend(self.x.row(i).iter().map(|x| d_eta * x));
+            s.extend(self.z.row(i).iter().map(|z| d_th * z));
         }
         s
     }
@@ -1298,17 +1292,9 @@ impl MlProblem for GnbregMl<'_> {
 
     fn loglik(&self, b: &[f64]) -> f64 {
         let mut ll = 0.0;
+        let at = self.indices(b);
         for i in 0..self.n {
-            let xrow = &self.x[i * self.px..(i + 1) * self.px];
-            let zrow = &self.z[i * self.pz..(i + 1) * self.pz];
-            let mut eta = self.off[i];
-            for j in 0..self.px {
-                eta += xrow[j] * b[j];
-            }
-            let mut theta = 0.0;
-            for j in 0..self.pz {
-                theta += zrow[j] * b[self.px + j];
-            }
+            let (eta, theta) = at(i);
             if !eta.is_finite() || eta.abs() > 500.0 || !(-60.0..=40.0).contains(&theta) {
                 return f64::NEG_INFINITY;
             }
@@ -1322,21 +1308,18 @@ impl MlProblem for GnbregMl<'_> {
     }
 
     fn derivs(&self, b: &[f64]) -> MlDerivs {
-        let p = self.px + self.pz;
+        let (px, p) = (self.px, self.px + self.pz);
         let mut ll = 0.0;
         let mut grad = vec![0.0; p];
         let mut neg_h = vec![0.0; p * p];
+        let (x, z) = (self.x, self.z);
+        let few = px < FEW_COLS && self.pz < FEW_COLS;
+        let mut xx = x.products(x, Cells::Upper);
+        let mut xz = x.products(z, Cells::All);
+        let mut zz = z.products(z, Cells::Upper);
+        let at = self.indices(b);
         for i in 0..self.n {
-            let xrow = &self.x[i * self.px..(i + 1) * self.px];
-            let zrow = &self.z[i * self.pz..(i + 1) * self.pz];
-            let mut eta = self.off[i];
-            for j in 0..self.px {
-                eta += xrow[j] * b[j];
-            }
-            let mut theta = 0.0;
-            for j in 0..self.pz {
-                theta += zrow[j] * b[self.px + j];
-            }
+            let (eta, theta) = at(i);
             if !eta.is_finite() || eta.abs() > 500.0 || !(-60.0..=40.0).contains(&theta) {
                 return MlDerivs {
                     ll: f64::NEG_INFINITY,
@@ -1354,25 +1337,41 @@ impl MlProblem for GnbregMl<'_> {
             }
             let wi = self.w[i];
             ll += wi * li;
-            let g_eta = wi * d_eta;
-            let g_th = wi * d_th;
-            let nh_ee = -wi * d2_eta;
-            let nh_et = -wi * d2_et;
-            let nh_tt = -wi * d2_th;
-            for a in 0..self.px {
-                grad[a] += g_eta * xrow[a];
-                for c in a..self.px {
-                    neg_h[a * p + c] += nh_ee * xrow[a] * xrow[c];
+            if few {
+                let (x, z) = (x.row(i), z.row(i));
+                let (d_eta, d2_eta, d2_et) = (wi * d_eta, -wi * d2_eta, -wi * d2_et);
+                for (a, xa) in x.iter().enumerate() {
+                    grad[a] += d_eta * xa;
+                    let (row, fx, fz) = (&mut neg_h[a * p..][..p], d2_eta * xa, d2_et * xa);
+                    let row = row.split_at_mut(px);
+                    row.0[a..]
+                        .iter_mut()
+                        .zip(&x[a..])
+                        .for_each(|(h, x)| *h += fx * x);
+                    row.1.iter_mut().zip(&*z).for_each(|(h, z)| *h += fz * z);
                 }
-                for c in 0..self.pz {
-                    neg_h[a * p + (self.px + c)] += nh_et * xrow[a] * zrow[c];
+                let (d_th, d2_th) = (wi * d_th, -wi * d2_th);
+                for (a, za) in z.iter().enumerate() {
+                    grad[px + a] += d_th * za;
+                    let (row, fz) = (&mut neg_h[(px + a) * p + px..][..self.pz], d2_th * za);
+                    row[a..]
+                        .iter_mut()
+                        .zip(&z[a..])
+                        .for_each(|(h, z)| *h += fz * z);
                 }
+                continue;
             }
-            for a in 0..self.pz {
-                grad[self.px + a] += g_th * zrow[a];
-                for c in a..self.pz {
-                    neg_h[(self.px + a) * p + (self.px + c)] += nh_tt * zrow[a] * zrow[c];
-                }
+            x.add_row(i, wi * d_eta, 1.0, &mut grad[..px]);
+            z.add_row(i, wi * d_th, 1.0, &mut grad[px..]);
+            xx.add(i, -wi * d2_eta);
+            xz.add(i, -wi * d2_et);
+            zz.add(i, -wi * d2_th);
+        }
+        if !few {
+            xx.finish(&mut neg_h, p);
+            if self.pz > 0 {
+                xz.finish(&mut neg_h[px..], p);
+                zz.finish(&mut neg_h[px * p + px..], p);
             }
         }
         for a in 0..p {
@@ -1525,10 +1524,13 @@ fn exec_gnbreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessi
     let z = gather_x(&z_exp, &all_rows, &kept_z);
     let px = kept_x.len();
     let pz = kept_z.len();
+    let threads = likelihood_threads(n, session);
+    let x = DesignRows::of(x, n, px, threads);
+    let z = DesignRows::of(z, n, pz, threads);
     let cancel = session.cancel_token().clone();
 
     let (b_pois, _) = fit_poisson_quick(
-        &DesignRows::all(&x, n, px),
+        &x,
         &data.y,
         &data.w,
         &off_vec,
@@ -1539,7 +1541,7 @@ fn exec_gnbreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessi
     )?;
     let nb_init_prob = NbregMl {
         disp: NbDispersion::Mean,
-        x: &DesignRows::all(&x, n, px),
+        x: &x,
         y: &data.y,
         w: &data.w,
         off: &off_vec,
@@ -1576,7 +1578,7 @@ fn exec_gnbreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessi
             init0[pz] = th0;
         }
         let prob0 = GnbregMl {
-            x: &ones,
+            x: &one,
             z: &z,
             y: &data.y,
             w: &data.w,

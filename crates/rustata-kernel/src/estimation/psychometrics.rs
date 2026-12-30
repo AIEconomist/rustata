@@ -15,8 +15,10 @@ use crate::commands::{
 };
 use crate::dataset::{ColumnData, StataNum, StataValue, StataVariable};
 use crate::estimation::factor::FittedDesignSpec;
+use crate::estimation::ml_common::sym_eigen;
 use crate::estimation::pair_sums::{PairSums, WeightOrder};
 use crate::estimation::pca::{jacobi_eigen, parse_score_targets};
+use crate::estimation::postest::arranged_eigen;
 use crate::estimation::result::{DisplayOptions, EstimationResult, PredictionLink};
 use crate::estimation::sample::{
     SampleRoleSpec, WeightKind, WeightSpec, build_estimation_sample, extract_weight_clause,
@@ -1430,6 +1432,61 @@ fn max_ml_factors(p: usize) -> usize {
     best
 }
 
+/// [`jacobi_eigen`], with a faster solver from 12 rows on.
+fn factor_eigen(a: &[f64], p: usize) -> Result<(Vec<f64>, Vec<f64>), SessionError> {
+    if p < 12 {
+        return jacobi_eigen(a, p);
+    }
+    Ok(arranged_eigen(&sym_eigen(a, p), p))
+}
+
+/// The second derivatives of the profiled discrepancy by the logarithms of the uniquenesses.
+/// `theta` are the eigenvalues of `Psi^-1/2 R Psi^-1/2` from the largest on and `w` the
+/// eigenvectors in columns. `None` where the last factor and the rest have the same eigenvalue.
+///
+/// The discrepancy is the sum of `t - ln t - 1` over the eigenvalues `t` behind the factors. Those
+/// change by `-t w_i^2` with the logarithm of uniqueness `i`, and the eigenvectors by
+/// `-1/2 w_n w_ni w_mi (t_m + t_n) / (t_m - t_n)` in the direction of every other one.
+fn discrepancy_hessian(theta: &[f64], w: &[f64], p: usize, f: usize) -> Option<Vec<f64>> {
+    // An eigenvalue below 1 gives no factor.
+    let f = theta[..f].iter().take_while(|&&t| t > 1.0).count();
+    if f == p || (f > 0 && theta[f - 1] - theta[f] <= 1e-6 * theta[f - 1]) {
+        return None;
+    }
+    // The sums of `scale(m) w_m w_m'` over the eigenvectors `m` behind the factors
+    let rest = |scale: &dyn Fn(usize) -> f64| {
+        let mut sums = vec![0.0; p * p];
+        let mut column = vec![0.0; p];
+        for m in f..p {
+            for (i, x) in column.iter_mut().enumerate() {
+                *x = w[i * p + m];
+            }
+            let scale = scale(m);
+            for (row, x) in sums.chunks_exact_mut(p).zip(&column) {
+                let x = scale * x;
+                row.iter_mut()
+                    .zip(&column)
+                    .for_each(|(sum, y)| *sum += x * y);
+            }
+        }
+        sums
+    };
+    let (plain, by_theta) = (rest(&|_| 1.0), rest(&|m| theta[m]));
+    let mut h: Vec<f64> = plain.iter().zip(&by_theta).map(|(a, b)| a * b).collect();
+    for n in 0..f {
+        let sums = rest(&|m| {
+            let (t_m, t_n) = (theta[m], theta[n]);
+            (1.0 - t_m) * (t_m + t_n) / (t_m - t_n)
+        });
+        for i in 0..p {
+            for j in 0..p {
+                h[i * p + j] -= sums[i * p + j] * w[i * p + n] * w[j * p + n];
+            }
+        }
+    }
+    Some(h)
+}
+
 /// Jöreskog profiled ML factor extraction via active-set Newton–Raphson on `u_i = ln(psi_i)`.
 #[allow(clippy::too_many_arguments)]
 fn fit_factor_ml(
@@ -1453,8 +1510,7 @@ fn fit_factor_ml(
         .collect();
     let u_hi = 0.0f64; // psi <= 1.0
 
-    type MlProfileEval = (f64, Vec<f64>, Vec<f64>, Vec<f64>);
-    let eval_profile = |u: &[f64]| -> Result<MlProfileEval, SessionError> {
+    let scaled_eigen = |u: &[f64]| {
         let psi: Vec<f64> = u
             .iter()
             .enumerate()
@@ -1467,7 +1523,11 @@ fn fit_factor_ml(
                 s_star[i * p + j] = corr[i * p + j] * inv_sqrt_psi[i] * inv_sqrt_psi[j];
             }
         }
-        let (theta, w) = jacobi_eigen(&s_star, p)?;
+        factor_eigen(&s_star, p).map(|(theta, w)| (psi, theta, w))
+    };
+    type MlProfileEval = (f64, Vec<f64>, Vec<f64>, Vec<f64>);
+    let eval_profile = |u: &[f64]| -> Result<MlProfileEval, SessionError> {
+        let (psi, theta, w) = scaled_eigen(u)?;
         let mut l = vec![0.0; p * f];
         for j in 0..f {
             let lam = (theta[j] - 1.0).max(0.0).sqrt();
@@ -1531,6 +1591,9 @@ fn fit_factor_ml(
     };
 
     let run_nr = |u0: Vec<f64>| -> Result<(f64, Vec<f64>, Vec<f64>), SessionError> {
+        /// A step in the logarithm of a uniqueness that leaves its bounds many times over.
+        const LONG: f64 = 1e3;
+
         let mut u = u0;
         for i in 0..p {
             u[i] = u[i].clamp(u_lo[i], u_hi);
@@ -1547,6 +1610,15 @@ fn fit_factor_ml(
         let eval_free_hessian = |u_cur: &[f64], free: &[usize]| -> Result<Vec<f64>, SessionError> {
             let k = free.len();
             let mut h = vec![0.0; k * k];
+            let (_, theta, w) = scaled_eigen(u_cur)?;
+            if let Some(all) = discrepancy_hessian(&theta, &w, p, f) {
+                for (row, &i) in h.chunks_exact_mut(k).zip(free) {
+                    row.iter_mut()
+                        .zip(free)
+                        .for_each(|(h, &j)| *h = all[i * p + j]);
+                }
+                return Ok(h);
+            }
             for (col, &idx) in free.iter().enumerate() {
                 let eps = 1e-6 * u_cur[idx].abs().max(1.0);
                 let mut u_p = u_cur.to_vec();
@@ -1589,7 +1661,7 @@ fn fit_factor_ml(
             }
             let h_free = eval_free_hessian(&u, &free)?;
             // Compute damped Newton step via eigendecomposition so non-PD regions are smoothly shifted.
-            let (evals, evecs) = jacobi_eigen(&h_free, k)?;
+            let (evals, evecs) = factor_eigen(&h_free, k)?;
             let mut dir_free = vec![0.0; k];
             let mut nr_quad = 0.0;
             for c in 0..k {
@@ -1597,7 +1669,8 @@ fn fit_factor_ml(
                 for r in 0..k {
                     dot += evecs[r * k + c] * g_free[r];
                 }
-                let lam = evals[c].abs().max(1e-6);
+                // Small enough for a uniqueness near 0, where all derivatives are small.
+                let lam = evals[c].abs().max(1e-9);
                 let coeff = -dot / lam;
                 nr_quad += dot * dot / lam;
                 for r in 0..k {
@@ -1614,15 +1687,21 @@ fn fit_factor_ml(
                     dir[idx] = -g[idx];
                 }
             }
+            // Where the curvature is nearly 0, the step can be so long that no part of it that is
+            // tried goes down. Then the gradient shows the way.
+            let is_long = dir.iter().any(|d| d.abs() > LONG);
+            let mut downhill = vec![0.0; p];
+            free.iter().for_each(|&idx| downhill[idx] = -g[idx]);
+            let ways = [Some(&dir), is_long.then_some(&downhill)];
             // Backtracking line search with box projection.
-            let mut step = 1.0;
             let mut accepted = false;
             let mut u_new = u.clone();
             let mut f_new = fx;
             let mut g_new = g.clone();
             let mut l_new = best_l.clone();
             let mut psi_new = best_psi.clone();
-            for _ls in 0..40 {
+            let halvings = |way| (0..40).map(move |halved| (way, 0.5_f64.powi(halved)));
+            for (dir, step) in ways.into_iter().flatten().flat_map(halvings) {
                 for i in 0..p {
                     u_new[i] = (u[i] + step * dir[i]).clamp(u_lo[i], u_hi);
                 }
@@ -1636,7 +1715,6 @@ fn fit_factor_ml(
                     accepted = true;
                     break;
                 }
-                step *= 0.5;
             }
             if !accepted {
                 break;
@@ -2734,4 +2812,68 @@ fn gpf_oblique(
         }
     }
     Ok((best_t, best_f))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The eigenvalues, eigenvectors and the gradient `sum of (1 - t_m) w_im^2` at `u`
+    fn at(corr: &[f64], u: &[f64], p: usize, f: usize) -> (Vec<f64>, Vec<f64>, Vec<f64>) {
+        let scaled: Vec<f64> = (0..p * p)
+            .map(|at| corr[at] * (-0.5 * (u[at / p] + u[at % p])).exp())
+            .collect();
+        let (theta, w) = factor_eigen(&scaled, p).unwrap();
+        let first = theta[..f].iter().take_while(|&&t| t > 1.0).count();
+        let gradient = (0..p)
+            .map(|i| {
+                (first..p)
+                    .map(|m| (1.0 - theta[m]) * w[i * p + m].powi(2))
+                    .sum()
+            })
+            .collect();
+        (theta, w, gradient)
+    }
+
+    #[test]
+    fn exact_hessian_agrees_with_differences_of_the_gradient() {
+        for (p, f) in [(3, 1), (6, 2), (11, 4), (12, 1), (20, 3)] {
+            let load = |i: usize, c: usize| ((i * 7 + c * 5 + 3) % 11) as f64 / 11.0 - 0.3;
+            let mut corr = vec![0.0; p * p];
+            for i in 0..p {
+                for j in 0..p {
+                    let common: f64 = (0..f).map(|c| load(i, c) * load(j, c)).sum();
+                    let noise = 0.05 * ((i * j + i + j) as f64).sin();
+                    corr[i * p + j] = if i == j { 1.0 } else { 0.8 * common + noise };
+                }
+            }
+            let u: Vec<f64> = (0..p).map(|i| -0.3 - 0.2 * (i % 5) as f64).collect();
+            let (theta, w, _) = at(&corr, &u, p, f);
+            let exact = discrepancy_hessian(&theta, &w, p, f).unwrap();
+            let largest = exact.iter().fold(0.0_f64, |a, b| a.max(b.abs()));
+            for j in 0..p {
+                let shifted = |by: f64| {
+                    let mut u = u.clone();
+                    u[j] += by;
+                    at(&corr, &u, p, f).2
+                };
+                let (up, down) = (shifted(1e-5), shifted(-1e-5));
+                for i in 0..p {
+                    let slope = (up[i] - down[i]) / 2e-5;
+                    let error = (exact[i * p + j] - slope).abs();
+                    assert!(error < 1e-6 * largest, "{p} {f} {i} {j}: {error}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn equal_eigenvalues_beside_the_last_factor_have_no_hessian() {
+        let identity: Vec<f64> = (0..9).map(|at| f64::from(at % 4 == 0)).collect();
+        assert!(discrepancy_hessian(&[2.0, 2.0, 0.5], &identity, 3, 1).is_none());
+        assert!(discrepancy_hessian(&[2.0, 1.5, 0.5], &identity, 3, 1).is_some());
+        // Without an eigenvalue above 1 there is no factor.
+        assert!(discrepancy_hessian(&[1.0, 1.0, 1.0], &identity, 3, 1).is_some());
+        assert!(discrepancy_hessian(&[3.0, 2.0, 1.5], &identity, 3, 3).is_none());
+    }
 }

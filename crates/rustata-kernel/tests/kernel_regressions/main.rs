@@ -1,14 +1,18 @@
 //! Domain-consolidated integration test suite: `kernel_regressions`.
 
 mod absorbed_cells;
+mod after_stcox;
 mod assert_rows;
 mod checkpoint_parts;
 mod codebook_distinct;
 mod column_summaries;
 mod community_11_engine;
+mod dfbeta_rows;
 mod dta_subset;
 mod dummies;
+mod estat_summarize_columns;
 mod estat_vif;
+mod factor_ml_many;
 mod foreach_lists;
 mod graph_categories;
 mod group_keys;

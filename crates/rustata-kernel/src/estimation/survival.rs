@@ -3578,34 +3578,35 @@ fn add_stcox_resid_variable(
     Ok(())
 }
 
-/// The estimation-sample records of `predict`, for one pass over the risk sets of a stratum.
-struct SweptRecords {
+/// The estimation-sample records of the commands after `stcox`, for one pass over the risk sets of a
+/// stratum.
+pub(super) struct SweptRecords<'a> {
     /// `weight * exp(xb)`
     w: Vec<f64>,
-    x: Vec<f64>,
+    x: &'a [f64],
     /// `w` already holds the relative hazard.
     eta: Vec<f64>,
 }
 
-impl SweptRecords {
+impl<'a> SweptRecords<'a> {
+    /// `x`: the covariates of all records, row by row, if their sums are needed.
+    ///
     /// `None` when the caller has to sum record by record: in a small sample, when a relative hazard
-    /// overflowed (the results are missing), and when residuals are zero up to rounding and hang on the
-    /// order of the sums, because a coefficient ran off to infinity or a single failure is fitted
-    /// exactly.
-    fn new(w: Vec<f64>, x: Vec<f64>, failures: usize) -> Option<Self> {
-        let hi = w.iter().copied().fold(0.0, f64::max);
-        let lo = w.iter().copied().fold(f64::INFINITY, f64::min);
+    /// overflowed or nearly did, and when a single failure is fitted exactly, so that its residual is
+    /// zero up to rounding and hangs on the order of the sums.
+    pub(super) fn new(w: Vec<f64>, x: &'a [f64], failures: usize) -> Option<Self> {
+        /// The exact products of [`RiskSum`] overflow 2^28 times earlier than plain ones.
+        const ROOM: f64 = 1e295;
         let eta = vec![0.0; w.len()];
-        let sweeps = w.len() > SMALL
-            && w.iter().sum::<f64>().is_finite()
-            && (hi / lo).ln() <= MAX_SPREAD
-            && failures > 1;
+        let largest = x.iter().fold(1.0, |largest: f64, x| largest.max(x.abs()));
+        let has_room = largest < ROOM && w.iter().sum::<f64>() * largest < ROOM;
+        let sweeps = w.len() > SMALL && has_room && failures > 1;
         sweeps.then_some(Self { w, x, eta })
     }
 
     /// Calls `visit(time, failing records, sum of the others at risk)` for each failure time, last
     /// one first. `records`: `(index, t0, t, failed)` of one stratum.
-    fn sweep(
+    pub(super) fn sweep(
         &self,
         times: &[f64],
         records: impl Iterator<Item = (usize, f64, f64, bool)>,
@@ -3619,7 +3620,7 @@ impl SweptRecords {
             }
         }
         let all = RiskRecords {
-            x: &self.x,
+            x: self.x,
             p: self.x.len() / self.w.len().max(1),
             eta: &self.eta,
             w: &self.w,
@@ -3904,9 +3905,10 @@ fn compute_stcox_schoenfeld(
         groups.entry(r.strata.clone()).or_default().push(i);
     }
     let scale = n_unw_fail as f64;
+    let x: Vec<f64> = recs.iter().flat_map(|r| &r.x).copied().collect();
     let swept = SweptRecords::new(
         recs.iter().map(|r| r.weight * r.exp_xb).collect(),
-        recs.iter().flat_map(|r| &r.x).copied().collect(),
+        &x,
         n_unw_fail,
     );
     for members in groups.values() {
@@ -5193,7 +5195,7 @@ fn compute_stcox_baseline(
     };
     let swept = SweptRecords::new(
         recs.iter().map(|r| r.weight * r.exp_xb).collect(),
-        Vec::new(),
+        &[],
         recs.iter().filter(|r| r.failed).count(),
     );
     for members in groups.values() {
@@ -8432,17 +8434,37 @@ pub fn exec_stcurve(session: &mut StataSession, rest: &str) -> Result<(), Sessio
     let mut fail_times: Vec<f64> = cox_recs.iter().filter(|r| r.2).map(|r| r.1).collect();
     fail_times.sort_by(f64::total_cmp);
     fail_times.dedup();
+    // Per failure time, the weight of the others at risk and the failing records.
+    let mut risk_sets: Vec<(f64, Vec<usize>)> = Vec::new();
+    if let Some(swept) = SweptRecords::new(
+        cox_recs.iter().map(|&(.., exp_xb, w)| w * exp_xb).collect(),
+        &[],
+        cox_recs.iter().filter(|r| r.2).count(),
+    ) {
+        let records = cox_recs.iter().enumerate();
+        swept.sweep(
+            &fail_times,
+            records.map(|(i, &(t0, t, failed, ..))| (i, t0, t, failed)),
+            |_, dead, others| risk_sets.push((others.totals().0, dead.to_vec())),
+        );
+        risk_sets.reverse();
+    }
+    let everyone: Vec<usize> = (0..cox_recs.len()).collect();
     let mut base_ln_s0 = Vec::with_capacity(fail_times.len());
     let mut base_ln_alpha = Vec::with_capacity(fail_times.len());
     let mut base_h0 = Vec::with_capacity(fail_times.len());
     let mut cum_ln_s = 0.0_f64;
     let mut cum_h = 0.0_f64;
-    for &tk in &fail_times {
-        let mut s0 = 0.0;
+    for (at, &tk) in fail_times.iter().enumerate() {
+        let (mut s0, look_at) = match risk_sets.get(at) {
+            Some((others, dead)) => (*others, dead),
+            None => (0.0, &everyone),
+        };
         let mut a0 = 0.0;
         let mut dcount = 0.0;
         let mut death_we: Vec<(f64, f64)> = Vec::new();
-        for &(t0, ti, d, exp_xb, w) in &cox_recs {
+        for &i in look_at {
+            let (t0, ti, d, exp_xb, w) = cox_recs[i];
             if t0 < tk && tk <= ti {
                 s0 += w * exp_xb;
                 if d && ti == tk {

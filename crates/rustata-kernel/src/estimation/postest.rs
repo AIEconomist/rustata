@@ -7947,7 +7947,12 @@ fn eigen_matrix(session: &StataSession, text: &str) -> Result<StataMatrix, Sessi
 /// The eigenvalues of a symmetric matrix from the largest down and the vectors, in columns, as
 /// `matrix symeigen` gives them.
 pub(crate) fn sorted_eigen(a: &[f64], n: usize) -> (Vec<f64>, Vec<f64>) {
-    let (eig, vecs) = jacobi_symmetric(a, n);
+    arranged_eigen(&jacobi_symmetric(a, n), n)
+}
+
+/// Eigenvalues from the largest down with their vectors, which have length 1 and a sum of at
+/// least 0.
+pub(crate) fn arranged_eigen((eig, vecs): &(Vec<f64>, Vec<f64>), n: usize) -> (Vec<f64>, Vec<f64>) {
     let mut order: Vec<usize> = (0..n).collect();
     order.sort_by(|&i, &j| eig[j].total_cmp(&eig[i]));
     let mut xvals = vec![0.0; n * n];

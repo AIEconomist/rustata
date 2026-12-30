@@ -12,6 +12,7 @@
 //!   robust score / regression F, GMM C).
 //! - Other subcommands are `_rc = 199`.
 
+use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::commands::result_tables::{
@@ -26,11 +27,12 @@ use crate::dataset::ts_ops::{
 use crate::dataset::types::stata_f64_sort_key;
 use crate::dataset::{ColumnData, PackedDouble, StataDataset, StataNum, StataVariable};
 use crate::estimation::WeightKind;
+use crate::estimation::design_column::DesignColumn;
 use crate::estimation::factor::{
-    FactorAtom, FittedComponent, FittedDesignSpec, InteractionTerm, UnseenLevelPolicy,
-    expand_plain_wildcards, parse_factor_varlist,
+    DesignRows, FactorAtom, FittedComponent, FittedDesignSpec, InteractionTerm, UnseenLevelPolicy,
+    borrow_finite_column, expand_plain_wildcards, parse_factor_varlist,
 };
-use crate::estimation::gram::screen_collinear_sequential;
+use crate::estimation::gram::{screen_collinear_sequential, stream_uncentered_gram};
 use crate::estimation::ivregress::{
     IvEstimator, IvSetup, MomentSpec, cholesky, mat_vec_rect, moment_sum, prepare_iv, small_factor,
     split_iv_clause, ts_lag_partners,
@@ -41,10 +43,12 @@ use crate::estimation::ml_common::{
 };
 use crate::estimation::result::EstimationResult;
 use crate::estimation::sample::SampleIndexMap;
+use crate::estimation::survival::SweptRecords;
 use crate::estimation::timeseries::{
     PraisVce, UR_PERFECT, kept_panels, not_one_panel, numbers, panel_numbers, prais_ols,
     prais_variance, read_call, time_not_set, tsset_names, ur_kept,
 };
+use crate::parallel::{CHUNK_SIZE, for_each_task};
 use crate::runtime::ado_loader::split_option_tokens;
 use crate::runtime::expr_ext::parse_display_format;
 use crate::session::{
@@ -752,6 +756,46 @@ fn numeric_at(session: &StataSession, var: &str, row: usize) -> Option<f64> {
     }
 }
 
+/// Mean, standard deviation, minimum and maximum of every column of a fitted design over `rows`,
+/// with the arithmetic that [`estat_summarize`] uses for a variable. The rows are read twice, however
+/// many columns there are, and no column is stored.
+fn design_column_stats(
+    design: &mut DesignRows<'_>,
+    rows: &[usize],
+    weights: Option<&[f64]>,
+) -> Result<Vec<[f64; 4]>, SessionError> {
+    let weight = |i: usize| weights.map_or(1.0, |w| w[i]);
+    let total: f64 = (0..rows.len()).map(weight).sum();
+    // Black-box Stata 19.5: r(498) once a regressor of such a model is missing.
+    let missing = || SessionError::runtime(498, "missing values among the regressors");
+    let mut stats: Vec<[f64; 4]> = Vec::new();
+    for (i, &row) in rows.iter().enumerate() {
+        let x = design.get(row)?.ok_or_else(missing)?;
+        // `Iterator::sum` starts at -0.0.
+        stats.resize(x.len(), [-0.0, -0.0, f64::INFINITY, f64::NEG_INFINITY]);
+        let w = weight(i);
+        for ([sum, _, min, max], &v) in stats.iter_mut().zip(x) {
+            *sum += v * w;
+            *min = min.min(v);
+            *max = max.max(v);
+        }
+    }
+    for [mean, ..] in &mut stats {
+        *mean /= total;
+    }
+    for (i, &row) in rows.iter().enumerate() {
+        let x = design.get(row)?.ok_or_else(missing)?;
+        let w = weight(i);
+        for ([mean, squares, ..], &v) in stats.iter_mut().zip(x) {
+            *squares += w * (v - *mean) * (v - *mean);
+        }
+    }
+    for [_, sd, ..] in &mut stats {
+        *sd = (*sd / (total - 1.0)).sqrt();
+    }
+    Ok(stats)
+}
+
 fn estat_summarize(session: &mut StataSession, args: &str) -> Result<(), SessionError> {
     let (varlist_raw, opts) = split_args(args);
     let mut noweights = false;
@@ -950,33 +994,29 @@ fn estat_summarize(session: &mut StataSession, args: &str) -> Result<(), Session
             }
         }
     } else {
+        let mut design_stats: Option<Vec<[f64; 4]>> = None;
         for var in vars.iter().chain(&at_base) {
-            let vals: Vec<f64> = if session.dataset().variable(var).is_some() {
-                rows.iter()
-                    .map(|&r| numeric_at(session, var, r).unwrap_or(f64::NAN))
-                    .collect()
+            let stats = if let Some(column) = session.dataset().variable(var) {
+                let value = |&row: &usize| match column.data().get_num(row) {
+                    Some(StataNum::Finite(v)) => v,
+                    _ => f64::NAN,
+                };
+                let vals: Vec<f64> = rows.iter().map(value).collect();
+                stats_of(&vals, norm.as_deref())
             } else if let Some(c) = est.stripes.iter().position(|s| &s.1 == var) {
-                check_design_levels(session.dataset(), &est.design, &rows)?;
-                let mut v = Vec::with_capacity(rows.len());
-                for &r in &rows {
-                    let xrow = est.design.evaluate_row(
-                        session.dataset(),
-                        r,
-                        crate::estimation::factor::UnseenLevelPolicy::Zero,
-                    )?;
-                    // Black-box Stata 19.5: r(498) once a regressor of such a model is missing.
-                    let xrow = xrow.ok_or_else(|| {
-                        SessionError::runtime(498, "missing values among the regressors")
-                    })?;
-                    v.push(xrow.get(c).copied().unwrap_or(f64::NAN));
+                if design_stats.is_none() {
+                    check_design_levels(session.dataset(), &est.design, &rows)?;
+                    let mut design = est.design.rows(session.dataset());
+                    design_stats = Some(design_column_stats(&mut design, &rows, norm.as_deref())?);
                 }
-                v
+                let of_column = design_stats.as_ref().and_then(|stats| stats.get(c));
+                of_column.copied().unwrap_or([f64::NAN; 4])
             } else {
                 return Err(SessionError::not_implemented(format!(
                     "estat summarize for {var} is not implemented"
                 )));
             };
-            out_vals.extend(stats_of(&vals, norm.as_deref()));
+            out_vals.extend(stats);
         }
         base_vals = out_vals.split_off(4 * vars.len());
         // Black-box: after `arima` the rows have equations.
@@ -2423,6 +2463,57 @@ fn extract_ols_diag(
     }
 }
 
+/// The columns of `design` for `rows`, read one variable after another; those of omitted columns stay
+/// empty. `None` where a value is missing or an error has to be told.
+fn design_columns(
+    ds: &StataDataset,
+    design: &FittedDesignSpec,
+    rows: &[usize],
+) -> Option<Vec<Vec<f64>>> {
+    if design.columns.iter().any(|c| c.drops_predicted_obs) {
+        return None;
+    }
+    let all_rows = rows.len() == ds.n_obs();
+    let mut read: BTreeMap<&str, Cow<'_, [f64]>> = BTreeMap::new();
+    // A missing value counts in an omitted column too.
+    for part in design.columns.iter().flat_map(|c| &c.components) {
+        if let FittedComponent::Continuous { var, .. } | FittedComponent::FactorLevel { var, .. } =
+            part
+            && !read.contains_key(var.as_str())
+        {
+            let source = ds.variable(var)?;
+            if !source.storage_type().is_numeric() {
+                return None;
+            }
+            let values = borrow_finite_column(source.data(), rows, all_rows, var).ok()?;
+            read.insert(var, values);
+        }
+    }
+    let columns = design.columns.iter().map(|column| {
+        if column.is_omitted {
+            return Vec::new();
+        }
+        let mut out = vec![1.0; rows.len()];
+        for part in &column.components {
+            match part {
+                FittedComponent::Constant => {}
+                FittedComponent::Continuous { var, .. } => {
+                    let values = read[var.as_str()].iter();
+                    out.iter_mut().zip(values).for_each(|(out, v)| *out *= v);
+                }
+                FittedComponent::FactorLevel { var, level, .. } => {
+                    let values = read[var.as_str()].iter();
+                    for (out, &v) in out.iter_mut().zip(values) {
+                        *out = if v == *level as f64 { *out } else { 0.0 };
+                    }
+                }
+            }
+        }
+        out
+    });
+    Some(columns.collect())
+}
+
 fn extract_ols_diag_inner(
     session: &mut StataSession,
     cmd_label: &str,
@@ -2539,20 +2630,20 @@ fn extract_ols_diag_inner(
         n as f64
     };
 
-    let mut full_cols: Vec<Vec<f64>> = vec![Vec::with_capacity(n); model.design.columns.len()];
-    for &r in &sample_rows {
-        let raw = model
-            .design
-            .evaluate_row(ds, r, UnseenLevelPolicy::Zero)
-            .and_then(|raw| raw.ok_or_else(changed_data));
-        let raw = raw.unwrap_or_else(|error| {
-            values = Err(error);
-            vec![0.0; model.design.columns.len()]
-        });
-        for (j, val) in raw.into_iter().enumerate() {
-            full_cols[j].push(val);
+    let mut full_cols = design_columns(ds, &model.design, &sample_rows).unwrap_or_else(|| {
+        let mut full_cols: Vec<Vec<f64>> = vec![Vec::with_capacity(n); model.design.columns.len()];
+        let mut rows = model.design.rows(ds);
+        for &r in &sample_rows {
+            match rows.get(r).and_then(|raw| raw.ok_or_else(changed_data)) {
+                Ok(raw) => full_cols.iter_mut().zip(raw).for_each(|(c, &v)| c.push(v)),
+                Err(error) => {
+                    values = Err(error);
+                    full_cols.iter_mut().for_each(|c| c.push(0.0));
+                }
+            }
         }
-    }
+        full_cols
+    });
 
     let mut yhat = vec![0.0; n];
     let mut names = Vec::new();
@@ -2582,7 +2673,7 @@ fn extract_ols_diag_inner(
             has_factors = true;
         }
         names.push(stripe);
-        cols.push(full_cols[j].clone());
+        cols.push(std::mem::take(&mut full_cols[j]));
     }
     let resid: Vec<f64> = y.iter().zip(&yhat).map(|(yi, yh)| yi - yh).collect();
     let rss = e_scalar(session, "rss").unwrap_or_else(|| wss(&resid, &weights));
@@ -2607,13 +2698,21 @@ fn extract_ols_diag_inner(
     })
 }
 
-/// Solve weighted least squares of `y` on `x_cols` (columns of length `n`), returning `(fitted, rank)`
-/// via reorthogonalized weighted Modified Gram-Schmidt (cleanly drops exact and near-collinear
+#[cfg(test)]
+thread_local! {
+    static OLD_LOOPS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+/// An orthonormal basis of `x_cols` (columns of length `n`) and the columns it comes from, via
+/// reorthogonalized weighted Modified Gram-Schmidt (cleanly drops exact and near-collinear
 /// auxiliary columns such as dummy squares or factor interactions without matrix inversion failure).
-fn aux_ols_fit_w(x_cols: &[Vec<f64>], y: &[f64], weights: &[f64]) -> (Vec<f64>, usize) {
-    let n = y.len();
+fn aux_ols_basis(x_cols: &[Vec<f64>], weights: &[f64]) -> (Vec<Vec<f64>>, Vec<usize>) {
+    #[cfg(test)]
+    OLD_LOOPS.set(OLD_LOOPS.get() + 1);
+    let n = weights.len();
     let mut basis: Vec<Vec<f64>> = Vec::new();
-    for col in x_cols {
+    let mut kept = Vec::new();
+    for (j, col) in x_cols.iter().enumerate() {
         if col.len() != n {
             continue;
         }
@@ -2643,10 +2742,17 @@ fn aux_ols_fit_w(x_cols: &[Vec<f64>], y: &[f64], weights: &[f64]) -> (Vec<f64>, 
                 *ui *= inv_norm;
             }
             basis.push(u);
+            kept.push(j);
         }
     }
-    let rank = basis.len();
-    let mut yhat = vec![0.0; n];
+    (basis, kept)
+}
+
+/// Solve weighted least squares of `y` on `x_cols`, returning `(fitted, rank)`.
+fn aux_ols_fit_w(x_cols: &[Vec<f64>], y: &[f64], weights: &[f64]) -> (Vec<f64>, usize) {
+    let (basis, kept) = aux_ols_basis(x_cols, weights);
+    let rank = kept.len();
+    let mut yhat = vec![0.0; y.len()];
     for q in &basis {
         let proj: f64 = q
             .iter()
@@ -2659,6 +2765,575 @@ fn aux_ols_fit_w(x_cols: &[Vec<f64>], y: &[f64], weights: &[f64]) -> (Vec<f64>, 
         }
     }
     (yhat, rank)
+}
+
+/// A column of an auxiliary regression: a stored one, or the product of two of them, of which a pass
+/// over the rows only writes out the part it is at.
+#[derive(Clone, Copy)]
+enum AuxColumn<'a> {
+    Stored(&'a [f64]),
+    Product(&'a [f64], &'a [f64]),
+}
+
+impl AuxColumn<'_> {
+    fn values(self) -> Vec<f64> {
+        self.part(0, self.n_rows(), &mut Vec::new()).to_vec()
+    }
+}
+
+impl<'a> From<&'a [f64]> for AuxColumn<'a> {
+    fn from(values: &'a [f64]) -> Self {
+        Self::Stored(values)
+    }
+}
+
+impl<'a> DesignColumn<'a> for AuxColumn<'a> {
+    fn n_rows(self) -> usize {
+        let (Self::Stored(x) | Self::Product(x, _)) = self;
+        x.len()
+    }
+
+    fn whole(self) -> &'a [f64] {
+        match self {
+            Self::Stored(x) => x,
+            Self::Product(..) => unreachable!("only read by parts"),
+        }
+    }
+
+    fn listed(self, _: usize, _: usize) -> Option<(&'a [u32], &'a [f64])> {
+        None
+    }
+
+    fn within(self, _: usize, _: usize) -> Self {
+        self
+    }
+
+    fn part<'b>(self, lo: usize, hi: usize, buffer: &'b mut Vec<f64>) -> &'b [f64]
+    where
+        'a: 'b,
+    {
+        match self {
+            Self::Stored(x) => &x[lo..hi],
+            Self::Product(a, b) => {
+                buffer.clear();
+                buffer.extend(a[lo..hi].iter().zip(&b[lo..hi]).map(|(a, b)| a * b));
+                buffer
+            }
+        }
+    }
+}
+
+/// `sum(a b)`, in four sums that a processor adds up at once.
+fn dot(a: &[f64], b: &[f64]) -> f64 {
+    let (mut sums, mut rest) = ([0.0; 4], 0.0);
+    let (a4, b4) = (a.chunks_exact(4), b.chunks_exact(4));
+    for (a, b) in a4.remainder().iter().zip(b4.remainder()) {
+        rest += a * b;
+    }
+    for (a, b) in a4.zip(b4) {
+        for (sum, (a, b)) in sums.iter_mut().zip(a.iter().zip(b)) {
+            *sum += a * b;
+        }
+    }
+    (sums[0] + sums[1]) + (sums[2] + sums[3]) + rest
+}
+
+/// What [`aux_ols_fit_w`] computes, for regressions of several outcomes on leading columns of one
+/// list, from one matrix of their cross products.
+///
+/// A column of which the ones before it leave little is replaced by its residuals, so that the
+/// cross products do not lose the digits that matter.
+struct AuxDesign<'a> {
+    /// The regressors, `size` of them, and the outcomes.
+    columns: Vec<AuxColumn<'a>>,
+    size: usize,
+    /// What the regressors are measured by: weighted sums of squares.
+    squares: Vec<f64>,
+    /// The residuals in place of a column, and how far rounding can have moved them.
+    residuals: Vec<Option<(Vec<f64>, f64)>>,
+    /// `None` if they are all 1.
+    w: Option<&'a [f64]>,
+    threads: usize,
+    /// Cross products of all columns, row by row.
+    products: Vec<f64>,
+    /// The columns that are not left out.
+    kept: Vec<usize>,
+    /// The Cholesky factor of the cross products of `kept`, row by row up to the diagonal.
+    factor: Vec<Vec<f64>>,
+}
+
+/// What [`AuxDesign::place`] finds out about a column.
+enum Placed {
+    KeptOrLeftOut,
+    /// Little is left of it. Its coefficients on the columns kept. It is among those kept if that
+    /// is certain.
+    Poor(Vec<f64>),
+    /// It is too close to the limit.
+    Unknown,
+}
+
+impl<'a> AuxDesign<'a> {
+    const LEAST_SQUARES: f64 = 1e-24;
+    const LEAST_SHARE: f64 = 1e-11;
+    /// Closer to a limit than this share of it, the old loop decides.
+    const CLOSE: f64 = 1e-3;
+    /// The share of a sum of columns that it may be off, by a bound that is far above what rounding
+    /// does. The old loop decides above it.
+    const EXACT: f64 = 1e-7;
+
+    /// `None` where rounding could change which columns are left out. `squares` are the sums of
+    /// squares to measure the regressors by, if not their own.
+    fn new(
+        session: &StataSession,
+        regressors: &[AuxColumn<'a>],
+        squares: Option<Vec<f64>>,
+        outcomes: &[&'a [f64]],
+        w: &'a [f64],
+    ) -> Result<Option<Self>, SessionError> {
+        let (threads, cancel) = (session.processors(), session.cancel_token());
+        let w = w.iter().any(|&w| w != 1.0).then_some(w);
+        let mut columns = regressors.to_vec();
+        columns.extend(outcomes.iter().map(|&y| AuxColumn::Stored(y)));
+        let products = stream_uncentered_gram(&columns, None, w, threads, cancel)?.gram;
+        let own = products.iter().step_by(columns.len() + 1).copied();
+        let mut design = Self {
+            size: regressors.len(),
+            squares: squares.unwrap_or_else(|| own.collect()),
+            residuals: vec![None; columns.len()],
+            columns,
+            w,
+            threads,
+            products,
+            kept: Vec::new(),
+            factor: Vec::new(),
+        };
+        let mut first = 0;
+        for _ in 0..4 * design.size {
+            let mut poor = Vec::new();
+            for j in first..design.size {
+                if cancel.is_cancelled() {
+                    return Err(SessionError::interrupted());
+                }
+                match design.place(j) {
+                    Placed::KeptOrLeftOut => {}
+                    Placed::Poor(b) => {
+                        poor.push((j, b));
+                        // The next ones depend on whether it is kept.
+                        if design.kept.last() != Some(&j) {
+                            break;
+                        }
+                    }
+                    Placed::Unknown => return Ok(None),
+                }
+            }
+            let Some(&(j, _)) = poor.first() else {
+                return Ok(Some(design));
+            };
+            design.replace(&poor);
+            // With better columns, again from the first of them.
+            first = j;
+            let before = design.kept.partition_point(|&j| j < first);
+            design.kept.truncate(before);
+            design.factor.truncate(before);
+        }
+        Ok(None)
+    }
+
+    fn product(&self, a: usize, b: usize) -> f64 {
+        self.products[a * self.columns.len() + b]
+    }
+
+    fn column(&self, j: usize) -> AuxColumn<'_> {
+        match &self.residuals[j] {
+            Some((values, _)) => AuxColumn::Stored(values),
+            None => self.columns[j],
+        }
+    }
+
+    /// Whether [`aux_ols_fit_w`] leaves out a column if it leaves out all below `norm` of what is
+    /// left of it. `None` if that is too close.
+    fn is_below_limit(&self, j: usize, norm: f64) -> Option<bool> {
+        let limit = Self::LEAST_SHARE * self.squares[j];
+        let share = norm * norm / limit;
+        ((share - 1.0).abs() > Self::CLOSE).then_some(share < 1.0)
+    }
+
+    /// The share of the norms in a sum of columns by which rounding can move it.
+    fn steps(&self) -> f64 {
+        (1000 + 16 * self.size) as f64 * f64::EPSILON
+    }
+
+    /// How far rounding can have moved the residuals in place of column `j`.
+    fn moved(&self, j: usize) -> f64 {
+        self.residuals[j].as_ref().map_or(0.0, |(_, moved)| *moved)
+    }
+
+    /// How far the first columns kept, times their coefficients `b`, can be from where they should
+    /// be: a small residual that rounding moved counts as often as its coefficient is large.
+    fn drift(&self, b: &[f64]) -> f64 {
+        let moved = self.kept.iter().map(|&i| self.moved(i));
+        b.iter().zip(moved).map(|(b, moved)| b.abs() * moved).sum()
+    }
+
+    /// Whether the residuals in place of a column are exact enough for every sum of the columns.
+    fn is_exact(&self) -> bool {
+        let is_exact = |&j: &usize| self.moved(j) <= Self::EXACT * self.product(j, j).sqrt();
+        self.kept.iter().all(is_exact)
+    }
+
+    /// Keep column `j`, or leave it out as [`aux_ols_fit_w`] does.
+    fn place(&mut self, j: usize) -> Placed {
+        /// The share of a column that must be left for its cross products to be used.
+        const ENOUGH: f64 = 1e-4;
+
+        let size = self.squares[j] / Self::LEAST_SQUARES;
+        if size <= 1.0 - Self::CLOSE {
+            return Placed::KeptOrLeftOut;
+        }
+        let moved = self.moved(j);
+        let own = self.product(j, j);
+        if self.is_below_limit(j, own.sqrt() + moved) == Some(true) {
+            return Placed::KeptOrLeftOut;
+        }
+        let mut row: Vec<f64> = self.kept.iter().map(|&i| self.product(j, i)).collect();
+        self.solve_lower(&mut row);
+        let left = own - dot(&row, &row);
+        // Rounding changes a cross product by a tiny share of the norms of its columns, and so what
+        // is left by as much of the norms times the coefficients of the regression on `kept`.
+        let mut b = row.clone();
+        self.solve_upper(&mut b);
+        let reach = own.sqrt() + self.sizes(&b).sum::<f64>();
+        let rounding = self.steps() * reach * reach;
+        let moved = moved + self.drift(&b);
+        if !(size > 1.0 + Self::CLOSE && rounding.is_finite() && moved.is_finite()) {
+            return Placed::Unknown;
+        }
+        let most = (left.max(0.0) + rounding).sqrt() + moved;
+        if self.is_below_limit(j, most) == Some(true) {
+            return Placed::KeptOrLeftOut;
+        }
+        let least = (left - rounding).max(0.0).sqrt() - moved;
+        let kept = self.is_below_limit(j, least.max(0.0)) == Some(false);
+        if kept {
+            row.push(left.sqrt());
+            self.kept.push(j);
+            self.factor.push(row);
+        }
+        if left - rounding <= ENOUGH * own {
+            Placed::Poor(b)
+        } else if kept {
+            Placed::KeptOrLeftOut
+        } else {
+            Placed::Unknown
+        }
+    }
+
+    /// Replaces columns by their residuals.
+    fn replace(&mut self, poor: &[(usize, Vec<f64>)]) {
+        let mut rest: Vec<Vec<f64>> = poor.iter().map(|p| self.column(p.0).values()).collect();
+        // The coefficients are on the columns as they are, and `subtract` takes the residuals of the
+        // ones before.
+        let mut b: Vec<Vec<f64>> = poor.iter().map(|p| p.1.clone()).collect();
+        for (i, b) in b.iter_mut().enumerate() {
+            for (_, earlier) in poor[..i].iter().rev() {
+                let (before, at) = b.split_at_mut(earlier.len());
+                before
+                    .iter_mut()
+                    .zip(earlier)
+                    .for_each(|(b, c)| *b += at[0] * c);
+            }
+        }
+        let replaced: Vec<usize> = poor.iter().map(|p| p.0).collect();
+        self.subtract(&b, &replaced, &mut rest);
+        let p = self.columns.len();
+        let mut used = Vec::new();
+        for ((&j, b), rest) in replaced.iter().zip(&b).zip(rest) {
+            let square = |(i, v): (usize, &f64)| self.w.map_or(1.0, |w| w[i]) * v * v;
+            let own = rest.iter().enumerate().map(square).sum::<f64>();
+            // The residuals of the ones before are already in place here.
+            let reach = self.product(j, j).sqrt() + self.sizes(b).sum::<f64>();
+            let moved = self.moved(j) + self.steps() * reach + self.drift(b);
+            self.products[j * p + j] = own;
+            self.residuals[j] = Some((rest, moved));
+            if self.is_below_limit(j, own.sqrt() + moved) != Some(true) {
+                used.push(j);
+            }
+        }
+        let columns: Vec<AuxColumn> = (0..p).map(|j| self.column(j)).collect();
+        let values: Vec<AuxColumn> = used.iter().map(|&j| self.column(j)).collect();
+        let values: Vec<&[f64]> = values.into_iter().map(AuxColumn::whole).collect();
+        let products = self.cross_products(&columns, &values);
+        for (j, products) in used.into_iter().zip(products.chunks(p)) {
+            for (l, &product) in products.iter().enumerate() {
+                self.products[l * p + j] = product;
+                self.products[j * p + l] = product;
+            }
+        }
+    }
+
+    /// The norms of the first columns kept times their coefficients `b`.
+    fn sizes(&self, b: &[f64]) -> impl Iterator<Item = f64> {
+        let norms = self.kept.iter().map(|&i| self.product(i, i).sqrt());
+        b.iter().zip(norms).map(|(b, norm)| b.abs() * norm)
+    }
+
+    /// Subtracts from each of `values` the first columns kept times their coefficients, one after
+    /// another. The first of `values` are to stand for the columns `replaced`, and already do so for
+    /// the ones behind them.
+    fn subtract(&self, b: &[Vec<f64>], replaced: &[usize], values: &mut [Vec<f64>]) {
+        let terms = |b: &Vec<f64>| -> Vec<(usize, f64)> {
+            // Terms this small do not matter, and with dummies most are. The size of the residuals
+            // that stand for a column is not known here.
+            let sizes = self.kept.iter().zip(self.sizes(b));
+            let known = sizes.filter(|(j, _)| !replaced.contains(j));
+            let least = 1e-18 * known.map(|(_, size)| size).sum::<f64>() / b.len() as f64;
+            let terms = self.kept.iter().copied().zip(b.iter().copied());
+            terms
+                .zip(self.sizes(b))
+                .filter(|((j, _), size)| *size > least || replaced.contains(j))
+                .map(|(term, _)| term)
+                .collect()
+        };
+        let terms: Vec<Vec<(usize, f64)>> = b.iter().map(terms).collect();
+        let chunks = self.columns[0].n_rows().div_ceil(CHUNK_SIZE);
+        let mut parts: Vec<Vec<&mut [f64]>> = (0..chunks).map(|_| Vec::new()).collect();
+        for values in values {
+            let chunks = values.chunks_mut(CHUNK_SIZE);
+            parts
+                .iter_mut()
+                .zip(chunks)
+                .for_each(|(part, chunk)| part.push(chunk));
+        }
+        let parts = parts.into_iter().enumerate().collect();
+        for_each_task(
+            self.threads,
+            parts,
+            |(chunk, mut parts): (usize, Vec<&mut [f64]>)| {
+                let mut buffer = Vec::new();
+                for tile in (0..parts.first().map_or(0, |part| part.len())).step_by(TILE) {
+                    let lo = chunk * CHUNK_SIZE + tile;
+                    for (i, terms) in terms.iter().enumerate() {
+                        let (done, part) = parts.split_at_mut(i);
+                        let hi = part[0].len().min(tile + TILE);
+                        let out = &mut part[0][tile..hi];
+                        for &(j, b) in terms {
+                            let x = match replaced.iter().position(|&l| l == j) {
+                                Some(l) => &done[l][tile..hi],
+                                None => self.column(j).part(lo, lo + out.len(), &mut buffer),
+                            };
+                            out.iter_mut().zip(x).for_each(|(out, x)| *out -= b * x);
+                        }
+                    }
+                }
+            },
+        );
+    }
+
+    /// The cross products of `columns` with each of `values`, one after another.
+    fn cross_products(&self, columns: &[AuxColumn<'_>], values: &[&[f64]]) -> Vec<f64> {
+        let n = self.columns[0].n_rows();
+        let mut total = vec![0.0; columns.len() * values.len()];
+        let mut sums = vec![total.clone(); n.div_ceil(CHUNK_SIZE)];
+        let parts = sums.iter_mut().enumerate().collect();
+        for_each_task(
+            self.threads,
+            parts,
+            |(chunk, sums): (usize, &mut Vec<f64>)| {
+                let (mut buffer, mut weighted) = (Vec::new(), Vec::new());
+                let end = n.min((chunk + 1) * CHUNK_SIZE);
+                for lo in (chunk * CHUNK_SIZE..end).step_by(TILE) {
+                    let hi = end.min(lo + TILE);
+                    weighted.clear();
+                    for values in values {
+                        let values = values[lo..hi].iter();
+                        match self.w {
+                            Some(w) => weighted.extend(values.zip(&w[lo..hi]).map(|(v, w)| v * w)),
+                            None => weighted.extend(values),
+                        }
+                    }
+                    for (i, x) in columns.iter().enumerate() {
+                        let x = x.part(lo, hi, &mut buffer);
+                        let sums = sums.iter_mut().skip(i).step_by(columns.len());
+                        for (sum, values) in sums.zip(weighted.chunks(hi - lo)) {
+                            *sum += dot(x, values);
+                        }
+                    }
+                }
+            },
+        );
+        for sums in sums {
+            total
+                .iter_mut()
+                .zip(sums)
+                .for_each(|(total, sum)| *total += sum);
+        }
+        total
+    }
+
+    /// Solves `L z = g` for the leading rows of the factor.
+    fn solve_lower(&self, g: &mut [f64]) {
+        for i in 0..g.len() {
+            let row = &self.factor[i];
+            g[i] = (g[i] - dot(&g[..i], &row[..i])) / row[i];
+        }
+    }
+
+    /// Solves `L' b = z` for the leading rows of the factor.
+    fn solve_upper(&self, z: &mut [f64]) {
+        for i in (0..z.len()).rev() {
+            let row = &self.factor[i];
+            z[i] /= row[i];
+            let (before, b) = z.split_at_mut(i);
+            before.iter_mut().zip(row).for_each(|(z, l)| *z -= l * b[0]);
+        }
+    }
+
+    /// The fitted values and the rank of the regression of outcome `which` on the first `size`
+    /// columns. `None` if the solution does not settle, if the residuals in place of a column are not
+    /// exact enough for it, or if only rounding is left of the outcome: a test then divides rounding
+    /// by rounding, and keeps what the old loop makes of it.
+    fn fit(&self, which: usize, size: usize) -> Option<(Vec<f64>, usize)> {
+        let rank = self.kept.partition_point(|&j| j < size);
+        let kept = &self.kept[..rank];
+        let columns: Vec<AuxColumn> = kept.iter().map(|&j| self.column(j)).collect();
+        let outcome = self.size + which;
+        let mut step: Vec<f64> = kept.iter().map(|&j| self.product(j, outcome)).collect();
+        let mut b = vec![0.0; rank];
+        let mut last = f64::INFINITY;
+        let y = self.columns[outcome].whole();
+        // Each round adds the fit of the residuals, which makes the error smaller by the same factor.
+        for _ in 0..6 {
+            self.solve_lower(&mut step);
+            let moved = dot(&step, &step).sqrt();
+            self.solve_upper(&mut step);
+            b.iter_mut().zip(&step).for_each(|(b, step)| *b += step);
+            let reach = self.product(outcome, outcome).sqrt() + self.sizes(&b).sum::<f64>();
+            if !reach.is_finite() {
+                return None;
+            }
+            let mut rest = [y.to_vec()];
+            self.subtract(std::slice::from_ref(&b), &[], &mut rest);
+            let [mut rest] = rest;
+            // The next step would be about this small.
+            if last.is_finite() && moved.min(moved * (moved / last)) <= f64::EPSILON * reach {
+                let most = Self::EXACT * self.product(outcome, outcome).sqrt();
+                if self.drift(&b) > most || dot(&rest, &rest) <= 1e-24 * dot(y, y) {
+                    return None;
+                }
+                rest.iter_mut()
+                    .zip(y)
+                    .for_each(|(rest, y)| *rest = y - *rest);
+                return Some((rest, rank));
+            }
+            step = self.cross_products(&columns, &[&rest]);
+            last = moved;
+        }
+        None
+    }
+}
+
+/// Rows of a design that are read at once.
+const TILE: usize = 512;
+
+/// Whether [`aux_ols_fit_w`] takes no noticeable time, or less memory than the cross products.
+fn aux_is_small(columns: usize, rows: usize) -> bool {
+    columns > rows || rows as f64 * (columns as f64).powi(2) < 2e6
+}
+
+/// [`aux_ols_fit_w`] for each of `fits`, an outcome and the number of leading `columns` to regress it
+/// on.
+fn aux_ols_fits(
+    session: &StataSession,
+    columns: &[AuxColumn<'_>],
+    fits: &[(&[f64], usize)],
+    w: &[f64],
+) -> Result<Vec<(Vec<f64>, usize)>, SessionError> {
+    if !aux_is_small(columns.len(), w.len()) {
+        let outcomes: Vec<&[f64]> = fits.iter().map(|fit| fit.0).collect();
+        if let Some(design) = AuxDesign::new(session, columns, None, &outcomes, w)? {
+            let fits = fits.iter().enumerate();
+            let done = fits.map(|(which, &(_, size))| design.fit(which, size));
+            if let Some(done) = done.collect() {
+                return Ok(done);
+            }
+        }
+    }
+    let columns: Vec<Vec<f64>> = columns.iter().map(|x| x.values()).collect();
+    let fits = fits.iter();
+    Ok(fits
+        .map(|&(y, size)| aux_ols_fit_w(&columns[..size], y, w))
+        .collect())
+}
+
+/// [`aux_ols_fit_w`] of `y` on `columns`.
+fn aux_ols_fit(
+    session: &StataSession,
+    columns: &[AuxColumn<'_>],
+    y: &[f64],
+    w: &[f64],
+) -> Result<(Vec<f64>, usize), SessionError> {
+    let mut fits = aux_ols_fits(session, columns, &[(y, columns.len())], w)?;
+    Ok(fits.remove(0))
+}
+
+/// [`aux_ols_fit_w`] of `y` on a constant, the columns `x` and all products of two of them, without
+/// weights.
+fn aux_ols_fit_products(
+    session: &StataSession,
+    x: &[Vec<f64>],
+    y: &[f64],
+) -> Result<(Vec<f64>, usize), SessionError> {
+    fn regressors<'a>(ones: &'a [f64], x: &'a [Vec<f64>]) -> Vec<AuxColumn<'a>> {
+        let stored = x.iter().map(|x| AuxColumn::Stored(x));
+        let products =
+            (0..x.len()).flat_map(|a| (a..x.len()).map(move |b| AuxColumn::Product(&x[a], &x[b])));
+        let all = std::iter::once(AuxColumn::Stored(ones)).chain(stored);
+        all.chain(products).collect()
+    }
+    /// Most products of dummies are zero everywhere.
+    fn nonzero<T: Copy>(all: &[T], squares: &[f64]) -> Vec<T> {
+        let pairs = all.iter().zip(squares);
+        pairs
+            .filter(|(_, sum)| **sum != 0.0)
+            .map(|(&x, _)| x)
+            .collect()
+    }
+    let n = y.len();
+    let ones = vec![1.0; n];
+    let columns = regressors(&ones, x);
+    let mut squares = vec![0.0; columns.len()];
+    let sums = columns.iter().zip(&mut squares).collect();
+    for_each_task(
+        session.processors(),
+        sums,
+        |(x, sum): (&AuxColumn, &mut f64)| {
+            let mut buffer = Vec::new();
+            for lo in (0..n).step_by(TILE) {
+                let x = x.part(lo, n.min(lo + TILE), &mut buffer);
+                *sum += dot(x, x);
+            }
+        },
+    );
+    let columns = nonzero(&columns, &squares);
+    if !aux_is_small(columns.len(), n) {
+        // Next to a constant and `x`, the products of `x` less their means leave the same. They are
+        // far less collinear with them.
+        let less_mean = |x: &Vec<f64>| -> Vec<f64> {
+            let mean = x.iter().sum::<f64>() / n as f64;
+            x.iter().map(|x| x - mean).collect()
+        };
+        let centered: Vec<Vec<f64>> = x.iter().map(less_mean).collect();
+        let centered = nonzero(&regressors(&ones, &centered), &squares);
+        let squares = nonzero(&squares, &squares);
+        let design = AuxDesign::new(session, &centered, Some(squares), &[y], &ones)?;
+        if let Some(design) = design
+            && design.kept.get(x.len()) == Some(&x.len())
+            && let Some(fit) = design.fit(0, centered.len())
+        {
+            return Ok(fit);
+        }
+    }
+    aux_ols_fit(session, &columns, y, &ones)
 }
 
 /// Work of `estat_vif` (rows times cubed regressors) up to which one regression for each regressor
@@ -2940,7 +3615,7 @@ fn estat_hettest(session: &mut StataSession, args: &str) -> Result<(), SessionEr
     }
     let g_full: Vec<f64> = diag.resid.iter().map(|e| e * e / s2).collect();
 
-    let mut z_cols: Vec<Vec<f64>> = Vec::new();
+    let mut z_cols: Vec<Cow<'_, [f64]>> = Vec::new();
     let mut keep_mask = vec![true; n];
     let mut user_raw_cols: Vec<Vec<Option<f64>>> = Vec::new();
     if !varlist_raw.is_empty() {
@@ -2988,7 +3663,7 @@ fn estat_hettest(session: &mut StataSession, args: &str) -> Result<(), SessionEr
     if rhs_flag {
         for col in &diag.cols {
             if all_kept {
-                z_cols.push(col.clone());
+                z_cols.push(Cow::Borrowed(col));
             } else {
                 z_cols.push(
                     col.iter()
@@ -3007,10 +3682,10 @@ fn estat_hettest(session: &mut StataSession, args: &str) -> Result<(), SessionEr
                 .filter(|&(i, _)| keep_mask[i])
                 .map(|(_, v)| v.unwrap_or(0.0))
                 .collect();
-            z_cols.push(filtered);
+            z_cols.push(Cow::Owned(filtered));
         }
     } else if !rhs_flag {
-        z_cols.push(diag.yhat.clone());
+        z_cols.push(Cow::Borrowed(&diag.yhat));
     }
     let (g_dep, w_sub): (Vec<f64>, Vec<f64>) = if keep_mask.iter().all(|&k| k) {
         (g_full, w.clone())
@@ -3039,9 +3714,10 @@ fn estat_hettest(session: &mut StataSession, args: &str) -> Result<(), SessionEr
     } else {
         n_sub as f64
     };
-    z_cols.push(vec![1.0; n_sub]);
+    z_cols.push(Cow::Owned(vec![1.0; n_sub]));
 
-    let (ghat, rank) = aux_ols_fit_w(&z_cols, &g_dep, &w_sub);
+    let columns: Vec<AuxColumn> = z_cols.iter().map(|x| AuxColumn::Stored(x)).collect();
+    let (ghat, rank) = aux_ols_fit(session, &columns, &g_dep, &w_sub)?;
     let df = (rank.saturating_sub(1)) as f64;
     let g_mean = g_dep
         .iter()
@@ -3131,28 +3807,12 @@ fn estat_imtest(session: &mut StataSession, args: &str) -> Result<(), SessionErr
     let n = diag.n;
     let nf = diag.n_eff;
     let w = &diag.weights;
-    let ones = vec![1.0; n];
     let e = &diag.resid;
     let e2: Vec<f64> = e.iter().map(|v| v * v).collect();
     let s2 = diag.s2;
 
     // 1. White's heteroskedasticity test: regress e^2 on all x_j, x_j * x_k, and constant.
-    let mut w_cols: Vec<Vec<f64>> = Vec::new();
-    w_cols.push(ones.clone());
-    for c in &diag.cols {
-        w_cols.push(c.clone());
-    }
-    for a in 0..diag.cols.len() {
-        for b in a..diag.cols.len() {
-            let prod: Vec<f64> = diag.cols[a]
-                .iter()
-                .zip(&diag.cols[b])
-                .map(|(x, y)| x * y)
-                .collect();
-            w_cols.push(prod);
-        }
-    }
-    let (e2_hat, rank_h) = aux_ols_fit_w(&w_cols, &e2, w);
+    let (e2_hat, rank_h) = aux_ols_fit_products(session, &diag.cols, &e2)?;
     let df_h = (rank_h.saturating_sub(1)) as f64;
     let explained_about = |center: f64| {
         let ss = |values: &[f64]| -> f64 {
@@ -3176,9 +3836,10 @@ fn estat_imtest(session: &mut StataSession, args: &str) -> Result<(), SessionErr
 
     // 2. Skewness component: regress `e^3 - 3*s2*e` on `[X, 1]`, `chi2_s = N * R^2_uncentered`.
     let s_dep: Vec<f64> = e.iter().map(|&v| v * v * v - 3.0 * s2 * v).collect();
-    let mut s_cols = diag.cols.clone();
-    s_cols.push(ones);
-    let (s_hat, rank_s) = aux_ols_fit_w(&s_cols, &s_dep, w);
+    let ones = vec![1.0; n];
+    let mut s_cols: Vec<AuxColumn> = diag.cols.iter().map(|x| AuxColumn::Stored(x)).collect();
+    s_cols.push(AuxColumn::Stored(&ones));
+    let (s_hat, rank_s) = aux_ols_fit(session, &s_cols, &s_dep, w)?;
     let df_s = (rank_s.saturating_sub(1)) as f64;
     let s_ss: f64 = s_dep.iter().zip(w).map(|(&v, &wi)| wi * v * v).sum();
     let s_hat_ss: f64 = s_hat.iter().zip(w).map(|(&v, &wi)| wi * v * v).sum();
@@ -3378,10 +4039,11 @@ fn estat_phtest(session: &mut StataSession, args: &str) -> Result<(), SessionErr
         t: f64,
         d: bool,
         stratum: Vec<StratumAtom>,
-        x: Vec<f64>,
         eb: f64,
     }
     let mut rows: Vec<ObsRow> = Vec::new();
+    // The `k` covariates of every row.
+    let mut x: Vec<f64> = Vec::new();
     for (r_idx, &in_s) in sample.iter().enumerate() {
         if !in_s {
             continue;
@@ -3429,7 +4091,6 @@ fn estat_phtest(session: &mut StataSession, args: &str) -> Result<(), SessionErr
             .design
             .evaluate_row(ds, r_idx, crate::estimation::UnseenLevelPolicy::Zero)?
             .ok_or_else(changed_data)?;
-        let mut x = Vec::with_capacity(k);
         let mut xb = off;
         for &cj in &active_cols {
             let xv = raw.get(cj).copied().unwrap_or(0.0);
@@ -3442,7 +4103,6 @@ fn estat_phtest(session: &mut StataSession, args: &str) -> Result<(), SessionErr
             t,
             d,
             stratum,
-            x,
             eb: xb.exp(),
         });
     }
@@ -3465,7 +4125,13 @@ fn estat_phtest(session: &mut StataSession, args: &str) -> Result<(), SessionErr
     }
 
     let mut fail_times: Vec<f64> = Vec::new();
-    let mut schoenfeld: Vec<Vec<f64>> = Vec::new();
+    // The `k` residuals of every failure.
+    let mut schoenfeld: Vec<f64> = Vec::new();
+    let swept = SweptRecords::new(
+        rows.iter().map(|r| r.eb).collect(),
+        &x,
+        rows.iter().filter(|r| r.d).count(),
+    );
     for stratum_indices in by_stratum.values() {
         let mut uniq_ft: Vec<f64> = stratum_indices
             .iter()
@@ -3473,23 +4139,37 @@ fn estat_phtest(session: &mut StataSession, args: &str) -> Result<(), SessionErr
             .collect();
         uniq_ft.sort_by(f64::total_cmp);
         uniq_ft.dedup();
-        for ft in uniq_ft {
-            let mut s0_all = 0.0;
-            let mut s1_all = vec![0.0; k];
+        // Per failure time, the sums over the others at risk and the failing rows.
+        let mut risk_sets = Vec::new();
+        if let Some(swept) = &swept {
+            let records = stratum_indices.iter();
+            swept.sweep(
+                &uniq_ft,
+                records.map(|&i| (i, rows[i].t0, rows[i].t, rows[i].d)),
+                |_, dead, others| risk_sets.push((others.totals(), dead.to_vec())),
+            );
+            risk_sets.reverse();
+        }
+        for (at, ft) in uniq_ft.into_iter().enumerate() {
+            let ((mut s0_all, mut s1_all), look_at) = match risk_sets.get_mut(at) {
+                Some((others, dead)) => (std::mem::take(others), &*dead),
+                None => ((0.0, vec![0.0; k]), stratum_indices),
+            };
             let mut s0_d = 0.0;
             let mut s1_d = vec![0.0; k];
             let mut death_indices: Vec<usize> = Vec::new();
-            for &idx in stratum_indices {
+            for &idx in look_at {
                 let cand = &rows[idx];
                 if cand.t >= ft && cand.t0 < ft {
+                    let cand_x = &x[idx * k..(idx + 1) * k];
                     s0_all += cand.eb;
-                    for (acc, &xv) in s1_all.iter_mut().zip(&cand.x) {
+                    for (acc, &xv) in s1_all.iter_mut().zip(cand_x) {
                         *acc += cand.eb * xv;
                     }
                     if cand.d && (cand.t - ft).abs() == 0.0 {
                         death_indices.push(idx);
                         s0_d += cand.eb;
-                        for (acc, &xv) in s1_d.iter_mut().zip(&cand.x) {
+                        for (acc, &xv) in s1_d.iter_mut().zip(cand_x) {
                             *acc += cand.eb * xv;
                         }
                     }
@@ -3520,10 +4200,8 @@ fn estat_phtest(session: &mut StataSession, args: &str) -> Result<(), SessionErr
                 }
             }
             for idx in death_indices {
-                let row = &rows[idx];
-                let resid: Vec<f64> = (0..k).map(|j| row.x[j] - xbar[j]).collect();
-                fail_times.push(row.t);
-                schoenfeld.push(resid);
+                fail_times.push(rows[idx].t);
+                schoenfeld.extend((0..k).map(|j| x[idx * k + j] - xbar[j]));
             }
         }
     }
@@ -3537,29 +4215,33 @@ fn estat_phtest(session: &mut StataSession, args: &str) -> Result<(), SessionErr
         let mut uniq_t: Vec<f64> = fail_times.clone();
         uniq_t.sort_by(f64::total_cmp);
         uniq_t.dedup();
+        let sorted = |times: &mut dyn Iterator<Item = f64>| {
+            let mut times: Vec<f64> = times.collect();
+            times.sort_by(f64::total_cmp);
+            times
+        };
+        // Who enters at or after a time is at risk later on, but not yet. Rows that leave before
+        // they enter never are.
+        let at_risk = || rows.iter().filter(|r| r.t0 < r.t);
+        let entries = sorted(&mut at_risk().map(|r| r.t0));
+        let exits = sorted(&mut at_risk().map(|r| r.t));
+        let failures = sorted(&mut rows.iter().filter(|r| r.d).map(|r| r.t));
+        let before = |times: &[f64], tu: f64| times.partition_point(|&t| t < tu);
         let mut surv = 1.0_f64;
-        let mut km_map: Vec<(f64, f64)> = Vec::with_capacity(uniq_t.len());
+        let mut g_at: Vec<f64> = Vec::with_capacity(uniq_t.len());
         for &tu in &uniq_t {
-            let n_risk = rows.iter().filter(|r| r.t >= tu && r.t0 < tu).count() as f64;
-            let d_u = rows
-                .iter()
-                .filter(|r| r.d && (r.t - tu).abs() == 0.0)
-                .count() as f64;
+            let n_risk = (before(&entries, tu) - before(&exits, tu)) as f64;
+            let d_u = (failures.partition_point(|&t| t <= tu) - before(&failures, tu)) as f64;
             // Grambsch & Therneau (1994) / Stata `estat phtest, km`: left-continuous
             // Kaplan-Meier transform `g(t) = 1 - S_KM(t-)`.
-            km_map.push((tu, 1.0 - surv));
+            g_at.push(1.0 - surv);
             if n_risk > 0.0 {
                 surv *= 1.0 - d_u / n_risk;
             }
         }
         fail_times
             .iter()
-            .map(|&ft| {
-                km_map
-                    .iter()
-                    .find(|&&(tu, _)| (tu - ft).abs() == 0.0)
-                    .map_or(0.0, |&(_, g)| g)
-            })
+            .map(|&ft| g_at[before(&uniq_t, ft)])
             .collect()
     } else if log_time {
         fail_times.iter().map(|t| t.max(1e-300).ln()).collect()
@@ -3590,10 +4272,10 @@ fn estat_phtest(session: &mut StataSession, args: &str) -> Result<(), SessionErr
     // (Wait: `s_i` are unscaled Schoenfeld residuals; `Cov(sum (g_i - g_bar) s_i) = g_ss * I_hat = g_ss * V^-1`!)
     // So `z = sum (g_i - g_bar) s_i`, `chi2_global = z' * V * z / g_ss`!
     let mut z_vec = vec![0.0; k];
-    for i in 0..m {
-        let dg = g_time[i] - g_bar;
-        for j in 0..k {
-            z_vec[j] += dg * schoenfeld[i][j];
+    for (g, resid) in g_time.iter().zip(schoenfeld.chunks_exact(k)) {
+        let dg = g - g_bar;
+        for (z, s) in z_vec.iter_mut().zip(resid) {
+            *z += dg * s;
         }
     }
     let mut chi2_global = 0.0;
@@ -3619,12 +4301,10 @@ fn estat_phtest(session: &mut StataSession, args: &str) -> Result<(), SessionErr
                 .unwrap_or_else(|| format!("x{}", j + 1));
             rnames.push(name);
             // Scaled Schoenfeld residual for covariate j: `(m * V * s_i)_j`.
-            let scaled_j: Vec<f64> = (0..m)
-                .map(|i| {
-                    (0..k)
-                        .map(|b| mf * v_mat[j * k + b] * schoenfeld[i][b])
-                        .sum::<f64>()
-                })
+            let v_j: Vec<f64> = v_mat[j * k..(j + 1) * k].iter().map(|v| mf * v).collect();
+            let scaled_j: Vec<f64> = schoenfeld
+                .chunks_exact(k)
+                .map(|resid| v_j.iter().zip(resid).map(|(v, s)| v * s).sum::<f64>())
                 .collect();
             let sm = scaled_j.iter().sum::<f64>() / mf;
             let num: f64 = (0..m)
@@ -3714,21 +4394,20 @@ fn estat_ovtest(session: &mut StataSession, args: &str) -> Result<(), SessionErr
         .collect();
 
     // Build augmented design matrix: original X (+ constant) plus normalized powers.
-    let mut aug_cols: Vec<Vec<f64>> = diag.cols.clone();
+    let ones = vec![1.0; n];
+    let mut aug_cols: Vec<AuxColumn> = diag.cols.iter().map(|x| AuxColumn::Stored(x)).collect();
     if diag.has_cons {
-        aug_cols.push(vec![1.0; n]);
+        aug_cols.push(AuxColumn::Stored(&ones));
     }
     let n_base_cols = aug_cols.len();
-    let (fit0, k0) = aux_ols_fit_w(&aug_cols, &y_vec, w);
-    let resid0: Vec<f64> = y_vec.iter().zip(&fit0).map(|(y, f)| y - f).collect();
-    let rss0 = wss(&resid0, w);
+    let mut powers: Vec<Vec<f64>> = Vec::new();
     if use_rhs {
         for col in &diag.cols {
             let min_v = col.iter().copied().fold(f64::INFINITY, f64::min);
             let max_v = col.iter().copied().fold(f64::NEG_INFINITY, f64::max);
             let span = (max_v - min_v).max(1e-12);
             for pow in 2..=4 {
-                aug_cols.push(
+                powers.push(
                     col.iter()
                         .map(|&v| ((v - min_v) / span).powi(pow))
                         .collect(),
@@ -3740,7 +4419,7 @@ fn estat_ovtest(session: &mut StataSession, args: &str) -> Result<(), SessionErr
         let max_y = diag.yhat.iter().copied().fold(f64::NEG_INFINITY, f64::max);
         let span = (max_y - min_y).max(1e-12);
         for pow in 2..=4 {
-            aug_cols.push(
+            powers.push(
                 diag.yhat
                     .iter()
                     .map(|&v| ((v - min_y) / span).powi(pow))
@@ -3748,42 +4427,28 @@ fn estat_ovtest(session: &mut StataSession, args: &str) -> Result<(), SessionErr
             );
         }
     }
+    aug_cols.extend(powers.iter().map(|x| AuxColumn::Stored(x)));
 
     let (df1, df2, f_stat) = if diag.wtype == "pweight" {
         // Black-box Stata 19.5: after `regress [pw=w]`, the auxiliary RESET regression inherits
         // `[pw=w]` (hence HC1 robust sandwich VCE), so `estat ovtest` computes the robust Wald
         // F-test on the non-collinear added power columns.
-        let mut basis: Vec<Vec<f64>> = Vec::new();
-        let mut kept_cols: Vec<usize> = Vec::new();
-        for (c_idx, col) in aug_cols.iter().enumerate() {
-            let orig_norm2: f64 = col.iter().zip(w).map(|(&c, &wi)| wi * c * c).sum();
-            if !orig_norm2.is_finite() || orig_norm2 <= 1e-24 {
-                continue;
-            }
-            let mut u = col.clone();
-            for _ in 0..2 {
-                for q in &basis {
-                    let dot: f64 = q
-                        .iter()
-                        .zip(&u)
-                        .zip(w)
-                        .map(|((&qi, &ui), &wi)| wi * qi * ui)
-                        .sum();
-                    for (ui, &qi) in u.iter_mut().zip(q) {
-                        *ui -= dot * qi;
-                    }
-                }
-            }
-            let res_norm2: f64 = u.iter().zip(w).map(|(&ui, &wi)| wi * ui * ui).sum();
-            if res_norm2.is_finite() && res_norm2 > 1e-11 * orig_norm2 {
-                let inv_norm = 1.0 / res_norm2.sqrt();
-                for ui in &mut u {
-                    *ui *= inv_norm;
-                }
-                basis.push(u);
-                kept_cols.push(c_idx);
-            }
-        }
+        // It is the same for all bases whose first columns span the same as those of the design.
+        let design = if aux_is_small(aug_cols.len(), n) {
+            None
+        } else {
+            AuxDesign::new(session, &aug_cols, None, &[], w)?.filter(AuxDesign::is_exact)
+        };
+        let basis;
+        let (kept_cols, mut x): (Vec<usize>, Vec<AuxColumn>) = if let Some(design) = &design {
+            let x = design.kept.iter().map(|&j| design.column(j));
+            (design.kept.clone(), x.collect())
+        } else {
+            let columns: Vec<Vec<f64>> = aug_cols.iter().map(|x| x.values()).collect();
+            let kept;
+            (basis, kept) = aux_ols_basis(&columns, w);
+            (kept, basis.iter().map(|x| AuxColumn::Stored(x)).collect())
+        };
         let r_k = kept_cols.len();
         let added_pos: Vec<usize> = kept_cols
             .iter()
@@ -3795,73 +4460,34 @@ fn estat_ovtest(session: &mut StataSession, args: &str) -> Result<(), SessionErr
         if df1 <= 0.0 || df2 <= 0.0 {
             return Err(SessionError::runtime(2001, "insufficient observations"));
         }
-        let mut xtx = vec![0.0; r_k * r_k];
-        let mut xty = vec![0.0; r_k];
-        for i in 0..n {
-            let wi = w[i];
-            for a in 0..r_k {
-                let xa = aug_cols[kept_cols[a]][i];
-                xty[a] += wi * xa * y_vec[i];
-                for b in a..r_k {
-                    xtx[a * r_k + b] += wi * xa * aug_cols[kept_cols[b]][i];
-                }
-            }
-        }
-        for a in 0..r_k {
-            for b in 0..a {
-                xtx[a * r_k + b] = xtx[b * r_k + a];
-            }
-        }
-        let inv_xtx = crate::estimation::ml_common::invert_sym(&xtx, r_k)
+        let gram = |x: &[AuxColumn], w: &[f64]| {
+            let (threads, cancel) = (session.processors(), session.cancel_token());
+            stream_uncentered_gram(x, None, Some(w), threads, cancel).map(|found| found.gram)
+        };
+        x.push(AuxColumn::Stored(&y_vec));
+        let products = gram(&x, w)?;
+        x.pop();
+        let rows = products.chunks(r_k + 1).take(r_k);
+        let xtx: Vec<f64> = rows.clone().flat_map(|row| &row[..r_k]).copied().collect();
+        let xty: Vec<f64> = rows.map(|row| row[r_k]).collect();
+        let inv_xtx = invert_sym(&xtx, r_k)
             .ok_or_else(|| SessionError::runtime(498, "collinear auxiliary RESET regression"))?;
-        let mut beta = vec![0.0; r_k];
-        for a in 0..r_k {
-            for b in 0..r_k {
-                beta[a] += inv_xtx[a * r_k + b] * xty[b];
-            }
+        let beta = matmul(&inv_xtx, &xty, r_k, r_k, 1);
+        let mut resid = y_vec.clone();
+        for (x, b) in x.iter().zip(&beta) {
+            let x = x.whole().iter();
+            resid.iter_mut().zip(x).for_each(|(e, x)| *e -= x * b);
         }
-        let mut meat = vec![0.0; r_k * r_k];
-        for i in 0..n {
-            let mut yh = 0.0;
-            for a in 0..r_k {
-                yh += aug_cols[kept_cols[a]][i] * beta[a];
-            }
-            let we = w[i] * (y_vec[i] - yh);
-            let we2 = we * we;
-            for a in 0..r_k {
-                let xa = aug_cols[kept_cols[a]][i];
-                for b in a..r_k {
-                    meat[a * r_k + b] += we2 * xa * aug_cols[kept_cols[b]][i];
-                }
-            }
-        }
-        for a in 0..r_k {
-            for b in 0..a {
-                meat[a * r_k + b] = meat[b * r_k + a];
-            }
-        }
-        let mut tmp = vec![0.0; r_k * r_k];
-        for a in 0..r_k {
-            for b in 0..r_k {
-                let mut s = 0.0;
-                for c in 0..r_k {
-                    s += inv_xtx[a * r_k + c] * meat[c * r_k + b];
-                }
-                tmp[a * r_k + b] = s;
-            }
-        }
-        let scale = (n as f64) / df2;
+        let squares: Vec<f64> = resid.iter().zip(w).map(|(e, w)| (w * e).powi(2)).collect();
+        let meat = gram(&x, &squares)?;
         let q_m = added_pos.len();
-        let mut v_sub = vec![0.0; q_m * q_m];
-        for (ra, &pa) in added_pos.iter().enumerate() {
-            for (rb, &pb) in added_pos.iter().enumerate() {
-                let mut s = 0.0;
-                for c in 0..r_k {
-                    s += tmp[pa * r_k + c] * inv_xtx[c * r_k + pb];
-                }
-                v_sub[ra * q_m + rb] = scale * s;
-            }
-        }
+        let added = added_pos
+            .iter()
+            .flat_map(|&pos| &inv_xtx[pos * r_k..][..r_k]);
+        let added: Vec<f64> = added.copied().collect();
+        let v_sub = matmul(&added, &meat, q_m, r_k, r_k);
+        let mut v_sub = matmul(&v_sub, &transpose(&added, q_m, r_k), q_m, r_k, q_m);
+        v_sub.iter_mut().for_each(|v| *v *= (n as f64) / df2);
         let f_val = if let Some(v_sub_inv) = crate::estimation::ml_common::invert_sym(&v_sub, q_m) {
             let mut quad = 0.0;
             for ra in 0..q_m {
@@ -3875,7 +4501,14 @@ fn estat_ovtest(session: &mut StataSession, args: &str) -> Result<(), SessionErr
         };
         (df1, df2, f_val)
     } else {
-        let (yhat_aug, rank_aug) = aux_ols_fit_w(&aug_cols, &y_vec, w);
+        let both = [(&y_vec[..], n_base_cols), (&y_vec[..], aug_cols.len())];
+        let fits = aux_ols_fits(session, &aug_cols, &both, w)?;
+        let [(fit0, k0), (yhat_aug, rank_aug)] = &fits[..] else {
+            unreachable!("two fits");
+        };
+        let (k0, rank_aug) = (*k0, *rank_aug);
+        let resid0: Vec<f64> = y_vec.iter().zip(fit0).map(|(y, f)| y - f).collect();
+        let rss0 = wss(&resid0, w);
         let df1 = rank_aug.saturating_sub(k0) as f64;
         let df2 = diag.n_eff - (rank_aug as f64);
         if df1 <= 0.0 || df2 <= 0.0 {
@@ -3883,7 +4516,7 @@ fn estat_ovtest(session: &mut StataSession, args: &str) -> Result<(), SessionErr
         }
         let rss1: f64 = y_vec
             .iter()
-            .zip(&yhat_aug)
+            .zip(yhat_aug)
             .zip(w)
             .map(|((&y, &yh), &wi)| wi * (y - yh).powi(2))
             .sum();
@@ -3911,6 +4544,27 @@ fn estat_ovtest(session: &mut StataSession, args: &str) -> Result<(), SessionErr
         "Ramsey RESET test: F({df1:.0}, {df2:.0}) = {f_stat:.2}, Prob > F = {p_val:.4}"
     ));
     Ok(())
+}
+
+/// `x' A x` for every row `x` of `columns`, with `a` stored by rows. The terms of a row are added
+/// in the order of the elements of `a`.
+fn row_quadratic_forms(columns: &[Vec<f64>], a: &[f64]) -> Vec<f64> {
+    const ROWS: usize = 256;
+    let n = columns.first().map_or(0, Vec::len);
+    let mut out = vec![0.0; n];
+    for (block, out) in out.chunks_mut(ROWS).enumerate() {
+        let start = block * ROWS;
+        let rows = start..start + out.len();
+        for (left, weights) in columns.iter().zip(a.chunks(columns.len())) {
+            for (right, &weight) in columns.iter().zip(weights) {
+                let factors = left[rows.clone()].iter().zip(&right[rows.clone()]);
+                for (sum, (&l, &r)) in out.iter_mut().zip(factors) {
+                    *sum += l * weight * r;
+                }
+            }
+        }
+    }
+    out
 }
 
 /// `dfbeta [varlist] [, stub(name)]`: generate leave-one-out DFBETA influence variables
@@ -4254,21 +4908,21 @@ pub fn exec_dfbeta(session: &mut StataSession, rest: &str) -> Result<(), Session
         next_idx += 1;
     }
 
+    let leverages = row_quadratic_forms(&x_cols, &xtx_inv);
+    let mut scores = vec![0.0; n];
     for (k_col, var_label) in target_indices {
         let diag_kk = xtx_inv[k_col * p + k_col];
         let denom_scale = diag_kk.max(0.0).sqrt();
         let mut full_vals = vec![crate::dataset::PackedFloat::MISSING_DOT; total_obs];
-        for (i, &orig_row) in sample_rows.iter().enumerate() {
-            let mut h_ii = 0.0;
-            let mut v_ki = 0.0;
-            for a in 0..p {
-                let xa = x_cols[a][i];
-                v_ki += xtx_inv[k_col * p + a] * xa;
-                for b in 0..p {
-                    h_ii += xa * xtx_inv[a * p + b] * x_cols[b][i];
-                }
+        scores.fill(0.0);
+        for (column, &weight) in x_cols.iter().zip(&xtx_inv[k_col * p..]) {
+            for (score, &x) in scores.iter_mut().zip(column) {
+                *score += weight * x;
             }
-            let one_minus_h = 1.0 - h_ii;
+        }
+        for (i, &orig_row) in sample_rows.iter().enumerate() {
+            let v_ki = scores[i];
+            let one_minus_h = 1.0 - leverages[i];
             if one_minus_h <= 1e-12 || denom_scale <= 0.0 {
                 continue;
             }
@@ -4572,27 +5226,32 @@ pub fn exec_avplot(
         spec.y_title = Some("e(y | X)".to_string());
     }
     let w = &diag.weights;
+    let ones = vec![1.0; n];
     for (target_idx, target_name) in &targets {
-        let mut other_cols: Vec<Vec<f64>> = diag
+        let mut other_cols: Vec<AuxColumn> = diag
             .cols
             .iter()
             .enumerate()
             .filter(|&(i, _)| i != *target_idx)
-            .map(|(_, c)| c.clone())
+            .map(|(_, c)| AuxColumn::Stored(c))
             .collect();
         if diag.has_cons {
-            other_cols.push(vec![1.0; n]);
+            other_cols.push(AuxColumn::Stored(&ones));
         }
         let (ey, ex): (Vec<f64>, Vec<f64>) = if other_cols.is_empty() {
             (y_vec.clone(), diag.cols[*target_idx].clone())
         } else {
-            let (yhat_o, _) = aux_ols_fit_w(&other_cols, &y_vec, w);
-            let (xhat_o, _) = aux_ols_fit_w(&other_cols, &diag.cols[*target_idx], w);
+            let size = other_cols.len();
+            let both = [(&y_vec[..], size), (&diag.cols[*target_idx], size)];
+            let fits = aux_ols_fits(session, &other_cols, &both, w)?;
+            let [(yhat_o, _), (xhat_o, _)] = &fits[..] else {
+                unreachable!("two outcomes");
+            };
             (
-                y_vec.iter().zip(&yhat_o).map(|(a, b)| a - b).collect(),
+                y_vec.iter().zip(yhat_o).map(|(a, b)| a - b).collect(),
                 diag.cols[*target_idx]
                     .iter()
-                    .zip(&xhat_o)
+                    .zip(xhat_o)
                     .map(|(a, b)| a - b)
                     .collect(),
             )
@@ -4801,16 +5460,21 @@ fn estat_bgodfrey(session: &mut StataSession, args: &str) -> Result<(), SessionE
         }
         let y_aux: Vec<f64> = keep_idx.iter().map(|&i| diag.resid[i]).collect();
         let w_aux = vec![1.0_f64; n_aux];
-        let mut x_aux: Vec<Vec<f64>> = Vec::with_capacity(k_x + p);
+        let mut x_aux: Vec<Cow<'_, [f64]>> = Vec::with_capacity(k_x + p);
         for col in &diag.cols {
-            x_aux.push(keep_idx.iter().map(|&i| col[i]).collect());
+            x_aux.push(if n_aux == diag.n {
+                Cow::Borrowed(col)
+            } else {
+                keep_idx.iter().map(|&i| col[i]).collect()
+            });
         }
         if diag.has_cons {
-            x_aux.push(vec![1.0_f64; n_aux]);
+            x_aux.push(Cow::Borrowed(&w_aux));
         }
-        x_aux.extend(lag_cols);
+        x_aux.extend(lag_cols.into_iter().map(Cow::Owned));
 
-        let (yhat_aux, rank_aux) = aux_ols_fit_w(&x_aux, &y_aux, &w_aux);
+        let columns: Vec<AuxColumn> = x_aux.iter().map(|x| AuxColumn::Stored(x)).collect();
+        let (yhat_aux, rank_aux) = aux_ols_fit(session, &columns, &y_aux, &w_aux)?;
         let rss: f64 = y_aux
             .iter()
             .zip(&yhat_aux)
@@ -12028,8 +12692,11 @@ fn estat_sargan(session: &mut StataSession, _args: &str) -> Result<(), SessionEr
 
 #[cfg(test)]
 mod tests {
-    use super::{aux_ols_fit_w, vifs_at_once};
-    use crate::session::CancelToken;
+    use super::{
+        AuxColumn, AuxDesign, OLD_LOOPS, aux_ols_basis, aux_ols_fit, aux_ols_fit_products,
+        aux_ols_fit_w, dot, vifs_at_once,
+    };
+    use crate::session::{CancelToken, StataSession};
 
     fn noise(n: usize, seed: u64) -> Vec<f64> {
         let mut state = seed.wrapping_mul(0x9e37_79b9_7f4a_7c15) | 1;
@@ -12115,5 +12782,224 @@ mod tests {
             .collect();
         assert_eq!(known(&dummies, false), [false; 15]);
         assert_eq!(known(&dummies[..14], false), [true; 14]);
+    }
+
+    fn assert_same_fit(new: &(Vec<f64>, usize), old: &(Vec<f64>, usize), y: &[f64], what: &str) {
+        assert_eq!(new.1, old.1, "{what}: rank");
+        let size = y.iter().map(|y| y * y).sum::<f64>().sqrt();
+        let off = new.0.iter().zip(&old.0).map(|(a, b)| (a - b).powi(2));
+        let off = off.sum::<f64>().sqrt() / size;
+        assert!(off < 1e-11, "{what}: {off:.1e}");
+    }
+
+    /// Regressors that are hard for cross products, with a constant at the end.
+    fn aux_designs(n: usize) -> Vec<(&'static str, Vec<Vec<f64>>)> {
+        let x: Vec<Vec<f64>> = (1..=9).map(|seed| noise(n, seed)).collect();
+        let of = |f: &dyn Fn(usize) -> f64| -> Vec<f64> { (0..n).map(f).collect() };
+        let dummy = |level: usize| of(&|i| f64::from(i * i % 37 % 5 == level));
+        let with = |more: Vec<Vec<f64>>| {
+            let ones = std::iter::once(vec![1.0; n]);
+            x.iter().cloned().chain(more).chain(ones).collect()
+        };
+        let year = |power: i32| of(&|i| (1990.0 + (i % 23) as f64).powi(power));
+        // Dummies and their products with the year, in turn.
+        let trend = |j: usize| -> Vec<f64> {
+            let factor = year((j % 2) as i32);
+            let dummy = dummy(j / 2);
+            dummy.iter().zip(factor).map(|(d, year)| d * year).collect()
+        };
+        let copy = sum(&x[0], &noise(n, 42), 2.8e-6);
+        vec![
+            ("noise", with(vec![])),
+            (
+                "two that repeat",
+                with(vec![x[2].clone(), sum(&x[0], &x[1], 3.0)]),
+            ),
+            (
+                "dummies that add up to 1",
+                with((0..5).map(dummy).collect()),
+            ),
+            (
+                "a share of 1e-8",
+                with(vec![sum(&x[0], &noise(n, 40), 1e-4)]),
+            ),
+            (
+                "a share of 1e-13",
+                with(vec![sum(&x[0], &noise(n, 41), 3e-7)]),
+            ),
+            // It stays, but not if the weights are forgotten on one side of the comparison.
+            (
+                "a share of 1.6e-11",
+                with(vec![sum(&x[0], &noise(n, 44), 4e-6)]),
+            ),
+            ("years", with(vec![year(1), year(2), year(3)])),
+            ("trends of groups", with((0..6).map(trend).collect())),
+            // The first copy is left out: its share is 8e-12. What the second one adds to it counts.
+            (
+                "a copy of a copy",
+                with(vec![copy.clone(), sum(&copy, &noise(n, 43), 1e-4)]),
+            ),
+            (
+                "the constant after 1e7 + noise",
+                with(vec![of(&|i| 1e7 + x[4][i])]),
+            ),
+            (
+                "nothing",
+                with(vec![vec![0.0; n], of(&|i| 1e-14 * x[5][i])]),
+            ),
+            (
+                "sizes",
+                with(vec![
+                    of(&|i| 1e9 * x[6][i] + x[7][i]),
+                    of(&|i| 1e-9 * x[7][i]),
+                ]),
+            ),
+        ]
+    }
+
+    #[test]
+    fn aux_fits_from_cross_products_are_those_of_the_old_loop() {
+        let n = 20_000;
+        let session = StataSession::new(".");
+        let noise_y = noise(n, 77);
+        let weights: Vec<f64> = (0..n).map(|i| 0.3 + (i % 5) as f64).collect();
+        for (what, x) in aux_designs(n) {
+            let y = sum(&x[0], &noise_y, 2.0);
+            let columns: Vec<AuxColumn> = x.iter().map(|x| AuxColumn::Stored(x)).collect();
+            for w in [&vec![1.0; n], &weights] {
+                let design = AuxDesign::new(&session, &columns, None, &[&y, &x[3]], w)
+                    .expect("not cancelled")
+                    .expect(what);
+                assert_eq!(design.kept, aux_ols_basis(&x, w).1, "{what}");
+                for (which, y, size) in [(0, &y, x.len()), (0, &y, 5), (1, &x[3], 3)] {
+                    let new = design.fit(which, size).expect(what);
+                    assert_same_fit(&new, &aux_ols_fit_w(&x[..size], y, w), y, what);
+                }
+                // Only rounding is left of a regressor. The old loop decides what it is.
+                assert_eq!(design.fit(1, 5), None, "{what}");
+            }
+        }
+    }
+
+    #[test]
+    fn aux_fits_on_products_are_those_of_the_old_loop() {
+        let n = 20_000;
+        let session = StataSession::new(".");
+        for (what, x) in aux_designs(n) {
+            // Without the constant, and with the columns that make the design hard.
+            let x = [&x[..3], &x[9..x.len() - 1]].concat();
+            let y = sum(&x[0], &noise(n, 78), 2.0);
+            let mut all = vec![vec![1.0; n]];
+            all.extend(x.iter().cloned());
+            for (a, b) in (0..x.len()).flat_map(|a| (a..x.len()).map(move |b| (a, b))) {
+                all.push(x[a].iter().zip(&x[b]).map(|(a, b)| a * b).collect());
+            }
+            let new = aux_ols_fit_products(&session, &x, &y).expect("not cancelled");
+            assert_same_fit(&new, &aux_ols_fit_w(&all, &y, &all[0]), &y, what);
+        }
+    }
+
+    /// The old loop leaves out a column at a share of 1e-11. Rounding decides next to that.
+    #[test]
+    fn aux_fits_leave_a_close_decision_to_the_old_loop() {
+        let n = 20_000;
+        let session = StataSession::new(".");
+        let ones = vec![1.0; n];
+        let x: Vec<Vec<f64>> = (1..=10).map(|seed| noise(n, seed)).collect();
+        let y = noise(n, 79);
+        let (basis, _) = aux_ols_basis(&x, &ones);
+        let norm = x[0].iter().map(|x| x * x).sum::<f64>().sqrt();
+        for (share, known) in [(0.99, true), (0.9999, false), (1.0001, false), (1.01, true)] {
+            let mut x = x[..9].to_vec();
+            x.push(sum(&x[0], &basis[9], norm * (share * 1e-11_f64).sqrt()));
+            let columns: Vec<AuxColumn> = x.iter().map(|x| AuxColumn::Stored(x)).collect();
+            let design = AuxDesign::new(&session, &columns, None, &[], &ones);
+            let design = design.expect("not cancelled");
+            assert_eq!(design.is_some(), known, "{share}");
+            let new = aux_ols_fit(&session, &columns, &y, &ones).expect("not cancelled");
+            assert_eq!(new.1, 9 + usize::from(share > 1.0));
+            assert_same_fit(&new, &aux_ols_fit_w(&x, &y, &ones), &y, "a close decision");
+        }
+    }
+
+    /// The large coefficients of a chain of near copies move the small residuals of its last column
+    /// by more than what is left of a copy of them.
+    #[test]
+    fn aux_fits_pass_on_what_rounding_moved_before() {
+        let n = 8000;
+        let session = StataSession::new(".");
+        let ones = vec![1.0; n];
+        let x: Vec<Vec<f64>> = (0..=20)
+            .map(|j| {
+                let (a, b) = (0.37 + 0.13 * f64::from(j), 0.71 + 0.29 * f64::from(j));
+                let row = |i| (i as f64 * a).sin() + (i as f64 * b).cos();
+                (1..=n).map(row).collect()
+            })
+            .collect();
+        for (link, last) in [(0.04, 1e-5), (0.015, 3e-4), (0.1, 1e-5), (0.3, 1e-4)] {
+            let mut chain = vec![x[1].clone()];
+            chain.extend((1..5).map(|j| sum(&x[j], &x[j + 1], link)));
+            chain.push(sum(&x[5], &x[7], last));
+            chain.extend(x[7..].iter().cloned());
+            chain.push(ones.clone());
+            let columns: Vec<AuxColumn> = chain.iter().map(|x| AuxColumn::Stored(x)).collect();
+            let (_, kept) = aux_ols_basis(&chain, &ones);
+            // The column of x[7] is a sum of the ones before. With weaker links, rounding alone may
+            // leave enough of it for the old loop.
+            if link > 0.05 {
+                assert_eq!(kept.len(), chain.len() - 1, "{link} {last}");
+            }
+            let y = sum(&x[0], &x[7], 0.5);
+            let design = AuxDesign::new(&session, &columns, None, &[&y], &ones);
+            if let Some(design) = design.expect("not cancelled") {
+                assert_eq!(design.kept, kept, "{link} {last}");
+            }
+            let new = aux_ols_fit(&session, &columns, &y, &ones).expect("not cancelled");
+            let old = aux_ols_fit_w(&chain, &y, &ones);
+            assert_eq!(new.1, old.1, "{link} {last}");
+            let off = new.0.iter().zip(&old.0).map(|(a, b)| (a - b).powi(2));
+            let off = off.sum::<f64>().sqrt() / dot(&y, &y).sqrt();
+            assert!(off < 1e-8, "{link} {last}: {off:.1e}");
+        }
+    }
+
+    /// The old loop needs rows times squared regressors, column by column.
+    #[test]
+    fn tests_after_regress_do_not_orthogonalize_large_designs() {
+        let mut session = StataSession::new(".");
+        let run = |session: &mut StataSession, line: &str| {
+            OLD_LOOPS.set(0);
+            session.eval(line).expect(line);
+            OLD_LOOPS.get()
+        };
+        for line in [
+            "set obs 5000",
+            "set seed 5",
+            "generate t = _n",
+            "tsset t",
+            "generate g = 1 + mod(_n, 30)",
+            "generate year = 1950 + mod(_n, 60)",
+            "generate w = 1 + mod(_n, 3)",
+            "generate x = 10 + rnormal()",
+            "generate y = x + rnormal()",
+            "regress y x year i.g",
+        ] {
+            run(&mut session, line);
+        }
+        let tests = [
+            "estat hettest, rhs",
+            "estat imtest, white",
+            "estat ovtest",
+            "estat bgodfrey, lags(1/2)",
+            "avplot x",
+        ];
+        for test in tests {
+            assert_eq!(run(&mut session, test), 0, "{test}");
+        }
+        run(&mut session, "regress y x year i.g [pweight=w]");
+        assert_eq!(run(&mut session, "estat ovtest"), 0);
+        // It is what small designs use.
+        run(&mut session, "regress y x in 1/50");
+        assert_eq!(run(&mut session, "estat ovtest"), 2);
     }
 }

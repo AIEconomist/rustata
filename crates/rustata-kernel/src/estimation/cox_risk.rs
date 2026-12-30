@@ -282,11 +282,16 @@ impl RiskSum {
     }
 
     /// The sums of `w` and `w x`, for records whose `eta` are all zero.
+    ///
+    /// Two sums that differ by less than their last digit become the same number. A level that holds
+    /// all weight but 1e-20 of it has the mean 1, and its residual is 0, whichever way its sum rounds.
     pub(crate) fn totals(&self) -> (f64, Vec<f64>) {
-        (
-            self.s0.value(),
-            self.s1.iter().map(Twofold::value).collect(),
-        )
+        let s0 = self.s0.value();
+        let sum = |s1: Twofold| {
+            let same = self.s0.minus(s1).value().abs() < s0 * (f64::EPSILON / 4.0);
+            if same { s0 } else { s1.value() }
+        };
+        (s0, self.s1.iter().map(sum).collect())
     }
 
     /// The cross products, unless they are all zero.
