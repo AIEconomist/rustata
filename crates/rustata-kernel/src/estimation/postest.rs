@@ -5445,7 +5445,7 @@ impl<'a> MParser<'a, '_> {
                         )))));
                     }
                     if let Some(m) = matrix(&inner) {
-                        let source = format!("{name}({inner})");
+                        let (source, whole) = (format!("{name}({inner})"), m);
                         if !self.eat_empty_subscript() && self.at_adjacent(&MTok::LBracket) {
                             // Unlike a named matrix, a missing row or column subscript
                             // (`e(b)[1]`, `e(b)[,1]`) is `r(198)`.
@@ -5456,12 +5456,12 @@ impl<'a> MParser<'a, '_> {
                             }
                             return Ok(match self.subscript(m)? {
                                 MVal::Matrix(m) => {
-                                    MVal::Matrix(with_fit_notes(self.session, &source, m))
+                                    MVal::Matrix(with_fit_notes(self.session, &source, whole, m))
                                 }
                                 cell => cell,
                             });
                         }
-                        let m = with_fit_notes(self.session, &source, Cow::Borrowed(m));
+                        let m = with_fit_notes(self.session, &source, whole, Cow::Borrowed(m));
                         return Ok(MVal::Matrix(m));
                     }
                     // Black-box Stata 19.5: absent `e(b)`, `e(V)`, and (in matrix expressions)
@@ -5530,7 +5530,7 @@ impl<'a> MParser<'a, '_> {
                 };
                 let store = self.session.e_returns();
                 if let Some(m) = store.get_matrix(key) {
-                    let m = with_fit_notes(self.session, "e(b)", Cow::Borrowed(m));
+                    let m = with_fit_notes(self.session, "e(b)", m, Cow::Borrowed(m));
                     return Ok(MVal::Matrix(m));
                 }
                 if key == "V" && store.get_matrix("b").is_some() {
@@ -5965,10 +5965,10 @@ impl<'a> MParser<'a, '_> {
             "invvech" | "invvecp" => {
                 let m = one(args)?;
                 // A single number has the name of its row.
-                let (len, names) = if m.rows == 1 && m.cols > 1 {
-                    (m.cols, &m.col_stripes)
+                let (len, names, notes) = if m.rows == 1 && m.cols > 1 {
+                    (m.cols, &m.col_stripes, &m.notes.cols)
                 } else {
-                    (m.rows, &m.row_stripes)
+                    (m.rows, &m.row_stripes, &m.notes.rows)
                 };
                 let size = |n: usize| n * (n + 1) / 2;
                 let n = (1..=len).find(|&n| size(n) >= len).unwrap_or(0);
@@ -5991,7 +5991,7 @@ impl<'a> MParser<'a, '_> {
                         });
                     }
                 }
-                StataMatrix::new(n, n, stripes.clone(), stripes, cells)
+                StataMatrix::new(n, n, stripes.clone(), stripes, cells).with_notes(notes, notes)
             }
             "sweep" => {
                 need_args(2)?;
@@ -9024,6 +9024,8 @@ pub fn exec_ereturn_post(
         esample: esample.as_ref().map(|(_, mask)| mask.clone()),
     };
     let e = session.e_returns_mut();
+    // Black-box Stata 19.5: `ereturn repost` leaves the names as `estimates use` has read them.
+    e.is_from_file &= repost && !options.rename;
     // These are no longer the stored results, so `estimates restore` has to bring those back.
     for name in STORED_SET_MACROS {
         e.macros.remove(name);
@@ -9094,7 +9096,10 @@ pub fn exec_ereturn_post(
         session.dataset_mut().remove_variable(&var)?;
     }
     let notes = match session.e_sample() {
-        Some(used) if builds_notes => find_notes(session, &stripes, Some(used)),
+        // Black-box Stata 19.5: without estimation sample, as after `estimates use`, they stay.
+        Some(used) if builds_notes && used.contains(&true) => {
+            find_notes(session, &stripes, Some(used))
+        }
         _ => notes,
     };
     for name in ["b", "V"] {

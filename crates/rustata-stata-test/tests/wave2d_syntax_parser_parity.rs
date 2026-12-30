@@ -23182,7 +23182,7 @@ frame change out
 }
 
 /// Programs for the next two tests. `notes` posts one observation for each side of a matrix, with
-/// the first letters of the note of every name.
+/// the first letter of the note of every name.
 const NAME_NOTES: &str = r#"clear all
 program notes
 args tag matrix
@@ -23193,7 +23193,7 @@ local option = cond("`side'" == "row", "row", "")
 local all
 forvalues i = 1/`count' {
 capture _ms_display, element(`i') matrix(`matrix') equation(#1) `option'
-local all `all' `=cond(_rc, "`=_rc'", substr("`r(note)'-", 1, 3))'
+local all `all' `=cond(_rc, "`=_rc'", substr("`r(note)'(-", 2, 1))'
 }
 if `count' > 1 frame post out ("`tag' `side'") ("`all'")
 }
@@ -23242,7 +23242,7 @@ foreach m in B V U W S H G X {
 notes `m' `m'
 }
 data
-foreach how in "U + B" "B + U" "B - U" "U, B" "B, U" "B \ U" "U \ B" "B * W" "U * V" "V * W" "W * V" "-B" "B / 2" "2 * B" "(B)" "hadamard(B, U)" "hadamard(U, B)" "vecdiag(V)" "vec(B')" "vec(B)" "I(1) # B" "B # I(1)" "diag(B)" "B'" "V[1..3, 4..6]" "syminv(S)" "invsym(S)" "inv(S)" "cholesky(S)" "corr(S)" "sweep(S, 1)" "(B, 5)" "nullmat(none) \ B" "G, H" "H, G" "B, H" "H, X" "X, H" "get(VCE)" "get(_b)" {
+foreach how in "U + B" "B + U" "B - U" "U, B" "B, U" "B \ U" "U \ B" "B * W" "U * V" "V * W" "W * V" "-B" "B / 2" "2 * B" "hadamard(B, U)" "hadamard(U, B)" "vecdiag(V)" "vec(B')" "vec(B)" "I(1) # B" "B # I(1)" "diag(B)" "B'" "V[1..3, 4..6]" "syminv(S)" "invvech(vech(V))" "invvecp(vecp(V)')" "inv(S)" "cholesky(S)" "corr(S)" "sweep(S, 1)" "(B, 5)" "nullmat(none) \ B" "G, H" "H, G" "B, H" "H, X" "X, H" "get(VCE)" "get(_b)" {
 matrix P = `how'
 notes "`how'" P
 }
@@ -23332,7 +23332,7 @@ matrix colnames V = `names'
 matrix rownames V = `names'
 }
 if inlist("`how'", "eq", "rename") ereturn repost b = B, rename
-if "`how'" == "eqbuild" ereturn repost b = B, rename buildfvinfo
+if inlist("`how'", "eqbuild", "renbuild") ereturn repost b = B, rename buildfvinfo
 if inlist("`how'", "post", "names") ereturn post B V, noclear
 if "`how'" == "sample" ereturn post B V, noclear esample(used)
 if "`how'" == "build" ereturn post B V, noclear esample(used) buildfvinfo
@@ -23366,6 +23366,13 @@ quietly estimates restore kept
 saved stored
 quietly estimates use `f'
 saved used
+foreach how in rename renbuild post repost {
+quietly estimates use `f'
+capture drop used
+again `how'
+notes "used `how'"
+}
+quietly estimates use `f'
 quietly estimates store kept
 quietly regress y x
 quietly estimates restore kept
@@ -23396,7 +23403,9 @@ notes "`what' joined" P
 quietly generate count = rpoisson(exp(rnormal() + g))
 quietly nbreg count i.g x
 matrix P = r(table)
+matrix Q = r(table)[1, 1..4]
 notes "nbreg table" P
+notes "part of nbreg table" Q
 data
 quietly anova y g##h
 quietly estimates save `f', replace

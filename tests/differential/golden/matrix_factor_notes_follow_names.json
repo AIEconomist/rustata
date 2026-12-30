@@ -9,7 +9,7 @@
     "sample": null,
     "dataset": {
       "dataset_label": null,
-      "n_obs": 93,
+      "n_obs": 94,
       "variables": [
         {
           "name": "call",
@@ -139,10 +139,6 @@
             },
             {
               "kind": "str",
-              "value": "(B) col"
-            },
-            {
-              "kind": "str",
               "value": "hadamard(B, U) col"
             },
             {
@@ -199,11 +195,19 @@
             },
             {
               "kind": "str",
-              "value": "invsym(S) col"
+              "value": "invvech(vech(V)) col"
             },
             {
               "kind": "str",
-              "value": "invsym(S) row"
+              "value": "invvech(vech(V)) row"
+            },
+            {
+              "kind": "str",
+              "value": "invvecp(vecp(V)') col"
+            },
+            {
+              "kind": "str",
+              "value": "invvecp(vecp(V)') row"
             },
             {
               "kind": "str",
@@ -407,71 +411,43 @@
           "values": [
             {
               "kind": "str",
-              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+              "value": "b - - b - e b b - b o - -"
             },
             {
               "kind": "str",
-              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+              "value": "b - - b - e b b - b o - -"
             },
             {
               "kind": "str",
-              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+              "value": "b - - b - e b b - b o - -"
             },
             {
               "kind": "str",
-              "value": "(em - - (em - (em (em (em - (em (em - -"
+              "value": "e - - e - e e e - e e - -"
             },
             {
               "kind": "str",
-              "value": "(em - - (em - (em (em (em - (em (em - -"
+              "value": "e - - e - e e e - e e - -"
             },
             {
               "kind": "str",
-              "value": "(em - - (em - (em (em (em - (em (em - -"
+              "value": "e - - e - e e e - e e - -"
             },
             {
               "kind": "str",
-              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+              "value": "b - - b - e b b - b o - -"
             },
             {
               "kind": "str",
-              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+              "value": "b - - b - e b b - b o - -"
             },
             {
               "kind": "str",
-              "value": "(ba - - -"
+              "value": "b - - -"
             },
             {
               "kind": "str",
-              "value": "- (ba - -"
-            },
-            {
-              "kind": "str",
-              "value": "- -"
-            },
-            {
-              "kind": "str",
-              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
-            },
-            {
-              "kind": "str",
-              "value": "(em - - (em - (em (em (em - (em (em - -"
-            },
-            {
-              "kind": "str",
-              "value": "(em - - (em - (em (em (em - (em (em - -"
-            },
-            {
-              "kind": "str",
-              "value": "(ba - - (ba - (em (ba (ba - (ba (om - - (ba - - (ba - (em (ba (ba - (ba (om - -"
-            },
-            {
-              "kind": "str",
-              "value": "(em - - (em - (em (em (em - (em (em - - (em - - (em - (em (em (em - (em (em - -"
-            },
-            {
-              "kind": "str",
-              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+              "value": "- b - -"
             },
             {
               "kind": "str",
@@ -479,7 +455,27 @@
             },
             {
               "kind": "str",
-              "value": "(em - - (em - (em (em (em - (em (em - -"
+              "value": "b - - b - e b b - b o - -"
+            },
+            {
+              "kind": "str",
+              "value": "e - - e - e e e - e e - -"
+            },
+            {
+              "kind": "str",
+              "value": "e - - e - e e e - e e - -"
+            },
+            {
+              "kind": "str",
+              "value": "b - - b - e b b - b o - - b - - b - e b b - b o - -"
+            },
+            {
+              "kind": "str",
+              "value": "e - - e - e e e - e e - - e - - e - e e e - e e - -"
+            },
+            {
+              "kind": "str",
+              "value": "b - - b - e b b - b o - -"
             },
             {
               "kind": "str",
@@ -487,59 +483,63 @@
             },
             {
               "kind": "str",
-              "value": "(em - - (em - (em (em (em - (em (em - -"
+              "value": "e - - e - e e e - e e - -"
             },
             {
               "kind": "str",
-              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+              "value": "- -"
             },
             {
               "kind": "str",
-              "value": "(em - - (em - (em (em (em - (em (em - -"
+              "value": "e - - e - e e e - e e - -"
             },
             {
               "kind": "str",
-              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+              "value": "b - - b - e b b - b o - -"
             },
             {
               "kind": "str",
-              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+              "value": "e - - e - e e e - e e - -"
             },
             {
               "kind": "str",
-              "value": "(em - - (em - (em (em (em - (em (em - -"
+              "value": "b - - b - e b b - b o - -"
             },
             {
               "kind": "str",
-              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+              "value": "b - - b - e b b - b o - -"
             },
             {
               "kind": "str",
-              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+              "value": "e - - e - e e e - e e - -"
             },
             {
               "kind": "str",
-              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+              "value": "b - - b - e b b - b o - -"
             },
             {
               "kind": "str",
-              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+              "value": "b - - b - e b b - b o - -"
             },
             {
               "kind": "str",
-              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+              "value": "b - - b - e b b - b o - -"
             },
             {
               "kind": "str",
-              "value": "(em - - (em - (em (em (em - (em (em - -"
+              "value": "b - - b - e b b - b o - -"
             },
             {
               "kind": "str",
-              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+              "value": "e - - e - e e e - e e - -"
             },
             {
               "kind": "str",
-              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+              "value": "b - - b - e b b - b o - -"
+            },
+            {
+              "kind": "str",
+              "value": "b - - b - e b b - b o - -"
             },
             {
               "kind": "str",
@@ -547,7 +547,7 @@
             },
             {
               "kind": "str",
-              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+              "value": "b - - b - e b b - b o - -"
             },
             {
               "kind": "str",
@@ -555,167 +555,119 @@
             },
             {
               "kind": "str",
-              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+              "value": "b - - b - e b b - b o - -"
             },
             {
               "kind": "str",
-              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+              "value": "b - - b - e b b - b o - -"
             },
             {
               "kind": "str",
-              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+              "value": "b - - b - e b b - b o - -"
             },
             {
               "kind": "str",
-              "value": "(ba - (em"
+              "value": "b - e"
             },
             {
               "kind": "str",
-              "value": "(ba - -"
+              "value": "b - -"
             },
             {
               "kind": "str",
-              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+              "value": "b - - b - e b b - b o - -"
             },
             {
               "kind": "str",
-              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+              "value": "b - - b - e b b - b o - -"
             },
             {
               "kind": "str",
-              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+              "value": "b - - b - e b b - b o - -"
             },
             {
               "kind": "str",
-              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+              "value": "b - - b - e b b - b o - -"
             },
             {
               "kind": "str",
-              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+              "value": "b - - b - e b b - b o - -"
             },
             {
               "kind": "str",
-              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+              "value": "b - - b - e b b - b o - -"
             },
             {
               "kind": "str",
-              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+              "value": "b - - b - e b b - b o - -"
             },
             {
               "kind": "str",
-              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+              "value": "b - - b - e b b - b o - -"
             },
             {
               "kind": "str",
-              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+              "value": "b - - b - e b b - b o - -"
             },
             {
               "kind": "str",
-              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+              "value": "b - - b - e b b - b o - -"
             },
             {
               "kind": "str",
-              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+              "value": "b - - b - e b b - b o - -"
             },
             {
               "kind": "str",
-              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+              "value": "b - - b - e b b - b o - -"
             },
             {
               "kind": "str",
-              "value": "(ba - - (ba - (em (ba (ba - (ba (om - - -"
+              "value": "b - - b - e b b - b o - -"
             },
             {
               "kind": "str",
-              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+              "value": "b - - b - e b b - b o - -"
             },
             {
               "kind": "str",
-              "value": "- (ba - - (ba - - -"
+              "value": "b - - b - e b b - b o - - -"
             },
             {
               "kind": "str",
-              "value": "(ba - - - - (ba - -"
+              "value": "b - - b - e b b - b o - -"
             },
             {
               "kind": "str",
-              "value": "(ba - - (ba - (em (ba (ba - (ba (om - - (ba - - -"
+              "value": "- b - - b - - -"
             },
             {
               "kind": "str",
-              "value": "(ba - - - - -"
+              "value": "b - - - - b - -"
             },
             {
               "kind": "str",
-              "value": "- - (ba - - -"
+              "value": "b - - b - e b b - b o - - b - - -"
             },
             {
               "kind": "str",
-              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+              "value": "b - - - - -"
             },
             {
               "kind": "str",
-              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+              "value": "- - b - - -"
             },
             {
               "kind": "str",
-              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+              "value": "b - - b - e b b - b o - -"
             },
             {
               "kind": "str",
-              "value": "- - - - - - - - - - - - -"
+              "value": "b - - b - e b b - b o - -"
             },
             {
               "kind": "str",
-              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
-            },
-            {
-              "kind": "str",
-              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
-            },
-            {
-              "kind": "str",
-              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
-            },
-            {
-              "kind": "str",
-              "value": "(em - - (em - (em (em (em - (em (em - -"
-            },
-            {
-              "kind": "str",
-              "value": "(em - - (em - (em (em (em - (em (em - -"
-            },
-            {
-              "kind": "str",
-              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
-            },
-            {
-              "kind": "str",
-              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
-            },
-            {
-              "kind": "str",
-              "value": "(em - - (em - (em (em (em - (em (em - -"
-            },
-            {
-              "kind": "str",
-              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
-            },
-            {
-              "kind": "str",
-              "value": "(em - - (em - (em (em (em - (em (em - -"
-            },
-            {
-              "kind": "str",
-              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
-            },
-            {
-              "kind": "str",
-              "value": "(em - - (em - (em (em (em - (em (em - -"
-            },
-            {
-              "kind": "str",
-              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+              "value": "b - - b - e b b - b o - -"
             },
             {
               "kind": "str",
@@ -723,55 +675,111 @@
             },
             {
               "kind": "str",
-              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+              "value": "b - - b - e b b - b o - -"
             },
             {
               "kind": "str",
-              "value": "(em - - (em - (em (em (em - (em (em - -"
+              "value": "b - - b - e b b - b o - -"
             },
             {
               "kind": "str",
-              "value": "(em - - (em - (em (em (em - (em (em - -"
+              "value": "b - - b - e b b - b o - -"
             },
             {
               "kind": "str",
-              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+              "value": "e - - e - e e e - e e - -"
             },
             {
               "kind": "str",
-              "value": "(em - - (em - (em (em (em - (em (em - -"
+              "value": "e - - e - e e e - e e - -"
             },
             {
               "kind": "str",
-              "value": "(ba - - (ba - (em (ba (ba - (ba (om - -"
+              "value": "b - - b - e b b - b o - -"
             },
             {
               "kind": "str",
-              "value": "(ba - (ba - (em (ba (ba - - -"
+              "value": "b - - b - e b b - b o - -"
             },
             {
               "kind": "str",
-              "value": "(ba - (ba - (em (ba (ba - - -"
+              "value": "e - - e - e e e - e e - -"
             },
             {
               "kind": "str",
-              "value": "(ba - (ba - (em (ba (ba - - -"
+              "value": "b - - b - e b b - b o - -"
             },
             {
               "kind": "str",
-              "value": "(ba - - - -"
+              "value": "e - - e - e e e - e e - -"
             },
             {
               "kind": "str",
-              "value": "(em (om (om - (om (om"
+              "value": "b - - b - e b b - b o - -"
             },
             {
               "kind": "str",
-              "value": "(em (ba (ba - (ba (om (ba - - (ba -"
+              "value": "e - - e - e e e - e e - -"
             },
             {
               "kind": "str",
-              "value": "(ba - (em (ba (om - (om (om"
+              "value": "b - - b - e b b - b o - -"
+            },
+            {
+              "kind": "str",
+              "value": "- - - - - - - - - - - - -"
+            },
+            {
+              "kind": "str",
+              "value": "b - - b - e b b - b o - -"
+            },
+            {
+              "kind": "str",
+              "value": "e - - e - e e e - e e - -"
+            },
+            {
+              "kind": "str",
+              "value": "e - - e - e e e - e e - -"
+            },
+            {
+              "kind": "str",
+              "value": "b - - b - e b b - b o - -"
+            },
+            {
+              "kind": "str",
+              "value": "e - - e - e e e - e e - -"
+            },
+            {
+              "kind": "str",
+              "value": "b - - b - e b b - b o - -"
+            },
+            {
+              "kind": "str",
+              "value": "b - b - e b b - - -"
+            },
+            {
+              "kind": "str",
+              "value": "b - b - e b b - - -"
+            },
+            {
+              "kind": "str",
+              "value": "b - b - e b b - - -"
+            },
+            {
+              "kind": "str",
+              "value": "b - - - -"
+            },
+            {
+              "kind": "str",
+              "value": "e o o - o o"
+            },
+            {
+              "kind": "str",
+              "value": "e b b - b o b - - b -"
+            },
+            {
+              "kind": "str",
+              "value": "b - e b o - o o"
             },
             {
               "kind": "str",

@@ -8052,8 +8052,9 @@ pub(crate) fn find_notes(
     let all = ms_columns(stripes);
     let empty = empty_columns(session, &all, used);
     let is_cell = |c: &&MsColumn| c.is_omitted && c.levels().next().is_some();
-    // `_at` of `margins` is no variable: no observation has its levels.
-    let is_no_variable = |f: &MsFactor| f.name == "_at";
+    // No observation has levels of `_at` of `margins`, or of a variable that is gone.
+    let is_dropped = |name: &str| used.is_some() && session.dataset().variable(name).is_none();
+    let is_no_variable = |f: &MsFactor| f.name == "_at" || is_dropped(&f.name);
     let notes = all.iter().filter(is_cell).map(|c| {
         let note = if empty[c.place] || c.factors.iter().any(is_no_variable) {
             FactorNote::Empty
@@ -8096,21 +8097,29 @@ pub(crate) fn fit_notes(session: &StataSession, others: &[(String, String)]) -> 
     find_notes(session, &[&b.col_stripes[..], &new].concat(), None)
 }
 
-/// The notes of `names`, those of the matrix `source` like `r(table)`.
-fn result_notes(session: &StataSession, source: &str, names: &[(String, String)]) -> NameNotes {
+/// The notes of `names`, some of those of the matrix `whole`, which is `source` like `r(table)`.
+fn result_notes(
+    session: &StataSession,
+    source: &str,
+    whole: &StataMatrix,
+    names: &[(String, String)],
+) -> NameNotes {
+    let is_ancillary = |(eq, _): &(String, String)| eq.starts_with("_diparm");
     match source {
         // Black-box Stata 19.5: `margins` and `bootstrap` set the names of these by hand, and so
         // does every table with a row like `alpha` of `nbreg`.
         "r(V)" | "e(b_bs)" => NameNotes::by_hand(names),
-        _ if names.iter().any(|(eq, _)| eq.starts_with("_diparm")) => NameNotes::by_hand(names),
+        _ if whole.col_stripes.iter().any(is_ancillary) => NameNotes::by_hand(names),
         _ => fit_notes(session, names),
     }
 }
 
-/// A matrix of `e()` or `r()` with the notes of its names, as it goes into an expression.
+/// The matrix `whole` of `e()` or `r()`, or a part of it, with the notes of its names, as it goes into
+/// an expression.
 pub(crate) fn with_fit_notes<'a>(
     session: &StataSession,
     source: &str,
+    whole: &StataMatrix,
     matrix: Cow<'a, StataMatrix>,
 ) -> Cow<'a, StataMatrix> {
     let is_open = |notes: &NameNotes, names: &[(String, String)]| {
@@ -8123,10 +8132,10 @@ pub(crate) fn with_fit_notes<'a>(
     }
     let mut matrix = matrix.into_owned();
     if rows {
-        matrix.notes.rows = result_notes(session, source, &matrix.row_stripes);
+        matrix.notes.rows = result_notes(session, source, whole, &matrix.row_stripes);
     }
     if cols {
-        matrix.notes.cols = result_notes(session, source, &matrix.col_stripes);
+        matrix.notes.cols = result_notes(session, source, whole, &matrix.col_stripes);
     }
     Cow::Owned(matrix)
 }
@@ -8308,7 +8317,7 @@ impl<'a> MsChoice<'a> {
             &matrix.notes.cols
         };
         let notes = match notes {
-            NameNotes::Unknown if is_result => result_notes(session, source, stripes),
+            NameNotes::Unknown if is_result => result_notes(session, source, matrix, stripes),
             notes => notes.clone(),
         };
         let mut titles = MsTitles::new(session, args, (stripes, notes), false);
