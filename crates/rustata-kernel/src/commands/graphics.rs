@@ -64,6 +64,7 @@ use crate::plot::{
     LegendSpec, Orientation, PlotKind, PlotLayer, PlotPanel, PlotSpec,
 };
 use crate::runtime::ado_loader::strip_enclosing_quotes;
+use crate::runtime::control_flow::{NumlistItem, visit_numlist};
 use crate::runtime::expr::{Expr, eval_expr, parse_expr};
 use crate::runtime::expr_ext::reset_running_sums;
 use crate::runtime::relocate_post_option_qualifiers;
@@ -873,6 +874,12 @@ pub fn graph_export_path(session: &StataSession, raw: &str) -> Result<PathBuf, S
 /// standalone SVG ([`PlotSpec::svg`]).
 pub fn finalize_plot(spec: &mut PlotSpec) {
     let layout = Layout::compute(spec);
+    // Other renderers draw bars from 0 on.
+    let DataExtent { loose, .. } = data_extent(spec);
+    let is_cut = |axis: &NumAxis| axis.lo > 0.0 || axis.hi < 0.0;
+    if loose[0] && is_cut(&layout.x) || loose[1] && is_cut(&layout.y) {
+        spec.metadata.insert(KERNEL_DRAWN.into(), json!(true));
+    }
     spec.x_axis = Some(layout.x_axis.clone());
     spec.y_axis = Some(layout.y_axis.clone());
     spec.svg = Some(render_with_layout(spec, &layout));
@@ -905,6 +912,9 @@ const KERNEL_DRAWN: &str = "kernel_drawn";
 const MARKER_SIZES: &str = "marker_sizes";
 /// Metadata key of the labels at markers: `{layer: [[text, hour of the clock] of each marker]}`.
 const MARKER_LABELS: &str = "marker_labels";
+/// Metadata key of the layers whose bars or areas start at 0 without `base()`: `{layer: true}`.
+/// Black-box Stata 19.5: their axis need not reach the 0, and then they start at its end.
+const LOOSE_START: &str = "loose_start";
 /// Metadata key holding the layers of a [`KERNEL_DRAWN`] graph.
 const KERNEL_LAYERS: &str = "kernel_layers";
 /// Metadata key of the ticks of each `by()` panel with categories of its own: `[axis, ticks]`.
@@ -2241,6 +2251,8 @@ fn exec_graph_matrix(session: &mut StataSession, rest: &str) -> Result<(), Sessi
         }
     }
     gopts.labels.clear();
+    gopts.ranges.clear();
+    gopts.t_ranges.clear();
     apply_graph_options(session, &mut spec, &gopts, None, None)?;
     spec.metadata.insert("matrix_vars".into(), json!(vars));
     spec.metadata.insert("matrix_half".into(), json!(half));
@@ -3142,6 +3154,12 @@ struct GraphOptions {
     /// computes its numbers.
     labels: BTreeMap<u8, AxisLabels>,
     axis_vars: BTreeMap<u8, Option<String>>,
+    /// The numbers of `xscale(range())` for axis 0, and of `yscale(range())` for the y axes; and
+    /// the arguments of `tscale(range())`, for [`time_range`], with whether they may hold dates.
+    ranges: BTreeMap<u8, Vec<f64>>,
+    t_ranges: Vec<(String, bool)>,
+    /// Whether the x and the y axes of the panels are to have scales of their own.
+    rescale: [bool; 2],
     legend: LegendOptions,
     by: Option<ByOptions>,
     name: Option<(String, bool)>,
@@ -3239,8 +3257,9 @@ impl AxisLabels {
                 }
             };
         }
-        let first = list.split_whitespace().next().unwrap_or("");
-        let is_read = unquote_stata_string(first).map_or(true, |word| word != "minmax");
+        let words = crate::commands::split_tokens(&list, true).0;
+        let first = words.first().map(|word| unquote_stata_string(word));
+        let is_read = !matches!(first, Some(Ok(word)) if word == "minmax");
         if !list.is_empty() {
             let lists = &mut self.lists[usize::from(is_time)];
             if !is_more {
@@ -3313,7 +3332,10 @@ impl AxisLabels {
             let read = |numbers: &str| {
                 let mut numbers = numbers.to_string();
                 if !dates.is_empty() {
-                    numbers = numbers.replace(" (", "(").replace(") ", ")");
+                    let around = [(" (", "("), ("( ", "("), (" )", ")"), (") ", ")")];
+                    for (blank, none) in around {
+                        numbers = numbers.replace(blank, none);
+                    }
                     let mut words = numbers.split_whitespace();
                     let is_alone = words.any(|word| word.contains('/') && !word.contains('('));
                     let read = time_numbers(&numbers, dates).filter(|_| !is_alone);
@@ -3465,8 +3487,8 @@ impl ByOptions {
 
 /// Graph options that only change styling, accepted and ignored.
 const COSMETIC_GRAPH_OPTIONS: &str = "\
-    sch.eme bgc.olor graphr.egion plotr.egion xsc.ale ysc.ale xtic.ks ytic.ks \
-    xml.abels yml.abels xmt.icks ymt.icks tsc.ale ttic.ks tmt.icks \
+    sch.eme bgc.olor graphr.egion plotr.egion xtic.ks ytic.ks \
+    xml.abels yml.abels xmt.icks ymt.icks ttic.ks tmt.icks \
     tml.abels tin capt.ion aspect.ratio xsiz.e ysiz.e fxsiz.e fysiz.e play pcyc.le scale \
     text ttext t1.title t2.title b.1title b2.title l.1title l2.title r.1title r2.title \
     zsc.ale ztic.ks zmt.icks zml.abels cleg.end pleg.end";
@@ -3502,9 +3524,52 @@ fn parse_target_arg(what: &str, arg: Option<&str>) -> Result<(String, bool), Ses
 /// The `axis(#)` of a `ytitle()`-style argument.
 fn axis_of(arg: Option<&str>) -> Result<u8, SessionError> {
     let (_, sub) = split_options(arg.unwrap_or(""));
-    let mut options = parse_options(sub)?.into_iter();
-    let axis = options.find(|o| opt_is(&o.name, "axis", 2));
-    Ok(axis.map_or(1, |o| o.arg.unwrap_or_default().trim().parse().unwrap_or(1)))
+    axis_in(&parse_options(sub)?)
+}
+
+/// The `axis(#)` among `options`. Black-box Stata 19.5: anything but one whole number is axis 1,
+/// also `axis(2 1)`; a number that no axis can have, `axis` alone and `axis()` twice are r(198).
+fn axis_in(options: &[ParsedOption]) -> Result<u8, SessionError> {
+    let mut axes = options.iter().filter(|o| opt_is(&o.name, "axis", 2));
+    let number = axes.next().map_or(Some(1), |o| {
+        Some(o.arg.as_deref()?.trim().parse::<i64>().unwrap_or(1))
+    });
+    let number = number.unwrap_or(0);
+    let axis = u8::try_from(number)
+        .ok()
+        .filter(|axis| (1..=9).contains(axis));
+    (axis.filter(|_| axes.next().is_none()))
+        .ok_or_else(|| SessionError::syntax("option axis() invalid"))
+}
+
+/// The words of a `range()`, without the quotes around them. Black-box Stata 19.5: quotes within a
+/// word are r(121).
+fn range_words(list: &str) -> Result<Vec<String>, SessionError> {
+    let words = crate::commands::split_tokens(list, false).0;
+    let words = words.iter().map(|word| unquote_stata_string(word).ok());
+    let words: Option<Vec<String>> = words
+        .map(|word| word.filter(|word| !word.contains('"')))
+        .collect();
+    words.ok_or_else(|| SessionError::runtime(121, "option range() invalid"))
+}
+
+/// The numbers of `yscale(range(list))`. Black-box Stata 19.5: at most 100, in which commas count
+/// for nothing and missing values only for the limit.
+fn range_numbers(list: &str) -> Result<Vec<f64>, SessionError> {
+    let list = range_words(list)?.join(" ").replace(',', " ");
+    let mut numbers = Vec::new();
+    visit_numlist(&list, 100, &mut |item| {
+        if let NumlistItem::Num(number) = item {
+            numbers.push(number);
+        }
+        Ok(())
+    })?;
+    Ok(numbers)
+}
+
+/// Whether `word` is a missing value: `.` or `.a` to `.z`.
+fn is_missing_word(word: &str) -> bool {
+    matches!(word.as_bytes(), [b'.'] | [b'.', b'a'..=b'z'])
 }
 
 /// The options of a graph command. Black-box Stata 19.5: their names are lower case, else `r(198)`.
@@ -3542,8 +3607,10 @@ impl GraphOptions {
         } else if n == "note" || opt_is(n, "caption", 3) {
             self.note = title_lines(arg)?.or(self.note.take());
         } else if opt_is(n, "xtitle", 2) {
+            axis_of(arg)?;
             self.x_title = title_lines(arg)?.or(self.x_title.take());
         } else if opt_is(n, "ttitle", 2) {
+            axis_of(arg)?;
             self.t_title = title_lines(arg)?.or(self.t_title.take());
         } else if opt_is(n, "ytitle", 2) {
             match axis_of(arg)? {
@@ -3572,12 +3639,17 @@ impl GraphOptions {
                 ));
             }
             self.saving = Some(parse_saving_spec(arg.unwrap_or(""), true, true)?);
+        } else if is_in("xsc.ale ysc.ale tsc.ale", n) {
+            self.take_scale(n, arg.unwrap_or(""))?;
         } else if opt_is(n, "xlines", 3) {
+            axis_of(arg)?;
             self.x_lines
                 .extend(numlist_arg(arg).map_err(|_| invalid())?);
         } else if opt_is(n, "tlines", 3) {
+            axis_of(arg)?;
             self.t_lines.extend(arg.map(str::to_string));
         } else if opt_is(n, "ylines", 3) {
+            axis_of(arg)?;
             self.y_lines
                 .extend(numlist_arg(arg).map_err(|_| invalid())?);
         } else if opt_is(n, "legend", 3) {
@@ -3617,6 +3689,44 @@ impl GraphOptions {
             return Ok(false);
         }
         Ok(true)
+    }
+
+    /// Take the `range()` of `xscale()`, `yscale()` or `tscale()` (`n`); the rest is ignored.
+    /// Black-box Stata 19.5: every `range()` adds to those before it. In a `tscale()`, only the
+    /// first one may hold dates.
+    fn take_scale(&mut self, n: &str, arg: &str) -> Result<(), SessionError> {
+        let (arg, rest) = split_options(arg);
+        if !is_blank(rest) {
+            return Err(SessionError::syntax(format!("option {n}() invalid")));
+        }
+        let options = graph_options(arg)?;
+        let axis = match (axis_in(&options)?, n.starts_with('y')) {
+            (axis, true) => axis,
+            (1, false) => 0,
+            // The second x axis is not drawn.
+            _ => return Ok(()),
+        };
+        let mut is_first = true;
+        for opt in &options {
+            match opt.arg.as_deref() {
+                None if opt_is(&opt.name, "range", 1) => {
+                    return Err(SessionError::option_not_allowed(&opt.name));
+                }
+                Some(list) if opt_is(&opt.name, "range", 1) => {
+                    if n.starts_with('t') {
+                        self.t_ranges.push((list.to_string(), is_first));
+                        is_first = false;
+                    } else {
+                        let numbers = range_numbers(list)?;
+                        self.ranges.entry(axis).or_default().extend(numbers);
+                    }
+                }
+                _ if opt_is(&opt.name, "axis", 2) => {}
+                _ if self.ignored.iter().any(|name| name == n) => {}
+                _ => self.ignored.push(n.to_string()),
+            }
+        }
+        Ok(())
     }
 
     /// Take `addplot()`, or `plot()` for plots before those; twice, or shorter, it is r(198).
@@ -3712,6 +3822,16 @@ impl GraphOptions {
         Ok(())
     }
 
+    /// Note `rescale`, `xrescale` and `yrescale` among the options of `by()`, in which `r(1)` is
+    /// `rows(1)`.
+    fn take_rescale(&mut self, opt: &ParsedOption) {
+        if opt.arg.is_some() {
+            return;
+        }
+        self.rescale[0] |= is_in("r.escale xr.escale", &opt.name);
+        self.rescale[1] |= is_in("r.escale yr.escale", &opt.name);
+    }
+
     fn merge_by(&mut self, arg: &str) -> Result<(), SessionError> {
         refuse_post_option_qualifiers(arg, 101)?;
         let (vars, sub) = split_options_relocated(arg)?;
@@ -3734,7 +3854,10 @@ impl GraphOptions {
                     by.missing = !n.starts_with("no");
                     continue;
                 }
-                None => is_switch(n, BY_FLAGS),
+                None => {
+                    self.take_rescale(&opt);
+                    is_switch(n, BY_FLAGS)
+                }
                 Some(arg) if opt_is(n, "legend", 3) => {
                     parse_legend(arg, &mut self.legend, true).map(|()| true)?
                 }
@@ -3934,7 +4057,13 @@ fn finish_layers(
             spec.layers.reverse();
         }
         // These are kept by the draw-order index of the layer.
-        for key in ["subpath_starts", "area_opts", MARKER_SIZES, MARKER_LABELS] {
+        for key in [
+            "subpath_starts",
+            "area_opts",
+            LOOSE_START,
+            MARKER_SIZES,
+            MARKER_LABELS,
+        ] {
             let mut merged = serde_json::Map::new();
             if let Some(serde_json::Value::Object(map)) = spec.metadata.remove(key) {
                 for (k, v) in map {
@@ -4046,6 +4175,20 @@ fn apply_graph_options(
         spec.x_lines.extend(time_lines(list, format)?);
     }
     spec.y_lines = opts.y_lines.clone();
+    let mut ranges = opts.ranges.clone();
+    for (list, may_hold_dates) in &opts.t_ranges {
+        let format = if *may_hold_dates { format } else { "" };
+        let numbers = time_range(list, format)?;
+        ranges.entry(0).or_default().extend(numbers);
+    }
+    // Black-box Stata 19.5: panels with scales of their own ignore the range, except those of
+    // `graph bar` and `graph box`.
+    let is_kept = |axis: u8| spec.kind == PlotKind::Graph || !opts.rescale[usize::from(axis > 0)];
+    ranges.retain(|axis, numbers| !numbers.is_empty() && is_kept(*axis));
+    for (axis, numbers) in ranges {
+        let key = format!("range_{axis}");
+        spec.metadata.insert(key, json!(numbers));
+    }
     if opts.xsize.is_some() || opts.ysize.is_some() {
         let aspect = opts.xsize.unwrap_or(7.5) / opts.ysize.unwrap_or(4.5);
         spec.metadata.insert("aspect_ratio".into(), json!(aspect));
@@ -5323,6 +5466,7 @@ struct PlotCmd {
     sort_by: Option<SortSpec>,
     bar_width: Option<f64>,
     base: f64,
+    has_base: bool,
     fit: FitOptions,
     function: Option<FunctionSpec>,
     /// Immediate `(x, y)` points for `twoway scatteri y1 x1 y2 x2 ...`, and their labels.
@@ -6969,6 +7113,7 @@ fn parse_plot(
         sort_by: None,
         bar_width: None,
         base: 0.0,
+        has_base: false,
         fit: FitOptions::default(),
         function,
         scatteri_points,
@@ -6990,7 +7135,6 @@ fn parse_plot(
         cmd.view = Some(TwKind::Connected);
     }
     let mut recast: Option<String> = None;
-    let mut has_base = false;
     let mut has_barwidth = false;
     for (clause_kind, clause_text) in &opt_clauses {
         if *clause_kind == OptClauseKind::GraphTail {
@@ -7028,7 +7172,7 @@ fn parse_plot(
                 has_barwidth = true;
             } else if n == "base" {
                 cmd.base = parse_number(&opt)?;
-                has_base = true;
+                cmd.has_base = true;
             } else if opt_is(n, "horizontal", 3) && opt.arg.is_none() {
                 cmd.horizontal = true;
             } else if opt_is(n, "vertical", 4) && opt.arg.is_none() {
@@ -7233,7 +7377,7 @@ fn parse_plot(
         }
     }
     if declared == TwKind::Histogram {
-        if has_base
+        if cmd.has_base
             && !matches!(
                 recast.as_deref(),
                 Some("bar" | "area" | "spike" | "dropline" | "dot")
@@ -9761,6 +9905,44 @@ fn time_numbers(list: &str, format: &str) -> Option<String> {
     Some(numbers)
 }
 
+/// The numbers of `tscale(range(list))`. Black-box Stata 19.5: if the x variable has one of the
+/// formats below, up to 100 numbers and dates, also `1990.1`; parentheses only part them, so that
+/// the step of `a(d)b` is a number of the range too. Else, also with `%tc`, `%tg` or `%-tq`, it is a
+/// list of numbers. Neither holds `a/b` or `to`, and the list no `a[d]b` or `a b : c`. Numbers in
+/// quotes are not supported.
+fn time_range(list: &str, format: &str) -> Result<Vec<f64>, SessionError> {
+    let invalid = || SessionError::runtime(121, "option tscale(range()) invalid");
+    if list.contains(['/', ',', '"']) || list.split_whitespace().any(|word| word == "to") {
+        return Err(invalid());
+    }
+    let of_dates = ["%d", "%td", "%tw", "%tm", "%tq", "%th", "%ty"];
+    if !of_dates.iter().any(|start| format.starts_with(start)) {
+        if list.contains(['[', ':']) {
+            return Err(invalid());
+        }
+        return range_numbers(list);
+    }
+    let is_step = |text: &str| {
+        let mut words = text.split(')').next().unwrap_or("").split_whitespace();
+        words.next().is_some_and(|step| !is_missing_word(step)) && words.next().is_none()
+    };
+    if !list.split('(').skip(1).all(is_step) {
+        return Err(invalid());
+    }
+    let list = list.replace(['(', ')'], " ");
+    let words: Vec<&str> = list.split_whitespace().collect();
+    if words.len() > 100 {
+        return Err(invalid());
+    }
+    let words = words.iter().filter(|word| !is_missing_word(word));
+    let number = |word: &&str| {
+        let number = time_numbers(word, format)?;
+        year_periods(&number, format, false).parse().ok()
+    };
+    let numbers: Option<Vec<f64>> = words.map(number).collect();
+    numbers.ok_or_else(invalid)
+}
+
 /// The lines of `tline(arg)`. Black-box Stata 19.5: a list of numbers, or else words of which each
 /// is a number, a date or a range, in which `1990.1` is a date too, and texts in quotes: each one
 /// number or date, in which blanks and commas count for nothing.
@@ -9780,8 +9962,9 @@ fn time_lines(arg: &str, format: &str) -> Result<Vec<f64>, SessionError> {
         let numbers = time_numbers(&alone.unwrap_or(date), format);
         let numbers = numbers.filter(|list| !is_blank(list) && (text == word || !is_list));
         let numbers = numbers.ok_or_else(invalid)?;
+        let is_plain = numbers == text.trim() && !numbers.contains('(');
         let dates = year_periods(&numbers, format, false);
-        let numbers = if numbers == text { numbers } else { dates };
+        let numbers = if is_plain { numbers } else { dates };
         let numbers = crate::runtime::control_flow::expand_numlist(&numbers);
         lines.extend(numbers.map_err(|_| invalid())?);
     }
@@ -11372,6 +11555,10 @@ fn build_twoway_plots(
                     labelled.insert(index, without_corners(&labels, &is_corner));
                 }
             }
+            let view = cmd.view.unwrap_or(s.kind);
+            if s.kind != TwKind::Histogram && !cmd.has_base {
+                mark_loose(&mut spec, layer_index, view);
+            }
             spec.layers.push(layer);
             layer_axes.push(cmd.yaxis.clone());
         }
@@ -12013,6 +12200,7 @@ fn build_histogram(
                 sort_by: None,
                 bar_width: None,
                 base: 0.0,
+                has_base: false,
                 fit: FitOptions::default(),
                 function: None,
                 scatteri_points: Vec::new(),
@@ -15884,6 +16072,8 @@ struct DataExtent {
     x: Option<(f64, f64)>,
     y: Option<(f64, f64)>,
     baseline: bool,
+    /// Whether layers of [`LOOSE_START`] start on the x and on the y axis.
+    loose: [bool; 2],
     bar_gap: f64,
 }
 
@@ -15913,6 +16103,7 @@ fn data_extent_for(spec: &PlotSpec, keep: &dyn Fn(usize) -> bool) -> DataExtent 
     let mut xs: Vec<f64> = Vec::new();
     let mut ys: Vec<f64> = Vec::new();
     let mut baseline = false;
+    let mut loose = [false; 2];
     let mut bar_x: Vec<f64> = Vec::new();
     let horizontal_bars =
         spec.kind == PlotKind::Graph && spec.orientation == Orientation::Horizontal;
@@ -15920,6 +16111,7 @@ fn data_extent_for(spec: &PlotSpec, keep: &dyn Fn(usize) -> bool) -> DataExtent 
         if !keep(i) {
             continue;
         }
+        let is_loose = starts_loose(spec, i);
         match layer {
             PlotLayer::Bar { bars, .. } if horizontal_bars => {
                 baseline = true;
@@ -15937,7 +16129,8 @@ fn data_extent_for(spec: &PlotSpec, keep: &dyn Fn(usize) -> bool) -> DataExtent 
             }
             PlotLayer::Bar { bars, .. } => {
                 baseline = true;
-                ys.push(0.0);
+                loose[1] |= is_loose;
+                ys.extend((!is_loose).then_some(0.0));
                 for &(x, y) in bars {
                     bar_x.push(x);
                     ys.push(y);
@@ -15949,12 +16142,11 @@ fn data_extent_for(spec: &PlotSpec, keep: &dyn Fn(usize) -> bool) -> DataExtent 
                 ..
             } => {
                 if !area_nodropbase(spec, i) {
-                    if area_horizontal(spec, i) {
-                        xs.push(*b);
-                    } else {
-                        baseline = true;
-                        ys.push(*b);
-                    }
+                    let is_x = area_horizontal(spec, i);
+                    baseline |= !is_x;
+                    loose[usize::from(!is_x)] |= is_loose;
+                    let ends = if is_x { &mut xs } else { &mut ys };
+                    ends.extend((!is_loose).then_some(*b));
                 }
                 for &(x, y) in points {
                     xs.push(x);
@@ -15965,6 +16157,13 @@ fn data_extent_for(spec: &PlotSpec, keep: &dyn Fn(usize) -> bool) -> DataExtent 
                 intervals, style, ..
             } => {
                 let marker = style.marker.as_deref().unwrap_or("");
+                // Bars that start at 0 have it as one of their ends; the other one is the data.
+                let ends = |&(v, a, b): &(f64, f64, f64)| match is_loose {
+                    true => (v, a + b, a + b),
+                    false => (v, a, b),
+                };
+                let is_x = is_sideways(marker);
+                loose[usize::from(!is_x)] |= is_loose;
                 if let Some(bw_s) = marker.strip_prefix("rbar-h:") {
                     let bw = bw_s
                         .parse::<f64>()
@@ -15972,7 +16171,7 @@ fn data_extent_for(spec: &PlotSpec, keep: &dyn Fn(usize) -> bool) -> DataExtent 
                         .filter(|v| v.is_finite() && *v > 0.0)
                         .unwrap_or(0.0);
                     let half = 0.5 * bw;
-                    for &(v, a, b) in intervals {
+                    for (v, a, b) in intervals.iter().map(ends) {
                         xs.push(a);
                         xs.push(b);
                         if half > 0.0 && (v - half).is_finite() && (v + half).is_finite() {
@@ -15989,7 +16188,7 @@ fn data_extent_for(spec: &PlotSpec, keep: &dyn Fn(usize) -> bool) -> DataExtent 
                         .filter(|v| v.is_finite() && *v > 0.0)
                         .unwrap_or(0.0);
                     let half = 0.5 * bw;
-                    for &(v, a, b) in intervals {
+                    for (v, a, b) in intervals.iter().map(ends) {
                         if half > 0.0 && (v - half).is_finite() && (v + half).is_finite() {
                             xs.push(v - half);
                             xs.push(v + half);
@@ -16000,13 +16199,13 @@ fn data_extent_for(spec: &PlotSpec, keep: &dyn Fn(usize) -> bool) -> DataExtent 
                         ys.push(b);
                     }
                 } else if matches!(marker, "horizontal" | "rspike-h" | "dropline-h") {
-                    for &(v, a, b) in intervals {
+                    for (v, a, b) in intervals.iter().map(ends) {
                         xs.push(a);
                         xs.push(b);
                         ys.push(v);
                     }
                 } else {
-                    for &(x, a, b) in intervals {
+                    for (x, a, b) in intervals.iter().map(ends) {
                         xs.push(x);
                         ys.push(a);
                         ys.push(b);
@@ -16075,8 +16274,96 @@ fn data_extent_for(spec: &PlotSpec, keep: &dyn Fn(usize) -> bool) -> DataExtent 
         x: extent(&xs),
         y: extent(&ys),
         baseline,
+        loose,
         bar_gap: gap,
     }
+}
+
+/// Put layer `i`, drawn as `view`, among those of [`LOOSE_START`] if it starts at 0.
+fn mark_loose(spec: &mut PlotSpec, i: usize, view: TwKind) {
+    if matches!(
+        view,
+        TwKind::Bar | TwKind::Spike | TwKind::Dropline | TwKind::Area
+    ) {
+        let layers = spec.metadata.entry(LOOSE_START.to_string());
+        layers.or_insert_with(|| json!({}))[i.to_string()] = json!(true);
+    }
+}
+
+/// Whether layer `i` is one of [`LOOSE_START`].
+fn starts_loose(spec: &PlotSpec, i: usize) -> bool {
+    let layers = spec.metadata.get(LOOSE_START);
+    layers.is_some_and(|layers| layers.get(i.to_string()).is_some())
+}
+
+/// Whether intervals with this marker lie along the x axis.
+fn is_sideways(marker: &str) -> bool {
+    marker.starts_with("rbar-h:") || matches!(marker, "horizontal" | "rspike-h" | "dropline-h")
+}
+
+/// Layer `i` of [`LOOSE_START`] with its start at the end of the axis if the 0 is outside of it.
+fn cut_start(spec: &PlotSpec, i: usize, layout: &Layout, f: &Frame) -> PlotLayer {
+    let mut layer = spec.layers[i].clone();
+    let is_x = match &layer {
+        PlotLayer::Rcap { style, .. } => is_sideways(style.marker.as_deref().unwrap_or("")),
+        _ => area_horizontal(spec, i),
+    };
+    let axis = if is_x { layout.x_of(f) } else { layout.y_of(f) };
+    let cut = |v: &mut f64| *v = v.max(axis.lo).min(axis.hi);
+    match &mut layer {
+        PlotLayer::Area { baseline, .. } => cut(baseline),
+        PlotLayer::Rcap { intervals, .. } => intervals.iter_mut().for_each(|(_, a, b)| {
+            cut(a);
+            cut(b);
+        }),
+        _ => {}
+    }
+    layer
+}
+
+/// The ends `lo` and `hi` of the data on `axis`, or those of its `range()` if they are further out.
+fn with_range(spec: &PlotSpec, axis: u8, (lo, hi): (f64, f64)) -> (f64, f64) {
+    let range = spec.metadata.get(&format!("range_{axis}"));
+    let range = range.and_then(serde_json::Value::as_array).into_iter();
+    let ends = range.flatten().filter_map(serde_json::Value::as_f64);
+    ends.fold((lo, hi), |(lo, hi), end| (lo.min(end), hi.max(end)))
+}
+
+/// Whether the automatic labels on `axis` are those of the whole axis with its `range()`, not only
+/// those of the data. Black-box Stata 19.5: with `by()` or `ylabel(#5)`.
+fn labels_whole_axis(spec: &PlotSpec, axis: u8) -> bool {
+    let rule = spec.metadata.get(&format!("labels_{axis}"));
+    !spec.panels.is_empty() || rule.is_some_and(|rule| rule["count"].is_u64())
+}
+
+/// The ends `extent` of the data on `axis`, with the 0 at which bars start if they are `is_loose`.
+/// Black-box Stata 19.5: the 0 is there if the labels reach it, and else the axis goes from the
+/// first to the last label. These are `#5`, or `#4` with `by()`, unless the command names others.
+fn hold_start(
+    spec: &PlotSpec,
+    axis: u8,
+    extent: Option<(f64, f64)>,
+    is_loose: bool,
+) -> Option<(f64, f64)> {
+    let Some((mut lo, mut hi)) = extent.filter(|_| is_loose) else {
+        return extent;
+    };
+    if labels_whole_axis(spec, axis) {
+        (lo, hi) = with_range(spec, axis, (lo, hi));
+    }
+    let rule = spec.metadata.get(&format!("labels_{axis}"));
+    let usual = if spec.panels.is_empty() { 5 } else { 4 };
+    let count = rule.map_or(Some(usual), |rule| match rule["count"].as_u64() {
+        Some(count) => i32::try_from(count).ok().filter(|count| *count > 0),
+        None => Some(usual),
+    });
+    let labels = count.map_or(Vec::new(), |count| contour::axis_labels(lo, hi, count));
+    let start = labels.iter().copied().fold(lo, f64::min);
+    let end = labels.iter().copied().fold(hi, f64::max);
+    if start <= 0.0 && end >= 0.0 {
+        return Some((lo.min(0.0), hi.max(0.0)));
+    }
+    Some((start, end))
 }
 
 fn legend_shape(layer: &PlotLayer) -> KeyShape {
@@ -16284,17 +16571,21 @@ impl Layout {
             x: ext_x,
             y: ext_y,
             baseline: has_baseline,
+            loose: [is_loose_x, is_loose_y],
             bar_gap,
-            ..
         } = data_extent(spec);
+        let ext_x = hold_start(spec, 0, ext_x, is_loose_x);
         // Several y axes: each spans the layers drawn against it.
         let on_axis = |axis: u8| data_extent_for(spec, &|i| layer_axes(spec, i).contains(&axis));
         let mut right_extents: Vec<(u8, (f64, f64))> = Vec::new();
-        let (mut ext_y, mut has_baseline) = (ext_y, has_baseline);
+        let mut ext_y = hold_start(spec, 1, ext_y, is_loose_y);
+        let mut has_baseline = has_baseline;
         if spec.metadata.contains_key("layer_yaxis") {
+            let ends = |axis: u8, on: &DataExtent| hold_start(spec, axis, on.y, on.loose[1]);
             let left = on_axis(1);
-            (ext_y, has_baseline) = (left.y, left.baseline);
-            right_extents.extend((2..=9).filter_map(|axis| Some((axis, on_axis(axis).y?))));
+            (ext_y, has_baseline) = (ends(1, &left), left.baseline);
+            right_extents
+                .extend((2..=9).filter_map(|axis| Some((axis, ends(axis, &on_axis(axis))?))));
         }
         // Explicit ranges (`xcommon` / `ycommon`) and labelled ticks widen the extents.
         let widen = |e: Option<(f64, f64)>, extra: Vec<f64>| -> Option<(f64, f64)> {
@@ -16905,7 +17196,8 @@ fn fixed_axis(lo: f64, hi: f64, ticks: &[AxisTick]) -> NumAxis {
 
 /// The x axis (0) of a graph with room for `width`, or one of its y axes, from `lo` to `hi`: with
 /// about `target` round labels or those of [`AxisLabels::read`]. Labels of the x axis that would
-/// touch are left out.
+/// touch are left out. Black-box Stata 19.5: `yscale(range())` makes the axis longer, and its labels
+/// stay those of the data, except with `by()` or `ylabel(#5)`.
 fn labelled_axis(
     spec: &PlotSpec,
     axis: u8,
@@ -16922,18 +17214,34 @@ fn labelled_axis(
         1 => &spec.y_ticks,
         _ => &of_right,
     };
+    let (start, end) = with_range(spec, axis, (lo, hi));
     if rule.is_none() && !ticks.is_empty() {
-        return fixed_axis(lo, hi, ticks);
+        return fixed_axis(start, end, ticks);
     }
     let rule = rule.unwrap_or(&serde_json::Value::Null);
-    let count = rule["count"]
-        .as_u64()
-        .map_or(target, |count| count as usize);
+    let asked = rule["count"].as_u64().map(|count| count as usize);
+    let (lo, hi) = if labels_whole_axis(spec, axis) {
+        (start, end)
+    } else {
+        (lo, hi)
+    };
+    // The labels of the data have only their part of the axis.
+    let (share, room) = if (start, end) == (lo, hi) {
+        (1.0, width)
+    } else {
+        let share = (hi - lo) / (end - start);
+        (share, 2.0 * INSET + (width - 2.0 * INSET) * share)
+    };
+    let count = match asked {
+        Some(count) => count,
+        None if share < 1.0 => target.min(3.max((target as f64 * share).ceil() as usize)),
+        None => target,
+    };
     let own_format = spec.metadata.get("x_format").filter(|_| is_x);
     let format = (rule["format"].as_str()).or_else(|| own_format?.as_str());
     let mut axis = match count {
         0 => fixed_axis(lo, hi, &[]),
-        _ if is_x => x_axis_with_guard(lo, hi, count, width, format),
+        _ if is_x => x_axis_with_guard(lo, hi, count, room, format),
         _ => num_axis_from(lo, hi, choose_ticks(lo, hi, count), format),
     };
     for (value, label) in &mut axis.ticks {
@@ -16943,7 +17251,7 @@ fn labelled_axis(
             *label = name.to_string();
         }
     }
-    let given = fixed_axis(axis.lo, axis.hi, ticks);
+    let given = fixed_axis(axis.lo.min(start), axis.hi.max(end), ticks);
     axis.ticks
         .retain(|(value, _)| given.ticks.iter().all(|(other, _)| other != value));
     axis = NumAxis {
@@ -16975,8 +17283,10 @@ fn labelled_axis(
 fn turn_value_axis(spec: &mut PlotSpec) {
     spec.x_lines = std::mem::take(&mut spec.y_lines);
     spec.x_ticks = std::mem::take(&mut spec.y_ticks);
-    if let Some(labels) = spec.metadata.remove("labels_1") {
-        spec.metadata.insert("labels_0".into(), labels);
+    for key in ["labels", "range"] {
+        if let Some(value) = spec.metadata.remove(&format!("{key}_1")) {
+            spec.metadata.insert(format!("{key}_0"), value);
+        }
     }
 }
 
@@ -17363,6 +17673,8 @@ fn write_marks(out: &mut String, spec: &PlotSpec, layout: &Layout) {
             None => layout,
         };
         let f = &layout.frames[layout.frame_of(layer).min(layout.frames.len() - 1)];
+        let cut = starts_loose(spec, i).then(|| cut_start(spec, i, layout, f));
+        let layer = cut.as_ref().unwrap_or(layer);
         let slot = layer.palette_slot().unwrap_or(0);
         let style = layer_style(layer);
         let col = style.color.as_deref().unwrap_or_else(|| color(slot));
@@ -17506,7 +17818,12 @@ fn write_marks(out: &mut String, spec: &PlotSpec, layout: &Layout) {
                         }
                     };
                     let bw = bw.abs().round().max(2.0);
-                    let (yv, y0) = (across(height), across(0.0));
+                    let NumAxis { lo, hi, .. } = if on_side {
+                        layout.x_of(f)
+                    } else {
+                        layout.y_of(f)
+                    };
+                    let (yv, y0) = (across(height), across(lo.max(0.0).min(*hi)));
                     let at = ((along(v) - bw / 2.0).round() + 0.5, bw - 1.0);
                     let bar = (yv.min(y0).round() + 0.5, (y0.round() - yv.round()).abs());
                     let [(x, width), (y, height)] = if on_side { [bar, at] } else { [at, bar] };

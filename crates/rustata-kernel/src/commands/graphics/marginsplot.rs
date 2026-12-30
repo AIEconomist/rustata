@@ -427,6 +427,7 @@ pub fn exec_marginsplot(session: &mut StataSession, rest: &str) -> Result<(), Se
     let mut plotdim: Option<String> = None;
     let mut bydim: Option<String> = None;
     let mut level: Option<f64> = None;
+    let mut has_base = false;
     for opt in graph_options(opts_raw)? {
         let n = opt.name.as_str();
         let arg = opt.arg.as_deref();
@@ -494,13 +495,26 @@ pub fn exec_marginsplot(session: &mut StataSession, rest: &str) -> Result<(), Se
                 bydim = Some(d);
             }
         } else if opt_is(n, "byopts", 4) {
+            for opt in graph_options(arg.unwrap_or(""))? {
+                gopts.take_rescale(&opt);
+            }
             gopts.ignored.push(opt.name.clone());
         } else if gopts.take(&opt, false)? {
         } else {
             // plotopts(), ciopts(), plot#opts(), ci#opts(), allxlabels, nolabels, ... style.
+            let of_plot = arg.filter(|_| n.starts_with("plot"));
+            for opt in graph_options(of_plot.unwrap_or(""))? {
+                if opt.name == "base" && opt.arg.is_none() {
+                    return Err(SessionError::option_not_allowed("base"));
+                }
+                has_base |= opt.name == "base";
+            }
             gopts.ignored.push(opt.name.clone());
         }
     }
+
+    // Without panels, `byopts(yrescale)` counts for nothing.
+    gopts.rescale = gopts.rescale.map(|is_set| is_set && bydim.is_some());
 
     // Dimensions: resolve explicit `bydimension()`/`by()`, `plotdimension()`, and `xdimension()`
     // before defaulting unspecified dimensions to remaining varying dimensions (black-box Stata
@@ -733,6 +747,7 @@ pub fn exec_marginsplot(session: &mut StataSession, rest: &str) -> Result<(), Se
                 sort_by: None,
                 bar_width: (shown == TwKind::Bar).then_some(0.8 / n_series.max(1) as f64),
                 base: 0.0,
+                has_base,
                 fit: FitOptions::default(),
                 function: None,
                 scatteri_points: Vec::new(),
@@ -768,7 +783,14 @@ pub fn exec_marginsplot(session: &mut StataSession, rest: &str) -> Result<(), Se
             line_layers = (base..base + lines.len()).collect();
         }
         spec.layers.extend(ci_layers);
-        spec.layers.extend(lines);
+        for line in lines {
+            // Not yet done: a start from `plotopts(base())` other than 0.
+            if let Some(view) = view.filter(|_| !has_base && !horizontal) {
+                let n = spec.layers.len();
+                mark_loose(&mut spec, n, view);
+            }
+            spec.layers.push(line);
+        }
     }
 
     // Titles.

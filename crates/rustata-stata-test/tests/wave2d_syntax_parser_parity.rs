@@ -3604,9 +3604,12 @@ scalar rc_psy_rot_noest = _rc
         .run_script("twoway scatteri 1 10 2 20, recast(area) horizontal nodraw\n")
         .expect("scatteri recast(area) horizontal must succeed");
     let p_siarea_h = session.latest_plot().expect("plot").clone();
+    // The kernel draws an area whose axis leaves out the 0 at which it starts.
+    let siarea_layers: Vec<rustata_kernel::plot::PlotLayer> =
+        serde_json::from_value(p_siarea_h.metadata["kernel_layers"].clone()).unwrap();
     assert!(
         matches!(
-            p_siarea_h.layers.as_slice(),
+            siarea_layers.as_slice(),
             [rustata_kernel::plot::PlotLayer::Area { points, .. }] if points == &[(1.0, 10.0), (2.0, 20.0)]
         ) && p_siarea_h
             .metadata
@@ -3616,7 +3619,7 @@ scalar rc_psy_rot_noest = _rc
             .and_then(serde_json::Value::as_bool)
             == Some(true),
         "expected horizontal scatteri area [(1,10),(2,20)] with area_opts.horizontal=true, got layers={:?} meta={:?}",
-        p_siarea_h.layers,
+        siarea_layers,
         p_siarea_h.metadata
     );
 
