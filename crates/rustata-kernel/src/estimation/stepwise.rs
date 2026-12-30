@@ -4,7 +4,8 @@
 use crate::commands::{extract_if_in, parse_options, split_options};
 use crate::estimation::bootstrap::find_top_level;
 use crate::estimation::sample::{WeightKind, WeightSpec, extract_weight_clause_with_default};
-use crate::session::{SessionError, StataScalar, StataSession};
+use crate::session::{MatrixCell, SessionError, StataScalar, StataSession};
+use std::collections::{HashMap, HashSet};
 
 /// Expand a single unparenthesized predictor token in `stepwise` on the exact estimation sample:
 /// - Plain varlist ranges/wildcards (`x1-x3`, `x?`) expand into separate single-variable terms.
@@ -64,6 +65,63 @@ fn expand_unparenthesized_token(
 }
 
 type ColIdentityKey = Vec<(Option<i64>, String)>;
+
+/// Split `2o.g`, `co.z` or `oL.x` into the level, the marks and what names the variable.
+fn split_marks(piece: &str) -> (Option<i64>, &str, String) {
+    let (prefix, var) = piece.rsplit_once('.').unwrap_or(("", piece));
+    let rest = prefix.trim_start_matches(|c: char| c.is_ascii_digit());
+    let level = prefix[..prefix.len() - rest.len()].parse().ok();
+    let operator = rest.trim_start_matches(['b', 'n', 'o', 'c']);
+    let marks = &rest[..rest.len() - operator.len()];
+    (level, marks, format!("{operator}.{var}"))
+}
+
+/// The cell a column name stands for, whatever its base and omitted marks.
+fn unmarked_key(name: &str) -> ColIdentityKey {
+    let pieces = name.split('#').map(split_marks);
+    let mut key: ColIdentityKey = pieces.map(|(level, _, var)| (level, var)).collect();
+    key.sort();
+    key
+}
+
+/// The variable whose base a piece names: `1b.g`, or `i.g` and `ib2.g` where cells stay unsplit.
+fn named_base(piece: &str) -> Option<String> {
+    let (level, marks, var) = split_marks(piece);
+    match piece.rsplit_once('.') {
+        Some((prefix, name)) if prefix.starts_with('i') && !prefix.starts_with("ibn") => {
+            Some(format!(".{name}"))
+        }
+        _ => (level.is_some() && marks.starts_with('b') && !marks.starts_with("bn")).then_some(var),
+    }
+}
+
+fn named_bases<'a>(tokens: impl Iterator<Item = &'a String>) -> HashSet<String> {
+    tokens
+        .flat_map(|token| token.split('#'))
+        .filter_map(named_base)
+        .collect()
+}
+
+/// Whether a term has a lag, lead or difference, inside an interaction too (`i.g#cL.x`).
+fn has_lag(token: &str) -> bool {
+    crate::estimation::factor::has_timeseries_operator(token)
+        || token.split('#').any(|piece| {
+            let prefix = piece.rsplit_once('.').map_or("", |(prefix, _)| prefix);
+            !prefix.contains('(') && prefix.contains(['L', 'F', 'D', 'S', 'l', 'f', 'd', 's'])
+        })
+}
+
+/// Whether a term as typed has an omitted mark (`o.x`, `2o.g`, `co.z#c.x`), not `ib(none).g`.
+fn has_omitted_mark(token: &str) -> bool {
+    token.split('#').any(|piece| {
+        let prefix = piece.rsplit_once('.').map_or("", |(prefix, _)| prefix);
+        let mut depth = 0i32;
+        prefix.chars().any(|c| {
+            depth += i32::from(c == '(') - i32::from(c == ')');
+            depth == 0 && c.eq_ignore_ascii_case(&'o')
+        })
+    })
+}
 
 /// Build a canonical sorted `(Option<level>, varname)` identity key from `FittedComponent`s.
 fn components_key(components: &[crate::estimation::factor::FittedComponent]) -> ColIdentityKey {
@@ -189,6 +247,14 @@ fn format_stage1_stripe(
     pieces.join("#")
 }
 
+/// The terms of a list. `grouped` tells which stand in parentheses, if the list has omitted marks
+/// and is to be fitted as it is; else it is empty.
+#[derive(Default)]
+struct Listed {
+    terms: Vec<Vec<String>>,
+    grouped: Vec<bool>,
+}
+
 /// Parse RHS predictor list into Stata `stepwise` terms, preserving parenthesized grouped terms
 /// like `(arm rcode2 rcode3 rcode4)` or `(i.g)` as single atomic terms while expanding every
 /// item through Rustata's canonical `factor::expand_design_matrix` in two stages:
@@ -207,7 +273,7 @@ fn parse_stepwise_terms(
     if_expr: Option<&str>,
     in_range: Option<&crate::commands::InRange>,
     weight: Option<&crate::estimation::sample::WeightSpec>,
-) -> Result<Vec<Vec<String>>, SessionError> {
+) -> Result<Listed, SessionError> {
     let mut raw_items: Vec<(bool, Vec<String>)> = Vec::new();
     let bytes = rhs.as_bytes();
     let mut i = 0usize;
@@ -252,6 +318,10 @@ fn parse_stepwise_terms(
 
     let ds = session.dataset();
     let had_raw_items = !raw_items.is_empty();
+    let has_omitted = raw_items
+        .iter()
+        .flat_map(|(_, toks)| toks)
+        .any(|t| has_omitted_mark(t));
 
     // Build a common estimation sample covering depvar and all referenced non-timeseries vars.
     let mut all_req_vars: Vec<String> = Vec::new();
@@ -262,9 +332,12 @@ fn parse_stepwise_terms(
             }
         }
     }
+    let is_lagged = |t: &str| {
+        crate::estimation::factor::has_timeseries_operator(t) || has_omitted && has_lag(t)
+    };
     for (_, toks) in &raw_items {
         for t in toks {
-            if !crate::estimation::factor::has_timeseries_operator(t) {
+            if !is_lagged(t) {
                 let expanded = crate::estimation::factor::expand_plain_wildcards(ds, t)
                     .unwrap_or_else(|_| t.clone());
                 if let Ok(parsed) = crate::estimation::factor::parse_factor_varlist(&expanded) {
@@ -302,8 +375,6 @@ fn parse_stepwise_terms(
     let mut dup_cont_vars: std::collections::HashSet<String> = std::collections::HashSet::new();
     let mut vars_with_stage1_base: std::collections::HashSet<String> =
         std::collections::HashSet::new();
-    let mut vars_with_named_base: std::collections::HashSet<String> =
-        std::collections::HashSet::new();
 
     for (is_grouped, toks) in raw_items {
         if !is_grouped && toks.len() == 1 && !toks[0].contains('.') && !toks[0].contains('#') {
@@ -320,9 +391,7 @@ fn parse_stepwise_terms(
             }
             continue;
         }
-        let has_ts = toks
-            .iter()
-            .any(|t| crate::estimation::factor::has_timeseries_operator(t));
+        let has_ts = toks.iter().any(|t| is_lagged(t));
         if has_ts || common_sample.is_none() {
             if is_grouped {
                 let mut cols = Vec::new();
@@ -408,9 +477,6 @@ fn parse_stepwise_terms(
                         || exp_b_int_vars.contains(var)
                     {
                         vars_with_stage1_base.insert(var.clone());
-                        if is_grouped || col.components.len() == 1 {
-                            vars_with_named_base.insert(var.clone());
-                        }
                     }
                 }
             }
@@ -425,6 +491,108 @@ fn parse_stepwise_terms(
         stage1_items.push(Stage1Item { is_grouped, cols });
     }
 
+    if has_omitted {
+        // Stata fits the whole list as it is and lets that fit tell which terms are omitted. The
+        // single cells of `i.g#c.z` outside parentheses name no base, those of a group do.
+        let base_of = |var: &str| -> Option<i64> {
+            let sample = common_sample.as_ref()?;
+            let parsed =
+                crate::estimation::factor::parse_factor_varlist(&format!("i{var}")).ok()?;
+            let expanded =
+                crate::estimation::factor::expand_design_matrix(ds, sample, &parsed, "", false);
+            let columns = expanded.ok()?.spec.columns;
+            let base = columns.iter().find(|col| col.is_base)?;
+            components_key(&base.components).first()?.0
+        };
+        let mut listed = Listed::default();
+        for item in stage1_items {
+            // `2o.g` in a group keeps the group from naming another base of `g`.
+            let single = |col: &&Stage1Col| !col.stripe.contains('#') && !col.active;
+            let lone = item
+                .cols
+                .iter()
+                .filter(single)
+                .map(|col| split_marks(&col.stripe));
+            let taken: HashSet<String> = lone
+                .filter(|(level, mark, _)| level.is_some() && mark.contains('o'))
+                .map(|x| x.2)
+                .collect();
+            let cells = item.cols.into_iter().map(|col| {
+                let marks = || col.stripe.split('#').map(split_marks);
+                if !col.stripe.contains('#') {
+                    return col.stripe;
+                }
+                let all_base = marks().all(|(_, mark, _)| mark == "b");
+                let piece = |(level, mark, var): (Option<i64>, &str, String)| match level {
+                    None => format!("{mark}{var}"),
+                    Some(level) if item.is_grouped => {
+                        let named = mark.is_empty()
+                            && !taken.contains(&var)
+                            && base_of(&var) == Some(level);
+                        format!("{level}{}{var}", if named { "b" } else { mark })
+                    }
+                    Some(level) if all_base => format!("{level}o{var}"),
+                    Some(level) => format!("{level}{}{var}", if mark == "b" { "" } else { mark }),
+                };
+                // Terms with lags are not split yet.
+                let whole = |piece: &str| piece.starts_with('i') && piece.contains('.');
+                if col.stripe.split('#').any(whole) {
+                    return col.stripe;
+                }
+                marks().map(piece).collect::<Vec<_>>().join("#")
+            });
+            if item.is_grouped {
+                listed.grouped.push(true);
+                listed.terms.push(cells.collect());
+            } else {
+                for cell in cells {
+                    listed.grouped.push(false);
+                    listed.terms.push(vec![cell]);
+                }
+            }
+        }
+        let base_free = |piece: &str| {
+            let (prefix, var) = piece.rsplit_once('.')?;
+            let base = prefix.strip_prefix('i')?.trim_start_matches('b');
+            base.bytes()
+                .all(|c| c.is_ascii_digit())
+                .then(|| var.to_string())
+        };
+        let is_whole = |term: &[String]| {
+            term.len() == 1 && term[0].split('#').any(|piece| base_free(piece).is_some())
+        };
+        // An unsplit term takes the base that another term names.
+        let pairs = listed.terms.iter().zip(&listed.grouped);
+        let others = pairs.filter(|(term, grouped)| **grouped || !is_whole(term));
+        let mut named: HashMap<String, String> = HashMap::new();
+        for piece in others
+            .flat_map(|(term, _)| term)
+            .flat_map(|token| token.split('#'))
+        {
+            if let Some(var) = named_base(piece) {
+                let prefix = match split_marks(piece).0 {
+                    Some(level) => format!("ib{level}"),
+                    None => piece[..piece.len() - var.len()].to_string(),
+                };
+                named.insert(var, prefix);
+            }
+        }
+        for (term, grouped) in listed.terms.iter_mut().zip(&listed.grouped) {
+            if *grouped || !is_whole(term) {
+                continue;
+            }
+            let pieces = term[0].split('#').map(|piece| match base_free(piece) {
+                Some(var) => {
+                    let var = format!(".{var}");
+                    format!("{}{var}", named.get(&var).map_or("ibn", String::as_str))
+                }
+                None => piece.to_string(),
+            });
+            term[0] = pieces.collect::<Vec<_>>().join("#");
+        }
+        return Ok(listed);
+    }
+
     // Stage 2: expand all non-timeseries Stage-1 stripes together as one full model so:
     // - Cross-term conflicting bases (`(1.h 2.h) (0.h 3.h)`, `(1.g 2.g) (i.g#c.z)`) return r(198).
     // - Duplicate plain continuous predictors across terms (`x (x z)`, `x (i.g##c.x)`) are flagged.
@@ -437,18 +605,6 @@ fn parse_stepwise_terms(
         let mut stage2_toks: Vec<String> = Vec::new();
         let mut emitted_stage2_bn: std::collections::HashSet<String> =
             std::collections::HashSet::new();
-        // `o.z` removes `z` from every term. It gives interactions a base, but not the single
-        // cells that `i.g#c.z` outside parentheses is split into, unless a group or a main
-        // effect names the base of `g`.
-        let mut has_omitted_var = false;
-        for col in stage1_items.iter().flat_map(|item| &item.cols) {
-            if let Some([(None, var)]) = col.key.as_deref()
-                && !col.active
-            {
-                has_omitted_var = true;
-                dup_cont_vars.insert(var.clone());
-            }
-        }
         for item in &stage1_items {
             for col in &item.cols {
                 let Some(ref key) = col.key else {
@@ -466,17 +622,6 @@ fn parse_stepwise_terms(
                     && emitted_stage2_bn.insert(var.clone())
                 {
                     stage2_toks.push(format!("{lvl}bn.{var}"));
-                } else if has_omitted_var && !item.is_grouped && col.stripe.contains('#') {
-                    let cell = col.stripe.split('#').map(|piece| {
-                        let (mark, var) = piece.split_once('.').unwrap_or(("", piece));
-                        let level = mark.strip_suffix('b').unwrap_or(mark);
-                        if level.parse::<i64>().is_ok() && !vars_with_named_base.contains(var) {
-                            format!("{level}bn.{var}")
-                        } else {
-                            piece.to_string()
-                        }
-                    });
-                    stage2_toks.push(cell.collect::<Vec<_>>().join("#"));
                 } else {
                     stage2_toks.push(col.stripe.clone());
                 }
@@ -555,7 +700,10 @@ fn parse_stepwise_terms(
             "all predictors dropped due to collinearity",
         ));
     }
-    Ok(terms)
+    Ok(Listed {
+        terms,
+        grouped: Vec::new(),
+    })
 }
 
 /// Check whether `cmd_word` (allowing standard Stata abbreviations) is an estimation command
@@ -681,7 +829,7 @@ fn normalize_concrete_stripe(
 /// Expand a stepwise term's tokens into the concrete active (non-base, non-omitted) column names
 /// from the currently active `e(b)` matrix so joint Wald tests handle `i.g`, `ib2.g`, `fvset`,
 /// and interactions accurately.
-fn expand_term_test_cols(session: &StataSession, vars: &[String]) -> Vec<String> {
+fn expand_term_test_cols(session: &StataSession, vars: &[String], listed: bool) -> Vec<String> {
     let Some(b_mat) = session.e_returns().get_matrix("b") else {
         return vars.to_vec();
     };
@@ -692,7 +840,27 @@ fn expand_term_test_cols(session: &StataSession, vars: &[String]) -> Vec<String>
         .map(|(eq, _)| eq.as_str())
         .unwrap_or("");
     let mut matched = Vec::new();
-    for tok in vars {
+    // In a list with omitted marks the terms are single cells or variables: one column each.
+    let of_first = || {
+        b_mat
+            .col_stripes
+            .iter()
+            .filter(|(eq, _)| listed && eq == first_eq)
+    };
+    let known: HashSet<ColIdentityKey> = of_first().map(|(_, col)| unmarked_key(col)).collect();
+    let wanted: HashSet<ColIdentityKey> = vars.iter().map(|name| unmarked_key(name)).collect();
+    for (_, col) in of_first() {
+        let omitted = col
+            .split('#')
+            .any(|piece| split_marks(piece).1.contains('o'));
+        if !omitted && wanted.contains(&unmarked_key(col)) {
+            matched.push(col.clone());
+        }
+    }
+    for tok in vars
+        .iter()
+        .filter(|tok| !known.contains(&unmarked_key(tok)))
+    {
         let is_fv_or_int = tok.contains('.') || tok.contains('#');
         if !is_fv_or_int {
             let resolved_list = crate::commands::resolve_varlist(ds, tok, false)
@@ -750,8 +918,9 @@ fn expand_term_test_cols(session: &StataSession, vars: &[String]) -> Vec<String>
 fn term_wald_pvalue(
     session: &mut StataSession,
     vars: &[String],
+    listed: bool,
 ) -> Result<Option<f64>, SessionError> {
-    let cols = expand_term_test_cols(session, vars);
+    let cols = expand_term_test_cols(session, vars, listed);
     if cols.is_empty() {
         // Every column of this term was omitted due to collinearity -> eligible for removal (p = 1.0).
         return Ok(Some(1.0));
@@ -794,6 +963,33 @@ fn collect_interaction_base_vars<'a>(
     out
 }
 
+/// The terms of a fit in a list with omitted marks. `stepwise` reads the levels of `1.g#c.z` as
+/// `1bn.g` unless another term names a base of `g`.
+fn listed_predictors(terms: &[Vec<String>], selected: &[usize]) -> String {
+    let tokens = || selected.iter().flat_map(|&idx| &terms[idx]);
+    let named = named_bases(tokens());
+    let single = |token: &str| !token.contains('#') && split_marks(token).0.is_some();
+    let of = |token: &str| split_marks(token).2;
+    let mut started: HashSet<String> = tokens()
+        .filter(|t| single(t) && split_marks(t).1.starts_with("bn"))
+        .map(|t| of(t))
+        .collect();
+    let mut out = String::new();
+    for token in tokens() {
+        // One mark is enough for `2.g 3.g`; a level alone needs none.
+        let alone = single(token)
+            && (tokens().filter(|t| single(t) && of(t) == of(token)).count() < 2
+                || !started.insert(of(token)));
+        let pieces = token.split('#').map(|piece| match split_marks(piece) {
+            (Some(level), "", var) if !alone && !named.contains(&var) => format!("{level}bn{var}"),
+            _ => piece.to_string(),
+        });
+        out.push(' ');
+        out.push_str(&pieces.collect::<Vec<_>>().join("#"));
+    }
+    out
+}
+
 /// Run the inner estimation command quietly with `selected_terms`, returning whether it succeeded.
 #[allow(clippy::too_many_arguments)]
 fn run_stepwise_fit(
@@ -802,6 +998,7 @@ fn run_stepwise_fit(
     depvar: &str,
     terms: &[Vec<String>],
     selected: &[usize],
+    listed: bool,
     weight_clause: Option<&str>,
     if_expr: Option<&str>,
     in_clause: Option<&str>,
@@ -861,7 +1058,10 @@ fn run_stepwise_fit(
         }
     }
     let mut stmt = format!("{cmd_word} {depvar}");
-    for &idx in selected {
+    if listed {
+        stmt.push_str(&listed_predictors(terms, selected));
+    }
+    for &idx in selected.iter().filter(|_| !listed) {
         for v in &terms[idx] {
             stmt.push(' ');
             if let Some((lvl, var)) = bn_level_var(v)
@@ -906,6 +1106,123 @@ fn run_stepwise_fit(
     let res = session.run_script(&stmt).map(|_| ());
     session.set_output_enabled(prev_out);
     res
+}
+
+/// Remove the names that the fit of the whole list omitted; `o.x` takes `x` along. Unsplit terms with
+/// lags become their cells. A locked first term stays as it is.
+fn drop_omitted_terms(session: &StataSession, listed: Listed, lockterm1: bool) -> Vec<Vec<String>> {
+    let returns = session.e_returns();
+    let (Some(b), Some(v)) = (returns.get_matrix("b"), returns.get_matrix("V")) else {
+        return listed.terms;
+    };
+    let mut fitted: Vec<(ColIdentityKey, &str)> = Vec::new();
+    let mut omitted = HashSet::new();
+    let first = b.col_stripes.first().map(|(equation, _)| equation);
+    for (j, (equation, name)) in b.col_stripes.iter().enumerate() {
+        if Some(equation) != first || name == "_cons" {
+            continue;
+        }
+        let is_zero = |cell: &MatrixCell| *cell == MatrixCell::Finite(0.0);
+        if is_zero(&b.values[j]) && is_zero(&v.values[j * v.cols + j]) {
+            omitted.insert(unmarked_key(name));
+        } else {
+            fitted.push((unmarked_key(name), name));
+        }
+    }
+    let names = listed.terms.iter().flatten();
+    let marked: HashSet<ColIdentityKey> = names
+        .filter(|name| has_omitted_mark(name))
+        .map(|name| unmarked_key(name))
+        .collect();
+    let mut seen = HashSet::new();
+    // An `o.x` in the locked term does not take `x` out of a later group.
+    let mut spared = HashSet::new();
+    let mut terms: Vec<Vec<String>> = Vec::new();
+    for (at, (term, grouped)) in listed.terms.into_iter().zip(listed.grouped).enumerate() {
+        if lockterm1 && at == 0 {
+            for name in &term {
+                let key = unmarked_key(name);
+                if has_omitted_mark(name) {
+                    spared.insert(key.clone());
+                }
+                seen.insert(key);
+            }
+            terms.push(term);
+            continue;
+        }
+        let mut kept: Vec<String> = Vec::new();
+        for name in term {
+            let key = unmarked_key(&name);
+            if grouped && spared.remove(&key) {
+                kept.push(name);
+                continue;
+            }
+            let is_fitted = fitted.iter().any(|(other, _)| *other == key);
+            // A repeated cell of a factor is one column, a repeated variable is omitted.
+            let is_plain = key.iter().all(|(level, _)| level.is_none());
+            if marked.contains(&key) || omitted.contains(&key) && (is_plain || !is_fitted) {
+                continue;
+            }
+            if is_fitted {
+                if seen.insert(key) {
+                    kept.push(name);
+                }
+                continue;
+            }
+            let cells = unsplit_cells(&name, &fitted);
+            if cells.is_empty() && !has_omitted_mark(&name) {
+                kept.push(name);
+            }
+            for (key, cell) in cells {
+                if seen.insert(key.clone()) {
+                    let pieces = cell.split('#').map(|piece| match split_marks(piece) {
+                        (Some(level), "b", var) if grouped => format!("{level}b{var}"),
+                        (Some(level), _, var) => format!("{level}{var}"),
+                        _ => piece.to_string(),
+                    });
+                    kept.push(pieces.collect::<Vec<_>>().join("#"));
+                }
+            }
+        }
+        if grouped {
+            terms.push(kept);
+        } else {
+            terms.extend(kept.into_iter().map(|name| vec![name]));
+        }
+    }
+    terms.retain(|term| !term.is_empty());
+    terms
+}
+
+/// The fitted cells of a term such as `i.g#cL.z`, which is not split before the first fit.
+fn unsplit_cells<'a>(
+    name: &str,
+    fitted: &'a [(ColIdentityKey, &'a str)],
+) -> Vec<&'a (ColIdentityKey, &'a str)> {
+    let factor = |piece: &str| {
+        let (prefix, var) = piece.rsplit_once('.')?;
+        prefix.starts_with('i').then(|| format!(".{var}"))
+    };
+    if !name.split('#').any(|piece| factor(piece).is_some()) {
+        return Vec::new();
+    }
+    let mut want: Vec<(bool, String)> = name
+        .split('#')
+        .map(|piece| match factor(piece) {
+            Some(var) => (true, var),
+            None => (split_marks(piece).0.is_some(), split_marks(piece).2),
+        })
+        .collect();
+    want.sort();
+    let same = |(key, _): &&(ColIdentityKey, &str)| {
+        let mut have: Vec<_> = key
+            .iter()
+            .map(|(l, var)| (l.is_some(), var.clone()))
+            .collect();
+        have.sort();
+        have == want
+    };
+    fitted.iter().filter(same).collect()
 }
 
 /// Execute `stepwise [weight] [if] [in] [, pr(#) pe(#) forward hierarchical lockterm1 lr]: cmd depvar terms ...`.
@@ -1079,7 +1396,7 @@ pub fn exec_stepwise(session: &mut StataSession, rest: &str) -> Result<(), Sessi
         .split_once(char::is_whitespace)
         .ok_or_else(|| SessionError::runtime(102, "too few variables specified"))?;
     let before = session.rng_state();
-    let mut terms = parse_stepwise_terms(
+    let mut list = parse_stepwise_terms(
         session,
         rhs_raw,
         depvar,
@@ -1087,8 +1404,27 @@ pub fn exec_stepwise(session: &mut StataSession, rest: &str) -> Result<(), Sessi
         in_range.as_ref(),
         weight_spec.as_ref(),
     )?;
+    let mut terms = std::mem::take(&mut list.terms);
     if terms.is_empty() {
         return Err(SessionError::runtime(102, "too few variables specified"));
+    }
+    let listed = !list.grouped.is_empty();
+    if listed && lockterm1 && terms.len() == 1 {
+        let message = "lockterm1 needs another term besides the first";
+        return Err(SessionError::runtime(198, message));
+    }
+    if listed && lockterm1 && !list.grouped[0] && !rhs_raw.trim_start().starts_with('(') {
+        let first = rhs_raw.split_whitespace().next().unwrap_or("");
+        let level = |piece: &str| {
+            let prefix = piece.rsplit_once('.').map_or("", |(prefix, _)| prefix);
+            let prefix = prefix.trim_start_matches(['o', 'O']);
+            prefix.starts_with(|c: char| c.is_ascii_digit() || c == 'i')
+        };
+        if first.contains("##") || first.split('#').any(level) {
+            let message =
+                "factor variables of the first term must stand in parentheses with lockterm1";
+            return Err(SessionError::runtime(198, message));
+        }
     }
 
     // Fix the estimation sample once on the full model (matching Stata's common-sample rule for
@@ -1102,6 +1438,7 @@ pub fn exec_stepwise(session: &mut StataSession, rest: &str) -> Result<(), Sessi
         depvar,
         &terms,
         &all_idx,
+        listed,
         weight_clause.as_deref(),
         if_expr.as_deref(),
         in_clause.as_deref(),
@@ -1111,7 +1448,16 @@ pub fn exec_stepwise(session: &mut StataSession, rest: &str) -> Result<(), Sessi
     // Black-box Stata 19.5: remove predictors omitted due to collinearity in the initial full-model
     // fit (e.g. `2o.g` in `(1.g 2.g 0bn.g)` or `0.g 1.g 2.g`) from their stepwise terms up front so
     // they do not linger as `2o.g` in the final model.
-    if let Some(b_mat) = session.e_returns().get_matrix("b").cloned() {
+    if listed {
+        list.terms = terms;
+        terms = drop_omitted_terms(session, list, lockterm1);
+        if terms.is_empty() {
+            return Err(SessionError::runtime(
+                302,
+                "all predictors dropped due to collinearity",
+            ));
+        }
+    } else if let Some(b_mat) = session.e_returns().get_matrix("b").cloned() {
         let ds = session.dataset();
         let is_active_in_b = |tok: &str| -> bool {
             let is_fv_or_int = tok.contains('.') || tok.contains('#');
@@ -1179,6 +1525,7 @@ pub fn exec_stepwise(session: &mut StataSession, rest: &str) -> Result<(), Sessi
                         depvar,
                         &terms,
                         &selected,
+                        listed,
                         weight_clause.as_deref(),
                         sample_if,
                         None,
@@ -1211,6 +1558,7 @@ pub fn exec_stepwise(session: &mut StataSession, rest: &str) -> Result<(), Sessi
                         depvar,
                         &terms,
                         &trial,
+                        listed,
                         weight_clause.as_deref(),
                         sample_if,
                         None,
@@ -1231,7 +1579,7 @@ pub fn exec_stepwise(session: &mut StataSession, rest: &str) -> Result<(), Sessi
                             lr,
                         ))
                     } else {
-                        term_wald_pvalue(session, &terms[cand])?
+                        term_wald_pvalue(session, &terms[cand], listed)?
                     };
                     if let Some(p) = pval
                         && best_add.is_none_or(|(_, bp)| p < bp)
@@ -1257,6 +1605,7 @@ pub fn exec_stepwise(session: &mut StataSession, rest: &str) -> Result<(), Sessi
                             depvar,
                             &terms,
                             &selected,
+                            listed,
                             weight_clause.as_deref(),
                             sample_if,
                             None,
@@ -1268,7 +1617,7 @@ pub fn exec_stepwise(session: &mut StataSession, rest: &str) -> Result<(), Sessi
                             if lockterm1 && t_idx == 0 {
                                 continue;
                             }
-                            if let Some(p) = term_wald_pvalue(session, &terms[t_idx])?
+                            if let Some(p) = term_wald_pvalue(session, &terms[t_idx], listed)?
                                 && p >= pr_thr
                                 && worst.is_none_or(|(_, wp)| p > wp)
                             {
@@ -1287,18 +1636,23 @@ pub fn exec_stepwise(session: &mut StataSession, rest: &str) -> Result<(), Sessi
                 }
             } else {
                 // Backward elimination step: fit current model, drop term with largest p >= pr.
-                run_stepwise_fit(
-                    session,
-                    cmd_word,
-                    depvar,
-                    &terms,
-                    &selected,
-                    weight_clause.as_deref(),
-                    sample_if,
-                    None,
-                    cmd_opts,
-                    true,
-                )?;
+                // The first step judges the fit of the whole list, in which a variable that is
+                // listed with and without its mark (`o.x x u`) still counts.
+                if !listed || iter_guard > 1 {
+                    run_stepwise_fit(
+                        session,
+                        cmd_word,
+                        depvar,
+                        &terms,
+                        &selected,
+                        listed,
+                        weight_clause.as_deref(),
+                        sample_if,
+                        None,
+                        cmd_opts,
+                        true,
+                    )?;
+                }
                 let full_ll = match session.e_returns().get_scalar("ll") {
                     Some(StataScalar::Float(v)) if v.is_finite() => Some(*v),
                     _ => None,
@@ -1328,6 +1682,7 @@ pub fn exec_stepwise(session: &mut StataSession, rest: &str) -> Result<(), Sessi
                             depvar,
                             &terms,
                             &sub,
+                            listed,
                             weight_clause.as_deref(),
                             sample_if,
                             None,
@@ -1347,7 +1702,7 @@ pub fn exec_stepwise(session: &mut StataSession, rest: &str) -> Result<(), Sessi
                             None
                         }
                     } else {
-                        term_wald_pvalue(session, &terms[t_idx])?
+                        term_wald_pvalue(session, &terms[t_idx], listed)?
                     };
                     if let Some(p) = pval
                         && p >= pr_thr
@@ -1373,6 +1728,7 @@ pub fn exec_stepwise(session: &mut StataSession, rest: &str) -> Result<(), Sessi
                             depvar,
                             &terms,
                             &trial,
+                            listed,
                             weight_clause.as_deref(),
                             sample_if,
                             None,
@@ -1380,7 +1736,7 @@ pub fn exec_stepwise(session: &mut StataSession, rest: &str) -> Result<(), Sessi
                             true,
                         )
                         .is_ok()
-                            && let Some(p) = term_wald_pvalue(session, &terms[cand])?
+                            && let Some(p) = term_wald_pvalue(session, &terms[cand], listed)?
                             && p < pe_thr
                             && best_add.is_none_or(|(_, bp)| p < bp)
                         {
@@ -1404,6 +1760,7 @@ pub fn exec_stepwise(session: &mut StataSession, rest: &str) -> Result<(), Sessi
             depvar,
             &terms,
             &selected,
+            listed,
             weight_clause.as_deref(),
             sample_if,
             None,

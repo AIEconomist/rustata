@@ -23,9 +23,10 @@ fn omitted_terms_in_other_estimators() {
     compare("omitted_terms_estimators", ESTIMATORS, "FITS");
 }
 
-/// `stepwise` splits `i.g#c.z` into single cells, so `o.z` gives a base only to those of a
-/// group. It also removes `z` from every term. Stata's `logit` stops with r(507) in those cases,
-/// so they run with `regress` only.
+/// `stepwise` fits the whole list first and removes what that fit omits: `o.x` takes `x` along,
+/// but not out of a locked first term. The single cells of `i.g#c.z` name no base, those of a
+/// group do. Stata's `logit` stops with r(507) after `o.x` and `x`, so the last lists run with
+/// `regress` only.
 #[test]
 fn omitted_terms_in_stepwise() {
     compare("omitted_terms_stepwise", STEPWISE, "FITS");
@@ -98,16 +99,15 @@ clear
 "#;
 
 const STEPWISE: &str = r#"
-matrix FITS = J(45, 3, .)
+matrix FITS = J(48, 3, .)
 generate double u = mod(_n * 19, 31) / 10
-generate double w = z + x
 local at 0
-quietly foreach list in "o.z i.g#c.z" "(o.z) i.g#c.z" "(o.z i.g#c.z)" "o.z (i.g#c.z)" "o.z i.g#i.h#c.z" "o2.g i.g#i.h" "co.z#co.x i.g#c.z#c.x" "w x o.z i.g#c.z" ///
-    "o.z i.h#c.z (i.g#c.x)" "(o.z) i.g#c.z (2.g#c.z 3.g#c.z)" "(o.z) i.g#c.z (x i.g#c.z)" ///
-    "o.z 1.g#c.z 2.g#c.z 3.g#c.z x" "o.x (x z)" "z o.z" "o.z (i.g##c.z)" {
-    foreach fit in "stepwise, pr(.5): regress y `list'" "stepwise, pe(.4): regress y `list' u" "stepwise, pr(.6): logit d `list'" {
+quietly foreach list in "o.z i.g#c.z" "(o.z i.g#c.z)" "o.z (i.g#c.z)" "o2.g i.g#i.h" "o.z i.h#c.z (i.g#c.x)" "(o.z) i.g#c.z (2.g#c.z 3.g#c.z)" ///
+    "o.z (i.g#c.z) i.g#i.h#c.z" "o.x ibn.g i.g#c.z" "(o.z L.x) i.g#c.z" "o.z (1.g#c.z 2.g#c.z) i.g#cL.z" "o.z 1.g#c.z 2.g#c.z 3.g#c.z x" ///
+    "x o.x z" "(x u) o.x z" "x o.x" "o.z (i.g##c.z)" "u o.x x" {
+    foreach fit in "stepwise, pr(.5): regress y `list'" "stepwise, pr(.6) lockterm1: regress y `list'" "stepwise, pe(.6): logit d `list'" {
         local ++at
-        if `at' > 36 & strpos("`fit'", "logit") continue
+        if `at' > 33 & strpos("`fit'", "logit") continue
         capture `fit'
         matrix FITS[`at', 1] = _rc
         if _rc continue

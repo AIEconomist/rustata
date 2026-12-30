@@ -1534,7 +1534,7 @@ fn pool(fits: &[ReturnStore], chosen: &[usize], vary: bool, o: &Options) -> Outc
     let lost = own_rank < (0..k).filter(|j| slope(*j, true)).count();
     let parameter = |j: &usize| {
         let (equation, name) = &b0.col_stripes[*j];
-        equation == "/" && !omitted[*j] && !name.starts_with("var(")
+        equation == "/" && !omitted[*j] && name != "_cons" && !name.starts_with("var(")
     };
     let others = (0..k).filter(parameter).count();
     let others = match command {

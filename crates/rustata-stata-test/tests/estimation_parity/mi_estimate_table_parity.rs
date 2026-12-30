@@ -403,7 +403,7 @@ forvalues i = 0/4 {
 /// The program adds an equation with slopes and lone parameters to those of `regress`.
 const OTHERS: &str = r#"
 program added, eclass
-    syntax varlist(fv), slopes(integer) lone(integer) aux(integer) [models(integer 1) slash none]
+    syntax varlist(fv), slopes(integer) lone(integer) aux(integer) [models(integer 1) slash none cons]
     quietly regress `varlist'
     tempname b V
     matrix `b' = e(b)
@@ -420,7 +420,8 @@ program added, eclass
     if `slopes' local all `all' two:_cons
     forvalues j = 1/`lone' {
         if "`slash'" == "" local all `all' lnp`j':_cons
-        else local all `all' /lnp`j'
+        else if "`cons'" == "" local all `all' /lnp`j'
+        else local all `all' /:_cons
     }
     local more = `: word count `all'' - colsof(`b')
     matrix `V' = (`V', J(rowsof(`V'), `more', 0)) \ (J(`more', colsof(`V'), 0), 0.02 * I(`more'))
@@ -438,7 +439,7 @@ program added, eclass
     ereturn scalar df_m = `df'
     ereturn local cmd "added"
 end
-matrix PROGRAMS = J(60, 5, .)
+matrix PROGRAMS = J(61, 5, .)
 matrix COMMANDS = J(16, 5, .)
 local at 0
 quietly foreach list in "miss z" "miss z o.x" {
@@ -457,6 +458,8 @@ quietly foreach shape in "slopes(0) lone(1) aux(1) models(0)" "slopes(0) lone(2)
     matrix T = r(table)
     matrix PROGRAMS[`++at', 1] = _rc, colsof(T), T[9, 1], T[9, colsof(T)], T[1, colsof(T)]
 }
+quietly capture mi estimate, cmdok: added y miss z, slopes(0) lone(1) aux(0) slash cons
+matrix PROGRAMS[`++at', 1] = _rc, e(df_m_mi), e(F_mi), e(df_r_mi), e(p_mi)
 local at 0
 quietly foreach c in "nbreg cases miss" "tobit y miss, ll(0)" "ologit score miss" "gnbreg cases miss, lnalpha(z)" "zip cases miss, inflate(z)" "zinb cases miss, inflate(z)" "heckman y miss, select(died = z)" "xttobit y miss, ll(0)" "xtlogit died miss, re" "streg miss, distribution(weibull)" "streg miss, distribution(loglogistic)" "streg miss o.z, distribution(loglogistic)" "streg miss, distribution(lognormal)" "streg miss, distribution(weibull) ancillary(z)" "meologit score miss || id:" "biprobit died sex miss" {
     capture mi estimate, cmdok: `c'
