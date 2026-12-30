@@ -19,6 +19,7 @@ use std::collections::{BTreeMap, HashMap};
 use crate::commands::split_options;
 use crate::dataset::StataNum;
 use crate::dataset::ts_ops::{materialize_ts_columns, with_ts_columns};
+use crate::estimation::estat::trunc_iweight_sum;
 use crate::estimation::factor::{
     UnseenLevelPolicy, expand_design_matrix, expand_plain_wildcards, parse_factor_varlist,
 };
@@ -546,7 +547,7 @@ pub(crate) fn moment_sum(
     q: usize,
     u: &[f64],
     ctx: &MomentContext<'_>,
-    _n_eff: f64,
+    n_eff: f64,
 ) -> Vec<f64> {
     let n = u.len();
     match spec {
@@ -555,6 +556,7 @@ pub(crate) fn moment_sum(
             // variance of the residuals centered around their weighted mean (identical to
             // `rss / n_eff` when a constant is present, and strictly centered under `noconstant`).
             let sw: f64 = ctx.w.iter().take(n).sum();
+            let is_iweight = ctx.kind == Some(WeightKind::Importance);
             let ubar = if sw > 0.0 {
                 (0..n).map(|i| ctx.w[i] * u[i]).sum::<f64>() / sw
             } else {
@@ -567,7 +569,7 @@ pub(crate) fn moment_sum(
                         ctx.w[i] * d * d
                     })
                     .sum::<f64>()
-                    / sw
+                    / if is_iweight { n_eff } else { sw }
             } else {
                 0.0
             };
@@ -617,8 +619,16 @@ pub(crate) fn moment_sum(
 }
 
 /// Parse `estimator depvar [exog] (endog = excluded) ...` and build the IV design.
-#[allow(clippy::too_many_lines)]
 pub(crate) fn prepare_iv(session: &mut StataSession, rest: &str) -> Result<IvSetup, SessionError> {
+    prepare_iv_as(session, rest, false)
+}
+
+#[allow(clippy::too_many_lines)]
+fn prepare_iv_as(
+    session: &mut StataSession,
+    rest: &str,
+    legacy_ivreg: bool,
+) -> Result<IvSetup, SessionError> {
     let rest = rest.trim();
     let (est_tok, body) = match rest.split_once(char::is_whitespace) {
         Some((a, b)) => (a, b),
@@ -680,18 +690,35 @@ pub(crate) fn prepare_iv(session: &mut StataSession, rest: &str) -> Result<IvSet
     )?;
     let weight_kind = md.sample.weight_kind();
     let n = md.sample.n_kept();
-    if matches!(
-        weight_kind,
-        Some(WeightKind::Analytic | WeightKind::Probability)
-    ) {
+    // Black-box Stata 19.5: `ivreg` treats importance weights as sampling weights if the standard
+    // errors are robust, where `ivregress` refuses them.
+    let is_robust = !matches!(opts.vce, None | Some(MomentSpec::Unadjusted));
+    let as_pweight = legacy_ivreg && is_robust && weight_kind == Some(WeightKind::Importance);
+    if as_pweight
+        || matches!(
+            weight_kind,
+            Some(WeightKind::Analytic | WeightKind::Probability)
+        )
+    {
         let s: f64 = md.w.iter().sum();
         let f = n as f64 / s;
         for w in &mut md.w {
             *w *= f;
         }
     }
+    // Black-box Stata 19.5: `ivregress 2sls` divides by the sum of the importance weights and cuts it
+    // only in `e(N)`, `liml` and `gmm` round it, and `ivreg` cuts it.
+    let sum_w = || md.w.iter().sum::<f64>();
     let n_eff: f64 = match weight_kind {
-        Some(WeightKind::Frequency | WeightKind::Importance) => md.w.iter().sum(),
+        Some(WeightKind::Frequency) => sum_w(),
+        Some(WeightKind::Importance) if !as_pweight => match estimator {
+            IvEstimator::Tsls if !legacy_ivreg => sum_w(),
+            IvEstimator::Tsls => trunc_iweight_sum(sum_w()),
+            IvEstimator::Liml | IvEstimator::Gmm => match sum_w().round() {
+                0.0 => return Err(SessionError::runtime(504, "matrix has missing values")),
+                rounded => rounded,
+            },
+        },
         _ => n as f64,
     };
     let rows: Vec<usize> = (0..n).collect();
@@ -826,6 +853,13 @@ pub(crate) fn prepare_iv(session: &mut StataSession, rest: &str) -> Result<IvSet
                 }
             }
         });
+    let is_iweight = weight_kind == Some(WeightKind::Importance);
+    if is_iweight && !as_pweight && vce_spec != MomentSpec::Unadjusted {
+        return Err(SessionError::runtime(
+            101,
+            "iweights not allowed with robust standard errors",
+        ));
+    }
     // Black-box Stata 19.5: without `wmatrix()`, GMM weights with the clustered (or HAC) moment
     // covariance of `vce()`, else heteroskedasticity-robust.
     let wm_spec = opts.wmatrix.clone().unwrap_or_else(|| match &opts.vce {
@@ -971,7 +1005,7 @@ fn exec_ivregress_with_mode(
     } else {
         rest.to_string()
     };
-    let setup = prepare_iv(session, &effective_rest)?;
+    let setup = prepare_iv_as(session, &effective_rest, legacy_ivreg)?;
     let cmd_name = if legacy_ivreg { "ivreg" } else { "ivregress" };
     let rest = rest.trim();
     let ctx = setup.ctx();
@@ -1190,7 +1224,15 @@ fn exec_ivregress_with_mode(
     let sw: f64 = w.iter().sum();
     let ybar = (0..n).map(|i| w[i] * y[i]).sum::<f64>() / sw;
     let tss: f64 = if cons_col.is_some() {
-        (0..n).map(|i| w[i] * (y[i] - ybar).powi(2)).sum()
+        let tss: f64 = (0..n).map(|i| w[i] * (y[i] - ybar).powi(2)).sum();
+        // Black-box Stata 19.5: `liml` and `gmm` take the variance of `depvar`, which knows the sum of
+        // the importance weights, times the rounded sum less one. Weights that add up to 1 have none.
+        match (estimator, md.sample.weight_kind()) {
+            (IvEstimator::Tsls, _) => tss,
+            (_, Some(WeightKind::Importance)) if (sw - 1.0).abs() < 1e-12 => f64::NAN,
+            (_, Some(WeightKind::Importance)) if n_eff != sw => tss * (n_eff - 1.0) / (sw - 1.0),
+            _ => tss,
+        }
     } else {
         (0..n).map(|i| w[i] * y[i] * y[i]).sum()
     };
@@ -1243,7 +1285,7 @@ fn exec_ivregress_with_mode(
     };
 
     let mut scalars = BTreeMap::new();
-    put(&mut scalars, "N", n_eff);
+    put(&mut scalars, "N", trunc_iweight_sum(n_eff));
     put(&mut scalars, "rss", rss);
     put(&mut scalars, "mss", mss);
     put(&mut scalars, "rmse", rmse);

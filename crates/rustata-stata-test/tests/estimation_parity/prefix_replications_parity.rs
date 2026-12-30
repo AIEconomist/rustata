@@ -383,6 +383,73 @@ fn prefix_conditions_behind_weights_parity() {
     check("prefix_conditions_behind_weights", &calls);
 }
 
+/// `e(N)` follows the weight of the prefix, whatever kind of weight the program makes of it. A matrix
+/// element in a weight is no other row, and a weight in quotes is none. `hide` leaves out `e(wexp)`,
+/// which has a matrix element in other words here.
+#[test]
+fn bootstrap_own_weights_parity() {
+    let turns = "program turns, eclass; syntax varlist [fw iw pw aw] [if] [in], how(string); \
+        regress `varlist' [`how'`exp'] `if' `in'; end; matrix M = (2, 1 \\ 3, 1 \\ 4, 1); \
+        generate str9 text = \"[fw=tt]\"; replace text = \"a\" if tt < 4; xtset, clear; \
+        program hide, eclass; `0'; ereturn local wexp; end; \
+        program tagged, eclass; gettoken tag 0 : 0; syntax varlist [aw fw] [if] [in]; \
+        assert inlist(\"`tag'\", \"a[w=tt]\", \"b[fweight= tt]\"); \
+        regress `varlist' [`weight'`exp'] `if' `in'; end; ";
+    let prefix = "bootstrap _b, reps(5) seed(1) force";
+    let calls = [
+        ": turns y x [iw=tt], how(aw)",
+        ": turns y x [iw=dur], how(pw)",
+        ": turns y x [fw=tt], how(pw)",
+        ": turns y x [pw=tt], how(iw)",
+        ": turns y x [aw=tt], how(fw)",
+        " strata(g): turns y x if z > -1 [iw=tt], how(pw)",
+        " bca: turns y x [pw=tt], how(fw)",
+        ": regress y x if text != \"[fw=tt]\" [fw=tt]",
+        ": regress y x [fw=tt] if text != \"[fw=tt]\"",
+        ": tagged \"a[w=tt]\" y x [w=tt]",
+        " bca: tagged \"b[fweight= tt]\" y x [fw=tt]",
+    ];
+    let mut calls: Vec<String> = calls.iter().map(|call| format!("{prefix}{call}")).collect();
+    let matrix_weights = [
+        " cluster(id): regress y x [pw=tt * M[1,1]]",
+        " cluster(id): regress y x [pw=M[g, 1] + dur]",
+        " bca strata(g): regress y x [pw=M[g, M[1, 2]]]",
+    ];
+    calls.extend(matrix_weights.map(|call| format!("hide {prefix}{call}")));
+    calls.push("jackknife _b: regress y x if text != \"[pw=dur]\" [pw=dur]".to_string());
+    calls[0] = format!("{turns}{}", calls[0]);
+    let calls: Vec<&str> = calls.iter().map(String::as_str).collect();
+    check("bootstrap_own_weights", &calls);
+}
+
+/// `stepwise` hands its condition and its weight to the command, which must not have a condition of the
+/// same kind or another weight. `[w=...]` is a frequency weight. `hide` leaves out `e(missing)`, which
+/// `bootstrap` posts in Stata if `stepwise` has a weight.
+#[test]
+fn stepwise_conditions_and_weights_parity() {
+    let calls = [
+        "generate str3 text = cond(tt < 4, \"a:b\", \"c,d\"); \
+            stepwise if text == \"a:b\", pr(.9): regress y x z",
+        "stepwise if text != \"c,d\" in 5/l, pe(.9): regress y x z",
+        "stepwise if x > -1, pr(.9): regress y x z in 3/50",
+        "stepwise in 3/50, pr(.3): regress y (x z) i.g if z > -1, vce(robust)",
+        "sw if x > -1 in 3/50, pr(.9): logit b x z, vce(cluster id)",
+        "stepwise if x > -1, pr(.9): regress y x z if z > -1",
+        "stepwise [fw=tt], pr(.9): regress y x z",
+        "stepwise [w=tt] if x > -1, pr(.9): logit b x z [fw = tt]",
+        "stepwise x [fw=tt], pr(.9): regress y x z",
+        "stepwise if x > 90, pr(.9): regress y x z",
+        "stepwise if z > -1, pr(.9): regress y x z [weight=tt * 2]",
+        "stepwise, pr(.9): regress y x z [w=dur]",
+        "stepwise if z > -1, pr(.9): regress y x z [iw=dur]",
+        "program hide, eclass; `0'; ereturn local missing; end; \
+            hide bootstrap _b, reps(5) seed(1) force: stepwise if x > -1, pr(.9): regress y x z [w=tt]",
+        "hide bootstrap _b, reps(5) seed(1) force: stepwise if x > -1 [w=tt], pr(.9): regress y x z",
+        "bootstrap _b, reps(5) seed(1) force bca: sw, pr(.9): regress y x z",
+    ];
+    check("stepwise_conditions_and_weights", &calls);
+}
+
 /// The return code, the next random number, `e(N)`, `e(N_reps)` and `e(accel)` with weights. In the
 /// jackknife of `bca` the weights are read once and grow by n / (n - 1), and only the runs count
 /// whose number of observations fits.
@@ -552,7 +619,9 @@ foreach w in "iw = tt" "fw = tt" {
 capture bootstrap _b, reps(5) force bca: streg x, distribution(weibull)
 assert _rc == 199
 gsort -y
-foreach w in "pw = _n" "pw = x[_n - 1] + 9" "iw = 1 + sum(1)" "pw = 1 + (g == g[1])" "pw = 1 + runiform()" {
+matrix M = J(60, 1, 2)
+foreach w in "pw = _n" "pw = x[_n - 1] + 9" "iw = 1 + sum(1)" "pw = 1 + (g == g[1])" "pw = 1 + runiform()" "pw = 9 + x[M[1, 1]]" "pw = M[_n, 1]" "pw = M[g[1], 1]" "pw = M[g, 1] + e(sample)" "pw = M[g, 1] + c(k)" "pw = M[g, 1] + _rc" {
+    regress y x
     capture bootstrap _b, reps(5) force cluster(id): regress y x [`w']
     assert _rc == 199
 }

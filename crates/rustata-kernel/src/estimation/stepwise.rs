@@ -2,7 +2,8 @@
 //! black-box verified against StataNow/SE 19.5.
 
 use crate::commands::{extract_if_in, parse_options, split_options};
-use crate::estimation::sample::extract_raw_weight_clause;
+use crate::estimation::bootstrap::find_top_level;
+use crate::estimation::sample::{WeightKind, WeightSpec, extract_weight_clause_with_default};
 use crate::session::{SessionError, StataScalar, StataSession};
 
 /// Expand a single unparenthesized predictor token in `stepwise` on the exact estimation sample:
@@ -879,15 +880,23 @@ fn run_stepwise_fit(
     res
 }
 
-/// Execute `stepwise [, pr(#) pe(#) forward hierarchical lockterm1 lr]: cmd depvar terms ...`.
+/// Execute `stepwise [weight] [if] [in] [, pr(#) pe(#) forward hierarchical lockterm1 lr]: cmd depvar terms ...`.
 #[allow(clippy::too_many_lines)]
 pub fn exec_stepwise(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
-    let Some(colon) = rest.find(':') else {
+    let Some(colon) = find_top_level(rest, ':') else {
         return Err(SessionError::syntax("stepwise requires `:` before command"));
     };
     let prefix_part = rest[..colon].trim();
     let cmd_part = rest[colon + 1..].trim();
-    let (_, prefix_opts) = split_options(prefix_part);
+    let (prefix_main, prefix_opts) = split_options(prefix_part);
+    // Black-box Stata 19.5: `[w=...]` is a frequency weight, whatever the command.
+    let weight_of = |text: &str| extract_weight_clause_with_default(text, WeightKind::Frequency);
+    let (prefix_main, prefix_weight) = weight_of(prefix_main)?;
+    let (other, prefix_if, prefix_in) = extract_if_in(&prefix_main)?;
+    if !other.trim().is_empty() {
+        let message = format!("'{}' not allowed in front of the options", other.trim());
+        return Err(SessionError::runtime(101, message));
+    }
 
     let mut pr: Option<f64> = None;
     let mut pe: Option<f64> = None;
@@ -997,9 +1006,28 @@ pub fn exec_stepwise(session: &mut StataSession, rest: &str) -> Result<(), Sessi
 
     // Parse inner command: `cmd depvar terms [weight] [if] [in] [, opts]`
     let (cmd_main, cmd_opts) = split_options(cmd_part);
-    let (cmd_no_w, weight_clause) = extract_raw_weight_clause(cmd_main);
-    let (_, weight_spec) = crate::estimation::sample::extract_weight_clause(cmd_main)?;
+    let (cmd_no_w, cmd_weight) = weight_of(cmd_main)?;
     let (cmd_body, if_expr, in_range) = extract_if_in(&cmd_no_w)?;
+    // Black-box Stata 19.5: the condition and the weight of the prefix are those of the command. Only a
+    // weight may stand there twice, in the same words.
+    let same = |weight: &WeightSpec, other: &WeightSpec| {
+        weight.kind == other.kind && weight.expr == other.expr
+    };
+    let twice = (prefix_if.is_some() && if_expr.is_some())
+        || (prefix_in.is_some() && in_range.is_some())
+        || prefix_weight
+            .as_ref()
+            .zip(cmd_weight.as_ref())
+            .is_some_and(|(a, b)| !same(a, b));
+    if twice {
+        return Err(SessionError::syntax(
+            "if, in and weights may not be specified on both the prefix and the command",
+        ));
+    }
+    let weight_spec = cmd_weight.or(prefix_weight);
+    let weight_clause = weight_spec.as_ref();
+    let weight_clause = weight_clause.map(|w| format!("[{}= {}]", w.kind.stata_name(), w.expr));
+    let (if_expr, in_range) = (if_expr.or(prefix_if), in_range.or(prefix_in));
     let fmt_bound = |b: crate::commands::InBound| match b {
         crate::commands::InBound::First => "f".to_string(),
         crate::commands::InBound::Last => "l".to_string(),

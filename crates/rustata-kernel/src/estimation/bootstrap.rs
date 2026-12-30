@@ -55,7 +55,7 @@ use crate::estimation::survival::{StregDist, post_streg_r_table};
 use crate::estimation::xtreg::valid_panel_time;
 use crate::runtime::ado_loader::{OptionToken, split_option_tokens};
 use crate::runtime::ado_spine::is_numeric_display_format;
-use crate::runtime::expr::ByGroupContext;
+use crate::runtime::expr::{ByGroupContext, Expr, parse_expr};
 use crate::session::{
     MatrixCell, ReturnStore, SessionError, StataMatrix, StataMissing, StataScalar, StataSession,
 };
@@ -1741,6 +1741,27 @@ pub(super) fn command_options(name: &str, args: &str) -> Vec<ParsedOption> {
     }
 }
 
+/// What stands in front of the `weight` of `text` and behind it, by the `rest` without the weight. The
+/// same text may stand in quotes in front of the weight.
+fn around_weight<'a>(text: &'a str, rest: &str, weight: &str) -> Option<(&'a str, &'a str)> {
+    let copies = text.match_indices(weight);
+    let mut copies = copies.map(|(at, _)| (&text[..at], &text[at + weight.len()..]));
+    copies.find(|(before, behind)| {
+        let tail = rest.strip_prefix(before.trim_end()).map(str::trim_start);
+        tail == Some(behind.trim_start())
+    })
+}
+
+/// Puts `new` in the place of the weight `given` of `command`.
+fn replace_weight(command: &mut String, given: &str, new: &str) {
+    if let (rest, Some(weight)) = extract_raw_weight_clause(command)
+        && weight == given
+        && let Some((before, behind)) = around_weight(command, &rest, given)
+    {
+        *command = format!("{before}{new}{behind}");
+    }
+}
+
 /// Takes the weight out of a command or an expression list. Black-box Stata 19.5: only `if` and `in`
 /// may stand behind it. So `if~x` is a condition there, not a short name of `if_x`, and `in*` or
 /// `if_x` is an error.
@@ -1748,8 +1769,8 @@ pub(super) fn split_weight(text: &str) -> Result<(String, Option<String>), Sessi
     let (rest, Some(weight)) = extract_raw_weight_clause(text) else {
         return Ok((text.to_string(), None));
     };
-    let (before, behind) = text.split_once(&weight).unwrap_or((&rest, ""));
-    let behind = behind.trim_start();
+    let (before, behind) = around_weight(text, &rest, &weight).unwrap_or((&rest, ""));
+    let (before, behind) = (before.trim_end(), behind.trim_start());
     let next = behind.chars().nth(2).unwrap_or(' ');
     let is_condition = match behind.get(..2) {
         Some("if") => next.is_whitespace() || "([\"`!~-".contains(next),
@@ -1761,7 +1782,7 @@ pub(super) fn split_weight(text: &str) -> Result<(String, Option<String>), Sessi
     }
     // Without the weight, `if~x` would be a name again.
     let rest = match behind.strip_prefix("if~") {
-        Some(condition) => format!("{} if ~{condition}", before.trim_end()),
+        Some(condition) => format!("{before} if ~{condition}"),
         None => rest,
     };
     Ok((rest, Some(weight)))
@@ -2128,7 +2149,8 @@ fn depends_on_order(
     weight: &str,
 ) -> Result<bool, SessionError> {
     let order = regex::Regex::new(ROW_ORDER).expect("a fixed pattern");
-    if order.is_match(&outside_quotes(weight)) {
+    let own_row = || parse_expr(weight).is_ok_and(|weight| reads_own_row(&weight));
+    if order.is_match(&outside_quotes(weight)) && !own_row() {
         return Ok(true);
     }
     if !may_change(weight, true) {
@@ -2141,6 +2163,30 @@ fn depends_on_order(
     session.set_dataset(data.select_rows_when_read(backward)?);
     let backward = eval_numeric(session, weight);
     Ok(!backward.is_ok_and(|backward| backward.iter().rev().eq(&read)))
+}
+
+/// Whether `expr` reads no other row than its own and nothing that a run changes. An element of a stored
+/// matrix such as `M[1,2]` or `M[g,1]` is no subscript of a variable.
+fn reads_own_row(expr: &Expr) -> bool {
+    match expr {
+        Expr::Num(_) | Expr::Str(_) => true,
+        // Black-box Stata 19.5: `_rc` is 0 in the runs, whatever it was before.
+        Expr::Ident(name) => !matches!(name.as_str(), "_n" | "_rc"),
+        Expr::Call { name, args } if ROW_FUNCTIONS.split_whitespace().any(|f| f == name) => {
+            args.iter().all(reads_own_row)
+        }
+        Expr::Call { args, .. } => match args.as_slice() {
+            // A matrix element: the name, both subscripts as text, and both as expressions. One of
+            // `e(b)` or `r(table)` belongs to the command that ran last.
+            [Expr::Coef(matrix), Expr::Str(_), Expr::Str(_), indices @ ..] => {
+                !matrix.contains('(') && indices.len() == 2 && indices.iter().all(reads_own_row)
+            }
+            _ => false,
+        },
+        Expr::Unary { expr, .. } => reads_own_row(expr),
+        Expr::Binary { left, right, .. } => reads_own_row(left) && reads_own_row(right),
+        Expr::Coef(_) | Expr::TsVar { .. } | Expr::Subscript { .. } => false,
+    }
 }
 
 /// `text` without what stands in quotes, plain or compound.
@@ -2373,7 +2419,7 @@ fn bootstrap_and_post(
         weight = extract_weight_clause_with_default(&clause, WeightKind::Frequency)?.1;
         if let Some(weight) = &weight {
             let full = format!("[{}= {}]", weight.kind.stata_name(), weight.expr);
-            command = command.replacen(&clause, &full, 1);
+            replace_weight(&mut command, &clause, &full);
         }
     }
     let default_level = crate::runtime::ado_spine::confidence_level(session);
@@ -2424,6 +2470,10 @@ fn bootstrap_and_post(
         command = first_command.clone();
     }
     let (cmdname, cmd_args) = split_bootstrap_command(&command);
+    // Black-box Stata 19.5: `stepwise` has no short name behind `bootstrap`.
+    if cmdname == "sw" {
+        return Err(SessionError::runtime(199, "command sw is unrecognized"));
+    }
     let cmd_args = cmd_args.unwrap_or(&command);
     let cmd_opts = command_options(&cmdname, cmd_args);
     opts.level = joint_level(default_level, opts.level, &cmd_opts)?;
@@ -2795,12 +2845,18 @@ fn bootstrap_and_post(
                 .zip(&used)
                 .for_each(|(row, &used)| *row &= used);
         }
-        // Black-box Stata 19.5: it adds up frequency and importance weights.
+        // Black-box Stata 19.5: it adds up its own frequency and importance weights, whatever kind of
+        // weight a program makes of them.
+        let own_kind = weight.as_ref().map(|weight| weight.kind);
+        let adds = matches!(
+            own_kind,
+            Some(WeightKind::Frequency | WeightKind::Importance)
+        );
         let kind = model_e.get_macro("wtype").filter(|kind| !kind.is_empty());
-        let kind = kind.or(weight.as_ref().map(|weight| weight.kind.stata_name()));
-        let adds = weight.as_ref();
-        let adds = adds.filter(|_| matches!(kind, Some("fweight" | "iweight")));
-        let weights = match adds {
+        let kind = kind.or(own_kind.map(WeightKind::stata_name));
+        let read = weight.as_ref();
+        let read = read.filter(|_| adds || matches!(kind, Some("fweight" | "iweight")));
+        let weights = match read {
             Some(weight) => eval_numeric(session, &weight.expr)?,
             None => vec![StataNum::Finite(1.0); n_rows],
         };
@@ -2809,7 +2865,10 @@ fn bootstrap_and_post(
         // It holds them as a variable of the type that is set.
         let is_double = session.default_numeric_type() == StataStorageType::Double;
         let held = |w: &f64| if is_double { *w } else { f64::from(*w as f32) };
-        let n_obs_stat = counted.iter().flatten().map(held).sum::<f64>();
+        let n_obs_stat = match adds {
+            true => counted.iter().flatten().map(held).sum::<f64>(),
+            false => counted.len() as f64,
+        };
         // It is not known which runs the jackknife of `bca` counts with frequency weights that are
         // missing or stand in `stset`, and with importance weights if the command does not count rows.
         let named =
@@ -3015,7 +3074,7 @@ fn bootstrap_and_post(
                 if let Some(weight) = &weight {
                     let kind = weight.kind.stata_name();
                     let given = format!("[{kind}= {}]", weight.expr);
-                    command = command.replacen(&given, &format!("[{kind}= {weights}]"), 1);
+                    replace_weight(&mut command, &given, &format!("[{kind}= {weights}]"));
                 }
                 add_to_command(&mut command, &format!(" if {condition}"), None);
                 session.set_dataset(data.clone());

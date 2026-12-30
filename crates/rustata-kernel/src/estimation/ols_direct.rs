@@ -2272,7 +2272,7 @@ fn exec_regress_from_parts(
     let is_iweight_ols = sample.weight_kind() == Some(WeightKind::Importance)
         && matches!(effective_vce, RegressVce::Ols);
     let n_report = if is_iweight_ols {
-        (n_eff + 1e-12 * n_eff.abs().max(1.0)).trunc()
+        crate::estimation::estat::trunc_iweight_sum(n_eff)
     } else {
         n_eff
     };

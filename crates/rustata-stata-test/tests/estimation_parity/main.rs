@@ -25,6 +25,7 @@ mod glm;
 mod heavy_m1_parity;
 mod heavy_m2_parity;
 mod iv;
+mod iweight_counts_parity;
 mod matrix_estimates_callee_parity;
 mod me_margins_parity;
 mod postest_resampling_parity;

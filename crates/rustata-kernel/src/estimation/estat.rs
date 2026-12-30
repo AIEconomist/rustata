@@ -1362,7 +1362,9 @@ fn iv_setup(session: &mut StataSession, what: &str) -> Result<IvFit, SessionErro
         session.set_dataset(original);
     }
     let (mut setup, l, n_excl) = fit?;
-    let same_n = e_scalar(session, "N").is_none_or(|n| (n - setup.n_eff).abs() <= 1e-9);
+    // With importance weights `2sls` divides by the sum of the weights and stores it cut.
+    let n_obs = trunc_iweight_sum(setup.n_eff);
+    let same_n = e_scalar(session, "N").is_none_or(|n| (n - n_obs).abs() <= 1e-9);
     if !same_n || setup.k_total != k || setup.k_endog != n_endog {
         return Err(changed_data());
     }
@@ -1494,7 +1496,13 @@ fn estat_firststage(session: &mut StataSession, args: &str) -> Result<(), Sessio
     let fit = iv_setup(session, "firststage")?;
     let s = fit.setup;
     let (n, l, k) = (s.n, s.l, s.k);
-    let nf = s.n_eff;
+    let sw: f64 = s.w.iter().sum();
+    // Black-box Stata 19.5: with importance weights it divides by their sum, also after `liml` and
+    // `gmm`, which round it. The other tests take the number of the fit.
+    let nf = match s.md.sample.weight_kind() {
+        Some(crate::estimation::WeightKind::Importance) => sw,
+        _ => s.n_eff,
+    };
     let k2 = s.n_excl as f64;
     let ke = s.k_endog;
     let z1_idx: Vec<usize> = (0..s.excl_start).collect();
@@ -1504,7 +1512,6 @@ fn estat_firststage(session: &mut StataSession, args: &str) -> Result<(), Sessio
     let (rr, _) = ls_fit(&z1, s.excl_start, &xe, ke, &s.w, n).ok_or_else(singular)?;
     let robust = s.vce_spec != MomentSpec::Unadjusted;
     let has_cons = s.cons_col.is_some();
-    let sw: f64 = s.w.iter().sum();
     let mut single = Vec::new();
     for j in 0..ke {
         let col = |m: &[f64]| -> Vec<f64> { (0..n).map(|i| m[i * ke + j]).collect() };
@@ -1588,7 +1595,9 @@ fn estat_firststage(session: &mut StataSession, args: &str) -> Result<(), Sessio
             if let Some(a_inv) = invert_sym(&a, k) {
                 for (j, &pos) in s.endog_pos.iter().enumerate() {
                     let shea = sxx_inv[pos * k + pos] / a_inv[pos * k + pos];
-                    let adj = 1.0 - (1.0 - shea) * (nf - 1.0) / (nf - fit.k as f64);
+                    // Black-box Stata 19.5: only this one cuts the sum of importance weights.
+                    let count = trunc_iweight_sum(nf);
+                    let adj = 1.0 - (1.0 - shea) * (count - 1.0) / (count - fit.k as f64);
                     shea_rows.push((term(j), [shea, adj]));
                 }
             }
@@ -2126,9 +2135,10 @@ fn check_design_levels(
 }
 
 /// Truncate an `iweight` sum matching Stata's integer sample-size rule while avoiding
-/// IEEE-754 under-truncation on exact integer weight sums (e.g. `227.99999999999994 -> 228`).
-fn trunc_iweight_sum(wsum: f64) -> f64 {
-    (wsum + 1e-12 * wsum.abs().max(1.0)).trunc()
+/// IEEE-754 under-truncation on exact integer weight sums (e.g. `227.99999999999994 -> 228`). The
+/// allowance stays below one also for sums of 1e12 and more.
+pub(super) fn trunc_iweight_sum(wsum: f64) -> f64 {
+    (wsum + (1e-12 * wsum.abs().max(1.0)).min(1e-3)).trunc()
 }
 
 /// The time-series terms of the active model, such as `L.y`.
