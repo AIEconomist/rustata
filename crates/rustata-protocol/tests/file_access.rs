@@ -190,7 +190,32 @@ fn links_keep_their_names_and_saving_changes_the_file_behind_them() {
     let main = fs::read_to_string(desk.paper.join("main.do")).unwrap();
     assert_eq!(main, "display 3\n");
 
+    // They run too, from the folder that holds the links as well as from elsewhere.
+    for folder in [&desk.home, &desk.base] {
+        desk.eval(&format!("cd \"{}\"", text(folder)));
+        for path in ["main.do", "paper/main.do"] {
+            let ran = desk.ok("session.run_file", json!({ "path": path }));
+            assert_eq!(ran["rc"], 0, "{path}: {ran}");
+            let typed = text(&desk.home.join(path));
+            for command in ["do", "run", "include"] {
+                desk.eval(&format!("{command} \"{typed}\""));
+            }
+        }
+    }
+    desk.eval(&format!("cd \"{}\"\ndo paper/main.do", text(&desk.home)));
+    let (dir, paths) = desk.list("paper");
+    assert_eq!(dir, "paper");
+    assert!(paths.contains(&"paper/main.do".to_string()), "{paths:?}");
+    let new = desk.ok(
+        "files.write_do",
+        json!({ "path": "paper/new.do", "content": "display 4\n" }),
+    );
+    assert_eq!(new["path"], "paper/new.do");
+    assert!(desk.paper.join("new.do").is_file());
+
     // Nothing is made at the end of a link that leads nowhere.
+    let missing = desk.call("files.read_do", json!({ "path": "dangling.do" }));
+    assert_eq!(missing["error"]["data"]["rc"], 601, "{missing}");
     let refused = desk.call(
         "files.write_do",
         json!({ "path": "dangling.do", "content": "x\n" }),
