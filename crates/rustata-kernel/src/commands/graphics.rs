@@ -3154,9 +3154,11 @@ struct GraphOptions {
     labels: BTreeMap<u8, AxisLabels>,
     axis_vars: BTreeMap<u8, Option<String>>,
     /// The numbers of `xscale(range())` for axis 0, and of `yscale(range())` for the y axes; and
-    /// the arguments of `tscale(range())`, for [`time_range`].
+    /// the arguments of `tscale(range())`, for [`time_range`], with whether they may hold dates.
     ranges: BTreeMap<u8, Vec<f64>>,
-    t_ranges: Vec<String>,
+    t_ranges: Vec<(String, bool)>,
+    /// Whether the x and the y axes of the panels are to have scales of their own.
+    rescale: [bool; 2],
     legend: LegendOptions,
     by: Option<ByOptions>,
     name: Option<(String, bool)>,
@@ -3448,8 +3450,6 @@ struct ByOptions {
     has_options: bool,
     total: bool,
     missing: bool,
-    /// Whether the x and the y axes of the panels are to have scales of their own.
-    rescale: [bool; 2],
 }
 
 /// Refuse `by()` with an argument for a graph without panels.
@@ -3527,11 +3527,13 @@ fn axis_of(arg: Option<&str>) -> Result<u8, SessionError> {
 }
 
 /// The `axis(#)` among `options`. Black-box Stata 19.5: anything but one whole number is axis 1,
-/// also `axis(2 1)`; a number that no axis can have, and `axis()` twice, are r(198).
+/// also `axis(2 1)`; a number that no axis can have, `axis` alone and `axis()` twice are r(198).
 fn axis_in(options: &[ParsedOption]) -> Result<u8, SessionError> {
     let mut axes = options.iter().filter(|o| opt_is(&o.name, "axis", 2));
-    let first = axes.next().and_then(|o| o.arg.as_deref());
-    let number = first.map_or(1, |text| text.trim().parse::<i64>().unwrap_or(1));
+    let number = axes.next().map_or(Some(1), |o| {
+        Some(o.arg.as_deref()?.trim().parse::<i64>().unwrap_or(1))
+    });
+    let number = number.unwrap_or(0);
     let axis = u8::try_from(number)
         .ok()
         .filter(|axis| (1..=9).contains(axis));
@@ -3540,16 +3542,21 @@ fn axis_in(options: &[ParsedOption]) -> Result<u8, SessionError> {
 }
 
 /// The numbers of `yscale(range(list))`. Black-box Stata 19.5: at most 100, in which commas and
-/// quotes count for nothing and missing values are left out.
+/// quotes count for nothing and missing values only for the limit.
 fn range_numbers(list: &str) -> Result<Vec<f64>, SessionError> {
+    let list = list.replace("`\"", " ").replace("\"'", " ");
     let list = list.replace(['"', ','], " ");
-    let is_missing = |word: &&str| matches!(word.as_bytes(), [b'.'] | [b'.', b'a'..=b'z']);
-    let words = list.split_whitespace().filter(|word| !is_missing(word));
-    let words: Vec<_> = words.collect();
+    let (missing, words): (Vec<_>, Vec<_>) = list.split_whitespace().partition(is_missing_word);
     if words.is_empty() {
         return Ok(Vec::new());
     }
-    crate::runtime::control_flow::expand_numlist_capped(&words.join(" "), 100)
+    let most = 100_usize.saturating_sub(missing.len());
+    crate::runtime::control_flow::expand_numlist_capped(&words.join(" "), most)
+}
+
+/// Whether `word` is a missing value: `.` or `.a` to `.z`.
+fn is_missing_word(word: &&str) -> bool {
+    matches!(word.as_bytes(), [b'.'] | [b'.', b'a'..=b'z'])
 }
 
 /// The options of a graph command. Black-box Stata 19.5: their names are lower case, else `r(198)`.
@@ -3672,20 +3679,30 @@ impl GraphOptions {
     }
 
     /// Take the `range()` of `xscale()`, `yscale()` or `tscale()` (`n`); the rest is ignored.
-    /// Black-box Stata 19.5: every `range()` adds to those before it.
+    /// Black-box Stata 19.5: every `range()` adds to those before it. In a `tscale()`, only the
+    /// first one may hold dates.
     fn take_scale(&mut self, n: &str, arg: &str) -> Result<(), SessionError> {
-        let options = parse_options(arg)?;
+        let (arg, rest) = split_options(arg);
+        if !is_blank(rest) {
+            return Err(SessionError::syntax(format!("option {n}() invalid")));
+        }
+        let options = graph_options(arg)?;
         let axis = match (axis_in(&options)?, n.starts_with('y')) {
             (axis, true) => axis,
             (1, false) => 0,
             // The second x axis is not drawn.
             _ => return Ok(()),
         };
+        let mut is_first = true;
         for opt in &options {
             match opt.arg.as_deref() {
+                None if opt_is(&opt.name, "range", 1) => {
+                    return Err(SessionError::option_not_allowed(&opt.name));
+                }
                 Some(list) if opt_is(&opt.name, "range", 1) => {
                     if n.starts_with('t') {
-                        self.t_ranges.push(list.to_string());
+                        self.t_ranges.push((list.to_string(), is_first));
+                        is_first = false;
                     } else {
                         let numbers = range_numbers(list)?;
                         self.ranges.entry(axis).or_default().extend(numbers);
@@ -3792,6 +3809,12 @@ impl GraphOptions {
         Ok(())
     }
 
+    /// Note `rescale`, `xrescale` and `yrescale` among the options of `by()`.
+    fn take_rescale(&mut self, opt: &ParsedOption) {
+        self.rescale[0] |= is_in("r.escale xr.escale", &opt.name);
+        self.rescale[1] |= is_in("r.escale yr.escale", &opt.name);
+    }
+
     fn merge_by(&mut self, arg: &str) -> Result<(), SessionError> {
         refuse_post_option_qualifiers(arg, 101)?;
         let (vars, sub) = split_options_relocated(arg)?;
@@ -3815,8 +3838,7 @@ impl GraphOptions {
                     continue;
                 }
                 None => {
-                    by.rescale[0] |= is_in("r.escale xr.escale", n);
-                    by.rescale[1] |= is_in("r.escale yr.escale", n);
+                    self.take_rescale(&opt);
                     is_switch(n, BY_FLAGS)
                 }
                 Some(arg) if opt_is(n, "legend", 3) => {
@@ -4137,16 +4159,14 @@ fn apply_graph_options(
     }
     spec.y_lines = opts.y_lines.clone();
     let mut ranges = opts.ranges.clone();
-    for list in &opts.t_ranges {
-        ranges
-            .entry(0)
-            .or_default()
-            .extend(time_range(list, format)?);
+    for (list, may_hold_dates) in &opts.t_ranges {
+        let format = if *may_hold_dates { format } else { "" };
+        let numbers = time_range(list, format)?;
+        ranges.entry(0).or_default().extend(numbers);
     }
     // Black-box Stata 19.5: panels with scales of their own ignore the range, except those of
     // `graph bar` and `graph box`.
-    let rescale = opts.by.as_ref().map_or([false; 2], |by| by.rescale);
-    let is_kept = |axis: u8| spec.kind == PlotKind::Graph || !rescale[usize::from(axis > 0)];
+    let is_kept = |axis: u8| spec.kind == PlotKind::Graph || !opts.rescale[usize::from(axis > 0)];
     ranges.retain(|axis, numbers| !numbers.is_empty() && is_kept(*axis));
     for (axis, numbers) in ranges {
         let key = format!("range_{axis}");
@@ -9868,19 +9888,40 @@ fn time_numbers(list: &str, format: &str) -> Option<String> {
     Some(numbers)
 }
 
-/// The numbers of `tscale(range(list))`. Black-box Stata 19.5: numbers, dates and `a(d)b`, in all of
-/// which `1990.1` is a date.
+/// The numbers of `tscale(range(list))`. Black-box Stata 19.5: if the x variable has a format for
+/// dates, up to 100 numbers and dates, also `1990.1`; parentheses only part them, so that the step
+/// of `a(d)b` is a number of the range too. Else it is a list of numbers, each of which may have
+/// quotes. Neither holds `a/b` or `to`, and the list no `a[d]b` or `a b : c`.
 fn time_range(list: &str, format: &str) -> Result<Vec<f64>, SessionError> {
-    let words: Vec<_> = list
-        .split_whitespace()
-        .filter(|word| *word != ".")
-        .collect();
-    if words.is_empty() {
-        return Ok(Vec::new());
+    let invalid = || SessionError::runtime(121, "option tscale(range()) invalid");
+    if list.contains(['/', ',']) || list.split_whitespace().any(|word| word == "to") {
+        return Err(invalid());
     }
-    let numbers = time_numbers(&words.join(" "), format)
-        .ok_or_else(|| SessionError::runtime(121, "option tscale(range()) invalid"))?;
-    crate::runtime::control_flow::expand_numlist(&year_periods(&numbers, format, false))
+    if !format
+        .trim_start_matches(['%', '-'])
+        .starts_with(['t', 'd'])
+    {
+        let words = crate::commands::split_tokens(list, true).0;
+        let words = words.iter().map(|word| unquote_stata_string(word));
+        let words: Vec<String> = words.collect::<Result<_, _>>()?;
+        let is_bad = |c: char| c.is_whitespace() || "[:".contains(c);
+        if words.iter().any(|word| word.contains(is_bad)) {
+            return Err(invalid());
+        }
+        return range_numbers(&words.join(" "));
+    }
+    let list = list.replace(['(', ')'], " ");
+    let words: Vec<&str> = list.split_whitespace().collect();
+    if words.len() > 100 {
+        return Err(invalid());
+    }
+    let words = words.iter().filter(|word| !is_missing_word(word));
+    let number = |word: &&str| {
+        let number = time_numbers(word, format)?;
+        year_periods(&number, format, false).parse().ok()
+    };
+    let numbers: Option<Vec<f64>> = words.map(number).collect();
+    numbers.ok_or_else(invalid)
 }
 
 /// The lines of `tline(arg)`. Black-box Stata 19.5: a list of numbers, or else words of which each
@@ -16261,6 +16302,21 @@ fn cut_start(spec: &PlotSpec, i: usize, layout: &Layout, f: &Frame) -> PlotLayer
     layer
 }
 
+/// The ends `lo` and `hi` of the data on `axis`, or those of its `range()` if they are further out.
+fn with_range(spec: &PlotSpec, axis: u8, (lo, hi): (f64, f64)) -> (f64, f64) {
+    let range = spec.metadata.get(&format!("range_{axis}"));
+    let range = range.and_then(serde_json::Value::as_array).into_iter();
+    let ends = range.flatten().filter_map(serde_json::Value::as_f64);
+    ends.fold((lo, hi), |(lo, hi), end| (lo.min(end), hi.max(end)))
+}
+
+/// Whether the automatic labels on `axis` are those of the whole axis with its `range()`, not only
+/// those of the data. Black-box Stata 19.5: with `by()` or `ylabel(#5)`.
+fn labels_whole_axis(spec: &PlotSpec, axis: u8) -> bool {
+    let rule = spec.metadata.get(&format!("labels_{axis}"));
+    !spec.panels.is_empty() || rule.is_some_and(|rule| rule["count"].is_u64())
+}
+
 /// The ends `extent` of the data on `axis`, with the 0 at which bars start if they are `is_loose`.
 /// Black-box Stata 19.5: the 0 is there if the labels reach it, and else the axis goes from the
 /// first to the last label. These are `#5`, or `#4` with `by()`, unless the command names others.
@@ -16270,9 +16326,12 @@ fn hold_start(
     extent: Option<(f64, f64)>,
     is_loose: bool,
 ) -> Option<(f64, f64)> {
-    let Some((lo, hi)) = extent.filter(|_| is_loose) else {
+    let Some((mut lo, mut hi)) = extent.filter(|_| is_loose) else {
         return extent;
     };
+    if labels_whole_axis(spec, axis) {
+        (lo, hi) = with_range(spec, axis, (lo, hi));
+    }
     let rule = spec.metadata.get(&format!("labels_{axis}"));
     let usual = if spec.panels.is_empty() { 5 } else { 4 };
     let count = rule.map_or(Some(usual), |rule| match rule["count"].as_u64() {
@@ -17136,17 +17195,17 @@ fn labelled_axis(
         1 => &spec.y_ticks,
         _ => &of_right,
     };
-    let range = spec.metadata.get(&format!("range_{axis}"));
-    let range = range.and_then(serde_json::Value::as_array).into_iter();
-    let (start, end) = (range.flatten().filter_map(serde_json::Value::as_f64))
-        .fold((lo, hi), |(lo, hi), end| (lo.min(end), hi.max(end)));
+    let (start, end) = with_range(spec, axis, (lo, hi));
     if rule.is_none() && !ticks.is_empty() {
         return fixed_axis(start, end, ticks);
     }
     let rule = rule.unwrap_or(&serde_json::Value::Null);
     let asked = rule["count"].as_u64().map(|count| count as usize);
-    let is_whole = asked.is_some() || !spec.panels.is_empty();
-    let (lo, hi) = if is_whole { (start, end) } else { (lo, hi) };
+    let (lo, hi) = if labels_whole_axis(spec, axis) {
+        (start, end)
+    } else {
+        (lo, hi)
+    };
     // The labels of the data have only their part of the axis.
     let (share, room) = if (start, end) == (lo, hi) {
         (1.0, width)

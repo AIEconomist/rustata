@@ -1177,6 +1177,7 @@ pub(super) fn exec_graph_bar(
             ("tlabels", 2),
             ("tlines", 3),
             ("xscale", 3),
+            ("tscale", 3),
             ("xticks", 4),
             ("xmticks", 3),
             ("xmlabels", 3),
@@ -1653,6 +1654,7 @@ pub(super) fn exec_graph_box(
             ("tlabels", 2),
             ("tlines", 3),
             ("xscale", 3),
+            ("tscale", 3),
             ("xticks", 4),
             ("xmticks", 3),
             ("xmlabels", 3),
@@ -1936,6 +1938,8 @@ pub(super) fn exec_graph_pie(session: &mut StataSession, rest: &str) -> Result<(
             missing = true;
         } else if n == "cw" {
             casewise = true;
+        } else if is_in("xsc.ale ysc.ale tsc.ale", n) {
+            return Err(SessionError::option_not_allowed(n));
         } else if gopts.take(&opt, true)? {
         } else if [
             ("plabel", 4),

@@ -129,7 +129,13 @@ impl ContourOptions {
                         let count = &word[1 + usize::from(minor)..];
                         let n: i32 = count.parse().map_err(|_| invalid())?;
                         if !minor {
-                            rule = Some((axis_labels(lo, hi, n), hi));
+                            // Here `#2` gives the two ends too.
+                            let labels = if n < 3 {
+                                vec![lo, hi]
+                            } else {
+                                axis_labels(lo, hi, n)
+                            };
+                            rule = Some((labels, hi));
                         }
                     }
                     [first, "(", step, ")", last, ..] => {
@@ -193,7 +199,7 @@ impl ContourOptions {
     }
 }
 
-/// The labels `#n` of an axis from `lo` to `hi`; for `n` below 3 only the two ends. Black-box Stata
+/// The labels `#n` of an axis from `lo` to `hi`; for `n` below 2 only the two ends. Black-box Stata
 /// 19.5: every step of 1, 2 or 5 times a power of ten starts with the labels around the range and
 /// drops the first, then the last one if that costs less. The cheapest step with at most `n + 1`
 /// labels wins. In steps, the cost is 0.67 for what the labels leave out of the range and 0.33 for
@@ -202,7 +208,7 @@ impl ContourOptions {
 pub(super) fn axis_labels(lo: f64, hi: f64, n: i32) -> Vec<f64> {
     if hi <= lo {
         return Vec::new();
-    } else if n < 3 {
+    } else if n < 2 {
         return vec![lo, hi];
     }
     let n = f64::from(n);

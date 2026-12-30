@@ -495,15 +495,22 @@ pub fn exec_marginsplot(session: &mut StataSession, rest: &str) -> Result<(), Se
                 bydim = Some(d);
             }
         } else if opt_is(n, "byopts", 4) {
+            for opt in parse_options(arg.unwrap_or(""))? {
+                gopts.take_rescale(&opt);
+            }
             gopts.ignored.push(opt.name.clone());
         } else if gopts.take(&opt, false)? {
         } else {
             // plotopts(), ciopts(), plot#opts(), ci#opts(), allxlabels, nolabels, ... style.
             let is_plot = n.starts_with("plot");
-            has_base |= is_plot && arg.is_some_and(|arg| arg.contains("base("));
+            let options = parse_options(arg.filter(|_| is_plot).unwrap_or(""))?;
+            has_base |= options.iter().any(|opt| opt.name == "base");
             gopts.ignored.push(opt.name.clone());
         }
     }
+
+    // Without panels, `byopts(yrescale)` counts for nothing.
+    gopts.rescale = gopts.rescale.map(|is_set| is_set && bydim.is_some());
 
     // Dimensions: resolve explicit `bydimension()`/`by()`, `plotdimension()`, and `xdimension()`
     // before defaulting unspecified dimensions to remaining varying dimensions (black-box Stata

@@ -15,6 +15,7 @@ gen low = 5 + _n
 gen small = 3 + 2 * _n
 gen b = 1 + mod(_n, 2)
 gen g = 1 + mod(_n, 3)
+gen late = 100 + _n
 gen tq = yq(1990, 1) + _n - 1
 format tq %tq
 tsset t";
@@ -72,6 +73,16 @@ twoway bar y t, ylabel(, format(%4.1f))
 twoway bar y t, ylabel(#10)
 twoway bar low t, ylabel(#10)
 twoway bar y t in 1/9
+twoway bar y t, yscale(range(5)) ylabel(#5)
+twoway area y t, yscale(range(5)) ylabel(#5)
+twoway spike y t, yscale(range(20)) ylabel(#5)
+twoway dropline y t, yscale(range(30)) ylabel(#5)
+twoway bar n t, yscale(range(-5)) ylabel(#5)
+twoway bar y t, yscale(range(5))
+twoway bar low t, ylabel(#2)
+twoway bar y t, ylabel(#2)
+scatter y t, ylabel(41 50) yscale(range(`"0 100"'))
+scatter y t, ylabel(41 50) yscale(range(`"0"' `"100"'))
 "#;
 
 /// The number at a place of an axis, from the places of two of its labels.
@@ -194,7 +205,7 @@ fn axes_that_reach_further() {
         (
             "line y tq, tscale(range(1980q1(4)2010q1))",
             true,
-            [80.0, 200.0],
+            [4.0, 200.0],
         ),
         ("line y tq, tscale(range(100))", true, [100.0, 143.0]),
         (
@@ -233,6 +244,71 @@ fn axes_that_reach_further() {
             [0.0, 100.0],
         ),
         ("histogram y, bin(4) yscale(range(0 1))", false, [0.0, 1.0]),
+        // Next to dates the step is a number of the range too, and missing values are left out.
+        (
+            "line y tq, tscale(range(1980q1(100)2010q1))",
+            true,
+            [80.0, 200.0],
+        ),
+        (
+            "line y tq, tscale(range(1980q1(0)2010q1))",
+            true,
+            [0.0, 200.0],
+        ),
+        ("line y tq, tscale(range(80(10)160))", true, [10.0, 160.0]),
+        ("line y tq, tscale(range(1980q1 .a))", true, [80.0, 143.0]),
+        ("line y tq, tscale(range(.a 2005q1))", true, [120.0, 180.0]),
+        (
+            "line y tq, tscale(range(80) range(200))",
+            true,
+            [80.0, 200.0],
+        ),
+        ("line y late, tscale(range(60(2)130))", true, [60.0, 130.0]),
+        (
+            "line y late, tscale(range(60 `\"130\"'))",
+            true,
+            [60.0, 130.0],
+        ),
+        // Only the first range holds dates.
+        (
+            "line y tq, tscale(range(1980q1) range(200))",
+            true,
+            [80.0, 200.0],
+        ),
+        (
+            "line y tq, tscale(range(1980.1) range(2005.1))",
+            true,
+            [80.0, 2005.1],
+        ),
+        // The labels of the whole range may reach the 0. The other end stays at the data, while
+        // Stata's goes on to the next label.
+        ("twoway bar small t, ylabel(#2)", false, [0.0, 51.0]),
+        (
+            "twoway bar y t, yscale(range(5)) ylabel(#2)",
+            false,
+            [0.0, 52.0],
+        ),
+        ("twoway bar y t, by(b) yscale(range(5))", false, [0.0, 52.0]),
+        (
+            "twoway area n t, by(b) yscale(range(-5))",
+            false,
+            [-52.0, 0.0],
+        ),
+        (
+            "twoway bar y t, by(b) yscale(range(20))",
+            false,
+            [20.0, 52.0],
+        ),
+        (
+            "twoway spike y t, horizontal xscale(range(5)) xlabel(#5)",
+            true,
+            [0.0, 52.0],
+        ),
+        (
+            "twoway (line low t) (bar y t, yaxis(2)), yscale(range(5) axis(2)) ylabel(#5, axis(2))",
+            false,
+            [6.0, 29.0],
+        ),
         // Automatic labels reach the 0 of these, but not that of others.
         ("twoway bar small t", false, [0.0, 51.0]),
         ("twoway area low t, by(b)", false, [0.0, 29.0]),
@@ -323,11 +399,32 @@ fn starts_outside_of_the_axis() {
     }
     s.run_script("quietly regress y i.g\nquietly margins g")
         .unwrap();
-    for (option, holds_0) in [("", false), ("plotopts(base(0))", true)] {
+    for (option, holds_0) in [
+        ("", false),
+        ("plotopts(base(0))", true),
+        ("plotopts(base (0))", true),
+        ("yscale(range(5))", false),
+        ("yscale(range(5)) ylabel(#5)", true),
+    ] {
         let command = format!("marginsplot, recast(bar) {option}");
         assert_eq!(rc(&mut s, &command), 0, "{command}");
         let axis = s.latest_plot().unwrap().y_axis.clone().unwrap();
         assert_eq!(axis.domain[0] <= 0.0, holds_0, "{command}: {axis:?}");
+    }
+    // Only panels can have scales of their own, which leave out the range.
+    s.run_script("quietly regress y i.g##i.b\nquietly margins g#b")
+        .unwrap();
+    for (option, reaches_100) in [
+        ("by(b)", true),
+        ("by(b) byopts(yrescale)", false),
+        ("bydimension(b) byopts(res cols(1))", false),
+        ("by(b) byopts(xrescale)", true),
+        ("byopts(yrescale)", true),
+    ] {
+        let command = format!("marginsplot, {option} yscale(range(100))");
+        assert_eq!(rc(&mut s, &command), 0, "{command}");
+        let axis = s.latest_plot().unwrap().y_axis.clone().unwrap();
+        assert_eq!(axis.domain[1] == 100.0, reaches_100, "{command}: {axis:?}");
     }
     // The data hold the 0, and every bar is as wide as the others.
     assert_eq!(rc(&mut s, "twoway bar y t"), 0);
@@ -396,6 +493,50 @@ scatter y t, xlabel(minmax7)
 line y tq, xlabel("minmax"7 "A")
 line y tq, tlabel(1990q1 ( 4 ) 1995q1)
 line y tq, tlabel(1/1/1990 ( 4 ) 1995q1)
+line y tq, tscale(range(1980q1(0)2010q1))
+line y tq, tscale(range(1980q1 .a))
+line y tq, tscale(range((80)))
+line y tq, tscale(range(1980/1))
+line y tq, tscale(range(1980q1,))
+line y tq, tscale(range(80 to 90))
+line y tq, tscale(range(1980q1) range(2005q1))
+line y tq, tscale(range(80) range(60(0)90))
+line y tq, tscale(range(80) range("200"))
+line y tq, tscale(range(80) range(200))
+line y tq, tscale(range(1980q1)) tscale(range(2005q1))
+line y late, tscale(range(60(2)130))
+line y late, tscale(range(60(0)130))
+line y late, tscale(range("60" .a))
+line y late, tscale(range("60 130"))
+line y late, tscale(range(60/130))
+line y late, tscale(range(60[2]130))
+line y late, tscale(range(60 70 : 130))
+line y late, tscale(range(60, 130))
+line y late, tscale(range(60(1)160))
+line y late, tscale(range(1980q1))
+scatter y t, yscale(RANGE(0 100))
+scatter y t, yscale(range(0 100), off)
+scatter y t, yscale(, range(0))
+scatter y t, yscale(range(0),)
+scatter y t, yscale(range (0))
+scatter y t, yscale(range(0 100) axis)
+scatter y t, yscale(range)
+scatter y t, xscale(r)
+scatter y t, tscale(range)
+scatter y t, yscale(range(0) AXIS(1))
+scatter y t, yscale(range(0/99 .))
+scatter y t, yscale(range(0/98 .a))
+scatter y t, yscale(range(`"0 100"'))
+scatter y t, ylabel(41 50, axis)
+scatter y t, ytitle(A, axis)
+scatter y t, yline(45, axis)
+graph bar y, over(b) tscale(range(0 200))
+graph hbar y, over(b) tscale(range(0 200))
+graph box y, over(b) tscale(off)
+graph hbox y, over(b) tscale(range(0 200))
+graph pie y, over(b) xscale(range(0 200))
+graph pie y, over(b) yscale(range(0 200))
+graph pie y, over(b) tscale(off)
 "#;
 
 #[test]
