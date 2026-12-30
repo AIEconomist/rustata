@@ -16,6 +16,7 @@ pub mod nonparam;
 pub mod panel;
 pub mod pkg_mirror;
 mod rank_correlation;
+mod replace_blocks;
 pub(crate) mod result_tables;
 pub mod spss;
 pub mod stats;
@@ -47,8 +48,8 @@ pub(crate) fn varabbrev_enabled() -> bool {
 
 use crate::dataset::{RowList, StataDataset};
 use crate::runtime::expr::{
-    BoundEvalCtx, BoundNumExpr, DrawnExpr, Expr, FLAT_BLOCK_LEN, PreparedCols, draws, eval_expr,
-    parse_expr,
+    BoundEvalCtx, BoundNumExpr, DenseRows, DrawnExpr, Expr, FLAT_BLOCK_LEN, PreparedCols, draws,
+    eval_expr, parse_expr,
 };
 use crate::session::{SessionError, StataSession};
 
@@ -666,6 +667,17 @@ pub(crate) fn for_each_row_of_mask(mask: &[bool], mut f: impl FnMut(usize)) {
 }
 
 impl RowSelection {
+    /// The selection if it is no list of a few rows.
+    pub(crate) fn dense(&self) -> Option<DenseRows<'_>> {
+        let (first, end, mask) = match self {
+            Self::All(n) => (0, *n, None),
+            Self::Range(first, end) => (*first, *end, None),
+            Self::Mask(mask) => (0, mask.len(), Some(mask.as_slice())),
+            Self::Indexed(_) | Self::Vec(_) => return None,
+        };
+        Some(DenseRows { first, end, mask })
+    }
+
     #[inline]
     pub(crate) fn is_empty(&self) -> bool {
         match self {

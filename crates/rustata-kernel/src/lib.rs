@@ -102,8 +102,8 @@ pub fn release_large_blocks() {
 impl EvictingSystemAlloc {
     /// Gives everything back that only waits for its next use. True if there was something.
     fn release_unused() -> bool {
-        // The large buffers of the pools first go to the waiting blocks.
-        evict_mata_scratch_pools() | LARGE_BLOCKS.give_back()
+        // The large buffers of the pools and columns first go to the waiting blocks.
+        evict_mata_scratch_pools() | session::kept_files::release_all() | LARGE_BLOCKS.give_back()
     }
 
     /// `start`, a block that `System` has made of one with `before` bytes. Counts it unless it is
@@ -163,7 +163,8 @@ impl EvictingSystemAlloc {
 
 // SAFETY: Every method delegates directly to `std::alloc::System` with identical layout/pointer
 // contracts; on null return, `evict_mata_scratch_pools()` drops only unrelated pooled Mata scratch
-// buffers via `try_lock` (never allocating) before retrying the exact same `System` call once.
+// buffers via `try_lock` (never allocating) before retrying the exact same `System` call once, and
+// `release_all()` does the same with columns of `.dta` files that nobody but their store owns.
 unsafe impl std::alloc::GlobalAlloc for EvictingSystemAlloc {
     #[inline]
     unsafe fn alloc(&self, layout: std::alloc::Layout) -> *mut u8 {

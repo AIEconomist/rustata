@@ -39,6 +39,22 @@ impl ColumnCell {
         }))
     }
 
+    /// The data, unless they still have to be copied out of another column.
+    pub(super) fn held(&self) -> Option<&Arc<ColumnData>> {
+        match self {
+            Self::Held(data) => Some(data),
+            Self::Selected(_) => None,
+        }
+    }
+
+    /// The data, if nothing else owns them. `Arc::get_mut` would also refuse data that only a
+    /// `Weak` still points to, as it does to the columns of a file that was read or saved. Such a
+    /// reference loses the data here, so it never leads to changed cells.
+    pub(super) fn sole_owner_mut(&mut self) -> Option<&mut ColumnData> {
+        let data: &mut Arc<ColumnData> = self;
+        (Arc::strong_count(data) == 1).then(|| Arc::make_mut(data))
+    }
+
     pub(super) fn into_arc(self) -> Arc<ColumnData> {
         match self {
             Self::Held(data) => data,
@@ -118,7 +134,7 @@ impl DerefMut for ColumnCell {
     #[inline]
     fn deref_mut(&mut self) -> &mut Arc<ColumnData> {
         if let Self::Selected(source) = self {
-            // `Arc::get_mut` must see one owner, so the cell lets go of the rows it came from.
+            // `sole_owner_mut` must see one owner, so the cell lets go of the rows it came from.
             *self = Self::Held(Arc::clone(source.copy()));
         }
         match self {
@@ -167,12 +183,33 @@ mod tests {
             .unwrap();
         assert_eq!(clone, ints(&[1, 10, 13]));
         assert_eq!(cell, ints(&[13, 10, 13]));
-        assert!(Arc::get_mut(&mut cell).is_some(), "one owner is left");
+        assert!(cell.sole_owner_mut().is_some(), "one owner is left");
         assert_eq!(base, ints(&[10, 11, 12, 13]));
 
         let cell = ColumnCell::rows_of(&base, &Arc::from([1]));
         let data = cell.into_arc();
         assert_eq!(Arc::strong_count(&data), 1);
         assert_eq!(*data, **ints(&[11]));
+    }
+
+    #[test]
+    fn a_weak_reference_neither_stops_a_change_in_place_nor_sees_it() {
+        let mut cell = ints(&[1, 2]);
+        let weak = Arc::downgrade(&cell);
+        let cells_of = |cell: &ColumnCell| match &***cell {
+            ColumnData::Int(col) => col.as_slice().as_ptr(),
+            _ => unreachable!(),
+        };
+        let before = cells_of(&cell);
+        let value = StataValue::Numeric(StataNum::Finite(9.0));
+        let data = cell.sole_owner_mut().expect("one owner");
+        data.set_value(0, value).unwrap();
+        assert_eq!(cells_of(&cell), before, "the cells were not copied");
+        assert_eq!(cell, ints(&[9, 2]));
+        assert!(weak.upgrade().is_none());
+
+        let shared = cell.clone();
+        assert!(cell.sole_owner_mut().is_none());
+        assert_eq!(shared, ints(&[9, 2]));
     }
 }

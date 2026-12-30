@@ -126,6 +126,7 @@ pub fn exec_use(session: &mut StataSession, rest: &str) -> Result<(), SessionErr
 /// for the next `use` instead of asking the system for it again, which takes as long as the read.
 fn empty_memory(session: &mut StataSession) -> Option<StataDataset> {
     const FREED_FIRST: usize = 256 * 1024 * 1024;
+    session.keep_saved_columns();
     let old = std::mem::replace(session.dataset_mut(), StataDataset::new());
     let row: usize = (old.variables().iter())
         .map(|var| storage_bytes(var.storage_type()))

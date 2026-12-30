@@ -5364,6 +5364,10 @@ impl MataHost for StataSession {
         Ok(resolved)
     }
 
+    fn opened_for_writing(&mut self, path: &Path) {
+        Self::opened_for_writing(self, path);
+    }
+
     fn is_interrupted(&self) -> bool {
         self.cancel_token().is_cancelled()
     }

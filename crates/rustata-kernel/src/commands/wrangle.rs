@@ -39,17 +39,17 @@ use crate::commands::{
 };
 use crate::dataset::dta_io::{DtaSelector, DtaSubset};
 use crate::dataset::{
-    CHAR_TARGET_DTA, CHAR_TS_PANEL, CHAR_TS_VAR, ColumnData, MAX_STATA_BYTE, MAX_STATA_INT,
-    MAX_STATA_LONG, PackedByte, PackedCol, PackedDouble, PackedInt, PackedLong, RowGroups,
-    StataDataset, StataNum, StataStorageType, StataValue, StataVariable, cast_column, choose_rows,
-    concat_cast_owned_column, gather_column, gather_merged_column, gather_merged_column_update,
-    preflight_concat_cast_capacity, promote_storage_types, sort_key_row_pairs_with_threads,
-    widen_string_format,
+    CHAR_TARGET_DTA, CHAR_TS_PANEL, CHAR_TS_VAR, Characteristics, ColumnData, MAX_STATA_BYTE,
+    MAX_STATA_INT, MAX_STATA_LONG, PackedByte, PackedCol, PackedDouble, PackedInt, PackedLong,
+    RowGroups, StataDataset, StataNum, StataStorageType, StataValue, StataVariable, StoredSamples,
+    ValueLabels, cast_column, choose_rows, concat_cast_owned_column, gather_column,
+    gather_merged_column, gather_merged_column_update, of_target, preflight_concat_cast_capacity,
+    promote_storage_types, sort_key_row_pairs_with_threads, widen_string_format,
 };
-use crate::estimation::sample::{WeightKind, extract_weight_clause};
+use crate::estimation::sample::{WeightKind, WeightSpec, extract_weight_clause};
 use crate::runtime::ByPrefix;
 use crate::runtime::expr::{
-    BoundEvalCtx, BoundNumExpr, ByGroupContext, checked_draw, eval_expr, parse_expr,
+    BoundEvalCtx, BoundNumExpr, ByGroupContext, RowNumbers, checked_draw, eval_expr, parse_expr,
 };
 use crate::session::inner_sorts::sort_keys;
 use crate::session::{SessionError, StataScalar, StataSession, format_stata_number};
@@ -342,12 +342,12 @@ struct Assembly {
     n_obs: usize,
     vars: Vec<StataVariable>,
     label: Option<Vec<u8>>,
-    value_labels: BTreeMap<String, BTreeMap<i32, Vec<u8>>>,
+    value_labels: ValueLabels,
     /// Characteristics; entries targeting a variable absent from `vars` are dropped.
-    chars: BTreeMap<(String, String), Vec<u8>>,
+    chars: Characteristics,
     sort_keys: Vec<String>,
     active_sample: Option<Vec<bool>>,
-    stored_samples: Vec<(String, Vec<Option<bool>>)>,
+    stored_samples: StoredSamples,
 }
 
 impl Assembly {
@@ -356,20 +356,11 @@ impl Assembly {
         for var in self.vars {
             ds.add_variable_unchecked_valid(var)?;
         }
-        for (name, labels) in self.value_labels {
-            ds.define_value_label_raw(name, labels);
-        }
-        let names: HashSet<String> = ds.variables().iter().map(|v| v.name.clone()).collect();
-        for ((target, name), value) in self.chars {
-            if target == CHAR_TARGET_DTA || names.contains(&target) {
-                ds.set_characteristic_bytes(target, name, value);
-            }
-        }
+        ds.set_value_labels(self.value_labels);
+        ds.set_characteristics(self.chars);
         ds.set_dataset_label_bytes(self.label);
         ds.set_active_sample(self.active_sample)?;
-        for (name, mask) in self.stored_samples {
-            ds.set_stored_sample_tristate(name, &mask)?;
-        }
+        ds.set_stored_samples(self.stored_samples)?;
         ds.set_sort_keys(self.sort_keys);
         Ok(ds)
     }
@@ -421,59 +412,78 @@ fn is_note_char_name(char_name: &str) -> bool {
         .is_some_and(|rest| !rest.is_empty() && rest.bytes().all(|b| b.is_ascii_digit()))
 }
 
-/// Append Stata notes (`note1`, `note2`, ...) for `target` from `using_chars` onto `master_chars`,
-/// skipping any using note whose bytes already appear in `master_chars`'s notes for `target`, and
-/// updating `target[note0]` to the combined note count (black-box Stata 19.5 `merge`/`append`).
-fn merge_notes_into(
-    master_chars: &mut BTreeMap<(String, String), Vec<u8>>,
-    target: &str,
-    using_chars: &BTreeMap<(String, String), Vec<u8>>,
-) {
-    let u_note0 = using_chars
-        .get(&(target.to_string(), "note0".to_string()))
-        .and_then(|b| std::str::from_utf8(b).ok())
-        .and_then(|s| s.trim().parse::<usize>().ok())
-        .unwrap_or(0);
-    if u_note0 == 0 {
-        return;
-    }
-    let using_notes: Vec<&Vec<u8>> = (1..=u_note0)
-        .filter_map(|k| using_chars.get(&(target.to_string(), format!("note{k}"))))
-        .collect();
-    if using_notes.is_empty() {
-        return;
-    }
-    let mut m_cnt = master_chars
-        .get(&(target.to_string(), "note0".to_string()))
-        .and_then(|b| std::str::from_utf8(b).ok())
-        .and_then(|s| s.trim().parse::<usize>().ok())
-        .unwrap_or(0);
-    let mut existing: HashSet<Vec<u8>> = HashSet::new();
-    for ((t, name), val) in master_chars.iter() {
-        if t == target
-            && let Some(k) = name
-                .strip_prefix("note")
-                .and_then(|s| s.parse::<usize>().ok())
-            && k >= 1
+/// What the characteristics of one variable or of the data (`master`: names and values) get from
+/// those of `using`: the notes whose text they lack, with the numbers after the last one, and the
+/// new count `note0` (black-box Stata 19.5 `merge`/`append`).
+fn missing_notes<'a>(
+    master: impl Iterator<Item = (&'a str, &'a [u8])>,
+    using: impl Iterator<Item = (&'a str, &'a [u8])>,
+) -> Vec<(String, Vec<u8>)> {
+    let count = |value: &[u8]| -> usize {
+        let text = std::str::from_utf8(value).ok();
+        text.and_then(|s| s.trim().parse().ok()).unwrap_or(0)
+    };
+    let mut using_count = 0;
+    let mut using_notes: Vec<(usize, &[u8])> = Vec::new();
+    for (name, value) in using {
+        if name == "note0" {
+            using_count = count(value);
+        } else if let Some(number) = name.strip_prefix("note")
+            && !number.starts_with(['0', '+'])
+            && let Ok(number) = number.parse()
         {
-            m_cnt = m_cnt.max(k);
-            existing.insert(val.clone());
+            using_notes.push((number, value));
         }
     }
-    let mut added = false;
-    for val in using_notes {
-        if existing.contains(val) {
-            continue;
-        }
-        m_cnt += 1;
-        master_chars.insert((target.to_string(), format!("note{m_cnt}")), val.clone());
-        added = true;
+    using_notes.retain(|(number, _)| *number <= using_count);
+    if using_notes.is_empty() {
+        return Vec::new();
     }
-    if added {
-        master_chars.insert(
-            (target.to_string(), "note0".to_string()),
-            m_cnt.to_string().into_bytes(),
-        );
+    using_notes.sort_unstable_by_key(|(number, _)| *number);
+
+    let mut last = 0;
+    let mut present: HashSet<&[u8]> = HashSet::new();
+    for (name, value) in master {
+        if name == "note0" {
+            last = last.max(count(value));
+        } else if let Some(Ok(number)) = name.strip_prefix("note").map(str::parse::<usize>)
+            && number >= 1
+        {
+            last = last.max(number);
+            present.insert(value);
+        }
+    }
+    let new_notes = using_notes
+        .iter()
+        .filter(|(_, value)| !present.contains(value));
+    let mut added: Vec<(String, Vec<u8>)> = Vec::new();
+    for (_, value) in new_notes {
+        last += 1;
+        added.push((format!("note{last}"), value.to_vec()));
+    }
+    if !added.is_empty() {
+        added.push(("note0".to_string(), last.to_string().into_bytes()));
+    }
+    added
+}
+
+/// Adds the notes of `target` that only `using` has to `master` (see [`missing_notes`]).
+fn merge_notes(master: &mut Characteristics, target: &str, using: &Characteristics) {
+    for (name, value) in missing_notes(master.of_target(target), using.of_target(target)) {
+        master.set((target.to_string(), name), value);
+    }
+}
+
+/// [`merge_notes`] for characteristics that `reshape` has taken apart.
+fn merge_notes_into(
+    master: &mut BTreeMap<(String, String), Vec<u8>>,
+    target: &str,
+    using: &BTreeMap<(String, String), Vec<u8>>,
+) {
+    let of_master = of_target(master, target).map(|(name, value)| (name, value.as_slice()));
+    let of_using = of_target(using, target).map(|(name, value)| (name, value.as_slice()));
+    for (name, value) in missing_notes(of_master, of_using) {
+        master.insert((target.to_string(), name), value);
     }
 }
 
@@ -1631,33 +1641,26 @@ fn exec_merge(session: &mut StataSession, rest: &str) -> Result<(), SessionError
         });
     }
 
-    let mut value_labels = master.all_value_labels_raw_bytes();
+    let mut value_labels = master.shared_value_labels();
     // Black-box Stata 19.5: a `_merge` value label the master already defines is kept untouched
     // (partial or extra values included, also under `generate()`); otherwise the standard label
     // is defined, replacing any `_merge` label brought in from the using data.
-    let master_defines_merge_label = value_labels.contains_key("_merge");
+    let master_defines_merge_label = value_labels.contains("_merge");
     if !opts.nolabel {
-        for (name, labels) in using.all_value_labels_raw_bytes() {
-            value_labels.entry(name).or_insert(labels);
-        }
+        value_labels.add_missing(&using.shared_value_labels());
     }
     if gen_name.is_some() && !legacy && !master_defines_merge_label {
-        value_labels.insert(
-            "_merge".to_string(),
-            merge_value_label()
-                .into_iter()
-                .map(|(k, v)| (k, v.into_bytes()))
-                .collect(),
-        );
+        value_labels.define("_merge", merge_value_label());
     }
     // Black-box Stata 19.5: every using characteristic (`_dta`, key vars, and `keepusing`-kept
     // variables) is added unless the master already defines that `target[name]`; dataset and
     // variable notes (`note0`, `note1`, ...) from `using` are appended after master's notes
     // (updating `note0`) unless `nonotes` is specified.
-    let mut chars = master.all_characteristics_raw_bytes();
-    let using_chars = using.all_characteristics_raw_bytes();
+    let mut chars = master.shared_characteristics();
+    let using_chars = using.shared_characteristics();
     let mut note_targets: BTreeSet<String> = BTreeSet::new();
-    for ((target, name), value) in &using_chars {
+    for (key, value) in using_chars.iter() {
+        let (target, name) = key;
         let eligible = target == CHAR_TARGET_DTA
             || key_set.contains(target.as_str())
             || brought_names.contains(target.as_str());
@@ -1668,14 +1671,12 @@ fn exec_merge(session: &mut StataSession, rest: &str) -> Result<(), SessionError
             if !opts.nonotes {
                 note_targets.insert(target.clone());
             }
-        } else {
-            chars
-                .entry((target.clone(), name.clone()))
-                .or_insert_with(|| value.clone());
+        } else if !chars.contains(key) {
+            chars.set(key.clone(), value.to_vec());
         }
     }
     for target in note_targets {
-        merge_notes_into(&mut chars, &target, &using_chars);
+        merge_notes(&mut chars, &target, &using_chars);
     }
     // Rows created by the merge are outside the active `e(sample)` (phase-2 rows too, even though
     // they copy their master values) and missing in stored masks unless copied from a master row.
@@ -1690,19 +1691,7 @@ fn exec_merge(session: &mut StataSession, rest: &str) -> Result<(), SessionError
                 .collect()
         }
     });
-    let stored_samples: Vec<(String, Vec<Option<bool>>)> = master
-        .stored_samples()
-        .keys()
-        .map(|name| {
-            let tri = master
-                .stored_sample_tristate(name)
-                .expect("stored mask exists");
-            (
-                name.clone(),
-                m_rows.iter().map(|row| row.and_then(|r| tri[r])).collect(),
-            )
-        })
-        .collect();
+    let stored_samples = master.shared_stored_samples().pick(&m_rows);
 
     let master_source_path = master.source_path().map(str::to_string);
     let master_file_date = master.file_date().map(str::to_string);
@@ -2006,34 +1995,33 @@ fn exec_append(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
     let master_label = master.dataset_label_raw_bytes().map(<[u8]>::to_vec);
     let master_source_path = master.source_path().map(str::to_string);
     let master_file_date = master.file_date().map(str::to_string);
-    let mut value_labels = master.all_value_labels_raw_bytes();
+    let mut value_labels = master.shared_value_labels();
     if !nolabel {
         for file in &files {
-            for (name, labels) in file.all_value_labels_raw_bytes() {
-                value_labels.entry(name).or_insert(labels);
-            }
+            value_labels.add_missing(&file.shared_value_labels());
         }
     }
     if gen_name.is_some() {
         let mut labels = BTreeMap::new();
-        labels.insert(0, b"Master".to_vec());
+        labels.insert(0, "Master".to_string());
         for k in 1..=files.len() {
             labels.insert(
                 i32::try_from(k).unwrap_or(i32::MAX),
-                format!("Appended dataset {k}").into_bytes(),
+                format!("Appended dataset {k}"),
             );
         }
-        value_labels.insert("_append".to_string(), labels);
+        value_labels.define("_append", labels);
     }
     // Black-box Stata 19.5: `append` merges non-note `_dta[*]` characteristics and non-note
     // variable characteristics for every kept variable from each `using` file in order,
     // preserving existing definitions (master > file 1 > file 2 > ...). Notes (`note0`,
     // `note1`, ...) are appended in file order unless `nonotes` is specified.
-    let mut chars = master.all_characteristics_raw_bytes();
+    let mut chars = master.shared_characteristics();
     for (k, file) in files.iter().enumerate() {
-        let file_chars = file.all_characteristics_raw_bytes();
+        let file_chars = file.shared_characteristics();
         let mut note_targets: BTreeSet<String> = BTreeSet::new();
-        for ((target, cname), value) in &file_chars {
+        for (key, value) in file_chars.iter() {
+            let (target, cname) = key;
             if !(target == CHAR_TARGET_DTA || is_kept(k, target.as_str())) {
                 continue;
             }
@@ -2041,14 +2029,12 @@ fn exec_append(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
                 if !nonotes {
                     note_targets.insert(target.clone());
                 }
-            } else {
-                chars
-                    .entry((target.clone(), cname.clone()))
-                    .or_insert_with(|| value.clone());
+            } else if !chars.contains(key) {
+                chars.set(key.clone(), value.to_vec());
             }
         }
         for target in note_targets {
-            merge_notes_into(&mut chars, &target, &file_chars);
+            merge_notes(&mut chars, &target, &file_chars);
         }
     }
     let active_sample = master.active_sample().map(|mask| {
@@ -2057,17 +2043,6 @@ fn exec_append(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
         out.resize(total, false);
         out
     });
-    let stored_samples = master
-        .stored_samples()
-        .keys()
-        .map(|name| {
-            let mut tri = master
-                .stored_sample_tristate(name)
-                .expect("stored mask exists");
-            tri.resize(total, None);
-            (name.clone(), tri)
-        })
-        .collect();
 
     // All validation and metadata collection succeeded: move column ownership out of `master` and
     // `files` so each output column can reuse unique buffers in place and drop its source `Arc`s
@@ -2077,7 +2052,9 @@ fn exec_append(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
         (0..specs.len()).map(|_| vec![None; n_files + 1]).collect();
     #[cfg(not(target_arch = "wasm32"))]
     let threads = session.processors();
-    let master_owned = std::mem::take(session.dataset_mut());
+    let mut master_owned = std::mem::take(session.dataset_mut());
+    let mut stored_samples = master_owned.take_stored_samples();
+    stored_samples.add_rows(n_master, total);
     for var in master_owned.into_variables() {
         if let Some(&spec_idx) = index.get(var.name.as_str()) {
             col_sources[spec_idx][0] = Some(var.data_arc());
@@ -2395,16 +2372,37 @@ fn eval_collapse_numeric_group(
     weights: Option<&[f64]>,
     kind: Option<WeightKind>,
 ) -> Option<f64> {
+    macro_rules! eval {
+        ($number:expr) => {
+            eval_collapse_group_of($number, stat, finite_f64, group, weights, kind)
+        };
+    }
+    match col {
+        ColumnData::Double(cells) => eval!(|r: usize| cells[r].to_stata_num().finite()),
+        ColumnData::Float(cells) => eval!(|r: usize| cells[r].to_stata_num().finite()),
+        ColumnData::Long(cells) => eval!(|r: usize| cells[r].to_stata_num().finite()),
+        ColumnData::Int(cells) => eval!(|r: usize| cells[r].to_stata_num().finite()),
+        ColumnData::Byte(cells) => eval!(|r: usize| cells[r].to_stata_num().finite()),
+        ColumnData::Str(_) | ColumnData::StrL(_) => eval!(|_| None),
+    }
+}
+
+/// [`eval_collapse_numeric_group`] with the `number` of a row, `None` if it is missing.
+fn eval_collapse_group_of(
+    number: impl Fn(usize) -> Option<f64>,
+    stat: Stat,
+    finite_f64: Option<&[f64]>,
+    group: &[usize],
+    weights: Option<&[f64]>,
+    kind: Option<WeightKind>,
+) -> Option<f64> {
     if matches!(stat, Stat::Median | Stat::Pctile(_) | Stat::Iqr) {
         return match weights {
             None => {
                 let mut sorted: Vec<f64> = if let Some(xs) = finite_f64 {
                     group.iter().map(|&r| xs[r]).collect()
                 } else {
-                    group
-                        .iter()
-                        .filter_map(|&r| col.get_num(r).and_then(StataNum::finite))
-                        .collect()
+                    group.iter().filter_map(|&r| number(r)).collect()
                 };
                 if sorted.is_empty() {
                     return None;
@@ -2425,11 +2423,7 @@ fn eval_collapse_numeric_group(
                 } else {
                     group
                         .iter()
-                        .filter_map(|&r| {
-                            col.get_num(r)
-                                .and_then(StataNum::finite)
-                                .map(|x| (x, ws[r]))
-                        })
+                        .filter_map(|&r| number(r).map(|x| (x, ws[r])))
                         .collect()
                 };
                 let wsum: f64 = sorted.iter().map(|p| p.1).sum();
@@ -2505,7 +2499,7 @@ fn eval_collapse_numeric_group(
     match weights {
         None => {
             for &r in group {
-                if let Some(x) = col.get_num(r).and_then(StataNum::finite) {
+                if let Some(x) = number(r) {
                     count += 1;
                     xsum += x;
                 }
@@ -2525,7 +2519,7 @@ fn eval_collapse_numeric_group(
                 }
             } else {
                 for &r in group {
-                    if let Some(x) = col.get_num(r).and_then(StataNum::finite) {
+                    if let Some(x) = number(r) {
                         let w = ws[r];
                         count += 1;
                         wsum += w;
@@ -2549,7 +2543,7 @@ fn eval_collapse_numeric_group(
         match weights {
             None => {
                 for &r in group {
-                    if let Some(x) = col.get_num(r).and_then(StataNum::finite) {
+                    if let Some(x) = number(r) {
                         let d = x - m;
                         ss += d * d;
                     }
@@ -2563,7 +2557,7 @@ fn eval_collapse_numeric_group(
                     }
                 } else {
                     for &r in group {
-                        if let Some(x) = col.get_num(r).and_then(StataNum::finite) {
+                        if let Some(x) = number(r) {
                             let d = x - m;
                             ss += ws[r] * d * d;
                         }
@@ -2611,6 +2605,40 @@ fn eval_collapse_numeric_group(
             unreachable!("row-picking statistics are gathered from the source column")
         }
     }
+}
+
+/// The weights of the rows in `mask`, with 0 for the other rows. A row whose weight is missing or
+/// zero leaves the mask, a negative one is `r(402)` (except `iweight`), and an `fweight` that is
+/// not whole `r(401)`.
+pub(super) fn weights_of_rows(
+    session: &StataSession,
+    spec: &WeightSpec,
+    mask: &mut [bool],
+) -> Result<Vec<f64>, SessionError> {
+    let ast = parse_expr(&spec.expr)?;
+    let numbers = RowNumbers::new(session, &ast, Some(mask));
+    let mut weights = vec![0.0_f64; mask.len()];
+    for (row, (keep, weight)) in mask.iter_mut().zip(&mut weights).enumerate() {
+        if !*keep {
+            continue;
+        }
+        let StataNum::Finite(w) = numbers.at(row)? else {
+            *keep = false;
+            continue;
+        };
+        if w < 0.0 && spec.kind != WeightKind::Importance {
+            return Err(SessionError::runtime(402, "negative weights encountered"));
+        }
+        if spec.kind == WeightKind::Frequency && w.fract() != 0.0 {
+            return Err(SessionError::runtime(
+                401,
+                "may not use noninteger frequency weights",
+            ));
+        }
+        *keep = w != 0.0;
+        *weight = w;
+    }
+    Ok(weights)
 }
 
 /// `collapse clist [if] [in] [weight] [, by(varlist) cw fast]`.
@@ -2749,35 +2777,9 @@ fn exec_collapse(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
         (None, groups)
     } else {
         let mut mask = eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
-        let weights_buf = if let Some(spec) = &weight {
-            let mut weights = vec![0.0_f64; n_obs];
-            let ast = parse_expr(&spec.expr)?;
-            for row in 0..n_obs {
-                if !mask[row] {
-                    continue;
-                }
-                match eval_expr(&ast, session, Some(row))?.as_num()? {
-                    StataNum::Missing(_) => mask[row] = false,
-                    StataNum::Finite(w) => {
-                        if w < 0.0 && spec.kind != WeightKind::Importance {
-                            return Err(SessionError::runtime(402, "negative weights encountered"));
-                        }
-                        if spec.kind == WeightKind::Frequency && w.fract() != 0.0 {
-                            return Err(SessionError::runtime(
-                                401,
-                                "may not use noninteger frequency weights",
-                            ));
-                        }
-                        if w == 0.0 {
-                            mask[row] = false;
-                        }
-                        weights[row] = w;
-                    }
-                }
-            }
-            Some(weights)
-        } else {
-            None
+        let weights_buf = match &weight {
+            Some(spec) => Some(weights_of_rows(session, spec, &mut mask)?),
+            None => None,
         };
         let ds = session.dataset();
         if casewise {
@@ -2975,16 +2977,11 @@ fn exec_collapse(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
     // Black-box Stata 19.5: `collapse` without `by()` drops `_dta[*]` characteristics and the
     // dataset label and leaves `c(changed) == 0`; `collapse ..., by(...)` keeps `_dta[*]`,
     // `by`-variable characteristics, and the dataset label and marks the dataset dirty.
-    let chars: BTreeMap<(String, String), Vec<u8>> = if by_vars.is_empty() {
-        BTreeMap::new()
-    } else {
-        ds.all_characteristics_raw_bytes()
-            .into_iter()
-            .filter(|((target, _), _)| {
-                target == CHAR_TARGET_DTA || by_set.contains(target.as_str())
-            })
-            .collect()
-    };
+    let mut chars = Characteristics::default();
+    if !by_vars.is_empty() {
+        chars = ds.shared_characteristics();
+        chars.keep_targets(|target| target == CHAR_TARGET_DTA || by_set.contains(target));
+    }
     // Black-box Stata 19.5: a panel or time variable that a statistic reads is no longer declared, even
     // if a result has its name. `xtset` then names a temporary variable.
     let lost: Vec<&str> = [CHAR_TS_PANEL, CHAR_TS_VAR]
@@ -3003,11 +3000,11 @@ fn exec_collapse(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
         } else {
             ds.dataset_label_raw_bytes().map(<[u8]>::to_vec)
         },
-        value_labels: ds.all_value_labels_raw_bytes(),
+        value_labels: ds.shared_value_labels(),
         chars,
         sort_keys: by_vars.clone(),
         active_sample: None,
-        stored_samples: Vec::new(),
+        stored_samples: StoredSamples::default(),
     }
     .build()?;
     if by_vars.is_empty() {
@@ -5373,11 +5370,11 @@ fn reshape_long(session: &mut StataSession, mut args: ReshapeArgs) -> Result<(),
         n_obs: n_long,
         vars,
         label: ds.dataset_label_raw_bytes().map(<[u8]>::to_vec),
-        value_labels: ds.all_value_labels_raw_bytes(),
-        chars,
+        value_labels: ds.shared_value_labels(),
+        chars: chars.into(),
         sort_keys: sort_keys.clone(),
         active_sample: None,
-        stored_samples: Vec::new(),
+        stored_samples: StoredSamples::default(),
     }
     .build()?;
     for (name, mask) in masks_from_physical(&long, &stored_name_vars) {
@@ -6239,7 +6236,7 @@ fn reshape_wide(session: &mut StataSession, mut args: ReshapeArgs) -> Result<(),
         })
         .collect();
     let ds_label = ds.dataset_label_raw_bytes().map(<[u8]>::to_vec);
-    let ds_value_labels = ds.all_value_labels_raw_bytes();
+    let ds_value_labels = ds.shared_value_labels();
     // Black-box Stata 19.5 (`favor speed` with explicit `j(var values)` and `p > 0`): reorder
     // wide columns after `i_vars` using the first `p` raw tokens of `j_list`. If any token fails
     // to resolve against the materialized wide dataset, Stata leaves that pre-`order` wide
@@ -6269,10 +6266,10 @@ fn reshape_wide(session: &mut StataSession, mut args: ReshapeArgs) -> Result<(),
                 vars,
                 label: ds_label,
                 value_labels: ds_value_labels,
-                chars,
+                chars: chars.into(),
                 sort_keys: Vec::new(),
                 active_sample: None,
-                stored_samples: Vec::new(),
+                stored_samples: StoredSamples::default(),
             }
             .build()?;
             for (name, mask) in masks_from_physical(&wide, &stored_name_vars) {
@@ -6322,10 +6319,10 @@ fn reshape_wide(session: &mut StataSession, mut args: ReshapeArgs) -> Result<(),
         vars,
         label: ds_label,
         value_labels: ds_value_labels,
-        chars,
+        chars: chars.into(),
         sort_keys: i_vars.clone(),
         active_sample: None,
-        stored_samples: Vec::new(),
+        stored_samples: StoredSamples::default(),
     }
     .build()?;
     for (name, mask) in masks_from_physical(&wide, &stored_name_vars) {
@@ -6856,38 +6853,9 @@ fn exec_contract(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
     let mut mask = eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
     let ds = session.dataset();
     let n_obs = ds.n_obs();
-    let weights_buf = if let Some(spec) = &weight {
-        let mut weights = vec![0.0_f64; n_obs];
-        let ast = parse_expr(&spec.expr)?;
-        for row in 0..n_obs {
-            if !mask[row] {
-                continue;
-            }
-            match eval_expr(&ast, session, Some(row))?.as_num()? {
-                StataNum::Missing(_) => mask[row] = false,
-                StataNum::Finite(w) => {
-                    if w < 0.0 {
-                        return Err(SessionError::runtime(402, "negative weights encountered"));
-                    }
-                    if w.fract() != 0.0 {
-                        return Err(SessionError::runtime(
-                            401,
-                            "may not use noninteger frequency weights",
-                        ));
-                    }
-                    weights[row] = w;
-                }
-            }
-        }
-        // A zero frequency weight drops the observation (after every weight is validated).
-        for (keep, w) in mask.iter_mut().zip(&weights) {
-            if *w == 0.0 {
-                *keep = false;
-            }
-        }
-        Some(weights)
-    } else {
-        None
+    let weights_buf = match &weight {
+        Some(spec) => Some(weights_of_rows(session, spec, &mut mask)?),
+        None => None,
     };
     let ds = session.dataset();
     let weights = weights_buf.as_deref();
@@ -7044,22 +7012,19 @@ fn exec_contract(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
         out_vars.push(var);
     }
     let kept: HashSet<&str> = vars.iter().map(String::as_str).collect();
-    let chars: BTreeMap<(String, String), Vec<u8>> = ds
-        .all_characteristics_raw_bytes()
-        .into_iter()
-        .filter(|((target, _), _)| target == CHAR_TARGET_DTA || kept.contains(target.as_str()))
-        .collect();
+    let mut chars = ds.shared_characteristics();
+    chars.keep_targets(|target| target == CHAR_TARGET_DTA || kept.contains(target));
     let source_path = ds.source_path().map(str::to_string);
     let file_date = ds.file_date().map(str::to_string);
     let mut contracted = Assembly {
         n_obs: n_out,
         vars: out_vars,
         label: ds.dataset_label_raw_bytes().map(<[u8]>::to_vec),
-        value_labels: ds.all_value_labels_raw_bytes(),
+        value_labels: ds.shared_value_labels(),
         chars,
         sort_keys: vars.clone(),
         active_sample: None,
-        stored_samples: Vec::new(),
+        stored_samples: StoredSamples::default(),
     }
     .build()?;
     contracted.set_source_path(source_path);
@@ -7144,11 +7109,11 @@ fn exec_fillin(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
         n_obs: slots.len(),
         vars: out_vars,
         label: ds.dataset_label_raw_bytes().map(<[u8]>::to_vec),
-        value_labels: ds.all_value_labels_raw_bytes(),
-        chars: ds.all_characteristics_raw_bytes(),
+        value_labels: ds.shared_value_labels(),
+        chars: ds.shared_characteristics(),
         sort_keys: vars.clone(),
         active_sample: None,
-        stored_samples: Vec::new(),
+        stored_samples: StoredSamples::default(),
     }
     .build()?;
     filled.set_source_path(source_path);
@@ -7395,11 +7360,9 @@ fn exec_joinby(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
             out_vars.push(var_like(uvar, gather_column(uvar.data(), &using_rows)));
         }
     }
-    let mut value_labels = master.all_value_labels_raw_bytes();
+    let mut value_labels = master.shared_value_labels();
     if !nolabel {
-        for (name, labels) in using_ds.all_value_labels_raw_bytes() {
-            value_labels.entry(name).or_insert(labels);
-        }
+        value_labels.add_missing(&using_ds.shared_value_labels());
     }
     // Stata defines `__MERGE` whether or not `_merge` is created (but not for an empty
     // result); its texts depend on `update`.
@@ -7421,18 +7384,13 @@ fn exec_joinby(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
                 (9999, "signature"),
             ]
         };
-        value_labels.insert(
-            "__MERGE".to_string(),
-            entries
-                .iter()
-                .map(|(k, v)| (*k, v.as_bytes().to_vec()))
-                .collect(),
-        );
+        let texts = entries.iter().map(|(code, text)| (*code, text.to_string()));
+        value_labels.define("__MERGE", texts.collect());
     }
-    let mut chars = master.all_characteristics_raw_bytes();
-    for ((target, name), value) in using_ds.all_characteristics_raw_bytes() {
-        if target != CHAR_TARGET_DTA && master.variable(&target).is_none() {
-            chars.insert((target, name), value);
+    let mut chars = master.shared_characteristics();
+    for (key, value) in using_ds.shared_characteristics().iter() {
+        if key.0 != CHAR_TARGET_DTA && master.variable(&key.0).is_none() {
+            chars.set(key.clone(), value.to_vec());
         }
     }
     // The combinations are sorted three times, or once with single rows of the using data.
@@ -7450,7 +7408,7 @@ fn exec_joinby(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
         chars,
         sort_keys: Vec::new(),
         active_sample: None,
-        stored_samples: Vec::new(),
+        stored_samples: StoredSamples::default(),
     }
     .build()?;
     if !sort_keys.is_empty() {
@@ -7579,13 +7537,13 @@ fn exec_cross(session: &mut StataSession, rest: &str) -> Result<(), SessionError
         (n_out, vars)
     };
 
-    let mut value_labels = master.all_value_labels_raw_bytes();
-    for (name, labels) in using_ds.all_value_labels_raw_bytes() {
-        value_labels.entry(name).or_insert(labels);
-    }
-    let mut chars = master.all_characteristics_raw_bytes();
-    for ((target, name), value) in using_ds.all_characteristics_raw_bytes() {
-        chars.entry((target, name)).or_insert(value);
+    let mut value_labels = master.shared_value_labels();
+    value_labels.add_missing(&using_ds.shared_value_labels());
+    let mut chars = master.shared_characteristics();
+    for (key, value) in using_ds.shared_characteristics().iter() {
+        if !chars.contains(key) {
+            chars.set(key.clone(), value.to_vec());
+        }
     }
     let master_source_path = master.source_path().map(str::to_string);
     let master_file_date = master.file_date().map(str::to_string);
@@ -7597,7 +7555,7 @@ fn exec_cross(session: &mut StataSession, rest: &str) -> Result<(), SessionError
         chars,
         sort_keys: Vec::new(),
         active_sample: None,
-        stored_samples: Vec::new(),
+        stored_samples: StoredSamples::default(),
     }
     .build()?;
     crossed.set_source_path(master_source_path);
@@ -8499,20 +8457,17 @@ pub fn exec_stack(session: &mut StataSession, rest: &str) -> Result<(), SessionE
         }
     }
 
-    let dta_chars: BTreeMap<(String, String), Vec<u8>> = ds
-        .all_characteristics_raw_bytes()
-        .into_iter()
-        .filter(|((target, _), _)| target == CHAR_TARGET_DTA)
-        .collect();
+    let mut dta_chars = ds.shared_characteristics();
+    dta_chars.keep_targets(|target| target == CHAR_TARGET_DTA);
     let stacked = Assembly {
         n_obs: total_rows,
         vars: new_vars,
         label: ds.dataset_label_raw_bytes().map(<[u8]>::to_vec),
-        value_labels: BTreeMap::new(),
+        value_labels: ValueLabels::default(),
         chars: dta_chars,
         sort_keys: Vec::new(),
         active_sample: None,
-        stored_samples: Vec::new(),
+        stored_samples: StoredSamples::default(),
     }
     .build()?;
     session.set_dataset(stacked);

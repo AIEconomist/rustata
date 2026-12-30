@@ -1004,8 +1004,9 @@ fn exec_histogram_gen(session: &mut StataSession, rest: &str) -> Result<(), Sess
     let made = if sample.is_empty() {
         [heights, middles]
     } else {
-        middles.label = source.label.or(Some(source.name));
-        middles.display_format = source.display_format;
+        let name = || source.name.clone();
+        middles.label = Some(source.label.clone().unwrap_or_else(name));
+        middles.display_format = source.display_format.clone();
         [middles, heights]
     };
     let data = session.dataset_mut();

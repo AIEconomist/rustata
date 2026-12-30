@@ -329,11 +329,12 @@ macro_rules! each_held {
     };
 }
 
-/// What a copy for runs goes without: all of the type `Kept`, and a store of results that can be
-/// computed again.
+/// What a copy for runs goes without: all of the type `Kept`, a store of results that can be computed
+/// again, and the columns of files. Those could be shared, but no run reads a file, and the threads
+/// would only wait for each other.
 #[derive(Default)]
 struct Rest {
-    output_buffer: String,
+    output_buffer: super::smcl::Printed,
     output_sink: Option<super::OutputSink>,
     transcript: Vec<super::TranscriptEntry>,
     execution_trace: Vec<super::ExecutionTraceEntry>,
@@ -348,6 +349,7 @@ struct Rest {
     putexcel_target: Option<crate::commands::excel::PutExcelTarget>,
     readable_workbook: Option<crate::commands::excel::WorkbookContents>,
     column_summary_cache: Option<column_summary::SummaryCache>,
+    kept_files: super::kept_files::KeptFiles,
 }
 
 /// Bit for bit the same, while `==` tells apart two missing results of a computation.
@@ -891,6 +893,7 @@ impl StataSession {
             putexcel_target,
             readable_workbook,
             column_summary_cache,
+            kept_files,
         } = other;
         swap(self.output_buffer.unnoted_mut(), output_buffer);
         swap(self.output_sink.unnoted_mut(), output_sink);
@@ -907,6 +910,7 @@ impl StataSession {
         swap(self.putexcel_target.unnoted_mut(), putexcel_target);
         swap(self.readable_workbook.unnoted_mut(), readable_workbook);
         swap(&mut self.column_summary_cache, column_summary_cache);
+        swap(&mut self.kept_files, kept_files);
     }
 
     /// A copy for runs, also on another thread.
@@ -950,11 +954,12 @@ impl StataSession {
             rng: _,
             sort_stream: _,
             // Counters that only tell that something has changed, and stores of results that can
-            // be computed again.
+            // be computed again or read from a file.
             long_macro_writes: _,
             revisions: _,
             histogram_build_count: _,
             column_summary_cache: _,
+            kept_files: _,
             panel_memory: _,
             zero_byte_marker_pool: _,
             // Nothing changes them within a session, or only its owner does.

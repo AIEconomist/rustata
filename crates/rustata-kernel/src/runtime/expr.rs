@@ -15,9 +15,15 @@ use crate::runtime::str_expr::{self, BoundStrNum};
 use crate::session::{SessionError, StataMissing, StataScalar, StataSession};
 use rustata_mata::vmath;
 
+mod branches;
 mod num_fns;
+mod row_blocks;
+mod row_numbers;
 
+use branches::BlockRun;
 pub(crate) use num_fns::{DrawnExpr, SharedFn, draws};
+pub(crate) use row_blocks::{DenseRows, RowBlock};
+pub(crate) use row_numbers::RowNumbers;
 
 /// Parsed Stata expression AST reusable across all rows of a dataset.
 #[derive(Debug, Clone, PartialEq)]
@@ -363,7 +369,7 @@ pub fn eval_expr(
 /// and `_rc = 303` for an unknown `[eq]`) is the single implementation shared with statement-level
 /// rewriting in [`crate::estimation::postest::rewrite_statement_refs`], so expressions evaluated
 /// anywhere (inline `` `=_b[x]' `` macros, `if`/`while` conditions, `scalar`, `generate`) agree.
-fn eval_coef_reference(
+pub(crate) fn eval_coef_reference(
     session: &StataSession,
     reference: &str,
 ) -> Result<StataValue, SessionError> {
@@ -1776,8 +1782,8 @@ enum FastKernel {
 }
 
 /// Iterative, zero-recursion, packed-`f64` stack program lowered from a pure [`BoundNumExpr`],
-/// equipped with inline [`FastKernel`] dispatch for simple shapes and 64-row block evaluation for
-/// straight-line bulk scans.
+/// equipped with inline [`FastKernel`] dispatch for simple shapes and 64-row block evaluation
+/// (`branches.rs` has what blocks do with `cond()` and the like).
 #[derive(Debug, Clone)]
 pub(crate) struct FlatBoundProg {
     ops: Vec<FlatOp>,
@@ -1789,7 +1795,8 @@ pub(crate) struct FlatBoundProg {
     str_nums: Vec<BoundStrNum>,
     num_fns: Vec<AnyNumFn>,
     max_stack: usize,
-    has_jumps: bool,
+    /// How deep steps that jump (`cond()`, `inlist()`, `missing()`) stand inside each other.
+    nesting: usize,
     has_running_sum: bool,
     kernel: FastKernel,
 }
@@ -1805,7 +1812,8 @@ struct FlatLowerer {
     num_fns: Vec<AnyNumFn>,
     cur_stack: usize,
     max_stack: usize,
-    has_jumps: bool,
+    nesting: usize,
+    max_nesting: usize,
     has_running_sum: bool,
 }
 
@@ -1860,7 +1868,8 @@ impl FlatLowerer {
             num_fns: Vec::new(),
             cur_stack: 0,
             max_stack: 0,
-            has_jumps: false,
+            nesting: 0,
+            max_nesting: 0,
             has_running_sum: false,
         }
     }
@@ -1870,6 +1879,15 @@ impl FlatLowerer {
         if self.cur_stack > self.max_stack {
             self.max_stack = self.cur_stack;
         }
+    }
+
+    /// Lowers what stands inside a step that jumps.
+    fn lower_inside(&mut self, expr: &BoundNumExpr) -> Option<()> {
+        self.nesting += 1;
+        self.max_nesting = self.max_nesting.max(self.nesting);
+        self.lower(expr)?;
+        self.nesting -= 1;
+        Some(())
     }
 
     fn intern_col(&mut self, col_idx: usize) -> Option<u16> {
@@ -2029,7 +2047,7 @@ impl FlatLowerer {
                 for (i, arg) in args.iter().enumerate() {
                     match arg {
                         BoundMissingArg::Num(e) => {
-                            self.lower(e)?;
+                            self.lower_inside(e)?;
                             self.emit(FlatOp::IsMissing)?;
                         }
                         BoundMissingArg::StrCol(c) => {
@@ -2039,7 +2057,6 @@ impl FlatLowerer {
                         }
                     }
                     if i < last {
-                        self.has_jumps = true;
                         let jmp_idx = self.emit(FlatOp::ShortCircuitTruthy(0))?;
                         jumps.push(jmp_idx);
                         self.cur_stack -= 1;
@@ -2106,7 +2123,6 @@ impl FlatLowerer {
                 {
                     return None;
                 }
-                self.has_jumps = true;
                 self.lower(cond)?;
                 let branch_idx = self.emit(FlatOp::CondBranch {
                     on_false: 0,
@@ -2115,18 +2131,18 @@ impl FlatLowerer {
                 self.cur_stack -= 1;
                 let base_depth = self.cur_stack;
                 let true_pc = u16::try_from(self.ops.len()).ok()?;
-                self.lower(if_true)?;
+                self.lower_inside(if_true)?;
                 let true_end_jump = self.emit(FlatOp::Jump(0))?;
 
                 self.cur_stack = base_depth;
                 let false_pc = u16::try_from(self.ops.len()).ok()?;
-                self.lower(if_false)?;
+                self.lower_inside(if_false)?;
 
                 let (missing_pc, false_end_jump) = if let Some(miss_expr) = if_missing {
                     let fej = self.emit(FlatOp::Jump(0))?;
                     self.cur_stack = base_depth;
                     let mpc = u16::try_from(self.ops.len()).ok()?;
-                    self.lower(miss_expr)?;
+                    self.lower_inside(miss_expr)?;
                     (mpc, Some(fej))
                 } else {
                     (true_pc, None)
@@ -2146,11 +2162,10 @@ impl FlatLowerer {
                 if target.has_running_sum() || items.iter().any(BoundNumExpr::has_running_sum) {
                     return None;
                 }
-                self.has_jumps = true;
                 self.lower(target)?;
                 let mut matches = Vec::with_capacity(items.len());
                 for item in items {
-                    self.lower(item)?;
+                    self.lower_inside(item)?;
                     let m_idx = self.emit(FlatOp::InListMatch(0))?;
                     matches.push(m_idx);
                     self.cur_stack -= 1;
@@ -2328,7 +2343,7 @@ impl FlatBoundProg {
             str_nums: lowerer.str_nums,
             num_fns: lowerer.num_fns,
             max_stack: lowerer.max_stack,
-            has_jumps: lowerer.has_jumps,
+            nesting: lowerer.max_nesting,
             has_running_sum: lowerer.has_running_sum,
             kernel,
         })
@@ -2610,8 +2625,8 @@ impl FlatBoundProg {
                 return;
             }
         }
-        if !self.has_jumps && self.max_stack <= 8 && len >= 4 {
-            self.exec_chunk_straight(cols, ctx, sums, FlatChunk::Contig(start_row), out);
+        if len >= 4 && self.takes_blocks() {
+            self.exec_chunk(cols, ctx, sums, FlatChunk::Contig(start_row), out);
         } else {
             for (i, dst) in out.iter_mut().enumerate() {
                 *dst = self.eval_prepared_with_sums(prep, ctx, sums.as_deref_mut(), start_row + i);
@@ -2697,8 +2712,8 @@ impl FlatBoundProg {
                 return;
             }
         }
-        if !self.has_jumps && self.max_stack <= 8 && len >= 4 {
-            self.exec_chunk_straight(cols, ctx, sums, FlatChunk::Rows(rows), out);
+        if len >= 4 && self.takes_blocks() {
+            self.exec_chunk(cols, ctx, sums, FlatChunk::Rows(rows), out);
         } else {
             for (dst, &row) in out.iter_mut().zip(rows) {
                 *dst = self.eval_prepared_with_sums(prep, ctx, sums.as_deref_mut(), row);
@@ -2707,20 +2722,45 @@ impl FlatBoundProg {
     }
 
     #[inline(never)]
-    fn exec_chunk_straight(
+    fn exec_chunk(
         &self,
         cols: &[&ColumnData],
         ctx: &BoundEvalCtx<'_>,
-        mut sums: Option<&mut [RunningSumState]>,
+        sums: Option<&mut [RunningSumState]>,
         chunk: FlatChunk<'_>,
         out: &mut [f64],
     ) {
-        let len = out.len();
         let mut stack = [[0.0f64; FLAT_BLOCK_LEN]; 8];
-        let mut sp = 0usize;
-        let consts = self.consts.as_slice();
+        let mut run = BlockRun {
+            cols,
+            ctx,
+            sums,
+            stack: &mut stack,
+        };
+        self.exec_steps(&mut run, 0..self.ops.len(), chunk, out.len(), 0);
+        out.copy_from_slice(&stack[0][..out.len()]);
+    }
 
-        for &op in &self.ops {
+    /// Runs `steps`, which make one value of each of the `len` rows of `chunk`. The values are
+    /// at `base` of the stack afterwards; what stands below is not touched.
+    #[inline(never)]
+    fn exec_steps(
+        &self,
+        run: &mut BlockRun<'_, '_>,
+        steps: std::ops::Range<usize>,
+        chunk: FlatChunk<'_>,
+        len: usize,
+        base: usize,
+    ) {
+        let (cols, ctx) = (run.cols, run.ctx);
+        let mut sp = base;
+        let consts = self.consts.as_slice();
+        let mut pc = steps.start;
+
+        while pc < steps.end {
+            let op = self.ops[pc];
+            pc += 1;
+            let stack = &mut *run.stack;
             match op {
                 FlatOp::Const(ci) => {
                     stack[sp][..len].fill(consts[ci as usize]);
@@ -3018,8 +3058,8 @@ impl FlatBoundProg {
                     sp -= 2;
                 }
                 FlatOp::RunningSum(slot) => {
+                    let sums = run.sums.as_deref_mut();
                     let state = &mut sums
-                        .as_deref_mut()
                         .expect("running-sum state provided for FlatOp::RunningSum")
                         [slot as usize];
                     let buf = &mut stack[sp - 1][..len];
@@ -3052,15 +3092,21 @@ impl FlatBoundProg {
                         }
                     }
                 }
-                FlatOp::Jump(_)
-                | FlatOp::CondBranch { .. }
-                | FlatOp::ShortCircuitTruthy(_)
-                | FlatOp::InListMatch(_)
-                | FlatOp::InListMiss => unreachable!("straight-line block has no jumps"),
+                FlatOp::CondBranch { .. } => {
+                    pc = self.exec_cond(run, pc - 1, chunk, len, sp - 1);
+                }
+                FlatOp::InListMatch(_) => {
+                    pc = self.exec_in_list(run, pc - 1, chunk, len, sp - 2);
+                    sp -= 1;
+                }
+                FlatOp::InListMiss => stack[sp - 1][..len].fill(0.0),
+                FlatOp::ShortCircuitTruthy(_) => {
+                    pc = self.exec_any_missing(run, pc - 1, chunk, len, sp - 1);
+                }
+                FlatOp::Jump(_) => unreachable!("only between the arms of `cond()`"),
             }
         }
-        debug_assert_eq!(sp, 1);
-        out.copy_from_slice(&stack[0][..len]);
+        debug_assert_eq!(sp, base + 1);
     }
 
     #[inline(never)]
@@ -4106,33 +4152,18 @@ impl BoundNumExpr {
 
         let prep = self.prepare_cols(ctx);
 
+        let rows = DenseRows {
+            first: 0,
+            end: len,
+            mask,
+        };
+        let unpacked = |value| PackedDouble::from_raw(value).to_stata_num();
         #[cfg(not(target_arch = "wasm32"))]
-        if threads > 1 && len >= crate::parallel::PARALLEL_EXPR_THRESHOLD {
-            use rayon::prelude::*;
-            let chunk = crate::parallel::CHUNK_SIZE;
-            if let Some(out) = crate::parallel::try_run_in_pool(threads, || match mask {
-                None => (0..len)
-                    .into_par_iter()
-                    .with_min_len(chunk)
-                    .map(|row| {
-                        self.eval_pure_packed_prepared(&prep, ctx, row)
-                            .to_stata_num()
-                    })
-                    .collect::<Vec<StataNum>>(),
-                Some(m) => m
-                    .par_iter()
-                    .enumerate()
-                    .with_min_len(chunk)
-                    .map(|(row, &on)| {
-                        if on {
-                            self.eval_pure_packed_prepared(&prep, ctx, row)
-                                .to_stata_num()
-                        } else {
-                            missing
-                        }
-                    })
-                    .collect::<Vec<StataNum>>(),
-            }) {
+        {
+            let count = |_| false;
+            if let Some((out, _)) =
+                self.collect_in_parallel(threads, &prep, ctx, len, rows, missing, unpacked, count)
+            {
                 return out;
             }
         }
@@ -4147,27 +4178,34 @@ impl BoundNumExpr {
                 while row < len {
                     let n = (len - row).min(FLAT_BLOCK_LEN);
                     self.eval_block_packed_prepared(&prep, ctx, row, &mut buf[..n]);
-                    out.extend(
-                        buf[..n]
-                            .iter()
-                            .map(|&r| PackedDouble::from_raw(r).to_stata_num()),
-                    );
+                    out.extend(buf[..n].iter().copied().map(unpacked));
                     row += n;
                 }
                 out
             }
-            Some(m) => m
-                .iter()
-                .enumerate()
-                .map(|(row, &on)| {
-                    if on {
-                        self.eval_pure_packed_prepared(&prep, ctx, row)
-                            .to_stata_num()
-                    } else {
-                        missing
+            Some(_) => {
+                let mut out = vec![missing; len];
+                let mut places = [0; FLAT_BLOCK_LEN];
+                let mut values = [0.0; FLAT_BLOCK_LEN];
+                for start in (0..len).step_by(FLAT_BLOCK_LEN) {
+                    let n = (len - start).min(FLAT_BLOCK_LEN);
+                    let block = rows.block(start, n, &mut places);
+                    let values = self.eval_row_block(&prep, ctx, None, &block, &mut values);
+                    match block {
+                        RowBlock::Contig(first, _) => {
+                            for (cell, &value) in out[first..].iter_mut().zip(values) {
+                                *cell = unpacked(value);
+                            }
+                        }
+                        RowBlock::Rows(rows) => {
+                            for (&row, &value) in rows.iter().zip(values) {
+                                out[row] = unpacked(value);
+                            }
+                        }
                     }
-                })
-                .collect(),
+                }
+                out
+            }
         }
     }
 
@@ -4299,22 +4337,6 @@ impl BoundNumExpr {
             Self::Const(v) => v.to_packed_double(),
             Self::Col(idx) => PackedDouble::from_raw(col_get_packed_f64(ctx.cols.col(*idx), row)),
             Self::Flat(prog) => PackedDouble::from_raw(prog.eval_direct(ctx, row)),
-            _ => self.eval_inner(ctx, None, None, row).to_packed_double(),
-        }
-    }
-
-    #[inline(always)]
-    pub(crate) fn eval_pure_packed_prepared(
-        &self,
-        prep: &PreparedCols<'_>,
-        ctx: &BoundEvalCtx<'_>,
-        row: usize,
-    ) -> PackedDouble {
-        debug_assert!(!self.has_rng() && !self.has_running_sum());
-        match self {
-            Self::Const(v) => v.to_packed_double(),
-            Self::Col(_) => PackedDouble::from_raw(col_get_packed_f64(prep.get(0), row)),
-            Self::Flat(prog) => PackedDouble::from_raw(prog.eval_prepared(prep, ctx, row)),
             _ => self.eval_inner(ctx, None, None, row).to_packed_double(),
         }
     }
@@ -5839,7 +5861,7 @@ fn eval_namespace_lookup(
                 results?.get_matrix(inner).and_then(|m| {
                     (m.rows == 1 && m.cols == 1).then(|| match m.values[0] {
                         crate::session::MatrixCell::Finite(v) => {
-                            StataValue::Numeric(StataNum::Finite(v))
+                            StataValue::Numeric(StataNum::from_f64(v))
                         }
                         crate::session::MatrixCell::Missing(tag) => {
                             StataValue::Numeric(StataNum::Missing(tag))
@@ -5869,7 +5891,7 @@ fn eval_namespace_lookup(
                     session.e_returns().get_matrix(inner).and_then(|m| {
                         (m.rows == 1 && m.cols == 1).then(|| match m.values[0] {
                             crate::session::MatrixCell::Finite(v) => {
-                                StataValue::Numeric(StataNum::Finite(v))
+                                StataValue::Numeric(StataNum::from_f64(v))
                             }
                             crate::session::MatrixCell::Missing(tag) => {
                                 StataValue::Numeric(StataNum::Missing(tag))
@@ -7961,10 +7983,9 @@ mod coef_reference_tests {
                     .unwrap_or_else(|| panic!("tree compile failed for {src}"));
                 let flat = BoundNumExpr::compile(&ast, &session, None, false)
                     .unwrap_or_else(|| panic!("flat compile failed for {src}"));
-                assert!(
-                    matches!(flat, BoundNumExpr::Flat(_)),
-                    "expected Flat lowering for {src}"
-                );
+                let BoundNumExpr::Flat(steps) = &flat else {
+                    panic!("expected Flat lowering for {src}");
+                };
                 let prep = flat.prepare_cols(&ctx);
                 let mut block_out = vec![0.0f64; ctx.n_obs];
                 flat.eval_block_packed_prepared(&prep, &ctx, 0, &mut block_out);
@@ -7973,8 +7994,7 @@ mod coef_reference_tests {
                 for (row, &got_block) in block_out.iter().enumerate() {
                     let ref_tree = tree.eval_inner(&ctx, None, None, row);
                     let got_direct = flat.eval_pure(&ctx, row);
-                    let got_prep = flat
-                        .eval_pure_packed_prepared(&prep, &ctx, row)
+                    let got_prep = PackedDouble::from_raw(steps.eval_prepared(&prep, &ctx, row))
                         .to_stata_num();
                     assert_eq!(
                         got_direct.to_packed_double().to_bits(),

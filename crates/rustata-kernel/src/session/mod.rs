@@ -4,6 +4,7 @@ pub mod column_summary;
 mod held;
 pub(crate) mod inner_sorts;
 pub(crate) mod json_form;
+pub(crate) mod kept_files;
 mod log_file;
 pub mod memory_fs;
 mod smcl;
@@ -14,7 +15,7 @@ pub mod workspace;
 
 use std::borrow::Cow;
 use std::cell::{Cell, OnceCell, RefCell};
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fs::{self, File};
 use std::io;
 use std::ops::Bound;
@@ -28,7 +29,7 @@ use web_time::{SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
 
-use crate::dataset::dta_io::{DtaSelector, DtaSource};
+use crate::dataset::dta_io::{DtaInput, DtaSelector, DtaSource, SavedDta};
 use crate::dataset::{DatasetEpochs, SortStream, StataDataset, StataStorageType};
 use crate::estimation::EstimationResult;
 use crate::plot::PlotSpec;
@@ -505,9 +506,50 @@ struct FrameResources {
     came_back: bool,
     tempvars: Vec<String>,
     tempnames: Vec<String>,
-    tempfiles: Vec<PathBuf>,
+    tempfiles: TempFiles,
     temp_counter_base: u64,
     tempfile_counter_base: u64,
+}
+
+/// The `tempfile` paths of a frame, in the order in which they were allocated.
+#[derive(Debug, Clone, Default)]
+struct TempFiles {
+    paths: Vec<PathBuf>,
+    /// The paths again, up to the last search. Every opening of a file in a confined session
+    /// looks for its path, and there can be thousands. Other sessions never look.
+    known: RefCell<HashSet<PathBuf>>,
+}
+
+impl TempFiles {
+    fn push(&mut self, path: PathBuf) {
+        self.paths.push(path);
+    }
+
+    fn contains(&self, path: &Path) -> bool {
+        let mut known = self.known.borrow_mut();
+        let new = known.len()..;
+        known.extend(self.paths[new].iter().cloned());
+        known.contains(path)
+    }
+
+    fn iter(&self) -> std::slice::Iter<'_, PathBuf> {
+        self.paths.iter()
+    }
+}
+
+/// Whether somebody has searched does not count.
+impl PartialEq for TempFiles {
+    fn eq(&self, other: &Self) -> bool {
+        self.paths == other.paths
+    }
+}
+
+impl FromIterator<PathBuf> for TempFiles {
+    fn from_iter<T: IntoIterator<Item = PathBuf>>(paths: T) -> Self {
+        let mut files = Self::default();
+        paths.into_iter().for_each(|path| files.push(path));
+        files
+    }
 }
 
 /// How the names of `tempvar` and `tempname` begin.
@@ -901,6 +943,8 @@ pub struct StataSession {
     /// headers keep an empty `<timestamp>` for deterministic artifacts), used as a fallback by
     /// `use` when the `.dta` header itself has an empty `<timestamp>`.
     saved_dta_filedates: Fixed<BTreeMap<PathBuf, String>>,
+    /// The columns of `.dta` files that need not be decoded again.
+    kept_files: kept_files::KeptFiles,
     /// Named Stata 17+ `collect` / `table` rendered grids keyed by case-sensitive collection name.
     collected_tables: Fixed<BTreeMap<String, CollectedTable>>,
     /// Active collection name for `collect style` / `collect export`.
@@ -930,7 +974,7 @@ pub struct StataSession {
     stored_estimate_slots: Fixed<Vec<Option<String>>>,
     last_rc: i32,
     programs: Fixed<BTreeMap<String, Arc<StoredProgram>>>,
-    output_buffer: Kept<String>,
+    output_buffer: Kept<smcl::Printed>,
     /// What `display` left for the next call: SMCL or as-is mode, an open paragraph.
     smcl: smcl::SmclState,
     output_enabled: bool,
@@ -1103,11 +1147,6 @@ pub struct TestConstraints {
     pub rows: Vec<(Vec<f64>, f64)>,
 }
 
-/// The last, still open line of `output`.
-fn current_line(output: &str) -> &str {
-    &output[output.rfind('\n').map_or(0, |at| at + 1)..]
-}
-
 /// Name of the default (unnamed) log.
 pub const UNNAMED_LOG: &str = "<unnamed>";
 
@@ -1201,6 +1240,7 @@ impl StataSession {
             current_frame: "default".to_string(),
             other_frames: BTreeMap::new().into(),
             saved_dta_filedates: BTreeMap::new().into(),
+            kept_files: kept_files::KeptFiles::default(),
             collected_tables: BTreeMap::new().into(),
             current_collection: None.into(),
             local_frames: vec![LocalFrame::default()],
@@ -1223,7 +1263,7 @@ impl StataSession {
             stored_estimate_slots: Vec::new().into(),
             last_rc: 0,
             programs: BTreeMap::new().into(),
-            output_buffer: String::new().into(),
+            output_buffer: smcl::Printed::default().into(),
             smcl: smcl::SmclState::new(80),
             output_enabled: true,
             version: "19.5".to_string(),
@@ -1366,6 +1406,7 @@ impl StataSession {
         create_parents: bool,
     ) -> io::Result<()> {
         self.fs_may_change_file(path)?;
+        self.kept_files.forget(path);
         if let Some(fs) = &self.memory_fs {
             return fs.write_bytes(path, bytes, replace, create_parents);
         }
@@ -1384,6 +1425,7 @@ impl StataSession {
     /// Append bytes to `path` (via [`MemoryFs`] when virtual, or the host OS filesystem).
     pub fn fs_append_bytes(&self, path: &Path, bytes: &[u8]) -> io::Result<()> {
         self.fs_may_change_file(path)?;
+        self.kept_files.forget(path);
         if let Some(fs) = &self.memory_fs {
             return fs.append_bytes(path, bytes);
         }
@@ -1442,6 +1484,7 @@ impl StataSession {
 
     pub fn fs_remove_file(&self, path: &Path) -> io::Result<()> {
         self.fs_may_change()?;
+        self.kept_files.forget(path);
         if let Some(fs) = &self.memory_fs {
             fs.remove_file(path)
         } else {
@@ -1451,6 +1494,7 @@ impl StataSession {
 
     pub fn fs_copy(&self, from: &Path, to: &Path, replace: bool) -> io::Result<u64> {
         self.fs_may_change()?;
+        self.kept_files.forget(to);
         if let Some(fs) = &self.memory_fs {
             fs.copy(from, to, replace)
         } else {
@@ -1485,13 +1529,33 @@ impl StataSession {
         Ok(ds)
     }
 
-    /// Open the `.dta` file at `path` (virtual or native), with the date it was saved.
+    /// Open the `.dta` file at `path` (virtual or native), with the date it was saved. Call this
+    /// before the data in memory are dropped, whose columns the file may have.
     pub(crate) fn fs_open_dta(
         &self,
         path: &Path,
     ) -> Result<(DtaSource, Option<String>), SessionError> {
+        let input = self.open_dta_input(path)?;
+        let mut kept = self.kept_files.look_up(&input, path);
+        let known_date = kept.as_ref().and_then(|kept| kept.date.clone());
+        let date = known_date.unwrap_or_else(|| {
+            let mut head = [0; 2048];
+            extract_dta_header_timestamp(input.head(&mut head))
+        });
+        if let Some(kept) = &mut kept {
+            kept.date = Some(date.clone());
+        }
+        let file_date = date.or_else(|| {
+            (self.saved_dta_filedates)
+                .get(&self.filedate_key(path))
+                .cloned()
+        });
+        Ok((DtaSource { input, kept }, file_date))
+    }
+
+    fn open_dta_input(&self, path: &Path) -> Result<DtaInput, SessionError> {
         if let Some(fs) = &self.memory_fs {
-            let bytes = fs.read_bytes(path).map_err(|err| match err.kind() {
+            let bytes = fs.contents(path).map_err(|err| match err.kind() {
                 io::ErrorKind::NotFound => {
                     SessionError::runtime(601, format!("file {} not found", path.display()))
                 }
@@ -1500,20 +1564,10 @@ impl StataSession {
                     rc: 603,
                 },
             })?;
-            let ts = extract_dta_header_timestamp(&bytes).or_else(|| {
-                self.saved_dta_filedates
-                    .get(&self.filedate_key(path))
-                    .cloned()
-            });
-            Ok((DtaSource::Bytes(bytes), ts))
+            Ok(DtaInput::Bytes(bytes))
         } else {
             let file = crate::dataset::dta_io::open_dta_file(path)?;
-            let ts = read_native_dta_header_timestamp(path).or_else(|| {
-                self.saved_dta_filedates
-                    .get(&self.filedate_key(path))
-                    .cloned()
-            });
-            Ok((DtaSource::File(file), ts))
+            Ok(DtaInput::File(Arc::new(file)))
         }
     }
 
@@ -1559,11 +1613,13 @@ impl StataSession {
     ) -> Result<(), SessionError> {
         self.refuse_watched()?;
         let threads = self.processors();
-        if let Some(fs) = &self.memory_fs {
+        let is_todays_format = release == dta::stata::dta::release::Release::V118;
+        let saved = if let Some(fs) = &self.memory_fs {
             let bytes = crate::dataset::dta_io::encode_dta_release_with_threads(
                 dataset, path, release, threads,
             )?;
-            fs.write_bytes(path, &bytes, replace, false)
+            let bytes = Arc::new(bytes);
+            fs.write_contents(path, Arc::clone(&bytes), replace, false)
                 .map_err(|err| match err.kind() {
                     io::ErrorKind::AlreadyExists => SessionError::runtime(
                         602,
@@ -1573,12 +1629,22 @@ impl StataSession {
                         message: format!("failed to write {}: {err}", path.display()),
                         rc: 603,
                     },
-                })
+                })?;
+            is_todays_format.then_some(SavedDta::Bytes(bytes))
         } else {
             crate::dataset::dta_io::write_dta_release_with_threads(
                 dataset, path, replace, release, threads,
-            )
+            )?
+        };
+        match saved {
+            Some(saved) => {
+                let name = path.file_name().unwrap_or_default().to_string_lossy();
+                let is_temporary = name.starts_with(&self.tempfile_prefix());
+                self.kept_files.saved(dataset, path, &saved, is_temporary);
+            }
+            None => self.kept_files.forget(path),
         }
+        Ok(())
     }
 
     /// Import a CSV/TSV file from a literal path (without Stata string interpolation or `cd`).
@@ -1909,8 +1975,20 @@ impl StataSession {
         self.replace_dataset(dataset);
     }
 
+    /// The data in memory are about to be thrown away: a file that has just been written from them
+    /// may be read again.
+    pub(crate) fn keep_saved_columns(&self) {
+        self.kept_files.take_over(&self.dataset);
+    }
+
+    /// Lets go of the columns of the files read and saved before (`clear all`).
+    pub(crate) fn forget_kept_files(&self) {
+        self.kept_files.forget_all();
+    }
+
     /// Install `dataset` and count the replacement as one structural change.
     fn replace_dataset(&mut self, dataset: StataDataset) {
+        self.keep_saved_columns();
         self.note_replaced(watch::DATA | watch::SHAPE);
         self.dataset = dataset;
         self.revisions.observed.set(self.dataset.epochs());
@@ -2242,6 +2320,9 @@ impl StataSession {
         } else {
             self.sync_log_at(path);
         }
+        if access == PathAccess::Write {
+            self.kept_files.forget(path);
+        }
         if let Some(fs) = &self.memory_fs {
             return fs
                 .resolve_confined(&self.working_directory, path)
@@ -2261,10 +2342,16 @@ impl StataSession {
         if !self.workspace_policy.is_confined() || self.is_session_tempfile(path) {
             return Ok(path.to_path_buf());
         }
-        authorize(&self.workspace_policy, path, access).map_err(|denied| SessionError::IoError {
-            message: denied.to_string(),
-            rc: WORKSPACE_DENIED_RC,
-        })
+        let resolved = authorize(&self.workspace_policy, path, access).map_err(|denied| {
+            SessionError::IoError {
+                message: denied.to_string(),
+                rc: WORKSPACE_DENIED_RC,
+            }
+        })?;
+        if access == PathAccess::Write {
+            self.kept_files.forget(&resolved);
+        }
+        Ok(resolved)
     }
 
     /// [`Self::lexical_path`] + [`Self::authorize_path`] for reading `raw` (no extension
@@ -2305,20 +2392,14 @@ impl StataSession {
             Err(err) if err.kind() == io::ErrorKind::NotFound => {}
             Err(_) => return false,
         }
+        // Only the whole name, or what stands before one of its dots, can be that of a `tempfile`.
         let name = name.to_string_lossy();
-        self.frame_resources
-            .iter()
-            .flat_map(|frame| &frame.tempfiles)
-            .any(|temp| {
-                temp.parent() == Some(dir)
-                    && temp.file_name().is_some_and(|t| {
-                        let t = t.to_string_lossy();
-                        name == t
-                            || name
-                                .strip_prefix(t.as_ref())
-                                .is_some_and(|r| r.starts_with('.'))
-                    })
-            })
+        let dots = name.match_indices('.').map(|(at, _)| at);
+        dots.chain([name.len()]).any(|end| {
+            let temp = dir.join(&name[..end]);
+            let mut frames = self.frame_resources.iter();
+            frames.any(|frame| frame.tempfiles.contains(&temp))
+        })
     }
 
     /// The session's filesystem confinement.
@@ -2368,8 +2449,16 @@ impl StataSession {
                 path: absolute.clone(),
                 error,
             })?;
-        self.open_policy(&absolute)
-            .open_confined_write(&absolute, mode)
+        let opened = self
+            .open_policy(&absolute)
+            .open_confined_write(&absolute, mode)?;
+        self.opened_for_writing(&opened.path);
+        Ok(opened)
+    }
+
+    /// Something writes to the file at `path` through a handle of its own.
+    pub(crate) fn opened_for_writing(&self, path: &Path) {
+        self.kept_files.forget(path);
     }
 
     /// Authorise the FINAL path `path` for writing and open its parent directory by descriptor
@@ -2418,7 +2507,7 @@ impl StataSession {
                 },
             })?;
             let dataset = crate::dataset::dta_io::read_dta_bytes_with_threads(
-                &bytes, &resolved, threads, None,
+                &bytes, &resolved, threads, None, None,
             )?;
             self.set_dataset(dataset);
             return Ok(resolved);
@@ -2426,8 +2515,13 @@ impl StataSession {
         let opened = self
             .open_read_confined(path)
             .map_err(|err| confined_open_error(&err, path))?;
-        let dataset =
-            crate::dataset::dta_io::read_dta_from_reader(opened.file, &opened.path, threads, None)?;
+        let dataset = crate::dataset::dta_io::read_dta_from_reader(
+            opened.file,
+            &opened.path,
+            threads,
+            None,
+            None,
+        )?;
         self.set_dataset(dataset);
         Ok(opened.path)
     }
@@ -2673,6 +2767,14 @@ impl StataSession {
     /// histogram or top values). Only variables whose cells changed since the last call are
     /// scanned; labels, formats, names and positions are refreshed without a scan.
     pub fn column_summaries(&mut self) -> &[ColumnSummary] {
+        self.named_column_summaries().1
+    }
+
+    /// The dataset with its [`Self::column_summaries`], and the name that a caller gave to the two
+    /// at an earlier call. There is none again once anything about the dataset has changed.
+    pub fn named_column_summaries(
+        &mut self,
+    ) -> (&StataDataset, &[ColumnSummary], &mut Option<String>) {
         let revision = self.dataset_revision();
         let old = self.column_summary_cache.take();
         let cache = match old {
@@ -2682,7 +2784,8 @@ impl StataSession {
                 column_summary::SummaryCache::build(old, revision, &self.dataset, self.processors)
             }
         };
-        &self.column_summary_cache.insert(cache).summaries
+        let cache = self.column_summary_cache.insert(cache);
+        (&self.dataset, &cache.summaries, &mut cache.name)
     }
 
     /// Active CPU processor count (`c(processors)`), clamped to `1..=processors_max()`.
@@ -3100,7 +3203,7 @@ impl StataSession {
                 self.file_descriptors.remove(name);
             }
         }
-        for path in &resources.tempfiles {
+        for path in resources.tempfiles.iter() {
             let _ = self.fs_remove_file(path);
         }
         self.temp_counter = resources.temp_counter_base;
@@ -3374,14 +3477,8 @@ impl StataSession {
         name
     }
 
-    /// Allocate a frame-scoped `tempfile` path in the process temporary directory (`TMPDIR`);
-    /// the file (if created) is deleted when the current frame is popped. A confined session
-    /// allocates inside its private `0700` tempfile directory instead (see
-    /// [`Self::authorize_path`]).
-    pub fn allocate_tempfile(&mut self) -> PathBuf {
-        self.tempfile_counter += 1;
-        let tag: String = self
-            .incarnation_id
+    fn tempfile_tag(&self) -> String {
+        self.incarnation_id
             .bytes()
             .fold(0x811c_9dc5_u32, |acc, b| {
                 (acc ^ u32::from(b)).wrapping_mul(0x0100_0193)
@@ -3389,27 +3486,43 @@ impl StataSession {
             .to_le_bytes()
             .iter()
             .map(|b| char::from(b'a' + b % 26))
-            .collect();
+            .collect()
+    }
+
+    /// What the names of this session's temporary files begin with.
+    fn tempfile_prefix(&self) -> String {
+        let process = if self.memory_fs.is_some() {
+            0
+        } else {
+            std::process::id()
+        };
+        format!("St{process}_{}.", self.tempfile_tag())
+    }
+
+    /// Allocate a frame-scoped `tempfile` path in the process temporary directory (`TMPDIR`);
+    /// the file (if created) is deleted when the current frame is popped. A confined session
+    /// allocates inside its private `0700` tempfile directory instead (see
+    /// [`Self::authorize_path`]).
+    pub fn allocate_tempfile(&mut self) -> PathBuf {
+        self.tempfile_counter += 1;
+        let name = format!("{}{:06}", self.tempfile_prefix(), self.tempfile_counter);
         if self.memory_fs.is_some() {
-            let path = PathBuf::from(VIRTUAL_TEMP_ROOT)
-                .join(format!("St0_{tag}.{:06}", self.tempfile_counter));
+            let path = PathBuf::from(VIRTUAL_TEMP_ROOT).join(name);
             self.current_frame_resources().tempfiles.push(path.clone());
             return path;
         }
         let directory = if self.workspace_policy.is_confined() {
             if self.private_temp_dir.is_none() {
-                *self.private_temp_dir = PrivateTempDir::create(&tag).ok().map(Arc::new);
+                *self.private_temp_dir = PrivateTempDir::create(&self.tempfile_tag())
+                    .ok()
+                    .map(Arc::new);
             }
             self.private_temp_dir.as_ref().map(|dir| dir.path.clone())
         } else {
             None
         };
         // Without a private directory a confined session's tempfile is never authorised.
-        let path = directory.unwrap_or_else(std::env::temp_dir).join(format!(
-            "St{}_{tag}.{:06}",
-            std::process::id(),
-            self.tempfile_counter
-        ));
+        let path = directory.unwrap_or_else(std::env::temp_dir).join(name);
         self.current_frame_resources().tempfiles.push(path.clone());
         path
     }
@@ -4616,6 +4729,7 @@ impl StataSession {
     /// Always refuses on `wasm32` and in `MemoryFs` sessions. Under `ShellPolicy::Default`,
     /// refuses in `WorkspaceRootPolicy::Confined` (`serve` / desktop) and
     /// `RestrictedExecutionPolicy` sessions unless explicitly opted in via `ShellPolicy::Allowed`.
+    /// If it is permitted, the caller is taken to run the command next.
     pub fn check_shell_allowed(&self) -> Result<(), SessionError> {
         #[cfg(target_arch = "wasm32")]
         {
@@ -4659,7 +4773,10 @@ impl StataSession {
                         ),
                     ))
                 }
-                ShellPolicy::Default | ShellPolicy::Allowed => Ok(()),
+                ShellPolicy::Default | ShellPolicy::Allowed => {
+                    self.kept_files.before_other_program();
+                    Ok(())
+                }
             }
         }
     }
@@ -4697,7 +4814,7 @@ impl StataSession {
 
     #[must_use]
     pub fn output(&self) -> &str {
-        &self.output_buffer
+        self.output_buffer.as_str()
     }
 
     pub fn clear_output(&mut self) {
@@ -4705,7 +4822,7 @@ impl StataSession {
     }
 
     pub fn take_output(&mut self) -> String {
-        std::mem::take(&mut self.output_buffer)
+        self.output_buffer.take()
     }
 
     #[must_use]
@@ -4724,7 +4841,7 @@ impl StataSession {
         if self.output_enabled {
             self.leave_smcl();
             self.output_buffer.push_str(line);
-            self.output_buffer.push('\n');
+            self.output_buffer.push_str("\n");
             for log in self.log_files.iter().filter(|l| l.on) {
                 log.append(line, true);
             }
@@ -4742,8 +4859,7 @@ impl StataSession {
     /// changes: `quietly display "{asis}"` leaves the mode alone.
     pub fn write_smcl(&mut self, text: &str, as_is: bool) {
         if self.output_enabled {
-            let line = current_line(&self.output_buffer);
-            let rendered = self.smcl.render(line, text, as_is);
+            let rendered = self.smcl.render(&mut self.output_buffer, text, as_is);
             self.append_output(&rendered);
         }
     }
@@ -4761,7 +4877,7 @@ impl StataSession {
 
     /// Finish what `display` left open before other output follows.
     fn leave_smcl(&mut self) {
-        let rest = self.smcl.leave(current_line(&self.output_buffer));
+        let rest = self.smcl.leave(&mut self.output_buffer);
         self.append_output(&rest);
     }
 
@@ -5244,22 +5360,6 @@ fn extract_dta_header_timestamp(head: &[u8]) -> Option<String> {
     None
 }
 
-fn read_native_dta_header_timestamp(path: &Path) -> Option<String> {
-    use std::io::Read as _;
-    let mut file = fs::File::open(path).ok()?;
-    let mut buf = [0u8; 2048];
-    let mut total = 0usize;
-    while total < buf.len() {
-        match file.read(&mut buf[total..]) {
-            Ok(0) => break,
-            Ok(n) => total += n,
-            Err(err) if err.kind() == io::ErrorKind::Interrupted => continue,
-            Err(_) => return None,
-        }
-    }
-    extract_dta_header_timestamp(&buf[..total])
-}
-
 #[cfg(test)]
 mod tempvar_tests {
     use super::*;
@@ -5659,6 +5759,72 @@ mod confinement_tests {
         // The private directory goes away with the session.
         drop(session);
         assert!(!dir.exists());
+    }
+
+    /// Exactly the names of live `tempfile`s, and those with something behind a further dot, in
+    /// the private directory itself.
+    #[test]
+    fn only_names_of_live_tempfiles_are_authorised() {
+        let (_root, _outside, mut session) = confined();
+        let first = session.allocate_tempfile();
+        let dir = first.parent().unwrap().to_path_buf();
+        let name = first.file_name().unwrap().to_str().unwrap().to_string();
+        session.push_local_frame();
+        let inner = session.allocate_tempfile();
+        for _ in 0..50 {
+            session.allocate_tempfile();
+        }
+        let stem = name.strip_suffix("000001").unwrap();
+        let allowed = |session: &StataSession, name: &str| {
+            let path = dir.join(name);
+            session.authorize_path(&path, PathAccess::Write).is_ok()
+        };
+        for good in [
+            name.clone(),
+            format!("{name}."),
+            format!("{name}.dta"),
+            format!("{name}.dta.bak"),
+            format!("{name}..dta"),
+            format!("{name}.é"),
+            format!("{stem}000002"),
+            format!("{stem}000052.gph"),
+        ] {
+            assert!(allowed(&session, &good), "{good}");
+        }
+        for bad in [
+            stem.to_string(),
+            stem.trim_end_matches('.').to_string(),
+            format!("{stem}00000"),
+            format!("{stem}0000011"),
+            format!("{name}x.dta"),
+            format!("{name}_1"),
+            format!("{stem}000053"),
+            format!("{stem}1.000001"),
+            format!(".{name}"),
+            format!("x{name}"),
+            format!("{name}.d/x"),
+            format!("{name}/../{stem}000099"),
+            "..x".to_string(),
+            "other.dta".to_string(),
+        ] {
+            assert!(!allowed(&session, &bad), "{bad}");
+        }
+        #[cfg(target_os = "linux")]
+        {
+            use std::os::unix::ffi::OsStrExt as _;
+            let mut raw = name.clone().into_bytes();
+            raw.extend(b".\xff");
+            let path = dir.join(std::ffi::OsStr::from_bytes(&raw));
+            assert!(session.authorize_path(&path, PathAccess::Write).is_ok());
+        }
+        // A program's own files are gone when it ends.
+        session.pop_local_frame();
+        assert!(session.authorize_path(&inner, PathAccess::Write).is_err());
+        assert!(allowed(&session, &name));
+        // A folder at the name is none of them.
+        fs::create_dir(&first).unwrap();
+        assert!(!allowed(&session, &name));
+        assert!(!allowed(&session, &format!("{name}/x")));
     }
 
     /// `file write` writes through the descriptor `file open` opened.

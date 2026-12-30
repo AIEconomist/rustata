@@ -331,6 +331,9 @@ fn open(c: &mut Call<'_>) -> MataResult<Result<usize, i32>> {
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Err(601)),
             Err(_) => return Ok(Err(603)),
         };
+        if mode != "r" {
+            c.host_mut().opened_for_writing(&path);
+        }
         FileBacking::Native(file)
     };
     let entry = OpenFile {

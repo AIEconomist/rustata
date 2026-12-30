@@ -3,7 +3,9 @@ use std::fs;
 use std::io::{Cursor, Read, Seek, SeekFrom, Write};
 use std::ops::Range;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::{Duration, SystemTime};
 
 use dta::stata::dta::byte_order::ByteOrder;
 use dta::stata::dta::dta_error::DtaError;
@@ -29,6 +31,7 @@ use crate::dataset::types::{
 #[cfg(target_os = "linux")]
 use crate::dataset::write_behind::WriteBehind;
 use crate::dataset::{StataDataset, StataVariable};
+use crate::session::kept_files::{KeptRead, is_large_enough};
 use crate::session::{SessionError, StataMissing};
 
 const V118_NAME_FIELD_LEN: usize = 129;
@@ -96,10 +99,58 @@ pub(crate) trait DtaSelector {
     }
 }
 
+/// Where the bytes of a `.dta` file come from.
+#[derive(Clone)]
+pub(crate) enum DtaInput {
+    File(Arc<fs::File>),
+    Bytes(Arc<Vec<u8>>),
+}
+
+impl DtaInput {
+    fn read(
+        &self,
+        path: &Path,
+        threads: usize,
+        select: Option<&mut dyn DtaSelector>,
+        kept: Option<&mut KeptRead>,
+    ) -> Result<StataDataset, SessionError> {
+        match self {
+            Self::File(file) => read_dta_from_reader(&**file, path, threads, select, kept),
+            Self::Bytes(bytes) => read_dta_bytes_with_threads(bytes, path, threads, select, kept),
+        }
+    }
+
+    /// The first bytes of the file, at most as many as `buffer` has room for.
+    pub(crate) fn head<'a>(&self, buffer: &'a mut [u8]) -> &'a [u8] {
+        let mut n = 0;
+        match self {
+            Self::File(file) => {
+                let mut file = &**file;
+                if file.rewind().is_ok() {
+                    while n < buffer.len() {
+                        match file.read(&mut buffer[n..]) {
+                            Ok(0) => break,
+                            Ok(more) => n += more,
+                            Err(err) if err.kind() == std::io::ErrorKind::Interrupted => {}
+                            Err(_) => return &[],
+                        }
+                    }
+                }
+            }
+            Self::Bytes(bytes) => {
+                n = bytes.len().min(buffer.len());
+                buffer[..n].copy_from_slice(&bytes[..n]);
+            }
+        }
+        &buffer[..n]
+    }
+}
+
 /// An open `.dta` file.
-pub(crate) enum DtaSource {
-    File(fs::File),
-    Bytes(Vec<u8>),
+pub(crate) struct DtaSource {
+    pub(crate) input: DtaInput,
+    /// The columns of the file that are still in memory.
+    pub(crate) kept: Option<KeptRead>,
 }
 
 impl DtaSource {
@@ -110,10 +161,158 @@ impl DtaSource {
         threads: usize,
         select: Option<&mut dyn DtaSelector>,
     ) -> Result<StataDataset, SessionError> {
-        match self {
-            Self::File(file) => read_dta_from_reader(file, path, threads, select),
-            Self::Bytes(bytes) => read_dta_bytes_with_threads(&bytes, path, threads, select),
+        let Some(mut kept) = self.kept else {
+            return self.input.read(path, threads, select, None);
+        };
+        let is_whole = select.is_none();
+        if let Some(dataset) = kept.whole(is_whole) {
+            #[cfg(debug_assertions)]
+            if crate::session::kept_files::are_checked() {
+                checked::compare(&dataset, &self.input, path, threads);
+            }
+            // A file of an old format, which comes with all its variables and observations.
+            if let Some(select) = select {
+                let mut head = [0; BINARY_HEADER_LEN];
+                if is_sound_old_head(self.input.head(&mut head)) {
+                    select.head_is_sound();
+                }
+            }
+            kept.finish_whole();
+            return Ok(dataset);
         }
+        #[cfg(debug_assertions)]
+        if crate::session::kept_files::are_checked() {
+            return checked::read(&self.input, kept, path, threads, select);
+        }
+        let dataset = self.input.read(path, threads, select, Some(&mut kept))?;
+        kept.finish(&dataset, is_whole);
+        Ok(dataset)
+    }
+}
+
+/// A `.dta` file that was just written: what the session needs to know it again.
+pub(crate) enum SavedDta {
+    /// The file has the time `modified`, which the clock of the system does not give a file.
+    File {
+        len: u64,
+        modified: SystemTime,
+    },
+    Bytes(Arc<Vec<u8>>),
+}
+
+/// Compares what a read has made of columns in memory with the file.
+#[cfg(debug_assertions)]
+mod checked {
+    use super::{DtaInput, DtaSelector, DtaSubset, KeptRead, Path, SessionError, StataDataset};
+    use crate::dataset::ColumnData;
+
+    /// Passes the questions of a read on and remembers the answers.
+    struct Recorder<'a> {
+        select: &'a mut dyn DtaSelector,
+        subset: Option<DtaSubset>,
+        keep: Vec<bool>,
+        has_stopped: bool,
+    }
+
+    impl DtaSelector for Recorder<'_> {
+        fn head_is_sound(&mut self) {
+            self.select.head_is_sound();
+        }
+
+        fn choose(&mut self, file: &StataDataset, n_obs: usize) -> DtaSubset {
+            let subset = self.select.choose(file, n_obs);
+            self.subset = Some(subset.clone());
+            subset
+        }
+
+        fn test_rows(&mut self, chunk: StataDataset) -> Option<Vec<bool>> {
+            let keep = self.select.test_rows(chunk);
+            match &keep {
+                Some(keep) => self.keep.extend(keep),
+                None => self.has_stopped = true,
+            }
+            keep
+        }
+    }
+
+    /// Gives the same answers again, to a read that may ask about other parts of the file.
+    struct Replay {
+        subset: Option<DtaSubset>,
+        keep: std::vec::IntoIter<bool>,
+    }
+
+    impl DtaSelector for Replay {
+        fn choose(&mut self, _file: &StataDataset, _n_obs: usize) -> DtaSubset {
+            self.subset.take().expect("the first read has asked")
+        }
+
+        fn test_rows(&mut self, chunk: StataDataset) -> Option<Vec<bool>> {
+            Some(self.keep.by_ref().take(chunk.n_obs()).collect())
+        }
+    }
+
+    pub(super) fn read(
+        input: &DtaInput,
+        mut kept: KeptRead,
+        path: &Path,
+        threads: usize,
+        select: Option<&mut dyn DtaSelector>,
+    ) -> Result<StataDataset, SessionError> {
+        let is_whole = select.is_none();
+        let mut recorder = select.map(|select| Recorder {
+            select,
+            subset: None,
+            keep: Vec::new(),
+            has_stopped: false,
+        });
+        let select = recorder.as_mut().map(|r| r as &mut dyn DtaSelector);
+        let dataset = input.read(path, threads, select, Some(&mut kept))?;
+        let has_stopped = recorder.as_ref().is_some_and(|r| r.has_stopped);
+        if kept.has_taken() && !has_stopped {
+            let mut replay = recorder.map(|recorder| Replay {
+                subset: recorder.subset,
+                keep: recorder.keep.into_iter(),
+            });
+            let select = replay.as_mut().map(|r| r as &mut dyn DtaSelector);
+            let read = input.read(path, threads, select, None);
+            let read = read.expect("the file can be read like the columns in memory");
+            assert_same(&dataset, &read, path);
+        }
+        kept.finish(&dataset, is_whole);
+        Ok(dataset)
+    }
+
+    pub(super) fn compare(kept: &StataDataset, input: &DtaInput, path: &Path, threads: usize) {
+        let read = input.read(path, threads, None, None);
+        let read = read.expect("the file can be read like the data in memory");
+        assert_same(kept, &read, path);
+    }
+
+    fn assert_same(kept: &StataDataset, read: &StataDataset, path: &Path) {
+        for (a, b) in kept.variables().iter().zip(read.variables()) {
+            assert_eq!(a.name, b.name, "{}", path.display());
+            assert_eq!(
+                a.storage_type(),
+                b.storage_type(),
+                "{} {}",
+                path.display(),
+                a.name
+            );
+            // `==` takes a negative zero for a zero.
+            let is_same = match (a.data(), b.data()) {
+                (ColumnData::Float(a), ColumnData::Float(b)) => a
+                    .iter()
+                    .map(|x| x.to_bits())
+                    .eq(b.iter().map(|x| x.to_bits())),
+                (ColumnData::Double(a), ColumnData::Double(b)) => a
+                    .iter()
+                    .map(|x| x.to_bits())
+                    .eq(b.iter().map(|x| x.to_bits())),
+                (a, b) => a == b,
+            };
+            assert!(is_same, "other cells in {} of {}", a.name, path.display());
+        }
+        assert!(kept == read, "other data in {}", path.display());
     }
 }
 
@@ -130,7 +329,7 @@ impl DtaSource {
 /// - Text and binary `strL` payloads, dataset/variable/value labels, formats, 0-based `sort_order`,
 ///   and all dataset/variable characteristics (`_dta[_TSpanel]`, `_dta[_TStvar]`, etc.).
 pub fn read_dta(path: &Path) -> Result<StataDataset, SessionError> {
-    read_dta_from_reader(open_dta_file(path)?, path, 1, None)
+    read_dta_from_reader(open_dta_file(path)?, path, 1, None, None)
 }
 
 pub(crate) fn open_dta_file(path: &Path) -> Result<fs::File, SessionError> {
@@ -150,11 +349,13 @@ pub(crate) fn open_dta_file(path: &Path) -> Result<fs::File, SessionError> {
 /// Stream-decode a `.dta` file from any `Read + Seek` source (`fs::File`, `Cursor<&[u8]>`, etc.).
 /// XML formats (V117–V119) stream directly without reading the full file into memory; legacy
 /// binary formats (V102–V115) delegate to `dta 0.6`. Up to `threads` workers decode V117+ columns.
+/// Those that `kept` has are not decoded.
 pub(crate) fn read_dta_from_reader<R: Read + Seek>(
     mut reader: R,
     path: &Path,
     threads: usize,
     select: Option<&mut dyn DtaSelector>,
+    kept: Option<&mut KeptRead>,
 ) -> Result<StataDataset, SessionError> {
     let file_len = reader
         .seek(SeekFrom::End(0))
@@ -178,7 +379,7 @@ pub(crate) fn read_dta_from_reader<R: Read + Seek>(
                 rc: 610,
             })?;
         if &magic == b"<stata_dta>" {
-            return dta_stream::read_dta_v117_plus(reader, file_len, path, threads, select);
+            return dta_stream::read_dta_v117_plus(reader, file_len, path, threads, select, kept);
         }
         reader
             .seek(SeekFrom::Start(0))
@@ -201,7 +402,7 @@ pub(crate) fn read_dta_from_reader<R: Read + Seek>(
 /// Decode `.dta` bytes already read from `path` (used for diagnostics only), exactly as
 /// [`read_dta`] decodes a file: lets callers read through a descriptor they opened themselves.
 pub(crate) fn read_dta_bytes(raw_bytes: &[u8], path: &Path) -> Result<StataDataset, SessionError> {
-    read_dta_bytes_with_threads(raw_bytes, path, 1, None)
+    read_dta_bytes_with_threads(raw_bytes, path, 1, None, None)
 }
 
 pub(crate) fn read_dta_bytes_with_threads(
@@ -209,6 +410,7 @@ pub(crate) fn read_dta_bytes_with_threads(
     path: &Path,
     threads: usize,
     select: Option<&mut dyn DtaSelector>,
+    kept: Option<&mut KeptRead>,
 ) -> Result<StataDataset, SessionError> {
     if raw_bytes.starts_with(b"<stata_dta>") {
         return dta_stream::read_dta_v117_plus(
@@ -217,9 +419,15 @@ pub(crate) fn read_dta_bytes_with_threads(
             path,
             threads,
             select,
+            kept,
         );
     }
     read_dta_legacy_from_bytes(raw_bytes, path, select)
+}
+
+/// The release, the byte order, the file type: always 1, which no text has there.
+fn is_sound_old_head(bytes: &[u8]) -> bool {
+    matches!(bytes, [102..=115, _, 1, ..]) && bytes.len() >= BINARY_HEADER_LEN
 }
 
 fn read_dta_legacy_from_bytes(
@@ -227,10 +435,8 @@ fn read_dta_legacy_from_bytes(
     path: &Path,
     select: Option<&mut dyn DtaSelector>,
 ) -> Result<StataDataset, SessionError> {
-    // The release, the byte order, the file type: always 1, which no text has there.
     if let Some(select) = select
-        && matches!(bytes, [102..=115, _, 1, ..])
-        && bytes.len() >= BINARY_HEADER_LEN
+        && is_sound_old_head(bytes)
     {
         select.head_is_sound();
     }
@@ -1063,7 +1269,7 @@ pub fn write_dta_checked(
     path: &Path,
     replace: bool,
 ) -> Result<(), SessionError> {
-    write_dta_release_with_threads(dataset, path, replace, Release::V118, 1)
+    write_dta_release_with_threads(dataset, path, replace, Release::V118, 1).map(|_| ())
 }
 
 /// Encode `dataset` as the exact Stata 118 `.dta` bytes [`write_dta_checked`] commits (`path`
@@ -1090,13 +1296,15 @@ pub(crate) fn write_dta_v118_to_writer<W: std::io::Write + Seek>(
 /// path, so the parent is the canonical authorised directory: the temporary file is created
 /// strictly inside it (`O_EXCL`, never through a symbolic link) and renamed (or hard-linked)
 /// over the target without walking a `..` or a symbolic link.
+///
+/// A file in today's format that is worth it comes back, so that the session can know it again.
 pub(crate) fn write_dta_release_with_threads(
     dataset: &StataDataset,
     path: &Path,
     replace: bool,
     release: Release,
     threads: usize,
-) -> Result<(), SessionError> {
+) -> Result<Option<SavedDta>, SessionError> {
     let file = DtaFile::new(dataset, path, release, threads)?;
     // The older releases find out when the file takes its name.
     if release == Release::V118 && !replace && path.exists() {
@@ -1145,13 +1353,35 @@ pub(crate) fn write_dta_release_with_threads(
     };
     #[cfg(not(target_os = "linux"))]
     let written = file.write_to(&target, path);
+    let is_kept = matches!(&written, Ok(Some(len)) if is_large_enough(*len));
+    let modified = is_kept
+        .then(exact_time)
+        .flatten()
+        .filter(|&now| target.set_modified(now).is_ok());
     drop(target);
-    if let Err(err) = written {
-        let _ = fs::remove_file(&tmp_path);
-        return Err(err);
-    }
+    let len = match written {
+        Ok(len) => len,
+        Err(err) => {
+            let _ = fs::remove_file(&tmp_path);
+            return Err(err);
+        }
+    };
 
-    commit_temp_file_atomically(&tmp_path, path, replace)
+    commit_temp_file_atomically(&tmp_path, path, replace)?;
+    let saved = len.zip(modified);
+    Ok(saved.map(|(len, modified)| SavedDta::File { len, modified }))
+}
+
+/// The time of now for a file that was just written, exactly. The time that a write leaves is that
+/// of the last step of the system's clock, some milliseconds ago, so that two writes in a row can
+/// leave the same.
+fn exact_time() -> Option<SystemTime> {
+    // Some file systems keep steps of 100 ns.
+    let now = SystemTime::now();
+    let since_1970 = now.duration_since(SystemTime::UNIX_EPOCH).ok()?;
+    now.checked_sub(Duration::from_nanos(u64::from(
+        since_1970.subsec_nanos() % 100,
+    )))
 }
 
 /// [`encode_dta`] in format `release`.
@@ -1203,15 +1433,20 @@ impl<'a> DtaFile<'a> {
         })
     }
 
-    fn write_to<W: Write + Seek>(&self, mut w: W, path: &Path) -> Result<(), SessionError> {
+    /// Gives the length of a file in today's format.
+    fn write_to<W: Write + Seek>(
+        &self,
+        mut w: W,
+        path: &Path,
+    ) -> Result<Option<u64>, SessionError> {
         match self {
             Self::Current { dataset, threads } => {
-                dta_stream::write_dta_v118_to_writer(dataset, w, path, *threads)?;
-                Ok(())
+                dta_stream::write_dta_v118_to_writer(dataset, w, path, *threads).map(Some)
             }
             Self::Old(file) => (w.write_all(&file.head))
                 .and_then(|()| file.rows.write_rows(&mut w, file.n_obs))
                 .and_then(|()| w.write_all(&file.tail))
+                .map(|()| None)
                 .map_err(|err| SessionError::IoError {
                     message: format!("failed to write {}: {err}", path.display()),
                     rc: 603,

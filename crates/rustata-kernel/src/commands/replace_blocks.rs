@@ -1,0 +1,586 @@
+//! `replace` of numbers where every row needs only its own old value: a block of new values is
+//! computed, then written. Many rows are shared out to several threads, with the same result.
+
+use super::RowSelection;
+use super::data::{
+    for_each_selection_chunk, replace_numeric_cell_in_place,
+    required_numeric_type_for_int_promotion,
+};
+use crate::dataset::{
+    ColumnData, PackedByte, PackedDouble, PackedFloat, PackedInt, PackedLong, PackedNum, StataNum,
+    StataStorageType, StataVariable,
+};
+use crate::runtime::expr::{
+    BoundEvalCtx, BoundNumExpr, ByGroupContext, ColumnView, FLAT_BLOCK_LEN, PreparedCols, RowBlock,
+};
+
+/// From this number of rows on, several threads write a constant faster than one.
+const FILL_IN_PARALLEL: usize = 1 << 21;
+
+/// The data around the column that changes.
+pub(super) struct Beside<'a> {
+    pub(super) left: &'a [StataVariable],
+    pub(super) target_idx: usize,
+    pub(super) right: &'a [StataVariable],
+    pub(super) n_obs: usize,
+    pub(super) by_ctx: Option<&'a ByGroupContext>,
+    pub(super) e_sample: Option<&'a [bool]>,
+}
+
+impl Beside<'_> {
+    /// With the column that changes, or without it if the expression does not read it.
+    fn ctx<'b>(&'b self, target: Option<&'b ColumnData>) -> BoundEvalCtx<'b> {
+        let (left, target_idx, right) = (self.left, self.target_idx, self.right);
+        BoundEvalCtx {
+            cols: match target {
+                Some(target) => ColumnView::Split {
+                    left,
+                    target_idx,
+                    target,
+                    right,
+                },
+                None => ColumnView::SplitOmitted {
+                    left,
+                    target_idx,
+                    right,
+                },
+            },
+            n_obs: self.n_obs,
+            by_ctx: self.by_ctx,
+            e_sample: self.e_sample,
+        }
+    }
+}
+
+/// How many values changed, and how many of these to missing.
+#[derive(Clone, Copy, Default)]
+struct Changes {
+    all: usize,
+    to_missing: usize,
+}
+
+impl Changes {
+    #[inline]
+    fn write<P: PackedNum>(&mut self, cell: &mut P, new: P) {
+        let changed = new != *cell;
+        self.all += usize::from(changed);
+        self.to_missing += usize::from(changed && new.is_missing());
+        *cell = new;
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    fn plus(self, other: Self) -> Self {
+        Self {
+            all: self.all + other.all,
+            to_missing: self.to_missing + other.to_missing,
+        }
+    }
+}
+
+/// A type of cells that `replace` writes.
+trait Cell: PackedNum {
+    fn cells(column: &mut ColumnData) -> &mut [Self];
+
+    /// `float` and `double` never change their type for a number.
+    const FLOATING: bool;
+
+    fn from_packed(value: f64) -> Self;
+
+    /// Whether the column can keep its type when it gets this number.
+    fn holds(value: StataNum) -> bool;
+}
+
+fn unpacked(value: f64) -> StataNum {
+    PackedDouble::from_raw(value).to_stata_num()
+}
+
+macro_rules! cell {
+    ($packed:ident, $column:ident, $floating:literal, $from_packed:expr) => {
+        impl Cell for $packed {
+            const FLOATING: bool = $floating;
+
+            fn cells(column: &mut ColumnData) -> &mut [Self] {
+                match column {
+                    ColumnData::$column(cells) => cells.as_mut_slice(),
+                    _ => unreachable!("the type of the column is known"),
+                }
+            }
+
+            #[inline]
+            fn from_packed(value: f64) -> Self {
+                $from_packed(value)
+            }
+
+            #[inline]
+            fn holds(value: StataNum) -> bool {
+                match value {
+                    StataNum::Finite(x) if !Self::FLOATING => {
+                        required_numeric_type_for_int_promotion(StataStorageType::$column, x)
+                            .is_none()
+                    }
+                    _ => true,
+                }
+            }
+        }
+    };
+}
+cell!(PackedDouble, Double, true, PackedDouble::from_raw);
+cell!(PackedFloat, Float, true, |value| unpacked(value)
+    .to_packed_float());
+cell!(PackedLong, Long, false, |value| unpacked(value)
+    .to_packed_long());
+cell!(PackedInt, Int, false, |value| unpacked(value)
+    .to_packed_int());
+cell!(PackedByte, Byte, false, |value| unpacked(value)
+    .to_packed_byte());
+
+/// `replace` of one column.
+pub(super) struct Replacement<'a> {
+    pub(super) beside: Beside<'a>,
+    /// Without random numbers, running sums and subscripts on the column that changes.
+    pub(super) expr: &'a BoundNumExpr,
+    /// Whether the column changes its type for a value that does not fit.
+    pub(super) promote: bool,
+    pub(super) threads: usize,
+}
+
+/// The new values of a block, computed from `ctx`.
+struct Source<'a> {
+    ctx: &'a BoundEvalCtx<'a>,
+    prep: &'a PreparedCols<'a>,
+}
+
+impl Replacement<'_> {
+    /// Changes the rows of `selection` in `target` and returns how many values changed, and how
+    /// many of these to missing.
+    pub(super) fn run(&self, target: &mut ColumnData, selection: &RowSelection) -> (usize, usize) {
+        let mut changes = Changes::default();
+        if let BoundNumExpr::Const(number) = *self.expr
+            && self.expr.packed_is_exact()
+            && self.beside.n_obs < FILL_IN_PARALLEL
+        {
+            for_each_selection_chunk(selection, |rows| {
+                self.fill_block(target, number, &rows, &mut changes);
+            });
+        } else if !self.run_in_parallel(target, selection, &mut changes) {
+            if self.expr.references_col(self.beside.target_idx) {
+                for_each_selection_chunk(selection, |rows| {
+                    self.replace_block(target, None, &rows, &mut changes);
+                });
+            } else {
+                let ctx = self.beside.ctx(None);
+                let prep = self.expr.prepare_cols(&ctx);
+                let source = Source {
+                    ctx: &ctx,
+                    prep: &prep,
+                };
+                for_each_selection_chunk(selection, |rows| {
+                    self.replace_block(target, Some(&source), &rows, &mut changes);
+                });
+            }
+        }
+        (changes.all, changes.to_missing)
+    }
+
+    /// The same number for all of the `rows`.
+    fn fill_block(
+        &self,
+        target: &mut ColumnData,
+        number: StataNum,
+        rows: &RowBlock<'_>,
+        changes: &mut Changes,
+    ) {
+        let holds = match target {
+            ColumnData::Byte(_) => PackedByte::holds(number),
+            ColumnData::Int(_) => PackedInt::holds(number),
+            ColumnData::Long(_) => PackedLong::holds(number),
+            _ => true,
+        };
+        let first = match *rows {
+            RowBlock::Contig(start, len) => (len > 0).then_some(start),
+            RowBlock::Rows(rows) => rows.first().copied(),
+        };
+        if self.promote
+            && !holds
+            && let Some(first) = first
+        {
+            // The column gets another type.
+            let Changes { all, to_missing } = changes;
+            replace_numeric_cell_in_place(target, first, number, all, to_missing);
+        }
+        let number = number.to_packed_double().raw();
+        match target {
+            ColumnData::Byte(_) => fill_cells::<PackedByte>(target, number, rows, changes),
+            ColumnData::Int(_) => fill_cells::<PackedInt>(target, number, rows, changes),
+            ColumnData::Long(_) => fill_cells::<PackedLong>(target, number, rows, changes),
+            ColumnData::Float(_) => fill_cells::<PackedFloat>(target, number, rows, changes),
+            ColumnData::Double(_) => fill_cells::<PackedDouble>(target, number, rows, changes),
+            ColumnData::Str(_) | ColumnData::StrL(_) => unreachable!("the column is numeric"),
+        }
+    }
+
+    fn replace_block(
+        &self,
+        target: &mut ColumnData,
+        source: Option<&Source<'_>>,
+        rows: &RowBlock<'_>,
+        changes: &mut Changes,
+    ) {
+        let done = match target {
+            ColumnData::Byte(_) => self.write_block::<PackedByte>(target, source, rows, changes),
+            ColumnData::Int(_) => self.write_block::<PackedInt>(target, source, rows, changes),
+            ColumnData::Long(_) => self.write_block::<PackedLong>(target, source, rows, changes),
+            ColumnData::Float(_) => self.write_block::<PackedFloat>(target, source, rows, changes),
+            ColumnData::Double(_) => {
+                self.write_block::<PackedDouble>(target, source, rows, changes)
+            }
+            ColumnData::Str(_) | ColumnData::StrL(_) => unreachable!("the column is numeric"),
+        };
+        if done {
+            return;
+        }
+        // One of the values does not fit, so that the column gets another type at that row.
+        let mut one_row = |row: usize| {
+            let value = self.expr.eval_pure(&self.beside.ctx(Some(target)), row);
+            let Changes { all, to_missing } = changes;
+            replace_numeric_cell_in_place(target, row, value, all, to_missing);
+        };
+        match *rows {
+            RowBlock::Contig(start, len) => (start..start + len).for_each(&mut one_row),
+            RowBlock::Rows(rows) => rows.iter().copied().for_each(&mut one_row),
+        }
+    }
+
+    /// Writes nothing and returns `false` if one of the values does not fit.
+    #[inline]
+    fn write_block<P: Cell>(
+        &self,
+        target: &mut ColumnData,
+        source: Option<&Source<'_>>,
+        rows: &RowBlock<'_>,
+        changes: &mut Changes,
+    ) -> bool {
+        let mut values = [0.0; FLAT_BLOCK_LEN];
+        let values = match source {
+            Some(source) => self.values::<P>(source, rows, &mut values),
+            None => {
+                let ctx = self.beside.ctx(Some(target));
+                let prep = self.expr.prepare_cols(&ctx);
+                let source = Source {
+                    ctx: &ctx,
+                    prep: &prep,
+                };
+                self.values::<P>(&source, rows, &mut values)
+            }
+        };
+        let Some(values) = values else {
+            return false;
+        };
+        write_values(P::cells(target), 0, rows, values, changes);
+        true
+    }
+
+    /// The packed new values, or `None` if one of them does not fit into `P`.
+    #[inline]
+    fn values<'v, P: Cell>(
+        &self,
+        source: &Source<'_>,
+        rows: &RowBlock<'_>,
+        values: &'v mut [f64; FLAT_BLOCK_LEN],
+    ) -> Option<&'v [f64]> {
+        let any_fits = P::FLOATING || !self.promote;
+        if any_fits || self.expr.packed_is_exact() {
+            let values = (self.expr).eval_row_block(source.prep, source.ctx, None, rows, values);
+            let fits = any_fits || values.iter().all(|&value| P::holds(unpacked(value)));
+            return fits.then_some(values);
+        }
+        for (place, value) in values.iter_mut().enumerate().take(rows.len()) {
+            let row = match *rows {
+                RowBlock::Contig(start, _) => start + place,
+                RowBlock::Rows(rows) => rows[place],
+            };
+            let number = self.expr.eval_pure(source.ctx, row);
+            if !P::holds(number) {
+                return None;
+            }
+            *value = number.to_packed_double().raw();
+        }
+        Some(&values[..rows.len()])
+    }
+}
+
+/// Writes `values` into the `rows`. The first of the `cells` belongs to the row `base`.
+#[inline]
+fn write_values<P: Cell>(
+    cells: &mut [P],
+    base: usize,
+    rows: &RowBlock<'_>,
+    values: &[f64],
+    changes: &mut Changes,
+) {
+    let mut counted = Changes::default();
+    match *rows {
+        // An empty block may stand behind the last cell.
+        _ if values.is_empty() => {}
+        RowBlock::Contig(start, len) => {
+            for (cell, &value) in cells[start - base..][..len].iter_mut().zip(values) {
+                counted.write(cell, P::from_packed(value));
+            }
+        }
+        RowBlock::Rows(rows) => {
+            for (&row, &value) in rows.iter().zip(values) {
+                counted.write(&mut cells[row - base], P::from_packed(value));
+            }
+        }
+    }
+    changes.all += counted.all;
+    changes.to_missing += counted.to_missing;
+}
+
+/// Writes one packed number into the `rows`.
+#[inline]
+fn fill_cells<P: Cell>(
+    target: &mut ColumnData,
+    number: f64,
+    rows: &RowBlock<'_>,
+    changes: &mut Changes,
+) {
+    let (cells, new) = (P::cells(target), P::from_packed(number));
+    let mut counted = Changes::default();
+    match *rows {
+        RowBlock::Contig(_, 0) => {}
+        RowBlock::Contig(start, len) => {
+            for cell in &mut cells[start..start + len] {
+                counted.write(cell, new);
+            }
+        }
+        RowBlock::Rows(rows) => {
+            for &row in rows {
+                counted.write(&mut cells[row], new);
+            }
+        }
+    }
+    changes.all += counted.all;
+    changes.to_missing += counted.to_missing;
+}
+
+#[cfg(target_arch = "wasm32")]
+impl Replacement<'_> {
+    fn run_in_parallel(
+        &self,
+        _target: &mut ColumnData,
+        _selection: &RowSelection,
+        _changes: &mut Changes,
+    ) -> bool {
+        false
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+mod parallel {
+    use super::{Cell, Changes, Replacement, Source, write_values};
+    use crate::commands::RowSelection;
+    use crate::dataset::{
+        ColumnData, PackedByte, PackedDouble, PackedFloat, PackedInt, PackedLong,
+    };
+    use crate::parallel::{CHUNK_SIZE, PARALLEL_EXPR_THRESHOLD, try_run_in_pool};
+    use crate::runtime::expr::{DenseRows, FLAT_BLOCK_LEN};
+    use rayon::prelude::*;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    /// The values that are computed before the first of them is written, for one thread.
+    const ROWS_PER_THREAD: usize = 2 * CHUNK_SIZE;
+
+    /// How far the threads have come.
+    enum Done {
+        All,
+        /// Up to the block that starts with this row: one of its values does not fit.
+        Before(usize),
+    }
+
+    impl Replacement<'_> {
+        /// Returns `false` and changes nothing if one thread should do it.
+        pub(super) fn run_in_parallel(
+            &self,
+            target: &mut ColumnData,
+            selection: &RowSelection,
+            changes: &mut Changes,
+        ) -> bool {
+            let Some(mut rows) = selection.dense() else {
+                return false;
+            };
+            let end = rows.end;
+            if self.threads <= 1 || rows.span() < PARALLEL_EXPR_THRESHOLD {
+                return false;
+            }
+            let mut places = [0; FLAT_BLOCK_LEN];
+            while rows.first < end {
+                let done = match target {
+                    ColumnData::Byte(_) => self.in_pool::<PackedByte>(target, rows, changes),
+                    ColumnData::Int(_) => self.in_pool::<PackedInt>(target, rows, changes),
+                    ColumnData::Long(_) => self.in_pool::<PackedLong>(target, rows, changes),
+                    ColumnData::Float(_) => self.in_pool::<PackedFloat>(target, rows, changes),
+                    ColumnData::Double(_) => self.in_pool::<PackedDouble>(target, rows, changes),
+                    ColumnData::Str(_) | ColumnData::StrL(_) => {
+                        unreachable!("the column is numeric")
+                    }
+                };
+                let one_thread = match done {
+                    Some(Done::All) => break,
+                    Some(Done::Before(start)) => start..(start + FLAT_BLOCK_LEN).min(end),
+                    // There is no pool, or it would not help.
+                    None => rows.first..end,
+                };
+                for start in one_thread.clone().step_by(FLAT_BLOCK_LEN) {
+                    let len = (end - start).min(FLAT_BLOCK_LEN);
+                    let block = rows.block(start, len, &mut places);
+                    self.replace_block(target, None, &block, changes);
+                }
+                rows.first = one_thread.end;
+            }
+            true
+        }
+
+        fn in_pool<P: Cell>(
+            &self,
+            target: &mut ColumnData,
+            rows: DenseRows<'_>,
+            changes: &mut Changes,
+        ) -> Option<Done> {
+            // An integer that does not fit must stop everything behind it.
+            let any_fits = P::FLOATING || !self.promote;
+            let reads_target = self.expr.references_col(self.beside.target_idx);
+            if reads_target && P::FLOATING && self.expr.is_light() {
+                return None;
+            }
+            let (counted, done) = if any_fits && !reads_target {
+                try_run_in_pool(self.threads, || {
+                    (self.write_at_once::<P>(target, rows), Done::All)
+                })
+            } else {
+                // Not in the pool: each of its threads would keep the memory.
+                let part = (self.threads.min(8) * ROWS_PER_THREAD).min(rows.span());
+                let mut new = vec![P::MISSING_DOT; part];
+                try_run_in_pool(self.threads, || {
+                    self.compute_then_write::<P>(target, rows, &mut new)
+                })
+            }?;
+            *changes = changes.plus(counted);
+            Some(done)
+        }
+
+        fn write_at_once<P: Cell>(&self, target: &mut ColumnData, rows: DenseRows<'_>) -> Changes {
+            let ctx = self.beside.ctx(None);
+            let prep = self.expr.prepare_cols(&ctx);
+            let source = Source {
+                ctx: &ctx,
+                prep: &prep,
+            };
+            P::cells(target)[rows.first..rows.end]
+                .par_chunks_mut(CHUNK_SIZE)
+                .enumerate()
+                .map(|(chunk, cells)| {
+                    let base = rows.first + chunk * CHUNK_SIZE;
+                    let mut changes = Changes::default();
+                    let mut values = [0.0; FLAT_BLOCK_LEN];
+                    let mut places = [0; FLAT_BLOCK_LEN];
+                    for start in (0..cells.len()).step_by(FLAT_BLOCK_LEN) {
+                        let len = (cells.len() - start).min(FLAT_BLOCK_LEN);
+                        let block = rows.block(base + start, len, &mut places);
+                        let values = (self.expr).eval_row_block(
+                            source.prep,
+                            source.ctx,
+                            None,
+                            &block,
+                            &mut values,
+                        );
+                        write_values(cells, base, &block, values, &mut changes);
+                    }
+                    changes
+                })
+                .reduce(Changes::default, Changes::plus)
+        }
+
+        /// As many of the new values as `new` has room for are computed while nobody writes, then
+        /// written, and so on.
+        fn compute_then_write<P: Cell>(
+            &self,
+            target: &mut ColumnData,
+            rows: DenseRows<'_>,
+            new: &mut [P],
+        ) -> (Changes, Done) {
+            let mut changes = Changes::default();
+            // The first row of the first block with a value that does not fit.
+            let stop = AtomicUsize::new(rows.end);
+            let mut first = rows.first;
+            while first < rows.end {
+                let end = (first + new.len()).min(rows.end);
+                self.compute::<P>(target, rows, first, &mut new[..end - first], &stop);
+                let written = end.min(stop.load(Ordering::Relaxed));
+                let counted = P::cells(target)[first..written]
+                    .par_chunks_mut(CHUNK_SIZE)
+                    .zip(new[..written - first].par_chunks(CHUNK_SIZE))
+                    .enumerate()
+                    .map(|(chunk, (cells, new))| {
+                        let base = first + chunk * CHUNK_SIZE;
+                        let mut changes = Changes::default();
+                        let pairs = cells.iter_mut().zip(new);
+                        if let Some(mask) = rows.mask {
+                            for ((cell, &new), &on) in pairs.zip(&mask[base..]) {
+                                if on {
+                                    changes.write(cell, new);
+                                }
+                            }
+                        } else {
+                            pairs.for_each(|(cell, &new)| changes.write(cell, new));
+                        }
+                        changes
+                    })
+                    .reduce(Changes::default, Changes::plus);
+                changes = changes.plus(counted);
+                if written < end {
+                    return (changes, Done::Before(written));
+                }
+                first = end;
+            }
+            (changes, Done::All)
+        }
+
+        /// The new cells of the rows from `first` on, up to a block with a value that does not fit.
+        fn compute<P: Cell>(
+            &self,
+            target: &ColumnData,
+            rows: DenseRows<'_>,
+            first: usize,
+            new: &mut [P],
+            stop: &AtomicUsize,
+        ) {
+            let ctx = self.beside.ctx(Some(target));
+            let prep = self.expr.prepare_cols(&ctx);
+            let source = Source {
+                ctx: &ctx,
+                prep: &prep,
+            };
+            new.par_chunks_mut(CHUNK_SIZE)
+                .enumerate()
+                .for_each(|(chunk, new)| {
+                    let base = first + chunk * CHUNK_SIZE;
+                    let mut values = [0.0; FLAT_BLOCK_LEN];
+                    let mut places = [0; FLAT_BLOCK_LEN];
+                    for start in (0..new.len()).step_by(FLAT_BLOCK_LEN) {
+                        if base + start >= stop.load(Ordering::Relaxed) {
+                            return;
+                        }
+                        let len = (new.len() - start).min(FLAT_BLOCK_LEN);
+                        let block = rows.block(base + start, len, &mut places);
+                        let Some(values) = self.values::<P>(&source, &block, &mut values) else {
+                            stop.fetch_min(base + start, Ordering::Relaxed);
+                            return;
+                        };
+                        let mut unused = Changes::default();
+                        write_values(new, base, &block, values, &mut unused);
+                    }
+                });
+        }
+    }
+}

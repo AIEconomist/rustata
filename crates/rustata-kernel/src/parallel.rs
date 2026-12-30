@@ -183,6 +183,58 @@ pub(crate) fn try_run_in_pool<R: Send>(threads: usize, f: impl FnOnce() -> R + S
     Some(pool.install(f))
 }
 
+/// `len` cells that several threads fill in blocks of up to `N`: `fill` gets the place of its first
+/// cell and the cells, which are all `empty`. Also returns the sum of what `fill` returns. `None`
+/// like [`try_run_in_pool`].
+///
+/// The threads that fill the new memory are the first to touch it. One thread that cleared it
+/// before would take longer than several need for cheap cells.
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn collect_blocks<T: Copy + Send + Sync, S, const N: usize>(
+    threads: usize,
+    len: usize,
+    empty: T,
+    state: impl Fn() -> S + Send + Sync,
+    fill: impl Fn(&mut S, usize, &mut [T]) -> usize + Send + Sync,
+) -> Option<(Vec<T>, usize)> {
+    use rayon::prelude::*;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    /// Adds what one thread has counted to the total when the thread is done.
+    struct Tally<'a> {
+        total: &'a AtomicUsize,
+        count: usize,
+    }
+    impl Drop for Tally<'_> {
+        fn drop(&mut self) {
+            self.total.fetch_add(self.count, Ordering::Relaxed);
+        }
+    }
+
+    let total = AtomicUsize::new(0);
+    let mut cells = try_run_in_pool(threads, || {
+        let blocks: Vec<[T; N]> = (0..len.div_ceil(N))
+            .into_par_iter()
+            .with_min_len((CHUNK_SIZE / N).max(1))
+            .map_init(
+                || {
+                    let total = &total;
+                    (Tally { total, count: 0 }, state())
+                },
+                |(tally, state), block| {
+                    let mut cells = [empty; N];
+                    let start = block * N;
+                    tally.count += fill(state, start, &mut cells[..(len - start).min(N)]);
+                    cells
+                },
+            )
+            .collect();
+        blocks.into_flattened()
+    })?;
+    cells.truncate(len);
+    Some((cells, total.into_inner()))
+}
+
 /// A stable sort, on several of the `threads` workers if there are many items.
 #[cfg_attr(target_arch = "wasm32", allow(unused_variables))]
 pub(crate) fn sort_by<T: Send>(
