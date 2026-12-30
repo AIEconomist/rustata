@@ -11,6 +11,7 @@ use statrs::distribution::{ChiSquared, ContinuousCDF, Normal};
 use statrs::function::beta::beta_reg;
 
 use crate::byte_text::display_text;
+use crate::commands::data_glue::{numeric_as_listed, significance_level};
 use crate::commands::inspect::{abbreviated_name, first_columns, fit_cell};
 use crate::commands::result_tables::{self, OnewayRow};
 use crate::commands::stats::resolve_varlist_as_listed;
@@ -1031,13 +1032,16 @@ pub fn exec_spearman(session: &mut StataSession, rest: &str) -> Result<(), Sessi
     let mut pairwise = false;
     let mut bonferroni = false;
     let mut sidak = false;
+    let (mut star, mut print) = (None, None);
     for opt in parse_options(opts_raw)? {
         let l = opt.name.to_ascii_lowercase();
         match l.as_str() {
             "pw" => pairwise = true,
             "bonferroni" | "bonf" | "bon" => bonferroni = true,
             "sidak" | "sid" => sidak = true,
-            "stats" | "stat" | "print" | "star" | "matrix" => {}
+            "star" => star = opt.arg.as_deref().and_then(significance_level),
+            "print" => print = opt.arg.as_deref().and_then(significance_level),
+            "stats" | "stat" | "matrix" => {}
             "exact" => {
                 return Err(SessionError::not_implemented("spearman, exact"));
             }
@@ -1050,33 +1054,16 @@ pub fn exec_spearman(session: &mut StataSession, rest: &str) -> Result<(), Sessi
         }
     }
     let (var_raw, if_expr, in_range) = extract_if_in(main)?;
-    let vars = if var_raw.trim().is_empty() {
-        session
-            .dataset()
-            .variables()
-            .iter()
-            .filter(|v| v.storage_type().is_numeric())
-            .map(|v| v.name.clone())
-            .collect::<Vec<_>>()
-    } else {
-        resolve_varlist(session.dataset(), var_raw.trim(), false)?
-    };
+    let (vars, strings) = numeric_as_listed(session, &var_raw)?;
+    for v in strings {
+        session.write_output_line(&format!("note: {v} ignored because string variable."));
+    }
     if vars.len() < 2 {
+        session.r_returns_mut().clear();
         return Err(SessionError::runtime(102, "too few variables specified"));
     }
     let mut mask = eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
     let n_obs = session.dataset().n_obs();
-    for v in &vars {
-        let var = session
-            .dataset()
-            .variable(v)
-            .ok_or_else(|| SessionError::runtime(111, format!("variable {v} not found")))?;
-        if !var.storage_type().is_numeric() {
-            return Err(SessionError::type_mismatch(format!(
-                "variable {v} is string; numeric variable required"
-            )));
-        }
-    }
     if !pairwise {
         for (row, on) in mask.iter_mut().enumerate().take(n_obs) {
             if !*on {
@@ -1110,16 +1097,7 @@ pub fn exec_spearman(session: &mut StataSession, rest: &str) -> Result<(), Sessi
     let mut p_mat = vec![f64::NAN; k * k];
     let mut n_mat = vec![0.0; k * k];
 
-    let mut last_two = (
-        0.0,
-        f64::NAN,
-        f64::NAN,
-        f64::NAN,
-        f64::NAN,
-        f64::NAN,
-        f64::NAN,
-        f64::NAN,
-    );
+    let mut last_pair = Vec::new();
     for i in 0..k {
         let mut ni = 0usize;
         for (row, &on) in mask.iter().enumerate().take(n_obs) {
@@ -1152,53 +1130,67 @@ pub fn exec_spearman(session: &mut StataSession, rest: &str) -> Result<(), Sessi
             p_mat[j * k + i] = p_adj;
             n_mat[i * k + j] = n_ij;
             n_mat[j * k + i] = n_ij;
-            if k == 2 {
-                last_two = (n_ij, rho, p_adj, pl, pu, pt, skew, kurt);
+            if (i, j) == (k - 2, k - 1) {
+                last_pair = vec![
+                    ("rho", rho),
+                    ("p", p_adj),
+                    ("p_l", adjust_p(pl)),
+                    ("p_u", adjust_p(pu)),
+                    ("p_tdist", adjust_p(pt)),
+                    ("skewness", skew),
+                    ("kurtosis", kurt),
+                ];
             }
         }
     }
 
+    let n_last = n_mat[k * k - 2];
     session.r_returns_mut().clear();
-    if k == 2 {
-        let (n_ij, rho, p, pl, pu, pt, skew, kurt) = last_two;
-        set_r_num(session, "N", n_ij);
-        set_r_num(session, "rho", rho);
-        set_r_num(session, "p", p);
-        set_r_num(session, "p_l", pl);
-        set_r_num(session, "p_u", pu);
-        set_r_num(session, "p_tdist", pt);
-        set_r_num(session, "skewness", skew);
-        set_r_num(session, "kurtosis", kurt);
-        session.write_output_line(&format!("Number of obs = {}", n_ij as usize));
-        session.write_output_line(&format!("Spearman's rho = {rho:.4}"));
-        session.write_output_line(&format!("Prob > |t| = {p:.4}"));
-    } else {
-        let stripes: Vec<(String, String)> =
-            vars.iter().map(|v| (String::new(), v.clone())).collect();
-        let make_mat = |vals: &[f64]| {
-            StataMatrix::new(
-                k,
-                k,
-                stripes.clone(),
-                stripes.clone(),
-                vals.iter()
-                    .map(|&v| {
-                        if v.is_finite() {
-                            MatrixCell::Finite(v)
-                        } else {
-                            MatrixCell::Missing(StataMissing::Dot)
-                        }
-                    })
-                    .collect(),
-            )
-        };
-        session
-            .r_returns_mut()
-            .set_matrix("Rho", make_mat(&rho_mat));
-        session.r_returns_mut().set_matrix("P", make_mat(&p_mat));
-        session.r_returns_mut().set_matrix("Nobs", make_mat(&n_mat));
-        session.write_output_line("Spearman's rank correlation matrix");
+    if k == 2 && n_last < 2.0 {
+        return Err(match n_last {
+            0.0 => SessionError::runtime(2000, "no observations"),
+            _ => SessionError::runtime(2001, "insufficient observations"),
+        });
     }
+    let cells = |values: &[f64]| -> Vec<MatrixCell> {
+        let cell = |&v: &f64| match v.is_finite() {
+            true => MatrixCell::Finite(v),
+            false => MatrixCell::Missing(StataMissing::Dot),
+        };
+        values.iter().map(cell).collect()
+    };
+    let (rho, p, counts) = (cells(&rho_mat), cells(&p_mat), cells(&n_mat));
+    set_r_num(session, "N", n_last);
+    // Black-box Stata 19.5: the numbers of the last two variables, in a longer list too.
+    if n_last > 0.0 {
+        for (name, value) in &last_pair {
+            set_r_num(session, name, *value);
+        }
+        session.r_returns_mut().set_macro("dist", "beta");
+    }
+    if k == 2 {
+        session.write_output_line(&format!("Number of obs = {n_last}"));
+        session.write_output_line(&format!("Spearman's rho = {:.4}", last_pair[0].1));
+        session.write_output_line(&format!("Prob > |t| = {:.4}", last_pair[1].1));
+        return Ok(());
+    }
+    let table = result_tables::correlations(&result_tables::Correlations {
+        names: &vars,
+        corr: &rho,
+        p: &p,
+        counts: &counts,
+        show_p: false,
+        show_counts: false,
+        star,
+        print,
+    });
+    let stripes: Vec<(String, String)> = vars.iter().map(|v| (String::new(), v.clone())).collect();
+    for (name, values) in [("Rho", rho), ("P", p), ("Nobs", counts)] {
+        let matrix = StataMatrix::new(k, k, stripes.clone(), stripes.clone(), values);
+        session.r_returns_mut().set_matrix(name, matrix);
+    }
+    session.write_output_line("Spearman's rank correlation matrix");
+    session.write_output_line(&table);
     Ok(())
 }
 
@@ -1871,17 +1863,7 @@ pub fn exec_ci(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
         return Err(SessionError::runtime(101, "weight type not allowed on ci"));
     }
     let (var_raw, if_expr, in_range) = extract_if_in(&body)?;
-    let vars = if var_raw.trim().is_empty() {
-        session
-            .dataset()
-            .variables()
-            .iter()
-            .filter(|v| v.storage_type().is_numeric())
-            .map(|v| v.name.clone())
-            .collect::<Vec<_>>()
-    } else {
-        resolve_varlist_as_listed(session.dataset(), var_raw.trim(), false)?
-    };
+    let vars = numeric_as_listed(session, &var_raw)?.0;
     let mask = eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
     let w_ast = weight.as_ref().map(|w| parse_expr(&w.expr)).transpose()?;
     let n_obs = session.dataset().n_obs();
@@ -1930,15 +1912,21 @@ pub fn exec_ci(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
         } else {
             xs.len() as f64
         };
-        if xs.is_empty() || (is_binom && !xs.iter().all(|&x| x == 0.0 || x == 1.0)) {
+        if is_binom && !xs.iter().all(|&x| x == 0.0 || x == 1.0) {
+            continue;
+        }
+        if xs.is_empty() {
             session.r_returns_mut().clear();
-            set_r_num(session, "N", if xs.is_empty() { 0.0 } else { n_eff });
+            set_r_num(session, "N", 0.0);
             if is_binom {
                 set_r_num(session, "proportion", f64::NAN);
                 set_r_num(session, "mean", f64::NAN);
                 set_r_num(session, "se", f64::NAN);
             } else if mode == "variances" {
-                set_r_num(session, if report_sd { "sd" } else { "Var" }, f64::NAN);
+                set_r_num(session, "Var", f64::NAN);
+                if report_sd {
+                    set_r_num(session, "sd", f64::NAN);
+                }
             } else {
                 set_r_num(session, "mean", f64::NAN);
                 set_r_num(session, "se", f64::NAN);
@@ -2068,6 +2056,7 @@ pub fn exec_ci(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
                 };
                 session.r_returns_mut().clear();
                 set_r_num(session, "N", n_eff);
+                set_r_num(session, "Var", var);
                 if report_sd {
                     let sd = var.sqrt();
                     let lb = lb_v.sqrt();
@@ -2080,7 +2069,6 @@ pub fn exec_ci(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
                         "{vname:>12} | N={n_eff:>6.0}  SD={sd:.6}  [{lb:.6}, {ub:.6}]"
                     ));
                 } else {
-                    set_r_num(session, "Var", var);
                     set_r_num(session, "lb", lb_v);
                     set_r_num(session, "ub", ub_v);
                     set_r_num(session, "level", level);
@@ -2109,6 +2097,14 @@ pub fn exec_ci(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
                 ));
             }
         }
+    }
+    // What every method leaves beside its numbers.
+    if !session.r_returns().scalars.is_empty() {
+        if mode == "variances" {
+            set_r_num(session, "Var_se", f64::NAN);
+        }
+        let citype = if is_binom { &prop_method } else { "normal" };
+        session.r_returns_mut().set_macro("citype", citype);
     }
     Ok(())
 }
@@ -2160,17 +2156,7 @@ pub fn exec_ameans(session: &mut StataSession, rest: &str) -> Result<(), Session
     let w_ast = weight.as_ref().map(|w| parse_expr(&w.expr)).transpose()?;
     let w_kind = weight.as_ref().map(|w| w.kind);
     let (var_raw, if_expr, in_range) = extract_if_in(&body)?;
-    let vars = if var_raw.trim().is_empty() {
-        session
-            .dataset()
-            .variables()
-            .iter()
-            .filter(|v| v.storage_type().is_numeric())
-            .map(|v| v.name.clone())
-            .collect::<Vec<_>>()
-    } else {
-        resolve_varlist_as_listed(session.dataset(), var_raw.trim(), false)?
-    };
+    let vars = numeric_as_listed(session, &var_raw)?.0;
     let mask = eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
     let n_obs = session.dataset().n_obs();
 
@@ -2210,9 +2196,6 @@ pub fn exec_ameans(session: &mut StataSession, rest: &str) -> Result<(), Session
             };
             raw_xs.push(x);
             ws.push(w);
-        }
-        if raw_xs.is_empty() {
-            continue;
         }
         // `add(#) only`: only shift when the variable contains non-positive observations.
         let shift = if only && raw_xs.iter().all(|&x| x > 0.0) {
@@ -2300,8 +2283,11 @@ pub fn exec_ameans(session: &mut StataSession, rest: &str) -> Result<(), Session
             };
             let mh = 1.0 / mi;
             let se_i = (vi / n_pos).sqrt();
-            let lh = 1.0 / (mi + tp * se_i);
-            let uh = 1.0 / (mi - tp * se_i);
+            // Black-box Stata 19.5: no limits when the reciprocals may average zero.
+            let (lh, uh) = match mi > tp * se_i {
+                true => (1.0 / (mi + tp * se_i), 1.0 / (mi - tp * se_i)),
+                false => (f64::NAN, f64::NAN),
+            };
             (mg, vl, lg, ug, mh, vi, lh, uh)
         } else {
             (
@@ -2522,15 +2508,21 @@ pub fn exec_swilk(session: &mut StataSession, rest: &str) -> Result<(), SessionE
 
     for vname in &vars {
         let mut xs = Vec::new();
+        let variable = session.dataset().variable(vname);
+        let numeric = variable.is_some_and(|v| v.storage_type().is_numeric());
         for (row, &on) in mask.iter().enumerate().take(n_obs) {
-            if !on {
+            // Black-box Stata 19.5: a string variable counts as one without values.
+            if !on || !numeric {
                 continue;
             }
             if let Some(x) = read_numeric(session, vname, row)? {
                 xs.push(x);
             }
         }
-        let (w, v_stat, z, p) = shapiro_wilk(&xs, noties)?;
+        let (w, v_stat, z, p) = match xs.len() {
+            0..=2 => (f64::NAN, f64::NAN, f64::NAN, f64::NAN),
+            _ => shapiro_wilk(&xs, noties)?,
+        };
         session.r_returns_mut().clear();
         set_r_num(session, "N", xs.len() as f64);
         set_r_num(session, "W", w);

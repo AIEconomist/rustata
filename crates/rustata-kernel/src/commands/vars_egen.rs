@@ -31,6 +31,7 @@ use crate::commands::data_glue::{
     detail_percentile, interpolated_centile, pctile_cuts, weighted_percentile,
 };
 use crate::commands::destring::{Ignored, TextNumbers};
+use crate::commands::inspect::{CellRow, SummarizeCol, resolve_summarize_columns};
 use crate::commands::{
     ParsedOption, RowSelection, eval_row_mask, eval_row_selection, extract_if_in,
     is_confirmed_name, is_valid_stata_varname, parse_options, resolve_varlist,
@@ -42,7 +43,9 @@ use crate::dataset::{
     StataStorageType, StataValue, StataVariable, StrLValue,
 };
 use crate::estimation::estimates::with_changed_flag_kept;
-use crate::estimation::sample::{WeightKind, extract_weight_clause, refuse_random_sample};
+use crate::estimation::sample::{
+    WeightKind, WeightSpec, extract_weight_clause, refuse_random_sample,
+};
 use crate::runtime::expr::{
     BoundEvalCtx, BoundNumExpr, ByGroupContext, Expr, eval_expr, expr_counts_rows, expr_may_read,
     parse_expr,
@@ -2906,6 +2909,45 @@ pub fn summarize_needs_extended(rest: &str) -> bool {
     detail || main.contains('[')
 }
 
+/// The weight of every selected row. A missing one is the number that Stata stores for it: sums
+/// of weights order the levels of `ib(freq).g`, and two missing ones are above a single one.
+/// Only the selected rows are evaluated.
+fn row_weights(
+    session: &StataSession,
+    weight: &WeightSpec,
+    selection: &RowSelection,
+) -> Result<Vec<(usize, f64)>, SessionError> {
+    let ast = parse_expr(&weight.expr)?;
+    let bound = BoundNumExpr::compile(&ast, session, None, false);
+    let ctx = BoundEvalCtx::from_session(session);
+    let mut out = Vec::new();
+    let mut err: Option<SessionError> = None;
+    selection.for_each_row(|row| {
+        if err.is_some() {
+            return;
+        }
+        let value = match &bound {
+            Some(b) => Ok(b.eval_pure(&ctx, row)),
+            None => eval_expr(&ast, session, Some(row)).and_then(|v| v.as_num()),
+        };
+        match value {
+            Ok(StataNum::Finite(x)) if x < 0.0 => {
+                err = Some(SessionError::runtime(402, "negative weights encountered"));
+            }
+            Ok(StataNum::Finite(x)) if weight.kind == WeightKind::Frequency && x.fract() != 0.0 => {
+                err = Some(SessionError::runtime(
+                    401,
+                    "may not use noninteger frequency weights",
+                ));
+            }
+            Ok(StataNum::Finite(x)) => out.push((row, x)),
+            Ok(StataNum::Missing(tag)) => out.push((row, PackedDouble::missing(tag).raw())),
+            Err(e) => err = Some(e),
+        }
+    });
+    err.map_or(Ok(out), Err)
+}
+
 /// Execute `summarize [varlist] [if] [in] [weight] [, detail meanonly format]`.
 pub fn exec_summarize_extended(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     let (main, opts_raw) = split_options(rest);
@@ -2947,78 +2989,15 @@ pub fn exec_summarize_extended(session: &mut StataSession, rest: &str) -> Result
     }
     let (varlist_raw, if_expr, in_range) = extract_if_in(&body)?;
     let selection = eval_row_selection(session, if_expr.as_deref(), in_range.as_ref())?;
-    let sum_cols =
-        crate::commands::inspect::resolve_summarize_columns(session, &varlist_raw, &selection)?;
+    let weights = weight.as_ref().map(|w| row_weights(session, w, &selection));
+    // An unknown variable is reported before a bad weight.
+    let by_row = weights.as_ref().and_then(|w| w.as_deref().ok());
+    let sum_cols = resolve_summarize_columns(session, &varlist_raw, &selection, by_row)?;
+    let mut sel_weights = weights.transpose()?;
+    if let Some(rows) = &mut sel_weights {
+        rows.retain(|&(_, w)| w > 0.0 && w < PackedDouble::MISSING_DOT.raw());
+    }
     let kind = weight.as_ref().map(|w| w.kind);
-
-    // Evaluate optional weights ONLY on the selected rows (turning 12k-row masks into O(|sel|)
-    // scans on `if key == const` via the lazy CSR index, e.g. `W2-5`).
-    let sel_weights: Option<Vec<(usize, f64)>> = match &weight {
-        Some(w) => {
-            let ast = parse_expr(&w.expr)?;
-            let bound = BoundNumExpr::compile(&ast, session, None, false);
-            let mut out = Vec::new();
-            let mut err: Option<SessionError> = None;
-            if let Some(ref b) = bound {
-                let ctx = BoundEvalCtx::from_session(session);
-                selection.for_each_row(|row| {
-                    if err.is_some() {
-                        return;
-                    }
-                    if let StataNum::Finite(x) = b.eval_pure(&ctx, row) {
-                        if x < 0.0 {
-                            err = Some(SessionError::runtime(402, "negative weights encountered"));
-                            return;
-                        }
-                        if w.kind == WeightKind::Frequency && x.fract() != 0.0 {
-                            err = Some(SessionError::runtime(
-                                401,
-                                "may not use noninteger frequency weights",
-                            ));
-                            return;
-                        }
-                        if x > 0.0 {
-                            out.push((row, x));
-                        }
-                    }
-                });
-            } else {
-                selection.for_each_row(|row| {
-                    if err.is_some() {
-                        return;
-                    }
-                    match eval_expr(&ast, session, Some(row)).and_then(|v| v.as_num()) {
-                        Ok(StataNum::Finite(x)) => {
-                            if x < 0.0 {
-                                err = Some(SessionError::runtime(
-                                    402,
-                                    "negative weights encountered",
-                                ));
-                                return;
-                            }
-                            if w.kind == WeightKind::Frequency && x.fract() != 0.0 {
-                                err = Some(SessionError::runtime(
-                                    401,
-                                    "may not use noninteger frequency weights",
-                                ));
-                                return;
-                            }
-                            if x > 0.0 {
-                                out.push((row, x));
-                            }
-                        }
-                        Ok(StataNum::Missing(_)) => {}
-                        Err(e) => err = Some(e),
-                    }
-                });
-            }
-            if let Some(e) = err {
-                return Err(e);
-            }
-            Some(out)
-        }
-        None => None,
-    };
 
     let emit_output = !meanonly && session.output_enabled();
     let mut last: Option<DetailStats> = None;
@@ -3028,8 +3007,9 @@ pub fn exec_summarize_extended(session: &mut StataSession, rest: &str) -> Result
             continue;
         }
         let mut pairs: Vec<(f64, f64)> = Vec::new();
+        let mut cell = CellRow::Numbers;
         let display_name: &str = match col_item {
-            crate::commands::inspect::SummarizeCol::Var(name) => {
+            SummarizeCol::Var(name) => {
                 let var = session.dataset().variable(name).expect("resolved");
                 if var.storage_type().is_numeric() {
                     let col = var.data();
@@ -3053,7 +3033,8 @@ pub fn exec_summarize_extended(session: &mut StataSession, rest: &str) -> Result
                 }
                 name.as_str()
             }
-            crate::commands::inspect::SummarizeCol::Virtual { label, values } => {
+            SummarizeCol::Virtual { label, values, row } => {
+                cell = *row;
                 match &sel_weights {
                     Some(sw) => {
                         let wmap: HashMap<usize, f64> = sw.iter().copied().collect();
@@ -3086,7 +3067,10 @@ pub fn exec_summarize_extended(session: &mut StataSession, rest: &str) -> Result
             summary_need(detail, meanonly),
             emit_output,
         );
-        if emit_output {
+        let note = cell.note().filter(|_| stats.n > 0.0);
+        if let (true, false, Some(note)) = (emit_output, detail, note) {
+            session.write_output_line(&format!("{display_name:>12} | {:>10}   {note}", stats.n));
+        } else if emit_output && cell != CellRow::Hidden {
             write_summary_line(session, display_name, &stats, detail);
         }
         last = Some(stats);
@@ -6397,7 +6381,11 @@ fn exec_tab1(session: &mut StataSession, rest: &str) -> Result<(), SessionError>
     let (body, weight_spec) =
         crate::estimation::sample::extract_weight_clause_with_default(main, WeightKind::Frequency)?;
     let (varlist_raw, if_expr, in_range) = extract_if_in(&body)?;
-    let vars = resolve_varlist(session.dataset(), varlist_raw.trim(), false)?;
+    let vars = crate::commands::stats::resolve_varlist_as_listed(
+        session.dataset(),
+        varlist_raw.trim(),
+        false,
+    )?;
     if vars.is_empty() {
         return Err(SessionError::runtime(100, "varlist required"));
     }
@@ -6442,7 +6430,11 @@ fn exec_tab2(session: &mut StataSession, rest: &str) -> Result<(), SessionError>
         ));
     }
     let (varlist_raw, if_expr, in_range) = extract_if_in(&body)?;
-    let vars = resolve_varlist(session.dataset(), varlist_raw.trim(), false)?;
+    let vars = crate::commands::stats::resolve_varlist_as_listed(
+        session.dataset(),
+        varlist_raw.trim(),
+        false,
+    )?;
     if vars.len() < 2 {
         return Err(SessionError::runtime(102, "too few variables specified"));
     }
@@ -6523,6 +6515,8 @@ fn exec_tabulate(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
                                 "may not use noninteger frequency weights",
                             ));
                         }
+                        // Black-box Stata 19.5: a row with weight zero is not in the table.
+                        mask[row] = x > 0.0;
                         out.push(x);
                     }
                     _ => {

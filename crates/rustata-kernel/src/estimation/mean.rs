@@ -323,7 +323,11 @@ fn exec_mean_or_total(
         WeightKind::Frequency,
     )?;
     let (varlist_raw, if_expr, in_range) = extract_if_in(&body)?;
-    let vars = match resolve_varlist(session.dataset(), varlist_raw.trim(), false) {
+    let vars = match crate::commands::stats::resolve_varlist_as_listed(
+        session.dataset(),
+        varlist_raw.trim(),
+        false,
+    ) {
         Ok(v) => v,
         Err(e) => {
             session.clear_displayed_etable();

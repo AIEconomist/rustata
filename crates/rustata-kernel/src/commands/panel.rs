@@ -907,7 +907,7 @@ pub fn exec_xtsum(session: &mut StataSession, rest: &str) -> Result<(), SessionE
             .map(|v| v.name.clone())
             .collect::<Vec<_>>()
     } else {
-        crate::commands::resolve_varlist(session.dataset(), var_raw.trim(), false)?
+        crate::commands::stats::resolve_varlist_as_listed(session.dataset(), var_raw.trim(), false)?
     };
     let mask = crate::commands::eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
     let ds = session.dataset();
@@ -931,9 +931,6 @@ pub fn exec_xtsum(session: &mut StataSession, rest: &str) -> Result<(), SessionE
                 format!("variable {vname} not found"),
             ));
         };
-        if !var.storage_type().is_numeric() {
-            continue;
-        }
         let mut by_panel: BTreeMap<PanelKey, Vec<f64>> = BTreeMap::new();
         let mut all_vals: Vec<f64> = Vec::new();
         for row in 0..n_obs {

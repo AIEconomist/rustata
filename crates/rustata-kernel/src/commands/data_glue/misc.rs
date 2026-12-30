@@ -635,7 +635,7 @@ fn exec_ds(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
         return Err(SessionError::syntax("has() and not() may not be combined"));
     }
     let ds = session.dataset();
-    let listed = resolve_varlist(ds, main.trim(), true)?;
+    let listed = crate::commands::stats::resolve_varlist_as_listed(ds, main.trim(), true)?;
     let mut vars: Vec<String> = if negate {
         ds.variables()
             .iter()

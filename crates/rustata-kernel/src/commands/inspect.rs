@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 
 use crate::byte_text::{display_text, is_escape};
@@ -12,7 +12,8 @@ use crate::dataset::{
     ColumnData, StataNum, StataStorageType, StataValue, StataVariable, StrLValue,
 };
 use crate::estimation::factor::{
-    FactorAtom, InteractionTerm, expand_plain_wildcards, parse_factor_varlist,
+    BaseSpec, FactorAtom, InteractionTerm, expand_plain_wildcards, parse_factor_varlist,
+    split_varlist_tokens,
 };
 use crate::runtime::expr_ext::{
     DisplayFormat, display_width, parse_display_format, write_display_trimmed,
@@ -104,7 +105,7 @@ pub fn exec_summarize(session: &mut StataSession, rest: &str) -> Result<(), Sess
 
     let (varlist_raw, if_expr, in_range) = extract_if_in(main)?;
     let selection = eval_row_selection(session, if_expr.as_deref(), in_range.as_ref())?;
-    let cols = resolve_summarize_columns(session, &varlist_raw, &selection)?;
+    let cols = resolve_summarize_columns(session, &varlist_raw, &selection, None)?;
     let emit_output = !meanonly && session.output_enabled();
 
     if emit_output {
@@ -126,20 +127,22 @@ pub fn exec_summarize(session: &mut StataSession, rest: &str) -> Result<(), Sess
         if !emit_output && !is_last {
             continue;
         }
-        let (name, stats) = match col_item {
+        let (name, stats, row) = match col_item {
             SummarizeCol::Var(name) => {
                 let var = session.dataset().variable(name).expect("resolved variable");
                 let stats = compute_summary_stats_selection(var.data(), &selection, !meanonly);
-                (name.as_str(), stats)
+                (name.as_str(), stats, CellRow::Numbers)
             }
-            SummarizeCol::Virtual { label, values } => {
+            SummarizeCol::Virtual { label, values, row } => {
                 let stats = compute_summary_stats_virtual(values, !meanonly);
-                (label.as_str(), stats)
+                (label.as_str(), stats, *row)
             }
         };
-        if emit_output {
+        if emit_output && !(row == CellRow::Hidden && stats.n > 0) {
             let line = if stats.n == 0 {
                 format!("{name:>12} | {:>10}", 0)
+            } else if let Some(note) = row.note() {
+                format!("{name:>12} | {:>10}   {note}", stats.n)
             } else {
                 let sd_str = match stats.sd {
                     Some(v) => format!("{v:>10.6}"),
@@ -209,6 +212,28 @@ pub fn exec_summarize(session: &mut StataSession, rest: &str) -> Result<(), Sess
     Ok(())
 }
 
+/// What `summarize` prints for a factor cell.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum CellRow {
+    Numbers,
+    /// No row has these levels.
+    Empty,
+    /// `1o.g`, `o.x`: zeros in `r()`.
+    Omitted,
+    /// The base the list names, `2` in `ib2.g`: no line, and zeros in `r()`.
+    Hidden,
+}
+
+impl CellRow {
+    pub(crate) fn note(self) -> Option<&'static str> {
+        match self {
+            Self::Empty => Some("(empty)"),
+            Self::Omitted => Some("(omitted)"),
+            Self::Numbers | Self::Hidden => None,
+        }
+    }
+}
+
 /// Column resolved for `summarize`: either a real dataset variable or a virtual factor/interaction
 /// indicator evaluated over the selected rows.
 pub(crate) enum SummarizeCol {
@@ -216,60 +241,146 @@ pub(crate) enum SummarizeCol {
     Virtual {
         label: String,
         values: Vec<(usize, Option<f64>)>,
+        row: CellRow,
     },
 }
 
-/// The terms of a `summarize` list as Stata 19.5 orders them. A plain variable stays where it is,
-/// as often as it is named. The factor terms of the same variables are one block at the place of
-/// the first, each cell once and by level: `2.g x 1.g 2.g` is `1.g 2.g x`. `i.g` adds nothing to a
-/// block with `1.g`: only the terms with the fewest open factors count.
-fn merge_factor_terms(terms: &[InteractionTerm]) -> Vec<InteractionTerm> {
-    type Variable<'a> = (bool, &'a str);
-    fn variable(atom: &FactorAtom) -> Variable<'_> {
-        (atom.is_factor(), atom.var_name())
+/// A factor variable of a term.
+#[derive(Clone, Copy)]
+struct ListFactor<'a> {
+    var: &'a str,
+    /// The level the term names: 2 in `2.g`, and also the base of `ib2.g`.
+    level: Option<i64>,
+    /// `i.g` and `ib2.g`, not `2.g`.
+    open: bool,
+}
+
+/// A term of a `summarize` list, its variables in the order of the term.
+#[derive(Clone, Default)]
+struct ListTerm<'a> {
+    factors: Vec<ListFactor<'a>>,
+    continuous: Vec<&'a str>,
+    /// Every part has the mark `o.` or `b.`, as in `1o.g#co.x`.
+    omitted: bool,
+}
+
+impl<'a> ListTerm<'a> {
+    /// `1.g#2.g` stands for the two terms `1.g` and `2.g`.
+    fn read(term: &'a InteractionTerm) -> Vec<Self> {
+        let marked = |atom: &FactorAtom| match atom {
+            FactorAtom::Continuous { omitted, .. } | FactorAtom::Factor { omitted, .. } => *omitted,
+            FactorAtom::SingleLevel { omitted, base, .. } => *omitted || *base,
+        };
+        let mut out = vec![Self {
+            omitted: term.atoms.iter().all(marked),
+            ..Self::default()
+        }];
+        for atom in &term.atoms {
+            let var = atom.var_name();
+            if !atom.is_factor() {
+                out.iter_mut().for_each(|t| t.continuous.push(var));
+                continue;
+            }
+            if out[0].factors.iter().any(|f| f.var == var) {
+                continue;
+            }
+            // `io1.g` is `i.g` with a note on level 1.
+            let own = || {
+                let factors = term.atoms.iter().filter(|a| a.is_factor());
+                factors.filter(|a| a.var_name() == var)
+            };
+            let open = !own().all(|a| matches!(a, FactorAtom::SingleLevel { .. }));
+            let level = |atom: &FactorAtom| match atom {
+                FactorAtom::SingleLevel { level, .. } if !open => Some(*level),
+                FactorAtom::Factor {
+                    base: BaseSpec::Level(level),
+                    ..
+                } => Some(*level),
+                _ => None,
+            };
+            let mut levels: Vec<Option<i64>> = own().filter_map(level).map(Some).collect();
+            if levels.is_empty() {
+                levels.push(None);
+            }
+            let with = |t: &Self, level| {
+                let mut t = t.clone();
+                t.factors.push(ListFactor { var, level, open });
+                t
+            };
+            let split = |t| levels.iter().map(move |&level| with(t, level));
+            out = out.iter().flat_map(split).collect();
+        }
+        out
     }
-    let mut blocks: Vec<(Vec<Variable>, Vec<&InteractionTerm>)> = Vec::new();
-    for term in terms {
-        let mut variables: Vec<_> = term.atoms.iter().map(variable).collect();
-        variables.sort_unstable();
-        let plain = matches!(term.atoms.as_slice(), [FactorAtom::Continuous { .. }]);
-        match blocks.iter_mut().find(|b| !plain && b.0 == variables) {
-            Some((_, members)) => members.push(term),
-            None => blocks.push((variables, vec![term])),
+
+    /// The variables, whatever their order.
+    fn key(&self) -> (Vec<&'a str>, Vec<&'a str>) {
+        let mut key: (Vec<_>, _) = (
+            self.factors.iter().map(|f| f.var).collect(),
+            self.continuous.clone(),
+        );
+        key.0.sort_unstable();
+        key.1.sort_unstable();
+        key
+    }
+}
+
+/// The terms of the same variables, and the atoms they were written with.
+struct TermBlock<'a> {
+    key: (Vec<&'a str>, Vec<&'a str>),
+    terms: Vec<ListTerm<'a>>,
+    atoms: Vec<&'a FactorAtom>,
+}
+
+/// The factor cells of a block, sorted, and whether the first term with the cell omits it.
+/// Black-box Stata 19.5, `summarize` as well as `fvexpand`:
+///
+/// - A term that names no level adds nothing beside a term that names one. The base of `ib2.g`
+///   is a level that the term names.
+/// - A variable that every term leaves open runs through its levels. Elsewhere an open variable
+///   stands for level 0: `1.a#i.b i.a#0.b` is `0.a#0.b 1.a#0.b`.
+/// - Whether a variable is open goes by its place in the term as written, its level by its name:
+///   `i.a#i.b 0.b#i.a` is `0.a#i.b`.
+fn block_cells(
+    terms: &[ListTerm],
+    levels_of: impl Fn(&str) -> Result<BTreeMap<i64, f64>, SessionError>,
+) -> Result<BTreeMap<Vec<i64>, bool>, SessionError> {
+    let names_level = |t: &&ListTerm| t.factors.iter().any(|f| f.level.is_some());
+    let mut used: Vec<&ListTerm> = terms.iter().filter(names_level).collect();
+    if used.is_empty() {
+        used = terms.iter().collect();
+    }
+    let mut cells = BTreeMap::new();
+    for term in &used {
+        let mut rows = vec![Vec::new()];
+        for (at, ListFactor { var, .. }) in terms[0].factors.iter().enumerate() {
+            let levels: Vec<i64> = if used.iter().all(|t| t.factors[at].open) {
+                levels_of(var)?.into_keys().collect()
+            } else {
+                let own = term.factors.iter().find(|f| f.var == *var);
+                vec![own.and_then(|f| f.level).unwrap_or(0)]
+            };
+            let longer = |row: &Vec<i64>| {
+                let row = row.clone();
+                levels.iter().map(move |l| [&row[..], &[*l]].concat())
+            };
+            rows = rows.iter().flat_map(longer).collect();
+        }
+        for row in rows {
+            cells.entry(row).or_insert(term.omitted);
         }
     }
-    let mut out = Vec::new();
-    for (_, members) in blocks {
-        let is_open = |atom: &&FactorAtom| matches!(atom, FactorAtom::Factor { .. });
-        let open = |term: &InteractionTerm| term.atoms.iter().filter(is_open).count();
-        let fewest = members.iter().map(|term| open(term)).min();
-        let mut by_level = BTreeMap::new();
-        for member in members.iter().filter(|term| Some(open(term)) == fewest) {
-            let mut atoms = member.atoms.clone();
-            atoms.sort_by_key(|atom| {
-                let mut first = members[0].atoms.iter();
-                first.position(|a| variable(a) == variable(atom))
-            });
-            let levels: Vec<Option<i64>> = atoms
-                .iter()
-                .map(|atom| match atom {
-                    FactorAtom::SingleLevel { level, .. } => Some(*level),
-                    _ => None,
-                })
-                .collect();
-            by_level.insert(levels, InteractionTerm::new(atoms));
-        }
-        out.extend(by_level.into_values());
-    }
-    out
+    Ok(cells)
 }
 
 /// Resolve a `summarize` varlist that may include Stata factor-variable terms (`i.g`, `ibn.g`,
 /// `1.g`, `c.x`, `i.a#i.b`, `i.a##c.x`). Plain varlists take the zero-allocation fast path.
+/// `weights`: the weight of each selected row, zero and missing ones included.
 pub(crate) fn resolve_summarize_columns(
     session: &StataSession,
     varlist_raw: &str,
     selection: &RowSelection,
+    weights: Option<&[(usize, f64)]>,
 ) -> Result<Vec<SummarizeCol>, SessionError> {
     let trimmed = varlist_raw.trim();
     if trimmed.is_empty() || (!trimmed.contains('.') && !trimmed.contains('#')) {
@@ -286,107 +397,268 @@ pub(crate) fn resolve_summarize_columns(
     }
     let ds = session.dataset();
     let expanded_str = expand_plain_wildcards(ds, trimmed)?;
-    let parsed = parse_factor_varlist(&expanded_str)?;
-    let mut selected_rows = Vec::new();
-    selection.for_each_row(|r| selected_rows.push(r));
-
-    let mut out = Vec::new();
-    for term in &merge_factor_terms(&parsed.terms) {
-        if let [FactorAtom::Continuous { var, .. }] = term.atoms.as_slice() {
-            let resolved = resolve_varlist(ds, var, false)?;
-            for v in resolved {
-                out.push(SummarizeCol::Var(v));
+    let mut terms = Vec::new();
+    // The level 4 of `ib4.g`, if that is the first term with `g`. It is a level of `g` then, also
+    // when no row has it. Not so after `i.g`, and not in `ib4.g##i.h`.
+    let mut named_base: BTreeMap<String, Option<i64>> = BTreeMap::new();
+    for token in split_varlist_tokens(&expanded_str)? {
+        // Stata 19.5 reads `o.(x y)` as `x y`.
+        let group = token.trim_start_matches('c').starts_with("o.(") && !token.contains('#');
+        for mut term in parse_factor_varlist(&token)?.terms {
+            for atom in term.atoms.iter_mut().filter(|_| group) {
+                if let FactorAtom::Continuous { omitted, .. } = atom {
+                    *omitted = false;
+                }
             }
+            for atom in term.atoms.iter().filter(|a| a.is_factor()) {
+                let level = match atom {
+                    FactorAtom::Factor {
+                        base: BaseSpec::Level(level),
+                        ..
+                    } if term.atoms.len() == 1 && !token.contains("##") => Some(*level),
+                    _ => None,
+                };
+                let var = atom.var_name().to_owned();
+                named_base.entry(var).or_insert(level);
+            }
+            terms.push(term);
+        }
+    }
+    let mut selected_rows = weights.unwrap_or_default().to_vec();
+    if weights.is_none() {
+        selection.for_each_row(|r| selected_rows.push((r, 1.0)));
+    }
+
+    let plain = |term: &InteractionTerm| {
+        matches!(
+            term.atoms.as_slice(),
+            [FactorAtom::Continuous { omitted: false, .. }]
+        )
+    };
+    let once = session.in_later_by_group && terms.iter().all(plain);
+    // A continuous variable stays where it is, as often as it is named. The factor terms of the
+    // same variables are one block at the place of the first.
+    let mut blocks: Vec<TermBlock> = Vec::new();
+    for term in &terms {
+        for read in ListTerm::read(term) {
+            let key = read.key();
+            let single = key.0.is_empty() && key.1.len() == 1;
+            match blocks.iter_mut().find(|b| b.key == key) {
+                Some(_) if single && once => {}
+                Some(block) if !single => {
+                    block.terms.push(read);
+                    block.atoms.extend(&term.atoms);
+                }
+                _ => blocks.push(TermBlock {
+                    key,
+                    terms: vec![read],
+                    atoms: term.atoms.iter().collect(),
+                }),
+            }
+        }
+    }
+    let column = |name: &str| {
+        let var = ds
+            .variable(name)
+            .ok_or_else(|| SessionError::runtime(111, format!("variable {name} not found")))?;
+        if !var.storage_type().is_numeric() {
+            return Err(SessionError::type_mismatch(format!(
+                "factor-variable operator not allowed on string variable {name}"
+            )));
+        }
+        Ok(var.data())
+    };
+    // The levels of a variable in the selected rows, and the sum of the weights of each.
+    let levels_of = |var: &str| {
+        let col = column(var)?;
+        let mut levels = BTreeMap::new();
+        for &(r, weight) in &selected_rows {
+            if let Some(StataNum::Finite(v)) = col.get_num(r) {
+                if v < 0.0 || v.fract() != 0.0 {
+                    return Err(SessionError::runtime(
+                        452,
+                        format!(
+                            "factor variables may not contain noninteger or negative values ({var})"
+                        ),
+                    ));
+                }
+                *levels.entry(v.round() as i64).or_insert(0.0) += weight;
+            }
+        }
+        if levels.is_empty() {
+            levels.insert(0, 0.0);
+        }
+        Ok(levels)
+    };
+
+    // `ib7.g` after another term with `g` names no level when no row has 7.
+    for block in &mut blocks {
+        if block.key.0.len() != 1 || !block.key.1.is_empty() {
             continue;
         }
-        // Validate every variable referenced in this term.
-        let mut atom_cols: Vec<(&FactorAtom, &ColumnData)> = Vec::with_capacity(term.atoms.len());
-        for atom in &term.atoms {
-            let vn = atom.var_name();
-            let var = ds
-                .variable(vn)
-                .ok_or_else(|| SessionError::runtime(111, format!("variable {vn} not found")))?;
-            if !var.storage_type().is_numeric() {
-                return Err(SessionError::type_mismatch(format!(
-                    "factor-variable operator not allowed on string variable {vn}"
-                )));
+        for f in block.terms.iter_mut().flat_map(|t| &mut t.factors) {
+            let Some(level) = f.level.filter(|_| f.open) else {
+                continue;
+            };
+            if named_base[f.var] != Some(level) && !levels_of(f.var)?.contains_key(&level) {
+                f.level = None;
             }
-            atom_cols.push((atom, var.data()));
         }
-        // Collect per-atom level choices (`None` means continuous, `Some(k)` means indicator `val == k`).
-        let mut choices_per_atom: Vec<Vec<(Option<i64>, String)>> =
-            Vec::with_capacity(term.atoms.len());
-        for (atom, col) in &atom_cols {
-            match atom {
-                FactorAtom::Continuous { var, .. } => {
-                    choices_per_atom.push(vec![(None, format!("c.{var}"))]);
-                }
-                FactorAtom::SingleLevel { var, level, .. } => {
-                    choices_per_atom.push(vec![(Some(*level), format!("{level}.{var}"))]);
-                }
-                FactorAtom::Factor { var, .. } => {
-                    let mut lvls = std::collections::BTreeSet::new();
-                    for &r in &selected_rows {
-                        if let Some(StataNum::Finite(v)) = col.get_num(r) {
-                            if v < 0.0 || v.fract() != 0.0 {
-                                return Err(SessionError::runtime(
-                                    452,
-                                    format!(
-                                        "factor variables may not contain noninteger or negative values ({var})"
-                                    ),
-                                ));
-                            }
-                            lvls.insert(v.round() as i64);
-                        }
+    }
+    let levels_and_base = |var: &str| {
+        let mut levels = levels_of(var)?;
+        if let Some(Some(level)) = named_base.get(var) {
+            levels.entry(*level).or_insert(0.0);
+        }
+        Ok(levels)
+    };
+
+    // The base levels that the list names. One of an interaction counts for `i.g` too.
+    let mut bases: BTreeMap<&str, (BaseSpec, Option<i64>)> = BTreeMap::new();
+    for atom in terms.iter().flat_map(|term| &term.atoms) {
+        let spec = match atom {
+            FactorAtom::Factor { base, .. } if *base != BaseSpec::Default => *base,
+            FactorAtom::SingleLevel {
+                level, base: true, ..
+            } => BaseSpec::Level(*level),
+            _ => continue,
+        };
+        let var = atom.var_name();
+        // `ib(last).g` chooses among the levels of the main effect, which `1.g 2.g` limits. One
+        // level alone is no base.
+        let mut levels = levels_of(var)?;
+        let main = |b: &&TermBlock| b.key.0 == [var] && b.key.1.is_empty();
+        if let Some(block) = blocks.iter().find(main) {
+            let cells = block_cells(&block.terms, levels_of)?;
+            let weight = |level| levels.get(&level).copied().unwrap_or(0.0);
+            levels = cells.into_keys().map(|c| (c[0], weight(c[0]))).collect();
+        }
+        let level = match spec {
+            BaseSpec::Level(level) => Some(level),
+            _ if levels.len() < 2 => None,
+            BaseSpec::Default | BaseSpec::None => None,
+            BaseSpec::First => levels.into_keys().next(),
+            BaseSpec::Last => levels.into_keys().next_back(),
+            BaseSpec::Freq => {
+                let most = levels.into_iter().rev();
+                most.max_by(|a, b| a.1.total_cmp(&b.1)).map(|l| l.0)
+            }
+        };
+        if bases.entry(var).or_insert((spec, level)).0 != spec {
+            return Err(SessionError::syntax("conflicting base levels specified"));
+        }
+    }
+
+    let mut out = Vec::new();
+    for block in &blocks {
+        let (factors, continuous) = &block.key;
+        // `o.s` of a string variable is that variable.
+        let text = |name| {
+            ds.variable(name)
+                .is_some_and(|v| !v.storage_type().is_numeric())
+        };
+        let single = factors.is_empty() && continuous.len() == 1;
+        if single && (!block.terms[0].omitted || text(continuous[0])) {
+            let resolved = resolve_varlist(ds, continuous[0], false)?;
+            out.extend(resolved.into_iter().map(SummarizeCol::Var));
+            continue;
+        }
+        let order: Vec<&str> = block.terms[0].factors.iter().map(|f| f.var).collect();
+        let main = order.len() == 1 && continuous.is_empty();
+        // `1.x` is an error as well when `x` has noninteger values.
+        for var in &order {
+            levels_of(var)?;
+        }
+        let mut cells = block_cells(&block.terms, levels_and_base)?;
+        // The variables whose bases the terms of the block name.
+        let mut own_base = BTreeSet::new();
+        for atom in &block.atoms {
+            let var = atom.var_name();
+            let has_base = match atom {
+                FactorAtom::SingleLevel {
+                    level,
+                    omitted,
+                    base,
+                    ..
+                } => {
+                    if main {
+                        *cells.entry(vec![*level]).or_default() |= *omitted;
                     }
-                    choices_per_atom.push(
-                        lvls.into_iter()
-                            .map(|l| (Some(l), format!("{l}.{var}")))
-                            .collect(),
-                    );
+                    *base
                 }
+                FactorAtom::Factor { base, .. } => matches!(base, BaseSpec::Level(_)),
+                FactorAtom::Continuous { .. } => false,
+            };
+            if has_base {
+                own_base.insert(var);
             }
         }
-        // Cartesian product across atoms in this interaction term.
-        let mut combos: Vec<Vec<(Option<i64>, String)>> = vec![Vec::new()];
-        for atom_choices in &choices_per_atom {
-            let mut next = Vec::with_capacity(combos.len() * atom_choices.len());
-            for prefix in &combos {
-                for ch in atom_choices {
-                    let mut c = prefix.clone();
-                    c.push(ch.clone());
-                    next.push(c);
-                }
-            }
-            combos = next;
-        }
-        for combo in combos {
-            let label = combo
-                .iter()
-                .map(|(_, s)| s.as_str())
-                .collect::<Vec<_>>()
-                .join("#");
+        let varies: Vec<bool> = (0..order.len())
+            .map(|at| {
+                let mut levels = cells.keys().map(|cell| cell[at]);
+                let first = levels.next();
+                levels.any(|level| Some(level) != first)
+            })
+            .collect();
+        let columns: Vec<&ColumnData> =
+            order.iter().map(|v| column(v)).collect::<Result<_, _>>()?;
+        let products: Vec<&ColumnData> = continuous
+            .iter()
+            .map(|v| column(v))
+            .collect::<Result<_, _>>()?;
+        for (cell, mut omitted) in cells {
+            let base = |at: usize| bases.get(order[at]).and_then(|base| base.1);
+            let is_base = |at| base(at) == Some(cell[at]);
+            // A cell of `ib2.g#i.h` at the base of `g` is not in the model beside `i.h`.
+            let varying_base = |at| is_base(at) && varies[at];
+            let lower = |other: &TermBlock| {
+                let vars = &other.key.0;
+                other.key.1 == *continuous
+                    && vars.len() < order.len()
+                    && vars.iter().all(|var| order.contains(var))
+                    && (0..order.len()).all(|at| vars.contains(&order[at]) || varying_base(at))
+            };
+            let hidden = match main {
+                true => is_base(0),
+                false if continuous.is_empty() && (0..order.len()).all(varying_base) => true,
+                false => blocks.iter().any(lower),
+            };
+            omitted |= continuous.is_empty()
+                && (0..order.len()).all(|at| is_base(at) && own_base.contains(order[at]));
+            let mut filled = false;
             let mut values = Vec::with_capacity(selected_rows.len());
-            for &r in &selected_rows {
-                let mut prod = 1.0_f64;
-                let mut ok = true;
-                for ((_, col), (lvl_opt, _)) in atom_cols.iter().zip(&combo) {
-                    let Some(StataNum::Finite(v)) = col.get_num(r) else {
-                        ok = false;
-                        break;
-                    };
-                    match lvl_opt {
-                        None => prod *= v,
-                        Some(lvl) => {
-                            if (v.round() as i64) != *lvl {
-                                prod = 0.0;
-                            }
-                        }
+            for &(r, weight) in &selected_rows {
+                let number = |col: &ColumnData| col.get_num(r).and_then(StataNum::finite);
+                let (mut value, mut here) = (Some(1.0), true);
+                for (col, level) in columns.iter().zip(&cell) {
+                    match number(col) {
+                        Some(v) => here &= v.round() as i64 == *level,
+                        None => value = None,
                     }
                 }
-                values.push((r, ok.then_some(prod)));
+                for col in &products {
+                    value = value.zip(number(col)).map(|(so_far, v)| so_far * v);
+                }
+                // A base level without weight prints `(empty)`, any other level zeros.
+                filled |= here && value.is_some() && (weight > 0.0 || !hidden);
+                let shown = here && !hidden && !omitted;
+                values.push((r, value.map(|v| if shown { v } else { 0.0 })));
             }
-            out.push(SummarizeCol::Virtual { label, values });
+            let row = match (hidden, omitted) {
+                _ if !filled => CellRow::Empty,
+                (true, _) => CellRow::Hidden,
+                (_, true) => CellRow::Omitted,
+                _ => CellRow::Numbers,
+            };
+            let label = match (order.is_empty(), continuous.as_slice()) {
+                (true, [name]) => (*name).to_string(),
+                _ => {
+                    let factors = order.iter().zip(&cell).map(|(v, l)| format!("{l}.{v}"));
+                    let continuous = block.terms[0].continuous.iter().map(|v| format!("c.{v}"));
+                    factors.chain(continuous).collect::<Vec<_>>().join("#")
+                }
+            };
+            out.push(SummarizeCol::Virtual { label, values, row });
         }
     }
     Ok(out)

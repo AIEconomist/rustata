@@ -6101,7 +6101,6 @@ fn exec_sktest(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
     if vars.is_empty() {
         return Err(SessionError::runtime(100, "varlist required"));
     }
-    require_numeric(session, &vars)?;
     let mask = eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
     let weights = weight_values(
         session,

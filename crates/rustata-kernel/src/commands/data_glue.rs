@@ -245,6 +245,18 @@ fn numeric_vars(session: &StataSession, raw: &str) -> Result<Vec<String>, Sessio
     Ok(vars)
 }
 
+/// The numeric variables of a list as often as it names them, and the string variables, which
+/// some commands leave out.
+pub(crate) fn numeric_as_listed(
+    session: &StataSession,
+    raw: &str,
+) -> Result<(Vec<String>, Vec<String>), SessionError> {
+    let listed = resolve_varlist_as_listed(session.dataset(), raw.trim(), true)?;
+    let numeric = |v: &StataVariable| v.storage_type().is_numeric();
+    let variable = |name: &String| session.dataset().variable(name).is_some_and(numeric);
+    Ok(listed.into_iter().partition(variable))
+}
+
 fn level_option(session: &StataSession, arg: Option<&str>) -> Result<f64, SessionError> {
     let Some(arg) = arg else {
         return Ok(session_level(session));
@@ -362,8 +374,7 @@ fn exec_centile(session: &mut StataSession, rest: &str) -> Result<(), SessionErr
     }
     let level = level_option(session, level_arg.as_deref())?;
     let alpha = 1.0 - level / 100.0;
-    numeric_vars(session, &front.varlist)?;
-    let vars = resolve_varlist_as_listed(session.dataset(), &front.varlist, true)?;
+    let vars = numeric_as_listed(session, &front.varlist)?.0;
     let z = norm_inv(1.0 - alpha / 2.0);
     let mut results: Vec<(f64, f64, f64)> = Vec::new();
     let mut n_last = 0usize;
@@ -383,6 +394,7 @@ fn exec_centile(session: &mut StataSession, rest: &str) -> Result<(), SessionErr
         results.clear();
         let mut at_end: Vec<bool> = Vec::new();
         if xs.is_empty() {
+            results.resize(centiles.len(), (f64::NAN, f64::NAN, f64::NAN));
             tables.push(CentileRows {
                 name: var.clone(),
                 format: String::new(),
@@ -974,7 +986,7 @@ fn value_text(v: &StataValue) -> String {
 
 /// The level of `star()` and `print()` as a share: `5` and `.05` are the same. `-1` stands for no
 /// level.
-fn significance_level(text: &str) -> Option<f64> {
+pub(crate) fn significance_level(text: &str) -> Option<f64> {
     let level: f64 = text.trim().parse().ok()?;
     match level {
         -1.0 => None,
@@ -1018,9 +1030,13 @@ fn exec_pwcorr(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
         .weight
         .as_ref()
         .is_some_and(|w| w.kind == WeightKind::Frequency);
-    let vars = numeric_vars(session, &front.varlist)?;
+    let (vars, strings) = numeric_as_listed(session, &front.varlist)?;
+    for v in strings {
+        session.write_output_line(&format!("({v} ignored because string variable)"));
+    }
     let k = vars.len();
     if k < 2 {
+        session.r_returns_mut().clear();
         return Err(SessionError::runtime(102, "too few variables specified"));
     }
     let columns: Vec<&ColumnData> = vars
