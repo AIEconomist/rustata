@@ -29,6 +29,10 @@ const NARROW: usize = 6;
 /// Numbers that the panels of a share keep until they are added up.
 const SHARE_NUMBERS: usize = 32_768;
 
+/// Shares that do not depend on the number of threads, and the numbers that they may keep together.
+const FIXED_SHARES: usize = 128;
+const FIXED_NUMBERS: usize = 8_388_608;
+
 /// Rows that a thread computes before they are added up.
 const SHARE_ROWS: usize = 1_024;
 
@@ -74,6 +78,25 @@ impl PanelShares {
             points,
             shared,
             shares: balanced_ranges(&costs, parts.max(kept.div_ceil(SHARE_NUMBERS))),
+        }
+    }
+
+    /// As [`Self::new`], but with the same shares for any number of `threads`: what a share adds up
+    /// by itself, `sums` numbers, has the same bits then.
+    pub(crate) fn fixed(
+        threads: usize,
+        sizes: impl Iterator<Item = usize>,
+        points: usize,
+        sums: usize,
+    ) -> Self {
+        let costs: Vec<usize> = sizes.map(|size| (size + 2) * points).collect();
+        let points: usize = costs.iter().sum();
+        let most = (FIXED_NUMBERS / sums.max(1)).clamp(1, FIXED_SHARES);
+        Self {
+            threads,
+            points,
+            shared: threads > 1 && points >= SHARED_POINTS,
+            shares: balanced_ranges(&costs, (points / TASK_POINTS).clamp(1, most)),
         }
     }
 

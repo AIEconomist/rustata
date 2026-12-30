@@ -409,35 +409,66 @@ pub(crate) fn nb2_obs_derivs(y: f64, eta: f64, theta: f64) -> (f64, f64, f64, f6
     (ll, d_eta, g_theta, d2_eta, d2_eta_theta, d2_theta)
 }
 
+/// NB1 (`dispersion(constant)`) of one outcome, with everything that does not depend on `eta`.
+#[derive(Clone, Copy)]
+pub(crate) struct Nb1Row {
+    y: f64,
+    delta: f64,
+    /// `ln(1 / (1 + delta))`.
+    ln_p: f64,
+    ln_factorial: f64,
+}
+
+impl Nb1Row {
+    #[inline]
+    pub(crate) fn new(y: f64, theta: f64) -> Self {
+        let delta = theta.clamp(-35.0, 35.0).exp();
+        Self {
+            y,
+            delta,
+            ln_p: -delta.ln_1p(),
+            ln_factorial: ln_gamma(y + 1.0),
+        }
+    }
+
+    #[inline]
+    pub(crate) fn ll(self, eta: f64) -> f64 {
+        let Self { y, ln_p, .. } = self;
+        let m = eta.exp() / self.delta;
+        // ln(1 - p) = theta + ln_p, and so y * ln(m) + y * ln(1 - p) = y * (eta + ln_p).
+        ln_rising(y, m) - self.ln_factorial + m * ln_p + y * (eta + ln_p)
+    }
+
+    /// The derivatives by `eta` and `theta = ln(delta)`, then the second ones by `eta`, by both and
+    /// by `theta`.
+    #[inline]
+    pub(crate) fn derivs(self, eta: f64) -> [f64; 5] {
+        let Self { y, delta, .. } = self;
+        let mu = eta.exp();
+        let (m, p) = (mu / delta, 1.0 / (1.0 + delta));
+        let d_term = digamma_diff(y, m) + self.ln_p;
+        let t_term = trigamma_diff(y, m);
+        let d_eta = m * d_term;
+        let d2_eta = m * d_term + m * m * t_term;
+        let d_theta = -m * d_term + p * (y - mu);
+        let d2_eta_theta = -m * d_term - m * m * t_term - p * mu;
+        let one_m_p = 1.0 - p;
+        let d2_theta = m * d_term + m * m * t_term + p * (mu - one_m_p * (y - mu));
+        [d_eta, d_theta, d2_eta, d2_eta_theta, d2_theta]
+    }
+}
+
 /// Evaluate NB1 (`dispersion(constant)`) log-likelihood and derivatives w.r.t. `(eta, theta = ln delta)`.
 #[inline]
 pub(crate) fn nb1_obs_derivs(y: f64, eta: f64, theta: f64) -> (f64, f64, f64, f64, f64, f64) {
-    let mu = eta.exp();
-    let theta_c = theta.clamp(-35.0, 35.0);
-    let delta = theta_c.exp();
-    if delta < 1e-12 {
-        let ll = y * eta - mu - ln_gamma(y + 1.0);
-        let d_eta = y - mu;
-        let d2_eta = -mu;
-        return (ll, d_eta, 0.0, d2_eta, 0.0, 0.0);
+    let row = Nb1Row::new(y, theta);
+    if row.delta < 1e-12 {
+        // As good as a Poisson outcome.
+        let mu = eta.exp();
+        return (y * eta - mu - row.ln_factorial, y - mu, 0.0, -mu, 0.0, 0.0);
     }
-    let m = mu / delta;
-    let p = 1.0 / (1.0 + delta);
-    let ln_p = -delta.ln_1p();
-    // ln(1 - p) = ln(delta) - ln(1 + delta) = theta_c + ln_p
-    let lgd = ln_rising(y, m);
-    // Notice y * ln(m) + y * ln(1-p) = y * (eta - theta) + y * (theta + ln_p) = y * (eta + ln_p)!
-    let ll = lgd - ln_gamma(y + 1.0) + m * ln_p + y * (eta + ln_p);
-
-    let d_term = digamma_diff(y, m) + ln_p;
-    let t_term = trigamma_diff(y, m);
-    let d_eta = m * d_term;
-    let d2_eta = m * d_term + m * m * t_term;
-    let d_theta = -m * d_term + p * (y - mu);
-    let d2_eta_theta = -m * d_term - m * m * t_term - p * mu;
-    let one_m_p = 1.0 - p;
-    let d2_theta = m * d_term + m * m * t_term + p * (mu - one_m_p * (y - mu));
-    (ll, d_eta, d_theta, d2_eta, d2_eta_theta, d2_theta)
+    let [d_eta, d_theta, d2_eta, d2_eta_theta, d2_theta] = row.derivs(eta);
+    (row.ll(eta), d_eta, d_theta, d2_eta, d2_eta_theta, d2_theta)
 }
 
 struct NbregMl<'a> {

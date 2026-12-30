@@ -44,13 +44,13 @@ pub(crate) struct PanelRows<'a> {
 }
 
 /// Buffers for [`ROWS`] observations.
-struct BinaryRows {
+pub(crate) struct BinaryRows {
     /// Index of a success.
-    z: Buffer,
+    pub(crate) z: Buffer,
     /// Its log likelihood, with two derivatives.
-    ll: Buffer,
-    d1: Buffer,
-    d2: Buffer,
+    pub(crate) ll: Buffer,
+    pub(crate) d1: Buffer,
+    pub(crate) d2: Buffer,
     ratio: Buffer,
     pdf: Buffer,
     other: Buffer,
@@ -121,9 +121,14 @@ impl BinaryRows {
         }
     }
 
+    /// Hands the buffers of this thread to `f`.
+    pub(crate) fn with<T>(f: impl FnOnce(&mut Self) -> T) -> T {
+        BINARY_ROWS.with_borrow_mut(f)
+    }
+
     /// The first `n` results.
     #[inline(always)]
-    fn compute<S: Simd, const DERIVS: bool>(&mut self, simd: S, link: Link, n: usize) {
+    pub(crate) fn compute<S: Simd, const DERIVS: bool>(&mut self, simd: S, link: Link, n: usize) {
         // Whole vectors only: the rest would take as long one by one.
         let filled = n.next_multiple_of(if S::F64_LANES > 4 { S::F64_LANES } else { 4 });
         self.z[n..filled].fill(1.0);

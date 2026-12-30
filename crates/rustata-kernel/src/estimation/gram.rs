@@ -15,8 +15,9 @@
 //! 2. **Strict condition & boundary guards:** Before accepting any Gram/Cholesky solution, we check
 //!    the unit-column-scaled condition number `kappa_inf(R_scaled) <= GRAM_MAX_COND`, absence of
 //!    overflow/underflow, pivot-tie margin, and distance from the collinearity tolerance boundary.
-//!    Any ill-conditioned or boundary-adjacent design automatically upgrades to cache-resident
-//!    [`chunked_tsqr_factor`] (available at both `threads == 1` and `threads > 1`), which reduces
+//!    Any ill-conditioned or boundary-adjacent design automatically upgrades to the factor of more
+//!    exact cross products ([`exact_factor`]) or, where even they are not exact enough, to
+//!    cache-resident [`chunked_tsqr_factor`] (at both `threads == 1` and `threads > 1`), which reduces
 //!    `[sqrt(W) X_c | sqrt(W) y_c]` to a tiny `(r × (m+1))` Householder `R_all` factor and runs
 //!    exact double-reorthogonalized MGS / QR directly on `R_all` (orthogonal invariance preserves
 //!    all inner products and residual norms to Householder backward stability).
@@ -32,6 +33,7 @@ use faer::linalg::solvers::{FullPivLu, Solve, SolveLstsq};
 use faer::{Accum, Mat, MatRef, Par};
 
 use crate::estimation::design_column::{DesignColumn, for_each_listed, write_centered};
+use crate::estimation::product_factor::{ExactFactor, exact_factor, mostly_zero};
 use crate::parallel::{CHUNK_SIZE, for_each_task};
 #[cfg(not(target_arch = "wasm32"))]
 use crate::parallel::{PARALLEL_OLS_ROW_THRESHOLD, try_run_in_pool};
@@ -41,6 +43,9 @@ use crate::session::{CancelToken, SessionError};
 /// path (`eps * kappa^2 <= ~5.5e-13`, ensuring `rtol = 1e-12` parity against Householder QR while
 /// keeping well-conditioned designs including correlated covariates on the single-pass fast path).
 pub(crate) const GRAM_MAX_COND: f64 = 50.0;
+
+/// From this many regressors on, [`is_mostly_dummies`] is worth a look.
+const EXACT_FIRST_MIN_WIDTH: usize = 64;
 
 /// Minimum row count for taking the Gram/Cholesky fast path in [`solve_ols_pivoted`]. Below this
 /// threshold the entire centered `[X_c | y_c]` block fits in L1 cache and direct Householder QR
@@ -304,7 +309,7 @@ fn accumulate_syrk_upper_direct(
 }
 
 /// `s += tile' * tile` on the upper triangle.
-fn add_cross_products(s: &mut Mat<f64>, tile: MatRef<'_, f64>) {
+pub(crate) fn add_cross_products(s: &mut Mat<f64>, tile: MatRef<'_, f64>) {
     tri_matmul(
         s.as_mut(),
         BlockStructure::TriangularUpper,
@@ -1771,7 +1776,7 @@ pub(crate) fn project_columns_via_tsqr(
 /// `acc[j] += f * row[j]`. Taking a table of dot products row by row with this adds the same terms in
 /// the same order as one loop per dot product, so the bits are the same, but memory is read in order.
 #[inline]
-fn add_scaled(acc: &mut [f64], f: f64, row: &[f64]) {
+pub(crate) fn add_scaled(acc: &mut [f64], f: f64, row: &[f64]) {
     for (a, &v) in acc.iter_mut().zip(row) {
         *a += f * v;
     }
@@ -1779,7 +1784,7 @@ fn add_scaled(acc: &mut [f64], f: f64, row: &[f64]) {
 
 /// Invert an upper-triangular `k × k` matrix `R` stored row-major (`r[i * k + j]` for `i <= j`).
 /// Returns `None` if any diagonal entry is zero or non-finite.
-fn invert_upper_triangular_row_major(r: &[f64], k: usize) -> Option<Vec<f64>> {
+pub(crate) fn invert_upper_triangular_row_major(r: &[f64], k: usize) -> Option<Vec<f64>> {
     let mut inv = vec![0.0f64; k * k];
     // From the last row up: row `i` needs only the finished rows below it.
     for i in (0..k).rev() {
@@ -2318,6 +2323,71 @@ pub(crate) fn sequential_ols_mgs_on_small_matrix(
     (kept_slots, dropped)
 }
 
+/// The part of its square below which a regression omits a regressor, for [`exact_factor`].
+fn omission_limit(screen: RegressScreen) -> f64 {
+    if screen == RegressScreen::ByClass {
+        screen.tol() * screen.tol()
+    } else {
+        // The factor leaves out what an omitted column has left. That must be nothing but rounding if
+        // the column can take the place of another one.
+        1e-26
+    }
+}
+
+/// Whether the design has so many dummies that its exact factor takes less time than plain products.
+fn is_mostly_dummies<'a, C: DesignColumn<'a>>(cols: &[C], regressors: usize) -> bool {
+    regressors >= EXACT_FIRST_MIN_WIDTH && mostly_zero(cols)
+}
+
+/// The regression of the last column of `factor` on the others. Of regressors that are combinations of
+/// each other, `screen` says which are omitted: those with the least left, or the later ones.
+fn exact_solution(
+    factor: ExactFactor,
+    candidates: &[usize],
+    centered: bool,
+    screen: RegressScreen,
+) -> Option<OlsPivotedSolution> {
+    let m = candidates.len();
+    let tol = screen.tol();
+    let is_final = screen == RegressScreen::ByClass || factor.kept.len() == m;
+    let inverse = is_final.then(|| factor.inverse_products());
+    // Whatever is taken first, a regressor has at least that left which all others leave of it.
+    let inverse = inverse.filter(|inverse| {
+        screen == RegressScreen::ByClass
+            || (0..m).all(|j| inverse[(j, j)] * factor.squares[j] * (2.0 * tol * tol) < 1.0)
+    });
+    let (kept_slots, b, xtx_inv) = if let Some(inverse) = inverse {
+        (factor.kept.clone(), factor.coefficients(m), inverse)
+    } else {
+        let (kept, _) = pivoted_mgs_on_small_matrix(&factor.r, candidates, tol);
+        let (b, inverse) = solve_small_tsqr_lstsq(&factor.r, &kept, m);
+        if !factor.also_allows(&kept, &inverse) {
+            return None;
+        }
+        (kept, b, inverse)
+    };
+    let of_x = |values: &[f64]| values[..if centered { m } else { 0 }].to_vec();
+    let means = factor.means();
+    let dropped = candidates.iter().enumerate();
+    let dropped = dropped.filter(|(slot, _)| kept_slots.binary_search(slot).is_err());
+    Some(OlsPivotedSolution {
+        dropped_full_indices: dropped.map(|(_, &candidate)| candidate).collect(),
+        b,
+        xtx_inv,
+        x_means: of_x(&means),
+        x_pivots: of_x(&factor.pivots),
+        x_shifted_means: of_x(&factor.shifted_means),
+        y_mean: means[m],
+        y_pivot: factor.pivots[m],
+        y_shifted_mean: factor.shifted_means[m],
+        x_centered_sq_norms: of_x(&factor.squares),
+        tss: factor.squares[m],
+        rss_gram: factor.rest(m).filter(|_| factor.is_double()),
+        used_tsqr_fallback: true,
+        kept_slots,
+    })
+}
+
 /// Unified streaming OLS solver with pivoted collinearity screening, condition-guarded Gram fast
 /// path, and automatic cache-resident chunked TSQR fallback (at both `threads == 1` and `threads > 1`).
 #[allow(clippy::too_many_arguments)]
@@ -2412,6 +2482,16 @@ pub(crate) fn solve_ols_ordered<'a, C: DesignColumn<'a>>(
     aug_cols.extend_from_slice(x_cols);
     aug_cols.push(y.into());
 
+    let limit = Some(omission_limit(screen));
+    let exact = || -> Result<Option<OlsPivotedSolution>, SessionError> {
+        let factor = exact_factor(&aug_cols, m, weights, centered, limit, threads, cancel)?;
+        Ok(factor.and_then(|factor| exact_solution(factor, candidates, centered, screen)))
+    };
+    let exact_first = is_mostly_dummies(&aug_cols, m);
+    if exact_first && let Some(solution) = exact()? {
+        return Ok(solution);
+    }
+
     if centered {
         let cg = stream_centered_gram(&aug_cols, None, weights, threads, cancel)?;
         let p = m + 1;
@@ -2474,6 +2554,10 @@ pub(crate) fn solve_ols_ordered<'a, C: DesignColumn<'a>>(
                     rss_gram,
                     used_tsqr_fallback: false,
                 });
+            }
+
+            if !exact_first && let Some(solution) = exact()? {
+                return Ok(solution);
             }
 
             // Automatic TSQR fallback (ill-conditioned or near collinearity boundary).
@@ -2543,6 +2627,10 @@ pub(crate) fn solve_ols_ordered<'a, C: DesignColumn<'a>>(
                 rss_gram,
                 used_tsqr_fallback: false,
             });
+        }
+
+        if !exact_first && let Some(solution) = exact()? {
+            return Ok(solution);
         }
 
         let mut sub_aug_cols: Vec<C> = Vec::with_capacity(mv + 1);
@@ -2647,6 +2735,10 @@ pub(crate) fn solve_ols_ordered<'a, C: DesignColumn<'a>>(
                 });
             }
 
+            if !exact_first && let Some(solution) = exact()? {
+                return Ok(solution);
+            }
+
             let r_all = chunked_tsqr_factor(&aug_cols, None, None, None, weights, threads, cancel)?;
             let (kept_slots, dropped) = if sequential {
                 sequential_ols_mgs_on_small_matrix(&r_all, candidates, tol)
@@ -2703,6 +2795,10 @@ pub(crate) fn solve_ols_ordered<'a, C: DesignColumn<'a>>(
                 rss_gram,
                 used_tsqr_fallback: false,
             });
+        }
+
+        if !exact_first && let Some(solution) = exact()? {
+            return Ok(solution);
         }
 
         let mut sub_aug_cols: Vec<C> = Vec::with_capacity(mv + 1);
@@ -2914,6 +3010,30 @@ fn screen_is_certain(r: &[f64], kept_reach: &[f64], omitted: &[OmittedColumn]) -
         }
         column.rest + e * length * length <= 0.5 * column.limit
     })
+}
+
+/// The slots that [`screen_collinear_sequential`] keeps, from the exact factor of all its columns.
+/// `None` if the factor does not say it.
+fn screen_by_exact_factor(
+    factor: ExactFactor,
+    compare_against_centered: bool,
+    sq_tol: f64,
+) -> Option<Vec<usize>> {
+    let mut orig_sq = factor.squares.clone();
+    if !compare_against_centered {
+        // The means are zero without a constant.
+        for (square, mean) in orig_sq.iter_mut().zip(factor.means()) {
+            *square += factor.weight * mean * mean;
+        }
+    }
+    let left = |j: usize| factor.r[(j, j)] * factor.r[(j, j)];
+    if factor.kept.iter().all(|&j| left(j) > sq_tol * orig_sq[j]) {
+        return Some(factor.kept);
+    }
+    // Some columns are little more than a constant. Without them, others can have more left. The factor
+    // has no row for a column that it omits, so it does not say how much.
+    let all = factor.kept.len() == orig_sq.len();
+    all.then(|| sequential_mgs_on_small_matrix(&factor.r, &orig_sq, sq_tol))
 }
 
 /// Exact sequential (varlist-order) double-reorthogonalized MGS on a tiny `r_rows × m` matrix
@@ -3238,6 +3358,22 @@ pub(crate) fn screen_collinear_sequential<'a, C: DesignColumn<'a>>(
         });
     }
 
+    let exact = || -> Result<Option<SequentialScreenResult>, SessionError> {
+        let limit = Some(sq_tol);
+        let factor = exact_factor(x_cols, m, weights, has_constant, limit, threads, cancel)?;
+        let kept = factor
+            .and_then(|factor| screen_by_exact_factor(factor, compare_against_centered, sq_tol));
+        Ok(kept.map(|kept_slots| SequentialScreenResult {
+            kept_slots,
+            keep_constant: has_constant,
+            used_tsqr_fallback: false,
+        }))
+    };
+    let exact_first = rows.is_none() && is_mostly_dummies(x_cols, m);
+    if exact_first && let Some(screened) = exact()? {
+        return Ok(screened);
+    }
+
     if has_constant {
         let cg = stream_centered_gram(x_cols, rows, weights, threads, cancel)?;
         let keep_constant = cg.w_sum > 0.0;
@@ -3313,6 +3449,13 @@ pub(crate) fn screen_collinear_sequential<'a, C: DesignColumn<'a>>(
             }
         }
 
+        if rows.is_none()
+            && !exact_first
+            && let Some(screened) = exact()?
+        {
+            return Ok(screened);
+        }
+
         // TSQR fallback on valid centered columns (`(col - p0) - shifted_mean`) preserves 16-digit
         // precision on `x + 1e12` and `1e5 + _n` vs `1e7 + _n` while never resurrecting
         // overflow/underflow columns.
@@ -3385,6 +3528,12 @@ pub(crate) fn screen_collinear_sequential<'a, C: DesignColumn<'a>>(
                 });
             }
         }
+        if rows.is_none()
+            && !exact_first
+            && let Some(screened) = exact()?
+        {
+            return Ok(screened);
+        }
         let sub_cols: Vec<C> = valid_slots.iter().map(|&j| x_cols[j]).collect();
         let sub_orig_sq: Vec<f64> = valid_slots.iter().map(|&j| orig_sq[j]).collect();
         let r_all = chunked_tsqr_factor(&sub_cols, rows, None, None, weights, threads, cancel)?;
@@ -3399,6 +3548,18 @@ pub(crate) fn screen_collinear_sequential<'a, C: DesignColumn<'a>>(
 }
 
 pub(crate) type WlsGramSolution = (Vec<f64>, Mat<f64>, Vec<f64>, f64, bool);
+
+/// The regression of the last column of `factor` on all others.
+fn exact_full_rank(factor: &ExactFactor, centered: bool) -> WlsGramSolution {
+    let mut x_means = factor.means();
+    let y_mean = x_means.pop().unwrap_or(0.0);
+    if !centered {
+        x_means.clear();
+    }
+    let b = factor.coefficients(factor.kept.len());
+    let xtx_inv = factor.inverse_products();
+    (b, xtx_inv, x_means, y_mean, true)
+}
 
 /// Full-rank (already screened) WLS + `(X' W X)^{-1}` via streaming Gram + Cholesky with automatic
 /// condition-guarded chunked TSQR fallback. Used by `areg` and `rreg`.
@@ -3431,6 +3592,14 @@ pub(crate) fn solve_wls_gram_or_tsqr(
     aug_cols.extend_from_slice(x_cols);
     aug_cols.push(y);
 
+    let exact = || -> Result<Option<WlsGramSolution>, SessionError> {
+        let factor = exact_factor(&aug_cols, k, weights, centered, None, threads, cancel)?;
+        Ok(factor.map(|factor| exact_full_rank(&factor, centered)))
+    };
+    let exact_first = is_mostly_dummies(&aug_cols, k);
+    if exact_first && let Some(solution) = exact()? {
+        return Ok(solution);
+    }
     let (g_aug, max_abs, x_means, y_mean, pivots, shifted_means) = if centered {
         let cg = stream_centered_gram(&aug_cols, None, weights, threads, cancel)?;
         (
@@ -3450,6 +3619,9 @@ pub(crate) fn solve_wls_gram_or_tsqr(
         return Ok((b, xtx_inv, x_means, y_mean, false));
     }
 
+    if !exact_first && let Some(solution) = exact()? {
+        return Ok(solution);
+    }
     let r_all = chunked_tsqr_factor(
         &aug_cols,
         None,
@@ -3545,6 +3717,14 @@ pub(crate) fn solve_wls_gram_normal_eq_or_tsqr(
     aug_cols.extend_from_slice(x_cols);
     aug_cols.push(y);
 
+    let exact = || -> Result<Option<WlsGramSolution>, SessionError> {
+        let factor = exact_factor(&aug_cols, k, weights, centered, None, threads, cancel)?;
+        Ok(factor.map(|factor| exact_full_rank(&factor, centered)))
+    };
+    let exact_first = is_mostly_dummies(&aug_cols, k);
+    if exact_first && let Some(solution) = exact()? {
+        return Ok(solution);
+    }
     let (g_aug, max_abs, x_means, y_mean, pivots, shifted_means) = if centered {
         let cg = stream_centered_gram(&aug_cols, None, weights, threads, cancel)?;
         (
@@ -3588,6 +3768,9 @@ pub(crate) fn solve_wls_gram_normal_eq_or_tsqr(
         }
     }
 
+    if !exact_first && let Some(solution) = exact()? {
+        return Ok(solution);
+    }
     let r_all = chunked_tsqr_factor(
         &aug_cols,
         None,
@@ -3602,6 +3785,9 @@ pub(crate) fn solve_wls_gram_normal_eq_or_tsqr(
     Ok((b, xtx_inv, x_means, y_mean, true))
 }
 
+/// `(X'WX)^-1`, the means of the regressors, and whether more than plain products were needed.
+type InverseAndMeans = (Mat<f64>, Vec<f64>, bool);
+
 /// Compute `(X' W X)^{-1}` only (without `y`) via streaming Gram + Cholesky with automatic
 /// condition-guarded chunked TSQR fallback.
 pub(crate) fn invert_gram_or_tsqr(
@@ -3610,10 +3796,21 @@ pub(crate) fn invert_gram_or_tsqr(
     centered: bool,
     threads: usize,
     cancel: &CancelToken,
-) -> Result<(Mat<f64>, Vec<f64>, bool), SessionError> {
+) -> Result<InverseAndMeans, SessionError> {
     let k = x_cols.len();
     if k == 0 {
         return Ok((Mat::<f64>::zeros(0, 0), Vec::new(), false));
+    }
+    let exact = || -> Result<Option<InverseAndMeans>, SessionError> {
+        let factor = exact_factor(x_cols, k, weights, centered, None, threads, cancel)?;
+        Ok(factor.map(|factor| {
+            let means = if centered { factor.means() } else { Vec::new() };
+            (factor.inverse_products(), means, true)
+        }))
+    };
+    let exact_first = is_mostly_dummies(x_cols, k);
+    if exact_first && let Some(inverse) = exact()? {
+        return Ok(inverse);
     }
     let (g, max_abs, x_means, pivots, shifted_means) = if centered {
         let cg = stream_centered_gram(x_cols, None, weights, threads, cancel)?;
@@ -3633,6 +3830,9 @@ pub(crate) fn invert_gram_or_tsqr(
         return Ok((inv, x_means, false));
     }
 
+    if !exact_first && let Some(inverse) = exact()? {
+        return Ok(inverse);
+    }
     let r_all = chunked_tsqr_factor(
         x_cols,
         None,
@@ -3830,6 +4030,14 @@ pub(crate) fn pooled_centered_rss_share(
     aug.extend_from_slice(xs);
     aug.push(y);
 
+    let exact = || -> Result<Option<(f64, f64)>, SessionError> {
+        let factor = exact_factor(&aug, m, weights, true, Some(1e-18), threads, cancel)?;
+        Ok(factor.and_then(|factor| Some((factor.rest(m)?, factor.squares[m]))))
+    };
+    let exact_first = is_mostly_dummies(&aug, m);
+    if exact_first && let Some(shares) = exact()? {
+        return Ok(Some(shares));
+    }
     let cg = stream_centered_gram(&aug, None, weights, threads, cancel)?;
     let p = m + 1;
     if !cg.w_sum.is_finite() || cg.w_sum <= 0.0 {
@@ -3886,6 +4094,9 @@ pub(crate) fn pooled_centered_rss_share(
         }
     }
 
+    if !exact_first && let Some(shares) = exact()? {
+        return Ok(Some(shares));
+    }
     // TSQR fallback: Householder `R_all` preserves `||y_c - Q Q' y_c||_2^2` without cancellation!
     let r_all = chunked_tsqr_factor(
         &aug,
@@ -4410,6 +4621,114 @@ mod tests {
         sequential_mgs_on_small_matrix(&r.expect("QR"), &squares, tol)
     }
 
+    /// Wherever the exact products give a factor, it leads to the same regression as the QR.
+    #[test]
+    fn exact_products_give_the_regression_of_the_qr() {
+        // As every session does; otherwise a small QR waits for all processors.
+        faer::set_global_parallelism(faer::Par::Seq);
+        let cancel = CancelToken::new();
+        let designs = std::env::var("SCREEN_DESIGNS").map_or(250, |n| n.parse().unwrap());
+        let (mut taken, mut with_omitted, mut refused) = ([0, 0], [0, 0], [0, 0]);
+        let mut with_rest = 0;
+        for seed in 0..designs {
+            let (stored, weights, label) = screened_design(seed);
+            let n = stored[0].len();
+            let y: Vec<f64> = (0..n)
+                .map(|row| {
+                    let signal: f64 = stored.iter().map(|column| column[row].min(9.0)).sum();
+                    signal + ((row * 7_919) % 1_009) as f64 / 100.0
+                })
+                .collect();
+            let mut cols: Vec<&[f64]> = stored.iter().map(Vec::as_slice).collect();
+            cols.push(&y);
+            let m = stored.len();
+            let slots: Vec<usize> = (0..m).collect();
+            for setting in 0..8 {
+                let (centered, sequential) = (setting & 1 == 0, setting & 2 == 0);
+                let screen = if sequential {
+                    RegressScreen::ByClass
+                } else {
+                    RegressScreen::BySize
+                };
+                let weights = weights.as_deref().filter(|_| setting & 4 != 0);
+                let label = format!("{label}, setting {setting}");
+                let factor = |threads| {
+                    let limit = Some(omission_limit(screen));
+                    exact_factor(&cols, m, weights, centered, limit, threads, &cancel)
+                        .expect("factor")
+                };
+                let (one, four) = (factor(1), factor(4));
+                assert_eq!(one.is_some(), four.is_some(), "{label}");
+                let (Some(factor), Some(factor_4)) = (one, four) else {
+                    refused[usize::from(sequential)] += usize::from(n >= 256);
+                    continue;
+                };
+                assert_eq!(factor.r, factor_4.r, "{label}");
+                assert_eq!(factor.shifted_means, factor_4.shifted_means, "{label}");
+                let squares = factor.squares.clone();
+                let centers =
+                    centered.then(|| (factor.pivots.clone(), factor.shifted_means.clone()));
+                let Some(solution) = exact_solution(factor, &slots, centered, screen) else {
+                    assert!(!sequential, "{label}");
+                    refused[0] += 1;
+                    continue;
+                };
+                let (pivots, means) = centers.unzip();
+                let r = chunked_tsqr_factor(
+                    &cols,
+                    None,
+                    pivots.as_deref(),
+                    means.as_deref(),
+                    weights,
+                    1,
+                    &cancel,
+                )
+                .expect("QR");
+                let (kept, _) = if sequential {
+                    sequential_ols_mgs_on_small_matrix(&r, &slots, screen.tol())
+                } else {
+                    pivoted_mgs_on_small_matrix(&r, &slots, screen.tol())
+                };
+                assert_eq!(solution.kept_slots, kept, "{label}");
+                let (b, inverse) = solve_small_tsqr_lstsq(&r, &kept, m);
+                // With every column scaled to length 1.
+                let scale = |a: usize| (squares[kept[a]] / squares[m]).sqrt();
+                let scaled = b.iter().enumerate().map(|(a, b)| b.abs() * scale(a));
+                let largest = scaled.fold(1.0, f64::max);
+                // What the QR loses grows with the square of the condition.
+                let growth = (0..kept.len()).map(|a| inverse[(a, a)] * squares[kept[a]]);
+                let limit = 1e-14 * growth.fold(1e3, f64::max).min(1e8);
+                for a in 0..kept.len() {
+                    let off = (solution.b[a] - b[a]).abs() * scale(a) / largest;
+                    assert!(off < limit, "{label}: b[{a}] is off by {off:e}");
+                    let off = (solution.xtx_inv[(a, a)] / inverse[(a, a)] - 1.0).abs();
+                    assert!(off < limit, "{label}: variance {a} is off by {off:e}");
+                }
+                if let Some(rss) = solution.rss_gram {
+                    let row = |i: usize| -> f64 {
+                        let fitted = kept.iter().zip(&b).map(|(&j, b)| r[(i, j)] * b);
+                        r[(i, m)] - fitted.sum::<f64>()
+                    };
+                    let left: f64 = (0..r.nrows()).map(|i| row(i) * row(i)).sum();
+                    let off = (rss - left).abs() / squares[m];
+                    assert!(off < limit, "{label}: the rest of y is off by {off:e}");
+                    with_rest += 1;
+                }
+                taken[usize::from(sequential)] += 1;
+                with_omitted[usize::from(sequential)] += usize::from(kept.len() < m);
+            }
+        }
+        println!("by length, in order: {taken:?} taken, {with_omitted:?} omit, {refused:?} by QR");
+        let few = designs as usize / 10;
+        assert!(
+            taken
+                .into_iter()
+                .chain(with_omitted)
+                .chain([with_rest])
+                .all(|count| count > few)
+        );
+    }
+
     /// Regressors as in papers: age and its powers, years, groups, trends of groups, sums of other
     /// columns, and columns that differ from such a sum by very little.
     fn screened_design(seed: u64) -> (Vec<Vec<f64>>, Option<Vec<f64>>, String) {
@@ -4498,7 +4817,7 @@ mod tests {
         faer::set_global_parallelism(faer::Par::Seq);
         let cancel = CancelToken::new();
         let designs = std::env::var("SCREEN_DESIGNS").map_or(250, |n| n.parse().expect("a number"));
-        let (mut by_products, mut omitted) = (0, 0);
+        let (mut without_qr, mut by_plain_products, mut omitted) = (0, 0, 0);
         for seed in 0..designs {
             let (cols, weights, label) = screened_design(seed);
             let cols: Vec<&[f64]> = cols.iter().map(Vec::as_slice).collect();
@@ -4521,14 +4840,108 @@ mod tests {
                     screened.kept_slots, by_qr,
                     "{label}, {has_constant}, {tol:e}"
                 );
-                omitted += usize::from(by_qr.len() < cols.len());
-                by_products += usize::from(!screened.used_tsqr_fallback);
+                omitted += u64::from(by_qr.len() < cols.len());
+                without_qr += u64::from(!screened.used_tsqr_fallback);
+                let limit = Some(tol);
+                let m = cols.len();
+                let exact = exact_factor(&cols, m, weights, has_constant, limit, 1, &cancel);
+                by_plain_products +=
+                    u64::from(!screened.used_tsqr_fallback && exact.expect("factor").is_none());
             }
         }
-        eprintln!(
-            "{by_products} of {} without the QR, {omitted} with omitted columns",
+        println!(
+            "of {}: {without_qr} without the QR, {by_plain_products} that only the plain products \
+             decide, {omitted} with omitted columns",
             4 * designs
         );
+        assert!(without_qr > 2 * designs && by_plain_products > designs / 4 && omitted > designs);
+    }
+
+    /// Regressors that have about as much left as the limit allows, before others that depend on
+    /// whether they are kept, with so many dummies that the products are double-double.
+    #[test]
+    fn regressors_around_the_limit_are_those_of_the_qr() {
+        faer::set_global_parallelism(faer::Par::Seq);
+        let cancel = CancelToken::new();
+        let n = 1_200;
+        let mut state = 7_u64;
+        let mut uniform = move || {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            (state >> 11) as f64 / (1u64 << 53) as f64
+        };
+        let mut around_0 = || -> Vec<f64> { (0..n).map(|_| uniform() - 0.5).collect() };
+        let [u, v, w, y] = [(); 4].map(|()| around_0());
+        let sum = |a: &[f64], factor: f64, b: &[f64]| -> Vec<f64> {
+            a.iter().zip(b).map(|(a, b)| a + factor * b).collect()
+        };
+        let mut by_exact = 0;
+        for groups in [12, 40] {
+            let dummies: Vec<Vec<f64>> = (1..groups)
+                .map(|g| {
+                    (0..n)
+                        .map(|i| f64::from(u8::from(i % groups == g)))
+                        .collect()
+                })
+                .collect();
+            for tol in [1e-9_f64, 1e-8] {
+                for part in [0.2, 0.45, 0.55, 0.72, 0.95, 1.05, 1.5, 1.9, 2.2, 5.0] {
+                    let size = (part * tol).sqrt();
+                    let close = sum(&u, size, &v);
+                    let level: Vec<f64> = u.iter().map(|u| 1e5 + u).collect();
+                    let firsts = [
+                        vec![u.clone(), close.clone()],
+                        vec![u.clone(), close.clone(), sum(&close, 0.7 * size, &w)],
+                        vec![level.clone(), close.clone(), sum(&u, -size, &v)],
+                        vec![level, sum(&u, 0.6 * size, &v), sum(&u, -0.6 * size, &v)],
+                    ];
+                    for (kind, first) in firsts.iter().enumerate() {
+                        let label = format!("{groups} groups, limit {tol:e} * {part}, kind {kind}");
+                        let mut cols: Vec<&[f64]> =
+                            first.iter().chain(&dummies).map(Vec::as_slice).collect();
+                        for has_constant in [true, false] {
+                            let screened = screen_collinear_sequential(
+                                &cols,
+                                n,
+                                None,
+                                None,
+                                has_constant,
+                                false,
+                                tol,
+                                1,
+                                &cancel,
+                            )
+                            .expect("screen");
+                            let by_qr = screen_by_qr(&cols, None, has_constant, tol);
+                            assert_eq!(screened.kept_slots, by_qr, "{label}, {has_constant}");
+                        }
+
+                        let m = cols.len();
+                        let slots: Vec<usize> = (0..m).collect();
+                        cols.push(&y);
+                        let screen = RegressScreen::ByClass;
+                        let limit = Some(omission_limit(screen));
+                        let factor = exact_factor(&cols, m, None, true, limit, 1, &cancel);
+                        let Some(factor) = factor.expect("factor") else {
+                            continue;
+                        };
+                        assert!(factor.is_double(), "{label}");
+                        by_exact += 1;
+                        let (pivots, means) = (factor.pivots.clone(), factor.shifted_means.clone());
+                        let solution =
+                            exact_solution(factor, &slots, true, screen).expect("in order");
+                        let (pivots, means) = (Some(&pivots[..]), Some(&means[..]));
+                        let r = chunked_tsqr_factor(&cols, None, pivots, means, None, 1, &cancel)
+                            .expect("QR");
+                        let (kept, _) =
+                            sequential_ols_mgs_on_small_matrix(&r, &slots, screen.tol());
+                        assert_eq!(solution.kept_slots, kept, "{label}");
+                    }
+                }
+            }
+        }
+        assert!(by_exact > 30, "{by_exact}");
     }
 
     #[test]

@@ -10,11 +10,19 @@
 //! Clean-room Rust implementation verified strictly via black-box differential execution
 //! against StataNow/SE 19.5.
 
+mod group_products;
+mod random_slopes;
+
 use std::collections::{BTreeMap, BTreeSet};
 use std::ops::Range;
 use std::sync::{Arc, Mutex};
 
+use group_products::GroupProducts;
+use random_slopes::{Parameters, RandomSlopes};
+
 type BlupResult = (Vec<Vec<f64>>, Vec<Vec<f64>>);
+/// Predicted effects of a group, and their standard errors.
+type Effects = (Vec<f64>, Vec<f64>);
 type MeClusterEval = (f64, Vec<f64>, Option<(f64, f64)>);
 type ClusterLlsAdapts = (Vec<f64>, Vec<Option<TreeAdapt>>);
 type McaghEval = (f64, Vec<f64>, Vec<f64>, Vec<(f64, f64)>);
@@ -106,6 +114,22 @@ fn build_tree_nodes(
     roots
 }
 
+/// Cholesky factor of the symmetric `s`, with the smallest addition to the diagonal that makes it
+/// positive definite.
+fn cholesky_shifted(s: &mut [f64], q: usize) -> Option<Vec<f64>> {
+    symmetrize(s, q);
+    cholesky_lower(s, q).or_else(|| {
+        let mut reg = s.to_vec();
+        let diag_max = (0..q).map(|k| reg[k * q + k].abs()).fold(1.0_f64, f64::max);
+        [1e-10, 1e-8, 1e-6, 1e-4].into_iter().find_map(|shift| {
+            for k in 0..q {
+                reg[k * q + k] = s[k * q + k].max(0.0) + shift * diag_max;
+            }
+            cholesky_lower(&reg, q)
+        })
+    })
+}
+
 /// Construct `TreeAdapt` from per-node means `mu`, self-covariances `cov_uu`, and ancestor
 /// cross-covariances `cov_ua[u][anc_depth]` (`q_u x q_a`) using block lower-triangular Cholesky
 /// along each ancestor chain.
@@ -193,22 +217,7 @@ fn build_tree_adapt_from_covs(
                 }
             }
         }
-        symmetrize(&mut s_cond, qu);
-        let chol = cholesky_lower(&s_cond, qu).or_else(|| {
-            let mut reg = s_cond.clone();
-            let diag_max = (0..qu)
-                .map(|k| reg[k * qu + k].abs())
-                .fold(1.0_f64, f64::max);
-            for shift in [1e-10, 1e-8, 1e-6, 1e-4] {
-                for k in 0..qu {
-                    reg[k * qu + k] = s_cond[k * qu + k].max(0.0) + shift * diag_max;
-                }
-                if let Some(ch) = cholesky_lower(&reg, qu) {
-                    return Some(ch);
-                }
-            }
-            None
-        })?;
+        let chol = cholesky_shifted(&mut s_cond, qu)?;
         let mut ld = 0.0;
         for k in 0..qu {
             ld += chol[k * qu + k].ln();
@@ -281,10 +290,10 @@ use crate::estimation::factor::{
 };
 use crate::estimation::fixreg_bridge::extract_numeric_vec;
 use crate::estimation::heavy_math::{
-    DesignScale, QrDesignScale, aux_column_spec, eval_equation_xb, gauss_hermite_normal_log,
-    invert_oim_psd, invert_opg_psd, ln_norm_cdf_inv_mills_and_deriv, maximize_bfgs_then_newton,
-    maximize_damped, norm_pdf_and_cdf, norm_pdf_and_upper_tail, screen_binary_separation,
-    weighted_ols,
+    DesignScale, QrDesignScale, aux_column_spec, damped_ascent_step, eval_equation_xb,
+    gauss_hermite_normal_log, invert_oim_psd, invert_opg_psd, ln_norm_cdf_inv_mills_and_deriv,
+    maximize_bfgs_then_newton, maximize_damped, norm_pdf_and_cdf, norm_pdf_and_upper_tail,
+    screen_binary_separation, weighted_ols,
 };
 use crate::estimation::ml_common::{
     MlDerivs, MlFit, MlProblem, Technique, VceSpec, abbrev, chi2_tail, cluster_groups, effective_n,
@@ -3371,6 +3380,8 @@ struct MixedModelData {
     /// `[X_c y_c]' [X_c y_c]` of every top-level cluster (packed upper triangles, one after the
     /// other), or empty when [`MixedModelData::cache_moments`] did not store them.
     moments: Vec<f64>,
+    /// The products of a model that would take long with the matrices of each cluster.
+    products: Option<GroupProducts>,
 }
 
 /// Nested models whose dense factorizations take more multiplications than this for one evaluation
@@ -3486,6 +3497,19 @@ impl MixedModelData {
         l_rel: &'a [Vec<f64>],
     ) -> Option<CrossedCluster<'a>> {
         CrossedCluster::new(cl, &self.level_designs, l_rel, !self.hierarchy.crossed)
+    }
+
+    /// What the number of evaluations of a fit is roughly proportional to: second differences take
+    /// one for each pair of variance parameters, and unstructured covariances have more starting
+    /// points.
+    fn evaluations(&self) -> f64 {
+        let unstructured = |ld: &MixedLevelDesign| ld.cov == ReCovType::Unstructured && ld.q > 1;
+        let starts = if self.level_designs.iter().any(unstructured) {
+            4.0
+        } else {
+            1.0
+        };
+        starts * (self.k_re() as f64).powi(2)
     }
 
     /// Length of the packed upper triangle of `[X y]' [X y]`.
@@ -3713,6 +3737,9 @@ impl MixedModelData {
 
     /// Sum of the [`ClusterEval`]s of all top-level clusters.
     fn eval_all_clusters(&self, l_rel: &[Vec<f64>], ar1_rho: Option<f64>) -> Option<ClusterEval> {
+        if let Some(products) = &self.products {
+            return products.eval(self, l_rel);
+        }
         let mut total = ClusterEval::zeroed(self.px);
         if self.is_plain() {
             let mut work = ClusterWork::default();
@@ -4144,6 +4171,60 @@ impl MixedModelData {
     /// (`lns_rel = ln(sd / sig_e)`, `atr` unchanged). Returns `(ll, beta_hat, lnsig_e_hat)`.
     fn profile_ll(&self, theta_rel: &[f64]) -> Option<(f64, Vec<f64>, f64)> {
         let l_rel = self.level_choleskys(theta_rel)?;
+        let (ll, beta, lnsig_e, _) = self.profile_at(theta_rel, &l_rel)?;
+        Some((ll, beta, lnsig_e))
+    }
+
+    /// [`Self::profile_ll`] and its derivatives, `None` if differences are as fast.
+    #[allow(clippy::option_option)]
+    fn profile_ll_and_grad(&self, theta_rel: &[f64]) -> Option<Option<(f64, Vec<f64>)>> {
+        let products = self.products.as_ref().filter(|p| p.has_slopes())?;
+        let found = || {
+            let l_rel = self.level_choleskys(theta_rel)?;
+            let (ll, beta, lnsig_e, chol_xvx) = self.profile_at(theta_rel, &l_rel)?;
+            let inv_sig2 = (-2.0 * lnsig_e).exp();
+            let chol = chol_xvx.as_deref().filter(|_| self.reml);
+            let slopes = products.variance_slopes(self, &l_rel, &beta, inv_sig2, chol)?;
+            // The sum over the levels of `slopes` times `T T'`.
+            let along = |at: &[f64]| -> Option<f64> {
+                let levels = self.level_choleskys(at)?;
+                let mut sum = 0.0;
+                for ((ld, l), slopes) in self.level_designs.iter().zip(&levels).zip(&slopes) {
+                    let rows = || l.chunks_exact(ld.q.max(1));
+                    for (a, slopes) in rows().zip(slopes.chunks_exact(ld.q.max(1))) {
+                        sum += rows().zip(slopes).map(|(b, s)| s * dot(a, b)).sum::<f64>();
+                    }
+                }
+                Some(sum)
+            };
+            // It is smooth and costs nothing, so four points give all digits.
+            let slope = |j: usize| {
+                let h = 1e-3 * theta_rel[j].abs().max(1.0);
+                let at = |steps: f64| {
+                    let mut moved = theta_rel.to_vec();
+                    moved[j] += steps * h;
+                    along(&moved)
+                };
+                let near = at(1.0)? - at(-1.0)?;
+                let far = at(2.0)? - at(-2.0)?;
+                Some((8.0 * near - far) / (12.0 * h))
+            };
+            let grad = (0..theta_rel.len())
+                .map(slope)
+                .collect::<Option<Vec<f64>>>()?;
+            Some((ll, grad))
+        };
+        Some(found())
+    }
+
+    /// [`Self::profile_ll`] for the Cholesky factors `l_rel` of `theta_rel`, and the Cholesky factor
+    /// of `X' V_unit^{-1} X`.
+    #[allow(clippy::type_complexity)]
+    fn profile_at(
+        &self,
+        theta_rel: &[f64],
+        l_rel: &[Vec<f64>],
+    ) -> Option<(f64, Vec<f64>, f64, Option<Vec<f64>>)> {
         let rho = self.ar1_rho(theta_rel);
         let px = self.px;
         let ClusterEval {
@@ -4152,7 +4233,7 @@ impl MixedModelData {
             yvy,
             logdet_v: logdet_sum,
             eff_n: eff_n_sum,
-        } = self.eval_all_clusters(&l_rel, rho)?;
+        } = self.eval_all_clusters(l_rel, rho)?;
         let chol_xvx = if px > 0 {
             Some(cholesky_lower(&xvx, px)?)
         } else {
@@ -4186,7 +4267,7 @@ impl MixedModelData {
             -0.5 * (df * (two_pi.ln() + sig2_e.ln() + 1.0) + logdet_sum)
         };
         if ll.is_finite() {
-            Some((ll, beta, lnsig_e))
+            Some((ll, beta, lnsig_e, chol_xvx))
         } else {
             None
         }
@@ -4271,20 +4352,32 @@ impl MixedModelData {
         let g0 = self.hierarchy.top_clusters.len();
         let mut lls: Vec<ClusterLls> = vec![Some(Vec::new()); betas.len()];
         let mut xvx_total = vec![0.0; px * px];
-        let (mut work, mut packed) = (ClusterWork::default(), Vec::new());
-        let mut ev = ClusterEval::zeroed(px);
-        for c in 0..g0 {
-            self.eval_cluster(c, &l_rel, rho, &mut work, &mut packed, &mut ev)?;
+        if let Some(products) = &self.products {
+            let ev = products.eval(self, &l_rel)?;
             for (dst, &src) in xvx_total.iter_mut().zip(&ev.xvx) {
-                *dst += src * inv_sig2;
+                *dst = src * inv_sig2;
             }
             for (beta, slot) in betas.iter().zip(&mut lls) {
-                if let Some(cluster_lls) = slot {
-                    let ll_c = ev.loglik(beta, lnsig_e, inv_sig2);
-                    if ll_c.is_finite() {
-                        cluster_lls.push(ll_c);
-                    } else {
-                        *slot = None;
+                let cluster_lls = products.group_lls(self, &l_rel, beta, lnsig_e)?;
+                let finite = cluster_lls.iter().all(|ll| ll.is_finite());
+                *slot = finite.then_some(cluster_lls);
+            }
+        } else {
+            let (mut work, mut packed) = (ClusterWork::default(), Vec::new());
+            let mut ev = ClusterEval::zeroed(px);
+            for c in 0..g0 {
+                self.eval_cluster(c, &l_rel, rho, &mut work, &mut packed, &mut ev)?;
+                for (dst, &src) in xvx_total.iter_mut().zip(&ev.xvx) {
+                    *dst += src * inv_sig2;
+                }
+                for (beta, slot) in betas.iter().zip(&mut lls) {
+                    if let Some(cluster_lls) = slot {
+                        let ll_c = ev.loglik(beta, lnsig_e, inv_sig2);
+                        if ll_c.is_finite() {
+                            cluster_lls.push(ll_c);
+                        } else {
+                            *slot = None;
+                        }
                     }
                 }
             }
@@ -5030,6 +5123,28 @@ struct MixedProfileProblem<'a> {
     dim: usize,
 }
 
+impl MixedProfileProblem<'_> {
+    /// Differences of the exact derivatives. `None` if the log likelihood ends next to `b`.
+    fn neg_hessian_from_slopes(&self, b: &[f64], h_step: impl Fn(f64) -> f64) -> Option<Vec<f64>> {
+        let p = self.dim;
+        let mut neg_h = vec![0.0; p * p];
+        for j in 0..p {
+            let h = h_step(b[j]);
+            let at = |b_j: f64| {
+                let mut moved = b.to_vec();
+                moved[j] = b_j;
+                self.data.profile_ll_and_grad(&moved)?
+            };
+            let ((_, up), (_, down)) = (at(b[j] + h)?, at(b[j] - h)?);
+            for (i, (up, down)) in up.iter().zip(&down).enumerate() {
+                neg_h[i * p + j] = -(up - down) / (2.0 * h);
+            }
+        }
+        symmetrize(&mut neg_h, p);
+        Some(neg_h)
+    }
+}
+
 impl MlProblem for MixedProfileProblem<'_> {
     fn dim(&self) -> usize {
         self.dim
@@ -5041,6 +5156,12 @@ impl MlProblem for MixedProfileProblem<'_> {
 
     fn derivs(&self, b: &[f64]) -> MlDerivs {
         let p = self.dim;
+        let h_step = |x: f64| 1e-5 * x.abs().max(1.0);
+        if let Some(Some((ll, grad))) = self.data.profile_ll_and_grad(b)
+            && let Some(neg_h) = self.neg_hessian_from_slopes(b, h_step)
+        {
+            return MlDerivs { ll, grad, neg_h };
+        }
         let ll = self.loglik(b);
         if !ll.is_finite() {
             return MlDerivs {
@@ -5051,7 +5172,6 @@ impl MlProblem for MixedProfileProblem<'_> {
         }
         let mut grad = vec![0.0; p];
         let mut neg_h = vec![0.0; p * p];
-        let h_step = |x: f64| 1e-5 * x.abs().max(1.0);
         let mut bp = b.to_vec();
         let mut bm = b.to_vec();
         for j in 0..p {
@@ -5243,6 +5363,12 @@ fn mixed_cluster_scores(
         p[j] += h;
         p
     };
+    if let Some(products) = &data.products {
+        let l_rel = data.level_choleskys(&data.abs_to_rel(theta_abs, lnsig_e));
+        if let Some(l_rel) = l_rel {
+            let _ = products.beta_scores(data, &l_rel, beta, lnsig_e, (&mut scores, p_all));
+        }
+    }
     let mut set_column = |j: usize, up: Option<&Vec<f64>>, down: Option<&Vec<f64>>| {
         if let (Some(up), Some(down)) = (up, down) {
             for c in 0..g0 {
@@ -5251,14 +5377,17 @@ fn mixed_cluster_scores(
         }
     };
     // The coefficient columns share one set of variance parameters.
-    let betas: Vec<Vec<f64>> = (0..px)
+    let by_steps = if data.products.is_none() { px } else { 0 };
+    let betas: Vec<Vec<f64>> = (0..by_steps)
         .flat_map(|j| [shifted(j, step(j)), shifted(j, -step(j))])
         .map(|mut p| {
             p.truncate(px);
             p
         })
         .collect();
-    if let Some((lls, _)) = data.cluster_lls_at(&betas, theta_abs, lnsig_e) {
+    if by_steps > 0
+        && let Some((lls, _)) = data.cluster_lls_at(&betas, theta_abs, lnsig_e)
+    {
         for (j, pair) in lls.chunks_exact(2).enumerate() {
             set_column(j, pair[0].as_ref(), pair[1].as_ref());
         }
@@ -5278,7 +5407,7 @@ fn mixed_cluster_scores(
 /// Execute `mixed` or `xtmixed`.
 pub fn exec_mixed(session: &mut StataSession, cmd: &str, rest: &str) -> Result<(), SessionError> {
     with_ts_columns(session, true, |session| {
-        exec_mixed_inner(session, cmd, rest, DENSE_WORK_MAX)
+        exec_mixed_inner(session, cmd, rest, DENSE_WORK_MAX, group_products::WORK_MIN)
     })
 }
 
@@ -5314,6 +5443,7 @@ fn exec_mixed_inner(
     cmd: &str,
     rest: &str,
     dense_work_max: f64,
+    group_work_min: f64,
 ) -> Result<(), SessionError> {
     let rng = session.rng_state();
     let mut parsed = parse_mixed_syntax(session, rest, true)?;
@@ -6291,6 +6421,7 @@ fn exec_mixed_inner(
         level_weights: level_weights_opt,
         sparse: false,
         moments: Vec::new(),
+        products: None,
     };
     let crossed = model_data.hierarchy.crossed;
     let work = dense_work(
@@ -6299,7 +6430,13 @@ fn exec_mixed_inner(
     );
     let nested_sparse = !crossed && model_data.is_plain() && work > dense_work_max;
     model_data.sparse = crossed || nested_sparse;
-    model_data.cache_moments();
+    if group_work_min.is_finite() {
+        let least = group_work_min / model_data.evaluations();
+        model_data.products = GroupProducts::of(&model_data, session.processors(), least);
+    }
+    if model_data.products.is_none() {
+        model_data.cache_moments();
+    }
 
     let k_re = model_data.k_re();
     let cancel = session.cancel_token().clone();
@@ -6335,6 +6472,9 @@ fn exec_mixed_inner(
         prob: &MixedProfileProblem<'_>,
         bv: &[f64],
     ) -> Option<(f64, Vec<f64>)> {
+        if let Some(found) = prob.data.profile_ll_and_grad(bv) {
+            return found;
+        }
         let ll = prob.loglik(bv);
         if !ll.is_finite() {
             return None;
@@ -6539,10 +6679,10 @@ fn exec_mixed_inner(
 
     // Next to a variance of zero the last bits can decide whether the steps converge.  A model that
     // converges with the dense matrix still does.
-    if nested_sparse && !best_converged {
+    if (nested_sparse || model_data.products.is_some()) && !best_converged {
         cancel.check()?;
         session.set_rng_state(rng);
-        return exec_mixed_inner(session, cmd, rest, f64::INFINITY);
+        return exec_mixed_inner(session, cmd, rest, f64::INFINITY, f64::INFINITY);
     }
 
     let (ll_opt_std, beta_std, lnsig_e_opt) =
@@ -9140,19 +9280,31 @@ impl MeGlmData {
         Some((&b[..px], cuts, l_mats, lnsig_e))
     }
 
-    /// Evaluate cluster `c`'s empirical Bayes posterior mean `u_mean` AND posterior conditional SD
-    /// `u_se` (or posterior modes when `use_modes == true`, used for legacy `xtmelogit` / `ebmodes`).
-    fn eval_cluster_eb_and_se(
+    /// Every cluster's empirical Bayes posterior means and conditional SDs (or posterior modes when
+    /// `use_modes == true`, used for legacy `xtmelogit` / `ebmodes`).
+    fn effects(
         &self,
-        c_idx: usize,
-        b: &[f64],
+        beta: &[f64],
+        cuts: &[f64],
+        l_mats: &[Vec<f64>],
+        lnsig_e: f64,
         use_modes: bool,
-    ) -> Option<(Vec<f64>, Vec<f64>)> {
-        let (beta, cuts, l_mats, lnsig_e) = self.unpack_params(b)?;
-        let (_, u_est, u_se, _) = self.eval_cluster_with_choleskys(
-            c_idx, beta, cuts, &l_mats, lnsig_e, None, true, use_modes,
-        )?;
-        Some((u_est, u_se))
+    ) -> Vec<Option<Effects>> {
+        if !use_modes && let (Some(model), [factor]) = (RandomSlopes::new(self), l_mats) {
+            return model.effects(&Parameters {
+                beta,
+                cuts,
+                lnsig_e,
+                factor: factor.clone(),
+            });
+        }
+        let one = |c| {
+            let (_, u_est, u_se, _) = self.eval_cluster_with_choleskys(
+                c, beta, cuts, l_mats, lnsig_e, None, true, use_modes,
+            )?;
+            Some((u_est, u_se))
+        };
+        self.shares.map(|c| Some(one(c))).unwrap_or_default()
     }
 
     /// Evaluate cluster `c`'s marginal log-likelihood AND optional 1D adaptive grid `(mu_a, sd_a)`.
@@ -9440,6 +9592,20 @@ impl MeGlmData {
         let slopes = shifted.chunks_exact(2).enumerate();
         let grad = slopes.map(|(j, lls)| (lls[0] - lls[1]) / (2.0 * step(j)));
         Some((ll, grad.collect()))
+    }
+
+    /// Maximizes the log likelihood of a model that is not left to [`Self::maximize_1d_mcagh`].
+    fn maximize(
+        &self,
+        b0: Vec<f64>,
+        max_iter: usize,
+        cancel: &crate::session::CancelToken,
+    ) -> Result<MlFit, SessionError> {
+        if let Some(model) = RandomSlopes::new(self) {
+            return model.maximize(b0, max_iter, cancel);
+        }
+        let ll_and_grad = |b: &[f64]| self.total_ll_and_fd_grad(b);
+        maximize_bfgs_then_newton(&MeGlmMl { data: self }, ll_and_grad, b0, max_iter, cancel)
     }
 
     /// Recursively evaluate one node `u` of a cluster's active random-effects tree AND its exact
@@ -11327,14 +11493,7 @@ fn exec_meglm_inner(
             }
             me_data.last = Mutex::default();
             let b_ind0 = build_me_b0(&me_data);
-            let ind_prob = MeGlmMl { data: &me_data };
-            let ind_res = maximize_bfgs_then_newton(
-                &ind_prob,
-                |bv| me_data.total_ll_and_fd_grad(bv),
-                b_ind0,
-                max_iter.min(80),
-                &cancel,
-            );
+            let ind_res = me_data.maximize(b_ind0, max_iter.min(80), &cancel);
             for (ld, cov) in me_data.level_designs.iter_mut().zip(orig_covs) {
                 ld.cov = cov;
             }
@@ -11347,7 +11506,6 @@ fn exec_meglm_inner(
             None
         };
 
-        let ml_prob = MeGlmMl { data: &me_data };
         if me_data.is_1d_mvagh() || (!is_xtmelogit && me_data.is_1d_mcagh()) {
             let b0 = build_me_b0(&me_data);
             me_data.maximize_1d_mcagh(b0, max_iter, &cancel)?
@@ -11393,27 +11551,17 @@ fn exec_meglm_inner(
                 out
             };
             let b_un0 = embed_ind(0.0);
-            let mut best = maximize_bfgs_then_newton(
-                &ml_prob,
-                |bv| me_data.total_ll_and_fd_grad(bv),
-                b_un0.clone(),
-                max_iter,
-                &cancel,
-            )?;
+            let mut best = me_data.maximize(b_un0.clone(), max_iter, &cancel)?;
             if !best.converged || best.derivs.ll <= ll_ind + 1e-4 {
                 for kick in [1.0, -1.0] {
-                    if let Ok(cand) = maximize_bfgs_then_newton(
-                        &ml_prob,
-                        |bv| me_data.total_ll_and_fd_grad(bv),
-                        embed_ind(kick),
-                        max_iter,
-                        &cancel,
-                    ) && cand.derivs.ll > best.derivs.ll
+                    if let Ok(cand) = me_data.maximize(embed_ind(kick), max_iter, &cancel)
+                        && cand.derivs.ll > best.derivs.ll
                     {
                         best = cand;
                     }
                 }
             }
+            let ml_prob = MeGlmMl { data: &me_data };
             if best.derivs.ll < ll_ind - 1e-6
                 && let Ok(cand) = maximize_damped(&ml_prob, b_un0, max_iter, &cancel)
                 && cand.derivs.ll > best.derivs.ll
@@ -11426,14 +11574,7 @@ fn exec_meglm_inner(
             }
             best
         } else {
-            let b0 = build_me_b0(&me_data);
-            maximize_bfgs_then_newton(
-                &ml_prob,
-                |bv| me_data.total_ll_and_fd_grad(bv),
-                b0,
-                max_iter,
-                &cancel,
-            )?
+            me_data.maximize(build_me_b0(&me_data), max_iter, &cancel)?
         }
     };
 
@@ -11991,9 +12132,10 @@ fn exec_meglm_inner(
         .iter()
         .map(|ld| vec![BTreeMap::new(); ld.q])
         .collect();
-    let effects = eb_eval_ref
-        .shares
-        .map(|c| Some(eb_eval_ref.eval_cluster_eb_and_se(c, &fit.b, is_xtmelogit)));
+    let effects = eb_eval_ref.unpack_params(&fit.b).map(|at| {
+        let (beta, cuts, l_mats, lnsig_e) = at;
+        eb_eval_ref.effects(beta, cuts, &l_mats, lnsig_e, is_xtmelogit)
+    });
     for (c_idx, effects) in effects.into_iter().flatten().enumerate() {
         if let Some((u_est, u_se)) = effects {
             let cl = &me_data.hierarchy.top_clusters[c_idx];
@@ -12577,27 +12719,15 @@ pub(crate) fn compute_meglm_eb_on_mask(
                 MeIntMethod::Mvaghermite
             },
         };
-        let empty_beta: [f64; 0] = [];
-        let effects = pred_data.shares.map(|c_idx| {
-            Some(pred_data.eval_cluster_with_choleskys(
-                c_idx,
-                &empty_beta,
-                &cuts,
-                &l_mats,
-                lnsig_e,
-                None,
-                true,
-                use_modes,
-            ))
-        });
-        for (c_idx, effects) in effects.into_iter().flatten().enumerate() {
+        let effects = pred_data.effects(&[], &cuts, &l_mats, lnsig_e, use_modes);
+        for (c_idx, effects) in effects.into_iter().enumerate() {
             if effects.is_none() && !is_xtmelogit {
                 return Err(SessionError::runtime(
                     498,
                     "the random effects of a group could not be computed",
                 ));
             }
-            if let Some((_, u_est, u_se, _)) = effects {
+            if let Some((u_est, u_se)) = effects {
                 let cl = &pred_data.hierarchy.top_clusters[c_idx];
                 let mut lvl_offsets = Vec::with_capacity(n_lvl);
                 let mut q_acc = 0usize;
@@ -13003,7 +13133,7 @@ mod plain_cluster_tests {
     }
 
     /// Small deterministic generator; one draw in eight is exactly zero.
-    struct Draws(u64);
+    pub(super) struct Draws(pub(super) u64);
 
     impl Draws {
         fn next(&mut self) -> u64 {
@@ -13017,7 +13147,7 @@ mod plain_cluster_tests {
             (self.next() % n as u64) as usize
         }
 
-        fn value(&mut self) -> f64 {
+        pub(super) fn value(&mut self) -> f64 {
             if self.below(8) == 0 {
                 return 0.0;
             }
@@ -13027,7 +13157,13 @@ mod plain_cluster_tests {
 
     /// Nested model with `clusters` top-level groups, up to three subgroups per nested level, rows
     /// of the clusters interleaved, and `qs[l]` random effects at level `l`.
-    fn model(seed: u64, clusters: usize, px: usize, qs: &[usize], reml: bool) -> MixedModelData {
+    pub(super) fn model(
+        seed: u64,
+        clusters: usize,
+        px: usize,
+        qs: &[usize],
+        reml: bool,
+    ) -> MixedModelData {
         let mut rng = Draws(seed);
         let sizes: Vec<usize> = (0..clusters).map(|_| 1 + rng.below(9)).collect();
         let n: usize = sizes.iter().sum();
@@ -13083,14 +13219,15 @@ mod plain_cluster_tests {
             level_weights: None,
             sparse: false,
             moments: Vec::new(),
+            products: None,
         }
     }
 
-    fn theta(data: &MixedModelData, rng: &mut Draws) -> Vec<f64> {
+    pub(super) fn theta(data: &MixedModelData, rng: &mut Draws) -> Vec<f64> {
         (0..data.k_re()).map(|_| rng.value()).collect()
     }
 
-    fn bits(values: &[f64]) -> Vec<u64> {
+    pub(super) fn bits(values: &[f64]) -> Vec<u64> {
         values.iter().map(|v| v.to_bits()).collect()
     }
 
@@ -13454,12 +13591,12 @@ mod plain_cluster_tests {
         for (options, same_bits) in [(", iterate(1)", true), ("", false)] {
             let rest = format!("{model}{options}");
             s.run_script("set seed 5").unwrap();
-            let dense = exec_mixed_inner(&mut s, "mixed", &rest, f64::INFINITY);
+            let dense = exec_mixed_inner(&mut s, "mixed", &rest, f64::INFINITY, f64::INFINITY);
             s.run_script("matrix b = e(b)\nmatrix V = e(V)\nscalar conv = e(converged)")
                 .unwrap();
             s.run_script("scalar next = runiform()\nset seed 5")
                 .unwrap();
-            let sparse = exec_mixed_inner(&mut s, "mixed", &rest, 0.0);
+            let sparse = exec_mixed_inner(&mut s, "mixed", &rest, 0.0, f64::INFINITY);
             assert_eq!(sparse.is_ok(), dense.is_ok(), "{options}");
             let most = if same_bits { 0.0 } else { 1e-4 };
             s.run_script(&format!(

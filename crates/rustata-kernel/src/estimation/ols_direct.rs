@@ -12,7 +12,7 @@ use std::f64::consts::PI;
 use faer::linalg::matmul::matmul as faer_matmul;
 use faer::linalg::matmul::triangular::{BlockStructure, matmul as tri_matmul};
 use faer::prelude::Solve;
-use faer::{Accum, Mat, Par};
+use faer::{Accum, Mat, MatMut, MatRef, Par};
 
 use crate::commands::{extract_if_in, parse_options, split_options_relocated};
 use crate::dataset::ts_ops::{is_ts_column_name, with_ts_columns};
@@ -24,6 +24,7 @@ use crate::estimation::factor::{
 use crate::estimation::gram::{self, RegressScreen, solve_ols_by_class};
 use crate::estimation::ml_common::{screen_class, sym_invsym_pivoted};
 use crate::estimation::result::{EstimationResult, PredictionLink, UNSCALED_INVERSE};
+use crate::estimation::row_groups::{Design, RowGroups};
 use crate::estimation::sample::{
     SampleRoleSpec, WeightKind, build_estimation_sample, extract_weight_clause,
 };
@@ -2478,6 +2479,7 @@ fn exec_regress_from_parts(
                         .max(1e-300);
                     compute_hc23_vce(
                         &vce_design,
+                        &xtx_inv,
                         &residuals,
                         w_eff.as_deref(),
                         is_fweight,
@@ -2644,6 +2646,7 @@ fn exec_regress_from_parts(
                     .max(1e-300);
                 compute_hc23_vce(
                     &vce_design,
+                    &xtx_inv,
                     &residuals,
                     w_eff.as_deref(),
                     is_fweight,
@@ -3344,11 +3347,14 @@ pub(crate) fn compute_unit_invariant_wald_f(
         }
     });
 
-    let svals = corr.singular_values().ok()?;
-    let max_sv = svals.first().copied().unwrap_or(0.0);
-    let min_sv = svals.last().copied().unwrap_or(0.0);
-    if max_sv <= 0.0 || !min_sv.is_finite() || min_sv <= 1e-10 * max_sv {
-        return None;
+    // With many coefficients, the singular values take most of the time.
+    if !is_far_from_singular(&corr) {
+        let svals = corr.singular_values().ok()?;
+        let max_sv = svals.first().copied().unwrap_or(0.0);
+        let min_sv = svals.last().copied().unwrap_or(0.0);
+        if max_sv <= 0.0 || !min_sv.is_finite() || min_sv <= 1e-10 * max_sv {
+            return None;
+        }
     }
 
     let sol = corr.full_piv_lu().solve(&d_vec);
@@ -4543,6 +4549,25 @@ impl VceDesign<'_> {
         }
     }
 
+    /// The rows in groups with the same dummies, if there are so many dummies that this pays.
+    fn row_groups(&self, bread: &ScaledBread) -> Option<RowGroups<'_>> {
+        if bread.any_col_scaled {
+            return None;
+        }
+        RowGroups::find(match *self {
+            Self::Centered {
+                slope_cols,
+                x_pivots,
+                x_shifted,
+                ..
+            } => Design {
+                cols: slope_cols,
+                shifts: Some((x_pivots, x_shifted)),
+            },
+            Self::Uncentered { cols, .. } => Design { cols, shifts: None },
+        })
+    }
+
     /// Fill weighted design tile (`r_s` centered slope columns for `Centered`, or `k` columns for
     /// `Uncentered`) into column-major flat buffer `tile_buf` with column stride `stride`.
     #[allow(clippy::too_many_arguments)]
@@ -5270,6 +5295,150 @@ fn accumulate_robust_vce_chunk(
     add_mat_upper_to_flat(&v_mat, out_upper, k);
 }
 
+/// A symmetric matrix `B` for products `B z` that are accurate even if their terms cancel, as they
+/// do for a design that is not well conditioned. The sum over all rows of the data averages such
+/// errors, but a sum over a few reduced rows does not.
+///
+/// `B` and `z` are split into a coarse part and a rest. The coarse parts have so few digits that
+/// the sums of their products are exact, and the products with a rest are small.
+struct SplitBread {
+    /// Powers of two. `B[(r, c)] * scale[r] * scale[c]` is split; it is at most 4.
+    scale: Vec<f64>,
+    /// `(x + big) - big` is the coarse part of `x`.
+    big: f64,
+    coarse: Mat<f64>,
+    rest: Mat<f64>,
+}
+
+impl SplitBread {
+    /// The diagonal of `b` must be in the range that [`ScaledBread`] does not scale.
+    fn new(b: &Mat<f64>) -> Self {
+        let k = b.nrows();
+        let scale: Vec<f64> = (0..k)
+            .map(|j| match b[(j, j)] {
+                d if d > 0.0 && d.is_finite() => pow2_f64(-(f64_exp2(d) / 2)),
+                _ => 1.0,
+            })
+            .collect();
+        // Sums of `k` products of multiples of `2^-digits` that are at most 4 and 1, with one bit
+        // to spare.
+        let digits = (50 - k.next_power_of_two().ilog2() as i32) / 2;
+        let big = 1.5 * pow2_f64(52 - digits);
+        let scaled = |r: usize, c: usize| b[(r, c)] * scale[r] * scale[c];
+        let coarse = Mat::from_fn(k, k, |r, c| (scaled(r, c) + big) - big);
+        let rest = Mat::from_fn(k, k, |r, c| scaled(r, c) - coarse[(r, c)]);
+        Self {
+            scale,
+            big,
+            coarse,
+            rest,
+        }
+    }
+
+    /// `out = B z`.
+    fn product(&self, z: MatRef<'_, f64>, mut out: MatMut<'_, f64>) {
+        let (k, n) = (z.nrows(), z.ncols());
+        let mut sizes = vec![1.0; n];
+        let mut z = Mat::from_fn(k, n, |r, c| z[(r, c)] / self.scale[r]);
+        let mut coarse_z = Mat::<f64>::zeros(k, n);
+        let mut rest_z = Mat::<f64>::zeros(k, n);
+        for (c, size) in sizes.iter_mut().enumerate() {
+            let z = z.col_as_slice_mut(c);
+            let largest = z.iter().fold(0.0f64, |a, z| a.max(z.abs()));
+            if largest > 0.0 && largest.is_finite() {
+                *size = pow2_f64((f64_exp2(largest) + 1).clamp(-1000, 1000));
+            }
+            let parts = coarse_z.col_as_slice_mut(c).iter_mut();
+            let parts = parts.zip(rest_z.col_as_slice_mut(c));
+            for (z, (coarse, rest)) in z.iter_mut().zip(parts) {
+                *z /= *size;
+                *coarse = (*z + self.big) - self.big;
+                *rest = *z - *coarse;
+            }
+        }
+        let mut small = Mat::<f64>::zeros(k, n);
+        let add = |out: MatMut<'_, f64>, a: &Mat<f64>, b: &Mat<f64>| {
+            faer_matmul(out, Accum::Add, a, b, 1.0, Par::Seq);
+        };
+        out.fill(0.0);
+        add(out.as_mut(), &self.coarse, &coarse_z);
+        add(small.as_mut(), &self.coarse, &rest_z);
+        add(small.as_mut(), &self.rest, &z);
+        clear_upper_avx_state();
+        for (c, size) in sizes.iter().enumerate() {
+            for r in 0..k {
+                out[(r, c)] = (out[(r, c)] + small[(r, c)]) * size / self.scale[r];
+            }
+        }
+    }
+}
+
+/// The upper triangle of the sum of `(B z)(B z)'` over the `rows` of [`RowGroups::reduced_rows`],
+/// for a `bread` that does not scale the columns. It is computed in blocks that do not depend on
+/// the threads.
+fn reduced_rows_vce_upper(
+    mut rows: Vec<f64>,
+    bread: &ScaledBread,
+    threads: usize,
+    cancel: &crate::session::CancelToken,
+) -> Result<Vec<f64>, SessionError> {
+    const BLOCK: usize = 64;
+    let k = bread.design_rank();
+    let split = SplitBread::new(match &bread.kind {
+        ScaledBreadKind::Centered { s_inv_scaled, .. } => s_inv_scaled,
+        ScaledBreadKind::Uncentered { xtx_inv_scaled } => xtx_inv_scaled,
+    });
+    let tiles = rows.chunks_mut(k * BLOCK).collect();
+    crate::parallel::for_each_task(threads, tiles, |u: &mut [f64]| {
+        if cancel.is_cancelled() {
+            return;
+        }
+        let z = u.to_vec();
+        let n = z.len() / k;
+        let slopes = split.scale.len();
+        split.product(
+            MatRef::from_column_major_slice(&z, k, n).subrows(0, slopes),
+            MatMut::from_column_major_slice_mut(u, k, n).subrows_mut(0, slopes),
+        );
+        if let ScaledBreadKind::Centered {
+            x_bar_scaled,
+            inv_n_eff_scaled,
+            ..
+        } = &bread.kind
+        {
+            for (u, z) in u.chunks_exact_mut(k).zip(z.chunks_exact(k)) {
+                let slopes = u.iter().zip(x_bar_scaled);
+                let taken: f64 = slopes.map(|(u, x_bar)| u * x_bar).sum();
+                u[k - 1] = *inv_n_eff_scaled * z[k - 1] - taken;
+            }
+        }
+    });
+
+    let u = MatRef::from_column_major_slice(&rows, k, rows.len() / k);
+    let mut upper = vec![0.0f64; k * k];
+    // Row `a` of the upper triangle is column `a` of the lower one.
+    let blocks = upper.chunks_mut(k * BLOCK).enumerate().collect();
+    crate::parallel::for_each_task(threads, blocks, |(block, out): (usize, &mut [f64])| {
+        if cancel.is_cancelled() {
+            return;
+        }
+        let (from, n) = (block * BLOCK, out.len() / k);
+        faer_matmul(
+            MatMut::from_column_major_slice_mut(out, k, n).subrows_mut(from, k - from),
+            Accum::Replace,
+            u.subrows(from, k - from),
+            u.subrows(from, n).transpose(),
+            1.0,
+            Par::Seq,
+        );
+        clear_upper_avx_state();
+    });
+    if cancel.is_cancelled() {
+        return Err(SessionError::interrupted());
+    }
+    Ok(upper)
+}
+
 /// Deterministic chunked parallel/serial accumulator for `Ṽ = sum_i (B z_i)(B z_i)'`.
 #[allow(clippy::too_many_arguments)]
 fn compute_robust_vce_upper(
@@ -5286,6 +5455,21 @@ fn compute_robust_vce_upper(
     let k = bread.design_rank();
     let chunk_size = vce_row_chunk_size(n_rows);
     let n_chunks = n_rows.div_ceil(chunk_size);
+    if let Some(groups) = design.row_groups(bread) {
+        let mut scratch = vec![0.0f64; n_rows];
+        let row_mult = fill_row_mult_tile(
+            residuals,
+            w_eff,
+            sqrt_weight,
+            r_scale,
+            0,
+            n_rows,
+            &mut scratch,
+        );
+        if let Some(rows) = groups.reduced_rows(row_mult, threads, cancel)? {
+            return reduced_rows_vce_upper(rows, bread, threads, cancel);
+        }
+    }
     let mut total = vec![0.0f64; k * k];
 
     #[cfg(not(target_arch = "wasm32"))]
@@ -6297,6 +6481,7 @@ fn accumulate_hc23_chunk(
 #[allow(clippy::too_many_arguments)]
 fn compute_hc23_vce(
     design: &VceDesign<'_>,
+    xtx_inv: &Mat<f64>,
     residuals: &[f64],
     w_eff: Option<&[f64]>,
     is_fweight: bool,
@@ -6328,6 +6513,37 @@ fn compute_hc23_vce(
         let mut v = Mat::<f64>::zeros(1, 1);
         v[(0, 0)] = acc;
         return Ok(v);
+    }
+
+    let bread = ScaledBread::new(design, xtx_inv);
+    let (b, constant) = match design {
+        VceDesign::Centered {
+            s_inv, inv_n_eff, ..
+        } => (*s_inv, *inv_n_eff),
+        VceDesign::Uncentered { xtx_inv, .. } => (*xtx_inv, 0.0),
+    };
+    if let Some(groups) = design.row_groups(&bread)
+        && let Some(mut factors) = groups.leverages(b, constant, w_eff, threads, cancel)?
+    {
+        for (i, factor) in factors.iter_mut().enumerate() {
+            let wi = w_eff.map_or(1.0, |ws| ws[i]);
+            *factor = hc23_row_factor(residuals[i], wi, *factor, is_fweight, is_hc3, y_scale);
+        }
+        let (r_scale, r_exp, is_all_zero) =
+            compute_residual_power2_scale(n_rows, &factors, None, false);
+        if is_all_zero {
+            return Ok(Mat::<f64>::zeros(k, k));
+        }
+        factors.iter_mut().for_each(|factor| *factor *= r_scale);
+        if let Some(rows) = groups.reduced_rows(&factors, threads, cancel)? {
+            let total = reduced_rows_vce_upper(rows, &bread, threads, cancel)?;
+            return Ok(finalize_scaled_vce_upper(
+                &total,
+                1.0,
+                &bread.col_exps,
+                r_exp,
+            ));
+        }
     }
 
     let chunk_size = vce_row_chunk_size(n_rows);
@@ -7056,7 +7272,7 @@ gen double y = 1.2 + 0.8 * x1 - 0.5 * x2 + 0.4 * x3 - 0.2 * x4 + 0.3 * x5 + 0.1 
                 );
 
                 let got_hc2 = compute_hc23_vce(
-                    &design, &residuals, w_opt, is_fw, false, y_scale, 4, &cancel,
+                    &design, &xtx_inv, &residuals, w_opt, is_fw, false, y_scale, 4, &cancel,
                 )
                 .expect("hc2");
                 let ref_hc2 = scalar_reference_vce(
@@ -7070,9 +7286,10 @@ gen double y = 1.2 + 0.8 * x1 - 0.5 * x2 + 0.4 * x3 - 0.2 * x4 + 0.3 * x5 + 0.1 
                     &format!("hc2 rs={r_s} {w_label}"),
                 );
 
-                let got_hc3 =
-                    compute_hc23_vce(&design, &residuals, w_opt, is_fw, true, y_scale, 4, &cancel)
-                        .expect("hc3");
+                let got_hc3 = compute_hc23_vce(
+                    &design, &xtx_inv, &residuals, w_opt, is_fw, true, y_scale, 4, &cancel,
+                )
+                .expect("hc3");
                 let ref_hc3 = scalar_reference_vce(
                     &design, &residuals, w_opt, is_fw, "hc3", None, n_eff, df_resid, y_scale,
                 );
@@ -7132,6 +7349,61 @@ gen double y = 10.0 + 20.0 * x1 - 8.0 * x3 + 5.0 * sin(_n * 0.05)
                     "bad V(_cons,_cons)={v_cons} for `{cmd}`"
                 );
             }
+        }
+    }
+
+    /// The first element of `B z` is about 2^-50 of its terms. Integers give the exact product.
+    #[test]
+    fn split_bread_keeps_the_digits_of_a_sum_that_cancels() {
+        const K: usize = 70;
+        let mut state = 88_172_645_463_325_252u64;
+        let mut draw = |bits: u32| -> i64 {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            (state >> (63 - bits)) as i64 - (1i64 << bits)
+        };
+        let mut b = vec![0i64; K * K];
+        for r in 0..K {
+            for c in 0..r {
+                b[r * K + c] = draw(50);
+                b[c * K + r] = b[r * K + c];
+            }
+            b[r * K + r] = 1 << 50;
+        }
+        (b[K - 1], b[(K - 1) * K]) = (1 << 50, 1 << 50);
+        let product = |r: usize, z: &[i64]| -> i128 {
+            let terms = b[r * K..]
+                .iter()
+                .zip(z)
+                .map(|(&b, &z)| i128::from(b) * i128::from(z));
+            terms.sum()
+        };
+        let columns: Vec<Vec<i64>> = (0..3)
+            .map(|_| {
+                let mut z: Vec<i64> = (0..K).map(|_| draw(44)).collect();
+                z[K - 1] = 0;
+                z[K - 1] = -(product(0, &z) >> 50) as i64;
+                z
+            })
+            .collect();
+        // Columns of the bread with sizes from 1e-6 to 1e6.
+        let size = |r: usize| pow2_f64(r as i32 % 41 - 20);
+        let bread = Mat::from_fn(K, K, |r, c| b[r * K + c] as f64 * size(r) * size(c));
+        let z = Mat::from_fn(K, 3, |r, c| columns[c][r] as f64 / size(r));
+        let mut out = Mat::<f64>::zeros(K, 3);
+        SplitBread::new(&bread).product(z.as_ref(), out.as_mut());
+        for (c, z) in columns.iter().enumerate() {
+            for r in 0..K {
+                let want = product(r, z) as f64;
+                let off = (out[(r, c)] / size(r) - want).abs();
+                let limit = want.abs() * f64::EPSILON + 2f64.powi(-70) * 2f64.powi(50 + 51);
+                assert!(
+                    off <= limit,
+                    "{r} {c}: {off:e} of {want:e}, limit {limit:e}"
+                );
+            }
+            assert!((product(0, z) as f64).abs() < 2f64.powi(51));
         }
     }
 
@@ -7270,7 +7542,7 @@ gen double y = 10.0 + 20.0 * x1 - 8.0 * x3 + 5.0 * sin(_n * 0.05)
                             &design, &bread, &noise, weights, false, 1.5, 1, &cancel,
                         );
                         let hc3 = compute_hc23_vce(
-                            &design, &noise, weights, false, true, 5.0, 1, &cancel,
+                            &design, &bread, &noise, weights, false, true, 5.0, 1, &cancel,
                         );
                         let cluster = compute_cluster_vce(
                             &design, &bread, &noise, weights, &clusters, &all_rows, n as f64, 1e4,

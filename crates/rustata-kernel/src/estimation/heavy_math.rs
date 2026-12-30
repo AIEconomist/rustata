@@ -2131,7 +2131,7 @@ fn cholesky_solve_spd(a: &[f64], rhs: &[f64], p: usize) -> Option<Vec<f64>> {
 /// Compute a guaranteed ascent direction from `(grad, neg_h)`:
 /// tries plain Newton `neg_h^{-1} grad` (optionally gated on Cholesky SPD); if indefinite or
 /// non-ascent, performs eigenvalue-clipped spectral inverse of `neg_h` (Greenstadt step).
-fn damped_ascent_step(d: &MlDerivs, p: usize, spd_only: bool) -> Vec<f64> {
+pub(crate) fn damped_ascent_step(d: &MlDerivs, p: usize, spd_only: bool) -> Vec<f64> {
     if !d.grad.iter().all(|v| v.is_finite()) {
         return vec![0.0; p];
     }
