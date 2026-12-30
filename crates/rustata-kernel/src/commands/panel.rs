@@ -997,6 +997,11 @@ pub fn exec_xtsum(session: &mut StataSession, rest: &str) -> Result<(), SessionE
     };
     let mask = crate::commands::eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
     let ds = session.dataset();
+    // Black-box Stata 19.5: a declared time that is lost stops it as well.
+    if let Some(time) = ds.ts_var().filter(|time| ds.variable(time).is_none()) {
+        let what = format!("variable {time} not found");
+        return Err(SessionError::runtime(111, what));
+    }
     let n_obs = ds.n_obs();
     let p_var = ds
         .variable(&panel_var)

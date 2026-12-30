@@ -22,6 +22,7 @@ mod fuzz_s4_data_wrangle_parity;
 mod group_loops;
 mod gtools_parity;
 mod loop_lines;
+mod lost_declaration;
 mod markers;
 mod number_functions;
 mod order_of_ties;

@@ -443,7 +443,39 @@ pub(crate) fn hac_meat(
     kernel: &str,
     lags: usize,
 ) -> Vec<f64> {
-    let n = times.len();
+    let partners = ts_lag_partners(panel, times, delta, lags);
+    hac_meat_of(h, q, &partners, kernel, lags)
+}
+
+/// Black-box Stata 19.5: `ivregress` finds the row `l` periods earlier only among the `l` rows before
+/// in the panel. So with times closer together than `delta` a pair can be missed.
+fn near_lag_partners(
+    panel: &[i64],
+    times: &[f64],
+    delta: f64,
+    lags: usize,
+) -> Vec<Vec<(usize, usize)>> {
+    let mut partners = ts_lag_partners(panel, times, delta, lags);
+    let mut order: Vec<usize> = (0..times.len()).collect();
+    order.sort_by(|&a, &b| (panel[a].cmp(&panel[b])).then(times[a].total_cmp(&times[b])));
+    let mut place = vec![0; order.len()];
+    for (at, &row) in order.iter().enumerate() {
+        place[row] = at;
+    }
+    for (row, partners) in partners.iter_mut().enumerate() {
+        partners.retain(|&(l, j)| place[row] - place[j] <= l);
+    }
+    partners
+}
+
+fn hac_meat_of(
+    h: &[f64],
+    q: usize,
+    partners: &[Vec<(usize, usize)>],
+    kernel: &str,
+    lags: usize,
+) -> Vec<f64> {
+    let n = partners.len();
     let mut out = vec![0.0; q * q];
     for i in 0..n {
         let hi = &h[i * q..(i + 1) * q];
@@ -456,7 +488,6 @@ pub(crate) fn hac_meat(
     if lags == 0 {
         return out;
     }
-    let partners = ts_lag_partners(panel, times, delta, lags);
     for l in 1..=lags {
         let kw = kernel_weight(kernel, l, lags);
         if kw == 0.0 {
@@ -620,7 +651,8 @@ pub(crate) fn moment_sum(
             } else {
                 row_scores(v, q, u, ctx.w)
             };
-            hac_meat(&h, q, panel, times, *delta, kernel, *lags)
+            let partners = near_lag_partners(panel, times, *delta, *lags);
+            hac_meat_of(&h, q, &partners, kernel, *lags)
         }
     }
 }
@@ -1057,6 +1089,10 @@ fn exec_ivregress_with_mode(
     } = setup;
     let vce_spec = vce_spec.clone();
     let wm_spec = wm_spec.clone();
+    let one_cluster = matches!(&setup.cluster_info, Some((_, 1, _)));
+    if one_cluster && setup.opts.small && estimator == IvEstimator::Tsls && !legacy_ivreg {
+        return Err(SessionError::runtime(504, "matrix has missing values"));
+    }
 
     // Cross products.
     let szz = cross(z, z, w, n, l, l);
@@ -1226,12 +1262,34 @@ fn exec_ivregress_with_mode(
                 .collect();
             let wg = mat_vec_rect(&wmat, &gbar, l, l);
             j_stat = Some(n_eff * gbar.iter().zip(&wg).map(|(a, b)| a * b).sum::<f64>());
-            extra.insert("W".into(), named_matrix(z_names, z_names, &wmat));
+            // Black-box Stata 19.5: e(W) and e(S) have zeros for the omitted exogenous regressors.
+            let mut names = Vec::new();
+            let mut places = Vec::with_capacity(l);
+            for c in (n_endog_cols..k_total).filter(|&c| Some(c) != cons_col) {
+                if cols.contains(&c) {
+                    places.push(names.len());
+                }
+                names.push(stripes[c].1.clone());
+            }
+            for name in &z_names[places.len()..] {
+                places.push(names.len());
+                names.push(name.clone());
+            }
+            let with_omitted = |m: &[f64]| {
+                let mut full = vec![0.0; names.len() * names.len()];
+                for (row, &i) in m.chunks_exact(l).zip(&places) {
+                    for (&value, &j) in row.iter().zip(&places) {
+                        full[i * names.len() + j] = value;
+                    }
+                }
+                named_matrix(&names, &names, &full)
+            };
+            extra.insert("W".into(), with_omitted(&wmat));
             if vce_spec != MomentSpec::Unadjusted {
                 // Black-box Stata 19.5: e(S) is the moment cross-product sum at the final
                 // residuals.
                 let s_sum: Vec<f64> = s_hat.iter().map(|x| x * n_eff).collect();
-                extra.insert("S".into(), named_matrix(z_names, z_names, &s_sum));
+                extra.insert("S".into(), with_omitted(&s_sum));
             }
             (b, v.clone(), v, u)
         }

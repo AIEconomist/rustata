@@ -1895,13 +1895,22 @@ pub(crate) fn run_xtgee_engine(
         other => other,
     };
     let panel_var = require_panel_var(session, i_override.as_deref())?;
-    let time_var_opt = if t_override.is_some() {
-        Some(require_time_var(session, t_override.as_deref())?)
-    } else {
-        session.dataset().ts_var().map(str::to_string)
+    // Black-box Stata 19.5: other correlations neither read the time nor declare that of `t()`. So
+    // rows without a time stay, and the time may be lost.
+    let needs_time = matches!(corr, GeeCorr::Ar1 | GeeCorr::Unstructured);
+    let time_var_opt = match &t_override {
+        Some(raw) if !needs_time => {
+            resolve_varlist(session.dataset(), raw, false)?;
+            None
+        }
+        Some(raw) => Some(require_time_var(session, Some(raw))?),
+        None => session
+            .dataset()
+            .ts_var()
+            .filter(|_| needs_time)
+            .map(str::to_string),
     };
-    if matches!(corr, GeeCorr::Ar1 | GeeCorr::Unstructured) && time_var_opt.is_none() && !force_opt
-    {
+    if needs_time && time_var_opt.is_none() && !force_opt {
         return Err(SessionError::runtime(
             459,
             "time variable not set; use xtset varname timevar",
