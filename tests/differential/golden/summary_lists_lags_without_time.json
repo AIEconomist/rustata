@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "case_id": "summary_lists_lags_without_time",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(code0)": {
+        "kind": "float",
+        "value": 111.0
+      },
+      "scalar(code1)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(last0)": {
+        "kind": "float",
+        "value": 50.0
+      },
+      "scalar(last1)": {
+        "kind": "float",
+        "value": 5.0
+      },
+      "scalar(n0)": {
+        "kind": "float",
+        "value": 50.0
+      },
+      "scalar(n1)": {
+        "kind": "float",
+        "value": 59.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 60.\n(1 real change made, 1 to missing)\n(1 real change made, 1 to missing)\n\nPanel variable: id (strongly balanced)\n Time variable: t, 1 to 6\n         Delta: 1 unit\n  50\n  50\n",
+    "output_files": {},
+    "completed": true
+  }
+}

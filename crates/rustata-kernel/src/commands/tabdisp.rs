@@ -44,7 +44,7 @@ fn category_class(value: &StataValue, dotz: bool) -> u8 {
     }
 }
 
-fn title(variable: &StataVariable) -> String {
+pub(super) fn title(variable: &StataVariable) -> String {
     let label = variable.label.as_ref().filter(|label| !label.is_empty());
     display_text(label.unwrap_or(&variable.name)).into_owned()
 }
@@ -160,14 +160,14 @@ fn cut(text: &str, width: usize) -> String {
     text.chars().take(width).collect()
 }
 
-fn centered(text: &str, width: usize) -> String {
+pub(super) fn centered(text: &str, width: usize) -> String {
     let spare = width.saturating_sub(length(text));
     let (left, right) = (spare.div_ceil(2), spare / 2);
     format!("{}{text}{}", " ".repeat(left), " ".repeat(right))
 }
 
 /// `text` in lines of `width` characters; only longer words are divided.
-fn wrapped(text: &str, width: usize) -> Vec<String> {
+pub(super) fn wrapped(text: &str, width: usize) -> Vec<String> {
     let mut lines = vec![String::new()];
     for word in text.split_whitespace() {
         let mut word: Vec<char> = word.chars().collect();

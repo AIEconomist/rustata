@@ -8,7 +8,7 @@
 //! `e(N_over)`, `e(version)` and `mean` macros. Observations with a missing value in any
 //! estimation or `over()` variable are dropped casewise.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use crate::commands::{extract_if_in, parse_options, resolve_varlist, split_options};
 use crate::dataset::{StataNum, StataValue};
@@ -755,8 +755,9 @@ fn exec_mean_or_total(
     if !legacy_v15 {
         scalars.insert("version".to_string(), StataScalar::Float(2.0));
     }
+    // `mean x y x, over(g)` of version 15 has the equations `x` and `y`.
     let k_eq = if has_over && legacy_v15 {
-        k as f64
+        vars.iter().collect::<BTreeSet<_>>().len() as f64
     } else {
         1.0
     };

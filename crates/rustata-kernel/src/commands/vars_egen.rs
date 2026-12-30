@@ -2950,6 +2950,13 @@ fn row_weights(
 
 /// Execute `summarize [varlist] [if] [in] [weight] [, detail meanonly format]`.
 pub fn exec_summarize_extended(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
+    // The columns of `L.g` in `i.L.g` or `L(1/2)g#h` last as long as the command.
+    crate::dataset::ts_ops::with_ts_columns(session, true, |session| {
+        summarize_extended(session, rest)
+    })
+}
+
+fn summarize_extended(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     let (main, opts_raw) = split_options(rest);
     let opts = parse_options(opts_raw)?;
     let mut detail = false;

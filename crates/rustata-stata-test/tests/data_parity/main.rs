@@ -23,6 +23,8 @@ mod number_functions;
 mod order_of_ties;
 mod repeated_variables;
 mod row_order_invariant;
+mod summary_lists;
+mod tabulate_summarize;
 mod vars_egen_ts;
 mod wave2_mid_data_gfx_regressions;
 mod wave2a_export_parity;

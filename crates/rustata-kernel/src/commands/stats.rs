@@ -20,24 +20,30 @@
 //!   empty field, extended missing values as `.a` ..., value-labelled values as their quoted
 //!   label, and every string quoted.
 
-use crate::commands::data_glue::eval_numeric;
+use crate::byte_text::display_text;
+use crate::commands::data_glue::{eval_numeric, numeric_as_listed};
 use crate::commands::result_tables::{Interval, interval};
+use crate::commands::tabdisp::{centered, title, wrapped};
 use crate::commands::vars_egen::{
     DetailStats, Need, detail_stats, lookup_value_label, value_is_missing,
 };
 use crate::commands::{
-    eval_row_mask, extract_if_in, parse_options, quoted_len, resolve_varlist,
+    ParsedOption, eval_row_mask, extract_if_in, parse_options, quoted_len, resolve_varlist,
     resolve_varlist_repeats, split_options, split_options_relocated, split_quoted_tokens,
     unquote_stata_string,
 };
 use crate::dataset::{
-    ColumnData, PackedLong, RowGroups, StataDataset, StataNum, StataValue, StataVariable, StrLValue,
+    ColumnData, PackedLong, RowGroups, StataDataset, StataNum, StataStorageType, StataValue,
+    StataVariable, StrLValue,
 };
 use crate::estimation::mi::counter;
 use crate::estimation::sample::{
     WeightKind, WeightSpec, extract_raw_weight_clause, extract_weight_clause,
+    extract_weight_clause_with_default,
 };
-use crate::runtime::expr_ext::{DisplayFormat, format_display, parse_display_format};
+use crate::runtime::expr_ext::{
+    DisplayFormat, NumericKind, format_display, format_parsed, parse_display_format,
+};
 use crate::runtime::str_expr::before_nul;
 use crate::session::inner_sorts::sort_keys;
 use crate::session::{
@@ -141,13 +147,6 @@ fn require_numeric(session: &StataSession, vars: &[String]) -> Result<(), Sessio
 /// `correlate [varlist] [if] [in] [weight] [, covariance]` (casewise deletion; supports
 /// time-series operators and `aweight`/`fweight`).
 fn exec_correlate(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
-    crate::dataset::ts_ops::with_ts_columns(session, true, |session| {
-        exec_correlate_inner(session, rest)
-    })
-}
-
-fn exec_correlate_inner(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
-    use crate::dataset::ts_ops::{materialize_ts_columns, parse_ts_varname};
     use crate::estimation::sample::{WeightKind, extract_weight_clause};
     use crate::runtime::expr::{eval_expr, parse_expr};
 
@@ -155,7 +154,7 @@ fn exec_correlate_inner(session: &mut StataSession, rest: &str) -> Result<(), Se
     let mut covariance = false;
     for opt in parse_options(opts_raw)? {
         let name = opt.name.to_ascii_lowercase();
-        if opt_matches(&name, "noformat", 5) || opt_matches(&name, "wrap", 1) {
+        if opt_matches(&name, "noformat", 3) || opt_matches(&name, "wrap", 1) {
             continue;
         }
         if opt_matches(&name, "covariance", 1) {
@@ -175,56 +174,9 @@ fn exec_correlate_inner(session: &mut StataSession, rest: &str) -> Result<(), Se
     }
     let (varlist_raw, if_expr, in_range) = extract_if_in(&main_no_wt)?;
 
-    // Resolve plain variables and time-series operated variables (e.g. `f1.x`, `L.y`).
-    let mut vars: Vec<String> = Vec::new();
-    if varlist_raw.trim().is_empty() {
-        vars.extend(
-            resolve_varlist(session.dataset(), "", true)?
-                .into_iter()
-                .filter(|v| {
-                    session
-                        .dataset()
-                        .variable(v)
-                        .is_some_and(|var| !var.storage_type().is_string())
-                }),
-        );
-    } else {
-        for raw_tok in varlist_raw.split_whitespace() {
-            if let Some(ts_ref) = parse_ts_varname(raw_tok) {
-                let resolved_base = resolve_varlist(session.dataset(), &ts_ref.var, false)?;
-                for base in resolved_base {
-                    if session
-                        .dataset()
-                        .variable(&base)
-                        .is_some_and(|var| var.storage_type().is_string())
-                    {
-                        continue;
-                    }
-                    let op_name = if ts_ref.chain.is_identity() {
-                        base.clone()
-                    } else {
-                        let canonical = crate::dataset::ts_ops::TsVarRef {
-                            chain: ts_ref.chain.clone(),
-                            var: base,
-                        }
-                        .canonical_name();
-                        materialize_ts_columns(session, std::slice::from_ref(&canonical))?;
-                        canonical
-                    };
-                    vars.push(op_name);
-                }
-            } else {
-                for v in resolve_varlist(session.dataset(), raw_tok, false)? {
-                    if session
-                        .dataset()
-                        .variable(&v)
-                        .is_some_and(|var| !var.storage_type().is_string())
-                    {
-                        vars.push(v);
-                    }
-                }
-            }
-        }
+    let (vars, strings) = numeric_as_listed(session, &varlist_raw)?;
+    for name in strings {
+        session.write_output_line(&format!("({name} ignored because string variable)"));
     }
     if vars.is_empty() {
         return Err(SessionError::runtime(102, "too few variables specified"));
@@ -1217,299 +1169,438 @@ fn exec_outsheet(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
 #[must_use]
 pub fn tabulate_requests_summarize(opts_raw: &str) -> bool {
     parse_options(opts_raw).is_ok_and(|opts| {
-        opts.iter()
-            .any(|o| opt_matches(&o.name.to_ascii_lowercase(), "summarize", 2))
+        let mut opts = opts.iter();
+        opts.any(|o| opt_matches(&o.raw_name, "summarize", 1) && has_argument(o))
     })
 }
 
-/// `tabulate var1 [if] [in], summarize(var2) [means standard freq obs nolabel]`: the mean,
-/// standard deviation and frequency of `var2` per category of `var1`. Display only; drops the
-/// `r()` scalars and macros (black-box verified) and keeps `r()` matrices.
+fn has_argument(opt: &ParsedOption) -> bool {
+    opt.arg.as_ref().is_some_and(|arg| !arg.is_empty())
+}
+
+/// The numbers of a cell: the heading of each in a table of one variable, and its name in the
+/// title of a table of two.
+const CELL_STATS: [(&str, &str); 4] = [
+    ("Mean", "Means"),
+    ("Std. dev.", "Standard Deviations"),
+    ("Freq.", "Frequencies"),
+    ("Obs", "Number of observations"),
+];
+
+/// The options beside `summarize()`, with their shortest forms. Each may have `no` before it. The
+/// first four are the numbers of [`CELL_STATS`].
+const SUMMARIZE_OPTIONS: [(&str, usize); 7] = [
+    ("means", 2),
+    ("standard", 2),
+    ("freq", 1),
+    ("obs", 1),
+    ("label", 1),
+    ("missing", 2),
+    ("wrap", 1),
+];
+
+/// More categories than these are `r(134)`.
+const MOST_CATEGORIES: usize = 375;
+
+/// The observations of a cell.
+#[derive(Clone, Default)]
+struct CellSums {
+    rows: f64,
+    weight: f64,
+    mean: f64,
+    squares: f64,
+}
+
+/// Fill the last column, unless it is the only one, and then the last row.
+fn add_totals(cells: &mut [Vec<CellSums>], add: impl Fn(&mut CellSums, &CellSums)) {
+    let Some((totals, rows)) = cells.split_last_mut() else {
+        return;
+    };
+    for row in rows {
+        if let Some((total, parts @ [_, ..])) = row.split_last_mut() {
+            parts.iter().for_each(|cell| add(total, cell));
+        }
+        for (total, cell) in totals.iter_mut().zip(row) {
+            add(total, cell);
+        }
+    }
+}
+
+/// `format` in `width` columns. Stata 19.5 shows numbers this way in a table of `tabulate,
+/// summarize()`: `%20.0g` becomes `%9.0g`, `%12.2f` becomes `%9.2f`, a format like `%9.2e` is not
+/// used, and a date format stays.
+fn table_format(format: &str, width: usize) -> DisplayFormat {
+    let general = |decimals| format!("%{width}.{decimals}g");
+    let plain = || parse_display_format(&general(0)).expect("a valid format");
+    match parse_display_format(format) {
+        Some(DisplayFormat::Numeric {
+            kind: kind @ (NumericKind::General | NumericKind::Fixed),
+            decimals,
+            comma,
+            euro_comma,
+            ..
+        }) => DisplayFormat::Numeric {
+            kind,
+            width,
+            decimals,
+            comma,
+            euro_comma,
+            left: false,
+            zero_pad: false,
+        },
+        Some(time @ DisplayFormat::Time { .. }) => time,
+        _ => plain(),
+    }
+}
+
+fn table_number(value: f64, format: &DisplayFormat) -> String {
+    let text = format_parsed(StataNum::from_f64(value), format).unwrap_or_default();
+    text.trim().to_owned()
+}
+
+/// The categories of a variable of the table.
+struct TableAxis {
+    title: String,
+    /// The category of each observation.
+    codes: Vec<u32>,
+    texts: Vec<String>,
+    /// The width of a string variable.
+    width: usize,
+}
+
+impl TableAxis {
+    fn new(
+        session: &StataSession,
+        name: &str,
+        used: &[bool],
+        labels: bool,
+    ) -> Result<Self, SessionError> {
+        let ds = session.dataset();
+        let column = ds.variable_index(name).expect("resolved");
+        let var = &ds.variables()[column];
+        let levels = ds.column_levels(column, used, session.processors());
+        if levels.first_rows.len() > MOST_CATEGORIES {
+            return Err(SessionError::runtime(134, "too many values"));
+        }
+        let format = table_format(&var.display_format, 9);
+        let text = |&row: &usize| match var.data().get(row) {
+            Some(StataValue::Numeric(number)) => {
+                let label = lookup_value_label(ds, var, number).filter(|_| labels);
+                match (label, number) {
+                    (Some(label), _) => display_text(label).chars().take(9).collect(),
+                    (None, StataNum::Finite(value)) => table_number(value, &format),
+                    (None, StataNum::Missing(tag)) => tag.as_str().to_owned(),
+                }
+            }
+            Some(text) => {
+                let bytes = text.as_bytes_if_string().unwrap_or_default();
+                display_text(&String::from_utf8_lossy(bytes)).into_owned()
+            }
+            None => String::new(),
+        };
+        let texts: Vec<String> = levels.first_rows.iter().map(text).collect();
+        let width = match var.storage_type() {
+            StataStorageType::Str(width) => usize::from(width),
+            StataStorageType::StrL => texts.iter().map(String::len).max().unwrap_or(0),
+            _ => 0,
+        };
+        Ok(Self {
+            title: title(var),
+            codes: levels.codes,
+            texts,
+            width,
+        })
+    }
+
+    /// The text of a category in `width` columns.
+    fn text(&self, category: usize, width: usize) -> String {
+        let text = self.texts.get(category).map_or("Total", String::as_str);
+        if self.width == 0 || text.chars().count() <= width {
+            return text.to_owned();
+        }
+        let start: String = text.chars().take(width - 2).collect();
+        start + ".."
+    }
+}
+
+/// `tabulate var1 [var2] [if] [in] [weight], summarize(var3) [[no]means [no]standard [no]freq
+/// [no]obs nolabel wrap missing]`: the mean, standard deviation and frequency of `var3` in each
+/// category. Only a table. An `if` may read `r()`; afterwards, also after an error, the scalars
+/// and macros of `r()` are gone. The rules are black-box StataNow/SE 19.5.
 pub fn exec_tabulate_summarize(
     session: &mut StataSession,
     main: &str,
     opts_raw: &str,
 ) -> Result<(), SessionError> {
-    let mut summarized: Option<String> = None;
-    for opt in parse_options(opts_raw)? {
-        let name = opt.name.to_ascii_lowercase();
-        if opt_matches(&name, "summarize", 2) {
-            summarized = opt.arg.map(|a| a.trim().to_string());
-        } else if !matches!(
-            name.as_str(),
-            "means"
-                | "standard"
-                | "freq"
-                | "obs"
-                | "nolabel"
-                | "nostandard"
-                | "nofreq"
-                | "nomeans"
-                | "noobs"
-                | "missing"
-                | "wrap"
-        ) {
-            return Err(SessionError::not_implemented(format!(
-                "tabulate, summarize() with {}",
-                opt.name
-            )));
-        }
-    }
-    let summarized = summarized.ok_or_else(|| SessionError::syntax("summarize() required"))?;
-    let (body, weight_spec) = crate::estimation::sample::extract_weight_clause(main)?;
-    let (varlist_raw, if_expr, in_range) = extract_if_in(&body)?;
-    let vars = resolve_varlist(session.dataset(), &varlist_raw, false)?;
-    if vars.is_empty() || vars.len() > 2 {
-        return Err(SessionError::runtime(
-            if vars.is_empty() { 102 } else { 103 },
-            "tabulate, summarize() requires 1 or 2 variables",
-        ));
-    }
-    let target = resolve_varlist(session.dataset(), &summarized, false)?;
-    if target.len() != 1 {
-        return Err(SessionError::runtime(103, "too many variables specified"));
-    }
-    require_numeric(session, &target)?;
-    let mask = eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
-    let w_ast = match &weight_spec {
-        Some(ws) => {
-            if matches!(ws.kind, crate::estimation::sample::WeightKind::Probability) {
-                return Err(SessionError::runtime(101, "pweight not allowed"));
-            }
-            Some((ws.kind, crate::runtime::expr::parse_expr(&ws.expr)?))
-        }
-        None => None,
-    };
-
-    #[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
-    enum TabSumKey {
-        Num(u64),
-        Str(String),
-    }
-    impl TabSumKey {
-        fn from_f64(v: f64) -> Self {
-            let norm = if v == 0.0 { 0.0 } else { v };
-            let bits = norm.to_bits();
-            let ordered = if (bits & (1u64 << 63)) != 0 {
-                !bits
-            } else {
-                bits ^ (1u64 << 63)
-            };
-            Self::Num(ordered)
-        }
-        fn display(&self) -> String {
-            match self {
-                Self::Num(ord) => {
-                    let bits = if (ord & (1u64 << 63)) != 0 {
-                        ord ^ (1u64 << 63)
-                    } else {
-                        !ord
-                    };
-                    crate::session::format_stata_number(f64::from_bits(bits))
-                }
-                Self::Str(s) => crate::byte_text::display_text(s).into_owned(),
-            }
-        }
-    }
-
-    let key_at = |session: &StataSession, var: &str, row: usize| -> Option<TabSumKey> {
-        match session
-            .dataset()
-            .variable(var)
-            .and_then(|v| v.data().get(row))
-        {
-            Some(StataValue::Numeric(StataNum::Finite(v))) => Some(TabSumKey::from_f64(v)),
-            Some(StataValue::Str(s)) => Some(TabSumKey::Str(s)),
-            Some(StataValue::StrBytes(b)) => Some(TabSumKey::Str(
-                crate::byte_text::bytes_to_text(&b).into_owned(),
-            )),
-            Some(StataValue::StrL(l)) => Some(TabSumKey::Str(
-                crate::byte_text::bytes_to_text(l.as_bytes()).into_owned(),
-            )),
-            _ => None,
-        }
-    };
-
-    if vars.len() == 2 {
-        let mut cells: std::collections::BTreeMap<(TabSumKey, TabSumKey), Vec<(f64, f64)>> =
-            std::collections::BTreeMap::new();
-        let mut row_keys: std::collections::BTreeSet<TabSumKey> = std::collections::BTreeSet::new();
-        let mut col_keys: std::collections::BTreeSet<TabSumKey> = std::collections::BTreeSet::new();
-        for (row, _) in mask.iter().enumerate().filter(|(_, on)| **on) {
-            let Some(rk) = key_at(session, &vars[0], row) else {
-                continue;
-            };
-            let Some(ck) = key_at(session, &vars[1], row) else {
-                continue;
-            };
-            let w = if let Some((kind, ast)) = &w_ast {
-                match crate::runtime::expr::eval_expr(ast, session, Some(row))? {
-                    StataValue::Numeric(StataNum::Finite(wv)) if wv > 0.0 => {
-                        if matches!(kind, crate::estimation::sample::WeightKind::Frequency)
-                            && (wv - wv.round()).abs() > 1e-12
-                        {
-                            return Err(SessionError::runtime(
-                                401,
-                                "may not use noninteger frequency weights",
-                            ));
-                        }
-                        wv
-                    }
-                    StataValue::Numeric(StataNum::Finite(0.0)) => continue,
-                    StataValue::Numeric(StataNum::Finite(_)) => {
-                        return Err(SessionError::runtime(402, "negative weights encountered"));
-                    }
-                    _ => continue,
-                }
-            } else {
-                1.0
-            };
-            row_keys.insert(rk.clone());
-            col_keys.insert(ck.clone());
-            let slot = cells.entry((rk, ck)).or_default();
-            if let Some(v) = finite(session, &target[0], row) {
-                slot.push((v, w));
-            }
-        }
-        session.write_output_line(&format!(
-            "Means, Standard Deviations and Frequencies of {} by {} and {}",
-            target[0], vars[0], vars[1]
-        ));
-        let col_list: Vec<TabSumKey> = col_keys.into_iter().collect();
-        let header: String = col_list
-            .iter()
-            .map(|c| format!("{:>10} ", abbrev(&c.display(), 10)))
-            .collect();
-        session.write_output_line(&format!("{:>12} | {header}", abbrev(&vars[0], 12)));
-        for rk in row_keys {
-            let line: String = col_list
-                .iter()
-                .map(|ck| match cells.get(&(rk.clone(), ck.clone())) {
-                    Some(pairs) if !pairs.is_empty() => {
-                        let w_sum: f64 = pairs.iter().map(|(_, w)| *w).sum();
-                        let m = pairs.iter().map(|(v, w)| v * w).sum::<f64>() / w_sum;
-                        format!("{m:>10.4} ")
-                    }
-                    _ => format!("{:>10} ", "."),
-                })
-                .collect();
-            session.write_output_line(&format!("{:>12} | {line}", abbrev(&rk.display(), 12)));
-        }
-        let r = session.r_returns_mut();
-        r.scalars.clear();
-        r.scalar_order.clear();
-        r.macros.clear();
-        return Ok(());
-    }
-
-    let mut groups: std::collections::BTreeMap<TabSumKey, Vec<(f64, f64)>> =
-        std::collections::BTreeMap::new();
-    for (row, _) in mask.iter().enumerate().filter(|(_, on)| **on) {
-        let key = match session
-            .dataset()
-            .variable(&vars[0])
-            .and_then(|v| v.data().get(row))
-        {
-            Some(StataValue::Numeric(StataNum::Finite(v))) => TabSumKey::from_f64(v),
-            Some(StataValue::Str(s)) => TabSumKey::Str(s),
-            Some(StataValue::StrBytes(b)) => {
-                TabSumKey::Str(crate::byte_text::bytes_to_text(&b).into_owned())
-            }
-            Some(StataValue::StrL(l)) => {
-                TabSumKey::Str(crate::byte_text::bytes_to_text(l.as_bytes()).into_owned())
-            }
-            _ => continue,
-        };
-        let w = if let Some((kind, ast)) = &w_ast {
-            match crate::runtime::expr::eval_expr(ast, session, Some(row))? {
-                StataValue::Numeric(StataNum::Finite(wv)) if wv > 0.0 => {
-                    if matches!(kind, crate::estimation::sample::WeightKind::Frequency)
-                        && (wv - wv.round()).abs() > 1e-12
-                    {
-                        return Err(SessionError::runtime(
-                            401,
-                            "may not use noninteger frequency weights",
-                        ));
-                    }
-                    wv
-                }
-                StataValue::Numeric(StataNum::Finite(0.0)) => {
-                    continue;
-                }
-                StataValue::Numeric(StataNum::Finite(_)) => {
-                    return Err(SessionError::runtime(402, "negative weights encountered"));
-                }
-                _ => continue,
-            }
-        } else {
-            1.0
-        };
-        let slot = groups.entry(key).or_default();
-        if let Some(v) = finite(session, &target[0], row) {
-            slot.push((v, w));
-        }
-    }
-    session.write_output_line(&format!(
-        "{:>12} |  Summary of {}",
-        abbrev(&vars[0], 12),
-        target[0]
-    ));
-    let is_fw = matches!(
-        w_ast.as_ref().map(|(k, _)| *k),
-        Some(crate::estimation::sample::WeightKind::Frequency)
-    );
-    for (key, pairs) in &groups {
-        let n_obs = pairs.len();
-        let w_sum: f64 = pairs.iter().map(|(_, w)| *w).sum();
-        let (mean, sd, freq_str) = if n_obs == 0 || w_sum <= 0.0 {
-            (
-                MatrixCell::Missing(StataMissing::Dot),
-                MatrixCell::Missing(StataMissing::Dot),
-                "0".to_string(),
-            )
-        } else {
-            let m = pairs.iter().map(|(v, w)| v * w).sum::<f64>() / w_sum;
-            let s = if is_fw {
-                if w_sum > 1.0 {
-                    let ss: f64 = pairs.iter().map(|(v, w)| w * (v - m).powi(2)).sum();
-                    MatrixCell::Finite((ss / (w_sum - 1.0)).sqrt())
-                } else {
-                    MatrixCell::Missing(StataMissing::Dot)
-                }
-            } else if n_obs >= 2 {
-                let nf = n_obs as f64;
-                let ss: f64 = pairs
-                    .iter()
-                    .map(|(v, w)| (w * nf / w_sum) * (v - m).powi(2))
-                    .sum();
-                MatrixCell::Finite((ss / (nf - 1.0)).sqrt())
-            } else {
-                MatrixCell::Missing(StataMissing::Dot)
-            };
-            let f_str = if is_fw {
-                format!("{}", w_sum.round() as i64)
-            } else {
-                format!("{n_obs}")
-            };
-            (MatrixCell::Finite(m), s, f_str)
-        };
-        let cell = |c: &MatrixCell| match c {
-            MatrixCell::Finite(v) => format!("{v:>10.6}"),
-            MatrixCell::Missing(_) => format!("{:>10}", "."),
-        };
-        session.write_output_line(&format!(
-            "{:>12} | {} {} {:>9}",
-            abbrev(&key.display(), 12),
-            cell(&mean),
-            cell(&sd),
-            freq_str
-        ));
-    }
+    let done = summary_table(session, main, opts_raw);
     let r = session.r_returns_mut();
     r.scalars.clear();
     r.scalar_order.clear();
     r.macros.clear();
+    done
+}
+
+fn summary_table(
+    session: &mut StataSession,
+    main: &str,
+    opts_raw: &str,
+) -> Result<(), SessionError> {
+    let mut summarized = None;
+    let mut given = [None; SUMMARIZE_OPTIONS.len()];
+    for opt in parse_options(opts_raw)? {
+        let name = opt.raw_name.as_str();
+        if summarized.is_none() && has_argument(&opt) && opt_matches(name, "summarize", 1) {
+            summarized = opt.arg;
+            continue;
+        }
+        let (word, on) = name.strip_prefix("no").map_or((name, true), |w| (w, false));
+        let known = |(full, least): &(&str, usize)| opt_matches(word, full, *least);
+        match SUMMARIZE_OPTIONS.iter().position(known) {
+            Some(at) if opt.arg.is_none() && given[at] != Some(!on) => given[at] = Some(on),
+            _ => return Err(SessionError::option_not_allowed(name)),
+        }
+    }
+    let summarized = summarized.unwrap_or_default();
+    let (body, weight) = extract_weight_clause_with_default(main, WeightKind::Analytic)?;
+    if weight.as_ref().map(|w| w.kind) == Some(WeightKind::Probability) {
+        return Err(SessionError::runtime(101, "pweights not allowed"));
+    }
+    let (varlist_raw, if_expr, in_range) = extract_if_in(&body)?;
+    let vars = resolve_varlist_as_listed(session.dataset(), &varlist_raw, false)?;
+    let (rc, message) = match vars.len() {
+        0 => (100, "varlist required"),
+        1 | 2 => (0, ""),
+        _ => (103, "too many variables specified"),
+    };
+    if rc != 0 {
+        return Err(SessionError::runtime(rc, message));
+    }
+    if !summarized.chars().all(|c| c.is_alphanumeric() || c == '_') {
+        return Err(SessionError::syntax(format!("{summarized} invalid name")));
+    }
+    let target = resolve_varlist(session.dataset(), &summarized, false)?;
+
+    // The rows of the table and the weight of each. A weight counts only where the row does.
+    let mut used = eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
+    let ds = session.dataset();
+    let summarized = ds.variable(&target[0]).expect("resolved");
+    if summarized.storage_type().is_string() {
+        used.fill(false);
+    }
+    summarized.data().unselect_missing(&mut used);
+    if given[5] != Some(true) {
+        for name in &vars {
+            let var = ds.variable(name).expect("resolved");
+            var.data().unselect_missing(&mut used);
+        }
+    }
+    let counts = weight
+        .as_ref()
+        .is_some_and(|w| w.kind != WeightKind::Analytic);
+    let mut weights = vec![1.0; used.len()];
+    if let Some(spec) = &weight {
+        let ast = crate::runtime::expr::parse_expr(&spec.expr)?;
+        let number = |row| {
+            crate::runtime::expr::eval_expr(&ast, session, Some(row)).and_then(|v| v.as_num())
+        };
+        // `[fw=text]` is an error also when no row counts.
+        if !used.is_empty() {
+            number(0)?;
+        }
+        for row in (0..used.len()).filter(|&row| used[row]) {
+            weights[row] = number(row)?.finite().unwrap_or(0.0);
+            if counts && weights[row] > 0.0 && weights[row].fract() != 0.0 {
+                return Err(SessionError::runtime(
+                    401,
+                    "may not use noninteger frequency weights",
+                ));
+            }
+        }
+        for (on, weight) in used.iter_mut().zip(&weights) {
+            *on &= *weight > 0.0;
+        }
+    }
+    let axis = |name: &String| TableAxis::new(session, name, &used, given[4] != Some(false));
+    let rows = axis(&vars[0])?;
+    let across = vars.get(1).map(axis).transpose()?;
+
+    // The last row of `cells` and, with two variables, the last column are the totals.
+    let columns = across.as_ref().map_or(1, |a| a.texts.len() + 1);
+    let mut cells = vec![vec![CellSums::default(); columns]; rows.texts.len() + 1];
+    let each = || {
+        (0..used.len()).filter(|&r| used[r]).filter_map(|r| {
+            let x = summarized.data().get_num(r).and_then(StataNum::finite)?;
+            let column = across.as_ref().map_or(0, |a| a.codes[r] as usize);
+            Some((rows.codes[r] as usize, column, weights[r], x))
+        })
+    };
+    for (row, column, weight, x) in each() {
+        let cell = &mut cells[row][column];
+        cell.rows += 1.0;
+        cell.weight += weight;
+        cell.mean += weight * x;
+    }
+    add_totals(&mut cells, |total, cell| {
+        total.rows += cell.rows;
+        total.weight += cell.weight;
+        total.mean += cell.mean;
+    });
+    for cell in cells.iter_mut().flatten().filter(|cell| cell.rows > 0.0) {
+        cell.mean /= cell.weight;
+    }
+    for (row, column, weight, x) in each() {
+        let cell = &mut cells[row][column];
+        cell.squares += weight * (x - cell.mean).powi(2);
+    }
+    add_totals(&mut cells, |total, cell| {
+        total.squares += cell.squares + cell.weight * (cell.mean - total.mean).powi(2);
+    });
+
+    let chosen = given[..3].contains(&Some(true));
+    let shown: Vec<usize> = (0..CELL_STATS.len())
+        .filter(|&stat| given[stat].unwrap_or(if stat == 3 { weight.is_some() } else { !chosen }))
+        .collect();
+    let numbers = table_format(&summarized.display_format, 10);
+    let whole = table_format(
+        if across.is_some() {
+            "%10.0g"
+        } else {
+            "%10.0fc"
+        },
+        10,
+    );
+    let text = |cell: &CellSums, stat: usize| {
+        let n = if counts { cell.weight } else { cell.rows };
+        match stat {
+            2 => table_number(cell.weight, &whole),
+            3 => table_number(n, &whole),
+            _ if cell.rows == 0.0 => ".".to_owned(),
+            0 => table_number(cell.mean, &numbers),
+            _ if n <= 1.0 => table_number(0.0, &numbers),
+            _ => {
+                let variance = cell.squares * (n / cell.weight) / (n - 1.0);
+                table_number(variance.sqrt(), &numbers)
+            }
+        }
+    };
+    let name = title(summarized);
+    let lines = if shown.is_empty() {
+        Vec::new()
+    } else if !used.contains(&true) {
+        vec!["no observations".to_owned()]
+    } else if let Some(across) = &across {
+        let wrap = given[6] == Some(true);
+        summary_table_twoway(&name, &rows, across, &cells, &shown, wrap, text)
+    } else {
+        summary_table_oneway(&name, &rows, &cells, &shown, text)
+    };
+    for line in lines {
+        session.write_output_line(line.trim_end());
+    }
     Ok(())
+}
+
+/// The heading of a table: `left` and `right`, each at the bottom.
+fn table_heading(left: &[String], right: &[String], width: usize) -> Vec<String> {
+    let height = left.len().max(right.len());
+    let at = |lines: &[String], line: usize| {
+        let line = (line + lines.len()).checked_sub(height);
+        line.map_or(String::new(), |line| lines[line].clone())
+    };
+    (0..height)
+        .map(|line| format!("{:>width$} |{}", at(left, line), at(right, line)))
+        .collect()
+}
+
+fn summary_table_oneway(
+    name: &str,
+    rows: &TableAxis,
+    cells: &[Vec<CellSums>],
+    shown: &[usize],
+    text: impl Fn(&CellSums, usize) -> String,
+) -> Vec<String> {
+    let left = rows.width.clamp(12, 34) - 1;
+    let right = 12 * shown.len();
+    let of = wrapped(&format!("Summary of {name}"), right - 1);
+    let mut heading: Vec<String> = of.iter().map(|line| centered(line, right)).collect();
+    heading.push(
+        shown
+            .iter()
+            .map(|s| format!("{:>12}", CELL_STATS[*s].0))
+            .collect(),
+    );
+    let mut lines = vec![String::new()];
+    lines.extend(table_heading(&wrapped(&rows.title, left), &heading, left));
+    let rule = format!("{}+{}", "-".repeat(left + 1), "-".repeat(right));
+    for (row, cell) in cells.iter().enumerate() {
+        if row == 0 || row == rows.texts.len() {
+            lines.push(rule.clone());
+        }
+        let numbers = shown
+            .iter()
+            .map(|&stat| format!("{:>12}", text(&cell[0], stat)));
+        let numbers: String = numbers.collect();
+        lines.push(format!("{:>left$} |{numbers}", rows.text(row, left)));
+    }
+    lines
+}
+
+fn summary_table_twoway(
+    name: &str,
+    rows: &TableAxis,
+    across: &TableAxis,
+    cells: &[Vec<CellSums>],
+    shown: &[usize],
+    wrap: bool,
+    text: impl Fn(&CellSums, usize) -> String,
+) -> Vec<String> {
+    let mut lines = vec![String::new()];
+    let names: Vec<&str> = shown.iter().map(|&stat| CELL_STATS[stat].1).collect();
+    let numbers = match names.split_last() {
+        Some((last, before)) if !before.is_empty() => format!("{} and {last}", before.join(", ")),
+        _ => names.concat(),
+    };
+    let whole = format!("{numbers} of {name}");
+    if whole.chars().count() <= 74 {
+        lines.push(centered(&whole, 74));
+    } else {
+        lines.push(centered(&numbers, 74));
+        lines.push(centered(&format!("of {name}"), 74));
+    }
+    let left = rows.width.clamp(10, 40);
+    let most = if wrap { 10 } else { (67 - left) / 11 };
+    let columns: Vec<usize> = (0..across.texts.len()).collect();
+    for part in columns.chunks(most) {
+        let of = wrapped(&across.title, 10 * part.len() - 1);
+        let mut heading: Vec<String> = of
+            .iter()
+            .map(|line| centered(line, 10 * part.len()))
+            .collect();
+        let texts = part.iter().map(|&c| format!("{:>10} ", across.text(c, 9)));
+        heading.push(format!("{}|{:>10}", texts.collect::<String>(), "Total"));
+        lines.push(String::new());
+        lines.extend(table_heading(&wrapped(&rows.title, left), &heading, left));
+        let (stub, dashes) = ("-".repeat(left + 1), "-".repeat(11 * part.len()));
+        let rule = format!("{stub}+{dashes}+----------");
+        lines.push(rule.clone());
+        for (row, cell) in cells.iter().enumerate() {
+            for (at, &stat) in shown.iter().enumerate() {
+                let label = rows.text(row, left);
+                let label = if at == 0 { label } else { String::new() };
+                let numbers = part
+                    .iter()
+                    .map(|&c| format!("{:>10} ", text(&cell[c], stat)));
+                let numbers: String = numbers.collect();
+                let total = text(&cell[across.texts.len()], stat);
+                lines.push(format!("{label:>left$} |{numbers}|{total:>10}"));
+            }
+            let last = row + 1 == rows.texts.len();
+            if last || shown.len() > 1 && row < rows.texts.len() {
+                lines.push(rule.clone());
+            }
+        }
+    }
+    lines
 }
 
 // ---------------------------------------------------------------------------------------------

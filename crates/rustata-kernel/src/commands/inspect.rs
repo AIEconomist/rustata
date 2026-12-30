@@ -8,6 +8,7 @@ use crate::commands::{
     RowSelection, eval_row_mask, eval_row_selection, extract_if_in, parse_options, resolve_varlist,
     resolve_varlist_repeats, split_options,
 };
+use crate::dataset::ts_ops::{materialize_ts_columns, with_ts_columns};
 use crate::dataset::{
     ColumnData, StataNum, StataStorageType, StataValue, StataVariable, StrLValue,
 };
@@ -51,6 +52,11 @@ pub fn exec_count(session: &mut StataSession, rest: &str) -> Result<(), SessionE
 /// `r(max)`, and `r(sum)` for the last variable in `varlist` (matching Stata).
 /// `summarize, detail` is refused here and returns `_rc = 199`.
 pub fn exec_summarize(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
+    // The columns of `L.g` in `i.L.g` or `L(1/2)g#h` last as long as the command.
+    with_ts_columns(session, true, |session| summarize(session, rest))
+}
+
+fn summarize(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     let (main, opts_raw) = split_options(rest);
     let opts = parse_options(opts_raw)?;
 
@@ -332,6 +338,27 @@ struct TermBlock<'a> {
     atoms: Vec<&'a FactorAtom>,
 }
 
+impl TermBlock<'_> {
+    /// Whether this is the main effect of a factor variable.
+    fn is_main(&self) -> bool {
+        self.key.0.len() == 1 && self.key.1.is_empty()
+    }
+
+    /// [`block_cells`]. The main effect also has the level 3 of `io3.g`.
+    fn cells(
+        &self,
+        levels_of: impl Fn(&str) -> Result<BTreeMap<i64, f64>, SessionError>,
+    ) -> Result<BTreeMap<Vec<i64>, bool>, SessionError> {
+        let mut cells = block_cells(&self.terms, levels_of)?;
+        for atom in self.atoms.iter().filter(|_| self.is_main()) {
+            if let FactorAtom::SingleLevel { level, omitted, .. } = atom {
+                *cells.entry(vec![*level]).or_default() |= *omitted;
+            }
+        }
+        Ok(cells)
+    }
+}
+
 /// The factor cells of a block, sorted, and whether the first term with the cell omits it.
 /// Black-box Stata 19.5, `summarize` as well as `fvexpand`:
 ///
@@ -374,10 +401,10 @@ fn block_cells(
 }
 
 /// Resolve a `summarize` varlist that may include Stata factor-variable terms (`i.g`, `ibn.g`,
-/// `1.g`, `c.x`, `i.a#i.b`, `i.a##c.x`). Plain varlists take the zero-allocation fast path.
+/// `1.g`, `c.x`, `i.a#i.b`, `i.a##c.x`, `i.L.g`). Plain varlists take the zero-allocation fast path.
 /// `weights`: the weight of each selected row, zero and missing ones included.
 pub(crate) fn resolve_summarize_columns(
-    session: &StataSession,
+    session: &mut StataSession,
     varlist_raw: &str,
     selection: &RowSelection,
     weights: Option<&[(usize, f64)]>,
@@ -395,15 +422,18 @@ pub(crate) fn resolve_summarize_columns(
             .map(SummarizeCol::Var)
             .collect());
     }
-    let ds = session.dataset();
-    let expanded_str = expand_plain_wildcards(ds, trimmed)?;
+    let expanded_str = expand_plain_wildcards(session.dataset(), trimmed)?;
     let mut terms = Vec::new();
     // The level 4 of `ib4.g`, if that is the first term with `g`. It is a level of `g` then, also
     // when no row has it. Not so after `i.g`, and not in `ib4.g##i.h`.
     let mut named_base: BTreeMap<String, Option<i64>> = BTreeMap::new();
     for token in split_varlist_tokens(&expanded_str)? {
-        // Stata 19.5 reads `o.(x y)` as `x y`.
-        let group = token.trim_start_matches('c').starts_with("o.(") && !token.contains('#');
+        // Stata 19.5 reads `o.(x y)` and `c.(x o.y)` as `x y`, but not `(x o.y)`.
+        let marks = token.split('(').next().unwrap_or_default();
+        let group = marks.len() < token.len()
+            && marks.ends_with('.')
+            && marks.chars().all(|c| "cCoO.".contains(c))
+            && !token.contains('#');
         for mut term in parse_factor_varlist(&token)?.terms {
             for atom in term.atoms.iter_mut().filter(|_| group) {
                 if let FactorAtom::Continuous { omitted, .. } = atom {
@@ -424,6 +454,10 @@ pub(crate) fn resolve_summarize_columns(
             terms.push(term);
         }
     }
+    let atoms = terms.iter().flat_map(|term| &term.atoms);
+    let names: Vec<String> = atoms.map(|atom| atom.var_name().to_owned()).collect();
+    materialize_ts_columns(session, &names)?;
+    let ds = session.dataset();
     let mut selected_rows = weights.unwrap_or_default().to_vec();
     if weights.is_none() {
         selection.for_each_row(|r| selected_rows.push((r, 1.0)));
@@ -491,16 +525,10 @@ pub(crate) fn resolve_summarize_columns(
         Ok(levels)
     };
 
-    // `ib7.g` after another term with `g` names no level when no row has 7.
-    for block in &mut blocks {
-        if block.key.0.len() != 1 || !block.key.1.is_empty() {
-            continue;
-        }
+    // `ib3.g` after another term with `g` names no level.
+    for block in blocks.iter_mut().filter(|b| b.is_main()) {
         for f in block.terms.iter_mut().flat_map(|t| &mut t.factors) {
-            let Some(level) = f.level.filter(|_| f.open) else {
-                continue;
-            };
-            if named_base[f.var] != Some(level) && !levels_of(f.var)?.contains_key(&level) {
+            if f.open && named_base[f.var] != f.level {
                 f.level = None;
             }
         }
@@ -527,9 +555,9 @@ pub(crate) fn resolve_summarize_columns(
         // `ib(last).g` chooses among the levels of the main effect, which `1.g 2.g` limits. One
         // level alone is no base.
         let mut levels = levels_of(var)?;
-        let main = |b: &&TermBlock| b.key.0 == [var] && b.key.1.is_empty();
+        let main = |b: &&TermBlock| b.is_main() && b.key.0 == [var];
         if let Some(block) = blocks.iter().find(main) {
-            let cells = block_cells(&block.terms, levels_of)?;
+            let cells = block.cells(levels_of)?;
             let weight = |level| levels.get(&level).copied().unwrap_or(0.0);
             levels = cells.into_keys().map(|c| (c[0], weight(c[0]))).collect();
         }
@@ -564,28 +592,18 @@ pub(crate) fn resolve_summarize_columns(
             continue;
         }
         let order: Vec<&str> = block.terms[0].factors.iter().map(|f| f.var).collect();
-        let main = order.len() == 1 && continuous.is_empty();
+        let main = block.is_main();
         // `1.x` is an error as well when `x` has noninteger values.
         for var in &order {
             levels_of(var)?;
         }
-        let mut cells = block_cells(&block.terms, levels_and_base)?;
+        let cells = block.cells(levels_and_base)?;
         // The variables whose bases the terms of the block name.
         let mut own_base = BTreeSet::new();
         for atom in &block.atoms {
             let var = atom.var_name();
             let has_base = match atom {
-                FactorAtom::SingleLevel {
-                    level,
-                    omitted,
-                    base,
-                    ..
-                } => {
-                    if main {
-                        *cells.entry(vec![*level]).or_default() |= *omitted;
-                    }
-                    *base
-                }
+                FactorAtom::SingleLevel { base, .. } => *base,
                 FactorAtom::Factor { base, .. } => matches!(base, BaseSpec::Level(_)),
                 FactorAtom::Continuous { .. } => false,
             };

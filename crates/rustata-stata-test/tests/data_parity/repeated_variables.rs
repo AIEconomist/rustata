@@ -168,7 +168,7 @@ const MORE_CALLS: [(&str, &str); 33] = [
 ];
 
 /// What `calls` leave: the return code, `r(N)` and the result that the call names.
-fn last_results(name: &str, data: &str, calls: &[(&str, &str)]) {
+pub(crate) fn last_results(name: &str, data: &str, calls: &[(&str, &str)]) {
     let mut script = data.to_owned();
     for (i, (call, result)) in calls.iter().enumerate() {
         let _ = write!(

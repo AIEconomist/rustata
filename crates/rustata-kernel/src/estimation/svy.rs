@@ -8,6 +8,7 @@
 use std::collections::{BTreeMap, HashMap};
 use std::ops::Range;
 
+use crate::commands::stats::resolve_varlist_as_listed;
 use crate::commands::{
     eval_row_mask, extract_if_in, parse_options, resolve_varlist, split_options,
 };
@@ -1606,7 +1607,7 @@ fn exec_svy_mean_total(
         }
     }
     let (varlist_raw, if_expr, in_range) = extract_if_in(main_raw)?;
-    let vars = resolve_varlist(session.dataset(), varlist_raw.trim(), false)?;
+    let vars = resolve_varlist_as_listed(session.dataset(), varlist_raw.trim(), false)?;
     if vars.is_empty() {
         return Err(SessionError::syntax("varlist required"));
     }
