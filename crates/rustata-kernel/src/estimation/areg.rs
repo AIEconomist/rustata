@@ -286,7 +286,7 @@ fn exec_areg_inner(session: &mut StataSession, rest: &str) -> Result<(), Session
 
     let spec = Spec {
         // `areg` does NOT apply reghdfe's nested-cluster DoF reduction: `e(df_a) = G - 1`,
-        // and `df_r = N - 1 - df_m - df_a` enters the cluster VCE multiplier directly.
+        // and `N - 1 - df_m - df_a` enters the cluster VCE multiplier directly.
         dof: DofOptions {
             firstpair: false,
             pairwise: false,
@@ -615,7 +615,24 @@ fn exec_areg_inner(session: &mut StataSession, rest: &str) -> Result<(), Session
     } else {
         model_df_m
     };
-    let df_r = fr_res.scalar("df_r").unwrap_or(0.0);
+    // Black-box Stata 19.5: with clusters, e(df_r) is their number less one, also where fewer
+    // residual degrees of freedom are left. The solver takes the smaller one, as `reghdfe` does.
+    let clusters = fr_res
+        .scalar("N_clust")
+        .filter(|_| matches!(effective_vce, AregVce::Cluster(_)));
+    let df_r = clusters
+        .map(|clusters| clusters - 1.0)
+        .or_else(|| fr_res.scalar("df_r"))
+        .unwrap_or(0.0);
+    // Black-box Stata 19.5: clusters of the absorbed variable (by name) make e(rmse) use e(df_m).
+    let clusters_absorbed = matches!(&effective_vce, AregVce::Cluster(c) if *c == absvar);
+    // Other clusters scale e(V) by the residual degrees of freedom, and without any left it stops.
+    if clusters.is_some_and(|clusters| clusters > 1.0)
+        && !clusters_absorbed
+        && fr_n - 1.0 - areg_df_a - model_df_m <= 0.0
+    {
+        return Err(SessionError::runtime(504, "matrix has missing values"));
+    }
     let mut rss = fr_res.scalar("rss").unwrap_or(0.0);
     let mut mss = fr_res.scalar("mss").unwrap_or(0.0);
     let mut r2 = fr_res.scalar("r2").unwrap_or(f64::NAN);
@@ -639,8 +656,6 @@ fn exec_areg_inner(session: &mut StataSession, rest: &str) -> Result<(), Session
             v_full.fill(0.0);
         }
     }
-    // Black-box Stata 19.5: clusters of the absorbed variable (by name) make e(rmse) use e(df_m).
-    let clusters_absorbed = matches!(&effective_vce, AregVce::Cluster(c) if *c == absvar);
     let rmse = if clusters_absorbed {
         (rss / (fr_n - 1.0 - areg_df_a - df_m)).sqrt()
     } else {

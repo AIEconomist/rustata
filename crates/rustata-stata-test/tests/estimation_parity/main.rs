@@ -9,6 +9,7 @@ mod aie314_postest_df;
 mod aie314_svy_postest;
 mod aie314_technique_rest;
 mod areg;
+mod areg_cluster_parity;
 mod collinear_levels;
 #[path = "../common/mod.rs"]
 mod common;

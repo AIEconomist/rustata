@@ -68,7 +68,7 @@ const DERIVED: [(&str, &str, f64, &str); 9] = [
         0.5,
         "xtlogit xtprobit xtcloglog xtpoisson",
     ),
-    ("lnsigma", "sigma", 1.0, "streg"),
+    ("lnsigma", "sigma", 1.0, "streg intreg"),
     ("ln_p", "p", 1.0, "streg"),
     ("ln_p", "1/p", -1.0, "streg"),
     ("lngamma", "gamma", 1.0, "streg"),
@@ -199,6 +199,12 @@ impl Names<'_> {
         let name = self.data.variable(variable)?.value_label_name.as_ref()?;
         let labels = self.data.value_labels().get(name)?;
         labels.get(&i32::try_from(level).ok()?).cloned()
+    }
+
+    fn has_labels(&self, variable: &str) -> bool {
+        let name = self.data.variable(variable);
+        let name = name.and_then(|column| column.value_label_name.as_ref());
+        name.is_some_and(|name| self.data.value_labels().contains_key(name))
     }
 
     /// The variables of a term, on several lines if they need them.
@@ -587,7 +593,8 @@ impl Report<'_> {
         let empty: Vec<bool> = empty.collect();
         let known = terms.iter().zip(stripes);
         let known: BTreeSet<_> = known.map(|(term, own)| (&own.0, term.shape())).collect();
-        // A cell with base levels, if a term without some or all of them is in the model.
+        // A cell with base levels, if a term without some or all of them is in the model. A cell
+        // of bases only, unless no row has these levels.
         let hidden = |j: usize| {
             let (term, equation) = (&terms[j], &stripes[j].0);
             let own = term.shape();
@@ -599,15 +606,18 @@ impl Report<'_> {
                 less && within(other, &own) && within(&rest, other)
             };
             let some = rest.len() < own.len() && !empty[j];
-            rest.is_empty() || some && known.iter().any(covers)
+            let bases = rest.is_empty() && !(own.len() > 1 && empty[j]);
+            bases || some && known.iter().any(covers)
         };
         let v = self.e.get_matrix("V_mi").map(floats).unwrap_or_default();
         let ratios = |j: usize| self.table.values[8 * terms.len() + j] == MatrixCell::Finite(1.0);
         let shown = |j: usize| {
             let nothing = self.table.values[j] == MatrixCell::Finite(0.0)
                 && v.get(j * (terms.len() + 1)) == Some(&0.0);
+            let parts = &terms[j].parts;
+            let without = parts.iter().any(Part::is_omitted) || parts.iter().all(Part::is_base);
             let note = match () {
-                () if terms[j].parts.iter().any(Part::is_omitted) => match empty[j] {
+                () if without => match empty[j] {
                     true => "(empty)",
                     false => "(omitted)",
                 },
@@ -633,10 +643,13 @@ impl Report<'_> {
         };
         // Those of the first two equations.
         let mut offsets = [offset(&["offset", "offset1"]), offset(&["offset2"])].into_iter();
+        let outcomes = self.is(&["mlogit", "mprobit"]);
+        let base_outcome = scalar(self.e, "ibaseout").or_else(|| scalar(self.e, "i_base"));
         let mut lines = Vec::new();
-        let mut start = 0;
+        let (mut start, mut place) = (0, 0.0);
         while start < terms.len() {
             let equation = &stripes[start].0;
+            place += 1.0;
             if start == 0
                 && equation == "/"
                 && let Some(row) = offsets.next().flatten()
@@ -649,7 +662,8 @@ impl Report<'_> {
                 + start;
             lines.push(Line::Divider);
             let base = (start..end).all(|j| terms[j].parts.iter().any(zero));
-            let base = base && self.is(&["mlogit", "mprobit"]);
+            // Other outcomes without estimates only have their name.
+            let base = base && outcomes && base_outcome.is_none_or(|base| base == place);
             if equations.len() > 1 && equation != "/" {
                 let note = if base { "  (base outcome)" } else { "" };
                 lines.push(Line::Equation(equation.clone(), note));
@@ -768,15 +782,20 @@ impl Report<'_> {
             let rows: Vec<usize> = (start..end).filter(|j| !hidden(*j)).collect();
             let series = (start..end).any(|j| terms[j].kind == Kind::Series);
             let group = std::mem::replace(&mut start, end)..end;
+            let term = &terms[rows.first().copied().unwrap_or(group.start)];
+            // The only level of a factor without value labels needs no heading.
+            let labelled = term
+                .levels()
+                .any(|(_, variable)| names.has_labels(variable));
+            let small = term.levels().all(|(level, _)| level < 1000);
             let Some(&top) = rows.first() else {
+                // A base alone has no row, but it separates its neighbours like a heading.
+                let many = |(_, variable)| names.levels[variable].len() > 2;
+                let heads = labelled || !small || term.levels().any(many);
+                pending |= term.kind == Kind::Factor && heads && lines.len() > first;
                 continue;
             };
-            let term = &terms[top];
             let kind = if series { Kind::Series } else { term.kind };
-            // The only level of a factor without value labels needs no heading.
-            let labelled = |(level, variable)| names.label(level, variable).is_some();
-            let labelled = term.levels().any(labelled);
-            let small = term.levels().all(|(level, _)| level < 1000);
             // Whether other terms have more levels of the factor.
             let more = |(_, variable)| names.levels[variable].len() > group.len();
             let more = kind == Kind::Factor && term.levels().any(more);
@@ -799,7 +818,8 @@ impl Report<'_> {
                 }
                 continue;
             }
-            if lines.len() > first {
+            let leads = lines.len() == first;
+            if !leads {
                 lines.push(blank());
             }
             let mut push = |mut name: Vec<Name>, numbers: String| {
@@ -826,7 +846,10 @@ impl Report<'_> {
             }
             pending = match kind {
                 Kind::Series => rows.last().is_some_and(|j| terms[*j].kind == Kind::Series),
-                Kind::Factor => more || group.end - 1 > top || !(labelled && small),
+                Kind::Factor => {
+                    let hides_last = group.end - 1 > top && !(leads && rows.len() == 1);
+                    more || hides_last || !(labelled && small)
+                }
                 _ => true,
             };
         }
