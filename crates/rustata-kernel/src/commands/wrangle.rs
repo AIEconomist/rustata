@@ -34,8 +34,8 @@ use std::sync::Arc;
 use crate::commands::data_glue::{collapse_percentile, detail_percentile};
 use crate::commands::{
     RowSelection, abbreviated_variable_index, eval_row_mask, eval_row_selection, extract_if_in,
-    is_valid_stata_varname, parse_options, resolve_varlist, split_options, split_quoted_tokens,
-    unquote_stata_string,
+    is_valid_stata_varname, join_range_spacing, parse_options, resolve_varlist, split_options,
+    split_quoted_tokens, unquote_stata_string,
 };
 use crate::dataset::dta_io::{DtaSelector, DtaSubset};
 use crate::dataset::{
@@ -2628,7 +2628,7 @@ fn exec_collapse(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
     let (body, weight) = extract_weight_clause(main)?;
     let (clist, if_expr, in_range) = extract_if_in(&body)?;
     let ds = session.dataset();
-    let items = parse_clist(ds, &clist)?;
+    let items = parse_clist(ds, &join_range_spacing(&clist))?;
     let by_vars = match &by_raw {
         Some(raw) => resolve_varlist(ds, raw, false)?,
         None => Vec::new(),

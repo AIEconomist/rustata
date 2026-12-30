@@ -5423,7 +5423,7 @@ fn eval_function(
                 0.0
             })));
         }
-        "_by" | "_byindex" | "_byn1" | "_byn2" if args.is_empty() => {
+        "_by" | "_byindex" | "_byn1" | "_byn2" | "_bylastcall" if args.is_empty() => {
             let value = crate::runtime::ado_spine::by_function(session, &lower).unwrap_or(0.0);
             return Ok(StataValue::Numeric(StataNum::Finite(value)));
         }

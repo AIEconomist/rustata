@@ -55,6 +55,8 @@ pub(crate) struct ByCall {
     pub onecall: bool,
     /// 1-based group number (`_byindex()`).
     pub index: usize,
+    /// Whether no call follows for a later group (`_bylastcall()`).
+    pub last: bool,
     /// First and last observation (1-based) of the group (`_byn1()`, `_byn2()`).
     pub n1: usize,
     pub n2: usize,
@@ -290,6 +292,7 @@ pub(crate) fn by_function(session: &StataSession, name: &str) -> Option<f64> {
         "_byindex" => by.map_or(1, |b| b.index),
         "_byn1" => by.map_or(1, |b| b.n1),
         "_byn2" => by.map_or(1, |b| b.n2),
+        "_bylastcall" => by.map_or(1, |b| usize::from(b.last)),
         _ => return None,
     };
     Some(value as f64)

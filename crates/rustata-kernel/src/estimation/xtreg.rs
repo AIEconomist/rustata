@@ -735,9 +735,8 @@ fn exec_xtreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessio
             "theta" if opt.arg.is_none() => theta_opt = true,
             "dfadj" if opt.arg.is_none() => dfadj = true,
             "noskip" if opt.arg.is_none() => saw_ml_only_opt = true,
-            "nolo" | "nolog" | "lo" | "log" | "noomitted" | "noemptycells" | "baselevels"
-            | "allbaselevels" | "vsquish" | "nofvlabel" | "fvlabel" | "nolstretch" => {}
-            "cformat" | "pformat" | "sformat" | "fvwrap" | "fvwrapon" => {}
+            "nolo" | "nolog" | "lo" | "log" => {}
+            other if crate::estimation::result::is_table_option(other, opt.arg.is_some()) => {}
             "i" if opt.arg.is_some() => ivar_raw = opt.arg.clone(),
             "pa" if opt.arg.is_none() => {
                 if saw_any_model || saw_pa {
@@ -786,6 +785,12 @@ fn exec_xtreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessio
                 return Err(SessionError::not_implemented("xtreg, mle constraints()"));
             }
             other
+                if crate::estimation::ml_common::abbrev(other, "noheader", 4)
+                    && opt.arg.is_none() =>
+            {
+                display.noheader = true;
+            }
+            other
                 if crate::estimation::ml_common::is_ignorable_ml_option(other)
                     || crate::estimation::ml_common::abbrev(other, "difficult", 4)
                     || crate::estimation::ml_common::abbrev(other, "showtolerance", 7)
@@ -827,6 +832,9 @@ fn exec_xtreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessio
         ));
     }
     let model = model.unwrap_or(XtModel::Re);
+    if display.noheader && model != XtModel::Fe {
+        return Err(SessionError::option_not_allowed("noheader"));
+    }
     if sa && model != XtModel::Re {
         return Err(SessionError::runtime(198, "option sa not allowed"));
     }

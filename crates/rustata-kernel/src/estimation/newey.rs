@@ -28,7 +28,7 @@ use crate::estimation::ml_common::{
     ModelDataSpec, abbrev, build_model_data, cross, cross_vec, embed, f_tail, gather_x, invert_sym,
     matmul, put, put_macros, put_weight_macros, screen_collinear, sym_invsym_pivoted, wald,
 };
-use crate::estimation::result::{EstimationResult, PredictionLink};
+use crate::estimation::result::{EstimationResult, PredictionLink, replay_table};
 use crate::estimation::sample::WeightKind;
 use crate::runtime::ado_loader::split_option_tokens;
 use crate::session::{SessionError, StataSession};
@@ -43,6 +43,9 @@ pub fn exec_newey(session: &mut StataSession, rest: &str) -> Result<(), SessionE
 #[allow(clippy::too_many_lines)]
 fn exec_newey_inner(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     let (main_raw, opts_raw) = split_options(rest);
+    if let Some(done) = replay_table(session, "newey", main_raw, opts_raw) {
+        return done;
+    }
     let mut lag: Option<usize> = None;
     let mut noconstant = false;
     let mut force = false;
@@ -65,20 +68,7 @@ fn exec_newey_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessio
             force = true;
         } else if crate::estimation::result::is_level_option(&lower) {
             level = crate::estimation::result::parse_level_option(arg)?;
-        } else if lower == "nocnsreport"
-            || lower == "noomitted"
-            || lower == "vsquish"
-            || lower == "noemptycells"
-            || lower == "baselevels"
-            || lower == "allbaselevels"
-            || lower == "nofvlabel"
-            || lower == "fvwrap"
-            || lower == "fvwrapon"
-            || lower == "cformat"
-            || lower == "pformat"
-            || lower == "sformat"
-            || lower == "nolstretch"
-        {
+        } else if crate::estimation::result::is_table_option(&lower, arg.is_some()) {
         } else {
             return Err(SessionError::option_not_allowed(&opt.name));
         }

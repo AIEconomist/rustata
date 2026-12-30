@@ -2,7 +2,8 @@ use std::collections::HashSet;
 
 use crate::commands::{
     RowSelection, eval_row_mask, eval_row_selection, eval_row_selection_from_ast, extract_if_in,
-    extract_if_in_after_exp, is_valid_stata_varname, parse_options, resolve_varlist, split_options,
+    extract_if_in_after_exp, is_valid_stata_varname, join_range_spacing, parse_options,
+    resolve_varlist, split_options,
 };
 use crate::dataset::{
     ColumnData, FixedStrColumn, MAX_FIXED_STR_WIDTH, MAX_STATA_BYTE, MAX_STATA_FLOAT,
@@ -1114,7 +1115,7 @@ fn replace_numeric_cell_in_place(
 /// Reject what cannot stand before the `=` of `replace`: nothing or `with` (r(100)), a storage type,
 /// a subscript, or `using` (r(101)), and words that are no names (r(198)).
 fn check_replace_target(target: &str) -> Result<(), SessionError> {
-    let target = crate::commands::join_range_spacing(target);
+    let target = join_range_spacing(target);
     let mut words = target.split_whitespace().peekable();
     if matches!(words.peek(), None | Some(&"using")) || words.clone().any(|w| w == "with") {
         return Err(SessionError::runtime(100, "varlist required"));
@@ -1908,7 +1909,7 @@ pub fn exec_rename(session: &mut StataSession, rest: &str) -> Result<(), Session
     if opts.store_r {
         session.r_returns_mut().clear();
     }
-    let groups = split_rename_groups(main)?;
+    let groups = split_rename_groups(main, opts.case.is_some())?;
     let pairs = plan_rename(session, &groups, &opts)?;
     let changed: Vec<&(String, String)> = pairs.iter().filter(|(o, n)| o != n).collect();
     if opts.dryrun {
@@ -2014,8 +2015,14 @@ impl RenameOptions {
 
 /// Split the rename specification into its top-level groups: a parenthesized list (nested
 /// parentheses such as `(v(##))` stay inside it) or a single bare token.
-fn split_rename_groups(main: &str) -> Result<Vec<Vec<String>>, SessionError> {
-    let chars: Vec<char> = main.chars().collect();
+fn split_rename_groups(main: &str, only_old: bool) -> Result<Vec<Vec<String>>, SessionError> {
+    // Black-box Stata 19.5: `x1 - x3` is the range `x1-x3` in parentheses, and without them where
+    // no new names follow.
+    let chars: Vec<char> = if only_old {
+        join_range_spacing(main).chars().collect()
+    } else {
+        main.chars().collect()
+    };
     let mut groups = Vec::new();
     let mut i = 0usize;
     while i < chars.len() {
@@ -2041,6 +2048,7 @@ fn split_rename_groups(main: &str) -> Result<Vec<Vec<String>>, SessionError> {
                 j += 1;
             }
             let inner: String = chars[i + 1..j].iter().collect();
+            let inner = join_range_spacing(&inner);
             groups.push(inner.split_whitespace().map(str::to_string).collect());
             i = j + 1;
         } else {
@@ -2248,6 +2256,25 @@ fn plan_rename(
     if old_tokens.is_empty() || (opts.case.is_none() && new_tokens.is_empty()) {
         return Err(SessionError::syntax("rename: variable names required"));
     }
+    // Black-box Stata 19.5: the variables of a range or of `_all` pair with one new name each, as
+    // do those of a single pattern with several new names.
+    let mut listed = Vec::new();
+    for token in old_tokens {
+        let pattern = old_tokens.len() == 1 && new_tokens.len() > 1 && token.contains(['*', '?']);
+        if token.contains('-') || token == "_all" || pattern {
+            listed.extend(resolve_varlist(session.dataset(), token, false)?);
+        } else {
+            listed.push(token.clone());
+        }
+    }
+    let old_tokens = &listed[..];
+    // Black-box Stata 19.5: `=` in one of several new names needs a pattern among the old names.
+    let patterns = old_tokens.iter().any(|t| t.contains(['*', '?', '#', '~']));
+    if new_tokens.len() > 1 && !patterns && new_tokens.iter().any(|t| t.contains('=')) {
+        return Err(SessionError::syntax(
+            "rename: = in a list of new names needs old names with a wildcard",
+        ));
+    }
     if opts.case.is_none() && new_tokens.len() != old_tokens.len() && new_tokens.len() != 1 {
         return Err(SessionError::syntax(
             "rename: the old and new name lists differ in length",
@@ -2292,24 +2319,7 @@ fn plan_rename(
             });
             Ok(())
         };
-        if let Some((first, last)) = token.split_once('-') {
-            // Black-box Stata 19.5: a range whose ends are out of dataset order is `r(111)`.
-            let first = crate::runtime::ado_loader::resolve_var_abbrev(session, first)?;
-            let last = crate::runtime::ado_loader::resolve_var_abbrev(session, last)?;
-            let (lo, hi) = (
-                dataset.variable_index(&first).unwrap_or(0),
-                dataset.variable_index(&last).unwrap_or(0),
-            );
-            if lo > hi {
-                return Err(SessionError::runtime(
-                    111,
-                    format!("{token}: variables out of order"),
-                ));
-            }
-            for var in &dataset.variables()[lo..=hi] {
-                push(var.name.clone(), Vec::new())?;
-            }
-        } else if token.contains('~') || token == "_all" {
+        if token.contains('~') {
             for name in resolve_varlist(dataset, token, false)? {
                 push(name, Vec::new())?;
             }

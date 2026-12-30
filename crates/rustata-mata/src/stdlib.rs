@@ -186,7 +186,7 @@ macro_rules! register_builtins {
             $(
                 let id = *$next_id;
                 *$next_id += 1;
-                $map.insert(
+                let earlier = $map.insert(
                     $name,
                     crate::stdlib::BuiltinEntry {
                         id,
@@ -196,6 +196,7 @@ macro_rules! register_builtins {
                         of_reals: None,
                     },
                 );
+                debug_assert!(earlier.is_none(), "{} is registered twice", $name);
             )+
         })*
     }};
@@ -207,8 +208,8 @@ mod date;
 mod deriv;
 mod dist;
 pub(crate) use deriv::{TYPE_NAME as DERIV_HANDLE, refuse_handle_copy};
+use dist::ttail;
 pub use dist::{Numeric, count, numeric_function};
-use dist::{beta_i, ttail};
 mod ext;
 mod files;
 mod optimize;
@@ -1396,7 +1397,11 @@ fn register_core(map: &mut HashMap<&'static str, BuiltinEntry>, next_id: &mut u1
         | "cauchy" | "cauchytail" | "cauchyden" | "lncauchyden" | "invcauchy" | "invcauchytail"
         | "laplace" | "laplacetail" | "laplaceden" | "lnlaplaceden" | "invlaplace"
         | "invlaplacetail" | "igaussian" | "igaussiantail" | "igaussianden" | "lnigaussianden"
-        | "invigaussian" | "invigaussiantail"
+        | "invigaussian" | "invigaussiantail" | "hypergeometric" | "hypergeometricp" | "nchi2"
+        | "nchi2tail" | "invnchi2" | "invnchi2tail" | "nchi2den" | "npnchi2" | "nibeta" | "nbetaden"
+        | "invnibeta" | "nF" | "nFtail" | "nFden" | "invnF" | "invnFtail" | "npnF" | "nt"
+        | "nttail" | "ntden" | "invnt" | "invnttail" | "npnt" | "tukeyprob" | "invtukeyprob"
+        | "dunnettprob" | "invdunnettprob" | "lnigammaden"
             [M::PURE_READONLY] => dist::call,
         "logit" [M::PURE_READONLY] => |c| map1(c, |p| (p / (1.0 - p)).ln()),
         "invlogit" [M::PURE_READONLY] => |c| map1(c, |x| 1.0 / (1.0 + (-x).exp())),
@@ -1406,8 +1411,8 @@ fn register_core(map: &mut HashMap<&'static str, BuiltinEntry>, next_id: &mut u1
             c.arity(1, 1)?;
             let m = c.real(0)?;
             let out = norm_cdf_cells(&m, f64::ln)?;
-            // `normal(z)` itself is zero from about -38 on.
-            let far = |z: &MataReal| z.value().is_some_and(|z| z < -37.0);
+            // `normal(z)` itself is zero from about -38 on, and one from about 8.3 on.
+            let far = |z: &MataReal| z.value().is_some_and(|z| !(-37.0..=1.0).contains(&z));
             if !m.as_slice().iter().any(far) {
                 return Ok(rv(out));
             }
@@ -4816,6 +4821,15 @@ fn broadcast<A, B, C>(
 }
 
 fn map3(c: &mut Call<'_>, f: impl Fn(f64, f64, f64) -> f64) -> MataResult<MataValue> {
+    map3_or(c, None, f)
+}
+
+/// [`map3`] where a missing second argument stands for `second`.
+fn map3_or(
+    c: &mut Call<'_>,
+    second: Option<f64>,
+    f: impl Fn(f64, f64, f64) -> f64,
+) -> MataResult<MataValue> {
     c.arity(3, 3)?;
     let a = c.real(0)?;
     let b = c.real(1)?;
@@ -4826,7 +4840,7 @@ fn map3(c: &mut Call<'_>, f: impl Fn(f64, f64, f64) -> f64) -> MataResult<MataVa
         for j in 0..shape.1 {
             let v = match (
                 bcast(&a, i, j).value(),
-                bcast(&b, i, j).value(),
+                bcast(&b, i, j).value().or(second),
                 bcast(&x, i, j).value(),
             ) {
                 (Some(p), Some(q), Some(r)) => MataReal::new(f(p, q, r)),
@@ -4998,8 +5012,11 @@ fn tail_of_fraction(a: f64, f: f64) -> f64 {
     2.0 * density / f
 }
 
-/// `ln(normal(z))` far below zero, from the asymptotic series.
+/// `ln(normal(z))` above 1, or far below zero, from the asymptotic series.
 fn ln_normal_far(z: f64) -> f64 {
+    if z > 1.0 {
+        return (-norm_cdf(-z)).ln_1p();
+    }
     let y = 1.0 / (z * z);
     let series = -y * (1.0 - y * (3.0 - y * (15.0 - y * 105.0)));
     -0.5 * z * z - 0.5 * (2.0 * std::f64::consts::PI).ln() - (-z).ln() + series.ln_1p()
@@ -5026,7 +5043,10 @@ fn invttail(df: f64, p: f64) -> f64 {
     if p > 0.5 {
         return -invttail(df, 1.0 - p);
     }
-    invert_positive(|t| ttail(df, t), p, false)
+    // Stata has no larger number than this, whose square is hardly below the largest `double`.
+    let most = (1000.0 * 2_f64.powi(1013)).sqrt();
+    let t = invert_positive(|t| ttail(df, t), p, false);
+    if t > most { f64::NAN } else { t }
 }
 
 /// Solve `f(x) = p` for `x >= 0` with `f` increasing (`increasing`) or decreasing.

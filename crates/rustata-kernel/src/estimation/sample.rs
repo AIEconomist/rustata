@@ -645,6 +645,7 @@ pub(crate) fn run_with_drawn_weight(
     let word = main.split_whitespace().next().unwrap_or("");
     let is = |full: &str, min| command.len() >= min && full.starts_with(command);
     let tabulate = is("tabulate", 2);
+    let vecaccum = is("matrix", 3) && word.len() > 3 && "vecaccum".starts_with(word);
     // The options with which Stata reads the weight again.
     let again: fn(&OptionToken) -> bool = match () {
         () if is("regress", 3) || command == "_regress" => |o| vce_kind(o).starts_with('j'),
@@ -654,7 +655,7 @@ pub(crate) fn run_with_drawn_weight(
             o.arg.is_some() && (summarize || o.name.starts_with('g'))
         },
         () if is("correlate", 3) => |_| false,
-        () if is("matrix", 3) && (word.starts_with("ac") || word == "vecaccum") => |_| false,
+        () if is("matrix", 3) && (word.starts_with("ac") || vecaccum) => |_| false,
         () => return Ok(false),
     };
     if session.row_restriction().is_some() {
@@ -692,16 +693,14 @@ pub(crate) fn run_with_drawn_weight(
     };
     let operator = |c: char| !(c.is_alphanumeric() || "_*?~".contains(c));
     // Stata reads the weight again for some terms: `summarize` for all but `c.x` and `L.x`, `matrix
-    // vecaccum` for those of levels. Our commands leave out a variable or a single level that is named
-    // twice: `matrix accum` has other numbers then, and `summarize x y x` leaves the results of `y`.
-    // Whole factors and interactions are left out by Stata, too, as in `i.g##c.x i.g##c.y`.
+    // vecaccum` for those of levels. Our `summarize` leaves out a variable or a single level that is
+    // named twice, and `summarize x y x` leaves the results of `y` then.
     let matrix = is("matrix", 3);
     let vars = text.split_once('=').filter(|_| matrix);
     let terms = list_terms(session.dataset(), vars.map_or(text, |(_, vars)| vars));
     let known = terms.is_ok();
     // The first name behind `matrix vecaccum A =` is that of the outcome.
     let terms = terms.unwrap_or_default().into_iter();
-    let vecaccum = matrix && word == "vecaccum";
     let terms: Vec<_> = terms.skip(usize::from(vecaccum)).collect();
     let first = |&at: &usize| !terms[..at].contains(&terms[at]);
     let plain = |term: &InteractionTerm| {
@@ -710,32 +709,13 @@ pub(crate) fn run_with_drawn_weight(
             [FactorAtom::Continuous { omitted: false, .. }]
         )
     };
-    // `2.g` alone, not in `1.g 2.g 1.g`: that is the factor `i(1 2).g` for both.
-    let one_level = |term: &InteractionTerm| {
-        let [
-            FactorAtom::SingleLevel {
-                var,
-                base: false,
-                omitted: false,
-                ..
-            },
-        ] = &term.atoms[..]
-        else {
-            return false;
-        };
-        let of_name = |atom: &FactorAtom| atom.is_factor() && atom.var_name() == var;
-        let of_name = |other: &&InteractionTerm| other.atoms.len() == 1 && of_name(&other.atoms[0]);
-        terms.iter().filter(of_name).all(|other| other == term)
-    };
-    let left_out = |term| plain(term) || one_level(term);
-    let repeated = (0..terms.len()).any(|at| !first(&at) && left_out(&terms[at]));
     let last = (0..terms.len()).rev().find(first).map(|at| &terms[at]);
     let of_levels = terms
         .iter()
         .flat_map(|term| &term.atoms)
         .any(FactorAtom::is_factor);
     let read_again = if matrix {
-        repeated || (vecaccum && of_levels)
+        vecaccum && of_levels
     } else if is("summarize", 2) && text.contains(['.', '#', '(']) {
         let odd = text.contains('-') || text.split(operator).any(finds);
         !known || odd || last != terms.last() || !terms.iter().all(plain)

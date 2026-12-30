@@ -219,14 +219,9 @@ fn eval_pack(
             else {
                 return Ok(sysmiss());
             };
-            if !(df > 0.0 && df.is_finite() && (0.0..=10_000.0).contains(&np)) {
-                return Ok(sysmiss());
-            }
-            let value = match lower {
-                "nchi2" => Some(nchi2_cdf(df, np, x, false)),
-                "nchi2tail" => Some(nchi2_cdf(df, np, x, true)),
-                "invnchi2" => inv_nchi2(df, np, x, false),
-                _ => inv_nchi2(df, np, x, true),
+            let value = match rustata_mata::stdlib::numeric_function(lower, 3) {
+                Some(rustata_mata::stdlib::Numeric::Three(f)) => Some(f(df, np, x)),
+                _ => None,
             };
             Ok(value.filter(|v| v.is_finite()).map_or_else(sysmiss, num))
         }
@@ -783,95 +778,6 @@ fn icu_replacement(rep: &str) -> String {
         }
     }
     out
-}
-
-/// The noncentral chi-squared distribution function with `df` degrees of freedom and
-/// noncentrality `np` at `x` (upper tail when `upper`): the Poisson(`np/2`) mixture of central
-/// chi-squared distributions with `df + 2j` degrees of freedom, summed outward from the mode.
-fn nchi2_cdf(df: f64, np: f64, x: f64, upper: bool) -> f64 {
-    use statrs::function::gamma::{gamma_lr, gamma_ur, ln_gamma};
-    if x <= 0.0 {
-        return if upper { 1.0 } else { 0.0 };
-    }
-    let term = |j: f64| {
-        if upper {
-            gamma_ur(df / 2.0 + j, x / 2.0)
-        } else {
-            gamma_lr(df / 2.0 + j, x / 2.0)
-        }
-    };
-    let m = np / 2.0;
-    if m == 0.0 {
-        return term(0.0);
-    }
-    let weight = |j: f64| (-m + j * m.ln() - ln_gamma(j + 1.0)).exp();
-    let mode = m.floor();
-    let mut total = 0.0;
-    let mut j = mode;
-    loop {
-        let w = weight(j);
-        total += w * term(j);
-        if (w < 1e-20 && j > mode + 5.0) || j > mode + 100_000.0 {
-            break;
-        }
-        j += 1.0;
-    }
-    let mut j = mode - 1.0;
-    while j >= 0.0 {
-        let w = weight(j);
-        total += w * term(j);
-        if w < 1e-20 && j < mode - 5.0 {
-            break;
-        }
-        j -= 1.0;
-    }
-    total.clamp(0.0, 1.0)
-}
-
-/// The `p` quantile of the noncentral chi-squared distribution (`upper`: of its upper tail),
-/// by bracketing and bisection to full double precision; 0 at the lower end of the support
-/// (`p = 0`, upper-tail `p = 1`) and missing otherwise outside `0 < p < 1`.
-fn inv_nchi2(df: f64, np: f64, p: f64, upper: bool) -> Option<f64> {
-    if p == if upper { 1.0 } else { 0.0 } {
-        return Some(0.0);
-    }
-    if !(p > 0.0 && p < 1.0) {
-        return None;
-    }
-    // `below(x)`: the quantile lies above `x`.
-    let below = |x: f64| {
-        if upper {
-            nchi2_cdf(df, np, x, true) > p
-        } else {
-            nchi2_cdf(df, np, x, false) < p
-        }
-    };
-    let (mut lo, mut hi) = (0.0f64, (df + np).max(1.0));
-    let mut guard = 0;
-    while below(hi) {
-        lo = hi;
-        hi *= 2.0;
-        guard += 1;
-        if guard > 2000 || !hi.is_finite() {
-            return None;
-        }
-    }
-    for _ in 0..4000 {
-        let mid = if lo > 0.0 && hi / lo > 4.0 {
-            (lo * hi).sqrt()
-        } else {
-            0.5 * (lo + hi)
-        };
-        if mid <= lo || mid >= hi {
-            break;
-        }
-        if below(mid) {
-            lo = mid;
-        } else {
-            hi = mid;
-        }
-    }
-    Some(0.5 * (lo + hi))
 }
 
 /// `ln|Gamma(x)|`; missing at the poles (`x = 0, -1, -2, ...`).

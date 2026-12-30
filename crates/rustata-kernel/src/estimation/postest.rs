@@ -145,12 +145,11 @@ fn with_default_names(mut m: StataMatrix) -> StataMatrix {
     m
 }
 
-/// `out`, renamed to defaults when its source `src` was unnamed.
-fn names_from(src: &StataMatrix, out: StataMatrix) -> StataMatrix {
-    if is_unnamed(src) {
-        with_default_names(out)
-    } else {
-        out
+/// `out`, renamed to defaults when its source `src` was unnamed. A stored matrix has names.
+fn names_from(src: Cow<'_, StataMatrix>, out: StataMatrix) -> StataMatrix {
+    match src {
+        Cow::Owned(src) if is_unnamed(&src) => with_default_names(out),
+        _ => out,
     }
 }
 
@@ -2860,7 +2859,7 @@ fn varies_by_observation(session: &StataSession, expr: &Expr) -> bool {
             "e" => matches!(args.as_slice(), [Expr::Ident(name)] if name == "sample"),
             "r" | "return" | "s" | "c" | "scalar" | "has_eprop" => false,
             "sum" | "tin" | "twithin" | "regexs" | "ustrregexs" | "__stata_fv_expr" => true,
-            "_by" | "_byindex" | "_byn1" | "_byn2" => true,
+            "_by" | "_byindex" | "_byn1" | "_byn2" | "_bylastcall" => true,
             _ => crate::expr::is_random_function(name) || args.iter().any(varies),
         },
     }
@@ -5557,8 +5556,9 @@ impl<'a> MParser<'a, '_> {
                 let args = res?;
                 self.matrix_function(name, &args)
             }
-            "inv" | "invsym" | "syminv" | "diag" | "vec" | "vecdiag" | "J" | "I" | "hadamard"
-            | "cholesky" | "corr" => {
+            "inv" | "invsym" | "syminv" | "diag" | "vec" | "vech" | "vecp" | "invvech"
+            | "invvecp" | "vecdiag" | "J" | "I" | "hadamard" | "cholesky" | "corr" | "sweep"
+            | "matuniform" => {
                 if self.forbid_matrix_ops {
                     return Err(SessionError::runtime(
                         133,
@@ -5668,6 +5668,12 @@ impl<'a> MParser<'a, '_> {
                         | "syminv"
                         | "diag"
                         | "vec"
+                        | "vech"
+                        | "vecp"
+                        | "invvech"
+                        | "invvecp"
+                        | "sweep"
+                        | "matuniform"
                         | "vecdiag"
                         | "j"
                         | "i"
@@ -5871,16 +5877,9 @@ impl<'a> MParser<'a, '_> {
                 check_no_missing(&m)?;
                 let inv = invert_general(&mat_vals(&m), m.rows)
                     .ok_or_else(|| SessionError::runtime(504, "matrix has missing values"))?;
-                names_from(
-                    &m,
-                    mat_from(
-                        m.cols,
-                        m.rows,
-                        m.col_stripes.clone(),
-                        m.row_stripes.clone(),
-                        &inv,
-                    ),
-                )
+                let (rows, cols) = (m.col_stripes.clone(), m.row_stripes.clone());
+                let out = mat_from(m.cols, m.rows, rows, cols, &inv);
+                names_from(m, out)
             }
             // `invsym(M)` / `syminv(M)` (black-box Stata 19.5): non-square -> r(503),
             // non-symmetric -> r(505), missing values -> r(504).
@@ -5892,16 +5891,9 @@ impl<'a> MParser<'a, '_> {
                 check_symmetric(&m)?;
                 check_no_missing(&m)?;
                 let inv = invsym_vals(&mat_vals(&m), m.rows);
-                names_from(
-                    &m,
-                    mat_from(
-                        m.cols,
-                        m.rows,
-                        m.col_stripes.clone(),
-                        m.row_stripes.clone(),
-                        &inv,
-                    ),
-                )
+                let (rows, cols) = (m.col_stripes.clone(), m.row_stripes.clone());
+                let out = mat_from(m.cols, m.rows, rows, cols, &inv);
+                names_from(m, out)
             }
             "diag" => {
                 let m = one(args)?;
@@ -5918,8 +5910,11 @@ impl<'a> MParser<'a, '_> {
                 }
                 StataMatrix::new(n, n, stripes.clone(), stripes, cells)
             }
-            "vec" => {
+            "vec" | "vech" | "vecp" => {
                 let m = one(args)?;
+                if name != "vec" && m.rows != m.cols {
+                    return Err(conformability());
+                }
                 let mut cells = Vec::with_capacity(m.values.len());
                 let mut rs = Vec::with_capacity(m.values.len());
                 for j in 0..m.cols {
@@ -5928,12 +5923,85 @@ impl<'a> MParser<'a, '_> {
                     } else {
                         m.col_stripes[j].1.clone()
                     };
-                    for i in 0..m.rows {
+                    // The columns from the diagonal on, or down to it.
+                    let rows = match name {
+                        "vech" => j..m.rows,
+                        "vecp" => 0..j + 1,
+                        _ => 0..m.rows,
+                    };
+                    for i in rows {
                         cells.push(m.values[i * m.cols + j]);
                         rs.push((eq.clone(), m.row_stripes[i].1.clone()));
                     }
                 }
                 StataMatrix::new(cells.len(), 1, rs, default_stripes(1, 'c'), cells)
+            }
+            // Black-box Stata 19.5: the names are those of the first column of `vech()`, or of the
+            // last one of `vecp()`, without equations.
+            "invvech" | "invvecp" => {
+                let m = one(args)?;
+                // A single number has the name of its row.
+                let (len, names) = if m.rows == 1 && m.cols > 1 {
+                    (m.cols, &m.col_stripes)
+                } else {
+                    (m.rows, &m.row_stripes)
+                };
+                let size = |n: usize| n * (n + 1) / 2;
+                let n = (1..=len).find(|&n| size(n) >= len).unwrap_or(0);
+                if size(n) != len || len == 0 {
+                    return Err(conformability());
+                }
+                let by_rows = name == "invvecp";
+                let names = &names[if by_rows { len - n } else { 0 }..][..n];
+                let stripes: Vec<_> = (names.iter())
+                    .map(|(_, name)| (String::new(), name.clone()))
+                    .collect();
+                let mut cells = Vec::with_capacity(n * n);
+                for i in 0..n {
+                    for j in 0..n {
+                        let (low, high) = (i.min(j), i.max(j));
+                        cells.push(if by_rows {
+                            m.values[size(high) + low]
+                        } else {
+                            m.values[low * n + high - size(low)]
+                        });
+                    }
+                }
+                StataMatrix::new(n, n, stripes.clone(), stripes, cells)
+            }
+            "sweep" => {
+                need_args(2)?;
+                let m = args[0].clone().require_matrix()?;
+                let at = cell_value(&args[1].clone().require_scalar()?).round();
+                if m.rows != m.cols || !(1.0..=m.rows as f64).contains(&at) {
+                    return Err(conformability());
+                }
+                check_no_missing(&m)?;
+                let (n, k, a) = (m.rows, at as usize - 1, mat_vals(&m));
+                let pivot = a[k * n + k];
+                if pivot == 0.0 {
+                    return Err(SessionError::runtime(508, "zero on the diagonal"));
+                }
+                let mut out = a.clone();
+                for i in 0..n {
+                    for j in 0..n {
+                        out[i * n + j] = match (i == k, j == k) {
+                            (true, true) => 1.0 / pivot,
+                            (true, false) => a[k * n + j] / pivot,
+                            (false, true) => -a[i * n + k] / pivot,
+                            _ => a[i * n + j] - a[i * n + k] * a[k * n + j] / pivot,
+                        };
+                    }
+                }
+                let (mut rows, mut cols) = (m.row_stripes.clone(), m.col_stripes.clone());
+                std::mem::swap(&mut rows[k], &mut cols[k]);
+                mat_from(n, n, rows, cols, &out)
+            }
+            "matuniform" => {
+                need_args(2)?;
+                let (r, c) = (dim_arg(&args[0])?, dim_arg(&args[1])?);
+                let draw = |_| crate::runtime::expr::checked_draw(self.session.rng_uniform());
+                mat_default(r, c, &(0..r * c).map(draw).collect::<Result<Vec<_>, _>>()?)
             }
             "vecdiag" => {
                 let m = one(args)?;
@@ -6686,7 +6754,9 @@ pub fn exec_matrix(session: &mut StataSession, rest: &str) -> Result<(), Session
             matrix_names(session, sub, tail)
         }
         "ac" | "acc" | "accu" | "accum" if !is_assign => matrix_accum(session, tail),
-        "vecaccum" if !is_assign => matrix_vecaccum(session, tail),
+        "veca" | "vecac" | "vecacc" | "vecaccu" | "vecaccum" if !is_assign => {
+            matrix_vecaccum(session, tail)
+        }
         "sco" | "scor" | "score" if !is_assign => matrix_score(session, tail),
         "symeigen" if !is_assign => matrix_symeigen(session, tail),
         "eigenvalues" if !is_assign => matrix_eigenvalues(session, tail),
@@ -7189,11 +7259,21 @@ fn accum_design(
     include_constant: bool,
 ) -> Result<AccumDesign, SessionError> {
     use crate::dataset::ts_ops::{materialize_ts_columns, with_ts_columns};
-    use crate::estimation::factor::{expand_design_matrix, parse_factor_varlist};
+    use crate::estimation::factor::{
+        FittedColumnSpec, FittedComponent, expand_design_matrix, parse_factor_varlist,
+    };
     use crate::estimation::sample::{SampleRoleSpec, WeightKind, build_estimation_sample};
     with_ts_columns(session, true, |session| {
+        let all: Vec<&str> = (session.dataset().variables().iter())
+            .map(|var| var.name.as_str())
+            .collect();
+        let words = body.varlist.split_whitespace().map(|word| match word {
+            "_all" => Cow::Owned(all.join(" ")),
+            word => Cow::Borrowed(word),
+        });
+        let list = words.collect::<Vec<_>>().join(" ");
         let expanded_list =
-            crate::estimation::factor::expand_plain_wildcards(session.dataset(), &body.varlist)?;
+            crate::estimation::factor::expand_plain_wildcards(session.dataset(), &list)?;
         let parsed = parse_factor_varlist(&expanded_list)?;
         let mut required = Vec::new();
         if let Some(lead) = lead_var {
@@ -7217,6 +7297,27 @@ fn accum_design(
         }
         let expanded =
             expand_design_matrix(session.dataset(), &sample, &parsed, "", include_constant)?;
+        // Black-box Stata 19.5: a variable that is named again keeps its name and its numbers, and
+        // a single level that is named again has no second column.
+        let var_of = |spec: &FittedColumnSpec| match &spec.components[..] {
+            [FittedComponent::Continuous { var, .. }] => Some(var.clone()),
+            _ => None,
+        };
+        let specs = &expanded.spec.columns;
+        let mut stripes = expanded.spec.stripes();
+        let mut columns = expanded.full_columns;
+        for at in (0..specs.len()).rev().filter(|&at| specs[at].is_duplicate) {
+            let Some(var) = var_of(&specs[at]) else {
+                stripes.remove(at);
+                columns.remove(at);
+                continue;
+            };
+            let same = |s: &FittedColumnSpec| !s.is_omitted && var_of(s).as_ref() == Some(&var);
+            if let Some(first) = specs.iter().position(same) {
+                stripes[at] = stripes[first].clone();
+                columns[at] = columns[first].clone();
+            }
+        }
         let raw_w = sample.weights().map(<[f64]>::to_vec);
         let (weights, n_report) = match (raw_w, sample.weight_kind()) {
             (Some(w), Some(WeightKind::Analytic)) => {
@@ -7249,8 +7350,8 @@ fn accum_design(
             None => None,
         };
         Ok(AccumDesign {
-            stripes: expanded.spec.stripes(),
-            columns: expanded.full_columns,
+            stripes,
+            columns,
             weights,
             n_report,
             lead,
@@ -7276,11 +7377,11 @@ fn matrix_accum(session: &mut StataSession, text: &str) -> Result<(), SessionErr
     let mut means_name: Option<String> = None;
     for opt in crate::commands::parse_options(opts_raw)? {
         let lower = opt.name.to_ascii_lowercase();
-        if (lower.len() >= 5 && "noconstant".starts_with(&lower)) && opt.arg.is_none() {
+        if (lower.len() >= 3 && "noconstant".starts_with(&lower)) && opt.arg.is_none() {
             noconstant = true;
-        } else if (lower.len() >= 3 && "deviations".starts_with(&lower)) && opt.arg.is_none() {
+        } else if "deviations".starts_with(&lower) && opt.arg.is_none() {
             deviations = true;
-        } else if lower == "means" {
+        } else if "means".starts_with(&lower) {
             let arg = opt.arg.as_deref().map(str::trim).unwrap_or_default();
             check_matrix_name(arg)?;
             means_name = Some(arg.to_string());
@@ -7341,7 +7442,7 @@ fn matrix_vecaccum(session: &mut StataSession, text: &str) -> Result<(), Session
     let mut noconstant = false;
     for opt in crate::commands::parse_options(opts_raw)? {
         let lower = opt.name.to_ascii_lowercase();
-        if (lower.len() >= 5 && "noconstant".starts_with(&lower)) && opt.arg.is_none() {
+        if (lower.len() >= 3 && "noconstant".starts_with(&lower)) && opt.arg.is_none() {
             noconstant = true;
         } else {
             return Err(SessionError::option_not_allowed(&opt.name));
@@ -10328,7 +10429,7 @@ pub fn exec_testparm(session: &mut StataSession, rest: &str) -> Result<(), Sessi
         })
         .collect();
     let mut terms: Vec<TpTerm> = Vec::new();
-    for token in split_testparm_tokens(main) {
+    for token in split_testparm_tokens(&crate::commands::join_range_spacing(main)) {
         terms.extend(parse_testparm_token(session.dataset(), &token)?);
     }
     let mut picked: Vec<String> = Vec::new();

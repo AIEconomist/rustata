@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "case_id": "mata_distribution_functions_parity",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(chk_0)": {
+        "kind": "string",
+        "value": "0| 0  .34703832 0  1792.1718 0  .60551758 0  .69507575 0  .08429997 0  1.0286667 0  -21.19409 0  .74131827"
+      },
+      "scalar(chk_1)": {
+        "kind": "string",
+        "value": "0| 0  1.1161785 0  8.284e-06 0  3.3228553 0  89.506436 0  7.8147279 0  .50018804 0  4.866e-27 0  .13533524 0  .86466476"
+      },
+      "scalar(chk_10)": {
+        "kind": "string",
+        "value": "0| 0          0 0          . 0          . 0          0 0          0 0          . 0          0 0          . 0          . 3204          ."
+      },
+      "scalar(chk_11)": {
+        "kind": "string",
+        "value": "0| 0   .3291665 0  4.082e-07 0  7.653e-07 0          . 0  1.1709676 0  .72862162 0  1716.6806 0 -.56864906 0  -23.72992 0  .56864906 0          ."
+      },
+      "scalar(chk_2)": {
+        "kind": "string",
+        "value": "0| 0          0 0          1 0          . 0          . 0          . 0          . 0          0 0          . 0          . 0          0 0          . 3000          ."
+      },
+      "scalar(chk_3)": {
+        "kind": "string",
+        "value": "0| 0  .91393747 0  .49481487 0  3.165e-12 0  1.1556598 0  65.343123 0  3.2196389 0   .9941387 0  1.6902034 0  .38251102"
+      },
+      "scalar(chk_4)": {
+        "kind": "string",
+        "value": "0| 0  .94410815 0  3.5779347 0  .88103338 0  2.5403485 0  .96444296 0  .96641469 0          . 0 -2.5539032"
+      },
+      "scalar(chk_5)": {
+        "kind": "string",
+        "value": "0| 0  3.6657183 0  .00011025 0  .97948049 0  .00045336 0          . 0  .08333333 0          . 0          . 3000          ."
+      },
+      "scalar(chk_6)": {
+        "kind": "string",
+        "value": "0| 0          . 0          . 3000          . 3000          . 3200          . 3200          . 3253          . 3253          ."
+      },
+      "scalar(chk_7)": {
+        "kind": "string",
+        "value": "0| 0  .82724622 0 -.62209606 0 -4.91e-198 0 -6.6077262 0          . 0          . 0          0"
+      },
+      "scalar(chk_8)": {
+        "kind": "string",
+        "value": "0| 0          . 0          1 0          1 0  3.906e-23 0          . 0  3.333e-21 0          ."
+      },
+      "scalar(chk_9)": {
+        "kind": "string",
+        "value": "0| 0          1 0          . 0          . 0          1 0          . 0          1 0          . 0  476.59149"
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 60.\n(5 missing values generated)\n. program define m19_ri, rclass\n  1.     return add\n  2.     matrix X = return(b)\n  3.     return scalar inner = X[1, 2] + return(s)\n  4. end\n",
+    "output_files": {},
+    "completed": true
+  }
+}

@@ -1319,14 +1319,12 @@ pub fn resolve_varlist(
             }
             let s_idx = abbreviated_variable_index(dataset, start_name)?;
             let e_idx = abbreviated_variable_index(dataset, end_name)?;
-            if s_idx <= e_idx {
-                for idx in s_idx..=e_idx {
-                    push_idx(idx);
-                }
-            } else {
-                for idx in (e_idx..=s_idx).rev() {
-                    push_idx(idx);
-                }
+            if s_idx > e_idx {
+                // Black-box Stata 19.5: a range never runs against the order of the data.
+                return Err(SessionError::runtime(111, "variables out of order"));
+            }
+            for idx in s_idx..=e_idx {
+                push_idx(idx);
             }
             continue;
         }

@@ -30,7 +30,7 @@ use crate::estimation::ml_common::{
 use crate::estimation::predict::{
     add_prediction_variable, parse_predict_targets, predict_head_and_mask,
 };
-use crate::estimation::result::{EstimationResult, PredictionLink};
+use crate::estimation::result::{EstimationResult, PredictionLink, replay_table};
 use crate::estimation::sample::WeightKind;
 use crate::runtime::ado_loader::split_option_tokens;
 use crate::session::{MatrixCell, SessionError, StataMatrix, StataMissing, StataSession};
@@ -85,7 +85,9 @@ pub(crate) struct IvOpts {
 pub fn exec_ivregress(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     crate::estimation::fixreg_bridge::with_interrupt_rollback(session, |session| {
         with_ts_columns(session, true, |session| {
-            exec_ivregress_with_mode(session, rest, false)
+            let (main, options) = split_options(rest);
+            replay_table(session, "ivregress", main, options)
+                .unwrap_or_else(|| exec_ivregress_with_mode(session, rest, false))
         })
     })
 }
@@ -169,19 +171,7 @@ fn parse_iv_opts(estimator: IvEstimator, opts_raw: &str) -> Result<IvOpts, Sessi
             || abbrev(&lower, "noheader", 5)
             || abbrev(&lower, "depname", 3)
             || lower == "eform"
-            || lower == "nocnsreport"
-            || lower == "noomitted"
-            || lower == "vsquish"
-            || lower == "noemptycells"
-            || lower == "baselevels"
-            || lower == "allbaselevels"
-            || lower == "nofvlabel"
-            || lower == "fvwrap"
-            || lower == "fvwrapon"
-            || lower == "cformat"
-            || lower == "pformat"
-            || lower == "sformat"
-            || lower == "nolstretch"
+            || crate::estimation::result::is_table_option(&lower, arg.is_some())
         {
         } else if estimator != IvEstimator::Gmm
             && (lower == "igmm"

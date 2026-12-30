@@ -389,12 +389,6 @@ pub(super) fn register(
         "matpowersym" [M::PURE_READONLY] => |c| b_matpowersym(c, false),
         "_matpowersym" [M::mutate_slot(1 << 0, E::PURE)] => |c| b_matpowersym(c, true),
 
-        // ----- noncentral F -----
-        "nF" [M::PURE_READONLY] => |c| map4(c, |a, b, l, f| nf_cdf(a, b, l, f, false)),
-        "nFtail" [M::PURE_READONLY] => |c| map4(c, |a, b, l, f| nf_cdf(a, b, l, f, true)),
-        "nFden" [M::PURE_READONLY] => |c| map4(c, nf_den),
-        "invnFtail" [M::PURE_READONLY] => |c| map4(c, inv_nftail),
-
         // ----- panels -----
         "panelsum" [M::PURE_READONLY] => |c| {
             c.arity(2, 3)?;
@@ -1142,105 +1136,6 @@ pub(super) fn map4(
         }
     }
     Ok(rv(Matrix::from_vec(shape.0, shape.1, out)?))
-}
-
-/// Poisson weights `exp(-m) m^j / j!` summed against `term(j)` from the mode outward until
-/// the remaining mass is negligible.
-fn poisson_mix(m: f64, term: impl Fn(f64) -> f64) -> f64 {
-    if m == 0.0 {
-        return term(0.0);
-    }
-    let mode = m.floor();
-    let weight = |j: f64| (-m + j * m.ln() - ln_gamma(j + 1.0)).exp();
-    let mut total = 0.0;
-    let mut j = mode;
-    loop {
-        let w = weight(j);
-        total += w * term(j);
-        if (w < 1e-18 && j > mode + 5.0) || j > mode + 100_000.0 {
-            break;
-        }
-        j += 1.0;
-    }
-    let mut j = mode - 1.0;
-    while j >= 0.0 {
-        let w = weight(j);
-        total += w * term(j);
-        if w < 1e-18 && j < mode - 5.0 {
-            break;
-        }
-        j -= 1.0;
-    }
-    total
-}
-
-fn nf_cdf(d1: f64, d2: f64, lambda: f64, f: f64, upper: bool) -> f64 {
-    if !(d1 > 0.0 && d2 > 0.0 && lambda >= 0.0) {
-        return f64::NAN;
-    }
-    if f <= 0.0 {
-        return if upper { 1.0 } else { 0.0 };
-    }
-    let y = d1 * f / (d1 * f + d2);
-    let yc = d2 / (d1 * f + d2);
-    poisson_mix(lambda / 2.0, |j| {
-        if upper {
-            beta_i(d2 / 2.0, d1 / 2.0 + j, yc)
-        } else {
-            beta_i(d1 / 2.0 + j, d2 / 2.0, y)
-        }
-    })
-}
-
-fn nf_den(d1: f64, d2: f64, lambda: f64, f: f64) -> f64 {
-    if !(d1 > 0.0 && d2 > 0.0 && lambda >= 0.0) {
-        return f64::NAN;
-    }
-    if f < 0.0 {
-        return 0.0;
-    }
-    let y = d1 * f / (d1 * f + d2);
-    let jac = d1 * d2 / ((d1 * f + d2) * (d1 * f + d2));
-    poisson_mix(lambda / 2.0, |j| {
-        let a = d1 / 2.0 + j;
-        let b = d2 / 2.0;
-        let ln = (a - 1.0) * y.ln() + (b - 1.0) * (1.0 - y).ln() - ln_beta(a, b);
-        ln.exp() * jac
-    })
-}
-
-fn inv_nftail(d1: f64, d2: f64, lambda: f64, p: f64) -> f64 {
-    if !(d1 > 0.0 && d2 > 0.0 && lambda >= 0.0 && p > 0.0 && p < 1.0) {
-        return f64::NAN;
-    }
-    let tail = |x: f64| nf_cdf(d1, d2, lambda, x, true);
-    // Bracket, then bisect to full precision.
-    let (mut lo, mut hi) = (0.0f64, 1.0f64);
-    let mut guard = 0;
-    while tail(hi) > p {
-        lo = hi;
-        hi *= 2.0;
-        guard += 1;
-        if guard > 2000 || !hi.is_finite() {
-            return f64::NAN;
-        }
-    }
-    for _ in 0..2000 {
-        let mid = if lo > 0.0 && hi / lo > 4.0 {
-            (lo * hi).sqrt()
-        } else {
-            0.5 * (lo + hi)
-        };
-        if mid <= lo || mid >= hi {
-            break;
-        }
-        if tail(mid) > p {
-            lo = mid;
-        } else {
-            hi = mid;
-        }
-    }
-    0.5 * (lo + hi)
 }
 
 // ---------------------------------------------------------------------------------------------

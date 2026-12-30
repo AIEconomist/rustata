@@ -25,10 +25,16 @@ const MOST: f64 = 9_007_199_254_740_992.0;
 pub(super) fn call(c: &mut Call<'_>) -> MataResult<MataValue> {
     // Another number of arguments is an error of the function with the fewest.
     let mut counts = std::iter::once(c.n()).chain(1..=4);
-    let function = counts.find_map(|count| numeric_function(c.name, count));
-    match function.expect("a function of this module") {
+    let function = counts.find_map(|count| Some((count, numeric_function(c.name, count)?)));
+    let (count, function) = function.expect("a function of this module");
+    c.builtin_arity(count, count)?;
+    match function {
         One(f) => map1(c, f),
         Two(f) => map2(c, 0, 1, f),
+        // Missing degrees of freedom are infinite ones.
+        Three(f) if c.name.ends_with("tukeyprob") || c.name.ends_with("dunnettprob") => {
+            map3_or(c, Some(f64::INFINITY), f)
+        }
         Three(f) => map3(c, f),
         Four(f) => ext::map4(c, f),
     }
@@ -200,6 +206,12 @@ pub fn numeric_function(name: &str, args: usize) -> Option<Numeric> {
         "exponentialden" => Two(|b, x| exponential(b, x, |z| (-z).exp() / b)),
         "invexponential" => Two(|b, p| inv_weibull(1.0, 1.0, b, 0.0, (-p).ln_1p())),
         "invexponentialtail" => Two(|b, p| inv_weibull(1.0, 1.0, b, 0.0, p.ln())),
+        "hypergeometric" => Four(|m, s, n, k| hypergeometric([m, s, n, k], true)),
+        "hypergeometricp" => Four(|m, s, n, k| hypergeometric([m, s, n, k], false)),
+        "nchi2" => Three(|df, np, x| noncentral_chi2(df, np, x, true)),
+        "nchi2tail" => Three(|df, np, x| noncentral_chi2(df, np, x, false)),
+        "invnchi2" => Three(|df, np, p| inv_noncentral_chi2(df, np, p, true)),
+        "invnchi2tail" => Three(|df, np, p| inv_noncentral_chi2(df, np, p, false)),
         "nchi2den" => Three(|df, np, x| {
             let (a, y) = (df / 2.0, x / 2.0);
             if !(CHI2.contains(&df) && (0.0..=1e4).contains(&np)) {
@@ -228,11 +240,18 @@ pub fn numeric_function(name: &str, args: usize) -> Option<Numeric> {
             let part = |x| noncentral_beta(1e3, a, b, np, (x, 1.0 - x), true);
             // Stata does not look at the shapes for the ends.
             let end = np <= 1e3 && (p == 0.0 || p == 1.0);
-            if end { p } else { quantile(1.0, p, true, part) }
+            match np {
+                _ if end => p,
+                0.0 => invert_unit(|x| beta_i(a, b, x), p),
+                _ => quantile(1.0, p, true, part),
+            }
         }),
         "nF" => Four(|d1, d2, np, f| noncentral_f(d1, d2, np, f, true)),
         "nFtail" => Four(|d1, d2, np, f| noncentral_f(d1, d2, np, f, false)),
         "nFden" => Four(|d1, d2, np, f| {
+            if f < 0.0 && np > 1e3 && d1 > 0.0 && d2 > 0.0 {
+                return 0.0;
+            }
             let (a, b) = (d1 / 2.0, d2 / 2.0);
             let density = noncentral_beta_den(a, b, np, shares(d1, f.max(0.0), d2), f);
             // Stata's numbers vanish for so many degrees of freedom.
@@ -241,7 +260,11 @@ pub fn numeric_function(name: &str, args: usize) -> Option<Numeric> {
         "invnF" => Four(|d1, d2, np, p| {
             let valid = [d1, d2].iter().all(|d| (1e-6..=1e6).contains(d));
             let most = 1.0 - 2_f64.powi(-12);
-            if valid && (p == 0.0 || (1e-8..=most).contains(&p)) {
+            if !valid || p > most {
+                f64::NAN
+            } else if np == 0.0 {
+                invert_positive(|x| f_part(d1, d2, x, true), p, true)
+            } else if p == 0.0 || p >= 1e-8 {
                 quantile(f64::MAX, p, true, |f| noncentral_f(d1, d2, np, f, true))
             } else {
                 f64::NAN
@@ -251,10 +274,10 @@ pub fn numeric_function(name: &str, args: usize) -> Option<Numeric> {
             let p = if p < 1e-14 { f64::NAN } else { p };
             let part = |f| noncentral_f(d1, d2, np, f, false);
             let end = np <= 1e3 && p == 1.0;
-            if end {
-                0.0
-            } else {
-                quantile(f64::MAX, p, false, part)
+            match np {
+                _ if end => 0.0,
+                0.0 => invert_positive(|x| f_part(d1, d2, x, false), p, false),
+                _ => quantile(f64::MAX, p, false, part),
             }
         }),
         "npnF" => Four(|d1, d2, f, p| {
@@ -459,7 +482,9 @@ fn noncentral_beta(most: f64, a: f64, b: f64, np: f64, (x, y): (f64, f64), below
         return f64::from(u8::from((x > 0.0) == below));
     }
     let at = |j: f64| {
-        let part = if below {
+        let part = if !(SHAPES.contains(&(a + j)) && SHAPES.contains(&b)) {
+            f64::MAX
+        } else if below {
             beta_part(a + j, b, x, y)
         } else {
             beta_part(b, a + j, y, x)
@@ -468,10 +493,10 @@ fn noncentral_beta(most: f64, a: f64, b: f64, np: f64, (x, y): (f64, f64), below
     };
     let ratio = |j: f64| x * (a + b + j) / (a + j + 1.0);
     let sum = over_events(np, if below { -1.0 } else { 1.0 }, at, ratio);
-    let inside = SHAPES.contains(&a) && SHAPES.contains(&b);
     match sum {
-        // In Stata a missing sum counts as more than 1 here.
-        _ if sum.is_nan() && np > 0.0 && !inside => f64::from(u8::from(below)),
+        // Shapes out of range. Stata's missing value counts as more than 1 here.
+        _ if sum > 2.0 && np == 0.0 => f64::NAN,
+        _ if sum > 2.0 => f64::from(u8::from(below)),
         _ if sum > 1.0 => 1.0,
         _ => sum,
     }
@@ -486,11 +511,58 @@ fn noncentral_beta_den(a: f64, b: f64, np: f64, (x, y): (f64, f64), unit: f64) -
         return 0.0;
     }
     if np > 0.0 && 1.0 + a == 1.0 {
-        // As in Stata.
-        return f64::NAN;
+        // As in Stata, which ends its sum once the events have a probability of 1 - 1e-10.
+        let central = (-np / 2.0).exp();
+        let is_all = central >= 1.0 - 1e-10;
+        return if is_all {
+            central * beta_power(a, b, x, y) / unit
+        } else {
+            f64::NAN
+        };
     }
     let at = |j: f64| [0.0, beta_power(a + j, b, x, y)];
     over_events(np, 0.0, at, |j| x * (a + b + j) / (a + j)) / unit
+}
+
+fn noncentral_chi2(df: f64, np: f64, x: f64, below: bool) -> f64 {
+    if !(CHI2.contains(&df) && (0.0..=1e4).contains(&np)) {
+        return f64::NAN;
+    }
+    if x <= 0.0 {
+        return f64::from(u8::from(!below));
+    }
+    let (a, mean, y) = (df / 2.0, np / 2.0, x / 2.0);
+    if y < mean && gamma_power(a + mean, y) == 0.0 {
+        // The terms around the mean are 0, those of the first few events need not be so.
+        let term = |j| events(mean, j) * gamma_p(a + j, y);
+        let sum: f64 = (0..40).map(f64::from).map(term).sum();
+        return if below { sum } else { 1.0 - sum };
+    }
+    let at = |j| {
+        let part = if below { gamma_p } else { gamma_q };
+        [part(a + j, y), gamma_power(a + j, y) / (a + j)]
+    };
+    let sign = if below { -1.0 } else { 1.0 };
+    over_events(np, sign, at, |j| y / (a + j + 1.0)).clamp(0.0, 1.0)
+}
+
+fn inv_noncentral_chi2(df: f64, np: f64, p: f64, below: bool) -> f64 {
+    // Black-box Stata 19.5: missing for shares beyond these.
+    let most = 1.0 - 0.5_f64.powi(30);
+    let too_far = if below {
+        p > most
+    } else {
+        np > 0.0 && (p < 1e-100 || (p > most && p < 1.0))
+    };
+    if too_far {
+        return f64::NAN;
+    }
+    let part = |x| noncentral_chi2(df, np, x, below);
+    if np == 0.0 && CHI2.contains(&df) {
+        invert_positive(part, p, below)
+    } else {
+        quantile(f64::MAX, p, below, part)
+    }
 }
 
 fn noncentral_f(d1: f64, d2: f64, np: f64, f: f64, below: bool) -> f64 {
@@ -573,9 +645,10 @@ fn quantile(most: f64, p: f64, below: bool, part: impl Fn(f64) -> f64) -> f64 {
     let start = most.min(2.0) / 2.0;
     let least = if below { 0.0 } else { 1.0 };
     let sign = 1.0 - 2.0 * least;
-    let from_p = |x: f64| sign * (part(x) - p);
+    // A missing value is larger than every probability.
+    let from_p = |x: f64| sign * (Some(part(x)).filter(|v| !v.is_nan()).unwrap_or(2.0) - p);
     match p {
-        _ if from_p(start).is_nan() => f64::NAN,
+        _ if part(start).is_nan() => f64::NAN,
         _ if p == least => 0.0,
         _ if p == 1.0 && most == 1.0 => 1.0,
         _ => inner(true, p, |_| {
@@ -686,7 +759,13 @@ fn noncentral_t_den(df: f64, np: f64, t: f64) -> f64 {
 }
 
 fn inv_noncentral_t(df: f64, np: f64, p: f64, below: bool) -> f64 {
-    if !(1.0..=1e6).contains(&df) || not_beyond(1e-8, p).is_nan() {
+    if !(1.0..=1e6).contains(&df) {
+        return f64::NAN;
+    }
+    if np == 0.0 && below {
+        return -invttail(df, p);
+    }
+    if not_beyond(1e-8, p).is_nan() {
         return f64::NAN;
     }
     let sign = if below { 1.0 } else { -1.0 };
@@ -1050,6 +1129,61 @@ fn comb(n: f64, k: f64) -> f64 {
         ways if ways > 2.71e299 => f64::NAN,
         ways => ways.round(),
     }
+}
+
+/// The probability of `x` successes among `n`, each of probability `p = 1 - q` (Loader, 2000).
+fn successes(x: f64, n: f64, p: f64, q: f64) -> f64 {
+    // `ln(1 - a)`, where `b = 1 - a`.
+    let ln_rest = |a: f64, b: f64| if a < 0.5 { (-a).ln_1p() } else { b.ln() };
+    if x == 0.0 {
+        return (n * ln_rest(p, q)).exp();
+    } else if x == n {
+        return (n * ln_rest(q, p)).exp();
+    }
+    beta_power(x, n - x, p, q) * n / (x * (n - x))
+}
+
+/// The probability of `k` special ones among `n` of all `m`, of which `s` are special, or that of
+/// up to `k`.
+fn hypergeometric(args: [f64; 4], below: bool) -> f64 {
+    let [m, s, n, k] = args.map(f64::floor);
+    let (part, most) = (1.0..=m - 1.0, s.min(n));
+    let least = (n + s - m).max(0.0);
+    let valid = part.contains(&s) && part.contains(&n) && (least..=most).contains(&k);
+    if !valid || m >= if below { 100_001.0 } else { MOST } {
+        return f64::NAN;
+    }
+    let (p, q) = (n / m, (m - n) / m);
+    let of_all = successes(n, m, p, q);
+    let at = |k| {
+        if m <= 50.0 {
+            // Exact numbers of ways.
+            return ways(s, k) * ways(m - s, n - k) / ways(m, n);
+        }
+        successes(k, s, p, q) * successes(n - k, m - s, p, q) / of_all
+    };
+    if !below {
+        return at(k).min(1.0);
+    } else if k == most {
+        return 1.0;
+    }
+    // From `k` away from the mean.
+    let left = k * m <= n * s;
+    let (mut j, end, step) = if left {
+        (k, least, -1.0)
+    } else {
+        (k + 1.0, most, 1.0)
+    };
+    let mut sum = 0.0;
+    loop {
+        let term = at(j);
+        sum += term;
+        if j == end || term <= 1e-17 * sum {
+            break;
+        }
+        j += step;
+    }
+    if left { sum.min(1.0) } else { 1.0 - sum }
 }
 
 fn ways(n: f64, k: f64) -> f64 {

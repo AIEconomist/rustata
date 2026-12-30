@@ -26935,12 +26935,7 @@ fn wave2e_m32_random_weight_refusals() {
         "summarize x ib2.g [aw=RANDOM]",
         "matrix vecaccum A = y i.g [aw=RANDOM]",
         "matrix vecaccum A = y g#c.x [iw=RANDOM]",
-        // Our `matrix accum` leaves out what is named twice.
-        "matrix accum A = x * [aw=RANDOM]",
-        "matrix accum A = c.x t x [aw=RANDOM]",
-        "matrix vecaccum A = y x t x [aw=RANDOM]",
-        "matrix accum A = c.x##c.t c.x##c.y [aw=RANDOM]",
-        "matrix accum A = 2.g i.b 2.g [aw=RANDOM]",
+        "matrix veca A = y 2.g [aw=RANDOM]",
         "matrix vecaccum A = y o2.g [aw=RANDOM]",
         "summarize ( x * y ) [aw=RANDOM]",
         "summarize c.x - g [aw=RANDOM]",
@@ -26962,7 +26957,6 @@ fn wave2e_m32_random_weight_refusals() {
         ("regress y x [aw=runiform()], vce(bootstrap, reps(3))", 101),
         ("jackknife: regress y x [aw=runiform()]", 101),
         ("jackknife: regress y x [pw=runiform()]", 199),
-        ("matrix vecaccum A = y _all * [aw=runiform()]", 199),
     ] {
         assert_eq!(s.run_script(command).unwrap_err().rc(), rc, "{command}");
     }
@@ -27344,4 +27338,236 @@ roctab y g, graph table ; roctab y a, lorenz graph detail ; roctab y g, lorenz g
     let name = "wave2e_m34_roctab_lorenz_text_parity";
     let script = M29_SETUP.to_string() + &calls.replace(" ; ", "\n");
     run(&DiffCase::new(name, script).compare_stdout(true));
+}
+
+/// `chk <call> | <call>`: the noncentral, Tukey and Dunnett functions in Mata, and the
+/// ends of their ranges.
+#[test]
+fn mata_distribution_functions_parity() {
+    let _guard = engine_lock();
+    let setup = r##"
+program define chk
+    local out
+    while `"`0'"' != "" {
+        gettoken call 0 : 0, parse("|")
+        if `"`call'"' == "|" continue
+        scalar v = .
+        capture mata: st_numscalar("v", `call')
+        local out "`out' `=_rc' `: display %10.0g v'"
+    }
+    c_local out "`out'"
+end
+"##;
+    let calls = r##"
+sum(nchi2den((3, 4, 5), 2, 4)) | sum(npnchi2((3, 40), (4 \ 900), .4)) | sum(nt((9, 4, .), 1, .5)) | nttail(9, 1, .5) | ntden(17, 25, 26) | invnt(9, 1, .5) | invnttail(17, -30, .01) | npnt(9, .5, .4)
+sum(nchi2((3, 4, 5), 2, 4)) | nchi2tail(60, 55, 210) | invnchi2(3, 2, .4) | sum(invnchi2tail((1 \ 40), 9, .05)) | invnchi2(3, 0, .95) | nchi2(1e6, 1e4, 1010000) | nchi2(1, 100, 1e-9) | nchi2(1e-9, 4, 1e-300) | nchi2tail(1e-9, 4, 1e-300)
+nchi2(3, 2, 0) | nchi2tail(3, 2, -1) | nchi2(3, 2, .) | nchi2(1e-10, 2, 1) | nchi2(3, 10001, 1) | nchi2(3, -1, 1) | invnchi2(3, 2, 0) | invnchi2(3, 2, 1) | invnchi2tail(3, 2, 0) | invnchi2tail(3, 2, 1) | invnchi2(0, 2, .5) | nchi2(1, 2)
+sum(nF((3, 1), 9, 2, 1.5)) | nFtail(3, 9, 2, 1.5) | nFden(60, 500, 900, 30) | invnF(3, 9, 2, .4) | invnFtail(1, 9, 20, .05) | npnF(3, 9, 1.5, .4) | sum(nibeta(2, (3 \ 4), 1, .4)) | nbetaden(2, 3, 1, .4) | invnibeta(2, 3, 1, .4)
+tukeyprob(3, 20, 3.5) | invtukeyprob(3, 20, .95) | dunnettprob(3, 20, 2.1) | invdunnettprob(3, 20, .95) | tukeyprob(3, ., 3.5) | dunnettprob(3, .a, 2.5) | tukeyprob(., 20, 3) | lnigammaden(2, 3, .4)
+sum(hypergeometric((10 \ 40), (4, 5), 6, 3)) | hypergeometricp(1e7, 500, 300, 2) | hypergeometric(1e5, 5e4, 900, 480) | hypergeometric(1e5, 5e4, 900, 400) | hypergeometric(100001, 5, 3, 1) | hypergeometricp(10, 5, 3.7, 3.5) | hypergeometricp(10, 5, 8, 2) | hypergeometric(10, 10, 3, 3) | hypergeometric(1, 2, 3)
+nt(., 1, .5) | nF(3, 9, 2, .) | nibeta(2, 3, 1) | nt(1, 2, 3, 4) | sum(nt((1, 2), (1, 2, 3), .5)) | rows(nt(J(0, 1, .), 1, 2)) | nt("a", 1, 2) | nt(C(1, 2), 1, 2)
+lnnormal(1) + 1 | lnnormal(8) * 1e15 | lnnormal(30) | lnnormal(-3) | invttail(1e-3, 1e-200) | invttail(1, 1e-160) | invttail(.5, .5)
+nibeta(1e-11, .01, 10, 1e-323) | nibeta(1e-11, 2, 1, .5) | nibeta(2, 1e-20, 1, .5) | nbetaden(1e-20, 10, 1e-12, .5) | nbetaden(1e-20, 10, 1, .5) | nFden(1e-20, 10, 0, 1.5) | nibeta(1e-300, 1e-300, 0, .5)
+invnchi2(5, 10, 1 - 2^-30) < . | invnchi2(5, 10, 1 - 2^-31) | invnchi2(5, 0, 1 - 2^-31) | invnchi2tail(5, 10, 1 - 2^-30) < . | invnchi2tail(5, 10, 1 - 2^-31) | invnchi2tail(5, 0, 1 - 2^-31) < . | invnchi2tail(5, 10, 9e-101) | invnchi2tail(5, 0, 9e-101)
+nFden(3, 9, 1001, -1) | nFden(3, 9, 1001, 0) | nFden(3, 9, -1, -1) | nFden(.5, 9, 2, 0) | nFtail(2e17, 4, 40, 1.5) | nFtail(3, 9, 1e4, 1.5) | invnFtail(3, 9, 2, 1) | invnFtail(3, 9, 1001, .3) | nF(3, 9, 10001, 1.5) | nFden(3, (9 \ 4), 2, 1.5)
+invnibeta(2, 3, 0, .4) | invnibeta(2, 3, 0, 1e-12) | invnF(3, 9, 0, 1e-9) | invnF(3, 9, 0, .99999) | invnF(4, 7, 0, .6) | invnFtail(4, 7, 0, .6) | invnFtail(3, 9, 0, 1e-12) | invnt(4, 0, .3) | invnt(9, 0, 1e-9) | invnttail(4, 0, .3) | invnt(1e7, 0, .3)
+"##;
+    let name = "mata_distribution_functions_parity";
+    run(&m19_case(name, setup, m21_cases("chk", calls)));
+}
+
+/// The options that only change how a coefficient table looks, and replays with them.
+#[test]
+fn estimation_table_options_parity() {
+    let _guard = engine_lock();
+    let program = r##"
+quietly {
+    generate t = _n
+    tsset t
+    generate z = x2 + rnormal()
+}
+program define chk
+    // The option i() of xtreg leaves another panel variable.
+    tsset t
+    capture `0'
+    local out = _rc
+    if !_rc {
+        capture confirm matrix r(table)
+        if _rc local out "`out' none"
+        else local out "`out' `=colsof(r(table))' `: display %8.0g el(r(table), 1, 1)' `: display %8.0g el(r(table), 5, 1)' `=r(level)'"
+    }
+    c_local out "`out' `e(cmd)'"
+end
+"##;
+    let mut calls = String::new();
+    for command in [
+        "logit y x1 i.g,",
+        "logistic y x1 i.g,",
+        "probit y x1 i.g,",
+        "areg y x1 i.g, absorb(k)",
+        "xtreg y x1 i.g, i(k) fe",
+        "xtreg y x1 i.g, i(k) re",
+        "ivregress 2sls y i.g (x1 = z),",
+        "newey y x1 i.g, lag(1)",
+    ] {
+        for options in [
+            "base omit cnsr empty",
+            "nobase noallbase nocoefl noselegend",
+            "allbase",
+            "noomit noempty nofvlab nocnsr nolstretch novsquish",
+            "coefl level(90)",
+            "selegend fvlab lstretch vsquish",
+            "noci cformat(%5.2f) pformat(%5.3f) sformat(%5.1f) fvwrap(2) fvwrapon(width)",
+            "nopv",
+            "bas",
+            "coef(1)",
+            "cformat",
+            "noheader",
+        ] {
+            calls.push_str(&format!("{command} {options}\n"));
+        }
+    }
+    calls.push_str(
+        r##"
+logit y x1, or coeflegend ; logit ; logit, or ; logit, level(90) coefl ; logit, robust ; logit, notable ; logit if g > 1 ; probit ; logistic
+logistic y x1, nocoef ; logistic ; logistic, coef ; logistic, or level(90) ; logit ; logistic, noheader ; logistic, selegend
+probit y x1 ; probit, noci ; probit, or ; areg y x1, absorb(k) ; areg ; areg, noheader level(90) ; areg, absorb(k) ; newey y x1, lag(2) ; newey, level(80) ; newey, notable
+logit y x1 ; logit, noh ; logit, no ; logit, notab ; probit y x1 ; probit, nohe ; probit, nocoe ; areg y x1, absorb(k) ; areg, notab ; areg, nohe ; areg, noh ; areg, nota ; ivregress 2sls y (x1 = z) ; ivregress, nohe ; ivregress, noh
+logit y x1 ; bysort g: logit, bogus ; bysort g: probit ; probit y x1 ; bysort g: probit ; bysort g: logit ; areg, bogus
+ivregress 2sls y (x1 = z) ; ivregress ; ivregress, first noheader ; ivregress, robust ; regress y x1 ; ivregress ; newey ; areg, level(90) ; logit, or
+poisson a x1, irr coeflegend ; nbreg a x1, irr basel ; ologit a x1, or selegend ; mlogit a x1, noempty omit ; tobit y x1, ll(0) nofvlab basel
+"##,
+    );
+    let setup = format!("{M29_SETUP}quietly generate k = 1 + (_n > 30)\n{program}");
+    let name = "estimation_table_options_parity";
+    let cases = calls.trim().replace("\n\n", "\n");
+    run(&m19_case(name, &setup, m21_cases("chk", &cases)));
+}
+
+/// Ranges against the order of the data, ranges with blanks, and `rename` of the
+/// variables of a range or a pattern to a list of names.
+#[test]
+fn varlist_ranges_parity() {
+    let _guard = engine_lock();
+    let setup = r##"
+quietly {
+    clear
+    set obs 20
+    generate t = _n
+    generate g = mod(_n, 3)
+    generate x1 = mod(_n * 7, 11)
+    generate x2 = mod(_n * 5, 7) + x1
+    generate x3 = mod(_n * 3, 13)
+    generate w = 1 + mod(_n, 2)
+    regress t x1 x2 x3 i.g
+}
+program define chk
+    preserve
+    summarize t, meanonly
+    capture `0'
+    local rc = _rc
+    unab names : _all
+    c_local out "`rc' `names' `=_N' `=`: word 1 of `names''[1]' `=cond(`rc', ., r(df))'"
+end
+"##;
+    let calls = r##"
+summarize x3-x1 ; drop x3-x1 ; keep w-t ; order x3-x1 ; regress t x3-x1 ; tabstat x3-x1 ; list x3-x1 in 1 ; egen q = rowtotal(x3-x1) ; unab q : x3-x1 ; describe x3 - x1 ; recode x3-x1 (1 = 2)
+format x3-x1 %9.0g ; sort x3-x1 ; bysort x3-x1: generate q = 1 ; duplicates report x3-x1 ; pwcorr x3-x1 ; destring x3-x1, replace ; isid x3-x1 ; collapse x3-x1 ; summarize x1-x1 ; summarize (x3-x1) ; matrix accum A = x3-x1
+collapse (mean) x1 - x3, by(g) ; collapse x1- x3 ; collapse (mean) x1 -x3 (sum) t - g ; collapse (mean) x1 - x3 [aw=w], by(g w) ; collapse (mean) m = x1 - x3 ; collapse (mean) x3 - x1
+testparm x1 - x3 ; testparm x1- x2 i.g ; testparm i.g x1 -x2 ; testparm x1 - x3, equal ; testparm x3 - x1
+rename (x1 - x3) (a1 a2 a3) ; rename (x1- x3 w) (a1 a2 a3 a4) ; rename x1 - x3, upper ; rename (x1 - x3) (b#), addnumber ; rename (t - g) (t1 g1) ; rename (x1 - x3) =_a ; rename x1 - x3 y*
+rename (_all) (a b c d e f) ; rename (x*) (a b c) ; rename (x* w) (a b c d) ; rename (x* w) (y* v) ; rename x1-x3 (a b c) ; rename (x1-x3) (x2 x3 x1) ; rename (x1-x3 w) (=_a v) ; rename (x1-x3 t*) (a b c d*)
+rename x1 - x3 (a b c) ; rename x1- x3 (a b c) ; rename x1 -x3 =_a ; rename x1 - x2 (a b), dryrun ; rename (x1 -x3), upper ; rename x1- x3, proper
+rename (x*) (=_a =_b =_c) ; rename (x1-x2 w) (=_a =_b) ; rename (x1 x2) (=_a b) ; rename (x1 x2) (a b_=) ; rename (x* w) (=_a =_b) ; rename (x# w) (=_a b) ; rename (w x?) (=_b a*) ; rename (x~1 w) (a =_b) ; rename (x1-x3) (=_a)
+rename (x3-x1) (a b c) ; rename (x1-x3) (a b) ; rename (x1-x3 x1) (a b c d) ; rename (x1-x3 g) (a b c t) ; rename (x1-x3) (a b a) ; rename (x1-x3) (y1) ; rename (x1-x1) (z) ; rename (x1-x3 w) (a# b#), addnumber
+"##;
+    let name = "varlist_ranges_parity";
+    run(&m19_case(name, setup, m21_cases("chk", calls)));
+}
+
+/// Repeated variables in `matrix accum`, `_all`, short option names, `vech()` and
+/// `_bylastcall()`.
+#[test]
+fn matrix_accum_vech_parity() {
+    let _guard = engine_lock();
+    let setup = r##"
+quietly {
+    clear
+    set obs 20
+    generate t = _n
+    generate g = mod(_n, 3) + 1
+    generate x1 = mod(_n * 7, 11)
+    generate x2 = mod(_n * 5, 7) + x1
+    generate w = 1 + mod(_n, 2)
+    tsset t
+    matrix S = (4, 1, 2 \ 1, 5, 3 \ 2, 3, 6)
+    matrix rownames S = a b c
+    matrix colnames S = d e f
+    matrix P = (4, 1 \ 1, 3)
+}
+program define chk
+    set seed 35
+    matrix A = J(1, 1, 0)
+    matrix M = J(1, 1, 0)
+    capture `0'
+    local out "`=_rc' `: rowfullnames A' / `: colfullnames A'"
+    mata: st_local("sums", invtokens(strofreal((sum(st_matrix("A")), rowsum(st_matrix("A"))', sum(st_matrix("M"))), "%9.0g")))
+    c_local out "`out' `sums'"
+end
+program define chk_recall, byable(recall)
+    global chk "$chk `=_byindex()'`=_bylastcall()'"
+    if _bylastcall() global chk "$chk last"
+end
+program define chk_once, byable(onecall)
+    global chk "$chk `=_by()'`=_bylastcall()'"
+end
+program define chk_shrink, byable(recall)
+    preserve
+    quietly keep in 1/5
+    global chk "$chk `=_byindex()':`=_bylastcall()'"
+    restore
+    global chk "$chk/`=_bylastcall()'"
+end
+program define chk_grow, byable(recall)
+    preserve
+    quietly expand 2
+    bysort g: chk_recall
+    global chk "$chk `=_byindex()':`=_bylastcall()'"
+    restore
+end
+program define chk_drop, byable(recall)
+    global chk "$chk `=_byindex()':`=_bylastcall()'"
+    quietly drop if t == 20
+end
+program define chk_grow_once, byable(onecall)
+    quietly expand 2
+    global chk "$chk `=_by()'`=_bylastcall()'"
+end
+program define chk_all
+    global chk
+    chk_recall
+    bysort g: chk_recall
+    by g: chk_recall if x1 > 3
+    bysort g: chk_once
+    chk_once
+    bysort g: chk_shrink
+    bysort g: chk_grow
+    chk_shrink
+    bysort g: chk_drop
+    bysort g: chk_grow_once
+    c_local out "$chk `=_bylastcall()'"
+end
+"##;
+    let calls = r##"
+matrix accum A = x1 x2 x1 ; matrix accum A = x1 x1* x2, noc ; matrix accum A = x1 i.g x1, d m(M) ; matrix accum A = x1 c.x1 x1 if g > 1 [fw=w], dev mean(M) nocons ; matrix accum A = x1 i.g##c.x1
+matrix accum A = 2.g i.w 2.g ; matrix accum A = o.x1 x1 x1 ; matrix accum A = x1 o.x1 ; matrix accum A = L.x1 x1 L.x1 ; matrix accum A = c.x1#c.x1 x1 c.x1#c.x1 ; matrix accum A = x1 - w x2, noc
+matrix accum A = _all ; matrix accum A = x1 _all [aw=w], noc ; matrix accum A = nosuch _all ; matrix vecaccum A = x2 x1 w x1 ; matrix veca A = x2 x1 x1, noc ; matrix vecac A = x2 _all ; matrix vecaccum A = x1 x2, d
+matrix accum A = x1 x2 x1 [aw=runiform()] ; matrix accum A = x1 w* i.g x* 2.g [iw=runiform()] ; matrix accum A = c.x1##c.x2 c.x1##c.w [aw=runiform()] ; matrix veca A = x1 x2 w x2 [aw=runiform()] ; matrix vecaccum A = x1 _all * [aw=runiform()]
+matrix A = vecp(S) ; matrix A = invvech(vech(S)) ; matrix A = invvecp(vecp(S)') ; matrix A = invvech(S) ; matrix A = invvech(S[2..2, 3..3]) ; matrix A = invvecp(S[2..2, 3..3]) ; matrix A = invvech(vech(P[2..2, 2..2])) ; matrix A = invvech(S[1..1, 1..3]) ; matrix A = invvecp((1 \ 2)) ; matrix A = sweep(S, 1) ; matrix A = sweep(sweep(S, 2.6), 1) ; matrix A = sweep(S, 4) ; matrix A = sweep((0, 1 \ 1, 2), 1) ; matrix A = sweep((., 1 \ 1, 2), 2)
+matrix A = matuniform(2, 3) ; matrix A = matuniform(2, 1)' + matuniform(1, 2) ; matrix A = matuniform(0, 1) ; matrix A = invsym(P) ; matrix A = inv((4, 1 \ 1, 3)) ; matrix A = 2 * inv(P)'
+matrix A = vech(S) ; matrix A = vech(S)' ; matrix A = vech(S[1..2, 1..2]) ; matrix A = vech(S[1..2, 1..3]) ; matrix A = vech(2) ; matrix A = vech((1, 2 \ 3, 4)) ; matrix A = vech(S) + vech(S) ; matrix A = vech(nosuch) ; matrix A = vech(S, S)
+"##;
+    let name = "matrix_accum_vech_parity";
+    let by = std::iter::once(("chk_by".to_string(), "chk_all".to_string()));
+    run(&m19_case(name, setup, m21_cases("chk", calls).chain(by)));
 }

@@ -33,7 +33,7 @@ use crate::estimation::gram::{
 use crate::estimation::ml_common::{screen_class, sym_invsym_pivoted};
 use crate::estimation::ols_direct::is_exact_fit;
 use crate::estimation::result::{
-    AregSampleSignature, EstimationResult, PredictionLink, UNSCALED_INVERSE,
+    AregSampleSignature, EstimationResult, PredictionLink, UNSCALED_INVERSE, replay_table,
 };
 use crate::estimation::sample::{
     SampleRoleSpec, WeightKind, build_estimation_sample, extract_weight_clause,
@@ -67,6 +67,9 @@ pub fn exec_areg(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
 
 fn exec_areg_inner(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     let (main_raw, opts_raw) = split_options(rest);
+    if let Some(done) = replay_table(session, "areg", main_raw, opts_raw) {
+        return done;
+    }
     let opts = parse_options(opts_raw)?;
 
     let mut absvar: Option<String> = None;
@@ -126,6 +129,9 @@ fn exec_areg_inner(session: &mut StataSession, rest: &str) -> Result<(), Session
             && opt.arg.is_none()
         {
             display.set(d);
+        } else if crate::estimation::result::is_table_option(&lower, opt.arg.is_some())
+            || (matches!(lower.as_str(), "nolo" | "nolog") && opt.arg.is_none())
+        {
         } else {
             return Err(SessionError::syntax(format!(
                 "option {} not allowed on areg",

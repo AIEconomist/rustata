@@ -35,7 +35,7 @@ use crate::estimation::ml_common::{
     mat_vec, sandwich_rows, screen_collinear_with_threads, sym_invsym_pivoted, symmetrize, wald,
 };
 use crate::estimation::ml_constraints::{Restricted, is_constraints};
-use crate::estimation::result::{EstimationResult, PredictionLink};
+use crate::estimation::result::{EstimationResult, PredictionLink, replay_table};
 use crate::estimation::sample::{
     SampleIndexMap, SampleRoleSpec, WeightKind, build_estimation_sample,
     extract_weight_clause_with_default,
@@ -2155,6 +2155,9 @@ fn exec_binary_mle(
 ) -> Result<(), SessionError> {
     let cmd = if is_logistic { "logistic" } else { link.cmd() };
     let (main_raw, opts_raw) = split_options(rest);
+    if let Some(done) = replay_table(session, cmd, main_raw, opts_raw) {
+        return done;
+    }
     let mut raw_vces: Vec<String> = Vec::new();
     let mut saw_robust = false;
     let mut cluster_opt: Option<String> = None;
@@ -2251,10 +2254,12 @@ fn exec_binary_mle(
             display.eform = false;
         } else if (lower == "nocoef" || lower == "notable") && arg.is_none() {
             // Black-box Stata 19.5: `nocoef` and `notable` take no abbreviation (`nocoe`,
-            // `notab` are `r(198)`); both suppress the coefficient table and its `r()`.
-            display.notable = true;
-        } else if abbrev(&lower, "noheader", 4) && arg.is_none() {
+            // `notab` are `r(198)`); both suppress the coefficient table and its `r()`, except that
+            // `logistic` ignores them.
+            display.notable = !is_logistic;
+        } else if abbrev(&lower, "noheader", 4) && arg.is_none() && !is_logistic {
             display.noheader = true;
+        } else if crate::estimation::result::is_table_option(&lower, arg.is_some()) {
         } else {
             return Err(SessionError::option_not_allowed(&opt.name));
         }

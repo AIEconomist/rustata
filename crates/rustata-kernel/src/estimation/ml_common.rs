@@ -250,16 +250,6 @@ pub(crate) fn is_ignorable_ml_option(lower: &str) -> bool {
             | "lo"
             | "log"
             | "nolrtest"
-            | "nocnsreport"
-            | "noomitted"
-            | "noemptycells"
-            | "baselevels"
-            | "allbaselevels"
-            | "nofvlabel"
-            | "noci"
-            | "nopvalues"
-            | "coeflegend"
-            | "selegend"
             | "nodots"
             | "trace"
             | "gradient"
@@ -268,6 +258,8 @@ pub(crate) fn is_ignorable_ml_option(lower: &str) -> bool {
             | "showtolerance"
             | "difficult"
     ) || abbrev(lower, "noheader", 5)
+        // `base` alone may be the `base()` of `mlogit`.
+        || (lower != "base" && crate::estimation::result::is_table_option(lower, false))
         || lower.starts_with("cformat")
         || lower.starts_with("pformat")
         || lower.starts_with("sformat")

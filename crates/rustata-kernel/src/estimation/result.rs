@@ -599,6 +599,13 @@ impl EstimationResult {
                     )
                     .is_some_and(|(a, b)| std::sync::Arc::ptr_eq(a, b)));
 
+        // `irr coeflegend`: the table holds the coefficients.
+        let mut display = display;
+        if display.eform && !is_replay_publish {
+            let cmdline = self.macros.get("cmdline").map(String::as_str);
+            display.eform = !parse_cmdline_etable_hints(&self.cmd, cmdline).legend;
+        }
+
         let deferred = session.defer_esample() && self.esample.is_empty() && kept_rows.is_some();
         if let Some(rows) = kept_rows.filter(|_| deferred) {
             session.set_deferred_esample_rows(rows.to_vec());
@@ -1663,6 +1670,113 @@ pub fn abbreviated_display_option(lower: &str) -> Option<DisplayOption> {
     }
 }
 
+/// The options that only change how a coefficient table looks, with their shortest spellings:
+/// those of black-box Stata 19.5 in `logit`, `probit`, `areg`, `xtreg`, `ivregress` and `newey`.
+const TABLE_SWITCHES: &[(&str, usize)] = &[
+    ("baselevels", 4),
+    ("nobaselevels", 6),
+    ("allbaselevels", 7),
+    ("noallbaselevels", 9),
+    ("omitted", 4),
+    ("noomitted", 6),
+    ("emptycells", 5),
+    ("noemptycells", 7),
+    ("fvlabel", 5),
+    ("nofvlabel", 7),
+    ("cnsreport", 4),
+    ("nocnsreport", 6),
+    ("noci", 4),
+    ("nopvalues", 4),
+    ("coeflegend", 5),
+    ("nocoeflegend", 7),
+    ("selegend", 8),
+    ("noselegend", 10),
+    ("vsquish", 7),
+    ("novsquish", 9),
+    ("lstretch", 8),
+    ("nolstretch", 10),
+];
+
+/// `logit, or`: the table of the last results once more. `None` when `main` holds a model.
+pub(crate) fn replay_table(
+    session: &mut StataSession,
+    cmd: &str,
+    main: &str,
+    options: &str,
+) -> Option<Result<(), SessionError>> {
+    if !main.trim().is_empty() {
+        return None;
+    }
+    let shown = session.e_returns().get_macro("cmd").unwrap_or_default();
+    let known = shown == cmd || (cmd == "logit" && shown == "logistic");
+    let Some(est) = session.active_estimation().filter(|_| known).cloned() else {
+        return Some(Err(SessionError::runtime(301, "last estimates not found")));
+    };
+    if session.row_restriction().is_some() {
+        return Some(Err(SessionError::runtime(
+            190,
+            "request may not be combined with by",
+        )));
+    }
+    // Black-box Stata 19.5: the options and the letters each needs.
+    let allowed: &[(&str, usize)] = match cmd {
+        "logit" => &[("or", 2), ("nocoef", 6), ("notable", 7), ("noheader", 3)],
+        "logistic" => &[("or", 2), ("coef", 4), ("nocoef", 6)],
+        "probit" => &[("nocoef", 6), ("notable", 7), ("noheader", 3)],
+        "areg" => &[("notable", 5), ("noheader", 4)],
+        "ivregress" => &[("first", 5), ("noheader", 4)],
+        _ => &[],
+    };
+    let mut level = crate::runtime::ado_spine::confidence_level(session);
+    let mut display = DisplayOptions {
+        eform: cmd == "logistic",
+        ..DisplayOptions::default()
+    };
+    let mut coefficients = false;
+    for opt in crate::runtime::ado_loader::split_option_tokens(options) {
+        let lower = opt.name.to_ascii_lowercase();
+        let named =
+            (allowed.iter()).find(|(full, min)| super::ml_common::abbrev(&lower, full, *min));
+        if is_level_option(&lower) {
+            match parse_level_option(opt.arg.as_deref()) {
+                Ok(value) => level = value,
+                Err(err) => return Some(Err(err)),
+            }
+        } else if let Some((name, _)) = named.filter(|_| opt.arg.is_none()) {
+            coefficients |= *name == "coef";
+            display.eform |= *name == "or";
+            display.noheader |= *name == "noheader";
+            display.notable |= cmd != "logistic" && matches!(*name, "nocoef" | "notable");
+        } else if is_table_option(&lower, opt.arg.is_some()) {
+            coefficients |= is_legend_option(&lower);
+        } else {
+            return Some(Err(SessionError::option_not_allowed(&opt.name)));
+        }
+    }
+    display.eform &= !coefficients;
+    Some(est.replay_display_as(session, cmd, level, display))
+}
+
+/// Whether a (lower-cased) option only changes how a coefficient table looks.
+#[must_use]
+pub fn is_table_option(lower: &str, has_arg: bool) -> bool {
+    if has_arg {
+        return matches!(
+            lower,
+            "cformat" | "pformat" | "sformat" | "fvwrap" | "fvwrapon"
+        );
+    }
+    TABLE_SWITCHES
+        .iter()
+        .any(|(name, min)| lower.len() >= *min && name.starts_with(lower))
+}
+
+/// `coeflegend` or `selegend`: the table holds coefficients then, also after `or`.
+#[must_use]
+pub fn is_legend_option(lower: &str) -> bool {
+    is_table_option(lower, false) && (lower.starts_with("coefl") || lower == "selegend")
+}
+
 /// One display option (see [`DisplayOptions`]).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DisplayOption {
@@ -1689,6 +1803,8 @@ struct CmdlineEtableHints {
     eform_title: Option<String>,
     vsquish: bool,
     notable: bool,
+    /// `coeflegend` or `selegend`.
+    legend: bool,
 }
 
 fn parse_cmdline_etable_hints(cmd_name: &str, cmdline: Option<&str>) -> CmdlineEtableHints {
@@ -1721,12 +1837,15 @@ fn parse_cmdline_etable_hints(cmd_name: &str, cmdline: Option<&str>) -> CmdlineE
                 hints.has_explicit_level = true;
             } else if lower == "vsquish" && opt.arg.is_none() {
                 hints.vsquish = true;
+            } else if is_legend_option(&lower) && opt.arg.is_none() {
+                hints.legend = true;
             } else if (lower == "nocoef"
                 || (lower.len() >= 5 && "notable".starts_with(&lower))
                 || (matches!(cmd_name, "mixed" | "xtmixed")
                     && lower.len() >= 5
                     && "nofetable".starts_with(&lower)))
                 && opt.arg.is_none()
+                && cmd_name != "logistic"
             {
                 hints.notable = true;
             // Black-box: `xtologit` takes it, but shows no odds ratios.
@@ -1758,7 +1877,7 @@ fn parse_cmdline_etable_hints(cmd_name: &str, cmdline: Option<&str>) -> CmdlineE
             }
         }
     }
-    if explicit_coef {
+    if explicit_coef || hints.legend {
         hints.eform = false;
     }
     hints
