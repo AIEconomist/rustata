@@ -8,7 +8,7 @@
 //! - `glm`: maximum likelihood (Newton–Raphson on the observed information) and `irls` (iteratively
 //!   reweighted least squares / Fisher scoring), with
 //!   `family(gaussian|binomial [#|varname]|poisson|gamma|igaussian|nbinomial [ml|#])` and
-//!   `link(identity|log|logit|probit|cloglog|power #|reciprocal)`; `exposure()` / `offset()`,
+//!   `link(identity|log|logit|probit|cloglog|loglog|power #|reciprocal)`; `exposure()` / `offset()`,
 //!   `noconstant`, `[fw|aw|pw|iw]`, `vce(oim|eim|robust|cluster var|opg)`, `scale(x2|dev|#)`
 //!   (default `x2` for the continuous families, `1` otherwise; `scale(dev)` requires `irls`),
 //!   `ltolerance(#)`, `iterate(#)`, `eform`, and replay. Posts the deviance / Pearson families
@@ -16,7 +16,8 @@
 //!   `e(phi)`, `e(disp)` under `irls`, `e(nbml)` and `e(a)` for `nbinomial`), `e(aic)` (ML only),
 //!   `e(bic) = D - (N - k) ln N`, the Wald `e(chi2)` (ML only) and the `glim_*` variance / link
 //!   descriptors. Supports `mu(varname)` / `init(varname)` initial means. `predict`: `mu`
-//!   (default), `xb` / `eta`, `stdp`, `response`, `pearson`, `deviance`, `anscombe`, `nooffset`.
+//!   (default), `xb` / `eta`, `stdp`, `response`, `pearson`, `deviance`, `anscombe`, `likelihood`,
+//!   `score`, `hat`, `working`, `nooffset`.
 //!
 //! `ml` of the continuous families divides by a dispersion that lags one step behind, as in Stata
 //! ([`MlEvaluator`]), so `e(V)` can carry another one than `e(phi)`.
@@ -56,6 +57,7 @@ use crate::parallel::for_each_task;
 use crate::runtime::ado_loader::{
     VarlistRules, expand_varlist, resolve_var_abbrev, split_option_tokens,
 };
+use crate::runtime::expr::{Expr, eval_expr, parse_expr};
 use crate::session::{SessionError, StataSession, format_macro_number};
 
 fn std_normal() -> Normal {
@@ -93,6 +95,8 @@ enum Link {
     Logit,
     Probit,
     Cloglog,
+    /// `-ln(-ln(mu / m))`
+    Loglog,
     /// `power a` (`a != 0, 1`); `power -1` is the reciprocal link.
     Power(f64),
 }
@@ -274,6 +278,7 @@ impl Link {
             }
             Self::Probit => m * std_normal().cdf(eta),
             Self::Cloglog => m * (-(-eta.exp()).exp_m1()),
+            Self::Loglog => m * (-(-eta).exp()).exp(),
             Self::Power(a) => m * pow_stata(eta, 1.0 / a),
         }
     }
@@ -313,6 +318,13 @@ impl Link {
                     f64::NAN
                 }
             }
+            Self::Loglog => {
+                if p > 0.0 && p < 1.0 {
+                    -(-p.ln()).ln()
+                } else {
+                    f64::NAN
+                }
+            }
             Self::Power(a) => pow_stata(p, a),
         }
     }
@@ -335,6 +347,11 @@ impl Link {
                 let u = -(-mu / m).ln_1p();
                 let g1 = 1.0 / ((m - mu) * u);
                 (g1, (u - 1.0) * g1 * g1)
+            }
+            Self::Loglog => {
+                let u = -(mu / m).ln();
+                let g1 = 1.0 / (mu * u);
+                (g1, (1.0 - u) * g1 * g1)
             }
             Self::Power(a) => {
                 let p = mu / m;
@@ -404,6 +421,17 @@ fn link_descriptor(link: Link, m_text: &str) -> (String, String, String, f64, bo
             f64::NAN,
             false,
         ),
+        Link::Loglog => (
+            "glim_l06".into(),
+            "Log-log".into(),
+            if m_text == "1" {
+                "-ln(-ln(u))".into()
+            } else {
+                format!("-ln(-ln(u/{m_text}))")
+            },
+            f64::NAN,
+            false,
+        ),
         Link::Probit => (
             "glim_l08".into(),
             "Probit".into(),
@@ -447,6 +475,21 @@ fn link_descriptor(link: Link, m_text: &str) -> (String, String, String, f64, bo
             a,
             true,
         ),
+    }
+}
+
+/// The link behind the code in `e(link)`, with `e(power)`.
+fn posted_link(code: Option<&str>, power: Option<f64>) -> Link {
+    match code {
+        Some("glim_l01") => Link::Identity,
+        Some("glim_l02") => Link::Logit,
+        Some("glim_l03") => Link::Log,
+        Some("glim_l06") => Link::Loglog,
+        Some("glim_l07") => Link::Cloglog,
+        Some("glim_l08") => Link::Probit,
+        Some("glim_l09") => Link::Power(-1.0),
+        Some("glim_l10") => Link::Power(-2.0),
+        _ => Link::Power(power.unwrap_or(1.0)),
     }
 }
 
@@ -526,7 +569,11 @@ impl GlmProblem<'_> {
         let mut sums = [0.0; 2];
         for (i, &mu) in mus.iter().enumerate() {
             let (v, _) = self.family.variance(mu, self.m[i]);
-            sums[0] += self.w[i] * self.family.deviance(self.y[i], mu, self.m[i]);
+            // Black-box: a gamma outcome of 0 or below has no deviance, and the sum leaves it out.
+            let deviance = self.family.deviance(self.y[i], mu, self.m[i]);
+            if deviance.is_finite() || self.y[i] > 0.0 {
+                sums[0] += self.w[i] * deviance;
+            }
             sums[1] += self.w[i] * (self.y[i] - mu) * (self.y[i] - mu) / v;
         }
         sums
@@ -1432,16 +1479,7 @@ pub(crate) fn glm_obs_score_and_info(
         Some(crate::session::StataScalar::Float(v)) => Some(*v),
         _ => None,
     };
-    let link = match e.get_macro("link") {
-        Some("glim_l01") => Link::Identity,
-        Some("glim_l02") => Link::Logit,
-        Some("glim_l03") => Link::Log,
-        Some("glim_l07") => Link::Cloglog,
-        Some("glim_l08") => Link::Probit,
-        Some("glim_l09") => Link::Power(-1.0),
-        Some("glim_l10") => Link::Power(-2.0),
-        _ => Link::Power(power.unwrap_or(1.0)),
-    };
+    let link = posted_link(e.get_macro("link"), power);
     // Black-box Stata 19.5: after `irls` the variance leaves out the rows whose mean rounds to 0 or
     // 1. That is refused here.
     let is_irls = e.get_macro("opt") == Some("irls");
@@ -1689,12 +1727,12 @@ fn clamp_irls_mu(family: &Family, mu_raw: f64, m: f64) -> Option<f64> {
 ///
 /// Black-box Stata 19.5: `ml` holds the mean inside the limits of [`clamp_irls_mu`], whatever the link,
 /// and takes the likelihood and its derivatives there. A binomial mean that does not exist goes to
-/// the upper limit; other rows have no likelihood without a mean. `exp()` ends at 709, so a logit
-/// mean does not exist where `exp(-eta)` would pass that.
+/// the upper limit; other rows have no likelihood without a mean. `exp()` ends at 709, so a logit or
+/// loglog mean does not exist where `exp(-eta)` would pass that.
 #[inline]
 fn limited_mean(family: &Family, link: Link, eta: f64, m: f64) -> (f64, f64) {
     let mu = match link {
-        Link::Logit if eta < -709.0 => f64::NAN,
+        Link::Logit | Link::Loglog if eta < -709.0 => f64::NAN,
         _ => link.mu(eta, m),
     };
     let limited = match family {
@@ -1952,6 +1990,9 @@ fn parse_family(arg: &str) -> Result<Family, SessionError> {
         let denom = match toks.get(1) {
             None => Denom::Const(1.0),
             Some(t) => match parse_stata_float(t) {
+                Some(v) if v < 1.0 => {
+                    return Err(SessionError::runtime(198, format!("family({arg}) invalid")));
+                }
                 Some(v) => Denom::Const(v),
                 None => Denom::Var((*t).to_string()),
             },
@@ -1988,6 +2029,8 @@ fn parse_link(arg: &str) -> Result<Link, SessionError> {
         Link::Probit
     } else if abbrev(&lower, "cloglog", 1) {
         Link::Cloglog
+    } else if abbrev(&lower, "loglog", 4) {
+        Link::Loglog
     } else if abbrev(&lower, "reciprocal", 3) {
         Link::Power(-1.0)
     } else if abbrev(&lower, "power", 3) {
@@ -2001,11 +2044,7 @@ fn parse_link(arg: &str) -> Result<Link, SessionError> {
         } else {
             Link::Power(a)
         });
-    } else if lower == "loglog"
-        || lower == "logc"
-        || abbrev(&lower, "opower", 2)
-        || abbrev(&lower, "nbinomial", 2)
-    {
+    } else if lower == "logc" || abbrev(&lower, "opower", 2) || abbrev(&lower, "nbinomial", 2) {
         return Err(SessionError::not_implemented(format!(
             "glm, link({arg}) is not implemented"
         )));
@@ -3027,10 +3066,11 @@ fn exec_glm_inner(session: &mut StataSession, rest: &str, cmd: &str) -> Result<(
         Family::Binomial(Denom::Var(v)) => kept_values(session, v, &md.sample)?,
         _ => vec![1.0; n],
     };
-    // Outcome domain checks.
+    // Outcome domain checks. Black-box Stata 19.5: `family(gamma)` takes every outcome, and
+    // `family(igaussian)` zeros too, for which `ml` then finds no likelihood (r(1400)).
     for (&y, &m_i) in md.y.iter().zip(&m_vals).take(n) {
         match &family {
-            Family::Poisson if y < 0.0 => {
+            Family::Poisson if y < 0.0 && !is_glm => {
                 return Err(SessionError::runtime(
                     459,
                     format!("{} must be greater than or equal to zero", md.depvar),
@@ -3042,7 +3082,9 @@ fn exec_glm_inner(session: &mut StataSession, rest: &str, cmd: &str) -> Result<(
                     format!("{} must be greater than or equal to zero", md.depvar),
                 ));
             }
-            Family::Nbinomial { ml: false, .. } if y < 0.0 => {
+            Family::Poisson | Family::IGaussian | Family::Nbinomial { ml: false, .. }
+                if y < 0.0 =>
+            {
                 return Err(SessionError::runtime(
                     499,
                     format!("{} has values outside the family's domain", md.depvar),
@@ -3054,18 +3096,17 @@ fn exec_glm_inner(session: &mut StataSession, rest: &str, cmd: &str) -> Result<(
                     format!("{} has values outside the family's domain", md.depvar),
                 ));
             }
-            Family::Gamma | Family::IGaussian if y <= 0.0 => {
-                return Err(SessionError::runtime(
-                    459,
-                    format!("{} has values outside the family's domain", md.depvar),
-                ));
-            }
             _ => {}
         }
     }
     if matches!(family, Family::Nbinomial { .. }) {
         if md.y.iter().take(n).all(|&y| y == 0.0) {
-            let rc = if nb_ml_mode { 498 } else { 459 };
+            let rc = if nb_ml_mode {
+                498
+            } else {
+                session.clear_estimation();
+                459
+            };
             return Err(SessionError::runtime(
                 rc,
                 format!("{} is always zero", md.depvar),
@@ -3233,6 +3274,7 @@ fn exec_glm_inner(session: &mut StataSession, rest: &str, cmd: &str) -> Result<(
         && opts.from_spec.is_none()
         && !has_valid_default_start(&problem)
     {
+        session.clear_estimation();
         return Err(SessionError::runtime(
             459,
             format!("{} has values outside the link's domain", md.depvar),
@@ -3310,7 +3352,10 @@ fn exec_glm_inner(session: &mut StataSession, rest: &str, cmd: &str) -> Result<(
         } else {
             default_b0
         };
-        session.clear_estimation();
+        // Black-box Stata 19.5: when the likelihood of `glm` fails, the results from before stay.
+        if !is_glm {
+            session.clear_estimation();
+        }
         let n_eff = effective_n(&md.w, &rows, weight_kind);
         let first_phi = || {
             let means = mu_init_opt
@@ -4083,7 +4128,7 @@ fn exec_glm_inner(session: &mut StataSession, rest: &str, cmd: &str) -> Result<(
             Link::Log => PredictionLink::PoissonExp,
             Link::Logit => PredictionLink::Logistic,
             Link::Probit => PredictionLink::Probit,
-            Link::Cloglog | Link::Power(_) => PredictionLink::Unsupported,
+            Link::Cloglog | Link::Loglog | Link::Power(_) => PredictionLink::Unsupported,
         }
     };
     let mut result = EstimationResult {
@@ -4206,6 +4251,10 @@ enum CountStat {
     Pearson,
     Deviance,
     Anscombe,
+    Likelihood,
+    Score,
+    Hat,
+    Working,
 }
 
 /// 16-point Gauss–Legendre quadrature on `[a, b]` (8 symmetric pairs).
@@ -4360,16 +4409,7 @@ fn fitted_family(est: &EstimationResult) -> (Family, Link, Denom) {
         Some(crate::session::StataScalar::Float(v)) => Some(*v),
         _ => None,
     };
-    let link = match est.macros.get("link").map(String::as_str) {
-        Some("glim_l01") => Link::Identity,
-        Some("glim_l02") => Link::Logit,
-        Some("glim_l03") => Link::Log,
-        Some("glim_l07") => Link::Cloglog,
-        Some("glim_l08") => Link::Probit,
-        Some("glim_l09") => Link::Power(-1.0),
-        Some("glim_l10") => Link::Power(-2.0),
-        _ => Link::Power(power.unwrap_or(1.0)),
-    };
+    let link = posted_link(est.macros.get("link").map(String::as_str), power);
     (family, link, denom)
 }
 
@@ -4386,6 +4426,120 @@ fn parse_pr_arg(arg: &str) -> Result<(f64, Option<f64>), SessionError> {
         [a] => Ok((num(a)?, None)),
         [a, b] => Ok((num(a)?, Some(num(b)?))),
         _ => Err(SessionError::syntax(format!("pr({arg}) invalid"))),
+    }
+}
+
+/// The expression of the weights of the fit.
+fn fitted_weight(est: &EstimationResult) -> Result<Option<Expr>, SessionError> {
+    let text = est.macros.get("wexp");
+    text.map(|text| parse_expr(text.trim().trim_start_matches('=').trim()))
+        .transpose()
+        .map_err(Into::into)
+}
+
+/// The diagonal of the hat matrix after `glm`, by the rows of the data. Black-box Stata 19.5: it is
+/// computed again from the present data and `e(b)`, over the estimation sample, whatever `vce()` was,
+/// as `W x' (X' w W X)^-1 x` with the expected weights `W` at the means without limits. A constant
+/// is in it even after `noconstant`. A row without an outcome or a weight adds nothing to the sums, but
+/// has a value.
+struct Leverage(Vec<Option<f64>>);
+
+impl Leverage {
+    fn new(session: &StataSession, est: &EstimationResult) -> Result<Self, SessionError> {
+        let text = |name: &str| est.macros.get(name).map(String::as_str);
+        let (family, link, denom) = fitted_family(est);
+        // Black-box: not with "Robust", but with the "Semirobust" of `irls`.
+        if text("vcetype") == Some("Robust") {
+            let form = "hat and likelihood are not allowed after a robust variance";
+            return Err(SessionError::runtime(198, form));
+        }
+        if est.extra_matrices.contains_key("Cns") {
+            let form = "predict, hat or likelihood after glm with constraints() is not implemented";
+            return Err(SessionError::not_implemented(form));
+        }
+        let data = session.dataset();
+        let finite = |value: StataNum| match value {
+            StataNum::Finite(value) => Some(value),
+            StataNum::Missing(_) => None,
+        };
+        let number = |name: &str, row| finite(data.variable(name)?.data().get_num(row)?);
+        let offset = text("offset").map(|name| match name.strip_prefix("ln(") {
+            Some(inner) => (inner.trim_end_matches(')'), true),
+            None => (name, false),
+        });
+        let weight = fitted_weight(est)?;
+        let adds_constant = !est.design.include_constant;
+        let mut rows = Vec::new();
+        // All weights of the sample, also of rows that have lost a regressor
+        let (mut count, mut total) = (0.0, 0.0);
+        let sample = session.e_sample().unwrap_or_default();
+        for row in (0..data.n_obs()).filter(|&row| sample.get(row) == Some(&true)) {
+            let w = match &weight {
+                Some(weight) => finite(eval_expr(weight, session, Some(row))?.as_num()?),
+                None => Some(1.0),
+            };
+            if let Some(w) = w {
+                (count, total) = (count + 1.0, total + w);
+            }
+            let Some(mut x) = est
+                .design
+                .evaluate_row(data, row, UnseenLevelPolicy::Zero)?
+            else {
+                continue;
+            };
+            let off = match offset {
+                Some((name, true)) => number(name, row).filter(|v| *v > 0.0).map(f64::ln),
+                Some((name, false)) => number(name, row),
+                None => Some(0.0),
+            };
+            let m = match &denom {
+                Denom::Const(m) => Some(*m),
+                Denom::Var(name) => number(name, row),
+            };
+            let (Some(off), Some(m)) = (off, m) else {
+                continue;
+            };
+            let w = w.filter(|_| number(&est.depvar, row).is_some());
+            let eta = x.iter().zip(&est.b).map(|(x, b)| x * b).sum::<f64>() + off;
+            let mu = link.mu(eta, m);
+            let (g1, _) = link.derivs(mu, eta, m);
+            let own = 1.0 / (family.variance(mu, m).0 * g1 * g1);
+            if own.is_finite() {
+                x.extend(adds_constant.then_some(1.0));
+                rows.push((row, x, w.unwrap_or(0.0), own));
+            }
+        }
+        let scale = match text("wtype") {
+            Some("aweight") => count / total,
+            _ => 1.0,
+        };
+        let k = est.b.len() + usize::from(adds_constant);
+        let mut products = vec![0.0; k * k];
+        for (_, x, w, own) in &rows {
+            for i in (0..k).filter(|&i| x[i] != 0.0) {
+                let by = scale * w * own * x[i];
+                for j in i..k {
+                    products[i * k + j] += by * x[j];
+                }
+            }
+        }
+        for i in 0..k {
+            for j in 0..i {
+                products[i * k + j] = products[j * k + i];
+            }
+        }
+        let (inverse, _) = sym_invsym_pivoted(&products, k);
+        let mut diagonal = vec![None; data.n_obs()];
+        let all: Vec<usize> = (0..k).collect();
+        for (row, x, _, own) in &rows {
+            diagonal[*row] =
+                Some(own * crate::estimation::discrete::quad_form(x, &inverse, k, &all));
+        }
+        Ok(Self(diagonal))
+    }
+
+    fn of(&self, row: usize) -> Option<f64> {
+        self.0.get(row).copied().flatten()
     }
 }
 
@@ -4433,6 +4587,14 @@ pub(crate) fn predict_glm_count(
             CountStat::Deviance
         } else if is_glm && abbrev(name, "anscombe", 1) && arg.is_none() {
             CountStat::Anscombe
+        } else if is_glm && abbrev(name, "likelihood", 1) && arg.is_none() {
+            CountStat::Likelihood
+        } else if is_glm && abbrev(name, "hat", 1) && arg.is_none() {
+            CountStat::Hat
+        } else if is_glm && abbrev(name, "working", 1) && arg.is_none() {
+            CountStat::Working
+        } else if is_glm && (abbrev(name, "score", 2) || name == "scores") && arg.is_none() {
+            CountStat::Score
         } else if abbrev(name, "nooffset", 5) && arg.is_none() {
             if nooffset {
                 return Err(SessionError::runtime(
@@ -4466,8 +4628,7 @@ pub(crate) fn predict_glm_count(
             }
             unimpl_stat = Some(opt.name.clone());
             continue;
-        } else if ((!is_glm && abbrev(name, "score", 3))
-            || (is_glm && (name == "s" || abbrev(name, "score", 2))))
+        } else if ((!is_glm && abbrev(name, "score", 3)) || (is_glm && name == "s"))
             && arg.is_none()
         {
             if is_glm && nocooksd {
@@ -4486,20 +4647,6 @@ pub(crate) fn predict_glm_count(
             continue;
         } else if is_glm && abbrev(name, "adjusted", 3) && arg.is_none() {
             adjusted = true;
-            continue;
-        } else if is_glm
-            && arg.is_none()
-            && (abbrev(name, "hat", 1)
-                || abbrev(name, "likelihood", 1)
-                || abbrev(name, "working", 1))
-        {
-            if stat.is_some() || unimpl_stat.is_some() {
-                return Err(SessionError::runtime(
-                    198,
-                    "only one statistic may be specified",
-                ));
-            }
-            unimpl_stat = Some(opt.name.clone());
             continue;
         } else if is_glm
             && arg.is_none()
@@ -4529,21 +4676,27 @@ pub(crate) fn predict_glm_count(
         return Err(SessionError::runtime(198, "option adjusted not allowed"));
     }
     if is_glm && nocooksd {
-        if matches!(stat, Some(CountStat::Stdp)) {
+        if matches!(stat, Some(CountStat::Stdp | CountStat::Score)) {
             return Err(SessionError::runtime(
                 198,
-                "option nocooksd not allowed with stdp",
+                "option nocooksd not allowed with stdp or score",
             ));
         }
         if let Some(ref u) = unimpl_stat {
             let lu = u.as_str();
-            if abbrev(lu, "cooksd", 1) || lu == "s" || abbrev(lu, "score", 2) {
+            if abbrev(lu, "cooksd", 1) || lu == "s" {
                 return Err(SessionError::runtime(
                     198,
                     format!("option nocooksd not allowed with {u}"),
                 ));
             }
         }
+    }
+    if let (Some(CountStat::Score), true) = (stat, nooffset) {
+        return Err(SessionError::option_not_allowed("nooffset"));
+    }
+    if let (Some(CountStat::Likelihood | CountStat::Score), Some(name)) = (stat, &unimpl_mod) {
+        return Err(SessionError::option_not_allowed(name));
     }
     if let Some(opt_name) = unimpl_stat.or(unimpl_mod) {
         return Err(SessionError::not_implemented(format!(
@@ -4577,6 +4730,20 @@ pub(crate) fn predict_glm_count(
             _ => None,
         }
     };
+    let leverage = match stat {
+        CountStat::Hat | CountStat::Likelihood => Some(Leverage::new(session, est)?),
+        _ => None,
+    };
+    let after_irls = est.macros.get("opt").is_some_and(|opt| opt == "irls");
+    // Black-box: after `ml` a row with no weight, or one of 0, has no score.
+    let weight = match stat {
+        CountStat::Score if !after_irls => fitted_weight(est)?,
+        _ => None,
+    };
+    let phi = match est.scalars.get("phi") {
+        Some(crate::session::StataScalar::Float(phi)) => *phi,
+        _ => 1.0,
+    };
     let mut values: Vec<Option<f64>> = vec![None; n_obs];
     for (row, &active) in mask.iter().enumerate() {
         if !active {
@@ -4588,6 +4755,10 @@ pub(crate) fn predict_glm_count(
         else {
             continue;
         };
+        if stat == CountStat::Hat {
+            values[row] = leverage.as_ref().and_then(|leverage| leverage.of(row));
+            continue;
+        }
         let xb0: f64 = xrow.iter().zip(&est.b).map(|(a, c)| a * c).sum();
         let off = match &offset_expr {
             Some((var, is_log)) if !nooffset => match num_at(session, var, row) {
@@ -4622,47 +4793,75 @@ pub(crate) fn predict_glm_count(
                 let mu = eta.exp();
                 poisson_interval(mu, a, b)
             }
+            CountStat::Hat => unreachable!("done above"),
+            CountStat::Score => {
+                let Some(y) = num_at(session, &est.depvar, row) else {
+                    continue;
+                };
+                if let Some(weight) = &weight {
+                    match eval_expr(weight, session, Some(row))?.as_num()? {
+                        StataNum::Finite(w) if w != 0.0 => {}
+                        _ => continue,
+                    }
+                }
+                // Black-box: at the mean that `ml` holds, unlike the residuals.
+                let (mu, eta) = limited_mean(&family, link, eta, m);
+                (y - mu) / (family.variance(mu, m).0 * link.derivs(mu, eta, m).0) / phi
+            }
             CountStat::Response
             | CountStat::Pearson
             | CountStat::Deviance
+            | CountStat::Likelihood
+            | CountStat::Working
             | CountStat::Anscombe => {
                 let Some(y) = num_at(session, &est.depvar, row) else {
                     continue;
                 };
                 let mu = link.mu(eta, m);
+                let pearson = || {
+                    let v = family.variance(mu, m).0;
+                    (v > 0.0 && v.is_finite()).then(|| (y - mu) / v.sqrt())
+                };
+                let deviance = || {
+                    let d = family.deviance(y, mu, m);
+                    if !d.is_finite() {
+                        return None;
+                    }
+                    let in_closed = match family {
+                        Family::Gaussian => mu.is_finite(),
+                        Family::Binomial(_) => mu >= 0.0 && mu <= m,
+                        Family::Poisson | Family::Nbinomial { .. } => mu >= 0.0 && mu.is_finite(),
+                        Family::Gamma | Family::IGaussian => mu > 0.0 && mu.is_finite(),
+                    };
+                    if d < 0.0 {
+                        (d > -1e-12 && in_closed).then_some(0.0)
+                    } else if (y - mu) == 0.0 {
+                        Some(0.0)
+                    } else {
+                        Some((y - mu).signum() * d.sqrt())
+                    }
+                };
                 match stat {
                     CountStat::Response => y - mu,
-                    CountStat::Pearson => {
-                        let v = family.variance(mu, m).0;
-                        if !(v > 0.0 && v.is_finite()) {
+                    CountStat::Working => (y - mu) * link.derivs(mu, eta, m).0,
+                    CountStat::Pearson => match pearson() {
+                        Some(residual) => residual,
+                        None => continue,
+                    },
+                    CountStat::Deviance => match deviance() {
+                        Some(residual) => residual,
+                        None => continue,
+                    },
+                    CountStat::Likelihood => {
+                        let hat = leverage.as_ref().and_then(|leverage| leverage.of(row));
+                        let (Some(hat), Some(d), Some(p)) = (hat, deviance(), pearson()) else {
                             continue;
-                        }
-                        (y - mu) / v.sqrt()
-                    }
-                    CountStat::Deviance => {
-                        let d = family.deviance(y, mu, m);
-                        if !d.is_finite() {
-                            continue;
-                        }
-                        let in_closed = match family {
-                            Family::Gaussian => mu.is_finite(),
-                            Family::Binomial(_) => mu >= 0.0 && mu <= m,
-                            Family::Poisson | Family::Nbinomial { .. } => {
-                                mu >= 0.0 && mu.is_finite()
-                            }
-                            Family::Gamma | Family::IGaussian => mu > 0.0 && mu.is_finite(),
                         };
-                        if d < 0.0 {
-                            if d > -1e-12 && in_closed {
-                                0.0
-                            } else {
-                                continue;
-                            }
-                        } else if (y - mu) == 0.0 {
-                            0.0
-                        } else {
-                            (y - mu).signum() * d.sqrt()
+                        // A leverage of 1 up to rounding leaves no residual.
+                        if 1.0 - hat <= 8.0 * f64::EPSILON {
+                            continue;
                         }
+                        (y - mu).signum() * (d * d + p * p * hat / (1.0 - hat)).sqrt()
                     }
                     CountStat::Anscombe => match anscombe_residual(&family, y, mu, m) {
                         Some(v) => v,
@@ -4701,6 +4900,11 @@ pub(crate) fn predict_glm_count(
         CountStat::Pearson => "Pearson residual".to_string(),
         CountStat::Deviance => "deviance residual".to_string(),
         CountStat::Anscombe => "Anscombe residual".to_string(),
+        CountStat::Likelihood => "likelihood residual".to_string(),
+        CountStat::Score if after_irls => "score residual".to_string(),
+        CountStat::Score => "equation-level score from glm".to_string(),
+        CountStat::Hat => "hat diagonal".to_string(),
+        CountStat::Working => "working residual".to_string(),
     };
     let (name, ty) = &targets.vars[0];
     add_prediction_variable(session, name, *ty, &values, &label)?;
