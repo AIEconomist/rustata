@@ -10548,15 +10548,11 @@ pub fn exec_testparm(session: &mut StataSession, rest: &str) -> Result<(), Sessi
     // Black-box Stata 19.5: an unknown variable is reported before a wrong option.
     let mut terms: Vec<TpTerm> = Vec::new();
     let list = crate::commands::join_range_spacing(main);
-    let words = operator_words(&list);
-    let is_expanded = words.iter().any(|word| !list.contains(word));
-    for word in words {
-        let found = parse_testparm_token(session.dataset(), &word)?;
-        // `i.h#(i.g i.h)` has the term `i.h` in Stata: not supported.
-        if is_expanded && found.iter().any(has_factor_twice) {
-            return Err(SessionError::runtime(198, format!("{word} invalid name")));
-        }
-        terms.extend(found);
+    for token in split_testparm_tokens(&crate::dataset::ts_ops::dot_number_lists(&list)) {
+        terms.extend(parse_testparm_token(
+            session.dataset(),
+            &dot_operator_group(token),
+        )?);
     }
     for opt in crate::runtime::ado_loader::split_option_tokens(opts) {
         let arg = opt.arg.as_deref().map(str::trim);
@@ -10670,171 +10666,26 @@ pub fn exec_testparm(session: &mut StataSession, rest: &str) -> Result<(), Sessi
     exec_test(session, &spec)
 }
 
-/// The terms of a list of variables, each with a dot behind its operators and with no operator
-/// or interaction left inside parentheses: `c.L(x z)` is `c.L.(x z)`, `L(1/2)x` is `L(1/2).x`,
-/// `i.g#c.(x L.x)` is `i.g#c.x i.g#c.L.x`.
-///
-/// Black-box Stata 19.5: operators in front of parentheses belong to every name in them. The dot
-/// may be left out behind an operator letter only (`L(x)`, `cL(x)`), so that `l1(x)` is `l1 x` and
-/// `c(x)` is `c x`. A blank may stand between the dot and a name without operators, and words need
-/// none between them: `L(x)L(z)`, `x(z)`.
-pub(crate) fn operator_words(list: &str) -> Vec<String> {
-    let mut words = Vec::new();
-    let mut rest = list.trim_start();
-    while !rest.is_empty() {
-        let mut terms = vec![String::new()];
-        loop {
-            let (parts, after) = operator_word_part(rest);
-            terms = terms
-                .iter()
-                .flat_map(|term| parts.iter().map(move |part| format!("{term}{part}")))
-                .collect();
-            let after_marks = after.trim_start_matches('#');
-            let marks = &after[..after.len() - after_marks.len()];
-            rest = after_marks;
-            if marks.is_empty() {
-                break;
-            }
-            for term in &mut terms {
-                term.push_str(marks);
-            }
-        }
-        words.extend(terms.into_iter().filter(|term| !term.is_empty()));
-        rest = rest.trim_start();
-    }
-    words
-}
-
-/// Whether an interaction has a factor variable in two of its components, such as `i.h#1.h`.
-fn has_factor_twice(term: &TpTerm) -> bool {
-    let mut seen = std::collections::HashSet::new();
-    let mut parts = term.parts.iter();
-    parts.any(|part| matches!(part, TpPart::Factor { var, .. } if !seen.insert(var)))
-}
-
-/// The first component of an interaction in `text` in every way it can be read, and the text
-/// behind it.
-fn operator_word_part(text: &str) -> (Vec<String>, &str) {
-    let is_name = |word: &str| !word.contains(['.', '(', '#']);
-    // Whether a word has an operator that is no lag, such as `i.`, `Lb1.` and a level.
-    let has_factor_mark = |word: &str| {
-        let is_lag = |part: &str| {
-            part.starts_with(|c: char| "LFDSlfds".contains(c))
-                && part.chars().all(|c| "LFDSlfds0123456789(/) ".contains(c))
-        };
-        let mut parts = word.split('.').rev().skip(1);
-        parts.any(|part| !part.is_empty() && !is_lag(part))
+/// Puts the dot into `L(x z)` and `L(1)F(x)`. Black-box Stata 19.5: `testparm` reads time-series
+/// operators in front of names in parentheses as `L.(x z)` and `L(1)F.(x)`. The number list has its
+/// dot already: `L(1).F(x)`. Behind a digit there is no such dot: `l1(x)` is the variables `l1` and `x`.
+fn dot_operator_group(token: String) -> String {
+    let dotted = || {
+        let head = token.strip_suffix(')')?;
+        let (operators, names) = head.split_at(head.rfind('(')?);
+        let mut depth = 0usize;
+        let is_chain = operators.bytes().all(|b| {
+            depth = (depth + usize::from(b == b'(')).saturating_sub(usize::from(b == b')'));
+            depth > 0 || b").LFDSlfds0123456789".contains(&b)
+        });
+        let starts = |text: &str, ok: fn(char) -> bool| text.starts_with(ok);
+        (is_chain
+            && starts(operators, char::is_alphabetic)
+            && operators.ends_with(|c: char| "LFDSlfds".contains(c))
+            && starts(&names[1..], |c| c.is_alphabetic() || c == '_'))
+        .then(|| format!("{operators}.{names})"))
     };
-    // Whether an operator of a word has an `o`, unlike `ib(none).` and `c.income#c.x`.
-    let has_omit_mark = |word: &str| {
-        word.split('#').any(|component| {
-            let mut parts = component.split('.').rev().skip(1);
-            parts.any(|part| part.split('(').next().unwrap_or("").contains(['o', 'O']))
-        })
-    };
-    let mut operators = String::new();
-    let mut rest = text;
-    loop {
-        let end = rest
-            .find(|c: char| c.is_whitespace() || matches!(c, '(' | ')' | '#'))
-            .unwrap_or(rest.len());
-        let (run, after) = rest.split_at(end);
-        if !after.starts_with('(') {
-            let name = after.trim_start();
-            let end_of_name = name.find(|c: char| c.is_whitespace() || c == ')');
-            if run.ends_with('.')
-                && name.starts_with(|c: char| c.is_alphabetic() || c == '_')
-                && is_name(&name[..end_of_name.unwrap_or(name.len())])
-            {
-                operators.push_str(run);
-                rest = name;
-                continue;
-            }
-            // A `)` without its `(` stays with the word.
-            let end = end + usize::from(after.starts_with(')'));
-            return (vec![format!("{operators}{}", &rest[..end])], &rest[end..]);
-        }
-        let Some(close) = matching_close(after.as_bytes(), 0, b'(', b')') else {
-            return (vec![format!("{operators}{rest}")], "");
-        };
-        let (group, behind) = after.split_at(close + 1);
-        let last = &run[run.rfind('.').map_or(0, |dot| dot + 1)..];
-        let is_operator = last.starts_with(char::is_alphabetic)
-            && last.ends_with(|c: char| "LFDSlfds".contains(c))
-            && last
-                .bytes()
-                .all(|b| b"LFDSlfdscioCIO0123456789".contains(&b));
-        let numbers = |letter: &str| {
-            crate::runtime::ado_loader::expand_ts_ops(&format!("{letter}{group}")).is_some()
-        };
-        let is_factor = matches!(&*last.to_ascii_lowercase(), "i" | "b" | "ib");
-        if is_factor && behind.starts_with('.') || is_operator && numbers(&last[last.len() - 1..]) {
-            operators.push_str(run);
-            operators.push_str(group);
-            if behind.starts_with(|c: char| c.is_alphabetic() || "_*?~(".contains(c)) {
-                operators.push('.');
-            }
-            rest = behind;
-            continue;
-        }
-        // `ib(2)o.g` and `oib(2).g` are one wrong word, unlike `i(g) x`.
-        let is_mark = |text: &str| text.bytes().all(|b| b"iboncIBONC".contains(&b));
-        let marks = behind.split_once('.').map(|(marks, _)| marks);
-        if last.contains(['i', 'b', 'I', 'B']) && is_mark(last) && marks.is_some_and(is_mark) {
-            let end = behind.find(char::is_whitespace).unwrap_or(behind.len());
-            let word = format!("{operators}{run}{group}{}", &behind[..end]);
-            return (vec![word], &behind[end..]);
-        }
-        if !(last.is_empty() || is_operator) {
-            return (vec![format!("{operators}{run}")], after);
-        }
-        operators.push_str(run);
-        let words = operator_words(&group[1..close]);
-        if is_operator {
-            // Names in parentheses are no operator: `L(x).z`.
-            if behind.starts_with('.') {
-                let end = behind.find(char::is_whitespace).unwrap_or(behind.len());
-                let word = format!("{operators}{group}{}", &behind[..end]);
-                return (vec![word], &behind[end..]);
-            }
-            // `L(L.x)` is r(111), unlike `L.(L.x)`, `L(L(x))` and `L(c.x)`.
-            let mut inner = group.split(|c: char| c.is_whitespace() || c == '(');
-            let is_lagged = |word: &str| {
-                let operators = word.split_once('.').map_or("", |(operators, _)| operators);
-                operators.contains(|c: char| "LFDSlfds".contains(c))
-            };
-            if words.is_empty() || inner.any(is_lagged) {
-                return (vec![format!("{operators}{group}")], behind);
-            }
-            operators.push('.');
-        }
-        // In `c.(x i.g)` the inner mark wins, `o.(x L.x)` and `L.(x oL.x)` test all: not supported.
-        let is_omitting = has_omit_mark(&operators);
-        let is_mixed = |word: &String| {
-            word.contains('#') || has_factor_mark(word) || is_omitting && !is_name(word)
-        };
-        let is_omitted = |word: &String| !operators.is_empty() && has_omit_mark(word);
-        // `L(0/1).(c.x#c.z)` is `c.x#c.z cL.x#cL.z` in Stata: not supported.
-        let is_paired = |word: &String| operators.contains('(') && word.contains('#');
-        if words.iter().any(|word| is_omitted(word) || is_paired(word))
-            || has_factor_mark(&operators) && words.iter().any(is_mixed)
-        {
-            return (vec![format!("{operators}{group}")], behind);
-        }
-        let parts = if !words.is_empty() && words.iter().all(|word| is_name(word)) {
-            vec![format!("{operators}({})", words.join(" "))]
-        } else {
-            let with_operators = |word: &String| {
-                let parts = word.split_inclusive('#').map(|part| match part {
-                    "#" => part.to_string(),
-                    _ => format!("{operators}{part}"),
-                });
-                parts.collect()
-            };
-            words.iter().map(with_operators).collect()
-        };
-        return (parts, behind);
-    }
+    dotted().unwrap_or(token)
 }
 
 /// One component of a `testparm` term or of an `e(b)` column name.
@@ -10952,6 +10803,31 @@ fn base_marked(ops_lower: &str) -> bool {
         .iter()
         .enumerate()
         .any(|(i, &c)| c == b'b' && bytes.get(i + 1) != Some(&b'n'))
+}
+
+/// The whitespace-separated tokens of a `testparm` varlist, keeping `( ... )` groups whole.
+fn split_testparm_tokens(text: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut cur = String::new();
+    let mut depth = 0usize;
+    for c in text.chars() {
+        match c {
+            '(' => depth += 1,
+            ')' => depth = depth.saturating_sub(1),
+            _ => {}
+        }
+        if c.is_whitespace() && depth == 0 {
+            if !cur.is_empty() {
+                out.push(std::mem::take(&mut cur));
+            }
+        } else {
+            cur.push(c);
+        }
+    }
+    if !cur.is_empty() {
+        out.push(cur);
+    }
+    out
 }
 
 /// The base a factor operator declares (black-box Stata 19.5).
@@ -11644,7 +11520,7 @@ fn parse_testparm_component(
     for spec in var_spec.split_whitespace() {
         // A name starts with a letter (any script: `région`, `élan`), `_` or a wildcard.
         if spec.contains(['.', '(', ')', '#'])
-            || !spec.starts_with(|c: char| c.is_alphabetic() || matches!(c, '_' | '*' | '?' | '~'))
+            || !spec.starts_with(|c: char| c.is_alphabetic() || matches!(c, '_' | '*' | '?'))
         {
             return Err(invalid());
         }
@@ -11686,10 +11562,6 @@ fn parse_testparm_component(
             continue;
         }
         for var in &vars {
-            let variable = dataset.variable(var).filter(|_| has_ts);
-            if variable.is_some_and(|variable| variable.storage_type().is_string()) {
-                return Err(SessionError::runtime(109, "type mismatch"));
-            }
             let ts_var = if ts_prefix.is_empty() {
                 var.clone()
             } else {

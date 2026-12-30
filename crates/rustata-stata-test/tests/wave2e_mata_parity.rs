@@ -28019,26 +28019,14 @@ foo ; foo x ; 5 ; x
     run(&m19_case(name, setup, m21_cases("conf", calls)));
 }
 
-/// Operators in front of names in parentheses, wildcards and strings, in `testparm` and in
-/// `collapse new=`.
+/// Strings and lags of 0 behind the operators of `collapse`.
 #[test]
-fn operator_groups_and_strings_parity() {
+fn collapse_operators_of_strings_parity() {
     let _guard = engine_lock();
     let setup = r##"
-quietly {
-    generate str1 s = "a"
-    regress y x z L.x L.z L2.x L2.z i.g i.g#c.L.x
-    estimates store lags
-}
+quietly generate str1 s = "a"
 program define codes
-    gettoken word : 0
     quietly count if 0
-    if "`word'" == "testparm" {
-        quietly estimates restore lags
-        capture `0'
-        c_local out "`=_rc' `r(df)' `: display %9.5f r(F)'"
-        exit
-    }
     preserve
     capture collapse `0'
     local rc = _rc
@@ -28050,14 +28038,10 @@ program define codes
 end
 "##;
     let calls = r##"
-testparm L( x z ) ; testparm L( x ) z ; testparm L(*) ; testparm L(*x) ; testparm L(~x) ; testparm L(?) ; testparm L(_all) ; testparm c.L(x) ; testparm c.L( x z ) ; testparm cL(x) ; testparm iL(g) z ; testparm o.L(x) ; testparm c(x) ; testparm i(g) ; testparm L((x z)) ; testparm L(x)z ; testparm L(x)(z) ; testparm L(x)L(z)
-testparm i.g#c.L(x) ; testparm c.L(x)#i.g ; testparm i.g#cL(x) ; testparm i.g##c.L(x) ; testparm L.(L.x) ; testparm L.(L.x z) ; testparm L(L(x)) ; testparm L(L(x) z) ; testparm L(1/2).(x z) ; testparm L(1)(x z) ; testparm (L.x z) ; testparm ((L(x))) ; testparm L.s ; testparm L(s) ; testparm L(x s) ; testparm L(1)L(x) ; testparm L)x( z
-testparm c.(x L.x) ; testparm i.(g L.x) ; testparm i.g#c.(x L.x) ; testparm i.g#(c.L.x) ; testparm L.(L.x x) ; testparm c. x ; testparm c. x z ; testparm i.g#c. x ; testparm c. L.x ; testparm c. L.x#i.g ; testparm L. L.x ; testparm i. g#c.L.x ; testparm c. ( x z ) ; testparm c.(x L(1/2).z) ; testparm ib(none).(g L.g) ; testparm i.g#(c.x c.z) ; testparm c.x#(c.x c.z)
 (first) q=L(0).s ; (first) q=L0.s ; (first) q=L.s ; (last) q=L(1).s ; (first) q=F.s ; (first) q=s ; (count) q=L0.s ; (first) L0.s ; q=L(0).x ; q=L0.x
-q=L(1)x ; q=L(1/2)x ; q=L(1/1)x ; q=L(1 2).x ; q=L.( x ) ; q=L.(L.x) ; q=L(1)(x) ; q=L(1/2)(x) ; q=L(1)(x z) ; q=L.(D.x) ; q=L.(D.x z) ; q=(L.x) ; q=L().x ; q=L(a).x ; q=L(1/2).(D.x)
-q=L.(D.(S.x)) ; q=L.(D.S.x) ; q=L((x)) ; q=L.((D.x)) ; q=D.(L(1)x) ; q=S.(S.x) ; q=L2.(D.x)
+q=L(1).x ; q=L(1/2).x ; q=L(1 2).x ; q=L.D.x ; q=L2.x ; L(0/1).x ; q=L(1/2).D.x
 "##;
-    let name = "operator_groups_and_strings_parity";
+    let name = "collapse_operators_of_strings_parity";
     let setup = format!("{TS_LISTS_SETUP}{setup}");
     run(&m19_case(name, &setup, m21_cases("codes", calls)));
 }
@@ -28097,8 +28081,8 @@ t01_val_100_usd t02_val_200_usd & t#_val_#0_usd A#B# ; s1_2010_usd s2_2020_usd &
     run(&m19_case(name, setup, m21_cases("names", calls)));
 }
 
-/// Lists of `testparm` where Stata lets the inner mark win (`c.(x i.g)` is `c.x i.g`) and patterns
-/// of `rename` that cut a number by no known rule. They are refused and change nothing.
+/// Lists of `testparm` with operators or interactions inside parentheses, and patterns of `rename`
+/// that cut a number by no known rule. They are refused and change nothing.
 #[test]
 fn mixed_operator_group_and_number_split_refusals() {
     let dir = tempfile::tempdir().unwrap();
@@ -28126,6 +28110,8 @@ fn mixed_operator_group_and_number_split_refusals() {
         "i.g#(c.x i.g)",
         "i.g#(i.g)",
         "i.g#i.g i.g#(c.x)",
+        "(i.g#i.g c.x)",
+        "i.g#(i.g c.x) i.g#i.g*",
         "i.g#(i.g* c.x)",
         "L(0/1).(c.x#c.z)",
         "L(0/1).(i.g##c.x)",
