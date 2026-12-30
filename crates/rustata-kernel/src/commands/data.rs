@@ -2206,60 +2206,99 @@ fn parse_new_pattern(token: &str) -> Result<Vec<(NewPiece, Option<usize>)>, Sess
     Ok(pieces)
 }
 
-/// Anchored match of `name`, from the place `at` on, against an old pattern. Wildcards are greedy
-/// with backtracking (black-box Stata 19.5: `rename *_* *.` turns `q_r_s` into `q_r`), but a `*`
-/// leaves the digits before a `#` to it. With `whole`, a `#` takes only whole numbers. Pushes one
-/// capture per wildcard.
-fn match_old_pattern(
-    pieces: &[OldPiece],
-    name: &[char],
-    at: usize,
+/// Anchored match of a name against an old pattern. Wildcards are greedy with backtracking
+/// (black-box Stata 19.5: `rename *_* *.` turns `q_r_s` into `q_r`), but a `*` leaves the digits
+/// before a `#` to it. With `whole`, a `#` takes only whole numbers.
+struct OldMatch<'a> {
+    pieces: &'a [OldPiece],
+    name: &'a [char],
     whole: bool,
-    caps: &mut Vec<String>,
-) -> bool {
-    let Some((first, rest)) = pieces.split_first() else {
-        return at == name.len();
-    };
-    let is_digit = |i: usize| name.get(i).is_some_and(char::is_ascii_digit);
-    let in_number = |i: usize| i > 0 && is_digit(i - 1) && is_digit(i);
-    let digits = (at..name.len()).take_while(|&i| is_digit(i)).count();
-    let mut lengths: Vec<usize> = match *first {
-        OldPiece::Lit(c) => {
-            return name.get(at) == Some(&c) && match_old_pattern(rest, name, at + 1, whole, caps);
-        }
-        OldPiece::Star => (0..=name.len() - at).rev().collect(),
-        OldPiece::Quest => (1..=(name.len() - at).min(1)).collect(),
-        OldPiece::Hash if whole && !rest.contains(&OldPiece::Star) => {
-            let from = if in_number(at) {
-                digits + 1
-            } else {
-                digits.max(1)
-            };
-            (from..=digits).collect()
-        }
-        OldPiece::Hash => (1..=digits).rev().collect(),
-        OldPiece::Digits(width) => (width..=width.min(digits)).collect(),
-    };
-    if *first == OldPiece::Star && rest.first() == Some(&OldPiece::Hash) {
-        let cuts = at > 0 && rest.contains(&OldPiece::Star);
-        lengths.sort_by_key(|length| {
-            let i = at + length;
-            let start = (0..=i).rev().take_while(|&i| is_digit(i)).last();
-            let end = (i..name.len()).take_while(|&i| is_digit(i)).last();
-            match (start, end) {
-                (Some(start), Some(end)) if cuts => i != (start + at).min(end),
-                _ => cuts || in_number(i),
-            }
-        });
+    /// What each wildcard takes, in the order of the pattern.
+    taken: Vec<std::ops::Range<usize>>,
+    /// The places that failed, by piece and character. Whether the rest of the pattern fits the
+    /// rest of the name depends on nothing else, so each pair is tried once. Without this,
+    /// `*#*#*#z` needs exponential time on long names.
+    failed: Vec<bool>,
+}
+
+impl<'a> OldMatch<'a> {
+    /// What the wildcards of `pieces` take of `name`, if it fits.
+    fn find(
+        pieces: &'a [OldPiece],
+        name: &'a [char],
+        whole: bool,
+    ) -> Option<Vec<std::ops::Range<usize>>> {
+        let mut search = Self {
+            pieces,
+            name,
+            whole,
+            taken: Vec::new(),
+            failed: vec![false; pieces.len() * (name.len() + 1)],
+        };
+        search.fits(0, 0).then_some(search.taken)
     }
-    lengths.into_iter().any(|length| {
-        caps.push(name[at..at + length].iter().collect());
-        let matched = match_old_pattern(rest, name, at + length, whole, caps);
-        if !matched {
-            caps.pop();
+
+    /// Whether the pieces from `piece` on fit the characters from `at` on.
+    fn fits(&mut self, piece: usize, at: usize) -> bool {
+        if piece == self.pieces.len() {
+            return at == self.name.len();
         }
-        matched
-    })
+        let place = piece * (self.name.len() + 1) + at;
+        if self.failed[place] {
+            return false;
+        }
+        let fits = if let OldPiece::Lit(c) = self.pieces[piece] {
+            self.name.get(at) == Some(&c) && self.fits(piece + 1, at + 1)
+        } else {
+            self.lengths(piece, at).into_iter().any(|length| {
+                self.taken.push(at..at + length);
+                let fits = self.fits(piece + 1, at + length);
+                if !fits {
+                    self.taken.pop();
+                }
+                fits
+            })
+        };
+        self.failed[place] = !fits;
+        fits
+    }
+
+    /// The numbers of characters that the wildcard `piece` may take from `at` on, best one first.
+    fn lengths(&self, piece: usize, at: usize) -> Vec<usize> {
+        let (first, rest) = (self.pieces[piece], &self.pieces[piece + 1..]);
+        let name = self.name;
+        let is_digit = |i: usize| name.get(i).is_some_and(char::is_ascii_digit);
+        let in_number = |i: usize| i > 0 && is_digit(i - 1) && is_digit(i);
+        let digits = (at..name.len()).take_while(|&i| is_digit(i)).count();
+        let mut lengths: Vec<usize> = match first {
+            OldPiece::Lit(_) => vec![1],
+            OldPiece::Star => (0..=name.len() - at).rev().collect(),
+            OldPiece::Quest => (1..=(name.len() - at).min(1)).collect(),
+            OldPiece::Hash if self.whole && !rest.contains(&OldPiece::Star) => {
+                let from = if in_number(at) {
+                    digits + 1
+                } else {
+                    digits.max(1)
+                };
+                (from..=digits).collect()
+            }
+            OldPiece::Hash => (1..=digits).rev().collect(),
+            OldPiece::Digits(width) => (width..=width.min(digits)).collect(),
+        };
+        if first == OldPiece::Star && rest.first() == Some(&OldPiece::Hash) {
+            let cuts = at > 0 && rest.contains(&OldPiece::Star);
+            lengths.sort_by_key(|length| {
+                let i = at + length;
+                let start = (0..=i).rev().take_while(|&i| is_digit(i)).last();
+                let end = (i..name.len()).take_while(|&i| is_digit(i)).last();
+                match (start, end) {
+                    (Some(start), Some(end)) if cuts => i != (start + at).min(end),
+                    _ => cuts || in_number(i),
+                }
+            });
+        }
+        lengths
+    }
 }
 
 /// What the wildcards of an old pattern take of `name`.
@@ -2271,8 +2310,9 @@ fn match_old_pattern(
 /// digits as there are characters in front of it: `ab*#_*` splits `ab1234_c` into `12`, `34` and `c`.
 fn old_captures(pattern: &[OldPiece], name: &[char]) -> Option<Vec<String>> {
     let capture = |pieces: &[OldPiece], name: &[char], whole: bool| {
-        let mut caps = Vec::new();
-        match_old_pattern(pieces, name, 0, whole, &mut caps).then_some(caps)
+        let taken = OldMatch::find(pieces, name, whole)?;
+        let text = |place: std::ops::Range<usize>| name[place].iter().collect::<String>();
+        Some(taken.into_iter().map(text).collect::<Vec<_>>())
     };
     capture(pattern, name, true).or_else(|| match pattern {
         [head @ .., OldPiece::Hash] if head.contains(&OldPiece::Star) => {
@@ -2317,7 +2357,7 @@ fn find_old_pattern(
     let mut sources = Vec::new();
     for var in dataset.variables() {
         let name: Vec<char> = var.name.chars().collect();
-        if !match_old_pattern(&loose, &name, 0, false, &mut Vec::new()) {
+        if OldMatch::find(&loose, &name, false).is_none() {
             continue;
         }
         found = true;
@@ -4011,4 +4051,23 @@ pub fn exec_char(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
         ds.set_characteristic_bytes(target, name.to_string(), bytes);
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Without the table of failed places this takes hours.
+    #[test]
+    fn many_number_wildcards_end_soon_on_long_names() {
+        let name: Vec<char> = "a1_2020_01_15_extra_long_name_12".chars().collect();
+        let fits = |pattern: &str| {
+            let pattern = parse_old_pattern(pattern).unwrap();
+            old_captures(&pattern, &name).is_some()
+        };
+        assert!(!fits(&format!("{}q", "*#".repeat(12))));
+        assert!(!fits(&format!("{}q", "*?".repeat(12))));
+        assert!(!fits(&format!("{}q#", "*#_".repeat(4))));
+        assert!(fits("*#_*#_*#_*#_*#"));
+    }
 }

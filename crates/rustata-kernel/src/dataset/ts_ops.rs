@@ -1285,6 +1285,34 @@ fn next_collapse_token(text: &str, start: usize) -> usize {
     next_paren_aware_token(text, start)
 }
 
+/// The variable `word` of `collapse new=word` when it has time-series operators: its name and the
+/// temporary columns it needs.
+///
+/// Black-box Stata 19.5: `new=` takes one variable without a wildcard, a range or a list, so that
+/// `L.x*`, `L.x-z` and `L.(x z)` are r(198), also where they find one variable. A number list of
+/// several numbers in front of one variable is r(103).
+fn expand_ts_source(
+    dataset: &StataDataset,
+    word: &str,
+) -> Result<Option<(String, Vec<String>)>, SessionError> {
+    let Some((names, terms)) = expand_ts_varlist_token(dataset, word)? else {
+        return Ok(None);
+    };
+    let source = &word[last_top_level_dot_ts(word).map_or(0, |dot| dot + 1)..];
+    if word.contains(char::is_whitespace) || source.contains(['*', '?', '-']) {
+        return Err(SessionError::syntax(format!("{word} invalid name")));
+    }
+    if let [name] = &names[..] {
+        return Ok(Some((name.clone(), terms)));
+    }
+    let name = source.trim_matches(['(', ')']);
+    let at = resolve_ts_base_var_index(dataset, name)?;
+    if !dataset.variables()[at].storage_type().is_numeric() {
+        return Err(SessionError::runtime(109, "type mismatch"));
+    }
+    Err(SessionError::runtime(103, "too many variables specified"))
+}
+
 /// Rewrite TS-operated source variables in `collapse (stat) [target=]tsvar ...` (black-box Stata
 /// 19.5: bare `d.my_x` defaults its output variable name to `Dmy_x` = canonical TS name without
 /// `.`, while `dx = d.my_x` keeps `dx`).
@@ -1338,14 +1366,11 @@ pub(crate) fn rewrite_ts_collapse(
                 after_eq = true;
                 continue;
             }
-            if let Some((expanded, ts_terms)) = expand_ts_varlist_token(dataset, rhs_trim)? {
-                let [one] = &expanded[..] else {
-                    return Err(SessionError::runtime(103, "too many variables specified"));
-                };
+            if let Some((one, ts_terms)) = expand_ts_source(dataset, rhs_trim)? {
                 any_rewritten = true;
                 out.push_str(lhs);
                 out.push('=');
-                out.push_str(one);
+                out.push_str(&one);
                 terms.extend(ts_terms);
                 after_eq = false;
                 continue;
@@ -1354,26 +1379,25 @@ pub(crate) fn rewrite_ts_collapse(
             after_eq = false;
             continue;
         }
+        if after_eq && let Some((one, ts_terms)) = expand_ts_source(dataset, tok)? {
+            any_rewritten = true;
+            out.push_str(&one);
+            terms.extend(ts_terms);
+            after_eq = false;
+            continue;
+        }
         if let Some((expanded, ts_terms)) = expand_ts_varlist_token(dataset, tok)? {
             any_rewritten = true;
-            if after_eq {
-                // `q = L(1/2).x`: one name cannot take two variables.
-                let [one] = &expanded[..] else {
-                    return Err(SessionError::runtime(103, "too many variables specified"));
-                };
-                out.push_str(one);
-            } else {
-                let mut pairs = Vec::with_capacity(expanded.len());
-                for item in &expanded {
-                    if item.contains('.') {
-                        let target = item.replace('.', "");
-                        pairs.push(format!("{target}={item}"));
-                    } else {
-                        pairs.push(item.clone());
-                    }
+            let mut pairs = Vec::with_capacity(expanded.len());
+            for item in &expanded {
+                if item.contains('.') {
+                    let target = item.replace('.', "");
+                    pairs.push(format!("{target}={item}"));
+                } else {
+                    pairs.push(item.clone());
                 }
-                out.push_str(&pairs.join(" "));
             }
+            out.push_str(&pairs.join(" "));
             terms.extend(ts_terms);
             after_eq = false;
             continue;

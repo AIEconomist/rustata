@@ -27799,3 +27799,141 @@ ols x z, df ; ols x z, nosvyadjust ; none ; none x, nosvyadjust ; none , nosvyad
     let setup = format!("{TS_LISTS_SETUP}{setup}");
     run(&m19_case(name, &setup, calls.chain(more)));
 }
+
+/// `confirm scalar` and `confirm matrix` with stored results and lists, `confirm number`, and the
+/// words that have to be in small letters.
+#[test]
+fn confirm_stored_results_parity() {
+    let _guard = engine_lock();
+    let setup = r##"
+quietly {
+    clear
+    set obs 40
+    generate double x = mod(_n * 37, 101) / 20
+    generate double y = x + mod(_n * 53, 97) / 30
+    regress y x
+}
+scalar plain = 1
+scalar strs = "abc"
+scalar nothing = .
+scalar N = 5
+scalar r = 6
+matrix M = J(2, 2, .)
+program define fill, rclass
+    return scalar a = 1
+    return scalar miss = .
+    return scalar missz = .z
+    return scalar n = 8
+    return local num "5"
+    matrix A = J(2, 2, 1)
+    return matrix A = A
+end
+program define conf
+    if "`1'" == "summarize" {
+        gettoken before 0 : 0, parse("&")
+        gettoken and 0 : 0, parse("&")
+        quietly `before'
+    }
+    else fill
+    capture confirm `0'
+    c_local out "`=_rc'"
+end
+program define pending, rclass
+    return scalar q = 3
+    return scalar miss = .
+    return local text "z"
+    matrix B = J(1, 1, 4)
+    return matrix B = B
+    capture confirm `0'
+    c_local out "`=_rc'"
+end
+"##;
+    let calls = r##"
+scalar r(a) ; scalar r(miss) ; scalar r(missz) ; scalar r(n) ; scalar r(N) ; scalar R(a) ; scalar r(num) ; scalar r(A) ; scalar r(nope) ; scalar r() ; scalar r( a ) ; scalar r (a) ; scalar r(a ; scalar r(a)) ; scalar r(a)x ; scalar r((a))
+scalar r(a) r(n) ; scalar r(a)r(n) ; scalar r(a)plain ; scalar r(a) r(nope) ; scalar r(nope) r(a) ; scalar plain strs ; scalar plain nope ; scalar r(a) plain nothing ; scalar plain plain ; scalar r ; scalar r N
+scalar e(N) ; scalar e(n) ; scalar e(df_r) e(N) ; scalar e(cmd) ; scalar e(b) ; scalar e(sample) ; scalar e(N_clust) ; scalar e(N)+1 ; scalar (e(N)) ; scalar x ; scalar pla ; scalar plai* ; scalar c(N) ; scalar _N ; scalar _b[x] ; scalar 5 ; scalar scalar(plain) ; scalar return(a)
+scalar ; scalar , ; scalar plain, exact ; sca r(a) ; scal r(a) ; scala r(a) ; sc r(a) ; SCALAR r(a) ; new scalar plain ; new scalar fresh ; new scalar r(a) ; numeric scalar plain ; scalars plain ; scalar "plain"
+summarize x & scalar r(N) r(mean) r(sd) ; summarize x & scalar r(p50) ; summarize x in 1 & scalar r(sd) ; summarize x if x > 99 & scalar r(N) ; summarize x if x > 99 & scalar r(mean) ; summarize x, detail & scalar r(p50)
+matrix r(A) ; matrix r( A ) ; matrix r(A)e(b) ; matrix r(A)M ; matrix M r(A) e(V) ; matrix e(N) ; matrix r(a) ; matrix M nope ; matrix M, ; matrix M[1,1] ; matrix ; new matrix M ; new matrix fresh ; MATRIX M ; numeric matrix M ; matrix plain
+number 5 ; number +5 ; number 5.5 ; number .5 ; number 5. ; number 1e3 ; number 1d3 ; number 1D+3 ; number 1e400 ; number 1.8X+001 ; number . ; number .a ; number inf ; number NaN ; number infinity ; number abc ; number 1e ; number 5 6 ; number 1,000 ; number - 5 ; number -. ; number "5" ; number ; NUMBER 5 ; new number 5 ; numeric number 5 ; n 5 ; numb 5
+integer number 5 ; integer number -5 ; integer number 007 ; integer number 5.0 ; integer number 5. ; integer number 1e3 ; integer number .5 ; integer number 12345678901234567890 ; integer number - ; integer number "7" ; integer number . ; integer 5
+"##;
+    let inside = r##"
+scalar return(q) ; scalar return( q ) ; scalar return(miss) ; scalar return(text) ; scalar return(nope) ; scalar return(B) ; scalar r(q) ; scalar return(q)return(miss) ; matrix return(B) ; matrix return(q)
+"##;
+    let name = "confirm_stored_results_parity";
+    let calls = m21_cases("conf", calls).chain(m21_cases("pending", inside));
+    run(&m19_case(name, setup, calls));
+}
+
+/// Which lists `collapse new=` takes and which return code the others give, what `testparm, df()`
+/// reads, and operators in front of names in parentheses.
+#[test]
+fn operator_source_and_df_codes_parity() {
+    let _guard = engine_lock();
+    let setup = r##"
+quietly {
+    generate myvar1 = mod(_n * 31, 89) / 20
+    generate l1 = mod(_n * 19, 37) / 10
+    generate str1 s = "a"
+    regress y x z l1 L.x L.z i.g
+    estimates store lags
+}
+program define codes
+    gettoken word : 0
+    quietly count if 0
+    if "`word'" == "testparm" {
+        quietly estimates restore lags
+        capture `0'
+        c_local out "`=_rc' `r(df)' `: display %9.4g r(df_r)' `: display %9.5f r(F)'"
+        exit
+    }
+    preserve
+    capture collapse `0'
+    local rc = _rc
+    unab names : _all
+    local first : word 1 of `names'
+    c_local out "`rc' `=_N' `names' `: display %9.5f `first'[1]'"
+    restore
+end
+"##;
+    let calls = r##"
+q=L.x ; q=L(1).x ; q=L(1/1).x ; q=L(1/2).x ; q=L(0/1).x ; q=L(2/1).x ; q=L(1(1)2).x ; q=F(1/2).x ; q=D(1/2).x ; q=L(1/2)D.x ; q=L(1/2).myv ; q=L(1/2).(x) ; q=L.(x) ; q=L.myv ; q=L.m~1
+q=L.x-z ; q=L.x-x ; q=L(1/2).x-z ; q=D.x-z ; q=L.(x z) ; q=L.(x x) ; q=L.( x ) ; q=L(1/2).(x z) ; q=D.(x z) ; q=L.x* ; q=L.my* ; q=L.myvar? ; q=L(1/2).my* ; q=L.* ; q=L.no* ; q=L.nope ; q=L(1/2).nope ; q=L(1/2).s ; q=L.s ; q=L.(x nope) ; q=L(1/2)D(1/2).x
+q = L.x-z ; q = L(1/2).x ; q = L.(x z) ; q = L.my* ; q= L.x-z ; q =L(1/2).x ; q=L.x-z, by(id) ; q=L(1/2).x, by(id) ; q=L.x* if t > 3 ; q=L.(x z) [aw=t] ; (sum) q=L.x-z ; (mean) p=x (sum) q=L(1/2).x ; q=L.x p=L.(x z) ; p=L.(x z) q=L(1/2).x ; q=L(1/2).x p=L.(x z) ; L.(x z) ; q=L.x p=D.z, by(id)
+testparm x, df(.) ; testparm x, df(.a) ; testparm x, df(.z) ; testparm x, df(.ab) ; testparm x, df(NaN) ; testparm x, df(inf) ; testparm x, df(-inf) ; testparm x, df(infinity) ; testparm x, df(1e400) ; testparm x, df(-1e400) ; testparm x, df(9e307) ; testparm x, df(1e-400) ; testparm x, df(0) ; testparm x, df(-1)
+testparm x, df(5) ; testparm x, df(+5) ; testparm x, df(5.5) ; testparm x, df(1e1) ; testparm x, df(1D1) ; testparm x, df(1.0X+003) ; testparm x, df("5") ; testparm x, df(""5"") ; testparm x, df(5,) ; testparm x, df(1/1) ; testparm x, df(2(1)2) ; testparm x, df(1/3) ; testparm x, df(1,2) ; testparm x, df(1 .) ; testparm x, df(.a 1) ; testparm x, df(1 inf) ; testparm x, df(a b) ; testparm x, df(1e) ; testparm x, df(- 5) ; testparm x, df(0x10) ; testparm x, df(c(N)) ; testparm x, df(1_0)
+testparm L(x) ; testparm L(x z) ; testparm L(x) z ; testparm l(x) i.g ; testparm F(x) ; testparm L(1)L(x) ; testparm L(1)L(x) z ; testparm L(1)F(x) ; testparm L(1/2)L(x) ; testparm L(1)L(nope) ; testparm L(nope) ; testparm L(1)L(1)x ; testparm l1(x) ; testparm l1(x) z ; testparm L1(x) ; testparm L2(x) ; testparm ll(x)
+"##;
+    let name = "operator_source_and_df_codes_parity";
+    let setup = format!("{TS_LISTS_SETUP}{setup}");
+    run(&m19_case(name, &setup, m21_cases("codes", calls)));
+}
+
+/// `rename` patterns with several `*#` on long names: none fits, some fit, all fit.
+#[test]
+fn rename_long_names_parity() {
+    let _guard = engine_lock();
+    let setup = r##"
+program define long
+    gettoken n 0 : 0
+    clear
+    quietly set obs 1
+    forvalues i = 1/`n' {
+        quietly generate a`i'_2020_01_15_extra_long_name = 1
+    }
+    quietly generate b7_2021_02_16_long_z = 1
+    capture rename `0'
+    local rc = _rc
+    unab names : _all
+    local first : word 1 of `names'
+    local last : word `=`n' + 1' of `names'
+    c_local out "`rc' `first' `last'"
+end
+"##;
+    let calls = r##"
+9 *#*#*#q y ; 9 *#_*#_*#_*q y ; 9 *#*#x* y ; 5 *#*#*#z *#*#*#y ; 5 *#_*#_*#_*z *_#_*_#_*_#_*y ; 5 *#_#_#_#_* w*_#_#_#_#_* ; 5 *_#_#_#_extra* *_#_#_#_e* ; 5 *#*#*#* *_#_*_#_*_#_*
+"##;
+    let name = "rename_long_names_parity";
+    run(&m19_case(name, setup, m21_cases("long", calls)));
+}
