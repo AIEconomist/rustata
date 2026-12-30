@@ -4759,11 +4759,8 @@ fn make_symmetric(m: &RealMatrix) -> MataResult<RealMatrix> {
         ));
     }
     let mut out = m.clone();
-    for i in 0..n {
-        for j in 0..i {
-            out.set(j, i, m.as_slice()[i * n + j])?;
-        }
-    }
+    let (from, to) = (m.as_slice(), out.try_make_mut()?);
+    crate::linalg::for_each_below_diagonal(n, |i, j| to[j * n + i] = from[i * n + j]);
     Ok(out)
 }
 
@@ -5962,6 +5959,21 @@ fn try_unicode_transform(bytes: &[u8], kind: UnicodeTransform, what: &str) -> Ma
                     out.extend_from_slice(repl_bytes);
                 }
             }
+            Ok(out)
+        }
+        // Plain letters keep their length, so one pass without the Unicode tables is enough.
+        UnicodeTransform::Proper if bytes.is_ascii() => {
+            let mut out = crate::value::alloc_elements(1, bytes.len())?;
+            let mut after_letter = false;
+            out.extend(bytes.iter().map(|b| {
+                let cased = if after_letter {
+                    b.to_ascii_lowercase()
+                } else {
+                    b.to_ascii_uppercase()
+                };
+                after_letter = b.is_ascii_alphabetic();
+                cased
+            }));
             Ok(out)
         }
         UnicodeTransform::Proper => {
@@ -8442,6 +8454,40 @@ mod tests {
             (got - want).abs() <= 1e-12 * want.abs().max(1.0),
             "{src}: {got} vs {want}"
         );
+    }
+
+    #[test]
+    fn strproper_of_plain_letters_is_the_one_of_all_letters() {
+        use super::{UnicodeTransform::Proper, try_unicode_transform};
+        let proper = |s: &[u8]| try_unicode_transform(s, Proper, "strproper()").unwrap();
+        // Every plain character after every other one, and with `é` behind it the general way
+        let mut s: Vec<u8> = (0..128)
+            .flat_map(|a| (0..128).flat_map(move |b| [a, b]))
+            .collect();
+        let plain = proper(&s);
+        s.extend("é".bytes());
+        let general = proper(&s);
+        assert_eq!(plain, general[..general.len() - 2]);
+        assert_eq!(
+            proper(b"mR. joHn o'neil-SMITH 2nd"),
+            b"Mr. John O'Neil-Smith 2Nd"
+        );
+        assert_eq!(proper(b""), b"");
+    }
+
+    #[test]
+    fn makesymmetric_takes_the_lower_triangle() {
+        for n in [0usize, 1, 2, 7, 8, 9, 17, 40] {
+            let cells = (0..n * n).map(|k| MataReal::new(k as f64)).collect();
+            let m = RealMatrix::from_vec(n, n, cells).unwrap();
+            let s = super::make_symmetric(&m).unwrap();
+            for (i, j) in (0..n).flat_map(|i| (0..n).map(move |j| (i, j))) {
+                let want = m.as_slice()[i.max(j) * n + i.min(j)];
+                assert_eq!(s.as_slice()[i * n + j], want);
+            }
+        }
+        let wide = RealMatrix::from_vec(1, 2, vec![MataReal::ONE; 2]).unwrap();
+        assert_eq!(super::make_symmetric(&wide).unwrap_err().stata_rc(), 3205);
     }
 
     #[test]

@@ -2746,12 +2746,15 @@ pub(crate) fn solve_ols_ordered<'a, C: DesignColumn<'a>>(
 /// original raw squared norms `orig_sq[j]` (`||x_j||_w^2`) and squared-norm tolerance `sq_tol`
 /// (e.g. `ml_common::COLLINEAR_TOL = 1e-9` or `xtreg::WITHIN_COLLINEAR_TOL`).
 ///
-/// Returns `None` whenever any column falls near the tolerance boundary or the kept basis is
-/// ill-conditioned so the caller automatically upgrades to Chunked TSQR.
+/// Returns `None` whenever any column falls near the tolerance boundary, or the kept basis is
+/// ill-conditioned and [`screen_is_certain`] cannot show that this changes nothing, so the caller
+/// automatically upgrades to Chunked TSQR. `reach` is what that function needs. A caller that goes on
+/// to compute with the products passes `None`, because then the condition matters.
 fn try_gram_sequential_screen(
     g_eff: &[f64],
     orig_sq: &[f64],
     max_abs: &[f64],
+    reach: Option<&[f64]>,
     m: usize,
     sq_tol: f64,
 ) -> Option<Vec<usize>> {
@@ -2764,6 +2767,9 @@ fn try_gram_sequential_screen(
     let mut kept_slots: Vec<usize> = Vec::with_capacity(m);
     let mut r_rows: Vec<Vec<f64>> = Vec::with_capacity(m);
     let mut kept_col_norms: Vec<f64> = Vec::with_capacity(m);
+    let mut omitted: Vec<OmittedColumn> = Vec::new();
+    // Whether rounding could matter, so that only a proof helps.
+    let mut in_doubt = false;
 
     for j in 0..m {
         let osq = orig_sq[j];
@@ -2792,9 +2798,7 @@ fn try_gram_sequential_screen(
         }
 
         let rem_sq = g_jj - proj_sq_sum;
-        if rem_sq < -1e-13 * osq {
-            return None;
-        }
+        in_doubt |= rem_sq < -1e-13 * osq;
         let rem_sq_clamped = rem_sq.max(0.0);
         let ratio = rem_sq_clamped / osq;
 
@@ -2805,11 +2809,9 @@ fn try_gram_sequential_screen(
 
         if ratio > sq_tol {
             // Also check relative residual against `g_jj` (within-centered norm): if `g_jj` itself
-            // was nearly cancelled by previously kept slopes (`rem_sq / g_jj < 1e-6`), check
-            // conditioning via TSQR so future projections stay accurate!
-            if g_jj > 0.0 && rem_sq_clamped < 1e-6 * g_jj {
-                return None;
-            }
+            // was nearly cancelled by previously kept slopes (`rem_sq / g_jj < 1e-6`), future
+            // projections may lose accuracy.
+            in_doubt |= g_jj > 0.0 && rem_sq_clamped < 1e-6 * g_jj;
             let diag = rem_sq_clamped.sqrt();
             if diag <= 0.0 || !diag.is_finite() {
                 return None;
@@ -2824,25 +2826,94 @@ fn try_gram_sequential_screen(
             r_rows.push(new_row);
             kept_slots.push(j);
             kept_col_norms.push(g_jj.sqrt());
+        } else {
+            omitted.push(OmittedColumn {
+                projections: proj_col,
+                rest: rem_sq_clamped,
+                limit: sq_tol * osq,
+                reach: reach.map_or(0.0, |reach| reach[j]),
+            });
         }
     }
 
     // Condition check on kept basis (against `g_eff` diagonal norms so scaling is unit-invariant).
     let k = kept_slots.len();
-    if k > 1 {
-        let mut r_flat = vec![0.0f64; k * k];
-        for i in 0..k {
-            for j in i..k {
-                r_flat[i * k + j] = r_rows[i][j];
-            }
+    let mut r_flat = vec![0.0f64; k * k];
+    for i in 0..k {
+        for j in i..k {
+            r_flat[i * k + j] = r_rows[i][j];
         }
-        let cond = scaled_upper_triangular_cond_inf(&r_flat, &kept_col_norms, k)?;
-        if cond > GRAM_MAX_COND {
+    }
+    let well_conditioned = || {
+        k < 2
+            || scaled_upper_triangular_cond_inf(&r_flat, &kept_col_norms, k)
+                .is_some_and(|cond| cond <= GRAM_MAX_COND)
+    };
+    if in_doubt || !well_conditioned() {
+        let kept_reach: Vec<f64> = kept_slots
+            .iter()
+            .map(|&slot| reach?.get(slot).copied())
+            .collect::<Option<_>>()?;
+        // One column alone is added up row by row in a whole chunk, with more rounding.
+        if m < 2 || !screen_is_certain(&r_flat, &kept_reach, &omitted) {
             return None;
         }
     }
 
     Some(kept_slots)
+}
+
+/// A column that [`try_gram_sequential_screen`] omits.
+struct OmittedColumn {
+    /// The column on the orthonormal basis of the columns that were kept before it.
+    projections: Vec<f64>,
+    /// The square of what they leave of it.
+    rest: f64,
+    /// It is omitted up to here.
+    limit: f64,
+    /// Like `kept_reach` of [`screen_is_certain`].
+    reach: f64,
+}
+
+/// Whether a screen of cross products omits the columns that the exact products omit, although they
+/// are rounded.
+///
+/// `r` is the factor of the products `G` of the kept columns, in their order. An entry `(a, b)` of the
+/// products is off by at most `e l_a l_b`, where `l` are the lengths in `kept_reach`. So `v'Gv` is off
+/// by at most `e (sum |v_a| l_a)^2`, for every `v`. This decides both cases:
+///
+/// - As `v_a^2 <= (G^-1)_aa v'Gv`, that is at most the part `e (sum l_a (G^-1)_aa^(1/2))^2` of `v'Gv`.
+///   What is left of a kept column is off by no larger part. The screen has kept only columns with at
+///   least 100 times the limit left.
+/// - The exact rest of an omitted column is the smallest `v'Gv` of the exact products with a factor 1
+///   for the column. So it is at most that for the factors that the rounded products give.
+fn screen_is_certain(r: &[f64], kept_reach: &[f64], omitted: &[OmittedColumn]) -> bool {
+    let k = kept_reach.len();
+    // At most 2048 products are added up one after the other, then the sums of the tiles and chunks;
+    // the factorization and its inverse add a few times `k`.
+    let e = (2_250.0 + 8.0 * k as f64) * f64::EPSILON;
+    let Some(inverse) = invert_upper_triangular_row_major(r, k) else {
+        return false;
+    };
+    let spread: f64 = (0..k)
+        .map(|a| kept_reach[a] * small_l2_norm(&inverse[a * k + a..(a + 1) * k]))
+        .sum();
+    // Not true for a missing value either.
+    let settled = e * spread * spread <= 0.01;
+    if !settled {
+        return false;
+    }
+    omitted.iter().all(|column| {
+        let before = column.projections.len();
+        let mut length = column.reach;
+        for a in 0..before {
+            let factor: f64 = (a..before)
+                .map(|t| inverse[a * k + t] * column.projections[t])
+                .sum();
+            length += factor.abs() * kept_reach[a];
+        }
+        column.rest + e * length * length <= 0.5 * column.limit
+    })
 }
 
 /// Exact sequential (varlist-order) double-reorthogonalized MGS on a tiny `r_rows × m` matrix
@@ -3190,6 +3261,13 @@ pub(crate) fn screen_collinear_sequential<'a, C: DesignColumn<'a>>(
                 d.is_finite() && d > 0.0 && (1.0 / d).is_finite()
             })
             .collect();
+        // The length of a column and, with a hundredth, that of what was taken off its values: they
+        // are rounded once when their mean is taken off, and added up over many rows after that.
+        let reach: Vec<f64> = (0..m)
+            .map(|j| {
+                cg.gram[j * m + j].sqrt() + 0.01 * (cg.w_sum.sqrt() * cg.shifted_means[j]).abs()
+            })
+            .collect();
         if valid_slots.is_empty() {
             return Ok(SequentialScreenResult {
                 kept_slots: Vec::new(),
@@ -3198,9 +3276,14 @@ pub(crate) fn screen_collinear_sequential<'a, C: DesignColumn<'a>>(
             });
         }
         if valid_slots.len() == m {
-            if let Some(kept_slots) =
-                try_gram_sequential_screen(&cg.gram, &orig_sq, &cg.max_abs_dev, m, sq_tol)
-            {
+            if let Some(kept_slots) = try_gram_sequential_screen(
+                &cg.gram,
+                &orig_sq,
+                &cg.max_abs_dev,
+                Some(&reach),
+                m,
+                sq_tol,
+            ) {
                 return Ok(SequentialScreenResult {
                     kept_slots,
                     keep_constant,
@@ -3212,9 +3295,15 @@ pub(crate) fn screen_collinear_sequential<'a, C: DesignColumn<'a>>(
             let sub_gram = extract_sub_gram(&cg.gram, m, &valid_slots);
             let sub_orig_sq: Vec<f64> = valid_slots.iter().map(|&j| orig_sq[j]).collect();
             let sub_max_abs: Vec<f64> = valid_slots.iter().map(|&j| cg.max_abs_dev[j]).collect();
-            if let Some(sub_kept) =
-                try_gram_sequential_screen(&sub_gram, &sub_orig_sq, &sub_max_abs, mv, sq_tol)
-            {
+            let sub_reach: Vec<f64> = valid_slots.iter().map(|&j| reach[j]).collect();
+            if let Some(sub_kept) = try_gram_sequential_screen(
+                &sub_gram,
+                &sub_orig_sq,
+                &sub_max_abs,
+                Some(&sub_reach),
+                mv,
+                sq_tol,
+            ) {
                 let kept_slots: Vec<usize> = sub_kept.into_iter().map(|s| valid_slots[s]).collect();
                 return Ok(SequentialScreenResult {
                     kept_slots,
@@ -3263,9 +3352,10 @@ pub(crate) fn screen_collinear_sequential<'a, C: DesignColumn<'a>>(
                 used_tsqr_fallback: false,
             });
         }
+        let reach: Vec<f64> = orig_sq.iter().map(|square| square.sqrt()).collect();
         if valid_slots.len() == m {
             if let Some(kept_slots) =
-                try_gram_sequential_screen(&ug.gram, &orig_sq, &ug.max_abs, m, sq_tol)
+                try_gram_sequential_screen(&ug.gram, &orig_sq, &ug.max_abs, Some(&reach), m, sq_tol)
             {
                 return Ok(SequentialScreenResult {
                     kept_slots,
@@ -3278,9 +3368,15 @@ pub(crate) fn screen_collinear_sequential<'a, C: DesignColumn<'a>>(
             let sub_gram = extract_sub_gram(&ug.gram, m, &valid_slots);
             let sub_orig_sq: Vec<f64> = valid_slots.iter().map(|&j| orig_sq[j]).collect();
             let sub_max_abs: Vec<f64> = valid_slots.iter().map(|&j| ug.max_abs[j]).collect();
-            if let Some(sub_kept) =
-                try_gram_sequential_screen(&sub_gram, &sub_orig_sq, &sub_max_abs, mv, sq_tol)
-            {
+            let sub_reach: Vec<f64> = valid_slots.iter().map(|&j| reach[j]).collect();
+            if let Some(sub_kept) = try_gram_sequential_screen(
+                &sub_gram,
+                &sub_orig_sq,
+                &sub_max_abs,
+                Some(&sub_reach),
+                mv,
+                sq_tol,
+            ) {
                 let kept_slots: Vec<usize> = sub_kept.into_iter().map(|s| valid_slots[s]).collect();
                 return Ok(SequentialScreenResult {
                     kept_slots,
@@ -3758,7 +3854,7 @@ pub(crate) fn pooled_centered_rss_share(
         }
     }
     if let Some(kept_slots) =
-        try_gram_sequential_screen(&gx, &orig_sq, &cg.max_abs_dev[..m], m, 1e-18)
+        try_gram_sequential_screen(&gx, &orig_sq, &cg.max_abs_dev[..m], None, m, 1e-18)
     {
         let k = kept_slots.len();
         if k == 0 {
@@ -4287,6 +4383,151 @@ mod tests {
         assert!(
             drop_res.kept_slots.is_empty(),
             "1e7 + _n must be omitted at COLLINEAR_TOL = 1e-9"
+        );
+    }
+
+    /// The columns that the QR keeps, without the cross products.
+    fn screen_by_qr(
+        cols: &[&[f64]],
+        weights: Option<&[f64]>,
+        has_constant: bool,
+        tol: f64,
+    ) -> Vec<usize> {
+        let cancel = CancelToken::new();
+        let (r, squares) = if has_constant {
+            let cg = stream_centered_gram(cols, None, weights, 1, &cancel).expect("products");
+            let (pivots, means) = (Some(&cg.pivots[..]), Some(&cg.shifted_means[..]));
+            let r = chunked_tsqr_factor(cols, None, pivots, means, weights, 1, &cancel);
+            let level = |j: usize| cg.w_sum * cg.means[j] * cg.means[j];
+            let square = |j: usize| cg.gram[j * cols.len() + j] + level(j);
+            (r, (0..cols.len()).map(square).collect::<Vec<f64>>())
+        } else {
+            let ug = stream_uncentered_gram(cols, None, weights, 1, &cancel).expect("products");
+            let r = chunked_tsqr_factor(cols, None, None, None, weights, 1, &cancel);
+            let square = |j: usize| ug.gram[j * cols.len() + j];
+            (r, (0..cols.len()).map(square).collect())
+        };
+        sequential_mgs_on_small_matrix(&r.expect("QR"), &squares, tol)
+    }
+
+    /// Regressors as in papers: age and its powers, years, groups, trends of groups, sums of other
+    /// columns, and columns that differ from such a sum by very little.
+    fn screened_design(seed: u64) -> (Vec<Vec<f64>>, Option<Vec<f64>>, String) {
+        let mut state = seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1;
+        let mut uniform = move || {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            (state >> 11) as f64 / (1u64 << 53) as f64
+        };
+        let n = [40, 300, 1_100, 5_000, 17_000][(uniform() * 5.0) as usize];
+        let groups = 2 + (uniform() * 14.0) as usize;
+        let first_year = [0.0, 1.0, 1990.0][(uniform() * 3.0) as usize];
+        let years = 3 + (uniform() * 12.0) as usize;
+        let group: Vec<usize> = (0..n)
+            .map(|_| (uniform() * groups as f64) as usize)
+            .collect();
+        let year: Vec<f64> = (0..n)
+            .map(|_| first_year + (uniform() * years as f64).floor())
+            .collect();
+        let age: Vec<f64> = (0..n).map(|_| 18.0 + (uniform() * 50.0).floor()).collect();
+        let mut cols: Vec<Vec<f64>> = Vec::new();
+        let mut label = format!("seed {seed}, {n} rows");
+        for _ in 0..2 + (uniform() * 6.0) as usize {
+            let kind = (uniform() * 9.0) as usize;
+            label += &format!(" {kind}");
+            match kind {
+                0 => {
+                    let powers = 1 + (uniform() * 4.0) as i32;
+                    cols.extend((1..=powers).map(|p| age.iter().map(|a| a.powi(p)).collect()));
+                }
+                1 => cols.extend((1..groups).map(|g| {
+                    let dummy = |&of: &usize| f64::from(u8::from(of == g));
+                    group.iter().map(dummy).collect()
+                })),
+                2 => cols.push(year.clone()),
+                3 => cols.extend((1..years).map(|y| {
+                    let dummy = |&of: &f64| f64::from(u8::from(of == first_year + y as f64));
+                    year.iter().map(dummy).collect()
+                })),
+                4 => cols.extend((1..groups).map(|g| {
+                    let trend = |(&of, &y): (&usize, &f64)| if of == g { y } else { 0.0 };
+                    group.iter().zip(&year).map(trend).collect()
+                })),
+                5 => {
+                    let (level, size) = (10f64.powi((uniform() * 9.0) as i32), uniform());
+                    cols.push((0..n).map(|_| level + size * uniform()).collect());
+                }
+                6 => {
+                    // A first value far away from all others.
+                    let mut column: Vec<f64> = (0..n).map(|_| uniform()).collect();
+                    column[0] = 10f64.powi((uniform() * 6.0) as i32);
+                    cols.push(column);
+                }
+                _ if cols.is_empty() => cols.push(age.clone()),
+                kind => {
+                    // A sum of columns, exact or with a rest around the limit.
+                    let size = if kind == 7 {
+                        0.0
+                    } else {
+                        10f64.powf(-8.0 * uniform())
+                    };
+                    let mut sum = vec![0.0; n];
+                    for column in &cols {
+                        let factor = 2.0 * uniform() - 1.0;
+                        add_scaled(&mut sum, factor, column);
+                    }
+                    let length = small_l2_norm(&sum) / (n as f64).sqrt();
+                    let rest = |v: &f64| v + size * length * (uniform() - 0.5);
+                    cols.push(sum.iter().map(rest).collect());
+                }
+            }
+        }
+        let weights = match (uniform() * 4.0) as usize {
+            0 => Some((0..n).map(|_| (uniform() * 60.0).floor()).collect()),
+            1 => Some((0..n).map(|_| uniform() + 1e-3).collect()),
+            _ => None,
+        };
+        (cols, weights, label)
+    }
+
+    /// The screen must keep what the QR keeps, whether or not it needs the QR.
+    #[test]
+    fn a_screen_without_qr_keeps_the_same_columns() {
+        // As every session does; otherwise a small QR waits for all processors.
+        faer::set_global_parallelism(faer::Par::Seq);
+        let cancel = CancelToken::new();
+        let designs = std::env::var("SCREEN_DESIGNS").map_or(250, |n| n.parse().expect("a number"));
+        let (mut by_products, mut omitted) = (0, 0);
+        for seed in 0..designs {
+            let (cols, weights, label) = screened_design(seed);
+            let cols: Vec<&[f64]> = cols.iter().map(Vec::as_slice).collect();
+            let weights = weights.as_deref();
+            for (has_constant, tol) in [(true, 1e-9), (false, 1e-9), (true, 1e-8), (false, 1e-13)] {
+                let screened = screen_collinear_sequential(
+                    &cols,
+                    0,
+                    None,
+                    weights,
+                    has_constant,
+                    false,
+                    tol,
+                    1,
+                    &cancel,
+                )
+                .expect("screen");
+                let by_qr = screen_by_qr(&cols, weights, has_constant, tol);
+                assert_eq!(
+                    screened.kept_slots, by_qr,
+                    "{label}, {has_constant}, {tol:e}"
+                );
+                omitted += usize::from(by_qr.len() < cols.len());
+                by_products += usize::from(!screened.used_tsqr_fallback);
+            }
+        }
+        eprintln!(
+            "{by_products} of {} without the QR, {omitted} with omitted columns",
+            4 * designs
         );
     }
 

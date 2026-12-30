@@ -1098,7 +1098,7 @@ fn run_by_per_group(
             session.write_output_line(&header);
         }
         let rows: Vec<usize> = (start..end).collect();
-        match original.select_rows(&rows) {
+        match original.select_rows_when_read(rows) {
             Ok(subset) => session.set_dataset(subset),
             Err(err) => {
                 outcome = Err(err);

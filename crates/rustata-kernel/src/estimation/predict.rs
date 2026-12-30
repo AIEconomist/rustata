@@ -5,7 +5,8 @@ use std::collections::HashMap;
 use std::ops::Range;
 
 use crate::commands::{
-    eval_row_mask, extract_if_in, is_valid_stata_varname, parse_options, split_options,
+    RowSelection, eval_row_mask, eval_row_selection, extract_if_in, is_valid_stata_varname,
+    parse_options, split_options,
 };
 use crate::dataset::{ColumnData, PackedCol, StataNum, StataStorageType, StataVariable};
 use crate::estimation::factor::{DesignRows, UnseenLevelPolicy};
@@ -934,8 +935,13 @@ fn predict_by_model(
     };
     let newvar = newvar.as_str();
 
-    let mask = eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
+    let selection = eval_row_selection(session, if_expr.as_deref(), in_range.as_ref())?;
     let n_obs = session.dataset().n_obs();
+    let few_rows = selection.few_rows(n_obs);
+    let mask = match selection {
+        RowSelection::Mask(mask) => mask,
+        other => other.to_mask(n_obs),
+    };
 
     // Validate all required design, FE, and dependent variables up front even if `if`/`in`
     // matches 0 rows (matching Stata: `predict p if 0` after `drop x` returns `_rc = 111`).
@@ -1062,7 +1068,9 @@ fn predict_by_model(
 
     let _rows = est.design.pin_rows(session.dataset(), &est.b);
     let effects = LazyCell::new(|| absorbed_fe_rows(&est, session));
-    let mut xb_rows = XbRows::new(&est.design, session.dataset(), &est.b, true);
+    // The pattern statistics of `logit` go through the whole sample of the fit.
+    let rows_read = few_rows.as_deref().filter(|_| !is_logit_pattern_stat);
+    let mut xb_rows = IndexRows::new(&est, session, rows_read);
     let offset = OffsetRows::new(&est, session, nooffset);
     let ppml_offset = OffsetRows::new(&est, session, false);
 
@@ -1703,7 +1711,8 @@ fn predict_by_model(
             }
         })
     };
-    let (col, missing_count) = prediction_column(storage_type, n_obs, &mut value_of)?;
+    let few_rows = few_rows.as_deref();
+    let (col, missing_count) = prediction_column(storage_type, n_obs, few_rows, &mut value_of)?;
 
     let mut var = StataVariable::new(newvar, col);
     let label = if stat == PredictStat::Cooksd {
@@ -1836,7 +1845,7 @@ fn predict_by_model(
     var.label = Some(label);
     // They read the data that the new variable joins.
     drop((xb_rows, design_rows));
-    session.dataset_mut().add_variable(var)?;
+    session.dataset_mut().add_variable_unchecked_valid(var)?;
 
     if assumed_default {
         let desc = match stat {
@@ -2019,9 +2028,55 @@ fn predict_binary_score(
     Ok(())
 }
 
+/// `x_i' b` for a loop over the rows of `predict`.
+enum IndexRows<'a> {
+    Blocks(Box<XbRows<'a>>),
+    /// Rows that lie far apart. A block would compute hundreds of others for each of them.
+    Single(
+        &'a crate::estimation::result::EstimationResult,
+        &'a StataSession,
+    ),
+}
+
+impl<'a> IndexRows<'a> {
+    /// `rows` are those that the loop reads, `None` for most rows of the data.
+    fn new(
+        est: &'a crate::estimation::result::EstimationResult,
+        session: &'a StataSession,
+        rows: Option<&[usize]>,
+    ) -> Self {
+        // As many rows cost as much one by one as a block of the variables.
+        const ROWS_LIKE_A_BLOCK: usize = 4;
+        const BLOCK: usize = 512;
+        let blocks = rows.map(|rows| rows.chunk_by(|a, b| a / BLOCK == b / BLOCK).count());
+        match (rows, blocks) {
+            (Some(rows), Some(blocks)) if rows.len() < ROWS_LIKE_A_BLOCK * blocks => {
+                Self::Single(est, session)
+            }
+            _ => Self::Blocks(Box::new(XbRows::new(
+                &est.design,
+                session.dataset(),
+                &est.b,
+                true,
+            ))),
+        }
+    }
+
+    #[inline]
+    fn get(&mut self, row: usize) -> Result<Option<f64>, SessionError> {
+        match self {
+            Self::Blocks(rows) => rows.get(row),
+            Self::Single(est, session) => {
+                let zero = UnseenLevelPolicy::Zero;
+                (est.design).evaluate_xb(session.dataset(), row, &est.b, zero)
+            }
+        }
+    }
+}
+
 fn evaluate_linear_index(
     est: &crate::estimation::result::EstimationResult,
-    xb_rows: &mut XbRows<'_>,
+    xb_rows: &mut IndexRows<'_>,
     offset: &OffsetRows<'_>,
     effects: &[AbsorbedFeRows<'_>],
     row: usize,
@@ -2155,23 +2210,41 @@ pub(crate) fn parse_predict_targets(
 }
 
 /// A column of type `storage` with the value of every row, `.` where it is `None` or not finite,
-/// and the number of its missing values.
+/// and the number of its missing values. All rows but the `few_rows`, if given, are `None`.
 fn prediction_column(
     storage: StataStorageType,
     n_obs: usize,
+    few_rows: Option<&[usize]>,
     value_of: &mut dyn FnMut(usize) -> Result<Option<f64>, SessionError>,
 ) -> Result<(ColumnData, usize), SessionError> {
     macro_rules! column {
         ($variant:ident, $to_cell:ident) => {{
-            let mut cells = Vec::with_capacity(n_obs);
-            let mut missing = 0usize;
-            for row in 0..n_obs {
+            const NONE: StataNum = StataNum::Missing(StataMissing::Dot);
+            let mut cell_of = |row: usize| -> Result<_, SessionError> {
                 let value = value_of(row)?.filter(|v| v.is_finite());
-                let value = value.map_or(StataNum::Missing(StataMissing::Dot), StataNum::from_f64);
-                let cell = value.$to_cell();
-                missing += usize::from(cell.is_missing());
-                cells.push(cell);
-            }
+                Ok(value.map_or(NONE, StataNum::from_f64).$to_cell())
+            };
+            let mut missing = 0usize;
+            let cells = match few_rows {
+                Some(rows) => {
+                    let mut cells = vec![NONE.$to_cell(); n_obs];
+                    missing += n_obs;
+                    for &row in rows {
+                        cells[row] = cell_of(row)?;
+                        missing -= usize::from(!cells[row].is_missing());
+                    }
+                    cells
+                }
+                None => {
+                    let mut cells = Vec::with_capacity(n_obs);
+                    for row in 0..n_obs {
+                        let cell = cell_of(row)?;
+                        missing += usize::from(cell.is_missing());
+                        cells.push(cell);
+                    }
+                    cells
+                }
+            };
             let cells = PackedCol::from_vec_with_hint(cells, Some(missing > 0));
             Ok((ColumnData::$variant(cells), missing))
         }};
@@ -2199,10 +2272,10 @@ pub(crate) fn add_prediction_variable(
 ) -> Result<usize, SessionError> {
     let n_obs = session.dataset().n_obs();
     let mut value_of = |row: usize| Ok(values.get(row).copied().flatten());
-    let (col, missing) = prediction_column(storage, n_obs, &mut value_of)?;
+    let (col, missing) = prediction_column(storage, n_obs, None, &mut value_of)?;
     let mut var = StataVariable::new(name, col);
     var.label = Some(label.to_string());
-    session.dataset_mut().add_variable(var)?;
+    session.dataset_mut().add_variable_unchecked_valid(var)?;
     if missing > 0 {
         session.write_output_line(&format!(
             "({missing} missing value{} generated)",

@@ -11,6 +11,7 @@ pub mod ineqdeco;
 pub mod input;
 pub mod inspect;
 pub mod io;
+pub(crate) mod narrowing;
 pub mod nonparam;
 pub mod panel;
 pub mod pkg_mirror;
@@ -43,10 +44,9 @@ pub(crate) fn varabbrev_enabled() -> bool {
     VARABBREV.with(Cell::get)
 }
 
-use crate::dataset::{IndexedRows, StataDataset};
+use crate::dataset::{RowList, StataDataset};
 use crate::runtime::expr::{
-    BoundEvalCtx, BoundNumExpr, EqTarget, Expr, FLAT_BLOCK_LEN, PreparedCols, eval_expr,
-    extract_eq_predicate, parse_expr,
+    BoundEvalCtx, BoundNumExpr, Expr, FLAT_BLOCK_LEN, PreparedCols, eval_expr, parse_expr,
 };
 use crate::session::{SessionError, StataSession};
 
@@ -638,12 +638,29 @@ pub(crate) enum RowSelection {
     All(usize),
     /// Contiguous half-open range `start..end` within `0..n_obs`.
     Range(usize, usize),
-    /// Strictly ascending row indices borrowed O(1) from a dataset CSR equality index.
-    Indexed(IndexedRows),
+    /// Strictly ascending row indices shared with the prepared columns of the dataset.
+    Indexed(RowList),
     /// Strictly ascending row indices materialized from a filtered index lookup.
     Vec(Vec<usize>),
     /// Dense boolean mask of length `n_obs`.
     Mask(Vec<bool>),
+}
+
+/// Calls `f` for each row of a dense mask that is on, in ascending order.
+#[inline]
+pub(crate) fn for_each_row_of_mask(mask: &[bool], mut f: impl FnMut(usize)) {
+    for (block, flags) in mask.chunks(FLAT_BLOCK_LEN).enumerate() {
+        // One group of many leaves most blocks empty. Without a branch per row they are checked at
+        // once.
+        if flags.iter().fold(false, |any, &on| any | on) {
+            let first = block * FLAT_BLOCK_LEN;
+            for (row, &on) in flags.iter().enumerate() {
+                if on {
+                    f(first + row);
+                }
+            }
+        }
+    }
 }
 
 impl RowSelection {
@@ -666,6 +683,17 @@ impl RowSelection {
             Self::Indexed(rows) => rows.as_slice().len(),
             Self::Vec(rows) => rows.len(),
             Self::Mask(mask) => mask.iter().filter(|&&b| b).count(),
+        }
+    }
+
+    /// The selected rows in ascending order.
+    pub(crate) fn rows(&self) -> SelectedRows<'_> {
+        match self {
+            Self::All(n) => SelectedRows::Span(0..*n),
+            Self::Range(lo, hi) => SelectedRows::Span(*lo..*hi),
+            Self::Indexed(rows) => SelectedRows::List(rows.as_slice().iter()),
+            Self::Vec(rows) => SelectedRows::List(rows.iter()),
+            Self::Mask(mask) => SelectedRows::Flags(mask, 0),
         }
     }
 
@@ -692,13 +720,7 @@ impl RowSelection {
                     f(row);
                 }
             }
-            Self::Mask(mask) => {
-                for (row, &on) in mask.iter().enumerate() {
-                    if on {
-                        f(row);
-                    }
-                }
-            }
+            Self::Mask(mask) => for_each_row_of_mask(mask, f),
         }
     }
 
@@ -739,6 +761,18 @@ impl RowSelection {
         Ok(())
     }
 
+    /// The selected rows in ascending order if they are at most a quarter of all `n_obs`, for
+    /// commands that then read and write these rows only.
+    pub(crate) fn few_rows(&self, n_obs: usize) -> Option<Vec<usize>> {
+        let count = self.count();
+        if n_obs == 0 || count > n_obs / 4 {
+            return None;
+        }
+        let mut rows = Vec::with_capacity(count);
+        self.for_each_row(|row| rows.push(row));
+        Some(rows)
+    }
+
     pub(crate) fn to_mask(&self, n_obs: usize) -> Vec<bool> {
         match self {
             Self::All(n) => vec![true; *n],
@@ -768,8 +802,47 @@ impl RowSelection {
     }
 }
 
+/// The rows of a [`RowSelection`], see [`RowSelection::rows`].
+#[derive(Debug, Clone)]
+pub(crate) enum SelectedRows<'a> {
+    Span(std::ops::Range<usize>),
+    List(std::slice::Iter<'a, usize>),
+    /// One flag for each row, and the next row to look at.
+    Flags(&'a [bool], usize),
+}
+
+impl Iterator for SelectedRows<'_> {
+    type Item = usize;
+
+    #[inline]
+    fn next(&mut self) -> Option<usize> {
+        match self {
+            Self::Span(rows) => rows.next(),
+            Self::List(rows) => rows.next().copied(),
+            Self::Flags(flags, next) => {
+                const BLOCK: usize = 64;
+                while *next < flags.len() {
+                    // Few of the rows may be selected: whole blocks without any go at once.
+                    if next.is_multiple_of(BLOCK)
+                        && let Some(block) = flags.get(*next..*next + BLOCK)
+                        && !block.iter().fold(false, |any, &on| any | on)
+                    {
+                        *next += BLOCK;
+                        continue;
+                    }
+                    *next += 1;
+                    if flags[*next - 1] {
+                        return Some(*next - 1);
+                    }
+                }
+                None
+            }
+        }
+    }
+}
+
 /// Evaluate combined `if` and `in` qualifiers (plus active `by`-group row restriction) into a
-/// compact [`RowSelection`], using the dataset's lazy CSR equality index and [`BoundNumExpr`]
+/// compact [`RowSelection`], using the prepared columns of the dataset and [`BoundNumExpr`]
 /// when safe.
 pub(crate) fn eval_row_selection(
     session: &StataSession,
@@ -911,7 +984,7 @@ pub(crate) fn eval_row_selection_with_extra_range(
     // Fast path 0: narrow `[lo, hi)` using any `marksample`/`mark` variable's verified
     // `nonzero_bound` (guaranteed finite `0` outside the bound) so `byable(recall)` commands
     // such as `count if `touse''` or `summarize x if `touse''` run in `O(|group|)` instead of
-    // scanning all `N` rows or constructing an `O(N)` equality index.
+    // scanning all `N` rows or preparing a column for searches.
     let mut narrowed_by_marker = false;
     if let Some(bound) = expr_nonzero_bound(session, ast) {
         lo = lo.max(bound.start);
@@ -922,76 +995,12 @@ pub(crate) fn eval_row_selection_with_extra_range(
         }
     }
 
-    // Fast path 1: lazy CSR equality index on `col == const` (and optional pure conjunction).
-    if !narrowed_by_marker && let Some(pred) = extract_eq_predicate(ast, session, None) {
-        let indexed = match &pred.target {
-            EqTarget::Num(n) => ds.lookup_eq_num(pred.col_idx, *n),
-            EqTarget::Bytes(b) => ds.lookup_eq_bytes(pred.col_idx, b),
-        };
-        if let Some(indexed) = indexed {
-            let slice = indexed.as_slice();
-            if lo == 0 && hi == n_obs && mask_restriction.is_none() && pred.extra_filter.is_none() {
-                return Ok(RowSelection::Indexed(indexed));
-            }
-            let start = slice.partition_point(|&r| r < lo);
-            let end = slice.partition_point(|&r| r < hi);
-            let window = &slice[start..end];
-            if mask_restriction.is_none() && pred.extra_filter.is_none() {
-                return Ok(if window.is_empty() {
-                    RowSelection::Range(0, 0)
-                } else {
-                    RowSelection::Vec(window.to_vec())
-                });
-            }
-            let ctx = BoundEvalCtx::from_session(session);
-            let mut filtered = Vec::with_capacity(window.len());
-            if let Some(extra) = pred.extra_filter.as_ref() {
-                let prep = extra.prepare_cols(&ctx);
-                let mut row_buf = [0usize; FLAT_BLOCK_LEN];
-                let mut out_buf = [0.0f64; FLAT_BLOCK_LEN];
-                let mut buf_len = 0usize;
-                for &row in window {
-                    if mask_restriction.is_some_and(|r| !r[row]) {
-                        continue;
-                    }
-                    row_buf[buf_len] = row;
-                    buf_len += 1;
-                    if buf_len == FLAT_BLOCK_LEN {
-                        extra.eval_rows_packed_prepared(&prep, &ctx, &row_buf, &mut out_buf);
-                        for (&r, &v) in row_buf.iter().zip(out_buf.iter()) {
-                            if v != 0.0 {
-                                filtered.push(r);
-                            }
-                        }
-                        buf_len = 0;
-                    }
-                }
-                if buf_len > 0 {
-                    extra.eval_rows_packed_prepared(
-                        &prep,
-                        &ctx,
-                        &row_buf[..buf_len],
-                        &mut out_buf[..buf_len],
-                    );
-                    for (&r, &v) in row_buf[..buf_len].iter().zip(out_buf[..buf_len].iter()) {
-                        if v != 0.0 {
-                            filtered.push(r);
-                        }
-                    }
-                }
-            } else if let Some(rest) = mask_restriction {
-                for &row in window {
-                    if rest[row] {
-                        filtered.push(row);
-                    }
-                }
-            }
-            return Ok(if filtered.is_empty() {
-                RowSelection::Range(0, 0)
-            } else {
-                RowSelection::Vec(filtered)
-            });
-        }
+    // Fast path 1: `col == const`, alone or as a part of the condition, in a loop over groups.
+    let small_marker = narrowed_by_marker && hi - lo < n_obs / 64;
+    if !small_marker
+        && let Some(rows) = narrowing::find_rows(session, ast, lo..hi, mask_restriction)
+    {
+        return Ok(rows);
     }
 
     let window_len = hi - lo;
@@ -1612,6 +1621,22 @@ mod parser_helper_tests {
     use super::*;
 
     #[test]
+    fn rows_of_a_mask_are_visited_in_order() {
+        for n in [0, 1, 63, 64, 65, 300] {
+            for step in [1, 7, 64, 130] {
+                let mask: Vec<bool> = (0..n).map(|row| row % step == step / 2).collect();
+                let expected: Vec<usize> = (0..n).filter(|&row| mask[row]).collect();
+                let selection = RowSelection::Mask(mask);
+                let mut found = Vec::new();
+                selection.for_each_row(|row| found.push(row));
+                assert_eq!(found, expected);
+                let few = n > 0 && 4 * expected.len() <= n;
+                assert_eq!(selection.few_rows(n), few.then_some(expected));
+            }
+        }
+    }
+
+    #[test]
     fn split_options_strips_only_trailing_commas() {
         assert_eq!(split_options("y x, robust"), ("y x", " robust"));
         assert_eq!(split_options("y x, robust,"), ("y x", " robust"));
@@ -1662,6 +1687,23 @@ mod parser_helper_tests {
             extract_if_in("x in1/5").unwrap(),
             ("x in1/5".to_string(), None, None)
         );
+    }
+
+    #[test]
+    fn selected_rows_come_in_order_from_every_form() {
+        for n in [0, 1, 63, 64, 65, 128, 200, 1000] {
+            for step in [1, 2, 63, 64, 70, 500, 5000] {
+                let rows: Vec<usize> = (0..n).filter(|row| (row + 3) % step == 0).collect();
+                let mut flags = vec![false; n];
+                rows.iter().for_each(|&row| flags[row] = true);
+                let mask = RowSelection::Mask(flags);
+                assert_eq!(mask.rows().collect::<Vec<_>>(), rows, "{n} {step}");
+                let list = RowSelection::Vec(rows.clone());
+                assert_eq!(list.rows().collect::<Vec<_>>(), rows, "{n} {step}");
+            }
+            assert!(RowSelection::All(n).rows().eq(0..n));
+            assert!(RowSelection::Range(n / 2, n).rows().eq(n / 2..n));
+        }
     }
 
     #[test]

@@ -1394,12 +1394,20 @@ fn alias_table(p: &[f64]) -> (Vec<f64>, Vec<usize>) {
 // Extreme-value indices
 // ---------------------------------------------------------------------------------------------
 
+/// Up to this many wanted values are found without sorting, if there are many more to choose from.
+const FEW_EXTREMES: usize = 256;
+
 fn extreme_indices(
     v: &RealMatrix,
     k: usize,
     want_max: bool,
 ) -> MataResult<(RealMatrix, RealMatrix)> {
     let vals = v.as_slice();
+    // Where every value is better than the one before it, a sort only turns them around.
+    let turned = |a: &MataReal, b: &MataReal| if want_max { a <= b } else { a >= b };
+    if k <= FEW_EXTREMES && 4 * k <= vals.len() && !vals.is_sorted_by(turned) {
+        return few_extreme_indices(v, k, want_max);
+    }
     let non_missing = vals.iter().filter(|x| !x.is_missing()).count();
     let mut idx = crate::value::alloc_elements::<usize>(non_missing, 1)?;
     for (i, x) in vals.iter().enumerate() {
@@ -1443,6 +1451,70 @@ fn extreme_indices(
     Ok((
         Matrix::from_vec(n_i, 1, out_i)?,
         Matrix::from_vec(distinct, 2, out_w)?,
+    ))
+}
+
+/// [`extreme_indices`] for a small `k`: find the `k` smallest or largest different values, then the
+/// places of each, in order.
+fn few_extreme_indices(
+    v: &RealMatrix,
+    k: usize,
+    want_max: bool,
+) -> MataResult<(RealMatrix, RealMatrix)> {
+    if k == 0 {
+        return Ok((Matrix::empty(0, 1)?, Matrix::empty(0, 2)?));
+    }
+    // The largest `x` have the smallest `-x`.
+    let sign = if want_max { -1.0 } else { 1.0 };
+    let keys = || v.as_slice().iter().map(|x| x.value().map(|x| sign * x));
+    // Candidates are sorted in batches, as most data soon have few of them.
+    let batch = 4 * k.max(16);
+    let mut best = crate::value::alloc_elements::<f64>(1, batch.min(v.len()))?;
+    let keep_best = |best: &mut Vec<f64>| {
+        best.sort_by(f64::total_cmp);
+        best.dedup();
+        best.truncate(k);
+    };
+    // No value is infinite, so the first ones are all candidates. 0 and -0 are one value.
+    let mut last = f64::INFINITY;
+    for x in keys().flatten().map(|x| x + 0.0) {
+        if x < last {
+            best.push(x);
+            if best.len() == batch {
+                keep_best(&mut best);
+                if best.len() == k {
+                    last = best[k - 1];
+                }
+            }
+        }
+    }
+    keep_best(&mut best);
+    let Some(&last) = best.last() else {
+        return Ok((Matrix::empty(0, 1)?, Matrix::empty(0, 2)?));
+    };
+    let place = |x: f64| (x <= last).then(|| best.partition_point(|b| *b < x));
+    let mut next = crate::value::alloc_filled(1, best.len(), 0usize)?;
+    for i in keys().flatten().filter_map(place) {
+        next[i] += 1;
+    }
+    let mut out_w = crate::value::alloc_elements(best.len(), 2)?;
+    let mut n = 0;
+    for next in &mut next {
+        let count = std::mem::replace(next, n);
+        out_w.push(MataReal::new((n + 1) as f64));
+        out_w.push(MataReal::new(count as f64));
+        n += count;
+    }
+    let mut out_i = crate::value::alloc_filled(n, 1, MataReal::ZERO)?;
+    for (row, x) in keys().enumerate() {
+        if let Some(i) = x.and_then(place) {
+            out_i[next[i]] = MataReal::new((row + 1) as f64);
+            next[i] += 1;
+        }
+    }
+    Ok((
+        Matrix::from_vec(n, 1, out_i)?,
+        Matrix::from_vec(best.len(), 2, out_w)?,
     ))
 }
 
@@ -1562,6 +1634,71 @@ mod tests {
 
     fn close(a: MataReal, b: f64) -> bool {
         (a.value().unwrap() - b).abs() < 1e-13
+    }
+
+    #[test]
+    fn few_extremes_are_those_of_a_full_sort() {
+        let mut state = 5u64;
+        let mut draw = |n: u64| {
+            state = state
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(1);
+            (state >> 33) % n
+        };
+        for n in [0usize, 1, 2, 3, 10, 50, 400] {
+            for different in [1, 2, 7, 1_000] {
+                let cells: Vec<MataReal> = (0..n)
+                    .map(|_| match draw(8) {
+                        0 => MataReal::MISSING,
+                        1 => MataReal::new(-0.0),
+                        _ => MataReal::new(draw(different) as f64 - 3.0),
+                    })
+                    .collect();
+                let v = Matrix::col_vector(cells.clone());
+                for (k, want_max) in [0, 1, 2, 5, 60, 256]
+                    .map(|k| [(k, true), (k, false)])
+                    .concat()
+                {
+                    let sign = if want_max { -1.0 } else { 1.0 };
+                    let mut sorted: Vec<(f64, usize)> = cells
+                        .iter()
+                        .enumerate()
+                        .filter_map(|(i, x)| Some((sign * x.value()?, i + 1)))
+                        .collect();
+                    sorted.sort_by(|a, b| a.partial_cmp(b).unwrap());
+                    let mut groups: Vec<Vec<usize>> = Vec::new();
+                    let mut last = None;
+                    for (x, i) in sorted {
+                        if last != Some(x) {
+                            groups.push(Vec::new());
+                        }
+                        last = Some(x);
+                        groups.last_mut().unwrap().push(i);
+                    }
+                    groups.truncate(k);
+                    let (i, w) = few_extreme_indices(&v, k, want_max).unwrap();
+                    let numbers = |m: &RealMatrix| -> Vec<usize> {
+                        m.as_slice()
+                            .iter()
+                            .map(|x| x.value().unwrap() as usize)
+                            .collect()
+                    };
+                    let mut want_w = Vec::new();
+                    let mut first = 1;
+                    for g in &groups {
+                        want_w.extend([first, g.len()]);
+                        first += g.len();
+                    }
+                    assert_eq!(
+                        numbers(&i),
+                        groups.concat(),
+                        "{n} {different} {k} {want_max}"
+                    );
+                    assert_eq!(numbers(&w), want_w, "{n} {different} {k} {want_max}");
+                    assert_eq!((i.cols(), w.cols()), (1, 2));
+                }
+            }
+        }
     }
 
     #[test]

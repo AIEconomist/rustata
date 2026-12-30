@@ -1,0 +1,2247 @@
+{
+  "schema_version": 1,
+  "case_id": "growing_matrices_outside_functions",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {},
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": null,
+      "n_obs": 200,
+      "variables": [
+        {
+          "name": "v",
+          "storage_type": {
+            "kind": "double"
+          },
+          "label": null,
+          "display_format": "%10.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 4.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 5.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 6.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 7.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 8.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 9.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 10.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 11.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 12.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 13.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 14.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 15.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 16.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 17.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 18.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 19.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 20.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 21.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 22.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 23.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 24.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 25.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 26.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 27.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 28.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 29.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 30.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 31.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 32.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 33.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 34.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 35.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 36.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 37.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 38.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 39.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 40.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 41.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 42.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 43.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 44.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 45.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 46.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 47.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 48.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 49.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 50.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 51.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 52.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 53.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 54.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 55.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 56.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 57.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 58.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 59.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 60.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 61.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 62.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 63.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 64.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 65.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 66.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 67.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 68.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 69.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 70.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 71.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 72.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 73.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 74.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 75.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 76.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 77.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 78.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 79.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 80.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 81.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 82.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 83.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 84.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 85.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 86.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 87.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 88.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 89.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 90.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 91.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 92.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 93.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 94.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 95.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 96.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 97.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 98.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 99.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 100.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 101.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 102.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 103.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 104.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 105.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 106.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 107.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 108.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 109.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 110.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 111.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 112.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 113.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 114.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 115.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 116.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 117.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 118.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 119.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 120.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 121.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 122.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 123.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 124.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 125.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 126.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 127.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 128.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 129.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 130.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 131.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 132.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 133.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 134.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 135.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 136.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 137.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 138.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 139.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 140.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 141.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 142.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 143.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 144.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 145.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 146.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 147.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 148.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 149.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 150.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 151.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 152.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 153.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 154.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 155.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 156.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 157.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 158.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 159.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 160.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 161.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 162.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 163.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 164.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 165.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 166.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 167.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 168.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 169.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 170.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 171.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 172.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 173.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 174.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 175.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 176.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 177.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 178.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 179.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 180.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 181.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 182.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 183.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 184.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 185.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 186.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 187.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 188.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 189.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 190.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 191.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 192.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 193.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 194.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 195.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 196.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 197.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 198.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 199.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 200.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "result",
+          "storage_type": {
+            "kind": "str",
+            "width": 200
+          },
+          "label": null,
+          "display_format": "%200s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "numbers x = x \\ 7 0: 101x1real5057 | 100x1real5050 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "numbers x = 7 \\ x 0: 101x1real5057 | 100x1real5050 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "numbers x = x \\ x 0: 200x1real10100 | 100x1real5050 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "numbers x = x' , 7 0: 1x101real5057 | 100x1real5050 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "numbers y = x \\ 7 0: 100x1real5050 | 101x1real5057 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "numbers *p = *p \\ 7 0: 101x1real5057 | 100x1real5050 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "numbers x = *p \\ 7 0: 101x1real5057 | 100x1real5050 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "numbers add(x, 7) 0: 101x1real5057 | 100x1real5050 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "numbers add(x, x) 0: 200x1real10100 | 100x1real5050 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "numbers add(x, y) 0: 200x1real10100 | 100x1real5050 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "numbers add(*p, 7) 0: 101x1real5057 | 100x1real5050 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "numbers add_many(x, 7, 3) 0: 103x1real5071 | 100x1real5050 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "depth 1: 102x1real5064 | 103x1real5071 | 1x1real7"
+            },
+            {
+              "kind": "str",
+              "value": "depth 2: 101x1real5057 | 103x1real5071 | 1x1real7"
+            },
+            {
+              "kind": "str",
+              "value": "depth 3: 100x1real5050 | 103x1real5071 | 1x1real7"
+            },
+            {
+              "kind": "str",
+              "value": "numbers add_deep(x, 7, 3) 0: 103x1real5071 | 100x1real5050 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "numbers add_to_pointer(p, 7) 0: 101x1real5057 | 100x1real5050 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "numbers x = added(x, 7) \\ x 0: 102x1real5064 | 100x1real5050 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "numbers z = x = x \\ 7 0: 101x1real5057 | 100x1real5050 | 101x1real5057"
+            },
+            {
+              "kind": "str",
+              "value": "numbers x = x \\ (7, 7) 3200: 100x1real5050 | 100x1real5050 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "numbers x = x \\ NULL 3250: 100x1real5050 | 100x1real5050 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "numbers add_and_fail(x) 3200: 101x1real5051 | 100x1real5050 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "strings x = x \\ \"é\" 0: 101x1string302 | 100x1string300 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "strings x = \"é\" \\ x 0: 101x1string302 | 100x1string300 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "strings x = x \\ x 0: 200x1string600 | 100x1string300 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "strings x = x' , \"é\" 0: 1x101string302 | 100x1string300 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "strings y = x \\ \"é\" 0: 100x1string300 | 101x1string302 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "strings *p = *p \\ \"é\" 0: 101x1string302 | 100x1string300 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "strings x = *p \\ \"é\" 0: 101x1string302 | 100x1string300 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "strings add(x, \"é\") 0: 101x1string302 | 100x1string300 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "strings add(x, x) 0: 200x1string600 | 100x1string300 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "strings add(x, y) 0: 200x1string600 | 100x1string300 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "strings add(*p, \"é\") 0: 101x1string302 | 100x1string300 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "strings add_many(x, \"é\", 3) 0: 103x1string306 | 100x1string300 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "depth 1: 102x1string304 | 103x1string306 | 1x1string2"
+            },
+            {
+              "kind": "str",
+              "value": "depth 2: 101x1string302 | 103x1string306 | 1x1string2"
+            },
+            {
+              "kind": "str",
+              "value": "depth 3: 100x1string300 | 103x1string306 | 1x1string2"
+            },
+            {
+              "kind": "str",
+              "value": "strings add_deep(x, \"é\", 3) 0: 103x1string306 | 100x1string300 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "strings add_to_pointer(p, \"é\") 0: 101x1string302 | 100x1string300 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "strings x = added(x, \"é\") \\ x 0: 102x1string304 | 100x1string300 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "strings z = x = x \\ \"é\" 0: 101x1string302 | 100x1string300 | 101x1string302"
+            },
+            {
+              "kind": "str",
+              "value": "strings x = x \\ (\"é\", \"é\") 3200: 100x1string300 | 100x1string300 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "strings x = x \\ NULL 3250: 100x1string300 | 100x1string300 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "strings add_and_fail(x) 3200: 101x1string303 | 100x1string300 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "complex numbers x = x \\ 2 0: 101x1complex100002 | 100x1complex100000 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "complex numbers x = 2 \\ x 0: 101x1complex100002 | 100x1complex100000 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "complex numbers x = x \\ x 0: 200x1complex200000 | 100x1complex100000 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "complex numbers x = x' , 2 0: 1x101complex-99998 | 100x1complex100000 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "complex numbers y = x \\ 2 0: 100x1complex100000 | 101x1complex100002 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "complex numbers *p = *p \\ 2 0: 101x1complex100002 | 100x1complex100000 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "complex numbers x = *p \\ 2 0: 101x1complex100002 | 100x1complex100000 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "complex numbers add(x, 2) 0: 101x1complex100002 | 100x1complex100000 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "complex numbers add(x, x) 0: 200x1complex200000 | 100x1complex100000 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "complex numbers add(x, y) 0: 200x1complex200000 | 100x1complex100000 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "complex numbers add(*p, 2) 0: 101x1complex100002 | 100x1complex100000 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "complex numbers add_many(x, 2, 3) 0: 103x1complex100006 | 100x1complex100000 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "depth 1: 102x1complex100004 | 103x1complex100006 | 1x1real2"
+            },
+            {
+              "kind": "str",
+              "value": "depth 2: 101x1complex100002 | 103x1complex100006 | 1x1real2"
+            },
+            {
+              "kind": "str",
+              "value": "depth 3: 100x1complex100000 | 103x1complex100006 | 1x1real2"
+            },
+            {
+              "kind": "str",
+              "value": "complex numbers add_deep(x, 2, 3) 0: 103x1complex100006 | 100x1complex100000 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "complex numbers add_to_pointer(p, 2) 0: 101x1complex100002 | 100x1complex100000 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "complex numbers x = added(x, 2) \\ x 0: 102x1complex100004 | 100x1complex100000 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "complex numbers z = x = x \\ 2 0: 101x1complex100002 | 100x1complex100000 | 101x1complex100002"
+            },
+            {
+              "kind": "str",
+              "value": "complex numbers x = x \\ (2, 2) 3200: 100x1complex100000 | 100x1complex100000 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "complex numbers x = x \\ NULL 3250: 100x1complex100000 | 100x1complex100000 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "complex numbers add_and_fail(x) 3200: 101x1complex101000 | 100x1complex100000 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "short x = x \\ 7 0: 4x1real22 | 3x1real15 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "short x = 7 \\ x 0: 4x1real22 | 3x1real15 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "short x = x \\ x 0: 6x1real30 | 3x1real15 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "short x = x' , 7 0: 1x4real22 | 3x1real15 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "short y = x \\ 7 0: 3x1real15 | 4x1real22 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "short *p = *p \\ 7 0: 4x1real22 | 3x1real15 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "short x = *p \\ 7 0: 4x1real22 | 3x1real15 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "short add(x, 7) 0: 4x1real22 | 3x1real15 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "short add(x, x) 0: 6x1real30 | 3x1real15 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "short add(x, y) 0: 6x1real30 | 3x1real15 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "short add(*p, 7) 0: 4x1real22 | 3x1real15 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "short add_many(x, 7, 3) 0: 6x1real36 | 3x1real15 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "depth 1: 5x1real29 | 6x1real36 | 1x1real7"
+            },
+            {
+              "kind": "str",
+              "value": "depth 2: 4x1real22 | 6x1real36 | 1x1real7"
+            },
+            {
+              "kind": "str",
+              "value": "depth 3: 3x1real15 | 6x1real36 | 1x1real7"
+            },
+            {
+              "kind": "str",
+              "value": "short add_deep(x, 7, 3) 0: 6x1real36 | 3x1real15 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "short add_to_pointer(p, 7) 0: 4x1real22 | 3x1real15 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "short x = added(x, 7) \\ x 0: 5x1real29 | 3x1real15 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "short z = x = x \\ 7 0: 4x1real22 | 3x1real15 | 4x1real22"
+            },
+            {
+              "kind": "str",
+              "value": "short x = x \\ (7, 7) 3200: 3x1real15 | 3x1real15 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "short x = x \\ NULL 3250: 3x1real15 | 3x1real15 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "short add_and_fail(x) 3200: 4x1real20 | 3x1real15 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "one x = x \\ 7 0: 2x1real12 | 1x1real5 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "one x = 7 \\ x 0: 2x1real12 | 1x1real5 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "one x = x \\ x 0: 2x1real10 | 1x1real5 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "one x = x' , 7 0: 1x2real12 | 1x1real5 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "one y = x \\ 7 0: 1x1real5 | 2x1real12 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "one *p = *p \\ 7 0: 2x1real12 | 1x1real5 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "one x = *p \\ 7 0: 2x1real12 | 1x1real5 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "one add(x, 7) 0: 2x1real12 | 1x1real5 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "one add(x, x) 0: 2x1real10 | 1x1real5 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "one add(x, y) 0: 2x1real10 | 1x1real5 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "one add(*p, 7) 0: 2x1real12 | 1x1real5 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "one add_many(x, 7, 3) 0: 4x1real26 | 1x1real5 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "depth 1: 3x1real19 | 4x1real26 | 1x1real7"
+            },
+            {
+              "kind": "str",
+              "value": "depth 2: 2x1real12 | 4x1real26 | 1x1real7"
+            },
+            {
+              "kind": "str",
+              "value": "depth 3: 1x1real5 | 4x1real26 | 1x1real7"
+            },
+            {
+              "kind": "str",
+              "value": "one add_deep(x, 7, 3) 0: 4x1real26 | 1x1real5 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "one add_to_pointer(p, 7) 0: 2x1real12 | 1x1real5 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "one x = added(x, 7) \\ x 0: 3x1real19 | 1x1real5 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "one z = x = x \\ 7 0: 2x1real12 | 1x1real5 | 2x1real12"
+            },
+            {
+              "kind": "str",
+              "value": "one x = x \\ (7, 7) 3200: 1x1real5 | 1x1real5 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "one x = x \\ NULL 3250: 1x1real5 | 1x1real5 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "one add_and_fail(x) 3200: 2x1real10 | 1x1real5 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "none x = x \\ 7 0: 1x1real7 | 0x1real0 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "none x = 7 \\ x 0: 1x1real7 | 0x1real0 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "none x = x \\ x 0: 0x1real0 | 0x1real0 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "none x = x' , 7 0: 1x1real7 | 0x1real0 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "none y = x \\ 7 0: 0x1real0 | 1x1real7 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "none *p = *p \\ 7 0: 1x1real7 | 0x1real0 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "none x = *p \\ 7 0: 1x1real7 | 0x1real0 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "none add(x, 7) 0: 1x1real7 | 0x1real0 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "none add(x, x) 0: 0x1real0 | 0x1real0 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "none add(x, y) 0: 0x1real0 | 0x1real0 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "none add(*p, 7) 0: 1x1real7 | 0x1real0 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "none add_many(x, 7, 3) 0: 3x1real21 | 0x1real0 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "depth 1: 2x1real14 | 3x1real21 | 1x1real7"
+            },
+            {
+              "kind": "str",
+              "value": "depth 2: 1x1real7 | 3x1real21 | 1x1real7"
+            },
+            {
+              "kind": "str",
+              "value": "depth 3: 0x1real0 | 3x1real21 | 1x1real7"
+            },
+            {
+              "kind": "str",
+              "value": "none add_deep(x, 7, 3) 0: 3x1real21 | 0x1real0 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "none add_to_pointer(p, 7) 0: 1x1real7 | 0x1real0 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "none x = added(x, 7) \\ x 0: 2x1real14 | 0x1real0 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "none z = x = x \\ 7 0: 1x1real7 | 0x1real0 | 1x1real7"
+            },
+            {
+              "kind": "str",
+              "value": "none x = x \\ (7, 7) 3200: 0x1real0 | 0x1real0 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "none x = x \\ NULL 3250: 0x1real0 | 0x1real0 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": "none add_and_fail(x) 3301: 0x1real0 | 0x1real0 | 1x1real0"
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            }
+          ]
+        }
+      ],
+      "value_labels": {},
+      "characteristics": [],
+      "sort_keys": [],
+      "unordered_tie_keys": null
+    },
+    "stdout": "Number of observations (_N) was 0, now 200.\n(200 missing values generated)\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: struct box {\n>     real matrix M\n>     string matrix T\n>     pointer matrix P\n> }\n\n: string scalar about(transmorphic matrix x) {\n>     string scalar s\n>     s = strofreal(rows(x)) + \"x\" + strofreal(cols(x)) + eltype(x)\n>     if (isreal(x)) return(s + strofreal(sum(x)))\n>     if (isstring(x)) return(s + strofreal(sum(strlen(x))))\n>     if (iscomplex(x)) return(s + strofreal(Re(sum(x)) + 1000*Im(sum(x))))\n>     return(s)\n> }\n\n: void show(string scalar what, transmorphic matrix x, transmorphic matrix y, transmorphic matrix z) {\n>     external real scalar row\n>     row = row + 1\n>     st_sstore(row, \"result\", what + \": \" + about(x) + \" | \" + about(y) + \" | \" + about(z))\n> }\n\n: row = 0\n\n: void add(transmorphic matrix x, transmorphic matrix y) x = x \\ y\n\n: void add_many(transmorphic matrix x, transmorphic matrix y, real scalar n) {\n>     real scalar i\n>     for (i=1; i<=n; i++) x = x \\ y\n> }\n\n: void add_and_fail(transmorphic matrix x) {\n>     x = x \\ x[1, .]\n>     x = x \\ (x[1, .], x[1, .])\n> }\n\n: void add_deep(transmorphic matrix x, transmorphic matrix y, real scalar n) {\n>     transmorphic matrix before\n>     before = x\n>     if (n == 0) return\n>     x = x \\ y\n>     add_deep(x, y, n - 1)\n>     show(\"depth \" + strofreal(n), before, x, y)\n> }\n\n: void add_to_member(struct box scalar b, real matrix y, real scalar n) {\n>     real scalar i\n>     for (i=1; i<=n; i++) b.M = b.M \\ y*i\n> }\n\n: void add_to_pointer(pointer(transmorphic matrix) scalar p, transmorphic matrix y) *p = *p \\ y\n\n: transmorphic matrix added(transmorphic matrix x, transmorphic matrix y) {\n>     x = x \\ y\n>     return(y)\n> }\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

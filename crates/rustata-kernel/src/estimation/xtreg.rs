@@ -15,7 +15,7 @@ use statrs::distribution::{ChiSquared, ContinuousCDF, FisherSnedecor};
 
 use crate::commands::{extract_if_in, split_options};
 use crate::dataset::ts_ops::{materialize_ts_columns, with_ts_columns};
-use crate::dataset::{StataDataset, StataNum, StataValue};
+use crate::dataset::{ColumnData, StataDataset, StataNum, StataValue};
 use crate::estimation::factor::{
     DesignColumnView, FactorAtom, FittedDesignSpec, InteractionTerm, ParsedTermList,
     UnseenLevelPolicy, expand_design_matrix_borrowed, expand_plain_wildcards, parse_factor_varlist,
@@ -350,8 +350,13 @@ pub(crate) fn resolve_panel_time(
     let delta = crate::dataset::ts_ops::ts_delta(ds);
     let current = |t: &str| ds.ts_panel() == Some(panel.as_str()) && ds.ts_var() == Some(t);
     let complete = |t: &str| {
-        ds.variable(t).is_some_and(|v| {
-            (0..ds.n_obs()).all(|r| matches!(v.data().get_num(r), Some(StataNum::Finite(_))))
+        ds.variable(t).is_some_and(|v| match v.data() {
+            ColumnData::Byte(cells) => !cells.has_missing(),
+            ColumnData::Int(cells) => !cells.has_missing(),
+            ColumnData::Long(cells) => !cells.has_missing(),
+            ColumnData::Float(cells) => !cells.has_missing(),
+            ColumnData::Double(cells) => !cells.has_missing(),
+            ColumnData::Str(_) | ColumnData::StrL(_) => ds.n_obs() == 0,
         })
     };
     // Only `fe` drops rows because of the time variable.
@@ -1808,7 +1813,7 @@ fn exec_xtreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessio
             anova_state: None,
         }
     };
-    result.publish_with_display(session, level, display)
+    result.publish_owned_with_display(session, level, display)
 }
 
 /// Between-effects panel estimator (`xtreg ..., be [wls]`).
@@ -2134,7 +2139,7 @@ fn exec_xtreg_be(
             anova_state: None,
         }
     };
-    result.publish_with_display(session, level, display)
+    result.publish_owned_with_display(session, level, display)
 }
 
 /// Random-effects GLS panel estimator (`xtreg ... [, re sa theta vce(conventional|robust|cluster)]`).
@@ -2786,7 +2791,7 @@ fn exec_xtreg_re(
             anova_state: None,
         }
     };
-    result.publish_with_display(session, level, display)
+    result.publish_owned_with_display(session, level, display)
 }
 
 /// `predict [type] newvar [if] [in] [, xb u e ue xbu]` after `xtreg, fe`.

@@ -16,8 +16,11 @@ use statrs::distribution::{ChiSquared, ContinuousCDF, FisherSnedecor, Normal, St
 use crate::commands::inspect::first_columns;
 use crate::commands::result_tables::{TTestForm, t_test};
 use crate::commands::vars_egen::lookup_value_label;
+use crate::commands::{RowSelection, eval_row_selection};
 use crate::dataset::types::stata_f64_sort_key;
-use crate::dataset::{StataDataset, StataNum, StataValue, StataVariable};
+use crate::dataset::{
+    ColumnData, FxBuildHasher, StataDataset, StataNum, StataValue, StataVariable,
+};
 use crate::estimation::factor::{FittedColumnSpec, FittedComponent, LevelTag, UnseenLevelPolicy};
 use crate::estimation::ml_common::in_key_order;
 use crate::estimation::ols_direct::is_exact_fit;
@@ -7529,6 +7532,80 @@ fn parse_score_term(term: &str) -> Result<Option<Vec<ScoreAtom>>, SessionError> 
     Ok(Some(atoms))
 }
 
+/// A column of the coefficient vector of `matrix score`.
+struct ScoreTerm {
+    coef: f64,
+    /// The atoms with their variables (`None` if `forcezero` stands in for one); `None` for `_cons`.
+    atoms: Option<Vec<(ScoreAtom, Option<usize>)>>,
+}
+
+impl ScoreTerm {
+    /// The variables of the levels, if the term adds an exact zero on every row that is not at all
+    /// of these levels.
+    fn level_vars(&self) -> Option<Vec<usize>> {
+        let atoms = self.atoms.as_ref()?;
+        let is_level = |(atom, _): &(ScoreAtom, _)| matches!(atom, ScoreAtom::Level(..));
+        let last = atoms.iter().rposition(is_level)?;
+        // Two variables ahead of a level may have an infinite product, and infinity times zero is
+        // missing. So is a missing coefficient times zero.
+        let ahead = atoms[..last].iter().filter(|atom| !is_level(atom)).count();
+        if ahead > 1 || !self.coef.is_finite() || atoms.iter().any(|(_, var)| var.is_none()) {
+            return None;
+        }
+        let levels = atoms.iter().filter(|atom| is_level(atom));
+        levels.map(|&(_, var)| var).collect()
+    }
+
+    /// What the term adds on a row with these values; `None` if a value is missing.
+    #[inline]
+    fn at(&self, value: impl Fn(Option<usize>) -> Option<f64>) -> Option<f64> {
+        let mut prod = 1.0;
+        if let Some(atoms) = &self.atoms {
+            for (atom, var) in atoms {
+                let v = value(*var)?;
+                prod *= match atom {
+                    ScoreAtom::Continuous(_) => v,
+                    ScoreAtom::Level(..) if var.is_none() => 0.0,
+                    ScoreAtom::Level(_, level) => f64::from(u8::from(v == *level)),
+                };
+            }
+        }
+        Some(self.coef * prod)
+    }
+}
+
+/// Terms that follow each other and take their levels from the same variables, by these levels: a
+/// row has a value in few of them, often in one of thousands.
+struct ScoreTable<'a> {
+    level_vars: Vec<usize>,
+    /// Every variable of the terms: the score of a row is missing if one of them is.
+    vars: Vec<usize>,
+    by_levels: HashMap<Vec<i64>, Vec<&'a ScoreTerm>, FxBuildHasher>,
+}
+
+impl<'a> ScoreTable<'a> {
+    fn new(level_vars: Vec<usize>, terms: &'a [ScoreTerm]) -> Self {
+        let mut vars = level_vars.clone();
+        let mut by_levels: HashMap<Vec<i64>, Vec<&ScoreTerm>, FxBuildHasher> = HashMap::default();
+        for term in terms {
+            let atoms = || term.atoms.iter().flatten();
+            vars.extend(atoms().filter_map(|&(_, var)| var));
+            let levels = atoms().filter_map(|(atom, _)| match atom {
+                ScoreAtom::Level(_, level) => Some(*level as i64),
+                ScoreAtom::Continuous(_) => None,
+            });
+            by_levels.entry(levels.collect()).or_default().push(term);
+        }
+        vars.sort_unstable();
+        vars.dedup();
+        Self {
+            level_vars,
+            vars,
+            by_levels,
+        }
+    }
+}
+
 fn matrix_score(session: &mut StataSession, text: &str) -> Result<(), SessionError> {
     crate::dataset::ts_ops::with_ts_columns(session, false, |session| {
         matrix_score_inner(session, text)
@@ -7656,10 +7733,6 @@ fn matrix_score_inner(session: &mut StataSession, text: &str) -> Result<(), Sess
         crate::dataset::ts_ops::materialize_ts_columns(session, &score_ts_terms)?;
     }
     // Resolve each selected column to (coefficient, atoms with variable columns).
-    struct Term {
-        coef: f64,
-        atoms: Option<Vec<(ScoreAtom, Option<usize>)>>,
-    }
     let mut terms = Vec::new();
     for (j, stripe) in b.col_stripes.iter().enumerate() {
         if stripe.0 != target_eq {
@@ -7696,7 +7769,7 @@ fn matrix_score_inner(session: &mut StataSession, text: &str) -> Result<(), Sess
                 Some(out)
             }
         };
-        terms.push(Term { coef, atoms });
+        terms.push(ScoreTerm { coef, atoms });
     }
     let n_obs = session.dataset().n_obs();
     let mask = crate::commands::eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
@@ -7725,38 +7798,54 @@ fn matrix_score_inner(session: &mut StataSession, text: &str) -> Result<(), Sess
             },
         }
     };
+    // The terms in their order, in runs that a table may shorten: the terms that it leaves out are
+    // zeros, which do not change a sum.
+    let mut runs: Vec<(&[ScoreTerm], Option<ScoreTable>)> = Vec::new();
+    let mut rest = terms.as_slice();
+    if n_obs < 64 || rest.len() < 8 || missval.is_some_and(|v| !v.is_finite()) {
+        // A few rows or terms are read faster without a table.
+        runs.push((rest, None));
+        rest = &[];
+    }
+    while !rest.is_empty() {
+        let vars = rest[0].level_vars();
+        let same = |term: &&ScoreTerm| vars.is_some() && term.level_vars() == vars;
+        let len = 1 + rest[1..].iter().take_while(same).count();
+        let (run, after) = rest.split_at(len);
+        let vars = vars.filter(|_| len >= 8);
+        runs.push((run, vars.map(|vars| ScoreTable::new(vars, run))));
+        rest = after;
+    }
+    let mut levels: Vec<i64> = Vec::new();
+    let mut score_at = |row: usize| -> Option<f64> {
+        let mut total = 0.0;
+        for (run, table) in &runs {
+            let Some(table) = table else {
+                for term in *run {
+                    total += term.at(|var| value_at(var, row))?;
+                }
+                continue;
+            };
+            for &var in &table.vars {
+                value_at(Some(var), row)?;
+            }
+            levels.clear();
+            for &var in &table.level_vars {
+                let v = value_at(Some(var), row)?;
+                levels.extend(Some(v as i64).filter(|&level| level as f64 == v));
+            }
+            // A value that is not whole is no level, and then the key is too short to be found.
+            for term in table.by_levels.get(levels.as_slice()).into_iter().flatten() {
+                total += term.at(|var| value_at(var, row))?;
+            }
+        }
+        Some(total)
+    };
     for (row, &keep) in mask.iter().enumerate().take(n_obs) {
         if !keep {
             continue;
         }
-        let mut total = 0.0;
-        let mut missing = false;
-        for term in &terms {
-            let mut prod = 1.0;
-            if let Some(atoms) = &term.atoms {
-                for (atom, idx) in atoms {
-                    let Some(v) = value_at(*idx, row) else {
-                        missing = true;
-                        break;
-                    };
-                    prod *= match atom {
-                        ScoreAtom::Continuous(_) => v,
-                        ScoreAtom::Level(_, level) => {
-                            if idx.is_none() {
-                                0.0
-                            } else {
-                                f64::from(u8::from(v == *level))
-                            }
-                        }
-                    };
-                }
-            }
-            if missing {
-                break;
-            }
-            total += term.coef * prod;
-        }
-        let score = if missing { f64::NAN } else { total };
+        let score = score_at(row).unwrap_or(f64::NAN);
         col.set_value(row, StataValue::Numeric(StataNum::from_f64(score)))?;
     }
     if existing.is_some() {
@@ -12225,6 +12314,34 @@ fn numeric_column(session: &StataSession, var: &str) -> Result<Vec<Option<f64>>,
         .collect())
 }
 
+/// The cells of the numeric variable `var`.
+fn numeric_cells<'a>(session: &'a StataSession, var: &str) -> Result<&'a ColumnData, SessionError> {
+    let col = session
+        .dataset()
+        .variable(var)
+        .ok_or_else(|| SessionError::runtime(111, format!("variable {var} not found")))?;
+    if col.storage_type().is_string() {
+        return Err(SessionError::runtime(109, "type mismatch"));
+    }
+    Ok(col.data())
+}
+
+/// The value in `row`, if it is not missing.
+fn finite_cell(cells: &ColumnData, row: usize) -> Option<f64> {
+    cells.get_num(row).and_then(StataNum::finite)
+}
+
+/// The values in the rows of `sample` that are not missing.
+fn finite_cells(cells: &ColumnData, sample: &RowSelection) -> Vec<f64> {
+    let mut values = Vec::with_capacity(sample.count());
+    sample.for_each_row(|row| {
+        if let Some(value) = finite_cell(cells, row) {
+            values.push(value);
+        }
+    });
+    values
+}
+
 /// Execute `ttest` (one-sample, paired, unpaired, and `by()` two-sample forms).
 pub fn exec_ttest(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     let (main, opts) = crate::commands::split_options(rest);
@@ -12252,10 +12369,10 @@ pub fn exec_ttest(session: &mut StataSession, rest: &str) -> Result<(), SessionE
     let level = parse_level(session, opts)?;
     let alpha = (1.0 - level / 100.0) / 2.0;
     let (body, if_expr, in_range) = crate::commands::extract_if_in(main)?;
-    let mask = if session.dataset().n_obs() == 0 {
-        Vec::new()
+    let sample = if session.dataset().n_obs() == 0 {
+        RowSelection::All(0)
     } else {
-        crate::commands::eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?
+        eval_row_selection(session, if_expr.as_deref(), in_range.as_ref())?
     };
     let body = body.trim().to_string();
     let mut store = ReturnStore::default();
@@ -12275,15 +12392,11 @@ pub fn exec_ttest(session: &mut StataSession, rest: &str) -> Result<(), SessionE
                 session, rhs,
             )?)
         };
-        let x = numeric_column(session, &var)?;
+        let x = numeric_cells(session, &var)?;
         match rhs_var {
             None => {
                 let mu0 = rhs.parse::<f64>().expect("checked");
-                let vals: Vec<f64> = x
-                    .iter()
-                    .zip(&mask)
-                    .filter_map(|(v, &m)| if m { *v } else { None })
-                    .collect();
+                let vals = finite_cells(x, &sample);
                 if vals.is_empty() {
                     return Err(SessionError::runtime(2000, "no observations"));
                 }
@@ -12309,18 +12422,10 @@ pub fn exec_ttest(session: &mut StataSession, rest: &str) -> Result<(), SessionE
             }
             Some(var2) => {
                 let names = [var.as_str(), var2.as_str()];
-                let y = numeric_column(session, &var2)?;
+                let y = numeric_cells(session, &var2)?;
                 if unpaired {
-                    let a: Vec<f64> = x
-                        .iter()
-                        .zip(&mask)
-                        .filter_map(|(v, &m)| if m { *v } else { None })
-                        .collect();
-                    let b: Vec<f64> = y
-                        .iter()
-                        .zip(&mask)
-                        .filter_map(|(v, &m)| if m { *v } else { None })
-                        .collect();
+                    let a = finite_cells(x, &sample);
+                    let b = finite_cells(y, &sample);
                     two_sample(&mut store, &a, &b, unequal, welch, level)?;
                     let form = TTestForm::Two {
                         head: "Variable",
@@ -12330,15 +12435,12 @@ pub fn exec_ttest(session: &mut StataSession, rest: &str) -> Result<(), SessionE
                     };
                     table = t_test(&store, &form);
                 } else {
-                    let pairs: Vec<(f64, f64)> = x
-                        .iter()
-                        .zip(&y)
-                        .zip(&mask)
-                        .filter_map(|((a, b), &m)| match (m, a, b) {
-                            (true, Some(a), Some(b)) => Some((*a, *b)),
-                            _ => None,
-                        })
-                        .collect();
+                    let mut pairs: Vec<(f64, f64)> = Vec::with_capacity(sample.count());
+                    sample.for_each_row(|row| {
+                        if let (Some(a), Some(b)) = (finite_cell(x, row), finite_cell(y, row)) {
+                            pairs.push((a, b));
+                        }
+                    });
                     if pairs.is_empty() {
                         return Err(SessionError::runtime(2000, "no observations"));
                     }
@@ -12389,34 +12491,28 @@ pub fn exec_ttest(session: &mut StataSession, rest: &str) -> Result<(), SessionE
         };
         let var = crate::runtime::ado_loader::resolve_var_abbrev(session, &body)?;
         let by_var = crate::runtime::ado_loader::resolve_var_abbrev(session, &by_raw)?;
-        let x = numeric_column(session, &var)?;
+        let x = numeric_cells(session, &var)?;
         let g_col = session.dataset().variable(&by_var).expect("resolved");
         // Group on the exact stored value (`0` and `0.000001` are distinct groups); groups
         // are ordered as `sort` would order them.
-        let keys: Vec<Option<GroupKey>> = (0..session.dataset().n_obs())
-            .map(|row| match g_col.data().get(row) {
-                Some(StataValue::Numeric(StataNum::Finite(v))) => Some(GroupKey::num(v)),
-                Some(v) if !v.is_missing() => match v {
-                    StataValue::Str(s) => Some(GroupKey::Str(s)),
-                    StataValue::StrBytes(b) => Some(GroupKey::Str(
-                        crate::byte_text::bytes_to_text(&b).into_owned(),
-                    )),
-                    StataValue::StrL(l) => Some(GroupKey::Str(
-                        crate::byte_text::bytes_to_text(l.as_bytes()).into_owned(),
-                    )),
-                    _ => None,
-                },
-                _ => None,
-            })
-            .collect();
-        let mut groups: Vec<GroupKey> = keys
-            .iter()
-            .zip(&x)
-            .zip(&mask)
-            .filter_map(|((k, v), &m)| if m && v.is_some() { k.clone() } else { None })
-            .collect();
-        groups.sort_by(GroupKey::cmp_sort);
-        groups.dedup();
+        let mut groups: Vec<(GroupKey, Vec<f64>)> = Vec::new();
+        for row in sample.rows() {
+            let Some(value) = finite_cell(x, row) else {
+                continue;
+            };
+            let Some(key) = GroupKey::of_cell(g_col.data(), row) else {
+                continue;
+            };
+            match groups.iter_mut().find(|group| group.0 == key) {
+                Some(group) => group.1.push(value),
+                None => groups.push((key, vec![value])),
+            }
+            // A third group is an error, however many follow.
+            if groups.len() > 2 {
+                break;
+            }
+        }
+        groups.sort_by(|a, b| GroupKey::cmp_sort(&a.0, &b.0));
         if groups.is_empty() {
             return Err(SessionError::runtime(2000, "no observations"));
         }
@@ -12430,26 +12526,14 @@ pub fn exec_ttest(session: &mut StataSession, rest: &str) -> Result<(), SessionE
                 },
             ));
         }
-        let pick = |g: &GroupKey| -> Vec<f64> {
-            x.iter()
-                .zip(&keys)
-                .zip(&mask)
-                .filter_map(|((v, k), &m)| match (m, v, k) {
-                    (true, Some(v), Some(k)) if k == g => Some(*v),
-                    _ => None,
-                })
-                .collect()
-        };
         // `reverse` swaps which group is first, so every group-1/group-2 result and the sign
         // of the difference (`mu_diff`, `t`, `p_l`/`p_u`) follow the reversed order.
-        let (first, second) = if reverse {
+        let ((first, a), (second, b)) = if reverse {
             (&groups[1], &groups[0])
         } else {
             (&groups[0], &groups[1])
         };
-        let a = pick(first);
-        let b = pick(second);
-        two_sample(&mut store, &a, &b, unequal, welch, level)?;
+        two_sample(&mut store, a, b, unequal, welch, level)?;
         let names = [first, second].map(|group| group.title(session.dataset(), g_col));
         let form = TTestForm::Two {
             head: "Group",
@@ -12475,6 +12559,18 @@ impl GroupKey {
     fn num(v: f64) -> Self {
         // Canonicalize `-0.0` so it groups with `0.0`.
         Self::Num(if v == 0.0 { 0.0 } else { v })
+    }
+
+    /// The group that the value in `row` stands for; none if it is missing.
+    fn of_cell(cells: &ColumnData, row: usize) -> Option<Self> {
+        let text = |bytes: &[u8]| Self::Str(crate::byte_text::bytes_to_text(bytes).into_owned());
+        match cells.get(row)? {
+            StataValue::Numeric(value) => value.finite().map(Self::num),
+            value if value.is_missing() => None,
+            StataValue::Str(s) => Some(Self::Str(s)),
+            StataValue::StrBytes(bytes) => Some(text(&bytes)),
+            StataValue::StrL(long) => Some(text(long.as_bytes())),
+        }
     }
 
     /// The name of the group in the table: the start of its value label, its text or its number.

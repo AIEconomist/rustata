@@ -20,38 +20,36 @@ use crate::value::MataStruct;
 
 const TYPE_NAME: &str = "tokenenv__struct";
 
-fn default_qchars() -> Vec<Vec<u8>> {
-    vec![b"\"\"".to_vec(), b"`\"\"'".to_vec()]
+fn default_qchars() -> StringMatrix {
+    Matrix::row_vector(vec!["\"\"".into(), "`\"\"'".into()])
 }
 
+/// What the struct holds. A call reads all of it and `tokenget()` writes it back, so the strings are
+/// shared with the struct: the text can be long, and there is one call per token.
 #[derive(Debug, Clone)]
 struct Env {
-    wchars: Vec<u8>,
-    pchars: Vec<Vec<u8>>,
-    qchars: Vec<Vec<u8>>,
+    wchars: MataString,
+    pchars: StringMatrix,
+    qchars: StringMatrix,
     allownum: bool,
     allowhex: bool,
     /// `None` until `tokenset()`.
-    text: Option<Vec<u8>>,
+    text: Option<MataString>,
     offset: usize,
 }
 
-fn strings_of(v: &MataValue) -> Vec<Vec<u8>> {
+/// The nonempty strings of `v`, a row vector.
+fn strings_of(v: &MataValue) -> StringMatrix {
     match v {
-        MataValue::StringMatrix(m) => m
-            .as_slice()
-            .iter()
-            .map(|s| s.as_bytes().to_vec())
-            .filter(|s| !s.is_empty())
-            .collect(),
-        _ => Vec::new(),
+        MataValue::StringMatrix(m) => {
+            if m.rows() == 1 && !m.as_slice().iter().any(MataString::is_empty) {
+                return m.clone();
+            }
+            let strings = m.as_slice().iter().filter(|s| !s.is_empty());
+            Matrix::row_vector(strings.cloned().collect())
+        }
+        _ => Matrix::row_vector(Vec::new()),
     }
-}
-
-fn strings_value(v: &[Vec<u8>]) -> MataValue {
-    MataValue::StringMatrix(Matrix::row_vector(
-        v.iter().map(|s| MataString::from(s.clone())).collect(),
-    ))
 }
 
 fn token_env_layout() -> std::sync::Arc<crate::value::StructLayout> {
@@ -76,71 +74,61 @@ fn token_env_layout() -> std::sync::Arc<crate::value::StructLayout> {
 }
 
 impl Env {
-    fn to_struct(&self) -> MataResult<MataValue> {
+    fn into_struct(self) -> MataResult<MataValue> {
         Ok(MataValue::structure(MataStruct::from_layout(
             token_env_layout(),
             vec![
-                sv(self.wchars.clone()),
-                strings_value(&self.pchars),
-                strings_value(&self.qchars),
+                sv(self.wchars),
+                MataValue::StringMatrix(self.pchars),
+                MataValue::StringMatrix(self.qchars),
                 bool_value(self.allownum),
                 bool_value(self.allowhex),
                 self.text
-                    .as_ref()
-                    .map_or_else(|| MataValue::missing(MissingTag::Dot), |t| sv(t.clone())),
+                    .map_or_else(|| MataValue::missing(MissingTag::Dot), sv),
                 rcount(self.offset),
             ],
         )?))
     }
 
-    fn from_value(v: &MataValue, what: &str) -> MataResult<Self> {
+    /// `None`: `v` is no environment.
+    fn from_value(v: &MataValue) -> Option<Self> {
         let MataValue::Struct(m) = v else {
-            return Err(MataError::type_mismatch(format!(
-                "{what}: tokeninit() environment required"
-            )));
+            return None;
         };
-        let Some(s) = m.as_slice().first().filter(|s| s.type_name() == TYPE_NAME) else {
-            return Err(MataError::type_mismatch(format!(
-                "{what}: tokeninit() environment required"
-            )));
-        };
-        let get = |name: &str| s.field(name).cloned().unwrap_or_default();
-        let real = |name: &str| match get(name) {
-            MataValue::RealMatrix(m) if m.is_scalar() => m.as_slice()[0].value().unwrap_or(0.0),
+        let s = m
+            .as_slice()
+            .first()
+            .filter(|s| s.type_name() == TYPE_NAME)?;
+        let real = |name: &str| match s.field(name) {
+            Some(MataValue::RealMatrix(m)) if m.is_scalar() => {
+                m.as_slice()[0].value().unwrap_or(0.0)
+            }
             _ => 0.0,
         };
-        let bytes = |name: &str| match get(name) {
-            MataValue::StringMatrix(m) if m.is_scalar() => m.as_slice()[0].as_bytes().to_vec(),
-            _ => Vec::new(),
+        let string = |name: &str| match s.field(name) {
+            Some(MataValue::StringMatrix(m)) if m.is_scalar() => m.as_slice()[0].clone(),
+            _ => MataString::new(),
         };
-        Ok(Self {
-            wchars: bytes("wchars"),
-            pchars: strings_of(&get("pchars")),
-            qchars: strings_of(&get("qchars")),
+        let none = || Matrix::row_vector(Vec::new());
+        let strings = |name: &str| s.field(name).map_or_else(none, strings_of);
+        Some(Self {
+            wchars: string("wchars"),
+            pchars: strings("pchars"),
+            qchars: strings("qchars"),
             allownum: real("allownum") != 0.0,
             allowhex: real("allowhex") != 0.0,
-            text: match get("text") {
-                MataValue::StringMatrix(_) => Some(bytes("text")),
-                _ => None,
-            },
+            text: matches!(s.field("text"), Some(MataValue::StringMatrix(_)))
+                .then(|| string("text")),
             offset: real("offset") as usize,
         })
     }
 
     fn t(&self) -> &[u8] {
-        self.text.as_deref().unwrap_or_default()
-    }
-
-    /// `r(3010)` before `tokenset()`.
-    fn require_text(&self, what: &str) -> MataResult<()> {
-        if self.text.is_none() {
-            return Err(MataError::NullPointer(format!("{what}: no string set")));
-        }
-        Ok(())
+        self.text.as_ref().map_or(&[], MataString::as_bytes)
     }
 
     fn is_white(&self, b: u8) -> bool {
-        self.wchars.contains(&b)
+        self.wchars.as_bytes().contains(&b)
     }
 
     fn skip_white(&self, mut pos: usize) -> usize {
@@ -152,21 +140,20 @@ impl Env {
 
     /// Length of the parsing string starting at `pos` (longest match).
     fn pchar_at(&self, pos: usize) -> usize {
-        self.pchars
-            .iter()
-            .filter(|p| self.t()[pos..].starts_with(p))
-            .map(Vec::len)
-            .max()
-            .unwrap_or(0)
+        let rest = &self.t()[pos..];
+        let strings = self.pchars.as_slice().iter().map(MataString::as_bytes);
+        let found = strings.filter(|p| rest.starts_with(p));
+        found.map(<[u8]>::len).max().unwrap_or(0)
     }
 
     /// `(open, close)` halves of the quote pair opening at `pos`.
-    fn quote_at(&self, pos: usize) -> Option<(Vec<u8>, Vec<u8>)> {
-        self.qchars
-            .iter()
+    fn quote_at(&self, pos: usize) -> Option<(&[u8], &[u8])> {
+        let rest = &self.t()[pos..];
+        let pairs = self.qchars.as_slice().iter().map(MataString::as_bytes);
+        pairs
             .filter(|q| q.len() >= 2 && q.len() % 2 == 0)
-            .map(|q| (q[..q.len() / 2].to_vec(), q[q.len() / 2..].to_vec()))
-            .filter(|(open, _)| self.t()[pos..].starts_with(open))
+            .map(|q| q.split_at(q.len() / 2))
+            .filter(|(open, _)| rest.starts_with(open))
             .max_by_key(|(open, _)| open.len())
     }
 
@@ -234,65 +221,85 @@ impl Env {
     }
 
     /// The next token from `self.offset` (0-based internally) and the offset after it.
-    fn next(&self) -> (Vec<u8>, usize) {
-        let n = self.t().len();
+    fn next(&self) -> (MataString, usize) {
+        let (token, next) = self.next_part();
+        (MataString::from_slice(token), next)
+    }
+
+    fn next_part(&self) -> (&[u8], usize) {
+        let text = self.t();
+        let n = text.len();
         let start = self.skip_white(self.offset);
         if start >= n {
-            return (Vec::new(), n);
+            return (&[], n);
         }
         {
             let len = self.number_len(start);
             let end = start + len;
             if len > 0
                 && (end == n
-                    || self.is_white(self.t()[end])
+                    || self.is_white(text[end])
                     || self.pchar_at(end) > 0
                     || self.quote_at(end).is_some())
             {
-                return (self.t()[start..end].to_vec(), end);
+                return (&text[start..end], end);
             }
         }
         if let Some((open, close)) = self.quote_at(start) {
             let mut depth = 1;
             let mut i = start + open.len();
             while i < n {
-                if self.t()[i..].starts_with(&close) {
+                if text[i..].starts_with(close) {
                     depth -= 1;
                     i += close.len();
                     if depth == 0 {
-                        return (self.t()[start..i].to_vec(), i);
+                        return (&text[start..i], i);
                     }
-                } else if open != close && self.t()[i..].starts_with(&open) {
+                } else if open != close && text[i..].starts_with(open) {
                     depth += 1;
                     i += open.len();
                 } else {
                     i += 1;
                 }
             }
-            return (self.t()[start..].to_vec(), n);
+            return (&text[start..], n);
         }
         let p = self.pchar_at(start);
         if p > 0 {
-            return (self.t()[start..start + p].to_vec(), start + p);
+            return (&text[start..start + p], start + p);
         }
         let mut i = start;
         while i < n
-            && !self.is_white(self.t()[i])
+            && !self.is_white(text[i])
             && self.pchar_at(i) == 0
             && self.quote_at(i).is_none()
         {
             i += 1;
         }
-        (self.t()[start..i].to_vec(), i)
+        (&text[start..i], i)
     }
 }
 
 fn env(c: &Call<'_>) -> MataResult<Env> {
-    Env::from_value(&*c.value(0)?, &c.what())
+    Env::from_value(&*c.value(0)?).ok_or_else(|| {
+        MataError::type_mismatch(format!("{}: tokeninit() environment required", c.what()))
+    })
 }
 
-fn store(c: &mut Call<'_>, e: &Env) -> MataResult<()> {
-    let v = e.to_struct()?;
+/// [`env`], or `r(3010)` before `tokenset()`.
+fn env_with_text(c: &Call<'_>) -> MataResult<Env> {
+    let e = env(c)?;
+    if e.text.is_none() {
+        return Err(MataError::NullPointer(format!(
+            "{}: no string set",
+            c.what()
+        )));
+    }
+    Ok(e)
+}
+
+fn store(c: &mut Call<'_>, e: Env) -> MataResult<()> {
+    let v = e.into_struct()?;
     c.set(0, v)
 }
 
@@ -305,14 +312,14 @@ pub(super) fn register(
         "tokeninit" [M::PURE_READONLY] => |c| {
             c.arity(0, 5)?;
             let wchars = if c.has(0) {
-                c.str_bytes(0)?.as_bytes().to_vec()
+                c.str_bytes(0)?
             } else {
-                b" ".to_vec()
+                " ".into()
             };
             let pchars = if c.has(1) {
                 strings_of(&*c.value(1)?)
             } else {
-                Vec::new()
+                Matrix::row_vector(Vec::new())
             };
             let qchars = if c.has(2) {
                 strings_of(&*c.value(2)?)
@@ -328,35 +335,31 @@ pub(super) fn register(
                 text: None,
                 offset: 0,
             };
-            e.to_struct()
+            e.into_struct()
         },
         "tokenset" [M::mutate_slot(1 << 0, E::PURE)] => |c| {
             c.arity(2, 2)?;
             let mut e = env(c)?;
-            e.text = Some(c.str_bytes(1)?.as_bytes().to_vec());
+            e.text = Some(c.str_bytes(1)?);
             e.offset = 0;
-            store(c, &e)?;
+            store(c, e)?;
             Ok(MataValue::Void)
         },
         "tokenget" [M::mutate_slot(1 << 0, E::PURE)] => |c| {
             c.arity(1, 1)?;
-            let mut e = env(c)?;
-            e.require_text(&c.what())?;
+            let mut e = env_with_text(c)?;
             let (tok, next) = e.next();
             e.offset = next;
-            store(c, &e)?;
+            store(c, e)?;
             Ok(sv(tok))
         },
         "tokenpeek" [M::PURE_READONLY] => |c| {
             c.arity(1, 1)?;
-            let e = env(c)?;
-            e.require_text(&c.what())?;
-            Ok(sv(e.next().0))
+            Ok(sv(env_with_text(c)?.next().0))
         },
         "tokengetall" [M::mutate_slot(1 << 0, E::PURE)] => |c| {
             c.arity(1, 1)?;
-            let mut e = env(c)?;
-            e.require_text(&c.what())?;
+            let mut e = env_with_text(c)?;
             let mut out = Vec::new();
             loop {
                 let (tok, next) = e.next();
@@ -364,16 +367,16 @@ pub(super) fn register(
                 if tok.is_empty() {
                     break;
                 }
-                out.push(MataString::from(tok));
+                out.push(tok);
             }
-            store(c, &e)?;
+            store(c, e)?;
             Ok(MataValue::StringMatrix(Matrix::row_vector(out)))
         },
         "tokenrest" [M::PURE_READONLY] => |c| {
             c.arity(1, 1)?;
-            let e = env(c)?;
-            e.require_text(&c.what())?;
-            Ok(sv(e.t()[e.offset.min(e.t().len())..].to_vec()))
+            let e = env_with_text(c)?;
+            let text = e.t();
+            Ok(sv(&text[e.offset.min(text.len())..]))
         },
         "tokenoffset" [M::mutate_from(2, B::MutateSlot(1 << 0), E::PURE)] => |c| {
             c.arity(1, 2)?;
@@ -383,7 +386,7 @@ pub(super) fn register(
             }
             let off = c.real_scalar(1)?.value().unwrap_or(1.0).max(1.0) as usize;
             e.offset = (off - 1).min(e.t().len());
-            store(c, &e)?;
+            store(c, e)?;
             Ok(MataValue::Void)
         },
         "tokenwchars" [M::mutate_from(2, B::MutateSlot(1 << 0), E::PURE)] => |c| {
@@ -392,28 +395,28 @@ pub(super) fn register(
             if !c.has(1) {
                 return Ok(sv(e.wchars));
             }
-            e.wchars = c.str_bytes(1)?.as_bytes().to_vec();
-            store(c, &e)?;
+            e.wchars = c.str_bytes(1)?;
+            store(c, e)?;
             Ok(MataValue::Void)
         },
         "tokenpchars" [M::mutate_from(2, B::MutateSlot(1 << 0), E::PURE)] => |c| {
             c.arity(1, 2)?;
             let mut e = env(c)?;
             if !c.has(1) {
-                return Ok(strings_value(&e.pchars));
+                return Ok(MataValue::StringMatrix(e.pchars));
             }
             e.pchars = strings_of(&*c.value(1)?);
-            store(c, &e)?;
+            store(c, e)?;
             Ok(MataValue::Void)
         },
         "tokenqchars" [M::mutate_from(2, B::MutateSlot(1 << 0), E::PURE)] => |c| {
             c.arity(1, 2)?;
             let mut e = env(c)?;
             if !c.has(1) {
-                return Ok(strings_value(&e.qchars));
+                return Ok(MataValue::StringMatrix(e.qchars));
             }
             e.qchars = strings_of(&*c.value(1)?);
-            store(c, &e)?;
+            store(c, e)?;
             Ok(MataValue::Void)
         },
         "tokenallownum" | "tokenallowhex" [M::mutate_from(2, B::MutateSlot(1 << 0), E::PURE)] => |c| {
@@ -429,7 +432,7 @@ pub(super) fn register(
             } else {
                 e.allowhex = v;
             }
-            store(c, &e)?;
+            store(c, e)?;
             Ok(MataValue::Void)
         },
     );

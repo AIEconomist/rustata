@@ -9,6 +9,7 @@ mod aie314_postest_df;
 mod aie314_svy_postest;
 mod aie314_technique_rest;
 mod areg;
+mod collinear_levels;
 #[path = "../common/mod.rs"]
 mod common;
 mod crater_m1_est_parity;

@@ -1,6 +1,7 @@
 //! `matrix accum`, `mean`, `total`, `alpha` and the statistics of `predict` with a quadratic form
 //! take many sums of products at a time. Each sum must keep the bits of a plain loop over the rows
-//! in their order, for every number of rows and columns.
+//! in their order, for every number of rows and columns. So must `matrix score` and the sums of
+//! factors, which leave out the zeros of the levels that a row is not at.
 
 use rustata_kernel::dataset::StataNum;
 use rustata_kernel::session::{MatrixCell, StataMatrix, StataScalar, StataSession};
@@ -257,6 +258,174 @@ predict double h, hat"
             }
             let name = format!("{regressors}, row {row}");
             assert_bits(&name, &[p[row], h[row]], &[q.sqrt(), (q / s2).max(0.0)]);
+        }
+    }
+}
+
+/// Two factors with many levels, one of them with values between the levels and missing ones.
+const LEVELS: &str = "clear
+set seed 7
+set obs 2000
+gen long g = ceil(60 * runiform())
+gen double h = ceil(40 * runiform()) / 2
+gen double x = rnormal() * 1e5
+gen double y = -runiform()
+gen double w = 0.2 + runiform()
+";
+
+/// The value of the column `name` on a row: products of variables and levels, zero if omitted.
+/// `1b.g` and `1o.g` are omitted, `1bn.g` is not.
+fn design_value(name: &str, value: &dyn Fn(&str) -> f64) -> f64 {
+    let factors = name.split('#').map(|part| match part.split_once('.') {
+        None if part == "_cons" => 1.0,
+        None => value(part),
+        Some(("c", variable)) => value(variable),
+        Some((level, variable)) => match level.trim_end_matches("bn").parse::<f64>() {
+            Ok(level) => f64::from(u8::from(value(variable) == level)),
+            Err(_) => 0.0,
+        },
+    });
+    factors.product()
+}
+
+fn numbers(session: &StataSession, name: &str) -> Vec<Option<f64>> {
+    let data = session.dataset().variable(name).unwrap().data();
+    (0..session.dataset().n_obs())
+        .map(|row| match data.get_num(row) {
+            Some(StataNum::Finite(v)) => Some(v),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn matrix_accum_of_many_levels_adds_row_after_row() {
+    let mut session = StataSession::new(std::env::temp_dir());
+    run(&mut session, LEVELS);
+    let columns = ["g", "x", "y", "w"].map(|name| (name, numbers(&session, name)));
+    for (varlist, option) in [
+        ("i.g x", ""),
+        ("y i.g x i.g#c.x", ", noconstant"),
+        ("ibn.g#c.x c.x#c.x ibn.g y", ""),
+        ("i.g x y", ", deviations means(M)"),
+    ] {
+        let command = format!("matrix accum A = {varlist} [iw = w]{option}");
+        run(&mut session, &command);
+        let matrix = session.matrix("A").unwrap();
+        let mut used: Vec<Vec<f64>> = (matrix.col_stripes.iter())
+            .map(|(_, name)| {
+                let on_row = |row: usize| {
+                    design_value(name, &|variable| {
+                        let found = columns.iter().find(|(name, _)| *name == variable);
+                        found.unwrap().1[row].unwrap()
+                    })
+                };
+                (0..2000).map(on_row).collect()
+            })
+            .collect();
+        assert!(used.len() >= 60, "{command}");
+        let w = &columns[3].1;
+        let sum = |x: &[f64], y: &[f64]| -> f64 {
+            let rows = x.iter().zip(y).zip(w);
+            rows.map(|((x, y), w)| x * y * w.unwrap()).sum()
+        };
+        if option.contains("deviations") {
+            let last = used.len() - 1;
+            let ones = used[last].clone();
+            let total = sum(&ones, &ones);
+            let raw: Vec<f64> = used.iter().map(|x| sum(x, &ones)).collect();
+            for (x, raw) in used[..last].iter_mut().zip(&raw) {
+                let mean = raw / total;
+                x.iter_mut().for_each(|x| *x -= mean);
+            }
+            // The row and the column of the constant keep the sums of the values themselves.
+            for (j, raw) in raw.iter().enumerate() {
+                let found = cells(Some(matrix))[last * used.len() + j];
+                assert_eq!(found.to_bits(), (raw + 0.0).to_bits(), "{command}, {j}");
+            }
+        }
+        let is_checked = |a: usize| !option.contains("deviations") || a + 1 < used.len();
+        let found = cells(Some(matrix));
+        for a in (0..used.len()).filter(|&a| is_checked(a)) {
+            for b in (0..used.len()).filter(|&b| is_checked(b)) {
+                let expected = sum(&used[a], &used[b]) + 0.0;
+                let found = found[a * used.len() + b];
+                assert_eq!(found.to_bits(), expected.to_bits(), "{command}, {a}, {b}");
+            }
+        }
+    }
+}
+
+#[test]
+fn matrix_score_adds_the_terms_in_their_order() {
+    let mut session = StataSession::new(std::env::temp_dir());
+    run(&mut session, LEVELS);
+    run(
+        &mut session,
+        "replace h = . in 5
+replace g = .a in 9
+replace x = . in 12",
+    );
+    let levels = |of: &str, after: &str| -> Vec<String> {
+        (0..=61)
+            .map(|level| format!("{level}.{of}{after}"))
+            .collect()
+    };
+    let one = |name: &str| vec![name.to_string()];
+    let lists = [
+        [levels("g", ""), one("x"), levels("h", ""), one("_cons")].concat(),
+        [
+            levels("g", "#c.x"),
+            levels("g", ""),
+            one("_cons"),
+            levels("g", ""),
+        ]
+        .concat(),
+        [levels("g", "#3.h"), levels("g", "#7.h#c.x"), one("y")].concat(),
+        [levels("g", "#c.x"), one("c.x#c.x#4.g"), levels("g", "#2.g")].concat(),
+    ];
+    let columns = ["g", "h", "x", "y"].map(|name| (name, numbers(&session, name)));
+    for (list, names) in lists.iter().enumerate() {
+        for missval in [None, Some(2.0)] {
+            let coefs: Vec<f64> = (1..=names.len()).map(|j| 1.0 / j as f64 - 0.02).collect();
+            let coefs: Vec<f64> = coefs.iter().map(|coef| coef * 1e3).collect();
+            let shown: Vec<String> = coefs.iter().map(|coef| format!("{coef:?}")).collect();
+            let option = missval.map_or(String::new(), |v| format!(", missval({v})"));
+            run(
+                &mut session,
+                &format!(
+                    "matrix b = ({})\nmatrix colnames b = {}\nmatrix score double s = b{option}",
+                    shown.join(", "),
+                    names.join(" ")
+                ),
+            );
+            let found = numbers(&session, "s");
+            run(&mut session, "drop s");
+            for (row, found) in found.iter().enumerate() {
+                let is_missing = |name: &&(&str, Vec<Option<f64>>)| {
+                    let is_used = names.iter().any(|term| {
+                        let mut parts = term.split('#');
+                        parts.any(|part| part.rsplit('.').next() == Some(name.0))
+                    });
+                    is_used && name.1[row].is_none()
+                };
+                let expected =
+                    (missval.is_some() || !columns.iter().any(|c| is_missing(&c))).then(|| {
+                        let value = |variable: &str| {
+                            let found = columns.iter().find(|(name, _)| *name == variable);
+                            found.unwrap().1[row].or(missval).unwrap()
+                        };
+                        let terms = coefs.iter().zip(names);
+                        terms.fold(0.0, |sum, (coef, name)| {
+                            sum + coef * design_value(name, &value)
+                        })
+                    });
+                assert_eq!(
+                    found.map(f64::to_bits),
+                    expected.map(f64::to_bits),
+                    "list {list}, row {row}, {missval:?}"
+                );
+            }
         }
     }
 }

@@ -26,6 +26,7 @@ pub(crate) mod line_plan;
 
 use std::borrow::Cow;
 
+use crate::commands::narrowing::Narrowing;
 use crate::commands::stats::resolve_varlist_as_listed;
 use crate::commands::{
     RowSelection, abbreviated_variable_index, eval_bound_slice_into_mask, extract_if_in,
@@ -156,10 +157,23 @@ enum CompiledPlan {
 #[derive(Debug, Clone)]
 enum CachedIfPred {
     All,
-    NumEq { col_idx: usize, target: StataNum },
-    NumNe { col_idx: usize, target: StataNum },
-    StrEq { col_idx: usize, literal: Vec<u8> },
-    Bound(BoundNumExpr),
+    NumEq {
+        col_idx: usize,
+        target: StataNum,
+    },
+    NumNe {
+        col_idx: usize,
+        target: StataNum,
+    },
+    StrEq {
+        col_idx: usize,
+        literal: Vec<u8>,
+    },
+    Bound {
+        bound: BoundNumExpr,
+        /// Rows outside of which it does not hold, like those with `id == 7`.
+        narrowing: Option<Narrowing>,
+    },
 }
 
 impl CachedIfPred {
@@ -169,7 +183,7 @@ impl CachedIfPred {
             Self::NumEq { col_idx, .. }
             | Self::NumNe { col_idx, .. }
             | Self::StrEq { col_idx, .. } => *col_idx == col,
-            Self::Bound(b) => b.references_col(col),
+            Self::Bound { bound, .. } => bound.references_col(col),
         }
     }
 
@@ -181,7 +195,7 @@ impl CachedIfPred {
             Self::NumEq { col_idx, target } => select_num_eq(ds, *col_idx, *target),
             Self::NumNe { col_idx, target } => select_num_ne(ds, *col_idx, *target),
             Self::StrEq { col_idx, literal } => select_str_eq(ds, *col_idx, literal),
-            Self::Bound(bound) => {
+            Self::Bound { bound, narrowing } => {
                 if let BoundNumExpr::Const(v) = bound {
                     return if v.is_truthy() {
                         RowSelection::All(n_obs)
@@ -189,9 +203,12 @@ impl CachedIfPred {
                         RowSelection::Range(0, 0)
                     };
                 }
+                if let Some(narrowing) = narrowing
+                    && let Some(rows) = narrowing.selected(bound, session, 0..n_obs, None)
+                {
+                    return rows;
+                }
                 let ctx = BoundEvalCtx::from_session(session);
-                // Without the equality index of `eval_row_selection`: on a column with many
-                // values, building it costs more than a short loop saves.
                 let prep = bound.prepare_cols(&ctx);
                 let mut mask = vec![false; n_obs];
                 eval_bound_slice_into_mask(bound, &prep, &ctx, 0, &mut mask, None);
@@ -1254,7 +1271,7 @@ fn compile_cached_if_pred(
     if !expr_is_schema_pure(&ast, ds) {
         return None;
     }
-    // Check direct `col == const` / `col != const` first so we hit the O(1) CSR equality index.
+    // `col == const` and `col != const` alone need no compiled expression.
     if let Expr::Binary { op, left, right } = &ast
         && matches!(op, BinaryOp::Eq | BinaryOp::Ne)
     {
@@ -1275,7 +1292,10 @@ fn compile_cached_if_pred(
         }
     }
     let bound = BoundNumExpr::compile(&ast, session, forbid_subscript_col, false)?;
-    Some(CachedIfPred::Bound(bound))
+    Some(CachedIfPred::Bound {
+        bound,
+        narrowing: Narrowing::of(&ast, session),
+    })
 }
 
 fn extract_num_eq_sides(
@@ -1384,8 +1404,8 @@ fn expr_is_schema_pure(expr: &Expr, ds: &StataDataset) -> bool {
 
 #[inline]
 fn select_num_eq(ds: &StataDataset, col_idx: usize, target: StataNum) -> RowSelection {
-    if let Some(indexed) = ds.lookup_eq_num(col_idx, target) {
-        return RowSelection::Indexed(indexed);
+    if let Some(search) = ds.search_column(col_idx) {
+        return search.number(target).into();
     }
     let col = ds.variables()[col_idx].data();
     let mut rows = Vec::new();
@@ -1485,8 +1505,8 @@ fn select_num_ne(ds: &StataDataset, col_idx: usize, target: StataNum) -> RowSele
 
 #[inline]
 fn select_str_eq(ds: &StataDataset, col_idx: usize, literal: &[u8]) -> RowSelection {
-    if let Some(indexed) = ds.lookup_eq_bytes(col_idx, literal) {
-        return RowSelection::Indexed(indexed);
+    if let Some(search) = ds.search_column(col_idx) {
+        return search.text(literal).into();
     }
     let col = ds.variables()[col_idx].data();
     let mut rows = Vec::new();

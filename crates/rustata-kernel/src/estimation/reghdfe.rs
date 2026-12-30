@@ -1002,7 +1002,7 @@ fn exec_reghdfe_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
         anova_state: None,
     };
 
-    result.publish_with_display(session, level, display)
+    result.publish_owned_with_display(session, level, display)
 }
 
 /// Options Stata 19.5 `reghdfe` accepts (black-box `r(0)`) that Rustata does not implement:

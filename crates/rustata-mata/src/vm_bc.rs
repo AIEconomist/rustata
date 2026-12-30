@@ -27,9 +27,10 @@ use crate::value::{
 use super::{
     Arg, CachedCallee, ExprOrLoc, Loc, MataVm, Node, NodeMut, NominalKind, PathStep, Place,
     RC_POINTER_REQUIRED, RC_VECTOR_REQUIRED, ThisCtx, colon_shape, cond_value, conformability,
-    find_attached_member, range_indices, range_indices_from_value, real_bool, real_required,
-    scalar_binary_real, scalar_required, select_value, struct_field, truth, try_range_dim_sel,
-    unary_real, walk_mut_node,
+    could_grow_at_target, find_attached_member, grow_target, range_indices,
+    range_indices_from_value, real_bool, real_required, scalar_binary_real, scalar_required,
+    select_value, struct_field, truth, try_range_dim_sel, unary_real, unshared_value,
+    walk_mut_node,
 };
 
 /// Register cell inside a bytecode frame.
@@ -257,6 +258,14 @@ pub(crate) struct BcExecScratch {
     stage_args: Vec<BcStageArg>,
     call_stack: Vec<BcCallFrame>,
     literals: Vec<SmallMatrix>,
+    /// `X = X \ y`, until the instruction that writes `X` ([`MataVm::bc_finish_join`]).
+    waiting_join: Option<WaitingJoin>,
+}
+
+struct WaitingJoin {
+    op: BinaryOp,
+    a: MataValue,
+    b: MataValue,
 }
 
 /// A real matrix of at most four elements, the value of `reg` while a literal is built: the rows of
@@ -339,6 +348,51 @@ impl BcExecScratch {
         }
         Ok(())
     }
+}
+
+/// Whether the value that the instruction before `pc` puts in `value` becomes a whole variable, member
+/// or `*p`, and what comes before that only finds the place: it changes nothing, and nobody sees
+/// `value` or the old value of the place meanwhile.
+fn goes_to_a_place(bf: &BytecodeFunc, regs: &[BcReg], pc: usize, value: u16) -> bool {
+    for op in &bf.ops[pc..] {
+        return match *op {
+            BcOp::PlacePushLocal { .. }
+            | BcOp::PlacePushDeref { .. }
+            | BcOp::PlacePushArrow { .. }
+            | BcOp::PlaceStepField { .. }
+            | BcOp::PlacePushShape
+            | BcOp::PlaceStepIndex
+            | BcOp::PushLocalShape { .. }
+            | BcOp::RequireVectorShape
+            | BcOp::DimSelAll
+            | BcOp::DimSelReg { .. }
+            | BcOp::DimSelRange { .. }
+            | BcOp::IndexLocalRead { .. }
+            | BcOp::LoadReal { .. } => continue,
+            BcOp::StoreLocal {
+                local,
+                src,
+                consume_src: true,
+                expr_dst: None,
+                ..
+            } => src == value && matches!(regs[local as usize], BcReg::Slot(_)),
+            BcOp::SetFieldLocal {
+                src,
+                consume_src: true,
+                expr_dst: None,
+                ..
+            }
+            | BcOp::PlaceWritePop {
+                src,
+                consume_src: true,
+                expr_dst: None,
+                keep_place: false,
+                ..
+            } => src == value,
+            _ => false,
+        };
+    }
+    false
 }
 
 /// The evaluated corners of a range subscript.
@@ -508,6 +562,7 @@ impl MataVm {
         scratch.stage_args.clear();
         scratch.call_stack.clear();
         scratch.literals.clear();
+        scratch.waiting_join = None;
         let mut next_birth: u32 = 1;
         for r in 0..(bf.num_params as usize) {
             scratch.local_birth[r] = next_birth;
@@ -602,6 +657,7 @@ impl MataVm {
         scratch.stage_args.clear();
         scratch.call_stack.clear();
         scratch.literals.clear();
+        scratch.waiting_join = None;
         if self.bc_scratch_pool.len() < 16 {
             self.bc_scratch_pool.push(scratch);
         }
@@ -804,6 +860,7 @@ impl MataVm {
         sc.eol_stack.clear();
         sc.place_stack.clear();
         sc.literals.clear();
+        sc.waiting_join = None;
         sc.stage_args.clear();
         sc.call_stack.clear();
         if sc.regs.len() < num_regs {
@@ -890,6 +947,7 @@ impl MataVm {
         sc.eol_stack.clear();
         sc.place_stack.clear();
         sc.literals.clear();
+        sc.waiting_join = None;
         sc.stage_args.clear();
         self.reclaim_parallel_worker_slots();
         final_res
@@ -1005,17 +1063,107 @@ impl MataVm {
         let av = self.bc_read_reg_value(host, &mut sc.regs, bf, lhs, consume_lhs && lhs != rhs)?;
         let bv = self.bc_read_reg_value(host, &mut sc.regs, bf, rhs, consume_rhs)?;
         // `x = x \ f(y)`: `av` is the copy that kept `x` as it was before `f()`. The result
-        // replaces `x` next, so let go of `x` here, and `av` can grow in place.
+        // replaces `x` next, so let go of `x` here, and `av` can grow in place. After an error the
+        // function ends, and nobody else sees a register.
         if let Some(&BcOp::StoreLocal { local, src, .. }) = bf.ops.get(pc + 1)
             && src == dst
-            && let x @ BcReg::Value(MataValue::RealMatrix(_)) = &mut sc.regs[local as usize]
+            && let BcReg::Value(old) = &sc.regs[local as usize]
+            && match old {
+                MataValue::RealMatrix(_)
+                | MataValue::StringMatrix(_)
+                | MataValue::ComplexMatrix(_)
+                | MataValue::Pointer(_) => true,
+                MataValue::Struct(_) => !self.has_live_member_refs(),
+                _ => false,
+            }
         {
-            let old = std::mem::replace(x, BcReg::Uninit);
+            let old = std::mem::replace(&mut sc.regs[local as usize], BcReg::Uninit);
             self.bc_recycle_reg(old);
+        }
+        // Others can see a member, `*p` or an argument. It lets go of its value only when it gets the
+        // new one.
+        if !self.in_parallel_worker
+            && could_grow_at_target(&av, &bv, op == BinaryOp::ColJoin)
+            && goes_to_a_place(bf, &sc.regs, pc + 1, dst)
+        {
+            sc.regs[dst as usize] = BcReg::Uninit;
+            sc.waiting_join = Some(WaitingJoin { op, a: av, b: bv });
+            return Ok(());
         }
         let out = self.eval_join(op, av, bv)?;
         sc.regs[dst as usize] = BcReg::from_value(out);
         Ok(())
+    }
+
+    /// Do the join that waits for the write at `pc`. `true`: the target has grown in place, and nothing
+    /// is left to write. Otherwise the result is in the register that the instruction reads.
+    #[inline(never)]
+    fn bc_finish_join(
+        &mut self,
+        bf: &BytecodeFunc,
+        sc: &mut BcExecScratch,
+        pc: usize,
+    ) -> MataResult<bool> {
+        let Some(WaitingJoin { op, a, b }) = sc.waiting_join.take() else {
+            return Ok(false);
+        };
+        // `None` where the target is no location, or an error, which then comes from the write
+        let (result, target) = match bf.ops[pc] {
+            BcOp::StoreLocal { local, src, .. } => match sc.regs[local as usize] {
+                BcReg::Slot(id) => (src, Some(Loc::slot(id))),
+                _ => (src, None),
+            },
+            BcOp::SetFieldLocal {
+                local,
+                field_idx,
+                src,
+                ..
+            } => {
+                let field = bf.field_names[field_idx as usize].as_ref();
+                let target = match sc.regs[local as usize] {
+                    BcReg::Slot(id) => match bf.bare_this_field_shadow(field_idx) {
+                        Some(shadow) => self.bc_bare_this_field_loc(Loc::slot(id), field, shadow),
+                        None => self.member_loc(Loc::slot(id), field),
+                    }
+                    .ok(),
+                    _ => None,
+                };
+                (src, target)
+            }
+            BcOp::PlaceWritePop { src, .. } => {
+                let place = sc.place_stack.last().expect("balanced place_stack");
+                let target = place.index.is_none().then(|| match &place.at {
+                    BcLoc::Quick(quick) => Self::full_loc(bf, BcLoc::Quick(*quick)),
+                    BcLoc::Full(loc) => loc.clone(),
+                });
+                (src, target)
+            }
+            _ => unreachable!("a join waits for a write"),
+        };
+        let grown = if let Some(loc) = target {
+            self.grow_at(&loc, op, a, b)?
+        } else if let BcOp::SetFieldLocal {
+            local, field_idx, ..
+        } = bf.ops[pc]
+            && let BcReg::Value(root) = &mut sc.regs[local as usize]
+            && matches!(&*root, MataValue::Struct(m) if m.as_slice().first().is_some_and(|s| !s.is_class()))
+            && (!matches!(a, MataValue::Struct(_)) || !self.has_live_member_refs())
+            && let field = PathStep::Field(Arc::clone(&bf.field_names[field_idx as usize]))
+            && let Some(x) = unshared_value(root, &[field])
+        {
+            grow_target(x, a, b, op == BinaryOp::ColJoin)?
+        } else {
+            Err((a, b))
+        };
+        let Err((a, b)) = grown else {
+            if matches!(bf.ops[pc], BcOp::PlaceWritePop { .. }) {
+                sc.place_stack.pop();
+            }
+            return Ok(true);
+        };
+        let out = self.eval_join(op, a, b)?;
+        sc.regs[result as usize] = BcReg::from_value(out);
+        Ok(false)
     }
 
     #[inline]
@@ -1432,7 +1580,7 @@ impl MataVm {
                         if let Some(d) = expr_dst {
                             sc.regs[d as usize] = BcReg::Real(r);
                         }
-                    } else {
+                    } else if sc.waiting_join.is_none() || !self.bc_finish_join(bf, sc, pc)? {
                         let v = self.bc_read_reg_value(host, &mut sc.regs, bf, src, consume_src)?;
                         let v = match v {
                             MataValue::Void => MataValue::RealMatrix(Matrix::empty(0, 0)?),
@@ -2461,7 +2609,7 @@ impl MataVm {
                         if let Some(d) = expr_dst {
                             sc.regs[d as usize] = BcReg::Real(r);
                         }
-                    } else {
+                    } else if sc.waiting_join.is_none() || !self.bc_finish_join(bf, sc, pc)? {
                         let val = match self.bc_read_reg_value(
                             host,
                             &mut sc.regs,
@@ -2838,6 +2986,10 @@ impl MataVm {
                     keep_place,
                     is_stored,
                 } => {
+                    if sc.waiting_join.is_some() && self.bc_finish_join(bf, sc, pc)? {
+                        pc += 1;
+                        continue;
+                    }
                     let mut bp = sc.place_stack.pop().expect("balanced place_stack");
                     let mut fast_done = false;
                     if let Some(rv) = self.bc_reg_as_real(&sc.regs, src)
@@ -4880,6 +5032,10 @@ impl MataVm {
         let Some(shortcut) = bf.shortcuts.at(pc) else {
             return Ok(None);
         };
+        // The write that a join waits for has to come from the instructions themselves.
+        if sc.waiting_join.is_some() {
+            return Ok(None);
+        }
         let done = match &shortcut.work {
             Work::Cell {
                 local,
@@ -5843,6 +5999,204 @@ st_numscalar("out_ext", ext_cow_loop(200))
                     "expected >= 200 zero-clone in-place ops and 0 clones in A += B loop, got {c:?}"
                 );
             }
+        }
+    }
+
+    const JOIN_TARGETS: &str = r#"
+struct box {
+    real matrix M
+    string matrix T
+}
+struct box scalar filled() {
+    struct box scalar b
+    b.M = 1::100
+    b.T = J(100, 1, "a")
+    return(b)
+}
+void add(transmorphic matrix x, transmorphic matrix y) x = x \ y
+void add_to_member(struct box scalar b, real matrix y) b.M = b.M \ y
+void add_to_pointer(pointer(real matrix) scalar p, real matrix y) *p = *p \ y
+void add_to_arrow(pointer(struct box scalar) scalar p, real matrix y) p->M = p->M \ y
+void add_and_fail(transmorphic matrix x) {
+    x = x \ x[1, .]
+    x = x \ (x[1, .], x[1, .])
+}
+b = filled()
+v = box(1, 2)
+v[1] = b
+v[2] = filled()
+x = 1::100
+r = J(1, 100, 1)
+s = J(100, 1, "a")
+z = J(100, 1, 1i)
+p = J(100, 1, NULL)
+q = &x
+pb = &b
+"#;
+
+    /// Runs `step` after [`JOIN_TARGETS`] and `before`, with `limit` in force for the step only.
+    fn join_step(
+        engine: MataEngineMode,
+        before: &str,
+        step: &str,
+        limit: impl FnOnce() -> Option<TestAllocLimitGuard>,
+    ) -> (MataVm, TestHost, Option<i32>) {
+        let mut vm = MataVm::new();
+        vm.set_engine_mode(engine);
+        let mut host = TestHost::default();
+        let setup = format!("{JOIN_TARGETS}{before}\n");
+        vm.run(&mut host, setup.as_bytes(), &RunOptions::abort())
+            .unwrap_or_else(|e| panic!("{engine:?} {before}: {e}"));
+        let result = {
+            let _limit = limit();
+            vm.run(&mut host, step.as_bytes(), &RunOptions::abort())
+        };
+        (vm, host, result.err().map(|e| e.stata_rc()))
+    }
+
+    fn join_value(vm: &mut MataVm, host: &mut TestHost, expr: &str) -> f64 {
+        let src = format!("st_numscalar(\"out\", {expr})");
+        vm.run(host, src.as_bytes(), &RunOptions::abort())
+            .unwrap_or_else(|e| panic!("{expr}: {e}"));
+        scalar(host, "out")
+    }
+
+    #[test]
+    fn a_join_grows_its_target_without_a_copy() {
+        for engine in ALL_TWO_MODES {
+            for (step, size) in [
+                ("x = x \\ 7", "rows(x)"),
+                ("r = r , 7", "cols(r)"),
+                ("s = s \\ \"b\"", "rows(s)"),
+                ("z = z \\ 2i", "rows(z)"),
+                ("p = p \\ NULL", "rows(p)"),
+                ("*q = *q \\ 7", "rows(x)"),
+                ("add(x, 7)", "rows(x)"),
+                ("add(s, \"b\")", "rows(s)"),
+                ("add(*q, 7)", "rows(x)"),
+                ("add_to_pointer(q, 7)", "rows(x)"),
+            ] {
+                // A copy would be the first new block
+                let refuse = || Some(TestAllocLimitGuard::fail_on_nth(1));
+                let (mut vm, mut host, rc) = join_step(engine, "", step, refuse);
+                assert_eq!(rc, None, "{engine:?} {step}");
+                assert_eq!(join_value(&mut vm, &mut host, size), 101.0, "{step}");
+            }
+            // Members, once `v[1]` does not hold those of `b` any more
+            for (step, size) in [
+                ("add_to_member(b, 7)", "rows(b.M)"),
+                ("add_to_arrow(pb, 7)", "rows(b.M)"),
+                ("add(b.T, \"b\")", "rows(b.T)"),
+                ("b.T = b.T \\ \"b\"", "rows(b.T)"),
+                ("b.M = b.M \\ 7", "rows(b.M)"),
+                ("pb->M = pb->M \\ 7", "rows(b.M)"),
+                ("v[2].M = v[2].M \\ 7", "rows(v[2].M)"),
+            ] {
+                let refuse = || Some(TestAllocLimitGuard::fail_on_nth(1));
+                let (mut vm, mut host, rc) = join_step(engine, "v[1] = box()", step, refuse);
+                assert_eq!(rc, None, "{engine:?} {step}");
+                assert_eq!(join_value(&mut vm, &mut host, size), 101.0, "{step}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_join_changes_nothing_but_its_target() {
+        for engine in ALL_TWO_MODES {
+            for (before, step, checks) in [
+                (
+                    "y = x",
+                    "x = x \\ 7",
+                    &[("rows(x)", 101.0), ("rows(y)", 100.0), ("rows(*q)", 101.0)][..],
+                ),
+                (
+                    "y = s",
+                    "s = s \\ \"b\"",
+                    &[("rows(s)", 101.0), ("rows(y)", 100.0)],
+                ),
+                (
+                    "c = b",
+                    "b.M = b.M \\ 7",
+                    &[
+                        ("rows(b.M)", 101.0),
+                        ("rows(c.M)", 100.0),
+                        ("rows(v[1].M)", 100.0),
+                    ],
+                ),
+                (
+                    "",
+                    "v[1].M = v[1].M \\ 7",
+                    &[
+                        ("rows(v[1].M)", 101.0),
+                        ("rows(b.M)", 100.0),
+                        ("rows(v[2].M)", 100.0),
+                    ],
+                ),
+                (
+                    "",
+                    "x = x \\ x",
+                    &[("rows(x)", 200.0), ("sum(x)", 10_100.0)],
+                ),
+                (
+                    "",
+                    "add(b.M, b.M)",
+                    &[("rows(b.M)", 200.0), ("rows(v[1].M)", 100.0)],
+                ),
+                (
+                    "y = x",
+                    "y = x \\ 7",
+                    &[("rows(x)", 100.0), ("rows(y)", 101.0)],
+                ),
+            ] {
+                let (mut vm, mut host, rc) = join_step(engine, before, step, || None);
+                assert_eq!(rc, None, "{engine:?} {before}; {step}");
+                for &(expr, want) in checks {
+                    let got = join_value(&mut vm, &mut host, expr);
+                    assert_eq!(got, want, "{engine:?} {before}; {step}: {expr}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_failed_join_leaves_the_old_value_everywhere() {
+        for engine in ALL_TWO_MODES {
+            for (step, rc) in [
+                ("x = x \\ (1, 2)", 3200),
+                ("*q = *q \\ (1, 2)", 3200),
+                ("b.M = b.M \\ (1, 2)", 3200),
+                ("add(x, (1, 2))", 3200),
+                ("add_to_member(b, (1, 2))", 3200),
+                ("x = x \\ 7", 3900),
+                ("*q = *q \\ 7", 3900),
+                ("b.M = b.M \\ 7", 3900),
+                ("pb->M = pb->M \\ 7", 3900),
+                ("add(x, 7)", 3900),
+                ("add_to_member(b, 7)", 3900),
+                ("add_to_pointer(q, 7)", 3900),
+                ("s = s \\ \"b\"", 3900),
+                ("add(s, \"b\")", 3900),
+            ] {
+                let limit = || (rc == 3900).then(|| TestAllocLimitGuard::new(100));
+                let (mut vm, mut host, got) = join_step(engine, "", step, limit);
+                assert_eq!(got, Some(rc), "{engine:?} {step}");
+                for size in [
+                    "rows(x)",
+                    "rows(*q)",
+                    "rows(b.M)",
+                    "rows(v[1].M)",
+                    "rows(s)",
+                ] {
+                    let rows = join_value(&mut vm, &mut host, size);
+                    assert_eq!(rows, 100.0, "{engine:?} {step}: {size}");
+                }
+                assert_eq!(join_value(&mut vm, &mut host, "sum(x)"), 5_050.0);
+                assert_eq!(join_value(&mut vm, &mut host, "sum(pb->M)"), 5_050.0);
+            }
+            // The first join stays, as the caller sees every write of the function
+            let (mut vm, mut host, got) = join_step(engine, "", "add_and_fail(x)", || None);
+            assert_eq!(got, Some(3200));
+            assert_eq!(join_value(&mut vm, &mut host, "rows(x)"), 101.0);
         }
     }
 

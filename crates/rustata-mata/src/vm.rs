@@ -1574,12 +1574,10 @@ pub(crate) fn transpose_value_with_scratch(
     }
 }
 
-/// `a , b` (`horizontal`) or `a \ b` of two real matrices. Where the result is `a`'s elements
-/// followed by `b`'s and nobody else holds `a`'s buffer, that buffer grows in place with a
-/// quarter to spare, so `x = x \ y` in a loop costs the new rows and not all of `x` again.
-/// Below 64 elements a pooled buffer is cheaper than a reallocation.
+/// `a , b` (`horizontal`) or `a \ b` of two real matrices. Below [`MIN_GROWN`] elements a pooled buffer
+/// is cheaper than one that grows ([`Matrix::try_append`]).
 fn join_reals(
-    a: RealMatrix,
+    mut a: RealMatrix,
     b: RealMatrix,
     horizontal: bool,
     mut scratch: Option<&mut crate::scratch_pool::ScratchPool>,
@@ -1610,52 +1608,165 @@ fn join_reals(
     if a.is_empty() {
         return Ok(b);
     }
-    let missing = match (a.missing_state(), b.missing_state()) {
-        (M::None, M::None) => Some(false),
-        (M::Any, _) | (_, M::Any) => Some(true),
-        _ => None,
-    };
+    let missing = joined_missing(&a, &b);
     let in_order = !horizontal || ar == 1;
-    let data = if in_order && a.len() >= 64 && a.is_unique_dense() {
-        let len = crate::value::check_virtual_alloc(rows, cols, std::mem::size_of::<MataReal>())?;
-        let mut data = a.try_into_unique_vec().expect("the only holder");
-        if data.capacity() < len && data.try_reserve_exact(b.len().max(data.len() / 4)).is_err() {
-            let mut exact = crate::value::alloc_elements(rows, cols)?;
-            exact.extend_from_slice(&data);
-            data = exact;
+    if in_order && a.len() >= MIN_GROWN && a.try_append(b.as_slice(), (rows, cols), missing)? {
+        if let Some(pool) = scratch {
+            recycle_real_matrix_within_budget(pool, scratch_budget, b);
         }
-        data.extend_from_slice(b.as_slice());
-        data
-    } else {
-        let mut data = match scratch.as_deref_mut() {
-            Some(pool) => pool.take_reals(rows, cols)?.0,
-            None => crate::value::alloc_elements(rows, cols)?,
-        };
-        let (x, y) = (a.as_slice(), b.as_slice());
-        if in_order {
-            data.extend_from_slice(x);
-            data.extend_from_slice(y);
-        } else {
-            let mut put = |part: &[MataReal]| match part {
-                [one] => data.push(*one),
-                many => data.extend_from_slice(many),
-            };
-            for r in 0..rows {
-                put(&x[r * ac..(r + 1) * ac]);
-                put(&y[r * bc..(r + 1) * bc]);
-            }
-        }
-        if let Some(pool) = scratch.as_deref_mut() {
-            recycle_real_matrix_within_budget(pool, scratch_budget, a);
-        }
-        data
+        return Ok(a);
+    }
+    let mut data = match scratch.as_deref_mut() {
+        Some(pool) => pool.take_reals(rows, cols)?.0,
+        None => crate::value::alloc_elements(rows, cols)?,
     };
+    let (x, y) = (a.as_slice(), b.as_slice());
+    if in_order {
+        data.extend_from_slice(x);
+        data.extend_from_slice(y);
+    } else {
+        let mut put = |part: &[MataReal]| match part {
+            [one] => data.push(*one),
+            many => data.extend_from_slice(many),
+        };
+        for r in 0..rows {
+            put(&x[r * ac..(r + 1) * ac]);
+            put(&y[r * bc..(r + 1) * bc]);
+        }
+    }
     if let Some(pool) = scratch {
+        recycle_real_matrix_within_budget(pool, scratch_budget, a);
         recycle_real_matrix_within_budget(pool, scratch_budget, b);
     }
     match missing {
-        Some(any) => RealMatrix::from_certified_vec(rows, cols, data, any),
-        None => Matrix::from_vec(rows, cols, data),
+        M::Unknown => Matrix::from_vec(rows, cols, data),
+        known => RealMatrix::from_certified_vec(rows, cols, data, known == M::Any),
+    }
+}
+
+/// Smallest matrix that grows in place in `x = x \ y`.
+const MIN_GROWN: usize = 64;
+
+/// What is known about missing values in `a , b` and `a \ b`.
+fn joined_missing(a: &RealMatrix, b: &RealMatrix) -> crate::value::MissingState {
+    use crate::value::MissingState as M;
+    match (a.missing_state(), b.missing_state()) {
+        (M::None, M::None) => M::None,
+        (M::Any, _) | (_, M::Any) => M::Any,
+        _ => M::Unknown,
+    }
+}
+
+/// The shape of `a , b` (`horizontal`) or `a \ b`, if that is all elements of `a` and then those of `b`,
+/// and of the type of `a`.
+fn appended_shape(a: &MataValue, b: &MataValue, horizontal: bool) -> Option<(usize, usize)> {
+    use MataValue as V;
+    if !matches!(
+        (a, b),
+        (V::RealMatrix(_), V::RealMatrix(_))
+            | (V::StringMatrix(_), V::StringMatrix(_))
+            | (V::ComplexMatrix(_), V::ComplexMatrix(_) | V::RealMatrix(_))
+            | (V::Pointer(_), V::Pointer(_))
+            | (V::Struct(_), V::Struct(_))
+    ) {
+        return None;
+    }
+    match (a.shape(), b.shape()) {
+        ((1, ac), (1, bc)) if horizontal => Some((1, ac.checked_add(bc)?)),
+        ((ar, ac), (br, bc)) if !horizontal && ac == bc => Some((ar.checked_add(br)?, ac)),
+        _ => None,
+    }
+}
+
+/// Make `a` the value of `a , b` or `a \ b` in the buffer that it has. `false`: that does not go. Then,
+/// and after an error, `a` is as it was.
+fn try_append_value(a: &mut MataValue, b: &MataValue, horizontal: bool) -> MataResult<bool> {
+    use crate::value::MissingState::Unknown;
+    use MataValue as V;
+    let Some(shape) = appended_shape(a, b, horizontal) else {
+        return Ok(false);
+    };
+    match (a, b) {
+        (V::RealMatrix(x), V::RealMatrix(y)) => {
+            let missing = joined_missing(x, y);
+            x.try_append(y.as_slice(), shape, missing)
+        }
+        (V::StringMatrix(x), V::StringMatrix(y)) => x.try_append(y.as_slice(), shape, Unknown),
+        (V::ComplexMatrix(x), V::ComplexMatrix(y)) => x.try_append(y.as_slice(), shape, Unknown),
+        (V::ComplexMatrix(x), V::RealMatrix(y)) if x.is_unique_dense() => {
+            let y = y.try_map(|r| MataComplex::from_real(*r))?;
+            x.try_append(y.as_slice(), shape, Unknown)
+        }
+        (V::Pointer(x), V::Pointer(y)) => x.try_append(y.as_slice(), shape, Unknown),
+        (V::Struct(x), V::Struct(y)) => x.try_append(y.as_slice(), shape, Unknown),
+        _ => Ok(false),
+    }
+}
+
+/// Whether `a` in `x = a \ b` could grow in place if the one other holder of its buffer, which would
+/// have to be `x`, let go of it.
+fn could_grow_at_target(a: &MataValue, b: &MataValue, horizontal: bool) -> bool {
+    let (len, holders) = match a {
+        MataValue::RealMatrix(m) => (m.len(), m.holders()),
+        MataValue::StringMatrix(m) => (m.len(), m.holders()),
+        MataValue::ComplexMatrix(m) => (m.len(), m.holders()),
+        MataValue::Pointer(m) => (m.len(), m.holders()),
+        MataValue::Struct(m) => (m.len(), m.holders()),
+        _ => (0, 0),
+    };
+    len >= MIN_GROWN && holders == 2 && appended_shape(a, b, horizontal).is_some()
+}
+
+/// The value that `path` leads to from `root`, if nobody else holds it or anything around it, so that
+/// what is done to it is seen there only.
+fn unshared_value<'a>(root: &'a mut MataValue, path: &[PathStep]) -> Option<&'a mut MataValue> {
+    let mut node = NodeMut::Value(root);
+    for step in path {
+        node = match (node, step) {
+            (NodeMut::Value(MataValue::Struct(m)), PathStep::Elem(i)) => {
+                NodeMut::Elem(m.unshared_mut()?.get_mut(*i)?)
+            }
+            // A member of a struct vector is one of its first element, as for every other write
+            (NodeMut::Value(MataValue::Struct(m)), PathStep::Field(name)) => {
+                NodeMut::Value(m.unshared_mut()?.first_mut()?.unshared_field_mut(name)?)
+            }
+            (NodeMut::Elem(s), PathStep::Field(name)) => {
+                NodeMut::Value(s.unshared_field_mut(name)?)
+            }
+            (NodeMut::Elem(s), PathStep::Elem(0)) => NodeMut::Elem(s),
+            _ => return None,
+        };
+    }
+    match node {
+        NodeMut::Value(v) => Some(v),
+        NodeMut::Elem(_) => None,
+    }
+}
+
+/// `x = a , b` (`horizontal`) or `x = a \ b` in the buffer of `x`, if that is the one of `a` and nobody
+/// else holds it. If not, `a` and `b` come back. Then, and after an error, `x` is as it was.
+fn grow_target(
+    x: &mut MataValue,
+    a: MataValue,
+    b: MataValue,
+    horizontal: bool,
+) -> MataResult<Result<(), (MataValue, MataValue)>> {
+    let same = match (&*x, &a) {
+        (MataValue::RealMatrix(x), MataValue::RealMatrix(a)) => x.shares_buffer(a),
+        (MataValue::StringMatrix(x), MataValue::StringMatrix(a)) => x.shares_buffer(a),
+        (MataValue::ComplexMatrix(x), MataValue::ComplexMatrix(a)) => x.shares_buffer(a),
+        (MataValue::Pointer(x), MataValue::Pointer(a)) => x.shares_buffer(a),
+        (MataValue::Struct(x), MataValue::Struct(a)) => x.shares_buffer(a),
+        _ => false,
+    };
+    if !same {
+        return Ok(Err((a, b)));
+    }
+    drop(a); // `x` holds the same
+    if try_append_value(x, &b, horizontal)? {
+        Ok(Ok(()))
+    } else {
+        Ok(Err((x.clone(), b)))
     }
 }
 
@@ -2767,6 +2878,28 @@ impl MataVm {
         }
     }
 
+    /// `X = a , b` or `X = a \ b`, where `loc` is `X`, and `a` was read from it a moment ago:
+    /// [`grow_target`]. The old value stays there until nothing can fail any more, because other
+    /// names, pointers and the caller see it after an error.
+    pub(super) fn grow_at(
+        &mut self,
+        loc: &Loc,
+        op: BinaryOp,
+        a: MataValue,
+        b: MataValue,
+    ) -> MataResult<Result<(), (MataValue, MataValue)>> {
+        // What stands for an element of the old structs needs them ([`Self::write_raw_slot`]).
+        if matches!(a, MataValue::Struct(_)) && self.has_live_member_refs() {
+            return Ok(Err((a, b)));
+        }
+        let live = self.resolve_live_loc(loc);
+        let root = self.slots.get_mut(live.slot).ok();
+        match root.and_then(|root| unshared_value(root, &live.path)) {
+            Some(x) => grow_target(x, a, b, op == BinaryOp::ColJoin),
+            None => Ok(Err((a, b))),
+        }
+    }
+
     #[inline]
     pub(crate) fn eval_neg_real(&mut self, m: RealMatrix) -> MataResult<RealMatrix> {
         if !m.is_scalar() && !m.has_missing() {
@@ -3438,10 +3571,11 @@ impl MataVm {
                     // Interactive expression statements display their value.
                     if let StmtKind::Expr(e) = &stmt.kind {
                         check_static_types_deep(e)?;
-                        let display =
-                            !matches!(e.kind, ExprKind::Assign { .. } | ExprKind::IncDec { .. });
+                        if matches!(e.kind, ExprKind::Assign { .. } | ExprKind::IncDec { .. }) {
+                            return self.eval_discard(host, e);
+                        }
                         let v = self.eval(host, e)?;
-                        if display && !matches!(v, MataValue::Void) {
+                        if !matches!(v, MataValue::Void) {
                             let text = format_value_display(&v);
                             host.write_output(&text);
                         }
@@ -9601,7 +9735,31 @@ impl MataVm {
                     };
                     return self.write_place(host, &place, v);
                 }
-                let v = self.eval(host, value)?;
+                let v = match &value.kind {
+                    ExprKind::Binary { op, lhs, rhs }
+                        if matches!(op, BinaryOp::RowJoin | BinaryOp::ColJoin) =>
+                    {
+                        let a = self.eval(host, lhs)?;
+                        let b = self.eval(host, rhs)?;
+                        // Class instances can need `slice_to_declared` below
+                        if could_grow_at_target(&a, &b, *op == BinaryOp::ColJoin)
+                            && (self.frames.is_empty() || !matches!(a, MataValue::Struct(_)))
+                        {
+                            let place = self.resolve_place(host, target)?;
+                            let grown = match place.index {
+                                None => self.grow_at(&place.loc, *op, a, b)?,
+                                Some(_) => Err((a, b)),
+                            };
+                            let Err((a, b)) = grown else {
+                                return Ok(());
+                            };
+                            let v = self.eval_binary_op(*op, a, b)?;
+                            return self.assign_at(host, place, target, value, v).map(|_| ());
+                        }
+                        self.eval_binary_op(*op, a, b)?
+                    }
+                    _ => self.eval(host, value)?,
+                };
                 let v = match v {
                     MataValue::Void => MataValue::RealMatrix(Matrix::empty(0, 0)?),
                     v => v,
@@ -10515,6 +10673,18 @@ impl MataVm {
         value: MataValue,
     ) -> MataResult<Place> {
         let place = self.resolve_place(host, target)?;
+        self.assign_at(host, place, target, from, value)
+    }
+
+    /// [`Self::assign`], where `place` is what `target` stands for.
+    fn assign_at(
+        &mut self,
+        host: &mut dyn MataHost,
+        place: Place,
+        target: &Lvalue,
+        from: &Expr,
+        value: MataValue,
+    ) -> MataResult<Place> {
         // Black-box Stata 19.5: a class variable gets new instances from `s = s` and from any other
         // expression of a declared class. The result of a function and an untyped `*p` are `s` itself.
         if self.has_live_member_refs()
@@ -11470,7 +11640,14 @@ fn binary_op_inner(
                 join_reals(x, y, op == B::ColJoin, scratch, scratch_budget)
                     .map(MataValue::RealMatrix)
             }
-            (a, b) => join_values(&a, &b, op == B::ColJoin),
+            (mut a, b) => {
+                let horizontal = op == B::ColJoin;
+                if try_append_value(&mut a, &b, horizontal)? {
+                    Ok(a)
+                } else {
+                    join_values(&a, &b, horizontal)
+                }
+            }
         }),
         B::RowRange => plain(Ok(MataValue::RealMatrix(Matrix::row_vector(range_values(
             &a, &b,

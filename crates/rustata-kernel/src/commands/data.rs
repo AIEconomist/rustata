@@ -2,8 +2,8 @@ use std::collections::HashSet;
 
 use crate::commands::{
     RowSelection, eval_row_mask, eval_row_selection, eval_row_selection_from_ast, extract_if_in,
-    extract_if_in_after_exp, is_valid_stata_varname, join_range_spacing, parse_options,
-    resolve_varlist, split_options,
+    extract_if_in_after_exp, for_each_row_of_mask, is_valid_stata_varname, join_range_spacing,
+    parse_options, resolve_varlist, split_options,
 };
 use crate::dataset::{
     ColumnData, FixedStrColumn, MAX_FIXED_STR_WIDTH, MAX_STATA_BYTE, MAX_STATA_FLOAT,
@@ -537,16 +537,14 @@ fn for_each_selection_chunk(selection: &RowSelection, mut f: impl FnMut(Selectio
         RowSelection::Mask(mask) => {
             let mut idx_buf = [0usize; FLAT_BLOCK_LEN];
             let mut count = 0usize;
-            for (row, &on) in mask.iter().enumerate() {
-                if on {
-                    idx_buf[count] = row;
-                    count += 1;
-                    if count == FLAT_BLOCK_LEN {
-                        f(SelectionChunk::Rows(&idx_buf));
-                        count = 0;
-                    }
+            for_each_row_of_mask(mask, |row| {
+                idx_buf[count] = row;
+                count += 1;
+                if count == FLAT_BLOCK_LEN {
+                    f(SelectionChunk::Rows(&idx_buf));
+                    count = 0;
                 }
-            }
+            });
             if count > 0 {
                 f(SelectionChunk::Rows(&idx_buf[..count]));
             }

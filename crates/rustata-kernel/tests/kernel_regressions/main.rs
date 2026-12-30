@@ -12,6 +12,8 @@ mod estat_vif;
 mod foreach_lists;
 mod graph_categories;
 mod group_keys;
+mod group_loops;
+mod group_samples;
 mod import_delimited;
 mod ivregress_stages;
 mod local_ado;

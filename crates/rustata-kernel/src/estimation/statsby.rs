@@ -636,7 +636,7 @@ pub fn exec_statsby(
                       rows: &[usize],
                       sorted: bool,
                       marked: Option<&[usize]>| {
-        let mut data = original.select_rows(rows)?;
+        let mut data = original.select_rows_when_read(rows.to_vec())?;
         if sorted {
             data.set_sort_keys(original.sort_keys().to_vec());
         }

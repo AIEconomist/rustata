@@ -2,6 +2,7 @@ mod column_cell;
 pub mod diagnostics;
 pub mod dta_io;
 mod dta_stream;
+mod equal_rows;
 mod levels;
 mod sort_group;
 mod tie_order;
@@ -20,6 +21,7 @@ use std::sync::{Arc, OnceLock};
 use serde::{Deserialize, Serialize};
 
 use self::column_cell::ColumnCell;
+use self::equal_rows::PreparedColumns;
 use crate::session::SessionError;
 #[cfg(test)]
 use crate::session::StataMissing;
@@ -29,6 +31,7 @@ pub use diagnostics::{
     merge_column_counts, panel_declaration,
 };
 pub use dta_io::{read_dta, write_dta, write_dta_checked};
+pub(crate) use equal_rows::{EqualRows, RowList};
 pub(crate) use levels::ColumnLevels;
 pub use rustata_mata::sort_order::SortStream;
 pub(crate) use sort_group::sort_key_row_pairs_with_threads;
@@ -415,220 +418,6 @@ impl fmt::Debug for EpochStamp {
     }
 }
 
-/// Canonical 64-bit equality key for [`StataNum`] matching [`StataNum::cmp_stata`].
-/// Finite `-0.0` canonicalizes to `+0.0`, and all 27 missing codes use distinct quiet-NaN tags
-/// that no finite `f64` can produce.
-#[inline]
-pub(crate) fn stata_num_eq_key(n: StataNum) -> u64 {
-    match n {
-        StataNum::Finite(v) => {
-            let canonical = if v == 0.0 { 0.0_f64 } else { v };
-            canonical.to_bits()
-        }
-        StataNum::Missing(tag) => 0xFFFF_FFFF_FFFF_FF00 | (tag.index() as u64),
-    }
-}
-
-/// Zero-allocation slice handle into a CSR equality index's flat row array.
-#[derive(Debug, Clone)]
-pub(crate) struct IndexedRows {
-    rows: Arc<[usize]>,
-    start: usize,
-    len: usize,
-}
-
-impl IndexedRows {
-    pub(crate) fn empty() -> Self {
-        Self {
-            rows: Arc::from([] as [usize; 0]),
-            start: 0,
-            len: 0,
-        }
-    }
-
-    #[inline]
-    pub(crate) fn as_slice(&self) -> &[usize] {
-        &self.rows[self.start..self.start + self.len]
-    }
-}
-
-#[derive(Clone)]
-enum ColumnEqIndex {
-    Numeric {
-        rows: Arc<[usize]>,
-        spans: HashMap<u64, (u32, u32)>,
-    },
-    Bytes {
-        rows: Arc<[usize]>,
-        spans: HashMap<Box<[u8]>, (u32, u32)>,
-    },
-}
-
-impl ColumnEqIndex {
-    fn build(col: &ColumnData) -> Option<Self> {
-        let n = col.len();
-        if n > u32::MAX as usize {
-            return None;
-        }
-        match col {
-            ColumnData::Byte(_)
-            | ColumnData::Int(_)
-            | ColumnData::Long(_)
-            | ColumnData::Float(_)
-            | ColumnData::Double(_) => {
-                let mut counts: HashMap<u64, u32> = HashMap::new();
-                macro_rules! count_num {
-                    ($cells:expr) => {
-                        for cell in $cells.iter() {
-                            *counts
-                                .entry(stata_num_eq_key(cell.to_stata_num()))
-                                .or_insert(0) += 1;
-                        }
-                    };
-                }
-                match col {
-                    ColumnData::Byte(v) => count_num!(v),
-                    ColumnData::Int(v) => count_num!(v),
-                    ColumnData::Long(v) => count_num!(v),
-                    ColumnData::Float(v) => count_num!(v),
-                    ColumnData::Double(v) => count_num!(v),
-                    _ => unreachable!(),
-                }
-                let mut spans: HashMap<u64, (u32, u32)> = HashMap::with_capacity(counts.len());
-                let mut cursor = 0u32;
-                for (key, count) in counts {
-                    spans.insert(key, (cursor, 0));
-                    cursor += count;
-                }
-                let mut rows = vec![0usize; n];
-                macro_rules! scatter_num {
-                    ($cells:expr) => {
-                        for (row, cell) in $cells.iter().enumerate() {
-                            let entry = spans
-                                .get_mut(&stata_num_eq_key(cell.to_stata_num()))
-                                .expect("counted key");
-                            rows[(entry.0 + entry.1) as usize] = row;
-                            entry.1 += 1;
-                        }
-                    };
-                }
-                match col {
-                    ColumnData::Byte(v) => scatter_num!(v),
-                    ColumnData::Int(v) => scatter_num!(v),
-                    ColumnData::Long(v) => scatter_num!(v),
-                    ColumnData::Float(v) => scatter_num!(v),
-                    ColumnData::Double(v) => scatter_num!(v),
-                    _ => unreachable!(),
-                }
-                Some(Self::Numeric {
-                    rows: Arc::from(rows),
-                    spans,
-                })
-            }
-            ColumnData::Str(col) => {
-                let mut counts: HashMap<Box<[u8]>, u32> = HashMap::new();
-                for bytes in col.iter() {
-                    if let Some(c) = counts.get_mut(bytes) {
-                        *c += 1;
-                    } else {
-                        counts.insert(bytes.into(), 1);
-                    }
-                }
-                let mut spans: HashMap<Box<[u8]>, (u32, u32)> =
-                    HashMap::with_capacity(counts.len());
-                let mut cursor = 0u32;
-                for (key, count) in counts {
-                    spans.insert(key, (cursor, 0));
-                    cursor += count;
-                }
-                let mut rows = vec![0usize; n];
-                for (row, bytes) in col.iter().enumerate() {
-                    let entry = spans.get_mut(bytes).expect("counted key");
-                    rows[(entry.0 + entry.1) as usize] = row;
-                    entry.1 += 1;
-                }
-                Some(Self::Bytes {
-                    rows: Arc::from(rows),
-                    spans,
-                })
-            }
-            ColumnData::StrL(values) => {
-                let mut counts: HashMap<Box<[u8]>, u32> = HashMap::new();
-                for cell in values {
-                    let bytes = cell.as_bytes();
-                    if let Some(c) = counts.get_mut(bytes) {
-                        *c += 1;
-                    } else {
-                        counts.insert(bytes.into(), 1);
-                    }
-                }
-                let mut spans: HashMap<Box<[u8]>, (u32, u32)> =
-                    HashMap::with_capacity(counts.len());
-                let mut cursor = 0u32;
-                for (key, count) in counts {
-                    spans.insert(key, (cursor, 0));
-                    cursor += count;
-                }
-                let mut rows = vec![0usize; n];
-                for (row, cell) in values.iter().enumerate() {
-                    let entry = spans.get_mut(cell.as_bytes()).expect("counted key");
-                    rows[(entry.0 + entry.1) as usize] = row;
-                    entry.1 += 1;
-                }
-                Some(Self::Bytes {
-                    rows: Arc::from(rows),
-                    spans,
-                })
-            }
-        }
-    }
-
-    fn lookup_num(&self, target: StataNum) -> Option<IndexedRows> {
-        let Self::Numeric { rows, spans } = self else {
-            return None;
-        };
-        match spans.get(&stata_num_eq_key(target)) {
-            Some(&(start, len)) => Some(IndexedRows {
-                rows: Arc::clone(rows),
-                start: start as usize,
-                len: len as usize,
-            }),
-            None => Some(IndexedRows::empty()),
-        }
-    }
-
-    fn lookup_bytes(&self, target: &[u8]) -> Option<IndexedRows> {
-        let Self::Bytes { rows, spans } = self else {
-            return None;
-        };
-        match spans.get(target) {
-            Some(&(start, len)) => Some(IndexedRows {
-                rows: Arc::clone(rows),
-                start: start as usize,
-                len: len as usize,
-            }),
-            None => Some(IndexedRows::empty()),
-        }
-    }
-}
-
-/// Minimum observation count before lazily indexing a column on repeated equality predicates.
-const EQ_INDEX_MIN_OBS: usize = 64;
-/// Number of equality probes on the same untouched column before building a CSR index.
-const EQ_INDEX_BUILD_THRESHOLD: u32 = 4;
-/// Maximum number of cached per-column equality indexes per dataset.
-const EQ_INDEX_MAX_COLUMNS: usize = 4;
-
-type EqIndexKey = (usize, u64, u64);
-
-#[derive(Default)]
-struct EqIndexCacheInner {
-    /// Per-column probe counter `(col_epoch, structure_epoch, count)` — strictly bounded by the
-    /// number of dataset columns (`O(V)` memory, `O(1)` update even under repeated cell mutations).
-    probes: HashMap<usize, (u64, u64, u32)>,
-    indexes: Vec<(EqIndexKey, ColumnEqIndex)>,
-}
-
 /// Monotonic token bumped only when physical row order or row count changes in a way that can
 /// break an established sort order (`set_obs`, `permute_rows_unchecked_with_threads`, clearing all
 /// variables). Ignored by equality and serde.
@@ -694,29 +483,6 @@ impl PartialEq for VerifiedSortCache {
 impl fmt::Debug for VerifiedSortCache {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str("VerifiedSortCache")
-    }
-}
-
-/// Lazy epoch-validated per-column equality index cache. Ignored by equality and serde; cloning
-/// starts fresh in O(1) without sharing mutable `RefCell` state across dataset snapshots.
-#[derive(Default)]
-struct EqIndexCache(RefCell<EqIndexCacheInner>);
-
-impl Clone for EqIndexCache {
-    fn clone(&self) -> Self {
-        Self::default()
-    }
-}
-
-impl PartialEq for EqIndexCache {
-    fn eq(&self, _other: &Self) -> bool {
-        true
-    }
-}
-
-impl fmt::Debug for EqIndexCache {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str("EqIndexCache")
     }
 }
 
@@ -875,7 +641,7 @@ impl From<StataDatasetSerde> for StataDataset {
             epochs: EpochStamp::default(),
             row_order_epoch: RowOrderEpoch::default(),
             verified_sort: VerifiedSortCache::default(),
-            eq_cache: EqIndexCache::default(),
+            prepared_columns: PreparedColumns::default(),
             source_path: SourcePath::default(),
             file_date: SourcePath::default(),
             legacy_sync_wrote_delta: LegacySyncDeltaFlag::default(),
@@ -935,9 +701,9 @@ pub struct StataDataset {
     /// Kernel-verified physical sort order (never populated by unverified `set_sort_keys` or serde).
     #[serde(skip)]
     verified_sort: VerifiedSortCache,
-    /// Lazy epoch-validated equality index cache for repeated `if col == const` lookups.
+    /// Columns that repeated conditions like `if id == 7` search for a value.
     #[serde(skip)]
-    eq_cache: EqIndexCache,
+    prepared_columns: PreparedColumns,
     /// Last `.dta` filename loaded via `use` or written via `save`/`saveold` (`c(filename)`),
     /// preserved across `preserve`/`restore` and frame switches, ignored by value equality.
     #[serde(skip)]
@@ -1152,91 +918,6 @@ impl StataDataset {
         self.variable_index(name).map(|idx| &self.variables[idx])
     }
 
-    /// Look up rows where numeric column `col_idx` equals `target` using the lazy CSR equality
-    /// index. Returns `None` until the column has been probed repeatedly (`>= 4` times on
-    /// `n_obs >= 64`) without mutation, letting one-off scans avoid index construction cost.
-    pub(crate) fn lookup_eq_num(&self, col_idx: usize, target: StataNum) -> Option<IndexedRows> {
-        if self.n_obs < EQ_INDEX_MIN_OBS {
-            return None;
-        }
-        let var = self.variables.get(col_idx)?;
-        if !var.storage_type().is_numeric() {
-            return None;
-        }
-        let key: EqIndexKey = (col_idx, var.col_epoch.0, self.epochs.0.structure);
-        let mut cache = self.eq_cache.0.borrow_mut();
-        if let Some((_, idx)) = cache.indexes.iter().find(|(k, _)| *k == key) {
-            return idx.lookup_num(target);
-        }
-        let n_vars = self.variables.len();
-        if cache.probes.len() > n_vars {
-            cache.probes.retain(|&c, _| c < n_vars);
-        }
-        let entry =
-            cache
-                .probes
-                .entry(col_idx)
-                .or_insert((var.col_epoch.0, self.epochs.0.structure, 0));
-        if entry.0 != var.col_epoch.0 || entry.1 != self.epochs.0.structure {
-            *entry = (var.col_epoch.0, self.epochs.0.structure, 1);
-        } else {
-            entry.2 = entry.2.saturating_add(1);
-        }
-        if entry.2 < EQ_INDEX_BUILD_THRESHOLD {
-            return None;
-        }
-        let built = ColumnEqIndex::build(var.data())?;
-        let res = built.lookup_num(target);
-        cache.indexes.retain(|((c, _, _), _)| *c != col_idx);
-        if cache.indexes.len() >= EQ_INDEX_MAX_COLUMNS {
-            cache.indexes.remove(0);
-        }
-        cache.indexes.push((key, built));
-        res
-    }
-
-    /// Look up rows where string column `col_idx` equals `target` bytes using the lazy CSR
-    /// equality index.
-    pub(crate) fn lookup_eq_bytes(&self, col_idx: usize, target: &[u8]) -> Option<IndexedRows> {
-        if self.n_obs < EQ_INDEX_MIN_OBS {
-            return None;
-        }
-        let var = self.variables.get(col_idx)?;
-        if !var.storage_type().is_string() {
-            return None;
-        }
-        let key: EqIndexKey = (col_idx, var.col_epoch.0, self.epochs.0.structure);
-        let mut cache = self.eq_cache.0.borrow_mut();
-        if let Some((_, idx)) = cache.indexes.iter().find(|(k, _)| *k == key) {
-            return idx.lookup_bytes(target);
-        }
-        let n_vars = self.variables.len();
-        if cache.probes.len() > n_vars {
-            cache.probes.retain(|&c, _| c < n_vars);
-        }
-        let entry =
-            cache
-                .probes
-                .entry(col_idx)
-                .or_insert((var.col_epoch.0, self.epochs.0.structure, 0));
-        if entry.0 != var.col_epoch.0 || entry.1 != self.epochs.0.structure {
-            *entry = (var.col_epoch.0, self.epochs.0.structure, 1);
-        } else {
-            entry.2 = entry.2.saturating_add(1);
-        }
-        if entry.2 < EQ_INDEX_BUILD_THRESHOLD {
-            return None;
-        }
-        let built = ColumnEqIndex::build(var.data())?;
-        let res = built.lookup_bytes(target);
-        cache.indexes.retain(|((c, _, _), _)| *c != col_idx);
-        if cache.indexes.len() >= EQ_INDEX_MAX_COLUMNS {
-            cache.indexes.remove(0);
-        }
-        cache.indexes.push((key, built));
-        res
-    }
-
     /// Set a single cell value on `var_name` at `row`, enforcing Stata type and coercion rules.
     pub fn set_cell(
         &mut self,
@@ -1270,7 +951,7 @@ impl StataDataset {
         let old_len = self.n_obs;
         let old_is_string = self.variables[index].data.storage_type().is_string();
         // Bump `col_epoch` unconditionally before invoking `f` so cached `verified_sort` /
-        // `eq_cache` entries fail closed even if a caller's closure partially mutates `col` and
+        // `prepared_columns` entries fail closed even if a caller's closure partially mutates `col` and
         // returns `Err`.
         self.variables[index].bump_epoch();
         let col = Arc::make_mut(&mut self.variables[index].data);
@@ -3382,7 +3063,7 @@ impl StataDataset {
             epochs: EpochStamp::default(),
             row_order_epoch: RowOrderEpoch::default(),
             verified_sort: VerifiedSortCache::default(),
-            eq_cache: EqIndexCache::default(),
+            prepared_columns: PreparedColumns::default(),
             source_path: self.source_path.clone(),
             file_date: self.file_date.clone(),
             legacy_sync_wrote_delta: LegacySyncDeltaFlag::default(),
@@ -3451,7 +3132,7 @@ impl StataDataset {
             epochs: EpochStamp::default(),
             row_order_epoch: RowOrderEpoch::default(),
             verified_sort: VerifiedSortCache::default(),
-            eq_cache: EqIndexCache::default(),
+            prepared_columns: PreparedColumns::default(),
             source_path: self.source_path.clone(),
             file_date: self.file_date.clone(),
             legacy_sync_wrote_delta: LegacySyncDeltaFlag::default(),
@@ -3558,7 +3239,6 @@ impl StataDataset {
         self.n_obs = total;
         self.sort_keys.clear();
         self.invalidate_verified_sort();
-        self.eq_cache = EqIndexCache::default();
         self.legacy_sync_wrote_delta = LegacySyncDeltaFlag::default();
         self.dirty = true;
         self.mark_structure_changed();
@@ -5704,71 +5384,6 @@ mod epoch_tests {
     }
 
     #[test]
-    fn lazy_eq_index_respects_col_and_structure_epochs() {
-        let n = 80usize;
-        let mut ds = StataDataset::with_obs(n);
-        let ids: PackedCol<PackedDouble> = (0..n)
-            .map(|i| match i {
-                0 => PackedDouble::MISSING_DOT,
-                1 => PackedDouble::missing(StataMissing::A),
-                2 => PackedDouble::finite(-0.0),
-                3 => PackedDouble::finite(0.0),
-                k => PackedDouble::finite((k % 7) as f64),
-            })
-            .collect();
-        let vals: PackedCol<PackedDouble> =
-            (0..n).map(|i| PackedDouble::finite(i as f64)).collect();
-        ds.add_variable(StataVariable::new("id", ColumnData::Double(ids)))
-            .unwrap();
-        ds.add_variable(StataVariable::new("val", ColumnData::Double(vals)))
-            .unwrap();
-
-        // First 3 probes return None (lazy threshold = 4).
-        for _ in 0..3 {
-            assert!(ds.lookup_eq_num(0, StataNum::Finite(0.0)).is_none());
-        }
-        // 4th probe builds CSR index; -0.0 and +0.0 both match 0.0, . and .a stay distinct.
-        let zeros = ds
-            .lookup_eq_num(0, StataNum::Finite(0.0))
-            .expect("index built on 4th probe");
-        assert!(zeros.as_slice().contains(&2));
-        assert!(zeros.as_slice().contains(&3));
-        assert_eq!(
-            ds.lookup_eq_num(0, StataNum::Missing(StataMissing::Dot))
-                .unwrap()
-                .as_slice(),
-            &[0]
-        );
-        assert_eq!(
-            ds.lookup_eq_num(0, StataNum::Missing(StataMissing::A))
-                .unwrap()
-                .as_slice(),
-            &[1]
-        );
-
-        // Mutating an UNRELATED column (`val`) keeps `id`'s index hot (immediate hit).
-        ds.set_cell("val", 5, StataValue::Numeric(StataNum::Finite(999.0)))
-            .unwrap();
-        assert!(ds.lookup_eq_num(0, StataNum::Finite(0.0)).is_some());
-
-        // Mutating `id` invalidates `id`'s index immediately.
-        ds.set_cell("id", 0, StataValue::Numeric(StataNum::Finite(0.0)))
-            .unwrap();
-        assert!(ds.lookup_eq_num(0, StataNum::Finite(0.0)).is_none());
-        // After rebuilding (probes 2..4), row 0 now matches 0.0.
-        let _ = ds.lookup_eq_num(0, StataNum::Finite(0.0));
-        let _ = ds.lookup_eq_num(0, StataNum::Finite(0.0));
-        let rebuilt = ds.lookup_eq_num(0, StataNum::Finite(0.0)).unwrap();
-        assert!(rebuilt.as_slice().contains(&0));
-        assert!(
-            ds.lookup_eq_num(0, StataNum::Missing(StataMissing::Dot))
-                .unwrap()
-                .as_slice()
-                .is_empty()
-        );
-    }
-
-    #[test]
     fn sort_order_and_radix_preserve_stability_and_presorted_skip() {
         let n = 5000usize;
         let mut keys = PackedCol::with_capacity(n);
@@ -6003,27 +5618,6 @@ mod epoch_tests {
         assert_eq!(upd_col.get_num(3), Some(StataNum::Finite(99.0)));
         assert_eq!(upd_col.get_num(4), Some(StataNum::Finite(20.5)));
         assert_eq!(upd_col.get_num(5), Some(StataNum::Finite(10.0)));
-    }
-
-    #[test]
-    fn eq_cache_probes_stay_bounded_across_repeated_cell_mutations() {
-        let mut ds = StataDataset::with_obs(64);
-        ds.add_variable(StataVariable::new(
-            "x",
-            ColumnData::Double(vec![PackedDouble::finite(0.0); 64].into()),
-        ))
-        .unwrap();
-        for i in 0..500usize {
-            let v = if i % 2 == 0 { 1.0 } else { 0.0 };
-            ds.set_cell_by_index(0, 0, StataValue::Numeric(StataNum::Finite(v)))
-                .unwrap();
-            let _ = ds.lookup_eq_num(0, StataNum::Finite(1.0));
-        }
-        assert_eq!(
-            ds.eq_cache.0.borrow().probes.len(),
-            1,
-            "probe tracking must keep one epoch-tagged counter per column"
-        );
     }
 
     #[test]

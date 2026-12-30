@@ -17,8 +17,9 @@ mod random_part;
 mod rows;
 
 use std::borrow::Cow;
-use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
-use std::sync::{Arc, Mutex, OnceLock};
+use std::cell::RefCell;
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
+use std::sync::{Arc, Mutex, OnceLock, Weak};
 
 use as_number::{
     AS_NUMBER, check_levels, listed_covariates, mark_numbers, plain_name, refuse_both, refuse_lags,
@@ -27,13 +28,13 @@ use as_number::{
 use expression::{IN_EXPRESSION, Jet, MarginsExpression};
 use indexed::{Point, ZinbStatistic, zinb_prediction};
 use random_part::{IN_RANDOM_PART, RandomPart, check_level, random_factors};
-use rows::{Quantity, Sample, ShortRows};
+use rows::{Margin, Offsets, Quantity, Sample, ShortRows, add_up};
 use statrs::distribution::{
     ChiSquared, Continuous, ContinuousCDF, FisherSnedecor, Normal, StudentsT,
 };
 
 use crate::commands::{parse_options, split_options};
-use crate::dataset::{CHAR_TS_VAR, StataNum};
+use crate::dataset::{CHAR_TS_VAR, ColumnData, StataNum};
 use crate::estimation::estimability::{DesignAliasSnapshot, DesignAliases};
 use crate::estimation::factor::{FittedColumnSpec, FittedComponent, FittedDesignSpec, LevelTag};
 use crate::estimation::result::{EstimationResult, PredictionLink};
@@ -317,6 +318,7 @@ impl Response {
     /// `(g, g1, g2)` at one point, evaluating what the three share only once.
     fn jet(self, z: f64) -> (f64, f64, f64) {
         match self {
+            Self::Linear => (z, 1.0, 0.0),
             Self::Logistic => {
                 let p = self.g(z);
                 (p, p * (1.0 - p), p * (1.0 - p) * (1.0 - 2.0 * p))
@@ -3778,6 +3780,25 @@ impl DesignPlan {
     }
 }
 
+/// Rows times margins from which several margins are prepared before they are added up.
+const MUCH_WORK: usize = 200_000;
+/// Columns in the plans of the margins that are prepared at the same time.
+const MOST_PLANS: usize = 1 << 18;
+
+/// A margin whose covariates are settled.
+struct PreparedMargin<'a> {
+    margin: Margin<'a>,
+    fixed: HashMap<String, Cov>,
+    one_row: OneRow,
+    /// The offsets of both equations, where `at()` or `atmeans` sets them.
+    explicit_offsets: [Option<f64>; 2],
+    /// Evaluated one [`Jet`] at a time.
+    by_jets: bool,
+    shifts: bool,
+    reads_levels: bool,
+    plain_xb: bool,
+}
+
 /// Plans for one output column: the prediction or the `dydx()` numerator level, and for a factor
 /// contrast its base level.
 fn deriv_plans(
@@ -4426,6 +4447,41 @@ pub(crate) fn estimability_design(est: &EstimationResult) -> FittedDesignSpec {
         _ => {}
     }
     design
+}
+
+/// [`DesignAliases::compute_from_snapshot`], which reads all rows of the fit. They never change, so
+/// that the next `margins` after the same fit gets the answer of the last one.
+fn aliases_in_fit(
+    design: &FittedDesignSpec,
+    fitted: &Arc<DesignAliasSnapshot>,
+) -> Option<DesignAliases> {
+    type Last = (
+        Weak<DesignAliasSnapshot>,
+        Vec<FittedColumnSpec>,
+        Option<DesignAliases>,
+    );
+    /// Coefficients that are worth keeping.
+    const MOST_KEPT: usize = 1 << 21;
+    thread_local! {
+        static LAST: RefCell<Option<Last>> = const { RefCell::new(None) };
+    }
+    let last = LAST.with_borrow(|last| {
+        // The address is not used again while the `Weak` is there.
+        let (of, columns, aliases) = last.as_ref()?;
+        let is_same = of.as_ptr() == Arc::as_ptr(fitted) && *columns == design.columns;
+        is_same.then(|| aliases.clone())
+    });
+    last.unwrap_or_else(|| {
+        let aliases = DesignAliases::compute_from_snapshot(design, fitted);
+        let size = |a: &DesignAliases| a.omitted.len().saturating_mul(a.active.len());
+        let is_kept = aliases.as_ref().map_or(0, size) <= MOST_KEPT;
+        let kept = is_kept.then(|| {
+            let of = Arc::downgrade(fitted);
+            (of, design.columns.clone(), aliases.clone())
+        });
+        LAST.set(kept);
+        aliases
+    })
 }
 
 /// The dependencies in [`estimability_design`], of `n_cols` columns, that `estimates save` kept.
@@ -10004,6 +10060,18 @@ fn exec_margins_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
         })
         .collect();
     let mut values = vec![f64::NAN; observed.width()];
+    // Looked up once. A name without a variable fails at the first observation that needs it.
+    let dataset = session.dataset();
+    let data_of = |name: &str| dataset.variable(name).map(|var| var.data());
+    let regressors: Vec<(&String, usize, Option<&ColumnData>)> = covariates
+        .iter()
+        .chain(&slopes)
+        .map(|name| (name, observed.slots[name], data_of(plain_name(name))))
+        .collect();
+    let of_offset = active_offset.as_ref().map(|(name, _)| data_of(name));
+    let of_offset2 = active_offset2.as_ref().map(|name| data_of(name));
+    let of_groups: Vec<Option<&ColumnData>> = over_vars.iter().map(|v| data_of(v)).collect();
+    let of_weight = weights.variable(session);
     let mut obs_offsets: Vec<f64> = Vec::new();
     let mut obs_offsets2: Vec<f64> = Vec::new();
     let mut obs_weights: Vec<f64> = Vec::new();
@@ -10024,19 +10092,16 @@ fn exec_margins_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
         if !(in_sample || eff_noesample) || !in_mask {
             continue;
         }
-        let Some((row_weight, is_missing)) = weights.of_row(session, row)? else {
+        let Some((row_weight, is_missing)) = weights.weigh(session, of_weight, row)? else {
             unweighted += 1;
             continue;
         };
         let mut complete = true;
         let mut lacks_slope = false;
-        for name in covariates.iter().chain(&slopes) {
-            let slot = observed.slots[name];
-            let var = session
-                .dataset()
-                .variable(plain_name(name))
+        for &(name, slot, data) in &regressors {
+            let data = data
                 .ok_or_else(|| SessionError::runtime(111, format!("variable {name} not found")))?;
-            match var.data().get_num(row) {
+            match data.get_num(row) {
                 Some(StataNum::Finite(v)) if v.is_finite() => values[slot] = v,
                 _ if sel_eq2_only_sample && !eq2_vars.contains(name) => {
                     values[slot] = factor_of(name).map_or(0.0, |(_, _, base)| *base as f64);
@@ -10056,10 +10121,10 @@ fn exec_margins_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
         } else {
             match &active_offset {
                 Some((off_var, is_log)) => {
-                    let var = session.dataset().variable(off_var).ok_or_else(|| {
+                    let data = of_offset.flatten().ok_or_else(|| {
                         SessionError::runtime(111, format!("variable {off_var} not found"))
                     })?;
-                    match var.data().get_num(row) {
+                    match data.get_num(row) {
                         Some(StataNum::Finite(v)) if v.is_finite() && (!*is_log || v > 0.0) => {
                             if *is_log {
                                 v.ln()
@@ -10075,10 +10140,10 @@ fn exec_margins_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
         };
         let row_offset2 = match &active_offset2 {
             Some(off2_var) => {
-                let var = session.dataset().variable(off2_var).ok_or_else(|| {
+                let data = of_offset2.flatten().ok_or_else(|| {
                     SessionError::runtime(111, format!("variable {off2_var} not found"))
                 })?;
-                match var.data().get_num(row) {
+                match data.get_num(row) {
                     Some(StataNum::Finite(v)) if v.is_finite() => v,
                     _ => f64::NAN,
                 }
@@ -10087,7 +10152,7 @@ fn exec_margins_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
         };
         let lacks_data = !complete || row_offset.is_nan() || row_offset2.is_nan() || lacks_slope;
         let group = Some(row).filter(|&row| in_subpop[row]);
-        let group = group.and_then(|row| over_group(session, &over_vars, row));
+        let group = group.and_then(|row| levels_in(&of_groups, row));
         if lacks_data && group.is_some() && row_weight != 0.0 {
             return Err(SessionError::runtime(
                 322,
@@ -10125,15 +10190,11 @@ fn exec_margins_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
         // Black-box Stata 19.5: non-covariate `over()` variables with missing values do NOT
         // drop the row from `r(N)` (only from the `over()` subpopulation counts `r(_N)`),
         // while any finite negative or non-integer `over()` value fails with `r(198)`.
-        for (ov, &(slot, filled)) in over_vars.iter().zip(&over_slots) {
+        for ((ov, data), &(slot, filled)) in over_vars.iter().zip(&of_groups).zip(&over_slots) {
             let v_opt = if filled {
                 Some(values[slot])
             } else {
-                let var = session
-                    .dataset()
-                    .variable(ov)
-                    .expect("over variable validated above");
-                match var.data().get_num(row) {
+                match data.expect("over variable validated above").get_num(row) {
                     Some(StataNum::Finite(v)) if v.is_finite() => Some(v),
                     _ => None,
                 }
@@ -10206,47 +10267,31 @@ fn exec_margins_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
     let function = opts.function.clone();
     let n_pred = opts.count_predictions(target_preds.len());
 
-    // Observed `over()` groups (lexicographically sorted; empty combinations excluded).
-    let over_groups: Vec<Vec<(String, i64)>> = if over_vars.is_empty() {
-        vec![Vec::new()]
+    // Observed `over()` groups (lexicographically sorted; empty combinations excluded) and their
+    // observations.
+    let mut groups: BTreeMap<Vec<i64>, Vec<usize>> = BTreeMap::new();
+    if over_vars.is_empty() {
+        groups.insert(Vec::new(), (0..observed.len()).collect());
     } else {
-        let mut seen: BTreeSet<Vec<i64>> = BTreeSet::new();
+        let mut levels = Vec::new();
         for idx in 0..observed.len() {
             let obs = observed.row(idx);
-            seen.insert(
-                over_slots
-                    .iter()
-                    .map(|&(slot, _)| obs[slot] as i64)
-                    .collect(),
-            );
-        }
-        seen.into_iter()
-            .map(|tuple| {
-                over_vars
-                    .iter()
-                    .zip(tuple)
-                    .map(|(v, l)| (v.clone(), l))
-                    .collect()
-            })
-            .collect()
-    };
-    refuse_weightless(weightless.keys(), &over_groups)?;
-    let group_obs_indices: Vec<Vec<usize>> = over_groups
-        .iter()
-        .map(|grp| {
-            if grp.is_empty() {
-                (0..observed.len()).collect()
-            } else {
-                (0..observed.len())
-                    .filter(|&idx| {
-                        let obs = observed.row(idx);
-                        let mut pairs = grp.iter().zip(&over_slots);
-                        pairs.all(|((_, l), &(slot, _))| is_level(obs[slot], *l))
-                    })
-                    .collect()
+            levels.clear();
+            levels.extend(over_slots.iter().map(|&(slot, _)| obs[slot] as i64));
+            match groups.get_mut(&levels) {
+                Some(of_group) => of_group.push(idx),
+                None => _ = groups.insert(levels.clone(), vec![idx]),
             }
-        })
-        .collect();
+        }
+    }
+    let named = |levels: Vec<i64>| -> Vec<(String, i64)> {
+        over_vars.iter().cloned().zip(levels).collect()
+    };
+    let (over_groups, group_obs_indices): (Vec<_>, Vec<_>) = groups
+        .into_iter()
+        .map(|(levels, rows)| (named(levels), rows))
+        .unzip();
+    refuse_weightless(weightless.keys(), &over_groups)?;
 
     // Sample statistics (computed within an `over()` group for `at((stat))` and `atmeans`).
     let stat_of = |var: &str, stat: &AtStat, obs_indices: &[usize]| -> f64 {
@@ -10285,17 +10330,20 @@ fn exec_margins_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
     let proportions = |var: &str, levels: &[i64], obs_indices: &[usize]| -> Vec<(i64, f64)> {
         let value = observed.column(var);
         let total_w: f64 = obs_indices.iter().map(|&idx| obs_weights[idx]).sum();
-        levels
-            .iter()
-            .map(|&l| {
-                let lw: f64 = obs_indices
-                    .iter()
-                    .filter(|&&idx| is_level(value(idx), l))
-                    .map(|&idx| obs_weights[idx])
-                    .sum();
-                (l, lw / total_w)
-            })
-            .collect()
+        let mut known = levels.to_vec();
+        known.sort_unstable();
+        known.dedup();
+        // The sum of no weight at all, which may be a negative zero.
+        let nothing: f64 = std::iter::empty::<f64>().sum();
+        let mut sums = vec![nothing; known.len()];
+        for &idx in obs_indices {
+            let level = Some(value(idx)).filter(|v| is_factor_level(*v));
+            if let Some(Ok(at)) = level.map(|v| known.binary_search(&(v as i64))) {
+                sums[at] += obs_weights[idx];
+            }
+        }
+        let sum_of = |l: &i64| sums[known.binary_search(l).expect("a known level")];
+        levels.iter().map(|l| (*l, sum_of(l) / total_w)).collect()
     };
 
     // `at()` points (tracking 1-based `at()` option index per generated point for `_atopt`).
@@ -10621,7 +10669,7 @@ fn exec_margins_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
     }
     // The dependencies in a part of the fitted design. The data in memory may be others by now.
     let in_the_fit = |part: &FittedDesignSpec| match &part.alias_snapshot {
-        Some(fitted) => DesignAliases::compute_from_snapshot(part, fitted),
+        Some(fitted) => aliases_in_fit(part, fitted),
         None => DesignAliases::compute(part, session.dataset(), &model.esample),
     };
     let (estimability, estimability_eq2) = if skip_check {
@@ -10698,7 +10746,7 @@ fn exec_margins_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
     } else {
         let within = absorbed.and_then(|panel| absorbed_aliases(&design, panel));
         (
-            within.or_else(|| design.resolve_aliases(session.dataset(), &model.esample)),
+            within.or_else(|| design.aliases.clone().or_else(|| in_the_fit(&design))),
             None,
         )
     };
@@ -10781,16 +10829,11 @@ fn exec_margins_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
     let mut is_checked = !opts.checks_expression();
     let mut contrast_error = None;
     let mut shared = Sample::new(&observed, &obs_weights);
-    // Of the last margin.
-    let mut is_one_row = false;
-    for (ci, col) in columns.iter().enumerate() {
-        if col.is_base && !opts.continuous {
-            continue;
-        }
+    // All that a margin needs before it is added up over the rows.
+    let prepare = |col: &MarginColumn,
+                   shared: &mut Sample|
+     -> Result<PreparedMargin<'_>, SessionError> {
         let (col_response, col_use_offset) = target_preds[col.pred_idx];
-        // Average prediction design rows (`z` of [`DesignAliases`]); a factor contrast checks
-        // both of its predictions.
-        let contrast = matches!(col.deriv, Some((_, Some(_))));
         let is_slope = matches!(col.deriv, Some((_, None)));
         let plain_xb =
             pred_is_xb.get(col.pred_idx) == Some(&true) && !logs_of_xb && !opts.own_predict;
@@ -10808,8 +10851,6 @@ fn exec_margins_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
                 "margins at fixed values of all covariates with a random slope of {name}, which is not among them",
             )));
         }
-        let mut z1 = vec![0.0; design_len];
-        let mut z0 = vec![0.0; design_len];
         let mut fixed = float_env(&at_envs_by_group[col.at.unwrap_or(0)][col.over_group_idx]);
         // Black-box Stata 19.5: `asbalanced` balances other factor covariates, never the factor
         // variable currently being differentiated (e.g. `logit yy 1.g##c.x; margins, dydx(1.g)
@@ -10854,8 +10895,7 @@ fn exec_margins_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
             session,
         );
         let is_function = function.is_some();
-        let mut log_check =
-            LogCheck::new(plain_xb, is_function, is_slope, opts.counts_rows(&one_row));
+        let log_check = LogCheck::new(plain_xb, is_function, is_slope, opts.counts_rows(&one_row));
         if one_row.lacks_lag && col.deriv.is_some() {
             return Err(SessionError::runtime(504, "matrix has missing values"));
         }
@@ -10957,12 +10997,6 @@ fn exec_margins_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
         if let Some(part) = &random_part {
             part.hold_factors(&mut fixed, &col.fix_levels, one_row.used, session)?;
         }
-        is_one_row = one_row.used;
-        let mut sum = 0.0;
-        let mut jsum = vec![0.0; p];
-        let mut count = 0usize;
-        let mut wsum = 0.0;
-        let mut dropped_nonpos = false;
         // Per-observation offset (retained untouched under `atmeans` when the offset variable
         // is not a model covariate; evaluated at its fixed value whenever pinned via `at(var=#)`
         // or when the offset variable is itself a model covariate fixed by `atmeans`).
@@ -10980,6 +11014,124 @@ fn exec_margins_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
                 Some(Cov::Value(v)) => Some(*v),
                 _ => None,
             });
+        let by_jets = function.is_some()
+            || random_part.is_some()
+            || col_response.is_hetprobit()
+            || col_response.is_two_eq_sel()
+            || matches!(col_response, Response::IvprobitAsf);
+        let plans = |fixed: &HashMap<String, Cov>| {
+            deriv_plans(&plan_design, &observed, fixed, col.deriv.as_ref(), &moved)
+        };
+        let (plan, base) = match (col_response, &treatment) {
+            (Response::Treated { effect, is_treated }, Some((treatment, _))) => {
+                let at = |is_treated: bool| {
+                    let mut fixed = fixed.clone();
+                    let level = if is_treated { 1.0 } else { 0.0 };
+                    fixed.insert(treatment.clone(), Cov::Value(level));
+                    fixed.insert(format!("{AS_NUMBER}{treatment}"), Cov::Value(level));
+                    plans(&fixed)
+                };
+                let (mut plan1, mut plan0) = at(is_treated || effect);
+                if effect {
+                    let (minus1, minus0) = at(false);
+                    plan1.minus = Some(Box::new(minus1));
+                    if let Some(plan0) = &mut plan0 {
+                        plan0.minus = minus0.map(Box::new);
+                    }
+                }
+                (plan1, plan0)
+            }
+            _ => plans(&fixed),
+        };
+        let quantity = match &col.deriv {
+            None => Quantity::Prediction,
+            Some((_, Some(_))) => Quantity::Contrast {
+                of_log: deriv_kind == Some(DerivKind::Eydx),
+            },
+            Some((_, None)) => Quantity::Slope(deriv_kind.unwrap_or(DerivKind::Dydx)),
+        };
+        let rows = group_obs_indices[col.over_group_idx].as_slice();
+        // The same sums as in the loop below, with fewer steps.
+        let of_plans = (&plan, base.as_ref());
+        let short = (!by_jets).then(|| ShortRows::new(shared, of_plans, b, rows.len(), quantity));
+        let margin = Margin {
+            short: short.flatten(),
+            plan,
+            base,
+            rows,
+            group: col.over_group_idx,
+            response: col_response,
+            offsets: match explicit_at_offset {
+                _ if !col_use_offset => Offsets::Same(0.0),
+                Some(offset) => Offsets::Same(offset),
+                None => Offsets::ByRow(&obs_offsets),
+            },
+            has_ancillary: anc_idx.is_some() && col_response.has_ancillary_deriv(),
+            log_check,
+            recorded: (opts.unconditional && !opts.nose).then(Vec::new),
+            sums: None,
+        };
+        Ok(PreparedMargin {
+            margin,
+            fixed,
+            one_row,
+            explicit_offsets: [explicit_at_offset, explicit_at_offset2],
+            by_jets,
+            shifts,
+            reads_levels,
+            plain_xb,
+        })
+    };
+    // Margins of many rows are prepared a few at a time, for threads that add them up side by side.
+    // An error waits until its margin has its turn.
+    let threads = session.processors();
+    let n_ahead = if threads > 1 && observed.len().saturating_mul(columns.len()) >= MUCH_WORK {
+        (MOST_PLANS / plan_len.max(1)).max(1)
+    } else {
+        1
+    };
+    let mut prepared: VecDeque<Result<PreparedMargin<'_>, SessionError>> = VecDeque::new();
+    // Of the last margin.
+    let mut is_one_row = false;
+    for (ci, col) in columns.iter().enumerate() {
+        let is_counted = |col: &&MarginColumn| !col.is_base || opts.continuous;
+        if !is_counted(&col) {
+            continue;
+        }
+        if prepared.is_empty() {
+            for col in columns[ci..].iter().filter(is_counted).take(n_ahead) {
+                prepared.push_back(prepare(col, &mut shared));
+                if prepared.back().is_some_and(Result::is_err) {
+                    break;
+                }
+            }
+            let margins = prepared.iter_mut().flatten().map(|of| &mut of.margin);
+            add_up(threads, &mut shared, margins.collect());
+        }
+        let PreparedMargin {
+            margin,
+            fixed,
+            one_row,
+            explicit_offsets: [explicit_at_offset, explicit_at_offset2],
+            by_jets,
+            shifts,
+            reads_levels,
+            plain_xb,
+        } = prepared.pop_front().expect("a prepared margin")?;
+        let (col_response, col_use_offset) = target_preds[col.pred_idx];
+        let (mut plan1, mut plan0, mut log_check) = (margin.plan, margin.base, margin.log_check);
+        let is_slope = log_check.is_slope;
+        // Average prediction design rows (`z` of [`DesignAliases`]); a factor contrast checks
+        // both of its predictions.
+        let contrast = matches!(col.deriv, Some((_, Some(_))));
+        let mut z1 = vec![0.0; design_len];
+        let mut z0 = vec![0.0; design_len];
+        is_one_row = one_row.used;
+        let mut sum = 0.0;
+        let mut jsum = vec![0.0; p];
+        let mut count = 0usize;
+        let mut wsum = 0.0;
+        let mut dropped_nonpos = false;
         let offsets = |use_offset: bool, obs_idx: usize| -> (f64, f64) {
             if use_offset {
                 (
@@ -11178,65 +11330,17 @@ fn exec_margins_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
                 )
             })?;
         }
-        let by_jets = function.is_some()
-            || random_part.is_some()
-            || col_response.is_hetprobit()
-            || col_response.is_two_eq_sel()
-            || matches!(col_response, Response::IvprobitAsf);
-        let plans = |fixed: &HashMap<String, Cov>| {
-            deriv_plans(&plan_design, &observed, fixed, col.deriv.as_ref(), &moved)
-        };
-        let (mut plan1, mut plan0) = match (col_response, &treatment) {
-            (Response::Treated { effect, is_treated }, Some((treatment, _))) => {
-                let at = |is_treated: bool| {
-                    let mut fixed = fixed.clone();
-                    let level = if is_treated { 1.0 } else { 0.0 };
-                    fixed.insert(treatment.clone(), Cov::Value(level));
-                    fixed.insert(format!("{AS_NUMBER}{treatment}"), Cov::Value(level));
-                    plans(&fixed)
-                };
-                let (mut plan1, mut plan0) = at(is_treated || effect);
-                if effect {
-                    let (minus1, minus0) = at(false);
-                    plan1.minus = Some(Box::new(minus1));
-                    if let Some(plan0) = &mut plan0 {
-                        plan0.minus = minus0.map(Box::new);
-                    }
-                }
-                (plan1, plan0)
-            }
-            _ => plans(&fixed),
-        };
-        let mut remaining = group_obs_indices[col.over_group_idx].as_slice();
-        let quantity = match &col.deriv {
-            None => Quantity::Prediction,
-            Some((_, Some(_))) => Quantity::Contrast {
-                of_log: deriv_kind == Some(DerivKind::Eydx),
-            },
-            Some((_, None)) => Quantity::Slope(deriv_kind.unwrap_or(DerivKind::Dydx)),
-        };
-        // The same sums as in the loop below, with fewer steps for a design of many levels.
-        let needs_loop = by_jets || anc_idx.is_some() && col_response.has_ancillary_deriv();
-        let of_plans = (&plan1, plan0.as_ref());
-        let short = (!needs_loop)
-            .then(|| ShortRows::new(&mut shared, of_plans, b, remaining.len(), quantity));
-        if let Some(short) = short.flatten() {
-            let offset = |obs_idx| offsets(col_use_offset, obs_idx).0;
-            let sums = short.sum(
-                &shared,
-                remaining,
-                (&mut plan1, plan0.as_mut()),
-                (col_response, offset),
-                &mut log_check,
-                |obs_idx, value| {
-                    if record_obs {
-                        col_obs_vals[ci].push((obs_idx, value));
-                    }
-                },
-            );
+        let mut remaining = margin.rows;
+        if let Some(sums) = margin.sums {
             (count, sum, wsum) = (remaining.len(), sums.sum, sums.wsum);
             (z1, z0) = (sums.z1, sums.z0);
             jsum[..p_eq1].copy_from_slice(&sums.jsum);
+            if let Some(anc) = anc_idx.filter(|_| margin.has_ancillary) {
+                jsum[anc] = sums.ancillary;
+            }
+            if let Some(recorded) = margin.recorded {
+                col_obs_vals[ci] = recorded;
+            }
             remaining = &[];
         }
         for &obs_idx in remaining {
@@ -13845,6 +13949,26 @@ impl AveragingWeights {
         session: &StataSession,
         row: usize,
     ) -> Result<Option<(f64, bool)>, SessionError> {
+        self.weigh(session, self.variable(session), row)
+    }
+
+    /// The variable that most weights are, for [`Self::weigh`].
+    fn variable<'s>(&self, session: &'s StataSession) -> Option<&'s ColumnData> {
+        let Some(Expr::Ident(name)) = &self.expr else {
+            return None;
+        };
+        let var = session.dataset().variable(name)?;
+        let is_read = !name.starts_with('_') && var.storage_type().is_numeric();
+        is_read.then(|| var.data())
+    }
+
+    /// [`Self::of_row`] for many observations, with the [`Self::variable`] looked up once.
+    fn weigh(
+        &self,
+        session: &StataSession,
+        data: Option<&ColumnData>,
+        row: usize,
+    ) -> Result<Option<(f64, bool)>, SessionError> {
         for part in &self.design {
             if eval_expr(part, session, Some(row))?.is_missing() {
                 return Ok(None);
@@ -13853,8 +13977,15 @@ impl AveragingWeights {
         let Some(expr) = &self.expr else {
             return Ok(Some((1.0, false)));
         };
-        let weight = match eval_expr(expr, session, Some(row))? {
-            crate::dataset::StataValue::Numeric(StataNum::Finite(w)) => Some(w),
+        let weight = match data {
+            Some(data) => data.get_num(row),
+            None => match eval_expr(expr, session, Some(row))? {
+                crate::dataset::StataValue::Numeric(weight) => Some(weight),
+                _ => None,
+            },
+        };
+        let weight = match weight {
+            Some(StataNum::Finite(w)) => Some(w),
             _ => None,
         };
         if weight.is_some_and(|w| w < 0.0) {
@@ -13875,11 +14006,17 @@ impl AveragingWeights {
 
 /// The `over()` group of an observation, unless a value is missing.
 fn over_group(session: &StataSession, over_vars: &[String], row: usize) -> Option<Vec<i64>> {
-    let level = |v: &String| match session.dataset().variable(v)?.data().get_num(row) {
+    let data = |v: &String| session.dataset().variable(v).map(|var| var.data());
+    levels_in(&over_vars.iter().map(data).collect::<Vec<_>>(), row)
+}
+
+/// The values of the columns in `row` as levels, unless one is missing.
+fn levels_in(columns: &[Option<&ColumnData>], row: usize) -> Option<Vec<i64>> {
+    let level = |data: &Option<&ColumnData>| match (*data)?.get_num(row) {
         Some(StataNum::Finite(level)) => Some(level as i64),
         _ => None,
     };
-    over_vars.iter().map(level).collect()
+    columns.iter().map(level).collect()
 }
 
 /// Whether `margins, post` keeps an observation of `r(N)` in `e(sample)`. Black-box Stata 19.5:
@@ -18511,12 +18648,21 @@ fn observed_levels(observed: &ObsTable, var: &str) -> Vec<i64> {
     let value = observed.column(var);
     let slot = observed.slots[var];
     let outside = observed.levels_outside.range((slot, 0)..(slot + 1, 0));
-    let mut levels: Vec<i64> = (0..observed.len())
+    let mut levels: Vec<i64> = outside.map(|(_, level)| *level).collect();
+    // Most levels are small numbers, which need no sorting.
+    let mut is_seen = vec![false; 1 << 12];
+    for level in (0..observed.len())
         .map(value)
         .filter(|v| is_factor_level(*v))
-        .map(|v| v as i64)
-        .chain(outside.map(|(_, level)| *level))
-        .collect();
+    {
+        match is_seen.get_mut(level as usize) {
+            Some(true) => {}
+            seen => {
+                levels.push(level as i64);
+                seen.into_iter().for_each(|seen| *seen = true);
+            }
+        }
+    }
     levels.sort_unstable();
     levels.dedup();
     levels

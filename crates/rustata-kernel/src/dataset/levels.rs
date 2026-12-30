@@ -81,6 +81,30 @@ impl StataDataset {
 }
 
 impl ColumnData {
+    /// How many rows are missing (`""` for a string).
+    pub(crate) fn count_missing(&self) -> usize {
+        fn numeric<P: PackedNum>(cells: &PackedCol<P>) -> usize {
+            let missing = cells.as_slice().iter().filter(|cell| cell.is_missing());
+            missing.count()
+        }
+        match self {
+            Self::Byte(cells) => numeric(cells),
+            Self::Int(cells) => numeric(cells),
+            Self::Long(cells) => numeric(cells),
+            Self::Float(cells) => numeric(cells),
+            Self::Double(cells) => numeric(cells),
+            Self::Str(cells) => (0..self.len())
+                .filter(|&row| cells.is_row_empty(row))
+                .count(),
+            Self::StrL(cells) => {
+                let missing = cells.iter().filter(|cell| cell.as_bytes().is_empty());
+                missing.count()
+            }
+        }
+    }
+}
+
+impl ColumnData {
     /// The levels among the selected rows, or `None` when there are so many that sorting the rows
     /// is as fast.
     pub(crate) fn few_levels(&self, selected: &[bool]) -> Option<LevelRows> {
@@ -431,6 +455,24 @@ mod tests {
                     check("fixed strings", values, Str(width));
                 }
             }
+        }
+    }
+
+    #[test]
+    fn missing_cells_of_all_types_are_counted() {
+        use StataStorageType::{Byte, Double, Float, Int, Long, Str, StrL};
+        for storage in [Byte, Int, Long, Float, Double, Str(5), Str(40), StrL] {
+            let mut data = ColumnData::empty_of_type(storage, 100);
+            for row in (0..100).step_by(3) {
+                let value = match (storage.is_string(), row % 2) {
+                    (true, 0) => StataValue::StrBytes(b"a".to_vec()),
+                    (true, _) => StataValue::StrBytes(Vec::new()),
+                    (false, 0) => StataValue::Numeric(StataNum::Finite(0.0)),
+                    (false, _) => StataValue::Numeric(StataNum::Missing(StataMissing::B)),
+                };
+                data.set_value(row, value).unwrap();
+            }
+            assert_eq!(data.count_missing(), 100 - 17, "{storage:?}");
         }
     }
 }

@@ -728,7 +728,7 @@ pub fn exec_rolling(
 
             idx_buf.clear();
             idx_buf.extend(slice.iter().map(|&(r, _)| r));
-            let mut win_ds = work.select_rows(&idx_buf)?;
+            let mut win_ds = work.select_rows_when_read(idx_buf.clone())?;
             win_ds.set_sort_keys(sort_keys.clone());
             session.set_dataset(win_ds);
             session.r_returns_mut().clear();

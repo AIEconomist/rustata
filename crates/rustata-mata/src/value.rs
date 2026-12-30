@@ -1354,6 +1354,68 @@ impl<T: Clone> Matrix<T> {
         matches!(&self.repr, MatrixRepr::Dense { data, .. } if Arc::strong_count(data) == 1)
     }
 
+    /// How many variables, members and temporary values hold this dense buffer (0: it has none).
+    #[inline]
+    pub(crate) fn holders(&self) -> usize {
+        match &self.repr {
+            MatrixRepr::Dense { data, .. } => Arc::strong_count(data),
+            MatrixRepr::Scalar(_) | MatrixRepr::Empty { .. } => 0,
+        }
+    }
+
+    /// Whether both are the same dense buffer.
+    #[inline]
+    pub(crate) fn shares_buffer(&self, other: &Self) -> bool {
+        matches!(
+            (&self.repr, &other.repr),
+            (MatrixRepr::Dense { data: a, .. }, MatrixRepr::Dense { data: b, .. })
+                if Arc::ptr_eq(a, b)
+        )
+    }
+
+    /// The elements, if nobody else holds the buffer. Never copies.
+    pub(crate) fn unshared_mut(&mut self) -> Option<&mut [T]> {
+        match &mut self.repr {
+            MatrixRepr::Scalar(v) => Some(std::slice::from_mut(v)),
+            MatrixRepr::Empty { .. } => Some(&mut []),
+            MatrixRepr::Dense { data, .. } => {
+                let buf = Arc::get_mut(data)?;
+                buf.reset_missing();
+                Some(&mut buf.data)
+            }
+        }
+    }
+
+    /// Put `more` behind the last element, which makes this a matrix of `shape`, and `missing` its
+    /// new [`MissingState`]. The buffer grows with a quarter to spare, so `x = x \ y` in a loop costs
+    /// the new rows and not all of `x` again. `false`: somebody else holds the buffer, or there is
+    /// none. Then, and after an error, the matrix is as it was.
+    pub(crate) fn try_append(
+        &mut self,
+        more: &[T],
+        shape: (usize, usize),
+        missing: MissingState,
+    ) -> MataResult<bool> {
+        let MatrixRepr::Dense { rows, cols, data } = &mut self.repr else {
+            return Ok(false);
+        };
+        let Some(buf) = Arc::get_mut(data) else {
+            return Ok(false);
+        };
+        let len = check_virtual_alloc(shape.0, shape.1, std::mem::size_of::<T>())?;
+        debug_assert_eq!(len, buf.data.len() + more.len());
+        let spare = more.len().max(buf.data.len() / 4);
+        if buf.data.capacity() < len && buf.data.try_reserve_exact(spare).is_err() {
+            let mut exact = alloc_elements(shape.0, shape.1)?;
+            exact.append(&mut buf.data);
+            buf.data = exact;
+        }
+        buf.data.extend_from_slice(more);
+        buf.set_missing_state(missing);
+        (*rows, *cols) = shape;
+        Ok(true)
+    }
+
     /// Apply `f` elementwise, mutating in place when uniquely owned (zero allocation) and
     /// fallibly allocating (`r(3900)`) when shared. Resets cached [`MissingState`] before
     /// in-place mutation.
@@ -2497,6 +2559,13 @@ impl MataStruct {
             .expect("uniquely owned MataStructInner")
             .values
             .get_mut(idx))
+    }
+
+    /// Member `name`, if nobody else holds this instance. Never copies.
+    pub(crate) fn unshared_field_mut(&mut self, name: &str) -> Option<&mut MataValue> {
+        let inner = Arc::get_mut(&mut self.inner)?;
+        let idx = inner.layout.field_index(name)?;
+        inner.values.get_mut(idx)
     }
 
     /// Whether two struct handles point to the exact same backing `Arc<MataStructInner>`.
@@ -3733,6 +3802,38 @@ mod tests {
             let view = ViewHandle::new(0, kind, vec![0], vec!["x".into()], rows).unwrap();
             assert_eq!(view.obs_extent(), want, "{view:?}");
         }
+    }
+
+    #[test]
+    fn only_an_unshared_buffer_grows() {
+        let mut x = StringMatrix::from_vec(70, 1, vec![MataString::from("a"); 70]).unwrap();
+        let more = [MataString::from("b")];
+        let grow = |x: &mut StringMatrix| {
+            let shape = (x.rows() + 1, 1);
+            x.try_append(&more, shape, MissingState::Unknown)
+        };
+        let copy = x.clone();
+        assert!(!grow(&mut x).unwrap());
+        assert_eq!(x, copy);
+        drop(copy);
+        assert!(grow(&mut x).unwrap());
+        assert_eq!((x.shape(), x.as_slice().len()), ((71, 1), 71));
+        assert_eq!(x.as_slice()[70], more[0]);
+        {
+            let _limit = TestAllocLimitGuard::new(71);
+            assert_eq!(grow(&mut x).unwrap_err().stata_rc(), 3900);
+            assert_eq!(x.shape(), (71, 1));
+        }
+        assert!(!grow(&mut StringMatrix::scalar(MataString::new())).unwrap());
+        // What is known about missing values stays right
+        let mut y = RealMatrix::from_vec(1, 3, vec![MataReal::ONE; 3]).unwrap();
+        assert!(!y.has_missing());
+        let missing = [MataReal::MISSING];
+        assert!(
+            y.try_append(&missing, (1, 4), MissingState::Unknown)
+                .unwrap()
+        );
+        assert!(y.has_missing());
     }
 
     #[test]

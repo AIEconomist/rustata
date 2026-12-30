@@ -19,6 +19,7 @@ mod egen_cut;
 mod excel_and_expr;
 mod few_rows_and_moved_variables;
 mod fuzz_s4_data_wrangle_parity;
+mod group_loops;
 mod gtools_parity;
 mod loop_lines;
 mod markers;

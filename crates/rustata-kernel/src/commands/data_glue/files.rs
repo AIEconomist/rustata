@@ -16,12 +16,14 @@
 //! - `copy`, `saveold` (`.dta` releases 114/115/117/118 by `version()`), `dtaversion`, and
 //!   `sysuse` (a `.dta` on the ado path, `r(fn)`).
 
+use std::ops::Range;
 use std::path::{Path, PathBuf};
 
 use dta::stata::dta::release::Release;
 
 use super::opt_is;
 use crate::byte_text::truncate_label_bytes;
+use crate::commands::io::{Offsets, push_delimited_number};
 use crate::commands::{
     eval_row_mask, extract_if_in, is_reserved_stata_name, is_valid_stata_name_syntax,
     is_valid_stata_varname, parse_options, resolve_varlist, split_options, split_quoted_tokens,
@@ -33,7 +35,7 @@ use crate::dataset::{
 };
 use crate::runtime::expr::{eval_expr, parse_expr};
 use crate::runtime::expr_ext::{format_display, format_display_padded};
-use crate::session::{SessionError, StataMissing, StataScalar, StataSession};
+use crate::session::{CancelToken, SessionError, StataMissing, StataScalar, StataSession};
 
 fn not_found(path: &Path) -> SessionError {
     SessionError::IoError {
@@ -437,123 +439,260 @@ fn exec_postutil(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
 // =============================================================================================
 
 /// One `insheet` field.
-#[derive(Debug, Clone, PartialEq, Eq)]
-struct InsheetField {
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+struct InsheetField<'a> {
     /// The field's text: an unquoted field without its surrounding ASCII spaces (Stata 19.5
     /// reads `1, b` as `b`; only `0x20` is trimmed, so a tab in a comma file, NBSP `U+00A0`,
     /// `U+2003` and other Unicode white space stay: `Paris` and `Paris\u{a0}` are distinct
     /// keys), a quoted field's content verbatim (`" b"` stays ` b`, `""` unescaped).
-    text: Vec<u8>,
-    /// The field began with a quote.
-    quoted: bool,
+    text: &'a [u8],
     /// Bytes the field occupies in a string column: an unquoted field's UNtrimmed length (a
     /// `b  ` cell makes the column `str3` though it stores `b`), a quoted field's content length.
     width: usize,
-    /// Whether the NUL-terminated raw field bytes contained any valid multibyte UTF-8 sequence
-    /// (excluding invalid non-UTF-8 bytes such as Latin-1 `0xE9`). Stata 19.5's `insheet` preserves
-    /// header casing when a header contains any valid non-ASCII UTF-8 character (including a
-    /// UTF-8 BOM `\u{feff}` or accented letter) even without `, case`.
-    has_valid_non_ascii_utf8: bool,
 }
 
-impl InsheetField {
-    /// The empty field of a row shorter than the widest row.
-    fn blank() -> Self {
-        Self {
-            text: Vec::new(),
-            quoted: false,
-            width: 0,
-            has_valid_non_ascii_utf8: false,
-        }
-    }
+/// The fields of an `insheet` file: their bytes one after the other in one buffer, without
+/// delimiters, line ends and quotes. Nothing is allocated per field.
+struct InsheetTable {
+    text: Vec<u8>,
+    /// Where field `i` ends in `text`.
+    field_ends: Offsets,
+    /// Whether field `i` began with a quote.
+    quoted: Vec<bool>,
+    /// The number of fields up to and including row `i`.
+    row_ends: Offsets,
+    /// The fields of the longest row.
+    n_cols: usize,
 }
 
-/// Split `content` into records of fields following Stata 19.5's legacy `insheet` quote machine:
-/// blank lines are skipped; `\n`, `\r` and `\r\n` end a record outside quotes; an opening `"`
-/// anywhere outside quotes discards any bytes already accumulated in that field (such as a
-/// leading UTF-8 BOM, spaces, or prefix text) and enters quoted mode, where `\n`/`\r`/`\r\n`
-/// become an ASCII space and the next `"` closes quoted mode back into the field (so trailing
-/// characters after the closing quote append, and a subsequent `"` resets again).
-fn insheet_records(content: &[u8], delimiter: u8) -> Vec<Vec<InsheetField>> {
-    #[derive(Clone, Copy, PartialEq, Eq)]
-    enum State {
-        StartRecord,
-        StartField,
-        InField,
-        InQuoted,
-    }
-    fn finish(bytes: &mut Vec<u8>, quoted: &mut bool, record: &mut Vec<InsheetField>) {
-        let before_nul = bytes.split(|&b| b == 0).next().unwrap_or(&[]);
-        let has_valid_non_ascii_utf8 = before_nul
-            .utf8_chunks()
-            .any(|chunk| chunk.valid().bytes().any(|b| !b.is_ascii()));
-        let width = bytes.len();
-        let mut text = std::mem::take(bytes);
-        if !*quoted {
-            text.truncate(text.iter().rposition(|&b| b != b' ').map_or(0, |i| i + 1));
-            text.drain(..text.iter().take_while(|&&b| b == b' ').count());
+impl InsheetTable {
+    /// Splits `text` into rows of fields following Stata 19.5's legacy `insheet` quote machine:
+    /// blank lines are skipped; `\n`, `\r` and `\r\n` end a row outside quotes; an opening `"`
+    /// anywhere outside quotes discards any bytes already accumulated in that field (such as a
+    /// leading UTF-8 BOM, spaces, or prefix text) and enters quoted mode, where `\n`/`\r`/`\r\n`
+    /// become an ASCII space and the next `"` closes quoted mode back into the field (so trailing
+    /// characters after the closing quote append, and a subsequent `"` resets again).
+    ///
+    /// The fields are written to the front of the same buffer. No field needs more bytes than it
+    /// was read from, so writing cannot overtake reading.
+    fn parse(text: Vec<u8>, delimiter: u8, cancel: &CancelToken) -> Result<Self, SessionError> {
+        #[derive(Clone, Copy, PartialEq, Eq)]
+        enum State {
+            StartRow,
+            InField,
+            InQuoted,
         }
-        record.push(InsheetField {
+        let mut table = Self {
             text,
-            quoted: std::mem::take(quoted),
-            width,
-            has_valid_non_ascii_utf8,
-        });
-    }
-    let mut records = Vec::new();
-    let mut record = Vec::new();
-    let mut bytes = Vec::new();
-    let mut quoted = false;
-    let mut state = State::StartRecord;
-    let mut i = 0usize;
-    while i < content.len() {
-        let b = content[i];
-        i += 1;
-        let newline = b == b'\n' || b == b'\r';
-        if state == State::StartRecord {
-            if newline {
+            field_ends: Offsets::default(),
+            quoted: Vec::new(),
+            row_ends: Offsets::default(),
+            n_cols: 0,
+        };
+        let mut state = State::StartRow;
+        // The field being read is `start..at`, the next byte to read is at `i`.
+        let (mut start, mut at, mut i) = (0, 0, 0);
+        let mut quoted = false;
+        while i < table.text.len() {
+            let b = table.text[i];
+            i += 1;
+            let newline = b == b'\n' || b == b'\r';
+            if state == State::StartRow {
+                if newline {
+                    continue;
+                }
+                state = State::InField;
+            }
+            let mut kept = b;
+            if state == State::InQuoted {
+                if b == b'"' {
+                    state = State::InField;
+                    continue;
+                }
+                if newline {
+                    while matches!(table.text.get(i), Some(b'\r' | b'\n')) {
+                        i += 1;
+                    }
+                    kept = b' ';
+                }
+            } else if b == b'"' {
+                at = start;
+                quoted = true;
+                state = State::InQuoted;
+                continue;
+            } else if b == delimiter || newline {
+                table.field_ends.push(at);
+                table.quoted.push(std::mem::take(&mut quoted));
+                start = at;
+                if b != delimiter {
+                    table.end_row();
+                    if table.n_rows().is_multiple_of(CANCEL_STRIDE) {
+                        cancel.check()?;
+                    }
+                    state = State::StartRow;
+                }
                 continue;
             }
-            state = State::StartField;
+            table.text[at] = kept;
+            at += 1;
         }
-        state = match state {
-            State::InQuoted if b == b'"' => State::InField,
-            State::InQuoted if b == b'\r' || b == b'\n' => {
-                while matches!(content.get(i), Some(b'\r' | b'\n')) {
-                    i += 1;
+        if state != State::StartRow {
+            table.field_ends.push(at);
+            table.quoted.push(quoted);
+            table.end_row();
+        }
+        Ok(table)
+    }
+
+    fn end_row(&mut self) {
+        self.row_ends.push(self.field_ends.len());
+        let fields = self.row_ends.span(self.n_rows() - 1);
+        self.n_cols = self.n_cols.max(fields.len());
+    }
+
+    fn n_rows(&self) -> usize {
+        self.row_ends.len()
+    }
+
+    /// Field `col` of a row, empty if the row is shorter.
+    #[inline]
+    fn field(&self, row: usize, col: usize) -> InsheetField<'_> {
+        let fields = self.row_ends.span(row);
+        let field = fields.start + col;
+        if field >= fields.end {
+            return InsheetField::default();
+        }
+        let all = &self.text[self.field_ends.span(field)];
+        let mut text = all;
+        if !self.quoted[field] {
+            while let [b' ', rest @ ..] | [rest @ .., b' '] = text {
+                text = rest;
+            }
+        }
+        InsheetField {
+            text,
+            width: all.len(),
+        }
+    }
+
+    /// The columns of the rows `rows`: numeric when every cell is a number or missing
+    /// ([`insheet_number`]; `.a`-`.z` keep their tags), stored in the widest type any finite value
+    /// needs ([`insheet_value_type`]; `byte` when all are missing), else `None`.
+    ///
+    /// The rows are read in blocks, all columns of a block after each other: one column at a time
+    /// would fetch the whole text from main memory again for every column.
+    fn numeric_columns(
+        &self,
+        rows: Range<usize>,
+        double: bool,
+        cancel: &CancelToken,
+    ) -> Result<Vec<Option<ColumnData>>, SessionError> {
+        let new_column = |kind| ColumnData::with_capacity_for_concat(kind, rows.len(), 0);
+        let mut columns: Vec<Option<ColumnData>> = (0..self.n_cols)
+            .map(|_| Some(new_column(StataStorageType::Byte)))
+            .collect();
+        for block in self.blocks(rows.clone()) {
+            cancel.check()?;
+            for (col, slot) in columns.iter_mut().enumerate() {
+                let Some(column) = slot else { continue };
+                for row in block.clone() {
+                    let Some(number) = insheet_number(self.field(row, col).text) else {
+                        *slot = None;
+                        break;
+                    };
+                    let kind = match number {
+                        StataNum::Finite(v) => insheet_value_type(v, double),
+                        StataNum::Missing(_) => StataStorageType::Byte,
+                    };
+                    if numeric_rank(kind) > numeric_rank(column.storage_type()) {
+                        // A narrower type may have rounded the cells so far (`-0` as well), so they
+                        // are read again.
+                        *column = new_column(kind);
+                        for row in rows.start..row {
+                            if let Some(number) = insheet_number(self.field(row, col).text) {
+                                push_delimited_number(column, number);
+                            }
+                        }
+                    }
+                    push_delimited_number(column, number);
                 }
-                bytes.push(b' ');
-                State::InQuoted
             }
-            State::InQuoted => {
-                bytes.push(b);
-                State::InQuoted
-            }
-            State::StartField | State::InField if b == b'"' => {
-                bytes.clear();
-                quoted = true;
-                State::InQuoted
-            }
-            _ if b == delimiter => {
-                finish(&mut bytes, &mut quoted, &mut record);
-                State::StartField
-            }
-            _ if newline => {
-                finish(&mut bytes, &mut quoted, &mut record);
-                records.push(std::mem::take(&mut record));
-                State::StartRecord
-            }
-            _ => {
-                bytes.push(b);
-                State::InField
-            }
-        };
+        }
+        Ok(columns)
     }
-    if state != State::StartRecord {
-        finish(&mut bytes, &mut quoted, &mut record);
-        records.push(record);
+
+    /// The columns of the rows `rows` that are not in `columns` yet, as strings. A string column is
+    /// as wide as its widest text or number cell ([`InsheetField::width`]); a missing cell does not
+    /// widen it, so its `.a` is cut to the width (`b` / `.a` reads as `str1` `"b"` / `"."`).
+    fn add_string_columns(
+        &self,
+        rows: Range<usize>,
+        columns: &mut [Option<ColumnData>],
+        cancel: &CancelToken,
+    ) -> Result<(), SessionError> {
+        let mut texts: Vec<(usize, usize)> = (0..columns.len())
+            .filter(|&col| columns[col].is_none())
+            .map(|col| (col, 0))
+            .collect();
+        if texts.is_empty() {
+            return Ok(());
+        }
+        for block in self.blocks(rows.clone()) {
+            cancel.check()?;
+            for (col, width) in &mut texts {
+                for row in block.clone() {
+                    let field = self.field(row, *col);
+                    if field.width > *width && !is_missing(field.text) {
+                        *width = field.width;
+                    }
+                }
+            }
+        }
+        let mut strings: Vec<FixedStrColumn> = texts
+            .iter()
+            .map(|(_, width)| {
+                FixedStrColumn::with_capacity(*width.clamp(&1, &2045) as u16, rows.len())
+            })
+            .collect();
+        for block in self.blocks(rows) {
+            cancel.check()?;
+            for ((col, _), strings) in texts.iter().zip(&mut strings) {
+                for row in block.clone() {
+                    strings.push_bytes(self.field(row, *col).text);
+                }
+            }
+        }
+        for ((col, _), strings) in texts.iter().zip(strings) {
+            columns[*col] = Some(ColumnData::Str(strings));
+        }
+        Ok(())
     }
-    records
+
+    /// Parts of `rows` whose fields stay in the cache.
+    fn blocks(&self, rows: Range<usize>) -> impl Iterator<Item = Range<usize>> + use<> {
+        let len = (32 * 1024 / self.n_cols.max(1)).max(1);
+        rows.clone()
+            .step_by(len)
+            .map(move |start| start..rows.end.min(start + len))
+    }
+}
+
+/// `insheet` looks at the cancel token once per this many rows.
+const CANCEL_STRIDE: usize = 4096;
+
+/// Whether the NUL-terminated bytes contain any valid multibyte UTF-8 sequence (excluding invalid
+/// non-UTF-8 bytes such as Latin-1 `0xE9`). Stata 19.5's `insheet` preserves header casing when a
+/// header contains any valid non-ASCII UTF-8 character (including a UTF-8 BOM `\u{feff}` or
+/// accented letter) even without `, case`.
+fn has_valid_non_ascii_utf8(text: &[u8]) -> bool {
+    let before_nul = text.split(|&b| b == 0).next().unwrap_or(&[]);
+    (before_nul.utf8_chunks()).any(|chunk| chunk.valid().bytes().any(|b| !b.is_ascii()))
+}
+
+/// Whether `insheet` reads the text as a missing value.
+fn is_missing(text: &[u8]) -> bool {
+    // The other numbers have a digit.
+    text.len() <= 2 && matches!(insheet_number(text), Some(StataNum::Missing(_)))
 }
 
 /// A field as a number (`None` for text), as Stata 19.5's `insheet` reads it from the field's
@@ -563,8 +702,8 @@ fn insheet_records(content: &[u8], delimiter: u8) -> Vec<Vec<InsheetField>> {
 /// `-.a`, `._` and a quoted `" .a"` are text, while an unquoted ` .b ` is `.b`); other numbers
 /// may start with ASCII spaces (a quoted `" 7"` is 7; `"7 "`, a tab- or NBSP-led `"\t7"` are
 /// text) and use Fortran `d`/`D` exponents (`1d2` is 100).
-fn insheet_number(field: &InsheetField) -> Option<StataNum> {
-    let text = std::str::from_utf8(&field.text).ok()?;
+fn insheet_number(text: &[u8]) -> Option<StataNum> {
+    let text = std::str::from_utf8(text).ok()?;
     if text.is_empty() {
         return Some(StataNum::Missing(StataMissing::Dot));
     }
@@ -578,9 +717,12 @@ fn insheet_number(field: &InsheetField) -> Option<StataNum> {
     {
         return None;
     }
-    t.replace(['d', 'D'], "e")
-        .parse::<f64>()
-        .ok()
+    let number = if t.contains(['d', 'D']) {
+        t.replace(['d', 'D'], "e").parse::<f64>()
+    } else {
+        t.parse::<f64>()
+    };
+    (number.ok())
         .filter(|v| v.is_finite())
         .map(StataNum::Finite)
 }
@@ -617,63 +759,18 @@ fn numeric_rank(kind: StataStorageType) -> u8 {
     }
 }
 
-/// The column of an `insheet` field: numeric when every cell is a number or missing
-/// ([`insheet_number`]; `.a`-`.z` keep their tags), stored in the widest type any finite value
-/// needs ([`insheet_value_type`]; `byte` when all are missing), else `str#`. A string column is
-/// as wide as its widest text or number cell ([`InsheetField::width`]); a missing cell does not
-/// widen it, so its `.a` is cut to the width (`b` / `.a` reads as `str1` `"b"` / `"."`).
-fn insheet_column(cells: &[&InsheetField], double: bool) -> ColumnData {
-    let numbers: Vec<Option<StataNum>> = cells.iter().map(|c| insheet_number(c)).collect();
-    if numbers.iter().all(Option::is_some) {
-        let numbers: Vec<StataNum> = numbers.into_iter().flatten().collect();
-        let kind = numbers
-            .iter()
-            .filter_map(|n| match n {
-                StataNum::Finite(v) => Some(insheet_value_type(*v, double)),
-                StataNum::Missing(_) => None,
-            })
-            .max_by_key(|k| numeric_rank(*k))
-            .unwrap_or(StataStorageType::Byte);
-        let mut column = ColumnData::empty_of_type(kind, numbers.len());
-        for (row, n) in numbers.into_iter().enumerate() {
-            let _ = column.set_value(row, StataValue::Numeric(n));
-        }
-        return column;
-    }
-    let width = cells
-        .iter()
-        .zip(&numbers)
-        .map(|(cell, number)| match number {
-            Some(StataNum::Missing(_)) => 0,
-            _ => cell.width,
-        })
-        .max()
-        .unwrap_or(1)
-        .clamp(1, 2045) as u16;
-    let texts = cells.iter().map(|c| c.text.as_slice());
-    ColumnData::Str(FixedStrColumn::from_bytes_iter(width, texts))
+/// Whether the first row holds variable names (without `names` / `nonames`): some column has a
+/// first-row field that is text (a blank field counts as text there, while `.` and `.a`-`.z` do not)
+/// over data cells that are all numbers or missing, which are the columns in `data`. A one-row file
+/// therefore reads as names unless every field is a number or missing value, and an all-text file
+/// (`Boston,MA` / `Newark,NJ`) reads as data.
+fn insheet_has_header(table: &InsheetTable, data: &[Option<ColumnData>]) -> bool {
+    (data.iter().enumerate())
+        .any(|(col, data)| data.is_some() && is_header_text(table.field(0, col).text))
 }
 
-/// Whether the first row of `rows` holds variable names (without `names` / `nonames`): some
-/// column has a first-row field that is text (a blank field counts as text there, while `.` and
-/// `.a`-`.z` do not) over data cells that are all numbers or missing. A one-row file therefore
-/// reads as names unless every field is a number or missing value, and an all-text file
-/// (`Boston,MA` / `Newark,NJ`) reads as data.
-fn insheet_has_header(rows: &[Vec<InsheetField>], n_cols: usize) -> bool {
-    let Some((first, data)) = rows.split_first() else {
-        return false;
-    };
-    let blank = InsheetField::blank();
-    let field = |row: &'_ [InsheetField], col: usize| -> InsheetField {
-        row.get(col).cloned().unwrap_or_else(|| blank.clone())
-    };
-    (0..n_cols).any(|col| {
-        let head = field(first, col);
-        (head.text.is_empty() || insheet_number(&head).is_none())
-            && data
-                .iter()
-                .all(|row| insheet_number(&field(row, col)).is_some())
-    })
+fn is_header_text(text: &[u8]) -> bool {
+    text.is_empty() || insheet_number(text).is_none()
 }
 
 /// The variable name `insheet` derives from a header field: characters other than Unicode
@@ -780,13 +877,13 @@ fn exec_insheet(session: &mut StataSession, rest: &str) -> Result<(), SessionErr
     // UTF-8 BOM (`0xEF 0xBB 0xBF`): `insheet_name` drops the non-ASCII BOM when deriving the
     // variable name while preserving the raw header (including `\u{feff}`) in the variable label,
     // and keeps the BOM bytes verbatim in data cells under `nonames` or headerless imports.
-    let content = &bytes;
     let delimiter = delimiter.unwrap_or_else(|| {
-        let first = content.split(|&b| b == b'\n').next().unwrap_or(&[]);
+        let first = bytes.split(|&b| b == b'\n').next().unwrap_or(&[]);
         if first.contains(&b'\t') { b'\t' } else { b',' }
     });
-    let mut rows = insheet_records(content, delimiter);
-    let n_cols = rows.iter().map(Vec::len).max().unwrap_or(0);
+    let cancel = session.cancel_token().clone();
+    let table = InsheetTable::parse(bytes, delimiter, &cancel)?;
+    let n_cols = table.n_cols;
     if !explicit.is_empty() {
         match explicit.len().cmp(&n_cols) {
             std::cmp::Ordering::Less => {
@@ -798,29 +895,33 @@ fn exec_insheet(session: &mut StataSession, rest: &str) -> Result<(), SessionErr
             std::cmp::Ordering::Equal => {}
         }
     }
-    let has_header = names_opt.unwrap_or_else(|| insheet_has_header(&rows, n_cols));
-    let headers: Vec<InsheetField> = if has_header && !rows.is_empty() {
-        // Black-box Stata 19.5: a header ends at its first NUL byte (`\0aa\0` names `v1`).
-        rows.remove(0)
-            .into_iter()
-            .map(|mut f| {
-                let end = f.text.iter().position(|&b| b == 0);
-                f.text.truncate(end.unwrap_or(f.text.len()));
-                f
-            })
-            .collect()
-    } else {
-        Vec::new()
-    };
-    let mut out = StataDataset::with_obs(rows.len());
+    let n_rows = table.n_rows();
+    // Without text in the first row, no field there can be a name.
+    let may_have_header = n_rows > 0
+        && names_opt
+            .unwrap_or_else(|| (0..n_cols).any(|col| is_header_text(table.field(0, col).text)));
+    let mut data_rows = usize::from(may_have_header)..n_rows;
+    let mut columns = table.numeric_columns(data_rows.clone(), double, &cancel)?;
+    if may_have_header && names_opt.is_none() && !insheet_has_header(&table, &columns) {
+        data_rows = 0..n_rows;
+        columns = table.numeric_columns(data_rows.clone(), double, &cancel)?;
+    }
+    table.add_string_columns(data_rows.clone(), &mut columns, &cancel)?;
+    let has_header = data_rows.start == 1;
+    let mut out = StataDataset::with_obs(data_rows.len());
     let mut used: Vec<String> = Vec::new();
-    for col in 0..n_cols {
-        let header = headers.get(col);
+    for (col, column) in columns.into_iter().flatten().enumerate() {
+        // The fields that the first row has.
+        let header = (has_header && col < table.row_ends.get(0)).then(|| {
+            // Black-box Stata 19.5: a header ends at its first NUL byte (`\0aa\0` names `v1`).
+            let text = table.field(0, col).text;
+            text.split(|&b| b == 0).next().unwrap_or(text)
+        });
         let mut name = if let Some(name) = explicit.get(col) {
             name.clone()
         } else {
             let derived =
-                header.and_then(|h| insheet_name(&h.text, keep_case, h.has_valid_non_ascii_utf8));
+                header.and_then(|h| insheet_name(h, keep_case, has_valid_non_ascii_utf8(h)));
             if let Some(name) = derived.as_deref()
                 && is_reserved_stata_name(name)
             {
@@ -832,15 +933,13 @@ fn exec_insheet(session: &mut StataSession, rest: &str) -> Result<(), SessionErr
             name = format!("v{}", col + 1);
         }
         used.push(name.clone());
-        let blank = InsheetField::blank();
-        let cells: Vec<&InsheetField> = rows.iter().map(|r| r.get(col).unwrap_or(&blank)).collect();
-        let mut var = StataVariable::new(name.clone(), insheet_column(&cells, double));
+        let mut var = StataVariable::new(name.clone(), column);
         if explicit.is_empty()
             && let Some(h) = header
-            && h.text != name.as_bytes()
+            && h != name.as_bytes()
         {
             // A quoted header keeps its blanks in the label (`" .a"` labels `a` as ` .a`).
-            var.set_label_bytes(Some(truncate_label_bytes(&h.text, 80)));
+            var.set_label_bytes(Some(truncate_label_bytes(h, 80)));
         }
         out.add_variable(var)?;
     }
@@ -2034,15 +2133,33 @@ mod tests {
         assert_eq!(dta_release_of(&[115, 2, 1]), Some(115));
     }
 
-    fn texts(records: &[Vec<InsheetField>]) -> Vec<Vec<(&str, bool, usize)>> {
-        records
-            .iter()
-            .map(|r| {
-                r.iter()
-                    .map(|f| (std::str::from_utf8(&f.text).unwrap(), f.quoted, f.width))
+    fn insheet_table(text: &[u8], delimiter: u8) -> InsheetTable {
+        InsheetTable::parse(text.to_vec(), delimiter, &CancelToken::new()).unwrap()
+    }
+
+    fn texts(table: &InsheetTable) -> Vec<Vec<(&str, bool, usize)>> {
+        (0..table.n_rows())
+            .map(|row| {
+                let fields = table.row_ends.span(row);
+                (fields.clone())
+                    .map(|i| {
+                        let field = table.field(row, i - fields.start);
+                        let text = std::str::from_utf8(field.text).unwrap();
+                        (text, table.quoted[i], field.width)
+                    })
                     .collect()
             })
             .collect()
+    }
+
+    /// The columns of all rows
+    fn insheet_columns(table: &InsheetTable) -> Vec<ColumnData> {
+        let (rows, cancel) = (0..table.n_rows(), CancelToken::new());
+        let mut columns = table.numeric_columns(rows.clone(), false, &cancel).unwrap();
+        table
+            .add_string_columns(rows, &mut columns, &cancel)
+            .unwrap();
+        columns.into_iter().flatten().collect()
     }
 
     #[test]
@@ -2050,7 +2167,7 @@ mod tests {
         // Verified against live Stata 19.5 `insheet, comma nonames`: an opening `"` anywhere
         // outside quotes clears prior field bytes (including BOM/spaces/prefix text), a closing
         // `"` returns to unquoted mode, and `\n`/`\r\n` inside quotes becomes `' '`.
-        let records = insheet_records(
+        let records = insheet_table(
             b"a, b ,\"c,d\"\r\n\n\"x\"\"y\",\" q \"z,e\"f\n\"multi\nline\",\"\",last",
             b',',
         );
@@ -2062,7 +2179,7 @@ mod tests {
                 vec![(",last", true, 5)],
             ]
         );
-        let records_closed = insheet_records(
+        let records_closed = insheet_table(
             b"\xEF\xBB\xBF\"id\",abc\"def\"ghi,\"foo\"bar\"baz\"\r\n\"multi\r\n\r\nline\",\"\",last",
             b',',
         );
@@ -2075,14 +2192,13 @@ mod tests {
         );
         // Header non-ASCII UTF-8 detection excludes raw invalid Latin-1 bytes (`0xE9`) and
         // discards pre-quote BOM bytes before checking valid multibyte UTF-8.
-        let hdrs = insheet_records(
+        let headers = insheet_table(
             b"\xEF\xBB\xBFID,\xEF\xBB\xBF\"ID\",caf\xC3\xA9ID,caf\xE9ID,\xEF\xBB\xBFcaf\xE9ID",
             b',',
-        )
-        .remove(0);
-        let derived: Vec<Option<String>> = hdrs
-            .iter()
-            .map(|f| insheet_name(&f.text, false, f.has_valid_non_ascii_utf8))
+        );
+        let derived: Vec<Option<String>> = (0..headers.n_cols)
+            .map(|col| headers.field(0, col).text)
+            .map(|text| insheet_name(text, false, has_valid_non_ascii_utf8(text)))
             .collect();
         assert_eq!(
             derived,
@@ -2095,24 +2211,20 @@ mod tests {
             ]
         );
         assert_eq!(
-            texts(&insheet_records(b"a,", b',')),
+            texts(&insheet_table(b"a,", b',')),
             vec![vec![("a", false, 1), ("", false, 0)]]
         );
-        assert!(insheet_records(b"\n\r\n", b',').is_empty());
+        assert_eq!(insheet_table(b"\n\r\n", b',').n_rows(), 0);
         assert_eq!(
-            texts(&insheet_records(b"a\tb c\n", b'\t')),
+            texts(&insheet_table(b"a\tb c\n", b'\t')),
             vec![vec![("a", false, 1), ("b c", false, 3)]]
         );
     }
 
     #[test]
     fn insheet_numbers_keep_extended_missing_tags() {
-        let unquoted = |s: &str| insheet_records(s.as_bytes(), b',').remove(0).remove(0);
-        let quoted = |s: &str| {
-            insheet_records(format!("\"{s}\"").as_bytes(), b',')
-                .remove(0)
-                .remove(0)
-        };
+        let number = |s: &str| insheet_number(insheet_table(s.as_bytes(), b',').field(0, 0).text);
+        let quoted = |s: &str| number(&format!("\"{s}\""));
         for (letter, tag) in ('a'..='z').zip([
             StataMissing::A,
             StataMissing::B,
@@ -2142,73 +2254,51 @@ mod tests {
             StataMissing::Z,
         ]) {
             let text = format!(".{letter}");
-            assert_eq!(
-                insheet_number(&unquoted(&text)),
-                Some(StataNum::Missing(tag))
-            );
-            assert_eq!(
-                insheet_number(&unquoted(&format!("  {text} "))),
-                Some(StataNum::Missing(tag))
-            );
-            assert_eq!(insheet_number(&quoted(&text)), Some(StataNum::Missing(tag)));
-            assert_eq!(insheet_number(&quoted(&format!(" {text}"))), None);
-            assert_eq!(insheet_number(&unquoted(&text.to_ascii_uppercase())), None);
+            assert_eq!(number(&text), Some(StataNum::Missing(tag)));
+            assert_eq!(number(&format!("  {text} ")), Some(StataNum::Missing(tag)));
+            assert_eq!(quoted(&text), Some(StataNum::Missing(tag)));
+            assert_eq!(quoted(&format!(" {text}")), None);
+            assert_eq!(number(&text.to_ascii_uppercase()), None);
         }
         for text in [".aa", "-.a", "+.a", "._", ".a.", ".a1", ". a", "..", "NA"] {
-            assert_eq!(insheet_number(&unquoted(text)), None, "{text}");
+            assert_eq!(number(text), None, "{text}");
         }
-        assert_eq!(
-            insheet_number(&unquoted(".")),
-            Some(StataNum::Missing(StataMissing::Dot))
-        );
-        assert_eq!(
-            insheet_number(&unquoted(" ")),
-            Some(StataNum::Missing(StataMissing::Dot))
-        );
-        assert_eq!(insheet_number(&quoted(" 7")), Some(StataNum::Finite(7.0)));
-        assert_eq!(insheet_number(&quoted("7 ")), None);
-        assert_eq!(insheet_number(&quoted("  ")), None);
-        assert_eq!(insheet_number(&quoted(" .")), None);
-        assert_eq!(
-            insheet_number(&quoted("")),
-            Some(StataNum::Missing(StataMissing::Dot))
-        );
-        assert_eq!(
-            insheet_number(&unquoted("1d2")),
-            Some(StataNum::Finite(100.0))
-        );
-        assert_eq!(
-            insheet_number(&unquoted(".e")),
-            Some(StataNum::Missing(StataMissing::E))
-        );
-        assert_eq!(
-            insheet_number(&unquoted(".d")),
-            Some(StataNum::Missing(StataMissing::D))
-        );
+        assert_eq!(number("."), Some(StataNum::Missing(StataMissing::Dot)));
+        assert_eq!(number(" "), Some(StataNum::Missing(StataMissing::Dot)));
+        assert_eq!(quoted(" 7"), Some(StataNum::Finite(7.0)));
+        assert_eq!(quoted("7 "), None);
+        assert_eq!(quoted("  "), None);
+        assert_eq!(quoted(" ."), None);
+        assert_eq!(quoted(""), Some(StataNum::Missing(StataMissing::Dot)));
+        assert_eq!(number("1d2"), Some(StataNum::Finite(100.0)));
+        assert_eq!(number(".e"), Some(StataNum::Missing(StataMissing::E)));
+        assert_eq!(number(".d"), Some(StataNum::Missing(StataMissing::D)));
     }
 
     #[test]
     fn insheet_header_rule_counts_blank_but_not_missing_values_as_text() {
-        let rows = |s: &str| insheet_records(s.as_bytes(), b',');
+        let has_header = |s: &str| {
+            let table = insheet_table(s.as_bytes(), b',');
+            let data = table.numeric_columns(1..table.n_rows(), false, &CancelToken::new());
+            insheet_has_header(&table, &data.unwrap())
+        };
         // The review's repro: `.a` in the data keeps `x` as a header.
-        assert!(insheet_has_header(&rows("x\n1\n.a\n"), 1));
-        assert!(insheet_has_header(&rows("x\n.a\n.b\n.\n"), 1));
+        assert!(has_header("x\n1\n.a\n"));
+        assert!(has_header("x\n.a\n.b\n.\n"));
         // `.` and `.a` in the first row are values, a blank first-row field is text.
-        assert!(!insheet_has_header(&rows(".\n1\n"), 1));
-        assert!(!insheet_has_header(&rows(".a\n1\n"), 1));
-        assert!(!insheet_has_header(&rows(".a,.b\n1,2\n"), 2));
-        assert!(insheet_has_header(&rows(",\n1,2\n"), 2));
+        assert!(!has_header(".\n1\n"));
+        assert!(!has_header(".a\n1\n"));
+        assert!(!has_header(".a,.b\n1,2\n"));
+        assert!(has_header(",\n1,2\n"));
         // Text data keeps the first row as data.
-        assert!(!insheet_has_header(&rows("x\n.a\nabc\n"), 1));
-        assert!(!insheet_has_header(&rows("x\n.A\n1\n"), 1));
+        assert!(!has_header("x\n.a\nabc\n"));
+        assert!(!has_header("x\n.A\n1\n"));
     }
 
     #[test]
     fn insheet_string_columns_cut_missing_cells_to_the_width() {
-        let rows = insheet_records(b"b,1\n.a,2\n .z ,3\nbb  ,.\n", b',');
-        let cells: Vec<&InsheetField> = rows.iter().map(|r| &r[0]).collect();
-        let column = insheet_column(&cells, false);
-        let ColumnData::Str(col) = &column else {
+        let columns = insheet_columns(&insheet_table(b"b,1\n.a,2\n .z ,3\nbb  ,.\n", b','));
+        let ColumnData::Str(col) = &columns[0] else {
             panic!("a text column is a string column");
         };
         assert_eq!(
@@ -2221,9 +2311,8 @@ mod tests {
             .map(|b| String::from_utf8_lossy(b).into_owned())
             .collect();
         assert_eq!(values, ["b", ".a", ".z", "bb"]);
-        let narrow = insheet_records(b"b\n.a\n", b',');
-        let cells: Vec<&InsheetField> = narrow.iter().map(|r| &r[0]).collect();
-        let ColumnData::Str(col) = insheet_column(&cells, false) else {
+        let narrow = insheet_columns(&insheet_table(b"b\n.a\n", b','));
+        let ColumnData::Str(col) = &narrow[0] else {
             panic!("a text column is a string column");
         };
         assert_eq!(col.width(), 1);

@@ -79,7 +79,16 @@ pub(super) fn count_egen_sorts(session: &StataSession, call: &EgenCall) {
             if !sampled && !by.is_empty() && !data.rows_in_order(&by, session.processors()) {
                 return session.skip_sort(data.n_obs());
             }
-            let Some(value) = argument(session, call, &call.mask, call.flag("field", 1)) else {
+            let negative = call.flag("field", 1);
+            if by.is_empty()
+                && let Some((rows, values)) = argument_in_few_rows(session, call, negative)
+            {
+                if !few_rows_in_order(data.n_obs(), rows, &values) {
+                    session.skip_sort(data.n_obs());
+                }
+                return;
+            }
+            let Some(value) = argument(session, call, &call.mask, negative) else {
                 return;
             };
             let keys = keys_with(data, &by, value);
@@ -163,8 +172,51 @@ fn argument(
     Some(StataVariable::new("value", column))
 }
 
+/// [`argument`] in the rows of the sample alone, if they are few and that is possible.
+fn argument_in_few_rows<'a>(
+    session: &StataSession,
+    call: &'a EgenCall,
+    negative: bool,
+) -> Option<(&'a [usize], Vec<StataNum>)> {
+    let rows = call.few_rows.as_deref()?;
+    let mut values = numeric_exp_in_rows(session, call.args.trim(), rows)?;
+    if negative {
+        for value in &mut values {
+            if let StataNum::Finite(x) = value {
+                *x = -*x;
+            }
+        }
+    }
+    Some((rows, values))
+}
+
+/// Whether a column of `n_obs` rows is in order that has `values` in `rows` and `.` in all others.
+fn few_rows_in_order(n_obs: usize, rows: &[usize], values: &[StataNum]) -> bool {
+    let missing = PackedDouble::MISSING_DOT;
+    // The row and the cell before.
+    let mut last: Option<(usize, PackedDouble)> = None;
+    for (&row, value) in rows.iter().zip(values) {
+        let cell = value.to_packed_double();
+        let (next, before) = last.map_or((0, cell), |(row, cell)| (row + 1, cell));
+        let in_order = if row == next {
+            before.cmp_stata(cell).is_le()
+        } else {
+            // Rows out of the sample stand between them, or before the first one.
+            (last.is_none() || before.cmp_stata(missing).is_le()) && missing.cmp_stata(cell).is_le()
+        };
+        if !in_order {
+            return false;
+        }
+        last = Some((row, cell));
+    }
+    last.is_none_or(|(row, cell)| row + 1 == n_obs || cell.cmp_stata(missing).is_le())
+}
+
 /// Percentiles sort the values of the sample.
 fn count_value_sort(session: &StataSession, call: &EgenCall) {
+    if let Some((_, values)) = argument_in_few_rows(session, call, false) {
+        return session.inner_value_sort(values.into_iter().filter_map(StataNum::finite));
+    }
     let Some(value) = argument(session, call, &call.mask, false) else {
         return;
     };
@@ -517,5 +569,36 @@ pub(super) fn count_ipolate_sorts(
         (1..sorted.len()).any(|k| same_group(sorted.first_row(k - 1), sorted.first_row(k)));
     if x_varies {
         session.skip_sort(if epolate { 3 } else { 2 } * data.n_obs());
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn few_rows_are_in_order_when_the_whole_column_is() {
+        use StataNum::{Finite, Missing};
+        let cells = [
+            Finite(1.0),
+            Finite(2.0),
+            Missing(StataMissing::Dot),
+            Missing(StataMissing::B),
+        ];
+        const ROWS: usize = 4;
+        // Every choice of rows, and of a value for each.
+        for case in 0..5_usize.pow(ROWS as u32) {
+            let choices = (0..ROWS).map(|row| case / 5_usize.pow(row as u32) % 5);
+            let (rows, values): (Vec<usize>, Vec<StataNum>) = (choices.enumerate())
+                .filter_map(|(row, choice)| Some((row, *cells.get(choice)?)))
+                .unzip();
+            let column = numeric_column_in_rows(StataStorageType::Double, ROWS, &rows, &values);
+            let mut data = StataDataset::with_obs(ROWS);
+            data.add_variable(StataVariable::new("x", column.unwrap()))
+                .unwrap();
+            let expected = data.rows_in_order(&[0], 1);
+            let found = few_rows_in_order(ROWS, &rows, &values);
+            assert_eq!(found, expected, "{values:?} in {rows:?}");
+        }
     }
 }

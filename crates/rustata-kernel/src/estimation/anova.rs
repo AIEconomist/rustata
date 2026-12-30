@@ -14,12 +14,14 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::f64::consts::PI;
+use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
 
 use crate::commands::{extract_if_in, split_options};
+use crate::dataset::ColumnData;
 use crate::dataset::ts_ops::with_ts_columns;
-use crate::estimation::estimability::DesignAliases;
+use crate::estimation::estimability::{DesignAliasSnapshot, DesignAliases};
 use crate::estimation::factor::{FittedColumnSpec, FittedComponent, FittedDesignSpec, LevelTag};
 use crate::estimation::fixreg_bridge::extract_numeric_cow;
 use crate::estimation::ml_common::{abbrev, cross, put, put_macros, put_weight_macros};
@@ -1862,6 +1864,8 @@ struct AnovaFitSystem {
     dropemptycells: bool,
     display: DisplayOptions,
     esample: Vec<bool>,
+    /// The variables of the model in the rows of the sample, if these are few of all rows.
+    sample_only: Option<DesignAliasSnapshot>,
     n_eff: f64,
     sum_w_reported: f64,
     aw_ll_adj: f64,
@@ -2043,6 +2047,19 @@ fn build_anova_fit_system(
         }
         col_data.insert(vname.clone(), vals);
     }
+
+    let sample_only = (n < ds.n_obs() / 4).then(|| {
+        let cells = |values: &Vec<f64>| ColumnData::from_finite_doubles(values.iter().copied());
+        let columns = col_data.iter();
+        DesignAliasSnapshot {
+            n_obs: n,
+            columns: columns
+                .map(|(name, values)| (name.clone(), Arc::new(cells(values))))
+                .collect(),
+            esample: Arc::new(vec![true; n]),
+            weights: None,
+        }
+    });
 
     // Rows with equal values of all variables of the model have the same design. A wide design has
     // one row for all of them, with the sum of their weights and their mean of `y`. With a constant,
@@ -2430,6 +2447,7 @@ fn build_anova_fit_system(
         dropemptycells,
         display,
         esample,
+        sample_only,
         n_eff,
         sum_w_reported,
         aw_ll_adj,
@@ -2734,7 +2752,10 @@ fn exec_anova_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessio
         aliases: None,
         alias_snapshot: None,
     };
-    design.aliases = DesignAliases::compute(&design, ds, &sys.esample);
+    design.aliases = match &sys.sample_only {
+        Some(rows) => DesignAliases::compute_from_snapshot(&design, rows),
+        None => DesignAliases::compute(&design, ds, &sys.esample),
+    };
 
     // Populate exact Stata 19.5 `e()` scalars and macros.
     let mut scalars = BTreeMap::new();

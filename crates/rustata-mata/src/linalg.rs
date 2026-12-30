@@ -228,28 +228,106 @@ pub fn diag0cnt(a: &RealMatrix) -> MataResult<usize> {
         .count())
 }
 
-/// Lower Cholesky factor, or `Ok(None)` when `a` is not positive definite (`r(3900)` on OOM).
-fn cholesky_factor(a: &[f64], n: usize) -> MataResult<Option<Vec<f64>>> {
-    let mut l = crate::value::alloc_filled(n, n, 0.0f64)?;
-    for j in 0..n {
-        let mut s = a[j * n + j];
-        for p in 0..j {
-            s -= l[j * n + p] * l[j * n + p];
-        }
-        if s.is_nan() || s <= 0.0 || !s.is_finite() {
-            return Ok(None);
-        }
-        let d = s.sqrt();
-        l[j * n + j] = d;
-        for i in j + 1..n {
-            let mut t = a[i * n + j];
-            for p in 0..j {
-                t -= l[i * n + p] * l[j * n + p];
+/// Calls `f(i, j)` for every element `j < i` below the diagonal of an `n x n` matrix, one small
+/// block after the other. A loop that reads along rows and writes down columns, or the other way
+/// round, then stays in the cache.
+pub(crate) fn for_each_below_diagonal(n: usize, mut f: impl FnMut(usize, usize)) {
+    const BLOCK: usize = 8;
+    for first_row in (0..n).step_by(BLOCK) {
+        for first_col in (0..=first_row).step_by(BLOCK) {
+            for i in first_row..(first_row + BLOCK).min(n) {
+                for j in first_col..(first_col + BLOCK).min(i) {
+                    f(i, j);
+                }
             }
-            l[i * n + j] = t / d;
         }
     }
-    Ok(Some(l))
+}
+
+/// Lower Cholesky factor of `a` (row by row, only its lower triangle is read) in the memory of
+/// `a`, or `None` when `a` is not positive definite.
+fn cholesky_factor(mut a: Vec<f64>, n: usize) -> Option<Vec<f64>> {
+    if n < 24 {
+        return cholesky_elements(&mut a, n).then_some(a);
+    }
+    // The transposed factor has each column of `L` in one piece of memory, so that a whole column
+    // is reduced at once. Wide registers give the same bits.
+    for_each_below_diagonal(n, |i, j| a[j * n + i] = a[i * n + j]);
+    let positive_definite = pulp::Arch::new().dispatch(
+        #[inline(always)]
+        || cholesky_columns(&mut a, n),
+    );
+    if !positive_definite {
+        return None;
+    }
+    for_each_below_diagonal(n, |i, j| {
+        a[i * n + j] = a[j * n + i];
+        a[j * n + i] = 0.0;
+    });
+    Some(a)
+}
+
+/// Turns `a` into its Cholesky factor, one element after the other: the quicker way for few
+/// columns. `false` at the first pivot that is not positive and finite.
+fn cholesky_elements(a: &mut [f64], n: usize) -> bool {
+    for j in 0..n {
+        for i in j..n {
+            let mut t = a[i * n + j];
+            for p in 0..j {
+                t -= a[i * n + p] * a[j * n + p];
+            }
+            if i > j {
+                a[i * n + j] = t / a[j * n + j];
+            } else if t.is_nan() || t <= 0.0 || !t.is_finite() {
+                return false;
+            } else {
+                a[j * n + j] = t.sqrt();
+            }
+        }
+        a[j * n + j + 1..(j + 1) * n].fill(0.0);
+    }
+    true
+}
+
+/// Turns the upper triangle of `u` into the transposed Cholesky factor; `false` at the first
+/// pivot that is not positive and finite.
+///
+/// Each element is `a[i,j] - l[i,1]*l[j,1] - l[i,2]*l[j,2] - ...`, as in [`cholesky_elements`], and
+/// rounded after every product and every difference. Another order of the products, or a fused
+/// multiply-add, changes the last bits of the result.
+#[inline(always)]
+fn cholesky_columns(u: &mut [f64], n: usize) -> bool {
+    for j in 0..n {
+        let (done, rest) = u.split_at_mut(j * n);
+        let column = &mut rest[j..n];
+        let earlier = |p: usize| &done[p * n + j..(p + 1) * n];
+        let mut p = 0;
+        while p + 4 <= j {
+            let (c0, c1, c2, c3) = (earlier(p), earlier(p + 1), earlier(p + 2), earlier(p + 3));
+            let (f0, f1, f2, f3) = (c0[0], c1[0], c2[0], c3[0]);
+            for ((((x, a0), a1), a2), a3) in column.iter_mut().zip(c0).zip(c1).zip(c2).zip(c3) {
+                *x = *x - a0 * f0 - a1 * f1 - a2 * f2 - a3 * f3;
+            }
+            p += 4;
+        }
+        for p in p..j {
+            let c0 = earlier(p);
+            let f0 = c0[0];
+            for (x, a0) in column.iter_mut().zip(c0) {
+                *x -= a0 * f0;
+            }
+        }
+        let pivot = column[0];
+        if pivot.is_nan() || pivot <= 0.0 || !pivot.is_finite() {
+            return false;
+        }
+        let d = pivot.sqrt();
+        column[0] = d;
+        for x in &mut column[1..] {
+            *x /= d;
+        }
+    }
+    true
 }
 
 /// Mata `cholesky(A)`: the lower-triangular `L` with `A = LL'`; a lower triangle of missing
@@ -259,7 +337,7 @@ pub fn cholesky(a: &RealMatrix) -> MataResult<RealMatrix> {
     let factor = if a.as_slice().iter().any(|v| v.is_missing()) {
         None
     } else {
-        cholesky_factor(&dense(a)?, n)?
+        cholesky_factor(dense(a)?, n)
     };
     match factor {
         Some(l) => from_dense(n, n, &l),
@@ -340,7 +418,7 @@ fn cholesky_checked(a: &RealMatrix, n: usize, tol: Option<f64>) -> MataResult<Op
     if a.as_slice().iter().any(|v| v.is_missing()) {
         return Ok(None);
     }
-    let Some(l) = cholesky_factor(&dense(a)?, n)? else {
+    let Some(l) = cholesky_factor(dense(a)?, n) else {
         return Ok(None);
     };
     let mut diag = crate::value::alloc_elements(1, n)?;
@@ -3137,6 +3215,84 @@ mod tests {
         assert_eq!(a.len(), b.len());
         for (x, y) in a.iter().zip(b) {
             assert!((x - y).abs() < 1e-12, "{a:?} vs {b:?}");
+        }
+    }
+
+    #[test]
+    fn every_element_below_the_diagonal_is_visited_once() {
+        for n in 0..40 {
+            let mut seen = vec![0; n * n];
+            for_each_below_diagonal(n, |i, j| seen[i * n + j] += 1);
+            for (at, &count) in seen.iter().enumerate() {
+                assert_eq!(count, usize::from(at % n < at / n), "{n}: {at}");
+            }
+        }
+    }
+
+    /// The factor by its definition, one element after the other.
+    fn plain_cholesky(a: &[f64], n: usize) -> Option<Vec<f64>> {
+        let mut l = vec![0.0; n * n];
+        for j in 0..n {
+            for i in j..n {
+                let mut t = a[i * n + j];
+                for p in 0..j {
+                    t -= l[i * n + p] * l[j * n + p];
+                }
+                if i == j {
+                    if t.is_nan() || t <= 0.0 || t.is_infinite() {
+                        return None;
+                    }
+                    l[j * n + j] = t.sqrt();
+                } else {
+                    l[i * n + j] = t / l[j * n + j];
+                }
+            }
+        }
+        Some(l)
+    }
+
+    #[test]
+    fn cholesky_has_the_bits_of_the_plain_loop() {
+        let mut state = 7u64;
+        let mut draw = || {
+            state = state
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(1);
+            (state >> 11) as f64 / (1u64 << 52) as f64 - 1.0
+        };
+        let bits =
+            |l: Option<Vec<f64>>| l.map(|l| l.into_iter().map(f64::to_bits).collect::<Vec<_>>());
+        for n in (0..24).chain([31, 32, 33, 64, 65, 100, 131]) {
+            // Clearly positive definite, nearly singular, singular, and with a huge spread
+            for (rows, ridge, spread) in [
+                (n + 5, 0.1, 0),
+                (n, 0.0, 0),
+                (n / 2, 0.0, 0),
+                (n, 1e-9, 200),
+            ] {
+                let x: Vec<f64> = (0..rows * n).map(|_| draw()).collect();
+                let scale: Vec<f64> = (0..n)
+                    .map(|_| (f64::from(spread) * draw()).exp2())
+                    .collect();
+                let mut a = vec![0.0; n * n];
+                for i in 0..n {
+                    for j in 0..n {
+                        let sum: f64 = (0..rows).map(|r| x[r * n + i] * x[r * n + j]).sum();
+                        let ridge = if i == j { ridge } else { 0.0 };
+                        a[i * n + j] = (sum + ridge) * scale[i] * scale[j];
+                        // Only the lower triangle counts
+                        if i < j && n % 3 == 0 {
+                            a[i * n + j] = 1e300;
+                        }
+                    }
+                }
+                let want = bits(plain_cholesky(&a, n));
+                assert_eq!(
+                    bits(cholesky_factor(a, n)),
+                    want,
+                    "{n} {rows} {ridge} {spread}"
+                );
+            }
         }
     }
 

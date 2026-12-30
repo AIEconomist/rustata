@@ -1034,7 +1034,7 @@ pub fn build_estimation_sample(
             Slice(&'a [usize]),
         }
         let cand_owned: Vec<usize>;
-        let cand_arc: crate::dataset::IndexedRows;
+        let cand_arc: crate::dataset::RowList;
         let cand = match sel {
             RowSelection::Range(lo, hi) => CandSource::Range(lo, hi),
             RowSelection::Vec(v) => {

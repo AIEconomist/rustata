@@ -17,10 +17,10 @@ use crate::commands::result_tables::{self, OnewayRow};
 use crate::commands::stats::resolve_varlist_as_listed;
 use crate::commands::vars_egen::{label_key, lookup_value_label};
 use crate::commands::{
-    eval_row_mask, extract_if_in, parse_options, resolve_varlist, resolve_varlist_repeats,
-    split_options,
+    RowSelection, eval_row_mask, eval_row_selection, extract_if_in, parse_options, resolve_varlist,
+    resolve_varlist_repeats, split_options,
 };
-use crate::dataset::{StataNum, StataStorageType, StataValue};
+use crate::dataset::{StataNum, StataStorageType, StataValue, StataVariable};
 use crate::estimation::ml_common::f_tail;
 use crate::estimation::ols_direct::exec_regress;
 use crate::estimation::sample::{WeightKind, extract_weight_clause};
@@ -262,6 +262,19 @@ fn exact_rank_sum(
     })
 }
 
+/// The sort of all rows by `name`, with the rows out of the sample behind the others. It has work
+/// unless the sample is the first rows and these are in order.
+fn count_sort_in_sample(session: &StataSession, sample: &RowSelection, name: &str) {
+    let variable = session.dataset().variable(name);
+    let in_order = sample.rows().enumerate().all(|(place, row)| {
+        let rises = |v: &StataVariable| v.data().cmp_rows(row - 1, row).is_le();
+        place == row && (row == 0 || variable.is_none_or(rises))
+    });
+    if !in_order {
+        session.skip_sort(session.dataset().n_obs());
+    }
+}
+
 /// Execute `ranksum varname [if] [in], by(groupvar) [porder exact]`.
 ///
 /// Black-box Stata 19.5: the exact p-values come without `exact` for up to 200 observations,
@@ -294,7 +307,7 @@ pub fn exec_ranksum(session: &mut StataSession, rest: &str) -> Result<(), Sessio
         _ => Err(SessionError::runtime(103, "too many variables specified")),
     };
     let (var_name, by_name) = (one(&var_raw)?, one(&by_raw)?);
-    let mask = eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
+    let sample = eval_row_selection(session, if_expr.as_deref(), in_range.as_ref())?;
 
     session.r_returns_mut().clear();
     let mut obs: Vec<(f64, GroupVal)> = Vec::new();
@@ -303,8 +316,8 @@ pub fn exec_ranksum(session: &mut StataSession, rest: &str) -> Result<(), Sessio
         let var = session.dataset().variable(name);
         var.is_some_and(|v| v.storage_type().is_numeric())
     };
-    for (row, &on) in mask.iter().enumerate() {
-        if !on || !is_numeric(&var_name) {
+    for row in sample.rows() {
+        if !is_numeric(&var_name) {
             continue;
         }
         let Some(x) = read_numeric(session, &var_name, row)? else {
@@ -333,7 +346,7 @@ pub fn exec_ranksum(session: &mut StataSession, rest: &str) -> Result<(), Sessio
         let what = "number of observations must be <= 1,000 for exact option";
         return Err(SessionError::runtime(459, what));
     }
-    session.inner_sort_of_kept(&mask, std::slice::from_ref(&var_name));
+    count_sort_in_sample(session, &sample, &var_name);
     let vals: Vec<f64> = obs.iter().map(|(x, _)| *x).collect();
     let (ranks, ties) = midranks(&vals);
     let first: Vec<bool> = obs.iter().map(|(_, g)| *g == groups[0]).collect();
@@ -490,15 +503,11 @@ pub fn exec_kwallis(session: &mut StataSession, rest: &str) -> Result<(), Sessio
             format!("variable {by_name} not found"),
         ));
     }
-    let mask = eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
-    let n_obs = session.dataset().n_obs();
+    let sample = eval_row_selection(session, if_expr.as_deref(), in_range.as_ref())?;
 
     let mut obs: Vec<(f64, GroupVal)> = Vec::new();
     let mut groups: Vec<GroupVal> = Vec::new();
-    for (row, &on) in mask.iter().enumerate().take(n_obs) {
-        if !on {
-            continue;
-        }
+    for row in sample.rows() {
         let Some(x) = read_numeric(session, var_name, row)? else {
             continue;
         };
@@ -761,15 +770,11 @@ pub fn exec_median(session: &mut StataSession, rest: &str) -> Result<(), Session
             format!("variable {by_name} not found"),
         ));
     }
-    let mask = eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
-    let n_obs = session.dataset().n_obs();
+    let sample = eval_row_selection(session, if_expr.as_deref(), in_range.as_ref())?;
 
     let mut obs: Vec<(f64, GroupVal)> = Vec::new();
     let mut groups: Vec<GroupVal> = Vec::new();
-    for (row, &on) in mask.iter().enumerate().take(n_obs) {
-        if !on {
-            continue;
-        }
+    for row in sample.rows() {
         let Some(x) = read_numeric(session, var_name, row)? else {
             continue;
         };
@@ -1316,8 +1321,7 @@ pub fn exec_prtest(session: &mut StataSession, rest: &str) -> Result<(), Session
         Ok(())
     };
     let (spec, if_expr, in_range) = extract_if_in(main)?;
-    let mask = eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
-    let n_obs = session.dataset().n_obs();
+    let sample = eval_row_selection(session, if_expr.as_deref(), in_range.as_ref())?;
 
     if let Some(by_name) = byvar {
         let vars = resolve_varlist(session.dataset(), spec.trim(), false)?;
@@ -1332,10 +1336,7 @@ pub fn exec_prtest(session: &mut StataSession, rest: &str) -> Result<(), Session
         }
         let mut groups: Vec<GroupVal> = Vec::new();
         let mut pairs: Vec<(f64, GroupVal)> = Vec::new();
-        for (row, &on) in mask.iter().enumerate().take(n_obs) {
-            if !on {
-                continue;
-            }
+        for row in sample.rows() {
             let Some(v) = read_numeric(session, var_name, row)? else {
                 continue;
             };
@@ -1396,10 +1397,7 @@ pub fn exec_prtest(session: &mut StataSession, rest: &str) -> Result<(), Session
         let mut n1 = 0usize;
         let mut s2 = 0.0;
         let mut n2 = 0usize;
-        for (row, &on) in mask.iter().enumerate().take(n_obs) {
-            if !on {
-                continue;
-            }
+        for row in sample.rows() {
             if let Some(x) = read_numeric(session, v1, row)? {
                 check_binary(x, v1)?;
                 s1 += x;
@@ -1434,10 +1432,7 @@ pub fn exec_prtest(session: &mut StataSession, rest: &str) -> Result<(), Session
         };
         let mut s1 = 0.0;
         let mut n1 = 0usize;
-        for (row, &on) in mask.iter().enumerate().take(n_obs) {
-            if !on {
-                continue;
-            }
+        for row in sample.rows() {
             if let Some(x) = read_numeric(session, v1, row)? {
                 check_binary(x, v1)?;
                 s1 += x;
@@ -2614,8 +2609,7 @@ pub fn exec_sdtest(session: &mut StataSession, rest: &str) -> Result<(), Session
         }
     }
     let (spec, if_expr, in_range) = extract_if_in(main)?;
-    let mask = eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
-    let n_obs = session.dataset().n_obs();
+    let sample = eval_row_selection(session, if_expr.as_deref(), in_range.as_ref())?;
 
     if let Some(by_raw) = by_var {
         let vars = resolve_varlist(session.dataset(), spec.trim(), false)?;
@@ -2632,10 +2626,7 @@ pub fn exec_sdtest(session: &mut StataSession, rest: &str) -> Result<(), Session
         let mut groups: std::collections::BTreeMap<GroupVal, Vec<f64>> =
             std::collections::BTreeMap::new();
         let mut all_vals = Vec::new();
-        for (row, &on) in mask.iter().enumerate().take(n_obs) {
-            if !on {
-                continue;
-            }
+        for row in sample.rows() {
             let (Some(x), Some(g)) = (
                 read_numeric(session, vname, row)?,
                 read_group_val(session, bname, row)?,
@@ -2676,10 +2667,7 @@ pub fn exec_sdtest(session: &mut StataSession, rest: &str) -> Result<(), Session
         let v2 = &rhs_vars[0];
         let mut xs1 = Vec::new();
         let mut xs2 = Vec::new();
-        for (row, &on) in mask.iter().enumerate().take(n_obs) {
-            if !on {
-                continue;
-            }
+        for row in sample.rows() {
             if let Some(x) = read_numeric(session, v1, row)? {
                 xs1.push(x);
             }
@@ -2703,10 +2691,7 @@ pub fn exec_sdtest(session: &mut StataSession, rest: &str) -> Result<(), Session
         }
     };
     let mut xs = Vec::new();
-    for (row, &on) in mask.iter().enumerate().take(n_obs) {
-        if !on {
-            continue;
-        }
+    for row in sample.rows() {
         if let Some(x) = read_numeric(session, v1, row)? {
             xs.push(x);
         }
@@ -2865,10 +2850,9 @@ pub fn exec_oneway(session: &mut StataSession, rest: &str) -> Result<(), Session
         ));
     };
     let before = session.rng_state();
-    let mask = eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
+    let sample = eval_row_selection(session, if_expr.as_deref(), in_range.as_ref())?;
     let w_ast = weight.as_ref().map(|w| parse_expr(&w.expr)).transpose()?;
     let is_fw = matches!(weight.as_ref().map(|w| w.kind), Some(WeightKind::Frequency));
-    let n_obs = session.dataset().n_obs();
 
     #[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
     enum OnewayGroup {
@@ -2879,10 +2863,7 @@ pub fn exec_oneway(session: &mut StataSession, rest: &str) -> Result<(), Session
         std::collections::BTreeMap::new();
     let mut raw_n = 0usize;
     let mut sum_w = 0.0;
-    for (row, &on) in mask.iter().enumerate().take(n_obs) {
-        if !on {
-            continue;
-        }
+    for row in sample.rows() {
         let Some(y) = read_numeric(session, y_var, row)? else {
             continue;
         };
@@ -3159,14 +3140,10 @@ pub fn exec_signtest(session: &mut StataSession, rest: &str) -> Result<(), Sessi
         ));
     };
     let rhs_ast = parse_expr(rhs_raw.trim())?;
-    let mask = eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
-    let n_obs = session.dataset().n_obs();
+    let sample = eval_row_selection(session, if_expr.as_deref(), in_range.as_ref())?;
 
     let (mut n_pos, mut n_neg, mut n_tie) = (0u64, 0u64, 0u64);
-    for (row, &on) in mask.iter().enumerate().take(n_obs) {
-        if !on {
-            continue;
-        }
+    for row in sample.rows() {
         let Some(x) = read_numeric(session, v1, row)? else {
             continue;
         };

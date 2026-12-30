@@ -1,8 +1,8 @@
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fs;
 use std::ops::Range;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
 use crate::commands::vars_egen::storage_bytes;
 use crate::commands::{
@@ -11,14 +11,20 @@ use crate::commands::{
 };
 use crate::dataset::dta_io::{DtaSelector, DtaSubset};
 use crate::dataset::{
-    ColumnData, FixedStrColumn, MAX_FIXED_STR_WIDTH, MAX_STATA_BYTE, MAX_STATA_DOUBLE,
-    MAX_STATA_FLOAT, MAX_STATA_INT, MAX_STATA_LONG, MIN_STATA_BYTE, MIN_STATA_DOUBLE,
-    MIN_STATA_FLOAT, MIN_STATA_INT, MIN_STATA_LONG, PackedByte, PackedDouble, PackedFloat,
-    PackedInt, PackedLong, StataDataset, StataNum, StataStorageType, StataValue, StataVariable,
-    StrLValue,
+    ColumnData, MAX_FIXED_STR_WIDTH, MAX_STATA_BYTE, MAX_STATA_DOUBLE, MAX_STATA_FLOAT,
+    MAX_STATA_INT, MAX_STATA_LONG, MIN_STATA_BYTE, MIN_STATA_DOUBLE, MIN_STATA_FLOAT,
+    MIN_STATA_INT, MIN_STATA_LONG, StataDataset, StataNum, StataStorageType, StataValue,
+    StataVariable,
 };
-use crate::runtime::expr_ext::{DisplayFormat, format_parsed, parse_display_format};
 use crate::session::{CancelToken, PathAccess, SessionError, StataMissing, StataSession};
+
+mod delimited_cells;
+mod delimited_export;
+mod delimited_table;
+
+use delimited_cells::CellRules;
+use delimited_export::{ExportOptions, ExportTable};
+use delimited_table::{ColumnPlan, DelimitedTable, Rows, StringStorage};
 
 static EXPORT_TMP_COUNTER: AtomicU64 = AtomicU64::new(1);
 
@@ -1536,6 +1542,73 @@ fn decode_latin1(bytes: &[u8]) -> String {
     bytes.iter().map(|&b| b as char).collect()
 }
 
+/// The bytes of a file. Large ones are read in pieces on several threads.
+#[cfg_attr(not(unix), allow(unused_variables))]
+fn read_delimited_file(
+    session: &StataSession,
+    path: &Path,
+    threads: usize,
+) -> std::io::Result<Vec<u8>> {
+    #[cfg(unix)]
+    if threads > 1
+        && session.memory_fs().is_none()
+        && let Some(bytes) = read_in_pieces(path, threads)
+    {
+        return Ok(bytes);
+    }
+    session.fs_read_bytes(path)
+}
+
+/// A regular file of several pieces; `None` if it is something else or anything goes wrong.
+#[cfg(unix)]
+fn read_in_pieces(path: &Path, threads: usize) -> Option<Vec<u8>> {
+    use std::os::unix::fs::FileExt;
+    const PIECE: usize = 1024 * 1024;
+    // This comes first, because small files need not be opened twice then.
+    let meta = fs::metadata(path).ok().filter(fs::Metadata::is_file)?;
+    let len = usize::try_from(meta.len()).ok()?;
+    if len < 8 * PIECE {
+        return None;
+    }
+    let file = fs::File::open(path).ok()?;
+    // `vec!` ends the program where there is no memory, so that is found out first.
+    Vec::<u8>::new().try_reserve_exact(len).ok()?;
+    let mut bytes = vec![0; len];
+    let is_read = AtomicBool::new(true);
+    let pieces = bytes.chunks_mut(PIECE).enumerate().collect();
+    crate::parallel::for_each_task(threads, pieces, |(i, piece): (usize, &mut [u8])| {
+        if file.read_exact_at(piece, (i * PIECE) as u64).is_err() {
+            is_read.store(false, Ordering::Relaxed);
+        }
+    });
+    // Another program may be adding to the file.
+    let is_whole = is_read.into_inner() && file.read_at(&mut [0], len as u64).ok()? == 0;
+    is_whole.then_some(bytes)
+}
+
+/// `std::str::from_utf8(text).is_ok()` on several threads.
+fn is_utf8(text: &[u8], threads: usize) -> bool {
+    const PIECE: usize = 1024 * 1024;
+    let mut pieces = Vec::with_capacity(text.len() / PIECE + 1);
+    let mut rest = text;
+    while rest.len() > PIECE {
+        // Up to the start of a character. If there is none near, the text is not UTF-8 anyway.
+        let is_inside = |&&b: &&u8| (0x80..0xC0).contains(&b);
+        let back = rest[..=PIECE].iter().rev().take_while(is_inside).count();
+        let (piece, after) = rest.split_at(PIECE - back.min(3));
+        pieces.push(piece);
+        rest = after;
+    }
+    pieces.push(rest);
+    let is_valid = AtomicBool::new(true);
+    crate::parallel::for_each_task(threads, pieces, |piece| {
+        if std::str::from_utf8(piece).is_err() {
+            is_valid.store(false, Ordering::Relaxed);
+        }
+    });
+    is_valid.into_inner()
+}
+
 /// Decode raw delimited-file bytes to UTF-8 text and return `(text, reported_encoding)`. The buffer
 /// is taken over, not copied, whenever the bytes already are the text.
 /// Black-box Stata 19.5: under `c(version) < 17`, `import delimited` without explicit
@@ -1546,8 +1619,9 @@ fn decode_delimited_bytes(
     mut raw_bytes: Vec<u8>,
     enc: &ImportEncoding,
     version_num: f64,
-) -> (String, String) {
-    match enc {
+    threads: usize,
+) -> (Vec<u8>, String) {
+    let (text, encoding) = match enc {
         ImportEncoding::Auto => {
             // Black-box Stata 19.5: UTF-16 BOMs are always detected even under `c(version) < 17`
             // (under `< 17`, Stata leaves the BOM glyphs `ÿþ`/`þÿ` at the start of the text).
@@ -1558,7 +1632,7 @@ fn decode_delimited_bytes(
                 } else {
                     decoded
                 };
-                return (text, "UTF-16LE".to_string());
+                return (text.into_bytes(), "UTF-16LE".to_string());
             }
             if let Some(body) = raw_bytes.strip_prefix(&[0xFE, 0xFF]) {
                 let decoded = decode_utf16(body, false);
@@ -1567,21 +1641,22 @@ fn decode_delimited_bytes(
                 } else {
                     decoded
                 };
-                return (text, "UTF-16BE".to_string());
+                return (text.into_bytes(), "UTF-16BE".to_string());
             }
             if version_num < 17.0 {
                 let text = decode_single_byte(raw_bytes, decode_latin1);
-                return (text, "ISO-8859-1".to_string());
+                return (text.into_bytes(), "ISO-8859-1".to_string());
             }
-            if raw_bytes.starts_with(UTF8_BOM) {
+            let has_mark = raw_bytes.starts_with(UTF8_BOM);
+            if has_mark {
                 raw_bytes.drain(..UTF8_BOM.len());
-                return (decode_explicit_utf8(raw_bytes), "UTF-8".to_string());
             }
-            let raw_bytes = match String::from_utf8(raw_bytes) {
-                Ok(text) => return (text, "UTF-8".to_string()),
-                Err(err) => err.into_bytes(),
-            };
-            if raw_bytes.iter().any(|&b| (0x80..=0x9F).contains(&b)) {
+            if is_utf8(&raw_bytes, threads) {
+                return (raw_bytes, "UTF-8".to_string());
+            }
+            if has_mark {
+                (decode_explicit_utf8(raw_bytes), "UTF-8".to_string())
+            } else if raw_bytes.iter().any(|&b| (0x80..=0x9F).contains(&b)) {
                 (decode_windows1252(&raw_bytes), "windows-1252".to_string())
             } else {
                 (decode_latin1(&raw_bytes), "ISO-8859-1".to_string())
@@ -1626,7 +1701,8 @@ fn decode_delimited_bytes(
             let body = raw_bytes.strip_prefix(&[0xFE, 0xFF]).unwrap_or(&raw_bytes);
             (decode_utf16(body, false), "UTF-16BE".to_string())
         }
-    }
+    };
+    (text.into_bytes(), encoding)
 }
 
 fn post_import_delimited_returns(
@@ -1670,9 +1746,9 @@ fn import_delimited_resolved(
         });
     }
 
-    let raw_bytes = session
-        .fs_read_bytes(resolved)
-        .map_err(|e| SessionError::IoError {
+    let threads = session.processors();
+    let raw_bytes =
+        read_delimited_file(session, resolved, threads).map_err(|e| SessionError::IoError {
             message: format!("failed to read {}: {e}", resolved.display()),
             rc: 603,
         })?;
@@ -1683,23 +1759,21 @@ fn import_delimited_resolved(
         session.set_dataset(StataDataset::new());
     }
     let (decoded_text, reported_encoding) =
-        decode_delimited_bytes(raw_bytes, encoding, session.version_num());
+        decode_delimited_bytes(raw_bytes, encoding, session.version_num(), threads);
 
-    let (delimiter, collapse_delim) =
-        delimiter_opt.unwrap_or_else(|| (detect_delimiter(decoded_text.as_bytes()), false));
+    let (delim, collapse_delim) =
+        delimiter_opt.unwrap_or_else(|| (detect_delimiter(&decoded_text), false));
 
     let cancel = session.cancel_token().clone();
-    let table = DelimitedTable::parse(
-        decoded_text,
-        delimiter,
+    let rules = CellRules {
+        delim,
         collapse_delim,
         bind_quotes,
         strip_quotes,
-        resolved,
-        &cancel,
-    )?
-    .select_columns(col_range);
-    let Some(first_line) = table.rows(0..table.n_lines()).next() else {
+    };
+    let table = DelimitedTable::parse(decoded_text, rules, resolved, threads, &cancel)?
+        .select_columns(col_range);
+    let Some(first_line) = table.next_row(0) else {
         if !explicit_vars.is_empty() {
             apply_explicit_varnames(&mut [], explicit_vars)?;
         }
@@ -1709,8 +1783,7 @@ fn import_delimited_resolved(
         post_import_delimited_returns(session, 0, 0, &reported_encoding);
         return Ok(());
     };
-    let max_width =
-        |lines: Range<usize>| table.rows(lines).map(|l| table.width(l)).max().unwrap_or(0);
+    let max_width = |lines: Range<usize>| table.max_width(&table.rows(lines));
 
     let select_data_lines = |default_start_1based: usize| -> Range<usize> {
         let (r_start, r_end) = match row_range {
@@ -1771,7 +1844,7 @@ fn import_delimited_resolved(
         }
         _ => StrlScanMode::Standard,
     };
-    // `extra_scan` lists the physical lines that decide the storage type when they are not simply the
+    // `extra_scan` lists the rows that decide the storage type when they are not simply the
     // data lines.
     let (mut var_specs, data_lines, extra_scan, include_scan_in_width) = match mode {
         VarnamesMode::NoNames => {
@@ -1788,7 +1861,10 @@ fn import_delimited_resolved(
             let extra_scan = (!explicit_varnames
                 && !row0_triggers_header_check
                 && row_range.is_some_and(|(s, _)| s.unwrap_or(1) > 1))
-            .then(|| (first_line..first_line + 1, lines.clone()));
+            .then(|| {
+                let first = table.rows(first_line..first_line + 1);
+                first.chain(table.rows(lines.clone()))
+            });
             let n_cols = max_width(lines.clone()).max(auto_row0_cols);
             let prefix = if header_case == HeaderCase::Upper {
                 "V"
@@ -1811,7 +1887,7 @@ fn import_delimited_resolved(
             // an empty dataset with rc 0. Track the actual 1-based physical line of the header
             // so `rowrange(:end)` never re-imports the header as a data row after blank lines.
             let search_from = if explicit_varnames { row_1based } else { 1 };
-            let Some(hdr_line) = table.rows(search_from - 1..table.n_lines()).next() else {
+            let Some(hdr_line) = table.next_row(search_from - 1) else {
                 if !explicit_vars.is_empty() {
                     apply_explicit_varnames(&mut [], explicit_vars)?;
                 }
@@ -1846,7 +1922,7 @@ fn import_delimited_resolved(
                     )
             });
             let (extra_scan, include_scan_in_width) = if explicit_varnames && !any_valid_hdr {
-                (Some((hdr_line..table.n_lines(), 0..0)), v17_or_newer)
+                (Some(table.rows(hdr_line..table.n_lines())), v17_or_newer)
             } else {
                 (None, false)
             };
@@ -1865,62 +1941,55 @@ fn import_delimited_resolved(
         v17_or_newer,
         include_scan_in_width,
     };
-    let n_obs = table.rows(data_lines.clone()).count();
-    let mut ds = StataDataset::with_obs(n_obs);
-    let scan_rows = || {
-        extra_scan
-            .iter()
-            .flat_map(|(first, rest)| table.rows(first.clone()).chain(table.rows(rest.clone())))
-    };
-    // The type a column starts from, or `None` when it cannot be numeric or an option decides.
-    let start_types = (0..var_specs.len())
+    let data_rows = table.rows(data_lines);
+    let mut ds = StataDataset::with_obs(data_rows.len());
+    let plans = (0..var_specs.len())
         .map(|col| {
-            if numeric_cols.contains(col + 1) || string_cols.contains(col + 1) {
-                Ok(None)
-            } else {
-                table.numeric_type(scan_rows(), col, as_double, &cancel)
-            }
+            // The type a column starts from, unless it cannot be numeric or an option decides.
+            let start = match &extra_scan {
+                _ if numeric_cols.contains(col + 1) => return Ok(ColumnPlan::OnlyNumbers),
+                _ if string_cols.contains(col + 1) => None,
+                Some(rows) => table.numeric_type(rows, col, as_double, &cancel)?,
+                None => Some(StataStorageType::Byte),
+            };
+            Ok(start.map_or(ColumnPlan::Strings, ColumnPlan::Numbers))
         })
-        .collect::<Result<Vec<_>, _>>()?;
-    let numeric_columns =
-        table.read_numeric_columns(data_lines.clone(), n_obs, &start_types, as_double, &cancel)?;
-    let mut data_cells: Vec<&str> = Vec::new();
-
-    for (col_idx, ((name, label), parsed)) in var_specs.into_iter().zip(numeric_columns).enumerate()
-    {
-        let col_1based = col_idx + 1;
-        let col_data = if let Some(col_data) = parsed {
-            col_data
+        .collect::<Result<Vec<_>, SessionError>>()?;
+    let scan_rows = extra_scan.as_ref().unwrap_or(&data_rows);
+    let storage = |col: usize, longest: usize| {
+        let data_max_bytes = longest.max(1);
+        let width_bytes = if strl_cfg.include_scan_in_width {
+            let scanned = table.column(scan_rows, col).map(<[u8]>::len).max();
+            data_max_bytes.max(scanned.unwrap_or(1))
         } else {
-            data_cells.clear();
-            data_cells.reserve_exact(n_obs);
-            table.gather(
-                table.rows(data_lines.clone()),
-                col_idx,
-                &mut data_cells,
-                &cancel,
-            )?;
-            if numeric_cols.contains(col_1based) {
-                build_delimited_numeric_column(&data_cells, as_double)
-            } else {
-                let mut extra_scan_cells = Vec::new();
-                table.gather(scan_rows(), col_idx, &mut extra_scan_cells, &cancel)?;
-                let scan_cells = if extra_scan.is_some() {
-                    &extra_scan_cells
-                } else {
-                    &data_cells
-                };
-                build_delimited_string_column(
-                    scan_cells,
-                    &data_cells,
-                    strl_cfg,
-                    string_cols.contains(col_1based),
-                )
-            }
+            data_max_bytes
         };
-        let mut var = StataVariable::new(name, col_data);
+        let is_stringcol = string_cols.contains(col + 1);
+        let promote_strl = delimited_should_promote_strl(
+            &table,
+            scan_rows,
+            col,
+            data_max_bytes,
+            width_bytes,
+            strl_cfg,
+            is_stringcol,
+        );
+        if promote_strl {
+            StringStorage::Long
+        } else {
+            StringStorage::Fixed(width_bytes)
+        }
+    };
+    let columns = table.read_columns(&data_rows, &plans, as_double, storage, &cancel)?;
+    for ((name, label), column) in var_specs.into_iter().zip(columns) {
+        let mut var = StataVariable::new(name, column);
         var.label = label;
-        ds.add_variable(var)?;
+        if var.storage_type().is_string() {
+            ds.add_variable(var)?;
+        } else {
+            // A cell that its type cannot hold gives the column another type.
+            ds.add_variable_unchecked_valid(var)?;
+        }
     }
 
     if ds.n_vars() > 0 {
@@ -2025,337 +2094,34 @@ pub fn exec_export_delimited(session: &mut StataSession, rest: &str) -> Result<(
         });
     }
 
-    let mut buf = Vec::new();
-    let write_row = |out: &mut Vec<u8>, fields: &[(Vec<u8>, bool)]| {
-        for (i, (field, is_str_cell)) in fields.iter().enumerate() {
-            if i > 0 {
-                out.push(delimiter);
-            }
-            let needs_quote = *is_str_cell
-                && (force_quote
-                    || field
-                        .iter()
-                        .any(|&b| b == delimiter || b == b'"' || b == b'\n' || b == b'\r'));
-            if needs_quote {
-                out.push(b'"');
-                for &b in field {
-                    if b == b'"' {
-                        out.push(b'"');
-                    }
-                    out.push(b);
-                }
-                out.push(b'"');
-            } else {
-                out.extend_from_slice(field);
-            }
-        }
-        out.push(b'\n');
+    let dataset = session.dataset();
+    let vars: Vec<&StataVariable> = (var_names.iter())
+        .map(|name| dataset.variable(name).expect("resolved variable"))
+        .collect();
+    let options = ExportOptions {
+        delimiter,
+        quote: force_quote,
+        nolabel,
+        datafmt,
     };
-    if !no_varnames {
-        let hdr: Vec<(Vec<u8>, bool)> = var_names
-            .iter()
-            .map(|n| (crate::byte_text::text_to_bytes(n).into_owned(), false))
-            .collect();
-        write_row(&mut buf, &hdr);
+    let table = ExportTable::new(dataset, &vars, options);
+    let (threads, cancel) = (session.processors(), session.cancel_token());
+    let header = (!no_varnames).then(|| table.header(&var_names));
+    let header = header.unwrap_or_default();
+    if session.memory_fs().is_some() {
+        let mut bytes = Vec::new();
+        table.write_rows(&header, &mask, threads, cancel, &mut |block| {
+            bytes.extend_from_slice(block);
+            Ok(())
+        })?;
+        write_session_bytes_atomically(session, &resolved, &bytes, has_replace)?;
+    } else {
+        write_file_atomically(&resolved, has_replace, |write| {
+            table.write_rows(&header, &mask, threads, cancel, write)
+        })?;
     }
-
-    let var_refs: Vec<_> = var_names
-        .iter()
-        .map(|name| {
-            session
-                .dataset()
-                .variable(name)
-                .expect("resolved varlist variable exists")
-        })
-        .collect();
-
-    // The display format of each variable whose numbers are written with it.
-    let formats: Vec<Option<DisplayFormat>> = var_refs
-        .iter()
-        .map(|var| {
-            let format = parse_display_format(&var.display_format)?.in_data_file();
-            (datafmt || matches!(format, DisplayFormat::Time { .. })).then_some(format)
-        })
-        .collect();
-
-    let mut row_fields: Vec<(Vec<u8>, bool)> = Vec::with_capacity(var_refs.len());
-    for (row_idx, &keep) in mask.iter().enumerate() {
-        if !keep {
-            continue;
-        }
-        row_fields.clear();
-        for (var, format) in var_refs.iter().zip(&formats) {
-            let cell = var.data().get(row_idx).expect("valid row");
-            let (bytes, is_str_cell) = match cell {
-                StataValue::Numeric(StataNum::Finite(v)) => {
-                    let vlabel = if !nolabel
-                        && v.fract() == 0.0
-                        && v >= i32::MIN as f64
-                        && v <= i32::MAX as f64
-                    {
-                        var.value_label_name.as_deref().and_then(|vl| {
-                            session
-                                .dataset()
-                                .value_label_entry_bytes(vl, v as i32)
-                                .map(|b| b.to_vec())
-                                .or_else(|| {
-                                    session
-                                        .dataset()
-                                        .value_labels()
-                                        .get(vl)
-                                        .and_then(|map| map.get(&(v as i32)))
-                                        .map(|s| s.as_bytes().to_vec())
-                                })
-                        })
-                    } else {
-                        None
-                    };
-                    if let Some(lbl) = vlabel {
-                        (lbl, true)
-                    } else {
-                        let shown = format
-                            .as_ref()
-                            .and_then(|format| format_parsed(StataNum::Finite(v), format));
-                        let bytes = match shown {
-                            Some(text) => text.trim().as_bytes().to_vec(),
-                            None => {
-                                format_export_delimited_number(v, var.storage_type()).into_bytes()
-                            }
-                        };
-                        (bytes, false)
-                    }
-                }
-                StataValue::Numeric(StataNum::Missing(StataMissing::Dot)) => (Vec::new(), false),
-                StataValue::Numeric(StataNum::Missing(ext)) => {
-                    let vlabel = if !nolabel {
-                        crate::commands::vars_egen::label_key(StataNum::Missing(ext)).and_then(
-                            |key| {
-                                var.value_label_name.as_deref().and_then(|vl| {
-                                    session
-                                        .dataset()
-                                        .value_label_entry_bytes(vl, key)
-                                        .map(|b| b.to_vec())
-                                        .or_else(|| {
-                                            session
-                                                .dataset()
-                                                .value_labels()
-                                                .get(vl)
-                                                .and_then(|map| map.get(&key))
-                                                .map(|s| s.as_bytes().to_vec())
-                                        })
-                                })
-                            },
-                        )
-                    } else {
-                        None
-                    };
-                    match vlabel {
-                        Some(lbl) => (lbl, true),
-                        None => (ext.as_str().as_bytes().to_vec(), false),
-                    }
-                }
-                StataValue::Str(s) => (s.into_bytes(), true),
-                StataValue::StrBytes(b) => (b, true),
-                StataValue::StrL(StrLValue::Text(s)) => (s.into_bytes(), true),
-                StataValue::StrL(StrLValue::Binary(b)) => (b, true),
-            };
-            row_fields.push((bytes, is_str_cell));
-        }
-        write_row(&mut buf, &row_fields);
-    }
-
-    write_session_bytes_atomically(session, &resolved, &buf, has_replace)?;
     session.write_output_line(&format!("file {} saved", resolved.display()));
     Ok(())
-}
-
-/// `%18.0g`.
-const GENERAL_18: crate::runtime::expr_ext::DisplayFormat =
-    crate::runtime::expr_ext::DisplayFormat::Numeric {
-        kind: crate::runtime::expr_ext::NumericKind::General,
-        width: 18,
-        decimals: 0,
-        comma: false,
-        euro_comma: false,
-        left: false,
-        zero_pad: false,
-    };
-
-/// Round a non-zero finite `f64` to `sig` (`<= 12`) significant decimal digits using Stata's
-/// round-half-away-from-zero rule, returning `(neg, digits[..sig], exp)`.
-fn round_sig_half_away(vd: f64, sig: usize) -> (bool, [u8; 12], i32) {
-    debug_assert!((1..=12).contains(&sig));
-    let neg = vd < 0.0;
-    let abs_v = vd.abs();
-    if let Some((number, mut exp)) = crate::runtime::exact_digits::nineteen_digits(abs_v) {
-        let unit = 10u64.pow(19 - sig as u32);
-        let (mut kept, rest) = (number / unit, number % unit);
-        // 19 digits on the midpoint may stand for a number beside it.
-        if rest != unit / 2 {
-            kept += u64::from(rest > unit / 2);
-            if kept == 10u64.pow(sig as u32) {
-                kept /= 10;
-                exp += 1;
-            }
-            let mut out = [0u8; 12];
-            for digit in out[..sig].iter_mut().rev() {
-                *digit = (kept % 10) as u8;
-                kept /= 10;
-            }
-            return (neg, out, exp);
-        }
-    }
-    // 25 significant decimal digits (well past `f64`'s 53-bit precision) avoids any binary-to-decimal
-    // double-rounding at the `sig`-th half-way midpoint.
-    let raw = format!("{abs_v:.24e}");
-    let (mant, exp_str) = raw.split_once('e').unwrap_or((&raw, "0"));
-    let mut exp: i32 = exp_str.parse().unwrap_or(0);
-    let mut digits_all = [0u8; 25];
-    let mut idx = 0usize;
-    for b in mant.bytes() {
-        if b.is_ascii_digit() && idx < digits_all.len() {
-            digits_all[idx] = b - b'0';
-            idx += 1;
-        }
-    }
-    let mut out = [0u8; 12];
-    out[..sig].copy_from_slice(&digits_all[..sig]);
-    if digits_all[sig] >= 5 {
-        let mut i = sig;
-        let mut carry = true;
-        while i > 0 && carry {
-            i -= 1;
-            if out[i] == 9 {
-                out[i] = 0;
-            } else {
-                out[i] += 1;
-                carry = false;
-            }
-        }
-        if carry {
-            out[0] = 1;
-            exp += 1;
-        }
-    }
-    (neg, out, exp)
-}
-
-fn format_rounded_sci(neg: bool, digs: &[u8], exp: i32) -> String {
-    let mut s = String::with_capacity(digs.len() + 8);
-    if neg {
-        s.push('-');
-    }
-    s.push(char::from(b'0' + digs[0]));
-    s.push('.');
-    for &d in &digs[1..] {
-        s.push(char::from(b'0' + d));
-    }
-    let sign = if exp < 0 { '-' } else { '+' };
-    let mag = exp.unsigned_abs();
-    if mag >= 100 {
-        s.push_str(&format!("e{sign}{mag}"));
-    } else {
-        s.push_str(&format!("e{sign}{mag:02}"));
-    }
-    s
-}
-
-/// Format a finite numeric cell for `export delimited` (without `datafmt`) matching live
-/// StataNow/SE 19.5 storage-type precision rules:
-/// - `byte` / `int` / `long`: exact integer (`-4`, `1000`, `1000000`).
-/// - `float`: `f32` precision — scientific `%.7e` outside `[1e-5, 1e16)`, exact integer for
-///   `[1e7, 1e16)` (every `f32 >= 2^23` is an exact integer), and 8 significant digits rounded
-///   half-away-from-zero otherwise with leading `0.` stripped (`.1`, `.33333334`, `.00024414063`).
-/// - `double`: Stata's `%18.0g` trimmed — scientific `%.11e` (or `%.10e` when `|v| >= 1e100` or
-///   `|v| < 1e-99`, chosen from the unrounded magnitude just like Stata 19.5) outside `[1e-5, 1e16)`,
-///   and `%18.0g` fixed notation (exact half-away-from-zero, 16 decimals in `[1e-5, 1)`, 17-char
-///   width in `[1, 1e16)`) inside `[1e-5, 1e16)`.
-fn format_export_delimited_number(v: f64, storage: StataStorageType) -> String {
-    if !v.is_finite() {
-        return ".".to_string();
-    }
-    let normalized = if v == 0.0 { 0.0 } else { v };
-    match storage {
-        StataStorageType::Byte | StataStorageType::Int | StataStorageType::Long => {
-            (normalized as i64).to_string()
-        }
-        StataStorageType::Float => {
-            let vd = f64::from(normalized as f32);
-            if vd == 0.0 {
-                return "0".to_string();
-            }
-            let abs_v = vd.abs();
-            if (1e7..1e16).contains(&abs_v) {
-                return (vd as i64).to_string();
-            }
-            let (neg, digs, exp) = round_sig_half_away(vd, 8);
-            let digs = &digs[..8];
-            if !(1e-5..1e16).contains(&abs_v) {
-                return format_rounded_sci(neg, digs, exp);
-            }
-            let mut s = String::with_capacity(16);
-            if neg {
-                s.push('-');
-            }
-            if exp < 0 {
-                let zeros = (-exp - 1) as usize;
-                let mut end = digs.len();
-                while end > 0 && digs[end - 1] == 0 {
-                    end -= 1;
-                }
-                s.push('.');
-                for _ in 0..zeros {
-                    s.push('0');
-                }
-                for &d in &digs[..end] {
-                    s.push(char::from(b'0' + d));
-                }
-            } else {
-                let int_len = (exp + 1) as usize;
-                if int_len >= digs.len() {
-                    for &d in digs {
-                        s.push(char::from(b'0' + d));
-                    }
-                    for _ in 0..(int_len - digs.len()) {
-                        s.push('0');
-                    }
-                } else {
-                    for &d in &digs[..int_len] {
-                        s.push(char::from(b'0' + d));
-                    }
-                    let mut end = digs.len();
-                    while end > int_len && digs[end - 1] == 0 {
-                        end -= 1;
-                    }
-                    if end > int_len {
-                        s.push('.');
-                        for &d in &digs[int_len..end] {
-                            s.push(char::from(b'0' + d));
-                        }
-                    }
-                }
-            }
-            s
-        }
-        StataStorageType::Double | StataStorageType::Str(_) | StataStorageType::StrL => {
-            if normalized == 0.0 {
-                return "0".to_string();
-            }
-            let abs_v = normalized.abs();
-            if !(1e-5..1e16).contains(&abs_v) {
-                let sig = if !(1e-99..1e100).contains(&abs_v) {
-                    11
-                } else {
-                    12
-                };
-                let (neg, digs, exp) = round_sig_half_away(normalized, sig);
-                return format_rounded_sci(neg, &digs[..sig], exp);
-            }
-            let mut s = String::with_capacity(24);
-            crate::runtime::expr_ext::write_display_trimmed(&mut s, &GENERAL_18, normalized);
-            s
-        }
-    }
 }
 
 /// Export-specific `delimiter(...)` parser for `export delimited`: accepts empty (`delimiter()`
@@ -2554,7 +2320,7 @@ const DELIMITED_CANCEL_STRIDE: usize = 4096;
 /// Non-decreasing positions, four bytes each. Only positions past 4 GiB, which a larger file
 /// reaches at some point and then never leaves, take eight.
 #[derive(Debug, Default)]
-struct Offsets {
+pub(crate) struct Offsets {
     low: Vec<u32>,
     high: Vec<usize>,
 }
@@ -2567,18 +2333,18 @@ impl Offsets {
         }
     }
 
-    fn len(&self) -> usize {
+    pub(crate) fn len(&self) -> usize {
         self.low.len() + self.high.len()
     }
 
-    fn push(&mut self, pos: usize) {
+    pub(crate) fn push(&mut self, pos: usize) {
         match u32::try_from(pos) {
             Ok(pos) if self.high.is_empty() => self.low.push(pos),
             _ => self.high.push(pos),
         }
     }
 
-    fn get(&self, idx: usize) -> usize {
+    pub(crate) fn get(&self, idx: usize) -> usize {
         match self.low.get(idx) {
             Some(&pos) => pos as usize,
             None => self.high[idx - self.low.len()],
@@ -2586,282 +2352,9 @@ impl Offsets {
     }
 
     /// Item `idx` runs from the end of the item before it to its own end.
-    fn span(&self, idx: usize) -> Range<usize> {
+    pub(crate) fn span(&self, idx: usize) -> Range<usize> {
         let start = if idx == 0 { 0 } else { self.get(idx - 1) };
         start..self.get(idx)
-    }
-}
-
-/// The cells of a delimited file: their text back to back in one buffer, without delimiters, line
-/// ends and stripped quotes, and one offset per cell. Nothing is allocated per cell, so the whole
-/// table is about as large as the file plus four bytes per cell.
-struct DelimitedTable {
-    text: String,
-    /// Where cell `i` ends in `text`.
-    cell_ends: Offsets,
-    /// The number of cells up to and including physical line `i`. A blank line has no cells.
-    line_ends: Offsets,
-    /// `colrange()` as 0-based first column and end.
-    col_window: Range<usize>,
-}
-
-impl DelimitedTable {
-    fn parse(
-        text: String,
-        delim: u8,
-        collapse_delim: bool,
-        bind_quotes: BindQuotesMode,
-        strip_quotes: StripQuotesMode,
-        resolved: &Path,
-        cancel: &CancelToken,
-    ) -> Result<Self, SessionError> {
-        let mut bytes = text.into_bytes();
-        // Every cell ends at a delimiter, at a line end or at the end of the file.
-        let (mut max_cells, mut max_lines) = (1usize, 1usize);
-        for &b in &bytes {
-            let is_line_end = b == b'\n' || b == b'\r';
-            max_cells += usize::from(is_line_end || b == delim);
-            max_lines += usize::from(is_line_end);
-        }
-        let mut cells = DelimitedCells {
-            text_len: 0,
-            cell_ends: Offsets::with_capacity(max_cells),
-            line_ends: Offsets::with_capacity(max_lines),
-        };
-        if bind_quotes == BindQuotesMode::Strict {
-            if collapse_delim {
-                let len = collapse_unquoted_delimiters(&mut bytes, delim);
-                bytes.truncate(len);
-            }
-            if strip_quotes == StripQuotesMode::No {
-                parse_strict_delimited_preserve_quotes(&mut bytes, delim, &mut cells, cancel)?;
-            } else {
-                bytes = parse_strict_delimited(
-                    &bytes,
-                    delim,
-                    strip_quotes,
-                    &mut cells,
-                    resolved,
-                    cancel,
-                )?;
-            }
-        } else {
-            let mut at = 0usize;
-            while at < bytes.len() {
-                if cells
-                    .line_ends
-                    .len()
-                    .is_multiple_of(DELIMITED_CANCEL_STRIDE)
-                {
-                    cancel.check()?;
-                }
-                // Physical lines end at `\r\n`, `\n` or `\r`.
-                let mut end = bytes[at..]
-                    .iter()
-                    .position(|&b| b == b'\n' || b == b'\r')
-                    .map_or(bytes.len(), |len| at + len);
-                let next = if bytes[end..].starts_with(b"\r\n") {
-                    end + 2
-                } else {
-                    end + 1
-                };
-                if at < end {
-                    if collapse_delim {
-                        end = at + collapse_unquoted_delimiters(&mut bytes[at..end], delim);
-                    }
-                    if bytes[at..end].contains(&b'"') {
-                        parse_single_delimited_line(
-                            &mut bytes,
-                            at..end,
-                            delim,
-                            bind_quotes == BindQuotesMode::Loose,
-                            strip_quotes,
-                            &mut cells,
-                        );
-                    } else {
-                        let mut start = at;
-                        for i in at..=end {
-                            if i == end || bytes[i] == delim {
-                                bytes.copy_within(start..i, cells.text_len);
-                                cells.text_len += i - start;
-                                cells.end_cell();
-                                start = i + 1;
-                            }
-                        }
-                    }
-                }
-                cells.end_line();
-                at = next;
-            }
-        }
-        bytes.truncate(cells.text_len);
-        bytes.shrink_to_fit();
-        let text = String::from_utf8(bytes)
-            .map_err(|e| csv_parse_error(resolved, &format!("invalid UTF-8 ({e})")))?;
-        Ok(Self {
-            text,
-            cell_ends: cells.cell_ends,
-            line_ends: cells.line_ends,
-            col_window: 0..usize::MAX,
-        })
-    }
-
-    fn select_columns(mut self, col_range: Option<(Option<usize>, Option<usize>)>) -> Self {
-        let (first, last) = col_range.unwrap_or((None, None));
-        self.col_window = first.unwrap_or(1) - 1..last.unwrap_or(usize::MAX);
-        self
-    }
-
-    fn n_lines(&self) -> usize {
-        self.line_ends.len()
-    }
-
-    /// The lines among `lines` that are not blank.
-    fn rows(&self, lines: Range<usize>) -> impl Iterator<Item = usize> + '_ {
-        lines.filter(|&line| !self.line_ends.span(line).is_empty())
-    }
-
-    /// The cells of a line inside `colrange()`.
-    fn cells(&self, line: usize) -> Range<usize> {
-        let all = self.line_ends.span(line);
-        let lo = self.col_window.start.min(all.len());
-        let hi = self.col_window.end.min(all.len()).max(lo);
-        all.start + lo..all.start + hi
-    }
-
-    fn width(&self, line: usize) -> usize {
-        self.cells(line).len()
-    }
-
-    /// Cell `col` of a line, counted from the start of `colrange()`; `""` past the end of the line.
-    fn cell(&self, line: usize, col: usize) -> &str {
-        let cells = self.cells(line);
-        if col < cells.len() {
-            &self.text[self.cell_ends.span(cells.start + col)]
-        } else {
-            ""
-        }
-    }
-
-    /// Append column `col` of `rows` to `out`.
-    fn gather<'a>(
-        &'a self,
-        rows: impl Iterator<Item = usize>,
-        col: usize,
-        out: &mut Vec<&'a str>,
-        cancel: &CancelToken,
-    ) -> Result<(), SessionError> {
-        for line in rows {
-            if out.len().is_multiple_of(DELIMITED_CANCEL_STRIDE) {
-                cancel.check()?;
-            }
-            out.push(self.cell(line, col));
-        }
-        Ok(())
-    }
-
-    /// The narrowest type that holds column `col` of `rows`; `None` if one of the cells is text.
-    fn numeric_type(
-        &self,
-        rows: impl Iterator<Item = usize>,
-        col: usize,
-        as_double: bool,
-        cancel: &CancelToken,
-    ) -> Result<Option<StataStorageType>, SessionError> {
-        let mut ty = StataStorageType::Byte;
-        for (i, line) in rows.enumerate() {
-            if i.is_multiple_of(DELIMITED_CANCEL_STRIDE) {
-                cancel.check()?;
-            }
-            match parse_delimited_cell(self.cell(line, col)) {
-                Some(n) => ty = wider_delimited_type(ty, n, as_double),
-                None => return Ok(None),
-            }
-        }
-        Ok(Some(ty))
-    }
-
-    /// Read every column that has a start type and turns out to be all numbers, each cell once.
-    ///
-    /// The file is read in blocks of lines, all columns of a block after each other: one column at
-    /// a time would fetch the whole text from main memory again for every column.
-    fn read_numeric_columns(
-        &self,
-        lines: Range<usize>,
-        n_obs: usize,
-        start_types: &[Option<StataStorageType>],
-        as_double: bool,
-        cancel: &CancelToken,
-    ) -> Result<Vec<Option<ColumnData>>, SessionError> {
-        const CELLS_PER_BLOCK: usize = 32 * 1024;
-        let new_column = |ty| ColumnData::with_capacity_for_concat(ty, n_obs, 0);
-        let mut columns: Vec<Option<ColumnData>> =
-            start_types.iter().map(|ty| ty.map(new_column)).collect();
-        let lines_per_block = (CELLS_PER_BLOCK / columns.len().max(1)).max(1);
-        for block_start in lines.clone().step_by(lines_per_block) {
-            cancel.check()?;
-            let block = block_start..lines.end.min(block_start + lines_per_block);
-            for (col, slot) in columns.iter_mut().enumerate() {
-                let Some(data) = slot else { continue };
-                for line in self.rows(block.clone()) {
-                    let Some(n) = parse_delimited_cell(self.cell(line, col)) else {
-                        *slot = None;
-                        break;
-                    };
-                    let old_type = data.storage_type();
-                    let new_type = wider_delimited_type(old_type, n, as_double);
-                    if new_type != old_type {
-                        let narrow = std::mem::replace(data, new_column(new_type));
-                        if old_type == StataStorageType::Float {
-                            // `float` has rounded the cells so far, so they are read again.
-                            for line in self.rows(lines.start..line) {
-                                if let Some(n) = parse_delimited_cell(self.cell(line, col)) {
-                                    push_delimited_number(data, n);
-                                }
-                            }
-                        } else {
-                            for n in (0..narrow.len()).filter_map(|row| narrow.get_num(row)) {
-                                push_delimited_number(data, n);
-                            }
-                        }
-                    }
-                    push_delimited_number(data, n);
-                }
-            }
-        }
-        Ok(columns)
-    }
-}
-
-/// Write side of a [`DelimitedTable`]. The parsers read a buffer from left to right and write the
-/// cells back to the front of the same buffer ([`parse_strict_delimited`] excepted). A cell never
-/// needs more bytes than it was read from, so writing cannot overtake reading.
-struct DelimitedCells {
-    text_len: usize,
-    cell_ends: Offsets,
-    line_ends: Offsets,
-}
-
-impl DelimitedCells {
-    fn put(&mut self, text: &mut [u8], b: u8) {
-        text[self.text_len] = b;
-        self.text_len += 1;
-    }
-
-    /// Where the cell being written starts.
-    fn cell_start(&self) -> usize {
-        self.cell_ends
-            .len()
-            .checked_sub(1)
-            .map_or(0, |last| self.cell_ends.get(last))
-    }
-
-    fn end_cell(&mut self) {
-        self.cell_ends.push(self.text_len);
-    }
-
-    fn end_line(&mut self) {
-        self.line_ends.push(self.cell_ends.len());
     }
 }
 
@@ -2877,211 +2370,6 @@ fn csv_parse_error(resolved: &Path, reason: &dyn std::fmt::Display) -> SessionEr
         message: format!("CSV parse error in {}: {reason}", resolved.display()),
         rc: 610,
     }
-}
-
-/// Multi-line `bindquotes(strict)` parser. The `csv` reader borrows its input, so this one returns
-/// the cells' text in a new buffer.
-fn parse_strict_delimited(
-    content: &[u8],
-    delim: u8,
-    strip_quotes: StripQuotesMode,
-    cells: &mut DelimitedCells,
-    resolved: &Path,
-    cancel: &CancelToken,
-) -> Result<Vec<u8>, SessionError> {
-    let mut reader = csv::ReaderBuilder::new()
-        .has_headers(false)
-        .delimiter(delim)
-        .flexible(true)
-        .from_reader(content);
-    let mut text = Vec::with_capacity(content.len());
-    let mut record = csv::ByteRecord::new();
-    while reader
-        .read_byte_record(&mut record)
-        .map_err(|e| csv_parse_error(resolved, &e))?
-    {
-        if cells
-            .line_ends
-            .len()
-            .is_multiple_of(DELIMITED_CANCEL_STRIDE)
-        {
-            cancel.check()?;
-        }
-        for field in &record {
-            // `\r\n` inside a cell becomes `\r`.
-            let mut prev = 0u8;
-            for &b in field {
-                let dropped = (b == b'\n' && prev == b'\r')
-                    || (b == b'"' && strip_quotes == StripQuotesMode::Yes);
-                if !dropped {
-                    text.push(b);
-                }
-                prev = b;
-            }
-            cells.text_len = text.len();
-            cells.end_cell();
-        }
-        cells.end_line();
-    }
-    Ok(text)
-}
-
-/// Multi-line `bindquotes(strict) stripquotes(no)` parser that binds quotes across embedded
-/// newlines while preserving every quote character verbatim (matching black-box Stata 19.5).
-fn parse_strict_delimited_preserve_quotes(
-    text: &mut [u8],
-    delim: u8,
-    cells: &mut DelimitedCells,
-    cancel: &CancelToken,
-) -> Result<(), SessionError> {
-    let mut in_quotes = false;
-    let mut row_is_empty = true;
-    let mut i = 0usize;
-    while i < text.len() {
-        let b = text[i];
-        if in_quotes {
-            if b == b'"' {
-                if text.get(i + 1) == Some(&b'"') {
-                    cells.put(text, b'"');
-                    cells.put(text, b'"');
-                    i += 2;
-                    continue;
-                }
-                in_quotes = false;
-                cells.put(text, b'"');
-            } else if b == b'\r' && text.get(i + 1) == Some(&b'\n') {
-                cells.put(text, b'\r');
-                i += 2;
-                continue;
-            } else {
-                cells.put(text, b);
-            }
-            i += 1;
-        } else if b == b'"' {
-            in_quotes = true;
-            cells.put(text, b'"');
-            i += 1;
-        } else if b == delim {
-            cells.end_cell();
-            row_is_empty = false;
-            i += 1;
-        } else if b == b'\n' || b == b'\r' {
-            if b == b'\r' && text.get(i + 1) == Some(&b'\n') {
-                i += 1;
-            }
-            if !row_is_empty || cells.text_len > cells.cell_start() {
-                if cells
-                    .line_ends
-                    .len()
-                    .is_multiple_of(DELIMITED_CANCEL_STRIDE)
-                {
-                    cancel.check()?;
-                }
-                cells.end_cell();
-                cells.end_line();
-                row_is_empty = true;
-            }
-            i += 1;
-        } else {
-            cells.put(text, b);
-            i += 1;
-        }
-    }
-    if !row_is_empty || cells.text_len > cells.cell_start() {
-        cells.end_cell();
-        cells.end_line();
-    }
-    Ok(())
-}
-
-/// Parse one physical delimited line of `text` into cells.
-fn parse_single_delimited_line(
-    text: &mut [u8],
-    line: Range<usize>,
-    delim: u8,
-    bind_quotes: bool,
-    strip_quotes: StripQuotesMode,
-    cells: &mut DelimitedCells,
-) {
-    // Black-box Stata 19.5 `bindquotes(loose|nobind)` x `stripquotes(default|yes|no)`:
-    // - `stripquotes(no)`: preserve every quote verbatim.
-    // - `stripquotes(yes)`: strip every `"` byte from every field after splitting.
-    // - `stripquotes(default)` + `bindquotes(loose)`: any `"` toggles `in_quotes`; while
-    //   `in_quotes`, `""` collapses to a single `"`; at field end, if the field opened with `"`,
-    //   strip that opening `"` and (if the final byte was a closing quote transition, not an
-    //   escaped `""` at EOL) strip the closing `"`.
-    // - `stripquotes(default)` + `bindquotes(nobind)`: collapse runs of consecutive `"` to `"`.
-    let finish_field = |text: &mut [u8], closed_quote_at_end: bool, cells: &mut DelimitedCells| {
-        let start = cells.cell_start();
-        match strip_quotes {
-            StripQuotesMode::Default if bind_quotes => {
-                if text[start..cells.text_len].starts_with(b"\"") {
-                    text.copy_within(start + 1..cells.text_len, start);
-                    cells.text_len -= 1;
-                    if closed_quote_at_end && cells.text_len > start {
-                        cells.text_len -= 1;
-                    }
-                }
-            }
-            StripQuotesMode::Yes | StripQuotesMode::Default => {
-                let written = std::mem::replace(&mut cells.text_len, start);
-                let mut prev_q = false;
-                for i in start..written {
-                    let is_q = text[i] == b'"';
-                    if !is_q || (strip_quotes == StripQuotesMode::Default && !prev_q) {
-                        cells.put(text, text[i]);
-                    }
-                    prev_q = is_q;
-                }
-            }
-            StripQuotesMode::No => {}
-        }
-        cells.end_cell();
-    };
-    let mut i = line.start;
-    let mut in_quotes = false;
-    let mut closed_quote_at_end = false;
-    while i < line.end {
-        let b = text[i];
-        if in_quotes {
-            if b == b'"' {
-                if i + 1 < line.end && text[i + 1] == b'"' {
-                    match strip_quotes {
-                        StripQuotesMode::Default => cells.put(text, b'"'),
-                        StripQuotesMode::Yes => {}
-                        StripQuotesMode::No => {
-                            cells.put(text, b'"');
-                            cells.put(text, b'"');
-                        }
-                    }
-                    closed_quote_at_end = false;
-                    i += 2;
-                    continue;
-                }
-                in_quotes = false;
-                cells.put(text, b'"');
-                closed_quote_at_end = true;
-            } else {
-                cells.put(text, b);
-                closed_quote_at_end = false;
-            }
-            i += 1;
-        } else if bind_quotes && b == b'"' {
-            in_quotes = true;
-            cells.put(text, b'"');
-            closed_quote_at_end = false;
-            i += 1;
-        } else if b == delim {
-            finish_field(text, closed_quote_at_end, cells);
-            closed_quote_at_end = false;
-            i += 1;
-        } else {
-            cells.put(text, b);
-            closed_quote_at_end = false;
-            i += 1;
-        }
-    }
-    finish_field(text, closed_quote_at_end, cells);
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -3270,6 +2558,7 @@ fn detect_header_row(
     case: HeaderCase,
     cancel: &CancelToken,
 ) -> Result<bool, SessionError> {
+    let data = table.rows(first_line + 1..table.n_lines());
     for col in 0..n_cols {
         let head = table.cell(first_line, col);
         if parse_delimited_cell(head).is_some() {
@@ -3281,8 +2570,7 @@ fn detect_header_row(
         ) {
             continue;
         }
-        let data = table.rows(first_line + 1..table.n_lines());
-        if table.numeric_type(data, col, false, cancel)?.is_some() {
+        if table.numeric_type(&data, col, false, cancel)?.is_some() {
             return Ok(true);
         }
     }
@@ -3423,18 +2711,7 @@ fn delimited_numeric_rank(ty: StataStorageType) -> u8 {
     }
 }
 
-/// `ty`, or the type `n` needs if that is wider.
-fn wider_delimited_type(ty: StataStorageType, n: StataNum, as_double: bool) -> StataStorageType {
-    if let StataNum::Finite(v) = n {
-        let needed = delimited_value_type(v, as_double);
-        if delimited_numeric_rank(needed) > delimited_numeric_rank(ty) {
-            return needed;
-        }
-    }
-    ty
-}
-
-fn push_delimited_number(column: &mut ColumnData, n: StataNum) {
+pub(crate) fn push_delimited_number(column: &mut ColumnData, n: StataNum) {
     match column {
         ColumnData::Byte(cells) => cells.push(n.to_packed_byte()),
         ColumnData::Int(cells) => cells.push(n.to_packed_int()),
@@ -3461,29 +2738,6 @@ struct DelimitedStrlConfig {
     include_scan_in_width: bool,
 }
 
-fn build_delimited_string_column(
-    scan_cells: &[&str],
-    data_cells: &[&str],
-    cfg: DelimitedStrlConfig,
-    is_stringcol: bool,
-) -> ColumnData {
-    let data_max_bytes = data_cells.iter().map(|s| s.len()).max().unwrap_or(1).max(1);
-    let width_bytes = if cfg.include_scan_in_width {
-        scan_cells
-            .iter()
-            .chain(data_cells.iter())
-            .map(|s| s.len())
-            .max()
-            .unwrap_or(1)
-            .max(1)
-    } else {
-        data_max_bytes
-    };
-    let promote_strl =
-        delimited_should_promote_strl(scan_cells, data_max_bytes, width_bytes, cfg, is_stringcol);
-    build_delimited_string_column_with_width(data_cells, width_bytes, promote_strl)
-}
-
 /// Black-box Stata 19.5 `import delimited` `strL` memory-heuristic promotion.
 ///
 /// Promotes a string column to `strL` (format `%9s`) whenever `data_max_bytes > 2045`, or (under
@@ -3503,7 +2757,9 @@ fn build_delimited_string_column(
 ///   for non-`stringcols`, feeds row 0 only if non-empty and non-numeric and then resets string
 ///   mode before scanning `1..N`; for `stringcols`, skips row 0 and scans `1..N`.
 fn delimited_should_promote_strl(
-    cells: &[&str],
+    table: &DelimitedTable,
+    rows: &Rows,
+    col: usize,
     data_max_bytes: usize,
     width_bytes: usize,
     cfg: DelimitedStrlConfig,
@@ -3513,7 +2769,7 @@ fn delimited_should_promote_strl(
     if data_max_bytes > usize::from(MAX_FIXED_STR_WIDTH) {
         return true;
     }
-    if !cfg.allow_strl_heuristic || width_bytes <= STRL_THRESHOLD_BYTES || cells.is_empty() {
+    if !cfg.allow_strl_heuristic || width_bytes <= STRL_THRESHOLD_BYTES || rows.is_empty() {
         return false;
     }
     let mut in_string = false;
@@ -3522,14 +2778,16 @@ fn delimited_should_promote_strl(
     let mut sum: u128 = 0;
     let mut scan_max: usize = 0;
 
-    let mut feed_row = |raw: &str, reset_string_after: bool| {
+    let parse = |raw: &[u8]| std::str::from_utf8(raw).ok().and_then(parse_delimited_cell);
+    let mut cells = table.column(rows, col);
+    let mut feed_row = |raw: &[u8], reset_string_after: bool| {
         let len = raw.len();
         if in_string {
             count += 1;
             sum += len as u128;
             scan_max = scan_max.max(len);
         } else if !raw.is_empty() {
-            match parse_delimited_cell(raw) {
+            match parse(raw) {
                 Some(StataNum::Finite(v)) => {
                     if !seen_double {
                         let rank = u128::from(delimited_numeric_rank(delimited_value_type(
@@ -3564,147 +2822,25 @@ fn delimited_should_promote_strl(
         }
     };
 
+    let first = table.column(rows, col).next().unwrap_or_default();
+    let starts_with_text = !is_stringcol && !first.is_empty() && parse(first).is_none();
     match cfg.strl_scan_mode {
-        StrlScanMode::ExplicitNonamesRow1 if !is_stringcol => {
-            if let Some(&first) = cells.first()
-                && !first.is_empty()
-                && parse_delimited_cell(first).is_none()
-            {
-                feed_row(first, false);
-            }
-            for &raw in cells {
-                feed_row(raw, false);
-            }
-        }
+        StrlScanMode::ExplicitNonamesRow1 if starts_with_text => feed_row(first, false),
         StrlScanMode::AutoHeaderlessWithHeaderCheck => {
-            if !is_stringcol
-                && let Some(&first) = cells.first()
-                && !first.is_empty()
-                && parse_delimited_cell(first).is_none()
-            {
+            if starts_with_text {
                 feed_row(first, true);
             }
-            for &raw in &cells[1..] {
-                feed_row(raw, false);
-            }
+            cells.next();
         }
-        _ => {
-            for &raw in cells {
-                feed_row(raw, false);
-            }
-        }
+        _ => {}
     }
+    cells.for_each(|raw| feed_row(raw, false));
 
     if scan_max <= STRL_THRESHOLD_BYTES {
         return false;
     }
     let excess = (scan_max - STRL_THRESHOLD_BYTES) as u128;
     excess.saturating_mul(count + 1) > sum.saturating_add(1)
-}
-
-fn build_delimited_string_column_with_width(
-    data_cells: &[&str],
-    max_bytes: usize,
-    promote_strl: bool,
-) -> ColumnData {
-    if promote_strl {
-        ColumnData::StrL(
-            data_cells
-                .iter()
-                .map(|&s| {
-                    if s.as_bytes().contains(&0) {
-                        StrLValue::Binary(s.as_bytes().to_vec())
-                    } else {
-                        StrLValue::Text(s.to_string())
-                    }
-                })
-                .collect(),
-        )
-    } else {
-        let mut column = FixedStrColumn::with_capacity_and_bytes(
-            max_bytes as u16,
-            data_cells.len(),
-            data_cells.iter().map(|s| s.len()).sum(),
-        );
-        for s in data_cells {
-            column.push_bytes(s.as_bytes());
-        }
-        ColumnData::Str(column)
-    }
-}
-
-fn build_delimited_numeric_column(data_cells: &[&str], as_double: bool) -> ColumnData {
-    let mut parsed_data = Vec::with_capacity(data_cells.len());
-    let mut col_type = StataStorageType::Byte;
-    let mut any_coerced_text = false;
-    for &raw in data_cells {
-        match parse_delimited_cell(raw) {
-            Some(StataNum::Finite(v)) => {
-                let ty = delimited_value_type(v, as_double);
-                if delimited_numeric_rank(ty) > delimited_numeric_rank(col_type) {
-                    col_type = ty;
-                }
-                parsed_data.push(StataNum::Finite(v));
-            }
-            Some(StataNum::Missing(tag)) => {
-                parsed_data.push(StataNum::Missing(tag));
-            }
-            None => {
-                any_coerced_text = true;
-                parsed_data.push(StataNum::Missing(StataMissing::Dot));
-            }
-        }
-    }
-    if any_coerced_text || as_double {
-        col_type = StataStorageType::Double;
-    }
-    match col_type {
-        StataStorageType::Byte => ColumnData::Byte(
-            parsed_data
-                .into_iter()
-                .map(|n| match n {
-                    StataNum::Finite(v) => PackedByte::finite(v as i8),
-                    StataNum::Missing(tag) => PackedByte::missing(tag),
-                })
-                .collect(),
-        ),
-        StataStorageType::Int => ColumnData::Int(
-            parsed_data
-                .into_iter()
-                .map(|n| match n {
-                    StataNum::Finite(v) => PackedInt::finite(v as i16),
-                    StataNum::Missing(tag) => PackedInt::missing(tag),
-                })
-                .collect(),
-        ),
-        StataStorageType::Long => ColumnData::Long(
-            parsed_data
-                .into_iter()
-                .map(|n| match n {
-                    StataNum::Finite(v) => PackedLong::finite(v as i32),
-                    StataNum::Missing(tag) => PackedLong::missing(tag),
-                })
-                .collect(),
-        ),
-        StataStorageType::Float => ColumnData::Float(
-            parsed_data
-                .into_iter()
-                .map(|n| match n {
-                    StataNum::Finite(v) => StataNum::Finite(v).to_packed_float(),
-                    StataNum::Missing(tag) => PackedFloat::missing(tag),
-                })
-                .collect(),
-        ),
-        _ => ColumnData::Double(
-            parsed_data
-                .into_iter()
-                .map(|n| match n {
-                    StataNum::Finite(v) => PackedDouble::from_f64_lossy(v),
-                    StataNum::Missing(tag) => PackedDouble::missing(tag),
-                })
-                .collect(),
-        ),
-    }
 }
 
 pub(crate) fn write_session_bytes_atomically(
@@ -3734,6 +2870,19 @@ pub(crate) fn write_bytes_atomically(
     bytes: &[u8],
     replace: bool,
 ) -> Result<(), SessionError> {
+    write_file_atomically(path, replace, |write| write(bytes))
+}
+
+/// Takes the next bytes of a file.
+type WriteBytes<'a> = dyn FnMut(&[u8]) -> Result<(), SessionError> + Send + 'a;
+
+/// Makes the file from what `fill` writes. That goes to another file in the same folder first, so an
+/// error leaves `path` as it was.
+fn write_file_atomically(
+    path: &Path,
+    replace: bool,
+    fill: impl FnOnce(&mut WriteBytes<'_>) -> Result<(), SessionError>,
+) -> Result<(), SessionError> {
     if path.is_dir() {
         return Err(SessionError::IoError {
             message: format!("file {} could not be opened", path.display()),
@@ -3759,12 +2908,20 @@ pub(crate) fn write_bytes_atomically(
         std::process::id()
     ));
 
-    if let Err(err) = crate::dataset::dta_io::write_new_file(&tmp_path, bytes) {
+    let write_error = |err: std::io::Error| SessionError::IoError {
+        message: format!("failed to write {}: {err}", path.display()),
+        rc: 603,
+    };
+    let file = fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&tmp_path);
+    let written = file.map_err(write_error).and_then(|mut file| {
+        fill(&mut |bytes| std::io::Write::write_all(&mut file, bytes).map_err(write_error))
+    });
+    if let Err(err) = written {
         let _ = fs::remove_file(&tmp_path);
-        return Err(SessionError::IoError {
-            message: format!("failed to write {}: {err}", path.display()),
-            rc: 603,
-        });
+        return Err(err);
     }
 
     let commit_res = if replace {
@@ -4015,10 +3172,22 @@ struct DictColumn {
 
 /// What separates free-format `infile` fields besides commas. Black-box Stata 19.5: form feeds,
 /// vertical tabs and the no-break space are text.
-const INFILE_BLANKS: [char; 3] = [' ', '\t', '\r'];
+const INFILE_BLANKS: [u8; 3] = *b" \t\r";
 
-/// `infile` counts columns and cuts strings in bytes and keeps bytes that are not UTF-8 (black-box
-/// Stata 19.5), so the text is read as one `char` per byte.
+/// Without the [`INFILE_BLANKS`] at the start.
+fn blanks_trimmed_start(text: &[u8]) -> &[u8] {
+    let blanks = text.iter().take_while(|b| INFILE_BLANKS.contains(b));
+    &text[blanks.count()..]
+}
+
+/// Without the [`INFILE_BLANKS`] at the end.
+fn blanks_trimmed_end(text: &[u8]) -> &[u8] {
+    let blanks = text.iter().rev().take_while(|b| INFILE_BLANKS.contains(b));
+    &text[..text.len() - blanks.count()]
+}
+
+/// A dictionary that is not UTF-8 is read as one `char` per byte, so that its labels keep their
+/// bytes.
 fn bytes_as_chars(bytes: &[u8]) -> String {
     bytes.iter().map(|&b| b as char).collect()
 }
@@ -4028,111 +3197,336 @@ fn chars_as_bytes(text: &str) -> Vec<u8> {
     text.chars().map(|c| c as u8).collect()
 }
 
-/// One `infile` field; `quoted` when a quote opened it.
-#[derive(Debug, Clone, Default)]
-struct InfileCell {
-    text: String,
+/// One `infile` field; `quoted` when a quote opened it. Black-box Stata 19.5 counts columns and cuts
+/// strings in bytes and keeps bytes that are not UTF-8.
+#[derive(Debug, Clone, Copy, Default)]
+struct InfileCell<'a> {
+    text: &'a [u8],
     quoted: bool,
 }
 
 /// Black-box Stata 19.5: a dictionary counts columns after it expands tabs to stops of 8, also
 /// inside strings. Free format keeps them.
-fn expand_tabs(line: &str) -> Vec<char> {
-    let mut out = Vec::with_capacity(line.len());
-    for c in line.chars() {
-        if c == '\t' {
-            out.resize((out.len() / 8 + 1) * 8, ' ');
+fn expand_tabs<'a>(line: &'a [u8], buffer: &'a mut Vec<u8>) -> &'a [u8] {
+    if !line.contains(&b'\t') {
+        return line;
+    }
+    buffer.clear();
+    for &b in line {
+        if b == b'\t' {
+            buffer.resize((buffer.len() / 8 + 1) * 8, b' ');
         } else {
-            out.push(c);
+            buffer.push(b);
         }
     }
-    out
+    buffer
 }
 
 /// The number a numeric `infile` field holds; `None` for other text.
-fn infile_number(t: &str, decimals: Option<usize>) -> Option<StataNum> {
-    if t.is_empty() || t == "." {
+fn infile_number(text: &[u8], decimals: Option<usize>) -> Option<StataNum> {
+    if text.is_empty() || text == b"." {
         return Some(StataNum::Missing(StataMissing::Dot));
     }
-    if let Some(m) = StataMissing::parse_tag(t) {
+    let text = std::str::from_utf8(text).ok()?;
+    if let Some(m) = StataMissing::parse_tag(text) {
         return Some(StataNum::Missing(m));
     }
-    let number = t.replace(['d', 'D'], "e");
-    let v = number.parse::<f64>().ok().filter(|v| v.is_finite())?;
-    let implied = decimals.filter(|&d| d > 0 && !number.contains(['.', 'e', 'E']));
+    let v = if text.contains(['d', 'D']) {
+        text.replace(['d', 'D'], "e").parse::<f64>()
+    } else {
+        text.parse::<f64>()
+    };
+    let v = v.ok().filter(|v| v.is_finite())?;
+    let implied = decimals.filter(|&d| d > 0 && !text.contains(['.', 'e', 'E', 'd', 'D']));
     Some(StataNum::Finite(
         implied.map_or(v, |d| v / 10.0_f64.powi(d as i32)),
     ))
 }
 
-/// Tokenize a free-format `infile` line: splits on whitespace and commas outside double or single
-/// quotes, strips outer quotes from quoted strings, and treats consecutive or trailing commas as
-/// empty (missing) fields (matching black-box Stata 19.5).
-fn tokenize_free_infile_line(line: &str) -> Vec<InfileCell> {
-    let mut out = Vec::new();
-    let chars: Vec<char> = line.chars().collect();
-    let n = chars.len();
-    let mut i = 0usize;
+/// Calls `token` with the fields of a free-format `infile` line: splits on whitespace and commas
+/// outside double or single quotes, strips outer quotes from quoted strings, and treats consecutive
+/// or trailing commas as empty (missing) fields (matching black-box Stata 19.5).
+fn for_each_free_infile_token<'a>(mut line: &'a [u8], mut token: impl FnMut(InfileCell<'a>)) {
     let mut trailing_comma = false;
-    while i < n {
-        while i < n && INFILE_BLANKS.contains(&chars[i]) {
-            i += 1;
-        }
-        if i >= n {
-            break;
-        }
-        trailing_comma = false;
-        if chars[i] == ',' {
-            out.push(InfileCell::default());
-            i += 1;
+    loop {
+        line = blanks_trimmed_start(line);
+        let Some(&first) = line.first() else { break };
+        if first == b',' {
+            token(InfileCell::default());
+            line = &line[1..];
             trailing_comma = true;
             continue;
         }
-        if chars[i] == '"' || chars[i] == '\'' {
-            let q = chars[i];
-            i += 1;
-            let mut s = String::new();
-            while i < n && chars[i] != q {
-                s.push(chars[i]);
-                i += 1;
+        let quoted = matches!(first, b'"' | b'\'');
+        if quoted {
+            line = &line[1..];
+        }
+        let ends = |b: &u8| {
+            if quoted {
+                *b == first
+            } else {
+                *b == b',' || INFILE_BLANKS.contains(b)
             }
-            if i < n && chars[i] == q {
-                i += 1;
-            }
-            out.push(InfileCell {
-                text: s,
-                quoted: true,
-            });
-            while i < n && INFILE_BLANKS.contains(&chars[i]) {
-                i += 1;
-            }
-            if i < n && chars[i] == ',' {
-                i += 1;
-                trailing_comma = true;
-            }
-        } else {
-            let mut s = String::new();
-            while i < n && !INFILE_BLANKS.contains(&chars[i]) && chars[i] != ',' {
-                s.push(chars[i]);
-                i += 1;
-            }
-            out.push(InfileCell {
-                text: s,
-                quoted: false,
-            });
-            while i < n && INFILE_BLANKS.contains(&chars[i]) {
-                i += 1;
-            }
-            if i < n && chars[i] == ',' {
-                i += 1;
-                trailing_comma = true;
-            }
+        };
+        let len = line.iter().position(ends).unwrap_or(line.len());
+        let text;
+        (text, line) = line.split_at(len);
+        token(InfileCell { text, quoted });
+        if quoted && !line.is_empty() {
+            line = &line[1..];
+        }
+        line = blanks_trimmed_start(line);
+        trailing_comma = line.first() == Some(&b',');
+        if trailing_comma {
+            line = &line[1..];
         }
     }
     if trailing_comma {
-        out.push(InfileCell::default());
+        token(InfileCell::default());
     }
-    out
+}
+
+/// What `infile` has read of one variable.
+enum InfileColumn {
+    /// Numbers, or strings of a given width.
+    Known(ColumnData),
+    /// Strings that decide their width: all in one buffer, and where each of them ends.
+    Strings { text: Vec<u8>, ends: Offsets },
+}
+
+/// Takes the fields of `infile` in the order in which they are read, and keeps only their values.
+struct InfileReader<'a> {
+    cols: &'a [DictColumn],
+    columns: Vec<InfileColumn>,
+    /// The observations to keep.
+    rows: Range<usize>,
+    dictionary: bool,
+    automatic: bool,
+    value_labels: BTreeMap<String, BTreeMap<i32, Vec<u8>>>,
+    /// The codes of the texts in the value labels that are in use.
+    codes: HashMap<&'a str, HashMap<Vec<u8>, i32>>,
+}
+
+impl<'a> InfileReader<'a> {
+    fn new(
+        cols: &'a [DictColumn],
+        rows: Range<usize>,
+        n_obs: usize,
+        dictionary: bool,
+        automatic: bool,
+        value_labels: BTreeMap<String, BTreeMap<i32, Vec<u8>>>,
+    ) -> Self {
+        // The observations to expect, of which there may be fewer.
+        let n_obs = rows.end.min(n_obs).saturating_sub(rows.start);
+        let columns = cols
+            .iter()
+            .map(|col| match (col.is_string, col.storage) {
+                (true, StataStorageType::Str(_)) => {
+                    InfileColumn::Known(ColumnData::with_capacity_for_concat(col.storage, n_obs, 0))
+                }
+                (true, _) => InfileColumn::Strings {
+                    text: Vec::new(),
+                    ends: Offsets::default(),
+                },
+                (false, StataStorageType::Str(_) | StataStorageType::StrL) => InfileColumn::Known(
+                    ColumnData::with_capacity_for_concat(StataStorageType::Double, n_obs, 0),
+                ),
+                (false, kind) => {
+                    InfileColumn::Known(ColumnData::with_capacity_for_concat(kind, n_obs, 0))
+                }
+            })
+            .collect();
+        Self {
+            cols,
+            columns,
+            rows,
+            dictionary,
+            automatic,
+            value_labels,
+            codes: HashMap::new(),
+        }
+    }
+
+    fn read(&mut self, row: usize, ci: usize, cell: InfileCell<'_>) {
+        if !self.rows.contains(&row) {
+            return;
+        }
+        let col = &self.cols[ci];
+        if col.is_string {
+            let value = if self.dictionary {
+                blanks_trimmed_end(cell.text)
+            } else {
+                cell.text
+            };
+            match &mut self.columns[ci] {
+                InfileColumn::Known(ColumnData::Str(strings)) => strings.push_bytes(value),
+                InfileColumn::Known(_) => unreachable!("a string variable has a string column"),
+                InfileColumn::Strings { text, ends } => {
+                    text.extend_from_slice(value);
+                    ends.push(text.len());
+                }
+            }
+            return;
+        }
+        let number = (self.number(cell, col))
+            .or_else(|| {
+                self.code(cell.text, col)
+                    .map(f64::from)
+                    .map(StataNum::Finite)
+            })
+            .unwrap_or(StataNum::Missing(StataMissing::Dot));
+        if let InfileColumn::Known(column) = &mut self.columns[ci] {
+            push_delimited_number(column, number);
+        }
+    }
+
+    fn number(&self, cell: InfileCell<'_>, col: &DictColumn) -> Option<StataNum> {
+        let text = blanks_trimmed_end(blanks_trimmed_start(cell.text));
+        // Black-box Stata 19.5: in free format every quoted token is text, in a dictionary only a
+        // quoted blank is.
+        if cell.quoted && (!self.dictionary || text.is_empty()) {
+            return None;
+        }
+        infile_number(text, col.decimals)
+    }
+
+    /// Black-box Stata 19.5: value labels in memory survive `infile, clear`, and text in a labelled
+    /// numeric variable, less its trailing blanks, takes its code from them. With `automatic`, text
+    /// the label does not hold gets the next code above the highest one, in the order the values
+    /// are read.
+    fn code(&mut self, text: &[u8], col: &'a DictColumn) -> Option<i32> {
+        let label = col.vallab.as_deref()?;
+        let table = self.value_labels.entry(label.to_string()).or_default();
+        let codes = self.codes.entry(label).or_insert_with(|| {
+            // Reversed, so that the lowest of several codes with one text stays.
+            table.iter().rev().map(|(c, t)| (t.clone(), *c)).collect()
+        });
+        let text = blanks_trimmed_end(text);
+        // Black-box Stata 19.5: a dictionary drops a (second) leading quote from label text.
+        let unquoted = text.strip_prefix(b"\"").filter(|_| self.dictionary);
+        let text = unquoted.unwrap_or(text);
+        if let Some(&code) = codes.get(text) {
+            return Some(code);
+        }
+        if !self.automatic {
+            return None;
+        }
+        let highest = table.keys().next_back().copied().unwrap_or(0);
+        let next = highest.saturating_add(1).max(1);
+        table.insert(next, text.to_vec());
+        codes.insert(text.to_vec(), next);
+        Some(next)
+    }
+}
+
+/// Reads the lines of a fixed-format file, `lines_per_obs` for each observation, and returns the
+/// number of observations.
+fn read_infile_dictionary_data(
+    reader: &mut InfileReader<'_>,
+    lines: &[&[u8]],
+    lines_per_obs: usize,
+    cancel: &CancelToken,
+) -> Result<usize, SessionError> {
+    let cols = reader.cols;
+    // Black-box Stata 19.5: back on a line, reading goes on behind the last field read there.
+    let read_before: Vec<Option<usize>> = (0..cols.len())
+        .map(|ci| (0..ci).rev().find(|&p| cols[p].line == cols[ci].line))
+        .collect();
+    let mut field_ends = vec![0usize; cols.len()];
+    let (mut expanded, mut joined) = (Vec::new(), Vec::new());
+    let mut n_obs = 0;
+    for first_line in (0..lines.len()).step_by(lines_per_obs) {
+        if n_obs % DELIMITED_CANCEL_STRIDE == 0 {
+            cancel.check()?;
+        }
+        let mut ci = 0;
+        while ci < cols.len() {
+            // The fields up to the next change of the line
+            let at = cols[ci].line;
+            let raw = lines.get(first_line + at).copied().unwrap_or(&[]);
+            let line = expand_tabs(raw, &mut expanded);
+            while let Some(col) = cols.get(ci).filter(|col| col.line == at) {
+                let start = col.skip_chars
+                    + col
+                        .start_col
+                        .map_or_else(|| read_before[ci].map_or(0, |p| field_ends[p]), |c| c - 1);
+                let cell = if let Some(w) = col.width {
+                    let end = start.saturating_add(w);
+                    field_ends[ci] = end;
+                    let mut text = blanks_trimmed_start(
+                        line.get(start..end.min(line.len())).unwrap_or_default(),
+                    );
+                    if !col.is_string {
+                        text = blanks_trimmed_end(text);
+                        // Black-box Stata 19.5: `%5f` reads `1 2` as 12 and `not so` as `notso`.
+                        if text.iter().any(|b| INFILE_BLANKS.contains(b)) {
+                            joined.clear();
+                            joined.extend(text.iter().filter(|b| !INFILE_BLANKS.contains(b)));
+                            text = &joined;
+                        }
+                    }
+                    // It drops a quote that opens the field and keeps the one that closes it.
+                    let unquoted = text.strip_prefix(b"\"");
+                    InfileCell {
+                        text: unquoted.unwrap_or(text),
+                        quoted: unquoted.is_some(),
+                    }
+                } else {
+                    // The next token at or after `start`. Commas are text here.
+                    let behind = line.get(start..).unwrap_or_default();
+                    let mut rest = blanks_trimmed_start(behind);
+                    let quote = rest.first().copied().filter(|b| matches!(b, b'"' | b'\''));
+                    rest = &rest[usize::from(quote.is_some())..];
+                    let len = rest
+                        .iter()
+                        .position(|b| quote.map_or(INFILE_BLANKS.contains(b), |q| *b == q))
+                        .unwrap_or(rest.len());
+                    let from = start + (behind.len() - rest.len());
+                    field_ends[ci] = from + len + usize::from(quote.is_some());
+                    InfileCell {
+                        text: &rest[..len],
+                        quoted: quote.is_some(),
+                    }
+                };
+                reader.read(n_obs, ci, cell);
+                ci += 1;
+            }
+        }
+        n_obs += 1;
+    }
+    Ok(n_obs)
+}
+
+/// Reads the lines of a free-format file, value after value, and returns the number of observations.
+/// `per_variable` are the values of one variable that stand together with `byvariable()`. Missing
+/// fields fill up the last observation, as in Stata.
+fn read_free_infile_data(
+    reader: &mut InfileReader<'_>,
+    lines: &[&[u8]],
+    per_variable: Option<usize>,
+    cancel: &CancelToken,
+) -> Result<usize, SessionError> {
+    let k = reader.cols.len();
+    let place = |i: usize| per_variable.map_or((i / k, i % k), |n| (i % n, i / n));
+    let mut n_read = 0;
+    for (i, line) in lines.iter().enumerate() {
+        if i % DELIMITED_CANCEL_STRIDE == 0 {
+            cancel.check()?;
+        }
+        for_each_free_infile_token(line, |cell| {
+            let (row, ci) = place(n_read);
+            if ci < k {
+                reader.read(row, ci, cell);
+            }
+            n_read += 1;
+        });
+    }
+    let n_obs = per_variable.unwrap_or(n_read.div_ceil(k));
+    for i in n_read..n_obs.saturating_mul(k) {
+        let (row, ci) = place(i);
+        reader.read(row, ci, InfileCell::default());
+    }
+    Ok(n_obs)
 }
 
 /// The names of a range in an `infile` list: `a1-a3` is `a1 a2 a3`, `a01-a03` is `a01 a2 a3`
@@ -4380,107 +3774,17 @@ pub fn exec_infile(session: &mut StataSession, rest: &str) -> Result<(), Session
             format!("file {} not found: {e}", data_resolved.display()),
         )
     })?;
-    let data_text = bytes_as_chars(&data_bytes);
-    let all_lines: Vec<&str> = data_text.lines().collect();
-    let skip_lines = first_line.saturating_sub(1).min(all_lines.len());
-    let raw_lines: &[&str] = &all_lines[skip_lines..];
+    // Without `\n` or `\r\n` at the end.
+    let all_lines: Vec<&[u8]> = data_bytes
+        .split_inclusive(|&b| b == b'\n')
+        .map(|line| match line.strip_suffix(b"\n") {
+            Some(line) => line.strip_suffix(b"\r").unwrap_or(line),
+            None => line,
+        })
+        .collect();
+    let raw_lines = &all_lines[first_line.saturating_sub(1).min(all_lines.len())..];
 
-    let mut col_cells: Vec<Vec<InfileCell>> = vec![Vec::new(); cols.len()];
-    let mut n_obs = 0usize;
-
-    if is_dict_mode {
-        let mut li = 0usize;
-        let mut chars: Vec<char> = Vec::new();
-        let mut chars_line = usize::MAX;
-        // Black-box Stata 19.5: back on a line, reading goes on behind the last field read there.
-        let read_before: Vec<Option<usize>> = (0..cols.len())
-            .map(|ci| (0..ci).rev().find(|&p| cols[p].line == cols[ci].line))
-            .collect();
-        let mut field_ends = vec![0usize; cols.len()];
-        while li < raw_lines.len() {
-            for (ci, col) in cols.iter().enumerate() {
-                let cur_line = li + col.line;
-                if chars_line != cur_line {
-                    chars = expand_tabs(raw_lines.get(cur_line).copied().unwrap_or(""));
-                    chars_line = cur_line;
-                }
-                let start = col.skip_chars
-                    + col
-                        .start_col
-                        .map_or_else(|| read_before[ci].map_or(0, |p| field_ends[p]), |c| c - 1);
-                let cell = if let Some(w) = col.width {
-                    field_ends[ci] = start + w;
-                    let field: String = chars
-                        .get(start..(start + w).min(chars.len()))
-                        .unwrap_or(&[])
-                        .iter()
-                        // Black-box Stata 19.5: `%5f` reads `1 2` as 12 and `not so` as `notso`.
-                        .filter(|c| col.is_string || !INFILE_BLANKS.contains(c))
-                        .collect();
-                    // It drops a quote that opens the field and keeps the one that closes it.
-                    let text = field.trim_start_matches(INFILE_BLANKS);
-                    let unquoted = text.strip_prefix('"');
-                    InfileCell {
-                        text: unquoted.unwrap_or(text).to_string(),
-                        quoted: unquoted.is_some(),
-                    }
-                } else {
-                    // The next token at or after `start`. Commas are text here.
-                    let mut p = start;
-                    while p < chars.len() && INFILE_BLANKS.contains(&chars[p]) {
-                        p += 1;
-                    }
-                    let quote = chars.get(p).copied().filter(|c| matches!(c, '"' | '\''));
-                    p += usize::from(quote.is_some());
-                    let rest = chars.get(p..).unwrap_or(&[]);
-                    let len = rest
-                        .iter()
-                        .position(|c| quote.map_or(INFILE_BLANKS.contains(c), |q| *c == q))
-                        .unwrap_or(rest.len());
-                    field_ends[ci] = p + len + usize::from(quote.is_some());
-                    InfileCell {
-                        text: rest[..len].iter().collect(),
-                        quoted: quote.is_some(),
-                    }
-                };
-                col_cells[ci].push(cell);
-            }
-            n_obs += 1;
-            li += lines_per_obs;
-        }
-    } else {
-        // Free-format whitespace/comma-delimited tokens across lines, preserving incomplete
-        // trailing observations (filling missing cells, matching Stata `infile`).
-        let mut all_toks: Vec<InfileCell> = Vec::new();
-        for line in raw_lines {
-            all_toks.extend(tokenize_free_infile_line(line));
-        }
-        let k = cols.len();
-        if let Some(n_per_var) = byvariable {
-            for (ci, col_vec) in col_cells.iter_mut().enumerate().take(k) {
-                for r in 0..n_per_var {
-                    col_vec.push(
-                        all_toks
-                            .get(ci * n_per_var + r)
-                            .cloned()
-                            .unwrap_or_default(),
-                    );
-                }
-            }
-            n_obs = n_per_var;
-        } else {
-            let rows = all_toks.len().div_ceil(k);
-            for r in 0..rows {
-                for (ci, col_vec) in col_cells.iter_mut().enumerate().take(k) {
-                    col_vec.push(all_toks.get(r * k + ci).cloned().unwrap_or_default());
-                }
-                n_obs += 1;
-            }
-        }
-    }
-
-    // Apply `in` range if specified.
-    let (row_lo, row_hi) = if let Some(ir) = in_range {
+    let rows = if let Some(ir) = in_range {
         // Black-box Stata 19.5: the range is one of lines to read. It may end behind the data, `l`
         // is behind any data, and it cannot count from the end.
         let bound = |b| match b {
@@ -4489,124 +3793,54 @@ pub fn exec_infile(session: &mut StataSession, rest: &str) -> Result<(), Session
             crate::commands::InBound::Index(i) => usize::try_from(i).ok().filter(|&i| i >= 1),
         };
         match (bound(ir.start), bound(ir.end)) {
-            (Some(lo), Some(hi)) if lo <= hi => ((lo - 1).min(n_obs), hi.min(n_obs)),
+            (Some(lo), Some(hi)) if lo <= hi => lo - 1..hi,
             _ => return Err(SessionError::runtime(198, "invalid in range")),
         }
     } else {
-        (0, n_obs)
+        0..usize::MAX
     };
-    let final_n = row_hi.saturating_sub(row_lo);
-    // Black-box Stata 19.5: value labels in memory survive `infile, clear`, and text in a labelled
-    // numeric variable, less its trailing blanks, takes its code from them. With `automatic`, text
-    // the label does not hold gets the next code above the highest one, in the order the values
-    // are read.
-    let mut value_labels = session.dataset().all_value_labels_raw_bytes();
-    let labelled: Vec<(usize, &str)> = cols
-        .iter()
-        .enumerate()
-        .filter(|(_, col)| !col.is_string)
-        .filter_map(|(ci, col)| Some((ci, col.vallab.as_deref()?)))
-        .collect();
-    let cells: Vec<(usize, &(usize, &str))> = if byvariable.is_some() {
-        labelled
-            .iter()
-            .flat_map(|col| (row_lo..row_hi).map(move |row| (row, col)))
-            .collect()
+    let cancel = session.cancel_token().clone();
+    let value_labels = session.dataset().all_value_labels_raw_bytes();
+    let mut reader = InfileReader::new(
+        &cols,
+        rows.clone(),
+        if is_dict_mode {
+            raw_lines.len().div_ceil(lines_per_obs)
+        } else {
+            0
+        },
+        is_dict_mode,
+        automatic,
+        value_labels,
+    );
+    let n_obs = if is_dict_mode {
+        read_infile_dictionary_data(&mut reader, raw_lines, lines_per_obs, &cancel)?
     } else {
-        (row_lo..row_hi)
-            .flat_map(|row| labelled.iter().map(move |col| (row, col)))
-            .collect()
+        read_free_infile_data(&mut reader, raw_lines, byvariable, &cancel)?
     };
-    // Black-box Stata 19.5: in free format every quoted token is text, in a dictionary only a
-    // quoted blank is.
-    let number = |cell: &InfileCell, col: &DictColumn| {
-        let text = cell.text.trim_matches(INFILE_BLANKS);
-        if cell.quoted && (!is_dict_mode || text.is_empty()) {
-            return None;
-        }
-        infile_number(text, col.decimals)
-    };
-    let mut known: std::collections::HashMap<&str, std::collections::HashMap<Vec<u8>, i32>> =
-        std::collections::HashMap::new();
-    for (row, &(ci, label)) in cells {
-        let cell = &mut col_cells[ci][row];
-        if number(cell, &cols[ci]).is_some() {
-            continue;
-        }
-        let table = value_labels.entry(label.to_string()).or_default();
-        let codes = known.entry(label).or_insert_with(|| {
-            // Reversed, so that the lowest of several codes with one text stays.
-            table.iter().rev().map(|(c, t)| (t.clone(), *c)).collect()
-        });
-        let text = cell.text.trim_end_matches(INFILE_BLANKS);
-        // Black-box Stata 19.5: a dictionary drops a (second) leading quote from label text.
-        let unquoted = text.strip_prefix('"').filter(|_| is_dict_mode);
-        let text = chars_as_bytes(unquoted.unwrap_or(text));
-        let code = match codes.get(&text) {
-            Some(&code) => code,
-            None if automatic => {
-                let highest = table.keys().next_back().copied().unwrap_or(0);
-                let next = highest.saturating_add(1).max(1);
-                table.insert(next, text.clone());
-                codes.insert(text, next);
-                next
-            }
-            None => continue,
-        };
-        // The decimal point keeps the implied decimals of a dictionary `%w.d` away.
-        *cell = InfileCell {
-            text: format!("{code}."),
-            quoted: false,
-        };
-    }
+    let InfileReader {
+        columns,
+        mut value_labels,
+        ..
+    } = reader;
     value_labels.retain(|_, entries| !entries.is_empty());
 
     let mut ds = StataDataset::new();
-    ds.set_obs(final_n)?;
+    ds.set_obs(rows.end.min(n_obs).saturating_sub(rows.start))?;
     for (name, entries) in value_labels {
         ds.define_value_label_raw(name, entries);
     }
 
-    for (ci, col) in cols.iter().enumerate() {
-        let slice = &col_cells[ci][row_lo..row_hi];
-        let col_data = if col.is_string {
-            let texts = slice.iter().map(|cell| {
-                chars_as_bytes(if is_dict_mode {
-                    cell.text.trim_end_matches(INFILE_BLANKS)
-                } else {
-                    &cell.text
-                })
-            });
-            let width = match col.storage {
-                StataStorageType::Str(w) => w,
-                _ => texts
-                    .clone()
-                    .map(|t| t.len())
-                    .max()
-                    .unwrap_or(1)
-                    .clamp(1, 2045) as u16,
-            };
-            ColumnData::Str(crate::dataset::FixedStrColumn::from_bytes_iter(
-                width, texts,
-            ))
-        } else {
-            let nums = slice
-                .iter()
-                .map(|cell| number(cell, col).unwrap_or(StataNum::Missing(StataMissing::Dot)));
-            match col.storage {
-                StataStorageType::Byte => {
-                    ColumnData::Byte(nums.map(StataNum::to_packed_byte).collect())
-                }
-                StataStorageType::Int => {
-                    ColumnData::Int(nums.map(StataNum::to_packed_int).collect())
-                }
-                StataStorageType::Long => {
-                    ColumnData::Long(nums.map(StataNum::to_packed_long).collect())
-                }
-                StataStorageType::Float => {
-                    ColumnData::Float(nums.map(StataNum::to_packed_float).collect())
-                }
-                _ => ColumnData::Double(nums.map(StataNum::to_packed_double).collect()),
+    for (col, column) in cols.iter().zip(columns) {
+        let col_data = match column {
+            InfileColumn::Known(column) => column,
+            InfileColumn::Strings { text, ends } => {
+                let texts = (0..ends.len()).map(|i| &text[ends.span(i)]);
+                let width = texts.clone().map(<[u8]>::len).max().unwrap_or(1);
+                ColumnData::Str(crate::dataset::FixedStrColumn::from_bytes_iter(
+                    width.clamp(1, 2045) as u16,
+                    texts,
+                ))
             }
         };
         let mut var = StataVariable::new(col.name.clone(), col_data);
@@ -5088,5 +4322,45 @@ mod delimited_offsets_tests {
             let start = if i == 0 { 0 } else { ends[i - 1] };
             assert_eq!(offsets.span(i), start..ends[i]);
         }
+    }
+}
+
+#[cfg(test)]
+mod delimited_file_tests {
+    use super::*;
+
+    #[cfg(unix)]
+    #[test]
+    fn pieces_are_the_whole_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("a.csv");
+        let data: Vec<u8> = (0..9 * 1024 * 1024 + 7_u32)
+            .map(|i| (i ^ (i >> 9)) as u8)
+            .collect();
+        fs::write(&path, &data).unwrap();
+        assert!(read_in_pieces(&path, 3) == Some(data));
+        fs::write(&path, "a,b").unwrap();
+        // These are left to the usual way, which also has the error messages.
+        assert_eq!(read_in_pieces(&path, 3), None);
+        assert_eq!(read_in_pieces(dir.path(), 3), None);
+        assert_eq!(read_in_pieces(&dir.path().join("none.csv"), 3), None);
+    }
+
+    #[test]
+    fn characters_on_the_border_of_pieces_are_whole() {
+        const PIECE: usize = 1024 * 1024;
+        for shift in 0..4 {
+            let mut text = vec![b'a'; shift];
+            text.extend("\u{1f600}".bytes().cycle().take(2 * PIECE + 400));
+            assert!(is_utf8(&text, 3));
+            for at in [PIECE - 2, PIECE, 2 * PIECE + 1, text.len() - 1] {
+                let right = std::mem::replace(&mut text[at], b'a');
+                assert!(!is_utf8(&text, 3), "{shift} {at}");
+                text[at] = right;
+            }
+            text.pop();
+            assert!(!is_utf8(&text, 3));
+        }
+        assert!(!is_utf8(&vec![0x80; 3 * PIECE], 2));
     }
 }

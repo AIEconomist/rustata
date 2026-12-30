@@ -24,10 +24,12 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
+use faer::traits::pulp::{Arch, Simd, WithSimd};
 use serde::{Deserialize, Serialize};
 
 use crate::dataset::{ColumnData, StataDataset, StataNum};
 use crate::estimation::factor::{FittedColumnSpec, FittedComponent, FittedDesignSpec};
+use crate::estimation::tiled_sums::{FEW_COLUMNS, OuterSums};
 
 /// Smallest equilibrated pivot of the active block accepted by the solve; below it the active
 /// columns are numerically dependent and no alias structure is formed.
@@ -388,9 +390,13 @@ fn moments(
             return None;
         }
         mean.iter_mut().for_each(|v| *v /= w_sum);
-        for j in shifted {
+        for &j in &shifted {
             dense[j / 64] |= 1 << (j % 64);
             shift[j] = mean[j];
+        }
+        if shifted.len() >= FEW_COLUMNS && shift.iter().all(|v| v.is_finite()) {
+            let (s, t) = sums_of_many_shifted(design, rows, &shifted, &shift);
+            return Some(Moments { w_sum, mean, s, t });
         }
     }
     let mut s = vec![0.0; m * m];
@@ -431,6 +437,146 @@ fn moments(
         mean = t.iter().map(|sum| sum / w_sum).collect();
     }
     Some(Moments { w_sum, mean, s, t })
+}
+
+/// `s` and `t` of [`Moments`] for many shifted columns. Every cell gets the terms of the loop there in
+/// the same order; products with a zero, which that loop leaves out, change no bit.
+fn sums_of_many_shifted(
+    design: &RowDesign<'_>,
+    rows: impl Iterator<Item = (usize, f64)>,
+    shifted: &[usize],
+    shift: &[f64],
+) -> (Vec<f64>, Vec<f64>) {
+    let (m, d) = (shift.len(), shifted.len());
+    let mut place = vec![None; m];
+    for (at, &j) in shifted.iter().enumerate() {
+        place[j] = Some(at);
+    }
+    let mut values = vec![0.0; design.vars.len()];
+    let mut alive = design.all.clone();
+    let mut s = vec![0.0; m * m];
+    let mut t = vec![0.0; m];
+    let mut among_shifted = OuterSums::new(d, 1, 1);
+    // `[j][at]`: the products of the unshifted column `j` with the shifted ones.
+    let mut with_shifted = vec![0.0; m * d];
+    let mut t_shifted = vec![0.0; d];
+    let zeros: Vec<f64> = shifted.iter().map(|&j| 0.0 - shift[j]).collect();
+    let mut y = zeros.clone();
+    let mut unshifted: Vec<(usize, f64)> = Vec::with_capacity(m);
+    for (row, w) in rows {
+        if !design.load(row, &mut values, &mut alive) {
+            continue;
+        }
+        y.copy_from_slice(&zeros);
+        unshifted.clear();
+        for_each_bit(&alive, |j| {
+            let v = design.value(j, &values);
+            match place[j] {
+                Some(at) => y[at] = v - shift[j],
+                None if v != 0.0 => unshifted.push((j, v)),
+                None => {}
+            }
+        });
+        among_shifted.add(w, &y);
+        for (sum, y) in t_shifted.iter_mut().zip(&y) {
+            *sum += w * y;
+        }
+        for (k, &(a, ya)) in unshifted.iter().enumerate() {
+            let wya = w * ya;
+            t[a] += wya;
+            for &(b, yb) in &unshifted[k..] {
+                s[a * m + b] += wya * yb;
+            }
+            // The weight goes to the column that comes first.
+            let after = shifted.partition_point(|&j| j < a);
+            let (cells_before, cells_after) = with_shifted[a * d..][..d].split_at_mut(after);
+            for (cell, y) in cells_before.iter_mut().zip(&y) {
+                *cell += w * y * ya;
+            }
+            for (cell, y) in cells_after.iter_mut().zip(&y[after..]) {
+                *cell += wya * y;
+            }
+        }
+    }
+    let among_shifted = among_shifted.finish();
+    for (at, &a) in shifted.iter().enumerate() {
+        t[a] = t_shifted[at];
+        for (cell, &b) in among_shifted[at * d..][..d].iter().zip(shifted).skip(at) {
+            s[a * m + b] = *cell;
+        }
+        for j in (0..m).filter(|&j| place[j].is_none()) {
+            s[a.min(j) * m + a.max(j)] = with_shifted[j * d + at];
+        }
+    }
+    (s, t)
+}
+
+/// `row -= f * other`
+#[inline(always)]
+fn subtract(row: &mut [f64], f: f64, other: &[f64]) {
+    for (cell, v) in row.iter_mut().zip(other) {
+        *cell -= f * v;
+    }
+}
+
+/// Solves `C_AA X = C_AO` for the active columns `A` and the omitted columns `O` of the symmetric
+/// `m x m` matrix `c`: `X[a][o]`, by rows. `None` if the active columns are numerically dependent.
+///
+/// It goes row by row through the Cholesky factor and through all of `X`, but every cell takes the
+/// same steps in the same order as if it were computed on its own: that decides its last bits.
+struct Projection<'a> {
+    c: &'a [f64],
+    m: usize,
+    active: &'a [usize],
+    omitted: &'a [usize],
+}
+
+/// `WithSimd` only selects the instruction set that everything inlined here is compiled for.
+impl WithSimd for Projection<'_> {
+    type Output = Option<Vec<f64>>;
+
+    #[inline(always)]
+    fn with_simd<S: Simd>(self, _simd: S) -> Self::Output {
+        let (k, r) = (self.active.len(), self.omitted.len());
+        let part = |columns: &[usize]| -> Vec<f64> {
+            let rows = self.active.iter().map(|&a| &self.c[a * self.m..][..self.m]);
+            rows.flat_map(|row| columns.iter().map(|&b| row[b]))
+                .collect()
+        };
+        // The factor `U` with `U'U = C_AA`, in the upper triangle.
+        let mut u = part(self.active);
+        for q in 0..k {
+            let (done, rest) = u.split_at_mut((q + 1) * k);
+            let pivot = &mut done[q * k..];
+            if pivot[q].is_nan() || pivot[q] <= PIVOT_TOL {
+                return None;
+            }
+            let root = pivot[q].sqrt();
+            pivot[q] = root;
+            pivot[q + 1..].iter_mut().for_each(|v| *v /= root);
+            for (i, row) in (q + 1..k).zip(rest.chunks_exact_mut(k)) {
+                subtract(&mut row[i..], pivot[i], &pivot[i..]);
+            }
+        }
+        let mut x = part(self.omitted);
+        for i in 0..k {
+            let (done, rest) = x.split_at_mut(i * r);
+            let row = &mut rest[..r];
+            for (q, known) in done.chunks_exact(r).enumerate() {
+                subtract(row, u[q * k + i], known);
+            }
+            row.iter_mut().for_each(|v| *v /= u[i * k + i]);
+        }
+        for i in (0..k).rev() {
+            let (rest, done) = x.split_at_mut((i + 1) * r);
+            let row = &mut rest[i * r..];
+            for (q, known) in (i + 1..k).zip(done.chunks_exact(r)) {
+                subtract(row, u[i * k + q], known);
+            }
+            row.iter_mut().for_each(|v| *v /= u[i * k + i]);
+        }
+        Some(x)
+    }
 }
 
 /// Finite value of `col` on `row`.
@@ -564,58 +710,31 @@ impl DesignAliases {
                 c[a * m + b] /= scale[a] * scale[b];
             }
         }
-        // Cholesky factor of the active block.
-        let act: Vec<usize> = (0..m)
-            .filter(|&a| !design.columns[work[a]].is_omitted)
-            .collect();
-        let k = act.len();
-        let mut l = vec![0.0; k * k];
-        for i in 0..k {
-            for j in 0..=i {
-                let mut v = c[act[i] * m + act[j]];
-                for q in 0..j {
-                    v -= l[i * k + q] * l[j * k + q];
-                }
-                if i == j {
-                    if v.is_nan() || v <= PIVOT_TOL {
-                        return None;
-                    }
-                    l[i * k + i] = v.sqrt();
-                } else {
-                    l[i * k + j] = v / l[j * k + j];
-                }
-            }
-        }
+        let is_omitted = |&a: &usize| design.columns[work[a]].is_omitted;
+        let (dropped, act): (Vec<usize>, Vec<usize>) = (0..m).partition(is_omitted);
+        let x = Arch::new().dispatch(Projection {
+            c: &c,
+            m,
+            active: &act,
+            omitted: &dropped,
+        })?;
+        let position = |j: usize| active.binary_search(&j).ok();
+        let positions: Vec<usize> = act
+            .iter()
+            .map(|&a| position(work[a]))
+            .collect::<Option<_>>()?;
         let mut out = Vec::with_capacity(omitted.len());
-        for &o in &omitted {
-            let oa = work.iter().position(|&j| j == o)?;
-            // Solve `L L' x = c_{A,o}` (equilibrated), then undo the scaling.
-            let mut x: Vec<f64> = act.iter().map(|&a| c[a * m + oa]).collect();
-            for i in 0..k {
-                let mut v = x[i];
-                for q in 0..i {
-                    v -= l[i * k + q] * x[q];
-                }
-                x[i] = v / l[i * k + i];
-            }
-            for i in (0..k).rev() {
-                let mut v = x[i];
-                for q in i + 1..k {
-                    v -= l[q * k + i] * x[q];
-                }
-                x[i] = v / l[i * k + i];
-            }
+        for (at, (&o, &oa)) in omitted.iter().zip(&dropped).enumerate() {
+            // Undo the scaling.
             let mut coef = vec![0.0; active.len()];
             let mut cons = mean[oa];
-            for (i, &a) in act.iter().enumerate() {
-                let value = x[i] * scale[oa] / scale[a];
+            for (i, (&a, &pos)) in act.iter().zip(&positions).enumerate() {
+                let value = x[i * dropped.len() + at] * scale[oa] / scale[a];
                 cons -= value * mean[a];
-                let pos = active.iter().position(|&j| j == work[a])?;
                 coef[pos] = value;
             }
             if let Some(cj) = constant {
-                let pos = active.iter().position(|&j| j == cj)?;
-                coef[pos] = cons;
+                coef[position(cj)?] = cons;
             }
             if coef.iter().any(|v| !v.is_finite()) {
                 return None;
@@ -740,7 +859,15 @@ mod moments_tests {
         mixed.extend((0..5).map(|l| vec![cont("x"), level("g", l), cont("z")]));
         let mut overflow = mixed.clone();
         overflow.push(vec![cont("big"), cont("big"), level("f", 1)]);
-        for (case, columns) in [factors, mixed, overflow].into_iter().enumerate() {
+        // Many columns with a continuous part, also between the others.
+        let mut many = mixed.clone();
+        many.extend((0..70).map(|l| vec![cont("x"), level("many", l)]));
+        many.extend((0..9).map(|l| vec![level("many", 3 * l)]));
+        many.extend((0..5).map(|l| vec![cont("z"), level("g", l)]));
+        let mut many_overflow = many.clone();
+        many_overflow.push(vec![cont("big"), cont("big"), level("f", 1)]);
+        let cases = [factors, mixed, overflow, many, many_overflow];
+        for (case, columns) in cases.into_iter().enumerate() {
             let columns = columns.into_iter().map(|components| {
                 let mut spec = continuous_column_spec("", "", "");
                 spec.components = components;
@@ -765,6 +892,104 @@ mod moments_tests {
                         );
                     }
                 }
+            }
+        }
+    }
+
+    /// The projection with one sum per cell.
+    fn plain_projection(c: &[f64], m: usize, act: &[usize], omitted: &[usize]) -> Option<Vec<f64>> {
+        let k = act.len();
+        let mut l = vec![0.0; k * k];
+        for i in 0..k {
+            for j in 0..=i {
+                let mut v = c[act[i] * m + act[j]];
+                for q in 0..j {
+                    v -= l[i * k + q] * l[j * k + q];
+                }
+                if i == j {
+                    if v.is_nan() || v <= PIVOT_TOL {
+                        return None;
+                    }
+                    l[i * k + i] = v.sqrt();
+                } else {
+                    l[i * k + j] = v / l[j * k + j];
+                }
+            }
+        }
+        let mut out = vec![0.0; k * omitted.len()];
+        for (at, &o) in omitted.iter().enumerate() {
+            let mut x: Vec<f64> = act.iter().map(|&a| c[a * m + o]).collect();
+            for i in 0..k {
+                for q in 0..i {
+                    x[i] -= l[i * k + q] * x[q];
+                }
+                x[i] /= l[i * k + i];
+            }
+            for i in (0..k).rev() {
+                for q in i + 1..k {
+                    x[i] -= l[q * k + i] * x[q];
+                }
+                x[i] /= l[i * k + i];
+            }
+            for (i, v) in x.into_iter().enumerate() {
+                out[i * omitted.len() + at] = v;
+            }
+        }
+        Some(out)
+    }
+
+    #[test]
+    fn the_projection_has_the_bits_of_one_sum_per_cell() {
+        for (m, share) in [(1, 1), (2, 2), (7, 3), (40, 2), (41, 9), (90, 4)] {
+            // Correlated columns, some of them with zeros, scaled to length 1.
+            let cell = |i: usize, a: usize| {
+                let v = ((i * (a + 3)) as f64).sin() + 0.3 * (i as f64).cos();
+                if a % 3 == 1 && !(i + a).is_multiple_of(4) {
+                    0.0
+                } else {
+                    v
+                }
+            };
+            let product = |a: usize, b: usize| -> f64 {
+                (0..3 * m + 5).map(|i| cell(i, a) * cell(i, b)).sum()
+            };
+            let mut c = vec![0.0; m * m];
+            for a in 0..m {
+                for b in 0..m {
+                    let (first, last) = (a.min(b), a.max(b));
+                    c[a * m + b] =
+                        product(first, last) / (product(a, a).sqrt() * product(b, b).sqrt());
+                }
+            }
+            let (omitted, active): (Vec<usize>, Vec<usize>) =
+                (0..m).partition(|a| a % share == share - 1);
+            let project = |c: &[f64], active: &[usize]| {
+                let (new, old) = (
+                    Arch::new().dispatch(Projection {
+                        c,
+                        m,
+                        active,
+                        omitted: &omitted,
+                    }),
+                    plain_projection(c, m, active, &omitted),
+                );
+                let bits = |x: &Option<Vec<f64>>| {
+                    let x = x.as_ref()?;
+                    Some(x.iter().map(|v| v.to_bits()).collect::<Vec<u64>>())
+                };
+                assert_eq!(bits(&new), bits(&old), "{m} columns, {active:?} active");
+                new.is_some()
+            };
+            assert!(project(&c, &active));
+            if let &[first, .., last] = &active[..] {
+                // The last active column repeats the first one.
+                for j in 0..m {
+                    c[last * m + j] = c[first * m + j];
+                }
+                for j in 0..m {
+                    c[j * m + last] = c[j * m + first];
+                }
+                assert!(!project(&c, &active));
             }
         }
     }

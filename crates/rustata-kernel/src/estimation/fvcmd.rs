@@ -19,6 +19,8 @@ use crate::estimation::ml_common::screen_place;
 use crate::runtime::ado_loader::{VarlistRules, expand_varlist, resolve_var_abbrev};
 use crate::session::{SessionError, StataScalar, StataSession};
 
+mod collinear;
+
 /// Whether `cmd_lower` is a varlist utility implemented by [`exec`].
 #[must_use]
 pub(crate) fn handles(cmd_lower: &str) -> bool {
@@ -2972,6 +2974,61 @@ fn screen_order(terms: &[ExpTerm]) -> Vec<usize> {
     order
 }
 
+/// The variable of an atom with its time-series operator, as a component.
+fn variable_of(atom: &Atom) -> Comp {
+    Comp {
+        var: atom.var.clone(),
+        ts: atom.ts.clone(),
+        level: None,
+        base: false,
+        bn: false,
+        omit: false,
+    }
+}
+
+/// Takes the rows out of `sample` where a variable of `terms` is missing.
+fn drop_missing_rows(
+    session: &StataSession,
+    terms: &[Term],
+    sample: &mut [bool],
+) -> Result<(), SessionError> {
+    let mut seen: HashSet<(&str, &str)> = HashSet::new();
+    for atom in terms.iter().flatten() {
+        if !seen.insert((&atom.var, &atom.ts)) {
+            continue;
+        }
+        let values = comp_values(session, &variable_of(atom))?;
+        for (slot, value) in sample.iter_mut().zip(values) {
+            *slot &= value.is_some();
+        }
+    }
+    Ok(())
+}
+
+/// The terms that are tested for collinearity, in that order.
+fn tested_terms(terms: &[ExpTerm]) -> Vec<usize> {
+    let mut order = screen_order(terms);
+    order.retain(|&at| !terms[at].is_omitted());
+    order
+}
+
+/// Marks those of the `tested` terms as omitted that are collinear by `answers`.
+fn mark_collinear(terms: &mut [ExpTerm], tested: &[usize], answers: &[bool]) {
+    for (&at, _) in tested.iter().zip(answers).filter(|(_, is)| **is) {
+        let term = &mut terms[at];
+        if term.comps.iter().all(|c| c.level.is_some()) {
+            // A factor level: flag the non-base level omitted.
+            for c in &mut term.comps {
+                if !c.base || c.bn {
+                    c.omit = true;
+                }
+            }
+        } else {
+            term.mark_omitted();
+        }
+    }
+}
+
 fn exec_rmcoll(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     session.r_returns_mut().clear();
     let (vars, mut sample, opts, weight) = varlist_and_sample(session, rest)?;
@@ -3060,27 +3117,7 @@ fn exec_rmcoll(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
         return Ok(());
     }
     // Listwise sample: every underlying variable (with its operators) nonmissing, positive weight.
-    for t in &terms {
-        for a in t {
-            let probe = ExpTerm {
-                comps: vec![Comp {
-                    var: a.var.clone(),
-                    ts: a.ts.clone(),
-                    level: None,
-                    base: false,
-                    bn: false,
-                    omit: false,
-                }],
-                group: None,
-            };
-            let values = term_values(session, &probe)?;
-            for (slot, v) in sample.iter_mut().zip(values) {
-                if v.is_none() {
-                    *slot = false;
-                }
-            }
-        }
-    }
+    drop_missing_rows(session, &terms, &mut sample)?;
     let mut weights = vec![1.0_f64; sample.len()];
     let is_fweight = weight
         .as_ref()
@@ -3132,51 +3169,20 @@ fn exec_rmcoll(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
         forcedrop_sweep(session, &mut exp, &sample, &weights, noconstant)?;
     }
 
-    // Numerical collinearity (modified Gram-Schmidt, constant first).
+    // Numerical collinearity, constant first.
     if !collinear && !drop_mode {
         let rows: Vec<usize> = (0..sample.len()).filter(|r| sample[*r]).collect();
-        let wsum: f64 = rows.iter().map(|&r| weights[r]).sum();
-        let mut basis: Vec<Vec<f64>> = Vec::new();
-        if !noconstant && wsum > 0.0 {
-            let norm = wsum.sqrt();
-            basis.push(rows.iter().map(|&r| weights[r].sqrt() / norm).collect());
-        }
-        for at in screen_order(&exp.terms) {
-            let term = &mut exp.terms[at];
-            if term.is_omitted() {
-                continue;
-            }
-            let values = term_values(session, term)?;
-            let mut v: Vec<f64> = rows
-                .iter()
-                .map(|&r| weights[r].sqrt() * values[r].unwrap_or(0.0))
-                .collect();
-            let orig = v.iter().map(|x| x * x).sum::<f64>().sqrt();
-            for q in &basis {
-                let dot: f64 = v.iter().zip(q).map(|(a, b)| a * b).sum();
-                for (a, b) in v.iter_mut().zip(q) {
-                    *a -= dot * b;
-                }
-            }
-            let norm = v.iter().map(|x| x * x).sum::<f64>().sqrt();
-            if orig == 0.0
-                || (wsum > 0.0 && orig / wsum.sqrt() <= 1e-11)
-                || norm <= RMCOLL_TOL * orig
-            {
-                if term.comps.iter().all(|c| c.level.is_some()) {
-                    // A factor level: flag the non-base level omitted.
-                    for c in &mut term.comps {
-                        if !c.base || c.bn {
-                            c.omit = true;
-                        }
-                    }
-                } else {
-                    term.mark_omitted();
-                }
-                continue;
-            }
-            basis.push(v.into_iter().map(|x| x / norm).collect());
-        }
+        let screen = collinear::Screen {
+            session,
+            rows: &rows,
+            weights: &weights,
+            wsum: rows.iter().map(|&r| weights[r]).sum(),
+            noconstant,
+        };
+        let tested = tested_terms(&exp.terms);
+        let terms: Vec<&ExpTerm> = tested.iter().map(|&at| &exp.terms[at]).collect();
+        let answers = screen.collinear(&terms, false)?;
+        mark_collinear(&mut exp.terms, &tested, &answers);
     }
 
     let k_omitted = exp.terms.iter().filter(|t| t.is_omitted()).count();
@@ -3313,14 +3319,7 @@ fn exec_rmdcoll(session: &mut StataSession, rest: &str) -> Result<(), SessionErr
     }
 
     let dep_probe = ExpTerm {
-        comps: vec![Comp {
-            var: dep_atom.var.clone(),
-            ts: dep_atom.ts.clone(),
-            level: None,
-            base: false,
-            bn: false,
-            omit: false,
-        }],
+        comps: vec![variable_of(dep_atom)],
         group: None,
     };
     let dep_values = term_values(session, &dep_probe)?;
@@ -3329,27 +3328,7 @@ fn exec_rmdcoll(session: &mut StataSession, rest: &str) -> Result<(), SessionErr
             *slot = false;
         }
     }
-    for t in &indep_terms {
-        for a in t {
-            let probe = ExpTerm {
-                comps: vec![Comp {
-                    var: a.var.clone(),
-                    ts: a.ts.clone(),
-                    level: None,
-                    base: false,
-                    bn: false,
-                    omit: false,
-                }],
-                group: None,
-            };
-            let values = term_values(session, &probe)?;
-            for (slot, v) in sample.iter_mut().zip(values) {
-                if v.is_none() {
-                    *slot = false;
-                }
-            }
-        }
-    }
+    drop_missing_rows(session, &indep_terms, &mut sample)?;
     let mut weights = vec![1.0_f64; sample.len()];
     let is_fweight = weight
         .as_ref()
@@ -3400,12 +3379,14 @@ fn exec_rmdcoll(session: &mut StataSession, rest: &str) -> Result<(), SessionErr
 
     let mut exp = expand_terms(session, indep_terms, &sample)?;
     let rows: Vec<usize> = (0..sample.len()).filter(|r| sample[*r]).collect();
-    let wsum: f64 = rows.iter().map(|&r| weights[r]).sum();
-    let mut basis: Vec<Vec<f64>> = Vec::new();
-    if !noconstant && wsum > 0.0 {
-        let norm = wsum.sqrt();
-        basis.push(rows.iter().map(|&r| weights[r].sqrt() / norm).collect());
-    }
+    let screen = collinear::Screen {
+        session,
+        rows: &rows,
+        weights: &weights,
+        wsum: rows.iter().map(|&r| weights[r]).sum(),
+        noconstant,
+    };
+    let mut is_dep_collinear = false;
 
     let drop_mode = legacy_pre_fv && !normcoll;
     if drop_mode {
@@ -3416,69 +3397,36 @@ fn exec_rmdcoll(session: &mut StataSession, rest: &str) -> Result<(), SessionErr
         }
         if !collinear {
             forcedrop_sweep(session, &mut exp, &sample, &weights, noconstant)?;
+            let mut basis = screen.constant();
             for term in &exp.terms {
                 if term.is_omitted() {
                     continue;
                 }
-                let values = term_values(session, term)?;
-                let mut v: Vec<f64> = rows
-                    .iter()
-                    .map(|&r| weights[r].sqrt() * values[r].unwrap_or(0.0))
-                    .collect();
-                for q in &basis {
-                    let dot: f64 = v.iter().zip(q).map(|(a, b)| a * b).sum();
-                    for (a, b) in v.iter_mut().zip(q) {
-                        *a -= dot * b;
-                    }
-                }
-                let norm = v.iter().map(|x| x * x).sum::<f64>().sqrt();
+                let mut v = screen.column(&term_values(session, term)?);
+                collinear::take_out(&basis, &mut v);
+                let norm = collinear::norm(&v);
                 if norm > 0.0 {
                     basis.push(v.into_iter().map(|x| x / norm).collect());
                 }
             }
+            let mut v = screen.column(&dep_values);
+            let orig = collinear::norm(&v);
+            collinear::take_out(&basis, &mut v);
+            is_dep_collinear = screen.is_collinear(orig, collinear::norm(&v));
         }
     } else if !collinear {
-        for at in screen_order(&exp.terms) {
-            let term = &mut exp.terms[at];
-            if term.is_omitted() {
-                continue;
-            }
-            let values = term_values(session, term)?;
-            let mut v: Vec<f64> = rows
-                .iter()
-                .map(|&r| weights[r].sqrt() * values[r].unwrap_or(0.0))
-                .collect();
-            let orig = v.iter().map(|x| x * x).sum::<f64>().sqrt();
-            for q in &basis {
-                let dot: f64 = v.iter().zip(q).map(|(a, b)| a * b).sum();
-                for (a, b) in v.iter_mut().zip(q) {
-                    *a -= dot * b;
-                }
-            }
-            let norm = v.iter().map(|x| x * x).sum::<f64>().sqrt();
-            if orig == 0.0
-                || (wsum > 0.0 && orig / wsum.sqrt() <= 1e-11)
-                || norm <= RMCOLL_TOL * orig
-            {
-                if normcoll {
-                    return Err(SessionError::runtime(
-                        459,
-                        format!("{} collinear with indepvars", dep_probe.render()),
-                    ));
-                }
-                if term.comps.iter().all(|c| c.level.is_some()) {
-                    for c in &mut term.comps {
-                        if !c.base || c.bn {
-                            c.omit = true;
-                        }
-                    }
-                } else {
-                    term.mark_omitted();
-                }
-                continue;
-            }
-            basis.push(v.into_iter().map(|x| x / norm).collect());
-        }
+        // The dependent variable is tested like one more term.
+        let tested = tested_terms(&exp.terms);
+        let terms = tested.iter().map(|&at| &exp.terms[at]);
+        let terms: Vec<&ExpTerm> = terms.chain([&dep_probe]).collect();
+        let answers = screen.collinear(&terms, normcoll)?;
+        is_dep_collinear = if normcoll {
+            // No term may be collinear, and the error is the same for all.
+            answers.contains(&true)
+        } else {
+            answers.last() == Some(&true)
+        };
+        mark_collinear(&mut exp.terms, &tested, &answers);
     }
 
     if !normcoll {
@@ -3500,25 +3448,11 @@ fn exec_rmdcoll(session: &mut StataSession, rest: &str) -> Result<(), SessionErr
         }
     }
 
-    if !collinear {
-        let mut v: Vec<f64> = rows
-            .iter()
-            .map(|&r| weights[r].sqrt() * dep_values[r].unwrap_or(0.0))
-            .collect();
-        let orig = v.iter().map(|x| x * x).sum::<f64>().sqrt();
-        for q in &basis {
-            let dot: f64 = v.iter().zip(q).map(|(a, b)| a * b).sum();
-            for (a, b) in v.iter_mut().zip(q) {
-                *a -= dot * b;
-            }
-        }
-        let norm = v.iter().map(|x| x * x).sum::<f64>().sqrt();
-        if orig == 0.0 || (wsum > 0.0 && orig / wsum.sqrt() <= 1e-11) || norm <= RMCOLL_TOL * orig {
-            return Err(SessionError::runtime(
-                459,
-                format!("{} collinear with indepvars", dep_probe.render()),
-            ));
-        }
+    if is_dep_collinear {
+        return Err(SessionError::runtime(
+            459,
+            format!("{} collinear with indepvars", dep_probe.render()),
+        ));
     }
 
     Ok(())
