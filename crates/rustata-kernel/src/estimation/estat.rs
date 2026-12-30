@@ -19,11 +19,13 @@ use crate::commands::result_tables::{
     information_criteria, named_matrix, shea_partial_r2, show, test_lines, weak_instruments,
 };
 use crate::commands::vars_egen::lookup_value_label;
+use crate::commands::weak_instrument_values;
 use crate::dataset::ts_ops::{
     canonical_term, is_ts_column_name, materialize_ts_columns, with_ts_columns,
 };
 use crate::dataset::types::stata_f64_sort_key;
 use crate::dataset::{ColumnData, PackedDouble, StataDataset, StataNum, StataVariable};
+use crate::estimation::WeightKind;
 use crate::estimation::factor::{
     FactorAtom, FittedComponent, FittedDesignSpec, InteractionTerm, UnseenLevelPolicy,
     expand_plain_wildcards, parse_factor_varlist,
@@ -31,7 +33,7 @@ use crate::estimation::factor::{
 use crate::estimation::gram::screen_collinear_sequential;
 use crate::estimation::ivregress::{
     IvEstimator, IvSetup, MomentSpec, cholesky, mat_vec_rect, moment_sum, prepare_iv, small_factor,
-    split_iv_clause,
+    split_iv_clause, ts_lag_partners,
 };
 use crate::estimation::ml_common::{
     COLLINEAR_TOL, abbrev, chi2_tail, cluster_groups, cross, cross_vec, f_tail, in_key_order,
@@ -301,10 +303,6 @@ fn estat_sd_of_means(session: &mut StataSession, args: &str) -> Result<(), Sessi
         session.write_output_line(&line);
     }
     Ok(())
-}
-
-fn weight_kind_of(session: &StataSession) -> Option<String> {
-    session.e_returns().get_macro("wtype").map(str::to_string)
 }
 
 fn e_scalar(session: &StataSession, name: &str) -> Option<f64> {
@@ -1194,6 +1192,8 @@ struct IvFit {
     /// observation has any more; `setup.l` counts those still independent.
     l: usize,
     n_excl: usize,
+    /// Whether rows without a missing value are not in the sample.
+    left_out: bool,
 }
 
 fn changed_data() -> SessionError {
@@ -1356,12 +1356,13 @@ fn iv_setup(session: &mut StataSession, what: &str) -> Result<IvFit, SessionErro
         };
         let n_excl = z.iter().filter(filled).count();
         let n_exog = exog.iter().filter(filled).count() + usize::from(k > slopes);
-        Ok((setup, n_exog + n_excl, n_excl))
+        let left_out = complete.iter().filter(|has| **has).count() > rows.len();
+        Ok((setup, n_exog + n_excl, n_excl, left_out))
     });
     if session.dataset().n_vars() != original.n_vars() {
         session.set_dataset(original);
     }
-    let (mut setup, l, n_excl) = fit?;
+    let (mut setup, l, n_excl, left_out) = fit?;
     // With importance weights `2sls` divides by the sum of the weights and stores it cut.
     let n_obs = trunc_iweight_sum(setup.n_eff);
     let same_n = e_scalar(session, "N").is_none_or(|n| (n - n_obs).abs() <= 1e-9);
@@ -1380,6 +1381,7 @@ fn iv_setup(session: &mut StataSession, what: &str) -> Result<IvFit, SessionErro
         k,
         l,
         n_excl,
+        left_out,
     })
 }
 
@@ -1475,9 +1477,45 @@ fn singular() -> SessionError {
     SessionError::runtime(506, "matrix not positive definite")
 }
 
+/// Black-box Stata 19.5: a single cluster has no standard errors to test with.
+fn several_clusters(vce: &MomentSpec, s: &IvSetup) -> Result<(), SessionError> {
+    match (vce, &s.cluster_info) {
+        (MomentSpec::Cluster(_), Some((_, 0 | 1, _))) => {
+            Err(SessionError::runtime(504, "matrix has missing values"))
+        }
+        _ => Ok(()),
+    }
+}
+
 // ---------------------------------------------------------------------------------------------
 // estat firststage
 // ---------------------------------------------------------------------------------------------
+
+/// Black-box Stata 19.5: `r(mineigcv)`, the critical values of Stock and Yogo for the bias and the
+/// size of 2SLS and the size of LIML. They end at 3 endogenous regressors and 30 instruments.
+fn critical_values(endogenous: usize, excluded: usize) -> StataMatrix {
+    let none = [f64::NAN; 4];
+    let row = format!("r{excluded}");
+    let (rows, first, values) = match endogenous {
+        1..=3 if excluded <= 30 => {
+            let size = if endogenous < 3 {
+                row.clone()
+            } else {
+                "r1".into()
+            };
+            let values =
+                weak_instrument_values::lookup(endogenous, excluded).map(|row| row.unwrap_or(none));
+            (
+                vec![row, size.clone(), size],
+                4 * endogenous - 3,
+                values.concat(),
+            )
+        }
+        _ => (names(&["r1", "r2", "r1", "r1"]), 1, none.repeat(4)),
+    };
+    let cols: Vec<String> = (first..first + 4).map(|i| format!("c{i}")).collect();
+    plain_matrix(&rows, &cols, &values)
+}
 
 #[allow(clippy::too_many_lines)]
 fn estat_firststage(session: &mut StataSession, args: &str) -> Result<(), SessionError> {
@@ -1499,18 +1537,32 @@ fn estat_firststage(session: &mut StataSession, args: &str) -> Result<(), Sessio
     let sw: f64 = s.w.iter().sum();
     // Black-box Stata 19.5: with importance weights it divides by their sum, also after `liml` and
     // `gmm`, which round it. The other tests take the number of the fit.
-    let nf = match s.md.sample.weight_kind() {
-        Some(crate::estimation::WeightKind::Importance) => sw,
-        _ => s.n_eff,
-    };
+    let importance = s.weight_kind == Some(WeightKind::Importance);
+    let nf = if importance { sw } else { s.n_eff };
+    let left = nf - l as f64;
+    if importance && left == 0.0 {
+        return Err(SessionError::runtime(504, "matrix has missing values"));
+    }
     let k2 = s.n_excl as f64;
     let ke = s.k_endog;
+    if ke == 0 {
+        return Err(SessionError::runtime(198, "no endogenous regressors"));
+    }
     let z1_idx: Vec<usize> = (0..s.excl_start).collect();
     let z1 = take_cols(&s.z, n, l, &z1_idx);
     let xe = take_cols(&s.x, n, k, &s.endog_pos);
     let (ru, coef_u) = ls_fit(&s.z, l, &xe, ke, &s.w, n).ok_or_else(singular)?;
     let (rr, _) = ls_fit(&z1, s.excl_start, &xe, ke, &s.w, n).ok_or_else(singular)?;
-    let robust = s.vce_spec != MomentSpec::Unadjusted;
+    // Black-box Stata 19.5: robust with probability weights, also after `gmm, vce(unadjusted)`.
+    let vce = match (&s.vce_spec, s.weight_kind) {
+        (MomentSpec::Unadjusted, Some(WeightKind::Probability)) => MomentSpec::Robust,
+        (vce, _) => vce.clone(),
+    };
+    let robust = vce != MomentSpec::Unadjusted;
+    let lags = match &vce {
+        MomentSpec::Hac { lags, .. } => *lags as f64,
+        _ => f64::NAN,
+    };
     let has_cons = s.cons_col.is_some();
     let mut single = Vec::new();
     for j in 0..ke {
@@ -1530,50 +1582,47 @@ fn estat_firststage(session: &mut StataSession, args: &str) -> Result<(), Sessio
             .zip(&s.w)
             .map(|(a, b)| b * (a - mean) * (a - mean))
             .sum();
-        let r2 = 1.0 - ssr_u / tss;
-        let adj = 1.0 - (1.0 - r2) * (nf - 1.0) / (nf - l as f64);
+        // Black-box Stata 19.5: no R-squared without a constant, and no negative adjusted one.
+        let r2 = if has_cons {
+            1.0 - ssr_u / tss
+        } else {
+            f64::NAN
+        };
+        let adj = 1.0 - (1.0 - r2) * (nf - 1.0) / left;
+        let adj = if adj < 0.0 { f64::NAN } else { adj };
         let pr2 = (ssr_r - ssr_u) / ssr_r;
-        let (f, df2) = if robust {
+        let (f, df1, df2) = if robust {
             // Wald test of the excluded instruments with the model's robust VCE type.
             let zz = cross(&s.z, &s.z, &s.w, n, l, l);
             let zz_inv = invert_sym(&zz, l).ok_or_else(singular)?;
             let ctx = s.ctx();
-            let meat = moment_sum(&s.vce_spec, &s.z, l, &uj, &ctx, nf);
+            let meat = moment_sum(&vce, &s.z, l, &uj, &ctx, nf);
             let mut v = matmul(&matmul(&zz_inv, &meat, l, l, l), &zz_inv, l, l, l);
-            let factor = small_factor(&s.vce_spec, true, nf, l, ctx.clusters);
+            let factor = small_factor(&vce, true, nf, l, ctx.clusters);
             for e in &mut v {
                 *e *= factor;
             }
             let idx: Vec<usize> = (s.excl_start..s.excl_start + s.n_excl).collect();
             let bj: Vec<f64> = (0..l).map(|a| coef_u[a * ke + j]).collect();
-            let (chi2, _) = crate::estimation::ml_common::wald(&bj, &v, l, &idx);
-            let df2 = match (&s.vce_spec, &s.cluster_info) {
+            // Fewer clusters than instruments test fewer of them.
+            let (chi2, rank) = wald_invsym(&bj, &v, l, &idx);
+            let df2 = match (&vce, &s.cluster_info) {
                 (MomentSpec::Cluster(_), Some((_, g, _))) => *g as f64 - 1.0,
-                _ => nf - l as f64,
+                _ => left,
             };
-            (chi2 / k2, df2)
+            (chi2 / rank as f64, rank as f64, df2)
+        } else if left < 0.0 {
+            (f64::NAN, 0.0, left)
         } else {
-            (
-                ((ssr_r - ssr_u) / k2) / (ssr_u / (nf - l as f64)),
-                nf - l as f64,
-            )
+            (((ssr_r - ssr_u) / k2) / (ssr_u / left), k2, left)
         };
-        single.push([r2, adj, pr2, f, k2, df2, f_tail(k2, df2, f), f64::NAN]);
+        single.push([r2, adj, pr2, f, df1, df2, f_tail(df1, df2, f), lags]);
     }
-    let weighted_ap = matches!(
-        weight_kind_of(session).as_deref(),
-        Some("aweight" | "pweight")
-    );
     let mut tables: Vec<String> = Vec::new();
     let term = |j: usize| s.stripes[s.cols[s.endog_pos[j]]].1.clone();
     if ke == 1 || all {
-        let row = |(j, v): (usize, &[f64; 8])| {
-            // Black-box Stata 19.5: no R-squared without a constant, and no negative one.
-            let of_constant = |x: f64| if s.cons_col.is_some() { x } else { f64::NAN };
-            let adjusted = if v[1] < 0.0 { f64::NAN } else { v[1] };
-            let shares = [of_constant(v[0]), of_constant(adjusted), v[2]];
-            (term(j), [shares[0], shares[1], shares[2], v[3], v[6]])
-        };
+        several_clusters(&vce, &s)?;
+        let row = |(j, v): (usize, &[f64; 8])| (term(j), [v[0], v[1], v[2], v[3], v[6]]);
         let rows: Vec<_> = single.iter().enumerate().map(row).collect();
         let clusters = match (&s.vce_spec, &s.cluster_info) {
             (MomentSpec::Cluster(_), Some((_, g, _))) => {
@@ -1581,7 +1630,17 @@ fn estat_firststage(session: &mut StataSession, args: &str) -> Result<(), Sessio
             }
             _ => None,
         };
-        tables.push(first_stage(&rows, [k2, single[0][5]], robust, clusters));
+        // The sum of the weights as Stata shows it, 39.8 and not 39.80000000000001.
+        let df = [single[0][4], single[0][5]].map(|x| show(x, "%9.0g").trim().parse().unwrap_or(x));
+        // Black-box Stata 19.5: the table does not say so when only the weights make it robust.
+        let titled = s.vce_spec != MomentSpec::Unadjusted;
+        let mut table = first_stage(&rows, df, titled, clusters);
+        if let Some(kernel) = hac_kernel(session, &s) {
+            table = table.replacen("       Robust", "         HAC", 1);
+            let vce = if ke > 1 { "HAC VCEs:" } else { "HAC VCE:" };
+            table += &format!("\n  {vce:<15}{kernel}");
+        }
+        tables.push(table);
     }
     // Shea partial R^2: [(X'WX)^{-1}]_jj / [(Xhat'W Xhat)^{-1}]_jj.
     let mut shea_rows: Vec<(String, [f64; 2])> = Vec::new();
@@ -1595,9 +1654,11 @@ fn estat_firststage(session: &mut StataSession, args: &str) -> Result<(), Sessio
             if let Some(a_inv) = invert_sym(&a, k) {
                 for (j, &pos) in s.endog_pos.iter().enumerate() {
                     let shea = sxx_inv[pos * k + pos] / a_inv[pos * k + pos];
-                    // Black-box Stata 19.5: only this one cuts the sum of importance weights.
+                    // Black-box Stata 19.5: only this one cuts the sum of importance weights, and
+                    // it leaves out the constant when it counts the terms of the first stage.
                     let count = trunc_iweight_sum(nf);
-                    let adj = 1.0 - (1.0 - shea) * (count - 1.0) / (count - fit.k as f64);
+                    let terms = (fit.l - usize::from(has_cons)) as f64;
+                    let adj = 1.0 - (1.0 - shea) * (count - 1.0) / (count - terms);
                     shea_rows.push((term(j), [shea, adj]));
                 }
             }
@@ -1612,13 +1673,22 @@ fn estat_firststage(session: &mut StataSession, args: &str) -> Result<(), Sessio
     }
     let r = session.r_returns_mut();
     r.clear();
-    // `forcenonrobust` posts the (nonrobust) statistic after a robust VCE too; analytic and
-    // probability weights never get it (black-box Stata 19.5).
-    if (!robust || force_nonrobust) && !weighted_ap {
-        // Cragg–Donald minimum eigenvalue statistic.
+    // `forcenonrobust` posts the (nonrobust) statistic after a robust VCE too; only frequency
+    // weights get it (black-box Stata 19.5).
+    if (!robust || force_nonrobust) && matches!(s.weight_kind, None | Some(WeightKind::Frequency)) {
+        // Cragg–Donald minimum eigenvalue statistic. Black-box Stata 19.5: a model without a
+        // constant takes it as if there were no exogenous regressors.
+        let (ru, rr, terms) = if has_cons {
+            (ru, rr, l)
+        } else {
+            let idx: Vec<usize> = (s.excl_start..s.excl_start + s.n_excl).collect();
+            let z2 = take_cols(&s.z, n, l, &idx);
+            let (ru, _) = ls_fit(&z2, s.n_excl, &xe, ke, &s.w, n).ok_or_else(singular)?;
+            (ru, xe, s.n_excl)
+        };
         let sigma: Vec<f64> = cross(&ru, &ru, &s.w, n, ke, ke)
             .into_iter()
-            .map(|x| x / (nf - l as f64))
+            .map(|x| x / (nf - terms as f64))
             .collect();
         let a: Vec<f64> = cross(&rr, &rr, &s.w, n, ke, ke)
             .iter()
@@ -1640,15 +1710,18 @@ fn estat_firststage(session: &mut StataSession, args: &str) -> Result<(), Sessio
         // Missing once a fitted instrument has become collinear.
         let mineig = if fit.l == l { mineig } else { f64::NAN };
         r.set_scalar("mineig", StataScalar::from_f64(mineig));
+        r.set_matrix("mineigcv", critical_values(ke, s.n_excl));
         tables.push(weak_instruments(mineig, ke, s.n_excl));
     }
-    if ke == 1 {
+    if ke == 1 || all {
+        let rows: Vec<String> = (1..=ke).map(|i| format!("r{i}")).collect();
         let cols: Vec<String> = (1..=8).map(|i| format!("c{i}")).collect();
         r.set_matrix(
             "singleresults",
-            plain_matrix(&names(&["r1"]), &cols, &single[0]),
+            plain_matrix(&rows, &cols, &single.concat()),
         );
-    } else {
+    }
+    if !shea_rows.is_empty() {
         let vals: Vec<f64> = shea_rows.iter().flat_map(|row| row.1).collect();
         let rows: Vec<String> = shea_rows.into_iter().map(|row| row.0).collect();
         r.set_matrix(
@@ -1665,43 +1738,151 @@ fn estat_firststage(session: &mut StataSession, args: &str) -> Result<(), Sessio
 // estat overid
 // ---------------------------------------------------------------------------------------------
 
-/// Wooldridge (1995) score statistic `(sum w u r)' M^{-1} (sum w u r)` with `M` the model's
-/// robust moment cross-product of `u r`.
-fn robust_score(s: &IvSetup, u: &[f64], r: &[f64], q: usize) -> Option<f64> {
-    let ctx = s.ctx();
-    let g = cross_vec(r, u, &s.w, s.n, q);
-    let meat = moment_sum(&s.vce_spec, r, q, u, &ctx, s.n_eff);
-    quad_inv(&g, &meat, q)
+/// Black-box Stata 19.5: the tests that take out lags look at the times of all the data again.
+fn whole_times(session: &StataSession) -> Result<(), SessionError> {
+    let [time, _] = tsset_names(session);
+    let mut times = numbers(session, &time)?;
+    times.retain(|time| !time.is_nan());
+    times.sort_by(f64::total_cmp);
+    if times.windows(2).any(|pair| pair[0] == pair[1]) {
+        return Err(SessionError::runtime(451, "repeated time values in sample"));
+    }
+    if times.iter().any(|time| time.fract() != 0.0) {
+        return Err(SessionError::runtime(5, "not sorted"));
+    }
+    Ok(())
 }
 
-/// Options of the IV score tests. The HAC score tests (`lags(#)`) are `_rc = 199`.
-fn parse_score_opts(opts: &str) -> Result<(), SessionError> {
+/// Wooldridge (1995) score statistic `(sum w u r)' M^{-1} (sum w u r)`. Black-box Stata 19.5: it is
+/// `N - RSS` of a weighted regression of one on `u r`, so `M` takes the weights once. After a HAC
+/// VCE these are first the residuals of a regression on their own `lags` lags, without a constant.
+fn robust_score(
+    session: &StataSession,
+    s: &IvSetup,
+    u: &[f64],
+    r: &[f64],
+    q: usize,
+    lags: usize,
+) -> Result<f64, SessionError> {
+    let mut scores: Vec<f64> = (0..s.n * q).map(|c| r[c] * u[c / q]).collect();
+    let mut w = s.w.clone();
+    if let (1.., Some((panel, times, delta))) = (lags, &s.ts) {
+        whole_times(session)?;
+        let enough = |rows: usize| match rows {
+            0 => Err(SessionError::runtime(2000, "no observations")),
+            n if n <= q * lags => Err(SessionError::runtime(2001, "insufficient observations")),
+            n => Ok(n),
+        };
+        // The first rows have no lags. This also keeps a huge `lags()` from a long search.
+        enough(s.n.saturating_sub(lags))?;
+        let row = |i: &usize| scores[i * q..(i + 1) * q].iter().copied();
+        let partners = ts_lag_partners(panel, times, *delta, lags);
+        let complete = |i: &usize| partners[*i].len() == lags;
+        let rows: Vec<usize> = (0..s.n).filter(complete).collect();
+        let n = enough(rows.len())?;
+        let before = rows.iter().flat_map(|&i| &partners[i]);
+        let before: Vec<f64> = before.flat_map(|(_, j)| row(j)).collect();
+        let now: Vec<f64> = rows.iter().flat_map(row).collect();
+        w = rows.iter().map(|&i| s.w[i]).collect();
+        let scale = n as f64 / w.iter().sum::<f64>();
+        w.iter_mut().for_each(|w| *w *= scale);
+        scores = ls_fit(&before, q * lags, &now, q, &w, n)
+            .ok_or_else(singular)?
+            .0;
+    }
+    let n = w.len();
+    let sums = cross_vec(&scores, &vec![1.0; n], &w, n, q);
+    quad_inv(&sums, &cross(&scores, &scores, &w, n, q, q), q).ok_or_else(singular)
+}
+
+/// "Bartlett kernel with 2 lags" after a HAC VCE.
+fn hac_kernel(session: &StataSession, s: &IvSetup) -> Option<String> {
+    let MomentSpec::Hac { lags, .. } = &s.vce_spec else {
+        return None;
+    };
+    let kernel = session.e_returns().get_macro("hac_kernel")?;
+    Some(format!("{kernel} kernel with {}", lag_count(*lags)))
+}
+
+fn lag_count(lags: usize) -> String {
+    format!("{lags} lag{}", if lags == 1 { "" } else { "s" })
+}
+
+/// Puts `note` below the line of `test`.
+fn note_below(table: &mut String, test: &str, note: &str) {
+    if let Some(at) = table.find(test) {
+        let end = table[at..].find('\n').map_or(table.len(), |len| at + len);
+        table.insert_str(end, &format!("\n    ({note})"));
+    }
+}
+
+fn prewhitening(lags: f64) -> String {
+    match lags as usize {
+        0 => "No prewhitening performed".to_string(),
+        lags => format!("Prewhitening performed with {}", lag_count(lags)),
+    }
+}
+
+/// The options of the IV score tests. `lags` is 1 without the option.
+struct ScoreOptions {
+    force_nonrobust: bool,
+    lags: Option<usize>,
+}
+
+fn parse_score_opts(session: &StataSession, opts: &str) -> Result<ScoreOptions, SessionError> {
+    let e = session.e_returns();
+    let ivregress = e.get_macro("cmd") == Some("ivregress");
+    let gmm = e.get_macro("estimator") == Some("gmm");
+    let (mut force_weights, mut force_nonrobust, mut lags) = (false, false, None);
+    let mut unknown = None;
     for opt in split_option_tokens(opts) {
-        let lower = opt.name.to_ascii_lowercase();
-        if lower == "lags" && opt.arg.is_some() {
-            return Err(SessionError::not_implemented(
-                "estat overid/endog, lags() is not implemented",
-            ));
-        } else if lower == "forceweights" || lower == "forcenonrobust" {
-        } else {
-            return Err(SessionError::option_not_allowed(&opt.name));
+        match (opt.name.as_str(), opt.arg.is_some()) {
+            ("l" | "la" | "lag" | "lags", _) if ivregress && !gmm => {
+                let number = opt.arg.as_deref().and_then(|arg| arg.trim().parse().ok());
+                let number = number.filter(|x: &f64| x.fract() == 0.0 && (0.0..1e6).contains(x));
+                let number = number.ok_or_else(|| SessionError::syntax("lags() needs a number"))?;
+                if lags.replace(number as usize).is_some() {
+                    return Err(SessionError::syntax("lags() given twice"));
+                }
+            }
+            ("forceweights", false) => force_weights = true,
+            ("forcenonrobust", false) if !force_nonrobust => force_nonrobust = true,
+            _ => unknown = unknown.or(Some(opt.name)),
         }
     }
-    Ok(())
+    // Black-box Stata 19.5: the weights are refused before other options, the estimator and the model.
+    let weight = e.get_macro("wtype").unwrap_or("");
+    if ivregress && !force_weights && matches!(weight, "aweight" | "iweight" | "pweight") {
+        let text = format!("{weight}s need option forceweights");
+        return Err(SessionError::runtime(498, text));
+    }
+    if let Some(name) = unknown {
+        return Err(SessionError::option_not_allowed(&name));
+    }
+    if ivregress && gmm && force_nonrobust {
+        return Err(SessionError::option_not_allowed("forcenonrobust"));
+    }
+    Ok(ScoreOptions {
+        force_nonrobust,
+        lags,
+    })
 }
 
-fn reject_hac(s: &IvSetup) -> Result<(), SessionError> {
-    if matches!(s.vce_spec, MomentSpec::Hac { .. }) && s.estimator != IvEstimator::Gmm {
-        return Err(SessionError::not_implemented(
-            "HAC score tests after ivregress are not implemented",
-        ));
+impl ScoreOptions {
+    /// How many lags the robust score test takes out: `lags()` is only for `2sls` with a HAC VCE.
+    fn lags_after(&self, s: &IvSetup) -> Result<usize, SessionError> {
+        let hac = matches!(s.vce_spec, MomentSpec::Hac { .. }) && s.estimator == IvEstimator::Tsls;
+        match self.lags {
+            Some(_) if !hac => Err(SessionError::option_not_allowed("lags()")),
+            lags => Ok(lags.unwrap_or(usize::from(hac))),
+        }
     }
-    Ok(())
 }
 
 fn estat_overid(session: &mut StataSession, args: &str) -> Result<(), SessionError> {
     let (_, opts) = split_args(args);
-    parse_score_opts(opts)?;
+    let options = parse_score_opts(session, opts)?;
+    let force_nonrobust = options.force_nonrobust;
     if session.e_returns().get_macro("cmd") == Some("gmm") {
         return crate::estimation::gmm::estat_overid(session);
     }
@@ -1711,40 +1892,34 @@ fn estat_overid(session: &mut StataSession, args: &str) -> Result<(), SessionErr
     }
     let fit = iv_setup(session, "overid")?;
     let (s, u) = (fit.setup, fit.u);
-    reject_hac(&s)?;
-    let wtype = weight_kind_of(session);
-    // Black-box Stata 19.5: overidentification tests are r(498) with [aw] / [pw] weights,
-    // clustered VCEs, and robust LIML.
-    if matches!(wtype.as_deref(), Some("aweight" | "pweight"))
-        || matches!(s.vce_spec, MomentSpec::Cluster(_))
-        || (s.estimator == IvEstimator::Liml && s.vce_spec != MomentSpec::Unadjusted)
-    {
+    let q = fit.n_excl.saturating_sub(s.k_endog);
+    let lags = options.lags_after(&s)?;
+    // As many instruments as rows fit every row.
+    if q == 0 || s.n <= fit.l {
+        return Err(SessionError::runtime(498, NO_OVERID));
+    }
+    // Black-box Stata 19.5: without `forcenonrobust` there is no test after a clustered VCE and
+    // after robust LIML.
+    let robust = s.vce_spec != MomentSpec::Unadjusted;
+    let clustered = matches!(s.vce_spec, MomentSpec::Cluster(_));
+    let hac = matches!(s.vce_spec, MomentSpec::Hac { .. });
+    if !force_nonrobust && (clustered || (robust && s.estimator == IvEstimator::Liml)) {
         return Err(SessionError::runtime(
             498,
-            "estat overid not available with these weights / VCE",
+            "estat overid not available with this VCE",
         ));
-    }
-    let q = fit.n_excl.saturating_sub(s.k_endog);
-    if q == 0 {
-        return Err(SessionError::runtime(498, NO_OVERID));
     }
     let qf = q as f64;
     let (n, l, k) = (s.n, s.l, s.k);
-    let nf = s.n_eff;
-    let robust = s.vce_spec != MomentSpec::Unadjusted;
+    // Black-box Stata 19.5: `2sls` cuts the sum of importance weights here. `liml` rounded it.
+    let nf = trunc_iweight_sum(s.n_eff);
     let mut out: Vec<(&str, f64)> = Vec::new();
     match s.estimator {
         IvEstimator::Liml => {
-            if robust {
-                return Err(SessionError::runtime(
-                    321,
-                    "estat overid not valid after liml with robust VCE",
-                ));
-            }
             let kappa = e_scalar(session, "kappa").unwrap_or(f64::NAN);
             let df_d = nf - fit.l as f64;
             let basmann = (kappa - 1.0) * df_d / qf;
-            let ar = nf * (kappa - 1.0);
+            let ar = n as f64 * (kappa - 1.0);
             out.push(("basmann_df_d", df_d));
             out.push(("basmann_df_n", qf));
             out.push(("basmann", basmann));
@@ -1755,9 +1930,8 @@ fn estat_overid(session: &mut StataSession, args: &str) -> Result<(), SessionErr
         }
         // `gmm_overid()` has the tests after `gmm`.
         IvEstimator::Tsls | IvEstimator::Gmm => {
-            let uu = wss(&u, &s.w);
-            let pz = proj_ss(&s.z, l, &u, &s.w, n).ok_or_else(singular)?;
-            if robust {
+            out.push(("df", qf));
+            if robust && !clustered {
                 if fit.n_excl != s.n_excl {
                     return Err(changed_data());
                 }
@@ -1767,27 +1941,35 @@ fn estat_overid(session: &mut StataSession, args: &str) -> Result<(), SessionErr
                 let idx: Vec<usize> = (s.excl_start..s.excl_start + q).collect();
                 let zq = take_cols(&s.z, n, l, &idx);
                 let (r, _) = ls_fit(&xhat, k, &zq, q, &s.w, n).ok_or_else(singular)?;
-                let score = robust_score(&s, &u, &r, q).ok_or_else(singular)?;
-                out.push(("df", qf));
+                let score = robust_score(session, &s, &u, &r, q, lags)?;
+                if hac {
+                    out.push(("lags", lags as f64));
+                }
                 out.push(("score", score));
                 out.push(("p_score", chi2_tail(qf, score)));
-            } else {
+            }
+            if !robust || force_nonrobust {
+                let uu = wss(&u, &s.w);
+                let pz = proj_ss(&s.z, l, &u, &s.w, n).ok_or_else(singular)?;
                 // Black-box Stata 19.5: `e(rss)` stays that of the fit when the data changed.
                 let rss = e_scalar(session, "rss").unwrap_or(uu);
                 let explained = pz + (rss - uu);
                 let sargan = nf * explained / rss;
                 let basmann = (nf - l as f64) * explained / (uu - pz);
-                out.push(("df", qf));
-                out.push(("score", sargan));
-                out.push(("p_score", chi2_tail(qf, sargan)));
-                out.push(("basmann", basmann));
-                out.push(("p_basmann", chi2_tail(qf, basmann)));
+                if !robust {
+                    out.push(("score", sargan));
+                    out.push(("p_score", chi2_tail(qf, sargan)));
+                }
+                if nf > 0.0 {
+                    out.push(("basmann", basmann));
+                    out.push(("p_basmann", chi2_tail(qf, basmann)));
+                }
                 out.push(("sargan", sargan));
                 out.push(("p_sargan", chi2_tail(qf, sargan)));
             }
         }
     }
-    post_overid(session, &out)
+    post_overid(session, &out, &s.vce_spec)
 }
 
 /// Black-box Stata 19.5: `J` is a stored result. Its degrees of freedom count the fitted terms,
@@ -1818,10 +2000,14 @@ fn gmm_overid(session: &mut StataSession) -> Result<(), SessionError> {
     })?;
     let j = e_scalar(session, "J").unwrap_or(f64::NAN);
     let out = [("J_df", q), ("HansenJ", j), ("p_HansenJ", chi2_tail(q, j))];
-    post_overid(session, &out)
+    post_overid(session, &out, &MomentSpec::Unadjusted)
 }
 
-fn post_overid(session: &mut StataSession, out: &[(&str, f64)]) -> Result<(), SessionError> {
+fn post_overid(
+    session: &mut StataSession,
+    out: &[(&str, f64)],
+    vce: &MomentSpec,
+) -> Result<(), SessionError> {
     let r = session.r_returns_mut();
     r.clear();
     for &(name, v) in out {
@@ -1846,21 +2032,30 @@ fn post_overid(session: &mut StataSession, out: &[(&str, f64)]) -> Result<(), Se
         }
     };
     add(format!("Anderson-Rubin chi2({df})"), "ar", "p_ar");
-    if has("sargan") {
-        add(format!("Sargan (score) chi2({df})"), "sargan", "p_sargan");
-    } else {
-        add(format!("Score chi2({df})"), "score", "p_score");
-    }
+    let robust = *vce != MomentSpec::Unadjusted;
+    let sargan = if robust { "Sargan" } else { "Sargan (score)" };
+    add(format!("{sargan} chi2({df})"), "sargan", "p_sargan");
     let basmann = match has("basmann_df_d") {
         true => format!("Basmann F({df}, {})", get("basmann_df_d")),
         false => format!("Basmann chi2({df})"),
     };
     add(basmann, "basmann", "p_basmann");
+    if robust {
+        add(format!("Score chi2({df})"), "score", "p_score");
+    }
     let title = match tests.len() {
         1 => "Test of overidentifying restrictions:",
         _ => "Tests of overidentifying restrictions:",
     };
-    session.write_output_line(&test_lines(title, 22, &tests));
+    let mut table = test_lines(title, 22, &tests);
+    if has("lags") {
+        note_below(&mut table, "Score chi2", &prewhitening(get("lags")));
+    }
+    if has("sargan") && matches!(vce, MomentSpec::Cluster(_)) {
+        table += "\n\n  robust tests of overidentifying restrictions after 2SLS\n  estimation not \
+                  available with cluster-robust standard errors";
+    }
+    session.write_output_line(&table);
     Ok(())
 }
 
@@ -1871,25 +2066,31 @@ fn post_overid(session: &mut StataSession, out: &[(&str, f64)]) -> Result<(), Se
 #[allow(clippy::too_many_lines)]
 fn estat_endog(session: &mut StataSession, args: &str) -> Result<(), SessionError> {
     let (varlist, opts) = split_args(args);
-    parse_score_opts(opts)?;
+    let options = parse_score_opts(session, opts)?;
+    let force_nonrobust = options.force_nonrobust;
     let fit = iv_setup(session, "endogenous")?;
     let (s, u) = (fit.setup, fit.u);
-    reject_hac(&s)?;
     if s.estimator == IvEstimator::Liml {
         return Err(SessionError::runtime(
             321,
             "estat endogenous not valid after liml",
         ));
     }
-    let wtype = weight_kind_of(session);
-    if s.estimator != IvEstimator::Gmm && matches!(wtype.as_deref(), Some("aweight" | "pweight")) {
+    let lags = options.lags_after(&s)?;
+    if options.lags == Some(0) {
+        return Err(SessionError::syntax("lags() needs a positive number"));
+    }
+    // Black-box Stata 19.5: the C statistic needs the moment covariance of `wmatrix()`.
+    let importance = s.weight_kind == Some(WeightKind::Importance);
+    if s.estimator == IvEstimator::Gmm && importance && s.wm_spec != MomentSpec::Unadjusted {
         return Err(SessionError::runtime(
-            498,
-            "estat endogenous not available with aweights / pweights",
+            101,
+            "iweights not allowed with this weight matrix",
         ));
     }
     let (n, l, k) = (s.n, s.l, s.k);
-    let nf = s.n_eff;
+    // Black-box Stata 19.5: `2sls` cuts the sum of importance weights here. `gmm` rounded it.
+    let nf = trunc_iweight_sum(s.n_eff);
     let endog_names: Vec<String> = s
         .endog_pos
         .iter()
@@ -1911,7 +2112,12 @@ fn estat_endog(session: &mut StataSession, args: &str) -> Result<(), SessionErro
         out
     };
     let q = tested_pos.len();
-    if s.estimator == IvEstimator::Tsls && s.vce_spec != MomentSpec::Unadjusted && q < s.k_endog {
+    // The robust tests are of all endogenous regressors.
+    let robust = s.vce_spec != MomentSpec::Unadjusted;
+    if s.estimator == IvEstimator::Gmm {
+    } else if robust && s.k_endog == 0 {
+        return Err(SessionError::runtime(100, "no endogenous regressors"));
+    } else if robust && q < s.k_endog && !force_nonrobust {
         return Err(SessionError::runtime(
             498,
             "robust tests of a subset of endogenous regressors are not available",
@@ -1969,7 +2175,8 @@ fn estat_endog(session: &mut StataSession, args: &str) -> Result<(), SessionErro
         let ka = k + q;
         let (ba, xhat_a, a_inv) = tsls(&xa, ka, &zt, lt, &s.y, &s.w, n).ok_or_else(singular)?;
         let ua = resid_of(&xa, ka, &ba, &s.y, n);
-        if s.vce_spec == MomentSpec::Unadjusted {
+        out.push(("df", qf));
+        if !robust || force_nonrobust {
             let df_r = nf - (fit.k + q) as f64;
             // Black-box Stata 19.5: the second term is the model sum of squares of a regression of
             // the stored model's residuals on the instruments, so their mean is taken out.
@@ -1981,18 +2188,23 @@ fn estat_endog(session: &mut StataSession, args: &str) -> Result<(), SessionErro
             let qd = proj_ss(&zt, lt, &ur, &s.w, n).ok_or_else(singular)?
                 - (proj_ss(&s.z, l, &u, &s.w, n).ok_or_else(singular)? - sw * mean * mean);
             let ssr_r = wss(&ur, &s.w);
-            let wu = (qd / qf) / ((ssr_r - qd) / df_r);
-            let durbin = qd / (ssr_r / nf);
-            out.push(("df", qf));
+            let wu = match df_r {
+                0.0 => f64::NAN,
+                _ => (qd / qf) / ((ssr_r - qd) / df_r),
+            };
+            let durbin = match nf {
+                0.0 => f64::NAN,
+                _ => qd / (ssr_r / nf),
+            };
             out.push(("wudf_r", df_r));
             out.push(("wu", wu));
             out.push(("p_wu", f_tail(qf, df_r, wu)));
             out.push(("durbin", durbin));
             out.push(("p_durbin", chi2_tail(qf, durbin)));
-        } else {
+        }
+        if robust && q == s.k_endog {
+            several_clusters(&s.vce_spec, &s)?;
             let df_r = nf - ka as f64;
-            let (r, _) = ls_fit(&xhat_r, k, &vhat, q, &s.w, n).ok_or_else(singular)?;
-            let score = robust_score(&s, &ur, &r, q).ok_or_else(singular)?;
             let ctx = s.ctx();
             let meat = moment_sum(&s.vce_spec, &xhat_a, ka, &ua, &ctx, nf);
             let mut v = matmul(&matmul(&a_inv, &meat, ka, ka, ka), &a_inv, ka, ka, ka);
@@ -2001,21 +2213,35 @@ fn estat_endog(session: &mut StataSession, args: &str) -> Result<(), SessionErro
                 *e *= factor;
             }
             let idx: Vec<usize> = (k..ka).collect();
-            let (chi2, _) = crate::estimation::ml_common::wald(&ba, &v, ka, &idx);
+            let (chi2, rank) = wald_invsym(&ba, &v, ka, &idx);
             let df_d = match (&s.vce_spec, &s.cluster_info) {
                 (MomentSpec::Cluster(_), Some((_, g, _))) => *g as f64 - 1.0,
                 _ => df_r,
             };
-            let reg_f = chi2 / qf;
-            out.push(("df", qf));
+            let df_n = rank as f64;
+            let reg_f = chi2 / df_n;
             out.push(("regFdf_d", df_d));
-            out.push(("regFdf_n", qf));
+            out.push(("regFdf_n", df_n));
             out.push(("regF", reg_f));
-            out.push(("p_regF", f_tail(qf, df_d, reg_f)));
+            out.push(("p_regF", f_tail(df_n, df_d, reg_f)));
             // Black-box Stata 19.5: no score test with a clustered VCE.
             if !matches!(s.vce_spec, MomentSpec::Cluster(_)) {
-                out.push(("r_score", score));
-                out.push(("p_r_score", chi2_tail(qf, score)));
+                // Black-box Stata 19.5: the lags of this test come from rows outside of the sample
+                // as well.
+                if lags > 0 && fit.left_out {
+                    let form = "estat endogenous after vce(hac) of only some observations";
+                    return Err(SessionError::not_implemented(form));
+                }
+                let (r, _) = ls_fit(&xhat_r, k, &vhat, q, &s.w, n).ok_or_else(singular)?;
+                let score = robust_score(session, &s, &ur, &r, q, lags)?;
+                if let MomentSpec::Hac { .. } = s.vce_spec {
+                    out.push(("lags", lags as f64));
+                    out.push(("hac_score", score));
+                    out.push(("p_hac_score", chi2_tail(qf, score)));
+                } else {
+                    out.push(("r_score", score));
+                    out.push(("p_r_score", chi2_tail(qf, score)));
+                }
             }
         }
     }
@@ -2027,17 +2253,23 @@ fn estat_endog(session: &mut StataSession, args: &str) -> Result<(), SessionErro
     let get = |name: &str| (out.iter().find(|x| x.0 == name)).map_or(f64::NAN, |x| x.1);
     let has = |name: &str| out.iter().any(|x| x.0 == name);
     let mut tests: Vec<(String, f64, f64)> = Vec::new();
-    for (value, p, title, df2) in [
-        ("durbin", "p_durbin", "Durbin (score) chi2", None),
-        ("wu", "p_wu", "Wu-Hausman F", Some("wudf_r")),
-        ("r_score", "p_r_score", "Robust score chi2", None),
-        ("regF", "p_regF", "Robust regression F", Some("regFdf_d")),
-        ("C", "p_C", "GMM C statistic chi2", None),
+    let regression = match has("hac_score") {
+        true => "HAC regression F",
+        false => "Robust regression F",
+    };
+    for (value, p, title, df, df2) in [
+        ("durbin", "p_durbin", "Durbin (score) chi2", "df", None),
+        ("wu", "p_wu", "Wu-Hausman F", "df", Some("wudf_r")),
+        ("r_score", "p_r_score", "Robust score chi2", "df", None),
+        ("hac_score", "p_hac_score", "HAC score chi2", "df", None),
+        ("regF", "p_regF", regression, "regFdf_n", Some("regFdf_d")),
+        ("C", "p_C", "GMM C statistic chi2", "df", None),
     ] {
         if has(value) {
+            let df = get(df);
             let name = match df2 {
-                Some(df2) => format!("{title}({q},{})", get(df2)),
-                None => format!("{title}({q})"),
+                Some(df2) => format!("{title}({df},{})", get(df2)),
+                None => format!("{title}({df})"),
             };
             tests.push((name, get(value), get(p)));
         }
@@ -2050,7 +2282,12 @@ fn estat_endog(session: &mut StataSession, args: &str) -> Result<(), SessionErro
         _ => ("Tests of endogeneity\n  H0: Variables are exogenous", 31),
     };
     let mut table = test_lines(title, width, &tests);
-    if s.estimator != IvEstimator::Gmm
+    if let Some(kernel) = hac_kernel(session, &s) {
+        note_below(&mut table, "HAC score", &prewhitening(get("lags")));
+        table = table.replacen("\n  HAC regression", "\n\n  HAC regression", 1);
+        note_below(&mut table, "HAC regression", &format!("Based on {kernel}"));
+    }
+    if has("regF")
         && let (MomentSpec::Cluster(_), Some((_, g, _))) = (&s.vce_spec, &s.cluster_info)
     {
         let name = session.e_returns().get_macro("clustvar").unwrap_or("");

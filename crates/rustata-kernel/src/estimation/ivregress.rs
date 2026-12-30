@@ -33,6 +33,9 @@ use crate::estimation::predict::{
 };
 use crate::estimation::result::{EstimationResult, PredictionLink, replay_table};
 use crate::estimation::sample::WeightKind;
+use crate::estimation::timeseries::{
+    kept_panels, not_one_panel, panel_numbers, time_not_set, tsset_names,
+};
 use crate::runtime::ado_loader::split_option_tokens;
 use crate::session::{MatrixCell, SessionError, StataMatrix, StataMissing, StataSession};
 
@@ -107,12 +110,16 @@ pub fn exec_ivreg(session: &mut StataSession, rest: &str) -> Result<(), SessionE
 /// known (black-box Stata 19.5 `e(hac_lag)`).
 const HAC_DEFAULT_LAGS: usize = usize::MAX;
 
-fn resolve_hac_lags(spec: &mut Option<MomentSpec>, n: usize) {
-    if let Some(MomentSpec::Hac { lags, .. }) = spec
-        && *lags == HAC_DEFAULT_LAGS
-    {
-        *lags = n.saturating_sub(2);
+/// Black-box Stata 19.5: other numbers than 1 to `N - 1` are refused.
+fn resolve_hac_lags(spec: &mut Option<MomentSpec>, n: usize) -> Result<(), SessionError> {
+    if let Some(MomentSpec::Hac { lags, .. }) = spec {
+        if *lags == HAC_DEFAULT_LAGS {
+            *lags = n.saturating_sub(2);
+        } else if !(1..n).contains(lags) {
+            return Err(SessionError::syntax("invalid number of HAC lags"));
+        }
     }
+    Ok(())
 }
 
 fn parse_moment_spec(arg: &str, what: &str) -> Result<MomentSpec, SessionError> {
@@ -722,8 +729,8 @@ fn prepare_iv_as(
         _ => n as f64,
     };
     let rows: Vec<usize> = (0..n).collect();
-    resolve_hac_lags(&mut opts.vce, n);
-    resolve_hac_lags(&mut opts.wmatrix, n);
+    resolve_hac_lags(&mut opts.vce, n)?;
+    resolve_hac_lags(&mut opts.wmatrix, n)?;
     let any_hac = [&opts.vce, &opts.wmatrix]
         .into_iter()
         .flatten()
@@ -738,6 +745,17 @@ fn prepare_iv_as(
             498,
             "weights other than aweights not allowed with HAC",
         ));
+    }
+    // Black-box Stata 19.5: the panels of the whole dataset count, and rows without one do not.
+    if any_hac {
+        let [time, panel] = tsset_names(session);
+        if session.dataset().variable(&time).is_none() {
+            return Err(time_not_set());
+        }
+        let panels = panel_numbers(session, &panel)?;
+        if kept_panels(&panels, &vec![true; panels.len()]).1 {
+            return Err(not_one_panel());
+        }
     }
 
     // Endogenous design columns lead the regressor design.
@@ -1445,9 +1463,6 @@ fn exec_ivregress_with_mode(
             other => other.macro_text(),
         };
         macros.insert("wmatrix".into(), wm_text);
-        if let MomentSpec::Hac { kernel, .. } = &wm_spec {
-            macros.insert("hac_kernel".into(), kernel_title(kernel).into());
-        }
     }
     if opts.small {
         put_macros(

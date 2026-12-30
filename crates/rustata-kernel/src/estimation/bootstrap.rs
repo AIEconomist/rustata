@@ -1576,6 +1576,8 @@ struct BootstrapOptions {
     reject: Option<String>,
     title: Option<String>,
     bca: bool,
+    /// Weights of the command are allowed.
+    force: bool,
     progress: bool,
     /// Draw from all rows, not only from those of the first run.
     nodrop: bool,
@@ -1674,6 +1676,7 @@ fn parse_bootstrap_options(
             "ties" => o.ties = true,
             "mse" => o.mse = true,
             "bca" => o.bca = true,
+            "force" => o.force = true,
             "group" if !arg.is_empty() => {
                 return Err(SessionError::not_implemented("bootstrap, group()"));
             }
@@ -1892,6 +1895,11 @@ pub(super) fn condition_rows(
 ) -> Result<Vec<bool>, SessionError> {
     let read = only_if.map(|text| rewrite_row_expression(session, text));
     eval_row_mask(session, read.transpose()?.as_deref(), only_in)
+}
+
+/// The weight of each row. An element of a matrix as in `[iw = el(M, g, 1)]` is that of the row.
+fn weight_values(session: &StataSession, weight: &str) -> Result<Vec<StataNum>, SessionError> {
+    eval_numeric(session, &rewrite_row_expression(session, weight)?)
 }
 
 /// Black-box Stata 19.5: when the prefix has no `level(#)`, an explicit `level(#)` on the wrapped
@@ -2158,10 +2166,10 @@ fn depends_on_order(
     }
     // With a function that is not in the list, such as `runiform()` or `r()`, the values decide.
     session.set_dataset(data.clone());
-    let read = eval_numeric(session, weight)?;
+    let read = weight_values(session, weight)?;
     let backward = (0..data.n_obs()).rev().collect();
     session.set_dataset(data.select_rows_when_read(backward)?);
-    let backward = eval_numeric(session, weight);
+    let backward = weight_values(session, weight);
     Ok(!backward.is_ok_and(|backward| backward.iter().rev().eq(&read)))
 }
 
@@ -2424,6 +2432,9 @@ fn bootstrap_and_post(
     }
     let default_level = crate::runtime::ado_spine::confidence_level(session);
     let mut opts = parse_bootstrap_options(opts_text, default_level)?;
+    if weight.is_some() && !opts.force {
+        return Err(SessionError::runtime(101, "weights not allowed"));
+    }
     // Black-box Stata 19.5: the command and the prefix ask for the same ratios. `nohr` of the command
     // stays, and `streg` then has no `tr` either.
     let (name, args) = split_bootstrap_command(&command);
@@ -2857,7 +2868,7 @@ fn bootstrap_and_post(
         let read = weight.as_ref();
         let read = read.filter(|_| adds || matches!(kind, Some("fweight" | "iweight")));
         let weights = match read {
-            Some(weight) => eval_numeric(session, &weight.expr)?,
+            Some(weight) => weight_values(session, &weight.expr)?,
             None => vec![StataNum::Finite(1.0); n_rows],
         };
         let counted = weights.iter().zip(&esample).filter(|(_, has)| **has);
@@ -3048,7 +3059,7 @@ fn bootstrap_and_post(
             let mut weights = Vec::new();
             if let Some(weight) = &weight {
                 session.set_dataset(data.clone());
-                let values = eval_numeric(session, &weight.expr)?;
+                let values = weight_values(session, &weight.expr)?;
                 weights.extend(values.iter().map(|w| w.finite().unwrap_or(f64::NAN)));
             }
             let weights_times = |factor: f64| {

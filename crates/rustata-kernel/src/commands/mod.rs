@@ -19,7 +19,7 @@ pub mod spss;
 pub mod stats;
 pub mod tabdisp;
 pub mod vars_egen;
-mod weak_instrument_values;
+pub(crate) mod weak_instrument_values;
 pub mod wrangle;
 pub mod xi;
 

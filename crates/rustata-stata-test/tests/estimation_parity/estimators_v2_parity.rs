@@ -881,10 +881,6 @@ fn unsupported_options_return_rc_199() {
             IV,
             "ivregress 2sls y x1 (en = z1 z2 z3)\npredict sc, scores",
         ),
-        (
-            IV,
-            "ivregress 2sls y x1 (en = z1 z2 z3), vce(hac bartlett 2)\nestat overid",
-        ),
         (SURV, "stset time, failure(died)\nstcox x1 x2, exactm"),
         (SURV, "stset time, failure(died)\nstcox x1 x2, shared(grp)"),
         (

@@ -417,6 +417,11 @@ fn bootstrap_own_weights_parity() {
     ];
     calls.extend(matrix_weights.map(|call| format!("hide {prefix}{call}")));
     calls.push("jackknife _b: regress y x if text != \"[pw=dur]\" [pw=dur]".to_string());
+    // `el()` gives every row its own weight, and without `force` no weight is allowed.
+    for kind in ["iw", "fw"] {
+        calls.push(format!("hide {prefix}: regress y x [{kind}=el(M, g, 1)]"));
+    }
+    calls.push("bootstrap _b, reps(5) seed(1): regress y x [pw=tt]".to_string());
     calls[0] = format!("{turns}{}", calls[0]);
     let calls: Vec<&str> = calls.iter().map(String::as_str).collect();
     check("bootstrap_own_weights", &calls);
