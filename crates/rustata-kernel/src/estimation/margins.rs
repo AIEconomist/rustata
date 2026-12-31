@@ -8,6 +8,7 @@
 //! - `r(V) = J e(V) J'` where `J` (`r(Jacobian)`) holds the derivatives of every margin with
 //!   respect to every model coefficient (zero for base/omitted columns).
 
+pub(crate) mod posted;
 pub(crate) mod pwcompare;
 
 mod as_number;
@@ -12089,8 +12090,12 @@ fn exec_margins_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
     };
     let predictions = target_preds.iter().zip(&normalized_preds);
     let predictions = predictions.filter(|_| function.is_none());
+    let own_label = e.get_macro(posted::OWN_LABEL);
     let predict_labels: Vec<String> = predictions
-        .map(|(&(response, uses_offset), spec)| label(response, uses_offset, spec))
+        .map(|(&(response, uses_offset), spec)| match own_label {
+            Some(own) => own.to_string(),
+            None => label(response, uses_offset, spec),
+        })
         .collect();
     let predict_exprs = normalized_preds.iter().map(MarginsPredictSpec::expr_string);
     let predict_exprs: Vec<String> = predict_exprs.collect();

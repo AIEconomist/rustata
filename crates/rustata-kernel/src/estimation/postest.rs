@@ -138,6 +138,26 @@ fn scalar(v: f64) -> StataScalar {
 // Matrix helpers
 // =============================================================================================
 
+/// `get(Rr)`: the constraints `R b = r` of the last `test`, `testparm` or `lincom`, as the matrix
+/// `(R, r)` with plain names (black-box Stata 19.5).
+fn tested_constraints(session: &StataSession) -> Option<StataMatrix> {
+    let tested = session
+        .test_constraints()
+        .filter(|tested| tested.generation == session.estimation_generation())?;
+    let cols = tested.colnames.len() + 1;
+    let cells = tested
+        .rows
+        .iter()
+        .flat_map(|(row, r)| row.iter().chain([r]));
+    Some(StataMatrix::new(
+        tested.rows.len(),
+        cols,
+        default_stripes(tested.rows.len(), 'r'),
+        default_stripes(cols, 'c'),
+        cells.map(|&cell| to_cell(cell)).collect(),
+    ))
+}
+
 fn default_stripes(n: usize, prefix: char) -> Vec<(String, String)> {
     (1..=n)
         .map(|i| (String::new(), format!("{prefix}{i}")))
@@ -5540,7 +5560,12 @@ impl<'a> MParser<'a, '_> {
                     "_b" => "b",
                     "VCE" => "V",
                     "Cns" if store.get_matrix("Cns").is_some() => "Cns",
-                    // Black-box Stata 19.5: only `get(Rr)` and `get(H)` are more, which are not here.
+                    "Rr" if store.get_matrix("b").is_some() => {
+                        return tested_constraints(self.session)
+                            .map(MVal::computed)
+                            .ok_or_else(|| SessionError::runtime(111, "Rr not found"));
+                    }
+                    // Black-box Stata 19.5: only `get(H)` is more, which is not here.
                     _ if store.get_matrix("b").is_some() => {
                         return Err(SessionError::runtime(111, format!("{what} not found")));
                     }
@@ -7214,8 +7239,11 @@ fn matrix_names(session: &mut StataSession, sub: &str, text: &str) -> Result<(),
     };
     // Fewer names than stripes repeat the last name (black-box Stata 19.5: `matrix rownames
     // A = a b` on 6 rows names them `a b b b b b`, and one equation name covers every stripe);
-    // more names than stripes is a conformability error.
-    if names.is_empty() || names.len() > stripes.len() {
+    // more names than stripes is a conformability error. No names change nothing.
+    if names.is_empty() {
+        return Ok(());
+    }
+    if names.len() > stripes.len() {
         return Err(conformability());
     }
     let last = names[names.len() - 1].clone();
@@ -7671,6 +7699,37 @@ fn parse_score_term(term: &str) -> Result<Option<Vec<ScoreAtom>>, SessionError> 
     Ok(Some(atoms))
 }
 
+/// The parts of a coefficient name as they stand in a fitted design.
+pub(super) fn coefficient_components(term: &str) -> Result<Vec<FittedComponent>, SessionError> {
+    if term == "_cons" || term == "o._cons" {
+        return Ok(vec![FittedComponent::Constant]);
+    }
+    let component = |part: &str| {
+        let parsed = parse_coef_component(part).filter(|parsed| parsed.contrast_base.is_none());
+        let parsed = parsed.ok_or_else(|| {
+            SessionError::not_implemented(format!("the coefficient name {term} in this command"))
+        })?;
+        let tag = match (parsed.has_base, parsed.has_omit) {
+            (true, _) => LevelTag::Base,
+            (_, true) => LevelTag::Omitted,
+            _ if part.contains("bn.") => LevelTag::BaseNone,
+            _ => LevelTag::Normal,
+        };
+        Ok(match parsed.level {
+            Some(level) => FittedComponent::FactorLevel {
+                var: parsed.ts_var(),
+                level,
+                tag,
+            },
+            None => FittedComponent::Continuous {
+                var: parsed.ts_var(),
+                omitted_tag: parsed.has_omit,
+            },
+        })
+    };
+    term.split('#').map(component).collect()
+}
+
 /// A column of the coefficient vector of `matrix score`.
 struct ScoreTerm {
     coef: f64,
@@ -7711,6 +7770,61 @@ impl ScoreTerm {
         }
         Some(self.coef * prod)
     }
+}
+
+/// The column of the data behind the name of a coefficient.
+pub(super) struct CoefficientColumn(ScoreTerm);
+
+impl CoefficientColumn {
+    /// Its value on a row, `None` if a variable is missing there.
+    pub(super) fn value(&self, data: &crate::dataset::StataDataset, row: usize) -> Option<f64> {
+        let variables = data.variables();
+        self.0.at(|var| match variables[var?].data().get_num(row) {
+            Some(StataNum::Finite(value)) => Some(value),
+            _ => None,
+        })
+    }
+}
+
+/// The columns behind the names of coefficients: variables, factor and time-series terms, and
+/// `_cons`. The caller keeps the scope of temporary time-series columns.
+pub(super) fn coefficient_columns(
+    session: &mut StataSession,
+    names: &[&str],
+) -> Result<Vec<CoefficientColumn>, SessionError> {
+    let mut all = Vec::with_capacity(names.len());
+    let mut lagged = Vec::new();
+    for name in names {
+        let atoms = parse_score_term(name)?;
+        for atom in atoms.iter().flatten() {
+            let (ScoreAtom::Continuous(var) | ScoreAtom::Level(var, _)) = atom;
+            if crate::dataset::ts_ops::is_ts_column_name(var) && !lagged.contains(var) {
+                lagged.push(var.clone());
+            }
+        }
+        all.push(atoms);
+    }
+    if !lagged.is_empty() {
+        crate::dataset::ts_ops::materialize_ts_columns(session, &lagged)?;
+    }
+    let data = session.dataset();
+    let with_variable = |atom: ScoreAtom| {
+        let (ScoreAtom::Continuous(var) | ScoreAtom::Level(var, _)) = &atom;
+        let index = data.variable_index(var);
+        let index =
+            index.ok_or_else(|| SessionError::runtime(111, format!("variable {var} not found")))?;
+        Ok::<_, SessionError>((atom, Some(index)))
+    };
+    all.into_iter()
+        .map(|atoms| {
+            let atoms = atoms.map(|atoms| {
+                let atoms = atoms.into_iter().map(with_variable);
+                atoms.collect::<Result<Vec<_>, _>>()
+            });
+            let atoms = atoms.transpose()?;
+            Ok(CoefficientColumn(ScoreTerm { coef: 1.0, atoms }))
+        })
+        .collect()
 }
 
 /// Terms that follow each other and take their levels from the same variables, by these levels: a
@@ -12298,6 +12412,12 @@ pub fn exec_lincom(session: &mut StataSession, rest: &str) -> Result<(), Session
         .sum::<f64>()
         + form.cons;
     let raw_se = lincom_se(&form.coefs, v);
+    // Black-box Stata 19.5: the combination counts as the last tested constraint.
+    session.set_test_constraints(Some(TestConstraints {
+        generation: session.estimation_generation(),
+        colnames: view.colnames(),
+        rows: vec![(form.coefs.clone(), 0.0 - form.cons)],
+    }));
     let alpha = (1.0 - level / 100.0) / 2.0;
     let mut store = ReturnStore::default();
     let stat_name = match view.df_r {

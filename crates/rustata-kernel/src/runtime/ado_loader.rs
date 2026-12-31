@@ -9658,7 +9658,7 @@ pub fn exec_parse_legacy(session: &mut StataSession, rest: &str) -> Result<(), S
 /// other native commands answer to the predicates in [`runs_natively`].
 #[rustfmt::skip]
 const NATIVE_WORDS: &[&str] = &[
-    "_crcslbl", "_parsewt", "_qreg", "_regress", "_robust", "_ts", "ac", "ado", "adopath",
+    "_crcslbl", "_parsewt", "_pred_se", "_predict", "_qreg", "_regress", "_robust", "_ts", "ac", "ado", "adopath",
     "adoupdate", "alpha", "ameans", "an", "ano", "anov", "ap", "app", "appe", "appen",
     "areg", "args", "as", "ass", "asse", "asser", "assert", "avar", "avplot",
     "avplots", "binscatter", "bitest", "bitesti", "bootstrap", "break", "bs", "bsample", "bstrap",

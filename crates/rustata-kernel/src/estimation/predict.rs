@@ -8,7 +8,9 @@ use crate::commands::{
     RowSelection, eval_row_mask, eval_row_selection, extract_if_in, is_valid_stata_varname,
     parse_options, split_options,
 };
-use crate::dataset::{ColumnData, PackedCol, StataNum, StataStorageType, StataVariable};
+use crate::dataset::{
+    ColumnData, PackedCol, StataNum, StataStorageType, StataValue, StataVariable,
+};
 use crate::estimation::factor::{DesignRows, UnseenLevelPolicy};
 use crate::estimation::ml_common::abbrev;
 use crate::estimation::ols_direct::terms_by_variance;
@@ -16,7 +18,7 @@ use crate::estimation::result::{
     AbsorbedFeRows, AregSampleSignature, PredictionLink, UNSCALED_INVERSE,
 };
 use crate::estimation::xb_rows::XbRows;
-use crate::runtime::ado_loader::{OptionToken, split_option_tokens};
+use crate::runtime::ado_loader::{OptionToken, has_ado_on_path, split_option_tokens};
 use crate::runtime::expr::{eval_expr, parse_expr};
 use crate::session::{MatrixCell, SessionError, StataMissing, StataSession};
 
@@ -67,13 +69,20 @@ fn equation_columns(
 /// of `e(b)` (`_cons` is the intercept). Black-box Stata 19.5: the default type is `float`,
 /// observations outside `if` / `in` or with a missing regressor are missing, `stdp` without
 /// `e(V)` is r(321), and the default statistic is that of the program named in `e(predict)`.
-/// `equation()` picks another equation than the first one.
-fn predict_from_eb(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
+/// `equation()` picks another equation than the first one. The linear prediction adds the variable
+/// or expression in `e(offset)` unless `nooffset` is there. `inner` is `_predict`, which does not
+/// look at `e(predict)`.
+fn predict_from_eb(
+    session: &mut StataSession,
+    rest: &str,
+    inner: bool,
+) -> Result<(), SessionError> {
     let (main, opts_raw) = split_options(rest);
     let (equation, opts_raw) = split_equation(opts_raw)?;
     let mut assumed = true;
     let mut want_stdp = false;
     let mut chosen = false;
+    let (mut has_offset, mut has_label) = (true, true);
     for opt in parse_options(&opts_raw)? {
         if opt.arg.is_some() {
             return Err(SessionError::syntax(format!(
@@ -82,7 +91,7 @@ fn predict_from_eb(session: &mut StataSession, rest: &str) -> Result<(), Session
             )));
         }
         match opt.name.to_ascii_lowercase().as_str() {
-            "xb" => {
+            "xb" | "index" => {
                 if chosen {
                     return Err(SessionError::syntax(
                         "predict accepts at most one statistic option",
@@ -91,6 +100,8 @@ fn predict_from_eb(session: &mut StataSession, rest: &str) -> Result<(), Session
                 assumed = false;
                 chosen = true;
             }
+            name if abbrev(name, "nooffset", 5) => has_offset = false,
+            "nolabel" if inner => has_label = false,
             "stdp" => {
                 if chosen {
                     return Err(SessionError::syntax(
@@ -115,7 +126,8 @@ fn predict_from_eb(session: &mut StataSession, rest: &str) -> Result<(), Session
         }
     }
     let e = session.e_returns();
-    let program = e.get_macro("predict").unwrap_or_default();
+    let program = e.get_macro("predict").filter(|_| !inner);
+    let program = program.unwrap_or_default();
     let own_cmd = match program {
         "factor_p" => Some("factor"),
         "gmm_p" => Some("gmm"),
@@ -218,27 +230,26 @@ fn predict_from_eb(session: &mut StataSession, rest: &str) -> Result<(), Session
     } else {
         None
     };
-    let mut terms: Vec<(Option<usize>, f64)> = Vec::with_capacity(own.len());
-    for j in own.clone() {
-        let (eq, term) = &b.col_stripes[j];
-        let coef = match b.values[j] {
-            crate::session::MatrixCell::Finite(v) => v,
-            _ => 0.0,
-        };
-        if term == "_cons" || eq == "/" {
-            terms.push((None, coef));
-        } else {
-            let idx = session.dataset().variable_index(term).ok_or_else(|| {
-                SessionError::not_implemented(format!(
-                    "predict after e(b)-only results with coefficient {term}"
-                ))
-            })?;
-            terms.push((Some(idx), coef));
-        }
+    let mut names = Vec::with_capacity(own.len());
+    for (eq, term) in &b.col_stripes[own.clone()] {
+        names.push(if eq == "/" { "_cons" } else { term.as_str() });
     }
+    let columns = super::postest::coefficient_columns(session, &names)?;
+    let coefs: Vec<f64> = (b.values[own.clone()].iter())
+        .map(|cell| match cell {
+            MatrixCell::Finite(value) => *value,
+            MatrixCell::Missing(_) => 0.0,
+        })
+        .collect();
+    let offset = session.e_returns().get_macro("offset");
+    let offset = offset.filter(|_| has_offset && !want_stdp).map(str::trim);
+    let offset = match offset.filter(|text| !text.is_empty()) {
+        Some(text) => Some(parse_expr(text)?),
+        None => None,
+    };
     let mask = eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
     let ds = session.dataset();
-    let k = terms.len();
+    let k = columns.len();
     let v_flat: Option<Vec<f64>> = v_mat.map(|v| {
         (0..k * k)
             .map(|cell| (own.start + cell % k, own.start + cell / k))
@@ -254,35 +265,25 @@ fn predict_from_eb(session: &mut StataSession, rest: &str) -> Result<(), Session
                 return None;
             }
             if let Some(vf) = &v_flat {
-                let mut x_vec = Vec::with_capacity(k);
-                for &(idx, _) in &terms {
-                    let x = match idx {
-                        None => 1.0,
-                        Some(i) => match ds.variables()[i].data().get_num(row) {
-                            Some(StataNum::Finite(x)) => x,
-                            _ => return None,
-                        },
-                    };
-                    x_vec.push(x);
-                }
-                quad_form_sqrt(&x_vec, vf)
-            } else {
-                let mut xb = 0.0;
-                for &(idx, coef) in &terms {
-                    let x = match idx {
-                        None => 1.0,
-                        Some(i) => match ds.variables()[i].data().get_num(row) {
-                            Some(StataNum::Finite(x)) => x,
-                            _ => return None,
-                        },
-                    };
-                    xb += coef * x;
-                }
-                Some(if count { xb.exp() } else { xb })
+                let x: Option<Vec<f64>> = columns.iter().map(|x| x.value(ds, row)).collect();
+                return quad_form_sqrt(&x?, vf);
             }
+            let mut xb = 0.0;
+            for (column, coef) in columns.iter().zip(&coefs) {
+                xb += coef * column.value(ds, row)?;
+            }
+            if let Some(offset) = &offset {
+                match eval_expr(offset, session, Some(row)) {
+                    Ok(StataValue::Numeric(StataNum::Finite(value))) => xb += value,
+                    _ => return None,
+                }
+            }
+            Some(if count { xb.exp() } else { xb })
         })
         .collect();
-    let label = if want_stdp {
+    let label = if !has_label {
+        ""
+    } else if want_stdp {
         "S.E. of the prediction"
     } else if count {
         "Predicted number of events"
@@ -294,10 +295,104 @@ fn predict_from_eb(session: &mut StataSession, rest: &str) -> Result<(), Session
     add_prediction_variable(session, name, storage, &values, label)?;
     if count {
         session.write_output_line("(option n assumed; predicted number of events)");
-    } else if assumed {
+    } else if fitted {
         session.write_output_line("(option xb assumed; fitted values)");
     }
     Ok(())
+}
+
+/// `_predict [type] newvar [if] [in] [, xb index stdp nooffset nolabel equation()]`: the linear
+/// prediction from `e(b)`, for the `predict` command of a program.
+pub fn exec_inner_predict(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
+    if session.e_returns().get_matrix("b").is_none() {
+        return Err(SessionError::runtime(301, "last estimates not found"));
+    }
+    if split_options(rest).0.trim().is_empty() {
+        return Err(SessionError::runtime(100, "varlist required"));
+    }
+    predict_from_eb(session, rest, true)
+}
+
+/// `_pred_se "OWN OPtions" [type] newvar [if] [in] [, options]`, the first step of the `predict`
+/// command of many programs. `xb` and `stdp` make the variable, with 1 in `s(done)`. Otherwise
+/// `s()` hands back what was typed. An own option has its shortest form in capitals.
+pub fn exec_pred_se(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
+    session.s_returns_mut().clear();
+    let Some((own, typed)) = rest
+        .trim()
+        .strip_prefix('"')
+        .and_then(|rest| rest.split_once('"'))
+    else {
+        return Err(SessionError::syntax(
+            "_pred_se needs a quoted list of options",
+        ));
+    };
+    let own: Vec<(String, usize)> = (own.split_whitespace())
+        .map(|word| {
+            let shortest = word.find(|c: char| !c.is_uppercase()).unwrap_or(word.len());
+            let name = word.split('(').next().unwrap_or_default();
+            (name.to_ascii_lowercase(), shortest.max(1))
+        })
+        .collect();
+    let (main, options) = split_options(typed);
+    if super::sample::extract_weight_clause(main)?.1.is_some() {
+        return Err(SessionError::runtime(101, "weights not allowed"));
+    }
+    let (target, if_expr, in_range) = extract_if_in(main)?;
+    let words: Vec<&str> = target.split_whitespace().collect();
+    let (storage, name) = match words[..] {
+        [name] => ("", name),
+        [storage, name] => (storage, name),
+        [] => {
+            let text = "'' found where varname expected";
+            return Err(SessionError::runtime(7, text));
+        }
+        _ => return Err(SessionError::syntax("too many variables specified")),
+    };
+    if !is_valid_stata_varname(name) {
+        return Err(SessionError::runtime(198, format!("{name} invalid name")));
+    }
+    if session.dataset().variable(name).is_some() {
+        let text = format!("variable {name} already defined");
+        return Err(SessionError::runtime(110, text));
+    }
+    eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
+    let (mut own_option, mut is_linear) = (None, false);
+    for OptionToken { name, .. } in split_option_tokens(options) {
+        if (own.iter()).any(|(full, shortest)| abbrev(&name, full, *shortest)) {
+            own_option.get_or_insert(name);
+        } else if matches!(name.as_str(), "xb" | "index" | "stdp") {
+            is_linear = true;
+        } else if name != "nolabel" && !abbrev(&name, "nooffset", 5) {
+            return Err(SessionError::option_not_allowed(&name));
+        }
+    }
+    let mut results = vec![("done", if is_linear { "1" } else { "0" })];
+    if is_linear {
+        if let Some(name) = own_option {
+            return Err(SessionError::option_not_allowed(&name));
+        }
+        exec_inner_predict(session, typed)?;
+    } else {
+        let after = typed.trim_start()[storage.len()..].trim_start();
+        let after = after[name.len()..].trim_end();
+        results.extend([("typ", storage), ("varn", name), ("rest", after)]);
+    }
+    for (name, value) in results.into_iter().filter(|(_, value)| !value.is_empty()) {
+        session.s_returns_mut().set_macro(name, value);
+    }
+    Ok(())
+}
+
+/// The program that `predict` runs: the one that a user's command named in `e(predict)`. The
+/// commands that are built in here come with their own `predict`.
+pub(crate) fn program_of_predict(session: &StataSession) -> Option<String> {
+    let name = session.e_returns().get_macro("predict")?.trim();
+    let model = session.active_estimation();
+    let own = model.and_then(|model| model.macros.get("predict"));
+    let is_other = own.is_none_or(|own| own != name);
+    (is_other && (session.program(name).is_some() || has_ado_on_path(session, name)))
+        .then(|| name.to_string())
 }
 
 /// The error variance of a linear fit and the residual sum of squares that belongs to it.
@@ -475,7 +570,7 @@ fn predict_by_model(
         .filter(|est| est.macros.get("predict").map(String::as_str) != Some("_no_predict"));
     let Some(mut est) = active.cloned() else {
         if session.e_returns().get_matrix("b").is_some() {
-            return predict_from_eb(session, rest);
+            return predict_from_eb(session, rest, false);
         }
         return Err(SessionError::runtime(301, "last estimates not found"));
     };
@@ -2274,7 +2369,7 @@ pub(crate) fn add_prediction_variable(
     let mut value_of = |row: usize| Ok(values.get(row).copied().flatten());
     let (col, missing) = prediction_column(storage, n_obs, None, &mut value_of)?;
     let mut var = StataVariable::new(name, col);
-    var.label = Some(label.to_string());
+    var.label = (!label.is_empty()).then(|| label.to_string());
     session.dataset_mut().add_variable_unchecked_valid(var)?;
     if missing > 0 {
         session.write_output_line(&format!(
