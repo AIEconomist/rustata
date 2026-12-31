@@ -2395,7 +2395,7 @@ pub(crate) fn typed_number(raw: &str) -> Option<f64> {
 /// The number in option `name`, `None` for a -1, which means that the option is not given.
 ///
 /// Black-box: another negative number is `r(125)`, a missing value `r(127)`, all else `r(198)`.
-fn number(name: &str, raw: &str) -> Result<Option<f64>, SessionError> {
+pub(crate) fn number(name: &str, raw: &str) -> Result<Option<f64>, SessionError> {
     let missing = raw
         .strip_prefix('.')
         .is_some_and(|letter| letter.len() < 2 && letter.chars().all(|c| c.is_ascii_lowercase()));

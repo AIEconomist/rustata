@@ -81,3 +81,4 @@ mod wave2c_m6_parity;
 mod wave2c_m7_parity;
 mod wave2c_m8_parity;
 mod wave2c_m9_parity;
+mod xt_binary_effects_parity;
