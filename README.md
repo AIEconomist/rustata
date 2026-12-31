@@ -10,6 +10,8 @@ It isn't finished. Coverage varies by command and by option, and some do-files s
 - **On your computer:** get the desktop app for macOS, Windows or Linux from [rustata.org/downloads](https://rustata.org/downloads). It includes the command-line program, which you can also download on its own for a server.
 - **From source:** see [Build from source](#build-from-source).
 
+**Used to Stata?** [Coming from Stata](docs/coming-from-stata.md) is one page on what carries over, what's different and what to type instead.
+
 To run a do-file from the command line:
 
 ```bash
