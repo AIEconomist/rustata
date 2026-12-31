@@ -30,6 +30,75 @@ use rustata_stata_test::report::{EngineClocks, PaperClocks, PaperEnd, PaperTime,
 /// Synthetic partition salt: tests never read the host's real split salt.
 const TEST_SPLIT_SALT: &str = "test-synthetic-split-salt-v0";
 
+/// Graphs are checked for the format of Stata's file, not for the one its name says: `graph save
+/// fig.pdf` writes a saved graph. The files of Rustata are real ones.
+#[test]
+fn graph_files_are_checked_for_the_format_of_the_reference() {
+    let dir = tempfile::tempdir().unwrap();
+    let script = "set obs 9\ngenerate x = _n\ntwoway scatter x x, saving(saved.png)\n\
+        graph save saved.pdf\ngraph export real.pdf\ngraph export real.png\ngraph export real.jpg\n";
+    rustata_kernel::StataSession::new(dir.path())
+        .run_script(script)
+        .unwrap();
+    let file = |name: &str| std::fs::read(dir.path().join(name)).unwrap();
+    let outcome = |name: &str, rustata: &[u8], stata: &[u8]| {
+        let only = |bytes: &[u8]| BTreeMap::from([(name.to_string(), bytes.to_vec())]);
+        diff_output_files(&only(rustata), &only(stata))
+    };
+    let saved = file("saved.pdf");
+    let half = &saved[..saved.len() / 2];
+    for stata in [
+        &b"StataFileTM:00001:01000:LiveGPH:                       :"[..],
+        b"\x81\x84\x24\x02\x94\x20\x01\x94\x21\x00\x00",
+        b"\x81\x84\x08\x02\x94\x20\x00\x94\x21\x01\x00",
+    ] {
+        for ext in ["pdf", "png", "emf", "eps", "svg", "jpg", "tif"] {
+            let name = format!("f.{ext}");
+            assert_eq!(outcome(&name, &saved, stata), Ok(1));
+            assert_eq!(outcome(&name, &file("saved.png"), stata), Ok(1));
+            for rustata in [
+                &b""[..],
+                b"RUSTATA-GPH 1\n",
+                b"RUSTATA-GPH 1\n{}",
+                b"RUSTATA-GPH 1\n{\"x\":1}",
+                half,
+                stata,
+                &file("real.pdf"),
+                &file("real.jpg"),
+            ] {
+                let error = Err(format!("invalid_gph:{name}"));
+                assert_eq!(outcome(&name, rustata, stata), error);
+            }
+        }
+    }
+    let jpeg = b"\xff\xd8\xff\xe0\x00\x10JFIF\x00";
+    for (name, stata, kind) in [
+        ("real.pdf", &b"%PDF-1.3\n"[..], "invalid_pdf"),
+        ("real.png", b"\x89PNG\r\n\x1a\n", "invalid_png"),
+        ("real.jpg", jpeg, "invalid_jpg"),
+        ("real.jpeg", jpeg, "invalid_jpg"),
+    ] {
+        let real = file(&name.replace("jpeg", "jpg"));
+        assert_eq!(outcome(name, &real, stata), Ok(1));
+        for rustata in [&b""[..], &real[..40], &real[1..], &saved] {
+            let error = Err(format!("{kind}:{name}"));
+            assert_eq!(outcome(name, rustata, stata), error);
+        }
+    }
+    let real = file("real.jpg");
+    let cut = outcome("f.jpg", &real[..real.len() - 2], jpeg);
+    assert_eq!(cut, Err("invalid_jpg:f.jpg".to_string()));
+    // A picture that is only copied: short, or with bytes after its end mark.
+    for copied in [jpeg.to_vec(), [&real[..], b"\x00\x00"].concat()] {
+        assert_eq!(outcome("f.jpg", &copied, &copied), Ok(1));
+        let shorter = outcome("f.jpg", &copied[..copied.len() - 1], &copied);
+        assert_eq!(shorter, Err("invalid_jpg:f.jpg".to_string()));
+    }
+    // Anything else under such a name is still compared byte for byte.
+    let other = outcome("f.jpg", &real, b"\x00\x01\x02");
+    assert_eq!(other, Err("binary_mismatch:f.jpg".to_string()));
+}
+
 #[test]
 fn deterministic_sealed_75_25_split_and_firewall() {
     // Normalization invariance.

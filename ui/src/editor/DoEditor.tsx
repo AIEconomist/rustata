@@ -45,6 +45,7 @@ import type { EditorDiagnostic } from "../state/store";
 import { TESTIDS } from "../testids";
 import { computeCompletions } from "./completions";
 import {
+  commandAt,
   nextStatementPos,
   resolveVariableTokenAt,
   stataParser,
@@ -64,7 +65,7 @@ export interface RunTarget {
 }
 
 export interface DoEditorHandle {
-  /** The selection (expanded to whole statements), or the statement at the cursor. */
+  /** The selection (expanded to whole statements), or the command at or after the cursor. */
   runTarget(): RunTarget | null;
   /** Move the cursor to the statement after the one that was just run. */
   advance(): void;
@@ -119,7 +120,12 @@ interface DoEditorProps {
    * context menu) asked, and `"keymap"` for a key binding.
    */
   onAction: (action: EditorAction, source: MenuActionSource) => void;
+  /** Stata's own key for a do-file, {@link DO_KEY}. */
+  onDo: (hasSelection: boolean) => void;
 }
+
+/** "Do" in Stata's Do-file Editor. On a Mac, Ctrl+D deletes a character in every text field. */
+const DO_KEY = { key: "Ctrl-d", mac: "Shift-Cmd-d" };
 
 /** The key bindings shared with the native menu's accelerators. */
 const MENU_KEYS: ReadonlyArray<{ key: string; action: EditorAction }> = [
@@ -494,13 +500,16 @@ export const DoEditor = forwardRef<DoEditorHandle, DoEditorProps>(function DoEdi
     return variable ? { variable, from: token.from, to: token.to } : null;
   };
 
+  /** The command at or after the cursor; behind the last command, the comment at the cursor. */
+  const commandHere = (doc: string, pos: number) => commandAt(doc, pos) ?? statementAt(doc, pos);
+
   const runTarget = (): RunTarget | null => {
     const view = viewRef.current;
     if (!view) return null;
     const doc = view.state.doc.toString();
     const selection = view.state.selection.main;
     const statement = selection.empty
-      ? statementAt(doc, selection.head)
+      ? commandHere(doc, selection.head)
       : statementsIn(doc, selection.from, selection.to);
     if (statement.text.trim() === "") return null;
     return {
@@ -515,7 +524,7 @@ export const DoEditor = forwardRef<DoEditorHandle, DoEditorProps>(function DoEdi
     const view = viewRef.current;
     if (!view || !view.state.selection.main.empty) return;
     const doc = view.state.doc.toString();
-    const statement = statementAt(doc, view.state.selection.main.head);
+    const statement = commandHere(doc, view.state.selection.main.head);
     const next = nextStatementPos(doc, statement);
     view.dispatch({ selection: EditorSelection.cursor(next), scrollIntoView: true });
   };
@@ -578,6 +587,15 @@ export const DoEditor = forwardRef<DoEditorHandle, DoEditorProps>(function DoEdi
           },
         })),
       ),
+      keymap.of([
+        {
+          ...DO_KEY,
+          run: (view) => {
+            latest.current.onDo(!view.state.selection.main.empty);
+            return true;
+          },
+        },
+      ]),
       // The platform's own Undo / Redo (the macOS Edit menu, a context menu) arrives as an
       // input event, not as a key.
       EditorView.domEventHandlers({

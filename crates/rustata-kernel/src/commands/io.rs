@@ -9,9 +9,9 @@ use crate::commands::{
     eval_row_mask, extract_if_in, parse_options, resolve_varlist, split_options,
     split_quoted_tokens, unquote_stata_string,
 };
-use crate::dataset::dta_io::{DtaSelector, DtaSubset};
+use crate::dataset::dta_io::{DtaSelector, DtaSource, DtaSubset};
 use crate::dataset::{
-    ColumnData, MAX_FIXED_STR_WIDTH, MAX_STATA_BYTE, MAX_STATA_DOUBLE, MAX_STATA_FLOAT,
+    ColumnData, FormerRow, MAX_FIXED_STR_WIDTH, MAX_STATA_BYTE, MAX_STATA_DOUBLE, MAX_STATA_FLOAT,
     MAX_STATA_INT, MAX_STATA_LONG, MIN_STATA_BYTE, MIN_STATA_DOUBLE, MIN_STATA_FLOAT,
     MIN_STATA_INT, MIN_STATA_LONG, StataDataset, StataNum, StataStorageType, StataValue,
     StataVariable,
@@ -21,10 +21,12 @@ use crate::session::{CancelToken, PathAccess, SessionError, StataMissing, StataS
 mod delimited_cells;
 mod delimited_export;
 mod delimited_table;
+mod infix;
 
-use delimited_cells::CellRules;
+use delimited_cells::{CellRules, has_longer_record};
 use delimited_export::{ExportOptions, ExportTable};
 use delimited_table::{ColumnPlan, DelimitedTable, Rows, StringStorage};
+pub use infix::exec_infix;
 
 static EXPORT_TMP_COUNTER: AtomicU64 = AtomicU64::new(1);
 
@@ -88,8 +90,19 @@ pub fn exec_use(session: &mut StataSession, rest: &str) -> Result<(), SessionErr
         if subset.varlist.trim().is_empty() {
             selector.head_is_sound();
         }
-        let loaded = source.read(&resolved, threads, Some(&mut selector))?;
+        let input = source.input.clone();
+        let mut loaded = source.read(&resolved, threads, Some(&mut selector))?;
         selected = selector.result;
+        if loaded.n_obs() == 0 && matches!(selected, Some(Ok(()))) {
+            let mut last_row = LastRow {
+                vars: loaded.variables().iter().map(|v| v.name.clone()).collect(),
+            };
+            let source = DtaSource { input, kept: None };
+            // Nobody asked for this observation: one that cannot be read is no error.
+            if let Ok(rest) = source.read(&resolved, 1, Some(&mut last_row)) {
+                loaded.set_former_row(FormerRow::last_of(&rest));
+            }
+        }
         loaded
     } else {
         let _old = empty_memory(session);
@@ -224,6 +237,21 @@ impl DtaSelector for UseSelector<'_> {
         let mask = eval_row_mask(self.session, self.subset.if_expr.as_deref(), None);
         *self.session.dataset_mut() = StataDataset::new();
         mask.map_err(|err| self.result = Some(Err(err))).ok()
+    }
+}
+
+/// Reads the last observation of a file, which Stata has in memory when `use` keeps none.
+struct LastRow {
+    vars: HashSet<String>,
+}
+
+impl DtaSelector for LastRow {
+    fn choose(&mut self, _file: &StataDataset, n_obs: usize) -> DtaSubset {
+        DtaSubset {
+            vars: Some(std::mem::take(&mut self.vars)),
+            rows: n_obs.saturating_sub(1)..n_obs,
+            test_vars: None,
+        }
     }
 }
 
@@ -388,7 +416,11 @@ fn apply_use_subset(
     *session.dataset_mut().value_labels_mut() = labels;
     let mask = mask?;
     let mut data = std::mem::replace(session.dataset_mut(), StataDataset::new());
+    let last_read = (!mask.is_empty() && !mask.contains(&true)).then(|| FormerRow::last_of(&data));
     data.retain_rows(&mask)?;
+    if let Some(row) = last_read {
+        data.set_former_row(row);
+    }
     // The kept observations keep the file's order, so its sort order still holds.
     data.set_sort_keys(sort_keys);
     data.mark_clean();
@@ -939,6 +971,29 @@ pub(crate) fn attached_value_label_names(ds: &StataDataset) -> HashSet<&str> {
     attached
 }
 
+/// `import delimited, bindquotes(strict)` without `maxquotedrows()`.
+const DEFAULT_MAX_QUOTED_ROWS: usize = 20;
+
+/// The argument of `maxquotedrows()`. Black-box Stata 19.5: nothing stands for the default, 0 and
+/// negative numbers for `unlimited`.
+fn parse_max_quoted_rows(raw_arg: &str) -> Result<usize, SessionError> {
+    let arg = unquote_stata_string(raw_arg)?;
+    let digits = arg.strip_prefix(['+', '-']).unwrap_or(&arg);
+    match arg.as_str() {
+        "" => Ok(DEFAULT_MAX_QUOTED_ROWS),
+        "unlimited" => Ok(usize::MAX),
+        _ if digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit()) => Err(
+            SessionError::syntax(format!("invalid maxquotedrows({raw_arg})")),
+        ),
+        _ => Ok(match arg.parse::<i64>() {
+            Ok(n) if n > 0 => usize::try_from(n).unwrap_or(usize::MAX),
+            Ok(_) => usize::MAX,
+            // Black-box Stata 19.5: a number that 64 bits do not hold counts as not given.
+            Err(_) => DEFAULT_MAX_QUOTED_ROWS,
+        }),
+    }
+}
+
 /// Execute `import delimited [using] "<file>" [, varnames(1|nonames|#) delimiter(...) case(...) bindquotes(...) asdouble asfloat clear]`.
 pub fn exec_import_delimited(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     let (main, opts_raw) = split_options(rest);
@@ -949,6 +1004,7 @@ pub fn exec_import_delimited(session: &mut StataSession, rest: &str) -> Result<(
     let mut delimiter_opt: Option<(u8, bool)> = None;
     let mut header_case = HeaderCase::Lower;
     let mut bind_quotes = BindQuotesMode::Loose;
+    let mut max_quoted_rows = None;
     let mut strip_quotes = StripQuotesMode::Default;
     let mut as_double = false;
     let mut string_cols = ColumnSelection::None;
@@ -1021,6 +1077,15 @@ pub fn exec_import_delimited(session: &mut StataSession, rest: &str) -> Result<(
                         )));
                     }
                 };
+            }
+            name if name.len() >= 10
+                && "maxquotedrows".starts_with(name)
+                && max_quoted_rows.is_none() =>
+            {
+                let raw_arg = opt
+                    .arg
+                    .ok_or_else(|| SessionError::syntax("maxquotedrows() requires an argument"))?;
+                max_quoted_rows = Some(parse_max_quoted_rows(&raw_arg)?);
             }
             name if name.len() >= 5 && "stripquotes".starts_with(name) => {
                 let raw_arg = opt
@@ -1100,6 +1165,7 @@ pub fn exec_import_delimited(session: &mut StataSession, rest: &str) -> Result<(
         delimiter_opt,
         header_case,
         bind_quotes,
+        max_quoted_rows.unwrap_or(DEFAULT_MAX_QUOTED_ROWS),
         strip_quotes,
         as_double,
         &string_cols,
@@ -1319,6 +1385,7 @@ pub(crate) fn import_delimited_path(
         None,
         HeaderCase::Lower,
         BindQuotesMode::Loose,
+        DEFAULT_MAX_QUOTED_ROWS,
         StripQuotesMode::Default,
         false,
         &ColumnSelection::None,
@@ -1732,6 +1799,7 @@ fn import_delimited_resolved(
     delimiter_opt: Option<(u8, bool)>,
     header_case: HeaderCase,
     bind_quotes: BindQuotesMode,
+    max_quoted_rows: usize,
     strip_quotes: StripQuotesMode,
     as_double: bool,
     string_cols: &ColumnSelection,
@@ -1764,6 +1832,16 @@ fn import_delimited_resolved(
 
     let (delim, collapse_delim) =
         delimiter_opt.unwrap_or_else(|| (detect_delimiter(&decoded_text), false));
+
+    if bind_quotes == BindQuotesMode::Strict && has_longer_record(&decoded_text, max_quoted_rows) {
+        return Err(SessionError::runtime(
+            5101,
+            format!(
+                "quotes bind more than {max_quoted_rows} rows of the file together; a quote may be \
+                 unmatched, or specify maxquotedrows(unlimited)"
+            ),
+        ));
+    }
 
     let cancel = session.cancel_token().clone();
     let rules = CellRules {
@@ -3720,16 +3798,21 @@ pub fn exec_infile(session: &mut StataSession, rest: &str) -> Result<(), Session
     };
 
     let is_dict_mode = before_using_raw.trim().is_empty();
-    let mut dict_parent: Option<std::path::PathBuf> = None;
-    let mut label_bytes: fn(&str) -> Vec<u8> = |label| label.as_bytes().to_vec();
-    let (cols, data_path_str, lines_per_obs, first_line) = if is_dict_mode {
+    let mut layout = RawLayout {
+        missing_rc: if is_dict_mode { 614 } else { 601 },
+        is_dict_mode,
+        automatic,
+        byvariable,
+        ..RawLayout::default()
+    };
+    if is_dict_mode {
         // Dictionary infile: `infile using dictfile [, using(datafile) clear]`
         let mut dict_path = session.lexical_path(&using_target);
         if dict_path.extension().is_none() {
             dict_path.set_extension("dct");
         }
         let dict_resolved = session.authorize_path(&dict_path, PathAccess::Read)?;
-        dict_parent = dict_resolved.parent().map(std::path::Path::to_path_buf);
+        layout.dict_parent = dict_resolved.parent().map(std::path::Path::to_path_buf);
         let dict_bytes = session.fs_read_bytes(&dict_resolved).map_err(|e| {
             SessionError::runtime(
                 601,
@@ -3737,22 +3820,71 @@ pub fn exec_infile(session: &mut StataSession, rest: &str) -> Result<(), Session
             )
         })?;
         let dict_text = String::from_utf8(dict_bytes).unwrap_or_else(|err| {
-            label_bytes = chars_as_bytes;
+            layout.labels_are_bytes = true;
             bytes_as_chars(err.as_bytes())
         });
-        let (cols, header_data, lpo, fl) = parse_infile_dictionary(&dict_text)?;
-        let data_src = data_file_opt.or(header_data).ok_or_else(|| {
+        let header_data;
+        (
+            layout.cols,
+            header_data,
+            layout.lines_per_obs,
+            layout.first_line,
+        ) = parse_infile_dictionary(&dict_text)?;
+        layout.data_file = data_file_opt.or(header_data).ok_or_else(|| {
             SessionError::runtime(614, "infile dictionary: data file not specified")
         })?;
-        (cols, data_src, lpo, fl)
     } else {
-        let cols = parse_free_infile_columns(&before_using_raw, session.default_numeric_type())?;
-        (cols, using_target.clone(), 1usize, 1usize)
-    };
+        layout.cols = parse_free_infile_columns(&before_using_raw, session.default_numeric_type())?;
+        layout.data_file = using_target;
+    }
 
-    if cols.is_empty() {
+    if layout.cols.is_empty() {
         return Err(SessionError::syntax("infile: no variables defined"));
     }
+    read_raw_file(session, layout, if_expr.as_deref(), in_range)
+}
+
+/// What `infile` and `infix` know before they open the file with the data.
+#[derive(Default)]
+struct RawLayout {
+    cols: Vec<DictColumn>,
+    data_file: String,
+    /// The return code when there is no such file.
+    missing_rc: i32,
+    /// The folder of the dictionary, where the data may be too.
+    dict_parent: Option<PathBuf>,
+    labels_are_bytes: bool,
+    lines_per_obs: usize,
+    first_line: usize,
+    is_dict_mode: bool,
+    automatic: bool,
+    byvariable: Option<usize>,
+}
+
+/// Read the text file of `layout` into memory in place of the data there.
+fn read_raw_file(
+    session: &mut StataSession,
+    layout: RawLayout,
+    if_expr: Option<&str>,
+    in_range: Option<crate::commands::InRange>,
+) -> Result<(), SessionError> {
+    let RawLayout {
+        cols,
+        data_file: data_path_str,
+        missing_rc,
+        dict_parent,
+        labels_are_bytes,
+        lines_per_obs,
+        first_line,
+        is_dict_mode,
+        automatic,
+        byvariable,
+    } = layout;
+    let label_bytes: fn(&str) -> Vec<u8> = if labels_are_bytes {
+        chars_as_bytes
+    } else {
+        |label| label.as_bytes().to_vec()
+    };
     let mut data_path = session.lexical_path(&data_path_str);
     if !session.fs_exists(&data_path)
         && let Some(ref parent) = dict_parent
@@ -3770,7 +3902,6 @@ pub fn exec_infile(session: &mut StataSession, rest: &str) -> Result<(), Session
         }
     }
     let data_resolved = session.authorize_path(&data_path, PathAccess::Read)?;
-    let missing_rc = if is_dict_mode { 614 } else { 601 };
     let data_bytes = session.fs_read_bytes(&data_resolved).map_err(|e| {
         SessionError::runtime(
             missing_rc,
@@ -3778,13 +3909,21 @@ pub fn exec_infile(session: &mut StataSession, rest: &str) -> Result<(), Session
         )
     })?;
     // Without `\n` or `\r\n` at the end.
-    let all_lines: Vec<&[u8]> = data_bytes
+    let mut all_lines: Vec<&[u8]> = data_bytes
         .split_inclusive(|&b| b == b'\n')
         .map(|line| match line.strip_suffix(b"\n") {
             Some(line) => line.strip_suffix(b"\r").unwrap_or(line),
             None => line,
         })
         .collect();
+    // Black-box Stata 19.5: the last line of a fixed-format file without `\n` keeps one all the same.
+    let unended = all_lines
+        .last()
+        .filter(|_| is_dict_mode && !data_bytes.ends_with(b"\n"));
+    let unended = unended.map(|line| [line, b"\n".as_slice()].concat());
+    if let (Some(line), Some(last)) = (&unended, all_lines.last_mut()) {
+        *last = line;
+    }
     let raw_lines = &all_lines[first_line.saturating_sub(1).min(all_lines.len())..];
 
     let rows = if let Some(ir) = in_range {
@@ -3840,10 +3979,14 @@ pub fn exec_infile(session: &mut StataSession, rest: &str) -> Result<(), Session
             InfileColumn::Strings { text, ends } => {
                 let texts = (0..ends.len()).map(|i| &text[ends.span(i)]);
                 let width = texts.clone().map(<[u8]>::len).max().unwrap_or(1);
-                ColumnData::Str(crate::dataset::FixedStrColumn::from_bytes_iter(
-                    width.clamp(1, 2045) as u16,
-                    texts,
-                ))
+                if col.storage == StataStorageType::StrL {
+                    ColumnData::StrL(texts.map(crate::dataset::StrLValue::of_bytes).collect())
+                } else {
+                    ColumnData::Str(crate::dataset::FixedStrColumn::from_bytes_iter(
+                        width.clamp(1, 2045) as u16,
+                        texts,
+                    ))
+                }
             }
         };
         let mut var = StataVariable::new(col.name.clone(), col_data);
@@ -3853,9 +3996,9 @@ pub fn exec_infile(session: &mut StataSession, rest: &str) -> Result<(), Session
     }
 
     // Apply `if` qualifier against the parsed dataset; the prior dataset stays on error.
-    if let Some(ref if_e) = if_expr {
+    if if_expr.is_some() {
         std::mem::swap(session.dataset_mut(), &mut ds);
-        let mask = crate::commands::eval_row_mask(session, Some(if_e), None);
+        let mask = crate::commands::eval_row_mask(session, if_expr, None);
         std::mem::swap(session.dataset_mut(), &mut ds);
         ds.retain_rows(&mask?)?;
     }

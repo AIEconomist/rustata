@@ -3,8 +3,9 @@ use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
 use crate::commands::{quoted_len, split_options};
-use crate::dataset::FxBuildHasher;
+use crate::dataset::{FxBuildHasher, StataNum};
 use crate::runtime::expr::{eval_inline_expr, eval_scalar_expr};
+use crate::runtime::expr_ext::stata_number;
 use crate::runtime::source::is_valid_stata_name;
 use crate::session::{Named, SessionError, StataMatrix, StataScalar, StataSession};
 
@@ -116,46 +117,45 @@ fn expand_line_overlay(
 }
 
 /// `` `x++' `` / `` `x--' `` (post) and `` `++x' `` / `` `--x' `` (pre): the local name, the
-/// step, and whether the old value is substituted.
+/// step, and whether the old value is substituted. Black-box Stata 19.5 steps in `` `x++ 1' `` and
+/// `` `x++(2)' `` too, but `` `++x 1' `` is empty and `` `x ++' `` only `` `x' ``.
 fn increment_reference(reference: &str) -> Option<(&str, f64, bool)> {
-    let is_name = is_plain_macro_name;
+    let (name, rest) = split_macro_name(reference);
     for (op, delta) in [("++", 1.0), ("--", -1.0)] {
-        if let Some(name) = reference.strip_prefix(op).filter(|n| is_name(n)) {
+        if let Some(name) = reference
+            .strip_prefix(op)
+            .filter(|n| is_plain_macro_name(n))
+        {
             return Some((name, delta, false));
         }
-        if let Some(name) = reference.strip_suffix(op).filter(|n| is_name(n)) {
+        if !name.is_empty() && rest.starts_with(op) {
             return Some((name, delta, true));
         }
     }
     None
 }
 
-/// Substitute an inline increment and record the new value. Black-box Stata 19.5: an
-/// undefined (or empty) macro substitutes nothing and stays undefined; `2.5` steps to `3.5`.
+/// Substitute an inline increment and record the new value. Black-box Stata 19.5: a macro that
+/// does not hold a number as it is typed (nothing, `two`, `2+2`, a variable, `.`) substitutes
+/// nothing and stays as it is; `2.5` steps to `3.5`.
 fn inline_increment(
     session: &StataSession,
     overlay: &mut LocalOverlay,
     name: &str,
     delta: f64,
     post: bool,
-) -> Result<String, SessionError> {
+) -> String {
     let current = overlay.get_local(session, name).trim().to_string();
-    if current.is_empty() {
-        return Ok(String::new());
-    }
-    let next = match eval_scalar_expr(session, &current)? {
-        crate::session::StataScalar::Float(v) => {
-            crate::session::StataScalar::from_f64(v + delta).to_macro_string()
+    let next = match stata_number(current.as_bytes()) {
+        Some(StataNum::Finite(value)) => {
+            crate::session::StataScalar::from_f64(value + delta).to_macro_string()
         }
-        crate::session::StataScalar::Missing(tag) => tag.as_str().to_string(),
-        crate::session::StataScalar::String(_) => {
-            return Err(SessionError::type_mismatch(format!(
-                "macro `{name}` is not numeric"
-            )));
-        }
+        // `1e400` is a number, too, but beyond the largest one.
+        Some(StataNum::Missing(tag)) if !current.starts_with('.') => tag.as_str().to_string(),
+        _ => return String::new(),
     };
     overlay.locals.insert(name.to_string(), next.clone());
-    Ok(if post { current } else { next })
+    if post { current } else { next }
 }
 
 /// Output buffer that tracks the run of escape-capable backslashes at its end and the
@@ -220,15 +220,55 @@ fn global_name_len(text: &str) -> usize {
     }
 }
 
-/// The name in `` `name' `` or `${name}` without the blanks around it. A no-break space belongs to
-/// the name, as in `local a\u{a0} 5`; around anything but a name it is dropped too.
-fn reference_name(inner: &str) -> &str {
-    let name = inner.trim_ascii();
+/// What stands in `` `...' `` or `${...}` without the blanks behind it. A no-break space belongs to
+/// a name, as in `local a\u{a0} 5`; behind anything else it is dropped too. Black-box Stata 19.5:
+/// with a blank before it, every reference is empty (`` ` i' ``, `` ` =1+1' ``, `${ g}`).
+fn reference_text(inner: &str) -> &str {
+    let name = inner.trim_ascii_end();
     if is_plain_macro_name(name) {
         name
     } else {
-        inner.trim()
+        inner.trim_end()
     }
+}
+
+/// `text` split behind the macro name at its start, which may be empty.
+fn split_macro_name(text: &str) -> (&str, &str) {
+    text.split_at(text.bytes().take_while(|b| is_macro_name_byte(*b)).count())
+}
+
+/// The local macro that a reference means. Black-box Stata 19.5: the longest name at its start, and
+/// what follows is ignored (`` `i-1' ``, `` `i 2' ``, `` `i.x' `` and `` `i:2' `` are all `` `i' ``).
+/// A `(` or `[` right behind the name belongs to a function or a characteristic: `` `i(2)' `` and
+/// `` `i[2]' `` are empty, but `` `i (2)' `` is `` `i' `` again. `` `*-1' `` is all arguments, which
+/// no `++` can step.
+fn local_name(reference: &str) -> &str {
+    let (name, rest) = match reference.strip_prefix('*') {
+        Some(rest) if rest.starts_with("++") || rest.starts_with("--") => return "",
+        Some(rest) => ("*", rest),
+        None => split_macro_name(reference),
+    };
+    if rest.starts_with(['(', '[']) {
+        ""
+    } else {
+        name
+    }
+}
+
+/// The global macro that `${reference}` means: the longest name at its start, whatever follows
+/// (`${g-1}`, and here also `${g(2)}`, are `$g`).
+fn global_name(reference: &str) -> &str {
+    if is_plain_macro_name(reference) {
+        reference
+    } else {
+        &reference[..global_name_len(reference)]
+    }
+}
+
+/// The name in `macval(name)`; Stata ignores what follows the parenthesis, and `macval(*)` is empty.
+fn macval_name(reference: &str) -> Option<&str> {
+    let (name, _) = reference.strip_prefix("macval(")?.split_once(')')?;
+    Some(name.trim_ascii()).map(|name| if name == "*" { "" } else { name })
 }
 
 /// Whether `s` starts with a blank beyond ASCII, such as the no-break space in text copied from a web
@@ -354,7 +394,7 @@ fn expand_text(
                 return expand_text_rescan(session, &source[index..], out, budget, overlay);
             }
             let after = index + 1 + end + 1;
-            let trimmed = reference_name(raw_inner);
+            let trimmed = reference_text(raw_inner);
             if is_plain_macro_name(trimmed) {
                 let val = overlay.get_local(session, trimmed);
                 if is_direct_safe_value(val, out.open_compound_quotes) {
@@ -374,11 +414,7 @@ fn expand_text(
                 }
                 return expand_text_rescan(session, &source[index..], out, budget, overlay);
             }
-            if let Some(name) = trimmed
-                .strip_prefix("macval(")
-                .and_then(|rest| rest.strip_suffix(')'))
-            {
-                let name = reference_name(name);
+            if let Some(name) = macval_name(trimmed) {
                 if let Some(val) = overlay.locals.get(name) {
                     out.push_str(&val.clone());
                 } else if let Some(val) = session.local_macro(name) {
@@ -511,13 +547,9 @@ fn expand_text_rescan_owned(
                 continue;
             };
             let inner = expand_text(session, &remainder[..end], budget, overlay)?.text;
-            let trimmed = reference_name(&inner);
+            let trimmed = reference_text(&inner);
             let after = index + 1 + end + 1;
-            if let Some(name) = trimmed
-                .strip_prefix("macval(")
-                .and_then(|rest| rest.strip_suffix(')'))
-            {
-                let name = reference_name(name);
+            if let Some(name) = macval_name(trimmed) {
                 if let Some(val) = overlay.locals.get(name) {
                     out.push_str(&val.clone());
                 } else if let Some(val) = session.local_macro(name) {
@@ -548,7 +580,7 @@ fn expand_text_rescan_owned(
                     });
                 };
                 let inner = expand_text(session, &reference[..end], budget, overlay)?.text;
-                let prefix = local_reference_value(session, reference_name(&inner), overlay)?;
+                let prefix = local_reference_value(session, reference_text(&inner), overlay)?;
                 let after_ref = index + 2 + end + 1;
                 let tail_len = input[after_ref..]
                     .bytes()
@@ -584,7 +616,7 @@ fn expand_text_rescan_owned(
                 };
                 let name = expand_text(session, &braced[..end], budget, overlay)?.text;
                 let value = overlay
-                    .expand_global(session, reference_name(&name))
+                    .expand_global(session, global_name(reference_text(&name)))
                     .into_owned();
                 let after = index + 2 + end + 1;
                 contents_start = substitute_contents(&mut input, index, after, &value, budget)?;
@@ -638,14 +670,10 @@ fn local_reference_value(
     } else if let Some(cls_val) = super::ado_spine::lookup_class_macro(session, trimmed) {
         cls_val
     } else if let Some((name, delta, post)) = increment_reference(trimmed) {
-        inline_increment(session, overlay, name, delta, post)?
-    } else if let Some(name) = trimmed
-        .strip_prefix("macval(")
-        .and_then(|rest| rest.strip_suffix(')'))
-    {
-        overlay.get_local(session, reference_name(name)).to_string()
+        inline_increment(session, overlay, name, delta, post)
     } else {
-        overlay.get_local(session, trimmed).to_string()
+        let name = macval_name(trimmed).unwrap_or_else(|| local_name(trimmed));
+        overlay.get_local(session, name).to_string()
     })
 }
 
@@ -803,29 +831,23 @@ fn lookup_return_macro(session: &StataSession, trimmed: &str) -> Option<String> 
     None
 }
 
-/// `` `c(name)' `` system values: `pwd`, `tmpdir`, `dirsep`, plus every `c()` value the
-/// expression evaluator knows (`N`, `k`, `version`, ...).
+/// `` `c(name)' `` system values: every `c()` value the expression evaluator knows (`N`, `k`,
+/// `pwd`, ...), and the versions in their own form.
 fn lookup_c_macro(session: &StataSession, trimmed: &str) -> Option<String> {
     let name = trimmed.strip_prefix("c(")?.strip_suffix(')')?.trim();
     match name {
-        "pwd" => {
-            let p = path_text(&super::absolute_directory(session.working_directory()));
-            Some(crate::byte_text::bytes_to_text(p.as_bytes()).into_owned())
-        }
-        "tmpdir" => {
-            let p = path_text(&std::env::temp_dir());
-            Some(crate::byte_text::bytes_to_text(p.as_bytes()).into_owned())
-        }
-        "dirsep" => Some("/".to_string()),
         // Black-box Stata 19.5: as it was set (`8.2`), where `` `=c(version)' `` has all digits.
         "version" => Some(session.version_num().to_string()),
         "userversion" => Some(session.user_version_num().to_string()),
-        "version_rng" => Some("14".to_string()),
         _ if is_valid_stata_name(name) => {
             let value = eval_scalar_expr(session, &format!("c({name})")).ok()?;
-            let value = value.to_macro_string();
-            let unknown = value == "." && !MISSING_SETTINGS.split(' ').any(|known| known == name);
-            Some(if unknown { String::new() } else { value })
+            let unknown = matches!(value, StataScalar::Missing(_))
+                && !MISSING_SETTINGS.split(' ').any(|known| known == name);
+            Some(if unknown {
+                String::new()
+            } else {
+                value.to_macro_string()
+            })
         }
         _ => None,
     }
@@ -841,12 +863,13 @@ const MISSING_SETTINGS: &str = "adosize charset checksum clevel cmdlen coeftabre
     matalnum matamofirst mataoptimize matasolvetol max_N_current max_cmdlen max_it_cvars \
     max_it_fvars max_k_current max_k_theory max_macrolen max_matdim max_matsize max_memory \
     max_preservemem max_width_current max_width_theory maxdb maxstrlvarlen maxstrvarlen \
-    maxvlabellen memory min_matsize min_memory namelenbyte namelenchar netdebug obs_t \
+    maxvlabellen memory min_matsize min_memory namelenbyte namelenchar netdebug \
     odbcdriver odbcmgr printcolor rmsg_time rngseed_mt64s rngstream scheme scrollbufsize \
     sort_current sortmethod sortrngstate timeout1 timeout2 tracedepth traceexpand traceindent \
     tracenumber tracesep varlabelpos virtual";
 
-fn path_text(path: &Path) -> String {
+/// A directory as Stata shows it (no trailing separator except for the root).
+pub(super) fn path_text(path: &Path) -> String {
     let text = path.display().to_string();
     if text.len() > 1 {
         text.trim_end_matches('/').to_string()
@@ -1224,6 +1247,7 @@ fn eval_extended_function_ro_with_overlay(
         "pwd" => Ok(lookup_c_macro(session, "c(pwd)").unwrap_or_default()),
         "char" => ext_char(session, rest),
         "piece" => ext_piece(rest),
+        "tsnorm" => ext_tsnorm(rest),
         "subinstr" => ext_subinstr_eval(session, None, rest).map(|(result, _)| result),
         "sort" | "sorte" | "sorted" | "sortedb" | "sortedby" => {
             if !rest.trim().is_empty() {
@@ -1338,7 +1362,7 @@ fn ext_permname(session: &StataSession, rest: &str) -> Result<String, SessionErr
 }
 
 /// Functions of Stata 19.5 that Rustata does not have, with their shortest abbreviations.
-const MISSING_FUNCTIONS: [(&str, usize); 23] = [
+const MISSING_FUNCTIONS: [(&str, usize); 22] = [
     ("adosubdir", 9),
     ("coleqnumb", 9),
     ("collfnames", 10),
@@ -1360,9 +1384,49 @@ const MISSING_FUNCTIONS: [(&str, usize); 23] = [
     ("serset", 6),
     ("tempfile", 5),
     ("tempvar", 5),
-    ("tsnorm", 6),
     ("udstrlen", 8),
 ];
+
+/// `: tsnorm operators` and `: tsnorm name, varname`: the time-series operators as Stata writes them
+/// (`ldl` is `L2D`, `l2l3.x` is `L5.x`). Black-box Stata 19.5; the variable need not exist.
+fn ext_tsnorm(rest: &str) -> Result<String, SessionError> {
+    use crate::dataset::ts_ops::{TsChain, TsOperator, parse_op_chunk};
+    let (text, options) = crate::commands::split_options(rest);
+    let (text, option) = (text.trim(), options.trim());
+    let is_name = !option.is_empty();
+    let (operators, name) = match text.rsplit_once('.') {
+        Some(parts) if is_name => parts,
+        _ if is_name => ("", text),
+        _ => (text, ""),
+    };
+    let not_one_name = text.is_empty()
+        || text.contains(['(', '-', '#', '*'])
+        || operators.contains(['i', 'b', 'o']);
+    if text.contains(char::is_whitespace) || is_name && not_one_name {
+        return Err(SessionError::runtime(101, format!("{text} not allowed")));
+    }
+    if !"varname".starts_with(option) {
+        return Err(SessionError::option_not_allowed(option));
+    }
+    let operators = operators.replace('.', "");
+    let parsed = parse_op_chunk(&operators).or(operators.is_empty().then(Vec::new));
+    let Some(mut parsed) = parsed.filter(|_| !is_name || is_valid_stata_name(name)) else {
+        return Err(SessionError::syntax(format!("{text} invalid name")));
+    };
+    // Differences add up beyond the order that a variable can have.
+    let order = |operator: &TsOperator| match operator {
+        TsOperator::Difference(order) => Some(*order),
+        _ => None,
+    };
+    let diff = parsed.iter().filter_map(order).sum();
+    parsed.retain(|operator| order(operator).is_none());
+    let mut chain = TsChain::from_ops(&parsed);
+    chain.diff = diff;
+    chain.seasonal.sort_unstable();
+    let prefix = chain.prefix();
+    let is_plain = prefix.is_empty() || !is_name;
+    Ok(prefix + if is_plain { "" } else { "." } + name)
+}
 
 /// `: set setting`: its value. Black-box Stata 19.5: names are lower case and not abbreviated;
 /// `display linesize` and the like only work before version 7; `more` is 1 where `c(more)` is `off`.
@@ -1565,10 +1629,10 @@ fn require_label_word(word: &str) -> Result<(), SessionError> {
 }
 
 /// `` `varname[charname]' `` / `` `_dta[charname]' ``: the characteristic's contents (empty when
-/// it is undefined). `None` when `reference` does not have that shape.
+/// it is undefined), whatever follows the bracket. `None` when `reference` does not have that shape.
 fn lookup_characteristic_ref(session: &StataSession, reference: &str) -> Option<String> {
     let (target, rest) = reference.split_once('[')?;
-    let name = rest.strip_suffix(']')?;
+    let (name, _) = rest.split_once(']')?;
     if !is_valid_stata_name(target) || !is_valid_stata_name(name) {
         return None;
     }

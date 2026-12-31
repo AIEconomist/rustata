@@ -3,6 +3,7 @@ import type { MouseEvent } from "react";
 import type { AppUpdate, ConnectionStatus as Status } from "../protocol/transport";
 import { useTheme, type ResolvedTheme, type ThemeChoice } from "../lib/browser";
 import { useBetaEmbedHost, type EmbedNavigatePath } from "../lib/embedBridge";
+import { isAbsolutePath } from "../lib/paths";
 import { useStore, useWorkbench } from "../state/hooks";
 import { TESTIDS } from "../testids";
 import { FolderIcon, GearIcon, MoonIcon, SunIcon, UpdateIcon, UploadIcon } from "./icons";
@@ -274,12 +275,16 @@ export function TopBar({
       {session && (
         <div
           className="flex min-w-0 items-center gap-1 text-dense text-ink-2"
-          title="Workspace root and working directory"
+          title={
+            isAbsolutePath(workingDirectory)
+              ? `Working directory: ${workingDirectory}`
+              : "Workspace root and working directory"
+          }
         >
           <span data-testid={TESTIDS.workspaceName} className="rs-mono truncate text-ink">
-            {session.workspace}
+            {isAbsolutePath(workingDirectory) ? workingDirectory : session.workspace}
           </span>
-          {workingDirectory !== "." && (
+          {workingDirectory !== "." && !isAbsolutePath(workingDirectory) && (
             <span className="rs-mono truncate text-ink-3">/{workingDirectory}</span>
           )}
         </div>

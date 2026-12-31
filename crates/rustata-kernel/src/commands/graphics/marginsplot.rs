@@ -746,6 +746,7 @@ pub fn exec_marginsplot(session: &mut StataSession, rest: &str) -> Result<(), Se
                 qualifier: String::new(),
                 sort_by: None,
                 bar_width: (shown == TwKind::Bar).then_some(0.8 / n_series.max(1) as f64),
+                is_spanning: false,
                 base: 0.0,
                 has_base,
                 fit: FitOptions::default(),
@@ -848,6 +849,10 @@ pub fn exec_marginsplot(session: &mut StataSession, rest: &str) -> Result<(), Se
             var_label(session, n)
         }
     });
+    // Black-box Stata 19.5: these are the names of the plots for `addplot`.
+    let names = (0..spec.layers.len()).map(|i| (i.to_string(), json!(value_title)));
+    let names: serde_json::Map<_, _> = names.collect();
+    spec.metadata.insert(OWN_NAMES.into(), names.into());
     let (default_x, default_y) = if horizontal {
         (Some(value_title), dim_title)
     } else {

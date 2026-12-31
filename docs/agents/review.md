@@ -107,9 +107,9 @@ Rebuild the binary after any source change. "Prove it" below gives the `--test` 
 ### The boundary around a user's files
 
 - Where: `ui/src/lib/telemetry.ts`, `ui/src/state/store.ts`, `crates/rustata-app/src/telemetry.rs`; `crates/rustata-kernel/src/session/workspace.rs`, `crates/rustata-protocol/src/files.rs`, `crates/rustata-cli/src/commands/serve.rs`
-- Must stay true: no file name, path, variable name or data value leaves in a report, and a browser or desktop session reaches only its own folder and files the user opened.
+- Must stay true: no file name, path, variable name or data value leaves in a report, and a `serve` or browser session reaches only its own folder and files the user opened. The desktop app reaches every file its user can, like `rustata run`, but never an installed Stata, and `shell` stays off in it.
 - Has gone wrong: betas up to `v0.2.0-beta.4` sent error messages with file paths such as `data/smith.dta`, and variable names as if they were commands. A signed-out browser session kept receiving output.
-- Prove it: `cargo test --locked -p rustata-protocol --test security_regressions`. For reports, start from `ui/src/lib/telemetry.test.ts` and the tests inside `crates/rustata-app/src/telemetry.rs`.
+- Prove it: `cargo test --locked -p rustata-protocol --test security_regressions --test file_access`. For reports, start from `ui/src/lib/telemetry.test.ts` and the tests inside `crates/rustata-app/src/telemetry.rs`.
 
 ## Hard to undo
 
@@ -141,6 +141,7 @@ Report as a follow-up, never as blocking: a difference that needs malformed synt
 - Stata behaviour that looks wrong but has a golden or a pinned value. For example, `regress` clears `e()` on r(2000) and keeps it on r(2001).
 - `sysuse auto` failing with r(601): Rustata does not ship StataCorp's data.
 - Two deliberate differences: temporary names skip names the data already uses (`w2_harness_self_tests.rs`), and `fracreg` with two offsets applies each to its own part (`fracreg.rs`).
+- **Approved numerical improvements over Stata.** The default stays strict parity with Stata: semantics, degrees of freedom, tie-breaking, missing values, base levels, error codes. Do not flag a divergence that a maintainer has approved explicitly and where all four hold: (1) the model and the estimand are the same; (2) Stata fails or gives a demonstrably wrong number because of floating-point overflow or cancellation, shown by an analytic or shift-invariance identity; (3) well-conditioned inputs still match Stata in a golden recorded from live Stata; (4) a separate invariance or analytic test pins the improved result. An improvement that nobody approved is a finding.
 - Last-digit differences between native, WASM and thread counts within the [numeric policy](../adr/2026-12-13-cross-target-numeric-policy.md).
 - Plain sequential sums in Mata that look slow. The order is part of the contract.
 

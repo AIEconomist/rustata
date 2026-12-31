@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "case_id": "copy_text_line_ends",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {},
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "copy cr.txt new.txt, text | 0 . . . 1\n    new.txt: 97 10 98 10 99 10 100 10 10 10 10 101 10\ncopy cr.txt new.txt, text replace | 0 . . . 1\n    new.txt: 97 10 98 10 99 10 100 10 10 10 10 101 10\ncopy cr.txt new.txt, replace | 0 . . . 1\n    new.txt: 97 13 10 98 10 99 13 100 13 13 10 10 13 10 101\ncopy cr.txt new.txt, public t replace | 0 . . . 1\n    new.txt: 97 10 98 10 99 10 100 10 10 10 10 101 10\ncopy cr.txt new.txt, pu replace | 198 . . . 1\n    new.txt: 97 10 98 10 99 10 100 10 10 10 10 101 10\ncopy cr.txt new.txt | 602 . . . 1\n    new.txt: 97 10 98 10 99 10 100 10 10 10 10 101 10\ncopy cr.txt http://127.0.0.1/new.txt | 633 . . . 1\n    new.txt: 97 10 98 10 99 10 100 10 10 10 10 101 10\n",
+    "output_files": {},
+    "completed": true
+  }
+}

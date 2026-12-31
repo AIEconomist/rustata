@@ -1473,12 +1473,25 @@ impl StataSession {
         }
     }
 
+    /// `path` is one that [`Self::authorize_path`] has returned. In a confined session, a folder on
+    /// the way that has become a link since then is an error with a [`SessionError`].
     pub fn fs_create_dir_all(&self, path: &Path) -> io::Result<()> {
         self.fs_may_change()?;
         if let Some(fs) = &self.memory_fs {
-            fs.create_dir_all(path)
-        } else {
-            fs::create_dir_all(path)
+            return fs.create_dir_all(path);
+        }
+        if !self.workspace_policy.is_confined() {
+            return fs::create_dir_all(path);
+        }
+        match path.ancestors().find(|folder| folder.exists()) {
+            Some(folder) if !folder.is_dir() => return Err(io::ErrorKind::NotADirectory.into()),
+            Some(folder) if folder == path => return Ok(()),
+            _ => {}
+        }
+        match self.workspace_policy.open_package_dir(path, true) {
+            Ok(_) => Ok(()),
+            Err(ConfinedOpenError::Io { error, .. }) => Err(error),
+            Err(denied) => Err(io::Error::other(confined_open_error(&denied, path))),
         }
     }
 
@@ -1492,24 +1505,59 @@ impl StataSession {
         }
     }
 
-    pub fn fs_copy(&self, from: &Path, to: &Path, replace: bool) -> io::Result<u64> {
-        self.fs_may_change()?;
-        self.kept_files.forget(to);
+    /// Write the file `path`, not canonicalised, with all that `from` gives. It gets its name when it
+    /// is complete, so a program that is stopped leaves no part of it there.
+    ///
+    /// Black-box Stata 19.5: `copy, replace` puts a new file in the place of the old one, so that
+    /// the target of a link and other names of the same file keep their content.
+    /// `unzipfile, replace` writes `in_place`.
+    ///
+    /// An error may hold the [`SessionError`] of a refused path or of `from`.
+    pub(crate) fn fs_write_from(
+        &self,
+        path: &Path,
+        replace: bool,
+        in_place: bool,
+        mut from: impl io::Read,
+    ) -> io::Result<()> {
+        let allowed = self
+            .authorize_path(path, PathAccess::Write)
+            .map_err(io::Error::other)?;
+        // `file.txt/` and `file.txt/.` name a folder, although `file_name` gives `file.txt`.
+        let whole = path.as_os_str().as_encoded_bytes();
+        let name = (path.file_name())
+            .filter(|name| whole.ends_with(name.as_encoded_bytes()))
+            .ok_or(io::ErrorKind::NotADirectory)?;
         if let Some(fs) = &self.memory_fs {
-            fs.copy(from, to, replace)
-        } else {
-            if !replace && fs::symlink_metadata(to).is_ok() {
-                return Err(io::Error::new(
-                    io::ErrorKind::AlreadyExists,
-                    format!("file {} already exists", to.display()),
-                ));
-            }
-            // `fs::copy` empties the target before it reads the source.
-            if is_same_file(from, to) {
-                return Ok(fs::metadata(from)?.len());
-            }
-            fs::copy(from, to)
+            let mut bytes = Vec::new();
+            from.read_to_end(&mut bytes)?;
+            return fs.write_bytes(&allowed, &bytes, replace, false);
         }
+        self.fs_may_change_file(&allowed)?;
+        let refused = |err| match err {
+            ConfinedOpenError::Io { error, .. } => error,
+            denied => io::Error::other(confined_open_error(&denied, path)),
+        };
+        let old = match fs::symlink_metadata(path) {
+            Ok(old) => Some(old),
+            Err(err) if err.kind() == io::ErrorKind::NotFound => None,
+            Err(err) => return Err(err),
+        };
+        if old.is_some() {
+            if !replace {
+                return Err(io::ErrorKind::AlreadyExists.into());
+            }
+            let open = |mode| self.open_write_confined(path, mode).map_err(refused);
+            if in_place || !path.is_file() {
+                let mut file = open(WriteMode::Truncate)?.file;
+                return io::copy(&mut from, &mut file).map(drop);
+            }
+            // Whether it may be changed; its folder alone would allow the replacement.
+            open(WriteMode::Append)?;
+        }
+        // What `name` is by now does not matter: a link is replaced and never followed.
+        let folder = self.open_policy(path).open_folder_of(path, name);
+        folder.map_err(refused)?.write_from(name, replace, from)
     }
 
     /// Read a `.dta` dataset from `path` (virtual or native).
@@ -5277,20 +5325,6 @@ impl StataSession {
             working_directory: self.working_directory.clone(),
             entries: (*self.transcript).clone(),
         }
-    }
-}
-
-/// Whether two paths lead to one file, through any spelling or link.
-fn is_same_file(a: &Path, b: &Path) -> bool {
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::MetadataExt as _;
-        let id = |path| fs::metadata(path).map(|m| (m.dev(), m.ino()));
-        matches!((id(a), id(b)), (Ok(a), Ok(b)) if a == b)
-    }
-    #[cfg(not(unix))]
-    {
-        matches!((fs::canonicalize(a), fs::canonicalize(b)), (Ok(a), Ok(b)) if a == b)
     }
 }
 

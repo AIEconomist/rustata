@@ -1,14 +1,25 @@
-//! Workspace-confined file methods (`files.*`).
+//! The file methods (`files.*`).
 //!
-//! Every path parameter is resolved against the session's confined workspace root with the
-//! kernel [`WorkspaceRootPolicy`](rustata_kernel::WorkspaceRootPolicy): relative paths are
-//! relative to the root (not the session's current `cd`), the FINAL path (after extension
+//! Relative path parameters are relative to the session's root, never to its current `cd`: the
+//! path of an open do-file names the same file after a `cd`. Paths in results are root-relative
+//! and `/`-separated.
+//!
+//! # A confined session (`serve`)
+//!
+//! Every path parameter is resolved with the kernel
+//! [`WorkspaceRootPolicy`](rustata_kernel::WorkspaceRootPolicy): the FINAL path (after extension
 //! inference) is canonicalized, and anything resolving outside the root fails with
-//! [`codes::WORKSPACE_DENIED`] — unless it is a file the desktop shell granted individually
+//! [`codes::WORKSPACE_DENIED`] — unless the host granted the file individually
 //! ([`WorkspaceRootPolicy::grant_file`](rustata_kernel::WorkspaceRootPolicy::grant_file)), which
-//! is addressed by its absolute path and never widens the root. Paths in results are
-//! root-relative and `/`-separated (a granted file reports its absolute path, which the user
-//! picked); other host paths never leave the session.
+//! is then addressed by its absolute path and never widens the root. Other host paths never
+//! leave the session.
+//!
+//! # A session with access to every file (the desktop app)
+//!
+//! With [`FileAccess::Everywhere`](crate::FileAccess::Everywhere) (`open_root` in this module)
+//! a path parameter may name any file. One outside the root is reported by its absolute path.
+//! Paths keep the names the user gave them, without following links to other names: `Z:/paper`
+//! stays that and does not become the server behind the drive letter.
 //!
 //! Files are read and written through descriptors opened by the kernel's confined opener (a
 //! walk of the authorised canonical path that never follows a symbolic link), never by
@@ -30,6 +41,7 @@ use rustata_kernel::{
 };
 use serde_json::{Value, json};
 
+use crate::paths;
 use crate::rpc::{Params, RpcError};
 use crate::{MAX_READ_DO_BYTES, MAX_WRITE_DO_BYTES, codes};
 
@@ -40,7 +52,7 @@ pub const IMPORT_DATA_EXTENSIONS: [&str; 4] = ["csv", "tsv", "xlsx", "xls"];
 /// Largest number of entries `files.list` returns.
 pub const MAX_LIST_ENTRIES: usize = 10_000;
 
-/// A path authorised beneath the workspace root.
+/// A path parameter: the file to open and its name in results.
 struct Resolved {
     canonical: PathBuf,
     display: String,
@@ -155,8 +167,24 @@ fn path_param(params: &Params<'_>, ext: &str) -> Result<String, RpcError> {
     Ok(with_default_extension(raw, ext))
 }
 
-fn resolve(session: &StataSession, raw: &str, access: PathAccess) -> Result<Resolved, RpcError> {
+fn resolve(
+    session: &StataSession,
+    open_root: Option<&Path>,
+    raw: &str,
+    access: PathAccess,
+) -> Result<Resolved, RpcError> {
     validate_raw(raw)?;
+    if let Some(root) = open_root {
+        let path = paths::locate(root, raw);
+        let display = paths::display(root, &path);
+        let canonical = if access == PathAccess::Write {
+            write_target(path)
+                .map_err(|err| file_error(603, format!("cannot write {raw}: {err}"), raw))?
+        } else {
+            path
+        };
+        return Ok(Resolved { canonical, display });
+    }
     if let Some(mem_fs) = session.memory_fs() {
         let requested = Path::new(raw);
         let canonical = mem_fs
@@ -182,21 +210,43 @@ fn resolve(session: &StataSession, raw: &str, access: PathAccess) -> Result<Reso
     Ok(Resolved { canonical, display })
 }
 
+/// The file that saving to `path` changes. A new version takes the place of the file, so a link
+/// is followed first: it stays, and the file it leads to is saved.
+fn write_target(path: PathBuf) -> std::io::Result<PathBuf> {
+    if fs::symlink_metadata(&path).is_ok_and(|meta| meta.file_type().is_symlink()) {
+        fs::canonicalize(&path)
+    } else {
+        Ok(path)
+    }
+}
+
+/// [`clean_room_source_check`] for a path that may contain links.
+fn is_stata_source(path: &Path) -> bool {
+    clean_room_source_check(path).is_err()
+        || fs::canonicalize(path).is_ok_and(|real| clean_room_source_check(&real).is_err())
+}
+
 fn join_display(dir: &str, name: &str) -> String {
     if dir == "." {
         name.to_string()
+    } else if dir.ends_with('/') {
+        format!("{dir}{name}")
     } else {
         format!("{dir}/{name}")
     }
 }
 
-/// `files.list { dir? }`: entries of a workspace directory (directories first, then by name).
-/// Entries that resolve outside the root (escaping or dangling symbolic links) and StataCorp
-/// installation directories are omitted; listing an installation directory is refused.
-pub fn list(session: &StataSession, params: &Value) -> Result<Value, RpcError> {
+/// `files.list { dir? }`: entries of a directory (directories first, then by name). Dangling
+/// links, in a confined session also links out of the root, and StataCorp installation
+/// directories are omitted; listing an installation directory is refused.
+pub fn list(
+    session: &StataSession,
+    open_root: Option<&Path>,
+    params: &Value,
+) -> Result<Value, RpcError> {
     let params = Params::new(params);
     let raw = params.optional_str("dir")?.unwrap_or(".");
-    let dir = resolve(session, raw, PathAccess::Dir)?;
+    let dir = resolve(session, open_root, raw, PathAccess::Dir)?;
     if let Some(mem_fs) = session.memory_fs() {
         if !mem_fs.is_dir(&dir.canonical) {
             return Err(file_error(601, format!("directory {raw} not found"), raw));
@@ -301,11 +351,15 @@ fn require_do_extension(raw_with_ext: &str) -> Result<(), RpcError> {
 
 /// `files.read_do { path }`: the file is opened by descriptor, must pass the clean-room
 /// installation check before any byte is read, and is read from that same descriptor.
-pub fn read_do(session: &StataSession, params: &Value) -> Result<Value, RpcError> {
+pub fn read_do(
+    session: &StataSession,
+    open_root: Option<&Path>,
+    params: &Value,
+) -> Result<Value, RpcError> {
     let params = Params::new(params);
     let raw = path_param(&params, "do")?;
     require_do_extension(&raw)?;
-    let file = resolve(session, &raw, PathAccess::Read)?;
+    let file = resolve(session, open_root, &raw, PathAccess::Read)?;
     if let Some(mem_fs) = session.memory_fs() {
         let bytes = mem_fs
             .read_bytes(&file.canonical)
@@ -334,8 +388,12 @@ pub fn read_do(session: &StataSession, params: &Value) -> Result<Value, RpcError
             "lossy": lossy,
         }));
     }
-    if clean_room_source_check(&file.canonical).is_err() {
+    if is_stata_source(&file.canonical) {
         return Err(clean_room_denied(&raw, PathAccess::Read));
+    }
+    // Opening a named pipe would wait for a writer.
+    if !file.canonical.is_file() {
+        return Err(file_error(601, format!("file {raw} not found"), &raw));
     }
     let opened = session.open_read_confined(&file.canonical).map_err(|err| {
         if err.is_denied() {
@@ -385,19 +443,23 @@ pub fn read_do(session: &StataSession, params: &Value) -> Result<Value, RpcError
     }))
 }
 
-/// The canonical path of an existing workspace do-file named by `params.path`.
-pub(crate) fn read_do_path(session: &StataSession, params: &Value) -> Result<PathBuf, RpcError> {
+/// The path of the existing do-file named by `params.path`.
+pub(crate) fn read_do_path(
+    session: &StataSession,
+    open_root: Option<&Path>,
+    params: &Value,
+) -> Result<PathBuf, RpcError> {
     let params = Params::new(params);
     let raw = path_param(&params, "do")?;
     require_do_extension(&raw)?;
-    let file = resolve(session, &raw, PathAccess::Read)?;
+    let file = resolve(session, open_root, &raw, PathAccess::Read)?;
     if let Some(mem_fs) = session.memory_fs() {
         if !mem_fs.is_file(&file.canonical) {
             return Err(file_error(601, format!("file {raw} not found"), &raw));
         }
         return Ok(file.canonical);
     }
-    if clean_room_source_check(&file.canonical).is_err() {
+    if is_stata_source(&file.canonical) {
         return Err(clean_room_denied(&raw, PathAccess::Read));
     }
     if !file.canonical.is_file() {
@@ -408,7 +470,11 @@ pub(crate) fn read_do_path(session: &StataSession, params: &Value) -> Result<Pat
 
 /// `files.write_do { path, content }`: atomically create or replace a do-file, through the
 /// authorised parent directory's descriptor (exclusive temporary file, then `renameat`).
-pub fn write_do(session: &StataSession, params: &Value) -> Result<Value, RpcError> {
+pub fn write_do(
+    session: &StataSession,
+    open_root: Option<&Path>,
+    params: &Value,
+) -> Result<Value, RpcError> {
     let params = Params::new(params);
     let raw = path_param(&params, "do")?;
     let content = params.required_str("content")?;
@@ -418,7 +484,7 @@ pub fn write_do(session: &StataSession, params: &Value) -> Result<Value, RpcErro
             "params.content is larger than {MAX_WRITE_DO_BYTES} bytes"
         )));
     }
-    let file = resolve(session, &raw, PathAccess::Write)?;
+    let file = resolve(session, open_root, &raw, PathAccess::Write)?;
     if let Some(mem_fs) = session.memory_fs() {
         if mem_fs.is_dir(&file.canonical) {
             return Err(file_error(603, format!("{raw} is a directory"), &raw));
@@ -459,12 +525,16 @@ pub fn write_do(session: &StataSession, params: &Value) -> Result<Value, RpcErro
     Ok(json!({ "path": file.display, "bytes": content.len() }))
 }
 
-/// `files.open_dta { path }`: `use` a workspace `.dta` file (replacing the dataset), through the
+/// `files.open_dta { path }`: `use` a `.dta` file (replacing the dataset), through the
 /// kernel's typed [`StataSession::open_dta_path`] (no command text, so no quoting limits).
-pub fn open_dta(session: &mut StataSession, params: &Value) -> Result<Value, RpcError> {
+pub fn open_dta(
+    session: &mut StataSession,
+    open_root: Option<&Path>,
+    params: &Value,
+) -> Result<Value, RpcError> {
     let params = Params::new(params);
     let raw = path_param(&params, "dta")?;
-    let file = resolve(session, &raw, PathAccess::Read)?;
+    let file = resolve(session, open_root, &raw, PathAccess::Read)?;
     if !session.fs_is_file(&file.canonical) {
         return Err(file_error(601, format!("file {raw} not found"), &raw));
     }
@@ -482,10 +552,14 @@ pub fn open_dta(session: &mut StataSession, params: &Value) -> Result<Value, Rpc
     }))
 }
 
-/// `files.import_data { path }`: import a workspace CSV/TSV or Excel file directly by literal
+/// `files.import_data { path }`: import a CSV/TSV or Excel file directly by literal
 /// path (replacing the dataset), through [`StataSession::import_delimited_path`] or
 /// [`StataSession::import_excel_path`] (immune to `cd` and Stata command-line quoting).
-pub fn import_data(session: &mut StataSession, params: &Value) -> Result<Value, RpcError> {
+pub fn import_data(
+    session: &mut StataSession,
+    open_root: Option<&Path>,
+    params: &Value,
+) -> Result<Value, RpcError> {
     let params = Params::new(params);
     let raw = params.required_str("path")?;
     validate_raw(raw)?;
@@ -498,7 +572,7 @@ pub fn import_data(session: &mut StataSession, params: &Value) -> Result<Value, 
             "params.path must name a .csv, .tsv, .xlsx or .xls file (got {raw})"
         )));
     }
-    let file = resolve(session, raw, PathAccess::Read)?;
+    let file = resolve(session, open_root, raw, PathAccess::Read)?;
     if !session.fs_is_file(&file.canonical) {
         return Err(file_error(601, format!("file {raw} not found"), raw));
     }
@@ -518,15 +592,19 @@ pub fn import_data(session: &mut StataSession, params: &Value) -> Result<Value, 
     }))
 }
 
-/// `files.save_dta { path, replace? }`: `save` the dataset inside the workspace (or to a granted
-/// file), through the kernel's typed [`StataSession::save_dta_path`]: the bytes are committed
-/// through the authorised directory's descriptor, and without `replace` an existing file is
-/// never overwritten (`r(602)`, checked atomically).
-pub fn save_dta(session: &mut StataSession, params: &Value) -> Result<Value, RpcError> {
+/// `files.save_dta { path, replace? }`: `save` the dataset, through the kernel's typed
+/// [`StataSession::save_dta_path`]: the bytes are committed through the authorised directory's
+/// descriptor, and without `replace` an existing file is never overwritten (`r(602)`, checked
+/// atomically).
+pub fn save_dta(
+    session: &mut StataSession,
+    open_root: Option<&Path>,
+    params: &Value,
+) -> Result<Value, RpcError> {
     let params = Params::new(params);
     let raw = path_param(&params, "dta")?;
     let replace = params.bool_or("replace", false)?;
-    let file = resolve(session, &raw, PathAccess::Write)?;
+    let file = resolve(session, open_root, &raw, PathAccess::Write)?;
     if session.fs_exists(&file.canonical) && !replace {
         return Err(file_error(602, format!("file {raw} already exists"), &raw));
     }

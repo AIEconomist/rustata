@@ -193,6 +193,21 @@
     background: var(--rs-bg-hover);
   }
 
+  /* The sticky headers of the data grid cover its own focus ring, so its frame has one on top. */
+  .rs-grid-frame {
+    position: relative;
+  }
+
+  .rs-grid-frame:has(> [role="grid"]:focus-visible)::after {
+    position: absolute;
+    inset: 0;
+    z-index: 30;
+    outline: 2px solid var(--rs-accent);
+    outline-offset: -2px;
+    pointer-events: none;
+    content: "";
+  }
+
   /* Busy with what was clicked: keeps the focus and its words, but does not invite a click. */
   .rs-btn[aria-disabled="true"] {
     border-color: var(--rs-border);

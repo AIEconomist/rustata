@@ -270,6 +270,22 @@ impl ConfinedDir {
             })
     }
 
+    /// [`Self::write_atomically`] with the bytes of `from`. A link called `name` goes away, not
+    /// what it leads to.
+    pub(super) fn write_from(
+        &self,
+        name: &OsStr,
+        replace: bool,
+        mut from: impl io::Read,
+    ) -> io::Result<()> {
+        self.commit_with(name, replace, Flush::Later, |file| {
+            io::copy(&mut from, file).map(drop)
+        })
+        .map_err(|err| match err {
+            AtomicWriteError::Io(e) | AtomicWriteError::Writer(e) => e,
+        })
+    }
+
     /// [`Self::write_atomically`], with `fsync` before the file gets its name.
     pub fn write_durably(&self, name: &OsStr, bytes: &[u8], replace: bool) -> io::Result<()> {
         self.write_atomically_with(name, replace, |file| file.write_all(bytes))
@@ -299,7 +315,10 @@ impl ConfinedDir {
     ) -> Result<T, AtomicWriteError<E>> {
         let name = check_name(name).map_err(AtomicWriteError::Io)?;
         let mut temp = OsString::from(".");
-        temp.push(name);
+        // A long name has no room for the rest: most systems allow 255 bytes.
+        if name.len() < 200 {
+            temp.push(name);
+        }
         temp.push(format!(
             ".rustata-{}-{}.tmp",
             std::process::id(),
@@ -321,9 +340,11 @@ impl ConfinedDir {
             let link_res = if replace {
                 self.dir.rename(&temp, name)
             } else {
-                self.dir
-                    .link(&temp, name)
-                    .and_then(|()| self.dir.unlink(&temp))
+                match self.dir.link(&temp, name) {
+                    Ok(()) => self.dir.unlink(&temp),
+                    Err(err) if err.kind() == io::ErrorKind::AlreadyExists => Err(err),
+                    Err(_) => self.rename_to_new(&temp, name),
+                }
             };
             link_res.map(|()| val).map_err(AtomicWriteError::Io)
         });
@@ -331,6 +352,15 @@ impl ConfinedDir {
             let _ = self.dir.unlink(&temp);
         }
         committed
+    }
+
+    /// For file systems without hard links (exFAT, some network drives): takes the name `to` with
+    /// an empty file, which fails if there is one, and then puts `from` in the place of that.
+    fn rename_to_new(&self, from: &OsStr, to: &OsStr) -> io::Result<()> {
+        drop(self.create_new(to)?);
+        self.dir.rename(from, to).inspect_err(|_| {
+            let _ = self.dir.unlink(to);
+        })
     }
 }
 
@@ -645,6 +675,10 @@ impl WorkspaceRootPolicy {
         let canonical = self
             .authorize(path, PathAccess::Write)
             .map_err(ConfinedOpenError::Denied)?;
+        // The folder that holds the root is outside.
+        if self.root() == Some(&*canonical) {
+            return Err(self.denied(path, PathAccess::Write, "it is the workspace root"));
+        }
         let name = canonical
             .file_name()
             .map(OsStr::to_os_string)
@@ -661,6 +695,31 @@ impl WorkspaceRootPolicy {
             open_unconfined_dir(parent, false)?
         };
         Ok((dir, name))
+    }
+
+    /// Open the directory that holds `path` to create or replace the entry `name`, its last
+    /// component, whatever that is: a link there is not followed. The directory must be the root or
+    /// beneath it, or `path` a granted file.
+    pub(super) fn open_folder_of(
+        &self,
+        path: &Path,
+        name: &OsStr,
+    ) -> Result<ConfinedDir, ConfinedOpenError> {
+        let access = PathAccess::Write;
+        let parent = path
+            .parent()
+            .ok_or_else(|| self.denied(path, access, "invalid file name"))?;
+        let Some(root) = self.root() else {
+            return open_unconfined_dir(parent, false);
+        };
+        let folder = canonical_form(parent).map_err(|reason| self.denied(path, access, &reason))?;
+        if !folder.starts_with(root) && !self.is_granted(&folder.join(name)) {
+            return Err(self.denied(path, access, "it is outside the workspace root"));
+        }
+        Ok(ConfinedDir {
+            dir: self.walk_dir(path, access, &folder)?,
+            path: folder,
+        })
     }
 
     /// Open directory `dir` for a package command, which creates, renames and removes entries
@@ -1927,6 +1986,16 @@ mod tests {
             fs::read_to_string(root.path().join("sub/atomic.do")).unwrap(),
             "third"
         );
+        // As on a file system without hard links.
+        let taken = dir.rename_to_new(OsStr::new("missing"), &name).unwrap_err();
+        assert_eq!(taken.kind(), io::ErrorKind::AlreadyExists);
+        dir.rename(&name, OsStr::new("ready")).unwrap();
+        assert!(dir.rename_to_new(OsStr::new("missing"), &name).is_err());
+        assert!(dir.open_read(&name).is_err());
+        dir.rename_to_new(OsStr::new("ready"), &name).unwrap();
+        // Opening the root as a file would give the folder it is in.
+        let above = policy.open_confined_parent(root.path()).unwrap_err();
+        assert!(above.is_denied());
         let leftovers: Vec<_> = fs::read_dir(root.path().join("sub"))
             .unwrap()
             .map(|entry| entry.unwrap().file_name())

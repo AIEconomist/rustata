@@ -2439,6 +2439,21 @@ fn allow_loopback_for_net(session: &StataSession) -> bool {
         || (!session.ignores_ambient_pkg_env() && env_flag_enabled(ALLOW_LOOPBACK_HTTP_ENV))
 }
 
+/// The bytes at a web address, for `copy`: under the same network policy as packages, and never
+/// from a private address.
+pub(crate) fn download(session: &StataSession, address: &str) -> Result<Vec<u8>, SessionError> {
+    session.check_network_allowed().map_err(|err| {
+        let text = err.to_string();
+        let why = text.replace("live network package installs", "downloads");
+        fail(err.rc(), strip_rc_suffix(err.rc(), &why))
+    })?;
+    remote_http::fetch_data_file(
+        address,
+        allow_loopback_for_net(session),
+        session.cancel_token().clone(),
+    )
+}
+
 /// Operator-configured SSC archive base URL override (strictly environment-only in production,
 /// plus test-only session injection — never controllable via Stata global macros).
 fn configured_ssc_base_url(session: &StataSession) -> Option<String> {
@@ -2743,7 +2758,27 @@ mod remote_http {
         path_low == "/repec/bocode" || path_low.starts_with("/repec/bocode/")
     }
 
+    /// Which addresses a client may ask for, also after a redirect.
+    type UrlCheck = fn(&Url, bool) -> Result<(), SessionError>;
+
+    /// The rules for packages, whose code runs later: no plain `http://` except for two hosts.
     fn validate_parsed_url(url: &Url, allow_loopback: bool) -> Result<(), SessionError> {
+        validate_public_url(url, allow_loopback)?;
+        let loopback = is_loopback_url(url);
+        match url.scheme() {
+            "https" => Ok(()),
+            "http" if (allow_loopback && loopback) || is_canonical_bc_ssc_url(url) => Ok(()),
+            _ => Err(fail(
+                RC_NET_HOST_NOT_FOUND,
+                format!(
+                    "refusing insecure http:// URL {url} (use https://; plaintext http:// is only permitted for Boston College RePEc SSC or unrestricted loopback)"
+                ),
+            )),
+        }
+    }
+
+    /// The rules for every address: http or https, no password in it, and a public host.
+    fn validate_public_url(url: &Url, allow_loopback: bool) -> Result<(), SessionError> {
         let scheme = url.scheme();
         if !matches!(scheme, "https" | "http") {
             return Err(fail(
@@ -2793,17 +2828,7 @@ mod remote_http {
                 ));
             }
         }
-        let loopback = is_loopback_url(url);
-        match scheme {
-            "https" => Ok(()),
-            "http" if (allow_loopback && loopback) || is_canonical_bc_ssc_url(url) => Ok(()),
-            _ => Err(fail(
-                RC_NET_HOST_NOT_FOUND,
-                format!(
-                    "refusing insecure http:// URL {url} (use https://; plaintext http:// is only permitted for Boston College RePEc SSC or unrestricted loopback)"
-                ),
-            )),
-        }
+        Ok(())
     }
 
     /// A host name, when it was looked up, and its addresses.
@@ -2944,12 +2969,12 @@ mod remote_http {
         budget: FetchBudget,
     ) -> Result<Client, SessionError> {
         if budget != DEFAULT_FETCH_BUDGET {
-            return build_client(url, allow_loopback, budget);
+            return build_client(url, allow_loopback, budget, validate_parsed_url);
         }
         if let Some(client) = with_notes(url, |notes| notes.clients[user as usize].clone()) {
             return Ok(client);
         }
-        let client = build_client(url, allow_loopback, budget)?;
+        let client = build_client(url, allow_loopback, budget, validate_parsed_url)?;
         with_notes(url, |notes| {
             notes.clients[user as usize] = Some(client.clone())
         });
@@ -2960,6 +2985,7 @@ mod remote_http {
         initial_url: &Url,
         allow_loopback: bool,
         budget: FetchBudget,
+        check: UrlCheck,
     ) -> Result<Client, SessionError> {
         let initial_loopback = allow_loopback && is_loopback_url(initial_url);
         let initial_https = initial_url.scheme() == "https";
@@ -2983,7 +3009,7 @@ mod remote_http {
                     "clean-room: refusing redirect to StataCorp host {host}"
                 )));
             }
-            if let Err(err) = validate_parsed_url(&next, initial_loopback) {
+            if let Err(err) = check(&next, initial_loopback) {
                 return attempt.error(err.to_string());
             }
             attempt.follow()
@@ -3090,7 +3116,15 @@ mod remote_http {
             cancel,
             aborted,
         )?;
-        read_body(response, url, max_bytes, request_deadline, cancel, aborted)
+        read_body(
+            response,
+            url,
+            max_bytes,
+            request_deadline,
+            cancel,
+            aborted,
+            || {},
+        )
     }
 
     /// The answer to a request for `url`, and the time by which its body must be here.
@@ -3174,6 +3208,7 @@ mod remote_http {
         request_deadline: Instant,
         cancel: &CancelToken,
         aborted: &AtomicBool,
+        on_bytes: impl Fn(),
     ) -> Result<Vec<u8>, FetchErr> {
         let is_aborted = || aborted.load(Ordering::Acquire) || cancel.is_cancelled();
         let mut buf = Vec::new();
@@ -3199,6 +3234,7 @@ mod remote_http {
             if n == 0 {
                 break;
             }
+            on_bytes();
             buf.extend_from_slice(&chunk[..n]);
             if buf.len() > max_bytes {
                 return Err(FetchErr::TooLarge {
@@ -3220,6 +3256,19 @@ mod remote_http {
     fn run_blocking_cancellable<T, F>(
         cancel: CancelToken,
         deadline: Instant,
+        work: F,
+    ) -> Result<T, SessionError>
+    where
+        T: Send + 'static,
+        F: FnOnce(Arc<AtomicBool>) -> Result<T, SessionError> + Send + 'static,
+    {
+        run_until(cancel, || deadline, work)
+    }
+
+    /// [`run_blocking_cancellable`] with a deadline that may move.
+    fn run_until<T, F>(
+        cancel: CancelToken,
+        deadline: impl Fn() -> Instant,
         work: F,
     ) -> Result<T, SessionError>
     where
@@ -3249,7 +3298,7 @@ mod remote_http {
                 aborted.store(true, Ordering::Release);
                 return Err(fail(INTERRUPTED_RC, INTERRUPTED_MESSAGE));
             }
-            let now = Instant::now();
+            let (now, deadline) = (Instant::now(), deadline());
             if now >= deadline {
                 aborted.store(true, Ordering::Release);
                 return Err(fail(
@@ -3370,6 +3419,91 @@ mod remote_http {
             };
         });
         result.map_err(|err| err.into_session_error(verb, label))
+    }
+
+    /// The largest file that `copy` fetches: it is held in memory.
+    const MAX_DOWNLOAD_BYTES: usize = 2 * 1024 * 1024 * 1024 - 1;
+    /// `copy` waits this long for the next bytes, and for as long as they keep coming.
+    const STALLED: Duration = Duration::from_secs(60);
+    const DOWNLOAD_BUDGET: FetchBudget = FetchBudget {
+        connect_timeout: Duration::from_secs(30),
+        request_timeout: Duration::from_secs(6 * 3600),
+        package_timeout: Duration::from_secs(6 * 3600),
+    };
+
+    /// Fetch the data file at `address` for `copy`. Return codes are those of Stata 19.5
+    /// (black-box, from a local server).
+    pub(super) fn fetch_data_file(
+        address: &str,
+        allow_loopback: bool,
+        cancel: CancelToken,
+    ) -> Result<Vec<u8>, SessionError> {
+        let invalid = || fail(669, format!("invalid URL {address}"));
+        if address.contains(|c: char| c.is_whitespace() || c.is_control()) {
+            return Err(invalid());
+        }
+        let url = Url::parse(address).map_err(|_| invalid())?;
+        validate_public_url(&url, allow_loopback)?;
+        let last_bytes = Arc::new(Mutex::new(Instant::now()));
+        let last_bytes_bg = Arc::clone(&last_bytes);
+        let cancel_bg = cancel.clone();
+        let deadline = move || *lock(&last_bytes) + STALLED;
+        let result = run_until(cancel, deadline, move |aborted| {
+            // Not a client of the packages, which refuses plain `http://` after a redirect.
+            let client = build_client(&url, allow_loopback, DOWNLOAD_BUDGET, validate_public_url)?;
+            let end = Instant::now() + DOWNLOAD_BUDGET.request_timeout;
+            Ok(open_url(
+                &client,
+                &url,
+                MAX_DOWNLOAD_BYTES,
+                DOWNLOAD_BUDGET,
+                end,
+                &cancel_bg,
+                &aborted,
+            )
+            .and_then(|(response, end)| {
+                let on_bytes = || *lock(&last_bytes_bg) = Instant::now();
+                on_bytes();
+                read_body(
+                    response,
+                    &url,
+                    MAX_DOWNLOAD_BYTES,
+                    end,
+                    &cancel_bg,
+                    &aborted,
+                    on_bytes,
+                )
+            }))
+        });
+        let silent = || {
+            fail(
+                RC_NET_REMOTE_FAILED,
+                format!("{address} sent nothing for too long"),
+            )
+        };
+        let err = match result {
+            Ok(Ok(bytes)) => return Ok(bytes),
+            Ok(Err(err)) => err,
+            Err(err) if err.rc() == RC_NET_REMOTE_FAILED => return Err(silent()),
+            Err(err) => return Err(err),
+        };
+        Err(match err {
+            FetchErr::NotFound(_) => fail(RC_NOT_FOUND, format!("file {address} not found")),
+            FetchErr::TooLarge { limit, .. } => fail(
+                RC_IO,
+                format!("{address} is larger than {limit} bytes, the most that copy can fetch"),
+            ),
+            // An address in the text has its blanks encoded, so it cannot hold these words.
+            FetchErr::Connect(text) if text.contains(": dns error") => {
+                fail(RC_NET_HOST_NOT_FOUND, format!("host not found: {text}"))
+            }
+            FetchErr::Connect(text) => fail(RC_NET_REMOTE_FAILED, text),
+            FetchErr::TlsHandshake(text) => fail(RC_IO, text),
+            FetchErr::TimedOut(_) | FetchErr::TooSlow(_) => silent(),
+            FetchErr::Cancelled => fail(INTERRUPTED_RC, INTERRUPTED_MESSAGE),
+            FetchErr::RemoteFailed(text) => fail(679, format!("server refused: {text}")),
+            FetchErr::Policy(err) => err,
+        })
     }
 
     /// Fetch `<pkg_filename>` from a validated remote base directory URL.
@@ -3675,6 +3809,7 @@ mod remote_http {
                 deadline,
                 &self.cancel,
                 &self.stopped,
+                || {},
             )
             .ok()
         }
@@ -3934,6 +4069,14 @@ mod remote_http {
         _raw: &str,
         _allow_loopback: bool,
     ) -> Result<String, SessionError> {
+        Err(wasm_denied())
+    }
+
+    pub(super) fn fetch_data_file(
+        _address: &str,
+        _allow_loopback: bool,
+        _cancel: CancelToken,
+    ) -> Result<Vec<u8>, SessionError> {
         Err(wasm_denied())
     }
 
@@ -7329,6 +7472,149 @@ mod tests {
                 oldplace: Some(base.join("rustata_home").join("ado")),
             });
             (session, work, plus)
+        }
+
+        fn rc_of(session: &mut StataSession, line: &str) -> i32 {
+            session.eval(line).map_or_else(|err| err.rc(), |_| 0)
+        }
+
+        /// Return codes and files are those of Stata 19.5 with the same answers of a local server.
+        #[test]
+        fn copy_fetches_a_file_from_a_web_address() {
+            let mut routes = BTreeMap::new();
+            for path in ["/d/data.csv?recent=2", "/d/data.csv", "/moved/there.csv"] {
+                routes.insert(path.to_string(), MockResponse::ok(format!("at {path}\r\n")));
+            }
+            routes.insert(
+                "/old".to_string(),
+                MockResponse::redirect("/moved/there.csv"),
+            );
+            routes.insert("/loop".to_string(), MockResponse::redirect("/loop"));
+            routes.insert("/broken".to_string(), MockResponse::status(500));
+            let mut short = MockResponse::ok("half");
+            (short.headers).push(("Content-Length".to_string(), "100".to_string()));
+            routes.insert("/short".to_string(), short);
+            let server = MockHttpServer::start(routes);
+            let url = server.base_url();
+            let tmp = tempfile::TempDir::new().unwrap();
+            let base = fs::canonicalize(tmp.path()).unwrap();
+            let (mut session, work, _) = make_session(&base);
+            session.set_allow_loopback_http(true);
+            fs::create_dir(work.join("sub")).unwrap();
+            let read = |name: &str| fs::read_to_string(work.join(name)).ok();
+            let mut copy = |args: &str| rc_of(&mut session, &format!("copy {args}"));
+
+            let data = format!("\"{url}/d/data.csv\"");
+            assert_eq!(
+                copy(&format!("\"{url}/d/data.csv?recent=2\" \"c.csv\", replace")),
+                0
+            );
+            assert_eq!(read("c.csv").unwrap(), "at /d/data.csv?recent=2\r\n");
+            // A target that is in the way is refused before the server is asked.
+            let asked = server.request_paths().len();
+            for (args, rc) in [
+                (format!("{data} c.csv"), 602),
+                (format!("{data} sub"), 602),
+                (format!("{data} sub, replace"), 608),
+                (format!("{data} none/c.csv"), 603),
+                (format!("\"{url}/\" sub/"), 602),
+                (format!("{data} \"\""), 198),
+                (format!("{data} new.csv, other"), 198),
+                (format!("{data} \"{url}/new.csv\""), 633),
+            ] {
+                assert_eq!(copy(&args), rc, "{args}");
+            }
+            assert_eq!(server.request_paths().len(), asked);
+
+            let upper = url.replace("http", "HTTP");
+            assert_eq!(copy(&format!("{upper}/d/data.csv c.csv, text replace")), 0);
+            assert_eq!(read("c.csv").unwrap(), "at /d/data.csv\n");
+            assert_eq!(copy(&format!("{data} \"sub/\", public")), 0);
+            assert_eq!(read("sub/data.csv").unwrap(), "at /d/data.csv\r\n");
+            assert_eq!(copy(&format!("\"{url}/old\" .")), 0);
+            assert_eq!(read("old").unwrap(), "at /moved/there.csv\r\n");
+            #[cfg(unix)]
+            {
+                assert_eq!(copy(&format!("\"{url}/d/data.csv?recent=2\" sub/")), 0);
+                assert!(read("sub/data.csv?recent=2").is_some());
+            }
+
+            // Unlike in Stata, the old file outlives a failed download, and half a file is none.
+            for (path, rc) in [
+                ("none", 601),
+                ("broken", 679),
+                ("loop", 679),
+                ("short", 679),
+            ] {
+                let args = format!("\"{url}/{path}\" c.csv, replace");
+                assert_eq!(copy(&args), rc, "{path}");
+                assert_eq!(read("c.csv").unwrap(), "at /d/data.csv\n");
+                assert_eq!(copy(&format!("\"{url}/{path}\" new.csv")), rc, "{path}");
+                assert!(read("new.csv").is_none());
+            }
+            assert_eq!(copy("\"http://127.0.0.1:1/x.csv\" new.csv"), 677);
+            assert_eq!(copy(&format!("\"{url}/a b.csv\" new.csv")), 669);
+            assert_eq!(copy("\"http://\" new.csv"), 669);
+            assert_eq!(copy("\"ftp://127.0.0.1/x.csv\" new.csv"), 199);
+        }
+
+        #[test]
+        fn copy_from_the_web_keeps_to_the_network_policy() {
+            let mut routes = BTreeMap::new();
+            routes.insert("/x.csv".to_string(), MockResponse::ok("x"));
+            for (from, to) in [
+                ("/private", "http://10.0.0.1/x.csv"),
+                ("/metadata", "http://169.254.169.254/x.csv"),
+                ("/file", "file:///etc/hostname"),
+            ] {
+                routes.insert(from.to_string(), MockResponse::redirect(to));
+            }
+            let server = MockHttpServer::start(routes);
+            let url = format!("{}/x.csv", server.base_url());
+            let tmp = tempfile::TempDir::new().unwrap();
+            let base = fs::canonicalize(tmp.path()).unwrap();
+            let (mut session, work, _) = make_session(&base);
+            let line = format!("copy \"{url}\" x.csv");
+
+            // Loopback only where it is allowed, other private addresses never.
+            assert_eq!(rc_of(&mut session, &line), 631);
+            for host in [
+                "localhost",
+                "10.0.0.1",
+                "169.254.169.254",
+                "[::1]",
+                "192.168.1.1",
+            ] {
+                let line = format!("copy \"http://{host}/x.csv\" x.csv");
+                assert_eq!(rc_of(&mut session, &line), 631, "{host}");
+            }
+            session.set_network_policy(NetworkPolicy::Offline);
+            session.set_allow_loopback_http(true);
+            let err = session.eval(&line).unwrap_err();
+            assert_eq!(err.rc(), NETWORK_DENIED_RC);
+            assert!(err.to_string().contains("downloads are disabled"), "{err}");
+            assert!(server.request_paths().is_empty());
+
+            session.set_network_policy(NetworkPolicy::Default);
+            for path in ["private", "metadata", "file"] {
+                let line = format!("copy \"{}/{path}\" x.csv", server.base_url());
+                assert_ne!(rc_of(&mut session, &line), 0, "{path}");
+            }
+            assert!(!work.join("x.csv").exists());
+            assert_eq!(rc_of(&mut session, &line), 0);
+
+            // A confined session: off by default, never loopback, and no target outside.
+            let asked = server.request_paths().len();
+            session.set_workspace_policy(WorkspaceRootPolicy::confined(&work).unwrap());
+            let replace = format!("{line}, replace");
+            let err = session.eval(&replace).unwrap_err();
+            assert!(err.to_string().contains("--allow-network"), "{err}");
+            session.set_network_policy(NetworkPolicy::Allowed);
+            let err = session.eval(&replace).unwrap_err();
+            assert!(err.to_string().contains("refusing loopback"), "{err}");
+            let outside = format!("copy \"{url}\" ../outside.csv");
+            assert_eq!(rc_of(&mut session, &outside), 603);
+            assert_eq!(server.request_paths().len(), asked);
         }
 
         #[test]

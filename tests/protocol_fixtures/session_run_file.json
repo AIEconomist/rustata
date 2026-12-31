@@ -20,7 +20,7 @@
         "result": {
           "rc": 0, "ok": true, "cancelled": false, "output": "$contains:rows: 3", "output_truncated": false, "error": null,
           "dataset_revision": "$number", "structural_revision": "$number", "n_obs": 3, "n_vars": 1,
-          "estimation_changed": false, "estimation_card": null, "plots_added": [], "duration_ms": "$number"
+          "estimation_changed": false, "estimation_card": null, "plots_added": [], "windows": [], "duration_ms": "$number"
         }
       }
     },
@@ -31,9 +31,9 @@
         "jsonrpc": "2.0", "protocol_version": "1.0", "id": 2,
         "result": {
           "rc": 199, "ok": false, "cancelled": false, "output": "$contains:before", "output_truncated": false,
-          "error": { "rc": 199, "message": "$nonempty_string" },
+          "error": { "rc": 199, "message": "$nonempty_string", "command": "nosuchcommand" },
           "dataset_revision": "$number", "structural_revision": "$number", "n_obs": 3, "n_vars": 1,
-          "estimation_changed": false, "estimation_card": null, "plots_added": [], "duration_ms": "$number"
+          "estimation_changed": false, "estimation_card": null, "plots_added": [], "windows": [], "duration_ms": "$number"
         }
       }
     },
@@ -76,9 +76,9 @@
         "jsonrpc": "2.0", "protocol_version": "1.0", "id": 6,
         "result": {
           "rc": 603, "ok": false, "cancelled": false, "output": "", "output_truncated": false,
-          "error": { "rc": 603, "message": "$contains:workspace root violation:" },
+          "error": { "rc": 603, "message": "$contains:workspace root violation:", "command": "do" },
           "dataset_revision": "$number", "structural_revision": "$number", "n_obs": 3, "n_vars": 1,
-          "estimation_changed": false, "estimation_card": null, "plots_added": [], "duration_ms": "$number"
+          "estimation_changed": false, "estimation_card": null, "plots_added": [], "windows": [], "duration_ms": "$number"
         }
       }
     }

@@ -209,7 +209,7 @@ mod deriv;
 mod dist;
 pub(crate) use deriv::{TYPE_NAME as DERIV_HANDLE, refuse_handle_copy};
 use dist::ttail;
-pub use dist::{Numeric, count, ln_normal, normal, numeric_function};
+pub use dist::{Numeric, count, ln_normal, normal, normals, numeric_function};
 mod ext;
 mod files;
 mod optimize;
@@ -2090,7 +2090,7 @@ fn register_core(map: &mut HashMap<&'static str, BuiltinEntry>, next_id: &mut u1
         },
 
         // ----- strings -----
-        "strlen" [M::PURE_READONLY] => |c| str_to_real(c, |s| s.len() as f64),
+        "strlen" | "bstrlen" [M::PURE_READONLY] => |c| str_to_real(c, |s| s.len() as f64),
         "ustrlen" [M::PURE_READONLY] => |c| str_to_real(c, |s| s.to_str_lossy().chars().count() as f64),
         "udstrlen" [M::PURE_READONLY] => |c| str_to_real(c, |s| count_display_cols(s.as_bytes()) as f64),
         "strupper" [M::PURE_READONLY] => |c| {
@@ -2126,7 +2126,7 @@ fn register_core(map: &mut HashMap<&'static str, BuiltinEntry>, next_id: &mut u1
             })
         },
         "ustrreverse" [M::PURE_READONLY] => |c| unicode_map(c, UnicodeTransform::Reverse),
-        "substr" [M::PURE_READONLY] => |c| substr(c, SubstrMode::Bytes),
+        "substr" | "bsubstr" [M::PURE_READONLY] => |c| substr(c, SubstrMode::Bytes),
         "usubstr" [M::PURE_READONLY] => |c| substr(c, SubstrMode::UnicodeChars),
         "udsubstr" [M::PURE_READONLY] => |c| substr(c, SubstrMode::UnicodeDisplay),
         "strpos" [M::PURE_READONLY] => |c| {

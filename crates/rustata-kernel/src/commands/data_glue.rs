@@ -46,6 +46,8 @@ use crate::session::{
 mod files;
 mod misc;
 mod putdocx;
+mod unzip;
+pub mod windows;
 
 pub(crate) use files::{PostHandle, exec_type};
 pub(crate) use misc::{c_setting, exec_set_option};
@@ -63,6 +65,8 @@ pub struct GlueState {
     pub(crate) putdocx: Option<putdocx::PutDocxDocument>,
     /// Rich Stata-style `table` layouts keyed by collection name for `putdocx collect`.
     pub(crate) collect_layouts: std::collections::BTreeMap<String, putdocx::CollectDocxLayout>,
+    /// What `browse`, `edit` and `doedit` asked the host to show.
+    windows: windows::Windows,
 }
 
 fn opt_is(name: &str, full: &str, min: usize) -> bool {
@@ -588,8 +592,6 @@ fn exec_centile(session: &mut StataSession, rest: &str) -> Result<(), SessionErr
     };
     let r = session.r_returns_mut();
     r.clear();
-    r.set_scalar("N", scalar(n_last as f64));
-    r.set_scalar("n_cent", scalar(centiles.len() as f64));
     let names: Vec<String> = centiles
         .iter()
         .map(|c| crate::session::format_stata_number(*c))
@@ -600,6 +602,8 @@ fn exec_centile(session: &mut StataSession, rest: &str) -> Result<(), SessionErr
         r.set_scalar(format!("lb_{}", i + 1), scalar(*lb));
         r.set_scalar(format!("ub_{}", i + 1), scalar(*ub));
     }
+    r.set_scalar("N", scalar(n_last as f64));
+    r.set_scalar("n_cent", scalar(centiles.len() as f64));
     session.write_output_line(&result_tables::centiles(method, level, &tables));
     Ok(())
 }

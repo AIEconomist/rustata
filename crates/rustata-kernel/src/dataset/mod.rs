@@ -5,6 +5,7 @@ mod dta_stream;
 mod dta_text;
 mod equal_rows;
 mod levels;
+mod no_rows;
 mod parts;
 mod shared;
 mod sort_group;
@@ -26,6 +27,7 @@ use serde::{Deserialize, Serialize};
 
 use self::column_cell::ColumnCell;
 use self::equal_rows::PreparedColumns;
+pub(crate) use self::no_rows::FormerRow;
 pub(crate) use self::parts::{Characteristics, StoredSamples, ValueLabels, of_target};
 use self::shared::Shared;
 use crate::session::SessionError;
@@ -696,6 +698,7 @@ impl From<StataDatasetSerde> for StataDataset {
             source_path: SourcePath::default(),
             file_date: SourcePath::default(),
             legacy_sync_wrote_delta: LegacySyncDeltaFlag::default(),
+            former_row: FormerRow::default(),
         }
     }
 }
@@ -791,6 +794,9 @@ pub struct StataDataset {
     /// preserves any pre-existing `_TSdelta`/`_TSitrvl` characteristics.
     #[serde(skip)]
     legacy_sync_wrote_delta: LegacySyncDeltaFlag,
+    /// What is left of the rows of data that lost all of them.
+    #[serde(skip)]
+    former_row: FormerRow,
 }
 
 /// What a data file has beside its cells: enough to make the data again with
@@ -1004,6 +1010,7 @@ impl StataDataset {
             source_path,
             file_date,
             legacy_sync_wrote_delta,
+            former_row,
             // These follow from the others: marks of changes, and what can be found again.
             name_index: _,
             epochs: _,
@@ -1027,6 +1034,7 @@ impl StataDataset {
             && source_path.0 == other.source_path.0
             && file_date.0 == other.file_date.0
             && legacy_sync_wrote_delta.0 == other.legacy_sync_wrote_delta.0
+            && former_row.is_the_same(&other.former_row)
             && self.has_same_value_labels(other);
         let changed = columns().filter(|(a, b)| {
             a.cells_epoch.0 != b.cells_epoch.0 || !a.data.is_the_same_memory(&b.data)
@@ -1560,6 +1568,7 @@ impl StataDataset {
         self.invalidate_verified_sort();
         self.source_path = SourcePath::default();
         self.file_date = SourcePath::default();
+        self.former_row = FormerRow::default();
         self.dirty = false;
         self.characteristics = Shared::default();
         self.characteristic_bytes = Shared::default();
@@ -1571,6 +1580,7 @@ impl StataDataset {
             .ok_or_else(|| SessionError::runtime(111, format!("variable {name} not found")))?;
         let removed = self.variables.remove(idx);
         self.name_index.make_mut().remove(name, idx);
+        self.former_row.remove(name);
         if has_characteristics(&self.characteristics, name) {
             self.characteristics.retain(|(target, _), _| target != name);
         }
@@ -1617,6 +1627,9 @@ impl StataDataset {
                 ));
             }
             drop_mask[idx] = true;
+        }
+        for name in names {
+            self.former_row.remove(name);
         }
         let mut idx = 0usize;
         self.variables.retain(|_| {
@@ -1755,6 +1768,7 @@ impl StataDataset {
             .ok_or_else(|| SessionError::runtime(111, format!("variable {old_name} not found")))?;
         self.variables[idx].name = new_name.to_string();
         self.name_index.make_mut().rename(old_name, new_name);
+        self.former_row.rename(old_name, new_name);
 
         // Update variable-level characteristics and sort keys cleanly.
         move_characteristics(&mut self.characteristics, old_name, new_name);
@@ -3135,6 +3149,7 @@ impl StataDataset {
                 return Ok(());
             }
             if kept_count == 0 {
+                self.former_row = FormerRow::of(self, 0);
                 for var in &mut self.variables {
                     let ty = var.storage_type();
                     var.data = Arc::new(ColumnData::empty_of_type(ty, 0)).into();
@@ -3344,6 +3359,7 @@ impl StataDataset {
             source_path: self.source_path.clone(),
             file_date: self.file_date.clone(),
             legacy_sync_wrote_delta: LegacySyncDeltaFlag::default(),
+            former_row: FormerRow::default(),
         };
         self.pick_stored_samples(&mut out, |mask| rows.iter().map(|&row| mask[row]).collect());
         Ok(out)
@@ -3421,6 +3437,7 @@ impl StataDataset {
             source_path: self.source_path.clone(),
             file_date: self.file_date.clone(),
             legacy_sync_wrote_delta: LegacySyncDeltaFlag::default(),
+            former_row: FormerRow::default(),
         };
         self.pick_stored_samples(&mut out, |mask| {
             let mut picked = Vec::with_capacity(total);

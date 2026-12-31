@@ -57,8 +57,8 @@ pub fn register_ipc<R: Runtime>(builder: Builder<R>) -> Builder<R> {
     ])
 }
 
-/// Hand `paths` to the workbench (off the main thread: granting a file waits for a
-/// running command). Paths that are not `.dta` or do-files are ignored.
+/// Hand `paths` to the workbench (off the main thread: a file on a server may take a while to
+/// answer). Paths that are not `.dta` or do-files are ignored.
 pub fn open_paths<R: Runtime>(app: &AppHandle<R>, paths: Vec<PathBuf>) {
     if paths.is_empty() {
         return;

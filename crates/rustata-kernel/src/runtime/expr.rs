@@ -1640,6 +1640,10 @@ impl UnaryMathFn {
                     }
                 },
             ),
+            // 0 in place of a number below the least normal one, as in `normal_or_zero`.
+            Self::Normal => through(values, rustata_mata::stdlib::normals, finite, |_, p| {
+                if p < f64::MIN_POSITIVE { 0.0 } else { p }
+            }),
             _ => values.iter_mut().for_each(|v| *v = self.eval_packed(*v)),
         }
     }
@@ -5329,16 +5333,8 @@ fn resolve_identifier(
                     (r - start + 1) as f64,
                 )));
             }
-            let val = match row {
-                Some(r) => (r + 1) as f64,
-                None => {
-                    if session.dataset().n_obs() > 0 {
-                        1.0
-                    } else {
-                        0.0
-                    }
-                }
-            };
+            // Black-box Stata 19.5: outside of rows it is 1, also without observations.
+            let val = row.map_or(1.0, |r| (r + 1) as f64);
             return Ok(StataValue::Numeric(StataNum::Finite(val)));
         }
         _ => {}
@@ -5353,16 +5349,10 @@ fn resolve_identifier(
             None if session.dataset().n_obs() > 0 => Some(0),
             None => None,
         };
-        return match target {
-            Some(r) => Ok(var.data().get(r).expect("validated row index")),
-            None => {
-                if var.storage_type().is_numeric() {
-                    Ok(StataValue::Numeric(StataNum::Missing(StataMissing::Dot)))
-                } else {
-                    Ok(StataValue::Str(String::new()))
-                }
-            }
-        };
+        return Ok(match target {
+            Some(r) => var.data().get(r).expect("validated row index"),
+            None => session.dataset().value_without_rows(var),
+        });
     }
 
     if let Some(val) = session.scalar(name) {
@@ -5498,11 +5488,7 @@ fn eval_function(
     match lower.as_str() {
         // 1 & 2. missing() / mi()
         "missing" | "mi" => {
-            if vals.is_empty() {
-                return Err(SessionError::syntax(format!(
-                    "{lower}() requires at least 1 argument"
-                )));
-            }
+            // Black-box Stata 19.5: 0 without arguments.
             let any_missing = vals.iter().any(StataValue::is_missing);
             Ok(StataValue::Numeric(StataNum::Finite(if any_missing {
                 1.0
@@ -7303,6 +7289,12 @@ impl ExprParser {
                         let result = Expr::Coef(format!("return({result})"));
                         args = vec![result, Expr::Num(StataNum::Finite(rc))];
                     }
+                    // Black-box Stata 19.5: undocumented names of the functions that count bytes.
+                    let name = match name.as_str() {
+                        "bsubstr" => "substr".to_string(),
+                        "bstrlen" => "strlen".to_string(),
+                        _ => name,
+                    };
                     Ok(Expr::Call { name, args })
                 } else if matches!(self.peek(), Some(Token::LBracket)) {
                     if self.no_variables {

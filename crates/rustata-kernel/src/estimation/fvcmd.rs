@@ -2737,14 +2737,23 @@ fn exec_unopvarlist(session: &mut StataSession, rest: &str) -> Result<(), Sessio
 
 fn exec_revar(session: &mut StataSession, rest: &str, fv: bool) -> Result<(), SessionError> {
     let (vars, sample, opts, _) = varlist_and_sample(session, rest)?;
-    let mut list = false;
+    let (mut list, mut substitute) = (false, false);
     for opt in parse_options(&opts)? {
+        let short = |full: &str, least: usize| {
+            opt.arg.is_none() && opt.name.len() >= least && full.starts_with(&opt.raw_name)
+        };
         match opt.name.to_ascii_lowercase().as_str() {
-            "list" => list = true,
-            "substitute" | "tsonly" => {}
+            _ if short("list", 1) => list = true,
+            _ if short("substitute", 3) => substitute = true,
+            "tsonly" => {}
             "stub" if fv => {}
             other => return Err(syntax_err(format!("option {other} not allowed"))),
         }
+    }
+    if list && substitute {
+        return Err(syntax_err(
+            "options list and substitute not allowed together",
+        ));
     }
     let ctx = ParseCtx {
         session,

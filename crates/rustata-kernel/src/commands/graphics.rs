@@ -73,6 +73,7 @@ use crate::session::{
     MatrixCell, PathAccess, ReturnStore, SessionError, StataMatrix, StataScalar, StataSession,
 };
 
+mod addplot;
 mod bar;
 mod combine;
 mod contour;
@@ -82,6 +83,7 @@ mod marginsplot;
 mod smooth;
 mod standalone;
 
+pub use addplot::exec_addplot;
 pub use combine::exec_grc1leg;
 pub use gr_edit::{GR_EDIT_WARN_PREFIX, exec_gr_edit};
 pub(crate) use gr_edit::{parse_stata_width, resolve_stata_color};
@@ -915,6 +917,12 @@ const MARKER_LABELS: &str = "marker_labels";
 /// Metadata key of the layers whose bars or areas start at 0 without `base()`: `{layer: true}`.
 /// Black-box Stata 19.5: their axis need not reach the 0, and then they start at its end.
 const LOOSE_START: &str = "loose_start";
+/// Metadata key of the layers that `addplot, norescaling` leaves out of the axes: `{layer: true}`.
+const UNSCALED: &str = "unscaled";
+/// Metadata key of a graph with `legend(off)` (`true`), or of a command without a legend (`false`).
+const LEGEND_OFF: &str = "legend_off";
+/// Metadata key of the names of layers that have another one in the legend: `{layer: name}`.
+const OWN_NAMES: &str = "own_names";
 /// Metadata key holding the layers of a [`KERNEL_DRAWN`] graph.
 const KERNEL_LAYERS: &str = "kernel_layers";
 /// Metadata key of the ticks of each `by()` panel with categories of its own: `[axis, ticks]`.
@@ -3165,6 +3173,8 @@ struct GraphOptions {
     name: Option<(String, bool)>,
     /// `saving(filename[, replace])`.
     saving: Option<(String, bool)>,
+    /// Whether there was a `saving()`, even an empty one.
+    saving_seen: bool,
     /// `ytitle(..., axis(#))` of an axis on the right.
     right_titles: BTreeMap<u8, Vec<String>>,
     /// `zlabel()` and `ztitle()` of a contour plot.
@@ -3180,6 +3190,10 @@ struct GraphOptions {
     added: Option<PlotSpec>,
     below: bool,
     nodraw: bool,
+    /// Of the command `addplot` only: whether `rescaling` or `norescaling` was given, and the
+    /// display formats of the axes that are there.
+    rescaling: Option<Option<bool>>,
+    axis_formats: BTreeMap<u8, String>,
     ignored: Vec<String>,
 }
 
@@ -3281,8 +3295,8 @@ impl AxisLabels {
         &self,
         session: &StataSession,
         var: Option<&StataVariable>,
+        of_var: &str,
     ) -> Result<(Vec<AxisTick>, serde_json::Value), SessionError> {
-        let of_var = var.map_or("%9.0g", |var| var.display_format.as_str());
         // `tlabel()` wins, but if all have `add`, they go behind `xlabel()`.
         let [others, times] = &self.lists;
         let is_behind = !others.is_empty() && times.first().is_none_or(|list| list == "#");
@@ -3414,6 +3428,7 @@ impl AxisLabels {
             }
         }
         round.retain(|tick| ticks.iter().all(|other| other.value != tick.value));
+        let of_range: Vec<f64> = round.iter().map(|tick| tick.value).collect();
         ticks.extend(round);
         if self.is_hidden {
             ticks.iter_mut().for_each(|tick| tick.label.clear());
@@ -3422,6 +3437,7 @@ impl AxisLabels {
         let format = (self.format.as_deref()).or_else(|| has_lists.then_some(of_var));
         let rule = json!({
             "count": count, "format": format, "hidden": self.is_hidden, "names": names,
+            "round": of_range,
         });
         Ok((ticks, rule))
     }
@@ -3597,6 +3613,10 @@ impl GraphOptions {
         if arg.is_none() {
             // Black-box Stata 19.5: only these need no parentheses, and `no` may precede them.
             self.nodraw |= n == "nodraw";
+            if let (Some(None), "rescaling" | "norescaling") = (self.rescaling, &*opt.raw_name) {
+                self.rescaling = Some(Some(n == "rescaling"));
+                return Ok(true);
+            }
             return Ok(is_switch(n, "draw xoverhang.s yoverhang.s xcommon ycommon"));
         }
         let invalid = || SessionError::syntax(format!("option {n}() invalid"));
@@ -3606,12 +3626,15 @@ impl GraphOptions {
             self.subtitle = title_lines(arg)?.or(self.subtitle.take());
         } else if n == "note" || opt_is(n, "caption", 3) {
             self.note = title_lines(arg)?.or(self.note.take());
-        } else if opt_is(n, "xtitle", 2) {
-            axis_of(arg)?;
-            self.x_title = title_lines(arg)?.or(self.x_title.take());
-        } else if opt_is(n, "ttitle", 2) {
-            axis_of(arg)?;
-            self.t_title = title_lines(arg)?.or(self.t_title.take());
+        } else if opt_is(n, "xtitle", 2) || opt_is(n, "ttitle", 2) {
+            if axis_of(arg)? != 1 && self.rescaling.is_some() {
+                return Err(SessionError::option_not_allowed(n));
+            }
+            let title = match n.starts_with('x') {
+                true => &mut self.x_title,
+                false => &mut self.t_title,
+            };
+            *title = title_lines(arg)?.or(title.take());
         } else if opt_is(n, "ytitle", 2) {
             match axis_of(arg)? {
                 1 => self.y_title = title_lines(arg)?.or(self.y_title.take()),
@@ -3632,13 +3655,16 @@ impl GraphOptions {
         } else if opt_is(n, "ztitle", 2) {
             self.z_title = title_lines(arg)?.or(self.z_title.take());
         } else if opt_is(n, "saving", 3) {
-            if self.saving.is_some() {
+            if std::mem::replace(&mut self.saving_seen, true) {
                 return Err(SessionError::runtime(
                     198,
                     "option saving() specified more than once",
                 ));
             }
-            self.saving = Some(parse_saving_spec(arg.unwrap_or(""), true, true)?);
+            // Black-box Stata 19.5: `saving()` saves nothing, but `saving( )` does.
+            if opt.raw_arg.as_deref() != Some("") {
+                self.saving = Some(parse_saving_spec(arg.unwrap_or(""), true, true)?);
+            }
         } else if is_in("xsc.ale ysc.ale tsc.ale", n) {
             self.take_scale(n, arg.unwrap_or(""))?;
         } else if opt_is(n, "xlines", 3) {
@@ -3808,10 +3834,14 @@ impl GraphOptions {
             let plots = plots.join(" || ");
             // Without the columns of lags, a lag in `addplot()` is r(111).
             let (plots, _) = read_twoway(session, &plots)?;
-            for axis in [0, 1] {
+            let is_command = self.rescaling.is_some();
+            for axis in if is_command { 2..2 } else { 0..2 } {
                 self.axis_vars.entry(axis).or_default();
             }
             let plots = parse_twoway_plots(session, plots, self)?;
+            if is_command {
+                self.axis_vars.extend([(0, None), (1, None)]);
+            }
             let rows = RowGroups::from_single((0..session.dataset().n_obs()).collect());
             let view = TwowayView::new(session, &plots, &rows, None, None)?.0;
             self.added = Some(build_twoway_plots(session, &[view], "", self, slot)?);
@@ -4038,12 +4068,11 @@ fn finish_layers(
     let mut below = 0;
     let slot = spec.layers.iter().filter_map(PlotLayer::palette_slot).max();
     gopts.draw_added(session, slot.map_or(0, |slot| usize::from(slot) + 1))?;
-    if let Some(mut added) = gopts.added.take() {
+    if let Some(added) = gopts.added.take() {
         if !spec.panels.is_empty() {
             return Err(not_yet("graph", "by() addplot()"));
         }
         below = added.layers.len() * usize::from(gopts.below);
-        let at = if below > 0 { 0 } else { own };
         let first = labels.len() + 1;
         // `added.layers` is already in draw order (reversed when `gopts.below` is true), so
         // append logical legend-key labels in command order.
@@ -4053,52 +4082,22 @@ fn finish_layers(
             labels.extend(added.layers.iter().map(marginsplot::layer_label));
         }
         shown.extend(first..=labels.len());
-        if below > 0 && reverse_own {
-            spec.layers.reverse();
-        }
-        // These are kept by the draw-order index of the layer.
-        for key in [
-            "subpath_starts",
-            "area_opts",
-            LOOSE_START,
-            MARKER_SIZES,
-            MARKER_LABELS,
-        ] {
-            let mut merged = serde_json::Map::new();
-            if let Some(serde_json::Value::Object(map)) = spec.metadata.remove(key) {
-                for (k, v) in map {
-                    let i = k.parse::<usize>().unwrap_or(0);
-                    let target = if below > 0 && reverse_own {
-                        below + (own - 1 - i)
-                    } else {
-                        below + i
-                    };
-                    merged.insert(target.to_string(), v);
-                }
+        // With `below`, the added layers are first.
+        let own_layer = |i| {
+            if below > 0 && reverse_own {
+                own - 1 - i
+            } else {
+                i
             }
-            if let Some(serde_json::Value::Object(map)) = added.metadata.remove(key) {
-                for (k, v) in map {
-                    let i = k.parse::<usize>().unwrap_or(0);
-                    merged.insert((at + i).to_string(), v);
-                }
-            }
-            if !merged.is_empty() {
-                spec.metadata.insert(key.into(), merged.into());
-            }
-        }
-        if let Some(serde_json::Value::Array(mut axes)) = added.metadata.remove("layer_yaxis") {
-            axes.splice(below..below, vec![json!([1]); own]);
-            spec.metadata.insert("layer_yaxis".into(), axes.into());
-        }
-        for axis in 2..=9 {
-            let key = format!("y{axis}_title");
-            if let Some(title) = added.metadata.remove(&key) {
-                spec.metadata.insert(key, title);
-            }
-        }
-        spec.layers.splice(at..at, added.layers);
-        spec.metadata.insert(KERNEL_DRAWN.into(), json!(true));
+        };
+        let own_layers = (0..own).map(|i| (false, own_layer(i), None));
+        let mut order: Vec<_> = (0..added.layers.len()).map(|i| (true, i, None)).collect();
+        order.splice(below..below, own_layers);
+        addplot::merge_layers(spec, added, &order);
     } else if quiet {
+        if !gopts.legend.off && !gopts.legend.on {
+            spec.metadata.insert(LEGEND_OFF.into(), json!(false));
+        }
         gopts.legend.off = gopts.legend.off || !gopts.legend.on;
     }
     if gopts.legend.order.is_none() {
@@ -4142,8 +4141,14 @@ fn apply_graph_options(
     default_y: Option<String>,
 ) -> Result<(), SessionError> {
     let var = |axis: u8| axis_variable(session, opts.axis_var(axis));
+    let format_of = |axis: u8| {
+        (opts.axis_formats.get(&axis).cloned()).or_else(|| Some(var(axis)?.display_format.clone()))
+    };
+    let formats = (opts.axis_vars.keys()).filter_map(|&axis| Some((axis, format_of(axis)?)));
+    (spec.metadata).extend(formats.map(|(axis, of)| (format!("format_{axis}"), json!(of))));
     for (&axis, labels) in &opts.labels {
-        let (ticks, mut rule) = labels.read(session, var(axis))?;
+        let format = format_of(axis).unwrap_or_else(|| "%9.0g".into());
+        let (ticks, mut rule) = labels.read(session, var(axis), &format)?;
         match axis {
             _ if ticks.is_empty() => {}
             0 => spec.x_ticks = ticks,
@@ -4170,14 +4175,14 @@ fn apply_graph_options(
         None => default_y,
     };
     spec.x_lines = opts.x_lines.clone();
-    let format = var(0).map_or("", |var| var.display_format.as_str());
+    let format = format_of(0).unwrap_or_default();
     for list in &opts.t_lines {
-        spec.x_lines.extend(time_lines(list, format)?);
+        spec.x_lines.extend(time_lines(list, &format)?);
     }
     spec.y_lines = opts.y_lines.clone();
     let mut ranges = opts.ranges.clone();
     for (list, may_hold_dates) in &opts.t_ranges {
-        let format = if *may_hold_dates { format } else { "" };
+        let format = if *may_hold_dates { &format } else { "" };
         let numbers = time_range(list, format)?;
         ranges.entry(0).or_default().extend(numbers);
     }
@@ -4188,6 +4193,10 @@ fn apply_graph_options(
     for (axis, numbers) in ranges {
         let key = format!("range_{axis}");
         spec.metadata.insert(key, json!(numbers));
+    }
+    if opts.legend.off {
+        let is_off = spec.metadata.entry(LEGEND_OFF.to_string());
+        is_off.or_insert(json!(true));
     }
     if opts.xsize.is_some() || opts.ysize.is_some() {
         let aspect = opts.xsize.unwrap_or(7.5) / opts.ysize.unwrap_or(4.5);
@@ -5465,6 +5474,8 @@ struct PlotCmd {
     qualifier: String,
     sort_by: Option<SortSpec>,
     bar_width: Option<f64>,
+    /// `bartype(spanning)`: each bar goes to the next x, and the last value has none.
+    is_spanning: bool,
     base: f64,
     has_base: bool,
     fit: FitOptions,
@@ -7112,6 +7123,7 @@ fn parse_plot(
         is_ts: ["tsline", "tsrline"].contains(&word.to_ascii_lowercase().as_str()),
         sort_by: None,
         bar_width: None,
+        is_spanning: false,
         base: 0.0,
         has_base: false,
         fit: FitOptions::default(),
@@ -7135,7 +7147,7 @@ fn parse_plot(
         cmd.view = Some(TwKind::Connected);
     }
     let mut recast: Option<String> = None;
-    let mut has_barwidth = false;
+    let (mut has_barwidth, mut has_bartype) = (false, false);
     for (clause_kind, clause_text) in &opt_clauses {
         if *clause_kind == OptClauseKind::GraphTail {
             parse_graph_tail_clause(clause_text, gopts, &mut if_expr, &mut in_range, &mut weight)?;
@@ -7170,6 +7182,15 @@ fn parse_plot(
             } else if opt_is(n, "barwidth", 4) {
                 cmd.bar_width = Some(parse_number(&opt)?);
                 has_barwidth = true;
+            } else if opt_is(&opt.raw_name, "bartype", 4) && opt.arg.is_some() {
+                // Black-box Stata 19.5: the first word counts, also `span`. `bartype()` changes
+                // nothing, `bartype( )` and other words are normal bars.
+                if opt.is_given() {
+                    let text = opt.arg.as_deref().unwrap_or("").replace('"', " ");
+                    let word = text.split_whitespace().next();
+                    cmd.is_spanning = word.is_some_and(|word| "spanning".starts_with(word));
+                }
+                has_bartype = true;
             } else if n == "base" {
                 cmd.base = parse_number(&opt)?;
                 cmd.has_base = true;
@@ -7443,6 +7464,15 @@ fn parse_plot(
     // `rbar`, `rcap`, `rspike`, `rarea`, `rline`, `area`, `bar`, `spike`, `dropline`, `dot`,
     // and `scatteri, recast(scatteri)` accept `horizontal` based on their effective view.
     let effective_kind = cmd.view.unwrap_or(kind);
+    use TwKind::{Area, Bar, Dot, Dropline, Spike};
+    if has_bartype && !matches!(effective_kind, Bar | Area | Spike | Dropline | Dot) {
+        return Err(SessionError::option_not_allowed("bartype"));
+    }
+    let of_points = kind.computed() || matches!(kind, TwKind::Scatteri | TwKind::Pci);
+    let is_drawn = !of_points && !cmd.horizontal && cmd.markers.label.is_empty();
+    if cmd.is_spanning && effective_kind == Bar && !is_drawn {
+        return Err(not_yet("twoway", "bartype(spanning) here"));
+    }
     let declared_allows_horizontal =
         matches!(declared, TwKind::Function | TwKind::Kdensity | TwKind::Pci)
             || (declared == TwKind::Histogram && cmd.view != Some(TwKind::Rcapsym));
@@ -7730,6 +7760,25 @@ where
         }
     }
     (pairs, starts)
+}
+
+/// The tops of the bars of `bartype(spanning)`, each from left to right, and where the second and
+/// later ones start. Black-box Stata 19.5: the bar of a row goes to the x of the next row, wherever
+/// that is; the last row has none, nor has a row without y or next to a missing x.
+fn spanning_bars(
+    rows: &[usize],
+    x: &[Option<f64>],
+    y: &[Option<f64>],
+) -> (Vec<(f64, f64)>, Vec<usize>) {
+    // A row without a bar still counts for the axes.
+    let bars = rows.iter().enumerate().filter_map(|(i, &row)| {
+        let (from, top) = (x[row]?, y[row]?);
+        let to = rows.get(i + 1).and_then(|&next| x[next]).unwrap_or(from);
+        Some([(from.min(to), top), (from.max(to), top)])
+    });
+    let tops: Vec<(f64, f64)> = bars.flatten().collect();
+    let starts = (2..tops.len()).step_by(2).collect();
+    (tops, starts)
 }
 
 /// [`gapped_pairs`] for `(x, y1, y2)` rows.
@@ -10435,6 +10484,10 @@ fn build_twoway_plots(
             let k = si - series.partition_point(|other| other.cmd < s.cmd);
             let layer_index = spec.layers.len();
             let label = legend.labels.get(si).cloned();
+            if label.as_ref().is_some_and(|label| *label != s.label) {
+                let names = spec.metadata.entry(OWN_NAMES.to_string());
+                names.or_insert_with(|| json!({}))[layer_index.to_string()] = json!(s.label);
+            }
             let palette_slot = Some(s.slot);
             let style = s.style.clone();
             let panel = panel_id.clone();
@@ -10448,13 +10501,19 @@ fn build_twoway_plots(
                 | TwKind::Dropline
                 | TwKind::Area => {
                     let (xcol, ycol) = (column(&s.x)?, column(&s.ys[0])?);
-                    let swap_dot = s.kind == TwKind::Dot && cmd.horizontal;
-                    let (pairs, starts) = gapped_pairs(sel.iter().map(|&r| {
-                        let (xv, yv) = (xcol[r]?, ycol[r]?);
-                        Some(if swap_dot { (yv, xv) } else { (xv, yv) })
-                    }));
+                    let spans = cmd.is_spanning && s.kind == TwKind::Bar;
+                    let kind = if spans { TwKind::Area } else { s.kind };
+                    let swap_dot = kind == TwKind::Dot && cmd.horizontal;
+                    let (pairs, starts) = if spans {
+                        spanning_bars(&sel, xcol, ycol)
+                    } else {
+                        gapped_pairs(sel.iter().map(|&r| {
+                            let (xv, yv) = (xcol[r]?, ycol[r]?);
+                            Some(if swap_dot { (yv, xv) } else { (xv, yv) })
+                        }))
+                    };
                     let is_line = matches!(
-                        s.kind,
+                        kind,
                         TwKind::Scatter | TwKind::Line | TwKind::Connected | TwKind::Area
                     );
                     if is_line && !starts.is_empty() {
@@ -10473,14 +10532,15 @@ fn build_twoway_plots(
                     if let Some(op) = cmd.fill_opacity {
                         style.fill_opacity = Some(op);
                     }
-                    if s.kind == TwKind::Area
-                        && (cmd.horizontal || cmd.nodropbase || cmd.line_color.is_some())
+                    let nodropbase = cmd.nodropbase && !spans;
+                    if kind == TwKind::Area
+                        && (cmd.horizontal || nodropbase || cmd.line_color.is_some())
                     {
                         let mut entry = serde_json::Map::new();
                         if cmd.horizontal {
                             entry.insert("horizontal".into(), json!(true));
                         }
-                        if cmd.nodropbase {
+                        if nodropbase {
                             entry.insert("nodropbase".into(), json!(true));
                         }
                         if let Some(lc) = &cmd.line_color {
@@ -10488,7 +10548,7 @@ fn build_twoway_plots(
                         }
                         area_opts.insert(layer_index.to_string(), serde_json::Value::Object(entry));
                     }
-                    yx_layer(s.kind, cmd, pairs, label, panel, style, palette_slot)
+                    yx_layer(kind, cmd, pairs, label, panel, style, palette_slot)
                 }
                 TwKind::Rbar | TwKind::Rcap | TwKind::Rcapsym | TwKind::Rspike => {
                     let (y1, y2, xcol) = (column(&s.ys[0])?, column(&s.ys[1])?, column(&s.x)?);
@@ -11438,7 +11498,8 @@ fn build_twoway_plots(
             let is_paired = matches!(s.kind, TwKind::Pc | TwKind::Pcscatter);
             let has_pieces = is_paired
                 || matches!(s.kind, TwKind::Rscatter | TwKind::Rconnected | TwKind::Pci)
-                || s.kind.is_contour();
+                || s.kind.is_contour()
+                || cmd.is_spanning && s.kind == TwKind::Bar;
             if !has_pieces && !cmd.markers.has_gaps(k) {
                 subpaths.remove(&layer_index.to_string());
             }
@@ -12199,6 +12260,7 @@ fn build_histogram(
                 qualifier: String::new(),
                 sort_by: None,
                 bar_width: None,
+                is_spanning: false,
                 base: 0.0,
                 has_base: false,
                 fit: FitOptions::default(),
@@ -12270,6 +12332,11 @@ fn build_histogram(
         spec.by_groups = resolve_varlist(session.dataset(), &by.vars.join(" "), false)?;
     }
     let y_default = scale.title();
+    // For `addplot`.
+    let is_own = |i: &usize| matches!(spec.layers[*i], PlotLayer::Histogram { .. });
+    let own = (0..spec.layers.len()).filter(is_own);
+    let names: serde_json::Map<_, _> = own.map(|i| (i.to_string(), json!(y_default))).collect();
+    spec.metadata.insert(OWN_NAMES.into(), names.into());
     let mut labels = vec![y_default.to_string()];
     let names = ["kdensity", "normal"].into_iter().zip(&curves);
     labels.extend(names.filter_map(|(name, sm)| sm.as_ref().map(|_| format!("{name} {var}"))));
@@ -12721,18 +12788,6 @@ fn build_binscatter(
 // coefplot
 // =============================================================================================
 
-/// `eform` of one `coefplot` model / subgraph / global scope.
-#[derive(Debug, Clone, Default, PartialEq)]
-enum ModelEform {
-    /// Inherit from enclosing scope (subgraph -> global).
-    #[default]
-    Inherit,
-    /// `noeform`.
-    Off,
-    /// `eform` (no patterns: every coefficient) or `eform(patterns)`.
-    On(Vec<String>),
-}
-
 /// Confidence-interval transformation method (`citype(...)`).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 enum CoefCiType {
@@ -12783,6 +12838,23 @@ enum CoefDfSpec {
     MatrixOrE(String),
 }
 
+/// Options that may stand only once in a scope, with their shortest forms. Black-box `coefplot` 1.8:
+/// `noeform`, `noomitted` and `nobaselevels` have no effect, also not on the option of a scope
+/// around them, but may not stand next to it.
+const COEF_ONCE: [(&str, usize); 11] = [
+    ("label", 3),
+    ("eform", 5),
+    ("noeform", 7),
+    ("omitted", 4),
+    ("noomitted", 6),
+    ("baselevels", 4),
+    ("nobaselevels", 6),
+    ("keep", 4),
+    ("drop", 4),
+    ("noci", 4),
+    ("swapnames", 4),
+];
+
 /// Options shared across model `(m, ...)`, subgraph `|| sub, ...`, and global scopes.
 #[derive(Debug, Clone, Default)]
 struct CoefScopeOpts {
@@ -12791,7 +12863,10 @@ struct CoefScopeOpts {
     seen_bylabel: bool,
     keep: Vec<String>,
     drop: Vec<String>,
-    eform: ModelEform,
+    /// `eform` (no patterns: every coefficient) or `eform(patterns)`.
+    eform: Option<Vec<String>>,
+    /// Those of [`COEF_ONCE`] that are here.
+    seen: Vec<&'static str>,
     omitted: bool,
     baselevels: bool,
     noci: bool,
@@ -12818,6 +12893,66 @@ struct CoefScopeOpts {
 }
 
 impl CoefScopeOpts {
+    /// Note one of [`COEF_ONCE`], which may be neither here already nor next to its opposite. Its
+    /// name, or nothing for another option.
+    fn note(&mut self, option: &ParsedOption) -> Result<&'static str, SessionError> {
+        let is_it = |&(name, min): &(&'static str, usize)| {
+            opt_is(&option.raw_name, name, min).then_some(name)
+        };
+        let name = match COEF_ONCE.iter().find_map(is_it) {
+            // These are two options.
+            Some("eform") if option.arg.is_some() => "eform()",
+            Some(name) => name,
+            None => return Ok(""),
+        };
+        let is_opposite = |other: &str| {
+            other.strip_prefix("no") == Some(name) || name.strip_prefix("no") == Some(other)
+        };
+        let clashes = |other: &&str| *other == name || is_opposite(other);
+        if self.seen.iter().any(clashes) || name.starts_with("no") && option.arg.is_some() {
+            return Err(SessionError::syntax(format!("option {name} invalid")));
+        }
+        self.seen.push(name);
+        Ok(name)
+    }
+
+    /// Take from the scope around this one what this one does not say. Black-box `coefplot` 1.8: the
+    /// innermost scope with an option counts, also for `keep()` and `drop()`. `cismooth` and `offset()`
+    /// have an order of their own.
+    fn fill_from(&mut self, outer: &Self) {
+        fn fill<T: Clone>(own: &mut Option<T>, outer: &Option<T>) {
+            if own.is_none() {
+                own.clone_from(outer);
+            }
+        }
+        for (own, outer) in [
+            (&mut self.keep, &outer.keep),
+            (&mut self.drop, &outer.drop),
+            (&mut self.aux, &outer.aux),
+        ] {
+            if own.is_empty() {
+                own.clone_from(outer);
+            }
+        }
+        // `se()` and `v()` are one choice.
+        if self.se_opt.is_none() && self.v_opt.is_none() {
+            (self.se_opt, self.v_opt) = (outer.se_opt.clone(), outer.v_opt.clone());
+        }
+        fill(&mut self.eform, &outer.eform);
+        fill(&mut self.levels, &outer.levels);
+        fill(&mut self.b_opt, &outer.b_opt);
+        fill(&mut self.ci_opt, &outer.ci_opt);
+        fill(&mut self.asequation, &outer.asequation);
+        fill(&mut self.rescale, &outer.rescale);
+        fill(&mut self.transform, &outer.transform);
+        fill(&mut self.df, &outer.df);
+        fill(&mut self.citype, &outer.citype);
+        self.omitted |= outer.omitted;
+        self.baselevels |= outer.baselevels;
+        self.noci |= outer.noci;
+        self.swapnames |= outer.swapnames;
+    }
+
     fn effective_cismooth(&self) -> Option<usize> {
         self.cismooth_arg
             .flatten()
@@ -13534,6 +13669,7 @@ fn apply_coef_scope_opt(
     let n = opt.name.as_str();
     let rn = opt.raw_name.as_str();
     let a = opt.arg.as_deref();
+    let once = scope.note(opt)?;
     if opt_is(n, "label", 3) {
         scope.label = Some(text_lines(a)?.join(" "));
     } else if allow_bylabel && opt_is(rn, "bylabel", 5) {
@@ -13555,20 +13691,11 @@ fn apply_coef_scope_opt(
         scope
             .drop
             .extend(a.unwrap_or("").split_whitespace().map(str::to_string));
-    } else if n == "eform" {
+    } else if n == "eform" && a.is_none_or(|a| !is_blank(a)) {
         let patterns = a.unwrap_or("").split_whitespace().map(str::to_string);
-        match &mut scope.eform {
-            ModelEform::On(p) => p.extend(patterns),
-            other => *other = ModelEform::On(patterns.collect()),
-        }
-    } else if n == "noeform" {
-        if a.is_some() {
-            return Err(SessionError::runtime(
-                198,
-                "option noeform takes no argument",
-            ));
-        }
-        scope.eform = ModelEform::Off;
+        scope.eform.get_or_insert_default().extend(patterns);
+    } else if matches!(once, "eform()" | "noeform" | "noomitted" | "nobaselevels") {
+        // As without it.
     } else if opt_is(n, "omitted", 4) {
         if a.is_some() {
             return Err(SessionError::runtime(
@@ -13703,50 +13830,17 @@ fn apply_coef_scope_opt(
 }
 
 fn is_coefplot_cosmetic_option(n: &str) -> bool {
-    if is_style_name(n) {
-        return true;
-    }
-    [
-        ("ciopts", 4),
-        ("cirecast", 5),
-        ("recast", 3),
-        ("citop", 5),
-        ("grid", 4),
-        ("nogrid", 6),
-        ("headings", 4),
-        ("groups", 3),
-        ("order", 3),
-        ("rename", 3),
-        ("eqlabels", 4),
-        ("noeqlabels", 6),
-        ("eqstrict", 5),
-        ("byopts", 4),
-        ("norecycle", 5),
-        ("nokey", 5),
-        ("key", 3),
-        ("format", 3),
-        ("nolabels", 5),
-        ("addplot", 4),
-        ("barwidth", 4),
-        ("base", 4),
-        ("xline", 3),
-        ("yline", 3),
-        ("noresize", 5),
-        ("relocate", 4),
-        ("plotlabels", 5),
-        ("noplotlabels", 7),
-        ("mylabels", 5),
-        ("nograph", 5),
-        ("noregraph", 5),
-        ("subopts", 4),
-        ("cmissing", 2),
-        ("horizontal", 3),
-        ("vertical", 4),
-        ("nooffsets", 5),
-    ]
-    .iter()
-    .any(|(full, min)| opt_is(n, full, *min))
+    is_style_name(n) || is_in(COEF_OF_PLOT, n) || is_in(COEF_OF_GRAPH, n)
 }
+
+const COEF_OF_PLOT: &str = "\
+    ciop.ts cirec.ast rec.ast citop barw.idth ren.ame nokey key base xli.ne yli.ne cm.issing";
+
+/// Black-box `coefplot` 1.8: r(198) among the options of a model or in `p1()`.
+const COEF_OF_GRAPH: &str = "\
+    grid nogrid nooff.sets head.ings gro.ups ord.er eqla.bels noeqla.bels eqstr.ict byop.ts \
+    norec.ycle for.mat nolab.els addp.lot nores.ize relo.cate plotl.abels noplotl.abels \
+    mylab.els nogra.ph noreg.raph subo.pts hor.izontal vert.ical";
 
 fn split_top_level_backslash(s: &str) -> Vec<&str> {
     let b = s.as_bytes();
@@ -13777,10 +13871,20 @@ fn split_top_level_backslash(s: &str) -> Vec<&str> {
     out
 }
 
+/// The number in `p1`, `p2` and so on.
+fn plot_number(name: &str) -> Option<usize> {
+    let digits = name.strip_prefix('p')?;
+    let is_number = digits.bytes().all(|b| b.is_ascii_digit()) && !digits.starts_with('0');
+    digits.parse().ok().filter(|_| is_number)
+}
+
 fn parse_coef_model_opts(opts: &str) -> Result<CoefScopeOpts, SessionError> {
     let mut scope = CoefScopeOpts::default();
     let mut m_gopts = GraphOptions::default();
-    for opt in parse_options(opts)? {
+    for opt in parse_options(opts.trim().trim_end_matches(','))? {
+        if opt.raw_name == "at" || is_in(COEF_OF_GRAPH, &opt.raw_name) {
+            return Err(SessionError::option_not_allowed(&opt.raw_name));
+        }
         if opt.name != "b" && m_gopts.take(&opt, false)? {
             continue;
         }
@@ -14211,18 +14315,23 @@ fn cell_value(m: &StataMatrix, row: usize, col: usize) -> Option<f64> {
     }
 }
 
+/// The number and the letters before the point in `1b.g` or `co.x`. Black-box `coefplot` 1.8: in
+/// `oL.x` and `3oL.g` it finds no marks.
+fn mark_letters(prefix: &str) -> Option<&str> {
+    let letters = prefix.trim_start_matches(|c: char| c.is_ascii_digit());
+    letters
+        .bytes()
+        .all(|b| b"bcno".contains(&b))
+        .then_some(letters)
+}
+
 /// `(base, omitted)` flags of a coefficient stripe (`1b.g`, `o.x`, `1b.g#co.x`; `1bn.g` is
 /// neither).
 fn term_flags(term: &str) -> (bool, bool) {
     let mut base = false;
     let mut omitted = false;
     for part in term.split('#') {
-        if let Some((prefix, _)) = part.rsplit_once('.') {
-            let letters: String = prefix
-                .chars()
-                .filter(char::is_ascii_alphabetic)
-                .collect::<String>()
-                .to_ascii_lowercase();
+        if let Some(letters) = part.rsplit_once('.').and_then(|(p, _)| mark_letters(p)) {
             if letters.contains('o') {
                 omitted = true;
             }
@@ -14232,6 +14341,20 @@ fn term_flags(term: &str) -> (bool, bool) {
         }
     }
     (base, omitted)
+}
+
+/// `2o.g#co.x` as `2.g#c.x`, and `o.x` as `x`.
+fn unmarked_term(term: &str) -> String {
+    let unmarked = |part: &str| match part.rsplit_once('.') {
+        Some((prefix, name)) if mark_letters(prefix).is_some() => {
+            let prefix = prefix.replace(['b', 'n', 'o'], "");
+            let dot = if prefix.is_empty() { "" } else { "." };
+            format!("{prefix}{dot}{name}")
+        }
+        _ => part.to_string(),
+    };
+    let parts: Vec<String> = term.split('#').map(unmarked).collect();
+    parts.join("#")
 }
 
 fn coef_pattern_matches(pattern: &str, eq: &str, term: &str) -> bool {
@@ -14626,6 +14749,8 @@ fn build_coefplot(
     let mut coeflabels: BTreeMap<String, String> = BTreeMap::new();
     let mut bylabels: Option<Vec<String>> = None;
     let mut unknown_global_opt: Option<String> = None;
+    // `p#(options)`: the options of the `#`-th plot, between those of its models and of `||`.
+    let mut plot_opts: Vec<(usize, String)> = Vec::new();
     for opt in parse_options(&opts_owned)? {
         // `b` is not short for `b1title` here.
         if opt.name != "b" && gopts.take(&opt, false)? {
@@ -14687,6 +14812,11 @@ fn build_coefplot(
             }
         } else if rn == "replace" && arg.is_none() {
             replace_gen = true;
+        } else if let (Some(k), Some(list)) = (plot_number(rn), arg) {
+            if k > 20 {
+                return Err(too_many_variables());
+            }
+            plot_opts.push((k - 1, list.to_string()));
         } else if opt_is(n, "coeflabels", 5) {
             coeflabels = parse_coeflabels(arg.unwrap_or(""))?;
         } else if rn == "bylabels" {
@@ -14867,10 +14997,6 @@ fn build_coefplot(
         }
     }
 
-    let global_eform_patterns: Option<Vec<String>> = match &global_scope.eform {
-        ModelEform::On(p) => Some(p.clone()),
-        ModelEform::Inherit | ModelEform::Off => None,
-    };
     let global_primary_level = global_scope
         .levels
         .as_ref()
@@ -14910,7 +15036,22 @@ fn build_coefplot(
     //   1. Plot-level explicit `cismooth` on `plot_idx` across all subgraphs (last wins).
     //   2. Subgraph-level explicit `cismooth` across all subgraphs (last wins, shared fallback).
     //   3. Global `cismooth`.
-    let mut plot_explicit_cs: Vec<Option<usize>> = vec![None; r_n_plots];
+    // Black-box `coefplot` 1.8: those of plots that are not there are not read, and a second `p1()`
+    // may only have options for the look.
+    let mut plot_scopes: BTreeMap<usize, CoefScopeOpts> = BTreeMap::new();
+    for (k, list) in plot_opts.iter().filter(|(k, _)| *k < r_n_plots) {
+        let scope = parse_coef_model_opts(list)?;
+        let is_plain = format!("{scope:?}") == format!("{:?}", CoefScopeOpts::default());
+        if !plot_scopes.contains_key(k) {
+            plot_scopes.insert(*k, scope);
+        } else if !is_plain {
+            return Err(SessionError::option_not_allowed(&format!("p{}", k + 1)));
+        }
+    }
+    let of_plot = |k| plot_scopes.get(&k);
+    let mut plot_explicit_cs: Vec<Option<usize>> = (0..r_n_plots)
+        .map(|k| of_plot(k)?.effective_cismooth())
+        .collect();
     let mut sg_explicit_cs: Option<usize> = None;
     for item in &resolved {
         if let Some(cs_n) = item.req.scope.effective_cismooth()
@@ -14927,82 +15068,58 @@ fn build_coefplot(
         .into_iter()
         .map(|p| p.or(fallback_cs))
         .collect();
+    // Black-box `coefplot` 1.8: a plot has the same `offset()` in all subgraphs, the last one, and
+    // that of a subgraph goes on to the next ones.
+    let mut own_offsets: Vec<Option<f64>> = (0..r_n_plots).map(|k| of_plot(k)?.offset).collect();
+    let mut outer_offsets = vec![global_scope.offset; r_n_plots];
+    let mut carried = None;
+    for item in &resolved {
+        carried = item.subgr_scope.offset.or(carried);
+        let k = item.plot_idx;
+        own_offsets[k] = item.req.scope.offset.or(own_offsets[k]);
+        outer_offsets[k] = carried.or(outer_offsets[k]);
+    }
 
     for (k, item) in resolved.iter().enumerate() {
         let req = &item.req;
-        let sg_scope = &item.subgr_scope;
-        let m_scope = &req.scope;
-
-        // Precedence: model overrides subgraph overrides global.
-        let eff_levels: Vec<f64> = m_scope
-            .levels
-            .clone()
-            .or_else(|| sg_scope.levels.clone())
-            .or_else(|| global_scope.levels.clone())
-            .unwrap_or_else(|| vec![crate::estimation::result::DEFAULT_CONFIDENCE_LEVEL]);
-        let with_omitted = global_scope.omitted || sg_scope.omitted || m_scope.omitted;
-        let with_base = global_scope.baselevels || sg_scope.baselevels || m_scope.baselevels;
-        let no_ci = global_scope.noci || sg_scope.noci || m_scope.noci;
-        let eform: Option<Vec<String>> = match &m_scope.eform {
-            ModelEform::On(p) => Some(p.clone()),
-            ModelEform::Off => None,
-            ModelEform::Inherit => match &sg_scope.eform {
-                ModelEform::On(p) => Some(p.clone()),
-                ModelEform::Off => None,
-                ModelEform::Inherit => global_eform_patterns.clone(),
-            },
-        };
-        let eff_rescale = m_scope
-            .rescale
-            .as_deref()
-            .or(sg_scope.rescale.as_deref())
-            .or(global_scope.rescale.as_deref());
-        let eff_transform = m_scope
-            .transform
-            .as_deref()
-            .or(sg_scope.transform.as_deref())
-            .or(global_scope.transform.as_deref());
-        let eff_df = m_scope
-            .df
-            .as_ref()
-            .or(sg_scope.df.as_ref())
-            .or(global_scope.df.as_ref());
-        let eff_citype = m_scope
-            .citype
-            .or(sg_scope.citype)
-            .or(global_scope.citype)
-            .unwrap_or(CoefCiType::Normal);
-        let eff_cismooth = plot_cismooth.get(item.plot_idx).copied().flatten();
-        let eff_aux: &[String] = if !m_scope.aux.is_empty() {
-            &m_scope.aux
-        } else if !sg_scope.aux.is_empty() {
-            &sg_scope.aux
-        } else {
-            &global_scope.aux
-        };
-        let eff_offset = m_scope.offset.or(sg_scope.offset).or(global_scope.offset);
-        let b_opt = m_scope
-            .b_opt
-            .as_deref()
-            .or(sg_scope.b_opt.as_deref())
-            .or(global_scope.b_opt.as_deref());
-        // `se()` and `v()` are one choice: the innermost scope that names either decides.
-        let (se_opt, v_opt) = [m_scope, sg_scope, &global_scope]
+        let inner = [
+            Some(&req.scope),
+            of_plot(item.plot_idx),
+            Some(&item.subgr_scope),
+        ];
+        let own_label = inner
             .into_iter()
-            .map(|scope| (scope.se_opt.as_deref(), scope.v_opt.as_deref()))
-            .find(|(se, v)| se.is_some() || v.is_some())
-            .unwrap_or_default();
+            .flatten()
+            .find_map(|scope| scope.label.clone());
+        let mut scope = req.scope.clone();
+        for outer in [
+            of_plot(item.plot_idx),
+            Some(&item.subgr_scope),
+            Some(&global_scope),
+        ] {
+            outer.into_iter().for_each(|outer| scope.fill_from(outer));
+        }
+
+        let eff_levels: Vec<f64> = (scope.levels.clone())
+            .unwrap_or_else(|| vec![crate::estimation::result::DEFAULT_CONFIDENCE_LEVEL]);
+        let (with_omitted, with_base, no_ci) = (scope.omitted, scope.baselevels, scope.noci);
+        let eform = scope.eform.clone();
+        let eff_rescale = scope.rescale.as_deref();
+        let eff_transform = scope.transform.as_deref();
+        let eff_df = scope.df.as_ref();
+        let eff_citype = scope.citype.unwrap_or(CoefCiType::Normal);
+        let eff_cismooth = plot_cismooth.get(item.plot_idx).copied().flatten();
+        let eff_aux: &[String] = &scope.aux;
+        let eff_offset = own_offsets[item.plot_idx].or(outer_offsets[item.plot_idx]);
+        let b_opt = scope.b_opt.as_deref();
+        let (se_opt, v_opt) = (scope.se_opt.as_deref(), scope.v_opt.as_deref());
         if se_opt.is_some() && v_opt.is_some() {
             return Err(SessionError::runtime(
                 198,
                 "options se() and v() may not be combined",
             ));
         }
-        let ci_opt = m_scope
-            .ci_opt
-            .as_deref()
-            .or(sg_scope.ci_opt.as_deref())
-            .or(global_scope.ci_opt.as_deref());
+        let ci_opt = scope.ci_opt.as_deref();
 
         let (stripes, b_vals, se_vals, given_cis, df_vals, aux_vecs, default_label) = match &item
             .source
@@ -15229,8 +15346,7 @@ fn build_coefplot(
         // Build active CI level sequence: `cismooth` levels FIRST, then explicit/default levels
         // (unless `noci` suppresses default levels). When `cismooth` is active without explicit
         // `levels(...)` and `!no_ci`, only `cismooth` levels are produced (matching Stata `coefplot`).
-        let explicit_levels_set =
-            m_scope.levels.is_some() || sg_scope.levels.is_some() || global_scope.levels.is_some();
+        let explicit_levels_set = scope.levels.is_some();
         let explicit = explicit_levels_set || given_cis.is_some();
         let listed =
             given_cis.unwrap_or_else(|| eff_levels.iter().copied().map(CoefCi::Level).collect());
@@ -15268,30 +15384,18 @@ fn build_coefplot(
             let Some(raw_estimate) = b_vals.get(j).copied().flatten() else {
                 continue;
             };
-            let keeps: Vec<&String> = global_scope
-                .keep
-                .iter()
-                .chain(&sg_scope.keep)
-                .chain(&m_scope.keep)
-                .collect();
-            let drops: Vec<&String> = global_scope
-                .drop
-                .iter()
-                .chain(&sg_scope.drop)
-                .chain(&m_scope.drop)
-                .collect();
+            // Black-box `coefplot` 1.8: first these terms go, whatever `keep()` names, then the
+            // others lose their marks.
+            let (is_base, is_omitted) = term_flags(term);
+            if is_base && !with_base || is_omitted && !with_omitted {
+                continue;
+            }
+            let term = &unmarked_term(term);
+            let (keeps, drops) = (&scope.keep, &scope.drop);
             if !keeps.is_empty() && !keeps.iter().any(|p| coef_pattern_matches(p, eq, term)) {
                 continue;
             }
             if drops.iter().any(|p| coef_pattern_matches(p, eq, term)) {
-                continue;
-            }
-            let (is_base, is_omitted) = term_flags(term);
-            let explicit = keeps.iter().any(|p| {
-                !p.contains(['*', '?'])
-                    && (p.as_str() == term.as_str() || p.as_str() == format!("{eq}:{term}"))
-            });
-            if (is_base && !with_base && !explicit) || (is_omitted && !with_omitted && !explicit) {
                 continue;
             }
             let raw_se = se_vals.get(j).copied().flatten();
@@ -15378,12 +15482,7 @@ fn build_coefplot(
                 }
             }
 
-            let aseq_override = m_scope
-                .asequation
-                .as_deref()
-                .or(sg_scope.asequation.as_deref())
-                .or(global_scope.asequation.as_deref());
-            let swap = m_scope.swapnames || sg_scope.swapnames || global_scope.swapnames;
+            let (aseq_override, swap) = (scope.asequation.as_deref(), scope.swapnames);
             let raw_eq = match aseq_override {
                 Some("") => Some(default_label.clone()),
                 Some(custom) => Some(custom.to_string()),
@@ -15436,11 +15535,7 @@ fn build_coefplot(
                 aux: term_aux,
             });
         }
-        let label = m_scope
-            .label
-            .clone()
-            .or_else(|| sg_scope.label.clone())
-            .unwrap_or(default_label);
+        let label = own_label.unwrap_or(default_label);
         labels.push(label);
         model_meta.push(json!({
             "model": req.name,
@@ -15510,6 +15605,13 @@ fn build_coefplot(
     } else {
         pending_rows.sort_by_key(|r| (r.term_pos, r.subgr_idx, r.plot_idx));
     }
+    // Black-box `coefplot` 1.8: with `offset()` on one plot the others stay in the middle, also if
+    // that plot has no rows.
+    let nooffsets = nooffsets
+        || own_offsets
+            .iter()
+            .chain(&outer_offsets)
+            .any(Option::is_some);
     let gen_rows: Vec<GeneratedCoefRow> = pending_rows
         .into_iter()
         .map(|r| {
@@ -15520,7 +15622,7 @@ fn build_coefplot(
                 ((r.subgr_idx + 1) as f64, (r.term_pos + 1) as f64)
             };
             let at = if let Some(off) = r.explicit_offset {
-                base_pos - off
+                base_pos + if horizontal { -off } else { off }
             } else if nooffsets || r_n_plots <= 1 || !graph_has_overlap {
                 base_pos
             } else {
@@ -15569,7 +15671,7 @@ fn build_coefplot(
         .insert("legend_order".into(), json!(legend_order));
     spec.metadata
         .insert("level".into(), json!(global_primary_level));
-    if let Some(patterns) = &global_eform_patterns {
+    if let Some(patterns) = &global_scope.eform {
         spec.metadata.insert("eform".into(), json!(patterns));
     }
     if bycoefs {
@@ -16108,7 +16210,8 @@ fn data_extent_for(spec: &PlotSpec, keep: &dyn Fn(usize) -> bool) -> DataExtent 
     let horizontal_bars =
         spec.kind == PlotKind::Graph && spec.orientation == Orientation::Horizontal;
     for (i, layer) in spec.layers.iter().enumerate() {
-        if !keep(i) {
+        let unscaled = spec.metadata.get(UNSCALED);
+        if !keep(i) || unscaled.is_some_and(|layers| layers.get(i.to_string()).is_some()) {
             continue;
         }
         let is_loose = starts_loose(spec, i);

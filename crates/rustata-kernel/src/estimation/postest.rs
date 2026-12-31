@@ -8,7 +8,9 @@
 //! Inference uses the `t`/`F` distributions when `e(df_r)` is set and `z`/`chi2` otherwise.
 
 use std::borrow::Cow;
+use std::cell::RefCell;
 use std::collections::HashMap;
+use std::rc::Rc;
 
 use faer::traits::pulp::{Arch, Simd, WithSimd};
 use rustata_mata::jacobi::jacobi_symmetric;
@@ -137,6 +139,26 @@ fn scalar(v: f64) -> StataScalar {
 // =============================================================================================
 // Matrix helpers
 // =============================================================================================
+
+/// `get(Rr)`: the constraints `R b = r` of the last `test`, `testparm` or `lincom`, as the matrix
+/// `(R, r)` with plain names (black-box Stata 19.5).
+fn tested_constraints(session: &StataSession) -> Option<StataMatrix> {
+    let tested = session
+        .test_constraints()
+        .filter(|tested| tested.generation == session.estimation_generation())?;
+    let cols = tested.colnames.len() + 1;
+    let cells = tested
+        .rows
+        .iter()
+        .flat_map(|(row, r)| row.iter().chain([r]));
+    Some(StataMatrix::new(
+        tested.rows.len(),
+        cols,
+        default_stripes(tested.rows.len(), 'r'),
+        default_stripes(cols, 'c'),
+        cells.map(|&cell| to_cell(cell)).collect(),
+    ))
+}
 
 fn default_stripes(n: usize, prefix: char) -> Vec<(String, String)> {
     (1..=n)
@@ -1008,6 +1030,38 @@ pub(crate) fn canon_coef_name(name: &str) -> String {
         .join("#")
 }
 
+/// What a lookup needs to know about a name of a stripe.
+struct CoefNameFacts {
+    /// [`canon_coef_name`].
+    canon: String,
+    /// [`coef_has_omit_mark`].
+    omitted: bool,
+}
+
+/// The facts of `name`, kept from one lookup to the next: loops look for one name after the other
+/// in the same long stripe (`colnumb(b, "...")`).
+fn coef_name_facts(name: &str) -> Rc<CoefNameFacts> {
+    const MOST: usize = 1 << 16;
+    thread_local! {
+        static KNOWN: RefCell<HashMap<Box<str>, Rc<CoefNameFacts>, FxBuildHasher>> =
+            RefCell::new(HashMap::default());
+    }
+    KNOWN.with_borrow_mut(|known| {
+        if let Some(facts) = known.get(name) {
+            return Rc::clone(facts);
+        }
+        if known.len() >= MOST {
+            known.clear();
+        }
+        let facts = Rc::new(CoefNameFacts {
+            canon: canon_coef_name(name),
+            omitted: coef_has_omit_mark(name),
+        });
+        known.insert(name.into(), Rc::clone(&facts));
+        facts
+    })
+}
+
 /// Lookup options for [`find_coef_in_stripes`].
 ///
 /// Black-box Stata 19.5 semantics across callers:
@@ -1097,6 +1151,12 @@ pub(crate) fn find_coef_in_stripes(
     let query_has_omit = coef_has_omit_mark(name);
     let first_eq = (stripes.first()).map_or("", |(se, sn)| effective_stripe(se, sn).0);
     let canon_eq = eq.as_deref().map(canon_coef_name);
+    let is_base_part = |part| parse_coef_component(part).is_some_and(|c| c.has_base);
+    let query_has_base = name.split('#').any(is_base_part);
+    let is_same_name = |eff_n: &str| {
+        coef_name_facts(eff_n).canon == canon
+            && !(query_has_base && coef_has_base_mismatch(name, eff_n))
+    };
 
     let search = |restrict_first_eq: bool| -> Option<usize> {
         let eq_matches = |eff_e: &str| -> bool {
@@ -1105,7 +1165,7 @@ pub(crate) fn find_coef_in_stripes(
                     eff_e == e
                         || (e == "_" && eff_e.is_empty())
                         || (e.is_empty() && eff_e.is_empty())
-                        || (canon_coef_name(eff_e) == *ce
+                        || (coef_name_facts(eff_e).canon == *ce
                             && !coef_has_base_mismatch(e, eff_e)
                             && !(opts.strict_omit
                                 && coef_has_omit_mark(e)
@@ -1131,10 +1191,7 @@ pub(crate) fn find_coef_in_stripes(
         if opts.strict_omit && query_has_omit {
             if let Some(pos) = stripes.iter().position(|(se, sn)| {
                 let (eff_e, eff_n) = effective_stripe(se, sn);
-                eq_matches(eff_e)
-                    && coef_has_omit_mark(eff_n)
-                    && canon_coef_name(eff_n) == canon
-                    && !coef_has_base_mismatch(name, eff_n)
+                eq_matches(eff_e) && coef_name_facts(eff_n).omitted && is_same_name(eff_n)
             }) {
                 return Some(pos);
             }
@@ -1143,18 +1200,13 @@ pub(crate) fn find_coef_in_stripes(
             // 3. Canonical match (preferring non-omitted stripes first).
             if let Some(pos) = stripes.iter().position(|(se, sn)| {
                 let (eff_e, eff_n) = effective_stripe(se, sn);
-                eq_matches(eff_e)
-                    && !coef_has_omit_mark(eff_n)
-                    && canon_coef_name(eff_n) == canon
-                    && !coef_has_base_mismatch(name, eff_n)
+                eq_matches(eff_e) && !coef_name_facts(eff_n).omitted && is_same_name(eff_n)
             }) {
                 return Some(pos);
             }
             if let Some(pos) = stripes.iter().position(|(se, sn)| {
                 let (eff_e, eff_n) = effective_stripe(se, sn);
-                eq_matches(eff_e)
-                    && canon_coef_name(eff_n) == canon
-                    && !coef_has_base_mismatch(name, eff_n)
+                eq_matches(eff_e) && is_same_name(eff_n)
             }) {
                 return Some(pos);
             }
@@ -1162,26 +1214,21 @@ pub(crate) fn find_coef_in_stripes(
         // 4. Unique variable abbreviation within factor/TS/interaction components when allowed
         //    and `varabbrev` is enabled (disabled for matrix string subscripts `M[1, "treat"]`).
         if opts.allow_abbrev && crate::commands::varabbrev_enabled() {
-            let split_comp = |s: &str| -> Vec<(String, String)> {
-                s.split('#')
-                    .map(|p| match p.rfind('.') {
-                        Some(dot) => (p[..dot].to_string(), p[dot + 1..].to_string()),
-                        None => (String::new(), p.to_string()),
-                    })
-                    .collect()
-            };
+            fn split_comp(s: &str) -> Vec<(&str, &str)> {
+                (s.split('#').map(|p| p.rsplit_once('.').unwrap_or(("", p)))).collect()
+            }
             let q_parts = split_comp(&canon);
             let mut found: Option<usize> = None;
             for (idx, (se, sn)) in stripes.iter().enumerate() {
                 let (eff_e, eff_n) = effective_stripe(se, sn);
-                if !eq_matches(eff_e)
-                    || coef_has_base_mismatch(name, eff_n)
-                    || (opts.strict_omit && query_has_omit && !coef_has_omit_mark(eff_n))
-                {
+                if !eq_matches(eff_e) || (query_has_base && coef_has_base_mismatch(name, eff_n)) {
                     continue;
                 }
-                let s_canon = canon_coef_name(eff_n);
-                let s_parts = split_comp(&s_canon);
+                let facts = coef_name_facts(eff_n);
+                if opts.strict_omit && query_has_omit && !facts.omitted {
+                    continue;
+                }
+                let s_parts = split_comp(&facts.canon);
                 if q_parts.len() != s_parts.len() {
                     continue;
                 }
@@ -1197,7 +1244,7 @@ pub(crate) fn find_coef_in_stripes(
                                 !used[*si]
                                     && sop == qop
                                     && !qvar.is_empty()
-                                    && svar.starts_with(qvar.as_str())
+                                    && svar.starts_with(qvar)
                             })
                         });
                     if let Some((si, _)) = m {
@@ -3476,29 +3523,50 @@ pub(crate) fn eval_matrix_element(
         Some(_) => SessionError::syntax(format!("{name} is not a matrix")),
         None => not_found(),
     })?;
-    let mut typed = [row_text.clone(), col_text.clone()];
-    for (text, expr) in typed.iter_mut().zip(parsed) {
-        // The subscript of this observation. `use ... if` has replaced `_n` and `sum()` by a
-        // number. Strings stay as they are typed.
-        let is_replaced = text.contains(|c: char| c.is_alphabetic() || c == '_');
-        let value = match expr {
-            Expr::Num(value) if is_replaced => StataValue::Numeric(*value),
-            Expr::Num(_) => continue,
-            _ if text.starts_with(['"', '`']) => continue,
-            _ if row.is_none() && !text.starts_with("scalar(") => continue,
-            _ => eval_expr(expr, session, row)?,
+    // The subscripts of this observation. Strings stay as they are typed.
+    let mut numbers = [None; 2];
+    for ((number, text), expr) in numbers.iter_mut().zip([row_text, col_text]).zip(parsed) {
+        *number = match expr {
+            Expr::Num(value) => Some(*value),
+            _ if text.starts_with(['"', '`']) => None,
+            _ if row.is_none() && !text.starts_with("scalar(") => None,
+            _ => match eval_expr(expr, session, row)? {
+                StataValue::Numeric(value) => Some(value),
+                _ => None,
+            },
         };
-        match value {
-            StataValue::Numeric(StataNum::Finite(v)) => *text = literal(v),
-            StataValue::Numeric(StataNum::Missing(_)) => *text = ".".to_string(),
-            _ => {}
-        }
     }
-    let cell = matrix_element(session, matrix, &typed.join(","))?;
+    let cell = if let [Some(row), Some(col)] = numbers {
+        cell_at(matrix, row, col)
+    } else {
+        let mut typed = [row_text.clone(), col_text.clone()];
+        for ((text, number), expr) in typed.iter_mut().zip(numbers).zip(parsed) {
+            // `use ... if` has replaced `_n` and `sum()` by a number.
+            let has_name = text.contains(|c: char| c.is_alphabetic() || c == '_');
+            match number {
+                _ if matches!(expr, Expr::Num(_)) && !has_name => {}
+                Some(StataNum::Finite(v)) => *text = literal(v),
+                Some(StataNum::Missing(_)) => *text = ".".to_string(),
+                None => {}
+            }
+        }
+        matrix_element(session, matrix, &typed.join(","))?
+    };
     Ok(StataValue::Numeric(match cell {
         MatrixCell::Finite(v) => StataNum::Finite(v),
         MatrixCell::Missing(code) => StataNum::Missing(code),
     }))
+}
+
+/// The cell in row `row` and column `col`, which lose their fraction; `.` outside the matrix.
+fn cell_at(m: &StataMatrix, row: StataNum, col: StataNum) -> MatrixCell {
+    if let (StataNum::Finite(row), StataNum::Finite(col)) = (row, col) {
+        let (row, col) = (row.trunc(), col.trunc());
+        if row >= 1.0 && row <= m.rows as f64 && col >= 1.0 && col <= m.cols as f64 {
+            return m.values[(row as usize - 1) * m.cols + (col as usize - 1)];
+        }
+    }
+    MatrixCell::Missing(crate::session::StataMissing::Dot)
 }
 
 fn matrix_element_inner(
@@ -3530,14 +3598,8 @@ fn matrix_element_inner(
     let row = eval_stage2_axis(session, &m.row_stripes, &parts[0], forbid_dataset_var)?;
     match (row, col) {
         (Stage2Axis::Deferred509, _) | (_, Stage2Axis::Deferred509) => Err(matrix_ops_forbidden()),
-        (Stage2Axis::Num(r_raw), Stage2Axis::Num(c_raw)) => {
-            let r = r_raw.trunc();
-            let c = c_raw.trunc();
-            if r >= 1.0 && r <= m.rows as f64 && c >= 1.0 && c <= m.cols as f64 {
-                Ok(m.values[(r as usize - 1) * m.cols + (c as usize - 1)])
-            } else {
-                Ok(MatrixCell::Missing(crate::session::StataMissing::Dot))
-            }
+        (Stage2Axis::Num(row), Stage2Axis::Num(col)) => {
+            Ok(cell_at(m, StataNum::Finite(row), StataNum::Finite(col)))
         }
         _ => Ok(MatrixCell::Missing(crate::session::StataMissing::Dot)),
     }
@@ -5540,7 +5602,12 @@ impl<'a> MParser<'a, '_> {
                     "_b" => "b",
                     "VCE" => "V",
                     "Cns" if store.get_matrix("Cns").is_some() => "Cns",
-                    // Black-box Stata 19.5: only `get(Rr)` and `get(H)` are more, which are not here.
+                    "Rr" if store.get_matrix("b").is_some() => {
+                        return tested_constraints(self.session)
+                            .map(MVal::computed)
+                            .ok_or_else(|| SessionError::runtime(111, "Rr not found"));
+                    }
+                    // Black-box Stata 19.5: only `get(H)` is more, which is not here.
                     _ if store.get_matrix("b").is_some() => {
                         return Err(SessionError::runtime(111, format!("{what} not found")));
                     }
@@ -7214,8 +7281,11 @@ fn matrix_names(session: &mut StataSession, sub: &str, text: &str) -> Result<(),
     };
     // Fewer names than stripes repeat the last name (black-box Stata 19.5: `matrix rownames
     // A = a b` on 6 rows names them `a b b b b b`, and one equation name covers every stripe);
-    // more names than stripes is a conformability error.
-    if names.is_empty() || names.len() > stripes.len() {
+    // more names than stripes is a conformability error. No names change nothing.
+    if names.is_empty() {
+        return Ok(());
+    }
+    if names.len() > stripes.len() {
         return Err(conformability());
     }
     let last = names[names.len() - 1].clone();
@@ -7671,6 +7741,37 @@ fn parse_score_term(term: &str) -> Result<Option<Vec<ScoreAtom>>, SessionError> 
     Ok(Some(atoms))
 }
 
+/// The parts of a coefficient name as they stand in a fitted design.
+pub(super) fn coefficient_components(term: &str) -> Result<Vec<FittedComponent>, SessionError> {
+    if term == "_cons" || term == "o._cons" {
+        return Ok(vec![FittedComponent::Constant]);
+    }
+    let component = |part: &str| {
+        let parsed = parse_coef_component(part).filter(|parsed| parsed.contrast_base.is_none());
+        let parsed = parsed.ok_or_else(|| {
+            SessionError::not_implemented(format!("the coefficient name {term} in this command"))
+        })?;
+        let tag = match (parsed.has_base, parsed.has_omit) {
+            (true, _) => LevelTag::Base,
+            (_, true) => LevelTag::Omitted,
+            _ if part.contains("bn.") => LevelTag::BaseNone,
+            _ => LevelTag::Normal,
+        };
+        Ok(match parsed.level {
+            Some(level) => FittedComponent::FactorLevel {
+                var: parsed.ts_var(),
+                level,
+                tag,
+            },
+            None => FittedComponent::Continuous {
+                var: parsed.ts_var(),
+                omitted_tag: parsed.has_omit,
+            },
+        })
+    };
+    term.split('#').map(component).collect()
+}
+
 /// A column of the coefficient vector of `matrix score`.
 struct ScoreTerm {
     coef: f64,
@@ -7711,6 +7812,61 @@ impl ScoreTerm {
         }
         Some(self.coef * prod)
     }
+}
+
+/// The column of the data behind the name of a coefficient.
+pub(super) struct CoefficientColumn(ScoreTerm);
+
+impl CoefficientColumn {
+    /// Its value on a row, `None` if a variable is missing there.
+    pub(super) fn value(&self, data: &crate::dataset::StataDataset, row: usize) -> Option<f64> {
+        let variables = data.variables();
+        self.0.at(|var| match variables[var?].data().get_num(row) {
+            Some(StataNum::Finite(value)) => Some(value),
+            _ => None,
+        })
+    }
+}
+
+/// The columns behind the names of coefficients: variables, factor and time-series terms, and
+/// `_cons`. The caller keeps the scope of temporary time-series columns.
+pub(super) fn coefficient_columns(
+    session: &mut StataSession,
+    names: &[&str],
+) -> Result<Vec<CoefficientColumn>, SessionError> {
+    let mut all = Vec::with_capacity(names.len());
+    let mut lagged = Vec::new();
+    for name in names {
+        let atoms = parse_score_term(name)?;
+        for atom in atoms.iter().flatten() {
+            let (ScoreAtom::Continuous(var) | ScoreAtom::Level(var, _)) = atom;
+            if crate::dataset::ts_ops::is_ts_column_name(var) && !lagged.contains(var) {
+                lagged.push(var.clone());
+            }
+        }
+        all.push(atoms);
+    }
+    if !lagged.is_empty() {
+        crate::dataset::ts_ops::materialize_ts_columns(session, &lagged)?;
+    }
+    let data = session.dataset();
+    let with_variable = |atom: ScoreAtom| {
+        let (ScoreAtom::Continuous(var) | ScoreAtom::Level(var, _)) = &atom;
+        let index = data.variable_index(var);
+        let index =
+            index.ok_or_else(|| SessionError::runtime(111, format!("variable {var} not found")))?;
+        Ok::<_, SessionError>((atom, Some(index)))
+    };
+    all.into_iter()
+        .map(|atoms| {
+            let atoms = atoms.map(|atoms| {
+                let atoms = atoms.into_iter().map(with_variable);
+                atoms.collect::<Result<Vec<_>, _>>()
+            });
+            let atoms = atoms.transpose()?;
+            Ok(CoefficientColumn(ScoreTerm { coef: 1.0, atoms }))
+        })
+        .collect()
 }
 
 /// Terms that follow each other and take their levels from the same variables, by these levels: a
@@ -12298,6 +12454,12 @@ pub fn exec_lincom(session: &mut StataSession, rest: &str) -> Result<(), Session
         .sum::<f64>()
         + form.cons;
     let raw_se = lincom_se(&form.coefs, v);
+    // Black-box Stata 19.5: the combination counts as the last tested constraint.
+    session.set_test_constraints(Some(TestConstraints {
+        generation: session.estimation_generation(),
+        colnames: view.colnames(),
+        rows: vec![(form.coefs.clone(), 0.0 - form.cons)],
+    }));
     let alpha = (1.0 - level / 100.0) / 2.0;
     let mut store = ReturnStore::default();
     let stat_name = match view.df_r {

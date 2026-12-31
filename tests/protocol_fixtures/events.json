@@ -17,7 +17,7 @@
         "result": {
           "rc": 0, "ok": true, "cancelled": false, "output": "hello\n42\n", "output_truncated": false, "error": null,
           "dataset_revision": "$number", "structural_revision": "$number", "n_obs": 0, "n_vars": 0,
-          "estimation_changed": false, "estimation_card": null, "plots_added": [], "duration_ms": "$number"
+          "estimation_changed": false, "estimation_card": null, "plots_added": [], "windows": [], "duration_ms": "$number"
         }
       }
     },
@@ -29,7 +29,7 @@
         "result": {
           "rc": 0, "ok": true, "cancelled": false, "output": "Number of observations (_N) was 0, now 2.\n", "output_truncated": false, "error": null,
           "dataset_revision": "$number", "structural_revision": "$number", "n_obs": 2, "n_vars": 0,
-          "estimation_changed": false, "estimation_card": null, "plots_added": [], "duration_ms": "$number"
+          "estimation_changed": false, "estimation_card": null, "plots_added": [], "windows": [], "duration_ms": "$number"
         }
       }
     },
@@ -40,9 +40,9 @@
         "jsonrpc": "2.0", "protocol_version": "1.0", "id": "e3",
         "result": {
           "rc": 199, "ok": false, "cancelled": false, "output": "", "output_truncated": false,
-          "error": { "rc": 199, "message": "$nonempty_string" },
+          "error": { "rc": 199, "message": "$nonempty_string", "command": "nosuchcommand" },
           "dataset_revision": "$number", "structural_revision": "$number", "n_obs": 2, "n_vars": 0,
-          "estimation_changed": false, "estimation_card": null, "plots_added": [], "duration_ms": "$number"
+          "estimation_changed": false, "estimation_card": null, "plots_added": [], "windows": [], "duration_ms": "$number"
         }
       }
     },
@@ -72,7 +72,7 @@
               "seq": 4, "request_id": "e2", "kind": "state_changed",
               "data": { "changes": ["dataset", "structure"], "dataset_revision": "$number", "structural_revision": "$number", "n_obs": 2, "n_vars": 0, "estimation_generation": "$number", "working_directory": "." }
             },
-            { "seq": 5, "request_id": "e3", "kind": "error", "data": { "rc": 199, "message": "not implemented: nosuchcommand" } }
+            { "seq": 5, "request_id": "e3", "kind": "error", "data": { "rc": 199, "message": "not implemented: nosuchcommand", "command": "nosuchcommand" } }
           ],
           "next_after": 5, "oldest_seq": 1, "dropped": false
         }

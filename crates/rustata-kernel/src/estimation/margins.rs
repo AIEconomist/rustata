@@ -8,6 +8,7 @@
 //! - `r(V) = J e(V) J'` where `J` (`r(Jacobian)`) holds the derivatives of every margin with
 //!   respect to every model coefficient (zero for base/omitted columns).
 
+pub(crate) mod posted;
 pub(crate) mod pwcompare;
 
 mod as_number;
@@ -43,7 +44,7 @@ use crate::estimation::svy;
 use crate::runtime::expr::{Expr, eval_expr, parse_expr};
 use crate::session::column_summary::compensated_sum;
 use crate::session::{
-    MatrixCell, SessionError, StataMatrix, StataMissing, StataScalar, StataSession,
+    MatrixCell, ReturnStore, SessionError, StataMatrix, StataMissing, StataScalar, StataSession,
 };
 
 /// Parameterization of the random-intercept variance component in `e(b)` for marginal
@@ -6204,63 +6205,9 @@ fn parse_margins_options(raw: &str) -> Result<MarginsOptions, SessionError> {
                 o.plot = Some(arg);
             }
             _ if raw_n.len() >= 3 && "saving".starts_with(raw_n) => {
-                if opt.arg.is_none() {
-                    return Err(SessionError::syntax("saving() requires a filename"));
+                if let Some(target) = parse_saving(raw, opt.arg.is_some(), &arg)? {
+                    o.saving = target;
                 }
-                let saving_ws_flags = scan_whitespace_flags(raw, "saving", 3);
-                if saving_ws_flags.len() > 1 {
-                    return Err(SessionError::runtime(
-                        198,
-                        "option saving() specified more than once",
-                    ));
-                }
-                // Black-box Stata 19.5: `saving()` is ignored; `saving( )` and
-                // `saving(, replace)` are r(100). So is a quoted name ignored unless it is one
-                // nonempty string (`""`, `"a" "b"`), but its suboptions are checked. An unquoted
-                // name ends at a quote. Either is r(198) once a quoted piece holds a blank
-                // (`"a b" replace`, `a "b c"`).
-                if arg.is_empty() && saving_ws_flags != [true] {
-                    continue;
-                }
-                let (fname, sub) = split_options(&arg);
-                let fname = fname.trim();
-                if fname.is_empty() {
-                    return Err(SessionError::runtime(100, "saving() requires a filename"));
-                }
-                let quoted = |open: &str, close: &str| {
-                    let inner = fname.strip_prefix(open)?.strip_suffix(close)?;
-                    Some(inner).filter(|name| !name.contains(close))
-                };
-                let single = quoted("`\"", "\"'").or_else(|| quoted("\"", "\""));
-                let blank_piece =
-                    |name: &str| name.split('"').skip(1).step_by(2).any(|q| q.contains(' '));
-                if single.is_none() && blank_piece(fname) {
-                    return Err(SessionError::runtime(198, "saving(): invalid filename"));
-                }
-                let fname = if fname.starts_with(['"', '`']) {
-                    single
-                } else {
-                    fname.split('"').next()
-                };
-                // Black-box Stata 19.5: `saving()` suboptions are spelled out in lowercase
-                // (`REPLACE`, `repl` are r(198)) and cannot be repeated.
-                let (mut replace, mut seen_double) = (false, false);
-                for s in parse_options(sub)? {
-                    match (s.raw_name.as_str(), s.arg.as_deref()) {
-                        ("replace", None) if !replace => replace = true,
-                        ("double", None) if !seen_double => seen_double = true,
-                        ("every", Some(n)) if n.trim().parse::<u32>().is_ok() => {}
-                        (name, _) => {
-                            return Err(SessionError::runtime(
-                                198,
-                                format!("saving(): option {name} not allowed"),
-                            ));
-                        }
-                    }
-                }
-                o.saving = fname
-                    .filter(|name| !name.is_empty())
-                    .map(|name| (name.to_string(), replace, seen_double));
             }
             _ if raw_n.len() >= 2 && "predict".starts_with(raw_n) => {
                 let is_ws_arg = pred_ws_flags.get(pred_opt_cursor).copied().unwrap_or(false);
@@ -6753,6 +6700,7 @@ type LevelFixList = Vec<(String, i64)>;
 type MlGroupEntry = (LevelFixList, Option<String>);
 
 /// One parsed marginlist term (single factor `g1` or interaction `g1#g2`).
+#[derive(Debug)]
 struct MlTerm {
     /// Factor variable names in term order.
     vars: Vec<String>,
@@ -8378,7 +8326,7 @@ where
 }
 
 /// One output column definition.
-#[derive(Default)]
+#[derive(Debug, Default)]
 struct MarginColumn {
     /// Plain equation (derivative variable) and column name.
     stripe: (String, String),
@@ -8522,7 +8470,7 @@ fn outcome_expressions(
 
 /// Execute standalone `margins [marginlist] [if] [in] [, options]`.
 pub fn exec_margins(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
-    crate::dataset::ts_ops::with_ts_columns(session, false, |session| {
+    crate::dataset::ts_ops::with_ts_columns(session, true, |session| {
         exec_margins_inner(session, rest)
     })
 }
@@ -9907,6 +9855,7 @@ fn exec_margins_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
     let explicit_xb_uses_t = normalized_preds
         .iter()
         .all(|s| s.stat.as_deref() == Some("xb"));
+    let has_own_program = e.get_macro(posted::OWN_LABEL).is_some();
     let (mut use_t, mut df_r) = match opts.df {
         // Black-box Stata 19.5: `svy` results keep the design degrees of freedom.
         DfOption::ForceNormal if !is_svy || opts.nose => (false, None),
@@ -9914,7 +9863,7 @@ fn exec_margins_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
         _ => {
             let uses_t = (is_svy && !opts.nose)
                 || opts.function.is_none()
-                    && (matches!(e_cmd.as_str(), "regress" | "anova" | "areg")
+                    && (matches!(e_cmd.as_str(), "regress" | "anova" | "areg") && !has_own_program
                         || tobit_uses_t
                         || explicit_xb_uses_t);
             let df = e.get_scalar("df_r").and_then(scalar_f64);
@@ -10769,6 +10718,7 @@ fn exec_margins_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
     // Black-box Stata 19.5 `r(is_xb1)`: a linear prediction asked for as `predict(xb)`, or the
     // default one of a few estimators.
     let is_plain_xb = |stat: Option<&str>| match stat {
+        None if has_own_program => false,
         None => matches!(
             e_cmd.as_str(),
             "regress" | "areg" | "anova" | "tobit" | "xtmelogit"
@@ -12089,8 +12039,12 @@ fn exec_margins_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
     };
     let predictions = target_preds.iter().zip(&normalized_preds);
     let predictions = predictions.filter(|_| function.is_none());
+    let own_label = e.get_macro(posted::OWN_LABEL);
     let predict_labels: Vec<String> = predictions
-        .map(|(&(response, uses_offset), spec)| label(response, uses_offset, spec))
+        .map(|(&(response, uses_offset), spec)| match own_label {
+            Some(own) => own.to_string(),
+            None => label(response, uses_offset, spec),
+        })
         .collect();
     let predict_exprs = normalized_preds.iter().map(MarginsPredictSpec::expr_string);
     let predict_exprs: Vec<String> = predict_exprs.collect();
@@ -12305,39 +12259,38 @@ fn exec_margins_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
         level,
     };
     results.publish(session)?;
-    let (table, pw_out) = (&tables.table, tables.pairs.as_ref());
-    if let Some((ref raw_path, replace, save_double)) = opts.saving {
+    {
         let pred_vlab_entries = if n_pred > 1 {
             predict_exprs
         } else {
             Vec::new()
         };
         let run = MarginsSave {
-            opts: &opts,
+            opts: opts.clone(),
             cmd: r_cmd,
-            title: &title,
-            expression: &expression,
-            predict_label: (predict_labels.len() == 1).then(|| predict_labels[0].as_str()),
+            title,
+            expression,
+            predict_label: (predict_labels.len() == 1).then(|| predict_labels[0].clone()),
             pred_vlab_entries,
-            columns: &columns,
-            table,
-            pw: pw_out,
-            r_at: &r_at,
-            covariates: &covariates,
-            factor_names: &factor_names,
-            at_points: &at_points,
-            at_opt_indices: &at_opt_indices,
+            columns,
+            table: tables.table,
+            pw: tables.pairs,
+            r_at,
+            covariates,
+            factor_names,
+            at_points,
+            at_opt_indices,
             at_active,
-            ml_terms: &ml_terms,
-            over_vars: &over_vars,
-            over_groups: &over_groups,
-            contrast_bases: &contrast_bases,
+            ml_terms,
+            over_vars,
+            over_groups,
+            contrast_bases,
             use_t,
             df_r,
             level,
             limits_level: levels.saved,
         };
-        save_margins_dataset(session, raw_path, replace, save_double, &run)?;
+        finish_run(session, run)?;
     }
     if let Some(plot_arg) = opts.plot {
         let plot_rest = if plot_arg.trim().is_empty() {
@@ -12421,34 +12374,197 @@ fn pwcompare_applies<K: Ord>(
     Ok(!single)
 }
 
-/// One finished `margins` run as `saving()` needs it.
-struct MarginsSave<'a> {
-    opts: &'a MarginsOptions,
+/// The file name, `replace` and `double` of the option `saving()` in the options `raw`; `None` where
+/// Stata ignores the option.
+#[allow(clippy::type_complexity)]
+fn parse_saving(
+    raw: &str,
+    has_arg: bool,
+    arg: &str,
+) -> Result<Option<Option<(String, bool, bool)>>, SessionError> {
+    if !has_arg {
+        return Err(SessionError::syntax("saving() requires a filename"));
+    }
+    let saving_ws_flags = scan_whitespace_flags(raw, "saving", 3);
+    if saving_ws_flags.len() > 1 {
+        return Err(SessionError::runtime(
+            198,
+            "option saving() specified more than once",
+        ));
+    }
+    // Black-box Stata 19.5: `saving()` is ignored; `saving( )` and
+    // `saving(, replace)` are r(100). So is a quoted name ignored unless it is one
+    // nonempty string (`""`, `"a" "b"`), but its suboptions are checked. An unquoted
+    // name ends at a quote. Either is r(198) once a quoted piece holds a blank
+    // (`"a b" replace`, `a "b c"`).
+    if arg.is_empty() && saving_ws_flags != [true] {
+        return Ok(None);
+    }
+    let (fname, sub) = split_options(arg);
+    let fname = fname.trim();
+    if fname.is_empty() {
+        return Err(SessionError::runtime(100, "saving() requires a filename"));
+    }
+    let quoted = |open: &str, close: &str| {
+        let inner = fname.strip_prefix(open)?.strip_suffix(close)?;
+        Some(inner).filter(|name| !name.contains(close))
+    };
+    let single = quoted("`\"", "\"'").or_else(|| quoted("\"", "\""));
+    let blank_piece = |name: &str| name.split('"').skip(1).step_by(2).any(|q| q.contains(' '));
+    if single.is_none() && blank_piece(fname) {
+        return Err(SessionError::runtime(198, "saving(): invalid filename"));
+    }
+    let fname = if fname.starts_with(['"', '`']) {
+        single
+    } else {
+        fname.split('"').next()
+    };
+    // Black-box Stata 19.5: `saving()` suboptions are spelled out in lowercase
+    // (`REPLACE`, `repl` are r(198)) and cannot be repeated.
+    let (mut replace, mut seen_double) = (false, false);
+    for s in parse_options(sub)? {
+        match (s.raw_name.as_str(), s.arg.as_deref()) {
+            ("replace", None) if !replace => replace = true,
+            ("double", None) if !seen_double => seen_double = true,
+            ("every", Some(n)) if n.trim().parse::<u32>().is_ok() => {}
+            (name, _) => {
+                return Err(SessionError::runtime(
+                    198,
+                    format!("saving(): option {name} not allowed"),
+                ));
+            }
+        }
+    }
+    let fname = fname.filter(|name| !name.is_empty());
+    Ok(Some(
+        fname.map(|name| (name.to_string(), replace, seen_double)),
+    ))
+}
+
+/// One finished `margins` run as `saving()` and `_marg_save` need it.
+#[derive(Debug)]
+pub(crate) struct MarginsSave {
+    opts: MarginsOptions,
     /// `margins`, `contrast`, or `pwcompare`.
-    cmd: &'a str,
-    title: &'a str,
-    expression: &'a str,
-    predict_label: Option<&'a str>,
+    cmd: &'static str,
+    title: String,
+    expression: String,
+    predict_label: Option<String>,
     /// `_predict` value label texts (empty for a single prediction).
     pred_vlab_entries: Vec<String>,
-    columns: &'a [MarginColumn],
-    table: &'a StataMatrix,
-    pw: Option<&'a PwcompareOutput>,
-    r_at: &'a StataMatrix,
-    covariates: &'a [String],
-    factor_names: &'a [String],
-    at_points: &'a [AtPoint],
-    at_opt_indices: &'a [usize],
+    columns: Vec<MarginColumn>,
+    table: StataMatrix,
+    pw: Option<PwcompareOutput>,
+    r_at: StataMatrix,
+    covariates: Vec<String>,
+    factor_names: Vec<String>,
+    at_points: Vec<AtPoint>,
+    at_opt_indices: Vec<usize>,
     at_active: bool,
-    ml_terms: &'a [MlTerm],
-    over_vars: &'a [String],
-    over_groups: &'a [Vec<(String, i64)>],
-    contrast_bases: &'a ContrastBases,
+    ml_terms: Vec<MlTerm>,
+    over_vars: Vec<String>,
+    over_groups: Vec<Vec<(String, i64)>>,
+    contrast_bases: ContrastBases,
     use_t: bool,
     df_r: Option<f64>,
     level: f64,
     /// The confidence level of the saved limits; the labels name `level`.
     limits_level: f64,
+}
+
+/// The last runs of `margins` with their size and the `r()` they left, for `_marg_save`, and the
+/// size of all.
+#[derive(Debug, Clone, Default)]
+pub(crate) struct MarginsRuns(VecDeque<(usize, ReturnStore, Arc<MarginsSave>)>, usize);
+
+impl MarginsRuns {
+    /// Programs hold and restore `r()` around other runs, so more than the last one counts. The
+    /// limit is on the matrix cells, with 1,000 more for each run.
+    const KEPT: usize = 500_000;
+
+    fn keep(&mut self, r: ReturnStore, run: Arc<MarginsSave>) {
+        let cells = r.matrices.values().map(|matrix| matrix.values.len());
+        let size = 1_000 + cells.sum::<usize>();
+        self.1 += size;
+        self.0.push_back((size, r, run));
+        while self.1 > Self::KEPT && self.0.len() > 1 {
+            self.1 -= self.0.pop_front().map_or(0, |(size, ..)| size);
+        }
+    }
+
+    /// The run whose results are all in `r`, where a program may have added others.
+    fn find(&self, r: &ReturnStore) -> Option<Arc<MarginsSave>> {
+        let is_in = |kept: &ReturnStore| {
+            let (mut scalars, mut macros) = (kept.scalars.iter(), kept.macros.iter());
+            scalars.all(|(name, value)| r.scalars.get(name) == Some(value))
+                && macros.all(|(name, value)| r.macros.get(name) == Some(value))
+                && (kept.matrices.iter()).all(|(name, value)| r.matrices.get(name) == Some(value))
+        };
+        let run = self.0.iter().rev().find(|(_, kept, _)| is_in(kept));
+        run.map(|(.., run)| Arc::clone(run))
+    }
+}
+
+/// Keep a finished run, whose results are in `r()`, and write the file of its `saving()`.
+fn finish_run(session: &mut StataSession, run: MarginsSave) -> Result<(), SessionError> {
+    let run = Arc::new(run);
+    let r = session.r_returns().clone();
+    let runs = &mut session.ado_spine_mut().margins_runs;
+    runs.keep(r, Arc::clone(&run));
+    match &run.opts.saving {
+        Some(target) => save_margins_dataset(session, target, None, false, &run),
+        None => Ok(()),
+    }
+}
+
+/// `_marg_save, saving(filename [, replace double]) [level(#)]`: the file of `margins, saving()`,
+/// written from the margins in `r()`. Black-box Stata 19.5: labels and formats are those of the
+/// data in memory now, and `r()` stays.
+pub(crate) fn exec_marg_save(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
+    let (main, raw) = split_options(rest);
+    if !main.trim().is_empty() {
+        session.r_returns_mut().clear();
+        return Err(SessionError::runtime(101, "varlist not allowed"));
+    }
+    let r = session.r_returns();
+    let run = session.ado_spine().margins_runs.find(r);
+    let is_margins = r.get_macro("cmd") == Some("margins") && r.get_macro("est_cmdline").is_some();
+    if run.is_none() && !is_margins {
+        session.r_returns_mut().clear();
+        return Err(SessionError::runtime(301, "last margins results not found"));
+    }
+    let (mut target, mut level) = (None, None);
+    for opt in parse_options(raw)? {
+        let (name, arg) = (opt.raw_name.as_str(), opt.arg.as_deref());
+        if name.len() >= 3 && "saving".starts_with(name) {
+            target = parse_saving(raw, arg.is_some(), arg.unwrap_or_default().trim())?.flatten();
+        } else if !name.is_empty() && "level".starts_with(name) && level.is_none() {
+            level = Some(crate::estimation::result::parse_level_option(arg)?);
+        } else {
+            return Err(SessionError::option_not_allowed(name));
+        }
+    }
+    let Some(target) = target else {
+        return Err(SessionError::syntax("option saving() required"));
+    };
+    let Some(run) = run else {
+        let message = "_marg_save after margins results that a program changed";
+        return Err(SessionError::not_implemented(message));
+    };
+    let at_vars = run.covariates.iter().filter(|_| run.at_active);
+    let factors = run.ml_terms.iter().flat_map(|term| &term.vars);
+    for name in factors.chain(at_vars).chain(&run.over_vars) {
+        let name = plain_name(name).rsplit('.').next().unwrap_or(name);
+        let found = session.dataset().variable(name);
+        found.ok_or_else(|| SessionError::runtime(111, format!("variable {name} not found")))?;
+    }
+    let adjusts = !matches!(run.opts.mcompare, None | Some(McompareMethod::NoAdjust));
+    if adjusts && (level.is_some() || run.opts.level.is_some()) {
+        let message = "_marg_save after margins with both mcompare() and level()";
+        return Err(SessionError::not_implemented(message));
+    }
+    check_saving_target(session, &target)?;
+    save_margins_dataset(session, &target, level, true, &run)
 }
 
 fn margins_saving_path(
@@ -12478,9 +12594,16 @@ fn check_margins_saving(
     session: &mut StataSession,
     opts: &MarginsOptions,
 ) -> Result<(), SessionError> {
-    let Some((raw_path, replace, _)) = &opts.saving else {
+    let Some(target) = &opts.saving else {
         return Ok(());
     };
+    check_saving_target(session, target).inspect_err(|_| session.r_returns_mut().clear())
+}
+
+fn check_saving_target(
+    session: &StataSession,
+    (raw_path, replace, _): &(String, bool, bool),
+) -> Result<(), SessionError> {
     let path = margins_saving_path(session, raw_path)?;
     let (rc, what) = if !replace && session.fs_exists(&path) {
         (602, "already exists")
@@ -12489,7 +12612,6 @@ fn check_margins_saving(
     } else {
         return Ok(());
     };
-    session.r_returns_mut().clear();
     let message = format!("file {} {what}", path.display());
     Err(SessionError::runtime(rc, message))
 }
@@ -12501,10 +12623,11 @@ fn check_margins_saving(
 /// identifier columns as `double`, and the file is written compressed.
 fn save_margins_dataset(
     session: &mut StataSession,
-    raw_path: &str,
-    replace: bool,
-    save_double: bool,
-    run: &MarginsSave<'_>,
+    (raw_path, replace, save_double): &(String, bool, bool),
+    // The level asked for by `_marg_save`.
+    own_level: Option<f64>,
+    is_marg_save: bool,
+    run: &MarginsSave,
 ) -> Result<(), SessionError> {
     use crate::commands::vars_egen::{smallest_integer_type, storage_bytes, widened_label_format};
     use crate::dataset::{ColumnData, StataDataset, StataNum, StataStorageType, StataVariable};
@@ -12522,7 +12645,9 @@ fn save_margins_dataset(
         over_vars,
         over_groups,
         ..
-    } = *run;
+    } = run;
+    let (replace, save_double) = (*replace, *save_double);
+    let level = own_level.unwrap_or(run.level);
     let atmeans = opts.atmeans;
     let n_predict = run.pred_vlab_entries.len().max(1);
     let has_grand = opts.grand && !ml_terms.is_empty() && run.cmd == "margins";
@@ -12542,21 +12667,22 @@ fn save_margins_dataset(
     let has_subgrid =
         at_points.len() > 1 || over_groups.len() > 1 || n_predict > 1 || !ml_terms.is_empty();
     let is_base = |c: usize| columns[c].is_base || is_reference(&columns[c].deriv);
-    let mut rows: Vec<(usize, usize)> = match run.pw {
+    let mut rows: Vec<(usize, usize)> = match &run.pw {
         Some(pw) => pw.pairs.iter().enumerate().map(|(k, p)| (p.0, k)).collect(),
         None => (0..columns.len()).map(|c| (c, c)).collect(),
     };
     let is_base_only = !rows.is_empty() && rows.iter().all(|&(c, _)| is_base(c));
-    let table = run.pw.map_or(run.table, |pw| &pw.table_vs);
+    let table = run.pw.as_ref().map_or(&run.table, |pw| &pw.table_vs);
     let mut first_dropped = false;
     if !is_base_only {
         first_dropped = rows.first().is_some_and(|&(c, _)| is_base(c));
         let nonzero = |k: usize| matches!(table.values[k], MatrixCell::Finite(b) if b != 0.0);
         rows.retain(|&(c, k)| !is_base(c) || (!has_subgrid && nonzero(k)));
     }
-    // Black-box Stata 19.5: the saved p-values and limits ignore `mcompare()`, and their level
-    // can differ from that of `r(table)`.
-    let recompute = (opts.mcompare.is_some() || opts.level.is_some()) && !opts.nose;
+    // Black-box Stata 19.5: the saved p-values and limits ignore `mcompare()`, which those of
+    // `_marg_save` do not, and their level can differ from that of `r(table)`.
+    let has_level = opts.level.or(own_level).is_some();
+    let recompute = (opts.mcompare.is_some() && !is_marg_save || has_level) && !opts.nose;
     let unadjusted = recompute.then(|| {
         let n = table.cols;
         let cell = |row: usize, j: usize| match table.values[row * n + j] {
@@ -12569,7 +12695,8 @@ fn save_margins_dataset(
             v[j * n + j] = cell(1, j).powi(2);
         }
         let names = vec![String::new(); n];
-        results_table(&names, &b, &v, run.use_t, run.df_r, run.limits_level)
+        let level = own_level.unwrap_or(run.limits_level);
+        results_table(&names, &b, &v, run.use_t, run.df_r, level)
     });
     let table = unadjusted.as_ref().unwrap_or(table);
     let mut ds = StataDataset::new();
@@ -12866,7 +12993,7 @@ fn save_margins_dataset(
 
     let margin_label = if n_predict > 1 {
         "predict()".to_string()
-    } else if let Some(lbl) = run.predict_label.filter(|s| !s.is_empty()) {
+    } else if let Some(lbl) = run.predict_label.as_deref().filter(|s| !s.is_empty()) {
         format!("{lbl}, {}", run.expression)
     } else {
         run.expression.to_string()
@@ -12876,7 +13003,7 @@ fn save_margins_dataset(
     } else {
         ("z-statistic", "P>|z|")
     };
-    let lvl_txt = fmt_g(run.level);
+    let lvl_txt = fmt_g(level);
     let stat_kind = if save_double {
         (StataStorageType::Double, "%10.0g")
     } else {
@@ -13121,7 +13248,7 @@ fn save_margins_dataset(
             .collect();
         add_id_col(session, &mut ds, bv, &format!("_by{}", bi + 1), vals)?;
     }
-    if let Some(pw) = run.pw {
+    if let Some(pw) = &run.pw {
         // `_pw`: "2 vs 1", or "(1 2) vs (1 1)" when a margin has several indices.
         let cell = |c: usize| {
             let idx: Vec<String> = columns[c]
@@ -13201,11 +13328,11 @@ fn save_margins_dataset(
         ds.set_characteristic("_dta", "over", joined.clone());
         ds.set_characteristic("_dta", "by_vars", joined);
     }
-    ds.set_characteristic("_dta", "title", run.title);
-    if let Some(lbl) = run.predict_label.filter(|s| !s.is_empty()) {
+    ds.set_characteristic("_dta", "title", run.title.as_str());
+    if let Some(lbl) = run.predict_label.as_deref().filter(|s| !s.is_empty()) {
         ds.set_characteristic("_dta", "predict_label", lbl);
     }
-    ds.set_characteristic("_dta", "expression", run.expression);
+    ds.set_characteristic("_dta", "expression", run.expression.as_str());
     if n_predict > 1 {
         ds.set_characteristic("_dta", "k_predict", n_predict.to_string());
     }
@@ -13216,7 +13343,9 @@ fn save_margins_dataset(
     }
 
     session.fs_write_dta(&ds, &resolved, replace)?;
-    session.write_output_line(&format!("file {} saved", resolved.display()));
+    if !is_marg_save {
+        session.write_output_line(&format!("file {} saved", resolved.display()));
+    }
     Ok(())
 }
 
@@ -17290,8 +17419,7 @@ fn exec_ordered_margins(
         level,
     };
     results.publish(session)?;
-    let (table, pw_out) = (&tables.table, tables.pairs.as_ref());
-    if let Some((ref raw_path, replace, save_double)) = opts.saving {
+    {
         let over_vars: Vec<String> = opts
             .over
             .iter()
@@ -17299,35 +17427,35 @@ fn exec_ordered_margins(
             .cloned()
             .collect();
         let run = MarginsSave {
-            opts,
+            opts: opts.clone(),
             cmd: r_cmd,
-            title: &title,
-            expression: &expression,
-            predict_label: (predict_labels.len() == 1).then(|| predict_labels[0].as_str()),
+            title,
+            expression,
+            predict_label: (predict_labels.len() == 1).then(|| predict_labels[0].clone()),
             pred_vlab_entries: if predict_labels.len() > 1 {
                 predict_exprs
             } else {
                 Vec::new()
             },
-            columns: &items,
-            table,
-            pw: pw_out,
-            r_at: &r_at,
-            covariates: &covariates,
-            factor_names: &factor_names,
-            at_points: &at_points,
-            at_opt_indices: &at_opt_indices,
+            columns: items,
+            table: tables.table,
+            pw: tables.pairs,
+            r_at,
+            covariates,
+            factor_names,
+            at_points,
+            at_opt_indices,
             at_active,
-            ml_terms: &ml_terms,
-            over_vars: &over_vars,
-            over_groups: &smp.over_groups,
-            contrast_bases: &contrast_bases,
+            ml_terms,
+            over_vars,
+            over_groups: smp.over_groups,
+            contrast_bases,
             use_t,
             df_r,
             level,
             limits_level: levels.saved,
         };
-        save_margins_dataset(session, raw_path, replace, save_double, &run)?;
+        finish_run(session, run)?;
     }
     Ok(())
 }
@@ -18419,8 +18547,7 @@ fn exec_mlogit_margins(
         level,
     };
     results.publish(session)?;
-    let (table, pw_out) = (&tables.table, tables.pairs.as_ref());
-    if let Some((ref raw_path, replace, save_double)) = opts.saving {
+    {
         let over_vars: Vec<String> = opts
             .over
             .iter()
@@ -18428,35 +18555,35 @@ fn exec_mlogit_margins(
             .cloned()
             .collect();
         let run = MarginsSave {
-            opts,
+            opts: opts.clone(),
             cmd: r_cmd,
-            title: &title,
-            expression: &expression,
-            predict_label: (predict_labels.len() == 1).then(|| predict_labels[0].as_str()),
+            title,
+            expression,
+            predict_label: (predict_labels.len() == 1).then(|| predict_labels[0].clone()),
             pred_vlab_entries: if predict_labels.len() > 1 {
                 predict_exprs
             } else {
                 Vec::new()
             },
-            columns: &items,
-            table,
-            pw: pw_out,
-            r_at: &r_at,
-            covariates: &covariates,
-            factor_names: &factor_names,
-            at_points: &at_points,
-            at_opt_indices: &at_opt_indices,
+            columns: items,
+            table: tables.table,
+            pw: tables.pairs,
+            r_at,
+            covariates,
+            factor_names,
+            at_points,
+            at_opt_indices,
             at_active,
-            ml_terms: &ml_terms,
-            over_vars: &over_vars,
-            over_groups: &smp.over_groups,
-            contrast_bases: &contrast_bases,
+            ml_terms,
+            over_vars,
+            over_groups: smp.over_groups,
+            contrast_bases,
             use_t,
             df_r,
             level,
             limits_level: levels.saved,
         };
-        save_margins_dataset(session, raw_path, replace, save_double, &run)?;
+        finish_run(session, run)?;
     }
     Ok(())
 }
@@ -19178,6 +19305,7 @@ fn apply_mcompare_to_table_indices(
     }
 }
 
+#[derive(Debug)]
 struct PwcompareOutput {
     /// Compared column pairs `(a, b)` of `a - b`, in `r(b_vs)` order.
     pairs: Vec<(usize, usize)>,

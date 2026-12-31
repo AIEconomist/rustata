@@ -1,3 +1,4 @@
+import { EditorView } from "@codemirror/view";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -521,6 +522,58 @@ describe("the workbench", () => {
     expect(script.calls("files.write_do")).toHaveLength(0);
   });
 
+  it("runs a do-file with Stata's own key: the selection, or else the whole file", async () => {
+    const { script } = await mount();
+    const view = () => EditorView.findFromDOM(byId(TESTIDS.doEditorContent))!;
+    act(() => {
+      const insert = "* setup\n\ndisplay 1\ndisplay 2\n";
+      view().dispatch({ changes: { from: 0, to: view().state.doc.length, insert } });
+    });
+    const press = (init: KeyboardEventInit) =>
+      act(async () => {
+        const event = new KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...init });
+        view().contentDOM.dispatchEvent(event);
+        // Ctrl+D is the browser's bookmark key too.
+        expect(event.defaultPrevented).toBe(true);
+      });
+    const select = (anchor: number, head = anchor) =>
+      act(() => view().dispatch({ selection: { anchor, head } }));
+    const settled = async (count: number) => {
+      await settledEntries(count);
+      await waitFor(() => expect(byId(TESTIDS.runButton)).toBeEnabled());
+    };
+    const ran = () => script.calls("session.eval").map((call) => call.params);
+
+    // On a comment, Run runs the command after it and goes on from there.
+    select(0);
+    await press({ key: "Enter", ctrlKey: true });
+    await settled(1);
+    await press({ key: "Enter", ctrlKey: true });
+    await settled(2);
+    expect(ran()).toEqual([{ code: "display 1" }, { code: "display 2" }]);
+
+    await press({ key: "d", ctrlKey: true });
+    await settled(3);
+    expect(ran().at(-1)).toEqual({ code: "* setup\n\ndisplay 1\ndisplay 2" });
+
+    const from = view().state.doc.toString().indexOf("display 2");
+    select(from, from + 9);
+    await press({ key: "d", ctrlKey: true });
+    await settled(4);
+    expect(ran().at(-1)).toEqual({ code: "display 2" });
+    expect(byId(TESTIDS.runFileButton)).toHaveAttribute(
+      "title",
+      "Run the whole do-file (Ctrl+Shift+Enter or Ctrl+D)",
+    );
+
+    // Behind the last command there is only the comment itself.
+    act(() => view().dispatch({ changes: { from: view().state.doc.length, insert: "* end" } }));
+    select(view().state.doc.length);
+    await press({ key: "Enter", ctrlKey: true });
+    await settled(5);
+    expect(ran().at(-1)).toEqual({ code: "* end" });
+  });
+
   it("marks the failing line in the editor", async () => {
     const { store } = await mount();
     await act(async () => {
@@ -779,6 +832,74 @@ describe("the workbench", () => {
     act(() => store.setEsampleHighlight(true, true));
     await waitFor(() => expect(pane).toHaveAttribute("data-collapsed", "false"));
     expect(byId(TESTIDS.esampleBadge)).toBeInTheDocument();
+  });
+
+  it("opens the data browser for browse, at the rows the command names", async () => {
+    giveGridAViewport();
+    const variables = ["grp", "x1"];
+    const loader = makePageLoader(variables, { nObs: 5000 });
+    const script = fixtureSession();
+    script.on("dataset.meta", () => syntheticMeta(variables, { nObs: 5000 }));
+    script.on("dataset.page", (params) => loader.load(params));
+    script.on("session.eval", () =>
+      execResult({
+        windows: [{ window: "data", variable: "x1", observation: 1200, value_labels: true }],
+      }),
+    );
+    await mount(script);
+    const pane = byId(TESTIDS.dataBrowser);
+    fireEvent.click(within(pane).getByRole("button", { name: "Hide the data browser" }));
+    expect(queryId(TESTIDS.dataGridScroller)).toBeNull();
+
+    await typeCommand("browse x1 in 1200/1210");
+    await settledEntries(1);
+    await waitFor(() => expect(byId(TESTIDS.dataGrid)).toHaveAttribute("data-first-row", "1200"));
+    expect(pane).toHaveAttribute("data-collapsed", "false");
+    expect(byId(TESTIDS.gotoRowInput)).toHaveValue("1200");
+    const grid = byId(TESTIDS.dataGridScroller);
+    expect(grid).toHaveFocus();
+    expect(grid).toHaveAccessibleDescription(/^At x1\. At observation 1,200\. Type a command/);
+    const marked = [...grid.querySelectorAll("[aria-current]")];
+    expect(marked.map((element) => element.textContent)).toEqual([
+      expect.stringMatching(/^x1/),
+      "1,200",
+    ]);
+
+    // What is typed next is a command, as it was before the grid had the keyboard.
+    fireEvent.keyDown(grid, { key: "s" });
+    const command = byId(TESTIDS.commandInput);
+    expect(command).toHaveFocus();
+    expect(command).toHaveValue("s");
+    grid.focus();
+    for (const key of ["Shift", "F5", "Tab", " "]) fireEvent.keyDown(grid, { key });
+    fireEvent.keyDown(grid, { key: "c", ctrlKey: true });
+    expect(grid).toHaveFocus();
+    // Escape goes there too and leaves what is selected in it.
+    fireEvent.change(command, { target: { value: "summarize x1" } });
+    (command as HTMLTextAreaElement).setSelectionRange(0, 12);
+    fireEvent.select(command);
+    grid.focus();
+    fireEvent.keyDown(grid, { key: "Escape" });
+    expect(command).toHaveFocus();
+    expect(command).toHaveValue("summarize x1");
+
+    // A `browse` that names nothing ends the marks and stays at the row.
+    const show = (observation: number | null) => () =>
+      execResult({
+        windows: [{ window: "data", variable: null, observation, value_labels: true }],
+      });
+    script.on("session.eval", show(null));
+    await typeCommand("browse");
+    await settledEntries(2);
+    await waitFor(() => expect(byId(TESTIDS.gotoRowInput)).toHaveValue(""));
+    expect(grid.querySelectorAll("[aria-current]")).toHaveLength(0);
+    expect(byId(TESTIDS.dataGrid)).toHaveAttribute("data-first-row", "1200");
+    // Nor is a row marked that the same run dropped again.
+    script.on("session.eval", show(5001));
+    await typeCommand("run.do");
+    await settledEntries(3);
+    expect(grid).toHaveAccessibleDescription(/^Type a command/);
+    expect(byId(TESTIDS.gotoRowInput)).toHaveValue("");
   });
 
   it("offers to open a dataset when none is in memory", async () => {

@@ -49,6 +49,7 @@ use crate::estimation::result::{
 use crate::estimation::sample::{
     SampleRoleSpec, WeightKind, build_estimation_sample, extract_weight_clause_with_default,
 };
+use crate::estimation::selection_multi::{MlTolerances, maximize_along_ml, not_converged};
 use crate::runtime::ado_loader::{OptionToken, split_option_tokens};
 use crate::session::{SessionError, StataSession};
 
@@ -3248,6 +3249,66 @@ impl MlProblem for TobitOlsenMl<'_> {
     }
 }
 
+/// [`TobitOlsenMl`] in the coordinates of the results, `(beta, var(e.depvar))`.
+///
+/// Black-box Stata 19.5 (`iterate(#)`): `tobit` takes its steps here. Where a level is always
+/// censored, its coefficient depends on the steps.
+struct TobitVarMl<'a> {
+    olsen: &'a TobitOlsenMl<'a>,
+    /// The squares of `olsen.aw_sqrt`.
+    aw: &'a [f64],
+}
+
+impl MlProblem for TobitVarMl<'_> {
+    fn dim(&self) -> usize {
+        self.olsen.dim()
+    }
+
+    fn loglik(&self, b: &[f64]) -> f64 {
+        let (beta, var) = b.split_at(self.olsen.px);
+        if var[0].is_nan() || var[0] <= 0.0 {
+            return f64::NEG_INFINITY;
+        }
+        let h = 1.0 / var[0].sqrt();
+        let mut theta: Vec<f64> = beta.iter().map(|b| b * h).collect();
+        theta.push(h.ln());
+        self.olsen.loglik(&theta)
+    }
+
+    fn derivs(&self, b: &[f64]) -> MlDerivs {
+        let TobitOlsenMl {
+            ref x,
+            y,
+            kind,
+            bound,
+            w,
+            off,
+            n,
+            px,
+            ..
+        } = *self.olsen;
+        let (neg_h, scores) = tobit_var_hessian_and_scores(
+            x,
+            y,
+            kind,
+            bound,
+            w,
+            self.aw,
+            off,
+            n,
+            px,
+            &b[..px],
+            b[px],
+        );
+        let mut grad = vec![0.0; px + 1];
+        for (row, w) in scores.chunks_exact(px + 1).zip(w) {
+            grad.iter_mut().zip(row).for_each(|(g, s)| *g += w * s);
+        }
+        let ll = self.loglik(b);
+        MlDerivs { ll, grad, neg_h }
+    }
+}
+
 /// `xtx` with the row and the column `last` behind it.
 fn bordered(xtx: &[f64], last: &[f64]) -> Vec<f64> {
     let p = last.len();
@@ -3366,6 +3427,7 @@ fn exec_tobit_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessio
     let mut vce_builder = VceOptionBuilder::default();
     let mut technique = Technique::default();
     let mut max_iter = 300usize;
+    let mut explicit_iterate = false;
     let mut level = DEFAULT_CONFIDENCE_LEVEL;
     let mut display = DisplayOptions::default();
 
@@ -3397,6 +3459,7 @@ fn exec_tobit_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessio
             vce_builder.set_cluster(resolve_single_var(session, c))?;
         } else if abbrev(&lower, "iterate", 4) {
             max_iter = parse_iterate(arg.as_deref())?;
+            explicit_iterate = true;
         } else if is_level_option(&lower) {
             level = parse_level_option(arg.as_deref())?;
         } else if let Some(dopt) = abbreviated_display_option(&lower) {
@@ -3413,6 +3476,7 @@ fn exec_tobit_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessio
         return Ok(());
     }
 
+    let tolerances = MlTolerances::from_options(opts_raw)?;
     let vce_opt = vce_builder.finish(|| VceSpec::Robust, VceSpec::Cluster);
     if let Some(ref v) = vce_opt {
         validate_ml_vce(v)?;
@@ -3533,28 +3597,29 @@ fn exec_tobit_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessio
     let px = kept_cols.len();
     let cancel = session.cancel_token().clone();
 
-    // OLS starting values -> Olsen coordinates
-    let y_adj: Vec<f64> = data
-        .y
-        .iter()
-        .zip(&off_vec)
-        .map(|(yi, oi)| yi - oi)
-        .collect();
-    let b_ols = weighted_ols(&x, &y_adj, &data.w, n, px).unwrap_or_else(|| vec![0.0; px]);
-    let mut rss = 0.0;
-    let mut wsum = 0.0;
-    for i in 0..n {
-        let mut pred = off_vec[i];
-        for j in 0..px {
-            pred += x[i * px + j] * b_ols[j];
-        }
-        rss += data.w[i] * (data.y[i] - pred).powi(2);
-        wsum += data.w[i];
-    }
-    let sigma0 = (rss / wsum.max(1.0)).sqrt().max(1e-3);
-    let h0 = 1.0 / sigma0;
-    let mut theta0: Vec<f64> = b_ols.iter().map(|&bj| bj * h0).collect();
-    theta0.push(h0.ln());
+    // Black-box Stata 19.5 (`iterate(0)`): least squares, where an outcome beyond a limit counts as
+    // that limit, and the variance of the residuals around their mean.
+    let within = |i: usize| match kind[i] {
+        CensorKind::Uncensored => data.y[i],
+        CensorKind::Left | CensorKind::Right => bound[i],
+    };
+    let y_adj: Vec<f64> = (0..n).map(|i| within(i) - off_vec[i]).collect();
+    let wsum: f64 = data.w.iter().sum();
+    let mean_of = |values: &mut dyn Iterator<Item = f64>| {
+        values.zip(&data.w).map(|(v, w)| v * w).sum::<f64>() / wsum
+    };
+    let start = |x: &[f64], px: usize| {
+        let mut b = weighted_ols(x, &y_adj, &data.w, n, px).unwrap_or_else(|| vec![0.0; px]);
+        let residuals: Vec<f64> = (0..n)
+            .map(|i| {
+                let row = &x[i * px..(i + 1) * px];
+                y_adj[i] - row.iter().zip(&b).map(|(x, b)| x * b).sum::<f64>()
+            })
+            .collect();
+        let center = mean_of(&mut residuals.iter().copied());
+        b.push(mean_of(&mut residuals.iter().map(|r| (r - center).powi(2))));
+        b
+    };
 
     let is_aw = w_kind == Some(WeightKind::Analytic);
     let w_like: Vec<f64> = if is_aw { vec![1.0; n] } else { data.w.clone() };
@@ -3573,37 +3638,26 @@ fn exec_tobit_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessio
         n,
         px,
     };
-    let fit = maximize_damped(&prob, theta0, max_iter, &cancel)?;
-    let h_hat = fit.b[px].exp();
-    let sigma_hat = 1.0 / h_hat;
-    let var_hat = sigma_hat * sigma_hat;
-    let beta_hat: Vec<f64> = fit.b[..px].iter().map(|&gj| gj * sigma_hat).collect();
+    let in_results = TobitVarMl {
+        olsen: &prob,
+        aw: &aw_vec,
+    };
+    let fit = maximize_along_ml(
+        &in_results,
+        start(&x, px),
+        max_iter,
+        &tolerances,
+        false,
+        &cancel,
+    )?;
+    let failed = !fit.converged && !explicit_iterate;
+    let var_hat = fit.b[px];
+    let beta_hat = fit.b[..px].to_vec();
 
-    // Null model (constant-only when constant included, else zero-slope model for ll_0)
+    // Black-box Stata 19.5: the model without regressors takes the same path, also under `iterate()`.
     let ll_0 = {
         let ones = vec![1.0; n];
         let px0 = usize::from(include_constant);
-        let mean_y: f64 = data
-            .y
-            .iter()
-            .zip(&data.w)
-            .map(|(yi, wi)| yi * wi)
-            .sum::<f64>()
-            / wsum.max(1.0);
-        let sd_y = (data
-            .y
-            .iter()
-            .zip(&data.w)
-            .map(|(yi, wi)| wi * (yi - mean_y).powi(2))
-            .sum::<f64>()
-            / wsum.max(1.0))
-        .sqrt()
-        .max(1e-3);
-        let th0 = if include_constant {
-            vec![mean_y / sd_y, (1.0 / sd_y).ln()]
-        } else {
-            vec![(1.0 / sd_y).ln()]
-        };
         let prob0 = TobitOlsenMl {
             x: DesignRows::all(&ones, n, px0),
             y: &data.y,
@@ -3615,8 +3669,14 @@ fn exec_tobit_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessio
             n,
             px: px0,
         };
-        let fit0 = maximize_damped(&prob0, th0, max_iter, &cancel)?;
-        fit0.derivs.ll
+        let in_results = TobitVarMl {
+            olsen: &prob0,
+            aw: &aw_vec,
+        };
+        let b0 = start(&ones[..n * px0], px0);
+        maximize_along_ml(&in_results, b0, max_iter, &tolerances, false, &cancel)?
+            .derivs
+            .ll
     };
 
     // Exact VCE in Stata 19.5 `(beta, var(e.depvar))` coordinates
@@ -3720,7 +3780,7 @@ fn exec_tobit_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessio
         "converged",
         if fit.converged { 1.0 } else { 0.0 },
     );
-    put(&mut scalars, "rc", 0.0);
+    put(&mut scalars, "rc", if failed { 430.0 } else { 0.0 });
 
     let mut macros = BTreeMap::new();
     put_macros(
@@ -3798,7 +3858,8 @@ fn exec_tobit_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessio
         ml_model: None,
         anova_state: None,
     };
-    res.publish_owned_with_display(session, level, display)
+    res.publish_owned_with_display(session, level, display)?;
+    not_converged(failed)
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -3832,6 +3893,9 @@ fn interval_moments(a: f64, b: f64) -> (f64, f64, f64, f64, f64) {
 
 struct IntregMl<'a> {
     x: &'a [f64],
+    /// The regressors of the log of sigma: the constant, or the list of `het()`.
+    z: &'a [f64],
+    pz: usize,
     obs: &'a [IntObs],
     w: &'a [f64],
     aw_sqrt: &'a [f64],
@@ -3896,11 +3960,17 @@ impl IntregMl<'_> {
         }
     }
 
+    fn ln_sigma(&self, i: usize, b: &[f64]) -> f64 {
+        let row = &self.z[i * self.pz..(i + 1) * self.pz];
+        let own = row.iter().zip(&b[self.px..]);
+        own.fold(0.0, |sum, (z, g)| sum + z * g)
+    }
+
     fn scores(&self, b: &[f64]) -> Vec<f64> {
-        let p = self.px + 1;
-        let ln_s = b[self.px];
+        let p = self.px + self.pz;
         let mut sc = vec![0.0; self.n * p];
         for i in 0..self.n {
+            let ln_s = self.ln_sigma(i, b);
             let row = &self.x[i * self.px..(i + 1) * self.px];
             let mut mu = self.off[i];
             for j in 0..self.px {
@@ -3910,7 +3980,9 @@ impl IntregMl<'_> {
             for j in 0..self.px {
                 sc[i * p + j] = d_mu * row[j];
             }
-            sc[i * p + self.px] = d_ls;
+            for (j, z) in self.z[i * self.pz..(i + 1) * self.pz].iter().enumerate() {
+                sc[i * p + self.px + j] = d_ls * z;
+            }
         }
         sc
     }
@@ -3918,16 +3990,16 @@ impl IntregMl<'_> {
 
 impl MlProblem for IntregMl<'_> {
     fn dim(&self) -> usize {
-        self.px + 1
+        self.px + self.pz
     }
 
     fn loglik(&self, b: &[f64]) -> f64 {
-        let ln_s = b[self.px];
-        if !ln_s.is_finite() || ln_s.abs() > 30.0 {
-            return f64::NEG_INFINITY;
-        }
         let mut ll = 0.0;
         for i in 0..self.n {
+            let ln_s = self.ln_sigma(i, b);
+            if !ln_s.is_finite() || ln_s.abs() > 30.0 {
+                return f64::NEG_INFINITY;
+            }
             let row = &self.x[i * self.px..(i + 1) * self.px];
             let mut mu = self.off[i];
             for j in 0..self.px {
@@ -3943,26 +4015,20 @@ impl MlProblem for IntregMl<'_> {
     }
 
     fn derivs(&self, b: &[f64]) -> MlDerivs {
-        let p = self.px + 1;
-        let ln_s = b[self.px];
+        let p = self.px + self.pz;
         let mut ll = 0.0;
         let mut grad = vec![0.0; p];
         let mut neg_h = vec![0.0; p * p];
-        if !ln_s.is_finite() || ln_s.abs() > 30.0 {
-            return MlDerivs {
-                ll: f64::NEG_INFINITY,
-                grad,
-                neg_h,
-            };
-        }
         for i in 0..self.n {
             let row = &self.x[i * self.px..(i + 1) * self.px];
+            let own = &self.z[i * self.pz..(i + 1) * self.pz];
+            let ln_s = self.ln_sigma(i, b);
             let mut mu = self.off[i];
             for j in 0..self.px {
                 mu += row[j] * b[j];
             }
             let (li, d_mu, d_ls, nh_mm, nh_ms, nh_ss) = self.obs_eval(i, mu, ln_s);
-            if !li.is_finite() {
+            if !li.is_finite() || ln_s.abs() > 30.0 {
                 return MlDerivs {
                     ll: f64::NEG_INFINITY,
                     grad,
@@ -3971,21 +4037,28 @@ impl MlProblem for IntregMl<'_> {
             }
             let wi = self.w[i];
             ll += wi * li;
-            grad[self.px] += wi * d_ls;
-            neg_h[self.px * p + self.px] += wi * nh_ss;
+            for (a, za) in own.iter().enumerate() {
+                grad[self.px + a] += wi * d_ls * za;
+                let fa = wi * nh_ss * za;
+                for (c, zc) in own.iter().enumerate().skip(a) {
+                    neg_h[(self.px + a) * p + self.px + c] += fa * zc;
+                }
+            }
             for a in 0..self.px {
                 let xa = row[a];
                 grad[a] += wi * d_mu * xa;
-                neg_h[a * p + self.px] += wi * nh_ms * xa;
+                let fa = wi * nh_ms * xa;
+                for (c, zc) in own.iter().enumerate() {
+                    neg_h[a * p + self.px + c] += fa * zc;
+                }
                 let fa = wi * nh_mm * xa;
                 for c in a..self.px {
                     neg_h[a * p + c] += fa * row[c];
                 }
             }
         }
-        for a in 0..self.px {
-            neg_h[self.px * p + a] = neg_h[a * p + self.px];
-            for c in (a + 1)..self.px {
+        for a in 0..p {
+            for c in (a + 1)..p {
                 neg_h[c * p + a] = neg_h[a * p + c];
             }
         }
@@ -4002,6 +4075,7 @@ fn exec_intreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessi
     let (main_raw, opts_raw) = split_options(rest);
     let mut include_constant = true;
     let mut offset: Option<String> = None;
+    let mut het_raw: Option<String> = None;
     let mut vce_builder = VceOptionBuilder::default();
     let mut technique = Technique::default();
     let mut max_iter = 300usize;
@@ -4019,6 +4093,8 @@ fn exec_intreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessi
                 .filter(|s| !s.is_empty())
                 .ok_or_else(|| SessionError::syntax("offset() requires a variable"))?;
             offset = Some(resolve_single_var(session, v));
+        } else if abbrev(&lower, "het", 1) && het_raw.is_none() && arg.is_some() {
+            het_raw = arg;
         } else if lower == "vce" {
             vce_builder.set_vce(parse_vce(arg.as_deref().unwrap_or(""))?)?;
         } else if abbrev(&lower, "robust", 1) && arg.is_none() {
@@ -4069,8 +4145,27 @@ fn exec_intreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessi
     let dep2 = resolve_single_var(session, dep2_raw);
     let rhs_expanded = expand_plain_wildcards(session.dataset(), rhs_raw)?;
     let parsed_rhs = parse_factor_varlist(&rhs_expanded)?;
+    // `het(varlist [, noconstant])`: the log of sigma is linear in the list. Black-box Stata 19.5:
+    // without a variable there is nothing to model.
+    let (het_list, het_options) = split_options(het_raw.as_deref().unwrap_or(""));
+    let mut het_constant = true;
+    for OptionToken { name, arg, .. } in split_option_tokens(het_options) {
+        if !abbrev(&name, "noconstant", 6) || arg.is_some() {
+            return Err(SessionError::option_not_allowed(&name));
+        }
+        het_constant = false;
+    }
+    let parsed_het = match het_list.trim() {
+        "" if !het_constant => return Err(SessionError::runtime(100, "varlist required")),
+        "" => None,
+        list => {
+            let list = expand_plain_wildcards(session.dataset(), list)?;
+            Some(parse_factor_varlist(&list)?)
+        }
+    };
     let mut ts_terms = vec![dep1.clone(), dep2.clone()];
     ts_terms.extend(parsed_rhs.referenced_variables());
+    ts_terms.extend(parsed_het.iter().flat_map(|het| het.referenced_variables()));
     materialize_ts_columns(session, &ts_terms)?;
 
     // Validate dep1 & dep2 exist and are numeric, but DO NOT listwise-delete when only one is missing!
@@ -4087,6 +4182,7 @@ fn exec_intreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessi
     }
 
     let mut req_num = parsed_rhs.referenced_variables();
+    req_num.extend(parsed_het.iter().flat_map(|het| het.referenced_variables()));
     if let Some(ref v) = offset {
         req_num.push(v.clone());
     }
@@ -4199,6 +4295,20 @@ fn exec_intreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessi
     let kept_cols = screen_collinear(&mut expanded, &all_rows, &w, false);
     let x = gather_x(&expanded, &all_rows, &kept_cols);
     let px = kept_cols.len();
+    let het = match &parsed_het {
+        Some(terms) => {
+            let data = session.dataset();
+            let mut own = expand_design_matrix(data, &sample, terms, "lnsigma", het_constant)?;
+            let kept = screen_collinear(&mut own, &all_rows, &w, false);
+            Some((gather_x(&own, &all_rows, &kept), kept, own.spec))
+        }
+        None => None,
+    };
+    let ones = vec![1.0; n];
+    let (z, pz) = match &het {
+        Some((z, kept, _)) => (z.as_slice(), kept.len()),
+        None => (ones.as_slice(), 1),
+    };
     let cancel = session.cancel_token().clone();
 
     let y_adj: Vec<f64> = y_mid.iter().zip(&off_vec).map(|(yi, oi)| yi - oi).collect();
@@ -4215,7 +4325,20 @@ fn exec_intreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessi
         .sum();
     let s0 = (rss / wsum.max(1.0)).sqrt().max(1e-2);
     let mut b0 = b_ols;
-    b0.push(s0.ln());
+    match &het {
+        // The slopes of the log of sigma start at zero, or without a constant from its projection.
+        Some((_, kept, own)) if own.include_constant => {
+            b0.extend(kept.iter().map(|&c| match c + 1 == own.columns.len() {
+                true => s0.ln(),
+                false => 0.0,
+            }));
+        }
+        Some(_) => {
+            let target = vec![s0.ln(); n];
+            b0.extend(weighted_ols(z, &target, &w, n, pz).unwrap_or_else(|| vec![0.0; pz]));
+        }
+        None => b0.push(s0.ln()),
+    }
 
     let is_aw = w_kind == Some(WeightKind::Analytic);
     let w_like: Vec<f64> = if is_aw { vec![1.0; n] } else { w.clone() };
@@ -4228,6 +4351,8 @@ fn exec_intreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessi
 
     let prob = IntregMl {
         x: &x,
+        z,
+        pz,
         obs: &obs,
         w: &w_like,
         aw_sqrt: &aw_sqrt,
@@ -4237,11 +4362,12 @@ fn exec_intreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessi
     };
     let fit = maximize_damped(&prob, b0, max_iter, &cancel)?;
 
-    let ll_0 = if include_constant {
-        let ones = vec![1.0; n];
+    let ll_0 = if include_constant && het.is_none() {
         let mean_y = y_mid.iter().zip(&w).map(|(yi, wi)| yi * wi).sum::<f64>() / wsum.max(1.0);
         let prob0 = IntregMl {
             x: &ones,
+            z: &ones,
+            pz: 1,
             obs: &obs,
             w: &w_like,
             aw_sqrt: &aw_sqrt,
@@ -4255,7 +4381,7 @@ fn exec_intreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessi
         None
     };
 
-    let p = px + 1;
+    let p = px + pz;
     let n_eff = effective_n(&w, &all_rows, w_kind);
     let clusters = match &vce {
         VceSpec::Cluster(cv) => Some(cluster_groups(session, cv, &sample, &all_rows)?),
@@ -4274,13 +4400,22 @@ fn exec_intreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessi
     )?;
 
     let kx = expanded.spec.n_cols();
-    let k_total = kx + 1;
+    let k_total = kx + het.as_ref().map_or(1, |(_, _, own)| own.n_cols());
     let mut act_cols = kept_cols.clone();
-    act_cols.push(kx);
+    match &het {
+        Some((_, kept, _)) => act_cols.extend(kept.iter().map(|c| kx + c)),
+        None => act_cols.push(kx),
+    }
     let (b_full, v_full) = embed(&fit.b, &v_act, &act_cols, k_total);
 
     let mut design = expanded.spec.clone();
-    design.columns.push(aux_column_spec("lnsigma", "_cons"));
+    match het {
+        Some((_, _, own)) => {
+            design.columns.extend(own.columns);
+            design.factor_levels.extend(own.factor_levels);
+        }
+        None => design.columns.push(aux_column_spec("lnsigma", "_cons")),
+    }
     let stripes: Vec<(String, String)> = design.columns.iter().map(|c| c.stripe.clone()).collect();
 
     let non_cons: Vec<usize> = kept_cols
@@ -4310,10 +4445,6 @@ fn exec_intreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessi
         (ws, wd, pw, "Wald")
     };
 
-    let sigma_hat = fit.b[px].exp();
-    let se_lns = v_act[px * p + px].max(0.0).sqrt();
-    let se_sigma = sigma_hat * se_lns;
-
     let mut scalars = BTreeMap::new();
     put(&mut scalars, "N", n_eff);
     put(&mut scalars, "N_unc", n_unc);
@@ -4327,14 +4458,20 @@ fn exec_intreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessi
     put(&mut scalars, "df_m", df_m);
     put(&mut scalars, "chi2", chi2);
     put(&mut scalars, "p", p_val);
-    put(&mut scalars, "sigma", sigma_hat);
-    put(&mut scalars, "se_sigma", se_sigma);
+    if parsed_het.is_none() {
+        let sigma_hat = fit.b[px].exp();
+        let se_lns = v_act[px * p + px].max(0.0).sqrt();
+        put(&mut scalars, "sigma", sigma_hat);
+        put(&mut scalars, "se_sigma", sigma_hat * se_lns);
+    }
     put(&mut scalars, "rank", rank_act as f64);
     put(&mut scalars, "k", k_total as f64);
     put(&mut scalars, "k_eq", 2.0);
     put(&mut scalars, "k_eq_model", 1.0);
     put(&mut scalars, "k_dv", 2.0);
-    put(&mut scalars, "k_aux", 1.0);
+    if parsed_het.is_none() {
+        put(&mut scalars, "k_aux", 1.0);
+    }
     put(&mut scalars, "ic", fit.iterations as f64);
     put(
         &mut scalars,
@@ -4360,6 +4497,9 @@ fn exec_intreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessi
             ("properties", "b V"),
         ],
     );
+    if parsed_het.is_some() {
+        put_macros(&mut macros, &[("het", "heteroskedasticity")]);
+    }
     if let Some(off_m) = offset_macro {
         macros.insert("offset".to_string(), off_m);
     }

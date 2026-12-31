@@ -10,6 +10,7 @@ use super::bootstrap::{
     split_bootstrap_command, stat_var_label,
 };
 use super::rolling::save_rolling_dataset;
+use super::statsby::split_prefixes;
 use crate::byte_text::truncate_label_bytes;
 use crate::commands::{
     extract_if_in, is_reserved_stata_name, is_valid_stata_name_syntax, parse_options, split_options,
@@ -18,7 +19,10 @@ use crate::dataset::{ColumnData, StataDataset, StataNum, StataVariable};
 use crate::runtime::ado_loader::{quoted_end, strip_enclosing_quotes};
 use crate::runtime::expr::eval_scalar_expr;
 use crate::runtime::repetitions::{repeat, watched_run};
-use crate::session::{PathAccess, SessionError, StataMissing, StataScalar, StataSession};
+use crate::runtime::split_command_word;
+use crate::session::{
+    PathAccess, ReturnStore, SessionError, StataMissing, StataScalar, StataSession,
+};
 
 pub(super) type Run<'a> = dyn FnMut(&mut StataSession, &str) -> Result<(), SessionError> + 'a;
 
@@ -283,19 +287,122 @@ fn first_form_stats(session: &StataSession, list: &str) -> Result<Vec<Stat>, Ses
 }
 
 /// What to keep of a command called without an expression list: `_b`, or else all `r()` scalars.
-fn all_results(session: &StataSession, name: &str) -> Result<Vec<ExpItem>, SessionError> {
+fn all_results(session: &StataSession) -> Result<Vec<ExpItem>, SessionError> {
     if session.e_returns().get_matrix("b").is_some() {
         return Ok(vec![ExpItem::Blanket {
             se: false,
             eq: None,
         }]);
     }
-    let mut names = session.r_returns().scalar_names_in_posting_order();
+    all_scalars(session)
+}
+
+/// `return list` of commands built into Stata: it starts with the scalar they set first.
+/// This and all of the orders below are black-box Stata 19.5.
+const BUILT_IN_ORDERS: [&str; 10] = [
+    "N rho",
+    "N cov_12 Var_2 Var_1",
+    "N sum_w sum mean min max",
+    "N sum_w mean Var sd min max sum",
+    "N sum_w mean Var sd skewness kurtosis sum min max p1 p5 p10 p25 p50 p75 p90 p95 p99",
+    "N r c p_exact p1_exact",
+    "N r c chi2 p chi2_lr p_lr CramersV gamma ase_gam taub ase_taub p_exact p1_exact",
+    "N mss df_m rss df_r F chi2bart df_bart",
+    "N_neg N_negint N_0 N_pos N_posint N N_unique N_undoc",
+    "r1 r2 r3 r4 r5 r6 r7 r8 r9 r10 r11 r12 r13 r14 r15 r16 r17 r18 r19 r20",
+];
+
+/// `return list` of commands that are programs in Stata and set their scalars in another order
+/// here. It starts with the last one, as it does for any program.
+const PROGRAM_ORDERS: [&str; 23] = [
+    "N mean se lb ub level",
+    "mean N proportion se lb ub level",
+    "Var_se N Var sd lb ub level",
+    "ub_h lb_h Var_h mean_h ub_g lb_g Var_g mean_g N_pos ub lb Var mean N level",
+    "P_1 N_1 N P se ub lb z p_l p p_u level",
+    "N_1 N_2 P_1 P_2 N1 N2 P1 P2 P_diff se1 se2 se_diff0 se_diff lb1 ub1 lb2 ub2 lb_diff ub_diff \
+     z p_l p p_u level",
+    "p p_l p_u sd chi2 df N",
+    "sd p p_l p_u sd_2 sd_1 F df_2 df_1 N",
+    "N rho p p_l p_u p_tdist skewness kurtosis",
+    "N p_skew p_kurt chi2 p_chi2 P_chi2 P_kurt P_skew",
+    "p_adj p chi2_adj df chi2",
+    "p_2 p_pos p_neg N N_pos N_neg N_tie p p_l p_u",
+    "N N_pos N_neg N_tie sum_pos sum_neg Var_a z p p_l p_u p_exact p_l_exact p_u_exact",
+    "porder N N_1 N_2 group1 sum_obs sum_exp Var_a z p p_l p_u p_exact p_l_exact p_u_exact",
+    "N groups chi2 p chi2_cc p_cc p_exact p1_exact",
+    "p_cor p D p_2 p_1 D_2 D_1",
+    "N w10 p_w10 w50 p_w50 w0 p_w0 df_1 df_2",
+    "k_opp p k P_p N p_l p_u",
+    "d lb_d ub_d g lb_g ub_g delta1 lb_delta1 ub_delta1 delta2 lb_delta2 ub_delta2 r_pb lb_r_pb \
+     ub_r_pb N_1 N_2 level",
+    "se z kappa prop_e prop_o N",
+    "alpha k cov",
+    "lb ub se sd_w sd_b rho_t rho N",
+    "afp afe ub_afe lb_afe ub_or lb_or or chi2 p",
+];
+
+/// Entry of [`ReturnStore::scalar_order`] of results that `return` in a program of the user set. It
+/// is never a scalar name, so [`ReturnStore::scalar_names_in_posting_order`] skips it.
+const OF_PROGRAM: &str = "\u{1}of-program";
+
+/// Notes that `return` in a program of the user sets these results.
+pub(crate) fn mark_program_results(store: &mut ReturnStore) {
+    if store.scalar_order.iter().all(|name| name != OF_PROGRAM) {
+        store.scalar_order.push(OF_PROGRAM.to_string());
+    }
+}
+
+/// The names of the scalars in `r()` in the order in which Stata set them, and whether a built-in
+/// command did: `return list` starts with the first one then, and else with the last. The
+/// shortest order with all of the names counts, but none for a program of the user.
+pub(crate) fn scalars_as_set(store: &ReturnStore) -> (Vec<&str>, bool) {
+    let mut names = store.scalar_names_in_posting_order();
+    let is_of_program = store.scalar_order.iter().any(|name| name == OF_PROGRAM);
+    let built_in = BUILT_IN_ORDERS.iter().map(|order| (order, true));
+    let programs = PROGRAM_ORDERS.iter().map(|order| (order, false));
+    let found = built_in.chain(programs).filter_map(|(order, built_in)| {
+        let place = |name: &&str| order.split(' ').position(|other| other == *name);
+        let places: Option<Vec<_>> = names.iter().map(place).collect();
+        Some((order.len(), places?, built_in))
+    });
+    let Some((_, places, built_in)) = found.min_by_key(|found| found.0).filter(|_| !is_of_program)
+    else {
+        return (names, false);
+    };
+    let mut placed: Vec<_> = places.into_iter().zip(names).collect();
+    placed.sort_unstable();
+    names = placed.into_iter().map(|(_, name)| name).collect();
+    if !built_in {
+        names.reverse();
+    }
+    (names, built_in)
+}
+
+/// [`all_scalars`] of `command`, which has run once and will run on one group of rows after the
+/// other. Not for a program: Stata gives it all of the data with an `if`, which it may ignore.
+pub(super) fn group_scalars(
+    session: &StataSession,
+    command: &str,
+) -> Result<Vec<ExpItem>, SessionError> {
+    let start = split_prefixes(session, command).0;
+    if session
+        .program(split_command_word(&command[start..]).0)
+        .is_some()
+    {
+        let text = "expression list required for the results of a program";
+        return Err(fail(198, text));
+    }
+    all_scalars(session)
+}
+
+/// All `r()` scalars that a command left, in the order of Stata's `return list`.
+fn all_scalars(session: &StataSession) -> Result<Vec<ExpItem>, SessionError> {
+    let (mut names, built_in) = scalars_as_set(session.r_returns());
     if names.is_empty() {
         return Err(fail(100, "expression list required"));
     }
-    // A program lists the last one first.
-    if session.program(name).is_some() {
+    if !built_in {
         names.reverse();
     }
     let item = |name: &str| ExpItem::Expr {
@@ -446,7 +553,7 @@ pub fn exec_simulate(
     let reps = options.reps.filter(|reps| *reps >= 1.0);
     let reps = reps.ok_or_else(|| fail(198, "reps() must be a positive integer"))? as usize;
     if items.is_empty() {
-        items = all_results(session, &name)?;
+        items = all_results(session)?;
     }
     let mut stats = list_stats(session, &items, "_sim")?;
     if old {

@@ -1,0 +1,170 @@
+{
+  "schema_version": 1,
+  "case_id": "infix_specifications",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {},
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": null,
+      "n_obs": 6,
+      "variables": [
+        {
+          "name": "id",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": null,
+          "display_format": "%9.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 5.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 6.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "v",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": null,
+          "display_format": "%9.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 12.5
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": ".a"
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 100.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            }
+          ]
+        },
+        {
+          "name": "s",
+          "storage_type": {
+            "kind": "str",
+            "width": 3
+          },
+          "label": null,
+          "display_format": "%9s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "abc"
+            },
+            {
+              "kind": "str",
+              "value": "de"
+            },
+            {
+              "kind": "str",
+              "value": "xyz"
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": "q"
+            },
+            {
+              "kind": "str",
+              "value": "hel"
+            }
+          ]
+        }
+      ],
+      "value_labels": {
+        "yes": {
+          "1": "Yes"
+        }
+      },
+      "characteristics": [],
+      "sort_keys": [],
+      "unordered_tie_keys": null
+    },
+    "stdout": "infix id 1-3 v 5-8 str s 9-11 n 12-14 using a.raw -> 0 6 4 1\n  id float %9.0g|1|2|3|.|5|6\n  v float %9.0g|12.5|3|.a|.|100|.\n  s str3 %9s|abc|de|xyz||q|hel\n  n float %9.0g|7|-8|.|.|9|.\ninfix byte id v 1-8 using a.raw -> 0 6 2 1\n  id byte %8.0g|1|2|3|.|5|6\n  v byte %8.0g|12|3|.a|.|100|.\ninfix a1-a3 1-3 using a.raw -> 0 6 3 1\n  a1 byte %8.0g|0|0|0|.|0|0\n  a2 byte %8.0g|0|0|0|.|0|0\n  a3 byte %8.0g|1|2|3|.|5|6\ninfix a1-a3 1-4 using a.raw -> 614 0 0 0\ninfix 2 lines 1: id 1 str s 3-4 2: a 1-2 b 4-5 using two.raw -> 0 3 4 1\n  id byte %8.0g|1|2|3\n  s str2 %9s|aa|bb|cc\n  a float %9.0g|10|30|.\n  b float %9.0g|20|40|.\ninfix id 1 str s 3-4 / a 1-2 b 4-5 using two.raw -> 0 3 4 1\n  id byte %8.0g|1|2|3\n  s str2 %9s|aa|bb|cc\n  a float %9.0g|10|30|.\n  b float %9.0g|20|40|.\ninfix 3 lines id 1 using two.raw -> 0 2 1 1\n  id byte %8.0g|1|3\ninfix id 1 / using two.raw -> 0 3 1 1\n  id byte %8.0g|1|2|3\ninfix 3: 1: id 1 using two.raw -> 0 2 1 1\n  id byte %8.0g|1|3\ninfix 2 lines id 1 / / using two.raw -> 614 0 0 0\ninfix 2 firstlineoffile 2 lines a 1-2 b 4-5 using two.raw -> 0 2 2 1\n  a float %9.0g|10|30\n  b float %9.0g|20|40\ninfix 2: b 4-5 1: id 1 using two.raw -> 0 3 2 1\n  b float %9.0g|20|40|.\n  id byte %8.0g|1|2|3\ninfix id using a.raw -> 198 0 0 0\ninfix 1-3 using a.raw -> 614 0 0 0\ninfix id 3-1 using a.raw -> 614 0 0 0\ninfix id 0-2 using a.raw -> 614 0 0 0\ninfix id 1- using a.raw -> 614 0 0 0\ninfix id -3 using a.raw -> 614 0 0 0\ninfix 2 fir id 1 using a.raw -> 614 0 0 0\ninfix 2 line id 1 using a.raw -> 614 0 0 0\ninfix 1 lines 2: id 1 using a.raw -> 614 0 0 0\ninfix int 1 using a.raw -> 614 0 0 0\ninfix id 1-3 -4 using a.raw -> 198 0 0 0\ninfix id 1-3 4 using a.raw -> 614 0 0 0\ninfix float using a.raw -> 198 0 0 0\ninfix str4 long 1 using a.raw -> 198 0 0 0\ninfix x.y 1-3 using a.raw -> 198 0 0 0\ninfix 9z 1 using a.raw -> 198 0 0 0\ninfix id 1.5-3 using a.raw -> 198 0 0 0\ninfix (a b) 1-4 using a.raw -> 198 0 0 0\ninfix id 1 id 2 using a.raw -> 110 0 0 0\ninfix a1-a1 1-2 using a.raw -> 0 6 1 1\n  a1 float %9.0g|0|0|0|.|0|0\ninfix a-a 1-2 using a.raw -> 614 0 0 0\ninfix int id 1 - 3 double v 5-8 str2 s 9-11 using a -> 0 6 3 1\n  id int %8.0g|1|2|3|.|5|6\n  v double %10.0g|12.5|3|.a|.|100|.\n  s str3 %9s|abc|de|xyz||q|hel\ninfix byte a 1-3 int b 5-8 long c 5 double d 3 using a.raw in 1/3 -> 0 3 4 1\n  a byte %8.0g|1|2|3\n  b int %8.0g|12|3|.a\n  c byte %8.0g|1|.|.\n  d byte %8.0g|1|2|3\ninfix id 1-3 str s 9-11 using a.raw if id > 2 -> 0 4 2 1\n  id float %9.0g|3|.|5|6\n  s str3 %9s|xyz||q|hel\ninfix id 1-3 using a.raw in 4/l -> 0 3 1 1\n  id float %9.0g|.|5|6\ninfix byte a 1-3 b 5-7 c 9-11 d 13-14 e 17-18 f 21-22 g 24-26 using n.raw -> 0 3 7 1\n  a byte %8.0g|.|12|1\n  b float %9.0g|12|.|.\n  c float %9.0g|100|.|2\n  d float %9.0g|3|.|.\n  e float %9.0g|.z|.|.\n  f float %9.0g|.|.|.\n  g float %9.0g|.|.|.\ninfix a 1-4 str b 6-9 str c 1-9 using n.raw -> 0 3 3 1\n  a float %9.0g|300|.|1\n  b str4 %9s|2 1|ab\"|2\n  c str9 %9s|300 1 2 1|12\" \"ab\"|1       2\ninfix str wide 1-300 strL s 1-3 using a.raw in 1/2 -> 0 2 2 1\n  wide str300 %300s|001 12.5abc  7|002  3.0 de -8\n  s strL %9s|001|002\ninfix str id 1-3 str s 5-12 using unended.raw -> 0 2 2 1\n  id str3 %9s|001|002\n  s str8 %9s|abc 7|de 81\n\ninfix n 9 s 8-9 end 8-12 using unended.raw -> 0 2 3 1\n  n byte %8.0g|7|1\n  s float %9.0g|7|81\n  end float %9.0g|7|.\ninfix id 1-3 using a.raw v 5-8 -> 198 0 0 0\ninfix id 1-3, using(a.raw) -> 100 0 0 0\ninfix id 1-3 using nofile.raw -> 601 0 0 0\ninfix id 1-3 using a.raw, foo -> 198 0 0 0\ninfix id 1-3 using a.raw in -2/l -> 198 0 0 0\n18 1\n601 0 0 Yes\n",
+    "output_files": {},
+    "completed": true
+  }
+}

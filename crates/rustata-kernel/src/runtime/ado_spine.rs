@@ -159,6 +159,7 @@ pub struct AdoSpineState {
     pub(crate) graphics_off: bool,
     /// `set checksum on`, which Stata only heeds for files from the internet.
     pub(crate) checksum_on: bool,
+    pub(crate) margins_runs: crate::estimation::margins::MarginsRuns,
 }
 
 impl AdoSpineState {
@@ -170,6 +171,7 @@ impl AdoSpineState {
         self.constraints.clear();
         self.tab_objects.clear();
         self.sersets = super::serset::Sersets::default();
+        self.margins_runs = Default::default();
     }
 
     /// Frame exit: estimation results (`_estimates hold`), `r()` results (`_return hold`), and
@@ -1694,6 +1696,8 @@ pub(crate) fn handles(cmd_lower: &str) -> bool {
             | "_vce_parse"
             | "_vce_parserun"
             | "_assert"
+            | "_marg_save"
+            | "_mkvec"
             | "cscript"
             | "findfile"
             | "sysdir"
@@ -1728,6 +1732,8 @@ pub(crate) fn exec(
         "_vce_parse" => exec_vce_parse(session, rest),
         "_vce_parserun" => exec_vce_parserun(session, rest, depth),
         "_assert" => exec_assert(session, rest),
+        "_marg_save" => crate::estimation::margins::exec_marg_save(session, rest),
+        "_mkvec" => super::ado_vectors::exec_mkvec(session, rest),
         "cscript" => exec_cscript(session, rest),
         "findfile" => exec_findfile(session, rest),
         "sysdir" => exec_sysdir(session, rest),
@@ -1878,7 +1884,7 @@ fn exec_unabbrev(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
 // _estimates
 // =============================================================================================
 
-fn exec_estimates(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
+pub(crate) fn exec_estimates(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     with_changed_flag_kept(session, |session| exec_estimates_subcommand(session, rest))
 }
 
@@ -1886,7 +1892,7 @@ fn exec_estimates_subcommand(session: &mut StataSession, rest: &str) -> Result<(
     let (main, opts) = split_options(rest);
     let (sub, args) = first_word(main);
     match sub {
-        "hold" => {
+        "h" | "ho" | "hol" | "hold" => {
             let name = single_name(args).map_err(|error| match args.trim().find(['[', ' ']) {
                 Some(1..) => SessionError::runtime(101, "one name expected"),
                 _ => error,
@@ -1897,13 +1903,13 @@ fn exec_estimates_subcommand(session: &mut StataSession, rest: &str) -> Result<(
             let mut as_estimates = false;
             let mut varname: Option<String> = None;
             for opt in parse_options(opts)? {
-                match opt.name.to_ascii_lowercase().as_str() {
-                    "copy" => copy = true,
-                    "restore" => restore = true,
-                    "nullok" => nullok = true,
+                match opt.raw_name.as_str() {
+                    o if abbrev(o, "copy", 1) && opt.arg.is_none() => copy = true,
+                    o if abbrev(o, "restore", 1) && opt.arg.is_none() => restore = true,
+                    o if abbrev(o, "nullok", 1) && opt.arg.is_none() => nullok = true,
                     "estsystem" if opt.arg.is_none() => {}
                     "estimates" if opt.arg.is_none() => as_estimates = true,
-                    "varname" => {
+                    o if abbrev(o, "varname", 3) => {
                         let v = opt.arg.as_deref().unwrap_or("").trim().to_string();
                         if !is_valid_stata_name(&v) {
                             return Err(opt_err("varname() invalid"));
@@ -2006,7 +2012,7 @@ fn exec_estimates_subcommand(session: &mut StataSession, rest: &str) -> Result<(
             });
             Ok(())
         }
-        "unhold" => {
+        "u" | "un" | "unh" | "unho" | "unhol" | "unhold" => {
             no_options(opts)?;
             // `_b[x]` and `a b` are names that no results have.
             let name = match single_name(args) {
@@ -2017,9 +2023,14 @@ fn exec_estimates_subcommand(session: &mut StataSession, rest: &str) -> Result<(
         }
         "drop" => {
             no_options(opts)?;
-            let names: Vec<String> = args.split_whitespace().map(str::to_string).collect();
+            let mut names: Vec<String> = args.split_whitespace().map(str::to_string).collect();
             if names.is_empty() {
                 return Err(opt_err("name required"));
+            }
+            if names == ["_all"] {
+                let held = session.ado_spine().held_estimates.iter();
+                names = held.map(|h| h.name.clone()).collect();
+                names.extend(session.stored_estimates().keys().cloned());
             }
             for name in names {
                 if let Some(pos) = session
@@ -3370,7 +3381,15 @@ pub(crate) fn current_filedate() -> String {
 pub(crate) fn c_value(session: &StataSession, name: &str) -> Option<StataValue> {
     let os_is_mac = cfg!(target_os = "macos");
     let os_is_windows = cfg!(target_os = "windows");
+    let folder = |path: &std::path::Path| text(super::macros::path_text(path));
     Some(match name {
+        "pwd" => folder(&super::absolute_directory(session.working_directory())),
+        "tmpdir" => folder(&std::env::temp_dir()),
+        "dirsep" => text("/"),
+        "version_rng" => num(14.0),
+        // Black-box Stata 19.5: empty until they are set, which Rustata refuses.
+        "copycolor" | "locale_ui" | "lstretch" | "showbaselevels" | "showemptycells"
+        | "showomitted" | "tracehilite" => text(""),
         "stata_version" => num(19.5),
         "frame" => text(session.current_frame_name().to_string()),
         "frames" => text(session.frame_names().join(" ")),
@@ -3461,6 +3480,12 @@ pub(crate) fn c_value(session: &StataSession, name: &str) -> Option<StataValue> 
             "on"
         }),
         "maxvar" => num(5000.0),
+        // The smallest type that holds the number of every row.
+        "obs_t" => text(match session.dataset().n_obs() {
+            0..=100 => "byte",
+            101..=32_740 => "int",
+            _ => "long",
+        }),
         "changed" => num(f64::from(u8::from(session.dataset().is_dirty()))),
         "filename" => text(session.dataset().source_path().unwrap_or("")),
         "filedate" => text(session.dataset().file_date().unwrap_or("")),

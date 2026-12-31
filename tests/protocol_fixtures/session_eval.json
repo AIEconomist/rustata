@@ -15,7 +15,7 @@
         "result": {
           "rc": 0, "ok": true, "cancelled": false, "output": "2\n", "output_truncated": false, "error": null,
           "dataset_revision": "$number", "structural_revision": "$number", "n_obs": 5, "n_vars": 2,
-          "estimation_changed": false, "estimation_card": null, "plots_added": [], "duration_ms": "$number"
+          "estimation_changed": false, "estimation_card": null, "plots_added": [], "windows": [], "duration_ms": "$number"
         }
       }
     },
@@ -26,9 +26,9 @@
         "jsonrpc": "2.0", "protocol_version": "1.0", "id": 2,
         "result": {
           "rc": 199, "ok": false, "cancelled": false, "output": "", "output_truncated": false,
-          "error": { "rc": 199, "message": "$nonempty_string" },
+          "error": { "rc": 199, "message": "$nonempty_string", "command": "nosuchcommand" },
           "dataset_revision": "$number", "structural_revision": "$number", "n_obs": 5, "n_vars": 2,
-          "estimation_changed": false, "estimation_card": null, "plots_added": [], "duration_ms": "$number"
+          "estimation_changed": false, "estimation_card": null, "plots_added": [], "windows": [], "duration_ms": "$number"
         }
       }
     },
@@ -40,7 +40,7 @@
         "result": {
           "rc": 0, "ok": true, "cancelled": false, "output": "", "output_truncated": false, "error": null,
           "dataset_revision": "$number", "structural_revision": "$number", "n_obs": 5, "n_vars": 2,
-          "estimation_changed": false, "estimation_card": null, "plots_added": ["plot-1"], "duration_ms": "$number"
+          "estimation_changed": false, "estimation_card": null, "plots_added": ["plot-1"], "windows": [], "duration_ms": "$number"
         }
       }
     },
@@ -52,7 +52,7 @@
         "result": {
           "rc": 0, "ok": true, "cancelled": false, "output": "", "output_truncated": false, "error": null,
           "dataset_revision": "$number", "structural_revision": "$number", "n_obs": 5, "n_vars": 2,
-          "estimation_changed": false, "estimation_card": null, "plots_added": ["plot-2"], "duration_ms": "$number"
+          "estimation_changed": false, "estimation_card": null, "plots_added": ["plot-2"], "windows": [], "duration_ms": "$number"
         }
       }
     },
@@ -64,7 +64,7 @@
         "result": {
           "rc": 0, "ok": true, "cancelled": false, "output": "", "output_truncated": false, "error": null,
           "dataset_revision": "$number", "structural_revision": "$number", "n_obs": 5, "n_vars": 2,
-          "estimation_changed": false, "estimation_card": null, "plots_added": ["plot-3"], "duration_ms": "$number"
+          "estimation_changed": false, "estimation_card": null, "plots_added": ["plot-3"], "windows": [], "duration_ms": "$number"
         }
       }
     },
@@ -76,7 +76,7 @@
         "result": {
           "rc": 0, "ok": true, "cancelled": false, "output": "file fig.svg saved as SVG format\n", "output_truncated": false, "error": null,
           "dataset_revision": "$number", "structural_revision": "$number", "n_obs": 5, "n_vars": 2,
-          "estimation_changed": false, "estimation_card": null, "plots_added": [], "duration_ms": "$number"
+          "estimation_changed": false, "estimation_card": null, "plots_added": [], "windows": [], "duration_ms": "$number"
         }
       },
       "files_after": { "fig.svg": true }
@@ -89,7 +89,7 @@
         "result": {
           "rc": 0, "ok": true, "cancelled": false, "output": "", "output_truncated": false, "error": null,
           "dataset_revision": "$number", "structural_revision": "$number", "n_obs": 5, "n_vars": 2,
-          "estimation_changed": false, "estimation_card": null, "plots_added": ["plot-4"], "duration_ms": "$number"
+          "estimation_changed": false, "estimation_card": null, "plots_added": ["plot-4"], "windows": [], "duration_ms": "$number"
         }
       }
     },
@@ -99,9 +99,9 @@
       "response": {
         "jsonrpc": "2.0", "protocol_version": "1.0", "id": 8,
         "result": {
-          "rc": 301, "ok": false, "cancelled": false, "output": "", "output_truncated": false, "error": { "rc": 301, "message": "last estimates not found" },
+          "rc": 301, "ok": false, "cancelled": false, "output": "", "output_truncated": false, "error": { "rc": 301, "message": "last estimates not found", "command": "coefplot" },
           "dataset_revision": "$number", "structural_revision": "$number", "n_obs": 5, "n_vars": 2,
-          "estimation_changed": false, "estimation_card": null, "plots_added": [], "duration_ms": "$number"
+          "estimation_changed": false, "estimation_card": null, "plots_added": [], "windows": [], "duration_ms": "$number"
         }
       }
     },
@@ -113,7 +113,7 @@
         "result": {
           "rc": 0, "ok": true, "cancelled": false, "output": "199\n", "output_truncated": false, "error": null,
           "dataset_revision": "$number", "structural_revision": "$number", "n_obs": 5, "n_vars": 2,
-          "estimation_changed": false, "estimation_card": null, "plots_added": [], "duration_ms": "$number"
+          "estimation_changed": false, "estimation_card": null, "plots_added": [], "windows": [], "duration_ms": "$number"
         }
       }
     },
@@ -125,7 +125,7 @@
         "result": {
           "rc": 0, "ok": true, "cancelled": false, "output": "", "output_truncated": false, "error": null,
           "dataset_revision": "$number", "structural_revision": "$number", "n_obs": 5, "n_vars": 2,
-          "estimation_changed": true, "estimation_card": "$object", "plots_added": [], "duration_ms": "$number"
+          "estimation_changed": true, "estimation_card": "$object", "plots_added": [], "windows": [], "duration_ms": "$number"
         }
       }
     },
@@ -137,7 +137,7 @@
         "result": {
           "rc": 0, "ok": true, "cancelled": false, "output": "", "output_truncated": false, "error": null,
           "dataset_revision": "$number", "structural_revision": "$number", "n_obs": 5, "n_vars": 3,
-          "estimation_changed": false, "estimation_card": null, "plots_added": [], "duration_ms": "$number"
+          "estimation_changed": false, "estimation_card": null, "plots_added": [], "windows": [], "duration_ms": "$number"
         }
       }
     }

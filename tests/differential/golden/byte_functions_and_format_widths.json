@@ -1,0 +1,104 @@
+{
+  "schema_version": 1,
+  "case_id": "byte_functions_and_format_widths",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {},
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": null,
+      "n_obs": 3,
+      "variables": [
+        {
+          "name": "s",
+          "storage_type": {
+            "kind": "str",
+            "width": 8
+          },
+          "label": null,
+          "display_format": "%9s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "añb"
+            },
+            {
+              "kind": "str",
+              "value": "xyz"
+            },
+            {
+              "kind": "str",
+              "value": ""
+            }
+          ]
+        },
+        {
+          "name": "cut",
+          "storage_type": {
+            "kind": "str",
+            "width": 8
+          },
+          "label": null,
+          "display_format": "%9s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "b"
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            }
+          ]
+        },
+        {
+          "name": "n",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": null,
+          "display_format": "%9.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 4.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            }
+          ]
+        }
+      ],
+      "value_labels": {},
+      "characteristics": [],
+      "sort_keys": [],
+      "unordered_tie_keys": null
+    },
+    "stdout": "(1 missing value generated)\n(2 missing values generated)\nell|ll|3\nbyte byte\nint int\nint int\nlong long\nl 0 L\nldl 0 L2D\nL2D2 0 L2D2\ns1 0 S\nf2l 0 F\nlf 0 \nsd 0 DS\ndl2s12 0 L2DS12\nq 198 \nl.x 198 \n 0 \ns12s2 0 S2S12\nds4s1 0 DSS4\nl2d11d10 0 L2D21\nl.d.s2.s1 0 LDSS2\nl. 0 L\nd21 198 \nx 0 x\nld.x 0 LD.x\nl2l3.x 0 L5.x\nL0.x 0 x\nls4d.x 0 LDS4.x\nl.nosuch 0 L.nosuch\n1.x 198 \ni.x 101 \nxyz.x 198 \nl.x l.y 101 \nL(1/2).x 101 \n 101 \ns12.s2.x 0 S2S12.x\nd11.d10.x 0 D21.x\nL.1.x 0 L.x\nib2.x 101 \nl.x#l.y 101 \nell3\n109\n%9.0g 9\n%-12.3f 12\n%010.2f 10\n%8.0gc 8\n%s .\n%12s 12\n%-5s 5\n%~20s 20\n%f .\n%g .\n%td 9\n%tc 18\n%tC 18\n%tm 7\n%tq 6\n%tw 7\n%th 6\n%ty 4\n%tg 9\n%tb .\n%tdMonth_dd,_CCYY 18\n%tmMonth_CCYY 14\n%tcMonth_DD_hh:MM_AM 21\n%3000s .\nabc .\n.\n",
+    "output_files": {},
+    "completed": true
+  }
+}

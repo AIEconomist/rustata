@@ -381,6 +381,7 @@ export class WasmWorkerTransport implements ProtocolTransport {
         estimation_changed: false,
         estimation_card: null,
         plots_added: [],
+        windows: [],
         duration_ms: Math.max(0, Date.now() - running.startedAt),
       };
       pendingCall.resolve(cancelledResult);

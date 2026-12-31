@@ -4,6 +4,7 @@ pub mod data;
 pub mod data_glue;
 pub(crate) mod destring;
 pub mod excel;
+mod fisher_exact;
 pub mod gis;
 pub mod graphics;
 pub mod gtools;

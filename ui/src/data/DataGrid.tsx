@@ -32,6 +32,17 @@ import {
   verticalMetrics,
 } from "./virtual";
 
+/** Where to go: an observation, a variable, or both. `tick` changes to repeat a jump. */
+export interface GridJump {
+  /** One-based observation number. */
+  row?: number;
+  /** The variable to put first in view. */
+  variable?: string;
+  /** Give the grid the keyboard. */
+  focus?: boolean;
+  tick: number;
+}
+
 export interface DataGridProps {
   meta: DatasetMeta;
   /**
@@ -49,12 +60,13 @@ export interface DataGridProps {
   sampleHighlight?: SampleHighlight;
   /** Invoked when the user activates "Merge results" from a generated merge indicator header. */
   onInspectMerge?: (varName: string, anchor: { x: number; y: number }) => void;
-  /** Jump request: one-based observation number; `tick` changes to repeat a jump. */
-  goto?: { row: number; tick: number };
+  goto?: GridJump;
   /** Viewport size to assume where the DOM reports none (tests without a layout engine). */
   viewport?: { width: number; height: number };
   /** Reports the one-based range of visible observations. */
   onVisibleRows?: (first: number, last: number) => void;
+  /** Gets what is typed into the grid, for the command line; empty for Escape. */
+  onType?: (text: string) => void;
 }
 
 const SPARK_W = 52;
@@ -145,6 +157,7 @@ function headerTitle(variable: VariableMeta): string {
 
 const ColumnHeader = memo(function ColumnHeader({
   variable,
+  marked,
   left,
   width,
   onOpenMergeMenu,
@@ -152,6 +165,8 @@ const ColumnHeader = memo(function ColumnHeader({
   onHideMissingTags,
 }: {
   variable: VariableMeta;
+  /** The last jump went here. */
+  marked: boolean;
   left: number;
   width: number;
   onOpenMergeMenu?: (varName: string, anchor: { x: number; y: number }) => void;
@@ -182,8 +197,14 @@ const ColumnHeader = memo(function ColumnHeader({
       data-merge-indicator={mergeable ? "true" : undefined}
       tabIndex={mergeable ? 0 : undefined}
       title={headerTitle(variable)}
+      aria-current={marked || undefined}
       className="absolute top-0 flex flex-col justify-center gap-0.5 border-r border-b border-line px-2"
-      style={{ left, width, height: HEADER_HEIGHT }}
+      style={{
+        left,
+        width,
+        height: HEADER_HEIGHT,
+        boxShadow: marked ? "inset 0 -2px 0 var(--rs-accent)" : undefined,
+      }}
       onContextMenu={
         mergeable
           ? (event: MouseEvent<HTMLDivElement>) => {
@@ -285,6 +306,7 @@ export function DataGrid({
   goto,
   viewport,
   onVisibleRows,
+  onType,
 }: DataGridProps) {
   const scroller = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({
@@ -411,9 +433,18 @@ export function DataGrid({
   const gotoTick = goto?.tick;
   useEffect(() => {
     if (goto === undefined) return;
-    const target = clampOffset(metrics, offsetForRow(metrics, goto.row - 1));
-    urgentOffset.current = target;
-    scrollTo(target);
+    if (goto.row !== undefined) {
+      const target = clampOffset(metrics, offsetForRow(metrics, goto.row - 1));
+      urgentOffset.current = target;
+      scrollTo(target);
+    }
+    const element = scroller.current;
+    const column = goto.variable === undefined ? -1 : names.indexOf(goto.variable);
+    if (element && column >= 0) {
+      element.scrollLeft = layout.lefts[column];
+      setScrollLeft(element.scrollLeft);
+    }
+    if (goto.focus) element?.focus();
     // Only a new tick is a new request; the other inputs are read as they are at that moment.
   }, [gotoTick]);
 
@@ -456,9 +487,18 @@ export function DataGrid({
       Home: 0,
       End: metrics.maxOffset,
     };
-    if (!(event.key in moves)) return;
+    if (event.key in moves) {
+      event.preventDefault();
+      scrollTo(moves[event.key]);
+      return;
+    }
+    // The grid has no use for letters: they start the next command. Space may scroll.
+    const { key, target, currentTarget, ctrlKey, metaKey, altKey, nativeEvent } = event;
+    if (!onType || target !== currentTarget || headerMenu) return;
+    if (ctrlKey || metaKey || altKey || nativeEvent.isComposing) return;
+    if (key !== "Escape" && (key.length !== 1 || key === " ")) return;
     event.preventDefault();
-    scrollTo(moves[event.key]);
+    onType(key === "Escape" ? "" : key);
   };
 
   // Fetch what is in view: at once when idle or on explicit `goto` jumps, at most every 80 ms
@@ -491,6 +531,15 @@ export function DataGrid({
     if (rows.firstVisible >= 0) onVisibleRows?.(rows.firstVisible + 1, rows.lastVisible + 1);
   }, [rows.firstVisible, rows.lastVisible, onVisibleRows]);
 
+  // Where the last jump went. A column near the right end cannot come first, so it is marked.
+  const markedRow = goto?.row === undefined ? undefined : goto.row - 1;
+  const markedVariable = names.includes(goto?.variable ?? "") ? goto?.variable : undefined;
+  const place = [
+    markedVariable && `At ${markedVariable}.`,
+    markedRow !== undefined && `At observation ${formatCount(markedRow + 1)}.`,
+    onType && "Type a command or press Escape for the command line.",
+  ];
+
   const visibleColumns = variables.slice(columns.first, columns.end);
   const totalWidth = gutter + layout.total;
   const rowIndexes: number[] = [];
@@ -502,13 +551,14 @@ export function DataGrid({
       role="grid"
       tabIndex={0}
       aria-label="Dataset"
+      aria-description={place.filter(Boolean).join(" ") || undefined}
       aria-rowcount={meta.n_obs + 1}
       aria-colcount={meta.n_vars + 1}
       data-testid={TESTIDS.dataGridScroller}
       data-scaled={metrics.scaled}
       onScroll={onScroll}
       onKeyDown={onKeyDown}
-      className="relative h-full min-h-0 w-full overflow-auto bg-panel outline-none focus-visible:outline-2 focus-visible:-outline-offset-2"
+      className="relative h-full min-h-0 w-full overflow-auto bg-panel focus-visible:-outline-offset-2"
     >
       <div
         style={{
@@ -542,6 +592,7 @@ export function DataGrid({
               <ColumnHeader
                 key={variable.name}
                 variable={variable}
+                marked={variable.name === markedVariable}
                 left={gutter + layout.lefts[columns.first + i]}
                 width={layout.widths[columns.first + i]}
                 onOpenMergeMenu={onInspectMerge ? onOpenMergeMenu : undefined}
@@ -581,7 +632,8 @@ export function DataGrid({
                 : markedDropped
                   ? "bg-dropped"
                   : "bg-sunken";
-              const gutterStripe = markedIncluded
+              const atRow = row === markedRow;
+              const gutterStripe = markedIncluded || (atRow && !markedDropped)
                 ? "inset 2px 0 0 var(--rs-accent)"
                 : markedDropped
                   ? "inset 2px 0 0 var(--rs-brand-strong)"
@@ -600,7 +652,8 @@ export function DataGrid({
                 >
                   <div
                     role="rowheader"
-                    className={`rs-num sticky left-0 z-10 flex h-full items-center justify-end border-r border-line px-2 text-badge text-ink-3 ${gutterBg}`}
+                    aria-current={atRow || undefined}
+                    className={`rs-num sticky left-0 z-10 flex h-full items-center justify-end border-r border-line px-2 text-badge ${atRow ? "font-semibold text-ink" : "text-ink-3"} ${gutterBg}`}
                     style={{
                       width: gutter,
                       boxShadow: gutterStripe,

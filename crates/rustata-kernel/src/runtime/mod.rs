@@ -1,10 +1,12 @@
 pub mod ado_loader;
 pub mod ado_spine;
 pub(crate) mod ado_support;
+mod ado_vectors;
 pub mod control_flow;
 pub(crate) mod exact_digits;
 pub mod expr;
 pub mod expr_ext;
+mod failed_command;
 pub mod macros;
 pub(crate) mod mata_runtime;
 pub(crate) mod regex_syntax;
@@ -29,7 +31,6 @@ use crate::stata_parser::{PrefixKind, SourceContext, parse_command_shape};
 
 use self::control_flow::StoredProgram;
 use self::expr::eval_scalar_expr;
-use self::macros::unquote_stata_literal;
 use self::source::{SourceCursor, SourceItem, is_valid_stata_name};
 
 const MAX_PROGRAM_DEPTH: usize = 64;
@@ -90,7 +91,10 @@ pub(crate) fn execute_command_of_mata(
 ) -> Result<(), SessionError> {
     let name = "<mata stata()>";
     let stream = control_flow::LineStream::new(SourceCursor::new(name, text), false);
-    execute_lines(session, name, stream.of_command(), None, depth).map(|_| ())
+    let result = execute_lines(session, name, stream.of_command(), None, depth);
+    // Mata gets the return code. If it stops because of it, that is an error of its own.
+    failed_command::forget();
+    result.map(|_| ())
 }
 
 /// Run the lines of `stream`; the result is the number of commands and whether an `exit` ended them.
@@ -131,11 +135,14 @@ fn execute_lines(
     let mut exited_early = false;
 
     loop {
+        failed_command::forget();
         let item = stream.next();
         let flow = match item.as_ref().map(Option::as_deref) {
-            Ok(Some(SourceItem::DefineProgram(program))) => session
-                .register_program(program.clone())
-                .map(|()| Flow::Normal),
+            Ok(Some(SourceItem::DefineProgram(program))) => {
+                let result = session.register_program(program.clone());
+                failed_command::note(session, "program", &result);
+                result.map(|()| Flow::Normal)
+            }
             Ok(Some(SourceItem::Statement { line_number, text })) => {
                 executed_commands += 1;
                 // Cancellation is honoured at every statement boundary (do-files, programs,
@@ -157,7 +164,9 @@ fn execute_lines(
         if let Flow::Exit(exit_rc) = flow {
             if exit_rc != 0 {
                 let err = SessionError::runtime(exit_rc, format!("exit {exit_rc}"));
-                return fail(session, err);
+                let result = fail(session, err);
+                failed_command::note(session, "exit", &result);
+                return result;
             }
             exited_early = true;
             break;
@@ -209,7 +218,9 @@ fn exec_stream_statement(
             rc: 199,
         });
     }
-    control_flow::exec_line(session, ctx, stream, line_number, raw)
+    let result = control_flow::exec_line(session, ctx, stream, line_number, raw);
+    failed_command::note_statement(session, raw, &result);
+    result
 }
 
 /// `raw` with its macros expanded, or `None` where a macro error does not matter: a single-line
@@ -264,24 +275,37 @@ pub(crate) fn execute_expanded(
 
     let (prefixes, body) = peel_prefixes(trimmed);
     let body = body.trim();
+    failed_command::forget();
+    let result = run_expanded(session, ctx, line_number, &prefixes, body);
+    failed_command::note(session, body, &result);
+    result
+}
+
+fn run_expanded(
+    session: &mut StataSession,
+    ctx: ExecCtx<'_>,
+    line_number: usize,
+    prefixes: &[PrefixKind],
+    body: &str,
+) -> Result<Flow, SessionError> {
     if body.is_empty() || body.starts_with('*') {
         // Black-box Stata 19.5: prefixes without a command are valid (`quietly` alone on the line
         // before a `{`), and a `capture` among them sets `_rc` to 0 (SSC `require.ado`).
-        return with_prefixes(session, &prefixes, |_| Ok(Flow::Normal));
+        return with_prefixes(session, prefixes, |_| Ok(Flow::Normal));
     }
     if let Some(full) = full_command(session, body) {
-        return with_prefixes(session, &prefixes, |session| {
+        return with_prefixes(session, prefixes, |session| {
             execute_expanded(session, ctx, line_number, &full)
         });
     }
     // A one-line `mata` statement is Mata source: it must not see the matrix-reference rewrite.
     if mata_runtime::one_liner(body).is_some() {
-        return with_prefixes(session, &prefixes, |session| {
+        return with_prefixes(session, prefixes, |session| {
             mata_runtime::exec_line(session, ctx, body)?;
             Ok(Flow::Normal)
         });
     }
-    let flow = with_prefixes(session, &prefixes, |session| {
+    let flow = with_prefixes(session, prefixes, |session| {
         // `_b[x]`, `_se[x]`, `el(A,i,j)`, `A[i,j]`, `rowsof(A)`, ... resolve to numeric literals
         // before dispatch (matrix/test/lincom statements parse them themselves). A single-line
         // `if exp command` / `else ...` rewrites its condition and its command separately, so
@@ -1549,6 +1573,7 @@ fn is_native_community_command(cmd_lower: &str) -> bool {
             | "rdbwselect"
             | "rdplot"
             | "coefplot"
+            | "addplot"
             | "grc1leg"
             | "grc1leg2"
             | "shp2dta"
@@ -1561,7 +1586,7 @@ fn is_native_community_command(cmd_lower: &str) -> bool {
 
 /// Community commands whose real third-party `.ado` files depend on opaque binary `.mlib`
 /// libraries (`avar`, `ivreghdfe` -> `livreg2.mlib`), undocumented Stata graphics commands
-/// (`coefplot`, `grc1leg`, `grc1leg2`), old undocumented table and test commands
+/// (`coefplot`, `addplot`, `grc1leg`, `grc1leg2`), old undocumented table and test commands
 /// (`outreg2`, `condivreg`), or vector/matrix Mata string functions not yet in `rustata-mata`
 /// (`estout` family -> elementwise `substr()` on string matrices, `r(3204)`) that Rustata
 /// explicitly replaces natively (e.g. native `outreg2` writes `outreg2.pref` next to a
@@ -1571,6 +1596,7 @@ fn is_native_replacement_only_in_auto(cmd_lower: &str) -> bool {
     matches!(
         cmd_lower,
         "coefplot"
+            | "addplot"
             | "grc1leg"
             | "grc1leg2"
             | "estout"
@@ -1685,12 +1711,15 @@ fn dispatch_command(
     line_number: usize,
     body: &str,
 ) -> Result<Flow, SessionError> {
-    if session.is_watched() {
-        return repetitions::watched_command(session, body, |session| {
+    let result = if session.is_watched() {
+        repetitions::watched_command(session, body, |session| {
             run_command(session, ctx, line_number, body)
-        });
-    }
-    run_command(session, ctx, line_number, body)
+        })
+    } else {
+        run_command(session, ctx, line_number, body)
+    };
+    failed_command::note(session, body, &result);
+    result
 }
 
 fn run_command(
@@ -1901,6 +1930,7 @@ fn run_command(
         }
         "sa" | "sav" | "save" => crate::commands::io::exec_save(session, rest)?,
         "inf" | "infi" | "infil" | "infile" => crate::commands::io::exec_infile(session, rest)?,
+        "infix" => crate::commands::io::exec_infix(session, rest)?,
         "imp" | "impo" | "impor" | "import" => {
             let (sub, tail) = split_first_word(rest);
             let sub_lower = sub.to_ascii_lowercase();
@@ -2218,7 +2248,20 @@ fn run_command(
             }
             res?;
         }
+        "_predict" if session.program("_predict").is_none() => {
+            crate::dataset::ts_ops::with_ts_columns(session, false, |session| {
+                crate::estimation::predict::exec_inner_predict(session, rest)
+            })?;
+        }
+        "_pred_se" if session.program("_pred_se").is_none() => {
+            crate::dataset::ts_ops::with_ts_columns(session, false, |session| {
+                crate::estimation::predict::exec_pred_se(session, rest)
+            })?;
+        }
         "pred" | "predi" | "predic" | "predict" => {
+            if let Some(program) = crate::estimation::predict::program_of_predict(session) {
+                return execute_expanded(session, ctx, line_number, &format!("{program} {rest}"));
+            }
             // Time-series terms of the active model (`L.x`, `D.y`) are re-evaluated on the
             // current data through temporary columns, so `predict` after `sort` is `_rc = 5`.
             let ts_terms = active_estimation_ts_terms(session);
@@ -2518,8 +2561,11 @@ fn run_command(
             crate::estimation::margins::pwcompare::exec_pwcompare(session, rest)?
         }
         "margins" if session.program("margins").is_none() => {
+            let mut run = |session: &mut StataSession, command: &str| {
+                execute_expanded(session, ctx, line_number, command).map(|_| ())
+            };
             with_fit_as_regress_cmd(session, |session| {
-                crate::estimation::margins::exec_margins(session, rest)
+                crate::estimation::margins::posted::exec_margins(session, rest, &mut run)
             })?
         }
         "bsample" if session.program("bsample").is_none() => {
@@ -2653,6 +2699,7 @@ fn run_command(
         "rdbwselect" => crate::estimation::rdrobust::exec_rdbwselect(session, rest)?,
         "rdplot" => crate::estimation::rdrobust::exec_rdplot(session, rest)?,
         "coefplot" => crate::commands::graphics::exec_coefplot(session, rest)?,
+        "addplot" => crate::commands::graphics::exec_addplot(session, rest)?,
         "lowess" if session.program("lowess").is_none() => {
             let (_, opts_raw) = crate::commands::split_options(rest);
             let creates_var = crate::commands::parse_options(opts_raw)
@@ -2865,6 +2912,9 @@ fn run_command(
                 && let Some((program, file_key)) = lookup_program(session, cmd_word)
             {
                 exec_program_body(session, &program, program_args, ctx.depth, file_key)?;
+                return Ok(Flow::Normal);
+            }
+            if crate::commands::data_glue::windows::exec_window_command(session, cmd_word, rest)? {
                 return Ok(Flow::Normal);
             }
 
@@ -4405,15 +4455,14 @@ fn expression_text(session: &StataSession, value: &StataScalar) -> String {
 /// The value of `local name text` / `global name text`. Black-box Stata 19.5: text that starts
 /// AND ends with a simple `"` loses that outer pair even when it contains inner quotes
 /// (`"a" "b"` -> `a" "b`, `" "p q" "r" "` -> ` "p q" "r" `, `""a""` -> `"a"`); text that starts
-/// with `"` but ends otherwise (`"a"b`) is r(198); compound quotes keep their own rule.
+/// with `"` but ends otherwise (`"a"b`) is r(198). The same goes for compound quotes, whether or
+/// not those inside have a partner.
 fn macro_literal_value(tail: &str) -> Result<String, SessionError> {
-    if tail.starts_with("`\"") {
-        // An expansion that left the compound quote open (`` `"  `:word 1 of "a""' ``) is
-        // r(198) here, though `display` tolerates it.
-        if open_compound_quotes(tail) > 0 {
-            return Err(SessionError::syntax("invalid syntax"));
-        }
-        return Ok(unquote_stata_literal(tail).to_string());
+    if let Some(after) = tail.strip_prefix("`\"") {
+        return match after.strip_suffix("\"'") {
+            Some(inner) => Ok(inner.to_string()),
+            None => Err(SessionError::syntax("invalid syntax")),
+        };
     }
     if let Some(after) = tail.strip_prefix('"') {
         return match after.strip_suffix('"') {
@@ -4613,6 +4662,11 @@ fn exec_frame_command(
                 ));
             }
             session.frame_copy(names[0], names[1], replace)?;
+            // To Stata, a copy without observations never had one.
+            let copy = session.frame_dataset_mut(names[1])?;
+            if copy.n_obs() == 0 {
+                copy.set_former_row(crate::dataset::FormerRow::default());
+            }
             Ok(Flow::Normal)
         }
         "drop" => {
@@ -4734,6 +4788,8 @@ fn exec_frame_command(
                 crate::commands::eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
             let mut subset = session.dataset().clone();
             subset.retain_rows(&mask)?;
+            // A new frame without observations never had one.
+            subset.set_former_row(crate::dataset::FormerRow::default());
             let all_names: Vec<String> =
                 subset.variables().iter().map(|v| v.name.clone()).collect();
             for v in all_names {
@@ -5895,8 +5951,11 @@ fn exec_return_command(
             let pending = session
                 .pending_r_returns_mut()
                 .expect("rclass program has a pending store");
-            for (k, v) in current.scalars {
-                pending.scalars.entry(k).or_insert(v);
+            crate::estimation::simulate::mark_program_results(pending);
+            for k in crate::estimation::simulate::scalars_as_set(&current).0 {
+                if !pending.scalars.contains_key(k) {
+                    pending.set_scalar(k, current.scalars[k].clone());
+                }
             }
             for (k, v) in current.macros {
                 pending.macros.entry(k).or_insert(v);
@@ -5928,7 +5987,13 @@ fn exec_return_command(
                 ));
             };
             let val = eval_scalar_expr(session, expression.trim())?;
-            return_store_mut(session, target).set_scalar(name, val);
+            let store = return_store_mut(session, target);
+            if target == ReturnTarget::R {
+                // Black-box Stata 19.5: one that is set again counts as the last.
+                store.scalars.remove(name);
+                crate::estimation::simulate::mark_program_results(store);
+            }
+            store.set_scalar(name, val);
             Ok(())
         }
         "loc" | "loca" | "local" => {

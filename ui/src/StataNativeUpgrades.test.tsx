@@ -240,6 +240,7 @@ function mountWorkbench(options: {
         estimation_changed: false,
         estimation_card: null,
         plots_added: [],
+        windows: [],
         duration_ms: 4,
       } satisfies ExecResult;
     })
@@ -398,6 +399,7 @@ describe("Stata-native workbench upgrades", () => {
         estimation_changed: false,
         estimation_card: null,
         plots_added: [],
+        windows: [],
         duration_ms: 2,
       }),
     });
@@ -457,6 +459,7 @@ describe("Stata-native workbench upgrades", () => {
           estimation_changed: true,
           estimation_card: card,
           plots_added: [],
+          windows: [],
           duration_ms: 5,
         };
       },
