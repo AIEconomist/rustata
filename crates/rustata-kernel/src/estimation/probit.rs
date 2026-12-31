@@ -1200,13 +1200,13 @@ fn newton_raphson(
         }
         let next = data.derivs(&mut accepted);
         iterations = it;
-        let ltol = (next.ll - cur.ll).abs() / (cur.ll.abs() + 1.0) < tolerances.likelihood;
+        let ltol = (next.ll - cur.ll).abs() / (cur.ll.abs() + 1.0) <= tolerances.likelihood;
         let tol = b_new
             .iter()
             .zip(&b)
             .map(|(n, o)| (n - o).abs() / (o.abs() + 1.0))
             .fold(0.0, f64::max)
-            < tolerances.coefficients;
+            <= tolerances.coefficients;
         let (inv_next, rank_next, active_next) = invert_neg_h(&next.neg_h, &col_norm2, p);
         let next_grad_inf = next.grad.iter().map(|g| g.abs()).fold(0.0f64, f64::max);
         // Black-box Stata 19.5 `moptimize`:

@@ -125,6 +125,8 @@ struct FracregSingleMl<'a> {
     n: usize,
     px: usize,
     threads: usize,
+    /// How `x` was standardized
+    scale: Option<&'a DesignScale>,
 }
 
 impl FracregSingleMl<'_> {
@@ -181,6 +183,10 @@ impl MlProblem for FracregSingleMl<'_> {
 
     fn derivs(&self, b: &[f64]) -> MlDerivs {
         self.derivatives(b, true)
+    }
+
+    fn reported(&self, b: &[f64]) -> Vec<f64> {
+        self.scale.map_or_else(|| b.to_vec(), |s| s.beta_to_orig(b))
     }
 }
 
@@ -984,23 +990,19 @@ fn exec_fracreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
                 is_logit,
                 x: &x_std,
                 y: &y,
-                w: &w_opt,
+                w: &w,
                 off: &off_x,
                 n,
                 px,
                 threads,
+                scale: Some(&x_scale),
             };
             // Black-box Stata 19.5 (`iterate(0)`): the coefficients of `regress`, without the offset.
-            let start = weighted_ols(&x_std, &y, &w_opt, n, px).unwrap_or(b0_x);
+            let start = weighted_ols(&x_std, &y, &w, n, px).unwrap_or(b0_x);
             let fit = maximize_as_ml(&prob, start, max_iter, &tolerances, &cancel)?;
             let b_orig = x_scale.beta_to_orig(&fit.b);
 
-            let (mut bread_std, _) = sym_invsym_pivoted(&fit.derivs.neg_h, px);
-            if (w_scale - 1.0).abs() > 0.0 {
-                for entry in &mut bread_std {
-                    *entry /= w_scale;
-                }
-            }
+            let (bread_std, _) = sym_invsym_pivoted(&fit.derivs.neg_h, px);
             let scores_std = prob.scores(&fit.b);
             let v_std = sandwich_outer(
                 &bread_std,
@@ -1029,6 +1031,7 @@ fn exec_fracreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
                 n,
                 px,
                 threads,
+                scale: None,
             };
             let grad_orig_act = prob_orig.derivatives(&b_orig, false).grad;
             let mut grad_full = vec![0.0; kx];
@@ -1060,7 +1063,7 @@ fn exec_fracreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
                 }
             };
 
-            let ll = fit.derivs.ll * w_scale;
+            let ll = fit.derivs.ll;
             let r2_p = if ll_0_const.is_finite() && ll_0_const < 0.0 {
                 1.0 - ll / ll_0_const
             } else {
@@ -1212,6 +1215,7 @@ fn exec_fracreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
                 n,
                 px,
                 threads,
+                scale: None,
             };
             let homo_fit = maximize_damped(&homo_prob, b0_x, max_iter, &cancel)?;
             let mut b0_joint = Vec::with_capacity(px + pz);

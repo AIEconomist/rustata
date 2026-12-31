@@ -45,8 +45,8 @@ use crate::estimation::ml_common::{
     COLLINEAR_TOL, MlDerivs, MlFit, MlProblem, ModelDataSpec, Technique, VceSpec, abbrev,
     build_model_data, chi2_tail, cluster_groups, cross, cross_vec, effective_n, embed, f_tail,
     fmt_value, gather_x, invert_sym, is_ignorable_ml_option, kept_values, mat_vec, matmul,
-    maximize_as_ml, parse_iterate, parse_vce, put, put_macros, put_weight_macros, sandwich,
-    screen_collinear, sym_invsym_pivoted, symmetrize, wald,
+    parse_iterate, parse_vce, put, put_macros, put_weight_macros, sandwich, screen_collinear,
+    sym_invsym_pivoted, symmetrize, wald,
 };
 use crate::estimation::panel_columns::{PanelColumns, small};
 use crate::estimation::probit::{build_omitted_screen_cols, probit_as_is, screen_column_float32};
@@ -1725,7 +1725,8 @@ impl HeckprobitMl<'_> {
         if !(prob > 1e-300 && prob.is_finite()) {
             return f64::NEG_INFINITY;
         }
-        let (da, db, dr) = bvn_cdf_derivs(a, zg, r_eff);
+        // The steps of `heckprobit` rely on this limit.
+        let (da, db, dr) = bvn_cdf_derivs(a, zg, r_eff.clamp(-0.999_999_999, 0.999_999_999));
         let inv_prob = 1.0 / prob;
         let d_xb = q * da * inv_prob;
         let d_zg = db * inv_prob;
@@ -3652,9 +3653,6 @@ impl BiprobitAt {
     /// The derivatives of the logarithm of [`Self::prob`] in the two indexes and `athrho`.
     fn derivs(&self, q: [f64; 2], e: [f64; 2]) -> Option<[f64; 3]> {
         let omr2 = 1.0 - self.rho * self.rho;
-        if !omr2.is_finite() || omr2 <= 1e-14 {
-            return None;
-        }
         let prob = self.prob(q, e)?;
         let [q1, q2] = q;
         let (da, dc, dr) = bvn_cdf_derivs(q1 * e[0], q2 * e[1], q1 * q2 * self.rho);
@@ -3729,7 +3727,7 @@ impl MlProblem for BiprobitMl<'_> {
 
     fn loglik(&self, b: &[f64]) -> f64 {
         let athrho = b[self.p1 + self.p2];
-        if !athrho.is_finite() || athrho.abs() > 14.0 {
+        if !athrho.is_finite() {
             return f64::NEG_INFINITY;
         }
         let at = BiprobitAt::new(athrho);
@@ -3752,7 +3750,7 @@ impl MlProblem for BiprobitMl<'_> {
             neg_h: vec![0.0; p * p],
         };
         let athrho = b[p - 1];
-        if !athrho.is_finite() || athrho.abs() > 14.0 {
+        if !athrho.is_finite() {
             return zeros(f64::NEG_INFINITY);
         }
         let at = BiprobitAt::new(athrho);
@@ -3791,6 +3789,7 @@ fn exec_biprobit_inner(session: &mut StataSession, rest: &str) -> Result<(), Ses
     let mut vce_builder = VceOptionBuilder::default();
     let mut technique = Technique::default();
     let mut max_iter = 300usize;
+    let mut explicit_iterate = false;
     let mut level = DEFAULT_CONFIDENCE_LEVEL;
     let mut display = DisplayOptions::default();
 
@@ -3825,6 +3824,7 @@ fn exec_biprobit_inner(session: &mut StataSession, rest: &str) -> Result<(), Ses
             vce_builder.set_cluster(resolve_single_var(session, c))?;
         } else if abbrev(&lower, "iterate", 4) {
             max_iter = parse_iterate(arg.as_deref())?;
+            explicit_iterate = true;
         } else if is_level_option(&lower) {
             level = parse_level_option(arg.as_deref())?;
         } else if let Some(dopt) = abbreviated_display_option(&lower) {
@@ -4040,14 +4040,8 @@ fn exec_biprobit_inner(session: &mut StataSession, rest: &str) -> Result<(), Ses
             ]
         }),
     };
-    let few = max_iter.min(100);
-    let fit = match maximize_as_ml(&prob, b0.clone(), few, &tolerances, &cancel) {
-        Ok(fit) if fit.converged || few == max_iter => fit,
-        _ => {
-            cancel.check()?;
-            maximize_damped(&prob, b0, max_iter, &cancel)?
-        }
-    };
+    let fit = maximize_along_ml(&prob, b0, max_iter, &tolerances, false, &cancel)?;
+    let failed = !fit.converged && !explicit_iterate;
 
     let p = p1 + p2 + 1;
     let n_eff = effective_n(&w, &all_rows, w_kind);
@@ -4124,7 +4118,7 @@ fn exec_biprobit_inner(session: &mut StataSession, rest: &str) -> Result<(), Ses
         "converged",
         if fit.converged { 1.0 } else { 0.0 },
     );
-    put(&mut scalars, "rc", 0.0);
+    put(&mut scalars, "rc", if failed { 430.0 } else { 0.0 });
 
     let dep_str = format!("{dep1} {dep2}");
     let mut macros = BTreeMap::new();
@@ -4198,7 +4192,8 @@ fn exec_biprobit_inner(session: &mut StataSession, rest: &str) -> Result<(), Ses
         ml_model: None,
         anova_state: None,
     };
-    res.publish_owned_with_display(session, level, display)
+    res.publish_owned_with_display(session, level, display)?;
+    not_converged(failed)
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -4981,6 +4976,14 @@ fn pooled_logit(
     Ok(start)
 }
 
+/// What `ml` returns for a fit that `failed` without `iterate()`. Its results stay behind.
+pub(crate) fn not_converged(failed: bool) -> Result<(), SessionError> {
+    if failed {
+        return Err(SessionError::runtime(430, "convergence not achieved"));
+    }
+    Ok(())
+}
+
 /// When `ml` stops (`help maximize`): the relative change in the coefficients or in the log
 /// likelihood is small, and so is the gradient scaled by the information, `g I^-1 g'`.
 pub(crate) struct MlTolerances {
@@ -5003,6 +5006,16 @@ impl MlTolerances {
     /// `tolerance()`, `ltolerance()`, and `nrtolerance()`. `-1` asks for the default, and no other
     /// negative number is valid (black-box Stata 19.5).
     pub(crate) fn from_options(options: &str) -> Result<Self, SessionError> {
+        Self::read(options, false)
+    }
+
+    /// [`Self::from_options`] for `ologit`, `oprobit` and `mlogit`, where Stata ignores `tolerance()`
+    /// and `ltolerance()` without a number.
+    pub(crate) fn from_options_or_empty(options: &str) -> Result<Self, SessionError> {
+        Self::read(options, true)
+    }
+
+    fn read(options: &str, may_be_empty: bool) -> Result<Self, SessionError> {
         let Self {
             coefficients,
             likelihood,
@@ -5016,6 +5029,10 @@ impl MlTolerances {
             let Some(which) = names.iter().position(|(n, min)| abbrev(&lower, n, *min)) else {
                 continue;
             };
+            let empty = arg.as_deref().is_some_and(|a| a.trim().is_empty());
+            if may_be_empty && empty && which < 2 {
+                continue;
+            }
             let value = arg
                 .and_then(|a| parse_stata_float(&a))
                 .filter(|_| !std::mem::replace(&mut seen[which], true))
@@ -5036,6 +5053,122 @@ impl MlTolerances {
             scaled_gradient,
         })
     }
+}
+
+/// Maximizes the log likelihood from `b` along the path of Stata's `ml`, observed black-box
+/// with `iterate()`. The result is the first iterate that meets `tolerances`, so a coefficient
+/// without a finite maximum also stops where Stata's does.
+///
+/// `rounds_flat`: Stata's score is zero where the likelihood is flat to all digits.
+pub(crate) fn maximize_along_ml(
+    problem: &dyn MlProblem,
+    mut b: Vec<f64>,
+    max_iter: usize,
+    tolerances: &MlTolerances,
+    rounds_flat: bool,
+    cancel: &crate::session::CancelToken,
+) -> Result<MlFit, SessionError> {
+    let p = problem.dim();
+    let mut derivs = problem.derivs(&b);
+    if p > 0 && !derivs.ll.is_finite() {
+        return Err(SessionError::runtime(1400, "initial values not feasible"));
+    }
+    let mut direction = ml_direction(&derivs, p);
+    // The relative gain that a step aims at where the likelihood is not concave
+    let mut aim = 0.01;
+    let mut iterations = 0;
+    let mut converged = p == 0;
+    while !converged && iterations < max_iter {
+        cancel.check()?;
+        let (length, increment) = if direction.concave {
+            (1.0, 0.125)
+        } else {
+            let length = aim * derivs.ll.abs() / direction.slope;
+            (length, length)
+        };
+        let search = line_search(problem, &b, &direction.step, derivs.ll, length, increment);
+        let Some((next, halved)) = search else {
+            iterations = max_iter;
+            break;
+        };
+        let previous = std::mem::replace(&mut derivs, problem.derivs(&next));
+        let gained = derivs.ll - previous.ll;
+        if rounds_flat && !direction.concave && gained <= 1e-12 * previous.ll.abs().max(1.0) {
+            // The likelihood is flat to all digits. In sums over several choices, Stata's score
+            // rounds to zero there, and nothing moves until `iterate()`.
+            (derivs, iterations) = (previous, max_iter);
+            break;
+        }
+        direction = ml_direction(&derivs, p);
+        iterations += 1;
+        let moved = next
+            .iter()
+            .zip(&b)
+            .map(|(n, o)| (n - o).abs() / (o.abs() + 1.0))
+            .fold(0.0, f64::max);
+        if iterations > 1 && gained > 0.0 {
+            aim = (0.1 * gained / previous.ll.abs()).min(0.01);
+        }
+        converged = direction.concave
+            && direction.slope < tolerances.scaled_gradient
+            && (moved <= tolerances.coefficients
+                || gained.abs() / (previous.ll.abs() + 1.0) <= tolerances.likelihood);
+        if !converged && gained <= 0.0 && (halved || moved == 0.0) {
+            // No part of the step gains, and Stata repeats it until `iterate()`.
+            iterations = max_iter;
+        }
+        b = next;
+    }
+    Ok(MlFit {
+        b,
+        derivs,
+        converged,
+        iterations,
+    })
+}
+
+/// The next iterate from `b`, where the log likelihood is `ll`: `length` times `step`. If that
+/// loses likelihood, it is halved until it gains, which the second value reports. If it does not
+/// lose, it grows by `increment`, by twice that, and so on, while the likelihood increases.
+fn line_search(
+    problem: &dyn MlProblem,
+    b: &[f64],
+    step: &[f64],
+    ll: f64,
+    mut length: f64,
+    mut increment: f64,
+) -> Option<(Vec<f64>, bool)> {
+    let along = |length: f64| {
+        let b: Vec<f64> = b.iter().zip(step).map(|(b, s)| b + length * s).collect();
+        let ll = problem.loglik(&b);
+        (b, ll)
+    };
+    let floor = ll - 1e-12 * ll.abs().max(1.0);
+    let (halvings, (mut next, mut best)) = (0..=60).find_map(|halvings| {
+        let (next, next_ll) = along(length * 0.5f64.powi(halvings));
+        // A part of the step that ends as high as `b`, but behind the maximum, is still too long.
+        let gains = if halvings == 0 {
+            next_ll >= floor
+        } else {
+            next_ll > ll
+        };
+        (next_ll.is_finite() && gains).then_some((halvings, (next, next_ll)))
+    })?;
+    if halvings > 0 {
+        return Some((next, true));
+    }
+    // Next to the maximum the sums differ by rounding only, which is no reason to go on.
+    let rounding = 1e-15 * ll.abs();
+    loop {
+        length += increment;
+        let (b, ll) = along(length);
+        if !(ll.is_finite() && ll > best + rounding) {
+            break;
+        }
+        (next, best) = (b, ll);
+        increment *= 2.0;
+    }
+    Some((next, false))
 }
 
 /// A step of Stata's `ml`.
@@ -5111,120 +5244,6 @@ impl<'a> ClogitMl<'a> {
             p,
             columns,
         }
-    }
-
-    /// Maximizes the log likelihood from `b` along the path of Stata's `ml`, observed black-box
-    /// with `iterate()`. The result is the first iterate that meets `tolerances`, so a coefficient
-    /// without a finite maximum also stops where Stata's does.
-    fn maximize(
-        &self,
-        mut b: Vec<f64>,
-        max_iter: usize,
-        tolerances: &MlTolerances,
-        cancel: &crate::session::CancelToken,
-    ) -> Result<MlFit, SessionError> {
-        let p = self.p;
-        let mut derivs = self.derivs(&b);
-        if p > 0 && !derivs.ll.is_finite() {
-            return Err(SessionError::runtime(1400, "initial values not feasible"));
-        }
-        let mut direction = ml_direction(&derivs, p);
-        // The relative gain that a step aims at where the likelihood is not concave
-        let mut aim = 0.01;
-        let several = self.groups.iter().any(|group| group.d > 1);
-        let mut iterations = 0;
-        let mut converged = p == 0;
-        while !converged && iterations < max_iter {
-            cancel.check()?;
-            let (length, increment) = if direction.concave {
-                (1.0, 0.125)
-            } else {
-                let length = aim * derivs.ll.abs() / direction.slope;
-                (length, length)
-            };
-            let search = self.line_search(&b, &direction.step, derivs.ll, length, increment);
-            let Some((next, halved)) = search else {
-                iterations = max_iter;
-                break;
-            };
-            let previous = std::mem::replace(&mut derivs, self.derivs(&next));
-            let gained = derivs.ll - previous.ll;
-            if several && !direction.concave && gained <= 1e-12 * previous.ll.abs().max(1.0) {
-                // The likelihood is flat to all digits. In sums over several choices, Stata's score
-                // rounds to zero there, and nothing moves until `iterate()`.
-                (derivs, iterations) = (previous, max_iter);
-                break;
-            }
-            direction = ml_direction(&derivs, p);
-            iterations += 1;
-            let moved = next
-                .iter()
-                .zip(&b)
-                .map(|(n, o)| (n - o).abs() / (o.abs() + 1.0))
-                .fold(0.0, f64::max);
-            if iterations > 1 && gained > 0.0 {
-                aim = (0.1 * gained / previous.ll.abs()).min(0.01);
-            }
-            converged = direction.concave
-                && direction.slope < tolerances.scaled_gradient
-                && (moved <= tolerances.coefficients
-                    || gained.abs() / (previous.ll.abs() + 1.0) <= tolerances.likelihood);
-            if !converged && gained <= 0.0 && (halved || moved == 0.0) {
-                // No part of the step gains, and Stata repeats it until `iterate()`.
-                iterations = max_iter;
-            }
-            b = next;
-        }
-        Ok(MlFit {
-            b,
-            derivs,
-            converged,
-            iterations,
-        })
-    }
-
-    /// The next iterate from `b`, where the log likelihood is `ll`: `length` times `step`. If that
-    /// loses likelihood, it is halved until it gains, which the second value reports. If it does not
-    /// lose, it grows by `increment`, by twice that, and so on, while the likelihood increases.
-    fn line_search(
-        &self,
-        b: &[f64],
-        step: &[f64],
-        ll: f64,
-        mut length: f64,
-        mut increment: f64,
-    ) -> Option<(Vec<f64>, bool)> {
-        let along = |length: f64| {
-            let b: Vec<f64> = b.iter().zip(step).map(|(b, s)| b + length * s).collect();
-            let ll = self.loglik(&b);
-            (b, ll)
-        };
-        let floor = ll - 1e-12 * ll.abs().max(1.0);
-        let (halvings, (mut next, mut best)) = (0..=60).find_map(|halvings| {
-            let (next, next_ll) = along(length * 0.5f64.powi(halvings));
-            // A part of the step that ends as high as `b`, but behind the maximum, is still too long.
-            let gains = if halvings == 0 {
-                next_ll >= floor
-            } else {
-                next_ll > ll
-            };
-            (next_ll.is_finite() && gains).then_some((halvings, (next, next_ll)))
-        })?;
-        if halvings > 0 {
-            return Some((next, true));
-        }
-        // Next to the maximum the sums differ by rounding only, which is no reason to go on.
-        let rounding = 1e-15 * ll.abs();
-        loop {
-            length += increment;
-            let (b, ll) = along(length);
-            if !(ll.is_finite() && ll > best + rounding) {
-                break;
-            }
-            (next, best) = (b, ll);
-            increment *= 2.0;
-        }
-        Some((next, false))
     }
 
     /// [`Choices::sums`] of the `rows` of a group with `d` choices.
@@ -5656,10 +5675,11 @@ pub(crate) fn run_clogit_engine(
         &off_solver,
         &cancel,
     )?;
+    let rounds_flat = prob.groups.iter().any(|group| group.d > 1);
     if !prob.loglik(&start).is_finite() {
         start.fill(0.0);
     }
-    let fit = prob.maximize(start, max_iter, &tolerances, &cancel)?;
+    let fit = maximize_along_ml(&prob, start, max_iter, &tolerances, rounds_flat, &cancel)?;
 
     let n_eff = effective_n(&solver_w, &solver_idx, w_kind);
     let g_cnt = groups.len();
@@ -8182,11 +8202,11 @@ mod aie279_biprobit_clogit_tests {
         );
         let ll = prob.loglik(&[4.0]);
         assert_same_bits(&[ll], &[prob.loglik(&[-4.0])], "mirror");
-        let found = prob.line_search(&[4.0], &[-16.0], ll, 1.0, 0.125);
+        let found = line_search(&prob, &[4.0], &[-16.0], ll, 1.0, 0.125);
         assert_eq!(found, Some((vec![0.0], true)));
         // At the maximum itself, only rounding can still gain.
         let ll = prob.loglik(&[0.0]);
-        let end = prob.line_search(&[0.0], &[3.0], ll, 1.0, 0.125);
+        let end = line_search(&prob, &[0.0], &[3.0], ll, 1.0, 0.125);
         assert!(end.is_none_or(|(b, _)| b[0].abs() < 1e-7));
     }
 

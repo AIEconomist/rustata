@@ -693,7 +693,7 @@ fn exec_ordered(
         return est.publish_owned_with_display(session, level, display);
     }
     let opts = parse_common_opts(cmd, opts_raw)?;
-    let tolerances = MlTolerances::from_options(opts_raw)?;
+    let tolerances = MlTolerances::from_options_or_empty(opts_raw)?;
     let mut extra_numeric = Vec::new();
     if let Some(o) = &opts.offset {
         extra_numeric.push(o.clone());
@@ -778,7 +778,6 @@ fn exec_ordered(
             ncut,
         };
         let fit0 = maximize(&null, b0[k..].to_vec(), 16_000, &cancel)?;
-        b0[k..].copy_from_slice(&fit0.b);
         fit0.derivs.ll
     } else {
         wj.iter()
@@ -1341,7 +1340,7 @@ impl MlProblem for MlogitProblem<'_> {
 fn exec_mlogit_inner(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     let (main_raw, opts_raw) = split_options(rest);
     let opts = parse_common_opts("mlogit", opts_raw)?;
-    let tolerances = MlTolerances::from_options(opts_raw)?;
+    let tolerances = MlTolerances::from_options_or_empty(opts_raw)?;
     if main_raw.trim().is_empty() {
         let Some(est) = session.active_estimation().cloned() else {
             return Err(SessionError::runtime(301, "last estimates not found"));

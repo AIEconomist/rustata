@@ -67,6 +67,16 @@ fn tolerances_of_separated_fits() {
     );
 }
 
+/// The start and the tolerances of a fit are those of its own units: outcomes near zero, sums of
+/// weights far from the number of rows, offsets far from zero. A tolerance of zero can be met.
+#[test]
+fn separated_levels_in_small_and_large_units() {
+    compare(
+        "separated_level_units",
+        r#""tobit t4 x i.g, ll(0)" "tobit t x i.g [pw=tiny], ll(0)" "tobit t x i.g, ll(0) noconstant" "fracreg logit s x i.g [pw=huge]" "fracreg logit s x i.g [pw=tiny]" "fracreg logit s x i.g, tol(.1) ltol(1e-12) nrtol(1)" "ologit m x i.g, offset(far)" "oprobit m x i.g, offset(far)" "ologit m x, ltol(0)" "ologit m x i.g, tol()" "biprobit d e x i.g [pw=tiny]" "biprobit above e x z""#,
+    );
+}
+
 const DATA: &str = r#"
 clear all
 set seed 27
@@ -87,6 +97,11 @@ generate byte d = x + u > 0 & g != 3
 generate byte e = z + u > .5
 generate double s = d * z
 generate double t = cond(g == 3, 0, max(0, x + u))
+generate double t4 = t * 1e-4
+generate double tiny = w * 1e-5
+generate double huge = w * 1e4
+generate double far = 3 + rnormal() / 2
+generate byte above = x > 0
 "#;
 
 /// Per fit: return code, iterations, log likelihood, the first coefficient and its variance, the last
@@ -98,7 +113,7 @@ quietly foreach fit in FITS_HERE {
     local ++at
     capture `fit'
     matrix FITS[`at', 1] = _rc
-    if _rc & _rc != 430 continue
+    if _rc continue
     matrix b = e(b)
     matrix v = e(V)
     local last = colsof(b)

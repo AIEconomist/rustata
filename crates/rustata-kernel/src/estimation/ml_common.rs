@@ -1432,6 +1432,10 @@ pub(crate) trait MlProblem {
     fn dim(&self) -> usize;
     fn loglik(&self, b: &[f64]) -> f64;
     fn derivs(&self, b: &[f64]) -> MlDerivs;
+    /// The coefficients whose change `tolerance()` limits, if they are not `b`
+    fn reported(&self, b: &[f64]) -> Vec<f64> {
+        b.to_vec()
+    }
 }
 
 pub(crate) struct MlFit {
@@ -1563,23 +1567,25 @@ pub(crate) fn maximize_as_ml(
         }
         let next = problem.derivs(&b_new);
         iterations = it;
-        let ltol = (next.ll - cur.ll).abs() / (cur.ll.abs() + 1.0) < tolerances.likelihood;
-        let tol = b_new
+        let ltol = (next.ll - cur.ll).abs() / (cur.ll.abs() + 1.0) <= tolerances.likelihood;
+        let tol = problem
+            .reported(&b_new)
             .iter()
-            .zip(&b)
+            .zip(&problem.reported(&b))
             .map(|(n, o)| (n - o).abs() / (o.abs() + 1.0))
             .fold(0.0, f64::max)
-            < tolerances.coefficients;
+            <= tolerances.coefficients;
         let next_inv = invert_sym(&next.neg_h, p);
-        let nrtol = match &next_inv {
-            Some(inv) => {
-                let g = &next.grad;
-                let v = mat_vec(inv, g, p);
-                let size = g.iter().zip(&v).map(|(a, c)| a * c).sum::<f64>().abs();
-                size < tolerances.scaled_gradient
-            }
-            None => false,
-        };
+        // Black-box Stata 19.5: a coefficient so far out that its information is lost to rounding does
+        // not count.
+        let inv = next_inv.as_deref().map_or_else(
+            || std::borrow::Cow::Owned(sym_invsym_pivoted(&next.neg_h, p).0),
+            std::borrow::Cow::Borrowed,
+        );
+        let g = &next.grad;
+        let v = mat_vec(&inv, g, p);
+        let size = g.iter().zip(&v).map(|(a, c)| a * c).sum::<f64>().abs();
+        let nrtol = size < tolerances.scaled_gradient;
         b = b_new;
         cur = next;
         cur_inv = next_inv;

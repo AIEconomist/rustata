@@ -37,9 +37,8 @@ use crate::estimation::mixed_effects::with_own_bases;
 use crate::estimation::ml_common::{
     MlDerivs, MlFit, MlProblem, ModelDataSpec, Technique, VceSpec, abbrev, build_model_data,
     chi2_tail, cluster_groups, effective_n, embed, f_tail, gather_x, invert_sym,
-    is_ignorable_ml_option, kept_values, mat_vec, maximize_as_ml, parse_iterate, parse_vce, put,
-    put_macros, put_weight_macros, sandwich, screen_collinear, sym_invsym_pivoted, symmetrize,
-    wald,
+    is_ignorable_ml_option, kept_values, mat_vec, parse_iterate, parse_vce, put, put_macros,
+    put_weight_macros, sandwich, screen_collinear, sym_invsym_pivoted, symmetrize, wald,
 };
 use crate::estimation::ml_constraints::{Restricted, is_constraints};
 use crate::estimation::ordered_products::{Cells, FEW_COLS};
@@ -50,7 +49,7 @@ use crate::estimation::result::{
 use crate::estimation::sample::{
     SampleRoleSpec, WeightKind, build_estimation_sample, extract_weight_clause_with_default,
 };
-use crate::estimation::selection_multi::MlTolerances;
+use crate::estimation::selection_multi::{MlTolerances, maximize_along_ml, not_converged};
 use crate::runtime::ado_loader::{OptionToken, split_option_tokens};
 use crate::session::{SessionError, StataSession};
 
@@ -3428,6 +3427,7 @@ fn exec_tobit_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessio
     let mut vce_builder = VceOptionBuilder::default();
     let mut technique = Technique::default();
     let mut max_iter = 300usize;
+    let mut explicit_iterate = false;
     let mut level = DEFAULT_CONFIDENCE_LEVEL;
     let mut display = DisplayOptions::default();
 
@@ -3459,6 +3459,7 @@ fn exec_tobit_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessio
             vce_builder.set_cluster(resolve_single_var(session, c))?;
         } else if abbrev(&lower, "iterate", 4) {
             max_iter = parse_iterate(arg.as_deref())?;
+            explicit_iterate = true;
         } else if is_level_option(&lower) {
             level = parse_level_option(arg.as_deref())?;
         } else if let Some(dopt) = abbreviated_display_option(&lower) {
@@ -3596,28 +3597,26 @@ fn exec_tobit_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessio
     let px = kept_cols.len();
     let cancel = session.cancel_token().clone();
 
-    // OLS starting values -> Olsen coordinates. Black-box Stata 19.5 (`iterate(0)`): an outcome beyond
-    // a limit counts as that limit.
+    // Black-box Stata 19.5 (`iterate(0)`): least squares, where an outcome beyond a limit counts as
+    // that limit, and the variance of the residuals around their mean.
     let within = |i: usize| match kind[i] {
         CensorKind::Uncensored => data.y[i],
         CensorKind::Left | CensorKind::Right => bound[i],
     };
     let y_adj: Vec<f64> = (0..n).map(|i| within(i) - off_vec[i]).collect();
     let b_ols = weighted_ols(&x, &y_adj, &data.w, n, px).unwrap_or_else(|| vec![0.0; px]);
-    let mut rss = 0.0;
-    let mut wsum = 0.0;
-    for i in 0..n {
-        let mut pred = off_vec[i];
-        for j in 0..px {
-            pred += x[i * px + j] * b_ols[j];
-        }
-        rss += data.w[i] * (within(i) - pred).powi(2);
-        wsum += data.w[i];
-    }
-    let sigma0 = (rss / wsum.max(1.0)).sqrt().max(1e-3);
-    let h0 = 1.0 / sigma0;
-    let mut theta0: Vec<f64> = b_ols.iter().map(|&bj| bj * h0).collect();
-    theta0.push(h0.ln());
+    let residuals: Vec<f64> = (0..n)
+        .map(|i| {
+            let row = &x[i * px..(i + 1) * px];
+            y_adj[i] - row.iter().zip(&b_ols).map(|(x, b)| x * b).sum::<f64>()
+        })
+        .collect();
+    let wsum: f64 = data.w.iter().sum();
+    let mean_of = |values: &mut dyn Iterator<Item = f64>| {
+        values.zip(&data.w).map(|(v, w)| v * w).sum::<f64>() / wsum
+    };
+    let center = mean_of(&mut residuals.iter().copied());
+    let var0 = mean_of(&mut residuals.iter().map(|r| (r - center).powi(2)));
 
     let is_aw = w_kind == Some(WeightKind::Analytic);
     let w_like: Vec<f64> = if is_aw { vec![1.0; n] } else { data.w.clone() };
@@ -3637,24 +3636,13 @@ fn exec_tobit_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessio
         px,
     };
     let mut b0 = b_ols;
-    b0.push(sigma0 * sigma0);
+    b0.push(var0);
     let in_results = TobitVarMl {
         olsen: &prob,
         aw: &aw_vec,
     };
-    // Olsen's likelihood has one maximum and no other flat point, so it ends where these steps fail.
-    let few = max_iter.min(100);
-    let fit = match maximize_as_ml(&in_results, b0, few, &tolerances, &cancel) {
-        Ok(fit) if fit.converged || few == max_iter => fit,
-        _ => {
-            cancel.check()?;
-            let mut fit = maximize_damped(&prob, theta0, max_iter, &cancel)?;
-            let sigma = (-fit.b[px]).exp();
-            fit.b.iter_mut().for_each(|b| *b *= sigma);
-            fit.b[px] = sigma * sigma;
-            fit
-        }
-    };
+    let fit = maximize_along_ml(&in_results, b0, max_iter, &tolerances, false, &cancel)?;
+    let failed = !fit.converged && !explicit_iterate;
     let var_hat = fit.b[px];
     let beta_hat = fit.b[..px].to_vec();
 
@@ -3799,7 +3787,7 @@ fn exec_tobit_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessio
         "converged",
         if fit.converged { 1.0 } else { 0.0 },
     );
-    put(&mut scalars, "rc", 0.0);
+    put(&mut scalars, "rc", if failed { 430.0 } else { 0.0 });
 
     let mut macros = BTreeMap::new();
     put_macros(
@@ -3877,7 +3865,8 @@ fn exec_tobit_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessio
         ml_model: None,
         anova_state: None,
     };
-    res.publish_owned_with_display(session, level, display)
+    res.publish_owned_with_display(session, level, display)?;
+    not_converged(failed)
 }
 
 // ---------------------------------------------------------------------------------------------
