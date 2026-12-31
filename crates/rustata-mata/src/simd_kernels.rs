@@ -1644,6 +1644,56 @@ fn push_row_dots(af: &[f64], bf: &[f64], n: usize, out: &mut Vec<MataReal>) -> b
     has_missing
 }
 
+/// `A * B` where almost all of `A` is zero, as with columns of indicators: only the rows of `B` that
+/// meet another number are added. A sum that starts at `+0.0` keeps every bit without the products
+/// of finite numbers with zeros.
+struct MatmulSparseRowsOp<'a> {
+    k: usize,
+    m: usize,
+    a: &'a [f64],
+    b: &'a [f64],
+    out: &'a mut [MataReal],
+}
+
+impl MatmulSparseRowsOp<'_> {
+    /// At most an eighth of the cells is not zero. A full matrix is seen from its middle row.
+    fn is_worth_it(a: &[f64], k: usize, m: usize) -> bool {
+        let few = |cells: &[f64]| cells.iter().filter(|&&v| v != 0.0).count() <= cells.len() / 8;
+        let middle = a.len() / k / 2;
+        k >= 16 && m >= 8 && few(&a[middle * k..(middle + 1) * k]) && few(a)
+    }
+}
+
+impl WithSimd for MatmulSparseRowsOp<'_> {
+    type Output = bool;
+
+    #[inline(always)]
+    fn with_simd<S: Simd>(self, _simd: S) -> bool {
+        let mut has_missing = false;
+        let mut sums = vec![0.0; self.m];
+        for (row, out) in self
+            .a
+            .chunks_exact(self.k)
+            .zip(self.out.chunks_exact_mut(self.m))
+        {
+            sums.fill(0.0);
+            for (p, &av) in row.iter().enumerate() {
+                if av != 0.0 {
+                    let cells = &self.b[p * self.m..(p + 1) * self.m];
+                    for (sum, &bv) in sums.iter_mut().zip(cells) {
+                        *sum += av * bv;
+                    }
+                }
+            }
+            for (cell, &sum) in out.iter_mut().zip(&sums) {
+                *cell = MataReal::new(sum);
+                has_missing |= cell.is_missing();
+            }
+        }
+        has_missing
+    }
+}
+
 /// Output-vectorized `i-p-j` matrix multiplication for missing-free `RealMatrix` operands with
 /// `n >= 1, k >= 1, m >= 1` and `a.cols() == b.rows()`, with optional [`ScratchPool`] output reuse.
 ///
@@ -1686,6 +1736,19 @@ pub(crate) fn matmul_finite_simd_with_scratch(
     // Row-by-row output-vectorized `i-p-j` SIMD tiled in stack `[f64; STACK_ACC_CAP]` (zero heap
     // scratch beyond `out`).
     let mut out = take_overwritten_reals(scratch, n, m)?;
+    if MatmulSparseRowsOp::is_worth_it(af, k, m) {
+        let has_missing = arch().dispatch(MatmulSparseRowsOp {
+            k,
+            m,
+            a: af,
+            b: bf,
+            out: &mut out,
+        });
+        return Ok((
+            RealMatrix::from_certified_vec(n, m, out, has_missing)?,
+            true,
+        ));
+    }
     let has_missing = arch().dispatch(MatmulIpjOp {
         n,
         k,
@@ -5719,6 +5782,39 @@ mod tests {
                 assert_eq!(got.has_missing(), expected.has_missing());
                 // The next result is written into used cells.
                 pool.recycle_real_matrix(got);
+            }
+        }
+    }
+
+    /// `A * B` with almost nothing but zeros in `A`, of both signs, where a sum can also be too
+    /// large for a number.
+    #[test]
+    fn products_of_sparse_rows_match_the_left_to_right_sum() {
+        let mut rng = SplitMix64(0x51A0_00AB);
+        for (n, k, m) in [(2, 16, 8), (1, 90, 90), (9, 130, 45), (13, 70, 133)] {
+            let (full, b) = (rng.finite_matrix(n, k), rng.finite_matrix(k, m));
+            for kind in 0..5 {
+                let cells = full.as_slice().iter().enumerate().map(|(at, &v)| {
+                    let (i, p) = (at / k, at % k);
+                    let keep = [p == i, (p + i) % 9 == 0, p + 1 == k, false, p % 11 == 0][kind];
+                    match (keep, kind) {
+                        (true, 4) => MataReal::new(8e307),
+                        (true, _) => v,
+                        _ => MataReal::new(if at % 2 == 0 { 0.0 } else { -0.0 }),
+                    }
+                });
+                let a = Matrix::from_vec(n, k, cells.collect()).unwrap();
+                let af = a.as_finite_f64_slice().unwrap();
+                let bf = b.as_finite_f64_slice().unwrap();
+                assert!(MatmulSparseRowsOp::is_worth_it(af, k, m) || k < 20 || kind == 1);
+                let sums = (0..n * m).map(|cell| {
+                    let (i, j) = (cell / m, cell % m);
+                    MataReal::new((0..k).fold(0.0, |s, p| s + af[i * k + p] * bf[p * m + j]))
+                });
+                let expected = Matrix::from_vec(n, m, sums.collect()).unwrap();
+                let (got, ..) = crate::vm::matmul_tracked(&a, &b).unwrap();
+                assert_real_bits_eq(&format!("({n},{k},{m}) kind {kind}"), &got, &expected);
+                assert_eq!(got.has_missing(), expected.has_missing());
             }
         }
     }

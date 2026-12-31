@@ -8,7 +8,9 @@
 //! Inference uses the `t`/`F` distributions when `e(df_r)` is set and `z`/`chi2` otherwise.
 
 use std::borrow::Cow;
+use std::cell::RefCell;
 use std::collections::HashMap;
+use std::rc::Rc;
 
 use faer::traits::pulp::{Arch, Simd, WithSimd};
 use rustata_mata::jacobi::jacobi_symmetric;
@@ -1008,6 +1010,38 @@ pub(crate) fn canon_coef_name(name: &str) -> String {
         .join("#")
 }
 
+/// What a lookup needs to know about a name of a stripe.
+struct CoefNameFacts {
+    /// [`canon_coef_name`].
+    canon: String,
+    /// [`coef_has_omit_mark`].
+    omitted: bool,
+}
+
+/// The facts of `name`, kept from one lookup to the next: loops look for one name after the other
+/// in the same long stripe (`colnumb(b, "...")`).
+fn coef_name_facts(name: &str) -> Rc<CoefNameFacts> {
+    const MOST: usize = 1 << 16;
+    thread_local! {
+        static KNOWN: RefCell<HashMap<Box<str>, Rc<CoefNameFacts>, FxBuildHasher>> =
+            RefCell::new(HashMap::default());
+    }
+    KNOWN.with_borrow_mut(|known| {
+        if let Some(facts) = known.get(name) {
+            return Rc::clone(facts);
+        }
+        if known.len() >= MOST {
+            known.clear();
+        }
+        let facts = Rc::new(CoefNameFacts {
+            canon: canon_coef_name(name),
+            omitted: coef_has_omit_mark(name),
+        });
+        known.insert(name.into(), Rc::clone(&facts));
+        facts
+    })
+}
+
 /// Lookup options for [`find_coef_in_stripes`].
 ///
 /// Black-box Stata 19.5 semantics across callers:
@@ -1097,6 +1131,12 @@ pub(crate) fn find_coef_in_stripes(
     let query_has_omit = coef_has_omit_mark(name);
     let first_eq = (stripes.first()).map_or("", |(se, sn)| effective_stripe(se, sn).0);
     let canon_eq = eq.as_deref().map(canon_coef_name);
+    let is_base_part = |part| parse_coef_component(part).is_some_and(|c| c.has_base);
+    let query_has_base = name.split('#').any(is_base_part);
+    let is_same_name = |eff_n: &str| {
+        coef_name_facts(eff_n).canon == canon
+            && !(query_has_base && coef_has_base_mismatch(name, eff_n))
+    };
 
     let search = |restrict_first_eq: bool| -> Option<usize> {
         let eq_matches = |eff_e: &str| -> bool {
@@ -1105,7 +1145,7 @@ pub(crate) fn find_coef_in_stripes(
                     eff_e == e
                         || (e == "_" && eff_e.is_empty())
                         || (e.is_empty() && eff_e.is_empty())
-                        || (canon_coef_name(eff_e) == *ce
+                        || (coef_name_facts(eff_e).canon == *ce
                             && !coef_has_base_mismatch(e, eff_e)
                             && !(opts.strict_omit
                                 && coef_has_omit_mark(e)
@@ -1131,10 +1171,7 @@ pub(crate) fn find_coef_in_stripes(
         if opts.strict_omit && query_has_omit {
             if let Some(pos) = stripes.iter().position(|(se, sn)| {
                 let (eff_e, eff_n) = effective_stripe(se, sn);
-                eq_matches(eff_e)
-                    && coef_has_omit_mark(eff_n)
-                    && canon_coef_name(eff_n) == canon
-                    && !coef_has_base_mismatch(name, eff_n)
+                eq_matches(eff_e) && coef_name_facts(eff_n).omitted && is_same_name(eff_n)
             }) {
                 return Some(pos);
             }
@@ -1143,18 +1180,13 @@ pub(crate) fn find_coef_in_stripes(
             // 3. Canonical match (preferring non-omitted stripes first).
             if let Some(pos) = stripes.iter().position(|(se, sn)| {
                 let (eff_e, eff_n) = effective_stripe(se, sn);
-                eq_matches(eff_e)
-                    && !coef_has_omit_mark(eff_n)
-                    && canon_coef_name(eff_n) == canon
-                    && !coef_has_base_mismatch(name, eff_n)
+                eq_matches(eff_e) && !coef_name_facts(eff_n).omitted && is_same_name(eff_n)
             }) {
                 return Some(pos);
             }
             if let Some(pos) = stripes.iter().position(|(se, sn)| {
                 let (eff_e, eff_n) = effective_stripe(se, sn);
-                eq_matches(eff_e)
-                    && canon_coef_name(eff_n) == canon
-                    && !coef_has_base_mismatch(name, eff_n)
+                eq_matches(eff_e) && is_same_name(eff_n)
             }) {
                 return Some(pos);
             }
@@ -1162,26 +1194,21 @@ pub(crate) fn find_coef_in_stripes(
         // 4. Unique variable abbreviation within factor/TS/interaction components when allowed
         //    and `varabbrev` is enabled (disabled for matrix string subscripts `M[1, "treat"]`).
         if opts.allow_abbrev && crate::commands::varabbrev_enabled() {
-            let split_comp = |s: &str| -> Vec<(String, String)> {
-                s.split('#')
-                    .map(|p| match p.rfind('.') {
-                        Some(dot) => (p[..dot].to_string(), p[dot + 1..].to_string()),
-                        None => (String::new(), p.to_string()),
-                    })
-                    .collect()
-            };
+            fn split_comp(s: &str) -> Vec<(&str, &str)> {
+                (s.split('#').map(|p| p.rsplit_once('.').unwrap_or(("", p)))).collect()
+            }
             let q_parts = split_comp(&canon);
             let mut found: Option<usize> = None;
             for (idx, (se, sn)) in stripes.iter().enumerate() {
                 let (eff_e, eff_n) = effective_stripe(se, sn);
-                if !eq_matches(eff_e)
-                    || coef_has_base_mismatch(name, eff_n)
-                    || (opts.strict_omit && query_has_omit && !coef_has_omit_mark(eff_n))
-                {
+                if !eq_matches(eff_e) || (query_has_base && coef_has_base_mismatch(name, eff_n)) {
                     continue;
                 }
-                let s_canon = canon_coef_name(eff_n);
-                let s_parts = split_comp(&s_canon);
+                let facts = coef_name_facts(eff_n);
+                if opts.strict_omit && query_has_omit && !facts.omitted {
+                    continue;
+                }
+                let s_parts = split_comp(&facts.canon);
                 if q_parts.len() != s_parts.len() {
                     continue;
                 }
@@ -1197,7 +1224,7 @@ pub(crate) fn find_coef_in_stripes(
                                 !used[*si]
                                     && sop == qop
                                     && !qvar.is_empty()
-                                    && svar.starts_with(qvar.as_str())
+                                    && svar.starts_with(qvar)
                             })
                         });
                     if let Some((si, _)) = m {

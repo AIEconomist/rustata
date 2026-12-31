@@ -73,3 +73,23 @@ quietly tabi `cells', gamma taub
     assert!((estpost[0] - plain[0]).abs() < 1e-12);
     assert!((estpost[2] - plain[2]).abs() < 1e-12);
 }
+
+/// Black-box Stata 19.5: `tabulate` stores everything but the p-value before it stops, `tabi`
+/// stores nothing.
+#[test]
+fn an_exact_test_that_needs_too_much_memory_is_r_910() {
+    let table =
+        "83 46 \\ 68 53 \\ 59 47 \\ 61 42 \\ 47 41 \\ 42 48 \\ 66 35 \\ 61 39 \\ 42 39 \\ 53 28";
+    let mut s = StataSession::new(".");
+    let rc = |s: &mut StataSession, line: &str| s.run_script(line).unwrap_err().rc();
+    s.run_script(&format!("quietly tabi {table}, chi2 replace\n"))
+        .unwrap();
+    assert_eq!(rc(&mut s, &format!("tabi {table}, exact chi2\n")), 910);
+    assert!(s.r_returns().get_scalar("N").is_none());
+    let again = "tabulate row col [fw = pop], exact chi2 matcell(M)\n";
+    assert_eq!(rc(&mut s, again), 910);
+    let r = |name: &str| number(s.r_returns().get_scalar(name));
+    assert_eq!(["N", "r", "c"].map(r), [1000.0, 10.0, 2.0].map(Some));
+    assert!(r("chi2").is_some() && r("p_exact").is_none());
+    assert_eq!(s.matrix("M").unwrap().rows, 10);
+}

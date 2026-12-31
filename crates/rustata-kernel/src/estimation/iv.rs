@@ -44,6 +44,7 @@ use crate::estimation::fixreg_bridge::{
 };
 use crate::estimation::gram::{canonical_correlation_cross_matrix, project_columns_via_tsqr};
 use crate::estimation::ml_common::in_key_order;
+use crate::estimation::pair_sums::{PairSums, WeightOrder};
 use crate::estimation::reghdfe::{ParsedAbsorbTerm, parse_absorb_clause, resolve_absorb_abbrevs};
 use crate::estimation::result::{EstimationResult, PredictionLink};
 use crate::estimation::sample::{
@@ -11809,7 +11810,12 @@ fn gs_try_append(basis: &mut Vec<Vec<f64>>, col: &[f64], sqrt_w: &[f64]) -> Opti
     if norm0 <= 1e-12 {
         return None;
     }
-    let mut r = gs_residual_vec(basis, col, sqrt_w);
+    let r = gs_residual_vec(basis, col, sqrt_w);
+    gs_append_residual(basis, r, norm0)
+}
+
+/// Appends the residual `r` of a column with the norm `norm0`, unless almost nothing is left of it.
+fn gs_append_residual(basis: &mut Vec<Vec<f64>>, mut r: Vec<f64>, norm0: f64) -> Option<Vec<f64>> {
     let r_norm = r.iter().map(|&v| v * v).sum::<f64>().sqrt();
     if r_norm <= 1e-11 * norm0 {
         return None;
@@ -13066,22 +13072,70 @@ fn ranktest_screen_cols(mat: &[f64], n: usize, m: usize, wv: &[f64]) -> Vec<usiz
     if m == 0 || n == 0 {
         return Vec::new();
     }
-    let sqrt_w: Vec<f64> = wv.iter().map(|&w| w.max(0.0).sqrt()).collect();
+    let weights: Vec<f64> = wv.iter().map(|&w| w.max(0.0)).collect();
+    let sqrt_w: Vec<f64> = weights.iter().map(|w| w.sqrt()).collect();
+    let column = |j: usize| -> Vec<f64> { mat[j..].iter().step_by(m).copied().collect() };
+    let norms: Vec<f64> = (0..m).map(|j| weighted_norm(&column(j), &sqrt_w)).collect();
+    let mut kept: Vec<usize> = (0..m).filter(|&j| norms[j] > 1e-12).collect();
+    if are_far_from_collinear(mat, m, &kept, &weights) {
+        return kept;
+    }
     let mut basis: Vec<Vec<f64>> = Vec::new();
-    let mut kept = Vec::new();
-    for j in 0..m {
-        let col: Vec<f64> = (0..n).map(|i| mat[i * m + j]).collect();
-        let norm0 = weighted_norm(&col, &sqrt_w);
-        if norm0 <= 1e-12 {
-            continue;
+    kept.retain(|&j| {
+        let resid = gs_residual_vec(&basis, &column(j), &sqrt_w);
+        weighted_norm(&resid, &sqrt_w) > 1e-10 * norms[j]
+            && gs_append_residual(&mut basis, resid, norms[j]).is_some()
+    });
+    kept
+}
+
+/// Whether the columns `cols` of `mat` (`m` columns, row-major) are so far from collinear that the
+/// residuals in [`ranktest_screen_cols`] need not be computed. The diagonal of the inverse of the
+/// correlations is one over the share of its sum of squares that each column keeps given all others.
+/// No share is below one over the sum of them: that must be more than the correlations can be off by,
+/// and far more than the limit there. A pivot that is not small does not show this.
+fn are_far_from_collinear(mat: &[f64], m: usize, cols: &[usize], weights: &[f64]) -> bool {
+    // The limit is for residuals that are weighted twice.
+    if weights.iter().any(|&w| w > 0.0 && w < 1e-7) {
+        return false;
+    }
+    let k = cols.len();
+    let rounding = (4 * k * (weights.len() + 2 * k + 8)) as f64 * f64::EPSILON;
+    let sums = PairSums::new(k, weights, WeightOrder::First, 0.0, |j| {
+        mat[cols[j]..].iter().step_by(m).copied()
+    });
+    // Cholesky factor of the correlations.
+    let scale: Vec<f64> = (0..k).map(|j| sums.get(j, j).sqrt()).collect();
+    let mut factor: Vec<Vec<f64>> = Vec::with_capacity(k);
+    for a in 0..k {
+        let mut row = Vec::with_capacity(a + 1);
+        for b in 0..=a {
+            let done: f64 = (row.iter().zip(factor.get(b).unwrap_or(&row)))
+                .map(|(x, y)| x * y)
+                .sum();
+            let rest = sums.get(a, b) / scale[a] / scale[b] - done;
+            if a > b {
+                row.push(rest / factor[b][b]);
+            } else if rest > 0.0 {
+                row.push(rest.sqrt());
+            } else {
+                return false;
+            }
         }
-        let resid = gs_residual_vec(&basis, &col, &sqrt_w);
-        let norm_r = weighted_norm(&resid, &sqrt_w);
-        if norm_r > 1e-10 * norm0 && gs_try_append(&mut basis, &col, &sqrt_w).is_some() {
-            kept.push(j);
+        factor.push(row);
+    }
+    // The sum of the squares in the inverse of the factor, column by column.
+    let mut sum = 0.0;
+    let mut inverse = vec![0.0; k];
+    for c in 0..k {
+        for a in c..k {
+            let done: f64 = (c..a).map(|b| factor[a][b] * inverse[b]).sum();
+            let one = f64::from(u8::from(a == c));
+            inverse[a] = (one - done) / factor[a][a];
+            sum += inverse[a] * inverse[a];
         }
     }
-    kept
+    sum * rounding.max(1e-9) < 1.0
 }
 
 /// Apply `psd0` or `psda` eigenvalue repair to a symmetric `dim x dim` matrix in place.
@@ -13666,37 +13720,47 @@ fn exec_ranktest_inner(session: &mut StataSession, rest: &str) -> Result<(), Ses
             }
         }
         if k3 > 0 && m > 0 {
-            let mut xpxp = vec![0.0; k3 * k3];
-            let mut xpy = vec![0.0; k3 * m];
-            for i in 0..n {
-                let wi = wv[i];
-                let pr = &xp[i * k3..(i + 1) * k3];
-                let yr = &out[i * m..(i + 1) * m];
-                for a in 0..k3 {
-                    let wa = wi * pr[a];
-                    for b in a..k3 {
-                        xpxp[a * k3 + b] += wa * pr[b];
-                    }
-                    for c in 0..m {
-                        xpy[a * m + c] += wa * yr[c];
-                    }
+            // The columns of `xp` stand last and in reverse, for the products `(w * x_a) * x_b` with
+            // `a <= b` and `(w * x_a) * y_c`.
+            let place = |a: usize| m + k3 - 1 - a;
+            let sums = PairSums::new(m + k3, &wv, WeightOrder::First, 0.0, |j| {
+                match j < m {
+                    true => out[j..].iter().step_by(m),
+                    false => xp[m + k3 - 1 - j..].iter().step_by(k3),
                 }
-            }
-            for a in 0..k3 {
-                for b in 0..a {
-                    xpxp[a * k3 + b] = xpxp[b * k3 + a];
-                }
-            }
+                .copied()
+            });
+            let xpxp: Vec<f64> = (0..k3 * k3)
+                .map(|at| (at / k3, at % k3))
+                .map(|(a, b)| sums.get(place(a.min(b)), place(a.max(b))))
+                .collect();
+            let xpy: Vec<f64> = (0..k3 * m)
+                .map(|at| sums.get(place(at / m), at % m))
+                .collect();
             let (xp_inv, _) = stata_invsym_scaled(&xpxp, k3);
             let coef = dense_mul(&xp_inv, k3, k3, &xpy, m);
-            for i in 0..n {
-                let pr = &xp[i * k3..(i + 1) * k3];
-                for c in 0..m {
-                    let mut pred = 0.0;
-                    for a in 0..k3 {
-                        pred += pr[a] * coef[a * m + c];
+            // Every fitted value adds its terms in the order of `xp`; a block of rows does so together.
+            const ROWS: usize = 256;
+            let mut x_cols = vec![0.0; k3 * ROWS];
+            for (xs, outs) in xp.chunks(k3 * ROWS).zip(out.chunks_mut(m * ROWS)) {
+                for (row, x) in xs.chunks_exact(k3).enumerate() {
+                    for (a, &x) in x.iter().enumerate() {
+                        x_cols[a * ROWS + row] = x;
                     }
-                    out[i * m + c] -= pred;
+                }
+                for c in 0..m {
+                    let mut fitted = [0.0; ROWS];
+                    for (a, x) in x_cols.chunks_exact(ROWS).enumerate() {
+                        let coef = coef[a * m + c];
+                        fitted
+                            .iter_mut()
+                            .zip(x)
+                            .for_each(|(sum, x)| *sum += x * coef);
+                    }
+                    let cells = outs[c..].iter_mut().step_by(m);
+                    cells
+                        .zip(&fitted)
+                        .for_each(|(cell, fitted)| *cell -= fitted);
                 }
             }
         }
@@ -14745,4 +14809,68 @@ fn exec_ranktest_inner(session: &mut StataSession, rest: &str) -> Result<(), Ses
     }
 
     Ok(())
+}
+
+#[cfg(test)]
+mod ranktest_screen_tests {
+    use super::{are_far_from_collinear, gs_residual_vec, ranktest_screen_cols, weighted_norm};
+
+    /// Columns that the ones before them nearly explain, down to rounding, with weights far apart:
+    /// where the short way answers, every residual is far above the limit of the long one.
+    #[test]
+    fn columns_far_from_collinear_have_large_residuals() {
+        let (n, m) = (60, 5);
+        let (mut short, mut long) = (0, 0);
+        for power in 0..16 {
+            for (case, least) in [1.0, 1e-3, 1e-8, 1e-12, 0.0].into_iter().enumerate() {
+                let distance = 10f64.powi(-power);
+                let cell = |i: usize, j: usize| ((i * (7 * j + 3) + case) as f64).sin();
+                let mut mat = Vec::new();
+                for i in 0..n {
+                    let x = [cell(i, 0), 1e6 * cell(i, 1), 1e-7 * cell(i, 2)];
+                    let near = x[0] + 1e-6 * x[1] + distance * cell(i, 3);
+                    mat.extend([x[0], x[1], x[2], near, 1.0]);
+                }
+                let weights: Vec<f64> = (0..n)
+                    .map(|i| if i % 4 == 0 { least } else { 1.5 })
+                    .collect();
+                let sqrt_w: Vec<f64> = weights.iter().map(|w| w.sqrt()).collect();
+                let kept = ranktest_screen_cols(&mat, n, m, &weights);
+                assert_eq!(kept.contains(&3), power <= 9, "{power} {least}");
+                if !are_far_from_collinear(&mat, m, &[0, 1, 2, 3, 4], &weights) {
+                    long += 1;
+                    continue;
+                }
+                short += 1;
+                assert_eq!(kept, [0, 1, 2, 3, 4]);
+                let mut basis: Vec<Vec<f64>> = Vec::new();
+                for j in 0..m {
+                    let column: Vec<f64> = mat[j..].iter().step_by(m).copied().collect();
+                    let rest = gs_residual_vec(&basis, &column, &sqrt_w);
+                    let share = weighted_norm(&rest, &sqrt_w) / weighted_norm(&column, &sqrt_w);
+                    assert!(share > 1e-9, "{power} {least} {j}: {share}");
+                    let length = rest.iter().map(|v| v * v).sum::<f64>().sqrt();
+                    basis.push(rest.iter().map(|v| v / length).collect());
+                }
+            }
+        }
+        assert!(short > 10 && long > 40, "{short} {long}");
+    }
+
+    /// The last column follows from the others, but no pivot is small before it: only the inverse
+    /// shows that rounding decides about the last one.
+    #[test]
+    fn chains_of_close_columns_are_not_far_from_collinear() {
+        let wave = |i: usize, j: usize| (((i * (j + 1)) % 997) as f64 * 0.0063 + j as f64).sin();
+        for (near, m) in [(0.05, 6), (0.05, 8), (0.01, 5), (0.004, 4), (0.002, 4)] {
+            let cell = |i: usize, j: usize| match j {
+                0 => wave(i, 0),
+                j if j + 1 == m => wave(i, m - 2),
+                j => wave(i, j - 1) + near * wave(i, j),
+            };
+            let mat: Vec<f64> = (0..997 * m).map(|at| cell(at / m, at % m)).collect();
+            let all: Vec<usize> = (0..m).collect();
+            assert!(!are_far_from_collinear(&mat, m, &all, &[1.0; 997]));
+        }
+    }
 }
