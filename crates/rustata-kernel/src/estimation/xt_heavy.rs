@@ -4472,6 +4472,11 @@ fn exec_xt_binary_inner(
     )?;
 
     let vce = resolve_ml_vce(vce_opt, data.weight.as_ref().map(|w| w.kind))?;
+    let robust = !matches!(vce, VceSpec::Oim | VceSpec::Unadjusted);
+    if robust && (data.weight.is_some() || explicit_iterate) {
+        let text = "vce(robust) and vce(cluster) not allowed with weights or iterate()";
+        return Err(SessionError::runtime(198, text));
+    }
     let n_orig = data.sample.n_kept();
     let full_layout = build_panel_layout(session, &panel_var, None, &data.sample)?;
     check_panel_weights_constant(
@@ -4610,7 +4615,6 @@ fn exec_xt_binary_inner(
     let (pooled, ll) = fit_pooled(link, design, &y_bin, (weights, &off), threads, &cancel)?;
     let ll_c = if at_modes { ll * w_scale } else { ll };
     let p_act = px + 1;
-    let robust = !matches!(vce, VceSpec::Oim | VceSpec::Unadjusted);
     let ReFit {
         mut fit,
         bread,
