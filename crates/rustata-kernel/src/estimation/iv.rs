@@ -13077,7 +13077,9 @@ fn ranktest_screen_cols(mat: &[f64], n: usize, m: usize, wv: &[f64]) -> Vec<usiz
     let column = |j: usize| -> Vec<f64> { mat[j..].iter().step_by(m).copied().collect() };
     let norms: Vec<f64> = (0..m).map(|j| weighted_norm(&column(j), &sqrt_w)).collect();
     let mut kept: Vec<usize> = (0..m).filter(|&j| norms[j] > 1e-12).collect();
-    if are_far_from_collinear(mat, m, &kept, &weights) {
+    // A norm can be too large for an `f64` where the sum of squares in the other function is not.
+    let finite = norms.iter().all(|norm| norm.is_finite());
+    if finite && are_far_from_collinear(mat, m, &kept, &weights) {
         return kept;
     }
     let mut basis: Vec<Vec<f64>> = Vec::new();
@@ -13100,7 +13102,8 @@ fn are_far_from_collinear(mat: &[f64], m: usize, cols: &[usize], weights: &[f64]
         return false;
     }
     let k = cols.len();
-    let rounding = (4 * k * (weights.len() + 2 * k + 8)) as f64 * f64::EPSILON;
+    let (rows, columns) = (weights.len() as f64, k as f64);
+    let rounding = 4.0 * columns * (rows + 2.0 * columns + 8.0) * f64::EPSILON;
     let sums = PairSums::new(k, weights, WeightOrder::First, 0.0, |j| {
         mat[cols[j]..].iter().step_by(m).copied()
     });
@@ -14855,6 +14858,20 @@ mod ranktest_screen_tests {
             }
         }
         assert!(short > 10 && long > 40, "{short} {long}");
+    }
+
+    /// `(x * w.sqrt())^2` is too large for an `f64`, `w * x * x` is not.
+    #[test]
+    fn a_column_with_an_infinite_norm_is_left_out() {
+        let cell = |at: usize| match at {
+            0 => 9.480751908109176e153,
+            _ if at.is_multiple_of(2) => (at as f64).sin(),
+            _ => (at as f64).cos(),
+        };
+        let mat: Vec<f64> = (0..40).map(cell).collect();
+        let weights = [2.0; 20];
+        assert!(are_far_from_collinear(&mat, 2, &[0, 1], &weights));
+        assert_eq!(ranktest_screen_cols(&mat, 20, 2, &weights), [1]);
     }
 
     /// The last column follows from the others, but no pivot is small before it: only the inverse

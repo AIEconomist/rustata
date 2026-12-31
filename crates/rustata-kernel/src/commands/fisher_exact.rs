@@ -19,8 +19,7 @@ use crate::dataset::FxBuildHasher;
 const STEPS: usize = 256;
 /// Tables count as equally likely up to this difference of the logarithms.
 const TIE: f64 = 1e-7;
-/// Most tables in one sum. Beyond it the numbers would soon be too large for an `f64`, and
-/// `exp()` of what they are multiplied with too small.
+/// Most tables in one sum. Beyond it the numbers would soon be too large for an `f64`.
 const MOST: f64 = 1e200;
 /// Rounding makes the sums of equally likely partial tables differ by less than this.
 const SAME: f64 = 1e-9;
@@ -36,8 +35,9 @@ pub(crate) enum ExactError {
 struct Paths {
     /// The sum of `ln x!` over the cells and the number of tables with that sum, by the sum.
     sums: Vec<(f64, f64)>,
-    /// `tail[i]`: the sum of `number * exp(-sum)` from `i` on, times `exp(sums[0].0)`.
-    tail: Vec<f64>,
+    /// `ln_tail[i]`: `ln` of the sum of `number * exp(-sum)` from `i` on. That sum can be too small
+    /// for an `f64` where the probability made of it is not.
+    ln_tail: Vec<f64>,
 }
 
 impl Paths {
@@ -50,23 +50,25 @@ impl Paths {
             }
             same
         });
-        let first = sums.first().map_or(0.0, |path| path.0);
-        let mut tail = vec![0.0; sums.len() + 1];
+        // `total` is the sum so far times `exp(scale)`. The scale stays near the paths being added.
+        let (mut total, mut scale) = (0.0f64, sums.last().map_or(0.0, |path| path.0));
+        let mut ln_tail = vec![0.0; sums.len()];
         for (i, (sum, number)) in sums.iter().enumerate().rev() {
-            tail[i] = tail[i + 1] + number * (first - sum).exp();
+            if scale - sum > 100.0 {
+                total *= (sum - scale).exp();
+                scale = *sum;
+            }
+            total += number * (scale - sum).exp();
+            ln_tail[i] = total.ln() - scale;
         }
-        Self { sums, tail }
+        Self { sums, ln_tail }
     }
 
     /// The probability of all tables that begin like the paths whose sum is at least `from`, where
     /// `ln_scale` is the logarithm of the probability for a path with the sum 0.
     fn all_from(&self, from: usize, ln_scale: f64) -> f64 {
-        match self.sums.first() {
-            Some((first, _)) if from < self.sums.len() => {
-                self.tail[from] * (ln_scale - first).exp()
-            }
-            _ => 0.0,
-        }
+        let ln_tail = self.ln_tail.get(from);
+        ln_tail.map_or(0.0, |ln_tail| (ln_scale + ln_tail).exp())
     }
 }
 
@@ -364,17 +366,19 @@ impl Test<'_> {
         }
         // The first of the two columns has `t` observations in the last two rows.
         let of_others: usize = others.iter().sum();
+        let with_ln = |&(sum, number): &(f64, f64)| (sum, number.ln());
+        let sums: Vec<(f64, f64)> = paths.sums.iter().map(with_ln).collect();
         let mut p = 0.0;
         for t in amount.saturating_sub(of_others)..=amount.min(u + v) {
             let pair = Pair { lf, u, v, t };
             let all = for_each_filling(others, amount - t, lf, &mut |x, sum_x| {
                 let second = others.iter().zip(x).map(|(left, x)| lf[left - x]);
                 let added = second.fold(sum_x, |sum, value| sum + value);
-                for (sum, number) in &paths.sums {
+                for (sum, ln_number) in &sums {
                     let sum = sum + added;
-                    p += number * pair.at_least(self.enough - sum, self.base - sum);
+                    p += pair.at_least(self.enough - sum, self.base - sum + ln_number);
                 }
-                self.take(8 * paths.sums.len())
+                self.take(8 * sums.len())
             });
             if !all {
                 return Err(self.error());
@@ -398,7 +402,7 @@ impl Test<'_> {
         let mut p = 0.0;
         for (sum, number) in &paths.sums {
             let from = ways.sums.partition_point(|way| sum + way.0 < self.enough);
-            p += number * ways.all_from(from, self.base - sum);
+            p += ways.all_from(from, self.base - sum + number.ln());
         }
         Ok(p)
     }
@@ -560,6 +564,27 @@ mod tests {
         assert!(exact_p(&pairs(200), 1 << 20, &|| false).is_ok_and(|p| p < 1.0));
         let many = exact_p(&pairs(1500), 1 << 20, &|| false);
         assert_eq!(many, Err(ExactError::TooLarge));
+    }
+
+    /// Very many tables, each with a probability below any `f64`. The p-values are from exact
+    /// integers: C(550, 275) / C(1100, 550), a sum over the numbers of mixed pairs, and a quotient
+    /// of multinomial coefficients.
+    #[test]
+    fn keeps_the_digits_of_tiny_probabilities() {
+        let pairs = |same: usize, mixed: usize| -> Vec<Vec<u64>> {
+            let kinds = [([2, 0], same), ([0, 2], same), ([1, 1], mixed)];
+            let rows = kinds.iter().flat_map(|(row, n)| vec![row.to_vec(); *n]);
+            rows.collect()
+        };
+        let block = |i: usize| (0..4).map(|j| if i / 20 == j { 7 } else { 0 }).collect();
+        for (counts, exact) in [
+            (pairs(275, 0), 3.836354039980165e-166),
+            (pairs(274, 12), 6.681748813036092e-145),
+            ((0..80).map(block).collect(), 1.875147249898475e-288),
+        ] {
+            let p = exact_p(&counts, 1 << 22, &|| false).expect("few partial tables");
+            assert!((p / exact - 1.0).abs() < 1e-9, "{p} {exact}");
+        }
     }
 
     #[test]
