@@ -580,6 +580,9 @@ impl NonzeroRows {
 
     /// Adds `weight * x_i x_j'` to `sum`.
     fn add_product(&self, sum: &mut [f64], i: usize, weight: f64, j: usize) {
+        if self.columns == 0 {
+            return;
+        }
         for &(a, xa) in self.row(i) {
             let factor = weight * xa;
             let sums = &mut sum[a * self.columns..(a + 1) * self.columns];
@@ -12030,6 +12033,12 @@ mod xtnbreg_tests {
 #[cfg(test)]
 mod nonzero_rows_tests {
     use super::NonzeroRows;
+
+    /// `xtpcse y, noconstant` has no regressor at all.
+    #[test]
+    fn a_design_without_columns_adds_nothing() {
+        NonzeroRows::new(&[], 0, &[1.0; 9]).add_product(&mut [], 2, 1.0, 1);
+    }
 
     #[test]
     fn sums_without_zeros_have_the_same_bits() {
