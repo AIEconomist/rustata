@@ -186,24 +186,46 @@ fn single_levels_in_other_commands() {
     compare("single_levels_locked", &["2 g"], &[command], &["2.g 3.g x"]);
 }
 
-/// Refused here on purpose: Stata ignores `fvset base #` where a level is crossed with `ib#.` of its
-/// own variable.
+/// A level swallows a base of its own variable (`2.g#ib3.g`, `ib(last).(2.g)`). For Stata the list
+/// names that base all the same: `fvset base` changes nothing, and another base is r(198).
 #[test]
-fn levels_crossed_with_their_own_base_stop() {
-    let mut session = rustata_kernel::session::StataSession::new(std::env::temp_dir());
-    let data = "set obs 60\ngenerate g = 1 + mod(_n, 4)\ngenerate x = mod(_n * 7, 11)\n\
-        generate y = x + g + mod(_n * 5, 13)\n";
-    session.run_script(data).unwrap();
-    for list in [
+fn bases_that_a_level_swallows() {
+    let lists = [
         "2.g#ib3.g x",
-        "ib(last).g#2.g",
-        "(2.g#ib3.g)##c.x",
-        "i.(2.g#ib3.g)",
-    ] {
-        let fit = |base: &str| format!("fvset base {base} g\nregress y {list}\n");
-        session.run_script(&fit("none")).unwrap();
-        let refusal = session.run_script(&fit("2")).unwrap_err();
-        assert_eq!(refusal.rc(), 199, "{list}");
-    }
-    session.run_script("regress y 2.g#i.g 2.g##c.x\n").unwrap();
+        "ib(last).(2.g) x",
+        "ibn.(2.g) x",
+        "2.(ib3.g) x",
+        "2.(ib2.g) x",
+        "2.(ib3.g##c.x)",
+        "2.(ib3.g#h) x",
+        "ib(last).(2.g 3.g) x",
+        "ib(last).(2.g##h) x",
+        "ib(last).(2b.g) x",
+        "o3.(2.g) x",
+        "o1.(2.g) x",
+        "2.g#ib3.g 4.g x",
+        "2.g#ib(last).g 3.g x",
+        "2.g#ib3.g i.g#c.x x",
+        "2.g#ib3.g 3.g 4.g x",
+        "2.g#ib3.g#2.h 3.h x",
+        "2.g#ib3.g ib2.g x",
+        "2.g#ib3.g i.h#i.g x",
+        "ib(last).(2.g) i.g#c.x x",
+        "ib(last).(2.g) 3b.g x",
+        "ib(last).(2.g) ib(last).(3.g) x",
+        "ibn.(2.g) 3.g 4.g x",
+        "ib(last).(2.g#c.x) 3.g 4.g x",
+        "ib(last).(2.g#c.x) 3.g#c.x x",
+        "2.g#ib3.g#c.x 3.g#c.x x",
+        "2.g#ib(last).g o3.g 4.g x",
+        "ib(last).(2.g) o4.g x",
+        "ib(last).(2.g#c.x) i.g#c.x x",
+        "ib3.(2.g#h) x",
+        "ib3.(2.g#2.h) x",
+        "ib3.g#2.g x",
+    ];
+    let commands = ["regress y @"];
+    compare("single_levels_swallowed", &["2 g"], &commands, &lists);
+    let commands = ["version 14: regress y @"];
+    compare("single_levels_swallowed_old", &["2 g"], &commands, &lists);
 }

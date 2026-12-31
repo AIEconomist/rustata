@@ -86,8 +86,8 @@ pub struct InteractionTerm {
     pub atoms: Vec<FactorAtom>,
     /// `##` made this main effect. That is how it was typed, not a part of what it is.
     from_double: bool,
-    /// The token had `ib#.g` beside a level of `g` (`2.g#ib3.g`), of which `2.g` is left.
-    names_base: bool,
+    /// The bases that a level of the same variable swallowed (`2.g#ib3.g`, `ib(last).(2.g)`).
+    swallowed: Vec<SwallowedBase>,
 }
 
 impl PartialEq for InteractionTerm {
@@ -104,7 +104,7 @@ impl InteractionTerm {
         Self {
             atoms,
             from_double: false,
-            names_base: false,
+            swallowed: Vec::new(),
         }
     }
 }
@@ -1897,15 +1897,15 @@ fn parse_term_token_in(
     in_interaction: bool,
 ) -> Result<Vec<InteractionTerm>, SessionError> {
     // A token in parentheses is parsed within the one around it, which keeps what it found.
-    let around = SWALLOWED_BASE.replace(false);
+    let around = SWALLOWED_BASES.take();
     let terms = parse_term_token_in_with_main_flags(token, in_interaction);
-    let names_base = SWALLOWED_BASE.get();
-    SWALLOWED_BASE.set(around || names_base);
+    let swallowed = SWALLOWED_BASES.replace(around);
     let terms = terms?;
+    swallowed.iter().cloned().for_each(swallow_base);
     let term = |(atoms, from_double)| InteractionTerm {
         atoms,
         from_double,
-        names_base,
+        swallowed: swallowed.clone(),
     };
     Ok(terms.into_iter().map(term).collect())
 }
@@ -1926,12 +1926,17 @@ fn parse_term_token_in_with_main_flags(
     let cross = |l: &[FactorAtom], r: &[FactorAtom]| {
         let atoms = merge_interaction_atoms(l, r)?;
         let levels = single_levels(&atoms);
-        let is_swallowed = |atom: &FactorAtom| {
-            matches!(atom, FactorAtom::Factor { var, base, .. }
-                if *base != BaseSpec::Default && levels.iter().any(|(own, _)| own == var))
-        };
-        if l.iter().chain(r).any(is_swallowed) {
-            SWALLOWED_BASE.set(true);
+        for (at, atom) in l.iter().chain(r).enumerate() {
+            if let FactorAtom::Factor { var, base, .. } = atom
+                && levels.iter().any(|(own, _)| own == var)
+            {
+                let (var, base, after_level) = (var.clone(), *base, at >= l.len());
+                swallow_base(SwallowedBase {
+                    var,
+                    base,
+                    after_level,
+                });
+            }
         }
         let same_variable =
             |(i, (var, _)): (usize, &(String, i64))| levels[..i].iter().any(|(v, _)| v == var);
@@ -3124,7 +3129,21 @@ fn distribute_prefix_over_member(
     } else {
         in_interaction
     };
-    let parsed_terms = parse_term_token_in_with_main_flags(member, inner_in_interaction)?;
+    let around = SWALLOWED_BASES.take();
+    let parsed_terms = parse_term_token_in_with_main_flags(member, inner_in_interaction);
+    let swallowed = SWALLOWED_BASES.replace(around);
+    let parsed_terms = parsed_terms?;
+    for pfx in &parsed_prefixes {
+        for found in &swallowed {
+            let var = prepend_ts_to_var(&found.var, &pfx.ts_operators, true, full_token)?;
+            let after_level = found.after_level && pfx.ts_operators.is_empty();
+            swallow_base(SwallowedBase {
+                var,
+                base: found.base,
+                after_level,
+            });
+        }
+    }
     let mut out = Vec::new();
     // Emit in term-major order across TS numlist variants (black-box Stata 19.5:
     // `L(1/2).(g##c.x)` expands `L.g L2.g L.x L2.x L.g#cL.x L2.g#cL2.x`).
@@ -3222,6 +3241,41 @@ fn apply_prefix_to_bundle(
     let mut branches: Vec<Vec<FactorAtom>> = vec![Vec::with_capacity(atoms.len())];
 
     for atom in atoms {
+        // `2.(ib3.g)` is `ib3.(2.g)`.
+        let turned = match (atom, pfx.single_level) {
+            (
+                FactorAtom::Factor {
+                    var,
+                    base: base @ BaseSpec::Level(_),
+                    ..
+                },
+                Some((level, base_mark, base_none, omitted)),
+            ) => {
+                if base_mark || base_none {
+                    return Err(SessionError::syntax(format!(
+                        "conflicting factor base specifications in `{full_token}`"
+                    )));
+                }
+                let inner = FactorAtom::SingleLevel {
+                    var: var.clone(),
+                    level,
+                    base: false,
+                    base_none: false,
+                    omitted,
+                };
+                let outer = ParsedOperatorPrefix {
+                    base_spec: Some(*base),
+                    single_level: None,
+                    ..pfx.clone()
+                };
+                Some((outer, inner))
+            }
+            _ => None,
+        };
+        let (pfx, atom) = match &turned {
+            Some((outer, inner)) => (outer, inner),
+            None => (pfx, atom),
+        };
         match atom {
             FactorAtom::Continuous {
                 var,
@@ -3304,6 +3358,11 @@ fn apply_prefix_to_bundle(
             FactorAtom::Factor { var, base, omitted } => {
                 let new_var = prepend_ts_to_var(var, &pfx.ts_operators, true, full_token)?;
                 if let Some((level, sl_base, sl_bn, sl_omitted)) = pfx.single_level {
+                    swallow_base(SwallowedBase {
+                        var: new_var.clone(),
+                        base: *base,
+                        after_level: true,
+                    });
                     let next_atom = FactorAtom::SingleLevel {
                         var: new_var,
                         level,
@@ -3401,21 +3460,31 @@ fn apply_prefix_to_bundle(
                         extra_atoms.push(FactorAtom::SingleLevel {
                             var: new_var.clone(),
                             level: bl,
-                            base: !in_interaction_ctx,
-                            base_none: in_interaction_ctx,
+                            base: true,
+                            base_none: false,
                             omitted: !in_interaction_ctx,
                         });
                     } else if !*base_none {
                         self_base = true;
                         self_omitted = !in_interaction_ctx;
                     }
+                } else if let Some(spec) = pfx.base_spec {
+                    // `ib(last).(2b.g)`: the outer base counts.
+                    swallow_base(SwallowedBase {
+                        var: new_var.clone(),
+                        base: spec,
+                        after_level: false,
+                    });
+                    self_omitted &= !*base;
+                    self_base = false;
+                    self_base_none = false;
                 }
                 for &ol in &pfx.omit_levels {
                     if ol != *level {
                         extra_atoms.push(FactorAtom::SingleLevel {
                             var: new_var.clone(),
                             level: ol,
-                            base: !in_interaction_ctx,
+                            base: false,
                             base_none: in_interaction_ctx,
                             omitted: true,
                         });
@@ -3729,8 +3798,25 @@ pub fn expand_design_matrix(
 
 std::thread_local! {
     static SKIP_OMITTED_TERMS: Cell<bool> = const { Cell::new(false) };
-    /// In the token that is parsed, a level swallowed `ib#.` of its own variable.
-    static SWALLOWED_BASE: Cell<bool> = const { Cell::new(false) };
+    /// The bases that levels swallowed in the token that is parsed.
+    static SWALLOWED_BASES: RefCell<Vec<SwallowedBase>> = const { RefCell::new(Vec::new()) };
+}
+
+/// A level of `var` stands where `base` was typed. For Stata the list names that base all the same.
+#[derive(Debug, Clone, PartialEq)]
+struct SwallowedBase {
+    var: String,
+    base: BaseSpec,
+    /// The level comes first (`2.g#ib3.g`, not `ib3.g#2.g`).
+    after_level: bool,
+}
+
+fn swallow_base(entry: SwallowedBase) {
+    SWALLOWED_BASES.with_borrow_mut(|all| {
+        if entry.base != BaseSpec::Default && !all.contains(&entry) {
+            all.push(entry);
+        }
+    });
 }
 
 /// While it lives, omitted terms give interactions no base. `stepwise` splits its list into single

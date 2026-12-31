@@ -46,8 +46,10 @@ struct Listed {
     explicit: Option<BaseSpec>,
     /// A term names the variable twice (`1.g#2.g`).
     repeated: bool,
-    /// A level stands in a token that crosses one with `ib#.` of its variable (`2.g#ib3.g`).
-    crossed: bool,
+    /// The base that a level swallowed (`2.g#ib3.g`), unless a term names one.
+    swallowed: Option<BaseSpec>,
+    /// Such a base comes before its level.
+    swallowed_early: bool,
     /// The first term with the variable is a single level before `##`.
     from_double: bool,
     /// `ib#.g` stands after other terms, and none of them names a base.
@@ -73,7 +75,6 @@ fn survey(
                 ..Listed::default()
             });
             entry.repeated |= seen.contains(&var.as_str());
-            entry.crossed |= typed.names_base && is_single;
             seen.push(var);
             let base = match atom {
                 LogicalAtom::SingleLevel {
@@ -105,14 +106,28 @@ fn survey(
                 LogicalAtom::Continuous { .. } => BaseSpec::Default,
             };
             if base != BaseSpec::Default && *entry.explicit.get_or_insert(base) != base {
-                return Err(SessionError::syntax(format!(
-                    "conflicting base levels specified for factor variable {var}"
-                )));
+                return Err(conflict(var));
             }
         }
     }
+    for typed in parsed.terms.iter().flat_map(|term| &term.swallowed) {
+        let Some(entry) = found.get_mut(&typed.var) else {
+            continue;
+        };
+        let named = entry.explicit.unwrap_or(typed.base);
+        if *entry.swallowed.get_or_insert(named) != typed.base {
+            return Err(conflict(&typed.var));
+        }
+        entry.swallowed_early |= !typed.after_level;
+    }
     found.retain(|_, listed| !listed.all.is_empty());
     Ok(found)
+}
+
+fn conflict(var: &str) -> SessionError {
+    SessionError::syntax(format!(
+        "conflicting base levels specified for factor variable {var}"
+    ))
 }
 
 /// The base that `spec` names among `levels`. A level that stands alone is no base by its place.
@@ -150,6 +165,8 @@ pub(super) struct Settled {
 ///   (`2.g` is `2.g 3b.g`), unless a term names a base.
 /// - `ib(first).g`, `ib(last).g` and `ib(freq).g` choose among the levels of such a main effect.
 ///   With one level there is no base.
+/// - A base that a level swallowed (`2.g#ib3.g`, `ib(last).(2.g)`) counts as named: `fvset base #`
+///   changes nothing. It joins the main effect only if it stands first (`ib3.g#2.g`).
 /// - Below version 15 every term of the variable runs through all levels that are listed anywhere
 ///   (`2.g i.g#c.x` is `2.g 2.g#c.x`), and `fvset base #` joins them. The levels and counts of the
 ///   sample are cut to these.
@@ -171,18 +188,17 @@ pub(super) fn settle(
             settled.from_double.insert(name.clone());
         }
         let set = resolve_fvset_base_spec(dataset, &name);
-        if listed.crossed && matches!(set, BaseSpec::Level(_)) {
-            let what = format!("fvset base of {name} with a level crossed with ib#.{name}");
-            return Err(SessionError::not_implemented(what));
-        }
         let counts = factor_counts.get(&name);
         if shared && !listed.repeated {
-            let spec = listed.explicit.unwrap_or(set);
+            let spec = listed.explicit.or(listed.swallowed).unwrap_or(set);
             let mut levels = listed.all;
             levels.extend(listed.omitted);
             if let BaseSpec::Level(level) = spec
                 && levels.insert(level)
-                && listed.late_base
+                && (listed.late_base
+                    || listed.explicit.is_none()
+                        && listed.swallowed.is_some()
+                        && !listed.swallowed_early)
             {
                 return Err(SessionError::runtime(175, "factor level out of range"));
             }
@@ -196,6 +212,28 @@ pub(super) fn settle(
         }
         if listed.main.len() == 1 {
             drop_repeated(terms, &name);
+        }
+        if let (None, Some(spec)) = (listed.explicit, listed.swallowed) {
+            let mut levels = listed.main;
+            let is_crossed = levels.is_empty();
+            if let (BaseSpec::Level(level), true, false) =
+                (spec, listed.swallowed_early, is_crossed)
+                && !levels.contains(&level)
+            {
+                add_base(terms, &name, level);
+            }
+            if is_crossed {
+                levels.extend(factor_levels.get(&name).into_iter().flatten());
+            } else {
+                levels.extend(listed.omitted);
+            }
+            let base = base_in(spec, &levels, counts);
+            let open = match is_crossed {
+                true => spec,
+                false => base.map_or(BaseSpec::None, BaseSpec::Level),
+            };
+            mark_swallowed(terms, &name, (base, open), &listed.all);
+            continue;
         }
         if listed.main.is_empty() {
             continue;
@@ -245,6 +283,41 @@ fn drop_repeated(terms: &mut Vec<Vec<LogicalAtom>>, name: &str) {
         }
         false
     });
+}
+
+/// Let `base` be the base of all terms of `name`, or none of them have one. Terms with all levels
+/// get `open`.
+fn mark_swallowed(
+    terms: &mut [Vec<LogicalAtom>],
+    name: &str,
+    (base, open): (Option<i64>, BaseSpec),
+    levels: &BTreeSet<i64>,
+) {
+    let mut is_open = false;
+    for atom in terms.iter_mut().flatten() {
+        if let LogicalAtom::Factor { var, base: own, .. } = atom
+            && var == name
+        {
+            *own = open;
+            is_open = true;
+        }
+    }
+    let is_listed = base.is_some_and(|base| levels.contains(&base));
+    let has_none = !is_listed && levels.len() > 1 && (base.is_none() || !is_open);
+    for atom in terms.iter_mut().flatten() {
+        if let LogicalAtom::SingleLevel {
+            var,
+            level,
+            base: is_base,
+            base_none,
+            ..
+        } = atom
+            && var == name
+        {
+            *is_base |= base == Some(*level);
+            *base_none |= has_none && levels.first() == Some(level);
+        }
+    }
 }
 
 /// Mark `level` as the base of the main effect of `name`, and add it if it is not listed.

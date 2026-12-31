@@ -546,6 +546,9 @@ impl AregSampleSignature {
     }
 }
 
+/// The matrix with the degrees of freedom of every coefficient after `dfadjust`.
+pub(crate) const ADJUSTED_DF: &str = "adj_df";
+
 /// Where `extra_matrices` keeps `(X'WX)^{-1}` of an exact `regress`, `areg` or `xtreg, fe` fit, whose
 /// `e(V)` is zero, for `predict, hat` and `test`. As in Stata it is not among the results: `e()` does
 /// not list it, and `ereturn repost V` makes it zero.
@@ -1283,8 +1286,9 @@ impl EstimationResult {
         lines.push(format!("{}+{}", "-".repeat(14), "-".repeat(63)));
 
         let k = self.stripes.len();
-        let crit = self.critical_value(level, df_r).unwrap_or(f64::NAN);
         for i in 0..k {
+            let df_r = self.column_df(i, df_r);
+            let crit = self.critical_value(level, df_r).unwrap_or(f64::NAN);
             let eq = self.stripes[i].0.as_str();
             // A plain parameter of `gmm` or `nl` is an equation with nothing but a constant.
             let alone = || self.stripes.iter().filter(|other| other.0 == eq).count() == 1;
@@ -1366,7 +1370,22 @@ impl EstimationResult {
             }
         }
         lines.push(rule);
+        if self.extra_matrices.contains_key(ADJUSTED_DF) {
+            let note = "Note: p-values computed using adjusted degrees of freedom.";
+            lines.push(note.to_string());
+        }
         lines
+    }
+
+    /// The degrees of freedom of column `i`: `df_r`, or its own after `dfadjust`.
+    fn column_df(&self, i: usize, df_r: Option<f64>) -> Option<f64> {
+        let Some(adjusted) = self.extra_matrices.get(ADJUSTED_DF) else {
+            return df_r;
+        };
+        match adjusted.values.get(i) {
+            Some(MatrixCell::Finite(df)) => Some(*df),
+            _ => Some(f64::NAN),
+        }
     }
 
     fn scalar_f64(&self, key: &str) -> Option<f64> {
@@ -1383,7 +1402,7 @@ impl EstimationResult {
         if self.use_t_dist
             && let Some(df) = df_r
         {
-            if df <= 0.0 {
+            if df.is_nan() || df <= 0.0 {
                 return None;
             }
             return cached_students_t_inv_cdf(upper, df);
@@ -1419,15 +1438,14 @@ impl EstimationResult {
         } else {
             None
         };
-        let crit = self.critical_value(level, t_df);
         let cell = |v: Option<f64>| match v {
             Some(x) if x.is_finite() => MatrixCell::Finite(x),
             _ => MatrixCell::Missing(crate::session::StataMissing::Dot),
         };
-        let df_cell = cell(t_df);
-        let crit_cell = cell(crit);
         let mut values = vec![MatrixCell::Missing(crate::session::StataMissing::Dot); 9 * k];
         for i in 0..k {
+            let t_df = self.column_df(i, t_df);
+            let crit = self.critical_value(level, t_df);
             let is_cut_aux = matches!(self.cmd.as_str(), "ologit" | "oprobit")
                 && self.stripes[i].0 == "/"
                 && self.stripes[i].1.starts_with("cut");
@@ -1442,7 +1460,7 @@ impl EstimationResult {
             let se = (var > 0.0 && var.is_finite()).then(|| var.sqrt());
             let stat = se.map(|s| b / s);
             let p = stat.and_then(|t| {
-                if self.use_t_dist && t_df.is_some_and(|df| df <= 0.0) {
+                if self.use_t_dist && t_df.is_some_and(|df| df.is_nan() || df <= 0.0) {
                     None
                 } else {
                     Some(self.two_sided_pvalue(t, t_df))
@@ -1473,8 +1491,8 @@ impl EstimationResult {
                 values[4 * k + i] = cell(ll);
                 values[5 * k + i] = cell(ul);
             }
-            values[6 * k + i] = df_cell;
-            values[7 * k + i] = crit_cell;
+            values[6 * k + i] = cell(t_df);
+            values[7 * k + i] = cell(crit);
             values[8 * k + i] = MatrixCell::Finite(if col_eform { 1.0 } else { 0.0 });
         }
         let stat_name = if self.use_t_dist { "t" } else { "z" };

@@ -76,19 +76,20 @@ fn exec_newey_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessio
     let Some(lag) = lag else {
         return Err(SessionError::runtime(198, "option lag() required"));
     };
-    if session.dataset().ts_var().is_none() {
+    let Some(time) = session.dataset().ts_var().map(str::to_string) else {
         return Err(SessionError::runtime(
             111,
             "time variable not set, use tsset varname ...",
         ));
-    }
+    };
     let mut md = build_model_data(
         session,
         main_raw,
         &ModelDataSpec {
             eq_is_depvar: false,
             include_constant: !noconstant,
-            extra_numeric: &[],
+            // Black-box Stata 19.5: rows without a time are left out.
+            extra_numeric: &[time],
             extra_any: &[],
             allowed_weights: &[WeightKind::Analytic],
             deferred_weights: &[],

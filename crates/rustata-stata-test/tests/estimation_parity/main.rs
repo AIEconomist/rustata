@@ -10,6 +10,7 @@ mod aie314_svy_postest;
 mod aie314_technique_rest;
 mod areg;
 mod areg_cluster_parity;
+mod clustered_hc_parity;
 mod collinear_levels;
 #[path = "../common/mod.rs"]
 mod common;
@@ -33,6 +34,7 @@ mod iweight_counts_parity;
 mod matrix_estimates_callee_parity;
 mod me_margins_parity;
 mod mi_estimate_table_parity;
+mod missing_times_parity;
 mod multivariate_tables_parity;
 mod omitted_term_parity;
 mod postest_resampling_parity;

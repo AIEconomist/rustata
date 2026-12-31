@@ -12435,7 +12435,8 @@ pub fn exec_lincom(session: &mut StataSession, rest: &str) -> Result<(), Session
             }
         }
     }
-    let view = coef_view(session)?;
+    let mut view = coef_view(session)?;
+    view.df_r = residual_df_of_cluster_hc(session).or(view.df_r);
     if main.contains('=') {
         return Err(SessionError::syntax("lincom: = not allowed in expression"));
     }
@@ -12512,6 +12513,21 @@ pub fn exec_lincom(session: &mut StataSession, rest: &str) -> Result<(), Session
         }
     }
     Ok(())
+}
+
+/// Black-box Stata 19.5: after `regress, vce(hc2 clustvar)` or `vce(hc3 clustvar)`, `lincom` (but not
+/// `test`) takes the rows minus the coefficients, not `e(df_r)`, which counts the clusters.
+fn residual_df_of_cluster_hc(session: &StataSession) -> Option<f64> {
+    let est = session.active_estimation()?;
+    let is_hc = matches!(est.macros.get("vce")?.as_str(), "hc2" | "hc3");
+    if est.cmd != "regress" || !is_hc || !est.macros.contains_key("clustvar") {
+        return None;
+    }
+    let Some(StataScalar::Float(n)) = est.scalars.get("N") else {
+        return None;
+    };
+    let kept = est.design.columns.iter().filter(|c| !c.is_omitted).count();
+    Some(n - kept as f64)
 }
 
 /// `(t|z, p, lb, ub)` for `lincom`'s `estimate` with standard error `se`.
