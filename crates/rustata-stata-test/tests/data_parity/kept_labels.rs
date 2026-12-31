@@ -1,0 +1,164 @@
+//! Labels, characteristics and notes that `reshape`, `joinby`, `cross` and `notes drop` keep, add
+//! or drop.
+
+use crate::helper_commands::check;
+
+/// `show` runs a command and shows its return code, the characteristics of the data and the names
+/// of the value labels. `make` makes data with labels.
+const PROGRAMS: &str = r#"
+program chars
+    args target
+    local names : char `target'[]
+    local names : list sort names
+    foreach name of local names {
+        if !strpos("`name'", "ReS_") {
+            display `"  `target'[`name'] = `: char `target'[`name']'"'
+        }
+    }
+end
+program show
+    display strtrim(`"`0'"')
+    capture `0'
+    local rc = _rc
+    quietly label dir
+    local names `r(names)'
+    display "  rc `rc', labels: `: list sort names'"
+    chars _dta
+end
+program variables
+    foreach v of varlist _all {
+        display `"  `v' `: format `v'' [`: value label `v''] `: variable label `v''"'
+    }
+end
+program make
+    clear
+    quietly set obs 6
+    generate id = ceil(_n / 2)
+    generate t = 1 + mod(_n, 2)
+    generate y = _n
+    generate abcdefghijklmnopqrstu = _n
+    generate abcdefghijklmnopqrstuvwxyz1 = 1
+    generate abcdefghijklmnopqrstuvwxyz2 = 2
+    label variable t "Label of t"
+    label variable y "Label of y"
+    label variable abcdefghijklmnopqrstu "Label of u"
+    label variable abcdefghijklmnopqrstuvwxyz1 "Label of z1"
+    label define T 1 "one" 2 `"a "quoted" text"' -3 "negative" .a "missing"
+    label define unused 1 "unused"
+    label values t T
+end
+"#;
+
+#[test]
+fn reshape_keeps_labels_of_long_names_and_of_j() {
+    let script = r#"
+local z abcdefghijklmnopqrstuvwxyz
+foreach favor in memory speed {
+    make
+    reshape favor `favor'
+    show reshape wide y `z'1 `z'2 abcdefghijklmnopqrstu, i(id) j(t)
+    label define later 1 "defined later"
+    label define T 2 "changed"
+    show reshape long
+    variables
+    label list T
+    label variable `z'2 "New label"
+    label variable abcdefghijklmnopqrstu
+    show reshape wide
+    drop y* `z'1*
+    show reshape long `z'2 abcdefghijklmnopqrstu, i(id) j(when)
+    show reshape wide
+    show reshape long `z'2 abcdefghijklmnopqrstu, i(id) j(text) string
+    variables
+}
+make
+quietly replace t = 1
+show reshape wide y `z'1 `z'2 abcdefghijklmnopqrstu, i(id) j(t)
+make
+show reshape wide y `z'1 `z'2, i(id) j(t)
+make
+quietly replace t = . in 1
+show reshape wide y `z'1 `z'2 abcdefghijklmnopqrstu, i(id) j(t)
+make
+label drop T
+show reshape wide y `z'1 `z'2 abcdefghijklmnopqrstu, i(id) j(t)
+show reshape long
+variables
+"#;
+    check(
+        "reshape_keeps_labels_of_long_names_and_of_j",
+        &format!("{PROGRAMS}{script}"),
+    );
+}
+
+#[test]
+fn joined_data_get_characteristics_and_notes() {
+    let script = r#"
+program both
+    show `0'
+    chars id
+    chars y
+    chars x
+end
+quietly set obs 4
+generate id = ceil(_n / 2)
+generate y = -_n
+generate x = _n
+char _dta[both] of the using data
+char _dta[using] of the using data
+char id[both] of the using data
+char id[using] of the using data
+char y[using] of the using data
+char x[using] of the using data
+note: in both
+note: of the using data
+note id: about id
+note y: about y in the using data
+note x: about x
+quietly save using
+foreach command in "joinby id" "joinby id, unmatched(both)" "cross" "merge 1:m id" "append" {
+    drop _all
+    label drop _all
+    quietly set obs 2
+    generate id = _n
+    generate y = _n
+    char _dta[both] of the master
+    char id[both] of the master
+    note: of the master
+    note: in both
+    note y: about y
+    gettoken first options : command, parse(",")
+    both `first' using using`options'
+}
+"#;
+    check(
+        "joined_data_get_characteristics_and_notes",
+        &format!("{PROGRAMS}{script}"),
+    );
+}
+
+#[test]
+fn notes_drop_counts_what_is_left() {
+    let script = r#"
+foreach list in "_all" "_dta" "x" "_dta x" "x _all" "_all in 1" "_all in 2/3" "x-y" "" "in 1" "nosuch" {
+    drop _all
+    quietly set obs 2
+    generate x = 1
+    generate y = 2
+    foreach note in "first" "second" "third" {
+        note: `note'
+        note x: `note'
+    }
+    note y: only
+    show notes drop `list'
+    chars x
+    chars y
+    note: next
+    display "  `: char _dta[note0]'"
+}
+"#;
+    check(
+        "notes_drop_counts_what_is_left",
+        &format!("{PROGRAMS}{script}"),
+    );
+}

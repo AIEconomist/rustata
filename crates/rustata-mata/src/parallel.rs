@@ -2371,6 +2371,7 @@ fn classify_summary_op(bf: &BytecodeFunc, op: &BcOp, direct_mutated_params: &mut
         | BcOp::LoadString { .. }
         | BcOp::LoadNull { .. }
         | BcOp::LoadVoid { .. }
+        | BcOp::Display { .. }
         | BcOp::LoadLocal { .. }
         | BcOp::TransposeLocal { .. }
         | BcOp::Binary { .. }
@@ -2571,6 +2572,7 @@ fn diagnose_for_loop_with_prescan(
             | BcOp::LoadString { .. }
             | BcOp::LoadNull { .. }
             | BcOp::LoadVoid { .. }
+            | BcOp::Display { .. }
             | BcOp::LoadLocal { .. }
             | BcOp::StoreLocal { .. }
             | BcOp::TransposeLocal { .. }
@@ -6532,6 +6534,11 @@ impl MataHost for ParallelWorkerHost<'_> {
         ))
     }
     fn write_output(&mut self, _: &str) {}
+    /// A loop that prints a value goes on serially.
+    fn display_line_size(&mut self) -> MataResult<Option<usize>> {
+        self.speculative_abort.set(true);
+        Err(MataError::Interrupted)
+    }
     fn record_mata_fn_trace(&mut self, _: &str, _: &str) {}
     fn is_interrupted(&self) -> bool {
         if self.poll_user_cancelled() {

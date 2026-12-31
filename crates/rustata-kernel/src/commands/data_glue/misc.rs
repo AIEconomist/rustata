@@ -372,7 +372,7 @@ fn note_target(session: &StataSession, raw: &str) -> Result<String, SessionError
 
 fn note_targets(session: &StataSession, raw: &str) -> Result<Vec<String>, SessionError> {
     let raw = raw.trim();
-    if raw.is_empty() {
+    if matches!(raw, "" | "_all") {
         let mut out = vec!["_dta".to_string()];
         out.extend(session.dataset().variables().iter().map(|v| v.name.clone()));
         return Ok(out);
@@ -452,6 +452,9 @@ fn exec_notes(session: &mut StataSession, rest: &str) -> Result<(), SessionError
     match first.to_ascii_lowercase().as_str() {
         "drop" => {
             let (vars, range) = note_range(tail)?;
+            if vars.trim().is_empty() {
+                return Err(SessionError::syntax("varlist required"));
+            }
             for target in note_targets(session, &vars)? {
                 let count = note_count(session.dataset(), &target);
                 let ds = session.dataset_mut();
@@ -460,9 +463,11 @@ fn exec_notes(session: &mut StataSession, rest: &str) -> Result<(), SessionError
                         ds.remove_characteristic(&target, &format!("note{i}"));
                     }
                 }
-                if (1..=count).all(|i| ds.characteristic(&target, &format!("note{i}")).is_none()) {
-                    ds.remove_characteristic(&target, "note0");
-                }
+                // The count is the number of the last note that is left.
+                let is_left = |i: &usize| ds.characteristic(&target, &format!("note{i}")).is_some();
+                let last = (1..=count).rev().find(is_left);
+                let text = last.map_or_else(String::new, |last| last.to_string());
+                ds.set_characteristic_bytes(&target, "note0", text.into_bytes());
             }
             return Ok(());
         }

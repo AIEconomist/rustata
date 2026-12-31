@@ -92,10 +92,12 @@ fn parse_dictionary(text: &[u8]) -> Result<(String, Option<String>, usize), Sess
     for (at, line) in body.lines().enumerate() {
         // `*` starts a comment where a specification could start, but not within a list of names.
         let is_comment = |(at, _): &(usize, &str)| {
-            let before = line[..*at].split_whitespace().last();
-            let is_end =
-                |word: &str| word.starts_with(['-', '/', ':']) || word.as_bytes()[0] <= b'9';
-            before.is_none_or(|word| is_end(word) && !word.ends_with('-') || word == "lines")
+            let is_number = |word: &str| word.bytes().all(|b| b.is_ascii_digit());
+            match words(&line[..*at])[..] {
+                [.., count, word] if is_number(count) && is_line_word(word) => true,
+                [.., word] => matches!(word, "/" | ":") || is_number(word),
+                [] => true,
+            }
         };
         let comment = line.match_indices('*').find(is_comment);
         let line = &line[..comment.map_or(line.len(), |(at, _)| at)];
@@ -126,6 +128,11 @@ fn words(text: &str) -> Vec<&str> {
     words
 }
 
+/// Whether `word` can follow a number of lines.
+fn is_line_word(word: &str) -> bool {
+    word == "lines" || word.len() >= 5 && "firstlineoffile".starts_with(word)
+}
+
 /// `# firstlineoffile`, `# lines`, `#:`, `/`, and `[type] names #[-#]`.
 fn parse_specifications(text: &str, layout: &mut RawLayout) -> Result<(), SessionError> {
     let invalid = |what: &str| SessionError::runtime(614, format!("invalid specification {what}"));
@@ -147,9 +154,7 @@ fn parse_specifications(text: &str, layout: &mut RawLayout) -> Result<(), Sessio
             match word(at + 1) {
                 ":" => line = n - 1,
                 "lines" => lines = Some(n),
-                name if name.len() >= 5 && "firstlineoffile".starts_with(name) => {
-                    layout.first_line = n;
-                }
+                name if is_line_word(name) => layout.first_line = n,
                 _ => return Err(invalid(word(at))),
             }
             // A line without a variable counts too.
