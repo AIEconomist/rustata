@@ -49,6 +49,7 @@ use crate::estimation::result::{
 use crate::estimation::sample::{
     SampleRoleSpec, WeightKind, build_estimation_sample, extract_weight_clause_with_default,
 };
+use crate::estimation::selection_multi::{MlTolerances, maximize_along_ml, not_converged};
 use crate::runtime::ado_loader::{OptionToken, split_option_tokens};
 use crate::session::{SessionError, StataSession};
 
@@ -3248,6 +3249,66 @@ impl MlProblem for TobitOlsenMl<'_> {
     }
 }
 
+/// [`TobitOlsenMl`] in the coordinates of the results, `(beta, var(e.depvar))`.
+///
+/// Black-box Stata 19.5 (`iterate(#)`): `tobit` takes its steps here. Where a level is always
+/// censored, its coefficient depends on the steps.
+struct TobitVarMl<'a> {
+    olsen: &'a TobitOlsenMl<'a>,
+    /// The squares of `olsen.aw_sqrt`.
+    aw: &'a [f64],
+}
+
+impl MlProblem for TobitVarMl<'_> {
+    fn dim(&self) -> usize {
+        self.olsen.dim()
+    }
+
+    fn loglik(&self, b: &[f64]) -> f64 {
+        let (beta, var) = b.split_at(self.olsen.px);
+        if var[0].is_nan() || var[0] <= 0.0 {
+            return f64::NEG_INFINITY;
+        }
+        let h = 1.0 / var[0].sqrt();
+        let mut theta: Vec<f64> = beta.iter().map(|b| b * h).collect();
+        theta.push(h.ln());
+        self.olsen.loglik(&theta)
+    }
+
+    fn derivs(&self, b: &[f64]) -> MlDerivs {
+        let TobitOlsenMl {
+            ref x,
+            y,
+            kind,
+            bound,
+            w,
+            off,
+            n,
+            px,
+            ..
+        } = *self.olsen;
+        let (neg_h, scores) = tobit_var_hessian_and_scores(
+            x,
+            y,
+            kind,
+            bound,
+            w,
+            self.aw,
+            off,
+            n,
+            px,
+            &b[..px],
+            b[px],
+        );
+        let mut grad = vec![0.0; px + 1];
+        for (row, w) in scores.chunks_exact(px + 1).zip(w) {
+            grad.iter_mut().zip(row).for_each(|(g, s)| *g += w * s);
+        }
+        let ll = self.loglik(b);
+        MlDerivs { ll, grad, neg_h }
+    }
+}
+
 /// `xtx` with the row and the column `last` behind it.
 fn bordered(xtx: &[f64], last: &[f64]) -> Vec<f64> {
     let p = last.len();
@@ -3366,6 +3427,7 @@ fn exec_tobit_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessio
     let mut vce_builder = VceOptionBuilder::default();
     let mut technique = Technique::default();
     let mut max_iter = 300usize;
+    let mut explicit_iterate = false;
     let mut level = DEFAULT_CONFIDENCE_LEVEL;
     let mut display = DisplayOptions::default();
 
@@ -3397,6 +3459,7 @@ fn exec_tobit_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessio
             vce_builder.set_cluster(resolve_single_var(session, c))?;
         } else if abbrev(&lower, "iterate", 4) {
             max_iter = parse_iterate(arg.as_deref())?;
+            explicit_iterate = true;
         } else if is_level_option(&lower) {
             level = parse_level_option(arg.as_deref())?;
         } else if let Some(dopt) = abbreviated_display_option(&lower) {
@@ -3413,6 +3476,7 @@ fn exec_tobit_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessio
         return Ok(());
     }
 
+    let tolerances = MlTolerances::from_options(opts_raw)?;
     let vce_opt = vce_builder.finish(|| VceSpec::Robust, VceSpec::Cluster);
     if let Some(ref v) = vce_opt {
         validate_ml_vce(v)?;
@@ -3533,28 +3597,29 @@ fn exec_tobit_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessio
     let px = kept_cols.len();
     let cancel = session.cancel_token().clone();
 
-    // OLS starting values -> Olsen coordinates
-    let y_adj: Vec<f64> = data
-        .y
-        .iter()
-        .zip(&off_vec)
-        .map(|(yi, oi)| yi - oi)
-        .collect();
-    let b_ols = weighted_ols(&x, &y_adj, &data.w, n, px).unwrap_or_else(|| vec![0.0; px]);
-    let mut rss = 0.0;
-    let mut wsum = 0.0;
-    for i in 0..n {
-        let mut pred = off_vec[i];
-        for j in 0..px {
-            pred += x[i * px + j] * b_ols[j];
-        }
-        rss += data.w[i] * (data.y[i] - pred).powi(2);
-        wsum += data.w[i];
-    }
-    let sigma0 = (rss / wsum.max(1.0)).sqrt().max(1e-3);
-    let h0 = 1.0 / sigma0;
-    let mut theta0: Vec<f64> = b_ols.iter().map(|&bj| bj * h0).collect();
-    theta0.push(h0.ln());
+    // Black-box Stata 19.5 (`iterate(0)`): least squares, where an outcome beyond a limit counts as
+    // that limit, and the variance of the residuals around their mean.
+    let within = |i: usize| match kind[i] {
+        CensorKind::Uncensored => data.y[i],
+        CensorKind::Left | CensorKind::Right => bound[i],
+    };
+    let y_adj: Vec<f64> = (0..n).map(|i| within(i) - off_vec[i]).collect();
+    let wsum: f64 = data.w.iter().sum();
+    let mean_of = |values: &mut dyn Iterator<Item = f64>| {
+        values.zip(&data.w).map(|(v, w)| v * w).sum::<f64>() / wsum
+    };
+    let start = |x: &[f64], px: usize| {
+        let mut b = weighted_ols(x, &y_adj, &data.w, n, px).unwrap_or_else(|| vec![0.0; px]);
+        let residuals: Vec<f64> = (0..n)
+            .map(|i| {
+                let row = &x[i * px..(i + 1) * px];
+                y_adj[i] - row.iter().zip(&b).map(|(x, b)| x * b).sum::<f64>()
+            })
+            .collect();
+        let center = mean_of(&mut residuals.iter().copied());
+        b.push(mean_of(&mut residuals.iter().map(|r| (r - center).powi(2))));
+        b
+    };
 
     let is_aw = w_kind == Some(WeightKind::Analytic);
     let w_like: Vec<f64> = if is_aw { vec![1.0; n] } else { data.w.clone() };
@@ -3573,37 +3638,26 @@ fn exec_tobit_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessio
         n,
         px,
     };
-    let fit = maximize_damped(&prob, theta0, max_iter, &cancel)?;
-    let h_hat = fit.b[px].exp();
-    let sigma_hat = 1.0 / h_hat;
-    let var_hat = sigma_hat * sigma_hat;
-    let beta_hat: Vec<f64> = fit.b[..px].iter().map(|&gj| gj * sigma_hat).collect();
+    let in_results = TobitVarMl {
+        olsen: &prob,
+        aw: &aw_vec,
+    };
+    let fit = maximize_along_ml(
+        &in_results,
+        start(&x, px),
+        max_iter,
+        &tolerances,
+        false,
+        &cancel,
+    )?;
+    let failed = !fit.converged && !explicit_iterate;
+    let var_hat = fit.b[px];
+    let beta_hat = fit.b[..px].to_vec();
 
-    // Null model (constant-only when constant included, else zero-slope model for ll_0)
+    // Black-box Stata 19.5: the model without regressors takes the same path, also under `iterate()`.
     let ll_0 = {
         let ones = vec![1.0; n];
         let px0 = usize::from(include_constant);
-        let mean_y: f64 = data
-            .y
-            .iter()
-            .zip(&data.w)
-            .map(|(yi, wi)| yi * wi)
-            .sum::<f64>()
-            / wsum.max(1.0);
-        let sd_y = (data
-            .y
-            .iter()
-            .zip(&data.w)
-            .map(|(yi, wi)| wi * (yi - mean_y).powi(2))
-            .sum::<f64>()
-            / wsum.max(1.0))
-        .sqrt()
-        .max(1e-3);
-        let th0 = if include_constant {
-            vec![mean_y / sd_y, (1.0 / sd_y).ln()]
-        } else {
-            vec![(1.0 / sd_y).ln()]
-        };
         let prob0 = TobitOlsenMl {
             x: DesignRows::all(&ones, n, px0),
             y: &data.y,
@@ -3615,8 +3669,14 @@ fn exec_tobit_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessio
             n,
             px: px0,
         };
-        let fit0 = maximize_damped(&prob0, th0, max_iter, &cancel)?;
-        fit0.derivs.ll
+        let in_results = TobitVarMl {
+            olsen: &prob0,
+            aw: &aw_vec,
+        };
+        let b0 = start(&ones[..n * px0], px0);
+        maximize_along_ml(&in_results, b0, max_iter, &tolerances, false, &cancel)?
+            .derivs
+            .ll
     };
 
     // Exact VCE in Stata 19.5 `(beta, var(e.depvar))` coordinates
@@ -3720,7 +3780,7 @@ fn exec_tobit_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessio
         "converged",
         if fit.converged { 1.0 } else { 0.0 },
     );
-    put(&mut scalars, "rc", 0.0);
+    put(&mut scalars, "rc", if failed { 430.0 } else { 0.0 });
 
     let mut macros = BTreeMap::new();
     put_macros(
@@ -3798,7 +3858,8 @@ fn exec_tobit_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessio
         ml_model: None,
         anova_state: None,
     };
-    res.publish_owned_with_display(session, level, display)
+    res.publish_owned_with_display(session, level, display)?;
+    not_converged(failed)
 }
 
 // ---------------------------------------------------------------------------------------------

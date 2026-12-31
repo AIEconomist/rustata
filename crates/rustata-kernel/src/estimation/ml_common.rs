@@ -27,6 +27,7 @@ use crate::estimation::sample::{
     SampleIndexMap, SampleRoleSpec, WeightKind, WeightSpec, build_estimation_sample,
     extract_weight_clause_with_default,
 };
+use crate::estimation::selection_multi::MlTolerances;
 use crate::session::{
     CancelToken, MatrixCell, SessionError, StataMatrix, StataMissing, StataScalar, StataSession,
 };
@@ -1456,14 +1457,55 @@ fn newton_step(d: &MlDerivs, inv: Option<&[f64]>, p: usize) -> Vec<f64> {
     d.grad.iter().zip(&diag).map(|(g, h)| g / h).collect()
 }
 
-/// Maximise `problem` from `b0` with Newton–Raphson, step halving on a decreasing log
-/// likelihood and Stata `ml` forward stepping after an improving full step; convergence is
-/// Stata's (`ltolerance(1e-7)` or `tolerance(1e-6)`) together with `nrtolerance(1e-5)`. After
-/// convergence a few uncounted polishing steps drive the gradient to rounding level.
+/// [`maximize_as_ml`] with the default tolerances. After convergence a few uncounted polishing
+/// steps drive the gradient to rounding level.
 pub(crate) fn maximize(
     problem: &dyn MlProblem,
     b0: Vec<f64>,
     max_iter: usize,
+    cancel: &CancelToken,
+) -> Result<MlFit, SessionError> {
+    let p = problem.dim();
+    let mut fit = maximize_as_ml(problem, b0, max_iter, &MlTolerances::DEFAULT, cancel)?;
+    if fit.converged {
+        // Polishing steps (not counted in `e(ic)`).
+        for _ in 0..4 {
+            let Some(inv) = invert_sym(&fit.derivs.neg_h, p) else {
+                break;
+            };
+            let (b, cur) = (&fit.b, &fit.derivs);
+            let step = mat_vec(&inv, &cur.grad, p);
+            let b_new: Vec<f64> = b.iter().zip(&step).map(|(x, s)| x + s).collect();
+            let next = problem.derivs(&b_new);
+            if !(next.ll.is_finite() && next.ll >= cur.ll - 1e-10 * cur.ll.abs().max(1.0)) {
+                break;
+            }
+            let rel = b_new
+                .iter()
+                .zip(b)
+                .map(|(n, o)| (n - o).abs() / (o.abs() + 1.0))
+                .fold(0.0, f64::max);
+            fit.b = b_new;
+            fit.derivs = next;
+            if rel < 1e-15 {
+                break;
+            }
+        }
+    }
+    Ok(fit)
+}
+
+/// Maximise `problem` from `b0` with Newton–Raphson, step halving on a decreasing log
+/// likelihood and Stata `ml` forward stepping after an improving full step; convergence is
+/// Stata's: `ltolerance()` or `tolerance()`, together with `nrtolerance()`.
+///
+/// The step that meets the tolerances is the last one, as in Stata. The coefficient of a perfectly
+/// predicted level would go on growing by one per step.
+pub(crate) fn maximize_as_ml(
+    problem: &dyn MlProblem,
+    b0: Vec<f64>,
+    max_iter: usize,
+    tolerances: &MlTolerances,
     cancel: &CancelToken,
 ) -> Result<MlFit, SessionError> {
     let p = problem.dim();
@@ -1505,7 +1547,9 @@ pub(crate) fn maximize(
                     .map(|(x, s)| x + trial_scale * s)
                     .collect();
                 let ll_trial = problem.loglik(&trial);
-                if !(ll_trial.is_finite() && ll_trial > ll_new) {
+                // At the top the sums only differ by rounding. Stata keeps the full step there.
+                let rounding = 4.0 * f64::EPSILON * ll_new.abs();
+                if !(ll_trial.is_finite() && ll_trial > ll_new + rounding) {
                     break;
                 }
                 best_scale = trial_scale;
@@ -1519,53 +1563,31 @@ pub(crate) fn maximize(
         }
         let next = problem.derivs(&b_new);
         iterations = it;
-        let ltol = (next.ll - cur.ll).abs() / (cur.ll.abs() + 1.0) < 1e-7;
+        // A loss within rounding is no change, so that a tolerance of zero can be met.
+        let ltol = (next.ll - cur.ll).max(0.0) / (cur.ll.abs() + 1.0) <= tolerances.likelihood;
         let tol = b_new
             .iter()
             .zip(&b)
             .map(|(n, o)| (n - o).abs() / (o.abs() + 1.0))
             .fold(0.0, f64::max)
-            < 1e-6;
+            <= tolerances.coefficients;
         let next_inv = invert_sym(&next.neg_h, p);
-        let nrtol = match &next_inv {
-            Some(inv) => {
-                let g = &next.grad;
-                let v = mat_vec(inv, g, p);
-                g.iter().zip(&v).map(|(a, c)| a * c).sum::<f64>().abs() < 1e-5
-            }
-            None => false,
-        };
+        // Black-box Stata 19.5: a coefficient so far out that its information is lost to rounding does
+        // not count.
+        let inv = next_inv.as_deref().map_or_else(
+            || std::borrow::Cow::Owned(sym_invsym_pivoted(&next.neg_h, p).0),
+            std::borrow::Cow::Borrowed,
+        );
+        let g = &next.grad;
+        let v = mat_vec(&inv, g, p);
+        let size = g.iter().zip(&v).map(|(a, c)| a * c).sum::<f64>().abs();
+        let nrtol = size < tolerances.scaled_gradient;
         b = b_new;
         cur = next;
         cur_inv = next_inv;
         if (ltol || tol) && nrtol {
             converged = true;
             break;
-        }
-    }
-    if converged {
-        // Polishing steps (not counted in `e(ic)`).
-        for _ in 0..4 {
-            let inv = cur_inv.take().or_else(|| invert_sym(&cur.neg_h, p));
-            let Some(inv) = inv else {
-                break;
-            };
-            let step = mat_vec(&inv, &cur.grad, p);
-            let b_new: Vec<f64> = b.iter().zip(&step).map(|(x, s)| x + s).collect();
-            let next = problem.derivs(&b_new);
-            if !(next.ll.is_finite() && next.ll >= cur.ll - 1e-10 * cur.ll.abs().max(1.0)) {
-                break;
-            }
-            let rel = b_new
-                .iter()
-                .zip(&b)
-                .map(|(n, o)| (n - o).abs() / (o.abs() + 1.0))
-                .fold(0.0, f64::max);
-            b = b_new;
-            cur = next;
-            if rel < 1e-15 {
-                break;
-            }
         }
     }
     Ok(MlFit {

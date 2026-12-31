@@ -40,6 +40,7 @@ mod rdrobust_parity;
 mod reghdfe;
 mod regress;
 mod result_tables;
+mod separated_fit_parity;
 mod survival_cox_parity;
 mod tobit_limits_parity;
 mod wave2_mid_est_regressions;
