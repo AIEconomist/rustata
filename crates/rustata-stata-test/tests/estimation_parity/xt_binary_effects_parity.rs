@@ -1,6 +1,7 @@
 //! Clean-room synthetic parity tests for `xtlogit, re` and `xtprobit, re` from no panel effect to a
 //! large one, and for the names of the variance parameters in `esttab`.
 
+use rustata_kernel::session::StataSession;
 use rustata_stata_test::{DiffCase, GoldenStore, run_case_from_env};
 
 fn compare(case: DiffCase) {
@@ -29,6 +30,29 @@ fn effects_of_all_sizes() {
     compare(case);
 }
 
+/// With large effects the bread of the robust variance need not be positive definite: the columns
+/// are taken in their order, and the first one without a positive pivot is left out.
+#[test]
+fn robust_variance_of_large_effects() {
+    let case = DiffCase::new("xt_binary_effects_robust_large", LARGE)
+        .require_matrices(["V"])
+        .tolerances(1e-7, 1e-5);
+    compare(case);
+}
+
+/// Where the nodes of a panel have more than one place to rest, the robust variance of Stata is not
+/// known. The fit itself is.
+#[test]
+fn robust_variance_without_a_single_place() {
+    let mut session = StataSession::new(std::env::temp_dir());
+    session.run_script(SWITCHERS).expect("the fit");
+    for vce in ["robust", "cluster id"] {
+        let fit = format!("xtlogit y x z, vce({vce})");
+        let error = session.run_script(&fit).expect_err("no robust variance");
+        assert_eq!(error.rc(), 498, "{error}");
+    }
+}
+
 /// `eqlabels()` names the constants that are alone in their equations also with `none`, and a label
 /// for a full name counts under the heading of the equation.
 #[test]
@@ -49,6 +73,45 @@ fn separated_outcomes() {
         .tolerances(1e-7, 1e-6);
     compare(case);
 }
+
+const LARGE: &str = r#"
+matrix V = J(1, 6, .)
+foreach seed in 10 16 {
+    clear
+    set seed `seed'
+    quietly set obs 60
+    generate id = _n
+    generate double u = rnormal() * 6
+    quietly expand 5
+    generate double x = rnormal()
+    generate double z = runiform() < .5
+    generate byte y = .2 + .7 * x + u + rlogistic() > 0
+    quietly xtset id
+    foreach c in xtlogit xtprobit {
+        quietly `c' y x z, vce(robust)
+        matrix S = e(V)
+        matrix V = V \ (S[1, 1], S[2, 2], S[3, 3], S[4, 4], S[3, 1], e(chi2))
+    }
+}
+"#;
+
+const SWITCHERS: &str = r"
+clear
+set seed 5
+set obs 100
+generate id = _n
+generate double g = rnormal()
+generate byte y = runiform() < invlogit(.2 + .6 * g)
+generate byte switch = runiform() < .15
+generate since = 2 + floor(4 * runiform())
+expand 5
+bysort id: generate t = _n
+replace y = 1 - y if switch & t >= since
+generate double x = rnormal() + .5 * g
+generate double z = runiform() < .5
+xtset id
+xtlogit y x z
+";
 
 const SEPARATED: &str = r#"
 matrix FITS = J(1, 11, .)

@@ -78,7 +78,7 @@ use crate::estimation::sample::{
     extract_weight_clause_with_default,
 };
 use crate::estimation::selection_multi::run_clogit_engine;
-use crate::estimation::xt_re_panel::{BinaryPanels, fit_binary, stop_option};
+use crate::estimation::xt_re_panel::{BinaryPanels, fit_binary, invsym_in_order, stop_option};
 use crate::estimation::zero_inflated::{DEFAULT_STOP, Stop};
 use crate::parallel::for_each_task;
 use crate::runtime::ado_loader::{OptionToken, split_option_tokens};
@@ -4659,7 +4659,7 @@ fn exec_xt_binary_inner(
         let (mut bread, rank) = sym_invsym_pivoted(&fit.derivs.neg_h, p_act);
         let mut scores = Vec::new();
         if let Some((derivs, of_panels)) = parts {
-            bread = sym_invsym_pivoted(&derivs.neg_h, p_act).0;
+            bread = invsym_in_order(&derivs.neg_h, p_act);
             scores = of_panels;
         }
         ReFit {

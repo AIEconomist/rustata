@@ -329,14 +329,20 @@ impl PanelMl<'_> {
 
     /// Where the nodes of a panel come to from `at`.
     ///
-    /// Black-box: they stop when neither mean nor spread changes by more than a share of 2^-17.
-    fn settle_panel(&self, panel: usize, eta: &[f64], b: &[f64], mut at: [f64; 2]) -> [f64; 2] {
+    /// Black-box: they stop when neither mean nor spread changes by more than a `share`, 2^-17 for
+    /// the likelihood.
+    fn settle_panel(
+        &self,
+        panel: usize,
+        (eta, b): (&[f64], &[f64]),
+        mut at: [f64; 2],
+        share: f64,
+    ) -> [f64; 2] {
         let mut before = [f64::NAN; 2];
         for pass in 1..=1000 {
             let next = self.integrate(panel, eta, b, at).next;
-            let near = |(new, old): (&f64, &f64)| {
-                (new - old).abs() <= old.abs() / 131_072.0 + 1e-14 * at[1]
-            };
+            let near =
+                |(new, old): (&f64, &f64)| (new - old).abs() <= old.abs() * share + 1e-14 * at[1];
             let settled = next.iter().zip(&at).all(near);
             // They may also jump to and fro between two places.
             let cycle = pass % 2 == 0 && same_bits(&next, &before);
@@ -375,7 +381,8 @@ impl PanelMl<'_> {
         };
         let (moves, mut before) = (self.adaptive && follow, [f64::NAN; 2]);
         if moves && restart {
-            let own = |panel: usize| Some(self.settle_panel(panel, eta, b, at[panel]));
+            let share = f64::powi(2.0, -17);
+            let own = |panel: usize| Some(self.settle_panel(panel, (eta, b), at[panel], share));
             at = self.shares.map(own).unwrap_or_default();
         }
         let passes = if moves && !restart { 1000 } else { 0 };
@@ -404,25 +411,43 @@ impl PanelMl<'_> {
         at
     }
 
-    /// The derivatives, and the scores of each panel.
-    fn evaluate(&self, b: &[f64]) -> (MlDerivs, Vec<f64>) {
-        self.evaluate_for(b, false)
+    /// The nodes for `vce(robust)` and `vce(cluster)` of a binary outcome, or `None` if those of a
+    /// panel can come to rest at more than one place.
+    ///
+    /// Black-box: they settle completely. With an effect so large that the last nodes of the fit
+    /// lead elsewhere than the usual start, no start has given the variance of Stata.
+    fn sandwich_places(&self, b: &[f64]) -> Option<Vec<[f64; 2]>> {
+        if !self.adaptive {
+            return Some(vec![[0.0, 1.0]; self.panels.len()]);
+        }
+        let (eta, unit) = (self.indices(b), self.sigma_u(b));
+        let last = self.state().at.clone();
+        let own = |panel: usize| {
+            let settle = |at| self.settle_panel(panel, (&eta, b), at, f64::powi(2.0, -24));
+            let at = settle([0.0, unit.recip().min(20.0)]);
+            let other = settle(last[panel].map(|t| t / unit));
+            let apart = at.iter().zip(&other).map(|(a, b)| (a - b).abs());
+            Some((at, apart.fold(0.0, f64::max) > 1e-3 * at[1]))
+        };
+        let all = self.shares.map(own)?;
+        let alone = |(at, apart): ([f64; 2], bool)| (!apart).then_some(at);
+        all.into_iter().map(alone).collect()
     }
 
-    /// The same, or what `vce(robust)` and `vce(cluster)` of a binary outcome are made of.
-    ///
-    /// Black-box: for these the nodes follow the panels once more, go on from there until they settle
-    /// again, and then stay where they are for the standardized effect.
-    fn evaluate_for(&self, b: &[f64], sandwich: bool) -> (MlDerivs, Vec<f64>) {
+    /// The derivatives, and the scores of each panel.
+    fn evaluate(&self, b: &[f64]) -> (MlDerivs, Vec<f64>) {
+        self.evaluate_for(b, None)
+    }
+
+    /// The same, or what `vce(robust)` and `vce(cluster)` of a binary outcome are made of, from the
+    /// nodes of [`Self::sandwich_places`]. These stay where they are for the standardized effect.
+    fn evaluate_for(&self, b: &[f64], places: Option<Vec<[f64; 2]>>) -> (MlDerivs, Vec<f64>) {
+        let sandwich = places.is_some();
         let (p, px, u, eta) = (b.len(), self.px, self.effect(), self.indices(b));
         let (sigma_u, density) = (self.sigma_u(b), self.density(b) && !sandwich);
         let (mut ll, mut grad, mut neg_h) = (0.0, vec![0.0; p], vec![0.0; p * p]);
         let mut scores = Vec::with_capacity(self.panels.len() * p);
-        let mut places = self.settle(&eta, b, sandwich || self.still().is_none());
-        if sandwich && self.adaptive {
-            let again = |panel: usize| Some(self.settle_panel(panel, &eta, b, places[panel]));
-            places = self.shares.map(again).unwrap_or_default();
-        }
+        let places = places.unwrap_or_else(|| self.settle(&eta, b, self.still().is_none()));
         let nq = self.nodes.0.len();
         let own = |panel: usize, parts: &mut PanelParts, by_index: &mut Vec<f64>| {
             let rows = &self.panels[panel];
@@ -684,6 +709,39 @@ pub(crate) fn stop_option(
 /// What `vce(robust)` and `vce(cluster)` are made of: the information and the scores of the panels.
 type Sandwich = (MlDerivs, Vec<f64>);
 
+/// The generalized inverse of a symmetric `n x n` matrix, with its columns taken in their order. One
+/// without a positive pivot is left out: the matrix need not be positive definite.
+#[must_use]
+pub(crate) fn invsym_in_order(a: &[f64], n: usize) -> Vec<f64> {
+    let (mut m, mut out) = (a.to_vec(), vec![0.0; n * n]);
+    let mut swept = Vec::new();
+    for k in 0..n {
+        let d = m[k * n + k];
+        if !(d > 1e-19 && d > 1e-9 * a[k * n + k].abs()) {
+            continue;
+        }
+        let row: Vec<f64> = m[k * n..][..n].to_vec();
+        for (i, cells) in m.chunks_exact_mut(n).enumerate() {
+            let f = cells[k] / d;
+            if i != k {
+                cells.iter_mut().zip(&row).for_each(|(c, r)| *c -= f * r);
+                cells[k] = f;
+            }
+        }
+        for j in 0..n {
+            m[k * n + j] = row[j] / d;
+        }
+        m[k * n + k] = -1.0 / d;
+        swept.push(k);
+    }
+    for &i in &swept {
+        for &j in &swept {
+            out[i * n + j] = -m[i * n + j];
+        }
+    }
+    out
+}
+
 /// Fit a binary outcome with a normal effect for every panel, by quadrature with `points` nodes that
 /// follow mean and variance of the effect if they are `adaptive`. The parameters are the
 /// coefficients, from `pooled` on, and the log of the variance.
@@ -731,8 +789,18 @@ pub(crate) fn fit_binary(
         (start, best) = (next, ll);
     }
     let (fit, _) = maximize(&problem, start, stop, cancel)?;
-    let parts = robust.then(|| problem.evaluate_for(&fit.b, true));
-    Ok((fit, parts))
+    if !robust {
+        return Ok((fit, None));
+    }
+    let places = problem.sandwich_places(&fit.b);
+    let places = places.ok_or_else(|| {
+        SessionError::runtime(
+            498,
+            "vce(robust) and vce(cluster) are not supported here: with random effects this large, the quadrature points of some panels have more than one possible place",
+        )
+    })?;
+    let parts = problem.evaluate_for(&fit.b, Some(places));
+    Ok((fit, Some(parts)))
 }
 
 /// What the options ask for.

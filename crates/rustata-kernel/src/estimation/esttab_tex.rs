@@ -401,8 +401,8 @@ impl Opts {
         }
         let labels = self.varlabels.as_ref().unwrap_or(&self.coeflabels);
         let own = |given: &str| given == name || given == term_label(key);
-        let label = labels.iter().find(|(k, l)| own(k) && !l.is_empty());
-        label.map(|(_, l)| l.clone())
+        let label = labels.iter().find(|(k, _)| own(k));
+        label.map(|(_, l)| l.clone()).filter(|l| !l.is_empty())
     }
 
     /// The label that a `_cons` alone in its equation has with `eqlabels(none)` (black-box estout
