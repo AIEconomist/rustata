@@ -957,9 +957,9 @@ impl GlmProblem<'_> {
         Ok((full_b, full_inv, mean_wt))
     }
 
-    /// The variance of the outcome in the units of the linear predictor, for the links whose predictor
-    /// grows with the units of the outcome; otherwise 1.
-    fn squared_unit(&self) -> f64 {
+    /// The size of the outcome, for the links whose predictor grows with it. It is 1 for the others and
+    /// for small outcomes.
+    fn outcome_unit(&self) -> f64 {
         let grows = match self.link {
             Link::Identity => true,
             Link::Power(a) => a > 0.0,
@@ -968,39 +968,45 @@ impl GlmProblem<'_> {
         if !(grows && self.family.has_dispersion()) {
             return 1.0;
         }
-        let weights: f64 = self.w.iter().sum();
-        let mean = |of: &dyn Fn(f64) -> f64| {
-            let rows = self.w.iter().zip(&self.y);
-            rows.map(|(w, &y)| w * of(y)).sum::<f64>() / weights
-        };
-        let level = mean(&|y| y);
-        let unit = mean(&|y| (y - level).powi(2)) * self.link.slope_at(level, 1.0).powi(2);
-        if unit.is_finite() { unit } else { 1.0 }
+        let squares = self.w.iter().zip(&self.y).map(|(w, y)| w * y * y);
+        let size = (squares.sum::<f64>() / self.w.iter().sum::<f64>()).sqrt();
+        // With a power of 2 the outcome over its unit has the same digits
+        let unit = size.log2().floor().exp2();
+        if unit > 1.0 && self.link.eta(unit, 1.0).powi(2).is_finite() {
+            unit
+        } else {
+            1.0
+        }
+    }
+
+    /// The dispersion of this family for an outcome of `unit`, as a multiple of that for one of 1.
+    fn dispersion_unit(&self, unit: f64) -> f64 {
+        unit * unit / self.family.variance(unit, 1.0).0
     }
 
     /// The inverse of the information at `b` over the dispersion `phi`, without the terms that the rest
-    /// does not identify, and the square of the unit it was taken in.
+    /// does not identify, and whether the unit of the outcome decided about them.
     ///
     /// Black-box: the limits for that hold for this matrix. GitHub #69: they have a fixed size, so Stata
     /// also drops terms because the outcome is counted in small units. Terms that are identified with
     /// the outcome in units of its own size stay.
-    fn swept_information(&self, b: &[f64], phi: f64) -> (Vec<f64>, f64) {
+    fn swept_information(&self, b: &[f64], phi: f64) -> (Vec<f64>, bool) {
         let scaled =
             |cells: &[f64], by: f64| -> Vec<f64> { cells.iter().map(|x| x * by).collect() };
         let information = scaled(&self.information(b, false), 1.0 / phi);
         let (inverse, rank) = sym_invsym_pivoted(&information, self.p);
         let unit = if rank < self.p {
-            self.squared_unit()
+            self.link.eta(self.outcome_unit(), 1.0).powi(2)
         } else {
             1.0
         };
         if unit > 1.0 {
             let (wider, wider_rank) = sym_invsym_pivoted(&scaled(&information, unit), self.p);
             if wider_rank > rank {
-                return (scaled(&wider, unit), unit);
+                return (scaled(&wider, unit), true);
             }
         }
-        (inverse, 1.0)
+        (inverse, false)
     }
 
     /// The first weighted least-squares step, from means of the rows, and its numerical rank. Black-box:
@@ -1784,8 +1790,6 @@ struct MlEvaluator<'a, 'b> {
     cancel: &'a crate::session::CancelToken,
     weight_kind: Option<WeightKind>,
     bhhh: bool,
-    /// The unit of the coefficients that the optimizer sees.
-    unit: f64,
     /// The degrees of freedom of the dispersion; `None` keeps `phi`.
     refresh: Option<f64>,
     phi: f64,
@@ -1816,8 +1820,6 @@ impl OptEvaluator<SessionError> for MlEvaluator<'_, '_> {
     }
 
     fn eval(&mut self, b: &[f64], todo: u8) -> Result<EvalOutput, SessionError> {
-        let unit = self.unit;
-        let b = &b.iter().map(|x| x * unit).collect::<Vec<_>>()[..];
         let problem = self.problem;
         let phi = problem.family.has_dispersion().then_some(self.phi);
         let s2 = self.gaussian.map(|_| self.variance(self.phi));
@@ -1841,9 +1843,9 @@ impl OptEvaluator<SessionError> for MlEvaluator<'_, '_> {
             return Ok(out);
         };
         let over = |cells: Vec<f64>, by: f64| Some(cells.into_iter().map(|x| x / by).collect());
-        out.grad = over(derivs.grad, 1.0 / unit);
+        out.grad = Some(derivs.grad);
         if todo == 2 {
-            out.hess = over(derivs.neg_h, -self.phi / (unit * unit));
+            out.hess = over(derivs.neg_h, -self.phi);
             self.used = self.phi;
             if let Some(df) = self.refresh {
                 let [_, pearson] = self.problem.fit_statistics(&self.problem.limited_means(b));
@@ -1860,7 +1862,7 @@ impl OptEvaluator<SessionError> for MlEvaluator<'_, '_> {
             let weights = self.problem.w.iter();
             let weights: Vec<f64> = weights.map(|w| if square { w * w } else { *w }).collect();
             let products = self.problem.scores(b).weighted_xtx(&weights);
-            out.opg = over(products, (self.phi / unit).powi(2));
+            out.opg = over(products, self.phi * self.phi);
         }
         Ok(out)
     }
@@ -3563,65 +3565,97 @@ fn exec_glm_inner(session: &mut StataSession, rest: &str, cmd: &str) -> Result<(
                 let left = n_eff - p as f64;
                 let gaussian = matches!(family, Family::Gaussian);
                 let schedule = technique_schedule(opts.technique.name());
-                // The constant of the likelihood is the same at every mean. At those of a far start both
-                // sums would be huge, and their difference noise.
-                let near = |(&y, &m): (&f64, &f64)| match family {
-                    Family::Binomial(_) => m / 2.0,
-                    _ if y > 0.0 => y,
-                    _ => 1.0,
-                };
-                let mus: Vec<f64> = md.y.iter().zip(&m_vals).map(near).collect();
-                let quasi = |i: usize| md.w[i] * family.quasi_ll(md.y[i], mus[i], m_vals[i]);
-                let mut evaluator = MlEvaluator {
-                    problem: &problem,
-                    cancel: &cancel,
-                    weight_kind,
-                    unit: 1.0,
-                    bhhh: schedule.uses_bhhh(),
-                    refresh: (family.has_dispersion() && !matches!(opts.scale, Scale::Fixed(_)))
-                        .then_some(left),
-                    phi: 1.0,
-                    used: 1.0,
-                    scored: 1.0,
-                    gaussian: gaussian.then_some((n_eff, left)),
-                    constant: glm_loglik(&family, &md.y, &mus, &m_vals, &md.w, 1.0)
-                        - problem.total((0..n).map(quasi), None),
-                    outside: false,
-                };
-                match opts.scale {
-                    Scale::Fixed(v) if family.has_dispersion() => evaluator.phi = v,
-                    _ if evaluator.refresh.is_some() && opts.from_spec.is_none() => {
-                        let infeasible =
-                            || SessionError::runtime(1400, "initial values not feasible");
-                        evaluator.phi = first_phi().ok_or_else(infeasible)?;
-                    }
-                    _ => {}
-                }
+                let refresh = (family.has_dispersion() && !matches!(opts.scale, Scale::Fixed(_)))
+                    .then_some(left);
                 let mut config = opts.ml.clone();
                 (config.schedule, config.max_iter) = (schedule, opts.max_iter);
                 if starts_at_solution {
                     config.max_iter = 0;
                 }
-                let first_phi = evaluator.phi;
-                let mut fit = optimize_derivative(&mut evaluator, &b0, &config);
-                // The steps meet the limits of `swept_information` too, and then never converge
-                let lost = (fit.as_ref().ok()).filter(|fit| !fit.converged && !starts_at_solution);
-                if let Some(lost) = lost {
-                    let [start, end] = [(&b0, first_phi), (&lost.params, evaluator.used)]
-                        .map(|(b, phi)| problem.swept_information(b, phi).1);
-                    let unit = start.max(end).sqrt();
-                    if unit > 1.0 {
-                        (evaluator.unit, evaluator.phi, evaluator.outside) =
-                            (unit, first_phi, false);
-                        let b0: Vec<f64> = b0.iter().map(|x| x / unit).collect();
-                        fit = optimize_derivative(&mut evaluator, &b0, &config);
-                        if let Ok(fit) = &mut fit {
-                            fit.params.iter_mut().for_each(|x| *x *= unit);
-                            fit.grad.iter_mut().for_each(|x| *x /= unit);
+                // The fit from `b0` and the dispersion `phi`, and what the evaluator then knows
+                let search = |problem: &GlmProblem<'_>, b0: &[f64], phi: f64| {
+                    // The constant of the likelihood is the same at every mean. At those of a far start
+                    // both sums would be huge, and their difference noise.
+                    let near = |(&y, &m): (&f64, &f64)| match family {
+                        Family::Binomial(_) => m / 2.0,
+                        _ if y > 0.0 => y,
+                        _ => 1.0,
+                    };
+                    let mus: Vec<f64> = problem.y.iter().zip(&m_vals).map(near).collect();
+                    let quasi =
+                        |i: usize| md.w[i] * family.quasi_ll(problem.y[i], mus[i], m_vals[i]);
+                    let mut evaluator = MlEvaluator {
+                        problem,
+                        cancel: &cancel,
+                        weight_kind,
+                        bhhh: config.schedule.uses_bhhh(),
+                        refresh,
+                        phi,
+                        used: 1.0,
+                        scored: 1.0,
+                        gaussian: gaussian.then_some((n_eff, left)),
+                        constant: glm_loglik(&family, &problem.y, &mus, &m_vals, &md.w, 1.0)
+                            - problem.total((0..n).map(quasi), None),
+                        outside: false,
+                    };
+                    let fit = optimize_derivative(&mut evaluator, b0, &config);
+                    (fit, [evaluator.used, evaluator.scored], evaluator.outside)
+                };
+                let phi = match opts.scale {
+                    Scale::Fixed(v) if family.has_dispersion() => v,
+                    _ if refresh.is_some() && opts.from_spec.is_none() => {
+                        let infeasible =
+                            || SessionError::runtime(1400, "initial values not feasible");
+                        first_phi().ok_or_else(infeasible)?
+                    }
+                    _ => 1.0,
+                };
+                let mut found = search(&problem, &b0, phi);
+                // GitHub #69: the steps meet the limits of `swept_information` too. Then the same model
+                // for the outcome in units of its own size decides.
+                let lost = found.0.as_ref().is_ok_and(|fit| {
+                    !starts_at_solution
+                        && (problem.swept_information(&b0, phi).1
+                            || problem.swept_information(&fit.params, found.1[0]).1)
+                });
+                if lost {
+                    let unit = problem.outcome_unit();
+                    let [of_b, of_phi] = [link.eta(unit, 1.0), problem.dispersion_unit(unit)];
+                    let over = |cells: &[f64], by: f64| cells.iter().map(|x| x / by).collect();
+                    let natural = GlmProblem {
+                        family: family.clone(),
+                        link,
+                        x: DesignRows::gather_with_threads(&md.expanded, &rows, &cols, threads),
+                        p,
+                        y: over(&md.y, unit),
+                        w: md.w.clone(),
+                        off: over(&off_vals, of_b),
+                        m: m_vals.clone(),
+                        limits: is_glm,
+                        threads,
+                    };
+                    let b0: Vec<f64> = over(&b0, of_b);
+                    let starts_at_1 = refresh.is_some() && opts.from_spec.is_some();
+                    let phi = if starts_at_1 { 1.0 } else { phi / of_phi };
+                    let (fit, phis, outside) = search(&natural, &b0, phi);
+                    cancel.check()?;
+                    if let Ok(mut fit) = fit {
+                        // The limits of the means have a fixed size as well
+                        let within = |(a, b): (&f64, &f64)| (a * unit - b).abs() <= 1e-6 * b.abs();
+                        let small = natural.limited_means(&fit.params);
+                        fit.params.iter_mut().for_each(|x| *x *= of_b);
+                        let large = problem.limited_means(&fit.params);
+                        let failed = found.0.as_ref().is_ok_and(|fit| fit.error_code != 0);
+                        if small.iter().zip(&large).all(within)
+                            && fit.error_code == 0
+                            && (fit.converged || !failed)
+                        {
+                            found = (Ok(fit), phis.map(|phi| phi * of_phi), outside);
                         }
                     }
                 }
-                if evaluator.outside {
+                let (fit, [used, scored], outside) = found;
+                if outside {
                     return Err(outside_the_link(&md.depvar));
                 }
                 let fit = fit?;
@@ -3631,13 +3665,13 @@ fn exec_glm_inner(session: &mut StataSession, rest: &str, cmd: &str) -> Result<(
                 // tell the variance, and the dispersion is that of the last look, if there was one.
                 let sandwich = is_pw || matches!(vce, VceSpec::Robust | VceSpec::Cluster(_));
                 let outer = optimizer_vce.is_some() && !sandwich;
-                let phi = if outer {
-                    evaluator.scored
-                } else {
-                    evaluator.used
+                let phi = if outer { scored } else { used };
+                let kept = (outer && !fit.converged).then_some(used);
+                let variance = match refresh {
+                    Some(left) if gaussian => phi * left / n_eff,
+                    _ => phi,
                 };
-                let kept = (outer && !fit.converged).then_some(evaluator.used);
-                ml_dispersion = Some((phi, evaluator.variance(phi), kept));
+                ml_dispersion = Some((phi, variance, kept));
                 MlFit {
                     derivs: MlDerivs {
                         ll: fit.value,

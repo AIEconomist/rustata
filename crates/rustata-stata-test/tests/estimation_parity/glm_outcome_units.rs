@@ -24,6 +24,8 @@ gen double off = .
 program define units
     quietly replace y = base * $UNIT
     quietly replace off = part * $UNIT
+    mat START = 2000 * $UNIT
+    mat colnames START = _cons
     quietly `0'
     mat ROW = (e(rank), e(df_m), e(chi2), e(p), e(N))
     local terms = colsof(e(b))
@@ -114,7 +116,7 @@ fn glm_with_a_large_outcome_keeps_its_standard_errors() {
 }
 
 /// GitHub #69: the steps of the optimizer meet the same limits. Fits that need steps ended far from the
-/// maximum, or at it after 300 steps, with `e(converged)` = 0.
+/// maximum, or at it after 300 steps, with `e(converged)` = 0, or in r(430).
 #[test]
 fn glm_with_a_large_outcome_converges() {
     let mut session = StataSession::new(std::env::temp_dir());
@@ -132,11 +134,40 @@ fn glm_with_a_large_outcome_converges() {
             "1",
         ),
         ("glm y x z, family(igaussian) link(identity)", "1"),
+        (
+            "glm y x z, family(igaussian) link(identity) from(START)",
+            "1",
+        ),
     ] {
         let fit = format!("{fit} nrtolerance(1e-10)");
         for unit in ["1", "1e4", "1e9", "1e12", "1e15"] {
             assert_same_model(&mut session, &fit, power, &[unit]);
             run(&mut session, "assert e(converged) == 1");
+        }
+    }
+}
+
+/// GitHub #69: fits that stop sooner find the same maximum, as close as their steps come to it. In Stata
+/// `bfgs` and `dfp` end in r(430) here, and `nonrtolerance` at other coefficients.
+#[test]
+fn glm_with_a_large_outcome_and_loose_steps() {
+    let mut session = StataSession::new(std::env::temp_dir());
+    run(&mut session, DATA);
+    for options in [
+        "family(igaussian) link(identity) technique(bfgs)",
+        "family(igaussian) link(identity) technique(dfp)",
+        "family(gamma) link(identity) nonrtolerance",
+        "offset(off) nonrtolerance",
+    ] {
+        for unit in ["1", "1e12", "1e15"] {
+            let fit = format!(
+                "global UNIT {unit}
+units glm y x z, {options}
+if $UNIT == 1 mat ONE = ROW
+assert e(converged) == 1 & e(rank) == 3
+assert mreldif(ROW, ONE) < 1e-2"
+            );
+            run(&mut session, &fit);
         }
     }
 }
