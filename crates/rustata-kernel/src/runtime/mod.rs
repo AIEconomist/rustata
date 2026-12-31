@@ -1573,6 +1573,7 @@ fn is_native_community_command(cmd_lower: &str) -> bool {
             | "rdbwselect"
             | "rdplot"
             | "coefplot"
+            | "addplot"
             | "grc1leg"
             | "grc1leg2"
             | "shp2dta"
@@ -1585,7 +1586,7 @@ fn is_native_community_command(cmd_lower: &str) -> bool {
 
 /// Community commands whose real third-party `.ado` files depend on opaque binary `.mlib`
 /// libraries (`avar`, `ivreghdfe` -> `livreg2.mlib`), undocumented Stata graphics commands
-/// (`coefplot`, `grc1leg`, `grc1leg2`), old undocumented table and test commands
+/// (`coefplot`, `addplot`, `grc1leg`, `grc1leg2`), old undocumented table and test commands
 /// (`outreg2`, `condivreg`), or vector/matrix Mata string functions not yet in `rustata-mata`
 /// (`estout` family -> elementwise `substr()` on string matrices, `r(3204)`) that Rustata
 /// explicitly replaces natively (e.g. native `outreg2` writes `outreg2.pref` next to a
@@ -1595,6 +1596,7 @@ fn is_native_replacement_only_in_auto(cmd_lower: &str) -> bool {
     matches!(
         cmd_lower,
         "coefplot"
+            | "addplot"
             | "grc1leg"
             | "grc1leg2"
             | "estout"
@@ -2697,6 +2699,7 @@ fn run_command(
         "rdbwselect" => crate::estimation::rdrobust::exec_rdbwselect(session, rest)?,
         "rdplot" => crate::estimation::rdrobust::exec_rdplot(session, rest)?,
         "coefplot" => crate::commands::graphics::exec_coefplot(session, rest)?,
+        "addplot" => crate::commands::graphics::exec_addplot(session, rest)?,
         "lowess" if session.program("lowess").is_none() => {
             let (_, opts_raw) = crate::commands::split_options(rest);
             let creates_var = crate::commands::parse_options(opts_raw)
