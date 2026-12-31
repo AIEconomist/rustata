@@ -30,12 +30,13 @@ pub(super) fn forget() {
     });
 }
 
-/// Notes the command word of `body` if `result` is an error. A command inside it that stopped
-/// with this very error keeps its place, unless the word names an installed program. One that
-/// stopped with another error was caught: `bootstrap` goes on after a repetition that failed.
+/// Notes how the command `body` ended. If it succeeded, an error inside it was caught. If it
+/// failed, a command inside it that stopped with this very error keeps its place, unless the word
+/// names an installed program. One that stopped with another error was caught: `bootstrap` goes on
+/// after a repetition that failed.
 pub(super) fn note<T>(session: &StataSession, body: &str, result: &Result<T, SessionError>) {
     let Err(error) = result else {
-        return;
+        return forget();
     };
     let (word, rest) = split_command_word(body);
     FAILED.with_borrow_mut(|failed| {
@@ -51,7 +52,8 @@ pub(super) fn note<T>(session: &StataSession, body: &str, result: &Result<T, Ses
     });
 }
 
-/// [`note`] for a statement as written, with its prefixes: what fails before a command runs.
+/// [`note`] for a statement with its prefixes: a line that fails before its command runs, or that
+/// [`super::stmt_cache`] runs in its own way.
 pub(super) fn note_statement<T>(
     session: &StataSession,
     raw: &str,
@@ -162,10 +164,105 @@ mod tests {
             ("for num 1/1: by g: correlate y x \\ drop z", "drop"),
             ("bootstrap r(m), reps(3): once", "bootstrap"),
             ("by g, rc0: summarize y2\nassert 1 == 2", "assert"),
+            // The same error twice: the first one was caught.
+            ("for num 1/1: capture summarize z \\ by z: display 1", "by"),
+            (
+                "for num 1/1: by g, rc0: summarize z \\ by z: display 1",
+                "by",
+            ),
+            (
+                "for num 1/1: rcof \"summarize z\" == 111 \\ by z: display 1",
+                "by",
+            ),
+            (
+                "mata:\n(void) _stata(\"summarize z\", 1)\n_error(111, \"variable z not found\")\nend",
+                "mata",
+            ),
         ] {
             let name = failed(&mut session, code);
             assert_eq!(name.as_deref(), Some(command), "{code}");
         }
+    }
+
+    #[test]
+    fn a_command_behind_others_has_its_own_name() {
+        let folder = tempfile::tempdir().unwrap();
+        let mut session = StataSession::new(folder.path());
+        let setup = "set obs 5\ngen x = _n\nprogram define own\n `0'\nend\n\
+                     global mata mata: nosuch()\nglobal by by nosuch: summarize x";
+        session.run_script(setup).unwrap();
+        for (code, command) in [
+            ("mata: nosuch()", "mata"),
+            ("display _b[z]", "display"),
+            ("by nosuch: summarize x", "by"),
+        ] {
+            for before in [
+                "",
+                "if 1 ",
+                "version 17: ",
+                "frame default: ",
+                "for num 1/1: ",
+                "own ",
+                "quietly ",
+            ] {
+                let code = format!("{before}{code}");
+                let name = failed(&mut session, &code);
+                assert_eq!(name.as_deref(), Some(command), "{code}");
+            }
+        }
+        for (code, command) in [
+            ("$mata", "mata"),
+            ("$by", "by"),
+            ("own mata: stata(\"summarize z\")", "mata"),
+        ] {
+            let name = failed(&mut session, code);
+            assert_eq!(name.as_deref(), Some(command), "{code}");
+        }
+    }
+
+    /// A loop runs some lines in a faster way after a few turns.
+    #[test]
+    fn a_long_loop_names_the_same_command_as_a_short_one() {
+        let folder = tempfile::tempdir().unwrap();
+        let mut session = StataSession::new(folder.path());
+        let mut wrong = Vec::new();
+        for (line, command) in [
+            ("regress y x", "regress"),
+            ("qui reg y x", "reg"),
+            ("if `i' >= 1 regress y x", "regress"),
+            ("if `i' < 1 display 1\n else regress y x", "regress"),
+            (
+                "if `i' < 1 display 1\n else if `i' >= 1 regress y x",
+                "regress",
+            ),
+            ("if `i' < 1 display 1\n else if `bad' display 1", "else"),
+            ("if `bad' display 1", "if"),
+            ("`cmd'", "regress"),
+            ("qui `cmd'", "regress"),
+            ("if `i' >= 1 `cmd'", "regress"),
+            ("`cmd' if x < 100", "regress"),
+            ("local a = 1 + `bad'", "local"),
+            ("if `i' >= 1 local a = 1 + `bad'", "local"),
+            ("if `i' >= 1 scalar a = 1 + `bad'", "scalar"),
+            ("capture reg y x\n if `i' == `n' drop z", "drop"),
+            ("if `i' >= 1 qui sum `v' [aw=`w']", "sum"),
+        ] {
+            for turns in [1, 2, 3, 20] {
+                let code = format!(
+                    "clear\nset obs 20\ngen x = _n\ngen y = mod(x, 7)\nlocal n {turns}\n\
+                     local cmd regress y x\nlocal v x\nlocal w g\ngen g = 1\n\
+                     forvalues i = 1/{turns} {{\n local bad 0\n \
+                     if `i' == {turns} replace y = .\n if `i' == {turns} replace g = -1\n \
+                     if `i' == {turns} local bad nosuch\n \
+                     {line}\n}}"
+                );
+                let name = failed(&mut session, &code);
+                if name.as_deref() != Some(command) {
+                    wrong.push((line, turns, name));
+                }
+            }
+        }
+        assert!(wrong.is_empty(), "{wrong:#?}");
     }
 
     #[test]

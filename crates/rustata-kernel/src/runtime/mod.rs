@@ -91,7 +91,10 @@ pub(crate) fn execute_command_of_mata(
 ) -> Result<(), SessionError> {
     let name = "<mata stata()>";
     let stream = control_flow::LineStream::new(SourceCursor::new(name, text), false);
-    execute_lines(session, name, stream.of_command(), None, depth).map(|_| ())
+    let result = execute_lines(session, name, stream.of_command(), None, depth);
+    // Mata gets the return code. If it stops because of it, that is an error of its own.
+    failed_command::forget();
+    result.map(|_| ())
 }
 
 /// Run the lines of `stream`; the result is the number of commands and whether an `exit` ended them.
@@ -272,24 +275,37 @@ pub(crate) fn execute_expanded(
 
     let (prefixes, body) = peel_prefixes(trimmed);
     let body = body.trim();
+    failed_command::forget();
+    let result = run_expanded(session, ctx, line_number, &prefixes, body);
+    failed_command::note(session, body, &result);
+    result
+}
+
+fn run_expanded(
+    session: &mut StataSession,
+    ctx: ExecCtx<'_>,
+    line_number: usize,
+    prefixes: &[PrefixKind],
+    body: &str,
+) -> Result<Flow, SessionError> {
     if body.is_empty() || body.starts_with('*') {
         // Black-box Stata 19.5: prefixes without a command are valid (`quietly` alone on the line
         // before a `{`), and a `capture` among them sets `_rc` to 0 (SSC `require.ado`).
-        return with_prefixes(session, &prefixes, |_| Ok(Flow::Normal));
+        return with_prefixes(session, prefixes, |_| Ok(Flow::Normal));
     }
     if let Some(full) = full_command(session, body) {
-        return with_prefixes(session, &prefixes, |session| {
+        return with_prefixes(session, prefixes, |session| {
             execute_expanded(session, ctx, line_number, &full)
         });
     }
     // A one-line `mata` statement is Mata source: it must not see the matrix-reference rewrite.
     if mata_runtime::one_liner(body).is_some() {
-        return with_prefixes(session, &prefixes, |session| {
+        return with_prefixes(session, prefixes, |session| {
             mata_runtime::exec_line(session, ctx, body)?;
             Ok(Flow::Normal)
         });
     }
-    let flow = with_prefixes(session, &prefixes, |session| {
+    let flow = with_prefixes(session, prefixes, |session| {
         // `_b[x]`, `_se[x]`, `el(A,i,j)`, `A[i,j]`, `rowsof(A)`, ... resolve to numeric literals
         // before dispatch (matrix/test/lincom statements parse them themselves). A single-line
         // `if exp command` / `else ...` rewrites its condition and its command separately, so
@@ -1693,7 +1709,6 @@ fn dispatch_command(
     line_number: usize,
     body: &str,
 ) -> Result<Flow, SessionError> {
-    failed_command::forget();
     let result = if session.is_watched() {
         repetitions::watched_command(session, body, |session| {
             run_command(session, ctx, line_number, body)
