@@ -24,6 +24,7 @@ mod fuzz_s1_factor_ols_parity;
 mod fuzz_s2_survival_parity;
 mod fuzz_s3_mle_gmm_parity;
 mod glm;
+mod glm_outcome_units;
 mod heavy_m1_parity;
 mod heavy_m2_parity;
 mod iv;
