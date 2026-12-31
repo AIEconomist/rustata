@@ -20,7 +20,7 @@ import { clipOutput } from "../lib/outputBlocks";
 import {
   bucketCount,
   emitWorkbenchTelemetry,
-  extractCommandVerb,
+  reportedCommands,
   type TelemetryProps,
 } from "../lib/telemetry";
 import { MENU_ACTIONS, MenuActionDispatcher, QUIT_ACTION } from "../menu/actions";
@@ -1214,7 +1214,9 @@ export class WorkbenchStore {
     });
     this.remember(key, status, result.rc);
     emitWorkbenchTelemetry("command_executed", this.telemetrySurface(), {
-      command_verb: entry ? extractCommandVerb(entry.code) : "unknown",
+      ...(entry
+        ? reportedCommands(entry.code, result.cancelled ? null : result.error)
+        : { command_verb: "unknown" }),
       rc: result.rc,
       ok: result.ok,
       cancelled: result.cancelled,

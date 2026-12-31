@@ -177,6 +177,7 @@ fn execute(
 ) -> Value {
     let generation_before = session.estimation_generation();
     let plots_before: Vec<String> = session.plots().iter().map(|p| p.id.clone()).collect();
+    session.take_failed_command();
     let started = Instant::now();
     let result = run(session);
     let duration_ms = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
@@ -189,25 +190,22 @@ fn execute(
         Err(err) => (err.rc(), Some(err)),
     };
     let cancelled = error.is_some_and(SessionError::is_interrupted);
+    let command = session.take_failed_command();
     let error_json = error.map(|err| {
         let raw_message = error_text(err);
+        let mut obj = json!({ "rc": err.rc(), "message": raw_message, "command": command });
         if let Some(diag) = rustata_kernel::commands::pkg_mirror::parse_binary_package_diagnostic(
             err.rc(),
             &raw_message,
         ) {
-            let message = if raw_message.contains("\nWhy: ") {
-                raw_message
-            } else {
-                diag.format_cli_message()
-            };
-            let mut obj = json!({ "rc": err.rc(), "message": message });
+            if !raw_message.contains("\nWhy: ") {
+                obj["message"] = json!(diag.format_cli_message());
+            }
             if let Ok(val) = serde_json::to_value(diag) {
                 obj["diagnostic"] = val;
             }
-            obj
-        } else {
-            json!({ "rc": err.rc(), "message": raw_message })
         }
+        obj
     });
     if cancelled {
         shared.events.push(
@@ -221,7 +219,7 @@ fn execute(
             id.clone(),
             error_json
                 .clone()
-                .unwrap_or_else(|| json!({ "rc": rc, "message": "" })),
+                .unwrap_or_else(|| json!({ "rc": rc, "message": "", "command": command })),
         );
     }
     let estimation_changed = session.estimation_generation() != generation_before;

@@ -80,6 +80,7 @@ const CODE_KEYS = new Set([
   "command_verb",
   "error_category",
   "error_type",
+  "failed_command",
   "format",
   "kind",
   "n_obs_bucket",
@@ -155,6 +156,23 @@ export function extractCommandVerb(code: string): string {
   if (DELIMIT_RE.test(stmt)) return "delimit";
   const verb = VERB_RE.exec(stmt)?.[0].toLowerCase() ?? "other";
   return FULL_NAMES.get(verb) ?? (COMMAND_NAMES.has(verb) ? verb : "other");
+}
+
+/** Runs of several commands, for which `command_verb` doesn't say which one stopped them. */
+const RUNS_OF_COMMANDS = new Set(["script", "do", "run", "include"]);
+
+/**
+ * The commands a report names: the one that `code` runs, and for several lines or a do-file that
+ * stopped with an error also the one that stopped them. `failed` is that command as the engine
+ * read it. Both go through {@link extractCommandVerb}.
+ */
+export function reportedCommands(
+  code: string,
+  failed?: { command?: string | null } | null,
+): { command_verb: string; failed_command?: string } {
+  const command_verb = extractCommandVerb(code);
+  if (!failed || !RUNS_OF_COMMANDS.has(command_verb)) return { command_verb };
+  return { command_verb, failed_command: failed.command ? extractCommandVerb(failed.command) : "other" };
 }
 
 /** Bucket dataset observation or variable counts so exact dataset fingerprints are never sent. */

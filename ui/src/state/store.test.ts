@@ -899,6 +899,33 @@ describe("telemetry", () => {
     });
   });
 
+  it("names the command that stopped several commands or a do-file, if it is a public one", async () => {
+    const script = fixtureSession();
+    const { store, posted, events } = await reportingWorkbench(script);
+    const stopped = (command: string | null, rest = {}) =>
+      execResult({
+        ok: false,
+        rc: 111,
+        output: "",
+        error: { rc: 111, message: "variable smith_income not found", command },
+        ...rest,
+      });
+    script.on("session.eval", () => stopped("su"));
+    await store.run("use smith\nsu smith_income", "editor");
+    await store.run("su smith_income", "console");
+    script.on("session.run_file", () => stopped("clean_smith"));
+    await store.runFile("sub/fail.do");
+    script.on("session.eval", () => stopped("regress", { cancelled: true }));
+    await store.run("use smith\nregress smith_income", "editor");
+    expect(events().map(({ properties }) => properties)).toEqual([
+      expect.objectContaining({ command_verb: "script", rc: 111, failed_command: "summarize" }),
+      expect.not.objectContaining({ failed_command: expect.anything() }),
+      expect.objectContaining({ command_verb: "do", failed_command: "other" }),
+      expect.not.objectContaining({ failed_command: expect.anything() }),
+    ]);
+    expect(posted.join()).not.toMatch(/smith|income/);
+  });
+
   it("reports the format of an import, not a name without an extension", async () => {
     const script = fixtureSession();
     script.on("files.import_data", ({ path }) => ({ path, n_obs: 3, n_vars: 4 }));

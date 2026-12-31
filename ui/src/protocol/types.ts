@@ -107,6 +107,11 @@ export interface BinaryPackageDiagnostic {
 export interface StataError {
   rc: number;
   message: string;
+  /**
+   * The word of the command that failed, as typed (`reg`), also inside a do-file or loop: the
+   * line of a program in the code, but an installed program itself. Null if none was reached.
+   */
+  command?: string | null;
   diagnostic?: BinaryPackageDiagnostic | null;
 }
 

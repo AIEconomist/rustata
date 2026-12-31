@@ -5,6 +5,7 @@ pub mod control_flow;
 pub(crate) mod exact_digits;
 pub mod expr;
 pub mod expr_ext;
+mod failed_command;
 pub mod macros;
 pub(crate) mod mata_runtime;
 pub(crate) mod regex_syntax;
@@ -131,11 +132,14 @@ fn execute_lines(
     let mut exited_early = false;
 
     loop {
+        failed_command::forget();
         let item = stream.next();
         let flow = match item.as_ref().map(Option::as_deref) {
-            Ok(Some(SourceItem::DefineProgram(program))) => session
-                .register_program(program.clone())
-                .map(|()| Flow::Normal),
+            Ok(Some(SourceItem::DefineProgram(program))) => {
+                let result = session.register_program(program.clone());
+                failed_command::note(session, "program", &result);
+                result.map(|()| Flow::Normal)
+            }
             Ok(Some(SourceItem::Statement { line_number, text })) => {
                 executed_commands += 1;
                 // Cancellation is honoured at every statement boundary (do-files, programs,
@@ -157,7 +161,9 @@ fn execute_lines(
         if let Flow::Exit(exit_rc) = flow {
             if exit_rc != 0 {
                 let err = SessionError::runtime(exit_rc, format!("exit {exit_rc}"));
-                return fail(session, err);
+                let result = fail(session, err);
+                failed_command::note(session, "exit", &result);
+                return result;
             }
             exited_early = true;
             break;
@@ -209,7 +215,9 @@ fn exec_stream_statement(
             rc: 199,
         });
     }
-    control_flow::exec_line(session, ctx, stream, line_number, raw)
+    let result = control_flow::exec_line(session, ctx, stream, line_number, raw);
+    failed_command::note_statement(session, raw, &result);
+    result
 }
 
 /// `raw` with its macros expanded, or `None` where a macro error does not matter: a single-line
@@ -1685,12 +1693,16 @@ fn dispatch_command(
     line_number: usize,
     body: &str,
 ) -> Result<Flow, SessionError> {
-    if session.is_watched() {
-        return repetitions::watched_command(session, body, |session| {
+    failed_command::forget();
+    let result = if session.is_watched() {
+        repetitions::watched_command(session, body, |session| {
             run_command(session, ctx, line_number, body)
-        });
-    }
-    run_command(session, ctx, line_number, body)
+        })
+    } else {
+        run_command(session, ctx, line_number, body)
+    };
+    failed_command::note(session, body, &result);
+    result
 }
 
 fn run_command(

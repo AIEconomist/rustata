@@ -731,7 +731,7 @@ describe("session.cancel", () => {
     const result: ExecResult = await pending;
     expect(mismatch(running.response.result, result)).toBeNull();
     expect(result.cancelled).toBe(true);
-    expect(result.error).toEqual({ rc: 1, message: "--Break--" });
+    expect(result.error).toEqual({ rc: 1, message: "--Break--", command: "mata" });
   });
 
   it("is a no-op result when the session is idle", async () => {

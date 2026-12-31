@@ -352,7 +352,11 @@ fn browse_and_doedit_tell_the_workbench_what_to_show() {
         let result = eval(inside, &format!("doedit \"{main}\""));
         let refused = eval(inside, &format!("do \"{main}\""));
         assert_eq!(result["windows"], json!([]), "{result}");
-        assert_eq!(result["error"], refused["error"], "{result}");
+        assert_eq!(result["error"]["command"], "doedit", "{result}");
+        assert_eq!(refused["error"]["command"], "do", "{refused}");
+        for key in ["rc", "message"] {
+            assert_eq!(result["error"][key], refused["error"][key], "{result}");
+        }
         assert_ne!(result["rc"], 0, "{result}");
 
         // `do` runs a temporary do-file, but the editor has no way to it.
@@ -429,10 +433,8 @@ fn the_browser_version_names_the_path_it_does_not_have() {
         let response = session.handle_value(json!({
             "jsonrpc": "2.0", "id": 1, "method": "session.eval", "params": { "code": code },
         }));
-        assert_eq!(
-            response["result"]["error"],
-            json!({ "rc": rc, "message": message }),
-            "{code}"
-        );
+        let error = &response["result"]["error"];
+        assert_eq!(error["rc"], rc, "{code}");
+        assert_eq!(error["message"], message, "{code}");
     }
 }

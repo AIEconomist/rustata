@@ -26,7 +26,8 @@ use super::stmt_cache::line_plan::{Header, HeaderPlan};
 use super::stmt_cache::{CachedStmtSlot, try_exec_cached, validate_num_atom};
 use super::{
     ExecCtx, Flow, PrefixKind, ends_with_operator, execute_expanded, execute_source_at_depth,
-    execute_statement, expand_statement, peel_prefixes, tokenize_program_args, with_prefixes,
+    execute_statement, expand_statement, failed_command, peel_prefixes, tokenize_program_args,
+    with_prefixes,
 };
 
 /// A stream of source items a brace block can be collected from.
@@ -617,7 +618,9 @@ fn run_lines(
         let (line_number, text) = match &*item {
             SourceItem::Statement { line_number, text } => (*line_number, text),
             SourceItem::DefineProgram(program) => {
-                session.register_program(program.clone())?;
+                let result = session.register_program(program.clone());
+                failed_command::note(session, "program", &result);
+                result?;
                 continue;
             }
         };
@@ -630,7 +633,9 @@ fn run_lines(
             }
             return Ok(Flow::Normal);
         }
-        let flow = exec_line(session, ctx, stream, line_number, text)?;
+        let result = exec_line(session, ctx, stream, line_number, text);
+        failed_command::note_statement(session, text, &result);
+        let flow = result?;
         if flow != Flow::Normal {
             return Ok(flow);
         }
@@ -1304,15 +1309,16 @@ fn run_items(
     items: &[BlockItem],
 ) -> Result<Flow, SessionError> {
     for item in items {
-        match item {
-            BlockItem::DefineProgram(program) => session.register_program(program.clone())?,
+        let (written, result) = match item {
+            BlockItem::DefineProgram(program) => {
+                let result = session.register_program(program.clone());
+                ("program", result.map(|()| Flow::Normal))
+            }
             BlockItem::TextBehindBrace => return Err(text_behind_brace()),
             BlockItem::MataBlock { raw } => {
                 session.check_cancelled()?;
-                let flow = super::mata_runtime::exec_block(session, ctx, raw)?;
-                if flow != Flow::Normal {
-                    return Ok(flow);
-                }
+                let result = super::mata_runtime::exec_block(session, ctx, raw);
+                (raw.as_str(), result)
             }
             BlockItem::Block {
                 header,
@@ -1321,10 +1327,8 @@ fn run_items(
                 closed,
             } => {
                 session.check_cancelled()?;
-                let flow = exec_compiled_block(session, ctx, header, plan, body, *closed)?;
-                if flow != Flow::Normal {
-                    return Ok(flow);
-                }
+                let result = exec_compiled_block(session, ctx, header, plan, body, *closed);
+                (header.as_str(), result)
             }
             BlockItem::Statement {
                 line_number,
@@ -1332,18 +1336,21 @@ fn run_items(
                 cache,
             } => {
                 session.check_cancelled()?;
-                let flow = if let Ok(mut slot) = cache.try_borrow_mut()
+                let result = if let Ok(mut slot) = cache.try_borrow_mut()
                     && let Some(result) =
                         try_exec_cached(session, ctx, *line_number, text, &mut slot)
                 {
-                    result?
+                    result
                 } else {
-                    execute_statement(session, ctx, *line_number, text)?
+                    execute_statement(session, ctx, *line_number, text)
                 };
-                if flow != Flow::Normal {
-                    return Ok(flow);
-                }
+                (text.as_str(), result)
             }
+        };
+        failed_command::note_statement(session, written, &result);
+        let flow = result?;
+        if flow != Flow::Normal {
+            return Ok(flow);
         }
     }
     Ok(Flow::Normal)
