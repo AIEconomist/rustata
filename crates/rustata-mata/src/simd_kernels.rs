@@ -18,7 +18,7 @@ use std::sync::OnceLock;
 use pulp::{Arch, Simd, WithSimd};
 
 use crate::error::MataResult;
-use crate::linalg::CrossSide;
+use crate::linalg::{CrossSide, QuadSum};
 use crate::scratch_pool::ScratchPool;
 use crate::value::{
     ComplexMatrix, MAX_MATA_DOUBLE, MataComplex, MataReal, Matrix, RealMatrix, RealMatrixBuilder,
@@ -3274,6 +3274,105 @@ pub(crate) fn cross_finite_simd(
     ))
 }
 
+/// `quadcross()` of matrices that are almost all zeros, such as designs with many indicators:
+/// only products of two numbers other than zero are added, row after row. A compensated sum starts
+/// at `+0`, and adding a zero of any sign to it leaves both of its parts as they are, so every cell
+/// has the bits of the sum over all rows. `None` if there are too many products for a gain.
+fn quad_cross_sparse<'a>(
+    x: CrossSide<'a>,
+    w: &WeightSlice<'_>,
+    z: CrossSide<'a>,
+    valid_rows: Option<&[usize]>,
+) -> MataResult<Option<RealMatrix>> {
+    let (kx, kz) = (x.checked_width()?, z.checked_width()?);
+    // Looking for the zeros must cost little next to the products.
+    if x.mean.is_some() || z.mean.is_some() || kx.saturating_mul(kz) / 8 < kx + kz {
+        return Ok(None);
+    }
+    let n = valid_rows.map_or(x.data.rows(), <[usize]>::len);
+    let at = |pos: usize| valid_rows.map_or(pos, |rows| rows[pos]);
+    let row = |side: CrossSide<'a>, pos: usize| -> &'a [f64] {
+        let k = side.data.cols();
+        &RealMatrix::raw_slice_as_f64(side.data.as_slice())[at(pos) * k..][..k]
+    };
+    let count = |row: &[f64]| row.iter().map(|v| usize::from(*v != 0.0)).sum::<usize>();
+    let (mut products, mut entries) = (0usize, (0, 0));
+    for pos in 0..n {
+        let in_x = count(row(x, pos)) + usize::from(x.constant);
+        let in_z = count(row(z, pos)) + usize::from(z.constant);
+        products = products.saturating_add(in_x * in_z);
+        entries = (entries.0 + in_x, entries.1 + in_z);
+    }
+    if products > n.saturating_mul(kx * kz) / 32 {
+        return Ok(None);
+    }
+
+    // The entries of X by column, `(row, x * w)`, and those of Z by row, `(column, z)`.
+    let mut x_starts = alloc_filled(kx + 1, 1, 0usize)?;
+    let mut z_starts = alloc_elements(n + 1, 1)?;
+    let mut z_entries = alloc_elements(entries.1, 1)?;
+    z_starts.push(0);
+    let of_row = |side: CrossSide<'a>, pos: usize, take: &mut dyn FnMut(usize, f64)| {
+        for (column, &v) in row(side, pos).iter().enumerate() {
+            if v != 0.0 {
+                take(column, v);
+            }
+        }
+        if side.constant {
+            take(side.data.cols(), 1.0);
+        }
+    };
+    for pos in 0..n {
+        of_row(x, pos, &mut |a, _| x_starts[a + 1] += 1);
+        of_row(z, pos, &mut |b, v| z_entries.push((b, v)));
+        z_starts.push(z_entries.len());
+    }
+    for a in 0..kx {
+        x_starts[a + 1] += x_starts[a];
+    }
+    let mut x_entries = alloc_filled(entries.0, 1, (0usize, 0.0f64))?;
+    let mut next = x_starts.clone();
+    let mut finite = true;
+    for pos in 0..n {
+        let weight = match w {
+            WeightSlice::Unweighted => 1.0,
+            WeightSlice::Scalar(w) => *w,
+            WeightSlice::Vector(w) => w[at(pos)],
+        };
+        of_row(x, pos, &mut |a, v| {
+            let v = v * weight;
+            finite &= v.is_finite();
+            x_entries[next[a]] = (pos, v);
+            next[a] += 1;
+        });
+    }
+    // Infinity times zero is not zero.
+    if !finite {
+        return Ok(None);
+    }
+
+    let mut out = alloc_filled(kx, kz, MataReal::ZERO)?;
+    let mut sums = alloc_filled(kz, 1, QuadSum::default())?;
+    let mut has_missing = false;
+    for (a, cells) in out.chunks_exact_mut(kz).enumerate() {
+        let column = &x_entries[x_starts[a]..x_starts[a + 1]];
+        if column.is_empty() {
+            continue;
+        }
+        sums.fill(QuadSum::default());
+        for &(pos, v) in column {
+            for &(b, z) in &z_entries[z_starts[pos]..z_starts[pos + 1]] {
+                sums[b].add(v * z);
+            }
+        }
+        for (cell, sum) in cells.iter_mut().zip(&sums) {
+            *cell = MataReal::new(sum.value());
+            has_missing |= cell.is_missing();
+        }
+    }
+    RealMatrix::from_certified_vec(kx, kz, out, has_missing).map(Some)
+}
+
 /// Bit-exact (`to_bits()`) non-reassociating SIMD `quadcross()` / `quadcrossdev()` (`quad = true`)
 /// over finite or partial-missing inputs.
 pub(crate) fn quad_cross_simd(
@@ -3317,6 +3416,10 @@ pub(crate) fn quad_cross_simd(
         Some(wm) if wm.is_scalar() => WeightSlice::Scalar(wm.as_slice()[0].to_stata_double()),
         Some(wm) => WeightSlice::Vector(RealMatrix::raw_slice_as_f64(wm.as_slice())),
     };
+
+    if let Some(product) = quad_cross_sparse(x, &ws, z, valid_rows.as_deref())? {
+        return Ok((product, false));
+    }
 
     let (x_means, x_const_val) = build_cross_means(x.mean, kx_data)?;
     let (z_means, z_const_val) = build_cross_means(z.mean, kz_data)?;
@@ -7400,6 +7503,72 @@ f_seq()
         assert_real_bits_eq("QuadCross 128b vs ref", &m_128, &ref_m);
         assert_real_bits_eq("QuadCross 256b vs ref", &m_256, &ref_m);
         assert_real_bits_eq("QuadCross native vs ref", &m_nat, &ref_m);
+    }
+
+    #[test]
+    fn quad_cross_of_mostly_zeros_has_the_bits_of_all_products() {
+        // Few entries, of very different sizes, zeros of both signs, some rows with a missing value.
+        let make = |rows: usize, cols: usize, salt: usize, size: f64, missing: bool| {
+            let mut cells = Vec::with_capacity(rows * cols);
+            for i in 0..rows {
+                for j in 0..cols {
+                    let h = (i * 7919 + j * 104_729 + salt * 31) % 1009;
+                    let sign = if h.is_multiple_of(2) { 1.0 } else { -1.0 };
+                    let v = match h % 97 {
+                        0 => sign * (h as f64 + 0.1),
+                        1 => sign * size / (h as f64 + 3.0),
+                        2 => sign * 1e-9 * h as f64,
+                        _ => sign * 0.0,
+                    };
+                    cells.push(if missing && i % 17 == 3 && j == i % cols {
+                        MataReal::MISSING
+                    } else {
+                        MataReal::new(v)
+                    });
+                }
+            }
+            Matrix::from_vec(rows, cols, cells).unwrap()
+        };
+        fn side(data: &RealMatrix, constant: bool) -> CrossSide<'_> {
+            CrossSide {
+                data,
+                constant,
+                mean: None,
+            }
+        }
+        let (mut sparse, mut with_missing_sums) = (0, 0);
+        for (rows, kx, kz) in [(1, 40, 60), (128, 40, 60), (278, 90, 35), (278, 50, 50)] {
+            for (size, missing) in [(1e12, false), (1e12, true), (1e170, false)] {
+                let x = make(rows, kx, 1, size, missing);
+                let other = make(rows, kz, 5, size, missing);
+                let weights = (0..rows).map(|i| MataReal::new(0.75 + (i % 5) as f64 / 3.0));
+                let weights = Matrix::from_vec(rows, 1, weights.collect()).unwrap();
+                let (small, large) = (
+                    Matrix::scalar(MataReal::new(1.5)),
+                    Matrix::scalar(MataReal::new(1e200)),
+                );
+                let zs = if kx == kz {
+                    vec![&other, &x]
+                } else {
+                    vec![&other]
+                };
+                for z in zs {
+                    for w in [None, Some(&small), Some(&weights), Some(&large)] {
+                        for constants in [(false, false), (true, false), (false, true)] {
+                            let (x, z) = (side(&x, constants.0), side(z, constants.1));
+                            let (all, _) = cross_tracked(x, w, z, true, false).unwrap();
+                            let (fast, simd) = cross_tracked(x, w, z, true, true).unwrap();
+                            assert_real_bits_eq(&format!("{rows} {kx} {kz} {size}"), &fast, &all);
+                            assert_eq!(fast.has_missing(), all.has_missing());
+                            sparse += usize::from(!simd);
+                            with_missing_sums += usize::from(!simd && all.has_missing());
+                        }
+                    }
+                }
+            }
+        }
+        assert!(sparse > 100, "{sparse}");
+        assert!(with_missing_sums > 0);
     }
 
     #[test]

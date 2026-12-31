@@ -712,20 +712,30 @@ fn normal_den(z: f64) -> f64 {
     (-0.5 * z * z).exp() / std::f64::consts::TAU.sqrt()
 }
 
+/// Density, and ratio of tail and density, at 0, 1/16, 2/16, ...
+static NORMAL_NODES: std::sync::LazyLock<Vec<[f64; 2]>> = std::sync::LazyLock::new(|| {
+    let node = |z: f64| [normal_den(z), norm_cdf(-z) / normal_den(z)];
+    (0..=604).map(|i| node(f64::from(i) / 16.0)).collect()
+});
+
+/// The number and the place of the node next to `size`: `(16.0 * size).round()`, without a call.
+#[inline(always)]
+fn nearest_node(size: f64) -> (usize, f64) {
+    let whole = (16.0 * size) as usize;
+    let node = whole + usize::from(16.0 * size - whole as f64 >= 0.5);
+    (node, node as f64 / 16.0)
+}
+
 /// `norm_cdf` up to the last bits, and a lot faster. The ratio of tail and density comes from its
 /// Taylor series at the next of the points 0, 1/16, 2/16, ..., whose squares are exact.
 pub fn normal(z: f64) -> f64 {
-    static NODES: std::sync::LazyLock<Vec<[f64; 2]>> = std::sync::LazyLock::new(|| {
-        let node = |z: f64| [normal_den(z), norm_cdf(-z) / normal_den(z)];
-        (0..=604).map(|i| node(f64::from(i) / 16.0)).collect()
-    });
     let size = z.abs();
     if size >= 37.7 {
         return f64::from(u8::from(z > 0.0));
     }
-    let node = (16.0 * size).round();
-    let [density, first] = NODES[node as usize];
-    let (at, h) = (node / 16.0, size - node / 16.0);
+    let (node, at) = nearest_node(size);
+    let [density, first] = NORMAL_NODES[node];
+    let h = size - at;
     let (mut before, mut term, mut sum) = (first, (at * first - 1.0) * h, first);
     for n in (2..=9).map(f64::from) {
         sum += term;
@@ -733,6 +743,72 @@ pub fn normal(z: f64) -> f64 {
     }
     let tail = density * (-0.5 * h * (size + at)).exp() * (sum + term);
     if z > 0.0 { 1.0 - tail } else { tail }
+}
+
+/// Replaces every value by [`normal`] of it, the same bits.
+pub fn normals(values: &mut [f64]) {
+    const BLOCK: usize = 64;
+    let nodes = &NORMAL_NODES[..605];
+    for z in values.chunks_mut(BLOCK) {
+        let mut ratio = [0.0; BLOCK];
+        let (mut density, mut power) = ([0.0; BLOCK], [0.0; BLOCK]);
+        // Sorted into steps that a processor with wide registers can take for several values at
+        // a time: the divisions of the series are most of the work.
+        let (mut at, mut h) = ([0.0; BLOCK], [0.0; BLOCK]);
+        for (i, z) in z.iter().enumerate() {
+            let size = z.abs();
+            let node;
+            (node, at[i]) = nearest_node(size.min(37.7));
+            [density[i], ratio[i]] = nodes[node];
+            h[i] = size - at[i];
+            power[i] = -0.5 * h[i] * (size + at[i]);
+        }
+        pulp::Arch::new().dispatch(TailSeries {
+            at: &at,
+            h: &h,
+            ratio: &mut ratio,
+        });
+        let n = z.len();
+        crate::vmath::exp(&mut power[..n]);
+        for (i, z) in z.iter_mut().enumerate() {
+            let tail = density[i] * power[i] * ratio[i];
+            *z = if z.abs() >= 37.7 {
+                f64::from(u8::from(*z > 0.0))
+            } else if *z > 0.0 {
+                1.0 - tail
+            } else {
+                tail
+            };
+        }
+    }
+}
+
+/// The series of [`normal`] at `at + h` from its first term `ratio`, which the sum replaces.
+struct TailSeries<'a> {
+    at: &'a [f64; 64],
+    h: &'a [f64; 64],
+    ratio: &'a mut [f64; 64],
+}
+
+impl pulp::WithSimd for TailSeries<'_> {
+    type Output = ();
+
+    #[inline(always)]
+    fn with_simd<S: pulp::Simd>(self, simd: S) {
+        let (at, h) = (S::as_simd_f64s(self.at).0, S::as_simd_f64s(self.h).0);
+        let ratios = S::as_mut_simd_f64s(self.ratio).0;
+        for ((&at, &h), ratio) in at.iter().zip(h).zip(ratios) {
+            let (mul, add) = (|a, b| simd.mul_f64s(a, b), |a, b| simd.add_f64s(a, b));
+            let (mut before, mut sum) = (*ratio, *ratio);
+            let mut term = mul(simd.sub_f64s(mul(at, before), simd.splat_f64s(1.0)), h);
+            for n in 2..=9 {
+                sum = add(sum, term);
+                let next = mul(add(mul(at, term), mul(before, h)), h);
+                (before, term) = (term, simd.div_f64s(next, simd.splat_f64s(f64::from(n))));
+            }
+            *ratio = add(sum, term);
+        }
+    }
 }
 
 /// The mean of `f(s)` for an estimate `s` of a standard deviation of 1 with `df` degrees of
@@ -1522,4 +1598,39 @@ pub(super) fn stirling(x: f64) -> f64 {
     }
     let y = 1.0 / (x * x);
     (1.0 / 12.0 - y * (1.0 / 360.0 - y * (1.0 / 1260.0 - y * (1.0 / 1680.0 - y / 1188.0)))) / x
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{normal, normals};
+
+    #[test]
+    fn normal_of_a_block_has_the_bits_of_single_numbers() {
+        let special = [
+            0.0,
+            1.0 / 32.0,
+            37.69,
+            37.7,
+            38.6,
+            1e300,
+            f64::MIN_POSITIVE,
+            f64::INFINITY,
+        ];
+        let below = special.map(f64::next_down);
+        let mut z: Vec<f64> = (0..40_000).map(|i| f64::from(i) * 0.000_971).collect();
+        z.extend([special, below].concat());
+        z.extend(z.clone().iter().map(|z| -z));
+        z.push(f64::NAN);
+        for len in [1, 3, 64, 65, z.len()] {
+            let mut block = z[z.len() - len..].to_vec();
+            normals(&mut block);
+            for (&z, p) in z[z.len() - len..].iter().zip(block) {
+                let one = normal(z);
+                assert!(
+                    p.to_bits() == one.to_bits() || p.is_nan() && one.is_nan(),
+                    "{z}: {p} {one}"
+                );
+            }
+        }
+    }
 }

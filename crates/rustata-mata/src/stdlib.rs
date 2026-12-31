@@ -209,7 +209,7 @@ mod deriv;
 mod dist;
 pub(crate) use deriv::{TYPE_NAME as DERIV_HANDLE, refuse_handle_copy};
 use dist::ttail;
-pub use dist::{Numeric, count, ln_normal, normal, numeric_function};
+pub use dist::{Numeric, count, ln_normal, normal, normals, numeric_function};
 mod ext;
 mod files;
 mod optimize;
