@@ -5112,7 +5112,7 @@ pub(crate) fn maximize_along_ml(
         converged = direction.concave
             && direction.slope < tolerances.scaled_gradient
             && (moved <= tolerances.coefficients
-                || gained.abs() / (previous.ll.abs() + 1.0) <= tolerances.likelihood);
+                || gained.max(0.0) / (previous.ll.abs() + 1.0) <= tolerances.likelihood);
         if !converged && gained <= 0.0 && (halved || moved == 0.0) {
             // No part of the step gains, and Stata repeats it until `iterate()`.
             iterations = max_iter;

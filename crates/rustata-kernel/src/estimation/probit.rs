@@ -1200,7 +1200,7 @@ fn newton_raphson(
         }
         let next = data.derivs(&mut accepted);
         iterations = it;
-        let ltol = (next.ll - cur.ll).abs() / (cur.ll.abs() + 1.0) <= tolerances.likelihood;
+        let ltol = (next.ll - cur.ll).max(0.0) / (cur.ll.abs() + 1.0) <= tolerances.likelihood;
         let tol = b_new
             .iter()
             .zip(&b)

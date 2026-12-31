@@ -125,8 +125,6 @@ struct FracregSingleMl<'a> {
     n: usize,
     px: usize,
     threads: usize,
-    /// How `x` was standardized
-    scale: Option<&'a DesignScale>,
 }
 
 impl FracregSingleMl<'_> {
@@ -183,10 +181,6 @@ impl MlProblem for FracregSingleMl<'_> {
 
     fn derivs(&self, b: &[f64]) -> MlDerivs {
         self.derivatives(b, true)
-    }
-
-    fn reported(&self, b: &[f64]) -> Vec<f64> {
-        self.scale.map_or_else(|| b.to_vec(), |s| s.beta_to_orig(b))
     }
 }
 
@@ -953,7 +947,6 @@ fn exec_fracreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
 
     let cancel = session.cancel_token().clone();
     let threads = session.processors();
-    let (x_scale, x_std) = DesignScale::fit(&x_orig, &w, n, px, has_const);
 
     // Starting values on standardized X.
     let mut b0_x = vec![0.0; px];
@@ -988,42 +981,6 @@ fn exec_fracreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
             let is_logit = model == FracregModel::Logit;
             let prob = FracregSingleMl {
                 is_logit,
-                x: &x_std,
-                y: &y,
-                w: &w,
-                off: &off_x,
-                n,
-                px,
-                threads,
-                scale: Some(&x_scale),
-            };
-            // Black-box Stata 19.5 (`iterate(0)`): the coefficients of `regress`, without the offset.
-            let start = weighted_ols(&x_std, &y, &w, n, px).unwrap_or(b0_x);
-            let fit = maximize_as_ml(&prob, start, max_iter, &tolerances, &cancel)?;
-            let b_orig = x_scale.beta_to_orig(&fit.b);
-
-            let (bread_std, _) = sym_invsym_pivoted(&fit.derivs.neg_h, px);
-            let scores_std = prob.scores(&fit.b);
-            let v_std = sandwich_outer(
-                &bread_std,
-                px,
-                &scores_std,
-                &w,
-                w_kind,
-                cluster_arg,
-                n_eff,
-                threads,
-            );
-            let v_act = x_scale.unscale_vce(&v_std, px);
-            let v_mb_act = x_scale.unscale_vce(&bread_std, px);
-            let (_, rank_act) = sym_invsym_pivoted(&v_act, px);
-
-            let (b_full, v_full) = embed(&b_orig, &v_act, &kept_x, kx);
-            let (_, v_mb_full) = embed(&b_orig, &v_mb_act, &kept_x, kx);
-
-            // Gradient in original coordinates.
-            let prob_orig = FracregSingleMl {
-                is_logit,
                 x: &x_orig,
                 y: &y,
                 w: &w,
@@ -1031,12 +988,24 @@ fn exec_fracreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
                 n,
                 px,
                 threads,
-                scale: None,
             };
-            let grad_orig_act = prob_orig.derivatives(&b_orig, false).grad;
+            // Black-box Stata 19.5 (`iterate(0)`): the coefficients of `regress`, without the offset.
+            let start = weighted_ols(&x_orig, &y, &w, n, px).unwrap_or(b0_x);
+            let fit = maximize_as_ml(&prob, start, max_iter, &tolerances, &cancel)?;
+            // Black-box Stata 19.5: the information of the regressors as they are is inverted. Centred, a
+            // separated level would lose its variance.
+            let (bread, _) = sym_invsym_pivoted(&fit.derivs.neg_h, px);
+            let scores = prob.scores(&fit.b);
+            let v_act =
+                sandwich_outer(&bread, px, &scores, &w, w_kind, cluster_arg, n_eff, threads);
+            let (_, rank_act) = sym_invsym_pivoted(&v_act, px);
+
+            let (b_full, v_full) = embed(&fit.b, &v_act, &kept_x, kx);
+            let (_, v_mb_full) = embed(&fit.b, &bread, &kept_x, kx);
+
             let mut grad_full = vec![0.0; kx];
             for (ai, &ci) in kept_x.iter().enumerate() {
-                grad_full[ci] = grad_orig_act[ai];
+                grad_full[ci] = fit.derivs.grad[ai];
             }
 
             let design = x_exp.spec;
@@ -1187,6 +1156,7 @@ fn exec_fracreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
         }
         FracregModel::HetProbit => {
             let parsed_z = parsed_z.as_ref().expect("het_spec verified");
+            let (x_scale, x_std) = DesignScale::fit(&x_orig, &w, n, px, has_const);
             let mut z_exp = expand_design_matrix(
                 session.dataset(),
                 &sample,
@@ -1215,7 +1185,6 @@ fn exec_fracreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
                 n,
                 px,
                 threads,
-                scale: None,
             };
             let homo_fit = maximize_damped(&homo_prob, b0_x, max_iter, &cancel)?;
             let mut b0_joint = Vec::with_capacity(px + pz);

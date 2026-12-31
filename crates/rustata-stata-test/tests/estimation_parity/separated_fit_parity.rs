@@ -5,7 +5,10 @@
 use rustata_stata_test::{DiffCase, GoldenStore, run_case_from_env};
 
 fn compare(name: &str, fits: &str) {
-    let commands = format!("{DATA}{}", RUN.replace("FITS_HERE", fits));
+    compare_commands(name, format!("{DATA}{}", RUN.replace("FITS_HERE", fits)));
+}
+
+fn compare_commands(name: &str, commands: String) {
     let case = DiffCase::new(name, commands)
         .require_matrices(["FITS"])
         .tolerances(1e-6, 1e-6);
@@ -77,6 +80,49 @@ fn separated_levels_in_small_and_large_units() {
     );
 }
 
+/// `fracreg` inverts the information of the regressors as they are: a level far out keeps its variance
+/// and counts in the rank and the test of the model.
+#[test]
+fn far_separated_levels_keep_their_variance() {
+    compare(
+        "separated_level_variances",
+        r#""fracreg logit s x i.g [pw=huge]" "fracreg probit s x i.g [pw=huge]" "fracreg logit s x i.g, nrtol(1e-10)" "fracreg probit s x i.g, nrtol(1e-10) vce(cluster id)" "fracreg logit s x ibn.g [pw=huge], noconstant" "fracreg logit s year i.g [pw=huge]" "fracreg probit s x i.g c.x#i.g [pw=huge]" "poisson c x i.g, nrtol(1e-7) vce(robust)" "ologit m x i.g, nrtol(1e-10) vce(robust)" "mlogit m x i.g, nrtol(1e-10) vce(robust)""#,
+    );
+}
+
+/// At the maximum the steps only move the last digits. A step down is no change, so a tolerance of zero
+/// is met instead of a cycle. How many steps that takes is left to rounding.
+#[test]
+fn zero_tolerances_end_on_ordinary_data() {
+    let fits = r#"
+clear all
+matrix FITS = J(21, 3, .)
+local at 0
+quietly foreach seed in 8 45 0 {
+    clear
+    set obs 200
+    set seed `seed'
+    generate double x = cond(`seed', rnormal(), sin(_n * 1.3) + .5 * cos(_n * .7))
+    generate double z = cond(`seed', rnormal(), cos(_n * 2.1) - .3 * sin(_n * .4))
+    generate double u = cond(`seed', rnormal(), sin(_n * 3.7) * .8 + cos(_n * 5.3) * .6)
+    generate double limited = max(0, .5 + .7 * x - .3 * z + .8 * u)
+    generate double share = 1 / (1 + exp(-(.2 + .5 * x - .3 * z + .5 * u)))
+    generate level = cond(x + u < -.6, 1, cond(x + .7 * z + u < .8, 2, 3))
+    generate count = floor(exp(.2 + .3 * x + .3 * u))
+    foreach fit in "tobit limited x z, ll(0)" "fracreg logit share x z," "fracreg probit share x z," "ologit level x z," "oprobit level x z," "mlogit level x z," "poisson count x z," {
+        local ++at
+        capture `fit' tolerance(0) ltolerance(0)
+        matrix FITS[`at', 1] = _rc
+        if _rc continue
+        matrix b = e(b)
+        matrix FITS[`at', 2] = e(ll), b[1, 1]
+    }
+}
+clear
+"#;
+    compare_commands("separated_level_zero_tolerances", fits.to_string());
+}
+
 const DATA: &str = r#"
 clear all
 set seed 27
@@ -102,12 +148,15 @@ generate double tiny = w * 1e-5
 generate double huge = w * 1e4
 generate double far = 3 + rnormal() / 2
 generate byte above = x > 0
+generate year = 1990 + mod(_n, 23)
 "#;
 
 /// Per fit: return code, iterations, log likelihood, the first coefficient and its variance, the last
-/// one, the smallest one (the separated level), the largest variance and the sum of all coefficients.
+/// one, the smallest one (the separated level), the largest variance, the sum of all coefficients, the variance of
+/// the smallest one, the rank and the test of the model.
 const RUN: &str = r#"
-matrix FITS = J(12, 9, .)
+local rows : word count FITS_HERE
+matrix FITS = J(`rows', 12, .)
 local at 0
 quietly foreach fit in FITS_HERE {
     local ++at
@@ -119,14 +168,16 @@ quietly foreach fit in FITS_HERE {
     local last = colsof(b)
     matrix FITS[`at', 2] = e(ic), e(ll), b[1, 1], v[1, 1], b[1, `last']
     local small = 0
+    local spread = 0
     local large = 0
     local sum = 0
     forvalues i = 1/`last' {
+        if b[1, `i'] < `small' local spread = v[`i', `i']
         local small = min(`small', b[1, `i'])
         local large = max(`large', v[`i', `i'])
         local sum = `sum' + b[1, `i']
     }
-    matrix FITS[`at', 7] = `small', `large', `sum'
+    matrix FITS[`at', 7] = `small', `large', `sum', `spread', e(rank), e(chi2)
 }
 clear
 "#;

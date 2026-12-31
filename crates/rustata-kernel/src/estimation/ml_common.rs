@@ -1432,10 +1432,6 @@ pub(crate) trait MlProblem {
     fn dim(&self) -> usize;
     fn loglik(&self, b: &[f64]) -> f64;
     fn derivs(&self, b: &[f64]) -> MlDerivs;
-    /// The coefficients whose change `tolerance()` limits, if they are not `b`
-    fn reported(&self, b: &[f64]) -> Vec<f64> {
-        b.to_vec()
-    }
 }
 
 pub(crate) struct MlFit {
@@ -1567,11 +1563,11 @@ pub(crate) fn maximize_as_ml(
         }
         let next = problem.derivs(&b_new);
         iterations = it;
-        let ltol = (next.ll - cur.ll).abs() / (cur.ll.abs() + 1.0) <= tolerances.likelihood;
-        let tol = problem
-            .reported(&b_new)
+        // A loss within rounding is no change, so that a tolerance of zero can be met.
+        let ltol = (next.ll - cur.ll).max(0.0) / (cur.ll.abs() + 1.0) <= tolerances.likelihood;
+        let tol = b_new
             .iter()
-            .zip(&problem.reported(&b))
+            .zip(&b)
             .map(|(n, o)| (n - o).abs() / (o.abs() + 1.0))
             .fold(0.0, f64::max)
             <= tolerances.coefficients;
