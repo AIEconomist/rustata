@@ -33,6 +33,7 @@ use crate::dataset::{
     ColumnData, FixedStrColumn, StataDataset, StataNum, StataStorageType, StataValue,
     StataVariable, StrLValue,
 };
+use crate::runtime::ado_loader::is_stata_installation_dir;
 use crate::runtime::expr::{eval_expr, parse_expr};
 use crate::runtime::expr_ext::{format_display, format_display_padded};
 use crate::session::{CancelToken, SessionError, StataMissing, StataScalar, StataSession};
@@ -1577,15 +1578,28 @@ fn exec_dtaversion(session: &mut StataSession, rest: &str) -> Result<(), Session
 /// `sysuse filename [, clear]`: load the `.dta` found first along the ado path.
 fn exec_sysuse(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     let (main, opts_raw) = split_options(rest);
+    let options = parse_options(opts_raw)?;
+    let mut words = main.split_whitespace();
+    if words.next() == Some("dir") {
+        session.r_returns_mut().clear();
+        if let Some(word) = words.next() {
+            return Err(SessionError::runtime(101, format!("{word} not allowed")));
+        }
+        let names: Vec<&str> = options.iter().map(|opt| opt.raw_name.as_str()).collect();
+        return match names[..] {
+            [] => sysuse_dir(session, false),
+            ["all"] if options[0].arg.is_none() => sysuse_dir(session, true),
+            _ => Err(SessionError::syntax(
+                "sysuse dir allows only the option all",
+            )),
+        };
+    }
     let mut clear = false;
-    for opt in parse_options(opts_raw)? {
+    for opt in options {
         match opt.name.as_str() {
             "clear" => clear = true,
             other => return Err(SessionError::option_not_allowed(other)),
         }
-    }
-    if main.trim().eq_ignore_ascii_case("dir") {
-        return Err(SessionError::not_implemented("sysuse dir"));
     }
     // Black-box Stata 19.5: `sysuse` appends `.dta` whenever the name does not already end with
     // case-sensitive `.dta` (it does not apply classic dot-stripping or dotfile rules).
@@ -1603,23 +1617,41 @@ fn exec_sysuse(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
             "{file} invalid; omit the path"
         )));
     }
+    session.r_returns_mut().clear();
     let cwd = if session.is_virtual_fs() {
         Some(session.working_directory().to_path_buf())
     } else {
         std::fs::canonicalize(session.working_directory()).ok()
     };
+    // Black-box Stata 19.5: `sysuse mydata` also finds `m/mydata.dta` in a folder of the ado path;
+    // the folder is the first letter as typed.
+    let letter_file = file.chars().next().map(|letter| format!("{letter}/{file}"));
     let found = crate::runtime::ado_loader::ado_search_dirs(session)
         .into_iter()
-        .map(|dir| dir.join(&file))
-        .find(|p| session.fs_is_file(p));
-    let Some(found) = found else {
+        .find_map(|dir| {
+            let letter_file = letter_file.as_deref();
+            let letter_file = letter_file.filter(|rel| may_offer(session, &dir.join(rel)));
+            [Some(file.as_str()), letter_file]
+                .into_iter()
+                .flatten()
+                .find(|rel| session.fs_is_file(&dir.join(rel)))
+                .map(|rel| (dir.clone(), rel.to_string()))
+        });
+    let Some((parent, file)) = found else {
+        // The message itself stays: the workbench goes by it.
+        session.write_output_line(
+            "Stata's example datasets, such as auto.dta, belong to StataCorp and are not included.",
+        );
+        session.write_output_line(
+            "To open a dataset of your own: use \"mydata.dta\", clear. sysuse dir lists what sysuse finds.",
+        );
         return Err(SessionError::IoError {
             message: format!("file \"{file}\" not found"),
             rc: 601,
         });
     };
-    let parent = found
-        .parent()
+    let found = parent.join(&file);
+    let parent = Some(parent.as_path())
         .filter(|p| !p.as_os_str().is_empty())
         .unwrap_or_else(|| Path::new("."));
     let found_dir_key = if session.is_virtual_fs() {
@@ -1731,6 +1763,68 @@ fn exec_sysuse(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
     let r = session.r_returns_mut();
     r.clear();
     r.set_macro("fn", fn_text);
+    Ok(())
+}
+
+/// Whether `sysuse` may name the dataset at `path`, wherever links lead: not one inside a Stata
+/// installation, nor one outside the folder that the session is confined to.
+fn may_offer(session: &StataSession, path: &Path) -> bool {
+    if session.is_virtual_fs() {
+        return true;
+    }
+    let Ok(real) = std::fs::canonicalize(path) else {
+        return false;
+    };
+    !real.parent().is_some_and(is_stata_installation_dir) && session.resolve_read_path(path).is_ok()
+}
+
+/// `sysuse dir [, all]`: the names of the datasets in the folders of the ado path and in their
+/// folders of one character. Black-box Stata 19.5: names with `_` are left out unless `all`;
+/// `r(files)` has each name once, in the order of its bytes.
+fn sysuse_dir(session: &mut StataSession, all: bool) -> Result<(), SessionError> {
+    use rustata_mata::MataHost as _;
+
+    let mut names = std::collections::BTreeSet::new();
+    for mut dir in crate::runtime::ado_loader::ado_search_dirs(session) {
+        // The working folder may come without a name.
+        if dir.as_os_str().is_empty() {
+            dir.push(".");
+        }
+        // A folder that cannot be read has nothing to offer.
+        let folders = session.fs_list_dir(&dir, "dirs").unwrap_or_default();
+        let folders = folders.iter().filter(|name| name.chars().count() == 1);
+        for folder in folders.map(|name| dir.join(name)).chain([dir.clone()]) {
+            let files = session.fs_list_dir(&folder, "files").unwrap_or_default();
+            names.extend(files.into_iter().filter(|name| {
+                let stem = name.strip_suffix(".dta");
+                stem.is_some_and(|stem| all || !stem.contains('_'))
+                    && may_offer(session, &folder.join(name))
+            }));
+        }
+    }
+    if names.is_empty() {
+        session
+            .write_output_line("There are no datasets on the ado path. adopath shows its folders.");
+        return Ok(());
+    }
+    let longest = names.iter().map(|name| name.chars().count()).max();
+    let width = longest.unwrap_or(0) + 2;
+    let per_line = (session.linesize() / width).max(1);
+    let names: Vec<String> = names.into_iter().collect();
+    for line in names.chunks(per_line) {
+        let line: String = line.iter().map(|name| format!("{name:<width$}")).collect();
+        session.write_output_line(line.trim_end());
+    }
+    let listed = names.iter().map(|name| {
+        let name = crate::byte_text::bytes_to_text(name.as_bytes());
+        match all {
+            false => format!(" \"{name}\""),
+            true if name.contains(' ') => format!("\"{name}\""),
+            true => name.into_owned(),
+        }
+    });
+    let listed = listed.collect::<Vec<_>>().join(if all { " " } else { "" });
+    session.r_returns_mut().set_macro("files", listed);
     Ok(())
 }
 
@@ -2240,6 +2334,79 @@ pub(super) fn exec_file_command(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Black-box Stata 19.5: without a dataset `r()` is empty. The browser version has no folders
+    /// of packages, but it lists its own files.
+    #[test]
+    fn sysuse_dir_without_datasets_and_in_the_browser() {
+        let folder = tempfile::tempdir().unwrap();
+        let mut session = StataSession::new(folder.path());
+        let script = "sysdir set PLUS p\nsysdir set PERSONAL q\nset obs 2\ngen x = 1\nsummarize x";
+        session.run_script(script).unwrap();
+        session.take_output();
+        session.run_script("sysuse dir").unwrap();
+        assert!(session.take_output().starts_with("There are no datasets"));
+        assert_eq!(session.r_returns().get_macro("files"), None);
+        assert!(session.r_returns().get_scalar("N").is_none());
+
+        let mut session = StataSession::with_memory_fs("test", crate::session::MemoryFs::new());
+        let script = "set obs 2\ngen x = 1\nsave mine\nmkdir s\nsave s/second\nsysuse dir\nsysuse second, clear";
+        session.run_script(script).unwrap();
+        assert!(session.take_output().contains("mine.dta    second.dta\n"));
+        let error = session.run_script("sysuse auto").unwrap_err();
+        assert_eq!(error.rc(), 601);
+        assert!(error.to_string().contains("file \"auto.dta\" not found"));
+        let shown = session.take_output();
+        assert!(shown.contains("belong to StataCorp and are not included"));
+    }
+
+    /// The search never leads into a Stata installation, nor out of the folder that a session is
+    /// confined to. A link to a dataset right in a folder of the ado path is the user's own choice:
+    /// `sysuse` opens it as `use` does, but `sysuse dir` does not list it.
+    #[cfg(unix)]
+    #[test]
+    fn sysuse_and_its_list_do_not_follow_links_out() {
+        let folder = tempfile::tempdir().unwrap();
+        let at = |name: &str| folder.path().join(name);
+        for dir in ["stata19/ado/base/z", "work/y", "other"] {
+            std::fs::create_dir_all(at(dir)).unwrap();
+        }
+        let mut session = StataSession::new(at("work"));
+        let script = "sysdir set PLUS p\nsysdir set PERSONAL q\nsysdir set OLDPLACE q\n\
+            set obs 2\ngen x = 1\nsave own\nadopath + ../stata19\n\
+            adopath + ../stata19/ado/base\nadopath + ../stata19/ado/base/z\nadopath + linked";
+        std::fs::write(at("stata19/stata.lic"), "x").unwrap();
+        for (link, target) in [
+            ("work/linked", "stata19/ado/base/z"),
+            ("work/z", "stata19/ado/base/z"),
+            ("work/y/yy.dta", "stata19/ado/base/z/zz.dta"),
+            ("work/direct.dta", "stata19/ado/base/z/zz.dta"),
+            ("work/o", "other"),
+            ("work/stray.dta", "other/oo.dta"),
+        ] {
+            std::os::unix::fs::symlink(at(target), at(link)).unwrap();
+        }
+        session.run_script(script).unwrap();
+        for copy in ["stata19/ado/base/z/zz.dta", "other/oo.dta"] {
+            std::fs::copy(at("work/own.dta"), at(copy)).unwrap();
+        }
+        let policy = crate::session::WorkspaceRootPolicy::confined(at("work")).unwrap();
+        for (policy, listed, codes) in [
+            (None, "oo.dta     own.dta    stray.dta\n", "601 601 0 0 0 "),
+            (Some(policy), "own.dta\n", "601 601 603 601 603 "),
+        ] {
+            if let Some(policy) = policy {
+                session.set_workspace_policy(policy);
+            }
+            session.take_output();
+            session.run_script("sysuse dir, all").unwrap();
+            assert_eq!(session.take_output(), listed);
+            let script = "foreach file in zz yy direct oo stray {\ncapture sysuse `file', clear\n\
+                display _rc \" \" _continue\n}";
+            session.run_script(script).unwrap();
+            assert_eq!(session.take_output(), codes);
+        }
+    }
 
     /// Black-box Stata 19.5: `copy, replace` makes a new file, so the target of a link and the other
     /// names of a file keep what they had.

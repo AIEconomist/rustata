@@ -2914,7 +2914,9 @@ fn run_command(
                 exec_program_body(session, &program, program_args, ctx.depth, file_key)?;
                 return Ok(Flow::Normal);
             }
-            if crate::commands::data_glue::windows::exec_window_command(session, cmd_word, rest)? {
+            if crate::commands::data_glue::windows::exec_window_command(session, cmd_word, rest)?
+                || crate::commands::help::exec_help(session, cmd_word, rest)
+            {
                 return Ok(Flow::Normal);
             }
 
