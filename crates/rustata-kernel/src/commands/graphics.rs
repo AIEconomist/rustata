@@ -3188,10 +3188,10 @@ struct GraphOptions {
     added: Option<PlotSpec>,
     below: bool,
     nodraw: bool,
-    /// Of the command `addplot` only: whether `rescaling` or `norescaling` was given, and the date
-    /// format of the x axis that is there.
+    /// Of the command `addplot` only: whether `rescaling` or `norescaling` was given, and the
+    /// display formats of the axes that are there.
     rescaling: Option<Option<bool>>,
-    x_format: Option<String>,
+    axis_formats: BTreeMap<u8, String>,
     ignored: Vec<String>,
 }
 
@@ -3293,8 +3293,8 @@ impl AxisLabels {
         &self,
         session: &StataSession,
         var: Option<&StataVariable>,
+        of_var: &str,
     ) -> Result<(Vec<AxisTick>, serde_json::Value), SessionError> {
-        let of_var = var.map_or("%9.0g", |var| var.display_format.as_str());
         // `tlabel()` wins, but if all have `add`, they go behind `xlabel()`.
         let [others, times] = &self.lists;
         let is_behind = !others.is_empty() && times.first().is_none_or(|list| list == "#");
@@ -3835,11 +3835,7 @@ impl GraphOptions {
             }
             let plots = parse_twoway_plots(session, plots, self)?;
             if is_command {
-                // Dates are read only if the new x has the format of the axis.
-                self.axis_vars.insert(1, None);
-                if axis_format(session, self.axis_var(0)) != self.x_format {
-                    self.axis_vars.insert(0, None);
-                }
+                self.axis_vars.extend([(0, None), (1, None)]);
             }
             let rows = RowGroups::from_single((0..session.dataset().n_obs()).collect());
             let view = TwowayView::new(session, &plots, &rows, None, None)?.0;
@@ -4140,8 +4136,14 @@ fn apply_graph_options(
     default_y: Option<String>,
 ) -> Result<(), SessionError> {
     let var = |axis: u8| axis_variable(session, opts.axis_var(axis));
+    let format_of = |axis: u8| {
+        (opts.axis_formats.get(&axis).cloned()).or_else(|| Some(var(axis)?.display_format.clone()))
+    };
+    let formats = (opts.axis_vars.keys()).filter_map(|&axis| Some((axis, format_of(axis)?)));
+    (spec.metadata).extend(formats.map(|(axis, of)| (format!("format_{axis}"), json!(of))));
     for (&axis, labels) in &opts.labels {
-        let (ticks, mut rule) = labels.read(session, var(axis))?;
+        let format = format_of(axis).unwrap_or_else(|| "%9.0g".into());
+        let (ticks, mut rule) = labels.read(session, var(axis), &format)?;
         match axis {
             _ if ticks.is_empty() => {}
             0 => spec.x_ticks = ticks,
@@ -4168,14 +4170,14 @@ fn apply_graph_options(
         None => default_y,
     };
     spec.x_lines = opts.x_lines.clone();
-    let format = var(0).map_or("", |var| var.display_format.as_str());
+    let format = format_of(0).unwrap_or_default();
     for list in &opts.t_lines {
-        spec.x_lines.extend(time_lines(list, format)?);
+        spec.x_lines.extend(time_lines(list, &format)?);
     }
     spec.y_lines = opts.y_lines.clone();
     let mut ranges = opts.ranges.clone();
     for (list, may_hold_dates) in &opts.t_ranges {
-        let format = if *may_hold_dates { format } else { "" };
+        let format = if *may_hold_dates { &format } else { "" };
         let numbers = time_range(list, format)?;
         ranges.entry(0).or_default().extend(numbers);
     }

@@ -162,10 +162,17 @@ fn add_plots(
     plots: String,
     numbers: &[usize],
 ) -> Result<PlotSpec, SessionError> {
+    // Black-box Stata 19.5: the axes keep their formats, whatever the new variables have.
+    let format_of = |axis: u8| {
+        let given = spec.metadata.get(&format!("labels_{axis}"));
+        let given = given.and_then(|rule| rule["format"].as_str());
+        let of_var = || spec.metadata.get(&format!("format_{axis}"))?.as_str();
+        Some((axis, given.or_else(of_var)?.to_string()))
+    };
     let mut gopts = GraphOptions {
         add_plots: [Some(plots), None],
         rescaling: Some(None),
-        x_format: (spec.metadata.get("x_format")).and_then(|f| f.as_str().map(String::from)),
+        axis_formats: (0..=9).filter_map(format_of).collect(),
         ..GraphOptions::default()
     };
     let slots = spec.layers.iter().filter_map(PlotLayer::palette_slot);
@@ -189,6 +196,17 @@ fn add_plots(
     };
     if spec.kind == PlotKind::Coefplot && !added.layers.is_empty() {
         return Err(not_yet("addplot", "with plots on a coefplot"));
+    }
+    // Stata mixes labels without a new list, value labels and `nolabels` with what is there.
+    for (axis, labels) in &gopts.labels {
+        let rule = spec.metadata.get(&format!("labels_{axis}"));
+        let has_ticks = [!spec.x_ticks.is_empty(), !spec.y_ticks.is_empty()];
+        let has_own = rule.is_some() || has_ticks.get(usize::from(*axis)) == Some(&true);
+        let is_more = (labels.lists.iter()).all(|list| list.first().is_none_or(|of| of == "#"));
+        let is_kept = rule.is_some_and(|of| of["hidden"] == true || of["names"] != json!({}));
+        if labels.has_names.is_some() || has_own && is_more || is_kept {
+            return Err(not_yet("addplot", "with these labels of an axis"));
+        }
     }
     let has_panels = !spec.panels.is_empty();
     let has_titles = [&gopts.title, &gopts.subtitle, &gopts.note, &gopts.x_title]
@@ -269,7 +287,11 @@ fn add_plots(
             spec.metadata.remove(&format!("labels_{axis}"));
         }
     }
-    let is_axis = |key: &str| key.starts_with("labels_") || key.starts_with("range_");
+    let is_axis = |key: &str| {
+        ["labels_", "range_", "format_"]
+            .iter()
+            .any(|of| key.starts_with(of))
+    };
     let axes = added.metadata.iter().filter(|(key, _)| is_axis(key));
     spec.metadata
         .extend(axes.map(|(key, value)| (key.clone(), value.clone())));
@@ -316,12 +338,8 @@ fn add_plots(
     let first: Vec<usize> = (0..spec.layers.len()).filter(is_first).collect();
     let labels: Vec<String> = first.iter().map(|&i| own_name(&spec, i)).collect();
     let all: Vec<usize> = (0..labels.len()).collect();
-    for (key, value) in [
-        ("legend_order", json!(all)),
-        ("series_count", json!(all.len())),
-    ] {
-        spec.metadata.insert(key.into(), value);
-    }
+    (spec.metadata).insert("series_count".into(), json!(all.len()));
+    (spec.metadata).insert("legend_order".into(), json!(all));
     spec.legend.labels = labels;
     Ok(spec)
 }
@@ -334,7 +352,7 @@ fn own_name(spec: &PlotSpec, i: usize) -> String {
 }
 
 /// Take the ranges and the round labels off the axes, which then have the usual ones for all plots
-/// next to the labels given one by one.
+/// next to the labels given one by one, except on an axis of dates (black-box Stata 19.5).
 fn free_axes(spec: &mut PlotSpec) {
     (spec.x_range, spec.y_range) = (None, None);
     spec.metadata.retain(|key, _| !key.starts_with("range_"));
@@ -348,9 +366,11 @@ fn free_axes(spec: &mut PlotSpec) {
             1 => &mut spec.y_ticks,
             _ => &mut of_right,
         };
-        let round = rule["round"].as_array().into_iter().flatten();
-        let round: Vec<f64> = round.filter_map(|value| value.as_f64()).collect();
-        ticks.retain(|tick| !round.contains(&tick.value));
+        let round: Vec<f64> = serde_json::from_value(rule["round"].take()).unwrap_or_default();
+        let format = spec.metadata.get(&format!("format_{axis}"));
+        let format = format.and_then(|format| format.as_str()).unwrap_or("");
+        let is_date = (format.trim_start_matches(['%', '-'])).starts_with(['t', 'd']);
+        ticks.retain(|tick| !is_date && !round.contains(&tick.value));
         rule["count"] = json!(null);
         if !ticks.is_empty() || !rule["format"].is_null() || rule["hidden"] == true {
             if axis > 1 && !ticks.is_empty() {

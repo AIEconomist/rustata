@@ -18,6 +18,7 @@ gen m = cond(x == 5, ., y)
 gen w = cond(x == 5, ., x)
 gen u = mod(x*5, 21)
 gen sq = x^2
+format sq %td
 gen neg = y - 20
 label variable y \"The y\"
 label variable hi \"The hi\"
@@ -86,6 +87,8 @@ scatter y x, by(b) ~ addplot 1.5: line hi x
 scatter y x, by(b) ~ addplot 3: line hi x
 scatter y x, by(b) ~ addplot 1 Graph: line hi x
 scatter y x, by(b) ~ addplot Graph 2: line hi x, norescaling
+line y sq ~ addplot: line hi x, xlabel(100 300) tline(03jan1960)
+line sq x, xlabel(, format(%td)) ~ addplot: , xlabel(12) ylabel(100 300)
 "#;
 
 /// The texts of a drawn SVG file.
@@ -213,8 +216,11 @@ fn addplot_adds_to_the_plots_of_the_graph() {
     // What is not drawn as Stata does stops.
     s.run_script("scatter y x, by(b)").unwrap();
     assert_eq!(rc(&mut s, "addplot: line hi x, title(new)"), 199);
+    s.run_script("line y sq, xla(9)\naddplot: li y x").unwrap();
+    assert!(s.latest_plot().unwrap().x_ticks.is_empty());
     s.run_script("scatter y x").unwrap();
     assert_eq!(rc(&mut s, "addplot: line hi x, yaxis(2) norescaling"), 199);
+    assert_eq!(rc(&mut s, "addplot: , xlabel(, valuelabel)"), 199);
     s.run_script("scatter y x, name(a, replace)\ngraph combine a, name(c, replace)")
         .unwrap();
     assert_eq!(rc(&mut s, "addplot: line hi x"), 199);
