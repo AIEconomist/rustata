@@ -165,6 +165,7 @@ fn add_plots(
     let mut gopts = GraphOptions {
         add_plots: [Some(plots), None],
         rescaling: Some(None),
+        x_format: (spec.metadata.get("x_format")).and_then(|f| f.as_str().map(String::from)),
         ..GraphOptions::default()
     };
     let slots = spec.layers.iter().filter_map(PlotLayer::palette_slot);
@@ -246,15 +247,13 @@ fn add_plots(
     spec.x_lines.append(&mut added.x_lines);
     spec.y_lines.append(&mut added.y_lines);
     if gopts.rescaling == Some(Some(false)) {
-        // An axis that is new has the size of its plots.
-        let on_old = |i: &usize| {
-            layer_axes(&added, *i)
-                .iter()
-                .all(|axis| used.contains(axis))
-        };
-        let old = (0..added.layers.len()).filter(on_old);
-        let old: serde_json::Map<_, _> = old.map(|i| (i.to_string(), json!(true))).collect();
-        added.metadata.insert(UNSCALED.into(), old.into());
+        let mut axes = (0..added.layers.len()).flat_map(|i| layer_axes(&added, i));
+        if axes.any(|axis| !used.contains(&axis)) {
+            return Err(not_yet("addplot", "norescaling with a new axis"));
+        }
+        let all = (0..added.layers.len()).map(|i| (i.to_string(), json!(true)));
+        let all: serde_json::Map<_, _> = all.collect();
+        added.metadata.insert(UNSCALED.into(), all.into());
     } else {
         spec.metadata.remove(UNSCALED);
         free_axes(&mut spec);

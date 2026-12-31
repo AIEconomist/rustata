@@ -52,7 +52,7 @@ scatter y x, ytitle(YY) xtitle(XX) ~ addplot: line hi x, ytitle("") xtitle("")
 twoway (scatter y x) (line lo x, yaxis(2)) ~ addplot: line hi x, yaxis(2)
 twoway (scatter y x) (line lo x, yaxis(2)) ~ addplot: line hi x, yaxis(2) ytitle("", axis(2))
 twoway (scatter y x) (line lo x, yaxis(2)) ~ addplot: line hi x, yaxis(2) ytitle(R, axis(2))
-scatter y x ~ addplot: line hi x, yaxis(2) norescaling
+scatter y x ~ addplot: line hi x, xtitle("", axis(2))
 twoway (scatter y x) (line lo x), by(b) ~ addplot: line hi x, legend(off)
 scatter y x, name(g1) ~ addplot "g1": line hi x
 scatter y x ~ addplot: , title(X)
@@ -213,6 +213,8 @@ fn addplot_adds_to_the_plots_of_the_graph() {
     // What is not drawn as Stata does stops.
     s.run_script("scatter y x, by(b)").unwrap();
     assert_eq!(rc(&mut s, "addplot: line hi x, title(new)"), 199);
+    s.run_script("scatter y x").unwrap();
+    assert_eq!(rc(&mut s, "addplot: line hi x, yaxis(2) norescaling"), 199);
     s.run_script("scatter y x, name(a, replace)\ngraph combine a, name(c, replace)")
         .unwrap();
     assert_eq!(rc(&mut s, "addplot: line hi x"), 199);
@@ -225,6 +227,7 @@ twoway bar y x, bartype( span )
 twoway bar y x, bartype(\"spanning\")
 twoway bar y x, bartype(spanning a)
 twoway bar y x, bartype(a) bartype(spanning)
+twoway bar y x, bartype(\"\") bartype(spanning) bartype()
 twoway bar y x, bart(spanning)
 twoway bar y sq, bartype(spanning)
 twoway bar y u, bartype(spanning)
@@ -321,7 +324,7 @@ fn bartype_belongs_to_bars() {
         assert_eq!(rc(&mut s, command), expected, "{command}");
     }
     // The last type counts, and the others are normal bars.
-    s.run_script("twoway bar y x, bartype(spanning) bartype(SPANNING) bartype()")
+    s.run_script("twoway bar y x, bartype(spanning) bartype( ) bartype()")
         .unwrap();
     assert!(matches!(&layers(&s)[..], [PlotLayer::Bar { .. }]));
 }
@@ -373,10 +376,17 @@ m1 m2 || m1, offset(.2) ||, offset(.5)
 m1 m2, offset(.1) || m2, offset(.2) ||,
 m1, offset(.1) || m2 m3 ||, p1(offset(.3))
 m1 m3 m2, keep(z2) p3(offset(.1))
+m1 m2 m3, vertical p2(offset(-.3))
+m1 m2 || m2, offset(.2) ||, vertical bycoefs
 m4,
 m4, omitted keep(L.z L.z2)
 m4, omitted keep(oL.z)
 m1, eform eform(x)
+m1, eform() noeform
+(m1, eform()) m2, eform(z)
+m1 m2, noeform nooffsets
+m1 m2, noomitted level(90) nobaselevels nooffsets
+m1 m2, p1(noomitted nobogus)
 m1 m2, p1(noeform eform(x))
 (m1, recast(bar) barwidth(.2) citop) m2,
 m1 m2, p1(recast(bar) barwidth(.2))

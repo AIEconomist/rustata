@@ -3188,8 +3188,10 @@ struct GraphOptions {
     added: Option<PlotSpec>,
     below: bool,
     nodraw: bool,
-    /// Of the command `addplot` only: whether `rescaling` or `norescaling` was given.
+    /// Of the command `addplot` only: whether `rescaling` or `norescaling` was given, and the date
+    /// format of the x axis that is there.
     rescaling: Option<Option<bool>>,
+    x_format: Option<String>,
     ignored: Vec<String>,
 }
 
@@ -3622,12 +3624,15 @@ impl GraphOptions {
             self.subtitle = title_lines(arg)?.or(self.subtitle.take());
         } else if n == "note" || opt_is(n, "caption", 3) {
             self.note = title_lines(arg)?.or(self.note.take());
-        } else if opt_is(n, "xtitle", 2) {
-            axis_of(arg)?;
-            self.x_title = title_lines(arg)?.or(self.x_title.take());
-        } else if opt_is(n, "ttitle", 2) {
-            axis_of(arg)?;
-            self.t_title = title_lines(arg)?.or(self.t_title.take());
+        } else if opt_is(n, "xtitle", 2) || opt_is(n, "ttitle", 2) {
+            if axis_of(arg)? != 1 && self.rescaling.is_some() {
+                return Err(SessionError::option_not_allowed(n));
+            }
+            let title = match n.starts_with('x') {
+                true => &mut self.x_title,
+                false => &mut self.t_title,
+            };
+            *title = title_lines(arg)?.or(title.take());
         } else if opt_is(n, "ytitle", 2) {
             match axis_of(arg)? {
                 1 => self.y_title = title_lines(arg)?.or(self.y_title.take()),
@@ -3824,14 +3829,17 @@ impl GraphOptions {
             let plots = plots.join(" || ");
             // Without the columns of lags, a lag in `addplot()` is r(111).
             let (plots, _) = read_twoway(session, &plots)?;
-            // `addplot` has its dates in the format of the new x.
             let is_command = self.rescaling.is_some();
             for axis in if is_command { 2..2 } else { 0..2 } {
                 self.axis_vars.entry(axis).or_default();
             }
             let plots = parse_twoway_plots(session, plots, self)?;
             if is_command {
+                // Dates are read only if the new x has the format of the axis.
                 self.axis_vars.insert(1, None);
+                if axis_format(session, self.axis_var(0)) != self.x_format {
+                    self.axis_vars.insert(0, None);
+                }
             }
             let rows = RowGroups::from_single((0..session.dataset().n_obs()).collect());
             let view = TwowayView::new(session, &plots, &rows, None, None)?.0;
@@ -7168,10 +7176,12 @@ fn parse_plot(
                 cmd.bar_width = Some(parse_number(&opt)?);
                 has_barwidth = true;
             } else if opt_is(&opt.raw_name, "bartype", 4) && opt.arg.is_some() {
-                // Black-box Stata 19.5: the first word counts, also `span`; others change nothing.
-                let text = opt.arg.as_deref().unwrap_or("").replace('"', " ");
-                if let Some(word) = text.split_whitespace().next() {
-                    cmd.is_spanning = "spanning".starts_with(word);
+                // Black-box Stata 19.5: the first word counts, also `span`. `bartype()` changes
+                // nothing, `bartype( )` and other words are normal bars.
+                if opt.is_given() {
+                    let text = opt.arg.as_deref().unwrap_or("").replace('"', " ");
+                    let word = text.split_whitespace().next();
+                    cmd.is_spanning = word.is_some_and(|word| "spanning".starts_with(word));
                 }
                 has_bartype = true;
             } else if n == "base" {
@@ -12876,8 +12886,9 @@ struct CoefScopeOpts {
 }
 
 impl CoefScopeOpts {
-    /// Note one of [`COEF_ONCE`], which may be neither here already nor next to its opposite.
-    fn note(&mut self, option: &ParsedOption) -> Result<(), SessionError> {
+    /// Note one of [`COEF_ONCE`], which may be neither here already nor next to its opposite. Its
+    /// name, or nothing for another option.
+    fn note(&mut self, option: &ParsedOption) -> Result<&'static str, SessionError> {
         let is_it = |&(name, min): &(&'static str, usize)| {
             opt_is(&option.raw_name, name, min).then_some(name)
         };
@@ -12885,7 +12896,7 @@ impl CoefScopeOpts {
             // These are two options.
             Some("eform") if option.arg.is_some() => "eform()",
             Some(name) => name,
-            None => return Ok(()),
+            None => return Ok(""),
         };
         let is_opposite = |other: &str| {
             other.strip_prefix("no") == Some(name) || name.strip_prefix("no") == Some(other)
@@ -12895,7 +12906,7 @@ impl CoefScopeOpts {
             return Err(SessionError::syntax(format!("option {name} invalid")));
         }
         self.seen.push(name);
-        Ok(())
+        Ok(name)
     }
 
     /// Take from the scope around this one what this one does not say. Black-box `coefplot` 1.8: the
@@ -13651,7 +13662,7 @@ fn apply_coef_scope_opt(
     let n = opt.name.as_str();
     let rn = opt.raw_name.as_str();
     let a = opt.arg.as_deref();
-    scope.note(opt)?;
+    let once = scope.note(opt)?;
     if opt_is(n, "label", 3) {
         scope.label = Some(text_lines(a)?.join(" "));
     } else if allow_bylabel && opt_is(rn, "bylabel", 5) {
@@ -13673,14 +13684,10 @@ fn apply_coef_scope_opt(
         scope
             .drop
             .extend(a.unwrap_or("").split_whitespace().map(str::to_string));
-    } else if n == "eform" {
+    } else if n == "eform" && a.is_none_or(|a| !is_blank(a)) {
         let patterns = a.unwrap_or("").split_whitespace().map(str::to_string);
         scope.eform.get_or_insert_default().extend(patterns);
-    } else if matches!(
-        scope.seen.last(),
-        Some(&("noeform" | "noomitted" | "nobaselevels"))
-    ) && rn.starts_with("no")
-    {
+    } else if matches!(once, "eform()" | "noeform" | "noomitted" | "nobaselevels") {
         // As without it.
     } else if opt_is(n, "omitted", 4) {
         if a.is_some() {
@@ -13816,55 +13823,17 @@ fn apply_coef_scope_opt(
 }
 
 fn is_coefplot_cosmetic_option(n: &str) -> bool {
-    is_style_name(n) || is_one_of(&COEF_OF_PLOT, n) || is_one_of(&COEF_OF_GRAPH, n)
+    is_style_name(n) || is_in(COEF_OF_PLOT, n) || is_in(COEF_OF_GRAPH, n)
 }
 
-fn is_one_of(options: &[(&str, usize)], n: &str) -> bool {
-    options.iter().any(|(full, min)| opt_is(n, full, *min))
-}
-
-const COEF_OF_PLOT: [(&str, usize); 12] = [
-    ("ciopts", 4),
-    ("cirecast", 5),
-    ("recast", 3),
-    ("citop", 5),
-    ("barwidth", 4),
-    ("rename", 3),
-    ("nokey", 5),
-    ("key", 3),
-    ("base", 4),
-    ("xline", 3),
-    ("yline", 3),
-    ("cmissing", 2),
-];
+const COEF_OF_PLOT: &str = "\
+    ciop.ts cirec.ast rec.ast citop barw.idth ren.ame nokey key base xli.ne yli.ne cm.issing";
 
 /// Black-box `coefplot` 1.8: r(198) among the options of a model or in `p1()`.
-const COEF_OF_GRAPH: [(&str, usize); 24] = [
-    ("grid", 4),
-    ("nogrid", 6),
-    ("nooffsets", 5),
-    ("headings", 4),
-    ("groups", 3),
-    ("order", 3),
-    ("eqlabels", 4),
-    ("noeqlabels", 6),
-    ("eqstrict", 5),
-    ("byopts", 4),
-    ("norecycle", 5),
-    ("format", 3),
-    ("nolabels", 5),
-    ("addplot", 4),
-    ("noresize", 5),
-    ("relocate", 4),
-    ("plotlabels", 5),
-    ("noplotlabels", 7),
-    ("mylabels", 5),
-    ("nograph", 5),
-    ("noregraph", 5),
-    ("subopts", 4),
-    ("horizontal", 3),
-    ("vertical", 4),
-];
+const COEF_OF_GRAPH: &str = "\
+    grid nogrid nooff.sets head.ings gro.ups ord.er eqla.bels noeqla.bels eqstr.ict byop.ts \
+    norec.ycle for.mat nolab.els addp.lot nores.ize relo.cate plotl.abels noplotl.abels \
+    mylab.els nogra.ph noreg.raph subo.pts hor.izontal vert.ical";
 
 fn split_top_level_backslash(s: &str) -> Vec<&str> {
     let b = s.as_bytes();
@@ -13906,7 +13875,7 @@ fn parse_coef_model_opts(opts: &str) -> Result<CoefScopeOpts, SessionError> {
     let mut scope = CoefScopeOpts::default();
     let mut m_gopts = GraphOptions::default();
     for opt in parse_options(opts.trim().trim_end_matches(','))? {
-        if opt.raw_name == "at" || is_one_of(&COEF_OF_GRAPH, &opt.raw_name) {
+        if opt.raw_name == "at" || is_in(COEF_OF_GRAPH, &opt.raw_name) {
             return Err(SessionError::option_not_allowed(&opt.raw_name));
         }
         if opt.name != "b" && m_gopts.take(&opt, false)? {
@@ -15646,7 +15615,7 @@ fn build_coefplot(
                 ((r.subgr_idx + 1) as f64, (r.term_pos + 1) as f64)
             };
             let at = if let Some(off) = r.explicit_offset {
-                base_pos - off
+                base_pos + if horizontal { -off } else { off }
             } else if nooffsets || r_n_plots <= 1 || !graph_has_overlap {
                 base_pos
             } else {
