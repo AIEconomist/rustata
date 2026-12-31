@@ -43,8 +43,8 @@
 //! `<g class="rs-marks">`.
 
 use std::cmp::Ordering;
-use std::collections::BTreeMap;
 use std::collections::btree_map::Entry;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 use std::path::PathBuf;
 
@@ -925,7 +925,7 @@ const MARKER_LABELS: &str = "marker_labels";
 const LINE_COLORS: &str = "line_colors";
 /// Metadata key of the colors of the slices of a pie: `{layer: [[fill, outline] or null]}`.
 const BAR_COLORS: &str = "bar_colors";
-/// Metadata flag of a graph with a plot against a second x axis.
+/// Metadata key of the x axes of a graph with others than the first one.
 const OTHER_X: &str = "other_x";
 /// Metadata key of the layers whose bars or areas start at 0 without `base()`: `{layer: true}`.
 /// Black-box Stata 19.5: their axis need not reach the 0, and then they start at its end.
@@ -3813,7 +3813,9 @@ impl GraphOptions {
         let (main, sub) = split_options(arg);
         let axis = axis_in(&parse_options(if is_scale { main } else { sub })?)?;
         if axis > 1 {
-            let has_text = is_title && title_lines(Some(arg))?.is_some_and(|t| !t.is_empty());
+            let title =
+                title_lines(Some(arg))?.filter(|t| t.iter().any(|line| !line.trim().is_empty()));
+            let has_text = is_title && title.is_some();
             self.other_axes.push((n.starts_with('y'), axis, has_text));
         }
         Ok(())
@@ -5563,8 +5565,8 @@ struct PlotCmd {
     smooth: SmoothOptions,
     /// `yaxis(# [#])`: the y axes the plot is drawn against (`[1]` by default).
     yaxis: Vec<u8>,
-    /// `xaxis(2)`: not drawn against the first x axis.
-    has_other_x: bool,
+    /// `xaxis(# [#])`: the x axes the plot is drawn against (`[1]` by default).
+    xaxis: Vec<u8>,
     /// `horizontal`: draw sideways (a range plot's `(y, low, high)` intervals, a function's
     /// `x = f(y)`, or a horizontal `area` dropping to `x = base()`).
     horizontal: bool,
@@ -7203,7 +7205,7 @@ fn parse_plot(
         view: None,
         smooth: SmoothOptions::default(),
         yaxis: vec![1],
-        has_other_x: false,
+        xaxis: vec![1],
         horizontal: false,
         vertical: false,
         nodropbase: false,
@@ -7319,7 +7321,7 @@ fn parse_plot(
                 let trimmed = raw_arg.trim();
                 if !trimmed.is_empty() {
                     let axes = crate::runtime::control_flow::expand_numlist(trimmed)?;
-                    cmd.has_other_x = !axes.contains(&1.0);
+                    cmd.xaxis = axes.iter().map(|&a| a as u8).collect();
                     if axes
                         .iter()
                         .any(|&a| a.fract() != 0.0 || !(1.0..=9.0).contains(&a))
@@ -9670,7 +9672,7 @@ impl MarkerOptions {
     fn are_hidden(&self, k: usize) -> bool {
         matches!(list_word(&self.symbol, k).as_str(), "none" | "i")
             || list_word(&self.style, k) == "none"
-            || self.colors.marker(k, INK).as_deref() == Some("none")
+            || self.colors.hide_markers(k)
     }
 
     /// Whether the line of the `k`-th variable has gaps at missing values. Black-box Stata 19.5:
@@ -11662,7 +11664,7 @@ fn build_twoway_plots(
     // the axis.
     let has_x = |s: &&Series| {
         let is_computed = matches!(s.kind, TwKind::Function | TwKind::Scatteri | TwKind::Pci);
-        !is_computed && !cmds[s.cmd].has_other_x
+        !is_computed && cmds[s.cmd].xaxis.contains(&1)
     };
     let mut titles = series.iter().filter(has_x).map(|s| &s.x_title);
     let default_x = match titles.next() {
@@ -11715,8 +11717,9 @@ fn build_twoway_plots(
             spec.metadata.insert(KERNEL_DRAWN.into(), json!(true));
         }
     }
-    if cmds.iter().any(|cmd| cmd.has_other_x) {
-        spec.metadata.insert(OTHER_X.into(), json!(true));
+    let x_axes: BTreeSet<u8> = cmds.iter().flat_map(|cmd| cmd.xaxis.clone()).collect();
+    if x_axes.iter().any(|axis| *axis > 1) {
+        spec.metadata.insert(OTHER_X.into(), json!(x_axes));
     }
     if gopts.below {
         let n = series.len();
@@ -12306,7 +12309,7 @@ fn build_histogram(
                 view: None,
                 smooth: SmoothOptions::default(),
                 yaxis: vec![1],
-                has_other_x: false,
+                xaxis: vec![1],
                 horizontal: false,
                 vertical: false,
                 nodropbase: false,
@@ -18787,11 +18790,15 @@ fn write_legend_items(out: &mut String, items: &[LegendItem], legend_top: f64, d
                     s,
                     "<line x1=\"{}\" y1=\"{y}\" x2=\"{}\" y2=\"{y}\" {stroke} \
                      stroke-width=\"2\"{dash}/><circle cx=\"{}\" cy=\"{y}\" r=\"3\" \
-                     {} stroke=\"{CANVAS}\" stroke-width=\"1\"/>",
+                     {} {} stroke-width=\"1\"/>",
                     c(x),
                     c(x + 18.0),
                     c(x + 9.0),
                     fill(col),
+                    match style.outline {
+                        Some(_) => edge,
+                        None => format!("stroke=\"{CANVAS}\""),
+                    },
                     y = c(ym)
                 );
             }
@@ -18850,13 +18857,27 @@ fn write_legend_items(out: &mut String, items: &[LegendItem], legend_top: f64, d
                     "<rect x=\"{}\" y=\"{}\" width=\"12\" height=\"10\" {}/>",
                     c(x),
                     c(ym - 5.0),
-                    match style.fill {
-                        Some(_) => fill(col),
-                        None => format!("fill=\"{col}\" fill-opacity=\"{RIBBON_FILL_OPACITY}\""),
+                    match (&style.fill, &style.outline) {
+                        (Some(_), None) => fill(col),
+                        (Some(_), Some(_)) => format!("{} {edge} stroke-width=\"0.75\"", fill(col)),
+                        (None, given) => {
+                            let line = given.as_ref().map_or("", |_| edge.as_str());
+                            format!("fill=\"{col}\" fill-opacity=\"{RIBBON_FILL_OPACITY}\" {line}")
+                                .trim_end()
+                                .to_string()
+                        }
                     }
                 );
             }
             KeyShape::Rcap => {
+                // Bars have the colors of areas, the other ranges that of a line or of their markers.
+                let is_bar = style.marker.as_deref().unwrap_or("").starts_with("rbar");
+                let own = [style.outline.as_deref(), style.fill.as_deref()];
+                let line = Some(col).filter(|_| !is_bar);
+                let usual = Some(col).filter(|_| style.fill.is_none());
+                let all = [line, own[0], own[1], usual].into_iter().flatten();
+                let mut seen = all.filter(|color| *color != "none");
+                let edge = colors::paint_attr("stroke", seen.next().unwrap_or("none"));
                 let _ = write!(
                     s,
                     "<line x1=\"{a}\" y1=\"{y}\" x2=\"{b}\" y2=\"{y}\" {edge} \

@@ -48,13 +48,14 @@ fn rgb(text: &str) -> Option<[u8; 3]> {
     let numbers: Vec<f64> = numbers.collect::<Option<_>>()?;
     let is_byte = |v: &f64| v.fract() == 0.0 && (0.0..=255.0).contains(v);
     match numbers[..] {
-        [h, s, v] if is_hsv => {
+        [h, s, v] if is_hsv && [s, v].iter().all(|v| (0.0..=1.0).contains(v)) => {
             let channel = |n: f64| {
                 let k = (n + h / 60.0).rem_euclid(6.0);
                 (255.0 * v * (1.0 - s * k.min(4.0 - k).clamp(0.0, 1.0))) as u8
             };
             Some([channel(5.0), channel(3.0), channel(1.0)])
         }
+        _ if is_hsv => None,
         [r, g, b] if numbers.iter().all(is_byte) => Some([r as u8, g as u8, b as u8]),
         [_, _, _, black] => {
             let is_share = numbers.iter().all(|v| (0.0..=1.0).contains(v));
@@ -62,7 +63,8 @@ fn rgb(text: &str) -> Option<[u8; 3]> {
                 return None;
             }
             let unit = if is_share { 255.0 } else { 1.0 };
-            let channel = |k: usize| (255.0 - unit * (numbers[k] + black)).round().max(0.0) as u8;
+            let byte = |v: f64| (unit * v).floor();
+            let channel = |k: usize| (255.0 - byte(numbers[k]) - byte(black)).max(0.0) as u8;
             Some([channel(0), channel(1), channel(2)])
         }
         _ => None,
@@ -105,6 +107,10 @@ fn read(text: &str, usual: &str) -> Option<String> {
         let end = rest[1..].find(['%', '*']).map_or(rest.len(), |at| at + 1);
         let number = rest[1..end].trim();
         rest = &rest[end..];
+        // One of each is all that Stata takes.
+        if rest.contains(mark) {
+            return None;
+        }
         if number.is_empty() {
             continue;
         }
@@ -171,9 +177,10 @@ pub(super) fn marker_attrs(
     }
 }
 
-/// The color options of a plot, the last of each that is not empty, with a word for each variable.
+/// The color options of a plot, the last of each that is not empty, with a word for each variable;
+/// for options such as `bar(1, )` those of each one, which win over all of the ones before.
 #[derive(Debug, Clone, Default)]
-pub(super) struct ColorOptions(BTreeMap<&'static str, String>);
+pub(super) struct ColorOptions(Vec<BTreeMap<&'static str, String>>);
 
 /// The options, and their shortest forms.
 const OPTIONS: [(&str, usize); 16] = [
@@ -187,8 +194,8 @@ const OPTIONS: [(&str, usize); 16] = [
     ("acolor", 2),
     ("bfcolor", 3),
     ("afcolor", 3),
-    ("blcolor", 2),
-    ("alcolor", 2),
+    ("blcolor", 3),
+    ("alcolor", 3),
     ("clcolor", 3),
     ("fintensity", 2),
     ("bfintensity", 3),
@@ -219,7 +226,10 @@ impl ColorOptions {
         if opt.is_given() {
             // `red..` is `red ..`.
             let text = opt.arg.as_deref().unwrap_or("").replace("..", " ..");
-            self.0.insert(name, text);
+            if self.0.is_empty() {
+                self.0.push(BTreeMap::new());
+            }
+            self.0[0].insert(name, text);
         }
         true
     }
@@ -230,7 +240,7 @@ impl ColorOptions {
         for opt in graph_options(text)? {
             colors.take(&opt);
         }
-        for text in colors.0.values_mut() {
+        for text in colors.0.iter_mut().flat_map(BTreeMap::values_mut) {
             *text = format!("\"{}\"", strip_enclosing_quotes(text.trim()));
         }
         Ok(colors)
@@ -238,8 +248,14 @@ impl ColorOptions {
 
     /// The color that `options` give the `k`-th variable, which without them has the color `usual`.
     fn pick(&self, k: usize, options: &[&str], usual: &str) -> Option<String> {
-        options.iter().fold(None, |color: Option<String>, name| {
-            let word = list_word(self.0.get(name).map_or("", String::as_str), k);
+        let given = |of| {
+            options
+                .iter()
+                .filter_map(move |name| BTreeMap::get(of, name))
+        };
+        let words = self.0.iter().flat_map(given);
+        words.fold(None, |color: Option<String>, list| {
+            let word = list_word(list, k);
             let weaker = color.as_deref().unwrap_or(usual);
             let mut own = read(&word, weaker);
             // Black-box Stata 19.5: the opacity stays that of the weaker option, the intensity not.
@@ -263,14 +279,16 @@ impl ColorOptions {
         self.pick(0, &["lcolor", "clcolor"], usual)
     }
 
-    /// The color of the markers of the `k`-th variable.
-    pub(super) fn marker(&self, k: usize, usual: &str) -> Option<String> {
-        self.pick(k, MARKER, usual)
+    /// Whether the markers of the `k`-th variable have neither a fill nor an outline.
+    pub(super) fn hide_markers(&self, k: usize) -> bool {
+        let is_none = |options| self.pick(k, options, INK).as_deref() == Some("none");
+        is_none(MARKER_FILL) && is_none(MARKER_LINE)
     }
 
     fn intensity(&self) -> Option<f64> {
         let names = ["fintensity", "afintensity", "bfintensity"];
-        let text = names.iter().find_map(|name| self.0.get(name));
+        let text = |of| names.iter().find_map(|name| BTreeMap::get(of, name));
+        let text = self.0.iter().rev().find_map(text);
         text.map(|text| intensity(&list_word(text, 0)))
     }
 
@@ -292,9 +310,9 @@ impl ColorOptions {
         [fill, self.pick(k, EDGE, usual)]
     }
 
-    /// The color of the bar that stands for the dots of `graph dot`.
-    pub(super) fn dot(&self, usual: &str) -> Option<String> {
-        self.pick(0, MARKER_FILL, usual)
+    /// The fill and the outline of the bar that stands for the dots of `graph dot`.
+    pub(super) fn dot(&self, usual: &str) -> [Option<String>; 2] {
+        [MARKER_FILL, MARKER_LINE].map(|options| self.pick(0, options, usual))
     }
 
     /// Give `layer`, which draws the `k`-th variable with the marker `symbol`, its colors. A
@@ -326,6 +344,10 @@ impl ColorOptions {
         let style = layer_style_mut(layer);
         if is_filled {
             [style.fill, style.outline] = self.area(k, usual, usually);
+            if style.fill.as_deref() == Some("none") {
+                // An outline is then all that there is to see.
+                style.outline.get_or_insert_with(|| usual.to_string());
+            }
             if is_area && let Some(by) = self.intensity() {
                 style.fill_opacity = Some(by.min(1.0));
             }
@@ -336,7 +358,7 @@ impl ColorOptions {
             style.color = self.pick(k, options, usual).or(style.color.take());
         }
         if has_markers {
-            let whole = self.marker(k, usual);
+            let whole = self.pick(k, MARKER, usual).filter(|color| color != "none");
             let mut fill = self.pick(k, MARKER_FILL, usual);
             let mut line = self.pick(k, MARKER_LINE, usual);
             // Black-box Stata 19.5: hollow symbols have no fill, crosses are only lines, and points
@@ -345,10 +367,11 @@ impl ColorOptions {
                 "Oh" | "oh" | "Dh" | "dh" | "Th" | "th" | "Sh" | "sh" => {
                     fill = line.as_ref().map(|_| "none".to_string());
                 }
-                _ if symbol.ends_with("_hollow") => {
+                _ if symbol.ends_with("_hollow") && symbol != "arrow_hollow" => {
                     fill = line.as_ref().map(|_| "none".to_string());
                 }
-                "X" | "x" | "+" | "|" | "V" | "plus" | "smplus" | "smx" | "pipe" | "arrow" => {
+                "X" | "x" | "+" | "|" | "V" | "v" | "A" | "a" | "plus" | "smplus" | "smx"
+                | "lgx" | "pipe" | "arrow" => {
                     fill.clone_from(&line);
                 }
                 "p" | "point" => line.clone_from(&fill),

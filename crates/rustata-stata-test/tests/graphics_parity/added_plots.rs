@@ -71,6 +71,7 @@ scatter y x ~ addplot: line hi x, ytitle("Y2", axis(2))
 scatter y x ~ addplot: line hi x, ylabel(0 5, axis(2))
 scatter y x ~ addplot: line hi x, xline(5, axis(2))
 scatter y x ~ addplot: line hi x, yaxis(2) ytitle("Y2", axis(2))
+scatter y x, xaxis(3) ~ addplot: line hi x, xscale(range(0 20) axis(2))
 scatter y x ~ addplot: line hi x, by(b)
 scatter y x ~ addplot: line hi x, nodraw
 scatter y x ~ addplot: line hi x, norescale
@@ -218,6 +219,18 @@ fn addplot_adds_to_the_plots_of_the_graph() {
         assert_eq!([count(panels[0]), count(panels[1])], expected, "{command}");
     }
 
+    // Black-box Stata 19.5: these axes are there.
+    for (axes, option) in [
+        ("1 2", "xline(5, axis(2))"),
+        ("1 2", "xscale(range(0 20) axis(2))"),
+        ("3", "xscale(range(0 20) axis(3))"),
+    ] {
+        s.run_script(&format!(
+            "scatter y x, xaxis({axes})\naddplot: line hi x, {option}"
+        ))
+        .unwrap();
+    }
+
     // What is not drawn as Stata does stops.
     s.run_script("scatter y x, by(b)").unwrap();
     assert_eq!(rc(&mut s, "addplot: line hi x, title(new)"), 199);
@@ -230,6 +243,8 @@ fn addplot_adds_to_the_plots_of_the_graph() {
             1,
         ),
         ("line y x, xlabel(9, format(%td))\naddplot: line hi x", 0),
+        ("line y x, xlabel(9, format(%tw))\naddplot: line hi x", 0),
+        ("line y x, xlabel(9, format(%tq))\naddplot: line hi x", 1),
     ] {
         s.run_script(drawn).unwrap();
         assert_eq!(s.latest_plot().unwrap().x_ticks.len(), kept, "{drawn}");

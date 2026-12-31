@@ -1475,7 +1475,8 @@ pub(super) fn exec_graph_bar(
             };
             if is_dot {
                 let usual = color((j % SERIES_PALETTE.len()) as u8);
-                layer_style_mut(&mut layer).fill = colors.of(j + 1).dot(usual);
+                let style = layer_style_mut(&mut layer);
+                [style.fill, style.outline] = colors.of(j + 1).dot(usual);
             } else {
                 (colors.of(j + 1)).paint(0, &mut layer, "", false, intensity);
             }
@@ -1841,7 +1842,11 @@ pub(super) fn exec_graph_box(
             let slot = (j % SERIES_PALETTE.len()) as u8;
             // A box is drawn with lines, which have the color of its outline.
             let [fill, edge] = colors[0].of(j + 1).area(0, color(slot), 1.0);
-            let box_color = edge.or(fill);
+            let box_color = match edge.as_deref() {
+                Some("none") => fill,
+                Some(_) => edge,
+                None => fill.filter(|fill| fill != "none"),
+            };
             let mut range_style = range_style.clone();
             range_style.color.clone_from(&box_color);
             let mut whisker_segs = Vec::new();
@@ -1940,7 +1945,7 @@ pub(super) fn exec_graph_pie(session: &mut StataSession, rest: &str) -> Result<(
     let mut descending = false;
     let mut missing = false;
     let mut casewise = false;
-    let mut colors = colors::NumberedColors::default();
+    let (mut colors, mut intensity) = (colors::NumberedColors::default(), 0.9);
     for opt in graph_options(opts_raw)? {
         let n = opt.name.as_str();
         if n == "over" {
@@ -1965,6 +1970,8 @@ pub(super) fn exec_graph_pie(session: &mut StataSession, rest: &str) -> Result<(
             casewise = true;
         } else if n == "pie" {
             colors.take(&opt, true)?;
+        } else if opt_is(n, "intensity", 4) {
+            intensity = opt.arg.as_deref().map_or(0.9, colors::intensity);
         } else if is_in("xsc.ale ysc.ale tsc.ale", n) {
             return Err(SessionError::option_not_allowed(n));
         } else if gopts.take(&opt, true)? {
@@ -1973,7 +1980,6 @@ pub(super) fn exec_graph_pie(session: &mut StataSession, rest: &str) -> Result<(
             ("angle0", 5),
             ("noclockwise", 5),
             ("allcategories", 6),
-            ("intensity", 4),
             ("line", 4),
             ("pcycle", 4),
         ]
@@ -2291,7 +2297,7 @@ pub(super) fn exec_graph_pie(session: &mut StataSession, rest: &str) -> Result<(
             last_total = total;
         }
     }
-    let slice = |k: usize| colors.of(k + 1).area(0, color((k % 8) as u8), 0.9);
+    let slice = |k: usize| colors.of(k + 1).area(0, color((k % 8) as u8), intensity);
     let slices: Vec<_> = (0..spec.x_ticks.len()).map(slice).collect();
     if slices.iter().any(|[fill, _]| fill.is_some()) {
         for layer in 0..spec.layers.len() {

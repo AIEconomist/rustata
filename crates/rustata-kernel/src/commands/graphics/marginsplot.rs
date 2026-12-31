@@ -756,7 +756,7 @@ pub fn exec_marginsplot(session: &mut StataSession, rest: &str) -> Result<(), Se
                 view: None,
                 smooth: SmoothOptions::default(),
                 yaxis: vec![1],
-                has_other_x: false,
+                xaxis: vec![1],
                 // marginsplot draws its own sideways layers.
                 horizontal: false,
                 vertical: false,

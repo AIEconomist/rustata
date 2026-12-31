@@ -30,8 +30,9 @@ pub(super) fn merge_layers(
     mut added: PlotSpec,
     order: &[(bool, usize, Option<String>)],
 ) {
-    if let Some(is_there) = added.metadata.remove(OTHER_X) {
-        spec.metadata.insert(OTHER_X.into(), is_there);
+    if let Some(serde_json::Value::Array(axes)) = added.metadata.remove(OTHER_X) {
+        let all = spec.metadata.entry(OTHER_X.into()).or_insert(json!([]));
+        all.as_array_mut().expect("a list").extend(axes);
     }
     for key in LAYER_KEYS {
         let old = [spec.metadata.remove(key), added.metadata.remove(key)];
@@ -197,7 +198,13 @@ fn add_plots(
     for &(is_y, axis, has_text) in &gopts.other_axes {
         let is_there = match is_y {
             true => has_axis(axis),
-            false => axis == 2 && graphs().any(|spec| is_flag(spec, OTHER_X)),
+            false => graphs().any(|spec| {
+                let axes = spec
+                    .metadata
+                    .get(OTHER_X)
+                    .and_then(serde_json::Value::as_array);
+                axes.is_some_and(|axes| axes.contains(&json!(axis)))
+            }),
         };
         if !is_there {
             let code = if has_text { 133 } else { 198 };
@@ -402,7 +409,9 @@ fn free_axes(spec: &mut PlotSpec) {
             _ => &mut of_right,
         };
         let round: Vec<f64> = serde_json::from_value(rule["round"].take()).unwrap_or_default();
-        let is_date = (format.trim_start_matches(['%', '-'])).starts_with(['t', 'd']);
+        // Days and weeks, not months and longer.
+        let format = format.trim_start_matches(['%', '-']);
+        let is_date = ["d", "td", "tw"].iter().any(|of| format.starts_with(of));
         ticks.retain(|tick| !is_date && !round.contains(&tick.value));
         rule["count"] = json!(null);
         if !ticks.is_empty() || !rule["format"].is_null() || rule["hidden"] == true {

@@ -324,7 +324,7 @@ capture assert 1 == 1
     assert!(svg.contains("Edited X"), "svg missing x title");
     assert!(svg.contains("Edited Y"), "svg missing y title");
     assert!(svg.contains("rs-gr-edit-line"), "svg missing added line");
-    assert!(svg.contains("stroke=\"#d62728\""), "svg missing red stroke");
+    assert!(svg.contains("stroke=\"#ff0000\""), "svg missing red stroke");
     assert!(svg.contains("stroke-dasharray=\"6 3\""), "svg missing dash");
     assert!(
         svg.contains("Peak annotation"),
@@ -740,7 +740,8 @@ tw area y x, cmiss(n) name(a_cmiss_n, replace)
     assert!(!a_y.metadata.contains_key("subpath_starts"));
     assert!(a_n.metadata.contains_key("subpath_starts"));
     let a_y_svg = a_y.svg.as_deref().unwrap();
-    assert!(a_y_svg.contains("fill=\"#1a476f\""));
+    // Black-box Stata 19.5: navy with half the intensity.
+    assert!(a_y_svg.contains("fill=\"#8da3b7\""));
     assert!(a_y_svg.contains("stroke=\"#c10534\""));
 }
 

@@ -17,7 +17,7 @@ stred styellow sunflowerlime teal white yellow
 red%50 red*.5 red*1.5 red*0 red*.1 red*2 navy*.5 navy*1.5 navy*.2%50 navy%50*.2 "255 0 0" "255 0 0%30"
 "10 20 30*.5" "10 20 30*2" "#ff8000" "#ff8000%40" "0 255 255 0" "cmyk 0 100 100 0" ".1 .2 .3 0" "hsv 120 1 1"
 "hsv 210 .5 .5" "hsv 300 .3 1" "1 0 0 0" "0 0 0 1" "2 0 0 0" "1 1 1" "0 0 .5 0" "0 0 0 128" notacolor
-"300 0 0" "255 0" red%100 red%33.3 RED Navy nav "1 2 3 4 5" "-1 0 0" gs17 gs05
+"300 0 0" "255 0" ".5 .2 .1 .3" ".5 .5 .5 .5" "hsv 120 1 1 0" "hsv 120 1.5 1" "hsv 400 1 1" red%100 red%33.3 RED Navy nav "1 2 3 4 5" "-1 0 0" gs17 gs05
 "##;
 
 const DATA: &str = "\
@@ -40,6 +40,11 @@ scatter y x, msymbol(X) mcolor(red) mlcolor(blue)
 scatter y x, msymbol(+) mfcolor(gold) mcolor(red)
 scatter y x, msymbol(p) mcolor(red) mlcolor(blue)
 scatter y y2 x, mcolor(. blue)
+scatter y x, color(none) mlcolor(red)
+scatter y x, mcolor(none) mfcolor(red)
+scatter y x, mfcolor(none) mlcolor(none)
+scatter y y2 x, mcolor(none blue) mlcolor(red .)
+twoway connected y x, mcolor(none) mlcolor(red) lcolor(blue)
 scatter y y2 x, mcolor(red ..)
 scatter y x, mcolor(red) mcolor()
 scatter y x, mcolor(red) by(g)
@@ -63,6 +68,7 @@ twoway bar y x, lcolor(red)
 twoway bar y x, blcolor(red) bfcolor(blue)
 twoway bar y x, bfcolor(blue) fcolor(red)
 twoway bar y x, color(red) bcolor(blue)
+twoway bar y x, bfcolor(gold) bl(red)
 twoway bar y x, color(red) fcolor(none)
 twoway bar y x, color(navy) fintensity(inten30)
 twoway bar y x, color(red) fintensity(150)
@@ -101,17 +107,23 @@ graph bar y y2, bar(2, fcolor(red) lcolor(blue))
 graph bar y y2, bar(1, color(red)) intensity(50)
 graph bar y y2, bar(1, color(red blue))
 graph bar y, over(g) asyvars bar(2, color(red))
+graph bar y y2, bar(1, fcolor(gold) lcolor(green)) bar(1, color(red))
+graph bar y y2, bar(1, color(red%50) fintensity(50)) bar(1, lcolor(blue))
 graph hbar y, over(g) bar(1, color(red)) yline(2, lcolor(blue))
 graph bar y y2, bar(1 2, color(red))
 graph bar y y2, bar(0, color(red))
 graph bar y y2, bar(, color(red))
 graph dot y y2, marker(1, mcolor(red)) bar(1, color(blue))
+graph dot y y2, marker(1, mfcolor(gold)) marker(1, mcolor(red))
+graph dot y y2, marker(1, mcolor(red) mlcolor(blue))
 graph dot y, over(g) marker(1, mcolor(red%50))
 graph box z y, marker(1, mcolor(blue))
 graph box z y, box(1, fcolor(none) lcolor(red))
+graph box z y, box(1, fcolor(none))
 graph box z y, box(1 2, color(red))
 graph pie y y2, pie(1, color(red)) pie(2, color(blue))
 graph pie y y2, pie(1 2, color(red))
+graph pie y y2, pie(1, color(red)) intensity(50)
 graph pie y y2, pie(1, color(blue)) pie(_all, color(red))
 graph pie y y2 x, sort descending pie(1, color(red))
 graph pie, over(g) pie(2, color("255 0 0"))
@@ -258,7 +270,9 @@ fn plots_have_the_colors_that_are_given() {
     // An outline with the color of a fill is not seen.
     let given = |fills: Vec<String>, strokes: Vec<String>, usual: &BTreeSet<String>| {
         let own = |colors: Vec<String>| -> BTreeSet<String> {
-            let is_own = |color: &String| !usual.contains(color);
+            // Nothing is seen of what is wholly transparent.
+            let is_seen = |color: &String| !color.ends_with("@0.00");
+            let is_own = |color: &String| is_seen(color) && !usual.contains(color);
             colors.into_iter().filter(is_own).collect()
         };
         let (fills, strokes) = (own(fills), own(strokes));
@@ -293,4 +307,50 @@ fn plots_have_the_colors_that_are_given() {
         "command, kernel, Stata: {unlike:#?}, {} graphs",
         unlike.len()
     );
+}
+
+/// The swatches of a legend show the colors of the plots, also those of outlines alone.
+#[test]
+fn legends_show_the_colors_that_are_given() {
+    let mut ours = session(DATA);
+    for (command, expected) in [
+        ("lfitci y x, fcolor(none) alcolor(red)", &["ff0000"][..]),
+        ("rarea lo hi x, fcolor(none) lcolor(red)", &["ff0000"]),
+        (
+            "connected y x, msymbol(Oh) mcolor(red) lcolor(green)",
+            &["008000", "ff0000"],
+        ),
+        (
+            "connected y x, mfcolor(gold) mlcolor(purple) lcolor(green)",
+            &["008000", "800080"],
+        ),
+        ("dropline y x, mlcolor(purple) lcolor(blue)", &["0000ff"]),
+        ("rbar lo hi x, color(red)", &["ff0000"]),
+        ("rbar lo hi x, lcolor(none)", &["2953b4"]),
+        ("dropline y x, lcolor(none) mcolor(red)", &["ff0000"]),
+        ("rarea lo hi x, fcolor(none)", &["2953b4"]),
+        ("scatter y x, mcolor(none) mlcolor(red)", &["ff0000"]),
+    ] {
+        let command = format!("twoway {command} legend(on)");
+        assert_eq!(rc(&mut ours.1, &command), 0, "{command}");
+        let svg = svg(&mut ours);
+        let legend = svg.split("rs-legend\"").nth(1).unwrap();
+        let strokes = kernel_colors(legend, "stroke", "");
+        for name in expected {
+            assert!(strokes.contains(&color(name, "")), "{command}: {strokes:?}");
+        }
+    }
+    // A box without a fill keeps its lines, and one without lines the color of its fill.
+    for (options, expected) in [
+        ("fcolor(none)", None),
+        ("lcolor(none)", None),
+        ("fcolor(red) lcolor(none)", Some("ff0000")),
+    ] {
+        let command = format!("graph box z y, box(1, {options})");
+        assert_eq!(rc(&mut ours.1, &command), 0);
+        let svg = svg(&mut ours);
+        assert!(!svg.contains("stroke=\"none\""), "{command}");
+        let strokes = kernel_colors(&svg, "stroke", "");
+        assert!(expected.is_none_or(|name| strokes.contains(&color(name, ""))));
+    }
 }
