@@ -437,6 +437,7 @@ function analyze(doc: string): Analysis {
       // The code of the command that is not at its end yet, over several lines.
       let command = "";
       const endCommand = () => {
+        if (/^\s*end\s*$/.test(command)) untilEnd = false;
         if (/^\s*[^\s*]/.test(command)) {
           doesSomething = true;
           for (const ch of command) {
@@ -457,8 +458,7 @@ function analyze(doc: string): Analysis {
         });
         if (!underSemicolons && !info.continued && state.comment === 0) endCommand();
         const unfinished = info.continued || command.trim() !== "";
-        const ended = untilEnd && last > first && /^\s*end\s*$/.test(code);
-        const open = unfinished || state.comment > 0 || depth > 0 || (untilEnd && !ended);
+        const open = unfinished || state.comment > 0 || depth > 0 || untilEnd;
         if (!open || last === lines.length - 1) break;
         last += 1;
       }

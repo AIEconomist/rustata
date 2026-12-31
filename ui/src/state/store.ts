@@ -1172,7 +1172,9 @@ export class WorkbenchStore {
       } else if (request.path === null || request.path === this.state.doc.path) {
         this.set({ editorFocus: this.state.editorFocus + 1 });
       } else {
-        void this.openDo(request.path).then((opened) => {
+        const { sessionId } = this.state;
+        const outdated = () => this.state.sessionId !== sessionId;
+        void this.openDo(request.path, { outdated }).then((opened) => {
           if (opened) this.set({ editorFocus: this.state.editorFocus + 1 });
         });
       }
@@ -1297,12 +1299,10 @@ export class WorkbenchStore {
       }
     }
 
-    const latestEntry = this.entry(key);
+    // The entry is gone when the results were cleared meanwhile.
+    const ranIn = (this.entry(key) ?? entry)?.sessionId ?? null;
     const sameSession =
-      latestEntry === undefined ||
-      latestEntry.sessionId === null ||
-      this.state.sessionId === null ||
-      latestEntry.sessionId === this.state.sessionId;
+      ranIn === null || this.state.sessionId === null || ranIn === this.state.sessionId;
     if (sameSession) this.showWindows(result.windows, entry?.source);
 
     // The card has the coefficients; e() has the rest of what a reader wants to see with them.
@@ -1599,7 +1599,10 @@ export class WorkbenchStore {
    * Load a workspace do-file into the editor. Unsaved changes are never replaced unasked: the
    * request waits in `discardPrompt` (and this resolves false) until `discard` says to go ahead.
    */
-  async openDo(path: string, options: { discard?: boolean } = {}): Promise<boolean> {
+  async openDo(
+    path: string,
+    options: { discard?: boolean; outdated?: () => boolean } = {},
+  ): Promise<boolean> {
     if (!options.discard && this.holdForUnsaved({ kind: "open", path })) return false;
     this.docSeq += 1;
     const seq = this.docSeq;
@@ -1609,7 +1612,7 @@ export class WorkbenchStore {
     try {
       const file = await this.client.filesReadDo(path);
       // New, or another Open, was asked for while this file was being read.
-      if (seq !== this.docSeq) return false;
+      if (seq !== this.docSeq || options.outdated?.()) return false;
       const current = this.state.doc;
       if (current.text !== replaced && current.text !== current.savedText) {
         // Typed while the file was being read: nobody agreed to lose that.

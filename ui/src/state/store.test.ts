@@ -784,13 +784,38 @@ describe("browse, edit and doedit", () => {
     const { store } = await connectedWorkbench(script);
     const { dataFocus, dataView } = store.getState();
     // The session changes while the workbench reads the dataset after the command.
+    let session = 1;
+    let clear = false;
     script.on("dataset.meta", () => {
-      store["enterSession"]("session-2");
+      if (clear) store.clearResults();
+      store["enterSession"](`session-${(session += 1)}`);
       return meta();
     });
-    await store.run("browse income in 3, nolabel", "console");
-    expect(store.getState().sessionId).toBe("session-2");
-    expect(store.getState()).toMatchObject({ dataFocus, dataView, valueLabels: true });
+    for (clear of [false, true]) {
+      const before = session;
+      await store.run("browse income in 3, nolabel", "console");
+      expect(session).toBeGreaterThan(before);
+      expect(store.getState().sessionId).toBe(`session-${session}`);
+      expect(store.getState()).toMatchObject({ dataFocus, dataView, valueLabels: true });
+    }
+  });
+
+  it("open no do-file that a session before this one asked for", async () => {
+    const script = fixtureSession();
+    script.on("session.eval", () => doedit("analysis.do"));
+    const { store, server } = await connectedWorkbench(script);
+    store.newDoc();
+    const { doc, editorFocus } = store.getState();
+    const read = vi.fn((params: { path: string }) => {
+      server.sessionId = "session-9";
+      store["enterSession"]("session-9");
+      return { path: params.path, content: "display 1\n", bytes: 10, lossy: false };
+    });
+    script.on("files.read_do", read);
+    await store.run("doedit analysis.do", "console");
+    await vi.waitFor(() => expect(read).toHaveBeenCalledOnce());
+    await new Promise((done) => setTimeout(done));
+    expect(store.getState()).toMatchObject({ doc, editorFocus, sessionId: "session-9" });
   });
 
   it("open the do-file, but never over unsaved changes without asking", async () => {

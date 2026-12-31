@@ -314,6 +314,21 @@ describe("statement at the cursor", () => {
     expect(commandAt(block, 0)?.text).toBe(block.slice(0, block.indexOf("\ndisplay 2")));
   });
 
+  it("does not end a program at an `end` inside a comment", () => {
+    for (const [mode, block] of [
+      ["", "program define p\n  * note ///\n    end\n  display 1\nend"],
+      ["", "program define p\n  /* note\n  end\n  */\n  display 1\nend /* of\n p */"],
+      ["#delimit ;\n", "program define p;\n  * note\n  end;\n  display 1;\nend;"],
+      ["#delimit ;\n", "program define p;\n  display 1;\nend\n  ;"],
+      ["#delimit ;\n", "program define p; display 1; end;"],
+    ]) {
+      const doc = `${mode}${block}\ndisplay 2${mode ? ";" : ""}`;
+      const text = commandAt(doc, mode.length)?.text;
+      expect(text, block).toBe(mode ? `#d;\n${block}` : block);
+      expect(statementAt(doc, doc.lastIndexOf("display 1")).text, block).toBe(text);
+    }
+  });
+
   it("finds where the cursor goes after running", () => {
     expect(nextStatementPos(doc, statementAt(doc, lineStart(1)))).toBe(lineStart(5));
     expect(nextStatementPos(doc, statementAt(doc, lineStart(11)))).toBe(doc.length);
