@@ -50,17 +50,22 @@ function exponent(value: number, decimals: number): string {
   return `${mantissa}e${sign}${pad(Number(power), 2)}`;
 }
 
+/** Stata shows no more significant digits than this, however wide the format is. */
+const MOST_DIGITS = 19;
+
 /**
- * `%w.0g` keeps `w - 2` significant digits and `%w.dg` keeps `d`. A number whose integer digits
- * or leading zeros do not fit is shown with an exponent, never with zeros in place of digits.
+ * `%w.0g` keeps `w - 2` significant digits and `%w.dg` keeps `d`, up to 19 of them. A number whose
+ * integer digits or leading zeros do not fit is shown with an exponent, never with zeros in place
+ * of digits.
  */
 function general(value: number, width: number, digits: number): string {
   if (value === 0) return "0";
   const room = Math.max(1, width - 2);
-  const significant = digits > 0 ? Math.max(2, Math.min(digits, room)) : room;
+  const widest = Math.min(MOST_DIGITS, room);
+  const significant = digits > 0 ? Math.max(2, Math.min(digits, widest)) : widest;
   const power = Number(value.toExponential(20).split("e")[1]);
   const kept = Math.max(significant, power + 1);
-  const fits = kept <= room && Math.min(room, width - 1 + power) > Math.max(1, width - 7);
+  const fits = kept <= widest && Math.min(room, width - 1 + power) > Math.max(1, width - 7);
   let text = "e";
   if (fits) {
     text =
@@ -89,6 +94,12 @@ function dateParts(ms: number) {
     minutes: date.getUTCMinutes(),
     seconds: date.getUTCSeconds(),
   };
+}
+
+/** Stata's calendar runs from the year 100 to 9999. Outside of it a date is a plain number. */
+function inCalendar(ms: number): boolean {
+  const year = new Date(ms).getUTCFullYear();
+  return year >= 100 && year <= 9999;
 }
 
 /** A `%td`/`%tc` detail mask (`CCYY-NN-DD`, `DDmonCCYY`, `Mon_DD,_CCYY`, ...). */
@@ -136,6 +147,7 @@ function temporal(value: number, unit: string, mask: string): string | null {
   switch (unit) {
     case "d": {
       const ms = EPOCH_1960 + whole * DAY_MS;
+      if (!inCalendar(ms)) return null;
       if (mask) return maskedDate(ms, mask);
       const p = dateParts(ms);
       return `${pad(p.day, 2)}${MONTHS[p.month]}${p.year}`;
@@ -143,6 +155,7 @@ function temporal(value: number, unit: string, mask: string): string | null {
     case "c":
     case "C": {
       const ms = EPOCH_1960 + whole;
+      if (!inCalendar(ms)) return null;
       if (mask) return maskedDate(ms, mask);
       const p = dateParts(ms);
       return `${pad(p.day, 2)}${MONTHS[p.month]}${p.year} ${pad(p.hours, 2)}:${pad(p.minutes, 2)}:${pad(p.seconds, 2)}`;

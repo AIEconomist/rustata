@@ -36,6 +36,33 @@ describe("Stata display formats", () => {
     }
   });
 
+  it("shows at most 19 digits, however wide the format is", () => {
+    expect(formatNumber(1 / 3, "%21.0g")).toBe(".3333333333333333148");
+    expect(formatNumber(1 / 3, "%120.0g")).toBe(".3333333333333333148");
+    expect(formatNumber(1e-5, "%244.0g")).toBe(".00001000000000000000082");
+    expect(formatNumber(1e22, "%25.0g")).toBe("1.000000000000000000e+22");
+    expect(formatNumber(1e-120, "%120.110g")).toBe("9.999999999999999786e-121");
+    expect(formatNumber(123456789, "%244.0gc")).toBe("123,456,789");
+  });
+
+  it("answers every number and format with text", () => {
+    const sizes = [0, 5e-324, 1e-120, 1e-7, 0.1, 1 / 3, 999999.5, 1e15, 1e21, 1e100, 1.7e308];
+    const widths = [0, 1, 9, 21, 22, 102, 103, 109, 244];
+    const digits = [0, 1, 19, 20, 21, 100, 101, 244];
+    const masks = ["", "CCYY-NN-DD", "Mon_DD,_CCYY", "monthCCYY", "DDmonCCYY", "HH:MM:SS"];
+    const formats = [
+      ...["g", "f", "e", "gc", "fc"].flatMap((type) =>
+        widths.flatMap((width) => digits.map((digit) => `%${width}.${digit}${type}`)),
+      ),
+      ...[..."dcCwmqhy"].flatMap((unit) => masks.map((mask) => `%t${unit}${mask}`)),
+    ];
+    for (const value of sizes.flatMap((size) => [size, -size])) {
+      for (const format of formats) {
+        expect(formatNumber(value, format)).not.toMatch(/NaN|undefined|^$/);
+      }
+    }
+  });
+
   it("formats %f with fixed decimals and optional commas", () => {
     expect(formatNumber(0.5, "%9.2f")).toBe("0.50");
     expect(formatNumber(1234567.891, "%12.2fc")).toBe("1,234,567.89");
@@ -55,6 +82,11 @@ describe("Stata display formats", () => {
     expect(formatNumber(-1, "%td")).toBe("31dec1959");
     expect(formatNumber(22281, "%tdCCYY-NN-DD")).toBe("2021-01-01");
     expect(formatNumber(22281, "%tdMon_DD,_CCYY")).toBe("Jan 01, 2021");
+    // The calendar ends with the year 9999. A date after it is a plain number.
+    expect(formatNumber(2936549, "%tdMon_DD,_CCYY")).toBe("Dec 31, 9999");
+    expect(formatNumber(2936550, "%td")).toBe("2936550");
+    expect(formatNumber(1.2e11, "%tdMon_DD,_CCYY")).toBe("1.20e+11");
+    expect(formatNumber(1e16, "%tcMon_DD,_CCYY")).toBe("1.00e+16");
     expect(formatNumber(86_400_000 + 3_723_000, "%tc")).toBe("02jan1960 01:02:03");
     expect(formatNumber(0, "%tm")).toBe("1960m1");
     expect(formatNumber(733, "%tm")).toBe("2021m2");
