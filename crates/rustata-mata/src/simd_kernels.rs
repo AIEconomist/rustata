@@ -3303,7 +3303,7 @@ fn quad_cross_sparse<'a>(
         products = products.saturating_add(in_x * in_z);
         entries = (entries.0 + in_x, entries.1 + in_z);
     }
-    if products > n.saturating_mul(kx * kz) / 32 {
+    if products > n.saturating_mul(kx.saturating_mul(kz)) / 32 {
         return Ok(None);
     }
 
@@ -3417,7 +3417,8 @@ pub(crate) fn quad_cross_simd(
         Some(wm) => WeightSlice::Vector(RealMatrix::raw_slice_as_f64(wm.as_slice())),
     };
 
-    if let Some(product) = quad_cross_sparse(x, &ws, z, valid_rows.as_deref())? {
+    // Where there is no memory for the lists of entries, the other way may still have enough.
+    if let Ok(Some(product)) = quad_cross_sparse(x, &ws, z, valid_rows.as_deref()) {
         return Ok((product, false));
     }
 
