@@ -23788,12 +23788,18 @@ program collected
     }
     frame post out ("`what'") (`rc') ("`names'") (`last')
 end
-local commands `" "summarize x, detail" "summarize x, meanonly" "ci means x" "ci proportions d" "ameans x" "tabulate d" "count if x > 2" "own" "display 1" plain added shown wrapped around pair both "version 18: own" "summarize late" "summarize late, detail" "summarize late, meanonly" "tabulate dlate t, chi2" "regress y x zlate" "'
+local commands `" "summarize x, detail" "summarize x, meanonly" "ci means x" "ci proportions d" "ameans x" "tabulate d" "count if x > 2" "display 1" "summarize late" "summarize late, detail" "summarize late, meanonly" "tabulate dlate t, chi2" "regress y x zlate" "'
 local commands `" `commands' "ttest x == 0" "ttest x == y" "prtest d == .5" "sdtest x == y" "ci variances x" "correlate x y, covariance" "sktest x" "centile x" "kwallis x, by(d)" "signtest x = y" "robvar x, by(d)" "oneway x d" "swilk x" "inspect x" "'
 foreach command of local commands {
     preserve
     capture statsby, by(id) clear: `command'
     collected "statsby `command'" `=_rc'
+    restore
+}
+foreach command in own plain added shown wrapped around pair both "version 18: own" {
+    preserve
+    capture simulate, reps(2): `command'
+    collected "simulate `command'" `=_rc'
     restore
 }
 foreach options in total "total nodots" {

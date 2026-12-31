@@ -10,6 +10,7 @@ use super::bootstrap::{
     split_bootstrap_command, stat_var_label,
 };
 use super::rolling::save_rolling_dataset;
+use super::statsby::split_prefixes;
 use crate::byte_text::truncate_label_bytes;
 use crate::commands::{
     extract_if_in, is_reserved_stata_name, is_valid_stata_name_syntax, parse_options, split_options,
@@ -18,6 +19,7 @@ use crate::dataset::{ColumnData, StataDataset, StataNum, StataVariable};
 use crate::runtime::ado_loader::{quoted_end, strip_enclosing_quotes};
 use crate::runtime::expr::eval_scalar_expr;
 use crate::runtime::repetitions::{repeat, watched_run};
+use crate::runtime::split_command_word;
 use crate::session::{
     PathAccess, ReturnStore, SessionError, StataMissing, StataScalar, StataSession,
 };
@@ -377,8 +379,25 @@ pub(crate) fn scalars_as_set(store: &ReturnStore) -> (Vec<&str>, bool) {
     (names, built_in)
 }
 
+/// [`all_scalars`] of `command`, which has run once and will run on one group of rows after the
+/// other. Not for a program: Stata gives it all of the data with an `if`, which it may ignore.
+pub(super) fn group_scalars(
+    session: &StataSession,
+    command: &str,
+) -> Result<Vec<ExpItem>, SessionError> {
+    let start = split_prefixes(session, command).0;
+    if session
+        .program(split_command_word(&command[start..]).0)
+        .is_some()
+    {
+        let text = "expression list required for the results of a program";
+        return Err(fail(198, text));
+    }
+    all_scalars(session)
+}
+
 /// All `r()` scalars that a command left, in the order of Stata's `return list`.
-pub(super) fn all_scalars(session: &StataSession) -> Result<Vec<ExpItem>, SessionError> {
+fn all_scalars(session: &StataSession) -> Result<Vec<ExpItem>, SessionError> {
     let (mut names, built_in) = scalars_as_set(session.r_returns());
     if names.is_empty() {
         return Err(fail(100, "expression list required"));
