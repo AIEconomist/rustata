@@ -13,7 +13,7 @@
 //!   and value labels quoted; `comma` format);
 //! - `filefilter` (byte-pattern substitution with the `\n \r \t \BS \Q \LQ \RQ \U \W \M \$
 //!   \###d \##h` escapes, `r(occurrences)`, `r(bytes_from)`, `r(bytes_to)`);
-//! - `copy`, `saveold` (`.dta` releases 114/115/117/118 by `version()`), `dtaversion`, and
+//! - `copy` (also from a web address), `saveold` (`.dta` releases 114/115/117/118 by `version()`), `dtaversion`, and
 //!   `sysuse` (a `.dta` on the ado path, `r(fn)`).
 
 use std::ops::Range;
@@ -1305,14 +1305,40 @@ fn exec_filefilter(session: &mut StataSession, rest: &str) -> Result<(), Session
 // copy / saveold / dtaversion / sysuse
 // =============================================================================================
 
-/// `copy fromfile tofile [, replace public text binary]`.
+/// What stands behind the scheme of a web address (`http://`, `https://`).
+fn after_web_scheme(name: &str) -> Option<&str> {
+    ["http://", "https://"].into_iter().find_map(|scheme| {
+        let start = name.get(..scheme.len())?;
+        (start.eq_ignore_ascii_case(scheme)).then(|| &name[scheme.len()..])
+    })
+}
+
+/// What `copy, text` makes of a file: every `\r\n` and `\r` is a line end, and the last line
+/// gets one if it has none (black-box Stata 19.5 on Linux).
+fn with_plain_line_ends(bytes: &[u8]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(bytes.len());
+    for (i, &b) in bytes.iter().enumerate() {
+        match b {
+            b'\r' => out.push(b'\n'),
+            b'\n' if i > 0 && bytes[i - 1] == b'\r' => {}
+            _ => out.push(b),
+        }
+    }
+    if out.last().is_some_and(|&b| b != b'\n') {
+        out.push(b'\n');
+    }
+    out
+}
+
+/// `copy fromfile tofile [, replace public text binary]`, where `fromfile` may be a web address.
 fn exec_copy(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     let (main, opts_raw) = split_options(rest);
-    let mut replace = false;
+    let (mut replace, mut text) = (false, false);
     for opt in parse_options(opts_raw)? {
         match opt.name.as_str() {
             "replace" => replace = true,
-            "public" | "text" | "binary" => {}
+            name if opt_is(name, "text", 1) => text = true,
+            name if name == "binary" || opt_is(name, "public", 3) => {}
             other => return Err(SessionError::option_not_allowed(other)),
         }
     }
@@ -1320,24 +1346,118 @@ fn exec_copy(session: &mut StataSession, rest: &str) -> Result<(), SessionError>
     let [from, to] = tokens.as_slice() else {
         return Err(SessionError::syntax("copy requires a source and a target"));
     };
-    let from = session.resolve_read_path(unquote_stata_string(from)?)?;
+    let (from, to) = (unquote_stata_string(from)?, unquote_stata_string(to)?);
+    if after_web_scheme(&to).is_some() {
+        return Err(SessionError::runtime(
+            633,
+            "may not write files over Internet",
+        ));
+    }
+    if after_web_scheme(&from).is_some() {
+        return copy_from_web(session, &from, &to, replace, text);
+    }
+    if (from.get(..6)).is_some_and(|start| start.eq_ignore_ascii_case("ftp://")) {
+        return Err(SessionError::not_implemented("copy from ftp://"));
+    }
+    let from = session.resolve_read_path(from)?;
     if !session.fs_is_file(&from) {
         return Err(not_found(&from));
     }
-    let mut target = session.lexical_path(unquote_stata_string(to)?);
+    let mut target = session.lexical_path(to);
     if session.fs_is_dir(&target)
         && let Some(name) = from.file_name()
     {
         target = target.join(name);
     }
-    let target = session.authorize_path(&target, crate::session::PathAccess::Write)?;
+    session.authorize_path(&target, crate::session::PathAccess::Write)?;
     if !replace && session.fs_exists(&target) {
         return Err(already_exists(&target));
     }
-    session
-        .fs_copy(&from, &target, replace)
-        .map_err(|err| io_error(&target, &err))?;
-    Ok(())
+    let unreadable = |err| io_error(&from, &err);
+    let mut bytes = Vec::new();
+    if session.memory_fs().is_some() {
+        bytes = session.fs_read_bytes(&from).map_err(unreadable)?;
+    } else {
+        let mut file = (session.open_read_confined(&from))
+            .map_err(|err| crate::session::confined_open_error(&err, &from))?
+            .file;
+        if !text {
+            return write_copy(session, &target, replace, file);
+        }
+        std::io::Read::read_to_end(&mut file, &mut bytes).map_err(unreadable)?;
+    }
+    if text {
+        bytes = with_plain_line_ends(&bytes);
+    }
+    write_copy(session, &target, replace, bytes.as_slice())
+}
+
+/// Writes the target of `copy`. A protected file is r(608).
+fn write_copy(
+    session: &StataSession,
+    target: &Path,
+    replace: bool,
+    from: impl std::io::Read,
+) -> Result<(), SessionError> {
+    let written = session.fs_write_from(target, replace, false, from);
+    written.map_err(|err| match err.downcast::<SessionError>() {
+        Ok(err) => err,
+        Err(err) if err.kind() == std::io::ErrorKind::AlreadyExists => already_exists(target),
+        Err(err)
+            if err.kind() == std::io::ErrorKind::PermissionDenied && session.fs_exists(target) =>
+        {
+            SessionError::runtime(608, format!("file {} is read-only", target.display()))
+        }
+        Err(err) => io_error(target, &err),
+    })
+}
+
+/// `copy` from a web address.
+///
+/// Black-box Stata 19.5: a target that ends with a slash is a folder, and the file gets everything
+/// behind the last slash of the address as its name, also a query. Any other folder is in the way.
+/// A target that may not be written is refused before the download. When the download fails, Stata
+/// has deleted the file that `replace` names; here it stays.
+fn copy_from_web(
+    session: &mut StataSession,
+    url: &str,
+    to: &str,
+    replace: bool,
+    text: bool,
+) -> Result<(), SessionError> {
+    if to.is_empty() {
+        return Err(SessionError::syntax("copy requires a source and a target"));
+    }
+    let mut target = session.lexical_path(to);
+    if to == "." || to.ends_with('/') || (cfg!(windows) && to.ends_with('\\')) {
+        let name = after_web_scheme(url).and_then(|rest| rest.rsplit('/').next());
+        if let Some(name) = name.filter(|name| !matches!(*name, "" | "." | ".."))
+            && !name.contains('\\')
+        {
+            target = target.join(name);
+        }
+    }
+    session.authorize_path(&target, crate::session::PathAccess::Write)?;
+    if !replace && session.fs_exists(&target) {
+        return Err(already_exists(&target));
+    }
+    if session.fs_is_dir(&target) {
+        return Err(SessionError::IoError {
+            message: format!("{} is a folder", target.display()),
+            rc: 608,
+        });
+    }
+    if (target.parent()).is_some_and(|parent| !session.fs_is_dir(parent)) {
+        return Err(SessionError::IoError {
+            message: format!("file {} could not be opened", target.display()),
+            rc: 603,
+        });
+    }
+    let mut bytes = crate::commands::pkg_mirror::download(session, url)?;
+    if text {
+        bytes = with_plain_line_ends(&bytes);
+    }
+    write_copy(session, &target, replace, bytes.as_slice())
 }
 
 /// `saveold filename [, version(#) replace nolabel all]`: release 117 by default, 115 for
@@ -2082,6 +2202,7 @@ pub(super) fn is_file_command(cmd: &str) -> bool {
             | "outfile"
             | "filefilter"
             | "copy"
+            | "unzipfile"
             | "saveold"
             | "dtaversion"
             | "sysuse"
@@ -2103,6 +2224,7 @@ pub(super) fn exec_file_command(
         "outfile" => exec_outfile(session, rest),
         "filefilter" => exec_filefilter(session, rest),
         "copy" => exec_copy(session, rest),
+        "unzipfile" => super::unzip::exec_unzipfile(session, rest),
         "saveold" => exec_saveold(session, rest),
         "dtaversion" => exec_dtaversion(session, rest),
         "sysuse" => exec_sysuse(session, rest),
@@ -2114,6 +2236,115 @@ pub(super) fn exec_file_command(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Black-box Stata 19.5: `copy, replace` makes a new file, so the target of a link and the other
+    /// names of a file keep what they had.
+    #[cfg(unix)]
+    #[test]
+    fn copy_replaces_a_link_and_not_its_target() {
+        use std::os::unix::fs::{PermissionsExt as _, symlink};
+        for (confined, options) in [(false, ""), (false, " text"), (true, ""), (true, " text")] {
+            let tmp = tempfile::tempdir().unwrap();
+            let dir = std::fs::canonicalize(tmp.path()).unwrap();
+            let read = |name: &str| std::fs::read_to_string(dir.join(name)).unwrap();
+            for (name, text) in [("new", "new\n"), ("master", "old\n"), ("safe", "old\n")] {
+                std::fs::write(dir.join(name), text).unwrap();
+            }
+            symlink("master", dir.join("link")).unwrap();
+            std::fs::hard_link(dir.join("master"), dir.join("hard")).unwrap();
+            symlink("safe", dir.join("protected")).unwrap();
+            let read_only = std::fs::Permissions::from_mode(0o444);
+            std::fs::set_permissions(dir.join("safe"), read_only).unwrap();
+            let mut session = StataSession::new(&dir);
+            if confined {
+                let policy = crate::session::WorkspaceRootPolicy::confined(&dir).unwrap();
+                session.set_workspace_policy(policy);
+            }
+            let mut copy = |to: &str| {
+                let done = session.eval(&format!("copy new {to}, replace{options}"));
+                done.map_or_else(|err| err.rc(), |_| 0)
+            };
+            assert_eq!(["link", "hard", "new"].map(&mut copy), [0; 3]);
+            assert_eq!(["link", "hard", "new"].map(read), ["new\n"; 3]);
+            assert_eq!(read("master"), "old\n");
+            assert!(!dir.join("link").is_symlink());
+            assert_eq!((copy("protected"), read("safe").as_str()), (608, "old\n"));
+            assert_eq!(copy("nowhere/new"), 603);
+            assert_eq!([copy(&"n".repeat(250)), copy(&"n".repeat(250))], [0; 2]);
+            assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 7);
+        }
+    }
+
+    /// `copy, replace` puts the file into the folder that the link is in, whatever other links are
+    /// there.
+    #[cfg(unix)]
+    #[test]
+    fn copy_over_a_link_stays_in_its_folder() {
+        use std::os::unix::fs::symlink;
+        for planted in [".", "..", "sub/other", "nowhere", "../granted"] {
+            let tmp = tempfile::tempdir().unwrap();
+            let base = std::fs::canonicalize(tmp.path()).unwrap();
+            let work = base.join("work");
+            std::fs::create_dir_all(work.join("sub")).unwrap();
+            for name in ["new", "master", "sub/other", "../granted"] {
+                std::fs::write(work.join(name), name).unwrap();
+            }
+            symlink(planted, work.join(".rustata-copy")).unwrap();
+            symlink("master", work.join("link")).unwrap();
+            symlink("../granted", work.join("to_granted")).unwrap();
+            symlink("../master", work.join("sub/link")).unwrap();
+            let mut session = StataSession::new(&work);
+            let policy = crate::session::WorkspaceRootPolicy::confined(&work).unwrap();
+            session.set_workspace_policy(policy);
+            session.grant_workspace_file(&base.join("granted")).unwrap();
+            for to in ["link", "sub/link", "to_granted"] {
+                session.eval(&format!("copy new {to}, replace")).unwrap();
+                assert!(!work.join(to).is_symlink(), "{to}");
+                assert_eq!(std::fs::read(work.join(to)).unwrap(), b"new");
+            }
+            for name in ["master", "sub/other", "../granted"] {
+                assert_eq!(std::fs::read(work.join(name)).unwrap(), name.as_bytes());
+            }
+            session.eval("copy new ../granted, replace").unwrap();
+            assert_eq!(std::fs::read(base.join("granted")).unwrap(), b"new");
+            assert!(session.eval("copy new ../other, replace").is_err());
+            let count = |dir: &Path| std::fs::read_dir(dir).unwrap().count();
+            assert_eq!((count(&base), count(&work.join("sub"))), (2, 2));
+        }
+    }
+
+    /// `file/` is no name for a file (black-box Stata 19.5: r(603)).
+    #[cfg(unix)]
+    #[test]
+    fn copy_to_a_file_with_a_slash_is_refused() {
+        use std::os::unix::fs::{PermissionsExt as _, symlink};
+        for confined in [false, true] {
+            let tmp = tempfile::tempdir().unwrap();
+            let dir = std::fs::canonicalize(tmp.path()).unwrap();
+            for name in ["new", "old", "safe"] {
+                std::fs::write(dir.join(name), name).unwrap();
+            }
+            let read_only = std::fs::Permissions::from_mode(0o444);
+            std::fs::set_permissions(dir.join("safe"), read_only).unwrap();
+            symlink("old", dir.join("link")).unwrap();
+            symlink("safe", dir.join("safe_link")).unwrap();
+            let mut session = StataSession::new(&dir);
+            if confined {
+                let policy = crate::session::WorkspaceRootPolicy::confined(&dir).unwrap();
+                session.set_workspace_policy(policy);
+            }
+            for to in ["old", "safe", "link", "safe_link", "missing"] {
+                for end in ["/\"", "/.\"", "/\", replace"] {
+                    let refused = session.eval(&format!("copy new \"{to}{end}"));
+                    assert_eq!(refused.unwrap_err().rc(), 603, "{to}{end}");
+                }
+            }
+            for name in ["old", "safe"] {
+                assert_eq!(std::fs::read_to_string(dir.join(name)).unwrap(), name);
+            }
+            assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 5);
+        }
+    }
 
     #[test]
     fn filter_escapes_decode() {

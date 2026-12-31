@@ -37,6 +37,7 @@ mod summary_lists;
 mod tabulate_exact;
 mod tabulate_sort;
 mod tabulate_summarize;
+mod unzip_and_quoted_rows;
 mod vars_egen_ts;
 mod wave2_mid_data_gfx_regressions;
 mod wave2a_export_parity;

@@ -46,6 +46,7 @@ use crate::session::{
 mod files;
 mod misc;
 mod putdocx;
+mod unzip;
 
 pub(crate) use files::{PostHandle, exec_type};
 pub(crate) use misc::{c_setting, exec_set_option};
