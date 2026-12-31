@@ -640,7 +640,7 @@ fn retag(column: &mut FittedColumnSpec, tag_of: impl Fn(&str, i64, LevelTag) -> 
 }
 
 /// The base that `ib#.`, `ib(last).`, `ibn.`, `1b.` or `1bn.` names.
-fn base_in(atom: &FactorAtom) -> Option<BaseSpec> {
+pub(super) fn base_in(atom: &FactorAtom) -> Option<BaseSpec> {
     match atom {
         FactorAtom::SingleLevel {
             base: true, level, ..
@@ -871,7 +871,7 @@ pub(crate) fn screen_by_size(
 }
 
 /// The indicator `1.f`, or the mark `1b.f`.
-fn single_level(var: String, level: i64, base: bool) -> FactorAtom {
+pub(super) fn single_level(var: String, level: i64, base: bool) -> FactorAtom {
     FactorAtom::SingleLevel {
         var,
         level,
@@ -1416,7 +1416,7 @@ impl PlainTerms {
 }
 
 /// Insert `level` as the base of the variable among its main effects of single levels.
-fn insert_base(terms: &mut Vec<InteractionTerm>, var: &str, level: i64) {
+pub(super) fn insert_base(terms: &mut Vec<InteractionTerm>, var: &str, level: i64) {
     let own = |term: &InteractionTerm| match &term.atoms[..] {
         [FactorAtom::SingleLevel { var: of, level, .. }] if of == var => Some(*level),
         _ => None,

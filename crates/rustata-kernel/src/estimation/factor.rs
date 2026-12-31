@@ -3723,6 +3723,28 @@ pub fn expand_design_matrix_borrowed<'a>(
     equation: &str,
     include_constant: bool,
 ) -> Result<BorrowedDesignMatrix<'a>, SessionError> {
+    expand_with_listed_bases(dataset, sample, parsed, equation, include_constant, None)
+}
+
+/// Only regress distinguishes a listed level first introduced by a factorial
+/// from the same main and interaction terms written separately.
+#[derive(Default)]
+pub(super) struct RegressBases<'a> {
+    pub(super) legacy: bool,
+    pub(super) listed: BTreeSet<&'a str>,
+    pub(super) factorial: BTreeSet<&'a str>,
+}
+
+pub(super) fn expand_with_listed_bases<'a>(
+    dataset: &'a StataDataset,
+    sample: &SampleIndexMap,
+    parsed: &ParsedTermList,
+    equation: &str,
+    include_constant: bool,
+    regress: Option<&RegressBases<'_>>,
+) -> Result<BorrowedDesignMatrix<'a>, SessionError> {
+    let legacy = regress.is_some_and(|r| r.legacy);
+    let listed_in_regress = |var: &str| regress.is_some_and(|r| r.listed.contains(var));
     let n_rows = sample.n_kept();
     let kept_rows = sample.kept_rows();
     let all_rows = n_rows == dataset.n_obs();
@@ -4988,7 +5010,25 @@ pub fn expand_design_matrix_borrowed<'a>(
                             || has_factor_explicit_base
                             || (multi_in_sig && has_explicit_base)
                         {
+                            // Before version 15 the listed base always participates
+                            // in structural omission. Later it propagates from ##
+                            // only across a factor with multiple levels in the fit.
+                            let factorial = has_standalone_base
+                                && regress.is_some_and(|r| {
+                                    r.factorial.contains(var.as_str())
+                                        && latoms.iter().any(|a| match a {
+                                            LogicalAtom::Factor { var: other, .. } => factor_levels
+                                                .get(other)
+                                                .is_some_and(|levels| levels.len() > 1),
+                                            LogicalAtom::SingleLevel { var: other, .. } => {
+                                                other != var && multi_single_vars.contains(other)
+                                            }
+                                            _ => false,
+                                        })
+                                });
                             let mark_is_base = multi_in_sig
+                                || (legacy && has_standalone_base && listed_in_regress(var))
+                                || factorial
                                 || all_factors_explicit_base
                                 || (is_lone_standalone_base
                                     && has_factor_atom_in_term
@@ -5078,7 +5118,16 @@ pub fn expand_design_matrix_borrowed<'a>(
                     } else {
                         *base
                     };
-                    let mut levels = observed.clone();
+                    // With listed main effects, regress chooses a relative base
+                    // from those levels. Only pre-15 interactions are restricted
+                    // to that same list. Never add an unobserved relative base.
+                    let listed = standalone_single_levels
+                        .get(var)
+                        .filter(|_| latoms.len() > 1 && listed_in_regress(var));
+                    let mut levels = match listed {
+                        Some(l) if legacy => l.iter().copied().collect(),
+                        _ => observed,
+                    };
                     for &ol in omitted_levels {
                         if levels.binary_search(&ol).is_err() {
                             levels.push(ol);
@@ -5095,6 +5144,9 @@ pub fn expand_design_matrix_borrowed<'a>(
                     // explicit `ib#.` / `o#.` levels) gets no automatic base and no `bn` marker.
                     let single_level = levels.len() == 1;
                     let chosen_base: Option<i64> = match effective_base {
+                        BaseSpec::First | BaseSpec::Last | BaseSpec::Freq if listed.is_some() => {
+                            standalone_single_implicit_base.get(var).copied()
+                        }
                         BaseSpec::Default | BaseSpec::First | BaseSpec::Last | BaseSpec::Freq
                             if single_level =>
                         {
@@ -6075,7 +6127,7 @@ fn cell_of_rows(
     cell_of_row
 }
 
-fn resolve_fvset_base_spec(dataset: &StataDataset, var: &str) -> BaseSpec {
+pub(super) fn resolve_fvset_base_spec(dataset: &StataDataset, var: &str) -> BaseSpec {
     let raw = dataset
         .characteristic(var, "_fv_base")
         .or_else(|| parse_ts_varname(var).and_then(|r| dataset.characteristic(&r.var, "_fv_base")));

@@ -6,6 +6,7 @@
 //! `_rc = 199`), exact base/collinear dropping, and `vce(ols|robust|cluster|hc2|hc3)` with
 //! full StataNow/SE 19.5 parity.
 
+use std::borrow::Cow;
 use std::collections::{BTreeMap, HashMap};
 use std::f64::consts::PI;
 
@@ -17,8 +18,8 @@ use crate::commands::{extract_if_in, parse_options, split_options_relocated};
 use crate::dataset::ts_ops::{is_ts_column_name, with_ts_columns};
 use crate::estimation::design_column::{ColumnRef, DesignColumn, write_centered};
 use crate::estimation::factor::{
-    BorrowedDesignMatrix, DesignColumnView, FactorAtom, ParsedTermList, borrow_finite_column,
-    expand_design_matrix_borrowed,
+    BaseSpec, BorrowedDesignMatrix, DesignColumnView, FactorAtom, ParsedTermList, RegressBases,
+    borrow_finite_column, expand_with_listed_bases,
 };
 use crate::estimation::gram::{self, RegressScreen, solve_ols_by_class};
 use crate::estimation::ml_common::{screen_class, sym_invsym_pivoted};
@@ -51,7 +52,8 @@ pub enum RegressVce {
 pub(crate) struct ParsedRegressPlan {
     pub(crate) depvar: String,
     pub(crate) depvar_omitted: bool,
-    pub(crate) parsed_rhs: crate::estimation::factor::ParsedTermList,
+    pub(crate) parsed_rhs: ParsedTermList,
+    factorials: Vec<std::ops::Range<usize>>,
     pub(crate) effective_vce: RegressVce,
     pub(crate) vce_macro_override: Option<String>,
     pub(crate) noconstant: bool,
@@ -973,6 +975,7 @@ pub(crate) fn try_compile_regress_plan(
         depvar,
         depvar_omitted,
         parsed_rhs,
+        factorials: parsed_vl.factorials,
         effective_vce,
         vce_macro_override,
         noconstant: parsed_opts.noconstant,
@@ -1002,6 +1005,7 @@ pub(crate) fn exec_regress_plan(
         &plan.depvar,
         plan.depvar_omitted,
         &plan.parsed_rhs,
+        &plan.factorials,
         &plan.effective_vce,
         plan.vce_macro_override.as_deref(),
         plan.noconstant,
@@ -1418,6 +1422,7 @@ fn exec_regress_inner(
         &depvar,
         depvar_omitted,
         &parsed_rhs,
+        &parsed_vl.factorials,
         &effective_vce,
         vce_macro_override.as_deref(),
         parsed_opts.noconstant,
@@ -1441,12 +1446,196 @@ fn exec_regress_inner(
     finish_display(session, level, &table, notable)
 }
 
+/// Omitted levels following a full factor (ib(first)o3.g) belong to it,
+/// not to a self-interaction. In pre-15 crosses they extend the main list.
+fn relative_interactions(
+    session: &StataSession,
+    rows: &[usize],
+    terms: &mut ParsedTermList,
+    var: &str,
+    mut levels: std::collections::BTreeSet<i64>,
+) {
+    use crate::estimation::factor::InteractionTerm;
+    use crate::estimation::zero_inflated::single_level;
+    let legacy = session.version_num() < 15.0;
+    if legacy {
+        let mut extra = Vec::new();
+        for term in &mut terms.terms {
+            if !term.atoms.iter().any(|a| a.var_name() != var)
+                || !term
+                    .atoms
+                    .iter()
+                    .any(|a| matches!(a, FactorAtom::Factor {var: name, ..} if name == var))
+            {
+                continue;
+            }
+            term.atoms.retain(|a| {
+                if let FactorAtom::SingleLevel {
+                    var: name,
+                    level,
+                    omitted: true,
+                    ..
+                } = a
+                    && name == var
+                {
+                    if levels.insert(*level) {
+                        extra.push(InteractionTerm::new(vec![single_level(
+                            var.to_owned(),
+                            *level,
+                            false,
+                        )]));
+                    }
+                    return false;
+                }
+                true
+            });
+        }
+        terms.terms.extend(extra);
+    }
+    // There is no first, last or most frequent one of a single listed level.
+    let Some(&level) = levels.first().filter(|_| levels.len() == 1) else {
+        return;
+    };
+    let absent = !legacy
+        && session.dataset().variable(var).is_some_and(|v| {
+            let level = level as f64;
+            rows.iter()
+                .all(|&row| v.data().get_num(row) != Some(crate::dataset::StataNum::Finite(level)))
+        });
+    for term in &mut terms.terms {
+        let main = term.atoms.len() == 1;
+        for atom in &mut term.atoms {
+            match atom {
+                FactorAtom::Factor { var: name, .. } if name == var && legacy && !main => {
+                    *atom = single_level(var.to_owned(), level, false);
+                }
+                FactorAtom::Factor {
+                    var: name, base, ..
+                } if name == var => *base = BaseSpec::None,
+                FactorAtom::SingleLevel {
+                    var: name,
+                    base_none,
+                    ..
+                } if name == var && main && absent => *base_none = true,
+                _ => {}
+            }
+        }
+    }
+}
+
+/// In regress a numeric fvset base is itself a listed main effect. After
+/// `fvset base 2 g`, `2.g` gives `2b.g` and `3.g` gives `2b.g 3.g` (Stata 14.2 and 17).
+/// Resolve this at fit time because fvset can change without invalidating a cached plan.
+fn regress_listed_bases<'a>(
+    session: &StataSession,
+    rhs: &'a ParsedTermList,
+    factorials: &[std::ops::Range<usize>],
+    rows: &[usize],
+) -> (Cow<'a, ParsedTermList>, RegressBases<'a>) {
+    use crate::estimation::factor::resolve_fvset_base_spec;
+    use crate::estimation::zero_inflated::{base_in, insert_base, main_levels, named_base};
+
+    let dataset = session.dataset();
+    let mut bases = RegressBases {
+        legacy: session.version_num() < 15.0,
+        ..Default::default()
+    };
+    let mut result = Cow::Borrowed(rhs);
+    for (var, levels) in main_levels(rhs) {
+        let named = named_base(&rhs.terms, var);
+        if let Some(spec @ (BaseSpec::First | BaseSpec::Last | BaseSpec::Freq)) = named {
+            let mut atoms = rhs.terms.iter().flat_map(|term| &term.atoms);
+            // Preserve inconsistent base specifications for validation.
+            if atoms.any(|a| a.var_name() == var && base_in(a).is_some_and(|b| b != spec))
+                || !rhs.terms.iter().any(|t| {
+                    t.atoms.iter().any(|a| a.var_name() != var)
+                        && t.atoms
+                            .iter()
+                            .any(|a| a.var_name() == var && base_in(a) == named)
+                })
+            {
+                continue;
+            }
+            bases.listed.insert(var);
+            relative_interactions(session, rows, result.to_mut(), var, levels);
+            continue;
+        }
+        let BaseSpec::Level(base) = resolve_fvset_base_spec(dataset, var) else {
+            continue;
+        };
+        match named {
+            None => {
+                bases.listed.insert(var);
+                let first = rhs.terms.iter().position(|term| {
+                    term.atoms
+                        .iter()
+                        .any(|a| a.is_factor() && a.var_name() == var)
+                });
+                if first.is_some_and(|i| factorials.iter().any(|r| r.contains(&i))) {
+                    bases.factorial.insert(var);
+                }
+                if levels.len() == 1 || !levels.contains(&base) {
+                    insert_base(&mut result.to_mut().terms, var, base);
+                }
+                // A pre-15 cross runs over the listed main levels, including
+                // the base named by fvset, even if it names only one of them.
+                if bases.legacy && (levels.len() > 1 || !levels.contains(&base)) {
+                    let crosses = result
+                        .to_mut()
+                        .terms
+                        .iter_mut()
+                        .filter(|t| t.atoms.len() > 1);
+                    for atom in crosses.flat_map(|t| &mut t.atoms) {
+                        if let FactorAtom::SingleLevel {
+                            var: name,
+                            omitted: false,
+                            ..
+                        } = atom
+                            && name == var
+                        {
+                            *atom = FactorAtom::Factor {
+                                var: var.to_owned(),
+                                base: BaseSpec::Default,
+                                omitted: false,
+                            };
+                        }
+                    }
+                }
+            }
+            // A lone bn cancels fvset but has no marker in e(b). Leave competing
+            // b and bn marks intact for the factor parser to reject.
+            Some(BaseSpec::None) if levels.len() == 1 => {
+                let mut atoms = rhs.terms.iter().flat_map(|term| &term.atoms);
+                if atoms.any(|a| {
+                    a.var_name() == var && !matches!(a, FactorAtom::SingleLevel { base: false, .. })
+                }) {
+                    continue;
+                }
+                for atom in result.to_mut().terms.iter_mut().flat_map(|t| &mut t.atoms) {
+                    if let FactorAtom::SingleLevel {
+                        var: name,
+                        base_none,
+                        ..
+                    } = atom
+                        && name == var
+                    {
+                        *base_none = false;
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    (result, bases)
+}
+
 #[allow(clippy::too_many_arguments, clippy::too_many_lines)]
 fn exec_regress_from_parts(
     session: &mut StataSession,
     depvar: &str,
     depvar_omitted: bool,
-    parsed_rhs: &crate::estimation::factor::ParsedTermList,
+    parsed_rhs: &ParsedTermList,
+    factorials: &[std::ops::Range<usize>],
     effective_vce: &RegressVce,
     vce_macro_override: Option<&str>,
     noconstant: bool,
@@ -1484,12 +1673,14 @@ fn exec_regress_from_parts(
     }
 
     let include_constant = !noconstant;
-    let mut expanded = expand_design_matrix_borrowed(
+    let (terms, bases) = regress_listed_bases(session, parsed_rhs, factorials, sample.kept_rows());
+    let mut expanded = expand_with_listed_bases(
         session.dataset(),
         &sample,
-        parsed_rhs,
+        &terms,
         "",
         include_constant,
+        Some(&bases),
     )?;
 
     // Borrow dependent variable zero-copy for missing-free `Double` when `all_rows == true`.

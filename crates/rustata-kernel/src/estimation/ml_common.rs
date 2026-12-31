@@ -2696,6 +2696,9 @@ fn expand_all_in_token(
 pub(crate) struct ParsedVarlistLtr {
     pub(crate) dep_term: crate::estimation::factor::InteractionTerm,
     pub(crate) rhs: ParsedTermList,
+    /// RHS ranges from individual `##` terms. In regress, writing out the same
+    /// main effects and a separate `#` can change the base of an interaction.
+    pub(crate) factorials: Vec<std::ops::Range<usize>>,
     pub(crate) all_vars: Vec<String>,
 }
 
@@ -2768,6 +2771,7 @@ pub(crate) fn parse_and_validate_varlist_ltr(
     }
     let mut dep_term: Option<crate::estimation::factor::InteractionTerm> = None;
     let mut rhs_terms = Vec::new();
+    let mut factorials = Vec::new();
     let mut all_vars = Vec::new();
     let mut seen_vars = std::collections::HashSet::new();
     for (raw_idx, raw_tok) in raw_tokens.into_iter().enumerate() {
@@ -2811,12 +2815,16 @@ pub(crate) fn parse_and_validate_varlist_ltr(
                     }
                 }
             }
+            let start = rhs_terms.len();
             for term in parsed.terms {
                 if dep_term.is_none() {
                     dep_term = Some(term);
                 } else {
                     rhs_terms.push(term);
                 }
+            }
+            if piece.contains("##") {
+                factorials.push(start..rhs_terms.len());
             }
         }
     }
@@ -2826,6 +2834,7 @@ pub(crate) fn parse_and_validate_varlist_ltr(
     Ok(ParsedVarlistLtr {
         dep_term,
         rhs: ParsedTermList { terms: rhs_terms },
+        factorials,
         all_vars,
     })
 }
@@ -2844,6 +2853,7 @@ pub(crate) fn parse_and_validate_varlist_ltr_no_ts(
     }
     let mut dep_term: Option<crate::estimation::factor::InteractionTerm> = None;
     let mut rhs_terms = Vec::new();
+    let mut factorials = Vec::new();
     let mut all_vars = Vec::new();
     let mut seen_vars = std::collections::HashSet::new();
     for (raw_idx, raw_tok) in raw_tokens.into_iter().enumerate() {
@@ -2889,12 +2899,16 @@ pub(crate) fn parse_and_validate_varlist_ltr_no_ts(
                     }
                 }
             }
+            let start = rhs_terms.len();
             for term in parsed.terms {
                 if dep_term.is_none() {
                     dep_term = Some(term);
                 } else {
                     rhs_terms.push(term);
                 }
+            }
+            if piece.contains("##") {
+                factorials.push(start..rhs_terms.len());
             }
         }
     }
@@ -2904,6 +2918,7 @@ pub(crate) fn parse_and_validate_varlist_ltr_no_ts(
     Ok(Some(ParsedVarlistLtr {
         dep_term,
         rhs: ParsedTermList { terms: rhs_terms },
+        factorials,
         all_vars,
     }))
 }

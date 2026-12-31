@@ -2,6 +2,110 @@
 
 use rustata_kernel::StataSession;
 
+/// Stata 14.2 and 17 keep the numeric base in e(b) even for a single listed level.
+#[test]
+fn fvset_numeric_base_with_a_single_listed_level() {
+    let script = r#"
+set obs 36
+generate byte g = 1 + mod(_n, 3)
+generate double x = mod(11*_n, 23) + 0.1*_n
+generate double y = 2 + 1.3*x + 3*(g == 2) + 0.2*mod(_n, 7)
+replace g = .a in 4
+fvset base 2 g
+regress y x if !missing(g)
+scalar slope = _b[x]
+scalar se = _se[x]
+regress y x 2.g
+local names : colnames e(b)
+assert "`names'" == "x 2b.g _cons"
+assert e(N) == 35 & e(df_m) == 1 & _b[2.g] == 0 & _se[2.g] == 0
+assert reldif(_b[x], slope) < 1e-12 & reldif(_se[x], se) < 1e-12
+
+regress y x 3.g
+local names : colnames e(b)
+assert "`names'" == "x 2b.g 3.g _cons" & e(df_m) == 2
+regress y x 2bn.g
+local names : colnames e(b)
+assert "`names'" == "x 2.g _cons" & e(df_m) == 2 & _se[2.g] > 0
+capture regress y x 2bn.g 2b.g
+assert _rc == 198
+regress y x 2.g 2.g if g != 2
+local names : colnames e(b)
+assert "`names'" == "x 2b.g _cons" & e(df_m) == 1
+fvset base first g
+regress y x 1.g
+assert e(df_m) == 2 & _se[1.g] > 0
+fvset clear g
+regress y x 2.g
+assert e(df_m) == 2 & _se[2.g] > 0
+"#;
+    StataSession::new(".")
+        .run_script(script)
+        .unwrap_or_else(|e| panic!("{e}"));
+}
+
+/// Stata 17 reproduces the Stata 14.2 slope under version control.
+#[test]
+fn regress_listed_level_interactions() {
+    let script = r#"
+set obs 36
+gen byte g = 1 + mod(_n, 3)
+gen double x = mod(11*_n, 23) + 0.1*_n
+gen double y = 2 + 1.3*x + 3*(g==2) + 0.2*mod(_n,7)
+gen byte h = 1 + mod(_n, 2)
+fvset base 2 g
+regress y x 2.g##i.h
+local names : colnames e(b)
+assert "`names'" == "x 2b.g 1b.h 2.h 2b.g#1b.h 2b.g#2o.h _cons"
+assert e(df_m) == 2 & abs(_b[x] - 1.316834825983) < 1e-10
+assert abs(_se[x] - 0.040643767620) < 1e-10
+regress y x i.h##2.g, vce(robust)
+assert e(df_m) == 2 & abs(_b[x] - 1.316834825983) < 1e-10
+regress y x 2.g i.h 2.g#i.h
+assert e(df_m) == 3
+regress y x 2.g##i.h if h == 1
+assert e(df_m) == 2
+regress y x 2.g ib(first).g#c.x
+local names : colnames e(b)
+assert "`names'" == "x 2bn.g 1.g#c.x 2bn.g#c.x 3o.g#co.x _cons"
+assert e(df_m) == 4 & abs(_b[x] - 1.303432780174) < 1e-10
+assert abs(_se[x] - 0.013302513274) < 1e-10
+version 14.2: regress y x 2.g ib(first).g#c.x
+local names : colnames e(b)
+assert "`names'" == "x 2.g 2.g#c.x _cons"
+assert e(df_m) == 3 & abs(_b[x] - 1.313162415324) < 1e-10
+assert abs(_se[x] - 0.012999240052) < 1e-10
+regress y x c.g 2.g##i.h
+assert e(df_m) == 3
+scalar order_slope = _b[x]
+regress y x 2.g##i.h c.g
+assert e(df_m) == 3 & reldif(_b[x], order_slope) < 1e-12
+regress y x 2.g##i(1 2).h
+assert e(df_m) == 2
+regress y x 2.g ib(first).g#c.x if g == 1
+local names : colnames e(b)
+assert "`names'" == "x 2bno.g 1o.g#co.x _cons"
+capture regress y x 2.g ib(first).g#c.x 2bn.g
+assert _rc == 198
+regress y x 2.g 3.g ib(last).g#c.x if g != 3
+local names : colnames e(b)
+assert "`names'" == "x 2.g 3b.g 1.g#c.x 2o.g#co.x _cons"
+version 14.2: regress y x 2.g ib(first)o2.g
+local names : colnames e(b)
+assert "`names'" == "x 2o.g _cons"
+version 14.2: regress y x 2.g ib(first)o3.g#c.x
+local names : colnames e(b)
+assert "`names'" == "x 2b.g 3.g 2b.g#co.x 3.g#c.x _cons"
+version 14.2: regress y x 2.g 3.g 2.g##i.h
+assert e(df_m) == 4 & colsof(e(b)) == 10
+version 14.2: regress y x 2.g##i.h 2.g#c.x
+assert e(df_m) == 2 & abs(_b[x] - 1.316834825983) < 1e-10
+"#;
+    StataSession::new(".")
+        .run_script(script)
+        .unwrap_or_else(|e| panic!("{e}"));
+}
+
 /// A fit on one dummy per cell must give the cell means, for data in any order.
 #[test]
 fn a_regression_on_many_cells_gives_the_cell_means() {
