@@ -30,8 +30,7 @@ fn effects_of_all_sizes() {
     compare(case);
 }
 
-/// With large effects the bread of the robust variance need not be positive definite: the columns
-/// are taken in their order, and the first one without a positive pivot is left out.
+/// The nodes settle completely before the robust variance is made.
 #[test]
 fn robust_variance_of_large_effects() {
     let case = DiffCase::new("xt_binary_effects_robust_large", LARGE)
@@ -40,16 +39,66 @@ fn robust_variance_of_large_effects() {
     compare(case);
 }
 
-/// Where the nodes of a panel have more than one place to rest, the robust variance of Stata is not
-/// known. The fit itself is.
+/// Where the nodes of a panel have more than one place to rest, or the order of the columns decides
+/// what the inverse of the bread leaves out, the variance of Stata is not known. The fit itself is.
 #[test]
-fn robust_variance_without_a_single_place() {
+fn robust_variance_that_is_not_known() {
     let mut session = StataSession::new(std::env::temp_dir());
     session.run_script(SWITCHERS).expect("the fit");
-    for vce in ["robust", "cluster id"] {
-        let fit = format!("xtlogit y x z, vce({vce})");
-        let error = session.run_script(&fit).expect_err("no robust variance");
+    let indefinite = LARGE.replace("10 22", "16");
+    for fit in [
+        "xtlogit y x z, vce(robust)",
+        "xtlogit y x z, vce(cluster id)",
+        &indefinite,
+    ] {
+        let error = session.run_script(fit).expect_err("no robust variance");
         assert_eq!(error.rc(), 498, "{error}");
+    }
+}
+
+/// A coefficient without a maximum does not stop the robust variance.
+#[test]
+fn robust_variance_of_separated_outcomes() {
+    let mut session = StataSession::new(std::env::temp_dir());
+    let fits = SEPARATED
+        .replace("iterate(0)", "vce(cluster id)")
+        .replace("seed in 1 24", "seed in 11 18");
+    session.run_script(&fits).expect("the fits");
+    let codes =
+        "mata: assert(rows(st_matrix(\"FITS\")) == 17 & !any(st_matrix(\"FITS\")[2::17, 1]))";
+    session.run_script(codes).expect("no fit stops");
+}
+
+/// The numbers in the options that stop the fit, as measured in Stata 19.5: -1 is the default.
+#[test]
+fn numbers_that_stop_the_fit() {
+    let mut session = StataSession::new(std::env::temp_dir());
+    session.run_script(SMALL).expect("the data");
+    let calls = [
+        ("nrtol(-1) gtol( -1 ) tol(-1) ltol(-1) qtol(-1)", 0),
+        (
+            "tol( 1e-4 ) ltol( 1e-4) nrtol(1e-4 ) gtol( 1e-4 ) qtoler( 1e-4 )",
+            0,
+        ),
+        ("nrtol(-2)", 125),
+        ("ltol(-.5)", 125),
+        ("qtol(-2)", 125),
+        ("tol(.)", 127),
+        ("tol(1e309)", 127),
+        ("tol()", 198),
+        ("tol", 198),
+        ("tol(abc)", 198),
+        ("qtolerance(abc)", 198),
+        ("qto(1e-4)", 198),
+        ("difficult(1)", 198),
+    ];
+    for command in ["xtlogit y", "xtprobit y", "xttobit x", "xtologit y"] {
+        for (options, rc) in calls {
+            let z = "z, ".to_owned() + options;
+            let fit = format!("quietly {command} {z}\nassert e(converged) == 1");
+            let got = session.run_script(&fit).err().map_or(0, |error| error.rc());
+            assert_eq!(got, rc, "{fit}");
+        }
     }
 }
 
@@ -76,7 +125,7 @@ fn separated_outcomes() {
 
 const LARGE: &str = r#"
 matrix V = J(1, 6, .)
-foreach seed in 10 16 {
+foreach seed in 10 22 {
     clear
     set seed `seed'
     quietly set obs 60
@@ -94,6 +143,19 @@ foreach seed in 10 16 {
     }
 }
 "#;
+
+const SMALL: &str = r"
+clear
+set seed 101
+set obs 400
+generate id = ceil(_n / 5)
+generate double u = rnormal()
+bysort id: replace u = u[1]
+generate double z = rnormal()
+generate double x = z + u + rnormal()
+generate byte y = z + u + rlogistic() > 0
+xtset id
+";
 
 const SWITCHERS: &str = r"
 clear

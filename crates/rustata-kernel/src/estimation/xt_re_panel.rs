@@ -32,8 +32,8 @@ use crate::estimation::row_lls::{Link, PanelRows};
 use crate::estimation::sample::{SampleRoleSpec, WeightKind};
 use crate::estimation::xtreg::{XtModel, float_matrix, resolve_panel_time, valid_panel_time};
 use crate::estimation::zero_inflated::{
-    DEFAULT_STOP, Stop, main_levels, maximize, named_base, refuse_other_forms, screen_by_size,
-    typed_number,
+    DEFAULT_STOP, Stop, main_levels, maximize, named_base, number, refuse_other_forms,
+    screen_by_size, typed_number,
 };
 use crate::runtime::ado_loader::{OptionToken, split_option_tokens};
 use crate::session::{CancelToken, SessionError, StataSession, format_macro_number};
@@ -672,13 +672,16 @@ pub(crate) struct BinaryPanels<'a> {
     pub(crate) weight: Option<&'a [f64]>,
 }
 
-/// Read `word(arg)` into `stop` if it says how the optimizer goes on or when it stops.
+/// Read `word(arg)` into `stop` if it says how the optimizer goes on or when it stops. -1 leaves the
+/// default, and `qtolerance()` is only checked.
 pub(crate) fn stop_option(
     stop: &mut Stop,
     word: &str,
     arg: Option<&str>,
 ) -> Result<bool, SessionError> {
+    let mut other = 0.0;
     let limits = [
+        ("qtolerance", 4, &mut other),
         ("tolerance", 3, &mut stop.tol),
         ("ltolerance", 4, &mut stop.ltol),
         ("nrtolerance", 5, &mut stop.nrtol),
@@ -687,7 +690,9 @@ pub(crate) fn stop_option(
     for (name, least, limit) in limits {
         if abbrev(word, name, least) {
             let invalid = || SessionError::runtime(198, format!("{name}() invalid"));
-            *limit = arg.and_then(typed_number).ok_or_else(invalid)?;
+            if let Some(value) = number(name, arg.ok_or_else(invalid)?.trim())? {
+                *limit = value;
+            }
             return Ok(true);
         }
     }
@@ -695,8 +700,11 @@ pub(crate) fn stop_option(
         abbrev(word, "difficult", 3),
         abbrev(word, "nonrtolerance", 7),
     );
-    if arg.is_some() || !difficult && !never {
+    if !difficult && !never {
         return Ok(false);
+    }
+    if arg.is_some() {
+        return Err(SessionError::option_not_allowed(word));
     }
     if difficult {
         stop.hybrid = true;
@@ -708,39 +716,6 @@ pub(crate) fn stop_option(
 
 /// What `vce(robust)` and `vce(cluster)` are made of: the information and the scores of the panels.
 type Sandwich = (MlDerivs, Vec<f64>);
-
-/// The generalized inverse of a symmetric `n x n` matrix, with its columns taken in their order. One
-/// without a positive pivot is left out: the matrix need not be positive definite.
-#[must_use]
-pub(crate) fn invsym_in_order(a: &[f64], n: usize) -> Vec<f64> {
-    let (mut m, mut out) = (a.to_vec(), vec![0.0; n * n]);
-    let mut swept = Vec::new();
-    for k in 0..n {
-        let d = m[k * n + k];
-        if !(d > 1e-19 && d > 1e-9 * a[k * n + k].abs()) {
-            continue;
-        }
-        let row: Vec<f64> = m[k * n..][..n].to_vec();
-        for (i, cells) in m.chunks_exact_mut(n).enumerate() {
-            let f = cells[k] / d;
-            if i != k {
-                cells.iter_mut().zip(&row).for_each(|(c, r)| *c -= f * r);
-                cells[k] = f;
-            }
-        }
-        for j in 0..n {
-            m[k * n + j] = row[j] / d;
-        }
-        m[k * n + k] = -1.0 / d;
-        swept.push(k);
-    }
-    for &i in &swept {
-        for &j in &swept {
-            out[i * n + j] = -m[i * n + j];
-        }
-    }
-    out
-}
 
 /// Fit a binary outcome with a normal effect for every panel, by quadrature with `points` nodes that
 /// follow mean and variance of the effect if they are `adaptive`. The parameters are the
@@ -755,7 +730,7 @@ pub(crate) fn fit_binary(
     cancel: &CancelToken,
 ) -> Result<(MlFit, Option<Sandwich>), SessionError> {
     let sign = |y: &f64| if *y != 0.0 { 1.0 } else { -1.0 };
-    let problem = PanelMl {
+    let mut problem = PanelMl {
         x: data.x,
         px: data.px,
         y: Vec::new(),
@@ -765,14 +740,14 @@ pub(crate) fn fit_binary(
         weight: data.weight,
         panels: data.panels,
         nodes: gauss_hermite_normal_log(points),
-        adaptive,
+        adaptive: false,
         shares: PanelShares::new(threads, data.panels.iter().map(Vec::len), points, |rows| {
             18 * rows + points * (data.px + 4)
         }),
         state: Mutex::default(),
     };
     // Black-box (`iterate(0)`): a share of the variance of .1, .2, and so on to .7, for as long as
-    // the likelihood grows.
+    // the likelihood grows, with nodes that do not adapt.
     let at = |tenth: u8| {
         let mut start = pooled.to_vec();
         start.push((f64::from(tenth) / f64::from(10 - tenth)).ln());
@@ -788,18 +763,27 @@ pub(crate) fn fit_binary(
         }
         (start, best) = (next, ll);
     }
+    problem.adaptive = adaptive;
+    problem.state = Mutex::default();
     let (fit, _) = maximize(&problem, start, stop, cancel)?;
     if !robust {
         return Ok((fit, None));
     }
     let places = problem.sandwich_places(&fit.b);
-    let places = places.ok_or_else(|| {
-        SessionError::runtime(
-            498,
-            "vce(robust) and vce(cluster) are not supported here: with random effects this large, the quadrature points of some panels have more than one possible place",
-        )
-    })?;
-    let parts = problem.evaluate_for(&fit.b, Some(places));
+    let parts = places.map(|places| problem.evaluate_for(&fit.b, Some(places)));
+    // Measured on 480 fits: every wrong variance had a panel with more than one place, a likelihood
+    // that these nodes change by more than .5, or a bread that is not positive definite. The last
+    // says nothing for an effect next to zero, whose diagonal is lost to rounding, and for a
+    // coefficient without a maximum, which the information of the fit leaves out, too.
+    let sound = |(at, _): &Sandwich| {
+        let p = fit.b.len();
+        let [bread, own] = [at, &fit.derivs].map(|at| sym_invsym_pivoted(&at.neg_h, p).0);
+        let open = |k: usize| bread[k] == 0.0 && own[k] != 0.0 && at.neg_h[k].abs() > 1e-6;
+        (at.ll - fit.derivs.ll).abs() <= 0.5 && !(0..p).any(|k| open(k * (p + 1)))
+    };
+    let text = "vce(robust) and vce(cluster) are not supported for this fit: its quadrature is not stable enough for a reliable variance";
+    let parts = parts.filter(sound);
+    let parts = parts.ok_or_else(|| SessionError::runtime(498, text))?;
     Ok((fit, Some(parts)))
 }
 
