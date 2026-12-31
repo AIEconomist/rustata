@@ -1387,21 +1387,18 @@ fn ext_tsnorm(rest: &str) -> Result<String, SessionError> {
     }
     let operators = operators.replace('.', "");
     let parsed = parse_op_chunk(&operators).or(operators.is_empty().then(Vec::new));
-    let Some(parsed) = parsed.filter(|_| !is_name || is_valid_stata_name(name)) else {
+    let Some(mut parsed) = parsed.filter(|_| !is_name || is_valid_stata_name(name)) else {
         return Err(SessionError::syntax(format!("{text} invalid name")));
     };
     // Differences add up beyond the order that a variable can have.
-    let mut chain = TsChain::default();
-    for operator in &parsed {
-        match operator {
-            TsOperator::Difference(order) => chain.diff += order,
-            other => {
-                let one = TsChain::from_ops(&[*other]);
-                chain.shift += one.shift;
-                chain.seasonal.extend(one.seasonal);
-            }
-        }
-    }
+    let order = |operator: &TsOperator| match operator {
+        TsOperator::Difference(order) => Some(*order),
+        _ => None,
+    };
+    let diff = parsed.iter().filter_map(order).sum();
+    parsed.retain(|operator| order(operator).is_none());
+    let mut chain = TsChain::from_ops(&parsed);
+    chain.diff = diff;
     chain.seasonal.sort_unstable();
     let prefix = chain.prefix();
     let is_plain = prefix.is_empty() || !is_name;

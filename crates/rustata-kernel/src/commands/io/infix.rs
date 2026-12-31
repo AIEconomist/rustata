@@ -93,7 +93,9 @@ fn parse_dictionary(text: &[u8]) -> Result<(String, Option<String>, usize), Sess
         // `*` starts a comment where a specification could start, but not within a list of names.
         let is_comment = |(at, _): &(usize, &str)| {
             let before = line[..*at].split_whitespace().last();
-            before.is_none_or(|word| word.starts_with(['-', '/']) || word.as_bytes()[0] <= b'9')
+            let is_end =
+                |word: &str| word.starts_with(['-', '/', ':']) || word.as_bytes()[0] <= b'9';
+            before.is_none_or(|word| is_end(word) && !word.ends_with('-') || word == "lines")
         };
         let comment = line.match_indices('*').find(is_comment);
         let line = &line[..comment.map_or(line.len(), |(at, _)| at)];

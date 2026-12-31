@@ -43,7 +43,7 @@ use crate::estimation::svy;
 use crate::runtime::expr::{Expr, eval_expr, parse_expr};
 use crate::session::column_summary::compensated_sum;
 use crate::session::{
-    MatrixCell, SessionError, StataMatrix, StataMissing, StataScalar, StataSession,
+    MatrixCell, ReturnStore, SessionError, StataMatrix, StataMissing, StataScalar, StataSession,
 };
 
 /// Parameterization of the random-intercept variance component in `e(b)` for marginal
@@ -12465,48 +12465,45 @@ pub(crate) struct MarginsSave {
     limits_level: f64,
 }
 
-/// The last runs of `margins` with the `r()` they left, for `_marg_save`.
+/// The last runs of `margins` with their size and the `r()` they left, for `_marg_save`, and the
+/// size of all.
 #[derive(Debug, Clone, Default)]
-pub(crate) struct MarginsRuns(Vec<(crate::session::ReturnStore, std::sync::Arc<MarginsSave>)>);
+pub(crate) struct MarginsRuns(VecDeque<(usize, ReturnStore, Arc<MarginsSave>)>, usize);
 
 impl MarginsRuns {
     /// Programs hold and restore `r()` around other runs, so more than the last one counts. The
     /// limit is on the matrix cells, with 1,000 more for each run.
-    const KEPT: usize = 2_000_000;
+    const KEPT: usize = 500_000;
 
-    fn keep(&mut self, r: crate::session::ReturnStore, run: std::sync::Arc<MarginsSave>) {
-        self.0.retain(|(kept, _)| *kept != r);
-        self.0.push((r, run));
-        let cells = |r: &crate::session::ReturnStore| {
-            r.matrices
-                .values()
-                .fold(1_000, |sum, matrix| sum + matrix.values.len())
-        };
-        let mut total: usize = self.0.iter().map(|(r, _)| cells(r)).sum();
-        while total > Self::KEPT && self.0.len() > 1 {
-            total -= cells(&self.0.remove(0).0);
+    fn keep(&mut self, r: ReturnStore, run: Arc<MarginsSave>) {
+        let cells = r.matrices.values().map(|matrix| matrix.values.len());
+        let size = 1_000 + cells.sum::<usize>();
+        self.1 += size;
+        self.0.push_back((size, r, run));
+        while self.1 > Self::KEPT && self.0.len() > 1 {
+            self.1 -= self.0.pop_front().map_or(0, |(size, ..)| size);
         }
     }
 
     /// The run whose results are all in `r`, where a program may have added others.
-    fn find(&self, r: &crate::session::ReturnStore) -> Option<std::sync::Arc<MarginsSave>> {
-        let is_in = |kept: &crate::session::ReturnStore| {
+    fn find(&self, r: &ReturnStore) -> Option<Arc<MarginsSave>> {
+        let is_in = |kept: &ReturnStore| {
             let (mut scalars, mut macros) = (kept.scalars.iter(), kept.macros.iter());
             scalars.all(|(name, value)| r.scalars.get(name) == Some(value))
                 && macros.all(|(name, value)| r.macros.get(name) == Some(value))
                 && (kept.matrices.iter()).all(|(name, value)| r.matrices.get(name) == Some(value))
         };
-        let run = self.0.iter().rev().find(|(kept, _)| is_in(kept));
-        run.map(|(_, run)| std::sync::Arc::clone(run))
+        let run = self.0.iter().rev().find(|(_, kept, _)| is_in(kept));
+        run.map(|(.., run)| Arc::clone(run))
     }
 }
 
 /// Keep a finished run, whose results are in `r()`, and write the file of its `saving()`.
 fn finish_run(session: &mut StataSession, run: MarginsSave) -> Result<(), SessionError> {
-    let run = std::sync::Arc::new(run);
+    let run = Arc::new(run);
     let r = session.r_returns().clone();
     let runs = &mut session.ado_spine_mut().margins_runs;
-    runs.keep(r, std::sync::Arc::clone(&run));
+    runs.keep(r, Arc::clone(&run));
     match &run.opts.saving {
         Some(target) => save_margins_dataset(session, target, None, false, &run),
         None => Ok(()),
@@ -12550,8 +12547,9 @@ pub(crate) fn exec_marg_save(session: &mut StataSession, rest: &str) -> Result<(
     let at_vars = run.covariates.iter().filter(|_| run.at_active);
     let factors = run.ml_terms.iter().flat_map(|term| &term.vars);
     for name in factors.chain(at_vars).chain(&run.over_vars) {
-        let name = name.rsplit('.').next().unwrap_or(name);
-        crate::commands::resolve_varlist(session.dataset(), name, false)?;
+        let name = plain_name(name).rsplit('.').next().unwrap_or(name);
+        let found = session.dataset().variable(name);
+        found.ok_or_else(|| SessionError::runtime(111, format!("variable {name} not found")))?;
     }
     let adjusts = !matches!(run.opts.mcompare, None | Some(McompareMethod::NoAdjust));
     if adjusts && (level.is_some() || run.opts.level.is_some()) {

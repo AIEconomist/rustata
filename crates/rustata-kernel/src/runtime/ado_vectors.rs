@@ -3,12 +3,15 @@
 
 use super::ado_support::bound;
 use super::expr_ext::stata_number;
+use crate::commands::varabbrev_enabled;
 use crate::dataset::StataNum;
 use crate::estimation::postest::{canon_coef_name, exec_matrix};
 use crate::session::{MatrixCell, SessionError, StataMatrix, StataSession};
 
 /// A value with the `(equation, name)` it is for.
 type Entry = ((String, String), MatrixCell);
+/// The equation and name of a column, and its [`marks`].
+type Column<'a> = (&'a str, String, Option<[bool; 2]>);
 
 /// `_mkvec name [, from(spec [, copy skip]) update colnames(names) first error(text)]`, where `spec`
 /// lists matrices and `name=#`, or numbers with `copy`. The rules are those of black-box Stata 19.5.
@@ -118,36 +121,76 @@ fn fill(
         vector.values = entries.into_iter().map(|(_, value)| value).collect();
         return Ok((vector, k));
     }
-    // The marks of base and omitted levels do not count. A name without an equation is the first of
-    // that name in any equation, and `/name` can be the constant of the equation `name`.
     let columns = vector.col_stripes.iter();
-    let places: Vec<_> = columns
-        .map(|(eq, name)| (eq.clone(), canon_coef_name(name)))
+    let columns: Vec<_> = columns
+        .map(|(eq, name)| (eq.as_str(), canon_coef_name(name), marks(name)))
         .collect();
-    let find = |eq: &str, name: &str| {
-        let mut places = places.iter();
-        places.position(|(own, own_name)| own_name == name && (eq.is_empty() || own == eq))
-    };
-    let mut filled = vec![false; places.len()];
+    let mut filled = vec![false; columns.len()];
     for (stripe, value) in entries {
-        let name = canon_coef_name(&stripe.1);
-        let constant = || find(&name, "_cons").filter(|_| stripe.0 == "/");
-        let Some(at) = find(&stripe.0, &name).or_else(constant) else {
-            if skip {
-                continue;
+        match find_column(&columns, &stripe) {
+            None if skip => {}
+            None => {
+                let ((eq, name), colon) = (&stripe, if stripe.0.is_empty() { "" } else { ":" });
+                let message = format!("initial vector: extra parameter {eq}{colon}{name} found");
+                return Err(SessionError::runtime(111, message));
             }
-            let ((eq, name), colon) = (&stripe, if stripe.0.is_empty() { "" } else { ":" });
-            let message = format!("initial vector: extra parameter {eq}{colon}{name} found");
-            return Err(SessionError::runtime(111, message));
-        };
-        if std::mem::replace(&mut filled[at], true) {
-            let message = format!("initial vector: {} is given twice", stripe.1);
-            return Err(SessionError::runtime(507, message));
+            // A second value of an omitted parameter is ignored.
+            Some(at) if filled[at] && marks(&stripe.1).is_some() => {}
+            Some(at) if filled[at] => {
+                let message = format!("initial vector: {} is given twice", stripe.1);
+                return Err(SessionError::runtime(507, message));
+            }
+            Some(at) => (filled[at], vector.values[at]) = (true, value),
         }
-        vector.values[at] = value;
     }
     let k_fill = filled.iter().filter(|&&is_filled| is_filled).count();
     Ok((vector, k_fill))
+}
+
+/// Whether the marks `o` and `b` (not `bn`) are in a name in which every part has one of them.
+fn marks(name: &str) -> Option<[bool; 2]> {
+    let mut found = [false; 2];
+    for part in name.split('#') {
+        let (mark, _) = part.split_once('.')?;
+        let is_base = mark.contains('b') && !mark.contains("bn");
+        (mark.contains('o') || is_base).then_some(())?;
+        found = [found[0] || mark.contains('o'), found[1] || is_base];
+    }
+    Some(found)
+}
+
+/// The column for `(equation, name)`. An omitted parameter looks among the omitted columns first.
+/// Without an equation the first column of that name counts, and `/name` can be the constant of the
+/// equation `name`. A short name or equation counts where only one column fits.
+fn find_column(columns: &[Column], (eq, name): &(String, String)) -> Option<usize> {
+    let eq = if eq == "_" { "" } else { eq.as_str() };
+    let omitted = marks(name).filter(|marks| marks[0]);
+    let name = canon_coef_name(name);
+    let is_short_for = |short: &str, full: &str| {
+        let part = |part| str::rsplit_once(part, '.').unwrap_or(("", part));
+        let (mut short, mut full) = (short.split('#').map(part), full.split('#').map(part));
+        short.all(|(op, name)| {
+            let own = full.next();
+            own.is_some_and(|(own_op, own)| own_op == op && own.starts_with(name))
+        }) && full.next().is_none()
+    };
+    let find = |eq: &str, name: &str, is_omitted: bool, is_short: bool| {
+        let fits = |(own_eq, own, marks): &Column| {
+            (eq.is_empty() || *own_eq == eq || is_short && eq != "/" && own_eq.starts_with(eq))
+                && (own == name || is_short && is_short_for(name, own))
+                && (!is_omitted
+                    || marks.is_some_and(|own| own[1] || omitted == Some([true, false])))
+        };
+        let mut fits = (0..columns.len()).filter(|&at| fits(&columns[at]));
+        let first = fits.next();
+        first.filter(|_| !is_short || fits.next().is_none())
+    };
+    let ways = [(true, false), (true, true), (false, false), (false, true)].into_iter();
+    ways.filter(|way| (!way.0 || omitted.is_some()) && (!way.1 || varabbrev_enabled()))
+        .find_map(|(is_omitted, is_short)| {
+            let constant = || find(&name, "_cons", is_omitted, is_short).filter(|_| eq == "/");
+            find(eq, &name, is_omitted, is_short).or_else(constant)
+        })
 }
 
 /// The values that `from()` lists.
@@ -193,11 +236,8 @@ fn entries(session: &StataSession, values: &str, copy: bool) -> Result<Vec<Entry
             }
             let is_column = matrix.rows > 1;
             let stripes = [matrix.col_stripes, matrix.row_stripes];
-            let stripes = stripes
-                .into_iter()
-                .nth(usize::from(is_column))
-                .unwrap_or_default();
-            entries.extend(stripes.into_iter().zip(matrix.values));
+            let stripes = stripes.into_iter().nth(usize::from(is_column));
+            entries.extend(stripes.into_iter().flatten().zip(matrix.values));
         }
     }
     Ok(entries)

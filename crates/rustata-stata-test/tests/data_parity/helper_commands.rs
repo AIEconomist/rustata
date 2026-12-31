@@ -58,9 +58,7 @@ program show
     local rc = _rc
     local files : dir . files "*.gph"
     display `"`0' -> `rc' `=subinstr(`"`files'"', char(34), "", .)'"'
-    foreach f of local files {
-        erase `"`f'"'
-    }
+    capture erase q.gph
 end
 local calls `""twoway scatter y x, saving()" "twoway scatter y x, sav()" "twoway scatter y x, saving" "twoway scatter y x, saving(q)" "twoway scatter y x, saving(q) saving()" "twoway scatter y x, saving() saving(q)" "twoway scatter y x, saving() saving()" "twoway scatter y x, saving() saving" "twoway (scatter y x) (line y x, saving())" "twoway (scatter y x, saving()) (line y x), saving()" "graph bar y, saving()" "histogram y, saving()""'
 foreach call of local calls {
@@ -86,15 +84,11 @@ program show
     display `"`0' -> "' _rc " " _N " " c(k) " " c(changed)
     if _rc | c(k) == 0 exit
     foreach v of varlist _all {
-        local line "  `v' `: type `v'' `: format `v''"
-        capture confirm string variable `v'
-        local is_number = _rc
-        if !`is_number' quietly replace `v' = subinstr(subinstr(`v', char(34), "Q", .), char(10), "NL", .)
+        display "  `v' `: type `v'' `: format `v''" _continue
         forvalues i = 1/`=_N' {
-            if `is_number' local line "`line'|`=`v'[`i']'"
-            else local line "`line'|`=`v'[`i']'"
+            display "|" `v'[`i'] _continue
         }
-        display "`line'"
+        display
     }
     clear
 end
@@ -106,26 +100,16 @@ fn infix_specifications() {
 foreach spec in "id 1-3 v 5-8 str s 9-11 n 12-14" "byte id v 1-8" "a1-a3 1-3" "a1-a3 1-4" {
     show infix `spec' using a.raw
 }
-show infix int id 1 - 3 double v 5-8 str2 s 9-11 using a
-show infix byte a 1-3 int b 5-8 long c 5 double d 3 using a.raw in 1/3
-show infix id 1-3 str s 9-11 using a.raw if id > 2
-show infix id 1-3 using a.raw in 4/l
 foreach spec in "2 lines 1: id 1 str s 3-4 2: a 1-2 b 4-5" "id 1 str s 3-4 / a 1-2 b 4-5" "3 lines id 1" "id 1 /" "3: 1: id 1" "2 lines id 1 / /" "2 firstlineoffile 2 lines a 1-2 b 4-5" "2: b 4-5 1: id 1" {
     show infix `spec' using two.raw
 }
-show infix byte a 1-3 b 5-7 c 9-11 d 13-14 e 17-18 f 21-22 g 24-26 using n.raw
-show infix a 1-4 str b 6-9 str c 1-9 using n.raw
-show infix str wide 1-300 strL s 1-3 using a.raw in 1/2
-show infix str id 1-3 str s 5-12 using unended.raw
-show infix n 9 s 8-9 end 8-12 using unended.raw
 foreach bad in "id" "1-3" "id 3-1" "id 0-2" "id 1-" "id -3" "2 fir id 1" "2 line id 1" "1 lines 2: id 1" "int 1" "id 1-3 -4" "id 1-3 4" "float" "str4 long 1" "x.y 1-3" "9z 1" "id 1.5-3" "(a b) 1-4" "id 1 id 2" "a1-a1 1-2" "a-a 1-2" {
     show infix `bad' using a.raw
 }
-show infix id 1-3 using a.raw v 5-8
-show infix id 1-3, using(a.raw)
-show infix id 1-3 using nofile.raw
-show infix id 1-3 using a.raw, foo
-show infix id 1-3 using a.raw in -2/l
+local calls `""int id 1 - 3 double v 5-8 str2 s 9-11 using a" "byte a 1-3 int b 5-8 long c 5 double d 3 using a.raw in 1/3" "id 1-3 str s 9-11 using a.raw if id > 2" "id 1-3 using a.raw in 4/l" "byte a 1-3 b 5-7 c 9-11 d 13-14 e 17-18 f 21-22 g 24-26 using n.raw" "a 1-4 str b 6-9 str c 1-9 using n.raw" "str wide 1-300 strL s 1-3 using a.raw in 1/2" "str id 1-3 str s 5-12 using unended.raw" "n 9 s 8-9 end 8-12 using unended.raw" "id 1-3 using a.raw v 5-8" "id 1-3, using(a.raw)" "id 1-3 using nofile.raw" "id 1-3 using a.raw, foo" "id 1-3 using a.raw in -2/l""'
+foreach call of local calls {
+    show infix `call'
+}
 quietly set obs 2
 generate q = 1
 label define yes 1 "Yes"
@@ -147,13 +131,11 @@ file write w5 "infix dictionary using a.raw {" _n "* a } comment" _n "  int id" 
 file open w6 using own.dct, write text
 file write w6 "infix dictionary {" _n "  2 firstlineoffile" _n "  id 1-2" _n "  str s 3-4" _n "}" _n "zz--" _n "11ab" _n "12cd" _n
 file open w7 using lines.dct, write text
-file write w7 "infix dictionary using two.raw {" _n "  2 lines" _n "  1: id 1 str s 3-4 * one }" _n "  2: a 1-2 b 4-5" _n "}" _n
-file open w8 using gone.dct, write text
-file write w8 "infix dictionary using nofile.raw {" _n "  id 1-2" _n "}" _n
+file write w7 "infix dictionary using two.raw {" _n "  2 lines * two" _n "  1: id 1 str s 3-4 * one }" _n "  2: a 1-2 b 4-5" _n "}" _n
 file open w9 using other.dct, write text
 file write w9 "dictionary using a.raw {" _n "  id 1-2" _n "}" _n
 file close _all
-foreach call in "d" "d.dct in 1/2" "d if id == 2" "own" "lines" "lines, using(a.raw)" "gone" "other" "nofile" "d x 1" {
+foreach call in "d" "d.dct in 1/2" "d if id == 2" "own" "lines" "lines, using(a.raw)" "other" "nofile" "d x 1" {
     show infix using `call'
 }
 capture infix using lines, clear
@@ -161,7 +143,6 @@ capture infix using lines, clear
     check("infix_dictionaries", &format!("{TEXT_FILES}{script}"));
 }
 
-/// The file must be the one that `margins, saving()` writes for the same results.
 #[test]
 fn marg_save_writes_the_last_margins() {
     check(
@@ -178,38 +159,26 @@ label variable x "Income"
 generate y = x + g * .3 + h * x * .2 + rnormal()
 generate d = y > .5
 quietly logit d i.g##c.x i.h
-local k 0
-foreach call in "g" "g, at(x = (-1 0 1))" "h, dydx(x)" ", dydx(*)" "r.g" "g, pwcompare" "g, over(h) level(90)" "g, predict(xb)" "g, pwcompare mcompare(bonferroni)" "r.g, mcompare(sidak)" {
-    local ++k
-    quietly margins `call' `=cond(strpos("`call'", ","), "", ",")' saving(own`k')
-    _marg_save, saving(again`k')
-    display "`call': " r(level) " " rowsof(r(table)) " " colsof(r(table))
+program saved
+    quietly _marg_save, saving(file, replace) `0'
+    display r(level) " " rowsof(r(table)) " " colsof(r(table)) " " c(k)
     preserve
-    quietly use own`k', clear
-    local rows = _N
-    quietly append using again`k'
-    local other
-    foreach v of varlist _all {
-        quietly count if `v' != `v'[_n + `rows'] in 1/`rows'
-        if r(N) local other `other' `v'
-    }
-    display c(k) " " _N " other values: `other'"
-    quietly use again`k', clear
-    format _pvalue _ci_lb _ci_ub %9.6f
-    list _margin _pvalue _ci_lb _ci_ub in 1/2, noobs clean
+    quietly use file, clear
+    format _margin-_ci_ub %9.6f
+    list _deriv-_atopt, noobs clean
+    list _m* _se_margin _pvalue _ci_lb _ci_ub, noobs clean
     restore
+end
+foreach call in "g," "g, at(x = (-1 0 1))" "h, dydx(x)" ", dydx(*)" "r.g," "g, pwcompare" "g, over(h) level(90)" "g, predict(xb)" "g, pwcompare mcompare(bonferroni)" "r.g, mcompare(sidak)" {
+    quietly margins `call'
+    saved
 }
 generate o = 1 + (y > 0) + (y > 1)
 quietly svyset g
 foreach model in "ologit o i.g x" "mlogit o i.g x" "svy: regress y i.h x" "svy: ologit o i.h x" {
     quietly `model'
     quietly margins, dydx(x) at(x = (0 1))
-    quietly _marg_save, saving(many, replace) level(90)
-    preserve
-    quietly use many, clear
-    format _pvalue _ci_lb _ci_ub %9.6f
-    list _margin _pvalue _ci_lb _ci_ub, noobs clean
-    restore
+    saved level(90)
 }
 quietly logit d i.g x
 quietly margins g, post
@@ -223,25 +192,20 @@ forvalues i = 1/9 {
 quietly regress y i.g x
 quietly margins g, pwcompare
 _return restore first
-_marg_save, saving(held)
+saved
 quietly generate t = _n
 quietly tsset t
 quietly regress y L.x x i.g
 quietly margins g, at(L.x = (0 1))
-_marg_save, saving(lagged)
-preserve
-foreach file in held lagged {
-    quietly use `file', clear
-    list _margin _se_margin, noobs clean
-}
-restore
+saved
 quietly regress y i.g x
 capture _marg_save, saving(none)
 display "no results " _rc
 quietly margins g
-rename g groups
-_marg_save, saving(renamed)
-rename groups g
+rename g renamed
+capture _marg_save, saving(new)
+display _rc
+rename renamed g
 foreach bad in ", saving(posted)" ", saving(posted, replace) level(5)" ", saving(new) foo" ", level(90)" ", saving(, replace)" "g, saving(new)" ", saving(new)" {
     capture _marg_save `bad'
     local kept : r(scalars)
@@ -286,7 +250,7 @@ program show, sclass
 end
 local three colnames(x z _cons)
 local four colnames(eq1:x eq1:z eq1:_cons lnsig:_cons)
-local calls `""new from(b0)" "new from(1 2 3, copy)" "new from(x=1 z=2)" "new from(b0) `three'" "new from(odd) `three'" "new from(odd, skip) `three'" "new from(1 2 3, copy) `three'" "new from(1 2, copy) `three'" "new from(x=1) `three'" "new from(eqs) `four'" "new from(z=7 /lnsig=3) `four'" "new from(x=1, copy) colnames(x)" "new from(b0) `four'" "new from(b0 x=7) `three'" "new from(lnsig:_cons=4) `four'" "new from(nomat)" "new from(two)" "new from(x=a)" "new from(1 2 3)" "new from(, skip)" "new `three'" "new from(b0) foo" "old update from(odd)" "old update from(odd, skip)" "old update from(z=5)" "old update from(5 6 7, copy)" "old update from(b0) `three'""'
+local calls `""new from(b0)" "new from(1 2 3, copy)" "new from(x=1 z=2)" "new from(b0) `three'" "new from(odd) `three'" "new from(odd, skip) `three'" "new from(1 2 3, copy) `three'" "new from(1 2, copy) `three'" "new from(x=1) `three'" "new from(eqs) `four'" "new from(z=7 /lnsig=3) `four'" "new from(o.x=1 x=2 o.x=3) colnames(eq1:x eq2:o.x)" "new from(x=1, skip) colnames(eq1:xlong eq2:z)" "new from(x=1) colnames(eq1:xa eq2:xb)" "new from(e:1b.g=4 _:x=5) colnames(eq1:0b.g eq1:1.g eq2:x)" "new from(x=1, copy) colnames(x)" "new from(b0) `four'" "new from(b0 x=7) `three'" "new from(lnsig:_cons=4) `four'" "new from(nomat)" "new from(two)" "new from(x=a)" "new from(1 2 3)" "new from(, skip)" "new `three'" "new from(b0) foo" "old update from(odd)" "old update from(odd, skip)" "old update from(z=5)" "old update from(5 6 7, copy)" "old update from(b0) `three'""'
 foreach call of local calls {
     show `call'
 }

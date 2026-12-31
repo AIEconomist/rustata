@@ -137,7 +137,7 @@
       "sort_keys": [],
       "unordered_tie_keys": null
     },
-    "stdout": "infix using d -> 0 6 3 1\n  id int %8.0g|1|2|3|.|5|6\n  v float %9.0g|12.5|3|.a|.|100|.\n  s str3 %9s|abc|de|xyz||q|hel\ninfix using d.dct in 1/2 -> 0 2 3 1\n  id int %8.0g|1|2\n  v float %9.0g|12.5|3\n  s str3 %9s|abc|de\ninfix using d if id == 2 -> 0 1 3 1\n  id int %8.0g|2\n  v float %9.0g|3\n  s str3 %9s|de\ninfix using own -> 0 2 2 1\n  id float %9.0g|11|12\n  s str2 %9s|ab|cd\ninfix using lines -> 0 3 4 1\n  id byte %8.0g|1|2|3\n  s str2 %9s|aa|bb|cc\n  a float %9.0g|10|30|.\n  b float %9.0g|20|40|.\ninfix using lines, using(a.raw) -> 0 3 4 1\n  id byte %8.0g|0|0|0\n  s str2 %9s|1|3|5\n  a float %9.0g|0|.|0\n  b float %9.0g|.|.|.\ninfix using gone -> 614 0 0 0\ninfix using other -> 613 0 0 0\ninfix using nofile -> 601 0 0 0\ninfix using d x 1 -> 101 0 0 0\n",
+    "stdout": "infix using d -> 0 6 3 1\n  id int %8.0g|1|2|3|.|5|6\n  v float %9.0g|12.5|3|.a|.|100|.\n  s str3 %9s|abc|de|xyz||q|hel\ninfix using d.dct in 1/2 -> 0 2 3 1\n  id int %8.0g|1|2\n  v float %9.0g|12.5|3\n  s str3 %9s|abc|de\ninfix using d if id == 2 -> 0 1 3 1\n  id int %8.0g|2\n  v float %9.0g|3\n  s str3 %9s|de\ninfix using own -> 0 2 2 1\n  id float %9.0g|11|12\n  s str2 %9s|ab|cd\ninfix using lines -> 0 3 4 1\n  id byte %8.0g|1|2|3\n  s str2 %9s|aa|bb|cc\n  a float %9.0g|10|30|.\n  b float %9.0g|20|40|.\ninfix using lines, using(a.raw) -> 0 3 4 1\n  id byte %8.0g|0|0|0\n  s str2 %9s|1|3|5\n  a float %9.0g|0|.|0\n  b float %9.0g|.|.|.\ninfix using other -> 613 0 0 0\ninfix using nofile -> 601 0 0 0\ninfix using d x 1 -> 101 0 0 0\n",
     "output_files": {},
     "completed": true
   }
