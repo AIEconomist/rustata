@@ -344,6 +344,19 @@ foreach offset in x nothere ln(x) ln(nothere) {
 }
 restore
 quietly replace text = "`codes'" in 40
+* What is typed takes the first option that fits and that is still open.
+set_offset x
+local at 40
+foreach own in noFOO FOO NOFoo "noFOO FOO" "FOO FOOb" "nofoo(string)" "nofoo(string) FOO(string)" noOFFset noLABel {
+    local ++at
+    local codes
+    foreach typed in foo nofoo "foo foo" "nofoo foo" foo(a) "nofoo(a) foo(b)" "offset nooffset" "label xb" "label nolabel" {
+        capture _pred_se "`own'" none, `typed'
+        local codes `codes' `=_rc'`s(done)'
+        capture drop none
+    }
+    quietly replace text = "`codes'" in `at'
+}
 "#;
 
 const MARGINS_NAMED: &str = r#"
@@ -370,11 +383,11 @@ foreach typed in "[eq1]_b[x] * 2" "[eq1]x * z" "_b[eq1:x] + _b[z]" "[eq2]_b[x]" 
 }
 mrow 6 , dydx(x)
 program define forbid, eclass
-    ereturn local marginsnotok XB
+    ereturn local marginsnotok `0'
 end
 foreach fit in "pred(lin_p) sets(marginsok XB DEFAULT)" "pred(regres_p)" "pred(lin_p) sets(marginsok default)" {
     quietly lin y x z, `fit'
-    forbid
+    forbid XB
     local ++at
     mrow `=`at' + 1'
     local ++at
@@ -395,6 +408,17 @@ end
 quietly bootstrap, reps(4) seed(1): boot y x z, pred(lin_p)
 note 15 predict double after
 mrow 16
+* A word in both lists stops a prediction, but not an expression without one. `_ALL` stops both.
+local codes
+foreach not_ok in XB stdp _ALL {
+    quietly lin y x z, pred(lin_p) sets(marginsok XB stdp)
+    forbid `not_ok'
+    foreach typed in "" "predict(xb)" "expression(_b[x])" "expression(2 * predict(xb))" "dydx(x) expression(_b[x] * x)" {
+        capture margins, `typed'
+        local codes `codes' `=_rc'
+    }
+}
+quietly replace text = "`codes'" in 17
 "#;
 
 const MARGINS: &str = r#"

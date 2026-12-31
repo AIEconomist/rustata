@@ -20,7 +20,7 @@ use crate::estimation::sample::SampleIndexMap;
 use crate::session::SessionError;
 
 mod single_levels;
-pub(crate) use single_levels::set_thread_user_version;
+pub(crate) use single_levels::{WithoutFvsetBase, set_thread_user_version};
 
 /// Base-level selection policy for a Stata factor operator (`i.`, `ib#.`, `ibn.`, `ib(first|last|freq).`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

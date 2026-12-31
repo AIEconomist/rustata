@@ -95,13 +95,15 @@ fn after_program(session: &mut StataSession, typed: &str, run: Run) -> Result<()
         return refused(format!("margins, {spec} after results of a program"));
     }
     // Stata 19.5: `_ALL` counts only by itself, and `default` by itself in `e(marginsok)` is nothing.
-    // A word in both lists stops every prediction, spelled the same. `default` stops the default.
+    // A word in both lists stops every prediction, spelled the same, but not an expression without
+    // one. `default` stops the default.
     let not_ok = named("marginsnotok");
     let ok = Some(named("marginsok")).filter(|ok| *ok != "default");
     let words: Vec<&str> = not_ok.split_whitespace().collect();
     let mut ok_words = ok.unwrap_or_default().split_whitespace();
     let has_ok = ok_words.clone().next().is_some();
-    let is_shared = ok_words.any(|word| word != "default" && words.contains(&word));
+    let is_shared =
+        !predictions.is_empty() && ok_words.any(|word| word != "default" && words.contains(&word));
     let stops_default = words.contains(&"default") && (has_ok || words.len() > 1) && !is_regress;
     let is_xb = |word: &&str| matches!(*word, "xb" | "XB" | "Xb");
     let asks_for_xb = asks_for("xb") || asks_for("") && is_regress;

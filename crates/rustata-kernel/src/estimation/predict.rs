@@ -107,6 +107,7 @@ fn predict_from_eb(
             name if abbrev(name, "nooffset", 5) => (has_offset, offsets) = (false, offsets + 1),
             name if abbrev(name, "offset", 3) => offsets += 1,
             name if abbrev(name, "nolabel", 5) => (has_label, labels) = (false, labels + 1),
+            name if abbrev(name, "label", 3) => labels += 1,
             "stdp" => {
                 if chosen {
                     return Err(SessionError::syntax(
@@ -131,7 +132,7 @@ fn predict_from_eb(
         }
     }
     if offsets.max(labels) > 1 {
-        let text = "only one of offset and nooffset, and one nolabel, is allowed";
+        let text = "only one of offset and nooffset, and one of label and nolabel, is allowed";
         return Err(SessionError::syntax(text));
     }
     let e = session.e_returns();
@@ -339,6 +340,32 @@ pub fn exec_inner_predict(session: &mut StataSession, rest: &str) -> Result<(), 
     predict_from_eb(session, rest, true)
 }
 
+/// An option that `_pred_se` takes once: one of the program (`OPtion`, `noOPtion`, `OP(string)`),
+/// or one of its own.
+struct OwnOption {
+    name: String,
+    /// The length of the shortest form.
+    shortest: usize,
+    /// It starts with a small `no`.
+    has_no: bool,
+    has_arg: bool,
+    is_own: bool,
+}
+
+impl OwnOption {
+    /// `noFOO` also takes `foo`, and `FOO` of a program also takes `nofoo`.
+    fn takes(&self, typed: &str, has_arg: bool) -> bool {
+        let (name, least) = (self.name.as_str(), self.shortest);
+        let other = match typed.strip_prefix("no") {
+            _ if has_arg => false,
+            _ if self.has_no => abbrev(typed, &name[2..], least - 2),
+            Some(typed) => self.is_own && abbrev(typed, name, least),
+            None => false,
+        };
+        self.has_arg == has_arg && (abbrev(typed, name, least) || other)
+    }
+}
+
 /// `_pred_se "OWN OPtions" [type] newvar [if] [in] [, options]`, the first step of the `predict`
 /// command of many programs. `xb` and `stdp` make the variable, with 1 in `s(done)`. Otherwise
 /// `s()` hands back what was typed. An own option has its shortest form in capitals.
@@ -366,15 +393,33 @@ pub fn exec_pred_se(session: &mut StataSession, rest: &str) -> Result<(), Sessio
             .trim_start_matches(char::is_uppercase);
         !(letters.contains(char::is_uppercase) || negated.is_some() && arg.is_some())
     });
-    let own: Vec<(String, usize, bool)> = (own.into_iter())
-        .map(|OptionToken { name, arg, .. }| {
-            let small = if name.starts_with("no") { 2 } else { 0 };
-            let is_small = |c: char| !c.is_uppercase();
-            let capitals = name[small..].find(is_small).filter(|n| *n > 0);
-            let shortest = capitals.map_or(name.len(), |n| small + n);
-            (name.to_ascii_lowercase(), shortest, arg.is_some())
-        })
-        .collect();
+    let own = own.into_iter().map(|OptionToken { name, arg, .. }| {
+        let small = if name.starts_with("no") { 2 } else { 0 };
+        let is_small = |c: char| !c.is_uppercase();
+        let capitals = name[small..].find(is_small).filter(|n| *n > 0);
+        OwnOption {
+            shortest: capitals.map_or(name.len(), |n| small + n),
+            has_no: small > 0,
+            has_arg: arg.is_some(),
+            is_own: true,
+            name: name.to_ascii_lowercase(),
+        }
+    });
+    let linear = [
+        ("xb", 2),
+        ("index", 2),
+        ("stdp", 4),
+        ("nolabel", 5),
+        ("nooffset", 5),
+    ];
+    let mut open: Vec<OwnOption> = own.collect();
+    open.extend(linear.map(|(name, shortest)| OwnOption {
+        shortest,
+        has_no: name.starts_with("no"),
+        has_arg: false,
+        is_own: false,
+        name: name.to_string(),
+    }));
     let (main, options) = split_options(typed);
     if super::sample::extract_weight_clause(main)?.1.is_some() {
         return Err(SessionError::runtime(101, "weights not allowed"));
@@ -398,38 +443,21 @@ pub fn exec_pred_se(session: &mut StataSession, rest: &str) -> Result<(), Sessio
         return Err(SessionError::runtime(110, text));
     }
     eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
-    let (mut own_option, mut is_linear, mut offsets) = (None, false, 0);
-    let mut given: Vec<&str> = Vec::new();
+    let (mut own_option, mut is_linear) = (None, false);
     for OptionToken { name, arg, .. } in split_option_tokens(options) {
-        let is_own = |(full, shortest, has_arg): &(String, usize, bool)| {
-            // `noFOO` also takes `foo`.
-            let positive = full.strip_prefix("no").filter(|_| *shortest > 2);
-            *has_arg == arg.is_some()
-                && (abbrev(&name, full, *shortest)
-                    || positive.is_some_and(|full| abbrev(&name, full, *shortest - 2)))
-        };
-        let linear = [("xb", 2), ("index", 2), ("stdp", 4), ("nolabel", 5)];
-        let mut linear = linear.iter().filter(|_| arg.is_none());
-        let has_offset = abbrev(&name, "nooffset", 5) || abbrev(&name, "offset", 3);
-        offsets += usize::from(has_offset && arg.is_none());
-        if let Some((full, ..)) = own.iter().find(|own| is_own(own)) {
-            if given.contains(&full.as_str()) {
-                return Err(SessionError::option_not_allowed(&name));
-            }
-            given.push(full);
-            // These go with `xb` and `stdp`, also as own options.
-            if !has_offset && !abbrev(&name, "nolabel", 5) {
-                own_option.get_or_insert(name);
-            }
-        } else if linear.any(|(full, least)| abbrev(&name, full, *least)) {
-            is_linear = true;
-        } else if arg.is_some() || !has_offset {
+        // What is typed takes the first option that fits and that is still open.
+        let Some(at) = open.iter().position(|own| own.takes(&name, arg.is_some())) else {
             return Err(SessionError::option_not_allowed(&name));
+        };
+        let taken = open.remove(at);
+        let is_offset = abbrev(&name, "nooffset", 5) || abbrev(&name, "offset", 3);
+        let is_label = abbrev(&name, "nolabel", 5) || abbrev(&name, "label", 3);
+        if !taken.is_own {
+            is_linear |= !is_offset;
+        } else if !is_offset && !is_label {
+            // The others go with `xb` and `stdp`, also as own options.
+            own_option.get_or_insert(name);
         }
-    }
-    if offsets > 1 {
-        let text = "only one of offset and nooffset is allowed";
-        return Err(SessionError::syntax(text));
     }
     let mut results = vec![("done", if is_linear { "1" } else { "0" })];
     if is_linear {

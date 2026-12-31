@@ -9,6 +9,22 @@ use crate::session::SessionError;
 
 std::thread_local! {
     static SHARED_LEVELS: Cell<bool> = const { Cell::new(false) };
+    static SKIPS_BASE: Cell<bool> = const { Cell::new(false) };
+}
+
+/// While it lives, fits do not get the base of `fvset base #`: `3.g` stays alone.
+pub(crate) struct WithoutFvsetBase(bool);
+
+impl WithoutFvsetBase {
+    pub(crate) fn new(skips: bool) -> Self {
+        Self(SKIPS_BASE.replace(skips))
+    }
+}
+
+impl Drop for WithoutFvsetBase {
+    fn drop(&mut self) {
+        SKIPS_BASE.set(self.0);
+    }
 }
 
 /// Below version 15 of the user (`c(userversion)`), all terms share the levels that any of them
@@ -32,7 +48,7 @@ struct Listed {
     repeated: bool,
     /// The first term with the variable is a single level before `##`.
     from_double: bool,
-    /// `ib#.g` stands after another term.
+    /// `ib#.g` stands after other terms, and none of them names a base.
     late_base: bool,
 }
 
@@ -49,7 +65,7 @@ fn survey(
                 continue;
             };
             let is_single = matches!(atom, LogicalAtom::SingleLevel { .. });
-            let is_new = !found.contains_key(var);
+            let is_later = found.contains_key(var);
             let entry = found.entry(var.clone()).or_insert_with(|| Listed {
                 from_double: typed.from_double && is_single,
                 ..Listed::default()
@@ -79,7 +95,7 @@ fn survey(
                     ..
                 } => {
                     let names_level = matches!(base, BaseSpec::Level(_));
-                    entry.late_base |= names_level && !is_new;
+                    entry.late_base |= names_level && is_later && entry.explicit.is_none();
                     entry.omitted.extend(omitted_levels);
                     *base
                 }
@@ -146,6 +162,7 @@ pub(super) fn settle(
 ) -> Result<Settled, SessionError> {
     let mut settled = Settled::default();
     let shared = SHARED_LEVELS.get();
+    let adds_base = adds_base && !SKIPS_BASE.get();
     for (name, listed) in survey(parsed, terms)? {
         if listed.from_double {
             settled.from_double.insert(name.clone());

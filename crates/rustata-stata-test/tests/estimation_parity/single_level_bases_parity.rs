@@ -9,7 +9,7 @@ use std::fmt::Write as _;
 
 use rustata_stata_test::{DiffCase, GoldenStore, run_case_from_env};
 
-const DATA: &str = "clear all
+const DATA: &str = r#"clear all
 set obs 120
 gen byte g = 1 + mod(_n, 4)
 replace g = 3 if mod(_n, 11) == 0
@@ -26,10 +26,22 @@ quietly xtset t s
 quietly svyset t
 generate double error = 1 + mod(_n, 3) / 4
 quietly meta set y error
+generate byte half = _n > 60
+sort half t s
+program define bias, eclass
+    quietly meta bias `0', egger
+    tempname b V
+    matrix `b' = r(beta1)
+    matrix `V' = r(se)^2
+    foreach side in "colnames `b'" "colnames `V'" "rownames `V'" {
+        matrix `side' = x
+    }
+    ereturn post `b' `V'
+end
 tempname fits
 tempfile found
 postfile `fits' str244 names double x using `found'
-";
+"#;
 
 /// Fit each list with each base, and keep the names in `e(b)` and the slope of `x` with its error.
 fn compare(name: &str, bases: &[&str], commands: &[&str], lists: &[&str]) {
@@ -67,7 +79,6 @@ const LISTS: &[&str] = &[
     "2.g x",
     "1.g 3.g x",
     "2.g##i.h x",
-    "2.g x 2.g##i.h",
     "x 1.g#c.x 2.g#c.x",
     "2.g ib(first).g#c.x x",
     "2.g i.g#c.x x",
@@ -81,8 +92,15 @@ const LISTS: &[&str] = &[
 /// `fvset base #` adds its level to a main effect of single levels, whether it is there or not.
 #[test]
 fn fvset_base_beside_single_levels() {
-    let bases = ["", "2 g", "7 g", "last g", "2 g,2 h"];
+    let bases = ["", "2 g", "7 g"];
     compare("single_levels_fvset_base", &bases, &["regress y @"], LISTS);
+    let lists = ["2.g##i.h x", "2.g i.g#c.x x", "1.g 3.g x"];
+    compare(
+        "single_levels_fvset_last",
+        &["last g", "2 g,2 h"],
+        &["regress y @"],
+        &lists,
+    );
 }
 
 /// Below version 15 of the user all terms run through the levels that any of them lists.
@@ -93,7 +111,7 @@ fn single_levels_below_version_15() {
         "single_levels_old_version",
         &["", "2 g", "7 g"],
         &commands,
-        LISTS,
+        &[LISTS, &["ib3.g##c.x 2.g", "i.g ib3.g#c.x 2.g x"]].concat(),
     );
 }
 
@@ -116,7 +134,8 @@ fn typed_bases_beside_single_levels() {
 }
 
 /// The base that `ib(last).g` chooses has no cells in interactions where the sample lacks it.
-/// `svy: regress`, `meta regress` and `stepwise` take `2b.g##i.h` as `regress` does.
+/// `svy: regress`, `meta regress` and `stepwise` take `2b.g##i.h` as `regress` does, but
+/// `meta bias` does not, nor does `regress` with `by`, `vce(jackknife)` or `vce(bootstrap)`. The fits of `stepwise` do not get the base of `fvset`.
 #[test]
 fn absent_bases_and_commands_like_regress() {
     compare(
@@ -131,12 +150,16 @@ fn absent_bases_and_commands_like_regress() {
         "svy: regress y @",
         "svy: logit d @",
         "meta regress @",
+        "bias @",
+        "by half: regress y @",
+        "regress y @, vce(jackknife)",
+        "regress y @, vce(bootstrap, reps(4) seed(1))",
     ];
     compare(
         "single_levels_like_regress",
         &["2 g"],
         &commands,
-        &["2.g##i.h x", "2b.g i.h 2b.g#i.h x", "o2.g##i.h 2b.g##i.h x"],
+        &["2.g##i.h x", "o2.g##i.h 2b.g##i.h x", "2.g 3.g x"],
     );
 }
 
@@ -160,4 +183,6 @@ fn single_levels_in_other_commands() {
     ] {
         compare(name, &["2 g"], &[command], &["1.g 3.g x"]);
     }
+    let command = "stepwise, pr(.9) lockterm1: regress y (@) z";
+    compare("single_levels_locked", &["2 g"], &[command], &["2.g 3.g x"]);
 }

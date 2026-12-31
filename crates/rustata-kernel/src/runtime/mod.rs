@@ -1476,7 +1476,10 @@ fn run_by_masked(
         let result = if let Some(rest) = eststo_rest {
             exec_eststo_command(session, ctx, line_number, rest, by_title)
         } else {
-            dispatch_command(session, ctx, line_number, inner_body)
+            let outer = std::mem::replace(&mut session.in_by_group, true);
+            let result = dispatch_command(session, ctx, line_number, inner_body);
+            session.in_by_group = outer;
+            result
         };
         session.set_row_restriction(previous);
         match result {

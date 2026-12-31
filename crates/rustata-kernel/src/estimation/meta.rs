@@ -32,7 +32,8 @@ use statrs::function::gamma::ln_gamma;
 use crate::commands::{extract_if_in, split_options};
 use crate::dataset::{ColumnData, StataNum, StataStorageType, StataValue, StataVariable};
 use crate::estimation::factor::{
-    FittedComponent, expand_design_matrix_of_regress, expand_plain_wildcards, parse_factor_varlist,
+    FittedComponent, expand_design_matrix, expand_design_matrix_of_regress, expand_plain_wildcards,
+    parse_factor_varlist,
 };
 use crate::estimation::fixreg_bridge::extract_numeric_cow;
 use crate::estimation::heavy_math::{eval_equation_stdp, eval_equation_xb};
@@ -4694,8 +4695,7 @@ fn exec_meta_bias(session: &mut StataSession, rest: &str) -> Result<(), SessionE
         if se.iter().any(|&s| !(s >= 0.0 && s.is_finite())) {
             return Err(SessionError::runtime(459, "_meta_se must be nonnegative"));
         }
-        let mut x_mod =
-            expand_design_matrix_of_regress(ds, &sample, &parsed_rhs, true)?.into_owned();
+        let mut x_mod = expand_design_matrix(ds, &sample, &parsed_rhs, "", true)?;
         let all_rows: Vec<usize> = (0..k).collect();
         let ones_w = vec![1.0; k];
         let kept_m = screen_collinear(&mut x_mod, &all_rows, &ones_w, false);
