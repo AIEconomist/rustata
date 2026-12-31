@@ -9,9 +9,9 @@ use crate::commands::{
     eval_row_mask, extract_if_in, parse_options, resolve_varlist, split_options,
     split_quoted_tokens, unquote_stata_string,
 };
-use crate::dataset::dta_io::{DtaSelector, DtaSubset};
+use crate::dataset::dta_io::{DtaSelector, DtaSource, DtaSubset};
 use crate::dataset::{
-    ColumnData, MAX_FIXED_STR_WIDTH, MAX_STATA_BYTE, MAX_STATA_DOUBLE, MAX_STATA_FLOAT,
+    ColumnData, FormerRow, MAX_FIXED_STR_WIDTH, MAX_STATA_BYTE, MAX_STATA_DOUBLE, MAX_STATA_FLOAT,
     MAX_STATA_INT, MAX_STATA_LONG, MIN_STATA_BYTE, MIN_STATA_DOUBLE, MIN_STATA_FLOAT,
     MIN_STATA_INT, MIN_STATA_LONG, StataDataset, StataNum, StataStorageType, StataValue,
     StataVariable,
@@ -88,8 +88,19 @@ pub fn exec_use(session: &mut StataSession, rest: &str) -> Result<(), SessionErr
         if subset.varlist.trim().is_empty() {
             selector.head_is_sound();
         }
-        let loaded = source.read(&resolved, threads, Some(&mut selector))?;
+        let input = source.input.clone();
+        let mut loaded = source.read(&resolved, threads, Some(&mut selector))?;
         selected = selector.result;
+        if loaded.n_obs() == 0 && matches!(selected, Some(Ok(()))) {
+            let mut last_row = LastRow {
+                vars: loaded.variables().iter().map(|v| v.name.clone()).collect(),
+            };
+            let source = DtaSource { input, kept: None };
+            // Nobody asked for this observation: one that cannot be read is no error.
+            if let Ok(rest) = source.read(&resolved, 1, Some(&mut last_row)) {
+                loaded.set_former_row(FormerRow::last_of(&rest));
+            }
+        }
         loaded
     } else {
         let _old = empty_memory(session);
@@ -224,6 +235,21 @@ impl DtaSelector for UseSelector<'_> {
         let mask = eval_row_mask(self.session, self.subset.if_expr.as_deref(), None);
         *self.session.dataset_mut() = StataDataset::new();
         mask.map_err(|err| self.result = Some(Err(err))).ok()
+    }
+}
+
+/// Reads the last observation of a file, which Stata has in memory when `use` keeps none.
+struct LastRow {
+    vars: HashSet<String>,
+}
+
+impl DtaSelector for LastRow {
+    fn choose(&mut self, _file: &StataDataset, n_obs: usize) -> DtaSubset {
+        DtaSubset {
+            vars: Some(std::mem::take(&mut self.vars)),
+            rows: n_obs.saturating_sub(1)..n_obs,
+            test_vars: None,
+        }
     }
 }
 
@@ -388,7 +414,11 @@ fn apply_use_subset(
     *session.dataset_mut().value_labels_mut() = labels;
     let mask = mask?;
     let mut data = std::mem::replace(session.dataset_mut(), StataDataset::new());
+    let last_read = (!mask.is_empty() && !mask.contains(&true)).then(|| FormerRow::last_of(&data));
     data.retain_rows(&mask)?;
+    if let Some(row) = last_read {
+        data.set_former_row(row);
+    }
     // The kept observations keep the file's order, so its sort order still holds.
     data.set_sort_keys(sort_keys);
     data.mark_clean();

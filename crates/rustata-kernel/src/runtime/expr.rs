@@ -5329,16 +5329,8 @@ fn resolve_identifier(
                     (r - start + 1) as f64,
                 )));
             }
-            let val = match row {
-                Some(r) => (r + 1) as f64,
-                None => {
-                    if session.dataset().n_obs() > 0 {
-                        1.0
-                    } else {
-                        0.0
-                    }
-                }
-            };
+            // Black-box Stata 19.5: outside of rows it is 1, also without observations.
+            let val = row.map_or(1.0, |r| (r + 1) as f64);
             return Ok(StataValue::Numeric(StataNum::Finite(val)));
         }
         _ => {}
@@ -5353,16 +5345,10 @@ fn resolve_identifier(
             None if session.dataset().n_obs() > 0 => Some(0),
             None => None,
         };
-        return match target {
-            Some(r) => Ok(var.data().get(r).expect("validated row index")),
-            None => {
-                if var.storage_type().is_numeric() {
-                    Ok(StataValue::Numeric(StataNum::Missing(StataMissing::Dot)))
-                } else {
-                    Ok(StataValue::Str(String::new()))
-                }
-            }
-        };
+        return Ok(match target {
+            Some(r) => var.data().get(r).expect("validated row index"),
+            None => session.dataset().value_without_rows(var),
+        });
     }
 
     if let Some(val) = session.scalar(name) {

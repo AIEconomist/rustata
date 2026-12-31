@@ -4643,6 +4643,11 @@ fn exec_frame_command(
                 ));
             }
             session.frame_copy(names[0], names[1], replace)?;
+            // To Stata, a copy without observations never had one.
+            let copy = session.frame_dataset_mut(names[1])?;
+            if copy.n_obs() == 0 {
+                copy.set_former_row(crate::dataset::FormerRow::default());
+            }
             Ok(Flow::Normal)
         }
         "drop" => {
@@ -4764,6 +4769,8 @@ fn exec_frame_command(
                 crate::commands::eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
             let mut subset = session.dataset().clone();
             subset.retain_rows(&mask)?;
+            // A new frame without observations never had one.
+            subset.set_former_row(crate::dataset::FormerRow::default());
             let all_names: Vec<String> =
                 subset.variables().iter().map(|v| v.name.clone()).collect();
             for v in all_names {

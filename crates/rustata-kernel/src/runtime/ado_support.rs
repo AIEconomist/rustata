@@ -16,8 +16,8 @@ use std::sync::Arc;
 use crate::commands::graphics::histogram_weights;
 use crate::commands::inspect::{abbreviated_name, fit_cell, screen_width};
 use crate::commands::{
-    eval_row_mask, extract_if_in, is_reserved_stata_name, is_valid_stata_varname, parse_in_range,
-    parse_options, split_options,
+    ParsedOption, eval_row_mask, extract_if_in, is_reserved_stata_name, is_valid_stata_varname,
+    parse_in_range, parse_options, split_options,
 };
 use crate::dataset::ts_ops::{parse_ts_varname, ts_column};
 use crate::dataset::{
@@ -4613,37 +4613,161 @@ fn exec_evlist(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
     Ok(())
 }
 
-/// `_get_gropts , graphopts(string) [getallowed(string) gettwoway getby ...]`:
-/// partition graph options into `s(graphopts)`, `s(twowayopts)`, and requested `s(<opt>)` macros.
+/// An option as it was typed.
+fn option_text(opt: &ParsedOption) -> String {
+    match &opt.arg {
+        Some(arg) => format!("{}({arg})", opt.raw_name),
+        None => opt.raw_name.clone(),
+    }
+}
+
+/// Take the first option with an argument for each name of `wanted` out of `opts`. In a name such as
+/// `LEGend`, the capitals at its start are the shortest form. Empty arguments are not returned.
+fn take_wanted_options(opts: &mut Vec<ParsedOption>, wanted: &str) -> Vec<(String, String)> {
+    let mut taken = Vec::new();
+    for name in wanted.split_whitespace() {
+        let capitals = name.bytes().take_while(u8::is_ascii_uppercase).count();
+        let shortest = if capitals == 0 { name.len() } else { capitals };
+        let name = name[..capitals].to_ascii_lowercase() + &name[capitals..];
+        let found = opts.iter().position(|opt| {
+            opt.arg.is_some() && opt.raw_name.len() >= shortest && name.starts_with(&opt.raw_name)
+        });
+        let arg = found.and_then(|at| opts.remove(at).arg);
+        if let Some(arg) = arg.filter(|arg| !arg.is_empty()) {
+            taken.push((name, arg));
+        }
+    }
+    taken
+}
+
+/// Take the first `by(varlist, ...)` out of `opts` and return what `_get_gropts` stores of it. Black-box
+/// Stata 19.5: without `grbyable` it is r(191), and so are `total` and `missing` without
+/// `totalallowed` and `missingallowed`. `flags` has the options of `_get_gropts` without arguments.
+fn take_by_option(
+    session: &StataSession,
+    opts: &mut Vec<ParsedOption>,
+    flags: &[&'static str],
+    getbyallowed: &str,
+) -> Result<Vec<(String, String)>, SessionError> {
+    let found = opts
+        .iter()
+        .position(|o| o.raw_name == "by" && o.arg.is_some());
+    let Some(by) = found.map(|at| opts.remove(at)) else {
+        return Ok(Vec::new());
+    };
+    let arg = by.arg.unwrap_or_default();
+    if arg.trim().is_empty() {
+        return Ok(Vec::new());
+    }
+    let not_allowed = |what: &str| SessionError::runtime(191, format!("{what} not allowed"));
+    if !flags.contains(&"grbyable") {
+        return Err(not_allowed("option by()"));
+    }
+    let (names, by_opts) = split_options(&arg);
+    if names.trim().is_empty() {
+        return Err(SessionError::syntax("option by() needs a varlist"));
+    }
+    if names.contains(['.', '=']) || names.split_whitespace().any(|w| matches!(w, "if" | "in")) {
+        return Err(SessionError::runtime(
+            101,
+            "only variables are allowed in by()",
+        ));
+    }
+    let names = crate::commands::resolve_varlist_repeats(session.dataset(), names)?;
+    let mut by_opts = parse_options(by_opts)?;
+    let mut stored = vec![("varlist".to_string(), names.join(" "))];
+    for (flag, shortest, allowed) in [
+        ("missing", 4, "missingallowed"),
+        ("total", 5, "totalallowed"),
+    ] {
+        let is_flag = |opt: &ParsedOption| {
+            let name = &opt.raw_name;
+            opt.arg.is_none() && name.len() >= shortest && flag.starts_with(name.as_str())
+        };
+        if let Some(at) = by_opts.iter().position(is_flag) {
+            if !flags.contains(&allowed) {
+                return Err(not_allowed(&format!("by(, {flag})")));
+            }
+            by_opts.remove(at);
+            stored.push((flag.to_string(), flag.to_string()));
+        } else if let Some(at) = by_opts.iter().position(|opt| {
+            let positive = opt.raw_name.strip_prefix("no").unwrap_or_default();
+            opt.arg.is_none() && positive.len() >= shortest && flag.starts_with(positive)
+        }) {
+            // `nomissing` and `nototal` are what Stata does anyway.
+            by_opts.remove(at);
+        }
+    }
+    for (name, arg) in take_wanted_options(&mut by_opts, getbyallowed) {
+        stored.push((format!("by_{name}"), format!("{name}({arg})")));
+    }
+    let rest: Vec<String> = by_opts.iter().map(option_text).collect();
+    if !rest.is_empty() {
+        stored.push(("byopts".to_string(), rest.join(" ")));
+    }
+    Ok(stored)
+}
+
+/// `_get_gropts , graphopts(string) [getallowed(string) grbyable getbyallowed(string)
+/// missingallowed totalallowed gettwoway]`: partition graph options into `s(graphopts)`,
+/// `s(twowayopts)`, the variables and options of `by()`, and requested `s(<opt>)` macros.
 fn exec_get_gropts(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     let (main, opts_raw) = split_options(rest);
     if !main.trim().is_empty() {
         return Err(SessionError::runtime(101, "varlist not allowed"));
     }
-    let mut graphopts_raw = String::new();
-    let mut getallowed: Vec<String> = Vec::new();
-    let mut gettwoway = false;
-    let mut getby = false;
+    let mut graphopts_raw = None;
+    let mut getallowed = None;
+    let mut getbyallowed = None;
+    let mut flags = Vec::new();
     for opt in parse_options(opts_raw)? {
-        let l = opt.name.to_ascii_lowercase();
-        let arg = opt.arg.as_deref().unwrap_or("").trim();
-        if l == "graphopts" {
-            graphopts_raw = arg.to_string();
-        } else if l == "getallowed" {
-            getallowed.extend(arg.split_whitespace().map(|s| s.to_ascii_lowercase()));
-        } else if l == "gettwoway" {
-            gettwoway = true;
-        } else if l == "getby" {
-            getby = true;
-        } else if matches!(l.as_str(), "getcombine" | "grby" | "gropts") {
-            // Accepted modifier flags.
-        } else {
-            return Err(opt_err(format!("option {} not allowed", opt.name)));
+        let refused = || opt_err(format!("option {} not allowed", opt.raw_name));
+        // Every option is given once at most, and in small letters.
+        let is_new = match (opt.raw_name.as_str(), &opt.arg) {
+            ("graphopts", Some(arg)) => graphopts_raw.replace(arg.clone()).is_none(),
+            ("getallowed", Some(arg)) => getallowed.replace(arg.clone()).is_none(),
+            ("getbyallowed", Some(arg)) => getbyallowed.replace(arg.clone()).is_none(),
+            (name, None) => {
+                // `getcombine` is accepted, and `s(combineopts)` not stored.
+                let known = [("gettwoway", 9), ("grbyable", 8), ("getcombine", 10)];
+                let known = known
+                    .iter()
+                    .chain(&[("missingallowed", 7), ("totalallowed", 5)]);
+                let flag = (known.copied())
+                    .find(|(flag, shortest)| name.len() >= *shortest && flag.starts_with(name));
+                let (flag, _) = flag.ok_or_else(refused)?;
+                let is_new = !flags.contains(&flag);
+                flags.push(flag);
+                is_new
+            }
+            _ => false,
+        };
+        if !is_new {
+            return Err(refused());
         }
     }
-    let parsed = parse_options(&graphopts_raw)?;
-    let mut extracted: std::collections::BTreeMap<String, Vec<String>> =
-        std::collections::BTreeMap::new();
+    let gettwoway = flags.contains(&"gettwoway");
+    let mut parsed = parse_options(&graphopts_raw.unwrap_or_default())?;
+    let mut extracted = Vec::new();
+    let mut allows_by = false;
+    for (name, arg) in take_wanted_options(&mut parsed, &getallowed.unwrap_or_default()) {
+        // Stata uses `s(by)` for the `by()` that remains.
+        if name == "by" {
+            allows_by = true;
+        } else if !name.contains(|c: char| c.is_ascii_uppercase()) {
+            extracted.push((name, arg));
+        }
+    }
+    let by = parsed.iter().find(|opt| opt.raw_name == "by");
+    if let Some(arg) = by.filter(|_| allows_by).and_then(|opt| opt.arg.clone()) {
+        extracted.push(("by".to_string(), arg));
+    }
+    extracted.extend(take_by_option(
+        session,
+        &mut parsed,
+        &flags,
+        &getbyallowed.unwrap_or_default(),
+    )?);
     let mut twoway_parts: Vec<String> = Vec::new();
     let mut rem_parts: Vec<String> = Vec::new();
     let is_twoway_opt = |n: &str| -> bool {
@@ -4700,41 +4824,25 @@ fn exec_get_gropts(session: &mut StataSession, rest: &str) -> Result<(), Session
                 | "fysize"
                 | "scale"
                 | "play"
-                | "by"
-                | "byopts"
         )
     };
     for opt in parsed {
         let l = opt.name.to_ascii_lowercase();
-        let formatted = match &opt.arg {
-            Some(a) => format!("{}({a})", opt.name),
-            None => opt.name.clone(),
-        };
-        if let Some(allowed) = getallowed.iter().find(|a| a.as_str() == l.as_str()) {
-            let val = opt.arg.unwrap_or_else(|| opt.name.clone());
-            extracted.entry(allowed.clone()).or_default().push(val);
-        } else if getby && l == "by" {
-            let val = opt.arg.unwrap_or_default();
-            extracted.entry("by".to_string()).or_default().push(val);
-        } else if gettwoway && is_twoway_opt(&l) {
-            twoway_parts.push(formatted);
+        if gettwoway && is_twoway_opt(&l) {
+            twoway_parts.push(option_text(&opt));
         } else {
-            rem_parts.push(formatted);
+            rem_parts.push(option_text(&opt));
         }
+    }
+    extracted.push(("graphopts".to_string(), rem_parts.join(" ")));
+    if !twoway_parts.is_empty() {
+        let twoway = format!(" {}", twoway_parts.join(" "));
+        extracted.push(("twowayopts".to_string(), twoway));
     }
     let s = session.s_returns_mut();
     s.clear();
-    s.set_macro("graphopts", rem_parts.join(" "));
-    if gettwoway {
-        let tw = if twoway_parts.is_empty() {
-            String::new()
-        } else {
-            format!(" {}", twoway_parts.join(" "))
-        };
-        s.set_macro("twowayopts", tw);
-    }
-    for (k, vals) in extracted {
-        s.set_macro(&k, vals.join(" "));
+    for (name, value) in extracted.iter().filter(|(_, value)| !value.is_empty()) {
+        s.set_macro(name, value);
     }
     Ok(())
 }
