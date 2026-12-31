@@ -13090,15 +13090,17 @@ fn ranktest_screen_cols(mat: &[f64], n: usize, m: usize, wv: &[f64]) -> Vec<usiz
 }
 
 /// Whether the columns `cols` of `mat` (`m` columns, row-major) are so far from collinear that the
-/// residuals in [`ranktest_screen_cols`] need not be computed: every column keeps a share of its
-/// sum of squares, given the columns before it, that is far above the limit there and the rounding here.
+/// residuals in [`ranktest_screen_cols`] need not be computed. The diagonal of the inverse of the
+/// correlations is one over the share of its sum of squares that each column keeps given all others.
+/// No share is below one over the sum of them: that must be more than the correlations can be off by,
+/// and far more than the limit there. A pivot that is not small does not show this.
 fn are_far_from_collinear(mat: &[f64], m: usize, cols: &[usize], weights: &[f64]) -> bool {
-    const SHARE: f64 = 1e-6;
     // The limit is for residuals that are weighted twice.
-    if weights.iter().any(|&w| w > 0.0 && w < 1e-9) {
+    if weights.iter().any(|&w| w > 0.0 && w < 1e-7) {
         return false;
     }
     let k = cols.len();
+    let rounding = (4 * k * (weights.len() + 2 * k + 8)) as f64 * f64::EPSILON;
     let sums = PairSums::new(k, weights, WeightOrder::First, 0.0, |j| {
         mat[cols[j]..].iter().step_by(m).copied()
     });
@@ -13114,7 +13116,7 @@ fn are_far_from_collinear(mat: &[f64], m: usize, cols: &[usize], weights: &[f64]
             let rest = sums.get(a, b) / scale[a] / scale[b] - done;
             if a > b {
                 row.push(rest / factor[b][b]);
-            } else if rest > SHARE {
+            } else if rest > 0.0 {
                 row.push(rest.sqrt());
             } else {
                 return false;
@@ -13122,7 +13124,18 @@ fn are_far_from_collinear(mat: &[f64], m: usize, cols: &[usize], weights: &[f64]
         }
         factor.push(row);
     }
-    true
+    // The sum of the squares in the inverse of the factor, column by column.
+    let mut sum = 0.0;
+    let mut inverse = vec![0.0; k];
+    for c in 0..k {
+        for a in c..k {
+            let done: f64 = (c..a).map(|b| factor[a][b] * inverse[b]).sum();
+            let one = f64::from(u8::from(a == c));
+            inverse[a] = (one - done) / factor[a][a];
+            sum += inverse[a] * inverse[a];
+        }
+    }
+    sum * rounding.max(1e-9) < 1.0
 }
 
 /// Apply `psd0` or `psda` eigenvalue repair to a symmetric `dim x dim` matrix in place.
@@ -14835,12 +14848,29 @@ mod ranktest_screen_tests {
                     let column: Vec<f64> = mat[j..].iter().step_by(m).copied().collect();
                     let rest = gs_residual_vec(&basis, &column, &sqrt_w);
                     let share = weighted_norm(&rest, &sqrt_w) / weighted_norm(&column, &sqrt_w);
-                    assert!(share > 1e-8, "{power} {least} {j}: {share}");
+                    assert!(share > 1e-9, "{power} {least} {j}: {share}");
                     let length = rest.iter().map(|v| v * v).sum::<f64>().sqrt();
                     basis.push(rest.iter().map(|v| v / length).collect());
                 }
             }
         }
         assert!(short > 10 && long > 40, "{short} {long}");
+    }
+
+    /// The last column follows from the others, but no pivot is small before it: only the inverse
+    /// shows that rounding decides about the last one.
+    #[test]
+    fn chains_of_close_columns_are_not_far_from_collinear() {
+        let wave = |i: usize, j: usize| (((i * (j + 1)) % 997) as f64 * 0.0063 + j as f64).sin();
+        for (near, m) in [(0.05, 6), (0.05, 8), (0.01, 5), (0.004, 4), (0.002, 4)] {
+            let cell = |i: usize, j: usize| match j {
+                0 => wave(i, 0),
+                j if j + 1 == m => wave(i, m - 2),
+                j => wave(i, j - 1) + near * wave(i, j),
+            };
+            let mat: Vec<f64> = (0..997 * m).map(|at| cell(at / m, at % m)).collect();
+            let all: Vec<usize> = (0..m).collect();
+            assert!(!are_far_from_collinear(&mat, m, &all, &[1.0; 997]));
+        }
     }
 }

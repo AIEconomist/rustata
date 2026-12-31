@@ -81,22 +81,15 @@ fn an_exact_test_that_needs_too_much_memory_is_r_910() {
     let table =
         "83 46 \\ 68 53 \\ 59 47 \\ 61 42 \\ 47 41 \\ 42 48 \\ 66 35 \\ 61 39 \\ 42 39 \\ 53 28";
     let mut s = StataSession::new(".");
+    let rc = |s: &mut StataSession, line: &str| s.run_script(line).unwrap_err().rc();
     s.run_script(&format!("quietly tabi {table}, chi2 replace\n"))
         .unwrap();
-    let error = s
-        .run_script(&format!("tabi {table}, exact chi2\n"))
-        .unwrap_err();
-    assert_eq!(error.rc(), 910);
+    assert_eq!(rc(&mut s, &format!("tabi {table}, exact chi2\n")), 910);
     assert!(s.r_returns().get_scalar("N").is_none());
-    let error = s
-        .run_script("tabulate row col [fw = pop], exact chi2 matcell(M)\n")
-        .unwrap_err();
-    assert_eq!(error.rc(), 910);
+    let again = "tabulate row col [fw = pop], exact chi2 matcell(M)\n";
+    assert_eq!(rc(&mut s, again), 910);
     let r = |name: &str| number(s.r_returns().get_scalar(name));
-    assert_eq!(
-        (r("N"), r("r"), r("c")),
-        (Some(1000.0), Some(10.0), Some(2.0))
-    );
+    assert_eq!(["N", "r", "c"].map(r), [1000.0, 10.0, 2.0].map(Some));
     assert!(r("chi2").is_some() && r("p_exact").is_none());
     assert_eq!(s.matrix("M").unwrap().rows, 10);
 }

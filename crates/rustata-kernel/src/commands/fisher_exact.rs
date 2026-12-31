@@ -19,12 +19,15 @@ use crate::dataset::FxBuildHasher;
 const STEPS: usize = 256;
 /// Tables count as equally likely up to this difference of the logarithms.
 const TIE: f64 = 1e-7;
+/// Most tables in one sum. Beyond it the numbers would soon be too large for an `f64`, and
+/// `exp()` of what they are multiplied with too small.
+const MOST: f64 = 1e200;
 /// Rounding makes the sums of equally likely partial tables differ by less than this.
 const SAME: f64 = 1e-9;
 
 #[derive(Debug, PartialEq)]
 pub(crate) enum ExactError {
-    /// More different partial tables than the limit, or too many steps.
+    /// More different partial tables than the limit, too many steps, or numbers above [`MOST`].
     TooLarge,
     Interrupted,
 }
@@ -255,7 +258,7 @@ impl Test<'_> {
         p: &mut f64,
     ) -> Result<Level, ExactError> {
         let mut next: HashMap<Vec<usize>, Node, FxBuildHasher> = HashMap::default();
-        let mut kept = 0;
+        let (mut kept, mut countable) = (0, true);
         for (left, paths) in level {
             let all = for_each_filling(&left, amount, &self.lf, &mut |x, added| {
                 let still = left.iter().zip(x).map(|(left, x)| left - x);
@@ -282,8 +285,9 @@ impl Test<'_> {
                         (sum, 0.0)
                     });
                     equal.1 += number;
+                    countable &= equal.1 < MOST;
                 }
-                kept <= self.limit && self.take(8 + some.saturating_sub(none))
+                countable && kept <= self.limit && self.take(8 + some.saturating_sub(none))
             });
             if !all {
                 return Err(self.error());
@@ -422,7 +426,8 @@ impl Pair<'_> {
         let Self { lf, u, v, t } = *self;
         let (low, high) = (t.saturating_sub(v), u.min(t));
         // The sum falls up to the likeliest table and rises behind it.
-        let top = ((t + 1) * (u + 1) / (u + v + 2)).clamp(low, high);
+        let top =
+            (((t + 1) as u64 * (u + 1) as u64 / (u + v + 2) as u64) as usize).clamp(low, high);
         if self.sum(top) >= enough {
             let all = lf[u + v] - lf[u] - lf[v] - lf[t] - lf[u + v - t];
             return (ln_scale + all).exp();
@@ -451,8 +456,9 @@ impl Pair<'_> {
             }
             sum
         };
-        let down = |x: usize| (x * (v + x - t)) as f64 / ((u - x + 1) * (t - x + 1)) as f64;
-        let up = |x: usize| ((u - x) * (t - x)) as f64 / ((x + 1) * (v + x + 1 - t)) as f64;
+        let times = |x: usize, y: usize| x as f64 * y as f64;
+        let down = |x: usize| times(x, v + x - t) / times(u - x + 1, t - x + 1);
+        let up = |x: usize| times(u - x, t - x) / times(x + 1, v + x + 1 - t);
         side(low, &down) + side(high, &up)
     }
 }
@@ -497,19 +503,9 @@ mod tests {
                 .wrapping_add(1_442_695_040_888_963_407);
             (state >> 33) as usize % below
         };
-        let shapes = [
-            (2, 2),
-            (2, 5),
-            (3, 2),
-            (3, 3),
-            (4, 2),
-            (3, 4),
-            (4, 4),
-            (5, 3),
-            (1, 3),
-        ];
         for case in 0..180 {
-            let (r, c) = shapes[case % shapes.len()];
+            let r = [2, 2, 3, 3, 4, 3, 4, 5, 1][case % 9];
+            let c = [2, 5, 2, 3, 2, 4, 4, 3, 3][case % 9];
             let mut counts = vec![vec![0u64; c]; r];
             for _ in 0..1 + draw(if r * c > 9 { 16 } else { 40 }) {
                 let i = draw(r).min(draw(r));
@@ -518,18 +514,12 @@ mod tests {
             }
             let p = exact_p(&counts, 1 << 20, &|| false).expect("a small table");
             let listed = p_of_list(&counts);
-            assert!(
-                (p - listed).abs() < 1e-11 * listed,
-                "{counts:?}: {p} vs {listed}"
-            );
+            assert!((p / listed - 1.0).abs() < 1e-11, "{counts:?}: {p} {listed}");
             let turned: Vec<Vec<u64>> = (0..c)
                 .map(|j| counts.iter().map(|row| row[j]).collect())
                 .collect();
             let turned = exact_p(&turned, 1 << 20, &|| false).expect("a small table");
-            assert!(
-                (p - turned).abs() < 1e-11 * p,
-                "{counts:?}: {p} vs {turned} turned"
-            );
+            assert!((p / turned - 1.0).abs() < 1e-11, "{counts:?}: {p} {turned}");
         }
     }
 
@@ -558,6 +548,18 @@ mod tests {
             let p = exact_p(&counts, 1 << 20, &|| false).expect("a table of moderate size");
             assert!((p - stata).abs() < 1e-9, "{table}: {p}");
         }
+    }
+
+    /// Pairs as in a matched experiment: few partial tables, each of which stands for very many.
+    #[test]
+    fn stops_when_the_tables_cannot_be_counted() {
+        let pairs = |n: usize| -> Vec<Vec<u64>> {
+            let kinds = [[2, 0], [0, 2], [1, 1], [1, 1]];
+            (0..n).map(|i| kinds[i * 5 / n % 4].to_vec()).collect()
+        };
+        assert!(exact_p(&pairs(200), 1 << 20, &|| false).is_ok_and(|p| p < 1.0));
+        let many = exact_p(&pairs(1500), 1 << 20, &|| false);
+        assert_eq!(many, Err(ExactError::TooLarge));
     }
 
     #[test]

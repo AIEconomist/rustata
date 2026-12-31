@@ -7052,7 +7052,7 @@ fn two_way_stats(n: &[Vec<f64>], opts: &TabOpts) -> TwoWayStats {
     stats
 }
 
-/// Different partial tables that `exact(1)` keeps, 200 MB at most. Stata gives up earlier.
+/// Different partial tables that `exact(1)` keeps, in some 300 MB. Stata gives up earlier.
 const EXACT_TABLES: usize = 1 << 22;
 
 /// The number of `exact(#)`: 1 without one, and 0 is no test. Black-box Stata 19.5: r(198) unless
@@ -7289,6 +7289,7 @@ fn tabulate_twoway(
     let (fisher, failed) = if opts.exact > 0 && r > 0 && c > 0 {
         match fisher_exact(session, &n, opts.exact) {
             Ok(p) => (Some(p), None),
+            Err(error) if error.is_interrupted() => return Err(error),
             Err(error) => (None, Some(error)),
         }
     } else {

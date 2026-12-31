@@ -4279,11 +4279,14 @@ fn view_rows_cell_by_cell(
 ) -> MataResult<Option<RealMatrix>> {
     let n_cols = cols.map_or(view.cols(), <[usize]>::len);
     let columns = || (0..n_cols).map(|i| cols.map_or(i, |cols| cols[i]));
-    let is_computed = |col| view.virtual_col(col).is_some();
+    // Whole columns are read much faster than cells, but computed ones for all observations. So
+    // cells are better only as long as they are few.
+    let computed = columns().filter(|&col| view.virtual_col(col).is_some());
+    let few = || rows.len() * n_cols < ds.n_obs() / 4 * computed.count();
     if view.kind() != ViewKind::Numeric
         || n_cols == 0
         || rows.is_empty()
-        || rows.len() > 1 && (rows.len() >= ds.n_obs() || !columns().any(is_computed))
+        || rows.len() > 1 && !few()
     {
         return Ok(None);
     }
