@@ -5698,6 +5698,29 @@ fn random_sort_perm(
     }
 }
 
+/// Whether Stata finds the rows `uniq` among `rows` of them without a sort, so that the random numbers of
+/// `sort` stay where they are. `uniq` has its values from the least to the largest, and then those
+/// that are missing.
+///
+/// Black-box Stata 19.5: more than 10,000 rows, a single column whose numbers are whole, and at least
+/// one of them, with the largest less than two numbers per row above the smallest. Missing values
+/// do not matter. A matrix without columns is not sorted either.
+fn unique_without_sort(uniq: &MataValue, rows: usize) -> bool {
+    const FEW_ROWS: usize = 10_000;
+    let cols = uniq.shape().1;
+    let MataValue::RealMatrix(m) = uniq else {
+        return cols == 0;
+    };
+    if cols != 1 || rows <= FEW_ROWS {
+        return cols == 0;
+    }
+    let numbers = || m.as_slice().iter().map_while(|cell| cell.value());
+    let (Some(least), Some(most)) = (numbers().next(), numbers().last()) else {
+        return false;
+    };
+    most - least < 2.0 * rows as f64 && numbers().all(|x| x.fract() == 0.0)
+}
+
 fn b_uniqrows(c: &mut Call<'_>) -> MataResult<MataValue> {
     c.arity(1, 2)?;
     let v = c.value(0)?.into_owned();
@@ -5705,21 +5728,22 @@ fn b_uniqrows(c: &mut Call<'_>) -> MataResult<MataValue> {
     let k = v.shape().1;
     let keys: Vec<(usize, bool)> = (0..k).map(|j| (j, false)).collect();
     let sorted = SortedRows::new(&v, &keys)?;
-    if sorted.len() > 1 {
-        c.host_mut().sort_numbers(sorted.len(), false)?;
-    }
     let (firsts, counts) = sorted.firsts()?;
     let uniq = crate::vm::select_value(&v, Some(&firsts), None)?;
-    if !with_count {
-        return Ok(uniq);
+    let sorts = sorted.len() > 1 && !unique_without_sort(&uniq, sorted.len());
+    // Black-box Stata 19.5: a matrix without columns gets no counts, and texts cannot have them,
+    // which is said before the sort.
+    let result = if with_count && k > 0 {
+        let counts = counts.into_iter().map(|n| MataReal::new(n as f64));
+        let counts = rv(Matrix::col_vector(counts.collect()));
+        crate::vm::join_values(&uniq, &counts, true)?
+    } else {
+        uniq
+    };
+    if sorts {
+        c.host_mut().sort_numbers(sorted.len(), false)?;
     }
-    let cnt = rv(Matrix::col_vector(
-        counts
-            .into_iter()
-            .map(|n| MataReal::new(n as f64))
-            .collect(),
-    ));
-    crate::vm::join_values(&uniq, &cnt, true)
+    Ok(result)
 }
 
 /// `panelsetup(V, col [, minobs [, maxobs]])`: one `(first, last)` row per run of equal

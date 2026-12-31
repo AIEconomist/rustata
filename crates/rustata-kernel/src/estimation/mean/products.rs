@@ -64,8 +64,7 @@ fn add_products<T>(
         // Items that are missing at the end count as zeros, which do not change a sum.
         left[n * q..].fill(0.0);
         right[n * q..].fill(0.0);
-        // `dispatch` only selects the instruction set.
-        faer::traits::pulp::Arch::new().dispatch(
+        rustata_mata::wide::wide(
             #[inline(always)]
             || {
                 for (a, cells) in (first..).zip(sums.chunks_exact_mut(q)) {

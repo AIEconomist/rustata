@@ -1448,8 +1448,7 @@ fn leading_block(m: &[f64], width: usize, rows: usize, cols: usize) -> Vec<f64> 
 fn fitted_rows(z: &[f64], q_mat: &[f64], l: usize, k: usize) -> Vec<f64> {
     let q_cols = transpose(q_mat, k, l);
     let mut xhat = vec![0.0; z.len() / l * k];
-    // `dispatch` only selects the instruction set.
-    faer::traits::pulp::Arch::new().dispatch(
+    rustata_mata::wide::wide(
         #[inline(always)]
         || {
             for (out, zi) in xhat.chunks_exact_mut(k).zip(z.chunks_exact(l)) {

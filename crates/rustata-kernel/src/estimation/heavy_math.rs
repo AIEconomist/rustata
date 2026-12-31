@@ -455,7 +455,10 @@ fn erfcx_up_to_4<const L: usize>(x: &[f64; L]) -> [f64; L] {
             den[e] = (den[e] + Q2[i]) * x[e];
         }
     }
-    std::array::from_fn(|e| (num[e] + P2[7]) / (den[e] + Q2[7]))
+    for e in 0..L {
+        num[e] = (num[e] + P2[7]) / (den[e] + Q2[7]);
+    }
+    num
 }
 
 /// `exp(x^2) erfc(x)` for `x > 4`.
@@ -536,7 +539,10 @@ fn erf_small_each<const L: usize>(x: &[f64; L]) -> [f64; L] {
             den[e] = (den[e] + Q1[i]) * y[e];
         }
     }
-    std::array::from_fn(|e| x[e] * (num[e] + P1[3]) / (den[e] + Q1[3]))
+    for e in 0..L {
+        num[e] = x[e] * (num[e] + P1[3]) / (den[e] + Q1[3]);
+    }
+    num
 }
 
 #[inline]

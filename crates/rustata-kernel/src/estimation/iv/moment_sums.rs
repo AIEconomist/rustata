@@ -133,7 +133,10 @@ impl WithSimd for AddFitted<'_> {
         let (groups, rest) = self.out.as_chunks_mut::<ROWS>();
         let done = groups.len() * ROWS;
         for (g, sums) in groups.iter_mut().enumerate() {
-            let rows: [&[f64]; ROWS] = std::array::from_fn(|k| &x.row(g * ROWS + k)[..b.len()]);
+            let mut rows: [&[f64]; ROWS] = [&[]; ROWS];
+            for (k, row) in rows.iter_mut().enumerate() {
+                *row = &x.row(g * ROWS + k)[..b.len()];
+            }
             let mut now = *sums;
             for (j, b) in b.iter().enumerate() {
                 for (sum, row) in now.iter_mut().zip(&rows) {

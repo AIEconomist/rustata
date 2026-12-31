@@ -291,25 +291,51 @@ fn stata_matrix_from_vals(
     StataMatrix {
         rows,
         cols,
-        row_stripes: row_names
-            .iter()
-            .map(|r| (String::new(), r.clone()))
-            .collect(),
-        col_stripes: col_names
-            .iter()
-            .map(|c| (String::new(), c.clone()))
-            .collect(),
-        values: vals
-            .iter()
-            .map(|&v| {
-                if v.is_finite() {
-                    MatrixCell::Finite(v)
-                } else {
-                    MatrixCell::Missing(StataMissing::Dot)
-                }
-            })
-            .collect(),
+        row_stripes: without_equation(row_names),
+        col_stripes: without_equation(col_names),
+        values: vals.iter().map(|&v| finite_or_missing(v)).collect(),
         notes: Default::default(),
+    }
+}
+
+fn without_equation(names: &[String]) -> Vec<(String, String)> {
+    let names = names.iter();
+    names.map(|name| (String::new(), name.clone())).collect()
+}
+
+fn finite_or_missing(v: f64) -> MatrixCell {
+    if v.is_finite() {
+        MatrixCell::Finite(v)
+    } else {
+        MatrixCell::Missing(StataMissing::Dot)
+    }
+}
+
+/// Most rows and columns of a matrix, as in Stata/SE.
+const LARGEST_MATRIX: usize = 11_000;
+
+/// The covariances of the disturbances of the panels.
+enum PanelCovariances {
+    /// Only the variances; all others are zero.
+    Diagonal(Vec<f64>),
+    /// All of them, one row per panel.
+    Full(Vec<f64>),
+}
+
+impl PanelCovariances {
+    fn matrix(&self, row_names: &[String], col_names: &[String]) -> StataMatrix {
+        let n_g = row_names.len();
+        match self {
+            Self::Full(cells) => stata_matrix_from_vals(n_g, n_g, row_names, col_names, cells),
+            Self::Diagonal(variances) => {
+                let mut values = vec![MatrixCell::Finite(0.0); n_g * n_g];
+                for (cell, &variance) in values.iter_mut().step_by(n_g + 1).zip(variances) {
+                    *cell = finite_or_missing(variance);
+                }
+                let (rows, cols) = (without_equation(row_names), without_equation(col_names));
+                StataMatrix::new(n_g, n_g, rows, cols, values)
+            }
+        }
     }
 }
 
@@ -551,9 +577,10 @@ struct PcseMeat<'a> {
     px: usize,
     /// For each period the panel and the row of its observations.
     periods: &'a [&'a [(usize, usize)]],
-    /// The covariances of the `n_g` panels.
+    /// The covariances of the panels, one row of `step` numbers per panel; or, with a `step` of 0,
+    /// only their variances, for periods of a single row.
     sigma: &'a [f64],
-    n_g: usize,
+    step: usize,
 }
 
 /// `WithSimd` only selects the instruction set that everything inlined here is compiled for.
@@ -598,7 +625,7 @@ impl WithSimd for PcseMeat<'_> {
                 }
             }
             for &(panel, row) in *period {
-                let sigma = &self.sigma[panel * self.n_g..(panel + 1) * self.n_g];
+                let sigma = &self.sigma[panel * self.step..];
                 own.clear();
                 let cells = x[row * px..(row + 1) * px].iter().copied().enumerate();
                 own.extend(cells.filter(|&(_, v)| is_used(v)));
@@ -811,6 +838,12 @@ fn exec_xtpcse_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessi
     }
 
     let layout = build_panel_layout(session, &panel_var, time_var_opt.as_deref(), &data.sample)?;
+    if panels_opt == PcsePanels::Correlated && layout.n_g > LARGEST_MATRIX {
+        return Err(SessionError::runtime(
+            915,
+            "unable to allocate matrix; more than 11,000 panels",
+        ));
+    }
     let all_rows: Vec<usize> = (0..n).collect();
     let kept = screen_collinear(&mut data.expanded, &all_rows, &w, !noconstant);
     let px = kept.len();
@@ -975,29 +1008,23 @@ fn exec_xtpcse_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessi
     let bread = invert_sym(&xtx, px)
         .ok_or_else(|| SessionError::runtime(498, "xtpcse: X'X is singular"))?;
 
-    let mut sigma = vec![0.0; n_g * n_g];
-    let mut n_cf = 0usize;
-    let mut v_act = match panels_opt {
+    let (mut v_act, sigma, n_cv) = match panels_opt {
         PcsePanels::Independent => {
             let rss_w: f64 = u_w.iter().map(|u| u * u).sum();
             let s2 = rss_w / n_eff.max(1.0);
-            for i in 0..n_g {
-                sigma[i * n_g + i] = s2;
-            }
-            n_cf = 1;
-            bread.iter().map(|&b| b * s2).collect::<Vec<f64>>()
+            let v: Vec<f64> = bread.iter().map(|&b| b * s2).collect();
+            (v, PanelCovariances::Diagonal(vec![s2; n_g]), 1)
         }
         PcsePanels::Heteroskedastic => {
-            for (i, pg) in layout.panels.iter().enumerate() {
+            let variance = |pg: &PanelGroup| {
                 let denom = if is_iw {
                     pg.rows.iter().map(|&r| w[r]).sum::<f64>().max(1e-15)
                 } else {
                     pg.rows.len() as f64
                 };
-                let s2: f64 = pg.rows.iter().map(|&r| u_w[r] * u_w[r]).sum::<f64>() / denom;
-                sigma[i * n_g + i] = s2;
-            }
-            n_cf = n_g;
+                pg.rows.iter().map(|&r| u_w[r] * u_w[r]).sum::<f64>() / denom
+            };
+            let variances: Vec<f64> = layout.panels.iter().map(variance).collect();
             // Each row only meets itself.
             let rows = layout.panels.iter().enumerate();
             let rows: Vec<(usize, usize)> = rows
@@ -1007,15 +1034,16 @@ fn exec_xtpcse_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessi
                 x: &x_w,
                 px,
                 periods: &rows.chunks(1).collect::<Vec<_>>(),
-                sigma: &sigma,
-                n_g,
+                sigma: &variances,
+                step: 0,
             });
             let bm = matmul(&bread, &meat, px, px, px);
             let mut v = matmul(&bm, &bread, px, px, px);
             symmetrize(&mut v, px);
-            v
+            (v, PanelCovariances::Diagonal(variances), n_g)
         }
         PcsePanels::Correlated => {
+            let mut sigma = vec![0.0; n_g * n_g];
             if pairwise {
                 // Pairwise intersection of time periods per panel pair (i, j).
                 // For `[iw]`, Stata weights upper-triangle pair `(i, j)` (`i <= j`) by panel `j`'s
@@ -1051,7 +1079,6 @@ fn exec_xtpcse_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessi
                             let val = sums[i * n_g + j] / d;
                             sigma[i * n_g + j] = val;
                             sigma[j * n_g + i] = val;
-                            n_cf += 1;
                         }
                     }
                 }
@@ -1100,7 +1127,6 @@ fn exec_xtpcse_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessi
                         }
                     }
                 }
-                n_cf = n_g * (n_g + 1) / 2;
             }
             // Meat = sum_t (sum_{i in S_t} sum_{j in S_t} Sigma_{ij} x_{i,t} x_{j,t}')
             let meat = Arch::new().dispatch(PcseMeat {
@@ -1108,12 +1134,12 @@ fn exec_xtpcse_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessi
                 px,
                 periods: &by_time.values().map(Vec::as_slice).collect::<Vec<_>>(),
                 sigma: &sigma,
-                n_g,
+                step: n_g,
             });
             let bm = matmul(&bread, &meat, px, px, px);
             let mut v = matmul(&bm, &bread, px, px, px);
             symmetrize(&mut v, px);
-            v
+            (v, PanelCovariances::Full(sigma), n_g * (n_g + 1) / 2)
         }
     };
     if df_scale != 1.0 {
@@ -1200,8 +1226,15 @@ fn exec_xtpcse_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessi
         "rmse",
         (rss / (n_eff - (px as f64)).max(1.0)).sqrt(),
     );
-    put(&mut scalars, "n_cf", n_cf as f64);
-    put(&mut scalars, "n_cv", n_cf as f64);
+    // The numbers of coefficients, covariances and autocorrelations that were estimated.
+    let n_cr = match corr {
+        PcseCorr::Independent => 0,
+        PcseCorr::Ar1 => 1,
+        PcseCorr::Psar1 => n_g,
+    };
+    put(&mut scalars, "n_cf", px as f64);
+    put(&mut scalars, "n_cv", n_cv as f64);
+    put(&mut scalars, "n_cr", n_cr as f64);
     put(&mut scalars, "rank", px as f64);
     put(&mut scalars, "rc", 0.0);
 
@@ -1259,18 +1292,18 @@ fn exec_xtpcse_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessi
     }
     put_weight_macros(&mut macros, data.weight.as_ref());
 
-    let r_names: Vec<String> = (1..=n_g).map(|i| format!("r{i}")).collect();
-    let c_names: Vec<String> = if panels_opt == PcsePanels::Heteroskedastic {
-        r_names.clone()
-    } else {
-        (1..=n_g).map(|i| format!("c{i}")).collect()
-    };
+    // Stata leaves out what does not fit into a matrix.
     let mut extra_matrices = BTreeMap::new();
-    extra_matrices.insert(
-        "Sigma".to_string(),
-        stata_matrix_from_vals(n_g, n_g, &r_names, &c_names, &sigma),
-    );
-    if !rhos.is_empty() {
+    if n_g <= LARGEST_MATRIX {
+        let r_names: Vec<String> = (1..=n_g).map(|i| format!("r{i}")).collect();
+        let c_names: Vec<String> = if panels_opt == PcsePanels::Heteroskedastic {
+            r_names.clone()
+        } else {
+            (1..=n_g).map(|i| format!("c{i}")).collect()
+        };
+        extra_matrices.insert("Sigma".to_string(), sigma.matrix(&r_names, &c_names));
+    }
+    if !rhos.is_empty() && n_cr <= LARGEST_MATRIX {
         let r_vals = if corr == PcseCorr::Ar1 {
             vec![rhos[0]]
         } else {
@@ -11941,13 +11974,29 @@ mod aie279_ar1_tests {
                     px,
                     periods: &periods.iter().map(Vec::as_slice).collect::<Vec<_>>(),
                     sigma: &sigma,
-                    n_g,
+                    step: n_g,
                 });
-                assert_same_bits(
-                    &got,
-                    &want,
-                    &format!("{full} full, {levels} levels, {odd_x}"),
-                );
+                let what = format!("{full} full, {levels} levels, {odd_x}");
+                assert_same_bits(&got, &want, &what);
+
+                // Rows that only meet themselves need the variances alone.
+                let rows: Vec<(usize, usize)> = periods.concat();
+                let of_one_row = |sigma: &[f64], step| {
+                    Arch::new().dispatch(PcseMeat {
+                        x: &x,
+                        px,
+                        periods: &rows.chunks(1).collect::<Vec<_>>(),
+                        sigma,
+                        step,
+                    })
+                };
+                let variances: Vec<f64> = sigma.iter().copied().step_by(n_g + 1).collect();
+                let mut diagonal = vec![0.0; n_g * n_g];
+                for (cell, &variance) in diagonal.iter_mut().step_by(n_g + 1).zip(&variances) {
+                    *cell = variance;
+                }
+                let (got, want) = (of_one_row(&variances, 0), of_one_row(&diagonal, n_g));
+                assert_same_bits(&got, &want, &format!("{what}, variances"));
             }
         }
     }

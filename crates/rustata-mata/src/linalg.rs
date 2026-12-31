@@ -225,7 +225,7 @@ fn cholesky_factor(mut a: Vec<f64>, n: usize) -> Option<Vec<f64>> {
     // The transposed factor has each column of `L` in one piece of memory, so that a whole column
     // is reduced at once. Wide registers give the same bits.
     for_each_below_diagonal(n, |i, j| a[j * n + i] = a[i * n + j]);
-    let positive_definite = pulp::Arch::new().dispatch(
+    let positive_definite = crate::wide::wide(
         #[inline(always)]
         || cholesky_columns(&mut a, n),
     );

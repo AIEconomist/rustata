@@ -126,7 +126,9 @@ impl Sums<'_> {
     #[inline(always)]
     fn few<const Q: usize>(mut self) {
         let whole = self.p - self.p % 4;
-        (0..whole).step_by(4).for_each(|a| self.tile::<4, Q>(a));
+        for tile in 0..whole / 4 {
+            self.tile::<4, Q>(4 * tile);
+        }
         match self.p - whole {
             1 => self.tile::<1, Q>(whole),
             2 => self.tile::<2, Q>(whole),

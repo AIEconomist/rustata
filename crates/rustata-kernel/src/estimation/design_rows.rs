@@ -344,7 +344,10 @@ pub(crate) fn add_dots(x: &[f64], p: usize, b: &[f64], from: usize, out: &mut [f
     let (groups, rest) = out.as_chunks_mut::<ROWS>();
     let done = groups.len() * ROWS;
     for (sums, x) in groups.iter_mut().zip(x.chunks_exact(ROWS * p)) {
-        let rows: [&[f64]; ROWS] = std::array::from_fn(|r| &x[r * p..][..b.len()]);
+        let mut rows = [&x[..0]; ROWS];
+        for (row, x) in rows.iter_mut().zip(x.chunks_exact(p)) {
+            *row = &x[..b.len()];
+        }
         let mut acc = *sums;
         for j in from..b.len() {
             for (sum, row) in acc.iter_mut().zip(&rows) {

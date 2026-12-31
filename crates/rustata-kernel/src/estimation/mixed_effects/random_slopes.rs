@@ -1513,16 +1513,12 @@ impl WithSimd for AddRows<'_> {
             for (other, to) in own.into_iter().enumerate().take(others) {
                 let Some(to) = to else { continue };
                 let mut moments = work.moments.chunks_exact(points);
-                let mut mean = |kind| {
-                    let moment = moments.next().unwrap_or_default();
-                    -vectors::dot(moment, kept(kind))
-                };
-                let with_eta = mean(3 + 3 * other);
+                let with_eta = next_mean(&mut moments, kept(3 + 3 * other));
                 for (a, xa) in x.iter().enumerate() {
                     h[a * len + to] += with_eta * xa;
                 }
                 for c in 0..q {
-                    let with_effect = mean(3 + 3 * other);
+                    let with_effect = next_mean(&mut moments, kept(3 + 3 * other));
                     for (j, _) in (model.cells.iter().enumerate()).filter(|(_, cell)| cell.1 == c) {
                         let cell = first_cell + j;
                         let f = with_effect * z[model.cells[j].0];
@@ -1536,6 +1532,12 @@ impl WithSimd for AddRows<'_> {
             }
         }
     }
+}
+
+/// Minus the products of the next one of the `moments` with `kept`.
+#[inline(always)]
+fn next_mean(moments: &mut std::slice::ChunksExact<'_, f64>, kept: &[f64]) -> f64 {
+    -vectors::dot(moments.next().unwrap_or_default(), kept)
 }
 
 /// Subtracts the covariance of the rows of `scores` from the upper triangle of `neg_h`. Their means

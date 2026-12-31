@@ -93,6 +93,8 @@ pub mod vm;
 #[forbid(unsafe_code)]
 pub mod vmath;
 #[forbid(unsafe_code)]
+pub mod wide;
+#[forbid(unsafe_code)]
 pub mod within;
 
 pub use error::{MataError, MataResult};

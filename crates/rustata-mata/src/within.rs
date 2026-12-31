@@ -308,7 +308,9 @@ impl<'a, const K: usize> SideBySide<'a, K> {
 fn gather<const K: usize>(columns: &[&[f64]; K], from: usize, block: &mut [[f64; K]]) {
     let columns: [&[f64]; K] = std::array::from_fn(|k| &columns[k][from..][..block.len()]);
     for (i, x) in block.iter_mut().enumerate() {
-        *x = std::array::from_fn(|k| columns[k][i]);
+        for (x, column) in x.iter_mut().zip(&columns) {
+            *x = column[i];
+        }
     }
 }
 
