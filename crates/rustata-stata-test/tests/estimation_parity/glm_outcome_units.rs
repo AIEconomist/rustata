@@ -211,6 +211,29 @@ assert mreldif(ROW, ONE) < 3e-2"
     }
 }
 
+/// An exact fit and one without degrees of freedom have no dispersion: r(430) as in Stata, and no missing
+/// values in `e(V)`.
+#[test]
+fn glm_with_a_large_outcome_and_no_dispersion() {
+    let mut session = StataSession::new(std::env::temp_dir());
+    run(&mut session, DATA);
+    run(
+        &mut session,
+        "quietly keep in 1/50
+quietly replace x = _n / 10
+quietly replace off = .1 * x * 1e12
+quietly replace y = 1e14
+capture glm y x, offset(off) technique(bfgs)
+assert _rc == 430
+quietly keep in 1/4
+quietly replace y = (100 + 50 * _n + 7 * mod(_n, 2)) * 1e12
+mat S = (0, 55e12, 105e12, 155e12, 150e12)
+mat colnames S = 1b.id 2.id 3.id 4.id _cons
+capture glm y i.id, family(gamma) link(identity) from(S) technique(bfgs)
+assert _rc == 430",
+    );
+}
+
 /// GitHub #69: what reads the results of such a fit.
 #[test]
 fn postestimation_after_glm_with_a_large_outcome() {

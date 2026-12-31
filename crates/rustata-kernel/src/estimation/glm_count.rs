@@ -3575,34 +3575,35 @@ fn exec_glm_inner(session: &mut StataSession, rest: &str, cmd: &str) -> Result<(
                     config.max_iter = 0;
                 }
                 // The fit from `b0` and the dispersion `phi`, and what the evaluator then knows
-                let search = |problem: &GlmProblem<'_>, b0: &[f64], phi: f64| {
-                    // The constant of the likelihood is the same at every mean. At those of a far start
-                    // both sums would be huge, and their difference noise.
-                    let near = |(&y, &m): (&f64, &f64)| match family {
-                        Family::Binomial(_) => m / 2.0,
-                        _ if y > 0.0 => y,
-                        _ => 1.0,
+                let search =
+                    |problem: &GlmProblem<'_>, b0: &[f64], phi: f64, config: &OptConfig| {
+                        // The constant of the likelihood is the same at every mean. At those of a far start
+                        // both sums would be huge, and their difference noise.
+                        let near = |(&y, &m): (&f64, &f64)| match family {
+                            Family::Binomial(_) => m / 2.0,
+                            _ if y > 0.0 => y,
+                            _ => 1.0,
+                        };
+                        let mus: Vec<f64> = problem.y.iter().zip(&m_vals).map(near).collect();
+                        let quasi =
+                            |i: usize| md.w[i] * family.quasi_ll(problem.y[i], mus[i], m_vals[i]);
+                        let mut evaluator = MlEvaluator {
+                            problem,
+                            cancel: &cancel,
+                            weight_kind,
+                            bhhh: config.schedule.uses_bhhh(),
+                            refresh,
+                            phi,
+                            used: 1.0,
+                            scored: 1.0,
+                            gaussian: gaussian.then_some((n_eff, left)),
+                            constant: glm_loglik(&family, &problem.y, &mus, &m_vals, &md.w, 1.0)
+                                - problem.total((0..n).map(quasi), None),
+                            outside: false,
+                        };
+                        let fit = optimize_derivative(&mut evaluator, b0, config);
+                        (fit, [evaluator.used, evaluator.scored], evaluator.outside)
                     };
-                    let mus: Vec<f64> = problem.y.iter().zip(&m_vals).map(near).collect();
-                    let quasi =
-                        |i: usize| md.w[i] * family.quasi_ll(problem.y[i], mus[i], m_vals[i]);
-                    let mut evaluator = MlEvaluator {
-                        problem,
-                        cancel: &cancel,
-                        weight_kind,
-                        bhhh: config.schedule.uses_bhhh(),
-                        refresh,
-                        phi,
-                        used: 1.0,
-                        scored: 1.0,
-                        gaussian: gaussian.then_some((n_eff, left)),
-                        constant: glm_loglik(&family, &problem.y, &mus, &m_vals, &md.w, 1.0)
-                            - problem.total((0..n).map(quasi), None),
-                        outside: false,
-                    };
-                    let fit = optimize_derivative(&mut evaluator, b0, &config);
-                    (fit, [evaluator.used, evaluator.scored], evaluator.outside)
-                };
                 let phi = match opts.scale {
                     Scale::Fixed(v) if family.has_dispersion() => v,
                     _ if refresh.is_some() && opts.from_spec.is_none() => {
@@ -3612,7 +3613,7 @@ fn exec_glm_inner(session: &mut StataSession, rest: &str, cmd: &str) -> Result<(
                     }
                     _ => 1.0,
                 };
-                let mut found = search(&problem, &b0, phi);
+                let mut found = search(&problem, &b0, phi, &config);
                 // GitHub #69: the steps meet the limits of `swept_information` too, and stop anywhere.
                 // Newton steps that converged with all terms are right.
                 let sound =
@@ -3643,7 +3644,12 @@ fn exec_glm_inner(session: &mut StataSession, rest: &str, cmd: &str) -> Result<(
                     let from_1 = refresh.is_some() && opts.from_spec.is_some();
                     let of_phi = problem.dispersion_unit(unit);
                     let start = if from_1 { 1.0 } else { phi / of_phi };
-                    let (fit, phis, outside) = search(&natural, &b0, start);
+                    // Only a maximum may count, so `nonrtolerance` does not hold here
+                    let strict = OptConfig {
+                        ignore_nrtol: false,
+                        ..config.clone()
+                    };
+                    let (fit, phis, outside) = search(&natural, &b0, start, &strict);
                     cancel.check()?;
                     if let Ok(mut fit) = fit {
                         // The limits of the means have a fixed size as well
@@ -3652,18 +3658,19 @@ fn exec_glm_inner(session: &mut StataSession, rest: &str, cmd: &str) -> Result<(
                         fit.params.iter_mut().for_each(|x| *x *= of_b);
                         let large = problem.limited_means(&fit.params);
                         let same = small.iter().zip(&large).all(within);
-                        if same && fit.error_code == 0 && fit.converged {
-                            // The dispersion of Newton steps lags as in smaller units. That of the
-                            // others depends on the steps, and the 1 of `from()` has no unit.
-                            let newton =
-                                |(step, _): &(OptTechnique, usize)| *step == OptTechnique::Nr;
-                            let lags = config.schedule.entries.iter().all(newton)
-                                && !(from_1 && phis[0] == 1.0);
-                            let [_, pearson] = problem.fit_statistics(&large);
-                            let phis = match refresh {
-                                Some(left) if !lags => [pearson / left; 2],
-                                _ => phis.map(|phi| phi * of_phi),
-                            };
+                        // The dispersion of Newton steps lags as in smaller units. That of the others
+                        // depends on the steps, and the 1 of `from()` has no unit.
+                        let newton = |(step, _): &(OptTechnique, usize)| *step == OptTechnique::Nr;
+                        let lags = config.schedule.entries.iter().all(newton)
+                            && !(from_1 && phis[0] == 1.0);
+                        let [_, pearson] = problem.fit_statistics(&large);
+                        let phis = match refresh {
+                            Some(left) if !lags => [pearson / left; 2],
+                            _ => phis.map(|phi| phi * of_phi),
+                        };
+                        // An exact fit has none, and nor has one without degrees of freedom
+                        let known = phis.iter().all(|&phi| phi.is_finite() && phi > 0.0);
+                        if same && known && fit.error_code == 0 && fit.converged {
                             (found, stopped) = ((Ok(fit), phis, outside), false);
                         }
                     }
