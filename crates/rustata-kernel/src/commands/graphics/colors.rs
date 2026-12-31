@@ -238,7 +238,12 @@ impl ColorOptions {
     pub(super) fn read(text: &str) -> Result<Self, SessionError> {
         let mut colors = Self::default();
         for opt in graph_options(text)? {
-            colors.take(&opt);
+            let known = colors.0.iter().map(BTreeMap::len).sum::<usize>();
+            let is_new = |colors: &Self| colors.0.iter().map(BTreeMap::len).sum::<usize>() > known;
+            // Black-box Stata 19.5: the same one twice is r(198).
+            if colors.take(&opt) && opt.is_given() && !is_new(&colors) {
+                return Err(SessionError::option_not_allowed(&opt.name));
+            }
         }
         for text in colors.0.iter_mut().flat_map(BTreeMap::values_mut) {
             *text = format!("\"{}\"", strip_enclosing_quotes(text.trim()));
@@ -254,19 +259,37 @@ impl ColorOptions {
                 .filter_map(move |name| BTreeMap::get(of, name))
         };
         let words = self.0.iter().flat_map(given);
+        // Black-box Stata 19.5: the opacity stays that of the weaker option, also with `none` in
+        // between, the intensity not.
+        let mut opacity = usual.get(7..9).unwrap_or("").to_string();
         words.fold(None, |color: Option<String>, list| {
             let word = list_word(list, k);
-            let weaker = color.as_deref().unwrap_or(usual);
-            let mut own = read(&word, weaker);
-            // Black-box Stata 19.5: the opacity stays that of the weaker option, the intensity not.
-            if let (Some(own), Some(opacity)) = (&mut own, weaker.get(7..9))
-                && own.len() == 7
-                && !word.contains('%')
-            {
-                own.push_str(opacity);
+            let mut own = read(&word, color.as_deref().unwrap_or(usual));
+            if let Some(own) = own.as_mut().filter(|own| *own != "none") {
+                if word.contains('%') {
+                    opacity = own[7..].to_string();
+                } else {
+                    own.truncate(7);
+                    own.push_str(&opacity);
+                }
             }
             own.or(color)
         })
+    }
+
+    /// The fill and the outline of a slice of a pie, whose fill has the intensity `by`. Black-box
+    /// Stata 19.5: the outline has no opacity.
+    pub(super) fn slice(&self, usual: &str, by: f64) -> [String; 2] {
+        let color = self.pick(0, &["color"], usual);
+        let color = color.unwrap_or_else(|| usual.to_string());
+        let fill = match color.get(..7).and_then(rgb) {
+            Some(rgb) => {
+                let [r, g, b] = intense(rgb, by);
+                format!("#{r:02x}{g:02x}{b:02x}{}", &color[7..])
+            }
+            None => color.clone(),
+        };
+        [fill, color.get(..7).unwrap_or(&color).to_string()]
     }
 
     /// The color of a line of the `k`-th variable.
@@ -399,29 +422,39 @@ impl ColorOptions {
 #[derive(Default)]
 pub(super) struct NumberedColors(Vec<(Option<Vec<f64>>, ColorOptions)>);
 
+/// The number in front of the options in `opt`, or, if it `takes_list`, the list; `None` for all.
+pub(super) fn numbers(
+    opt: &ParsedOption,
+    takes_list: bool,
+) -> Result<Option<Vec<f64>>, SessionError> {
+    let list = split_options(opt.arg.as_deref().unwrap_or("")).0;
+    let invalid = || SessionError::syntax(format!("option {}() invalid", opt.name));
+    let numbers = match list.trim() {
+        "_all" if takes_list => return Ok(None),
+        "" => return Err(SessionError::runtime(100, "a number is required")),
+        list if takes_list => crate::runtime::control_flow::expand_numlist(list)?,
+        one => vec![one.parse().map_err(|_| invalid())?],
+    };
+    let is_number = |n: &f64| n.fract() == 0.0 && *n >= 1.0;
+    if !numbers.iter().all(is_number) {
+        return Err(invalid());
+    }
+    Ok(Some(numbers))
+}
+
 impl NumberedColors {
-    /// Take the option `opt`, which names one number or, if it `takes_list`, a list or `_all`.
-    pub(super) fn take(
+    /// Take the option `opt`, which names one number.
+    pub(super) fn take(&mut self, opt: &ParsedOption) -> Result<(), SessionError> {
+        let text = split_options(opt.arg.as_deref().unwrap_or("")).1;
+        self.add(numbers(opt, false)?, text)
+    }
+
+    /// Take the options `text` for these `numbers`.
+    pub(super) fn add(
         &mut self,
-        opt: &ParsedOption,
-        takes_list: bool,
+        numbers: Option<Vec<f64>>,
+        text: &str,
     ) -> Result<(), SessionError> {
-        let (list, text) = split_options(opt.arg.as_deref().unwrap_or(""));
-        let numbers = match list.trim() {
-            "_all" if takes_list => None,
-            "" => return Err(SessionError::runtime(100, "a number is required")),
-            list if takes_list => Some(crate::runtime::control_flow::expand_numlist(list)?),
-            one => Some(vec![one.parse().map_err(|_| {
-                SessionError::syntax(format!("option {}() invalid", opt.name))
-            })?]),
-        };
-        let is_number = |n: &f64| n.fract() == 0.0 && *n >= 1.0;
-        if !numbers.iter().flatten().all(is_number) {
-            return Err(SessionError::syntax(format!(
-                "option {}() invalid",
-                opt.name
-            )));
-        }
         self.0.push((numbers, ColorOptions::read(text)?));
         Ok(())
     }
@@ -436,6 +469,22 @@ impl NumberedColors {
         let options = options.flat_map(|(_, colors)| colors.0.clone());
         ColorOptions(options.collect())
     }
+}
+
+/// The color of a text with `color(text)`, which has no opacity.
+pub(super) fn text_color(text: &str) -> Option<String> {
+    let color = read(text, INK).filter(|color| color != "none")?;
+    Some(color[..7].to_string())
+}
+
+/// Whether white text is easier to read on `color` than black text.
+pub(super) fn is_dark(color: &str) -> bool {
+    // An opacity below a half lets the white behind it through.
+    let is_pale = color.get(7..9).is_some_and(|opacity| opacity < "80");
+    let rgb = color.get(..7).and_then(rgb).filter(|_| !is_pale);
+    rgb.is_some_and(|[r, g, b]| {
+        0.299 * f64::from(r) + 0.587 * f64::from(g) + 0.114 * f64::from(b) < 140.0
+    })
 }
 
 /// The color in the options of `xline()` or `yline()`, whose text is `arg`.
