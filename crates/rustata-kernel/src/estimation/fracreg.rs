@@ -25,8 +25,9 @@ use crate::estimation::heavy_math::{
 };
 use crate::estimation::ml_common::{
     MlDerivs, MlProblem, Technique, VceSpec, abbrev, chi2_tail, cluster_groups, effective_n, embed,
-    gather_x, is_ignorable_ml_option, kept_values, maximize_as_ml, parse_iterate, parse_vce, put,
-    put_macros, put_weight_macros, screen_collinear, sym_invsym_pivoted, symmetrize, wald_invsym,
+    gather_x, invert_sym, is_ignorable_ml_option, kept_values, maximize_as_ml, parse_iterate,
+    parse_vce, put, put_macros, put_weight_macros, screen_collinear, sym_invsym_pivoted,
+    symmetrize, wald_invsym,
 };
 use crate::estimation::ordered_products::{Cells, FEW_COLS, Products, Table};
 use crate::estimation::result::{
@@ -992,9 +993,10 @@ fn exec_fracreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
             // Black-box Stata 19.5 (`iterate(0)`): the coefficients of `regress`, without the offset.
             let start = weighted_ols(&x_orig, &y, &w, n, px).unwrap_or(b0_x);
             let fit = maximize_as_ml(&prob, start, max_iter, &tolerances, &cancel)?;
-            // Black-box Stata 19.5: the information of the regressors as they are is inverted. Centred, a
-            // separated level would lose its variance.
-            let (bread, _) = sym_invsym_pivoted(&fit.derivs.neg_h, px);
+            // In the user's units, so that a separated level far out keeps its variance. `invert_sym`
+            // also separates calendar years, their squares and the constant.
+            let bread = invert_sym(&fit.derivs.neg_h, px)
+                .unwrap_or_else(|| sym_invsym_pivoted(&fit.derivs.neg_h, px).0);
             let scores = prob.scores(&fit.b);
             let v_act =
                 sandwich_outer(&bread, px, &scores, &w, w_kind, cluster_arg, n_eff, threads);
