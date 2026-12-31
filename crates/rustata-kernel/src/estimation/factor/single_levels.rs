@@ -30,9 +30,9 @@ struct Listed {
     explicit: Option<BaseSpec>,
     /// A term names the variable twice (`1.g#2.g`).
     repeated: bool,
-    /// `##` made the first term with the variable.
+    /// The first term with the variable is a single level before `##`.
     from_double: bool,
-    /// `ib#.g` stands after single levels.
+    /// `ib#.g` stands after another term.
     late_base: bool,
 }
 
@@ -48,8 +48,10 @@ fn survey(
             else {
                 continue;
             };
+            let is_single = matches!(atom, LogicalAtom::SingleLevel { .. });
+            let is_new = !found.contains_key(var);
             let entry = found.entry(var.clone()).or_insert_with(|| Listed {
-                from_double: typed.from_double,
+                from_double: typed.from_double && is_single,
                 ..Listed::default()
             });
             entry.repeated |= seen.contains(&var.as_str());
@@ -77,7 +79,7 @@ fn survey(
                     ..
                 } => {
                     let names_level = matches!(base, BaseSpec::Level(_));
-                    entry.late_base |= names_level && !entry.all.is_empty();
+                    entry.late_base |= names_level && !is_new;
                     entry.omitted.extend(omitted_levels);
                     *base
                 }
@@ -113,6 +115,16 @@ fn base_in(
     }
 }
 
+/// The variables with something special in their interactions.
+#[derive(Default)]
+pub(super) struct Settled {
+    /// The first term with the variable is a single level before `##`. The base is omitted in interactions with other
+    /// factors (`2b.g##i.h`), but not in those after `2b.g` as a term of its own.
+    pub(super) from_double: HashSet<String>,
+    /// The sample lacks the base that `ib(last).g` chose. It has no cells in interactions.
+    pub(super) without_cells: HashSet<String>,
+}
+
 /// Settle the bases of the variables with listed levels:
 ///
 /// - The level of `fvset base #` joins a main effect that lists levels, as if `#b.g` were typed
@@ -124,9 +136,6 @@ fn base_in(
 ///   sample are cut to these.
 ///
 /// `adds_base` is false if the terms have the base of `fvset` already.
-///
-/// Returns the variables whose first term comes from `##`. Their base is omitted in interactions
-/// with other factors (`2b.g##i.h`), but not in those after `2b.g` as a term of its own.
 pub(super) fn settle(
     dataset: &StataDataset,
     parsed: &ParsedTermList,
@@ -134,12 +143,12 @@ pub(super) fn settle(
     factor_levels: &mut BTreeMap<String, Vec<i64>>,
     factor_counts: &mut HashMap<String, BTreeMap<i64, f64>>,
     adds_base: bool,
-) -> Result<HashSet<String>, SessionError> {
-    let mut from_double = HashSet::new();
+) -> Result<Settled, SessionError> {
+    let mut settled = Settled::default();
     let shared = SHARED_LEVELS.get();
     for (name, listed) in survey(parsed, terms)? {
         if listed.from_double {
-            from_double.insert(name.clone());
+            settled.from_double.insert(name.clone());
         }
         let set = resolve_fvset_base_spec(dataset, &name);
         let counts = factor_counts.get(&name);
@@ -174,6 +183,10 @@ pub(super) fn settle(
                 if listed.omitted.is_empty() =>
             {
                 let base = base_in(spec, &listed.main, counts);
+                let in_sample = factor_levels.get(&name);
+                if base.is_some_and(|base| in_sample.is_none_or(|all| !all.contains(&base))) {
+                    settled.without_cells.insert(name.clone());
+                }
                 let base = base.map_or(BaseSpec::None, BaseSpec::Level);
                 for atom in terms.iter_mut().flatten() {
                     if let LogicalAtom::Factor { var, base: own, .. } = atom
@@ -187,7 +200,7 @@ pub(super) fn settle(
             _ => {}
         }
     }
-    Ok(from_double)
+    Ok(settled)
 }
 
 /// Keep the first `2.g` only. With more levels, the list of the main effect does that.

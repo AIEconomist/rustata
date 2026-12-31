@@ -325,7 +325,8 @@ foreach typed in XB Xb STDP INDEX NOOFFSET "offset offset" "nooffset offset" "no
 foreach typed in `""FOoBAR" q1, foobar"' `""FOoBAR" q2, xb"' `""PR FOoBAR" q3, pr"' `""FOoBAR PR" q4, pr xb"' ///
     `""noFOO(string)" q5, nofoo(a)"' `""noFOO(string)" q6, stdp"' `""nODE" q7, node"' `""NOde" q8, node"' ///
     `""no PR" q9, pr"' `""no" r1, xb"' `""PR" r2, XB"' `""PR" r3, nooffset offset"' `""noOFFset" r4, nooffset xb"' ///
-    `""noLABel" r5, nolabel stdp"' `""INDex" r6, index xb"' `""nodes(string)" r7, nodes(a)"' {
+    `""noLABel" r5, nolabel stdp"' `""INDex" r6, index xb"' `""nodes(string)" r7, nodes(a)"' ///
+    `""PR" r8, pr pr"' `""noFOO" r9, foo"' {
     local ++at
     ask `at' `typed'
 }
@@ -371,7 +372,7 @@ mrow 6 , dydx(x)
 program define forbid, eclass
     ereturn local marginsnotok XB
 end
-foreach fit in "pred(lin_p) sets(marginsok XB default)" "pred(regres_p)" "pred(lin_p) sets(marginsok default)" {
+foreach fit in "pred(lin_p) sets(marginsok XB DEFAULT)" "pred(regres_p)" "pred(lin_p) sets(marginsok default)" {
     quietly lin y x z, `fit'
     forbid
     local ++at

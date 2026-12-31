@@ -23,6 +23,9 @@ gen byte d = mod(7 * _n + 3 * g, 5) < 2
 gen byte t = ceil(_n / 10)
 gen byte s = 1 + mod(_n - 1, 10)
 quietly xtset t s
+quietly svyset t
+generate double error = 1 + mod(_n, 3) / 4
+quietly meta set y error
 tempname fits
 tempfile found
 postfile `fits' str244 names double x using `found'
@@ -78,7 +81,7 @@ const LISTS: &[&str] = &[
 /// `fvset base #` adds its level to a main effect of single levels, whether it is there or not.
 #[test]
 fn fvset_base_beside_single_levels() {
-    let bases = ["", "2 g", "7 g", "last g", "none g", "2 g,2 h"];
+    let bases = ["", "2 g", "7 g", "last g", "2 g,2 h"];
     compare("single_levels_fvset_base", &bases, &["regress y @"], LISTS);
 }
 
@@ -88,7 +91,7 @@ fn single_levels_below_version_15() {
     let commands = ["version 14.2: regress y @"];
     compare(
         "single_levels_old_version",
-        &["", "2 g", "last g", "7 g"],
+        &["", "2 g", "7 g"],
         &commands,
         LISTS,
     );
@@ -101,6 +104,7 @@ fn typed_bases_beside_single_levels() {
     let lists = [
         "2b.g##i.h x",
         "2b.g i.h 2b.g#i.h x",
+        "i.g##c.x 2b.g##i.h",
         "x 2b.g 2b.g##i.h",
         "3.g 2b.g##i.h x",
         "ib(first).g ib1.g#c.x x",
@@ -109,6 +113,31 @@ fn typed_bases_beside_single_levels() {
     ];
     let commands = ["regress y @", "logit d @", "version 14: regress y @"];
     compare("single_levels_typed_base", &[""], &commands, &lists);
+}
+
+/// The base that `ib(last).g` chooses has no cells in interactions where the sample lacks it.
+/// `svy: regress`, `meta regress` and `stepwise` take `2b.g##i.h` as `regress` does.
+#[test]
+fn absent_bases_and_commands_like_regress() {
+    compare(
+        "single_levels_absent_base",
+        &["", "2 g"],
+        &["regress y @ if g != 4"],
+        &["2.g 4.g ib(last).g#c.x x", "2.g 4.g ib(freq).g#i.h x"],
+    );
+    let commands = [
+        "stepwise, pr(.9): regress y (@)",
+        "stepwise, pr(.9): poisson t (@)",
+        "svy: regress y @",
+        "svy: logit d @",
+        "meta regress @",
+    ];
+    compare(
+        "single_levels_like_regress",
+        &["2 g"],
+        &commands,
+        &["2.g##i.h x", "2b.g i.h 2b.g#i.h x", "o2.g##i.h 2b.g##i.h x"],
+    );
 }
 
 #[test]

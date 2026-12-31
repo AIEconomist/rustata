@@ -3766,7 +3766,8 @@ pub(crate) fn expand_design_matrix_with_bases(
 }
 
 /// [`expand_design_matrix_borrowed`] for `regress`, which tells `2b.g##i.h` from
-/// `2b.g i.h 2b.g#i.h`: it omits `2b.g#2.h` of the first. The other commands estimate it in both.
+/// `2b.g i.h 2b.g#i.h`: it omits `2b.g#2.h` of the first. The other commands estimate it in both,
+/// but for `svy: regress`, `meta regress`, and `stepwise` with any command.
 pub(crate) fn expand_design_matrix_of_regress<'a>(
     dataset: &'a StataDataset,
     sample: &SampleIndexMap,
@@ -4003,7 +4004,7 @@ fn expand_terms<'a>(
         .map(|term| unpack_and_canonicalize_term(&term.atoms))
         .collect();
     let observed_levels = factor_levels.clone();
-    let made_by_double = single_levels::settle(
+    let settled = single_levels::settle(
         dataset,
         parsed,
         &mut logical_terms,
@@ -5073,7 +5074,7 @@ fn expand_terms<'a>(
                                 || (has_factor_atom_in_term
                                     && has_standalone_base
                                     && caller == Caller::Regress
-                                    && made_by_double.contains(var))
+                                    && settled.from_double.contains(var))
                                 || (is_lone_standalone_base
                                     && has_factor_atom_in_term
                                     && has_factor_explicit_base);
@@ -5170,6 +5171,7 @@ fn expand_terms<'a>(
                     }
                     if let BaseSpec::Level(lvl) = effective_base
                         && levels.binary_search(&lvl).is_err()
+                        && !(latoms.len() > 1 && settled.without_cells.contains(var))
                     {
                         levels.push(lvl);
                     }

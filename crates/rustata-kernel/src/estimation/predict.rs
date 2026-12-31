@@ -261,7 +261,7 @@ fn predict_from_eb(
     let offset = texts.next().filter(|_| has_offset);
     // A variable that is gone is an error, also for `stdp` and where `if` leaves no row.
     let bare = |text| str::strip_prefix(text, "ln(").and_then(|rest| rest.strip_suffix(')'));
-    let variable = offset.map(|text| bare(text).unwrap_or(text));
+    let variable = offset.map(|text| bare(text).unwrap_or(text).trim());
     if let Some(name) = variable.filter(|name| is_valid_stata_varname(name))
         && session.dataset().n_obs() == 0
         && session.dataset().variable(name).is_none()
@@ -399,15 +399,24 @@ pub fn exec_pred_se(session: &mut StataSession, rest: &str) -> Result<(), Sessio
     }
     eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
     let (mut own_option, mut is_linear, mut offsets) = (None, false, 0);
+    let mut given: Vec<&str> = Vec::new();
     for OptionToken { name, arg, .. } in split_option_tokens(options) {
         let is_own = |(full, shortest, has_arg): &(String, usize, bool)| {
-            *has_arg == arg.is_some() && abbrev(&name, full, *shortest)
+            // `noFOO` also takes `foo`.
+            let positive = full.strip_prefix("no").filter(|_| *shortest > 2);
+            *has_arg == arg.is_some()
+                && (abbrev(&name, full, *shortest)
+                    || positive.is_some_and(|full| abbrev(&name, full, *shortest - 2)))
         };
         let linear = [("xb", 2), ("index", 2), ("stdp", 4), ("nolabel", 5)];
         let mut linear = linear.iter().filter(|_| arg.is_none());
         let has_offset = abbrev(&name, "nooffset", 5) || abbrev(&name, "offset", 3);
         offsets += usize::from(has_offset && arg.is_none());
-        if own.iter().any(is_own) {
+        if let Some((full, ..)) = own.iter().find(|own| is_own(own)) {
+            if given.contains(&full.as_str()) {
+                return Err(SessionError::option_not_allowed(&name));
+            }
+            given.push(full);
             // These go with `xb` and `stdp`, also as own options.
             if !has_offset && !abbrev(&name, "nolabel", 5) {
                 own_option.get_or_insert(name);
