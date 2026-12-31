@@ -10,6 +10,7 @@ mod aie314_svy_postest;
 mod aie314_technique_rest;
 mod areg;
 mod areg_cluster_parity;
+mod calendar_year_likelihood_parity;
 mod collinear_levels;
 #[path = "../common/mod.rs"]
 mod common;

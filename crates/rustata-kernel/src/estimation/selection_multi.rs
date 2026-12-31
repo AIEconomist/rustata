@@ -37,16 +37,16 @@ use crate::estimation::heavy_math::{
     BvnAtRho, aux_column_spec, bvn_cdf, bvn_cdf_derivs, bvn_cdf_derivs12, combine_designs,
     continuous_column_spec, extract_paren_groups, extract_system_eq_chunks, gauss_hermite_normal,
     inv_mills, inv_mills_deriv, inv_mills_each, ln_norm_cdf, ln_norm_cdf_and_inv_mills,
-    ln_norm_cdf_inv_mills_and_deriv, maximize_damped, maximize_damped_spd, neg_hessian_from_grad,
-    norm_cdf, norm_pdf, parse_paren_eqs, parse_single_paren_eq, resolve_single_var,
-    single_level_column_spec, split_leading_tokens, weighted_ols,
+    ln_norm_cdf_inv_mills_and_deriv, maximize_damped, maximize_damped_spd, norm_cdf, norm_pdf,
+    parse_paren_eqs, parse_single_paren_eq, resolve_single_var, single_level_column_spec,
+    split_leading_tokens, weighted_ols,
 };
 use crate::estimation::ml_common::{
     COLLINEAR_TOL, MlDerivs, MlFit, MlProblem, ModelDataSpec, Technique, VceSpec, abbrev,
     build_model_data, chi2_tail, cluster_groups, cross, cross_vec, effective_n, embed, f_tail,
     fmt_value, gather_x, invert_sym, is_ignorable_ml_option, kept_values, mat_vec, matmul,
     parse_iterate, parse_vce, put, put_macros, put_weight_macros, sandwich, screen_collinear,
-    sym_invsym_pivoted, symmetrize, wald,
+    sym_eigen, sym_invsym_pivoted, symmetrize, wald,
 };
 use crate::estimation::panel_columns::{PanelColumns, small};
 use crate::estimation::probit::{build_omitted_screen_cols, probit_as_is, screen_column_float32};
@@ -745,10 +745,14 @@ pub fn exec_heckman(session: &mut StataSession, rest: &str) -> Result<(), Sessio
     with_ts_columns(session, true, |session| exec_heckman_inner(session, rest))
 }
 
+/// What `heckman, twostep` does with a correlation beyond 1.
+const RHO_RULES: [&str; 4] = ["rhosigma", "rhotrunc", "rholimited", "rhoforce"];
+
 fn exec_heckman_inner(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     let (main_raw, opts_raw) = split_options(rest);
     let mut select_raw: Option<String> = None;
     let mut twostep = false;
+    let mut rho_rule = None;
     let mut include_constant = true;
     let mut offset_out: Option<String> = None;
     let mut mills_var: Option<String> = None;
@@ -811,14 +815,20 @@ fn exec_heckman_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
         } else if abbrev(&lower, "technique", 4) {
             let list = arg.ok_or_else(|| SessionError::syntax("technique() requires a list"))?;
             techniques.push(list.trim().to_string());
+        } else if let Some(rule) = RHO_RULES
+            .iter()
+            .find(|r| abbrev(&name, r, 4) && arg.is_none())
+        {
+            if rho_rule.replace(*rule).is_some() {
+                return Err(SessionError::syntax(
+                    "only one of rhosigma, rhotrunc, rholimited and rhoforce is allowed",
+                ));
+            }
         } else if is_ignorable_ml_option(&lower)
             || lower == "first"
             || lower == "noskip"
             || lower == "collinear"
             || lower == "from"
-            || lower == "rhosigma"
-            || lower == "rhotrunc"
-            || lower == "rhoforce"
         {
         } else {
             return Err(SessionError::option_not_allowed(&name));
@@ -1039,17 +1049,24 @@ fn exec_heckman_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
         delta_sum += delta_sel[si];
     }
     let n_sel_f = n_sel as f64;
-    let sigma2_raw = (e_sq_sum / n_sel_f + (delta_sum / n_sel_f) * beta_lam * beta_lam).max(1e-12);
+    let sigma2_raw = (e_sq_sum / n_sel_f + (delta_sum / n_sel_f) * beta_lam * beta_lam).max(1e-300);
     let sigma_raw = sigma2_raw.sqrt();
     let rho_2s_raw = beta_lam / sigma_raw;
-    // Black-box Stata 19.5 (`rhotrunc` default): when `|beta_lam / sigma_raw| > 1`, truncate
-    // `rho` to `+/-1` and scale `sigma = |beta_lam|` so `lambda == rho * sigma` holds identically
-    // in both two-step `e(sigma)`/`e(V)` and full-ML `iterate(0)` initialization.
-    let (rho_2s, sigma_2s, sigma2_2s) = if rho_2s_raw.abs() > 1.0 {
-        let s = beta_lam.abs().max(1e-6);
-        (rho_2s_raw.signum(), s, s * s)
+    // Black-box Stata 19.5: by default (`rhosigma`) a correlation beyond 1 becomes 1, and sigma
+    // becomes `|lambda|`, so that `lambda == rho * sigma` holds. `rhotrunc` leaves sigma alone.
+    // `rhoforce` leaves both, and so does `rholimited`, but its variances count the squared
+    // correlation as 1 in the part of the residuals. The start of the ML fit is that of `rhosigma`.
+    let rho_rule = rho_rule.filter(|_| twostep).unwrap_or("rhosigma");
+    let beyond = rho_2s_raw.abs() > 1.0;
+    let rho_2s = match rho_rule {
+        "rhosigma" | "rhotrunc" if beyond => rho_2s_raw.signum(),
+        _ => rho_2s_raw,
+    };
+    let (sigma_2s, sigma2_2s) = if beyond && rho_rule == "rhosigma" {
+        let s = beta_lam.abs();
+        (s, s * s)
     } else {
-        (rho_2s_raw, sigma_raw, sigma2_raw)
+        (sigma_raw, sigma2_raw)
     };
 
     let is_fw = w_kind == Some(WeightKind::Frequency);
@@ -1067,7 +1084,11 @@ fn exec_heckman_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
         let wtw_inv = invert_sym(&wtw, p_w)
             .ok_or_else(|| SessionError::runtime(498, "two-step design matrix singular"))?;
         let rho2 = rho_2s * rho_2s;
-        let w1: Vec<f64> = delta_sel.iter().map(|&d| 1.0 - rho2 * d).collect();
+        let limited = match rho_rule {
+            "rholimited" => rho2.min(1.0),
+            _ => rho2,
+        };
+        let w1: Vec<f64> = delta_sel.iter().map(|&d| 1.0 - limited * d).collect();
         let m1 = cross(&w_mat, &w_mat, &w1, n_sel, p_w, p_w);
         let q_wz = cross(&w_mat, &z_sel, &delta_sel, n_sel, p_w, pz); // p_w x pz
         let qv = matmul(&q_wz, &v_gamma, p_w, pz, pz);
@@ -1140,7 +1161,7 @@ fn exec_heckman_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
             })
             .collect();
         let (chi2, df_m) = wald(&b_full, &v_full, k_total, &non_cons_x);
-        let selambda = v_wl[px * p_w + px].max(0.0).sqrt();
+        let selambda = v_wl[px * p_w + px].sqrt();
 
         let mut scalars = BTreeMap::new();
         put(&mut scalars, "N", n_eff);
@@ -1171,7 +1192,7 @@ fn exec_heckman_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
                 ("title", "Heckman selection model -- two-step estimates"),
                 ("title2", "(regression model with sample selection)"),
                 ("method", "two-step"),
-                ("rhometh", "rhosigma"),
+                ("rhometh", rho_rule),
                 ("vce", "conventional"),
                 ("chi2type", "Wald"),
                 ("properties", "b V"),
@@ -1689,6 +1710,9 @@ fn mirror_upper(m: &mut [f64], p: usize) {
     }
 }
 
+/// Stata's `binormal()` is 0 below this, which makes the log likelihood missing (black-box 19.5).
+const LEAST_BINORMAL: f64 = 1e-15;
+
 struct HeckprobitMl<'a> {
     x: &'a [f64],
     z: &'a [f64],
@@ -1708,9 +1732,6 @@ impl HeckprobitMl<'_> {
         let athrho = b[self.px + self.pz];
         let rho = athrho.tanh();
         let omr2 = 1.0 - rho * rho;
-        if !omr2.is_finite() || omr2 <= 1e-14 {
-            return f64::NEG_INFINITY;
-        }
         let zrow = &self.z[i * self.pz..(i + 1) * self.pz];
         let mut zg = self.off_z[i];
         for j in 0..self.pz {
@@ -1732,11 +1753,10 @@ impl HeckprobitMl<'_> {
         let a = q * xb;
         let r_eff = q * rho;
         let prob = bvn_cdf(a, zg, r_eff);
-        if !(prob > 1e-300 && prob.is_finite()) {
+        if prob.is_nan() || prob < LEAST_BINORMAL {
             return f64::NEG_INFINITY;
         }
-        // The steps of `heckprobit` rely on this limit.
-        let (da, db, dr) = bvn_cdf_derivs(a, zg, r_eff.clamp(-0.999_999_999, 0.999_999_999));
+        let (da, db, dr) = bvn_cdf_derivs(a, zg, r_eff);
         let inv_prob = 1.0 / prob;
         let d_xb = q * da * inv_prob;
         let d_zg = db * inv_prob;
@@ -1749,20 +1769,6 @@ impl HeckprobitMl<'_> {
         }
         g[self.px + self.pz] = d_athrho;
         prob.ln()
-    }
-
-    fn grad_vec(&self, b: &[f64]) -> Vec<f64> {
-        let p = self.px + self.pz + 1;
-        let mut grad = vec![0.0; p];
-        let mut gi = vec![0.0; p];
-        for i in 0..self.n {
-            let _ = self.obs_ll_and_grad_into(i, b, &mut gi);
-            let wi = self.w[i];
-            for j in 0..p {
-                grad[j] += wi * gi[j];
-            }
-        }
-        grad
     }
 
     fn scores(&self, b: &[f64]) -> Vec<f64> {
@@ -1782,7 +1788,7 @@ impl MlProblem for HeckprobitMl<'_> {
 
     fn loglik(&self, b: &[f64]) -> f64 {
         let athrho = b[self.px + self.pz];
-        if !athrho.is_finite() || athrho.abs() > 14.0 {
+        if !athrho.is_finite() {
             return f64::NEG_INFINITY;
         }
         let rho = athrho.tanh();
@@ -1804,7 +1810,7 @@ impl MlProblem for HeckprobitMl<'_> {
                 }
                 let q = if self.y[i] { 1.0 } else { -1.0 };
                 let p = cdf[usize::from(!self.y[i])].cdf(q * xb, zg);
-                if !(p > 1e-300 && p.is_finite()) {
+                if p.is_nan() || p < LEAST_BINORMAL {
                     return f64::NEG_INFINITY;
                 }
                 p.ln()
@@ -1823,7 +1829,7 @@ impl MlProblem for HeckprobitMl<'_> {
         let p = px + pz + 1;
         let th_idx = px + pz;
         let athrho = b[th_idx];
-        if !athrho.is_finite() || athrho.abs() > 14.0 {
+        if !athrho.is_finite() {
             return MlDerivs {
                 ll: f64::NEG_INFINITY,
                 grad: vec![0.0; p],
@@ -1831,29 +1837,6 @@ impl MlProblem for HeckprobitMl<'_> {
             };
         }
         let rho = athrho.tanh();
-        let omr2 = 1.0 - rho * rho;
-        if !omr2.is_finite() || omr2 <= 1e-14 {
-            return MlDerivs {
-                ll: f64::NEG_INFINITY,
-                grad: vec![0.0; p],
-                neg_h: vec![0.0; p * p],
-            };
-        }
-        // Near the `|rho| -> 1` clamp boundary of `bvn_cdf_derivs`, fall back to exact FD.
-        if rho.abs() > 0.999_999 {
-            let ll = self.loglik(b);
-            if !ll.is_finite() {
-                return MlDerivs {
-                    ll: f64::NEG_INFINITY,
-                    grad: vec![0.0; p],
-                    neg_h: vec![0.0; p * p],
-                };
-            }
-            let grad = self.grad_vec(b);
-            let neg_h = neg_hessian_from_grad(b, |x| self.grad_vec(x));
-            return MlDerivs { ll, grad, neg_h };
-        }
-
         let cdf = [BvnAtRho::new(rho), BvnAtRho::new(-rho)];
         let mut sums = MlDerivs {
             ll: 0.0,
@@ -1902,7 +1885,7 @@ impl MlProblem for HeckprobitMl<'_> {
             }
             let q = if self.y[i] { 1.0 } else { -1.0 };
             let prob = cdf[usize::from(!self.y[i])].cdf(q * xb, zg);
-            if !(prob > 1e-300 && prob.is_finite()) {
+            if prob.is_nan() || prob < LEAST_BINORMAL {
                 return MlDerivs {
                     ll: f64::NEG_INFINITY,
                     grad: vec![0.0; p],
@@ -1932,6 +1915,7 @@ fn exec_heckprobit_inner(session: &mut StataSession, rest: &str) -> Result<(), S
     let mut vce_builder = VceOptionBuilder::default();
     let mut technique = Technique::default();
     let mut max_iter = 300usize;
+    let mut explicit_iterate = false;
     let mut level = DEFAULT_CONFIDENCE_LEVEL;
     let mut display = DisplayOptions::default();
 
@@ -1961,6 +1945,7 @@ fn exec_heckprobit_inner(session: &mut StataSession, rest: &str) -> Result<(), S
             vce_builder.set_cluster(resolve_single_var(session, c))?;
         } else if abbrev(&lower, "iterate", 4) {
             max_iter = parse_iterate(arg.as_deref())?;
+            explicit_iterate = true;
         } else if is_level_option(&lower) {
             level = parse_level_option(arg.as_deref())?;
         } else if let Some(dopt) = abbreviated_display_option(&lower) {
@@ -1977,7 +1962,7 @@ fn exec_heckprobit_inner(session: &mut StataSession, rest: &str) -> Result<(), S
         }
     }
 
-    MlTolerances::from_command(rest)?;
+    let tolerances = MlTolerances::from_command(rest)?;
     if try_replay_multi(session, "heckprobit", main_raw, level, display)? {
         return Ok(());
     }
@@ -2103,23 +2088,41 @@ fn exec_heckprobit_inner(session: &mut StataSession, rest: &str) -> Result<(), S
     let y_sel_bool: Vec<bool> = sel_rows.iter().map(|&i| y_bool[i]).collect();
     let cancel = session.cancel_token().clone();
 
-    let (beta_init, _, ll_out) = fit_quick_probit(
-        &x_sel_mat,
-        &y_sel_bool,
+    // Black-box Stata 19.5 (`trace`): `probit` for the selection, then for the outcome with the
+    // inverse of Mills' ratio as one more regressor, whose coefficient is the first correlation.
+    let columns = |exp: &ExpandedDesignMatrix, kept: &[usize]| -> Vec<Vec<f64>> {
+        kept.iter().map(|&c| exp.full_columns[c].clone()).collect()
+    };
+    let probit = |columns: &[Vec<f64>], constant, w: &[f64], off: &[f64], y: &[bool]| {
+        let columns: Vec<&[f64]> = columns.iter().map(|c| &c[..]).collect();
+        let tolerances = &MlTolerances::DEFAULT;
+        probit_as_is(&columns, constant, [w, off], y, tolerances, &cancel)
+    };
+    let mut x_columns = columns(&x_exp_sel, &kept_x);
+    let (beta, ll_out) = probit(
+        &x_columns,
+        include_constant,
         &sel_w,
         &off_x_sel,
-        sel_rows.len(),
-        px,
-        &cancel,
+        &y_sel_bool,
     )?;
-    let (gamma_init, _, ll_sel) = fit_quick_probit(&z_mat, &selected, &w, &off_z, n, pz, &cancel)?;
+    let z_columns = columns(&z_exp, &kept_z);
+    let (gamma, ll_sel) = probit(&z_columns, !sel_spec.noconstant, &w, &off_z, &selected)?;
     let ll_c = ll_out + ll_sel;
 
-    let mut b0 = Vec::with_capacity(px + pz + 1);
-    b0.extend_from_slice(&beta_init);
-    b0.extend_from_slice(&gamma_init);
-    b0.push(0.0);
-
+    let mills = |&i: &usize| {
+        let row = &z_mat[i * pz..(i + 1) * pz];
+        inv_mills(row.iter().zip(&gamma).fold(off_z[i], |s, (z, g)| s + z * g))
+    };
+    let at = px - usize::from(include_constant);
+    x_columns.insert(at, sel_rows.iter().map(mills).collect());
+    let with_mills = probit(
+        &x_columns,
+        include_constant,
+        &sel_w,
+        &off_x_sel,
+        &y_sel_bool,
+    );
     let prob = HeckprobitMl {
         x: &x_full,
         z: &z_mat,
@@ -2132,7 +2135,26 @@ fn exec_heckprobit_inner(session: &mut StataSession, rest: &str) -> Result<(), S
         px,
         pz,
     };
-    let fit = maximize_damped(&prob, b0, max_iter, &cancel)?;
+    let start = with_mills.ok().map(|(mut b, _)| {
+        let rho = b.remove(at).clamp(-0.85, 0.85);
+        b.extend_from_slice(&gamma);
+        b.push(rho.atanh());
+        b
+    });
+    // Without a likelihood there, Stata starts from zeros.
+    let b0 = start
+        .filter(|b| prob.loglik(b).is_finite())
+        .unwrap_or_else(|| vec![0.0; px + pz + 1]);
+    let fit = maximize_along_ml(&prob, b0, max_iter, &tolerances, false, &cancel)?;
+    let without_correlation = || [&beta[..], &gamma, &[0.0]].concat();
+    let call = MlCall {
+        max_iter,
+        tolerances: &tolerances,
+        cancel: &cancel,
+    };
+    let far = fit.b[px + pz].abs() > 3.0;
+    let fit = or_from_elsewhere(&prob, fit, ll_c, far, without_correlation, &call)?;
+    let failed = !fit.converged && !explicit_iterate;
 
     let p = px + pz + 1;
     let is_fw = w_kind == Some(WeightKind::Frequency);
@@ -2217,7 +2239,7 @@ fn exec_heckprobit_inner(session: &mut StataSession, rest: &str) -> Result<(), S
         "converged",
         if fit.converged { 1.0 } else { 0.0 },
     );
-    put(&mut scalars, "rc", 0.0);
+    put(&mut scalars, "rc", if failed { 430.0 } else { 0.0 });
 
     let dep_macro = match &sel_spec.depvar {
         Some(sd) => format!("{depvar} {sd}"),
@@ -2240,7 +2262,8 @@ fn exec_heckprobit_inner(session: &mut StataSession, rest: &str) -> Result<(), S
         ],
     );
     if matches!(vce, VceSpec::Oim | VceSpec::Opg) {
-        let chi2_c = (2.0 * (fit.derivs.ll - ll_c)).max(0.0);
+        // Stata drops the sign where `iterate()` stops below the comparison model.
+        let chi2_c = (2.0 * (fit.derivs.ll - ll_c)).abs();
         put(&mut scalars, "ll_c", ll_c);
         put(&mut scalars, "chi2_c", chi2_c);
         put(&mut scalars, "p_c", chi2_tail(1.0, chi2_c));
@@ -2296,7 +2319,8 @@ fn exec_heckprobit_inner(session: &mut StataSession, rest: &str) -> Result<(), S
         ml_model: None,
         anova_state: None,
     };
-    res.publish_owned_with_display(session, level, display)
+    res.publish_owned_with_display(session, level, display)?;
+    not_converged(failed)
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -5131,6 +5155,84 @@ pub(crate) fn maximize_along_ml(
     })
 }
 
+/// The iterations that `ml` makes without `iterate()`.
+const ML_ITERATIONS: usize = 300;
+
+/// How `ml` was called, for [`or_from_elsewhere`].
+struct MlCall<'a> {
+    max_iter: usize,
+    tolerances: &'a MlTolerances,
+    cancel: &'a crate::session::CancelToken,
+}
+
+/// `fit`, or a higher maximum that the damped optimizer leads to from `start`.
+///
+/// Stata's path can run away to a correlation of 1, or stop where the likelihood is as good as flat.
+/// So a fit is only taken as it is if it converged where the information is positive definite, more
+/// than a bit above `simpler`, the likelihood of a model that it contains, and not `far` out. The
+/// damped optimizer only gives another start: `ml` goes on from there with its own test of concavity
+/// and the tolerances of the command. A fit with a higher likelihood elsewhere is no maximum, so it
+/// is not returned, even if `ml` does not converge from there.
+fn or_from_elsewhere(
+    problem: &dyn MlProblem,
+    fit: MlFit,
+    simpler: f64,
+    far: bool,
+    start: impl FnOnce() -> Vec<f64>,
+    call: &MlCall,
+) -> Result<MlFit, SessionError> {
+    let MlCall {
+        max_iter,
+        tolerances,
+        cancel,
+    } = *call;
+    let sound = fit.converged && lowest_curvature(&fit.derivs.neg_h) > 1e-9;
+    let stopped = !fit.converged && max_iter < ML_ITERATIONS;
+    if stopped || sound && !far && fit.derivs.ll > simpler + 1e-3 {
+        return Ok(fit);
+    }
+    let start = start();
+    if !problem.loglik(&start).is_finite() {
+        return Ok(fit);
+    }
+    let near = maximize_damped(problem, start, ML_ITERATIONS, cancel)?;
+    let rounding = 1e-9 * fit.derivs.ll.abs().max(1.0);
+    let higher = near.derivs.ll > fit.derivs.ll + 1e3 * rounding;
+    if fit.converged && !higher || near.derivs.ll < fit.derivs.ll - rounding {
+        return Ok(fit);
+    }
+    let on = maximize_along_ml(problem, near.b.clone(), max_iter, tolerances, false, cancel)?;
+    if on.converged && on.derivs.ll >= near.derivs.ll - rounding {
+        return Ok(on);
+    }
+    // At the end of a flat ridge the information is singular to all digits, but not indefinite.
+    let default = MlTolerances::DEFAULT;
+    let as_strict = tolerances.coefficients < default.coefficients
+        || tolerances.likelihood < default.likelihood
+        || tolerances.scaled_gradient < default.scaled_gradient;
+    let at_edge = near.converged && lowest_curvature(&near.derivs.neg_h) > -1e-9;
+    Ok(if at_edge && !as_strict {
+        near
+    } else if higher {
+        on
+    } else {
+        fit
+    })
+}
+
+/// The smallest eigenvalue of the information after scaling its diagonal to 1.
+fn lowest_curvature(information: &[f64]) -> f64 {
+    let p = information.len().isqrt();
+    let scale: Vec<f64> = (0..p).map(|a| information[a * (p + 1)].sqrt()).collect();
+    if !scale.iter().all(|s| s.is_finite() && *s > 0.0) {
+        return f64::NEG_INFINITY;
+    }
+    let scaled: Vec<f64> = (0..p * p)
+        .map(|at| information[at] / scale[at / p] / scale[at % p])
+        .collect();
+    sym_eigen(&scaled, p).0.into_iter().fold(1.0, f64::min)
+}
+
 /// The next iterate from `b`, where the log likelihood is `ll`: `length` times `step`. If that
 /// loses likelihood, it is halved until it gains, which the second value reports. If it does not
 /// lose, it grows by `increment`, by twice that, and so on, while the likelihood increases.
@@ -5162,7 +5264,7 @@ fn line_search(
         return Some((next, true));
     }
     // Next to the maximum the sums differ by rounding only, which is no reason to go on.
-    let rounding = 1e-15 * ll.abs();
+    let rounding = 1e-14 * ll.abs();
     loop {
         length += increment;
         let (b, ll) = along(length);
@@ -7630,6 +7732,7 @@ fn strip_outer_plain_parens(raw: &str) -> &str {
 #[cfg(test)]
 mod aie279_heckprobit_hessian_tests {
     use super::*;
+    use crate::estimation::heavy_math::neg_hessian_from_grad;
 
     #[test]
     fn heckprobit_analytic_hessian_matches_fd_across_regimes() {
@@ -7677,12 +7780,19 @@ mod aie279_heckprobit_hessian_tests {
             px,
             pz,
         };
+        let gradient = |b: &[f64]| {
+            let mut sum = vec![0.0; px + pz + 1];
+            for (row, w) in prob.scores(b).chunks_exact(px + pz + 1).zip(&w) {
+                sum.iter_mut().zip(row).for_each(|(s, r)| *s += w * r);
+            }
+            sum
+        };
         for &athrho in &[-1.1, -0.3, 0.0, 0.45, 1.4] {
             let b = vec![-0.2, 0.4, -0.3, 0.25, 0.35, -0.2, 0.5, athrho];
             let d = prob.derivs(&b);
             let ll_ref = prob.loglik(&b);
-            let grad_ref = prob.grad_vec(&b);
-            let nh_fd = neg_hessian_from_grad(&b, |bv| prob.grad_vec(bv));
+            let grad_ref = gradient(&b);
+            let nh_fd = neg_hessian_from_grad(&b, gradient);
             assert!((d.ll - ll_ref).abs() < 1e-12, "athrho={athrho} ll");
             for (j, (&got, &want)) in d.grad.iter().zip(&grad_ref).enumerate() {
                 assert!(
@@ -7703,6 +7813,7 @@ mod aie279_heckprobit_hessian_tests {
 #[cfg(test)]
 mod aie279_heckman_one_pass_tests {
     use super::*;
+    use crate::estimation::heavy_math::neg_hessian_from_grad;
 
     #[test]
     fn inv_mills_of_several_arguments_is_bit_identical() {
@@ -7796,6 +7907,7 @@ mod aie279_heckman_one_pass_tests {
 #[cfg(test)]
 mod aie279_biprobit_clogit_tests {
     use super::*;
+    use crate::estimation::heavy_math::neg_hessian_from_grad;
 
     fn wave(i: usize, f: f64) -> f64 {
         (i as f64 * f).sin()

@@ -20,6 +20,7 @@ mod group_keys;
 mod group_loops;
 mod group_programs;
 mod group_samples;
+mod heckprobit_maximum;
 mod import_delimited;
 mod ivregress_stages;
 mod local_ado;
