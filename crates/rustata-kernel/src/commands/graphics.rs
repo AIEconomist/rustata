@@ -75,6 +75,7 @@ use crate::session::{
 
 mod addplot;
 mod bar;
+mod colors;
 mod combine;
 mod contour;
 mod export;
@@ -84,9 +85,10 @@ mod smooth;
 mod standalone;
 
 pub use addplot::exec_addplot;
+pub(crate) use colors::resolve_stata_color;
 pub use combine::exec_grc1leg;
+pub(crate) use gr_edit::parse_stata_width;
 pub use gr_edit::{GR_EDIT_WARN_PREFIX, exec_gr_edit};
-pub(crate) use gr_edit::{parse_stata_width, resolve_stata_color};
 pub use marginsplot::exec_marginsplot;
 pub(crate) use standalone::record_power_graph;
 pub use standalone::{
@@ -327,7 +329,7 @@ pub fn exec_graph(session: &mut StataSession, rest: &str) -> Result<(), SessionE
             let tail = relocate_post_option_qualifiers(tail)?;
             let list = leading_list(&tail, split_weight);
             with_lags(session, &tail, list, |session, tail| {
-                bar::exec_graph_bar(session, tail, lower != "bar")
+                bar::exec_graph_bar(session, tail, &lower)
             })
         }
         "box" | "hbox" => {
@@ -879,7 +881,12 @@ pub fn finalize_plot(spec: &mut PlotSpec) {
     // Other renderers draw bars from 0 on.
     let DataExtent { loose, .. } = data_extent(spec);
     let is_cut = |axis: &NumAxis| axis.lo > 0.0 || axis.hi < 0.0;
-    if loose[0] && is_cut(&layout.x) || loose[1] && is_cut(&layout.y) {
+    let has_colors = |layer: &PlotLayer| {
+        let style = layer_style(layer);
+        style.color.is_some() || style.fill.is_some() || style.outline.is_some()
+    };
+    let has_colors = !is_flag(spec, "map_mode") && spec.layers.iter().any(has_colors);
+    if has_colors || loose[0] && is_cut(&layout.x) || loose[1] && is_cut(&layout.y) {
         spec.metadata.insert(KERNEL_DRAWN.into(), json!(true));
     }
     spec.x_axis = Some(layout.x_axis.clone());
@@ -914,6 +921,12 @@ const KERNEL_DRAWN: &str = "kernel_drawn";
 const MARKER_SIZES: &str = "marker_sizes";
 /// Metadata key of the labels at markers: `{layer: [[text, hour of the clock] of each marker]}`.
 const MARKER_LABELS: &str = "marker_labels";
+/// Metadata key of the colors of reference lines: `[[whether it is a y line, its place, color]]`.
+const LINE_COLORS: &str = "line_colors";
+/// Metadata key of the colors of the slices of a pie: `{layer: [[fill, outline] or null]}`.
+const BAR_COLORS: &str = "bar_colors";
+/// Metadata flag of a graph with a plot against a second x axis.
+const OTHER_X: &str = "other_x";
 /// Metadata key of the layers whose bars or areas start at 0 without `base()`: `{layer: true}`.
 /// Black-box Stata 19.5: their axis need not reach the 0, and then they start at its end.
 const LOOSE_START: &str = "loose_start";
@@ -2151,11 +2164,19 @@ fn exec_graph_matrix(session: &mut StataSession, rest: &str) -> Result<(), Sessi
     let mut gopts = GraphOptions::default();
     let mut half = false;
     let mut markers = MarkerOptions::default();
+    let is_color = |l: &str| {
+        [("color", 3), ("mfcolor", 3), ("mlcolor", 3)]
+            .iter()
+            .any(|of| opt_is(l, of.0, of.1))
+    };
     for opt in graph_options(opts_raw)? {
         let l = opt.name.as_str();
         if l == "half" && opt.arg.is_none() {
             half = true;
-        } else if markers.take(session, &opt, true)? || gopts.take(&opt, true)? {
+        } else if markers.take(session, &opt, true)?
+            || (is_color(l) && markers.colors.take(&opt))
+            || gopts.take(&opt, true)?
+        {
         } else if [
             ("diagonal", 4),
             ("dlabel", 4),
@@ -2163,8 +2184,6 @@ fn exec_graph_matrix(session: &mut StataSession, rest: &str) -> Result<(), Sessi
             ("iscale", 3),
             ("jitter", 3),
             ("jitterseed", 7),
-            ("mfcolor", 3),
-            ("mlcolor", 3),
             ("mlwidth", 3),
             ("mlalign", 4),
             ("mlabsize", 5),
@@ -2256,6 +2275,8 @@ fn exec_graph_matrix(session: &mut StataSession, rest: &str) -> Result<(), Sessi
                 style: LayerStyle::default(),
                 palette_slot: Some(0),
             });
+            let symbol = list_word(&markers.symbol, 0);
+            (markers.colors).paint(0, &mut spec.layers[layer], &symbol, false, 1.0);
         }
     }
     gopts.labels.clear();
@@ -3157,6 +3178,11 @@ struct GraphOptions {
     /// The arguments of `tline()`, for [`time_lines`].
     t_lines: Vec<String>,
     y_lines: Vec<f64>,
+    /// The colors of lines: whether a line is one of `y_lines`, its place, and the color.
+    line_colors: Vec<(bool, f64, String)>,
+    /// The axes from 2 on that options of `addplot` name: whether it is a y axis, its number, and
+    /// whether the option is a title with a text.
+    other_axes: Vec<(bool, u8, bool)>,
     /// `xlabel()` with `tlabel()` for axis 0, and `ylabel()` for the y axes from 1 on; and the
     /// variables on these axes, whose formats the labels have; none if the first plot there
     /// computes its numbers.
@@ -3619,6 +3645,9 @@ impl GraphOptions {
             }
             return Ok(is_switch(n, "draw xoverhang.s yoverhang.s xcommon ycommon"));
         }
+        if self.rescaling.is_some() {
+            self.note_axis(n, arg.unwrap_or(""))?;
+        }
         let invalid = || SessionError::syntax(format!("option {n}() invalid"));
         if opt_is(n, "title", 1) {
             self.title = title_lines(arg)?.or(self.title.take());
@@ -3628,7 +3657,7 @@ impl GraphOptions {
             self.note = title_lines(arg)?.or(self.note.take());
         } else if opt_is(n, "xtitle", 2) || opt_is(n, "ttitle", 2) {
             if axis_of(arg)? != 1 && self.rescaling.is_some() {
-                return Err(SessionError::option_not_allowed(n));
+                return Ok(true);
             }
             let title = match n.starts_with('x') {
                 true => &mut self.x_title,
@@ -3669,15 +3698,21 @@ impl GraphOptions {
             self.take_scale(n, arg.unwrap_or(""))?;
         } else if opt_is(n, "xlines", 3) {
             axis_of(arg)?;
-            self.x_lines
-                .extend(numlist_arg(arg).map_err(|_| invalid())?);
+            self.take_lines(
+                false,
+                numlist_arg(arg).map_err(|_| invalid())?,
+                arg.unwrap_or(""),
+            )?;
         } else if opt_is(n, "tlines", 3) {
             axis_of(arg)?;
             self.t_lines.extend(arg.map(str::to_string));
         } else if opt_is(n, "ylines", 3) {
             axis_of(arg)?;
-            self.y_lines
-                .extend(numlist_arg(arg).map_err(|_| invalid())?);
+            self.take_lines(
+                true,
+                numlist_arg(arg).map_err(|_| invalid())?,
+                arg.unwrap_or(""),
+            )?;
         } else if opt_is(n, "legend", 3) {
             parse_legend(arg.unwrap_or(""), &mut self.legend, false)?;
         } else if n == "name" {
@@ -3751,6 +3786,35 @@ impl GraphOptions {
                 _ if self.ignored.iter().any(|name| name == n) => {}
                 _ => self.ignored.push(n.to_string()),
             }
+        }
+        Ok(())
+    }
+
+    /// Take the lines of `xline(arg)` or `yline(arg)`, with their color.
+    fn take_lines(&mut self, is_y: bool, at: Vec<f64>, arg: &str) -> Result<(), SessionError> {
+        if let Some(color) = colors::line_color(arg)? {
+            let lines = at.iter().map(|&at| (is_y, at, color.clone()));
+            self.line_colors.extend(lines);
+        }
+        let lines = [&mut self.x_lines, &mut self.y_lines];
+        lines[usize::from(is_y)].extend(at);
+        Ok(())
+    }
+
+    /// Note the axis from 2 on that an option of `addplot` names.
+    fn note_axis(&mut self, n: &str, arg: &str) -> Result<(), SessionError> {
+        let is_title = is_in("xt.itle yt.itle tt.itle", n);
+        let is_scale = is_in("xsc.ale ysc.ale tsc.ale", n);
+        let others = "xl.abels yl.abels tl.abels xli.nes yli.nes tli.nes xtic.ks ytic.ks ttic.ks \
+            xmt.icks ymt.icks tmt.icks xml.abels yml.abels tml.abels";
+        if !is_title && !is_scale && !is_in(others, n) {
+            return Ok(());
+        }
+        let (main, sub) = split_options(arg);
+        let axis = axis_in(&parse_options(if is_scale { main } else { sub })?)?;
+        if axis > 1 {
+            let has_text = is_title && title_lines(Some(arg))?.is_some_and(|t| !t.is_empty());
+            self.other_axes.push((n.starts_with('y'), axis, has_text));
         }
         Ok(())
     }
@@ -4175,11 +4239,20 @@ fn apply_graph_options(
         None => default_y,
     };
     spec.x_lines = opts.x_lines.clone();
+    let mut line_colors = opts.line_colors.clone();
     let format = format_of(0).unwrap_or_default();
     for list in &opts.t_lines {
-        spec.x_lines.extend(time_lines(list, &format)?);
+        let lines = time_lines(list, &format)?;
+        if let Some(color) = colors::line_color(list)? {
+            line_colors.extend(lines.iter().map(|&at| (false, at, color.clone())));
+        }
+        spec.x_lines.extend(lines);
     }
     spec.y_lines = opts.y_lines.clone();
+    if !line_colors.is_empty() {
+        spec.metadata.insert(LINE_COLORS.into(), json!(line_colors));
+        spec.metadata.insert(KERNEL_DRAWN.into(), json!(true));
+    }
     let mut ranges = opts.ranges.clone();
     for (list, may_hold_dates) in &opts.t_ranges {
         let format = if *may_hold_dates { &format } else { "" };
@@ -5499,12 +5572,9 @@ struct PlotCmd {
     vertical: bool,
     /// `nodropbase`: close `twoway area` polygons directly without dropping to `base()`.
     nodropbase: bool,
-    /// Optional explicit fill/line color & stroke overrides parsed from style options.
-    fill_color: Option<String>,
-    line_color: Option<String>,
+    /// Optional explicit stroke overrides parsed from style options.
     line_width: Option<f64>,
     line_pattern: Option<String>,
-    fill_opacity: Option<f64>,
 }
 
 /// Options of the smoother plots (`lowess`, `lpoly`, `lpolyci`, `kdensity`).
@@ -7137,11 +7207,8 @@ fn parse_plot(
         horizontal: false,
         vertical: false,
         nodropbase: false,
-        fill_color: None,
-        line_color: None,
         line_width: None,
         line_pattern: None,
-        fill_opacity: None,
     };
     if word == "pccapsym" {
         cmd.view = Some(TwKind::Connected);
@@ -7186,8 +7253,10 @@ fn parse_plot(
                 // Black-box Stata 19.5: the first word counts, also `span`. `bartype()` changes
                 // nothing, `bartype( )` and other words are normal bars.
                 if opt.is_given() {
-                    let text = opt.arg.as_deref().unwrap_or("").replace('"', " ");
-                    let word = text.split_whitespace().next();
+                    let words = split_quoted_tokens(opt.arg.as_deref().unwrap_or(""));
+                    let first = words.unwrap_or_default().into_iter().next();
+                    let first = first.unwrap_or_default();
+                    let word = strip_enclosing_quotes(&first).split_whitespace().next();
                     cmd.is_spanning = word.is_some_and(|word| "spanning".starts_with(word));
                 }
                 has_bartype = true;
@@ -7202,24 +7271,7 @@ fn parse_plot(
                 cmd.nodropbase = true;
             } else if opt.arg.is_none() && is_style_name(n) {
                 return Err(SessionError::option_not_allowed(n));
-            } else if opt_is(n, "fcolor", 2) || opt_is(n, "color", 3) || opt_is(n, "acolor", 3) {
-                if let Some(a) = opt.arg.as_deref() {
-                    let t = a.trim().trim_matches('"').to_ascii_lowercase();
-                    if t == "none" {
-                        cmd.fill_color = Some("none".to_string());
-                    } else if let Some(c) = resolve_stata_color(a) {
-                        cmd.fill_color = Some(c);
-                    }
-                }
-            } else if opt_is(n, "lcolor", 2) || opt_is(n, "alcolor", 3) || opt_is(n, "clcolor", 3) {
-                if let Some(a) = opt.arg.as_deref() {
-                    let t = a.trim().trim_matches('"').to_ascii_lowercase();
-                    if t == "none" {
-                        cmd.line_color = Some("none".to_string());
-                    } else if let Some(c) = resolve_stata_color(a) {
-                        cmd.line_color = Some(c);
-                    }
-                }
+            } else if cmd.markers.colors.take(&opt) {
             } else if opt_is(n, "lwidth", 2) || opt_is(n, "alwidth", 3) || opt_is(n, "clwidth", 3) {
                 if let Some(a) = opt.arg.as_deref()
                     && let Some(w) = parse_stata_width(a)
@@ -7237,13 +7289,6 @@ fn parse_plot(
                     } else if p == "solid" {
                         cmd.line_pattern = Some("solid".to_string());
                     }
-                }
-            } else if opt_is(n, "fintensity", 2) {
-                if let Some(a) = opt.arg.as_deref()
-                    && let Ok(pct) = a.trim().trim_start_matches("inten").parse::<f64>()
-                    && pct.is_finite()
-                {
-                    cmd.fill_opacity = Some((pct / 100.0).clamp(0.0, 1.0));
                 }
             } else if opt_is(n, "yaxis", 3) {
                 let Some(raw_arg) = opt.arg.as_deref() else {
@@ -9564,7 +9609,7 @@ fn marker_sizes(
 struct MarkerOptions {
     size: String,
     symbol: String,
-    color: String,
+    colors: colors::ColorOptions,
     style: String,
     connect: String,
     missing: String,
@@ -9584,10 +9629,12 @@ impl MarkerOptions {
         names: bool,
     ) -> Result<bool, SessionError> {
         let n = opt.name.as_str();
+        if opt_is(n, "mcolor", 2) && self.colors.take(opt) {
+            return Ok(true);
+        }
         let list = match n {
             _ if opt_is(n, "msize", 3) => &mut self.size,
             _ if opt_is(n, "msymbol", 1) || opt_is(n, "symbol", 2) || n == "s" => &mut self.symbol,
-            _ if opt_is(n, "mcolor", 2) => &mut self.color,
             _ if opt_is(n, "mstyle", 3) => &mut self.style,
             _ if opt_is(n, "connect", 1) => &mut self.connect,
             _ if opt_is(n, "cmissing", 3) => &mut self.missing,
@@ -9622,9 +9669,8 @@ impl MarkerOptions {
     /// words hide them.
     fn are_hidden(&self, k: usize) -> bool {
         matches!(list_word(&self.symbol, k).as_str(), "none" | "i")
-            || [&self.color, &self.style]
-                .iter()
-                .any(|list| list_word(list, k) == "none")
+            || list_word(&self.style, k) == "none"
+            || self.colors.marker(k, INK).as_deref() == Some("none")
     }
 
     /// Whether the line of the `k`-th variable has gaps at missing values. Black-box Stata 19.5:
@@ -10212,7 +10258,7 @@ fn build_twoway_plots(
                         slot,
                         style: LayerStyle {
                             color: (cmd.smooth.contour.color(lines, level, count))
-                                .or_else(|| cmd.line_color.clone()),
+                                .or_else(|| cmd.markers.colors.line(0, color(slot))),
                             line_width: (cmd.smooth.contour.line_widths.get(level))
                                 .map_or(cmd.line_width, |width| *width)
                                 .or((!lines).then_some(0.5)),
@@ -10491,7 +10537,7 @@ fn build_twoway_plots(
             let palette_slot = Some(s.slot);
             let style = s.style.clone();
             let panel = panel_id.clone();
-            let layer = match s.kind {
+            let mut layer = match s.kind {
                 TwKind::Scatter
                 | TwKind::Dot
                 | TwKind::Line
@@ -10520,31 +10566,20 @@ fn build_twoway_plots(
                         subpaths.insert(layer_index.to_string(), json!(starts));
                     }
                     let mut style = style;
-                    if let Some(c) = &cmd.fill_color {
-                        style.color = Some(c.clone());
-                    }
                     if let Some(w) = cmd.line_width {
                         style.line_width = Some(w);
                     }
                     if let Some(p) = &cmd.line_pattern {
                         style.line_pattern = Some(p.clone());
                     }
-                    if let Some(op) = cmd.fill_opacity {
-                        style.fill_opacity = Some(op);
-                    }
                     let nodropbase = cmd.nodropbase && !spans;
-                    if kind == TwKind::Area
-                        && (cmd.horizontal || nodropbase || cmd.line_color.is_some())
-                    {
+                    if kind == TwKind::Area && (cmd.horizontal || nodropbase) {
                         let mut entry = serde_json::Map::new();
                         if cmd.horizontal {
                             entry.insert("horizontal".into(), json!(true));
                         }
                         if nodropbase {
                             entry.insert("nodropbase".into(), json!(true));
-                        }
-                        if let Some(lc) = &cmd.line_color {
-                            entry.insert("line_color".into(), json!(lc));
                         }
                         area_opts.insert(layer_index.to_string(), serde_json::Value::Object(entry));
                     }
@@ -11213,17 +11248,11 @@ fn build_twoway_plots(
                         bw_out = bw_out.or(Some(grid.width * (1.0 - gap / 100.0)));
                     }
                     let mut style = style;
-                    if let Some(c) = &cmd.fill_color {
-                        style.color = Some(c.clone());
-                    }
                     if let Some(w) = cmd.line_width {
                         style.line_width = Some(w);
                     }
                     if let Some(p) = &cmd.line_pattern {
                         style.line_pattern = Some(p.clone());
-                    }
-                    if let Some(op) = cmd.fill_opacity {
-                        style.fill_opacity = Some(op);
                     }
                     match view {
                         TwKind::Bar | TwKind::Rbar => {
@@ -11243,16 +11272,13 @@ fn build_twoway_plots(
                             )
                         }
                         TwKind::Area | TwKind::Rarea => {
-                            if cmd.horizontal || cmd.nodropbase || cmd.line_color.is_some() {
+                            if cmd.horizontal || cmd.nodropbase {
                                 let mut entry = serde_json::Map::new();
                                 if cmd.horizontal {
                                     entry.insert("horizontal".into(), json!(true));
                                 }
                                 if cmd.nodropbase {
                                     entry.insert("nodropbase".into(), json!(true));
-                                }
-                                if let Some(lc) = &cmd.line_color {
-                                    entry.insert("line_color".into(), json!(lc));
                                 }
                                 area_opts.insert(
                                     layer_index.to_string(),
@@ -11380,30 +11406,19 @@ fn build_twoway_plots(
                         cmd.scatteri_points.clone()
                     };
                     let mut style = style;
-                    if let Some(c) = &cmd.fill_color {
-                        style.color = Some(c.clone());
-                    }
                     if let Some(w) = cmd.line_width {
                         style.line_width = Some(w);
                     }
                     if let Some(p) = &cmd.line_pattern {
                         style.line_pattern = Some(p.clone());
                     }
-                    if let Some(op) = cmd.fill_opacity {
-                        style.fill_opacity = Some(op);
-                    }
-                    if view == TwKind::Area
-                        && (cmd.horizontal || cmd.nodropbase || cmd.line_color.is_some())
-                    {
+                    if view == TwKind::Area && (cmd.horizontal || cmd.nodropbase) {
                         let mut entry = serde_json::Map::new();
                         if cmd.horizontal {
                             entry.insert("horizontal".into(), json!(true));
                         }
                         if cmd.nodropbase {
                             entry.insert("nodropbase".into(), json!(true));
-                        }
-                        if let Some(lc) = &cmd.line_color {
-                            entry.insert("line_color".into(), json!(lc));
                         }
                         area_opts.insert(layer_index.to_string(), serde_json::Value::Object(entry));
                     }
@@ -11494,6 +11509,18 @@ fn build_twoway_plots(
                     yx_layer(view, cmd, points, label, panel, style, palette_slot)
                 }
             };
+            if !s.kind.is_contour() {
+                let usually = match cmd.kind {
+                    TwKind::Histogram => 0.9,
+                    _ if s.kind.is_ci() => 1.0,
+                    _ => 0.8,
+                };
+                // The line and the band of a fit have the same variable.
+                let is_fit = s.kind.is_fit() || s.kind.is_ci();
+                let k = if is_fit { 0 } else { k };
+                let symbol = list_word(&cmd.markers.symbol, k);
+                (cmd.markers.colors).paint(k, &mut layer, &symbol, s.kind.is_ci(), usually);
+            }
             // Two lines, or one for each pair of points, never go on into the next one.
             let is_paired = matches!(s.kind, TwKind::Pc | TwKind::Pcscatter);
             let has_pieces = is_paired
@@ -11687,6 +11714,9 @@ fn build_twoway_plots(
             spec.metadata.insert(key.into(), layers.into());
             spec.metadata.insert(KERNEL_DRAWN.into(), json!(true));
         }
+    }
+    if cmds.iter().any(|cmd| cmd.has_other_x) {
+        spec.metadata.insert(OTHER_X.into(), json!(true));
     }
     if gopts.below {
         let n = series.len();
@@ -12073,11 +12103,16 @@ fn build_histogram(
     let (mut has_labels, mut label_options) = (false, String::new());
     // `kdensity` and `normal` with their options.
     let mut curves: [Option<SmoothOptions>; 2] = [None, None];
+    let mut curve_colors = [
+        colors::ColorOptions::default(),
+        colors::ColorOptions::default(),
+    ];
     for opt in graph_options(opts_raw)? {
         if gopts.take_addplot(&opt)?
             || markers.take(session, &opt, false)?
             || gopts.take(&opt, true)?
             || hist.take(&opt)?
+            || markers.colors.take(&opt)
         {
             continue;
         }
@@ -12129,6 +12164,7 @@ fn build_histogram(
         };
         let sm = curves[curve].get_or_insert_with(of_the_bars);
         for opt in parse_options(opt.arg.as_deref().unwrap_or(""))? {
+            curve_colors[curve].take(&opt);
             let taken = take_smooth_option(sm, &mut FitOptions::default(), TwKind::Kdensity, &opt)?;
             // A normal curve has no kernel.
             let kernel = sm.bwidth.is_some() || sm.kernel != smooth::Kernel::Epanechnikov;
@@ -12274,11 +12310,8 @@ fn build_histogram(
                 horizontal: false,
                 vertical: false,
                 nodropbase: false,
-                fill_color: None,
-                line_color: None,
                 line_width: None,
                 line_pattern: None,
-                fill_opacity: None,
             };
             spec.layers.push(yx_layer(
                 view,
@@ -12300,6 +12333,9 @@ fn build_histogram(
                 palette_slot: Some(0),
             });
         }
+        if let Some(bars) = spec.layers.last_mut() {
+            markers.colors.paint(0, bars, "", false, 0.9);
+        }
         let sample = sample_of(prow);
         let area = grid.width
             * match scale {
@@ -12309,7 +12345,7 @@ fn build_histogram(
                 HistogramScale::Percent => 100.0,
             };
         let ends = (grid.start, grid.start + grid.width * grid.curve_bins as f64);
-        for (slot, sm) in (1..).zip(&curves) {
+        for ((slot, sm), colors) in (1..).zip(&curves).zip(&curve_colors) {
             // A panel without values has no curve.
             let Some(sm) = sm.as_ref().filter(|_| !sample.is_empty()) else {
                 continue;
@@ -12320,7 +12356,10 @@ fn build_histogram(
                 label: None,
                 points: points.into_iter().map(|(x, d)| (x, area * d)).collect(),
                 panel: panel.as_ref().map(|p| p.id.clone()),
-                style: LayerStyle::default(),
+                style: LayerStyle {
+                    color: colors.curve(color(slot)),
+                    ..LayerStyle::default()
+                },
                 palette_slot: Some(slot),
             });
         }
@@ -13691,9 +13730,14 @@ fn apply_coef_scope_opt(
         scope
             .drop
             .extend(a.unwrap_or("").split_whitespace().map(str::to_string));
-    } else if n == "eform" && a.is_none_or(|a| !is_blank(a)) {
+    } else if n == "eform" && (a.is_none() || opt.is_given()) {
         let patterns = a.unwrap_or("").split_whitespace().map(str::to_string);
-        scope.eform.get_or_insert_default().extend(patterns);
+        let all = scope.eform.get_or_insert_default();
+        all.extend(patterns);
+        if opt.is_blank() {
+            // Black-box `coefplot` 1.8: `eform( )` names no coefficient, `eform()` is not there.
+            all.push(String::new());
+        }
     } else if matches!(once, "eform()" | "noeform" | "noomitted" | "nobaselevels") {
         // As without it.
     } else if opt_is(n, "omitted", 4) {
@@ -16107,9 +16151,7 @@ struct LegendItem {
     row: usize,
     shape: KeyShape,
     slot: u8,
-    color: Option<String>,
-    fill_opacity: Option<f64>,
-    dashed: bool,
+    style: LayerStyle,
     label: String,
     /// `+N more` overflow marker (no key).
     more: bool,
@@ -16482,10 +16524,6 @@ fn legend_shape(layer: &PlotLayer) -> KeyShape {
     }
 }
 
-fn is_dashed(layer: &PlotLayer) -> bool {
-    layer_style(layer).line_pattern.as_deref() == Some("dash")
-}
-
 fn layer_style(layer: &PlotLayer) -> &LayerStyle {
     match layer {
         PlotLayer::Scatter { style, .. }
@@ -16503,8 +16541,25 @@ fn layer_style(layer: &PlotLayer) -> &LayerStyle {
     }
 }
 
-/// Legend entry `(shape, slot, custom_color, custom_fill_opacity, dashed, label)`.
-type LegendEntry = (KeyShape, u8, Option<String>, Option<f64>, bool, String);
+fn layer_style_mut(layer: &mut PlotLayer) -> &mut LayerStyle {
+    match layer {
+        PlotLayer::Scatter { style, .. }
+        | PlotLayer::Line { style, .. }
+        | PlotLayer::Connected { style, .. }
+        | PlotLayer::Bar { style, .. }
+        | PlotLayer::Rcap { style, .. }
+        | PlotLayer::Rarea { style, .. }
+        | PlotLayer::Rline { style, .. }
+        | PlotLayer::Area { style, .. }
+        | PlotLayer::Lfit { style, .. }
+        | PlotLayer::Histogram { style, .. }
+        | PlotLayer::Binscatter { style, .. }
+        | PlotLayer::Coefplot { style, .. } => style,
+    }
+}
+
+/// Legend entry `(shape, slot, style, label)`.
+type LegendEntry = (KeyShape, u8, LayerStyle, String);
 
 /// Legend entries in display order.
 fn legend_entries(spec: &PlotSpec) -> Vec<LegendEntry> {
@@ -16554,16 +16609,9 @@ fn legend_entries(spec: &PlotSpec) -> Vec<LegendEntry> {
                 KeyShape::Connected if !has_marker(i) => KeyShape::Line,
                 shape => shape,
             };
-            let style = layer_style(layer);
             let label = spec.legend.labels.get(i).cloned().unwrap_or_default();
-            (
-                shape,
-                layer.palette_slot().unwrap_or(0) % 8,
-                style.color.clone(),
-                style.fill_opacity,
-                is_dashed(layer),
-                label,
-            )
+            let slot = layer.palette_slot().unwrap_or(0) % 8;
+            (shape, slot, layer_style(layer).clone(), label)
         })
         .collect()
 }
@@ -16573,9 +16621,7 @@ fn place_legend(entries: &[LegendEntry]) -> Vec<LegendItem> {
     let limit = CANVAS_W - PAD_L - PAD_R;
     let mut items: Vec<LegendItem> = Vec::new();
     let (mut x, mut row) = (PAD_L, 0usize);
-    for (i, (shape, slot, custom_color, custom_opacity, dashed, label)) in
-        entries.iter().enumerate()
-    {
+    for (i, (shape, slot, style, label)) in entries.iter().enumerate() {
         let label = truncate_chars(label, 28);
         let lw = text_width(&label, LEGEND_PX, false);
         let kw = shape.width();
@@ -16597,9 +16643,7 @@ fn place_legend(entries: &[LegendEntry]) -> Vec<LegendItem> {
             row,
             shape: *shape,
             slot: *slot,
-            color: custom_color.clone(),
-            fill_opacity: *custom_opacity,
-            dashed: *dashed,
+            style: style.clone(),
             label,
             more: false,
         });
@@ -17386,6 +17430,10 @@ fn labelled_axis(
 fn turn_value_axis(spec: &mut PlotSpec) {
     spec.x_lines = std::mem::take(&mut spec.y_lines);
     spec.x_ticks = std::mem::take(&mut spec.y_ticks);
+    if let Some(lines) = spec.metadata.get_mut(LINE_COLORS) {
+        let lines = lines.as_array_mut().into_iter().flatten();
+        lines.for_each(|line| line[0] = json!(false));
+    }
     for key in ["labels", "range"] {
         if let Some(value) = spec.metadata.remove(&format!("{key}_1")) {
             spec.metadata.insert(format!("{key}_0"), value);
@@ -17554,10 +17602,16 @@ fn write_grid(out: &mut String, layout: &Layout) {
 
 fn write_refs(out: &mut String, spec: &PlotSpec, layout: &Layout) {
     let mut lines = String::new();
-    let style = format!(
-        "stroke=\"{REFLINE}\" stroke-width=\"1\" stroke-dasharray=\"{REFLINE_DASH}\" \
-         shape-rendering=\"crispEdges\""
-    );
+    let given = spec.metadata.get(LINE_COLORS).cloned().unwrap_or_default();
+    let given: Vec<(bool, f64, String)> = serde_json::from_value(given).unwrap_or_default();
+    let style = |is_y: bool, at: f64| {
+        let line = given.iter().rfind(|line| line.0 == is_y && line.1 == at);
+        let stroke = colors::paint_attr("stroke", line.map_or(REFLINE, |line| &line.2));
+        format!(
+            "{stroke} stroke-width=\"1\" stroke-dasharray=\"{REFLINE_DASH}\" \
+             shape-rendering=\"crispEdges\""
+        )
+    };
     let x_numeric = layout.mode != Mode::CoefVertical;
     let y_numeric = layout.mode != Mode::CoefHorizontal;
     for f in &layout.frames {
@@ -17569,9 +17623,10 @@ fn write_refs(out: &mut String, spec: &PlotSpec, layout: &Layout) {
                 let x = c(half(layout.xs(v, f)));
                 let _ = write!(
                     lines,
-                    "<line class=\"rs-refline\" x1=\"{x}\" y1=\"{}\" x2=\"{x}\" y2=\"{}\" {style}/>",
+                    "<line class=\"rs-refline\" x1=\"{x}\" y1=\"{}\" x2=\"{x}\" y2=\"{}\" {}/>",
                     c(f.y0),
-                    c(f.y1)
+                    c(f.y1),
+                    style(false, v)
                 );
             }
         }
@@ -17583,9 +17638,10 @@ fn write_refs(out: &mut String, spec: &PlotSpec, layout: &Layout) {
                 let y = c(half(layout.ys(v, f)));
                 let _ = write!(
                     lines,
-                    "<line class=\"rs-refline\" x1=\"{}\" y1=\"{y}\" x2=\"{}\" y2=\"{y}\" {style}/>",
+                    "<line class=\"rs-refline\" x1=\"{}\" y1=\"{y}\" x2=\"{}\" y2=\"{y}\" {}/>",
                     c(f.x0),
-                    c(f.x1)
+                    c(f.x1),
+                    style(true, v)
                 );
             }
         }
@@ -17729,7 +17785,10 @@ fn write_marker_label(
         _ => 0.0,
     };
     let style = layer_style(&spec.layers[i]);
-    let col = style.color.as_deref().filter(|col| *col != "none");
+    let col = style.fill.as_deref().or(style.color.as_deref());
+    let col = col
+        .filter(|col| *col != "none")
+        .map(|col| &col[..col.len().min(7)]);
     let col = col.unwrap_or_else(|| color(spec.layers[i].palette_slot().unwrap_or(0)));
     let _ = write!(
         out,
@@ -17781,6 +17840,11 @@ fn write_marks(out: &mut String, spec: &PlotSpec, layout: &Layout) {
         let slot = layer.palette_slot().unwrap_or(0);
         let style = layer_style(layer);
         let col = style.color.as_deref().unwrap_or_else(|| color(slot));
+        // Bars and areas may have a color for the fill and another for the outline.
+        let edge = style.outline.as_deref().unwrap_or(col);
+        let stroke = colors::paint_attr("stroke", col);
+        let markers = |opacity, ring| colors::marker_attrs(style, col, opacity, ring);
+        let fill = |usual| colors::paint_attr("fill", style.fill.as_deref().unwrap_or(usual));
         let to_px = |&(x, y): &(f64, f64)| (layout.xs(x, f), layout.ys(y, f));
         match layer {
             PlotLayer::Scatter { points, .. } => {
@@ -17790,18 +17854,7 @@ fn write_marks(out: &mut String, spec: &PlotSpec, layout: &Layout) {
                     .copied()
                     .find(|t| n <= t.0)
                     .unwrap_or(SCATTER_TIERS[2]);
-                let paint = if hollow(style) {
-                    format!(
-                        "fill=\"{CANVAS}\" fill-opacity=\"{op}\" stroke=\"{col}\" stroke-width=\"1.5\""
-                    )
-                } else {
-                    match ring {
-                        Some(w) => format!(
-                            "fill=\"{col}\" fill-opacity=\"{op}\" stroke=\"{CANVAS}\" stroke-width=\"{w}\""
-                        ),
-                        None => format!("fill=\"{col}\" fill-opacity=\"{op}\""),
-                    }
-                };
+                let paint = markers(Some(op), ring);
                 let _ = write!(
                     out,
                     "<g class=\"rs-layer rs-scatter\" data-layer=\"{i}\" {paint}>"
@@ -17820,7 +17873,7 @@ fn write_marks(out: &mut String, spec: &PlotSpec, layout: &Layout) {
                 let _ = write!(
                     out,
                     "<g class=\"rs-layer rs-{kind}\" data-layer=\"{i}\" fill=\"none\" \
-                     stroke=\"{col}\" stroke-width=\"{LINE_W}\" stroke-linejoin=\"round\" \
+                     {stroke} stroke-width=\"{LINE_W}\" stroke-linejoin=\"round\" \
                      stroke-linecap=\"round\"{}>",
                     dash_attr(style)
                 );
@@ -17836,7 +17889,7 @@ fn write_marks(out: &mut String, spec: &PlotSpec, layout: &Layout) {
                 let _ = write!(
                     out,
                     "<g class=\"rs-layer rs-connected\" data-layer=\"{i}\" fill=\"none\" \
-                     stroke=\"{col}\" stroke-width=\"{LINE_W}\" stroke-linejoin=\"round\" \
+                     {stroke} stroke-width=\"{LINE_W}\" stroke-linejoin=\"round\" \
                      stroke-linecap=\"round\"{}>",
                     dash_attr(style)
                 );
@@ -17845,11 +17898,7 @@ fn write_marks(out: &mut String, spec: &PlotSpec, layout: &Layout) {
                     let _ = write!(out, "<path d=\"{d}\"/>");
                 }
                 out.push_str("</g>");
-                let paint = if hollow(style) {
-                    format!("fill=\"{CANVAS}\" stroke=\"{col}\" stroke-width=\"1.5\"")
-                } else {
-                    format!("fill=\"{col}\" stroke=\"{CANVAS}\" stroke-width=\"1\"")
-                };
+                let paint = markers(None, Some("1"));
                 let _ = write!(
                     out,
                     "<g class=\"rs-connected-markers\" data-layer=\"{i}\" {paint}>"
@@ -17865,9 +17914,10 @@ fn write_marks(out: &mut String, spec: &PlotSpec, layout: &Layout) {
                 let thick = (0.7 * layout.band / nser).floor().max(2.0);
                 let _ = write!(
                     out,
-                    "<g class=\"rs-layer rs-bar\" data-layer=\"{i}\" fill=\"{}\" stroke=\"{col}\" \
+                    "<g class=\"rs-layer rs-bar\" data-layer=\"{i}\" {} {} \
                      stroke-width=\"1\" shape-rendering=\"crispEdges\">",
-                    tint(slot)
+                    fill(tint(slot)),
+                    colors::paint_attr("stroke", edge)
                 );
                 for &(pos, v) in bars {
                     let Some((cy, _, _)) = layout.categories.get(pos.max(0.0) as usize) else {
@@ -17892,10 +17942,24 @@ fn write_marks(out: &mut String, spec: &PlotSpec, layout: &Layout) {
             } => {
                 let _ = write!(
                     out,
-                    "<g class=\"rs-layer rs-bar\" data-layer=\"{i}\" fill=\"{}\" stroke=\"{col}\" \
+                    "<g class=\"rs-layer rs-bar\" data-layer=\"{i}\" {} {} \
                      stroke-width=\"1\" shape-rendering=\"crispEdges\">",
-                    tint(slot)
+                    fill(tint(slot)),
+                    colors::paint_attr("stroke", edge)
                 );
+                let slices = spec.metadata.get(BAR_COLORS);
+                let slices = slices.and_then(|layers| layers.get(i.to_string()));
+                let slice_attrs = |k: usize| {
+                    let given = slices.and_then(|slices| slices.get(k));
+                    let given = |i: usize| given.and_then(|colors| colors.get(i)?.as_str());
+                    ["fill", "stroke"]
+                        .iter()
+                        .enumerate()
+                        .fold(String::new(), |all, (i, name)| {
+                            let attr = given(i).map(|color| colors::paint_attr(name, color));
+                            attr.map_or(all.clone(), |attr| format!("{all} {attr}"))
+                        })
+                };
                 // `graph hbar, by()` draws them on their side.
                 let on_side = spec.orientation == Orientation::Horizontal;
                 let along = |v| {
@@ -17932,11 +17996,12 @@ fn write_marks(out: &mut String, spec: &PlotSpec, layout: &Layout) {
                     let [(x, width), (y, height)] = if on_side { [bar, at] } else { [at, bar] };
                     let _ = write!(
                         out,
-                        "<rect x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\"/>",
+                        "<rect x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\"{}/>",
                         c(x),
                         c(y),
                         c(width),
-                        c(height)
+                        c(height),
+                        slice_attrs(k)
                     );
                     write_marker_label(out, spec, i, k, (along(v), yv), 0.0);
                 }
@@ -17956,8 +18021,10 @@ fn write_marks(out: &mut String, spec: &PlotSpec, layout: &Layout) {
                     .unwrap_or(0.0);
                 let _ = write!(
                     out,
-                    "<g class=\"rs-layer rs-rbar\" data-layer=\"{i}\" fill=\"{col}\" \
-                     stroke=\"{col}\" stroke-width=\"1\">"
+                    "<g class=\"rs-layer rs-rbar\" data-layer=\"{i}\" {} {} \
+                     stroke-width=\"1\">",
+                    fill(col),
+                    colors::paint_attr("stroke", edge)
                 );
                 if horiz {
                     for &(v, lo, hi) in intervals {
@@ -18011,7 +18078,7 @@ fn write_marks(out: &mut String, spec: &PlotSpec, layout: &Layout) {
             PlotLayer::Rcap { intervals, .. } if style.marker.as_deref() == Some("rspike") => {
                 let _ = write!(
                     out,
-                    "<g class=\"rs-layer rs-rspike\" data-layer=\"{i}\" stroke=\"{col}\" \
+                    "<g class=\"rs-layer rs-rspike\" data-layer=\"{i}\" {stroke} \
                      stroke-width=\"{RCAP_W}\" stroke-linecap=\"butt\"{}>",
                     dash_attr(style)
                 );
@@ -18029,7 +18096,7 @@ fn write_marks(out: &mut String, spec: &PlotSpec, layout: &Layout) {
             PlotLayer::Rcap { intervals, .. } if style.marker.as_deref() == Some("rspike-h") => {
                 let _ = write!(
                     out,
-                    "<g class=\"rs-layer rs-rspike\" data-layer=\"{i}\" stroke=\"{col}\" \
+                    "<g class=\"rs-layer rs-rspike\" data-layer=\"{i}\" {stroke} \
                      stroke-width=\"{RCAP_W}\" stroke-linecap=\"butt\"{}>",
                     dash_attr(style)
                 );
@@ -18047,7 +18114,7 @@ fn write_marks(out: &mut String, spec: &PlotSpec, layout: &Layout) {
             PlotLayer::Rcap { intervals, .. } if style.marker.as_deref() == Some("dropline") => {
                 let _ = write!(
                     out,
-                    "<g class=\"rs-layer rs-dropline\" data-layer=\"{i}\"><g stroke=\"{col}\" \
+                    "<g class=\"rs-layer rs-dropline\" data-layer=\"{i}\"><g {stroke} \
                      stroke-width=\"{RCAP_W}\" stroke-linecap=\"butt\"{}>",
                     dash_attr(style)
                 );
@@ -18060,10 +18127,7 @@ fn write_marks(out: &mut String, spec: &PlotSpec, layout: &Layout) {
                         c(layout.ys(yval, f))
                     );
                 }
-                let _ = write!(
-                    out,
-                    "</g><g fill=\"{col}\" stroke=\"{CANVAS}\" stroke-width=\"1\">"
-                );
+                let _ = write!(out, "</g><g {}>", markers(None, Some("1")));
                 for (k, &(v, _base, yval)) in intervals.iter().enumerate() {
                     write_marker(out, spec, i, k, to_px(&(v, yval)), CONNECTED_R);
                 }
@@ -18072,7 +18136,7 @@ fn write_marks(out: &mut String, spec: &PlotSpec, layout: &Layout) {
             PlotLayer::Rcap { intervals, .. } if style.marker.as_deref() == Some("dropline-h") => {
                 let _ = write!(
                     out,
-                    "<g class=\"rs-layer rs-dropline\" data-layer=\"{i}\"><g stroke=\"{col}\" \
+                    "<g class=\"rs-layer rs-dropline\" data-layer=\"{i}\"><g {stroke} \
                      stroke-width=\"{RCAP_W}\" stroke-linecap=\"butt\"{}>",
                     dash_attr(style)
                 );
@@ -18085,10 +18149,7 @@ fn write_marks(out: &mut String, spec: &PlotSpec, layout: &Layout) {
                         c(layout.xs(xval, f))
                     );
                 }
-                let _ = write!(
-                    out,
-                    "</g><g fill=\"{col}\" stroke=\"{CANVAS}\" stroke-width=\"1\">"
-                );
+                let _ = write!(out, "</g><g {}>", markers(None, Some("1")));
                 for (k, &(v, _base, xval)) in intervals.iter().enumerate() {
                     write_marker(out, spec, i, k, to_px(&(xval, v)), CONNECTED_R);
                 }
@@ -18098,7 +18159,7 @@ fn write_marks(out: &mut String, spec: &PlotSpec, layout: &Layout) {
                 // A horizontal interval `(y, low, high)` (horizontal `marginsplot`).
                 let _ = write!(
                     out,
-                    "<g class=\"rs-layer rs-rcap\" data-layer=\"{i}\" stroke=\"{col}\" \
+                    "<g class=\"rs-layer rs-rcap\" data-layer=\"{i}\" {stroke} \
                      stroke-width=\"{RCAP_W}\" stroke-linecap=\"butt\"{}>",
                     dash_attr(style)
                 );
@@ -18128,7 +18189,7 @@ fn write_marks(out: &mut String, spec: &PlotSpec, layout: &Layout) {
                 // `rcapsym`: a spike with a marker at each end.
                 let _ = write!(
                     out,
-                    "<g class=\"rs-layer rs-rcapsym\" data-layer=\"{i}\"><g stroke=\"{col}\" \
+                    "<g class=\"rs-layer rs-rcapsym\" data-layer=\"{i}\"><g {stroke} \
                      stroke-width=\"{RCAP_W}\" stroke-linecap=\"butt\"{}>",
                     dash_attr(style)
                 );
@@ -18141,11 +18202,7 @@ fn write_marks(out: &mut String, spec: &PlotSpec, layout: &Layout) {
                         c(layout.ys(hi, f))
                     );
                 }
-                let paint = if style.marker.as_deref() == Some("capsym-hollow") {
-                    format!("fill=\"{CANVAS}\" stroke=\"{col}\" stroke-width=\"1.5\"")
-                } else {
-                    format!("fill=\"{col}\" stroke=\"{CANVAS}\" stroke-width=\"1\"")
-                };
+                let paint = markers(None, Some("1"));
                 let _ = write!(out, "</g><g {paint}>");
                 for (k, &(v, lo, hi)) in intervals.iter().enumerate() {
                     for end in &[lo, hi][usize::from(lo == hi)..] {
@@ -18157,7 +18214,7 @@ fn write_marks(out: &mut String, spec: &PlotSpec, layout: &Layout) {
             PlotLayer::Rcap { intervals, .. } => {
                 let _ = write!(
                     out,
-                    "<g class=\"rs-layer rs-rcap\" data-layer=\"{i}\" stroke=\"{col}\" \
+                    "<g class=\"rs-layer rs-rcap\" data-layer=\"{i}\" {stroke} \
                      stroke-width=\"{RCAP_W}\" stroke-linecap=\"butt\"{}>",
                     dash_attr(style)
                 );
@@ -18194,10 +18251,17 @@ fn write_marks(out: &mut String, spec: &PlotSpec, layout: &Layout) {
                         }
                         d.push('Z');
                     }
+                    let band = match &style.fill {
+                        Some(_) => fill(col),
+                        None => format!("fill=\"{col}\" fill-opacity=\"{RIBBON_FILL_OPACITY}\""),
+                    };
+                    let line = style.outline.as_deref().filter(|line| *line != "none");
+                    let line = line.map_or(String::new(), |line| {
+                        format!(" {} stroke-width=\"1\"", colors::paint_attr("stroke", line))
+                    });
                     let _ = write!(
                         out,
-                        "<path class=\"rs-rarea-fill\" d=\"{d}\" fill=\"{col}\" \
-                         fill-opacity=\"{RIBBON_FILL_OPACITY}\"/>"
+                        "<path class=\"rs-rarea-fill\" d=\"{d}\" {band}{line}/>"
                     );
                 }
                 out.push_str("</g>");
@@ -18206,7 +18270,7 @@ fn write_marks(out: &mut String, spec: &PlotSpec, layout: &Layout) {
                 let _ = write!(
                     out,
                     "<g class=\"rs-layer rs-rline\" data-layer=\"{i}\" fill=\"none\" \
-                     stroke=\"{col}\" stroke-width=\"{AREA_LINE_W}\" stroke-linejoin=\"round\" \
+                     {stroke} stroke-width=\"{AREA_LINE_W}\" stroke-linejoin=\"round\" \
                      stroke-linecap=\"round\"{}>",
                     dash_attr(style)
                 );
@@ -18232,7 +18296,7 @@ fn write_marks(out: &mut String, spec: &PlotSpec, layout: &Layout) {
                     let starts = subpath_starts(spec, i);
                     let nodrop = area_nodropbase(spec, i);
                     let horiz = area_horizontal(spec, i);
-                    let stroke_col = area_line_color(spec, i).unwrap_or(col);
+                    let stroke_col = area_line_color(spec, i).unwrap_or(edge);
                     let stroke_w = style
                         .line_width
                         .unwrap_or_else(|| AREA_LINE_W.parse::<f64>().unwrap_or(1.5));
@@ -18286,12 +18350,15 @@ fn write_marks(out: &mut String, spec: &PlotSpec, layout: &Layout) {
                             }
                         }
                     }
-                    if col != "none" {
+                    if style.fill.as_deref().unwrap_or(col) != "none" {
                         let fill_rule = if nodrop { " fill-rule=\"evenodd\"" } else { "" };
                         let _ = write!(
                             out,
-                            "<path class=\"rs-area-fill\" d=\"{fill_d}\" fill=\"{col}\" \
-                             fill-opacity=\"{fill_op}\"{fill_rule}/>"
+                            "<path class=\"rs-area-fill\" d=\"{fill_d}\" {}{fill_rule}/>",
+                            match &style.fill {
+                                Some(_) => fill(col),
+                                None => format!("fill=\"{col}\" fill-opacity=\"{fill_op}\""),
+                            }
                         );
                     }
                     if stroke_col != "none" && stroke_w > 0.0 {
@@ -18303,8 +18370,9 @@ fn write_marks(out: &mut String, spec: &PlotSpec, layout: &Layout) {
                         let _ = write!(
                             out,
                             "<path class=\"rs-area-line\" d=\"{line_d}\" fill=\"none\" \
-                             stroke=\"{stroke_col}\" stroke-width=\"{}\" \
+                             {} stroke-width=\"{}\" \
                              stroke-linejoin=\"round\"{}/>",
+                            colors::paint_attr("stroke", stroke_col),
                             c(stroke_w),
                             dash_attr(style)
                         );
@@ -18315,8 +18383,10 @@ fn write_marks(out: &mut String, spec: &PlotSpec, layout: &Layout) {
             PlotLayer::Histogram { bins, scale, .. } => {
                 let _ = write!(
                     out,
-                    "<g class=\"rs-layer rs-histogram\" data-layer=\"{i}\" fill=\"{HIST_FILL}\" \
-                     stroke=\"{HIST_STROKE}\" stroke-width=\"1\" shape-rendering=\"crispEdges\">"
+                    "<g class=\"rs-layer rs-histogram\" data-layer=\"{i}\" {} {} \
+                     stroke-width=\"1\" shape-rendering=\"crispEdges\">",
+                    fill(HIST_FILL),
+                    colors::paint_attr("stroke", style.outline.as_deref().unwrap_or(HIST_STROKE))
                 );
                 for (k, bin) in bins.iter().enumerate() {
                     let (xa, xb) = (layout.xs(bin.start, f), layout.xs(bin.end, f));
@@ -18344,18 +18414,14 @@ fn write_marks(out: &mut String, spec: &PlotSpec, layout: &Layout) {
                     let px: Vec<(f64, f64)> = fit.iter().map(to_px).collect();
                     let _ = write!(
                         out,
-                        "<path class=\"rs-binscatter-fit\" d=\"{}\" fill=\"none\" stroke=\"{col}\" \
+                        "<path class=\"rs-binscatter-fit\" d=\"{}\" fill=\"none\" {stroke} \
                          stroke-width=\"{LINE_W}\" stroke-linejoin=\"round\" \
                          stroke-linecap=\"round\"{}/>",
                         path_d(&px),
                         dash_attr(style)
                     );
                 }
-                let paint = if hollow(style) {
-                    format!("fill=\"{CANVAS}\" stroke=\"{col}\" stroke-width=\"1.5\"")
-                } else {
-                    format!("fill=\"{col}\" stroke=\"{CANVAS}\" stroke-width=\"1\"")
-                };
+                let paint = markers(None, Some("1"));
                 let _ = write!(out, "<g class=\"rs-binscatter-bins\" {paint}>");
                 for p in bins {
                     let (x, y) = to_px(p);
@@ -18388,7 +18454,7 @@ fn write_marks(out: &mut String, spec: &PlotSpec, layout: &Layout) {
                 );
                 let _ = write!(
                     out,
-                    "<g stroke=\"{col}\" stroke-width=\"{COEF_CI_W}\" stroke-linecap=\"butt\"{}>",
+                    "<g {stroke} stroke-width=\"{COEF_CI_W}\" stroke-linecap=\"butt\"{}>",
                     dash_attr(style)
                 );
                 for e in entries {
@@ -18416,11 +18482,7 @@ fn write_marks(out: &mut String, spec: &PlotSpec, layout: &Layout) {
                     }
                 }
                 out.push_str("</g>");
-                let paint = if hollow(style) {
-                    format!("fill=\"{CANVAS}\" stroke=\"{col}\" stroke-width=\"1.5\"")
-                } else {
-                    format!("fill=\"{col}\" stroke=\"{CANVAS}\" stroke-width=\"1\"")
-                };
+                let paint = markers(None, Some("1"));
                 let _ = write!(out, "<g {paint}>");
                 for e in entries {
                     let Some(pos) = center(e) else { continue };
@@ -18689,26 +18751,31 @@ fn write_legend_items(out: &mut String, items: &[LegendItem], legend_top: f64, d
             );
             continue;
         }
-        let col = item.color.as_deref().unwrap_or_else(|| color(item.slot));
-        let dash = if item.dashed {
-            " stroke-dasharray=\"5 3\""
-        } else {
-            ""
-        };
+        let style = &item.style;
+        let col = style.color.as_deref().unwrap_or_else(|| color(item.slot));
+        let edge = colors::paint_attr("stroke", style.outline.as_deref().unwrap_or(col));
+        let stroke = colors::paint_attr("stroke", col);
+        let fill = |usual| colors::paint_attr("fill", style.fill.as_deref().unwrap_or(usual));
+        let dash = dash_attr(style);
         match item.shape {
             KeyShape::Nothing => {}
             KeyShape::Marker => {
                 let _ = write!(
                     s,
-                    "<circle cx=\"{}\" cy=\"{}\" r=\"4\" fill=\"{col}\"/>",
+                    "<circle cx=\"{}\" cy=\"{}\" r=\"4\" {}{}/>",
                     c(x + 5.0),
-                    c(ym)
+                    c(ym),
+                    fill(col),
+                    match style.outline {
+                        Some(_) => format!(" {edge} stroke-width=\"1\""),
+                        None => String::new(),
+                    }
                 );
             }
             KeyShape::Line => {
                 let _ = write!(
                     s,
-                    "<line x1=\"{}\" y1=\"{y}\" x2=\"{}\" y2=\"{y}\" stroke=\"{col}\" \
+                    "<line x1=\"{}\" y1=\"{y}\" x2=\"{}\" y2=\"{y}\" {stroke} \
                      stroke-width=\"2\" stroke-linecap=\"round\"{dash}/>",
                     c(x),
                     c(x + 18.0),
@@ -18718,35 +18785,45 @@ fn write_legend_items(out: &mut String, items: &[LegendItem], legend_top: f64, d
             KeyShape::Connected => {
                 let _ = write!(
                     s,
-                    "<line x1=\"{}\" y1=\"{y}\" x2=\"{}\" y2=\"{y}\" stroke=\"{col}\" \
+                    "<line x1=\"{}\" y1=\"{y}\" x2=\"{}\" y2=\"{y}\" {stroke} \
                      stroke-width=\"2\"{dash}/><circle cx=\"{}\" cy=\"{y}\" r=\"3\" \
-                     fill=\"{col}\" stroke=\"{CANVAS}\" stroke-width=\"1\"/>",
+                     {} stroke=\"{CANVAS}\" stroke-width=\"1\"/>",
                     c(x),
                     c(x + 18.0),
                     c(x + 9.0),
+                    fill(col),
                     y = c(ym)
                 );
             }
             KeyShape::Bar => {
                 let _ = write!(
                     s,
-                    "<rect x=\"{}\" y=\"{}\" width=\"10\" height=\"10\" fill=\"{}\" \
-                     stroke=\"{col}\" stroke-width=\"1\"/>",
+                    "<rect x=\"{}\" y=\"{}\" width=\"10\" height=\"10\" {} {edge} \
+                     stroke-width=\"1\"/>",
                     c(x),
                     c(ym - 5.0),
-                    tint(item.slot)
+                    fill(tint(item.slot))
                 );
             }
             KeyShape::Area => {
                 let op_buf;
-                let op: &str = match item.fill_opacity {
+                let op: &str = match style.fill_opacity {
                     Some(v) => {
                         op_buf = c(v);
                         &op_buf
                     }
                     None => AREA_FILL_OPACITY,
                 };
-                if item.fill_opacity.is_some_and(|v| v >= 0.99) {
+                if style.fill.is_some() {
+                    let _ = write!(
+                        s,
+                        "<rect x=\"{}\" y=\"{}\" width=\"12\" height=\"10\" {} {edge} \
+                         stroke-width=\"0.75\"/>",
+                        c(x),
+                        c(ym - 5.0),
+                        fill(col)
+                    );
+                } else if style.fill_opacity.is_some_and(|v| v >= 0.99) {
                     let _ = write!(
                         s,
                         "<rect x=\"{}\" y=\"{y}\" width=\"12\" height=\"10\" fill=\"{col}\" \
@@ -18759,7 +18836,7 @@ fn write_legend_items(out: &mut String, items: &[LegendItem], legend_top: f64, d
                         s,
                         "<rect x=\"{}\" y=\"{y}\" width=\"12\" height=\"10\" fill=\"{col}\" \
                          fill-opacity=\"{op}\"/><line x1=\"{}\" y1=\"{y}\" \
-                         x2=\"{}\" y2=\"{y}\" stroke=\"{col}\" stroke-width=\"1.5\"/>",
+                         x2=\"{}\" y2=\"{y}\" {edge} stroke-width=\"1.5\"/>",
                         c(x),
                         c(x),
                         c(x + 12.0),
@@ -18770,19 +18847,22 @@ fn write_legend_items(out: &mut String, items: &[LegendItem], legend_top: f64, d
             KeyShape::Ribbon => {
                 let _ = write!(
                     s,
-                    "<rect x=\"{}\" y=\"{}\" width=\"12\" height=\"10\" fill=\"{col}\" \
-                     fill-opacity=\"{RIBBON_FILL_OPACITY}\"/>",
+                    "<rect x=\"{}\" y=\"{}\" width=\"12\" height=\"10\" {}/>",
                     c(x),
-                    c(ym - 5.0)
+                    c(ym - 5.0),
+                    match style.fill {
+                        Some(_) => fill(col),
+                        None => format!("fill=\"{col}\" fill-opacity=\"{RIBBON_FILL_OPACITY}\""),
+                    }
                 );
             }
             KeyShape::Rcap => {
                 let _ = write!(
                     s,
-                    "<line x1=\"{a}\" y1=\"{y}\" x2=\"{b}\" y2=\"{y}\" stroke=\"{col}\" \
+                    "<line x1=\"{a}\" y1=\"{y}\" x2=\"{b}\" y2=\"{y}\" {edge} \
                      stroke-width=\"1.25\"/><line x1=\"{a}\" y1=\"{t}\" x2=\"{a}\" y2=\"{u}\" \
-                     stroke=\"{col}\" stroke-width=\"1.25\"/><line x1=\"{b}\" y1=\"{t}\" \
-                     x2=\"{b}\" y2=\"{u}\" stroke=\"{col}\" stroke-width=\"1.25\"/>",
+                     {edge} stroke-width=\"1.25\"/><line x1=\"{b}\" y1=\"{t}\" \
+                     x2=\"{b}\" y2=\"{u}\" {edge} stroke-width=\"1.25\"/>",
                     a = c(x),
                     b = c(x + 18.0),
                     y = c(ym),
@@ -18793,12 +18873,13 @@ fn write_legend_items(out: &mut String, items: &[LegendItem], legend_top: f64, d
             KeyShape::Coef => {
                 let _ = write!(
                     s,
-                    "<line x1=\"{}\" y1=\"{y}\" x2=\"{}\" y2=\"{y}\" stroke=\"{col}\" \
+                    "<line x1=\"{}\" y1=\"{y}\" x2=\"{}\" y2=\"{y}\" {stroke} \
                      stroke-width=\"1.5\"{dash}/><circle cx=\"{}\" cy=\"{y}\" r=\"3.5\" \
-                     fill=\"{col}\" stroke=\"{CANVAS}\" stroke-width=\"1\"/>",
+                     {} stroke=\"{CANVAS}\" stroke-width=\"1\"/>",
                     c(x),
                     c(x + 18.0),
                     c(x + 9.0),
+                    fill(col),
                     y = c(ym)
                 );
             }

@@ -761,11 +761,8 @@ pub fn exec_marginsplot(session: &mut StataSession, rest: &str) -> Result<(), Se
                 horizontal: false,
                 vertical: false,
                 nodropbase: false,
-                fill_color: None,
-                line_color: None,
                 line_width: None,
                 line_pattern: None,
-                fill_opacity: None,
             };
             lines.push(yx_layer(
                 shown,

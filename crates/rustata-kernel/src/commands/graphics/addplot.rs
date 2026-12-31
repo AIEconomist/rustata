@@ -30,6 +30,9 @@ pub(super) fn merge_layers(
     mut added: PlotSpec,
     order: &[(bool, usize, Option<String>)],
 ) {
+    if let Some(is_there) = added.metadata.remove(OTHER_X) {
+        spec.metadata.insert(OTHER_X.into(), is_there);
+    }
     for key in LAYER_KEYS {
         let old = [spec.metadata.remove(key), added.metadata.remove(key)];
         let mut merged = serde_json::Map::new();
@@ -163,12 +166,7 @@ fn add_plots(
     numbers: &[usize],
 ) -> Result<PlotSpec, SessionError> {
     // Black-box Stata 19.5: the axes keep their formats, whatever the new variables have.
-    let format_of = |axis: u8| {
-        let given = spec.metadata.get(&format!("labels_{axis}"));
-        let given = given.and_then(|rule| rule["format"].as_str());
-        let of_var = || spec.metadata.get(&format!("format_{axis}"))?.as_str();
-        Some((axis, given.or_else(of_var)?.to_string()))
-    };
+    let format_of = |axis: u8| Some((axis, axis_format(&spec, axis)?));
     let mut gopts = GraphOptions {
         add_plots: [Some(plots), None],
         rescaling: Some(None),
@@ -181,7 +179,7 @@ fn add_plots(
     for (is_given, name) in [
         (gopts.by.is_some(), "by"),
         (gopts.name.is_some(), "name"),
-        (gopts.saving.is_some(), "saving"),
+        (gopts.saving_seen, "saving"),
         (gopts.nodraw, "nodraw"),
     ] {
         if is_given {
@@ -189,6 +187,29 @@ fn add_plots(
         }
     }
     drawn?;
+    // Black-box Stata 19.5: the text of a title for an axis that is not there is r(133), and any other
+    // option for it r(198).
+    let graphs = || std::iter::once(&spec).chain(&gopts.added);
+    let has_axis = |axis: u8| {
+        let mut graphs = graphs();
+        graphs.any(|spec| (0..spec.layers.len()).any(|i| layer_axes(spec, i).contains(&axis)))
+    };
+    for &(is_y, axis, has_text) in &gopts.other_axes {
+        let is_there = match is_y {
+            true => has_axis(axis),
+            false => axis == 2 && graphs().any(|spec| is_flag(spec, OTHER_X)),
+        };
+        if !is_there {
+            let code = if has_text { 133 } else { 198 };
+            return Err(SessionError::runtime(
+                code,
+                format!("axis({axis}) not found"),
+            ));
+        }
+        if has_text && !is_y {
+            return Err(not_yet("addplot", "with a title of the second x axis"));
+        }
+    }
     // Black-box Stata 19.5: `below` changes nothing.
     gopts.below = false;
     let Some(mut added) = gopts.added.take() else {
@@ -264,6 +285,11 @@ fn add_plots(
     }
     spec.x_lines.append(&mut added.x_lines);
     spec.y_lines.append(&mut added.y_lines);
+    if let Some(serde_json::Value::Array(new)) = added.metadata.remove(LINE_COLORS) {
+        let old = spec.metadata.entry(LINE_COLORS.to_string());
+        let old = old.or_insert_with(|| json!([])).as_array_mut();
+        old.into_iter().for_each(|old| old.extend(new.clone()));
+    }
     if gopts.rescaling == Some(Some(false)) {
         let mut axes = (0..added.layers.len()).flat_map(|i| layer_axes(&added, i));
         if axes.any(|axis| !used.contains(&axis)) {
@@ -344,6 +370,14 @@ fn add_plots(
     Ok(spec)
 }
 
+/// The format of the labels of an axis, or of its variable.
+fn axis_format(spec: &PlotSpec, axis: u8) -> Option<String> {
+    let given = spec.metadata.get(&format!("labels_{axis}"));
+    let given = given.and_then(|rule| rule["format"].as_str());
+    let of_var = || spec.metadata.get(&format!("format_{axis}"))?.as_str();
+    given.or_else(of_var).map(String::from)
+}
+
 /// The name of layer `i` before `legend()` gave it another one.
 fn own_name(spec: &PlotSpec, i: usize) -> String {
     let name = spec.metadata.get(OWN_NAMES);
@@ -358,6 +392,7 @@ fn free_axes(spec: &mut PlotSpec) {
     spec.metadata.retain(|key, _| !key.starts_with("range_"));
     for axis in 0..=9 {
         let key = format!("labels_{axis}");
+        let format = axis_format(spec, axis).unwrap_or_default();
         let mut rule = spec.metadata.remove(&key).unwrap_or(json!({}));
         let of_right = serde_json::from_value(rule["ticks"].take());
         let mut of_right: Vec<AxisTick> = of_right.unwrap_or_default();
@@ -367,8 +402,6 @@ fn free_axes(spec: &mut PlotSpec) {
             _ => &mut of_right,
         };
         let round: Vec<f64> = serde_json::from_value(rule["round"].take()).unwrap_or_default();
-        let format = spec.metadata.get(&format!("format_{axis}"));
-        let format = format.and_then(|format| format.as_str()).unwrap_or("");
         let is_date = (format.trim_start_matches(['%', '-'])).starts_with(['t', 'd']);
         ticks.retain(|tick| !is_date && !round.contains(&tick.value));
         rule["count"] = json!(null);
