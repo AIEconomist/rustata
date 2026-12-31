@@ -2724,6 +2724,7 @@ fn parse_glm_opts(cmd: &str, opts_raw: &str, default_level: f64) -> Result<GlmOp
                 ) && arg.is_some()))
             || (!is_glm && ((cmd == "poisson" && name == "irr") || is_ignorable_ml_option(name)))
         {
+            out.eform |= !is_glm && name == "irr" && arg.is_none();
         } else if name == "from" {
             let trimmed = arg.map(str::trim).unwrap_or("");
             if is_glm && arg.is_some() && trimmed.is_empty() {
