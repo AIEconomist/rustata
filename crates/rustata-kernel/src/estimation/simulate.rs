@@ -6,7 +6,7 @@
 
 use super::bootstrap::{
     ExpItem, SavingSpec, Stat, StatSource, canonical_bootstrap_cmdname, find_top_level,
-    parse_exp_list, parse_saving, posted_command, posted_stripes, resolve_stats,
+    parse_exp_list, parse_saving, posted_command, posted_stripes, quoted_list, resolve_stats,
     split_bootstrap_command, stat_var_label,
 };
 use super::jackknife::is_matrix;
@@ -136,7 +136,7 @@ pub(super) fn unquoted_list(list: &str) -> Result<String, SessionError> {
                 return Err(fail(7, "',' found where expression expected"));
             }
             Some((piece, rest)) if depth == 0 => {
-                out.push_str(piece);
+                out.push_str(quoted_list(piece)?);
                 out.push(' ');
                 rest
             }

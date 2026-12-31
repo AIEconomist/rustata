@@ -27,8 +27,8 @@ use crate::estimation::bootstrap::{
     check_base_outcome, command_cluster, command_options, condition_rows, counts_all,
     drop_only_equation, evaluate_stats, find_bars, find_top_level, group_rows, joint_level,
     leaves_out_the_same, left_out, name_expressions, parse_exp_list, posted_command,
-    posted_stripes, resolve_stats, row_key, row_matrix, shows_ratios, split_bootstrap_command,
-    split_top_tokens, split_weight, stat_var_label, take_condition,
+    posted_stripes, quoted_list, resolve_stats, row_key, row_matrix, shows_ratios,
+    split_bootstrap_command, split_top_tokens, split_weight, stat_var_label, take_condition,
 };
 use crate::estimation::ml_common::{aggregate_jackknife, apply_jackknife_weight_adjustment};
 use crate::estimation::result::{DisplayOptions, is_level_option, parse_level_option};
@@ -584,7 +584,10 @@ pub fn exec_jackknife(
     let quoted = exp_text
         .strip_prefix('"')
         .and_then(|text| text.strip_suffix('"'));
-    let exp_text = quoted.filter(|t| !t.contains('"')).unwrap_or(exp_text);
+    let exp_text = match quoted.filter(|t| !t.contains('"')) {
+        Some(text) => quoted_list(text)?,
+        None => exp_text,
+    };
     let exp_text = split_statistics(exp_text);
     check_operators(&exp_text)?;
     let mut items = parse_exp_list(&exp_text)?;

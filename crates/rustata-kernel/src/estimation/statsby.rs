@@ -381,6 +381,42 @@ impl Series {
     }
 }
 
+/// Black-box Stata 19.5: data without a time variable are sorted by the group, the rows of none last,
+/// once the command has run on all of them: in the order they were sorted in if it took an `in`, else
+/// they are sorted back then. `place` gets the new places of the rows.
+fn sort_by_group(
+    session: &StataSession,
+    data: &mut StataDataset,
+    place: &mut [usize],
+    kept: &[bool],
+    by: &[usize],
+    takes_in: bool,
+) {
+    let before = data.sort_keys().to_vec();
+    let sorted = before.iter().filter_map(|name| data.variable_index(name));
+    let sorted: Vec<usize> = sorted.collect();
+    let left_out = |kept: &bool| PackedByte::from_raw((!kept).into());
+    let left_out = ColumnData::Byte(kept.iter().map(left_out).collect());
+    let left_out = (kept.contains(&false)).then(|| StataVariable::new("", left_out));
+    let by = by.iter().chain(sorted.iter().filter(|_| takes_in));
+    let by = by.map(|&i| data.variables()[i].clone());
+    let by = sort_keys(kept.len(), left_out.into_iter().chain(by));
+    let mut sort = |keys: &StataDataset, indices: &[usize], data: &mut StataDataset| {
+        if let Some(order) = session.sort_order_of(keys, indices, 0, kept.len(), false) {
+            data.permute_rows_unchecked_with_threads(&order, session.processors());
+            let mut moved = vec![0; order.len()];
+            (order.iter().enumerate()).for_each(|(new, &old)| moved[old] = new);
+            place.iter_mut().for_each(|row| *row = moved[*row]);
+        }
+    };
+    sort(&by, &(0..by.variables().len()).collect::<Vec<_>>(), data);
+    data.set_sort_keys(Vec::new());
+    if !takes_in && !sorted.is_empty() {
+        sort(&data.clone(), &sorted, data);
+        data.set_sort_keys(before);
+    }
+}
+
 /// Common commands that look at the rows of their sample only, with their shortest abbreviations.
 const ROW_COMMANDS: [(&str, usize); 12] = [
     ("regress", 3),
@@ -630,43 +666,11 @@ pub fn exec_statsby(
     // A program may ignore its `if` or ask for `_N`, so it always gets all of the data.
     let name = split_command_word(&command[start..]).0;
     let is_program = session.program(name).is_some();
-    // Black-box Stata 19.5: data without a time variable are sorted by the group, the rows of none
-    // last, in the order they were sorted in. A program sees that, except for the total, and so do
-    // the data that stay in memory.
     let unsorted = session.dataset().clone();
     let mut original = unsorted.clone();
-    let mut place: Vec<usize> = (0..kept.len()).collect();
-    if unsorted.ts_var().is_none() && (is_program || !opts.clear && opts.saving.is_some()) {
-        let left_out = |kept: &bool| PackedByte::from_raw((!kept).into());
-        let left_out = ColumnData::Byte(kept.iter().map(left_out).collect());
-        let left_out = kept
-            .contains(&false)
-            .then(|| StataVariable::new("", left_out));
-        let sorted = unsorted.sort_keys().iter();
-        let sorted = sorted.filter_map(|name| unsorted.variable_index(name));
-        let by = by_indices.iter().copied().chain(sorted);
-        let by = by.map(|i| unsorted.variables()[i].clone());
-        let keys = sort_keys(kept.len(), left_out.into_iter().chain(by));
-        let indices: Vec<usize> = (0..keys.variables().len()).collect();
-        if let Some(order) = session.sort_order_of(&keys, &indices, 0, kept.len(), false) {
-            original.permute_rows_unchecked_with_threads(&order, session.processors());
-            (order.iter().enumerate()).for_each(|(new, &old)| place[old] = new);
-            for rows in [&mut kept_rows, &mut total_rows] {
-                rows.iter_mut().for_each(|row| *row = place[*row]);
-                rows.sort_unstable();
-            }
-        }
-        original.set_sort_keys(Vec::new());
-    } else {
-        session.inner_sort_of_kept(&kept, &by_vars);
-    }
-    let by_columns: Vec<_> = by_vars
-        .iter()
-        .filter_map(|v| original.variable(v))
-        .collect();
     let use_double = opts.saving.as_ref().is_some_and(|s| s.double);
-    let groups =
-        original.group_rows_sorted_with_threads(&by_indices, &kept_rows, session.processors());
+    let threads = session.processors();
+    let mut groups = unsorted.group_rows_sorted_with_threads(&by_indices, &kept_rows, threads);
     let orig_est_snapshot = session.estimation_snapshot();
     let marker = (0..).map(|i| format!("__statsby_{i}"));
     let mut marker = marker.skip_while(|name| original.variable_index(name).is_some());
@@ -683,8 +687,10 @@ pub fn exec_statsby(
         own_qualifiers.push_str(&format!(" in {}/{last}", first + 1));
     }
     let reads_sample = exp_text.contains("e(sample)");
-    // Run `command` on `rows`, those of `marked` marked. The expressions then read all of the data.
+    // Run `command` on `rows` of `original`, those of `marked` marked. The expressions then read
+    // all of these data.
     let mut run_on = |session: &mut StataSession,
+                      original: &StataDataset,
                       command: &str,
                       rows: &[usize],
                       sorted: bool,
@@ -730,7 +736,7 @@ pub fn exec_statsby(
     // Stata runs the command on all of the data, `if` in the group. The rows of the group alone
     // give the same and are fewer, unless they cut a time series and the command looks at the
     // periods around them.
-    let series = Series::new(&original);
+    let series = Series::new(&unsorted);
     let any_cut =
         groups.iter().any(|rows| series.cut_by(rows)) || opts.total && series.cut_by(&total_rows);
     let other_periods =
@@ -750,66 +756,84 @@ pub fn exec_statsby(
         // there is an `in` already, and the total then gets the qualifiers that did not work.
         let mut cut_groups = CutGroups::Rows;
         let mut bare = false;
-        let all: Vec<usize> = (0..original.n_obs()).collect();
+        let mut takes_in = !stored;
+        let all: Vec<usize> = (0..unsorted.n_obs()).collect();
+        let in_all = total_rows.clone();
         if other_periods {
             cut_groups = CutGroups::Kept;
-            let unnamed = |rows: &[usize]| by_columns.iter().any(|v| cell_is_missing(v, rows[0]));
-            let named = groups.iter().filter(|rows| !unnamed(rows)).flatten();
-            let in_order =
-                kept_rows.last() < Some(&kept_rows.len()) && named.zip(&all).all(|(a, b)| a == b);
-            let mut trials = vec![(format!(" in 1/{}", all.len()), CutGroups::Marked)];
+            takes_in = false;
+            let mut trials = vec![(format!(" in 1/{}", all.len()), true)];
             if own {
                 trials[0].0.insert_str(0, &inside);
             }
-            if in_order {
-                trials[0].1 = CutGroups::Ranges;
-            }
             if !seen.1 {
-                trials.push((inside.clone(), CutGroups::Marked));
+                trials.push((inside.clone(), false));
             }
             if stored {
                 trials.clear();
             }
-            for (qualifiers, accepted) in trials {
+            for (qualifiers, with_in) in trials {
                 let trial = with_qualifiers(&qualifiers);
-                match run_on(session, &trial, &all, true, Some(&total_rows)) {
+                match run_on(session, &unsorted, &trial, &all, true, Some(&in_all)) {
                     Err(error) if error.is_interrupted() => return Err(error),
                     Err(_) => {}
                     Ok(()) => {
-                        cut_groups = accepted;
+                        cut_groups = CutGroups::Marked;
+                        takes_in = with_in;
                         break;
                     }
                 }
             }
             if cut_groups == CutGroups::Kept {
-                run_on(session, &with_qualifiers(""), &all, true, None)?;
+                run_on(session, &unsorted, &with_qualifiers(""), &all, true, None)?;
                 bare = own && !stored;
-                if bare && seen.1 && in_order {
-                    cut_groups = CutGroups::Ranges;
-                }
+                takes_in = bare && seen.1;
+            }
+        }
+        // A program sees the order of the groups, and so do the data that stay in memory.
+        let mut place = all.clone();
+        if unsorted.ts_var().is_some() || !is_program && (opts.clear || opts.saving.is_none()) {
+            session.inner_sort_of_kept(&kept, &by_vars);
+        } else {
+            sort_by_group(
+                session,
+                &mut original,
+                &mut place,
+                &kept,
+                &by_indices,
+                takes_in,
+            );
+            for rows in [&mut kept_rows, &mut total_rows] {
+                rows.iter_mut().for_each(|row| *row = place[*row]);
+                rows.sort_unstable();
+            }
+            groups = original.group_rows_sorted_with_threads(&by_indices, &kept_rows, threads);
+        }
+        let by_columns = by_vars.iter().filter_map(|v| original.variable(v));
+        let by_columns: Vec<_> = by_columns.collect();
+        if other_periods && takes_in {
+            let unnamed = |rows: &[usize]| by_columns.iter().any(|v| cell_is_missing(v, rows[0]));
+            let named = groups.iter().filter(|rows| !unnamed(rows)).flatten();
+            if kept_rows.last() < Some(&kept_rows.len()) && named.zip(&all).all(|(a, b)| a == b) {
+                cut_groups = CutGroups::Ranges;
             }
         }
         let selects = matches!(cut_groups, CutGroups::Marked | CutGroups::Ranges);
         let mut run_rows = |session: &mut StataSession, rows: &[usize], sample: Sample| {
             let total = sample == Sample::Total;
-            if sample == Sample::Bare || total && bare {
-                let command = with_qualifiers(if total { &own_qualifiers } else { "" });
-                let all = if total { &place } else { &all };
-                return run_on(session, &command, all, true, Some(rows));
+            if total && (bare || is_program) {
+                let command = sample_command(&own_qualifiers, total);
+                return run_on(session, &unsorted, &command, &all, true, Some(&in_all));
             }
-            if total && is_program {
-                if selects && rows.len() < all.len() {
-                    let command = sample_command(&inside, total);
-                    return run_on(session, &command, &place, true, Some(rows));
-                }
-                let in_sample = |row: &usize| rows.binary_search(row).is_ok();
-                let rows: Vec<usize> = place.iter().copied().filter(in_sample).collect();
-                return run_on(session, &sample_command("", total), &rows, true, None);
+            if sample == Sample::Bare {
+                let command = with_qualifiers("");
+                return run_on(session, &original, &command, &all, true, Some(rows));
             }
-            let cut = series.cut_by(rows) || selects && is_program && rows.len() < all.len();
+            let cut = series.cut_by(rows) || is_program;
             if !cut || !selects {
                 let sorted = !cut || cut_groups == CutGroups::Kept;
-                return run_on(session, &sample_command("", total), rows, sorted, None);
+                let command = sample_command("", total);
+                return run_on(session, &original, &command, rows, sorted, None);
             }
             let around = if is_program {
                 all.clone()
@@ -823,7 +847,7 @@ pub fn exec_statsby(
                 qualifiers = format!(" in {}/{}", before + 1, before + rows.len());
             }
             let command = sample_command(&qualifiers, total);
-            run_on(session, &command, &around, true, Some(rows))
+            run_on(session, &original, &command, &around, true, Some(rows))
         };
 
         // Probe on the first group (or full `total_rows` sample when `total` is set) so command

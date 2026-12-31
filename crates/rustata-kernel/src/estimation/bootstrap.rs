@@ -998,6 +998,15 @@ fn parse_exp_token(
     Ok(())
 }
 
+/// The text of an expression list in quotes. Stata does not take `"[eq]_b"`, but it does `"_b"`.
+pub(super) fn quoted_list(text: &str) -> Result<&str, SessionError> {
+    let mut tokens = merge_named_exp_tokens(split_top_tokens(text)).into_iter();
+    if tokens.any(|token| matches!(blanket(&token), Some(ExpItem::Blanket { eq: Some(_), .. }))) {
+        return Err(SessionError::runtime(198, "expression list invalid"));
+    }
+    Ok(text)
+}
+
 /// `_b`, `_se`, `[eq]_b` or `[eq]_se`, also with an empty `[]` behind it.
 fn blanket(text: &str) -> Option<ExpItem> {
     let mut rest = text.trim();
@@ -1312,6 +1321,9 @@ fn blanket_stats(
 ) -> Result<Vec<Stat>, SessionError> {
     let b = session.e_returns().get_matrix("b");
     let b = b.ok_or_else(|| SessionError::runtime(301, "last estimates not found"))?;
+    if se && session.e_returns().get_matrix("V").is_none() {
+        return Err(SessionError::runtime(111, "_se not found"));
+    }
     let mut names: Vec<&str> = Vec::new();
     for (eq, _) in &b.col_stripes {
         if !names.contains(&eq.as_str()) {
@@ -1330,13 +1342,22 @@ fn blanket_stats(
         match wanted {
             None => None,
             Some("") => return Err(SessionError::runtime(303, "equation not found")),
+            Some(text)
+                if (text.strip_prefix('#'))
+                    .is_some_and(|number| number.trim_start().starts_with(['+', '-'])) =>
+            {
+                return Err(SessionError::runtime(198, format!("{text} invalid name")));
+            }
             Some(text) => Some(find(text).ok_or_else(|| {
                 SessionError::runtime(111, format!("equation [{text}] not found"))
             })?),
         };
     let prefix = if se { "_se" } else { "_b" };
+    // Of columns apart from one another with the same equation, Stata takes the first ones.
+    let in_equation = |(_, (eq, _)): &(usize, &(String, String))| wanted.is_none_or(|n| n == eq);
     let columns = b.col_stripes.iter().enumerate();
-    let columns = columns.filter(|(_, (eq, _))| wanted.is_none_or(|name| name == eq));
+    let columns = columns.skip_while(|column| !in_equation(column));
+    let columns = columns.take_while(in_equation);
     let stat = |(j, (eq, term)): (usize, &(String, String))| Stat {
         stripe: (eq.clone(), term.clone()),
         var: coef_var_name(prefix, eq, term),
@@ -2605,7 +2626,10 @@ fn bootstrap_and_post(
     let quoted = exp_text
         .strip_prefix('"')
         .and_then(|text| text.strip_suffix('"'));
-    let exp_text = quoted.filter(|t| !t.contains('"')).unwrap_or(exp_text);
+    let exp_text = match quoted.filter(|t| !t.contains('"')) {
+        Some(text) => quoted_list(text)?,
+        None => exp_text,
+    };
     let explicit_list = !exp_text.is_empty();
     let mut items = if explicit_list {
         parse_exp_list(exp_text)?

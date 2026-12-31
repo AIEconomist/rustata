@@ -1482,7 +1482,7 @@ gen g = ceil(_n / 4)
 gen y = 10 * g
 tsset t
 rolling _b, window(8) clear: regress y i.g
-scalar r1_b3g = _b_3_g[1]
+scalar r1_b3g = _stat_3[1]
 scalar r1_bcons = _b_cons[1]
 
 clear

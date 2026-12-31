@@ -371,12 +371,12 @@ struct Windowed {
     sees: Sees,
 }
 
+/// A command with the `if` and `in` it had.
+type Parts = (Windowed, Option<String>, Option<InRange>);
+
 impl Windowed {
     /// That with the `if` and `in`, or `None` for `eststo:` and for a command with several equations.
-    fn new(
-        session: &StataSession,
-        command: &str,
-    ) -> Result<Option<(Self, Option<String>, Option<InRange>)>, SessionError> {
+    fn new(session: &StataSession, command: &str) -> Result<Option<Parts>, SessionError> {
         let (start, _, fixed) = split_prefixes(session, command);
         let own = &command[start..fixed];
         if own.is_empty() || split_equations(own).len() > 1 {
@@ -549,62 +549,20 @@ pub fn exec_rolling(
     let mut parsed_items = parse_exp_list(&exp_text)?;
     name_expressions(&mut parsed_items, "_stat")?;
 
-    // 5. Build working sample dataset (filtered by prefix `if`/`in` and finite panel/time, sorted
-    //    by `(panel_var, time_var)`).
-    let original = session.dataset().clone();
-    let mask = eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
-    let n_orig = original.n_obs();
-    let mut keep_mask = vec![false; n_orig];
-    {
-        let tdata = original.variable(&decl.time_var).unwrap().data();
-        let pdata = decl
-            .panel_var
-            .as_deref()
-            .and_then(|p| original.variable(p).map(StataVariable::data));
-        for (r, &in_sample) in mask.iter().enumerate().take(n_orig) {
-            if !in_sample {
-                continue;
-            }
-            let t_ok = matches!(tdata.get_num(r), Some(StataNum::Finite(_)));
-            let p_ok = match pdata {
-                Some(pd) => matches!(pd.get_num(r), Some(StataNum::Finite(_))),
-                None => true,
-            };
-            if t_ok && p_ok {
-                keep_mask[r] = true;
-            }
-        }
-    }
-
-    if !keep_mask.contains(&true) {
-        return Err(SessionError::runtime(2000, "no observations"));
-    }
-    let mut work = original.clone();
-    if windowed.is_none() {
-        work.retain_rows(&keep_mask)?;
-    }
-
-    // Sort `work` by `(panel_var, time_var)` to ensure canonical window ordering and valid `tsset`.
-    let n_work = work.n_obs();
-    let mut row_keys: Vec<(Option<f64>, f64, usize)> = Vec::with_capacity(n_work);
-    {
-        let tdata = work.variable(&decl.time_var).unwrap().data();
-        let pdata = decl
-            .panel_var
-            .as_deref()
-            .and_then(|p| work.variable(p).map(StataVariable::data));
-        for r in 0..n_work {
-            let t = match tdata.get_num(r) {
-                Some(StataNum::Finite(v)) => v,
-                _ => f64::NAN,
-            };
-            let p = pdata.map(|pd| match pd.get_num(r) {
-                Some(StataNum::Finite(v)) => v,
-                _ => f64::NAN,
-            });
-            row_keys.push((p, t, r));
-        }
-    }
+    // 5. Sort the data by `(panel_var, time_var)`. Black-box Stata 19.5: `if` and `in` count on the
+    //    sorted data, which stay in memory after an error too.
+    let mut work = session.dataset().clone();
+    let number = |name: &str, row| match work.variable(name).map(|v| v.data().get_num(row)) {
+        Some(Some(StataNum::Finite(value))) => value,
+        _ => f64::NAN,
+    };
+    let panel_var = decl.panel_var.as_deref();
+    let mut row_keys: Vec<(Option<f64>, f64, usize)> = (0..work.n_obs())
+        .map(|row| {
+            let panel = panel_var.map(|name| number(name, row));
+            (panel, number(&decl.time_var, row), row)
+        })
+        .collect();
     row_keys.sort_by(|a, b| {
         let p_ord = match (a.0, b.0) {
             (Some(x), Some(y)) => x.total_cmp(&y),
@@ -615,12 +573,31 @@ pub fn exec_rolling(
             .then_with(|| a.2.cmp(&b.2))
     });
     let perm: Vec<usize> = row_keys.iter().map(|x| x.2).collect();
-    work.permute_rows(&perm)?;
     let sort_keys: Vec<String> = match &decl.panel_var {
         Some(p) => vec![p.clone(), decl.time_var.clone()],
         None => vec![decl.time_var.clone()],
     };
+    if !perm.is_sorted() {
+        work.permute_rows(&perm)?;
+        session.skip_sort(perm.len());
+    }
     work.set_sort_keys(sort_keys.clone());
+    session.set_dataset(work.clone());
+    let original = work.clone();
+
+    let mut keep_mask = eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
+    for (keep, (panel, time, _)) in keep_mask.iter_mut().zip(&row_keys) {
+        *keep &= !time.is_nan() && !panel.is_some_and(f64::is_nan);
+    }
+    if !keep_mask.contains(&true) {
+        return Err(SessionError::runtime(2000, "no observations"));
+    }
+    if windowed.is_none() {
+        work.retain_rows(&keep_mask)?;
+        let mut kept = keep_mask.iter();
+        row_keys.retain(|_| kept.next() == Some(&true));
+    }
+    let n_work = work.n_obs();
 
     // Group sorted `work` indices by panel.
     struct PanelGroup {
@@ -628,8 +605,8 @@ pub fn exec_rolling(
         rows: Vec<(usize, f64)>,
     }
     let mut panels: Vec<PanelGroup> = Vec::new();
-    for (new_idx, &(p, t, row)) in row_keys.iter().enumerate() {
-        if windowed.is_some() && !keep_mask[row] {
+    for (new_idx, &(p, t, _)) in row_keys.iter().enumerate() {
+        if windowed.is_some() && !keep_mask[new_idx] {
             continue;
         }
         let same_panel = panels.last().is_some_and(|pg| match (pg.panel, p) {

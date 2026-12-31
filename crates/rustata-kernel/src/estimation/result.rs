@@ -1284,7 +1284,8 @@ impl EstimationResult {
 
         let k = self.stripes.len();
         let crit = self.critical_value(level, df_r).unwrap_or(f64::NAN);
-        let replicated = matches!(vce_banner, "Bootstrap" | "Jackknife");
+        let banners = ["Bootstrap", "Jackknife", "Bstrap *", "Jknife *"];
+        let replicated = banners.contains(&vce_banner);
         let several = replicated && self.stripes.iter().any(|(eq, _)| *eq != self.stripes[0].0);
         for i in 0..k {
             let eq = self.stripes[i].0.as_str();
