@@ -85,18 +85,19 @@ impl Chart {
                 let [fill, outline] = &self.colors[k];
                 let ends = [from, to].map(|angle| at((x, y), angle, r));
                 let [(x1, y1), (x2, y2)] = ends.map(|(x, y)| (c(x), c(y)));
-                // An arc whose ends are the same in the file would not be drawn.
                 let shape = if share > 50.0 && (&x1, &y1) == (&x2, &y2) {
                     format!("<circle cx=\"{}\" cy=\"{}\" r=\"{}\"", c(x), c(y), c(r))
                 } else {
-                    format!(
-                        "<path d=\"M{} {} L{x1} {y1} A{r} {r} 0 {} {} {x2} {y2} Z\"",
-                        c(x),
-                        c(y),
-                        u8::from(share > 50.0),
-                        u8::from(!self.counterclockwise),
-                        r = c(r)
-                    )
+                    // Files have two decimals. In a half circle or more, the middle that belongs
+                    // to the rounded ends can be far away, so arcs have 108 degrees at most.
+                    let arcs = (share / 30.0).ceil();
+                    let mut path = format!("<path d=\"M{} {} L{x1} {y1}", c(x), c(y));
+                    for n in 1..=arcs as usize {
+                        let (x, y) = at((x, y), from + (to - from) * n as f64 / arcs, r);
+                        let sweep = u8::from(!self.counterclockwise);
+                        let _ = write!(path, " A{r} {r} 0 0 {sweep} {} {}", c(x), c(y), r = c(r));
+                    }
+                    path + " Z\""
                 };
                 let _ = write!(
                     out,
@@ -200,7 +201,7 @@ struct Label {
 /// The options of a text that have a value. Only some are drawn.
 const TEXT_LOOKS: &str = "c.olor s.ize orient.ation place.ment j.ustification a.lignment m.argin \
      linegap width height bc.olor fc.olor lc.olor lw.idth lp.attern lst.yle la.lign bm.argin \
-     tsty.le bfc.olor blc.olor blw.idth blp.attern blst.yle bla.lign";
+     tsty.le angle bfc.olor blc.olor blw.idth blp.attern blst.yle bla.lign";
 const TEXT_SWITCHES: &str = "b.ox nob.ox bex.pand nobex.pand";
 /// The options of axes, which a pie does not have.
 const AXIS_OPTIONS: &str = "xsc.ale ysc.ale tsc.ale xti.tle yti.tle tti.tle xla.bels yla.bels \
@@ -430,7 +431,8 @@ impl PieOptions {
             self.over = Some(parse_over(session, arg)?);
             "over"
         } else if n == "sort" {
-            self.sort = (!has_arg || !arg.trim().is_empty()).then(|| arg.trim().to_string());
+            let by = strip_enclosing_quotes(arg.trim());
+            self.sort = (!has_arg || !by.is_empty()).then(|| by.to_string());
             "sort"
         } else if opt_is(n, "descending", 3) && !has_arg {
             self.descending = true;
@@ -503,7 +505,10 @@ impl PieOptions {
         let numbers = colors::numbers(opt, true).map_err(invalid)?;
         let (mut color, mut seen) = (String::new(), BTreeSet::new());
         for part in graph_options(text)? {
-            let value = part.arg.as_deref();
+            let value = part
+                .arg
+                .as_deref()
+                .map(|v| strip_enclosing_quotes(v.trim()));
             if let (true, Some(value)) = (opt_is(&part.name, "color", 1), value) {
                 color = format!("color({value})");
                 refuse_second(&mut seen, "color")?;
@@ -512,7 +517,7 @@ impl PieOptions {
                 if far < 0.0 {
                     return Err(SessionError::runtime(121, "invalid explode()"));
                 }
-                if value.is_none_or(|value| !value.trim().is_empty()) {
+                if value != Some("") {
                     self.moved.push((numbers.clone(), far));
                 }
                 refuse_second(&mut seen, "explode")?;
@@ -570,9 +575,7 @@ pub(super) fn exec_graph_pie(session: &mut StataSession, rest: &str) -> Result<(
         return Err(SessionError::runtime(198, message));
     }
     let sort_by = opts.sort.as_ref().filter(|by| !by.is_empty());
-    let sort_by = match sort_by
-        .map(|by| resolve_varlist(session.dataset(), strip_enclosing_quotes(by.trim()), false))
-    {
+    let sort_by = match sort_by.map(|by| resolve_varlist(session.dataset(), by, false)) {
         Some(vars) => match &vars?[..] {
             [by] => Some(key_column(session, by)?),
             _ => return Err(SessionError::runtime(103, "sort():  too many variables")),

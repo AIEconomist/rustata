@@ -184,6 +184,13 @@ y y2, ptext(0 25 "a", gap(5))
 y y2, plabel
 big zero, by(h)
 big tiny, by(nine)
+big tiny, angle0(45)
+big tiny, angle0(60)
+y y2, plabel(1 percent, color(red%50) angle(45))
+y y2, ptext(0 25 "a", color(blue%30))
+y y2, plabel(1 percent, angle)
+u, over(g) sort("")
+y y2 y3, pie(1, explode(20)) pie(1, explode(""))
 y y2 y3, xtitle("X")
 y y2 y3, ylabel(none)
 y y2 y3, yline(1)
@@ -237,7 +244,10 @@ fn marks(svg: &str) -> String {
             let place = format!("{} {} {}", value("x"), value("y"), value("font-size"));
             let text = tag.split_once('>').unwrap().1;
             // The color of text that is not given.
-            let color = value("fill").to_lowercase().replace("#14181f", "#000000");
+            let mut color = value("fill").to_lowercase().replace("#14181f", "#000000");
+            if tag.contains(" fill-opacity") {
+                color = format!("{color};opacity:{}", value("fill-opacity"));
+            }
             format!("T {place} {color} {anchor} {text}")
         } else {
             continue;
@@ -271,9 +281,11 @@ fn seen(marks: &str, small: f64) -> Seen {
         let angle = |k: usize| (at[k] - x).atan2(y - at[k + 1]).to_degrees();
         let (from, share) = match at.get(8) {
             Some(sweep) => {
-                let [from, to] = if *sweep > 0.0 { [2, 9] } else { [9, 2] };
+                let end = at.len() - 2;
+                let [from, to] = if *sweep > 0.0 { [2, end] } else { [end, 2] };
                 let share = (angle(to) - angle(from)).rem_euclid(360.0);
-                (angle(from), share)
+                // Stata has a circle for nearly the whole pie.
+                (if share > 359.9 { 0.0 } else { angle(from) }, share)
             }
             None => (0.0, 360.0),
         };
@@ -340,6 +352,9 @@ fn pies_have_the_slices_labels_and_keys_of_stata() {
             session.eval("graph export g.svg, replace").unwrap();
             let svg = std::fs::read_to_string(dir.path().join("g.svg")).unwrap();
             found = seen(&marks(&svg), 11.0);
+            // Rounded ends of a long arc move the whole pie.
+            let is_long = svg.contains(" 0 1 0 ") || svg.contains(" 0 1 1 ");
+            assert!(!is_long, "{command}: an arc of more than 180 degrees");
         }
         let stata_rc: i32 = stata.split('|').next().unwrap().parse().unwrap();
         let expected = if stata_rc == 0 {

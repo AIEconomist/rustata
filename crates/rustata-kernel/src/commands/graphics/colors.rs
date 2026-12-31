@@ -471,10 +471,9 @@ impl NumberedColors {
     }
 }
 
-/// The color of a text with `color(text)`, which has no opacity.
+/// The color of a text with `color(text)`.
 pub(super) fn text_color(text: &str) -> Option<String> {
-    let color = read(text, INK).filter(|color| color != "none")?;
-    Some(color[..7].to_string())
+    read(text, INK)
 }
 
 /// Whether white text is easier to read on `color` than black text.
