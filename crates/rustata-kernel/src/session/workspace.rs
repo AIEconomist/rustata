@@ -270,10 +270,15 @@ impl ConfinedDir {
             })
     }
 
-    /// Puts a new file with the bytes of `from` in the place of `name` once it is complete. A link
-    /// called `name` goes away, not what it leads to.
-    pub(super) fn replace_from(&self, name: &OsStr, mut from: impl io::Read) -> io::Result<()> {
-        self.commit_with(name, true, Flush::Later, |file| {
+    /// [`Self::write_atomically`] with the bytes of `from`. A link called `name` goes away, not
+    /// what it leads to.
+    pub(super) fn write_from(
+        &self,
+        name: &OsStr,
+        replace: bool,
+        mut from: impl io::Read,
+    ) -> io::Result<()> {
+        self.commit_with(name, replace, Flush::Later, |file| {
             io::copy(&mut from, file).map(drop)
         })
         .map_err(|err| match err {
@@ -335,9 +340,11 @@ impl ConfinedDir {
             let link_res = if replace {
                 self.dir.rename(&temp, name)
             } else {
-                self.dir
-                    .link(&temp, name)
-                    .and_then(|()| self.dir.unlink(&temp))
+                match self.dir.link(&temp, name) {
+                    Ok(()) => self.dir.unlink(&temp),
+                    Err(err) if err.kind() == io::ErrorKind::AlreadyExists => Err(err),
+                    Err(_) => self.rename_to_new(&temp, name),
+                }
             };
             link_res.map(|()| val).map_err(AtomicWriteError::Io)
         });
@@ -345,6 +352,15 @@ impl ConfinedDir {
             let _ = self.dir.unlink(&temp);
         }
         committed
+    }
+
+    /// For file systems without hard links (exFAT, some network drives): takes the name `to` with
+    /// an empty file, which fails if there is one, and then puts `from` in the place of that.
+    fn rename_to_new(&self, from: &OsStr, to: &OsStr) -> io::Result<()> {
+        drop(self.create_new(to)?);
+        self.dir.rename(from, to).inspect_err(|_| {
+            let _ = self.dir.unlink(to);
+        })
     }
 }
 
@@ -659,6 +675,10 @@ impl WorkspaceRootPolicy {
         let canonical = self
             .authorize(path, PathAccess::Write)
             .map_err(ConfinedOpenError::Denied)?;
+        // The folder that holds the root is outside.
+        if self.root() == Some(&*canonical) {
+            return Err(self.denied(path, PathAccess::Write, "it is the workspace root"));
+        }
         let name = canonical
             .file_name()
             .map(OsStr::to_os_string)
@@ -675,6 +695,28 @@ impl WorkspaceRootPolicy {
             open_unconfined_dir(parent, false)?
         };
         Ok((dir, name))
+    }
+
+    /// Open the directory that holds the symbolic link `path`, to replace the link itself. It must
+    /// be the root or beneath it, wherever the link leads: a granted file opens no directory here.
+    pub(super) fn open_folder_of_link(
+        &self,
+        path: &Path,
+    ) -> Result<ConfinedDir, ConfinedOpenError> {
+        let access = PathAccess::Dir;
+        let parent = path
+            .parent()
+            .ok_or_else(|| self.denied(path, access, "invalid file name"))?;
+        if !self.is_confined() {
+            return open_unconfined_dir(parent, false);
+        }
+        let folder = self
+            .authorize(parent, access)
+            .map_err(ConfinedOpenError::Denied)?;
+        Ok(ConfinedDir {
+            dir: self.walk_dir(path, access, &folder)?,
+            path: folder,
+        })
     }
 
     /// Open directory `dir` for a package command, which creates, renames and removes entries
@@ -1941,6 +1983,16 @@ mod tests {
             fs::read_to_string(root.path().join("sub/atomic.do")).unwrap(),
             "third"
         );
+        // As on a file system without hard links.
+        let taken = dir.rename_to_new(OsStr::new("missing"), &name).unwrap_err();
+        assert_eq!(taken.kind(), io::ErrorKind::AlreadyExists);
+        dir.rename(&name, OsStr::new("ready")).unwrap();
+        assert!(dir.rename_to_new(OsStr::new("missing"), &name).is_err());
+        assert!(dir.open_read(&name).is_err());
+        dir.rename_to_new(OsStr::new("ready"), &name).unwrap();
+        // Opening the root as a file would give the folder it is in.
+        let above = policy.open_confined_parent(root.path()).unwrap_err();
+        assert!(above.is_denied());
         let leftovers: Vec<_> = fs::read_dir(root.path().join("sub"))
             .unwrap()
             .map(|entry| entry.unwrap().file_name())

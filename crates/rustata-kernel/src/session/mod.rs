@@ -1507,48 +1507,48 @@ impl StataSession {
         in_place: bool,
         mut from: impl io::Read,
     ) -> io::Result<()> {
-        let allow = |path: &Path| {
-            self.authorize_path(path, PathAccess::Write)
-                .map_err(io::Error::other)
-        };
-        let mut allowed = allow(path)?;
+        let allowed = self
+            .authorize_path(path, PathAccess::Write)
+            .map_err(io::Error::other)?;
+        // `file.txt/` and `file.txt/.` name a folder, although `file_name` gives `file.txt`.
+        let whole = path.as_os_str().as_encoded_bytes();
+        let name = (path.file_name())
+            .filter(|name| whole.ends_with(name.as_encoded_bytes()))
+            .ok_or(io::ErrorKind::NotADirectory)?;
         if let Some(fs) = &self.memory_fs {
             let mut bytes = Vec::new();
             from.read_to_end(&mut bytes)?;
             return fs.write_bytes(&allowed, &bytes, replace, false);
         }
         self.fs_may_change_file(&allowed)?;
-        let old = fs::symlink_metadata(path).ok();
+        let refused = |err| match err {
+            ConfinedOpenError::Io { error, .. } => error,
+            denied => io::Error::other(confined_open_error(&denied, path)),
+        };
+        let old = match fs::symlink_metadata(path) {
+            Ok(old) => Some(old),
+            Err(err) if err.kind() == io::ErrorKind::NotFound => None,
+            Err(err) => return Err(err),
+        };
         if old.is_some() {
             if !replace {
                 return Err(io::ErrorKind::AlreadyExists.into());
             }
-            let mut options = fs::OpenOptions::new();
-            options.write(true);
+            let open = |mode| self.open_write_confined(path, mode).map_err(refused);
             if in_place || !path.is_file() {
-                let mut file = options.create(true).truncate(true).open(&allowed)?;
+                let mut file = open(WriteMode::Truncate)?.file;
                 return io::copy(&mut from, &mut file).map(drop);
             }
             // Whether it may be changed; its folder alone would allow the replacement.
-            options.open(&allowed)?;
+            open(WriteMode::Append)?;
         }
-        // The policy follows a link, so for the folder of one it is asked about another name.
-        let link = old.is_some_and(|old| old.is_symlink());
-        if link {
-            allowed = allow(&path.with_file_name(".rustata-copy"))?;
+        let policy = self.open_policy(path);
+        if old.is_some_and(|old| old.is_symlink()) {
+            let folder = policy.open_folder_of_link(path).map_err(refused)?;
+            return folder.write_from(name, replace, from);
         }
-        let free = WorkspaceRootPolicy::Unrestricted;
-        let policy: &WorkspaceRootPolicy = if self.is_session_tempfile(&allowed) {
-            &free
-        } else {
-            &self.workspace_policy
-        };
-        let (folder, name) = (policy.open_confined_parent(&allowed)).map_err(|err| match err {
-            ConfinedOpenError::Io { error, .. } => error,
-            denied => io::Error::other(confined_open_error(&denied, path)),
-        })?;
-        let name = path.file_name().filter(|_| link).unwrap_or(&name);
-        folder.replace_from(name, from)
+        let (folder, name) = policy.open_confined_parent(path).map_err(refused)?;
+        folder.write_from(&name, replace, from)
     }
 
     /// Read a `.dta` dataset from `path` (virtual or native).

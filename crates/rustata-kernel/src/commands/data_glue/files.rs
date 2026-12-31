@@ -1396,7 +1396,9 @@ fn write_copy(
     written.map_err(|err| match err.downcast::<SessionError>() {
         Ok(err) => err,
         Err(err) if err.kind() == std::io::ErrorKind::AlreadyExists => already_exists(target),
-        Err(err) if err.kind() == std::io::ErrorKind::PermissionDenied && target.exists() => {
+        Err(err)
+            if err.kind() == std::io::ErrorKind::PermissionDenied && session.fs_exists(target) =>
+        {
             SessionError::runtime(608, format!("file {} is read-only", target.display()))
         }
         Err(err) => io_error(target, &err),
@@ -2263,6 +2265,74 @@ mod tests {
             assert_eq!(copy("nowhere/new"), 603);
             assert_eq!([copy(&"n".repeat(250)), copy(&"n".repeat(250))], [0; 2]);
             assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 7);
+        }
+    }
+
+    /// `copy, replace` puts the file into the folder that the link is in, whatever other links are
+    /// there.
+    #[cfg(unix)]
+    #[test]
+    fn copy_over_a_link_stays_in_its_folder() {
+        use std::os::unix::fs::symlink;
+        for planted in [".", "..", "sub/other", "nowhere", "../granted"] {
+            let tmp = tempfile::tempdir().unwrap();
+            let base = std::fs::canonicalize(tmp.path()).unwrap();
+            let work = base.join("work");
+            std::fs::create_dir_all(work.join("sub")).unwrap();
+            for name in ["new", "master", "sub/other", "../granted"] {
+                std::fs::write(work.join(name), name).unwrap();
+            }
+            symlink(planted, work.join(".rustata-copy")).unwrap();
+            symlink("master", work.join("link")).unwrap();
+            symlink("../granted", work.join("to_granted")).unwrap();
+            symlink("../master", work.join("sub/link")).unwrap();
+            let mut session = StataSession::new(&work);
+            let policy = crate::session::WorkspaceRootPolicy::confined(&work).unwrap();
+            session.set_workspace_policy(policy);
+            session.grant_workspace_file(&base.join("granted")).unwrap();
+            for to in ["link", "sub/link", "to_granted"] {
+                session.eval(&format!("copy new {to}, replace")).unwrap();
+                assert!(!work.join(to).is_symlink(), "{to}");
+                assert_eq!(std::fs::read(work.join(to)).unwrap(), b"new");
+            }
+            for name in ["master", "sub/other", "../granted"] {
+                assert_eq!(std::fs::read(work.join(name)).unwrap(), name.as_bytes());
+            }
+            let count = |dir: &Path| std::fs::read_dir(dir).unwrap().count();
+            assert_eq!((count(&base), count(&work.join("sub"))), (2, 2));
+        }
+    }
+
+    /// `file/` is no name for a file (black-box Stata 19.5: r(603)).
+    #[cfg(unix)]
+    #[test]
+    fn copy_to_a_file_with_a_slash_is_refused() {
+        use std::os::unix::fs::{PermissionsExt as _, symlink};
+        for confined in [false, true] {
+            let tmp = tempfile::tempdir().unwrap();
+            let dir = std::fs::canonicalize(tmp.path()).unwrap();
+            for name in ["new", "old", "safe"] {
+                std::fs::write(dir.join(name), name).unwrap();
+            }
+            let read_only = std::fs::Permissions::from_mode(0o444);
+            std::fs::set_permissions(dir.join("safe"), read_only).unwrap();
+            symlink("old", dir.join("link")).unwrap();
+            symlink("safe", dir.join("safe_link")).unwrap();
+            let mut session = StataSession::new(&dir);
+            if confined {
+                let policy = crate::session::WorkspaceRootPolicy::confined(&dir).unwrap();
+                session.set_workspace_policy(policy);
+            }
+            for to in ["old", "safe", "link", "safe_link", "missing"] {
+                for end in ["/\"", "/.\"", "/\", replace"] {
+                    let refused = session.eval(&format!("copy new \"{to}{end}"));
+                    assert_eq!(refused.unwrap_err().rc(), 603, "{to}{end}");
+                }
+            }
+            for name in ["old", "safe"] {
+                assert_eq!(std::fs::read_to_string(dir.join(name)).unwrap(), name);
+            }
+            assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 5);
         }
     }
 
