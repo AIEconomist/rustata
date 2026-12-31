@@ -83,20 +83,18 @@ impl Chart {
             places.push((share > 0.0).then_some((half, (x, y))));
             if share > 0.0 {
                 let [fill, outline] = &self.colors[k];
-                let shape = if share > 99.999 {
+                let ends = [from, to].map(|angle| at((x, y), angle, r));
+                let [(x1, y1), (x2, y2)] = ends.map(|(x, y)| (c(x), c(y)));
+                // An arc whose ends are the same in the file would not be drawn.
+                let shape = if share > 50.0 && (&x1, &y1) == (&x2, &y2) {
                     format!("<circle cx=\"{}\" cy=\"{}\" r=\"{}\"", c(x), c(y), c(r))
                 } else {
-                    let ((x1, y1), (x2, y2)) = (at((x, y), from, r), at((x, y), to, r));
                     format!(
-                        "<path d=\"M{} {} L{} {} A{r} {r} 0 {} {} {} {} Z\"",
+                        "<path d=\"M{} {} L{x1} {y1} A{r} {r} 0 {} {} {x2} {y2} Z\"",
                         c(x),
                         c(y),
-                        c(x1),
-                        c(y1),
                         u8::from(share > 50.0),
                         u8::from(!self.counterclockwise),
-                        c(x2),
-                        c(y2),
                         r = c(r)
                     )
                 };
@@ -142,7 +140,7 @@ impl Chart {
 /// The size of text that is `small`, the usual one of these labels.
 const TEXT_PX: f64 = 11.0;
 /// The sizes that have a name, in percent of the graph.
-const SIZES: [(&str, f64); 18] = [
+const SIZES: [(&str, f64); 20] = [
     ("zero", 0.0),
     ("minuscule", 0.347),
     ("quarter_tiny", 0.347),
@@ -158,6 +156,8 @@ const SIZES: [(&str, f64); 18] = [
     ("vlarge", 5.556),
     ("huge", 6.944),
     ("vhuge", 9.722),
+    ("tenth", 10.0),
+    ("quarter", 25.0),
     ("third", 33.333),
     ("half", 50.0),
     ("full", 100.0),
@@ -197,14 +197,22 @@ struct Label {
     look: PieText,
 }
 
-/// Options of a text that are read, but not drawn.
-const TEXT_LOOKS: &str = "orient.ation place.ment just.ification align.ment m.argin linegap \
-     width height box nobox bc.olor fc.olor lc.olor lw.idth lp.attern ls.tyle la.lign bm.argin \
-     bex.pand ts.tyle";
+/// The options of a text that have a value. Only some are drawn.
+const TEXT_LOOKS: &str = "c.olor s.ize orient.ation place.ment j.ustification a.lignment m.argin \
+     linegap width height bc.olor fc.olor lc.olor lw.idth lp.attern lst.yle la.lign bm.argin \
+     tsty.le bfc.olor blc.olor blw.idth blp.attern blst.yle bla.lign";
+const TEXT_SWITCHES: &str = "b.ox nob.ox bex.pand nobex.pand";
 /// The options of axes, which a pie does not have.
-const AXIS_OPTIONS: &str = "xsc.ale ysc.ale tsc.ale xti.tle yti.tle tti.tle xla.bel yla.bel \
-     tla.bel xtic.k ytic.k ttic.k xmla.bel ymla.bel tmla.bel xmti.ck ymti.ck tmti.ck xli.ne \
-     yli.ne tli.ne text ttext aspect.ratio";
+const AXIS_OPTIONS: &str = "xsc.ale ysc.ale tsc.ale xti.tle yti.tle tti.tle xla.bels yla.bels \
+     tla.bels xtic.k ytic.k ttic.k xmla.bel ymla.bel tmla.bel xmti.ck ymti.ck tmti.ck xli.nes \
+     yli.nes tli.nes text ttext aspect.ratio";
+
+/// The full name of `opt` in `names`, which has a value or, if they are `switches`, none.
+fn full_name(names: &str, opt: &ParsedOption, switches: bool) -> Option<String> {
+    let mut names = names.split_whitespace();
+    let name = names.find(|name| opt.arg.is_none() == switches && is_in(name, &opt.name))?;
+    Some(name.replace('.', ""))
+}
 
 /// Black-box Stata 19.5: these options are r(198) the second time.
 fn refuse_second(seen: &mut BTreeSet<String>, name: &str) -> Result<(), SessionError> {
@@ -233,23 +241,28 @@ fn text_look(
     };
     let mut seen = BTreeSet::new();
     for opt in graph_options(text)? {
-        let (n, arg) = (opt.name.as_str(), opt.arg.as_deref().unwrap_or(""));
-        if opt_is(n, "color", 2) {
-            look.color = colors::text_color(arg);
-        } else if opt_is(n, "size", 2) {
-            look.size = TEXT_PX * size(arg, usual) / SMALL;
-        } else if n == "gap" && is_label {
-            look.gap = size(arg, 0.0) / 50.0;
-        } else if opt_is(n, "format", 4) && is_label {
-            format = Some(strip_enclosing_quotes(arg.trim()).to_string());
-        } else if is_in(TEXT_LOOKS, n) {
-            ignored.push(opt.name.clone());
-        } else {
-            return Err(SessionError::option_not_allowed(n));
+        let arg = opt.arg.as_deref().unwrap_or("");
+        let name = full_name(TEXT_LOOKS, &opt, false)
+            .or_else(|| full_name("gap for.mat", &opt, false).filter(|_| is_label))
+            .or_else(|| full_name(TEXT_SWITCHES, &opt, true))
+            .ok_or_else(|| SessionError::option_not_allowed(&opt.name))?;
+        match name.as_str() {
+            "color" => look.color = colors::text_color(arg),
+            "size" => look.size = TEXT_PX * size(arg, usual) / SMALL,
+            "gap" => {
+                // Black-box Stata 19.5: units are ignored, so `gap(5pt)` is `gap(5)`.
+                let text = strip_enclosing_quotes(arg.trim());
+                let bare = text.trim_end_matches(|c: char| c.is_alphabetic() || c == ' ');
+                look.gap = number(bare).unwrap_or_else(|| size(text, 0.0)) / 50.0;
+            }
+            "format" => format = Some(strip_enclosing_quotes(arg.trim()).to_string()),
+            _ => ignored.push(name.clone()),
         }
-        refuse_second(&mut seen, n)?;
+        if !["orientation", "tstyle", "nobox", "nobexpand"].contains(&name.as_str()) {
+            refuse_second(&mut seen, &name)?;
+        }
     }
-    Ok((look, format))
+    Ok((look, format.filter(|format| !format.is_empty())))
 }
 
 fn parse_label(arg: &str, ignored: &mut Vec<String>) -> Result<Option<Label>, SessionError> {
@@ -265,7 +278,7 @@ fn parse_label(arg: &str, ignored: &mut Vec<String>) -> Result<Option<Label>, Se
         number => Some(number.parse().ok().filter(|n| *n > 0).ok_or_else(invalid)?),
     };
     let says = match what.trim() {
-        text if text.starts_with(['"', '`']) => Says::Text(text_lines(Some(text))?),
+        text if text.starts_with(['"', '`']) => Says::Text(lines(&split_quoted_tokens(text)?)?),
         "sum" => Says::Sum,
         word if opt_is(word, "percent", 3) => Says::Percent,
         word if opt_is(word, "name", 2) => Says::Name,
@@ -280,30 +293,50 @@ fn parse_label(arg: &str, ignored: &mut Vec<String>) -> Result<Option<Label>, Se
     }))
 }
 
-/// The texts of `ptext(angle radius "text" ...)`, where 0 degrees are on the right and a radius
-/// of 50 is the edge.
+/// The words of a text, each of which is a line.
+fn lines(words: &[String]) -> Result<Vec<String>, SessionError> {
+    let line = |word: &String| match word.starts_with(['"', '`']) {
+        true => unquote_stata_string(word),
+        false => Ok(word.clone()),
+    };
+    words.iter().map(line).collect()
+}
+
+/// The number in `text`, also in quotes.
+fn number(text: &str) -> Option<f64> {
+    let number = strip_enclosing_quotes(text.trim()).trim().parse();
+    number.ok().filter(|number: &f64| number.is_finite())
+}
+
+/// The texts of `ptext(angle radius "line" ["line" ...] ...)`, where 0 degrees are on the right and
+/// a radius of 50 is the edge. Black-box Stata 19.5: a place without a text shows nothing.
 fn free_texts(arg: &str, ignored: &mut Vec<String>) -> Result<Vec<PieText>, SessionError> {
     let (main, sub) = split_options(arg);
     let (look, _) = text_look(sub, false, ignored)?;
+    let words = split_quoted_tokens(main)?;
     let mut texts = Vec::new();
-    for word in split_quoted_tokens(main)?.chunks(3) {
-        let [angle, radius, text] = word else { break };
-        if let (Ok(angle), Ok(radius)) = (angle.parse::<f64>(), radius.parse::<f64>()) {
-            texts.push(PieText {
-                angle: 90.0 - angle,
-                radius: 0.0,
-                gap: radius / 50.0,
-                lines: text_lines(Some(text))?,
-                ..look.clone()
-            });
-        }
+    let mut rest = &words[..];
+    while let [angle, radius, more @ ..] = rest {
+        let (Some(angle), Some(radius)) = (number(angle), number(radius)) else {
+            return Err(SessionError::syntax("option ptext() invalid".to_string()));
+        };
+        let is_text = |word: &String| word.starts_with(['"', '`']);
+        let n = more.iter().take_while(|word| is_text(word)).count();
+        texts.push(PieText {
+            angle: 90.0 - angle,
+            radius: 0.0,
+            gap: radius / 50.0,
+            lines: lines(&more[..n])?,
+            ..look.clone()
+        });
+        rest = &more[n..];
     }
     Ok(texts)
 }
 
 /// The share of the intensity in `intensity(text)`.
 fn fill_intensity(text: &str) -> f64 {
-    let text = text.trim();
+    let text = strip_enclosing_quotes(text.trim()).trim();
     let times = text.strip_prefix('*').and_then(|n| n.parse::<f64>().ok());
     match (times, text.parse::<f64>()) {
         _ if text.is_empty() => 0.9,
@@ -363,6 +396,7 @@ struct PieOptions {
     /// `sort` (empty) or `sort(varname)`.
     sort: Option<String>,
     descending: bool,
+    clockwise: bool,
     missing: bool,
     all_categories: bool,
     casewise: bool,
@@ -398,25 +432,26 @@ impl PieOptions {
         } else if n == "sort" {
             self.sort = (!has_arg || !arg.trim().is_empty()).then(|| arg.trim().to_string());
             "sort"
-        } else if opt_is(n, "descending", 3) {
+        } else if opt_is(n, "descending", 3) && !has_arg {
             self.descending = true;
             "descending"
-        } else if opt_is(n, "missing", 4) {
+        } else if opt_is(n, "missing", 4) && !has_arg {
             self.missing = true;
             "missing"
-        } else if n == "cw" {
+        } else if n == "cw" && !has_arg {
             self.casewise = true;
             "cw"
-        } else if opt_is(n, "noclockwise", 4) {
+        } else if opt_is(n, "noclockwise", 4) && !has_arg {
             chart.counterclockwise = true;
+            return Ok(true);
+        } else if opt_is(n, "clockwise", 2) && !has_arg {
+            self.clockwise = true;
             "clockwise"
-        } else if n == "clockwise" {
-            n
-        } else if opt_is(n, "allcategories", 6) {
+        } else if opt_is(n, "allcategories", 4) && !has_arg {
             self.all_categories = true;
             "allcategories"
         } else if opt_is(n, "angle0", 3) && has_arg {
-            chart.start = 90.0 - arg.trim().parse::<f64>().unwrap_or(90.0);
+            chart.start = 90.0 - number(arg).unwrap_or(90.0);
             "angle0"
         } else if opt_is(n, "intensity", 1) && has_arg {
             self.intensity = Some(fill_intensity(arg));
@@ -425,10 +460,11 @@ impl PieOptions {
             self.cycle = Some(parse_number(opt)?.max(0.0) as usize);
             "pcycle"
         } else if opt_is(n, "line", 2) && has_arg {
+            let mut seen = BTreeSet::new();
             for part in graph_options(arg)? {
-                if !is_in("lc.olor lw.idth ls.tyle la.lign", &part.name) {
-                    return Err(SessionError::option_not_allowed(&part.name));
-                }
+                let name = full_name("lc.olor lw.idth lsty.le la.lign", &part, false);
+                let name = name.ok_or_else(|| SessionError::option_not_allowed(&part.name))?;
+                refuse_second(&mut seen, &name)?;
             }
             let given = colors::ColorOptions::read(arg)?.line(0, "#000000");
             self.line = given.filter(|color| color != "none");
@@ -436,13 +472,13 @@ impl PieOptions {
                 ignored.push(opt.name.clone());
             }
             "line"
-        } else if n == "pie" {
+        } else if opt_is(n, "pie", 1) && has_arg {
             self.take_pie(opt)?;
             return Ok(true);
-        } else if opt_is(n, "plabel", 2) {
+        } else if opt_is(n, "plabel", 2) && has_arg {
             self.labels.extend(parse_label(arg, ignored)?);
             return Ok(true);
-        } else if opt_is(n, "ptext", 2) {
+        } else if opt_is(n, "ptext", 2) && has_arg {
             self.free.extend(free_texts(arg, ignored)?);
             return Ok(true);
         } else if is_in(AXIS_OPTIONS, n) {
@@ -468,16 +504,17 @@ impl PieOptions {
         let (mut color, mut seen) = (String::new(), BTreeSet::new());
         for part in graph_options(text)? {
             let value = part.arg.as_deref();
-            if opt_is(&part.name, "color", 1) {
-                color = format!("color({})", value.unwrap_or(""));
+            if let (true, Some(value)) = (opt_is(&part.name, "color", 1), value) {
+                color = format!("color({value})");
                 refuse_second(&mut seen, "color")?;
             } else if part.name == "explode" {
-                let usual = if value == Some("") { 0.0 } else { MEDIUM };
-                let far = size(value.unwrap_or(""), usual) / 50.0;
+                let far = size(value.unwrap_or(""), MEDIUM) / 50.0;
                 if far < 0.0 {
                     return Err(SessionError::runtime(121, "invalid explode()"));
                 }
-                self.moved.push((numbers.clone(), far));
+                if value.is_none_or(|value| !value.trim().is_empty()) {
+                    self.moved.push((numbers.clone(), far));
+                }
                 refuse_second(&mut seen, "explode")?;
             } else {
                 return Err(SessionError::option_not_allowed(&part.name));
@@ -499,6 +536,10 @@ pub(super) fn exec_graph_pie(session: &mut StataSession, rest: &str) -> Result<(
         if !opts.take(session, &opt, &mut chart, &mut gopts.ignored)? && !gopts.take(&opt, true)? {
             return Err(SessionError::option_not_allowed(&opt.name));
         }
+    }
+    chart.counterclockwise &= !opts.clockwise;
+    if opts.all_categories && gopts.by.is_some() {
+        return Err(SessionError::option_not_allowed("allcategories"));
     }
     let condition = (if_expr.as_deref(), in_range.as_ref());
     let mask = mask_of(session, gopts.by.as_ref(), condition, None)?;
@@ -529,7 +570,15 @@ pub(super) fn exec_graph_pie(session: &mut StataSession, rest: &str) -> Result<(
         return Err(SessionError::runtime(198, message));
     }
     let sort_by = opts.sort.as_ref().filter(|by| !by.is_empty());
-    let sort_by = sort_by.map(|by| key_column(session, by)).transpose()?;
+    let sort_by = match sort_by
+        .map(|by| resolve_varlist(session.dataset(), strip_enclosing_quotes(by.trim()), false))
+    {
+        Some(vars) => match &vars?[..] {
+            [by] => Some(key_column(session, by)?),
+            _ => return Err(SessionError::runtime(103, "sort():  too many variables")),
+        },
+        None => None,
+    };
     let n_obs = mask.len();
     let eligible: Vec<bool> = (0..n_obs)
         .map(|r| {
@@ -538,14 +587,19 @@ pub(super) fn exec_graph_pie(session: &mut StataSession, rest: &str) -> Result<(
             mask[r] && weights.as_ref().is_none_or(has_weight) && is_whole
         })
         .collect();
-    let all_rows: Vec<usize> = (0..n_obs).filter(|&r| eligible[r]).collect();
     let panels: Vec<(Option<PlotPanel>, Vec<usize>)> = match &gopts.by {
         Some(by) => by_panels(session, by, &eligible)?
             .into_iter()
             .map(|(p, rows)| (Some(p), rows))
             .collect(),
-        None => vec![(None, all_rows.clone())],
+        None => vec![(None, (0..n_obs).filter(|&r| eligible[r]).collect())],
     };
+    // Without `by(, missing)` observations without a panel count nowhere.
+    let mut is_shown = vec![false; n_obs];
+    for &row in panels.iter().flat_map(|(_, rows)| rows) {
+        is_shown[row] = true;
+    }
+    let all_rows: Vec<usize> = (0..n_obs).filter(|&r| is_shown[r]).collect();
 
     let by: &[String] = gopts.by.as_ref().map_or(&[], |by| &by.vars);
     session.inner_sort_by_names(by);
@@ -570,7 +624,7 @@ pub(super) fn exec_graph_pie(session: &mut StataSession, rest: &str) -> Result<(
         let among = if opts.all_categories {
             &everywhere
         } else {
-            &eligible
+            &is_shown
         };
         for (key, rows) in group_rows(session, vars, among, opts.missing)? {
             let (raw, label) = atom_text(session, &over.var, &key[0]);
@@ -604,6 +658,14 @@ pub(super) fn exec_graph_pie(session: &mut StataSession, rest: &str) -> Result<(
     }
     if opts.descending && opts.sort.is_some() {
         order.reverse();
+        // Black-box Stata 19.5: missing numbers stay behind the others.
+        if let Some(keys) = sort_by.as_ref().filter(|_| has_over) {
+            let is_number = |key: &KeyAtom| matches!(key, KeyAtom::Num(_));
+            order.sort_by_key(|&k| {
+                let key = &keys[first_rows[k]];
+                is_number(key) && key.is_missing()
+            });
+        }
     }
     let names: Vec<String> = order.iter().map(|&k| names[k].clone()).collect();
 

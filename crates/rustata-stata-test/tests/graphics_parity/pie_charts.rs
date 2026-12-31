@@ -20,6 +20,14 @@ gen u = 1+mod(_n*3,5)+_n/10
 gen c = cond(g==1,3,cond(g==2,1,cond(g==3,4,2)))
 gen n2 = cond(g==2 & h,-1,cond(g==2,9,1))
 gen w = 1+mod(_n,2)
+gen ord = cond(g==2,.,g*10)
+gen str2 ords = cond(g==2,"",string(5-g))
+gen hm = cond(_n<=6,mod(_n,2)+1,.)
+gen g2 = cond(_n<=6,mod(_n,3)+1,4)
+gen ord2 = cond(g2==4,1,g2*10)
+gen big = 99000
+gen tiny = 1
+gen nine = mod(_n,9)
 label define gl 1 "One" 2 "Two" 3 "Three" 4 "Four"
 gen gv = g
 label values gv gl
@@ -37,7 +45,11 @@ y, legend(on)
 y y2 y3, angle0(0)
 y y2 y3, angle0(-400)
 y y2 y3, ang(30) noclockwise
-y y2 y3, nocl
+y y2 y3, nocl noclockwise
+y y2 y3, noclockwise cl
+y y2 y3, clockwise(1)
+y y2 y3, angle0(inf)
+y y2 y3, angle0("30")
 y y2 y3, noc
 y y2 y3, an(0)
 y y2 y3, angle0(x)
@@ -53,6 +65,14 @@ u, over(g) sort(c) des
 u, over(g) sort()
 u, over(g) sort(nosuch)
 u, over(g) sort sort
+u, over(g) sort(ord) plabel(_all name)
+u, over(g) sort(ord) descending plabel(_all name)
+u, over(g) sort(ords) descending
+u, over(g) sort(ord w)
+u, over(g2) sort(ord2) des
+y, over(g2) by(hm) sort(ord2) pie(1, color(red)) plabel(1 name)
+y, over(g2) by(hm, missing) plabel(_all sum)
+y, over(g2) by(hm) allcategories
 y, over(g, descending)
 y y2, over(g)
 y y2 y3, plabel(_all percent)
@@ -81,6 +101,14 @@ y y2 y3, plabel(_all percent, bogus)
 y y2 y3, plabel(_all percent, ring(0))
 y y2 y3, plabel(_all percent, ga(5))
 y y2 y3, plabel(_all percent, gap(5) gap(6))
+y y2 y3, plabel(_all percent, c(red) s(large) for(%4.1f) j(center) a(middle))
+y y2 y3, plabel(1 percent, b bfcolor(yellow) blc(red) blwidth(thick) nobexpand)
+y y2 y3, plabel(1 percent, size(large) si(large))
+y y2 y3, plabel(1 percent, color)
+y y2 y3, plabel(1 percent, box(1))
+y y2 y3, plabel(_all percent, format()) plabel(1 sum, format("") gap(20pt))
+y y2 y3, plabel(_all "a" "b") plabel(2 "c" d, gap(20))
+y y2 y3, plabel(1 percent, size(quarter))
 y y2 y3, pie(1, explode)
 y y2 y3, pie(2, explode(10)) plabel(_all percent)
 y y2 y3, pie(_all, explode)
@@ -96,6 +124,8 @@ y y2 y3, pie(1, explode explode)
 y y2 y3, pie(0, color(red))
 y y2 y3, pie()
 y y2 y3, pie(1)
+y y2 y3, pie(1, explode(20)) pie(1, explode())
+y y2 y3, pi(1, color)
 y y2 y3, by(h)
 u, over(g) by(h) plabel(_all sum)
 y y2 y3, by(h, total) plabel(_all percent)
@@ -144,10 +174,21 @@ y y2 y3, pcycle(x)
 y y2 y3, pcyc(1) pcycle(2)
 y y2, ptext(0 0 "m" 90 25 "k")
 y y2, ptext(45 10 "a", color(red)) angle0(0)
+y y2, ptext(0 25 "l1" "l2" 90 25 "other") pie(1, explode(10))
+y y2, ptext("0" "25" "a" 90 25)
+y y2, ptext(0 25 hi)
+y y2, ptext(0 25 hi there)
+y y2, ptext(abc 25 "hi")
+y y2, ptext(nan 25 "hi")
+y y2, ptext(0 25 "a", gap(5))
+y y2, plabel
+big zero, by(h)
+big tiny, by(nine)
 y y2 y3, xtitle("X")
 y y2 y3, ylabel(none)
 y y2 y3, yline(1)
 y y2 y3, xscale(off)
+y y2 y3, ylines(1)
 y y2 y3, text(1 1 "a")
 y y2 y3, aspectratio(1)
 y y2, bogus
