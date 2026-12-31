@@ -367,6 +367,11 @@ pub trait MataHost {
         self.write_output(text);
     }
 
+    /// The columns of a line for the value of an expression statement, or `None` while output is off.
+    fn display_line_size(&mut self) -> MataResult<Option<usize>> {
+        Ok(Some(80))
+    }
+
     /// Append error messages. Defaults to [`write_output`](Self::write_output).
     fn write_error(&mut self, text: &str) {
         self.write_output(text);

@@ -5338,6 +5338,10 @@ impl MataHost for StataSession {
         Self::write_smcl(self, text, as_is);
     }
 
+    fn display_line_size(&mut self) -> MataResult<Option<usize>> {
+        Ok(self.output_enabled().then(|| self.linesize()))
+    }
+
     fn record_mata_fn_trace(&mut self, name: &str, source_sha256: &str) {
         Self::record_mata_fn_trace(self, name, source_sha256);
     }

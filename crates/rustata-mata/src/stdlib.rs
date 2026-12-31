@@ -6559,6 +6559,11 @@ fn count_utf8_units(bytes: &[u8]) -> usize {
     n
 }
 
+/// The columns that `text` takes on the screen.
+pub(crate) fn display_columns(text: &str) -> usize {
+    count_display_cols(text.as_bytes())
+}
+
 fn count_display_cols(bytes: &[u8]) -> usize {
     let mut cols = 0usize;
     let mut i = 0usize;

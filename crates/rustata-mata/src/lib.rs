@@ -25,6 +25,8 @@ pub(crate) mod bytecode;
 pub mod choice_sets;
 #[forbid(unsafe_code)]
 pub mod dense;
+#[forbid(unsafe_code)]
+mod display;
 pub(crate) mod effects;
 mod eigen;
 pub mod error;

@@ -125,6 +125,10 @@ pub(crate) enum BcOp {
     LoadVoid {
         dst: u16,
     },
+    /// Prints the value of an expression statement, unless it is void.
+    Display {
+        src: u16,
+    },
     LoadFuncAddr {
         dst: u16,
         name_idx: u16,
@@ -1605,6 +1609,10 @@ impl<'m> BcCompiler<'m> {
 
     fn compile_stmt(&mut self, stmt: &Stmt) {
         match &stmt.kind {
+            StmtKind::Expr(e) if crate::display::is_displayed(e) => {
+                let src = self.compile_expr_operand(e);
+                self.emit(BcOp::Display { src });
+            }
             StmtKind::Expr(e) => self.compile_discard_expr(e),
             StmtKind::Decl(_) => {
                 // Function-scoped declarations are hoisted and emitted once in the prologue.
@@ -4067,7 +4075,7 @@ pub(crate) fn op_use_def(
         }
         BcOp::CallIndirectBegin { fp_reg, .. } => add_use(fp_reg),
         BcOp::JumpIfFalse { cond, .. } => add_use(cond),
-        BcOp::Return { src: Some(src), .. } => add_use(src),
+        BcOp::Return { src: Some(src), .. } | BcOp::Display { src } => add_use(src),
         BcOp::TouchLocal { local } => add_use(local),
         BcOp::ValidateTransposable { reg } => add_use(reg),
         BcOp::ValidateElemConform { lhs, rhs, .. } => {

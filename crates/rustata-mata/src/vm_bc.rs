@@ -1535,6 +1535,13 @@ impl MataVm {
                 BcOp::LoadVoid { dst } => {
                     sc.regs[dst as usize] = BcReg::Value(MataValue::Void);
                 }
+                BcOp::Display { src } => {
+                    let is_void = matches!(sc.regs[src as usize], BcReg::Value(MataValue::Void));
+                    if !is_void && host.display_line_size()?.is_some() {
+                        let v = self.bc_read_reg_value(host, &mut sc.regs, bf, src, false)?;
+                        crate::display::display(host, &v)?;
+                    }
+                }
                 BcOp::LoadFuncAddr { dst, name_idx } => {
                     let name = bf.callee_names[name_idx as usize].as_ref();
                     let ptr = self.resolve_function_addr(host, name)?;
