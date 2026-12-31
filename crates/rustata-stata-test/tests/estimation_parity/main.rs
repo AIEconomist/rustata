@@ -35,6 +35,7 @@ mod mi_estimate_table_parity;
 mod omitted_term_parity;
 mod postest_resampling_parity;
 mod prefix_replications_parity;
+mod program_results_parity;
 mod rdrobust_parity;
 mod reghdfe;
 mod regress;

@@ -2246,7 +2246,20 @@ fn run_command(
             }
             res?;
         }
+        "_predict" if session.program("_predict").is_none() => {
+            crate::dataset::ts_ops::with_ts_columns(session, false, |session| {
+                crate::estimation::predict::exec_inner_predict(session, rest)
+            })?;
+        }
+        "_pred_se" if session.program("_pred_se").is_none() => {
+            crate::dataset::ts_ops::with_ts_columns(session, false, |session| {
+                crate::estimation::predict::exec_pred_se(session, rest)
+            })?;
+        }
         "pred" | "predi" | "predic" | "predict" => {
+            if let Some(program) = crate::estimation::predict::program_of_predict(session) {
+                return execute_expanded(session, ctx, line_number, &format!("{program} {rest}"));
+            }
             // Time-series terms of the active model (`L.x`, `D.y`) are re-evaluated on the
             // current data through temporary columns, so `predict` after `sort` is `_rc = 5`.
             let ts_terms = active_estimation_ts_terms(session);
@@ -2546,8 +2559,11 @@ fn run_command(
             crate::estimation::margins::pwcompare::exec_pwcompare(session, rest)?
         }
         "margins" if session.program("margins").is_none() => {
+            let mut run = |session: &mut StataSession, command: &str| {
+                execute_expanded(session, ctx, line_number, command).map(|_| ())
+            };
             with_fit_as_regress_cmd(session, |session| {
-                crate::estimation::margins::exec_margins(session, rest)
+                crate::estimation::margins::posted::exec_margins(session, rest, &mut run)
             })?
         }
         "bsample" if session.program("bsample").is_none() => {
