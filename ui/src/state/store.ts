@@ -1299,10 +1299,14 @@ export class WorkbenchStore {
       }
     }
 
-    // The entry is gone when the results were cleared meanwhile.
-    const ranIn = (this.entry(key) ?? entry)?.sessionId ?? null;
+    // The entry is gone when the results were cleared meanwhile. One that started before the first
+    // session was known learns its session while it is there; without it, nobody can tell.
+    const shown = this.entry(key);
+    const ranIn = (shown ?? entry)?.sessionId ?? null;
     const sameSession =
-      ranIn === null || this.state.sessionId === null || ranIn === this.state.sessionId;
+      this.state.sessionId === null ||
+      ranIn === this.state.sessionId ||
+      (ranIn === null && shown !== undefined);
     if (sameSession) this.showWindows(result.windows, entry?.source);
 
     // The card has the coefficients; e() has the rest of what a reader wants to see with them.
@@ -1640,6 +1644,8 @@ export class WorkbenchStore {
       });
       return true;
     } catch (error) {
+      // Nobody waits for this file any more.
+      if (seq !== this.docSeq || options.outdated?.()) return false;
       this.set({ banner: describeError(error) });
       return false;
     } finally {

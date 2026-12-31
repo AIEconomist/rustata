@@ -329,6 +329,18 @@ describe("statement at the cursor", () => {
     }
   });
 
+  it("keeps a program whole that starts behind the `end` of another one", () => {
+    const block = "program define p;\n  display 1;\nend; program define q;\n  display 2;\nend;";
+    const doc = `#delimit ;\n${block}\ndisplay 3;`;
+    for (const at of ["program define p", "display 1", "program define q", "display 2"]) {
+      expect(statementAt(doc, doc.indexOf(at)).text, at).toBe(`#d;\n${block}`);
+    }
+    expect(statementAt(doc, doc.indexOf("display 3")).text).toBe("#d;\ndisplay 3;");
+    // `drop` starts no block, and a block that is closed again leaves none open.
+    const line = "program drop p; program define p; display 1; end; display 2;";
+    expect(statementAt(`#delimit ;\n${line}\ndisplay 3;`, 11).text).toBe(`#d;\n${line}`);
+  });
+
   it("finds where the cursor goes after running", () => {
     expect(nextStatementPos(doc, statementAt(doc, lineStart(1)))).toBe(lineStart(5));
     expect(nextStatementPos(doc, statementAt(doc, lineStart(11)))).toBe(doc.length);

@@ -800,6 +800,35 @@ describe("browse, edit and doedit", () => {
     }
   });
 
+  it("leave the second session alone when the command ran before the first was known", async () => {
+    const script = fixtureSession();
+    script.on("session.eval", () => browse("income", 3, false));
+    const { store } = await connectedWorkbench(script);
+    const { dataFocus, dataView } = store.getState();
+    script.on("dataset.meta", () => {
+      store["enterSession"]("session-1");
+      if (clear) store.clearResults();
+      if (next) store["enterSession"]("session-2");
+      return meta();
+    });
+    let clear = true;
+    let next = true;
+    for ([clear, next] of [
+      [true, true],
+      [false, true],
+    ]) {
+      store["set"]({ sessionId: null });
+      await store.run("browse income in 3, nolabel", "console");
+      expect(store.getState().sessionId).toBe("session-2");
+      expect(store.getState()).toMatchObject({ dataFocus, dataView, valueLabels: true });
+    }
+    // In its own session the command still does what it says.
+    [clear, next] = [false, false];
+    store["set"]({ sessionId: null });
+    await store.run("browse income in 3, nolabel", "console");
+    expect(store.getState()).toMatchObject({ dataFocus: dataFocus + 1, valueLabels: false });
+  });
+
   it("open no do-file that a session before this one asked for", async () => {
     const script = fixtureSession();
     script.on("session.eval", () => doedit("analysis.do"));
@@ -816,6 +845,26 @@ describe("browse, edit and doedit", () => {
     await vi.waitFor(() => expect(read).toHaveBeenCalledOnce());
     await new Promise((done) => setTimeout(done));
     expect(store.getState()).toMatchObject({ doc, editorFocus, sessionId: "session-9" });
+  });
+
+  it("show no error of a do-file that a session before this one asked for", async () => {
+    const script = fixtureSession();
+    script.on("session.eval", () => doedit("analysis.do"));
+    const { store, server } = await connectedWorkbench(script);
+    store.newDoc();
+    const read = vi.fn(() => {
+      server.sessionId = "session-9";
+      store["enterSession"]("session-9");
+      throw new RpcFailure(-32002, "analysis.do not found", { rc: 601 });
+    });
+    script.on("files.read_do", read);
+    await store.run("doedit analysis.do", "console");
+    await vi.waitFor(() => expect(read).toHaveBeenCalledOnce());
+    await new Promise((done) => setTimeout(done));
+    expect(store.getState().banner).toBeNull();
+    // Asked for in this session, it does.
+    await store.openDo("gone.do");
+    expect(store.getState().banner?.message).toContain("not found");
   });
 
   it("open the do-file, but never over unsaved changes without asking", async () => {

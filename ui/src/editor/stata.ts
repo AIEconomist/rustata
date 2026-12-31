@@ -438,6 +438,7 @@ function analyze(doc: string): Analysis {
       let command = "";
       const endCommand = () => {
         if (/^\s*end\s*$/.test(command)) untilEnd = false;
+        else if (underSemicolons && BLOCK_OPENERS.test(command)) untilEnd = true;
         if (/^\s*[^\s*]/.test(command)) {
           doesSomething = true;
           for (const ch of command) {
