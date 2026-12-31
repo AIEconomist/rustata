@@ -7285,6 +7285,12 @@ impl ExprParser {
                         let result = Expr::Coef(format!("return({result})"));
                         args = vec![result, Expr::Num(StataNum::Finite(rc))];
                     }
+                    // Black-box Stata 19.5: undocumented names of the functions that count bytes.
+                    let name = match name.as_str() {
+                        "bsubstr" => "substr".to_string(),
+                        "bstrlen" => "strlen".to_string(),
+                        _ => name,
+                    };
                     Ok(Expr::Call { name, args })
                 } else if matches!(self.peek(), Some(Token::LBracket)) {
                     if self.no_variables {

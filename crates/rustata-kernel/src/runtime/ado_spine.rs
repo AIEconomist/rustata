@@ -159,6 +159,7 @@ pub struct AdoSpineState {
     pub(crate) graphics_off: bool,
     /// `set checksum on`, which Stata only heeds for files from the internet.
     pub(crate) checksum_on: bool,
+    pub(crate) margins_runs: crate::estimation::margins::MarginsRuns,
 }
 
 impl AdoSpineState {
@@ -170,6 +171,7 @@ impl AdoSpineState {
         self.constraints.clear();
         self.tab_objects.clear();
         self.sersets = super::serset::Sersets::default();
+        self.margins_runs = Default::default();
     }
 
     /// Frame exit: estimation results (`_estimates hold`), `r()` results (`_return hold`), and
@@ -1694,6 +1696,8 @@ pub(crate) fn handles(cmd_lower: &str) -> bool {
             | "_vce_parse"
             | "_vce_parserun"
             | "_assert"
+            | "_marg_save"
+            | "_mkvec"
             | "cscript"
             | "findfile"
             | "sysdir"
@@ -1728,6 +1732,8 @@ pub(crate) fn exec(
         "_vce_parse" => exec_vce_parse(session, rest),
         "_vce_parserun" => exec_vce_parserun(session, rest, depth),
         "_assert" => exec_assert(session, rest),
+        "_marg_save" => crate::estimation::margins::exec_marg_save(session, rest),
+        "_mkvec" => super::ado_vectors::exec_mkvec(session, rest),
         "cscript" => exec_cscript(session, rest),
         "findfile" => exec_findfile(session, rest),
         "sysdir" => exec_sysdir(session, rest),
@@ -3466,6 +3472,12 @@ pub(crate) fn c_value(session: &StataSession, name: &str) -> Option<StataValue> 
             "on"
         }),
         "maxvar" => num(5000.0),
+        // The smallest type that holds the number of every row.
+        "obs_t" => text(match session.dataset().n_obs() {
+            0..=100 => "byte",
+            101..=32_740 => "int",
+            _ => "long",
+        }),
         "changed" => num(f64::from(u8::from(session.dataset().is_dirty()))),
         "filename" => text(session.dataset().source_path().unwrap_or("")),
         "filedate" => text(session.dataset().file_date().unwrap_or("")),

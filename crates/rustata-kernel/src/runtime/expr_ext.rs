@@ -108,6 +108,7 @@ pub fn eval_ext_function(
         "stritrim" | "itrim" => fn_stritrim(&lower, vals),
         "usubstr" => fn_usubstr(vals),
         "ustrlen" => fn_ustrlen(vals),
+        "fmtwidth" => fn_fmtwidth(vals),
         "date" | "daily" => fn_date(&lower, vals),
         "monthly" => fn_monthly(vals),
         "quarterly" => fn_quarterly(vals),
@@ -1088,6 +1089,13 @@ fn fn_ustrlen(vals: &[StataValue]) -> Result<StataValue, SessionError> {
     check_arity("ustrlen", vals, 1, 1)?;
     let s = lossy(str_arg(&vals[0])?);
     Ok(num_value(s.chars().count() as f64))
+}
+
+/// `fmtwidth(s)`: the columns a value under the format `s` takes, missing if `s` is no format.
+fn fn_fmtwidth(vals: &[StataValue]) -> Result<StataValue, SessionError> {
+    check_arity("fmtwidth", vals, 1, 1)?;
+    let format = parse_display_format(&lossy(str_arg(&vals[0])?));
+    Ok(format.map_or_else(sysmiss, |format| num_value(display_width(&format) as f64)))
 }
 
 // ===========================================================================

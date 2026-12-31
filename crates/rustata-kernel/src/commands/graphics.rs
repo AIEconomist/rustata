@@ -3165,6 +3165,8 @@ struct GraphOptions {
     name: Option<(String, bool)>,
     /// `saving(filename[, replace])`.
     saving: Option<(String, bool)>,
+    /// Whether there was a `saving()`, even an empty one.
+    saving_seen: bool,
     /// `ytitle(..., axis(#))` of an axis on the right.
     right_titles: BTreeMap<u8, Vec<String>>,
     /// `zlabel()` and `ztitle()` of a contour plot.
@@ -3632,13 +3634,16 @@ impl GraphOptions {
         } else if opt_is(n, "ztitle", 2) {
             self.z_title = title_lines(arg)?.or(self.z_title.take());
         } else if opt_is(n, "saving", 3) {
-            if self.saving.is_some() {
+            if std::mem::replace(&mut self.saving_seen, true) {
                 return Err(SessionError::runtime(
                     198,
                     "option saving() specified more than once",
                 ));
             }
-            self.saving = Some(parse_saving_spec(arg.unwrap_or(""), true, true)?);
+            // Black-box Stata 19.5: `saving()` saves nothing, but `saving( )` does.
+            if opt.raw_arg.as_deref() != Some("") {
+                self.saving = Some(parse_saving_spec(arg.unwrap_or(""), true, true)?);
+            }
         } else if is_in("xsc.ale ysc.ale tsc.ale", n) {
             self.take_scale(n, arg.unwrap_or(""))?;
         } else if opt_is(n, "xlines", 3) {

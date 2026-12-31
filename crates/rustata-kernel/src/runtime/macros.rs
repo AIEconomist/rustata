@@ -869,7 +869,7 @@ const MISSING_SETTINGS: &str = "adosize charset checksum clevel cmdlen coeftabre
     matalnum matamofirst mataoptimize matasolvetol max_N_current max_cmdlen max_it_cvars \
     max_it_fvars max_k_current max_k_theory max_macrolen max_matdim max_matsize max_memory \
     max_preservemem max_width_current max_width_theory maxdb maxstrlvarlen maxstrvarlen \
-    maxvlabellen memory min_matsize min_memory namelenbyte namelenchar netdebug obs_t \
+    maxvlabellen memory min_matsize min_memory namelenbyte namelenchar netdebug \
     odbcdriver odbcmgr printcolor rmsg_time rngseed_mt64s rngstream scheme scrollbufsize \
     sort_current sortmethod sortrngstate timeout1 timeout2 tracedepth traceexpand traceindent \
     tracenumber tracesep varlabelpos virtual";
@@ -1252,6 +1252,7 @@ fn eval_extended_function_ro_with_overlay(
         "pwd" => Ok(lookup_c_macro(session, "c(pwd)").unwrap_or_default()),
         "char" => ext_char(session, rest),
         "piece" => ext_piece(rest),
+        "tsnorm" => ext_tsnorm(rest),
         "subinstr" => ext_subinstr_eval(session, None, rest).map(|(result, _)| result),
         "sort" | "sorte" | "sorted" | "sortedb" | "sortedby" => {
             if !rest.trim().is_empty() {
@@ -1366,7 +1367,7 @@ fn ext_permname(session: &StataSession, rest: &str) -> Result<String, SessionErr
 }
 
 /// Functions of Stata 19.5 that Rustata does not have, with their shortest abbreviations.
-const MISSING_FUNCTIONS: [(&str, usize); 23] = [
+const MISSING_FUNCTIONS: [(&str, usize); 22] = [
     ("adosubdir", 9),
     ("coleqnumb", 9),
     ("collfnames", 10),
@@ -1388,9 +1389,49 @@ const MISSING_FUNCTIONS: [(&str, usize); 23] = [
     ("serset", 6),
     ("tempfile", 5),
     ("tempvar", 5),
-    ("tsnorm", 6),
     ("udstrlen", 8),
 ];
+
+/// `: tsnorm operators` and `: tsnorm name, varname`: the time-series operators as Stata writes them
+/// (`ldl` is `L2D`, `l2l3.x` is `L5.x`). Black-box Stata 19.5; the variable need not exist.
+fn ext_tsnorm(rest: &str) -> Result<String, SessionError> {
+    use crate::dataset::ts_ops::{TsChain, TsOperator, parse_op_chunk};
+    let (text, options) = crate::commands::split_options(rest);
+    let (text, option) = (text.trim(), options.trim());
+    let is_name = !option.is_empty();
+    let (operators, name) = match text.rsplit_once('.') {
+        Some(parts) if is_name => parts,
+        _ if is_name => ("", text),
+        _ => (text, ""),
+    };
+    let not_one_name = text.is_empty()
+        || text.contains(['(', '-', '#', '*'])
+        || operators.contains(['i', 'b', 'o']);
+    if text.contains(char::is_whitespace) || is_name && not_one_name {
+        return Err(SessionError::runtime(101, format!("{text} not allowed")));
+    }
+    if !"varname".starts_with(option) {
+        return Err(SessionError::option_not_allowed(option));
+    }
+    let operators = operators.replace('.', "");
+    let parsed = parse_op_chunk(&operators).or(operators.is_empty().then(Vec::new));
+    let Some(mut parsed) = parsed.filter(|_| !is_name || is_valid_stata_name(name)) else {
+        return Err(SessionError::syntax(format!("{text} invalid name")));
+    };
+    // Differences add up beyond the order that a variable can have.
+    let order = |operator: &TsOperator| match operator {
+        TsOperator::Difference(order) => Some(*order),
+        _ => None,
+    };
+    let diff = parsed.iter().filter_map(order).sum();
+    parsed.retain(|operator| order(operator).is_none());
+    let mut chain = TsChain::from_ops(&parsed);
+    chain.diff = diff;
+    chain.seasonal.sort_unstable();
+    let prefix = chain.prefix();
+    let is_plain = prefix.is_empty() || !is_name;
+    Ok(prefix + if is_plain { "" } else { "." } + name)
+}
 
 /// `: set setting`: its value. Black-box Stata 19.5: names are lower case and not abbreviated;
 /// `display linesize` and the like only work before version 7; `more` is 1 where `c(more)` is `off`.
