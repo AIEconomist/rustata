@@ -1082,10 +1082,8 @@ impl Cells {
 
 /// Bar/dot options that only change styling.
 const BAR_COSMETIC: &[(&str, usize)] = &[
-    ("bar", 3),
     ("bargap", 4),
     ("outergap", 5),
-    ("intensity", 3),
     ("lintensity", 4),
     ("blabel", 4),
     ("yalternate", 4),
@@ -1095,6 +1093,7 @@ const BAR_COSMETIC: &[(&str, usize)] = &[
     ("nolabel", 5),
     ("showyvars", 5),
     ("legend", 3),
+    ("bar", 3),
     ("marker", 4),
     ("linetype", 4),
     ("lines", 4),
@@ -1139,8 +1138,9 @@ fn count_over_sorts(session: &StataSession, in_panel: &[bool], overs: &[String])
 pub(super) fn exec_graph_bar(
     session: &mut StataSession,
     rest: &str,
-    mut horizontal: bool,
+    kind: &str,
 ) -> Result<(), SessionError> {
+    let (mut horizontal, is_dot) = (kind != "bar", kind == "dot");
     let command = format!(
         "graph {} {}",
         if horizontal { "hbar" } else { "bar" },
@@ -1157,6 +1157,7 @@ pub(super) fn exec_graph_bar(
     let mut casewise = false;
     let mut percentages = false;
     let mut nolabel = false;
+    let (mut colors, mut intensity) = (colors::NumberedColors::default(), 1.0);
     for opt in graph_options(opts_raw)? {
         let n = opt.name.as_str();
         if n == "over" {
@@ -1170,6 +1171,10 @@ pub(super) fn exec_graph_bar(
             percentages = true;
         } else if opt_is(n, "nolabel", 5) {
             nolabel = true;
+        } else if (n == "bar" && !is_dot) || (is_dot && opt_is(n, "marker", 3)) {
+            colors.take(&opt, false)?;
+        } else if opt_is(n, "intensity", 3) {
+            intensity = opt.arg.as_deref().map_or(1.0, colors::intensity);
         } else if [
             ("xtitle", 2),
             ("xlabels", 2),
@@ -1460,14 +1465,22 @@ pub(super) fn exec_graph_bar(
                 };
                 bars.push((x, height));
             }
-            spec.layers.push(PlotLayer::Bar {
+            let mut layer = PlotLayer::Bar {
                 label: Some(labels[j].clone()),
                 bars,
                 bar_width: (!horizontal || !is_alone).then_some(bw),
                 panel: panel_id.clone(),
                 style: LayerStyle::default(),
                 palette_slot: Some((j % SERIES_PALETTE.len()) as u8),
-            });
+            };
+            if is_dot {
+                let usual = color((j % SERIES_PALETTE.len()) as u8);
+                let style = layer_style_mut(&mut layer);
+                [style.fill, style.outline] = colors.of(j + 1).dot(usual);
+            } else {
+                (colors.of(j + 1)).paint(0, &mut layer, "", false, intensity);
+            }
+            spec.layers.push(layer);
         }
     }
     let (mut legend, mut legend_order) = resolve_legend(&gopts.legend, &labels);
@@ -1539,7 +1552,6 @@ pub(super) fn exec_graph_bar(
 
 /// Box-plot cosmetic options accepted by `graph box` / `graph hbox`.
 const BOX_COSMETIC: &[(&str, usize)] = &[
-    ("box", 3),
     ("medtype", 4),
     ("medline", 4),
     ("medmarker", 4),
@@ -1547,7 +1559,6 @@ const BOX_COSMETIC: &[(&str, usize)] = &[
     ("lines", 4),
     ("capsize", 4),
     ("alsize", 4),
-    ("marker", 3),
     ("intensity", 3),
     ("lintensity", 4),
     ("bargap", 4),
@@ -1638,6 +1649,7 @@ pub(super) fn exec_graph_box(
     let mut placement = Placement::default();
     let mut casewise = false;
     let mut nooutsides = false;
+    let mut colors = [(); 2].map(|()| colors::NumberedColors::default());
     for opt in graph_options(opts_raw)? {
         let n = opt.name.as_str();
         if n == "over" {
@@ -1647,6 +1659,8 @@ pub(super) fn exec_graph_box(
             casewise = true;
         } else if opt_is(n, "nooutsides", 5) {
             nooutsides = true;
+        } else if n == "box" || opt_is(n, "marker", 3) {
+            colors[usize::from(n != "box")].take(&opt, false)?;
         } else if [
             ("xtitle", 2),
             ("xlabels", 2),
@@ -1826,6 +1840,15 @@ pub(super) fn exec_graph_box(
         let (mut boxes, mut marks) = (Vec::new(), Vec::new());
         for (j, series_boxes) in panel_boxes.iter().enumerate().take(n_series) {
             let slot = (j % SERIES_PALETTE.len()) as u8;
+            // A box is drawn with lines, which have the color of its outline.
+            let [fill, edge] = colors[0].of(j + 1).area(0, color(slot), 1.0);
+            let box_color = match edge.as_deref() {
+                Some("none") => fill,
+                Some(_) => edge,
+                None => fill.filter(|fill| fill != "none"),
+            };
+            let mut range_style = range_style.clone();
+            range_style.color.clone_from(&box_color);
             let mut whisker_segs = Vec::new();
             let mut box_segs = Vec::new();
             let mut med_pts = Vec::new();
@@ -1863,18 +1886,24 @@ pub(super) fn exec_graph_box(
                     label: None,
                     points: med_pts,
                     panel: panel_id.clone(),
-                    style: LayerStyle::default(),
+                    style: LayerStyle {
+                        fill: box_color.clone(),
+                        color: box_color,
+                        ..LayerStyle::default()
+                    },
                     palette_slot: Some(slot),
                 });
             }
             if !out_pts.is_empty() {
-                marks.push(PlotLayer::Scatter {
+                let mut outsides = PlotLayer::Scatter {
                     label: None,
                     points: out_pts,
                     panel: panel_id.clone(),
                     style: LayerStyle::default(),
                     palette_slot: Some(slot),
-                });
+                };
+                colors[1].of(j + 1).paint(0, &mut outsides, "", false, 1.0);
+                marks.push(outsides);
             }
         }
         spec.layers.extend(boxes.into_iter().chain(marks));
@@ -1916,6 +1945,7 @@ pub(super) fn exec_graph_pie(session: &mut StataSession, rest: &str) -> Result<(
     let mut descending = false;
     let mut missing = false;
     let mut casewise = false;
+    let (mut colors, mut intensity) = (colors::NumberedColors::default(), 0.9);
     for opt in graph_options(opts_raw)? {
         let n = opt.name.as_str();
         if n == "over" {
@@ -1938,16 +1968,18 @@ pub(super) fn exec_graph_pie(session: &mut StataSession, rest: &str) -> Result<(
             missing = true;
         } else if n == "cw" {
             casewise = true;
+        } else if n == "pie" {
+            colors.take(&opt, true)?;
+        } else if opt_is(n, "intensity", 4) {
+            intensity = opt.arg.as_deref().map_or(0.9, colors::intensity);
         } else if is_in("xsc.ale ysc.ale tsc.ale", n) {
             return Err(SessionError::option_not_allowed(n));
         } else if gopts.take(&opt, true)? {
         } else if [
             ("plabel", 4),
-            ("pie", 3),
             ("angle0", 5),
             ("noclockwise", 5),
             ("allcategories", 6),
-            ("intensity", 4),
             ("line", 4),
             ("pcycle", 4),
         ]
@@ -2263,6 +2295,13 @@ pub(super) fn exec_graph_pie(session: &mut StataSession, rest: &str) -> Result<(
             }));
             last_slices = slices;
             last_total = total;
+        }
+    }
+    let slice = |k: usize| colors.of(k + 1).area(0, color((k % 8) as u8), intensity);
+    let slices: Vec<_> = (0..spec.x_ticks.len()).map(slice).collect();
+    if slices.iter().any(|[fill, _]| fill.is_some()) {
+        for layer in 0..spec.layers.len() {
+            set_of_layer(&mut spec, BAR_COLORS, layer, json!(slices));
         }
     }
     let value_title = Some("Percent".to_string());

@@ -20,7 +20,7 @@ use crate::estimation::design_rows::DesignRows;
 use crate::estimation::factor::{
     BaseSpec, ExpandedDesignMatrix, FactorAtom, FittedColumnSpec, FittedComponent,
     FittedDesignSpec, InteractionTerm, LevelTag, ParsedTermList, expand_design_matrix,
-    expand_plain_wildcards, parse_factor_varlist,
+    expand_design_matrix_with_bases, expand_plain_wildcards, parse_factor_varlist,
 };
 use crate::estimation::heavy_math::{aux_column_spec, combine_designs, norm_cdf, norm_pdf};
 use crate::estimation::ml_common::{
@@ -662,7 +662,7 @@ pub(crate) fn named_base(terms: &[InteractionTerm], var: &str) -> Option<BaseSpe
 /// The single levels of each variable that are main effects.
 pub(crate) fn main_levels(terms: &ParsedTermList) -> BTreeMap<&str, BTreeSet<i64>> {
     let mut levels = BTreeMap::<&str, BTreeSet<i64>>::new();
-    for InteractionTerm { atoms } in &terms.terms {
+    for InteractionTerm { atoms, .. } in &terms.terms {
         if let [FactorAtom::SingleLevel { var, level, .. }] = &atoms[..] {
             levels.entry(var).or_default().insert(*level);
         }
@@ -686,7 +686,7 @@ fn as_marks(terms: &ParsedTermList, in_sample: &BTreeMap<String, Vec<i64>>) -> P
     let mains = main_levels(terms);
     let mut out = terms.clone();
     let open = lone_open(terms);
-    for InteractionTerm { atoms } in &mut out.terms {
+    for InteractionTerm { atoms, .. } in &mut out.terms {
         let several = |atom: &FactorAtom| {
             matches!(atom, FactorAtom::Factor { var, .. }
                 if in_sample.get(var).is_some_and(|levels| levels.len() > 1))
@@ -815,7 +815,7 @@ pub(crate) fn refuse_other_forms(
         let own = |atom: &FactorAtom| atom.is_factor() && atom.var_name() == var;
         let full = |atom: &FactorAtom| own(atom) && matches!(atom, FactorAtom::Factor { .. });
         let mut terms = terms.terms.iter().filter(|term| term.atoms.len() > 1);
-        terms.any(|InteractionTerm { atoms }| {
+        terms.any(|InteractionTerm { atoms, .. }| {
             let single = atoms.iter().any(|atom| only_base(atom.var_name()));
             cloglog && atoms.iter().any(full) || single && atoms.iter().any(own)
         })
@@ -995,7 +995,7 @@ type Shapes = BTreeMap<(String, Vec<String>), BTreeSet<i64>>;
 
 fn shapes_of(terms: &ParsedTermList) -> Shapes {
     let mut shapes = Shapes::new();
-    for InteractionTerm { atoms } in &terms.terms {
+    for InteractionTerm { atoms, .. } in &terms.terms {
         let mut vars: Vec<String> = atoms.iter().map(|a| a.var_name().to_string()).collect();
         vars.sort_unstable();
         for atom in atoms {
@@ -1055,7 +1055,7 @@ fn crossing<'a>(
     terms: &'a ParsedTermList,
     vars: &'a [String],
 ) -> impl Iterator<Item = &'a InteractionTerm> {
-    terms.terms.iter().filter(|InteractionTerm { atoms }| {
+    terms.terms.iter().filter(|InteractionTerm { atoms, .. }| {
         atoms.len() == vars.len() && atoms.iter().all(|a| vars.iter().any(|v| v == a.var_name()))
     })
 }
@@ -1185,7 +1185,7 @@ impl PlainTerms {
         let mut terms = as_marks(&as_level(terms, dataset, in_sample), in_sample);
         // `1bn.f#i.g 2.f#i.g` has the base that `fvset` names if level 0 is in the sample.
         let shapes = shapes_of(&terms);
-        for InteractionTerm { atoms } in &mut terms.terms {
+        for InteractionTerm { atoms, .. } in &mut terms.terms {
             let crossed = atoms.len() > 1;
             for atom in atoms {
                 if let FactorAtom::SingleLevel { var, base_none, .. } = atom
@@ -1221,7 +1221,7 @@ impl PlainTerms {
             late: BTreeSet::new(),
         };
         let set = |var: &str| fvset_level(dataset, var);
-        for (at, InteractionTerm { atoms }) in plain.terms.terms.iter_mut().enumerate() {
+        for (at, InteractionTerm { atoms, .. }) in plain.terms.terms.iter_mut().enumerate() {
             let marks = atoms.iter().map(|atom| match atom {
                 FactorAtom::SingleLevel {
                     var, level, base, ..
@@ -1442,7 +1442,7 @@ fn absent_bases(terms: &ParsedTermList, in_sample: &BTreeMap<String, Vec<i64>>) 
     let shapes = shapes_of(terms);
     let mut first = BTreeMap::new();
     let mut absent = Vec::new();
-    for InteractionTerm { atoms } in &terms.terms {
+    for InteractionTerm { atoms, .. } in &terms.terms {
         for atom in atoms {
             let var = atom.var_name();
             let crossed = *first.entry(var).or_insert(atoms.len() > 1);
@@ -1518,7 +1518,7 @@ fn estimated_columns(
     refuse_mixed_forms("zinb", terms)?;
     let own = with_only_level(terms, dataset, &in_sample);
     if own != *terms {
-        *design = expand_design_matrix(dataset, sample, &own, &equation, constant)?;
+        *design = expand_design_matrix_with_bases(dataset, sample, &own, &equation, constant)?;
     }
     let terms = &own;
     let absent = absent_bases(terms, &in_sample);
@@ -1549,9 +1549,9 @@ fn estimated_columns(
         terms
     };
     let (based, open) = (with(BaseSpec::Default), with(BaseSpec::None));
-    let mut other = expand_design_matrix(dataset, sample, &based, &equation, constant)?;
+    let mut other = expand_design_matrix_with_bases(dataset, sample, &based, &equation, constant)?;
     columns_with_bases(&mut other, &based, dataset, sample, w)?;
-    *design = expand_design_matrix(dataset, sample, &open, &equation, constant)?;
+    *design = expand_design_matrix_with_bases(dataset, sample, &open, &equation, constant)?;
     let mut kept = columns_with_bases(design, &open, dataset, sample, w)?;
     let shapes: BTreeSet<_> = design.spec.columns.iter().map(variables).collect();
     let mut listed = BTreeMap::<_, BTreeSet<i64>>::new();
@@ -1650,7 +1650,8 @@ fn columns_with_bases(
             &design.spec.columns[0].stripe.0,
             design.spec.include_constant,
         );
-        *design = expand_design_matrix(dataset, sample, &plain.terms, equation, constant)?;
+        *design =
+            expand_design_matrix_with_bases(dataset, sample, &plain.terms, equation, constant)?;
     }
     // Black-box: a base that `fvset` names, but that is not in the sample, has no columns in the
     // interactions if one of them comes before the main effect, unless that is of single levels.
@@ -1994,7 +1995,7 @@ fn columns_with_bases(
 /// The different lists of variables of the terms with this variable, in their order.
 fn crossed_with(terms: &ParsedTermList, var: &str) -> Vec<Vec<String>> {
     let mut lists = Vec::new();
-    for InteractionTerm { atoms } in &terms.terms {
+    for InteractionTerm { atoms, .. } in &terms.terms {
         let mut vars: Vec<String> = atoms.iter().map(|a| a.var_name().to_string()).collect();
         vars.sort_unstable();
         if vars.iter().any(|of| of == var) && !lists.contains(&vars) {
@@ -2102,7 +2103,7 @@ fn join_bases(
             let none = dataset.characteristic(var, "_fv_base") == Some("none");
             lists(var, first.copied(), if none { 1 } else { 2 })
         };
-        for InteractionTerm { atoms } in &terms.terms {
+        for InteractionTerm { atoms, .. } in &terms.terms {
             for atom in atoms.iter().filter(|atom| without(atom)) {
                 let var = atom.var_name();
                 if atoms.len() == 1 || matches!(atom, FactorAtom::Factor { .. }) || from_first(var)
@@ -2395,7 +2396,7 @@ pub(crate) fn typed_number(raw: &str) -> Option<f64> {
 /// The number in option `name`, `None` for a -1, which means that the option is not given.
 ///
 /// Black-box: another negative number is `r(125)`, a missing value `r(127)`, all else `r(198)`.
-fn number(name: &str, raw: &str) -> Result<Option<f64>, SessionError> {
+pub(crate) fn number(name: &str, raw: &str) -> Result<Option<f64>, SessionError> {
     let missing = raw
         .strip_prefix('.')
         .is_some_and(|letter| letter.len() < 2 && letter.chars().all(|c| c.is_ascii_lowercase()));

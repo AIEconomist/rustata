@@ -55,9 +55,9 @@ use crate::estimation::fixreg_bridge::extract_numeric_vec;
 use crate::estimation::group_numbers::places_by_key;
 use crate::estimation::heavy_math::{
     DesignScale, aux_column_spec, continuous_column_spec, digamma_diff, digamma_diffs,
-    gauss_hermite_normal_log, hessian_step, inv_mills, inv_mills_deriv, invert_oim_psd, ln_beta,
-    ln_gamma_diff, ln_norm_cdf, maximize_bfgs_then_newton, maximize_damped, neg_hessian_from_grad,
-    norm_cdf, norm_pdf, resolve_single_var, screen_binary_separation, trigamma_diff, weighted_ols,
+    gauss_hermite_normal_log, hessian_step, invert_oim_psd, ln_beta, ln_gamma_diff,
+    maximize_bfgs_then_newton, maximize_damped, neg_hessian_from_grad, norm_cdf, norm_pdf,
+    resolve_single_var, screen_binary_separation, trigamma_diff, weighted_ols,
 };
 use crate::estimation::ml_common::{
     MlDerivs, MlFit, MlProblem, ModelDataSpec, Technique, VceSpec, abbrev, build_model_data,
@@ -68,6 +68,7 @@ use crate::estimation::ml_common::{
 use crate::estimation::ordered_products::{self, Products, Table};
 use crate::estimation::panel_columns::{PanelColumns, add_products, small};
 use crate::estimation::panel_sums::{Cells, Outers, PanelShares, add_rows_by_node, same_bits};
+use crate::estimation::probit::{BinaryLink, fit_pooled};
 use crate::estimation::result::{
     AbsorbedFeEstimate, DEFAULT_CONFIDENCE_LEVEL, DisplayOptions, EstimationResult, FeGroupKey,
     FeKeyAtom, PredictionLink, abbreviated_display_option, is_level_option, parse_level_option,
@@ -78,6 +79,8 @@ use crate::estimation::sample::{
     extract_weight_clause_with_default,
 };
 use crate::estimation::selection_multi::run_clogit_engine;
+use crate::estimation::xt_re_panel::{BinaryPanels, fit_binary, stop_option};
+use crate::estimation::zero_inflated::{DEFAULT_STOP, Stop};
 use crate::parallel::for_each_task;
 use crate::runtime::ado_loader::{OptionToken, split_option_tokens};
 use crate::session::{
@@ -2765,6 +2768,15 @@ enum XtBinaryKind {
     Probit,
 }
 
+/// A fit of `xtlogit, re` or `xtprobit, re`: its variance or, for a robust one, the outer parts of
+/// that, the rank, and the scores of the panels.
+struct ReFit {
+    fit: MlFit,
+    bread: Vec<f64>,
+    rank: usize,
+    scores: Vec<f64>,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum XtQuadMethod {
     Mvaghermite,
@@ -4079,13 +4091,6 @@ impl XtBinaryReMl<'_> {
         ))
     }
 
-    fn total_ll_and_grad(&self, b: &[f64]) -> Option<(f64, Vec<f64>)> {
-        self.shares.sum(self.px + 1, |i| {
-            let (li, gi, _) = self.eval_panel_ll_and_grad(&self.panels[i], b, None)?;
-            Some((li, gi))
-        })
-    }
-
     fn total_grad_with_adapts(&self, b: &[f64], adapts: &[(f64, f64)]) -> Option<Vec<f64>> {
         let sum = self.shares.sum(self.px + 1, |i| {
             let own = self.eval_panel_ll_and_grad(&self.panels[i], b, Some(adapts[i]))?;
@@ -4112,6 +4117,72 @@ impl XtBinaryReMl<'_> {
     fn panel_lls(&self, b: &[f64]) -> Option<Vec<f64>> {
         let (lls, _) = self.panel_lls_and_adapts(b)?;
         Some(lls)
+    }
+
+    /// `intmethod(aghermite)`: the nodes follow the mode of the effect.
+    fn fit_at_modes(
+        &self,
+        (pooled, ll_c): (&[f64], f64),
+        max_iter: usize,
+        robust: bool,
+        cancel: &crate::session::CancelToken,
+    ) -> Result<ReFit, SessionError> {
+        let (px, p) = (self.px, self.px + 1);
+        let from = |lnsig2u: f64| {
+            let mut b = pooled.to_vec();
+            b.push(lnsig2u);
+            b
+        };
+        let mut best = (self.loglik(&from(-1.0)), from(-1.0));
+        for start in [-16.0, -10.0, -4.0, -2.0, -0.5, 0.5, 1.5, 2.5].map(from) {
+            let ll = self.loglik(&start);
+            if ll.is_finite() && ll > best.0 {
+                best = (ll, start);
+            }
+        }
+        let (mut fit, mut adapted) = self.maximize_adaptive_gh(best.1, max_iter, cancel)?;
+        if max_iter >= 10
+            && fit.derivs.ll < ll_c - 1e-6
+            && let Ok(other) = self.maximize_adaptive_gh(from(-20.0), max_iter, cancel)
+            && other.0.derivs.ll > fit.derivs.ll
+        {
+            (fit, adapted) = other;
+        }
+        // When `sigma_u -> 0`, Stata treats the boundary optimum as converged.
+        let flat = fit.derivs.grad[..px].iter().all(|g| g.abs() < 1e-4);
+        if max_iter >= 10 && fit.b[px] <= -13.0 && flat && fit.derivs.grad[px] <= 1e-4 {
+            fit.converged |= (fit.derivs.ll - ll_c).abs() <= 1e-3;
+        }
+        let mut boundary = vec![false; p];
+        boundary[px] = fit.b[px] <= -12.0;
+        let (bread, rank) = invert_oim_psd(&fit.derivs.neg_h, p, &boundary, px);
+        // Stata still counts a variance that is left out of the inverse.
+        let rank = (rank + usize::from(bread[px * (p + 1)] == 0.0)).min(p);
+        let mut scores = vec![0.0; if robust { self.panels.len() * p } else { 0 }];
+        let nodes = self.panel_lls_and_adapts(&fit.b).filter(|_| !adapted);
+        for j in 0..if robust { p } else { 0 } {
+            let h = 1e-5 * fit.b[j].abs().max(1.0);
+            let at = |h: f64| {
+                let mut b = fit.b.clone();
+                b[j] += h;
+                match &nodes {
+                    Some((_, nodes)) => self.panel_lls_with_adapts(&b, nodes),
+                    None => self.panel_lls(&b),
+                }
+            };
+            if let (Some(above), Some(below)) = (at(h), at(-h)) {
+                let cells = scores[j..].iter_mut().step_by(p);
+                for (score, (above, below)) in cells.zip(above.iter().zip(&below)) {
+                    *score = (above - below) / (2.0 * h);
+                }
+            }
+        }
+        Ok(ReFit {
+            fit,
+            bread,
+            rank,
+            scores,
+        })
     }
 }
 
@@ -4140,80 +4211,6 @@ impl MlProblem for XtBinaryReMl<'_> {
                 neg_h: vec![0.0; p * p],
             },
         }
-    }
-}
-
-struct PooledBinaryMl<'a> {
-    kind: XtBinaryKind,
-    x: &'a [f64],
-    y: &'a [f64],
-    w: &'a [f64],
-    off: &'a [f64],
-    px: usize,
-    /// Of the rows.
-    shares: PanelShares,
-}
-
-impl PooledBinaryMl<'_> {
-    fn eta(&self, i: usize, b: &[f64]) -> f64 {
-        self.off[i]
-            + self.x[i * self.px..(i + 1) * self.px]
-                .iter()
-                .zip(b[..self.px].iter())
-                .map(|(&x, &bj)| x * bj)
-                .sum::<f64>()
-    }
-}
-
-impl MlProblem for PooledBinaryMl<'_> {
-    fn dim(&self) -> usize {
-        self.px
-    }
-    fn loglik(&self, b: &[f64]) -> f64 {
-        let own = |i| {
-            let s = if self.y[i] > 0.5 { 1.0 } else { -1.0 };
-            let z = s * self.eta(i, b);
-            let li = match self.kind {
-                XtBinaryKind::Logit => {
-                    if z >= 0.0 {
-                        -(-z).exp().ln_1p()
-                    } else {
-                        z - z.exp().ln_1p()
-                    }
-                }
-                XtBinaryKind::Probit => ln_norm_cdf(z),
-            };
-            Some(self.w[i] * li)
-        };
-        let mut ll = 0.0;
-        let all = self.shares.for_each(own, |li| ll += li);
-        all.map_or(f64::NEG_INFINITY, |()| ll)
-    }
-    fn derivs(&self, b: &[f64]) -> MlDerivs {
-        let own = |i: usize| {
-            let eta = self.eta(i, b);
-            let yi = self.y[i];
-            let s = if yi > 0.5 { 1.0 } else { -1.0 };
-            let (li, d1, d2) = match self.kind {
-                XtBinaryKind::Logit => {
-                    let z = s * eta;
-                    let l = if z >= 0.0 {
-                        -(-z).exp().ln_1p()
-                    } else {
-                        z - z.exp().ln_1p()
-                    };
-                    let p = 1.0 / (1.0 + (-eta.clamp(-40.0, 40.0)).exp());
-                    (l, yi - p, -p * (1.0 - p))
-                }
-                XtBinaryKind::Probit => {
-                    let z = s * eta;
-                    (ln_norm_cdf(z), s * inv_mills(z), inv_mills_deriv(z))
-                }
-            };
-            let wi = self.w[i];
-            [wi * li, wi * d1, -wi * d2]
-        };
-        pooled_derivs(&self.shares, self.x, self.px, own)
     }
 }
 
@@ -4278,6 +4275,7 @@ fn exec_xt_binary_inner(
     let mut intmethod = XtQuadMethod::Mvaghermite;
     let mut nonest = false;
     let mut max_iter = 300usize;
+    let mut stop = DEFAULT_STOP;
     let mut explicit_iterate = false;
     let mut i_override: Option<String> = None;
     let mut vce_builder = VceOptionBuilder::<VceSpec, String>::default();
@@ -4380,6 +4378,7 @@ fn exec_xt_binary_inner(
             && arg.is_none()
         {
             display.set(d);
+        } else if stop_option(&mut stop, &lower, arg.as_deref())? {
         } else if abbrev(&lower, "technique", 4) {
             technique.set(arg.as_deref())?;
         } else if is_ignorable_ml_option(&lower)
@@ -4598,174 +4597,108 @@ fn exec_xt_binary_inner(
     let (x_scale, x) = DesignScale::fit(&x_orig, &w_norm, n, px, x_has_const);
     let cancel = session.cancel_token().clone();
 
-    // Comparison pooled binary fit (`sigma_u = 0`) in normalized weight units
+    // The comparison model without effects, from which the fit starts.
     let threads = session.processors();
-    let pooled = PooledBinaryMl {
-        kind,
-        x: &x,
-        y: &y_bin,
-        w: &w_norm,
-        off: &off,
-        px,
-        shares: PanelShares::rows(threads, n),
+    let link = match kind {
+        XtBinaryKind::Logit => BinaryLink::Logit,
+        XtBinaryKind::Probit => BinaryLink::Probit,
     };
-    let pooled_fit = maximize_damped(&pooled, vec![0.0; px], max_iter, &cancel)?;
-    let ll_c_norm = pooled_fit.derivs.ll;
-
-    let (gh_z, gh_lnw) = gauss_hermite_normal_log(n_quad);
-    let sizes = layout.panels.iter().map(|pg| pg.rows.len());
-    let numbers = |rows| 2 * rows + n_quad * (px + 2);
-    let re_prob = XtBinaryReMl {
-        kind,
-        x: &x,
-        y: &y_bin,
-        w: &w_norm,
-        off: &off,
-        panels: &layout.panels,
-        px,
-        gh_z,
-        gh_lnw,
-        intmethod,
-        shares: PanelShares::new(threads, sizes, n_quad, numbers),
-        last: Mutex::new(None),
-    };
-
-    // Grid search for good initial lnsig2u (including near-zero boundary and strong heterogeneity)
-    let mut best_b0 = pooled_fit.b.clone();
-    best_b0.push(-1.0);
-    let mut best_ll = re_prob.loglik(&best_b0);
-    for init_ls in [-16.0, -10.0, -4.0, -2.0, -0.5, 0.5, 1.5, 2.5] {
-        let mut cand = pooled_fit.b.clone();
-        cand.push(init_ls);
-        let l = re_prob.loglik(&cand);
-        if l.is_finite() && l > best_ll {
-            best_ll = l;
-            best_b0 = cand;
-        }
-    }
-    let (mut fit, mut used_adapt_vce) = if intmethod == XtQuadMethod::Ghermite {
-        (
-            maximize_bfgs_then_newton(
-                &re_prob,
-                |bv| re_prob.total_ll_and_grad(bv),
-                best_b0,
-                max_iter,
-                &cancel,
-            )?,
-            false,
-        )
+    let at_modes = intmethod == XtQuadMethod::Aghermite;
+    let (design, weights) = if at_modes {
+        (&x, &w_norm)
     } else {
-        re_prob.maximize_adaptive_gh(best_b0, max_iter, &cancel)?
+        (&x_orig, &w_act)
     };
-    if max_iter >= 10 && fit.derivs.ll < ll_c_norm - 1e-6 {
-        let mut bnd_b0 = pooled_fit.b.clone();
-        bnd_b0.push(-20.0);
-        let bnd_res = if intmethod == XtQuadMethod::Ghermite {
-            maximize_damped(&re_prob, bnd_b0, max_iter, &cancel).map(|f| (f, false))
-        } else {
-            re_prob.maximize_adaptive_gh(bnd_b0, max_iter, &cancel)
-        };
-        if let Ok((bnd_fit, bnd_ad)) = bnd_res
-            && bnd_fit.derivs.ll > fit.derivs.ll
-        {
-            fit = bnd_fit;
-            used_adapt_vce = bnd_ad;
-        }
-    }
-    // When `sigma_u -> 0` on the variance boundary, Stata treats the boundary optimum as converged.
-    if !fit.converged && max_iter >= 10 && fit.b[px] <= -13.0 {
-        let g_beta_inf = fit.derivs.grad[..px]
-            .iter()
-            .map(|g| g.abs())
-            .fold(0.0_f64, f64::max);
-        if g_beta_inf < 1e-4
-            && fit.derivs.grad[px] <= 1e-4
-            && (fit.derivs.ll - ll_c_norm).abs() <= 1e-3
-        {
-            fit.converged = true;
-        }
-    }
+    let design = (&design[..], px, x_has_const);
+    let (pooled, ll) = fit_pooled(link, design, &y_bin, (weights, &off), threads, &cancel)?;
+    let ll_c = if at_modes { ll * w_scale } else { ll };
     let p_act = px + 1;
-    let mut boundary_mask = vec![false; p_act];
-    boundary_mask[px] = fit.b[px] <= -12.0;
-
-    let count_with_bnd = |inv: &[f64], rk: usize| -> usize {
-        // Stata `xt*, re` zeroes/drops a boundary variance component from VCE inversion
-        // but still counts that active variance parameter in `e(rank)` (for `estat ic`/`lrtest`).
-        let re_dropped = (px..p_act).filter(|&k| inv[k * p_act + k] == 0.0).count();
-        (rk + re_dropped).min(p_act)
-    };
-    let (v_std, rank_act, n_clust_out) = match &vce {
-        VceSpec::Oim | VceSpec::Unadjusted => {
-            let (mut inv, rk) = invert_oim_psd(&fit.derivs.neg_h, p_act, &boundary_mask, px);
-            if (w_scale - 1.0).abs() != 0.0 {
-                for v in &mut inv {
-                    *v /= w_scale;
-                }
-            }
-            let rk_posted = count_with_bnd(&inv, rk);
-            (inv, rk_posted, None)
+    let robust = !matches!(vce, VceSpec::Oim | VceSpec::Unadjusted);
+    let ReFit {
+        mut fit,
+        bread,
+        rank: rank_act,
+        scores,
+    } = if at_modes {
+        let (gh_z, gh_lnw) = gauss_hermite_normal_log(n_quad);
+        let sizes = layout.panels.iter().map(|pg| pg.rows.len());
+        let numbers = |rows| 2 * rows + n_quad * (px + 2);
+        let re_prob = XtBinaryReMl {
+            kind,
+            x: &x,
+            y: &y_bin,
+            w: &w_norm,
+            off: &off,
+            panels: &layout.panels,
+            px,
+            gh_z,
+            gh_lnw,
+            intmethod,
+            shares: PanelShares::new(threads, sizes, n_quad, numbers),
+            last: Mutex::new(None),
+        };
+        re_prob.fit_at_modes((&pooled, ll), max_iter, robust, &cancel)?
+    } else {
+        let panels: Vec<Vec<usize>> = layout.panels.iter().map(|pg| pg.rows.clone()).collect();
+        let weight: Vec<f64> = panels.iter().map(|rows| w_act[rows[0]]).collect();
+        let rows = BinaryPanels {
+            x: &x_orig,
+            px,
+            y: &y_bin,
+            off: &off,
+            link: match kind {
+                XtBinaryKind::Logit => Link::Logit,
+                XtBinaryKind::Probit => Link::Probit,
+            },
+            panels: &panels,
+            weight: data.weight.is_some().then_some(&weight[..]),
+        };
+        let nodes = (n_quad, intmethod == XtQuadMethod::Mvaghermite);
+        let stop = Stop {
+            iterate: max_iter,
+            ..stop
+        };
+        let (fit, parts) = fit_binary(&rows, &pooled, nodes, stop, robust, threads, &cancel)?;
+        let (mut bread, rank) = sym_invsym_pivoted(&fit.derivs.neg_h, p_act);
+        let mut scores = Vec::new();
+        if let Some((derivs, of_panels)) = parts {
+            bread = sym_invsym_pivoted(&derivs.neg_h, p_act).0;
+            scores = of_panels;
         }
-        VceSpec::Robust | VceSpec::Cluster(_) => {
-            let g0 = layout.n_g;
-            let mut scores = vec![0.0; g0 * p_act];
-            let frozen_ads = if used_adapt_vce {
-                None
-            } else {
-                re_prob.panel_lls_and_adapts(&fit.b).map(|t| t.1)
-            };
-            for j in 0..p_act {
-                let h = 1e-5 * fit.b[j].abs().max(1.0);
-                let mut bp = fit.b.clone();
-                bp[j] += h;
-                let mut bm = fit.b.clone();
-                bm[j] -= h;
-                let pair = if let Some(ref ads) = frozen_ads {
-                    (
-                        re_prob.panel_lls_with_adapts(&bp, ads),
-                        re_prob.panel_lls_with_adapts(&bm, ads),
-                    )
-                } else {
-                    (re_prob.panel_lls(&bp), re_prob.panel_lls(&bm))
-                };
-                if let (Some(lp), Some(lm)) = pair {
-                    for g in 0..g0 {
-                        scores[g * p_act + j] = (lp[g] - lm[g]) / (2.0 * h);
-                    }
-                }
-            }
-            let (bread, rk) = invert_oim_psd(&fit.derivs.neg_h, p_act, &boundary_mask, px);
-            let rk_posted = count_with_bnd(&bread, rk);
-            let ones_g = vec![1.0; g0];
-            if let VceSpec::Cluster(cv) = &vce {
-                let (obs_cids, n_cl) = cluster_groups(session, cv, &data.sample, &active_rows)?;
-                let pcids = validate_panel_cluster_nesting(&layout, &obs_cids, cv, nonest)?;
-                let v = sandwich(
-                    &bread,
-                    p_act,
-                    &scores,
-                    &ones_g,
-                    None,
-                    Some((&pcids, n_cl)),
-                    g0 as f64,
-                );
-                (v, rk_posted, Some(n_cl))
-            } else {
-                let v = sandwich(&bread, p_act, &scores, &ones_g, None, None, g0 as f64);
-                (v, rk_posted, Some(g0))
-            }
-        }
-        _ => {
-            return Err(SessionError::runtime(
-                198,
-                format!("vce({}) not allowed", vce.stata_name()),
-            ));
+        ReFit {
+            fit,
+            bread,
+            rank,
+            scores,
         }
     };
-
-    let mut b_act_orig = x_scale.beta_to_orig(&fit.b[..px]);
-    b_act_orig.push(fit.b[px]);
-    let v_act = x_scale.unscale_vce(&v_std, p_act);
+    let (mut v_act, n_clust_out) = if robust {
+        let ones = vec![1.0; layout.n_g];
+        let clusters = if let VceSpec::Cluster(cv) = &vce {
+            let (obs_cids, n_cl) = cluster_groups(session, cv, &data.sample, &active_rows)?;
+            let pcids = validate_panel_cluster_nesting(&layout, &obs_cids, cv, nonest)?;
+            Some((pcids, n_cl))
+        } else {
+            None
+        };
+        let by = clusters.as_ref().map(|(ids, n_cl)| (&ids[..], *n_cl));
+        let n_g = layout.n_g as f64;
+        let v = sandwich(&bread, p_act, &scores, &ones, None, by, n_g);
+        (v, Some(by.map_or(layout.n_g, |by| by.1)))
+    } else {
+        (bread, None)
+    };
+    if at_modes {
+        let lnsig2u = fit.b[px];
+        fit.b = x_scale.beta_to_orig(&fit.b[..px]);
+        fit.b.push(lnsig2u);
+        v_act = x_scale.unscale_vce(&v_act, p_act);
+        if !robust {
+            v_act.iter_mut().for_each(|v| *v /= w_scale);
+        }
+        fit.derivs.ll *= w_scale;
+    }
+    let b_act_orig = &fit.b;
 
     let lnsig2u = b_act_orig[px];
     let sig2u = lnsig2u.exp();
@@ -4775,8 +4708,7 @@ fn exec_xt_binary_inner(
         XtBinaryKind::Probit => 1.0,
     };
     let rho = sig2u / (sig2u + base_var);
-    let ll_c = ll_c_norm * w_scale;
-    let ll_posted = fit.derivs.ll * w_scale;
+    let ll_posted = fit.derivs.ll;
     let chi2_c = (2.0 * (ll_posted - ll_c)).max(0.0);
     let p_c = if chi2_c == 0.0 {
         1.0
@@ -4788,7 +4720,7 @@ fn exec_xt_binary_inner(
     let k_total = kx + 1;
     let mut act_cols = kept.clone();
     act_cols.push(kx);
-    let (b_full, v_full) = embed(&b_act_orig, &v_act, &act_cols, k_total);
+    let (b_full, v_full) = embed(b_act_orig, &v_act, &act_cols, k_total);
     let mut design = data.expanded.spec;
     design.columns.push(aux_column_spec("/", "lnsig2u"));
     let stripes: Vec<(String, String)> = design.columns.iter().map(|c| c.stripe.clone()).collect();
@@ -4919,8 +4851,9 @@ fn exec_xt_binary_inner(
         anova_state: None,
     };
     res.publish_owned_with_display(session, level, display)?;
-    if !fit.converged && !explicit_iterate {
-        return Err(SessionError::runtime(430, "convergence not achieved"));
+    // Black-box: that is no error, only `e(rc)` tells.
+    if !fit.converged {
+        session.write_output_line("Warning: convergence not achieved.");
     }
     Ok(())
 }

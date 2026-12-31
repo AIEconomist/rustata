@@ -28,6 +28,7 @@ use crate::commands::{
 };
 use crate::dataset::{ColumnData, StataNum, StataStorageType, StataValue, StataVariable};
 use crate::estimation::factor::FittedDesignSpec;
+use crate::estimation::multivariate_tables::{self, Shown, blanks_option};
 use crate::estimation::result::{DisplayOptions, EstimationResult, PredictionLink};
 use crate::estimation::sample::{SampleRoleSpec, build_estimation_sample};
 use crate::session::{
@@ -58,6 +59,10 @@ pub fn exec_pca(session: &mut StataSession, rest: &str) -> Result<(), SessionErr
     let (main_raw, opts_raw) = split_options_relocated(rest)?;
     let main_raw = main_raw.as_ref();
     let opts_raw = opts_raw.as_ref();
+    if main_raw.trim().is_empty() {
+        return multivariate_tables::replay(session, "pca", opts_raw);
+    }
+    let mut shown = Shown::default();
     let mut components: Option<usize> = None;
     // Black-box Stata 19.5: the default minimum eigenvalue is an absolute `1e-5` in both the
     // correlation and the covariance metric.
@@ -110,7 +115,9 @@ pub fn exec_pca(session: &mut StataSession, rest: &str) -> Result<(), SessionErr
                 return Err(SessionError::option_not_allowed(&opt.name));
             }
             metric_cov = Some(false);
-        } else if ["vce", "level", "blanks", "novce", "means", "tol", "ignore"]
+        } else if abbrev("blanks", 2) {
+            shown.blanks = blanks_option(opt.arg.as_deref())?;
+        } else if ["vce", "level", "novce", "means", "tol", "ignore"]
             .iter()
             .any(|known| abbrev(known, known.len().min(3)))
         {
@@ -168,7 +175,7 @@ pub fn exec_pca(session: &mut StataSession, rest: &str) -> Result<(), SessionErr
             vars.push(name.clone());
             kept.push(column);
         } else if session.output_enabled() {
-            session.write_output_line(&format!("(variable {name} is constant; dropped)"));
+            session.write_output_line(&format!("({name} dropped because of zero variance)"));
         }
     }
     let data = kept;
@@ -225,6 +232,22 @@ pub fn exec_pca(session: &mut StataSession, rest: &str) -> Result<(), SessionErr
     let f = components.unwrap_or(k).min(eligible);
     let retained: f64 = eigenvalues[..f].iter().sum();
 
+    // The variance of each variable that the retained components leave. Stata 19.5 posts zero for
+    // the smallest, in any unit of the variables: 5.5e-7 is zero and 2.2e-6 is not.
+    let unexplained: Vec<f64> = (0..k)
+        .map(|i| {
+            let all = corr[i * k + i];
+            let left = (0..f)
+                .map(|c| eigenvalues[c] * loadings[i * k + c].powi(2))
+                .fold(all, |left, taken| left - taken);
+            if f == k || left.abs() < 1e-6 {
+                0.0
+            } else {
+                left
+            }
+        })
+        .collect();
+
     let var_stripes = plain(vars.iter().cloned());
     let comp_names: Vec<String> = (1..=f).map(|c| format!("Comp{c}")).collect();
     let mut extra = BTreeMap::new();
@@ -238,6 +261,16 @@ pub fn exec_pca(session: &mut StataSession, rest: &str) -> Result<(), SessionErr
                 (0..k)
                     .flat_map(|i| (0..f).map(move |c| (i, c)))
                     .map(|(i, c)| loadings[i * k + c]),
+            ),
+        );
+    }
+    if f > 0 {
+        extra.insert(
+            "Psi".to_string(),
+            matrix(
+                &plain(["Unexplained".to_string()]),
+                &var_stripes,
+                unexplained,
             ),
         );
     }
@@ -296,29 +329,6 @@ pub fn exec_pca(session: &mut StataSession, rest: &str) -> Result<(), SessionErr
     macros.insert("Ctype".to_string(), ctype.to_string());
     macros.insert("varlist".to_string(), vars.join(" "));
 
-    if session.output_enabled() {
-        session.write_output_line("");
-        session.write_output_line(&format!(
-            "Principal components/{ctype:<28}Number of obs    = {n:>9}"
-        ));
-        session.write_output_line(&format!(
-            "                                                 Number of comp.  = {f:>9}"
-        ));
-        session.write_output_line(&format!(
-            "                                                 Trace            = {:>9}",
-            crate::session::format_macro_number(trace)
-        ));
-        session.write_output_line(&format!(
-            "                                                 Rho              = {:>9.4}",
-            retained / trace
-        ));
-        session.write_output_line("");
-        session.write_output_line("    Component |   Eigenvalue");
-        for (c, ev) in eigenvalues.iter().enumerate() {
-            session.write_output_line(&format!("{:>13} | {ev:>12.5}", format!("Comp{}", c + 1)));
-        }
-    }
-
     let result = EstimationResult {
         cmd: "pca".to_string(),
         depvar: String::new(),
@@ -359,7 +369,7 @@ pub fn exec_pca(session: &mut StataSession, rest: &str) -> Result<(), SessionErr
     let e = session.e_returns_mut();
     e.matrices.remove("b");
     e.matrices.remove("V");
-    Ok(())
+    multivariate_tables::show(session, &shown)
 }
 
 /// `predict [type] newvarlist [if] [in] [, score norotated]` after `pca`.

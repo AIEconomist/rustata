@@ -55,6 +55,7 @@ pub mod ml;
 pub mod ml_common;
 pub(crate) mod ml_constraints;
 pub(crate) mod multiple_comparisons;
+mod multivariate_tables;
 pub mod newey;
 mod nl;
 pub mod nlcom;

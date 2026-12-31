@@ -29,6 +29,8 @@ pub mod choice_sets;
 pub mod comparison_sums;
 #[forbid(unsafe_code)]
 pub mod dense;
+#[forbid(unsafe_code)]
+mod display;
 pub(crate) mod effects;
 mod eigen;
 #[forbid(unsafe_code)]

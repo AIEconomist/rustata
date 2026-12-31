@@ -855,28 +855,9 @@ fn replay_current_estimation(
         return run_stmt(session, replay_cmd);
     }
 
-    // `pca` and `factor` do not post coefficient tables; validate allowed replay options directly.
-    if replay_cmd == "pca" {
-        use crate::estimation::result::{is_level_option, parse_level_option};
-        use crate::runtime::ado_loader::{OptionToken, split_option_tokens};
-        for OptionToken { name, arg, .. } in split_option_tokens(forwarded_opts) {
-            let lower = name.to_ascii_lowercase();
-            if is_level_option(&lower) {
-                let _ = parse_level_option(arg.as_deref())?;
-            } else {
-                return Err(SessionError::option_not_allowed(&name));
-            }
-        }
-        session.r_returns_mut().clear();
-        return Ok(());
-    }
-    if replay_cmd == "factor" {
-        use crate::runtime::ado_loader::{OptionToken, split_option_tokens};
-        if let Some(OptionToken { name, .. }) =
-            split_option_tokens(forwarded_opts).into_iter().next()
-        {
-            return Err(SessionError::option_not_allowed(&name));
-        }
+    // `pca` and `factor` have tables of their own.
+    if matches!(replay_cmd, "pca" | "factor") {
+        crate::estimation::multivariate_tables::replay(session, replay_cmd, forwarded_opts)?;
         session.r_returns_mut().clear();
         return Ok(());
     }
