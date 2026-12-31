@@ -299,6 +299,19 @@ capture varsoc x z, estimates(.)
 display _rc
 capture varsoc, exog(L2.z)
 display _rc
+generate double near = y + 1e-5 * rnormal()
+generate double far = 1e4 + y + 3 * rnormal()
+foreach exog in D.y near {
+    capture varsoc y z, maxlag(2) exog(`exog')
+    display _rc
+}
+quietly varsoc y z, maxlag(2) exog(far)
+display el(r(stats), 3, 7)
+quietly varsoc y z, maxlag(2) exog(L3.y x)
+display r(N) r(mlag) r(exog) el(r(stats), 3, 7)
+quietly var y z, lags(1/2) exog(L4.y) lutstats
+quietly varsoc
+display r(N) r(mlag) r(exog) el(r(stats), 3, 7)
 quietly var y z, lags(1)
 capture varsoc
 display _rc

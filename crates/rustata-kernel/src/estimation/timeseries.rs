@@ -15,6 +15,7 @@ use crate::dataset::ts_ops::{canonical_term, materialize_ts_columns, ts_delta, w
 use crate::dataset::{ColumnData, PackedDouble, StataDataset, StataNum, StataVariable};
 use crate::estimation::exec_regress;
 use crate::estimation::factor::{FactorAtom, FittedComponent, FittedDesignSpec, InteractionTerm};
+use crate::estimation::fvcmd::RMCOLL_TOL;
 use crate::estimation::margins::is_valid_numeric_stata_fmt;
 use crate::estimation::ml_common::{
     ModelDataSpec, abbrev, build_model_data, chi2_tail, cluster_groups, embed,
@@ -889,6 +890,61 @@ fn resolve_ts_varlist(session: &mut StataSession, raw: &str) -> Result<Vec<Strin
     Ok(names)
 }
 
+/// Whether `_rmcoll` would drop an exogenous variable after the dependent variables and their lags
+/// up to `highest`, over the rows that have all of these.
+fn repeats_the_lags(
+    declared: &DeclaredSeries,
+    endog_all: &BTreeMap<SeriesKey, Vec<f64>>,
+    sample_map: &VarSeriesMap,
+    highest: usize,
+) -> bool {
+    let mut endogenous: Vec<Vec<f64>> = Vec::new();
+    let mut exogenous: Vec<Vec<f64>> = Vec::new();
+    for (&t, (_, _, exog)) in sample_map {
+        let with_lags = (0..=highest).map(|lag| endog_all.get(&(t - declared.periods(lag))));
+        let Some(with_lags) = with_lags.collect::<Option<Vec<_>>>() else {
+            continue;
+        };
+        let row: Vec<f64> = with_lags.into_iter().flatten().copied().collect();
+        endogenous.resize(row.len(), Vec::new());
+        exogenous.resize(exog.len(), Vec::new());
+        for (column, x) in endogenous.iter_mut().zip(row) {
+            column.push(x);
+        }
+        for (column, x) in exogenous.iter_mut().zip(exog) {
+            column.push(*x);
+        }
+    }
+    let rows = endogenous.first().map_or(0, Vec::len);
+    if rows <= endogenous.len() {
+        return false;
+    }
+    // Takes the directions out of `x`; the share of its length that is left.
+    let rest = |x: &mut [f64], directions: &[Vec<f64>]| -> f64 {
+        let length = |x: &[f64]| x.iter().map(|x| x * x).sum::<f64>().sqrt();
+        let whole = length(x);
+        for direction in directions {
+            let share: f64 = x.iter().zip(direction).map(|(x, d)| x * d).sum();
+            x.iter_mut()
+                .zip(direction)
+                .for_each(|(x, d)| *x -= share * d);
+        }
+        let left = length(x);
+        x.iter_mut().for_each(|x| *x /= left);
+        left / whole
+    };
+    let mut directions = vec![vec![1.0 / (rows as f64).sqrt(); rows]];
+    for mut column in endogenous {
+        if rest(&mut column, &directions) > RMCOLL_TOL {
+            directions.push(column);
+        }
+    }
+    // A constant is no copy of them.
+    let varies = |column: &Vec<f64>| column.iter().any(|x| *x != column[0]);
+    let mut exogenous = exogenous.into_iter().filter(varies);
+    exogenous.any(|mut column| rest(&mut column, &directions) <= RMCOLL_TOL)
+}
+
 /// Execute `varsoc depvarlist [if] [in] [, maxlag(#) exog(varlist) lutstats level(#)]`.
 pub fn exec_varsoc(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     with_ts_columns(session, true, |session| exec_varsoc_inner(session, rest))
@@ -905,20 +961,17 @@ fn exec_varsoc_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessi
     let mut of_estimates = false;
     for opt in parse_options(opts_raw)? {
         let l = opt.name.to_ascii_lowercase();
-        if l.len() >= 3 && "maxlag".starts_with(&l) {
+        if "maxlag".starts_with(&l) {
             let value = opt.arg.as_deref().unwrap_or("").trim().parse();
             maxlag = Some(
                 value
                     .map_err(|_| SessionError::syntax("maxlag() must be a nonnegative integer"))?,
             );
-        } else if l.len() >= 4 && "exog".starts_with(&l) {
-            exog_vars.extend(resolve_ts_varlist(
-                session,
-                opt.arg.as_deref().unwrap_or(""),
-            )?);
-        } else if l.len() >= 6 && "noconstant".starts_with(&l) {
+        } else if l.len() >= 2 && "exog".starts_with(&l) && exog_vars.is_empty() {
+            exog_vars = resolve_ts_varlist(session, opt.arg.as_deref().unwrap_or(""))?;
+        } else if l.len() >= 6 && "noconstant".starts_with(&l) && opt.arg.is_none() {
             noconstant = true;
-        } else if l.len() >= 3 && "lutstats".starts_with(&l) {
+        } else if l.len() >= 3 && "lutstats".starts_with(&l) && opt.arg.is_none() {
             lutstats = true;
         } else if crate::estimation::result::is_level_option(&l) {
             level = crate::estimation::result::parse_level_option(opt.arg.as_deref())?;
@@ -946,7 +999,7 @@ fn exec_varsoc_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessi
     let given = eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
     let mask = if endog.is_empty() || of_estimates {
         // What is not given is that of the last `var`: the sample, the highest lag, the other
-        // variables and the constant.
+        // variables, the constant and `lutstats`.
         let e = session.e_returns();
         let of_var = (e.get_macro("endog")).filter(|_| e.get_macro("cmd") == Some("var"));
         let (Some(of_var), Some(StataScalar::Float(highest)), Some(b), Some(sample)) = (
@@ -960,6 +1013,7 @@ fn exec_varsoc_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessi
                 "either specify a varlist or the estimates() from var or svar",
             ));
         };
+        lutstats |= e.get_macro("lutstats").is_some();
         noconstant |= !b.col_stripes.iter().any(|(_, name)| name == "_cons");
         let exog = e.get_macro("exog").unwrap_or_default().to_string();
         maxlag = maxlag.or(Some(highest as usize));
@@ -978,24 +1032,16 @@ fn exec_varsoc_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessi
         given
     };
     let maxlag = maxlag.unwrap_or(4);
-    // A dependent variable, or `L.` or `L#.` of one.
-    let of_endogenous = |name: &String| {
-        let lag = name.split_once('.').filter(|(operator, _)| {
-            let number = operator.strip_prefix('L');
-            number.is_some_and(|n| n.chars().all(|c| c.is_ascii_digit()))
-        });
-        endog.contains(name) || lag.is_some_and(|(_, of)| endog.iter().any(|y| y == of))
-    };
-    if exog_vars.iter().any(of_endogenous) {
-        return Err(SessionError::runtime(
-            198,
-            "the exogenous variables may not be collinear with the dependent variables, or\n    their lags",
-        ));
-    }
     let (declared, endog_all, sample_map) =
         collect_var_series_split(session, &endog, &exog_vars, &mask, true)?;
     if maxlag < 2 {
         return Err(SessionError::runtime(198, "maxlag() must be at least 2"));
+    }
+    if repeats_the_lags(&declared, &endog_all, &sample_map, maxlag) {
+        return Err(SessionError::runtime(
+            198,
+            "the exogenous variables may not be collinear with the dependent variables, or\n    their lags",
+        ));
     }
     let k = endog.len();
     let df_lr = (k * k) as f64;
@@ -1328,6 +1374,9 @@ fn exec_var_inner(session: &mut StataSession, rest: &str) -> Result<(), SessionE
     macros.insert("properties".to_string(), "b V".to_string());
     if !exog_vars.is_empty() {
         macros.insert("exog".to_string(), exog_vars.join(" "));
+    }
+    if lutstats {
+        macros.insert("lutstats".to_string(), "lutstats".to_string());
     }
 
     let sig_stripes: Vec<(String, String)> =

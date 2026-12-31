@@ -816,8 +816,9 @@ impl FactorMethod {
 pub fn exec_factor(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     let (main_raw, opts_raw) = split_options_relocated(rest)?;
     if main_raw.trim().is_empty() {
+        multivariate_tables::replay(session, "factor", &opts_raw)?;
         session.r_returns_mut().clear();
-        return multivariate_tables::replay(session, "factor", &opts_raw);
+        return Ok(());
     }
     let (body_no_wt, wt_clause) = extract_weight_clause(&main_raw)?;
     let weight: Option<WeightSpec> = match wt_clause {

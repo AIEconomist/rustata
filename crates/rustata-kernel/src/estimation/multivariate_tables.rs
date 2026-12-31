@@ -200,7 +200,7 @@ pub(crate) fn replay(
             shown.unrotated = true;
         } else if cmd == "factor" && is("altdivisor", 6) && arg.is_none() {
             shown.by_variables = true;
-        } else if cmd == "pca" && is_level_option(&name) {
+        } else if cmd == "pca" && name.len() >= 3 && is_level_option(&name) {
             parse_level_option(arg.as_deref())?;
         } else if cmd == "pca" && name == "novce" && arg.is_none() {
             // There are no standard errors to leave out.
