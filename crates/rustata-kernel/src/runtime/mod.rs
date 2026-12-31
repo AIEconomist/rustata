@@ -17,6 +17,7 @@ pub(crate) mod serset;
 pub mod source;
 pub(crate) mod stmt_cache;
 pub(crate) mod str_expr;
+pub(crate) mod system_settings;
 
 use std::borrow::Cow;
 use std::cell::RefCell;
@@ -374,8 +375,8 @@ fn full_setting(rest: &str) -> Result<Option<String>, SessionError> {
     // The letters behind the dot may be left off.
     const SHORT: &str = "le.vel logt.ype mo.re ob.s r.msg tr.ace ty.pe";
     const NUMBERS: &str = "scrollbufsize timeout1 timeout2 varlabelpos reventries tracedepth \
-        maxdb update_interval linegap";
-    const SWITCHES: &str = "virtual autotabgraphs matalnum mataoptimize notifyuser playsnd \
+        maxdb update_interval linegap matacache";
+    const SWITCHES: &str = "virtual autotabgraphs matalnum matamofirst mataoptimize notifyuser playsnd \
         revkeyboard varkeyboard smoothfonts fastscroll update_query update_prompt httpproxy";
     let (word, tail) = split_first_word(rest);
     let full = SHORT.split(' ').find_map(|name| {
@@ -390,7 +391,12 @@ fn full_setting(rest: &str) -> Result<Option<String>, SessionError> {
     let value = value.trim();
     let is_in = |names: &str| names.split_whitespace().any(|name| name == word);
     let taken = if is_in(NUMBERS) {
-        value.parse::<u32>().is_ok_and(|n| n > 0)
+        let range = match word {
+            "matacache" => 10..=5000,
+            "timeout1" | "timeout2" | "tracedepth" => 1..=32_000,
+            _ => 1..=u32::MAX,
+        };
+        value.parse().is_ok_and(|n| range.contains(&n))
     } else if is_in(SWITCHES) {
         matches!(value, "on" | "off")
     } else if word == "output" && !value.is_empty() && "proc".starts_with(value) {
@@ -400,7 +406,8 @@ fn full_setting(rest: &str) -> Result<Option<String>, SessionError> {
     };
     let permanently = |o: &str| o.is_empty() || o.len() > 3 && "permanently".starts_with(o);
     if taken && permanently(options.trim()) {
-        return Ok(None);
+        // `c()` shows some of them, which `ado_support::exec_set` keeps.
+        return Ok(system_settings::is_kept(word).then(|| format!("{word} {value}")));
     }
     Err(SessionError::syntax(format!("set {word}: invalid value")))
 }

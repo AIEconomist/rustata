@@ -470,8 +470,19 @@ pub(crate) fn exec_set(session: &mut StataSession, rest: &str) -> Result<bool, S
             crate::runtime::ado_spine::exec_set_level(session, value)?;
             Ok(true)
         }
-        // Graph appearance settings have no observable effect on results.
-        "scheme" => Ok(true),
+        // No effect on results, but `c()` shows the name of a scheme.
+        "scheme" if setting == "scheme" => {
+            let in_name = |c: char| c.is_alphanumeric() || "_-.".contains(c);
+            if !value.is_empty() && value.chars().all(in_name) {
+                super::system_settings::store(session, "scheme", value);
+            }
+            Ok(true)
+        }
+        // With a capital letter Stata doesn't know them.
+        name if name == setting && super::system_settings::is_kept(name) => {
+            super::system_settings::store(session, name, value);
+            Ok(true)
+        }
         "checksum" if setting == "checksum" => {
             let (_, options) = split_options(rest);
             let error = |rc, message: &str| Err(SessionError::runtime(rc, message));
@@ -517,8 +528,12 @@ pub(crate) fn exec_set(session: &mut StataSession, rest: &str) -> Result<bool, S
             session.set_sort_stream(stream.ok_or_else(invalid)?);
             Ok(true)
         }
-        "rngstream" => match crate::runtime::expr::eval_scalar_expr(session, value) {
-            Ok(StataScalar::Float(v)) if v.fract() == 0.0 && v >= 0.0 => Ok(true),
+        // Black-box Stata 19.5: a number written out, from 1 to 32,768.
+        "rngstream" if setting == "rngstream" => match value.parse::<u32>() {
+            Ok(stream @ 1..=32_768) => {
+                super::system_settings::store(session, "rngstream", &stream.to_string());
+                Ok(true)
+            }
             _ => Err(SessionError::runtime(
                 198,
                 format!("set {setting}: invalid number"),
