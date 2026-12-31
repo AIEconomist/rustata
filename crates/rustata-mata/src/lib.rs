@@ -78,6 +78,7 @@ mod shortcuts;
 #[forbid(unsafe_code)]
 mod simd_kernels;
 pub mod sort_order;
+mod sorted_rows;
 pub mod stdlib;
 #[forbid(unsafe_code)]
 pub mod tiled_sums;

@@ -284,6 +284,11 @@ pub fn alloc_vec<T: Clone>(n: usize, value: T) -> Result<Vec<T>, RfError> {
     Ok(v)
 }
 
+/// The bytes that a list holds, those without a value yet included.
+pub(crate) fn held<T>(list: &Vec<T>) -> usize {
+    list.capacity() * size_of::<T>()
+}
+
 /// Cached runtime check for AVX2 + FMA on x86-64 (`false` elsewhere). Constant across all threads
 /// of a process, so dispatching on it preserves bitwise thread-count invariance and keeps the
 /// binary portable to baseline `x86-64-v2` hosts.

@@ -9,8 +9,7 @@
 use std::borrow::Cow;
 use std::collections::{BTreeMap, HashMap};
 
-use fixreg_core::Session as FrSession;
-use fixreg_core::api::{AbsorbTerm, DofOptions, Family, Layout, Prep, Spec, TimeVars, Vce};
+use fixreg_core::api::{AbsorbTerm, DofOptions, Family, Prep, Spec, TimeVars, Vce};
 
 use crate::commands::{extract_if_in, is_valid_stata_varname, parse_options, split_options};
 use crate::dataset::ts_ops::{materialize_ts_columns, with_ts_columns};
@@ -29,6 +28,7 @@ use crate::estimation::sample::{
 };
 use crate::session::{SessionError, StataMissing, StataScalar, StataSession};
 
+pub(crate) mod known;
 mod steps;
 
 /// One parsed absorbed fixed-effect term from `absorb(...)` (shared by `reghdfe`, `ivreghdfe`,
@@ -698,75 +698,14 @@ fn exec_reghdfe_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
         sep_fe: false,
     };
 
-    // `Ctx.interrupt` polls the session's cancellation token between kernels/iterations.
-    let ctx = make_ctx(&cancel, threads);
-    let mut fr_session = FrSession::prepare(prep, &ctx).map_err(map_fixreg_error)?;
-
-    // Map `fixreg-core` singleton drops back to exact original dataset rows via `project_solver_drops`.
-    let dropped_kept: Vec<usize> = fr_session
-        .keep()
-        .iter()
-        .enumerate()
-        .filter_map(|(idx, &kept)| (!kept).then_some(idx))
+    // `[y, x_1..x_nx]` over the rows of the sample, singletons included.
+    let columns: Vec<&[f64]> = std::iter::once(y_vals.as_ref())
+        .chain(active_x_full_indices.iter().map(|&full_idx| {
+            expanded.full_columns[full_idx]
+                .as_slice()
+                .expect("active regressor slice")
+        }))
         .collect();
-    let solver_map = sample.project_solver_drops(&dropped_kept)?;
-
-    // Pass `[y, x_1..x_nx]` directly to `fr_session.gather` zero-copy when no singletons were
-    // dropped; gather in parallel across columns only when singletons shrank the sample.
-    let y_solver_cow: Cow<'_, [f64]>;
-    let x_solver_cows: Vec<Cow<'_, [f64]>>;
-    if dropped_kept.is_empty() {
-        y_solver_cow = Cow::Borrowed(y_vals.as_ref());
-        x_solver_cows = active_x_full_indices
-            .iter()
-            .map(|&full_idx| {
-                Cow::Borrowed(
-                    expanded.full_columns[full_idx]
-                        .as_slice()
-                        .expect("active regressor slice"),
-                )
-            })
-            .collect();
-    } else {
-        let solver_to_kept = solver_map.solver_to_kept();
-        let src_cols: Vec<&[f64]> = std::iter::once(y_vals.as_ref())
-            .chain(active_x_full_indices.iter().map(|&full_idx| {
-                expanded.full_columns[full_idx]
-                    .as_slice()
-                    .expect("active regressor slice")
-            }))
-            .collect();
-        let gather_one =
-            |src: &[f64]| -> Vec<f64> { solver_to_kept.iter().map(|&ki| src[ki]).collect() };
-        #[cfg(not(target_arch = "wasm32"))]
-        let mut gathered: Vec<Vec<f64>> = if threads > 1
-            && src_cols.len() > 1
-            && solver_to_kept.len() >= crate::parallel::PARALLEL_OLS_ROW_THRESHOLD
-        {
-            use rayon::prelude::*;
-            crate::parallel::try_run_in_pool(threads, || {
-                src_cols.par_iter().map(|&s| gather_one(s)).collect()
-            })
-            .unwrap_or_else(|| src_cols.iter().map(|&s| gather_one(s)).collect())
-        } else {
-            src_cols.iter().map(|&s| gather_one(s)).collect()
-        };
-        #[cfg(target_arch = "wasm32")]
-        let mut gathered: Vec<Vec<f64>> = src_cols.iter().map(|&s| gather_one(s)).collect();
-        y_solver_cow = Cow::Owned(gathered.remove(0));
-        x_solver_cows = gathered.into_iter().map(Cow::Owned).collect();
-    }
-
-    let mut col_slices: Vec<&[f64]> = Vec::with_capacity(1 + x_solver_cows.len());
-    col_slices.push(y_solver_cow.as_ref());
-    for col in &x_solver_cows {
-        col_slices.push(col.as_ref());
-    }
-
-    let rows_block = fr_session
-        .gather(&col_slices, &ctx)
-        .map_err(map_fixreg_error)?;
-    let layout = Layout::ols(active_x_full_indices.len());
     let spec = Spec {
         tol,
         maxiter,
@@ -779,9 +718,16 @@ fn exec_reghdfe_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
         ..Spec::default()
     };
 
-    let fr_res = fr_session
-        .ols(rows_block, &layout, &spec, &ctx)
+    // `Ctx.interrupt` polls the session's cancellation token between kernels/iterations.
+    let ctx = make_ctx(&cancel, threads);
+    let fit = (session.known_design)
+        .regress(prep, &columns, &spec, &ctx)
         .map_err(map_fixreg_error)?;
+    let fr_res = fit.est;
+
+    // Map `fixreg-core` singleton drops back to exact original dataset rows via `project_solver_drops`.
+    let dropped_kept = fit.dropped;
+    let solver_map = sample.project_solver_drops(&dropped_kept)?;
 
     let b_mat = fr_res
         .matrix("b")
@@ -834,12 +780,17 @@ fn exec_reghdfe_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
                 all_solver_kept,
                 threads,
             );
+            let copies: Vec<Vec<f64>>;
+            let of_solver: &[&[f64]] = if all_solver_kept {
+                &columns
+            } else {
+                let of_solver =
+                    |column: &&[f64]| solver_rows.iter().map(|&row| column[row]).collect();
+                copies = columns.iter().map(of_solver).collect();
+                &copies.iter().map(Vec::as_slice).collect::<Vec<_>>()
+            };
             Some(map_cg_iteration_count(
-                &groups,
-                &col_slices,
-                tol,
-                maxiter,
-                threads,
+                &groups, of_solver, tol, maxiter, threads,
             ))
         }
     } else {
@@ -847,9 +798,7 @@ fn exec_reghdfe_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
     };
 
     let design_spec = expanded.spec;
-    drop(col_slices);
-    drop(x_solver_cows);
-    drop(y_solver_cow);
+    drop(columns);
     drop(expanded.full_columns);
     drop(y_vals);
     drop(owned_factors);

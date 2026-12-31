@@ -37,6 +37,7 @@ use statrs::function::gamma::{checked_gamma_lr, checked_gamma_ur, digamma, gamma
 use crate::error::{MataError, MataResult};
 use crate::host::{AddVarType, ExecStataOptions, MataHost, ObsSpec, SelectVar, VarRef, VarSpec};
 use crate::linalg::{self, CrossSide, QuadSum};
+use crate::sorted_rows::SortedRows;
 use crate::value::{
     AssocArray, AssocKey, AssocKeyAtom, AssocKeyType, ComplexMatrix, MataComplex, MataPointer,
     MataReal, MataString, MataValue, Matrix, MissingTag, RealMatrix, StringMatrix, ViewHandle,
@@ -5678,95 +5679,22 @@ fn sort_keys_from_real(
     Ok(out)
 }
 
-/// Stable sort permutation (0-based rows) of `v` by `keys`.
-fn sort_perm(v: &MataValue, keys: &[(usize, bool)]) -> MataResult<Vec<usize>> {
-    let (r, k) = v.shape();
-    let mut perm = crate::value::alloc_elements(1, r)?;
-    perm.extend(0..r);
-    match v {
-        MataValue::RealMatrix(m) => {
-            let s = m.as_slice();
-            perm.sort_unstable_by(|&a, &b| {
-                for &(col, desc) in keys {
-                    let o = s[a * k + col].stata_cmp(s[b * k + col]);
-                    let o = if desc { o.reverse() } else { o };
-                    if o != Ordering::Equal {
-                        return o;
-                    }
-                }
-                a.cmp(&b)
-            });
-        }
-        MataValue::StringMatrix(m) => {
-            let s = m.as_slice();
-            perm.sort_unstable_by(|&a, &b| {
-                for &(col, desc) in keys {
-                    let o = s[a * k + col].as_bytes().cmp(s[b * k + col].as_bytes());
-                    let o = if desc { o.reverse() } else { o };
-                    if o != Ordering::Equal {
-                        return o;
-                    }
-                }
-                a.cmp(&b)
-            });
-        }
-        other => {
-            return Err(MataError::type_mismatch(format!(
-                "cannot sort {}",
-                other.type_name()
-            )));
-        }
-    }
-    Ok(perm)
-}
-
-/// The permutation of `sort()` and `order()`: Stata puts equal rows in a random order.
+/// The order of the rows (0-based) in `sort()` and `order()`: Stata puts equal rows in a random order.
 fn random_sort_perm(
     c: &mut Call<'_>,
     v: &MataValue,
     keys: &[(usize, bool)],
 ) -> MataResult<Vec<usize>> {
-    let mut perm = sort_perm(v, keys)?;
-    if keys.is_empty() || perm.is_empty() {
-        return Ok(perm);
+    let sorted = SortedRows::new(v, keys)?;
+    if keys.is_empty() || sorted.len() == 0 {
+        return sorted.rows();
     }
-    let cells = v.shape().1;
-    let equal = |a: usize, b: usize| {
-        keys.iter().all(|&(col, _)| match v {
-            MataValue::RealMatrix(m) => {
-                let s = m.as_slice();
-                s[a * cells + col].stata_cmp(s[b * cells + col]).is_eq()
-            }
-            MataValue::StringMatrix(m) => {
-                let s = m.as_slice();
-                s[a * cells + col].as_bytes() == s[b * cells + col].as_bytes()
-            }
-            _ => false,
-        })
-    };
-    let mut group = crate::value::alloc_elements(1, perm.len())?;
-    group.push(0u32);
-    for pair in perm.windows(2) {
-        let last = group[group.len() - 1];
-        group.push(last + u32::from(!equal(pair[0], pair[1])));
-    }
-    let has_ties = (group[perm.len() - 1] as usize) + 1 < perm.len();
-    let numbers = c.host_mut().sort_numbers(perm.len(), has_ties)?;
+    let has_ties = sorted.has_ties();
+    let numbers = c.host_mut().sort_numbers(sorted.len(), has_ties)?;
     if has_ties {
-        crate::sort_order::place_ties(&mut perm, &group, numbers);
-    }
-    Ok(perm)
-}
-
-fn rows_equal(v: &MataValue, a: usize, b: usize) -> bool {
-    let k = v.shape().1;
-    match v {
-        MataValue::RealMatrix(m) => (0..k)
-            .all(|j| m.as_slice()[a * k + j].stata_cmp(m.as_slice()[b * k + j]) == Ordering::Equal),
-        MataValue::StringMatrix(m) => {
-            (0..k).all(|j| m.as_slice()[a * k + j] == m.as_slice()[b * k + j])
-        }
-        _ => false,
+        crate::sort_order::place_ties(&sorted, numbers)
+    } else {
+        sorted.rows()
     }
 }
 
@@ -5776,22 +5704,12 @@ fn b_uniqrows(c: &mut Call<'_>) -> MataResult<MataValue> {
     let with_count = c.flag(1, false)?;
     let k = v.shape().1;
     let keys: Vec<(usize, bool)> = (0..k).map(|j| (j, false)).collect();
-    let perm = sort_perm(&v, &keys)?;
-    if perm.len() > 1 {
-        c.host_mut().sort_numbers(perm.len(), false)?;
+    let sorted = SortedRows::new(&v, &keys)?;
+    if sorted.len() > 1 {
+        c.host_mut().sort_numbers(sorted.len(), false)?;
     }
-    let mut keep: Vec<usize> = Vec::new();
-    let mut counts: Vec<usize> = Vec::new();
-    for &i in &perm {
-        match keep.last() {
-            Some(&last) if rows_equal(&v, last, i) => *counts.last_mut().expect("parallel") += 1,
-            _ => {
-                keep.push(i);
-                counts.push(1);
-            }
-        }
-    }
-    let uniq = crate::vm::select_value(&v, Some(&keep), None)?;
+    let (firsts, counts) = sorted.firsts()?;
+    let uniq = crate::vm::select_value(&v, Some(&firsts), None)?;
     if !with_count {
         return Ok(uniq);
     }
