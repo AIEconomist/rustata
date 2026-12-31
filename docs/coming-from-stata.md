@@ -29,6 +29,7 @@ Rustata contains nothing of StataCorp's: no code, help files or datasets. It als
 | Packages you installed in Stata | Rustata keeps its own folder, so it can't change Stata's. | `adopath + "/Users/ann/ado/plus"`, with your own folder. |
 | `profile.do` | Doesn't run when Rustata starts. | Put `do "~/profile.do"` at the top of your do-file. |
 | `cd "C:\paper"` in the browser version | A browser tab can't see your folders. | Choose **Import**, add your files and use their names alone. Or use the [desktop app](https://rustata.org/downloads). |
+| `glm` with an outcome of about 1e12 or more, such as GDP in dollars. Stata 19.5 can report standard errors that are too small, or 0. | The standard errors are right: the same as with the outcome in millions. | Nothing. To compare with Stata, give the outcome in millions in both. |
 
 ## If a line stops your do-file
 
