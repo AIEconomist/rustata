@@ -45,7 +45,11 @@ pub fn exec_estimates(session: &mut StataSession, rest: &str) -> Result<(), Sess
     let sub_lower = sub_raw.to_ascii_lowercase();
     let tail_tokens: Vec<&str> = parts.collect();
 
-    if "store".starts_with(&sub_lower) && sub_lower.len() >= 3 {
+    // Before Stata 8 `estimates` was the command that is `_estimates` now.
+    let is_held = "hold".starts_with(sub_raw) || "unhold".starts_with(sub_raw);
+    if session.version_num() < 8.0 && (is_held || sub_raw == "drop") {
+        crate::runtime::ado_spine::exec_estimates(session, rest.trim())
+    } else if "store".starts_with(&sub_lower) && sub_lower.len() >= 3 {
         exec_estimates_store(session, &tail_tokens, &opts)
     } else if "restore".starts_with(&sub_lower) && sub_lower.len() >= 3 {
         if !opts.is_empty() {
@@ -131,6 +135,9 @@ pub fn exec_estimates(session: &mut StataSession, rest: &str) -> Result<(), Sess
             )));
         }
         exec_estimates_dir(session, &tail_tokens)
+    } else if is_held {
+        let text = format!("{sub_raw}: invalid subcommand");
+        Err(SessionError::syntax(text))
     } else if !sub_lower.is_empty() && "replay".starts_with(&sub_lower) {
         exec_estimates_replay(session, &tail_tokens, opts_raw)
     } else {

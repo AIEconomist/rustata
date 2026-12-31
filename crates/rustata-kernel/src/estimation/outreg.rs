@@ -1451,6 +1451,7 @@ struct Outreg2Opts {
     /// Row names that `sortvar()` puts first.
     sortvar: Vec<String>,
     nocons: bool,
+    noomitted: bool,
     noobs: bool,
     nor2: bool,
     noni: bool,
@@ -3553,7 +3554,7 @@ fn sub_rows(cells: &[(String, String)]) -> Vec<Vec<String>> {
 
 /// The options of `outreg2` that may be abbreviated: with an argument or without, and how many
 /// letters they need (black-box Stata 19.5, each name probed at each length).
-const OUTREG2_ABBREVIATIONS: [(&str, bool, usize); 33] = [
+const OUTREG2_ABBREVIATIONS: [(&str, bool, usize); 34] = [
     ("addnote", true, 4),
     ("addstat", true, 4),
     ("addtext", true, 4),
@@ -3578,6 +3579,7 @@ const OUTREG2_ABBREVIATIONS: [(&str, bool, usize); 33] = [
     ("eform", false, 2),
     ("label", false, 3),
     ("noaster", false, 4),
+    ("nobase", false, 3),
     ("nocons", false, 5),
     ("nolabel", false, 5),
     ("nonotes", false, 5),
@@ -3645,6 +3647,7 @@ fn parse_outreg2_opts(opts: Vec<ParsedOption>) -> Result<Outreg2Opts, SessionErr
         drop: Vec::new(),
         sortvar: Vec::new(),
         nocons: false,
+        noomitted: false,
         noobs: false,
         nor2: false,
         noni: false,
@@ -3920,6 +3923,13 @@ fn parse_outreg2_opts(opts: Vec<ParsedOption>) -> Result<Outreg2Opts, SessionErr
                 check_no_arg(has_arg, &opt.name)?;
                 check_once(&mut seen_opts, "nocons", &opt.name)?;
                 o.nocons = true;
+            }
+            // Black-box: the rows of base levels do not change.
+            "nobase" => check_no_arg(has_arg, &opt.name)?,
+            // `noom` is an error, the longer forms are not.
+            name if name == "noo" || name.len() > 4 && "noomitted".starts_with(name) => {
+                check_no_arg(has_arg, &opt.name)?;
+                o.noomitted = true;
             }
             "noobs" => {
                 check_no_arg(has_arg, &opt.name)?;
@@ -6565,7 +6575,7 @@ fn outreg2_column(
             // `drop()` test the whole `o.x` (`drop(x)` / `drop(x*)` keep it, `keep(o.x)` /
             // `drop(o.x)` match it), and omitted main-effect factor levels (`1o.g2`) only match
             // exact names (not `i.g2`).
-            if filtered_out(&c.name) {
+            if o.noomitted || filtered_out(&c.name) {
                 continue;
             }
             vars.push((

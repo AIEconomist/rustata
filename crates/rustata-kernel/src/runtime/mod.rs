@@ -30,7 +30,6 @@ use crate::stata_parser::{PrefixKind, SourceContext, parse_command_shape};
 
 use self::control_flow::StoredProgram;
 use self::expr::eval_scalar_expr;
-use self::macros::unquote_stata_literal;
 use self::source::{SourceCursor, SourceItem, is_valid_stata_name};
 
 const MAX_PROGRAM_DEPTH: usize = 64;
@@ -4435,15 +4434,14 @@ fn expression_text(session: &StataSession, value: &StataScalar) -> String {
 /// The value of `local name text` / `global name text`. Black-box Stata 19.5: text that starts
 /// AND ends with a simple `"` loses that outer pair even when it contains inner quotes
 /// (`"a" "b"` -> `a" "b`, `" "p q" "r" "` -> ` "p q" "r" `, `""a""` -> `"a"`); text that starts
-/// with `"` but ends otherwise (`"a"b`) is r(198); compound quotes keep their own rule.
+/// with `"` but ends otherwise (`"a"b`) is r(198). The same goes for compound quotes, whether or
+/// not those inside have a partner.
 fn macro_literal_value(tail: &str) -> Result<String, SessionError> {
-    if tail.starts_with("`\"") {
-        // An expansion that left the compound quote open (`` `"  `:word 1 of "a""' ``) is
-        // r(198) here, though `display` tolerates it.
-        if open_compound_quotes(tail) > 0 {
-            return Err(SessionError::syntax("invalid syntax"));
-        }
-        return Ok(unquote_stata_literal(tail).to_string());
+    if let Some(after) = tail.strip_prefix("`\"") {
+        return match after.strip_suffix("\"'") {
+            Some(inner) => Ok(inner.to_string()),
+            None => Err(SessionError::syntax("invalid syntax")),
+        };
     }
     if let Some(after) = tail.strip_prefix('"') {
         return match after.strip_suffix('"') {
@@ -5932,8 +5930,11 @@ fn exec_return_command(
             let pending = session
                 .pending_r_returns_mut()
                 .expect("rclass program has a pending store");
-            for (k, v) in current.scalars {
-                pending.scalars.entry(k).or_insert(v);
+            crate::estimation::simulate::mark_program_results(pending);
+            for k in crate::estimation::simulate::scalars_as_set(&current).0 {
+                if !pending.scalars.contains_key(k) {
+                    pending.set_scalar(k, current.scalars[k].clone());
+                }
             }
             for (k, v) in current.macros {
                 pending.macros.entry(k).or_insert(v);
@@ -5965,7 +5966,13 @@ fn exec_return_command(
                 ));
             };
             let val = eval_scalar_expr(session, expression.trim())?;
-            return_store_mut(session, target).set_scalar(name, val);
+            let store = return_store_mut(session, target);
+            if target == ReturnTarget::R {
+                // Black-box Stata 19.5: one that is set again counts as the last.
+                store.scalars.remove(name);
+                crate::estimation::simulate::mark_program_results(store);
+            }
+            store.set_scalar(name, val);
             Ok(())
         }
         "loc" | "loca" | "local" => {

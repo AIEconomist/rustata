@@ -3832,6 +3832,9 @@ fn interval_moments(a: f64, b: f64) -> (f64, f64, f64, f64, f64) {
 
 struct IntregMl<'a> {
     x: &'a [f64],
+    /// The regressors of the log of sigma: the constant, or the list of `het()`.
+    z: &'a [f64],
+    pz: usize,
     obs: &'a [IntObs],
     w: &'a [f64],
     aw_sqrt: &'a [f64],
@@ -3896,11 +3899,17 @@ impl IntregMl<'_> {
         }
     }
 
+    fn ln_sigma(&self, i: usize, b: &[f64]) -> f64 {
+        let row = &self.z[i * self.pz..(i + 1) * self.pz];
+        let own = row.iter().zip(&b[self.px..]);
+        own.fold(0.0, |sum, (z, g)| sum + z * g)
+    }
+
     fn scores(&self, b: &[f64]) -> Vec<f64> {
-        let p = self.px + 1;
-        let ln_s = b[self.px];
+        let p = self.px + self.pz;
         let mut sc = vec![0.0; self.n * p];
         for i in 0..self.n {
+            let ln_s = self.ln_sigma(i, b);
             let row = &self.x[i * self.px..(i + 1) * self.px];
             let mut mu = self.off[i];
             for j in 0..self.px {
@@ -3910,7 +3919,9 @@ impl IntregMl<'_> {
             for j in 0..self.px {
                 sc[i * p + j] = d_mu * row[j];
             }
-            sc[i * p + self.px] = d_ls;
+            for (j, z) in self.z[i * self.pz..(i + 1) * self.pz].iter().enumerate() {
+                sc[i * p + self.px + j] = d_ls * z;
+            }
         }
         sc
     }
@@ -3918,16 +3929,16 @@ impl IntregMl<'_> {
 
 impl MlProblem for IntregMl<'_> {
     fn dim(&self) -> usize {
-        self.px + 1
+        self.px + self.pz
     }
 
     fn loglik(&self, b: &[f64]) -> f64 {
-        let ln_s = b[self.px];
-        if !ln_s.is_finite() || ln_s.abs() > 30.0 {
-            return f64::NEG_INFINITY;
-        }
         let mut ll = 0.0;
         for i in 0..self.n {
+            let ln_s = self.ln_sigma(i, b);
+            if !ln_s.is_finite() || ln_s.abs() > 30.0 {
+                return f64::NEG_INFINITY;
+            }
             let row = &self.x[i * self.px..(i + 1) * self.px];
             let mut mu = self.off[i];
             for j in 0..self.px {
@@ -3943,26 +3954,20 @@ impl MlProblem for IntregMl<'_> {
     }
 
     fn derivs(&self, b: &[f64]) -> MlDerivs {
-        let p = self.px + 1;
-        let ln_s = b[self.px];
+        let p = self.px + self.pz;
         let mut ll = 0.0;
         let mut grad = vec![0.0; p];
         let mut neg_h = vec![0.0; p * p];
-        if !ln_s.is_finite() || ln_s.abs() > 30.0 {
-            return MlDerivs {
-                ll: f64::NEG_INFINITY,
-                grad,
-                neg_h,
-            };
-        }
         for i in 0..self.n {
             let row = &self.x[i * self.px..(i + 1) * self.px];
+            let own = &self.z[i * self.pz..(i + 1) * self.pz];
+            let ln_s = self.ln_sigma(i, b);
             let mut mu = self.off[i];
             for j in 0..self.px {
                 mu += row[j] * b[j];
             }
             let (li, d_mu, d_ls, nh_mm, nh_ms, nh_ss) = self.obs_eval(i, mu, ln_s);
-            if !li.is_finite() {
+            if !li.is_finite() || ln_s.abs() > 30.0 {
                 return MlDerivs {
                     ll: f64::NEG_INFINITY,
                     grad,
@@ -3971,21 +3976,28 @@ impl MlProblem for IntregMl<'_> {
             }
             let wi = self.w[i];
             ll += wi * li;
-            grad[self.px] += wi * d_ls;
-            neg_h[self.px * p + self.px] += wi * nh_ss;
+            for (a, za) in own.iter().enumerate() {
+                grad[self.px + a] += wi * d_ls * za;
+                let fa = wi * nh_ss * za;
+                for (c, zc) in own.iter().enumerate().skip(a) {
+                    neg_h[(self.px + a) * p + self.px + c] += fa * zc;
+                }
+            }
             for a in 0..self.px {
                 let xa = row[a];
                 grad[a] += wi * d_mu * xa;
-                neg_h[a * p + self.px] += wi * nh_ms * xa;
+                let fa = wi * nh_ms * xa;
+                for (c, zc) in own.iter().enumerate() {
+                    neg_h[a * p + self.px + c] += fa * zc;
+                }
                 let fa = wi * nh_mm * xa;
                 for c in a..self.px {
                     neg_h[a * p + c] += fa * row[c];
                 }
             }
         }
-        for a in 0..self.px {
-            neg_h[self.px * p + a] = neg_h[a * p + self.px];
-            for c in (a + 1)..self.px {
+        for a in 0..p {
+            for c in (a + 1)..p {
                 neg_h[c * p + a] = neg_h[a * p + c];
             }
         }
@@ -4002,6 +4014,7 @@ fn exec_intreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessi
     let (main_raw, opts_raw) = split_options(rest);
     let mut include_constant = true;
     let mut offset: Option<String> = None;
+    let mut het_raw: Option<String> = None;
     let mut vce_builder = VceOptionBuilder::default();
     let mut technique = Technique::default();
     let mut max_iter = 300usize;
@@ -4019,6 +4032,8 @@ fn exec_intreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessi
                 .filter(|s| !s.is_empty())
                 .ok_or_else(|| SessionError::syntax("offset() requires a variable"))?;
             offset = Some(resolve_single_var(session, v));
+        } else if abbrev(&lower, "het", 1) && het_raw.is_none() && arg.is_some() {
+            het_raw = arg;
         } else if lower == "vce" {
             vce_builder.set_vce(parse_vce(arg.as_deref().unwrap_or(""))?)?;
         } else if abbrev(&lower, "robust", 1) && arg.is_none() {
@@ -4069,8 +4084,27 @@ fn exec_intreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessi
     let dep2 = resolve_single_var(session, dep2_raw);
     let rhs_expanded = expand_plain_wildcards(session.dataset(), rhs_raw)?;
     let parsed_rhs = parse_factor_varlist(&rhs_expanded)?;
+    // `het(varlist [, noconstant])`: the log of sigma is linear in the list. Black-box Stata 19.5:
+    // without a variable there is nothing to model.
+    let (het_list, het_options) = split_options(het_raw.as_deref().unwrap_or(""));
+    let mut het_constant = true;
+    for OptionToken { name, arg, .. } in split_option_tokens(het_options) {
+        if !abbrev(&name, "noconstant", 6) || arg.is_some() {
+            return Err(SessionError::option_not_allowed(&name));
+        }
+        het_constant = false;
+    }
+    let parsed_het = match het_list.trim() {
+        "" if !het_constant => return Err(SessionError::runtime(100, "varlist required")),
+        "" => None,
+        list => {
+            let list = expand_plain_wildcards(session.dataset(), list)?;
+            Some(parse_factor_varlist(&list)?)
+        }
+    };
     let mut ts_terms = vec![dep1.clone(), dep2.clone()];
     ts_terms.extend(parsed_rhs.referenced_variables());
+    ts_terms.extend(parsed_het.iter().flat_map(|het| het.referenced_variables()));
     materialize_ts_columns(session, &ts_terms)?;
 
     // Validate dep1 & dep2 exist and are numeric, but DO NOT listwise-delete when only one is missing!
@@ -4087,6 +4121,7 @@ fn exec_intreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessi
     }
 
     let mut req_num = parsed_rhs.referenced_variables();
+    req_num.extend(parsed_het.iter().flat_map(|het| het.referenced_variables()));
     if let Some(ref v) = offset {
         req_num.push(v.clone());
     }
@@ -4199,6 +4234,20 @@ fn exec_intreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessi
     let kept_cols = screen_collinear(&mut expanded, &all_rows, &w, false);
     let x = gather_x(&expanded, &all_rows, &kept_cols);
     let px = kept_cols.len();
+    let het = match &parsed_het {
+        Some(terms) => {
+            let data = session.dataset();
+            let mut own = expand_design_matrix(data, &sample, terms, "lnsigma", het_constant)?;
+            let kept = screen_collinear(&mut own, &all_rows, &w, false);
+            Some((gather_x(&own, &all_rows, &kept), kept, own.spec))
+        }
+        None => None,
+    };
+    let ones = vec![1.0; n];
+    let (z, pz) = match &het {
+        Some((z, kept, _)) => (z.as_slice(), kept.len()),
+        None => (ones.as_slice(), 1),
+    };
     let cancel = session.cancel_token().clone();
 
     let y_adj: Vec<f64> = y_mid.iter().zip(&off_vec).map(|(yi, oi)| yi - oi).collect();
@@ -4215,7 +4264,20 @@ fn exec_intreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessi
         .sum();
     let s0 = (rss / wsum.max(1.0)).sqrt().max(1e-2);
     let mut b0 = b_ols;
-    b0.push(s0.ln());
+    match &het {
+        // The slopes of the log of sigma start at zero, or without a constant from its projection.
+        Some((_, kept, own)) if own.include_constant => {
+            b0.extend(kept.iter().map(|&c| match c + 1 == own.columns.len() {
+                true => s0.ln(),
+                false => 0.0,
+            }));
+        }
+        Some(_) => {
+            let target = vec![s0.ln(); n];
+            b0.extend(weighted_ols(z, &target, &w, n, pz).unwrap_or_else(|| vec![0.0; pz]));
+        }
+        None => b0.push(s0.ln()),
+    }
 
     let is_aw = w_kind == Some(WeightKind::Analytic);
     let w_like: Vec<f64> = if is_aw { vec![1.0; n] } else { w.clone() };
@@ -4228,6 +4290,8 @@ fn exec_intreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessi
 
     let prob = IntregMl {
         x: &x,
+        z,
+        pz,
         obs: &obs,
         w: &w_like,
         aw_sqrt: &aw_sqrt,
@@ -4237,11 +4301,12 @@ fn exec_intreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessi
     };
     let fit = maximize_damped(&prob, b0, max_iter, &cancel)?;
 
-    let ll_0 = if include_constant {
-        let ones = vec![1.0; n];
+    let ll_0 = if include_constant && het.is_none() {
         let mean_y = y_mid.iter().zip(&w).map(|(yi, wi)| yi * wi).sum::<f64>() / wsum.max(1.0);
         let prob0 = IntregMl {
             x: &ones,
+            z: &ones,
+            pz: 1,
             obs: &obs,
             w: &w_like,
             aw_sqrt: &aw_sqrt,
@@ -4255,7 +4320,7 @@ fn exec_intreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessi
         None
     };
 
-    let p = px + 1;
+    let p = px + pz;
     let n_eff = effective_n(&w, &all_rows, w_kind);
     let clusters = match &vce {
         VceSpec::Cluster(cv) => Some(cluster_groups(session, cv, &sample, &all_rows)?),
@@ -4274,13 +4339,22 @@ fn exec_intreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessi
     )?;
 
     let kx = expanded.spec.n_cols();
-    let k_total = kx + 1;
+    let k_total = kx + het.as_ref().map_or(1, |(_, _, own)| own.n_cols());
     let mut act_cols = kept_cols.clone();
-    act_cols.push(kx);
+    match &het {
+        Some((_, kept, _)) => act_cols.extend(kept.iter().map(|c| kx + c)),
+        None => act_cols.push(kx),
+    }
     let (b_full, v_full) = embed(&fit.b, &v_act, &act_cols, k_total);
 
     let mut design = expanded.spec.clone();
-    design.columns.push(aux_column_spec("lnsigma", "_cons"));
+    match het {
+        Some((_, _, own)) => {
+            design.columns.extend(own.columns);
+            design.factor_levels.extend(own.factor_levels);
+        }
+        None => design.columns.push(aux_column_spec("lnsigma", "_cons")),
+    }
     let stripes: Vec<(String, String)> = design.columns.iter().map(|c| c.stripe.clone()).collect();
 
     let non_cons: Vec<usize> = kept_cols
@@ -4310,10 +4384,6 @@ fn exec_intreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessi
         (ws, wd, pw, "Wald")
     };
 
-    let sigma_hat = fit.b[px].exp();
-    let se_lns = v_act[px * p + px].max(0.0).sqrt();
-    let se_sigma = sigma_hat * se_lns;
-
     let mut scalars = BTreeMap::new();
     put(&mut scalars, "N", n_eff);
     put(&mut scalars, "N_unc", n_unc);
@@ -4327,14 +4397,20 @@ fn exec_intreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessi
     put(&mut scalars, "df_m", df_m);
     put(&mut scalars, "chi2", chi2);
     put(&mut scalars, "p", p_val);
-    put(&mut scalars, "sigma", sigma_hat);
-    put(&mut scalars, "se_sigma", se_sigma);
+    if parsed_het.is_none() {
+        let sigma_hat = fit.b[px].exp();
+        let se_lns = v_act[px * p + px].max(0.0).sqrt();
+        put(&mut scalars, "sigma", sigma_hat);
+        put(&mut scalars, "se_sigma", sigma_hat * se_lns);
+    }
     put(&mut scalars, "rank", rank_act as f64);
     put(&mut scalars, "k", k_total as f64);
     put(&mut scalars, "k_eq", 2.0);
     put(&mut scalars, "k_eq_model", 1.0);
     put(&mut scalars, "k_dv", 2.0);
-    put(&mut scalars, "k_aux", 1.0);
+    if parsed_het.is_none() {
+        put(&mut scalars, "k_aux", 1.0);
+    }
     put(&mut scalars, "ic", fit.iterations as f64);
     put(
         &mut scalars,
@@ -4360,6 +4436,9 @@ fn exec_intreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessi
             ("properties", "b V"),
         ],
     );
+    if parsed_het.is_some() {
+        put_macros(&mut macros, &[("het", "heteroskedasticity")]);
+    }
     if let Some(off_m) = offset_macro {
         macros.insert("offset".to_string(), off_m);
     }

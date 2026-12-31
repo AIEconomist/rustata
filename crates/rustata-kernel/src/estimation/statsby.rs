@@ -13,11 +13,12 @@ use crate::dataset::{
     StataDataset, StataStorageType, StataValue, StataVariable, StrLValue,
 };
 use crate::estimation::bootstrap::{
-    ExpItem, SavingSpec, evaluate_stats, find_top_level, parse_exp_list, parse_saving,
-    resolve_stats_with_prefix,
+    ExpItem, SavingSpec, canonical_bootstrap_cmdname, evaluate_stats, find_top_level,
+    parse_exp_list, parse_saving, resolve_stats_with_prefix,
 };
 use crate::estimation::result::{is_level_option, parse_level_option};
 use crate::estimation::rolling::{f64_to_column, save_rolling_dataset, stat_var_label};
+use crate::estimation::simulate::group_scalars;
 use crate::runtime::{peel_prefixes, split_command_word};
 use crate::session::{SessionError, StataSession};
 use std::collections::BTreeMap;
@@ -415,7 +416,7 @@ fn looks_at_other_periods(command: &str) -> bool {
 /// Where the command itself starts behind its prefixes, the prefixes without `capture`, `quietly`
 /// and `noisily`, which Stata drops, and where the text starts that stays as it is: all of it for
 /// `eststo:`, what follows the first colon for a program.
-fn split_prefixes(session: &StataSession, command: &str) -> (usize, String, usize) {
+pub(super) fn split_prefixes(session: &StataSession, command: &str) -> (usize, String, usize) {
     let mut others = String::new();
     let mut rest = peel_prefixes(command).1;
     let mut fixed = command.len();
@@ -680,6 +681,9 @@ pub fn exec_statsby(
         prefixed || any_cut && (stored || looks_at_other_periods(&command[start..]));
 
     let run_result: Result<StataDataset, SessionError> = (|| {
+        if parsed_items.is_empty() {
+            session.r_returns_mut().clear();
+        }
         let gen_before = session.estimation_generation();
         let e_before = session.e_returns().clone();
         // Stata finds out on all of the data whether the command takes an `if`: with `in 1/N`,
@@ -766,7 +770,10 @@ pub fn exec_statsby(
         if !other_periods {
             let full = std::iter::once((total_rows.as_slice(), Sample::Total));
             let samples = groups.iter().map(|rows| (rows, Sample::Group));
-            let first = full.clone().filter(|_| opts.total);
+            // The names that no list gives come from all of the data in Stata.
+            let is_blanket = |item: &ExpItem| matches!(item, ExpItem::Blanket { .. });
+            let unnamed = parsed_items.is_empty() || parsed_items.iter().any(is_blanket);
+            let first = full.clone().filter(|_| opts.total || unnamed);
             let last = own.then_some((all.as_slice(), Sample::Bare));
             let mut result = Ok(());
             for (rows, sample) in first.chain(samples).chain(full).chain(last) {
@@ -783,16 +790,14 @@ pub fn exec_statsby(
             session.estimation_generation() != gen_before || *session.e_returns() != e_before;
         let eclass = posted && session.e_returns().get_matrix("b").is_some();
         let items = if parsed_items.is_empty() {
-            if !eclass {
-                return Err(SessionError::runtime(
-                    198,
-                    "expression list required for commands that do not post e(b)",
-                ));
+            if eclass {
+                vec![ExpItem::Blanket {
+                    se: false,
+                    eq: None,
+                }]
+            } else {
+                group_scalars(session, &command)?
             }
-            vec![ExpItem::Blanket {
-                se: false,
-                eq: None,
-            }]
         } else {
             parsed_items
         };
@@ -858,7 +863,7 @@ pub fn exec_statsby(
 
         let mut out_ds = StataDataset::new();
         out_ds.set_obs(out_sample_rows.len())?;
-        let cmdname = command.split_whitespace().next().unwrap_or("statsby");
+        let cmdname = canonical_bootstrap_cmdname(split_command_word(&command[start..]).0);
         out_ds.set_dataset_label(Some(format!("statsby: {cmdname}")));
 
         for name in &by_vars {

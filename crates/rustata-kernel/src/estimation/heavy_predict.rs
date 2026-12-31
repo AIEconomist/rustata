@@ -3,13 +3,13 @@
 //! Keeps edits to `predict.rs` to a single delegation check while providing full Stata 19.5
 //! prediction contracts for every M1 and M2 estimator.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 use crate::commands::{
     abbreviated_variable_index, is_valid_stata_varname, resolve_varlist, split_options,
 };
 use crate::dataset::ts_ops::{materialize_ts_columns, ts_delta, with_ts_columns};
-use crate::dataset::{StataNum, StataStorageType};
+use crate::dataset::{StataNum, StataStorageType, StataVariable};
 use crate::estimation::cloglog;
 use crate::estimation::count_censored::{
     nb_between, nb_cond_mean, nb_exactly, nb_ln_pmf, nb_ln_surv, nb_pmf, normal_cond_e, normal_pr,
@@ -953,6 +953,12 @@ fn predict_censored_trunc(
             Stat::Pr(a_arg, b_arg) | Stat::E(a_arg, b_arg) | Stat::Ystar(a_arg, b_arg) => {
                 let xb = eval_equation_xb(&est.design, &est.b, &eq, session, row)?;
                 let off = eval_offset_macro(est, offset, session, row, nooffset)?;
+                // `intreg, het()`: every observation has its own.
+                let own_sigma = if est.macros.contains_key("het") {
+                    eval_equation_xb(&est.design, &est.b, "lnsigma", session, row)?.map(f64::exp)
+                } else {
+                    Some(sigma)
+                };
                 let a = eval_bound_arg(a_arg, session, row)?;
                 let b = eval_bound_arg(b_arg, session, row)?;
                 if a.zip(b).is_some_and(|(a, b)| a > b) {
@@ -964,7 +970,9 @@ fn predict_censored_trunc(
                     Stat::E(..) => normal_cond_e,
                     _ => normal_ystar,
                 };
-                xb.zip(off).map(|(x, o)| of_index(x + o, sigma, a, b))
+                xb.zip(off)
+                    .zip(own_sigma)
+                    .map(|((x, o), sigma)| of_index(x + o, sigma, a, b))
             }
         };
         vals.push(v);
@@ -2133,6 +2141,42 @@ fn eval_re_entry(
     eval_re_entry_inner(entry, session, row, multiply_slope, None)
 }
 
+/// Takes the rows out of `mask` whose groups the fit has not seen. Black-box Stata 19.5: the
+/// variable of an `R.varname` equation is no level, so its other values cost its own effect only.
+fn drop_unseen_groups(
+    session: &StataSession,
+    est: &EstimationResult,
+    deepest: Option<&AbsorbedFeEstimate>,
+    mask: &mut [bool],
+) -> Result<(), SessionError> {
+    let Some(entry) = deepest else {
+        return Ok(());
+    };
+    // `R.varname` comes behind the levels in `group_vars`.
+    let names = est.macros.get("ivars").map_or("", String::as_str);
+    let is_level = |name: &str| name != "_all" && names.split_whitespace().any(|n| n == name);
+    let levels: BTreeSet<&str> = names.split_whitespace().filter(|n| is_level(n)).collect();
+    let places = entry.group_vars.iter().enumerate();
+    let places = places.filter(|(_, name)| is_level(name));
+    let places: Vec<(usize, &String)> = places.take(levels.len()).collect();
+    let seen: HashSet<Vec<&FeKeyAtom>> = entry
+        .group_values
+        .keys()
+        .map(|FeGroupKey::Tuple(atoms)| places.iter().map(|(at, _)| &atoms[*at]).collect())
+        .collect();
+    let columns = places.iter().map(|(_, name)| {
+        let column = session.dataset().variable(name);
+        column.ok_or_else(|| SessionError::runtime(111, format!("variable {name} not found")))
+    });
+    let columns = columns.collect::<Result<Vec<_>, _>>()?;
+    for (row, keep) in mask.iter_mut().enumerate().filter(|(_, keep)| **keep) {
+        let atom = |v: &&StataVariable| FeKeyAtom::from_stata_value(&v.data().get(row)?);
+        let atoms: Option<Vec<FeKeyAtom>> = columns.iter().map(atom).collect();
+        *keep = atoms.is_some_and(|atoms| seen.contains(&atoms.iter().collect::<Vec<_>>()));
+    }
+    Ok(())
+}
+
 fn eval_re_zu(
     entries: &[&AbsorbedFeEstimate],
     session: &StataSession,
@@ -2289,6 +2333,11 @@ fn predict_mixed(
     let (main_raw, opts_raw) = split_options(rest);
     let mut stat: Option<Stat> = None;
     let mut reses_opt: Option<String> = None;
+    let mut only_level: Option<String> = None;
+    let is_level = |word: &str| match est.cmd.as_str() {
+        "xtmixed" => abbrev(word, "level", 1),
+        _ => abbrev(word, "relevel", 5),
+    };
     let mut set_s = |s: Stat| -> Result<(), SessionError> {
         if stat.is_some() {
             return Err(SessionError::runtime(
@@ -2319,6 +2368,8 @@ fn predict_mixed(
             } else {
                 set_s(Stat::Reses)?;
             }
+        } else if let (true, None, Some(level)) = (is_level(&lower), &only_level, &arg) {
+            only_level = Some(level.trim().to_string());
         } else {
             return Err(SessionError::option_not_allowed(&name));
         }
@@ -2330,12 +2381,12 @@ fn predict_mixed(
         ));
     }
     let stat = stat.unwrap_or(Stat::Xb);
-    let re_entries: Vec<&AbsorbedFeEstimate> = est
+    let mut re_entries: Vec<&AbsorbedFeEstimate> = est
         .absorbed_fe
         .iter()
         .filter(|e| e.saved_var.as_deref().is_some_and(|s| s.starts_with("re:")))
         .collect();
-    let se_entries: Vec<&AbsorbedFeEstimate> = est
+    let mut se_entries: Vec<&AbsorbedFeEstimate> = est
         .absorbed_fe
         .iter()
         .filter(|e| {
@@ -2344,9 +2395,47 @@ fn predict_mixed(
                 .is_some_and(|s| s.starts_with("reses:"))
         })
         .collect();
+    // The last effects know the groups of every level, also of those that `relevel()` leaves out.
+    let deepest = re_entries.last().copied();
+    let mut level_label = String::new();
+    if let Some(level) = only_level.filter(|level| !level.is_empty()) {
+        // Black-box Stata 19.5: random effects of this level alone, but fitted values and
+        // residuals with those of the levels above it, too.
+        let level = match level.as_str() {
+            "_all" => level,
+            name => match resolve_varlist(session.dataset(), name, false)?.as_slice() {
+                [one] => one.clone(),
+                _ => return Err(SessionError::syntax(format!("{name} is not a level"))),
+            },
+        };
+        let is_at = |e: &&AbsorbedFeEstimate| {
+            let tag = e.saved_var.as_deref().unwrap_or("");
+            tag.split(':').nth(3) == Some(level.as_str())
+        };
+        let Some(last) = re_entries.iter().rposition(is_at) else {
+            let text = format!("{level} is not a level of the model");
+            return Err(SessionError::syntax(text));
+        };
+        match stat {
+            Stat::Reffects | Stat::Reses => {
+                re_entries.retain(is_at);
+                se_entries.retain(is_at);
+            }
+            Stat::Fitted | Stat::Residuals | Stat::Rstandard => re_entries.truncate(last + 1),
+            Stat::Xb | Stat::Stdp => {
+                let text =
+                    "a level is allowed only with random effects, fitted values and residuals";
+                return Err(SessionError::syntax(text));
+            }
+        }
+        level_label = format!(", level({level})");
+    }
 
-    let (head, mask) = predict_head_and_mask(session, main_raw)?;
+    let (head, mut mask) = predict_head_and_mask(session, main_raw)?;
     let n_obs = session.dataset().n_obs();
+    if !matches!(stat, Stat::Xb | Stat::Stdp) {
+        drop_unseen_groups(session, est, deepest, &mut mask)?;
+    }
 
     if matches!(stat, Stat::Reffects | Stat::Reses) {
         let list = if matches!(stat, Stat::Reffects) {
@@ -2364,7 +2453,11 @@ fn predict_mixed(
             parse_predict_targets(session, &head, list.len(), session.default_numeric_type())?;
         if targets.vars.len() != list.len() {
             return Err(SessionError::runtime(
-                102,
+                if targets.vars.len() > list.len() {
+                    103
+                } else {
+                    102
+                },
                 format!("expected {} new variable(s)", list.len()),
             ));
         }
@@ -2397,14 +2490,19 @@ fn predict_mixed(
             )?;
             if se_targets.vars.len() != se_entries.len() {
                 return Err(SessionError::runtime(
-                    102,
+                    if se_targets.vars.len() > se_entries.len() {
+                        103
+                    } else {
+                        102
+                    },
                     format!("expected {} new variable(s) in reses()", se_entries.len()),
                 ));
             }
             for ((newvar, storage), entry) in se_targets.vars.iter().zip(se_entries.iter()) {
                 let mut vals = Vec::with_capacity(n_obs);
                 for (row, &keep) in mask.iter().enumerate().take(n_obs) {
-                    if !keep {
+                    // Unlike the statistic `reses`, the option knows the rows of the fit alone.
+                    if !keep || !session.in_e_sample(row) {
                         vals.push(None);
                         continue;
                     }
@@ -2561,7 +2659,8 @@ fn predict_mixed(
         Stat::Rstandard => "Standardized residuals",
         Stat::Reffects | Stat::Reses => unreachable!(),
     };
-    add_prediction_variable(session, newvar, *storage, &vals, label)?;
+    let label = format!("{label}{level_label}");
+    add_prediction_variable(session, newvar, *storage, &vals, &label)?;
     if label.is_empty() {
         session.dataset_mut().set_variable_label(newvar, None)?;
     }

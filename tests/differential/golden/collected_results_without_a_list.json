@@ -1,0 +1,689 @@
+{
+  "schema_version": 1,
+  "case_id": "collected_results_without_a_list",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {},
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": null,
+      "n_obs": 42,
+      "variables": [
+        {
+          "name": "what",
+          "storage_type": {
+            "kind": "str",
+            "width": 80
+          },
+          "label": null,
+          "display_format": "%80s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "0 statsby summarize x, detail"
+            },
+            {
+              "kind": "str",
+              "value": "0 statsby summarize x, meanonly"
+            },
+            {
+              "kind": "str",
+              "value": "0 statsby ci means x"
+            },
+            {
+              "kind": "str",
+              "value": "0 statsby ci proportions d"
+            },
+            {
+              "kind": "str",
+              "value": "0 statsby ameans x"
+            },
+            {
+              "kind": "str",
+              "value": "0 statsby tabulate d"
+            },
+            {
+              "kind": "str",
+              "value": "0 statsby count if x > 2"
+            },
+            {
+              "kind": "str",
+              "value": "100 statsby display 1"
+            },
+            {
+              "kind": "str",
+              "value": "0 statsby summarize late"
+            },
+            {
+              "kind": "str",
+              "value": "0 statsby summarize late, detail"
+            },
+            {
+              "kind": "str",
+              "value": "0 statsby summarize late, meanonly"
+            },
+            {
+              "kind": "str",
+              "value": "0 statsby tabulate dlate t, chi2"
+            },
+            {
+              "kind": "str",
+              "value": "0 statsby regress y x zlate"
+            },
+            {
+              "kind": "str",
+              "value": "0 statsby ttest x == 0"
+            },
+            {
+              "kind": "str",
+              "value": "0 statsby ttest x == y"
+            },
+            {
+              "kind": "str",
+              "value": "0 statsby prtest d == .5"
+            },
+            {
+              "kind": "str",
+              "value": "0 statsby sdtest x == y"
+            },
+            {
+              "kind": "str",
+              "value": "0 statsby ci variances x"
+            },
+            {
+              "kind": "str",
+              "value": "0 statsby correlate x y, covariance"
+            },
+            {
+              "kind": "str",
+              "value": "0 statsby sktest x"
+            },
+            {
+              "kind": "str",
+              "value": "0 statsby centile x"
+            },
+            {
+              "kind": "str",
+              "value": "0 statsby kwallis x, by(d)"
+            },
+            {
+              "kind": "str",
+              "value": "0 statsby signtest x = y"
+            },
+            {
+              "kind": "str",
+              "value": "0 statsby robvar x, by(d)"
+            },
+            {
+              "kind": "str",
+              "value": "0 statsby oneway x d"
+            },
+            {
+              "kind": "str",
+              "value": "0 statsby swilk x"
+            },
+            {
+              "kind": "str",
+              "value": "0 statsby inspect x"
+            },
+            {
+              "kind": "str",
+              "value": "0 simulate own"
+            },
+            {
+              "kind": "str",
+              "value": "0 simulate plain"
+            },
+            {
+              "kind": "str",
+              "value": "0 simulate added"
+            },
+            {
+              "kind": "str",
+              "value": "0 simulate shown"
+            },
+            {
+              "kind": "str",
+              "value": "0 simulate wrapped"
+            },
+            {
+              "kind": "str",
+              "value": "0 simulate around"
+            },
+            {
+              "kind": "str",
+              "value": "0 simulate pair"
+            },
+            {
+              "kind": "str",
+              "value": "0 simulate both"
+            },
+            {
+              "kind": "str",
+              "value": "0 simulate version 18: own"
+            },
+            {
+              "kind": "str",
+              "value": "0 total"
+            },
+            {
+              "kind": "str",
+              "value": "0 total nodots"
+            },
+            {
+              "kind": "str",
+              "value": "0 rolling"
+            },
+            {
+              "kind": "str",
+              "value": "0 rolling, version"
+            },
+            {
+              "kind": "str",
+              "value": "0 simulate"
+            },
+            {
+              "kind": "str",
+              "value": "0 mixed list"
+            }
+          ]
+        },
+        {
+          "name": "names",
+          "storage_type": {
+            "kind": "str",
+            "width": 244
+          },
+          "label": null,
+          "display_format": "%244s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "id N sum_w mean Var sd skewness kurtosis sum min max p1 p5 p10 p25 p50 p75 p90 p95 p99 | r(p99) | statsby: summarize"
+            },
+            {
+              "kind": "str",
+              "value": "id N sum_w sum mean min max | r(max) | statsby: summarize"
+            },
+            {
+              "kind": "str",
+              "value": "id N mean se lb ub level | r(level) | statsby: ci"
+            },
+            {
+              "kind": "str",
+              "value": "id mean N proportion se lb ub level | r(level) | statsby: ci"
+            },
+            {
+              "kind": "str",
+              "value": "id ub_h lb_h Var_h mean_h ub_g lb_g Var_g mean_g N_pos ub lb Var mean N level | r(level) | statsby: ameans"
+            },
+            {
+              "kind": "str",
+              "value": "id N r | r(r) | statsby: tabulate"
+            },
+            {
+              "kind": "str",
+              "value": "id N | r(N) | statsby: count"
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": "id N sum_w mean Var sd min max sum | r(sum) | statsby: summarize"
+            },
+            {
+              "kind": "str",
+              "value": "id N sum_w mean Var sd skewness kurtosis sum min max p1 p5 p10 p25 p50 p75 p90 p95 p99 | r(p99) | statsby: summarize"
+            },
+            {
+              "kind": "str",
+              "value": "id N sum_w sum mean min max | r(max) | statsby: summarize"
+            },
+            {
+              "kind": "str",
+              "value": "id N r c chi2 p | r(p) | statsby: tabulate"
+            },
+            {
+              "kind": "str",
+              "value": "id _b_x _b_zlate _b_cons | _b[_cons] | statsby: regress"
+            },
+            {
+              "kind": "str",
+              "value": "id ub_1 lb_1 level sd_1 se p_u p_l p t df_t mu_1 N_1 | r(N_1) | statsby: ttest"
+            },
+            {
+              "kind": "str",
+              "value": "id ub_diff lb_diff sd_diff mu_diff ub_2 lb_2 se_2 ub_1 lb_1 se_1 level sd_2 sd_1 se p_u p_l p t df_t mu_2 N_2 mu_1 N_1 | r(N_1) | statsby: ttest"
+            },
+            {
+              "kind": "str",
+              "value": "id P_1 N_1 N P se ub lb z p_l p p_u level | r(level) | statsby: prtest"
+            },
+            {
+              "kind": "str",
+              "value": "id sd p p_l p_u sd_2 sd_1 F df_2 df_1 N | r(N) | statsby: sdtest"
+            },
+            {
+              "kind": "str",
+              "value": "id Var_se N Var lb ub level | r(level) | statsby: ci"
+            },
+            {
+              "kind": "str",
+              "value": "id N cov_12 Var_2 Var_1 | r(Var_1) | statsby: correlate"
+            },
+            {
+              "kind": "str",
+              "value": "id N p_skew p_kurt chi2 p_chi2 P_chi2 P_kurt P_skew | r(P_skew) | statsby: sktest"
+            },
+            {
+              "kind": "str",
+              "value": "id n_cent N ub_1 lb_1 c_1 | r(c_1) | statsby: centile"
+            },
+            {
+              "kind": "str",
+              "value": "id p_adj p chi2_adj df chi2 | r(chi2) | statsby: kwallis"
+            },
+            {
+              "kind": "str",
+              "value": "id p_2 p_pos p_neg N N_pos N_neg N_tie p p_l p_u | r(p_u) | statsby: signtest"
+            },
+            {
+              "kind": "str",
+              "value": "id N w10 p_w10 w50 p_w50 w0 p_w0 df_1 df_2 | r(df_2) | statsby: robvar"
+            },
+            {
+              "kind": "str",
+              "value": "id N mss df_m rss df_r F chi2bart df_bart | r(df_bart) | statsby: oneway"
+            },
+            {
+              "kind": "str",
+              "value": "id p z V W N | r(N) | statsby: swilk"
+            },
+            {
+              "kind": "str",
+              "value": "id N_neg N_negint N_0 N_pos N_posint N N_unique N_undoc | r(N_undoc) | statsby: inspect"
+            },
+            {
+              "kind": "str",
+              "value": "B_2 abc | r(abc) | simulate: own"
+            },
+            {
+              "kind": "str",
+              "value": "N sum_w mean Var sd min max sum | r(sum) | simulate: plain"
+            },
+            {
+              "kind": "str",
+              "value": "zz max min mean sum sum_w N aa | r(aa) | simulate: added"
+            },
+            {
+              "kind": "str",
+              "value": "N sum_w mean Var sd min max sum | r(sum) | simulate: shown"
+            },
+            {
+              "kind": "str",
+              "value": "N mean se | r(se) | simulate: wrapped"
+            },
+            {
+              "kind": "str",
+              "value": "after N mean se before | r(before) | simulate: around"
+            },
+            {
+              "kind": "str",
+              "value": "rho N | r(N) | simulate: pair"
+            },
+            {
+              "kind": "str",
+              "value": "N max min mean sum sum_w | r(sum_w) | simulate: both"
+            },
+            {
+              "kind": "str",
+              "value": "B_2 abc | r(abc) | simulate: own"
+            },
+            {
+              "kind": "str",
+              "value": "d N sum_w mean Var sd min max sum | r(sum) | statsby: summarize"
+            },
+            {
+              "kind": "str",
+              "value": "d N sum_w mean Var sd min max sum | r(sum) | statsby: summarize"
+            },
+            {
+              "kind": "str",
+              "value": "id start end N sum_w mean Var sd min max sum | r(sum) | rolling: summarize"
+            },
+            {
+              "kind": "str",
+              "value": "id start end N sum_w mean Var sd min max sum | r(sum) | rolling: summarize"
+            },
+            {
+              "kind": "str",
+              "value": "N sum_w mean Var sd min max sum | r(sum) | simulate: summarize"
+            },
+            {
+              "kind": "str",
+              "value": "id _b_x _b_zlate _b_cons r2 | e(r2) | statsby: regress"
+            }
+          ]
+        },
+        {
+          "name": "value",
+          "storage_type": {
+            "kind": "double"
+          },
+          "label": null,
+          "display_format": "%10.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 5.900000095367432
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 5.900000095367432
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 95.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 95.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 95.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 5.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 22.10000038146973
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 5.900000095367432
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 5.900000095367432
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.3062189221382141
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -2.018749237060547
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 6.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 6.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 95.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 12.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 95.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3.181666851043701
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 4.050000190734863
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3.428571462631226
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 4.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 6.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 363.6000061035156
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 363.6000061035156
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 120.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 363.6000061035156
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 363.6000061035156
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 9.40000057220459
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 9.40000057220459
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 363.6000061035156
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.7067960500717163
+              }
+            }
+          ]
+        }
+      ],
+      "value_labels": {},
+      "characteristics": [],
+      "sort_keys": [],
+      "unordered_tie_keys": null
+    },
+    "stdout": "Number of observations (_N) was 0, now 120.\n(5 missing values generated)\n\nPanel variable: id (strongly balanced)\n Time variable: t, 1 to 6\n         Delta: 1 unit\n(6 missing values generated)\n(6 missing values generated)\n. capture rename _eq2_r2 r2\n",
+    "output_files": {},
+    "completed": true
+  }
+}

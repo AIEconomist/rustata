@@ -592,8 +592,6 @@ fn exec_centile(session: &mut StataSession, rest: &str) -> Result<(), SessionErr
     };
     let r = session.r_returns_mut();
     r.clear();
-    r.set_scalar("N", scalar(n_last as f64));
-    r.set_scalar("n_cent", scalar(centiles.len() as f64));
     let names: Vec<String> = centiles
         .iter()
         .map(|c| crate::session::format_stata_number(*c))
@@ -604,6 +602,8 @@ fn exec_centile(session: &mut StataSession, rest: &str) -> Result<(), SessionErr
         r.set_scalar(format!("lb_{}", i + 1), scalar(*lb));
         r.set_scalar(format!("ub_{}", i + 1), scalar(*ub));
     }
+    r.set_scalar("N", scalar(n_last as f64));
+    r.set_scalar("n_cent", scalar(centiles.len() as f64));
     session.write_output_line(&result_tables::centiles(method, level, &tables));
     Ok(())
 }

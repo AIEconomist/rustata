@@ -1617,11 +1617,9 @@ impl EstimationResult {
         for (j, (eq, name)) in self.stripes.iter().enumerate() {
             let b = self.estimate(j).0;
             match (cmd, eq.as_str()) {
-                ("intreg", "lnsigma") => {
-                    // With `het()` sigma varies by observation and is not shown.
-                    if self.stripes.iter().filter(|(e, _)| e == eq).count() == 1 {
-                        out.push(exp(j, "sigma"));
-                    }
+                // With `het()` sigma varies by observation and is not shown.
+                ("intreg", "lnsigma") if !self.macros.contains_key("het") => {
+                    out.push(exp(j, "sigma"));
                 }
                 ("xtreg" | "xttobit", "sigma_e" | "/") if j > 0 && name != "sigma_u" => {
                     let su = self.b[j - 1];

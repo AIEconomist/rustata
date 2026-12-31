@@ -23585,3 +23585,380 @@ frame change out
     let case = DiffCase::new("factor_notes_of_joined_names_and_new_samples", script);
     run_wave2d(&case.compare_dataset(true));
 }
+
+const OPTION_DATA: &str = r#"
+clear all
+set obs 120
+gen id = ceil(_n/6)
+gen t = mod(_n-1, 6) + 1
+gen x = mod(_n*37, 61)/10
+gen z = mod(_n*7, 11)
+gen y = 1 + x + mod(_n*5, 7) + mod(id*7, 5)
+gen d = mod(_n, 3) > 0
+gen y2 = cond(_n > 5, y + (z > 5), .)
+xtset id t
+"#;
+
+#[test]
+fn short_options_of_import_and_estimation_commands_parity() {
+    let script = [
+        OPTION_DATA,
+        r#"
+frame create out str40 what double(rc value)
+outsheet x z using short.csv, comma replace
+outsheet x z using short.txt, replace
+foreach options in c "c ca" "c nam" "c non" d t "c t" "t c" C "c(1)" n no {
+    local kind = cond(strpos("`options'", "t"), "txt", "csv")
+    frame create one
+    frame one {
+        capture insheet using short.`kind', `options'
+        local rc = _rc
+    }
+    frame one: local k = c(k)
+    frame post out ("`kind' `options'") (`rc') (`k')
+    frame drop one
+}
+frame post out ("mi()") (mi()) (missing())
+quietly regress y x
+foreach options in c "c r" "c n" "c var(q)" "v(q)" e "copy(1)" {
+    capture _estimates hold h, `options'
+    frame post out ("hold `options'") (_rc) (e(N))
+    capture _estimates unhold h
+    capture drop q
+}
+foreach version in 7 8 {
+    foreach words in "hold h" "unhold h" "hold h, copy" "unhold h, not" "unhold h" {
+        capture version `version': estimates `words'
+        local rc = _rc
+        frame post out ("version `version': `words'") (`rc') (e(N))
+    }
+}
+quietly save held, replace
+foreach words in "h h, C" "h h, c var(q)" "ho i" "drop h" "u h" "unh i" "hold j" "drop _all" "unhold j" {
+    capture version 7: estimates `words'
+    frame post out ("version 7: `words'") (_rc) (c(changed))
+}
+foreach options in dif diff difficult "showstep trace gradient hessian" "technique(nr)" "difficult(1)" {
+    foreach command in logit probit {
+        capture `command' d x, `options'
+        frame post out ("`command' `options'") (_rc) (e(ll))
+    }
+}
+foreach list in "y= x" "y =x z" "y=x" "y = x z" "y == x" {
+    capture heckman `list', select(d = z t) twostep
+    frame post out ("heckman `list'") (_rc) (_b[y:x])
+}
+capture etregress y= x, treat(d= z) twostep
+frame post out ("etregress") (_rc) (_b[y:x])
+capture regress y= x
+frame post out ("regress") (_rc) (.)
+foreach options in sub subst su l li list "sub list" "sub(1)" L SUB {
+    capture tsrevar x L.x, `options'
+    frame post out ("tsrevar `options'") (_rc) (`: word count `r(varlist)'')
+}
+quietly regress y x
+foreach df in 10 2.5 . "" 0 -1 x {
+    capture nlcom (a: _b[x]*2), df(`df')
+    local rc = _rc
+    matrix T = J(9, 1, .)
+    if `rc' == 0 matrix T = r(table)
+    frame post out ("nlcom `df'") (`rc') (T[4,1])
+}
+set level 90
+quietly nlcom (a: _b[x]*2), df(10) post level()
+matrix T = r(table)
+frame post out ("nlcom, level") (r(level)) (T[5,1])
+foreach command in "ci means x" "ci proportions d" "ci variances x" "prtest d == .5" "prtesti 40 .4 .5" "ameans x" {
+    quietly `command'
+    frame post out ("level: `command'") (r(level)) (r(lb))
+}
+set level 95
+quietly test a
+frame post out ("nlcom, post") (e(df_r)) (r(F))
+* Only the outer pair of compound quotes counts.
+local text one
+capture local a `"x `"y"'
+frame post out ("quotes 1") (_rc) (`: length local a')
+capture local a `"`a' 1 `"" "`text'"' "'
+frame post out ("quotes 2") (_rc) (`: length local a')
+capture local a `"x"' y
+frame post out ("quotes 3") (_rc) (`: length local a')
+capture global a `"x" y"'
+frame post out ("quotes 4") (_rc) (`: length global a')
+capture xtivreg y (x = z), fe
+frame post out ("xtivreg `e(version)'") (_rc) (.)
+capture xtivreg y (x = z), fd
+frame post out ("xtivreg, fd `e(version)'") (_rc) (.)
+foreach means in "3 4" ". 4" "abc 4" ".a 4" {
+    tokenize `means'
+    capture sdtesti 10 `1' 2 15 `2' 3
+    local rc = _rc
+    frame post out ("sdtesti `means'") (`rc') (cond(`rc', ., r(sd)))
+}
+* How often the table has the number of observations of a row.
+foreach list in "mean x" "mean x) statistic(count x" "count x) statistic(mean x z" "mean x z) statistic(n z" "mean x) nformat(%9.2f n" "mean x) sformat(N=%s n" {
+    quietly table d, statistic(`list') showcounts nototals
+    quietly collect export counts.txt, replace
+    file open counts using counts.txt, read text
+    file read counts line
+    local seen 0
+    while r(eof) == 0 {
+        foreach word in `=subinstr("`line'", char(9), " ", .)' {
+            local seen = `seen' + ("`word'" == "40")
+        }
+        file read counts line
+    }
+    file close counts
+    frame post out ("table, statistic(`list')") (`seen') (.)
+}
+frame change out
+quietly replace what = string(rc) + " " + what
+drop rc
+"#,
+    ]
+    .concat();
+    let case = DiffCase::new("short_options_of_import_and_estimation_commands", script);
+    run_wave2d(&case.compare_dataset(true));
+}
+
+#[test]
+fn collected_results_without_a_list_parity() {
+    let script = [
+        OPTION_DATA,
+        r#"
+program own, rclass
+    return scalar abc = 3
+    return scalar B_2 = 4
+    return local text "a"
+end
+program plain
+    syntax [if] [in]
+    summarize x `if' `in'
+end
+program added, rclass
+    syntax [if] [in]
+    return scalar zz = 1
+    return scalar aa = 1
+    summarize x `if' `in', meanonly
+    return add
+    return scalar zz = 2
+end
+program shown
+    summarize x
+end
+program interval, rclass
+    return scalar se = 1
+    return scalar mean = 2
+    return scalar N = 3
+end
+program wrapped
+    interval
+end
+program around, rclass
+    return scalar before = 1
+    interval
+    return add
+    return scalar after = 1
+end
+program pair, rclass
+    return scalar N = 3
+    return scalar rho = 2
+end
+program both, rclass
+    summarize x, meanonly
+    return add
+    return scalar N = 3
+end
+gen late = cond(id == 1, ., x)
+gen dlate = cond(id == 1, ., d)
+gen zlate = cond(id == 1, 1, z)
+frame create out str80 what double rc str244 names double value
+program collected
+    args what rc
+    local names
+    local last .
+    if `rc' == 0 {
+        quietly describe, varlist
+        local names "`r(varlist)'"
+        local last : word count `names'
+        local last : word `last' of `names'
+        local text : variable label `last'
+        local names "`names' | `text' | `: data label'"
+        local last = `last'[_N]
+    }
+    frame post out ("`what'") (`rc') ("`names'") (`last')
+end
+local commands `" "summarize x, detail" "summarize x, meanonly" "ci means x" "ci proportions d" "ameans x" "tabulate d" "count if x > 2" "display 1" "summarize late" "summarize late, detail" "summarize late, meanonly" "tabulate dlate t, chi2" "regress y x zlate" "'
+local commands `" `commands' "ttest x == 0" "ttest x == y" "prtest d == .5" "sdtest x == y" "ci variances x" "correlate x y, covariance" "sktest x" "centile x" "kwallis x, by(d)" "signtest x = y" "robvar x, by(d)" "oneway x d" "swilk x" "inspect x" "'
+foreach command of local commands {
+    preserve
+    capture statsby, by(id) clear: `command'
+    collected "statsby `command'" `=_rc'
+    restore
+}
+foreach command in own plain added shown wrapped around pair both "version 18: own" {
+    preserve
+    capture simulate, reps(2): `command'
+    collected "simulate `command'" `=_rc'
+    restore
+}
+foreach options in total "total nodots" {
+    preserve
+    capture statsby, by(d) clear `options': summarize x
+    collected "`options'" `=_rc'
+    restore
+}
+preserve
+capture rolling, window(3) clear: summarize x
+collected "rolling" `=_rc'
+restore
+preserve
+capture rolling, window(3) clear: version 18: summarize x
+collected "rolling, version" `=_rc'
+restore
+preserve
+capture simulate, reps(3): summarize x
+collected "simulate" `=_rc'
+restore
+preserve
+capture statsby _b r2=e(r2), by(id) clear: regress y x zlate
+local rc = _rc
+* Stata names a statistic behind `_b` after its equation.
+capture rename _eq2_r2 r2
+collected "mixed list" `rc'
+restore
+frame change out
+quietly replace what = string(rc) + " " + what
+drop rc
+"#,
+    ]
+    .concat();
+    let case = DiffCase::new("collected_results_without_a_list", script);
+    run_wave2d(&case.compare_dataset(true));
+}
+
+#[test]
+fn intreg_with_a_model_for_the_variance_parity() {
+    let script = [
+        OPTION_DATA,
+        r#"
+frame create out str32 what str120 names double(value se)
+program fitted
+    args what rc
+    if `rc' {
+        frame post out ("`what'") ("") (`rc') (.)
+        exit
+    }
+    local columns = colsof(r(table))
+    local names : colfullnames e(b)
+    local last : word `=colsof(e(b)) - 1' of `names'
+    frame post out ("`what'") ("`names'") (_b[model:x]) (_se[model:x])
+    frame post out ("`what'") ("`last'") (_b[`last']) (_se[`last'])
+    local text "`columns' `e(het)' `e(chi2type)' `e(vce)'"
+    foreach name in N ll_0 df_m k k_eq k_eq_model k_aux rank sigma N_clust {
+        local text "`text' `=string(e(`name'))'"
+    }
+    frame post out ("`what'") ("`text'") (e(ll)) (e(chi2))
+end
+foreach options in "het(z)" "h(z)" "het(z x)" "het(i.t z) vce(robust)" "het(z) vce(cluster id)" "het()" "het(z, noconstant)" "het(z, nocons) noconstant" "het(z z)" "het(z, zz)" "het(z, nocon)" het "het(nothere)" "het(, noconstant)" {
+    capture intreg y y2 x, `options'
+    fitted "`options'" `=_rc'
+}
+quietly intreg y y2 x, het(z)
+predict double p1
+predict double p2, stdp
+predict double p3, e(2,5)
+predict double p4, pr(2,5)
+predict double p5, ystar(2,5)
+capture predict double p6, sigma
+fitted "sigma" `=_rc'
+estimates store single
+quietly intreg y y2 x z, het(i.d)
+estimates store other
+quietly suest single other
+frame post out ("suest") ("") (_b[single_model:x]) (_se[single_lnsigma:z])
+frame post out ("suest") ("") (_b[other_lnsigma:1.d]) (_se[other_lnsigma:1.d])
+estimates restore single
+test [lnsigma]z
+frame post out ("test") ("") (r(chi2)) (r(p))
+foreach name of varlist p1-p5 {
+    frame post out ("`name'") ("`: variable label `name''") (`name'[8]) (`name'[77])
+}
+frame change out
+"#,
+    ]
+    .concat();
+    let case = DiffCase::new("intreg_with_a_model_for_the_variance", script);
+    // Both programs stop at about seven digits.
+    run_wave2d(&case.compare_dataset(true).tolerances(1e-6, 1e-6));
+}
+
+#[test]
+fn mixed_predictions_up_to_a_level_parity() {
+    let script = [
+        OPTION_DATA,
+        r#"
+gen g = ceil(_n/24)
+frame create out str32 what str80 text double(rc a b)
+program noted
+    args what rc
+    if `rc' {
+        frame post out ("`what'") ("") (`rc') (.) (.)
+        exit
+    }
+    foreach name of varlist new* {
+        frame post out ("`what'") ("`: variable label `name''") (0) (`name'[8]) (`name'[77])
+    }
+    drop new*
+end
+quietly mixed y x || g: || id:
+foreach options in "fitted relevel(g)" "fitted relevel(id)" "fitted relev(i)" "fitted rele(id)" "fitted relevel()" "residuals relevel(g)" "rstandard relevel(g)" "reffects relevel(id)" "reffects relevel(g)" "fitted relevel(x)" "fitted relevel(nothere)" "fitted relevel(g id)" "xb relevel(g)" "stdp relevel(g)" "fitted level(g)" {
+    capture predict double new1, `options'
+    noted "`options'" `=_rc'
+}
+* Rows of a group that the fit has not seen, and a row outside of it in one that it has.
+gen far = y + mod(g*3, 5)
+quietly mixed far x if !inrange(_n, 100, 114) || g: || id:
+foreach options in "fitted" "residuals" "reffects" "fitted relevel(g)" "residuals relevel(g)" "reffects relevel(g)" "reses relevel(g)" "reffects relevel(g) reses(newse)" {
+    local names new1
+    if inlist("`options'", "reffects") local names new1 new2
+    predict double `names', `options'
+    foreach name of varlist new* {
+        quietly summarize `name'
+        frame post out ("`options'") ("outside") (r(N)) (`name'[100]) (`name'[112])
+    }
+    drop new*
+}
+* The variable of an `R.` equation is no level: a new value costs its own effect only.
+gen part = cond(_n < 3, 9, mod(id, 3))
+gen cross = far + 2*mod(id, 3)
+quietly mixed cross x if part < 9 & g < 5 || _all: R.part || id:
+foreach options in "fitted" "residuals" "reffects relevel(id)" "fitted relevel(_all)" {
+    predict double new1, `options'
+    quietly summarize new1
+    frame post out ("R. `options'") ("`=new1[110] < .'") (r(N)) (new1[1]) (new1[77])
+    drop new1
+}
+gen steep = y + z*(mod(id*3, 7) - 3)/2
+quietly mixed steep x || id: z
+foreach list in "new1 new2" "new1" "new1 new2 new3" {
+    capture predict double `list', reffects relevel(id)
+    noted "`list'" `=_rc'
+}
+capture predict double new1 new2, reses relevel(id)
+noted "reses" `=_rc'
+quietly version 13: xtmixed y x || g: || id:
+foreach options in "fitted level(g)" "fitted l(id)" "fitted relevel(g)" "reffects level(id)" {
+    capture predict double new1, `options'
+    noted "xtmixed `options'" `=_rc'
+}
+frame change out
+quietly replace what = string(rc) + " " + what
+drop rc
+"#,
+    ]
+    .concat();
+    let case = DiffCase::new("mixed_predictions_up_to_a_level", script);
+    // The fits with a random slope agree to about six digits.
+    run_wave2d(&case.compare_dataset(true).tolerances(1e-5, 1e-5));
+}
