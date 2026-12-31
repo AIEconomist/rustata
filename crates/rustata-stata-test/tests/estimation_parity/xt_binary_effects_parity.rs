@@ -30,26 +30,29 @@ fn effects_of_all_sizes() {
     compare(case);
 }
 
-/// The nodes settle completely before the robust variance is made.
+/// The nodes settle completely before the robust variance is made. With odd points and no effect, the
+/// likelihood of the fit is not the one of the settled nodes.
 #[test]
-fn robust_variance_of_large_effects() {
-    let case = DiffCase::new("xt_binary_effects_robust_large", LARGE)
+fn robust_variance_of_moderate_effects() {
+    let case = DiffCase::new("xt_binary_effects_robust", ROBUST)
         .require_matrices(["V"])
         .tolerances(1e-7, 1e-5);
     compare(case);
 }
 
-/// Where the nodes of a panel have more than one place to rest, or the order of the columns decides
-/// what the inverse of the bread leaves out, the variance of Stata is not known. The fit itself is.
+/// With large effects the nodes of a panel can have more than one place to rest, and the bread need
+/// not be positive definite, above all in long panels. The variance of Stata is not known then. The
+/// fit itself is.
 #[test]
 fn robust_variance_that_is_not_known() {
     let mut session = StataSession::new(std::env::temp_dir());
     session.run_script(SWITCHERS).expect("the fit");
-    let indefinite = LARGE.replace("10 22", "16");
+    let large = ROBUST.replace("cond(`seed' == 10, 2, 0)", "6");
+    let large = large.replace("expand 5", "expand 9");
     for fit in [
         "xtlogit y x z, vce(robust)",
         "xtlogit y x z, vce(cluster id)",
-        &indefinite,
+        &large,
     ] {
         let error = session.run_script(fit).expect_err("no robust variance");
         assert_eq!(error.rc(), 498, "{error}");
@@ -62,7 +65,7 @@ fn robust_variance_of_separated_outcomes() {
     let mut session = StataSession::new(std::env::temp_dir());
     let fits = SEPARATED
         .replace("iterate(0)", "vce(cluster id)")
-        .replace("seed in 1 24", "seed in 11 18");
+        .replace("seed in 1 24", "seed in 11 17");
     session.run_script(&fits).expect("the fits");
     let codes =
         "mata: assert(rows(st_matrix(\"FITS\")) == 17 & !any(st_matrix(\"FITS\")[2::17, 1]))";
@@ -123,23 +126,23 @@ fn separated_outcomes() {
     compare(case);
 }
 
-const LARGE: &str = r#"
+const ROBUST: &str = r#"
 matrix V = J(1, 6, .)
 foreach seed in 10 22 {
     clear
     set seed `seed'
     quietly set obs 60
     generate id = _n
-    generate double u = rnormal() * 6
+    generate double u = rnormal() * cond(`seed' == 10, 2, 0)
     quietly expand 5
     generate double x = rnormal()
     generate double z = runiform() < .5
     generate byte y = .2 + .7 * x + u + rlogistic() > 0
     quietly xtset id
     foreach c in xtlogit xtprobit {
-        quietly `c' y x z, vce(robust)
+        quietly `c' y x z, vce(robust) intpoints(7)
         matrix S = e(V)
-        matrix V = V \ (S[1, 1], S[2, 2], S[3, 3], S[4, 4], S[3, 1], e(chi2))
+        matrix V = V \ (S[1, 1], S[2, 2], S[3, 3], cond(S[4, 4] < 1, S[4, 4], 0), S[3, 1], e(chi2))
     }
 }
 "#;

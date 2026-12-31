@@ -769,19 +769,27 @@ pub(crate) fn fit_binary(
     if !robust {
         return Ok((fit, None));
     }
-    let places = problem.sandwich_places(&fit.b);
-    let parts = places.map(|places| problem.evaluate_for(&fit.b, Some(places)));
-    // Measured on 480 fits: every wrong variance had a panel with more than one place, a likelihood
-    // that these nodes change by more than .5, or a bread that is not positive definite. The last
-    // says nothing for an effect next to zero, whose diagonal is lost to rounding, and for a
-    // coefficient without a maximum, which the information of the fit leaves out, too.
+    // Measured on 924 fits: Stata's variance is known up to a `lnsig2u` of 2, and up to 4 if no panel
+    // has more than 8 rows, as long as the nodes of each panel have one place, change the likelihood
+    // by no more than .5, and leave a bread that is positive definite. With odd `points`, the
+    // likelihood of an effect next to zero holds a constant that the other nodes do not have. There,
+    // rounding takes the diagonal of the bread, too, and a coefficient without a maximum is left out
+    // of the information of the fit as well.
+    let effect = fit.b[fit.b.len() - 1];
+    let short = data.panels.iter().all(|rows| rows.len() <= 8);
+    let known = effect <= if short { 4.0 } else { 2.0 };
+    let places = known.then(|| problem.sandwich_places(&fit.b));
+    let parts = places
+        .flatten()
+        .map(|places| problem.evaluate_for(&fit.b, Some(places)));
     let sound = |(at, _): &Sandwich| {
         let p = fit.b.len();
         let [bread, own] = [at, &fit.derivs].map(|at| sym_invsym_pivoted(&at.neg_h, p).0);
         let open = |k: usize| bread[k] == 0.0 && own[k] != 0.0 && at.neg_h[k].abs() > 1e-6;
-        (at.ll - fit.derivs.ll).abs() <= 0.5 && !(0..p).any(|k| open(k * (p + 1)))
+        let moved = effect > 0.0 && (at.ll - fit.derivs.ll).abs() > 0.5;
+        !moved && !(0..p).any(|k| open(k * (p + 1)))
     };
-    let text = "vce(robust) and vce(cluster) are not supported for this fit: its quadrature is not stable enough for a reliable variance";
+    let text = "vce(robust) and vce(cluster) are not supported for this fit: the random effects are too large, or their quadrature is not stable enough, for a reliable variance";
     let parts = parts.filter(sound);
     let parts = parts.ok_or_else(|| SessionError::runtime(498, text))?;
     Ok((fit, Some(parts)))
