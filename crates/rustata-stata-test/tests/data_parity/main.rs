@@ -6,6 +6,7 @@ mod aie314_percentiles;
 mod aie314_stats_dates;
 mod aie314_tables;
 mod aie314_tabstat;
+mod c_values_in_expressions;
 mod coefficient_tables;
 #[path = "../common/mod.rs"]
 mod common;

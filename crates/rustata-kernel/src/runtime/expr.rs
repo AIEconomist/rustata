@@ -1677,6 +1677,10 @@ impl UnaryMathFn {
                     }
                 },
             ),
+            // 0 in place of a number below the least normal one, as in `normal_or_zero`.
+            Self::Normal => through(values, rustata_mata::stdlib::normals, finite, |_, p| {
+                if p < f64::MIN_POSITIVE { 0.0 } else { p }
+            }),
             _ => values.iter_mut().for_each(|v| *v = self.eval_packed(*v)),
         }
     }

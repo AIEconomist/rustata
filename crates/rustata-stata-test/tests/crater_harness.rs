@@ -60,6 +60,7 @@ fn graph_files_are_checked_for_the_format_of_the_reference() {
                 &b""[..],
                 b"RUSTATA-GPH 1\n",
                 b"RUSTATA-GPH 1\n{}",
+                b"RUSTATA-GPH 1\n{\"x\":1}",
                 half,
                 stata,
                 &file("real.pdf"),
@@ -87,6 +88,12 @@ fn graph_files_are_checked_for_the_format_of_the_reference() {
     let real = file("real.jpg");
     let cut = outcome("f.jpg", &real[..real.len() - 2], jpeg);
     assert_eq!(cut, Err("invalid_jpg:f.jpg".to_string()));
+    // A picture that is only copied: short, or with bytes after its end mark.
+    for copied in [jpeg.to_vec(), [&real[..], b"\x00\x00"].concat()] {
+        assert_eq!(outcome("f.jpg", &copied, &copied), Ok(1));
+        let shorter = outcome("f.jpg", &copied[..copied.len() - 1], &copied);
+        assert_eq!(shorter, Err("invalid_jpg:f.jpg".to_string()));
+    }
     // Anything else under such a name is still compared byte for byte.
     let other = outcome("f.jpg", &real, b"\x00\x01\x02");
     assert_eq!(other, Err("binary_mismatch:f.jpg".to_string()));

@@ -840,29 +840,23 @@ fn lookup_return_macro(session: &StataSession, trimmed: &str) -> Option<String> 
     None
 }
 
-/// `` `c(name)' `` system values: `pwd`, `tmpdir`, `dirsep`, plus every `c()` value the
-/// expression evaluator knows (`N`, `k`, `version`, ...).
+/// `` `c(name)' `` system values: every `c()` value the expression evaluator knows (`N`, `k`,
+/// `pwd`, ...), and the versions in their own form.
 fn lookup_c_macro(session: &StataSession, trimmed: &str) -> Option<String> {
     let name = trimmed.strip_prefix("c(")?.strip_suffix(')')?.trim();
     match name {
-        "pwd" => {
-            let p = path_text(&super::absolute_directory(session.working_directory()));
-            Some(crate::byte_text::bytes_to_text(p.as_bytes()).into_owned())
-        }
-        "tmpdir" => {
-            let p = path_text(&std::env::temp_dir());
-            Some(crate::byte_text::bytes_to_text(p.as_bytes()).into_owned())
-        }
-        "dirsep" => Some("/".to_string()),
         // Black-box Stata 19.5: as it was set (`8.2`), where `` `=c(version)' `` has all digits.
         "version" => Some(session.version_num().to_string()),
         "userversion" => Some(session.user_version_num().to_string()),
-        "version_rng" => Some("14".to_string()),
         _ if is_valid_stata_name(name) => {
             let value = eval_scalar_expr(session, &format!("c({name})")).ok()?;
-            let value = value.to_macro_string();
-            let unknown = value == "." && !MISSING_SETTINGS.split(' ').any(|known| known == name);
-            Some(if unknown { String::new() } else { value })
+            let unknown = matches!(value, StataScalar::Missing(_))
+                && !MISSING_SETTINGS.split(' ').any(|known| known == name);
+            Some(if unknown {
+                String::new()
+            } else {
+                value.to_macro_string()
+            })
         }
         _ => None,
     }
@@ -883,7 +877,8 @@ const MISSING_SETTINGS: &str = "adosize charset checksum clevel cmdlen coeftabre
     sort_current sortmethod sortrngstate timeout1 timeout2 tracedepth traceexpand traceindent \
     tracenumber tracesep varlabelpos virtual";
 
-fn path_text(path: &Path) -> String {
+/// A directory as Stata shows it (no trailing separator except for the root).
+pub(super) fn path_text(path: &Path) -> String {
     let text = path.display().to_string();
     if text.len() > 1 {
         text.trim_end_matches('/').to_string()
