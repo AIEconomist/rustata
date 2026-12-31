@@ -1544,6 +1544,18 @@ fn regress_listed_bases<'a>(
     for (var, levels) in main_levels(rhs) {
         let named = named_base(&rhs.terms, var);
         if let Some(spec @ (BaseSpec::First | BaseSpec::Last | BaseSpec::Freq)) = named {
+            // A partially omitted main effect (e.g. o4.q or ib(freq)o4.q)
+            // supplies levels of its own. Let merge_omitted_levels combine
+            // those before choosing the base for any related interaction.
+            if rhs.terms.iter().any(|t| {
+                t.atoms.len() > 1
+                    && t.atoms.iter().all(|a| a.var_name() == var)
+                    && t.atoms
+                        .iter()
+                        .any(|a| matches!(a, FactorAtom::SingleLevel { omitted: true, .. }))
+            }) {
+                continue;
+            }
             let mut atoms = rhs.terms.iter().flat_map(|term| &term.atoms);
             // Preserve inconsistent base specifications for validation.
             if atoms.any(|a| a.var_name() == var && base_in(a).is_some_and(|b| b != spec))
