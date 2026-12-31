@@ -545,7 +545,7 @@ pub(super) fn with_version(
 /// The number of `version <spec>`, and whether it is, by the option `user`, that of the user alone.
 /// Black-box Stata 19.5: it has at most two characters before the point and two digits behind it
 /// (none only as in `8.`), and is r(9) unless between 1 and 19.5.
-fn version_number(spec: &str) -> Result<(f64, bool), SessionError> {
+pub(crate) fn version_number(spec: &str) -> Result<(f64, bool), SessionError> {
     let (number, options) = spec.split_once(',').unwrap_or((spec, ""));
     let number = number.trim();
     let (whole, decimals) = number.split_once('.').unwrap_or((number, "0"));
