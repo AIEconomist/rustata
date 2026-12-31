@@ -9,7 +9,7 @@
     "sample": null,
     "dataset": {
       "dataset_label": null,
-      "n_obs": 121,
+      "n_obs": 127,
       "variables": [
         {
           "name": "key",
@@ -412,6 +412,30 @@
             {
               "kind": "str",
               "value": "l97"
+            },
+            {
+              "kind": "str",
+              "value": "l98"
+            },
+            {
+              "kind": "str",
+              "value": "l99"
+            },
+            {
+              "kind": "str",
+              "value": "l100"
+            },
+            {
+              "kind": "str",
+              "value": "l101"
+            },
+            {
+              "kind": "str",
+              "value": "l102"
+            },
+            {
+              "kind": "str",
+              "value": "l103"
             },
             {
               "kind": "str",
@@ -911,6 +935,30 @@
             },
             {
               "kind": "str",
+              "value": " [] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [one two] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [] 3."
+            },
+            {
+              "kind": "str",
               "value": " [8]."
             },
             {
@@ -1009,7 +1057,7 @@
       "sort_keys": [],
       "unordered_tie_keys": null
     },
-    "stdout": "100.     put l42 [`abc-1'] `i'.\n101.     local i 3\n102.     put l43 [`1-1'] `i'.\n103.     local i 3\n104.     put l44 [`1.1'] `i'.\n105.     local i 3\n106.     put l45 [`1(2)'] `i'.\n107.     local i 3\n108.     put l46 [`2-1'] `i'.\n109.     local i 3\n110.     put l47 [`3-1'] `i'.\n111.     local i 3\n112.     put l48 [`0-1'] `i'.\n113.     local i 3\n114.     put l49 [`0(1)'] `i'.\n115.     local i 3\n116.     put l50 [`*-1'] `i'.\n117.     local i 3\n118.     put l51 [`*2'] `i'.\n119.     local i 3\n120.     put l52 [`_x-1'] `i'.\n121.     local i 3\n122.     put l53 [`é-1'] `i'.\n123.     local i 3\n124.     put l54 [`i–1'] `i'.\n125.     local i 3\n126.     put l55 [`i-j'] `i'.\n127.     local i 3\n128.     put l56 [`i-`j''] `i'.\n129.     local i 3\n130.     put l57 [`i`j''] `i'.\n131.     local i 3\n132.     put l58 [``n'-1'] `i'.\n133.     local i 3\n134.     put l59 [``n'(2)'] `i'.\n135.     local i 3\n136.     put l60 [`i-$g'] `i'.\n137.     local i 3\n138.     put l61 [`long5678901234567890123456789ab-1'] `i'.\n139.     local i 3\n140.     put l62 [`macval(i)'] `i'.\n141.     local i 3\n142.     put l63 [`macval(i)-1'] `i'.\n143.     local i 3\n144.     put l64 [`macval( i ) x'] `i'.\n145.     local i 3\n146.     put l65 [`macval(i-1)'] `i'.\n147.     local i 3\n148.     put l66 [`macval(i(2))'] `i'.\n149.     local i 3\n150.     put l67 [`macval (i)'] `i'.\n151.     local i 3\n152.     put l68 [`macval-1'] `i'.\n153.     local i 3\n154.     put l69 [`c(level)-1'] `i'.\n155.     local i 3\n156.     put l70 [`r(zork)-1'] `i'.\n157.     local i 3\n158.     put l71 [`r-1'] `i'.\n159.     local i 3\n160.     put l72 [`c.x'] `i'.\n161.     local i 3\n162.     put l73 [`e 1'] `i'.\n163.     local i 3\n164.     put l74 [`return-1'] `i'.\n165.     local i 3\n166.     put l75 [`return(2)'] `i'.\n167.     local i 3\n168.     put l76 [`list-1'] `i'.\n169.     local i 3\n170.     put l77 [`Y[note]'] `i'.\n171.     local i 3\n172.     put l78 [`Y[note]-1'] `i'.\n173.     local i 3\n174.     put l79 [`Y [note]'] `i'.\n175.     local i 3\n176.     put l80 [`_dta[a]x'] `i'.\n177.     local i 3\n178.     put l81 [`two-1'] `i'.\n179.     local i 3\n180.     put l82 [`none-1'] `i'.\n181.     local i 3\n182.     put l83 [`i++1'] `i'.\n183.     local i 3\n184.     put l84 [`i++ 1'] `i'.\n185.     local i 3\n186.     put l85 [`i--(2)'] `i'.\n187.     local i 3\n188.     put l86 [`i ++'] `i'.\n189.     local i 3\n190.     put l87 [`++i-1'] `i'.\n191.     local i 3\n192.     put l88 [`--i 1'] `i'.\n193.     local i 3\n194.     put l89 [`i+ +'] `i'.\n195.     local i 3\n196.     put l90 [`two++'] `i'.\n197.     local i 3\n198.     put l91 [`++two'] `i'.\n199.     local i 3\n200.     put l92 [`two-- 1'] `i'.\n201.     local i 3\n202.     put l93 [`n++'] `i'.\n203.     local i 3\n204.     put l94 [`sum--'] `i'.\n205.     local i 3\n206.     put l95 [`++sum-1'] `i'.\n207.     local i 3\n208.     put l96 [`sum--[2'] `i'.\n209.     local i 3\n210.     put l97 [`dot++'] `i'.\n211.     local i 3\n212.     put g0 [${g-1}].\n213.     put g1 [${g+1}].\n214.     put g2 [${g 1}].\n215.     put g3 [${g.x}].\n216.     put g4 [${g(2)}].\n217.     put g5 [${g[2]}].\n218.     put g6 [${g:2}].\n219.     put g7 [${g=2}].\n220.     put g8 [${g{2}}].\n221.     put g9 [${g }].\n222.     put g10 [${ g}].\n223.     put g11 [${-g}].\n224.     put g12 [${gg-1}].\n225.     put g13 [${1-1}].\n226.     put g14 [${é-1}].\n227.     put g15 [${zz-1}].\n228.     put g16 [${`gn'-1}].\n229.     put g17 [${`gn'(2)}].\n230.     put g18 [${g-`j'}].\n231.     put g19 [${g`j'}].\n232.     put g20 [${=1+1}].\n233.     put g21 [${c(level)}].\n234.     put g22 [${g-$g}].\n235. end\nNumber of observations (_N) was 0, now 2.\nlocal macro `i-1' not found\nlocal macro `i 1' not found\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\nlocal macro `sum-1' not found\ntype mismatch\ntype mismatch\n",
+    "stdout": "100.     put l42 [`abc-1'] `i'.\n101.     local i 3\n102.     put l43 [`1-1'] `i'.\n103.     local i 3\n104.     put l44 [`1.1'] `i'.\n105.     local i 3\n106.     put l45 [`1(2)'] `i'.\n107.     local i 3\n108.     put l46 [`2-1'] `i'.\n109.     local i 3\n110.     put l47 [`3-1'] `i'.\n111.     local i 3\n112.     put l48 [`0-1'] `i'.\n113.     local i 3\n114.     put l49 [`0(1)'] `i'.\n115.     local i 3\n116.     put l50 [`*-1'] `i'.\n117.     local i 3\n118.     put l51 [`*2'] `i'.\n119.     local i 3\n120.     put l52 [`_x-1'] `i'.\n121.     local i 3\n122.     put l53 [`é-1'] `i'.\n123.     local i 3\n124.     put l54 [`i–1'] `i'.\n125.     local i 3\n126.     put l55 [`i-j'] `i'.\n127.     local i 3\n128.     put l56 [`i-`j''] `i'.\n129.     local i 3\n130.     put l57 [`i`j''] `i'.\n131.     local i 3\n132.     put l58 [``n'-1'] `i'.\n133.     local i 3\n134.     put l59 [``n'(2)'] `i'.\n135.     local i 3\n136.     put l60 [`i-$g'] `i'.\n137.     local i 3\n138.     put l61 [`long5678901234567890123456789ab-1'] `i'.\n139.     local i 3\n140.     put l62 [`macval(i)'] `i'.\n141.     local i 3\n142.     put l63 [`macval(i)-1'] `i'.\n143.     local i 3\n144.     put l64 [`macval( i ) x'] `i'.\n145.     local i 3\n146.     put l65 [`macval(i-1)'] `i'.\n147.     local i 3\n148.     put l66 [`macval(i(2))'] `i'.\n149.     local i 3\n150.     put l67 [`macval (i)'] `i'.\n151.     local i 3\n152.     put l68 [`macval-1'] `i'.\n153.     local i 3\n154.     put l69 [`c(level)-1'] `i'.\n155.     local i 3\n156.     put l70 [`r(zork)-1'] `i'.\n157.     local i 3\n158.     put l71 [`r-1'] `i'.\n159.     local i 3\n160.     put l72 [`c.x'] `i'.\n161.     local i 3\n162.     put l73 [`e 1'] `i'.\n163.     local i 3\n164.     put l74 [`return-1'] `i'.\n165.     local i 3\n166.     put l75 [`return(2)'] `i'.\n167.     local i 3\n168.     put l76 [`list-1'] `i'.\n169.     local i 3\n170.     put l77 [`Y[note]'] `i'.\n171.     local i 3\n172.     put l78 [`Y[note]-1'] `i'.\n173.     local i 3\n174.     put l79 [`Y [note]'] `i'.\n175.     local i 3\n176.     put l80 [`_dta[a]x'] `i'.\n177.     local i 3\n178.     put l81 [`two-1'] `i'.\n179.     local i 3\n180.     put l82 [`none-1'] `i'.\n181.     local i 3\n182.     put l83 [`i++1'] `i'.\n183.     local i 3\n184.     put l84 [`i++ 1'] `i'.\n185.     local i 3\n186.     put l85 [`i--(2)'] `i'.\n187.     local i 3\n188.     put l86 [`i ++'] `i'.\n189.     local i 3\n190.     put l87 [`++i-1'] `i'.\n191.     local i 3\n192.     put l88 [`--i 1'] `i'.\n193.     local i 3\n194.     put l89 [`i+ +'] `i'.\n195.     local i 3\n196.     put l90 [`two++'] `i'.\n197.     local i 3\n198.     put l91 [`++two'] `i'.\n199.     local i 3\n200.     put l92 [`two-- 1'] `i'.\n201.     local i 3\n202.     put l93 [`n++'] `i'.\n203.     local i 3\n204.     put l94 [`sum--'] `i'.\n205.     local i 3\n206.     put l95 [`++sum-1'] `i'.\n207.     local i 3\n208.     put l96 [`sum--[2'] `i'.\n209.     local i 3\n210.     put l97 [`dot++'] `i'.\n211.     local i 3\n212.     put l98 [`*(2)'] `i'.\n213.     local i 3\n214.     put l99 [`*[2]'] `i'.\n215.     local i 3\n216.     put l100 [`*++'] `i'.\n217.     local i 3\n218.     put l101 [`*-- 1'] `i'.\n219.     local i 3\n220.     put l102 [`* (2)'] `i'.\n221.     local i 3\n222.     put l103 [`macval(*)'] `i'.\n223.     local i 3\n224.     put g0 [${g-1}].\n225.     put g1 [${g+1}].\n226.     put g2 [${g 1}].\n227.     put g3 [${g.x}].\n228.     put g4 [${g(2)}].\n229.     put g5 [${g[2]}].\n230.     put g6 [${g:2}].\n231.     put g7 [${g=2}].\n232.     put g8 [${g{2}}].\n233.     put g9 [${g }].\n234.     put g10 [${ g}].\n235.     put g11 [${-g}].\n236.     put g12 [${gg-1}].\n237.     put g13 [${1-1}].\n238.     put g14 [${é-1}].\n239.     put g15 [${zz-1}].\n240.     put g16 [${`gn'-1}].\n241.     put g17 [${`gn'(2)}].\n242.     put g18 [${g-`j'}].\n243.     put g19 [${g`j'}].\n244.     put g20 [${=1+1}].\n245.     put g21 [${c(level)}].\n246.     put g22 [${g-$g}].\n247. end\nNumber of observations (_N) was 0, now 2.\nlocal macro `i-1' not found\nlocal macro `i 1' not found\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\nlocal macro `sum-1' not found\ntype mismatch\ntype mismatch\nlocal macro `*' not found\nlocal macro `*' not found\n",
     "output_files": {},
     "completed": true
   }

@@ -1580,7 +1580,7 @@ impl StataDataset {
             .ok_or_else(|| SessionError::runtime(111, format!("variable {name} not found")))?;
         let removed = self.variables.remove(idx);
         self.name_index.make_mut().remove(name, idx);
-        self.former_row.forget(name);
+        self.former_row.remove(name);
         if has_characteristics(&self.characteristics, name) {
             self.characteristics.retain(|(target, _), _| target != name);
         }
@@ -1629,7 +1629,7 @@ impl StataDataset {
             drop_mask[idx] = true;
         }
         for name in names {
-            self.former_row.forget(name);
+            self.former_row.remove(name);
         }
         let mut idx = 0usize;
         self.variables.retain(|_| {

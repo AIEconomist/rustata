@@ -240,14 +240,18 @@ fn split_macro_name(text: &str) -> (&str, &str) {
 /// The local macro that a reference means. Black-box Stata 19.5: the longest name at its start, and
 /// what follows is ignored (`` `i-1' ``, `` `i 2' ``, `` `i.x' `` and `` `i:2' `` are all `` `i' ``).
 /// A `(` or `[` right behind the name belongs to a function or a characteristic: `` `i(2)' `` and
-/// `` `i[2]' `` are empty, but `` `i (2)' `` is `` `i' `` again. `` `*-1' `` is all arguments.
+/// `` `i[2]' `` are empty, but `` `i (2)' `` is `` `i' `` again. `` `*-1' `` is all arguments, which
+/// no `++` can step.
 fn local_name(reference: &str) -> &str {
-    if reference.starts_with('*') {
-        return "*";
-    }
-    match split_macro_name(reference) {
-        (_, rest) if rest.starts_with(['(', '[']) => "",
-        (name, _) => name,
+    let (name, rest) = match reference.strip_prefix('*') {
+        Some(rest) if rest.starts_with("++") || rest.starts_with("--") => return "",
+        Some(rest) => ("*", rest),
+        None => split_macro_name(reference),
+    };
+    if rest.starts_with(['(', '[']) {
+        ""
+    } else {
+        name
     }
 }
 
@@ -261,10 +265,10 @@ fn global_name(reference: &str) -> &str {
     }
 }
 
-/// The name in `macval(name)`; Stata ignores what follows the parenthesis.
+/// The name in `macval(name)`; Stata ignores what follows the parenthesis, and `macval(*)` is empty.
 fn macval_name(reference: &str) -> Option<&str> {
     let (name, _) = reference.strip_prefix("macval(")?.split_once(')')?;
-    Some(name.trim_ascii())
+    Some(name.trim_ascii()).map(|name| if name == "*" { "" } else { name })
 }
 
 /// Whether `s` starts with a blank beyond ASCII, such as the no-break space in text copied from a web

@@ -90,11 +90,17 @@ pub fn exec_wrangle_command(
     rest: &str,
 ) -> Result<(), SessionError> {
     let had_rows = session.dataset().n_obs() > 0;
-    let result = exec_wrangle_word(session, command, rest);
-    if had_rows && session.dataset().n_obs() == 0 {
-        session.dataset_mut().note_unknown_former_row();
+    let former_row = session.dataset().former_row();
+    exec_wrangle_word(session, command, rest)?;
+    if session.dataset().n_obs() == 0 {
+        let keeps_place = matches!(command, "append" | "expand" | "isid" | "sample");
+        if keeps_place && !had_rows {
+            session.dataset_mut().set_former_row(former_row);
+        } else {
+            session.dataset_mut().forget_former_row();
+        }
     }
-    result
+    Ok(())
 }
 
 fn exec_wrangle_word(

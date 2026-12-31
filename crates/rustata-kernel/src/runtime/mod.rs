@@ -4613,6 +4613,11 @@ fn exec_frame_command(
                 ));
             }
             session.frame_copy(names[0], names[1], replace)?;
+            // To Stata, a copy without observations never had one.
+            let copy = session.frame_dataset_mut(names[1])?;
+            if copy.n_obs() == 0 {
+                copy.set_former_row(crate::dataset::FormerRow::default());
+            }
             Ok(Flow::Normal)
         }
         "drop" => {

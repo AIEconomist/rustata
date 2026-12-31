@@ -141,6 +141,12 @@ fn text_behind_a_macro_name_parity() {
         "++sum-1",
         "sum--[2",
         "dot++",
+        "*(2)",
+        "*[2]",
+        "*++",
+        "*-- 1",
+        "* (2)",
+        "macval(*)",
     ];
     let globals = [
         "g-1", "g+1", "g 1", "g.x", "g(2)", "g[2]", "g:2", "g=2", "g{2}", "g ", " g", "-g", "gg-1",
@@ -267,12 +273,11 @@ fn variables_without_observations_parity() {
             r#"{VARIABLES}make 0
 show new
 make 4
-show rows
 drop if y > 0
 show drop_if
 make 4
 keep if y > 100
-show keep_if
+put keep_if `=y' `=d' `=s' `=b' `=_n'
 make 4
 keep in 3/4
 drop in 1/2
@@ -313,6 +318,24 @@ preserve
 make 2
 restore
 put twice `=y' `=s'
+frame copy default other
+put copied `=y' `=s' `=_N'
+frame other: put other `=y' `=s' `=_N'
+make 3
+quietly drop if b
+tempfile none
+quietly save "`none'", emptyok
+quietly append using "`none'"
+put appended `=y' `=s' `=_N'
+foreach change in "tostring y, replace" "destring s, replace force" "recast str2 s" {{
+    make 3
+    quietly drop if b
+    `change'
+    foreach exp in strlen(y) y+1 strlen(s) s+1 {{
+        capture local v = `exp'
+        put changed `change': `exp' `=_rc'
+    }}
+}}
 "#
         ),
     );
@@ -437,6 +460,15 @@ fn get_gropts_with_by_parity() {
         "graphopts(by(z) foo(1)) getallowed(foo by)",
         "graphopts(by(z) by(w)) getallowed(by)",
         "graphopts(foo(1)) getallowed(foo) gettwoway",
+        "graphopts(by(z) by(w, title(q))) grbyable getallowed(by)",
+        "graphopts(by(z, nomissing nototal cols(2))) grbyable",
+        "graphopts(by(z, nomiss missing)) grbyable missingallowed",
+        "graphopts(by(z, title() cols(2))) grbyable getbyallowed(title)",
+        "graphopts(foo() bar(2)) getallowed(foo bar)",
+        "graphopts(bar(1)) getallowed(baR)",
+        "graphopts(foo(1) bar(2)) getallowed(foo) getallowed(bar)",
+        "graphopts(by(z)) grbyable(1)",
+        "graphopts(by(z)) GRBYABLE",
     ];
     let mut body = String::from(
         "set obs 4\ngenerate z = 1\ngenerate zz = 2\ngenerate w = mod(_n, 2)\ngenerate str1 s = \"a\"\n",
