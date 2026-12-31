@@ -26,6 +26,7 @@ use std::collections::HashMap;
 use crate::byte_text::display_text;
 use crate::commands::column_numbers::{WeightedRows, Work, in_turn};
 use crate::commands::data_glue::{eval_numeric, numeric_as_listed};
+use crate::commands::inspect::{first_columns, screen_width};
 use crate::commands::result_tables::{Interval, interval};
 use crate::commands::tabdisp::{centered, title, wrapped};
 use crate::commands::vars_egen::{
@@ -40,6 +41,7 @@ use crate::dataset::{
     ColumnData, ColumnLevels, FxBuildHasher, PackedLong, RowGroups, StataDataset, StataNum,
     StataStorageType, StataValue, StataVariable, StrLValue,
 };
+use crate::estimation::estout::abbrev_row_label;
 use crate::estimation::mi::counter;
 use crate::estimation::multiple_comparisons::{Compared, LargestDifference};
 use crate::estimation::pairwise::{numbers_of_columns, sums_of_pairs};
@@ -48,7 +50,7 @@ use crate::estimation::sample::{
     extract_weight_clause_with_default,
 };
 use crate::runtime::expr_ext::{
-    DisplayFormat, NumericKind, format_display, format_parsed, parse_display_format,
+    DisplayFormat, NumericKind, display_width, format_parsed, parse_display_format,
 };
 use crate::runtime::str_expr::before_nul;
 use crate::session::inner_sorts::sort_keys;
@@ -755,9 +757,8 @@ fn exec_tabstat(session: &mut StataSession, rest: &str) -> Result<(), SessionErr
     let (main, opts_raw) = split_options_relocated(rest)?;
     let mut stats = vec!["Mean"];
     let mut by: Option<String> = None;
-    // `columns(statistics)`: variables down the rows, statistics across (display only; the
-    // posted matrices keep statistics x variables).
-    let mut stat_columns = false;
+    // The table alone: the posted matrices keep statistics x variables.
+    let mut style = TabstatStyle::default();
     let mut seen: Vec<(&str, bool)> = Vec::new();
     // Black-box Stata 19.5: option names are case-sensitive and none may be repeated.
     for opt in parse_options(&opts_raw)? {
@@ -782,6 +783,7 @@ fn exec_tabstat(session: &mut StataSession, rest: &str) -> Result<(), SessionErr
         }
         seen.push((name, on));
         let Some(arg) = opt.arg.as_deref().map(str::trim) else {
+            style.own_formats |= name == "format" && on;
             continue;
         };
         if name == "statistics" {
@@ -805,12 +807,16 @@ fn exec_tabstat(session: &mut StataSession, rest: &str) -> Result<(), SessionErr
                 };
                 by = Some(var.clone());
             }
-            "columns" if "variables".starts_with(&value) => {}
+            "columns" if "variables".starts_with(&value) => style.stat_columns = Some(false),
             "columns" if value == "stats" || "statistics".starts_with(&value) => {
-                stat_columns = true;
+                style.stat_columns = Some(true);
             }
             "columns" => return Err(refused()),
-            "format" if value.is_empty() || parse_display_format(value.trim()).is_some() => {}
+            // Empty, it is not `format`: it asks for nothing.
+            "format" if value.is_empty() => {}
+            "format" if parse_display_format(value.trim()).is_some() => {
+                style.format = Some(value.trim().to_string());
+            }
             "format" if value.contains(' ') => return Err(refused()),
             "format" => {
                 return Err(SessionError::runtime(
@@ -818,18 +824,35 @@ fn exec_tabstat(session: &mut StataSession, rest: &str) -> Result<(), SessionErr
                     format!("invalid %format {value}"),
                 ));
             }
-            // The widths are checked but do not change our table.
             "labelwidth" | "varwidth" => {
                 let width = arg.replace(['d', 'D'], "e").parse::<f64>();
-                width
-                    .ok()
-                    .filter(|w| f64::from(*w as i32) == *w)
-                    .ok_or_else(refused)?;
+                let width = width.ok().filter(|w| f64::from(*w as i32) == *w);
+                let width = width.ok_or_else(refused)?;
+                let used = width.clamp(8.0, 32.0);
+                if used != width {
+                    // The note on `varwidth()` comes first.
+                    let place = if name == "varwidth" {
+                        0
+                    } else {
+                        style.notes.len()
+                    };
+                    let note =
+                        format!("(option {name}() outside valid range 8..32; {used} assumed)");
+                    style.notes.insert(place, note);
+                }
+                let place = match name {
+                    "varwidth" => &mut style.variable_width,
+                    _ => &mut style.label_width,
+                };
+                *place = Some(used as usize);
             }
             _ => {}
         }
     }
     let enabled = |name: &str| seen.contains(&(name, true));
+    style.longstub = enabled("longstub") || style.variable_width.is_some();
+    style.separators = !seen.contains(&("separator", false));
+    style.total = !seen.contains(&("total", false));
     let (body, weight) = extract_weight_clause(&main)?;
     let (varlist, if_expr, in_range) = extract_if_in(&body)?;
     if varlist.trim().is_empty() {
@@ -935,38 +958,13 @@ fn exec_tabstat(session: &mut StataSession, rest: &str) -> Result<(), SessionErr
         percentiles.then_some(&columns),
         !seen.contains(&("total", false)),
     );
-    session.write_output_line("");
-    let cell_text = |cell: &MatrixCell| match cell {
-        MatrixCell::Finite(v) => format!(
-            " {:>9}",
-            format_display(StataNum::Finite(*v), "%9.0g").unwrap_or_default()
-        ),
-        MatrixCell::Missing(_) => format!(" {:>9}", "."),
-    };
-    if stat_columns {
-        let header: String = stats.iter().map(|row| format!(" {row:>9}")).collect();
-        session.write_output_line(&format!("    Variable |{header}"));
-        session.write_output_line(&format!("-------------+{}", "-".repeat(10 * stats.len())));
-        for (j, v) in vars.iter().enumerate() {
-            let row: String = (0..stats.len())
-                .map(|i| cell_text(&cells[i * k + j]))
-                .collect();
-            session.write_output_line(&format!(
-                "{:>12} |{row}",
-                abbrev(&crate::byte_text::display_text(v), 12)
-            ));
-        }
-    } else {
-        let header: String = vars
-            .iter()
-            .map(|v| format!(" {:>9}", abbrev(&crate::byte_text::display_text(v), 8)))
-            .collect();
-        session.write_output_line(&format!("    Stats |{header}"));
-        session.write_output_line(&format!("----------+{}", "-".repeat(10 * k)));
-        for (i, stat) in stats.iter().enumerate() {
-            let row: String = (0..k).map(|j| cell_text(&cells[i * k + j])).collect();
-            session.write_output_line(&format!("{stat:>9} |{row}"));
-        }
+    let firsts = by_groups.iter().flat_map(|all| all.iter());
+    let firsts: Vec<usize> = firsts.map(|rows| rows[0]).collect();
+    let shown: Vec<&[MatrixCell]> = groups.iter().map(|(_, cells)| cells.as_slice()).collect();
+    let by_column = by_var.map(|var| (var, firsts.as_slice()));
+    let lines = style.table(session, &vars, &stats, by_column, &shown, &cells);
+    for line in lines {
+        session.write_output_line(&line);
     }
     let table = |cells: Vec<MatrixCell>| {
         StataMatrix::new(
@@ -996,6 +994,249 @@ fn exec_tabstat(session: &mut StataSession, rest: &str) -> Result<(), SessionErr
         }
     }
     Ok(())
+}
+
+/// How `tabstat` prints its table. The rules are black-box StataNow/SE 19.5.
+#[derive(Default)]
+struct TabstatStyle {
+    /// Statistics across, variables down. Unless asked, only a single variable is shown so.
+    stat_columns: Option<bool>,
+    /// `format(%fmt)`, for all numbers.
+    format: Option<String>,
+    /// `format`: every variable in its own format.
+    own_formats: bool,
+    label_width: Option<usize>,
+    variable_width: Option<usize>,
+    /// `longstub`, which `varwidth()` implies.
+    longstub: bool,
+    separators: bool,
+    total: bool,
+    /// What it says about the options above the table.
+    notes: Vec<String>,
+}
+
+impl TabstatStyle {
+    /// The lines of the table: one section for each of the `groups` of `by`, whose first rows are
+    /// known, and one for `total`. All cells are statistics x `vars`.
+    fn table(
+        &self,
+        session: &StataSession,
+        vars: &[String],
+        stats: &[&str],
+        by: Option<(&StataVariable, &[usize])>,
+        groups: &[&[MatrixCell]],
+        total: &[MatrixCell],
+    ) -> Vec<String> {
+        if by.is_none() && !self.total {
+            return vec!["nothing to display".to_string()];
+        }
+        let ds = session.dataset();
+        let names: Vec<String> = ds.variables().iter().map(|v| v.name.clone()).collect();
+        let short = |name: &str, width: usize| {
+            display_text(&abbrev_row_label(name, width, true, &names)).into_owned()
+        };
+        let stat_columns = self.stat_columns.unwrap_or(vars.len() == 1);
+        let mut formats: Vec<DisplayFormat> = vars
+            .iter()
+            .map(|name| {
+                let own = ds.variable(name).filter(|_| self.own_formats);
+                let own = own.map(|var| var.display_format.as_str());
+                let format = own.or(self.format.as_deref()).unwrap_or("%9.0g");
+                parse_display_format(format).unwrap_or_else(|| table_format("%9.0g", 9))
+            })
+            .collect();
+        let widest = formats.iter().map(display_width).max().unwrap_or(9);
+        let cell_width = widest.max(9);
+        for format in &mut formats {
+            // A format for text only sets the width of the column.
+            if matches!(format, DisplayFormat::Str { .. }) {
+                *format = table_format("%10.0g", 10);
+            }
+        }
+        let padded = |text: &str, width: usize| {
+            format!("{:1$}{text}", "", width.saturating_sub(screen_width(text)))
+        };
+
+        let mut lines = self.notes.clone();
+        let line_size = session.linesize().max(20);
+        let shown_names: Vec<_> = vars.iter().map(|v| display_text(v)).collect();
+        if let Some((by, _)) = by.filter(|_| !self.longstub) {
+            let label = by.label.as_deref().filter(|label| !label.is_empty());
+            let label = label.map_or(String::new(), |label| format!("({})", display_text(label)));
+            let contents = if stat_columns {
+                format!("Summary for variables: {}", shown_names.join(" "))
+            } else {
+                format!("Summary statistics: {}", stats.join(", "))
+            };
+            lines.push(String::new());
+            lines.extend(continued_lines(&contents, line_size));
+            let group = format!("Group variable: {} {label}", display_text(&by.name));
+            lines.extend(continued_lines(&group, line_size));
+        }
+
+        // The left side: a group, a variable or a statistic, or two of them.
+        let group_column = by.map(|(by, firsts)| tabstat_groups(ds, by, firsts, self.label_width));
+        let two = group_column.is_none() || self.longstub;
+        let (row_title, row_width) = match (stat_columns, two) {
+            (_, false) => ("", 0),
+            (true, _) => ("Variable", self.variable_width.unwrap_or(12)),
+            (false, _) => ("Stats", 8),
+        };
+        let row_names: Vec<String> = if stat_columns {
+            vars.iter()
+                .map(|name| short(name, row_width.max(8)))
+                .collect()
+        } else {
+            stats.iter().map(|name| (*name).to_string()).collect()
+        };
+        let left_side = |group: &str, row: &str| match &group_column {
+            None => padded(row, row_width),
+            Some((width, _)) if !self.longstub => padded(group, *width),
+            Some((width, _)) => {
+                let gap = width.saturating_sub(screen_width(group)) + 1;
+                format!("{group}{:gap$}{}", "", padded(row, row_width))
+            }
+        };
+        let title = by.map_or(String::new(), |(by, _)| {
+            let width = group_column.as_ref().map_or(0, |(width, _)| *width);
+            short(&by.name, width)
+        });
+        let corner = left_side(&title, row_title);
+        let left_width = screen_width(&corner);
+
+        let columns = if stat_columns {
+            stats.len()
+        } else {
+            vars.len()
+        };
+        let room = line_size.saturating_sub(left_width + 2);
+        let at_once = (room / (cell_width + 1)).max(1);
+        for first in (0..columns).step_by(at_once) {
+            let block = first..columns.min(first + at_once);
+            let rule = "-".repeat((cell_width + 1) * block.len());
+            let inner_rule = format!("{}+{rule}", "-".repeat(left_width + 1));
+            let titles = block.clone().map(|c| {
+                let title = match stat_columns {
+                    true => stats[c].to_string(),
+                    false => short(&vars[c], 8),
+                };
+                format!(" {}", padded(&title, cell_width))
+            });
+            lines.push(String::new());
+            lines.push(format!("{corner} |{}", titles.collect::<String>()));
+            let section = |name: &str, cells: &[MatrixCell], lines: &mut Vec<String>| {
+                for (r, row_name) in row_names.iter().enumerate() {
+                    let numbers = block.clone().map(|c| {
+                        let (stat, var) = if stat_columns { (c, r) } else { (r, c) };
+                        let text = match &cells[stat * vars.len() + var] {
+                            MatrixCell::Finite(v) => {
+                                format_parsed(StataNum::Finite(*v), &formats[var])
+                            }
+                            MatrixCell::Missing(_) => Some(".".to_string()),
+                        };
+                        let text = text.unwrap_or_default();
+                        format!(" {}", padded(text.trim_start(), cell_width))
+                    });
+                    let name = if r == 0 { name } else { "" };
+                    let numbers: String = numbers.collect();
+                    lines.push(format!("{} |{numbers}", left_side(name, row_name)));
+                }
+            };
+            let texts = group_column.iter().flat_map(|(_, texts)| texts);
+            for (at, (text, cells)) in texts.zip(groups).enumerate() {
+                if at == 0 || self.separators && row_names.len() > 1 {
+                    lines.push(inner_rule.clone());
+                }
+                section(text, cells, &mut lines);
+            }
+            if by.is_none() || self.total {
+                lines.push(inner_rule);
+                section("Total", total, &mut lines);
+            }
+            lines.push(format!("{}{rule}", "-".repeat(left_width + 2)));
+        }
+        lines
+    }
+}
+
+/// [`first_columns`] for a text of any length, which that function shortens one character at a time.
+fn cut_to_columns(text: &str, width: usize) -> &str {
+    // Every character takes at least one column.
+    let end = text
+        .char_indices()
+        .nth(width + 1)
+        .map_or(text.len(), |c| c.0);
+    first_columns(&text[..end], width)
+}
+
+/// `text` in lines of `width` columns. After the first they begin with `> `.
+fn continued_lines(text: &str, width: usize) -> Vec<String> {
+    let first = cut_to_columns(text, width);
+    let mut lines = vec![first.to_string()];
+    let mut rest = &text[first.len()..];
+    while !rest.is_empty() {
+        let part = cut_to_columns(rest, width - 2);
+        lines.push(format!("> {part}"));
+        rest = &rest[part.len()..];
+    }
+    lines
+}
+
+/// The width of the column with the groups of `by`, and the name of each group, given one of its
+/// rows. Longer names are cut, dates stick out.
+fn tabstat_groups(
+    ds: &StataDataset,
+    by: &StataVariable,
+    firsts: &[usize],
+    label_width: Option<usize>,
+) -> (usize, Vec<String>) {
+    let most = label_width.unwrap_or(16);
+    let format = parse_display_format(&by.display_format);
+    let date = format.filter(|format| matches!(format, DisplayFormat::Time { .. }));
+    let name_width = screen_width(&display_text(&by.name));
+    let width = match (by.storage_type(), &by.value_label_name) {
+        (StataStorageType::Str(length), _) => usize::from(length).min(most).max(6),
+        (StataStorageType::StrL, _) => most,
+        (_, _) if date.is_some() => 9,
+        (_, Some(label)) => {
+            // Also the texts that no group has.
+            let texts = ds.value_labels().get(label.as_str());
+            let texts = texts.iter().flat_map(|texts| texts.values());
+            let longest = texts.map(|text| screen_width(&display_text(text))).max();
+            longest.unwrap_or(0).min(most).max(6)
+        }
+        _ => 8,
+    };
+    let width = if date.is_some() {
+        width
+    } else {
+        width.max(name_width)
+    };
+    let text = |&row: &usize| {
+        let Some(value) = by.data().get(row) else {
+            return String::new();
+        };
+        let text = match (&value, &date) {
+            (StataValue::Numeric(num), date) => match (lookup_value_label(ds, by, *num), num) {
+                (Some(label), _) => display_text(label).into_owned(),
+                (None, _) if by.value_label_name.is_none() && date.is_some() => {
+                    let shown = date.as_ref().and_then(|date| {
+                        let text = format_parsed(*num, date)?;
+                        Some(format!("{text:>0$}", display_width(date)))
+                    });
+                    return shown.unwrap_or_default();
+                }
+                (None, StataNum::Finite(v)) => crate::session::format_macro_number(*v),
+                (None, StataNum::Missing(m)) => m.to_string(),
+            },
+            (text, _) => {
+                let bytes = text.as_bytes_if_string().unwrap_or_default();
+                String::from_utf8_lossy(bytes).into_owned()
+            }
+        };
+        cut_to_columns(&text, width).to_string()
+    };
+    (width, firsts.iter().map(text).collect())
 }
 
 // ---------------------------------------------------------------------------------------------

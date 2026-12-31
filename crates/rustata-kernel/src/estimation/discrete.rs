@@ -1076,7 +1076,11 @@ fn exec_ordered(
     if let Some(restricted) = restricted {
         restricted.post(session, &mut result, (&fit.b, &v), &slope_idx);
     }
-    result.publish_to_session_at_level(session, opts.level)
+    let display = crate::estimation::result::DisplayOptions {
+        eform: opts.eform,
+        ..Default::default()
+    };
+    result.publish_owned_with_display(session, opts.level, display)
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1702,7 +1706,11 @@ fn exec_mlogit_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessi
         ml_model: None,
         anova_state: None,
     };
-    result.publish_to_session_at_level(session, opts.level)
+    let display = crate::estimation::result::DisplayOptions {
+        eform: opts.eform,
+        ..Default::default()
+    };
+    result.publish_owned_with_display(session, opts.level, display)
 }
 
 /// Build Stata's `e(Cns)` auto-constraint matrix (`n_cns x (k_total + 1)`) for omitted/base
