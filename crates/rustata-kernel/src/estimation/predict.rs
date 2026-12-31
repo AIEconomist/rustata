@@ -70,8 +70,8 @@ fn equation_columns(
 /// observations outside `if` / `in` or with a missing regressor are missing, `stdp` without
 /// `e(V)` is r(321), and the default statistic is that of the program named in `e(predict)`.
 /// `equation()` picks another equation than the first one. The linear prediction adds the variable
-/// or expression in `e(offset)` unless `nooffset` is there. `inner` is `_predict`, which does not
-/// look at `e(predict)`.
+/// or expression in `e(offset)`, else in `e(offset#)` of its equation, unless `nooffset` is there.
+/// `inner` is `_predict`, which does not look at `e(predict)`.
 fn predict_from_eb(
     session: &mut StataSession,
     rest: &str,
@@ -91,7 +91,7 @@ fn predict_from_eb(
             )));
         }
         match opt.name.to_ascii_lowercase().as_str() {
-            "xb" | "index" => {
+            name if name == "xb" || abbrev(name, "index", 2) => {
                 if chosen {
                     return Err(SessionError::syntax(
                         "predict accepts at most one statistic option",
@@ -101,7 +101,8 @@ fn predict_from_eb(
                 chosen = true;
             }
             name if abbrev(name, "nooffset", 5) => has_offset = false,
-            "nolabel" if inner => has_label = false,
+            name if abbrev(name, "offset", 3) => {}
+            name if inner && abbrev(name, "nolabel", 5) => has_label = false,
             "stdp" => {
                 if chosen {
                     return Err(SessionError::syntax(
@@ -241,12 +242,22 @@ fn predict_from_eb(
             MatrixCell::Missing(_) => 0.0,
         })
         .collect();
-    let offset = session.e_returns().get_macro("offset");
-    let offset = offset.filter(|_| has_offset && !want_stdp).map(str::trim);
-    let offset = match offset.filter(|text| !text.is_empty()) {
+    let starts = |at: &usize| {
+        let (eq, before) = (&b.col_stripes[*at].0, &b.col_stripes[*at - 1].0);
+        eq == "/" || eq != before
+    };
+    let number = 1 + (1..=own.start).filter(starts).count();
+    let macros = ["offset".to_string(), format!("offset{number}")];
+    let texts = (macros.iter()).filter_map(|name| session.e_returns().get_macro(name));
+    let mut texts = texts.map(str::trim).filter(|text| !text.is_empty());
+    let offset = match texts.next().filter(|_| has_offset) {
         Some(text) => Some(parse_expr(text)?),
         None => None,
     };
+    // A variable that is gone is an error, also for `stdp` and without any row.
+    if let Some(offset) = offset.as_ref().filter(|_| session.dataset().n_obs() > 0) {
+        eval_expr(offset, session, Some(0))?;
+    }
     let mask = eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
     let ds = session.dataset();
     let k = columns.len();
@@ -318,20 +329,21 @@ pub fn exec_inner_predict(session: &mut StataSession, rest: &str) -> Result<(), 
 /// `s()` hands back what was typed. An own option has its shortest form in capitals.
 pub fn exec_pred_se(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     session.s_returns_mut().clear();
-    let Some((own, typed)) = rest
-        .trim()
-        .strip_prefix('"')
-        .and_then(|rest| rest.split_once('"'))
-    else {
+    let rest = rest.trim();
+    let quoted = match rest.strip_prefix("`\"") {
+        Some(rest) => rest.split_once("\"'"),
+        None => (rest.strip_prefix('"')).and_then(|rest| rest.split_once('"')),
+    };
+    let Some((own, typed)) = quoted else {
         return Err(SessionError::syntax(
             "_pred_se needs a quoted list of options",
         ));
     };
-    let own: Vec<(String, usize)> = (own.split_whitespace())
-        .map(|word| {
-            let shortest = word.find(|c: char| !c.is_uppercase()).unwrap_or(word.len());
-            let name = word.split('(').next().unwrap_or_default();
-            (name.to_ascii_lowercase(), shortest.max(1))
+    let own: Vec<(String, usize, bool)> = (split_option_tokens(own).into_iter())
+        .map(|OptionToken { name, arg, .. }| {
+            let shortest = name.find(|c: char| !c.is_uppercase()).unwrap_or(name.len());
+            let shortest = if shortest == 0 { name.len() } else { shortest };
+            (name.to_ascii_lowercase(), shortest, arg.is_some())
         })
         .collect();
     let (main, options) = split_options(typed);
@@ -358,12 +370,17 @@ pub fn exec_pred_se(session: &mut StataSession, rest: &str) -> Result<(), Sessio
     }
     eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
     let (mut own_option, mut is_linear) = (None, false);
-    for OptionToken { name, .. } in split_option_tokens(options) {
-        if (own.iter()).any(|(full, shortest)| abbrev(&name, full, *shortest)) {
+    for OptionToken { name, arg, .. } in split_option_tokens(options) {
+        let is_own = |(full, shortest, has_arg): &(String, usize, bool)| {
+            *has_arg == arg.is_some() && abbrev(&name, full, *shortest)
+        };
+        let linear = [("xb", 2), ("index", 2), ("stdp", 4), ("nolabel", 5)];
+        let mut linear = linear.iter().filter(|_| arg.is_none());
+        if own.iter().any(is_own) {
             own_option.get_or_insert(name);
-        } else if matches!(name.as_str(), "xb" | "index" | "stdp") {
+        } else if linear.any(|(full, least)| abbrev(&name, full, *least)) {
             is_linear = true;
-        } else if name != "nolabel" && !abbrev(&name, "nooffset", 5) {
+        } else if arg.is_some() || !abbrev(&name, "nooffset", 5) && !abbrev(&name, "offset", 3) {
             return Err(SessionError::option_not_allowed(&name));
         }
     }

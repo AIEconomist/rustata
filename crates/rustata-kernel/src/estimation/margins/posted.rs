@@ -35,7 +35,7 @@ pub(crate) fn exec_margins(
     if is_native || !is_posted || replays_margins(e) {
         return super::exec_margins(session, rest);
     }
-    crate::dataset::ts_ops::with_ts_columns(session, false, |session| {
+    crate::dataset::ts_ops::with_ts_columns(session, true, |session| {
         after_program(session, rest, run)
     })
 }
@@ -55,43 +55,55 @@ fn after_program(session: &mut StataSession, typed: &str, run: Run) -> Result<()
         let predict = named("predict");
         return refused(format!("margins after results with e(predict) {predict}"));
     }
-    let mut rest = typed.to_string();
-    let mut is_xb = !options.predict_specs.is_empty();
+    let mut rest = format!("{main}, {typed_options}");
+    let mut predictions = options.predict_specs.clone();
     match named("marginsdefault") {
         "" => {}
         "predict(xb)" if has_default => {
-            rest = format!("{main}, {typed_options} predict(xb)");
-            is_xb = true;
+            rest.push_str(" predict(xb)");
+            predictions.push(expression::prediction_spec("xb")?);
         }
         _ if !has_default => {}
         other => return refused(format!("margins with e(marginsdefault) {other}")),
     }
-    for spec in &options.predict_specs {
-        if !matches!(spec.raw_arg.trim(), "" | "xb") {
-            let spec = spec.expr_string();
-            return refused(format!("margins, {spec} after results of a program"));
+    if options.unconditional {
+        // Stata 19.5: r(322), except after `regres_p`, where it takes scores from that program.
+        if is_regress {
+            return refused("margins, vce(unconditional) after results of a program".into());
         }
-        is_xb &= spec.raw_arg.trim() == "xb";
-    }
-    let of_xb = |text: &str| text.contains("xb");
-    if (is_xb || options.expression.as_deref().is_some_and(of_xb))
-        && named("marginsnotok").split_whitespace().any(|s| s == "xb")
-    {
-        let text = "prediction xb not allowed by e(marginsnotok)";
+        let text = "vce(unconditional) is not allowed after results of a program";
         return Err(SessionError::runtime(322, text));
     }
 
     let mut model = linear_model(session, &e)?;
+    if let Some(text) = &options.expression {
+        let covariates = referenced_vars(&model.design);
+        predictions = MarginsExpression::parse(session, &model, &covariates, text)?.predictions;
+    } else if predictions.is_empty() {
+        predictions.push(MarginsPredictSpec::default());
+    }
+    let asks_for = |what: &str| predictions.iter().any(|spec| spec.raw_arg.trim() == what);
+    let is_other = |spec: &&MarginsPredictSpec| !matches!(spec.raw_arg.trim(), "" | "xb");
+    if let Some(spec) = predictions.iter().find(is_other) {
+        let spec = spec.expr_string();
+        return refused(format!("margins, {spec} after results of a program"));
+    }
+    // Stata 19.5: `_ALL` counts only by itself.
+    let not_ok = named("marginsnotok");
+    let is_xb = |word: &str| matches!(word, "xb" | "XB" | "Xb");
+    if not_ok == "_ALL" || asks_for("xb") && not_ok.split_whitespace().any(is_xb) {
+        let text = "prediction not allowed by e(marginsnotok)";
+        return Err(SessionError::runtime(322, text));
+    }
     let has_sample = model.esample.len() == session.dataset().n_obs();
     let mut own_label = None;
-    if let Some(program) = program.filter(|_| has_sample) {
-        let text = options.expression.as_deref().unwrap_or_default();
-        if !is_xb && (options.expression.is_none() || text.contains("predict(")) {
-            own_label = Some(check_linear(session, run, &program, "", &options)?);
-        }
-        if is_xb || of_xb(text) || options.predict_specs.iter().any(|s| s.raw_arg == "xb") {
-            let label = check_linear(session, run, &program, ", xb", &options)?;
-            own_label.get_or_insert(label);
+    if let Some(program) = program.filter(|_| has_sample || options.noesample) {
+        // The label of `xb` counts for both.
+        for (what, statistic) in [("", ""), ("xb", ", xb")] {
+            if asks_for(what) {
+                let label = check_linear(session, run, &program, statistic, &options)?;
+                own_label = Some(label);
+            }
         }
     }
 
@@ -100,18 +112,29 @@ fn after_program(session: &mut StataSession, typed: &str, run: Run) -> Result<()
     let own_cmd = named("cmd").to_string();
     // `margins` treats `ivreghdfe` as a linear model that has no scores and needs no check.
     model.cmd = if is_regress { "regress" } else { "ivreghdfe" }.to_string();
-    if !options.noestimcheck {
+    // A built-in fit that is still behind `e()` knows which margins are estimable.
+    if let Some(fit) = session.active_estimation() {
+        let mut columns = fit.design.columns.iter();
+        let is_full =
+            columns.all(|column| column.is_base || !column.is_omitted && !column.is_empty);
+        if fit.cmd != "regress" || fit.b.len() != model.b.len() || !is_regress && !is_full {
+            return refused("margins with another program in e(predict)".into());
+        }
+        model.design = fit.design.clone();
+        model.stripes = fit.stripes.clone();
+    } else if !options.noestimcheck {
         if model.design.columns.iter().any(|column| column.is_omitted) {
             let warning = "warning: cannot perform check for estimable functions.";
             session.write_output_line(warning);
         }
-        let has_options = !split_options(&rest).1.trim().is_empty();
-        let comma = if has_options { "" } else { "," };
-        rest = format!("{}{comma} noestimcheck", rest.trim_end());
+        rest.push_str(" noestimcheck");
     }
     let store = session.e_returns_mut();
     store.set_macro("cmd", model.cmd.clone());
     store.set_macro("predict", "");
+    if named("offset").is_empty() {
+        store.set_macro("offset", named("offset1"));
+    }
     if let Some(label) = own_label {
         store.set_macro(OWN_LABEL, label);
     }
@@ -278,6 +301,7 @@ fn check_linear(
         session.dataset_mut().mark_clean();
     }
     *session.r_returns_mut() = results;
+    session.s_returns_mut().clear();
     outcome?;
     if is_linear {
         return Ok(label.unwrap_or_default());

@@ -8523,7 +8523,7 @@ fn outcome_expressions(
 
 /// Execute standalone `margins [marginlist] [if] [in] [, options]`.
 pub fn exec_margins(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
-    crate::dataset::ts_ops::with_ts_columns(session, false, |session| {
+    crate::dataset::ts_ops::with_ts_columns(session, true, |session| {
         exec_margins_inner(session, rest)
     })
 }

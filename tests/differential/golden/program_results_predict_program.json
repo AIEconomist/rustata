@@ -7,7 +7,7 @@
     "scalars": {},
     "matrices": {
       "STATS": {
-        "rows": 20,
+        "rows": 21,
         "cols": 2,
         "row_stripes": [
           [
@@ -89,6 +89,10 @@
           [
             "",
             "r20"
+          ],
+          [
+            "",
+            "r21"
           ]
         ],
         "col_stripes": [
@@ -125,6 +129,14 @@
           {
             "kind": "finite",
             "value": 54.48078422283395
+          },
+          {
+            "kind": "finite",
+            "value": 59.0
+          },
+          {
+            "kind": "finite",
+            "value": 51.87569947707124
           },
           {
             "kind": "finite",
@@ -268,7 +280,7 @@
     "sample": null,
     "dataset": {
       "dataset_label": null,
-      "n_obs": 58,
+      "n_obs": 63,
       "variables": [
         {
           "name": "text",
@@ -343,6 +355,22 @@
             {
               "kind": "str",
               "value": "101||||"
+            },
+            {
+              "kind": "str",
+              "value": "198||||"
+            },
+            {
+              "kind": "str",
+              "value": "0|1|||"
+            },
+            {
+              "kind": "str",
+              "value": "198||||"
+            },
+            {
+              "kind": "str",
+              "value": "0|0|double|p20|, offset"
             },
             {
               "kind": "str",
@@ -450,6 +478,10 @@
             },
             {
               "kind": "str",
+              "value": "p18: double %10.0g "
+            },
+            {
+              "kind": "str",
               "value": "q1: float %9.0g S.E. of the prediction"
             },
             {
@@ -541,7 +573,7 @@
       "sort_keys": [],
       "unordered_tie_keys": null
     },
-    "stdout": "Number of observations (_N) was 0, now 60.\n\nTime variable: t, 1 to 60\n        Delta: 1 unit\n(1 real change made, 1 to missing)\n(2 real changes made, 2 to missing)\n(60 missing values generated)\n. program define lin, eclass\n  1.     syntax anything [if] [aweight] [, PRED(string) OFF(string) SETS(string) NOSAMPLE NOCMD *]\n  2.     quietly regress `anything' `if' [`weight'`exp'], vce(robust)\n  3.     tempname b V\n  4.     tempvar sample\n  5.     matrix `b' = e(b)\n  6.     matrix `V' = e(V)\n  7.     local n = e(N)\n  8.     quietly generate byte `sample' = e(sample)\n  9.     if \"`nosample'\" == \"\" ereturn post `b' `V', esample(`sample') obs(`n') `options'\n 10.     else ereturn post `b' `V', obs(`n') `options'\n 11.     if \"`pred'\" != \"\" ereturn local predict `pred'\n 12.     if \"`off'\" != \"\" ereturn local offset `off'\n 13.     if \"`weight'\" != \"\" {\n 14.         ereturn local wtype `weight'\n 15.         ereturn local wexp \"`exp'\"\n 16.     }\n 17.     if \"`sets'\" != \"\" ereturn local `sets'\n 18.     ereturn local cmdline \"lin `0'\"\n 19.     if \"`nocmd'\" == \"\" ereturn local cmd lin\n 20. end\n. program define lin_p\n  1.     syntax newvarname [if] [in] [, XB STDP Residuals noOFFset]\n  2.     if \"`residuals'\" == \"\" {\n  3.         _predict `typlist' `varlist' `if' `in', `xb' `stdp' `offset'\n  4.         exit\n  5.     }\n  6.     tempvar fit\n  7.     quietly _predict double `fit' `if' `in', xb\n  8.     generate `typlist' `varlist' = y - `fit' `if' `in'\n  9.     label variable `varlist' \"What is left\"\n 10. end\n. program define twice_p\n  1.     syntax newvarname [if] [in] [, XB]\n  2.     tempvar fit\n  3.     quietly _predict double `fit' `if' `in', xb\n  4.     if \"`xb'\" != \"\" generate `typlist' `varlist' = `fit' `if' `in'\n  5.     else generate `typlist' `varlist' = 2 * `fit' `if' `in'\n  6.     label variable `varlist' \"My label\"\n  7. end\n. program define note\n  1.     gettoken row 0 : 0\n  2.     capture `0'\n  3.     quietly replace text = \"`row': `=_rc'\" in `row'\n  4. end\n. program define mrow\n  1.     gettoken row 0 : 0\n  2.     capture margins`0'\n  3.     local rc = _rc\n  4.     quietly replace text = \"`row': `rc'\" in `row'\n  5.     if `rc' exit\n  6.     tempname b V\n  7.     matrix `b' = r(b)\n  8.     matrix `V' = r(V)\n  9.     local names : colfullnames `b'\n 10.     quietly replace text = \"`row': `names'|`r(title)'|`r(predict_label)'|`r(expression)'|`r(est_cmd)'|`r(cmdline)'\" in `row'\n 11.     matrix VALUES[`row', 1] = r(N), cond(missing(r(df_r)), -1, r(df_r)), 0, 0\n 12.     forvalues i = 1/`=colsof(`b')' {\n 13.         matrix VALUES[`row', 3] = VALUES[`row', 3] + `i' * `b'[1, `i'], VALUES[`row', 4] + `i' * `V'[`i', `i']\n 14.     }\n 15. end\n. program define finish\n  1.     foreach name of varlist * {\n  2.         if !inlist(\"`name'\", \"t\", \"x\", \"z\", \"g\", \"h\", \"w\", \"y\", \"text\") local new `new' `name'\n  3.     }\n  4.     if \"`new'\" != \"\" {\n  5.         local k : word count `new'\n  6.         quietly set obs `=60 + `k''\n  7.         matrix STATS = J(`k', 2, 0)\n  8.         forvalues i = 1/`k' {\n  9.             local name : word `i' of `new'\n 10.             quietly replace text = \"`name': `: type `name'' `: format `name'' `: variable label `name''\" in `=60 + `i''\n 11.             tempvar product\n 12.             quietly generate double `product' = `name' * t\n 13.             quietly summarize `product'\n 14.             matrix STATS[`i', 1] = r(N), cond(r(N), r(mean), 0)\n 15.         }\n 16.     }\n 17.     keep text\n 18.     quietly drop if text == \"\"\n 19. end\n  2.     local ++at\n  3.     ask `at' \"PR Residuals E(str)\" double p`at'`typed'\n  4. }\n(results mine are active now)\n. program define renamed, eclass\n  1.     quietly regress y x\n  2.     ereturn local predict twice_p\n  3.     ereturn local cmd renamed\n  4. end\n",
+    "stdout": ". program define lin, eclass\n  1.     syntax anything [if] [aweight] [, PRED(string) OFF(string) SETS(string) NOSAMPLE NOCMD *]\n  2.     quietly regress `anything' `if' [`weight'`exp'], vce(robust)\n  3.     tempname b V\n  4.     tempvar sample\n  5.     matrix `b' = e(b)\n  6.     matrix `V' = e(V)\n  7.     local n = e(N)\n  8.     quietly generate byte `sample' = e(sample)\n  9.     if \"`nosample'\" == \"\" ereturn post `b' `V', esample(`sample') obs(`n') `options'\n 10.     else ereturn post `b' `V', obs(`n') `options'\n 11.     if \"`pred'\" != \"\" ereturn local predict `pred'\n 12.     if \"`off'\" != \"\" ereturn local offset `off'\n 13.     if \"`weight'\" != \"\" {\n 14.         ereturn local wtype `weight'\n 15.         ereturn local wexp \"`exp'\"\n 16.     }\n 17.     if \"`sets'\" != \"\" ereturn local `sets'\n 18.     ereturn local cmdline \"lin `0'\"\n 19.     if \"`nocmd'\" == \"\" ereturn local cmd lin\n 20. end\n. program define lin_p\n  1.     syntax newvarname [if] [in] [, XB STDP Residuals noOFFset]\n  2.     if \"`residuals'\" == \"\" {\n  3.         _predict `typlist' `varlist' `if' `in', `xb' `stdp' `offset'\n  4.         exit\n  5.     }\n  6.     tempvar fit\n  7.     quietly _predict double `fit' `if' `in', xb\n  8.     generate `typlist' `varlist' = y - `fit' `if' `in'\n  9.     label variable `varlist' \"What is left\"\n 10. end\n. program define twice_p\n  1.     syntax newvarname [if] [in] [, XB]\n  2.     tempvar fit\n  3.     quietly _predict double `fit' `if' `in', xb\n  4.     if \"`xb'\" != \"\" generate `typlist' `varlist' = `fit' `if' `in'\n  5.     else generate `typlist' `varlist' = 2 * `fit' `if' `in'\n  6.     label variable `varlist' \"My label\"\n  7. end\n. program define note\n  1.     gettoken row 0 : 0\n  2.     capture `0'\n  3.     quietly replace text = \"`row': `=_rc'\" in `row'\n  4. end\n. program define mrow\n  1.     gettoken row 0 : 0\n  2.     capture margins`0'\n  3.     local rc = _rc\n  4.     quietly replace text = \"`row': `rc'\" in `row'\n  5.     if `rc' exit\n  6.     tempname b V\n  7.     matrix `b' = r(b)\n  8.     matrix `V' = r(V)\n  9.     local names : colfullnames `b'\n 10.     quietly replace text = \"`row': `names'|`r(title)'|`r(predict_label)'|`r(expression)'|`r(est_cmd)'|`r(cmdline)'\" in `row'\n 11.     matrix VALUES[`row', 1] = r(N), cond(missing(r(df_r)), -1, r(df_r)), 0, 0\n 12.     forvalues i = 1/`=colsof(`b')' {\n 13.         matrix VALUES[`row', 3] = VALUES[`row', 3] + `i' * `b'[1, `i'], VALUES[`row', 4] + `i' * `V'[`i', `i']\n 14.     }\n 15. end\n. program define finish\n  1.     foreach name of varlist * {\n  2.         if !inlist(\"`name'\", \"t\", \"x\", \"z\", \"g\", \"h\", \"w\", \"y\", \"text\") local new `new' `name'\n  3.     }\n  4.     if \"`new'\" != \"\" {\n  5.         local k : word count `new'\n  6.         quietly set obs `=60 + `k''\n  7.         matrix STATS = J(`k', 2, 0)\n  8.         forvalues i = 1/`k' {\n  9.             local name : word `i' of `new'\n 10.             quietly replace text = \"`name': `: type `name'' `: format `name'' `: variable label `name''\" in `=60 + `i''\n 11.             tempvar product\n 12.             quietly generate double `product' = `name' * t\n 13.             quietly summarize `product'\n 14.             matrix STATS[`i', 1] = r(N), cond(r(N), r(mean), 0)\n 15.         }\n 16.     }\n 17.     keep text\n 18.     quietly drop if text == \"\"\n 19. end\n  2.     local ++at\n  3.     ask `at' \"PR Residuals E(str)\" double p`at'`typed'\n  4. }\n(results mine are active now)\n. program define renamed, eclass\n  1.     quietly regress y x\n  2.     ereturn local predict twice_p\n  3.     ereturn local cmd renamed\n  4. end\n",
     "output_files": {},
     "completed": true
   }
