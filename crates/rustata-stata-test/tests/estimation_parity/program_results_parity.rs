@@ -48,6 +48,23 @@ fn margins_options_after_posted_results() {
     );
 }
 
+/// Capitals in the options, two of the same, odd lists of own options, and an offset that is gone.
+#[test]
+fn predict_options_after_posted_results() {
+    compare(
+        "program_results_predict_options",
+        PREDICT_OPTIONS,
+        &["STATS"],
+    );
+}
+
+/// One equation with a name, `e(marginsok)` against `e(marginsnotok)`, a program with the name of
+/// a built-in command, and `bootstrap` of a program.
+#[test]
+fn margins_of_named_results() {
+    compare("program_results_margins_named", MARGINS_NAMED, &["VALUES"]);
+}
+
 /// Refused here on purpose: Stata has other numbers than those of the linear prediction.
 #[test]
 fn margins_that_are_not_linear_stop() {
@@ -289,6 +306,94 @@ post_b offset2 w
 note 46 _predict double q8, equation(two)
 post_b offset nothere
 note 47 predict double q9
+"#;
+
+const PREDICT_OPTIONS: &str = r#"
+program define ask
+    gettoken row 0 : 0
+    capture _pred_se `0'
+    quietly replace text = "`=_rc'|`s(done)'|`s(varn)'|`s(rest)'" in `row'
+end
+quietly lin y x
+local at 0
+foreach typed in XB Xb STDP INDEX NOOFFSET "offset offset" "nooffset offset" "nolabel nolabel" "xb nolabel" {
+    local ++at
+    note `at' _predict double p`at', `typed'
+    local ++at
+    note `at' predict double p`at', `typed'
+}
+foreach typed in `""FOoBAR" q1, foobar"' `""FOoBAR" q2, xb"' `""PR FOoBAR" q3, pr"' `""FOoBAR PR" q4, pr xb"' ///
+    `""noFOO(string)" q5, nofoo(a)"' `""noFOO(string)" q6, stdp"' `""nODE" q7, node"' `""NOde" q8, node"' ///
+    `""no PR" q9, pr"' `""no" r1, xb"' `""PR" r2, XB"' `""PR" r3, nooffset offset"' `""noOFFset" r4, nooffset xb"' ///
+    `""noLABel" r5, nolabel stdp"' `""INDex" r6, index xb"' `""nodes(string)" r7, nodes(a)"' {
+    local ++at
+    ask `at' `typed'
+}
+program define set_offset, eclass
+    ereturn local offset `0'
+end
+preserve
+quietly drop in 1/L
+local codes
+foreach offset in x nothere ln(x) ln(nothere) {
+    set_offset `offset'
+    capture predict double none
+    local codes `codes' `=_rc'
+    capture drop none
+}
+restore
+quietly replace text = "`codes'" in 40
+"#;
+
+const MARGINS_NAMED: &str = r#"
+matrix VALUES = J(16, 4, .)
+program define named, eclass
+    quietly regress y x z
+    tempname b V
+    tempvar sample
+    matrix `b' = e(b)
+    matrix `V' = e(V)
+    foreach side in "coleq `b'" "coleq `V'" "roweq `V'" {
+        matrix `side' = eq1
+    }
+    local n = e(N)
+    quietly generate byte `sample' = e(sample)
+    ereturn post `b' `V', esample(`sample') obs(`n')
+    ereturn local cmd named
+end
+named
+local at 0
+foreach typed in "[eq1]_b[x] * 2" "[eq1]x * z" "_b[eq1:x] + _b[z]" "[eq2]_b[x]" "_b[eq2:x]" {
+    local ++at
+    mrow `at' , expression(`typed')
+}
+mrow 6 , dydx(x)
+program define forbid, eclass
+    ereturn local marginsnotok XB
+end
+foreach fit in "pred(lin_p) sets(marginsok XB default)" "pred(regres_p)" "pred(lin_p) sets(marginsok default)" {
+    quietly lin y x z, `fit'
+    forbid
+    local ++at
+    mrow `=`at' + 1'
+    local ++at
+    mrow `=`at' + 1' , predict(xb)
+}
+* A program with the name of a built-in command.
+program define fit, eclass
+    lin `0'
+    ereturn local cmd fit
+end
+quietly fit y x z, pred(lin_p)
+mrow 14
+program define boot, eclass
+    if replay() exit
+    lin `0'
+    ereturn local cmd boot
+end
+quietly bootstrap, reps(4) seed(1): boot y x z, pred(lin_p)
+note 15 predict double after
+mrow 16
 "#;
 
 const MARGINS: &str = r#"

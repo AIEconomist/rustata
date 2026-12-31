@@ -83,14 +83,18 @@ fn predict_from_eb(
     let mut want_stdp = false;
     let mut chosen = false;
     let (mut has_offset, mut has_label) = (true, true);
-    for opt in parse_options(&opts_raw)? {
+    let (mut offsets, mut labels) = (0, 0);
+    for opt in split_option_tokens(&opts_raw) {
         if opt.arg.is_some() {
             return Err(SessionError::syntax(format!(
                 "option {} takes no argument on predict",
                 opt.name
             )));
         }
-        match opt.name.to_ascii_lowercase().as_str() {
+        match opt.name.as_str() {
+            name if name.contains(char::is_uppercase) => {
+                return Err(SessionError::option_not_allowed(name));
+            }
             name if name == "xb" || abbrev(name, "index", 2) => {
                 if chosen {
                     return Err(SessionError::syntax(
@@ -100,9 +104,9 @@ fn predict_from_eb(
                 assumed = false;
                 chosen = true;
             }
-            name if abbrev(name, "nooffset", 5) => has_offset = false,
-            name if abbrev(name, "offset", 3) => {}
-            name if inner && abbrev(name, "nolabel", 5) => has_label = false,
+            name if abbrev(name, "nooffset", 5) => (has_offset, offsets) = (false, offsets + 1),
+            name if abbrev(name, "offset", 3) => offsets += 1,
+            name if abbrev(name, "nolabel", 5) => (has_label, labels) = (false, labels + 1),
             "stdp" => {
                 if chosen {
                     return Err(SessionError::syntax(
@@ -125,6 +129,10 @@ fn predict_from_eb(
                 )));
             }
         }
+    }
+    if offsets.max(labels) > 1 {
+        let text = "only one of offset and nooffset, and one nolabel, is allowed";
+        return Err(SessionError::syntax(text));
     }
     let e = session.e_returns();
     let program = e.get_macro("predict").filter(|_| !inner);
@@ -251,8 +259,17 @@ fn predict_from_eb(
     let texts = (macros.iter()).filter_map(|name| session.e_returns().get_macro(name));
     let mut texts = texts.map(str::trim).filter(|text| !text.is_empty());
     let offset = texts.next().filter(|_| has_offset);
-    let offset = offset.map(parse_expr).transpose()?;
     // A variable that is gone is an error, also for `stdp` and where `if` leaves no row.
+    let bare = |text| str::strip_prefix(text, "ln(").and_then(|rest| rest.strip_suffix(')'));
+    let variable = offset.map(|text| bare(text).unwrap_or(text));
+    if let Some(name) = variable.filter(|name| is_valid_stata_varname(name))
+        && session.dataset().n_obs() == 0
+        && session.dataset().variable(name).is_none()
+    {
+        let text = format!("variable {name} not found");
+        return Err(SessionError::runtime(111, text));
+    }
+    let offset = offset.map(parse_expr).transpose()?;
     if let Some(offset) = offset.as_ref().filter(|_| session.dataset().n_obs() > 0) {
         eval_expr(offset, session, Some(0))?;
     }
@@ -335,7 +352,21 @@ pub fn exec_pred_se(session: &mut StataSession, rest: &str) -> Result<(), Sessio
     let Some((own, typed)) = quoted else {
         return Err(SessionError::syntax("list of options not in quotes"));
     };
-    let own: Vec<(String, usize, bool)> = (split_option_tokens(own).into_iter())
+    let mut own = split_option_tokens(own);
+    if own.iter().any(|option| option.name == "no") {
+        return Err(SessionError::runtime(197, "invalid syntax"));
+    }
+    // Capitals, then small letters, and before them perhaps a `no`. No option fits another name.
+    own.retain(|OptionToken { name, arg, .. }| {
+        let negated = name
+            .strip_prefix("no")
+            .filter(|rest| rest.starts_with(char::is_uppercase));
+        let letters = negated
+            .unwrap_or(name)
+            .trim_start_matches(char::is_uppercase);
+        !(letters.contains(char::is_uppercase) || negated.is_some() && arg.is_some())
+    });
+    let own: Vec<(String, usize, bool)> = (own.into_iter())
         .map(|OptionToken { name, arg, .. }| {
             let small = if name.starts_with("no") { 2 } else { 0 };
             let is_small = |c: char| !c.is_uppercase();
@@ -367,20 +398,29 @@ pub fn exec_pred_se(session: &mut StataSession, rest: &str) -> Result<(), Sessio
         return Err(SessionError::runtime(110, text));
     }
     eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
-    let (mut own_option, mut is_linear) = (None, false);
+    let (mut own_option, mut is_linear, mut offsets) = (None, false, 0);
     for OptionToken { name, arg, .. } in split_option_tokens(options) {
         let is_own = |(full, shortest, has_arg): &(String, usize, bool)| {
             *has_arg == arg.is_some() && abbrev(&name, full, *shortest)
         };
         let linear = [("xb", 2), ("index", 2), ("stdp", 4), ("nolabel", 5)];
         let mut linear = linear.iter().filter(|_| arg.is_none());
+        let has_offset = abbrev(&name, "nooffset", 5) || abbrev(&name, "offset", 3);
+        offsets += usize::from(has_offset && arg.is_none());
         if own.iter().any(is_own) {
-            own_option.get_or_insert(name);
+            // These go with `xb` and `stdp`, also as own options.
+            if !has_offset && !abbrev(&name, "nolabel", 5) {
+                own_option.get_or_insert(name);
+            }
         } else if linear.any(|(full, least)| abbrev(&name, full, *least)) {
             is_linear = true;
-        } else if arg.is_some() || !abbrev(&name, "nooffset", 5) && !abbrev(&name, "offset", 3) {
+        } else if arg.is_some() || !has_offset {
             return Err(SessionError::option_not_allowed(&name));
         }
+    }
+    if offsets > 1 {
+        let text = "only one of offset and nooffset is allowed";
+        return Err(SessionError::syntax(text));
     }
     let mut results = vec![("done", if is_linear { "1" } else { "0" })];
     if is_linear {
@@ -403,7 +443,8 @@ pub fn exec_pred_se(session: &mut StataSession, rest: &str) -> Result<(), Sessio
 /// commands that are built in here come with their own `predict`.
 pub(crate) fn program_of_predict(session: &StataSession) -> Option<String> {
     let name = session.e_returns().get_macro("predict")?.trim();
-    let model = session.active_estimation();
+    // `bootstrap` keeps the results of a user's command as a model.
+    let model = (session.active_estimation()).filter(|model| session.program(&model.cmd).is_none());
     let own = model.and_then(|model| model.macros.get("predict"));
     let is_other = own.is_none_or(|own| own != name);
     (is_other && (session.program(name).is_some() || has_ado_on_path(session, name)))

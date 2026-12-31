@@ -646,7 +646,7 @@ fn refuse_lists(name: &str, data: &ModelData, dataset: &StataDataset) -> Result<
     use FactorAtom::{Continuous, Factor, SingleLevel};
     let (terms, spec) = (&data.parsed_rhs.terms, &data.expanded.spec);
     // Fine in the only term of its only variable (`o.x`, `io(2 3).f`). `1b.f` counts as omitted too.
-    let marked = |InteractionTerm { atoms }: &InteractionTerm| {
+    let marked = |InteractionTerm { atoms, .. }: &InteractionTerm| {
         let own = |a: &FactorAtom| a.var_name() == atoms[0].var_name();
         let alike = |a: &FactorAtom| a.is_factor() && own(a);
         let users = terms.iter().filter(|term| term.atoms.iter().any(own));
@@ -663,14 +663,14 @@ fn refuse_lists(name: &str, data: &ModelData, dataset: &StataDataset) -> Result<
         _ => true,
     };
     // A cell of bases, or a level that may be the base since `fvset`.
-    let based = |InteractionTerm { atoms }: &InteractionTerm| {
+    let based = |InteractionTerm { atoms, .. }: &InteractionTerm| {
         let mut levels = atoms.iter().filter(|a| matches!(a, SingleLevel { .. }));
         levels.clone().count() > 1 && atoms.iter().all(at_base)
             || levels.any(|a| dataset.characteristic(a.var_name(), "_fv_base").is_some())
     };
     // No factor should be listed as a whole and by single level.
     let mains = main_levels(&data.parsed_rhs);
-    let whole = |InteractionTerm { atoms }: &InteractionTerm| {
+    let whole = |InteractionTerm { atoms, .. }: &InteractionTerm| {
         let lone = atoms.len() == 1 && matches!(atoms[0], Factor { .. });
         lone && mains.contains_key(atoms[0].var_name())
     };

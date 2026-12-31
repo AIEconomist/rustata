@@ -13,6 +13,9 @@ use crate::estimation::predict::{exec_inner_predict, program_of_predict};
 /// while `margins` runs.
 pub(super) const OWN_LABEL: &str = "label of the prediction";
 
+/// The macro with the name of the only equation of `e(b)`, for `expression([eq1]_b[x])`.
+pub(super) const ONLY_EQUATION: &str = "name of the equation";
+
 /// Runs a command line.
 type Run<'a> = &'a mut dyn FnMut(&mut StataSession, &str) -> Result<(), SessionError>;
 
@@ -76,6 +79,9 @@ fn after_program(session: &mut StataSession, typed: &str, run: Run) -> Result<()
     }
 
     let mut model = linear_model(session, &e)?;
+    let equation = e.get_matrix("b").map(|b| b.col_stripes[0].0.clone());
+    let equation = equation.unwrap_or_default();
+    model.macros.insert(ONLY_EQUATION.into(), equation.clone());
     if let Some(text) = &options.expression {
         let covariates = referenced_vars(&model.design);
         predictions = MarginsExpression::parse(session, &model, &covariates, text)?.predictions;
@@ -91,7 +97,10 @@ fn after_program(session: &mut StataSession, typed: &str, run: Run) -> Result<()
     // Stata 19.5: `_ALL` counts only by itself.
     let not_ok = named("marginsnotok");
     let is_xb = |word: &str| matches!(word, "xb" | "XB" | "Xb");
-    if not_ok == "_ALL" || asks_for("xb") && not_ok.split_whitespace().any(is_xb) {
+    let words: Vec<&str> = named("marginsok").split_whitespace().collect();
+    let default_is_xb = is_regress || words.contains(&"default") && words.iter().any(|w| is_xb(w));
+    let asks_for_xb = asks_for("xb") || asks_for("") && default_is_xb;
+    if not_ok == "_ALL" || asks_for_xb && not_ok.split_whitespace().any(is_xb) {
         let text = "prediction not allowed by e(marginsnotok)";
         return Err(SessionError::runtime(322, text));
     }
@@ -113,7 +122,8 @@ fn after_program(session: &mut StataSession, typed: &str, run: Run) -> Result<()
     // `margins` treats `ivreghdfe` as a linear model that has no scores and needs no check.
     model.cmd = if is_regress { "regress" } else { "ivreghdfe" }.to_string();
     // A built-in fit that is still behind `e()` knows which margins are estimable.
-    if let Some(fit) = session.active_estimation() {
+    let fit = session.active_estimation();
+    if let Some(fit) = fit.filter(|fit| session.program(&fit.cmd).is_none()) {
         if fit.cmd != "regress" || fit.b.len() != model.b.len() {
             return refused("margins with another program in e(predict)".into());
         }
@@ -136,6 +146,7 @@ fn after_program(session: &mut StataSession, typed: &str, run: Run) -> Result<()
     if let Some(label) = own_label {
         store.set_macro(OWN_LABEL, label);
     }
+    store.set_macro(ONLY_EQUATION, equation);
     for (name, matrix) in [("b", model.b_matrix()), ("V", model.v_matrix())] {
         store.set_matrix(name, matrix);
     }
