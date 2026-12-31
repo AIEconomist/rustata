@@ -2568,6 +2568,11 @@ impl MataStruct {
         inner.values.get_mut(idx)
     }
 
+    /// Where this instance is stored.
+    pub(crate) fn place(&self) -> impl Hash {
+        Arc::as_ptr(&self.inner)
+    }
+
     /// Whether two struct handles point to the exact same backing `Arc<MataStructInner>`.
     #[inline]
     #[must_use]

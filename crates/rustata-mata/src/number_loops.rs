@@ -1660,6 +1660,12 @@ impl<'a> Reader<'a> {
             }
             BcOp::JumpBack { target } if self.waiting.is_empty() => {
                 self.settle(true);
+                // A `goto` to a label in front of this loop, or to itself, is no loop of steps.
+                let start = (target as usize).checked_sub(self.first);
+                let start = start.and_then(|at| self.starts.get(at));
+                if start.is_none_or(|&start| start as usize >= self.code.len()) {
+                    return None;
+                }
                 let exit = self.exit();
                 self.code.push(Do::Back { to: target, exit });
                 self.is_reached = false;
@@ -2992,6 +2998,26 @@ st_matrix("z", z)
             }
         }
         assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    }
+
+    /// `goto` leads back to a label in front of the loop, in the loop around it, or to itself.
+    #[test]
+    fn labels_in_front_of_a_loop() {
+        const BODIES: [&str; 8] = [
+            "L: k++; for (i = 1; i <= n; i++) { z = z + i * k; if (i == 15 & k < 5) goto L; }",
+            "L: k++; for (i = 1; i <= n; i++) { z = z + i * k; if (0) goto L; }",
+            "for (i = 1; i <= n; i++) { z = z + i; if (0) { L: goto L; } }",
+            "for (i = 1; i <= n; i++) { z = z + i; if (i > 99) { L: a = a; goto L; } }",
+            "for (i = 1; i <= n; i++) { j = 0; L: j++; for (k = 1; k <= n; k++) { z = z + j; if (k == 12 & j < 3) goto L; } }",
+            "for (i = 1; i <= n; i++) { j = 0; L: j++; z = z + j * i; if (j < 12) goto L; }",
+            "L: k++; i = 0; while (i < n) { i++; if (i == 18 & k < 4) goto L; z = z + x[i] / k; }",
+            "L: k++; i = 0; do { i++; if (i == 9 & k < 4) goto L; z = z + x[i] / k; } while (i < n)",
+        ];
+        for body in BODIES {
+            let tree = end_of(MataEngineMode::Ast, body);
+            let run = end_of(MataEngineMode::Bytecode, body);
+            assert_eq!((tree.0, &tree.1), (0, &run.1), "{body}");
+        }
     }
 
     /// Several branches can lead to one value, and each of them counts, whatever reads the value.

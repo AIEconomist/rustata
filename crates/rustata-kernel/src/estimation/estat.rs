@@ -1363,7 +1363,7 @@ fn iv_columns(session: &mut StataSession, terms: &[String]) -> Result<Vec<String
     let mut out = Vec::with_capacity(terms.len());
     for term in terms {
         let parsed = parse_factor_varlist(term)?;
-        let [InteractionTerm { atoms }] = &parsed.terms[..] else {
+        let [InteractionTerm { atoms, .. }] = &parsed.terms[..] else {
             return Err(changed_data());
         };
         if let [FactorAtom::Continuous { var, .. }] = &atoms[..] {

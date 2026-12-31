@@ -60,6 +60,7 @@ pub mod ml;
 pub mod ml_common;
 pub(crate) mod ml_constraints;
 pub(crate) mod multiple_comparisons;
+mod multivariate_tables;
 mod nested_fits;
 pub mod newey;
 mod nl;

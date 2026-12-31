@@ -3583,11 +3583,7 @@ impl MataVm {
                             return self.eval_discard(host, e);
                         }
                         let v = self.eval(host, e)?;
-                        if !matches!(v, MataValue::Void) {
-                            let text = format_value_display(&v);
-                            host.write_output(&text);
-                        }
-                        return Ok(());
+                        return crate::display::display(host, &v);
                     }
                     match self.exec_stmt(host, stmt)? {
                         Flow::Normal | Flow::Return(_) => Ok(()),
@@ -9236,7 +9232,12 @@ impl MataVm {
                 if need_check {
                     check_static_types_deep(e)?;
                 }
-                self.eval_discard(host, e)?;
+                if crate::display::is_displayed(e) {
+                    let v = self.eval(host, e)?;
+                    crate::display::display(host, &v)?;
+                } else {
+                    self.eval_discard(host, e)?;
+                }
                 Ok(Flow::Normal)
             }
             StmtKind::Decl(_) => {
@@ -12197,46 +12198,6 @@ pub(crate) fn format_real_plain(x: MataReal) -> String {
             s
         }
     }
-}
-
-/// A plain rendering of a value for interactive display.
-pub(crate) fn format_value_display(v: &MataValue) -> String {
-    let mut out = String::new();
-    match v {
-        MataValue::RealMatrix(m) if m.is_scalar() => {
-            let _ = writeln!(out, "  {}", format_real_plain(m.as_slice()[0]));
-        }
-        MataValue::StringMatrix(m) if m.is_scalar() => {
-            let _ = writeln!(out, "  {}", m.as_slice()[0]);
-        }
-        MataValue::RealMatrix(m) => {
-            for r in 0..m.rows() {
-                let cells: Vec<String> = m
-                    .row(r)
-                    .unwrap_or(&[])
-                    .iter()
-                    .map(|x| format_real_plain(*x))
-                    .collect();
-                let _ = writeln!(out, "  {}", cells.join("  "));
-            }
-        }
-        MataValue::StringMatrix(m) => {
-            for r in 0..m.rows() {
-                let cells: Vec<String> = m
-                    .row(r)
-                    .unwrap_or(&[])
-                    .iter()
-                    .map(ToString::to_string)
-                    .collect();
-                let _ = writeln!(out, "  {}", cells.join("  "));
-            }
-        }
-        other => {
-            let (r, c) = other.shape();
-            let _ = writeln!(out, "  [{} {r} x {c}]", other.type_name());
-        }
-    }
-    out
 }
 
 // ---------------------------------------------------------------------------------------------

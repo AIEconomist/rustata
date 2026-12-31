@@ -8137,6 +8137,8 @@ mod tests {
             700.0,
             709.9,
             -746.0,
+            -37.519_379_347_120_46,
+            -37.6,
             1e300,
             -1e300,
             5e-324,
@@ -8147,8 +8149,8 @@ mod tests {
         ];
         let ordinary = (0..500).map(|i| (f64::from(i) * 0.7).sin() * 30.0);
         let given: Vec<f64> = special.into_iter().chain(ordinary).collect();
-        use UnaryMathFn::{Exp, InvLogit, Ln, Log10, Sqrt, Trunc};
-        for function in [Exp, InvLogit, Ln, Log10, Sqrt, Trunc] {
+        use UnaryMathFn::{Exp, InvLogit, Ln, Log10, Normal, Sqrt, Trunc};
+        for function in [Exp, InvLogit, Ln, Log10, Normal, Sqrt, Trunc] {
             let mut block = given.clone();
             function.eval_block(&mut block);
             for (&v, y) in given.iter().zip(block) {

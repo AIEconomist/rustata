@@ -5316,6 +5316,59 @@ xtheckman xthtaylor xtintreg xtmelogit xtmepoisson xtmlogit xtologit xtoprobit x
 xttobit xtunitroot xtvar ziologit zioprobit zipfile ztnb ztp
 ";
 
+/// The full name of the command that `word` names or shortens, from the two lists above.
+fn listed_command(word: &str) -> Option<&'static str> {
+    let mut full_names = CANONICAL_COMMANDS.iter().map(|&(full, _)| full);
+    full_names
+        .find(|&full| full == word)
+        .or_else(|| {
+            let mut names = COMMANDS_BY_FULL_NAME.split_ascii_whitespace();
+            names.find(|&full| full == word)
+        })
+        .or_else(|| {
+            CANONICAL_COMMANDS
+                .iter()
+                .find(|&&(full, min_len)| word.len() >= min_len && full.starts_with(word))
+                .map(|&(full, _)| full)
+        })
+}
+
+/// What Rustata knows about a command that is not a program of the user.
+pub(crate) struct KnownCommand<'a> {
+    /// The full name, or the word as typed when no list has it.
+    pub name: &'a str,
+    /// Rustata runs it with its own code.
+    pub runs: bool,
+    /// It comes from a package and not with Stata.
+    pub community: bool,
+}
+
+/// Looks `word` up in the lists that the dispatcher and `unabcmd` go by.
+pub(crate) fn known_command<'a>(session: &StataSession, word: &'a str) -> Option<KnownCommand<'a>> {
+    let listed = listed_command(word);
+    let name = listed.unwrap_or(word);
+    let runs = super::full_command(session, word).is_some()
+        || [word, name].iter().any(|&word| {
+            super::ado_loader::runs_natively(word)
+                || word != "." && super::classify_prefix_word(word).is_some()
+                || crate::commands::data_glue::windows::opens_window(word)
+                || crate::commands::help::handles(word)
+        });
+    // `area` and `bar` are listed as plots of `twoway`, not as commands.
+    let known = runs || listed.is_some() || super::is_builtin_command(word);
+    if !known || matches!(name, "area" | "bar") {
+        return None;
+    }
+    Some(KnownCommand {
+        name,
+        // The dispatcher knows these two only to say that they are missing.
+        runs: runs && !matches!(name, "adoupdate" | "gquantiles"),
+        // Four more on the lists above are from packages.
+        community: super::is_native_community_command(name)
+            || matches!(name, "boottest" | "csdid" | "fcollapse" | "hashsort"),
+    })
+}
+
 fn resolve_command_name(session: &StataSession, raw: &str) -> Option<String> {
     let trimmed = raw.trim();
     if trimmed.is_empty() || trimmed.contains(char::is_whitespace) {
@@ -5329,18 +5382,8 @@ fn resolve_command_name(session: &StataSession, raw: &str) -> Option<String> {
     {
         return Some(trimmed.to_string());
     }
-    let mut full_names = CANONICAL_COMMANDS.iter().map(|&(full, _)| full);
-    if full_names.any(|full| full == trimmed)
-        || COMMANDS_BY_FULL_NAME
-            .split_ascii_whitespace()
-            .any(|full| full == trimmed)
-    {
-        return Some(trimmed.to_string());
-    }
-    for &(full, min_len) in CANONICAL_COMMANDS {
-        if trimmed.len() >= min_len && full.starts_with(trimmed) {
-            return Some(full.to_string());
-        }
+    if let Some(full) = listed_command(trimmed) {
+        return Some(full.to_string());
     }
     if crate::runtime::ado_loader::has_ado_on_path(session, trimmed) {
         return Some(trimmed.to_string());

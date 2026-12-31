@@ -844,6 +844,7 @@ pub fn exec_kdensity_graph(session: &mut StataSession, rest: &str) -> Result<(),
     let mut nograph = false;
     let mut normal = false;
     let mut gopts = GraphOptions::default();
+    let [mut own, mut of_normal] = [(); 2].map(|()| colors::ColorOptions::default());
     for opt in graph_options(opts_raw)? {
         let n = opt.name.as_str();
         // There are no markers.
@@ -886,7 +887,11 @@ pub fn exec_kdensity_graph(session: &mut StataSession, rest: &str) -> Result<(),
             kernel = Kernel::Rectangle;
         } else if opt_is(n, "triangle", 3) && opt.arg.is_none() {
             kernel = Kernel::Triangle;
-        } else if opt_is(n, "normopts", 5) || opt_is(n, "lineopts", 5) || opt_is(n, "stopts", 4) {
+        } else if opt_is(n, "normopts", 5) {
+            for opt in graph_options(opt.arg.as_deref().unwrap_or(""))? {
+                of_normal.take(&opt);
+            }
+        } else if opt_is(n, "lineopts", 5) || opt_is(n, "stopts", 4) || own.take(&opt) {
         } else {
             take_graph_option(&mut gopts, &opt)?;
         }
@@ -1061,6 +1066,7 @@ pub fn exec_kdensity_graph(session: &mut StataSession, rest: &str) -> Result<(),
         "Kernel density estimate".to_string(),
         0,
     ));
+    own.paint(0, &mut spec.layers[0], "", false, 1.0);
     if normal {
         let (mean, sd) = smooth::mean_sd_weighted(&sample, is_fweight);
         let curve: Vec<(f64, f64)> = points
@@ -1074,8 +1080,9 @@ pub fn exec_kdensity_graph(session: &mut StataSession, rest: &str) -> Result<(),
             })
             .filter(|p| p.1.is_finite())
             .collect();
-        spec.layers
-            .push(line_layer(curve, "Normal density".to_string(), 1));
+        let mut curve = line_layer(curve, "Normal density".to_string(), 1);
+        of_normal.paint(0, &mut curve, "", false, 1.0);
+        spec.layers.push(curve);
     }
     spec.metadata.insert(
         "kdensity".into(),

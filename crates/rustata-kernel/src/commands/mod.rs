@@ -10,6 +10,7 @@ mod fisher_exact;
 pub mod gis;
 pub mod graphics;
 pub mod gtools;
+pub(crate) mod help;
 pub mod ineqdeco;
 pub mod input;
 pub mod inspect;

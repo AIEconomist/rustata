@@ -29,6 +29,7 @@ use crate::estimation::ml_common::{
     resolve_vce_cluster_var, screen_collinear, sym_eigen, sym_invsym_pivoted,
     validate_syntax_if_in_weight, wald_invsym,
 };
+use crate::estimation::multivariate_tables::{LagOrders, number};
 use crate::estimation::nested_fits::{NestedFit, basis_of, nested_fits, sweep};
 use crate::estimation::result::{
     DisplayOptions, EstimationResult, PredictionLink, is_level_option, parse_level_option,
@@ -875,44 +876,96 @@ pub fn exec_varsoc(session: &mut StataSession, rest: &str) -> Result<(), Session
 
 fn exec_varsoc_inner(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     let (main, opts_raw) = split_options(rest);
-    let mut maxlag = 4usize;
+    let mut maxlag: Option<usize> = None;
     let mut exog_vars: Vec<String> = Vec::new();
     let mut noconstant = false;
     let mut lutstats = false;
+    let mut level = confidence_level(session);
+    let mut separator = 0;
+    let mut of_estimates = false;
     for opt in parse_options(opts_raw)? {
         let l = opt.name.to_ascii_lowercase();
-        if l.len() >= 3 && "maxlag".starts_with(&l) {
-            maxlag = opt
-                .arg
-                .as_deref()
-                .unwrap_or("")
-                .trim()
-                .parse::<usize>()
-                .map_err(|_| SessionError::syntax("maxlag() must be a nonnegative integer"))?;
-        } else if l.len() >= 4 && "exog".starts_with(&l) {
-            exog_vars.extend(resolve_ts_varlist(
-                session,
-                opt.arg.as_deref().unwrap_or(""),
-            )?);
-        } else if l.len() >= 6 && "noconstant".starts_with(&l) {
+        if "maxlag".starts_with(&l) {
+            let value = opt.arg.as_deref().unwrap_or("").trim().parse();
+            maxlag = Some(
+                value
+                    .map_err(|_| SessionError::syntax("maxlag() must be a nonnegative integer"))?,
+            );
+        } else if l.len() >= 2 && "exog".starts_with(&l) && exog_vars.is_empty() {
+            exog_vars = resolve_ts_varlist(session, opt.arg.as_deref().unwrap_or(""))?;
+        } else if l.len() >= 6 && "noconstant".starts_with(&l) && opt.arg.is_none() {
             noconstant = true;
-        } else if l == "lutstats" {
+        } else if l.len() >= 3 && "lutstats".starts_with(&l) && opt.arg.is_none() {
             lutstats = true;
-        } else if l == "level" || l == "separator" {
-            // Accepted options.
+        } else if crate::estimation::result::is_level_option(&l) {
+            level = crate::estimation::result::parse_level_option(opt.arg.as_deref())?;
+        } else if l.len() >= 3 && "separator".starts_with(&l) {
+            let value = opt.arg.as_deref().unwrap_or("").trim().parse();
+            separator = value.map_err(|_| {
+                SessionError::runtime(
+                    125,
+                    "separator() invalid -- invalid number, outside of allowed range",
+                )
+            })?;
+        } else if l.len() >= 3 && "estimates".starts_with(&l) {
+            if opt.arg.as_deref().unwrap_or("").trim() != "." {
+                return Err(SessionError::not_implemented(
+                    "varsoc option estimates() of stored results",
+                ));
+            }
+            of_estimates = true;
         } else {
             return Err(SessionError::option_not_allowed(&opt.name));
         }
     }
     let (vars_raw, if_expr, in_range) = extract_if_in(main)?;
-    let endog = resolve_ts_varlist(session, &vars_raw)?;
-    if endog.is_empty() {
-        return Err(SessionError::syntax(
-            "varsoc requires at least one variable",
+    let mut endog = resolve_ts_varlist(session, &vars_raw)?;
+    let given = eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
+    let mask = if endog.is_empty() || of_estimates {
+        // What is not given is that of the last `var`: the sample, the highest lag, the other
+        // variables, the constant and `lutstats`.
+        let e = session.e_returns();
+        let of_var = (e.get_macro("endog")).filter(|_| e.get_macro("cmd") == Some("var"));
+        let (Some(of_var), Some(StataScalar::Float(highest)), Some(b), Some(sample)) = (
+            of_var.map(str::to_string),
+            e.get_scalar("mlag").cloned(),
+            e.get_matrix("b"),
+            session.e_sample().map(<[bool]>::to_vec),
+        ) else {
+            return Err(SessionError::runtime(
+                198,
+                "either specify a varlist or the estimates() from var or svar",
+            ));
+        };
+        lutstats |= e.get_macro("lutstats").is_some();
+        noconstant |= !b.col_stripes.iter().any(|(_, name)| name == "_cons");
+        let exog = e.get_macro("exog").unwrap_or_default().to_string();
+        maxlag = maxlag.or(Some(highest as usize));
+        if exog_vars.is_empty() {
+            exog_vars = resolve_ts_varlist(session, &exog)?;
+        }
+        if endog.is_empty() {
+            endog = resolve_ts_varlist(session, &of_var)?;
+        }
+        if if_expr.is_some() || in_range.is_some() {
+            given
+        } else {
+            sample
+        }
+    } else {
+        given
+    };
+    let maxlag = maxlag.unwrap_or(4);
+    let series = var_series(session, &endog, &exog_vars, &mask, true)?;
+    if maxlag < 2 {
+        return Err(SessionError::runtime(198, "maxlag() must be at least 2"));
+    }
+    if exog_vars.iter().any(|name| endog.contains(name)) {
+        return Err(SessionError::runtime(
+            198,
+            "the exogenous variables may not be collinear with the dependent variables, or\n    their lags",
         ));
     }
-    let mask = eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
-    let series = var_series(session, &endog, &exog_vars, &mask, true)?;
     let k = endog.len();
     let df_lr = (k * k) as f64;
     let start_lag = usize::from(noconstant && exog_vars.is_empty());
@@ -964,6 +1017,32 @@ fn exec_varsoc_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessi
         ]);
     }
 
+    // Without any model there is no sample either.
+    let (n, (tmin, tmax), n_gaps) = match rows_data.is_empty() {
+        true => (0, (0.0, 0.0), 0),
+        false => (models.n_obs(), models.time_range(), models.n_gaps()),
+    };
+    let time_format = (session.dataset().ts_var())
+        .and_then(|time| session.dataset().variable(time))
+        .map_or_else(|| "%9.0g".to_string(), |time| time.display_format.clone());
+    let time = |t: f64| {
+        let text = number(t, &time_format);
+        text.trim().to_string()
+    };
+    LagOrders {
+        lutkepohl: lutstats,
+        times: (time(tmin), time(tmax)),
+        gaps: n_gaps,
+        rows: n,
+        orders: &rows_data,
+        separator,
+        level,
+        endogenous: &endog,
+        exogenous: &exog_vars,
+        constant: !noconstant,
+    }
+    .print(session);
+
     let col_names = ["lag", "LL", "LR", "df", "p", "FPE", "AIC", "HQIC", "SBIC"];
     let col_stripes: Vec<(String, String)> = col_names
         .iter()
@@ -985,11 +1064,6 @@ fn exec_varsoc_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessi
     }
     let stats_mat = StataMatrix::new(rows_data.len(), 9, row_stripes, col_stripes, vals);
 
-    // Without any model there is no sample either.
-    let (n, (tmin, tmax), n_gaps) = match rows_data.is_empty() {
-        true => (0, (0.0, 0.0), 0),
-        false => (models.n_obs(), models.time_range(), models.n_gaps()),
-    };
     let r = session.r_returns_mut();
     r.clear();
     r.set_scalar("N", StataScalar::Float(n as f64));
@@ -1001,7 +1075,7 @@ fn exec_varsoc_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessi
     let mut exog_str = exog_vars.join(" ");
     if !noconstant {
         if !exog_str.is_empty() {
-            exog_str.push(' ');
+            exog_str.push_str("  ");
         }
         exog_str.push_str("_cons");
     }
@@ -1201,6 +1275,9 @@ fn exec_var_inner(session: &mut StataSession, rest: &str) -> Result<(), SessionE
     macros.insert("properties".to_string(), "b V".to_string());
     if !exog_vars.is_empty() {
         macros.insert("exog".to_string(), exog_vars.join(" "));
+    }
+    if lutstats {
+        macros.insert("lutstats".to_string(), "lutstats".to_string());
     }
 
     let sig_stripes: Vec<(String, String)> =
