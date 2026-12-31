@@ -3851,10 +3851,13 @@ fn exec_ml_display(session: &mut StataSession, tail: &str) -> Result<(), Session
         }
     }
     if session.output_enabled() {
-        for line in est.format_table_at_level(level) {
-            if noheader && line.contains("Number of obs") {
-                continue;
-            }
+        let mut lines = est.header_lines();
+        if noheader {
+            lines.retain(|line| !line.contains("Number of obs"));
+        }
+        lines.push(String::new());
+        lines.extend(est.table_lines(session, level));
+        for line in lines {
             session.write_output_line(&line);
         }
     }

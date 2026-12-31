@@ -8340,6 +8340,18 @@ pub(crate) fn fit_notes(session: &StataSession, others: &[(String, String)]) -> 
     find_notes(session, &[&b.col_stripes[..], &new].concat(), None)
 }
 
+/// The notes of `names` for a table on screen. They are not kept, since a look at results must not
+/// change them.
+pub(crate) fn shown_notes(session: &StataSession, names: &[(String, String)]) -> NameNotes {
+    let estimates = session.e_returns();
+    let settled = |b: &StataMatrix| !b.notes.cols.is_unknown();
+    let is_settled = estimates.get_matrix("b").is_some_and(settled);
+    match is_settled || estimates.fit_notes.get().is_some() {
+        true => fit_notes(session, names),
+        false => find_notes(session, names, None),
+    }
+}
+
 /// The notes of `names`, some of those of the matrix `whole`, which is `source` like `r(table)`.
 fn result_notes(
     session: &StataSession,

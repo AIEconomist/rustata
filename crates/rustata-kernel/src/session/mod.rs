@@ -1007,6 +1007,8 @@ pub struct StataSession {
     active_estimation: Option<EstimationResult>,
     /// Whether the command that runs is one that its `vce(bootstrap)` repeats.
     pub(crate) in_vce_bootstrap: bool,
+    /// The running `regress` or `areg` command: its table is shown before `e(cmdline)` is stored.
+    pub(crate) typed_fit: String,
     /// Whether an estimation command runs for a group of `by`.
     pub(crate) in_by_group: bool,
     /// Whether a built-in command runs for a group of `by` after the first.
@@ -1300,6 +1302,7 @@ impl StataSession {
             s_returns: ReturnStore::default(),
             active_estimation: None,
             in_vce_bootstrap: false,
+            typed_fit: String::new(),
             in_by_group: false,
             in_later_by_group: false,
             stored_estimates: BTreeMap::new().into(),
