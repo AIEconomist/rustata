@@ -60,9 +60,9 @@ impl SortStream {
     /// The shuffle in front of a sort.
     pub fn shuffle<T: Copy>(&mut self, rows: &mut [T]) {
         let n = rows.len();
-        // More rows than the caches hold: the places are drawn ahead of the swaps, so that the
-        // processor can fetch many rows at once.
-        let ahead = if size_of_val(rows) < 1 << 25 { 1 } else { 256 };
+        // More rows than the first caches hold: the places are drawn ahead of the swaps, so that
+        // the processor can fetch many rows at once.
+        let ahead = if size_of_val(rows) < 1 << 18 { 1 } else { 256 };
         let mut places = [(0, 0); 256];
         let mut left = n;
         while left > 0 {

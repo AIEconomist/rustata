@@ -334,18 +334,17 @@ fn compute_svy_bread(
     }
     let mut h_act = vec![0.0; p * p];
     let n_rows = active_sample.len();
+    let mut design_rows = est.design.rows(session.dataset());
     match meta {
         ScoreMeta::SvyRegress | ScoreMeta::Logit | ScoreMeta::Probit | ScoreMeta::Poisson => {
             for (row, &in_sub) in active_sample.iter().enumerate().take(n_rows) {
                 if !in_sub || ws[row] == 0.0 {
                     continue;
                 }
-                let Some(mut x_all) =
-                    est.design
-                        .evaluate_row(session.dataset(), row, UnseenLevelPolicy::Zero)?
-                else {
+                let Some(x_all) = design_rows.get(row)? else {
                     continue;
                 };
+                let mut x_all = x_all.to_vec();
                 for (c, xj) in est.design.columns.iter().zip(x_all.iter_mut()) {
                     if c.is_omitted {
                         *xj = 0.0;
@@ -405,12 +404,10 @@ fn compute_svy_bread(
                 let Some(cat_idx) = cats.iter().position(|&c| (c - y).abs() <= 1e-12) else {
                     continue;
                 };
-                let Some(mut x_all) =
-                    est.design
-                        .evaluate_row(session.dataset(), row, UnseenLevelPolicy::Zero)?
-                else {
+                let Some(x_all) = design_rows.get(row)? else {
                     continue;
                 };
+                let mut x_all = x_all.to_vec();
                 for (c, xj) in est.design.columns.iter().zip(x_all.iter_mut()) {
                     if c.is_omitted {
                         *xj = 0.0;
@@ -537,12 +534,10 @@ fn compute_svy_bread(
                 if !in_sub || ws[row] == 0.0 {
                     continue;
                 }
-                let Some(mut x_all) =
-                    est.design
-                        .evaluate_row(session.dataset(), row, UnseenLevelPolicy::Zero)?
-                else {
+                let Some(x_all) = design_rows.get(row)? else {
                     continue;
                 };
+                let mut x_all = x_all.to_vec();
                 for (c, xj) in est.design.columns.iter().zip(x_all.iter_mut()) {
                     if c.is_omitted {
                         *xj = 0.0;
@@ -630,10 +625,7 @@ fn compute_svy_bread(
                 if !in_sub || ws[row] == 0.0 {
                     continue;
                 }
-                if let Some(x_all) =
-                    est.design
-                        .evaluate_row(session.dataset(), row, UnseenLevelPolicy::Zero)?
-                {
+                if let Some(x_all) = design_rows.get(row)? {
                     n_act_rows += 1;
                     for j in 0..n_design.min(x_all.len()) {
                         if x_all[j].is_finite() {

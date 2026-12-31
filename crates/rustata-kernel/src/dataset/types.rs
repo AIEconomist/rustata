@@ -903,6 +903,65 @@ impl PackedDouble {
         }
     }
 
+    /// [`StataNum::to_packed_float`] of this value. No branch depends on the value, so that a
+    /// loop over many of them can use vector instructions.
+    #[inline]
+    #[must_use]
+    pub fn to_packed_float(self) -> PackedFloat {
+        // `.a` is 1.0002... times 2^1023 as a `double`, and as many times 2^127 as a `float`.
+        const TO_FLOAT: f64 = f64::from_bits((1023 - 896) << 52);
+        let number = self.0 as f32;
+        let scaled = self.0 * TO_FLOAT;
+        let code = scaled as f32;
+        let is_code = (self.0 > MAX_STATA_DOUBLE)
+            & (f64::from(code) == scaled)
+            & (code.to_bits() & (FLOAT_MISSING_STEP_BITS - 1) == 0)
+            & (code <= f32::from_bits(FLOAT_MISSING_MAX_BITS));
+        let otherwise = if is_code {
+            code
+        } else {
+            PackedFloat::MISSING_DOT.raw()
+        };
+        PackedFloat::from_raw(if number.abs() <= MAX_STATA_FLOAT {
+            number + 0.0
+        } else {
+            otherwise
+        })
+    }
+
+    /// [`StataNum::to_packed_long`] of this value.
+    #[inline]
+    #[must_use]
+    pub fn to_packed_long(self) -> PackedLong {
+        if self.0 > f64::from(MIN_STATA_LONG) - 1.0 && self.0 < f64::from(MAX_STATA_LONG) + 1.0 {
+            PackedLong::finite(self.0 as i32)
+        } else {
+            self.to_stata_num().to_packed_long()
+        }
+    }
+
+    /// [`StataNum::to_packed_int`] of this value.
+    #[inline]
+    #[must_use]
+    pub fn to_packed_int(self) -> PackedInt {
+        if self.0 > f64::from(MIN_STATA_INT) - 1.0 && self.0 < f64::from(MAX_STATA_INT) + 1.0 {
+            PackedInt::finite(self.0 as i16)
+        } else {
+            self.to_stata_num().to_packed_int()
+        }
+    }
+
+    /// [`StataNum::to_packed_byte`] of this value.
+    #[inline]
+    #[must_use]
+    pub fn to_packed_byte(self) -> PackedByte {
+        if self.0 > f64::from(MIN_STATA_BYTE) - 1.0 && self.0 < f64::from(MAX_STATA_BYTE) + 1.0 {
+            PackedByte::finite(self.0 as i8)
+        } else {
+            self.to_stata_num().to_packed_byte()
+        }
+    }
+
     #[inline]
     #[must_use]
     pub const fn to_typed_num(self) -> TypedNum<f64> {
@@ -5149,6 +5208,74 @@ mod sort_key_tests {
             .map(|bits| PackedDouble::from_raw(f64::from_bits(bits)))
             .collect();
         check_validation(PackedDouble::finite(1.5), &cells);
+    }
+
+    #[test]
+    fn packed_doubles_change_their_type_as_numbers_do() {
+        let check = |value: f64| {
+            let (packed, number) = (
+                PackedDouble::from_raw(value),
+                PackedDouble::from_raw(value).to_stata_num(),
+            );
+            let float = |cell: PackedFloat| cell.raw().to_bits();
+            let bits = value.to_bits();
+            assert_eq!(
+                float(packed.to_packed_float()),
+                float(number.to_packed_float()),
+                "{bits:x}"
+            );
+            assert_eq!(packed.to_packed_long(), number.to_packed_long(), "{bits:x}");
+            assert_eq!(packed.to_packed_int(), number.to_packed_int(), "{bits:x}");
+            assert_eq!(packed.to_packed_byte(), number.to_packed_byte(), "{bits:x}");
+        };
+        let float_step = f64::from(MAX_STATA_FLOAT) - f64::from(MAX_STATA_FLOAT.next_down());
+        let limits = [
+            f64::from(MIN_STATA_BYTE),
+            f64::from(MAX_STATA_BYTE),
+            f64::from(MIN_STATA_INT),
+            f64::from(MAX_STATA_INT),
+            f64::from(MIN_STATA_LONG),
+            f64::from(MAX_STATA_LONG),
+            f64::from(MAX_STATA_FLOAT),
+            f64::from(MAX_STATA_FLOAT) + float_step / 2.0,
+            f64::from(MAX_STATA_FLOAT) + float_step,
+            f64::from(f32::MIN_POSITIVE),
+            f64::from(f32::from_bits(1)) / 2.0,
+            f64::from(f32::MAX),
+            MAX_STATA_DOUBLE,
+            0.0,
+            1.0,
+            f64::MAX,
+            f64::INFINITY,
+            f64::NAN,
+        ];
+        for limit in limits {
+            for sign in [limit, -limit] {
+                for near in [-1.0, -0.5, 0.0, 0.5, 1.0].map(|step| sign + step) {
+                    for value in [near.next_down(), near, near.next_up()] {
+                        check(value);
+                    }
+                }
+            }
+        }
+        // The codes of missing values and what stands beside them.
+        for tag in 0..=27 {
+            let code = DOUBLE_MISSING_BASE_BITS + tag * DOUBLE_MISSING_STEP_BITS;
+            for bits in [code - 1, code, code + 1, code + (1 << 29), code + (1 << 39)] {
+                check(f64::from_bits(bits));
+                check(f64::from_bits(bits | 1 << 63));
+            }
+        }
+        // Any bits, many of them with an exponent near the limits of the types.
+        let mut bits = 1_u64;
+        for step in 0..200_000_u64 {
+            bits = bits
+                .wrapping_mul(0x5851_F42D_4C95_7F2D)
+                .wrapping_add(0x1405_7B7E_F767_814F);
+            check(f64::from_bits(bits));
+            let exponent = [1023, 1030, 1037, 1054, 1149, 1150, 2045, 2046][(step % 8) as usize];
+            check(f64::from_bits(bits & !(0x7FF << 52) | exponent << 52));
+        }
     }
 
     #[test]

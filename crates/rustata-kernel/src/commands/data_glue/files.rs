@@ -102,6 +102,45 @@ pub(crate) struct PostHandle {
 }
 
 impl PostHandle {
+    /// The values of `exprs`, one for each variable and of its type.
+    fn values<E>(
+        &self,
+        exprs: &[E],
+        evaluate: impl Fn(&E) -> Result<StataValue, SessionError>,
+    ) -> Result<Vec<StataValue>, SessionError> {
+        if exprs.len() != self.names.len() {
+            return Err(SessionError::syntax(format!(
+                "post: {} expressions for {} variables",
+                exprs.len(),
+                self.names.len()
+            )));
+        }
+        let mut values = Vec::with_capacity(exprs.len());
+        for (expr, column) in exprs.iter().zip(&self.columns) {
+            let value = evaluate(expr)?;
+            let is_string = matches!(
+                column.storage_type(),
+                StataStorageType::Str(_) | StataStorageType::StrL
+            );
+            let is_text = !matches!(value, StataValue::Numeric(_));
+            if is_string != is_text {
+                return Err(SessionError::type_mismatch("type mismatch"));
+            }
+            values.push(value);
+        }
+        Ok(values)
+    }
+
+    fn add_row(&mut self, values: Vec<StataValue>) -> Result<(), SessionError> {
+        let row = self.n_obs;
+        for (column, value) in self.columns.iter_mut().zip(values) {
+            column.extend_missing(1);
+            column.set_value(row, value)?;
+        }
+        self.n_obs += 1;
+        Ok(())
+    }
+
     fn dataset(&self) -> Result<StataDataset, SessionError> {
         let mut ds = StataDataset::with_obs(self.n_obs);
         for (name, column) in self.names.iter().zip(&self.columns) {
@@ -279,7 +318,7 @@ fn exec_postfile(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
 }
 
 /// The parenthesised expressions of `post postname (exp) (exp) ...`.
-fn post_expressions(text: &str) -> Result<Vec<String>, SessionError> {
+pub(crate) fn post_expressions(text: &str) -> Result<Vec<String>, SessionError> {
     let bytes = text.as_bytes();
     let mut out = Vec::new();
     let mut i = 0;
@@ -335,62 +374,39 @@ fn post_expressions(text: &str) -> Result<Vec<String>, SessionError> {
     Ok(out)
 }
 
-/// `post postname (exp) (exp) ...`; any failure closes the handle.
-fn exec_post(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
+/// `post postname (exp) (exp) ...`.
+pub(crate) fn exec_post(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     let rest = rest.trim();
     let (handle, exprs) = rest.split_once(char::is_whitespace).unwrap_or((rest, ""));
-    let Some(mut post) = session.data_glue_state_mut().posts.remove(handle) else {
-        return Err(SessionError::runtime(
-            111,
-            format!("postfile {handle} not found"),
-        ));
-    };
-    let result = post_row(session, &mut post, exprs);
-    if result.is_ok() {
-        session
-            .data_glue_state_mut()
-            .posts
-            .insert(handle.to_string(), post);
-    } else {
+    let exprs = post_expressions(exprs);
+    let exprs = exprs.as_deref().map_err(Clone::clone);
+    post_row(session, handle, exprs, |session, source| {
+        eval_expr(&parse_expr(source)?, session, None)
+    })
+}
+
+/// Add the values of `exprs` to the file behind `handle`; any failure closes it.
+pub(crate) fn post_row<E>(
+    session: &mut StataSession,
+    handle: &str,
+    exprs: Result<&[E], SessionError>,
+    evaluate: impl Fn(&StataSession, &E) -> Result<StataValue, SessionError>,
+) -> Result<(), SessionError> {
+    let not_found = || SessionError::runtime(111, format!("postfile {handle} not found"));
+    let post = session.data_glue_state().posts.get(handle);
+    let post = post.ok_or_else(not_found)?;
+    let values = exprs.and_then(|exprs| post.values(exprs, |expr| evaluate(session, expr)));
+    let posts = &mut session.data_glue_state_mut().posts;
+    let result = values.and_then(|values| {
+        let post = posts.get_mut(handle).ok_or_else(not_found)?;
+        post.add_row(values)
+    });
+    if result.is_err()
+        && let Some(post) = posts.remove(handle)
+    {
         let _ = post.commit(session);
     }
     result
-}
-
-fn post_row(
-    session: &StataSession,
-    post: &mut PostHandle,
-    exprs: &str,
-) -> Result<(), SessionError> {
-    let exprs = post_expressions(exprs)?;
-    if exprs.len() != post.names.len() {
-        return Err(SessionError::syntax(format!(
-            "post: {} expressions for {} variables",
-            exprs.len(),
-            post.names.len()
-        )));
-    }
-    let mut values = Vec::with_capacity(exprs.len());
-    for (source, column) in exprs.iter().zip(&post.columns) {
-        let value = eval_expr(&parse_expr(source)?, session, None)?;
-        let is_string = matches!(
-            column.storage_type(),
-            StataStorageType::Str(_) | StataStorageType::StrL
-        );
-        let value = match (is_string, value) {
-            (true, v @ (StataValue::Str(_) | StataValue::StrBytes(_) | StataValue::StrL(_))) => v,
-            (false, v @ StataValue::Numeric(_)) => v,
-            _ => return Err(SessionError::type_mismatch("type mismatch")),
-        };
-        values.push(value);
-    }
-    let row = post.n_obs;
-    for (column, value) in post.columns.iter_mut().zip(values) {
-        column.extend_missing(1);
-        column.set_value(row, value)?;
-    }
-    post.n_obs += 1;
-    Ok(())
 }
 
 /// `postclose postname`: commit the handle's `.dta`.

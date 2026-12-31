@@ -145,7 +145,8 @@ impl Session {
                 return Err(RfError::InvalidInput("gather: column length differs from the kept sample".into()));
             }
         }
-        par::with_pool(par::threads_for(ctx.threads, self.n()), |pool| gather::gather_rows(self.row_order(), cols, pool))?
+        let order = self.row_order();
+        par::with_pool(par::threads_for(ctx.threads, self.n()), |pool| gather::gather_rows(order, cols, pool))?
     }
 
     pub fn clusters(&self) -> &[ClusterDim] {

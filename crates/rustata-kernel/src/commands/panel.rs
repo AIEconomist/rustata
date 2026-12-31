@@ -1,11 +1,13 @@
 use std::cmp::Ordering;
-use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap};
 
 use crate::commands::data_glue::detail_percentile;
 use crate::commands::{parse_options, split_options};
 use crate::dataset::ts_ops::{set_ts_delta, ts_delta};
 use crate::dataset::types::stata_f64_sort_key;
-use crate::dataset::{CHAR_TARGET_DTA, ColumnData, StataNum, StataVariable};
+use crate::dataset::{
+    CHAR_TARGET_DTA, ColumnData, ColumnLevels, FxBuildHasher, StataNum, StataVariable,
+};
 use crate::estimation::ml_common::in_key_order;
 use crate::estimation::timeseries::{DeclaredSeries, SeriesKey, rows_with_numbers};
 use crate::runtime::expr::eval_scalar_expr;
@@ -51,35 +53,6 @@ impl Ord for PanelKey {
 }
 
 impl PartialOrd for PanelKey {
-    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
-        Some(self.cmp(other))
-    }
-}
-
-/// Finite `f64` key ordered numerically (`-0.0` canonicalized to `+0.0`), avoiding `f64 as i64`
-/// truncation on large integer time values.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-struct FiniteF64Key(u64);
-
-impl FiniteF64Key {
-    #[inline]
-    fn new(v: f64) -> Self {
-        Self(canonical_f64_bits(v))
-    }
-
-    #[inline]
-    fn value(self) -> f64 {
-        f64::from_bits(self.0)
-    }
-}
-
-impl Ord for FiniteF64Key {
-    fn cmp(&self, other: &Self) -> Ordering {
-        self.value().total_cmp(&other.value())
-    }
-}
-
-impl PartialOrd for FiniteF64Key {
     fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
         Some(self.cmp(other))
     }
@@ -801,25 +774,18 @@ fn describe_panels(
 /// observation count; otherwise `"unbalanced"`.
 fn panel_only_balance(session: &StataSession, panel_var: &str) -> &'static str {
     let dataset = session.dataset();
-    let n_obs = dataset.n_obs();
-    let Some(p_var) = dataset.variable(panel_var) else {
+    let column = dataset.variable_index(panel_var);
+    let is_numeric = |&column: &usize| dataset.variables()[column].storage_type().is_numeric();
+    let Some(column) = column.filter(is_numeric) else {
         return "unbalanced";
     };
-    if n_obs == 0 {
-        return "unbalanced";
+    let rows = vec![true; dataset.n_obs()];
+    let panels = dataset.column_levels(column, &rows, session.processors());
+    let mut counts = vec![0_usize; panels.first_rows.len()];
+    for &panel in &panels.codes {
+        counts[panel as usize] += 1;
     }
-    let mut counts: HashMap<PanelKey, usize> = HashMap::new();
-    for row in 0..n_obs {
-        let Some(pn) = p_var.data().get_num(row) else {
-            continue;
-        };
-        *counts.entry(PanelKey::from_num(pn)).or_insert(0) += 1;
-    }
-    let mut iter = counts.values();
-    let Some(&first) = iter.next() else {
-        return "unbalanced";
-    };
-    if iter.all(|&c| c == first) {
+    if !counts.is_empty() && counts.iter().all(|&count| count == counts[0]) {
         "balanced"
     } else {
         "unbalanced"
@@ -926,15 +892,11 @@ fn validate_numeric_var(var: &StataVariable, role: &str) -> Result<(), SessionEr
 
 fn validate_numeric_integer_var(var: &StataVariable, role: &str) -> Result<(), SessionError> {
     validate_numeric_var(var, role)?;
-    for row in 0..var.len() {
-        if let Some(StataNum::Finite(v)) = var.data().get_num(row)
-            && v.fract() != 0.0
-        {
-            return Err(SessionError::runtime(
-                451,
-                format!("{role} {} may not contain noninteger values", var.name),
-            ));
-        }
+    if !var.data().has_whole_numbers() {
+        return Err(SessionError::runtime(
+            451,
+            format!("{role} {} may not contain noninteger values", var.name),
+        ));
     }
     Ok(())
 }
@@ -1216,31 +1178,32 @@ pub fn exec_xtdescribe(session: &mut StataSession, rest: &str) -> Result<(), Ses
     // Black-box Stata 19.5: `xtdescribe` skips `p == .` (while keeping extended missing `.a`..`.z`)
     // and counts every in-sample observation per panel (including rows with missing `t`), while
     // building the pattern columns from finite `t` values.
-    let mut panel_counts: BTreeMap<PanelKey, usize> = BTreeMap::new();
-    let mut panel_times: BTreeMap<PanelKey, Vec<FiniteF64Key>> = BTreeMap::new();
-    let mut all_times: BTreeSet<FiniteF64Key> = BTreeSet::new();
-    for (row, &on) in mask.iter().enumerate().take(n_obs) {
-        if !on {
-            continue;
-        }
-        let Some(pn) = p_var.data().get_num(row) else {
-            continue;
-        };
-        let pk = PanelKey::from_num(pn);
-        if pk == PanelKey::Missing(StataMissing::Dot) {
-            continue;
-        }
-        *panel_counts.entry(pk).or_insert(0) += 1;
-        let entry = panel_times.entry(pk).or_default();
-        if let Some(StataNum::Finite(t)) = t_var.data().get_num(row) {
-            let tk = FiniteF64Key::new(t);
-            entry.push(tk);
-            all_times.insert(tk);
+    let mut used = mask;
+    if p_var.data().any_missing(&used) {
+        let dot = Some(StataNum::Missing(StataMissing::Dot));
+        for (row, on) in used.iter_mut().enumerate() {
+            *on = *on && p_var.data().get_num(row) != dot;
         }
     }
+    let levels = |name: &str, used: &[bool]| {
+        let column = ds.variable_index(name).expect("validated");
+        ds.column_levels(column, used, session.processors())
+    };
+    let panels = levels(&panel_var, &used);
+    t_var.data().unselect_missing(&mut used);
+    let times = levels(&time_var, &used);
+    let n_times = times.first_rows.len();
 
-    let mut counts: Vec<f64> = panel_counts.values().map(|&c| c as f64).collect();
-    counts.sort_by(f64::total_cmp);
+    let mut counts = vec![0.0; panels.first_rows.len()];
+    // Where the times of each panel end up in `panel_times`.
+    let mut ends = vec![0_usize; panels.first_rows.len() + 1];
+    for (&panel, &time) in panels.codes.iter().zip(&times.codes) {
+        if panel != ColumnLevels::NONE {
+            counts[panel as usize] += 1.0;
+            ends[panel as usize + 1] += usize::from(time != ColumnLevels::NONE);
+        }
+    }
+    counts.sort_unstable_by(f64::total_cmp);
     let n = counts.len() as f64;
     let total: f64 = counts.iter().sum();
 
@@ -1259,8 +1222,8 @@ pub fn exec_xtdescribe(session: &mut StataSession, rest: &str) -> Result<(), Ses
     // Black-box Stata 19.5: `xtdescribe` requires at least 2 distinct finite time values; with
     // `<= 1` distinct time it records `r(N)` (`0` when all times are missing, else the number of
     // non-`.` panels) and returns `r(459)`.
-    if all_times.len() < 2 {
-        let r_n = if all_times.is_empty() { 0.0 } else { n };
+    if n_times < 2 {
+        let r_n = if n_times == 0 { 0.0 } else { n };
         session
             .r_returns_mut()
             .set_scalar("N", StataScalar::from_f64(r_n));
@@ -1311,22 +1274,48 @@ pub fn exec_xtdescribe(session: &mut StataSession, rest: &str) -> Result<(), Ses
             .set_scalar(k, StataScalar::from_f64(v));
     }
 
-    let time_list: Vec<FiniteF64Key> = all_times.into_iter().collect();
-    let mut pat_counts: BTreeMap<String, usize> = BTreeMap::new();
-    for ts in panel_times.values() {
-        let tset: HashSet<FiniteF64Key> = ts.iter().copied().collect();
-        let pat: String = time_list
-            .iter()
-            .map(|t| if tset.contains(t) { '1' } else { '.' })
-            .collect();
-        *pat_counts.entry(pat).or_insert(0) += 1;
+    // The times of the first panel, those of the second, and so on.
+    for panel in 1..ends.len() {
+        ends[panel] += ends[panel - 1];
     }
-    let mut sorted_pats: Vec<(String, usize)> = pat_counts.into_iter().collect();
-    sorted_pats.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+    let mut panel_times = vec![0_u32; ends[ends.len() - 1]];
+    let mut next = ends.clone();
+    for (&panel, &time) in panels.codes.iter().zip(&times.codes) {
+        if time != ColumnLevels::NONE {
+            panel_times[next[panel as usize]] = time;
+            next[panel as usize] += 1;
+        }
+    }
+    // A pattern is the list of its times in ascending order.
+    let mut patterns: HashMap<Vec<u32>, usize, FxBuildHasher> = HashMap::default();
+    let mut pattern: Vec<u32> = Vec::new();
+    for bounds in ends.windows(2) {
+        pattern.clear();
+        pattern.extend(&panel_times[bounds[0]..bounds[1]]);
+        if !pattern.is_sorted() {
+            pattern.sort_unstable();
+        }
+        pattern.dedup();
+        if let Some(count) = patterns.get_mut(&pattern) {
+            *count += 1;
+        } else {
+            patterns.insert(pattern.clone(), 1);
+        }
+    }
+    let mut sorted_pats: Vec<(Vec<u32>, usize)> = patterns.into_iter().collect();
+    // The most frequent ones first, then those that lack the first time in which two differ.
+    let by_first_gap = |a: &[u32], b: &[u32]| match a.iter().zip(b).find(|(a, b)| a != b) {
+        Some((a, b)) => b.cmp(a),
+        None => a.len().cmp(&b.len()),
+    };
+    sorted_pats.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| by_first_gap(&a.0, &b.0)));
 
     session.write_output_line(&format!("{panel_var}: n = {}", counts.len()));
-    session.write_output_line(&format!("{time_var}: T = {}", time_list.len()));
-    for (pat, cnt) in sorted_pats.into_iter().take(max_patterns) {
+    session.write_output_line(&format!("{time_var}: T = {n_times}"));
+    for (times, cnt) in sorted_pats.into_iter().take(max_patterns) {
+        let mut pat = vec![b'.'; n_times];
+        times.iter().for_each(|&time| pat[time as usize] = b'1');
+        let pat = String::from_utf8_lossy(&pat);
         let pct = 100.0 * (cnt as f64) / n;
         session.write_output_line(&format!("{cnt:>8}  {pct:6.2}%  {pat}"));
     }
@@ -1904,6 +1893,7 @@ pub fn exec_xttest0(session: &mut StataSession, rest: &str) -> Result<(), Sessio
         let mut y_vals: Vec<f64> = Vec::new();
         let mut x_cols: Vec<Vec<f64>> = vec![Vec::new(); k];
         let mut panel_keys: Vec<u64> = Vec::new();
+        let mut design_rows = est.design.rows(ds);
         for (row, &in_sample) in esample.iter().enumerate() {
             if !in_sample {
                 continue;
@@ -1914,12 +1904,7 @@ pub fn exec_xttest0(session: &mut StataSession, rest: &str) -> Result<(), Sessio
             let Some(StataNum::Finite(pv)) = pvar.data().get_num(row) else {
                 continue;
             };
-            let Some(full_x) = est.design.evaluate_row(
-                ds,
-                row,
-                crate::estimation::factor::UnseenLevelPolicy::Zero,
-            )?
-            else {
+            let Some(full_x) = design_rows.get(row)? else {
                 continue;
             };
             y_vals.push(yv);
@@ -1928,6 +1913,7 @@ pub fn exec_xttest0(session: &mut StataSession, rest: &str) -> Result<(), Sessio
             }
             panel_keys.push(stata_f64_sort_key(pv));
         }
+        drop(design_rows);
 
         let n = y_vals.len();
         if n == 0 {
@@ -2074,6 +2060,33 @@ xtset id t
     fn run(session: &mut StataSession, code: &str) -> i32 {
         crate::runtime::execute_source(session, "panel.do", code, None)
             .map_or_else(|error| error.rc(), |_| 0)
+    }
+
+    /// Panels are equal numbers, whatever their sign, or equal missing codes.
+    #[test]
+    fn panels_without_times_are_balanced_if_they_have_as_many_rows() {
+        let cases = [
+            ("0 -0 0 0 7.5 7.5 7.5 7.5", "balanced"),
+            ("0 -0 0 7 7 7 7", "unbalanced"),
+            (". .a . .a 3 3", "balanced"),
+            (". .a . .b 3 3", "unbalanced"),
+            ("1e300 2 -5", "balanced"),
+            ("4", "balanced"),
+            (".", "balanced"),
+        ];
+        for (ids, expected) in cases {
+            let mut session = StataSession::new(std::env::temp_dir());
+            let n = ids.split(' ').count();
+            let mut code = format!("set obs {n}\ngenerate double id = .\n");
+            for (row, id) in ids.split(' ').enumerate() {
+                code += &format!("replace id = {id} in {}\n", row + 1);
+            }
+            assert_eq!(run(&mut session, &code), 0);
+            assert_eq!(panel_only_balance(&session, "id"), expected, "{ids}");
+        }
+        let mut session = StataSession::new(std::env::temp_dir());
+        assert_eq!(run(&mut session, "generate double id = ."), 0);
+        assert_eq!(panel_only_balance(&session, "id"), "unbalanced");
     }
 
     /// After every kind of change `xtset` says what it says in a session that remembers nothing, and

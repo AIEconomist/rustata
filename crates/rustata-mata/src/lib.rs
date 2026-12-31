@@ -22,23 +22,37 @@ pub mod ast;
 #[forbid(unsafe_code)]
 pub(crate) mod bytecode;
 #[forbid(unsafe_code)]
+pub mod cell_rows;
+#[forbid(unsafe_code)]
 pub mod choice_sets;
+#[forbid(unsafe_code)]
+pub mod comparison_sums;
 #[forbid(unsafe_code)]
 pub mod dense;
 #[forbid(unsafe_code)]
 mod display;
 pub(crate) mod effects;
 mod eigen;
+#[forbid(unsafe_code)]
+pub mod elimination;
 pub mod error;
 mod fast_ir;
+#[forbid(unsafe_code)]
+pub mod fused;
 pub mod host;
+// The covariance matrix of proportions.
+pub mod indicator_products;
 #[forbid(unsafe_code)]
 pub mod jacobi;
 pub mod lexer;
 #[forbid(unsafe_code)]
 pub mod linalg;
 #[forbid(unsafe_code)]
+mod number_blocks;
+#[forbid(unsafe_code)]
 mod number_loops;
+#[forbid(unsafe_code)]
+mod number_order;
 pub mod opt_core;
 pub mod opt_numderiv;
 #[forbid(unsafe_code)]
@@ -52,6 +66,9 @@ pub mod pairwise;
 #[forbid(unsafe_code)]
 pub(crate) mod parallel;
 pub mod parser;
+#[forbid(unsafe_code)]
+pub mod rotations;
+mod row_loops;
 #[forbid(unsafe_code)]
 pub(crate) mod scratch_pool;
 #[forbid(unsafe_code)]
@@ -72,6 +89,8 @@ pub mod vectors;
 pub mod vm;
 #[forbid(unsafe_code)]
 pub mod vmath;
+#[forbid(unsafe_code)]
+pub mod within;
 
 pub use error::{MataError, MataResult};
 pub use host::{

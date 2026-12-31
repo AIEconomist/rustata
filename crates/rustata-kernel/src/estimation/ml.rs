@@ -1904,11 +1904,10 @@ fn refresh_model_for_live_dataset(
             alias_snapshot: None,
         };
         eq.design = vec![0.0; n_kept * eq.param_len];
+        let mut design_rows = eq_design.rows(session.dataset());
         for (cells, &r) in eq.design.chunks_mut(eq.param_len).zip(&kept_rows) {
-            if let Some(row_vals) =
-                eq_design.evaluate_row(session.dataset(), r, UnseenLevelPolicy::Zero)?
-            {
-                for ((cell, &val), &omitted) in cells.iter_mut().zip(&row_vals).zip(&eq.omitted) {
+            if let Some(row_vals) = design_rows.get(r)? {
+                for ((cell, &val), &omitted) in cells.iter_mut().zip(row_vals).zip(&eq.omitted) {
                     *cell = if omitted { 0.0 } else { val };
                 }
             }
