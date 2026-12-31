@@ -4095,6 +4095,7 @@ fn exec_intreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessi
         het_constant = false;
     }
     let parsed_het = match het_list.trim() {
+        "" if !het_constant => return Err(SessionError::runtime(100, "varlist required")),
         "" => None,
         list => {
             let list = expand_plain_wildcards(session.dataset(), list)?;

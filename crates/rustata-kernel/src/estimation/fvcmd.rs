@@ -2740,7 +2740,7 @@ fn exec_revar(session: &mut StataSession, rest: &str, fv: bool) -> Result<(), Se
     let (mut list, mut substitute) = (false, false);
     for opt in parse_options(&opts)? {
         let short = |full: &str, least: usize| {
-            opt.arg.is_none() && opt.name.len() >= least && full.starts_with(&opt.name)
+            opt.arg.is_none() && opt.name.len() >= least && full.starts_with(&opt.raw_name)
         };
         match opt.name.to_ascii_lowercase().as_str() {
             _ if short("list", 1) => list = true,

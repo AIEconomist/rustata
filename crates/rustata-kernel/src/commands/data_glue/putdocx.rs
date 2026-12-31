@@ -3759,7 +3759,9 @@ fn append_etable_body_rows(
     }
     let table_mat = &unmarked;
     let is_mixed = matches!(est_cmd, "mixed" | "xtmixed" | "xtmelogit");
-    let is_intreg = est_cmd == "intreg";
+    // With `het()` the log of sigma is an equation like any other.
+    let is_intreg =
+        est_cmd == "intreg" && !active_est.is_some_and(|e| e.macros.contains_key("het"));
     let is_xtreg_mle = est_cmd == "xtreg"
         && active_est
             .and_then(|e| e.macros.get("model"))

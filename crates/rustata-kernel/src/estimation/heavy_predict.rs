@@ -2359,6 +2359,16 @@ fn predict_mixed(
                 .is_some_and(|s| s.starts_with("reses:"))
         })
         .collect();
+    // Every level of the model counts, also those that `relevel()` leaves out.
+    let mut levels: Vec<&AbsorbedFeEstimate> = Vec::new();
+    for entry in &re_entries {
+        if levels
+            .iter()
+            .all(|seen| seen.group_vars != entry.group_vars)
+        {
+            levels.push(entry);
+        }
+    }
     let mut level_label = String::new();
     if let Some(level) = only_level.filter(|level| !level.is_empty()) {
         // Black-box Stata 19.5: random effects of this level alone, but fitted values and
@@ -2393,8 +2403,16 @@ fn predict_mixed(
         level_label = format!(", level({level})");
     }
 
-    let (head, mask) = predict_head_and_mask(session, main_raw)?;
+    let (head, mut mask) = predict_head_and_mask(session, main_raw)?;
     let n_obs = session.dataset().n_obs();
+    if !matches!(stat, Stat::Xb | Stat::Stdp) {
+        // Black-box Stata 19.5: missing where the fit has not seen the group of any level.
+        for (row, keep) in mask.iter_mut().enumerate() {
+            for level in &levels {
+                *keep = *keep && eval_re_entry(level, session, row, false)?.is_some();
+            }
+        }
+    }
 
     if matches!(stat, Stat::Reffects | Stat::Reses) {
         let list = if matches!(stat, Stat::Reffects) {
@@ -2460,7 +2478,8 @@ fn predict_mixed(
             for ((newvar, storage), entry) in se_targets.vars.iter().zip(se_entries.iter()) {
                 let mut vals = Vec::with_capacity(n_obs);
                 for (row, &keep) in mask.iter().enumerate().take(n_obs) {
-                    if !keep {
+                    // Unlike the statistic `reses`, the option knows the rows of the fit alone.
+                    if !keep || !session.in_e_sample(row) {
                         vals.push(None);
                         continue;
                     }

@@ -12,11 +12,12 @@ use crate::dataset::{
     StataNum, StataStorageType, StataValue, StataVariable, StrLValue, panel_declaration,
 };
 use crate::estimation::bootstrap::{
-    ExpItem, SavingSpec, Stat, StatSource, evaluate_stats, find_top_level, parse_exp_list,
-    parse_saving, resolve_stats_with_prefix,
+    ExpItem, SavingSpec, Stat, StatSource, canonical_bootstrap_cmdname, evaluate_stats,
+    find_top_level, parse_exp_list, parse_saving, resolve_stats_with_prefix,
 };
 use crate::estimation::simulate::all_scalars;
-use crate::runtime::{peel_prefixes, split_command_word};
+use crate::estimation::statsby::split_prefixes;
+use crate::runtime::split_command_word;
 use crate::session::{SessionError, StataScalar, StataSession};
 
 /// Safety cap on total generated rolling windows so pathological `start()`/`end()` inputs fail
@@ -689,7 +690,7 @@ pub fn exec_rolling(
                     eq: None,
                 }]
             } else {
-                all_scalars(session, split_command_word(peel_prefixes(&command).1).0)?
+                all_scalars(session, &command)?
             }
         } else {
             parsed_items
@@ -787,7 +788,8 @@ pub fn exec_rolling(
         let n_out = windows.len();
         let mut out_ds = StataDataset::new();
         out_ds.set_obs(n_out)?;
-        let cmdname = command.split_whitespace().next().unwrap_or("rolling");
+        let own = &command[split_prefixes(session, &command).0..];
+        let cmdname = canonical_bootstrap_cmdname(split_command_word(own).0);
         out_ds.set_dataset_label(Some(format!("rolling: {cmdname}")));
 
         if let Some(pvar_name) = &decl.panel_var {

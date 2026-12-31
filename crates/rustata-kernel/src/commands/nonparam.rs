@@ -2413,7 +2413,7 @@ fn post_sdtest_two(
     sd1: f64,
     n2: usize,
     sd2: f64,
-    pooled_sd: Option<f64>,
+    sd_all: f64,
 ) -> Result<(), SessionError> {
     if n1 < 2 || n2 < 2 {
         return Err(SessionError::runtime(2001, "insufficient observations"));
@@ -2426,9 +2426,8 @@ fn post_sdtest_two(
     let p_two = (2.0 * p_l.min(p_u)).min(1.0);
     session.r_returns_mut().clear();
     set_r_num(session, "N", (n1 + n2) as f64);
-    if let Some(sp) = pooled_sd {
-        set_r_num(session, "sd", sp);
-    }
+    // Black-box Stata 19.5: of all values together, also of two variables.
+    set_r_num(session, "sd", sd_all);
     set_r_num(session, "sd_1", sd1);
     set_r_num(session, "sd_2", sd2);
     set_r_num(session, "df_1", df1);
@@ -2506,7 +2505,7 @@ pub fn exec_sdtest(session: &mut StataSession, rest: &str) -> Result<(), Session
         let (_, sd1) = sample_mean_sd(&g1);
         let (_, sd2) = sample_mean_sd(&g2);
         let (_, sd_all) = sample_mean_sd(&all_vals);
-        return post_sdtest_two(session, g1.len(), sd1, g2.len(), sd2, Some(sd_all));
+        return post_sdtest_two(session, g1.len(), sd1, g2.len(), sd2, sd_all);
     }
 
     let Some((lhs_raw, rhs_raw)) = spec.split_once("==").or_else(|| spec.split_once('=')) else {
@@ -2535,7 +2534,10 @@ pub fn exec_sdtest(session: &mut StataSession, rest: &str) -> Result<(), Session
         }
         let (_, sd1) = sample_mean_sd(&xs1);
         let (_, sd2) = sample_mean_sd(&xs2);
-        return post_sdtest_two(session, xs1.len(), sd1, xs2.len(), sd2, None);
+        let (n1, n2) = (xs1.len(), xs2.len());
+        xs1.append(&mut xs2);
+        let (_, sd_all) = sample_mean_sd(&xs1);
+        return post_sdtest_two(session, n1, sd1, n2, sd2, sd_all);
     }
 
     // One-sample variance test: `sdtest var == #sd0`.
@@ -2611,7 +2613,13 @@ pub fn exec_sdtesti(session: &mut StataSession, rest: &str) -> Result<(), Sessio
         let sd1 = parse_num(toks[2])?;
         let n2 = parse_num(toks[3])? as usize;
         let sd2 = parse_num(toks[5])?;
-        post_sdtest_two(session, n1, sd1, n2, sd2, None)
+        // Without both means the values have no standard deviation together.
+        let mean = |token: &str| token.parse().unwrap_or(f64::NAN);
+        let (w1, w2) = (n1 as f64, n2 as f64);
+        let between = w1 * w2 / (w1 + w2) * (mean(toks[1]) - mean(toks[4])).powi(2);
+        let within = (w1 - 1.0) * sd1 * sd1 + (w2 - 1.0) * sd2 * sd2;
+        let sd_all = ((within + between) / (w1 + w2 - 1.0)).sqrt();
+        post_sdtest_two(session, n1, sd1, n2, sd2, sd_all)
     } else {
         Err(SessionError::syntax(
             "sdtesti requires 4 or 6 numeric arguments",

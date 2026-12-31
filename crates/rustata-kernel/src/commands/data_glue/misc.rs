@@ -2016,15 +2016,22 @@ fn exec_table_v17(
     }
     let (body, weight_spec) = crate::estimation::sample::extract_weight_clause(main)?;
     if showcounts {
-        // Black-box Stata 19.5: the same as `statistic(count ...)` of all variables, at the end.
+        // Black-box Stata 19.5: `statistic(count ...)` of all variables, where the first one is or
+        // at the end.
         let mut counted: Vec<String> = Vec::new();
         for name in stat_specs.iter().flat_map(|(_, vars, _)| vars) {
             if !counted.contains(name) {
                 counted.push(name.clone());
             }
         }
+        let is_count = |(stat, _, across): &(String, Vec<String>, Vec<Vec<String>>)| {
+            matches!(stat.as_str(), "count" | "n") && across.is_empty()
+        };
+        let place = stat_specs.iter().position(is_count);
+        stat_specs.retain(|spec| !is_count(spec));
         if !counted.is_empty() {
-            stat_specs.push(("count".to_string(), counted, Vec::new()));
+            let place = place.unwrap_or(stat_specs.len());
+            stat_specs.insert(place, ("count".to_string(), counted, Vec::new()));
         }
     }
     if stat_specs.is_empty() {

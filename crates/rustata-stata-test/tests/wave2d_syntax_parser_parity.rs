@@ -23633,6 +23633,11 @@ foreach version in 7 8 {
         frame post out ("version `version': `words'") (`rc') (e(N))
     }
 }
+quietly save held, replace
+foreach words in "h h, C" "h h, c var(q)" "ho i" "drop h" "u h" "unh i" "hold j" "drop _all" "unhold j" {
+    capture version 7: estimates `words'
+    frame post out ("version 7: `words'") (_rc) (c(changed))
+}
 foreach options in dif diff difficult "showstep trace gradient hessian" "technique(nr)" "difficult(1)" {
     foreach command in logit probit {
         capture `command' d x, `options'
@@ -23647,7 +23652,7 @@ capture etregress y= x, treat(d= z) twostep
 frame post out ("etregress") (_rc) (_b[y:x])
 capture regress y= x
 frame post out ("regress") (_rc) (.)
-foreach options in sub subst su l li list "sub list" "sub(1)" {
+foreach options in sub subst su l li list "sub list" "sub(1)" L SUB {
     capture tsrevar x L.x, `options'
     frame post out ("tsrevar `options'") (_rc) (`: word count `r(varlist)'')
 }
@@ -23660,7 +23665,7 @@ foreach df in 10 2.5 . "" 0 -1 x {
     frame post out ("nlcom `df'") (`rc') (T[4,1])
 }
 set level 90
-nlcom (a: _b[x]*2), df(10) post level()
+quietly nlcom (a: _b[x]*2), df(10) post level()
 matrix T = r(table)
 frame post out ("nlcom, level") (r(level)) (T[5,1])
 foreach command in "ci means x" "ci proportions d" "ci variances x" "prtest d == .5" "prtesti 40 .4 .5" "ameans x" {
@@ -23668,7 +23673,7 @@ foreach command in "ci means x" "ci proportions d" "ci variances x" "prtest d ==
     frame post out ("level: `command'") (r(level)) (r(lb))
 }
 set level 95
-test a
+quietly test a
 frame post out ("nlcom, post") (e(df_r)) (r(F))
 * Only the outer pair of compound quotes counts.
 local text one
@@ -23680,9 +23685,29 @@ capture local a `"x"' y
 frame post out ("quotes 3") (_rc) (`: length local a')
 capture global a `"x" y"'
 frame post out ("quotes 4") (_rc) (`: length global a')
-xtivreg y (x = z), fe
+capture xtivreg y (x = z), fe
 frame post out ("xtivreg `e(version)'") (_rc) (.)
+capture xtivreg y (x = z), fd
+frame post out ("xtivreg, fd `e(version)'") (_rc) (.)
+* How often the table has the number of observations of a row.
+foreach list in "mean x" "mean x) statistic(count x" "count x) statistic(mean x z" "mean x z) statistic(n z" {
+    quietly table d, statistic(`list') showcounts nototals
+    quietly collect export counts.txt, replace
+    file open counts using counts.txt, read text
+    file read counts line
+    local seen 0
+    while r(eof) == 0 {
+        foreach word in `=subinstr("`line'", char(9), " ", .)' {
+            local seen = `seen' + ("`word'" == "40")
+        }
+        file read counts line
+    }
+    file close counts
+    frame post out ("table, statistic(`list')") (`seen') (.)
+}
 frame change out
+quietly replace what = string(rc) + " " + what
+drop rc
 "#,
     ]
     .concat();
@@ -23700,6 +23725,21 @@ program own, rclass
     return scalar B_2 = 4
     return local text "a"
 end
+program plain
+    syntax [if] [in]
+    summarize x `if' `in'
+end
+program added, rclass
+    syntax [if] [in]
+    return scalar zz = 1
+    return scalar aa = 1
+    summarize x `if' `in', meanonly
+    return add
+    return scalar zz = 2
+end
+gen late = cond(id == 1, ., x)
+gen dlate = cond(id == 1, ., d)
+gen zlate = cond(id == 1, 1, z)
 frame create out str80 what double rc str244 names double value
 program collected
     args what rc
@@ -23716,7 +23756,9 @@ program collected
     }
     frame post out ("`what'") (`rc') ("`names'") (`last')
 end
-foreach command in "summarize x, detail" "summarize x, meanonly" "ci means x" "ci proportions d" "ameans x" "tabulate d" "count if x > 2" "own" "display 1" {
+local commands `" "summarize x, detail" "summarize x, meanonly" "ci means x" "ci proportions d" "ameans x" "tabulate d" "count if x > 2" "own" "display 1" plain added "version 18: own" "summarize late" "summarize late, detail" "summarize late, meanonly" "tabulate dlate t, chi2" "regress y x zlate" "'
+local commands `" `commands' "ttest x == 0" "ttest x == y" "prtest d == .5" "sdtest x == y" "ci variances x" "correlate x y, covariance" "sktest x" "centile x" "kwallis x, by(d)" "signtest x = y" "robvar x, by(d)" "oneway x d" "swilk x" "inspect x" "'
+foreach command of local commands {
     preserve
     capture statsby, by(id) clear: `command'
     collected "statsby `command'" `=_rc'
@@ -23733,10 +23775,16 @@ capture rolling, window(3) clear: summarize x
 collected "rolling" `=_rc'
 restore
 preserve
+capture rolling, window(3) clear: version 18: own
+collected "rolling, version" `=_rc'
+restore
+preserve
 capture simulate, reps(3): summarize x
 collected "simulate" `=_rc'
 restore
 frame change out
+quietly replace what = string(rc) + " " + what
+drop rc
 "#,
     ]
     .concat();
@@ -23756,17 +23804,18 @@ program fitted
         frame post out ("`what'") ("") (`rc') (.)
         exit
     }
+    local columns = colsof(r(table))
     local names : colfullnames e(b)
     local last : word `=colsof(e(b)) - 1' of `names'
     frame post out ("`what'") ("`names'") (_b[model:x]) (_se[model:x])
     frame post out ("`what'") ("`last'") (_b[`last']) (_se[`last'])
-    local text "`e(het)' `e(chi2type)' `e(vce)'"
+    local text "`columns' `e(het)' `e(chi2type)' `e(vce)'"
     foreach name in N ll_0 df_m k k_eq k_eq_model k_aux rank sigma N_clust {
         local text "`text' `=string(e(`name'))'"
     }
     frame post out ("`what'") ("`text'") (e(ll)) (e(chi2))
 end
-foreach options in "het(z)" "h(z)" "het(z x)" "het(i.t z) vce(robust)" "het(z) vce(cluster id)" "het()" "het(z, noconstant)" "het(z, nocons) noconstant" "het(z z)" "het(z, zz)" "het(z, nocon)" het "het(nothere)" {
+foreach options in "het(z)" "h(z)" "het(z x)" "het(i.t z) vce(robust)" "het(z) vce(cluster id)" "het()" "het(z, noconstant)" "het(z, nocons) noconstant" "het(z z)" "het(z, zz)" "het(z, nocon)" het "het(nothere)" "het(, noconstant)" {
     capture intreg y y2 x, `options'
     fitted "`options'" `=_rc'
 }
@@ -23822,6 +23871,19 @@ foreach options in "fitted relevel(g)" "fitted relevel(id)" "fitted relev(i)" "f
     capture predict double new1, `options'
     noted "`options'" `=_rc'
 }
+* Rows of a group that the fit has not seen, and a row outside of it in one that it has.
+gen far = y + mod(g*3, 5)
+quietly mixed far x if !inrange(_n, 100, 114) || g: || id:
+foreach options in "fitted" "residuals" "reffects" "fitted relevel(g)" "residuals relevel(g)" "reffects relevel(g)" "reses relevel(g)" "reffects relevel(g) reses(newse)" {
+    local names new1
+    if inlist("`options'", "reffects") local names new1 new2
+    predict double `names', `options'
+    foreach name of varlist new* {
+        quietly summarize `name'
+        frame post out ("`options'") ("outside") (r(N)) (`name'[100]) (`name'[112])
+    }
+    drop new*
+}
 gen steep = y + z*(mod(id*3, 7) - 3)/2
 quietly mixed steep x || id: z
 foreach list in "new1 new2" "new1" "new1 new2 new3" {
@@ -23836,6 +23898,8 @@ foreach options in "fitted level(g)" "fitted l(id)" "fitted relevel(g)" "reffect
     noted "xtmixed `options'" `=_rc'
 }
 frame change out
+quietly replace what = string(rc) + " " + what
+drop rc
 "#,
     ]
     .concat();

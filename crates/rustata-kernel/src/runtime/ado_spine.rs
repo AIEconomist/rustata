@@ -1878,18 +1878,15 @@ fn exec_unabbrev(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
 // _estimates
 // =============================================================================================
 
-fn exec_estimates(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
+pub(crate) fn exec_estimates(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     with_changed_flag_kept(session, |session| exec_estimates_subcommand(session, rest))
 }
 
-pub(crate) fn exec_estimates_subcommand(
-    session: &mut StataSession,
-    rest: &str,
-) -> Result<(), SessionError> {
+fn exec_estimates_subcommand(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     let (main, opts) = split_options(rest);
     let (sub, args) = first_word(main);
     match sub {
-        "hold" => {
+        "h" | "ho" | "hol" | "hold" => {
             let name = single_name(args).map_err(|error| match args.trim().find(['[', ' ']) {
                 Some(1..) => SessionError::runtime(101, "one name expected"),
                 _ => error,
@@ -1900,7 +1897,7 @@ pub(crate) fn exec_estimates_subcommand(
             let mut as_estimates = false;
             let mut varname: Option<String> = None;
             for opt in parse_options(opts)? {
-                match opt.name.to_ascii_lowercase().as_str() {
+                match opt.raw_name.as_str() {
                     o if abbrev(o, "copy", 1) && opt.arg.is_none() => copy = true,
                     o if abbrev(o, "restore", 1) && opt.arg.is_none() => restore = true,
                     o if abbrev(o, "nullok", 1) && opt.arg.is_none() => nullok = true,
@@ -2009,7 +2006,7 @@ pub(crate) fn exec_estimates_subcommand(
             });
             Ok(())
         }
-        "unhold" => {
+        "u" | "un" | "unh" | "unho" | "unhol" | "unhold" => {
             no_options(opts)?;
             // `_b[x]` and `a b` are names that no results have.
             let name = match single_name(args) {
@@ -2020,9 +2017,14 @@ pub(crate) fn exec_estimates_subcommand(
         }
         "drop" => {
             no_options(opts)?;
-            let names: Vec<String> = args.split_whitespace().map(str::to_string).collect();
+            let mut names: Vec<String> = args.split_whitespace().map(str::to_string).collect();
             if names.is_empty() {
                 return Err(opt_err("name required"));
+            }
+            if names == ["_all"] {
+                let held = session.ado_spine().held_estimates.iter();
+                names = held.map(|h| h.name.clone()).collect();
+                names.extend(session.stored_estimates().keys().cloned());
             }
             for name in names {
                 if let Some(pos) = session

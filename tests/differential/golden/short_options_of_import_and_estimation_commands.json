@@ -9,875 +9,389 @@
     "sample": null,
     "dataset": {
       "dataset_label": null,
-      "n_obs": 77,
+      "n_obs": 93,
       "variables": [
         {
           "name": "what",
           "storage_type": {
             "kind": "str",
-            "width": 40
+            "width": 42
           },
           "label": null,
-          "display_format": "%40s",
+          "display_format": "%42s",
           "value_label_name": null,
           "values": [
             {
               "kind": "str",
-              "value": "csv c"
+              "value": "0 csv c"
             },
             {
               "kind": "str",
-              "value": "csv c ca"
+              "value": "0 csv c ca"
             },
             {
               "kind": "str",
-              "value": "csv c nam"
+              "value": "0 csv c nam"
             },
             {
               "kind": "str",
-              "value": "csv c non"
+              "value": "0 csv c non"
             },
             {
               "kind": "str",
-              "value": "csv d"
+              "value": "0 csv d"
             },
             {
               "kind": "str",
-              "value": "txt t"
+              "value": "0 txt t"
             },
             {
               "kind": "str",
-              "value": "txt c t"
+              "value": "198 txt c t"
             },
             {
               "kind": "str",
-              "value": "txt t c"
+              "value": "198 txt t c"
             },
             {
               "kind": "str",
-              "value": "csv C"
+              "value": "198 csv C"
             },
             {
               "kind": "str",
-              "value": "csv c(1)"
+              "value": "198 csv c(1)"
             },
             {
               "kind": "str",
-              "value": "csv n"
+              "value": "0 csv n"
             },
             {
               "kind": "str",
-              "value": "csv no"
+              "value": "198 csv no"
             },
             {
               "kind": "str",
-              "value": "mi()"
+              "value": "0 mi()"
             },
             {
               "kind": "str",
-              "value": "hold c"
+              "value": "0 hold c"
             },
             {
               "kind": "str",
-              "value": "hold c r"
+              "value": "0 hold c r"
             },
             {
               "kind": "str",
-              "value": "hold c n"
+              "value": "0 hold c n"
             },
             {
               "kind": "str",
-              "value": "hold c var(q)"
+              "value": "0 hold c var(q)"
             },
             {
               "kind": "str",
-              "value": "hold v(q)"
+              "value": "198 hold v(q)"
             },
             {
               "kind": "str",
-              "value": "hold e"
+              "value": "198 hold e"
             },
             {
               "kind": "str",
-              "value": "hold copy(1)"
+              "value": "198 hold copy(1)"
             },
             {
               "kind": "str",
-              "value": "version 7: hold h"
+              "value": "0 version 7: hold h"
             },
             {
               "kind": "str",
-              "value": "version 7: unhold h"
+              "value": "0 version 7: unhold h"
             },
             {
               "kind": "str",
-              "value": "version 7: hold h, copy"
+              "value": "0 version 7: hold h, copy"
             },
             {
               "kind": "str",
-              "value": "version 7: unhold h, not"
+              "value": "198 version 7: unhold h, not"
             },
             {
               "kind": "str",
-              "value": "version 7: unhold h"
+              "value": "0 version 7: unhold h"
             },
             {
               "kind": "str",
-              "value": "version 8: hold h"
+              "value": "198 version 8: hold h"
             },
             {
               "kind": "str",
-              "value": "version 8: unhold h"
+              "value": "198 version 8: unhold h"
             },
             {
               "kind": "str",
-              "value": "version 8: hold h, copy"
+              "value": "198 version 8: hold h, copy"
             },
             {
               "kind": "str",
-              "value": "version 8: unhold h, not"
+              "value": "198 version 8: unhold h, not"
             },
             {
               "kind": "str",
-              "value": "version 8: unhold h"
+              "value": "198 version 8: unhold h"
             },
             {
               "kind": "str",
-              "value": "logit dif"
+              "value": "198 version 7: h h, C"
             },
             {
               "kind": "str",
-              "value": "probit dif"
+              "value": "0 version 7: h h, c var(q)"
             },
             {
               "kind": "str",
-              "value": "logit diff"
+              "value": "0 version 7: ho i"
             },
             {
               "kind": "str",
-              "value": "probit diff"
+              "value": "0 version 7: drop h"
             },
             {
               "kind": "str",
-              "value": "logit difficult"
+              "value": "111 version 7: u h"
             },
             {
               "kind": "str",
-              "value": "probit difficult"
+              "value": "0 version 7: unh i"
             },
             {
               "kind": "str",
-              "value": "logit showstep trace gradient hessian"
+              "value": "0 version 7: hold j"
             },
             {
               "kind": "str",
-              "value": "probit showstep trace gradient hessian"
+              "value": "0 version 7: drop _all"
             },
             {
               "kind": "str",
-              "value": "logit technique(nr)"
+              "value": "111 version 7: unhold j"
             },
             {
               "kind": "str",
-              "value": "probit technique(nr)"
+              "value": "0 logit dif"
             },
             {
               "kind": "str",
-              "value": "logit difficult(1)"
+              "value": "0 probit dif"
             },
             {
               "kind": "str",
-              "value": "probit difficult(1)"
+              "value": "0 logit diff"
             },
             {
               "kind": "str",
-              "value": "heckman y= x"
+              "value": "0 probit diff"
             },
             {
               "kind": "str",
-              "value": "heckman y =x z"
+              "value": "0 logit difficult"
             },
             {
               "kind": "str",
-              "value": "heckman y=x"
+              "value": "0 probit difficult"
             },
             {
               "kind": "str",
-              "value": "heckman y = x z"
+              "value": "0 logit showstep trace gradient hessian"
             },
             {
               "kind": "str",
-              "value": "heckman y == x"
+              "value": "0 probit showstep trace gradient hessian"
             },
             {
               "kind": "str",
-              "value": "etregress"
+              "value": "0 logit technique(nr)"
             },
             {
               "kind": "str",
-              "value": "regress"
+              "value": "0 probit technique(nr)"
             },
             {
               "kind": "str",
-              "value": "tsrevar sub"
+              "value": "198 logit difficult(1)"
             },
             {
               "kind": "str",
-              "value": "tsrevar subst"
+              "value": "198 probit difficult(1)"
             },
             {
               "kind": "str",
-              "value": "tsrevar su"
+              "value": "0 heckman y= x"
             },
             {
               "kind": "str",
-              "value": "tsrevar l"
+              "value": "0 heckman y =x z"
             },
             {
               "kind": "str",
-              "value": "tsrevar li"
+              "value": "0 heckman y=x"
             },
             {
               "kind": "str",
-              "value": "tsrevar list"
+              "value": "0 heckman y = x z"
             },
             {
               "kind": "str",
-              "value": "tsrevar sub list"
+              "value": "198 heckman y == x"
             },
             {
               "kind": "str",
-              "value": "tsrevar sub(1)"
+              "value": "0 etregress"
             },
             {
               "kind": "str",
-              "value": "nlcom 10"
+              "value": "198 regress"
             },
             {
               "kind": "str",
-              "value": "nlcom 2.5"
+              "value": "0 tsrevar sub"
             },
             {
               "kind": "str",
-              "value": "nlcom ."
+              "value": "0 tsrevar subst"
             },
             {
               "kind": "str",
-              "value": "nlcom "
+              "value": "198 tsrevar su"
             },
             {
               "kind": "str",
-              "value": "nlcom 0"
+              "value": "0 tsrevar l"
             },
             {
               "kind": "str",
-              "value": "nlcom -1"
+              "value": "0 tsrevar li"
             },
             {
               "kind": "str",
-              "value": "nlcom x"
+              "value": "0 tsrevar list"
             },
             {
               "kind": "str",
-              "value": "nlcom, level"
+              "value": "198 tsrevar sub list"
             },
             {
               "kind": "str",
-              "value": "level: ci means x"
+              "value": "198 tsrevar sub(1)"
             },
             {
               "kind": "str",
-              "value": "level: ci proportions d"
+              "value": "198 tsrevar L"
             },
             {
               "kind": "str",
-              "value": "level: ci variances x"
+              "value": "198 tsrevar SUB"
             },
             {
               "kind": "str",
-              "value": "level: prtest d == .5"
+              "value": "0 nlcom 10"
             },
             {
               "kind": "str",
-              "value": "level: prtesti 40 .4 .5"
+              "value": "0 nlcom 2.5"
             },
             {
               "kind": "str",
-              "value": "level: ameans x"
+              "value": "0 nlcom ."
             },
             {
               "kind": "str",
-              "value": "nlcom, post"
+              "value": "0 nlcom "
             },
             {
               "kind": "str",
-              "value": "quotes 1"
+              "value": "125 nlcom 0"
             },
             {
               "kind": "str",
-              "value": "quotes 2"
+              "value": "125 nlcom -1"
             },
             {
               "kind": "str",
-              "value": "quotes 3"
+              "value": "121 nlcom x"
             },
             {
               "kind": "str",
-              "value": "quotes 4"
+              "value": "90 nlcom, level"
             },
             {
               "kind": "str",
-              "value": "xtivreg 1.1.4"
-            }
-          ]
-        },
-        {
-          "name": "rc",
-          "storage_type": {
-            "kind": "double"
-          },
-          "label": null,
-          "display_format": "%10.0g",
-          "value_label_name": null,
-          "values": [
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 0.0
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 0.0
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 0.0
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 0.0
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 0.0
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 0.0
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 198.0
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 198.0
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 198.0
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 198.0
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 0.0
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 198.0
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 0.0
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 0.0
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 0.0
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 0.0
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 0.0
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 198.0
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 198.0
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 198.0
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 0.0
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 0.0
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 0.0
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 198.0
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 0.0
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 198.0
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 198.0
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 198.0
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 198.0
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 198.0
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 0.0
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 0.0
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 0.0
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 0.0
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 0.0
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 0.0
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 0.0
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 0.0
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 0.0
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 0.0
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 198.0
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 198.0
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 0.0
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 0.0
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 0.0
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 0.0
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 198.0
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 0.0
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 198.0
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 0.0
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 0.0
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 198.0
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 0.0
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 0.0
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 0.0
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 198.0
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 198.0
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 0.0
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 0.0
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 0.0
-              }
+              "value": "90 level: ci means x"
             },
             {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 0.0
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 125.0
-              }
+              "kind": "str",
+              "value": "90 level: ci proportions d"
             },
             {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 125.0
-              }
+              "kind": "str",
+              "value": "90 level: ci variances x"
             },
             {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 121.0
-              }
+              "kind": "str",
+              "value": "90 level: prtest d == .5"
             },
             {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 90.0
-              }
+              "kind": "str",
+              "value": "90 level: prtesti 40 .4 .5"
             },
             {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 90.0
-              }
+              "kind": "str",
+              "value": "90 level: ameans x"
             },
             {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 90.0
-              }
+              "kind": "str",
+              "value": "10 nlcom, post"
             },
             {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 90.0
-              }
+              "kind": "str",
+              "value": "0 quotes 1"
             },
             {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 90.0
-              }
+              "kind": "str",
+              "value": "0 quotes 2"
             },
             {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 90.0
-              }
+              "kind": "str",
+              "value": "198 quotes 3"
             },
             {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 90.0
-              }
+              "kind": "str",
+              "value": "0 quotes 4"
             },
             {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 10.0
-              }
+              "kind": "str",
+              "value": "0 xtivreg 1.1.4"
             },
             {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 0.0
-              }
+              "kind": "str",
+              "value": "0 xtivreg, fd "
             },
             {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 0.0
-              }
+              "kind": "str",
+              "value": "1 table, statistic(mean x)"
             },
             {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 198.0
-              }
+              "kind": "str",
+              "value": "1 table, statistic(mean x) statistic(count"
             },
             {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 0.0
-              }
+              "kind": "str",
+              "value": "2 table, statistic(count x) statistic(mean"
             },
             {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 0.0
-              }
+              "kind": "str",
+              "value": "2 table, statistic(mean x z) statistic(n z"
             }
           ]
         },
@@ -1104,6 +618,69 @@
               "kind": "numeric",
               "value": {
                 "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
                 "value": -76.36607713414544
               }
             },
@@ -1293,6 +870,20 @@
               "kind": "numeric",
               "value": {
                 "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
                 "value": 0.00002609552848315776
               }
             },
@@ -1428,6 +1019,41 @@
                 "kind": "missing",
                 "value": "."
               }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
             }
           ]
         }
@@ -1437,7 +1063,7 @@
       "sort_keys": [],
       "unordered_tie_keys": null
     },
-    "stdout": "Number of observations (_N) was 0, now 120.\n(5 missing values generated)\n\nPanel variable: id (strongly balanced)\n Time variable: t, 1 to 6\n         Delta: 1 unit\n(file short.csv not found)\n(file short.txt not found)\n\n           a: _b[x]*2\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      t    P>|t|     [90% conf. interval]\n-------------+----------------------------------------------------------------\n           a |   1.851057   .2536637     7.30   0.000     1.391302    2.310813\n------------------------------------------------------------------------------\n\n ( 1)  a = 0\n\n       F(  1,    10) =   53.25\n            Prob > F =    0.0000\n. local text one\n\nFixed-effects (within) IV regression            Number of obs     =        120\nGroup variable: id                              Number of groups  =         20\n\nR-squared:                                      Obs per group:\n     Within  =      .                                         min =          6\n     Between = 0.0021                                         avg =        6.0\n     Overall = 0.3110                                         max =          6\n\n                                                Wald chi2(1)      =     795.09\ncorr(u_i, Xb) = -0.0468                         Prob > chi2       =     0.0000\n\n------------------------------------------------------------------------------\n           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]\n-------------+----------------------------------------------------------------\n           x |  -.5025323   3.986478    -0.13   0.900    -8.315886    7.310821\n       _cons |   10.56934   12.08329     0.87   0.382    -13.11347    34.25215\n-------------+----------------------------------------------------------------\n     sigma_u |  1.4173602\n     sigma_e |  3.5145908\n         rho |  .13988397   (fraction of variance due to u_i)\n------------------------------------------------------------------------------\n F test that all u_i=0: F(19,99)  =     0.94              Prob > F    = 0.5373\n------------------------------------------------------------------------------\nEndogenous: x\nExogenous:  z\n",
+    "stdout": "Number of observations (_N) was 0, now 120.\n(5 missing values generated)\n\nPanel variable: id (strongly balanced)\n Time variable: t, 1 to 6\n         Delta: 1 unit\n(file short.csv not found)\n(file short.txt not found)\n. local text one\n. foreach list in \"mean x\" \"mean x) statistic(count x\" \"count x) statistic(mean x z\" \"mean x z) statistic(n z\" {\n  2.     quietly table d, statistic(`list') showcounts nototals\n  3.     quietly collect export counts.txt, replace\n  4.     file open counts using counts.txt, read text\n  5.     file read counts line\n  6.     local seen 0\n  7.     while r(eof) == 0 {\n  8.         foreach word in `=subinstr(\"`line'\", char(9), \" \", .)' {\n  9.             local seen = `seen' + (\"`word'\" == \"40\")\n 10.         }\n 11.         file read counts line\n 12.     }\n 13.     file close counts\n 14.     frame post out (\"table, statistic(`list')\") (`seen') (.)\n 15. }\n",
     "output_files": {},
     "completed": true
   }

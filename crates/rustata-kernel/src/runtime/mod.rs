@@ -5893,8 +5893,10 @@ fn exec_return_command(
             let pending = session
                 .pending_r_returns_mut()
                 .expect("rclass program has a pending store");
-            for (k, v) in current.scalars {
-                pending.scalars.entry(k).or_insert(v);
+            for k in crate::estimation::simulate::scalars_as_set(&current, false).0 {
+                if !pending.scalars.contains_key(k) {
+                    pending.set_scalar(k, current.scalars[k].clone());
+                }
             }
             for (k, v) in current.macros {
                 pending.macros.entry(k).or_insert(v);
@@ -5926,7 +5928,12 @@ fn exec_return_command(
                 ));
             };
             let val = eval_scalar_expr(session, expression.trim())?;
-            return_store_mut(session, target).set_scalar(name, val);
+            let store = return_store_mut(session, target);
+            if target == ReturnTarget::R {
+                // Black-box Stata 19.5: one that is set again counts as the last.
+                store.scalars.remove(name);
+            }
+            store.set_scalar(name, val);
             Ok(())
         }
         "loc" | "loca" | "local" => {

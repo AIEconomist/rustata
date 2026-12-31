@@ -9,117 +9,157 @@
     "sample": null,
     "dataset": {
       "dataset_label": null,
-      "n_obs": 25,
+      "n_obs": 35,
       "variables": [
         {
           "name": "what",
           "storage_type": {
             "kind": "str",
-            "width": 32
+            "width": 36
           },
           "label": null,
-          "display_format": "%32s",
+          "display_format": "%36s",
           "value_label_name": null,
           "values": [
             {
               "kind": "str",
-              "value": "fitted relevel(g)"
+              "value": "0 fitted relevel(g)"
             },
             {
               "kind": "str",
-              "value": "fitted relevel(id)"
+              "value": "0 fitted relevel(id)"
             },
             {
               "kind": "str",
-              "value": "fitted relev(i)"
+              "value": "0 fitted relev(i)"
             },
             {
               "kind": "str",
-              "value": "fitted rele(id)"
+              "value": "198 fitted rele(id)"
             },
             {
               "kind": "str",
-              "value": "fitted relevel()"
+              "value": "0 fitted relevel()"
             },
             {
               "kind": "str",
-              "value": "residuals relevel(g)"
+              "value": "0 residuals relevel(g)"
             },
             {
               "kind": "str",
-              "value": "rstandard relevel(g)"
+              "value": "0 rstandard relevel(g)"
             },
             {
               "kind": "str",
-              "value": "reffects relevel(id)"
+              "value": "0 reffects relevel(id)"
             },
             {
               "kind": "str",
-              "value": "reffects relevel(g)"
+              "value": "0 reffects relevel(g)"
             },
             {
               "kind": "str",
-              "value": "fitted relevel(x)"
+              "value": "198 fitted relevel(x)"
             },
             {
               "kind": "str",
-              "value": "fitted relevel(nothere)"
+              "value": "111 fitted relevel(nothere)"
             },
             {
               "kind": "str",
-              "value": "fitted relevel(g id)"
+              "value": "198 fitted relevel(g id)"
             },
             {
               "kind": "str",
-              "value": "xb relevel(g)"
+              "value": "198 xb relevel(g)"
             },
             {
               "kind": "str",
-              "value": "stdp relevel(g)"
+              "value": "198 stdp relevel(g)"
             },
             {
               "kind": "str",
-              "value": "fitted level(g)"
+              "value": "198 fitted level(g)"
             },
             {
               "kind": "str",
-              "value": "new1 new2"
+              "value": "108 fitted"
             },
             {
               "kind": "str",
-              "value": "new1 new2"
+              "value": "108 residuals"
             },
             {
               "kind": "str",
-              "value": "new1"
+              "value": "108 reffects"
             },
             {
               "kind": "str",
-              "value": "new1 new2 new3"
+              "value": "108 reffects"
             },
             {
               "kind": "str",
-              "value": "reses"
+              "value": "108 fitted relevel(g)"
             },
             {
               "kind": "str",
-              "value": "reses"
+              "value": "108 residuals relevel(g)"
             },
             {
               "kind": "str",
-              "value": "xtmixed fitted level(g)"
+              "value": "108 reffects relevel(g)"
             },
             {
               "kind": "str",
-              "value": "xtmixed fitted l(id)"
+              "value": "108 reses relevel(g)"
             },
             {
               "kind": "str",
-              "value": "xtmixed fitted relevel(g)"
+              "value": "108 reffects relevel(g) reses(newse)"
             },
             {
               "kind": "str",
-              "value": "xtmixed reffects level(id)"
+              "value": "105 reffects relevel(g) reses(newse)"
+            },
+            {
+              "kind": "str",
+              "value": "0 new1 new2"
+            },
+            {
+              "kind": "str",
+              "value": "0 new1 new2"
+            },
+            {
+              "kind": "str",
+              "value": "102 new1"
+            },
+            {
+              "kind": "str",
+              "value": "103 new1 new2 new3"
+            },
+            {
+              "kind": "str",
+              "value": "0 reses"
+            },
+            {
+              "kind": "str",
+              "value": "0 reses"
+            },
+            {
+              "kind": "str",
+              "value": "0 xtmixed fitted level(g)"
+            },
+            {
+              "kind": "str",
+              "value": "0 xtmixed fitted l(id)"
+            },
+            {
+              "kind": "str",
+              "value": "198 xtmixed fitted relevel(g)"
+            },
+            {
+              "kind": "str",
+              "value": "0 xtmixed reffects level(id)"
             }
           ]
         },
@@ -195,6 +235,46 @@
             },
             {
               "kind": "str",
+              "value": "outside"
+            },
+            {
+              "kind": "str",
+              "value": "outside"
+            },
+            {
+              "kind": "str",
+              "value": "outside"
+            },
+            {
+              "kind": "str",
+              "value": "outside"
+            },
+            {
+              "kind": "str",
+              "value": "outside"
+            },
+            {
+              "kind": "str",
+              "value": "outside"
+            },
+            {
+              "kind": "str",
+              "value": "outside"
+            },
+            {
+              "kind": "str",
+              "value": "outside"
+            },
+            {
+              "kind": "str",
+              "value": "outside"
+            },
+            {
+              "kind": "str",
+              "value": "outside"
+            },
+            {
+              "kind": "str",
               "value": "BLUP r.e. for id: z"
             },
             {
@@ -232,192 +312,6 @@
             {
               "kind": "str",
               "value": "BLUP r.e. for id: _cons"
-            }
-          ]
-        },
-        {
-          "name": "rc",
-          "storage_type": {
-            "kind": "double"
-          },
-          "label": null,
-          "display_format": "%10.0g",
-          "value_label_name": null,
-          "values": [
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 0.0
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 0.0
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 0.0
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 198.0
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 0.0
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 0.0
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 0.0
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 0.0
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 0.0
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 198.0
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 111.0
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 198.0
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 198.0
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 198.0
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 198.0
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 0.0
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 0.0
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 102.0
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 103.0
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 0.0
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 0.0
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 0.0
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 0.0
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 198.0
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "finite",
-                "value": 0.0
-              }
             }
           ]
         },
@@ -526,6 +420,76 @@
               "value": {
                 "kind": "missing",
                 "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 10.880196702168027
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.1198032978319734
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -1.5405910820536393
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.4172443151473999
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 10.462952396777025
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.537047603222975
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -1.5405910820536393
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.9025923047187281
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -1.5405910820536393
               }
             },
             {
@@ -724,6 +688,76 @@
             {
               "kind": "numeric",
               "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
                 "kind": "finite",
                 "value": 0.4295657728453862
               }
@@ -799,7 +833,7 @@
       "sort_keys": [],
       "unordered_tie_keys": null
     },
-    "stdout": "Number of observations (_N) was 0, now 120.\n(5 missing values generated)\n\nPanel variable: id (strongly balanced)\n Time variable: t, 1 to 6\n         Delta: 1 unit\n  2.     capture predict double new1, `options'\n  3.     noted \"`options'\" `=_rc'\n  4. }\n",
+    "stdout": "Number of observations (_N) was 0, now 120.\n(5 missing values generated)\n\nPanel variable: id (strongly balanced)\n Time variable: t, 1 to 6\n         Delta: 1 unit\n  2.     capture predict double new1, `options'\n  3.     noted \"`options'\" `=_rc'\n  4. }\n. gen far = y + mod(g*3, 5)\n(12 missing values generated)\n(12 missing values generated)\n(12 missing values generated)\n(12 missing values generated)\n(12 missing values generated)\n(12 missing values generated)\n(12 missing values generated)\n(12 missing values generated)\n(12 missing values generated)\n(15 missing values generated)\n",
     "output_files": {},
     "completed": true
   }
