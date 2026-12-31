@@ -1447,6 +1447,22 @@ fn locate_ado_source(session: &StataSession, command: &str) -> Option<LocatedAdo
         .next()
 }
 
+/// The path of the first `file_name` on the ado path and what is in it, found and opened as an
+/// `.ado` file is, so never in a Stata installation. It is only read. The second value is `None`
+/// where the execution policy does not admit the file.
+pub(crate) fn read_text_on_ado_path(
+    session: &StataSession,
+    file_name: &str,
+) -> Option<(PathBuf, Option<Vec<u8>>)> {
+    let located = locate_named_sources(session, file_name, false).pop()?;
+    let path = located.search_dir.join(&located.rel);
+    let bytes = match session.execution_policy() {
+        Some(policy) => policy.read_admitted(&path).ok(),
+        None => located.source.read_bytes().ok(),
+    };
+    Some((path, bytes))
+}
+
 /// Whether `<command>.ado` can be located on the active ado-path.
 pub(crate) fn has_ado_on_path(session: &StataSession, command: &str) -> bool {
     locate_ado_source(session, command).is_some()
@@ -9739,7 +9755,7 @@ const LOWERCASE_ONLY: &[&str] = &[
 
 /// Whether an arm of the dispatcher runs `command` with native code. An `.ado` file of the same
 /// name is then never loaded.
-fn runs_natively(command: &str) -> bool {
+pub(crate) fn runs_natively(command: &str) -> bool {
     let lower = command.to_ascii_lowercase();
     let word = lower.as_str();
     if word != command && LOWERCASE_ONLY.contains(&word) {

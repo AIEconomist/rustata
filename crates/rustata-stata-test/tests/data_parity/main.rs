@@ -38,6 +38,7 @@ mod repeated_variables;
 mod row_order_invariant;
 mod summarize_tables;
 mod summary_lists;
+mod sysuse_and_help;
 mod tabulate_exact;
 mod tabulate_sort;
 mod tabulate_summarize;
