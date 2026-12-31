@@ -1624,15 +1624,19 @@ impl RunTagScanner {
 
     fn scan(&mut self) -> TagScan {
         let mut scan = TagScan::default();
-        let Ok(entries) = fs::read_dir("/proc") else {
-            return scan;
-        };
-        let me = std::process::id();
-        for entry in entries.flatten() {
-            let name = entry.file_name();
-            let Some(pid) = name.to_str().and_then(|n| n.parse::<u32>().ok()) else {
-                continue;
+        #[cfg(not(target_os = "macos"))]
+        let pids = {
+            let Ok(entries) = fs::read_dir("/proc") else {
+                return scan;
             };
+            entries
+                .flatten()
+                .filter_map(|e| e.file_name().to_str()?.parse::<u32>().ok())
+        };
+        #[cfg(target_os = "macos")]
+        let pids = mac_pids();
+        let me = std::process::id();
+        for pid in pids {
             if pid == me {
                 continue;
             }
@@ -1646,6 +1650,12 @@ impl RunTagScanner {
     }
 
     fn look(&mut self, pid: u32) -> TagLook {
+        #[cfg(target_os = "macos")]
+        if ProcessStat::read(&pid.to_string())
+            .is_none_or(|p| p.exiting || Some(p.start) < self.my_start)
+        {
+            return TagLook::Gone;
+        }
         let Ok(len) = read_environ(pid, &mut self.buffer) else {
             return TagLook::Gone;
         };
@@ -1696,6 +1706,72 @@ impl RunTagScanner {
     }
 }
 
+#[cfg(target_os = "macos")]
+fn mac_pids() -> Vec<u32> {
+    let mut pids = vec![0u32; 1024];
+    loop {
+        // SAFETY: proc_listallpids takes the capacity in bytes and returns a PID count.
+        let count = unsafe {
+            libc::proc_listallpids(
+                pids.as_mut_ptr().cast(),
+                std::mem::size_of_val(&pids[..]) as i32,
+            )
+        }
+        .max(0) as usize;
+        if count < pids.len() {
+            pids.truncate(count);
+            return pids;
+        }
+        pids.resize(pids.len() * 2, 0);
+    }
+}
+
+/// KERN_PROCARGS2 returns argc, the padded executable path, argv, then envp.
+/// Only environment entries can identify a run. Never match a command argument.
+#[cfg(target_os = "macos")]
+fn read_environ(pid: u32, buffer: &mut Vec<u8>) -> std::io::Result<usize> {
+    use std::io::{Error, ErrorKind};
+    let mut mib = [libc::CTL_KERN, libc::KERN_PROCARGS2, pid as i32];
+    buffer.resize(256 * 1024, 0); // Darwin ARG_MAX
+    let mut len = buffer.len();
+    // SAFETY: The writable buffer has len bytes and this is a read-only sysctl.
+    if unsafe {
+        libc::sysctl(
+            mib.as_mut_ptr(),
+            3,
+            buffer.as_mut_ptr().cast(),
+            &mut len,
+            std::ptr::null_mut(),
+            0,
+        )
+    } != 0
+    {
+        return Err(Error::last_os_error());
+    }
+    let data = &buffer[..len];
+    let invalid = || Error::from(ErrorKind::InvalidData);
+    let argc = u32::from_ne_bytes(data.get(..4).ok_or_else(invalid)?.try_into().unwrap());
+    let mut offset = 4 + data[4..].iter().position(|&v| v == 0).ok_or_else(invalid)?;
+    while data.get(offset) == Some(&0) {
+        offset += 1;
+    }
+    for _ in 0..argc {
+        offset += data[offset..]
+            .iter()
+            .position(|&v| v == 0)
+            .ok_or_else(invalid)?
+            + 1;
+    }
+    // Darwin withholds the environment of protected executables. Do not
+    // mistake that for a process in the middle of exec and retry 100 times.
+    if offset == len {
+        return Err(Error::from(ErrorKind::PermissionDenied));
+    }
+    buffer.copy_within(offset..len, 0);
+    Ok(len - offset)
+}
+
+#[cfg(not(target_os = "macos"))]
 /// Read `/proc/<pid>/environ` into `buffer` with one call and return its length. When the process
 /// calls `exec` between two reads, the second one reports the end of the file, so reading in
 /// pieces (`fs::read` starts with 32 bytes) can lose the tag without any error.
@@ -1721,6 +1797,42 @@ struct ProcessStat {
 }
 
 impl ProcessStat {
+    #[cfg(target_os = "macos")]
+    fn read(pid: &str) -> Option<Self> {
+        let pid = if pid == "self" {
+            std::process::id() as i32
+        } else {
+            pid.parse().ok()?
+        };
+        let mut info = std::mem::MaybeUninit::<libc::proc_bsdinfo>::uninit();
+        let size = std::mem::size_of_val(&info) as i32;
+        // SAFETY: The kernel fills a proc_bsdinfo. Inspect it only after a complete read.
+        let info = unsafe {
+            if libc::proc_pidinfo(
+                pid,
+                libc::PROC_PIDTBSDINFO,
+                0,
+                info.as_mut_ptr().cast(),
+                size,
+            ) != size
+            {
+                return None;
+            }
+            info.assume_init()
+        };
+        // SAFETY: geteuid has no preconditions.
+        if info.pbi_uid != unsafe { libc::geteuid() } {
+            return None;
+        }
+        let zombie = info.pbi_status == 5; // Darwin SZOMB
+        Some(Self {
+            state: if zombie { 'Z' } else { 'R' },
+            exiting: zombie,
+            start: info.pbi_start_tvsec * 1_000_000 + info.pbi_start_tvusec,
+        })
+    }
+
+    #[cfg(not(target_os = "macos"))]
     fn read(pid: &str) -> Option<Self> {
         const PF_EXITING: u64 = 0x4;
         let stat = fs::read_to_string(format!("/proc/{pid}/stat")).ok()?;

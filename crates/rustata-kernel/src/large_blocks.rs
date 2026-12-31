@@ -99,6 +99,14 @@ impl LargeBlocks {
         }
     }
 
+    #[cfg(any(
+        test,
+        all(
+            target_os = "linux",
+            target_env = "gnu",
+            any(target_arch = "x86_64", target_arch = "aarch64")
+        )
+    ))]
     pub(crate) fn turn_on(&self) {
         self.is_on.store(true, Ordering::Relaxed);
     }

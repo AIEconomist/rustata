@@ -185,13 +185,40 @@ fn mock_leader_exit_with_lingering_stderr_descendant_does_not_hang_past_timeout(
         .expect("create mock script");
     assert!(status.success());
 
+    #[cfg(not(target_os = "macos"))]
     let engine = LocalStataEngine::with_binary(&mock_bin).expect("mock binary exists");
     let case = DiffCase::new("lingering_descendant", "display 1\n* @OBSERVE\n").timeout_secs(20);
 
     let start = Instant::now();
+    #[cfg(not(target_os = "macos"))]
     let err = engine
         .execute(&case)
         .expect_err("mock process without completion marker fails closed");
+    // Darwin has no bubblewrap. Exercise the same runner and marker parser
+    // with only the synthetic executable. Live runs still require confinement.
+    #[cfg(target_os = "macos")]
+    let err = {
+        use rustata_stata_test::{ConfinedCommand, Sandbox, Stage, run_confined};
+        let stage = Stage::new().unwrap();
+        let command = ConfinedCommand {
+            program: mock_bin,
+            args: vec![],
+            envs: vec![],
+            stdout: None,
+            stderr: stage.path().join("mock.stderr"),
+        };
+        let status = run_confined(
+            &Sandbox::Unconfined,
+            &stage,
+            &command,
+            case.timeout_secs,
+            "mock",
+        )
+        .unwrap();
+        assert!(status.success());
+        parse_captured_artifacts(stage.path(), "deadbeef", &case, "", false, "mock")
+            .expect_err("mock process without completion marker fails closed")
+    };
     let elapsed = start.elapsed();
 
     assert!(err.to_string().contains("completion marker"), "{err}");

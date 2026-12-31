@@ -3452,6 +3452,29 @@ fn detect_batch_gui_noop_line(trimmed: &str) -> Option<(&'static str, String)> {
     None
 }
 
+/// An existing path can still need case repair when staging on a case-folding volume.
+/// Compare the spelling of each component so the resulting scripts work on Linux too.
+fn exact_spelling(path: &Path) -> bool {
+    if !cfg!(target_os = "macos") {
+        return true;
+    }
+    // realpath restores the on-disk spelling on macOS. Stop at an alias
+    // (such as /var -> /private/var) rather than requiring identical roots.
+    let Ok(real) = path.canonicalize() else {
+        return false;
+    };
+    for (requested, actual) in path.iter().rev().zip(real.iter().rev()) {
+        if requested != actual {
+            return !requested.eq_ignore_ascii_case(actual);
+        }
+    }
+    true
+}
+
+fn is_exact_dir(path: &Path) -> bool {
+    path.is_dir() && exact_spelling(path)
+}
+
 /// Resolve a multi-segment relative directory path case-insensitively starting at `base`,
 /// strictly confined inside `stage_dir` (never escaping `stage_dir` via `..` or symlinks).
 fn resolve_dir_case_insensitive(base: &Path, stage_dir: &Path, rel: &str) -> Option<PathBuf> {
@@ -3477,7 +3500,7 @@ fn resolve_dir_case_insensitive(base: &Path, stage_dir: &Path, rel: &str) -> Opt
             continue;
         }
         let exact = cur.join(s);
-        if exact.is_dir()
+        if is_exact_dir(&exact)
             && !std::fs::symlink_metadata(&exact)
                 .map(|m| m.file_type().is_symlink())
                 .unwrap_or(true)
@@ -3552,7 +3575,7 @@ fn resolve_file_case_insensitive(
             continue;
         }
         let exact = cur.join(s);
-        if exact.is_dir()
+        if is_exact_dir(&exact)
             && !std::fs::symlink_metadata(&exact)
                 .map(|m| m.file_type().is_symlink())
                 .unwrap_or(true)
@@ -3597,6 +3620,7 @@ fn resolve_file_case_insensitive(
     for cand in &candidates {
         let exact = cur.join(cand);
         if exact.is_file()
+            && exact_spelling(&exact)
             && !std::fs::symlink_metadata(&exact)
                 .map(|m| m.file_type().is_symlink())
                 .unwrap_or(true)
@@ -3685,7 +3709,7 @@ fn bind_hardcoded_dir_target_for_profile(
             let s0 = segments[segments.len() - 3];
             let s1 = segments[segments.len() - 2];
             let three_seg = project_root.join(s0).join(s1).join(last);
-            if three_seg.is_dir() {
+            if is_exact_dir(&three_seg) {
                 return three_seg;
             }
             if let Some(ci) =
@@ -3698,7 +3722,7 @@ fn bind_hardcoded_dir_target_for_profile(
         if segments.len() >= 2 {
             let prev = segments[segments.len() - 2];
             let two_seg = project_root.join(prev).join(last);
-            if two_seg.is_dir() {
+            if is_exact_dir(&two_seg) {
                 return two_seg;
             }
             if let Some(ci) =
@@ -3712,7 +3736,7 @@ fn bind_hardcoded_dir_target_for_profile(
             }
         }
         let direct = project_root.join(last);
-        if direct.is_dir() {
+        if is_exact_dir(&direct) {
             return direct;
         }
         if let Some(ci) = resolve_dir_case_insensitive(project_root, stage_dir, last) {
@@ -4552,7 +4576,7 @@ fn resolve_known_cd_dir(cwd: &Path, stage_dir: &Path, raw: &str) -> Option<PathB
             continue;
         }
         let next = cur.join(s);
-        if next.is_dir()
+        if is_exact_dir(&next)
             && !std::fs::symlink_metadata(&next)
                 .map(|m| m.file_type().is_symlink())
                 .unwrap_or(true)
@@ -4968,7 +4992,7 @@ fn find_macro_or_cd_span_edit(
                 let suffix = suffix_raw.trim().trim_matches('/');
                 if !suffix.is_empty()
                     && !has_stata_macro_ref(suffix)
-                    && !project_root.join(suffix).is_dir()
+                    && !is_exact_dir(&project_root.join(suffix))
                 {
                     let segs: Vec<&str> = suffix
                         .split('/')
@@ -5103,8 +5127,8 @@ fn find_macro_or_cd_span_edit(
             && !trimmed_rel.starts_with('/')
             && trimmed_rel != "."
             && trimmed_rel != ".."
-            && !file_dir.join(trimmed_rel).is_dir()
-            && !project_root.join(trimmed_rel).is_dir()
+            && !is_exact_dir(&file_dir.join(trimmed_rel))
+            && !is_exact_dir(&project_root.join(trimmed_rel))
         {
             let segs = rel_segs;
             let recovered = resolve_dir_case_insensitive(file_dir, stage_dir, trimmed_rel)
@@ -5227,7 +5251,7 @@ fn find_macro_or_cd_span_edit(
                     && !trimmed_rel.starts_with('/')
                     && trimmed_rel != "."
                     && trimmed_rel != ".."
-                    && !cwd.join(trimmed_rel).is_dir()
+                    && !is_exact_dir(&cwd.join(trimmed_rel))
                     && let Some(found) = resolve_dir_case_insensitive(cwd, stage_dir, trimmed_rel)
                 {
                     transforms.push(MechanicalTransform::BindRootPath {
@@ -5477,14 +5501,14 @@ fn path_exists_in_dir(raw: &str, base: &Path, default_ext: Option<&str>) -> Opti
     } else {
         base.join(p)
     };
-    if candidate.is_file() {
+    if candidate.is_file() && exact_spelling(&candidate) {
         return Some(candidate);
     }
     if let Some(ext) = default_ext
         && !normalized.to_ascii_lowercase().ends_with(ext)
     {
         let with_ext = PathBuf::from(format!("{}{ext}", candidate.display()));
-        if with_ext.is_file() {
+        if with_ext.is_file() && exact_spelling(&with_ext) {
             return Some(with_ext);
         }
     }

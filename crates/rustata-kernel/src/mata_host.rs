@@ -6441,6 +6441,14 @@ fn is_findable_file(session: &StataSession, candidate: &str) -> bool {
         return false;
     }
     let real = std::fs::canonicalize(&path).unwrap_or(path);
+    // A case-folding volume can return a different file name for the lookup.
+    #[cfg(target_os = "macos")]
+    if let (Some(actual), Some(requested)) = (real.file_name(), Path::new(candidate).file_name())
+        && actual != requested
+        && actual.eq_ignore_ascii_case(requested)
+    {
+        return false;
+    }
     !real.parent().is_some_and(is_stata_installation_dir)
 }
 

@@ -32,3 +32,6 @@ zeroize = { version = "1", features = ["derive"] }
 # settings, and that alone recompiles everything above it, the kernel included.
 [build-dependencies]
 syn = { version = "2", features = ["extra-traits", "full", "visit"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+libc = { version = "0.2", features = ["extra_traits"] }

@@ -38,3 +38,6 @@ web-time = "1"
 rustata-test-features = { path = "../rustata-test-features" }
 proptest = "1.12"
 tempfile = "3.23"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+libc = "0.2"

@@ -1619,6 +1619,8 @@ fn string_j_rlimit_child() {
     if std::env::var_os(RLIMIT_CHILD_ENV).is_none() {
         return;
     }
+    #[cfg(target_os = "macos")]
+    macos_heap_limit::set(384 << 20);
     let mut s = StataSession::new(std::env::temp_dir());
     let outcome = s
         .run_script(
@@ -1659,10 +1661,24 @@ fn string_j_rlimit_child() {
 fn string_j_never_aborts_under_an_address_space_limit() {
     use std::os::unix::process::ExitStatusExt;
     let exe = std::env::current_exe().expect("test binary path");
-    let output = std::process::Command::new("sh")
-        .arg("-c")
-        .arg("ulimit -v 393216 && exec \"$0\" --exact string_j_rlimit_child --nocapture --test-threads=1")
-        .arg(&exe)
+    // Darwin uses the child-side live heap limit in macos_heap_limit.
+    #[cfg(target_os = "macos")]
+    let mut command = std::process::Command::new(&exe);
+    #[cfg(not(target_os = "macos"))]
+    let mut command = {
+        let mut shell = std::process::Command::new("sh");
+        shell
+            .args(["-c", "ulimit -v 393216 && exec \"$0\" \"$@\""])
+            .arg(&exe);
+        shell
+    };
+    let output = command
+        .args([
+            "--exact",
+            "string_j_rlimit_child",
+            "--nocapture",
+            "--test-threads=1",
+        ])
         .env(RLIMIT_CHILD_ENV, "1")
         .env("MALLOC_ARENA_MAX", "1")
         .output()
@@ -3072,3 +3088,7 @@ mata: st_view(N = ., ., J(1, 0, .), "flag")
         }
     }
 }
+
+#[cfg(target_os = "macos")]
+#[path = "../../../tests/macos_heap_limit.rs"]
+mod macos_heap_limit;

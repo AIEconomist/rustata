@@ -142,15 +142,29 @@ pub(crate) fn cached_pool(threads: usize) -> Option<Arc<rayon::ThreadPool>> {
     // Drop any previous pool before building a new size so OS worker counts never accumulate
     // quadratically across `set processors` changes.
     *guard = None;
-    let pool = rayon::ThreadPoolBuilder::new()
+    let builder = rayon::ThreadPoolBuilder::new()
         .num_threads(clamped)
         .thread_name(move |idx| format!("rustata-mp-{clamped}-{idx}"))
         // They also run whole commands (`runtime::repetitions`), which need more than the usual 2 MB.
         .stack_size(16 << 20)
-        .exit_handler(|_| crate::heap::release_heap_of_ending_thread())
-        .build()
-        .ok()
-        .map(Arc::new)?;
+        .exit_handler(|_| crate::heap::release_heap_of_ending_thread());
+    // Darwin's RLIMIT_NPROC counts processes only. Exercise Rayon's actual
+    // spawn error path in the isolated fallback test, never in a shipped build.
+    #[cfg(all(test, target_os = "macos"))]
+    let result = if mata_parallel_parity::reject_workers() {
+        builder
+            .spawn_handler(|_| {
+                mata_parallel_parity::SPAWN_ATTEMPTED
+                    .store(true, std::sync::atomic::Ordering::Relaxed);
+                Err(std::io::Error::from_raw_os_error(libc::EAGAIN))
+            })
+            .build()
+    } else {
+        builder.build()
+    };
+    #[cfg(not(all(test, target_os = "macos")))]
+    let result = builder.build();
+    let pool = result.ok().map(Arc::new)?;
     *guard = Some((clamped, Arc::clone(&pool)));
     Some(pool)
 }
@@ -262,4 +276,130 @@ pub(crate) fn for_each_task<T: Send>(threads: usize, mut tasks: Vec<T>, f: impl 
     }
     // What the pool did not take.
     tasks.into_iter().for_each(f);
+}
+
+#[cfg(all(test, unix))]
+mod mata_parallel_parity {
+    //! Serial fallback after a Rayon worker fails to start. Kept in the kernel
+    //! test binary so the macOS spawn failure cannot enter production builds.
+    use crate::{StataScalar, StataSession};
+    use rustata_mata::MataEngineMode;
+    #[cfg(target_os = "macos")]
+    use std::sync::atomic::{AtomicBool, Ordering};
+
+    #[cfg(target_os = "macos")]
+    pub(super) static SPAWN_ATTEMPTED: AtomicBool = AtomicBool::new(false);
+
+    #[cfg(target_os = "macos")]
+    pub(super) fn reject_workers() -> bool {
+        std::env::var_os(RLIMIT_NPROC_CHILD_ENV).is_some()
+    }
+
+    const RLIMIT_NPROC_CHILD_ENV: &str = "RUSTATA_AIE158_RLIMIT_NPROC_CHILD";
+
+    const RLIMIT_PARITY_SCRIPT: &str = r#"
+clear all
+set seed 314159
+mata:
+real colvector f_rlimit(real scalar n) {
+    real colvector out
+    real scalar i
+    out = J(n, 1, .)
+    for (i = 1; i <= n; i++) {
+        out[i] = sum(runiform(4, 1)) + sum(rnormal(2, 1, 0, 1))
+    }
+    return(out)
+}
+OUT = f_rlimit(128)
+st_numscalar("out_sum", sum(OUT))
+st_numscalar("out_first", OUT[1])
+st_numscalar("out_last", OUT[128])
+st_strscalar("out_rng", rseed())
+// The adaptive pilot can run the short loop entirely in serial on fast
+// hosts. Also exercise a loop large enough to require worker creation.
+real colvector f_heavy(real scalar n) {
+    real colvector out
+    real scalar i
+    out = J(n, 1, .)
+    for (i = 1; i <= n; i++) {
+        out[i] = sum(runiform(1024, 1)) + sum(rnormal(256, 1, 0, 1))
+    }
+    return(out)
+}
+LONG = f_heavy(256)
+st_numscalar("out_long", sum(LONG))
+end
+"#;
+
+    fn snapshot(processors: usize) -> String {
+        let dir = tempfile::tempdir().unwrap();
+        let mut session = StataSession::new(dir.path());
+        let _ = session.set_processors(processors);
+        session
+            .mata_vm_mut()
+            .set_engine_mode(MataEngineMode::Bytecode);
+        session.mata_vm_mut().set_collect_counters(true);
+        session.run_script(RLIMIT_PARITY_SCRIPT).unwrap();
+        assert_eq!(session.last_rc(), 0);
+        assert_eq!(session.mata_vm().exec_counters().parallel_loops, 0);
+        let bits = |key: &str| match session.scalar(key) {
+            Some(StataScalar::Float(value)) => value.to_bits(),
+            other => panic!("unexpected scalar {key}: {other:?}"),
+        };
+        format!(
+            "sum={:016x} first={:016x} last={:016x} long={:016x} rng={}",
+            bits("out_sum"),
+            bits("out_first"),
+            bits("out_last"),
+            bits("out_long"),
+            session.rng_state().state_code()
+        )
+    }
+
+    #[test]
+    fn mata_parallel_rlimit_nproc_serial_fallback_child() {
+        if std::env::var_os(RLIMIT_NPROC_CHILD_ENV).is_none() {
+            return;
+        }
+        let payload = snapshot(4);
+        #[cfg(target_os = "macos")]
+        assert!(SPAWN_ATTEMPTED.load(Ordering::Relaxed));
+        println!("AIE158_RLIMIT_CHILD {payload}");
+    }
+
+    /// Keep the OS limit on all Unix hosts. Darwin additionally injects EAGAIN
+    /// at worker creation because its process limit does not apply to pthreads.
+    #[test]
+    fn mata_parallel_rlimit_nproc_serial_fallback() {
+        use std::os::unix::process::ExitStatusExt;
+        let expected_payload = snapshot(1);
+        let exe = std::env::current_exe().expect("test binary path");
+        let output = std::process::Command::new("bash")
+        .arg("-c")
+        .arg(
+            "ulimit -u 1 && exec \"$0\" --exact parallel::mata_parallel_parity::mata_parallel_rlimit_nproc_serial_fallback_child --nocapture --test-threads=1",
+        )
+        .arg(&exe)
+        .env(RLIMIT_NPROC_CHILD_ENV, "1")
+        .output()
+        .expect("spawn RLIMIT_NPROC child");
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert_eq!(
+            output.status.signal(),
+            None,
+            "RLIMIT_NPROC child killed by signal: {:?}\nstdout:\n{stdout}\nstderr:\n{stderr}",
+            output.status
+        );
+        assert!(
+            output.status.success(),
+            "RLIMIT_NPROC child failed: {:?}\nstdout:\n{stdout}\nstderr:\n{stderr}",
+            output.status
+        );
+        let line = stdout
+            .lines()
+            .find_map(|l| l.find("AIE158_RLIMIT_CHILD ").map(|at| &l[at..]))
+            .unwrap_or_else(|| panic!("missing AIE158_RLIMIT_CHILD marker:\n{stdout}\n{stderr}"));
+        assert_eq!(line, format!("AIE158_RLIMIT_CHILD {expected_payload}"));
+    }
 }
