@@ -1173,6 +1173,11 @@ pub fn exec_linktest(
         return Err(SessionError::runtime(101, "varlist not allowed"));
     }
 
+    if e_cmd == "stcox_fr" {
+        return Err(SessionError::not_implemented(
+            "linktest after stcox, shared()",
+        ));
+    }
     if is_linktest_disallowed_r131(&e_cmd) {
         return Err(SessionError::runtime(
             131,

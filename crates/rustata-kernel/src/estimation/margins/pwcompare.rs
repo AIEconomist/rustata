@@ -309,7 +309,7 @@ fn estimability(
     let places: Option<Vec<usize>> = design.columns.iter().map(place).collect();
     let mut places = places.filter(|places| places.len() == own.len());
     // Groups or cutpoints take the place of the constant.
-    let implied = matches!(e.get_macro("cmd"), Some("clogit" | "cox"))
+    let implied = matches!(e.get_macro("cmd"), Some("clogit" | "cox" | "stcox_fr"))
         || e.get_macro("model") == Some("fe")
         || (model.stripes.iter()).any(|(eq, name)| eq == "/" && name == "cut1");
     let has_constant = own.iter().any(|&j| columns[j].1 == Column::default());

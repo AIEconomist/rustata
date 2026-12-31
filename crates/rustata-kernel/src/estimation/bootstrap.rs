@@ -3705,7 +3705,7 @@ pub(super) fn shows_ratios(model_e: &ReturnStore, opts: &[ParsedOption], vce: bo
     match model("cmd").unwrap_or_default() {
         _ if streg.is_some() && model("noeform").is_some() => false,
         _ if streg.is_some() && model("frm2") == Some("time") => has("tratio", 2),
-        cmd if cmd == "cox" || streg.is_some() => !has("nohr", 4),
+        cmd if matches!(cmd, "cox" | "stcox_fr") || streg.is_some() => !has("nohr", 4),
         "logistic" => !has("coef", 4),
         "meglm" => false,
         "glm" if vce => has("eform", 5),
