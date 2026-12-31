@@ -1189,6 +1189,10 @@ struct Reader<'a> {
     /// The step that each instruction from `first` on begins with.
     starts: Vec<u32>,
     code: Vec<Do>,
+    /// Where the steps begin that follow the last instruction to which jumps lead. The ones before
+    /// belong to one of several ways to it: to move or to leave out one of them would miss the
+    /// other ways.
+    since_target: usize,
     numbers: Vec<Holds>,
     kinds: BTreeMap<u16, Kind>,
     changed: BTreeSet<u16>,
@@ -1237,6 +1241,7 @@ impl<'a> Reader<'a> {
             is_target,
             starts: Vec::new(),
             code: Vec::new(),
+            since_target: 0,
             numbers: Vec::new(),
             kinds: BTreeMap::new(),
             changed: BTreeSet::new(),
@@ -1265,6 +1270,7 @@ impl<'a> Reader<'a> {
             }
             self.held.clear();
             self.known.clear();
+            self.since_target = self.code.len();
             self.is_reached = true;
         }
         self.starts.push(self.code.len() as u32);
@@ -1441,11 +1447,17 @@ impl<'a> Reader<'a> {
         }
     }
 
+    /// The steps that every way to the next one has made.
+    fn sure_steps(&self) -> &[Do] {
+        self.code.get(self.since_target..).unwrap_or_default()
+    }
+
     /// The last step, if it gives the temporary number at `place` and no register stands for that.
     fn last_for(&self, place: Place) -> Option<Do> {
         let is_free = self.numbers[place as usize] == Holds::Temporary
             && self.held.values().all(|&held| held != place);
-        (self.code.last().copied()).filter(|step| is_free && step.result() == Some(place))
+        let last = self.sure_steps().last().copied();
+        last.filter(|step| is_free && step.result() == Some(place))
     }
 
     /// The place of the scalar variable `local`, which gets a new value. What else is read from it
@@ -1529,8 +1541,7 @@ impl<'a> Reader<'a> {
                 let from = self.operand(src, consume_src)?;
                 let dst = self.changed(local)?;
                 // The step before gave the value: it can give it to the variable at once.
-                let can_move = consume_src && !self.is_target[pc - self.first];
-                match self.last_for(from).filter(|_| can_move) {
+                match self.last_for(from).filter(|_| consume_src) {
                     Some(step) => {
                         self.code.pop();
                         let step = self.simple(step.with_result(dst));
@@ -1663,7 +1674,7 @@ impl<'a> Reader<'a> {
                     consume_cond && self.numbers[condition as usize] == Holds::Temporary;
                 // Copies that come from here stand between the comparison and the jump.
                 self.settle(false);
-                if is_only_use && !self.is_target[pc - self.first] {
+                if is_only_use {
                     self.leave_unless(condition, target, pc as u32 + 1);
                 } else {
                     self.code.push(Do::Unless {
@@ -1790,7 +1801,7 @@ impl<'a> Reader<'a> {
             Do::Compare { how, dst, a, b },
             Do::Compare { dst: second, .. },
             or,
-        ] = *self.code.as_slice()
+        ] = *self.sure_steps()
             && let Do::Other {
                 op: BinaryOp::Or | BinaryOp::ColonOr,
                 dst: result,
@@ -1813,7 +1824,7 @@ impl<'a> Reader<'a> {
         let mut open = vec![condition];
         let mut jumps = Vec::new();
         while let Some(condition) = open.pop() {
-            let last = self.code.last().copied();
+            let last = self.sure_steps().last().copied();
             let jump = match last.filter(|step| step.result() == Some(condition)) {
                 Some(Do::Compare { how, a, b, .. }) => Do::UnlessCompare { how, a, b, to },
                 Some(
@@ -2978,6 +2989,61 @@ st_matrix("z", z)
                 wrong.push(format!("{body}\n  {tree:?}\n  {run:?}"));
             } else if (run.0, run.2) != (rc, is_fast) {
                 wrong.push(format!("{body}: r({}), translated: {}", run.0, run.2));
+            }
+        }
+        assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    }
+
+    /// Several branches can lead to one value, and each of them counts, whatever reads the value.
+    #[test]
+    fn a_value_of_several_branches_counts_each_of_them() {
+        const VALUES: [&str; 7] = [
+            "(k ? a : b)",
+            "(k ? a < b : b < a)",
+            "(a ? b > 1 : k > 0)",
+            "(a > 2 ? 1 : (b > 2 ? 2 : 0))",
+            "(k && a < b)",
+            "(a < 2 || b < 2)",
+            "-(k ? a : b)",
+        ];
+        const USES: [&str; 10] = [
+            "if (@) z = z + 1",
+            "if (!(@)) z = z + 3; else z = z - i",
+            "z = z + (@)",
+            "z = @; g = g + z",
+            "j = z = @; g = g * 1.5 + j",
+            "x[i] = @",
+            "x[abs(@) + 1] = i",
+            "z = z + abs(@)",
+            "if ((@) & i > 3) z = z + i",
+            "if (i > 3 | (@)) z = z - i / 8",
+        ];
+        let mut wrong = Vec::new();
+        let mut values: Vec<String> = VALUES.map(String::from).to_vec();
+        for (left, right) in VALUES
+            .iter()
+            .flat_map(|left| VALUES.map(|right| (left, right)))
+        {
+            values.extend(["&", "|", "+"].map(|op| format!("{left} {op} {right}")));
+        }
+        for value in values {
+            let loops = USES.map(|part| {
+                let part = part.replace('@', &value);
+                format!(
+                    "for (i = 1; i <= n; i++) {{ a = mod(i, 7); b = mod(i, 5); k = mod(i, 3); {part}; }}"
+                )
+            });
+            let body = loops.join("\n");
+            let tree = end_of(MataEngineMode::Ast, &body);
+            let run = end_of(MataEngineMode::Bytecode, &body);
+            assert!(
+                run.0 == 0 && run.2,
+                "{value}: r({}), translated: {}",
+                run.0,
+                run.2
+            );
+            if run.1 != tree.1 {
+                wrong.push(value);
             }
         }
         assert!(wrong.is_empty(), "{}", wrong.join("\n"));
