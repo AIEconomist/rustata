@@ -315,7 +315,7 @@ fn browse_and_doedit_tell_the_workbench_what_to_show() {
     }
     // What `files.read_do` would refuse.
     fs::write(desk.home.join("notes.txt"), "a note\n").unwrap();
-    let refused = desk.eval("doedit notes.txt");
+    let refused = desk.ok("session.eval", json!({ "code": "doedit notes.txt" }));
     assert_eq!(refused["windows"], json!([]), "{refused}");
     assert_eq!(refused["rc"], 198, "{refused}");
 
