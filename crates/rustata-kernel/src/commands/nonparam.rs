@@ -2614,9 +2614,14 @@ pub fn exec_sdtesti(session: &mut StataSession, rest: &str) -> Result<(), Sessio
         let n2 = parse_num(toks[3])? as usize;
         let sd2 = parse_num(toks[5])?;
         // Without both means the values have no standard deviation together.
-        let mean = |token: &str| token.parse().unwrap_or(f64::NAN);
+        let mean = |token: &str| match token {
+            "." => Ok(f64::NAN),
+            _ => parse_num(token).map_err(|_| {
+                SessionError::runtime(7, format!("'{token}' found where number expected"))
+            }),
+        };
         let (w1, w2) = (n1 as f64, n2 as f64);
-        let between = w1 * w2 / (w1 + w2) * (mean(toks[1]) - mean(toks[4])).powi(2);
+        let between = w1 * w2 / (w1 + w2) * (mean(toks[1])? - mean(toks[4])?).powi(2);
         let within = (w1 - 1.0) * sd1 * sd1 + (w2 - 1.0) * sd2 * sd2;
         let sd_all = ((within + between) / (w1 + w2 - 1.0)).sqrt();
         post_sdtest_two(session, n1, sd1, n2, sd2, sd_all)

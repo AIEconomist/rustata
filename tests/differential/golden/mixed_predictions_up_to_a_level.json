@@ -9,7 +9,7 @@
     "sample": null,
     "dataset": {
       "dataset_label": null,
-      "n_obs": 35,
+      "n_obs": 39,
       "variables": [
         {
           "name": "what",
@@ -120,6 +120,22 @@
             {
               "kind": "str",
               "value": "105 reffects relevel(g) reses(newse)"
+            },
+            {
+              "kind": "str",
+              "value": "94 R. fitted"
+            },
+            {
+              "kind": "str",
+              "value": "94 R. residuals"
+            },
+            {
+              "kind": "str",
+              "value": "96 R. reffects relevel(id)"
+            },
+            {
+              "kind": "str",
+              "value": "94 R. fitted relevel(_all)"
             },
             {
               "kind": "str",
@@ -272,6 +288,22 @@
             {
               "kind": "str",
               "value": "outside"
+            },
+            {
+              "kind": "str",
+              "value": "0"
+            },
+            {
+              "kind": "str",
+              "value": "0"
+            },
+            {
+              "kind": "str",
+              "value": "0"
+            },
+            {
+              "kind": "str",
+              "value": "0"
             },
             {
               "kind": "str",
@@ -490,6 +522,34 @@
               "value": {
                 "kind": "finite",
                 "value": -1.5405910820536393
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.5915803401671753
               }
             },
             {
@@ -759,6 +819,34 @@
               "kind": "numeric",
               "value": {
                 "kind": "finite",
+                "value": 13.5236637930763
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -3.2236636023414373
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -1.1794883252709467
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 14.703152118347248
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
                 "value": 0.4295657728453862
               }
             },
@@ -833,7 +921,7 @@
       "sort_keys": [],
       "unordered_tie_keys": null
     },
-    "stdout": "Number of observations (_N) was 0, now 120.\n(5 missing values generated)\n\nPanel variable: id (strongly balanced)\n Time variable: t, 1 to 6\n         Delta: 1 unit\n  2.     capture predict double new1, `options'\n  3.     noted \"`options'\" `=_rc'\n  4. }\n. gen far = y + mod(g*3, 5)\n(12 missing values generated)\n(12 missing values generated)\n(12 missing values generated)\n(12 missing values generated)\n(12 missing values generated)\n(12 missing values generated)\n(12 missing values generated)\n(12 missing values generated)\n(12 missing values generated)\n(15 missing values generated)\n",
+    "stdout": "Number of observations (_N) was 0, now 120.\n(5 missing values generated)\n\nPanel variable: id (strongly balanced)\n Time variable: t, 1 to 6\n         Delta: 1 unit\n  2.     capture predict double new1, `options'\n  3.     noted \"`options'\" `=_rc'\n  4. }\n. gen far = y + mod(g*3, 5)\n(12 missing values generated)\n(12 missing values generated)\n(12 missing values generated)\n(12 missing values generated)\n(12 missing values generated)\n(12 missing values generated)\n(12 missing values generated)\n(12 missing values generated)\n(12 missing values generated)\n(15 missing values generated)\n. gen part = cond(_n < 3, 9, mod(id, 3))\n(26 missing values generated)\n(26 missing values generated)\n(24 missing values generated)\n(26 missing values generated)\n",
     "output_files": {},
     "completed": true
   }

@@ -3,13 +3,13 @@
 //! Keeps edits to `predict.rs` to a single delegation check while providing full Stata 19.5
 //! prediction contracts for every M1 and M2 estimator.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 use crate::commands::{
     abbreviated_variable_index, is_valid_stata_varname, resolve_varlist, split_options,
 };
 use crate::dataset::ts_ops::{materialize_ts_columns, ts_delta, with_ts_columns};
-use crate::dataset::{StataNum, StataStorageType};
+use crate::dataset::{StataNum, StataStorageType, StataVariable};
 use crate::estimation::cloglog;
 use crate::estimation::count_censored::{
     nb_between, nb_cond_mean, nb_exactly, nb_ln_pmf, nb_ln_surv, nb_pmf, normal_cond_e, normal_pr,
@@ -2141,6 +2141,42 @@ fn eval_re_entry(
     eval_re_entry_inner(entry, session, row, multiply_slope, None)
 }
 
+/// Takes the rows out of `mask` whose groups the fit has not seen. Black-box Stata 19.5: the
+/// variable of an `R.varname` equation is no level, so its other values cost its own effect only.
+fn drop_unseen_groups(
+    session: &StataSession,
+    est: &EstimationResult,
+    deepest: Option<&AbsorbedFeEstimate>,
+    mask: &mut [bool],
+) -> Result<(), SessionError> {
+    let Some(entry) = deepest else {
+        return Ok(());
+    };
+    // `R.varname` comes behind the levels in `group_vars`.
+    let names = est.macros.get("ivars").map_or("", String::as_str);
+    let is_level = |name: &str| name != "_all" && names.split_whitespace().any(|n| n == name);
+    let levels: BTreeSet<&str> = names.split_whitespace().filter(|n| is_level(n)).collect();
+    let places = entry.group_vars.iter().enumerate();
+    let places = places.filter(|(_, name)| is_level(name));
+    let places: Vec<(usize, &String)> = places.take(levels.len()).collect();
+    let seen: HashSet<Vec<&FeKeyAtom>> = entry
+        .group_values
+        .keys()
+        .map(|FeGroupKey::Tuple(atoms)| places.iter().map(|(at, _)| &atoms[*at]).collect())
+        .collect();
+    let columns = places.iter().map(|(_, name)| {
+        let column = session.dataset().variable(name);
+        column.ok_or_else(|| SessionError::runtime(111, format!("variable {name} not found")))
+    });
+    let columns = columns.collect::<Result<Vec<_>, _>>()?;
+    for (row, keep) in mask.iter_mut().enumerate().filter(|(_, keep)| **keep) {
+        let atom = |v: &&StataVariable| FeKeyAtom::from_stata_value(&v.data().get(row)?);
+        let atoms: Option<Vec<FeKeyAtom>> = columns.iter().map(atom).collect();
+        *keep = atoms.is_some_and(|atoms| seen.contains(&atoms.iter().collect::<Vec<_>>()));
+    }
+    Ok(())
+}
+
 fn eval_re_zu(
     entries: &[&AbsorbedFeEstimate],
     session: &StataSession,
@@ -2359,16 +2395,8 @@ fn predict_mixed(
                 .is_some_and(|s| s.starts_with("reses:"))
         })
         .collect();
-    // Every level of the model counts, also those that `relevel()` leaves out.
-    let mut levels: Vec<&AbsorbedFeEstimate> = Vec::new();
-    for entry in &re_entries {
-        if levels
-            .iter()
-            .all(|seen| seen.group_vars != entry.group_vars)
-        {
-            levels.push(entry);
-        }
-    }
+    // The last effects know the groups of every level, also of those that `relevel()` leaves out.
+    let deepest = re_entries.last().copied();
     let mut level_label = String::new();
     if let Some(level) = only_level.filter(|level| !level.is_empty()) {
         // Black-box Stata 19.5: random effects of this level alone, but fitted values and
@@ -2406,12 +2434,7 @@ fn predict_mixed(
     let (head, mut mask) = predict_head_and_mask(session, main_raw)?;
     let n_obs = session.dataset().n_obs();
     if !matches!(stat, Stat::Xb | Stat::Stdp) {
-        // Black-box Stata 19.5: missing where the fit has not seen the group of any level.
-        for (row, keep) in mask.iter_mut().enumerate() {
-            for level in &levels {
-                *keep = *keep && eval_re_entry(level, session, row, false)?.is_some();
-            }
-        }
+        drop_unseen_groups(session, est, deepest, &mut mask)?;
     }
 
     if matches!(stat, Stat::Reffects | Stat::Reses) {

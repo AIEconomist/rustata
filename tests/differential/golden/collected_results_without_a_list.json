@@ -9,7 +9,7 @@
     "sample": null,
     "dataset": {
       "dataset_label": null,
-      "n_obs": 36,
+      "n_obs": 42,
       "variables": [
         {
           "name": "what",
@@ -64,6 +64,26 @@
             {
               "kind": "str",
               "value": "0 statsby added"
+            },
+            {
+              "kind": "str",
+              "value": "0 statsby shown"
+            },
+            {
+              "kind": "str",
+              "value": "0 statsby wrapped"
+            },
+            {
+              "kind": "str",
+              "value": "0 statsby around"
+            },
+            {
+              "kind": "str",
+              "value": "0 statsby pair"
+            },
+            {
+              "kind": "str",
+              "value": "0 statsby both"
             },
             {
               "kind": "str",
@@ -164,6 +184,10 @@
             {
               "kind": "str",
               "value": "0 simulate"
+            },
+            {
+              "kind": "str",
+              "value": "0 mixed list"
             }
           ]
         },
@@ -220,6 +244,26 @@
             {
               "kind": "str",
               "value": "id zz max min mean sum sum_w N aa | r(aa) | statsby: added"
+            },
+            {
+              "kind": "str",
+              "value": "id N sum_w mean Var sd min max sum | r(sum) | statsby: shown"
+            },
+            {
+              "kind": "str",
+              "value": "id N mean se | r(se) | statsby: wrapped"
+            },
+            {
+              "kind": "str",
+              "value": "id after N mean se before | r(before) | statsby: around"
+            },
+            {
+              "kind": "str",
+              "value": "id rho N | r(N) | statsby: pair"
+            },
+            {
+              "kind": "str",
+              "value": "id N max min mean sum sum_w | r(sum_w) | statsby: both"
             },
             {
               "kind": "str",
@@ -315,11 +359,15 @@
             },
             {
               "kind": "str",
-              "value": "id start end B_2 abc | r(abc) | rolling: own"
+              "value": "id start end N sum_w mean Var sd min max sum | r(sum) | rolling: summarize"
             },
             {
               "kind": "str",
               "value": "N sum_w mean Var sd min max sum | r(sum) | simulate: summarize"
+            },
+            {
+              "kind": "str",
+              "value": "id _b_x _b_zlate _b_cons r2 | e(r2) | statsby: regress"
             }
           ]
         },
@@ -407,6 +455,41 @@
               "value": {
                 "kind": "finite",
                 "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 363.6000061035156
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 120.0
               }
             },
             {
@@ -574,7 +657,7 @@
               "kind": "numeric",
               "value": {
                 "kind": "finite",
-                "value": 3.0
+                "value": 9.40000057220459
               }
             },
             {
@@ -582,6 +665,13 @@
               "value": {
                 "kind": "finite",
                 "value": 363.6000061035156
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.7067960500717163
               }
             }
           ]
@@ -592,7 +682,7 @@
       "sort_keys": [],
       "unordered_tie_keys": null
     },
-    "stdout": "Number of observations (_N) was 0, now 120.\n(5 missing values generated)\n\nPanel variable: id (strongly balanced)\n Time variable: t, 1 to 6\n         Delta: 1 unit\n(6 missing values generated)\n(6 missing values generated)\n",
+    "stdout": "Number of observations (_N) was 0, now 120.\n(5 missing values generated)\n\nPanel variable: id (strongly balanced)\n Time variable: t, 1 to 6\n         Delta: 1 unit\n(6 missing values generated)\n(6 missing values generated)\n. capture rename _eq2_r2 r2\n",
     "output_files": {},
     "completed": true
   }

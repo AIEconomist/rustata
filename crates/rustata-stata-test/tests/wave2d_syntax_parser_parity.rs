@@ -23689,8 +23689,14 @@ capture xtivreg y (x = z), fe
 frame post out ("xtivreg `e(version)'") (_rc) (.)
 capture xtivreg y (x = z), fd
 frame post out ("xtivreg, fd `e(version)'") (_rc) (.)
+foreach means in "3 4" ". 4" "abc 4" ".a 4" {
+    tokenize `means'
+    capture sdtesti 10 `1' 2 15 `2' 3
+    local rc = _rc
+    frame post out ("sdtesti `means'") (`rc') (cond(`rc', ., r(sd)))
+}
 * How often the table has the number of observations of a row.
-foreach list in "mean x" "mean x) statistic(count x" "count x) statistic(mean x z" "mean x z) statistic(n z" {
+foreach list in "mean x" "mean x) statistic(count x" "count x) statistic(mean x z" "mean x z) statistic(n z" "mean x) nformat(%9.2f n" "mean x) sformat(N=%s n" {
     quietly table d, statistic(`list') showcounts nototals
     quietly collect export counts.txt, replace
     file open counts using counts.txt, read text
@@ -23737,6 +23743,32 @@ program added, rclass
     return add
     return scalar zz = 2
 end
+program shown
+    summarize x
+end
+program interval, rclass
+    return scalar se = 1
+    return scalar mean = 2
+    return scalar N = 3
+end
+program wrapped
+    interval
+end
+program around, rclass
+    return scalar before = 1
+    interval
+    return add
+    return scalar after = 1
+end
+program pair, rclass
+    return scalar N = 3
+    return scalar rho = 2
+end
+program both, rclass
+    summarize x, meanonly
+    return add
+    return scalar N = 3
+end
 gen late = cond(id == 1, ., x)
 gen dlate = cond(id == 1, ., d)
 gen zlate = cond(id == 1, 1, z)
@@ -23756,7 +23788,7 @@ program collected
     }
     frame post out ("`what'") (`rc') ("`names'") (`last')
 end
-local commands `" "summarize x, detail" "summarize x, meanonly" "ci means x" "ci proportions d" "ameans x" "tabulate d" "count if x > 2" "own" "display 1" plain added "version 18: own" "summarize late" "summarize late, detail" "summarize late, meanonly" "tabulate dlate t, chi2" "regress y x zlate" "'
+local commands `" "summarize x, detail" "summarize x, meanonly" "ci means x" "ci proportions d" "ameans x" "tabulate d" "count if x > 2" "own" "display 1" plain added shown wrapped around pair both "version 18: own" "summarize late" "summarize late, detail" "summarize late, meanonly" "tabulate dlate t, chi2" "regress y x zlate" "'
 local commands `" `commands' "ttest x == 0" "ttest x == y" "prtest d == .5" "sdtest x == y" "ci variances x" "correlate x y, covariance" "sktest x" "centile x" "kwallis x, by(d)" "signtest x = y" "robvar x, by(d)" "oneway x d" "swilk x" "inspect x" "'
 foreach command of local commands {
     preserve
@@ -23775,12 +23807,19 @@ capture rolling, window(3) clear: summarize x
 collected "rolling" `=_rc'
 restore
 preserve
-capture rolling, window(3) clear: version 18: own
+capture rolling, window(3) clear: version 18: summarize x
 collected "rolling, version" `=_rc'
 restore
 preserve
 capture simulate, reps(3): summarize x
 collected "simulate" `=_rc'
+restore
+preserve
+capture statsby _b r2=e(r2), by(id) clear: regress y x zlate
+local rc = _rc
+* Stata names a statistic behind `_b` after its equation.
+capture rename _eq2_r2 r2
+collected "mixed list" `rc'
 restore
 frame change out
 quietly replace what = string(rc) + " " + what
@@ -23883,6 +23922,16 @@ foreach options in "fitted" "residuals" "reffects" "fitted relevel(g)" "residual
         frame post out ("`options'") ("outside") (r(N)) (`name'[100]) (`name'[112])
     }
     drop new*
+}
+* The variable of an `R.` equation is no level: a new value costs its own effect only.
+gen part = cond(_n < 3, 9, mod(id, 3))
+gen cross = far + 2*mod(id, 3)
+quietly mixed cross x if part < 9 & g < 5 || _all: R.part || id:
+foreach options in "fitted" "residuals" "reffects relevel(id)" "fitted relevel(_all)" {
+    predict double new1, `options'
+    quietly summarize new1
+    frame post out ("R. `options'") ("`=new1[110] < .'") (r(N)) (new1[1]) (new1[77])
+    drop new1
 }
 gen steep = y + z*(mod(id*3, 7) - 3)/2
 quietly mixed steep x || id: z

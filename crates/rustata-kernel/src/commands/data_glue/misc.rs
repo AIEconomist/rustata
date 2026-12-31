@@ -1787,6 +1787,7 @@ fn exec_table_v17(
             "freq" => "frequency".to_string(),
             "sum" => "total".to_string(),
             "rawsum" => "rawtotal".to_string(),
+            "n" => "count".to_string(),
             other => other.to_string(),
         }
     };
@@ -2025,7 +2026,7 @@ fn exec_table_v17(
             }
         }
         let is_count = |(stat, _, across): &(String, Vec<String>, Vec<Vec<String>>)| {
-            matches!(stat.as_str(), "count" | "n") && across.is_empty()
+            stat == "count" && across.is_empty()
         };
         let place = stat_specs.iter().position(is_count);
         stat_specs.retain(|spec| !is_count(spec));

@@ -9,7 +9,7 @@
     "sample": null,
     "dataset": {
       "dataset_label": null,
-      "n_obs": 93,
+      "n_obs": 99,
       "variables": [
         {
           "name": "what",
@@ -379,6 +379,22 @@
             },
             {
               "kind": "str",
+              "value": "0 sdtesti 3 4"
+            },
+            {
+              "kind": "str",
+              "value": "0 sdtesti . 4"
+            },
+            {
+              "kind": "str",
+              "value": "7 sdtesti abc 4"
+            },
+            {
+              "kind": "str",
+              "value": "7 sdtesti .a 4"
+            },
+            {
+              "kind": "str",
               "value": "1 table, statistic(mean x)"
             },
             {
@@ -392,6 +408,14 @@
             {
               "kind": "str",
               "value": "2 table, statistic(mean x z) statistic(n z"
+            },
+            {
+              "kind": "str",
+              "value": "0 table, statistic(mean x) nformat(%9.2f n"
+            },
+            {
+              "kind": "str",
+              "value": "0 table, statistic(mean x) sformat(N=%s n)"
             }
           ]
         },
@@ -1030,6 +1054,48 @@
             {
               "kind": "numeric",
               "value": {
+                "kind": "finite",
+                "value": 2.6457513110645907
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
                 "kind": "missing",
                 "value": "."
               }
@@ -1063,7 +1129,7 @@
       "sort_keys": [],
       "unordered_tie_keys": null
     },
-    "stdout": "Number of observations (_N) was 0, now 120.\n(5 missing values generated)\n\nPanel variable: id (strongly balanced)\n Time variable: t, 1 to 6\n         Delta: 1 unit\n(file short.csv not found)\n(file short.txt not found)\n. local text one\n. foreach list in \"mean x\" \"mean x) statistic(count x\" \"count x) statistic(mean x z\" \"mean x z) statistic(n z\" {\n  2.     quietly table d, statistic(`list') showcounts nototals\n  3.     quietly collect export counts.txt, replace\n  4.     file open counts using counts.txt, read text\n  5.     file read counts line\n  6.     local seen 0\n  7.     while r(eof) == 0 {\n  8.         foreach word in `=subinstr(\"`line'\", char(9), \" \", .)' {\n  9.             local seen = `seen' + (\"`word'\" == \"40\")\n 10.         }\n 11.         file read counts line\n 12.     }\n 13.     file close counts\n 14.     frame post out (\"table, statistic(`list')\") (`seen') (.)\n 15. }\n",
+    "stdout": "Number of observations (_N) was 0, now 120.\n(5 missing values generated)\n\nPanel variable: id (strongly balanced)\n Time variable: t, 1 to 6\n         Delta: 1 unit\n(file short.csv not found)\n(file short.txt not found)\n. local text one\n. foreach list in \"mean x\" \"mean x) statistic(count x\" \"count x) statistic(mean x z\" \"mean x z) statistic(n z\" \"mean x) nformat(%9.2f n\" \"mean x) sformat(N=%s n\" {\n  2.     quietly table d, statistic(`list') showcounts nototals\n  3.     quietly collect export counts.txt, replace\n  4.     file open counts using counts.txt, read text\n  5.     file read counts line\n  6.     local seen 0\n  7.     while r(eof) == 0 {\n  8.         foreach word in `=subinstr(\"`line'\", char(9), \" \", .)' {\n  9.             local seen = `seen' + (\"`word'\" == \"40\")\n 10.         }\n 11.         file read counts line\n 12.     }\n 13.     file close counts\n 14.     frame post out (\"table, statistic(`list')\") (`seen') (.)\n 15. }\n",
     "output_files": {},
     "completed": true
   }

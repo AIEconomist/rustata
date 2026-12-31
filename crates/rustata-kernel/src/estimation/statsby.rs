@@ -677,8 +677,11 @@ pub fn exec_statsby(
     let series = Series::new(&original);
     let any_cut =
         groups.iter().any(|rows| series.cut_by(rows)) || opts.total && series.cut_by(&total_rows);
-    let other_periods =
-        prefixed || any_cut && (stored || looks_at_other_periods(&command[start..]));
+    let name = split_command_word(&command[start..]).0;
+    // A program that ignores its `if` leaves results of all of the data.
+    let other_periods = prefixed
+        || any_cut && (stored || looks_at_other_periods(&command[start..]))
+        || parsed_items.is_empty() && session.program(name).is_some();
 
     let run_result: Result<StataDataset, SessionError> = (|| {
         if parsed_items.is_empty() {
@@ -734,7 +737,6 @@ pub fn exec_statsby(
         }
         // A program may ignore its `if` or ask for `_N`, so it gets all of the data.
         let selects = matches!(cut_groups, CutGroups::Marked | CutGroups::Ranges);
-        let name = split_command_word(&command[start..]).0;
         let is_program = selects && session.program(name).is_some();
         let mut run_rows = |session: &mut StataSession, rows: &[usize], sample: Sample| {
             let total = sample == Sample::Total;
@@ -772,7 +774,7 @@ pub fn exec_statsby(
             let samples = groups.iter().map(|rows| (rows, Sample::Group));
             // The names that no list gives come from all of the data in Stata.
             let is_blanket = |item: &ExpItem| matches!(item, ExpItem::Blanket { .. });
-            let unnamed = parsed_items.iter().all(is_blanket);
+            let unnamed = parsed_items.is_empty() || parsed_items.iter().any(is_blanket);
             let first = full.clone().filter(|_| opts.total || unnamed);
             let last = own.then_some((all.as_slice(), Sample::Bare));
             let mut result = Ok(());
@@ -796,7 +798,7 @@ pub fn exec_statsby(
                     eq: None,
                 }]
             } else {
-                all_scalars(session, &command)?
+                all_scalars(session)?
             }
         } else {
             parsed_items

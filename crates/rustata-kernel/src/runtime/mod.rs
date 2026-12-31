@@ -5893,7 +5893,8 @@ fn exec_return_command(
             let pending = session
                 .pending_r_returns_mut()
                 .expect("rclass program has a pending store");
-            for k in crate::estimation::simulate::scalars_as_set(&current, false).0 {
+            crate::estimation::simulate::mark_program_results(pending);
+            for k in crate::estimation::simulate::scalars_as_set(&current).0 {
                 if !pending.scalars.contains_key(k) {
                     pending.set_scalar(k, current.scalars[k].clone());
                 }
@@ -5932,6 +5933,7 @@ fn exec_return_command(
             if target == ReturnTarget::R {
                 // Black-box Stata 19.5: one that is set again counts as the last.
                 store.scalars.remove(name);
+                crate::estimation::simulate::mark_program_results(store);
             }
             store.set_scalar(name, val);
             Ok(())

@@ -656,6 +656,8 @@ pub fn exec_rolling(
         // 7. Run `command` once on the full working sample (matching Stata 19.5) to validate the
         //    command and resolve `exp_list` (`_b`/`_se`, unnamed `_stat_<pos>`, or default `_b`).
         let prev_output = session.output_enabled();
+        let start = split_prefixes(session, &command).0;
+        let name = split_command_word(&command[start..]).0;
         session.set_dataset(work.clone());
         if parsed_items.is_empty() {
             session.r_returns_mut().clear();
@@ -689,8 +691,12 @@ pub fn exec_rolling(
                     se: false,
                     eq: None,
                 }]
+            } else if session.program(name).is_some() {
+                // One that ignores its `if` leaves results of all of the data in Stata.
+                let text = "expression list required for the results of a program";
+                return Err(SessionError::runtime(198, text));
             } else {
-                all_scalars(session, &command)?
+                all_scalars(session)?
             }
         } else {
             parsed_items
