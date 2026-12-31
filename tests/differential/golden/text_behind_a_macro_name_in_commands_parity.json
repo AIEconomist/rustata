@@ -1,0 +1,136 @@
+{
+  "schema_version": 1,
+  "case_id": "text_behind_a_macro_name_in_commands_parity",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {},
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": null,
+      "n_obs": 11,
+      "variables": [
+        {
+          "name": "key",
+          "storage_type": {
+            "kind": "str",
+            "width": 32
+          },
+          "label": null,
+          "display_format": "%32s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "names"
+            },
+            {
+              "kind": "str",
+              "value": "global"
+            },
+            {
+              "kind": "str",
+              "value": "quotes"
+            },
+            {
+              "kind": "str",
+              "value": "words"
+            },
+            {
+              "kind": "str",
+              "value": "loop"
+            },
+            {
+              "kind": "str",
+              "value": "while"
+            },
+            {
+              "kind": "str",
+              "value": "if"
+            },
+            {
+              "kind": "str",
+              "value": "varlist"
+            },
+            {
+              "kind": "str",
+              "value": "assigned"
+            },
+            {
+              "kind": "str",
+              "value": "mata"
+            },
+            {
+              "kind": "str",
+              "value": "syntax"
+            }
+          ]
+        },
+        {
+          "name": "value",
+          "storage_type": {
+            "kind": "str",
+            "width": 200
+          },
+          "label": null,
+          "display_format": "%200s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": " 20 20 20 10 30."
+            },
+            {
+              "kind": "str",
+              "value": "  | $ seven."
+            },
+            {
+              "kind": "str",
+              "value": " say \"hi\" now \"al\" \"be,\"."
+            },
+            {
+              "kind": "str",
+              "value": " y 3."
+            },
+            {
+              "kind": "str",
+              "value": " 6 11 22 33 2 4."
+            },
+            {
+              "kind": "str",
+              "value": " 4."
+            },
+            {
+              "kind": "str",
+              "value": " yes"
+            },
+            {
+              "kind": "str",
+              "value": " 60."
+            },
+            {
+              "kind": "str",
+              "value": " -1 9 -1 9."
+            },
+            {
+              "kind": "str",
+              "value": " al."
+            },
+            {
+              "kind": "str",
+              "value": " zed al be."
+            }
+          ]
+        }
+      ],
+      "value_labels": {},
+      "characteristics": [],
+      "sort_keys": [],
+      "unordered_tie_keys": null
+    },
+    "stdout": "Number of observations (_N) was 0, now 3.\n\n    Variable |        Obs        Mean    Std. dev.       Min        Max\n-------------+---------------------------------------------------------\n          y2 |          3          20          10         10         30\n",
+    "output_files": {},
+    "completed": true
+  }
+}

@@ -1,0 +1,1016 @@
+{
+  "schema_version": 1,
+  "case_id": "text_behind_a_macro_name_parity",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {},
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": null,
+      "n_obs": 121,
+      "variables": [
+        {
+          "name": "key",
+          "storage_type": {
+            "kind": "str",
+            "width": 32
+          },
+          "label": null,
+          "display_format": "%32s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "l0"
+            },
+            {
+              "kind": "str",
+              "value": "l1"
+            },
+            {
+              "kind": "str",
+              "value": "l2"
+            },
+            {
+              "kind": "str",
+              "value": "l3"
+            },
+            {
+              "kind": "str",
+              "value": "l4"
+            },
+            {
+              "kind": "str",
+              "value": "l5"
+            },
+            {
+              "kind": "str",
+              "value": "l6"
+            },
+            {
+              "kind": "str",
+              "value": "l7"
+            },
+            {
+              "kind": "str",
+              "value": "l8"
+            },
+            {
+              "kind": "str",
+              "value": "l9"
+            },
+            {
+              "kind": "str",
+              "value": "l10"
+            },
+            {
+              "kind": "str",
+              "value": "l11"
+            },
+            {
+              "kind": "str",
+              "value": "l12"
+            },
+            {
+              "kind": "str",
+              "value": "l13"
+            },
+            {
+              "kind": "str",
+              "value": "l14"
+            },
+            {
+              "kind": "str",
+              "value": "l15"
+            },
+            {
+              "kind": "str",
+              "value": "l16"
+            },
+            {
+              "kind": "str",
+              "value": "l17"
+            },
+            {
+              "kind": "str",
+              "value": "l18"
+            },
+            {
+              "kind": "str",
+              "value": "l19"
+            },
+            {
+              "kind": "str",
+              "value": "l20"
+            },
+            {
+              "kind": "str",
+              "value": "l21"
+            },
+            {
+              "kind": "str",
+              "value": "l22"
+            },
+            {
+              "kind": "str",
+              "value": "l23"
+            },
+            {
+              "kind": "str",
+              "value": "l24"
+            },
+            {
+              "kind": "str",
+              "value": "l25"
+            },
+            {
+              "kind": "str",
+              "value": "l26"
+            },
+            {
+              "kind": "str",
+              "value": "l27"
+            },
+            {
+              "kind": "str",
+              "value": "l28"
+            },
+            {
+              "kind": "str",
+              "value": "l29"
+            },
+            {
+              "kind": "str",
+              "value": "l30"
+            },
+            {
+              "kind": "str",
+              "value": "l31"
+            },
+            {
+              "kind": "str",
+              "value": "l32"
+            },
+            {
+              "kind": "str",
+              "value": "l33"
+            },
+            {
+              "kind": "str",
+              "value": "l34"
+            },
+            {
+              "kind": "str",
+              "value": "l35"
+            },
+            {
+              "kind": "str",
+              "value": "l36"
+            },
+            {
+              "kind": "str",
+              "value": "l37"
+            },
+            {
+              "kind": "str",
+              "value": "l38"
+            },
+            {
+              "kind": "str",
+              "value": "l39"
+            },
+            {
+              "kind": "str",
+              "value": "l40"
+            },
+            {
+              "kind": "str",
+              "value": "l41"
+            },
+            {
+              "kind": "str",
+              "value": "l42"
+            },
+            {
+              "kind": "str",
+              "value": "l43"
+            },
+            {
+              "kind": "str",
+              "value": "l44"
+            },
+            {
+              "kind": "str",
+              "value": "l45"
+            },
+            {
+              "kind": "str",
+              "value": "l46"
+            },
+            {
+              "kind": "str",
+              "value": "l47"
+            },
+            {
+              "kind": "str",
+              "value": "l48"
+            },
+            {
+              "kind": "str",
+              "value": "l49"
+            },
+            {
+              "kind": "str",
+              "value": "l50"
+            },
+            {
+              "kind": "str",
+              "value": "l51"
+            },
+            {
+              "kind": "str",
+              "value": "l52"
+            },
+            {
+              "kind": "str",
+              "value": "l53"
+            },
+            {
+              "kind": "str",
+              "value": "l54"
+            },
+            {
+              "kind": "str",
+              "value": "l55"
+            },
+            {
+              "kind": "str",
+              "value": "l56"
+            },
+            {
+              "kind": "str",
+              "value": "l57"
+            },
+            {
+              "kind": "str",
+              "value": "l58"
+            },
+            {
+              "kind": "str",
+              "value": "l59"
+            },
+            {
+              "kind": "str",
+              "value": "l60"
+            },
+            {
+              "kind": "str",
+              "value": "l61"
+            },
+            {
+              "kind": "str",
+              "value": "l62"
+            },
+            {
+              "kind": "str",
+              "value": "l63"
+            },
+            {
+              "kind": "str",
+              "value": "l64"
+            },
+            {
+              "kind": "str",
+              "value": "l65"
+            },
+            {
+              "kind": "str",
+              "value": "l66"
+            },
+            {
+              "kind": "str",
+              "value": "l67"
+            },
+            {
+              "kind": "str",
+              "value": "l68"
+            },
+            {
+              "kind": "str",
+              "value": "l69"
+            },
+            {
+              "kind": "str",
+              "value": "l70"
+            },
+            {
+              "kind": "str",
+              "value": "l71"
+            },
+            {
+              "kind": "str",
+              "value": "l72"
+            },
+            {
+              "kind": "str",
+              "value": "l73"
+            },
+            {
+              "kind": "str",
+              "value": "l74"
+            },
+            {
+              "kind": "str",
+              "value": "l75"
+            },
+            {
+              "kind": "str",
+              "value": "l76"
+            },
+            {
+              "kind": "str",
+              "value": "l77"
+            },
+            {
+              "kind": "str",
+              "value": "l78"
+            },
+            {
+              "kind": "str",
+              "value": "l79"
+            },
+            {
+              "kind": "str",
+              "value": "l80"
+            },
+            {
+              "kind": "str",
+              "value": "l81"
+            },
+            {
+              "kind": "str",
+              "value": "l82"
+            },
+            {
+              "kind": "str",
+              "value": "l83"
+            },
+            {
+              "kind": "str",
+              "value": "l84"
+            },
+            {
+              "kind": "str",
+              "value": "l85"
+            },
+            {
+              "kind": "str",
+              "value": "l86"
+            },
+            {
+              "kind": "str",
+              "value": "l87"
+            },
+            {
+              "kind": "str",
+              "value": "l88"
+            },
+            {
+              "kind": "str",
+              "value": "l89"
+            },
+            {
+              "kind": "str",
+              "value": "l90"
+            },
+            {
+              "kind": "str",
+              "value": "l91"
+            },
+            {
+              "kind": "str",
+              "value": "l92"
+            },
+            {
+              "kind": "str",
+              "value": "l93"
+            },
+            {
+              "kind": "str",
+              "value": "l94"
+            },
+            {
+              "kind": "str",
+              "value": "l95"
+            },
+            {
+              "kind": "str",
+              "value": "l96"
+            },
+            {
+              "kind": "str",
+              "value": "l97"
+            },
+            {
+              "kind": "str",
+              "value": "g0"
+            },
+            {
+              "kind": "str",
+              "value": "g1"
+            },
+            {
+              "kind": "str",
+              "value": "g2"
+            },
+            {
+              "kind": "str",
+              "value": "g3"
+            },
+            {
+              "kind": "str",
+              "value": "g4"
+            },
+            {
+              "kind": "str",
+              "value": "g5"
+            },
+            {
+              "kind": "str",
+              "value": "g6"
+            },
+            {
+              "kind": "str",
+              "value": "g7"
+            },
+            {
+              "kind": "str",
+              "value": "g8"
+            },
+            {
+              "kind": "str",
+              "value": "g9"
+            },
+            {
+              "kind": "str",
+              "value": "g10"
+            },
+            {
+              "kind": "str",
+              "value": "g11"
+            },
+            {
+              "kind": "str",
+              "value": "g12"
+            },
+            {
+              "kind": "str",
+              "value": "g13"
+            },
+            {
+              "kind": "str",
+              "value": "g14"
+            },
+            {
+              "kind": "str",
+              "value": "g15"
+            },
+            {
+              "kind": "str",
+              "value": "g16"
+            },
+            {
+              "kind": "str",
+              "value": "g17"
+            },
+            {
+              "kind": "str",
+              "value": "g18"
+            },
+            {
+              "kind": "str",
+              "value": "g19"
+            },
+            {
+              "kind": "str",
+              "value": "g20"
+            },
+            {
+              "kind": "str",
+              "value": "g21"
+            },
+            {
+              "kind": "str",
+              "value": "g22"
+            }
+          ]
+        },
+        {
+          "name": "value",
+          "storage_type": {
+            "kind": "str",
+            "width": 200
+          },
+          "label": null,
+          "display_format": "%200s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": " [3] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [3] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [3] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [3] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [3] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [3] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [3] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [3] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [3] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [3] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [3] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [3] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [3] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [3] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [3] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [3] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [3] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [3] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [3] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [3] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [3] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [3] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [3] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [3] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [2] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [b] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [7] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [one] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [one] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [two] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [one two] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [one two] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [one two] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [under] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [accent] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [3] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [3] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [3] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [3] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [long] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [3] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [3] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [3] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [<macval>] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [<macval>] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [95] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [<r>] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [<c>] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [<e>] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [<return>] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [<list>] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [nn] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [nn] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [da] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [a  b] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [3] 4."
+            },
+            {
+              "kind": "str",
+              "value": " [3] 4."
+            },
+            {
+              "kind": "str",
+              "value": " [3] 2."
+            },
+            {
+              "kind": "str",
+              "value": " [3] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [3] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [] 3."
+            },
+            {
+              "kind": "str",
+              "value": " [8]."
+            },
+            {
+              "kind": "str",
+              "value": " [8]."
+            },
+            {
+              "kind": "str",
+              "value": " [8]."
+            },
+            {
+              "kind": "str",
+              "value": " [8]."
+            },
+            {
+              "kind": "str",
+              "value": " [8]."
+            },
+            {
+              "kind": "str",
+              "value": " [8]."
+            },
+            {
+              "kind": "str",
+              "value": " [8]."
+            },
+            {
+              "kind": "str",
+              "value": " [8]."
+            },
+            {
+              "kind": "str",
+              "value": " [8]."
+            },
+            {
+              "kind": "str",
+              "value": " [8]."
+            },
+            {
+              "kind": "str",
+              "value": " []."
+            },
+            {
+              "kind": "str",
+              "value": " []."
+            },
+            {
+              "kind": "str",
+              "value": " [9]."
+            },
+            {
+              "kind": "str",
+              "value": " []."
+            },
+            {
+              "kind": "str",
+              "value": " [accent]."
+            },
+            {
+              "kind": "str",
+              "value": " []."
+            },
+            {
+              "kind": "str",
+              "value": " [8]."
+            },
+            {
+              "kind": "str",
+              "value": " [8]."
+            },
+            {
+              "kind": "str",
+              "value": " [8]."
+            },
+            {
+              "kind": "str",
+              "value": " []."
+            },
+            {
+              "kind": "str",
+              "value": " []."
+            },
+            {
+              "kind": "str",
+              "value": " []."
+            },
+            {
+              "kind": "str",
+              "value": " [8]."
+            }
+          ]
+        }
+      ],
+      "value_labels": {},
+      "characteristics": [],
+      "sort_keys": [],
+      "unordered_tie_keys": null
+    },
+    "stdout": "100.     put l42 [`abc-1'] `i'.\n101.     local i 3\n102.     put l43 [`1-1'] `i'.\n103.     local i 3\n104.     put l44 [`1.1'] `i'.\n105.     local i 3\n106.     put l45 [`1(2)'] `i'.\n107.     local i 3\n108.     put l46 [`2-1'] `i'.\n109.     local i 3\n110.     put l47 [`3-1'] `i'.\n111.     local i 3\n112.     put l48 [`0-1'] `i'.\n113.     local i 3\n114.     put l49 [`0(1)'] `i'.\n115.     local i 3\n116.     put l50 [`*-1'] `i'.\n117.     local i 3\n118.     put l51 [`*2'] `i'.\n119.     local i 3\n120.     put l52 [`_x-1'] `i'.\n121.     local i 3\n122.     put l53 [`é-1'] `i'.\n123.     local i 3\n124.     put l54 [`i–1'] `i'.\n125.     local i 3\n126.     put l55 [`i-j'] `i'.\n127.     local i 3\n128.     put l56 [`i-`j''] `i'.\n129.     local i 3\n130.     put l57 [`i`j''] `i'.\n131.     local i 3\n132.     put l58 [``n'-1'] `i'.\n133.     local i 3\n134.     put l59 [``n'(2)'] `i'.\n135.     local i 3\n136.     put l60 [`i-$g'] `i'.\n137.     local i 3\n138.     put l61 [`long5678901234567890123456789ab-1'] `i'.\n139.     local i 3\n140.     put l62 [`macval(i)'] `i'.\n141.     local i 3\n142.     put l63 [`macval(i)-1'] `i'.\n143.     local i 3\n144.     put l64 [`macval( i ) x'] `i'.\n145.     local i 3\n146.     put l65 [`macval(i-1)'] `i'.\n147.     local i 3\n148.     put l66 [`macval(i(2))'] `i'.\n149.     local i 3\n150.     put l67 [`macval (i)'] `i'.\n151.     local i 3\n152.     put l68 [`macval-1'] `i'.\n153.     local i 3\n154.     put l69 [`c(level)-1'] `i'.\n155.     local i 3\n156.     put l70 [`r(zork)-1'] `i'.\n157.     local i 3\n158.     put l71 [`r-1'] `i'.\n159.     local i 3\n160.     put l72 [`c.x'] `i'.\n161.     local i 3\n162.     put l73 [`e 1'] `i'.\n163.     local i 3\n164.     put l74 [`return-1'] `i'.\n165.     local i 3\n166.     put l75 [`return(2)'] `i'.\n167.     local i 3\n168.     put l76 [`list-1'] `i'.\n169.     local i 3\n170.     put l77 [`Y[note]'] `i'.\n171.     local i 3\n172.     put l78 [`Y[note]-1'] `i'.\n173.     local i 3\n174.     put l79 [`Y [note]'] `i'.\n175.     local i 3\n176.     put l80 [`_dta[a]x'] `i'.\n177.     local i 3\n178.     put l81 [`two-1'] `i'.\n179.     local i 3\n180.     put l82 [`none-1'] `i'.\n181.     local i 3\n182.     put l83 [`i++1'] `i'.\n183.     local i 3\n184.     put l84 [`i++ 1'] `i'.\n185.     local i 3\n186.     put l85 [`i--(2)'] `i'.\n187.     local i 3\n188.     put l86 [`i ++'] `i'.\n189.     local i 3\n190.     put l87 [`++i-1'] `i'.\n191.     local i 3\n192.     put l88 [`--i 1'] `i'.\n193.     local i 3\n194.     put l89 [`i+ +'] `i'.\n195.     local i 3\n196.     put l90 [`two++'] `i'.\n197.     local i 3\n198.     put l91 [`++two'] `i'.\n199.     local i 3\n200.     put l92 [`two-- 1'] `i'.\n201.     local i 3\n202.     put l93 [`n++'] `i'.\n203.     local i 3\n204.     put l94 [`sum--'] `i'.\n205.     local i 3\n206.     put l95 [`++sum-1'] `i'.\n207.     local i 3\n208.     put l96 [`sum--[2'] `i'.\n209.     local i 3\n210.     put l97 [`dot++'] `i'.\n211.     local i 3\n212.     put g0 [${g-1}].\n213.     put g1 [${g+1}].\n214.     put g2 [${g 1}].\n215.     put g3 [${g.x}].\n216.     put g4 [${g(2)}].\n217.     put g5 [${g[2]}].\n218.     put g6 [${g:2}].\n219.     put g7 [${g=2}].\n220.     put g8 [${g{2}}].\n221.     put g9 [${g }].\n222.     put g10 [${ g}].\n223.     put g11 [${-g}].\n224.     put g12 [${gg-1}].\n225.     put g13 [${1-1}].\n226.     put g14 [${é-1}].\n227.     put g15 [${zz-1}].\n228.     put g16 [${`gn'-1}].\n229.     put g17 [${`gn'(2)}].\n230.     put g18 [${g-`j'}].\n231.     put g19 [${g`j'}].\n232.     put g20 [${=1+1}].\n233.     put g21 [${c(level)}].\n234.     put g22 [${g-$g}].\n235. end\nNumber of observations (_N) was 0, now 2.\nlocal macro `i-1' not found\nlocal macro `i 1' not found\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\ntype mismatch\nlocal macro `sum-1' not found\ntype mismatch\ntype mismatch\n",
+    "output_files": {},
+    "completed": true
+  }
+}

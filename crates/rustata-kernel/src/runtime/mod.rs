@@ -4734,6 +4734,8 @@ fn exec_frame_command(
                 crate::commands::eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
             let mut subset = session.dataset().clone();
             subset.retain_rows(&mask)?;
+            // A new frame without observations never had one.
+            subset.set_former_row(crate::dataset::FormerRow::default());
             let all_names: Vec<String> =
                 subset.variables().iter().map(|v| v.name.clone()).collect();
             for v in all_names {

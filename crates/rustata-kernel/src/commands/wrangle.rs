@@ -89,6 +89,19 @@ pub fn exec_wrangle_command(
     command: &str,
     rest: &str,
 ) -> Result<(), SessionError> {
+    let had_rows = session.dataset().n_obs() > 0;
+    let result = exec_wrangle_word(session, command, rest);
+    if had_rows && session.dataset().n_obs() == 0 {
+        session.dataset_mut().note_unknown_former_row();
+    }
+    result
+}
+
+fn exec_wrangle_word(
+    session: &mut StataSession,
+    command: &str,
+    rest: &str,
+) -> Result<(), SessionError> {
     match command {
         "mer" | "merg" | "merge" => exec_merge(session, rest),
         "append" => exec_append(session, rest),
