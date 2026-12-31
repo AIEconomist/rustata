@@ -1066,9 +1066,8 @@ pub fn exec_stepwise(session: &mut StataSession, rest: &str) -> Result<(), Sessi
         return Err(SessionError::runtime(102, "too few variables specified"));
     }
 
-    // Black-box Stata 19.5: the base of `fvset base #` only joins a first term that is locked.
-    let locks_levels = lockterm1 && terms[0].iter().any(|token| token.contains('.'));
-    let _guard = crate::estimation::factor::WithoutFvsetBase::new(!locks_levels);
+    // Black-box Stata 19.5: the fits do not get the base of `fvset base #`. The terms lost its level.
+    let _guard = crate::estimation::factor::WithoutFvsetBase::new();
 
     // Fix the estimation sample once on the full model (matching Stata's common-sample rule for
     // stepwise selection: all variables in the full model must be non-missing).

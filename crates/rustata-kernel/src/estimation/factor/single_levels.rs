@@ -16,8 +16,8 @@ std::thread_local! {
 pub(crate) struct WithoutFvsetBase(bool);
 
 impl WithoutFvsetBase {
-    pub(crate) fn new(skips: bool) -> Self {
-        Self(SKIPS_BASE.replace(skips))
+    pub(crate) fn new() -> Self {
+        Self(SKIPS_BASE.replace(true))
     }
 }
 
@@ -46,6 +46,8 @@ struct Listed {
     explicit: Option<BaseSpec>,
     /// A term names the variable twice (`1.g#2.g`).
     repeated: bool,
+    /// A term crosses a level with `ib#.g` (`2.g#ib3.g`). `fvset` changes nothing.
+    crossed: bool,
     /// The first term with the variable is a single level before `##`.
     from_double: bool,
     /// `ib#.g` stands after other terms, and none of them names a base.
@@ -71,6 +73,7 @@ fn survey(
                 ..Listed::default()
             });
             entry.repeated |= seen.contains(&var.as_str());
+            entry.crossed |= typed.names_base && is_single;
             seen.push(var);
             let base = match atom {
                 LogicalAtom::SingleLevel {
@@ -166,6 +169,9 @@ pub(super) fn settle(
     for (name, listed) in survey(parsed, terms)? {
         if listed.from_double {
             settled.from_double.insert(name.clone());
+        }
+        if listed.crossed {
+            continue;
         }
         let set = resolve_fvset_base_spec(dataset, &name);
         let counts = factor_counts.get(&name);

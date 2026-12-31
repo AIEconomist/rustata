@@ -65,7 +65,8 @@ fn margins_of_named_results() {
     compare("program_results_margins_named", MARGINS_NAMED, &["VALUES"]);
 }
 
-/// Refused here on purpose: Stata has other numbers than those of the linear prediction.
+/// Refused here on purpose: Stata has other numbers than those of the linear prediction, or than
+/// the default of the program.
 #[test]
 fn margins_that_are_not_linear_stop() {
     let mut session = StataSession::new(std::env::temp_dir());
@@ -75,6 +76,8 @@ fn margins_that_are_not_linear_stop() {
         "lin y x z, pred(regres_p)\nmargins, vce(unconditional)",
         "lin y x, off(z)\nmargins, expression(2 * predict(xb nooffset))",
         "logit h x\nmylin\nmargins, predict(xb)",
+        "lin h x z, pred(poisso_p)\npredict double p, label",
+        "lin h x z, pred(poisso_p)\npredict double p, nolabel",
     ] {
         let mylin = "capture program drop mylin\nprogram define mylin, eclass\n\
             ereturn local predict lin_p\nend\n";
@@ -419,6 +422,15 @@ foreach not_ok in XB stdp _ALL {
     }
 }
 quietly replace text = "`codes'" in 17
+* `predict()` is the default, and so what `e(marginsdefault)' names.
+program define usual, eclass
+    ereturn local marginsdefault predict(xb)
+end
+quietly lin y x z, pred(lin_p) sets(marginsok XB)
+forbid default
+usual
+capture margins, dydx(x) predict()
+quietly replace text = "`=_rc' " + string(r(b)[1,1], "%9.6f") in 18
 "#;
 
 const MARGINS: &str = r#"

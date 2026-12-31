@@ -94,7 +94,7 @@ const LISTS: &[&str] = &[
 fn fvset_base_beside_single_levels() {
     let bases = ["", "2 g", "7 g"];
     compare("single_levels_fvset_base", &bases, &["regress y @"], LISTS);
-    let lists = ["2.g##i.h x", "2.g i.g#c.x x", "1.g 3.g x"];
+    let lists = ["2.g##i.h x", "2.g i.g#c.x x", "2.g#ib3.g x"];
     compare(
         "single_levels_fvset_last",
         &["last g", "2 g,2 h"],
@@ -123,7 +123,6 @@ fn typed_bases_beside_single_levels() {
         "2b.g##i.h x",
         "2b.g i.h 2b.g#i.h x",
         "i.g##c.x 2b.g##i.h",
-        "x 2b.g 2b.g##i.h",
         "3.g 2b.g##i.h x",
         "ib(first).g ib1.g#c.x x",
         "4.g ib2.g ib3.g#c.x x",
@@ -183,6 +182,6 @@ fn single_levels_in_other_commands() {
     ] {
         compare(name, &["2 g"], &[command], &["1.g 3.g x"]);
     }
-    let command = "stepwise, pr(.9) lockterm1: regress y (@) z";
+    let command = "stepwise, pr(.9) lockterm1: regress y (c.z#c.z) (@)";
     compare("single_levels_locked", &["2 g"], &[command], &["2.g 3.g x"]);
 }

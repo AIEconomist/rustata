@@ -138,6 +138,10 @@ fn predict_from_eb(
     let e = session.e_returns();
     let program = e.get_macro("predict").filter(|_| !inner);
     let program = program.unwrap_or_default();
+    if labels > 0 && !program.is_empty() {
+        let what = format!("predict, label or nolabel by {program}");
+        return Err(SessionError::not_implemented(what));
+    }
     let own_cmd = match program {
         "factor_p" => Some("factor"),
         "gmm_p" => Some("gmm"),

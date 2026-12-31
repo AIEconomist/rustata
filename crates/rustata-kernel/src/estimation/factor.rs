@@ -86,6 +86,8 @@ pub struct InteractionTerm {
     pub atoms: Vec<FactorAtom>,
     /// `##` made this main effect. That is how it was typed, not a part of what it is.
     from_double: bool,
+    /// The token had `ib#.g` beside a level of `g` (`2.g#ib3.g`), of which `2.g` is left.
+    names_base: bool,
 }
 
 impl PartialEq for InteractionTerm {
@@ -102,6 +104,7 @@ impl InteractionTerm {
         Self {
             atoms,
             from_double: false,
+            names_base: false,
         }
     }
 }
@@ -1893,17 +1896,23 @@ fn parse_term_token_in(
     token: &str,
     in_interaction: bool,
 ) -> Result<Vec<InteractionTerm>, SessionError> {
-    Ok(parse_term_token_in_with_main_flags(token, in_interaction)?
-        .into_iter()
-        .map(|(atoms, from_double)| InteractionTerm { atoms, from_double })
-        .collect())
+    let names_base = Cell::new(false);
+    let terms = parse_term_token_in_with_main_flags(token, in_interaction, &names_base)?;
+    let term = |(atoms, from_double)| InteractionTerm {
+        atoms,
+        from_double,
+        names_base: names_base.get(),
+    };
+    Ok(terms.into_iter().map(term).collect())
 }
 
 /// Like [`parse_term_token_in`], also returning whether each term is a standalone main effect
-/// emitted by a `##` expansion (`true`) rather than an interaction term (`false`).
+/// emitted by a `##` expansion (`true`) rather than an interaction term (`false`). `names_base` is
+/// set where a level swallows the `ib#.` of its own variable.
 fn parse_term_token_in_with_main_flags(
     token: &str,
     in_interaction: bool,
+    names_base: &Cell<bool>,
 ) -> Result<Vec<(Vec<FactorAtom>, bool)>, SessionError> {
     let (operands, is_double_ops) = split_top_level_hash_chain(token)?;
     if is_double_ops.is_empty() {
@@ -1915,6 +1924,13 @@ fn parse_term_token_in_with_main_flags(
     let cross = |l: &[FactorAtom], r: &[FactorAtom]| {
         let atoms = merge_interaction_atoms(l, r)?;
         let levels = single_levels(&atoms);
+        let is_swallowed = |atom: &FactorAtom| {
+            matches!(atom, FactorAtom::Factor { var, base: BaseSpec::Level(_), .. }
+                if levels.iter().any(|(own, _)| own == var))
+        };
+        if l.iter().chain(r).any(is_swallowed) {
+            names_base.set(true);
+        }
         let same_variable =
             |(i, (var, _)): (usize, &(String, i64))| levels[..i].iter().any(|(v, _)| v == var);
         if has_list && levels.iter().enumerate().any(same_variable) {
@@ -3106,7 +3122,8 @@ fn distribute_prefix_over_member(
     } else {
         in_interaction
     };
-    let parsed_terms = parse_term_token_in_with_main_flags(member, inner_in_interaction)?;
+    let parsed_terms =
+        parse_term_token_in_with_main_flags(member, inner_in_interaction, &Cell::new(false))?;
     let mut out = Vec::new();
     // Emit in term-major order across TS numlist variants (black-box Stata 19.5:
     // `L(1/2).(g##c.x)` expands `L.g L2.g L.x L2.x L.g#cL.x L2.g#cL2.x`).
