@@ -26,13 +26,10 @@ foreach n in 100 101 32740 32741 {
     display "`c(obs_t)' `=c(obs_t)'"
 }
 quietly keep in 1/3
-foreach s in l ldl L2D2 s1 f2l lf sd dl2s12 q l.x "" {
-    capture local r : tsnorm `s'
-    display "`s' " _rc " `r'"
-}
-foreach s in x ld.x l2l3.x L0.x ls4d.x l.nosuch 1.x i.x xyz.x "l.x l.y" L(1/2).x "" {
+foreach s in l ldl L2D2 s1 f2l lf sd dl2s12 q l.x "" s12s2 ds4s1 l2d11d10 l.d.s2.s1 l. d21 x ld.x l2l3.x L0.x ls4d.x l.nosuch 1.x i.x xyz.x "l.x l.y" L(1/2).x "" s12.s2.x d11.d10.x L.1.x ib2.x l.x#l.y {
+    if "`s'" == "x" local varname , varname
     local r
-    capture local r : tsnorm `s', varname
+    capture local r : tsnorm `s' `varname'
     display "`s' " _rc " `r'"
 }
 mata: st_local("cut", bsubstr("hello", 2, 3) + strofreal(bstrlen("né")))
@@ -65,31 +62,25 @@ program show
         erase `"`f'"'
     }
 end
-foreach opts in "saving()" "sav()" "saving" "saving(q)" "saving(q) saving()" "saving() saving(q)" "saving() saving()" "saving() saving" {
-    show twoway scatter y x, `opts'
+local calls `""twoway scatter y x, saving()" "twoway scatter y x, sav()" "twoway scatter y x, saving" "twoway scatter y x, saving(q)" "twoway scatter y x, saving(q) saving()" "twoway scatter y x, saving() saving(q)" "twoway scatter y x, saving() saving()" "twoway scatter y x, saving() saving" "twoway (scatter y x) (line y x, saving())" "twoway (scatter y x, saving()) (line y x), saving()" "graph bar y, saving()" "histogram y, saving()""'
+foreach call of local calls {
+    show `call'
 }
-show twoway (scatter y x) (line y x, saving())
-show twoway (scatter y x, saving()) (line y x), saving()
-show graph bar y, saving()
-show histogram y, saving()
 "#,
     );
 }
 
 /// Files and a program that prints what one `infix` command left.
 const TEXT_FILES: &str = r#"
-file open w using a.raw, write text
-file write w "001 12.5abc  7" _n "002  3.0 de -8" _n "003  .a xyz" _n "" _n "005 1e2  q  9 extra" _n "006 xx.1hello1" _n
-file close w
-file open w using two.raw, write text
-file write w "1 aa" _n "10 20" _n "2 bb" _n "30 40" _n "3 cc" _n
-file close w
-file open w using unended.raw, write text
-file write w "001 abc 7" _n "002 de 81"
-file close w
-file open w using n.raw, write text
-file write w "300 1 2 1d2 +3  .z  .A 1,5" _n `""12" "ab""' _n "1" _tab "2" _n
-file close w
+file open w1 using a.raw, write text
+file write w1 "001 12.5abc  7" _n "002  3.0 de -8" _n "003  .a xyz" _n "" _n "005 1e2  q  9 extra" _n "006 xx.1hello1" _n
+file open w2 using two.raw, write text
+file write w2 "1 aa" _n "10 20" _n "2 bb" _n "30 40" _n "3 cc" _n
+file open w3 using unended.raw, write text
+file write w3 "001 abc 7" _n "002 de 81"
+file open w4 using n.raw, write text
+file write w4 "300 1 2 1d2 +3  .z  .A 1,5" _n `""12" "ab""' _n "1" _tab "2" _n
+file close _all
 program show
     capture `0'
     display `"`0' -> "' _rc " " _N " " c(k) " " c(changed)
@@ -112,40 +103,36 @@ end
 #[test]
 fn infix_specifications() {
     let script = r#"
-show infix id 1-3 v 5-8 str s 9-11 n 12-14 using a.raw
+foreach spec in "id 1-3 v 5-8 str s 9-11 n 12-14" "byte id v 1-8" "a1-a3 1-3" "a1-a3 1-4" {
+    show infix `spec' using a.raw
+}
 show infix int id 1 - 3 double v 5-8 str2 s 9-11 using a
-show infix byte id v 1-8 using a.raw
-show infix a1-a3 1-3 using a.raw
-show infix a1-a3 1-4 using a.raw
 show infix byte a 1-3 int b 5-8 long c 5 double d 3 using a.raw in 1/3
 show infix id 1-3 str s 9-11 using a.raw if id > 2
 show infix id 1-3 using a.raw in 4/l
-show infix 2 lines 1: id 1 str s 3-4 2: a 1-2 b 4-5 using two.raw
-show infix id 1 str s 3-4 / a 1-2 b 4-5 using two.raw
-show infix 3 lines id 1 using two.raw
-show infix id 1 / using two.raw
-show infix 3: 1: id 1 using two.raw
-show infix 2 lines id 1 / / using two.raw
-show infix 2 firstlineoffile 2 lines a 1-2 b 4-5 using two.raw
-show infix 2: b 4-5 1: id 1 using two.raw
+foreach spec in "2 lines 1: id 1 str s 3-4 2: a 1-2 b 4-5" "id 1 str s 3-4 / a 1-2 b 4-5" "3 lines id 1" "id 1 /" "3: 1: id 1" "2 lines id 1 / /" "2 firstlineoffile 2 lines a 1-2 b 4-5" "2: b 4-5 1: id 1" {
+    show infix `spec' using two.raw
+}
 show infix byte a 1-3 b 5-7 c 9-11 d 13-14 e 17-18 f 21-22 g 24-26 using n.raw
 show infix a 1-4 str b 6-9 str c 1-9 using n.raw
 show infix str wide 1-300 strL s 1-3 using a.raw in 1/2
 show infix str id 1-3 str s 5-12 using unended.raw
 show infix n 9 s 8-9 end 8-12 using unended.raw
-foreach bad in "id" "1-3" "id 3-1" "id 0-2" "id 1-" "id -3" "2 fir id 1" "2 line id 1" "1 lines 2: id 1" "int 1" "id 1-3 -4" "id 1-3 4" "float" "str4 long 1" "x.y 1-3" "9z 1" "id 1.5-3" "(a b) 1-4" "id 1 id 2" {
+foreach bad in "id" "1-3" "id 3-1" "id 0-2" "id 1-" "id -3" "2 fir id 1" "2 line id 1" "1 lines 2: id 1" "int 1" "id 1-3 -4" "id 1-3 4" "float" "str4 long 1" "x.y 1-3" "9z 1" "id 1.5-3" "(a b) 1-4" "id 1 id 2" "a1-a1 1-2" "a-a 1-2" {
     show infix `bad' using a.raw
 }
+show infix id 1-3 using a.raw v 5-8
 show infix id 1-3, using(a.raw)
 show infix id 1-3 using nofile.raw
 show infix id 1-3 using a.raw, foo
 show infix id 1-3 using a.raw in -2/l
 quietly set obs 2
 generate q = 1
+label define yes 1 "Yes"
 capture infix id 1-3 using a.raw
 display _rc " " c(k)
 capture infix id 1-3 using nofile.raw, clear
-display _rc " " c(k)
+display _rc " " c(k) " " c(changed) " `: label yes 1'"
 set type double
 quietly infix id 1-3 v 5-8 str s 9-11 using a.raw, clear
 "#;
@@ -155,30 +142,20 @@ quietly infix id 1-3 v 5-8 str s 9-11 using a.raw, clear
 #[test]
 fn infix_dictionaries() {
     let script = r#"
-file open w using d.dct, write text
-file write w "infix dictionary using a.raw {" _n "* a comment" _n "  int id" _n "  1-3 float v 5-8" _n "  str3 s 9-11" _n "}" _n
-file close w
-file open w using own.dct, write text
-file write w "infix dictionary {" _n "  2 firstlineoffile" _n "  id 1-2" _n "  str s 3-4" _n "}" _n "zz--" _n "11ab" _n "12cd" _n
-file close w
-file open w using lines.dct, write text
-file write w "infix dictionary using two.raw {" _n "  2 lines" _n "  1: id 1 str s 3-4" _n "  2: a 1-2 b 4-5" _n "}" _n
-file close w
-file open w using gone.dct, write text
-file write w "infix dictionary using nofile.raw {" _n "  id 1-2" _n "}" _n
-file close w
-file open w using other.dct, write text
-file write w "dictionary using a.raw {" _n "  id 1-2" _n "}" _n
-file close w
-show infix using d
-show infix using d.dct in 1/2
-show infix using d if id == 2
-show infix using own
-show infix using lines
-show infix using lines, using(a.raw)
-show infix using gone
-show infix using other
-show infix using nofile
+file open w5 using d.dct, write text
+file write w5 "infix dictionary using a.raw {" _n "* a } comment" _n "  int id" _n "  1-3 float v 5-8" _n "  str3 s 9-11" _n "}" _n
+file open w6 using own.dct, write text
+file write w6 "infix dictionary {" _n "  2 firstlineoffile" _n "  id 1-2" _n "  str s 3-4" _n "}" _n "zz--" _n "11ab" _n "12cd" _n
+file open w7 using lines.dct, write text
+file write w7 "infix dictionary using two.raw {" _n "  2 lines" _n "  1: id 1 str s 3-4 * one }" _n "  2: a 1-2 b 4-5" _n "}" _n
+file open w8 using gone.dct, write text
+file write w8 "infix dictionary using nofile.raw {" _n "  id 1-2" _n "}" _n
+file open w9 using other.dct, write text
+file write w9 "dictionary using a.raw {" _n "  id 1-2" _n "}" _n
+file close _all
+foreach call in "d" "d.dct in 1/2" "d if id == 2" "own" "lines" "lines, using(a.raw)" "gone" "other" "nofile" "d x 1" {
+    show infix using `call'
+}
 capture infix using lines, clear
 "#;
     check("infix_dictionaries", &format!("{TEXT_FILES}{script}"));
@@ -237,6 +214,27 @@ foreach model in "ologit o i.g x" "mlogit o i.g x" "svy: regress y i.h x" "svy: 
 quietly logit d i.g x
 quietly margins g, post
 _marg_save, saving(posted, double) level(80)
+quietly regress y i.g x, vce(cluster h)
+quietly margins g, pwcompare
+_return hold first
+forvalues i = 1/9 {
+    quietly margins g, at(x = `i')
+}
+quietly regress y i.g x
+quietly margins g, pwcompare
+_return restore first
+_marg_save, saving(held)
+quietly generate t = _n
+quietly tsset t
+quietly regress y L.x x i.g
+quietly margins g, at(L.x = (0 1))
+_marg_save, saving(lagged)
+preserve
+foreach file in held lagged {
+    quietly use `file', clear
+    list _margin _se_margin, noobs clean
+}
+restore
 quietly regress y i.g x
 capture _marg_save, saving(none)
 display "no results " _rc
@@ -266,6 +264,7 @@ matrix colnames eqs = eq1:x eq1:z eq1:_cons lnsig:_cons
 matrix odd = (5, 6)
 matrix colnames odd = z q
 matrix two = (1, 2 \ 3, 4)
+matrix __mkvec = b0
 program show, sclass
     args old
     macro shift
@@ -287,15 +286,12 @@ program show, sclass
 end
 local three colnames(x z _cons)
 local four colnames(eq1:x eq1:z eq1:_cons lnsig:_cons)
-foreach call in "from(b0)" "from(1 2 3, copy)" "from(x=1 z=2)" "from(b0) `three'" "from(odd) `three'" "from(odd, skip) `three'" "from(1 2 3, copy) `three'" "from(1 2, copy) `three'" "from(x=1) `three'" "from(eqs) `four'" {
-    show new `call'
+local calls `""new from(b0)" "new from(1 2 3, copy)" "new from(x=1 z=2)" "new from(b0) `three'" "new from(odd) `three'" "new from(odd, skip) `three'" "new from(1 2 3, copy) `three'" "new from(1 2, copy) `three'" "new from(x=1) `three'" "new from(eqs) `four'" "new from(z=7 /lnsig=3) `four'" "new from(x=1, copy) colnames(x)" "new from(b0) `four'" "new from(b0 x=7) `three'" "new from(lnsig:_cons=4) `four'" "new from(nomat)" "new from(two)" "new from(x=a)" "new from(1 2 3)" "new from(, skip)" "new `three'" "new from(b0) foo" "old update from(odd)" "old update from(odd, skip)" "old update from(z=5)" "old update from(5 6 7, copy)" "old update from(b0) `three'""'
+foreach call of local calls {
+    show `call'
 }
-foreach call in "from(b0) `four'" "from(b0 x=7) `three'" "from(lnsig:_cons=4) `four'" "from(nomat)" "from(two)" "from(x=a)" "from(1 2 3)" "from(, skip)" "`three'" "from(b0) foo" {
-    show new `call'
-}
-foreach call in "update from(odd)" "update from(odd, skip)" "update from(z=5)" "update from(5 6 7, copy)" "update from(b0) `three'" {
-    show old `call'
-}
+capture _mkvec two, update from(1 2 3 4, copy)
+display _rc " " two[1, 1] " " colsof(__mkvec)
 "#,
     );
 }

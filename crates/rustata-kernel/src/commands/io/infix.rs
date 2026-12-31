@@ -13,7 +13,11 @@ pub fn exec_infix(session: &mut StataSession, rest: &str) -> Result<(), SessionE
     let options = parse_options(raw_options)?;
     let clear = options.iter().any(|opt| opt.raw_name == "clear");
     if clear {
-        *session.dataset_mut() = StataDataset::new();
+        // The value labels stay.
+        let mut empty = StataDataset::new();
+        empty.set_value_labels(session.dataset().shared_value_labels());
+        empty.mark_clean();
+        *session.dataset_mut() = empty;
     } else if session.dataset().n_obs() > 0 || session.dataset().n_vars() > 0 {
         let message = "you must start with an empty dataset";
         return Err(SessionError::runtime(18, message));
@@ -33,6 +37,10 @@ pub fn exec_infix(session: &mut StataSession, rest: &str) -> Result<(), SessionE
         let rc = if tokens.is_empty() { 614 } else { 100 };
         return Err(SessionError::runtime(rc, "using required"));
     };
+    if let Some(extra) = tokens.get(using + 2) {
+        let rc = if using > 0 { 198 } else { 101 };
+        return Err(SessionError::runtime(rc, format!("{extra} not allowed")));
+    }
     let named = unquote_stata_string(&tokens[using + 1])?;
     let mut layout = RawLayout {
         missing_rc: 601,
@@ -73,21 +81,30 @@ fn parse_dictionary(text: &[u8]) -> Result<(String, Option<String>, usize), Sess
     let invalid = || SessionError::runtime(613, "file does not contain dictionary");
     let text = String::from_utf8_lossy(text);
     let (header, body) = text.split_once('{').ok_or_else(invalid)?;
+    let header_lines = header.matches('\n').count();
     let header = split_quoted_tokens(header)?;
     let own_file = match header.iter().map(String::as_str).collect::<Vec<_>>()[..] {
         ["infix", "dictionary"] => None,
         ["infix", "dictionary", "using", file] => Some(unquote_stata_string(file)?),
         _ => return Err(invalid()),
     };
-    let (body, _) = body.split_once('}').ok_or_else(invalid)?;
-    let first_line = text[..text.len() - text.split_once('}').map_or(0, |(_, rest)| rest.len())]
-        .matches('\n')
-        .count();
-    let lines = body
-        .lines()
-        .filter(|line| !line.trim_start().starts_with('*'));
-    let specifications = lines.collect::<Vec<_>>().join(" ");
-    Ok((specifications, own_file, first_line + 1))
+    let mut specifications = String::new();
+    for (at, line) in body.lines().enumerate() {
+        // `*` starts a comment where a specification could start, but not within a list of names.
+        let is_comment = |(at, _): &(usize, &str)| {
+            let before = line[..*at].split_whitespace().last();
+            before.is_none_or(|word| word.starts_with(['-', '/']) || word.as_bytes()[0] <= b'9')
+        };
+        let comment = line.match_indices('*').find(is_comment);
+        let line = &line[..comment.map_or(line.len(), |(at, _)| at)];
+        let end = line.find('}');
+        specifications += &line[..end.unwrap_or(line.len())];
+        specifications.push(' ');
+        if end.is_some() {
+            return Ok((specifications, own_file, header_lines + at + 1));
+        }
+    }
+    Err(invalid())
 }
 
 /// The words of a specification, with `-`, `/` and `:` as words of their own.
@@ -150,7 +167,9 @@ fn parse_specifications(text: &str, layout: &mut RawLayout) -> Result<(), Sessio
                     return Err(SessionError::syntax(format!("invalid name {first}")));
                 }
                 if word(at + 1) == "-" {
-                    let range = new_range(&format!("{first}-{last}"));
+                    let one = Some(vec![first.to_string()]);
+                    let one = one.filter(|_| first == last && first.ends_with(char::is_numeric));
+                    let range = one.or_else(|| new_range(&format!("{first}-{last}")));
                     names.extend(range.ok_or_else(|| invalid(first))?);
                     at += 3;
                 } else {

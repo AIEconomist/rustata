@@ -1367,25 +1367,45 @@ const MISSING_FUNCTIONS: [(&str, usize); 22] = [
 /// `: tsnorm operators` and `: tsnorm name, varname`: the time-series operators as Stata writes them
 /// (`ldl` is `L2D`, `l2l3.x` is `L5.x`). Black-box Stata 19.5; the variable need not exist.
 fn ext_tsnorm(rest: &str) -> Result<String, SessionError> {
-    use crate::dataset::ts_ops::{TsChain, parse_op_chunk, parse_ts_varname};
+    use crate::dataset::ts_ops::{TsChain, TsOperator, parse_op_chunk};
     let (text, options) = crate::commands::split_options(rest);
     let (text, option) = (text.trim(), options.trim());
     let is_name = !option.is_empty();
-    let not_one_name = text.is_empty() || text.starts_with("i.") || text.contains(['(', '-']);
+    let (operators, name) = match text.rsplit_once('.') {
+        Some(parts) if is_name => parts,
+        _ if is_name => ("", text),
+        _ => (text, ""),
+    };
+    let not_one_name = text.is_empty()
+        || text.contains(['(', '-', '#', '*'])
+        || operators.contains(['i', 'b', 'o']);
     if text.contains(char::is_whitespace) || is_name && not_one_name {
         return Err(SessionError::runtime(101, format!("{text} not allowed")));
     }
-    let normal = if !is_name {
-        let operators = parse_op_chunk(text).or(text.is_empty().then(Vec::new));
-        operators.map(|operators| TsChain::from_ops(&operators).prefix())
-    } else if !"varname".starts_with(option) {
+    if !"varname".starts_with(option) {
         return Err(SessionError::option_not_allowed(option));
-    } else if is_valid_stata_name(text) {
-        Some(text.to_string())
-    } else {
-        parse_ts_varname(text).map(|name| name.canonical_name())
+    }
+    let operators = operators.replace('.', "");
+    let parsed = parse_op_chunk(&operators).or(operators.is_empty().then(Vec::new));
+    let Some(parsed) = parsed.filter(|_| !is_name || is_valid_stata_name(name)) else {
+        return Err(SessionError::syntax(format!("{text} invalid name")));
     };
-    normal.ok_or_else(|| SessionError::syntax(format!("{text} invalid name")))
+    // Differences add up beyond the order that a variable can have.
+    let mut chain = TsChain::default();
+    for operator in &parsed {
+        match operator {
+            TsOperator::Difference(order) => chain.diff += order,
+            other => {
+                let one = TsChain::from_ops(&[*other]);
+                chain.shift += one.shift;
+                chain.seasonal.extend(one.seasonal);
+            }
+        }
+    }
+    chain.seasonal.sort_unstable();
+    let prefix = chain.prefix();
+    let is_plain = prefix.is_empty() || !is_name;
+    Ok(prefix + if is_plain { "" } else { "." } + name)
 }
 
 /// `: set setting`: its value. Black-box Stata 19.5: names are lower case and not abbreviated;

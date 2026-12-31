@@ -31,12 +31,15 @@ pub(super) fn exec_mkvec(session: &mut StataSession, rest: &str) -> Result<(), S
         (false, true) => None,
         (false, false) => Some(zeros(session, names)?),
     };
+    session.s_returns_mut().clear();
+    if start.as_ref().is_some_and(|vector| vector.rows != 1) {
+        return Err(SessionError::runtime(503, "a row vector is required"));
+    }
     let (values, options) = crate::commands::split_options(from);
     let values = values.trim().trim_matches('"').to_string();
     if values.is_empty() && !options.trim().is_empty() {
         return Err(SessionError::runtime(101, "from() without values"));
     }
-    session.s_returns_mut().clear();
     let filled = fill(session, start, &values, options);
     if filled.is_err() {
         session.s_returns_mut().set_macro("from", values);
@@ -72,12 +75,15 @@ fn row_vector(stripes: Vec<(String, String)>, values: Vec<MatrixCell>) -> StataM
 /// A vector of zeros whose columns are named as `matrix colnames` names them.
 fn zeros(session: &mut StataSession, names: &str) -> Result<StataMatrix, SessionError> {
     const NAME: &str = "__mkvec";
+    let own = session.matrix(NAME).cloned();
     let k = names.split_whitespace().count();
     let stripes = vec![(String::new(), "c1".to_string()); k];
     session.set_matrix(NAME, row_vector(stripes, vec![MatrixCell::Finite(0.0); k]));
     let named = exec_matrix(session, &format!("colnames {NAME} = {names}"));
     let vector = matrix_named(session, NAME);
     exec_matrix(session, &format!("drop {NAME}"))?;
+    own.into_iter()
+        .for_each(|own| session.set_matrix(NAME, own));
     named.and(vector)
 }
 
@@ -112,23 +118,21 @@ fn fill(
         vector.values = entries.into_iter().map(|(_, value)| value).collect();
         return Ok((vector, k));
     }
-    let is_column = vector.cols == 1 && vector.rows > 1;
-    let stripes = [&vector.col_stripes, &vector.row_stripes][usize::from(is_column)];
-    // The marks of base and omitted levels do not count, and a name without an equation is one of
-    // the first equation.
-    let first = stripes
-        .first()
-        .map(|(eq, _)| eq.clone())
-        .unwrap_or_default();
-    let plain = |(eq, name): &(String, String)| {
-        let eq = if eq.is_empty() { &first } else { eq };
-        (eq.clone(), canon_coef_name(name))
+    // The marks of base and omitted levels do not count. A name without an equation is the first of
+    // that name in any equation, and `/name` can be the constant of the equation `name`.
+    let columns = vector.col_stripes.iter();
+    let places: Vec<_> = columns
+        .map(|(eq, name)| (eq.clone(), canon_coef_name(name)))
+        .collect();
+    let find = |eq: &str, name: &str| {
+        let mut places = places.iter();
+        places.position(|(own, own_name)| own_name == name && (eq.is_empty() || own == eq))
     };
-    let places: Vec<_> = stripes.iter().map(plain).collect();
     let mut filled = vec![false; places.len()];
     for (stripe, value) in entries {
-        let wanted = plain(&stripe);
-        let Some(at) = places.iter().position(|place| *place == wanted) else {
+        let name = canon_coef_name(&stripe.1);
+        let constant = || find(&name, "_cons").filter(|_| stripe.0 == "/");
+        let Some(at) = find(&stripe.0, &name).or_else(constant) else {
             if skip {
                 continue;
             }
@@ -159,6 +163,9 @@ fn entries(session: &StataSession, values: &str, copy: bool) -> Result<Vec<Entry
     while let Some(&word) = words.get(at) {
         at += 1;
         if words.get(at) == Some(&"=") {
+            if copy {
+                return Err(SessionError::syntax("copy takes values without names"));
+            }
             let text = words.get(at + 1).copied().unwrap_or_default();
             let value = number(text).ok_or_else(|| {
                 SessionError::runtime(7, format!("'{text}' found where number expected"))
