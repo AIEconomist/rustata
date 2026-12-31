@@ -957,6 +957,52 @@ impl GlmProblem<'_> {
         Ok((full_b, full_inv, mean_wt))
     }
 
+    /// The variance of the outcome in the units of the linear predictor, for the links whose predictor
+    /// grows with the units of the outcome; otherwise 1.
+    fn squared_unit(&self) -> f64 {
+        let grows = match self.link {
+            Link::Identity => true,
+            Link::Power(a) => a > 0.0,
+            _ => false,
+        };
+        if !(grows && self.family.has_dispersion()) {
+            return 1.0;
+        }
+        let weights: f64 = self.w.iter().sum();
+        let mean = |of: &dyn Fn(f64) -> f64| {
+            let rows = self.w.iter().zip(&self.y);
+            rows.map(|(w, &y)| w * of(y)).sum::<f64>() / weights
+        };
+        let level = mean(&|y| y);
+        let unit = mean(&|y| (y - level).powi(2)) * self.link.slope_at(level, 1.0).powi(2);
+        if unit.is_finite() { unit } else { 1.0 }
+    }
+
+    /// The inverse of the information at `b` over the dispersion `phi`, without the terms that the rest
+    /// does not identify, and the square of the unit it was taken in.
+    ///
+    /// Black-box: the limits for that hold for this matrix. GitHub #69: they have a fixed size, so Stata
+    /// also drops terms because the outcome is counted in small units. Terms that are identified with
+    /// the outcome in units of its own size stay.
+    fn swept_information(&self, b: &[f64], phi: f64) -> (Vec<f64>, f64) {
+        let scaled =
+            |cells: &[f64], by: f64| -> Vec<f64> { cells.iter().map(|x| x * by).collect() };
+        let information = scaled(&self.information(b, false), 1.0 / phi);
+        let (inverse, rank) = sym_invsym_pivoted(&information, self.p);
+        let unit = if rank < self.p {
+            self.squared_unit()
+        } else {
+            1.0
+        };
+        if unit > 1.0 {
+            let (wider, wider_rank) = sym_invsym_pivoted(&scaled(&information, unit), self.p);
+            if wider_rank > rank {
+                return (scaled(&wider, unit), unit);
+            }
+        }
+        (inverse, 1.0)
+    }
+
     /// The first weighted least-squares step, from means of the rows, and its numerical rank. Black-box:
     /// that is the rank of the inverse matrix behind it, for weights with a mean of 1. Rows where the
     /// link has no value are skipped, and with nothing else the result is `None`. Terms that the
@@ -1738,6 +1784,8 @@ struct MlEvaluator<'a, 'b> {
     cancel: &'a crate::session::CancelToken,
     weight_kind: Option<WeightKind>,
     bhhh: bool,
+    /// The unit of the coefficients that the optimizer sees.
+    unit: f64,
     /// The degrees of freedom of the dispersion; `None` keeps `phi`.
     refresh: Option<f64>,
     phi: f64,
@@ -1768,6 +1816,8 @@ impl OptEvaluator<SessionError> for MlEvaluator<'_, '_> {
     }
 
     fn eval(&mut self, b: &[f64], todo: u8) -> Result<EvalOutput, SessionError> {
+        let unit = self.unit;
+        let b = &b.iter().map(|x| x * unit).collect::<Vec<_>>()[..];
         let problem = self.problem;
         let phi = problem.family.has_dispersion().then_some(self.phi);
         let s2 = self.gaussian.map(|_| self.variance(self.phi));
@@ -1791,9 +1841,9 @@ impl OptEvaluator<SessionError> for MlEvaluator<'_, '_> {
             return Ok(out);
         };
         let over = |cells: Vec<f64>, by: f64| Some(cells.into_iter().map(|x| x / by).collect());
-        out.grad = Some(derivs.grad);
+        out.grad = over(derivs.grad, 1.0 / unit);
         if todo == 2 {
-            out.hess = over(derivs.neg_h, -self.phi);
+            out.hess = over(derivs.neg_h, -self.phi / (unit * unit));
             self.used = self.phi;
             if let Some(df) = self.refresh {
                 let [_, pearson] = self.problem.fit_statistics(&self.problem.limited_means(b));
@@ -1810,7 +1860,7 @@ impl OptEvaluator<SessionError> for MlEvaluator<'_, '_> {
             let weights = self.problem.w.iter();
             let weights: Vec<f64> = weights.map(|w| if square { w * w } else { *w }).collect();
             let products = self.problem.scores(b).weighted_xtx(&weights);
-            out.opg = over(products, self.phi * self.phi);
+            out.opg = over(products, (self.phi / unit).powi(2));
         }
         Ok(out)
     }
@@ -3526,6 +3576,7 @@ fn exec_glm_inner(session: &mut StataSession, rest: &str, cmd: &str) -> Result<(
                     problem: &problem,
                     cancel: &cancel,
                     weight_kind,
+                    unit: 1.0,
                     bhhh: schedule.uses_bhhh(),
                     refresh: (family.has_dispersion() && !matches!(opts.scale, Scale::Fixed(_)))
                         .then_some(left),
@@ -3551,7 +3602,25 @@ fn exec_glm_inner(session: &mut StataSession, rest: &str, cmd: &str) -> Result<(
                 if starts_at_solution {
                     config.max_iter = 0;
                 }
-                let fit = optimize_derivative(&mut evaluator, &b0, &config);
+                let first_phi = evaluator.phi;
+                let mut fit = optimize_derivative(&mut evaluator, &b0, &config);
+                // The steps meet the limits of `swept_information` too, and then never converge
+                let lost = (fit.as_ref().ok()).filter(|fit| !fit.converged && !starts_at_solution);
+                if let Some(lost) = lost {
+                    let [start, end] = [(&b0, first_phi), (&lost.params, evaluator.used)]
+                        .map(|(b, phi)| problem.swept_information(b, phi).1);
+                    let unit = start.max(end).sqrt();
+                    if unit > 1.0 {
+                        (evaluator.unit, evaluator.phi, evaluator.outside) =
+                            (unit, first_phi, false);
+                        let b0: Vec<f64> = b0.iter().map(|x| x / unit).collect();
+                        fit = optimize_derivative(&mut evaluator, &b0, &config);
+                        if let Ok(fit) = &mut fit {
+                            fit.params.iter_mut().for_each(|x| *x *= unit);
+                            fit.grad.iter_mut().for_each(|x| *x /= unit);
+                        }
+                    }
+                }
                 if evaluator.outside {
                     return Err(outside_the_link(&md.depvar));
                 }
@@ -3622,13 +3691,11 @@ fn exec_glm_inner(session: &mut StataSession, rest: &str, cmd: &str) -> Result<(
         (Scale::X2 | Scale::Default, _) => scale_pearson / df,
     };
     let (dev, pearson) = counted;
-    // The inverse observed information after `ml`, which sweeps the terms out that the rest does not
-    // identify. Black-box: the limits for that hold for the Hessian, so with the dispersion.
+    // The inverse observed information after `ml`.
     let ml_inverse = (irls_fit.is_none() && restricted.is_none()).then(|| {
         let phi = ml_dispersion.map_or(1.0, |(phi, _, _)| phi);
-        let scaled = |cells: Vec<f64>, by: f64| cells.into_iter().map(|x| x * by).collect();
-        let information: Vec<f64> = scaled(problem.information(&b, false), 1.0 / phi);
-        scaled(sym_invsym_pivoted(&information, p).0, 1.0 / phi)
+        let (inverse, _) = problem.swept_information(&b, phi);
+        inverse.iter().map(|x| x * (1.0 / phi)).collect::<Vec<_>>()
     });
     let (ml_scale, gaussian_s2) =
         ml_dispersion.map_or((scale_v, f64::NAN), |(phi, s2, _)| (phi, s2));
