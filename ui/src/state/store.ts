@@ -87,6 +87,7 @@ export interface StreamEntry {
   rc: number | null;
   message: string | null;
   diagnostic: BinaryPackageDiagnostic | null;
+  earlierCards?: EstimationCard[];
   card: EstimationCard | null;
   /** Details of the estimation not on the card (`e(absvars)`, `e(clustvar)`, `num_singletons`, `rkf`, `widstat`). */
   cardExtras: CardExtras | null;
@@ -1210,6 +1211,7 @@ export class WorkbenchStore {
       rc: result.rc,
       message: result.error?.message ?? null,
       diagnostic: result.error?.diagnostic ?? null,
+      earlierCards: result.earlier_estimation_cards,
       card: result.estimation_card,
       origin: settledOrigin,
       durationMs: result.duration_ms,

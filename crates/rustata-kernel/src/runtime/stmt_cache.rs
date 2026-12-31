@@ -1028,6 +1028,8 @@ fn exec_compiled_plan(
             CompiledPlan::Regress { plan, .. } => {
                 exec_regress_plan(session, plan)?;
                 crate::estimation::sorts::count_sorts_of_regress(session);
+                // Cached regressions bypass dispatch_command.
+                super::emit_estimation(session);
             }
         }
         Ok(Flow::Normal)

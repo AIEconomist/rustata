@@ -128,6 +128,8 @@ export interface ExecResult {
   n_obs: number;
   n_vars: number;
   estimation_changed: boolean;
+  /** Visible fits preceding the final active estimation, in execution order. */
+  earlier_estimation_cards?: EstimationCard[];
   estimation_card: EstimationCard | null;
   plots_added: string[];
   /** What `browse`, `edit` and `doedit` ask to bring into view: each window at most once. */

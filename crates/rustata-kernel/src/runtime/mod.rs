@@ -1771,12 +1771,21 @@ pub(crate) fn is_own_program(session: &mut StataSession, word: &str) -> Result<b
     Ok(session.program(word).is_some() || ado_loader::try_autoload(session, word)?)
 }
 
+fn emit_estimation(session: &StataSession) {
+    if session.output_enabled()
+        && let Some(sink) = session.output_sink()
+    {
+        sink.emit_estimation(session);
+    }
+}
+
 fn dispatch_command(
     session: &mut StataSession,
     ctx: ExecCtx<'_>,
     line_number: usize,
     body: &str,
 ) -> Result<Flow, SessionError> {
+    let generation = session.estimation_generation();
     let result = if session.is_watched() {
         repetitions::watched_command(session, body, |session| {
             run_command(session, ctx, line_number, body)
@@ -1784,6 +1793,9 @@ fn dispatch_command(
     } else {
         run_command(session, ctx, line_number, body)
     };
+    if result.is_ok() && session.estimation_generation() != generation {
+        emit_estimation(session);
+    }
     failed_command::note(session, body, &result);
     result
 }

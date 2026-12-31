@@ -83,6 +83,17 @@ function CommandEcho({ code }: { code: string }) {
   );
 }
 
+function entryModels(entry: StreamEntry) {
+  const earlier = (entry.earlierCards ?? []).map((card, index) => ({
+    key: `${entry.key}:model:${index}`,
+    card,
+    extras: null,
+  }));
+  return entry.card
+    ? [...earlier, { key: entry.key, card: entry.card, extras: entry.cardExtras }]
+    : earlier;
+}
+
 interface EntryViewProps {
   entry: StreamEntry;
   activeSessionId: string | null;
@@ -91,7 +102,7 @@ interface EntryViewProps {
   onHighlight: () => void;
   canJumpError: boolean;
   onJumpError: (entryKey: string) => void;
-  selectedForTable: boolean;
+  selectedSet: ReadonlySet<string>;
   showTableCheckbox: boolean;
   onToggleTableSelect: (entryKey: string) => void;
   /** Set in the browser version, which has only the files the user picks. */
@@ -344,7 +355,7 @@ function EntryView({
   onHighlight,
   canJumpError,
   onJumpError,
-  selectedForTable,
+  selectedSet,
   showTableCheckbox,
   onToggleTableSelect,
   onPickFiles,
@@ -443,22 +454,22 @@ function EntryView({
         </p>
       )}
 
-      {entry.card && (
-        <div className="mt-3">
-          <RenderBoundary source="result_card_table" subject={entry.card} fallback={tableProblem}>
+      {entryModels(entry).map(({ key, card, extras }) => (
+        <div key={key} className="mt-3">
+          <RenderBoundary source="result_card_table" subject={card} fallback={tableProblem}>
             <RegressionCard
-              card={entry.card}
-              extras={entry.cardExtras}
-              active={sameSession && entry.card.estimation_generation === activeGeneration}
+              card={card}
+              extras={extras}
+              active={sameSession && card.estimation_generation === activeGeneration}
               highlighting={highlighting}
               onHighlightSample={onHighlight}
-              selectedForTable={selectedForTable}
+              selectedForTable={selectedSet.has(key)}
               showTableCheckbox={showTableCheckbox}
-              onToggleTableSelect={() => onToggleTableSelect(entry.key)}
+              onToggleTableSelect={() => onToggleTableSelect(key)}
             />
           </RenderBoundary>
         </div>
-      )}
+      ))}
       {entry.plots.map((plot) => (
         <div key={plot.id} className="mt-3">
           <RenderBoundary source="result_card_plot" subject={plot} fallback={graphProblem}>
@@ -887,7 +898,7 @@ export function ResultsPane({ onPickFiles }: { onPickFiles?: () => void }) {
   useEffect(() => {
     setSelectedCardKeys((prev) => {
       if (prev.length === 0) return prev;
-      const valid = new Set(entries.filter((e) => e.card !== null).map((e) => e.key));
+      const valid = new Set(entries.flatMap(entryModels).map((model) => model.key));
       const next = prev.filter((k) => valid.has(k));
       return next.length === prev.length ? prev : next;
     });
@@ -902,9 +913,7 @@ export function ResultsPane({ onPickFiles }: { onPickFiles?: () => void }) {
   const selectedSet = useMemo(() => new Set(selectedCardKeys), [selectedCardKeys]);
   const selectedModels = useMemo(
     () =>
-      entries
-        .filter((e) => e.card !== null && selectedSet.has(e.key))
-        .map((e) => ({ card: e.card!, extras: e.cardExtras })),
+      entries.flatMap(entryModels).filter((model) => selectedSet.has(model.key)),
     [entries, selectedSet],
   );
 
@@ -1082,7 +1091,7 @@ export function ResultsPane({ onPickFiles }: { onPickFiles?: () => void }) {
                 onHighlight={onHighlight}
                 canJumpError={store.canJumpToEntryError(entry)}
                 onJumpError={onJumpError}
-                selectedForTable={selectedSet.has(entry.key)}
+                selectedSet={selectedSet}
                 showTableCheckbox={selectedCardKeys.length > 0}
                 onToggleTableSelect={onToggleTableSelect}
                 onPickFiles={onPickFiles}

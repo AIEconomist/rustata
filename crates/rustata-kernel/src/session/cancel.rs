@@ -135,22 +135,46 @@ impl fmt::Debug for CancelToken {
     }
 }
 
+type EstimationObserver = Arc<dyn Fn(&super::StataSession) + Send + Sync>;
+
 /// Streaming output callback: receives every chunk of visible session output (each
 /// `write_output_line` line with its trailing newline, and every `write_output_text` chunk) as
 /// it is produced, in addition to the session's output buffer.
 #[derive(Clone)]
-pub struct OutputSink(Arc<dyn Fn(&str) + Send + Sync>);
+pub struct OutputSink {
+    text: Arc<dyn Fn(&str) + Send + Sync>,
+    estimation: Option<EstimationObserver>,
+}
 
 impl OutputSink {
     /// Wrap `callback`.
     #[must_use]
     pub fn new(callback: impl Fn(&str) + Send + Sync + 'static) -> Self {
-        Self(Arc::new(callback))
+        Self {
+            text: Arc::new(callback),
+            estimation: None,
+        }
+    }
+
+    /// Observe visible estimates before another command can replace the active results.
+    #[must_use]
+    pub fn with_estimation(
+        mut self,
+        callback: impl Fn(&super::StataSession) + Send + Sync + 'static,
+    ) -> Self {
+        self.estimation = Some(Arc::new(callback));
+        self
+    }
+
+    pub(crate) fn emit_estimation(&self, session: &super::StataSession) {
+        if let Some(callback) = &self.estimation {
+            callback(session);
+        }
     }
 
     /// Deliver one output chunk.
     pub fn emit(&self, text: &str) {
-        (self.0)(text);
+        (self.text)(text);
     }
 }
 

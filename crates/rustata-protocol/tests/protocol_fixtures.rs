@@ -1035,3 +1035,30 @@ fn a_kept_variable_list_is_right_after_random_commands() {
         holder.left_out
     );
 }
+
+#[test]
+fn batch_retains_each_visible_regression_in_execution_order() {
+    let harness = start(&Setup::default(), "batch");
+    let eval = |code: &str| {
+        harness.session.handle_value(serde_json::json!({
+            "jsonrpc": "2.0", "id": "batch", "method": "session.eval",
+            "params": { "code": code }
+        }))["result"]
+            .clone()
+    };
+    let result = eval(
+        "set obs 20\ngen x = _n\ngen y = mod(x, 7)\nquietly regress y x\nforvalues i = 1/3 {\nregress y x if x <= 10 + `i'\n}\nerror 459",
+    );
+    assert_eq!(result["rc"], 459, "{result}");
+    let earlier = result["earlier_estimation_cards"].as_array().unwrap();
+    assert_eq!(earlier.len(), 2);
+    assert_eq!(earlier[0]["n_obs"], 11.0);
+    assert_eq!(earlier[1]["n_obs"], 12.0);
+    assert_eq!(result["estimation_card"]["n_obs"], 13.0);
+    assert!(eval("display 42").get("earlier_estimation_cards").is_none());
+
+    let pair = eval("regress y x\nregress x y");
+    assert_eq!(pair["rc"], 0);
+    assert_eq!(pair["earlier_estimation_cards"][0]["depvar"], "y");
+    assert_eq!(pair["estimation_card"]["depvar"], "x");
+}

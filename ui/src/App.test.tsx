@@ -358,6 +358,27 @@ describe("the workbench", () => {
     expect(byId(TESTIDS.resultsPane)).toHaveTextContent("Results appear here");
   });
 
+  it("renders and selects each model from one run independently", async () => {
+    const script = fixtureSession();
+    script.on("session.eval", () => execResult({
+      estimation_changed: true,
+      earlier_estimation_cards: [fixtureCard(1)],
+      estimation_card: fixtureCard(2),
+    }));
+    script.on("dataset.meta", () => ({
+      ...fixtureResult<DatasetMeta>("dataset_meta.json", "meta"),
+      has_esample: true,
+      estimation_generation: 2,
+    }));
+    await mount(script);
+    await typeCommand("do models.do");
+    await settledEntries(1);
+    const cards = screen.getAllByTestId(TESTIDS.regressionCard);
+    expect(cards.map((card) => card.dataset.active)).toEqual(["false", "true"]);
+    for (const card of cards) fireEvent.click(within(card).getByTestId(TESTIDS.includeInTableCheckbox));
+    expect(byId(TESTIDS.copyCombinedLatexButton)).toHaveTextContent("(2)");
+  });
+
   it("shows estimates as a regression card and graphs as a plot card", async () => {
     const script = fixtureSession();
     let estimated = false;

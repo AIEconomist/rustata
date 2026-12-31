@@ -1,6 +1,7 @@
 //! Worker-side method dispatch: everything here runs on the session's worker thread.
 
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
 #[cfg(not(target_arch = "wasm32"))]
 use std::time::Instant;
 #[cfg(target_arch = "wasm32")]
@@ -179,7 +180,27 @@ fn execute(
     let plots_before: Vec<String> = session.plots().iter().map(|p| p.id.clone()).collect();
     session.take_failed_command();
     let started = Instant::now();
+    let sink = session.output_sink().cloned();
+    let cards = Arc::new(Mutex::new(Vec::<EstimationCard>::new()));
+    if let Some(output) = sink.clone() {
+        let cards = Arc::clone(&cards);
+        session.set_output_sink(Some(output.with_estimation(move |session| {
+            let mut cards = cards.lock().unwrap();
+            // Nested dispatch (e.g. a program) may report the same fit again.
+            if cards
+                .last()
+                .is_some_and(|c| c.estimation_generation == session.estimation_generation())
+            {
+                return;
+            }
+            if let Some(card) = EstimationCard::from_session(session, None) {
+                cards.push(card);
+            }
+        })));
+    }
     let result = run(session);
+    session.set_output_sink(sink);
+    let mut earlier = std::mem::take(&mut *cards.lock().unwrap());
     let duration_ms = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
     let (output, output_truncated) =
         truncate_output(session.take_output(), shared.max_output_bytes);
@@ -230,6 +251,13 @@ fn execute(
     } else {
         Value::Null
     };
+    // Keep the existing final card, including any subsequent changes to e().
+    if earlier
+        .last()
+        .is_some_and(|c| c.estimation_generation == session.estimation_generation())
+    {
+        earlier.pop();
+    }
     let plots_added: Vec<String> = session
         .plots()
         .iter()
@@ -241,7 +269,7 @@ fn execute(
         .into_iter()
         .map(|request| window_json(session, shared, request))
         .collect();
-    json!({
+    let mut response = json!({
         "rc": rc,
         "ok": rc == 0,
         "cancelled": cancelled,
@@ -257,7 +285,11 @@ fn execute(
         "plots_added": plots_added,
         "windows": windows,
         "duration_ms": duration_ms,
-    })
+    });
+    if !earlier.is_empty() {
+        response["earlier_estimation_cards"] = json!(earlier);
+    }
+    response
 }
 
 fn level_param(params: &Params<'_>) -> Result<Option<f64>, RpcError> {
