@@ -51,6 +51,22 @@ pub(super) fn recorded_by(
     commands: &[String],
     observe: impl Fn(usize) -> String,
 ) -> Vec<(i32, Vec<f64>)> {
+    let numbers = |text: String| {
+        let mut words = text.split_whitespace();
+        let rc = words.next().unwrap().parse().unwrap();
+        (rc, words.map(|w| w.parse().unwrap_or(f64::NAN)).collect())
+    };
+    let texts = recorded_text(case_id, data, commands, observe);
+    texts.into_iter().map(numbers).collect()
+}
+
+/// The scalars `c{i}` of [`recorded_by`]: the return code and what `observe(i)` adds.
+pub(super) fn recorded_text(
+    case_id: &str,
+    data: &str,
+    commands: &[String],
+    observe: impl Fn(usize) -> String,
+) -> Vec<String> {
     let mut script = format!("clear\n{data}\n");
     for (i, command) in commands.iter().enumerate() {
         script.push_str(&format!(
@@ -68,7 +84,18 @@ scalar c{i} = string(_rc)
         .map(|i| scalar_key::scalar(&format!("c{i}")))
         .collect();
     let case = DiffCase::workflow(case_id, script).optional_scalars(keys.clone());
-    let case = case.timeout_secs(300);
+    let mut case = case.timeout_secs(300);
+    let has = |package: &str| commands.iter().any(|command| command.contains(package));
+    let packages = ["addplot ", "coefplot "]
+        .into_iter()
+        .filter(|name| has(name));
+    let packages: Vec<&str> = packages.map(str::trim_end).collect();
+    if !packages.is_empty() {
+        case = case.with_reference_ssc_packages(packages);
+        if let Some(dir) = std::env::var_os("RUSTATA_REFERENCE_PLUS_DIR") {
+            case = case.with_reference_plus_dir(dir);
+        }
+    }
     let store = GoldenStore::workspace_default();
     let run = match ExecutionMode::from_env().unwrap() {
         ExecutionMode::Live => {
@@ -86,9 +113,7 @@ scalar c{i} = string(_rc)
         let Some(ScalarValue::String(list)) = run.checkpoints[0].scalars.get(key) else {
             panic!("{key} is not recorded");
         };
-        let mut words = list.split_whitespace();
-        let rc = words.next().unwrap().parse().unwrap();
-        (rc, words.map(|w| w.parse().unwrap_or(f64::NAN)).collect())
+        list.clone()
     };
     keys.iter().map(list).collect()
 }
