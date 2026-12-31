@@ -572,9 +572,10 @@ fn panic_message(payload: &(dyn std::any::Any + Send)) -> String {
 }
 
 /// The next job. Without one for [`IDLE_BEFORE_RELEASE`], the session gives its free memory back.
-fn next_job(jobs: &Receiver<Job>) -> Option<Job> {
+fn next_job(session: &mut StataSession, jobs: &Receiver<Job>) -> Option<Job> {
     match jobs.recv_timeout(IDLE_BEFORE_RELEASE) {
         Err(RecvTimeoutError::Timeout) => {
+            session.release_spare_room();
             heap::release_freed_memory();
             jobs.recv().ok()
         }
@@ -583,7 +584,7 @@ fn next_job(jobs: &Receiver<Job>) -> Option<Job> {
 }
 
 fn worker_loop(session: &mut StataSession, shared: &Shared, jobs: &Receiver<Job>) {
-    while let Some(job) = next_job(jobs) {
+    while let Some(job) = next_job(session, jobs) {
         match job {
             Job::Rpc { request, reply } => {
                 if !shared.begin(&request.id) {

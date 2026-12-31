@@ -2062,6 +2062,14 @@ impl StataSession {
         &mut self.dataset
     }
 
+    /// Gives back the room that `append` has kept free in the columns: for a session that waits
+    /// for its user, and for `compress`. This changes no data.
+    pub fn release_spare_room(&mut self) {
+        self.dataset.release_spare_room();
+        let others = self.other_frames.values_mut();
+        others.for_each(StataDataset::release_spare_room);
+    }
+
     /// Replace the dataset (`use`, `clear`, `merge`, `append`, `collapse`, `reshape`, ...).
     /// Always a structural change.
     pub fn set_dataset(&mut self, dataset: StataDataset) {

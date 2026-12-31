@@ -23,7 +23,8 @@ use std::collections::BTreeMap;
 
 use crate::commands::split_options;
 use crate::dataset::ts_ops::with_ts_columns;
-use crate::estimation::ivregress::{hac_meat, ts_lag_partners, ts_layout_for};
+use crate::estimation::hac::LagPairs;
+use crate::estimation::ivregress::ts_layout_for;
 use crate::estimation::ml_common::{
     ModelDataSpec, abbrev, build_model_data, cross, cross_vec, embed, f_tail, gather_x, invert_sym,
     matmul, put, put_macros, put_weight_macros, screen_collinear, sym_invsym_pivoted, wald,
@@ -117,14 +118,15 @@ fn exec_newey_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessio
     let u: Vec<f64> = (0..n)
         .map(|i| y[i] - (0..k).map(|a| x[i * k + a] * b[a]).sum::<f64>())
         .collect();
-    check_lag_pairs(&panel, &times, delta, lag)?;
+    let pairs = LagPairs::new(&panel, &times, delta, lag);
+    check_lag_pairs(&pairs, lag)?;
     let mut h = vec![0.0; n * k];
     for i in 0..n {
         for a in 0..k {
             h[i * k + a] = w[i] * u[i] * x[i * k + a];
         }
     }
-    let omega = hac_meat(&h, k, &panel, &times, delta, "bartlett", lag);
+    let omega = pairs.sum(&h, k, "bartlett", lag);
     let nf = n as f64;
     let mut v = matmul(&matmul(&sxx_inv, &omega, k, k, k), &sxx_inv, k, k, k);
     let factor = nf / (nf - k as f64);
@@ -247,30 +249,9 @@ fn check_sample_times(
 /// Black-box Stata 19.5: every lag `j = 1..lag` of the HAC sum needs at least two sample
 /// observations whose within-panel lag `j` is also in the sample (`_rc = 2000` with none,
 /// `_rc = 2001` with one), even with `force`.
-fn check_lag_pairs(
-    panel: &[i64],
-    times: &[f64],
-    delta: f64,
-    lag: usize,
-) -> Result<(), SessionError> {
-    if lag == 0 {
-        return Ok(());
-    }
-    // Pairs among some of the rows are pairs among all of them. Mostly the first rows are enough.
-    let first = 1000 + 4 * lag;
-    if first < times.len() / 2
-        && check_lag_pairs(&panel[..first], &times[..first], delta, lag).is_ok()
-    {
-        return Ok(());
-    }
-    // The same exact lag pairs as the HAC sum ([`ts_lag_partners`]).
-    let partners = ts_lag_partners(panel, times, delta, lag);
-    for j in 1..=lag {
-        let pairs = partners
-            .iter()
-            .filter(|row| row.iter().any(|&(l, _)| l == j))
-            .count();
-        match pairs {
+fn check_lag_pairs(pairs: &LagPairs, lag: usize) -> Result<(), SessionError> {
+    for lag in 1..=lag {
+        match pairs.count(lag) {
             0 => return Err(SessionError::runtime(2000, "no observations")),
             1 => return Err(SessionError::runtime(2001, "insufficient observations")),
             _ => {}
@@ -281,11 +262,13 @@ fn check_lag_pairs(
 
 #[cfg(test)]
 mod tests {
+    use std::collections::HashSet;
+
     use super::*;
 
-    /// The first rows may settle the question only if all rows give the same answer.
+    /// Few or no pairs for one lag are refused, wherever the rows with neighbours in time are.
     #[test]
-    fn the_first_rows_do_not_hide_a_lag_without_pairs() {
+    fn a_lag_without_pairs_is_refused() {
         let rows = 5000;
         // Rows from `first` on are neighbours in time, those before stand alone.
         for lag in [1, 3] {
@@ -309,13 +292,16 @@ mod tests {
                         false => (first * 10 + row) as f64,
                     };
                     let times: Vec<f64> = (0..rows).map(time).collect();
-                    let partners = ts_lag_partners(&panel, &times, 1.0, lag);
-                    let pairs = (1..=lag).map(|j| {
-                        let has = |row: &&Vec<(usize, usize)>| row.iter().any(|&(l, _)| l == j);
-                        partners.iter().filter(has).count()
+                    let there: HashSet<(i64, i64)> = (0..rows)
+                        .map(|row| (panel[row], times[row] as i64))
+                        .collect();
+                    let pairs = (1..=lag as i64).map(|j| {
+                        let before =
+                            |&&(panel, time): &&(i64, i64)| there.contains(&(panel, time - j));
+                        there.iter().filter(before).count()
                     });
                     let expected = pairs.map(|n| [2000, 2001, 0][n.min(2)]).find(|&rc| rc != 0);
-                    let found = check_lag_pairs(&panel, &times, 1.0, lag);
+                    let found = check_lag_pairs(&LagPairs::new(&panel, &times, 1.0, lag), lag);
                     let found = found.err().map(|error| error.rc());
                     assert_eq!(found, expected, "lag {lag}, from {first}, {panels} panels");
                 }

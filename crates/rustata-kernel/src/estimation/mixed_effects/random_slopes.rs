@@ -15,7 +15,7 @@ use faer::traits::pulp::{Arch, Simd, WithSimd};
 use rustata_mata::{vectors, vmath};
 
 use super::*;
-use crate::estimation::count_censored::Nb1Row;
+use crate::estimation::count_rows::Nb1Row;
 use crate::estimation::row_lls::{BinaryRows, Link};
 
 /// How often the nodes of a group are moved to the mean and covariance that they give themselves.
@@ -240,7 +240,7 @@ impl<'a> RandomSlopes<'a> {
             cancel.check()?;
             let newton = cholesky_lower(&at.neg_h, p).map(|l| cholesky_solve(&l, &at.grad, p));
             let concave = newton.is_some();
-            let mut step = newton.unwrap_or_else(|| damped_ascent_step(&at, p, true));
+            let mut step = newton.unwrap_or_else(|| damped_ascent_step(&at, p, true, None));
             let gain = dot(&step, &at.grad);
             if !gain.is_finite() || self.at_boundary(&b) {
                 return Ok(None);

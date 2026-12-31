@@ -92,11 +92,11 @@ pub(crate) fn gradients_at_steps<M: StepModel>(
         })
         .collect();
     // A thread is worth its start from some milliseconds of work on.
-    let threads = if model.weights().len() * dim * dim < 10_000_000 {
-        1
-    } else {
-        threads
-    };
+    let work = model
+        .weights()
+        .len()
+        .saturating_mul(dim.saturating_mul(dim));
+    let threads = if work < 1_000_000 { 1 } else { threads };
     let per_task = groups.len().div_ceil(threads).max(1);
     let tasks = groups.chunks_mut(per_task).map(|groups| StepTask {
         model,

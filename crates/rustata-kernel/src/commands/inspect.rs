@@ -11,6 +11,7 @@ use crate::commands::{
     RowSelection, eval_row_selection, extract_if_in, parse_options, resolve_varlist,
     resolve_varlist_repeats, split_options,
 };
+use crate::dataset::dta_io::{DtaSelector, DtaSubset};
 use crate::dataset::ts_ops::{materialize_ts_columns, with_ts_columns};
 use crate::dataset::{
     ColumnData, StataDataset, StataNum, StataStorageType, StataValue, StataVariable, StrLValue,
@@ -906,6 +907,19 @@ fn compute_summary_stats_inner(
     }
 }
 
+/// Reads what a file says about its variables, and none of its observations.
+struct OnlyVariables {
+    /// How many observations the file has; `None`: they were all read, or nothing was.
+    n_obs: Option<usize>,
+}
+
+impl DtaSelector for OnlyVariables {
+    fn choose(&mut self, _file: &StataDataset, n_obs: usize) -> DtaSubset {
+        self.n_obs = Some(n_obs);
+        DtaSubset::default()
+    }
+}
+
 /// Execute `describe [varlist] [, simple short]`, setting `r(N)` and `r(k)`.
 pub fn exec_describe(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     let (main, opts_raw) = split_options(rest);
@@ -938,11 +952,15 @@ pub fn exec_describe(session: &mut StataSession, rest: &str) -> Result<(), Sessi
     }
 
     // `describe [varlist] using file` leaves the data in memory alone, changed or not.
-    let file = using.map(|file| crate::commands::wrangle::load_using_file(session, &file));
+    let mut variables = OnlyVariables { n_obs: None };
+    let file = using.map(|file| {
+        crate::commands::wrangle::load_using_part(session, &file, Some(&mut variables))
+    });
     let file = file.transpose()?;
     let data = file.as_ref().unwrap_or(session.dataset());
     let var_names = resolve_varlist(data, list.trim(), true)?;
-    let (n_obs, n_vars) = (data.n_obs(), data.n_vars());
+    let n_obs = variables.n_obs.unwrap_or(data.n_obs());
+    let n_vars = data.n_vars();
     let mut results = ReturnStore::default();
     let width = data.variables().iter().map(|var| match var.storage_type() {
         StataStorageType::Byte => 1,

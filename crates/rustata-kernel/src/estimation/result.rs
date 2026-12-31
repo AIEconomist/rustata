@@ -600,6 +600,7 @@ impl EstimationResult {
             let notes = fit_notes(session, &[]);
             (notes, session.e_returns().is_from_file)
         });
+        super::product_factor::settled()?;
         // `subpop(if e(sample))` is about the results that these replace.
         let unused = if self.design.columns.iter().any(|c| c.is_omitted) {
             super::margins::unused_in_survey(session, &self.macros)

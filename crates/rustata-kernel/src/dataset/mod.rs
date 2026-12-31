@@ -941,6 +941,15 @@ impl StataDataset {
         self.variables
     }
 
+    /// Gives back the room that `append` has kept free in the columns. This changes no data.
+    pub(crate) fn release_spare_room(&mut self) {
+        for var in &mut self.variables {
+            if let Some(column) = var.data.only_reference_mut() {
+                column.release_spare_room();
+            }
+        }
+    }
+
     #[must_use]
     pub fn is_empty(&self) -> bool {
         self.n_obs == 0 && self.variables.is_empty()
@@ -4133,7 +4142,7 @@ pub(crate) fn concat_cast_owned_column(
                     } else {
                         0
                     };
-                    owned.reserve_exact_for_concat(
+                    owned.reserve_for_concat(
                         add_rows,
                         total_arena_bytes.saturating_sub(first_bytes),
                     );

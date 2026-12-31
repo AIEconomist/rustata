@@ -7,6 +7,7 @@ pub(crate) mod exact_digits;
 pub mod expr;
 pub mod expr_ext;
 mod failed_command;
+mod frame_links;
 pub mod macros;
 pub(crate) mod mata_runtime;
 pub(crate) mod regex_syntax;
@@ -5036,101 +5037,6 @@ fn parse_eq_pairs(text: &str) -> Result<Vec<(String, Option<String>)>, SessionEr
     Ok(out)
 }
 
-/// Encode a single row's match-key tuple (preserving missing numeric values `.`, `.a`..`.z`
-/// as distinct matching keys, matching Stata `frlink`).
-fn frlink_row_key(
-    ds: &crate::dataset::StataDataset,
-    vars: &[String],
-    row: usize,
-) -> Result<Vec<String>, SessionError> {
-    let mut out = Vec::with_capacity(vars.len());
-    for vn in vars {
-        let v = ds
-            .variable(vn)
-            .ok_or_else(|| SessionError::runtime(111, format!("variable {vn} not found")))?;
-        match v.data().get(row) {
-            Some(crate::dataset::StataValue::Numeric(crate::dataset::StataNum::Finite(x))) => {
-                let norm = if x == 0.0 { 0.0 } else { x };
-                out.push(format!("N:{:016x}", norm.to_bits()));
-            }
-            Some(crate::dataset::StataValue::Numeric(crate::dataset::StataNum::Missing(m))) => {
-                out.push(format!("M:{m:?}"));
-            }
-            Some(crate::dataset::StataValue::Str(s)) => out.push(format!("S:{s}")),
-            Some(crate::dataset::StataValue::StrBytes(b)) => {
-                // Use pure ASCII hex for non-UTF-8 bytes so `frlink_target_keys` JSON
-                // characteristics never leak private-use `byte_text` escapes into `.dta` files.
-                let mut hex = String::with_capacity(2 + b.len() * 2);
-                hex.push_str("B:");
-                for byte in b {
-                    use std::fmt::Write;
-                    let _ = write!(&mut hex, "{byte:02x}");
-                }
-                out.push(hex);
-            }
-            Some(crate::dataset::StataValue::StrL(l)) => {
-                if let Ok(s) = std::str::from_utf8(l.as_bytes()) {
-                    out.push(format!("S:{s}"));
-                } else {
-                    let b = l.as_bytes();
-                    let mut hex = String::with_capacity(2 + b.len() * 2);
-                    hex.push_str("B:");
-                    for &byte in b {
-                        use std::fmt::Write;
-                        let _ = write!(&mut hex, "{byte:02x}");
-                    }
-                    out.push(hex);
-                }
-            }
-            None => out.push("M:Dot".to_string()),
-        }
-    }
-    Ok(out)
-}
-
-/// Deterministic, row-order-independent signature of a target frame's observation count and
-/// sorted key multiset. Re-sorting the target frame or editing non-key variables preserves
-/// this signature, whereas adding/dropping rows or modifying/duplicating keys invalidates it.
-fn frlink_target_signature(
-    ds: &crate::dataset::StataDataset,
-    tgt_keys: &[String],
-) -> Result<(String, std::collections::HashMap<Vec<String>, usize>), SessionError> {
-    let mut keys: Vec<Vec<String>> = Vec::with_capacity(ds.n_obs());
-    let mut index: std::collections::HashMap<Vec<String>, usize> =
-        std::collections::HashMap::with_capacity(ds.n_obs());
-    for r in 0..ds.n_obs() {
-        let k = frlink_row_key(ds, tgt_keys, r)?;
-        if index.insert(k.clone(), r).is_some() {
-            return Err(SessionError::runtime(
-                459,
-                "variables do not uniquely identify observations in linked frame",
-            ));
-        }
-        keys.push(k);
-    }
-    keys.sort();
-    // FNV-1a 128-bit split (two 64-bit hashes) over observation count + sorted key tuples.
-    let mut h1: u64 = 0xcbf2_9ce4_8422_2325;
-    let mut h2: u64 = 0x8422_2325_cbf2_9ce4;
-    let mix = |h1: &mut u64, h2: &mut u64, bytes: &[u8]| {
-        for &b in bytes {
-            *h1 ^= u64::from(b);
-            *h1 = h1.wrapping_mul(0x0000_0100_0000_01b3);
-            *h2 = h2.wrapping_mul(0x0000_0100_0000_01b3);
-            *h2 ^= u64::from(b).wrapping_add(0x9e);
-        }
-    };
-    mix(&mut h1, &mut h2, &(ds.n_obs() as u64).to_le_bytes());
-    for k in &keys {
-        for part in k {
-            mix(&mut h1, &mut h2, part.as_bytes());
-            mix(&mut h1, &mut h2, &[0x1f]);
-        }
-        mix(&mut h1, &mut h2, &[0x1e]);
-    }
-    Ok((format!("{}:{h1:016x}:{h2:016x}", ds.n_obs()), index))
-}
-
 /// Execute `frlink 1:1|m:1 varlist, frame(framename) [generate(newvar)]`.
 fn exec_frlink(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     let (main, opts_raw) = crate::commands::split_options(rest);
@@ -5225,31 +5131,33 @@ fn exec_frlink(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
     session.inner_sort_by_names(&cur_keys);
     let target_columns = tgt_keys.iter().map(|key| target_ds.variable_index(key));
     session.inner_sort_of(&target_ds, &target_columns.flatten().collect::<Vec<_>>());
-    let (target_sig, target_index) = frlink_target_signature(&target_ds, &tgt_keys)?;
-    let mut target_keys_by_row: Vec<Vec<String>> = vec![Vec::new(); target_ds.n_obs()];
-    for (k, &r0) in &target_index {
-        target_keys_by_row[r0] = k.clone();
-    }
-    let target_keys_json = serde_json::to_string(&target_keys_by_row).unwrap_or_default();
-    let mut seen_cur: std::collections::HashSet<Vec<String>> = std::collections::HashSet::new();
-    let n_cur = cur_ds.n_obs();
-    let mut link_vals = vec![crate::dataset::PackedLong::MISSING_DOT; n_cur];
+    let target = frame_links::FrameKeys::of(&target_ds, &tgt_keys)?;
+    let columns_of = |ds: &crate::dataset::StataDataset, names: &[String]| -> Vec<usize> {
+        names.iter().filter_map(|n| ds.variable_index(n)).collect()
+    };
+    let rows: Vec<usize> = (0..cur_ds.n_obs()).filter(|&row| mask[row]).collect();
+    let matches = frame_links::matches(
+        (cur_ds, &columns_of(cur_ds, &cur_keys)),
+        &rows,
+        one_to_one,
+        (&target_ds, &columns_of(&target_ds, &tgt_keys)),
+        session.processors(),
+    )
+    .ok_or_else(|| {
+        SessionError::runtime(
+            459,
+            "variables do not uniquely identify observations in current frame",
+        )
+    })?;
+    let mut link_vals = vec![crate::dataset::PackedLong::MISSING_DOT; cur_ds.n_obs()];
     let mut unmatched = 0usize;
-    for r in 0..n_cur {
-        if !mask[r] {
-            continue;
-        }
-        let k = frlink_row_key(cur_ds, &cur_keys, r)?;
-        if one_to_one && !seen_cur.insert(k.clone()) {
-            return Err(SessionError::runtime(
-                459,
-                "variables do not uniquely identify observations in current frame",
-            ));
-        }
-        if let Some(&trow0) = target_index.get(&k) {
-            link_vals[r] = crate::dataset::StataNum::Finite((trow0 + 1) as f64).to_packed_long();
-        } else {
-            unmatched += 1;
+    for (row, found) in matches {
+        match found {
+            Some(found) => {
+                let number = crate::dataset::StataNum::Finite((found + 1) as f64);
+                link_vals[row] = number.to_packed_long();
+            }
+            None => unmatched += 1,
         }
     }
     let var = crate::dataset::StataVariable::new(
@@ -5269,11 +5177,11 @@ fn exec_frlink(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
     );
     chars.insert(
         (link_var.clone(), "frlink_target_sig".to_string()),
-        target_sig,
+        target.signature,
     );
     chars.insert(
         (link_var.clone(), "frlink_target_keys".to_string()),
-        target_keys_json,
+        target.texts,
     );
     session.r_returns_mut().clear();
     session.r_returns_mut().set_scalar(
@@ -5331,72 +5239,36 @@ fn exec_frget(session: &mut StataSession, rest: &str) -> Result<(), SessionError
         .split_whitespace()
         .map(str::to_string)
         .collect();
-    let saved_sig = session
-        .dataset()
-        .characteristic(&link_var, "frlink_target_sig")
-        .map(str::to_string);
-    let saved_target_keys: Option<Vec<Vec<String>>> = session
-        .dataset()
-        .characteristic(&link_var, "frlink_target_keys")
-        .and_then(|j| serde_json::from_str(j).ok());
     let target_ds = session.frame_dataset_mut(&target_frame)?.clone();
-    let n_cur = session.dataset().n_obs();
 
     // Verify target frame link integrity and resolve live row positions from each row's
     // established link key (stored at `frlink` time) so that:
     // - re-sorting or editing non-key variables in the target frame retrieves live updated rows;
     // - editing match variables in the current frame preserves the established link;
     // - adding/dropping rows or modifying/duplicating keys in the target frame fails closed (`r(459)`).
-    let link_rows: Vec<Option<usize>> =
-        if !cur_keys.is_empty() && cur_keys.len() == tgt_keys.len() {
-            let (live_sig, live_index) = frlink_target_signature(&target_ds, &tgt_keys)?;
-            if saved_sig.as_deref() != Some(live_sig.as_str()) {
-                return Err(SessionError::runtime(
-                    459,
-                    format!("frame {target_frame} changed since frlink; rebuild the link"),
-                ));
-            }
-            let cur_ds = session.dataset();
-            let lv = cur_ds.variable(&link_var).ok_or_else(|| {
-                SessionError::runtime(111, format!("variable {link_var} not found"))
-            })?;
-            let mut rows = Vec::with_capacity(n_cur);
-            for r in 0..n_cur {
-                let Some(link_id_f) = lv.data().get_num(r).and_then(|n| n.finite()) else {
-                    rows.push(None);
-                    continue;
-                };
-                let orig_idx = (link_id_f.round() as usize).saturating_sub(1);
-                let live_tr = if let Some(ref saved_keys) = saved_target_keys
-                    && let Some(orig_key) = saved_keys.get(orig_idx)
-                    && let Some(&tr) = live_index.get(orig_key)
-                {
-                    tr
-                } else {
-                    let k = frlink_row_key(cur_ds, &cur_keys, r)?;
-                    *live_index.get(&k).ok_or_else(|| {
-                        SessionError::runtime(
-                            459,
-                            "frame link is invalid; rebuild the link with frlink rebuild",
-                        )
-                    })?
-                };
-                rows.push(Some(live_tr));
-            }
-            rows
-        } else {
-            let lv = session.dataset().variable(&link_var).ok_or_else(|| {
-                SessionError::runtime(111, format!("variable {link_var} not found"))
-            })?;
-            (0..n_cur)
-                .map(|r| {
-                    lv.data()
-                        .get_num(r)
-                        .and_then(|n| n.finite())
-                        .map(|v| (v.round() as usize).saturating_sub(1))
-                })
-                .collect()
-        };
+    let cur_ds = session.dataset();
+    let link = cur_ds
+        .variable(&link_var)
+        .ok_or_else(|| SessionError::runtime(111, format!("variable {link_var} not found")))?;
+    let at_the_link = frame_links::rows_at_the_link(link.data());
+    let link_rows = if !cur_keys.is_empty() && cur_keys.len() == tgt_keys.len() {
+        frame_links::rows_now(
+            at_the_link,
+            (cur_ds, &cur_keys),
+            (&target_ds, &tgt_keys),
+            cur_ds.characteristic(&link_var, "frlink_target_sig"),
+            cur_ds.characteristic(&link_var, "frlink_target_keys"),
+        )?
+        .ok_or_else(|| {
+            SessionError::runtime(
+                459,
+                format!("frame {target_frame} changed since frlink; rebuild the link"),
+            )
+        })?
+    } else {
+        let is_there = |row: &usize| *row < target_ds.n_obs();
+        (at_the_link.into_iter().map(|row| row.filter(is_there))).collect()
+    };
 
     let excluded: std::collections::HashSet<String> = match exclude_raw.as_deref() {
         Some(s) if !s.is_empty() => crate::commands::resolve_varlist(&target_ds, s, false)?
@@ -5444,14 +5316,7 @@ fn exec_frget(session: &mut StataSession, rest: &str) -> Result<(), SessionError
         let src_var = target_ds
             .variable(&src_name)
             .ok_or_else(|| SessionError::runtime(111, format!("variable {src_name} not found")))?;
-        let mut col = crate::dataset::ColumnData::empty_of_type(src_var.storage_type(), n_cur);
-        for (r, &tidx) in link_rows.iter().enumerate() {
-            if let Some(tr) = tidx
-                && let Some(val) = src_var.data().get(tr)
-            {
-                col.set_value(r, val)?;
-            }
-        }
+        let col = crate::dataset::gather_column(src_var.data(), &link_rows);
         let mut v = crate::dataset::StataVariable::new(dst_name.clone(), col);
         v.copy_label_from(src_var);
         v.display_format.clone_from(&src_var.display_format);

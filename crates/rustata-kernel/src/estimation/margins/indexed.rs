@@ -5,7 +5,7 @@ use super::expression::Jet;
 use super::rows::Offsets;
 use super::rows::equations::{Equation, Equations, Indices, NoLogarithm, OfRows, Predicted};
 use super::{Response, SessionError, abbreviates, dot, std_normal};
-use crate::estimation::count_censored::nb2_obs_derivs;
+use crate::estimation::count_rows::nb2_obs_derivs;
 use crate::estimation::heavy_math::{
     BvnAtRho, bvn_cdf, bvn_cdf_derivs12, inv_mills, inv_mills_deriv,
     ln_norm_cdf_inv_mills_and_deriv,

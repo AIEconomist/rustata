@@ -40,17 +40,18 @@ use crate::estimation::design_rows::{DesignRows, TASK_ROWS, likelihood_threads};
 use crate::estimation::factor::{FittedColumnSpec, FittedComponent, UnseenLevelPolicy};
 use crate::estimation::ml::free_beside_others;
 use crate::estimation::ml_common::{
-    MlDerivs, MlFit, MlProblem, ModelData, ModelDataSpec, Technique, VceSpec, abbrev,
+    Bread, MlDerivs, MlFit, MlProblem, ModelData, ModelDataSpec, Technique, VceSpec, abbrev,
     build_model_data, chi2_tail, cluster_groups, effective_n, embed, gather_x, invert_sym,
     is_ignorable_ml_option, kept_values, maximize, maximize_as_ml, opg_variance, parse_iterate,
-    parse_vce, put, put_macros, put_weight_macros, sandwich_rows, screen_collinear_with_threads,
-    sym_invsym_pivoted, wald,
+    parse_vce, put, put_macros, put_weight_macros, rank_of_pivots, sandwich_rows,
+    screen_collinear_with_threads, sym_invsym_pivoted, wald,
 };
 use crate::estimation::ml_constraints::{Restricted, is_constraints};
 use crate::estimation::predict::{
     add_prediction_variable, parse_predict_targets, predict_head_and_mask,
 };
 use crate::estimation::probit::{build_omitted_screen_cols, screen_column_float32};
+use crate::estimation::product_factor::{Decisions, SparseInverse, all_cells, settle};
 use crate::estimation::result::{DisplayOptions, EstimationResult, PredictionLink};
 use crate::estimation::sample::{SampleIndexMap, WeightKind};
 use crate::estimation::selection_multi::MlTolerances;
@@ -900,6 +901,9 @@ impl GlmProblem<'_> {
             return Err(SessionError::runtime(459, text));
         }
         let mean_wt = sum_wt / sum_w;
+        if let Some(blocks) = SparseInverse::of(&xtwx, p) {
+            return Ok((blocks.times(&xtwz), blocks.cells(), mean_wt));
+        }
         if let Some(inv) = invert_sym_scaled(&xtwx, p) {
             let b = crate::estimation::ml_common::mat_vec(&inv, &xtwz, p);
             return Ok((b, inv, mean_wt));
@@ -991,10 +995,14 @@ impl GlmProblem<'_> {
     /// Black-box: the limits for that hold for this matrix. GitHub #69: they have a fixed size, so Stata
     /// also drops terms because the outcome is counted in small units. Terms that are identified with
     /// the outcome in units of its own size stay, if `in_units`.
-    fn swept_information(&self, b: &[f64], phi: f64, in_units: bool) -> (Vec<f64>, bool) {
+    fn swept_information(&self, b: &[f64], phi: f64, in_units: bool) -> (Bread, bool) {
         let scaled =
             |cells: &[f64], by: f64| -> Vec<f64> { cells.iter().map(|x| x * by).collect() };
         let information = scaled(&self.information(b, false), 1.0 / phi);
+        // The rest identifies all terms then.
+        if let Some(blocks) = SparseInverse::of(&information, self.p) {
+            return (blocks.into(), false);
+        }
         let (inverse, rank) = sym_invsym_pivoted(&information, self.p);
         let unit = if in_units && rank < self.p {
             self.link.eta(self.outcome_unit(), 1.0).powi(2)
@@ -1004,10 +1012,10 @@ impl GlmProblem<'_> {
         if unit > 1.0 {
             let (wider, wider_rank) = sym_invsym_pivoted(&scaled(&information, unit), self.p);
             if wider_rank > rank {
-                return (scaled(&wider, unit), true);
+                return (scaled(&wider, unit).into(), true);
             }
         }
-        (inverse, false)
+        (inverse.into(), false)
     }
 
     /// The first weighted least-squares step, from means of the rows, and its numerical rank. Black-box:
@@ -1070,7 +1078,10 @@ impl GlmProblem<'_> {
             return b;
         };
         let (eta, mu) = means(&b);
-        let next = step(&eta, &mu).filter(|next| self.loglik(next) > self.loglik(&b));
+        let decisions = Decisions::default();
+        let is_better =
+            |next: &Vec<f64>| decisions.is_large_gain(self.loglik(next), self.loglik(&b), 0.0);
+        let next = step(&eta, &mu).filter(is_better);
         next.unwrap_or(b)
     }
 
@@ -1103,6 +1114,9 @@ impl GlmProblem<'_> {
 fn cholesky_invert_scaled(a: &[f64], p: usize) -> Option<Vec<f64>> {
     if p == 0 {
         return Some(Vec::new());
+    }
+    if let Some(inverse) = SparseInverse::of(a, p) {
+        return Some(inverse.cells());
     }
     let mut d = vec![0.0; p];
     for j in 0..p {
@@ -1173,11 +1187,16 @@ fn cholesky_invert_scaled(a: &[f64], p: usize) -> Option<Vec<f64>> {
 /// - Non-PD / indefinite matrices fail closed (`None`, mapped to `r(507)`) when `strict_pd` is set
 ///   (`glm, irls vce(oim)`), or apply Stata's pivoted PSD `invsym` (`sym_invsym_pivoted`, zeroing
 ///   non-PD pivots so `e(V)` never has negative diagonal entries) under ML.
-fn invert_info_pd_or_invsym(a: &[f64], p: usize, strict_pd: bool) -> Option<Vec<f64>> {
+fn invert_info_pd_or_invsym(a: &[f64], p: usize, strict_pd: bool) -> Option<Bread> {
     if p == 0 {
-        return Some(Vec::new());
+        return Some(Vec::new().into());
     }
-    cholesky_invert_scaled(a, p).or_else(|| (!strict_pd).then(|| sym_invsym_pivoted(a, p).0))
+    if let Some(inverse) = SparseInverse::of(a, p) {
+        return Some(inverse.into());
+    }
+    cholesky_invert_scaled(a, p)
+        .or_else(|| (!strict_pd).then(|| sym_invsym_pivoted(a, p).0))
+        .map(Bread::from)
 }
 
 /// Jacobi-preconditioned symmetric inverse for scale-invariant GLM solves (`x ~ 1e-8..1e+8`).
@@ -1467,6 +1486,8 @@ fn estimate_nb_ml_alpha(
     max_iter: usize,
     cancel: &crate::session::CancelToken,
 ) -> Result<f64, SessionError> {
+    // Fits are compared with each other here.
+    let _cells = all_cells();
     let n = y.len();
     // Column-scale X for complete scale invariance (e.g. x ~ 1e-8 or x ~ 1e+8).
     let mut scales = vec![1.0; p];
@@ -1700,6 +1721,10 @@ impl MlProblem for WholePoisson<'_, '_> {
 impl MlProblem for GlmProblem<'_> {
     fn dim(&self) -> usize {
         self.p
+    }
+
+    fn has_probabilities(&self) -> bool {
+        matches!(self.family, Family::Binomial(_))
     }
 
     fn loglik(&self, b: &[f64]) -> f64 {
@@ -2889,6 +2914,10 @@ fn parse_glm_opts(cmd: &str, opts_raw: &str, default_level: f64) -> Result<GlmOp
 
 /// Execute `poisson depvar [indepvars] [if] [in] [weight] [, options]`.
 pub fn exec_poisson(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
+    settle(session, |session| run_poisson(session, rest))
+}
+
+fn run_poisson(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     crate::estimation::fixreg_bridge::with_interrupt_rollback(session, |session| {
         with_ts_columns(session, true, |session| {
             exec_glm_inner(session, rest, "poisson")
@@ -2898,6 +2927,10 @@ pub fn exec_poisson(session: &mut StataSession, rest: &str) -> Result<(), Sessio
 
 /// Execute `glm depvar [indepvars] [if] [in] [weight] [, options]`.
 pub fn exec_glm(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
+    settle(session, |session| run_glm(session, rest))
+}
+
+fn run_glm(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     crate::estimation::fixreg_bridge::with_interrupt_rollback(session, |session| {
         with_ts_columns(session, true, |session| {
             exec_glm_inner(session, rest, "glm")
@@ -3390,6 +3423,8 @@ fn exec_glm_inner(session: &mut StataSession, rest: &str, cmd: &str) -> Result<(
     let stripes = md.expanded.spec.stripes();
     let constraints = opts.constraints.as_deref();
     let restricted = Restricted::read(session, cmd, constraints, &stripes, &cols)?;
+    // The steps of `glm` have no `Decisions`: they have to find the last digits as they always were.
+    let cells = is_glm.then(all_cells);
     // Optional `mu(varname)` / `init(varname)` starting mean estimates. Matches Stata 19.5:
     // - resolves single numeric variable (abbreviations/wildcards allowed; numeric/type token ->
     //   r(101); >1 var -> r(103); string var -> r(109); missing var -> r(111)),
@@ -3716,6 +3751,7 @@ fn exec_glm_inner(session: &mut StataSession, rest: &str, cmd: &str) -> Result<(
         session.clear_estimation();
         (fit.b, fit.iterations, fit.converged || p == 0, None)
     };
+    drop(cells);
 
     // Fit statistics.
     let (dev, pearson, mus) = if let Some(ref fit) = irls_fit {
@@ -3751,7 +3787,11 @@ fn exec_glm_inner(session: &mut StataSession, rest: &str, cmd: &str) -> Result<(
     let ml_inverse = (irls_fit.is_none() && restricted.is_none()).then(|| {
         let phi = ml_dispersion.map_or(1.0, |(phi, _, _)| phi);
         let (inverse, _) = problem.swept_information(&b, phi, !stopped);
-        inverse.iter().map(|x| x * (1.0 / phi)).collect::<Vec<_>>()
+        if phi == 1.0 {
+            return inverse;
+        }
+        let over_phi = inverse.iter().map(|x| x * (1.0 / phi));
+        Bread::from(over_phi.collect::<Vec<_>>())
     });
     let (ml_scale, gaussian_s2) =
         ml_dispersion.map_or((scale_v, f64::NAN), |(phi, s2, _)| (phi, s2));
@@ -3788,19 +3828,19 @@ fn exec_glm_inner(session: &mut StataSession, rest: &str, cmd: &str) -> Result<(
     // Under `glm, irls` with default/explicit `vce(eim)` (non-robust, non-cluster, non-pw),
     // Stata posts the inverse information from the final WLS solve (weights at `mu_{k-1}`).
     // Under `oim`/`robust`/`cluster`/`opg`/`[pw]`, it evaluates at the clamped final `mu_k`.
-    let bread = if let Some(ref fit) = irls_fit {
+    let own_bread: Option<Bread> = if let Some(ref fit) = irls_fit {
         if !is_pw && matches!(vce, VceSpec::Eim) {
-            fit.hinv_last.clone()
+            Some(fit.hinv_last.clone().into())
         } else {
-            invert_info_pd_or_invsym(
+            let inverse = invert_info_pd_or_invsym(
                 &problem.information_with_mu(&b, &fit.mu_final, info_kind_expected),
                 p,
                 true,
-            )
-            .ok_or_else(|| SessionError::runtime(507, "matrix has missing values"))?
+            );
+            Some(inverse.ok_or_else(|| SessionError::runtime(507, "matrix has missing values"))?)
         }
     } else if let Some(r) = &restricted {
-        r.inverse(&problem.information(&b, false))?
+        Some(r.inverse(&problem.information(&b, false))?.into())
     } else if info_kind_expected {
         // Black-box Stata 19.5: `vce(eim)` needs information about every term, also about the base
         // levels and the omitted ones.
@@ -3817,11 +3857,14 @@ fn exec_glm_inner(session: &mut StataSession, rest: &str, cmd: &str) -> Result<(
         {
             return Err(singular());
         }
-        invert_info_pd_or_invsym(&problem.information(&b, true), p, true).ok_or_else(singular)?
+        let inverse = invert_info_pd_or_invsym(&problem.information(&b, true), p, true);
+        Some(inverse.ok_or_else(singular)?)
     } else {
-        let not_concave = || SessionError::runtime(430, "Hessian is not negative semidefinite");
-        ml_inverse.clone().ok_or_else(not_concave)?
+        None
     };
+    let bread = own_bread.as_ref().or(ml_inverse.as_ref());
+    let bread =
+        bread.ok_or_else(|| SessionError::runtime(430, "Hessian is not negative semidefinite"))?;
     let eval_scores = || {
         if let Some(ref fit) = irls_fit {
             problem.scores_with_mu(&b, &fit.mu_final)
@@ -3854,12 +3897,12 @@ fn exec_glm_inner(session: &mut StataSession, rest: &str, cmd: &str) -> Result<(
     let (v, n_clust) = if opts.irls && is_pw && !matches!(vce, VceSpec::Cluster(_)) {
         let s = eval_scores();
         (
-            sandwich_rows(&bread, p, &s, &md.w, weight_kind, None, n_eff_vce),
+            sandwich_rows(bread, p, &s, &md.w, weight_kind, None, n_eff_vce),
             None,
         )
     } else if is_ml_pw_oim {
         let s = eval_scores();
-        let mut raw = sandwich_rows(&bread, p, &s, &md.w, weight_kind, None, n_eff_vce);
+        let mut raw = sandwich_rows(bread, p, &s, &md.w, weight_kind, None, n_eff_vce);
         if scale_pw_sandwich {
             for val in &mut raw {
                 *val *= scale_v;
@@ -3898,7 +3941,7 @@ fn exec_glm_inner(session: &mut StataSession, rest: &str, cmd: &str) -> Result<(
             }
             VceSpec::Robust => {
                 let s = eval_scores();
-                let mut v = sandwich_rows(&bread, p, &s, &md.w, weight_kind, None, n_eff_vce);
+                let mut v = sandwich_rows(bread, p, &s, &md.w, weight_kind, None, n_eff_vce);
                 if scale_pw_sandwich && !explicit_vce {
                     for val in &mut v {
                         *val *= scale_v;
@@ -3910,15 +3953,7 @@ fn exec_glm_inner(session: &mut StataSession, rest: &str, cmd: &str) -> Result<(
                 let s = eval_scores();
                 let (ids, g) = cluster_groups(session, cv, &md.sample, &rows)?;
                 (
-                    sandwich_rows(
-                        &bread,
-                        p,
-                        &s,
-                        &md.w,
-                        weight_kind,
-                        Some((&ids, g)),
-                        n_eff_vce,
-                    ),
+                    sandwich_rows(bread, p, &s, &md.w, weight_kind, Some((&ids, g)), n_eff_vce),
                     Some(g),
                 )
             }
@@ -3935,9 +3970,9 @@ fn exec_glm_inner(session: &mut StataSession, rest: &str, cmd: &str) -> Result<(
     // Black-box Stata 19.5: the rank is that of `e(V)`, with a fixed limit for the smallest variance.
     // `ml` with `vce(eim)` takes it before the dispersion of the family is multiplied in.
     let v_rank = if matches!(vce, VceSpec::Eim) && !opts.irls && family.has_dispersion() {
-        sym_invsym_pivoted(&bread, p).1
+        rank_of_pivots(bread, p)
     } else {
-        sym_invsym_pivoted(&v, p).1
+        rank_of_pivots(&v, p)
     };
 
     let mut scalars = BTreeMap::new();

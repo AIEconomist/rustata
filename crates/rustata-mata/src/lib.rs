@@ -42,6 +42,8 @@ pub mod host;
 pub mod indicator_products;
 #[forbid(unsafe_code)]
 pub mod jacobi;
+#[forbid(unsafe_code)]
+pub mod lag_sums;
 pub mod lexer;
 #[forbid(unsafe_code)]
 pub mod linalg;
@@ -64,6 +66,8 @@ pub mod pairwise;
 #[forbid(unsafe_code)]
 pub(crate) mod parallel;
 pub mod parser;
+#[forbid(unsafe_code)]
+pub mod projections;
 #[forbid(unsafe_code)]
 pub mod rotations;
 mod row_loops;
