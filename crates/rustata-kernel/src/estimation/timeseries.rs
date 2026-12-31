@@ -15,7 +15,6 @@ use crate::dataset::ts_ops::{canonical_term, materialize_ts_columns, ts_delta, w
 use crate::dataset::{ColumnData, PackedDouble, StataDataset, StataNum, StataVariable};
 use crate::estimation::exec_regress;
 use crate::estimation::factor::{FactorAtom, FittedComponent, FittedDesignSpec, InteractionTerm};
-use crate::estimation::fvcmd::RMCOLL_TOL;
 use crate::estimation::margins::is_valid_numeric_stata_fmt;
 use crate::estimation::ml_common::{
     ModelDataSpec, abbrev, build_model_data, chi2_tail, cluster_groups, embed,
@@ -890,61 +889,6 @@ fn resolve_ts_varlist(session: &mut StataSession, raw: &str) -> Result<Vec<Strin
     Ok(names)
 }
 
-/// Whether `_rmcoll` would drop an exogenous variable after the dependent variables and their lags
-/// up to `highest`, over the rows that have all of these.
-fn repeats_the_lags(
-    declared: &DeclaredSeries,
-    endog_all: &BTreeMap<SeriesKey, Vec<f64>>,
-    sample_map: &VarSeriesMap,
-    highest: usize,
-) -> bool {
-    let mut endogenous: Vec<Vec<f64>> = Vec::new();
-    let mut exogenous: Vec<Vec<f64>> = Vec::new();
-    for (&t, (_, _, exog)) in sample_map {
-        let with_lags = (0..=highest).map(|lag| endog_all.get(&(t - declared.periods(lag))));
-        let Some(with_lags) = with_lags.collect::<Option<Vec<_>>>() else {
-            continue;
-        };
-        let row: Vec<f64> = with_lags.into_iter().flatten().copied().collect();
-        endogenous.resize(row.len(), Vec::new());
-        exogenous.resize(exog.len(), Vec::new());
-        for (column, x) in endogenous.iter_mut().zip(row) {
-            column.push(x);
-        }
-        for (column, x) in exogenous.iter_mut().zip(exog) {
-            column.push(*x);
-        }
-    }
-    let rows = endogenous.first().map_or(0, Vec::len);
-    if rows <= endogenous.len() {
-        return false;
-    }
-    // Takes the directions out of `x`; the share of its length that is left.
-    let rest = |x: &mut [f64], directions: &[Vec<f64>]| -> f64 {
-        let length = |x: &[f64]| x.iter().map(|x| x * x).sum::<f64>().sqrt();
-        let whole = length(x);
-        for direction in directions {
-            let share: f64 = x.iter().zip(direction).map(|(x, d)| x * d).sum();
-            x.iter_mut()
-                .zip(direction)
-                .for_each(|(x, d)| *x -= share * d);
-        }
-        let left = length(x);
-        x.iter_mut().for_each(|x| *x /= left);
-        left / whole
-    };
-    let mut directions = vec![vec![1.0 / (rows as f64).sqrt(); rows]];
-    for mut column in endogenous {
-        if rest(&mut column, &directions) > RMCOLL_TOL {
-            directions.push(column);
-        }
-    }
-    // A constant is no copy of them.
-    let varies = |column: &Vec<f64>| column.iter().any(|x| *x != column[0]);
-    let mut exogenous = exogenous.into_iter().filter(varies);
-    exogenous.any(|mut column| rest(&mut column, &directions) <= RMCOLL_TOL)
-}
-
 /// Execute `varsoc depvarlist [if] [in] [, maxlag(#) exog(varlist) lutstats level(#)]`.
 pub fn exec_varsoc(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     with_ts_columns(session, true, |session| exec_varsoc_inner(session, rest))
@@ -1037,7 +981,7 @@ fn exec_varsoc_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessi
     if maxlag < 2 {
         return Err(SessionError::runtime(198, "maxlag() must be at least 2"));
     }
-    if repeats_the_lags(&declared, &endog_all, &sample_map, maxlag) {
+    if exog_vars.iter().any(|name| endog.contains(name)) {
         return Err(SessionError::runtime(
             198,
             "the exogenous variables may not be collinear with the dependent variables, or\n    their lags",
