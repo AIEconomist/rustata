@@ -21,8 +21,9 @@ on:
 permissions:
   contents: read
 
-# Anyone with a GitHub account can download the artifacts of a public repository's runs, so the
-# installers go to private storage instead (scripts/release/build_files.sh).
+# Anyone with a GitHub account can download the artifacts of a public repository's runs. Trial
+# builds and drafts must not get out that way, so the jobs pass the installers on through private
+# storage (scripts/release/build_files.sh). A release has them attached.
 
 # Installed copies update themselves (crates/rustata-app/src/update.rs) with packages signed by
 # TAURI_SIGNING_PRIVATE_KEY for exactly their version. tauri.release.json asks for the signatures.
@@ -526,7 +527,7 @@ jobs:
         run: scripts/release/build_files.sh put release-linux "${RUNNER_TEMP}/stage-linux/out"
 
   publish:
-    name: Checksums, Private Storage & Draft Prerelease
+    name: Checksums, Update Packages & Draft Prerelease
     needs: [validate, build-macos, build-windows, build-linux]
     runs-on: ubuntu-latest
     permissions:
@@ -566,7 +567,7 @@ jobs:
             ${{ runner.temp }}/release-stage/release-manifest.json
           if-no-files-found: error
 
-      - name: Put the release where the downloads page finds it
+      - name: Keep the release for the updates of installed apps
         if: ${{ needs.validate.outputs.is_tag_push == 'true' }}
         env:
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
@@ -596,16 +597,24 @@ jobs:
             > Windows may say it protected your PC, because this build isn't signed yet. Choose More info, then Run anyway.
           - **Linux (x86_64):** \`Rustata_${VERSION}_amd64.deb\`, \`Rustata_${VERSION}_amd64.AppImage\`, and \`rustata-cli-${VERSION}-x86_64-unknown-linux-gnu.tar.gz\`
 
-          Download these builds at https://rustata.org/downloads. Sign in with your email; there is no waiting list. Verify integrity against \`SHA256SUMS.txt\`.
+          The files are attached to this release. https://rustata.org/downloads says which one to take. Verify integrity against \`SHA256SUMS.txt\`.
           EOF
 
-          # Without the installers: whoever publishes the draft would give them out without a sign-in.
-          FILES=("${RUNNER_TEMP}/release-stage/SHA256SUMS.txt" "${RUNNER_TEMP}/release-stage/release-manifest.json")
-          if gh release view "${TAG}" >/dev/null 2>&1; then
-            gh release upload "${TAG}" "${FILES[@]}" --clobber
-          else
+          # What people install. The update packages of installed apps are not for downloading.
+          STAGE="${RUNNER_TEMP}/release-stage"
+          NAMES="$(jq -er '.artifacts[].filename' "${STAGE}/release-manifest.json")"
+          mapfile -t FILES <<<"${NAMES}"
+          FILES=("${FILES[@]/#/${STAGE}/}" "${STAGE}/SHA256SUMS.txt" "${STAGE}/release-manifest.json")
+
+          DRAFT="$(gh release view "${TAG}" --json isDraft --jq .isDraft 2>/dev/null || true)"
+          if [[ -z "${DRAFT}" ]]; then
             gh release create "${TAG}" "${FILES[@]}" \
               --draft ${PRE_FLAG} \
               --title "Rustata ${TAG}" \
               --notes-file "${NOTES_FILE}"
+          elif [[ "${DRAFT}" == "true" ]]; then
+            gh release upload "${TAG}" "${FILES[@]}" --clobber
+          else
+            echo "::error::${TAG} is published. People have downloaded its files, so they stay as they are."
+            exit 1
           fi

@@ -18,7 +18,7 @@ import type {
 } from "../protocol/types";
 import { useStore, useWorkbench } from "../state/hooks";
 import { TESTIDS } from "../testids";
-import { DataGrid } from "./DataGrid";
+import { DataGrid, type GridJump } from "./DataGrid";
 import { formatCount, formatNumber } from "./format";
 
 function canCheckPanelGap(meta: DatasetMeta | null): boolean {
@@ -76,8 +76,9 @@ export function DataBrowserPane({ collapsed, onToggleCollapsed }: DataBrowserPan
   const valueLabels = useWorkbench((state) => state.valueLabels);
   const sampleHighlight = useWorkbench((state) => state.sampleHighlight);
   const dataFocus = useWorkbench((state) => state.dataFocus);
+  const dataView = useWorkbench((state) => state.dataView);
   const connected = useWorkbench((state) => state.connection.state === "connected");
-  const [goto, setGoto] = useState<{ row: number; tick: number } | undefined>(undefined);
+  const [goto, setGoto] = useState<GridJump | undefined>(undefined);
   const [gotoText, setGotoText] = useState("");
   const [visible, setVisible] = useState<[number, number] | null>(null);
   const [mergePopover, setMergePopover] = useState<{
@@ -129,6 +130,25 @@ export function DataBrowserPane({ collapsed, onToggleCollapsed }: DataBrowserPan
     setGotoText("");
     setGoto(undefined);
   }, [datasetKey]);
+
+  // `browse` names a variable or rows. After the effect above: what it asks for is about the new
+  // data.
+  const seenView = useRef(dataView.tick);
+  useEffect(() => {
+    if (seenView.current === dataView.tick) return;
+    seenView.current = dataView.tick;
+    const { variable, focus } = dataView;
+    // A later command of the same run may have dropped the row.
+    const observation = dataView.observation ?? 0;
+    const row = observation > 0 && observation <= (meta?.n_obs ?? 0) ? observation : undefined;
+    setGotoText(row === undefined ? "" : String(row));
+    setGoto((previous) => ({
+      row,
+      variable: variable ?? undefined,
+      focus,
+      tick: (previous?.tick ?? 0) + 1,
+    }));
+  }, [dataView, meta]);
 
   // Close transient merge/panel popovers whenever the dataset revision or session changes.
   useEffect(() => {
@@ -431,7 +451,7 @@ export function DataBrowserPane({ collapsed, onToggleCollapsed }: DataBrowserPan
       </div>
 
       {!collapsed && (
-        <div className="min-h-0 flex-1">
+        <div className="rs-grid-frame min-h-0 flex-1">
           {hasData && meta ? (
             <DataGrid
               meta={meta}
@@ -443,6 +463,7 @@ export function DataBrowserPane({ collapsed, onToggleCollapsed }: DataBrowserPan
               onInspectMerge={onInspectMerge}
               goto={goto}
               onVisibleRows={onVisibleRows}
+              onType={(text) => store.insertInConsole(text)}
             />
           ) : (
             <EmptyState

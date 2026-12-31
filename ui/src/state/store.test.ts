@@ -747,6 +747,154 @@ describe("files", () => {
   });
 });
 
+describe("browse, edit and doedit", () => {
+  const browse = (variable: string | null, observation: number | null, value_labels = true) =>
+    execResult({ windows: [{ window: "data", variable, observation, value_labels }] });
+  const doedit = (path: string | null) => execResult({ windows: [{ window: "editor", path }] });
+
+  it("bring the data into view, and the keyboard with it from the command line only", async () => {
+    const script = fixtureSession();
+    script.on("session.eval", () => browse("income", 3, false));
+    const { store } = await connectedWorkbench(script);
+    const { dataFocus, dataView } = store.getState();
+    await store.run("browse income in 3, nolabel", "console");
+    expect(store.getState().dataFocus).toBe(dataFocus + 1);
+    expect(store.getState().valueLabels).toBe(false);
+    expect(store.getState().dataView).toEqual({
+      variable: "income",
+      observation: 3,
+      focus: true,
+      tick: dataView.tick + 1,
+    });
+
+    script.on("session.eval", () => browse(null, null));
+    await store.run("browse", "editor");
+    expect(store.getState().dataFocus).toBe(dataFocus + 2);
+    expect(store.getState().valueLabels).toBe(true);
+    expect(store.getState().dataView).toMatchObject({ variable: null, focus: false });
+
+    script.on("session.eval", () => execResult());
+    await store.run("display 1", "console");
+    expect(store.getState().dataFocus).toBe(dataFocus + 2);
+  });
+
+  it("leave a session alone that has begun meanwhile", async () => {
+    const script = fixtureSession();
+    script.on("session.eval", () => browse("income", 3, false));
+    const { store } = await connectedWorkbench(script);
+    const { dataFocus, dataView } = store.getState();
+    // The session changes while the workbench reads the dataset after the command.
+    let session = 1;
+    let clear = false;
+    script.on("dataset.meta", () => {
+      if (clear) store.clearResults();
+      store["enterSession"](`session-${(session += 1)}`);
+      return meta();
+    });
+    for (clear of [false, true]) {
+      const before = session;
+      await store.run("browse income in 3, nolabel", "console");
+      expect(session).toBeGreaterThan(before);
+      expect(store.getState().sessionId).toBe(`session-${session}`);
+      expect(store.getState()).toMatchObject({ dataFocus, dataView, valueLabels: true });
+    }
+  });
+
+  it("leave the second session alone when the command ran before the first was known", async () => {
+    const script = fixtureSession();
+    script.on("session.eval", () => browse("income", 3, false));
+    const { store } = await connectedWorkbench(script);
+    const { dataFocus, dataView } = store.getState();
+    script.on("dataset.meta", () => {
+      store["enterSession"]("session-1");
+      if (clear) store.clearResults();
+      if (next) store["enterSession"]("session-2");
+      return meta();
+    });
+    let clear = true;
+    let next = true;
+    for ([clear, next] of [
+      [true, true],
+      [false, true],
+    ]) {
+      store["set"]({ sessionId: null });
+      await store.run("browse income in 3, nolabel", "console");
+      expect(store.getState().sessionId).toBe("session-2");
+      expect(store.getState()).toMatchObject({ dataFocus, dataView, valueLabels: true });
+    }
+    // In its own session the command still does what it says.
+    [clear, next] = [false, false];
+    store["set"]({ sessionId: null });
+    await store.run("browse income in 3, nolabel", "console");
+    expect(store.getState()).toMatchObject({ dataFocus: dataFocus + 1, valueLabels: false });
+  });
+
+  it("open no do-file that a session before this one asked for", async () => {
+    const script = fixtureSession();
+    script.on("session.eval", () => doedit("analysis.do"));
+    const { store, server } = await connectedWorkbench(script);
+    store.newDoc();
+    const { doc, editorFocus } = store.getState();
+    const read = vi.fn((params: { path: string }) => {
+      server.sessionId = "session-9";
+      store["enterSession"]("session-9");
+      return { path: params.path, content: "display 1\n", bytes: 10, lossy: false };
+    });
+    script.on("files.read_do", read);
+    await store.run("doedit analysis.do", "console");
+    await vi.waitFor(() => expect(read).toHaveBeenCalledOnce());
+    await new Promise((done) => setTimeout(done));
+    expect(store.getState()).toMatchObject({ doc, editorFocus, sessionId: "session-9" });
+  });
+
+  it("show no error of a do-file that a session before this one asked for", async () => {
+    const script = fixtureSession();
+    script.on("session.eval", () => doedit("analysis.do"));
+    const { store, server } = await connectedWorkbench(script);
+    store.newDoc();
+    const read = vi.fn(() => {
+      server.sessionId = "session-9";
+      store["enterSession"]("session-9");
+      throw new RpcFailure(-32002, "analysis.do not found", { rc: 601 });
+    });
+    script.on("files.read_do", read);
+    await store.run("doedit analysis.do", "console");
+    await vi.waitFor(() => expect(read).toHaveBeenCalledOnce());
+    await new Promise((done) => setTimeout(done));
+    expect(store.getState().banner).toBeNull();
+    // Asked for in this session, it does.
+    await store.openDo("gone.do");
+    expect(store.getState().banner?.message).toContain("not found");
+  });
+
+  it("open the do-file, but never over unsaved changes without asking", async () => {
+    const script = fixtureSession();
+    script.on("session.eval", () => doedit("analysis.do"));
+    const { store } = await connectedWorkbench(script);
+    store.newDoc();
+    const focus = store.getState().editorFocus;
+    await store.run("doedit analysis", "console");
+    await vi.waitFor(() => expect(store.getState().editorFocus).toBe(focus + 1));
+    expect(store.getState().doc.path).toBe("analysis.do");
+
+    // The open file is not read again: what was typed stays.
+    store.setDocText("display 5\n");
+    const reads = script.calls("files.read_do").length;
+    await store.run("doedit analysis", "console");
+    script.on("session.eval", () => doedit(null));
+    await store.run("doedit", "console");
+    expect(store.getState().editorFocus).toBe(focus + 3);
+    expect(script.calls("files.read_do")).toHaveLength(reads);
+
+    script.on("session.eval", () => doedit("sub/fail.do"));
+    await store.run("doedit sub/fail", "console");
+    await flush();
+    expect(store.getState().doc).toMatchObject({ path: "analysis.do", text: "display 5\n" });
+    expect(store.getState().editorFocus).toBe(focus + 3);
+    expect(store.getState().discardPrompt?.next).toEqual({ kind: "open", path: "sub/fail.do" });
+  });
+});
+
 describe("telemetry", () => {
   /** A workbench that reports as the browser build does, and the request bodies it posts. */
   async function reportingWorkbench(script = fixtureSession()) {
@@ -823,6 +971,33 @@ describe("telemetry", () => {
       error_type: "client_error",
       error_category: "other",
     });
+  });
+
+  it("names the command that stopped several commands or a do-file, if it is a public one", async () => {
+    const script = fixtureSession();
+    const { store, posted, events } = await reportingWorkbench(script);
+    const stopped = (command: string | null, rest = {}) =>
+      execResult({
+        ok: false,
+        rc: 111,
+        output: "",
+        error: { rc: 111, message: "variable smith_income not found", command },
+        ...rest,
+      });
+    script.on("session.eval", () => stopped("su"));
+    await store.run("use smith\nsu smith_income", "editor");
+    await store.run("su smith_income", "console");
+    script.on("session.run_file", () => stopped("clean_smith"));
+    await store.runFile("sub/fail.do");
+    script.on("session.eval", () => stopped("regress", { cancelled: true }));
+    await store.run("use smith\nregress smith_income", "editor");
+    expect(events().map(({ properties }) => properties)).toEqual([
+      expect.objectContaining({ command_verb: "script", rc: 111, failed_command: "summarize" }),
+      expect.not.objectContaining({ failed_command: expect.anything() }),
+      expect.objectContaining({ command_verb: "do", failed_command: "other" }),
+      expect.not.objectContaining({ failed_command: expect.anything() }),
+    ]);
+    expect(posted.join()).not.toMatch(/smith|income/);
   });
 
   it("reports the format of an import, not a name without an extension", async () => {

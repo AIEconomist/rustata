@@ -20,7 +20,7 @@ import { clipOutput } from "../lib/outputBlocks";
 import {
   bucketCount,
   emitWorkbenchTelemetry,
-  extractCommandVerb,
+  reportedCommands,
   type TelemetryProps,
 } from "../lib/telemetry";
 import { MENU_ACTIONS, MenuActionDispatcher, QUIT_ACTION } from "../menu/actions";
@@ -48,6 +48,7 @@ import type {
   SessionEvent,
   SessionInfo,
   VariableMeta,
+  WindowRequest,
   WriteResult,
 } from "../protocol/types";
 import type { CardExtras } from "../results/exporters";
@@ -192,6 +193,10 @@ export interface WorkbenchState {
   sampleHighlight: SampleHighlight;
   /** Bumped to ask the data browser to bring itself into view. */
   dataFocus: number;
+  /** Where the data browser is to go: what `browse` named. */
+  dataView: { variable: string | null; observation: number | null; focus: boolean; tick: number };
+  /** Bumped to put the cursor into the do-file. */
+  editorFocus: number;
   inspectorTab: InspectorTab;
   /** Text handed to the command line (single-click History recall); `tick` changes on every hand-off. */
   consoleDraft: { text: string; tick: number };
@@ -256,6 +261,8 @@ function initialState(transport: ProtocolTransport): WorkbenchState {
     esampleHighlight: false,
     sampleHighlight: "none",
     dataFocus: 0,
+    dataView: { variable: null, observation: null, focus: false, tick: 0 },
+    editorFocus: 0,
     inspectorTab: "variables",
     consoleDraft: { text: "", tick: 0 },
     consoleInsert: { text: "", tick: 0 },
@@ -1148,6 +1155,32 @@ export class WorkbenchStore {
     await this.runFile(doc.path);
   }
 
+  /**
+   * Bring into view what `browse`, `edit` and `doedit` asked for. The keyboard follows only from
+   * the command line: whoever runs a do-file line by line goes on in the editor.
+   */
+  private showWindows(windows: readonly WindowRequest[], source: RunSource | undefined): void {
+    const focus = source === "console";
+    for (const request of windows) {
+      if (request.window === "data") {
+        const { variable, observation } = request;
+        this.set({
+          valueLabels: request.value_labels,
+          dataFocus: this.state.dataFocus + 1,
+          dataView: { variable, observation, focus, tick: this.state.dataView.tick + 1 },
+        });
+      } else if (request.path === null || request.path === this.state.doc.path) {
+        this.set({ editorFocus: this.state.editorFocus + 1 });
+      } else {
+        const { sessionId } = this.state;
+        const outdated = () => this.state.sessionId !== sessionId;
+        void this.openDo(request.path, { outdated }).then((opened) => {
+          if (opened) this.set({ editorFocus: this.state.editorFocus + 1 });
+        });
+      }
+    }
+  }
+
   private telemetrySurface(): "wasm" | "desktop" | "serve" {
     if (this.transport.kind === "wasm") return "wasm";
     if (this.transport.kind === "tauri") return "desktop";
@@ -1183,7 +1216,9 @@ export class WorkbenchStore {
     });
     this.remember(key, status, result.rc);
     emitWorkbenchTelemetry("command_executed", this.telemetrySurface(), {
-      command_verb: entry ? extractCommandVerb(entry.code) : "unknown",
+      ...(entry
+        ? reportedCommands(entry.code, result.cancelled ? null : result.error)
+        : { command_verb: "unknown" }),
       rc: result.rc,
       ok: result.ok,
       cancelled: result.cancelled,
@@ -1264,14 +1299,18 @@ export class WorkbenchStore {
       }
     }
 
+    // The entry is gone when the results were cleared meanwhile. One that started before the first
+    // session was known learns its session while it is there; without it, nobody can tell.
+    const shown = this.entry(key);
+    const ranIn = (shown ?? entry)?.sessionId ?? null;
+    const sameSession =
+      this.state.sessionId === null ||
+      ranIn === this.state.sessionId ||
+      (ranIn === null && shown !== undefined);
+    if (sameSession) this.showWindows(result.windows, entry?.source);
+
     // The card has the coefficients; e() has the rest of what a reader wants to see with them.
     const inspect = this.state.inspect;
-    const latestEntry = this.entry(key);
-    const sameSession =
-      latestEntry === undefined ||
-      latestEntry.sessionId === null ||
-      this.state.sessionId === null ||
-      latestEntry.sessionId === this.state.sessionId;
     if (
       result.estimation_card &&
       inspect &&
@@ -1564,7 +1603,10 @@ export class WorkbenchStore {
    * Load a workspace do-file into the editor. Unsaved changes are never replaced unasked: the
    * request waits in `discardPrompt` (and this resolves false) until `discard` says to go ahead.
    */
-  async openDo(path: string, options: { discard?: boolean } = {}): Promise<boolean> {
+  async openDo(
+    path: string,
+    options: { discard?: boolean; outdated?: () => boolean } = {},
+  ): Promise<boolean> {
     if (!options.discard && this.holdForUnsaved({ kind: "open", path })) return false;
     this.docSeq += 1;
     const seq = this.docSeq;
@@ -1574,7 +1616,7 @@ export class WorkbenchStore {
     try {
       const file = await this.client.filesReadDo(path);
       // New, or another Open, was asked for while this file was being read.
-      if (seq !== this.docSeq) return false;
+      if (seq !== this.docSeq || options.outdated?.()) return false;
       const current = this.state.doc;
       if (current.text !== replaced && current.text !== current.savedText) {
         // Typed while the file was being read: nobody agreed to lose that.
@@ -1602,6 +1644,8 @@ export class WorkbenchStore {
       });
       return true;
     } catch (error) {
+      // Nobody waits for this file any more.
+      if (seq !== this.docSeq || options.outdated?.()) return false;
       this.set({ banner: describeError(error) });
       return false;
     } finally {
@@ -2016,7 +2060,10 @@ export class WorkbenchStore {
     this.set({ consoleDraft: { text, tick: this.state.consoleDraft.tick + 1 } });
   }
 
-  /** Splice `text` at the saved Command caret without executing (Inspector double-click / context menu). */
+  /**
+   * Splice `text` at the saved Command caret without executing (Inspector double-click / context
+   * menu, typing in the data browser) and give the command line the keyboard.
+   */
   insertInConsole(text: string): void {
     this.set({ consoleInsert: { text, tick: this.state.consoleInsert.tick + 1 } });
   }

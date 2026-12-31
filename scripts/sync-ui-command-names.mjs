@@ -35,8 +35,8 @@ lnormal logrank lookup lstat makespline man markin matcproc mcaplot mcaprojectio
 mdsshepard memory mkf move ovtest palette parse pdf2txt personal print quadchk renpfix reri rocplot
 rwgen sampsi sbcusum sbknown sbsingle score smooth snapspan sqrtlasso st stintcoxnp stintphplot
 stpower sttocc sttoct svydescribe svymarkout szroeter tabdisp teoverlap transmap treatreg varfcast
-varirf varwle vce version vif weibull whelp xthausman xthdidfracreg xthdidlogit xthdidpoisson
-xtmepoisson xtswitchdid xtvarsoc
+varirf varmanager varwle vce version vif weibull whelp xthausman xthdidfracreg xthdidlogit
+xthdidpoisson xtmepoisson xtswitchdid xtvarsoc
 `;
 
 // Add-ons that their authors publish on their own sites or in the Stata Journal.

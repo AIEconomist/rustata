@@ -26,7 +26,8 @@ use super::stmt_cache::line_plan::{Header, HeaderPlan};
 use super::stmt_cache::{CachedStmtSlot, try_exec_cached, validate_num_atom};
 use super::{
     ExecCtx, Flow, PrefixKind, ends_with_operator, execute_expanded, execute_source_at_depth,
-    execute_statement, expand_statement, peel_prefixes, tokenize_program_args, with_prefixes,
+    execute_statement, expand_statement, failed_command, peel_prefixes, tokenize_program_args,
+    with_prefixes,
 };
 
 /// A stream of source items a brace block can be collected from.
@@ -617,7 +618,9 @@ fn run_lines(
         let (line_number, text) = match &*item {
             SourceItem::Statement { line_number, text } => (*line_number, text),
             SourceItem::DefineProgram(program) => {
-                session.register_program(program.clone())?;
+                let result = session.register_program(program.clone());
+                failed_command::note(session, "program", &result);
+                result?;
                 continue;
             }
         };
@@ -630,7 +633,9 @@ fn run_lines(
             }
             return Ok(Flow::Normal);
         }
-        let flow = exec_line(session, ctx, stream, line_number, text)?;
+        let result = exec_line(session, ctx, stream, line_number, text);
+        failed_command::note_statement(session, text, &result);
+        let flow = result?;
         if flow != Flow::Normal {
             return Ok(flow);
         }
@@ -1304,15 +1309,16 @@ fn run_items(
     items: &[BlockItem],
 ) -> Result<Flow, SessionError> {
     for item in items {
-        match item {
-            BlockItem::DefineProgram(program) => session.register_program(program.clone())?,
+        let (written, result) = match item {
+            BlockItem::DefineProgram(program) => {
+                let result = session.register_program(program.clone());
+                ("program", result.map(|()| Flow::Normal))
+            }
             BlockItem::TextBehindBrace => return Err(text_behind_brace()),
             BlockItem::MataBlock { raw } => {
                 session.check_cancelled()?;
-                let flow = super::mata_runtime::exec_block(session, ctx, raw)?;
-                if flow != Flow::Normal {
-                    return Ok(flow);
-                }
+                let result = super::mata_runtime::exec_block(session, ctx, raw);
+                (raw.as_str(), result)
             }
             BlockItem::Block {
                 header,
@@ -1321,10 +1327,8 @@ fn run_items(
                 closed,
             } => {
                 session.check_cancelled()?;
-                let flow = exec_compiled_block(session, ctx, header, plan, body, *closed)?;
-                if flow != Flow::Normal {
-                    return Ok(flow);
-                }
+                let result = exec_compiled_block(session, ctx, header, plan, body, *closed);
+                (header.as_str(), result)
             }
             BlockItem::Statement {
                 line_number,
@@ -1332,18 +1336,21 @@ fn run_items(
                 cache,
             } => {
                 session.check_cancelled()?;
-                let flow = if let Ok(mut slot) = cache.try_borrow_mut()
+                let result = if let Ok(mut slot) = cache.try_borrow_mut()
                     && let Some(result) =
                         try_exec_cached(session, ctx, *line_number, text, &mut slot)
                 {
-                    result?
+                    result
                 } else {
-                    execute_statement(session, ctx, *line_number, text)?
+                    execute_statement(session, ctx, *line_number, text)
                 };
-                if flow != Flow::Normal {
-                    return Ok(flow);
-                }
+                (text.as_str(), result)
             }
+        };
+        failed_command::note_statement(session, written, &result);
+        let flow = result?;
+        if flow != Flow::Normal {
+            return Ok(flow);
         }
     }
     Ok(Flow::Normal)
@@ -3475,7 +3482,7 @@ fn exec_forvalues(
 
 /// Split `filename [arguments]`, honouring `"..."` / `` `"..."' `` quoting of the filename. As in
 /// Stata 19.5, a quote that is never closed takes the rest of the line (`do "file.do`).
-fn split_filename(rest: &str) -> (String, &str) {
+pub(crate) fn split_filename(rest: &str) -> (String, &str) {
     let rest = rest.trim();
     let (name, args) = if let Some(inner) = rest.strip_prefix("`\"") {
         inner.split_once("\"'").unwrap_or((inner, ""))
@@ -3485,6 +3492,31 @@ fn split_filename(rest: &str) -> (String, &str) {
         rest.split_at(rest.find(char::is_whitespace).unwrap_or(rest.len()))
     };
     (name.to_string(), args)
+}
+
+/// The file that `do` and `doedit` mean by `filename`, if the session may read it: with `.do`
+/// when it has no extension. r(601) if there is none.
+pub(crate) fn find_do_file(
+    session: &StataSession,
+    filename: &str,
+) -> Result<std::path::PathBuf, SessionError> {
+    let mut path = session.lexical_path(filename);
+    if path.extension().is_none() {
+        path.set_extension("do");
+    }
+    let path = session.authorize_path(&path, crate::session::PathAccess::Read)?;
+    let missing = if session.is_virtual_fs() {
+        !session.fs_is_file(&path)
+    } else {
+        std::fs::symlink_metadata(&path).is_err()
+    };
+    if missing {
+        return Err(SessionError::runtime(
+            601,
+            format!("file {} not found", path.display()),
+        ));
+    }
+    Ok(path)
 }
 
 /// `do`/`run` (new local frame, `` `0' `` and positional arguments; `run` is silent) and
@@ -3501,22 +3533,7 @@ pub(crate) fn exec_nested_script(
             "{command} requires a filename"
         )));
     }
-    let mut path = session.lexical_path(&filename);
-    if path.extension().is_none() {
-        path.set_extension("do");
-    }
-    let path = session.authorize_path(&path, crate::session::PathAccess::Read)?;
-    let missing = if session.is_virtual_fs() {
-        !session.fs_is_file(&path)
-    } else {
-        std::fs::symlink_metadata(&path).is_err()
-    };
-    if missing {
-        return Err(SessionError::runtime(
-            601,
-            format!("file {} not found", path.display()),
-        ));
-    }
+    let path = find_do_file(session, &filename)?;
     let source = crate::runtime::ado_loader::read_executable_source(session, &path)
         .map(|bytes| crate::byte_text::bytes_to_text(&bytes).into_owned())
         .map_err(|err| {

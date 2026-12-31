@@ -5,6 +5,7 @@ pub mod control_flow;
 pub(crate) mod exact_digits;
 pub mod expr;
 pub mod expr_ext;
+mod failed_command;
 pub mod macros;
 pub(crate) mod mata_runtime;
 pub(crate) mod regex_syntax;
@@ -90,7 +91,10 @@ pub(crate) fn execute_command_of_mata(
 ) -> Result<(), SessionError> {
     let name = "<mata stata()>";
     let stream = control_flow::LineStream::new(SourceCursor::new(name, text), false);
-    execute_lines(session, name, stream.of_command(), None, depth).map(|_| ())
+    let result = execute_lines(session, name, stream.of_command(), None, depth);
+    // Mata gets the return code. If it stops because of it, that is an error of its own.
+    failed_command::forget();
+    result.map(|_| ())
 }
 
 /// Run the lines of `stream`; the result is the number of commands and whether an `exit` ended them.
@@ -131,11 +135,14 @@ fn execute_lines(
     let mut exited_early = false;
 
     loop {
+        failed_command::forget();
         let item = stream.next();
         let flow = match item.as_ref().map(Option::as_deref) {
-            Ok(Some(SourceItem::DefineProgram(program))) => session
-                .register_program(program.clone())
-                .map(|()| Flow::Normal),
+            Ok(Some(SourceItem::DefineProgram(program))) => {
+                let result = session.register_program(program.clone());
+                failed_command::note(session, "program", &result);
+                result.map(|()| Flow::Normal)
+            }
             Ok(Some(SourceItem::Statement { line_number, text })) => {
                 executed_commands += 1;
                 // Cancellation is honoured at every statement boundary (do-files, programs,
@@ -157,7 +164,9 @@ fn execute_lines(
         if let Flow::Exit(exit_rc) = flow {
             if exit_rc != 0 {
                 let err = SessionError::runtime(exit_rc, format!("exit {exit_rc}"));
-                return fail(session, err);
+                let result = fail(session, err);
+                failed_command::note(session, "exit", &result);
+                return result;
             }
             exited_early = true;
             break;
@@ -209,7 +218,9 @@ fn exec_stream_statement(
             rc: 199,
         });
     }
-    control_flow::exec_line(session, ctx, stream, line_number, raw)
+    let result = control_flow::exec_line(session, ctx, stream, line_number, raw);
+    failed_command::note_statement(session, raw, &result);
+    result
 }
 
 /// `raw` with its macros expanded, or `None` where a macro error does not matter: a single-line
@@ -264,24 +275,37 @@ pub(crate) fn execute_expanded(
 
     let (prefixes, body) = peel_prefixes(trimmed);
     let body = body.trim();
+    failed_command::forget();
+    let result = run_expanded(session, ctx, line_number, &prefixes, body);
+    failed_command::note(session, body, &result);
+    result
+}
+
+fn run_expanded(
+    session: &mut StataSession,
+    ctx: ExecCtx<'_>,
+    line_number: usize,
+    prefixes: &[PrefixKind],
+    body: &str,
+) -> Result<Flow, SessionError> {
     if body.is_empty() || body.starts_with('*') {
         // Black-box Stata 19.5: prefixes without a command are valid (`quietly` alone on the line
         // before a `{`), and a `capture` among them sets `_rc` to 0 (SSC `require.ado`).
-        return with_prefixes(session, &prefixes, |_| Ok(Flow::Normal));
+        return with_prefixes(session, prefixes, |_| Ok(Flow::Normal));
     }
     if let Some(full) = full_command(session, body) {
-        return with_prefixes(session, &prefixes, |session| {
+        return with_prefixes(session, prefixes, |session| {
             execute_expanded(session, ctx, line_number, &full)
         });
     }
     // A one-line `mata` statement is Mata source: it must not see the matrix-reference rewrite.
     if mata_runtime::one_liner(body).is_some() {
-        return with_prefixes(session, &prefixes, |session| {
+        return with_prefixes(session, prefixes, |session| {
             mata_runtime::exec_line(session, ctx, body)?;
             Ok(Flow::Normal)
         });
     }
-    let flow = with_prefixes(session, &prefixes, |session| {
+    let flow = with_prefixes(session, prefixes, |session| {
         // `_b[x]`, `_se[x]`, `el(A,i,j)`, `A[i,j]`, `rowsof(A)`, ... resolve to numeric literals
         // before dispatch (matrix/test/lincom statements parse them themselves). A single-line
         // `if exp command` / `else ...` rewrites its condition and its command separately, so
@@ -1685,12 +1709,15 @@ fn dispatch_command(
     line_number: usize,
     body: &str,
 ) -> Result<Flow, SessionError> {
-    if session.is_watched() {
-        return repetitions::watched_command(session, body, |session| {
+    let result = if session.is_watched() {
+        repetitions::watched_command(session, body, |session| {
             run_command(session, ctx, line_number, body)
-        });
-    }
-    run_command(session, ctx, line_number, body)
+        })
+    } else {
+        run_command(session, ctx, line_number, body)
+    };
+    failed_command::note(session, body, &result);
+    result
 }
 
 fn run_command(
@@ -2865,6 +2892,9 @@ fn run_command(
                 && let Some((program, file_key)) = lookup_program(session, cmd_word)
             {
                 exec_program_body(session, &program, program_args, ctx.depth, file_key)?;
+                return Ok(Flow::Normal);
+            }
+            if crate::commands::data_glue::windows::exec_window_command(session, cmd_word, rest)? {
                 return Ok(Flow::Normal);
             }
 

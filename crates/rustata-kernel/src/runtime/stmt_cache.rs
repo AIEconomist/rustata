@@ -44,8 +44,8 @@ use self::line_plan::{BranchPlan, LinePlan, Taken};
 use super::control_flow::run_branch;
 use super::expr::{BinaryOp, BoundEvalCtx, BoundNumExpr, Expr, parse_expr};
 use super::{
-    ExecCtx, Flow, SmallPrefixes, execute_expanded, execute_statement, is_single_line_else,
-    peel_prefixes, split_command_word, visible_program, with_prefixes,
+    ExecCtx, Flow, SmallPrefixes, execute_expanded, execute_statement, failed_command,
+    is_single_line_else, peel_prefixes, split_command_word, visible_program, with_prefixes,
 };
 
 /// Stop attempting `ExpandedCache` recompiles after this many consecutive expanded-text misses.
@@ -338,10 +338,10 @@ pub(crate) fn try_exec_cached(
                 }
             }
             let (_, compiled) = plan.as_ref().expect("compiled above");
-            exec_compiled_plan(session, prefixes, compiled)
+            exec_compiled_plan(session, raw_statement, prefixes, compiled)
         }
         CachedStmtState::MacroTemplate { prefixes, template } => {
-            exec_macro_template(session, prefixes, template)
+            exec_macro_template(session, raw_statement, prefixes, template)
         }
         CachedStmtState::ExpandedCache {
             last_expanded,
@@ -369,7 +369,7 @@ pub(crate) fn try_exec_cached(
                         return Some(execute_expanded(session, ctx, line_number, &expanded));
                     }
                 }
-                if let Some(res) = exec_compiled_plan(session, prefixes, plan) {
+                if let Some(res) = exec_compiled_plan(session, &expanded, prefixes, plan) {
                     return Some(res);
                 }
                 return Some(execute_expanded(session, ctx, line_number, &expanded));
@@ -390,7 +390,7 @@ pub(crate) fn try_exec_cached(
                 *key = cur_key;
                 *plan = new_plan;
                 *miss_streak = 0;
-                if let Some(res) = exec_compiled_plan(session, prefixes, plan) {
+                if let Some(res) = exec_compiled_plan(session, &expanded, prefixes, plan) {
                     return Some(res);
                 }
             }
@@ -412,7 +412,9 @@ fn exec_line_plan(
     };
     if let Some(done) = plan.run(session, raw_statement) {
         let done = done.map(|()| Flow::Normal);
-        return Some(with_prefixes(session, &plan.prefixes, |_| done));
+        let result = with_prefixes(session, &plan.prefixes, |_| done);
+        failed_command::note_statement(session, raw_statement, &result);
+        return Some(result);
     }
     if plan.is_spent() {
         *state = CachedStmtState::PermanentFallback;
@@ -437,19 +439,17 @@ fn exec_branch_plan(
             try_exec_cached(session, ctx, line_number, command, cache)
                 .unwrap_or_else(|| execute_statement(session, ctx, line_number, command))
         };
-        return Some(with_prefixes(
-            session,
-            &plan.prefixes,
-            |session| match taken? {
-                Taken::Passed => Ok(Flow::Normal),
-                Taken::If(true) => run_branch(session, run),
-                Taken::If(false) => {
-                    session.set_else_skip(false);
-                    Ok(Flow::Normal)
-                }
-                Taken::Else => run(session),
-            },
-        ));
+        let result = with_prefixes(session, &plan.prefixes, |session| match taken? {
+            Taken::Passed => Ok(Flow::Normal),
+            Taken::If(true) => run_branch(session, run),
+            Taken::If(false) => {
+                session.set_else_skip(false);
+                Ok(Flow::Normal)
+            }
+            Taken::Else => run(session),
+        });
+        failed_command::note_statement(session, raw_statement, &result);
+        return Some(result);
     }
     if plan.is_spent() {
         *state = CachedStmtState::PermanentFallback;
@@ -512,7 +512,7 @@ fn init_and_exec(
         let body_end = body_start + body.len();
         let key = PlanKey::current(session);
         if let Some(compiled) = compile_expanded_plan(session, body) {
-            let res = exec_compiled_plan(session, &prefixes, &compiled);
+            let res = exec_compiled_plan(session, raw_statement, &prefixes, &compiled);
             *slot = CachedStmtState::MacroFree {
                 prefixes,
                 body_start,
@@ -535,7 +535,7 @@ fn init_and_exec(
         if !body.is_empty()
             && let Some(template) = parse_simple_macro_template(body)
         {
-            let res = exec_macro_template(session, &prefixes, &template);
+            let res = exec_macro_template(session, raw_statement, &prefixes, &template);
             *slot = CachedStmtState::MacroTemplate { prefixes, template };
             return res;
         }
@@ -570,7 +570,7 @@ fn init_and_exec(
         && let Some(plan) = compile_expanded_plan(session, body)
     {
         let key = PlanKey::current(session);
-        let res = exec_compiled_plan(session, &prefixes, &plan);
+        let res = exec_compiled_plan(session, &expanded, &prefixes, &plan);
         *slot = CachedStmtState::ExpandedCache {
             last_expanded: expanded.into_owned(),
             prefixes,
@@ -859,8 +859,10 @@ fn compile_regress_plan(session: &StataSession, body: &str, rest: &str) -> Optio
     })
 }
 
+/// Runs the plan of `statement`, whose macros are expanded.
 fn exec_compiled_plan(
     session: &mut StataSession,
+    statement: &str,
     prefixes: &SmallPrefixes,
     plan: &CompiledPlan,
 ) -> Option<Result<Flow, SessionError>> {
@@ -943,6 +945,7 @@ fn exec_compiled_plan(
         }
         Ok(Flow::Normal)
     });
+    failed_command::note_statement(session, statement, &res);
     session.note_memory();
     Some(res)
 }
@@ -1117,10 +1120,14 @@ fn parse_simple_eq_if(cond: &str) -> Option<(AtomSlot, bool, NumSlot)> {
 
 fn exec_macro_template(
     session: &mut StataSession,
+    raw_statement: &str,
     prefixes: &SmallPrefixes,
     template: &SimpleMacroTemplate,
 ) -> Option<Result<Flow, SessionError>> {
     let result = exec_resolved_template(session, prefixes, template);
+    if let Some(result) = &result {
+        failed_command::note_statement(session, raw_statement, result);
+    }
     session.note_memory();
     result
 }

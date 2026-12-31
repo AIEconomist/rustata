@@ -366,6 +366,7 @@ impl ProtocolSession {
                 session.set_community_dispatch_policy(community_dispatch_policy);
                 session.set_shell_policy(shell_policy);
                 session.set_network_policy(network_policy);
+                session.set_shows_windows(true);
                 if let Some(n) = threads {
                     let _ = session.set_processors(n.max(1));
                 }
@@ -673,6 +674,7 @@ impl DirectProtocolSession {
         let last_emitted_seq = Arc::new(Mutex::new(0u64));
         let mut session = StataSession::with_memory_fs(&session_id, memory_fs.clone());
         session.set_cancel_token(shared.cancel.clone());
+        session.set_shows_windows(true);
         let sink_shared = Arc::clone(&shared);
         let sink_cb = on_event.clone();
         let sink_seq = Arc::clone(&last_emitted_seq);

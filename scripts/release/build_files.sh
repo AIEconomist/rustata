@@ -2,7 +2,8 @@
 # Keeps the installers of a build in private storage (Cloudflare R2).
 #
 # This repository is public, so anyone with a GitHub account could download them as workflow
-# artifacts. They are offered at https://rustata.org/downloads instead.
+# artifacts, trial builds and drafts included. A release has its installers attached. What is kept
+# here for a release also has the packages installed apps update themselves with.
 #
 #   build_files.sh put <name> <folder>         keep the folder's files as <name> of this run
 #   build_files.sh get <run> <name> <folder>   fetch them, from this run or another; for a tag

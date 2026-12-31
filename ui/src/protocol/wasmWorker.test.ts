@@ -345,6 +345,7 @@ class FakeWasmWorker implements WorkerLike {
                 estimation_changed: false,
                 estimation_card: null,
                 plots_added: [],
+                windows: [],
                 duration_ms: 2,
               },
             }),

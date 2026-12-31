@@ -141,6 +141,7 @@ Report as a follow-up, never as blocking: a difference that needs malformed synt
 - Stata behaviour that looks wrong but has a golden or a pinned value. For example, `regress` clears `e()` on r(2000) and keeps it on r(2001).
 - `sysuse auto` failing with r(601): Rustata does not ship StataCorp's data.
 - Two deliberate differences: temporary names skip names the data already uses (`w2_harness_self_tests.rs`), and `fracreg` with two offsets applies each to its own part (`fracreg.rs`).
+- **Approved numerical improvements over Stata.** The default stays strict parity with Stata: semantics, degrees of freedom, tie-breaking, missing values, base levels, error codes. Do not flag a divergence that a maintainer has approved explicitly and where all four hold: (1) the model and the estimand are the same; (2) Stata fails or gives a demonstrably wrong number because of floating-point overflow or cancellation, shown by an analytic or shift-invariance identity; (3) well-conditioned inputs still match Stata in a golden recorded from live Stata; (4) a separate invariance or analytic test pins the improved result. An improvement that nobody approved is a finding.
 - Last-digit differences between native, WASM and thread counts within the [numeric policy](../adr/2026-12-13-cross-target-numeric-policy.md).
 - Plain sequential sums in Mata that look slow. The order is part of the contract.
 

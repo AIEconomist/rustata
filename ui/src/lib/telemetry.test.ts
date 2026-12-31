@@ -6,6 +6,7 @@ import {
   bucketCount,
   emitWorkbenchTelemetry,
   extractCommandVerb,
+  reportedCommands,
   sanitizeTelemetryProps,
   scrubErrorText,
 } from "./telemetry";
@@ -188,6 +189,18 @@ describe("workbench telemetry sanitizers", () => {
     ["sw, pr(.2): regress y x", "stepwise"],
     ["svydes", "svydescribe"],
     ["m: st_nobs()", "mata"],
+    // Stata's windows, and the commands that start with a sign. What follows is never sent.
+    ["varmanager", "varmanager"],
+    ["doed smith.do", "doedit"],
+    ["!ls smith_income", "shell"],
+    ["qui !! ls /data/smith", "shell"],
+    ["#delimit ;", "delimit"],
+    ["#d cr", "delimit"],
+    ["#delimiter", "other"],
+    ["#smith", "other"],
+    ["regress y x;", "regress"],
+    ["clear;", "clear"],
+    ["smith;", "other"],
     // Public commands that Rustata lacks, and add-ons from outside SSC.
     ["arch y x", "arch"],
     ["tabdisp id year, cell(wage)", "tabdisp"],
@@ -203,6 +216,34 @@ describe("workbench telemetry sanitizers", () => {
     ["__proto__", "other"],
   ])("reports %j only if it is a public command", (code, verb) => {
     expect(extractCommandVerb(code)).toBe(verb);
+  });
+
+  it("names the command that stopped a do-file, by the same rules", () => {
+    const script = "use wages.dta\nreg smith_income age";
+    expect(reportedCommands(script)).toEqual({ command_verb: "script" });
+    expect(reportedCommands(script, null)).toEqual({ command_verb: "script" });
+    for (const [command, name] of [
+      ["reg", "regress"],
+      ["!!", "shell"],
+      ["clean_smith_cohort", "other"],
+      ["smith_income", "other"],
+      ["`cmd'", "other"],
+      ["", "other"],
+      [null, "other"],
+      [undefined, "other"],
+    ] as const) {
+      const expected = { command_verb: "script", failed_command: name };
+      expect(reportedCommands(script, { command }), String(command)).toEqual(expected);
+    }
+    for (const code of ['do "smith.do"', "run smith", "include smith.doh"]) {
+      expect(reportedCommands(code, { command: "merge" })).toMatchObject({ failed_command: "merge" });
+    }
+    // A single command is named already, and what a program of the user's runs is not reported.
+    for (const code of ["regress y x", "clean_smith_cohort wage"]) {
+      expect(reportedCommands(code, { command: "summarize" })).not.toHaveProperty("failed_command");
+    }
+    const sent = sanitizeTelemetryProps({ failed_command: "regress" });
+    expect(sent).toEqual({ failed_command: "regress" });
   });
 
   it("has a clean list of command names that covers the editor's own", () => {

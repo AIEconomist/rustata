@@ -6,7 +6,7 @@ use std::time::Instant;
 #[cfg(target_arch = "wasm32")]
 use web_time::Instant;
 
-use rustata_kernel::{ExecutionOutcome, PlotSpec, SessionError, StataSession};
+use rustata_kernel::{ExecutionOutcome, PlotSpec, SessionError, StataSession, WindowRequest};
 use serde_json::{Value, json};
 
 use crate::card::{EstimationCard, ExportFormat};
@@ -107,18 +107,39 @@ impl StateMark {
 }
 
 fn working_directory_display(session: &StataSession, shared: &Shared) -> String {
+    path_display(session, shared, session.working_directory())
+}
+
+/// `path` as the `files.*` methods write it and take it.
+fn path_display(session: &StataSession, shared: &Shared, path: &Path) -> String {
     if let Some(root) = shared.open_root() {
-        return paths::display(root, session.working_directory());
+        return paths::display(root, &paths::locate(root, path));
     }
-    if let Some(mem_fs) = session.memory_fs() {
-        return mem_fs
-            .display_relative(session.working_directory())
-            .unwrap_or_else(|| session.working_directory().display().to_string());
+    let relative = match session.memory_fs() {
+        Some(mem_fs) => mem_fs.display_relative(path),
+        None => session.workspace_policy().display_relative(path),
+    };
+    relative.unwrap_or_else(|| path.display().to_string())
+}
+
+/// What `browse`, `edit` and `doedit` ask the workbench to bring into view.
+fn window_json(session: &StataSession, shared: &Shared, request: WindowRequest) -> Value {
+    match request {
+        WindowRequest::Data {
+            variable,
+            observation,
+            value_labels,
+        } => json!({
+            "window": "data",
+            "variable": variable,
+            "observation": observation,
+            "value_labels": value_labels,
+        }),
+        WindowRequest::Editor { path } => json!({
+            "window": "editor",
+            "path": path.map(|path| path_display(session, shared, &path)),
+        }),
     }
-    session
-        .workspace_policy()
-        .display_relative(session.working_directory())
-        .unwrap_or_else(|| session.working_directory().display().to_string())
 }
 
 /// The diagnostic text of a kernel error, without the `(r(#))` suffix.
@@ -156,6 +177,7 @@ fn execute(
 ) -> Value {
     let generation_before = session.estimation_generation();
     let plots_before: Vec<String> = session.plots().iter().map(|p| p.id.clone()).collect();
+    session.take_failed_command();
     let started = Instant::now();
     let result = run(session);
     let duration_ms = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
@@ -168,25 +190,22 @@ fn execute(
         Err(err) => (err.rc(), Some(err)),
     };
     let cancelled = error.is_some_and(SessionError::is_interrupted);
+    let command = session.take_failed_command();
     let error_json = error.map(|err| {
         let raw_message = error_text(err);
+        let mut obj = json!({ "rc": err.rc(), "message": raw_message, "command": command });
         if let Some(diag) = rustata_kernel::commands::pkg_mirror::parse_binary_package_diagnostic(
             err.rc(),
             &raw_message,
         ) {
-            let message = if raw_message.contains("\nWhy: ") {
-                raw_message
-            } else {
-                diag.format_cli_message()
-            };
-            let mut obj = json!({ "rc": err.rc(), "message": message });
+            if !raw_message.contains("\nWhy: ") {
+                obj["message"] = json!(diag.format_cli_message());
+            }
             if let Ok(val) = serde_json::to_value(diag) {
                 obj["diagnostic"] = val;
             }
-            obj
-        } else {
-            json!({ "rc": err.rc(), "message": raw_message })
         }
+        obj
     });
     if cancelled {
         shared.events.push(
@@ -200,7 +219,7 @@ fn execute(
             id.clone(),
             error_json
                 .clone()
-                .unwrap_or_else(|| json!({ "rc": rc, "message": "" })),
+                .unwrap_or_else(|| json!({ "rc": rc, "message": "", "command": command })),
         );
     }
     let estimation_changed = session.estimation_generation() != generation_before;
@@ -217,6 +236,11 @@ fn execute(
         .filter(|plot| !plots_before.contains(&plot.id))
         .map(|plot| plot.id.clone())
         .collect();
+    let windows: Vec<Value> = session
+        .take_window_requests()
+        .into_iter()
+        .map(|request| window_json(session, shared, request))
+        .collect();
     json!({
         "rc": rc,
         "ok": rc == 0,
@@ -231,6 +255,7 @@ fn execute(
         "estimation_changed": estimation_changed,
         "estimation_card": estimation_card,
         "plots_added": plots_added,
+        "windows": windows,
         "duration_ms": duration_ms,
     })
 }

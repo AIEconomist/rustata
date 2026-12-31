@@ -2,19 +2,9 @@
 
 The most useful thing you can send is a do-file that works in Stata and fails in Rustata, or gives different numbers. You don't need to know Rust to do that.
 
-If you want to fix the gap yourself, you can, and you can use a coding agent to do it. The one condition is that every fix is checked against real Stata.
+We don't take pull requests from outside the project. Please open an issue instead, even if you already have a fix. Fixes are written here and checked against Stata before they go in, and the rule is the same for everyone.
 
-This guide assumes you know Stata and econometrics. It doesn't assume you know Rust.
-
-## What you can do from your machine
-
-| You have | You can |
-|---|---|
-| A do-file that breaks, on any computer | [Report the gap](#report-a-gap) |
-| Rust, but no Stata, or Stata on a Mac or Windows | [Fix the gap](#fix-a-gap) and write the test. A maintainer records the Stata reference for you. |
-| Linux, StataNow 19.5 and `bubblewrap` | Do all of it, including recording the reference |
-
-Recording is Linux-only because the test harness runs both programs inside a `bubblewrap` sandbox. If you have Stata on a Mac or Windows, you can still run your do-file there by hand and put the numbers in your pull request.
+To send a do-file, you only need the next two sections. From [Fix a gap](#fix-a-gap) on, this guide is for the people and coding agents who work on Rustata. The license also lets you change your own copy, and the same steps work there. They assume you know Stata and econometrics, but not Rust.
 
 ## The clean-room rule
 
@@ -22,11 +12,11 @@ Rustata reproduces what Stata does. It never copies how StataCorp wrote it. You 
 
 This rule is easy to break by accident. Stata installs many of its own commands as readable text files, and a coding agent looking for an answer may open them.
 
-So please don't:
+The rule holds for issues as much as for code. So please don't:
 
 - open, search, quote or translate StataCorp's `.ado`, `.mata` or `.mlib` files
 - use `viewsource`, `which` or `set trace on` to see how a command works
-- commit or paste a Stata `.log` or `.smcl` file, since the header can include your name and serial number
+- commit or post a Stata `.log` or `.smcl` file, since the header can include your name and serial number
 - commit a Stata license file
 - commit data or code from someone else's replication package
 
@@ -36,7 +26,7 @@ Community packages from SSC or GitHub have their own licenses, and some are GPL.
 
 ## Report a gap
 
-Open a GitHub issue with a short do-file that anyone can run. Make the data inside the do-file, so it doesn't depend on a file only you have:
+[Open an issue](https://github.com/AIEconomist/rustata/issues/new) with a short do-file that anyone can run. Use one issue for each bug, or one for several that clearly share a cause. Make the data inside the do-file, so it doesn't depend on a file only you have:
 
 ```stata
 clear all
@@ -53,23 +43,27 @@ Formulas like these are better than `runiform()`, because everyone gets the same
 Then cut it down. Delete lines until removing one more makes the problem go away. Run what's left in Rustata:
 
 ```bash
-rustata-cli run repro.do
+rustata run repro.do
 ```
+
+If you built Rustata from source, the program is called `rustata-cli`.
 
 In the issue, include:
 
 1. The do-file.
-2. What Stata gives: the return code, and the few numbers that matter. `display %21.0g e(rmse)` shows enough digits to compare.
+2. What Stata gives: the return code, and the few numbers that matter. `display %21.0g e(rmse)` shows enough digits to compare. If you don't have Stata, say so and tell us why the result looks wrong. We'll run the do-file in Stata.
 3. What Rustata gives for the same lines.
-4. Your versions. In Stata, run `display c(stata_version)`. For Rustata, run `rustata-cli --version`. Don't paste the output of `about`, which shows your license details.
+4. Your versions. In Stata, run `display c(stata_version)`. For Rustata, run `rustata --version`. Don't paste the output of `about`, which shows your license details.
 
 Paste the numbers, not the log.
+
+If a whole command or package is missing, open an issue for that too, and tell us what you use it for.
 
 ## Fix a gap
 
 ### 1. Set up
 
-Install Rust with [rustup](https://rustup.rs). Fork the repository, clone your fork, and from inside it run:
+Install Rust with [rustup](https://rustup.rs). Clone the repository, and from inside it run:
 
 ```bash
 git config core.hooksPath .githooks
@@ -133,7 +127,7 @@ If the correct behavior is an error, test for the error. Add `.expected_rc(198)`
 
 ### 3. Record what Stata does
 
-You need Linux, StataNow 19.5 and `bubblewrap` for this step. Without them, skip it, put the numbers from your own Stata in the pull request, and tick the box asking a maintainer to record the golden.
+You need Linux, StataNow 19.5 and `bubblewrap` for this step, because the test harness runs both programs inside a `bubblewrap` sandbox. Without them, note which numbers you need from Stata. The golden has to be recorded on a computer that has all three before the fix goes in.
 
 ```bash
 RUSTATA_STATA_MODE=live RUSTATA_UPDATE_GOLDEN=1 \
@@ -146,7 +140,7 @@ Always put your test's name at the end of that command. Without it, you re-recor
 
 The golden is saved to `tests/differential/golden/`. It's written even when Rustata gets the answer wrong, so at this point the test should fail, and the message tells you what differs. Commit the golden with your test. Never edit one by hand.
 
-Existing goldens come from StataNow/SE 19.5. If you recorded with another version, say so and a maintainer will record it again.
+All goldens come from StataNow/SE 19.5. One recorded with another version has to be recorded again.
 
 ### 4. Fix it
 
@@ -162,7 +156,7 @@ If an option still isn't supported when you finish, Rustata should stop with a c
 
 ### 5. Try to break your own fix
 
-The most common problem we find in review is a fix that works for the example in the issue and nothing else. Before you open the pull request, try inputs that look different from yours:
+The most common problem we find in review is a fix that works for the example in the issue and nothing else. Before you call it done, try inputs that look different from yours:
 
 - missing values, including `.a` to `.z`
 - `if` and `in`, and a sample with no observations
@@ -173,7 +167,7 @@ The most common problem we find in review is a fix that works for the example in
 
 Add a test for anything that turned up a difference.
 
-Don't loosen a tolerance to make a test pass. The defaults are `1e-8` absolute and `1e-7` relative. If a result can't match that closely, for example because an optimizer stops at a slightly different point, set a wider tolerance on that one test and explain why in the pull request.
+Don't loosen a tolerance to make a test pass. The defaults are `1e-8` absolute and `1e-7` relative. If a result can't match that closely, for example because an optimizer stops at a slightly different point, set a wider tolerance on that one test and explain why in a comment next to it.
 
 ### 6. Run the full check
 
@@ -185,7 +179,7 @@ This checks for forbidden files, formatting and compiler warnings, then runs eve
 
 ## Using a coding agent
 
-Agents are welcome here, and most of Rustata was written with them. They work well on this project because Stata gives a clear right answer to check against. The risk is that your machine has Stata installed, so the agent can reach files it must not read.
+Most of Rustata was written with coding agents. They work well on this project because Stata gives a clear right answer to check against. The risk is that your machine has Stata installed, so the agent can reach files it must not read.
 
 Paste this at the start of the session, along with your do-file:
 
@@ -216,7 +210,7 @@ a pass. Tell me about anything you could not check against Stata.
 
 **Which model.** Use the strongest coding model you have, with its reasoning setting turned up. Current Claude Opus and GPT models are both good choices. Small, fast models tend to produce fixes that only handle the example.
 
-**Get a second review.** Have a different model review the change before you open the pull request, or at least a new session that hasn't seen the first one's reasoning. Give it the diff and this request:
+**Get a second review.** Have a different model review the change before it goes in, or at least a new session that hasn't seen the first one's reasoning. Give it the diff and this request:
 
 ```text
 Review this change to Rustata. Assume it only works for the example it was
@@ -230,14 +224,8 @@ Give me a do-file for each problem you find.
 
 Run the do-files it gives you in both programs. Reviewers can be wrong too, and Stata settles it.
 
-You're responsible for what you submit. You should be able to say what changed and how you know it matches Stata.
-
-## Open the pull request
-
-Keep each pull request to one command, or one closely related group of options. The template asks for the do-file, how you checked it, and whether an agent helped.
-
-If you want to add a whole command or package, open an issue first so we can tell you whether someone is already working on it.
+Keep each change to one command, or one closely related group of options. You're responsible for what the agent wrote: you should be able to say what changed and how you know it matches Stata.
 
 ## License
 
-Rustata is licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at the user's choice. By contributing, you agree that your contribution is licensed the same way and that you have the right to submit it.
+Rustata is licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at the user's choice. By contributing, for example with a do-file in an issue that we turn into a test, you agree that your contribution is licensed the same way and that you have the right to submit it.
