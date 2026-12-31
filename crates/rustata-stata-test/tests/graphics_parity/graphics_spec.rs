@@ -1271,11 +1271,12 @@ fn coefplot_plots_active_estimates_with_t_intervals() {
     assert_eq!(terms(&plot(&s).layers[0]), ["x"]);
     run(&mut s, "coefplot, keep(*.g)");
     assert_eq!(terms(&plot(&s).layers[0]), ["2.g", "3.g"]);
-    run(&mut s, "coefplot, keep(1b.g x)");
-    assert_eq!(terms(&plot(&s).layers[0]), ["x", "1b.g"]);
+    // As in the live `coefplot_option_scopes`: only `baselevels` shows them, without the mark.
+    run(&mut s, "coefplot, keep(1b.g 1.g x)");
+    assert_eq!(terms(&plot(&s).layers[0]), ["x"]);
     run(&mut s, "coefplot, baselevels drop(_cons)");
     let layer = &plot(&s).layers[0];
-    assert_eq!(terms(layer), ["x", "1b.g", "2.g", "3.g"]);
+    assert_eq!(terms(layer), ["x", "1.g", "2.g", "3.g"]);
     let base = &coef_entries(layer)[1];
     assert_eq!((base.estimate, base.se), (0.0, Some(0.0)));
     assert_eq!((base.ci_low, base.ci_high), (Some(0.0), Some(0.0)));
@@ -2312,12 +2313,13 @@ fn coefplot_without_variances_and_with_eform() {
         assert_close(e.ci_low.unwrap(), (b - t95 * se).exp(), 1e-9, "exp(low)");
         assert_close(e.ci_high.unwrap(), (b + t95 * se).exp(), 1e-9, "exp(high)");
     }
-    // eform(patterns) transforms only the matching coefficients; noeform cancels it.
+    // eform(patterns) transforms only the matching coefficients.
     run(&mut s, "coefplot, eform(*.g) drop(_cons)");
     let entries = coef_entries(&plot(&s).layers[0]).to_vec();
     assert_close(entries[0].estimate, coef(&s, "x"), 1e-14, "x untouched");
     assert_close(entries[1].estimate, coef(&s, "2.g").exp(), 1e-12, "2.g");
-    run(&mut s, "coefplot, eform noeform");
+    assert_eq!(rc(&mut s, "coefplot, eform noeform"), 198);
+    run(&mut s, "coefplot, noeform");
     assert!(!plot(&s).metadata.contains_key("eform"));
     assert_close(
         coef_entries(&plot(&s).layers[0])[0].estimate,
@@ -3669,7 +3671,7 @@ fn review2_recast_lfit_draws_fitted_values() {
     assert_points(points(&plot(&s).layers[0]), &at_obs, "atobs");
 }
 
-/// Model-level `eform` / `eform(patterns)` / `noeform` override the global
+/// Model-level `eform` / `eform(patterns)` override the global
 /// option for that model; unsupported model-level transforms are r(199).
 #[test]
 fn review2_coefplot_applies_model_level_eform() {
@@ -3705,7 +3707,8 @@ fn review2_coefplot_applies_model_level_eform() {
     assert!(spec.metadata["models"][0]["eform"].is_null());
     assert_eq!(spec.metadata["models"][1]["eform"], serde_json::json!([]));
 
-    // eform(patterns) and noeform override the global eform for their model.
+    // eform(patterns) overrides the global eform for its model. noeform does nothing, as in the live
+    // `coefplot_option_scopes`.
     run(
         &mut s,
         "coefplot (m1, eform(*.g)) (m2, noeform), eform keep(x 2.g)",
@@ -3716,15 +3719,15 @@ fn review2_coefplot_applies_model_level_eform() {
     assert_close(m1[1].estimate, b2g.exp(), 1e-12, "m1 exp(_b[2.g])");
     assert_close(
         coef_entries(&spec.layers[1])[0].estimate,
-        bx2,
-        1e-14,
+        bx2.exp(),
+        1e-12,
         "m2 noeform",
     );
     assert_eq!(
         spec.metadata["models"][0]["eform"],
         serde_json::json!(["*.g"])
     );
-    assert!(spec.metadata["models"][1]["eform"].is_null());
+    assert_eq!(spec.metadata["models"][1]["eform"], serde_json::json!([]));
 
     // Model-level `transform`, `rescale`, and `citype` override global defaults cleanly (M14).
     run(&mut s, "coefplot (., transform(* = 2*@)), keep(x)");

@@ -15,6 +15,7 @@ mod estat_summarize_columns;
 mod estat_vif;
 mod factor_ml_many;
 mod foreach_lists;
+mod fracreg_calendar_years;
 mod graph_categories;
 mod group_keys;
 mod group_loops;

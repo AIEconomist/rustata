@@ -974,7 +974,7 @@ impl BvnAtRho {
 /// `(dPhi2/da, dPhi2/db, dPhi2/drho)`.
 #[must_use]
 pub(crate) fn bvn_cdf_derivs(a: f64, b: f64, rho: f64) -> (f64, f64, f64) {
-    let r = rho.clamp(-0.999_999_999, 0.999_999_999);
+    let r = rho.clamp(-1.0 + 1e-15, 1.0 - 1e-15);
     let s = (1.0 - r * r).sqrt();
     let da = norm_pdf(a) * norm_cdf((b - r * a) / s);
     let db = norm_pdf(b) * norm_cdf((a - r * b) / s);
@@ -1001,7 +1001,7 @@ pub(crate) struct BvnDerivs12 {
 #[inline]
 #[must_use]
 pub(crate) fn bvn_cdf_derivs12(a: f64, b: f64, rho: f64) -> BvnDerivs12 {
-    let r = rho.clamp(-0.999_999_999, 0.999_999_999);
+    let r = rho.clamp(-1.0 + 1e-15, 1.0 - 1e-15);
     let omr2 = 1.0 - r * r;
     let s = omr2.sqrt();
     let inv_s = 1.0 / s;

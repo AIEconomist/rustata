@@ -42,8 +42,8 @@ use crate::estimation::ml::free_beside_others;
 use crate::estimation::ml_common::{
     MlDerivs, MlFit, MlProblem, ModelData, ModelDataSpec, Technique, VceSpec, abbrev,
     build_model_data, chi2_tail, cluster_groups, effective_n, embed, gather_x, invert_sym,
-    is_ignorable_ml_option, kept_values, maximize, opg_variance, parse_iterate, parse_vce, put,
-    put_macros, put_weight_macros, sandwich_rows, screen_collinear_with_threads,
+    is_ignorable_ml_option, kept_values, maximize, maximize_as_ml, opg_variance, parse_iterate,
+    parse_vce, put, put_macros, put_weight_macros, sandwich_rows, screen_collinear_with_threads,
     sym_invsym_pivoted, wald,
 };
 use crate::estimation::ml_constraints::{Restricted, is_constraints};
@@ -53,6 +53,7 @@ use crate::estimation::predict::{
 use crate::estimation::probit::{build_omitted_screen_cols, screen_column_float32};
 use crate::estimation::result::{DisplayOptions, EstimationResult, PredictionLink};
 use crate::estimation::sample::{SampleIndexMap, WeightKind};
+use crate::estimation::selection_multi::MlTolerances;
 use crate::estimation::xb_rows::{Covariance, XbRows};
 use crate::parallel::for_each_task;
 use crate::runtime::ado_loader::{
@@ -978,6 +979,49 @@ impl GlmProblem<'_> {
         Some((b, sym_invsym_pivoted(&inverse, self.p).1))
     }
 
+    /// Where `poisson` starts.
+    ///
+    /// Black-box Stata 19.5 (`iterate(0)`): least squares of `y/mean(y) - offset`, the constant moved
+    /// so that the fitted total is right, then one Newton step unless that loses likelihood.
+    fn poisson_start(&self, cons_pos: Option<usize>) -> Vec<f64> {
+        let n = self.n();
+        let total: f64 = self.w.iter().zip(&self.y).map(|(w, y)| w * y).sum();
+        let step = |eta: &[Option<f64>], mu: &[Option<f64>]| {
+            let step = self.irls_wls_step(eta, mu, cons_pos, true).ok()?;
+            Some(step.0)
+        };
+        let means = |b: &[f64]| -> (Vec<Option<f64>>, Vec<Option<f64>>) {
+            let index = self.x.index(b);
+            let eta = (0..n).map(|i| index.at(i, self.off[i]));
+            eta.map(|eta| (Some(eta), Some(eta.exp()))).unzip()
+        };
+        // Moves the constant of `b` to the right total.
+        let level = |b: &mut [f64]| {
+            if let Some(cons) = cons_pos {
+                let mu = means(b).1.into_iter().flatten();
+                let fitted: f64 = self.w.iter().zip(mu).map(|(w, mu)| w * mu).sum();
+                b[cons] += (total / fitted).ln();
+            }
+        };
+        let usable = |b: &Vec<f64>| self.loglik(b).is_finite();
+
+        let mean = total / self.w.iter().sum::<f64>();
+        let least_squares = step(&vec![Some(1.0); n], &vec![Some(mean); n]).map(|mut b| {
+            level(&mut b);
+            b
+        });
+        let Some(b) = least_squares.filter(usable) else {
+            let mut b = vec![0.0; self.p];
+            if total > 0.0 {
+                level(&mut b);
+            }
+            return b;
+        };
+        let (eta, mu) = means(&b);
+        let next = step(&eta, &mu).filter(|next| self.loglik(next) > self.loglik(&b));
+        next.unwrap_or(b)
+    }
+
     /// The dispersion that this step leaves: squares around the means at `b`, each over the variance at
     /// its earlier mean. Black-box: the means at `b` do not count the offset. A row counts where that
     /// variance exists, also if the earlier mean is outside the range of the link; the gaussian one is 1
@@ -1574,6 +1618,30 @@ pub(crate) fn glm_obs_score_and_info(
         Some((score, info_w))
     } else {
         None
+    }
+}
+
+/// The likelihood of `poisson` with the factorials of the outcome.
+///
+/// They are the same at every step, but `ltolerance()` is relative to the whole.
+struct WholePoisson<'a, 'd> {
+    problem: &'a GlmProblem<'d>,
+    factorials: f64,
+}
+
+impl MlProblem for WholePoisson<'_, '_> {
+    fn dim(&self) -> usize {
+        self.problem.p
+    }
+
+    fn loglik(&self, b: &[f64]) -> f64 {
+        self.problem.loglik(b) - self.factorials
+    }
+
+    fn derivs(&self, b: &[f64]) -> MlDerivs {
+        let mut derivs = self.problem.derivs(b);
+        derivs.ll -= self.factorials;
+        derivs
     }
 }
 
@@ -2988,6 +3056,12 @@ fn exec_glm_inner(session: &mut StataSession, rest: &str, cmd: &str) -> Result<(
         crate::estimation::result::DEFAULT_CONFIDENCE_LEVEL
     };
     let mut opts = parse_glm_opts(cmd, opts_raw, default_level)?;
+    // `glm` reads its own.
+    let tolerances = if is_glm {
+        MlTolerances::DEFAULT
+    } else {
+        MlTolerances::from_options(opts_raw)?
+    };
     // Black-box Stata 19.5: without `iterate()` the limit is `c(maxiter)`. There `ml` stops with return
     // code 0 (a row that contradicts the model can keep it going for ever), and `irls` with r(430).
     if is_glm && !opts.max_iter_explicit {
@@ -3360,16 +3434,7 @@ fn exec_glm_inner(session: &mut StataSession, rest: &str, cmd: &str) -> Result<(
         (b_irls, ic, true, Some(fit))
     } else {
         let default_b0 = if cmd == "poisson" {
-            // Constant-only start: `_cons = ln(sum w y / sum w exp(offset))`.
-            let mut b0 = vec![0.0; p];
-            if let Some(cp) = cons_pos {
-                let num: f64 = (0..n).map(|i| md.w[i] * md.y[i]).sum();
-                let den: f64 = (0..n).map(|i| md.w[i] * off_vals[i].exp()).sum();
-                if num > 0.0 {
-                    b0[cp] = (num / den).ln();
-                }
-            }
-            b0
+            problem.poisson_start(cons_pos)
         } else {
             if let Some((b0, rank)) = mu_init_b0 {
                 start_rank = rank;
@@ -3433,9 +3498,17 @@ fn exec_glm_inner(session: &mut StataSession, rest: &str, cmd: &str) -> Result<(
             };
             ml_dispersion = Some((phi, s2, Some(phi)));
         }
+        let factorials = |(w, y): (&f64, &f64)| w * ln_gamma(y + 1.0);
+        let poisson = WholePoisson {
+            problem: &problem,
+            factorials: md.w.iter().zip(&md.y).map(factorials).sum(),
+        };
+        let whole: &dyn MlProblem = if is_glm { &problem } else { &poisson };
         let fit = match &restricted {
-            Some(r) => r.maximize(&problem, &b0, true, opts.max_iter, &cancel)?,
-            None if !is_glm || p == 0 => maximize(&problem, b0.clone(), opts.max_iter, &cancel)?,
+            Some(r) => r.maximize(whole, &b0, true, opts.max_iter, &cancel)?,
+            None if !is_glm || p == 0 => {
+                maximize_as_ml(whole, b0.clone(), opts.max_iter, &tolerances, &cancel)?
+            }
             None => {
                 let left = n_eff - p as f64;
                 let gaussian = matches!(family, Family::Gaussian);
