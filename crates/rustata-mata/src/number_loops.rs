@@ -1659,13 +1659,13 @@ impl<'a> Reader<'a> {
                 self.is_reached = false;
             }
             BcOp::JumpBack { target } if self.waiting.is_empty() => {
-                self.settle(true);
                 // A `goto` to a label in front of this loop, or to itself, is no loop of steps.
                 let start = (target as usize).checked_sub(self.first);
                 let start = start.and_then(|at| self.starts.get(at));
                 if start.is_none_or(|&start| start as usize >= self.code.len()) {
                     return None;
                 }
+                self.settle(true);
                 let exit = self.exit();
                 self.code.push(Do::Back { to: target, exit });
                 self.is_reached = false;
@@ -3003,7 +3003,8 @@ st_matrix("z", z)
     /// `goto` leads back to a label in front of the loop, in the loop around it, or to itself.
     #[test]
     fn labels_in_front_of_a_loop() {
-        const BODIES: [&str; 8] = [
+        const BODIES: [&str; 9] = [
+            "for (i = 1; i <= n; i++) { j = 3; if (i >= 9) goto M; L: if (j > rows(x)) goto E; z = z + j; M: j++; if (j < 99) goto L; E: k = j; }",
             "L: k++; for (i = 1; i <= n; i++) { z = z + i * k; if (i == 15 & k < 5) goto L; }",
             "L: k++; for (i = 1; i <= n; i++) { z = z + i * k; if (0) goto L; }",
             "for (i = 1; i <= n; i++) { z = z + i; if (0) { L: goto L; } }",
@@ -3017,6 +3018,30 @@ st_matrix("z", z)
             let tree = end_of(MataEngineMode::Ast, body);
             let run = end_of(MataEngineMode::Bytecode, body);
             assert_eq!((tree.0, &tree.1), (0, &run.1), "{body}");
+        }
+    }
+
+    /// `goto` leads into a loop past its condition. The label is all that is in the loop.
+    #[test]
+    fn a_loop_that_is_entered_behind_its_start() {
+        for (condition, step) in [
+            ("j <= rows(x)", "j++"),
+            ("j <= length(x) + 2", "j++"),
+            ("j >= cols(x)", "j--"),
+            ("j * 2 <= n", "j++"),
+            ("j < A[1, 1] + 7", "j++"),
+        ] {
+            for first in ["i >= 9", "i >= 1", "mod(i, 2)"] {
+                let start = format!("for (i = 1; i <= n; i++) {{ j = ({first} ? 3 : 1);");
+                let end = "z = z + j * i; }";
+                let body =
+                    format!("{start} if ({first}) goto L; for (; {condition}; {step}) L: ; {end}");
+                let same = format!("{start} do {step}; while ({condition}); {end}");
+                let run = end_of(MataEngineMode::Bytecode, &body);
+                let expected = end_of(MataEngineMode::Ast, &same);
+                assert_eq!((run.0, &run.1), (0, &expected.1), "{body}");
+                assert!(run.2, "{body}");
+            }
         }
     }
 

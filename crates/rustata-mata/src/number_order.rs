@@ -316,6 +316,9 @@ struct Loop {
     first: usize,
     last: usize,
     test: Option<usize>,
+    /// A `goto` leads from outside to a step behind the first. Such a pass has not run the steps at
+    /// the start of the loop, so all of them stay where they are.
+    is_entered: bool,
 }
 
 #[derive(Debug, Default)]
@@ -396,8 +399,19 @@ pub(crate) fn order(
     };
     let loops: BTreeMap<usize, Loop> = (lasts.iter())
         .map(|(&first, &last)| {
-            let test = writer.test_of(first, last);
-            (first, Loop { first, last, test })
+            let steps = first..=last;
+            let is_entered = (code.iter().enumerate())
+                .filter(|(at, _)| !steps.contains(at))
+                .filter_map(|(_, step)| step.to())
+                .any(|to| to as usize > first && steps.contains(&(to as usize)));
+            let test = (!is_entered).then(|| writer.test_of(first, last));
+            let lp = Loop {
+                first,
+                last,
+                test: test.flatten(),
+                is_entered,
+            };
+            (first, lp)
         })
         .collect();
     let mut open: Vec<Loop> = Vec::new();
@@ -701,7 +715,7 @@ impl Writer<'_> {
         sizes: &[(u16, bool, u16)],
     ) {
         let is_innermost = loops.range(lp.first + 1..=lp.last).next().is_none();
-        let blocks = (is_innermost && self.has_blocks)
+        let blocks = (is_innermost && self.has_blocks && !lp.is_entered)
             .then(|| Blocks::of(self.code, self.numbers, calls, sizes, (lp.first, lp.last)))
             .flatten();
         let mut body = self.steps.len() as u32;
