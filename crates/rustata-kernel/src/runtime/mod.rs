@@ -1703,6 +1703,19 @@ fn resolve_community_dispatch(
     }
 }
 
+/// Whether `word` runs a program of the user and not a command of Rustata. Reads it from its file if
+/// it is not in memory yet.
+pub(crate) fn is_own_program(session: &mut StataSession, word: &str) -> Result<bool, SessionError> {
+    let lower = word.to_ascii_lowercase();
+    if is_native_community_command(&lower) {
+        return Ok(!resolve_community_dispatch(session, word, &lower)?);
+    }
+    if is_builtin_command(word) {
+        return Ok(false);
+    }
+    Ok(session.program(word).is_some() || ado_loader::try_autoload(session, word)?)
+}
+
 fn dispatch_command(
     session: &mut StataSession,
     ctx: ExecCtx<'_>,

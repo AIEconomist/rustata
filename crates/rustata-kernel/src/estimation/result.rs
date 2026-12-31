@@ -1284,8 +1284,16 @@ impl EstimationResult {
 
         let k = self.stripes.len();
         let crit = self.critical_value(level, df_r).unwrap_or(f64::NAN);
+        let replicated = matches!(vce_banner, "Bootstrap" | "Jackknife");
+        let several = replicated && self.stripes.iter().any(|(eq, _)| *eq != self.stripes[0].0);
         for i in 0..k {
             let eq = self.stripes[i].0.as_str();
+            if several && (i == 0 || self.stripes[i - 1].0 != eq) {
+                if i > 0 {
+                    lines.push(format!("{}+{}", "-".repeat(14), "-".repeat(63)));
+                }
+                lines.push(format!("{:<13} |", truncate_label(eq, 13)));
+            }
             // A plain parameter of `gmm` or `nl` is an equation with nothing but a constant.
             let alone = || self.stripes.iter().filter(|other| other.0 == eq).count() == 1;
             let own = matches!(self.cmd.as_str(), "gmm" | "nl");

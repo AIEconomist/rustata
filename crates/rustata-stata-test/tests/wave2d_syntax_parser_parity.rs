@@ -23822,10 +23822,7 @@ collected "simulate" `=_rc'
 restore
 preserve
 capture statsby _b r2=e(r2), by(id) clear: regress y x zlate
-local rc = _rc
-* Stata names a statistic behind `_b` after its equation.
-capture rename _eq2_r2 r2
-collected "mixed list" `rc'
+collected "mixed list" `=_rc'
 restore
 frame change out
 quietly replace what = string(rc) + " " + what
@@ -23961,4 +23958,211 @@ drop rc
     let case = DiffCase::new("mixed_predictions_up_to_a_level", script);
     // The fits with a random slope agree to about six digits.
     run_wave2d(&case.compare_dataset(true).tolerances(1e-5, 1e-5));
+}
+
+/// The data for expression lists behind prefixes. `tried` notes the names, labels and numbers of the
+/// data that a command makes, or of the `e(b)` it posts.
+const PREFIX_DATA: &str = r#"
+clear
+set obs 60
+gen g = 1 + (_n > 30)
+gen t = _n
+gen x = mod(_n*7, 11)
+gen z = mod(_n*4, 9)
+gen y1 = x + mod(_n*5, 7)
+gen y2 = 2*x - z + mod(_n*3, 13)
+gen o = 1 + mod(_n*_n, 5)*(mod(_n*_n, 5) < 3)
+tsset t
+frame create out str600 found double(first last)
+program listed
+    gettoken rc 0 : 0
+    local command `0'
+    if `rc' {
+        frame post out (`"`command': `rc' `=_N'"') (.) (.)
+        exit
+    }
+    capture confirm variable g y1 y2
+    if !_rc {
+        tempname b
+        matrix `b' = e(b)
+        frame post out (`"`command': `: colfullnames `b''"') (`b'[1,1]) (`b'[1,colsof(`b')])
+        exit
+    }
+    local labels
+    foreach name of varlist _all {
+        local labels "`labels' `: variable label `name''"
+        local other `last'
+        local last `name'
+    }
+    frame post out (`"`command': `other' `last' `=_N'`labels'"') (`other'[1]) (`last'[_N])
+end
+program tried
+    preserve
+    capture `0'
+    listed `=_rc' `0'
+    restore
+    ereturn clear
+end
+"#;
+
+#[test]
+fn expression_lists_with_equations_parity() {
+    let script = [
+        PREFIX_DATA,
+        r#"
+local two "sureg (y1 x) (y2 x z)"
+foreach list in "[y1]_b" "[y1]_se" "[#2]_b" "[ y2 ] _se" "[y2]_se [y1]_b e(N)" "[y1]_b [y1]_se e(N)" "_b [y1]_se n=e(N)" "[y1]_b (q: e(N) k=e(k)) e(k)" "[nope]_b" "[#3]_b" "a=[y1]_b" "(q: [y1]_b)" "([y1]_b)" {
+    tried statsby `list', by(g) clear: `two'
+    tried rolling `list', window(40) stepsize(10) clear: `two'
+    tried simulate `list', reps(1): `two'
+}
+foreach list in "[y1]_b" "[#2]_se [y1]_b e(N)" "_b [y1]_se" {
+    tried bootstrap `list', reps(2) seed(1): `two'
+    tried jackknife `list' in 1/12: `two'
+}
+foreach list in "[/]_b [/]_se" "_b [/]_se e(N)" "_b _se" {
+    tried statsby `list', by(g) clear: ologit o x
+    tried bootstrap `list', reps(2) seed(1): ologit o x
+}
+foreach list in "[_]_b" "[y1]_b" "_b r2=e(r2) e(N)" "e(N) _b" "(q: a=_b[x]) e(N)" "" {
+    tried statsby `list', by(g) clear: regress y1 x
+    tried rolling `list', window(20) stepsize(20) clear: regress y1 x
+}
+foreach command in "regress y1 i.o x" "regress y1 L.x" "poisson y1 x" {
+    tried statsby _b, by(g) clear: `command'
+    tried rolling, window(40) stepsize(20) clear: `command'
+}
+* The lags at the edges of a window come from the periods next to it, and the `if` or `in` of the
+* command counts as that of `rolling`.
+foreach declared in t "g t" {
+    preserve
+    if "`declared'" != "t" quietly replace t = _n - 30*(_n > 30)
+    quietly tsset `declared'
+    foreach command in "regress y1 L.x" "regress D.y1 L(1/2).x" "regress y1 F.x if x > 2" "newey y1 L.x, lag(1)" "regress y1 x if t > 8 [aw=z]" "regress y1 x in 5/50" {
+        tried rolling, window(10) stepsize(10) clear: `command'
+        tried rolling if t > 7, window(10) stepsize(10) clear: `command'
+    }
+    restore
+}
+* What no run can compute stops the command; a level that one group lacks does not.
+gen level = cond(g == 1, 1 + mod(_n, 2), 3 + mod(_n, 3))
+foreach list in "_b[zz]" "m=nosuch" "[nope]_b[x]" "e(cmd)" "e(b)" "_b[x] nosuch" "e(nothere)" "_b[5.level]" "_b[2.level] _b[x]" "_b[9.level]" {
+    tried statsby `list', by(g) clear: regress y1 i.level x
+    tried rolling `list', window(40) stepsize(20) clear: regress y1 i.level x
+}
+frame change out
+"#,
+    ]
+    .concat();
+    run_wave2d(&DiffCase::new("expression_lists_with_equations", script).compare_dataset(true));
+}
+
+#[test]
+fn programs_for_each_group_parity() {
+    let script = [
+        PREFIX_DATA,
+        r#"
+program ignores, rclass
+    quietly summarize x
+    return scalar m = r(mean)
+    return scalar n = _N
+end
+program takes, rclass
+    syntax [if] [in]
+    quietly summarize x `if' `in'
+    return scalar m = r(mean)
+    return scalar n = _N
+end
+program weighs, rclass
+    syntax varlist [if] [in] [aw] [, k(real 1)]
+    marksample touse
+    quietly summarize `varlist' if `touse' [`weight'`exp']
+    return scalar m = r(mean)*`k'
+    return scalar n = `k'
+end
+program leaves
+    syntax [if]
+    quietly summarize x `if'
+end
+program names, rclass
+    syntax varlist
+    quietly summarize `varlist'
+    return scalar m = r(mean)
+    return scalar n = _N
+end
+program fits, eclass
+    syntax [if] [in]
+    quietly regress y1 x `if' `in'
+end
+program all_rows, eclass
+    quietly regress y1 x
+end
+program draws, rclass
+    syntax [if]
+    return scalar m = runiform()
+end
+program before
+    gettoken colon 0 : 0, parse(":")
+    `0'
+end
+foreach declared in 1 0 {
+    if !`declared' quietly tsset, clear
+    foreach command in ignores takes "takes if x > 2" "takes in 5/50" "weighs x [aw=z], k(2)" leaves "names x" fits all_rows "quietly takes" "before: summarize x" {
+        tried statsby, by(g) clear: `command'
+        if `declared' tried rolling, window(20) stepsize(10) clear: `command'
+        if `declared' tried rolling if t > 5, window(20) stepsize(10) clear: `command'
+    }
+    tried statsby m=r(m) n=r(n), by(g) clear total: ignores
+    tried statsby m=r(m) n=r(n), by(g) clear: takes
+    set seed 1
+    tried statsby m=r(m), by(g) clear: draws
+}
+quietly tsset t
+set seed 1
+tried rolling m=r(m), window(20) stepsize(10) clear: draws
+tried rolling m=r(m) n=r(n), window(20) stepsize(10) recursive clear: ignores
+quietly replace t = . in 1/4
+gsort -x t
+tried rolling m=r(m) n=r(n), window(20) stepsize(10) clear: takes
+sort t
+quietly replace g = 1 + (_n > 30)
+quietly replace t = _n - 30*(_n > 30)
+quietly tsset g t
+tried rolling m=r(m) n=r(n), window(10) stepsize(10) clear: ignores
+tried rolling m=r(m) n=r(n), window(10) stepsize(10) clear: takes
+* An older model is gone for `rolling`.
+quietly regress y1 z
+tried rolling, window(10) clear: takes
+quietly regress y1 z
+tried rolling _b, window(10) clear: takes
+* Without a time variable the data are sorted by the group, the rows of none last.
+program place, rclass
+    syntax [in]
+    return scalar first = id[1]
+    return scalar own = "`in'" != ""
+    quietly summarize id `in'
+    return scalar mean = r(mean)
+end
+gen id = _n
+foreach declared in id "g id" , {
+    quietly replace g = cond(id < 8, ., 1 + mod(id*id, 3))
+    quietly tsset `declared' `=cond("`declared'" == ",", "clear", "")'
+    set sortseed 5
+    tried statsby, by(g) clear: place
+    tried statsby, by(g, missing) clear: place
+    set sortseed 5
+    tried statsby if x > 2, by(g) clear total: place
+    foreach command in "summarize x" place {
+        preserve
+        set sortseed 5
+        quietly statsby r(mean), by(g) saving(groups, replace): `command'
+        frame post out ("`command': `: sortedby' `=id[1]'") (id[2]) (id[31])
+        restore
+    }
+}
+frame change out
+"#,
+    ]
+    .concat();
+    run_wave2d(&DiffCase::new("programs_for_each_group", script).compare_dataset(true));
 }

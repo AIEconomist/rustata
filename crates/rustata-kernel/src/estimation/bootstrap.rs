@@ -880,7 +880,8 @@ pub fn exec_bsample(session: &mut StataSession, rest: &str) -> Result<(), Sessio
 /// One element of the `bootstrap` expression list.
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) enum ExpItem {
-    /// `_b` / `_se`: every coefficient of `e(b)` (`se = true` for standard errors).
+    /// `_b` / `_se`: every coefficient of `e(b)` (`se = true` for standard errors), or `[eq]_b` /
+    /// `[eq]_se`: those of one equation.
     Blanket { se: bool, eq: Option<String> },
     /// `[name=]exp` inside an optional `(eq: ...)` group.
     Expr {
@@ -961,23 +962,17 @@ fn parse_exp_token(
     out: &mut Vec<ExpItem>,
 ) -> Result<(), SessionError> {
     let t = token.trim();
-    if eq.is_some() && matches!(t, "_b" | "_coef" | "_se") {
-        return Err(SessionError::syntax(format!("{t} cannot be in a group")));
-    }
-    if t == "_b" || t == "_coef" {
-        out.push(ExpItem::Blanket {
-            se: false,
-            eq: eq.map(str::to_string),
-        });
+    let single = |text: &str| match blanket(strip_parens(text)) {
+        Some(_) => Err(SessionError::syntax(format!(
+            "{text} stands for several statistics: it takes no name and no parentheses"
+        ))),
+        None => Ok(()),
+    };
+    if let (Some(item), None) = (blanket(t), eq) {
+        out.push(item);
         return Ok(());
     }
-    if t == "_se" {
-        out.push(ExpItem::Blanket {
-            se: true,
-            eq: eq.map(str::to_string),
-        });
-        return Ok(());
-    }
+    single(t)?;
     // `name=exp` (a single `=` that is not part of `==`, `<=`, `>=`, `!=`).
     if let Some(pos) = find_top_level(t, '=') {
         let before = &t[..pos];
@@ -986,6 +981,7 @@ fn parse_exp_token(
             && before.chars().all(|c| c.is_alphanumeric() || c == '_')
             && !before.chars().next().is_some_and(|c| c.is_ascii_digit());
         if simple_name && !after.starts_with('=') {
+            single(after)?;
             out.push(ExpItem::Expr {
                 eq: eq.map(str::to_string),
                 name: Some(before.to_string()),
@@ -1000,6 +996,24 @@ fn parse_exp_token(
         text: strip_parens(t).to_string(),
     });
     Ok(())
+}
+
+/// `_b`, `_se`, `[eq]_b` or `[eq]_se`, also with an empty `[]` behind it.
+fn blanket(text: &str) -> Option<ExpItem> {
+    let mut rest = text.trim();
+    let mut eq = None;
+    if let Some(inside) = rest.strip_prefix('[') {
+        let (name, behind) = inside.split_once(']')?;
+        eq = Some(name.trim().to_string());
+        rest = behind.trim_start();
+    }
+    let se = match rest.strip_suffix("[]").unwrap_or(rest) {
+        "_b" => false,
+        "_coef" if eq.is_none() => false,
+        "_se" => true,
+        _ => return None,
+    };
+    Some(ExpItem::Blanket { se, eq })
 }
 
 fn strip_parens(text: &str) -> &str {
@@ -1035,6 +1049,17 @@ fn merge_named_exp_tokens(tokens: Vec<String>) -> Vec<String> {
     let mut i = 0usize;
     while i < tokens.len() {
         let cur = &tokens[i];
+        // `[eq] _b`
+        if let Some(next) = tokens.get(i + 1)
+            && cur.starts_with('[')
+            && cur.find(']') == Some(cur.len() - 1)
+            && next.starts_with('_')
+            && blanket(next).is_some()
+        {
+            out.push(format!("{cur}{next}"));
+            i += 2;
+            continue;
+        }
         // Case 1: `name` `=` `expr`
         if i + 2 < tokens.len() && is_simple_name(cur) && tokens[i + 1] == "=" {
             out.push(format!("{cur}={}", tokens[i + 2]));
@@ -1117,29 +1142,30 @@ fn coef_var_name(prefix: &str, eq: &str, term: &str) -> String {
     name.chars().take(32).collect()
 }
 
-/// Resolve the expression list against the results of the full-data run, in Stata's order: `_b`,
-/// `_se`, the `(eq: ...)` groups, then every ungrouped expression as one more equation. Unnamed
+/// Resolve the expression list against the results of the first run, in Stata's order: every `_b`,
+/// every `_se`, the `(eq: ...)` groups, then the ungrouped expressions as one more equation. Unnamed
 /// expressions are numbered by their position in the equation, and a coefficient whose variable
 /// name would be invalid (factor terms, long names) by its position in the list.
 pub(crate) fn resolve_stats(
     session: &StataSession,
     items: &[ExpItem],
 ) -> Result<Vec<Stat>, SessionError> {
-    let mut stats = Vec::new();
-    let mut kinds = 0;
-    for (want, prefix) in [(false, "_b"), (true, "_se")] {
-        let blanket = |i: &&ExpItem| matches!(i, ExpItem::Blanket { se, .. } if *se == want);
-        let mut found = items.iter().filter(blanket);
-        if let Some(item) = found.next() {
-            kinds += 1;
-            let item = std::slice::from_ref(item);
-            stats.extend(resolve_stats_with_prefix(session, item, "_bs", false)?);
-        }
-        if found.next().is_some() {
-            return Err(SessionError::runtime(
-                110,
-                format!("{prefix} already defined"),
-            ));
+    let mut stats: Vec<Stat> = Vec::new();
+    for want in [false, true] {
+        for item in items {
+            let ExpItem::Blanket { se, eq } = item else {
+                continue;
+            };
+            if *se != want {
+                continue;
+            }
+            let found = blanket_stats(session, want, eq.as_deref())?;
+            let twice = |stat: &&Stat| found.iter().any(|new| new.source == stat.source);
+            if let Some(stat) = stats.iter().find(twice) {
+                let text = format!("{} already defined", stat_var_label(stat));
+                return Err(SessionError::runtime(110, text));
+            }
+            stats.extend(found);
         }
     }
     let equations = coefficient_equations(&stats);
@@ -1180,7 +1206,7 @@ pub(crate) fn resolve_stats(
     }
     // `_b e(N)` puts `e(N)` in `_eq2`, or after the last equation of a command that has several.
     let rest = match equations.last() {
-        Some((n, _)) if groups.is_empty() && *n > kinds => n + 1,
+        Some((n, _)) if groups.is_empty() => n + 1,
         _ => (groups.len() + 1).max(2),
     };
     let rest = format!("_eq{rest}");
@@ -1231,21 +1257,19 @@ pub(super) fn name_expressions(items: &mut [ExpItem], unnamed: &str) -> Result<(
     Ok(())
 }
 
-/// The number and the label of the equation of each leading `_b` / `_se` statistic. Equations are
-/// numbered through both lists, and one whose name is not a Stata name (`/`, or the outcomes
-/// `1`, `2`, ... of `mlogit`) is labelled `_eq<number>`.
+/// The number and the label of the equation of each leading `_b` / `_se` statistic. The number goes
+/// up wherever the name of the equation changes, so `[a]_b [a]_se` is one. An equation whose name is
+/// not a Stata name (`/`, or the outcomes `1`, `2`, ... of `mlogit`) is labelled `_eq<number>`.
 fn coefficient_equations(stats: &[Stat]) -> Vec<(usize, String)> {
     let mut out: Vec<(usize, String)> = Vec::new();
     let mut last = None;
     for stat in stats {
-        let is_se = match stat.source {
-            StatSource::Expr(_) => break,
-            StatSource::Se(_) => true,
-            StatSource::Coef(_) => false,
-        };
+        if matches!(stat.source, StatSource::Expr(_)) {
+            break;
+        }
         let eq = stat.stripe.0.as_str();
-        let number = out.last().map_or(0, |e| e.0) + usize::from(last != Some((is_se, eq)));
-        last = Some((is_se, eq));
+        let number = out.last().map_or(0, |e| e.0) + usize::from(last != Some(eq));
+        last = Some(eq);
         let named = eq.is_empty() || crate::commands::is_valid_stata_name_syntax(eq);
         let label = if named {
             eq.to_string()
@@ -1279,84 +1303,63 @@ pub(crate) fn posted_stripes(stats: &[Stat]) -> Vec<(String, String)> {
     stats.iter().enumerate().map(stripe).collect()
 }
 
-/// Resolve an `exp_list` naming unnamed expressions `<unnamed_prefix>_<k>`. When
-/// `count_all_exprs` is true (Stata's `rolling` / `statsby` rule), `<k>` is the 1-based position
-/// among all explicit expressions (so `m=r(mean) r(sd)` names `r(sd)` `_stat_2`); otherwise
-/// (`bootstrap`), `<k>` counts only unnamed expressions.
-pub(crate) fn resolve_stats_with_prefix(
+/// The coefficients that `_b`, `_se`, `[eq]_b` or `[eq]_se` stands for. The equation is given by
+/// its name, its number (`#2`), or as `_` where it has no name.
+fn blanket_stats(
     session: &StataSession,
-    items: &[ExpItem],
-    unnamed_prefix: &str,
-    count_all_exprs: bool,
+    se: bool,
+    wanted: Option<&str>,
 ) -> Result<Vec<Stat>, SessionError> {
-    let mut stats = Vec::new();
-    let mut expr_idx = 0usize;
-    let any_eq = items.iter().any(|i| match i {
-        ExpItem::Expr { eq, .. } | ExpItem::Blanket { eq, .. } => eq.is_some(),
-    });
-    // Expressions outside a named group join the next numbered equation (`_eq2`, ...).
-    let mut eq_names: Vec<String> = Vec::new();
-    let mut current_default_eq: Option<String> = None;
-    for item in items {
-        match item {
-            ExpItem::Blanket { se, .. } => {
-                let b = session
-                    .e_returns()
-                    .get_matrix("b")
-                    .ok_or_else(|| SessionError::runtime(301, "last estimates not found"))?;
-                for (j, (eq, term)) in b.col_stripes.iter().enumerate() {
-                    let prefix = if *se { "_se" } else { "_b" };
-                    stats.push(Stat {
-                        stripe: (eq.clone(), term.clone()),
-                        var: coef_var_name(prefix, eq, term),
-                        source: if *se {
-                            StatSource::Se(j)
-                        } else {
-                            StatSource::Coef(j)
-                        },
-                    });
-                }
-            }
-            ExpItem::Expr { eq, name, text } => {
-                let eq_name = match eq {
-                    Some(e) => {
-                        if !eq_names.contains(e) {
-                            eq_names.push(e.clone());
-                        }
-                        current_default_eq = None;
-                        e.clone()
-                    }
-                    None if any_eq => {
-                        if current_default_eq.is_none() {
-                            let label = format!("_eq{}", eq_names.len() + 1);
-                            eq_names.push(label.clone());
-                            current_default_eq = Some(label);
-                        }
-                        current_default_eq.clone().unwrap_or_default()
-                    }
-                    None => String::new(),
-                };
-                let stat_name = match name {
-                    Some(n) => {
-                        if count_all_exprs {
-                            expr_idx += 1;
-                        }
-                        n.clone()
-                    }
-                    None => {
-                        expr_idx += 1;
-                        format!("{unnamed_prefix}_{expr_idx}")
-                    }
-                };
-                stats.push(Stat {
-                    stripe: (eq_name, stat_name.clone()),
-                    var: stat_name,
-                    source: StatSource::Expr(text.clone()),
-                });
-            }
+    let b = session.e_returns().get_matrix("b");
+    let b = b.ok_or_else(|| SessionError::runtime(301, "last estimates not found"))?;
+    let mut names: Vec<&str> = Vec::new();
+    for (eq, _) in &b.col_stripes {
+        if !names.contains(&eq.as_str()) {
+            names.push(eq);
         }
     }
-    Ok(stats)
+    let find = |text: &str| match text.strip_prefix('#') {
+        Some(number) => {
+            let place = number.trim().parse::<usize>().ok()?.checked_sub(1)?;
+            names.get(place).copied()
+        }
+        None if text == "_" => names.iter().find(|name| name.is_empty()).copied(),
+        None => names.iter().find(|name| **name == text).copied(),
+    };
+    let wanted =
+        match wanted {
+            None => None,
+            Some("") => return Err(SessionError::runtime(303, "equation not found")),
+            Some(text) => Some(find(text).ok_or_else(|| {
+                SessionError::runtime(111, format!("equation [{text}] not found"))
+            })?),
+        };
+    let prefix = if se { "_se" } else { "_b" };
+    let columns = b.col_stripes.iter().enumerate();
+    let columns = columns.filter(|(_, (eq, _))| wanted.is_none_or(|name| name == eq));
+    let stat = |(j, (eq, term)): (usize, &(String, String))| Stat {
+        stripe: (eq.clone(), term.clone()),
+        var: coef_var_name(prefix, eq, term),
+        source: if se {
+            StatSource::Se(j)
+        } else {
+            StatSource::Coef(j)
+        },
+    };
+    Ok(columns.map(stat).collect())
+}
+
+/// Black-box Stata 19.5: `[eq]_b` counts as `_b` where the model has no other equation, so its
+/// results stay.
+pub(super) fn drop_only_equation(session: &StataSession, items: &mut [ExpItem]) {
+    let columns = session.e_returns().get_matrix("b").map_or(0, |b| b.cols);
+    for item in items {
+        if let ExpItem::Blanket { se, eq } = item
+            && blanket_stats(session, *se, eq.as_deref()).is_ok_and(|all| all.len() == columns)
+        {
+            *eq = None;
+        }
+    }
 }
 
 /// Strip Stata `b.` / `o.` / `bn.` omission/base markers from a term stripe for matching
@@ -2752,7 +2755,7 @@ fn bootstrap_and_post(
         }
         // Any command that posts e(b) qualifies (an eclass program need not set e(cmd)).
         let eclass = session.e_returns().get_matrix("b").is_some();
-        let items = if items.is_empty() {
+        let mut items = if items.is_empty() {
             if !eclass {
                 return Err(SessionError::runtime(
                     100,
@@ -2770,6 +2773,7 @@ fn bootstrap_and_post(
         if items.iter().any(blanket) && session.e_returns().get_matrix("b").is_none() {
             return Err(SessionError::syntax("_b and _se need estimation results"));
         }
+        drop_only_equation(session, &mut items);
         // `bootstrap: cmd` and `bootstrap _b: cmd` keep the command's own e() identity.
         let default_b = items.len() == 1
             && matches!(

@@ -278,10 +278,6 @@ fn read_call(session: &StataSession, rest: &str, old: bool) -> Result<Call, Sess
         return Err(fail(100, "exp_list required"));
     }
     let items = read_list(session, &unquoted_list(&list)?, "_pm")?;
-    let grouped = |item: &ExpItem| matches!(item, ExpItem::Blanket { eq: Some(_), .. });
-    if items.iter().any(grouped) {
-        return Err(fail(198, "_b and _se are not allowed in an equation"));
-    }
     let options = read_options(session, options, old)?;
     if options.strata.contains(&var) {
         return Err(fail(198, format!("{var} is also in strata()")));
@@ -1009,8 +1005,12 @@ fn report(session: &mut StataSession, call: &Call, found: &Results) -> Result<()
     }
     if header && !o.has("nolegend") {
         lines.push(format!("\n{:>13}: {}", "Command", call.shown));
-        for (stat, (_, term)) in stats.iter().zip(&stripes) {
+        for (stat, (eq, term)) in stats.iter().zip(&stripes) {
             if o.has("verbose") || is_expression(stat) {
+                let term = match eq.as_str() {
+                    "" => term.clone(),
+                    eq => format!("[{eq}]{term}"),
+                };
                 lines.push(format!("{term:>13}: {}", stat_var_label(stat)));
             }
         }
