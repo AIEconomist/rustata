@@ -1693,9 +1693,11 @@ gen double x4 = 0.6 * x3 + rnormal()
 pca x1 x2 x3 x4, comp(3)
 rotate, varimax comp(2)
 predict double pr*
-confirm variable pr1 pr2
-capture confirm variable pr3
-scalar rc_pr3 = _rc
+confirm variable pr1 pr2 pr3
+predict double pn*, norotated
+generate double third = abs(pr3 - pn3)
+summarize third
+scalar third_moved = r(max)
 
 pca x1 x2 x3 x4, comp(2)
 predict double pu1 double pu2
@@ -1718,7 +1720,8 @@ end
 "#,
         )
         .unwrap();
-    assert_eq!(sc(&session, "rc_pr3"), Some(111.0));
+    // The component that is not rotated keeps its scores, as in Stata.
+    assert_eq!(sc(&session, "third_moved"), Some(0.0));
     assert!(sc(&session, "ev_v1").unwrap() > sc(&session, "ev_v2").unwrap());
     assert!(sc(&session, "ev_p1").unwrap() > sc(&session, "ev_p2").unwrap());
     let od = sc(&session, "oblique_diff");
