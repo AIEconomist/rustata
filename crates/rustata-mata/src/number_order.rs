@@ -377,7 +377,9 @@ pub(crate) fn order(
         if let Some(to) = step.to() {
             is_entry[to as usize] = true;
         }
-        if let Do::Back { to, .. } = *step {
+        if let Do::Back { to, .. } = *step
+            && (to as usize) < at
+        {
             lasts.insert(to as usize, at);
         }
     }
@@ -760,11 +762,10 @@ impl Writer<'_> {
         let first = to as usize;
         let Some((lp, test)) = loops.get(&first).and_then(|lp| Some((lp, lp.test?))) else {
             // The condition is part of the pass, or there is none.
-            let to = self.bodies.get(&first).copied();
-            self.steps.push(match to {
-                Some(to) => Do::Back { to, exit },
-                None => step,
-            });
+            match self.bodies.get(&first) {
+                Some(&to) => self.steps.push(Do::Back { to, exit }),
+                None => self.push_old(step),
+            }
             return;
         };
         let Do::UnlessCompare {
