@@ -1219,6 +1219,44 @@ fn newton_raphson(
     })
 }
 
+/// Fit a binary outcome to the `px` columns of `x` (row by row, the constant last if there is one)
+/// just as `logit, asis` and `probit, asis` do, and return the coefficients and the log likelihood.
+///
+/// Black-box: models with panel effects start where these stop. That matters if a coefficient has no
+/// maximum, and holds even where these do not converge.
+pub(crate) fn fit_pooled(
+    link: BinaryLink,
+    (x, px, constant): (&[f64], usize, bool),
+    y: &[f64],
+    (w, off): (&[f64], &[f64]),
+    threads: usize,
+    cancel: &crate::session::CancelToken,
+) -> Result<(Vec<f64>, f64), SessionError> {
+    let column = |j| x.iter().skip(j).step_by(px).copied().collect();
+    let columns: Vec<Vec<f64>> = (0..px).map(column).collect();
+    let columns: Vec<&[f64]> = columns.iter().map(Vec::as_slice).collect();
+    let rows: Vec<usize> = (0..y.len()).collect();
+    let y: Vec<bool> = y.iter().map(|y| *y != 0.0).collect();
+    let data = BinaryData {
+        link,
+        x: &RowDesign::new(&columns, &rows, threads),
+        y: &y,
+        w,
+        off,
+        p: px,
+        threads,
+    };
+    let mut start = vec![0.0; px];
+    if constant {
+        let total: f64 = w.iter().sum();
+        let ones: f64 = w.iter().zip(&y).filter(|(_, y)| **y).map(|(w, _)| w).sum();
+        let shift = w.iter().zip(off).map(|(w, off)| w * off).sum::<f64>() / total;
+        start[px - 1] = link.null_intercept(ones / total) - shift;
+    }
+    let fit = newton_raphson(&data, start, 300, cancel)?;
+    Ok((fit.b, fit.derivs.ll))
+}
+
 fn is_binary_replicate_full_rank(
     col_vecs: &[Vec<f64>],
     w_rep: &[f64],
