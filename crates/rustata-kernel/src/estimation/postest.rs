@@ -3523,29 +3523,50 @@ pub(crate) fn eval_matrix_element(
         Some(_) => SessionError::syntax(format!("{name} is not a matrix")),
         None => not_found(),
     })?;
-    let mut typed = [row_text.clone(), col_text.clone()];
-    for (text, expr) in typed.iter_mut().zip(parsed) {
-        // The subscript of this observation. `use ... if` has replaced `_n` and `sum()` by a
-        // number. Strings stay as they are typed.
-        let is_replaced = text.contains(|c: char| c.is_alphabetic() || c == '_');
-        let value = match expr {
-            Expr::Num(value) if is_replaced => StataValue::Numeric(*value),
-            Expr::Num(_) => continue,
-            _ if text.starts_with(['"', '`']) => continue,
-            _ if row.is_none() && !text.starts_with("scalar(") => continue,
-            _ => eval_expr(expr, session, row)?,
+    // The subscripts of this observation. Strings stay as they are typed.
+    let mut numbers = [None; 2];
+    for ((number, text), expr) in numbers.iter_mut().zip([row_text, col_text]).zip(parsed) {
+        *number = match expr {
+            Expr::Num(value) => Some(*value),
+            _ if text.starts_with(['"', '`']) => None,
+            _ if row.is_none() && !text.starts_with("scalar(") => None,
+            _ => match eval_expr(expr, session, row)? {
+                StataValue::Numeric(value) => Some(value),
+                _ => None,
+            },
         };
-        match value {
-            StataValue::Numeric(StataNum::Finite(v)) => *text = literal(v),
-            StataValue::Numeric(StataNum::Missing(_)) => *text = ".".to_string(),
-            _ => {}
-        }
     }
-    let cell = matrix_element(session, matrix, &typed.join(","))?;
+    let cell = if let [Some(row), Some(col)] = numbers {
+        cell_at(matrix, row, col)
+    } else {
+        let mut typed = [row_text.clone(), col_text.clone()];
+        for ((text, number), expr) in typed.iter_mut().zip(numbers).zip(parsed) {
+            // `use ... if` has replaced `_n` and `sum()` by a number.
+            let has_name = text.contains(|c: char| c.is_alphabetic() || c == '_');
+            match number {
+                _ if matches!(expr, Expr::Num(_)) && !has_name => {}
+                Some(StataNum::Finite(v)) => *text = literal(v),
+                Some(StataNum::Missing(_)) => *text = ".".to_string(),
+                None => {}
+            }
+        }
+        matrix_element(session, matrix, &typed.join(","))?
+    };
     Ok(StataValue::Numeric(match cell {
         MatrixCell::Finite(v) => StataNum::Finite(v),
         MatrixCell::Missing(code) => StataNum::Missing(code),
     }))
+}
+
+/// The cell in row `row` and column `col`, which lose their fraction; `.` outside the matrix.
+fn cell_at(m: &StataMatrix, row: StataNum, col: StataNum) -> MatrixCell {
+    if let (StataNum::Finite(row), StataNum::Finite(col)) = (row, col) {
+        let (row, col) = (row.trunc(), col.trunc());
+        if row >= 1.0 && row <= m.rows as f64 && col >= 1.0 && col <= m.cols as f64 {
+            return m.values[(row as usize - 1) * m.cols + (col as usize - 1)];
+        }
+    }
+    MatrixCell::Missing(crate::session::StataMissing::Dot)
 }
 
 fn matrix_element_inner(
@@ -3577,14 +3598,8 @@ fn matrix_element_inner(
     let row = eval_stage2_axis(session, &m.row_stripes, &parts[0], forbid_dataset_var)?;
     match (row, col) {
         (Stage2Axis::Deferred509, _) | (_, Stage2Axis::Deferred509) => Err(matrix_ops_forbidden()),
-        (Stage2Axis::Num(r_raw), Stage2Axis::Num(c_raw)) => {
-            let r = r_raw.trunc();
-            let c = c_raw.trunc();
-            if r >= 1.0 && r <= m.rows as f64 && c >= 1.0 && c <= m.cols as f64 {
-                Ok(m.values[(r as usize - 1) * m.cols + (c as usize - 1)])
-            } else {
-                Ok(MatrixCell::Missing(crate::session::StataMissing::Dot))
-            }
+        (Stage2Axis::Num(row), Stage2Axis::Num(col)) => {
+            Ok(cell_at(m, StataNum::Finite(row), StataNum::Finite(col)))
         }
         _ => Ok(MatrixCell::Missing(crate::session::StataMissing::Dot)),
     }
