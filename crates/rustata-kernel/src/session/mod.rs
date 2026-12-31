@@ -3023,6 +3023,7 @@ impl StataSession {
         self.user_version = version.into();
         let version = self.user_version_num();
         self.rng.get_mut().set_user_version(version);
+        crate::estimation::factor::set_thread_user_version(version);
     }
 
     /// The value of `_caller()`.
