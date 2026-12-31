@@ -1473,12 +1473,25 @@ impl StataSession {
         }
     }
 
+    /// `path` is one that [`Self::authorize_path`] has returned. In a confined session, a folder on
+    /// the way that has become a link since then is an error with a [`SessionError`].
     pub fn fs_create_dir_all(&self, path: &Path) -> io::Result<()> {
         self.fs_may_change()?;
         if let Some(fs) = &self.memory_fs {
-            fs.create_dir_all(path)
-        } else {
-            fs::create_dir_all(path)
+            return fs.create_dir_all(path);
+        }
+        if !self.workspace_policy.is_confined() {
+            return fs::create_dir_all(path);
+        }
+        match path.ancestors().find(|folder| folder.exists()) {
+            Some(folder) if !folder.is_dir() => return Err(io::ErrorKind::NotADirectory.into()),
+            Some(folder) if folder == path => return Ok(()),
+            _ => {}
+        }
+        match self.workspace_policy.open_package_dir(path, true) {
+            Ok(_) => Ok(()),
+            Err(ConfinedOpenError::Io { error, .. }) => Err(error),
+            Err(denied) => Err(io::Error::other(confined_open_error(&denied, path))),
         }
     }
 
@@ -1542,13 +1555,9 @@ impl StataSession {
             // Whether it may be changed; its folder alone would allow the replacement.
             open(WriteMode::Append)?;
         }
-        let policy = self.open_policy(path);
-        if old.is_some_and(|old| old.is_symlink()) {
-            let folder = policy.open_folder_of_link(path).map_err(refused)?;
-            return folder.write_from(name, replace, from);
-        }
-        let (folder, name) = policy.open_confined_parent(path).map_err(refused)?;
-        folder.write_from(&name, replace, from)
+        // What `name` is by now does not matter: a link is replaced and never followed.
+        let folder = self.open_policy(path).open_folder_of(path, name);
+        folder.map_err(refused)?.write_from(name, replace, from)
     }
 
     /// Read a `.dta` dataset from `path` (virtual or native).

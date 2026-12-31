@@ -1374,11 +1374,18 @@ fn exec_copy(session: &mut StataSession, rest: &str) -> Result<(), SessionError>
         return Err(already_exists(&target));
     }
     let unreadable = |err| io_error(&from, &err);
-    if !text && session.memory_fs().is_none() {
-        let file = std::fs::File::open(&from).map_err(unreadable)?;
-        return write_copy(session, &target, replace, file);
+    let mut bytes = Vec::new();
+    if session.memory_fs().is_some() {
+        bytes = session.fs_read_bytes(&from).map_err(unreadable)?;
+    } else {
+        let mut file = (session.open_read_confined(&from))
+            .map_err(|err| crate::session::confined_open_error(&err, &from))?
+            .file;
+        if !text {
+            return write_copy(session, &target, replace, file);
+        }
+        std::io::Read::read_to_end(&mut file, &mut bytes).map_err(unreadable)?;
     }
-    let mut bytes = session.fs_read_bytes(&from).map_err(unreadable)?;
     if text {
         bytes = with_plain_line_ends(&bytes);
     }
@@ -2298,6 +2305,9 @@ mod tests {
             for name in ["master", "sub/other", "../granted"] {
                 assert_eq!(std::fs::read(work.join(name)).unwrap(), name.as_bytes());
             }
+            session.eval("copy new ../granted, replace").unwrap();
+            assert_eq!(std::fs::read(base.join("granted")).unwrap(), b"new");
+            assert!(session.eval("copy new ../other, replace").is_err());
             let count = |dir: &Path| std::fs::read_dir(dir).unwrap().count();
             assert_eq!((count(&base), count(&work.join("sub"))), (2, 2));
         }

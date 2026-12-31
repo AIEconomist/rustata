@@ -72,8 +72,10 @@ pub(super) fn exec_unzipfile(session: &mut StataSession, rest: &str) -> Result<(
             let bytes = session.fs_read_bytes(&path).map_err(unreadable)?;
             extract(session, &name, Cursor::new(bytes), replace, &mut counts)
         } else {
-            let file = std::fs::File::open(&path).map_err(unreadable)?;
-            extract(session, &name, BufReader::new(file), replace, &mut counts)
+            let zip = session.open_read_confined(&path);
+            let zip = zip.map_err(|err| error(603, format!("{}: {err}", path.display())))?;
+            let zip = BufReader::new(zip.file);
+            extract(session, &name, zip, replace, &mut counts)
         }
     } else if session.fs_is_dir(&path) {
         Err(error(601, format!("{} is a folder", path.display())))
@@ -198,11 +200,16 @@ fn extract(
         let name = name.into_owned();
         // Not `resolve_write_path`, which gives `~` in a name a meaning.
         let target = session.resolve_os_path(&name);
-        let target = session.authorize_path(&target, PathAccess::Write)?;
+        let failed = |err: io::Error| {
+            err.downcast::<SessionError>()
+                .unwrap_or_else(|err| error(601, format!("{name} cannot be written: {err}")))
+        };
+        let create_folder = |folder: &Path| {
+            let folder = session.authorize_path(folder, PathAccess::Write)?;
+            session.fs_create_dir_all(&folder).map_err(failed)
+        };
         if file.is_dir() {
-            session
-                .fs_create_dir_all(&target)
-                .map_err(|err| error(601, format!("folder {name} cannot be created: {err}")))?;
+            create_folder(&target)?;
             continue;
         }
         counts.total += 1;
@@ -216,14 +223,10 @@ fn extract(
             continue;
         }
         let refuse_file = |why| refuse(format!("{name}: {why}"));
-        let failed = |err: io::Error| {
-            err.downcast::<SessionError>()
-                .unwrap_or_else(|err| error(601, format!("file {name} cannot be written: {err}")))
-        };
         if is_new {
             drop(file);
             if let Some(folder) = target.parent() {
-                session.fs_create_dir_all(folder).map_err(failed)?;
+                create_folder(folder)?;
             }
         } else {
             // An old file is only touched when the new one is known to be complete.
@@ -348,7 +351,8 @@ mod tests {
         let listed = damaged.windows(4).position(|w| w == b"PK\x01\x02");
         damaged[listed.unwrap() + 16] ^= 1;
         let outward = archive(&[("old.txt", b"new"), ("out/evil.txt", b"new")]);
-        for bytes in [damaged, outward] {
+        let no_file_name = archive(&[("old.txt/.", b"new")]);
+        for (bytes, rc) in [(damaged, 603), (outward, 603), (no_file_name, 601)] {
             let tmp = tempfile::tempdir().unwrap();
             let base = fs::canonicalize(tmp.path()).unwrap();
             let work = base.join("work");
@@ -359,10 +363,34 @@ mod tests {
             let mut session = StataSession::new(&work);
             session.set_workspace_policy(WorkspaceRootPolicy::confined(&work).unwrap());
             let stopped = session.eval("unzipfile t.zip, replace").unwrap_err();
-            assert_eq!(stopped.rc(), 603);
+            assert_eq!(stopped.rc(), rc);
             assert_eq!(fs::read(work.join("old.txt")).unwrap(), b"old");
             assert!(!base.join("evil.txt").exists());
         }
+    }
+
+    /// A folder that becomes a link after it was checked does not lead out of the workspace.
+    #[cfg(unix)]
+    #[test]
+    fn folders_are_not_made_through_a_swapped_link() {
+        let tmp = tempfile::tempdir().unwrap();
+        let base = fs::canonicalize(tmp.path()).unwrap();
+        let work = base.join("work");
+        fs::create_dir_all(work.join("sub")).unwrap();
+        let mut session = StataSession::new(&work);
+        session.set_workspace_policy(WorkspaceRootPolicy::confined(&work).unwrap());
+        let checked = |name: &str| session.authorize_path(&work.join(name), PathAccess::Write);
+        let (new, below_file) = (checked("sub/a/b").unwrap(), checked("file/a").unwrap());
+        session.fs_create_dir_all(&new).unwrap();
+        session.fs_create_dir_all(&new).unwrap();
+        assert!(new.is_dir());
+        fs::write(work.join("file"), "").unwrap();
+        let in_the_way = session.fs_create_dir_all(&below_file).unwrap_err();
+        assert_eq!(in_the_way.kind(), io::ErrorKind::NotADirectory);
+        fs::remove_dir_all(work.join("sub")).unwrap();
+        std::os::unix::fs::symlink("..", work.join("sub")).unwrap();
+        assert!(session.fs_create_dir_all(&new).is_err());
+        assert!(!base.join("a").exists());
     }
 
     #[test]

@@ -697,22 +697,25 @@ impl WorkspaceRootPolicy {
         Ok((dir, name))
     }
 
-    /// Open the directory that holds the symbolic link `path`, to replace the link itself. It must
-    /// be the root or beneath it, wherever the link leads: a granted file opens no directory here.
-    pub(super) fn open_folder_of_link(
+    /// Open the directory that holds `path` to create or replace the entry `name`, its last
+    /// component, whatever that is: a link there is not followed. The directory must be the root or
+    /// beneath it, or `path` a granted file.
+    pub(super) fn open_folder_of(
         &self,
         path: &Path,
+        name: &OsStr,
     ) -> Result<ConfinedDir, ConfinedOpenError> {
-        let access = PathAccess::Dir;
+        let access = PathAccess::Write;
         let parent = path
             .parent()
             .ok_or_else(|| self.denied(path, access, "invalid file name"))?;
-        if !self.is_confined() {
+        let Some(root) = self.root() else {
             return open_unconfined_dir(parent, false);
+        };
+        let folder = canonical_form(parent).map_err(|reason| self.denied(path, access, &reason))?;
+        if !folder.starts_with(root) && !self.is_granted(&folder.join(name)) {
+            return Err(self.denied(path, access, "it is outside the workspace root"));
         }
-        let folder = self
-            .authorize(parent, access)
-            .map_err(ConfinedOpenError::Denied)?;
         Ok(ConfinedDir {
             dir: self.walk_dir(path, access, &folder)?,
             path: folder,
