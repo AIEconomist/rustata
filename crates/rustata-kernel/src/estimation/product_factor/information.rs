@@ -466,7 +466,10 @@ mod tests {
     use super::*;
     use crate::commands::eval_row_mask;
     use crate::estimation::fixreg_bridge::scale_invariant_rank_row_major;
-    use crate::estimation::ml_common::{invert_sym, mat_vec, matmul, rank_of_pivots, wald};
+    use crate::estimation::ml::free_beside_others;
+    use crate::estimation::ml_common::{
+        invert_sym, mat_vec, matmul, rank_of_pivots, sym_invsym_pivoted, wald,
+    };
 
     /// Numbers between -1 and 1.
     fn noise() -> impl FnMut() -> f64 {
@@ -780,6 +783,53 @@ mod tests {
                 runs_with(2e-12, &|| _ = of_all(&v(1.0 - difference))),
                 again
             );
+        }
+    }
+
+    #[test]
+    fn a_close_pivot_starts_large_and_small_commands_again() {
+        let again = if has_fused_instructions() { 2 } else { 1 };
+        // From 81 coefficients on many pivots are swept at a time.
+        for p in [2, 40, 80, 81, 100, 300] {
+            // All of them are independent but the last two, whose second pivot is `rest`.
+            let v = |scale: f64, rest: f64| {
+                let mut v = vec![0.0; p * p];
+                for i in 0..p {
+                    v[i * p + i] = scale;
+                }
+                let covariance = scale * (1.0 - rest).sqrt();
+                v[p * p - 2] = covariance;
+                v[(p - 1) * p - 1] = covariance;
+                v
+            };
+            let runs_with = |scale: f64, rest: f64, rank: usize| {
+                let v = v(scale, rest);
+                let tested: Vec<usize> = (0..p).collect();
+                // There are no blocks for fewer coefficients than that.
+                let count = || match p < MIN_LISTED {
+                    true => sym_invsym_pivoted(&v, p).1,
+                    false => rank_of_pivots(&v, p),
+                };
+                let of_pivots = runs(&|| {
+                    note_variance_rounding(1e-16);
+                    assert_eq!(count(), rank, "{p}, {scale:e}, {rest:e}");
+                });
+                let beside = || assert_eq!(free_beside_others(&v, p, &tested).len(), rank);
+                assert_eq!(runs(&beside), of_pivots, "{p}, {scale:e}, {rest:e}");
+                of_pivots
+            };
+            // Of its variance.
+            assert_eq!(runs_with(1.0, 0.5, p), 1);
+            assert_eq!(runs_with(1.0, 1e-6, p), 1);
+            assert_eq!(runs_with(1.0, 1.1e-9, p), again);
+            assert_eq!(runs_with(1.0, 0.9e-9, p - 1), again);
+            assert_eq!(runs_with(1.0, 0.0, p - 1), 1);
+            // Of all variances.
+            assert_eq!(runs_with(1e-10, 1.1e-9, p), again);
+            assert_eq!(runs_with(1e-10, 0.9e-9, p - 1), again);
+            assert_eq!(runs_with(1.1e-19, 0.0, p - 1), again);
+            assert_eq!(runs_with(0.9e-19, 0.0, 0), again);
+            assert_eq!(runs_with(1e-22, 0.0, 0), 1);
         }
     }
 

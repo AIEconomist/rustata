@@ -1400,11 +1400,11 @@ fn sweep_cells(
 
 /// `WithSimd` only selects the instruction set that everything inlined here is compiled for.
 impl WithSimd for PivotedSweep<'_> {
-    type Output = usize;
+    type Output = (usize, bool);
 
-    /// The number of pivots.
+    /// The number of pivots, and whether one was close to its floor.
     #[inline(always)]
-    fn with_simd<S: Simd>(self, _simd: S) -> usize {
+    fn with_simd<S: Simd>(self, _simd: S) -> (usize, bool) {
         let Self { m, n, floor, swept } = self;
         let most = (n / 8).clamp(1, SWEEP_PIVOTS);
         let mut diagonal: Vec<f64> = (0..n).map(|i| m[i * n + i]).collect();
@@ -1415,7 +1415,7 @@ impl WithSimd for PivotedSweep<'_> {
             current: vec![0.0; most * n],
             zeros_do_nothing: m[..n * n].iter().fold(true, |all, &v| all & is_plain(v)),
         };
-        let mut rank = 0;
+        let (mut rank, mut is_close) = (0, false);
         loop {
             let mut best: Option<usize> = None;
             let mut d = 0.0f64;
@@ -1433,6 +1433,7 @@ impl WithSimd for PivotedSweep<'_> {
             };
             swept[k] = true;
             rank += 1;
+            is_close |= d < CLOSE * floor[k];
 
             let all = waiting.at.len() * n;
             let (columns, column) = waiting.columns.split_at_mut(all);
@@ -1474,7 +1475,7 @@ impl WithSimd for PivotedSweep<'_> {
         for (i, d) in diagonal.iter().enumerate() {
             m[i * n + i] = *d;
         }
-        rank
+        (rank, is_close)
     }
 }
 
@@ -1549,6 +1550,9 @@ impl WaitingPivots {
     }
 }
 
+/// How many times its floor a pivot may be, or the other way round, for the last digits to matter.
+pub(crate) const CLOSE: f64 = 1e2;
+
 /// Stata-compatible `invsym()` generalized inverse of a symmetric PSD `n x n` matrix via
 /// complete diagonal pivoting (largest remaining positive diagonal first; ties broken by
 /// smallest index). Black-box StataNow/SE 19.5 thresholds: a pivot `k` is swept only when
@@ -1571,14 +1575,14 @@ fn invsym_pivoted(a: &[f64], n: usize, one_by_one: usize) -> (Vec<f64>, usize) {
     symmetrize(&mut m, n);
     let orig: Vec<f64> = (0..n).map(|i| m[i * n + i]).collect();
     let mut swept = vec![false; n];
-    let mut rank = 0usize;
+    let (mut rank, mut is_close) = (0usize, false);
     let mut left = n;
     if n > one_by_one {
         let floor = |&o: &f64| match o.is_finite() && o > ABS_TOL {
             true => ABS_TOL.max(REL_TOL * o),
             false => f64::INFINITY,
         };
-        rank = Arch::new().dispatch(PivotedSweep {
+        (rank, is_close) = Arch::new().dispatch(PivotedSweep {
             m: &mut m,
             n,
             floor: &orig.iter().map(floor).collect::<Vec<f64>>(),
@@ -1607,21 +1611,9 @@ fn invsym_pivoted(a: &[f64], n: usize, one_by_one: usize) -> (Vec<f64>, usize) {
                 best_k = Some(k);
             }
         }
-        let Some(k) = best_k else {
-            // What is left of a column would nearly have been enough.
-            let is_clear = |k: usize| {
-                let (d, o) = (m[k * n + k], orig[k]);
-                swept[k] || d.abs() <= 1e-2 * REL_TOL * o || d.abs().max(o) <= 1e-2 * ABS_TOL
-            };
-            if !(0..n).all(is_clear) {
-                doubt();
-            }
-            break;
-        };
+        let Some(k) = best_k else { break };
         let d = m[k * n + k];
-        if d < 1e2 * ABS_TOL || d < 1e2 * REL_TOL * orig[k] {
-            doubt();
-        }
+        is_close |= d < CLOSE * ABS_TOL || d < CLOSE * REL_TOL * orig[k];
         swept[k] = true;
         rank += 1;
         // Materialize symmetric pivot row `k` from upper triangle so the rank-1 update sweeps
@@ -1650,6 +1642,14 @@ fn invsym_pivoted(a: &[f64], n: usize, one_by_one: usize) -> (Vec<f64>, usize) {
             *dst = rk / d;
         }
         m[k * n + k] = -1.0 / d;
+    }
+    // What is left of a column may nearly have been enough.
+    let is_clear = |k: usize| {
+        let (d, o) = (m[k * n + k], orig[k]);
+        swept[k] || d.abs() <= REL_TOL * o / CLOSE || d.abs().max(o) <= ABS_TOL / CLOSE
+    };
+    if is_close || !(0..n).all(is_clear) {
+        doubt();
     }
     let mut out = vec![0.0; n * n];
     for i in 0..n {
