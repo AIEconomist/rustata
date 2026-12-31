@@ -126,7 +126,9 @@ const FORBIDDEN_KEYS = new Set([
 const PREFIX_RE =
   /^(?:(?:qui|quie|quiet|quietl|quietly|cap|capt|captu|captur|capture|noi|nois|noisi|noisil|noisily)(?=[\s:]|$)\s*:?|(?:by|bys|byso|bysor|bysort|xi(?=\s*[,:]))\b[^:()[{]*(?:\([^:()]*\)[^:()[{]*)*:)\s*/i;
 /** A name in the place of a command. In `income = 5` it is a variable, and a comment can hide the `=`. */
-const VERB_RE = /^[a-z_][a-z0-9_]{0,31}(?=[\s,:]|$)(?!\s*(?:=|\/\*))/i;
+const VERB_RE = /^[a-z_][a-z0-9_]{0,31}(?=[\s,:;]|$)(?!\s*(?:=|\/\*))/i;
+/** `#delimit ;`, which starts with a sign like `!`, the other spelling of `shell`. */
+const DELIMIT_RE = /^#\s*d(?:e|el|eli|elim|elimi|elimit)?(?=[\s;]|$)/i;
 
 /** Public commands of Stata and its add-ons, also those that Rustata lacks, and their short forms. */
 const COMMAND_NAMES = new Set(commandNames.names);
@@ -149,6 +151,8 @@ export function extractCommandVerb(code: string): string {
   // Comments nest, and strings and macros hold colons, so nothing after the first of them counts.
   let stmt = lines[0].replace(/(\/[*/]|["`])[^]*/, "$1");
   for (let prefix; (prefix = PREFIX_RE.exec(stmt)); ) stmt = stmt.slice(prefix[0].length);
+  if (stmt.startsWith("!")) return "shell";
+  if (DELIMIT_RE.test(stmt)) return "delimit";
   const verb = VERB_RE.exec(stmt)?.[0].toLowerCase() ?? "other";
   return FULL_NAMES.get(verb) ?? (COMMAND_NAMES.has(verb) ? verb : "other");
 }

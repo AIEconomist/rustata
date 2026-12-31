@@ -188,6 +188,18 @@ describe("workbench telemetry sanitizers", () => {
     ["sw, pr(.2): regress y x", "stepwise"],
     ["svydes", "svydescribe"],
     ["m: st_nobs()", "mata"],
+    // Stata's windows, and the commands that start with a sign. What follows is never sent.
+    ["varmanager", "varmanager"],
+    ["doed smith.do", "doedit"],
+    ["!ls smith_income", "shell"],
+    ["qui !! ls /data/smith", "shell"],
+    ["#delimit ;", "delimit"],
+    ["#d cr", "delimit"],
+    ["#delimiter", "other"],
+    ["#smith", "other"],
+    ["regress y x;", "regress"],
+    ["clear;", "clear"],
+    ["smith;", "other"],
     // Public commands that Rustata lacks, and add-ons from outside SSC.
     ["arch y x", "arch"],
     ["tabdisp id year, cell(wage)", "tabdisp"],
