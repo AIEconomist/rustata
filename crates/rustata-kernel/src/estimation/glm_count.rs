@@ -27,8 +27,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use rustata_mata::linalg::QuadSum;
 use rustata_mata::opt_core::{
-    EvalOutput, OptConfig, OptEvaluator, OptTechnique, SingularHMethod, TechniqueSchedule,
-    optimize_derivative,
+    EvalOutput, OptConfig, OptEvaluator, OptResult, OptTechnique, SingularHMethod,
+    TechniqueSchedule, optimize_derivative,
 };
 use statrs::distribution::{Continuous, ContinuousCDF, Normal};
 use statrs::function::gamma::{digamma, ln_gamma};
@@ -989,13 +989,13 @@ impl GlmProblem<'_> {
     ///
     /// Black-box: the limits for that hold for this matrix. GitHub #69: they have a fixed size, so Stata
     /// also drops terms because the outcome is counted in small units. Terms that are identified with
-    /// the outcome in units of its own size stay.
-    fn swept_information(&self, b: &[f64], phi: f64) -> (Vec<f64>, bool) {
+    /// the outcome in units of its own size stay, if `in_units`.
+    fn swept_information(&self, b: &[f64], phi: f64, in_units: bool) -> (Vec<f64>, bool) {
         let scaled =
             |cells: &[f64], by: f64| -> Vec<f64> { cells.iter().map(|x| x * by).collect() };
         let information = scaled(&self.information(b, false), 1.0 / phi);
         let (inverse, rank) = sym_invsym_pivoted(&information, self.p);
-        let unit = if rank < self.p {
+        let unit = if in_units && rank < self.p {
             self.link.eta(self.outcome_unit(), 1.0).powi(2)
         } else {
             1.0
@@ -3471,6 +3471,8 @@ fn exec_glm_inner(session: &mut StataSession, rest: &str, cmd: &str) -> Result<(
     // it is not the final one.
     let mut ml_dispersion = None;
     let mut failed = None;
+    // Whether the steps lost terms to the units of the outcome and found no maximum
+    let mut stopped = false;
     let (b, ic_iters, converged, irls_fit) = if opts.irls {
         session.clear_estimation();
         let fit = fit_irls(
@@ -3611,16 +3613,19 @@ fn exec_glm_inner(session: &mut StataSession, rest: &str, cmd: &str) -> Result<(
                     _ => 1.0,
                 };
                 let mut found = search(&problem, &b0, phi);
-                // GitHub #69: the steps meet the limits of `swept_information` too. Then the same model
-                // for the outcome in units of its own size decides.
-                let lost = found.0.as_ref().is_ok_and(|fit| {
+                // GitHub #69: the steps meet the limits of `swept_information` too, and stop anywhere.
+                // Newton steps that converged with all terms are right.
+                let sound =
+                    |fit: &OptResult| fit.error_code == 0 && fit.converged && !config.ignore_nrtol;
+                stopped = found.0.as_ref().is_ok_and(|fit| {
                     !starts_at_solution
-                        && (problem.swept_information(&b0, phi).1
-                            || problem.swept_information(&fit.params, found.1[0]).1)
+                        && (problem.swept_information(&fit.params, found.1[0], true).1
+                            || !sound(fit) && problem.swept_information(&b0, phi, true).1)
                 });
-                if lost {
+                if stopped {
+                    // The same model for the outcome in units of its own size
                     let unit = problem.outcome_unit();
-                    let [of_b, of_phi] = [link.eta(unit, 1.0), problem.dispersion_unit(unit)];
+                    let of_b = link.eta(unit, 1.0);
                     let over = |cells: &[f64], by: f64| cells.iter().map(|x| x / by).collect();
                     let natural = GlmProblem {
                         family: family.clone(),
@@ -3635,9 +3640,10 @@ fn exec_glm_inner(session: &mut StataSession, rest: &str, cmd: &str) -> Result<(
                         threads,
                     };
                     let b0: Vec<f64> = over(&b0, of_b);
-                    let starts_at_1 = refresh.is_some() && opts.from_spec.is_some();
-                    let phi = if starts_at_1 { 1.0 } else { phi / of_phi };
-                    let (fit, phis, outside) = search(&natural, &b0, phi);
+                    let from_1 = refresh.is_some() && opts.from_spec.is_some();
+                    let of_phi = problem.dispersion_unit(unit);
+                    let start = if from_1 { 1.0 } else { phi / of_phi };
+                    let (fit, phis, outside) = search(&natural, &b0, start);
                     cancel.check()?;
                     if let Ok(mut fit) = fit {
                         // The limits of the means have a fixed size as well
@@ -3645,12 +3651,20 @@ fn exec_glm_inner(session: &mut StataSession, rest: &str, cmd: &str) -> Result<(
                         let small = natural.limited_means(&fit.params);
                         fit.params.iter_mut().for_each(|x| *x *= of_b);
                         let large = problem.limited_means(&fit.params);
-                        let failed = found.0.as_ref().is_ok_and(|fit| fit.error_code != 0);
-                        if small.iter().zip(&large).all(within)
-                            && fit.error_code == 0
-                            && (fit.converged || !failed)
-                        {
-                            found = (Ok(fit), phis.map(|phi| phi * of_phi), outside);
+                        let same = small.iter().zip(&large).all(within);
+                        if same && fit.error_code == 0 && fit.converged {
+                            // The dispersion of Newton steps lags as in smaller units. That of the
+                            // others depends on the steps, and the 1 of `from()` has no unit.
+                            let newton =
+                                |(step, _): &(OptTechnique, usize)| *step == OptTechnique::Nr;
+                            let lags = config.schedule.entries.iter().all(newton)
+                                && !(from_1 && phis[0] == 1.0);
+                            let [_, pearson] = problem.fit_statistics(&large);
+                            let phis = match refresh {
+                                Some(left) if !lags => [pearson / left; 2],
+                                _ => phis.map(|phi| phi * of_phi),
+                            };
+                            (found, stopped) = ((Ok(fit), phis, outside), false);
                         }
                     }
                 }
@@ -3728,7 +3742,7 @@ fn exec_glm_inner(session: &mut StataSession, rest: &str, cmd: &str) -> Result<(
     // The inverse observed information after `ml`.
     let ml_inverse = (irls_fit.is_none() && restricted.is_none()).then(|| {
         let phi = ml_dispersion.map_or(1.0, |(phi, _, _)| phi);
-        let (inverse, _) = problem.swept_information(&b, phi);
+        let (inverse, _) = problem.swept_information(&b, phi, !stopped);
         inverse.iter().map(|x| x * (1.0 / phi)).collect::<Vec<_>>()
     });
     let (ml_scale, gaussian_s2) =
