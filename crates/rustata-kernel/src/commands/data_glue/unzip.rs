@@ -1,13 +1,13 @@
 //! `unzipfile`: write the files of a zip archive into the working directory.
 
-use std::io::{Cursor, Read as _};
+use std::io::{self, BufReader, Cursor, Read, Seek, SeekFrom};
 use std::path::Path;
 
 use zip::unstable::read::ZipIterable;
 use zip::{CompressionMethod, ZipArchive};
 
 use crate::commands::{parse_options, split_options, split_quoted_tokens, unquote_stata_string};
-use crate::session::{PathAccess, SessionError, StataScalar, StataSession};
+use crate::session::{CancelToken, PathAccess, SessionError, StataScalar, StataSession};
 
 /// The files of an archive may always have this many bytes together.
 const ALWAYS_ALLOWED_BYTES: u64 = 1 << 30;
@@ -67,10 +67,14 @@ pub(super) fn exec_unzipfile(session: &mut StataSession, rest: &str) -> Result<(
     session.r_returns_mut().clear();
     let mut counts = Counts::default();
     let result = if session.fs_is_file(&path) {
-        session
-            .fs_read_bytes(&path)
-            .map_err(|err| error(603, format!("{}: {err}", path.display())))
-            .and_then(|bytes| extract(session, &name, &bytes, replace, &mut counts))
+        let unreadable = |err| error(603, format!("{}: {err}", path.display()));
+        if session.memory_fs().is_some() {
+            let bytes = session.fs_read_bytes(&path).map_err(unreadable)?;
+            extract(session, &name, Cursor::new(bytes), replace, &mut counts)
+        } else {
+            let file = std::fs::File::open(&path).map_err(unreadable)?;
+            extract(session, &name, BufReader::new(file), replace, &mut counts)
+        }
     } else if session.fs_is_dir(&path) {
         Err(error(601, format!("{} is a folder", path.display())))
     } else {
@@ -109,13 +113,13 @@ fn leads_outside(name: &str) -> bool {
 
 /// Looks at all files before the first one is written: their names, how they are packed and how
 /// large they claim to be.
-fn open_checked(bytes: &[u8], max_bytes: u64) -> Result<ZipArchive<Cursor<&[u8]>>, String> {
+fn open_checked<R: Read + Seek>(mut zip: R, max_bytes: u64) -> Result<ZipArchive<R>, String> {
     let unreadable = |err: zip::result::ZipError| err.to_string();
-    let mut archive = ZipArchive::new(Cursor::new(bytes)).map_err(unreadable)?;
     // `ZipArchive` keeps the last of several files with one name.
-    let listed = ZipIterable::try_new(Cursor::new(bytes), zip::read::Config::default())
+    let listed = ZipIterable::try_new(&mut zip, zip::read::Config::default())
         .map_err(unreadable)?
         .len();
+    let mut archive = ZipArchive::new(zip).map_err(unreadable)?;
     if listed != archive.len() {
         return Err("two of its files have the same name".to_string());
     }
@@ -146,22 +150,50 @@ fn open_checked(bytes: &[u8], max_bytes: u64) -> Result<ZipArchive<Cursor<&[u8]>
 
 const TOO_LARGE: &str = "its files are much larger than the archive";
 
+/// A file of an archive while it is unpacked. Its errors are [`SessionError`]s: a cancelled command, a
+/// damaged archive, or more than `bytes_left`.
+struct Unpacked<'a, R, F> {
+    file: R,
+    bytes_left: u64,
+    cancel: &'a CancelToken,
+    refuse: F,
+}
+
+impl<R: Read, F: Fn(String) -> SessionError> Read for Unpacked<'_, R, F> {
+    fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+        let refuse = |why| io::Error::other((self.refuse)(why));
+        self.cancel.check().map_err(io::Error::other)?;
+        let n = (self.file.read(buf)).map_err(|err| refuse(err.to_string()))?;
+        let left = self.bytes_left.checked_sub(n as u64);
+        self.bytes_left = left.ok_or_else(|| refuse(TOO_LARGE.to_string()))?;
+        Ok(n)
+    }
+}
+
 fn extract(
     session: &mut StataSession,
     zip_name: &str,
-    bytes: &[u8],
+    mut zip: impl Read + Seek,
     replace: bool,
     counts: &mut Counts,
 ) -> Result<(), SessionError> {
     let refuse = |why: String| error(603, format!("{zip_name} cannot be unzipped: {why}"));
-    let max_bytes = ALWAYS_ALLOWED_BYTES.max((bytes.len() as u64).saturating_mul(MAX_RATIO));
-    let mut archive = open_checked(bytes, max_bytes).map_err(refuse)?;
+    let size = zip
+        .seek(SeekFrom::End(0))
+        .map_err(|err| refuse(err.to_string()))?;
+    let max_bytes = ALWAYS_ALLOWED_BYTES.max(size.saturating_mul(MAX_RATIO));
+    let mut archive = open_checked(zip, max_bytes).map_err(refuse)?;
+    // A link in the folder may lead out of the workspace, which must show before the first write.
+    for name in archive.file_names() {
+        let name = name.map_err(|err| refuse(err.to_string()))?;
+        session.authorize_path(&session.resolve_os_path(&*name), PathAccess::Write)?;
+    }
     // The sizes in the archive may be wrong, so what comes out is counted too.
     let mut bytes_left = max_bytes;
     let cancel = session.cancel_token().clone();
     for i in 0..archive.len() {
         cancel.check()?;
-        let mut file = archive.by_index(i).map_err(|err| refuse(err.to_string()))?;
+        let file = archive.by_index(i).map_err(|err| refuse(err.to_string()))?;
         let name = file.name().map_err(|err| refuse(err.to_string()))?;
         let name = name.into_owned();
         // Not `resolve_write_path`, which gives `~` in a name a meaning.
@@ -177,22 +209,40 @@ fn extract(
         if session.fs_is_dir(&target) {
             return Err(error(601, format!("{name} is a folder")));
         }
-        if !replace && session.fs_exists(&target) {
+        let is_new = !session.fs_exists(&target);
+        if !replace && !is_new {
             counts.skipped += 1;
             session.write_output_line(&format!("    can't overwrite \"{name}\"; skipping"));
             continue;
         }
-        let mut content = Vec::new();
-        (&mut file)
-            .take(bytes_left.saturating_add(1))
-            .read_to_end(&mut content)
-            .map_err(|err| refuse(format!("{name}: {err}")))?;
-        bytes_left = bytes_left
-            .checked_sub(content.len() as u64)
-            .ok_or_else(|| refuse(TOO_LARGE.to_string()))?;
-        session
-            .fs_write_bytes(&target, &content, replace, true)
-            .map_err(|err| error(601, format!("file {name} cannot be written: {err}")))?;
+        let refuse_file = |why| refuse(format!("{name}: {why}"));
+        let failed = |err: io::Error| {
+            err.downcast::<SessionError>()
+                .unwrap_or_else(|err| error(601, format!("file {name} cannot be written: {err}")))
+        };
+        if is_new {
+            drop(file);
+            if let Some(folder) = target.parent() {
+                session.fs_create_dir_all(folder).map_err(failed)?;
+            }
+        } else {
+            // An old file is only touched when the new one is known to be complete.
+            let mut file = Unpacked {
+                file,
+                bytes_left,
+                cancel: &cancel,
+                refuse: refuse_file,
+            };
+            io::copy(&mut file, &mut io::sink()).map_err(failed)?;
+        }
+        let mut file = Unpacked {
+            file: (archive.by_index(i)).map_err(|err| refuse(err.to_string()))?,
+            bytes_left,
+            cancel: &cancel,
+            refuse: refuse_file,
+        };
+        (session.fs_write_from(&target, replace, true, &mut file)).map_err(failed)?;
+        bytes_left = file.bytes_left;
         counts.extracted += 1;
         session.write_output_line(&format!("    inflating: {name}"));
     }
@@ -273,6 +323,49 @@ mod tests {
     }
 
     #[test]
+    fn a_large_file_can_be_cancelled() {
+        let cancel = CancelToken::new();
+        let mut file = Unpacked {
+            file: io::repeat(0),
+            bytes_left: 10,
+            cancel: &cancel,
+            refuse: |why| error(603, why),
+        };
+        let mut read = |n: usize| {
+            let read = file.read(&mut vec![0; n]);
+            read.map_err(|err| err.downcast::<SessionError>().unwrap().rc())
+        };
+        assert_eq!((read(4), read(6), read(1)), (Ok(4), Ok(6), Err(603)));
+        cancel.cancel();
+        assert_eq!(read(1), Err(1));
+    }
+
+    /// Neither a damaged file nor a link out of the workspace costs an old file.
+    #[cfg(unix)]
+    #[test]
+    fn old_files_stay_when_an_archive_is_refused() {
+        let mut damaged = archive(&[("old.txt", b"new")]);
+        let listed = damaged.windows(4).position(|w| w == b"PK\x01\x02");
+        damaged[listed.unwrap() + 16] ^= 1;
+        let outward = archive(&[("old.txt", b"new"), ("out/evil.txt", b"new")]);
+        for bytes in [damaged, outward] {
+            let tmp = tempfile::tempdir().unwrap();
+            let base = fs::canonicalize(tmp.path()).unwrap();
+            let work = base.join("work");
+            fs::create_dir(&work).unwrap();
+            std::os::unix::fs::symlink("..", work.join("out")).unwrap();
+            fs::write(work.join("t.zip"), bytes).unwrap();
+            fs::write(work.join("old.txt"), "old").unwrap();
+            let mut session = StataSession::new(&work);
+            session.set_workspace_policy(WorkspaceRootPolicy::confined(&work).unwrap());
+            let stopped = session.eval("unzipfile t.zip, replace").unwrap_err();
+            assert_eq!(stopped.rc(), 603);
+            assert_eq!(fs::read(work.join("old.txt")).unwrap(), b"old");
+            assert!(!base.join("evil.txt").exists());
+        }
+    }
+
+    #[test]
     fn damaged_and_oversized_archives_are_refused() {
         let at = |bytes: &[u8], what: &[u8]| bytes.windows(what.len()).position(|w| w == what);
         let good = archive(&[("a.txt", b"some text")]);
@@ -283,8 +376,8 @@ mod tests {
         let mut huge = good.clone();
         huge[listed + 24..listed + 28].copy_from_slice(&0x7fff_ffff_u32.to_le_bytes());
         assert_eq!(unpack(&huge, false), (603, vec![]));
-        assert!(open_checked(&good, 9).is_ok());
-        assert!(open_checked(&good, 8).is_err());
+        assert!(open_checked(Cursor::new(&good), 9).is_ok());
+        assert!(open_checked(Cursor::new(&good), 8).is_err());
         // Two files with one name.
         let mut twice = archive(&[("a.txt", b"1"), ("b.txt", b"2")]);
         while let Some(i) = at(&twice, b"b.txt") {

@@ -270,6 +270,17 @@ impl ConfinedDir {
             })
     }
 
+    /// Puts a new file with the bytes of `from` in the place of `name` once it is complete. A link
+    /// called `name` goes away, not what it leads to.
+    pub(super) fn replace_from(&self, name: &OsStr, mut from: impl io::Read) -> io::Result<()> {
+        self.commit_with(name, true, Flush::Later, |file| {
+            io::copy(&mut from, file).map(drop)
+        })
+        .map_err(|err| match err {
+            AtomicWriteError::Io(e) | AtomicWriteError::Writer(e) => e,
+        })
+    }
+
     /// [`Self::write_atomically`], with `fsync` before the file gets its name.
     pub fn write_durably(&self, name: &OsStr, bytes: &[u8], replace: bool) -> io::Result<()> {
         self.write_atomically_with(name, replace, |file| file.write_all(bytes))
@@ -299,7 +310,10 @@ impl ConfinedDir {
     ) -> Result<T, AtomicWriteError<E>> {
         let name = check_name(name).map_err(AtomicWriteError::Io)?;
         let mut temp = OsString::from(".");
-        temp.push(name);
+        // A long name has no room for the rest: most systems allow 255 bytes.
+        if name.len() < 200 {
+            temp.push(name);
+        }
         temp.push(format!(
             ".rustata-{}-{}.tmp",
             std::process::id(),

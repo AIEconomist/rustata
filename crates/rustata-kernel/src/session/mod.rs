@@ -1492,26 +1492,63 @@ impl StataSession {
         }
     }
 
-    pub fn fs_copy(&self, from: &Path, to: &Path, replace: bool) -> io::Result<u64> {
-        self.fs_may_change()?;
-        self.kept_files.forget(to);
+    /// Write the file `path`, not canonicalised, with all that `from` gives. It gets its name when it
+    /// is complete, so a program that is stopped leaves no part of it there.
+    ///
+    /// Black-box Stata 19.5: `copy, replace` puts a new file in the place of the old one, so that
+    /// the target of a link and other names of the same file keep their content.
+    /// `unzipfile, replace` writes `in_place`.
+    ///
+    /// An error may hold the [`SessionError`] of a refused path or of `from`.
+    pub(crate) fn fs_write_from(
+        &self,
+        path: &Path,
+        replace: bool,
+        in_place: bool,
+        mut from: impl io::Read,
+    ) -> io::Result<()> {
+        let allow = |path: &Path| {
+            self.authorize_path(path, PathAccess::Write)
+                .map_err(io::Error::other)
+        };
+        let mut allowed = allow(path)?;
         if let Some(fs) = &self.memory_fs {
-            fs.copy(from, to, replace)
-        } else {
-            if !replace && fs::symlink_metadata(to).is_ok() {
-                return Err(io::Error::new(
-                    io::ErrorKind::AlreadyExists,
-                    format!("file {} already exists", to.display()),
-                ));
-            }
-            // Creating the target would empty the source.
-            if is_same_file(from, to) {
-                return Ok(fs::metadata(from)?.len());
-            }
-            // `fs::copy` would also copy the permissions, and nothing could replace the copy of a
-            // read-only file. Stata makes an ordinary file.
-            io::copy(&mut fs::File::open(from)?, &mut fs::File::create(to)?)
+            let mut bytes = Vec::new();
+            from.read_to_end(&mut bytes)?;
+            return fs.write_bytes(&allowed, &bytes, replace, false);
         }
+        self.fs_may_change_file(&allowed)?;
+        let old = fs::symlink_metadata(path).ok();
+        if old.is_some() {
+            if !replace {
+                return Err(io::ErrorKind::AlreadyExists.into());
+            }
+            let mut options = fs::OpenOptions::new();
+            options.write(true);
+            if in_place || !path.is_file() {
+                let mut file = options.create(true).truncate(true).open(&allowed)?;
+                return io::copy(&mut from, &mut file).map(drop);
+            }
+            // Whether it may be changed; its folder alone would allow the replacement.
+            options.open(&allowed)?;
+        }
+        // The policy follows a link, so for the folder of one it is asked about another name.
+        let link = old.is_some_and(|old| old.is_symlink());
+        if link {
+            allowed = allow(&path.with_file_name(".rustata-copy"))?;
+        }
+        let free = WorkspaceRootPolicy::Unrestricted;
+        let policy: &WorkspaceRootPolicy = if self.is_session_tempfile(&allowed) {
+            &free
+        } else {
+            &self.workspace_policy
+        };
+        let (folder, name) = (policy.open_confined_parent(&allowed)).map_err(|err| match err {
+            ConfinedOpenError::Io { error, .. } => error,
+            denied => io::Error::other(confined_open_error(&denied, path)),
+        })?;
+        let name = path.file_name().filter(|_| link).unwrap_or(&name);
+        folder.replace_from(name, from)
     }
 
     /// Read a `.dta` dataset from `path` (virtual or native).
@@ -5279,20 +5316,6 @@ impl StataSession {
             working_directory: self.working_directory.clone(),
             entries: (*self.transcript).clone(),
         }
-    }
-}
-
-/// Whether two paths lead to one file, through any spelling or link.
-fn is_same_file(a: &Path, b: &Path) -> bool {
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::MetadataExt as _;
-        let id = |path| fs::metadata(path).map(|m| (m.dev(), m.ino()));
-        matches!((id(a), id(b)), (Ok(a), Ok(b)) if a == b)
-    }
-    #[cfg(not(unix))]
-    {
-        matches!((fs::canonicalize(a), fs::canonicalize(b)), (Ok(a), Ok(b)) if a == b)
     }
 }
 
