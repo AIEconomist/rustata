@@ -751,9 +751,9 @@ pub fn exec_statsby(
         }
         // Stata finds out on all of the data whether the command takes an `if`: with `in 1/N`,
         // else with an `if` alone, else without both, and then the other groups are dropped.
-        // `eststo` in front takes neither. Groups that follow one another from the first row on,
-        // those with missing `by()` values last, get an `in`; so do they from the bare command if
-        // there is an `in` already, and the total then gets the qualifiers that did not work.
+        // `eststo` in front takes neither. Groups that follow one another from the first row on
+        // (in `tsset` data, those with missing `by()` values last) get an `in`; so do they
+        // from the bare command if there is an `in` already, and the total then gets the qualifiers that did not work.
         let mut cut_groups = CutGroups::Rows;
         let mut bare = false;
         let mut takes_in = !stored;
@@ -792,7 +792,9 @@ pub fn exec_statsby(
         }
         // A program sees the order of the groups, and so do the data that stay in memory.
         let mut place = all.clone();
-        if unsorted.ts_var().is_some() || !is_program && (opts.clear || opts.saving.is_none()) {
+        let sorts =
+            unsorted.ts_var().is_none() && (is_program || !opts.clear && opts.saving.is_some());
+        if !sorts {
             session.inner_sort_of_kept(&kept, &by_vars);
         } else {
             sort_by_group(
@@ -812,9 +814,13 @@ pub fn exec_statsby(
         let by_columns = by_vars.iter().filter_map(|v| original.variable(v));
         let by_columns: Vec<_> = by_columns.collect();
         if other_periods && takes_in {
+            // Sorted data have one group behind the other, wherever missing values stand.
             let unnamed = |rows: &[usize]| by_columns.iter().any(|v| cell_is_missing(v, rows[0]));
             let named = groups.iter().filter(|rows| !unnamed(rows)).flatten();
-            if kept_rows.last() < Some(&kept_rows.len()) && named.zip(&all).all(|(a, b)| a == b) {
+            let in_order = || {
+                kept_rows.last() < Some(&kept_rows.len()) && named.zip(&all).all(|(a, b)| a == b)
+            };
+            if sorts || in_order() {
                 cut_groups = CutGroups::Ranges;
             }
         }

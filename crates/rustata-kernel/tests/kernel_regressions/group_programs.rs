@@ -70,7 +70,8 @@ fn an_older_model_needs_an_expression_list() {
 #[test]
 fn programs_see_the_order_of_the_data() {
     let dir = tempfile::tempdir().unwrap();
-    let data = "set obs 60\ngen g = 1 + mod(_n*7, 3)\ngen id = _n\ngen h = 1\nsort id\n";
+    let data = "set obs 60\ngen g = 1 + mod(_n*7, 3)\ngen id = _n\ngen h = 1\n\
+                gen str1 s = cond(mod(_n, 4) == 0, \"\", \"b\")\ngen m = 1 if mod(_n, 5) > 0\nsort id\n";
     let program = |syntax: &str| {
         format!(
             "program p, rclass\n {syntax}\n return scalar f = \"`if'\" != \"\"\n \
@@ -105,6 +106,14 @@ fn programs_see_the_order_of_the_data() {
         ),
         ("syntax if", "by(h) clear", "f == 1 & n == 0"),
         ("syntax in", "by(h) clear", "f == 0 & n == 1"),
+        // Missing values of `by()` in front of others
+        ("syntax in", "by(s, missing) clear", "_N == 2 & n == 1"),
+        ("syntax in", "by(g m, missing) clear", "_N == 6 & n == 1"),
+        (
+            "syntax [if] [in]",
+            "by(g s, missing) clear",
+            "_N == 6 & f == 0 & n == 1",
+        ),
     ] {
         let command = if syntax == "syntax varlist" {
             "p id"
