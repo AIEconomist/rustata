@@ -21,12 +21,12 @@ use crate::estimation::factor::{
 };
 use crate::estimation::heavy_math::{
     DesignScale, combine_designs, inv_mills, ln_norm_cdf, maximize_damped, norm_cdf,
-    resolve_single_var,
+    resolve_single_var, weighted_ols,
 };
 use crate::estimation::ml_common::{
     MlDerivs, MlProblem, Technique, VceSpec, abbrev, chi2_tail, cluster_groups, effective_n, embed,
-    gather_x, is_ignorable_ml_option, kept_values, parse_iterate, parse_vce, put, put_macros,
-    put_weight_macros, screen_collinear, sym_invsym_pivoted, symmetrize, wald_invsym,
+    gather_x, is_ignorable_ml_option, kept_values, maximize_as_ml, parse_iterate, parse_vce, put,
+    put_macros, put_weight_macros, screen_collinear, sym_invsym_pivoted, symmetrize, wald_invsym,
 };
 use crate::estimation::ordered_products::{Cells, FEW_COLS, Products, Table};
 use crate::estimation::result::{
@@ -710,7 +710,7 @@ fn exec_fracreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
         }
     }
 
-    MlTolerances::from_command(rest)?;
+    let tolerances = MlTolerances::from_command(rest)?;
 
     // Replay: `fracreg [, or level(#) ...]`
     if main_raw.trim().is_empty() {
@@ -990,7 +990,9 @@ fn exec_fracreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
                 px,
                 threads,
             };
-            let fit = maximize_damped(&prob, b0_x, max_iter, &cancel)?;
+            // Black-box Stata 19.5 (`iterate(0)`): the coefficients of `regress`, without the offset.
+            let start = weighted_ols(&x_std, &y, &w_opt, n, px).unwrap_or(b0_x);
+            let fit = maximize_as_ml(&prob, start, max_iter, &tolerances, &cancel)?;
             let b_orig = x_scale.beta_to_orig(&fit.b);
 
             let (mut bread_std, _) = sym_invsym_pivoted(&fit.derivs.neg_h, px);

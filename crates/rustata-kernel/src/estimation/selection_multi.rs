@@ -24,8 +24,8 @@ use crate::estimation::VceOptionBuilder;
 use crate::estimation::count_censored::{resolve_ml_vce, validate_ml_vce, wald_model_test};
 use crate::estimation::design_rows::{DesignRows, row_dots_from};
 use crate::estimation::factor::{
-    FittedColumnSpec, FittedComponent, expand_design_matrix, expand_plain_wildcards,
-    parse_factor_varlist,
+    ExpandedDesignMatrix, FittedColumnSpec, FittedComponent, expand_design_matrix,
+    expand_plain_wildcards, parse_factor_varlist,
 };
 use crate::estimation::fixreg_bridge::extract_numeric_vec;
 use crate::estimation::glm_count::parse_stata_float;
@@ -45,11 +45,11 @@ use crate::estimation::ml_common::{
     COLLINEAR_TOL, MlDerivs, MlFit, MlProblem, ModelDataSpec, Technique, VceSpec, abbrev,
     build_model_data, chi2_tail, cluster_groups, cross, cross_vec, effective_n, embed, f_tail,
     fmt_value, gather_x, invert_sym, is_ignorable_ml_option, kept_values, mat_vec, matmul,
-    parse_iterate, parse_vce, put, put_macros, put_weight_macros, sandwich, screen_collinear,
-    sym_invsym_pivoted, symmetrize, wald,
+    maximize_as_ml, parse_iterate, parse_vce, put, put_macros, put_weight_macros, sandwich,
+    screen_collinear, sym_invsym_pivoted, symmetrize, wald,
 };
 use crate::estimation::panel_columns::{PanelColumns, small};
-use crate::estimation::probit::{build_omitted_screen_cols, screen_column_float32};
+use crate::estimation::probit::{build_omitted_screen_cols, probit_as_is, screen_column_float32};
 use crate::estimation::result::{
     DEFAULT_CONFIDENCE_LEVEL, DisplayOptions, EstimationResult, FeKeyAtom, PredictionLink,
     abbreviated_display_option, is_level_option, parse_level_option,
@@ -3841,7 +3841,7 @@ fn exec_biprobit_inner(session: &mut StataSession, rest: &str) -> Result<(), Ses
         }
     }
 
-    MlTolerances::from_command(rest)?;
+    let tolerances = MlTolerances::from_command(rest)?;
     if try_replay_multi(session, "biprobit", main_raw, level, display)? {
         return Ok(());
     }
@@ -4008,8 +4008,13 @@ fn exec_biprobit_inner(session: &mut StataSession, rest: &str) -> Result<(), Ses
     };
     let cancel = session.cancel_token().clone();
 
-    let (b1_init, _, ll1) = fit_quick_probit(&x1, &y1, &w, &off1, n, p1, &cancel)?;
-    let (b2_init, _, ll2) = fit_quick_probit(&x2, &y2, &w, &off2, n, p2, &cancel)?;
+    // Black-box Stata 19.5 (`iterate(0)`): the estimates of `probit, asis`.
+    let start = |exp: &ExpandedDesignMatrix, kept: &[usize], constant, y: &[bool], off: &[f64]| {
+        let columns: Vec<&[f64]> = kept.iter().map(|&c| &exp.full_columns[c][..]).collect();
+        probit_as_is(&columns, constant, [&w, off], y, &tolerances, &cancel)
+    };
+    let (b1_init, ll1) = start(&exp1, &kept1, !nocons1, &y1, &off1)?;
+    let (b2_init, ll2) = start(&exp2, &kept2, !nocons2, &y2, &off2)?;
     let ll_c = ll1 + ll2;
 
     let mut b0 = Vec::with_capacity(p1 + p2 + 1);
@@ -4035,7 +4040,14 @@ fn exec_biprobit_inner(session: &mut StataSession, rest: &str) -> Result<(), Ses
             ]
         }),
     };
-    let fit = maximize_damped(&prob, b0, max_iter, &cancel)?;
+    let few = max_iter.min(100);
+    let fit = match maximize_as_ml(&prob, b0.clone(), few, &tolerances, &cancel) {
+        Ok(fit) if fit.converged || few == max_iter => fit,
+        _ => {
+            cancel.check()?;
+            maximize_damped(&prob, b0, max_iter, &cancel)?
+        }
+    };
 
     let p = p1 + p2 + 1;
     let n_eff = effective_n(&w, &all_rows, w_kind);
@@ -4972,12 +4984,18 @@ fn pooled_logit(
 /// When `ml` stops (`help maximize`): the relative change in the coefficients or in the log
 /// likelihood is small, and so is the gradient scaled by the information, `g I^-1 g'`.
 pub(crate) struct MlTolerances {
-    coefficients: f64,
-    likelihood: f64,
-    scaled_gradient: f64,
+    pub(crate) coefficients: f64,
+    pub(crate) likelihood: f64,
+    pub(crate) scaled_gradient: f64,
 }
 
 impl MlTolerances {
+    pub(crate) const DEFAULT: Self = Self {
+        coefficients: 1e-6,
+        likelihood: 1e-7,
+        scaled_gradient: 1e-5,
+    };
+
     pub(crate) fn from_command(rest: &str) -> Result<Self, SessionError> {
         Self::from_options(split_options(rest).1)
     }
@@ -4985,7 +5003,12 @@ impl MlTolerances {
     /// `tolerance()`, `ltolerance()`, and `nrtolerance()`. `-1` asks for the default, and no other
     /// negative number is valid (black-box Stata 19.5).
     pub(crate) fn from_options(options: &str) -> Result<Self, SessionError> {
-        let mut values = [1e-6, 1e-7, 1e-5];
+        let Self {
+            coefficients,
+            likelihood,
+            scaled_gradient,
+        } = Self::DEFAULT;
+        let mut values = [coefficients, likelihood, scaled_gradient];
         let mut seen = [false; 3];
         for OptionToken { name, arg, .. } in split_option_tokens(options) {
             let lower = name.to_ascii_lowercase();

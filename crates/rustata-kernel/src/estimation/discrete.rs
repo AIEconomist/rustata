@@ -31,8 +31,8 @@ use crate::estimation::factor::{FittedColumnSpec, FittedComponent, UnseenLevelPo
 use crate::estimation::ml_common::{
     MlDerivs, MlProblem, ModelData, ModelDataSpec, Technique, VceSpec, abbrev, build_model_data,
     chi2_tail, cluster_groups, effective_n, embed, fmt_value, gather_x, invert_sym,
-    is_ignorable_ml_option, kept_values, maximize, parse_iterate, parse_vce, put, put_macros,
-    put_weight_macros, row_matrix, sandwich, sandwich_rows, screen_collinear, wald,
+    is_ignorable_ml_option, kept_values, maximize, maximize_as_ml, parse_iterate, parse_vce, put,
+    put_macros, put_weight_macros, row_matrix, sandwich, sandwich_rows, screen_collinear, wald,
 };
 use crate::estimation::ml_constraints::{Restricted, is_constraints};
 use crate::estimation::ordered_products::{Cells, Products, Table};
@@ -41,6 +41,7 @@ use crate::estimation::predict::{
 };
 use crate::estimation::result::{EstimationResult, PredictionLink};
 use crate::estimation::sample::WeightKind;
+use crate::estimation::selection_multi::MlTolerances;
 use crate::runtime::ado_loader::split_option_tokens;
 use crate::session::{SessionError, StataSession};
 
@@ -692,6 +693,7 @@ fn exec_ordered(
         return est.publish_owned_with_display(session, level, display);
     }
     let opts = parse_common_opts(cmd, opts_raw)?;
+    let tolerances = MlTolerances::from_options(opts_raw)?;
     let mut extra_numeric = Vec::new();
     if let Some(o) = &opts.offset {
         extra_numeric.push(o.clone());
@@ -787,7 +789,7 @@ fn exec_ordered(
     session.clear_estimation();
     let fit = match &restricted {
         Some(r) => r.maximize(&problem, &b0, true, opts.max_iter, &cancel)?,
-        None => maximize(&problem, b0, opts.max_iter, &cancel)?,
+        None => maximize_as_ml(&problem, b0, opts.max_iter, &tolerances, &cancel)?,
     };
     let p = k + ncut;
     let v_oim = match &restricted {
@@ -1339,6 +1341,7 @@ impl MlProblem for MlogitProblem<'_> {
 fn exec_mlogit_inner(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     let (main_raw, opts_raw) = split_options(rest);
     let opts = parse_common_opts("mlogit", opts_raw)?;
+    let tolerances = MlTolerances::from_options(opts_raw)?;
     if main_raw.trim().is_empty() {
         let Some(est) = session.active_estimation().cloned() else {
             return Err(SessionError::runtime(301, "last estimates not found"));
@@ -1444,7 +1447,7 @@ fn exec_mlogit_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessi
     if problem.dim() == 0 && !matches!(vce, VceSpec::Oim) {
         return Err(SessionError::runtime(2000, "no observations"));
     }
-    let fit = maximize(&problem, b0, opts.max_iter, &cancel)?;
+    let fit = maximize_as_ml(&problem, b0, opts.max_iter, &tolerances, &cancel)?;
     let q = problem.dim();
     let v_oim = invert_sym(&fit.derivs.neg_h, q)
         .ok_or_else(|| SessionError::runtime(430, "Hessian is not negative semidefinite"))?;

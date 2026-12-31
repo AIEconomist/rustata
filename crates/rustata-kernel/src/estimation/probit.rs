@@ -40,6 +40,7 @@ use crate::estimation::sample::{
     SampleIndexMap, SampleRoleSpec, WeightKind, build_estimation_sample,
     extract_weight_clause_with_default,
 };
+use crate::estimation::selection_multi::MlTolerances;
 use crate::parallel::for_each_task;
 use crate::runtime::ado_loader::split_option_tokens;
 use crate::session::{
@@ -1055,10 +1056,44 @@ impl MlProblem for BinaryData<'_> {
     }
 }
 
+/// The coefficients and the log likelihood of `probit, asis` for other commands to start from.
+/// With `constant` the last column is the constant.
+pub(crate) fn probit_as_is(
+    columns: &[&[f64]],
+    constant: bool,
+    [w, off]: [&[f64]; 2],
+    y: &[bool],
+    tolerances: &MlTolerances,
+    cancel: &crate::session::CancelToken,
+) -> Result<(Vec<f64>, f64), SessionError> {
+    let (link, p) = (BinaryLink::Probit, columns.len());
+    let rows: Vec<usize> = (0..y.len()).collect();
+    let x = RowDesign::new(columns, &rows, 1);
+    let data = BinaryData {
+        link,
+        x: &x,
+        y,
+        w,
+        off,
+        p,
+        threads: 1,
+    };
+    let total: f64 = w.iter().sum();
+    let positive: f64 = w.iter().zip(y).filter(|(_, y)| **y).map(|(w, _)| w).sum();
+    let mut b0 = vec![0.0; p];
+    if constant && positive > 0.0 && positive < total {
+        let mean_off = w.iter().zip(off).map(|(w, off)| w * off).sum::<f64>() / total;
+        b0[p - 1] = link.null_intercept(positive / total) - mean_off;
+    }
+    let fit = newton_raphson(&data, b0, 300, tolerances, cancel)?;
+    Ok((fit.b, fit.derivs.ll))
+}
+
 fn newton_raphson(
     data: &BinaryData<'_>,
     b0: Vec<f64>,
     max_iter: usize,
+    tolerances: &MlTolerances,
     cancel: &crate::session::CancelToken,
 ) -> Result<FitOutcome, SessionError> {
     let p = data.p;
@@ -1165,13 +1200,13 @@ fn newton_raphson(
         }
         let next = data.derivs(&mut accepted);
         iterations = it;
-        let ltol = (next.ll - cur.ll).abs() / (cur.ll.abs() + 1.0) < 1e-7;
+        let ltol = (next.ll - cur.ll).abs() / (cur.ll.abs() + 1.0) < tolerances.likelihood;
         let tol = b_new
             .iter()
             .zip(&b)
             .map(|(n, o)| (n - o).abs() / (o.abs() + 1.0))
             .fold(0.0, f64::max)
-            < 1e-6;
+            < tolerances.coefficients;
         let (inv_next, rank_next, active_next) = invert_neg_h(&next.neg_h, &col_norm2, p);
         let next_grad_inf = next.grad.iter().map(|g| g.abs()).fold(0.0f64, f64::max);
         // Black-box Stata 19.5 `moptimize`:
@@ -1199,7 +1234,7 @@ fn newton_raphson(
                 let g = &next.grad;
                 let v = mat_vec(&inv_next, g, p);
                 let q = g.iter().zip(&v).map(|(a, c)| a * c).sum::<f64>();
-                q.is_finite() && q.abs() < 1e-5
+                q.is_finite() && q.abs() < tolerances.scaled_gradient
             }
         };
         b = b_new;
@@ -1395,7 +1430,7 @@ fn solve_binary_replicate(
             b0[cpos] = link.null_intercept(sy_r / sw_r) - mean_off_r;
         }
     }
-    let rep_fit = newton_raphson(&rep_data, b0, max_iter, cancel)?;
+    let rep_fit = newton_raphson(&rep_data, b0, max_iter, &MlTolerances::DEFAULT, cancel)?;
     if (!iterate_specified && !rep_fit.converged) || !rep_fit.b.iter().all(|v| v.is_finite()) {
         return Ok(None);
     }
@@ -2885,7 +2920,7 @@ fn exec_binary_mle(
     }
     let fit = match &restricted {
         Some(r) => FitOutcome::from(r.maximize(&data, &b0, true, max_iter, &cancel)?),
-        None => newton_raphson(&data, b0, max_iter, &cancel)?,
+        None => newton_raphson(&data, b0, max_iter, &MlTolerances::DEFAULT, &cancel)?,
     };
     let ll = fit.derivs.ll;
     let col_norm2 = data.col_norm2();
