@@ -68,7 +68,7 @@ foreach seed in 1 24 {
     generate byte y = .5 * x + u + rlogistic() > 0
     quietly replace y = 1 if rare & !rarer
     foreach c in xtlogit xtprobit {
-        foreach options in "" "vce(cluster id)" "iterate(0)" "iterate(3)" {
+        foreach options in "" "iterate(0)" "ltolerance(.01) nrtolerance(10)" "nonrtolerance tolerance(.1)" {
             quietly capture `c' y x rare rarer i.region, `options'
             local rc = _rc
             matrix b = e(b)
@@ -163,6 +163,7 @@ foreach options in `"eqlabels("" "var(cons)" "var(e)", none)"' ///
             quietly replace line = `"`macval(line)'"' in L
             file read in line
         }
+        quietly drop if strpos(line, "creatim")
         file close in
     }
 }

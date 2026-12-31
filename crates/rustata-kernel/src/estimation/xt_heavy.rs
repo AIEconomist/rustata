@@ -78,7 +78,8 @@ use crate::estimation::sample::{
     extract_weight_clause_with_default,
 };
 use crate::estimation::selection_multi::run_clogit_engine;
-use crate::estimation::xt_re_panel::{BinaryPanels, fit_binary};
+use crate::estimation::xt_re_panel::{BinaryPanels, fit_binary, stop_option};
+use crate::estimation::zero_inflated::{DEFAULT_STOP, Stop};
 use crate::parallel::for_each_task;
 use crate::runtime::ado_loader::{OptionToken, split_option_tokens};
 use crate::session::{
@@ -4271,6 +4272,7 @@ fn exec_xt_binary_inner(
     let mut intmethod = XtQuadMethod::Mvaghermite;
     let mut nonest = false;
     let mut max_iter = 300usize;
+    let mut stop = DEFAULT_STOP;
     let mut explicit_iterate = false;
     let mut i_override: Option<String> = None;
     let mut vce_builder = VceOptionBuilder::<VceSpec, String>::default();
@@ -4373,6 +4375,7 @@ fn exec_xt_binary_inner(
             && arg.is_none()
         {
             display.set(d);
+        } else if stop_option(&mut stop, &lower, arg.as_deref())? || lower == "qtolerance" {
         } else if abbrev(&lower, "technique", 4) {
             technique.set(arg.as_deref())?;
         } else if is_ignorable_ml_option(&lower)
@@ -4648,7 +4651,11 @@ fn exec_xt_binary_inner(
             weight: data.weight.is_some().then_some(&weight[..]),
         };
         let nodes = (n_quad, intmethod == XtQuadMethod::Mvaghermite);
-        let (fit, parts) = fit_binary(&rows, &pooled, nodes, max_iter, robust, threads, &cancel)?;
+        let stop = Stop {
+            iterate: max_iter,
+            ..stop
+        };
+        let (fit, parts) = fit_binary(&rows, &pooled, nodes, stop, robust, threads, &cancel)?;
         let (mut bread, rank) = sym_invsym_pivoted(&fit.derivs.neg_h, p_act);
         let mut scores = Vec::new();
         if let Some((derivs, of_panels)) = parts {

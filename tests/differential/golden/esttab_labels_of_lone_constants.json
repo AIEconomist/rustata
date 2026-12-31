@@ -9,7 +9,7 @@
     "sample": null,
     "dataset": {
       "dataset_label": null,
-      "n_obs": 206,
+      "n_obs": 201,
       "variables": [
         {
           "name": "line",
@@ -91,10 +91,6 @@
             {
               "kind": "str_l_text",
               "value": "{\\rtf1\\ansi\\deff0 {\\fonttbl\\f0\\fnil Times New Roman;}"
-            },
-            {
-              "kind": "str_l_text",
-              "value": "{\\info {\\author .}{\\company .}{\\title .}{\\creatim\\yr2026\\mo12\\dy31\\hr04\\min14}}"
             },
             {
               "kind": "str_l_text",
@@ -246,10 +242,6 @@
             },
             {
               "kind": "str_l_text",
-              "value": "{\\info {\\author .}{\\company .}{\\title .}{\\creatim\\yr2026\\mo12\\dy31\\hr04\\min14}}"
-            },
-            {
-              "kind": "str_l_text",
               "value": "\\deflang1033\\plain\\fs24"
             },
             {
@@ -395,10 +387,6 @@
             {
               "kind": "str_l_text",
               "value": "{\\rtf1\\ansi\\deff0 {\\fonttbl\\f0\\fnil Times New Roman;}"
-            },
-            {
-              "kind": "str_l_text",
-              "value": "{\\info {\\author .}{\\company .}{\\title .}{\\creatim\\yr2026\\mo12\\dy31\\hr04\\min14}}"
             },
             {
               "kind": "str_l_text",
@@ -567,10 +555,6 @@
             {
               "kind": "str_l_text",
               "value": "{\\rtf1\\ansi\\deff0 {\\fonttbl\\f0\\fnil Times New Roman;}"
-            },
-            {
-              "kind": "str_l_text",
-              "value": "{\\info {\\author .}{\\company .}{\\title .}{\\creatim\\yr2026\\mo12\\dy31\\hr04\\min14}}"
             },
             {
               "kind": "str_l_text",
@@ -754,10 +738,6 @@
             },
             {
               "kind": "str_l_text",
-              "value": "{\\info {\\author .}{\\company .}{\\title .}{\\creatim\\yr2026\\mo12\\dy31\\hr04\\min14}}"
-            },
-            {
-              "kind": "str_l_text",
               "value": "\\deflang1033\\plain\\fs24"
             },
             {
@@ -852,7 +832,7 @@
       "sort_keys": [],
       "unordered_tie_keys": null
     },
-    "stdout": "Number of observations (_N) was 0, now 150.\n\nPanel variable: id (balanced)\n(75 real changes made)\n  2.     foreach kind in txt rtf {\n  3.         local ++at\n  4.         quietly esttab m1 m2 using t`at'.`kind', cells(none) nonotes `options'\n  5.         quietly esttab m1 using t`at'.`kind', keep(x _cons) b(1) not nonotes nostar append `options'\n  6.         file open in using t`at'.`kind', read text\n  7.         file read in line\n  8.         while !r(eof) {\n  9.             quietly set obs `= _N + 1'\n 10.             quietly replace line = `\"`macval(line)'\"' in L\n 11.             file read in line\n 12.         }\n 13.         file close in\n 14.     }\n 15. }\n",
+    "stdout": "Number of observations (_N) was 0, now 150.\n\nPanel variable: id (balanced)\n(75 real changes made)\n  2.     foreach kind in txt rtf {\n  3.         local ++at\n  4.         quietly esttab m1 m2 using t`at'.`kind', cells(none) nonotes `options'\n  5.         quietly esttab m1 using t`at'.`kind', keep(x _cons) b(1) not nonotes nostar append `options'\n  6.         file open in using t`at'.`kind', read text\n  7.         file read in line\n  8.         while !r(eof) {\n  9.             quietly set obs `= _N + 1'\n 10.             quietly replace line = `\"`macval(line)'\"' in L\n 11.             file read in line\n 12.         }\n 13.         quietly drop if strpos(line, \"creatim\")\n 14.         file close in\n 15.     }\n 16. }\n",
     "output_files": {},
     "completed": true
   }

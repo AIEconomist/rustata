@@ -647,21 +647,55 @@ pub(crate) struct BinaryPanels<'a> {
     pub(crate) weight: Option<&'a [f64]>,
 }
 
+/// Read `word(arg)` into `stop` if it says how the optimizer goes on or when it stops.
+pub(crate) fn stop_option(
+    stop: &mut Stop,
+    word: &str,
+    arg: Option<&str>,
+) -> Result<bool, SessionError> {
+    let limits = [
+        ("tolerance", 3, &mut stop.tol),
+        ("ltolerance", 4, &mut stop.ltol),
+        ("nrtolerance", 5, &mut stop.nrtol),
+        ("gtolerance", 4, &mut stop.gtol),
+    ];
+    for (name, least, limit) in limits {
+        if abbrev(word, name, least) {
+            let invalid = || SessionError::runtime(198, format!("{name}() invalid"));
+            *limit = arg.and_then(typed_number).ok_or_else(invalid)?;
+            return Ok(true);
+        }
+    }
+    let (difficult, never) = (
+        abbrev(word, "difficult", 3),
+        abbrev(word, "nonrtolerance", 7),
+    );
+    if arg.is_some() || !difficult && !never {
+        return Ok(false);
+    }
+    if difficult {
+        stop.hybrid = true;
+    } else {
+        stop.nrtol = f64::INFINITY;
+    }
+    Ok(true)
+}
+
+/// What `vce(robust)` and `vce(cluster)` are made of: the information and the scores of the panels.
+type Sandwich = (MlDerivs, Vec<f64>);
+
 /// Fit a binary outcome with a normal effect for every panel, by quadrature with `points` nodes that
-/// follow mean and variance of the effect if they are `adaptive`. The parameters are the coefficients, from `pooled` on,
-/// and the log of the variance.
-///
-/// If the variance is to be `robust`, the second part of the result has the information and the scores of
-/// the panels for it.
+/// follow mean and variance of the effect if they are `adaptive`. The parameters are the
+/// coefficients, from `pooled` on, and the log of the variance.
 pub(crate) fn fit_binary(
     data: &BinaryPanels<'_>,
     pooled: &[f64],
     (points, adaptive): (usize, bool),
-    iterate: usize,
+    stop: Stop,
     robust: bool,
     threads: usize,
     cancel: &CancelToken,
-) -> Result<(MlFit, Option<(MlDerivs, Vec<f64>)>), SessionError> {
+) -> Result<(MlFit, Option<Sandwich>), SessionError> {
     let sign = |y: &f64| if *y != 0.0 { 1.0 } else { -1.0 };
     let problem = PanelMl {
         x: data.x,
@@ -696,10 +730,6 @@ pub(crate) fn fit_binary(
         }
         (start, best) = (next, ll);
     }
-    let stop = Stop {
-        iterate,
-        ..DEFAULT_STOP
-    };
     let (fit, _) = maximize(&problem, start, stop, cancel)?;
     let parts = robust.then(|| problem.evaluate_for(&fit.b, true));
     Ok((fit, parts))
@@ -744,6 +774,9 @@ impl Options {
         {
             let lower = option.to_ascii_lowercase();
             let arg = arg.as_deref().map(str::trim);
+            if stop_option(&mut out.stop, &lower, arg)? {
+                continue;
+            }
             let refused = || SessionError::runtime(198, format!("option {option} not allowed"));
             let deferred = || SessionError::not_implemented(format!("{name} with {option}"));
             let number = || {
@@ -810,10 +843,6 @@ impl Options {
                 (word, _) if abbrev(word, "iterate", 4) => {
                     (out.stop.iterate, out.limited) = (parse_iterate(arg)?, true);
                 }
-                (word, None) if abbrev(word, "difficult", 3) => out.stop.hybrid = true,
-                (word, Some(_)) if abbrev(word, "tolerance", 3) => out.stop.tol = number()?,
-                (word, Some(_)) if abbrev(word, "ltolerance", 4) => out.stop.ltol = number()?,
-                (word, Some(_)) if abbrev(word, "nrtolerance", 5) => out.stop.nrtol = number()?,
                 (word, Some("nr")) if abbrev(word, "technique", 4) => {}
                 (word, Some(_)) if abbrev(word, "technique", 4) => return Err(deferred()),
                 (word, _) if is_level_option(word) => out.level = parse_level_option(arg)?,
@@ -823,7 +852,6 @@ impl Options {
                 | ("from" | "constraints", Some(_)) => return Err(deferred()),
                 ("nogroup", None) if !tobit => {}
                 ("vsquish" | "nolstretch" | "lstretch" | "shownrtolerance" | "dots", None) => {}
-                ("nonrtolerance", None) => out.stop.nrtol = f64::INFINITY,
                 (word, _) if is_ignorable_ml_option(word) => {}
                 _ => return Err(refused()),
             }
