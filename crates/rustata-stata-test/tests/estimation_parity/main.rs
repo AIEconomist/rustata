@@ -43,6 +43,7 @@ mod missing_times_parity;
 mod multiple_comparisons;
 mod multivariate_tables_parity;
 mod old_version_mixed_parity;
+mod old_version_statistics_parity;
 mod omitted_term_parity;
 mod postest_resampling_parity;
 mod prefix_replications_parity;
