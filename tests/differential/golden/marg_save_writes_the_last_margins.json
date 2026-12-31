@@ -1,0 +1,458 @@
+{
+  "schema_version": 1,
+  "case_id": "marg_save_writes_the_last_margins",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {},
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": "Created by command margins; also see char list",
+      "n_obs": 3,
+      "variables": [
+        {
+          "name": "_deriv",
+          "storage_type": {
+            "kind": "byte"
+          },
+          "label": "Derivatives w.r.t.",
+          "display_format": "%9.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            }
+          ]
+        },
+        {
+          "name": "_term",
+          "storage_type": {
+            "kind": "byte"
+          },
+          "label": "Margin term index",
+          "display_format": "%9.0g",
+          "value_label_name": "_term",
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "_predict",
+          "storage_type": {
+            "kind": "byte"
+          },
+          "label": "predict() option index",
+          "display_format": "%9.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            }
+          ]
+        },
+        {
+          "name": "_at",
+          "storage_type": {
+            "kind": "byte"
+          },
+          "label": "Covariates fixed values index",
+          "display_format": "%9.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            }
+          ]
+        },
+        {
+          "name": "_atopt",
+          "storage_type": {
+            "kind": "byte"
+          },
+          "label": "at() option index",
+          "display_format": "%9.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            }
+          ]
+        },
+        {
+          "name": "_margin",
+          "storage_type": {
+            "kind": "double"
+          },
+          "label": "Pr(d), predict()",
+          "display_format": "%10.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.3135082718085066
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.4818219802984924
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.5179963271248919
+              }
+            }
+          ]
+        },
+        {
+          "name": "_se_margin",
+          "storage_type": {
+            "kind": "double"
+          },
+          "label": "Standard error",
+          "display_format": "%10.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.04513171052089042
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.04894178457209663
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.04917504697511819
+              }
+            }
+          ]
+        },
+        {
+          "name": "_statistic",
+          "storage_type": {
+            "kind": "double"
+          },
+          "label": "z-statistic",
+          "display_format": "%10.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 6.946518715779472
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 9.844797947420892
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 10.53372307680743
+              }
+            }
+          ]
+        },
+        {
+          "name": "_pvalue",
+          "storage_type": {
+            "kind": "double"
+          },
+          "label": "P>|z|",
+          "display_format": "%10.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3.744102802994844e-12
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 7.218412195780773e-23
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 6.039737533854242e-26
+              }
+            }
+          ]
+        },
+        {
+          "name": "_ci_lb",
+          "storage_type": {
+            "kind": "double"
+          },
+          "label": "80% Confidence interval, LB",
+          "display_format": "%10.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.25566965753475374
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.4191005596595754
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.45497596868819984
+              }
+            }
+          ]
+        },
+        {
+          "name": "_ci_ub",
+          "storage_type": {
+            "kind": "double"
+          },
+          "label": "80% Confidence interval, UB",
+          "display_format": "%10.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.37134688608225946
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.5445434009374094
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.5810166855615838
+              }
+            }
+          ]
+        },
+        {
+          "name": "_m1",
+          "storage_type": {
+            "kind": "byte"
+          },
+          "label": "g",
+          "display_format": "%9.0g",
+          "value_label_name": "gl",
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            }
+          ]
+        }
+      ],
+      "value_labels": {
+        "_term": {
+          "1": "g"
+        },
+        "gl": {
+          "0": "none",
+          "1": "some",
+          "2": "all"
+        }
+      },
+      "characteristics": [
+        {
+          "target": "_dta",
+          "name": "cmd",
+          "value": "margins"
+        },
+        {
+          "target": "_dta",
+          "name": "expression",
+          "value": "predict()"
+        },
+        {
+          "target": "_dta",
+          "name": "k_at",
+          "value": "0"
+        },
+        {
+          "target": "_dta",
+          "name": "marg_save_version",
+          "value": "2"
+        },
+        {
+          "target": "_dta",
+          "name": "margin_vars",
+          "value": "g"
+        },
+        {
+          "target": "_dta",
+          "name": "predict_label",
+          "value": "Pr(d)"
+        },
+        {
+          "target": "_dta",
+          "name": "title",
+          "value": "Predictive margins"
+        },
+        {
+          "target": "_m1",
+          "name": "varname",
+          "value": "g"
+        }
+      ],
+      "sort_keys": [],
+      "unordered_tie_keys": null
+    },
+    "stdout": "g: 95 9 3\n12 6 other values: \n\n     _margin    _pvalue     _ci_lb     _ci_ub  \n    .3135073   0.000000   0.221621   0.405394  \n    .4821272   0.000000   0.386454   0.577801  \ng, at(x = (-1 0 1)): 95 9 9\n15 18 other values: \n\n     _margin    _pvalue      _ci_lb     _ci_ub  \n    .0437725   0.200480   -0.023243   0.110788  \n    .0842562   0.103881   -0.017285   0.185797  \nh, dydx(x): 95 9 2\n12 4 other values: \n\n     _margin    _pvalue     _ci_lb     _ci_ub  \n    .2987518   0.000000   0.253704   0.343800  \n    .2987013   0.000000   0.252272   0.345130  \n, dydx(*): 95 9 6\n11 8 other values: \n\n     _margin    _pvalue     _ci_lb     _ci_ub  \n    .1686199   0.012855   0.035774   0.301466  \n     .204387   0.002328   0.072822   0.335951  \nr.g: 95 9 2\n12 4 other values: \n\n     _margin    _pvalue     _ci_lb     _ci_ub  \n    .1686199   0.012855   0.035774   0.301466  \n     .204387   0.002328   0.072822   0.335951  \ng, pwcompare: 95 9 3\n13 6 other values: \n\n     _margin    _pvalue     _ci_lb     _ci_ub  \n    .1686199   0.012855   0.035774   0.301466  \n     .204387   0.002328   0.072822   0.335951  \ng, over(h) level(90): 90 9 6\n13 12 other values: \n\n     _margin    _pvalue     _ci_lb     _ci_ub  \n    .3229424   0.000000   0.234385   0.411500  \n    .4945862   0.000000   0.400076   0.589096  \ng, predict(xb): 95 9 3\n12 6 other values: \n\n      _margin    _pvalue      _ci_lb      _ci_ub  \n    -1.201601   0.001008   -1.917816   -0.485385  \n       -.1955   0.532382   -0.809192    0.418192  \ng, pwcompare mcompare(bonferroni): 95 9 3\n13 6 other values: _pvalue _ci_lb _ci_ub\n\n     _margin    _pvalue     _ci_lb     _ci_ub  \n    .1686199   0.038566   0.006356   0.330884  \n     .204387   0.006984   0.043689   0.365085  \nr.g, mcompare(sidak): 95 9 2\n12 4 other values: _pvalue _ci_lb _ci_ub\n\n     _margin    _pvalue     _ci_lb     _ci_ub  \n    .1686199   0.025545   0.017032   0.320208  \n     .204387   0.004651   0.054261   0.354513  \n\n      _margin    _pvalue      _ci_lb      _ci_ub  \n    -.4054823   0.000000   -0.489575   -0.321390  \n    -.1713156   0.000000   -0.210427   -0.132204  \n     .1121515   0.007359    0.043322    0.180981  \n    -.2314893   0.000006   -0.315685   -0.147294  \n     .2933308   0.000000    0.233521    0.353140  \n     .4028049   0.000000    0.334196    0.471414  \n\n      _margin    _pvalue      _ci_lb      _ci_ub  \n    -.3727533   0.000000   -0.464285   -0.281222  \n     -.215299   0.000000   -0.273020   -0.157578  \n     .0381639   0.456009   -0.046047    0.122375  \n    -.2321003   0.000005   -0.315983   -0.148218  \n     .3345895   0.000000    0.264744    0.404435  \n     .4473993   0.000000    0.351569    0.543229  \n\n     _margin    _pvalue     _ci_lb     _ci_ub  \n    1.112602   0.002008   0.966815   1.258389  \n    1.112602   0.002008   0.966815   1.258389  \n\n      _margin    _pvalue      _ci_lb      _ci_ub  \n    -.4136157   0.019025   -0.582623   -0.244608  \n    -.1650428   0.128334   -0.356643    0.026558  \n     .1186345   0.315915   -0.142542    0.379811  \n    -.2437925   0.052909   -0.414382   -0.073203  \n     .2949812   0.043271    0.109742    0.480221  \n     .4088353   0.009171    0.293719    0.523952  \nno results 301\n, saving(posted) 602 15\n, saving(posted, replace) level(5) 198 15\n, saving(new) foo 198 15\n, level(90) 198 15\n, saving(, replace) 100 15\ng, saving(new) 101 0\n, saving(new) 301 0\n",
+    "output_files": {},
+    "completed": true
+  }
+}

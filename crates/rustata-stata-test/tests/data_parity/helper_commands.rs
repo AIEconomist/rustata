@@ -1,0 +1,301 @@
+//! Commands and functions that community programs call: `_marg_save`, `_mkvec`, `infix`,
+//! `bsubstr()`, `bstrlen()`, `fmtwidth()`, `c(obs_t)` and `: tsnorm`.
+
+use rustata_stata_test::{DiffCase, GoldenStore, run_case_from_env};
+
+/// Compares what the case prints and the data that it leaves.
+fn check(name: &str, script: &str) {
+    let case = DiffCase::new(name, format!("clear all\n{script}\n* @OBSERVE\n"));
+    let case = case.compare_dataset(true).compare_stdout(true);
+    run_case_from_env(&case, &GoldenStore::workspace_default())
+        .unwrap_or_else(|err| panic!("{}: {err}", case.case_id));
+}
+
+#[test]
+fn byte_functions_and_format_widths() {
+    check(
+        "byte_functions_and_format_widths",
+        r#"
+quietly set obs 3
+generate str8 s = cond(_n == 1, "añb", cond(_n == 2, "xyz", ""))
+generate str8 cut = bsubstr(s, 4, .)
+generate n = bstrlen(s)
+display bsubstr("hello", 2, 3) "|" bsubstr("hello", -3, 2) "|" bstrlen("né")
+foreach n in 100 101 32740 32741 {
+    quietly set obs `n'
+    display "`c(obs_t)' `=c(obs_t)'"
+}
+quietly keep in 1/3
+foreach s in l ldl L2D2 s1 f2l lf sd dl2s12 q l.x "" {
+    capture local r : tsnorm `s'
+    display "`s' " _rc " `r'"
+}
+foreach s in x ld.x l2l3.x L0.x ls4d.x l.nosuch 1.x i.x xyz.x "l.x l.y" L(1/2).x "" {
+    local r
+    capture local r : tsnorm `s', varname
+    display "`s' " _rc " `r'"
+}
+mata: st_local("cut", bsubstr("hello", 2, 3) + strofreal(bstrlen("né")))
+display "`cut'"
+capture display fmtwidth(3)
+display _rc
+foreach f in %9.0g %-12.3f %010.2f %8.0gc %s %12s %-5s %~20s %f %g %td %tc %tC %tm %tq %tw %th %ty %tg %tb %tdMonth_dd,_CCYY %tmMonth_CCYY %tcMonth_DD_hh:MM_AM %3000s abc {
+    display "`f' " fmtwidth("`f'")
+}
+display fmtwidth("")
+"#,
+    );
+}
+
+/// Only an exactly empty `saving()` is ignored, and it counts when the option is given twice.
+#[test]
+fn empty_saving_option_of_graphs() {
+    check(
+        "empty_saving_option_of_graphs",
+        r#"
+quietly set obs 9
+generate x = _n
+generate y = _n^2
+program show
+    capture `0'
+    local rc = _rc
+    local files : dir . files "*.gph"
+    display `"`0' -> `rc' `=subinstr(`"`files'"', char(34), "", .)'"'
+    foreach f of local files {
+        erase `"`f'"'
+    }
+end
+foreach opts in "saving()" "sav()" "saving" "saving(q)" "saving(q) saving()" "saving() saving(q)" "saving() saving()" "saving() saving" {
+    show twoway scatter y x, `opts'
+}
+show twoway (scatter y x) (line y x, saving())
+show twoway (scatter y x, saving()) (line y x), saving()
+show graph bar y, saving()
+show histogram y, saving()
+"#,
+    );
+}
+
+/// Files and a program that prints what one `infix` command left.
+const TEXT_FILES: &str = r#"
+file open w using a.raw, write text
+file write w "001 12.5abc  7" _n "002  3.0 de -8" _n "003  .a xyz" _n "" _n "005 1e2  q  9 extra" _n "006 xx.1hello1" _n
+file close w
+file open w using two.raw, write text
+file write w "1 aa" _n "10 20" _n "2 bb" _n "30 40" _n "3 cc" _n
+file close w
+file open w using unended.raw, write text
+file write w "001 abc 7" _n "002 de 81"
+file close w
+file open w using n.raw, write text
+file write w "300 1 2 1d2 +3  .z  .A 1,5" _n `""12" "ab""' _n "1" _tab "2" _n
+file close w
+program show
+    capture `0'
+    display `"`0' -> "' _rc " " _N " " c(k) " " c(changed)
+    if _rc | c(k) == 0 exit
+    foreach v of varlist _all {
+        local line "  `v' `: type `v'' `: format `v''"
+        capture confirm string variable `v'
+        local is_number = _rc
+        if !`is_number' quietly replace `v' = subinstr(subinstr(`v', char(34), "Q", .), char(10), "NL", .)
+        forvalues i = 1/`=_N' {
+            if `is_number' local line "`line'|`=`v'[`i']'"
+            else local line "`line'|`=`v'[`i']'"
+        }
+        display "`line'"
+    }
+    clear
+end
+"#;
+
+#[test]
+fn infix_specifications() {
+    let script = r#"
+show infix id 1-3 v 5-8 str s 9-11 n 12-14 using a.raw
+show infix int id 1 - 3 double v 5-8 str2 s 9-11 using a
+show infix byte id v 1-8 using a.raw
+show infix a1-a3 1-3 using a.raw
+show infix a1-a3 1-4 using a.raw
+show infix byte a 1-3 int b 5-8 long c 5 double d 3 using a.raw in 1/3
+show infix id 1-3 str s 9-11 using a.raw if id > 2
+show infix id 1-3 using a.raw in 4/l
+show infix 2 lines 1: id 1 str s 3-4 2: a 1-2 b 4-5 using two.raw
+show infix id 1 str s 3-4 / a 1-2 b 4-5 using two.raw
+show infix 3 lines id 1 using two.raw
+show infix id 1 / using two.raw
+show infix 3: 1: id 1 using two.raw
+show infix 2 lines id 1 / / using two.raw
+show infix 2 firstlineoffile 2 lines a 1-2 b 4-5 using two.raw
+show infix 2: b 4-5 1: id 1 using two.raw
+show infix byte a 1-3 b 5-7 c 9-11 d 13-14 e 17-18 f 21-22 g 24-26 using n.raw
+show infix a 1-4 str b 6-9 str c 1-9 using n.raw
+show infix str wide 1-300 strL s 1-3 using a.raw in 1/2
+show infix str id 1-3 str s 5-12 using unended.raw
+show infix n 9 s 8-9 end 8-12 using unended.raw
+foreach bad in "id" "1-3" "id 3-1" "id 0-2" "id 1-" "id -3" "2 fir id 1" "2 line id 1" "1 lines 2: id 1" "int 1" "id 1-3 -4" "id 1-3 4" "float" "str4 long 1" "x.y 1-3" "9z 1" "id 1.5-3" "(a b) 1-4" "id 1 id 2" {
+    show infix `bad' using a.raw
+}
+show infix id 1-3, using(a.raw)
+show infix id 1-3 using nofile.raw
+show infix id 1-3 using a.raw, foo
+show infix id 1-3 using a.raw in -2/l
+quietly set obs 2
+generate q = 1
+capture infix id 1-3 using a.raw
+display _rc " " c(k)
+capture infix id 1-3 using nofile.raw, clear
+display _rc " " c(k)
+set type double
+quietly infix id 1-3 v 5-8 str s 9-11 using a.raw, clear
+"#;
+    check("infix_specifications", &format!("{TEXT_FILES}{script}"));
+}
+
+#[test]
+fn infix_dictionaries() {
+    let script = r#"
+file open w using d.dct, write text
+file write w "infix dictionary using a.raw {" _n "* a comment" _n "  int id" _n "  1-3 float v 5-8" _n "  str3 s 9-11" _n "}" _n
+file close w
+file open w using own.dct, write text
+file write w "infix dictionary {" _n "  2 firstlineoffile" _n "  id 1-2" _n "  str s 3-4" _n "}" _n "zz--" _n "11ab" _n "12cd" _n
+file close w
+file open w using lines.dct, write text
+file write w "infix dictionary using two.raw {" _n "  2 lines" _n "  1: id 1 str s 3-4" _n "  2: a 1-2 b 4-5" _n "}" _n
+file close w
+file open w using gone.dct, write text
+file write w "infix dictionary using nofile.raw {" _n "  id 1-2" _n "}" _n
+file close w
+file open w using other.dct, write text
+file write w "dictionary using a.raw {" _n "  id 1-2" _n "}" _n
+file close w
+show infix using d
+show infix using d.dct in 1/2
+show infix using d if id == 2
+show infix using own
+show infix using lines
+show infix using lines, using(a.raw)
+show infix using gone
+show infix using other
+show infix using nofile
+capture infix using lines, clear
+"#;
+    check("infix_dictionaries", &format!("{TEXT_FILES}{script}"));
+}
+
+/// The file must be the one that `margins, saving()` writes for the same results.
+#[test]
+fn marg_save_writes_the_last_margins() {
+    check(
+        "marg_save_writes_the_last_margins",
+        r#"
+set seed 5
+quietly set obs 200
+generate x = rnormal()
+generate g = mod(_n, 3)
+generate h = mod(_n, 2)
+label define gl 0 "none" 1 "some" 2 "all"
+label values g gl
+label variable x "Income"
+generate y = x + g * .3 + h * x * .2 + rnormal()
+generate d = y > .5
+quietly logit d i.g##c.x i.h
+local k 0
+foreach call in "g" "g, at(x = (-1 0 1))" "h, dydx(x)" ", dydx(*)" "r.g" "g, pwcompare" "g, over(h) level(90)" "g, predict(xb)" "g, pwcompare mcompare(bonferroni)" "r.g, mcompare(sidak)" {
+    local ++k
+    quietly margins `call' `=cond(strpos("`call'", ","), "", ",")' saving(own`k')
+    _marg_save, saving(again`k')
+    display "`call': " r(level) " " rowsof(r(table)) " " colsof(r(table))
+    preserve
+    quietly use own`k', clear
+    local rows = _N
+    quietly append using again`k'
+    local other
+    foreach v of varlist _all {
+        quietly count if `v' != `v'[_n + `rows'] in 1/`rows'
+        if r(N) local other `other' `v'
+    }
+    display c(k) " " _N " other values: `other'"
+    quietly use again`k', clear
+    format _pvalue _ci_lb _ci_ub %9.6f
+    list _margin _pvalue _ci_lb _ci_ub in 1/2, noobs clean
+    restore
+}
+generate o = 1 + (y > 0) + (y > 1)
+quietly svyset g
+foreach model in "ologit o i.g x" "mlogit o i.g x" "svy: regress y i.h x" "svy: ologit o i.h x" {
+    quietly `model'
+    quietly margins, dydx(x) at(x = (0 1))
+    quietly _marg_save, saving(many, replace) level(90)
+    preserve
+    quietly use many, clear
+    format _pvalue _ci_lb _ci_ub %9.6f
+    list _margin _pvalue _ci_lb _ci_ub, noobs clean
+    restore
+}
+quietly logit d i.g x
+quietly margins g, post
+_marg_save, saving(posted, double) level(80)
+quietly regress y i.g x
+capture _marg_save, saving(none)
+display "no results " _rc
+quietly margins g
+rename g groups
+_marg_save, saving(renamed)
+rename groups g
+foreach bad in ", saving(posted)" ", saving(posted, replace) level(5)" ", saving(new) foo" ", level(90)" ", saving(, replace)" "g, saving(new)" ", saving(new)" {
+    capture _marg_save `bad'
+    local kept : r(scalars)
+    display "`bad' " _rc " `: word count `kept''"
+}
+quietly use posted, clear
+"#,
+    );
+}
+
+#[test]
+fn mkvec_makes_starting_values() {
+    check(
+        "mkvec_makes_starting_values",
+        r#"
+matrix b0 = (1, 2, 3)
+matrix colnames b0 = x z _cons
+matrix eqs = (1, 2, 3, 4)
+matrix colnames eqs = eq1:x eq1:z eq1:_cons lnsig:_cons
+matrix odd = (5, 6)
+matrix colnames odd = z q
+matrix two = (1, 2 \ 3, 4)
+program show, sclass
+    args old
+    macro shift
+    capture matrix drop V
+    if "`old'" == "old" {
+        matrix V = (9, 8, 7)
+        matrix colnames V = x z _cons
+    }
+    sreturn clear
+    capture _mkvec V, `*'
+    display `"`*' -> "' _rc " k=`s(k)' fill=`s(k_fill)' copy=`s(copy)' skip=`s(skip)'"
+    capture confirm matrix V
+    if _rc exit
+    display "  `: rowfullnames V' `: colfullnames V'" _continue
+    forvalues j = 1/`=colsof(V)' {
+        display " " V[1, `j'] _continue
+    }
+    display
+end
+local three colnames(x z _cons)
+local four colnames(eq1:x eq1:z eq1:_cons lnsig:_cons)
+foreach call in "from(b0)" "from(1 2 3, copy)" "from(x=1 z=2)" "from(b0) `three'" "from(odd) `three'" "from(odd, skip) `three'" "from(1 2 3, copy) `three'" "from(1 2, copy) `three'" "from(x=1) `three'" "from(eqs) `four'" {
+    show new `call'
+}
+foreach call in "from(b0) `four'" "from(b0 x=7) `three'" "from(lnsig:_cons=4) `four'" "from(nomat)" "from(two)" "from(x=a)" "from(1 2 3)" "from(, skip)" "`three'" "from(b0) foo" {
+    show new `call'
+}
+foreach call in "update from(odd)" "update from(odd, skip)" "update from(z=5)" "update from(5 6 7, copy)" "update from(b0) `three'" {
+    show old `call'
+}
+"#,
+    );
+}

@@ -9676,7 +9676,7 @@ const NATIVE_WORDS: &[&str] = &[
     "generate", "getmata", "gettoken", "gl", "glm", "glo", "glob", "globa", "global", "gmeans",
     "gr", "gr_current", "gr_edit", "gr_setscheme", "gra", "grap", "graph", "grc1leg", "hausman",
     "hettest", "hist", "histo", "histog", "histogr", "histogra", "histogram", "hmeans", "if", "iis",
-    "imp", "impo", "impor", "import", "include", "ineqdeco", "inf", "infi", "infil", "infile",
+    "imp", "impo", "impor", "import", "include", "ineqdeco", "inf", "infi", "infil", "infile", "infix",
     "inp", "inpu", "input", "ivreg", "ivreg2", "ivreghdfe", "ivregress", "jackknife", "jknife",
     "kdensity", "keep", "kwallis", "l", "levels", "levelsof", "li", "lincom", "line", "linktest", "lis", "list", "loc",
     "loca", "local", "log", "logi", "logistic", "logit", "lowess", "lpoly", "lroc", "lrtest", "m",

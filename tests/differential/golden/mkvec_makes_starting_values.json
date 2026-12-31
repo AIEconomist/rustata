@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "case_id": "mkvec_makes_starting_values",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {},
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": null,
+      "n_obs": 0,
+      "variables": [],
+      "value_labels": {},
+      "characteristics": [],
+      "sort_keys": [],
+      "unordered_tie_keys": null
+    },
+    "stdout": "from(b0) -> 0 k=3 fill=3 copy= skip=\n  r1 x z _cons 1 2 3\nfrom(1 2 3, copy) -> 0 k=3 fill=3 copy=copy skip=\n  r1 c1 c1 c1 1 2 3\nfrom(x=1 z=2) -> 0 k=2 fill=2 copy= skip=\n  r1 x z 1 2\nfrom(b0) colnames(x z _cons) -> 0 k=3 fill=3 copy= skip=\n  r1 x z _cons 1 2 3\nfrom(odd) colnames(x z _cons) -> 111 k= fill= copy= skip=\nfrom(odd, skip) colnames(x z _cons) -> 0 k=3 fill=1 copy= skip=skip\n  r1 x z _cons 0 5 0\nfrom(1 2 3, copy) colnames(x z _cons) -> 0 k=3 fill=3 copy=copy skip=\n  r1 x z _cons 1 2 3\nfrom(1 2, copy) colnames(x z _cons) -> 503 k= fill= copy=copy skip=\nfrom(x=1) colnames(x z _cons) -> 0 k=3 fill=1 copy= skip=\n  r1 x z _cons 1 0 0\nfrom(eqs) colnames(eq1:x eq1:z eq1:_cons lnsig:_cons) -> 0 k=4 fill=4 copy= skip=\n  r1 eq1:x eq1:z eq1:_cons lnsig:_cons 1 2 3 4\nfrom(b0) colnames(eq1:x eq1:z eq1:_cons lnsig:_cons) -> 0 k=4 fill=3 copy= skip=\n  r1 eq1:x eq1:z eq1:_cons lnsig:_cons 1 2 3 0\nfrom(b0 x=7) colnames(x z _cons) -> 507 k= fill= copy= skip=\nfrom(lnsig:_cons=4) colnames(eq1:x eq1:z eq1:_cons lnsig:_cons) -> 0 k=4 fill=1 copy= skip=\n  r1 eq1:x eq1:z eq1:_cons lnsig:_cons 0 0 0 4\nfrom(nomat) -> 111 k= fill= copy= skip=\nfrom(two) -> 503 k= fill= copy= skip=\nfrom(x=a) -> 7 k= fill= copy= skip=\nfrom(1 2 3) -> 198 k= fill= copy= skip=\nfrom(, skip) -> 101 k= fill= copy= skip=\ncolnames(x z _cons) -> 0 k=3 fill=0 copy= skip=\n  r1 x z _cons 0 0 0\nfrom(b0) foo -> 198 k= fill= copy= skip=\nupdate from(odd) -> 111 k= fill= copy= skip=\n  r1 x z _cons 9 8 7\nupdate from(odd, skip) -> 0 k=3 fill=1 copy= skip=skip\n  r1 x z _cons 9 5 7\nupdate from(z=5) -> 0 k=3 fill=1 copy= skip=\n  r1 x z _cons 9 5 7\nupdate from(5 6 7, copy) -> 0 k=3 fill=3 copy=copy skip=\n  r1 x z _cons 5 6 7\nupdate from(b0) colnames(x z _cons) -> 198 k= fill= copy= skip=\n  r1 x z _cons 9 8 7\n",
+    "output_files": {},
+    "completed": true
+  }
+}

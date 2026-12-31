@@ -1,6 +1,7 @@
 pub mod ado_loader;
 pub mod ado_spine;
 pub(crate) mod ado_support;
+mod ado_vectors;
 pub mod control_flow;
 pub(crate) mod exact_digits;
 pub mod expr;
@@ -1901,6 +1902,7 @@ fn run_command(
         }
         "sa" | "sav" | "save" => crate::commands::io::exec_save(session, rest)?,
         "inf" | "infi" | "infil" | "infile" => crate::commands::io::exec_infile(session, rest)?,
+        "infix" => crate::commands::io::exec_infix(session, rest)?,
         "imp" | "impo" | "impor" | "import" => {
             let (sub, tail) = split_first_word(rest);
             let sub_lower = sub.to_ascii_lowercase();
