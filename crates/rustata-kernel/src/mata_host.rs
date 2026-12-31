@@ -2437,27 +2437,28 @@ fn resolve_vars(
     }
 }
 
-/// Evaluate a live virtual (`fv`/`ts`) column descriptor against `ds` (used by both `st_data` and
-/// live `st_view` reads).
-fn eval_virtual_column<'a>(
-    ds: &'a StataDataset,
-    vcol: &ViewVirtualCol,
-) -> MataResult<Cow<'a, ColumnData>> {
-    // Fast path: single non-omitted continuous TS column (`L.x`, `D.x`, ...) preserves extended
-    // missing values (`.a`..`.z`) directly from `ts_column`.
-    if vcol.atoms.len() == 1 && vcol.atoms[0].level.is_none() && !vcol.omitted {
-        let atom = &vcol.atoms[0];
-        let live = ds.variables().get(atom.var_index).ok_or_else(|| {
-            MataError::host(
-                RC_VIEW_VARS,
-                "view refers to a variable number beyond the last variable",
-            )
-        })?;
-        if let Some(op) = atom.ts_op.as_deref() {
+/// A live virtual (`fv`/`ts`) column: the columns that it is computed from.
+struct ComputedColumn<'a> {
+    /// Every atom's column, and the level that it is compared with.
+    atoms: Vec<(Cow<'a, ColumnData>, Option<i64>)>,
+    omitted: bool,
+}
+
+impl<'a> ComputedColumn<'a> {
+    fn new(ds: &'a StataDataset, vcol: &ViewVirtualCol) -> MataResult<Self> {
+        let atom_column = |atom: &ViewVirtualAtom| {
+            let live = ds.variables().get(atom.var_index).ok_or_else(|| {
+                MataError::host(
+                    RC_VIEW_VARS,
+                    "view refers to a variable number beyond the last variable",
+                )
+            })?;
+            let Some(op) = atom.ts_op.as_deref() else {
+                return Ok((Cow::Borrowed(live.data()), atom.level));
+            };
             if live.storage_type().is_string() {
-                return Ok(Cow::Owned(ColumnData::Double(
-                    vec![PackedDouble::MISSING_DOT; ds.n_obs()].into(),
-                )));
+                let missing = vec![PackedDouble::MISSING_DOT; ds.n_obs()];
+                return Ok((Cow::Owned(ColumnData::Double(missing.into())), atom.level));
             }
             let ts_ref = parse_ts_varname(&format!("{op}.{}", live.name)).ok_or_else(|| {
                 MataError::host(
@@ -2465,68 +2466,61 @@ fn eval_virtual_column<'a>(
                     format!("{op}.{}: invalid time-series operator", live.name),
                 )
             })?;
-            return ts_column(ds, &ts_ref)
-                .map(Cow::Owned)
-                .map_err(|err| host_error(RC_STATA_RETURNED_ERROR, &err));
-        }
-        return Ok(Cow::Borrowed(live.data()));
+            ts_column(ds, &ts_ref)
+                .map(|column| (Cow::Owned(column), atom.level))
+                .map_err(|err| host_error(RC_STATA_RETURNED_ERROR, &err))
+        };
+        Ok(Self {
+            atoms: vcol
+                .atoms
+                .iter()
+                .map(atom_column)
+                .collect::<MataResult<_>>()?,
+            omitted: vcol.omitted,
+        })
     }
 
-    let n_obs = ds.n_obs();
-    let mut atom_cols: Vec<Cow<'a, ColumnData>> = Vec::with_capacity(vcol.atoms.len());
-    for atom in &vcol.atoms {
-        let live = ds.variables().get(atom.var_index).ok_or_else(|| {
-            MataError::host(
-                RC_VIEW_VARS,
-                "view refers to a variable number beyond the last variable",
-            )
-        })?;
-        if let Some(op) = atom.ts_op.as_deref() {
-            if live.storage_type().is_string() {
-                atom_cols.push(Cow::Owned(ColumnData::Double(
-                    vec![PackedDouble::MISSING_DOT; n_obs].into(),
-                )));
-            } else {
-                let ts_ref = parse_ts_varname(&format!("{op}.{}", live.name)).ok_or_else(|| {
-                    MataError::host(
-                        RC_STATA_RETURNED_ERROR,
-                        format!("{op}.{}: invalid time-series operator", live.name),
-                    )
-                })?;
-                let col = ts_column(ds, &ts_ref)
-                    .map_err(|err| host_error(RC_STATA_RETURNED_ERROR, &err))?;
-                atom_cols.push(Cow::Owned(col));
-            }
+    /// Whether this is one variable or `L.x`: its extended missing values (`.a`..`.z`) are kept.
+    fn is_single_variable(&self) -> bool {
+        matches!(self.atoms[..], [(_, None)]) && !self.omitted
+    }
+
+    fn cell(&self, row: usize) -> MataReal {
+        if self.is_single_variable() {
+            real_cell_fast(&self.atoms[0].0, row)
         } else {
-            atom_cols.push(Cow::Borrowed(live.data()));
+            packed_double_to_mata(self.product(row))
         }
     }
 
-    let mut out = Vec::with_capacity(n_obs);
-    for row in 0..n_obs {
-        let mut acc = 1.0f64;
-        let mut any_missing = false;
-        for (atom, col) in vcol.atoms.iter().zip(&atom_cols) {
-            let cell = real_cell_fast(col, row);
-            let Some(val) = cell.value() else {
-                any_missing = true;
-                break;
+    #[inline]
+    fn product(&self, row: usize) -> PackedDouble {
+        let mut product = 1.0f64;
+        for (column, level) in &self.atoms {
+            let Some(value) = real_cell_fast(column, row).value() else {
+                return PackedDouble::MISSING_DOT;
             };
-            if let Some(level) = atom.level {
-                acc *= if val == level as f64 { 1.0 } else { 0.0 };
-            } else {
-                acc *= val;
-            }
+            product *= match level {
+                Some(level) => f64::from(value == *level as f64),
+                None => value,
+            };
         }
-        if any_missing {
-            out.push(PackedDouble::MISSING_DOT);
-        } else if vcol.omitted {
-            out.push(PackedDouble::finite(0.0));
-        } else {
-            out.push(PackedDouble::finite(acc));
-        }
+        PackedDouble::finite(if self.omitted { 0.0 } else { product })
     }
-    Ok(Cow::Owned(ColumnData::Double(out.into())))
+}
+
+/// Evaluate a live virtual (`fv`/`ts`) column descriptor against `ds` (used by both `st_data` and
+/// live `st_view` reads).
+fn eval_virtual_column<'a>(
+    ds: &'a StataDataset,
+    vcol: &ViewVirtualCol,
+) -> MataResult<Cow<'a, ColumnData>> {
+    let mut column = ComputedColumn::new(ds, vcol)?;
+    if column.is_single_variable() {
+        return Ok(column.atoms.remove(0).0);
+    }
+    let cells: Vec<PackedDouble> = (0..ds.n_obs()).map(|row| column.product(row)).collect();
+    Ok(Cow::Owned(ColumnData::Double(cells.into())))
 }
 
 /// The values of one addressed column (computed for a virtual FV/TS column).
@@ -4274,32 +4268,53 @@ fn view_write_target(ds: &StataDataset, view: &ViewHandle, col: usize) -> MataRe
     })
 }
 
-/// Row `row` (from 0) of a numeric view, `V[i, .]`, read cell by cell. `None` if the row or a column
-/// is not there, or if a column is computed (`i.x`, `L.x`).
-fn view_row_of_plain_columns(
+/// Some rows of a numeric view, read cell by cell: `V[i, .]`, or rows of a view with computed columns
+/// (`i.x`, `c.x#c.z`), which are computed for these rows only. `None` if a row or a column is not
+/// there, or if there is a faster way.
+fn view_rows_cell_by_cell(
     ds: &StataDataset,
     view: &ViewHandle,
-    row: usize,
+    rows: ObsSlice<'_>,
     cols: Option<&[usize]>,
 ) -> MataResult<Option<RealMatrix>> {
     let n_cols = cols.map_or(view.cols(), <[usize]>::len);
-    let Some(obs_row) = view.obs_index(row) else {
-        return Ok(None);
-    };
-    if view.kind() != ViewKind::Numeric || n_cols == 0 {
+    let columns = || (0..n_cols).map(|i| cols.map_or(i, |cols| cols[i]));
+    let is_computed = |col| view.virtual_col(col).is_some();
+    if view.kind() != ViewKind::Numeric
+        || n_cols == 0
+        || rows.is_empty()
+        || rows.len() > 1 && (rows.len() >= ds.n_obs() || !columns().any(is_computed))
+    {
         return Ok(None);
     }
-    let mut out = RealMatrixBuilder::new(1, n_cols)?;
-    for i in 0..n_cols {
-        let col = cols.map_or(i, |cols| cols[i]);
-        let index = view.col_indices().get(col);
-        let Some(live) = index.and_then(|&index| ds.variables().get(index)) else {
-            return Ok(None);
-        };
-        if view.virtual_col(col).is_some() {
-            return Ok(None);
+    enum Column<'a> {
+        Plain(&'a ColumnData),
+        Computed(ComputedColumn<'a>),
+    }
+    let mut sources = Vec::with_capacity(n_cols);
+    for col in columns() {
+        sources.push(if let Some(computed) = view.virtual_col(col) {
+            Column::Computed(ComputedColumn::new(ds, computed)?)
+        } else {
+            let index = view.col_indices().get(col);
+            let Some(live) = index.and_then(|&index| ds.variables().get(index)) else {
+                return Ok(None);
+            };
+            Column::Plain(live.data())
+        });
+    }
+    let mut out = RealMatrixBuilder::new(rows.len(), n_cols)?;
+    let mut push_row = |row| {
+        for source in &sources {
+            out.push(match source {
+                Column::Plain(data) => real_cell_fast(data, row),
+                Column::Computed(column) => column.cell(row),
+            });
         }
-        out.push(real_cell_fast(live.data(), obs_row));
+    };
+    match rows {
+        ObsSlice::Range { first, len } => (first..first + len).for_each(&mut push_row),
+        ObsSlice::Indices(rows) => rows.iter().copied().for_each(&mut push_row),
     }
     out.finish().map(Some)
 }
@@ -4359,24 +4374,16 @@ fn view_read_on_dataset(
                 )?))),
             };
         }
-        let col_data = view_column_data(ds, view, c)?;
-        return match view.kind() {
-            ViewKind::Numeric => Ok(MataValue::RealMatrix(RealMatrix::scalar(real_cell_fast(
-                &col_data, obs_row,
-            )))),
-            ViewKind::String => Ok(MataValue::StringMatrix(StringMatrix::scalar(string_cell(
-                &col_data, obs_row,
-            )?))),
-        };
-    }
-
-    if let Some(row) = single_row
-        && let Some(out) = view_row_of_plain_columns(ds, view, row, cols)?
-    {
-        return Ok(MataValue::RealMatrix(out));
+        if view.kind() == ViewKind::String {
+            let cell = string_cell(&*view_column_data(ds, view, c)?, obs_row)?;
+            return Ok(MataValue::StringMatrix(StringMatrix::scalar(cell)));
+        }
     }
 
     let obs_ref = resolve_view_obs(view, rows)?;
+    if let Some(out) = view_rows_cell_by_cell(ds, view, obs_ref.as_slice(), cols)? {
+        return Ok(MataValue::RealMatrix(out));
+    }
     validate_view_cols(cols, view.cols())?;
     let columns = match cols {
         None => (0..view.cols())

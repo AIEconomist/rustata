@@ -4901,10 +4901,20 @@ impl MataVm {
                 }
             }
         }
-        let ptrs = self.path_ptr_targets.iter();
-        let ptrs = ptrs.filter_map(|(id, (p, l))| Some((*id, p.clone(), l.clone(), moved(l)?)));
-        for (epoch, weak, old, new) in ptrs.collect::<Vec<_>>() {
-            self.move_path_ptr(epoch, weak, &old, new);
+        // Only the pointers to places inside `from`: a program can hold very many others
+        let inside = self.live_path_ptrs_by_prefix.get(from);
+        let epochs: Vec<u64> = inside.map_or_else(Vec::new, |ptrs| ptrs.keys().copied().collect());
+        for epoch in epochs {
+            let Some((weak, old)) = self.path_ptr_targets.get(&epoch).cloned() else {
+                continue;
+            };
+            if weak.strong_count() == 0 {
+                self.path_ptr_targets.remove(&epoch);
+                self.moved_path_ptrs.remove(&epoch);
+                self.unregister_path_ptr_indices(epoch, &old, &weak);
+            } else if let Some(new) = moved(&old) {
+                self.move_path_ptr(epoch, weak, &old, new);
+            }
         }
     }
 
@@ -7954,8 +7964,9 @@ impl MataVm {
         // other one after `swap(*p, s[1])`. Only `swap(s[1], s[2])` changes nothing
         let is_plain = |a: &Arg<'_>| match a {
             Arg::Member { slot, path } if self.element(a).is_some() => {
-                let mut ptrs = self.path_ptr_targets.values();
-                !ptrs.any(|(p, l)| p.strong_count() > 0 && l.slot == *slot && l.path == *path)
+                let (slot, path) = (*slot, path.clone());
+                let ptr = self.live_path_ptr_by_loc.get(&Loc { slot, path });
+                ptr.is_none_or(|ptr| ptr.strong_count() == 0)
             }
             _ => false,
         };

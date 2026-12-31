@@ -32,6 +32,7 @@ use crate::commands::data_glue::{
     detail_percentile, interpolated_centile, pctile_cuts, weighted_percentile,
 };
 use crate::commands::destring::{Ignored, TextNumbers};
+use crate::commands::fisher_exact::{ExactError, exact_p, one_sided_p};
 use crate::commands::inspect::{
     CellRow, SummarizeCol, SummaryStyle, SummaryTable, print_detail, resolve_summarize_columns,
 };
@@ -6332,7 +6333,8 @@ struct TabOpts {
     column: bool,
     cell: bool,
     chi2: bool,
-    exact: bool,
+    /// The number of `exact(#)`, 0 without the test.
+    exact: usize,
     cramers_v: bool,
     gamma: bool,
     taub: bool,
@@ -6380,7 +6382,7 @@ fn parse_tab_opts(raw: &str) -> Result<TabOpts, SessionError> {
         } else if opt_matches(&l, "chi2", 2) {
             t.chi2 = true;
         } else if opt_matches(&l, "exact", 1) {
-            t.exact = true;
+            t.exact = exact_memory(o.arg.as_deref())?;
         } else if opt_matches(&l, "gamma", 2) {
             t.gamma = true;
         } else if opt_matches(&l, "taub", 1) {
@@ -7050,109 +7052,38 @@ fn two_way_stats(n: &[Vec<f64>], opts: &TabOpts) -> TwoWayStats {
     stats
 }
 
-/// Depth-first enumeration of every `r × c` table with fixed row and column margins.
-struct MarginWalk<'a> {
-    r: usize,
-    c: usize,
-    rows: &'a [u64],
-    row_used: Vec<u64>,
-    col_left: Vec<u64>,
-    cells: Vec<u64>,
-}
+/// Different partial tables that `exact(1)` keeps, 200 MB at most. Stata gives up earlier.
+const EXACT_TABLES: usize = 1 << 22;
 
-impl MarginWalk<'_> {
-    fn walk(&mut self, idx: usize, visit: &mut dyn FnMut(&[u64])) {
-        if idx == self.r * self.c {
-            visit(&self.cells);
-            return;
-        }
-        let (i, j) = (idx / self.c, idx % self.c);
-        let row_left = self.rows[i] - self.row_used[i];
-        let col_left = self.col_left[j];
-        let (lo, hi) = if j == self.c - 1 {
-            if i == self.r - 1 && row_left != col_left {
-                return;
-            }
-            (row_left, row_left)
-        } else if i == self.r - 1 {
-            (col_left, col_left)
-        } else {
-            (0, row_left.min(col_left))
-        };
-        if lo > row_left || lo > col_left {
-            return;
-        }
-        for v in lo..=hi {
-            self.cells[idx] = v;
-            self.col_left[j] -= v;
-            self.row_used[i] += v;
-            self.walk(idx + 1, visit);
-            self.row_used[i] -= v;
-            self.col_left[j] += v;
-        }
-    }
-}
-
-/// Fisher's exact test by enumerating every table with the observed margins. Returns the
-/// two-sided p-value and, for `2 × 2` tables, the one-sided p-value.
-fn fisher_exact(n: &[Vec<f64>]) -> (f64, Option<f64>) {
-    let counts: Vec<Vec<u64>> = n
-        .iter()
-        .map(|row| row.iter().map(|v| v.round() as u64).collect())
-        .collect();
-    let r = counts.len();
-    let c = counts.first().map_or(0, Vec::len);
-    let rows: Vec<u64> = counts.iter().map(|row| row.iter().sum()).collect();
-    let cols: Vec<u64> = (0..c)
-        .map(|j| counts.iter().map(|row| row[j]).sum())
-        .collect();
-    let total: u64 = rows.iter().sum();
-    let max_n = usize::try_from(total).unwrap_or(0);
-    let mut lf = vec![0.0; max_n + 1];
-    for k in 1..=max_n {
-        lf[k] = lf[k - 1] + (k as f64).ln();
-    }
-    let base: f64 = rows
-        .iter()
-        .chain(&cols)
-        .map(|&x| lf[x as usize])
-        .sum::<f64>()
-        - lf[max_n];
-    let log_p = |cells: &[u64]| base - cells.iter().map(|&x| lf[x as usize]).sum::<f64>();
-    let observed: Vec<u64> = counts.iter().flatten().copied().collect();
-    let p_obs = log_p(&observed).exp();
-    let mut two_sided = 0.0;
-    let mut visit = |t: &[u64]| {
-        let p = log_p(t).exp();
-        if p <= p_obs * (1.0 + 1e-7) {
-            two_sided += p;
-        }
+/// The number of `exact(#)`: 1 without one, and 0 is no test. Black-box Stata 19.5: r(198) unless
+/// it is an integer up to 1000.
+fn exact_memory(arg: Option<&str>) -> Result<usize, SessionError> {
+    let Some(arg) = arg else {
+        return Ok(1);
     };
-    if r > 0 && c > 0 {
-        let mut state = MarginWalk {
-            r,
-            c,
-            rows: &rows,
-            row_used: vec![0; r],
-            col_left: cols.clone(),
-            cells: vec![0; r * c],
-        };
-        state.walk(0, &mut visit);
-    }
-    let one_sided = (r == 2 && c == 2).then(|| {
-        let a_obs = counts[0][0];
-        let lo = (rows[0] + cols[0]).saturating_sub(total);
-        let hi = rows[0].min(cols[0]);
-        let prob =
-            |a: u64| log_p(&[a, rows[0] - a, cols[0] - a, total + a - rows[0] - cols[0]]).exp();
-        let expected = rows[0] as f64 * cols[0] as f64 / total as f64;
-        if a_obs as f64 >= expected {
-            (a_obs..=hi).map(prob).sum::<f64>()
-        } else {
-            (lo..=a_obs).map(prob).sum::<f64>()
+    let number = arg.trim().parse().ok().filter(|memory| *memory <= 1000);
+    number.ok_or_else(|| SessionError::syntax(format!("option exact({arg}) invalid")))
+}
+
+/// Fisher's exact test of the table `n`: the p-value and, of a 2 x 2 table, the one-sided one.
+/// `memory` is the number of `exact(#)`; r(910) if the table needs more, like in Stata.
+fn fisher_exact(
+    session: &StataSession,
+    n: &[Vec<f64>],
+    memory: usize,
+) -> Result<(f64, Option<f64>), SessionError> {
+    let counts = |row: &Vec<f64>| row.iter().map(|v| v.round() as u64).collect();
+    let counts: Vec<Vec<u64>> = n.iter().map(counts).collect();
+    let cancel = session.cancel_token();
+    let limit = EXACT_TABLES * memory.min(16);
+    match exact_p(&counts, limit, &|| cancel.is_cancelled()) {
+        Ok(p) => Ok((p, one_sided_p(&counts))),
+        Err(ExactError::TooLarge) => {
+            let text = format!("exceeded memory limits using exact({memory}); try a larger #");
+            Err(SessionError::runtime(910, text))
         }
-    });
-    (two_sided.min(1.0), one_sided.map(|p| p.min(1.0)))
+        Err(ExactError::Interrupted) => Err(SessionError::interrupted()),
+    }
 }
 
 /// One per-cell measure of a two-way table, in Stata's display (and key) order.
@@ -7354,9 +7285,17 @@ fn tabulate_twoway(
         }
     }
     let stats = (r > 0 && c > 0).then(|| two_way_stats(&n, opts));
-    let fisher = (opts.exact && r > 0 && c > 0).then(|| fisher_exact(&n));
+    // Black-box Stata 19.5 shows and stores everything else before it stops with r(910).
+    let (fisher, failed) = if opts.exact > 0 && r > 0 && c > 0 {
+        match fisher_exact(session, &n, opts.exact) {
+            Ok(p) => (Some(p), None),
+            Err(error) => (None, Some(error)),
+        }
+    } else {
+        (None, None)
+    };
     let any_statistic =
-        opts.chi2 || opts.lrchi2 || opts.cramers_v || opts.gamma || opts.taub || opts.exact;
+        opts.chi2 || opts.lrchi2 || opts.cramers_v || opts.gamma || opts.taub || opts.exact > 0;
     if any_statistic && (stats.is_some() || fisher.is_some()) {
         // A blank line separates the statistics from the table.
         session.write_output_line("");
@@ -7461,7 +7400,7 @@ fn tabulate_twoway(
             rr.set_scalar("p1_exact", StataScalar::from_f64(p1));
         }
     }
-    Ok(())
+    failed.map_or(Ok(()), Err)
 }
 
 // =============================================================================================
@@ -8367,7 +8306,7 @@ fn exec_tabi(session: &mut StataSession, rest: &str) -> Result<(), SessionError>
             t.lrchi2 = true;
             explicit_test = true;
         } else if opt_matches(&l, "exact", 1) {
-            t.exact = true;
+            t.exact = exact_memory(opt.arg.as_deref())?;
             explicit_test = true;
         } else if l == "v" {
             t.cramers_v = true;
@@ -8441,7 +8380,7 @@ fn exec_tabi(session: &mut StataSession, rest: &str) -> Result<(), SessionError>
     // larger rxc tables run Pearson's chi2.
     if !explicit_test {
         if n_rows == 2 && n_cols == 2 {
-            t.exact = true;
+            t.exact = 1;
         } else {
             t.chi2 = true;
         }
@@ -8482,8 +8421,13 @@ fn exec_tabi(session: &mut StataSession, rest: &str) -> Result<(), SessionError>
     }
 
     let stats = two_way_stats(&rows, &t);
+    session.r_returns_mut().clear();
+    let fisher = if t.exact > 0 && total > 0.0 && total <= 1e7 {
+        Some(fisher_exact(session, &rows, t.exact)?)
+    } else {
+        None
+    };
     let r_ret = session.r_returns_mut();
-    r_ret.clear();
     r_ret.set_scalar("N", StataScalar::from_f64(total));
     r_ret.set_scalar("r", StataScalar::from_f64(n_rows as f64));
     r_ret.set_scalar("c", StataScalar::from_f64(n_cols as f64));
@@ -8506,8 +8450,7 @@ fn exec_tabi(session: &mut StataSession, rest: &str) -> Result<(), SessionError>
         r_ret.set_scalar("taub", StataScalar::from_f64(stats.taub));
         r_ret.set_scalar("ase_taub", StataScalar::from_f64(stats.ase_taub));
     }
-    if t.exact && total > 0.0 && total <= 1e7 {
-        let (p_two, p_one) = fisher_exact(&rows);
+    if let Some((p_two, p_one)) = fisher {
         r_ret.set_scalar("p_exact", StataScalar::from_f64(p_two));
         if let Some(p1) = p_one {
             r_ret.set_scalar("p1_exact", StataScalar::from_f64(p1));
