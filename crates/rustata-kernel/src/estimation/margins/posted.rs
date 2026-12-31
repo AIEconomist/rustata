@@ -114,12 +114,10 @@ fn after_program(session: &mut StataSession, typed: &str, run: Run) -> Result<()
     model.cmd = if is_regress { "regress" } else { "ivreghdfe" }.to_string();
     // A built-in fit that is still behind `e()` knows which margins are estimable.
     if let Some(fit) = session.active_estimation() {
-        let mut columns = fit.design.columns.iter();
-        let is_full =
-            columns.all(|column| column.is_base || !column.is_omitted && !column.is_empty);
-        if fit.cmd != "regress" || fit.b.len() != model.b.len() || !is_regress && !is_full {
+        if fit.cmd != "regress" || fit.b.len() != model.b.len() {
             return refused("margins with another program in e(predict)".into());
         }
+        model.cmd.clone_from(&fit.cmd);
         model.design = fit.design.clone();
         model.stripes = fit.stripes.clone();
     } else if !options.noestimcheck {

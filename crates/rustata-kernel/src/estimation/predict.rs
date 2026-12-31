@@ -250,11 +250,9 @@ fn predict_from_eb(
     let macros = ["offset".to_string(), format!("offset{number}")];
     let texts = (macros.iter()).filter_map(|name| session.e_returns().get_macro(name));
     let mut texts = texts.map(str::trim).filter(|text| !text.is_empty());
-    let offset = match texts.next().filter(|_| has_offset) {
-        Some(text) => Some(parse_expr(text)?),
-        None => None,
-    };
-    // A variable that is gone is an error, also for `stdp` and without any row.
+    let offset = texts.next().filter(|_| has_offset);
+    let offset = offset.map(parse_expr).transpose()?;
+    // A variable that is gone is an error, also for `stdp` and where `if` leaves no row.
     if let Some(offset) = offset.as_ref().filter(|_| session.dataset().n_obs() > 0) {
         eval_expr(offset, session, Some(0))?;
     }
@@ -335,14 +333,14 @@ pub fn exec_pred_se(session: &mut StataSession, rest: &str) -> Result<(), Sessio
         None => (rest.strip_prefix('"')).and_then(|rest| rest.split_once('"')),
     };
     let Some((own, typed)) = quoted else {
-        return Err(SessionError::syntax(
-            "_pred_se needs a quoted list of options",
-        ));
+        return Err(SessionError::syntax("list of options not in quotes"));
     };
     let own: Vec<(String, usize, bool)> = (split_option_tokens(own).into_iter())
         .map(|OptionToken { name, arg, .. }| {
-            let shortest = name.find(|c: char| !c.is_uppercase()).unwrap_or(name.len());
-            let shortest = if shortest == 0 { name.len() } else { shortest };
+            let small = if name.starts_with("no") { 2 } else { 0 };
+            let is_small = |c: char| !c.is_uppercase();
+            let capitals = name[small..].find(is_small).filter(|n| *n > 0);
+            let shortest = capitals.map_or(name.len(), |n| small + n);
             (name.to_ascii_lowercase(), shortest, arg.is_some())
         })
         .collect();

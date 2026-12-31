@@ -57,7 +57,6 @@ fn margins_that_are_not_linear_stop() {
         "lin y x z, pred(twice_p) nosample\nmargins, noesample",
         "lin y x z, pred(regres_p)\nmargins, vce(unconditional)",
         "lin y x, off(z)\nmargins, expression(2 * predict(xb nooffset))",
-        "regress y i.g##i.h if !(g == 2 & h)\nmylin\nmargins g",
         "logit h x\nmylin\nmargins, predict(xb)",
     ] {
         let mylin = "capture program drop mylin\nprogram define mylin, eclass\n\
@@ -200,6 +199,7 @@ foreach typed in "" ", xb" " if x > 0, stdp" ", xb nooffset" ", nooffset" ", pr"
 }
 ask 21 "" q1, stdp
 ask 22 "" q2, foo
+ask 35 "noFOObar" q2, nofoo
 ask 23 "XB1 D" float q3, xb
 ask 24 "PR" x, pr
 ask 25 "PR" 1bad, pr
@@ -292,7 +292,7 @@ note 47 predict double q9
 "#;
 
 const MARGINS: &str = r#"
-matrix VALUES = J(38, 4, .)
+matrix VALUES = J(39, 4, .)
 local at 0
 foreach fit in "" "dof(20)" "pred(lin_p) dof(20)" "pred(regres_p) dof(20)" "nosample dof(20)" "nocmd dof(20)" ///
     "pred(lin_p) sets(marginsnotok xb)" "pred(twice_p) dof(20) sets(marginsdefault predict(xb))" "pred(no_such_p)" {
@@ -323,6 +323,11 @@ program define cells, eclass
 end
 cells cmd cells
 mrow 32 g
+* So has a level that came later.
+cells predict lin_p
+mrow 37 g
+quietly replace g = 4 in 1/5
+mrow 39 g, predict(xb)
 quietly lin y x z, pred(lin_p) nosample
 mrow 33 , noesample
 quietly lin y x z, sets(marginsnotok _ALL)

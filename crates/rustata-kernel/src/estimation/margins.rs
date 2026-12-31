@@ -9908,6 +9908,7 @@ fn exec_margins_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
     let explicit_xb_uses_t = normalized_preds
         .iter()
         .all(|s| s.stat.as_deref() == Some("xb"));
+    let has_own_program = e.get_macro(posted::OWN_LABEL).is_some();
     let (mut use_t, mut df_r) = match opts.df {
         // Black-box Stata 19.5: `svy` results keep the design degrees of freedom.
         DfOption::ForceNormal if !is_svy || opts.nose => (false, None),
@@ -9915,7 +9916,7 @@ fn exec_margins_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
         _ => {
             let uses_t = (is_svy && !opts.nose)
                 || opts.function.is_none()
-                    && (matches!(e_cmd.as_str(), "regress" | "anova" | "areg")
+                    && (matches!(e_cmd.as_str(), "regress" | "anova" | "areg") && !has_own_program
                         || tobit_uses_t
                         || explicit_xb_uses_t);
             let df = e.get_scalar("df_r").and_then(scalar_f64);
@@ -10770,6 +10771,7 @@ fn exec_margins_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
     // Black-box Stata 19.5 `r(is_xb1)`: a linear prediction asked for as `predict(xb)`, or the
     // default one of a few estimators.
     let is_plain_xb = |stat: Option<&str>| match stat {
+        None if has_own_program => false,
         None => matches!(
             e_cmd.as_str(),
             "regress" | "areg" | "anova" | "tobit" | "xtmelogit"
