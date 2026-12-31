@@ -22,6 +22,7 @@ use crate::estimation::factor::{
 };
 use crate::estimation::fixreg_bridge::extract_numeric_vec;
 use crate::estimation::glm_count::parse_stata_float;
+use crate::estimation::group_numbers::{number_groups, number_texts};
 use crate::estimation::result::FeKeyAtom;
 use crate::estimation::sample::{
     SampleIndexMap, SampleRoleSpec, WeightKind, WeightSpec, build_estimation_sample,
@@ -549,10 +550,17 @@ pub(crate) fn gather_x(
     rows: &[usize],
     cols: &[usize],
 ) -> Vec<f64> {
-    let mut x = Vec::with_capacity(rows.len() * cols.len());
-    for &i in rows {
-        for &c in cols {
-            x.push(expanded.full_columns[c][i]);
+    // A few rows at a time, one column after the other: with hundreds of columns, a row alone would
+    // read from hundreds of places in memory.
+    const ROWS: usize = 16;
+    let mut x = vec![0.0; rows.len() * cols.len()];
+    let blocks = x.chunks_mut((ROWS * cols.len()).max(1));
+    for (x, rows) in blocks.zip(rows.chunks(ROWS)) {
+        for (k, &c) in cols.iter().enumerate() {
+            let column = &expanded.full_columns[c];
+            for (x, &i) in x[k..].iter_mut().step_by(cols.len()).zip(rows) {
+                *x = column[i];
+            }
         }
     }
     x
@@ -571,7 +579,7 @@ pub(crate) fn in_key_order<K: Ord, V>(groups: HashMap<K, V>) -> impl Iterator<It
 /// The groups of equal numbers, counted by first appearance, and how many there are. `None` unless
 /// all are whole numbers that lie close together: a table then finds the group of a row faster than
 /// a map with one key per group.
-fn whole_number_groups(numbers: &[f64]) -> Option<(Vec<usize>, usize)> {
+pub(crate) fn whole_number_groups(numbers: &[f64]) -> Option<(Vec<usize>, usize)> {
     let low = numbers.iter().copied().fold(f64::INFINITY, f64::min);
     let high = numbers.iter().copied().fold(f64::NEG_INFINITY, f64::max);
     if high - low > numbers.len() as f64 || numbers.iter().any(|v| v.fract() != 0.0) {
@@ -604,13 +612,22 @@ pub(crate) fn cluster_groups(
         .variable(var)
         .ok_or_else(|| SessionError::runtime(111, format!("variable {var} not found")))?;
     let kept = sample.kept_rows();
-    let numbers = rows.iter().map(|&i| match col.data().get_num(kept[i]) {
-        Some(StataNum::Finite(v)) => Some(v),
-        _ => None,
-    });
-    let numbers: Option<Vec<f64>> = numbers.collect();
-    if let Some(groups) = numbers.and_then(|numbers| whole_number_groups(&numbers)) {
-        return Ok(groups);
+    let data = col.data();
+    if data.is_numeric() {
+        let numbers = rows.iter().map(|&i| match data.get_num(kept[i]) {
+            Some(StataNum::Finite(v)) => Some(v),
+            _ => None,
+        });
+        let numbers: Option<Vec<f64>> = numbers.collect();
+        if let Some(numbers) = numbers {
+            let (groups, first) = number_groups(&numbers);
+            return Ok((groups, first.len()));
+        }
+    } else if rows.iter().all(|&i| kept[i] < data.len()) {
+        let bytes = |&i: &usize| data.str_bytes_at(kept[i]).unwrap_or_default();
+        if let Some(groups) = number_texts(rows.iter().map(bytes)) {
+            return Ok(groups);
+        }
     }
     let mut map: BTreeMap<FeKeyAtom, usize> = BTreeMap::new();
     let mut ids = Vec::with_capacity(rows.len());

@@ -17,11 +17,11 @@
 use std::collections::{BTreeMap, HashMap};
 
 use crate::commands::split_options;
-use crate::dataset::StataNum;
 use crate::dataset::ts_ops::{materialize_ts_columns, with_ts_columns};
+use crate::dataset::{StataNum, StataVariable};
 use crate::estimation::estat::trunc_iweight_sum;
 use crate::estimation::factor::{
-    UnseenLevelPolicy, expand_design_matrix, expand_plain_wildcards, parse_factor_varlist,
+    expand_design_matrix, expand_plain_wildcards, parse_factor_varlist,
 };
 use crate::estimation::ml_common::{
     ModelDataSpec, VceSpec, abbrev, build_model_data, cluster_groups, cross, cross_vec, embed,
@@ -36,6 +36,7 @@ use crate::estimation::sample::WeightKind;
 use crate::estimation::timeseries::{
     kept_panels, not_one_panel, panel_numbers, time_not_set, tsset_names,
 };
+use crate::estimation::xb_rows::{Covariance, XbRows};
 use crate::runtime::ado_loader::split_option_tokens;
 use crate::session::{MatrixCell, SessionError, StataMatrix, StataMissing, StataSession};
 
@@ -1756,17 +1757,18 @@ pub(crate) fn predict_linear_v2(
     let pdf = |z: f64| statrs::distribution::Continuous::pdf(&normal, z);
     let n_obs = session.dataset().n_obs();
     let mut values: Vec<Option<f64>> = vec![None; n_obs];
+    let depvar = session.dataset().variable(&est.depvar);
+    let depvar = depvar.map(StataVariable::data);
+    let mut rows = XbRows::of_model(est, session.dataset());
+    let covariance = Covariance::new(&est.v, k);
+    let mut x = Vec::new();
     for (row, &active) in mask.iter().enumerate() {
         if !active {
             continue;
         }
-        let Some(xrow) =
-            est.design
-                .evaluate_row(session.dataset(), row, UnseenLevelPolicy::Zero)?
-        else {
+        let Some(xb) = rows.get(row)? else {
             continue;
         };
-        let xb: f64 = xrow.iter().zip(&est.b).map(|(a, c)| a * c).sum();
         // Standardised bounds and their normal cdf / pdf (unbounded sides at 0 / 1).
         let bounds = |a: Option<f64>, b: Option<f64>| {
             let (fa, pa) = a.map_or((0.0, 0.0), |a| {
@@ -1781,12 +1783,14 @@ pub(crate) fn predict_linear_v2(
         };
         let val = match stat {
             LinearStat::Xb => xb,
-            LinearStat::Stdp => {
-                crate::estimation::discrete::quad_form(&xrow, &est.v, k, &range).sqrt()
+            LinearStat::Stdp | LinearStat::Stdf => {
+                rows.nonzeros(row, &mut x)?;
+                let variance = covariance.quad_form(&x, &range).max(0.0);
+                match stat {
+                    LinearStat::Stdp => variance.sqrt(),
+                    _ => (variance + sigma * sigma).sqrt(),
+                }
             }
-            LinearStat::Stdf => (crate::estimation::discrete::quad_form(&xrow, &est.v, k, &range)
-                + sigma * sigma)
-                .sqrt(),
             LinearStat::Pr(a, b) => {
                 let (fa, _, fb, _) = bounds(a, b);
                 fb - fa
@@ -1802,21 +1806,16 @@ pub(crate) fn predict_linear_v2(
                 let hi = b.map_or(0.0, |b| (1.0 - fb) * b);
                 lo + mid + hi
             }
-            LinearStat::Residuals => {
-                match session
-                    .dataset()
-                    .variable(&est.depvar)
-                    .and_then(|v| v.data().get_num(row))
-                {
-                    Some(StataNum::Finite(yv)) => yv - xb,
-                    _ => continue,
-                }
-            }
+            LinearStat::Residuals => match depvar.and_then(|depvar| depvar.get_num(row)) {
+                Some(StataNum::Finite(yv)) => yv - xb,
+                _ => continue,
+            },
         };
         if val.is_finite() {
             values[row] = Some(val);
         }
     }
+    drop(rows);
     let dv = &est.depvar;
     let fmt = crate::estimation::ml_common::fmt_value;
     let range_text = |a: Option<f64>, b: Option<f64>, var: &str| match (a, b) {

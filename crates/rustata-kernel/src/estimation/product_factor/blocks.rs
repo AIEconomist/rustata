@@ -20,8 +20,7 @@
 use faer::Mat;
 use faer::traits::pulp::Arch;
 
-use super::{Double, Normalize, Scale, Subtract, Sums};
-use crate::estimation::gram::{add_cross_products, clear_upper_avx_state};
+use super::{Double, Normalize, Scale, Subtract, Sums, add_products_of_rows};
 
 /// With fewer listed columns than this the other way takes a few milliseconds at most.
 pub(in crate::estimation) const MIN_LISTED: usize = 256;
@@ -51,8 +50,7 @@ impl BlockFactor {
         let k = self.kept.len();
         let mut upper = Mat::zeros(k, k);
         if self.across.nrows() > 0 {
-            add_cross_products(&mut upper, self.across.as_ref());
-            clear_upper_avx_state();
+            add_products_of_rows(&mut upper, self.across.as_ref());
         }
         for &(i, j, value) in &self.within {
             upper[(i, j)] += value;

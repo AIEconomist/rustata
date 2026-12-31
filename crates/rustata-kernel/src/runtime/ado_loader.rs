@@ -31,8 +31,8 @@ use sha2::{Digest, Sha256};
 
 use crate::dataset::ts_ops::{BoundTsRef, TsReader};
 use crate::dataset::{
-    ColumnData, PackedByte, PackedCol, PackedNum, StataNum, StataStorageType, StataValue,
-    StataVariable,
+    ColumnData, PackedByte, PackedCol, PackedDouble, PackedNum, StataNum, StataStorageType,
+    StataValue, StataVariable,
 };
 use crate::estimation::postest::{MATRIX_SCALAR_FUNCS, split_top_commas};
 use crate::runtime::expr::{Expr, eval_expr, eval_numeric_bound, parse_expr};
@@ -12134,8 +12134,14 @@ fn markout_terms(
         if let Expr::TsVar { chain, var } = &ast {
             let shifted = BoundTsRef::bind(session.dataset(), chain, var)?;
             let shifted = shifted_reader(session, &shifted);
-            for (row, slot) in mask.iter_mut().enumerate() {
-                *slot = *slot && !number_marks_out(shifted.eval(first + row), sysmissok);
+            let mut values = [0.0; 64];
+            for (block, marks) in mask.chunks_mut(64).enumerate() {
+                let values = &mut values[..marks.len()];
+                shifted.fill(first + block * 64, values);
+                for (slot, value) in marks.iter_mut().zip(values) {
+                    let value = PackedDouble::from_raw(*value).to_stata_num();
+                    *slot = *slot && !number_marks_out(value, sysmissok);
+                }
             }
             continue;
         }
@@ -12271,19 +12277,15 @@ fn write_byte_marker_selection(
         }
     };
     let col = ColumnData::Byte(PackedCol::from_vec_with_hint(buf, Some(false)));
-    if session.dataset().variable(name).is_some() {
-        session
-            .dataset_mut()
-            .replace_variable_data_unchecked_valid(name, col)?;
-        session
-            .dataset_mut()
-            .set_variable_nonzero_bound(name, bound);
-        Ok(())
+    let data = session.dataset_mut();
+    if data.variable(name).is_some() {
+        data.replace_variable_data_unchecked_valid(name, col)?;
     } else {
-        let mut var = StataVariable::new(name, col);
-        var.set_nonzero_bound_unchecked(bound);
-        session.dataset_mut().add_variable_unchecked_valid(var)
+        data.add_variable_unchecked_valid(StataVariable::new(name, col))?;
     }
+    // The bound belongs to the cells of the variable in the data.
+    data.set_variable_nonzero_bound(name, bound);
+    Ok(())
 }
 
 fn flag_set(opts_text: &str, names: &[&str]) -> Result<Vec<bool>, SessionError> {

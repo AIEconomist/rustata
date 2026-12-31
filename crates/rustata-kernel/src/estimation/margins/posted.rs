@@ -241,7 +241,7 @@ fn linear_model(
         stripes: (design.columns.iter()).map(|c| c.stripe.clone()).collect(),
         b: b.values.iter().map(number).collect(),
         v,
-        scalars: e.scalars.clone(),
+        scalars: e.scalars.clone().into(),
         macros: BTreeMap::new(),
         extra_matrices: BTreeMap::new(),
         esample,

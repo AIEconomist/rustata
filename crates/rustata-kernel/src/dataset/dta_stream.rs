@@ -1795,6 +1795,16 @@ pub(crate) fn read_dta_v117_plus<R: Read + Seek>(
             .min(rows.len());
         let mut chunk_buf = vec![0u8; chunk_rows * row_width];
 
+        // The blocks are too small for threads that have to wait for a processor.
+        #[cfg(not(target_arch = "wasm32"))]
+        let threads = if crate::parallel::leaves_room_for(
+            rows.len().saturating_mul(decoded_vars.len()),
+            crate::parallel::PARALLEL_PERMUTE_CELL_THRESHOLD,
+        ) {
+            threads
+        } else {
+            1
+        };
         while row_base < rows.end {
             let mut take = (rows.end - row_base).min(chunk_rows);
             let byte_len = take * row_width;
@@ -2215,13 +2225,15 @@ fn select_in_memory(
     #[cfg(not(target_arch = "wasm32"))]
     let gathered: Option<Vec<_>> = (threads > 1
         && read_vars.len() >= 2
-        && selected.len().saturating_mul(read_vars.len())
-            >= crate::parallel::PARALLEL_PERMUTE_CELL_THRESHOLD)
-        .then(|| {
-            use rayon::prelude::*;
-            crate::parallel::try_run_in_pool(threads, || read_vars.par_iter().map(gather).collect())
-        })
-        .flatten();
+        && crate::parallel::is_worth_threads(
+            selected.len().saturating_mul(read_vars.len()),
+            crate::parallel::PARALLEL_PERMUTE_CELL_THRESHOLD,
+        ))
+    .then(|| {
+        use rayon::prelude::*;
+        crate::parallel::try_run_in_pool(threads, || read_vars.par_iter().map(gather).collect())
+    })
+    .flatten();
     #[cfg(target_arch = "wasm32")]
     let gathered: Option<Vec<_>> = {
         let _ = threads;
@@ -2740,6 +2752,16 @@ pub(crate) fn write_dta_v118_to_writer<W: Write + Seek>(
         let mut chunk_buf = vec![0u8; chunk_rows * row_width];
         let mut row_base = 0usize;
 
+        // The blocks are too small for threads that have to wait for a processor.
+        #[cfg(not(target_arch = "wasm32"))]
+        let threads = if crate::parallel::leaves_room_for(
+            n_obs.saturating_mul(dataset.n_vars()),
+            crate::parallel::PARALLEL_PERMUTE_CELL_THRESHOLD,
+        ) {
+            threads
+        } else {
+            1
+        };
         while row_base < n_obs {
             let take = (n_obs - row_base).min(chunk_rows);
             let active = &mut chunk_buf[..take * row_width];

@@ -290,7 +290,7 @@ macro_rules! each_held {
         $do!($self.transcript);
         $do!($self.execution_trace);
         $do!($self.log_files);
-        $do!($self.file_descriptors);
+        $do!($self.written_files);
         $do!($self.mata_vm);
         $do!($self.mata_libraries);
         $do!($self.mata_timers);
@@ -339,7 +339,7 @@ struct Rest {
     transcript: Vec<super::TranscriptEntry>,
     execution_trace: Vec<super::ExecutionTraceEntry>,
     log_files: Vec<super::OpenLog>,
-    file_descriptors: Map<String, Arc<std::fs::File>>,
+    written_files: Map<String, Arc<super::WriteFile>>,
     mata_vm: rustata_mata::vm::MataVm,
     mata_libraries: crate::runtime::mata_runtime::MataLibraryState,
     mata_timers: crate::mata_host::MataTimers,
@@ -379,7 +379,7 @@ fn same_map<K: Ord, V>(a: &Map<K, V>, b: &Map<K, V>, same: impl Fn(&V, &V) -> bo
 }
 
 fn same_results(a: &ReturnStore, b: &ReturnStore) -> bool {
-    same_map(&a.scalars, &b.scalars, same_scalar)
+    a.scalars.is_same_by(&b.scalars, same_scalar)
         && a.macros == b.macros
         && same_map(&a.matrices, &b.matrices, same_matrix)
         && a.has_same_notes(b)
@@ -883,7 +883,7 @@ impl StataSession {
             transcript,
             execution_trace,
             log_files,
-            file_descriptors,
+            written_files,
             mata_vm,
             mata_libraries,
             mata_timers,
@@ -900,7 +900,7 @@ impl StataSession {
         swap(self.transcript.unnoted_mut(), transcript);
         swap(self.execution_trace.unnoted_mut(), execution_trace);
         swap(self.log_files.unnoted_mut(), log_files);
-        swap(self.file_descriptors.unnoted_mut(), file_descriptors);
+        swap(self.written_files.unnoted_mut(), written_files);
         swap(self.mata_vm.unnoted_mut(), mata_vm);
         swap(self.mata_libraries.unnoted_mut(), mata_libraries);
         swap(self.mata_timers.unnoted_mut(), mata_timers);
@@ -980,7 +980,7 @@ impl StataSession {
             transcript: _,
             execution_trace: _,
             log_files: _,
-            file_descriptors: _,
+            written_files: _,
             mata_vm: _,
             mata_libraries: _,
             mata_timers: _,

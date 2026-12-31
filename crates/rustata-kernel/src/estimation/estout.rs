@@ -560,8 +560,14 @@ fn model_table(
         style.nobaselevels,
     );
     let mut models = (stores.into_iter().zip(&mains))
-        .map(|((name, store), main)| {
+        .map(|((name, mut store), main)| {
             let main = main.as_deref();
+            // No need to work out a number that the table does not show.
+            let later = store.scalars.later().map(|(later, _)| later.to_string());
+            if let Some(later) = later.filter(|name| !style.stats.iter().any(|row| row.shows(name)))
+            {
+                store.scalars.remove(&later);
+            }
             snapshot_from_store(&name, store, &style.rename, main, style.margin)
         })
         .collect::<Result<Vec<_>, _>>()?;

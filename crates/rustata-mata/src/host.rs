@@ -661,6 +661,10 @@ pub trait MataHost {
         false
     }
 
+    /// A host that keeps text back for files of its own writes it now. It came before what is about to
+    /// happen in a file that Mata can write to, which counts from the end of the file, or reads it.
+    fn write_waiting_text(&self) {}
+
     /// True if `path` exists as a regular file in the host's filesystem.
     fn fs_is_file(&self, path: &Path) -> bool {
         path.is_file()

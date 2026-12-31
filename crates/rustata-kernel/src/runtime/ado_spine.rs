@@ -163,6 +163,13 @@ pub struct AdoSpineState {
 }
 
 impl AdoSpineState {
+    /// The results that `_estimates hold` keeps here.
+    pub(crate) fn held_results(&self) -> impl Iterator<Item = &ReturnStore> {
+        self.held_estimates
+            .iter()
+            .map(|held| &held.snapshot.e_returns)
+    }
+
     /// `clear all`: constraints, held results, holds, and class table objects go.
     pub(crate) fn clear_all(&mut self) {
         self.held_estimates.clear();

@@ -34,8 +34,8 @@ use statrs::distribution::{Continuous, ContinuousCDF, Normal};
 use statrs::function::gamma::{digamma, ln_gamma};
 
 use crate::commands::split_options;
-use crate::dataset::StataNum;
 use crate::dataset::ts_ops::with_ts_columns;
+use crate::dataset::{ColumnData, StataNum, StataVariable};
 use crate::estimation::design_rows::{DesignRows, TASK_ROWS, likelihood_threads};
 use crate::estimation::factor::{FittedColumnSpec, FittedComponent, UnseenLevelPolicy};
 use crate::estimation::ml::free_beside_others;
@@ -53,6 +53,7 @@ use crate::estimation::predict::{
 use crate::estimation::probit::{build_omitted_screen_cols, screen_column_float32};
 use crate::estimation::result::{DisplayOptions, EstimationResult, PredictionLink};
 use crate::estimation::sample::{SampleIndexMap, WeightKind};
+use crate::estimation::xb_rows::{Covariance, XbRows};
 use crate::parallel::for_each_task;
 use crate::runtime::ado_loader::{
     VarlistRules, expand_varlist, resolve_var_abbrev, split_option_tokens,
@@ -4592,9 +4593,12 @@ impl Leverage {
         let (inverse, _) = sym_invsym_pivoted(&products, k);
         let mut diagonal = vec![None; data.n_obs()];
         let all: Vec<usize> = (0..k).collect();
+        let inverse = Covariance::new(&inverse, k);
+        let mut found = Vec::new();
         for (row, x, _, own) in &rows {
-            diagonal[*row] =
-                Some(own * crate::estimation::discrete::quad_form(x, &inverse, k, &all));
+            found.clear();
+            found.extend(x.iter().copied().enumerate().filter(|(_, x)| *x != 0.0));
+            diagonal[*row] = Some(own * inverse.quad_form(&found, &all).max(0.0));
         }
         Ok(Self(diagonal))
     }
@@ -4784,15 +4788,17 @@ pub(crate) fn predict_glm_count(
     let k = est.stripes.len();
     let range: Vec<usize> = (0..k).collect();
     let n_obs = session.dataset().n_obs();
-    let num_at = |session: &StataSession, var: &str, row: usize| -> Option<f64> {
-        match session
-            .dataset()
-            .variable(var)
-            .and_then(|v| v.data().get_num(row))
-        {
-            Some(StataNum::Finite(v)) => Some(v),
-            _ => None,
-        }
+    let data_of = |name: &str| session.dataset().variable(name).map(StataVariable::data);
+    let num_at = |data: Option<&ColumnData>, row: usize| match data?.get_num(row) {
+        Some(StataNum::Finite(v)) => Some(v),
+        _ => None,
+    };
+    let depvar = data_of(&est.depvar);
+    let offset = offset_expr.as_ref().filter(|_| !nooffset);
+    let offset = offset.map(|(name, is_log)| (data_of(name), *is_log));
+    let denom_var = match &denom {
+        Denom::Const(_) => None,
+        Denom::Var(name) => data_of(name),
     };
     let outside_the_family = || {
         let text = format!("{} has values outside the family's domain", est.depvar);
@@ -4827,12 +4833,12 @@ pub(crate) fn predict_glm_count(
         // Black-box: `ml` evaluates the likelihood again. It first looks at the outcome and the trials
         // of all rows that were asked for, whatever else is missing there.
         for row in (0..n_obs).filter(|&row| mask[row]) {
-            let y = num_at(session, &est.depvar, row);
+            let y = num_at(depvar, row);
             let outside = match &family {
                 Family::Binomial(trials) => {
                     let m = match trials {
                         Denom::Const(m) => Some(*m),
-                        Denom::Var(name) => num_at(session, name, row),
+                        Denom::Var(_) => num_at(denom_var, row),
                     };
                     m.is_some_and(|m| m <= 0.0 || y.is_some_and(|y| y > m))
                         || y.is_some_and(|y| y < 0.0)
@@ -4861,15 +4867,15 @@ pub(crate) fn predict_glm_count(
         Some(crate::session::StataScalar::Float(phi)) => *phi,
         _ => 1.0,
     };
+    let mut rows = XbRows::of_model(est, session.dataset());
+    let covariance = Covariance::new(&est.v, k);
+    let mut x = Vec::new();
     let mut values: Vec<Option<f64>> = vec![None; n_obs];
     for (row, &active) in mask.iter().enumerate() {
         if !active {
             continue;
         }
-        let Some(xrow) =
-            est.design
-                .evaluate_row(session.dataset(), row, UnseenLevelPolicy::Zero)?
-        else {
+        let Some(xb0) = rows.get(row)? else {
             continue;
         };
         if stat == CountStat::Hat {
@@ -4879,7 +4885,7 @@ pub(crate) fn predict_glm_count(
         if ml_score {
             // Black-box: rows without an outcome or a weight, or with a weight of 0, are left out. Other
             // weights are checked before anything else can be missing.
-            if num_at(session, &est.depvar, row).is_none() {
+            if num_at(depvar, row).is_none() {
                 continue;
             }
             if let Some(weight) = &weight {
@@ -4897,10 +4903,9 @@ pub(crate) fn predict_glm_count(
                 }
             }
         }
-        let xb0: f64 = xrow.iter().zip(&est.b).map(|(a, c)| a * c).sum();
-        let off = match &offset_expr {
-            Some((var, is_log)) if !nooffset => match num_at(session, var, row) {
-                Some(v) if *is_log => {
+        let off = match offset {
+            Some((data, is_log)) => match num_at(data, row) {
+                Some(v) if is_log => {
                     if v > 0.0 {
                         v.ln()
                     } else if stat == CountStat::Score && !after_irls {
@@ -4917,7 +4922,7 @@ pub(crate) fn predict_glm_count(
         let eta = xb0 + off;
         let m = match &denom {
             Denom::Const(c) => *c,
-            Denom::Var(v) => match num_at(session, v, row) {
+            Denom::Var(_) => match num_at(denom_var, row) {
                 Some(x) => x,
                 None if is_glm && stat == CountStat::Stdp => 1.0,
                 None => {
@@ -4929,7 +4934,8 @@ pub(crate) fn predict_glm_count(
         let val = match stat {
             CountStat::Xb => eta,
             CountStat::Stdp => {
-                crate::estimation::discrete::quad_form(&xrow, &est.v, k, &range).sqrt()
+                rows.nonzeros(row, &mut x)?;
+                covariance.quad_form(&x, &range).max(0.0).sqrt()
             }
             CountStat::N | CountStat::Mu => link.mu(eta, m),
             CountStat::Ir => xb0.exp(),
@@ -4939,7 +4945,7 @@ pub(crate) fn predict_glm_count(
             }
             CountStat::Hat => unreachable!("done above"),
             CountStat::Score => {
-                let Some(y) = num_at(session, &est.depvar, row) else {
+                let Some(y) = num_at(depvar, row) else {
                     continue;
                 };
                 if after_irls {
@@ -4963,7 +4969,7 @@ pub(crate) fn predict_glm_count(
             | CountStat::Likelihood
             | CountStat::Working
             | CountStat::Anscombe => {
-                let Some(y) = num_at(session, &est.depvar, row) else {
+                let Some(y) = num_at(depvar, row) else {
                     continue;
                 };
                 let mu = link.mu(eta, m);
@@ -5024,6 +5030,7 @@ pub(crate) fn predict_glm_count(
             values[row] = Some(val);
         }
     }
+    drop(rows);
     if stat == CountStat::Score && !after_irls {
         if scored_rows == 0 {
             return Err(SessionError::runtime(2000, "no observations"));

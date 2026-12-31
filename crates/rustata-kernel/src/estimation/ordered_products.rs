@@ -15,6 +15,8 @@ use crate::parallel::for_each_task;
 
 /// With fewer columns than this, the plain loop is as fast.
 pub(crate) const FEW_COLS: usize = 6;
+/// If the other matrix has as many as this, the loop over those should be the inner one.
+const MANY_COLS: usize = 12;
 
 /// `out[a * stride + c] += (f_r x_ra) y_rc` for `r` in `0..rows`, one after the other.
 #[derive(Clone, Copy)]
@@ -33,6 +35,9 @@ impl<F: Fn(usize) -> f64 + Copy + Send + Sync> Products<'_, F> {
             return;
         }
         if y_cols < FEW_COLS {
+            if x_cols >= MANY_COLS && self.rows >= 32 && self.cells == Cells::All {
+                return self.add_transpose(out, stride, threads);
+            }
             let cols = y_cols;
             // One loop for each kind, so that the compiler knows the columns.
             return match self.cells {
@@ -41,16 +46,10 @@ impl<F: Fn(usize) -> f64 + Copy + Send + Sync> Products<'_, F> {
                 Cells::Upper => self.add_plainly(out, stride, |a| a.min(cols)..cols),
             };
         }
-        // About a millisecond of work, which is worth a second thread.
-        let few = self.rows * x_cols * y_cols < 5_000_000;
         let cost = |a| self.cells.columns(a, y_cols).len() + 1;
         let cost: Vec<usize> = (0..x_cols).map(cost).collect();
-        let ranges = balanced_ranges(&cost, if few { 1 } else { threads });
-        let f = |first: usize, out: &mut [f64]| {
-            out.iter_mut()
-                .zip(first..)
-                .for_each(|(out, r)| *out = (self.f)(r));
-        };
+        let ranges = balanced_ranges(&cost, self.parts(threads));
+        let f = self.factors();
         let mut left = out;
         let mut tasks = Vec::with_capacity(ranges.len());
         for a in ranges {
@@ -65,9 +64,57 @@ impl<F: Fn(usize) -> f64 + Copy + Send + Sync> Products<'_, F> {
                 a,
                 out,
                 stride,
+                is_turned: false,
             });
         }
         for_each_task(threads, tasks, RowRange::add);
+    }
+
+    /// Into how many parts to split the work.
+    fn parts(&self, threads: usize) -> usize {
+        // About a millisecond of work, which is worth a second thread.
+        let few = self.rows * self.x.cols() * self.y.cols() < 5_000_000;
+        if few { 1 } else { threads }
+    }
+
+    fn factors(self) -> impl Fn(usize, &mut [f64]) + Sync {
+        move |first, out| {
+            out.iter_mut()
+                .zip(first..)
+                .for_each(|(out, r)| *out = (self.f)(r));
+        }
+    }
+
+    /// Adds up all cells as those of `y' diag(f) x`.
+    fn add_transpose(self, out: &mut [f64], stride: usize, threads: usize) {
+        let (x_cols, y_cols) = (self.x.cols(), self.y.cols());
+        let ranges = balanced_ranges(&vec![1; x_cols], self.parts(threads));
+        let start = |range: &Range<usize>| -> Vec<f64> {
+            let column = |c| range.clone().map(move |a| (a, c));
+            let cells = (0..y_cols).flat_map(column);
+            cells.map(|(a, c)| out[a * stride + c]).collect()
+        };
+        let mut sums: Vec<Vec<f64>> = ranges.iter().map(start).collect();
+        let f = self.factors();
+        let tasks = ranges.iter().zip(&mut sums).map(|(range, sums)| RowRange {
+            rows: self.rows,
+            x: self.y,
+            f: &f,
+            y: self.x.part(range.clone()),
+            cells: Cells::All,
+            a: 0..y_cols,
+            out: sums,
+            stride: range.len(),
+            is_turned: true,
+        });
+        for_each_task(threads, tasks.collect(), RowRange::add);
+        for (range, sums) in ranges.into_iter().zip(sums) {
+            for (c, sums) in sums.chunks_exact(range.len()).enumerate() {
+                for (a, sum) in range.clone().zip(sums) {
+                    out[a * stride + c] = *sum;
+                }
+            }
+        }
     }
 }
 
@@ -105,6 +152,9 @@ mod tests {
             (32, 7, 15),
             (70, 12, 90),
             (1500, 60, 61),
+            // Few columns on the right.
+            (70, 14, 1),
+            (12_000, 90, 5),
         ];
         for (rows, x_cols, y_cols) in shapes {
             let x: Vec<f64> = (0..rows * x_cols).map(value).collect();

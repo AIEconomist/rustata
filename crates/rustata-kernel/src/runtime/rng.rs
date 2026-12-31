@@ -39,6 +39,8 @@
 
 use std::sync::OnceLock;
 
+use rustata_mata::stdlib::random;
+
 const NN: usize = 312;
 const MM: usize = 156;
 const MATRIX_A: u64 = 0xB502_6F5A_A966_19E9;
@@ -142,13 +144,28 @@ impl Mt64 {
         if self.mti >= NN {
             self.refill();
         }
-        let mut x = self.mt[self.mti];
+        let x = self.mt[self.mti];
         self.mti += 1;
-        x ^= (x >> 29) & 0x5555_5555_5555_5555;
-        x ^= (x << 17) & 0x71D6_7FFF_EDA6_0000;
-        x ^= (x << 37) & 0xFFF7_EEE0_0000_0000;
-        x ^= x >> 43;
-        x
+        tempered(x)
+    }
+
+    /// [`real3`] of the next outputs, as many as `out` has places.
+    fn fill_real3(&mut self, mut out: &mut [f64]) {
+        if self.mti == UNSEEDED {
+            *self = Self::new(DEFAULT_SEED);
+        }
+        while !out.is_empty() {
+            if self.mti >= NN {
+                self.refill();
+            }
+            let words = &self.mt[self.mti..];
+            let (now, later) = out.split_at_mut(words.len().min(out.len()));
+            for (place, &word) in now.iter_mut().zip(words) {
+                *place = real3(tempered(word));
+            }
+            self.mti += now.len();
+            out = later;
+        }
     }
 
     /// Parse a [`StataRng::state_code`] of the `mt64` generator.
@@ -169,10 +186,24 @@ impl Mt64 {
     }
 }
 
-/// Uniform on the open interval `(0, 1)` from one raw output (`genrand64_real3`).
+/// The output that a word of the state gives.
+#[inline]
+const fn tempered(mut x: u64) -> u64 {
+    x ^= (x >> 29) & 0x5555_5555_5555_5555;
+    x ^= (x << 17) & 0x71D6_7FFF_EDA6_0000;
+    x ^= (x << 37) & 0xFFF7_EEE0_0000_0000;
+    x ^= x >> 43;
+    x
+}
+
+/// Uniform on the open interval `(0, 1)` from one raw output (`genrand64_real3`):
+/// `((x >> 12) + 0.5) / 2^52`.
 #[must_use]
+#[inline]
 pub fn real3(x: u64) -> f64 {
-    ((x >> 12) as f64 + 0.5) * (1.0 / 4_503_599_627_370_496.0)
+    // The 52 bits behind the exponent of 1, and so a number from 1 to 2. Both it and the difference
+    // are exact, and several of them fit in one step of the processor.
+    f64::from_bits((x >> 12) | 1f64.to_bits()) - (1.0 - f64::EPSILON / 2.0)
 }
 
 /// `kiss32` state: Marsaglia's KISS and the version digit of the seed.
@@ -310,12 +341,23 @@ enum Draw {
     Uniform,
     Raw,
     Normal,
+    /// Those of [`Draws::variates`] at this place.
+    Variates(usize),
+}
+
+/// Numbers of a random function that takes more draws for one number than for another.
+#[derive(Debug, Clone, PartialEq)]
+struct Variates {
+    name: String,
+    parameters: Vec<u64>,
+    count: usize,
 }
 
 /// Which numbers were drawn after each other: what, and how often in a row.
 #[derive(Debug, Clone, Default)]
 pub(crate) struct Draws {
     runs: Vec<(Draw, usize)>,
+    variates: Vec<Variates>,
     /// Something else than a draw moved the generator, or the list became too long.
     broken: bool,
 }
@@ -325,16 +367,23 @@ impl Draws {
     const LONGEST: usize = 1 << 18;
 
     #[inline]
-    fn note(&mut self, draw: Draw) {
+    fn note(&mut self, draw: Draw, times: usize) {
         if let Some((last, count)) = self.runs.last_mut()
             && *last == draw
         {
-            *count += 1;
+            *count += times;
         } else if self.runs.len() == Self::LONGEST {
             self.broken = true;
         } else {
-            self.runs.push((draw, 1));
+            self.runs.push((draw, times));
         }
+    }
+
+    fn note_variates(&mut self, variates: Variates) {
+        if self.variates.last() != Some(&variates) {
+            self.variates.push(variates);
+        }
+        self.note(Draw::Variates(self.variates.len() - 1), 1);
     }
 }
 
@@ -499,6 +548,19 @@ impl StataRng {
         let slow = self.uses_kiss32() || self.unsupported().is_some();
         for &(draw, count) in &draws.runs {
             match draw {
+                Draw::Variates(at) => {
+                    let Variates {
+                        name,
+                        parameters,
+                        count: size,
+                    } = &draws.variates[at];
+                    let parameters = parameters.iter().map(|x| f64::from_bits(*x));
+                    let parameters: Vec<f64> = parameters.collect();
+                    let mut numbers = vec![0.0; *size];
+                    for _ in 0..count {
+                        let Ok(()) = random::fill(name, &parameters, &mut numbers, self);
+                    }
+                }
                 Draw::Uniform | Draw::Raw if !slow => self.mt.skip(count),
                 Draw::Normal if !slow => (0..count).for_each(|_| self.skip_normal()),
                 Draw::Uniform => (0..count).for_each(|_| _ = self.draw_uniform()),
@@ -511,7 +573,7 @@ impl StataRng {
     #[inline]
     fn note(&mut self, draw: Draw) {
         if let Some(noted) = &mut self.noted {
-            noted.note(draw);
+            noted.note(draw, 1);
         }
     }
 
@@ -519,6 +581,53 @@ impl StataRng {
     pub fn uniform(&mut self) -> f64 {
         self.note(Draw::Uniform);
         self.draw_uniform()
+    }
+
+    /// Fills `out` as [`random::fill`] does.
+    pub(crate) fn fill_variates(&mut self, name: &str, parameters: &[f64], out: &mut [f64]) {
+        let before = self.noted.take();
+        self.noted = before.as_ref().map(|_| Box::default());
+        let Ok(()) = random::fill(name, parameters, out, self);
+        let own = std::mem::replace(&mut self.noted, before);
+        let (Some(noted), Some(own)) = (&mut self.noted, own) else {
+            return;
+        };
+        match own.runs[..] {
+            [] => {}
+            // One uniform for each number. A single number can be so by chance.
+            [(Draw::Uniform, draws)] if draws == out.len() && draws > 8 => {
+                noted.note(Draw::Uniform, draws);
+            }
+            _ => noted.note_variates(Variates {
+                name: name.to_string(),
+                parameters: parameters.iter().map(|x| x.to_bits()).collect(),
+                count: out.len(),
+            }),
+        }
+    }
+
+    /// One number of [`random::fill`]; `None` from an [`UnsupportedRng`].
+    pub(crate) fn variate(&mut self, name: &str, parameters: &[f64]) -> Option<f64> {
+        let mut out = [f64::NAN];
+        self.unsupported().is_none().then(|| {
+            self.fill_variates(name, parameters, &mut out);
+            out[0]
+        })
+    }
+
+    /// Fills `out` with the next values of [`Self::uniform`].
+    pub(crate) fn fill_uniform(&mut self, out: &mut [f64]) {
+        if out.is_empty() {
+            return;
+        }
+        if let Some(noted) = &mut self.noted {
+            noted.note(Draw::Uniform, out.len());
+        }
+        if self.uses_kiss32() || self.unsupported().is_some() {
+            out.fill_with(|| self.draw_uniform());
+        } else {
+            self.mt.fill_real3(out);
+        }
     }
 
     fn draw_uniform(&mut self) -> f64 {
@@ -1026,6 +1135,70 @@ mod tests {
                     repeated.repeat_draws(&draws);
                     assert!(repeated == drawn, "{before} {uniforms} {normals} {raws}");
                     assert_eq!(repeated.normal().to_bits(), drawn.normal().to_bits());
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn repeating_variates_ends_where_drawing_did() {
+        let functions: [(&str, &[f64]); 9] = [
+            ("rgamma", &[2.5, 1.0]),
+            ("rgamma", &[0.4, 3.0]),
+            ("rchi2", &[7.0]),
+            ("rbeta", &[2.0, 3.5]),
+            ("rt", &[5.0]),
+            ("rpoisson", &[40.0]),
+            ("rbinomial", &[1.0, 0.3]),
+            ("rexponential", &[2.0]),
+            ("rgamma", &[-1.0, 1.0]),
+        ];
+        for (name, parameters) in functions {
+            for count in [1, 2, 9, 1_000] {
+                let mut plain = StataRng::new(5);
+                let mut noted = plain.clone();
+                noted.note_draws();
+                let (mut expected, mut numbers) = (vec![0.0; count], vec![0.0; count]);
+                for _ in 0..3 {
+                    noted.uniform();
+                    noted.fill_variates(name, parameters, &mut numbers);
+                    plain.uniform();
+                    let Ok(()) = random::fill(name, parameters, &mut expected, &mut plain);
+                    let bits = |x: &[f64]| x.iter().map(|x| x.to_bits()).collect::<Vec<_>>();
+                    assert_eq!(bits(&numbers), bits(&expected), "{name}");
+                }
+                // The next numbers of the same kind, which take other draws.
+                let draws = noted.take_noted_draws().unwrap();
+                noted.repeat_draws(&draws);
+                for _ in 0..3 {
+                    plain.uniform();
+                    let Ok(()) = random::fill(name, parameters, &mut expected, &mut plain);
+                }
+                assert!(noted == plain, "{name} {count}");
+            }
+        }
+    }
+
+    #[test]
+    fn uniforms_drawn_at_once_are_those_drawn_one_by_one() {
+        let uniform = |x: u64| ((x >> 12) as f64 + 0.5) * (1.0 / 4_503_599_627_370_496.0);
+        for x in [0, 1, 4095, 4096, 4097, 1 << 63, u64::MAX - 4096, u64::MAX] {
+            assert_eq!(real3(x).to_bits(), uniform(x).to_bits(), "{x}");
+        }
+        for version in [17.0, 13.0] {
+            for before in [0, 1, 311, 312, 313] {
+                for count in [0, 1, 2, 310, 312, 313, 625, 5_000] {
+                    let mut single = StataRng::default();
+                    single.set_user_version(version);
+                    (0..before).for_each(|_| _ = single.uniform());
+                    let (mut at_once, mut repeated) = (single.clone(), single.clone());
+                    let mut numbers = vec![0.0; count];
+                    at_once.note_draws();
+                    at_once.fill_uniform(&mut numbers);
+                    let expected = numbers.iter().all(|u| *u == single.uniform());
+                    assert!(expected, "{version} {before} {count}");
+                    repeated.repeat_draws(&at_once.take_noted_draws().unwrap());
+                    assert!(at_once == single && repeated == single);
                 }
             }
         }

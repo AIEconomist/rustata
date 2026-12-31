@@ -2659,7 +2659,8 @@ pub(crate) fn equation_subdesign(
     (sub, indices)
 }
 
-/// Evaluate `x_i' b_eq` for equation `eq_name` on row `row`.
+/// Evaluate `x_i' b_eq` for equation `eq_name` on row `row`. For a loop over rows there is
+/// [`crate::estimation::xb_rows::EquationRows`].
 pub(crate) fn eval_equation_xb(
     design: &FittedDesignSpec,
     b: &[f64],
@@ -2667,14 +2668,49 @@ pub(crate) fn eval_equation_xb(
     session: &StataSession,
     row: usize,
 ) -> Result<Option<f64>, SessionError> {
+    equation_xb(design, b, eq_name, session.dataset(), row)
+}
+
+/// [`eval_equation_xb`] with the data alone.
+pub(crate) fn equation_xb(
+    design: &FittedDesignSpec,
+    b: &[f64],
+    eq_name: &str,
+    dataset: &StataDataset,
+    row: usize,
+) -> Result<Option<f64>, SessionError> {
     let mut xb = 0.0;
     let add = |column: usize, x: f64| xb += x * b[column];
-    if let Some(found) = design.for_each_equation_value(session.dataset(), row, eq_name, add)? {
+    if let Some(found) = design.for_each_equation_value(dataset, row, eq_name, add)? {
         return Ok(found.then_some(xb));
     }
     let (sub, idx) = equation_subdesign(design, eq_name);
     let b_sub: Vec<f64> = idx.iter().map(|&i| b[i]).collect();
-    sub.evaluate_xb(session.dataset(), row, &b_sub, UnseenLevelPolicy::Zero)
+    sub.evaluate_xb(dataset, row, &b_sub, UnseenLevelPolicy::Zero)
+}
+
+/// The columns of equation `eq_name` with their values on row `row`, omitted ones as 0. False when
+/// the row evaluates to missing.
+pub(crate) fn equation_values(
+    design: &FittedDesignSpec,
+    eq_name: &str,
+    dataset: &StataDataset,
+    row: usize,
+    values: &mut Vec<(usize, f64)>,
+) -> Result<bool, SessionError> {
+    values.clear();
+    let push = |column: usize, x: f64| values.push((column, x));
+    if let Some(found) = design.for_each_equation_value(dataset, row, eq_name, push)? {
+        return Ok(found);
+    }
+    let (sub, idx) = equation_subdesign(design, eq_name);
+    // Omitted columns are 0.
+    let Some(x) = sub.evaluate_row(dataset, row, UnseenLevelPolicy::Zero)? else {
+        return Ok(false);
+    };
+    values.clear();
+    values.extend(idx.into_iter().zip(x));
+    Ok(true)
 }
 
 /// Evaluate `sqrt(x_i' V_{eq,eq} x_i)` for equation `eq_name` on row `row`.
@@ -2686,44 +2722,18 @@ pub(crate) fn eval_equation_stdp(
     session: &StataSession,
     row: usize,
 ) -> Result<Option<f64>, SessionError> {
-    let (mut idx, mut x_row) = (Vec::new(), Vec::new());
-    let push = |column: usize, x: f64| {
-        idx.push(column);
-        x_row.push(x);
-    };
-    match design.for_each_equation_value(session.dataset(), row, eq_name, push)? {
-        Some(true) => {}
-        Some(false) => return Ok(None),
-        None => {
-            let sub;
-            (sub, idx) = equation_subdesign(design, eq_name);
-            // Omitted columns are 0.
-            match sub.evaluate_row(session.dataset(), row, UnseenLevelPolicy::Zero)? {
-                Some(values) => x_row = values,
-                None => return Ok(None),
-            }
-        }
+    let mut x = Vec::new();
+    if !equation_values(design, eq_name, session.dataset(), row, &mut x)? {
+        return Ok(None);
     }
-    let m = idx.len();
+    x.retain(|&(_, x)| x != 0.0);
     let mut q = 0.0f64;
-    for a in 0..m {
-        let xa = x_row[a];
-        if xa == 0.0 {
-            continue;
-        }
-        let ra = idx[a] * k_total;
-        for b in 0..m {
-            let xb = x_row[b];
-            if xb != 0.0 {
-                q += xa * v[ra + idx[b]] * xb;
-            }
+    for &(a, xa) in &x {
+        for &(b, xb) in &x {
+            q += xa * v[a * k_total + b] * xb;
         }
     }
-    if q.is_finite() && q >= 0.0 {
-        Ok(Some(q.sqrt()))
-    } else {
-        Ok(None)
-    }
+    Ok((q.is_finite() && q >= 0.0).then(|| q.sqrt()))
 }
 
 /// Fast OLS `beta = (X' W X)^{-1} X' W y` via `invert_sym`, returning `None` if singular.
@@ -2783,37 +2793,36 @@ impl DesignScale {
             );
         }
         let w_sum: f64 = w.iter().copied().sum::<f64>().max(1e-30);
+        // The columns go through the rows side by side, each with sums of its own.
+        let rows = || x_orig[..n * px].chunks_exact(px).zip(&w[..n]);
         let mut mean = vec![0.0; px];
-        let mut scale = vec![1.0; px];
-        for j in 0..px {
-            if has_const && j == px - 1 {
-                continue;
-            }
-            let m = if has_const {
-                let mut acc = 0.0;
-                for i in 0..n {
-                    acc += w[i] * x_orig[i * px + j];
+        if has_const {
+            for (x, w) in rows() {
+                for (sum, x) in mean.iter_mut().zip(x) {
+                    *sum += w * x;
                 }
-                acc / w_sum
-            } else {
-                0.0
-            };
-            let mut ss = 0.0;
-            for i in 0..n {
-                let d = x_orig[i * px + j] - m;
-                ss += w[i] * d * d;
             }
-            let s = (ss / w_sum).sqrt();
-            if s.is_finite() && s > 1e-12 {
-                mean[j] = m;
-                scale[j] = s;
+            mean.iter_mut().for_each(|sum| *sum /= w_sum);
+        }
+        let mut scale = vec![0.0; px];
+        for (x, w) in rows() {
+            for ((sum, x), mean) in scale.iter_mut().zip(x).zip(&mean) {
+                let d = x - mean;
+                *sum += w * d * d;
             }
         }
-        let mut x_std = vec![0.0; n * px];
-        for i in 0..n {
-            for j in 0..px {
-                x_std[i * px + j] = (x_orig[i * px + j] - mean[j]) / scale[j];
+        for (j, (mean, scale)) in mean.iter_mut().zip(&mut scale).enumerate() {
+            let s = (*scale / w_sum).sqrt();
+            if s.is_finite() && s > 1e-12 && !(has_const && j == px - 1) {
+                *scale = s;
+            } else {
+                (*mean, *scale) = (0.0, 1.0);
             }
+        }
+        let mut x_std = Vec::with_capacity(n * px);
+        for (x, _) in rows() {
+            let x = x.iter().zip(&mean).zip(&scale);
+            x_std.extend(x.map(|((x, mean), scale)| (x - mean) / scale));
         }
         (
             Self {
@@ -3325,6 +3334,54 @@ pub(crate) fn screen_binary_separation(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn design_scale_has_the_bits_of_one_column_after_the_other() {
+        let (n, px) = (211, 7);
+        let x: Vec<f64> = (0..n * px)
+            .map(|at| {
+                let (i, j) = (at / px, at % px);
+                match j {
+                    0 => ((i * 7919) as f64).sin(),
+                    1 => 1e8 + ((i * 31) as f64).cos(),
+                    2 => 0.1,
+                    3 => f64::from(u8::from(i % 50 == 3)),
+                    4 => 1e-14 * ((i * 17) as f64).sin(),
+                    5 => 1e200 * ((i * 13) as f64).sin(),
+                    _ => 1.0,
+                }
+            })
+            .collect();
+        let uneven: Vec<f64> = (0..n).map(|i| 0.3 + (i % 5) as f64 / 3.0).collect();
+        for w in [vec![1.0; n], uneven, vec![0.0; n]] {
+            for has_const in [false, true] {
+                let (found, x_std) = DesignScale::fit(&x, &w, n, px, has_const);
+                let total = w.iter().sum::<f64>().max(1e-30);
+                for j in 0..px {
+                    let (mut mean, mut scale) = (0.0, 1.0);
+                    if !(has_const && j == px - 1) {
+                        let column = || (0..n).map(|i| (w[i], x[i * px + j]));
+                        if has_const {
+                            mean = column().fold(0.0, |sum, (w, x)| sum + w * x) / total;
+                        }
+                        let ss =
+                            column().fold(0.0, |sum, (w, x)| sum + w * (x - mean) * (x - mean));
+                        let size = (ss / total).sqrt();
+                        if size.is_finite() && size > 1e-12 {
+                            scale = size;
+                        } else {
+                            mean = 0.0;
+                        }
+                    }
+                    assert_eq!((found.mean[j], found.scale[j]), (mean, scale), "column {j}");
+                    for i in 0..n {
+                        let wanted = (x[i * px + j] - mean) / scale;
+                        assert_eq!(x_std[i * px + j].to_bits(), wanted.to_bits());
+                    }
+                }
+            }
+        }
+    }
 
     #[test]
     fn polygamma_matches_exact_identities() {

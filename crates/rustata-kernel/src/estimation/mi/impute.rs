@@ -4,14 +4,14 @@
 //! The random numbers are drawn in the order of black-box Stata 19.5, so the same seed gives the same
 //! imputations. Other methods and options are r(199).
 
+use super::super::bootstrap::{bits, from_bits};
 use super::super::ivregress::cholesky;
 use super::super::ml_common::{invert_sym, matmul, sym_eigen, sym_invsym_pivoted, transpose};
 use super::super::rolling::f64_to_column;
 use super::*;
 use crate::dataset::cast_column;
-use crate::runtime::expr::{Expr, expr_mentions_ident, parse_expr};
+use crate::runtime::expr::{Expr, checked_draw, expr_mentions_ident, parse_expr};
 use StataStorageType::{Byte, Double, Float, Int, Long};
-use rustata_mata::stdlib::random;
 use std::collections::BTreeMap;
 
 /// The variables that a run needs in its copy of the data.
@@ -85,7 +85,7 @@ struct Job {
     augment: bool,
 }
 
-pub(super) fn impute(session: &mut StataSession, args: &str, run: &mut Run<'_>) -> Outcome {
+pub(super) fn impute(session: &mut StataSession, args: &str, run: &Repeat<'_>) -> Outcome {
     // The condition does not see the results of the command before.
     session.r_returns_mut().clear();
     let mut mi = Mi::of(session.dataset())?;
@@ -455,7 +455,7 @@ pub(super) fn impute(session: &mut StataSession, args: &str, run: &mut Run<'_>) 
 /// `set` with the variable `USE`, which is 1 where the condition holds.
 fn marked(
     session: &mut StataSession,
-    run: &mut Run<'_>,
+    run: &Repeat<'_>,
     set: &StataDataset,
     condition: &str,
 ) -> Outcome<StataDataset> {
@@ -513,11 +513,7 @@ fn kind_of(values: &[f64], kind: StataStorageType) -> StataStorageType {
 
 /// `x b` in all observations for each equation of `b`, NaN with a missing value. An ordered model
 /// without covariates has only cut points, and no equation.
-fn scores(
-    session: &mut StataSession,
-    run: &mut Run<'_>,
-    b: &StataMatrix,
-) -> Outcome<Vec<Vec<f64>>> {
+fn scores(session: &mut StataSession, run: &Repeat<'_>, b: &StataMatrix) -> Outcome<Vec<Vec<f64>>> {
     let mut equations: Vec<&str> = b.col_stripes.iter().map(|(name, _)| &**name).collect();
     equations.retain(|name| *name != "/");
     equations.dedup();
@@ -767,14 +763,13 @@ impl Normal {
 
 impl Job {
     /// The imputations from the data of the session, which have the variable `USE`.
-    fn fill(&self, session: &mut StataSession, run: &mut Run<'_>, joint: bool) -> Outcome<Filled> {
+    fn fill(&self, session: &mut StataSession, run: &Repeat<'_>, joint: bool) -> Outcome<Filled> {
         if joint && self.count > 0 {
             return self.augmentation(session, run);
         }
-        let work = session.dataset().clone();
-        let mut filled = Vec::new();
-        for number in 0..self.count {
-            session.set_dataset(work.clone());
+        let work = SharedData::new(session.dataset().clone());
+        let fill = |session: &mut StataSession, number: usize| {
+            session.set_dataset(work.copy());
             if self.chained {
                 self.complete(session, number)?;
             }
@@ -786,9 +781,16 @@ impl Job {
                 }
             }
             let of = |target: &Target| column_of(session.dataset(), &target.name);
-            filled.push(self.targets.iter().map(of).collect());
-        }
-        Ok(filled)
+            let columns = self
+                .targets
+                .iter()
+                .map(|target| bits(of(target).into_iter()));
+            Ok(columns.collect::<Vec<_>>())
+        };
+        let mut filled = Vec::with_capacity(self.count);
+        repeat_all(session, self.count, false, fill, &mut filled)?;
+        let set = |columns: Vec<_>| columns.into_iter().map(from_bits).collect();
+        Ok(filled.into_iter().map(set).collect())
     }
 
     /// Give the covariates the values that they have in an old imputation.
@@ -800,7 +802,7 @@ impl Job {
     }
 
     /// The imputations of `mvn` by data augmentation.
-    fn augmentation(&self, session: &mut StataSession, run: &mut Run<'_>) -> Outcome<Filled> {
+    fn augmentation(&self, session: &mut StataSession, run: &Repeat<'_>) -> Outcome<Filled> {
         let singular = || fail(498, "the variables or the covariates are collinear");
         run(session, &format!("generate byte {SCORE} = 1"))?;
         let used = column_of(session.dataset(), USE);
@@ -875,7 +877,7 @@ impl Job {
     fn draw(
         &self,
         session: &mut StataSession,
-        run: &mut Run<'_>,
+        run: &Repeat<'_>,
         at: usize,
         all: bool,
         number: usize,
@@ -1058,8 +1060,7 @@ fn donor(session: &StataSession, donors: &[(f64, usize, f64)], x: f64, count: us
 }
 
 /// A gamma draw as `rgamma(shape, 1)`.
-fn gamma(mut session: &StataSession, shape: f64) -> Outcome<f64> {
-    let mut x = [0.0];
-    random::fill("rgamma", &[shape, 1.0], &mut x, &mut session)?;
-    Ok(x[0])
+fn gamma(session: &StataSession, shape: f64) -> Outcome<f64> {
+    let drawn = session.rng_variate("rgamma", &[shape, 1.0]);
+    drawn.map_or_else(|| checked_draw(f64::NAN), Ok)
 }

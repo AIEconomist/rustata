@@ -256,6 +256,13 @@ fn check_lag_pairs(
     if lag == 0 {
         return Ok(());
     }
+    // Pairs among some of the rows are pairs among all of them. Mostly the first rows are enough.
+    let first = 1000 + 4 * lag;
+    if first < times.len() / 2
+        && check_lag_pairs(&panel[..first], &times[..first], delta, lag).is_ok()
+    {
+        return Ok(());
+    }
     // The same exact lag pairs as the HAC sum ([`ts_lag_partners`]).
     let partners = ts_lag_partners(panel, times, delta, lag);
     for j in 1..=lag {
@@ -270,4 +277,49 @@ fn check_lag_pairs(
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The first rows may settle the question only if all rows give the same answer.
+    #[test]
+    fn the_first_rows_do_not_hide_a_lag_without_pairs() {
+        let rows = 5000;
+        // Rows from `first` on are neighbours in time, those before stand alone.
+        for lag in [1, 3] {
+            for first in [
+                0,
+                1,
+                900,
+                1050,
+                3000,
+                rows - 5,
+                rows - 3,
+                rows - 2,
+                rows - 1,
+                rows,
+            ] {
+                for panels in [1, 2, 700] {
+                    let panel: Vec<i64> =
+                        (0..rows as i64).map(|row| row / (5000 / panels)).collect();
+                    let time = |row: usize| match row < first {
+                        true => (row * 10) as f64,
+                        false => (first * 10 + row) as f64,
+                    };
+                    let times: Vec<f64> = (0..rows).map(time).collect();
+                    let partners = ts_lag_partners(&panel, &times, 1.0, lag);
+                    let pairs = (1..=lag).map(|j| {
+                        let has = |row: &&Vec<(usize, usize)>| row.iter().any(|&(l, _)| l == j);
+                        partners.iter().filter(has).count()
+                    });
+                    let expected = pairs.map(|n| [2000, 2001, 0][n.min(2)]).find(|&rc| rc != 0);
+                    let found = check_lag_pairs(&panel, &times, 1.0, lag);
+                    let found = found.err().map(|error| error.rc());
+                    assert_eq!(found, expected, "lag {lag}, from {first}, {panels} panels");
+                }
+            }
+        }
+    }
 }

@@ -856,8 +856,10 @@ fn pair_by_key_sorted(
 
     #[cfg(not(target_arch = "wasm32"))]
     let par_flags = if threads > 1
-        && m_groups_len.saturating_add(u_groups_len) >= crate::parallel::PARALLEL_GROUP_THRESHOLD
-    {
+        && crate::parallel::is_worth_threads(
+            m_groups_len.saturating_add(u_groups_len),
+            crate::parallel::PARALLEL_GROUP_THRESHOLD,
+        ) {
         use rayon::prelude::*;
         let n_parts = threads.clamp(2, 32).min(m_groups_len.max(1));
         let total_groups = m_groups_len + u_groups_len;
@@ -1232,9 +1234,10 @@ fn exec_merge(session: &mut StataSession, rest: &str) -> Result<(), SessionError
         let u_idx = resolve_col_indices(&using, &keys);
         #[cfg(not(target_arch = "wasm32"))]
         let (mgroups, ugroups) = if threads > 1
-            && master.n_obs() >= crate::parallel::PARALLEL_GROUP_THRESHOLD
-            && using.n_obs() >= crate::parallel::PARALLEL_GROUP_THRESHOLD
-        {
+            && crate::parallel::is_worth_threads(
+                master.n_obs().min(using.n_obs()),
+                crate::parallel::PARALLEL_GROUP_THRESHOLD,
+            ) {
             let m_vars = master.variables();
             let m_n = master.n_obs();
             let u_vars = using.variables();
@@ -1380,9 +1383,10 @@ fn exec_merge(session: &mut StataSession, rest: &str) -> Result<(), SessionError
 
     #[cfg(not(target_arch = "wasm32"))]
     let ran_parallel_gather = if threads > 1
-        && n.saturating_mul(master.variables().len() + brought.len())
-            >= crate::parallel::PARALLEL_MERGE_CELL_THRESHOLD
-    {
+        && crate::parallel::is_worth_threads(
+            n.saturating_mul(master.variables().len() + brought.len()),
+            crate::parallel::PARALLEL_MERGE_CELL_THRESHOLD,
+        ) {
         use rayon::prelude::*;
         let using_by_name: HashMap<&str, &StataVariable> = using
             .variables()
@@ -2120,8 +2124,10 @@ fn exec_append(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
     #[cfg(not(target_arch = "wasm32"))]
     let built_vars: Vec<StataVariable> = if threads > 1
         && n_jobs >= 2
-        && total.saturating_mul(n_jobs) >= crate::parallel::PARALLEL_MERGE_CELL_THRESHOLD
-    {
+        && crate::parallel::is_worth_threads(
+            total.saturating_mul(n_jobs),
+            crate::parallel::PARALLEL_MERGE_CELL_THRESHOLD,
+        ) {
         use rayon::prelude::*;
         let mut jobs_opt = Some(jobs);
         match crate::parallel::try_run_in_pool(threads, || {
@@ -2836,8 +2842,11 @@ fn exec_collapse(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
         .map(|v| var_like(v, gather_column(v.data(), &first_rows)))
         .collect();
     #[cfg(not(target_arch = "wasm32"))]
-    let use_par_collapse =
-        threads > 1 && groups.total_rows() >= crate::parallel::PARALLEL_COLLAPSE_THRESHOLD;
+    let use_par_collapse = threads > 1
+        && crate::parallel::is_worth_threads(
+            groups.total_rows(),
+            crate::parallel::PARALLEL_COLLAPSE_THRESHOLD,
+        );
     #[cfg(target_arch = "wasm32")]
     let use_par_collapse = false;
 
@@ -7844,26 +7853,26 @@ fn separate(session: &mut StataSession, rest: &str) -> Result<(), SessionError> 
             .as_deref()
             .and_then(|ln| session.dataset().value_labels().get(ln))
             .cloned();
-        let mut distinct: Vec<Cell> = Vec::new();
-        for (row, &keep) in mask.iter().enumerate() {
-            if !keep {
-                continue;
-            }
-            let c = Cell::of(by_var.data(), row);
-            if !include_missing && c.is_missing() {
-                continue;
-            }
-            if !distinct.contains(&c) {
-                distinct.push(c);
-            }
+        let mut used = mask.clone();
+        if !include_missing {
+            by_var.data().unselect_missing(&mut used);
         }
+        let by = by_index.expect("validated");
+        let data = session.dataset();
+        let levels = data.column_levels(by, &used, session.processors());
+        let mut distinct: Vec<Cell> = (levels.first_rows.iter())
+            .map(|&row| Cell::of(by_var.data(), row))
+            .collect();
         if distinct.is_empty() {
             return Err(SessionError::runtime(2000, "no observations"));
         }
-        distinct.sort();
+        let mut codes: Vec<u32> = (0..).take(distinct.len()).collect();
         // Black-box Stata 19.5: empty strings (`""`) are string missing values and sort AFTER all
         // non-missing string values with suffix `_` (matching numeric missing values `.` -> `_`).
-        distinct.sort_by_key(|c| c.is_missing());
+        if matches!(&distinct[0], Cell::Str(text) if text.is_empty()) {
+            distinct.rotate_left(1);
+            codes.rotate_left(1);
+        }
         // Black-box Stata 19.5: missing values ALWAYS receive `_` / `_a`..`_z` suffixes (even
         // with `sequential` or when non-missing values are negative/non-integer/`>=9999`), while
         // non-missing groups use their numeric value suffixes iff `!sequential` and every
@@ -7899,7 +7908,7 @@ fn separate(session: &mut StataSession, rest: &str) -> Result<(), SessionError> 
                 .filter(|c| !c.is_missing())
                 .all(|c| nonmiss_value_suffix_for(c).is_some());
         let mut nonmiss_seq = 0usize;
-        for key in &distinct {
+        for (key, code) in distinct.iter().zip(codes) {
             let suffix = if let Some(msuf) = missing_suffix_for(key) {
                 msuf
             } else if use_value_suffix {
@@ -7950,12 +7959,7 @@ fn separate(session: &mut StataSession, rest: &str) -> Result<(), SessionError> 
             } else {
                 format!("{src_base_label}, {by_var_name} == {val_text}")
             };
-            let mut gmask = vec![false; n_obs];
-            for (row, &keep) in mask.iter().enumerate() {
-                if keep && Cell::of(by_var.data(), row) == *key {
-                    gmask[row] = true;
-                }
-            }
+            let gmask = levels.codes.iter().map(|&of_row| of_row == code).collect();
             groups.push((new_name, label, gmask));
         }
     } else {
@@ -8054,12 +8058,16 @@ fn separate(session: &mut StataSession, rest: &str) -> Result<(), SessionError> 
     }
     let mut created_names = Vec::with_capacity(groups.len());
     for (new_name, label, gmask) in groups {
-        let mut col = ColumnData::empty_of_type(src_var.storage_type(), n_obs);
-        for (row, &in_grp) in gmask.iter().enumerate() {
-            if in_grp && let Some(v) = src_var.data().get(row) {
-                let _ = col.set_value(row, v);
+        let numbers = src_var.data().numbers_where(|row| gmask[row]);
+        let mut col = numbers.unwrap_or_else(|| {
+            let mut col = ColumnData::empty_of_type(src_var.storage_type(), n_obs);
+            for (row, _) in gmask.iter().enumerate().filter(|(_, on)| **on) {
+                if let Some(v) = src_var.data().get(row) {
+                    let _ = col.set_value(row, v);
+                }
             }
-        }
+            col
+        });
         // Black-box Stata 19.5: `separate` losslessly compresses newly created variables
         // (matching Stata `compress`: integer-valued floats/doubles narrow to byte/int/long,
         // fixed strings narrow to tightest `str#`, while fractional doubles remain `double`).
@@ -8115,30 +8123,13 @@ fn compress_variable_type(col: &ColumnData, orig_ty: StataStorageType) -> Option
     if !orig_ty.is_numeric() {
         return None;
     }
-    let mut min_i = i64::MAX;
-    let mut max_i = i64::MIN;
-    let mut any_finite = false;
-    for r in 0..col.len() {
-        if let Some(StataNum::Finite(v)) = col.get_num(r) {
-            if !v.is_finite()
-                || v.fract() != 0.0
-                || !(-2_147_483_647.0..=2_147_483_620.0).contains(&v)
-            {
-                return Some(orig_ty);
-            }
-            let iv = v as i64;
-            min_i = min_i.min(iv);
-            max_i = max_i.max(iv);
-            any_finite = true;
-        }
-    }
-    let candidate = if !any_finite || (-127..=100).contains(&min_i) && (-127..=100).contains(&max_i)
-    {
-        StataStorageType::Byte
-    } else if (-32_767..=32_740).contains(&min_i) && (-32_767..=32_740).contains(&max_i) {
-        StataStorageType::Int
-    } else {
-        StataStorageType::Long
+    let Some(range) = col.whole_range() else {
+        return Some(orig_ty);
+    };
+    let candidate = match range {
+        None | Some((-127.., ..=100)) => StataStorageType::Byte,
+        Some((-32_767.., ..=32_740)) => StataStorageType::Int,
+        Some(_) => StataStorageType::Long,
     };
     let byte_width = |t: StataStorageType| match t {
         StataStorageType::Byte => 1usize,

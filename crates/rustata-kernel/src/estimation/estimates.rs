@@ -2001,7 +2001,7 @@ fn exec_estimates_save(
     }
     file.estimates.push(SterEntry {
         e_returns: session.e_returns().clone(),
-        estimation: session.active_estimation().and_then(encode_estimation),
+        estimation: (session.active_estimation()).and_then(encode_estimation),
         notes: fit_notes(session, &[]),
     });
     let bytes = serde_json::to_vec(&file).map_err(|err| SessionError::IoError {
