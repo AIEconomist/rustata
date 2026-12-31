@@ -9,9 +9,9 @@ Your do-files should run as they are. This page lists the habits that carry over
 | `do analysis.do` | The same. In a terminal: `rustata run analysis.do` |
 | `version 17`, `set more off`, `set matsize`, `set maxvar`, `set scheme` | Leave them in your do-file. |
 | `set seed 12345` | Gives the same random numbers as Stata. |
-| `reghdfe`, `ivreg2`, `ivreghdfe`, `ppmlhdfe`, `estout`, `coefplot`, `outreg2`, `rdrobust`, `gtools` | Built in, with nothing to install. A line like `ssc install reghdfe` does no harm. |
+| `reghdfe`, `ivreg2`, `ivreghdfe`, `ppmlhdfe`, `estout`, `coefplot`, `outreg2`, `rdrobust`, `gtools` | Built in, with nothing to install. In the desktop app and on the command line, a line like `ssc install reghdfe` does no harm. |
 | `ssc install winsor2` | Installs the package, in the desktop app and on the command line. The [package catalog](https://rustata.org/packages) lists what we've tried. |
-| `browse`, `edit`, `doedit` | Show the data or open the do-file. The data can't be edited by hand: use `replace`. On the command line these print a note and the do-file goes on. |
+| `browse`, `edit`, `doedit` | Show the data or open the do-file. `browse price if year > 2000` goes to the first match, with the whole dataset around it. The data can't be edited by hand: use `replace`. On the command line these print a note and the do-file goes on. |
 | Ctrl+D (⇧⌘D on a Mac) | Runs the selected lines, or the whole do-file if nothing is selected. Ctrl+Enter (⌘Enter) runs one command and moves to the next. |
 
 ## What's different, and what to do

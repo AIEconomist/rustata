@@ -48,6 +48,7 @@ import type {
   SessionEvent,
   SessionInfo,
   VariableMeta,
+  WindowRequest,
   WriteResult,
 } from "../protocol/types";
 import type { CardExtras } from "../results/exporters";
@@ -192,6 +193,10 @@ export interface WorkbenchState {
   sampleHighlight: SampleHighlight;
   /** Bumped to ask the data browser to bring itself into view. */
   dataFocus: number;
+  /** Where the data browser is to go: what `browse` named. */
+  dataView: { variable: string | null; observation: number | null; focus: boolean; tick: number };
+  /** Bumped to put the cursor into the do-file. */
+  editorFocus: number;
   inspectorTab: InspectorTab;
   /** Text handed to the command line (single-click History recall); `tick` changes on every hand-off. */
   consoleDraft: { text: string; tick: number };
@@ -256,6 +261,8 @@ function initialState(transport: ProtocolTransport): WorkbenchState {
     esampleHighlight: false,
     sampleHighlight: "none",
     dataFocus: 0,
+    dataView: { variable: null, observation: null, focus: false, tick: 0 },
+    editorFocus: 0,
     inspectorTab: "variables",
     consoleDraft: { text: "", tick: 0 },
     consoleInsert: { text: "", tick: 0 },
@@ -1148,6 +1155,30 @@ export class WorkbenchStore {
     await this.runFile(doc.path);
   }
 
+  /**
+   * Bring into view what `browse`, `edit` and `doedit` asked for. The keyboard follows only from
+   * the command line: whoever runs a do-file line by line goes on in the editor.
+   */
+  private showWindows(windows: readonly WindowRequest[], source: RunSource | undefined): void {
+    const focus = source === "console";
+    for (const request of windows) {
+      if (request.window === "data") {
+        const { variable, observation } = request;
+        this.set({
+          valueLabels: request.value_labels,
+          dataFocus: this.state.dataFocus + 1,
+          dataView: { variable, observation, focus, tick: this.state.dataView.tick + 1 },
+        });
+      } else if (request.path === null || request.path === this.state.doc.path) {
+        this.set({ editorFocus: this.state.editorFocus + 1 });
+      } else {
+        void this.openDo(request.path).then((opened) => {
+          if (opened) this.set({ editorFocus: this.state.editorFocus + 1 });
+        });
+      }
+    }
+  }
+
   private telemetrySurface(): "wasm" | "desktop" | "serve" {
     if (this.transport.kind === "wasm") return "wasm";
     if (this.transport.kind === "tauri") return "desktop";
@@ -1264,14 +1295,16 @@ export class WorkbenchStore {
       }
     }
 
-    // The card has the coefficients; e() has the rest of what a reader wants to see with them.
-    const inspect = this.state.inspect;
     const latestEntry = this.entry(key);
     const sameSession =
       latestEntry === undefined ||
       latestEntry.sessionId === null ||
       this.state.sessionId === null ||
       latestEntry.sessionId === this.state.sessionId;
+    if (sameSession) this.showWindows(result.windows, entry?.source);
+
+    // The card has the coefficients; e() has the rest of what a reader wants to see with them.
+    const inspect = this.state.inspect;
     if (
       result.estimation_card &&
       inspect &&
@@ -2016,7 +2049,10 @@ export class WorkbenchStore {
     this.set({ consoleDraft: { text, tick: this.state.consoleDraft.tick + 1 } });
   }
 
-  /** Splice `text` at the saved Command caret without executing (Inspector double-click / context menu). */
+  /**
+   * Splice `text` at the saved Command caret without executing (Inspector double-click / context
+   * menu, typing in the data browser) and give the command line the keyboard.
+   */
   insertInConsole(text: string): void {
     this.set({ consoleInsert: { text, tick: this.state.consoleInsert.tick + 1 } });
   }

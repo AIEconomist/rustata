@@ -281,6 +281,91 @@ fn a_stata_installation_and_the_shell_stay_closed() {
     assert_ne!(shell["rc"], 0, "{shell}");
 }
 
+/// `doedit` names the do-file as `files.read_do` takes it, and opens none that `do` may not read.
+#[test]
+fn browse_and_doedit_tell_the_workbench_what_to_show() {
+    let desk = Desk::open();
+    let (paper, home) = (text(&desk.paper), text(&desk.home));
+    let editor = |path: Value| json!([{ "window": "editor", "path": path }]);
+    assert_eq!(desk.eval("display 1")["windows"], json!([]));
+    assert_eq!(
+        desk.eval("browse x if x > 1, nolabel")["windows"],
+        json!([{ "window": "data", "variable": "x", "observation": 2, "value_labels": false }])
+    );
+    assert_eq!(desk.eval("doedit")["windows"], editor(Value::Null));
+    assert_eq!(
+        desk.eval("doedit proj/a")["windows"],
+        editor(json!("proj/a.do"))
+    );
+    let main = format!("{paper}/main.do");
+    for (code, path) in [
+        (format!("doedit \"{main}\""), main.as_str()),
+        (format!("cd \"{paper}\"\ndoedit main"), &main),
+        // The editor knows an open do-file by its one name.
+        (format!("cd \"{home}/proj\"\ndoedit ../proj/a"), "proj/a.do"),
+        (
+            format!("cd \"{home}\"\ndoedit proj/../../drive/paper/main"),
+            &main,
+        ),
+    ] {
+        let windows = desk.eval(&code)["windows"].clone();
+        assert_eq!(windows, editor(json!(path)), "{code}");
+        let read = desk.ok("files.read_do", json!({ "path": windows[0]["path"] }));
+        assert_eq!(read["path"], path, "{code}");
+    }
+    // What `files.read_do` would refuse.
+    fs::write(desk.home.join("notes.txt"), "a note\n").unwrap();
+    let refused = desk.eval("doedit notes.txt");
+    assert_eq!(refused["windows"], json!([]), "{refused}");
+    assert_eq!(refused["rc"], 198, "{refused}");
+
+    // From a do-file too.
+    fs::write(desk.home.join("look.do"), "browse\n").unwrap();
+    let ran = desk.ok("session.run_file", json!({ "path": "look.do" }));
+    assert_eq!(ran["windows"][0]["window"], "data", "{ran}");
+
+    let mut config = ProtocolConfig::new(&home);
+    config.ado_sysdirs = Some(AdoSysdirs::default());
+    let confined = ProtocolSession::start(config).unwrap();
+    let mut browser = DirectProtocolSession::new("browser", MemoryFs::new(), None);
+    let request = |method: &str, params: Value| json!({ "jsonrpc": "2.0", "id": 1, "method": method, "params": params });
+    let written = browser.handle_value(request(
+        "files.write_do",
+        json!({ "path": "b.do", "content": "display 1\n" }),
+    ));
+    assert_eq!(written["result"]["path"], "b.do", "{written}");
+    let mut eval = |inside: bool, code: &str| {
+        let request = request("session.eval", json!({ "code": code }));
+        let response = if inside {
+            confined.handle_value(request)
+        } else {
+            browser.handle_value(request)
+        };
+        response["result"].clone()
+    };
+    assert_eq!(
+        eval(true, "doedit proj/a.do")["windows"],
+        editor(json!("proj/a.do"))
+    );
+    assert_eq!(eval(false, "doedit b")["windows"], editor(json!("b.do")));
+    for inside in [true, false] {
+        let result = eval(inside, &format!("doedit \"{main}\""));
+        let refused = eval(inside, &format!("do \"{main}\""));
+        assert_eq!(result["windows"], json!([]), "{result}");
+        assert_eq!(result["error"], refused["error"], "{result}");
+        assert_ne!(result["rc"], 0, "{result}");
+
+        // `do` runs a temporary do-file, but the editor has no way to it.
+        let made = "tempfile t\ntempname f\nfile open `f' using \"`t'.do\", write\n\
+                    file write `f' \"display 1\" _n\nfile close `f'\n";
+        let ran = eval(inside, &format!("{made}do \"`t'.do\""));
+        assert_eq!(ran["rc"], 0, "{ran}");
+        let result = eval(inside, &format!("{made}doedit \"`t'.do\""));
+        assert_eq!(result["windows"], json!([]), "{result}");
+        assert_eq!(result["rc"], 603, "{result}");
+    }
+}
+
 /// `ui/src/results/hostPath.ts` finds the path of a computer in these messages and explains under
 /// them that the browser has no such folder.
 #[test]

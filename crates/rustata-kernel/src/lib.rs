@@ -19,6 +19,7 @@ pub mod session;
 pub mod stata_parser;
 pub mod state_root;
 
+pub use commands::data_glue::windows::WindowRequest;
 pub use dataset::{
     BYTE_MISSING_BASE, CHAR_TARGET_DTA, CHAR_TS_PANEL, CHAR_TS_VAR, ColumnData,
     DOUBLE_MISSING_BASE_BITS, DOUBLE_MISSING_MAX_BITS, DOUBLE_MISSING_STEP_BITS,

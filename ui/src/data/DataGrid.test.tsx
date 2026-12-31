@@ -195,6 +195,29 @@ describe("a ten-million-row dataset", () => {
     }
   });
 
+  it("goes to a variable and a row, and takes the keyboard when asked", async () => {
+    const variables = Array.from({ length: 2000 }, (_, i) => `v${i}`);
+    const { rerender } = setup({ variables, nObs: 5000 });
+    await loaded(1, "v1");
+
+    rerender({ goto: { row: 900, variable: "v1000", tick: 1 } });
+    await loaded(900, "v1000");
+    expect(grid()).toHaveAttribute("data-first-row", "900");
+    const headers = screen.getAllByTestId(TESTIDS.columnHeader);
+    expect(headers.map((item) => item.getAttribute("data-var"))).not.toContain("v1");
+    expect(scroller()).not.toHaveFocus();
+
+    // Only the variable: the rows stay where they are.
+    rerender({ goto: { variable: "v1", focus: true, tick: 2 } });
+    await loaded(900, "v1");
+    expect(grid()).toHaveAttribute("data-first-row", "900");
+    expect(scroller()).toHaveFocus();
+
+    // A variable that is gone by now moves nothing.
+    rerender({ goto: { variable: "gone", tick: 3 } });
+    expect(cell(900, "v1")).toBeInTheDocument();
+  });
+
   it("shows placeholders while a page is in flight", async () => {
     const variables = VARS;
     const loader = makePageLoader(variables);

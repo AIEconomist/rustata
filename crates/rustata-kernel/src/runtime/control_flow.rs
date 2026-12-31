@@ -3475,7 +3475,7 @@ fn exec_forvalues(
 
 /// Split `filename [arguments]`, honouring `"..."` / `` `"..."' `` quoting of the filename. As in
 /// Stata 19.5, a quote that is never closed takes the rest of the line (`do "file.do`).
-fn split_filename(rest: &str) -> (String, &str) {
+pub(crate) fn split_filename(rest: &str) -> (String, &str) {
     let rest = rest.trim();
     let (name, args) = if let Some(inner) = rest.strip_prefix("`\"") {
         inner.split_once("\"'").unwrap_or((inner, ""))
@@ -3485,6 +3485,31 @@ fn split_filename(rest: &str) -> (String, &str) {
         rest.split_at(rest.find(char::is_whitespace).unwrap_or(rest.len()))
     };
     (name.to_string(), args)
+}
+
+/// The file that `do` and `doedit` mean by `filename`, if the session may read it: with `.do`
+/// when it has no extension. r(601) if there is none.
+pub(crate) fn find_do_file(
+    session: &StataSession,
+    filename: &str,
+) -> Result<std::path::PathBuf, SessionError> {
+    let mut path = session.lexical_path(filename);
+    if path.extension().is_none() {
+        path.set_extension("do");
+    }
+    let path = session.authorize_path(&path, crate::session::PathAccess::Read)?;
+    let missing = if session.is_virtual_fs() {
+        !session.fs_is_file(&path)
+    } else {
+        std::fs::symlink_metadata(&path).is_err()
+    };
+    if missing {
+        return Err(SessionError::runtime(
+            601,
+            format!("file {} not found", path.display()),
+        ));
+    }
+    Ok(path)
 }
 
 /// `do`/`run` (new local frame, `` `0' `` and positional arguments; `run` is silent) and
@@ -3501,22 +3526,7 @@ pub(crate) fn exec_nested_script(
             "{command} requires a filename"
         )));
     }
-    let mut path = session.lexical_path(&filename);
-    if path.extension().is_none() {
-        path.set_extension("do");
-    }
-    let path = session.authorize_path(&path, crate::session::PathAccess::Read)?;
-    let missing = if session.is_virtual_fs() {
-        !session.fs_is_file(&path)
-    } else {
-        std::fs::symlink_metadata(&path).is_err()
-    };
-    if missing {
-        return Err(SessionError::runtime(
-            601,
-            format!("file {} not found", path.display()),
-        ));
-    }
+    let path = find_do_file(session, &filename)?;
     let source = crate::runtime::ado_loader::read_executable_source(session, &path)
         .map(|bytes| crate::byte_text::bytes_to_text(&bytes).into_owned())
         .map_err(|err| {

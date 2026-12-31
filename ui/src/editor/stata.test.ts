@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { computeCompletions } from "./completions";
 import {
+  commandAt,
   extractFileLocalsBefore,
   findUniqueCloseVariable,
   findUniqueTokenInCode,
@@ -245,6 +246,72 @@ describe("statement at the cursor", () => {
       expect(statementAt(code, at(17))).toMatchObject({ from: at(17), text: "summarize z" });
       expect(statementsIn(code, 0, code.length).text).toBe(code);
     });
+  });
+
+  it("goes on to the next command from a comment or a blank line", () => {
+    const notes = [
+      "* Table 1", // 0
+      "", // 1
+      "/* two", // 2
+      "   lines */", // 3
+      "// note", // 4
+      "regress y x ///", // 5
+      "    z", // 6
+      "/* note */ display 2", // 7
+      "*! version 1", // 8
+      "", // 9
+    ].join("\n");
+    const at = (n: number) => notes.split("\n").slice(0, n).join("\n").length + (n > 0 ? 1 : 0);
+    for (const line of [0, 1, 2, 3, 4, 5, 6]) {
+      expect(commandAt(notes, at(line))?.text).toBe("regress y x ///\n    z");
+    }
+    expect(commandAt(notes, at(7))?.text).toBe("/* note */ display 2");
+    expect(commandAt(notes, at(8))).toBeNull();
+    expect(commandAt(notes, notes.length)).toBeNull();
+    expect(commandAt("", 0)).toBeNull();
+    // Under #delimit ; a comment ends at the semicolon, and the directive is a command itself.
+    const semicolons = "* setup\n#delimit ;\n* one;\n\nregress y\n  x;\n#delimit cr\n* end";
+    expect(commandAt(semicolons, 0)?.text).toBe("#delimit ;");
+    expect(commandAt(semicolons, semicolons.indexOf("* one"))?.text).toMatch(/regress y\n  x;$/);
+    expect(commandAt(semicolons, semicolons.indexOf("#delimit cr"))?.text).toMatch(/#delimit cr$/);
+    expect(commandAt(semicolons, semicolons.length)).toBeNull();
+  });
+
+  it("reads a * comment as Stata does: with strings, /* and /// in it", () => {
+    // Each comment ends where StataNow/SE 19.5 runs `display 1`.
+    for (const comment of [
+      "* one ///\n two ///\n three",
+      "* foreach x in 1 { ///\n {",
+      "* data/*.dta\ndisplay 9\n*/",
+      "* a /* b\n*/ display 9",
+      "*//////***** title\ndisplay 9\n*/",
+      '* say "a',
+      "#delimit cr\n* one\n",
+    ]) {
+      const doc = `${comment}\ndisplay 1\ndisplay 2`;
+      const from = comment.lastIndexOf("* one\n") > 0 ? comment.indexOf("*") : 0;
+      expect(commandAt(doc, from)?.text, comment).toBe("display 1");
+    }
+    // Here `display 9` is no part of the comment.
+    for (const comment of ['* say "a ///', '* `"a ///', "* one // two ///", "* http:///"]) {
+      expect(commandAt(`${comment}\ndisplay 9`, 0)?.text, comment).toBe("display 9");
+    }
+    for (const comment of [
+      "* one\n  two;",
+      "********\n  Title\n********;",
+      "* foreach x in 1 {\n;",
+      "* a /* b ; c\n*/ ;",
+    ]) {
+      const doc = `#delimit ;\n${comment}\ndisplay 1;\ndisplay 2;`;
+      expect(commandAt(doc, "#delimit ;\n".length)?.text, comment).toBe("#d;\ndisplay 1;");
+    }
+    // An open string takes in the lines up to its end, also in a comment.
+    const open = '#delimit ;\n* say "a;\ndisplay 9;\n* b" c;\ndisplay 1;';
+    expect(commandAt(open, open.indexOf("*"))?.text).toBe("#d;\ndisplay 1;");
+    // `*` in the middle of a command multiplies.
+    expect(commandAt("display 3 ///\n * 4\ndisplay 1", 0)?.text).toBe("display 3 ///\n * 4");
+    const block = "if 1 {\n * c ///\n } {\n display 1\n}\ndisplay 2";
+    expect(commandAt(block, 0)?.text).toBe(block.slice(0, block.indexOf("\ndisplay 2")));
   });
 
   it("finds where the cursor goes after running", () => {

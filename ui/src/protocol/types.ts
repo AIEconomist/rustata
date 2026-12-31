@@ -125,8 +125,26 @@ export interface ExecResult {
   estimation_changed: boolean;
   estimation_card: EstimationCard | null;
   plots_added: string[];
+  /** What `browse`, `edit` and `doedit` ask to bring into view: each window at most once. */
+  windows: WindowRequest[];
   duration_ms: number;
 }
+
+export type WindowRequest =
+  | {
+      window: "data";
+      /** The first variable the command named. */
+      variable: string | null;
+      /** The first observation (from 1) that its `if` and `in` select. */
+      observation: number | null;
+      /** False for `browse, nolabel`. */
+      value_labels: boolean;
+    }
+  | {
+      window: "editor";
+      /** The do-file to open, for `files.read_do`. Null for `doedit` alone. */
+      path: string | null;
+    };
 
 export interface CancelResult {
   requested: boolean;

@@ -15,7 +15,8 @@
  *    do-file;
  * 4. Cancel interrupts `mata: while (1) { }` (the reply names the interrupted request) and the
  *    next command succeeds;
- * 5. browser-level denials: the same cookie from a disallowed same-site origin gets HTTP 403 on
+ * 5. `browse` and `doedit` open their panes, and Ctrl+D runs the do-file as in Stata;
+ * 6. browser-level denials: the same cookie from a disallowed same-site origin gets HTTP 403 on
  *    `/api/rpc` and on the `/ws` handshake, an oversized body 413, an oversized WebSocket message
  *    close 1009, and workspace escapes r(603), with no uncaught page errors.
  */
@@ -30,6 +31,7 @@ import {
   readFileSync,
   rmSync,
   symlinkSync,
+  writeFileSync,
 } from "node:fs";
 import { createServer, type Server as HttpServer } from "node:http";
 import type { AddressInfo } from "node:net";
@@ -293,11 +295,13 @@ async function runInEditor(code: string): Promise<Locator> {
 }
 
 /** Run one command from the results console; the finished stream entry. */
-async function runCommand(code: string): Promise<Locator> {
+async function runCommand(code: string, withEnter = false): Promise<Locator> {
   const entries = page.getByTestId(TESTIDS.streamEntry);
   const before = await entries.count();
-  await page.getByTestId(TESTIDS.commandInput).fill(code);
-  await page.getByTestId(TESTIDS.commandSubmit).click();
+  const input = page.getByTestId(TESTIDS.commandInput);
+  await input.fill(code);
+  if (withEnter) await input.press("Enter");
+  else await page.getByTestId(TESTIDS.commandSubmit).click();
   await expect(entries).toHaveCount(before + 1);
   const entry = entries.nth(before);
   await expect(entry).not.toHaveAttribute("data-status", "running", { timeout: 60_000 });
@@ -672,6 +676,64 @@ test("draws 5,000 points as one picture that reads out, follows the theme and ex
   const file = readFileSync(await download.path(), "utf8");
   expect(file.match(/<circle /g)).toHaveLength(5000);
   expect(file).not.toContain("<image");
+});
+
+test("browse goes to the rows it names, doedit opens the do-file and Ctrl+D runs it", async () => {
+  await runInEditor(
+    [
+      "clear",
+      "set obs 5000",
+      "forvalues i = 1/40 {",
+      "    generate double wide_name_`i' = _n",
+      "}",
+    ].join("\n"),
+  );
+  const pane = page.getByTestId(TESTIDS.dataBrowser);
+  await pane.getByRole("button", { name: "Hide the data browser" }).click();
+  await expect(pane).toHaveAttribute("data-collapsed", "true");
+
+  const browse = await runCommand("browse wide_name_30 if wide_name_1 > 4000", true);
+  await expect(browse).toContainText("observation 4001 (first of 1000 matches)");
+  await expect(pane).toHaveAttribute("data-collapsed", "false");
+  await expect(page.getByTestId(TESTIDS.dataGrid)).toHaveAttribute("data-first-row", "4001");
+  await expect(
+    page.locator(`[data-testid="${TESTIDS.columnHeader}"][data-var="wide_name_30"]`),
+  ).toBeInViewport();
+  const grid = page.getByTestId(TESTIDS.dataGridScroller);
+  await expect(grid).toBeFocused();
+  await expect(grid).toHaveCSS("outline-style", "solid");
+  // The pane that opened took room from the results, and the newest one is still in view.
+  await expect(browse).toBeInViewport({ ratio: 0.99 });
+
+  // The next command can be typed at once.
+  const typed = page.getByTestId(TESTIDS.streamEntry);
+  const shown = await typed.count();
+  await page.keyboard.type("display 6 * 9");
+  await expect(page.getByTestId(TESTIDS.commandInput)).toHaveValue("display 6 * 9");
+  await page.keyboard.press("Enter");
+  await expect(typed).toHaveCount(shown + 1);
+  await expect(typed.nth(shown)).toContainText("54");
+
+  writeFileSync(join(workspace, "sub", "look.do"), "* a note\n\ndisplay 6 * 7\n");
+  await runCommand("doedit sub/look");
+  // The do-file above was never saved: the workbench asks before it opens another.
+  await page.getByTestId(TESTIDS.discardConfirm).click();
+  await expect(page.getByTestId(TESTIDS.editorFileName)).toHaveAttribute(
+    "data-path",
+    "sub/look.do",
+  );
+  const entries = page.getByTestId(TESTIDS.streamEntry);
+  const before = await entries.count();
+  await page.getByTestId(TESTIDS.doEditorContent).click();
+  await page.keyboard.press("Control+Home");
+  await page.keyboard.press("Control+Enter");
+  await expect(entries).toHaveCount(before + 1);
+  await expect(entries.nth(before)).toContainText("42");
+  await expect(entries.nth(before)).toHaveAttribute("data-status", "ok");
+  await page.keyboard.press("Control+d");
+  await expect(entries).toHaveCount(before + 2);
+  await expect(entries.nth(before + 1)).toContainText('do "sub/look.do"');
+  await expect(entries.nth(before + 1)).toHaveAttribute("data-status", "ok");
 });
 
 test("Cancel interrupts a running Mata loop and the next command succeeds", async () => {

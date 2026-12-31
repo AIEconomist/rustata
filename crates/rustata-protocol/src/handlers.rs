@@ -6,7 +6,7 @@ use std::time::Instant;
 #[cfg(target_arch = "wasm32")]
 use web_time::Instant;
 
-use rustata_kernel::{ExecutionOutcome, PlotSpec, SessionError, StataSession};
+use rustata_kernel::{ExecutionOutcome, PlotSpec, SessionError, StataSession, WindowRequest};
 use serde_json::{Value, json};
 
 use crate::card::{EstimationCard, ExportFormat};
@@ -107,18 +107,39 @@ impl StateMark {
 }
 
 fn working_directory_display(session: &StataSession, shared: &Shared) -> String {
+    path_display(session, shared, session.working_directory())
+}
+
+/// `path` as the `files.*` methods write it and take it.
+fn path_display(session: &StataSession, shared: &Shared, path: &Path) -> String {
     if let Some(root) = shared.open_root() {
-        return paths::display(root, session.working_directory());
+        return paths::display(root, &paths::locate(root, path));
     }
-    if let Some(mem_fs) = session.memory_fs() {
-        return mem_fs
-            .display_relative(session.working_directory())
-            .unwrap_or_else(|| session.working_directory().display().to_string());
+    let relative = match session.memory_fs() {
+        Some(mem_fs) => mem_fs.display_relative(path),
+        None => session.workspace_policy().display_relative(path),
+    };
+    relative.unwrap_or_else(|| path.display().to_string())
+}
+
+/// What `browse`, `edit` and `doedit` ask the workbench to bring into view.
+fn window_json(session: &StataSession, shared: &Shared, request: WindowRequest) -> Value {
+    match request {
+        WindowRequest::Data {
+            variable,
+            observation,
+            value_labels,
+        } => json!({
+            "window": "data",
+            "variable": variable,
+            "observation": observation,
+            "value_labels": value_labels,
+        }),
+        WindowRequest::Editor { path } => json!({
+            "window": "editor",
+            "path": path.map(|path| path_display(session, shared, &path)),
+        }),
     }
-    session
-        .workspace_policy()
-        .display_relative(session.working_directory())
-        .unwrap_or_else(|| session.working_directory().display().to_string())
 }
 
 /// The diagnostic text of a kernel error, without the `(r(#))` suffix.
@@ -217,6 +238,11 @@ fn execute(
         .filter(|plot| !plots_before.contains(&plot.id))
         .map(|plot| plot.id.clone())
         .collect();
+    let windows: Vec<Value> = session
+        .take_window_requests()
+        .into_iter()
+        .map(|request| window_json(session, shared, request))
+        .collect();
     json!({
         "rc": rc,
         "ok": rc == 0,
@@ -231,6 +257,7 @@ fn execute(
         "estimation_changed": estimation_changed,
         "estimation_card": estimation_card,
         "plots_added": plots_added,
+        "windows": windows,
         "duration_ms": duration_ms,
     })
 }

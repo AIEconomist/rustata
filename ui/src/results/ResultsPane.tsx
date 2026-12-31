@@ -364,7 +364,7 @@ const EntryView = memo(function EntryView({
             className="mt-1.5 mb-0 flex items-start gap-2 text-ui text-danger"
           >
             <AlertIcon className="mt-0.5 shrink-0" />
-            <span className="rs-mono min-w-0 flex-1 whitespace-pre-wrap">
+            <span className="rs-mono min-w-0 flex-1 [overflow-wrap:anywhere] whitespace-pre-wrap">
               {entry.message ?? "The command failed."}
             </span>
             {entry.rc !== null &&
@@ -508,6 +508,10 @@ function CommandLine() {
   useEffect(() => {
     if (seenInsert.current === insertReq.tick) return;
     seenInsert.current = insertReq.tick;
+    if (insertReq.text === "") {
+      input.current?.focus();
+      return;
+    }
     const current = textRef.current;
     const start = Math.min(Math.max(0, selectionRef.current.start), current.length);
     const end = Math.min(Math.max(start, selectionRef.current.end), current.length);
@@ -900,9 +904,25 @@ export function ResultsPane({ onPickFiles }: { onPickFiles?: () => void }) {
     }
   }, [entries, runningKey]);
 
+  // The same when a pane that opens below, as after `browse`, leaves less room.
+  const empty = entries.length === 0;
+  const room = useRef(0);
+  useEffect(() => {
+    const element = scroller.current;
+    if (!element || empty) return;
+    const observer = new ResizeObserver(() => {
+      room.current = element.clientHeight;
+      if (pinned.current) element.scrollTop = element.scrollHeight;
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [empty]);
+
   const onScroll = () => {
     const element = scroller.current;
     if (!element || entries.length === 0) return;
+    // The browser reports the scroll of a new height first. It wasn't the reader who scrolled.
+    if (element.clientHeight !== room.current) return;
     pinned.current = element.scrollHeight - element.scrollTop - element.clientHeight < 48;
   };
 

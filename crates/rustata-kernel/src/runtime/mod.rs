@@ -2867,6 +2867,9 @@ fn run_command(
                 exec_program_body(session, &program, program_args, ctx.depth, file_key)?;
                 return Ok(Flow::Normal);
             }
+            if crate::commands::data_glue::windows::exec_window_command(session, cmd_word, rest)? {
+                return Ok(Flow::Normal);
+            }
 
             let parsed = parse_command_shape(
                 SourceContext {

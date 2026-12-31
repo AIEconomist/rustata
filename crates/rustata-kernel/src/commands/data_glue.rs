@@ -47,6 +47,7 @@ mod files;
 mod misc;
 mod putdocx;
 mod unzip;
+pub mod windows;
 
 pub(crate) use files::{PostHandle, exec_type};
 pub(crate) use misc::{c_setting, exec_set_option};
@@ -64,6 +65,8 @@ pub struct GlueState {
     pub(crate) putdocx: Option<putdocx::PutDocxDocument>,
     /// Rich Stata-style `table` layouts keyed by collection name for `putdocx collect`.
     pub(crate) collect_layouts: std::collections::BTreeMap<String, putdocx::CollectDocxLayout>,
+    /// What `browse`, `edit` and `doedit` asked the host to show.
+    windows: windows::Windows,
 }
 
 fn opt_is(name: &str, full: &str, min: usize) -> bool {

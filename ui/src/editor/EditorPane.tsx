@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 
 import { AlertIcon, PlayFileIcon, PlayIcon, PlusIcon, SaveIcon, StopIcon } from "../chrome/icons";
-import { modKeyLabel } from "../lib/browser";
+import { isApplePlatform, modKeyLabel, shortcutLabel } from "../lib/browser";
 import { MENU_ACTIONS } from "../menu/actions";
 import { useStore, useWorkbench } from "../state/hooks";
 import { TESTIDS } from "../testids";
@@ -27,6 +27,7 @@ export function EditorPane() {
   const metaLoading = useWorkbench((state) => state.metaLoading);
   const inspect = useWorkbench((state) => state.inspect);
   const editorJump = useWorkbench((state) => state.editorJump);
+  const editorFocus = useWorkbench((state) => state.editorFocus);
   const editor = useRef<DoEditorHandle>(null);
   const [naming, setNaming] = useState(false);
   const [name, setName] = useState("");
@@ -36,8 +37,15 @@ export function EditorPane() {
   const dirty = doc.text !== doc.savedText;
   const busy = running !== null;
   const mod = modKeyLabel();
+  const doKey = shortcutLabel("D", { shift: isApplePlatform() });
 
-  /** Run: the selection or the statement at the cursor, then move on to the next statement. */
+  /** Ctrl+D, as in Stata: the selection if there is one, else the whole do-file. */
+  const runDo = (hasSelection: boolean) => {
+    if (hasSelection) runSelection();
+    else void store.runDocument();
+  };
+
+  /** Run: the selection or the command at the cursor, then move on to the next statement. */
   const runSelection = () => {
     const handle = editor.current;
     const target = handle?.runTarget() ?? null;
@@ -117,6 +125,14 @@ export function EditorPane() {
     editor.current?.selectRange(editorJump.from, editorJump.to);
   }, [editorJump]);
 
+  // `doedit` puts the cursor into the do-file.
+  const seenFocus = useRef(editorFocus);
+  useEffect(() => {
+    if (seenFocus.current === editorFocus) return;
+    seenFocus.current = editorFocus;
+    editor.current?.focus();
+  }, [editorFocus]);
+
   const submitName = async (event: FormEvent) => {
     event.preventDefault();
     const target = name.trim();
@@ -138,7 +154,7 @@ export function EditorPane() {
           data-testid={TESTIDS.runButton}
           className="rs-btn rs-btn-run"
           disabled={!connected || busy}
-          title={`Run the selection or the current statement (${mod}+Enter)`}
+          title={`Run the selection or the next command (${mod}+Enter)`}
           onClick={runSelection}
         >
           <PlayIcon />
@@ -149,7 +165,7 @@ export function EditorPane() {
           data-testid={TESTIDS.runFileButton}
           className="rs-btn"
           disabled={!connected || busy || doc.text.trim() === ""}
-          title={`Run the whole do-file (${mod}+Shift+Enter)`}
+          title={`Run the whole do-file (${mod}+Shift+Enter or ${doKey})`}
           aria-label="Run file"
           onClick={() => void store.runDocument()}
         >
@@ -268,6 +284,7 @@ export function EditorPane() {
           onAction={(action, source) => {
             store.menuActions.dispatch(action, source);
           }}
+          onDo={runDo}
         />
       </div>
 

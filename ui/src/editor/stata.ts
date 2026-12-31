@@ -340,7 +340,10 @@ interface ScanState {
   semicolons: boolean;
 }
 
-/** A line's code with strings and comments blanked out, plus whether it ends with `///`. */
+/**
+ * A line's code with strings and `/` comments blanked out, plus whether it ends with `///`. A `*`
+ * comment stays: Stata reads strings, `/*` and `///` in it as in a command.
+ */
 function codeOf(text: string, state: ScanState): { code: string; continued: boolean } {
   let code = "";
   let continued = false;
@@ -379,9 +382,6 @@ function codeOf(text: string, state: ScanState): { code: string; continued: bool
       break;
     } else if (spaceBefore && text.startsWith("//", i)) {
       break;
-    } else if (!state.semicolons && code.trim() === "" && ch === "*") {
-      continued = /\/\/\/\s*$/.test(text);
-      break;
     } else if (text.startsWith('`"', i)) {
       state.quote = 1;
       code += '""';
@@ -410,6 +410,8 @@ interface Analysis {
   end: number[];
   /** For each line, whether its statement starts under `#delimit ;`. */
   semicolons: boolean[];
+  /** For each line, whether its statement does anything: it is not blank or only a comment. */
+  runs: boolean[];
 }
 
 function analyze(doc: string): Analysis {
@@ -417,6 +419,7 @@ function analyze(doc: string): Analysis {
   const start = new Array<number>(lines.length);
   const end = new Array<number>(lines.length);
   const semicolons = new Array<boolean>(lines.length);
+  const runs = new Array<boolean>(lines.length);
   const state: ScanState = { comment: 0, quote: 0, semicolons: false };
   let i = 0;
   while (i < lines.length) {
@@ -424,41 +427,52 @@ function analyze(doc: string): Analysis {
     const underSemicolons = state.semicolons;
     const directive = lines[first].text.trimStart();
     let last = i;
+    let doesSomething = false;
     if (state.comment === 0 && DELIMIT.test(directive)) {
       state.semicolons = /^\s*;/.test(directive.replace(DELIMIT, ""));
+      doesSomething = true;
     } else {
       let depth = 0;
       let untilEnd = false;
-      let unfinished = false;
+      // The code of the command that is not at its end yet, over several lines.
+      let command = "";
+      const endCommand = () => {
+        if (/^\s*[^\s*]/.test(command)) {
+          doesSomething = true;
+          for (const ch of command) {
+            if (ch === "{") depth += 1;
+            else if (ch === "}") depth -= 1;
+          }
+        }
+        command = "";
+      };
       for (;;) {
         const info = codeOf(lines[last].text, state);
         const code = underSemicolons ? info.code.replace(/;\s*$/, "") : info.code;
         if (last === first && BLOCK_OPENERS.test(code)) untilEnd = true;
-        for (const ch of code) {
-          if (ch === "{") depth += 1;
-          else if (ch === "}") depth -= 1;
-        }
-        if (underSemicolons) {
-          const closed = info.code.lastIndexOf(";");
-          if (closed >= 0) unfinished = false;
-          if (info.code.slice(closed + 1).trim() !== "") unfinished = true;
-        } else {
-          unfinished = info.continued;
-        }
+        const parts = underSemicolons ? info.code.split(";") : [info.code];
+        parts.forEach((part, k) => {
+          if (k > 0) endCommand();
+          command += part;
+        });
+        if (!underSemicolons && !info.continued && state.comment === 0) endCommand();
+        const unfinished = info.continued || command.trim() !== "";
         const ended = untilEnd && last > first && /^\s*end\s*$/.test(code);
         const open = unfinished || state.comment > 0 || depth > 0 || (untilEnd && !ended);
         if (!open || last === lines.length - 1) break;
         last += 1;
       }
+      endCommand();
     }
     for (let k = first; k <= last; k += 1) {
       start[k] = first;
       end[k] = last;
       semicolons[k] = underSemicolons;
+      runs[k] = doesSomething;
     }
     i = last + 1;
   }
-  return { lines, start, end, semicolons };
+  return { lines, start, end, semicolons, runs };
 }
 
 function lineAt(lines: LineInfo[], pos: number): number {
@@ -498,6 +512,17 @@ export function statementAt(doc: string, pos: number): Statement {
   const analysis = analyze(doc);
   const line = lineAt(analysis.lines, Math.min(Math.max(0, pos), doc.length));
   return statementOf(analysis, analysis.start[line], analysis.end[line], doc);
+}
+
+/**
+ * What Run runs without a selection: the statement at `pos`, or the next one if that is a comment
+ * or a blank line. Null when no command follows.
+ */
+export function commandAt(doc: string, pos: number): Statement | null {
+  const analysis = analyze(doc);
+  const here = lineAt(analysis.lines, Math.min(Math.max(0, pos), doc.length));
+  const line = analysis.runs.indexOf(true, analysis.start[here]);
+  return line < 0 ? null : statementOf(analysis, analysis.start[line], analysis.end[line], doc);
 }
 
 /** Whole statements covering the selection `[from, to]`. */

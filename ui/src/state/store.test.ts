@@ -747,6 +747,80 @@ describe("files", () => {
   });
 });
 
+describe("browse, edit and doedit", () => {
+  const browse = (variable: string | null, observation: number | null, value_labels = true) =>
+    execResult({ windows: [{ window: "data", variable, observation, value_labels }] });
+  const doedit = (path: string | null) => execResult({ windows: [{ window: "editor", path }] });
+
+  it("bring the data into view, and the keyboard with it from the command line only", async () => {
+    const script = fixtureSession();
+    script.on("session.eval", () => browse("income", 3, false));
+    const { store } = await connectedWorkbench(script);
+    const { dataFocus, dataView } = store.getState();
+    await store.run("browse income in 3, nolabel", "console");
+    expect(store.getState().dataFocus).toBe(dataFocus + 1);
+    expect(store.getState().valueLabels).toBe(false);
+    expect(store.getState().dataView).toEqual({
+      variable: "income",
+      observation: 3,
+      focus: true,
+      tick: dataView.tick + 1,
+    });
+
+    script.on("session.eval", () => browse(null, null));
+    await store.run("browse", "editor");
+    expect(store.getState().dataFocus).toBe(dataFocus + 2);
+    expect(store.getState().valueLabels).toBe(true);
+    expect(store.getState().dataView).toMatchObject({ variable: null, focus: false });
+
+    script.on("session.eval", () => execResult());
+    await store.run("display 1", "console");
+    expect(store.getState().dataFocus).toBe(dataFocus + 2);
+  });
+
+  it("leave a session alone that has begun meanwhile", async () => {
+    const script = fixtureSession();
+    script.on("session.eval", () => browse("income", 3, false));
+    const { store } = await connectedWorkbench(script);
+    const { dataFocus, dataView } = store.getState();
+    // The session changes while the workbench reads the dataset after the command.
+    script.on("dataset.meta", () => {
+      store["enterSession"]("session-2");
+      return meta();
+    });
+    await store.run("browse income in 3, nolabel", "console");
+    expect(store.getState().sessionId).toBe("session-2");
+    expect(store.getState()).toMatchObject({ dataFocus, dataView, valueLabels: true });
+  });
+
+  it("open the do-file, but never over unsaved changes without asking", async () => {
+    const script = fixtureSession();
+    script.on("session.eval", () => doedit("analysis.do"));
+    const { store } = await connectedWorkbench(script);
+    store.newDoc();
+    const focus = store.getState().editorFocus;
+    await store.run("doedit analysis", "console");
+    await vi.waitFor(() => expect(store.getState().editorFocus).toBe(focus + 1));
+    expect(store.getState().doc.path).toBe("analysis.do");
+
+    // The open file is not read again: what was typed stays.
+    store.setDocText("display 5\n");
+    const reads = script.calls("files.read_do").length;
+    await store.run("doedit analysis", "console");
+    script.on("session.eval", () => doedit(null));
+    await store.run("doedit", "console");
+    expect(store.getState().editorFocus).toBe(focus + 3);
+    expect(script.calls("files.read_do")).toHaveLength(reads);
+
+    script.on("session.eval", () => doedit("sub/fail.do"));
+    await store.run("doedit sub/fail", "console");
+    await flush();
+    expect(store.getState().doc).toMatchObject({ path: "analysis.do", text: "display 5\n" });
+    expect(store.getState().editorFocus).toBe(focus + 3);
+    expect(store.getState().discardPrompt?.next).toEqual({ kind: "open", path: "sub/fail.do" });
+  });
+});
+
 describe("telemetry", () => {
   /** A workbench that reports as the browser build does, and the request bodies it posts. */
   async function reportingWorkbench(script = fixtureSession()) {

@@ -20,7 +20,7 @@
         "result": {
           "rc": 0, "ok": true, "cancelled": false, "output": "$contains:rows: 3", "output_truncated": false, "error": null,
           "dataset_revision": "$number", "structural_revision": "$number", "n_obs": 3, "n_vars": 1,
-          "estimation_changed": false, "estimation_card": null, "plots_added": [], "duration_ms": "$number"
+          "estimation_changed": false, "estimation_card": null, "plots_added": [], "windows": [], "duration_ms": "$number"
         }
       }
     },
@@ -33,7 +33,7 @@
           "rc": 199, "ok": false, "cancelled": false, "output": "$contains:before", "output_truncated": false,
           "error": { "rc": 199, "message": "$nonempty_string" },
           "dataset_revision": "$number", "structural_revision": "$number", "n_obs": 3, "n_vars": 1,
-          "estimation_changed": false, "estimation_card": null, "plots_added": [], "duration_ms": "$number"
+          "estimation_changed": false, "estimation_card": null, "plots_added": [], "windows": [], "duration_ms": "$number"
         }
       }
     },
@@ -78,7 +78,7 @@
           "rc": 603, "ok": false, "cancelled": false, "output": "", "output_truncated": false,
           "error": { "rc": 603, "message": "$contains:workspace root violation:" },
           "dataset_revision": "$number", "structural_revision": "$number", "n_obs": 3, "n_vars": 1,
-          "estimation_changed": false, "estimation_card": null, "plots_added": [], "duration_ms": "$number"
+          "estimation_changed": false, "estimation_card": null, "plots_added": [], "windows": [], "duration_ms": "$number"
         }
       }
     }
