@@ -13823,11 +13823,12 @@ fn is_one_of(options: &[(&str, usize)], n: &str) -> bool {
     options.iter().any(|(full, min)| opt_is(n, full, *min))
 }
 
-const COEF_OF_PLOT: [(&str, usize); 11] = [
+const COEF_OF_PLOT: [(&str, usize); 12] = [
     ("ciopts", 4),
     ("cirecast", 5),
     ("recast", 3),
     ("citop", 5),
+    ("barwidth", 4),
     ("rename", 3),
     ("nokey", 5),
     ("key", 3),
@@ -13838,7 +13839,7 @@ const COEF_OF_PLOT: [(&str, usize); 11] = [
 ];
 
 /// Black-box `coefplot` 1.8: r(198) among the options of a model or in `p1()`.
-const COEF_OF_GRAPH: [(&str, usize); 25] = [
+const COEF_OF_GRAPH: [(&str, usize); 24] = [
     ("grid", 4),
     ("nogrid", 6),
     ("nooffsets", 5),
@@ -13853,7 +13854,6 @@ const COEF_OF_GRAPH: [(&str, usize); 25] = [
     ("format", 3),
     ("nolabels", 5),
     ("addplot", 4),
-    ("barwidth", 4),
     ("noresize", 5),
     ("relocate", 4),
     ("plotlabels", 5),

@@ -378,6 +378,8 @@ m4, omitted keep(L.z L.z2)
 m4, omitted keep(oL.z)
 m1, eform eform(x)
 m1 m2, p1(noeform eform(x))
+(m1, recast(bar) barwidth(.2) citop) m2,
+m1 m2, p1(recast(bar) barwidth(.2))
 m1 m2, p1(order(z x))
 m1 m2, p1(vert)
 (m1, horizontal) m2,
