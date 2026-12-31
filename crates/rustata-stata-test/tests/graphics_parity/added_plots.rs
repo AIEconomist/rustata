@@ -48,6 +48,13 @@ scatter y x, yscale(range(0 160)) ~ addplot: line lo x
 scatter y x ~ addplot: line hi x, norescaling
 scatter y x ~ addplot: (line hi x, norescaling)
 scatter y x ~ addplot: line hi x, ytitle(Q) xtitle(P)
+scatter y x, ytitle(YY) xtitle(XX) ~ addplot: line hi x, ytitle("") xtitle("")
+twoway (scatter y x) (line lo x, yaxis(2)) ~ addplot: line hi x, yaxis(2)
+twoway (scatter y x) (line lo x, yaxis(2)) ~ addplot: line hi x, yaxis(2) ytitle("", axis(2))
+twoway (scatter y x) (line lo x, yaxis(2)) ~ addplot: line hi x, yaxis(2) ytitle(R, axis(2))
+scatter y x ~ addplot: line hi x, yaxis(2) norescaling
+twoway (scatter y x) (line lo x), by(b) ~ addplot: line hi x, legend(off)
+scatter y x, name(g1) ~ addplot "g1": line hi x
 scatter y x ~ addplot: , title(X)
 scatter y x ~ addplot:
 scatter y x ~ addplot: line hi x, title("a: b")
@@ -272,7 +279,10 @@ fn spanning_bars_reach_the_next_x() {
             sizes.iter().map(|size| size[k] / sum).collect()
         };
         // Stata's file has no bar without a height.
-        let bars: Vec<[f64; 2]> = bars.into_iter().filter(|size| size[1] > 0.0).collect();
+        let bars: Vec<[f64; 2]> = bars
+            .into_iter()
+            .filter(|size| size[0] * size[1] > 0.0)
+            .collect();
         let sizes: Vec<[f64; 2]> = sizes.chunks(2).map(|size| [size[0], size[1]]).collect();
         for k in 0..2 {
             let (kernel, stata) = (shares(k, &bars), shares(k, &sizes));
@@ -304,12 +314,14 @@ fn bartype_belongs_to_bars() {
         ("scatter y x, bartype(a)", 198),
         ("graph bar y, bartype(spanning)", 198),
         // Stata draws these.
+        ("twoway bar y x, bartype(spanning) horizontal", 199),
+        ("twoway bar y x, bartype(spanning) mlabel(x)", 199),
         ("twoway function y = x, recast(bar) bartype(spanning)", 199),
     ] {
         assert_eq!(rc(&mut s, command), expected, "{command}");
     }
     // The last type counts, and the others are normal bars.
-    s.run_script("twoway bar y x, bartype(spanning) bartype(SPANNING)")
+    s.run_script("twoway bar y x, bartype(spanning) bartype(SPANNING) bartype()")
         .unwrap();
     assert!(matches!(&layers(&s)[..], [PlotLayer::Bar { .. }]));
 }
@@ -360,6 +372,15 @@ m1, offset(.3) || m2 ||, offset(.1)
 m1 m2 || m1, offset(.2) ||, offset(.5)
 m1 m2, offset(.1) || m2, offset(.2) ||,
 m1, offset(.1) || m2 m3 ||, p1(offset(.3))
+m1 m3 m2, keep(z2) p3(offset(.1))
+m4,
+m4, omitted keep(L.z L.z2)
+m4, omitted keep(oL.z)
+m1, eform eform(x)
+m1 m2, p1(noeform eform(x))
+m1 m2, p1(order(z x))
+m1 m2, p1(vert)
+(m1, horizontal) m2,
 m1 m2, p1(drop(x)) p1(drop(z))
 m1 m2, p21(drop(x))
 m1 m2, p0(drop(x))
@@ -396,7 +417,10 @@ estimates store m1
 quietly regress y x z
 estimates store m2
 quietly regress y z2 z x
-estimates store m3";
+estimates store m3
+tsset x
+quietly regress y L.z L.z2
+estimates store m4";
 
 /// The rows that `generate()` makes, added to the scalar `c{i}`.
 fn rows_of_coefplot(i: usize) -> String {

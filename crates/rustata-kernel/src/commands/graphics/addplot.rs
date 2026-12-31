@@ -86,6 +86,7 @@ fn set_panel(layer: &mut PlotLayer, to: Option<String>) {
 /// What stands before the colon: the name of the graph, and the numbers of its panels.
 fn read_target(text: &str) -> Result<(Option<String>, Vec<usize>), SessionError> {
     let (first, rest) = split_first_word(text);
+    let first = first.trim_matches('"');
     let (name, list) = if is_name(first) {
         (Some(first.to_string()), rest)
     } else {
@@ -125,8 +126,8 @@ pub fn exec_addplot(session: &mut StataSession, rest: &str) -> Result<(), Sessio
     let Some(at) = head else {
         return Err(SessionError::syntax("addplot: `:` and plots required"));
     };
-    let (name, numbers) = read_target(&rest[..at])?;
     session.r_returns_mut().clear();
+    let (name, numbers) = read_target(&rest[..at])?;
     let missing = |what: String| SessionError::runtime(111, format!("{what} not found"));
     let found = find_graph(session, name.as_deref());
     let spec = drawable(found.ok_or_else(|| missing("graph".into()))?);
@@ -185,11 +186,15 @@ fn add_plots(
     let Some(mut added) = gopts.added.take() else {
         return Ok(spec);
     };
+    if spec.kind == PlotKind::Coefplot && !added.layers.is_empty() {
+        return Err(not_yet("addplot", "with plots on a coefplot"));
+    }
     let has_panels = !spec.panels.is_empty();
     let has_titles = [&gopts.title, &gopts.subtitle, &gopts.note, &gopts.x_title]
         .into_iter()
         .chain([&gopts.t_title, &gopts.y_title])
-        .any(Option::is_some);
+        .any(Option::is_some)
+        || !gopts.right_titles.is_empty();
     let is_partial = !numbers.is_empty() && !(1..=spec.panels.len()).all(|n| numbers.contains(&n));
     let has_axes = !(added.x_lines.is_empty()
         && added.y_lines.is_empty()
@@ -202,11 +207,18 @@ fn add_plots(
         // These belong to the panels, not to the whole graph.
         return Err(not_yet("addplot", "with these options for panels"));
     }
+    // Black-box Stata 19.5: panels have no legend that this could take away.
+    gopts.legend.off &= !has_panels;
 
+    // Black-box Stata 19.5: `xtitle("")` takes the old title away, `title("")` does not.
     for (old, new, is_new) in [
-        (&mut spec.title, &added.title, true),
-        (&mut spec.subtitle, &added.subtitle, true),
-        (&mut spec.note, &added.note, true),
+        (&mut spec.title, &added.title, added.title.is_some()),
+        (
+            &mut spec.subtitle,
+            &added.subtitle,
+            added.subtitle.is_some(),
+        ),
+        (&mut spec.note, &added.note, added.note.is_some()),
         (
             &mut spec.x_title,
             &added.x_title,
@@ -214,16 +226,35 @@ fn add_plots(
         ),
         (&mut spec.y_title, &added.y_title, gopts.y_title.is_some()),
     ] {
-        if is_new && new.is_some() {
+        if is_new {
             old.clone_from(new);
+        }
+    }
+    let used = (0..spec.layers.len()).flat_map(|i| layer_axes(&spec, i));
+    let used: Vec<u8> = used.collect();
+    for axis in 2..=9 {
+        let key = format!("y{axis}_title");
+        if let Some(lines) = gopts.right_titles.get(&axis) {
+            spec.metadata.remove(&key);
+            if !lines.is_empty() {
+                added.metadata.insert(key, json!(lines.join("\n")));
+            }
+        } else if used.contains(&axis) {
+            added.metadata.remove(&key);
         }
     }
     spec.x_lines.append(&mut added.x_lines);
     spec.y_lines.append(&mut added.y_lines);
     if gopts.rescaling == Some(Some(false)) {
-        let all = (0..added.layers.len()).map(|i| (i.to_string(), json!(true)));
-        let all: serde_json::Map<_, _> = all.collect();
-        added.metadata.insert(UNSCALED.into(), all.into());
+        // An axis that is new has the size of its plots.
+        let on_old = |i: &usize| {
+            layer_axes(&added, *i)
+                .iter()
+                .all(|axis| used.contains(axis))
+        };
+        let old = (0..added.layers.len()).filter(on_old);
+        let old: serde_json::Map<_, _> = old.map(|i| (i.to_string(), json!(true))).collect();
+        added.metadata.insert(UNSCALED.into(), old.into());
     } else {
         spec.metadata.remove(UNSCALED);
         free_axes(&mut spec);
@@ -308,19 +339,25 @@ fn own_name(spec: &PlotSpec, i: usize) -> String {
 fn free_axes(spec: &mut PlotSpec) {
     (spec.x_range, spec.y_range) = (None, None);
     spec.metadata.retain(|key, _| !key.starts_with("range_"));
-    for (axis, ticks) in (0..).zip([&mut spec.x_ticks, &mut spec.y_ticks]) {
+    for axis in 0..=9 {
         let key = format!("labels_{axis}");
-        let rule = spec.metadata.entry(key.clone()).or_insert(json!({}));
-        let is_round = |tick: &AxisTick| {
-            let round = rule["round"].as_array().into_iter().flatten();
-            round
-                .filter_map(|value| value.as_f64())
-                .any(|value| value == tick.value)
+        let mut rule = spec.metadata.remove(&key).unwrap_or(json!({}));
+        let of_right = serde_json::from_value(rule["ticks"].take());
+        let mut of_right: Vec<AxisTick> = of_right.unwrap_or_default();
+        let ticks = match axis {
+            0 => &mut spec.x_ticks,
+            1 => &mut spec.y_ticks,
+            _ => &mut of_right,
         };
-        ticks.retain(|tick| !is_round(tick));
+        let round = rule["round"].as_array().into_iter().flatten();
+        let round: Vec<f64> = round.filter_map(|value| value.as_f64()).collect();
+        ticks.retain(|tick| !round.contains(&tick.value));
         rule["count"] = json!(null);
-        if ticks.is_empty() && rule["format"].is_null() && rule["hidden"] != true {
-            spec.metadata.remove(&key);
+        if !ticks.is_empty() || !rule["format"].is_null() || rule["hidden"] == true {
+            if axis > 1 && !ticks.is_empty() {
+                rule["ticks"] = json!(ticks);
+            }
+            spec.metadata.insert(key, rule);
         }
     }
 }

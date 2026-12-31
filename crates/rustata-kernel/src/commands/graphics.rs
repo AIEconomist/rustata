@@ -3824,10 +3824,15 @@ impl GraphOptions {
             let plots = plots.join(" || ");
             // Without the columns of lags, a lag in `addplot()` is r(111).
             let (plots, _) = read_twoway(session, &plots)?;
-            for axis in [0, 1] {
+            // `addplot` has its dates in the format of the new x.
+            let is_command = self.rescaling.is_some();
+            for axis in if is_command { 2..2 } else { 0..2 } {
                 self.axis_vars.entry(axis).or_default();
             }
             let plots = parse_twoway_plots(session, plots, self)?;
+            if is_command {
+                self.axis_vars.insert(1, None);
+            }
             let rows = RowGroups::from_single((0..session.dataset().n_obs()).collect());
             let view = TwowayView::new(session, &plots, &rows, None, None)?.0;
             self.added = Some(build_twoway_plots(session, &[view], "", self, slot)?);
@@ -7165,8 +7170,9 @@ fn parse_plot(
             } else if opt_is(&opt.raw_name, "bartype", 4) && opt.arg.is_some() {
                 // Black-box Stata 19.5: the first word counts, also `span`; others change nothing.
                 let text = opt.arg.as_deref().unwrap_or("").replace('"', " ");
-                let word = text.split_whitespace().next();
-                cmd.is_spanning = word.is_some_and(|word| "spanning".starts_with(word));
+                if let Some(word) = text.split_whitespace().next() {
+                    cmd.is_spanning = "spanning".starts_with(word);
+                }
                 has_bartype = true;
             } else if n == "base" {
                 cmd.base = parse_number(&opt)?;
@@ -7446,7 +7452,8 @@ fn parse_plot(
         return Err(SessionError::option_not_allowed("bartype"));
     }
     let of_points = kind.computed() || matches!(kind, TwKind::Scatteri | TwKind::Pci);
-    if cmd.is_spanning && effective_kind == Bar && of_points {
+    let is_drawn = !of_points && !cmd.horizontal && cmd.markers.label.is_empty();
+    if cmd.is_spanning && effective_kind == Bar && !is_drawn {
         return Err(not_yet("twoway", "bartype(spanning) here"));
     }
     let declared_allows_horizontal =
@@ -7746,8 +7753,10 @@ fn spanning_bars(
     x: &[Option<f64>],
     y: &[Option<f64>],
 ) -> (Vec<(f64, f64)>, Vec<usize>) {
-    let bars = rows.windows(2).filter_map(|two| {
-        let (from, to, top) = (x[two[0]]?, x[two[1]]?, y[two[0]]?);
+    // A row without a bar still counts for the axes.
+    let bars = rows.iter().enumerate().filter_map(|(i, &row)| {
+        let (from, top) = (x[row]?, y[row]?);
+        let to = rows.get(i + 1).and_then(|&next| x[next]).unwrap_or(from);
         Some([(from.min(to), top), (from.max(to), top)])
     });
     let tops: Vec<(f64, f64)> = bars.flatten().collect();
@@ -10506,14 +10515,15 @@ fn build_twoway_plots(
                     if let Some(op) = cmd.fill_opacity {
                         style.fill_opacity = Some(op);
                     }
+                    let nodropbase = cmd.nodropbase && !spans;
                     if kind == TwKind::Area
-                        && (cmd.horizontal || cmd.nodropbase || cmd.line_color.is_some())
+                        && (cmd.horizontal || nodropbase || cmd.line_color.is_some())
                     {
                         let mut entry = serde_json::Map::new();
                         if cmd.horizontal {
                             entry.insert("horizontal".into(), json!(true));
                         }
-                        if cmd.nodropbase {
+                        if nodropbase {
                             entry.insert("nodropbase".into(), json!(true));
                         }
                         if let Some(lc) = &cmd.line_color {
@@ -12871,8 +12881,11 @@ impl CoefScopeOpts {
         let is_it = |&(name, min): &(&'static str, usize)| {
             opt_is(&option.raw_name, name, min).then_some(name)
         };
-        let Some(name) = COEF_ONCE.iter().find_map(is_it) else {
-            return Ok(());
+        let name = match COEF_ONCE.iter().find_map(is_it) {
+            // These are two options.
+            Some("eform") if option.arg.is_some() => "eform()",
+            Some(name) => name,
+            None => return Ok(()),
         };
         let is_opposite = |other: &str| {
             other.strip_prefix("no") == Some(name) || name.strip_prefix("no") == Some(other)
@@ -13803,50 +13816,55 @@ fn apply_coef_scope_opt(
 }
 
 fn is_coefplot_cosmetic_option(n: &str) -> bool {
-    if is_style_name(n) {
-        return true;
-    }
-    [
-        ("ciopts", 4),
-        ("cirecast", 5),
-        ("recast", 3),
-        ("citop", 5),
-        ("grid", 4),
-        ("nogrid", 6),
-        ("headings", 4),
-        ("groups", 3),
-        ("order", 3),
-        ("rename", 3),
-        ("eqlabels", 4),
-        ("noeqlabels", 6),
-        ("eqstrict", 5),
-        ("byopts", 4),
-        ("norecycle", 5),
-        ("nokey", 5),
-        ("key", 3),
-        ("format", 3),
-        ("nolabels", 5),
-        ("addplot", 4),
-        ("barwidth", 4),
-        ("base", 4),
-        ("xline", 3),
-        ("yline", 3),
-        ("noresize", 5),
-        ("relocate", 4),
-        ("plotlabels", 5),
-        ("noplotlabels", 7),
-        ("mylabels", 5),
-        ("nograph", 5),
-        ("noregraph", 5),
-        ("subopts", 4),
-        ("cmissing", 2),
-        ("horizontal", 3),
-        ("vertical", 4),
-        ("nooffsets", 5),
-    ]
-    .iter()
-    .any(|(full, min)| opt_is(n, full, *min))
+    is_style_name(n) || is_one_of(&COEF_OF_PLOT, n) || is_one_of(&COEF_OF_GRAPH, n)
 }
+
+fn is_one_of(options: &[(&str, usize)], n: &str) -> bool {
+    options.iter().any(|(full, min)| opt_is(n, full, *min))
+}
+
+const COEF_OF_PLOT: [(&str, usize); 11] = [
+    ("ciopts", 4),
+    ("cirecast", 5),
+    ("recast", 3),
+    ("citop", 5),
+    ("rename", 3),
+    ("nokey", 5),
+    ("key", 3),
+    ("base", 4),
+    ("xline", 3),
+    ("yline", 3),
+    ("cmissing", 2),
+];
+
+/// Black-box `coefplot` 1.8: r(198) among the options of a model or in `p1()`.
+const COEF_OF_GRAPH: [(&str, usize); 25] = [
+    ("grid", 4),
+    ("nogrid", 6),
+    ("nooffsets", 5),
+    ("headings", 4),
+    ("groups", 3),
+    ("order", 3),
+    ("eqlabels", 4),
+    ("noeqlabels", 6),
+    ("eqstrict", 5),
+    ("byopts", 4),
+    ("norecycle", 5),
+    ("format", 3),
+    ("nolabels", 5),
+    ("addplot", 4),
+    ("barwidth", 4),
+    ("noresize", 5),
+    ("relocate", 4),
+    ("plotlabels", 5),
+    ("noplotlabels", 7),
+    ("mylabels", 5),
+    ("nograph", 5),
+    ("noregraph", 5),
+    ("subopts", 4),
+    ("horizontal", 3),
+    ("vertical", 4),
+];
 
 fn split_top_level_backslash(s: &str) -> Vec<&str> {
     let b = s.as_bytes();
@@ -13888,7 +13906,7 @@ fn parse_coef_model_opts(opts: &str) -> Result<CoefScopeOpts, SessionError> {
     let mut scope = CoefScopeOpts::default();
     let mut m_gopts = GraphOptions::default();
     for opt in parse_options(opts.trim().trim_end_matches(','))? {
-        if matches!(&*opt.raw_name, "vertical" | "at" | "format") {
+        if opt.raw_name == "at" || is_one_of(&COEF_OF_GRAPH, &opt.raw_name) {
             return Err(SessionError::option_not_allowed(&opt.raw_name));
         }
         if opt.name != "b" && m_gopts.take(&opt, false)? {
@@ -14321,18 +14339,23 @@ fn cell_value(m: &StataMatrix, row: usize, col: usize) -> Option<f64> {
     }
 }
 
+/// The number and the letters before the point in `1b.g` or `co.x`. Black-box `coefplot` 1.8: in
+/// `oL.x` and `3oL.g` it finds no marks.
+fn mark_letters(prefix: &str) -> Option<&str> {
+    let letters = prefix.trim_start_matches(|c: char| c.is_ascii_digit());
+    letters
+        .bytes()
+        .all(|b| b"bcno".contains(&b))
+        .then_some(letters)
+}
+
 /// `(base, omitted)` flags of a coefficient stripe (`1b.g`, `o.x`, `1b.g#co.x`; `1bn.g` is
 /// neither).
 fn term_flags(term: &str) -> (bool, bool) {
     let mut base = false;
     let mut omitted = false;
     for part in term.split('#') {
-        if let Some((prefix, _)) = part.rsplit_once('.') {
-            let letters: String = prefix
-                .chars()
-                .filter(char::is_ascii_alphabetic)
-                .collect::<String>()
-                .to_ascii_lowercase();
+        if let Some(letters) = part.rsplit_once('.').and_then(|(p, _)| mark_letters(p)) {
             if letters.contains('o') {
                 omitted = true;
             }
@@ -14347,12 +14370,12 @@ fn term_flags(term: &str) -> (bool, bool) {
 /// `2o.g#co.x` as `2.g#c.x`, and `o.x` as `x`.
 fn unmarked_term(term: &str) -> String {
     let unmarked = |part: &str| match part.rsplit_once('.') {
-        Some((prefix, name)) => {
+        Some((prefix, name)) if mark_letters(prefix).is_some() => {
             let prefix = prefix.replace(['b', 'n', 'o'], "");
             let dot = if prefix.is_empty() { "" } else { "." };
             format!("{prefix}{dot}{name}")
         }
-        None => part.to_string(),
+        _ => part.to_string(),
     };
     let parts: Vec<String> = term.split('#').map(unmarked).collect();
     parts.join("#")
@@ -15606,8 +15629,13 @@ fn build_coefplot(
     } else {
         pending_rows.sort_by_key(|r| (r.term_pos, r.subgr_idx, r.plot_idx));
     }
-    // Black-box `coefplot` 1.8: with `offset()` on one plot the others stay in the middle.
-    let nooffsets = nooffsets || pending_rows.iter().any(|r| r.explicit_offset.is_some());
+    // Black-box `coefplot` 1.8: with `offset()` on one plot the others stay in the middle, also if
+    // that plot has no rows.
+    let nooffsets = nooffsets
+        || own_offsets
+            .iter()
+            .chain(&outer_offsets)
+            .any(Option::is_some);
     let gen_rows: Vec<GeneratedCoefRow> = pending_rows
         .into_iter()
         .map(|r| {
