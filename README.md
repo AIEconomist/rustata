@@ -55,7 +55,9 @@ The desktop app sends usage reports: which Rustata commands ran, whether they wo
 
 ## Contribute
 
-The best contribution is a short do-file that works in Stata and fails in Rustata. You don't need to know Rust. If you'd like to fix it too, [CONTRIBUTING.md](CONTRIBUTING.md) covers the whole process, including how to use a coding agent safely on a computer with Stata installed.
+The best contribution is a short do-file that works in Stata and fails in Rustata. You don't need to know Rust. [Open an issue](https://github.com/AIEconomist/rustata/issues/new) with it. [Report a gap](CONTRIBUTING.md#report-a-gap) says what to include.
+
+We don't take pull requests from outside the project. Fixes are written here and checked against Stata before they go in. [CONTRIBUTING.md](CONTRIBUTING.md#fix-a-gap) shows how that works, also if you want to change your own copy.
 
 Please report security problems [by email](SECURITY.md).
 

@@ -1,6 +1,6 @@
 # Checks, from fastest to slowest
 
-[CONTRIBUTING.md](../../CONTRIBUTING.md) covers what a pull request needs: the first section below. Maintainers run the rest before speed changes and releases.
+[CONTRIBUTING.md](../../CONTRIBUTING.md) covers what every change needs: the first section below. Maintainers run the rest before speed changes and releases.
 
 ## Every push: offline, no Stata
 
