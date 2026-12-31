@@ -15,8 +15,8 @@ use crate::commands::{
 use crate::dataset::{StataNum, StataValue, StataVariable};
 use crate::estimation::design_rows::DesignRows;
 use crate::estimation::factor::{
-    ExpandedDesignMatrix, FittedDesignSpec, expand_design_matrix, expand_plain_wildcards,
-    parse_factor_varlist,
+    ExpandedDesignMatrix, FittedDesignSpec, expand_design_matrix, expand_design_matrix_of_regress,
+    expand_plain_wildcards, parse_factor_varlist,
 };
 use crate::estimation::mean::OverCells;
 use crate::estimation::ordered_sums::{
@@ -2633,7 +2633,10 @@ fn exec_svy_regress(
         .filter(|(_, b)| **b)
         .map(|(w, _)| *w)
         .collect();
-    let mut expanded = expand_svy_design(session, &rhs_terms, &sub_rows, "", !noconstant)?;
+    let own_rows = SampleIndexMap::from_kept_rows(session.dataset().n_obs(), sub_rows.clone());
+    let mut expanded =
+        expand_design_matrix_of_regress(session.dataset(), &own_rows, &rhs_terms, !noconstant)?
+            .into_owned();
     let active = screen_svy_regress_collinear(&mut expanded, &sub_w_screen, noconstant)?;
     let stripes = expanded.spec.stripes();
     let p_full = expanded.spec.columns.len();

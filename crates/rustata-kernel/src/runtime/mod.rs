@@ -678,7 +678,9 @@ fn with_fit_as_regress_cmd<T>(
     session: &mut StataSession,
     f: impl FnOnce(&mut StataSession) -> Result<T, SessionError>,
 ) -> Result<T, SessionError> {
-    let was_fit = session.e_returns().get_macro("cmd") == Some("fit");
+    // A program may also post results with this name.
+    let was_fit = session.active_estimation().is_some()
+        && session.e_returns().get_macro("cmd") == Some("fit");
     if was_fit {
         session.e_returns_mut().set_macro("cmd", "regress");
     }
@@ -1474,7 +1476,10 @@ fn run_by_masked(
         let result = if let Some(rest) = eststo_rest {
             exec_eststo_command(session, ctx, line_number, rest, by_title)
         } else {
-            dispatch_command(session, ctx, line_number, inner_body)
+            let outer = std::mem::replace(&mut session.in_by_group, true);
+            let result = dispatch_command(session, ctx, line_number, inner_body);
+            session.in_by_group = outer;
+            result
         };
         session.set_row_restriction(previous);
         match result {
@@ -1745,6 +1750,7 @@ fn run_command(
         lower_owned.as_str()
     };
     crate::commands::set_thread_varabbrev(session.varabbrev());
+    crate::estimation::factor::set_thread_user_version(session.user_version_num());
 
     // Programs run before weight-clause stripping and native dispatch, so they see an unmodified
     // `` `0' `` on their first call. Community commands honor `CommunityDispatchPolicy`. Stata

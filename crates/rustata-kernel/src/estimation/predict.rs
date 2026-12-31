@@ -83,14 +83,18 @@ fn predict_from_eb(
     let mut want_stdp = false;
     let mut chosen = false;
     let (mut has_offset, mut has_label) = (true, true);
-    for opt in parse_options(&opts_raw)? {
+    let (mut offsets, mut labels) = (0, 0);
+    for opt in split_option_tokens(&opts_raw) {
         if opt.arg.is_some() {
             return Err(SessionError::syntax(format!(
                 "option {} takes no argument on predict",
                 opt.name
             )));
         }
-        match opt.name.to_ascii_lowercase().as_str() {
+        match opt.name.as_str() {
+            name if name.contains(char::is_uppercase) => {
+                return Err(SessionError::option_not_allowed(name));
+            }
             name if name == "xb" || abbrev(name, "index", 2) => {
                 if chosen {
                     return Err(SessionError::syntax(
@@ -100,9 +104,10 @@ fn predict_from_eb(
                 assumed = false;
                 chosen = true;
             }
-            name if abbrev(name, "nooffset", 5) => has_offset = false,
-            name if abbrev(name, "offset", 3) => {}
-            name if inner && abbrev(name, "nolabel", 5) => has_label = false,
+            name if abbrev(name, "nooffset", 5) => (has_offset, offsets) = (false, offsets + 1),
+            name if abbrev(name, "offset", 3) => offsets += 1,
+            name if abbrev(name, "nolabel", 5) => (has_label, labels) = (false, labels + 1),
+            name if abbrev(name, "label", 3) => labels += 1,
             "stdp" => {
                 if chosen {
                     return Err(SessionError::syntax(
@@ -126,9 +131,17 @@ fn predict_from_eb(
             }
         }
     }
+    if offsets.max(labels) > 1 {
+        let text = "only one of offset and nooffset, and one of label and nolabel, is allowed";
+        return Err(SessionError::syntax(text));
+    }
     let e = session.e_returns();
     let program = e.get_macro("predict").filter(|_| !inner);
     let program = program.unwrap_or_default();
+    if labels > 0 && !program.is_empty() {
+        let what = format!("predict, label or nolabel by {program}");
+        return Err(SessionError::not_implemented(what));
+    }
     let own_cmd = match program {
         "factor_p" => Some("factor"),
         "gmm_p" => Some("gmm"),
@@ -251,8 +264,17 @@ fn predict_from_eb(
     let texts = (macros.iter()).filter_map(|name| session.e_returns().get_macro(name));
     let mut texts = texts.map(str::trim).filter(|text| !text.is_empty());
     let offset = texts.next().filter(|_| has_offset);
-    let offset = offset.map(parse_expr).transpose()?;
     // A variable that is gone is an error, also for `stdp` and where `if` leaves no row.
+    let bare = |text| str::strip_prefix(text, "ln(").and_then(|rest| rest.strip_suffix(')'));
+    let variable = offset.map(|text| bare(text).unwrap_or(text).trim());
+    if let Some(name) = variable.filter(|name| is_valid_stata_varname(name))
+        && session.dataset().n_obs() == 0
+        && session.dataset().variable(name).is_none()
+    {
+        let text = format!("variable {name} not found");
+        return Err(SessionError::runtime(111, text));
+    }
+    let offset = offset.map(parse_expr).transpose()?;
     if let Some(offset) = offset.as_ref().filter(|_| session.dataset().n_obs() > 0) {
         eval_expr(offset, session, Some(0))?;
     }
@@ -322,6 +344,32 @@ pub fn exec_inner_predict(session: &mut StataSession, rest: &str) -> Result<(), 
     predict_from_eb(session, rest, true)
 }
 
+/// An option that `_pred_se` takes once: one of the program (`OPtion`, `noOPtion`, `OP(string)`),
+/// or one of its own.
+struct OwnOption {
+    name: String,
+    /// The length of the shortest form.
+    shortest: usize,
+    /// It starts with a small `no`.
+    has_no: bool,
+    has_arg: bool,
+    is_own: bool,
+}
+
+impl OwnOption {
+    /// `noFOO` also takes `foo`, and `FOO` of a program also takes `nofoo`.
+    fn takes(&self, typed: &str, has_arg: bool) -> bool {
+        let (name, least) = (self.name.as_str(), self.shortest);
+        let other = match typed.strip_prefix("no") {
+            _ if has_arg => false,
+            _ if self.has_no => abbrev(typed, &name[2..], least - 2),
+            Some(typed) => self.is_own && abbrev(typed, name, least),
+            None => false,
+        };
+        self.has_arg == has_arg && (abbrev(typed, name, least) || other)
+    }
+}
+
 /// `_pred_se "OWN OPtions" [type] newvar [if] [in] [, options]`, the first step of the `predict`
 /// command of many programs. `xb` and `stdp` make the variable, with 1 in `s(done)`. Otherwise
 /// `s()` hands back what was typed. An own option has its shortest form in capitals.
@@ -335,15 +383,47 @@ pub fn exec_pred_se(session: &mut StataSession, rest: &str) -> Result<(), Sessio
     let Some((own, typed)) = quoted else {
         return Err(SessionError::syntax("list of options not in quotes"));
     };
-    let own: Vec<(String, usize, bool)> = (split_option_tokens(own).into_iter())
-        .map(|OptionToken { name, arg, .. }| {
-            let small = if name.starts_with("no") { 2 } else { 0 };
-            let is_small = |c: char| !c.is_uppercase();
-            let capitals = name[small..].find(is_small).filter(|n| *n > 0);
-            let shortest = capitals.map_or(name.len(), |n| small + n);
-            (name.to_ascii_lowercase(), shortest, arg.is_some())
-        })
-        .collect();
+    let mut own = split_option_tokens(own);
+    if own.iter().any(|option| option.name == "no") {
+        return Err(SessionError::runtime(197, "invalid syntax"));
+    }
+    // Capitals, then small letters, and before them perhaps a `no`. No option fits another name.
+    own.retain(|OptionToken { name, arg, .. }| {
+        let negated = name
+            .strip_prefix("no")
+            .filter(|rest| rest.starts_with(char::is_uppercase));
+        let letters = negated
+            .unwrap_or(name)
+            .trim_start_matches(char::is_uppercase);
+        !(letters.contains(char::is_uppercase) || negated.is_some() && arg.is_some())
+    });
+    let own = own.into_iter().map(|OptionToken { name, arg, .. }| {
+        let small = if name.starts_with("no") { 2 } else { 0 };
+        let is_small = |c: char| !c.is_uppercase();
+        let capitals = name[small..].find(is_small).filter(|n| *n > 0);
+        OwnOption {
+            shortest: capitals.map_or(name.len(), |n| small + n),
+            has_no: small > 0,
+            has_arg: arg.is_some(),
+            is_own: true,
+            name: name.to_ascii_lowercase(),
+        }
+    });
+    let linear = [
+        ("xb", 2),
+        ("index", 2),
+        ("stdp", 4),
+        ("nolabel", 5),
+        ("nooffset", 5),
+    ];
+    let mut open: Vec<OwnOption> = own.collect();
+    open.extend(linear.map(|(name, shortest)| OwnOption {
+        shortest,
+        has_no: name.starts_with("no"),
+        has_arg: false,
+        is_own: false,
+        name: name.to_string(),
+    }));
     let (main, options) = split_options(typed);
     if super::sample::extract_weight_clause(main)?.1.is_some() {
         return Err(SessionError::runtime(101, "weights not allowed"));
@@ -369,17 +449,18 @@ pub fn exec_pred_se(session: &mut StataSession, rest: &str) -> Result<(), Sessio
     eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
     let (mut own_option, mut is_linear) = (None, false);
     for OptionToken { name, arg, .. } in split_option_tokens(options) {
-        let is_own = |(full, shortest, has_arg): &(String, usize, bool)| {
-            *has_arg == arg.is_some() && abbrev(&name, full, *shortest)
-        };
-        let linear = [("xb", 2), ("index", 2), ("stdp", 4), ("nolabel", 5)];
-        let mut linear = linear.iter().filter(|_| arg.is_none());
-        if own.iter().any(is_own) {
-            own_option.get_or_insert(name);
-        } else if linear.any(|(full, least)| abbrev(&name, full, *least)) {
-            is_linear = true;
-        } else if arg.is_some() || !abbrev(&name, "nooffset", 5) && !abbrev(&name, "offset", 3) {
+        // What is typed takes the first option that fits and that is still open.
+        let Some(at) = open.iter().position(|own| own.takes(&name, arg.is_some())) else {
             return Err(SessionError::option_not_allowed(&name));
+        };
+        let taken = open.remove(at);
+        let is_offset = abbrev(&name, "nooffset", 5) || abbrev(&name, "offset", 3);
+        let is_label = abbrev(&name, "nolabel", 5) || abbrev(&name, "label", 3);
+        if !taken.is_own {
+            is_linear |= !is_offset;
+        } else if !is_offset && !is_label {
+            // The others go with `xb` and `stdp`, also as own options.
+            own_option.get_or_insert(name);
         }
     }
     let mut results = vec![("done", if is_linear { "1" } else { "0" })];
@@ -403,7 +484,8 @@ pub fn exec_pred_se(session: &mut StataSession, rest: &str) -> Result<(), Sessio
 /// commands that are built in here come with their own `predict`.
 pub(crate) fn program_of_predict(session: &StataSession) -> Option<String> {
     let name = session.e_returns().get_macro("predict")?.trim();
-    let model = session.active_estimation();
+    // `bootstrap` keeps the results of a user's command as a model.
+    let model = (session.active_estimation()).filter(|model| session.program(&model.cmd).is_none());
     let own = model.and_then(|model| model.macros.get("predict"));
     let is_other = own.is_none_or(|own| own != name);
     (is_other && (session.program(name).is_some() || has_ado_on_path(session, name)))
