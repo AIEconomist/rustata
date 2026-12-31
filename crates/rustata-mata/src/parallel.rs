@@ -10606,6 +10606,8 @@ OUT = (sum(r4_q_colon(24, 2500)), sum(r4_q_cond(24, 2500)), sum(r4_q_cmul(24, 25
 
         // (3) Syntax-agnostic 75% dry-run probe catches ALL growing-cost shapes:
         //     `for` countdown, helper call, shifted start, and growing matrix slice!
+        //     The loops are long enough that a pass at 75% costs several times the limit for
+        //     using threads. The first passes stay cheap, so only the dry run can find them.
         let q2_src = r#"
 real scalar r4_g_down(real scalar n) {
     real scalar i, j, s, tot
@@ -10647,8 +10649,8 @@ real colvector r4_g_slice(real colvector x) {
     return(out)
 }
 rseed(5)
-X = rnormal(1200, 1, 0, 1)
-OUT = (r4_g_down(260), r4_g_call(260), r4_g_shift(260), sum(r4_g_slice(X)))
+X = rnormal(4000, 1, 0, 1)
+OUT = (r4_g_down(2600), r4_g_call(2600), r4_g_shift(2600), sum(r4_g_slice(X)))
 "#;
         let (q2_1t, _) = eval_prod(q2_src, 1);
         let (q2_4t, q2_cnt) = eval_prod(q2_src, 4);
