@@ -22,6 +22,7 @@ use crate::estimation::ml_common::{
     resolve_vce_cluster_var, screen_collinear, sym_eigen, sym_invsym_pivoted,
     validate_syntax_if_in_weight, wald_invsym,
 };
+use crate::estimation::multivariate_tables::{LagOrders, number};
 use crate::estimation::result::{
     DisplayOptions, EstimationResult, PredictionLink, is_level_option, parse_level_option,
     two_sided_tail,
@@ -899,6 +900,8 @@ fn exec_varsoc_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessi
     let mut exog_vars: Vec<String> = Vec::new();
     let mut noconstant = false;
     let mut lutstats = false;
+    let mut level = crate::estimation::result::DEFAULT_CONFIDENCE_LEVEL;
+    let mut separator = 0;
     for opt in parse_options(opts_raw)? {
         let l = opt.name.to_ascii_lowercase();
         if l.len() >= 3 && "maxlag".starts_with(&l) {
@@ -918,22 +921,57 @@ fn exec_varsoc_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessi
             noconstant = true;
         } else if l == "lutstats" {
             lutstats = true;
-        } else if l == "level" || l == "separator" {
-            // Accepted options.
+        } else if crate::estimation::result::is_level_option(&l) {
+            level = crate::estimation::result::parse_level_option(opt.arg.as_deref())?;
+        } else if l.len() >= 3 && "separator".starts_with(&l) {
+            let value = opt.arg.as_deref().unwrap_or("").trim().parse();
+            separator = value.map_err(|_| {
+                SessionError::runtime(
+                    125,
+                    "separator() invalid -- invalid number, outside of allowed range",
+                )
+            })?;
+        } else if l.len() >= 3 && "estimates".starts_with(&l) {
+            if opt.arg.as_deref().unwrap_or("").trim() != "." {
+                return Err(SessionError::not_implemented(
+                    "varsoc option estimates() of stored results",
+                ));
+            }
         } else {
             return Err(SessionError::option_not_allowed(&opt.name));
         }
     }
     let (vars_raw, if_expr, in_range) = extract_if_in(main)?;
-    let endog = resolve_ts_varlist(session, &vars_raw)?;
-    if endog.is_empty() {
-        return Err(SessionError::syntax(
-            "varsoc requires at least one variable",
-        ));
-    }
-    let mask = eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
+    let mut endog = resolve_ts_varlist(session, &vars_raw)?;
+    let mask = if endog.is_empty() {
+        // The variables, the sample and the highest lag of the last `var`.
+        let e = session.e_returns();
+        let of_var = (e.get_macro("endog")).filter(|_| e.get_macro("cmd") == Some("var"));
+        let (Some(of_var), Some(StataScalar::Float(highest)), Some(b), Some(sample)) = (
+            of_var.map(str::to_string),
+            e.get_scalar("mlag").cloned(),
+            e.get_matrix("b"),
+            session.e_sample().map(<[bool]>::to_vec),
+        ) else {
+            return Err(SessionError::runtime(
+                198,
+                "either specify a varlist or the estimates() from var or svar",
+            ));
+        };
+        noconstant = !b.col_stripes.iter().any(|(_, name)| name == "_cons");
+        let exog = e.get_macro("exog").unwrap_or_default().to_string();
+        maxlag = highest as usize;
+        exog_vars = resolve_ts_varlist(session, &exog)?;
+        endog = resolve_ts_varlist(session, &of_var)?;
+        sample
+    } else {
+        eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?
+    };
     let (declared, endog_all, sample_map) =
         collect_var_series_split(session, &endog, &exog_vars, &mask, true)?;
+    if maxlag < 2 && !vars_raw.trim().is_empty() {
+        return Err(SessionError::runtime(198, "maxlag() must be at least 2"));
+    }
     let k = endog.len();
     let df_lr = (k * k) as f64;
     let start_lag = usize::from(noconstant && exog_vars.is_empty());
@@ -1004,6 +1042,26 @@ fn exec_varsoc_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessi
             mk_cell(fit.sbic),
         ]);
     }
+
+    let time_format = (session.dataset().variable(&declared.time))
+        .map_or_else(|| "%9.0g".to_string(), |time| time.display_format.clone());
+    let time = |t: f64| {
+        let text = number(t, &time_format);
+        text.trim().to_string()
+    };
+    LagOrders {
+        lutkepohl: lutstats,
+        times: (time(common_tmin), time(common_tmax)),
+        gaps: common_gaps,
+        rows: common_n,
+        orders: &rows_data,
+        separator,
+        level,
+        endogenous: &endog,
+        exogenous: &exog_vars,
+        constant: !noconstant,
+    }
+    .print(session);
 
     let col_names = ["lag", "LL", "LR", "df", "p", "FPE", "AIC", "HQIC", "SBIC"];
     let col_stripes: Vec<(String, String)> = col_names

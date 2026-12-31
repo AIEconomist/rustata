@@ -53,6 +53,7 @@ pub mod mixed_effects;
 pub mod ml;
 pub mod ml_common;
 pub(crate) mod ml_constraints;
+mod multivariate_tables;
 pub mod newey;
 mod nl;
 pub mod nlcom;
