@@ -4286,10 +4286,10 @@ fn write_partial_reshape_chars(
 }
 
 /// The characteristic of the data in which `reshape wide` keeps the label of the variable `name`,
-/// if that is shorter than the longest name.
+/// if that has fewer bytes than the longest name of a program.
 fn long_label_char(name: &str) -> Option<String> {
     let kept = format!("__XijVarLab{name}");
-    (kept.chars().count() < 32).then_some(kept)
+    (kept.len() < 32).then_some(kept)
 }
 
 /// The label of the variable `name` as `reshape wide` keeps it for names that are too long.
@@ -4382,6 +4382,20 @@ fn attached_value_labels(ds: &StataDataset) -> HashSet<String> {
     names
         .filter_map(|var| var.value_label_name.clone())
         .collect()
+}
+
+/// Under `favor speed`, variables lose value labels that are not defined.
+fn detach_undefined_value_labels(ds: &mut StataDataset) -> Result<(), SessionError> {
+    let undefined = |var: &&StataVariable| {
+        let label = var.value_label_name.as_ref();
+        label.is_some_and(|label| !ds.value_labels().contains_key(label))
+    };
+    let vars = ds.variables().iter().filter(undefined);
+    let names: Vec<String> = vars.map(|var| var.name.clone()).collect();
+    for name in names {
+        ds.set_variable_value_label(&name, None)?;
+    }
+    Ok(())
 }
 
 fn drop_unattached_value_labels(ds: &mut StataDataset, attached: &HashSet<String>) {
@@ -5509,16 +5523,20 @@ fn reshape_long(session: &mut StataSession, mut args: ReshapeArgs) -> Result<(),
     }
     long.set_sort_keys(sort_keys);
     if !favor_memory {
+        detach_undefined_value_labels(&mut long)?;
         // Those of the wide variables stay, even if no long variable has them.
         drop_unattached_value_labels(&mut long, &attached_value_labels(ds));
     }
     if let Some((name, noted)) = j_value_label {
         long.set_variable_value_label(&j_name, Some(name.clone()))?;
         // One of that name that is still there stays as it is.
-        if let Some(noted) = noted.filter(|_| !long.value_labels().contains_key(&name)) {
+        let noted = noted.filter(|_| !long.value_labels().contains_key(&name));
+        // A new definition also widens the formats of other variables that have the label.
+        let only_var = noted.is_none().then_some(j_name.as_str());
+        if let Some(noted) = noted {
             long.define_value_label_raw(name.clone(), parse_j_value_label(&noted));
         }
-        crate::commands::vars_egen::fix_label_formats(&mut long, &name, None);
+        crate::commands::vars_egen::fix_label_formats(&mut long, &name, only_var);
     }
     session.set_dataset(long);
     Ok(())
@@ -6472,6 +6490,7 @@ fn reshape_wide(session: &mut StataSession, mut args: ReshapeArgs) -> Result<(),
         let names = crate::commands::io::attached_value_label_names(&wide);
         names.into_iter().map(str::to_string).collect()
     } else {
+        detach_undefined_value_labels(&mut wide)?;
         attached_value_labels(&wide)
     };
     drop_unattached_value_labels(&mut wide, &attached);

@@ -92,6 +92,42 @@ variables
 }
 
 #[test]
+fn reshape_keeps_formats_and_forgets_undefined_labels() {
+    let script = r#"
+foreach favor in memory speed {
+    foreach change in "" "label drop T" "label define T 1 a_longer_text_than_any_before, modify" {
+        make
+        generate narrow = 1
+        generate wide = 1
+        generate none = 1
+        label values narrow T, nofix
+        label values wide T
+        label values none nosuch
+        format narrow %4.0g
+        reshape favor `favor'
+        show reshape wide y abcdefghijklmnopqrstuvwxyz1 abcdefghijklmnopqrstuvwxyz2 abcdefghijklmnopqrstu, i(id) j(t)
+        `change'
+        show reshape long
+        variables
+    }
+    foreach name in é234567890123456789 é2345678901234567890 漢漢漢漢漢漢ab 漢漢漢漢漢漢abc {
+        make
+        rename y `name'
+        keep id t `name'
+        reshape favor `favor'
+        show reshape wide `name', i(id) j(t)
+        show reshape long
+        display "  `: variable label `name''"
+    }
+}
+"#;
+    check(
+        "reshape_keeps_formats_and_forgets_undefined_labels",
+        &format!("{PROGRAMS}{script}"),
+    );
+}
+
+#[test]
 fn joined_data_get_characteristics_and_notes() {
     let script = r#"
 program both

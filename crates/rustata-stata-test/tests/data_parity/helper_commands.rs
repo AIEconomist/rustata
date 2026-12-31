@@ -165,6 +165,32 @@ foreach line of local lines {
 }
 
 #[test]
+fn infix_dictionary_comments_depend_on_earlier_lines() {
+    let script = r#"
+program try
+    args first second
+    quietly file open d using c.dct, write text replace
+    file write d "infix dictionary using two.raw {" _n `"`first'"' _n `"`second'"' _n "3 x 3-4" _n "}" _n
+    file close d
+    show infix using c, clear
+end
+try "id 1-2 first * a"
+try "id 1 lines * a" "3"
+try "id 1-2 2 lines * a" "/"
+try "2 lines 1 first * a" "/"
+try "2" "lines * a"
+try "id" "1 first * a"
+try "id" "* a"
+try "id 1" "* a"
+try "id 1-2 x" "3-4 lines * a"
+"#;
+    check(
+        "infix_dictionary_comments_depend_on_earlier_lines",
+        &format!("{TEXT_FILES}{script}"),
+    );
+}
+
+#[test]
 fn marg_save_writes_the_last_margins() {
     check(
         "marg_save_writes_the_last_margins",

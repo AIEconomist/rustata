@@ -1536,7 +1536,8 @@ impl MataVm {
                     sc.regs[dst as usize] = BcReg::Value(MataValue::Void);
                 }
                 BcOp::Display { src } => {
-                    if !matches!(sc.regs[src as usize], BcReg::Value(MataValue::Void)) {
+                    let is_void = matches!(sc.regs[src as usize], BcReg::Value(MataValue::Void));
+                    if !is_void && host.display_line_size()?.is_some() {
                         let v = self.bc_read_reg_value(host, &mut sc.regs, bf, src, false)?;
                         crate::display::display(host, &v)?;
                     }

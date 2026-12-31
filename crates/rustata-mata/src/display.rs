@@ -3,12 +3,13 @@
 
 use std::fmt::Write as _;
 use std::hash::{DefaultHasher, Hash, Hasher};
+use std::ptr;
 
 use crate::ast::{Expr, ExprKind, UnaryOp};
 use crate::error::MataResult;
 use crate::host::MataHost;
 use crate::stdlib::display_columns;
-use crate::value::{MataComplex, MataPointer, MataReal, MataValue, Matrix};
+use crate::value::{MataComplex, MataReal, MataValue, Matrix};
 use crate::vm::{MataVm, format_real_plain};
 
 /// The cells of a matrix as text, its size, and what stands above a symmetric one.
@@ -64,11 +65,14 @@ pub(crate) fn display(host: &mut dyn MataHost, value: &MataValue) -> MataResult<
             let symmetry = hermitian.or(mirrors(m, |a, b| a == b).then_some("[symmetriconly]"));
             Table::new(m, |z| complex(host, *z), symmetry)
         }
-        MataValue::Pointer(m) => Table::new(m, pointer, None),
-        other => {
-            host.write_output(&format!("  {other:p}\n"));
-            return Ok(());
-        }
+        MataValue::Pointer(m) => Table::new(m, |p| address((!p.is_null()).then_some(p)), None),
+        MataValue::Struct(m) => Table::new(m, |s| address(Some(s.place())), None),
+        MataValue::AssocArray(a) => Table::new(
+            &Matrix::scalar(()),
+            |()| address(Some(ptr::from_ref(&**a))),
+            None,
+        ),
+        MataValue::View(_) | MataValue::Void => return Ok(()),
     };
     let (text, is_list) = table.text(line_size);
     host.write_smcl(&text, is_list);
@@ -106,16 +110,14 @@ fn complex(host: &dyn MataHost, z: MataComplex) -> String {
     }
 }
 
-/// `0x0`, or a number that is the same for pointers to the same place.
-fn pointer(p: &MataPointer) -> String {
-    let mut hasher = DefaultHasher::new();
-    p.hash(&mut hasher);
-    let address = if p.is_null() {
-        0
-    } else {
+/// `0x0`, or a number that is the same for the same `place`.
+fn address(place: Option<impl Hash>) -> String {
+    let number = place.map_or(0, |place| {
+        let mut hasher = DefaultHasher::new();
+        place.hash(&mut hasher);
         hasher.finish() >> 32 | 1
-    };
-    format!("{address:#x}")
+    });
+    format!("{number:#x}")
 }
 
 /// `text` with its control characters, and the bytes that are no UTF-8, written out.

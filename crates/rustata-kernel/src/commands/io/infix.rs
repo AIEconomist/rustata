@@ -89,18 +89,18 @@ fn parse_dictionary(text: &[u8]) -> Result<(String, Option<String>, usize), Sess
         _ => return Err(invalid()),
     };
     let mut specifications = String::new();
+    let mut read = Vec::new();
     for (at, line) in body.lines().enumerate() {
         // `*` starts a comment where a specification could start, but not within a list of names.
-        let is_comment = |(at, _): &(usize, &str)| {
-            let is_number = |word: &str| word.bytes().all(|b| b.is_ascii_digit());
-            match words(&line[..*at])[..] {
-                [.., count, word] if is_number(count) && is_line_word(word) => true,
-                [.., word] => matches!(word, "/" | ":") || is_number(word),
-                [] => true,
-            }
-        };
-        let comment = line.match_indices('*').find(is_comment);
+        let before = read.len();
+        let comment = line.match_indices('*').find(|(at, _)| {
+            read.truncate(before);
+            read.extend(words(&line[..*at]));
+            ends_specification(&read)
+        });
         let line = &line[..comment.map_or(line.len(), |(at, _)| at)];
+        read.truncate(before);
+        read.extend(words(line));
         let end = line.find('}');
         specifications += &line[..end.unwrap_or(line.len())];
         specifications.push(' ');
@@ -109,6 +109,19 @@ fn parse_dictionary(text: &[u8]) -> Result<(String, Option<String>, usize), Sess
         }
     }
     Err(invalid())
+}
+
+/// Whether a new specification can start behind `words`: they end with a column, `/`, `:`, or a
+/// number and `lines` or `first`, where that number is no column of a variable.
+fn ends_specification(words: &[&str]) -> bool {
+    let is_number = |word: &str| word.bytes().all(|b| b.is_ascii_digit());
+    match words {
+        [before @ .., count, word] if is_number(count) && is_line_word(word) => {
+            ends_specification(before)
+        }
+        [.., word] => matches!(*word, "/" | ":") || is_number(word),
+        [] => true,
+    }
 }
 
 /// The words of a specification, with `-`, `/` and `:` as words of their own.
