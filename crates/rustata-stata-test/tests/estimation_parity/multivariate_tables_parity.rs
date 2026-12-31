@@ -58,6 +58,12 @@ fn alpha_signs_of_weak_items() {
     printed("alpha_signs", WEAK_ITEMS, ALPHA_SIGNS, &["r(Alpha)"]);
 }
 
+/// `min()` leaves out rows with fewer items, and constant items count there.
+#[test]
+fn alpha_min_with_constant_items() {
+    printed("alpha_min", ANSWERS, ALPHA_MIN, &["r(Alpha)"]);
+}
+
 /// The communalities of a boundary case settle only after many rounds.
 #[test]
 fn factor_iterations_of_a_boundary_case() {
@@ -73,6 +79,12 @@ fn alpha_labels() {
 #[test]
 fn varsoc_lag_orders() {
     printed("varsoc", SERIES, VARSOC, &["r(stats)"]);
+}
+
+/// After `var`, what `varsoc` is given replaces that part of the fit.
+#[test]
+fn varsoc_after_var() {
+    printed("varsoc_after_var", SERIES, VARSOC_AFTER_VAR, &["r(stats)"]);
 }
 
 const ITEMS: &str = r#"
@@ -195,6 +207,31 @@ alpha s2x1-s2x5
 alpha s3x1-s3x5, std
 alpha s4x1-s4x5, item";
 
+const ANSWERS: &str = r#"
+clear
+set seed 101
+set obs 100
+gen double f = rnormal()
+forvalues i = 1/3 {
+    gen double x`i' = f + `i' / 4 * rnormal()
+    replace x`i' = . if runiform() < .3
+}
+gen double c1 = 5
+gen double c2 = 6
+replace c2 = . if mod(_n, 3) == 0
+gen double o1 = cond(mod(_n - 1, 2) == 0, 1, -1)
+gen double o2 = cond(mod(floor((_n - 1) / 2), 2) == 0, 1, -1)
+"#;
+
+const ALPHA_MIN: &str = "
+alpha x1-x3, min(2)
+capture alpha o1 o2
+display _rc r(alpha)
+alpha x1-x3 c1 c2, min(2) std
+quietly alpha x1-x3 c1 c2, min(4) generate(s)
+summarize s
+alpha x1-x3 c1 c2, item min(4)";
+
 const FACTOR_ITERATIONS: &str = "
 factor v1 v2 v3 v6 v9 in 1/300, ipf factors(2)";
 
@@ -245,3 +282,25 @@ quietly var y z if t < tq(2005q1), lags(1/3) exog(x)
 varsoc, separator(1)
 quietly var y z, noconstant
 varsoc, estimates(.)";
+
+const VARSOC_AFTER_VAR: &str = "
+quietly var y z if t < tq(2005q1), lags(1/3) exog(x)
+quietly varsoc, maxlag(5)
+display r(N) r(mlag) r(exog) el(r(stats), 6, 7)
+quietly varsoc, exog(D.x)
+display r(N) r(mlag) r(exog) el(r(stats), 4, 7)
+quietly varsoc, noconstant
+display r(N) r(mlag) r(exog) el(r(stats), 4, 7)
+quietly varsoc if t > tq(1995q1)
+display r(N) r(mlag) r(exog) el(r(stats), 4, 7)
+quietly varsoc y2 z, estimates(.)
+display r(N) r(mlag) r(endog) el(r(stats), 4, 7)
+capture varsoc x z, estimates(.)
+display _rc
+capture varsoc, exog(L2.z)
+display _rc
+quietly var y z, lags(1)
+capture varsoc
+display _rc
+set level 50
+varsoc, maxlag(4)";

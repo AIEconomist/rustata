@@ -316,8 +316,11 @@ pub fn exec_alpha(session: &mut StataSession, rest: &str) -> Result<(), SessionE
         eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?
     };
 
+    // Also a call that is refused from here on leaves no results of an earlier one.
+    session.r_returns_mut().clear();
+
     // The items over the active rows, NaN where they are missing: all rows with an item, or with
-    // `casewise` those with all items.
+    // `min()` as many, or with `casewise` all of them. Constant items count too.
     let mut columns: Vec<Vec<f64>> = Vec::with_capacity(k);
     let mut items_of_row = vec![0usize; n_obs];
     for name in &vars {
@@ -331,7 +334,7 @@ pub fn exec_alpha(session: &mut StataSession, rest: &str) -> Result<(), SessionE
         }
         columns.push(column);
     }
-    let least = if casewise { k } else { 1 };
+    let least = if casewise { k } else { min_items.unwrap_or(1) };
     let active_rows: Vec<usize> = (0..n_obs).filter(|&r| items_of_row[r] >= least).collect();
     if active_rows.is_empty() {
         return Err(SessionError::runtime(2000, "no observations"));
@@ -500,8 +503,7 @@ pub fn exec_alpha(session: &mut StataSession, rest: &str) -> Result<(), SessionE
     }
     let with_items = item && k > 2;
     let scale = if with_items || gen_name.is_some() {
-        let least = if casewise { k } else { min_items.unwrap_or(1) };
-        Scale::new(session.processors(), &columns, least, with_items)
+        Scale::new(session.processors(), &columns, with_items)
     } else {
         Scale::default()
     };
@@ -668,14 +670,15 @@ fn signs_of_items(columns: &[Vec<f64>]) -> Result<Vec<f64>, SessionError> {
         reduced[i * p + i] = common[i];
     }
     let (eigenvalues, vectors) = jacobi_eigen(&reduced, p)?;
-    let mut signs = vec![1.0; columns.len()];
     // Without a factor there are no loadings.
-    if eigenvalues[0] >= 5e-6 {
-        let sum: f64 = (0..p).map(|i| vectors[i * p]).sum();
-        for (i, (item, _)) in deviations.iter().enumerate() {
-            if (vectors[i * p] < 0.0) != (sum < 0.0) {
-                signs[*item] = -1.0;
-            }
+    if eigenvalues[0] < 5e-6 {
+        return Err(unknown());
+    }
+    let mut signs = vec![1.0; columns.len()];
+    let sum: f64 = (0..p).map(|i| vectors[i * p]).sum();
+    for (i, (item, _)) in deviations.iter().enumerate() {
+        if (vectors[i * p] < 0.0) != (sum < 0.0) {
+            signs[*item] = -1.0;
         }
     }
     Ok(signs)
@@ -702,7 +705,7 @@ struct Scale {
 
 impl Scale {
     /// `items` are NaN where they are missing. A score needs `least` of them.
-    fn new(threads: usize, items: &[Vec<f64>], least: usize, with_others: bool) -> Self {
+    fn new(threads: usize, items: &[Vec<f64>], with_others: bool) -> Self {
         struct Block<'a> {
             from: usize,
             score: &'a mut [f64],
@@ -742,8 +745,11 @@ impl Scale {
                 }
             }
             for (score, &known) in block.score.iter_mut().zip(&known) {
-                let is_enough = known >= least as f64;
-                *score = if is_enough { *score / known } else { f64::NAN };
+                *score = if known > 0.0 {
+                    *score / known
+                } else {
+                    f64::NAN
+                };
             }
             if block.others.is_empty() {
                 return;
@@ -810,6 +816,7 @@ impl FactorMethod {
 pub fn exec_factor(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     let (main_raw, opts_raw) = split_options_relocated(rest)?;
     if main_raw.trim().is_empty() {
+        session.r_returns_mut().clear();
         return multivariate_tables::replay(session, "factor", &opts_raw);
     }
     let (body_no_wt, wt_clause) = extract_weight_clause(&main_raw)?;
@@ -2256,7 +2263,7 @@ pub fn exec_rotate(session: &mut StataSession, rest: &str) -> Result<(), Session
             }
         } else if opt_is(n, "blanks", 2) {
             shown.blanks = blanks_option(arg)?;
-        } else if opt_is(n, "altdivisor", 6) && cmd == "factor" {
+        } else if opt_is(n, "altdivisor", 6) && cmd == "factor" && opt.arg.is_none() {
             shown.by_variables = true;
         } else if opt_is(n, "detail", 3)
             || opt_is(n, "format", 3)

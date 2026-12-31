@@ -4,7 +4,7 @@
 use crate::commands::inspect::abbreviated_name;
 use crate::dataset::StataNum;
 use crate::estimation::result::{is_level_option, parse_level_option};
-use crate::runtime::ado_loader::{OptionToken, split_option_tokens};
+use crate::runtime::ado_loader::{OptionToken, scan_syntax_options};
 use crate::runtime::expr_ext::format_display_padded;
 use crate::session::{
     MatrixCell, ReturnStore, SessionError, StataMatrix, StataMissing, StataScalar, StataSession,
@@ -192,9 +192,9 @@ pub(crate) fn replay(
         return Err(SessionError::runtime(301, "last estimates not found"));
     }
     let mut shown = Shown::default();
-    for OptionToken { name, arg, .. } in split_option_tokens(options) {
+    for OptionToken { name, arg, .. } in scan_syntax_options(options)? {
         let is = |full: &str, least: usize| name.len() >= least && full.starts_with(&name);
-        if is("blanks", 2) {
+        if is("blanks", if cmd == "pca" { 1 } else { 2 }) {
             shown.blanks = blanks_option(arg.as_deref())?;
         } else if is("norotated", 5) && arg.is_none() {
             shown.unrotated = true;
