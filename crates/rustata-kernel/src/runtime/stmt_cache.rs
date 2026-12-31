@@ -2106,6 +2106,24 @@ forvalues i = 1/4 {
         );
     }
 
+    /// Below version 15 the terms of a fit share their levels, in a loop as well.
+    #[test]
+    fn fits_in_a_loop_follow_the_version_of_the_user() {
+        const FIT: &str = "regress y 2.g i.g#c.x\n";
+        let mut s = StataSession::new(std::env::temp_dir());
+        let data = "clear\nset obs 40\ngenerate g = 1 + mod(_n, 3)\ngenerate x = _n\n\
+            generate y = x * g + mod(_n, 7)\n";
+        s.run_script(&format!("{data}{FIT}")).unwrap();
+        let rank = |s: &StataSession| s.e_returns().get_scalar("df_m").cloned();
+        let latest = rank(&s);
+        s.run_script(&format!("version 14\nforvalues i = 1/5 {{\n{FIT}}}\n"))
+            .unwrap();
+        let in_loop = rank(&s);
+        s.run_script(FIT).unwrap();
+        assert_eq!(in_loop, rank(&s));
+        assert_ne!(in_loop, latest);
+    }
+
     #[test]
     fn replace_interleaved_rng_matches_stata_19_5() {
         let mut s = StataSession::new(std::env::temp_dir());

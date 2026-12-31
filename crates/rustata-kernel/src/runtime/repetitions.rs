@@ -644,6 +644,7 @@ mod threads {
             let others = Arc::new(Others::default());
             let ended = Mutex::new(Vec::with_capacity(count));
             let varabbrev = session.varabbrev();
+            let term_rules = crate::estimation::factor::TermRules::of_this_thread();
             #[cfg(test)]
             let all_commands = super::allows_all_commands();
             let queue = Mutex::new(Queue {
@@ -684,6 +685,7 @@ mod threads {
                     return;
                 };
                 crate::commands::set_thread_varabbrev(varabbrev);
+                let _own = term_rules.take_over();
                 let _absent = crate::runtime::ado_loader::absent::Run::begin();
                 #[cfg(test)]
                 super::tests::ALL_COMMANDS.set(all_commands);
@@ -1015,6 +1017,15 @@ mod tests {
             (
                 "regress y x in 5/50\njackknife: regress y x if e(sample)",
                 44,
+            ),
+            // The threads treat the terms as the session does.
+            (
+                "fvset base 3 g\nstepwise, pr(.99): regress y (2.g) x z, vce(bootstrap, reps(40))",
+                38,
+            ),
+            (
+                "version 14\nregress y 2.g i.g#c.x, vce(bootstrap, reps(40))",
+                38,
             ),
         ] {
             let command = &format!("set seed 8\n{command}\nmatrix list e(V), format(%21x)");
