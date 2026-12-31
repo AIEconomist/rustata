@@ -5,11 +5,12 @@
 //! row, and every number of threads gives the same bits.
 
 use std::ops::Range;
+use std::sync::{Mutex, MutexGuard};
 
 use faer::traits::pulp::{Arch, Simd, WithSimd};
 
 use crate::estimation::design_rows::DesignRows;
-use crate::estimation::ml_common::{MlDerivs, VceSpec};
+use crate::estimation::ml_common::{MlDerivs, MlProblem, VceSpec};
 use crate::estimation::ordered_products::{Cells, FEW_COLS};
 use crate::parallel::for_each_task;
 
@@ -66,6 +67,111 @@ pub(crate) fn in_row_order<const K: usize>(
         }
     }
     true
+}
+
+/// The derivatives `D` at the end of a step.
+///
+/// An optimizer asks for the likelihood there, and nearly always for the derivatives right after it: the
+/// first likelihood after some derivatives comes from both together. Where the step before was cut, this
+/// one is likely to be cut, too. Then the likelihood is computed alone, so that a fit that never
+/// settles does not pay for derivatives that nobody reads.
+///
+/// The likelihood found with the derivatives must have the bits of the one without them.
+pub(crate) struct Ahead<D> {
+    /// The coefficients of the first likelihood since the last derivatives.
+    first: Option<Vec<f64>>,
+    /// The likelihood and the derivatives at `first`, if they are known already.
+    known: Option<(f64, D)>,
+    /// Whether the last derivatives were those at `first`.
+    whole_step: bool,
+}
+
+impl<D> Default for Ahead<D> {
+    fn default() -> Self {
+        Self {
+            first: None,
+            known: None,
+            whole_step: true,
+        }
+    }
+}
+
+impl<D> Ahead<D> {
+    /// The likelihood at `b`: `alone`, or the one with the `derivs`.
+    pub(crate) fn loglik(
+        &mut self,
+        b: &[f64],
+        derivs: impl FnOnce() -> (f64, D),
+        alone: impl FnOnce() -> f64,
+    ) -> f64 {
+        if self.first.is_none() {
+            self.first = Some(b.to_vec());
+            if self.whole_step {
+                let found = derivs();
+                let ll = found.0;
+                // A row can have a likelihood without derivatives.
+                if ll.is_finite() {
+                    self.known = Some(found);
+                    return ll;
+                }
+            }
+        }
+        alone()
+    }
+
+    /// Likelihood and derivatives at `b`.
+    pub(crate) fn derivs(&mut self, b: &[f64], derivs: impl FnOnce() -> (f64, D)) -> (f64, D) {
+        let known = self.known.take();
+        if let Some(first) = self.first.take() {
+            let bits = |b: &f64| b.to_bits();
+            self.whole_step = first.iter().map(bits).eq(b.iter().map(bits));
+            if let Some(found) = known.filter(|_| self.whole_step) {
+                return found;
+            }
+        }
+        derivs()
+    }
+}
+
+/// A likelihood that computes the derivatives [`Ahead`].
+pub(crate) struct LookAhead<'a, P: ?Sized> {
+    problem: &'a P,
+    ahead: Mutex<Ahead<MlDerivs>>,
+}
+
+impl<'a, P: MlProblem + ?Sized> LookAhead<'a, P> {
+    pub(crate) fn new(problem: &'a P) -> Self {
+        let ahead = Mutex::default();
+        Self { problem, ahead }
+    }
+
+    /// Nobody waits here: an optimizer asks for one thing after the other.
+    fn ahead(&self) -> MutexGuard<'_, Ahead<MlDerivs>> {
+        self.ahead.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    fn both(&self, b: &[f64]) -> (f64, MlDerivs) {
+        let derivs = self.problem.derivs(b);
+        (derivs.ll, derivs)
+    }
+}
+
+impl<P: MlProblem + ?Sized> MlProblem for LookAhead<'_, P> {
+    fn dim(&self) -> usize {
+        self.problem.dim()
+    }
+
+    fn has_probabilities(&self) -> bool {
+        self.problem.has_probabilities()
+    }
+
+    fn loglik(&self, b: &[f64]) -> f64 {
+        (self.ahead()).loglik(b, || self.both(b), || self.problem.loglik(b))
+    }
+
+    fn derivs(&self, b: &[f64]) -> MlDerivs {
+        self.ahead().derivs(b, || self.both(b)).1
+    }
 }
 
 /// `off_i + x_i b` for the `rows`.
@@ -503,5 +609,66 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn a_likelihood_ahead_is_the_one_of_the_problem() {
+        /// `-b^2`, without derivatives above 5, and the calls.
+        struct Square(Mutex<String>);
+        impl MlProblem for Square {
+            fn dim(&self) -> usize {
+                1
+            }
+            fn loglik(&self, b: &[f64]) -> f64 {
+                self.0.lock().unwrap().push('l');
+                -b[0] * b[0]
+            }
+            fn derivs(&self, b: &[f64]) -> MlDerivs {
+                self.0.lock().unwrap().push('d');
+                let known = b[0] <= 5.0;
+                MlDerivs {
+                    ll: if known {
+                        -b[0] * b[0]
+                    } else {
+                        f64::NEG_INFINITY
+                    },
+                    grad: vec![-2.0 * b[0]],
+                    neg_h: vec![2.0],
+                }
+            }
+        }
+        let square = Square(Mutex::default());
+        let ahead = LookAhead::new(&square);
+        let calls = |expected: &str| {
+            assert_eq!(std::mem::take(&mut *square.0.lock().unwrap()), expected);
+        };
+        assert_eq!(ahead.derivs(&[1.0]).grad, [-2.0]);
+        // The full step and one that goes too far, then the derivatives at the first one.
+        assert_eq!([ahead.loglik(&[2.0]), ahead.loglik(&[3.0])], [-4.0, -9.0]);
+        assert_eq!(ahead.derivs(&[2.0]).grad, [-4.0]);
+        calls("ddl");
+        // The derivatives elsewhere: the next step computes the likelihood alone, the one after it not.
+        assert_eq!([ahead.loglik(&[4.0]), ahead.loglik(&[2.0])], [-16.0, -4.0]);
+        assert_eq!(ahead.derivs(&[2.0]).grad, [-4.0]);
+        calls("dld");
+        let whole_step = |b: f64, expected: &str| {
+            assert_eq!(ahead.loglik(&[b]), -b * b);
+            assert_eq!(ahead.derivs(&[b]).grad, [-2.0 * b]);
+            calls(expected);
+        };
+        whole_step(3.0, "ld");
+        whole_step(2.0, "d");
+        // Zeros of both signs are not the same.
+        ahead.loglik(&[0.0]);
+        assert!(ahead.derivs(&[-0.0]).grad[0].is_sign_positive());
+        calls("dd");
+        whole_step(1.0, "ld");
+        // Without derivatives at the first try there is no second attempt before the next step.
+        assert_eq!(
+            [ahead.loglik(&[6.0]), ahead.loglik(&[5.5])],
+            [-36.0, -30.25]
+        );
+        assert_eq!(ahead.loglik(&[4.0]), -16.0);
+        calls("dlll");
     }
 }

@@ -7,6 +7,7 @@
 
 use std::borrow::Cow;
 use std::ops::Range;
+use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use faer::traits::pulp::{Arch, Simd, WithSimd};
@@ -25,6 +26,14 @@ pub(crate) struct DesignRows<'a> {
     rows: Rows<'a>,
     /// Threads for [`Self::weighted_xtx`].
     threads: usize,
+    /// The last result of [`Self::weighted_xtx_again`].
+    last: Mutex<Option<Weighted>>,
+}
+
+/// A `p x p` sum over the rows, and the weights that it belongs to.
+struct Weighted {
+    w: Vec<f64>,
+    cells: Vec<f64>,
 }
 
 enum Rows<'a> {
@@ -670,6 +679,7 @@ impl<'a> DesignRows<'a> {
             p,
             rows,
             threads,
+            last: Mutex::default(),
         }
     }
 
@@ -964,6 +974,26 @@ impl<'a> DesignRows<'a> {
             Rows::Nonzero(x) => Rows::Nonzero(x.scaled(s, k, self.p)),
         };
         DesignRows::new(rows, n, p, self.threads)
+    }
+
+    /// [`Self::weighted_xtx`], which is not computed again for the weights of the last call. Those of
+    /// a linear model never change.
+    pub(crate) fn weighted_xtx_again(&self, w: Vec<f64>) -> Vec<f64> {
+        // Nobody waits here: the sums are asked for one after the other.
+        let mut last = self.last.lock().unwrap_or_else(|e| e.into_inner());
+        let bits = |v: &f64| v.to_bits();
+        if let Some(last) = &*last
+            && last.w.iter().map(bits).eq(w.iter().map(bits))
+        {
+            return last.cells.clone();
+        }
+        let cells = self.weighted_xtx(&w);
+        // Not if that takes more memory than the rows.
+        *last = (self.p * self.p <= self.n).then(|| Weighted {
+            w,
+            cells: cells.clone(),
+        });
+        cells
     }
 
     /// `X' diag(w) X`. If the rows leave out their zeros, each thread adds up some of the cells
