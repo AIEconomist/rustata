@@ -281,6 +281,15 @@ impl<'a> Counts<'a> {
         }
     }
 
+    pub(crate) fn different(&self) -> &[f64] {
+        &self.different
+    }
+
+    /// `ln(y!)` of each different outcome.
+    pub(crate) fn ln_factorials(&self) -> &[f64] {
+        &self.ln_factorial
+    }
+
     /// The numbers of the outcomes of `rows`, from a table for the different ones.
     #[inline]
     pub(crate) fn look_up(&self, table: &[f64], rows: &Range<usize>) -> Column {
