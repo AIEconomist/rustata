@@ -76,6 +76,7 @@ fn margins_that_are_not_linear_stop() {
         "lin y x z, pred(regres_p)\nmargins, vce(unconditional)",
         "lin y x, off(z)\nmargins, expression(2 * predict(xb nooffset))",
         "logit h x\nmylin\nmargins, predict(xb)",
+        "lin y x z, pred(lin_p) sets(marginsdefault predict(xb))\nmargins, dydx(x) predict()",
         "lin h x z, pred(poisso_p)\npredict double p, label",
         "lin h x z, pred(poisso_p)\npredict double p, nolabel",
     ] {
@@ -422,15 +423,6 @@ foreach not_ok in XB stdp _ALL {
     }
 }
 quietly replace text = "`codes'" in 17
-* `predict()` is the default, and so what `e(marginsdefault)' names.
-program define usual, eclass
-    ereturn local marginsdefault predict(xb)
-end
-quietly lin y x z, pred(lin_p) sets(marginsok XB)
-forbid default
-usual
-capture margins, dydx(x) predict()
-quietly replace text = "`=_rc' " + string(r(b)[1,1], "%9.6f") in 18
 "#;
 
 const MARGINS: &str = r#"

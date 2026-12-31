@@ -94,7 +94,7 @@ const LISTS: &[&str] = &[
 fn fvset_base_beside_single_levels() {
     let bases = ["", "2 g", "7 g"];
     compare("single_levels_fvset_base", &bases, &["regress y @"], LISTS);
-    let lists = ["2.g##i.h x", "2.g i.g#c.x x", "2.g#ib3.g x"];
+    let lists = ["2.g##i.h x", "2.g i.g#c.x x", "1.g 3.g x"];
     compare(
         "single_levels_fvset_last",
         &["last g", "2 g,2 h"],
@@ -184,4 +184,26 @@ fn single_levels_in_other_commands() {
     }
     let command = "stepwise, pr(.9) lockterm1: regress y (c.z#c.z) (@)";
     compare("single_levels_locked", &["2 g"], &[command], &["2.g 3.g x"]);
+}
+
+/// Refused here on purpose: Stata ignores `fvset base #` where a level is crossed with `ib#.` of its
+/// own variable.
+#[test]
+fn levels_crossed_with_their_own_base_stop() {
+    let mut session = rustata_kernel::session::StataSession::new(std::env::temp_dir());
+    let data = "set obs 60\ngenerate g = 1 + mod(_n, 4)\ngenerate x = mod(_n * 7, 11)\n\
+        generate y = x + g + mod(_n * 5, 13)\n";
+    session.run_script(data).unwrap();
+    for list in [
+        "2.g#ib3.g x",
+        "ib(last).g#2.g",
+        "(2.g#ib3.g)##c.x",
+        "i.(2.g#ib3.g)",
+    ] {
+        let fit = |base: &str| format!("fvset base {base} g\nregress y {list}\n");
+        session.run_script(&fit("none")).unwrap();
+        let refusal = session.run_script(&fit("2")).unwrap_err();
+        assert_eq!(refusal.rc(), 199, "{list}");
+    }
+    session.run_script("regress y 2.g#i.g 2.g##c.x\n").unwrap();
 }

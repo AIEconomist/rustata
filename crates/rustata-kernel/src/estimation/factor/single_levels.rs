@@ -46,7 +46,7 @@ struct Listed {
     explicit: Option<BaseSpec>,
     /// A term names the variable twice (`1.g#2.g`).
     repeated: bool,
-    /// A term crosses a level with `ib#.g` (`2.g#ib3.g`). `fvset` changes nothing.
+    /// A level stands in a token that crosses one with `ib#.` of its variable (`2.g#ib3.g`).
     crossed: bool,
     /// The first term with the variable is a single level before `##`.
     from_double: bool,
@@ -170,10 +170,11 @@ pub(super) fn settle(
         if listed.from_double {
             settled.from_double.insert(name.clone());
         }
-        if listed.crossed {
-            continue;
-        }
         let set = resolve_fvset_base_spec(dataset, &name);
+        if listed.crossed && matches!(set, BaseSpec::Level(_)) {
+            let what = format!("fvset base of {name} with a level crossed with ib#.{name}");
+            return Err(SessionError::not_implemented(what));
+        }
         let counts = factor_counts.get(&name);
         if shared && !listed.repeated {
             let spec = listed.explicit.unwrap_or(set);

@@ -47,10 +47,7 @@ fn after_program(session: &mut StataSession, typed: &str, run: Run) -> Result<()
     let refused = |what: String| Err(SessionError::not_implemented(what));
     let (main, typed_options) = split_options(typed);
     let options = parse_margins_options(typed_options)?;
-    // `predict()` asks for the default, like no `predict()` at all, but not in `expression()`.
-    let is_default = |spec: &MarginsPredictSpec| spec.raw_arg.trim().is_empty();
-    let has_default = !options.is_expression
-        && (options.predict_specs.is_empty() || options.predict_specs.iter().any(is_default));
+    let has_default = options.predict_specs.is_empty() && options.expression.is_none();
     session.materialize_deferred_esample();
     let e = session.e_returns().clone();
     let named = |name: &str| e.get_macro(name).unwrap_or_default().trim();
@@ -63,18 +60,16 @@ fn after_program(session: &mut StataSession, typed: &str, run: Run) -> Result<()
     }
     let mut rest = format!("{main}, {typed_options}");
     let mut predictions = options.predict_specs.clone();
+    let is_empty = |spec: &MarginsPredictSpec| spec.raw_arg.trim().is_empty();
     match named("marginsdefault") {
         "" => {}
+        // Stata 19.5 takes the prediction of `e(marginsdefault)`, with its kind of statistic.
+        _ if !options.is_expression && predictions.iter().any(is_empty) => {
+            return refused("margins, predict() with e(marginsdefault)".into());
+        }
         "predict(xb)" if has_default => {
-            let xb = expression::prediction_spec("xb")?;
-            if predictions.is_empty() {
-                rest.push_str(" predict(xb)");
-                predictions.push(xb);
-            } else {
-                for spec in predictions.iter_mut().filter(|spec| is_default(spec)) {
-                    *spec = xb.clone();
-                }
-            }
+            rest.push_str(" predict(xb)");
+            predictions.push(expression::prediction_spec("xb")?);
         }
         _ if !has_default => {}
         other => return refused(format!("margins with e(marginsdefault) {other}")),

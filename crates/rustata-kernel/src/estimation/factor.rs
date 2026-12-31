@@ -1896,23 +1896,25 @@ fn parse_term_token_in(
     token: &str,
     in_interaction: bool,
 ) -> Result<Vec<InteractionTerm>, SessionError> {
-    let names_base = Cell::new(false);
-    let terms = parse_term_token_in_with_main_flags(token, in_interaction, &names_base)?;
+    // A token in parentheses is parsed within the one around it, which keeps what it found.
+    let around = SWALLOWED_BASE.replace(false);
+    let terms = parse_term_token_in_with_main_flags(token, in_interaction);
+    let names_base = SWALLOWED_BASE.get();
+    SWALLOWED_BASE.set(around || names_base);
+    let terms = terms?;
     let term = |(atoms, from_double)| InteractionTerm {
         atoms,
         from_double,
-        names_base: names_base.get(),
+        names_base,
     };
     Ok(terms.into_iter().map(term).collect())
 }
 
 /// Like [`parse_term_token_in`], also returning whether each term is a standalone main effect
-/// emitted by a `##` expansion (`true`) rather than an interaction term (`false`). `names_base` is
-/// set where a level swallows the `ib#.` of its own variable.
+/// emitted by a `##` expansion (`true`) rather than an interaction term (`false`).
 fn parse_term_token_in_with_main_flags(
     token: &str,
     in_interaction: bool,
-    names_base: &Cell<bool>,
 ) -> Result<Vec<(Vec<FactorAtom>, bool)>, SessionError> {
     let (operands, is_double_ops) = split_top_level_hash_chain(token)?;
     if is_double_ops.is_empty() {
@@ -1925,11 +1927,11 @@ fn parse_term_token_in_with_main_flags(
         let atoms = merge_interaction_atoms(l, r)?;
         let levels = single_levels(&atoms);
         let is_swallowed = |atom: &FactorAtom| {
-            matches!(atom, FactorAtom::Factor { var, base: BaseSpec::Level(_), .. }
-                if levels.iter().any(|(own, _)| own == var))
+            matches!(atom, FactorAtom::Factor { var, base, .. }
+                if *base != BaseSpec::Default && levels.iter().any(|(own, _)| own == var))
         };
         if l.iter().chain(r).any(is_swallowed) {
-            names_base.set(true);
+            SWALLOWED_BASE.set(true);
         }
         let same_variable =
             |(i, (var, _)): (usize, &(String, i64))| levels[..i].iter().any(|(v, _)| v == var);
@@ -3122,8 +3124,7 @@ fn distribute_prefix_over_member(
     } else {
         in_interaction
     };
-    let parsed_terms =
-        parse_term_token_in_with_main_flags(member, inner_in_interaction, &Cell::new(false))?;
+    let parsed_terms = parse_term_token_in_with_main_flags(member, inner_in_interaction)?;
     let mut out = Vec::new();
     // Emit in term-major order across TS numlist variants (black-box Stata 19.5:
     // `L(1/2).(g##c.x)` expands `L.g L2.g L.x L2.x L.g#cL.x L2.g#cL2.x`).
@@ -3728,6 +3729,8 @@ pub fn expand_design_matrix(
 
 std::thread_local! {
     static SKIP_OMITTED_TERMS: Cell<bool> = const { Cell::new(false) };
+    /// In the token that is parsed, a level swallowed `ib#.` of its own variable.
+    static SWALLOWED_BASE: Cell<bool> = const { Cell::new(false) };
 }
 
 /// While it lives, omitted terms give interactions no base. `stepwise` splits its list into single
