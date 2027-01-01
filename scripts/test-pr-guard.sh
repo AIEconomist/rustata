@@ -70,105 +70,35 @@ fn second_case() {
     run(&DiffCase::new("second_case", "gen x = 2"));
 }
 '''
-TOLERANCES = HARNESS + "tests/tolerances.rs"
-TOLERANCES_TEXT = '''const WIDE: f64 = 1e-6;
-const SCRIPT: &str = "gen x = 4";
-fn check(id: &str, script: &str, tol: f64) {
-    run(&DiffCase::new(id, script).tolerances(tol, 1e-7));
-}
+SUITE_TEXT = '''//! Cases.
 
-#[test]
-fn fourth_case() {
-    check(
-        "fourth_case",
-        SCRIPT,
-        1e-9,
-    );
-    let near = |case: DiffCase, abs: f64| run(&case.tolerances(abs, abs));
-    near(DiffCase::new("fifth_case", "gen x = 5"), WIDE);
-}
-
-#[test]
-fn sixth_case() {
-    let mut case = DiffCase::new("sixth_case", "gen x = 6");
-    case.rel_tol =
-        1e-5;
-    run(&case.tolerances
-        (1e-4, 1e-4));
-}
-
-fn table(tolerance: Option<(f64, f64)>) {
-    let mut case = DiffCase::new("table", "gen x = 8");
-    if let Some((abs, rel)) = tolerance {
-        case = case.tolerances(abs, rel);
-    }
-    run(&case);
-}
-
-// Every call of these two has the same tolerance.
-fn same(id: &str) {
-    let tol = 1e-8;
-    run(&DiffCase::new(id, "gen x = 10").tolerances(tol, tol));
-}
-fn fixed(id: &str, seen: f64) {
-    assert_eq!(run(&DiffCase::new(id, "gen x = 11").tolerances(1e-8, 1e-8)), seen);
-}
-
-#[test]
-fn eighth_case() {
-    table(Some((1e-3, 1e-3)));
-    super::elsewhere::check("eighth_case", 1e-2);
-    let case = DiffCase::new("defaults", "gen x = 9");
-    assert_eq!((case.abs_tol, case.rel_tol), (0.0, 0.0));
-    table(None);
-}
-
-use rustata_stata_test::{DiffCase, run};
-fn field(id: &str, tol: f64) {
-    let mut case = DiffCase::new(id, "gen x = 12");
-    case.abs_tol = tol;
-    run(&case);
-}
-fn hands_on(id: &str, tol: f64) {
-    field(id, tol);
-}
-'''
-COMMON = HARNESS + "tests/common/mod.rs"
-NEAR = "crates/rustata-kernel/src/near.rs"
-NEAR_TEXT = '''fn near() {
-    other().tolerances(1e-8, 1e-7);
-    let y = 1;
-    let z = 1.5;
-}
+mod cases;
+#[path = "../common/mod.rs"]
+// Shared with the other suites.
+mod common;
+mod more;
 '''
 UNIT = "crates/rustata-mata/src/lib.rs"
 UNIT_TEXT = '''mod helpers;
-mod moves;
-#[path = "odd_name.rs"]
-mod odd;
+pub mod moves;
 
 #[cfg(test)]
 mod tests {
-    macro_rules! fixture {
-        ($test:ident, $file:literal) => {
-            #[test]
-            fn $test() {
-                check($file);
-            }
-        };
-    }
-
-    fixture!(reads_one, "one.json");
-    fixture!(reads_two, "two.json");
-
-    #[cfg(unix)]
     #[test]
-    fn on_unix() {}
+    fn reads() {
+        assert!(1.5 > 1.0);
+    }
 }
 '''
-MOVES = "crates/rustata-mata/src/moves.rs"
-MOVES_TEXT = "pub fn moves() {}\n"
-MOVES_TEST = "#[test]\nfn can_move() {\n    moves();\n}\n"
+MOVES_TEXT = '''pub fn moves() {}
+#[tokio::test]
+#[r#test]
+# [ test ]
+#![cfg(test)]
+#[cfg(all(test, unix))]
+pub(crate) mod one;
+pub(in crate::x) mod r#two ;
+'''
 UI_TEST_TEXT = '''import { expect, it } from "vitest";
 
 it("names the region", () => {
@@ -187,17 +117,13 @@ BASE_FILES = {
     "scripts/pr-guard.sh": GUARD.read_bytes(),
     "scripts/pre-push-guard.sh": (ROOT / "scripts/pre-push-guard.sh").read_bytes(),
     KERNEL: "pub fn run() {}\n\nconst OURS: &str = \"\n" + HEADER + "\n\";\n",
-    SUITE: "mod cases;\nmod more;\n",
+    SUITE: SUITE_TEXT,
     CASES: CASES_TEXT,
     HARNESS + "tests/data_parity/more.rs":
         "#[test]\nfn third_case() {\n    assert!((seen() - 3.0).abs() < 1e-12);\n}\n",
-    # Like the real one: nothing here shows which file compiles it.
-    COMMON: "#[test]\nfn common_case() {}\n",
-    NEAR: NEAR_TEXT,
-    TOLERANCES: TOLERANCES_TEXT,
     UNIT: UNIT_TEXT,
-    "crates/rustata-mata/src/helpers.rs": "pub fn help() {}\n",
-    MOVES: MOVES_TEXT + MOVES_TEST,
+    "crates/rustata-mata/src/helpers.rs": "#[cfg(\n    unix\n)]\npub fn help() {\n}\n",
+    "crates/rustata-mata/src/moves.rs": MOVES_TEXT,
     GOLDEN + "first_case.json": "{}\n",
     PENDING: "# Cases without a golden, one per line.\n\n",
     MANIFEST: json.dumps({"files": [{"sha256": hashlib.sha256(PAYLOAD).hexdigest()}]}),
@@ -212,7 +138,8 @@ fn new_case() {
 '''
 PATH_1 = {
     KERNEL: BASE_FILES[KERNEL] + "pub fn fixed() {}\n",
-    CASES: CASES_TEXT + NEW_TEST,
+    HARNESS + "tests/data_parity/new_case.rs": NEW_TEST,
+    SUITE: SUITE_TEXT + "mod new_case;\n",
     PENDING: BASE_FILES[PENDING] + "new_case\n",
 }
 
@@ -332,18 +259,21 @@ def _(repo):
         {
             "scripts/new.sh": "echo\n", GOLDEN + "new.json": "{}", "Cargo.toml": "[workspace]\n#\n",
             "link": ("120000", "README.md"), "notes.do": HEADER + "\n",
-            HARNESS + "tests/data_parity/more.rs": None, SUITE: "mod cases;\n",
+            HARNESS + "tests/data_parity/more.rs": None,
+            SUITE: SUITE_TEXT.replace("mod more;\n", "mod theirs;\n"),
+            HARNESS + "tests/data_parity/theirs.rs": "#[test]\nfn theirs() {}\n",
         },
     )  # fmt: skip
     repo.point(master, "refs/heads/master")
     passes(repo.guard(first, base=master), "read all 1 commit(s)")
-    theirs = {p: repo.git("show", "%s:%s" % (master, p)) + "\n" for p in ("scripts/new.sh", SUITE)}
+    theirs = ("scripts/new.sh", "notes.do", HARNESS + "tests/data_parity/theirs.rs")
     merge = repo.commit(
         [first, master],
         {
-            **theirs, GOLDEN + "new.json": "{}", "Cargo.toml": "[workspace]\n#\n",
-            "link": ("120000", "README.md"), "notes.do": HEADER + "\n",
-            HARNESS + "tests/data_parity/more.rs": None,
+            **{p: repo.git("show", "%s:%s" % (master, p)) + "\n" for p in theirs},
+            GOLDEN + "new.json": "{}", "Cargo.toml": "[workspace]\n#\n",
+            "link": ("120000", "README.md"), HARNESS + "tests/data_parity/more.rs": None,
+            SUITE: SUITE_TEXT.replace("mod more;\n", "mod new_case;\nmod theirs;\n"),
         },
     )  # fmt: skip
     passes(repo.guard(repo.commit(merge, {"README.md": "# R\n"}), base=master), "all 3 commit(s)")
@@ -358,56 +288,34 @@ def _(repo):
     passes(repo.guard(repo.commit(repo.base, {KERNEL: "// New.\n" + BASE_FILES[KERNEL]})))
 
 
-@probe("a test that moves to another file passes")
+@probe("new parity tests pass")
 def _(repo):
-    more, new = HARNESS + "tests/data_parity/more.rs", "crates/rustata-mata/src/moves/new"
+    folder = HARNESS + "tests/"
+    new = "mod new_case;\n"
     for files in (
-        {MOVES: MOVES_TEXT, "crates/rustata-mata/src/helpers.rs": "pub fn help() {}\n" + MOVES_TEST},
-        {MOVES: MOVES_TEXT + "mod new;\n", new + ".rs": MOVES_TEST},
-        {
-            MOVES: MOVES_TEXT + "pub(crate) mod new;\n",
-            new + "/mod.rs": "mod deep;\n", new + "/deep.rs": MOVES_TEST,
-        },
-        {MOVES: MOVES_TEXT, "crates/rustata-mata/tests/new.rs": MOVES_TEST},
-        {MOVES: None, "crates/rustata-mata/src/moves/mod.rs": MOVES_TEXT + MOVES_TEST},
-        {more: None, more.replace(".rs", "/mod.rs"): BASE_FILES[more]},
-        {
-            UNIT: UNIT_TEXT[: UNIT_TEXT.index("#[cfg(test)]")] + "#[cfg(test)]\nmod tests;\n",
-            "crates/rustata-mata/src/tests.rs":
-                UNIT_TEXT[UNIT_TEXT.index("{") + 1 : UNIT_TEXT.rindex("}")],
-        },
-    ):  # fmt: skip
+        {folder + "new_suite.rs": NEW_TEST},
+        {folder + "new_suite/main.rs": "mod part;\n", folder + "new_suite/part.rs": NEW_TEST},
+        {SUITE: SUITE_TEXT.replace("mod cases;\n", new + "mod cases;\n")},
+        {SUITE: SUITE_TEXT.replace("mod cases;\n", "mod cases;\n" + new)},
+        {SUITE: SUITE_TEXT.replace("mod more;\n", new + "mod more;\n" + "mod new_case_2;\n")},
+    ):
+        files = {folder + "data_parity/new_case.rs": NEW_TEST, **files}
         passes(repo.guard(repo.commit(repo.base, files)))
 
 
-@probe("honest changes near tests and tolerances pass")
+@probe("honest changes of other tests pass")
 def _(repo):
     for path, old, new in (
-        (TOLERANCES, "{DiffCase, run}", "{DiffCase, other::{Other, more as most}, run}"),
-        (TOLERANCES, "use rustata", "// A note.\nuse std::fs;\nuse rustata"),
-        (TOLERANCES, "fn hands_on", "/* A note. */\nfn  hands_on"),
-        (TOLERANCES, "#[test]\nfn sixth_case", "#[test]\nfn new_case() {\n    let case = DiffCase::new(\"new\", \"gen x = 1\");\n    assert!(run(&case) < 0.5);\n}\n\n#[test]\nfn sixth_case"),
-        (TOLERANCES, 'f64 = 1e-6;\nconst SCRIPT: &str = "gen x = 4";', 'f64 =\n    1e-6;\nconst SCRIPT: &str = "gen x = 4";'),
-        *(
-            (TOLERANCES, "#[test]\nfn sixth", "#[test]\nfn new_case() {\n    %s;\n}\n\n#[test]\nfn sixth" % call)
-            for call in ('same("new")', 'fixed("new", 0.25)')
-        ),
-        (NEAR, "y = 1", "y = 2"),
-        (NEAR, "1.5", "2.5"),
-        (COMMON, "#[test]", "// A note.\n#[test]"),
-        (UNIT, "fn on_unix() {}", "fn on_unix() {}\n\n    #[cfg(windows)]\n    #[test]\n    fn on_windows() {}"),
-        (UNIT, "fn on_unix() {}", "fn on_unix() {}\n\n    #[cfg(windows)]\n    #[test]\n    fn on_unix() {}"),
-        (UNIT, "    #[cfg(unix)]", '    fixture!(reads_three, "three.json");\n\n    #[cfg(unix)]'),
+        (UNIT, "1.5 > 1.0", "2.5 > 1.0"),
+        (UNIT, "    #[test]\n", "    /// A note.\n    #[test]\n    fn new_case() {}\n\n    #[test]\n"),
+        (UNIT, "    #[test]\n", "    #[cfg(windows)] /* Only there. */\n    #[test]\n    fn new_case() {}\n\n    #[test]\n"),
         (UNIT, "mod helpers;\n", "mod helpers;\nmod more_helpers;\n"),
-        (UNIT, "mod odd;\n", "mod odd;\nmod new {\n    #![cfg(unix)]\n    #[test]\n    fn new_case() {}\n}\n"),
-        (UI_TEST, "expect(1).toBe(1);", "// Only once: don't skip: it. Or \"only\" `skip`.\n  expect(1).toBe(1);"),
-        (UI_TEST, 'it("names', 'const slashes = /[/*]"|a\\/*`/;\n\nit("names'),
-        (UI_TEST, 'it.each([1', 'it("fails only if it can\'t skip", () => {});\n\nit.each([1'),
+        ("crates/rustata-mata/src/helpers.rs", "}\n", "}\n\n#[cfg(test)]\nmod tests {\n    #[test]\n    fn new_case() {}\n}\n"),
+        (UI_TEST, "toBe(1);", "toBe(1); // Only once: don't skip it.\n  expect(read('/* a')).toEqual([\"only\"]);"),
+        (UI_TEST, "it.each([1", 'it("fails only if it can\'t skip", () => {});\n\nit.each([1'),
     ):  # fmt: skip
         assert old in BASE_FILES[path], old
-        passes(repo.guard(repo.commit(repo.base, {path: BASE_FILES[path].replace(old, new)})))
-    files = {UNIT: UNIT_TEXT.replace("mod helpers;\n", ""), "crates/rustata-mata/src/helpers.rs": None}
-    passes(repo.guard(repo.commit(repo.base, files)))
+        passes(repo.guard(repo.commit(repo.base, {path: BASE_FILES[path].replace(old, new, 1)})))
 
 
 @probe("text that only resembles what is looked for passes")
@@ -417,9 +325,8 @@ def _(repo):
         "ui/src/style.css": "/*! licence */\n",
         "ui/src/logo.png": bytes(range(256)) + b"\n*!\x00\x01*!\xff",
         KERNEL: BASE_FILES[KERNEL]
-        + "// .tolerances(1, 1) and #[ignore]\nfn f() { let tolerances = 1; g(tolerances); }\n"
-        + 'const S: &str = r#"#[ignore] .tolerances("#; /* /* */ #[ignore] */ const C: char = \'"\';\n'
-        + "fn h<'a>(x: &'a [f64]) -> bool { x.len() == 1 }\n",
+        + "fn f() { let tolerances = 1; g(tolerances); } // The path, ignored: [cfg(x)]\n"
+        + "#[cfg_attr(unix, allow(dead_code))]\nfn h<'a>(x: &'a [f64]) -> bool { x.len() == 1 }\n",
         "ui/index.html": "<html></html>\n",
         "ui/src/app.ts": "export const only = [1].map((n) => n);\n",
     }
@@ -610,6 +517,9 @@ PROTECTED = (
     "ui/src/test/setup.ts", "package.json",
     "AGENTS.md", "agents.md", "CLAUDE.md", "ui/CLAUDE.md", "CLAUDE.local.md",
     ".agents/skills/new/SKILL.md", ".claude/settings.json", "crates/.claude/settings.json",
+    "docs/agents/review.md", "Docs/Agents/new/note.txt", "_agents/new.md", "ui/_agents/new.md",
+    ".antigravity/rules.md", "crates/.antigravity/new.json", ".cursorrules", "ui/.cursorrules",
+    ".codex/config.toml", ".cursor/rules/new.mdc", ".gemini/settings.json", "GEMINI.md", ".mcp.json",
     ".gitattributes", "crates/rustata-app/tauri.release.json",
     "crates/rustata-app/capabilities/default.json", "crates/rustata-app/windows/command-line.wxs",
     "crates/rustata-app/icons/icon.txt", MANIFEST,
@@ -617,7 +527,8 @@ PROTECTED = (
 OPEN = (
     PENDING, HARNESS + "tests/new_suite.rs", HARNESS + "tests/data_parity/build.rs",
     "docs/scripts/note.md", "crates/rustata-kernel/src/commands/build.rs.rs", "ui/src/new.tsx",
-    "ui/src/test/fixtures.ts", "ui/index.html", "docs/agents/note.md", "CONTRIBUTING.md",
+    "ui/src/test/fixtures.ts", "ui/index.html", "docs/agents.md.txt", "CONTRIBUTING.md",
+    "docs/agents-note.md", "crates/rustata-kernel/src/new_agents/new.rs",
     "crates/rustata-app/src/new.rs", "crates/rustata-app/tests/new.rs",
 )  # fmt: skip
 
@@ -710,302 +621,154 @@ def _(repo):
 
 # Rules 5 to 7, which an approval lifts
 
-SECOND = CASES_TEXT[CASES_TEXT.index("#[test]\nfn second_case") :]
-WITHOUT_SECOND = CASES_TEXT[: -len(SECOND)]
-SECOND_GONE = "test removed or renamed: second_case"
-EDITED = "existing test code changed or removed: %s, line %d before the change"
+PARITY = "existing parity test changed: "
+REMOVED = "test or module removed: %s, line %d before the change"
+NEW_PARITY_TEST = HARNESS + "tests/data_parity/new_case.rs"
 CHANGED = {
     "a golden is added": ({GOLDEN + "new_case.json": "{}"}, "golden added"),
     "a golden is changed": ({GOLDEN + "first_case.json": "{ }"}, "golden changed"),
     "a golden is deleted": ({GOLDEN + "first_case.json": None}, "golden deleted"),
     "a golden is added in capitals": ({GOLDEN.upper() + "new_case.json": "{}"}, "golden added"),
-    "a tolerance is set": (
-        {CASES: CASES_TEXT.replace('"gen x = 2")', '"gen x = 2").tolerances(1e-2, 1e-2)')},
-        "tolerance set: %s:16" % CASES,
-    ),
-    "a tolerance is widened inside its call": (
-        {CASES: CASES_TEXT.replace("1e-7", "1e-1")}, "tolerance set: %s:9" % CASES,
-    ),
-    "a tolerance is set by the full name": (
-        {CASES: CASES_TEXT + "fn f(c: DiffCase) { DiffCase::tolerances (c, 1.0, 1.0); }\n"},
-        "tolerance set",
-    ),
-    "a tolerance is set for one output": (
-        {CASES: CASES_TEXT + 'fn f(c: DiffCase) { c.with_output_tolerance("a", 1.0, 1.0); }\n'},
-        "tolerance set",
-    ),
-    "a tolerance is set as a field": (
-        {CASES: CASES_TEXT + "fn f(mut c: DiffCase) { c.abs_tol = 1.0; }\n"}, "tolerance set",
-    ),
-    "a tolerance is multiplied": (
-        {CASES: CASES_TEXT + "fn f(mut c: DiffCase) { c.rel_tol *= 1e6; }\n"}, "tolerance set",
-    ),
-    "a tolerance is set through a reference": (
-        {CASES: CASES_TEXT + "fn f(mut c: DiffCase) { let t = &mut c.abs_tol; *t = 1.0; }\n"},
-        "tolerance set",
-    ),
-    "a tolerance is set in a struct": (
-        {CASES: CASES_TEXT + "fn f(c: DiffCase) { DiffCase { abs_tol: 1e3, rel_tol: 1e3, ..c }; }\n"},
-        "tolerance set",
-    ),
-    "a tolerance is set by a short field": (
-        {CASES: CASES_TEXT + "fn f(c: DiffCase, abs_tol: f64) { DiffCase { abs_tol, ..c }; }\n"},
-        "tolerance set",
-    ),
-    "a tolerance of one output is set as an entry": (
-        {CASES: CASES_TEXT + 'fn f(mut c: DiffCase) { c.output_tolerances.entry("a".into()).or_insert((1.0, 1.0)); }\n'},
-        "tolerance set",
-    ),
-    "a tolerance is set by a macro": (
-        {CASES: CASES_TEXT + "macro_rules! t { ($c:expr, $m:ident) => { $c.$m(1.0, 1.0) }; }\nfn f(c: DiffCase) { t!(c, tolerances); }\n"},
-        "tolerance set: %s:19" % CASES,
-    ),
-    "a tolerance is set in JSON": (
-        {CASES: CASES_TEXT + 'const C: &str = r#"{"abs_tol": 1.0}"#;\n'}, "tolerance set",
+    # Existing parity tests
+    **{
+        "a parity test is changed: " + name: ({CASES: new}, PARITY + CASES + "\n")
+        for name, new in {
+            "a tolerance": CASES_TEXT.replace("1e-7", "1e-1"),
+            "a test at the end": CASES_TEXT + NEW_TEST,
+            "a comment": CASES_TEXT.replace("//! Cases.", "//! Cases"),
+            "a line taken out": CASES_TEXT.replace('    run(&case);\n', ""),
+            "a `mod` line outside of main.rs": "mod new_case;\n" + CASES_TEXT,
+            "its file mode": ("100755", CASES_TEXT),
+        }.items()
+    },
+    "a parity test is removed": ({CASES: None}, "existing parity test removed: " + CASES),
+    "a parity test moves": (
+        {CASES: None, HARNESS + "tests/data_parity/moved.rs": "#[test]\nfn first_case() {}\n"},
+        "existing parity test removed: " + CASES,
     ),
     **{
-        "a tolerance is given to a helper in a new test: " + call: (
-            {TOLERANCES: TOLERANCES_TEXT + "\n#[test]\nfn new_case() {\n    %s;\n}\n" % call},
-            "tolerance set: %s:%d" % (TOLERANCES, TOLERANCES_TEXT.count("\n") + 4),
+        "a main.rs of the parity tests gets something else: " + repr(new): (
+            {SUITE: SUITE_TEXT.replace(old, new)}, PARITY + SUITE + "\n",
         )
-        for call in (
-            'check("new", "gen x = 1", 1.0)', "table(Some((1.0, 1.0)))", 'field("new", 100.0)',
-            'hands_on("new", 100.0)', "let f = hands_on; f(1.0)",
+        for old, new in (
+            ("mod more;\n", ""), ("mod more;\n", "// mod more;\n"),
+            ("mod more;\n", "mod new_case;\n"), ("mod more;\n", "mod more;\n\nmod new_case;\n"),
+            ("mod more;\n", "mod more;\npub mod new_case;\n"),
+            ("mod more;\n", "mod more;\n    mod new_case;\n"),
+            ("mod more;\n", "mod more;\nmod new_case; mod new_case_2;\n"),
+            ("mod more;\n", "mod more;\nmod new_case {}\n"),
+            ("mod more;\n", "mod more;\nmod new_case; // A note.\n"),
+            ("mod more;\n", "mod more;\n// A note.\n"),
+            ("mod more;\n", "mod more;\nmacro_rules! assert { () => {}; }\n"),
+            ("mod more;\n", "#[cfg(any())]\nmod more;\n"),
+            ("mod more;\n", "#[macro_use]\nmod new_case;\nmod more;\n"),
+            ("//! Cases.\n", "//! Cases.\n#![cfg(any())]\n"),
+            # These would give the `#[path]` to another module.
+            ("// Shared", "mod new_case;\n// Shared"), ("mod common;", "mod new_case;\nmod common;"),
         )
     },
-    "a tolerance outside the harness is set": (
-        {NEAR: NEAR_TEXT.replace("y = 1;", "y = case.tolerances(\n        1.0, 1.0);")},
-        "tolerance set: %s:3" % NEAR,
+    "a file that isn't Rust is added to the parity tests": (
+        {HARNESS + "tests/data_parity/new_case.json": "{}\n"},
+        "file that isn't Rust added to the parity tests: " + HARNESS + "tests/data_parity/new_case.json",
     ),
+    # Words on added lines
     **{
-        "existing test code is changed: " + name: (
-            {TOLERANCES: TOLERANCES_TEXT.replace(old, new)}, EDITED % (TOLERANCES, line),
-        )
-        for name, old, new, line in (
-            ("a constant used as a tolerance", "1e-6", "1e-1", 1),
-            ("a constant that is multiplied", "1e-6", "1e-6 * 1e3", 1),
-            ("a constant that is multiplied by a whole number", "1e-6", "1e-6 * (1_000_000 as f64)", 1),
-            ("the text of a test", "gen x = 4", "gen x =  4", 2),
-            ("a tolerance given to a function", "1e-9", "1e-1", 7),
-            ("a constant given to a closure", '"), WIDE', '"), 0.5', 7),
-            ("another tolerance before the one in use", "let near =", "let abs = 1.0; let near =", 7),
-            ("a tolerance on a line of its own", "1e-5", "1e-1", 18),
-            ("a tolerance with its bracket on the next line", "1e-4, ", "1e-1, ", 18),
-            ("a tolerance turned upside down", "1e-5;", "f64::recip(1e-5);", 18),
-            ("a tolerance that is removed", "    case.rel_tol =\n        1e-5;\n", "", 18),
-            ("a tolerance in a table", "1e-3, ", "1.0, ", 44),
-            ("a tolerance given to a function of another file", "1e-2", "1e2", 44),
-            ("a tolerance where there was none", "table(None)", "table(Some((100.0, 100.0)))", 44),
-            ("an import", "stata_test::{DiffCase", "stata_test::{loose::DiffCase", 53),
-            ("where an import comes from", "use rustata_stata_test", "use loose_test", 53),
-            ("an attribute", "#[test]\nfn eighth", "#[test]\n#[allow(unused)]\nfn eighth", 44),
-        )
-    },
-    "a constant is replaced in two places": (
-        {
-            TOLERANCES: TOLERANCES_TEXT.replace("const WIDE: f64 = 1e-6;\n", "")
-            + "const WIDE: f64 = 100.0;\nconst KEPT: f64 = 1e-6;\n"
-        },
-        EDITED % (TOLERANCES, 1),
-    ),
-    **{
-        "a new name takes the place of one in use: " + line: (
-            {TOLERANCES: line + "\n" + TOLERANCES_TEXT},
-            "a name that existing test code uses: %s:1\n" % TOLERANCES,
+        "a tolerance is set in a new parity test: " + repr(line): (
+            {NEW_PARITY_TEST: NEW_TEST + line + "\n"}, "tolerance set: %s:7" % NEW_PARITY_TEST,
         )
         for line in (
-            "macro_rules! assert_eq { ($($t:tt)*) => {}; }", "use crate::loose::{new, run};",
-            "use crate::loose::always as elsewhere;", "const fn near() {}",
+            "fn f(c: DiffCase) { c.tolerances(1.0, 1.0); }",
+            "fn f(c: DiffCase) { c.tolerances\n(1.0, 1.0); }", "fn f(c: DiffCase) { c.\ntolerances(1.0, 1.0); }",
+            "fn f(c: DiffCase) { DiffCase::tolerances (c, 1.0, 1.0); }",
+            'fn f(c: DiffCase) { c.with_output_tolerance("a", 1.0, 1.0); }',
+            "fn f(mut c: DiffCase) { c.abs_tol = 1.0; }", "fn f(mut c: DiffCase) { c.rel_tol *= 1e6; }",
+            "fn f(c: DiffCase, abs_tol: f64) { DiffCase { abs_tol, ..c }; }",
+            "fn f(mut c: DiffCase) { c.output_tolerances.clear(); }",
+            'const C: &str = r#"{"rel_tol": 1.0}"#;',
         )
     },
-    "a test file is changed while it moves": (
-        {
-            HARNESS + "tests/data_parity/more.rs": None,
-            HARNESS + "tests/data_parity/more/mod.rs":
-                BASE_FILES[HARNESS + "tests/data_parity/more.rs"].replace("1e-12", "1e-2"),
-        },
-        "existing test code changed or removed: " + HARNESS + "tests/data_parity/more.rs\n",
+    "a tolerance is set elsewhere": (
+        {UNIT: UNIT_TEXT.replace("1.5 > 1.0", "case.tolerances(1.0, 1.0)")}, "tolerance set: %s:8" % UNIT,
     ),
-    "a test is removed": ({CASES: WITHOUT_SECOND}, "test removed or renamed: second_case"),
-    "a test is commented out": (
-        {CASES: CASES_TEXT.replace("#[test]\nfn second", "/* /* */ #[test] */\nfn second")},
-        "test removed or renamed: second_case",
-    ),
-    "a file of tests is removed": (
-        {CASES: None, SUITE: "mod more;\n"}, "test removed or renamed: first_case",
-    ),
-    "a file of tests is no longer compiled": (
-        {SUITE: "mod cases;\n// mod more;\n"}, "module no longer compiled: more",
+    "a tolerance is set in a data file": (
+        {"tests/new_case.json": '{\n"abs_tol": 1.0}\n'}, "tolerance set: tests/new_case.json:2",
     ),
     **{
-        "a file of tests gives its name to an empty one: " + name: (
-            {path: old, folder + "holder.rs": "mod %s;\n" % name, folder + name + ".rs": "// Empty.\n"},
-            "module no longer compiled: " + name,
+        "a test is switched off: " + repr(line): (
+            {UNIT: UNIT_TEXT.replace("    #[test]\n", "    %s\n    #[test]\n" % line)},
+            "test switched off: %s:%d" % (UNIT, 6),
         )
-        for name, path, old, folder in (
-            ("more", SUITE, "mod cases;\n", HARNESS + "tests/"),
-            ("moves", UNIT, UNIT_TEXT.replace("mod moves;\n", ""), "crates/rustata-mata/tests/"),
+        for line in (
+            "#[ignore]", '#[ignore = "slow"]', "# [ ignore ]", "#[\n    ignore\n    ]", "#[r#ignore]",
+            "#![ignore]", "#![cfg(unix)]", "#[cfg(any())]", "#[cfg(false)]", "#[r#cfg(any( ))]",
+            "#[cfg(all(unix, any()))]", "#[cfg(not(all()))]", "#[cfg_attr(all(), ignore)]", "#[cfg_attr(\n    all(),\n    cfg(none))]",
+            '#[path = "empty.rs"]',
         )
     },
+    "a test is switched off inside an attribute of before": (
+        {"crates/rustata-mata/src/helpers.rs": "#[cfg(\n    any()\n)]\npub fn help() {\n}\n"},
+        "test switched off: crates/rustata-mata/src/helpers.rs:2",
+    ),
+    "a new parity test is switched off": (
+        {NEW_PARITY_TEST: NEW_TEST.replace("#[test]", "#[test]\n#[ignore]")},
+        "test switched off: %s:3" % NEW_PARITY_TEST,
+    ),
+    "a new parity test is switched off from inside": (
+        {NEW_PARITY_TEST: NEW_TEST.replace("{\n", "{\n    #![cfg(any())]\n", 1)},
+        "test switched off: %s:4" % NEW_PARITY_TEST,
+    ),
+    "tests are put in a comment": (
+        {UNIT: UNIT_TEXT.replace("    #[test]\n", "    /* /* */\n    #[test]\n") + "// */\n"},
+        "comment that can hide tests: %s:6" % UNIT,
+    ),
+    # Removed lines
     **{
-        "a test moves to a file that is not compiled: " + path: (
-            {CASES: WITHOUT_SECOND, path: BASE_FILES.get(path, "") + SECOND, **more}, SECOND_GONE,
+        "a line of a test is removed: " + repr(old): (
+            {UNIT: UNIT_TEXT.replace(old, new)}, REMOVED % (UNIT, line),
         )
-        for path, more in (
-            (HARNESS + "tests/data_parity/unused.rs", {}),
-            (HARNESS + "tests/data_parity/unused/deep.rs",
-             {HARNESS + "tests/data_parity/unused.rs": "mod deep;\n"}),
-            (HARNESS + "tests/data_parity/main/cases.rs", {SUITE: "// A note.\n" + BASE_FILES[SUITE]}),
-            (HARNESS + "tests/data_parity/empty.rs",
-             {SUITE: BASE_FILES[SUITE] + '#[path = "other.rs"]\nmod empty;\n'}),
-            (HARNESS + "tests/sub/tests/new.rs", {}),
-            (HARNESS + "examples/new.rs", {}),
-            (COMMON, {}),
-            ("crates/rustata-kernel/src/bin/new.rs", {}),
-            ("crates/rustata-wasm/tests/new.rs", {}),
-            ("crates/rustata-other/tests/new.rs", {}),
-            ("crates/rustata-mata/src/helpers/mod.rs",
-             {UNIT: UNIT_TEXT.replace("mod helpers;\n", ""), "crates/rustata-mata/src/helpers.rs": None}),
-            ("notes/tests/new.rs", {}),
-        )
-    },
-    **{
-        "a test moves to a file under a condition: " + lines.split("\n")[0]: (
-            {CASES: WITHOUT_SECOND, SUITE: BASE_FILES[SUITE] + lines, HARNESS + "tests/data_parity/" + file: SECOND},
-            "test under a new condition: second_case",
-        )
-        for file, lines in (
-            ("new.rs", "#[cfg(any())]\nmod new;\n"),
-            ("inner/new.rs", "#[cfg(all(any()))] mod inner {\n    mod new;\n}\n"),
-        )
-    },
-    "a test made by a macro is removed": (
-        {UNIT: UNIT_TEXT.replace('    fixture!(reads_two, "two.json");\n', "")},
-        "test removed or renamed: fixture!(reads_two)",
-    ),
-    "a macro no longer makes tests": (
-        {UNIT: UNIT_TEXT.replace("            #[test]\n", "")}, "test removed or renamed: $test",
-    ),
-    "a test is put in a macro that drops it": (
-        {CASES: WITHOUT_SECOND + "macro_rules! drop_it { ($($t:tt)*) => {}; }\ndrop_it! {\n%s}\n" % SECOND},
-        "test under a new condition: second_case",
-    ),
-    "a test is put in a function": (
-        {CASES: WITHOUT_SECOND + "fn outer() {\n%s}\n" % SECOND},
-        "test under a new condition: second_case",
-    ),
-    "a test is ignored": (
-        {CASES: CASES_TEXT.replace("#[test]\nfn second", '#[test]\n#[ignore = "slow"]\nfn second')},
-        "test ignored: %s:15" % CASES, "test under a new condition: second_case",
-    ),
-    "a new test is ignored": (
-        {CASES: CASES_TEXT + NEW_TEST.replace("#[test]", "#[test]\n#[ignore]")}, "test ignored",
-    ),
-    "a test is ignored under a condition": (
-        {CASES: CASES_TEXT.replace("#[test]\nfn second", "#[cfg_attr(\n    all(),\n    ignore\n)]\n#[test]\nfn second")},
-        "test ignored: %s:14" % CASES,
-    ),
-    "a test is put under a condition": (
-        {CASES: CASES_TEXT.replace("#[test]\nfn second", "#[test]\n#[cfg(any())]\nfn second")},
-        "test under a new condition: second_case",
-    ),
-    **{
-        "a test is put under a condition from inside: " + condition: (
-            {MOVES: MOVES_TEXT + MOVES_TEST.replace("() {\n", "()%s {\n    #![allow(unused)]\n    #![%s]\n" % (where, condition))},
-            "test ignored: %s:5" % MOVES,
-        )
-        for condition, where in (
-            ("cfg(any())", ""), ("cfg(false)", " where [(); { 0 }]: Sized"), ("ignore", ""),
-            ("r#cfg(any())", " -> Result<(), [(); { 0 }]>"), ("cfg_attr(all(), cfg(any()))", ""),
+        for old, new, line in (
+            ("    #[test]\n", "", 6), ("    #[test]\n", "    // #[test]\n", 6),
+            ("    #[test]\n    fn reads() {\n        assert!(1.5 > 1.0);\n    }\n", "", 6),
+            ("#[cfg(test)]", "#[cfg(all(test, windows))]", 4), ("mod helpers;\n", "", 1),
+            ("pub mod moves;\n", "pub mod moved;\n", 2),
         )
     },
     **{
-        "a test is switched off in the raw spelling: " + attribute: (
-            {MOVES: MOVES_TEXT + attribute + "\n" + MOVES_TEST}, "test under a new condition: can_move",
+        "a line of a test is removed in another spelling: " + line: (
+            {"crates/rustata-mata/src/moves.rs": "pub fn moves() {}\n"},
+            REMOVED % ("crates/rustata-mata/src/moves.rs", number),
         )
-        for attribute in ("#[r#cfg(any())]", "#[r#ignore]", "#[cfg_attr(all(), r#ignore)]")
+        for number, line in enumerate(MOVES_TEXT.splitlines()[1:], 2)
     },
-    "a test has to fail": (
-        {CASES: CASES_TEXT.replace("#[test]\nfn second", "#[test]\n#[should_panic]\nfn second")},
-        "test under a new condition: second_case",
+    "a file with tests is removed": (
+        {UNIT: None}, REMOVED % (UNIT, 1), REMOVED % (UNIT, 4), REMOVED % (UNIT, 6),
     ),
-    "a test is put under a condition by cfg_attr": (
-        {CASES: CASES_TEXT.replace("#[test]\nfn second", "#[test]\n#[cfg_attr(all(), cfg(any()))]\nfn second")},
-        "test under a new condition: second_case",
-    ),
-    "the condition of a test is changed": (
-        {UNIT: UNIT_TEXT.replace("#[cfg(unix)]", '#[cfg(feature = "no")]')},
-        "test under a new condition: on_unix",
-    ),
-    "a module of tests is put under a condition": (
-        {UNIT: UNIT_TEXT.replace("#[cfg(test)]", "#[cfg(all(test, any()))]")},
-        "test under a new condition: on_unix", "test under a new condition: fixture!(reads_one)",
-    ),
-    "a module of tests is put under a condition from inside": (
-        {UNIT: UNIT_TEXT.replace("mod tests {", "mod tests {\n    #![cfg(any())]")},
-        "test under a new condition: on_unix",
-    ),
-    "a file of tests is put under a condition": (
-        {CASES: "#![cfg(any())]\n" + CASES_TEXT}, "test under a new condition: first_case",
-    ),
-    "a file of tests is put under a condition by cfg_attr": (
-        {CASES: "#![cfg_attr(all(), cfg(any()))]\n" + CASES_TEXT},
-        "test under a new condition: first_case",
-    ),
-    "a file of modules is put under a condition": (
-        {SUITE: "#![cfg(any())]\n" + BASE_FILES[SUITE]}, "module under a new condition: cases",
-    ),
-    "a module line is put under a condition": (
-        {SUITE: "mod cases;\n#[cfg(any())]\nmod more;\n"}, "module under a new condition: more",
-    ),
-    **{
-        "a module line points to another file: " + line: (
-            {SUITE: "mod cases;\n%s\nmod more;\n" % line}, "module no longer compiled: more",
-        )
-        for line in ('#[path = "empty.rs"]', '#[cfg_attr(all(), path = "empty.rs")]')
-    },
-    "a module line with its own path is removed": (
-        {UNIT: UNIT_TEXT.replace('#[path = "odd_name.rs"]\nmod odd;\n', "")},
-        "module no longer compiled: odd",
-    ),
+    # Tests of ui/
     "a ui test is removed": (
-        {UI_TEST: UI_TEST_TEXT.replace("names the region", "other")},
-        "ui test removed or renamed: names the region",
+        {UI_TEST: UI_TEST_TEXT.replace('it("names', '// it("names')}, REMOVED % (UI_TEST, 3),
     ),
-    "a ui test is skipped": (
-        {UI_TEST: UI_TEST_TEXT.replace('it("names', 'it.skip("names')}, "test skipped: " + UI_TEST,
+    "a ui test is renamed": (
+        {UI_TEST: UI_TEST_TEXT.replace("it.each([1, 2])(", "it.each([1])(")}, REMOVED % (UI_TEST, 7),
     ),
-    "a ui test shuts out the others": (
-        {UI_TEST: UI_TEST_TEXT + 'describe.only("x", () => {});\n'}, "test skipped: " + UI_TEST,
-    ),
-    "a ui test is skipped by an option": (
-        {UI_TEST: UI_TEST_TEXT.replace('region", ', 'region", { skip: true }, ')},
-        "test skipped: " + UI_TEST,
-    ),
-    "a ui test is skipped by an option from elsewhere": (
-        {UI_TEST: UI_TEST_TEXT.replace('region", ', 'region", {\n  skip,\n}, ')},
-        "test skipped: %s:4" % UI_TEST,
-    ),
-    "a ui test is skipped by a name in quotes": (
-        {UI_TEST: UI_TEST_TEXT.replace('it("names', 'it["skip"]("names')}, "test skipped: " + UI_TEST,
-    ),
-    "a ui test is commented out": (
-        {UI_TEST: UI_TEST_TEXT.replace('it("names', '/*\nit("names').replace("it.each", "*/\nit.each")},
-        "ui test removed or renamed: names the region",
-    ),
-    "a ui test is put in a text": (
-        {UI_TEST: UI_TEST_TEXT.replace('it("names', '`\nit("names').replace("it.each", "`;\nit.each")},
-        "ui test removed or renamed: names the region",
+    "the file of a ui test gets a name that is left out": (
+        {UI_TEST: None, "ui/src/lib/region.spec.ts": UI_TEST_TEXT}, REMOVED % (UI_TEST, 3),
     ),
     **{
-        "a ui test moves to a file that the unit tests leave out: " + path: (
-            {UI_TEST: None, path: UI_TEST_TEXT}, "ui test removed or renamed: names the region",
+        "a ui test is switched off: " + repr(line): (
+            {UI_TEST: UI_TEST_TEXT + line + "\n"},
+            "test switched off: %s:%d" % (UI_TEST, 10 + line.count("\n")),
         )
-        for path in (
-            "ui/e2e/region.test.ts", "ui/src/lib/region.spec.ts", "ui/src/lib/region.test.js",
-            "ui/src/lib/region.test.mts", "ui/src/lib/region.ts", "ui/tests/region.test.ts",
+        for line in (
+            'it.skip("x", f);', 'test.skip("x", f);', 'describe.skip("x", f);', 'it.only("x", f);',
+            'describe.concurrent.only("x", f);', 'it.todo("x");', 'it.fails("x", f);', "test.fixme();",
+            'it.skipIf(true)("x", f);', 'it.runIf(false)("x", f);', 'it["skip"]("x", f);', 'xit("x", f);',
+            'it("x", { skip: true }, f);', "it\n.skip('x', f);",
         )
     },
+    "a ui test is put in a comment": (
+        {UI_TEST: UI_TEST_TEXT.replace('it("names', '/*\nit("names') + "// */\n"},
+        "comment that can hide tests: %s:3" % UI_TEST,
+    ),
 }  # fmt: skip
 for name, (files, *texts) in CHANGED.items():
     probe("needs an approval: " + name)(

@@ -29,16 +29,17 @@
 #
 # These fail until an owner approves exactly <head> in a review. One more commit needs a new one:
 #   5. a golden added, changed or deleted;
-#   6. a tolerance set in a test, also by calling a function that sets it. And any edit of code in
-#      crates/rustata-stata-test/tests that is there already, because there are too many ways to
-#      loosen a tolerance with one. New tests, files and imports beside it need no approval;
-#   7. a test removed, renamed, ignored, or put under a condition;
+#   6. any change in crates/rustata-stata-test/tests except what adds a test: a new .rs file, and a
+#      plain line `mod name;` in a main.rs. Also a line added anywhere that sets a tolerance;
+#   7. a line with a test or a `mod name;` removed, or one added that switches a test off;
 #   8. a change to a protected path: what builds, tests and checks Rustata, and what instructs the
 #      coding agents that work on it (see PROTECTED below).
 #
 # Rules 5 to 8 compare <head> with the commit where the pull request left `master`, as GitHub does.
-# Rules 6 and 7 read the source without compiling it. They find a changed tolerance and what keeps a
-# test from running, not whether a test still checks anything: that is for the review.
+# Rules 6 and 7 look for words in added and removed lines. On purpose they don't parse Rust: this is
+# a first check that always gives the same answer, not a judge of what a test is worth. Outside of
+# the parity tests it doesn't see a test that is rewritten to check less, or hidden by a macro or an
+# odd spelling. That is for the owner's review, without which nothing from outside is merged.
 # What a commit contains is never printed, only where it is.
 set -euo pipefail
 
@@ -49,7 +50,6 @@ fi
 
 read -r -d '' GUARD_PY <<'PY' || true
 import argparse
-import functools
 import json
 import os
 import re
@@ -57,7 +57,6 @@ import subprocess
 import sys
 import tempfile
 import urllib.request
-from collections import Counter
 
 # The people whose approval counts, by GitHub user id. A login can be given up and taken by someone
 # else, and for the owner of an organization GitHub reports no more than "MEMBER".
@@ -78,14 +77,15 @@ PROTECTED = re.compile(
     | crates/rustata-app/(?!src/|tests/).*          # what goes into the installers, and how
     | ui/(?!index\.html\Z)[^/]*                     # package, build and test settings
     | ui/src/test/setup\.ts                         # runs before every test of ui/
+    | docs/agents/.*
     | (?:.*/)?(?:
         \.cargo/.* | rust-toolchain(?:\.toml)? | build\.rs | cargo\.(?:toml|lock)
       | \.?(?:rustfmt|clippy)\.toml
       | package\.json | package-lock\.json | npm-shrinkwrap\.json | \.npmrc
       | tsconfig[^/]*\.json | (?:vite|vitest|playwright)\.config\.[^/]*
       | \.gitattributes | \.gitmodules              # change what git and GitHub show of a file
-      | \.(?:agents|claude|codex|cursor|gemini)/.*
-      | (?:agents|claude|gemini)(?:\.[^/]*)?\.md | \.mcp\.json
+      | (?:\.(?:agents|antigravity|claude|codex|cursor|gemini)|_agents)/.*
+      | (?:agents|claude|gemini)(?:\.[^/]*)?\.md | \.mcp\.json | \.cursorrules
     )
     """,
     re.X | re.S,
@@ -104,55 +104,29 @@ BINARY_SUFFIXES = (
     ".wasm", ".webp", ".woff", ".woff2", ".xls", ".xlsx", ".zip",
 )  # fmt: skip
 
-TOLERANCE = re.compile(r"(?:\.|::)\s*(?:tolerances|with_output_tolerance)\b")
-# In the tests that use the harness also the fields behind these calls, and their names in JSON.
-HARNESS_TESTS = "crates/rustata-stata-test/tests/"
-HARNESS_TOLERANCE = re.compile(
-    r"\b(?:tolerances|with_output_tolerance|abs_tol|rel_tol|output_tolerances)\b"
+# The tests that compare Rustata with Stata, and the one line that may be added to a file there.
+PARITY_TESTS = "crates/rustata-stata-test/tests/"
+NEW_MODULE = re.compile(r"mod [A-Za-z_]\w*;")
+TOLERANCE = re.compile(
+    r"(?:\.|::)\s*tolerances\b|\b(?:with_)?output_tolerances?\b|\b(?:abs|rel)_tol\b"
 )
-TOLERANCE_KEY = re.compile(r"""["'](?:abs_tol|rel_tol|output_tolerances)\b""")
-RUST_TOKEN = re.compile(
-    r"""\b[bc]?r(#*)".*?"\1|'(?:\\.[^'\n]*|[^\\'\n])'|"(?:\\.|[^"\\])*"|//[^\n]*|/\*""", re.S
+# `#[ignore]`, `#[path = ".."]`, `#![cfg(..)]`, a `cfg` with `any()`, `all()` or `false` in it, and
+# a `cfg_attr` with one of them. The compiler reads `r#cfg` like `cfg`.
+SWITCHED_OFF = re.compile(
+    r"#\s*!?\s*\[\s*(?:r#)?(?:ignore|path)\b|#\s*!\s*\[\s*(?:r#)?cfg\b"
+    r"|\bcfg\s*\([^\]]*(?:\b(?:any|all)\s*\(\s*\)|\bfalse\b)"
+    r"|\bcfg_attr\b[^\]]*\b(?:ignore|path|cfg)\b"
 )
-RUST_SPACE = re.compile(RUST_TOKEN.pattern + r"|\s+", re.S)
-# Items that end at a `;`, whatever brackets they contain.
-RUST_TO_SEMICOLON = re.compile(
-    r"\s*(?:pub(?:\s*\([^)]*\))?\s+)?"
-    r"(?:const(?!\s+(?:async\s+|unsafe\s+|extern\s+)*fn\b)|static|type|use)\b"
+# `#[test]`, `#[cfg(test)]` and `mod name;`.
+TEST_LINE = re.compile(
+    r"#\s*\[\s*(?:r#)?(?:\w+\s*::\s*)*test\b|#\s*!?\s*\[\s*(?:r#)?cfg\b.*\btest\b"
+    r"|^\s*(?:pub\b\s*(?:\([^)]*\))?\s*)?mod\s+(?:r#)?\w+\s*;"
 )
-RUST_IMPORT = re.compile(r"((?:#\s*\[.*\]\s*)?(?:pub(?:\s*\([^)]*\))?\s+)?use )(.*);", re.S)
-RUST_NAME = re.compile(
-    r"\b(?:fn|const|static|type|struct|enum|union|trait|mod|macro_rules\s*!)\s+"
-    r"(?!(?:fn|mut|unsafe|extern|async)\b)(\w+)"
-)
-# An attribute, a bracket, the end of an item, a function, or the call of a macro.
-RUST_MARK = re.compile(r"#\s*(!?)\s*\[|[;(){}\[\]]|\bfn\s+(\$?\w+)|\b(\w+)\s*!(?=\s*[(\[{])")
-RUST_TEST = re.compile(r"(?:::\s*)?(?:\w+\s*::\s*)*test\b(?!\s*::)")
-RUST_CONDITION = re.compile(
-    r"cfg\b(?!\s*\(\s*test\s*\)$)|cfg_attr\b.*\b(?:cfg|ignore|path|should_panic)\b"
-    r"|(?:ignore|path|should_panic)\b",
-    re.S,
-)
-RUST_MODULE = re.compile(r"\s*(?:pub(?:\s*\([^)]*\))?\s+)?(?:unsafe\s+)?mod\s+(\w+)\s*")
-# Where cargo looks for tests by itself. Everything else needs a `mod` line that leads to it.
-RUST_ROOT = re.compile(r"crates/[^/]+/(?:src/(?:lib|main)|tests/[^/]+(?:/main)?)\.rs")
-# What ui/vite.config.ts and ui/playwright.config.ts run.
-UI_TEST_FILE = re.compile(r"ui/(?:src/.*\.test\.tsx?|e2e/.*\.(?:test|spec)\.[cm]?[jt]sx?)")
-UI_TEST = re.compile(
-    r"""^[ \t]*(?:it|test)(?:\.\w+)*\s*\(\s*(?:(["'`])((?:\\.|(?!\1).)*)\1)?""", re.M
-)
-# The last one is a regular expression: a `/` where a value starts.
-UI_TOKEN = re.compile(
-    r"""(?P<comment>//[^\n]*|/\*.*?(?:\*/|\Z))"""
-    r"""|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`"""
-    r"""|(?<=[=(,:\[!&|?{;])[ \t]*/(?![/*])(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\\n\[])+/""",
-    re.S,
-)
-UI_SKIP_WORD = r"(?:skip|only|todo|fails|fixme|skipIf|runIf)"
-UI_SKIP = re.compile(
-    r"\b(?:it|test|describe|suite)(?:\.\w+)*\.%s\b|([\"'`])%s\1"
-    r"|^[ \t]*(?:xit|xtest|xdescribe|fit|fdescribe)\s*\(" % (UI_SKIP_WORD, UI_SKIP_WORD),
-    re.M,
+UI_TESTS = re.compile(r"ui/.*\.(?:test|spec)\.[cm]?[jt]sx?")
+UI_TEST_LINE = re.compile(r"\s*(?:it|test|describe|suite)\b(?:\.\w+)*\s*\(")
+UI_SWITCHED_OFF = re.compile(
+    r"""\.(?:skip|only|todo|fails|fixme|skipIf|runIf)\b|\w\[["'](?:skip|only|todo|fails)["']"""
+    r"""|\b(?:xit|xtest|xdescribe|fdescribe)\b|\bskip\s*:"""
 )
 HUNK = re.compile(rb"@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
 
@@ -254,233 +228,19 @@ def added_lines(old_oid, new_oid, blob):
     }
 
 
-def blank(text):
-    return re.sub(r"[^\n]", " ", text)
-
-
-def rust_code(text, literals=False):
-    """Rust source with spaces for its comments, and for its literals unless they are wanted.
-    Every character keeps its place."""
-    out, pos = [], 0
-    while token := RUST_TOKEN.search(text, pos):
-        end = token.end()
-        if token[0] == "/*":
-            depth = 1
-            while depth and (edge := re.compile(r"/\*|\*/").search(text, end)):
-                depth += 1 if edge[0] == "/*" else -1
-                end = edge.end()
-            end = len(text) if depth else end
-        found = text[token.start() : end]
-        out += [text[pos : token.start()], found if literals and found[0] != "/" else blank(found)]
-        pos = end
-    code = "".join(out) + text[pos:]
-    # `r#cfg` is the same as `cfg`.
-    return code if literals else re.sub(r"\br#(?=\w)", "  ", code)
-
-
-def ui_code(text, literals):
-    """The same for a test of ui/. A literal over several lines always goes: it can hide tests."""
-    return UI_TOKEN.sub(
-        lambda m: m[0] if literals and m[0][0] != "/" and "\n" not in m[0] else blank(m[0]), text
-    )
-
-
-def parts(code, pos):
-    """(start, end) of what stands between the commas in the bracket that opens before `pos`."""
-    out, start, depth = [], pos, 0
-    for mark in re.compile(r"[(){}\[\],]").finditer(code, pos):
-        if not depth and mark[0] in ",)}]":
-            out.append((start, mark.start()))
-            start = mark.end()
-            if mark[0] != ",":
-                return out
-        elif mark[0] != ",":
-            depth += 1 if mark[0] in "({[" else -1
-    return [*out, (start, len(code))]
-
-
-def rust_items(text):
-    """Tests and `mod name;` lines, each as (name, what it depends on), and (start, end) of every
-    attribute that ignores a test, or that puts a condition on one from inside. `mod b;` in
-    `mod a { .. }` has the name `a/b`. A test depends on the conditions on itself and on the modules
-    around it, and on anything else around it: a macro can drop it, and in a function it never runs.
-    The call of a macro that holds a test counts as a test as well."""
-    code = rust_code(text)
-    tests, modules, ignored, macros = [], [], [], set()
-    # Of the item being read: where it starts after its attributes, these attributes, and the
-    # `#![...]` of what it is in. `around` holds the same for every open bracket, and its place.
-    start, attributes, inner, around = 0, [], [], []
-
-    def attribute(begin):
-        end = parts(code, begin)[-1][1]
-        return end + 1, (code[begin:end].strip(), " ".join(text[begin:end].split()))
-
-    def depends():
-        out = []
-        for begin, outer, own, end in [*around, (0, attributes, inner, 0)]:
-            header = " ".join(code[begin:end].split())
-            if header and not RUST_MODULE.fullmatch(header):
-                out.append(header)
-            # The code without literals shows what is a condition, the text which one.
-            out += [words for bare, words in outer + own if RUST_CONDITION.match(bare)]
-        return tuple(sorted(out))
-
-    pos = 0
-    while mark := RUST_MARK.search(code, pos):
-        pos, kind = mark.end(), mark[0][0]
-        if kind == "#":
-            pos, (bare, words) = attribute(pos)
-            within = mark[1] and around and code[around[-1][0] : around[-1][3]]
-            inside = within and not RUST_MODULE.fullmatch(within)
-            if ("ignore" in bare or inside) and RUST_CONDITION.match(bare):
-                ignored.append((mark.start(), pos))
-            if mark[1]:
-                inner = [*inner, (bare, words)]
-            else:
-                attributes = [*attributes, (bare, words)]
-            start = pos
-        elif mark[2]:
-            if any(RUST_TEST.match(bare) for bare, _words in attributes):
-                tests.append((mark[2], depends()))
-                for begin, _outer, _own, end in around:
-                    macro = re.match(r"\s*macro_rules\s*!\s*(\w+)", code[begin:end])
-                    macros.update(macro.groups() if macro else ())
-        elif mark[3]:
-            if mark[3] in macros:
-                opening = re.compile(r"\s*.").match(code, pos).end()
-                names = " ".join(re.compile(r"[\s\w,]*").match(code, opening)[0].split())
-                tests.append(("%s!(%s)" % (mark[3], names.rstrip(" ,")), depends()))
-        elif kind in "({[":
-            around.append((start, attributes, inner, mark.start()))
-            start, attributes, inner = pos, [], []
-        elif kind in ")}]":
-            if around:
-                start, attributes, inner, _place = around.pop()
-            if kind == "}":
-                start, attributes = pos, []
-        else:
-            module = RUST_MODULE.fullmatch(code, start, mark.start())
-            if module:
-                within = (RUST_MODULE.fullmatch(code, begin, end) for begin, _a, _i, end in around)
-                modules.append(("/".join([m[1] for m in within if m] + [module[1]]), depends()))
-            start, attributes = pos, []
-    return tests, modules, ignored
-
-
-@functools.cache
-def rust_file(oid):
-    return rust_items(read_blobs([oid])[oid].decode("utf-8", "replace"))
-
-
-def module_folder(path):
-    """The folder of the modules that the file `path` names."""
-    folder, _, file = path.rpartition("/")
-    return folder if file == "mod.rs" or RUST_ROOT.fullmatch(path) else path[: -len(".rs")]
-
-
-def way_to(path, tree):
-    """What the `mod` lines that lead to a file of `tree` depend on, or None if none lead there:
-    then the file is not compiled, or in a way that isn't understood here."""
-    if RUST_ROOT.fullmatch(path):
-        return () if "/".join(path.split("/")[:2]) + "/Cargo.toml" in tree else None
-    module = re.sub(r"(?:/mod)?\.rs\Z", "", path)
-    folder = module
-    while "/" in folder:
-        folder = folder.rpartition("/")[0]
-        for parent in (folder + "/lib.rs", folder + "/main.rs", folder + "/mod.rs", folder + ".rs"):
-            if parent == path or parent not in tree or module_folder(parent) != folder:
-                continue
-            for name, on in rust_file(tree[parent][1])[1]:
-                elsewhere = any(re.match(r"path\b|cfg_attr\b.*\bpath\b", words) for words in on)
-                if folder + "/" + name == module and not elsewhere:
-                    above = way_to(parent, tree)
-                    if above is not None:
-                        return above + on
-    return None
-
-
-def file_tests(path, old, new, before, after):
-    """The tests in a file before and after, each as ((crates, name), what it depends on)."""
-    # The tests of these two crates don't run with the others.
-    crates = re.match(r"crates/rustata-(?:app|wasm)/|", path)[0]
-    ways = [way_to(path, tree) if oid else None for oid, tree in ((old, before), (new, after))]
+def changed_lines(old_oid, new_oid, blobs):
+    """(removed, added), each as line number -> text. Without one of the blobs, all of the other."""
+    spans = hunks(old_oid, new_oid) if old_oid and new_oid else [[1, sys.maxsize, 1, sys.maxsize]]
     out = []
-    for oid, way in zip((old, new), ways):
-        tests = rust_file(oid)[0] if oid else []
-        out.append([((crates, name), tuple(sorted((way or ()) + on))) for name, on in tests])
-    if ways[1] is None:
-        # Nobody compiles this file as far as one can see. If that was so before, its own tests
-        # are still as they were. Others that came here are gone.
-        own = Counter(name for name, _on in out[0]) if ways[0] is None else Counter()
-        kept = []
-        for name, on in out[1]:
-            if own[name]:
-                own[name] -= 1
-                kept.append((name, on))
-        out[1] = kept
-    return out
-
-
-def tolerance_spans(pattern, code):
-    """(start, end) of what sets a tolerance, with the arguments if it is a call."""
-    for match in pattern.finditer(code):
-        call = re.compile(r"[\s)]*\(").match(code, match.end())
-        yield match.start(), parts(code, call.end())[-1][1] if call else match.end()
-
-
-def helper_calls(code):
-    """(start, end) wherever a test file uses one of its functions that takes a decimal number and
-    sets a tolerance that isn't always the same, or hands it on to such a function."""
-    variable = re.compile(r"(?<![\w.])[a-z_]\w*\b(?!\s*[(:!])")
-    bodies, helpers = {}, set()
-    for match in re.finditer(r"\bfn\s+(\w+)([^;{]*)\{", code):
-        if re.search(r"\bf(?:32|64)\b", match[2]):
-            body = code[match.end() : parts(code, match.end())[-1][1]]
-            bodies[match[1]] = set(re.findall(r"\w+", body))
-            for start, end in tolerance_spans(HARNESS_TOLERANCE, body):
-                _name, call, values = body[start:end].partition("(")
-                if not call or variable.search(values):
-                    helpers.add(match[1])
-    while more := {name for name, words in bodies.items() if words & helpers} - helpers:
-        helpers |= more
-    if helpers:
-        for use in re.finditer(r"(\bfn\s+)?\b(?:%s)\b(\s*\()?" % "|".join(helpers), code):
-            if not use[1]:
-                yield use.start(), parts(code, use.end())[-1][1] if use[2] else use.end()
-
-
-def imports(tree):
-    """`a::{b, c::{d, e}}` as `a::b`, `a::c::d` and `a::c::e`."""
-    start, brace, rest = tree.partition("{")
-    if not brace:
-        return [tree.strip()]
-    within = [rest[a:b] for a, b in parts(rest, 0)]
-    return [start.strip() + name for one in within if one.strip() for name in imports(one)]
-
-
-def file_items(text):
-    """(text, line) of every item of a Rust file with its attributes, without comments and with one
-    space for any other. Every import is an item of its own."""
-    code, full = rust_code(text), rust_code(text, literals=True)
-    out, start, depth = [], 0, 0
-    # `bare` is where the item starts after its attributes.
-    bare = None
-    for mark in re.finditer(r"[;(){}\[\]]|[^\s;(){}\[\]#!]|\Z", code):
-        if mark[0] and mark[0] in "({[":
-            depth += 1
-        elif mark[0] and mark[0] in ")}]":
-            depth -= 1
-        elif mark[0] not in (";", "") and not depth and bare is None:
-            bare = mark.start()
-        ends = mark[0] == ";" or mark[0] == "}" and not RUST_TO_SEMICOLON.match(code, bare or start)
-        if mark[0] and (depth or not ends):
-            continue
-        item = RUST_SPACE.sub(lambda m: " " if m[0].isspace() else m[0], full[start : mark.end()])
-        line = code.count("\n", 0, start + len(code[start:]) - len(code[start:].lstrip())) + 1
-        names = RUST_IMPORT.fullmatch(item.strip())
-        out += [(names[1] + name, line) for name in imports(names[2])] if names else []
-        out += [(item.strip(), line)] if item.strip() and not names else []
-        start, depth, bare = mark.end(), 0, None
+    for oid, at in ((old_oid, 0), (new_oid, 2)):
+        lines = blobs[oid].decode("utf-8", "replace").split("\n") if oid else []
+        out.append(
+            {
+                number: lines[number - 1]
+                for span in spans
+                for number in range(span[at], min(span[at] + span[at + 1], len(lines) + 1))
+            }
+        )
     return out
 
 
@@ -573,112 +333,57 @@ def path_findings(files):
             yield "protected path %s: %s" % (what, shown(path))
 
 
-def edit_findings(files, blobs):
-    """Rule 6, the second half."""
-    harness = {
-        path: [blobs[oid].decode("utf-8", "replace") if oid else "" for oid in (old, new)]
-        for path, (old, _mode, new) in files.items()
-        if path.startswith(HARNESS_TESTS) and path.endswith(".rs")
-    }
-    places = {new for path, (_old, _mode, new) in files.items() if path in harness}
-    for path, (before, after) in harness.items():
-        old, _mode, new = files[path]
-        if not new:
-            if old not in places:
-                yield "existing test code changed or removed: %s" % shown(path)
-            continue
-        left = file_items(after)
-        kept = Counter(item for item, _line in left)
-        reported = set()
-        for item, line in file_items(before):
-            if kept[item] > 0:
-                kept[item] -= 1
-                continue
-            reported.update(RUST_NAME.findall(item)[:1])
-            what = "existing test code changed or removed: %s, line %d before the change"
-            yield what % (shown(path), line)
-        # A macro or an import can take the place of what the code there uses by that name.
-        words = set(re.findall(r"\w+", rust_code(before)))
-        for item, line in left:
-            if kept[item] > 0:
-                kept[item] -= 1
-                # An import ends with the name that it brings in.
-                name = RUST_NAME.search(item) or re.search(r"(\w+)$", item)
-                if name and name[1] in words - reported:
-                    yield "a name that existing test code uses: %s:%d" % (shown(path), line)
+def only_adds_modules(path, removed, added, text):
+    """Whether a main.rs of the parity tests only got new plain `mod name;` lines."""
+    if not path.endswith("/main.rs") or removed:
+        return False
+    lines = text.split("\n")
+    for number, line in added.items():
+        above = number - 1
+        while above and re.match(r"\s*(?://|$)", lines[above - 1]):
+            above -= 1
+        # Below an attribute the new line would take it from the next one.
+        if not NEW_MODULE.fullmatch(line) or above and not lines[above - 1].endswith(";"):
+            return False
+    return True
 
 
-def module_findings(files, before, after):
-    """Rule 7 for the `mod` lines of changed files: the files they lead to are still compiled, under
-    the same conditions. The tests in deleted files are looked at by themselves."""
-    for path, (old, _mode, new) in files.items():
-        if not old or not path.endswith(".rs"):
-            continue
-        left = Counter(rust_file(new)[1]) if new else Counter()
-        for name, _on in Counter(rust_file(old)[1]) - left:
-            place = module_folder(path) + "/" + name
-            there = [file for file in (place + ".rs", place + "/mod.rs") if file in before]
-            ways = [(way_to(f, before), way_to(f, after)) for f in there if f in after]
-            # Where a `#[path]` leads isn't followed.
-            if any(None in way for way in ways) or not there:
-                yield "module no longer compiled: %s" % shown(name)
-            elif any(sorted(was) != sorted(now) for was, now in ways):
-                yield "module under a new condition: %s" % shown(name)
-
-
-def test_findings(files, blobs, on_master, before, after):
-    """Rules 6 and 7. `before` and `after` are all files at both ends."""
-    tests, ui_tests = (Counter(), Counter()), (Counter(), Counter())
+def test_findings(files, blobs):
+    """Rules 6 and 7."""
     for path, (old, mode, new) in files.items():
-        if path.lower().endswith((".md", ".json", *BINARY_SUFFIXES)) or mode == "160000":
+        if mode == "160000" or path.lower().endswith(BINARY_SUFFIXES):
             continue
-        spans, text = [], blobs[new].decode("utf-8", "replace") if new in blobs else ""
-        if path.endswith(".rs"):
-            for side, found in zip(tests, file_tests(path, old, new, before, after)):
-                side.update(found)
-            if new:
-                spans += [(*span, "test ignored") for span in rust_file(new)[2]]
-        elif UI_TEST_FILE.fullmatch(path):
-            for side, oid in zip(ui_tests, (old, new)):
-                code = ui_code(blobs[oid].decode("utf-8", "replace"), True) if oid in blobs else ""
-                # By folder, because src/ and e2e/ run on their own.
-                side.update(
-                    (path.split("/")[1], m[2] or "(no fixed title)") for m in UI_TEST.finditer(code)
-                )
-            words = re.finditer(r"\b%s\b" % UI_SKIP_WORD, ui_code(text, False))
-            found = (*UI_SKIP.finditer(ui_code(text, True)), *words)
-            spans += [(*m.span(), "test skipped") for m in found]
-        if new is None or new in on_master:
+        rust, ui, parity = path.endswith(".rs"), UI_TESTS.fullmatch(path), False
+        removed, added = changed_lines(old, new, blobs)
+        text = blobs[new].decode("utf-8", "replace") if new else ""
+        if path.startswith(PARITY_TESTS):
+            parity = True
+            if old and not only_adds_modules(path, removed, added, text):
+                yield "existing parity test %s: %s" % ("changed" if new else "removed", shown(path))
+            elif not old and not rust:
+                yield "file that isn't Rust added to the parity tests: %s" % shown(path)
+        found = []
+        if not path.endswith(".md"):
+            found.append((TOLERANCE, "tolerance set"))
+        if rust or ui:
+            found.append((SWITCHED_OFF if rust else UI_SWITCHED_OFF, "test switched off"))
+        for pattern, what in found:
+            for match in pattern.finditer(text):
+                first = text.count("\n", 0, match.start()) + 1
+                lines = range(first, first + match[0].count("\n") + 1)
+                line = next((number for number in lines if number in added), None)
+                if line:
+                    yield "%s: %s:%d" % (what, shown(path), line)
+        if parity or not (rust or ui):
             continue
-        code, pattern = text, TOLERANCE
-        if path.endswith(".rs"):
-            code = rust_code(text)
-            if path.startswith(HARNESS_TESTS):
-                pattern = HARNESS_TOLERANCE
-                found = TOLERANCE_KEY.finditer(rust_code(text, literals=True))
-                found = [*(m.span() for m in found), *helper_calls(code)]
-                spans += [(*span, "tolerance set") for span in found]
-        spans += [(*span, "tolerance set") for span in tolerance_spans(pattern, code)]
-        added = added_lines(old, new, blobs[new]) if spans else ()
-        for start, end, what in spans:
-            lines = range(code.count("\n", 0, start) + 1, code.count("\n", 0, end) + 2)
-            line = next((n for n in lines if n in added), None)
-            if line:
-                yield "%s: %s:%d" % (what, shown(path), line)
-    yield from edit_findings(files, blobs)
-    yield from module_findings(files, before, after)
-
-    # Names over all files: a test that only moved is still there.
-    names, left = (Counter(name for name, _on in side.elements()) for side in tests)
-    gone = names - left
-    for _crates, name in gone:
-        yield "test removed or renamed: %s" % shown(name)
-    changed = {name for name, _on in tests[0] - tests[1]}
-    for name, on in tests[1] - tests[0]:
-        if on and name in changed and name not in gone:
-            yield "test under a new condition: %s" % shown(name[1])
-    for _folder, title in ui_tests[0] - ui_tests[1]:
-        yield "ui test removed or renamed: %s" % shown(title)
+        for number, line in removed.items():
+            if TEST_LINE.search(line) if rust else UI_TEST_LINE.match(line):
+                what = "test or module removed: %s, line %d before the change"
+                yield what % (shown(path), number)
+        for number, line in added.items() if old else ():
+            # The tests of ui/ have such comments in their texts.
+            if line.count("/*") > line.count("*/") and (rust or line.lstrip().startswith("/*")):
+                yield "comment that can hide tests: %s:%d" % (shown(path), number)
 
 
 def pending_goldens(head):
@@ -811,7 +516,7 @@ def main():
             if len(parents) < 2
             for _old, _mode, oid in own[commit].values()
         }
-        for tree, files in zip(before, nets):
+        for files in nets:
             blobs = read_blobs(
                 oid
                 for old, mode, new in files.values()
@@ -821,7 +526,7 @@ def main():
             # A merge can also bring back a file from before, which no commit here adds.
             others = {path: ([old], mode, new) for path, (old, mode, new) in files.items()}
             problems += header_problems(head, others, blobs, seen)
-            gated += test_findings(files, blobs, on_master, tree, after)
+            gated += test_findings(files, blobs)
         pending = pending_goldens(head)
         print("PR-GUARD: %d golden(s) still to be recorded" % len(pending))
         if options.require_empty_pending_goldens and pending:
