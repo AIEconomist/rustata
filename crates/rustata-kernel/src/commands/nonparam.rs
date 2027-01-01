@@ -1332,13 +1332,16 @@ pub fn exec_prtest(session: &mut StataSession, rest: &str) -> Result<(), Session
         ));
     };
     let rhs_trim = rhs_raw.trim();
-    if session.dataset().variable(rhs_trim).is_some() {
-        let rhs_vars = resolve_varlist(session.dataset(), rhs_trim, false)?;
-        let [v2] = rhs_vars.as_slice() else {
-            return Err(SessionError::syntax(
-                "prtest requires one right-hand variable",
-            ));
-        };
+    if !session
+        .dataset()
+        .variable(v1)
+        .is_some_and(|v| v.storage_type().is_numeric())
+    {
+        return Err(SessionError::type_mismatch(format!("{v1} is not numeric")));
+    }
+    // A short name of a variable, before the name of a scalar.
+    let rhs_vars = resolve_varlist(session.dataset(), rhs_trim, false).unwrap_or_default();
+    if let [v2] = rhs_vars.as_slice() {
         let used = UsedRows::new(sample, session.dataset().n_obs());
         let check = |x: f64, name: &str| match x.is_nan() {
             true => Ok(()),
@@ -1398,7 +1401,9 @@ pub fn exec_prtesti(session: &mut StataSession, rest: &str) -> Result<(), Sessio
     let mut seen_level = false;
     for opt in parse_options(opts_raw)? {
         match opt.raw_name.as_str() {
-            "count" | "c" if opt.arg.is_none() => is_count = true,
+            "c" | "co" | "cou" | "coun" | "count" if opt.arg.is_none() && !is_count => {
+                is_count = true;
+            }
             _ => level = level_option(session, &opt, &mut seen_level)?,
         }
     }
@@ -2420,27 +2425,35 @@ fn sample_mean_sd(xs: &[f64]) -> (f64, f64) {
 
 fn post_sdtest_two(
     session: &mut StataSession,
-    n1: usize,
+    n1: f64,
     sd1: f64,
-    n2: usize,
+    n2: f64,
     sd2: f64,
     sd_all: f64,
 ) -> Result<(), SessionError> {
-    if n1 == 0 || n2 == 0 {
+    if n1 == 0.0 || n2 == 0.0 {
         return Err(SessionError::runtime(2000, "no observations"));
     }
-    let df1 = (n1 - 1) as f64;
-    let df2 = (n2 - 1) as f64;
-    let f_stat = (sd1 * sd1) / (sd2 * sd2);
+    let (df1, df2) = (n1 - 1.0, n2 - 1.0);
+    // Squares of extreme numbers would be 0 or infinite.
+    let (var1, var2) = (sd1 * sd1, sd2 * sd2);
+    let f_stat = match var1.is_normal() && var2.is_normal() {
+        true => var1 / var2,
+        false => (sd1 / sd2).powi(2),
+    };
     // Missing where `f_stat` is: a constant second sample or a single row.
     let p_u = f_tail(df1, df2, f_stat);
     let p_l = (1.0 - p_u).clamp(0.0, 1.0);
     let p_two = both_tails(p_l.min(p_u));
     session.r_returns_mut().clear();
-    set_r_num(session, "N", (n1 + n2) as f64);
+    set_r_num(session, "N", n1 + n2);
     // Black-box Stata 19.5: of all values together, also of two variables, and missing with a single
     // row in one sample.
-    let sd_all = if n1 == 1 || n2 == 1 { f64::NAN } else { sd_all };
+    let sd_all = if n1 == 1.0 || n2 == 1.0 {
+        f64::NAN
+    } else {
+        sd_all
+    };
     set_r_num(session, "sd", sd_all);
     set_r_num(session, "sd_1", sd1);
     set_r_num(session, "sd_2", sd2);
@@ -2505,7 +2518,7 @@ pub fn exec_sdtest(session: &mut StataSession, rest: &str) -> Result<(), Session
         let (_, sd1) = sample_mean_sd(&g1);
         let (_, sd2) = sample_mean_sd(&g2);
         let (_, sd_all) = sample_mean_sd(&grouped.numbers);
-        return post_sdtest_two(session, g1.len(), sd1, g2.len(), sd2, sd_all);
+        return post_sdtest_two(session, g1.len() as f64, sd1, g2.len() as f64, sd2, sd_all);
     }
 
     let Some((lhs_raw, rhs_raw)) = spec.split_once("==").or_else(|| spec.split_once('=')) else {
@@ -2527,7 +2540,7 @@ pub fn exec_sdtest(session: &mut StataSession, rest: &str) -> Result<(), Session
         let mut xs2 = numbers_in(session, v2, &used)?;
         let (_, sd1) = sample_mean_sd(&xs1);
         let (_, sd2) = sample_mean_sd(&xs2);
-        let (n1, n2) = (xs1.len(), xs2.len());
+        let (n1, n2) = (xs1.len() as f64, xs2.len() as f64);
         xs1.append(&mut xs2);
         let (_, sd_all) = sample_mean_sd(&xs1);
         return post_sdtest_two(session, n1, sd1, n2, sd2, sd_all);
@@ -2548,7 +2561,7 @@ pub fn exec_sdtest(session: &mut StataSession, rest: &str) -> Result<(), Session
         return Err(SessionError::runtime(2000, "no observations"));
     }
     let (_, sd) = sample_mean_sd(&xs);
-    let [df, chi2, p_two] = post_sdtest_one(session, xs.len(), sd, sd0);
+    let [df, chi2, p_two] = post_sdtest_one(session, xs.len() as f64, sd, sd0);
     session.write_output_line(&format!(
         "One-sample test of variance: chi2({df:.0}) = {chi2:.4}, 2*Pr = {p_two:.4}"
     ));
@@ -2557,14 +2570,14 @@ pub fn exec_sdtest(session: &mut StataSession, rest: &str) -> Result<(), Session
 
 /// The results of a test of one variance, all missing where the statistic is: `sd0` of 0 or a single
 /// row. Returns the degrees of freedom, the statistic and its p-value.
-fn post_sdtest_one(session: &mut StataSession, n: usize, sd: f64, sd0: f64) -> [f64; 3] {
-    let df = (n - 1) as f64;
+fn post_sdtest_one(session: &mut StataSession, n: f64, sd: f64, sd0: f64) -> [f64; 3] {
+    let df = n - 1.0;
     let chi2 = df * (sd * sd) / (sd0 * sd0);
     let p_u = crate::estimation::ml_common::chi2_tail(df, chi2);
     let p_l = (1.0 - p_u).clamp(0.0, 1.0);
     let p_two = both_tails(p_l.min(p_u));
     session.r_returns_mut().clear();
-    set_r_num(session, "N", n as f64);
+    set_r_num(session, "N", n);
     set_r_num(session, "sd", sd);
     set_r_num(session, "df", df);
     set_r_num(session, "chi2", chi2);
@@ -2590,13 +2603,16 @@ pub(crate) fn not_a_number(token: &str) -> SessionError {
     SessionError::runtime(7, format!("'{token}' found where number expected"))
 }
 
-/// `#obs #mean #sd` of `sdtesti`. Black-box Stata 19.5: the mean may be missing, and so has to be the
-/// standard deviation of a single row.
-fn sdtesti_sample(tokens: &[&str]) -> Result<(usize, f64, f64), SessionError> {
+/// `#obs #mean #sd` of `sdtesti` and `ttesti`. Black-box Stata 19.5: one row has no standard
+/// deviation, only 0 or missing can stand there. Without a mean `sdtesti` still has its test.
+pub(crate) fn sample_arguments(
+    tokens: &[&str],
+    needs_mean: bool,
+) -> Result<[f64; 3], SessionError> {
     let number = |token: &str| number_argument(token).ok_or_else(|| not_a_number(token));
     let (n, mean, sd) = (number(tokens[0])?, number(tokens[1])?, number(tokens[2])?);
     let refused = |rc, what: &str| Err(SessionError::runtime(rc, what));
-    if n.is_nan() || sd.is_nan() && n != 1.0 {
+    if n.is_nan() || needs_mean && mean.is_nan() || sd.is_nan() && n != 1.0 {
         return refused(416, "missing values encountered");
     }
     if n < 0.0 || sd < 0.0 {
@@ -2608,10 +2624,11 @@ fn sdtesti_sample(tokens: &[&str]) -> Result<(usize, f64, f64), SessionError> {
     if n == 0.0 {
         return refused(2000, "no observations");
     }
-    if n == 1.0 && !sd.is_nan() {
+    if n == 1.0 && sd > 0.0 {
         return refused(499, "the standard deviation of one observation is missing");
     }
-    Ok((n as usize, mean, sd))
+    let defined = n > 1.0 && sd.is_finite();
+    Ok([n, mean, if defined { sd } else { f64::NAN }])
 }
 
 /// Execute `sdtesti #obs #mean #sd #val` (one-sample) or `sdtesti #obs1 #mean1 #sd1 #obs2 #mean2 #sd2`.
@@ -2624,7 +2641,7 @@ pub fn exec_sdtesti(session: &mut StataSession, rest: &str) -> Result<(), Sessio
     let toks: Vec<&str> = main.split_whitespace().collect();
     match toks.len() {
         4 => {
-            let (n, _, sd) = sdtesti_sample(&toks[..3])?;
+            let [n, _, sd] = sample_arguments(&toks[..3], false)?;
             let sd0 = number_argument(toks[3]).ok_or_else(|| not_a_number(toks[3]))?;
             if sd0.is_nan() {
                 return Err(SessionError::runtime(416, "missing values encountered"));
@@ -2633,17 +2650,17 @@ pub fn exec_sdtesti(session: &mut StataSession, rest: &str) -> Result<(), Sessio
                 let what = "the hypothesized standard deviation must not be negative";
                 return Err(SessionError::runtime(411, what));
             }
+            let sd0 = if sd0.is_finite() { sd0 } else { f64::NAN };
             post_sdtest_one(session, n, sd, sd0);
             Ok(())
         }
         6 => {
-            let (n1, mean1, sd1) = sdtesti_sample(&toks[..3])?;
-            let (n2, mean2, sd2) = sdtesti_sample(&toks[3..])?;
+            let [n1, mean1, sd1] = sample_arguments(&toks[..3], false)?;
+            let [n2, mean2, sd2] = sample_arguments(&toks[3..], false)?;
             // Without both means the values have no standard deviation together.
-            let (w1, w2) = (n1 as f64, n2 as f64);
-            let between = w1 * w2 / (w1 + w2) * (mean1 - mean2).powi(2);
-            let within = (w1 - 1.0) * sd1 * sd1 + (w2 - 1.0) * sd2 * sd2;
-            let sd_all = ((within + between) / (w1 + w2 - 1.0)).sqrt();
+            let between = n1 * n2 / (n1 + n2) * (mean1 - mean2).powi(2);
+            let within = (n1 - 1.0) * sd1 * sd1 + (n2 - 1.0) * sd2 * sd2;
+            let sd_all = ((within + between) / (n1 + n2 - 1.0)).sqrt();
             post_sdtest_two(session, n1, sd1, n2, sd2, sd_all)
         }
         count => Err(SessionError::runtime(
@@ -3041,6 +3058,13 @@ pub fn exec_signtest(session: &mut StataSession, rest: &str) -> Result<(), Sessi
         ));
     };
     let rhs_ast = parse_expr(rhs_raw.trim())?;
+    let is_text = |name: &str| {
+        let variable = session.dataset().variable(name);
+        variable.is_some_and(|v| !v.storage_type().is_numeric())
+    };
+    if is_text(v1) || matches!(&rhs_ast, Expr::Ident(name) if is_text(name)) {
+        return Err(SessionError::type_mismatch("type mismatch"));
+    }
     let sample = eval_row_selection(session, if_expr.as_deref(), in_range.as_ref())?;
 
     let mut used = UsedRows::new(sample, session.dataset().n_obs());

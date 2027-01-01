@@ -102,6 +102,10 @@ fn variance_tests_without_a_statistic_parity() {
             "sdtesti 20 5 2 0",
             "sdtesti 20 . 2 1.5",
             "sdtesti 20 5 1e200 1.5",
+            "sdtesti 10 5 1e200 10 5 2e200",
+            "sdtesti 10 5 0 10 5 1e-200",
+            "sdtesti 1 5 0 10 5 1",
+            "sdtesti 10 5 1 1e500",
         ],
     );
 }
@@ -186,6 +190,8 @@ fn proportion_tests_without_a_statistic_parity() {
             "prtest b == .3 in 1",
             "prtest b == .3 if 0",
             "prtest b == 0",
+            "prtest b == hal",
+            "prtest b == al",
             "prtest b == 1",
             "prtest all == 1",
             "prtest b == -1",
@@ -199,6 +205,8 @@ fn proportion_tests_without_a_statistic_parity() {
             "prtesti 10 0 10 0",
             "prtesti 10 10 10 10, count",
             "prtesti 10 2 0, count",
+            "prtesti 10 2 .5, cou",
+            "prtesti 10 2 .5, count count",
             "prtesti 10 1 10 0",
             "prtesti 10 nan .5",
             "prtesti 1 0 .5",
@@ -250,6 +258,8 @@ fn signtest_with_comparisons_parity() {
             "signtest x = (g == 1) in 2/8",
             "signtest x = s == \"ab\"",
             "signtest x = s",
+            "signtest x = s if 0",
+            "signtest s = 1 if 0",
             "signtest x = m",
             "signtest x = y if x == y",
             "signtest c5 = 5",
@@ -279,6 +289,15 @@ fn ttesti_refuses_wrong_numbers_parity() {
             "ttesti 10 5 2 10 4 .",
             "ttesti 10 5 2 1",
             "ttesti 10 5 2 10 4 1",
+            "ttesti 1 5 . 4",
+            "ttesti 1 5 1 4",
+            "ttesti 10 5 1 1 5 0",
+            "ttesti 10 5 1 1 5 0, unequal",
+            "ttesti 1 5 . 10 4 1, welch",
+            "ttesti 10 5 1 1 4 1",
+            "ttesti 10 5 1e500 1",
+            "ttesti 10 . 2 1",
+            "ttesti 0 5 2 1",
         ],
     );
 }
@@ -304,4 +323,34 @@ fn estpost_prtest_without_a_statistic_parity() {
             "estpost summarize nosuch",
         ],
     );
+}
+
+/// `oneway` is built in: the command runs although a program has its name, and leaves nothing in `r()`
+/// when it stops. A program named `robvar` runs instead of the command and keeps `r()`.
+#[test]
+fn programs_named_like_tests_parity() {
+    let show = format!(
+        "{HEAD}program show\n    trytest robvar x\n    trytest oneway x g, bogusoption\nend\n\
+         program robvar\n    exit 7\nend\nprogram oneway\n    display \"mine\"\nend\n"
+    );
+    let name = "programs_named_like_tests";
+    let case = DiffCase::new(name, "run show.do\nshow\nclear\n* @OBSERVE\n")
+        .with_input_file("show.do", show.into_bytes())
+        .compare_stdout(true);
+    run_case_from_env(&case, &GoldenStore::workspace_default())
+        .unwrap_or_else(|e| panic!("{name} failed: {e}"));
+}
+
+/// The same for a private program of an ado-file. Black-box Stata 19.5 keeps `r()` here.
+#[test]
+fn private_program_named_like_a_test_keeps_results() {
+    let dir = tempfile::tempdir().unwrap();
+    let helper = "program callshelper\n    capture median\n    assert _rc == 7\nend\n\
+                  program median\n    exit 7\nend\n";
+    std::fs::write(dir.path().join("callshelper.ado"), helper).unwrap();
+    let mut session = rustata_kernel::StataSession::new(dir.path());
+    session.set_output_enabled(false);
+    let script = "program stale, rclass\n    return scalar stale = 1\nend\nstale\ncallshelper\n\
+                  assert r(stale) == 1\ncapture median\nassert _rc != 0 & missing(r(stale))\n";
+    session.run_script(script).unwrap();
 }

@@ -18,7 +18,7 @@ use rustata_mata::stdlib::{Numeric, numeric_function};
 use statrs::distribution::{ChiSquared, ContinuousCDF, Normal, StudentsT};
 
 use crate::commands::inspect::first_columns;
-use crate::commands::nonparam::{not_a_number, number_argument};
+use crate::commands::nonparam::{not_a_number, number_argument, sample_arguments};
 use crate::commands::result_tables::{TTestForm, t_test};
 use crate::commands::stats::UsedRows;
 use crate::commands::vars_egen::lookup_value_label;
@@ -13014,40 +13014,33 @@ pub fn exec_ttesti(session: &mut StataSession, rest: &str) -> Result<(), Session
     }
     let level = parse_level(session, opts)?;
     let alpha = (1.0 - level / 100.0) / 2.0;
-    let nums: Vec<f64> = main
-        .split_whitespace()
-        .map(|token| match number_argument(token) {
-            Some(number) if number.is_nan() => {
-                Err(SessionError::runtime(416, "missing values encountered"))
-            }
-            Some(number) => Ok(number),
-            None => Err(not_a_number(token)),
-        })
-        .collect::<Result<_, _>>()?;
+    let tokens: Vec<&str> = main.split_whitespace().collect();
     let ci = |m: f64, se: f64, df: f64| {
         let c = invttail(df, alpha);
         (m - c * se, m + c * se)
     };
     let mut store = ReturnStore::default();
-    let table = match nums.as_slice() {
-        [n1, m1, sd1, mu0] => {
-            if *n1 < 1.0 || n1.fract() != 0.0 || *sd1 < 0.0 {
-                return Err(SessionError::runtime(198, "ttesti: invalid arguments"));
+    let table = match tokens.as_slice() {
+        [sample @ .., mu0] if sample.len() == 3 => {
+            let [n1, m1, sd1] = sample_arguments(sample, true)?;
+            let mu0 = number_argument(mu0).ok_or_else(|| not_a_number(mu0))?;
+            if mu0.is_nan() {
+                return Err(SessionError::runtime(416, "missing values encountered"));
             }
             let df = n1 - 1.0;
             let se = sd1 / n1.sqrt();
             let t = (m1 - mu0) / se;
-            let (lb, ub) = ci(*m1, se, df);
+            let (lb, ub) = ci(m1, se, df);
             for (k, v) in [
-                ("N_1", *n1),
-                ("mu_1", *m1),
+                ("N_1", n1),
+                ("mu_1", m1),
                 ("df_t", df),
                 ("t", t),
                 ("p", 2.0 * ttail(df, t.abs())),
                 ("p_l", t_cdf(df, t)),
                 ("p_u", ttail(df, t)),
                 ("se", se),
-                ("sd_1", *sd1),
+                ("sd_1", sd1),
                 ("level", level),
                 ("lb_1", lb),
                 ("ub_1", ub),
@@ -13062,19 +13055,10 @@ pub fn exec_ttesti(session: &mut StataSession, rest: &str) -> Result<(), Session
             };
             t_test(&store, &form)
         }
-        [n1, m1, sd1, n2, m2, sd2] => {
-            if *n1 < 1.0
-                || n1.fract() != 0.0
-                || *n2 < 1.0
-                || n2.fract() != 0.0
-                || *sd1 < 0.0
-                || *sd2 < 0.0
-            {
-                return Err(SessionError::runtime(198, "ttesti: invalid arguments"));
-            }
-            two_sample_summary(
-                &mut store, *n1, *m1, *sd1, *n2, *m2, *sd2, unequal, welch, level,
-            );
+        samples if samples.len() == 6 => {
+            let [n1, m1, sd1] = sample_arguments(&samples[..3], true)?;
+            let [n2, m2, sd2] = sample_arguments(&samples[3..], true)?;
+            two_sample_summary(&mut store, n1, m1, sd1, n2, m2, sd2, unequal, welch, level);
             let form = TTestForm::Two {
                 head: "",
                 names: ["x", "y"],
