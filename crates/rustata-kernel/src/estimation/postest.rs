@@ -12546,16 +12546,19 @@ pub fn exec_lincom(session: &mut StataSession, rest: &str) -> Result<(), Session
 
 /// `e(df_r)` as the last linear regression left it, whatever a program has stored since. Black-box
 /// Stata 19.5: `lincom` goes on with it, and so does `test` of a term of `anova`. Results that
-/// came with `ereturn post` have none.
+/// came with `ereturn post` have none, and neither have `areg` with clusters other than the absorbed
+/// variable and `xtreg, fe` outside its usual routine (such clusters, `dfadj`, `nonest`, version 13).
 pub(crate) fn fitted_df_r(session: &StataSession) -> Option<f64> {
     let est = session.active_estimation()?;
-    let is_linear = match est.cmd.as_str() {
-        "regress" | "areg" | "rreg" | "anova" | "prais" => true,
-        "xtreg" => est.macros.get("model").is_some_and(|model| model == "fe"),
+    let text = |name: &str| est.macros.get(name).map(String::as_str);
+    let has_own = match est.cmd.as_str() {
+        "regress" | "rreg" | "anova" | "prais" => true,
+        "areg" => text("clustvar").is_none_or(|var| Some(var) == text("absvar")),
+        "xtreg" => text("estmethod") == Some("xtreg_fe"),
         _ => false,
     };
-    let has_prefix = est.macros.get("prefix").is_some_and(|p| !p.is_empty());
-    if !is_linear || has_prefix || est.macros.contains_key(POSTED_VARIANCE) {
+    let has_prefix = text("prefix").is_some_and(|prefix| !prefix.is_empty());
+    if !has_own || has_prefix || est.macros.contains_key(POSTED_VARIANCE) {
         return None;
     }
     if let Some(df) = residual_df_of_cluster_hc(est) {

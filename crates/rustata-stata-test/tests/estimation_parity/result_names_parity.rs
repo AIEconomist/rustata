@@ -165,6 +165,26 @@ foreach post in "post B W, noclear" "repost V = W" {
         display " " r(df_r) " " %9.0g r(p)
     }
 }
+program changed_fit, eclass
+    args command change
+    quietly `command'
+    ereturn `change'
+end
+generate byte group = mod(g, 2)
+quietly xtset g
+local own `""areg y x z, absorb(g) vce(cluster g)" "xtreg y x z, fe vce(cluster g)""'
+local new `""areg y x z, absorb(g) vce(cluster group)" "xtreg y x z, fe dfadj""'
+local new `"`new' "xtreg y x z, fe vce(cluster group)" "version 13: xtreg y x z, fe""'
+foreach command in `own' `new' {
+    display "`command'"
+    foreach change in "scalar df_r = 8" "local df_r 8" "local df_r" {
+        changed_fit "`command'" "`change'"
+        quietly lincom x
+        display "  `change': " r(df) " " %9.0g r(p) _continue
+        quietly test x
+        display " " r(df_r) " " %9.0g r(chi2) " " %9.0g r(p)
+    }
+}
 change "anova y g c.x" 8
 quietly test g
 display r(df_r) " " %9.0g r(F)
