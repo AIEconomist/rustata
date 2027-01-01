@@ -2845,6 +2845,16 @@ fn margins_labels(results: &crate::session::ReturnStore) -> Vec<(String, String)
     out
 }
 
+/// Black-box Stata 19.5: after `svy:`, `margins` does not take `e(df_r)` from a text.
+fn check_survey_df_r(e: &ReturnStore, nose: bool) -> Result<(), SessionError> {
+    let is_survey = e.get_macro("prefix") == Some("svy");
+    if is_survey && !nose && e.get_scalar("df_r").is_none() && e.macro_number("df_r").is_some() {
+        let text = "e(df_r) of survey results must be a scalar";
+        return Err(SessionError::runtime(4027, text));
+    }
+    Ok(())
+}
+
 fn scalar_f64(s: &StataScalar) -> Option<f64> {
     match s {
         StataScalar::Float(v) => Some(*v),
@@ -9924,6 +9934,8 @@ fn exec_margins_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
                         || tobit_uses_t
                         || explicit_xb_uses_t);
             let df = e.get_scalar("df_r").and_then(scalar_f64);
+            let df = df.or_else(|| e.macro_number("df_r"));
+            check_survey_df_r(&e, opts.nose)?;
             (uses_t && df.is_some(), df.filter(|_| uses_t))
         }
     };
@@ -17470,6 +17482,7 @@ fn exec_ordered_margins(
     let level = opts
         .level
         .unwrap_or_else(|| crate::runtime::ado_spine::confidence_level(session));
+    check_survey_df_r(e, opts.nose)?;
     let model_df_r = e.get_scalar("df_r").and_then(|s| match s {
         StataScalar::Float(d) if d.is_finite() && *d > 0.0 => Some(*d),
         _ => None,
@@ -18486,6 +18499,7 @@ fn exec_mlogit_margins(
     let level = opts
         .level
         .unwrap_or_else(|| crate::runtime::ado_spine::confidence_level(session));
+    check_survey_df_r(e, opts.nose)?;
     let model_df_r = e.get_scalar("df_r").and_then(|s| match s {
         StataScalar::Float(d) if d.is_finite() && *d > 0.0 => Some(*d),
         _ => None,

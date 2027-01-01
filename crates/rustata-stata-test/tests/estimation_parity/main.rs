@@ -50,6 +50,7 @@ mod program_results_parity;
 mod rdrobust_parity;
 mod reghdfe;
 mod regress;
+mod result_names_parity;
 mod result_tables;
 mod separated_fit_parity;
 mod shared_frailty_parity;

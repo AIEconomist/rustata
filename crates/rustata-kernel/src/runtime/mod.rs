@@ -5983,6 +5983,7 @@ fn exec_return_command(
             };
             let val = eval_scalar_expr(session, expression.trim())?;
             let store = return_store_mut(session, target);
+            drop_same_name(store, target, name);
             if target == ReturnTarget::R {
                 // Black-box Stata 19.5: one that is set again counts as the last.
                 store.scalars.remove(name);
@@ -6007,7 +6008,13 @@ fn exec_return_command(
             } else {
                 return_macro_literal_value(val_tail)?
             };
-            return_store_mut(session, target).set_macro(name, val);
+            let store = return_store_mut(session, target);
+            drop_same_name(store, target, name);
+            store.scalars.remove(name);
+            // Black-box Stata 19.5: without a text there is no result.
+            if !val.is_empty() {
+                store.set_macro(name, val);
+            }
             Ok(())
         }
         "mat" | "matr" | "matri" | "matrix" if target != ReturnTarget::S => {
@@ -6039,7 +6046,11 @@ fn exec_return_command(
                 session.remove_matrix(source)
             }
             .ok_or_else(|| SessionError::runtime(111, format!("matrix {source} not found")))?;
-            return_store_mut(session, target).set_matrix(name, matrix);
+            let store = return_store_mut(session, target);
+            if target == ReturnTarget::R {
+                store.scalars.remove(name);
+            }
+            store.set_matrix(name, matrix);
             Ok(())
         }
         // `ereturn post` is valid anywhere (interactively and in any program class).
@@ -6114,8 +6125,20 @@ fn return_scalar(
     let (cmd_name, required_class) = target.command();
     require_store_class(session, target, required_class, cmd_name)?;
     let value = value(session)?;
-    return_store_mut(session, target).set_scalar(name, value);
+    let store = return_store_mut(session, target);
+    drop_same_name(store, target, name);
+    store.set_scalar(name, value);
     Ok(())
+}
+
+/// Drop the macro and the matrix with the name of a new result. Black-box Stata 19.5: a name has
+/// one result, whatever its kind. But a new matrix leaves a macro beside it (`ereturn matrix` a
+/// scalar too), and the matrices `e(b)`, `e(V)` and `e(Cns)` stay.
+fn drop_same_name(store: &mut ReturnStore, target: ReturnTarget, name: &str) {
+    store.macros.remove(name);
+    if target != ReturnTarget::E || !matches!(name, "b" | "V" | "Cns") {
+        store.matrices.remove(name);
+    }
 }
 
 /// The name that begins the text behind `return scalar` or `return local`, and what follows it.
