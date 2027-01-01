@@ -70,7 +70,7 @@ The last line finds Stata on the `PATH` or in `RUSTATA_STATA_BIN`. The tests als
 
 ## 4. Write the test
 
-Cut the problem down to a short do-file with made-up data. Put it into a `DiffCase` in the suite that fits, as in [CONTRIBUTING.md](../../../CONTRIBUTING.md#2-write-the-test-before-the-fix). Never write, edit or delete a file in `tests/differential/golden/` by hand.
+Cut the problem down to a short do-file with made-up data. Put it into a `DiffCase` in a new `.rs` file in the folder of the suite that fits, with a plain line `mod <name>;` in that folder's `main.rs`, as in [CONTRIBUTING.md](../../../CONTRIBUTING.md#2-write-the-test-before-the-fix). Never write, edit or delete a file in `tests/differential/golden/` by hand.
 
 ### Path 1
 
@@ -108,7 +108,7 @@ Change as little as the fix needs, for one command or one closely related group 
 
 Then go through the list in [Try to break your own fix](../../../CONTRIBUTING.md#5-try-to-break-your-own-fix) with inputs that look different from the issue, and add a test for each difference you find.
 
-Never loosen a tolerance, or remove or skip a test, to get a pass. Until a maintainer has approved it, the guard on GitHub stays red if you add or change a golden, set a tolerance, remove, rename or skip a test, or edit the test harness, build files, scripts, workflows or these instructions. That's expected for a golden on Path 2. For anything else, give the reason in the pull request.
+Never loosen a tolerance, or remove or skip a test, to get a pass. Until a maintainer has approved it, the guard on GitHub stays red if you add or change a golden, set a tolerance, edit an existing parity test, remove or skip any other test, or edit the test harness, build files, scripts, workflows or these instructions. That's expected for a golden on Path 2. For anything else, give the reason in the pull request.
 
 ## 6. Run the full check
 

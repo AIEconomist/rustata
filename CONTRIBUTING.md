@@ -86,7 +86,7 @@ If a whole Stata command is missing, look it up on the [roadmap](https://rustata
 4. **Do the work.** [Fix a gap](#fix-a-gap) has the steps. Keep each pull request to one command, or one closely related group of options.
 5. **Open the pull request** against `master`. Fill in the template and leave **Allow edits by maintainers** checked.
 
-On GitHub, a guard looks for forbidden files in every commit, and a second check builds your branch and runs tests without Stata. The second one waits until a maintainer starts it. The guard also stays red until a maintainer has approved the commit if you add or change a golden, set a tolerance, remove, rename or skip a test, or edit the test harness, build files, scripts, workflows or the instructions for agents. That's expected for a golden on Path 2. For anything else on this list, say in the pull request why you need it.
+On GitHub, a guard looks for forbidden files in every commit, and a second check builds your branch and runs tests without Stata. The second one waits until a maintainer starts it. The guard also stays red until a maintainer has approved the commit if you add or change a golden, set a tolerance, edit an existing parity test, remove or skip any other test, or edit the test harness, build files, scripts, workflows or the instructions for agents. That's expected for a golden on Path 2. For anything else on this list, say in the pull request why you need it.
 
 We then check the results against StataNow/SE 19.5. If only details are left, we push them to your branch ourselves instead of asking you for another round.
 
@@ -131,6 +131,8 @@ Add your test to the suite that fits, under `crates/rustata-stata-test/tests/`:
 | `graphics_parity` | Graphs |
 | `mata_lang_parity` | Mata, programs, macros and control flow |
 | `community_parity` | Community packages |
+
+Each suite is a folder. Put your test in a new `.rs` file there, and add a plain line `mod <name>;` to the folder's `main.rs`. Only these two pass the guard on GitHub without a maintainer's approval: editing an existing parity test file, or a file in `tests/differential/` other than `pending_goldens.txt`, needs one.
 
 Here is a complete test for the example above:
 
