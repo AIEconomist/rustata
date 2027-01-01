@@ -12421,7 +12421,7 @@ fn run_shadowing_user_program(
         session.restore_at_program_end();
         crate::runtime::end_sortpreserve(session, saved);
     }
-    session.pop_program_class(run_result.is_ok());
+    session.pop_program_class();
     session.pop_local_frame();
     run_result.map(|_| ())
 }

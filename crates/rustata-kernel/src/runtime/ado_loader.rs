@@ -35,6 +35,7 @@ use crate::dataset::{
     StataValue, StataVariable,
 };
 use crate::estimation::postest::{MATRIX_SCALAR_FUNCS, split_top_commas};
+use crate::runtime::by_groups::MarkedGroup;
 use crate::runtime::expr::{Expr, eval_expr, eval_numeric_bound, parse_expr};
 use crate::runtime::source::is_valid_stata_name;
 use crate::session::{
@@ -10206,7 +10207,7 @@ fn convert_typed_option(
             if rules.fv && vars.terms.is_empty() {
                 vars = all_variables(session);
             }
-            let stored = syntax_fv_terms(&vars)?;
+            let mut stored = syntax_fv_terms(&vars)?;
             if stored.len() < rules.min.unwrap_or(1) {
                 return Err(SessionError::runtime(102, "too few variables specified"));
             }
@@ -10214,6 +10215,10 @@ fn convert_typed_option(
                 && stored.len() > max
             {
                 return Err(SessionError::runtime(103, "too many variables specified"));
+            }
+            if let Some(numbers) = group_numbers(session) {
+                stored.retain(|term| term != numbers);
+                vars.terms.retain(|(term, _)| term != numbers);
             }
             for (term, _) in &vars.terms {
                 for var in term_base_vars(term) {
@@ -10246,6 +10251,14 @@ fn is_missing_literal(text: &str) -> bool {
         [b'.', c] => c.is_ascii_lowercase(),
         _ => false,
     }
+}
+
+/// The variable that `syntax` leaves out of its lists after it has counted them: under `by`, the
+/// one with the numbers of the groups. Black-box Stata 19.5 goes by the local `_byindex`, which a
+/// program may change.
+fn group_numbers(session: &StataSession) -> Option<&str> {
+    let name = session.local_macro("_byindex");
+    name.filter(|name| !name.is_empty())
 }
 
 /// The locals of the main element. An error in the number or the types of the variables goes to
@@ -10289,7 +10302,12 @@ fn syntax_main(
             if is_missing && !rules.default_none {
                 vars = all_variables(session);
             }
-            let stored = syntax_fv_terms(&vars)?;
+            let mut stored = syntax_fv_terms(&vars)?;
+            let n_listed = stored.len();
+            if let Some(numbers) = group_numbers(session) {
+                stored.retain(|term| term != numbers);
+                vars.terms.retain(|(term, _)| term != numbers);
+            }
             let has_wrong_type = |term: &str| {
                 term_base_vars(term).iter().any(|name| {
                     let var = session.dataset().variable(name);
@@ -10300,7 +10318,7 @@ fn syntax_main(
                 })
             };
             let is_counted = |error: &SessionError| !(is_missing && rules.fv && error.rc() == 103);
-            *deferred = count_error(stored.len()).filter(is_counted).or_else(|| {
+            *deferred = count_error(n_listed).filter(is_counted).or_else(|| {
                 let wrong_type = vars.terms.iter().any(|(term, _)| has_wrong_type(term));
                 wrong_type.then(|| SessionError::runtime(109, "type mismatch"))
             });
@@ -11812,7 +11830,7 @@ fn strip_keyword<'a>(text: &'a str, keyword: &str) -> &'a str {
 }
 
 /// Per-observation `if`/`in`/weight selection (`zeroweight` keeps zero weights), intersected with
-/// the current `byable(recall)` contiguous range when `apply_by_range == true`.
+/// the rows of the current `byable(recall)` group when `apply_by_range == true`.
 pub(crate) fn base_mark_selection(
     session: &StataSession,
     if_text: &str,
@@ -11854,21 +11872,30 @@ pub(crate) fn base_mark_selection(
         check_whole_expression(session, wexp, false)?;
         Some(parse_expr(&native_expression(session, wexp)?)?)
     };
+    let group = match apply_by_range {
+        true => crate::runtime::ado_spine::rows_of_by_group(session)?,
+        false => None,
+    };
     let n = session.dataset().n_obs();
     if n == 0 {
         return Ok(crate::commands::RowSelection::Range(0, 0));
     }
-    let extra_range = if apply_by_range {
-        crate::runtime::ado_spine::by_group_range(session)
-    } else {
-        None
+    let (extra_range, group_mask) = match group {
+        Some(MarkedGroup::Range(range)) => (Some(range), None),
+        Some(MarkedGroup::Mask(mask)) => (None, Some(mask)),
+        None => (None, None),
     };
-    let sel = crate::commands::eval_row_selection_with_extra_range(
+    let mut sel = crate::commands::eval_row_selection_with_extra_range(
         session,
         if_ast.as_ref(),
         range.as_ref(),
         extra_range,
     )?;
+    if let Some(mask) = group_mask {
+        let mut both = vec![false; n];
+        sel.for_each_row(|row| both[row] = mask[row]);
+        sel = crate::commands::RowSelection::Mask(both);
+    }
     if let Some(ast) = weight_ast {
         // The whole column at once, unless only a small `by` group is asked for.
         let weights = (sel.count() > n / 8)

@@ -2,6 +2,7 @@ pub mod ado_loader;
 pub mod ado_spine;
 pub(crate) mod ado_support;
 mod ado_vectors;
+mod by_groups;
 pub mod control_flow;
 pub(crate) mod exact_digits;
 pub mod expr;
@@ -1087,12 +1088,18 @@ fn dispatch_with_by_prefix(
                     last: true,
                     n1: 1,
                     n2: session.dataset().n_obs(),
-                    range: None,
+                    rows: None,
                 },
             );
             let result = dispatch_command(session, ctx, line_number, inner_body);
             ado_spine::clear_pending_by(session);
-            result
+            match result {
+                Err(err) if by_goes_on_after(&err, false) => {
+                    write_error_of_group(session, &err);
+                    Ok(Flow::Normal)
+                }
+                result => result,
+            }
         }
         ByClass::Program(ByableMode::Recall { noheader }) => run_by_recall(
             session,
@@ -1148,9 +1155,8 @@ fn run_by_per_group(
     for (start, end) in bounds {
         session.in_later_by_group = start > 0;
         if session.output_enabled() {
-            session.write_output_line(&"-".repeat(79));
             let header = crate::commands::wrangle::by_group_header(&original, &by_vars, start);
-            session.write_output_line(&header);
+            write_by_header(session, &header, start == 0 || !is("count", 3));
         }
         let rows: Vec<usize> = (start..end).collect();
         match original.select_rows_when_read(rows) {
@@ -1187,7 +1193,7 @@ fn run_by_per_group(
                     session.write_output_line("no observations");
                 }
             }
-            Err(_) if rc0 => {}
+            Err(err) if rc0 && err.rc() != 1 => {}
             Err(err) if matches!(err.rc(), 2000 | 2001) && !is("tabdisp", 4) => {
                 if !correlates {
                     session.r_returns_mut().clear();
@@ -1210,7 +1216,9 @@ fn run_by_per_group(
 
 /// Run a `byable(recall)` program once per `by` group over the whole dataset: the group is
 /// exposed through `_by()`, `_byindex()`, `_byn1()`, `_byn2()` and restricts `mark` /
-/// `marksample`; everything else (`_N`, `count`, `summarize`) sees all observations.
+/// `marksample`; everything else (`_N`, `count`, `summarize`) sees all observations. Those numbers
+/// stay as they are at the start, while the marks follow the rows of the group when the program
+/// changes the data (see [`by_groups`]).
 fn run_by_recall(
     session: &mut StataSession,
     ctx: ExecCtx<'_>,
@@ -1227,16 +1235,23 @@ fn run_by_recall(
         bounds.push((start, end));
         row = end;
     }
+    let mut groups = by_groups::NumberedGroups::new(session, &bounds)?;
     let previous_ctx = session.set_by_group_context(None);
     session.enter_by_recall();
     let _positions = KeptPositions::new();
     let mut outcome = Ok(Flow::Normal);
     for (index, (start, end)) in bounds.into_iter().enumerate() {
+        let (first, rows) = match groups.find(session, &by_vars, index) {
+            Ok(found) => found,
+            Err(err) => {
+                outcome = Err(err);
+                break;
+            }
+        };
         if !noheader && session.output_enabled() {
-            session.write_output_line(&"-".repeat(79));
             let header =
-                crate::commands::wrangle::by_group_header(session.dataset(), &by_vars, start);
-            session.write_output_line(&header);
+                crate::commands::wrangle::by_group_header(session.dataset(), &by_vars, first);
+            write_by_header(session, &header, true);
         }
         ado_spine::set_pending_by(
             session,
@@ -1248,14 +1263,14 @@ fn run_by_recall(
                 last: index + 1 == context.group_count(),
                 n1: start + 1,
                 n2: end,
-                range: Some(start..end),
+                rows: Some(rows),
             },
         );
         let result = dispatch_command(session, ctx, line_number, inner_body);
         ado_spine::clear_pending_by(session);
         match result {
             Ok(_) => {}
-            Err(_) if rc0 => {}
+            Err(err) if by_goes_on_after(&err, rc0) => write_error_of_group(session, &err),
             Err(err) => {
                 outcome = Err(err);
                 break;
@@ -1263,8 +1278,39 @@ fn run_by_recall(
         }
     }
     session.exit_by_recall();
+    groups.finish(session);
     session.set_by_group_context(previous_ctx);
     outcome
+}
+
+/// Whether `by` runs the next group after `err`. Black-box Stata 19.5: always after r(2000) and
+/// r(2001), no or too few observations, and the whole command then ends without an error. With
+/// `rc0` after every other error as well, but not after r(1), a break.
+fn by_goes_on_after(err: &SessionError, rc0: bool) -> bool {
+    matches!(err.rc(), 2000 | 2001) || rc0 && err.rc() != 1
+}
+
+/// The message of a group that ended with an error, after which `by` goes on.
+fn write_error_of_group(session: &mut StataSession, err: &SessionError) {
+    if session.output_enabled() {
+        let message = match err.rc() {
+            2000 => "no observations",
+            2001 => "insufficient observations",
+            _ => return,
+        };
+        session.write_output_line(message);
+    }
+}
+
+/// Print `header` below a rule. Black-box Stata 19.5: with a blank line in front, which `count` has
+/// only for its first group.
+fn write_by_header(session: &mut StataSession, header: &str, blank_line: bool) {
+    if blank_line {
+        session.write_output_line("");
+    }
+    let rule = "-".repeat(session.linesize());
+    session.write_output_line(&rule);
+    session.write_output_line(header);
 }
 
 /// Conservative check for whether `body` references Stata's `e(...)` or `r(...)` namespace (e.g.
@@ -1489,10 +1535,9 @@ fn run_by_masked(
         }
         eststo_group_idx += 1;
         if session.output_enabled() {
-            session.write_output_line(&"-".repeat(79));
             let header =
                 crate::commands::wrangle::by_group_header(session.dataset(), &by_vars, start);
-            session.write_output_line(&header);
+            write_by_header(session, &header, true);
         }
         let by_title = eststo_rest.is_some().then(|| {
             let t = eststo_by_group_title(session.dataset(), &by_vars, start);
@@ -1519,9 +1564,11 @@ fn run_by_masked(
             // r(2001)) is skipped and the remaining groups still run (overall rc 0); the
             // command's own failure semantics decide which `e()` survives.
             // `eststo` is a program that captures the command it runs, which leaves `_rc` behind.
-            Err(err) if rc0 || matches!(err.rc(), 2000 | 2001) => {
+            Err(err) if by_goes_on_after(&err, rc0) => {
                 if is_eststo {
                     session.set_last_rc(err.rc());
+                } else {
+                    write_error_of_group(session, &err);
                 }
             }
             Err(err) => {
@@ -4393,7 +4440,7 @@ fn exec_user_program(
         session.restore_at_program_end();
         end_sortpreserve(session, saved);
     }
-    session.pop_program_class(run_result.is_ok());
+    session.pop_program_class();
     session.pop_local_frame();
     run_result.map(|_| ())
 }

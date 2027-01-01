@@ -27,6 +27,7 @@ use crate::session::{
 
 use super::ado_loader::{bind_command_line, check_brackets, quoted_end, strip_enclosing_quotes};
 use super::ado_support::{bound, settle_result_notes};
+use super::by_groups::{GroupRows, MarkedGroup};
 use super::source::is_valid_stata_name;
 
 // =============================================================================================
@@ -60,9 +61,8 @@ pub(crate) struct ByCall {
     /// First and last observation (1-based) of the group (`_byn1()`, `_byn2()`).
     pub n1: usize,
     pub n2: usize,
-    /// `byable(recall)`: contiguous row range `start..end` of the current group (restricts
-    /// `mark` / `marksample` in O(1) without allocating an O(N) mask per group).
-    pub range: Option<std::ops::Range<usize>>,
+    /// `byable(recall)`: the rows of the group, for `mark` and `marksample`.
+    pub rows: Option<GroupRows>,
 }
 
 /// Per-program-call state (aligned with executing user programs).
@@ -229,6 +229,9 @@ pub(crate) fn enter_program(session: &mut StataSession) {
     let by = session.ado_spine_mut().pending_by.take();
     if let Some(by) = &by {
         session.set_local_macro("_byvars", by.byvars.clone());
+        if let Some(rows) = &by.rows {
+            session.set_local_macro("_byindex", rows.variable.clone());
+        }
         if by.onecall && by.rc0 {
             session.set_local_macro("_byrc0", ", rc0");
         }
@@ -277,19 +280,12 @@ fn current_by(session: &StataSession) -> Option<&ByCall> {
         .and_then(|f| f.by.as_ref())
 }
 
-/// The current `byable(recall)` group's contiguous row range (for `mark` / `marksample` without
-/// `noby`), clamped to the current observation count so programs that shrink the dataset (e.g.
-/// `preserve` + `keep in ...`) intersect the group bounds rather than dropping the restriction.
-#[must_use]
-pub(crate) fn by_group_range(session: &StataSession) -> Option<std::ops::Range<usize>> {
-    let n_obs = session.dataset().n_obs();
-    current_by(session)
-        .and_then(|by| by.range.clone())
-        .map(|r| {
-            let start = r.start.min(n_obs);
-            let end = r.end.min(n_obs).max(start);
-            start..end
-        })
+/// The rows of the current `byable(recall)` group, for `mark` and `marksample` without `noby`.
+pub(crate) fn rows_of_by_group(
+    session: &StataSession,
+) -> Result<Option<MarkedGroup>, SessionError> {
+    let rows = current_by(session).and_then(|by| by.rows.as_ref());
+    rows.map(|rows| rows.now(session)).transpose()
 }
 
 /// `_by()`, `_byindex()`, `_byn1()`, `_byn2()`; `None` for any other function name.

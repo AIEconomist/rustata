@@ -31,7 +31,10 @@ use std::cmp::Ordering;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
 
+use crate::byte_text::display_text;
+use crate::commands::community_helpers::format_cell;
 use crate::commands::data_glue::{collapse_percentile, detail_percentile};
+use crate::commands::vars_egen::lookup_value_label;
 use crate::commands::{
     RowSelection, abbreviated_variable_index, eval_row_mask, eval_row_selection, extract_if_in,
     is_valid_stata_varname, join_range_spacing, parse_options, resolve_varlist, split_options,
@@ -8668,16 +8671,31 @@ pub fn exec_stack(session: &mut StataSession, rest: &str) -> Result<(), SessionE
     Ok(())
 }
 
-/// Text of a `-> g = 1, h = "a"` by-group header for the group starting at `row`.
+/// The line `-> g = 1, h = a` in front of the results of the group that starts at `row`.
+///
+/// Black-box Stata 19.5: values stand in their format or as their value label, and a long string
+/// is cut to 40 characters.
 #[must_use]
 pub fn by_group_header(ds: &StataDataset, by_vars: &[String], row: usize) -> String {
-    let parts: Vec<String> = by_vars
-        .iter()
-        .filter_map(|name| {
-            let var = ds.variable(name)?;
-            Some(format!("{name} = {}", Cell::of(var.data(), row).text()))
-        })
-        .collect();
+    let part = |name: &String| {
+        let var = ds.variable(name)?;
+        let value = var.data().get(row)?;
+        let text = match &value {
+            StataValue::Numeric(number) => match lookup_value_label(ds, var, *number) {
+                Some(label) => display_text(label).into_owned(),
+                None => format_cell(*number, &var.display_format).trim().to_string(),
+            },
+            text => {
+                let text = String::from_utf8_lossy(text.as_bytes_if_string()?);
+                match text.char_indices().nth(40) {
+                    Some(_) => text.chars().take(38).chain("..".chars()).collect(),
+                    None => text.into_owned(),
+                }
+            }
+        };
+        Some(format!("{name} = {text}"))
+    };
+    let parts: Vec<String> = by_vars.iter().filter_map(part).collect();
     format!("-> {}", parts.join(", "))
 }
 

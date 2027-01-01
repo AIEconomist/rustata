@@ -4075,17 +4075,15 @@ pub(crate) fn exec_args(session: &mut StataSession, rest: &str) -> Result<(), Se
 
 /// `error exp`: raise return code `exp` (`error 0` does nothing).
 pub(crate) fn exec_error(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
-    let rest = rest.trim();
-    if rest.is_empty() {
-        return Err(SessionError::syntax("error requires a return code"));
-    }
-    let rc = match eval_scalar_expr(session, rest)? {
-        StataScalar::Float(v) if v.fract() == 0.0 && (0.0..=32_767.0).contains(&v) => v as i32,
-        _ => {
-            return Err(SessionError::syntax(format!(
-                "invalid return code `{rest}`"
-            )));
-        }
+    // Black-box Stata 19.5: the number is rounded, one below 0, above 100000 or missing is r(100000),
+    // and what cannot be read is r(197).
+    let rc = match eval_scalar_expr(session, rest.trim()) {
+        Ok(StataScalar::Float(code)) => match (code + 0.5).floor() {
+            code if (0.0..=100_000.0).contains(&code) => code as i32,
+            _ => 100_000,
+        },
+        Ok(StataScalar::Missing(_)) => 100_000,
+        _ => return Err(SessionError::runtime(197, "invalid syntax")),
     };
     if rc == 0 {
         return Ok(());

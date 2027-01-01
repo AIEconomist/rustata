@@ -3052,13 +3052,11 @@ impl StataSession {
             .push((class == ProgramClass::RClass).then(ReturnStore::default));
     }
 
-    /// Leave the innermost program. An `rclass` program that completed (`post`) replaces `r()`
-    /// with its pending `return` results (clearing `r()` when it returned nothing).
-    pub(crate) fn pop_program_class(&mut self, post: bool) {
+    /// Leave the innermost program. An `rclass` program replaces `r()` with its pending `return`
+    /// results (clearing `r()` when it returned nothing), also when it ends with an error.
+    pub(crate) fn pop_program_class(&mut self) {
         self.program_class_stack.pop();
-        if let Some(Some(pending)) = self.pending_r_returns.pop()
-            && post
-        {
+        if let Some(Some(pending)) = self.pending_r_returns.pop() {
             self.r_returns = pending;
             self.displayed_etable = None;
             self.r_returns_etable_grace = 0;
@@ -3258,6 +3256,7 @@ impl StataSession {
         if !resources.came_back {
             self.drop_temporary_variables(&allocated, prefixed_vars);
         }
+        self.drop_temporary_variables_elsewhere(&allocated);
         self.with_unnoted_spine(|session| {
             session.ado_spine.drop_temporary_holds(&allocated);
         });
@@ -3390,6 +3389,20 @@ impl StataSession {
                 }
             } else {
                 let _ = self.dataset.remove_variables(&unique);
+            }
+        }
+    }
+
+    /// Drop the variables named by `temps` from the frames that are not the current one: a program
+    /// may have copied them or changed the frame (black-box Stata 19.5).
+    fn drop_temporary_variables_elsewhere(&mut self, temps: &[&String]) {
+        let is_held = |data: &StataDataset| temps.iter().any(|temp| data.variable(temp).is_some());
+        if !self.other_frames.values().any(is_held) {
+            return;
+        }
+        for data in self.other_frames.values_mut() {
+            for temp in temps {
+                let _ = data.remove_variable(temp);
             }
         }
     }
@@ -3584,6 +3597,15 @@ impl StataSession {
         let name = self.next_temp_name();
         self.current_frame_resources().tempvars.push(name.clone());
         name
+    }
+
+    /// Forget the last name of [`Self::allocate_tempvar`] after its variable was dropped, so that
+    /// a long loop does not collect such names. Its number stays used, as in Stata 19.5.
+    pub(crate) fn forget_tempvar(&mut self, name: &str) {
+        let names = &mut self.current_frame_resources().tempvars;
+        if names.last().is_some_and(|last| last == name) {
+            names.pop();
+        }
     }
 
     /// Allocate a frame-scoped `tempname`; a scalar, matrix, or file handle of that name is
