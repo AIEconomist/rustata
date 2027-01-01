@@ -389,7 +389,7 @@ foreach fit in "x z, strata(s name) offset(off) vce(cluster g)" "c.x##i.three z 
 }
 quietly stcox x z, strata(s) nolog
 local fitted "`e(cmdline)'"
-foreach options in "" "nohr" "hr" "level(90)" "coeflegend" "noshow" "nolog" "efron" "strata(s)" ///
+foreach options in "" "nohr" "hr" "level(90)" "coeflegend hr" "nohr hr" "noshow" "nolog" "efron" "strata(s)" ///
     "basesurv(new)" "vce(robust)" "iterate(3)" "noheader" "junk" {
     return clear
     capture stcox, `options'

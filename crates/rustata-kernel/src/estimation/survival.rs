@@ -3117,7 +3117,7 @@ fn replay_stcox(session: &mut StataSession, options: &str) -> Result<(), Session
         return Err(SessionError::runtime(301, "last estimates not found"));
     };
     let mut level = crate::runtime::ado_spine::confidence_level(session);
-    let (mut nohr, mut hr) = (false, false);
+    let (mut nohr, mut hr, mut legend) = (false, false, false);
     for opt in split_option_tokens(options) {
         let lower = opt.name.to_ascii_lowercase();
         if is_level_option(&lower) {
@@ -3126,7 +3126,7 @@ fn replay_stcox(session: &mut StataSession, options: &str) -> Result<(), Session
             nohr |= lower == "nohr";
             hr |= lower == "hr";
         } else if is_table_option(&lower, opt.arg.is_some()) {
-            nohr |= is_legend_option(&lower);
+            legend |= is_legend_option(&lower);
         } else {
             return Err(SessionError::option_not_allowed(&opt.name));
         }
@@ -3135,7 +3135,7 @@ fn replay_stcox(session: &mut StataSession, options: &str) -> Result<(), Session
         return Err(SessionError::option_not_allowed("hr"));
     }
     let display = crate::estimation::result::DisplayOptions {
-        eform: !nohr,
+        eform: !nohr && !legend,
         ..Default::default()
     };
     est.replay_display_as(session, "stcox", level, display)?;
@@ -4677,8 +4677,8 @@ fn exec_stcox_inner(
         }
     }
     sig_vars.extend(with_levels);
-    sig_vars.extend(cluster_var.iter().chain(&offset_var).cloned());
-    sig_vars.extend(extra_any.iter().skip(cluster_var.iter().count()).cloned());
+    let others = cluster_var.iter().chain(&shared).chain(&offset_var);
+    sig_vars.extend(others.chain(&strata_vars).cloned());
     if !sch_names.is_empty() {
         macros.insert("vl_sch".into(), sch_names.join(" "));
     }
