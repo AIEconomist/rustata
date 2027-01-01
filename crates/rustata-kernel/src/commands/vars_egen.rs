@@ -3617,6 +3617,16 @@ pub(crate) fn label_key(v: StataNum) -> Option<i32> {
     }
 }
 
+/// As much of a label as `decode` and `egen, concat()` keep: at most `max` bytes, and no part of a
+/// letter.
+fn first_bytes_of_label(text: &[u8], max: usize) -> &[u8] {
+    let len = match std::str::from_utf8(text) {
+        Ok(text) => text.floor_char_boundary(max),
+        Err(_) => text.len().min(max),
+    };
+    &text[..len]
+}
+
 pub(crate) fn lookup_value_label<'a>(
     ds: &'a StataDataset,
     var: &StataVariable,
@@ -4605,14 +4615,8 @@ fn exec_decode(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
         })
         .unwrap_or(0);
     let text_of = |code: i32| -> &[u8] {
-        let Some(text) = ds.value_label_entry_bytes(lname, code) else {
-            return &[];
-        };
-        let len = match std::str::from_utf8(text) {
-            Ok(text) => crate::dataset::truncate_utf8_bytes(text, maxlen).len(),
-            Err(_) => text.len().min(maxlen),
-        };
-        &text[..len]
+        ds.value_label_entry_bytes(lname, code)
+            .map_or(&[], |text| first_bytes_of_label(text, maxlen))
     };
     // Many observations share few labels: each label is looked up once.
     let mut texts: HashMap<i32, &[u8], FxBuildHasher> = HashMap::default();

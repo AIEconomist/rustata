@@ -13,7 +13,9 @@ use crate::commands::{
 };
 use crate::dataset::{ColumnData, StataDataset, StataNum, StataValue, StataVariable};
 use crate::estimation::pairwise::{numbers_of_columns, sums_of_pairs, sums_side_by_side};
-use crate::estimation::sample::{WeightKind, extract_weight_clause};
+use crate::estimation::sample::{
+    WeightKind, extract_weight_clause, extract_weight_clause_with_default,
+};
 use crate::runtime::expr::{Expr, eval_expr, parse_expr};
 use crate::session::{
     MatrixCell, SessionError, StataMatrix, StataMissing, StataScalar, StataSession,
@@ -1668,7 +1670,7 @@ fn estpost_tabulate(session: &mut StataSession, rest: &str) -> Result<(), Sessio
             }
         }
     }
-    let (body, weight) = extract_weight_clause(main_raw)?;
+    let (body, weight) = extract_weight_clause_with_default(main_raw, WeightKind::Frequency)?;
     let (varlist_raw, if_expr, in_range) = extract_if_in(&body)?;
     let vars = resolve_varlist(session.dataset(), varlist_raw.trim(), false)?;
     if vars.is_empty() {

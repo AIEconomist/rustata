@@ -52,6 +52,12 @@ egen some = concat(tag x) if _n > 2, decode format(%9.1f)
 egen codes = concat(x tag)
 decode x, generate(decoded)
 decode x, generate(short) maxlength(3)
+label define accents 2 "é" 3 "日本" 4 " no" .a "Écarté" .b "Refusé" .z "日本語"
+label values x accents
+foreach length in 1 2 3 6 {{
+    egen letters`length' = concat(x x), decode maxlength(`length') punct("/")
+    decode x, generate(alone`length') maxlength(`length')
+}}
 * @OBSERVE
 "#
     );
@@ -136,9 +142,9 @@ foreach options in "" chi2 lrchi2 gamma taub "chi2 nototal" "missing gamma" {
         display "[`weight'], `options': " _rc " `e(cmd)' " e(N) " " e(chi2) " " %9.5f e(gamma)
     }
 }
-foreach call in "a longname [aw=w] if x > 99, chi2" "a longname [aw=-w], chi2" "a c [aw=w], exact" "a c [iw=w], exact" "a [aw=w]" {
+foreach call in "a longname [aw=w] if x > 99, chi2" "a longname [aw=-w], chi2" "a c [aw=w], exact" "a c [iw=w], exact" "a [aw=w]" "a longname [w=w], chi2" {
     capture estpost tabulate `call'
-    display "`call': " _rc
+    display "`call': " _rc " `e(wtype)' " e(N)
 }
 "#;
     let show = format!("{WEIGHTED}\nprogram show\n{calls}\nend\n");

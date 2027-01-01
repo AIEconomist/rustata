@@ -20,9 +20,12 @@ impl NumberStyle<'_> {
             && let Some(code) = label_key(number)
             && let Some(text) = self.data.value_label_entry_bytes(name, code)
         {
-            let length = self.max_length.unwrap_or(text.len()).min(text.len());
-            out.extend_from_slice(&text[..length]);
-            return;
+            let text = first_bytes_of_label(text, self.max_length.unwrap_or(text.len()));
+            // Black-box Stata 19.5: the value stands in where no whole letter fits.
+            if !text.is_empty() {
+                out.extend_from_slice(text);
+                return;
+            }
         }
         let format = self.format.as_ref();
         let text = format
