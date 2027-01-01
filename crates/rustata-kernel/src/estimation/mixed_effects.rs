@@ -1875,7 +1875,7 @@ pub(super) fn cholesky_lower(a: &[f64], dim: usize) -> Option<Vec<f64>> {
 }
 
 /// Forward + backward Cholesky solve `L L' x = rhs` for `dim x dim` lower-triangular `L`.
-fn cholesky_solve(l: &[f64], rhs: &[f64], dim: usize) -> Vec<f64> {
+pub(super) fn cholesky_solve(l: &[f64], rhs: &[f64], dim: usize) -> Vec<f64> {
     let mut y = vec![0.0; dim];
     for i in 0..dim {
         let mut s = rhs[i];
@@ -5646,7 +5646,8 @@ fn exec_mixed_inner(
     let level = crate::runtime::ado_spine::confidence_level(session);
     let level = levels.resolve(level, false)?;
     let variances = metric.variances(cmd == "mixed");
-    let reml = reml_opt.unwrap_or(false);
+    // Before version 12 the default was restricted maximum likelihood.
+    let reml = reml_opt.unwrap_or_else(|| session.version_num() < 12.0);
     if let Some(ref dfm) = dfmethod_opt {
         if !reml && (abbrev(dfm, "satterthwaite", 3) || abbrev(dfm, "kroger", 3)) {
             return Err(SessionError::runtime(
@@ -5666,12 +5667,6 @@ fn exec_mixed_inner(
     let vce_opt = vce_builder.finish(|| VceSpec::Robust, VceSpec::Cluster);
     if let Some(ref v) = vce_opt {
         validate_ml_vce(v)?;
-        if reml && matches!(v, VceSpec::Robust | VceSpec::Cluster(_)) {
-            return Err(SessionError::runtime(
-                198,
-                "vce(robust) and vce(cluster) not allowed with REML",
-            ));
-        }
     }
 
     let ExtractedMixedClauses {
@@ -5938,6 +5933,13 @@ fn exec_mixed_inner(
     let n_orig = sample.n_kept();
     if n_orig == 0 {
         return Err(SessionError::runtime(2000, "no observations"));
+    }
+    // Stata looks for the variables and the rows first.
+    if reml && matches!(vce, VceSpec::Robust | VceSpec::Cluster(_)) {
+        return Err(SessionError::runtime(
+            198,
+            "vce(robust) and vce(cluster) not allowed with REML",
+        ));
     }
     let fw_counts: Vec<usize> = if has_obs_fw {
         let mut counts = Vec::with_capacity(n_orig);
@@ -6237,7 +6239,17 @@ fn exec_mixed_inner(
         put_macros(
             &mut macros,
             &[
-                ("cmd", "mixed"),
+                ("cmd", cmd),
+                (
+                    "title",
+                    if has_pweight || !matches!(vce, VceSpec::Oim) {
+                        "Mixed-effects regression"
+                    } else if reml {
+                        "Mixed-effects REML regression"
+                    } else {
+                        "Mixed-effects ML regression"
+                    },
+                ),
                 ("cmdline", &format!("{cmd} {}", rest.trim())),
                 ("depvar", &depvar),
                 ("predict", "mixed_p"),
@@ -6272,7 +6284,7 @@ fn exec_mixed_inner(
             );
         }
         let res = EstimationResult {
-            cmd: "mixed".to_string(),
+            cmd: cmd.to_string(),
             depvar,
             title: "Mixed-effects regression".to_string(),
             stripes,
@@ -11077,6 +11089,11 @@ fn exec_meglm_inner(
         }
     }
 
+    let (body, weight) =
+        extract_weight_clause_with_default(&parsed.fixed_main, WeightKind::Frequency)?;
+    if is_xtmelogit && weight.is_some() {
+        return Err(SessionError::runtime(101, "weights not allowed"));
+    }
     let vce_opt = vce_builder.finish(|| VceSpec::Robust, VceSpec::Cluster);
     if let Some(ref v) = vce_opt {
         validate_ml_vce(v)?;
@@ -11087,8 +11104,6 @@ fn exec_meglm_inner(
             ));
         }
     }
-    let (body, weight) =
-        extract_weight_clause_with_default(&parsed.fixed_main, WeightKind::Frequency)?;
     if let Some(ref w_clause) = weight
         && w_clause.kind == WeightKind::Analytic
     {

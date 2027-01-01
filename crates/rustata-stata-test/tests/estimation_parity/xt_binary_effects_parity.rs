@@ -40,6 +40,15 @@ fn robust_variance_with_other_points() {
     compare(case);
 }
 
+/// An offset that says the opposite of the outcomes puts some of them more than 6 away.
+#[test]
+fn robust_variance_with_far_outcomes() {
+    let case = DiffCase::new("xt_binary_effects_robust_far", FAR)
+        .require_matrices(["V"])
+        .tolerances(1e-7, 1e-6);
+    compare(case);
+}
+
 /// With large effects the nodes of a panel can have more than one place to rest, and the bread need
 /// not be positive definite, above all in long panels. The variance of Stata is not known then. The
 /// fit itself is.
@@ -150,6 +159,30 @@ foreach fit in "4 xtlogit intmethod(ghermite)" "4 xtlogit intpoints(30)" "0 xtlo
     matrix V = V \ (S[1, 1], S[2, 2], S[3, 3], cond(S[4, 4] < 1, S[4, 4], 0), e(chi2))
 }
 "#;
+
+const FAR: &str = r"
+matrix V = J(1, 6, .)
+foreach seed in 1 3 4 {
+    clear
+    set seed `seed'
+    quietly set obs 35
+    generate id = _n
+    generate double u = 1.5 * rnormal()
+    quietly expand 15
+    generate double x = rnormal()
+    generate byte z = runiform() < .5
+    generate double off = 1.5 * rnormal()
+    generate byte y = .1 + .8 * x - .5 * z + u + rlogistic() > 0
+    quietly xtset id
+    foreach command in xtlogit xtprobit {
+        foreach method in mvaghermite ghermite {
+            quietly `command' y x z, offset(off) vce(robust) intmethod(`method')
+            matrix S = e(V)
+            matrix V = V \ (S[1, 1], S[2, 2], S[3, 3], S[4, 4], S[1, 4], e(chi2))
+        }
+    }
+}
+";
 
 const SMALL: &str = r"
 clear
