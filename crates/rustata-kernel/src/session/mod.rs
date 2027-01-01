@@ -4088,7 +4088,10 @@ impl StataSession {
     /// `teffects`, `mixed`/`heckman` replays that write `r(table)` + `r(level)` without calling
     /// `set_displayed_etable`) onto `self.e_returns` before `r_returns` is overwritten or cloned.
     pub(crate) fn sync_active_etable_display_meta(&mut self) -> Option<f64> {
-        if self.displayed_etable.is_some() || self.r_returns.get_macro("cmd").is_some() {
+        if self.displayed_etable.is_some()
+            || self.r_returns.get_macro("cmd").is_some()
+            || self.r_returns.etable_display_level().is_some()
+        {
             return None;
         }
         let Some(StataScalar::Float(lv)) = self.r_returns.get_scalar("level") else {
@@ -4129,6 +4132,18 @@ impl StataSession {
         let level = *lv;
         self.e_returns.set_etable_display_level(level);
         Some(level)
+    }
+
+    /// `ereturn display` has put the table of the active results into `r()`, at this level and with
+    /// ratios or without. `etable` shows them in the same way from now on, but not the next results:
+    /// the level beside the table in `r()` says that there is nothing left to find out from it.
+    pub(crate) fn note_posted_display(&mut self, level: f64, is_ratio: bool) {
+        let was_ratio = self.e_returns.etable_display_eform() == Some(true);
+        self.e_returns.set_etable_display_level(level);
+        if is_ratio || was_ratio {
+            self.e_returns.set_etable_display_eform(is_ratio);
+        }
+        self.r_returns.set_etable_display_level(level);
     }
 
     pub(crate) fn displayed_etable(&self) -> Option<&DisplayedEtable> {

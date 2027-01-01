@@ -347,22 +347,23 @@ fn matrix_det(a: &[f64], k: usize) -> Option<f64> {
 /// - `ac_k = sum_t (y_t - ybar)(y_{t-k} - ybar) / sum_t (y_t - ybar)^2`
 /// - `pac_k` = coefficient on `L{k}.y` in OLS of `y_t` on `L1.y ... Lk.y` and `_cons`
 /// - `Q_m = n * (n + 2) * sum_{k=1}^m ac_k^2 / (n - k)` with `p_m = chi2tail(m, Q_m)`
-/// - Posts `r(lags)`, `r(ac1..k)`, `r(pac1..k)`, `r(q1..k)`, `r(p1..k)`, and `1 x k`
-///   matrices `r(AC)`, `r(PAC)`, `r(Q)`, `r(P)`.
+/// - Posts `r(lags)`, `r(ac1..k)`, `r(pac1..k)`, `r(q1..k)`, `r(p1..k)`, and the matrices `r(AC)`,
+///   `r(PAC)`, `r(Q)`, `r(P)` with one column for each lag that has a number. Without any number,
+///   as for a constant, there is no matrix.
 pub fn exec_corrgram(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     let (main, opts_raw) = split_options(rest);
-    let mut lags_opt: Option<usize> = None;
+    let mut lags_opt: Option<i64> = None;
     let mut use_yw = false;
     for opt in parse_options(opts_raw)? {
         let l = opt.name.to_ascii_lowercase();
         if !l.is_empty() && "lags".starts_with(&l) {
-            let v: usize = opt
+            let v: i64 = opt
                 .arg
                 .as_deref()
                 .unwrap_or("")
                 .trim()
                 .parse()
-                .map_err(|_| SessionError::syntax("lags() must be a positive integer"))?;
+                .map_err(|_| SessionError::syntax("lags() must be an integer"))?;
             lags_opt = Some(v);
         } else if l == "noplot" {
             // Display flag accepted.
@@ -398,21 +399,22 @@ pub fn exec_corrgram(session: &mut StataSession, rest: &str) -> Result<(), Sessi
     };
     let series = numbers(&mask);
     let n = series.len();
-    if n < 2 {
-        return Err(SessionError::runtime(2001, "insufficient observations"));
-    }
-    // Black-box Stata 19.5: default lags = `min(floor(N/2) - 2, 40)` (>= 1); explicit
-    // `lags() >= N` fails with `r(498)`.
-    let max_default = (n / 2).saturating_sub(2).clamp(1, 40).min(n - 1);
-    if let Some(req) = lags_opt
-        && (req == 0 || req >= n)
-    {
-        return Err(SessionError::runtime(
-            if req == 0 { 198 } else { 498 },
-            format!("lags({req}) out of range for {n} observations"),
-        ));
-    }
-    let n_lags = lags_opt.unwrap_or(max_default);
+    // Black-box Stata 19.5: default lags = `min(floor(N/2) - 2, 40)` (>= 1). An explicit `lags()`
+    // below 1 or not below N is `r(498)`, also with one observation or none.
+    let n_lags = match lags_opt {
+        Some(lags) => usize::try_from(lags)
+            .ok()
+            .filter(|lags| (1..n).contains(lags))
+            .ok_or_else(|| {
+                let message = format!("lags({lags}) out of range for {n} observations");
+                SessionError::runtime(498, message)
+            })?,
+        None if n == 0 => return Err(SessionError::runtime(2000, "no observations")),
+        None if n == 1 => {
+            return Err(SessionError::runtime(2001, "insufficient observations"));
+        }
+        None => (n / 2).saturating_sub(2).clamp(1, 40).min(n - 1),
+    };
 
     let nf = n as f64;
     let acs = series.autocorrelations(n_lags);
@@ -480,14 +482,18 @@ pub fn exec_corrgram(session: &mut StataSession, rest: &str) -> Result<(), Sessi
     if session.output_enabled() {
         session.write_output_line(" LAG       AC       PAC      Q     Prob>Q");
         session.write_output_line("-----------------------------------------");
+        let shown = |x: f64, digits: usize| match x.is_finite() {
+            true => format!("{x:.digits$}"),
+            false => ".".to_string(),
+        };
         for k in 0..n_lags {
             session.write_output_line(&format!(
-                "{:>4}   {:>8.4}  {:>8.4} {:>8.3} {:>7.4}",
+                "{:>4}   {:>8}  {:>8} {:>8} {:>7}",
                 k + 1,
-                acs[k],
-                pacs[k],
-                qs[k],
-                ps[k]
+                shown(acs[k], 4),
+                shown(pacs[k], 4),
+                shown(qs[k], 3),
+                shown(ps[k], 4)
             ));
         }
     }
@@ -502,31 +508,16 @@ pub fn exec_corrgram(session: &mut StataSession, rest: &str) -> Result<(), Sessi
         r.set_scalar(format!("q{idx}"), StataScalar::from_f64(qs[k]));
         r.set_scalar(format!("p{idx}"), StataScalar::from_f64(ps[k]));
     }
-    let col_stripes: Vec<(String, String)> = (1..=n_lags)
-        .map(|k| (String::new(), format!("lag{k}")))
-        .collect();
-    let row_stripe = vec![(String::new(), "r1".to_string())];
-    let mk = |vals: &[f64]| {
-        StataMatrix::new(
-            1,
-            n_lags,
-            row_stripe.clone(),
-            col_stripes.clone(),
-            vals.iter()
-                .map(|&v| {
-                    if v.is_finite() {
-                        MatrixCell::Finite(v)
-                    } else {
-                        MatrixCell::Missing(StataMissing::Dot)
-                    }
-                })
-                .collect(),
-        )
-    };
-    r.set_matrix("AC", mk(&acs));
-    r.set_matrix("PAC", mk(&pacs));
-    r.set_matrix("Q", mk(&qs));
-    r.set_matrix("P", mk(&ps));
+    for (name, values) in [("AC", &acs), ("PAC", &pacs), ("Q", &qs), ("P", &ps)] {
+        let known = (1..).zip(values).filter(|(_, v)| v.is_finite());
+        let (columns, cells): (Vec<_>, Vec<_>) = known
+            .map(|(lag, &v)| ((String::new(), format!("lag{lag}")), MatrixCell::Finite(v)))
+            .unzip();
+        if !cells.is_empty() {
+            let row = vec![(String::new(), "r1".to_string())];
+            r.set_matrix(name, StataMatrix::new(1, cells.len(), row, columns, cells));
+        }
+    }
     Ok(())
 }
 

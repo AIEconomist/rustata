@@ -22,7 +22,7 @@ use crate::commands::result_tables::{TTestForm, t_test};
 use crate::commands::stats::UsedRows;
 use crate::commands::vars_egen::lookup_value_label;
 use crate::commands::{RowSelection, eval_row_selection};
-use crate::dataset::types::stata_f64_sort_key;
+use crate::dataset::types::{MAX_STATA_DOUBLE, stata_f64_sort_key};
 use crate::dataset::{
     ColumnData, FxBuildHasher, StataDataset, StataNum, StataValue, StataVariable,
 };
@@ -9805,18 +9805,178 @@ fn eval_number(session: &StataSession, text: &str) -> Result<f64, SessionError> 
     }
 }
 
+/// The options of `ereturn display` that decide about numbers.
+struct PostedDisplay {
+    level: f64,
+    /// The text of `eform()`.
+    heading: Option<String>,
+    /// Whether `eform()` counts. It doesn't beside a legend, which shows the names of coefficients,
+    /// and where `e(k_eform)` is 0: after `proportion`, or a model that has only cut points.
+    is_ratio: bool,
+    /// The number of equations that `first` or `neq()` ask for.
+    equations: Option<usize>,
+}
+
+impl PostedDisplay {
+    /// The full names, the letters that are enough, and whether an argument belongs to it.
+    const OPTIONS: [(&str, usize, bool); 22] = [
+        ("level", 1, true),
+        ("eform", 5, true),
+        ("neq", 3, true),
+        ("cformat", 7, true),
+        ("pformat", 7, true),
+        ("sformat", 7, true),
+        ("fvwrap", 6, true),
+        ("fvwrapon", 8, true),
+        ("citype", 6, true),
+        ("first", 1, false),
+        ("plus", 2, false),
+        ("omitted", 4, false),
+        ("emptycells", 5, false),
+        ("baselevels", 4, false),
+        ("allbaselevels", 7, false),
+        ("fvlabel", 5, false),
+        ("lstretch", 8, false),
+        ("cnsreport", 4, false),
+        ("vsquish", 7, false),
+        ("markdown", 8, false),
+        ("coeflegend", 5, false),
+        ("selegend", 8, false),
+    ];
+    /// These have no form without `no`.
+    const OFF: [(&str, usize, bool); 2] = [("noci", 4, false), ("nopvalues", 4, false)];
+
+    /// Black-box Stata 19.5: names are lower case, and `no` in front switches an option off. An
+    /// option for the look of the table is accepted, but the table does not follow it. Without a
+    /// text, `eform()` is no option at all.
+    fn read(session: &StataSession, text: &str) -> Result<Self, SessionError> {
+        let find = |list: &[(&'static str, usize, bool)], typed: &str, has_arg: bool| {
+            let fits = |(full, least, takes_arg): &&(&str, usize, bool)| {
+                typed.len() >= *least && full.starts_with(typed) && *takes_arg == has_arg
+            };
+            list.iter().find(fits).map(|(full, ..)| *full)
+        };
+        let mut read = Self {
+            level: parse_level(session, "")?,
+            heading: None,
+            is_ratio: false,
+            equations: None,
+        };
+        let (mut seen, mut off): (Vec<&str>, Vec<&str>) = Default::default();
+        for option in crate::runtime::ado_loader::scan_syntax_options(text)? {
+            let refused = || SessionError::option_not_allowed(&option.raw);
+            let (typed, arg) = (option.name.as_str(), option.arg.as_deref());
+            let found = find(&Self::OPTIONS, typed, arg.is_some())
+                .or_else(|| find(&Self::OFF, typed, arg.is_some()));
+            let Some(name) = found else {
+                let typed = typed.strip_prefix("no").filter(|_| arg.is_none());
+                let name = typed.and_then(|typed| find(&Self::OPTIONS, typed, false));
+                off.push(name.ok_or_else(refused)?);
+                continue;
+            };
+            if name != "cnsreport" && seen.contains(&name) {
+                return Err(refused());
+            }
+            seen.push(name);
+            let arg = arg.unwrap_or_default();
+            let arg = arg.replace("`\"", "").replace("\"'", "").replace('"', "");
+            match (name, arg.trim()) {
+                ("first", _) => read.equations = Some(1),
+                (_, "") => {}
+                ("level", _) => read.level = parse_level(session, &option.raw)?,
+                ("eform", heading) => read.heading = Some(heading.to_string()),
+                ("neq", number) => {
+                    let number: i64 = number.parse().map_err(|_| refused())?;
+                    let wanted = usize::try_from(number).ok().filter(|n| *n > 0);
+                    read.equations = wanted.or(read.equations);
+                }
+                // The others, such as `citype(logit)`, have other confidence limits.
+                ("citype", kind) if !matches!(kind, "normal" | "wald") => {
+                    let text = format!("ereturn display: citype({kind}) is not supported");
+                    return Err(SessionError::runtime(198, text));
+                }
+                ("cformat" | "pformat" | "sformat", format)
+                    if !format.starts_with("%t")
+                        && !crate::runtime::ado_spine::is_numeric_display_format(format) =>
+                {
+                    return Err(SessionError::runtime(7, format!("invalid format {format}")));
+                }
+                _ => {}
+            }
+        }
+        let has = |name: &str| seen.contains(&name);
+        let free = ["vsquish", "markdown", "coeflegend", "selegend"];
+        if has("noci") && has("nopvalues")
+            || has("coeflegend") && has("selegend")
+            || off.iter().any(|name| has(name) && !free.contains(name))
+        {
+            return Err(SessionError::syntax("options may not be combined"));
+        }
+        let has_none = session.e_returns().get_scalar("k_eform") == Some(&StataScalar::Float(0.0));
+        let has_legend = has("coeflegend") || has("selegend");
+        read.is_ratio = read.heading.is_some() && !has_legend && !has_none;
+        Ok(read)
+    }
+}
+
+/// `exp(b)` with its standard error and limits in the columns of `table` that `is_ratio` names. As in
+/// Stata, what is too large for a number is missing.
+fn exponentiate_columns(table: &mut StataMatrix, is_ratio: impl Fn(usize) -> bool) {
+    let k = table.cols;
+    let values = mat_vals(table);
+    for column in (0..k).filter(|column| is_ratio(*column)) {
+        let ratio = values[column].exp();
+        let at = |row: usize| values[row * k + column];
+        let transformed = [
+            (0, ratio),
+            (1, ratio * at(1)),
+            (4, at(4).exp()),
+            (5, at(5).exp()),
+            (8, 1.0),
+        ];
+        for (row, value) in transformed {
+            table.values[row * k + column] = match value <= MAX_STATA_DOUBLE {
+                true => MatrixCell::Finite(value),
+                false => MatrixCell::Missing(StataMissing::Dot),
+            };
+        }
+    }
+}
+
 /// `ereturn display`: coefficient table from `e(b)`/`e(V)`.
 pub fn exec_ereturn_display(session: &mut StataSession, text: &str) -> Result<(), SessionError> {
-    let level = parse_level(session, crate::commands::split_options(text).1)?;
     let stripes = posted_coefs(session)?.b.col_stripes.clone();
+    let (main, options) = crate::commands::split_options(text);
+    if !main.trim().is_empty() {
+        return Err(SessionError::runtime(101, "varlist not allowed"));
+    }
+    let options = PostedDisplay::read(session, options)?;
+    let level = options.level;
     crate::runtime::ado_spine::check_error_codes(session)?;
-    let table = crate::runtime::ado_spine::generic_coef_table(session, level);
-    let values = table.map(|table| (table.row_stripes[2].1.clone(), mat_vals(&table)));
+    let mut equations: Vec<&str> = Vec::new();
+    for (equation, _) in &stripes {
+        if !equations.contains(&equation.as_str()) {
+            equations.push(equation);
+        }
+    }
+    let n_equations = equations.len();
+    let n_shown = options.equations.unwrap_or(n_equations).min(n_equations);
+    let mut table = crate::runtime::ado_spine::generic_coef_table(session, level);
+    if let Some(table) = table.as_mut().filter(|_| options.is_ratio) {
+        let shown = &equations[..n_shown];
+        exponentiate_columns(table, |column| shown.contains(&stripes[column].0.as_str()));
+    }
+    let values = table
+        .as_ref()
+        .map(|table| (table.row_stripes[2].1.clone(), mat_vals(table)));
     let (stat, values) = values.unwrap_or_default();
     let mut lines = vec![format!(
         "{:>12} | {:>11} {:>10} {stat:>8} {:>6}  [{level}% conf. interval]",
         "",
-        "Coefficient",
+        match &options.heading {
+            Some(heading) if options.is_ratio => heading,
+            _ => "Coefficient",
+        },
         "Std. err.",
         format!("P>|{stat}|")
     )];
@@ -9846,7 +10006,7 @@ pub fn exec_ereturn_display(session: &mut StataSession, text: &str) -> Result<()
     // Like Stata 19.5, `ereturn display` is r-class: `r(table)` (b, se, t|z, pvalue, ll, ul, df,
     // crit, eform rows), `r(level)`, `r(k_eform)`, and (when displayed) `r(PT)` (`k x 6` display
     // matrix) plus `r(PT_has_cnotes)`, `r(PT_has_legend)`, `r(PT_k_ctitles)`.
-    if let Some(table) = crate::runtime::ado_spine::generic_coef_table(session, level) {
+    if let Some(table) = table {
         let banner = session
             .e_returns()
             .get_macro("vcetype")
@@ -9877,10 +10037,15 @@ pub fn exec_ereturn_display(session: &mut StataSession, text: &str) -> Result<()
         } else {
             None
         };
+        // Without these options it is 1 here, also for several equations.
+        let k_eform = match options.heading.is_some() || options.equations.is_some() {
+            true => n_shown as f64,
+            false => 1.0,
+        };
         let r = session.r_returns_mut();
         r.clear();
         r.set_scalar("level", StataScalar::from_f64(level));
-        r.set_scalar("k_eform", StataScalar::from_f64(1.0));
+        r.set_scalar("k_eform", StataScalar::from_f64(k_eform));
         r.set_matrix("table", table);
         if let Some(pt_mat) = pt {
             r.set_scalar("PT_has_cnotes", StataScalar::from_f64(0.0));
@@ -9891,6 +10056,9 @@ pub fn exec_ereturn_display(session: &mut StataSession, text: &str) -> Result<()
             );
             r.set_matrix("PT", pt_mat);
         }
+        // `etable` has ratios in all equations or in none.
+        let is_ratio = options.is_ratio && n_shown == n_equations;
+        session.note_posted_display(level, is_ratio);
     }
     Ok(())
 }

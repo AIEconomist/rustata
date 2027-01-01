@@ -2505,6 +2505,8 @@ struct OlsDiagData {
     has_cons: bool,
     yhat: Vec<f64>,
     resid: Vec<f64>,
+    /// Whether the outcome is the same number in every row.
+    constant_outcome: bool,
     /// Residual variance `e(rss) / N` of the fit, which stays when the data change.
     s2: f64,
     /// Whether today's data still give every value of the design, and valid factor levels.
@@ -2805,6 +2807,7 @@ fn extract_ols_diag_inner(
     let resid: Vec<f64> = y.iter().zip(&yhat).map(|(yi, yh)| yi - yh).collect();
     let rss = e_scalar(session, "rss").unwrap_or_else(|| wss(&resid, &weights));
     Ok(OlsDiagData {
+        constant_outcome: y.windows(2).all(|pair| pair[0] == pair[1]),
         s2: rss / e_scalar(session, "N").unwrap_or(n_eff),
         values: sample.and(values),
         levels: check_design_levels(ds, &model.design, &sample_rows),
@@ -5511,7 +5514,7 @@ fn estat_bgodfrey(session: &mut StataSession, args: &str) -> Result<(), SessionE
         }
     }
 
-    let diag = extract_ols_diag(session, "estat bgodfrey")?;
+    let mut diag = extract_ols_diag(session, "estat bgodfrey")?;
     if !diag.wtype.is_empty() && diag.wtype != "aweight" && diag.wtype != "fweight" {
         return Err(SessionError::runtime(
             101,
@@ -5525,6 +5528,11 @@ fn estat_bgodfrey(session: &mut StataSession, args: &str) -> Result<(), SessionE
         ));
     }
     diag.check(true)?;
+    // The constant of the model explains a constant outcome exactly. What the sums leave is only
+    // rounding, and Stata has no test then.
+    if diag.constant_outcome && diag.has_cons {
+        diag.resid.fill(0.0);
+    }
     // Reject multi-panel data (`xtset id t`) with `r(459)`, matching Stata `estat bgodfrey`.
     let (period, obs_times) = sample_keys(session.dataset(), &diag.sample_rows)?;
     let (periods, obs) = Periods::new(obs_times.iter().copied().zip(0..).collect());
@@ -5591,7 +5599,7 @@ fn estat_bgodfrey(session: &mut StataSession, args: &str) -> Result<(), SessionE
         let r2 = if tss > 0.0 {
             (1.0 - rss / tss).clamp(0.0, 1.0)
         } else {
-            0.0
+            f64::NAN
         };
         let chi2 = (n_aux as f64) * r2;
         let df_f = p as f64;
@@ -5603,6 +5611,7 @@ fn estat_bgodfrey(session: &mut StataSession, args: &str) -> Result<(), SessionE
         } else {
             (0.0, chi2_tail(df_f, chi2))
         };
+        let p_val = if r2.is_nan() { f64::NAN } else { p_val };
         chi2_vals.push(chi2);
         f_vals.push(f_stat);
         df_vals.push(df_f);
@@ -5628,11 +5637,16 @@ fn estat_bgodfrey(session: &mut StataSession, args: &str) -> Result<(), SessionE
         session.write_output_line(
             "-------------+-------------------------------------------------------------",
         );
+        let shown = |x: f64, digits: usize| match x.is_nan() {
+            true => ".".to_string(),
+            false => format!("{x:.digits$}"),
+        };
         for i in 0..lags.len() {
-            let stat = if small { f_vals[i] } else { chi2_vals[i] };
+            let stat = shown(if small { f_vals[i] } else { chi2_vals[i] }, 3);
+            let p_val = shown(p_vals[i], 4);
             session.write_output_line(&format!(
-                "       {:>4}  |     {:>10.3}            {:>4}                 {:>7.4}",
-                lags[i], stat, lags[i], p_vals[i]
+                "       {:>4}  |     {stat:>10}            {:>4}                 {p_val:>7}",
+                lags[i], lags[i]
             ));
         }
         session.write_output_line(
@@ -5651,7 +5665,7 @@ fn estat_bgodfrey(session: &mut StataSession, args: &str) -> Result<(), SessionE
             vals.len(),
             vec![(String::new(), "r1".to_string())],
             cols,
-            vals.iter().copied().map(MatrixCell::Finite).collect(),
+            vals.iter().map(|&v| cell(v)).collect(),
         )
     };
     let begins = |place: &&usize| periods.earlier(**place, 1, period).is_none();
