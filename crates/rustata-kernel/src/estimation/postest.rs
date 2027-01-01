@@ -27,6 +27,8 @@ use crate::dataset::{
     ColumnData, FxBuildHasher, StataDataset, StataNum, StataValue, StataVariable,
 };
 use crate::estimation::factor::{FittedColumnSpec, FittedComponent, LevelTag, UnseenLevelPolicy};
+use crate::estimation::matlist::matlist_lines;
+use crate::estimation::matrix_text::matrix_list_lines;
 use crate::estimation::ml_common::in_key_order;
 use crate::estimation::ols_direct::is_exact_fit;
 use crate::estimation::ordered_products::matrix_product;
@@ -2782,7 +2784,7 @@ fn element_text(
         let args = split_top_commas(&normalize_operands(inner, true)?);
         if let Some(args) = per_observation_args(session, &args, evaluated) {
             // Errors do not depend on the observation, and `el()` reports other codes.
-            without_drawing(session, value)?;
+            session.without_drawing(value)?;
             return Ok(format!("el({name}, {})", args.join(", ")));
         }
     }
@@ -2846,9 +2848,9 @@ fn matrix_function_text(
         && matches!(func, "el" | "rownumb" | "colnumb")
         && let Some(mut args) = per_observation_args(session, args, evaluated)
     {
-        let checked = without_drawing(session, value)?;
+        let checked = session.without_drawing(value)?;
         let first = strip_balanced_parens(&args[0]);
-        let text = || without_drawing(session, || eval_rewritten_scalar(session, first));
+        let text = || session.without_drawing(|| eval_rewritten_scalar(session, first));
         if expr_mentions_dataset_var(session, first) && matches!(text(), Ok(StataScalar::String(_)))
         {
             // The variable names the matrix, even one that is called like a matrix. Inside a
@@ -2910,15 +2912,6 @@ fn varies_by_observation(session: &StataSession, expr: &Expr) -> bool {
             _ => crate::expr::is_random_function(name) || args.iter().any(varies),
         },
     }
-}
-
-/// Run `check` without using up random draws, for an expression evaluated again for each
-/// observation.
-fn without_drawing<T>(session: &StataSession, check: impl FnOnce() -> T) -> T {
-    let rng = session.rng_state();
-    let checked = check();
-    session.set_rng_state(rng);
-    checked
 }
 
 /// An equation reference `[eq]`: `#k` or an equation name, which may hold `.` (community
@@ -7329,74 +7322,30 @@ fn fmt_cell(v: f64) -> String {
 }
 
 fn matrix_list(session: &mut StataSession, text: &str) -> Result<(), SessionError> {
-    let (main, _) = crate::commands::split_options(text);
+    let (main, options) = crate::commands::split_options(text);
     let name = main.trim();
-    let m = command_matrix(session, name)?.clone();
-    print_matrix(session, name, &m);
+    let m = command_matrix(session, name)?;
+    let lines = matrix_list_lines(name, m, options, session.linesize())?;
+    for line in lines {
+        session.write_output_line(&line);
+    }
     Ok(())
 }
 
 /// `matlist matrix_exp [, options]`: display the value of a matrix expression (a matrix name,
 /// a subscripted range such as `A[1..k, 1..6]`, or any expression `matrix define` accepts).
-/// The display options (`format()`, `title()`, `nodotz`, ...) only change the layout and are
-/// accepted without effect on the listing.
 pub fn exec_matlist(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
-    // The options start at the first comma outside brackets, parentheses and quotes (the
-    // subscript `A[1..k, 1..6]` holds one).
-    let mut depth = 0usize;
-    let mut quoted = false;
-    let mut cut = rest.len();
-    for (i, c) in rest.char_indices() {
-        match c {
-            '"' => quoted = !quoted,
-            '(' | '[' if !quoted => depth += 1,
-            ')' | ']' if !quoted => depth = depth.saturating_sub(1),
-            ',' if !quoted && depth == 0 => {
-                cut = i;
-                break;
-            }
-            _ => {}
-        }
-    }
-    let text = rest[..cut].trim();
-    if text.is_empty() {
-        return Err(SessionError::syntax("matrix expression required"));
+    let (text, options) = crate::commands::split_options(rest);
+    if text.trim().is_empty() {
+        let message = "matrix name or matrix expression required";
+        return Err(SessionError::runtime(100, message));
     }
     // Black-box Stata 19.5: the results that a program is going to return are missing here.
-    let m = matrix_expression(session, text, None)?;
-    print_matrix(session, "", &m);
-    Ok(())
-}
-
-fn print_matrix(session: &mut StataSession, name: &str, m: &StataMatrix) {
-    let mut lines = if name.is_empty() {
-        Vec::new()
-    } else {
-        vec![format!("{name}[{},{}]", m.rows, m.cols)]
-    };
-    let label = |s: &(String, String)| {
-        if s.0.is_empty() {
-            s.1.clone()
-        } else {
-            format!("{}:{}", s.0, s.1)
-        }
-    };
-    let header: String = m
-        .col_stripes
-        .iter()
-        .map(|s| format!("{:>11}", label(s)))
-        .collect();
-    lines.push(format!("{:13}{header}", ""));
-    let v = mat_vals(m);
-    for i in 0..m.rows {
-        let row: String = (0..m.cols)
-            .map(|j| format!("{:>11}", fmt_cell(v[i * m.cols + j])))
-            .collect();
-        lines.push(format!("{:>12} {row}", label(&m.row_stripes[i])));
-    }
-    for line in lines {
+    let m = matrix_expression(session, text.trim(), None)?;
+    for line in matlist_lines(&m, options, session.linesize())? {
         session.write_output_line(&line);
     }
+    Ok(())
 }
 
 // =============================================================================================
@@ -14730,7 +14679,21 @@ pub fn exec_predictnl(session: &mut StataSession, rest: &str) -> Result<(), Sess
 
     if need_delta {
         let v_vals: Vec<f64> = v_mat.values.iter().map(cell_value).collect();
-        let z_crit = normal_critical_value(level);
+        // Black-box Stata 19.5: unlike for `nlcom`, only `.` leaves the normal distribution here. With
+        // a negative one or `.a` to `.z` there are no p-values and limits.
+        let old_df = super::nlcom::old_model_df(session)
+            .filter(|df| !matches!(df, StataScalar::Missing(StataMissing::Dot)))
+            .cloned();
+        let old_df_number = old_df
+            .as_ref()
+            .map(|df| super::nlcom::usable_df(df).unwrap_or(0.0));
+        let z_crit = match old_df_number {
+            Some(df) => {
+                let tail = (100.0 - level) / 200.0;
+                crate::runtime::expr_ext::eval_inv_t_tail_pub(df, tail).unwrap_or(f64::NAN)
+            }
+            None => normal_critical_value(level),
+        };
         let mut var_out = vec![f64::NAN; active_rows.len()];
         let mut se_out = vec![f64::NAN; active_rows.len()];
         let mut wald_out = vec![f64::NAN; active_rows.len()];
@@ -14767,7 +14730,11 @@ pub fn exec_predictnl(session: &mut StataSession, rest: &str) -> Result<(), Sess
             if vr > 0.0 {
                 let w = (yv * yv) / vr;
                 wald_out[idx] = w;
-                p_out[idx] = chi2tail(1.0, w);
+                p_out[idx] = match old_df_number {
+                    Some(df) if df > 0.0 => super::result::two_sided_tail(w.sqrt(), Some(df)),
+                    Some(_) => f64::NAN,
+                    None => chi2tail(1.0, w),
+                };
             }
             lo_out[idx] = yv - z_crit * sr;
             hi_out[idx] = yv + z_crit * sr;
@@ -14797,15 +14764,19 @@ pub fn exec_predictnl(session: &mut StataSession, rest: &str) -> Result<(), Sess
             }
         }
         if session.output_enabled() {
+            let (p_from, limits_from) = match old_df {
+                Some(df) => (format!("F(1,{df})"), format!("t({df})")),
+                None => ("chi-squared(1)".to_string(), "Z".to_string()),
+            };
             if p_var.is_some() {
-                session.write_output_line(
-                    "note: p-values are with respect to the chi-squared(1) distribution.",
-                );
+                session.write_output_line(&format!(
+                    "note: p-values are with respect to the {p_from} distribution."
+                ));
             }
             if ci_vars.is_some() {
-                session.write_output_line(
-                    "note: confidence intervals calculated using Z critical values.",
-                );
+                session.write_output_line(&format!(
+                    "note: confidence intervals calculated using {limits_from} critical values."
+                ));
             }
         }
     }

@@ -150,6 +150,7 @@ struct Settings {
     version: Version,
     user_version: Version,
     caller_version: u64,
+    own_dates: bool,
     default_numeric_type: StataStorageType,
     varabbrev: [bool; 2],
     /// `stepwise` has rules of its own for the bases of its fits.
@@ -443,6 +444,7 @@ impl Settings {
             version,
             user_version,
             caller_version,
+            own_dates,
             default_numeric_type,
             varabbrev,
             term_rules,
@@ -467,6 +469,7 @@ impl Settings {
             && or("version", *version == other.version)
             && or("user version", *user_version == other.user_version)
             && or("caller version", *caller_version == other.caller_version)
+            && or("rule of dates", *own_dates == other.own_dates)
             && or("type", *default_numeric_type == other.default_numeric_type)
             && or("varabbrev", *varabbrev == other.varabbrev)
             && or("rules of terms", *term_rules == other.term_rules)
@@ -953,6 +956,7 @@ impl StataSession {
             version,
             user_version,
             caller_version,
+            own_dates,
             default_numeric_type,
             varabbrev,
             matsize,
@@ -1061,6 +1065,7 @@ impl StataSession {
             workspace_policy: _,
             shell_policy: _,
             network_policy: _,
+            webuse_address: _,
             current_plot_name: _,
             plot_counter: _,
         } = self;
@@ -1093,6 +1098,7 @@ impl StataSession {
             version: version.clone(),
             user_version: user_version.clone(),
             caller_version: caller_version.to_bits(),
+            own_dates: *own_dates,
             default_numeric_type: *default_numeric_type,
             varabbrev: [*varabbrev, crate::commands::varabbrev_enabled()],
             term_rules: TermRules::of_this_thread(),

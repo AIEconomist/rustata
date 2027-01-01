@@ -8273,11 +8273,11 @@ mod coef_reference_tests {
 
 /// A variate drawn from the session generator, failing closed (instead of drawing a different
 /// stream) when the selected generator state is one Rustata cannot reproduce bit-exactly
-/// (`set rng mt64s`, or a foreign `set rngstate` code): such a draw is NaN.
+/// (`set rngstream`): such a draw is NaN.
 pub(crate) fn checked_draw(value: f64) -> Result<f64, SessionError> {
     if value.is_nan() {
         return Err(SessionError::not_implemented(
-            "random-number draws from the mt64s stream generator or a foreign rngstate",
+            rustata_mata::stdlib::random::NO_DRAWS,
         ));
     }
     Ok(value)

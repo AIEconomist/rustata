@@ -27,6 +27,7 @@ pub mod stats;
 pub mod tabdisp;
 pub mod vars_egen;
 pub(crate) mod weak_instrument_values;
+pub(crate) mod webuse;
 pub mod wrangle;
 pub mod xi;
 
