@@ -276,9 +276,24 @@ quietly regress y i.g##c.x i.g##c.x2
 quietly estat vce
 matrix F = r(V)
 matrix F = F[1..., 1]
+generate byte two = x > 0
+generate byte d2 = y > 3
+generate id = ceil(_n / 10)
+bysort id: generate time = _n
+quietly xtset id time
+local n 0
+foreach fit in "regress y i.two##c.x" "regress y 2.g 3.g" "regress y x iL.g" "regress y x i.g iL.g" ///
+    "regress y x iL.g i.g#c.x2" "biprobit (d = i.g) (d2 = i.g#c.x)" "biprobit (d = i.g) (d2 = 2.g)" {
+    quietly `fit'
+    quietly vce
+    matrix G`++n' = r(V)
+    matrix G`n' = G`n'[1..., 1]
+}
 "#;
     let case = DiffCase::new("estat_vce_omitted_terms", calls)
-        .require_matrices(["A", "B", "C", "D", "E", "F"])
+        .require_matrices([
+            "A", "B", "C", "D", "E", "F", "G1", "G2", "G3", "G4", "G5", "G6", "G7",
+        ])
         .tolerances(1e-9, 1e-7);
     run_case_from_env(&case, &GoldenStore::workspace_default())
         .unwrap_or_else(|e| panic!("{} parity failed: {e:?}", case.case_id));

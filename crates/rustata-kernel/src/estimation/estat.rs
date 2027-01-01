@@ -724,51 +724,55 @@ fn bn_label(pending: &mut Vec<(String, String)>, eq: &str, name: &str) -> Option
     Some(format!("{ops}bn.{var}"))
 }
 
-/// Black-box Stata 19.5 `estat vce`: base levels are left out, omitted coefficients are not. A factor
-/// of an equation without any `#b.` left has its first level written `#bn.` (`2bn.g`).
+/// The level of a factor in a part of a coefficient name, the marks and time-series operators behind
+/// it, and the factor with these operators: `(2, "oL", "L.g")` for `2oL.g`.
+fn level_of(part: &str) -> Option<(u64, &str, String)> {
+    let (ops, var) = part.rsplit_once('.')?;
+    let (level, ops) = ops.split_at(ops.chars().take_while(char::is_ascii_digit).count());
+    let lags = ops.trim_start_matches("bn").trim_start_matches(['b', 'o']);
+    Some((level.parse().ok()?, ops, format!("{lags}.{var}")))
+}
+
+/// Black-box Stata 19.5 `estat vce`: base levels are left out, omitted coefficients are not. If two or
+/// more levels of a factor are left, and no `#b.` in any equation, the first one is written `#bn.`.
 fn drop_base(session: &StataSession, m: &StataMatrix) -> StataMatrix {
     let states = CoefficientStates::new(session, &m.col_stripes);
     let (keep, dropped): (Vec<usize>, Vec<usize>) =
         (0..m.cols).partition(|&j| states.of(&m.col_stripes[j]) != Some(SummaryCells::Base));
-    // The equation, factor, level and operators of every factor level of a column.
-    let levels = |j: usize| {
-        let (eq, name) = &m.col_stripes[j];
-        name.split('#').filter_map(move |part| {
-            let (ops, var) = part.rsplit_once('.')?;
-            let digits = ops.chars().take_while(char::is_ascii_digit).count();
-            let (level, ops) = ops.split_at(digits);
-            Some((eq, var, level.parse::<u64>().ok()?, ops))
-        })
+    let levels = |columns: &[usize]| -> Vec<(u64, &str, String)> {
+        let parts = columns.iter().flat_map(|&j| m.col_stripes[j].1.split('#'));
+        parts.filter_map(level_of).collect()
     };
-    let is_base = |ops: &str| ops.contains('b') && !ops.contains("bn");
-    let bases = |columns: &[usize]| -> HashSet<(String, String)> {
-        (columns.iter().flat_map(|&j| levels(j)))
-            .filter(|(.., ops)| is_base(ops))
-            .map(|(eq, var, ..)| (eq.clone(), var.to_string()))
-            .collect()
-    };
-    let left = bases(&keep);
-    let mut first: HashMap<(String, String), u64> = HashMap::new();
-    for (eq, var, level, _) in keep.iter().flat_map(|&j| levels(j)) {
-        let least = first.entry((eq.clone(), var.to_string())).or_insert(level);
-        *least = level.min(*least);
+    let is_base = |ops: &str| ops.starts_with('b') && !ops.starts_with("bn");
+    let without_base: HashSet<String> = (levels(&dropped).into_iter())
+        .filter_map(|(_, ops, factor)| is_base(ops).then_some(factor))
+        .collect();
+    let mut left: HashMap<String, BTreeSet<u64>> = HashMap::new();
+    let mut with_base = HashSet::new();
+    for (level, ops, factor) in levels(&keep) {
+        if is_base(ops) {
+            with_base.insert(factor);
+        } else {
+            left.entry(factor).or_default().insert(level);
+        }
     }
-    let without_base = bases(&dropped);
-    first.retain(|factor, _| without_base.contains(factor) && !left.contains(factor));
-    let label = |j: usize| {
+    left.retain(|factor, levels| {
+        levels.len() > 1 && without_base.contains(factor) && !with_base.contains(factor)
+    });
+    let label = |part: &str| {
+        let marked = level_of(part).and_then(|(level, ops, factor)| {
+            let first = left.get(&factor)?.first() == Some(&level) && !ops.starts_with('b');
+            let (_, var) = part.rsplit_once('.')?;
+            first.then(|| format!("{level}bn{ops}.{var}"))
+        });
+        marked.unwrap_or_else(|| part.to_string())
+    };
+    let stripe = |&j: &usize| {
         let (eq, name) = &m.col_stripes[j];
-        let part = |part: &str| {
-            let marked = part.rsplit_once('.').and_then(|(ops, var)| {
-                let level = first.get(&(eq.clone(), var.to_string()))?.to_string();
-                let rest = ops.strip_prefix(&level)?;
-                matches!(rest, "" | "o").then(|| format!("{level}bn{rest}.{var}"))
-            });
-            marked.unwrap_or_else(|| part.to_string())
-        };
-        let parts: Vec<String> = name.split('#').map(part).collect();
+        let parts: Vec<String> = name.split('#').map(label).collect();
         (eq.clone(), parts.join("#"))
     };
-    let stripes: Vec<(String, String)> = keep.iter().map(|&j| label(j)).collect();
+    let stripes: Vec<(String, String)> = keep.iter().map(stripe).collect();
     let k = keep.len();
     let cells = (keep.iter()).flat_map(|&i| keep.iter().map(move |&j| m.values[i * m.cols + j]));
     StataMatrix::new(k, k, stripes.clone(), stripes, cells.collect())

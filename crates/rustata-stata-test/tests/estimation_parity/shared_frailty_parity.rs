@@ -64,7 +64,7 @@ fn residuals_with_shared_frailty_return_codes() {
 #[test]
 fn shared_frailty_with_far_offsets() {
     let case = DiffCase::new("stcox_shared_frailty_far_offsets", with_data(FAR))
-        .require_matrices(["FITS", "COUNTS", "V"])
+        .require_matrices(["FITS", "COUNTS", "V", "LATE"])
         .tolerances(1e-5, 2e-5);
     compare(case);
 }
@@ -324,8 +324,15 @@ generate double w = cond(late, rnormal(), 0)
 quietly stset t, failure(d) id(id)
 foreach size in 1 11.5 12 15 {
     generate double far = cond(late, `size', -`size')
-    quietly stcox x w, shared(g) offset(far)
+    quietly stcox x w, shared(g) offset(far) mgale(m)
     note_fit
+    quietly predict double c, csnell partial
+    quietly predict double r, deviance partial
+    foreach v in m c r {
+        quietly summarize `v' if late
+        matrix LATE = nullmat(LATE) \ (r(N), r(sd), r(min), r(max))
+    }
+    drop m c r
     drop far
 }
 "#;

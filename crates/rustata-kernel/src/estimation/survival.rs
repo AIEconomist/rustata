@@ -5073,6 +5073,9 @@ fn compute_stcox_baseline(
         let mut hc_at = Vec::with_capacity(if need_hc { times.len() } else { 0 });
         let mut cum_ch = Vec::with_capacity(if need_cum_ch { times.len() } else { 0 });
         let mut inc_fail = Vec::with_capacity(if need_resid { times.len() } else { 0 });
+        // The same sum in twice the precision, for the small differences of late records.
+        let mut exact_ch = Vec::with_capacity(if need_resid { times.len() } else { 0 });
+        let mut exact = Twofold::default();
         let mut cum_surv = Vec::with_capacity(if need_surv { times.len() } else { 0 });
         let mut h = 0.0;
         let mut surv = 1.0;
@@ -5132,6 +5135,8 @@ fn compute_stcox_baseline(
                         inc
                     };
                     inc_fail.push(inc_f);
+                    exact = exact.plus(Twofold::product(inc, 1.0));
+                    exact_ch.push(exact);
                 }
             }
         }
@@ -5140,16 +5145,16 @@ fn compute_stcox_baseline(
             let pos = times.partition_point(|&tk| tk <= r.t);
             if need_resid {
                 let pos0 = times.partition_point(|&tk| tk <= r.t0);
-                let h_t0 = if pos0 == 0 { 0.0 } else { cum_ch[pos0 - 1] };
-                let h_t = if pos == 0 {
-                    0.0
-                } else if r.failed && times[pos - 1] == r.t {
-                    let prev = if pos >= 2 { cum_ch[pos - 2] } else { 0.0 };
-                    prev + inc_fail[pos - 1]
-                } else {
-                    cum_ch[pos - 1]
+                let before = |pos: usize| match pos {
+                    0 => Twofold::default(),
+                    _ => exact_ch[pos - 1],
                 };
-                let cs_p = (h_t - h_t0) * r.exp_xb;
+                let h_t = if r.failed && pos > 0 && times[pos - 1] == r.t {
+                    before(pos - 1).plus(Twofold::product(inc_fail[pos - 1], 1.0))
+                } else {
+                    before(pos)
+                };
+                let cs_p = h_t.minus(before(pos0)).value() * r.exp_xb;
                 let d_i = if r.failed { 1.0 } else { 0.0 };
                 rec_partial[i] = Some((cs_p, d_i));
             }

@@ -40,7 +40,7 @@ fn robust_variance_with_other_points() {
     compare(case);
 }
 
-/// The nodes of `xtlogit` settle in long panels, too, for effects with a `lnsig2u` of 2 to 4.
+/// The nodes of `xtlogit` settle in panels of up to 40 rows, too, for a `lnsig2u` of 2 to 3.5.
 #[test]
 fn robust_variance_of_large_logit_effects() {
     let case = DiffCase::new("xt_logit_robust_large_effects", LARGE)
@@ -68,7 +68,9 @@ fn robust_variance_that_is_not_known() {
     let probit = ROBUST.replace("4 xtlogit", "6 xtprobit");
     let few = probit.replace("intmethod(ghermite)", "intpoints(29)");
     let usual = probit.replace("intmethod(ghermite)", "");
+    let many = LARGE.replace("3 18 robust", "4 45 robust");
     for fit in [
+        &many,
         "xtlogit y x z, vce(robust)",
         "xtlogit y x z, vce(cluster id)",
         &few,
@@ -189,7 +191,7 @@ foreach fit in "3 18 robust" "4 9 cluster area" "4.5 25 cluster id" "6 12 robust
     quietly xtset id
     quietly xtlogit y x z, vce(`vce')
     matrix b = e(b)
-    assert inrange(b[1, 4], 2, 4)
+    assert inrange(b[1, 4], 2, 3.5)
     matrix FITS = FITS \ (e(ll), b[1, 4])
     matrix S = e(V)
     matrix V = V \ (S[1, 1], S[2, 2], S[3, 3], S[4, 4], S[1, 4])
