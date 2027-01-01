@@ -8,6 +8,7 @@
 //!   `has()`/`not()`), `clonevar`, `split` (`r(nvars)`, `r(varlist)` macros), `mkmat`,
 //!   `tsfill [, full]`, and the classic `table` (`version 16:` and earlier, with `replace`).
 
+use std::borrow::Cow;
 use std::cmp::Ordering;
 use std::time::Duration;
 #[cfg(not(target_arch = "wasm32"))]
@@ -745,44 +746,81 @@ fn exec_clonevar(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
 // split
 // =============================================================================================
 
-/// The pieces of `text`, whose outer blanks go first unless `notrim`: without `parse()` its words
-/// between blanks; with `parse()` the texts between the parse strings, with their blanks. Where two
-/// parse strings begin at the same place the last one in the list counts. A text of blanks is one
-/// empty piece (black-box Stata 19.5).
-fn split_pieces(
-    text: &str,
-    parse: Option<&[String]>,
+/// The strings of `parse()`, the last one first: where two begin at the same place, it counts.
+struct ParseStrings {
+    strings: Vec<Vec<u8>>,
+    /// The bytes that one of them begins with.
+    begins: [bool; 256],
+}
+
+impl ParseStrings {
+    /// None of `strings` is empty.
+    fn new(strings: &[String]) -> Self {
+        let mut begins = [false; 256];
+        let bytes = |s: &String| text_to_bytes(s).into_owned();
+        let strings: Vec<_> = strings.iter().rev().map(bytes).collect();
+        for first in strings.iter().filter_map(|s| s.first()) {
+            begins[usize::from(*first)] = true;
+        }
+        Self { strings, begins }
+    }
+
+    /// The first parse string in `text`: where it begins, and its length.
+    fn find(&self, text: &[u8]) -> Option<(usize, usize)> {
+        let begins = |(at, byte): (usize, &u8)| {
+            if !self.begins[usize::from(*byte)] {
+                return None;
+            }
+            let found = self.strings.iter().find(|s| text[at..].starts_with(s))?;
+            Some((at, found.len()))
+        };
+        text.iter().enumerate().find_map(begins)
+    }
+}
+
+/// `text` without the blanks at its two ends.
+fn trimmed(mut text: &[u8]) -> &[u8] {
+    while let [b' ', rest @ ..] = text {
+        text = rest;
+    }
+    while let [rest @ .., b' '] = text {
+        text = rest;
+    }
+    text
+}
+
+/// Puts the pieces of `text` at the end of `out`; its outer blanks go first unless `notrim`. Without
+/// `parse()` they are its words between blanks; with `parse()` the texts between the parse strings,
+/// with their blanks. A text of blanks is one empty piece (black-box Stata 19.5).
+fn split_pieces<'t>(
+    text: &'t [u8],
+    parse: Option<&ParseStrings>,
     trim: bool,
     limit: Option<usize>,
-) -> Vec<String> {
+    out: &mut Vec<&'t [u8]>,
+) {
     if text.is_empty() {
-        return Vec::new();
+        return;
     }
+    let before = out.len();
     let limit = limit.unwrap_or(usize::MAX);
-    let text = if trim { text.trim_matches(' ') } else { text };
-    let mut out = Vec::new();
+    let mut rest = if trim { trimmed(text) } else { text };
     match parse {
         None => {
-            let words = text.split(' ').filter(|w| !w.is_empty());
-            out.extend(words.take(limit).map(str::to_string));
+            let words = rest.split(|&byte| byte == b' ').filter(|w| !w.is_empty());
+            out.extend(words.take(limit));
         }
         Some(parse) => {
-            let mut rest = text;
-            while !rest.is_empty() && out.len() < limit {
-                let hits = parse.iter().rev().filter_map(|p| Some((rest.find(p)?, p)));
-                let (piece, left) = match hits.min_by_key(|&(at, _)| at) {
-                    Some((at, p)) => (&rest[..at], &rest[at + p.len()..]),
-                    None => (rest, ""),
-                };
-                out.push(piece.to_string());
-                rest = left;
+            while !rest.is_empty() && out.len() - before < limit {
+                let (at, len) = parse.find(rest).unwrap_or((rest.len(), 0));
+                out.push(&rest[..at]);
+                rest = &rest[at + len..];
             }
         }
     }
-    if out.is_empty() {
-        out.push(String::new());
+    if out.len() == before {
+        out.push(&[]);
     }
-    out
 }
 
 /// The number in `limit()` of `split`: a number list of one integer from 1 on.
@@ -898,20 +936,19 @@ fn split_variable(session: &mut StataSession, rest: &str) -> Result<(), SessionE
     let source = ds.variable(var).expect("resolved variable");
     let mask = eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
     let stub = stub.unwrap_or_else(|| var.clone());
-    let rows: Vec<Vec<String>> = (0..ds.n_obs())
-        .map(|row| {
-            if !mask[row] {
-                return Vec::new();
-            }
-            let text = source
-                .data()
-                .get(row)
-                .map(|v| text_of(&v))
-                .unwrap_or_default();
-            split_pieces(&text, parse.as_deref(), trim, limit)
-        })
-        .collect();
-    let k = rows.iter().map(Vec::len).max().unwrap_or(0);
+    let parse = parse.map(|strings| ParseStrings::new(&strings));
+    // The pieces of all rows, and where those of each row begin and end.
+    let mut pieces: Vec<&[u8]> = Vec::new();
+    let mut ends = Vec::with_capacity(ds.n_obs() + 1);
+    ends.push(0);
+    let mut k = 0;
+    for (row, &used) in mask.iter().enumerate() {
+        if used && let Some(text) = source.data().str_bytes_at(row) {
+            split_pieces(text, parse.as_ref(), trim, limit, &mut pieces);
+        }
+        k = k.max(pieces.len() - ends[row]);
+        ends.push(pieces.len());
+    }
     if k == 0 {
         return Err(SessionError::runtime(2000, "no observations"));
     }
@@ -959,12 +996,12 @@ fn split_variable(session: &mut StataSession, rest: &str) -> Result<(), SessionE
     };
     let mut destrung: Vec<(String, String)> = Vec::new();
     for (j, name) in names.iter().enumerate() {
-        let values: Vec<String> = rows
-            .iter()
-            .map(|r| r.get(j).cloned().unwrap_or_default())
+        let values: Vec<&[u8]> = ends
+            .windows(2)
+            .map(|row| pieces[row[0]..row[1]].get(j).copied().unwrap_or_default())
             .collect();
         let numeric = if destring {
-            reading.convert(values.len(), |row| text_to_bytes(&values[row]))?
+            reading.convert(values.len(), |row| Cow::Borrowed(values[row]))?
         } else {
             None
         };
@@ -975,13 +1012,7 @@ fn split_variable(session: &mut StataSession, rest: &str) -> Result<(), SessionE
                 v.display_format = numbers.format.to_string();
                 v
             }
-            None => {
-                let raw_vals: Vec<_> = values
-                    .iter()
-                    .map(|s| crate::byte_text::text_to_bytes(s))
-                    .collect();
-                StataVariable::new(name.clone(), ColumnData::of_texts(&raw_vals, 1))
-            }
+            None => StataVariable::new(name.clone(), ColumnData::of_texts(&values, 1)),
         };
         new_vars.push(var);
     }
@@ -1061,7 +1092,7 @@ fn exec_mkmat(session: &mut StataSession, rest: &str) -> Result<(), SessionError
     };
     let rownames = label_var(&rownames)?;
     let roweq = label_var(&roweq)?;
-    let mask = eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
+    let sample = eval_row_selection(session, if_expr.as_deref(), in_range.as_ref())?;
     let cell_text = |var: &str, row: usize| -> String {
         ds.variable(var)
             .and_then(|v| v.data().get(row))
@@ -1069,7 +1100,7 @@ fn exec_mkmat(session: &mut StataSession, rest: &str) -> Result<(), SessionError
             .unwrap_or_default()
     };
     let mut rows_used = Vec::new();
-    for row in (0..ds.n_obs()).filter(|&r| mask[r]) {
+    for row in sample.rows() {
         let cells: Vec<MatrixCell> = vars
             .iter()
             .map(
@@ -1618,6 +1649,10 @@ fn exec_table(session: &mut StataSession, rest: &str) -> Result<(), SessionError
     if !keep_missing {
         retain_rows_with_values(ds, &sort_vars, &mut rows);
     }
+    // Without `replace` all that follows is the text.
+    if !replace && !session.output_enabled() {
+        return Ok(());
+    }
     let groups = table_groups(ds, &sort_vars, &rows);
     let results: Vec<Vec<Option<f64>>> = groups
         .iter()
@@ -2048,7 +2083,7 @@ fn exec_table_v17(
         }
     }
     let (dims_raw, if_expr, in_range) = extract_if_in(&body)?;
-    let mask = eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
+    let sample = eval_row_selection(session, if_expr.as_deref(), in_range.as_ref())?;
     let ds = session.dataset();
 
     // Evaluate optional weights across active rows and validate per weight kind.
@@ -2060,10 +2095,7 @@ fn exec_table_v17(
         let w_ast = parse_expr(&ws.expr)?;
         let bound = BoundNumExpr::compile(&w_ast, session, None, false)
             .map(|bound| (bound, BoundEvalCtx::from_session(session)));
-        for (r, &on) in mask.iter().enumerate() {
-            if !on {
-                continue;
-            }
+        for r in sample.rows() {
             let value = match &bound {
                 Some((bound, ctx)) => Some(StataValue::Numeric(bound.eval_pure(ctx, r))),
                 None => eval_expr(&w_ast, session, Some(r)).ok(),
@@ -2102,7 +2134,7 @@ fn exec_table_v17(
             active_rows.push(r);
         }
     } else {
-        active_rows = (0..ds.n_obs()).filter(|&r| mask[r]).collect();
+        active_rows.extend(sample.rows());
     }
 
     if listwise {
@@ -8124,36 +8156,55 @@ mod tests {
 
     #[test]
     fn split_pieces_trim_and_notrim() {
-        let space = vec![" ".to_string()];
-        let comma_space = vec![",".to_string(), " ".to_string()];
-        assert_eq!(split_pieces("a b  c", None, true, None), ["a", "b", "c"]);
-        assert_eq!(split_pieces(" x ", Some(&space), false, None), ["", "x"]);
-        assert_eq!(split_pieces("", Some(&space), true, None), [""; 0]);
-        for parse in [None, Some(space.as_slice())] {
-            assert_eq!(split_pieces("  ", parse, true, None), [""]);
+        let pieces = |text: &'static str, parse: &[&str], trim, limit| {
+            let strings: Vec<String> = parse.iter().map(|p| (*p).to_string()).collect();
+            let parse = (!parse.is_empty()).then(|| ParseStrings::new(&strings));
+            // The pieces of the row before stay as they are.
+            let mut out: Vec<&[u8]> = vec![b"before"];
+            split_pieces(text.as_bytes(), parse.as_ref(), trim, limit, &mut out);
+            assert_eq!(out.remove(0), b"before");
+            let text = |piece: &[u8]| String::from_utf8(piece.to_vec()).expect("text");
+            out.into_iter().map(text).collect::<Vec<_>>()
+        };
+        assert_eq!(pieces("a b  c", &[], true, None), ["a", "b", "c"]);
+        assert_eq!(pieces(" x ", &[" "], false, None), ["", "x"]);
+        assert_eq!(pieces("", &[" "], true, None), [""; 0]);
+        for parse in [&[][..], &[" "]] {
+            assert_eq!(pieces("  ", parse, true, None), [""]);
         }
-        let comma = [",".to_string()];
-        assert_eq!(
-            split_pieces(" a , b ", Some(&comma), true, None),
-            ["a ", " b"]
-        );
-        assert_eq!(
-            split_pieces(" a, b,", Some(&comma), false, None),
-            [" a", " b"]
-        );
-        for (parse, pieces) in [([",", ", "], ["a", "b"]), ([", ", ","], ["a", " b"])] {
-            let parse = parse.map(str::to_string);
-            assert_eq!(split_pieces("a, b", Some(&parse), true, None), pieces);
+        assert_eq!(pieces(" a , b ", &[","], true, None), ["a ", " b"]);
+        assert_eq!(pieces(" a, b,", &[","], false, None), [" a", " b"]);
+        for (parse, expected) in [([",", ", "], ["a", "b"]), ([", ", ","], ["a", " b"])] {
+            assert_eq!(pieces("a, b", &parse, true, None), expected);
         }
         assert_eq!(
-            split_pieces("a b  c", Some(&comma_space), true, None),
+            pieces("a b  c", &[",", " "], true, None),
             ["a", "b", "", "c"]
         );
-        assert_eq!(
-            split_pieces("a b  c", Some(&["  ".to_string()]), true, None),
-            ["a b", "c"]
-        );
-        assert_eq!(split_pieces("1 2 3 4", None, true, Some(2)), ["1", "2"]);
+        assert_eq!(pieces("a b  c", &["  "], true, None), ["a b", "c"]);
+        assert_eq!(pieces("1 2 3 4", &[], true, Some(2)), ["1", "2"]);
+        assert_eq!(pieces("1,2,3", &[","], true, Some(2)), ["1", "2"]);
+        assert_eq!(pieces("aab", &["ab"], true, None), ["a"]);
+    }
+
+    /// Stata looks for the bytes of a parse string, also inside a letter of two bytes.
+    #[test]
+    fn split_finds_half_a_letter() {
+        let mut session = StataSession::new(std::env::temp_dir());
+        session
+            .run_script(
+                "set obs 2\ngen s = \"a\" + char(195) + char(169) + \"b\" in 1\n\
+                 replace s = \"a\" + char(195) + \"b\" in 2\n\
+                 local half = char(195)\nsplit s, parse(`\"`half'\"') generate(p)",
+            )
+            .expect("split");
+        let cell = |name: &str, row| {
+            let data = session.dataset().variable(name).expect(name).data();
+            data.str_bytes_at(row).expect("text").to_vec()
+        };
+        assert_eq!([cell("p1", 0), cell("p1", 1)], [b"a", b"a"]);
+        assert_eq!(cell("p2", 0), [169, b'b']);
+        assert_eq!(cell("p2", 1), b"b");
     }
 
     #[test]

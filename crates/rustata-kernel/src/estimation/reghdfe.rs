@@ -29,6 +29,8 @@ use crate::estimation::sample::{
 };
 use crate::session::{SessionError, StataMissing, StataScalar, StataSession};
 
+mod steps;
+
 /// One parsed absorbed fixed-effect term from `absorb(...)` (shared by `reghdfe`, `ivreghdfe`,
 /// `ppmlhdfe`, and FE `logit`).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -797,16 +799,31 @@ fn exec_reghdfe_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
         &v_mat.data,
     )?;
 
-    // `e(ic)`: compute before dropping borrowed dataset views (so `write_solver_double_var` can
-    // mutate `session.dataset_mut()` afterward).
+    // `e(ic)`, before `write_solver_double_var` changes the data. With several fixed effects it is
+    // worked out when somebody reads it.
+    let mut steps_later = None;
     let ic_override: Option<usize> = if !absorb_terms.is_empty()
         && sample.weights().is_none()
         && absorb_terms
             .iter()
             .all(|t| t.intercept && t.slope_vars.is_empty())
     {
+        let fit = steps::Fit {
+            depvar: &depvar,
+            rhs: &parsed_rhs,
+            absorb: &absorb_terms,
+            has_constant: report_constant,
+            sample: &sample,
+            singletons: dropped_kept.clone(),
+            tol,
+            maxiter,
+            threads,
+        };
         if absorb_terms.len() <= 1 {
             Some(1)
+        } else if let Some(number) = steps::later(session.dataset(), fit) {
+            steps_later = Some(number);
+            None
         } else {
             let solver_rows = solver_map.solver_to_kept();
             let all_solver_kept = dropped_kept.is_empty();
@@ -894,6 +911,8 @@ fn exec_reghdfe_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
 
     if let Some(ic) = ic_override {
         scalars.insert("ic".to_string(), StataScalar::from_f64(ic as f64));
+    } else if steps_later.is_some() {
+        scalars.remove("ic");
     }
 
     // Black-box Stata 19.5 (`reghdfe` 6): `e(N_hdfe)` counts the absorbed terms and
@@ -990,7 +1009,14 @@ fn exec_reghdfe_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
         anova_state: None,
     };
 
-    result.publish_owned_with_display(session, level, display)
+    // Not that of the fit before
+    session.e_returns_mut().scalars.forget_later();
+    result.publish_owned_with_display(session, level, display)?;
+    if let Some(number) = steps_later {
+        session.let_go_of_old_data();
+        session.e_returns_mut().set_later_scalar("ic", number);
+    }
+    Ok(())
 }
 
 /// Options Stata 19.5 `reghdfe` accepts (black-box `r(0)`) that Rustata does not implement:

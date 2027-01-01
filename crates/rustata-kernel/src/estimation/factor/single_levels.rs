@@ -8,8 +8,8 @@ use crate::dataset::StataDataset;
 use crate::session::SessionError;
 
 std::thread_local! {
-    static SHARED_LEVELS: Cell<bool> = const { Cell::new(false) };
-    static SKIPS_BASE: Cell<bool> = const { Cell::new(false) };
+    pub(super) static SHARED_LEVELS: Cell<bool> = const { Cell::new(false) };
+    pub(super) static SKIPS_BASE: Cell<bool> = const { Cell::new(false) };
 }
 
 /// While it lives, fits do not get the base of `fvset base #`: `3.g` stays alone.

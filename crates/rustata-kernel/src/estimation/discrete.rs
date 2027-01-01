@@ -24,10 +24,10 @@ use rustata_mata::vmath;
 use statrs::distribution::{Continuous, ContinuousCDF, Normal};
 
 use crate::commands::split_options;
-use crate::dataset::StataStorageType;
 use crate::dataset::ts_ops::with_ts_columns;
+use crate::dataset::{StataNum, StataStorageType, StataVariable};
 use crate::estimation::design_rows::DesignRows;
-use crate::estimation::factor::{FittedColumnSpec, FittedComponent, UnseenLevelPolicy};
+use crate::estimation::factor::{FittedColumnSpec, FittedComponent};
 use crate::estimation::ml_common::{
     MlDerivs, MlProblem, ModelData, ModelDataSpec, Technique, VceSpec, abbrev, build_model_data,
     chi2_tail, cluster_groups, effective_n, embed, fmt_value, gather_x, invert_sym,
@@ -42,6 +42,7 @@ use crate::estimation::predict::{
 use crate::estimation::result::{EstimationResult, PredictionLink};
 use crate::estimation::sample::WeightKind;
 use crate::estimation::selection_multi::MlTolerances;
+use crate::estimation::xb_rows::{Covariance, XbRows};
 use crate::runtime::ado_loader::split_option_tokens;
 use crate::session::{SessionError, StataSession};
 
@@ -2162,36 +2163,56 @@ pub(crate) fn predict_discrete(
     };
     let n_obs = session.dataset().n_obs();
     let mut values: Vec<Vec<Option<f64>>> = vec![vec![None; n_obs]; nvars];
-    for (row, &active) in mask.iter().enumerate() {
+    let ds = session.dataset();
+    let offset = (offset_var.as_deref()).map(|name| ds.variable(name).map(StataVariable::data));
+    // The columns of each linear prediction, and none for a base outcome without an equation.
+    let equations: Vec<Option<Range<usize>>> = if is_mlogit {
+        let slots = mlogit_eq_slots.iter();
+        slots
+            .map(|slot| slot.map(|slot| slot * eq_width..(slot + 1) * eq_width))
+            .collect()
+    } else {
+        vec![Some(0..kx)]
+    };
+    let rows_of = |columns: &Range<usize>| {
+        XbRows::of_columns(&est.design, session.dataset(), &est.b, columns.clone())
+    };
+    let mut rows: Vec<Option<XbRows<'_>>> = (equations.iter())
+        .map(|columns| columns.as_ref().map(rows_of))
+        .collect();
+    let mut etas = vec![0.0; equations.len()];
+    let covariance = Covariance::new(&est.v, k_total);
+    let mut x = Vec::new();
+    // `x_i' V x_i` of an equation, `None` without one.
+    let mut variance = |rows: &mut [Option<XbRows<'_>>], equation: usize, row: usize| {
+        let (Some(rows), Some(columns)) = (&mut rows[equation], &equations[equation]) else {
+            return Ok::<_, SessionError>(None);
+        };
+        rows.nonzeros(row, &mut x)?;
+        let columns: Vec<usize> = columns.clone().collect();
+        Ok(Some(covariance.quad_form(&x, &columns).max(0.0)))
+    };
+    'rows: for (row, &active) in mask.iter().enumerate() {
         if !active {
             continue;
         }
-        let Some(xrow) =
-            est.design
-                .evaluate_row(session.dataset(), row, UnseenLevelPolicy::Zero)?
-        else {
-            continue;
-        };
-        let off = match &offset_var {
-            Some(o) => match session
-                .dataset()
-                .variable(o)
-                .and_then(|v| v.data().get_num(row))
-            {
-                Some(crate::dataset::StataNum::Finite(v)) => v,
+        // The whole design decides whether a row is missing, so all equations are or none.
+        for (rows, eta) in rows.iter_mut().zip(&mut etas) {
+            if let Some(rows) = rows {
+                match rows.get(row)? {
+                    Some(xb) => *eta = xb,
+                    None => continue 'rows,
+                }
+            }
+        }
+        let off = match offset {
+            Some(data) => match data.and_then(|data| data.get_num(row)) {
+                Some(StataNum::Finite(v)) => v,
                 _ => continue,
             },
             None => 0.0,
         };
         if is_mlogit {
-            let etas: Vec<f64> = (0..outs.len())
-                .map(|j| match mlogit_eq_slots[j] {
-                    Some(slot) => (slot * eq_width..(slot + 1) * eq_width)
-                        .map(|c| xrow[c] * est.b[c])
-                        .sum::<f64>(),
-                    None => 0.0,
-                })
-                .collect();
             match stat {
                 DiscreteStat::Pr => {
                     let m = etas.iter().copied().fold(f64::NEG_INFINITY, f64::max);
@@ -2202,19 +2223,12 @@ pub(crate) fn predict_discrete(
                 }
                 DiscreteStat::Xb => values[0][row] = Some(etas[outcomes[0]]),
                 DiscreteStat::Stdp => {
-                    let j = outcomes[0];
-                    values[0][row] = Some(match mlogit_eq_slots[j] {
-                        Some(slot) => {
-                            let range: Vec<usize> =
-                                (slot * eq_width..(slot + 1) * eq_width).collect();
-                            quad_form(&xrow, &est.v, k_total, &range).sqrt()
-                        }
-                        None => 0.0,
-                    });
+                    let variance = variance(&mut rows, outcomes[0], row)?;
+                    values[0][row] = Some(variance.map_or(0.0, f64::sqrt));
                 }
             }
         } else {
-            let xb: f64 = (0..kx).map(|c| xrow[c] * est.b[c]).sum::<f64>() + off;
+            let xb = etas[0] + off;
             match stat {
                 DiscreteStat::Pr => {
                     let cuts = &est.b[kx..];
@@ -2234,12 +2248,13 @@ pub(crate) fn predict_discrete(
                 }
                 DiscreteStat::Xb => values[0][row] = Some(xb),
                 DiscreteStat::Stdp => {
-                    let range: Vec<usize> = (0..kx).collect();
-                    values[0][row] = Some(quad_form(&xrow, &est.v, k_total, &range).sqrt());
+                    let variance = variance(&mut rows, 0, row)?;
+                    values[0][row] = Some(variance.map_or(0.0, f64::sqrt));
                 }
             }
         }
     }
+    drop(rows);
     let depvar = &est.depvar;
     for (vi, (name, ty)) in targets.vars.iter().enumerate() {
         let j = outcomes[vi];
@@ -2266,20 +2281,6 @@ pub(crate) fn predict_discrete(
         session.r_returns_mut().clear();
     }
     Ok(())
-}
-
-/// `x_S' V_SS x_S` over the coefficient subset `range`.
-pub(crate) fn quad_form(x: &[f64], v: &[f64], k: usize, range: &[usize]) -> f64 {
-    let mut acc = 0.0;
-    for &a in range {
-        if x[a] == 0.0 {
-            continue;
-        }
-        for &c in range {
-            acc += x[a] * v[a * k + c] * x[c];
-        }
-    }
-    acc.max(0.0)
 }
 
 #[cfg(test)]

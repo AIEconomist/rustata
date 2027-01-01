@@ -4125,6 +4125,7 @@ fn estat_phtest(session: &mut StataSession, args: &str) -> Result<(), SessionErr
     let mut rows: Vec<ObsRow> = Vec::new();
     // The `k` covariates of every row.
     let mut x: Vec<f64> = Vec::new();
+    let mut design_rows = model.design.rows(ds);
     for (r_idx, &in_s) in sample.iter().enumerate() {
         if !in_s {
             continue;
@@ -4168,10 +4169,7 @@ fn estat_phtest(session: &mut StataSession, args: &str) -> Result<(), SessionErr
             };
             stratum.push(atom);
         }
-        let raw = model
-            .design
-            .evaluate_row(ds, r_idx, crate::estimation::UnseenLevelPolicy::Zero)?
-            .ok_or_else(changed_data)?;
+        let raw = design_rows.get(r_idx)?.ok_or_else(changed_data)?;
         let mut xb = off;
         for &cj in &active_cols {
             let xv = raw.get(cj).copied().unwrap_or(0.0);
@@ -4187,6 +4185,7 @@ fn estat_phtest(session: &mut StataSession, args: &str) -> Result<(), SessionErr
             eb: xb.exp(),
         });
     }
+    drop(design_rows);
 
     // Extract active covariance matrix V (k x k).
     let p_full = model.b.len();
@@ -4771,6 +4770,7 @@ pub fn exec_dfbeta(session: &mut StataSession, rest: &str) -> Result<(), Session
             Some(live) if live.len() == ds.n_obs() => live,
             _ => &model.esample,
         };
+        let mut design_rows = model.design.rows(ds);
         for (r, &in_sample) in esample_slice.iter().enumerate() {
             if !in_sample {
                 continue;
@@ -4778,11 +4778,7 @@ pub fn exec_dfbeta(session: &mut StataSession, rest: &str) -> Result<(), Session
             let Some(crate::dataset::StataNum::Finite(yv)) = y_var.data().get_num(r) else {
                 continue;
             };
-            let Some(row_vals) =
-                model
-                    .design
-                    .evaluate_row(ds, r, crate::estimation::UnseenLevelPolicy::Zero)?
-            else {
+            let Some(row_vals) = design_rows.get(r)? else {
                 continue;
             };
             if row_vals.iter().any(|v| !v.is_finite()) {
@@ -4790,8 +4786,8 @@ pub fn exec_dfbeta(session: &mut StataSession, rest: &str) -> Result<(), Session
             }
             active_rows.push(r);
             y_vals.push(yv);
-            for (j, val) in row_vals.into_iter().enumerate() {
-                raw_cols[j].push(val);
+            for (cells, val) in raw_cols.iter_mut().zip(row_vals) {
+                cells.push(*val);
             }
         }
         let n = active_rows.len();

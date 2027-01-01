@@ -52,6 +52,7 @@ use crate::estimation::factor::{
     expand_plain_wildcards, parse_factor_varlist,
 };
 use crate::estimation::fixreg_bridge::extract_numeric_vec;
+use crate::estimation::group_numbers::places_by_key;
 use crate::estimation::heavy_math::{
     DesignScale, aux_column_spec, continuous_column_spec, digamma_diff, digamma_diffs,
     gauss_hermite_normal_log, hessian_step, invert_oim_psd, ln_beta, ln_gamma_diff,
@@ -209,29 +210,28 @@ fn build_panel_layout(
         None
     };
 
-    let mut by_key: BTreeMap<FeKeyAtom, Vec<(usize, Option<f64>)>> = BTreeMap::new();
-    for (ki, &orig_row) in sample.kept_rows().iter().enumerate() {
-        let Some(cell) = pcol.data().get(orig_row) else {
-            return Err(SessionError::runtime(459, "missing panel variable value"));
-        };
-        let Some(atom) = FeKeyAtom::from_stata_value(&cell) else {
-            return Err(SessionError::runtime(459, "missing panel variable value"));
-        };
-        let tv = if let Some(tc) = tcol {
-            match tc.data().get_num(orig_row) {
-                Some(StataNum::Finite(v)) => Some(v),
-                _ => {
-                    return Err(SessionError::runtime(459, "missing time variable value"));
-                }
-            }
-        } else {
-            None
-        };
-        by_key.entry(atom).or_default().push((ki, tv));
-    }
-
+    let kept = sample.kept_rows();
+    let by_key = places_by_key(pcol.data(), kept);
     let mut panels = Vec::with_capacity(by_key.len());
-    for (key, mut entries) in by_key {
+    for (key, places) in by_key {
+        let Some(key) = key else {
+            return Err(SessionError::runtime(459, "missing panel variable value"));
+        };
+        let mut entries: Vec<(usize, Option<f64>)> = Vec::with_capacity(places.len());
+        for ki in places {
+            let orig_row = kept[ki];
+            let tv = if let Some(tc) = tcol {
+                match tc.data().get_num(orig_row) {
+                    Some(StataNum::Finite(v)) => Some(v),
+                    _ => {
+                        return Err(SessionError::runtime(459, "missing time variable value"));
+                    }
+                }
+            } else {
+                None
+            };
+            entries.push((ki, tv));
+        }
         if time_var.is_some() {
             entries.sort_by(|a, b| a.1.unwrap_or(0.0).total_cmp(&b.1.unwrap_or(0.0)));
             for win in entries.windows(2) {
@@ -430,7 +430,7 @@ fn build_panel_u_absorbed(
         group_vars: vec![panel_var.to_string()],
         slope_var: None,
         saved_var: Some("u".to_string()),
-        group_values: map,
+        group_values: map.into(),
     }]
 }
 
@@ -583,6 +583,9 @@ impl NonzeroRows {
 
     /// Adds `weight * x_i x_j'` to `sum`.
     fn add_product(&self, sum: &mut [f64], i: usize, weight: f64, j: usize) {
+        if self.columns == 0 {
+            return;
+        }
         for &(a, xa) in self.row(i) {
             let factor = weight * xa;
             let sums = &mut sum[a * self.columns..(a + 1) * self.columns];
@@ -11963,6 +11966,12 @@ mod xtnbreg_tests {
 #[cfg(test)]
 mod nonzero_rows_tests {
     use super::NonzeroRows;
+
+    /// `xtpcse y, noconstant` has no regressor at all.
+    #[test]
+    fn a_design_without_columns_adds_nothing() {
+        NonzeroRows::new(&[], 0, &[1.0; 9]).add_product(&mut [], 2, 1.0, 1);
+    }
 
     #[test]
     fn sums_without_zeros_have_the_same_bits() {

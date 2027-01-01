@@ -12,7 +12,7 @@ use super::ml_common::{f_tail, sym_invsym_pivoted};
 use super::postest::invttail;
 use super::result::{is_level_option, parse_level_option, two_sided_tail};
 use super::sample::extract_raw_weight_clause;
-use super::simulate::Run;
+use super::simulate::Repeat;
 use super::survival::weight_variable;
 use crate::commands::{
     extract_if_in, extract_if_in_after_exp, parse_options, resolve_varlist,
@@ -24,12 +24,14 @@ use crate::dataset::{
 };
 use crate::runtime::ado_spine::confidence_level;
 use crate::runtime::control_flow::expand_numlist_capped;
+use crate::runtime::repetitions::{SharedData, repeat_all};
 use crate::session::{
     MatrixCell, ReturnStore, SessionError, StataMatrix, StataMissing, StataScalar, StataSession,
 };
 use std::borrow::Cow;
 use std::cell::Cell;
 use std::collections::{HashMap, HashSet};
+use std::sync::OnceLock;
 
 mod impute;
 mod table;
@@ -184,10 +186,25 @@ impl Mi {
 
     /// The data of imputation `m`, or of m = 0, as they are without `mi`.
     fn set(&self, data: &StataDataset, m: usize) -> Outcome<StataDataset> {
-        let mut out = match self.rows.get(m) {
-            Some(rows) => data.select_rows(rows)?,
-            None => data.clone(),
-        };
+        let rows = self.rows.get(m).map(|rows| data.select_rows(rows));
+        self.without_mi(data, rows.transpose()?, m)
+    }
+
+    /// [`Self::set`] for data that one command reads. The columns are copied then.
+    fn set_to_read(&self, data: &StataDataset, m: usize) -> Outcome<StataDataset> {
+        let rows = self.rows.get(m).cloned();
+        let rows = rows.map(|rows| data.select_rows_when_read(rows));
+        self.without_mi(data, rows.transpose()?, m)
+    }
+
+    /// `rows`: those of imputation `m`; `None`: the data are wide.
+    fn without_mi(
+        &self,
+        data: &StataDataset,
+        rows: Option<StataDataset>,
+        m: usize,
+    ) -> Outcome<StataDataset> {
+        let mut out = rows.unwrap_or_else(|| data.clone());
         if self.wide() && m > 0 {
             for name in self.varying() {
                 if let Some(copy) = data.variable(&copy_name(m, name)) {
@@ -429,7 +446,7 @@ fn joined(parts: &[&ColumnData]) -> Outcome<ColumnData> {
 }
 
 /// `mi subcommand ...`.
-pub fn exec_mi(session: &mut StataSession, rest: &str, run: &mut Run<'_>) -> Outcome {
+pub fn exec_mi(session: &mut StataSession, rest: &str, run: &Repeat<'_>) -> Outcome {
     let rest = rest.trim();
     let end = rest.find(|c: char| !c.is_alphanumeric() && c != '_');
     let (word, args) = rest.split_at(end.unwrap_or(rest.len()));
@@ -488,7 +505,7 @@ fn mark(
     word: &str,
     rest: &str,
     args: &str,
-    run: &mut Run<'_>,
+    run: &Repeat<'_>,
 ) -> Outcome {
     let data = session.dataset().clone();
     let mi = Mi::of(&data)?;
@@ -627,7 +644,7 @@ fn listed(data: &StataDataset, list: &str) -> Outcome<Vec<String>> {
 /// The data that `command` makes of `data`. Those of the session stay.
 fn run_on(
     session: &mut StataSession,
-    run: &mut Run<'_>,
+    run: &Repeat<'_>,
     data: StataDataset,
     command: &str,
 ) -> Outcome<StataDataset> {
@@ -913,7 +930,7 @@ fn import(session: &mut StataSession, args: &str) -> Outcome {
 }
 
 /// `mi xeq [numlist]: command [; command ...]` and `mi passive: command`.
-fn execute(session: &mut StataSession, args: &str, run: &mut Run<'_>, passive: bool) -> Outcome {
+fn execute(session: &mut StataSession, args: &str, run: &Repeat<'_>, passive: bool) -> Outcome {
     let mut mi = Mi::of(session.dataset())?;
     let colon = find_top_level(args, ':').ok_or_else(|| fail(198, "command required"))?;
     let (list, mut command) = (args[..colon].trim(), Cow::from(args[colon + 1..].trim()));
@@ -1222,7 +1239,7 @@ fn scalar(e: &ReturnStore, name: &str) -> Option<f64> {
     }
 }
 
-fn estimate(session: &mut StataSession, args: &str, run: &mut Run<'_>) -> Outcome {
+fn estimate(session: &mut StataSession, args: &str, run: &Repeat<'_>) -> Outcome {
     let Some(colon) = find_top_level(args, ':') else {
         if session.e_returns().get_macro("mi") != Some("mi") {
             return Err(fail(301, "last mi estimates not found"));
@@ -1289,48 +1306,49 @@ fn estimate(session: &mut StataSession, args: &str, run: &mut Run<'_>) -> Outcom
     let keys: Vec<String> = keys.map(String::from).collect();
     let before = session.estimation_snapshot();
     let output = session.output_enabled();
-    let fits = (|| {
-        let mut fits: Vec<ReturnStore> = Vec::new();
-        let (mut samples, mut left) = (Vec::new(), None);
-        for m in &chosen {
-            session.check_cancelled()?;
-            let mut set = numbered(mi.set(&data, *m)?, "_mi_id")?;
-            let mut rows: Vec<usize> = (0..set.n_obs()).collect();
-            if data.ts_var().is_some() {
-                let at = keys.iter().filter_map(|key| set.variable_index(key));
-                let order = set.sort_order_for_keys(&at.collect::<Vec<_>>(), 0, rows.len());
-                rows = order.unwrap_or(rows);
-                set = set.select_rows(&rows)?;
-                set.set_sort_keys(keys.clone());
-            }
-            session.set_dataset(set);
-            session.clear_estimation();
-            session.set_output_enabled(output && o.has("noisily"));
-            let result = run(session, command);
-            session.set_output_enabled(output);
-            result?;
-            session.materialize_deferred_esample();
-            let used = session.e_sample().map(|used| {
-                let mut own = vec![false; rows.len()];
-                (rows.iter().zip(used)).for_each(|(row, used)| own[*row] = *used);
-                own
-            });
-            if fits.is_empty() {
-                left = left_out(session);
-            } else if samples.first() != Some(&used) && !o.has("esampvaryok") {
-                let text = "estimation sample varies between imputations; use esampvaryok";
-                return Err(fail(459, text));
-            } else if !leaves_out_the_same(session, &left) {
-                return Err(fail(498, "omitted terms vary between imputations"));
-            }
-            fits.push(session.e_returns().clone());
-            samples.push(used);
+    let (shared, is_sorted) = (SharedData::new(data.clone()), data.ts_var().is_some());
+    // The rows that the first fit used, and the terms that it left out
+    let first = OnceLock::new();
+    let fit = |session: &mut StataSession, i: usize| {
+        session.check_cancelled()?;
+        let mut set = numbered(mi.set_to_read(&shared.copy(), chosen[i])?, "_mi_id")?;
+        let mut rows: Vec<usize> = (0..set.n_obs()).collect();
+        if is_sorted {
+            let at = keys.iter().filter_map(|key| set.variable_index(key));
+            let order = set.sort_order_for_keys(&at.collect::<Vec<_>>(), 0, rows.len());
+            rows = order.unwrap_or(rows);
+            set = set.select_rows(&rows)?;
+            set.set_sort_keys(keys.clone());
         }
-        Ok((fits, samples))
-    })();
+        session.set_dataset(set);
+        session.clear_estimation();
+        session.set_output_enabled(output && o.has("noisily"));
+        let result = run(session, command);
+        session.set_output_enabled(output);
+        result?;
+        session.materialize_deferred_esample();
+        let used = session.e_sample().map(|used| {
+            let mut own = vec![false; rows.len()];
+            (rows.iter().zip(used)).for_each(|(row, used)| own[*row] = *used);
+            own
+        });
+        let (sample, left) = first.get_or_init(|| (used.clone(), left_out(session)));
+        if *sample != used && !o.has("esampvaryok") {
+            let text = "estimation sample varies between imputations; use esampvaryok";
+            return Err(fail(459, text));
+        }
+        if !leaves_out_the_same(session, left) {
+            return Err(fail(498, "omitted terms vary between imputations"));
+        }
+        Ok((session.e_returns().clone(), used))
+    };
+    // The first fit runs before all others.
+    let mut fits = Vec::with_capacity(chosen.len());
+    let result = repeat_all(session, chosen.len(), o.has("noisily"), fit, &mut fits);
     session.set_dataset(data);
     session.restore_estimation_snapshot(before);
-    let (fits, samples) = fits?;
+    result?;
+    let (fits, samples): (Vec<ReturnStore>, Vec<_>) = fits.into_iter().unzip();
     let vary = samples.windows(2).any(|pair| pair[0] != pair[1]);
     let mut posted = pool(&fits, &chosen, vary, &o)?;
     posted.set_macro("cmdline_mi", format!("mi estimate {}", args.trim()));

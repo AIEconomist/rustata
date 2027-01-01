@@ -702,31 +702,28 @@ impl DirectProtocolSession {
         &self.memory_fs
     }
 
-    /// Export committed session state and the event cursor as JSON. The datasets are only named
-    /// in it (see [`Self::checkpoint_parts`]).
-    pub fn export_checkpoint_json(&self) -> Result<String, String> {
-        serde_json::to_string(&CheckpointState {
-            session: self.session.export_checkpoint(),
+    /// Export committed session state and the event cursor as JSON, and the names of the parts it
+    /// refers to: the datasets and large results. A name always stands for the same contents, so a
+    /// host asks only for parts it does not hold yet.
+    pub fn export_checkpoint_json(&self) -> Result<(String, BTreeSet<String>), String> {
+        let session = self.session.export_checkpoint();
+        let parts = session.parts();
+        let state = CheckpointState {
+            session,
             last_event_seq: self.shared.events.last_seq(),
-        })
-        .map_err(|err| err.to_string())
+        };
+        let state = serde_json::to_string(&state).map_err(|err| err.to_string())?;
+        Ok((state, parts))
     }
 
-    /// Names of the dataset parts [`Self::export_checkpoint_json`] refers to right now. A name
-    /// always stands for the same contents, so a host asks only for parts it does not hold yet.
-    #[must_use]
-    pub fn checkpoint_parts(&self) -> BTreeSet<String> {
-        self.session.checkpoint_parts()
-    }
-
-    /// The bytes of one of [`Self::checkpoint_parts`].
+    /// The bytes of a part that [`Self::export_checkpoint_json`] would name now.
     pub fn export_checkpoint_part(&self, part: &str) -> Result<Vec<u8>, String> {
         self.session
             .export_checkpoint_part(part)
             .map_err(|err| err.to_string())
     }
 
-    /// Restore a previously exported checkpoint, whose dataset parts `load_part` returns, and
+    /// Restore a previously exported checkpoint, whose parts `load_part` returns, and
     /// optionally push a `cancelled` event for an interrupted request (preserving dataset, `e()`,
     /// `r()`, `s()`, plots, revisions, and event sequence across WASM worker cancellation).
     pub fn restore_checkpoint_json(

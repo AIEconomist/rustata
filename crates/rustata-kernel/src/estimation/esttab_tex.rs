@@ -552,6 +552,12 @@ impl StatRow {
         self.label.as_ref().unwrap_or(&self.name)
     }
 
+    /// Whether the statistic `name` is in it.
+    pub(crate) fn shows(&self, name: &str) -> bool {
+        let of_layout = self.layout_cells.iter().flat_map(|cell| &cell.stats);
+        self.name == name || of_layout.into_iter().any(|(shown, _)| shown == name)
+    }
+
     pub(crate) fn has_star(&self) -> bool {
         self.star || !self.star_names.is_empty()
     }

@@ -12,8 +12,12 @@ use crate::dataset::{
 };
 use crate::estimation::factor::FittedDesignSpec;
 use crate::runtime::ado_support::{find_notes, fit_notes};
-use crate::runtime::expr::{BoundEvalCtx, BoundNumExpr, eval_expr, parse_expr};
 use crate::session::{MatrixCell, SessionError, StataMatrix, StataScalar, StataSession};
+
+mod group_effects;
+mod sample_signature;
+
+pub use group_effects::GroupEffects;
 
 /// Prediction link function attached to an estimation result for `predict`.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -254,7 +258,7 @@ impl FeKeyAtom {
     }
 
     /// [`Self::from_stata_value`] of the cell in `row`, without a copy of the value.
-    fn from_cell(col: &ColumnData, row: usize) -> Option<Self> {
+    pub(crate) fn from_cell(col: &ColumnData, row: usize) -> Option<Self> {
         match col {
             ColumnData::Str(col) => Some(Self::Str(str_cell_text(col, row)?.into_owned())),
             ColumnData::StrL(_) => Self::from_stata_value(&col.get(row)?),
@@ -287,8 +291,7 @@ pub struct AbsorbedFeEstimate {
     /// Optional dataset variable name if saved via `savefe` / `absorb(fe1=firm)`.
     pub saved_var: Option<String>,
     /// Estimated fixed effect (or slope) per observed group key.
-    #[serde(with = "crate::session::json_form::number_map")]
-    pub group_values: BTreeMap<FeGroupKey, f64>,
+    pub group_values: GroupEffects,
 }
 
 impl AbsorbedFeEstimate {
@@ -341,7 +344,10 @@ pub(crate) struct AbsorbedFeRows<'a> {
 enum GroupLookup<'a> {
     /// By the bits of the number.
     Number(&'a ColumnData, HashMap<u64, f64, FxBuildHasher>),
-    Text(&'a FixedStrColumn, HashMap<&'a str, f64, FxBuildHasher>),
+    Text(
+        &'a FixedStrColumn,
+        HashMap<Cow<'a, str>, f64, FxBuildHasher>,
+    ),
     /// Several group variables, a slope, a `strL` variable, or one that is gone.
     ByKey,
 }
@@ -357,41 +363,11 @@ impl<'a> AbsorbedFeRows<'a> {
             ([name], None) => dataset.variable(name).map(|var| var.data()),
             _ => None,
         };
-        let atoms = effect
-            .group_values
-            .iter()
-            .filter_map(
-                |(FeGroupKey::Tuple(atoms), &value)| match atoms.as_slice() {
-                    [atom] => Some((atom, value)),
-                    _ => None,
-                },
-            );
+        let effects = &effect.group_values;
         let groups = match column {
             None | Some(ColumnData::StrL(_)) => GroupLookup::ByKey,
-            Some(ColumnData::Str(col)) => GroupLookup::Text(
-                col,
-                atoms
-                    .filter_map(|(atom, value)| match atom {
-                        FeKeyAtom::Str(text) => Some((text.as_str(), value)),
-                        _ => None,
-                    })
-                    .collect(),
-            ),
-            Some(col) => GroupLookup::Number(
-                col,
-                atoms
-                    .filter_map(|(atom, value)| {
-                        let number = match atom {
-                            FeKeyAtom::Int(int) => *int as f64,
-                            FeKeyAtom::FloatBits(bits) => f64::from_bits(*bits),
-                            FeKeyAtom::Str(_) => return None,
-                        };
-                        // Only keys that a cell can have.
-                        (FeKeyAtom::from_number(number).as_ref() == Some(atom))
-                            .then(|| (number_bits(number), value))
-                    })
-                    .collect(),
-            ),
+            Some(ColumnData::Str(col)) => GroupLookup::Text(col, effects.by_text()),
+            Some(col) => GroupLookup::Number(col, effects.by_number()),
         };
         Self {
             effect,
@@ -425,125 +401,6 @@ pub struct AregSampleSignature {
     pub weight_expr: Option<String>,
     pub hash_sum: u64,
     pub hash_xor: u64,
-}
-
-impl AregSampleSignature {
-    /// Compute the commutative multiset signature over `rows`. Returns `Ok(None)` if any
-    /// required variable is missing or yields a non-finite / missing value on any row in `rows`.
-    pub fn compute(
-        session: &StataSession,
-        depvar: &str,
-        design: &FittedDesignSpec,
-        absorb_var: &str,
-        weight_expr: Option<&str>,
-        rows: &[usize],
-    ) -> Result<Option<Self>, SessionError> {
-        let ds = session.dataset();
-        let Some(dep_col) = ds.variable(depvar) else {
-            return Ok(None);
-        };
-        if !dep_col.storage_type().is_numeric() {
-            return Ok(None);
-        }
-        let Some(abs_col) = ds.variable(absorb_var) else {
-            return Ok(None);
-        };
-        let weight_ast = match weight_expr {
-            Some(expr) => match parse_expr(expr) {
-                Ok(ast) => Some(ast),
-                Err(_) => return Ok(None),
-            },
-            None => None,
-        };
-
-        // As in the sample: the compiled weight expression, or `eval_expr` for what has none.
-        let weight = weight_ast.map(|ast| {
-            let bound = BoundNumExpr::compile(&ast, session, None, false)
-                .map(|bound| (bound, BoundEvalCtx::from_session(session)));
-            (ast, bound)
-        });
-
-        let mut hash_sum = 0u64;
-        let mut hash_xor = 0u64;
-        let mut design_rows = design.rows(ds);
-        for &row in rows {
-            let Some(StataNum::Finite(y)) = dep_col.data().get_num(row) else {
-                return Ok(None);
-            };
-            if !y.is_finite() {
-                return Ok(None);
-            }
-            let Ok(Some(x_vals)) = design_rows.get(row) else {
-                return Ok(None);
-            };
-            let Some(abs_atom) = FeKeyAtom::from_cell(abs_col.data(), row) else {
-                return Ok(None);
-            };
-            let w_bits = if let Some((ast, bound)) = &weight {
-                let value = match bound {
-                    Some((bound, ctx)) => Ok(bound.eval_pure(ctx, row)),
-                    None => eval_expr(ast, session, Some(row)).and_then(|v| v.as_num()),
-                };
-                match value {
-                    Ok(StataNum::Finite(w)) if w.is_finite() => {
-                        let norm = if w == 0.0 { 0.0 } else { w };
-                        norm.to_bits()
-                    }
-                    _ => return Ok(None),
-                }
-            } else {
-                0u64
-            };
-
-            let mut h = 0xcbf2_9ce4_8422_2325u64;
-            let mix = |state: &mut u64, v: u64| {
-                *state ^= v;
-                *state = state.wrapping_mul(0x0100_0000_01b3u64);
-            };
-            let y_norm = if y == 0.0 { 0.0 } else { y };
-            mix(&mut h, y_norm.to_bits());
-            for (col, &xv) in design.columns.iter().zip(x_vals.iter()) {
-                if !col.is_omitted {
-                    let xn = if xv == 0.0 { 0.0 } else { xv };
-                    mix(&mut h, xn.to_bits());
-                }
-            }
-            match &abs_atom {
-                FeKeyAtom::Int(i) => {
-                    mix(&mut h, 1);
-                    mix(&mut h, *i as u64);
-                }
-                FeKeyAtom::FloatBits(b) => {
-                    mix(&mut h, 2);
-                    mix(&mut h, *b);
-                }
-                FeKeyAtom::Str(s) => {
-                    mix(&mut h, 3);
-                    for &byte in s.as_bytes() {
-                        mix(&mut h, u64::from(byte));
-                    }
-                }
-            }
-            mix(&mut h, w_bits);
-            // Final SplitMix64 avalanche so additive/xor combinations are well-distributed.
-            h ^= h >> 30;
-            h = h.wrapping_mul(0xbf58_476d_1ce4_e5b9);
-            h ^= h >> 27;
-            h = h.wrapping_mul(0x94d0_49bb_1331_11eb);
-            h ^= h >> 31;
-
-            hash_sum = hash_sum.wrapping_add(h);
-            hash_xor ^= h;
-        }
-
-        Ok(Some(Self {
-            n_esample: rows.len(),
-            absorb_var: absorb_var.to_string(),
-            weight_expr: weight_expr.map(str::to_string),
-            hash_sum,
-            hash_xor,
-        }))
-    }
 }
 
 /// The matrix with the degrees of freedom of every coefficient after `dfadjust`.
@@ -2463,7 +2320,7 @@ gen strL blob = \"firm \" + string(id)
                     group_vars: group_vars.clone(),
                     slope_var,
                     saved_var: None,
-                    group_values: group_values.clone(),
+                    group_values: group_values.clone().into(),
                 };
                 let rows = AbsorbedFeRows::new(&effect, ds);
                 for row in 0..=ds.n_obs() {

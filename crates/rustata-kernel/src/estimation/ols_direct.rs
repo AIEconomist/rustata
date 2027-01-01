@@ -21,6 +21,7 @@ use crate::estimation::factor::{
     expand_design_matrix_borrowed, expand_design_matrix_of_regress,
 };
 use crate::estimation::gram::{self, RegressScreen, solve_ols_by_class};
+use crate::estimation::group_numbers::number_rows;
 use crate::estimation::ml_common::{screen_class, sym_invsym_pivoted};
 use crate::estimation::product_factor::MIN_LISTED;
 use crate::estimation::result::{EstimationResult, PredictionLink, UNSCALED_INVERSE};
@@ -2220,6 +2221,7 @@ fn exec_regress_from_parts(
         };
         let mut sd_x = Vec::new();
         let kept_rows = sample.kept_rows();
+        let mut tame_weights = None;
         for (j, col_spec) in expanded.spec.columns.iter().enumerate() {
             if Some(j) == cons_full_idx {
                 continue;
@@ -2232,13 +2234,11 @@ fn exec_regress_from_parts(
                         .and_then(|c| weighted_centered_norm(c, w_eff.as_deref(), n_eff)),
                 }
             } else {
-                eval_column_centered_norm(
-                    session.dataset(),
-                    col_spec,
-                    kept_rows,
-                    w_eff.as_deref(),
-                    n_eff,
-                )
+                let w_eff = w_eff.as_deref();
+                let tame = *tame_weights.get_or_insert_with(|| {
+                    w_eff.is_none_or(|ws| ws.iter().chain([&n_eff]).all(|w| TAME.contains(w)))
+                });
+                omitted_column_norm(session.dataset(), col_spec, kept_rows, w_eff, n_eff, tame)
             };
             sd_x.push((j, sx));
         }
@@ -4564,7 +4564,6 @@ const VCE_CLUSTER_SYRK_CHUNK: usize = 4_096;
 const VCE_PARALLEL_MIN_WORK: usize = 4_000_000;
 
 /// Minimum `N * K` work threshold for activating parallel column-wise cluster score accumulation.
-#[cfg(not(target_arch = "wasm32"))]
 const VCE_CLUSTER_COL_PARALLEL_MIN_WORK: usize = 200_000;
 
 /// Clear dirty upper YMM/ZMM vector state after `faer` / `pulp` AVX2/AVX-512 kernels return
@@ -4661,15 +4660,20 @@ fn compute_residual_power2_scale(
     let mut r_max = 0.0f64;
     match (w_eff, sqrt_weight) {
         (None, _) => {
-            for &e in &residuals[..n_rows] {
-                if !e.is_finite() {
-                    return (1.0, 0, false);
-                }
-                let a = e.abs();
-                if a > r_max {
-                    r_max = a;
+            // The largest in each of eight columns, side by side.
+            let mut largest = [0.0_f64; 8];
+            let mut finite = [true; 8];
+            for block in residuals[..n_rows].chunks(8) {
+                for ((largest, finite), e) in largest.iter_mut().zip(&mut finite).zip(block) {
+                    let a = e.abs();
+                    *finite &= a < f64::INFINITY;
+                    *largest = if a > *largest { a } else { *largest };
                 }
             }
+            if finite.contains(&false) {
+                return (1.0, 0, false);
+            }
+            r_max = largest.into_iter().fold(r_max, f64::max);
         }
         (Some(ws), false) => {
             for (&w, &e) in ws[..n_rows].iter().zip(&residuals[..n_rows]) {
@@ -4762,6 +4766,53 @@ impl VceDesign<'_> {
         })
     }
 
+    /// The column `j` of the design in the rows from `first` on, times `row_mult`: centered if it is
+    /// a slope of `Centered`, and `row_mult` itself for the constant.
+    fn fill_weighted_column(
+        &self,
+        j: usize,
+        first: usize,
+        row_mult: &[f64],
+        col_scale: Option<&[f64]>,
+        buffer: &mut Vec<f64>,
+        dst: &mut [f64],
+    ) {
+        let end = first + dst.len();
+        let column = match self {
+            Self::Centered { slope_cols, .. } => slope_cols.get(j),
+            Self::Uncentered { cols, .. } => cols.get(j),
+        };
+        let Some(column) = column else {
+            dst.copy_from_slice(row_mult);
+            return;
+        };
+        let cells = dst
+            .iter_mut()
+            .zip(row_mult)
+            .zip(column.part(first, end, buffer));
+        match (self, col_scale.map(|scales| scales[j])) {
+            (
+                Self::Centered {
+                    x_pivots,
+                    x_shifted,
+                    ..
+                },
+                scale,
+            ) => {
+                let (pj, sj) = (x_pivots[j], x_shifted[j]);
+                if let Some(cs) = scale {
+                    cells.for_each(|((dst, m), x)| *dst = m * (((x - pj) - sj) * cs));
+                } else {
+                    cells.for_each(|((dst, m), x)| *dst = m * ((x - pj) - sj));
+                }
+            }
+            (Self::Uncentered { .. }, Some(cs)) => {
+                cells.for_each(|((dst, m), x)| *dst = m * (x * cs));
+            }
+            (Self::Uncentered { .. }, None) => cells.for_each(|((dst, m), x)| *dst = m * x),
+        }
+    }
+
     /// Fill weighted design tile (`r_s` centered slope columns for `Centered`, or `k` columns for
     /// `Uncentered`) into column-major flat buffer `tile_buf` with column stride `stride`.
     #[allow(clippy::too_many_arguments)]
@@ -4775,49 +4826,10 @@ impl VceDesign<'_> {
         tile_buf: &mut [f64],
         stride: usize,
     ) {
-        let t_hi = t_lo + tlen;
-        let mut buffer = Vec::new();
-        match self {
-            Self::Centered {
-                slope_cols,
-                x_pivots,
-                x_shifted,
-                ..
-            } => {
-                let r_s = slope_cols.len();
-                for j in 0..r_s {
-                    let src = slope_cols[j].part(t_lo, t_hi, &mut buffer);
-                    let pj = x_pivots[j];
-                    let sj = x_shifted[j];
-                    let dst = &mut tile_buf[j * stride..j * stride + tlen];
-                    if any_col_scaled {
-                        let cs = col_scale[j];
-                        for t in 0..tlen {
-                            dst[t] = row_mult[t] * (((src[t] - pj) - sj) * cs);
-                        }
-                    } else {
-                        for t in 0..tlen {
-                            dst[t] = row_mult[t] * ((src[t] - pj) - sj);
-                        }
-                    }
-                }
-            }
-            Self::Uncentered { cols, .. } => {
-                for (j, col) in cols.iter().enumerate() {
-                    let src = col.part(t_lo, t_hi, &mut buffer);
-                    let dst = &mut tile_buf[j * stride..j * stride + tlen];
-                    if any_col_scaled {
-                        let cs = col_scale[j];
-                        for t in 0..tlen {
-                            dst[t] = row_mult[t] * (src[t] * cs);
-                        }
-                    } else {
-                        for t in 0..tlen {
-                            dst[t] = row_mult[t] * src[t];
-                        }
-                    }
-                }
-            }
+        let (scales, mut buffer) = (any_col_scaled.then_some(col_scale), Vec::new());
+        for j in 0..self.data_width() {
+            let dst = &mut tile_buf[j * stride..j * stride + tlen];
+            self.fill_weighted_column(j, t_lo, &row_mult[..tlen], scales, &mut buffer, dst);
         }
     }
 
@@ -4832,49 +4844,10 @@ impl VceDesign<'_> {
         any_col_scaled: bool,
         tile: &mut Mat<f64>,
     ) {
-        let t_hi = t_lo + tlen;
-        let mut buffer = Vec::new();
-        match self {
-            Self::Centered {
-                slope_cols,
-                x_pivots,
-                x_shifted,
-                ..
-            } => {
-                let r_s = slope_cols.len();
-                for j in 0..r_s {
-                    let src = slope_cols[j].part(t_lo, t_hi, &mut buffer);
-                    let pj = x_pivots[j];
-                    let sj = x_shifted[j];
-                    let dst = &mut tile.col_as_slice_mut(j)[..tlen];
-                    if any_col_scaled {
-                        let cs = col_scale[j];
-                        for t in 0..tlen {
-                            dst[t] = row_mult[t] * (((src[t] - pj) - sj) * cs);
-                        }
-                    } else {
-                        for t in 0..tlen {
-                            dst[t] = row_mult[t] * ((src[t] - pj) - sj);
-                        }
-                    }
-                }
-            }
-            Self::Uncentered { cols, .. } => {
-                for (j, col) in cols.iter().enumerate() {
-                    let src = col.part(t_lo, t_hi, &mut buffer);
-                    let dst = &mut tile.col_as_slice_mut(j)[..tlen];
-                    if any_col_scaled {
-                        let cs = col_scale[j];
-                        for t in 0..tlen {
-                            dst[t] = row_mult[t] * (src[t] * cs);
-                        }
-                    } else {
-                        for t in 0..tlen {
-                            dst[t] = row_mult[t] * src[t];
-                        }
-                    }
-                }
-            }
+        let (scales, mut buffer) = (any_col_scaled.then_some(col_scale), Vec::new());
+        for j in 0..self.data_width() {
+            let dst = &mut tile.col_as_slice_mut(j)[..tlen];
+            self.fill_weighted_column(j, t_lo, &row_mult[..tlen], scales, &mut buffer, dst);
         }
     }
 }
@@ -5772,53 +5745,121 @@ fn compute_robust_vce(
     ))
 }
 
-/// Assign dense `0..G` cluster IDs in first-seen kept-row order.
-fn build_cluster_ids(c_col: &crate::dataset::ColumnData, kept_rows: &[usize]) -> (Vec<u32>, usize) {
-    let mut row_cids = Vec::with_capacity(kept_rows.len());
-    let mut next_id = 0u32;
-    if c_col.is_numeric() {
-        let mut id_map: HashMap<u64, u32> = HashMap::new();
-        for &orig_row in kept_rows {
-            let key = c_col
-                .native_num_sort_key(orig_row)
-                .expect("numeric cluster var");
-            let cid = *id_map.entry(key).or_insert_with(|| {
-                let id = next_id;
-                next_id += 1;
-                id
-            });
-            row_cids.push(cid);
+/// So many columns of cluster scores are added up side by side.
+const SCORE_COLUMNS: usize = 4;
+
+/// The scores of the clusters in the columns of the design from `first` on, one for each of `dst`.
+/// A sum of a cluster takes its rows in their order; the sums of several columns do not have to
+/// wait for each other.
+fn sum_cluster_scores<const WIDTH: usize>(
+    design: &VceDesign<'_>,
+    first: usize,
+    we_slice: &[f64],
+    row_cids: &[u32],
+    col_scale: Option<&[f64]>,
+    dst: &mut [&mut [f64]],
+) {
+    const ROWS: usize = 256;
+    let Ok(dst) = <&mut [&mut [f64]; WIDTH]>::try_from(dst) else {
+        unreachable!("one target for each column");
+    };
+    let mut buffer = Vec::new();
+    let mut terms = [[0.0_f64; ROWS]; WIDTH];
+    let blocks = we_slice.chunks(ROWS).zip(row_cids.chunks(ROWS));
+    for (block, (we, cids)) in blocks.enumerate() {
+        for (j, terms) in terms.iter_mut().enumerate() {
+            let terms = &mut terms[..we.len()];
+            let row = block * ROWS;
+            design.fill_weighted_column(first + j, row, we, col_scale, &mut buffer, terms);
         }
-    } else {
-        let mut id_map: HashMap<&[u8], u32> = HashMap::new();
-        for &orig_row in kept_rows {
-            let key = c_col.str_bytes_at(orig_row).unwrap_or(&[]);
-            let cid = *id_map.entry(key).or_insert_with(|| {
-                let id = next_id;
-                next_id += 1;
-                id
-            });
-            row_cids.push(cid);
+        let mut row = 0;
+        for same in cids.chunk_by(|a, b| a == b) {
+            let cid = same[0] as usize;
+            let mut sums: [f64; WIDTH] = std::array::from_fn(|j| dst[j][cid]);
+            for row in row..row + same.len() {
+                for (sum, terms) in sums.iter_mut().zip(&terms) {
+                    *sum += terms[row];
+                }
+            }
+            for (dst, sum) in dst.iter_mut().zip(sums) {
+                dst[cid] = sum;
+            }
+            row += same.len();
         }
     }
-    (row_cids, next_id as usize)
 }
 
-/// Accumulate one column `j` of cluster scores over either all rows (`rows_subset = None`) or a
-/// strip's ascending row list (`rows_subset = Some(rows_s)`), writing into `dst[0..g_len]`.
+/// Fill `columns` with the scores of a strip of clusters, one for each column of the design: over
+/// all rows (`rows_subset = None`, the strip has all clusters then) or over the strip's rows.
 #[allow(clippy::too_many_arguments)]
-fn accumulate_cluster_score_column(
+fn accumulate_cluster_scores(
     design: &VceDesign<'_>,
-    j: usize,
+    bread: &ScaledBread,
     we_slice: &[f64],
     row_cids: &[u32],
     rows_subset: Option<&[u32]>,
     g_lo: usize,
-    col_scale: &[f64],
-    any_col_scaled: bool,
+    threads: usize,
+    cancel: &crate::session::CancelToken,
+    columns: &mut [&mut [f64]],
+) -> Result<(), SessionError> {
+    let k = columns.len();
+    let col_scale = bread.any_col_scaled.then_some(&bread.col_scale[..]);
+    let row_work = rows_subset.map_or(we_slice.len(), <[u32]>::len);
+    let parallel = cfg!(not(target_arch = "wasm32"))
+        && k > 1
+        && row_work.saturating_mul(k) >= VCE_CLUSTER_COL_PARALLEL_MIN_WORK;
+    let threads = if parallel { threads.max(1) } else { 1 };
+    // Threads without work are worse than columns that wait.
+    let width = k.div_ceil(threads).clamp(1, SCORE_COLUMNS);
+    let fill = |(part, dst): (usize, &mut [&mut [f64]])| {
+        if cancel.is_cancelled() {
+            return Err(SessionError::interrupted());
+        }
+        dst.iter_mut().for_each(|dst| dst.fill(0.0));
+        let first = part * width;
+        if let Some(rows) = rows_subset {
+            for (j, dst) in dst.iter_mut().enumerate() {
+                let cids = |row: u32| row_cids[row as usize] as usize - g_lo;
+                add_scores_of_rows(design, first + j, we_slice, rows, col_scale, cids, dst);
+            }
+            return Ok(());
+        }
+        let sum = match dst.len() {
+            1 => sum_cluster_scores::<1>,
+            2 => sum_cluster_scores::<2>,
+            3 => sum_cluster_scores::<3>,
+            _ => sum_cluster_scores::<SCORE_COLUMNS>,
+        };
+        sum(design, first, we_slice, row_cids, col_scale, dst);
+        Ok(())
+    };
+    #[cfg(not(target_arch = "wasm32"))]
+    if threads > 1 {
+        use rayon::prelude::*;
+        let parts = || {
+            let parts = columns.par_chunks_mut(width).enumerate();
+            parts.try_for_each(fill)
+        };
+        if let Some(done) = crate::parallel::try_run_in_pool(threads, parts) {
+            return done;
+        }
+    }
+    columns.chunks_mut(width).enumerate().try_for_each(fill)
+}
+
+/// Add the scores of the column `j` in some `rows` to the sums of their clusters.
+fn add_scores_of_rows(
+    design: &VceDesign<'_>,
+    j: usize,
+    we_slice: &[f64],
+    rows: &[u32],
+    col_scale: Option<&[f64]>,
+    cluster: impl Fn(u32) -> usize,
     dst: &mut [f64],
 ) {
-    dst.fill(0.0);
+    let scale = col_scale.map(|scales| scales[j]);
+    let mut add = |row: usize, x: f64| dst[cluster(row as u32)] += we_slice[row] * x;
     match design {
         VceDesign::Centered {
             slope_cols,
@@ -5826,49 +5867,22 @@ fn accumulate_cluster_score_column(
             x_shifted,
             ..
         } => {
-            let r_s = slope_cols.len();
-            if j == r_s {
-                match rows_subset {
-                    None => {
-                        for (i, (&we, &cid)) in we_slice.iter().zip(row_cids.iter()).enumerate() {
-                            let _ = i;
-                            dst[(cid as usize) - g_lo] += we;
-                        }
-                    }
-                    Some(rows_s) => {
-                        for &row_u32 in rows_s {
-                            let i = row_u32 as usize;
-                            dst[(row_cids[i] as usize) - g_lo] += we_slice[i];
-                        }
-                    }
-                }
+            let Some(col) = slope_cols.get(j) else {
+                rows.iter().for_each(|&row| add(row as usize, 1.0));
+                return;
+            };
+            let (pj, sj) = (x_pivots[j], x_shifted[j]);
+            if let Some(cs) = scale {
+                col.for_each_value(Some(rows), |i, x| add(i, ((x - pj) - sj) * cs));
             } else {
-                let col = slope_cols[j];
-                let pj = x_pivots[j];
-                let sj = x_shifted[j];
-                if any_col_scaled {
-                    let cs = col_scale[j];
-                    col.for_each_value(rows_subset, |i, x| {
-                        dst[(row_cids[i] as usize) - g_lo] += we_slice[i] * (((x - pj) - sj) * cs);
-                    });
-                } else {
-                    col.for_each_value(rows_subset, |i, x| {
-                        dst[(row_cids[i] as usize) - g_lo] += we_slice[i] * ((x - pj) - sj);
-                    });
-                }
+                col.for_each_value(Some(rows), |i, x| add(i, (x - pj) - sj));
             }
         }
         VceDesign::Uncentered { cols, .. } => {
-            let col = cols[j];
-            if any_col_scaled {
-                let cs = col_scale[j];
-                col.for_each_value(rows_subset, |i, x| {
-                    dst[(row_cids[i] as usize) - g_lo] += we_slice[i] * (x * cs);
-                });
+            if let Some(cs) = scale {
+                cols[j].for_each_value(Some(rows), |i, x| add(i, x * cs));
             } else {
-                col.for_each_value(rows_subset, |i, x| {
-                    dst[(row_cids[i] as usize) - g_lo] += we_slice[i] * x;
-                });
+                cols[j].for_each_value(Some(rows), add);
             }
         }
     }
@@ -5997,150 +6011,36 @@ fn accumulate_cluster_strip_vce(
     mat_scratch: &mut Option<Mat<f64>>,
 ) -> Result<(), SessionError> {
     let k = bread.design_rank();
-    let col_scale = &bread.col_scale;
-    let any_col_scaled = bread.any_col_scaled;
-    let row_work = rows_subset.map_or(we_slice.len(), <[u32]>::len);
-
-    #[cfg(not(target_arch = "wasm32"))]
-    let par_cols =
-        threads > 1 && k > 1 && row_work.saturating_mul(k) >= VCE_CLUSTER_COL_PARALLEL_MIN_WORK;
-    #[cfg(target_arch = "wasm32")]
-    let par_cols = {
-        let _ = row_work;
-        false
+    let fill = |columns: &mut [&mut [f64]]| {
+        accumulate_cluster_scores(
+            design,
+            bread,
+            we_slice,
+            row_cids,
+            rows_subset,
+            g_lo,
+            threads,
+            cancel,
+            columns,
+        )
     };
-
     if k <= VCE_SMALL_SYRK_MAX_K {
         let needed = g_len * k;
         if flat_scratch.len() < needed {
             flat_scratch.resize(needed, 0.0);
         }
         let buf = &mut flat_scratch[..needed];
-        #[cfg(not(target_arch = "wasm32"))]
-        let ran_par = if par_cols {
-            use rayon::prelude::*;
-            if let Some(res) = crate::parallel::try_run_in_pool(threads, || {
-                buf.par_chunks_exact_mut(g_len)
-                    .enumerate()
-                    .try_for_each(|(j, col_dst)| {
-                        if cancel.is_cancelled() {
-                            return Err(SessionError::interrupted());
-                        }
-                        accumulate_cluster_score_column(
-                            design,
-                            j,
-                            we_slice,
-                            row_cids,
-                            rows_subset,
-                            g_lo,
-                            col_scale,
-                            any_col_scaled,
-                            col_dst,
-                        );
-                        Ok(())
-                    })
-            }) {
-                res?;
-                true
-            } else {
-                false
-            }
-        } else {
-            false
-        };
-        #[cfg(target_arch = "wasm32")]
-        let ran_par = {
-            let _ = par_cols;
-            false
-        };
-        if !ran_par {
-            for (j, col_dst) in buf.chunks_exact_mut(g_len).enumerate() {
-                if cancel.is_cancelled() {
-                    return Err(SessionError::interrupted());
-                }
-                accumulate_cluster_score_column(
-                    design,
-                    j,
-                    we_slice,
-                    row_cids,
-                    rows_subset,
-                    g_lo,
-                    col_scale,
-                    any_col_scaled,
-                    col_dst,
-                );
-            }
-        }
+        fill(&mut buf.chunks_exact_mut(g_len).collect::<Vec<_>>())?;
         return accumulate_flat_scores_vce_upper(buf, g_len, bread, threads, cancel, v_upper);
     }
-
     let scores_mat = mat_scratch.get_or_insert_with(|| Mat::<f64>::zeros(g_len, k));
-    #[cfg(not(target_arch = "wasm32"))]
-    let ran_par = if par_cols {
-        use rayon::prelude::*;
-        let col_slices: Vec<&mut [f64]> = scores_mat
-            .col_iter_mut()
-            .map(|c| {
-                &mut c
-                    .try_as_col_major_mut()
-                    .expect("contiguous column-major Mat column")
-                    .as_slice_mut()[..g_len]
-            })
-            .collect();
-        if let Some(res) = crate::parallel::try_run_in_pool(threads, || {
-            col_slices
-                .into_par_iter()
-                .enumerate()
-                .try_for_each(|(j, col_dst)| {
-                    if cancel.is_cancelled() {
-                        return Err(SessionError::interrupted());
-                    }
-                    accumulate_cluster_score_column(
-                        design,
-                        j,
-                        we_slice,
-                        row_cids,
-                        rows_subset,
-                        g_lo,
-                        col_scale,
-                        any_col_scaled,
-                        col_dst,
-                    );
-                    Ok(())
-                })
-        }) {
-            res?;
-            true
-        } else {
-            false
-        }
-    } else {
-        false
-    };
-    #[cfg(target_arch = "wasm32")]
-    let ran_par = {
-        let _ = par_cols;
-        false
-    };
-    if !ran_par {
-        for j in 0..k {
-            if cancel.is_cancelled() {
-                return Err(SessionError::interrupted());
-            }
-            let col_dst = &mut scores_mat.col_as_slice_mut(j)[..g_len];
-            accumulate_cluster_score_column(
-                design,
-                j,
-                we_slice,
-                row_cids,
-                rows_subset,
-                g_lo,
-                col_scale,
-                any_col_scaled,
-                col_dst,
-            );
-        }
-    }
+    let columns = scores_mat.col_iter_mut().map(|column| {
+        let column = column.try_as_col_major_mut();
+        &mut column
+            .expect("contiguous column-major Mat column")
+            .as_slice_mut()[..g_len]
+    });
+    fill(&mut columns.collect::<Vec<_>>())?;
     accumulate_mat_scores_vce_upper(scores_mat, g_len, bread, threads, cancel, v_upper)
 }
 
@@ -6162,7 +6062,7 @@ fn compute_cluster_vce(
 ) -> Result<(Mat<f64>, usize), SessionError> {
     let n_rows = residuals.len();
     let k = design.design_rank();
-    let (row_cids, g_count) = build_cluster_ids(c_col, kept_rows);
+    let (row_cids, g_count) = number_rows(c_col, kept_rows);
     if g_count < 2 {
         return Ok((Mat::<f64>::zeros(k, k), g_count));
     }
@@ -6882,6 +6782,73 @@ fn standardized_beta(b: f64, sd_x: f64, sd_y: f64) -> Option<f64> {
     mag.is_finite().then(|| mag.copysign(b))
 }
 
+/// Sizes of numbers whose sums, squares and products stay far from the ends of a double.
+const TAME: std::ops::RangeInclusive<f64> = 1e-60..=1e60;
+
+/// What stands for the norm of an omitted column in `e(beta)`. Its coefficient is zero, so nobody
+/// reads the size of the norm, only whether there is one: `None` where the column is constant.
+///
+/// A design with interactions has hundreds of omitted cells. The norm of each needs five passes
+/// over the rows ([`eval_column_centered_norm`]), the answer mostly the first few rows.
+/// `tame_weights` says that all weights and their sum are in [`TAME`].
+fn omitted_column_norm(
+    dataset: &crate::dataset::StataDataset,
+    col_spec: &crate::estimation::factor::FittedColumnSpec,
+    kept_rows: &[usize],
+    w_eff: Option<&[f64]>,
+    n_eff: f64,
+    tame_weights: bool,
+) -> Option<f64> {
+    use crate::dataset::StataNum;
+    use crate::estimation::factor::FittedComponent;
+
+    // Zero in all rows.
+    if col_spec.is_empty {
+        return None;
+    }
+    let mut factors = Vec::new();
+    let mut numbers = Vec::new();
+    for component in &col_spec.components {
+        match component {
+            FittedComponent::Constant => {}
+            FittedComponent::Continuous { var, .. } => numbers.push(dataset.variable(var)?.data()),
+            FittedComponent::FactorLevel { var, level, .. } => {
+                factors.push((dataset.variable(var)?.data(), *level as f64));
+            }
+        }
+    }
+    let in_cell = |row: usize| {
+        let mut factors = factors.iter();
+        factors.all(|(data, level)| data.get_num(row) == Some(StataNum::Finite(*level)))
+    };
+    if tame_weights && numbers.is_empty() && !factors.is_empty() {
+        // The cell is not empty: one row outside of it is enough.
+        return (!kept_rows.iter().all(|&row| in_cell(row))).then_some(1.0);
+    }
+    if tame_weights {
+        let (mut low, mut high, mut tame) = (f64::INFINITY, f64::NEG_INFINITY, true);
+        for &row in kept_rows {
+            let mut x = 1.0;
+            for data in &numbers {
+                x *= data.get_num(row)?.finite()?;
+            }
+            if !in_cell(row) {
+                x = 0.0;
+            }
+            (low, high) = (low.min(x), high.max(x));
+            tame &= x.abs() <= 1e100;
+        }
+        if tame && low == high {
+            return None;
+        }
+        // The norm of such numbers is neither zero nor infinite.
+        if tame && high - low >= 1e-100 {
+            return Some(1.0);
+        }
+    }
+    eval_column_centered_norm(dataset, col_spec, kept_rows, w_eff, n_eff)
+}
+
 /// Re-evaluate a pre-omitted design column (base level, duplicate, explicit `o.`) on the kept
 /// sample so `e(beta)` distinguishes non-constant omitted terms (`0`) from constant terms (`.`).
 fn eval_column_centered_norm(
@@ -6941,6 +6908,118 @@ mod tests {
                 MatrixCell::Missing(_) => u64::MAX,
             })
             .collect()
+    }
+
+    /// The short answer has to say for every column what the norm itself says.
+    #[test]
+    fn an_omitted_column_varies_when_its_norm_exists() {
+        use crate::dataset::{PackedDouble, StataDataset, StataVariable};
+        use crate::estimation::factor::{FittedColumnSpec, FittedComponent, LevelTag};
+
+        let mut state = 7_u64;
+        let mut below = move |n: usize| {
+            state = state
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(1);
+            (state >> 33) as usize % n
+        };
+        let values = [
+            0.0, 1.0, 2.0, -3.0, 0.1, 1e-170, -1e-170, 1e90, 1e200, -1e200,
+        ];
+        let sizes = [1.0, 2.0, 0.3, 1e-200, 1e200];
+        let mut found = [0; 2];
+        for case in 0..4000 {
+            let rows = 1 + below(5);
+            let mut data = StataDataset::with_obs(rows);
+            // The smaller the choice, the more columns are constant or tame.
+            let (levels, choice) = (1 + below(3), 1 + below(values.len()));
+            for name in ["a", "b", "x", "z"] {
+                let cells = (0..rows).map(|_| match name {
+                    "a" | "b" => below(levels) as f64,
+                    _ => values[below(choice)],
+                });
+                let cells: Vec<PackedDouble> = cells.map(PackedDouble::finite).collect();
+                let column = ColumnData::Double(cells.into());
+                data.add_variable(StataVariable::new(name, column)).unwrap();
+            }
+            let factor = |var: &str, level: usize| FittedComponent::FactorLevel {
+                var: var.to_string(),
+                level: level as i64,
+                tag: LevelTag::Omitted,
+            };
+            let number = |var: &str| FittedComponent::Continuous {
+                var: var.to_string(),
+                omitted_tag: true,
+            };
+            let mut components = Vec::new();
+            for (k, var) in ["x", "a", "z", "b"].into_iter().enumerate() {
+                match below(2) {
+                    0 => {}
+                    _ if k % 2 == 1 => components.push(factor(var, below(levels))),
+                    _ => components.push(number(var)),
+                }
+            }
+            let level_of = |component: &FittedComponent, row: usize| match component {
+                FittedComponent::FactorLevel { var, level, .. } => {
+                    let cell = data.variable(var).unwrap().data().get_num(row);
+                    cell == Some(crate::dataset::StataNum::Finite(*level as f64))
+                }
+                _ => true,
+            };
+            let has_rows = (0..rows).any(|row| components.iter().all(|c| level_of(c, row)));
+            let column = FittedColumnSpec {
+                stripe: (String::new(), String::new()),
+                components,
+                is_base: false,
+                is_empty: !has_rows,
+                is_duplicate: false,
+                is_omitted: true,
+                drops_predicted_obs: false,
+                perfect_pred_kept_value: 0.0,
+            };
+            let kept: Vec<usize> = (0..rows).collect();
+            let choice = 1 + below(sizes.len());
+            let weights: Vec<f64> = kept.iter().map(|_| sizes[below(choice)]).collect();
+            let weights = (below(2) == 1).then_some(weights.as_slice());
+            let n = weights.map_or(rows as f64, |ws| ws.iter().sum());
+            let tame = weights.is_none_or(|ws| ws.iter().chain([&n]).all(|w| TAME.contains(w)));
+            let short = omitted_column_norm(&data, &column, &kept, weights, n, tame);
+            let norm = eval_column_centered_norm(&data, &column, &kept, weights, n);
+            assert_eq!(short.is_some(), norm.is_some(), "case {case}: {column:?}");
+            found[usize::from(short.is_some())] += 1;
+        }
+        assert!(found.iter().all(|&n| n > 500), "{found:?}");
+    }
+
+    /// The first row outside of a cell answers the question. The row behind it does not exist.
+    #[test]
+    fn an_omitted_cell_needs_only_the_first_rows() {
+        use crate::dataset::StataDataset;
+        use crate::estimation::factor::{FittedColumnSpec, FittedComponent, LevelTag};
+
+        let mut data = StataDataset::with_obs(2);
+        let cells = [1, 2].map(crate::dataset::PackedByte::finite).to_vec();
+        let column = ColumnData::Byte(cells.into());
+        data.add_variable(crate::dataset::StataVariable::new("a", column))
+            .unwrap();
+        let mut column = FittedColumnSpec {
+            stripe: (String::new(), "1b.a".to_string()),
+            components: vec![FittedComponent::FactorLevel {
+                var: "a".to_string(),
+                level: 1,
+                tag: LevelTag::Base,
+            }],
+            is_base: true,
+            is_empty: false,
+            is_duplicate: false,
+            is_omitted: true,
+            drops_predicted_obs: false,
+            perfect_pred_kept_value: 0.0,
+        };
+        let rows = [0, 1, 99];
+        assert!(omitted_column_norm(&data, &column, &rows, None, 3.0, true).is_some());
+        column.is_empty = true;
+        assert!(omitted_column_norm(&data, &column, &rows, None, 3.0, true).is_none());
     }
 
     fn extract_scalar_bits(session: &StataSession, name: &str) -> u64 {
@@ -7381,7 +7460,7 @@ gen double y = 1.2 + 0.8 * x1 - 0.5 * x2 + 0.4 * x3 - 0.2 * x4 + 0.3 * x5 + 0.1 
                     &format!("robust rs={r_s} {w_label}"),
                 );
 
-                let (cids, _) = build_cluster_ids(&c_col, &kept_rows);
+                let (cids, _) = number_rows(&c_col, &kept_rows);
                 let (got_cl, g_cl) = compute_cluster_vce(
                     &design, &xtx_inv, &residuals, w_opt, &c_col, &kept_rows, n_eff, df_resid, 4,
                     &cancel,
@@ -7407,7 +7486,7 @@ gen double y = 1.2 + 0.8 * x1 - 0.5 * x2 + 0.4 * x3 - 0.2 * x4 + 0.3 * x5 + 0.1 
                     &format!("cluster rs={r_s} {w_label}"),
                 );
 
-                let (cids_n, _) = build_cluster_ids(&c_col_eq_n, &kept_rows);
+                let (cids_n, _) = number_rows(&c_col_eq_n, &kept_rows);
                 let (got_cl_n, g_cl_n) = compute_cluster_vce(
                     &design,
                     &xtx_inv,

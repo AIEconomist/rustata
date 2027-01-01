@@ -21,6 +21,7 @@
 use std::collections::BTreeMap;
 
 use faer::Mat;
+use rustata_mata::rotations;
 
 use crate::commands::{
     eval_row_mask, extract_if_in, parse_options, resolve_varlist, split_options_relocated,
@@ -662,70 +663,13 @@ fn score_type_keyword(token: &str) -> Option<Option<StataStorageType>> {
 /// `(-, +)/sqrt(2)` as the first component of a negative correlation, `(+, -)/sqrt(2)` as the
 /// second component of a positive one).
 pub(crate) fn jacobi_eigen(a: &[f64], k: usize) -> Result<(Vec<f64>, Vec<f64>), SessionError> {
-    let mut m = a.to_vec();
-    let mut v = vec![0.0; k * k];
-    for i in 0..k {
-        v[i * k + i] = 1.0;
-    }
-    let mut converged = false;
-    for _sweep in 0..100 {
-        let off: f64 = (0..k)
-            .flat_map(|p| ((p + 1)..k).map(move |q| (p, q)))
-            .map(|(p, q)| m[p * k + q].abs())
-            .sum();
-        if off == 0.0 {
-            converged = true;
-            break;
-        }
-        for p in 0..k {
-            for q in (p + 1)..k {
-                let apq = m[p * k + q];
-                if apq == 0.0 {
-                    continue;
-                }
-                let app = m[p * k + p];
-                let aqq = m[q * k + q];
-                // Skip a pivot too small to matter (it would underflow the rotation).
-                if apq.abs() <= f64::EPSILON * 1e-3 * (app.abs() + aqq.abs()) {
-                    m[p * k + q] = 0.0;
-                    m[q * k + p] = 0.0;
-                    continue;
-                }
-                let theta = 0.5 * (aqq - app) / apq;
-                let t = (1.0 / (theta.abs() + (1.0 + theta * theta).sqrt())).copysign(theta);
-                let c = 1.0 / (1.0 + t * t).sqrt();
-                let s = t * c;
-                let tau = s / (1.0 + c);
-                let h = t * apq;
-                m[p * k + p] = app - h;
-                m[q * k + q] = aqq + h;
-                m[p * k + q] = 0.0;
-                m[q * k + p] = 0.0;
-                for j in 0..k {
-                    if j != p && j != q {
-                        let g = m[j * k + p];
-                        let hh = m[j * k + q];
-                        let new_p = g - s * (hh + g * tau);
-                        let new_q = hh + s * (g - hh * tau);
-                        m[j * k + p] = new_p;
-                        m[p * k + j] = new_p;
-                        m[j * k + q] = new_q;
-                        m[q * k + j] = new_q;
-                    }
-                }
-                for j in 0..k {
-                    let g = v[j * k + p];
-                    let hh = v[j * k + q];
-                    v[j * k + p] = g - s * (hh + g * tau);
-                    v[j * k + q] = hh + s * (g - hh * tau);
-                }
-            }
-        }
-    }
+    // Stored by column, as `rotations` wants it. `a` may be asymmetric in the last digit.
+    let mut m: Vec<f64> = (0..k * k).map(|at| a[at % k * k + at / k]).collect();
+    let (converged, v) = rotations::make_diagonal(&mut m, k);
     if !converged {
         let off: f64 = (0..k)
             .flat_map(|p| ((p + 1)..k).map(move |q| (p, q)))
-            .map(|(p, q)| m[p * k + q].abs())
+            .map(|(p, q)| m[q * k + p].abs())
             .sum();
         if !off.is_finite() || off > 1e-10 {
             return Err(SessionError::runtime(
@@ -739,10 +683,11 @@ pub(crate) fn jacobi_eigen(a: &[f64], k: usize) -> Result<(Vec<f64>, Vec<f64>), 
     let eigenvalues: Vec<f64> = order.iter().map(|&i| m[i * k + i]).collect();
     let mut loadings = vec![0.0; k * k]; // row-major k x k, column c = component c+1
     for (c, &src) in order.iter().enumerate() {
-        let sum: f64 = (0..k).map(|i| v[i * k + src]).sum();
+        let vector = &v[src * k..(src + 1) * k];
+        let sum: f64 = vector.iter().sum();
         let sign = if sum < 0.0 { -1.0 } else { 1.0 };
-        for i in 0..k {
-            loadings[i * k + c] = sign * v[i * k + src];
+        for (i, cell) in vector.iter().enumerate() {
+            loadings[i * k + c] = sign * cell;
         }
     }
     Ok((eigenvalues, loadings))

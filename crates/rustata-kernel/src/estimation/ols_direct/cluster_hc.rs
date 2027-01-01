@@ -11,8 +11,9 @@
 
 use faer::{Mat, MatRef, Side};
 
-use super::{VceDesign, build_cluster_ids, compute_unit_invariant_wald_f};
+use super::{VceDesign, compute_unit_invariant_wald_f};
 use crate::dataset::ColumnData;
+use crate::estimation::group_numbers::number_rows;
 use crate::estimation::ml_common::wald_invsym;
 use crate::session::{CancelToken, SessionError};
 
@@ -45,7 +46,7 @@ pub(super) fn compute(
     cancel: &CancelToken,
 ) -> Result<ClusterHcFit, SessionError> {
     let (n, k) = (residuals.len(), design.design_rank());
-    let (ids, n_clust) = build_cluster_ids(clusters.0, clusters.1);
+    let (ids, n_clust) = number_rows(clusters.0, clusters.1);
     if n_clust < 2 {
         let adj_df = vec![f64::NAN; if spec.dfadjust { k } else { 0 }];
         let v = Mat::zeros(k, k);

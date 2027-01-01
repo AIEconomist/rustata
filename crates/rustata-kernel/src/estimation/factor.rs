@@ -3843,6 +3843,46 @@ impl Drop for OmittedTermsSkipped {
     }
 }
 
+/// What a thread knows about the terms of its fits beside their text. Another thread that makes
+/// some of the fits has to know it, too.
+#[derive(Clone, Copy)]
+pub(crate) struct TermRules {
+    skips_omitted: bool,
+    skips_base: bool,
+    shares_levels: bool,
+}
+
+/// Gives the thread its own rules back.
+pub(crate) struct TakenOver(TermRules);
+
+impl TermRules {
+    pub(crate) fn of_this_thread() -> Self {
+        Self {
+            skips_omitted: SKIP_OMITTED_TERMS.get(),
+            skips_base: single_levels::SKIPS_BASE.get(),
+            shares_levels: single_levels::SHARED_LEVELS.get(),
+        }
+    }
+
+    pub(crate) fn take_over(self) -> TakenOver {
+        let own = Self::of_this_thread();
+        self.set();
+        TakenOver(own)
+    }
+
+    fn set(self) {
+        SKIP_OMITTED_TERMS.set(self.skips_omitted);
+        single_levels::SKIPS_BASE.set(self.skips_base);
+        single_levels::SHARED_LEVELS.set(self.shares_levels);
+    }
+}
+
+impl Drop for TakenOver {
+    fn drop(&mut self) {
+        self.0.set();
+    }
+}
+
 /// Zero-copy counterpart of [`expand_design_matrix`] returning [`BorrowedDesignMatrix`]: borrows
 /// missing-free `ColumnData::Double` slices directly when `all_rows == true`, and keeps `_cons`
 /// and omitted columns allocation-free via [`DesignColumnView::Constant`] / [`DesignColumnView::Zero`].
