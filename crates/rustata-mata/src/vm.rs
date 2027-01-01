@@ -3685,10 +3685,10 @@ impl MataVm {
                     format!("mata set matacache: {val} invalid"),
                 ));
             }
-            None
+            Some(format!("set matacache {val}"))
         } else {
             match setting {
-                "matastrict" | "matadebug" => {
+                "matastrict" | "matadebug" | "mataoptimize" | "matalnum" | "matamofirst" => {
                     let val = single_token(setting, 100)?;
                     if !matches!(val, "on" | "off") {
                         return Err(MataError::runtime(
@@ -3697,16 +3697,6 @@ impl MataVm {
                         ));
                     }
                     Some(format!("set {setting} {val}"))
-                }
-                "mataoptimize" | "matalnum" | "matamofirst" => {
-                    let val = single_token(setting, 100)?;
-                    if !matches!(val, "on" | "off") {
-                        return Err(MataError::runtime(
-                            198,
-                            format!("mata set {setting}: {val} invalid; specify on or off"),
-                        ));
-                    }
-                    None
                 }
                 "matalibs" => {
                     if !is_single_stata_quoted_string(value) {

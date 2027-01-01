@@ -1,0 +1,113 @@
+{
+  "schema_version": 1,
+  "case_id": "system_limits_in_conditions",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {
+      "scalar(branch)": {
+        "kind": "float",
+        "value": 1.0
+      },
+      "scalar(in_matrix)": {
+        "kind": "float",
+        "value": 13045.0
+      },
+      "scalar(longest)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(matrix_fits)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(name_fits)": {
+        "kind": "float",
+        "value": 0.0
+      },
+      "scalar(same)": {
+        "kind": "float",
+        "value": 1.0
+      }
+    },
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": null,
+      "n_obs": 3,
+      "variables": [
+        {
+          "name": "too_long",
+          "storage_type": {
+            "kind": "byte"
+          },
+          "label": null,
+          "display_format": "%8.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "long_macro",
+          "storage_type": {
+            "kind": "byte"
+          },
+          "label": null,
+          "display_format": "%8.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            }
+          ]
+        }
+      ],
+      "value_labels": {},
+      "characteristics": [],
+      "sort_keys": [],
+      "unordered_tie_keys": null
+    },
+    "stdout": "------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: lengths = strlen(st_sdata(., \"text\"))\n\n: st_numscalar(\"longest\", max(lengths) <= st_numscalar(\"c(maxstrvarlen)\"))\n\n: st_numscalar(\"same\", st_numscalar(\"c(maxstrvarlen)\") == c(\"maxstrvarlen\"))\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n.     scalar branch = 1\n. }\n",
+    "output_files": {},
+    "completed": true
+  }
+}
