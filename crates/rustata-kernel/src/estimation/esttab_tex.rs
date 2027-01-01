@@ -1797,6 +1797,15 @@ fn parse_estout_level(arg: &str) -> Result<u32, SessionError> {
     Ok(val as u32)
 }
 
+/// `e(df_r)` as `estout` reads it: a number that a program stored as a text counts too.
+pub(crate) fn residual_df(store: &ReturnStore) -> Option<f64> {
+    match store.get_scalar("df_r") {
+        Some(StataScalar::Float(df)) => Some(*df).filter(|df| df.is_finite()),
+        _ => store.macro_number("df_r"),
+    }
+    .filter(|df| *df > 0.0)
+}
+
 /// Two-sided critical value for `level`% confidence intervals (Student t with `df_r`, or normal).
 pub(crate) fn ci_critical_value(df_r: Option<f64>, level: u32) -> f64 {
     let prob = 0.5 + f64::from(level) / 200.0;
@@ -3561,10 +3570,7 @@ impl Model {
     }
 
     fn df_r(&self) -> Option<f64> {
-        match self.store.get_scalar("df_r") {
-            Some(StataScalar::Float(v)) if v.is_finite() && *v > 0.0 => Some(*v),
-            _ => None,
-        }
+        residual_df(&self.store)
     }
 
     fn has_coef(&self, coef: &str) -> bool {
@@ -5649,8 +5655,7 @@ fn build_plan(
         model.eform = opts.model_eform(orig_idx);
         if let Some(spec) = &opts.transform {
             model.has_transform = true;
-            let df_r =
-                lookup_model_scalar(&model.store, "df_r").filter(|d| d.is_finite() && *d > 0.0);
+            let df_r = residual_df(&model.store);
             let crit = ci_critical_value(df_r, opts.ci_level());
             let b_mat = model.store.get_matrix("b");
             let v_mat = model.store.get_matrix("V");
@@ -5874,7 +5879,7 @@ impl Plan {
             let bound = if side < 0.0 { lo } else { hi };
             return Some(bound.map_or(StatVal::Dot, StatVal::Finite));
         }
-        let df_r = lookup_model_scalar(&m.store, "df_r").filter(|d| d.is_finite() && *d > 0.0);
+        let df_r = residual_df(&m.store);
         let crit = ci_critical_value(df_r, self.opts.ci_level());
         let bound = match se {
             StatVal::Finite(se) if se.is_finite() => b + side * crit * se,

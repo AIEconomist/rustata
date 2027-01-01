@@ -20,6 +20,9 @@ use crate::session::{
     format_macro_number,
 };
 
+use crate::estimation::fvcmd::{check_raw_blanks, unabbreviated_terms};
+use crate::estimation::postest::matching_close;
+
 use super::expr::{eval_scalar_expr, parse_expr};
 use super::macros::{expand_line_mut_cow, unquoted_elements};
 use super::source::{SourceCursor, SourceItem, is_valid_stata_name, program_define_name};
@@ -3115,11 +3118,16 @@ fn time_series_term(text: &str) -> Option<(usize, String)> {
         let behind = &rest[word..];
         if let Some(inside) = behind.strip_prefix('(') {
             let names = at + word;
-            at = names + behind.find(')')? + 1;
+            at = names + matching_close(behind.as_bytes(), 0, b'(', b')')? + 1;
             let is_number = |c: char| c.is_ascii_digit() || c == '-';
             let is_list = inside.trim_start().starts_with(is_number);
             if is_list && text[at..].starts_with(is_operator) {
                 continue;
+            }
+            if is_list && text[at..].starts_with('(') {
+                // `L(1/2)(x y)` is `L(1/2).(x y)`.
+                at += matching_close(&text.as_bytes()[at..], 0, b'(', b')')? + 1;
+                return Some((at, text[..at].to_string()));
             }
             if !is_list || !text[at..].starts_with('.') {
                 let dot = if word > 0 && !is_list { "." } else { "" };
@@ -3157,6 +3165,32 @@ fn take_time_series_terms(list: &str) -> Result<(String, Vec<String>), SessionEr
     Ok((text, terms))
 }
 
+/// Refuses parentheses that only look like a list. Black-box Stata 19.5: one glued to a name is
+/// r(198) (`x(y)`, but not `a - b(y)`), and one inside another is r(101).
+fn check_list_parentheses(list: &str) -> Result<(), SessionError> {
+    let mut depth = 0_usize;
+    for (at, c) in list.char_indices() {
+        if c == '(' {
+            let ends_word = |c: char| c.is_whitespace() || "()".contains(c);
+            let word = list[..at].rsplit(ends_word).next().unwrap_or("");
+            let ends_range =
+                word.contains('-') || list[..at - word.len()].trim_end().ends_with('-');
+            if !word.is_empty() && !ends_range && !is_storage_type(word) {
+                return Err(invalid_name(list));
+            }
+            if depth > 0 {
+                return Err(SessionError::runtime(101, "( not allowed"));
+            }
+        }
+        match c {
+            '(' => depth += 1,
+            ')' => depth = depth.saturating_sub(1),
+            _ => {}
+        }
+    }
+    Ok(())
+}
+
 /// The elements of `foreach ... of varlist`, repeated names included (`a b a` runs three times).
 ///
 /// Black-box Stata 19.5: blanks around the dash of a range do not matter (`a1 - a3`, `a1 -a3`);
@@ -3189,7 +3223,9 @@ fn resolve_foreach_varlist(
             _ => invalid_name(name),
         })
     };
+    check_raw_blanks(spec)?;
     let (spec, terms) = take_time_series_terms(spec)?;
+    check_list_parentheses(&spec)?;
     let mut terms = terms.into_iter();
     let spaced = space_out(&spec, &['-', '(', ')', ',', '=', '[']);
     let mut words = spaced.split_whitespace().peekable();
@@ -3209,7 +3245,7 @@ fn resolve_foreach_varlist(
             if words.peek() == Some(&"-") || term.contains('#') {
                 return Err(invalid_name(&term));
             }
-            let names = crate::estimation::fvcmd::unabbreviated_terms(session, &term, false)?;
+            let names = unabbreviated_terms(session, &term, false)?;
             let is_string = |name: &String| {
                 let variable = name.rsplit_once('.').map_or(name.as_str(), |(_, v)| v);
                 let variable = dataset.variable(variable);

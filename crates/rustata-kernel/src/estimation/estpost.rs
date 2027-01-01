@@ -13,7 +13,9 @@ use crate::commands::{
 };
 use crate::dataset::{ColumnData, StataDataset, StataNum, StataValue, StataVariable};
 use crate::estimation::pairwise::{numbers_of_columns, sums_of_pairs, sums_side_by_side};
-use crate::estimation::sample::{WeightKind, extract_weight_clause};
+use crate::estimation::sample::{
+    WeightKind, extract_weight_clause, extract_weight_clause_with_default,
+};
 use crate::runtime::expr::{Expr, eval_expr, parse_expr};
 use crate::session::{
     MatrixCell, SessionError, StataMatrix, StataMissing, StataScalar, StataSession,
@@ -1668,7 +1670,7 @@ fn estpost_tabulate(session: &mut StataSession, rest: &str) -> Result<(), Sessio
             }
         }
     }
-    let (body, weight) = extract_weight_clause(main_raw)?;
+    let (body, weight) = extract_weight_clause_with_default(main_raw, WeightKind::Frequency)?;
     let (varlist_raw, if_expr, in_range) = extract_if_in(&body)?;
     let vars = resolve_varlist(session.dataset(), varlist_raw.trim(), false)?;
     if vars.is_empty() {
@@ -1797,6 +1799,11 @@ fn estpost_tabulate(session: &mut StataSession, rest: &str) -> Result<(), Sessio
         if rows.is_empty() {
             return Err(SessionError::runtime(2000, "no observations"));
         }
+        if first_twoway_opt.is_some()
+            && let Some(error) = kind.and_then(crate::commands::vars_egen::weight_without_tests)
+        {
+            return Err(error);
+        }
         let n_unweighted = rows.len() as f64;
         let raw_wsum: f64 = rows.iter().map(|&row| weights[row]).sum();
         let w_scale = if kind == Some(WeightKind::Analytic) {
@@ -1825,14 +1832,6 @@ fn estpost_tabulate(session: &mut StataSession, rest: &str) -> Result<(), Sessio
         // Compute requested two-way association / independence tests before mutating `e()`.
         let mut test_scalars: Vec<(&'static str, f64)> = Vec::new();
         if want_exact {
-            if matches!(
-                kind,
-                Some(WeightKind::Analytic) | Some(WeightKind::Importance)
-            ) {
-                return Err(SessionError::syntax(
-                    "exact not allowed with aweights/iweights",
-                ));
-            }
             if r_count > 2 || c_count > 2 {
                 return Err(SessionError::not_implemented(
                     "estpost tabulate, exact on tables larger than 2x2",

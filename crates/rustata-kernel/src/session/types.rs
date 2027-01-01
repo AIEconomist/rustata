@@ -697,6 +697,14 @@ impl ReturnStore {
         self.matrices.get(name)
     }
 
+    /// The macro `name`, if its text is a number. Black-box Stata 19.5: `test`, `margins` and
+    /// `pwcompare` take `e(df_r)` from a program's `ereturn local` too.
+    #[must_use]
+    pub fn macro_number(&self, name: &str) -> Option<f64> {
+        let number: f64 = self.get_macro(name)?.trim().parse().ok()?;
+        number.is_finite().then_some(number)
+    }
+
     /// Look up either a numeric/string scalar or a return macro as a `StataScalar`.
     #[must_use]
     pub fn get_value(&self, name: &str) -> Option<StataScalar> {
