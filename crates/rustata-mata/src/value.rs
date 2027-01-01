@@ -2563,9 +2563,13 @@ impl MataStruct {
 
     /// Member `name`, if nobody else holds this instance. Never copies.
     pub(crate) fn unshared_field_mut(&mut self, name: &str) -> Option<&mut MataValue> {
-        let inner = Arc::get_mut(&mut self.inner)?;
-        let idx = inner.layout.field_index(name)?;
-        inner.values.get_mut(idx)
+        let idx = self.inner.layout.field_index(name)?;
+        self.unshared_field_mut_by_index(idx)
+    }
+
+    /// The member at layout position `idx`, if nobody else holds this instance. Never copies.
+    pub(crate) fn unshared_field_mut_by_index(&mut self, idx: usize) -> Option<&mut MataValue> {
+        Arc::get_mut(&mut self.inner)?.values.get_mut(idx)
     }
 
     /// Where this instance is stored.

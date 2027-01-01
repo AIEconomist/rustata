@@ -10323,7 +10323,10 @@ real colvector r3_sim(real scalar B, real scalar P) {
 OUT = r3_sim(32, 2)
 "#;
         // The pilot measures wall time, so on a busy host the tiny call can look heavy and run in
-        // parallel too. Judge the heavy call after a tiny one that stayed serial.
+        // parallel too. Judge the heavy call after a tiny one that stayed serial. Without what only
+        // tests do for a loop: run it twice, and in blocks from its first pass on.
+        crate::number_loops::tests::RUNS_TWICE.set(false);
+        crate::number_loops::tests::STARTS_WITH_BLOCKS.set(false);
         let warmed = |procs: usize| {
             let mut vm = MataVm::new();
             vm.set_collect_counters(true);

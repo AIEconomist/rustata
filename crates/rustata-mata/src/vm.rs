@@ -1723,6 +1723,14 @@ fn could_grow_at_target(a: &MataValue, b: &MataValue, horizontal: bool) -> bool 
 /// The value that `path` leads to from `root`, if nobody else holds it or anything around it, so that
 /// what is done to it is seen there only.
 fn unshared_value<'a>(root: &'a mut MataValue, path: &[PathStep]) -> Option<&'a mut MataValue> {
+    match unshared_node(root, path)? {
+        NodeMut::Value(v) => Some(v),
+        NodeMut::Elem(_) => None,
+    }
+}
+
+/// Like [`unshared_value`], also for an element of a vector of instances.
+fn unshared_node<'a>(root: &'a mut MataValue, path: &[PathStep]) -> Option<NodeMut<'a>> {
     let mut node = NodeMut::Value(root);
     for step in path {
         node = match (node, step) {
@@ -1740,10 +1748,7 @@ fn unshared_value<'a>(root: &'a mut MataValue, path: &[PathStep]) -> Option<&'a 
             _ => return None,
         };
     }
-    match node {
-        NodeMut::Value(v) => Some(v),
-        NodeMut::Elem(_) => None,
-    }
+    Some(node)
 }
 
 /// `x = a , b` (`horizontal`) or `x = a \ b` in the buffer of `x`, if that is the one of `a` and nobody
