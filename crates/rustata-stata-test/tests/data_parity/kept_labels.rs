@@ -199,6 +199,26 @@ foreach list in "_all" "_dta" "x" "_dta x" "x _all" "_all in 1" "_all in 2/3" "x
     );
 }
 
+/// Without arguments, `reshape long` checks data that are long already.
+#[test]
+fn reshape_long_checks_long_data() {
+    let script = r#"
+foreach change in "drop if id" "drop id" "rename id ID" "tostring t, replace" "char _dta[ReS_str] 1" "replace t = . in 1" {
+    make
+    quietly reshape wide y abcdefghijklmnopqrstu abcdefghijklmnopqrstuvwxyz1 abcdefghijklmnopqrstuvwxyz2, i(id) j(t)
+    quietly reshape long
+    quietly `change'
+    capture reshape long
+    display `"`change': "' _rc
+}
+clear
+"#;
+    check(
+        "reshape_long_checks_long_data",
+        &format!("{PROGRAMS}{script}"),
+    );
+}
+
 /// The labels are noted before `reshape wide` looks for most errors, and data that have `j` count as
 /// long.
 #[test]

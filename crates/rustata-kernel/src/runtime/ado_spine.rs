@@ -2776,12 +2776,13 @@ fn exec_vce_parse(session: &mut StataSession, rest: &str) -> Result<(), SessionE
             if arg.split_whitespace().nth(1).is_some() {
                 return Err(SessionError::runtime(103, "cluster(): too many variables"));
             }
-            old_cluster = (!arg.trim().is_empty()).then_some(arg);
+            old_cluster = Some(arg);
         } else {
             return Err(opt_err(format!("option {name} not allowed")));
         }
     }
 
+    let old_cluster = old_cluster.filter(|arg| !arg.trim().is_empty());
     let chosen: Option<(String, Option<String>)> = match vce_raw.as_deref().map(str::trim) {
         Some(raw) if !raw.is_empty() => {
             let (first, args_rest) = match raw.find(|c: char| c.is_ascii_whitespace() || c == ',') {

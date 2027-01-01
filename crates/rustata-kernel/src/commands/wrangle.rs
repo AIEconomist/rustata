@@ -4453,9 +4453,18 @@ fn exec_reshape(session: &mut StataSession, rest: &str) -> Result<(), SessionErr
                 let ds = session.dataset();
                 // With a variable `j`, the data are long already.
                 if let Some(j_var) = args.j_name.as_deref().and_then(|j| ds.variable(j)) {
+                    if j_var.storage_type().is_string() != args.string {
+                        return Err(SessionError::type_mismatch("type mismatch"));
+                    }
                     if has_missing(ds, j_var) {
                         let message = format!("variable {} contains missing values", j_var.name);
                         return Err(SessionError::runtime(498, message));
+                    }
+                    for name in args.i_raw.iter().flat_map(|i| i.split_whitespace()) {
+                        if ds.variable(name).is_none() {
+                            let message = format!("variable {name} not found");
+                            return Err(SessionError::runtime(111, message));
+                        }
                     }
                     session.write_output_line("(data already long)");
                     return Ok(());

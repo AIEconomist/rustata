@@ -1970,9 +1970,9 @@ pub fn parse_pkg_file(text: &str) -> PkgFile {
 /// Whether a file of an `f` line is installed. All others, such as data, are only copied on
 /// request. The upper and lower case of the extension counts.
 fn is_installed_kind(path: &str) -> bool {
-    const INSTALLED: [&str; 20] = [
+    const INSTALLED: [&str; 22] = [
         "ado", "class", "dlg", "hlp", "idlg", "ihlp", "jar", "key", "maint", "mata", "mlib", "mnu",
-        "mo", "plugin", "png", "py", "scheme", "stbcal", "sthlp", "style",
+        "mo", "plugin", "png", "py", "scheme", "stbcal", "sthlp", "stjson", "style", "xml",
     ];
     let extension = path.trim_matches('"').rsplit_once('.');
     extension.is_some_and(|(_, extension)| INSTALLED.contains(&extension))
@@ -7756,9 +7756,9 @@ mod tests {
 
             // SSC sibling-letter paths: ../<L>/<file> accepted in SSC mode only.
             let pkg = parse_pkg_file(
-                "d 'PSDEMO': test\nf psdemo.ado\nf ../d/density2.ado\nf ../_/_helper.ado\nF ../f/other.dta\nf ../f/more.dta\ne\nf ignored_after_e.ado\n",
+                "d 'PSDEMO': test\nf psdemo.ado\nf ../d/density2.ado\nf ../_/_helper.ado\nf ../p/psdemo.stjson\nF ../f/other.dta\nf ../f/more.dta\ne\nf ignored_after_e.ado\n",
             );
-            assert_eq!(pkg.files.len(), 4);
+            assert_eq!(pkg.files.len(), 5);
             // Data are only installed on request, except on an `F` line.
             assert_eq!(pkg.ancillary, ["../f/more.dta"]);
             let ssc_pkg = pkg
@@ -7768,7 +7768,7 @@ mod tests {
             assert_eq!(ssc_pkg.members[1].path.as_deref(), Some("d/density2.ado"));
             assert_eq!(ssc_pkg.members[2].path.as_deref(), Some("_/_helper.ado"));
             // The archive has files under other letters than their own.
-            assert_eq!(ssc_pkg.members[3].path.as_deref(), Some("f/other.dta"));
+            assert_eq!(ssc_pkg.members[4].path.as_deref(), Some("f/other.dta"));
             // Same `.pkg` refused in non-SSC `net install` mode!
             assert_eq!(
                 pkg.to_package("psdemo", "https://example.org/p/")

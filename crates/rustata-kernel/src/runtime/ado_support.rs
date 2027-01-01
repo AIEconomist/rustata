@@ -4811,7 +4811,17 @@ fn take_figure_options(opts: &mut Vec<ParsedOption>, twoway: bool) -> String {
             opt.arg.is_none() == flag
                 && opt.raw_name.len() >= shortest
                 && name.starts_with(&opt.raw_name)
-        })?;
+        });
+        let Some(at) = at else {
+            // `noycommon` and the like are taken too, and returned nowhere.
+            let is_negated = |opt: &ParsedOption| {
+                let positive = opt.raw_name.strip_prefix("no").unwrap_or_default();
+                opt.arg.is_none() && positive.len() >= shortest && name.starts_with(positive)
+            };
+            let at = opts.iter().position(is_negated).filter(|_| flag)?;
+            opts.remove(at);
+            return None;
+        };
         Some(match opts.remove(at).arg {
             None => format!(" {name}"),
             Some(arg) if arg.is_empty() => String::new(),

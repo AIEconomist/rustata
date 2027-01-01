@@ -2286,6 +2286,10 @@ pub(crate) fn unabbreviated_terms(
         if !fv && (names.contains(['-', '*', '?']) || names.matches('(').count() > 1) {
             return Err(syntax_err("invalid varlist"));
         }
+        let mut each = names.split(['(', ')', ' ']);
+        if !fv && each.any(|name| name == "_all") {
+            return Err(SessionError::runtime(111, "variable _all not found"));
+        }
         // Validate (resolves names, checks operators / tsset).
         let parsed = ctx.item(&item)?;
         if item.contains('#') {

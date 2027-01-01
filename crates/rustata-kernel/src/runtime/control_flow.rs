@@ -2648,40 +2648,52 @@ fn is_storage_type(word: &str) -> bool {
 /// Stands for a term with time-series operators in the text of a list.
 const TIME_SERIES_TERM: &str = "\u{1}";
 
-/// The length of the term with time-series operators at the start of `text`, as in `L(1/2).x`,
-/// `L.D.x` or `D.(x y)`.
-fn time_series_term(text: &str) -> Option<usize> {
-    const OPERATORS: &str = "LlFfDdSs";
-    if !text.starts_with(|c| OPERATORS.contains(c)) {
+/// The term with time-series operators at the start of `text`, as in `L(1/2).x`, `L.D.x`,
+/// `D.(x y)` or `D(x y)`, and its length. The last one gets its dot.
+fn time_series_term(text: &str) -> Option<(usize, String)> {
+    let is_operator = |c: char| "LlFfDdSs".contains(c);
+    if !text.starts_with(is_operator) {
         return None;
     }
-    let mut dot = 0;
+    let mut at = 0;
     loop {
-        let rest = &text[dot..];
-        match rest.chars().next()? {
-            '.' => break,
-            '(' => dot += rest.find(')')? + 1,
-            c if c.is_ascii_digit() || OPERATORS.contains(c) => dot += 1,
-            _ => return None,
+        let rest = &text[at..];
+        let is_other = |c: char| !(c.is_ascii_digit() || is_operator(c));
+        let word = rest.find(is_other).unwrap_or(rest.len());
+        let behind = &rest[word..];
+        if behind.starts_with('(') {
+            let names = at + word;
+            at = names + behind.find(')')? + 1;
+            let is_list = behind[1..].starts_with(|c: char| c.is_ascii_digit());
+            if is_list && text[at..].starts_with(is_operator) {
+                continue;
+            }
+            if !is_list || !text[at..].starts_with('.') {
+                let dot = if word > 0 && !is_list { "." } else { "" };
+                return Some((at, format!("{}{dot}{}", &text[..names], &text[names..at])));
+            }
+            at += 1;
+        } else if word > 0 && behind.starts_with('.') {
+            at += word + 1;
+        } else {
+            let is_end = |c: char| c.is_whitespace() || matches!(c, '(' | ')' | ',' | '=' | '[');
+            let name = rest.find(is_end).unwrap_or(rest.len());
+            return (at > 0 && name > 0).then(|| (at + name, text[..at + name].to_string()));
         }
     }
-    let behind = &text[dot + 1..];
-    let is_end = |c: char| c.is_whitespace() || matches!(c, '(' | ')' | ',' | '=' | '[');
-    let mut end = behind.find(is_end).unwrap_or(behind.len());
-    if behind[end..].starts_with('(') && (end == 0 || behind[..end].ends_with('.')) {
-        end += behind[end..].find(')')? + 1;
-    }
-    (end > 0).then_some(dot + 1 + end)
 }
 
 /// Takes the terms with time-series operators out of a list.
-fn take_time_series_terms(list: &str) -> (String, Vec<&str>) {
+fn take_time_series_terms(list: &str) -> Result<(String, Vec<String>), SessionError> {
     let (mut text, mut terms) = (String::new(), Vec::new());
     let mut rest = list;
     while let Some(c) = rest.chars().next() {
         let starts_word = text.is_empty() || text.ends_with([' ', '\t', '(', ')']);
-        if let Some(end) = time_series_term(rest).filter(|_| starts_word) {
-            terms.push(&rest[..end]);
+        if let Some((end, term)) = time_series_term(rest).filter(|_| starts_word) {
+            if rest[end..].starts_with(|c: char| !(c.is_whitespace() || "),=[".contains(c))) {
+                return Err(invalid_name(rest));
+            }
+            terms.push(term);
             text.push_str(TIME_SERIES_TERM);
             rest = &rest[end..];
         } else {
@@ -2689,7 +2701,7 @@ fn take_time_series_terms(list: &str) -> (String, Vec<&str>) {
             rest = &rest[c.len_utf8()..];
         }
     }
-    (text, terms)
+    Ok((text, terms))
 }
 
 /// The elements of `foreach ... of varlist`, repeated names included (`a b a` runs three times).
@@ -2724,7 +2736,7 @@ fn resolve_foreach_varlist(
             _ => invalid_name(name),
         })
     };
-    let (spec, terms) = take_time_series_terms(spec);
+    let (spec, terms) = take_time_series_terms(spec)?;
     let mut terms = terms.into_iter();
     let spaced = space_out(&spec, &['-', '(', ')', ',', '=', '[']);
     let mut words = spaced.split_whitespace().peekable();
@@ -2740,14 +2752,11 @@ fn resolve_foreach_varlist(
             return Err(SessionError::runtime(101, format!("{word} not allowed")));
         }
         if word == TIME_SERIES_TERM {
-            let term = terms.next().unwrap_or("");
-            if words.peek() == Some(&"-") {
-                return Err(invalid_name(term));
+            let term = terms.next().unwrap_or_default();
+            if words.peek() == Some(&"-") || term.contains('#') {
+                return Err(invalid_name(&term));
             }
-            if term.contains('#') {
-                return Err(invalid_name(term));
-            }
-            let names = crate::estimation::fvcmd::unabbreviated_terms(session, term, false)?;
+            let names = crate::estimation::fvcmd::unabbreviated_terms(session, &term, false)?;
             let is_string = |name: &String| {
                 let variable = name.rsplit_once('.').map_or(name.as_str(), |(_, v)| v);
                 let variable = dataset.variable(variable);
@@ -3660,11 +3669,12 @@ pub(crate) fn exec_nested_script(
 }
 
 /// `args name1 [name2 ...]`: copy positional arguments `` `1' ``, `` `2' ``, ... into names.
-/// Black-box Stata 19.5: numeric macro names such as `args 0` are valid local macro names.
+/// Black-box Stata 19.5: numeric macro names such as `args 0` are valid local macro names, and
+/// without a name nothing happens.
 pub(crate) fn exec_args(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     let names: Vec<&str> = rest.split_whitespace().collect();
     if names.is_empty() {
-        return Err(SessionError::syntax("args requires at least one name"));
+        return Ok(());
     }
     for name in &names {
         let is_digit_macro = !name.is_empty() && name.bytes().all(|b| b.is_ascii_digit());

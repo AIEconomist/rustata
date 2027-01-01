@@ -513,6 +513,7 @@ fn get_gropts_of_figures_parity() {
     }
     let more = "title() title(b)|title(a) title() title(b) note(c)|name() name(g)|r(1) r1(2) r(3)|\
                 title(  a  ) foo( ) foo b(  c d )|title( ) name( )|xlabel(1) xlabel(2, add) ylabel(1)|\
+                noycommon noxcom nocol nocolf|nodraw nonodraw|nonodraw nonodraw foo|\
                 name(1) title(a)|nodraw(1)|ylabels(1) xticks(2)|TItle(a)|title(a), extra|a b, c d|\
                 title(a)title(b)";
     lists.extend(more.split('|').map(|list| list.trim().to_string()));

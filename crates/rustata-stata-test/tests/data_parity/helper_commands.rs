@@ -419,7 +419,7 @@ foreach option in argop argopt argoptl argoptlist argoptlists {
 }
 try optlist(Robust OIM) argoptlist(CLuster) pwallowed(oim) old : [pw=id], cluster(id)
 try optlist(OIM) opt(Robust) : , vce(oim)
-foreach typed in "cluster()" "robust cluster()" "vce(cluster id) cluster()" "vce(oim) cluster()" "cluster(id x)" "vce( )" {
+foreach typed in "cluster()" "robust cluster()" "vce(cluster id) cluster()" "vce(oim) cluster()" "cluster() cluster(id)" "cluster(id x)" "vce( )" {
     try opt(Robust OIM) argopt(CLuster) old : , `typed'
     try opt(Robust OIM) argopt(CLuster) old : [pw=x], `typed'
 }
@@ -443,6 +443,7 @@ foreach command in tempvar tempname tempfile {
     }
 }
 program steps
+    args
     tempvar 1 2
     generate `1' = 5
     generate `2' = `1' + 1
@@ -481,10 +482,13 @@ generate str1 s = "a"
 capture loop L.y
 display _rc
 quietly xtset id time
-foreach list in "L.y x" "L.y L.y x x" "L(1/2).(y x) x" "l1.y l(1 2).x (F.y)" "L.long D.lo~1" "y-x L.x2" "DL.y L.D.(x y) S2.y" "_all L.y" "L.nosuch" "L.x*" "L.y-x2" "L.y - x2" "L.y if x" "L.y, x" "L.y i.id" "L.y#x" "Ly.x" "L.s" "L.y byte" {
-    capture loop `list'
-    display "`list' -> $seen " _rc
-}
+program lists
+    foreach list in "L.y x" "L.y L.y x x" "L(1/2).(y x) x" "l1.y l(1 2).x (F.y)" "L.long D.lo~1" "y-x L.x2" "DL.y L.D.(x y) S2.y" "_all L.y" "L.nosuch" "L.x*" "L.y-x2" "L.y - x2" "L.y if x" "L.y, x" "L.y i.id" "L.y#x" "Ly.x" "L.s" "L.y byte" "L._all" "d(x) L(y x2)" "dd(L.y)" "d(x)L.y" "L.y(x)" "F1(y)" "L.D(1/2).y" "D.L(1/2).(y x)" "L(1/2)D.y" "L(1/2)D(1/2).y" "L(1/2).D(1/2).y" "L(1/2)" {
+        capture loop `list'
+        display "`list' -> $seen " _rc
+    }
+end
+lists
 foreach options in "" "small(1.8X+3)" "small(-1.0x-01a) count(1.0x+1)" "small(1.gx+1)" "small(1.0x)" "count(1.8x+0)" {
     capture number, `options'
     display "`options' -> $seen " _rc
