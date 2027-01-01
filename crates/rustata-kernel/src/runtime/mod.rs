@@ -1001,7 +1001,7 @@ fn dispatch_with_by_prefix(
             format!("{cmd_word} may not be combined with by"),
         ));
     }
-    let (main, options) = crate::commands::split_options(rest);
+    let (main, _) = crate::commands::split_options(rest);
     if cmd_lower == "teffects" && matches!(main.trim(), "" | "nnmatch" | "psmatch") {
         let sub = main.trim();
         if !sub.is_empty() {
@@ -1030,9 +1030,10 @@ fn dispatch_with_by_prefix(
     // The panels that `xtsum, i()` declares would be lost: each group runs on a copy of its rows.
     if cmd_lower == "xtsum"
         && class == ByClass::PerGroup
-        && crate::commands::parse_options(options)?
-            .iter()
-            .any(|o| o.raw_name == "i")
+        && let Ok(clauses) = relocate_clauses(rest, &cmd_lower)
+        && let Ok(given) =
+            crate::commands::parse_options(crate::commands::split_options(&clauses).1)
+        && given.iter().any(|option| option.raw_name == "i")
     {
         return Err(SessionError::not_implemented("by ...: xtsum, i()"));
     }
