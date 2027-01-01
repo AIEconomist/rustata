@@ -56,7 +56,7 @@ use crate::estimation::ml_common::{
     wald,
 };
 use crate::estimation::normal_rows::mills;
-use crate::estimation::ordered_products::Cells;
+use crate::estimation::ordered_products::{Cells, FEW_COLS};
 use crate::estimation::panel_columns::{PanelColumns, small};
 use crate::estimation::probit::{build_omitted_screen_cols, probit_as_is, screen_column_float32};
 use crate::estimation::product_factor::reject_blocks;
@@ -2352,8 +2352,8 @@ fn exec_heckprobit_inner(session: &mut StataSession, rest: &str) -> Result<(), S
 
 struct EtregressMl<'a> {
     /// `n x px_all` outcome design including the treatment indicator column.
-    x: &'a [f64],
-    z: &'a [f64],
+    x: DesignRows<'a>,
+    z: DesignRows<'a>,
     y: &'a [f64],
     t: &'a [bool],
     w: &'a [f64],
@@ -2370,12 +2370,18 @@ impl EtregressMl<'_> {
         if self.poutcomes { 4 } else { 2 }
     }
 
+    /// The linear indexes of the outcome and of the treatment.
+    fn indexes<'s>(&'s self, b: &'s [f64]) -> [Index<'s>; 2] {
+        let (x, z) = b.split_at(self.px);
+        [self.x.index(x), self.z.index(&z[..self.pz])]
+    }
+
     /// Evaluate per-observation `(ll, grad)` using cancellation-free hyperbolic exponentials
     /// `ep = 0.5 * exp(athrho)` and `em = 0.5 * exp(-athrho)`:
     /// `arg = q * (zg * cosh(a) + u * sinh(a)) = q * ((zg + u) * ep + (zg - u) * em)`.
     /// This preserves full 53-bit precision even near boundary correlations (`|athrho| ~ 17..35`)
     /// where naive `1 - tanh(a)^2` suffers catastrophic cancellation.
-    fn obs_ll_and_grad(&self, i: usize, b: &[f64]) -> (f64, Vec<f64>) {
+    fn obs_ll_and_grad(&self, i: usize, b: &[f64], indexes: &[Index<'_>; 2]) -> (f64, Vec<f64>) {
         let p = self.px + self.pz + self.n_aux();
         let mut g = vec![0.0; p];
         let aux_off = if self.poutcomes && self.t[i] { 2 } else { 0 };
@@ -2391,16 +2397,9 @@ impl EtregressMl<'_> {
         let sh = ep - em;
         let sigma = lnsig.exp();
 
-        let xrow = &self.x[i * self.px..(i + 1) * self.px];
-        let zrow = &self.z[i * self.pz..(i + 1) * self.pz];
-        let mut xb = self.off_x[i];
-        for j in 0..self.px {
-            xb += xrow[j] * b[j];
-        }
-        let mut zg = self.off_z[i];
-        for j in 0..self.pz {
-            zg += zrow[j] * b[self.px + j];
-        }
+        let (xrow, zrow) = (self.x.row(i), self.z.row(i));
+        let xb = indexes[0].at(i, self.off_x[i]);
+        let zg = indexes[1].at(i, self.off_z[i]);
         let u = (self.y[i] - xb) / sigma;
         let q = if self.t[i] { 1.0 } else { -1.0 };
         let arg = q * ((zg + u) * ep + (zg - u) * em);
@@ -2431,8 +2430,9 @@ impl EtregressMl<'_> {
     fn scores(&self, b: &[f64]) -> Vec<f64> {
         let p = self.px + self.pz + self.n_aux();
         let mut sc = vec![0.0; self.n * p];
+        let indexes = self.indexes(b);
         for i in 0..self.n {
-            let (_, gi) = self.obs_ll_and_grad(i, b);
+            let (_, gi) = self.obs_ll_and_grad(i, b, &indexes);
             sc[i * p..(i + 1) * p].copy_from_slice(&gi);
         }
         sc
@@ -2465,22 +2465,15 @@ impl MlProblem for EtregressMl<'_> {
             );
         }
         let mut ll = 0.0;
+        let indexes = self.indexes(b);
         for i in 0..self.n {
             let (ep, em, lnsig, sigma) = if self.poutcomes && self.t[i] {
                 params[1]
             } else {
                 params[0]
             };
-            let xrow = &self.x[i * self.px..(i + 1) * self.px];
-            let zrow = &self.z[i * self.pz..(i + 1) * self.pz];
-            let mut xb = self.off_x[i];
-            for j in 0..self.px {
-                xb += xrow[j] * b[j];
-            }
-            let mut zg = self.off_z[i];
-            for j in 0..self.pz {
-                zg += zrow[j] * b[self.px + j];
-            }
+            let xb = indexes[0].at(i, self.off_x[i]);
+            let zg = indexes[1].at(i, self.off_z[i]);
             let u = (self.y[i] - xb) / sigma;
             let q = if self.t[i] { 1.0 } else { -1.0 };
             let arg = q * ((zg + u) * ep + (zg - u) * em);
@@ -2518,6 +2511,15 @@ impl MlProblem for EtregressMl<'_> {
         let mut ll = 0.0;
         let mut grad = vec![0.0; p];
         let mut neg_h = vec![0.0; p * p];
+        let indexes = self.indexes(b);
+        // A few columns take less time row by row.
+        let few = match (self.x.all_entries(), self.z.all_entries()) {
+            (Some(x), Some(z)) if self.px + self.pz < FEW_COLS => Some((x, z)),
+            _ => None,
+        };
+        let mut by_xx = self.x.products(&self.x, Cells::Upper);
+        let mut by_xz = self.x.products(&self.z, Cells::All);
+        let mut by_zz = self.z.products(&self.z, Cells::Upper);
 
         for i in 0..self.n {
             let aux_off = if self.poutcomes && self.t[i] { 2 } else { 0 };
@@ -2527,16 +2529,8 @@ impl MlProblem for EtregressMl<'_> {
                 params[0]
             };
             let inv_sig = 1.0 / sigma;
-            let xrow = &self.x[i * self.px..(i + 1) * self.px];
-            let zrow = &self.z[i * self.pz..(i + 1) * self.pz];
-            let mut xb = self.off_x[i];
-            for j in 0..self.px {
-                xb += xrow[j] * b[j];
-            }
-            let mut zg = self.off_z[i];
-            for j in 0..self.pz {
-                zg += zrow[j] * b[self.px + j];
-            }
+            let xb = indexes[0].at(i, self.off_x[i]);
+            let zg = indexes[1].at(i, self.off_z[i]);
             let u = (self.y[i] - xb) * inv_sig;
             let q = if self.t[i] { 1.0 } else { -1.0 };
             let arg = q * ((zg + u) * ep + (zg - u) * em);
@@ -2566,12 +2560,6 @@ impl MlProblem for EtregressMl<'_> {
 
             let idx_a = self.px + self.pz + aux_off;
             let idx_s = idx_a + 1;
-            for j in 0..self.px {
-                grad[j] += wi * g_xb * xrow[j];
-            }
-            for j in 0..self.pz {
-                grad[self.px + j] += wi * g_zg * zrow[j];
-            }
             grad[idx_a] += wi * g_a;
             grad[idx_s] += wi * g_s;
 
@@ -2588,30 +2576,49 @@ impl MlProblem for EtregressMl<'_> {
             let nh_a_s = wi * (-(lam_p * da_a * da_s + lam * (-q * u * ch)));
             let nh_s_s = wi * (2.0 * u * u - (lam_p * da_s * da_s + lam * (q * u * sh)));
 
-            for r in 0..self.px {
-                let xr = xrow[r];
-                for c in r..self.px {
-                    neg_h[r * p + c] += nh_xb_xb * xr * xrow[c];
+            if let Some((x, z)) = few {
+                let x = &x[i * self.px..(i + 1) * self.px];
+                let z = &z[i * self.pz..(i + 1) * self.pz];
+                for (r, xr) in x.iter().enumerate() {
+                    grad[r] += wi * g_xb * xr;
+                    for c in r..self.px {
+                        neg_h[r * p + c] += nh_xb_xb * xr * x[c];
+                    }
+                    for (c, zc) in z.iter().enumerate() {
+                        neg_h[r * p + (self.px + c)] += nh_xb_zg * xr * zc;
+                    }
+                    neg_h[r * p + idx_a] += nh_xb_a * xr;
+                    neg_h[r * p + idx_s] += nh_xb_s * xr;
                 }
-                for c in 0..self.pz {
-                    neg_h[r * p + (self.px + c)] += nh_xb_zg * xr * zrow[c];
+                for (r, zr) in z.iter().enumerate() {
+                    let rr = self.px + r;
+                    grad[rr] += wi * g_zg * zr;
+                    for c in r..self.pz {
+                        neg_h[rr * p + (self.px + c)] += nh_zg_zg * zr * z[c];
+                    }
+                    neg_h[rr * p + idx_a] += nh_zg_a * zr;
+                    neg_h[rr * p + idx_s] += nh_zg_s * zr;
                 }
-                neg_h[r * p + idx_a] += nh_xb_a * xr;
-                neg_h[r * p + idx_s] += nh_xb_s * xr;
-            }
-            for r in 0..self.pz {
-                let zr = zrow[r];
-                let rr = self.px + r;
-                for c in r..self.pz {
-                    neg_h[rr * p + (self.px + c)] += nh_zg_zg * zr * zrow[c];
+            } else {
+                let (grad_x, grad_z) = grad.split_at_mut(self.px);
+                self.x.add_row(i, wi * g_xb, 1.0, grad_x);
+                self.z.add_row(i, wi * g_zg, 1.0, grad_z);
+                by_xx.add(i, nh_xb_xb);
+                by_xz.add(i, nh_xb_zg);
+                by_zz.add(i, nh_zg_zg);
+                let rows_z = self.px * p;
+                for (at, of_x, of_z) in [(idx_a, nh_xb_a, nh_zg_a), (idx_s, nh_xb_s, nh_zg_s)] {
+                    self.x.add_column(i, of_x, &mut neg_h[at..], p);
+                    self.z.add_column(i, of_z, &mut neg_h[rows_z + at..], p);
                 }
-                neg_h[rr * p + idx_a] += nh_zg_a * zr;
-                neg_h[rr * p + idx_s] += nh_zg_s * zr;
             }
             neg_h[idx_a * p + idx_a] += nh_a_a;
             neg_h[idx_a * p + idx_s] += nh_a_s;
             neg_h[idx_s * p + idx_s] += nh_s_s;
         }
+        by_xx.finish(&mut neg_h, p);
+        by_xz.finish(&mut neg_h[self.px..], p);
+        by_zz.finish(&mut neg_h[self.px * (p + 1)..], p);
         // Mirror upper triangle to lower triangle
         for r in 0..p {
             for c in (r + 1)..p {
@@ -3399,8 +3406,8 @@ fn exec_etregress_inner(session: &mut StataSession, rest: &str) -> Result<(), Se
     }
 
     let prob = EtregressMl {
-        x: &x_mat,
-        z: &z_mat,
+        x: DesignRows::of(&x_mat, n, px, threads),
+        z: DesignRows::of(&z_mat, n, pz, threads),
         y: &y,
         t: &t_bool,
         w: &w,
@@ -9187,6 +9194,182 @@ mod aie279_biprobit_clogit_tests {
             }
         }
         assert_eq!((without_zeros, stopped), (20, 2));
+    }
+
+    /// The derivatives of `etregress` with full rows, one row after the other, the log likelihood
+    /// alone, and the scores.
+    fn plain_etregress(
+        prob: &EtregressMl<'_>,
+        x: &[f64],
+        z: &[f64],
+        b: &[f64],
+    ) -> (MlDerivs, f64, Vec<f64>) {
+        let (px, pz, p) = (prob.px, prob.pz, b.len());
+        let (mut ll, mut grad, mut neg_h) = (0.0, vec![0.0; p], vec![0.0; p * p]);
+        let (mut alone, mut scores) = (0.0, Vec::new());
+        for i in 0..prob.n {
+            let (x, z, w) = (&x[i * px..][..px], &z[i * pz..][..pz], prob.w[i]);
+            let at = px + pz + if prob.poutcomes && prob.t[i] { 2 } else { 0 };
+            let (ep, em) = (0.5 * b[at].exp(), 0.5 * (-b[at]).exp());
+            let (ch, sh, s) = (ep + em, ep - em, 1.0 / b[at + 1].exp());
+            let index = |start, row: &[f64], b: &[f64]| {
+                row.iter()
+                    .zip(b)
+                    .fold(start, |sum: f64, (x, b)| sum + x * b)
+            };
+            let xb = index(prob.off_x[i], x, b);
+            let zg = index(prob.off_z[i], z, &b[px..]);
+            let u = (prob.y[i] - xb) * s;
+            let q = if prob.t[i] { 1.0 } else { -1.0 };
+            let arg = q * ((zg + u) * ep + (zg - u) * em);
+            let li = -LN_SQRT_2PI - b[at + 1] - 0.5 * u * u + ln_norm_cdf(arg);
+            if !li.is_finite() {
+                let (grad, neg_h) = (vec![0.0; p], vec![0.0; p * p]);
+                let ll = f64::NEG_INFINITY;
+                return (MlDerivs { ll, grad, neg_h }, ll, Vec::new());
+            }
+            ll += w * li;
+            let (lam, slope) = (inv_mills(arg), inv_mills_deriv(arg));
+            let (by_x, by_z) = (-q * sh * s, q * ch);
+            let (by_a, by_s) = (q * ((zg + u) * ep - (zg - u) * em), -q * u * sh);
+            let first = [
+                u * s + lam * by_x,
+                lam * by_z,
+                lam * by_a,
+                -1.0 + u * u + lam * by_s,
+            ];
+            (0..px).for_each(|j| grad[j] += w * first[0] * x[j]);
+            (0..pz).for_each(|j| grad[px + j] += w * first[1] * z[j]);
+            grad[at] += w * first[2];
+            grad[at + 1] += w * first[3];
+            let xx = w * (s * s - slope * by_x * by_x);
+            let xz = w * (-slope * by_x * by_z);
+            let xa = w * (-(slope * by_x * by_a + lam * (-q * ch * s)));
+            let xs = w * (2.0 * u * s - (slope * by_x * by_s + lam * (q * sh * s)));
+            let zz = w * (-slope * by_z * by_z);
+            let za = w * (-(slope * by_z * by_a + lam * (q * sh)));
+            let zs = w * (-slope * by_z * by_s);
+            for r in 0..px {
+                (r..px).for_each(|c| neg_h[r * p + c] += xx * x[r] * x[c]);
+                (0..pz).for_each(|c| neg_h[r * p + px + c] += xz * x[r] * z[c]);
+                neg_h[r * p + at] += xa * x[r];
+                neg_h[r * p + at + 1] += xs * x[r];
+            }
+            for r in 0..pz {
+                let row = (px + r) * p;
+                (r..pz).for_each(|c| neg_h[row + px + c] += zz * z[r] * z[c]);
+                neg_h[row + at] += za * z[r];
+                neg_h[row + at + 1] += zs * z[r];
+            }
+            neg_h[at * p + at] += w * (-(slope * by_a * by_a + lam * arg));
+            neg_h[at * p + at + 1] += w * (-(slope * by_a * by_s + lam * (-q * u * ch)));
+            neg_h[(at + 1) * (p + 1)] +=
+                w * (2.0 * u * u - (slope * by_s * by_s + lam * (q * u * sh)));
+
+            // These divide by the scale.
+            let sigma = b[at + 1].exp();
+            let u = (prob.y[i] - xb) / sigma;
+            let arg = q * ((zg + u) * ep + (zg - u) * em);
+            alone += w * (-LN_SQRT_2PI - b[at + 1] - 0.5 * u * u + ln_norm_cdf(arg));
+            let lam = inv_mills(arg);
+            let (d_x, d_z) = (u / sigma + lam * (-q * sh / sigma), lam * (q * ch));
+            let mut own = vec![0.0; p];
+            (0..px).for_each(|j| own[j] = d_x * x[j]);
+            (0..pz).for_each(|j| own[px + j] = d_z * z[j]);
+            own[at] = lam * (q * ((zg + u) * ep - (zg - u) * em));
+            own[at + 1] = -1.0 + u * u + lam * (-q * u * sh);
+            scores.extend(own);
+        }
+        for a in 0..p {
+            (a + 1..p).for_each(|c| neg_h[c * p + a] = neg_h[a * p + c]);
+        }
+        (MlDerivs { ll, grad, neg_h }, alone, scores)
+    }
+
+    #[test]
+    fn etregress_sums_are_those_of_full_rows() {
+        let sizes = [
+            (1, 1, 1),
+            (40, 2, 1),
+            (9, 14, 20),
+            (60, 3, 30),
+            (300, 25, 4),
+            (700, 24, 19),
+            (50, 12, 0),
+        ];
+        // Designs without zeros, and points without a likelihood.
+        let (mut without_zeros, mut stopped) = ([0, 0], 0);
+        for (case, (n, px, pz)) in sizes.into_iter().enumerate() {
+            for poutcomes in [false, true] {
+                let design = |p: usize, f: f64| {
+                    let mut x = regressors(n, p, f);
+                    // Dummies behind a dense column. Some rows have none.
+                    for (i, row) in x.chunks_exact_mut(p.max(1)).enumerate() {
+                        let own = 1 + i * i % p;
+                        (1..p).for_each(|c| row[c] = f64::from(c == own));
+                        row[0] = 0.3 + wave(i, f);
+                    }
+                    x
+                };
+                let (x, z) = (design(px, 0.37), design(pz, 0.61));
+                let t: Vec<bool> = (0..n).map(|i| i % 3 != 1).collect();
+                let y: Vec<f64> = (0..n).map(|i| 2.0 * wave(i, 0.9)).collect();
+                let w: Vec<f64> = match case % 3 {
+                    0 => vec![1.0; n],
+                    _ => (0..n).map(|i| [1.0, 0.3, 2.0, 0.0][i % 4]).collect(),
+                };
+                let off_x: Vec<f64> = (0..n).map(|i| [0.0, 0.2][i % 2]).collect();
+                let off_z: Vec<f64> = (0..n).map(|i| 0.3 * wave(i, 0.4)).collect();
+                let aux = if poutcomes {
+                    &[0.4, -0.3, -0.9, 0.2][..]
+                } else {
+                    &[0.4, -0.3]
+                };
+                let mut b: Vec<f64> = (0..px + pz).map(|j| wave(j, 1.3) * 0.4).collect();
+                b.extend(aux);
+                let mut prob = EtregressMl {
+                    x: DesignRows::all(&x, n, px),
+                    z: DesignRows::all(&z, n, pz),
+                    y: &y,
+                    t: &t,
+                    w: &w,
+                    off_x: &off_x,
+                    off_z: &off_z,
+                    n,
+                    px,
+                    pz,
+                    poutcomes,
+                };
+                // The second point is so far away that a row has no likelihood.
+                for stops in [false, true] {
+                    if stops {
+                        b[0] = 1e200;
+                    }
+                    let (old, alone, old_scores) = plain_etregress(&prob, &x, &z, &b);
+                    assert_eq!(old.ll.is_finite(), !stops);
+                    stopped += usize::from(stops);
+                    for (all, threads) in [(true, 1), (true, 3), (false, 1), (false, 3)] {
+                        let rows = |x, p| match all {
+                            true => DesignRows::all(x, n, p).with_threads(threads),
+                            false => DesignRows::of(x, n, p, threads),
+                        };
+                        (prob.x, prob.z) = (rows(&x[..], px), rows(&z[..], pz));
+                        without_zeros[0] += usize::from(prob.x.leaves_out_zeros());
+                        without_zeros[1] += usize::from(prob.z.leaves_out_zeros());
+                        let what = format!("n={n} px={px} pz={pz} {poutcomes} {threads} {all}");
+                        let new = prob.derivs(&b);
+                        assert_same_bits(&[old.ll], &[new.ll], &what);
+                        assert_same_bits(&[alone], &[prob.loglik(&b)], &what);
+                        assert_same_bits(&old.grad, &new.grad, &what);
+                        assert_same_bits(&old.neg_h, &new.neg_h, &what);
+                        if !stops {
+                            assert_same_bits(&old_scores, &prob.scores(&b), &what);
+                        }
+                    }
+                }
+            }
+        }
+        assert_eq!((without_zeros, stopped), ([32, 24], 14));
     }
 
     #[test]
