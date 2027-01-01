@@ -36,7 +36,8 @@ pub(super) struct Options(Vec<(&'static str, Option<String>)>);
 
 impl Options {
     /// Reads `given`; `r(198)` for an option that is not in `known`, that has or lacks an argument,
-    /// or that is given twice. `b` and `b()` are two options.
+    /// that is given twice, or that comes with its opposite, such as `half` with `nohalf`. `b` and
+    /// `b()` are two options.
     pub(super) fn read(given: &[ParsedOption], known: &'static str) -> Result<Self, SessionError> {
         let mut found: Vec<(&'static str, Option<String>)> = Vec::new();
         for opt in given {
@@ -56,6 +57,15 @@ impl Options {
                 }
             }
         }
+        let opposite = |name: &str| {
+            found
+                .iter()
+                .any(|(other, _)| other.strip_prefix("no") == Some(name))
+        };
+        if let Some((name, _)) = found.iter().find(|(name, _)| opposite(name)) {
+            let message = format!("options {name} and no{name} may not be combined");
+            return Err(SessionError::syntax(message));
+        }
         Ok(Self(found))
     }
 
@@ -63,9 +73,14 @@ impl Options {
         self.0.iter().any(|(other, _)| *other == name)
     }
 
+    /// Whether an option is given without parentheses.
+    pub(super) fn is_bare(&self, name: &str) -> bool {
+        self.0.contains(&(name, None))
+    }
+
     /// Whether an option is given without parentheses or with something between them.
     pub(super) fn is_on(&self, name: &str) -> bool {
-        self.0.contains(&(name, None)) || self.raw(name).is_some()
+        self.is_bare(name) || self.raw(name).is_some()
     }
 
     /// The argument of an option as written, `None` for an empty one.
@@ -75,9 +90,10 @@ impl Options {
         Some(arg.trim()).filter(|arg| !arg.is_empty())
     }
 
-    /// The argument of an option without its quotes.
+    /// The argument of an option without its quotes, `None` for an empty one.
     pub(super) fn arg(&self, name: &str) -> Option<&str> {
-        self.raw(name).map(unquote_stata_literal)
+        let arg = self.raw(name).map(unquote_stata_literal);
+        arg.filter(|arg| !arg.is_empty())
     }
 
     /// The number in an option such as `twidth()`: `r(121)` for text, `r(125)` outside of `range`.
@@ -91,7 +107,10 @@ impl Options {
             return Ok(default);
         };
         let invalid = |rc, why| SessionError::runtime(rc, format!("{name}() invalid -- {why}"));
-        let number: i64 = raw.parse().map_err(|_| invalid(121, "invalid number"))?;
+        let number: i64 = raw
+            .trim()
+            .parse()
+            .map_err(|_| invalid(121, "invalid number"))?;
         let count = usize::try_from(number).ok();
         count
             .filter(|count| range.contains(count))
@@ -99,9 +118,12 @@ impl Options {
     }
 }
 
-/// A format for numbers, `None` for text that is none. `%9s` is none either.
+/// A format for numbers, `None` for text that is none. `%9s` is none either, nor is a format with
+/// a blank in it.
 pub(super) fn number_format(text: &str) -> Option<DisplayFormat> {
-    let parsed = parse_display_format(text).filter(|_| text.starts_with('%'))?;
+    let text = text.trim();
+    let is_format = text.starts_with('%') && !text.contains(char::is_whitespace);
+    let parsed = parse_display_format(text).filter(|_| is_format)?;
     format_parsed(StataNum::Finite(0.0), &parsed).map(|_| parsed)
 }
 
@@ -218,7 +240,7 @@ pub(super) fn has_equations(stripes: &[(String, String)]) -> bool {
 
 /// The options of `matrix list`; the last five are the defaults.
 const LIST_OPTIONS: &str = "format1= title2= noheader3 nohalf4 noblank3 nonames3 nodotz6 \
-    half1 header1 names1 blank1 dotz1";
+    half1 header1 names1 blank1 dotz4";
 
 /// The names of the columns of `matrix list`, each with the same number of pieces; the equations
 /// stand in the first one.

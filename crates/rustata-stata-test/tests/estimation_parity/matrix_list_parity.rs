@@ -63,6 +63,8 @@ fn matrix_list_formats_and_options() {
         matrix list A, format(%nonsense)
         matrix list A, format(%9s)
         matrix list A, form(%9.3f)
+        matrix list A, format(\"\") title(\"\")
+        matrix list A, blank noblank
         matrix list nope
         matrix S = (1, .z \\ .z, 2)
         matrix list S
@@ -93,7 +95,11 @@ fn matrix_list_names() {
         matrix list I
         matrix S = J(8, 8, 1/3)
         matrix rownames S = a:1.g#2.h#c.x a:x a:y a:z a:v a:w b:x b:y
-        matrix list S, format(%-12.4f)",
+        matrix list S, format(%-12.4f)
+        matrix V = (1 \\ 20 \\ 300)
+        matrix rownames V = _cons var(_cons) 1b.group
+        matrix list V
+        matlist V, underscore",
     );
 }
 
@@ -116,11 +122,16 @@ fn matlist_formats_and_options() {
         matlist A, rowtitle(Rows) left(4) tindent(2) title(Moved)
         matlist A, aligncolnames(left)
         matlist A, cspec(& %10s | %9.4f & %9.2f & %9.0g &) rspec(|-&|)
+        matlist A, csp(& b r %10s | r %9.4f & w12 L %9.2f o2 & %9.0g w14 &) rsp(&-&&)
+        matlist A, cspec(& %10s | é %9.4f & %9.2f & %9.0g &) rspec(|-&|)
+        matlist A, format(\"\") lines(\"\") names(\"\") twidth(\"\") title(\"\")
+        matlist A, format(%tdDD! CCYY)
+        matlist A, colorcoleq(green)
         matlist A, linesize(40)
         matlist A[1, 1..2]
         matlist nope
         matrix S = (1, .z \\ .z, 3.5)
-        matlist S
+        matlist S, noh
         matlist S, nohalf nodotz
         matrix W = J(9, 9, 1/3)
         matlist W

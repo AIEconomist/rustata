@@ -27,7 +27,7 @@ use crate::estimation::estimates_table::{
     LEVEL_BREAK, RowKind, TextTable, match_equations, read_options, star_levels, style_option,
     vertical_names, width_option,
 };
-use crate::estimation::matrix_text::Options;
+use crate::estimation::matrix_text::{Options, number_format};
 use crate::estimation::result::{FactorNote, NameNotes};
 use crate::runtime::ado_support::{fit_notes, settle_result_notes};
 use crate::runtime::expr_ext::{display_width, parse_display_format};
@@ -2565,169 +2565,17 @@ fn is_stata_string_fmt(f_trim: &str) -> bool {
     false
 }
 
-/// Validate the modern Stata datetime format grammar (`%t[cCdwmqhy]<mask>` or `%tb<cal>:<mask>`).
-fn is_modern_stata_datetime_mask(mask: &str) -> bool {
-    const MODERN_TOKENS: &[&str] = &[
-        "DAYNAME", "Dayname", "dayname", "Month", "month", "a.m.", "A.M.", ".sss", "JJJ", "jjj",
-        "Mon", "mon", "Day", "day", ".ss", "Da", "da", "am", "AM", "CC", "cc", "YY", "yy", "NN",
-        "nn", "DD", "dd", "WW", "ww", "HH", "Hh", "hH", "hh", "MM", "mm", "SS", "ss", ".s",
-    ];
-    let mut s = mask;
-    while !s.is_empty() {
-        if let Some(after_bang) = s.strip_prefix('!') {
-            let mut chs = after_bang.chars();
-            if chs.next().is_none() {
-                return false;
-            }
-            s = chs.as_str();
-            continue;
-        }
-        if let Some(matched) = MODERN_TOKENS.iter().find(|&&tok| s.starts_with(tok)) {
-            s = &s[matched.len()..];
-            continue;
-        }
-        let mut chs = s.chars();
-        let Some(ch) = chs.next() else {
-            break;
-        };
-        if matches!(
-            ch,
-            'q' | 'h' | '.' | ',' | ':' | '-' | '/' | '\\' | '_' | '+' | '\''
-        ) {
-            s = chs.as_str();
-        } else {
-            return false;
-        }
-    }
-    true
-}
-
-/// Validate the legacy single-letter Stata datetime format grammar (disjoint from modern tokens
-/// like `Month`/`HH`/`.`-seconds and modern-only separators `\`/`+`).
-fn is_legacy_stata_datetime_mask(mask: &str) -> bool {
-    let mut s = mask;
-    while !s.is_empty() {
-        if let Some(after_bang) = s.strip_prefix('!') {
-            let mut chs = after_bang.chars();
-            if chs.next().is_none() {
-                return false;
-            }
-            s = chs.as_str();
-            continue;
-        }
-        let mut chs = s.chars();
-        let Some(ch) = chs.next() else {
-            break;
-        };
-        if matches!(
-            ch,
-            'C' | 'c'
-                | 'Y'
-                | 'y'
-                | 'M'
-                | 'm'
-                | 'N'
-                | 'n'
-                | 'D'
-                | 'd'
-                | 'W'
-                | 'w'
-                | 'J'
-                | 'j'
-                | 'L'
-                | 'l'
-                | 'q'
-                | 'h'
-                | '.'
-                | ','
-                | ':'
-                | '-'
-                | '/'
-                | '_'
-                | '\''
-        ) {
-            s = chs.as_str();
-        } else {
-            return false;
-        }
-    }
-    true
-}
-
-/// Validate the mask suffix of a Stata datetime display format (`%t[cCdwmqhy]<mask>` or
-/// `%tb<cal>:<mask>`) using Stata's exact disjoint modern/legacy grammars.
-fn is_valid_stata_datetime_mask(mask: &str) -> bool {
-    if mask.bytes().any(|b| b.is_ascii_whitespace()) {
-        return false;
-    }
-    is_modern_stata_datetime_mask(mask) || is_legacy_stata_datetime_mask(mask)
-}
-
-fn is_valid_stata_fmt_syntax(f_trim: &str) -> bool {
-    // Plain numeric width/decimal shorthand (e.g. `b(1)`, `se(3)`) is accepted by Stata `estimates table`.
-    if f_trim.parse::<f64>().is_ok_and(f64::is_finite) {
-        return true;
-    }
-    let Some(body) = f_trim.strip_prefix('%') else {
-        return false;
-    };
-    if matches!(f_trim, "%21x" | "%-21x") {
-        return true;
-    }
-    if is_stata_string_fmt(f_trim) {
-        return true;
-    }
-    // Date/time formats: `%[-]?t[cCdwmqhyg]...` and business calendar `%tb<name>[:<mask>]`
-    // (Stata rejects leading `-` on `%tb` business calendar formats).
-    // Checked before `format_display` because `format_display` accepts arbitrary `%t...` suffixes.
-    let (has_minus, t_body) = match body.strip_prefix('-') {
-        Some(rest) => (true, rest),
-        None => (false, body),
-    };
-    if let Some(after_t) = t_body.strip_prefix('t') {
-        let mut chars = after_t.chars();
-        let Some(kind) = chars.next() else {
-            return false;
-        };
-        let rest = chars.as_str();
-        if kind == 'b' {
-            if has_minus {
-                return false;
-            }
-            let (cal, mask_opt) = match rest.split_once(':') {
-                Some((c, m)) => (c, Some(m)),
-                None => (rest, None),
-            };
-            let valid_cal = !cal.is_empty()
-                && cal
-                    .chars()
-                    .next()
-                    .is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
-                && cal.chars().all(|c| c.is_ascii_alphanumeric() || c == '_');
-            return valid_cal && mask_opt.is_none_or(is_valid_stata_datetime_mask);
-        }
-        if kind == 'g' {
-            return rest.is_empty();
-        }
-        if matches!(kind, 'c' | 'C' | 'd' | 'w' | 'm' | 'q' | 'h' | 'y') {
-            return is_valid_stata_datetime_mask(rest);
-        }
-        return false;
-    }
-    crate::runtime::expr_ext::format_display(crate::dataset::StataNum::Finite(0.0), f_trim)
-        .is_some()
-}
-
 /// The format in an option such as `se()`, `r(120)` for text that is none.
 ///
 /// A number such as `b(3)` and a format for text are no error in Stata. It prints `3.229` for `.229`
 /// then; here they stand for the default.
 fn format_option(opts: &Options, name: &str) -> Result<Option<String>, SessionError> {
-    let Some(fmt) = opts.arg(name) else {
+    let Some(fmt) = opts.arg(name).map(str::trim) else {
         return Ok(None);
     };
-    let is_numeric = fmt.starts_with('%') && !is_stata_string_fmt(fmt);
-    if !is_valid_stata_fmt_syntax(fmt) || is_numeric && parse_display_format(fmt).is_none() {
+    let is_numeric = number_format(fmt).is_some();
+    let is_number = fmt.parse::<f64>().is_ok_and(f64::is_finite);
+    if !is_numeric && !is_number && !is_stata_string_fmt(fmt) {
         return Err(SessionError::runtime(120, format!("invalid %fmt '{fmt}'")));
     }
     Ok(Some(if is_numeric { fmt } else { "%10.0g" }.to_string()))

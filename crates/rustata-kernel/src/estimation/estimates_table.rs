@@ -18,10 +18,6 @@ const OPTIONS: &str = "b1 b1= se2 se2= t1 t1= p1 p1= stats4= stfmt3= star4 star4
 pub(super) fn read_options(given: &[ParsedOption]) -> Result<Options, SessionError> {
     let opts = Options::read(given, OPTIONS)?;
     let pairs = [
-        ("omitted", "noomitted"),
-        ("fvlabel", "nofvlabel"),
-        ("emptycells", "noemptycells"),
-        ("baselevels", "nobaselevels"),
         ("allbaselevels", "nobaselevels"),
         ("coded", "b"),
         ("coded", "se"),

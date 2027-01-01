@@ -11,8 +11,8 @@ use crate::session::{SessionError, StataMatrix};
 
 /// The options of `matlist`; `noheader` and the four before it change nothing.
 const OPTIONS: &str = "format3= title3= twidth2= tindent4= rowtitle3= left4= linesize8= \
-    names3= border3= border3 lines3= aligncolnames9= showcoleq9= colorcoleq10= cspec5= rspec5= \
-    half1 nohalf3 nodotz6 noblank3 nonames5 roweqonly9 coleqonly9 keepcoleq9 underscore5 \
+    names3= names3 border3= border3 lines3= aligncolnames9= showcoleq9= colorcoleq10= cspec3= rspec3= \
+    half1 nohalf4 nodotz6 noblank3 nonames5 roweqonly9 coleqonly9 keepcoleq9 underscore5 \
     header1 blank1 dotz4 noheader3";
 
 /// The most columns that `twidth()`, `left()` and `tindent()` take.
@@ -60,65 +60,113 @@ fn syntax<T>(message: &str) -> Result<T, SessionError> {
     Err(SessionError::syntax(message))
 }
 
+/// The format of a column of numbers. One for text is no error in Stata, which prints the numbers
+/// in uneven columns then.
+fn column_format(raw: &str) -> Result<DisplayFormat, SessionError> {
+    let raw = match parse_display_format(raw.trim()) {
+        Some(DisplayFormat::Str { .. }) => "%9.0g",
+        _ => raw,
+    };
+    number_format(raw).ok_or_else(|| invalid_format(raw))
+}
+
 fn invalid_format(format: &str) -> SessionError {
     SessionError::runtime(120, format!("invalid %format {format}"))
 }
 
-/// The columns and gaps of `cspec()`: `gap [style] %#s gap [style] %fmt gap ...`, where a gap is
-/// `[o#]&[o#]` or `[o#]|[o#]`.
-fn read_cspec(spec: &str) -> Result<(Vec<Column>, Vec<Gap>), SessionError> {
+/// The number of a mark such as `o2` or `w12`.
+fn number_after(letter: char, token: &str) -> Option<usize> {
+    let number = token.strip_prefix(letter)?.parse().ok()?;
+    (number <= MOST).then_some(number)
+}
+
+fn invalid_mark<T>(token: &str) -> Result<T, SessionError> {
+    syntax(&format!("cspec() invalid at '{token}'"))
+}
+
+impl Column {
+    /// One column of `cspec()`: a format and marks in any order, of which the last one counts.
+    fn read(marks: &[&str], is_names: bool) -> Result<Self, SessionError> {
+        let (mut format, mut width, mut side) = ("%9.0g", 0, Side::Right);
+        for mark in marks {
+            match *mark {
+                "L" => side = Side::Left,
+                "C" => side = Side::Center,
+                "R" => side = Side::Right,
+                // Bold, italic, and the colors of text, results, commands and errors.
+                "s" | "b" | "i" | "t" | "r" | "e" | "c" => {}
+                _ if mark.starts_with('%') => format = mark,
+                _ => match number_after('w', mark) {
+                    Some(number) => width = number,
+                    None => return invalid_mark(mark),
+                },
+            }
+        }
+        let format = match parse_display_format(format) {
+            Some(format) if is_names => format,
+            _ => column_format(format)?,
+        };
+        let width = display_width(&format).max(width);
+        Ok(Self {
+            width,
+            format,
+            side,
+        })
+    }
+}
+
+/// The columns and gaps of `cspec()`: columns with `&` or `|` between and around them, each of
+/// these with its blanks before and after as `o#`. The first column is that of the names if
+/// `row_names`.
+fn read_cspec(spec: &str, row_names: bool) -> Result<(Vec<Column>, Vec<Gap>), SessionError> {
     let spec = spec.replace('&', " & ").replace('|', " | ");
-    let mut columns: Vec<Column> = Vec::new();
-    let mut gaps: Vec<(Option<usize>, bool, Option<usize>)> = Vec::new();
-    let (mut before, mut width, mut side) = (None, None, Side::Right);
+    let mut cells: Vec<Vec<&str>> = vec![Vec::new()];
+    let mut bars = Vec::new();
     for token in spec.split_whitespace() {
-        let is_open = gaps.len() > columns.len();
-        let number = |text: &str| text.parse::<usize>().ok().filter(|n| *n <= 255);
-        match token {
-            "&" | "|" if gaps.len() == columns.len() => {
-                gaps.push((before.take(), token == "|", None));
-            }
-            "L" => side = Side::Left,
-            "C" => side = Side::Center,
-            "R" => side = Side::Right,
-            // Bold, italic, and the colors of text, results, commands and errors.
-            "s" | "b" | "i" | "t" | "e" | "c" => {}
-            _ if token.starts_with('%') && gaps.len() == columns.len() + 1 => {
-                let is_label = columns.is_empty() && token.ends_with('s');
-                let format = if is_label {
-                    parse_display_format(token)
-                } else {
-                    number_format(token)
-                };
-                let format = format.ok_or_else(|| invalid_format(token))?;
-                columns.push(Column {
-                    width: display_width(&format).max(width.take().unwrap_or(0)),
-                    format,
-                    side: std::mem::replace(&mut side, Side::Right),
-                });
-            }
-            _ => match (token.split_at(1), gaps.last_mut()) {
-                (("w", n), _) if number(n).is_some() => width = number(n),
-                (("o", n), Some(gap)) if is_open && number(n).is_some() => gap.2 = number(n),
-                (("o", n), _) if number(n).is_some() => before = number(n),
-                _ => return syntax(&format!("cspec() invalid at '{token}'")),
-            },
+        if matches!(token, "&" | "|") {
+            bars.push(token == "|");
+            cells.push(Vec::new());
+        } else if let Some(cell) = cells.last_mut() {
+            cell.push(token);
         }
     }
-    if gaps.len() != columns.len() + 1 || before.is_some() {
+    let last = bars.len();
+    let mut blanks = vec![(None, None); last];
+    let mut columns = Vec::new();
+    for (at, mut cell) in cells.into_iter().enumerate() {
+        let offset = |token: Option<&&str>| token.and_then(|token| number_after('o', token));
+        if at > 0
+            && let Some(number) = offset(cell.first())
+        {
+            blanks[at - 1].1 = Some(number);
+            cell.remove(0);
+        }
+        if at < last
+            && let Some(number) = offset(cell.last())
+        {
+            blanks[at].0 = Some(number);
+            cell.pop();
+        }
+        let is_column = at > 0 && at < last;
+        match cell.first() {
+            Some(_) if is_column => columns.push(Column::read(&cell, row_names && at == 1)?),
+            Some(token) => return invalid_mark(token),
+            None if is_column => return syntax("format expected in cspec()"),
+            None => {}
+        }
+    }
+    if columns.is_empty() {
         return syntax("& or | expected in cspec()");
     }
-    let last = gaps.len() - 1;
-    let gaps = gaps.into_iter().enumerate();
-    let gaps = gaps.map(|(at, (before, bar, after))| {
+    let gaps = bars.into_iter().zip(blanks).enumerate();
+    let gaps = gaps.map(|(at, (bar, (before, after)))| {
         // The outer sides have no blanks, and next to an outer `&` none on the inner side.
-        let (outer_left, outer_right) = (at == 0, at == last);
+        let (outer_left, outer_right) = (at == 0, at + 1 == last);
         let before = before.unwrap_or(usize::from(!outer_left && (bar || !outer_right)));
         let after = after.unwrap_or(usize::from(!outer_right && (bar || !outer_left)));
         Gap::new(before, bar, after)
     });
-    let gaps = gaps.collect();
-    Ok((columns, gaps))
+    Ok((columns, gaps.collect()))
 }
 
 /// The lines that `rspec()` asks for: above the heading, below it, and below each row.
@@ -140,13 +188,10 @@ fn read_names(opts: &Options) -> Result<(bool, bool), SessionError> {
         let shown = !opts.has("nonames");
         return Ok((shown, shown));
     };
-    if opts.has("nonames") {
-        return syntax("names and names() are exclusive");
-    }
     if raw.split_whitespace().count() > 1 {
         return syntax("names() expects a single specification");
     }
-    let chosen = choice(raw, "rows1 columns1 all1 none1")?;
+    let chosen = choice(raw.trim(), "rows1 columns1 all1 none1")?;
     let (rows, columns) = (chosen == "rows", chosen == "columns");
     let all = chosen == "all";
     Ok((rows || all, columns || all))
@@ -154,7 +199,7 @@ fn read_names(opts: &Options) -> Result<(bool, bool), SessionError> {
 
 fn read_lines(opts: &Options) -> Result<&'static str, SessionError> {
     let styles = "oneline1 eq2 rows1 rowtotal4 columns2 coltotal4 rctotal3 cells2 none1";
-    match opts.arg("lines") {
+    match opts.arg("lines").map(str::trim) {
         None => Ok("eq"),
         Some(raw) if raw.contains(' ') => syntax("lines() expects a single lstyle specification"),
         Some(raw) => choice(raw, styles),
@@ -173,10 +218,8 @@ struct Border {
 impl Border {
     fn read(opts: &Options) -> Result<Self, SessionError> {
         let mut border = Self::default();
-        if !opts.has("border") {
-            return Ok(border);
-        }
-        for word in opts.arg("border").unwrap_or("all").split_whitespace() {
+        let default = if opts.is_bare("border") { "all" } else { "" };
+        for word in opts.arg("border").unwrap_or(default).split_whitespace() {
             let edges = "top1 bottom1 left1 right1 none1 all3 rows3 columns3";
             let chosen = choice(word, edges)?;
             border.top |= matches!(chosen, "top" | "all" | "rows");
@@ -230,8 +273,11 @@ impl<'a> Table<'a> {
             _ => Side::Right,
         };
         let eq_styles = "first1 each1 combined1 lcombined1 rcombined1";
-        let chosen_style = |raw| choice(raw, eq_styles);
+        let chosen_style = |raw: &str| choice(raw.trim(), eq_styles);
         let eq_style = opts.arg("showcoleq").map_or(Ok("first"), chosen_style)?;
+        if let Some(color) = opts.arg("colorcoleq") {
+            choice(color.trim(), "res1 txt1")?;
+        }
         let label_width = opts.count("twidth", 5..=MOST, 12)?;
         let specs = match (opts.arg("cspec"), opts.arg("rspec")) {
             (None, None) => None,
@@ -271,14 +317,7 @@ impl<'a> Table<'a> {
 
     /// Columns of one `format()`, with the bars of `lines()` and `border()`.
     fn use_format(&mut self, border: &Border) -> Result<(), SessionError> {
-        // A format for text is no error in Stata, which prints the numbers in uneven columns then.
-        let is_text = |fmt: &DisplayFormat| matches!(fmt, DisplayFormat::Str { .. });
-        let raw = self.opts.arg("format").unwrap_or("%9.0g");
-        let raw = match parse_display_format(raw) {
-            Some(fmt) if is_text(&fmt) => "%9.0g",
-            _ => raw,
-        };
-        let format = number_format(raw).ok_or_else(|| invalid_format(raw))?;
+        let format = column_format(self.opts.arg("format").unwrap_or("%9.0g"))?;
         self.gaps = vec![Gap::new(0, border.left, usize::from(border.left))];
         for j in 0..self.m.cols {
             let bar = match self.lines {
@@ -307,7 +346,10 @@ impl<'a> Table<'a> {
                 "option {name}() not allowed with rspec() and cspec()"
             ));
         }
-        let (mut columns, mut gaps) = read_cspec(cspec)?;
+        if self.opts.is_bare("border") {
+            return syntax("option border not allowed with rspec() and cspec()");
+        }
+        let (mut columns, mut gaps) = read_cspec(cspec, self.row_names)?;
         if columns.len() != self.m.cols + usize::from(self.row_names) {
             return syntax("cspec() does not fit the columns of the matrix");
         }
@@ -338,7 +380,7 @@ impl<'a> Table<'a> {
     /// A name as it is shown.
     fn clean(&self, name: &str) -> String {
         match self.opts.has("underscore") {
-            true => name.replace('_', " "),
+            true => name.replace('_', " ").trim_start().to_string(),
             false => name.to_string(),
         }
     }
@@ -566,6 +608,8 @@ impl Panel<'_> {
                     nodotz,
                 ),
             };
+            // The marks of `cspec()` move a number together with the blanks of its format.
+            let text = right(&text, display_width(&column.format));
             let text = match column.side {
                 Side::Right => right(&text, column.width),
                 Side::Left => left(&text, column.width),
@@ -669,4 +713,31 @@ pub(super) fn matlist_lines(
         lines.extend(panel.into_iter().map(|line| format!("{indent}{line}")));
     }
     Ok(lines)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::session::MatrixCell;
+
+    #[test]
+    fn a_format_for_text_hides_no_number() {
+        let names = |word: &str| (String::new(), word.to_string());
+        let m = StataMatrix {
+            rows: 1,
+            cols: 2,
+            values: vec![MatrixCell::Finite(1.5), MatrixCell::Finite(2.5)],
+            row_stripes: vec![names("r1")],
+            col_stripes: vec![names("c1"), names("c2")],
+            notes: Default::default(),
+        };
+        for options in [
+            "format(%9s)",
+            "nonames cspec(& %9s & %9s &) rspec(--)",
+            "cspec(& %9s & %9s & b &) rspec(-&-)",
+        ] {
+            let text = matlist_lines(&m, options, 80).unwrap().join("\n");
+            assert!(text.contains("1.5") && text.contains("2.5"), "{text}");
+        }
+    }
 }
