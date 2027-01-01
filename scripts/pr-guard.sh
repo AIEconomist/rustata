@@ -33,7 +33,8 @@
 #      plain line `mod name;` in a main.rs. Also a line added anywhere that sets a tolerance;
 #   7. a line with a test or a `mod name;` removed, or one added that switches a test off;
 #   8. a change to a protected path: what builds, tests and checks Rustata, and what instructs the
-#      coding agents that work on it (see PROTECTED below).
+#      coding agents that work on it (see PROTECTED below). Also a file that a Mac or Windows could
+#      take for another one: its name differs only in capitals, or isn't plain ASCII.
 #
 # Rules 5 to 8 compare <head> with the commit where the pull request left `master`, as GitHub does.
 # Rules 6 and 7 look for words in added and removed lines. On purpose they don't parse Rust: this is
@@ -50,6 +51,7 @@ fi
 
 read -r -d '' GUARD_PY <<'PY' || true
 import argparse
+import collections
 import json
 import os
 import re
@@ -74,6 +76,7 @@ PROTECTED = re.compile(
     (?:\.github|\.githooks|scripts)/.*
     | crates/rustata-stata-test/(?!tests/).*        # the harness and the data it is built with
     | tests/replication_bundles/.*                  # lists files the clean-room guard rejects
+    | tests/differential/(?!golden/).*              # data that the parity tests read
     | crates/rustata-app/(?!src/|tests/).*          # what goes into the installers, and how
     | ui/(?!index\.html\Z)[^/]*                     # package, build and test settings
     | ui/src/test/setup\.ts                         # runs before every test of ui/
@@ -114,15 +117,15 @@ TOLERANCE = re.compile(
 # a `cfg_attr` with one of them. The compiler reads `r#cfg` like `cfg`.
 SWITCHED_OFF = re.compile(
     r"#\s*!?\s*\[\s*(?:r#)?(?:ignore|path)\b|#\s*!\s*\[\s*(?:r#)?cfg\b"
-    r"|\bcfg\s*\([^\]]*(?:\b(?:any|all)\s*\(\s*\)|\bfalse\b)"
-    r"|\bcfg_attr\b[^\]]*\b(?:ignore|path|cfg)\b"
+    r"|#\s*\[\s*(?:r#)?cfg\s*\([^\]]*(?:\b(?:any|all)\s*\(\s*\)|\bfalse\b)"
+    r"|#\s*!?\s*\[\s*(?:r#)?cfg_attr\b[^\]]*\b(?:ignore|path|cfg)\b"
 )
 # `#[test]`, `#[cfg(test)]` and `mod name;`.
 TEST_LINE = re.compile(
     r"#\s*\[\s*(?:r#)?(?:\w+\s*::\s*)*test\b|#\s*!?\s*\[\s*(?:r#)?cfg\b.*\btest\b"
     r"|^\s*(?:pub\b\s*(?:\([^)]*\))?\s*)?mod\s+(?:r#)?\w+\s*;"
 )
-UI_TESTS = re.compile(r"ui/.*\.(?:test|spec)\.[cm]?[jt]sx?")
+UI_TESTS = re.compile(r"ui/.*\.(?:test|spec)\.[cm]?[jt]sx?", re.I | re.S)
 UI_TEST_LINE = re.compile(r"\s*(?:it|test|describe|suite)\b(?:\.\w+)*\s*\(")
 UI_SWITCHED_OFF = re.compile(
     r"""\.(?:skip|only|todo|fails|fixme|skipIf|runIf)\b|\w\[["'](?:skip|only|todo|fails)["']"""
@@ -323,9 +326,14 @@ def header_problems(commit, files, blobs, on_master):
             )  # fmt: skip
 
 
-def path_findings(files):
-    """Rules 5 and 8."""
+def path_findings(files, after):
+    """Rules 5 and 8. `after` has all files of the pull request's last commit."""
+    names = collections.Counter(path.lower() for path in after)
     for path, (old, _mode, new) in files.items():
+        if new and names[path.lower()] > 1:
+            yield "name that differs only in capitals from another: %s" % shown(path)
+        if new and not (path.isascii() and path.isprintable()):
+            yield "name with unusual characters: %s" % shown(path)
         what = "added" if old is None else "deleted" if new is None else "changed"
         if path.lower().startswith(GOLDEN_DIR):
             yield "golden %s: %s" % (what, shown(path))
@@ -348,20 +356,25 @@ def only_adds_modules(path, removed, added, text):
     return True
 
 
-def test_findings(files, blobs):
-    """Rules 6 and 7."""
+def test_findings(files, before, blobs):
+    """Rules 6 and 7. `before` has the files of the commit that `files` is compared with."""
     for path, (old, mode, new) in files.items():
-        if mode == "160000" or path.lower().endswith(BINARY_SUFFIXES):
+        if mode == "160000":
             continue
-        rust, ui, parity = path.endswith(".rs"), UI_TESTS.fullmatch(path), False
-        removed, added = changed_lines(old, new, blobs)
-        text = blobs[new].decode("utf-8", "replace") if new else ""
-        if path.startswith(PARITY_TESTS):
-            parity = True
-            if old and not only_adds_modules(path, removed, added, text):
-                yield "existing parity test %s: %s" % ("changed" if new else "removed", shown(path))
-            elif not old and not rust:
-                yield "file that isn't Rust added to the parity tests: %s" % shown(path)
+        # As with the protected paths, no spelling in capitals gets around a rule.
+        rust, ui = path.lower().endswith(".rs"), UI_TESTS.fullmatch(path)
+        parity = path.lower().startswith(PARITY_TESTS)
+        binary = path.lower().endswith(BINARY_SUFFIXES)
+        removed, added = ({}, {}) if binary else changed_lines(old, new, blobs)
+        text = blobs[new].decode("utf-8", "replace") if new and not binary else ""
+        if parity and old is None:
+            if not (path.startswith(PARITY_TESTS) and path.endswith(".rs")):
+                yield "other file added to the parity tests: %s" % shown(path)
+        elif parity and new is None:
+            yield "existing parity test removed: %s" % shown(path)
+        elif parity:
+            if mode != before[path][0] or not only_adds_modules(path, removed, added, text):
+                yield "existing parity test changed: %s" % shown(path)
         found = []
         if not path.endswith(".md"):
             found.append((TOLERANCE, "tolerance set"))
@@ -497,7 +510,7 @@ def main():
         problems += mode_problems("commit " + commit[:12], files)
     for files in nets:
         problems += mode_problems("files at " + head[:12], files)
-    gated = [finding for files in nets for finding in path_findings(files)]
+    gated = [finding for files in nets for finding in path_findings(files, after)]
 
     # What the clean-room guard rejects is not read any further.
     if readable:
@@ -516,7 +529,7 @@ def main():
             if len(parents) < 2
             for _old, _mode, oid in own[commit].values()
         }
-        for files in nets:
+        for files, tree in zip(nets, before):
             blobs = read_blobs(
                 oid
                 for old, mode, new in files.values()
@@ -526,7 +539,7 @@ def main():
             # A merge can also bring back a file from before, which no commit here adds.
             others = {path: ([old], mode, new) for path, (old, mode, new) in files.items()}
             problems += header_problems(head, others, blobs, seen)
-            gated += test_findings(files, blobs)
+            gated += test_findings(files, tree, blobs)
         pending = pending_goldens(head)
         print("PR-GUARD: %d golden(s) still to be recorded" % len(pending))
         if options.require_empty_pending_goldens and pending:
@@ -564,7 +577,7 @@ os.environ.update(GIT_NO_REPLACE_OBJECTS="1", GIT_NO_LAZY_FETCH="1")
 sys.stdout.reconfigure(errors="backslashreplace", line_buffering=True)
 try:
     sys.exit(main())
-except (Stop, OSError, ValueError, KeyError, IndexError) as error:
+except (Stop, OSError, ValueError, LookupError, AttributeError, TypeError) as error:
     print("PR-GUARD: FAILED: %s" % shown("%s" % error or type(error).__name__))
     sys.exit(1)
 PY

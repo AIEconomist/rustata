@@ -326,6 +326,7 @@ def _(repo):
         "ui/src/logo.png": bytes(range(256)) + b"\n*!\x00\x01*!\xff",
         KERNEL: BASE_FILES[KERNEL]
         + "fn f() { let tolerances = 1; g(tolerances); } // The path, ignored: [cfg(x)]\n"
+        + "// See cfg(unix) above, or cfg_attr.\nfn no() -> bool {\n    let path = false;\n    path\n}\n"
         + "#[cfg_attr(unix, allow(dead_code))]\nfn h<'a>(x: &'a [f64]) -> bool { x.len() == 1 }\n",
         "ui/index.html": "<html></html>\n",
         "ui/src/app.ts": "export const only = [1].map((n) => n);\n",
@@ -522,7 +523,8 @@ PROTECTED = (
     ".codex/config.toml", ".cursor/rules/new.mdc", ".gemini/settings.json", "GEMINI.md", ".mcp.json",
     ".gitattributes", "crates/rustata-app/tauri.release.json",
     "crates/rustata-app/capabilities/default.json", "crates/rustata-app/windows/command-line.wxs",
-    "crates/rustata-app/icons/icon.txt", MANIFEST,
+    "crates/rustata-app/icons/icon.txt", MANIFEST, "tests/differential/fixtures/new.csv",
+    "tests/differential/PENDING_GOLDENS.TXT",
 )  # fmt: skip
 OPEN = (
     PENDING, HARNESS + "tests/new_suite.rs", HARNESS + "tests/data_parity/build.rs",
@@ -667,10 +669,42 @@ CHANGED = {
             ("// Shared", "mod new_case;\n// Shared"), ("mod common;", "mod new_case;\nmod common;"),
         )
     },
-    "a file that isn't Rust is added to the parity tests": (
-        {HARNESS + "tests/data_parity/new_case.json": "{}\n"},
-        "file that isn't Rust added to the parity tests: " + HARNESS + "tests/data_parity/new_case.json",
-    ),
+    **{
+        "the parity tests get another new file: " + repr(path): (
+            {HARNESS + path: content}, "other file added to the parity tests: " + HARNESS,
+        )
+        for path, content in (
+            ("tests/data_parity/new_case.json", "{}\n"), ("tests/data_parity/new_case", "x\n"),
+            ("tests/data_parity/new.png", b"\x89PNG\0"), ("tests/data_parity/new.PNG", b"\x89PNG\0"),
+            ("tests/fixtures/new.dta", b"made up"), ("tests/fixtures/new.zip", b"PK\3\4"),
+            ("TESTS/data_parity/cases.rs", NEW_TEST), ("Tests/new_case.rs", NEW_TEST),
+            ("tests/data_parity/new_case.RS", NEW_TEST),
+        )
+    },
+    **{
+        "a name differs only in capitals: " + path: (
+            {path: "// new\n"}, "name that differs only in capitals from another: %s\n" % path,
+        )
+        for path in (
+            HARNESS + "tests/data_parity/Cases.rs", HARNESS + "tests/Data_Parity/cases.rs",
+            "crates/rustata-kernel/src/LIB.rs", "readme.md",
+        )
+    },
+    **{
+        "a name has unusual characters: " + ascii(path): (
+            {path: "// new\n"}, "name with unusual characters: %s" % text,
+        )
+        for path, text in (
+            (HARNESS + "tests/data_parity/ca\u017fes.rs", HARNESS), ("notes\u200d.txt", "notes"),
+            ("a\nb.txt", "a\\nb.txt\n"),
+        )
+    },
+    **{
+        "a main.rs of the parity tests gets another file mode, " + name: (
+            {SUITE: ("100755", text), NEW_PARITY_TEST: NEW_TEST}, PARITY + SUITE + "\n",
+        )
+        for name, text in (("alone", SUITE_TEXT), ("with a new module", SUITE_TEXT + "mod new_case;\n"))
+    },
     # Words on added lines
     **{
         "a tolerance is set in a new parity test: " + repr(line): (
@@ -709,6 +743,16 @@ CHANGED = {
         {"crates/rustata-mata/src/helpers.rs": "#[cfg(\n    any()\n)]\npub fn help() {\n}\n"},
         "test switched off: crates/rustata-mata/src/helpers.rs:2",
     ),
+    **{
+        "a test is switched off in a file with an odd name: " + repr(path): (
+            {path: text}, "test switched off: ",
+        )
+        for path, text in (
+            ("crates/rustata-mata/src/new.RS", "#[ignore]\n" + NEW_TEST),
+            ("UI/src/lib/new.test.ts", 'it.skip("x", f);\n'), ("ui/src/lib/new.Test.TS", 'it.skip("x", f);\n'),
+            ("ui/src/lib/a\nb.test.ts", 'it.skip("x", f);\n'),
+        )
+    },
     "a new parity test is switched off": (
         {NEW_PARITY_TEST: NEW_TEST.replace("#[test]", "#[test]\n#[ignore]")},
         "test switched off: %s:3" % NEW_PARITY_TEST,
