@@ -3735,14 +3735,14 @@ pub(crate) fn generic_coef_table(session: &StataSession, level: f64) -> Option<S
         Some(StataScalar::Float(d)) if d.is_finite() && *d > 0.0 => Some(*d),
         _ => None,
     };
-    let tail = (1.0 - level / 100.0) / 2.0;
+    use crate::estimation::result::{normal_critical_value, tail_at_level};
     use rustata_mata::stdlib::{Numeric, numeric_function};
-    use statrs::distribution::ContinuousCDF;
     let critical = |df: Option<f64>| match df {
-        Some(d) => Some(crate::estimation::postest::invttail(d, tail)),
-        None => statrs::distribution::Normal::new(0.0, 1.0)
-            .ok()
-            .map(|n| n.inverse_cdf(1.0 - tail)),
+        Some(d) => Some(crate::estimation::postest::invttail(
+            d,
+            tail_at_level(level),
+        )),
+        None => Some(normal_critical_value(level)),
     };
     let common = (df, critical(df));
     let mut rows: [Vec<MatrixCell>; 9] = Default::default();

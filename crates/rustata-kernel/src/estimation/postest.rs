@@ -33,7 +33,7 @@ use crate::estimation::ordered_products::matrix_product;
 use crate::estimation::pair_sums::{PairSums, WeightOrder};
 use crate::estimation::result::{
     AregSampleSignature, EstimationResult, FITTED_DF_R, FeGroupKey, FeKeyAtom, NameNotes,
-    POSTED_VARIANCE, UNSCALED_INVERSE,
+    POSTED_VARIANCE, UNSCALED_INVERSE, normal_critical_value, tail_at_level,
 };
 use crate::runtime::ado_support::{
     build_notes, find_notes, fit_notes, settle_result_notes, with_fit_notes,
@@ -12134,7 +12134,7 @@ fn constrained_coefficients(
         let shown = crate::runtime::expr_ext::format_display(StataNum::from_f64(x), "%9.0g");
         shown.unwrap_or_default().trim().to_string()
     };
-    let crit = invnormal_tail((1.0 - level / 100.0) / 2.0);
+    let crit = normal_critical_value(level);
     let mut lines = vec![
         String::new(),
         "Constrained coefficients".to_string(),
@@ -12474,7 +12474,7 @@ pub fn exec_lincom(session: &mut StataSession, rest: &str) -> Result<(), Session
         colnames: view.colnames(),
         rows: vec![(form.coefs.clone(), 0.0 - form.cons)],
     }));
-    let alpha = (1.0 - level / 100.0) / 2.0;
+    let alpha = tail_at_level(level);
     let mut store = ReturnStore::default();
     let stat_name = match view.df_r {
         Some(df) => {
@@ -14730,7 +14730,7 @@ pub fn exec_predictnl(session: &mut StataSession, rest: &str) -> Result<(), Sess
 
     if need_delta {
         let v_vals: Vec<f64> = v_mat.values.iter().map(cell_value).collect();
-        let z_crit = invnormal_tail((1.0 - level / 100.0) / 2.0);
+        let z_crit = normal_critical_value(level);
         let mut var_out = vec![f64::NAN; active_rows.len()];
         let mut se_out = vec![f64::NAN; active_rows.len()];
         let mut wald_out = vec![f64::NAN; active_rows.len()];

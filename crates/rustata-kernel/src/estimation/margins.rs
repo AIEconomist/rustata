@@ -43,7 +43,9 @@ use crate::commands::{RowSelection, parse_options, split_options};
 use crate::dataset::{CHAR_TS_VAR, ColumnData, StataNum};
 use crate::estimation::estimability::{DesignAliasSnapshot, DesignAliases};
 use crate::estimation::factor::{FittedColumnSpec, FittedComponent, FittedDesignSpec, LevelTag};
-use crate::estimation::result::{EstimationResult, PredictionLink};
+use crate::estimation::result::{
+    EstimationResult, PredictionLink, normal_critical_value, tail_at_level, two_sided_tail,
+};
 use crate::estimation::sample::{WeightKind, WeightSpec, extract_weight_clause_with_default};
 use crate::estimation::svy;
 use crate::runtime::expr::{Expr, eval_expr, parse_expr};
@@ -2892,11 +2894,10 @@ fn results_table(
 ) -> StataMatrix {
     let m = names.len();
     let df = if use_t { df_r } else { None };
-    let upper = 1.0 - (1.0 - level / 100.0) / 2.0;
-    let alpha_half = (1.0 - level / 100.0) / 2.0;
     let crit = match df {
-        Some(d) => crate::runtime::expr_ext::eval_inv_t_tail_pub(d, alpha_half).unwrap_or(f64::NAN),
-        None => std_normal().inverse_cdf(upper),
+        Some(d) => crate::runtime::expr_ext::eval_inv_t_tail_pub(d, tail_at_level(level))
+            .unwrap_or(f64::NAN),
+        None => normal_critical_value(level),
     };
     let stat_name = if use_t { "t" } else { "z" };
     let row_names = [
@@ -2920,7 +2921,7 @@ fn results_table(
                 Some(d) => StudentsT::new(0.0, 1.0, d)
                     .map(|t| 2.0 * t.sf(stat.abs()))
                     .unwrap_or(f64::NAN),
-                None => 2.0 * std_normal().cdf(-stat.abs()),
+                None => two_sided_tail(stat, None),
             };
             values[m + j] = MatrixCell::Finite(se);
             values[2 * m + j] = MatrixCell::Finite(stat);
