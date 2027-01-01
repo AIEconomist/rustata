@@ -90,3 +90,26 @@ fn repeated_times_are_reported_before_short_steps() {
         assert!(err.to_string().contains(message), "{script}: {err}");
     }
 }
+
+/// Each group of `by` runs on a copy of its rows, where the panels that `i()` declares would be lost.
+/// Stata runs it; here it stops before the first group, in any spelling.
+#[test]
+fn xtsum_with_panels_stops_under_by() {
+    for call in [
+        "bysort t: xtsum id, i(t)",
+        "by t, sort: xtsum id if _n <= 3, i(t)",
+        "bysort t, rc0: xtsum id, i(t)",
+        "quietly bysort t: xtsum id, i()",
+    ] {
+        let mut session = StataSession::new(std::env::temp_dir());
+        session
+            .run_script(&format!("{PANELS}xtset id t"))
+            .expect("panels");
+        let err = session.run_script(call).expect_err(call);
+        assert_eq!(err.rc(), 199, "{call}: {err}");
+        assert_eq!(session.dataset().ts_panel(), Some("id"), "{call}");
+        session
+            .run_script("bysort t: xtsum id")
+            .expect("without i()");
+    }
+}

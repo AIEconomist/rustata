@@ -1139,7 +1139,8 @@ fn declare_and_summarize(session: &mut StataSession, rest: &str) -> Result<(), S
         summarize(session)
     };
     // Stata finds a wrong name before it declares anything, but lags without a time only after it.
-    if done.is_err() && !(operators && session.dataset().ts_var().is_none()) {
+    let timeless = operators && session.dataset().ts_var().is_none();
+    if matches!(&done, Err(err) if !(timeless && err.rc() == 111)) {
         *session.dataset_mut() = before;
     }
     done
