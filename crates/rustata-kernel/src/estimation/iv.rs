@@ -4663,13 +4663,16 @@ fn exec_iv_inner(
     let second_step = opt_gmm2s || kclass.is_some();
     if second_step {
         if let Some(estimator) = &kclass {
-            // A plain duplicate has the status 3 too, and is no problem by itself.
-            let endogenous = eff_exog.len()..eff_exog.len() + eff_endog.len();
+            // Only a plain duplicate may be omitted: it is no instrument (`z_keep_slots`) either.
+            let (status, n_x, n_e) = (&fr_res.status, eff_exog.len(), eff_endog.len());
+            let of_z = |slot| status.iter().skip(n_x + n_e).chain(status).nth(slot);
+            let mut endogenous = status.iter().skip(n_x).take(n_e);
             let absorbed = has_absorb
-                && (fr_res.status.iter().enumerate()).any(|(column, &status)| {
-                    let partial = gmm_partial_data.is_some();
-                    status == 2 || status != 0 && (partial || endogenous.contains(&column))
-                });
+                && (endogenous.any(|&s| s != 0)
+                    || z_keep_slots
+                        .iter()
+                        .any(|&(slot, _)| of_z(slot).is_some_and(|&s| s != 0))
+                    || gmm_partial_data.is_some() && status.iter().any(|&s| s != 0));
             if split_single_fw_row || absorbed {
                 return Err(SessionError::not_implemented(format!(
                     "{cmd_name} with {} and absorbed variables or a single row",
@@ -5320,6 +5323,14 @@ fn float_scalar(scalars: &BTreeMap<String, StataScalar>, name: &str) -> Option<f
     }
 }
 
+fn set_sc(scalars: &mut BTreeMap<String, StataScalar>, name: &str, value: f64) {
+    let value = match value.is_finite() {
+        true => StataScalar::from_f64(value),
+        false => StataScalar::Missing(StataMissing::Dot),
+    };
+    scalars.insert(name.into(), value);
+}
+
 impl SecondStep {
     fn small_factor(
         &self,
@@ -5363,7 +5374,6 @@ impl SecondStep {
             }
         }
 
-        // RSS, MSS, R2, RMSE and log likelihood.
         let rss: f64 = u2.iter().zip(dw).map(|(&u, &w)| w * u * u).sum();
         let yy = float_scalar(scalars, "yy").unwrap_or(f64::NAN);
         let yyc = float_scalar(scalars, "yyc").unwrap_or(f64::NAN);
@@ -5391,13 +5401,6 @@ impl SecondStep {
             f64::NAN
         };
 
-        let set_sc = |sc: &mut BTreeMap<String, StataScalar>, k: &str, v: f64| {
-            if v.is_finite() {
-                sc.insert(k.to_string(), StataScalar::from_f64(v));
-            } else {
-                sc.insert(k.to_string(), StataScalar::Missing(StataMissing::Dot));
-            }
-        };
         set_sc(scalars, "rss", rss);
         set_sc(scalars, "mss", mss);
         set_sc(scalars, "rmse", rmse);

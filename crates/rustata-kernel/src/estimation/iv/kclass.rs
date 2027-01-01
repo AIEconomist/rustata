@@ -17,12 +17,12 @@ use super::moment_sums::{ClusterSets, Table, robust_moments, weighted};
 use super::{
     CivCtx, CivVce, SecondStep, SecondStepFit, civ_col_norm, civ_gmm_resid, civ_gram,
     civ_partial_basis, civ_quad, civ_residualize, civ_xty, dense_chol, dense_mul, dense_transpose,
-    dense_tri_lower_inv, f64_cell, float_scalar, ranktest_lag_pairs, repair_psd_matrix,
+    dense_tri_lower_inv, f64_cell, float_scalar, ranktest_lag_pairs, repair_psd_matrix, set_sc,
     stata_invsym, stata_invsym_scaled, sym_eigen_desc,
 };
 use crate::commands::ParsedOption;
 use crate::estimation::timeseries::SeriesKey;
-use crate::session::{SessionError, StataMatrix, StataMissing, StataScalar};
+use crate::session::{SessionError, StataMatrix, StataScalar};
 
 /// The options as typed.
 #[derive(Default)]
@@ -340,7 +340,7 @@ impl KClass {
         let fit = SecondStepFit {
             b: fit.b,
             v,
-            rank_v: if iid { k } else { rank_v },
+            rank_v: if iid && s2 > 0.0 { k } else { rank_v },
             small_factor,
             j,
         };
@@ -373,13 +373,7 @@ impl KClass {
         scalars: &mut BTreeMap<String, StataScalar>,
     ) {
         let df = float_scalar(scalars, "jdf").unwrap_or(0.0);
-        let mut set = |name: &str, value: f64| {
-            let value = match value.is_finite() {
-                true => StataScalar::from_f64(value),
-                false => StataScalar::Missing(StataMissing::Dot),
-            };
-            scalars.insert(name.into(), value);
-        };
+        let mut set = |name: &str, value: f64| set_sc(scalars, name, value);
         set("kclass", root.k);
         let Some(lambda) = root.lambda else {
             return;

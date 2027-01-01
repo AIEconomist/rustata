@@ -15,6 +15,7 @@ gen double z2 = mod(7 * _n, 13)
 gen double xe = 0.6 * z1 + 0.4 * z2 + 0.1 * _n
 gen double y = 1 + 2 * xe - x1 + 0.2 * mod(_n, 5)
 gen double w = 1 + mod(_n, 3)
+gen float shifted = z1 + firm / 3
 xtset firm year
 "#,
         )
@@ -34,6 +35,8 @@ fn iv_deferred_workstream2_estimators_and_vce_return_rc_199() {
         "ivreg2 y x1 (xe = z1 z2) [iw=w]",
         "ivreghdfe y x1 (xe = z1 z2), absorb(firm) liml bw(auto)",
         "ivreghdfe y x1 (firm = z1 z2), absorb(firm) liml",
+        "ivreghdfe y x1 z1 shifted (xe = z2), absorb(firm) liml",
+        "ivreghdfe y x1 (xe = z1 shifted), absorb(firm) kclass(1)",
         "ivreghdfe y x1 (xe = z1 z2 firm), absorb(firm) liml partial(x1)",
         "ivreghdfe y x1 (xe = z1 z2), absorb(firm) cue",
         "ivreghdfe y x1 (xe = z1 z2), absorb(firm) conley",
