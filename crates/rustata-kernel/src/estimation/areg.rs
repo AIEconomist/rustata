@@ -53,9 +53,12 @@ enum AregVce {
 
 /// Execute `areg depvar [indepvars] [if] [in] [fw|aw|pw], absorb(varname) [vce(ols|robust|cluster var) robust cluster(var)]`.
 pub fn exec_areg(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
-    with_interrupt_rollback(session, |session| {
+    session.typed_fit = format!("areg {rest}");
+    let result = with_interrupt_rollback(session, |session| {
         with_ts_columns(session, true, |session| exec_areg_inner(session, rest))
-    })?;
+    });
+    session.typed_fit.clear();
+    result?;
     // A replay (`areg`, `areg, level(90)`) keeps the command of the fit.
     let line = rest.trim();
     if !line.is_empty() && !line.starts_with(',') {

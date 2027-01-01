@@ -12,6 +12,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::commands::{extract_if_in, parse_options, resolve_varlist, split_options};
 use crate::dataset::{StataNum, StataValue};
+use crate::estimation::coefficient_table::{Style, show_stored_table};
 use crate::estimation::factor::FittedDesignSpec;
 use crate::estimation::pair_sums::{PairSums, WeightOrder};
 use crate::estimation::result::{EstimationResult, PredictionLink};
@@ -2052,9 +2053,39 @@ fn exec_proportion_inner(session: &mut StataSession, rest: &str) -> Result<(), S
 
 /// Publish proportion-specific `r(table)` (clearing any stale `r()` from prior commands)
 /// with logit-transformed CIs by default (`citype(logit)`), Wald CIs for `citype(wald)`,
-/// and percentage scaling when `percent` is specified.
+/// and percentage scaling when `percent` is specified. The table is on screen, too.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn publish_proportion_r_table(
+    session: &mut StataSession,
+    table_stripes: &[(String, String)],
+    table_b: &[f64],
+    table_v: &[f64],
+    df_r: f64,
+    level: f64,
+    citype: &str,
+    percent: bool,
+) {
+    store_proportion_r_table(
+        session,
+        table_stripes,
+        table_b,
+        table_v,
+        df_r,
+        level,
+        citype,
+        percent,
+    );
+    let style = Style {
+        limits: if citype == "logit" { "Logit" } else { "Normal" },
+        title: if percent { "Percent" } else { "" },
+        percent,
+    };
+    show_stored_table(session, level, style);
+}
+
+/// [`publish_proportion_r_table`] without the table on screen.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn store_proportion_r_table(
     session: &mut StataSession,
     table_stripes: &[(String, String)],
     table_b: &[f64],

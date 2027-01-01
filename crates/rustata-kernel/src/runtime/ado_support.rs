@@ -4574,6 +4574,18 @@ fn exec_evlist(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
     Ok(())
 }
 
+/// The options of a list, whose arguments keep their blanks. A comma ends no list here.
+fn options_as_typed(text: &str) -> Result<Vec<ParsedOption>, SessionError> {
+    let mut opts = parse_options(text)?;
+    if opts.iter().any(|opt| opt.raw_name.contains(',')) {
+        return Err(SessionError::syntax("a comma is not allowed here"));
+    }
+    for opt in &mut opts {
+        opt.arg = opt.raw_arg.take();
+    }
+    Ok(opts)
+}
+
 /// An option as it was typed.
 fn option_text(opt: &ParsedOption) -> String {
     match &opt.arg {
@@ -4591,7 +4603,10 @@ fn take_wanted_options(opts: &mut Vec<ParsedOption>, wanted: &str) -> Vec<(Strin
         let shortest = if capitals == 0 { name.len() } else { capitals };
         let name = name[..capitals].to_ascii_lowercase() + &name[capitals..];
         let found = opts.iter().position(|opt| {
-            opt.arg.is_some() && opt.raw_name.len() >= shortest && name.starts_with(&opt.raw_name)
+            opt.arg.is_some()
+                && opt.raw_name.len() >= shortest
+                && name.starts_with(&opt.raw_name)
+                && (opt.raw_name != "by" || name == "by")
         });
         let arg = found.and_then(|at| opts.remove(at).arg);
         if let Some(arg) = arg.filter(|arg| !arg.is_empty()) {
@@ -4628,14 +4643,19 @@ fn take_by_option(
     if names.trim().is_empty() {
         return Err(SessionError::syntax("option by() needs a varlist"));
     }
-    if names.contains(['.', '=']) || names.split_whitespace().any(|w| matches!(w, "if" | "in")) {
+    if names.trim_start().starts_with(char::is_numeric) {
+        return Err(SessionError::syntax("by() needs names"));
+    }
+    if names.contains(['.', '=', '#', '('])
+        || names.split_whitespace().any(|w| matches!(w, "if" | "in"))
+    {
         return Err(SessionError::runtime(
             101,
             "only variables are allowed in by()",
         ));
     }
     let names = crate::commands::resolve_varlist_repeats(session.dataset(), names)?;
-    let mut by_opts = parse_options(by_opts)?;
+    let mut by_opts = options_as_typed(by_opts)?;
     let mut stored = vec![("varlist".to_string(), names.join(" "))];
     for (flag, shortest, allowed) in [
         ("missing", 4, "missingallowed"),
@@ -4669,9 +4689,131 @@ fn take_by_option(
     Ok(stored)
 }
 
+/// The options that `_get_gropts` takes once, with their shortest forms, in the order in which it
+/// returns them. All lists here are what black-box Stata 19.5 returns.
+const COMBINE_ONCE: &[(&str, usize)] = &[
+    ("rows", 1),
+    ("cols", 1),
+    ("holes", 3),
+    ("imargins", 2),
+    ("scale", 5),
+    ("iscale", 6),
+    ("scheme", 3),
+    ("name", 4),
+    ("saving", 3),
+    ("colfirst", 4),
+    ("altshrink", 9),
+    ("ycommon", 4),
+    ("xcommon", 4),
+    ("commonscheme", 3),
+    ("nodraw", 6),
+];
+const TWOWAY_ONCE: &[(&str, usize)] = &[
+    ("scale", 5),
+    ("scheme", 3),
+    ("name", 4),
+    ("saving", 3),
+    ("nodraw", 6),
+];
+/// The options that may be repeated. `graph combine` has only the first `COMBINE_REPEATED`.
+const COMBINE_REPEATED: usize = 16;
+const TWOWAY_REPEATED: &[(&str, usize)] = &[
+    ("r1title", 1),
+    ("r2title", 1),
+    ("l1title", 1),
+    ("l2title", 1),
+    ("t1title", 1),
+    ("t2title", 1),
+    ("b1title", 1),
+    ("b2title", 1),
+    ("note", 4),
+    ("caption", 3),
+    ("subtitle", 3),
+    ("title", 1),
+    ("ysize", 4),
+    ("xsize", 4),
+    ("graphregion", 6),
+    ("plotregion", 5),
+    ("aspectratio", 6),
+    ("yline", 2),
+    ("xline", 2),
+    ("tline", 2),
+    ("text", 4),
+    ("ttext", 5),
+    ("yscale", 3),
+    ("xscale", 3),
+    ("tscale", 3),
+    ("ylabel", 4),
+    ("xlabel", 4),
+    ("tlabel", 4),
+    ("ytick", 4),
+    ("xtick", 4),
+    ("ttick", 4),
+    ("ymlabel", 5),
+    ("xmlabel", 5),
+    ("tmlabel", 5),
+    ("ymtick", 5),
+    ("xmtick", 5),
+    ("tmtick", 5),
+    ("ytitle", 3),
+    ("xtitle", 3),
+    ("ttitle", 3),
+];
+
+/// Take the options of `twoway`, or else of `graph combine`, out of `opts` and return them with
+/// their full names. A second `name()` and the like stay in `opts`.
+fn take_figure_options(opts: &mut Vec<ParsedOption>, twoway: bool) -> String {
+    let mut take = |&(name, shortest): &(&str, usize)| {
+        let flag = matches!(
+            name,
+            "colfirst" | "altshrink" | "ycommon" | "xcommon" | "commonscheme" | "nodraw"
+        );
+        let at = opts.iter().position(|opt| {
+            opt.arg.is_none() == flag
+                && opt.raw_name.len() >= shortest
+                && name.starts_with(&opt.raw_name)
+        });
+        let Some(at) = at else {
+            // `noycommon` and the like are taken too, and returned nowhere.
+            let is_negated = |opt: &ParsedOption| {
+                let positive = opt.raw_name.strip_prefix("no").unwrap_or_default();
+                opt.arg.is_none() && positive.len() >= shortest && name.starts_with(positive)
+            };
+            let at = opts.iter().position(is_negated).filter(|_| flag)?;
+            opts.remove(at);
+            return None;
+        };
+        Some(match opts.remove(at).arg {
+            None => format!(" {name}"),
+            Some(arg) if arg.is_empty() => String::new(),
+            Some(arg) => format!(" {name}({arg})"),
+        })
+    };
+    let (once, repeated) = match twoway {
+        true => (TWOWAY_ONCE, TWOWAY_REPEATED),
+        false => (COMBINE_ONCE, &TWOWAY_REPEATED[..COMBINE_REPEATED]),
+    };
+    let first: String = once.iter().filter_map(&mut take).collect();
+    // A round of only empty options is the last one, whatever follows.
+    let mut rounds = String::new();
+    loop {
+        let round: String = repeated.iter().filter_map(&mut take).collect();
+        if round.is_empty() {
+            break;
+        }
+        rounds += &round;
+    }
+    let gap = if first.is_empty() || rounds.is_empty() {
+        ""
+    } else {
+        " "
+    };
+    first + gap + &rounds
+}
+
 /// `_get_gropts , graphopts(string) [getallowed(string) grbyable getbyallowed(string)
-/// missingallowed totalallowed gettwoway]`: partition graph options into `s(graphopts)`,
-/// `s(twowayopts)`, the variables and options of `by()`, and requested `s(<opt>)` macros.
+/// missingallowed totalallowed gettwoway getcombine]`: partition graph options into `s(graphopts)`,
+/// `s(twowayopts)` or `s(combineopts)`, the variables and options of `by()`, and requested `s(<opt>)` macros.
 fn exec_get_gropts(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     let (main, opts_raw) = split_options(rest);
     if !main.trim().is_empty() {
@@ -4689,7 +4831,6 @@ fn exec_get_gropts(session: &mut StataSession, rest: &str) -> Result<(), Session
             ("getallowed", Some(arg)) => getallowed.replace(arg.clone()).is_none(),
             ("getbyallowed", Some(arg)) => getbyallowed.replace(arg.clone()).is_none(),
             (name, None) => {
-                // `getcombine` is accepted, and `s(combineopts)` not stored.
                 let known = [("gettwoway", 9), ("grbyable", 8), ("getcombine", 10)];
                 let known = known
                     .iter()
@@ -4707,8 +4848,21 @@ fn exec_get_gropts(session: &mut StataSession, rest: &str) -> Result<(), Session
             return Err(refused());
         }
     }
-    let gettwoway = flags.contains(&"gettwoway");
-    let mut parsed = parse_options(&graphopts_raw.unwrap_or_default())?;
+    let twoway = flags.contains(&"gettwoway");
+    let combine = flags.contains(&"getcombine");
+    if twoway && combine {
+        return Err(opt_err(
+            "options gettwoway and getcombine exclude each other",
+        ));
+    }
+    let is_list = |names: &Option<String>| {
+        let names = names.as_deref().unwrap_or_default();
+        !names.contains(['*', ','])
+    };
+    if !is_list(&getallowed) || !is_list(&getbyallowed) {
+        return Err(opt_err("getallowed() and getbyallowed() need names"));
+    }
+    let mut parsed = options_as_typed(&graphopts_raw.unwrap_or_default())?;
     let mut extracted = Vec::new();
     let mut allows_by = false;
     for (name, arg) in take_wanted_options(&mut parsed, &getallowed.unwrap_or_default()) {
@@ -4729,77 +4883,12 @@ fn exec_get_gropts(session: &mut StataSession, rest: &str) -> Result<(), Session
         &flags,
         &getbyallowed.unwrap_or_default(),
     )?);
-    let mut twoway_parts: Vec<String> = Vec::new();
-    let mut rem_parts: Vec<String> = Vec::new();
-    let is_twoway_opt = |n: &str| -> bool {
-        matches!(
-            n,
-            "title"
-                | "subtitle"
-                | "note"
-                | "caption"
-                | "t1title"
-                | "t2title"
-                | "b1title"
-                | "b2title"
-                | "l1title"
-                | "l2title"
-                | "r1title"
-                | "r2title"
-                | "xtitle"
-                | "ytitle"
-                | "xlabel"
-                | "xlabels"
-                | "ylabel"
-                | "ylabels"
-                | "xtick"
-                | "xticks"
-                | "ytick"
-                | "yticks"
-                | "xmtick"
-                | "ymtick"
-                | "xmlabel"
-                | "ymlabel"
-                | "xscale"
-                | "yscale"
-                | "xline"
-                | "yline"
-                | "tlabel"
-                | "tlabels"
-                | "tscale"
-                | "ttick"
-                | "tline"
-                | "legend"
-                | "scheme"
-                | "name"
-                | "saving"
-                | "nodraw"
-                | "draw"
-                | "graphregion"
-                | "plotregion"
-                | "aspect"
-                | "aspectratio"
-                | "xsize"
-                | "ysize"
-                | "fxsize"
-                | "fysize"
-                | "scale"
-                | "play"
-        )
-    };
-    for opt in parsed {
-        let l = opt.name.to_ascii_lowercase();
-        if gettwoway && is_twoway_opt(&l) {
-            twoway_parts.push(option_text(&opt));
-        } else {
-            rem_parts.push(option_text(&opt));
-        }
+    if twoway || combine {
+        let kind = if twoway { "twowayopts" } else { "combineopts" };
+        extracted.push((kind.to_string(), take_figure_options(&mut parsed, twoway)));
     }
-    extracted.push(("graphopts".to_string(), rem_parts.join(" ")));
-    if !twoway_parts.is_empty() {
-        let twoway = format!(" {}", twoway_parts.join(" "));
-        extracted.push(("twowayopts".to_string(), twoway));
-    }
+    let rest: Vec<String> = parsed.iter().map(option_text).collect();
+    extracted.push(("graphopts".to_string(), rest.join(" ")));
     let s = session.s_returns_mut();
     s.clear();
     for (name, value) in extracted.iter().filter(|(_, value)| !value.is_empty()) {
@@ -8338,6 +8427,18 @@ pub(crate) fn fit_notes(session: &StataSession, others: &[(String, String)]) -> 
     }
     // The notes of the last names count.
     find_notes(session, &[&b.col_stripes[..], &new].concat(), None)
+}
+
+/// The notes of `names` for a table on screen. They are not kept, since a look at results must not
+/// change them.
+pub(crate) fn shown_notes(session: &StataSession, names: &[(String, String)]) -> NameNotes {
+    let estimates = session.e_returns();
+    let settled = |b: &StataMatrix| !b.notes.cols.is_unknown();
+    let is_settled = estimates.get_matrix("b").is_some_and(settled);
+    match is_settled || estimates.fit_notes.get().is_some() {
+        true => fit_notes(session, names),
+        false => find_notes(session, names, None),
+    }
 }
 
 /// The notes of `names`, some of those of the matrix `whole`, which is `source` like `r(table)`.

@@ -1068,6 +1068,16 @@ fn dispatch_with_by_prefix(
     {
         return Err(SessionError::runtime(190, "in may not be combined with by"));
     }
+    // The panels that `xtsum, i()` declares would be lost: each group runs on a copy of its rows.
+    if cmd_lower == "xtsum"
+        && class == ByClass::PerGroup
+        && let Ok(clauses) = relocate_clauses(rest, &cmd_lower)
+        && let Ok(given) =
+            crate::commands::parse_options(crate::commands::split_options(&clauses).1)
+        && given.iter().any(|option| option.raw_name == "i")
+    {
+        return Err(SessionError::not_implemented("by ...: xtsum, i()"));
+    }
     match class {
         ByClass::OneCall => {
             let previous = session.set_by_group_context(Some(context));
@@ -1595,7 +1605,7 @@ fn run_by_masked(
 
 /// Execute `f` with TS-operated varlist tokens (`d.x`, `L(1/2).x`, `L.x*`, `L.(x y)`, `d.abbr`)
 /// rewritten to canonical temporary columns materialized for the duration of the command.
-fn run_with_ts_varlist(
+pub(crate) fn run_with_ts_varlist(
     session: &mut StataSession,
     rest: &str,
     data_unchanged: bool,
@@ -2136,13 +2146,7 @@ fn run_command(
         "xtset" => crate::commands::panel::exec_xtset(session, rest)?,
         "iis" => crate::commands::panel::exec_iis(session, rest)?,
         "tis" => crate::commands::panel::exec_tis(session, rest)?,
-        "xtsum" => run_with_ts_varlist(
-            session,
-            rest,
-            true,
-            true,
-            crate::commands::panel::exec_xtsum,
-        )?,
+        "xtsum" => crate::commands::panel::exec_xtsum(session, rest)?,
         "xtdes" | "xtdesc" | "xtdescr" | "xtdescri" | "xtdescrib" | "xtdescribe" => {
             crate::commands::panel::exec_xtdescribe(session, rest)?
         }

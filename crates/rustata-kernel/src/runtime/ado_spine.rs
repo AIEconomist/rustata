@@ -2647,7 +2647,7 @@ fn resolve_cluster_varlist(session: &StataSession, raw: &str) -> Result<String, 
     Ok(resolved.join(" "))
 }
 
-/// `_vce_parse [touse] [, opt(list) argopt(list) pwallowed(list) old] : [weight] [, vce(...) robust cluster(...)]`:
+/// `_vce_parse [touse] [, optlist(list) argoptlist(list) pwallowed(list) old] : [weight] [, vce(...) robust cluster(...)]`:
 /// parse and validate `vce()` / legacy `robust` / `cluster()` options, mark out rows with
 /// missing cluster values in optional `touse`, and store canonical `r(vce)`, `r(vceopt)`,
 /// `r(vceargs)`, `r(cluster)`, `r(robust)` macros.
@@ -2673,6 +2673,9 @@ fn exec_vce_parse(session: &mut StataSession, rest: &str) -> Result<(), SessionE
                 }
                 Some(resolved)
             }
+            ["if" | "in", ..] => {
+                return Err(SessionError::runtime(101, "if and in not allowed"));
+            }
             _ => {
                 return Err(SessionError::runtime(103, "too many variables specified"));
             }
@@ -2689,7 +2692,7 @@ fn exec_vce_parse(session: &mut StataSession, rest: &str) -> Result<(), SessionE
     for opt in parse_options(head_opts)? {
         let name = opt.raw_name.as_str();
         match name {
-            "opt" => {
+            n if n.len() >= 3 && "optlist".starts_with(n) => {
                 if saw_opt {
                     return Err(opt_err("option opt() specified more than once"));
                 }
@@ -2699,7 +2702,7 @@ fn exec_vce_parse(session: &mut StataSession, rest: &str) -> Result<(), SessionE
                 saw_opt = true;
                 opt_specs = arg.split_whitespace().map(parse_vce_spec_token).collect();
             }
-            "argopt" => {
+            n if n.len() >= 6 && "argoptlist".starts_with(n) => {
                 if saw_argopt {
                     return Err(opt_err("option argopt() specified more than once"));
                 }
@@ -2752,6 +2755,9 @@ fn exec_vce_parse(session: &mut StataSession, rest: &str) -> Result<(), SessionE
             let Some(arg) = opt.arg else {
                 return Err(opt_err("option vce() requires argument"));
             };
+            if arg.is_empty() && opt.raw_arg.is_some_and(|raw| !raw.is_empty()) {
+                return Err(opt_err("invalid vce() option"));
+            }
             vce_raw = Some(arg);
         } else if allow_old && !name.is_empty() && "robust".starts_with(name) {
             if opt.arg.is_some() {
@@ -2768,12 +2774,18 @@ fn exec_vce_parse(session: &mut StataSession, rest: &str) -> Result<(), SessionE
             let Some(arg) = opt.arg else {
                 return Err(opt_err("option cluster() requires argument"));
             };
+            // Black-box Stata 19.5: `cluster()` takes one variable, and an empty one counts as not
+            // given.
+            if arg.split_whitespace().nth(1).is_some() {
+                return Err(SessionError::runtime(103, "cluster(): too many variables"));
+            }
             old_cluster = Some(arg);
         } else {
             return Err(opt_err(format!("option {name} not allowed")));
         }
     }
 
+    let old_cluster = old_cluster.filter(|arg| !arg.trim().is_empty());
     let chosen: Option<(String, Option<String>)> = match vce_raw.as_deref().map(str::trim) {
         Some(raw) if !raw.is_empty() => {
             let (first, args_rest) = match raw.find(|c: char| c.is_ascii_whitespace() || c == ',') {

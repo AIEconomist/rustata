@@ -271,10 +271,13 @@ fn entries(session: &StataSession, values: &str, copy: bool) -> Result<Vec<Entry
                 SessionError::runtime(7, format!("'{text}' found where number expected"))
             })?;
             let stripe = match (word.split_once(':'), word.strip_prefix('/')) {
+                (Some((eq, "")), _) if eq.len() > 1 && eq.starts_with('/') => {
+                    (eq.to_string(), "c1".to_string())
+                }
+                // What follows a second colon does not count.
                 (Some((eq, name)), _) => {
-                    let name = name.strip_suffix(':').filter(|name| !name.is_empty());
-                    let whole = word.split_once(':').map_or("", |(_, name)| name);
-                    (eq.to_string(), name.unwrap_or(whole).to_string())
+                    let first = name.split(':').next().filter(|name| !name.is_empty());
+                    (eq.to_string(), first.unwrap_or(name).to_string())
                 }
                 (None, Some(name)) => ("/".to_string(), name.to_string()),
                 (None, None) => (String::new(), word.to_string()),
@@ -286,10 +289,17 @@ fn entries(session: &StataSession, values: &str, copy: bool) -> Result<Vec<Entry
                 (_, "") if word == "/" => 111,
                 (_, "") => 102,
                 (_, name) if name.contains(':') => 101,
-                (_, name) if name.contains('#') && name.split('#').any(|p| p.ends_with('.')) => 198,
-                (_, name) if name.split('#').any(str::is_empty) => 111,
-                (_, name) if name.starts_with('.') || name.ends_with('.') => 111,
-                _ => 0,
+                (_, name) => {
+                    let mut parts = name.split('#');
+                    // Marks of factor variables need a level and a name in every part.
+                    let is_half = |part: &str| {
+                        part.is_empty() || part.starts_with('.') || part.ends_with('.')
+                    };
+                    let has_marks = name.contains('#') && name.contains('.');
+                    let is_invalid = has_marks && parts.clone().any(is_half)
+                        || parts.any(|part| part.starts_with("i."));
+                    if is_invalid { 198 } else { 0 }
+                }
             };
             if rc != 0 {
                 return Err(SessionError::runtime(
