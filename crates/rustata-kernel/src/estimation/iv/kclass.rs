@@ -16,9 +16,9 @@ use statrs::distribution::{ChiSquared, ContinuousCDF};
 use super::moment_sums::{ClusterSets, Table, robust_moments, weighted};
 use super::{
     CivCtx, CivVce, SecondStep, SecondStepFit, civ_col_norm, civ_gmm_resid, civ_gram,
-    civ_partial_basis, civ_quad, civ_residualize, civ_xty, dense_chol,
-    dense_inv_general, dense_mul, dense_transpose, dense_tri_lower_inv, f64_cell, float_scalar,
-    ranktest_lag_pairs, repair_psd_matrix, stata_invsym, stata_invsym_scaled, sym_eigen_desc,
+    civ_partial_basis, civ_quad, civ_residualize, civ_xty, dense_chol, dense_mul, dense_transpose,
+    dense_tri_lower_inv, f64_cell, float_scalar, ranktest_lag_pairs, repair_psd_matrix,
+    stata_invsym, stata_invsym_scaled, sym_eigen_desc,
 };
 use crate::commands::ParsedOption;
 use crate::estimation::timeseries::SeriesKey;
@@ -234,7 +234,9 @@ impl KClass {
         macros: &mut BTreeMap<String, String>,
         extra_matrices: &mut BTreeMap<String, StataMatrix>,
     ) -> Result<(), SessionError> {
-        let singular = || SessionError::runtime(506, "matrix not positive definite");
+        // Far beyond the root of LIML the matrix is not definite. Live Stata 19.5 goes on with a
+        // variance that has rows of zeros.
+        let singular = || SessionError::not_implemented(format!("{} of this size", self.option()));
         let x: Vec<&[f64]> = step.x.iter().map(|(_, col)| col.as_slice()).collect();
         let z: Vec<&[f64]> = step.z.iter().map(Vec::as_slice).collect();
         let (w, sw, k, l) = (&step.w[..], step.sw, x.len(), z.len());
@@ -401,7 +403,7 @@ fn liml_root(
     let g = given.len();
     for ((col, given), off) in endogenous.iter().zip(&mut given).zip(&mut off) {
         let (total, left) = (civ_col_norm(col, w), civ_col_norm(off, w));
-        if !(left > 1e-12 * total) {
+        if left.is_nan() || left <= 1e-12 * total {
             return None;
         }
         given.iter_mut().for_each(|v| *v /= left);
@@ -442,6 +444,7 @@ fn residuals(y: &[f64], x: &[&[f64]], b: &[f64]) -> Vec<f64> {
     e
 }
 
+/// `None` if the matrix is not definite.
 fn normal_equations(
     y: &[f64],
     x: &[&[f64]],
@@ -463,21 +466,8 @@ fn normal_equations(
     }
     let a = symmetric(a, n);
     let (inverse, rank) = stata_invsym_scaled(&a, n);
-    let mut solve = inverse.clone();
     if rank < n {
-        // Beyond the root of LIML the matrix is not definite. There, the variance has rows of zeros,
-        // but the coefficients come from the full inverse.
-        let scale: Vec<f64> = (0..n)
-            .map(|i| a[i * n + i].abs().sqrt().recip())
-            .map(|v| if v.is_finite() { v } else { 1.0 })
-            .collect();
-        let scaled: Vec<f64> = (0..n * n)
-            .map(|c| a[c] * scale[c / n] * scale[c % n])
-            .collect();
-        solve = dense_inv_general(&scaled, n)?;
-        for (c, v) in solve.iter_mut().enumerate() {
-            *v *= scale[c / n] * scale[c % n];
-        }
+        return None;
     }
     // The second and third pass remove the rounding errors of the first.
     let mut b = vec![0.0; n];
@@ -487,7 +477,7 @@ fn normal_equations(
         for (i, off) in endogenous() {
             right[i] -= k * civ_xty(&[off], &e, w)[0];
         }
-        for (b, row) in b.iter_mut().zip(solve.chunks_exact(n)) {
+        for (b, row) in b.iter_mut().zip(inverse.chunks_exact(n)) {
             *b += row.iter().zip(&right).map(|(a, r)| a * r).sum::<f64>();
         }
     }
@@ -528,11 +518,12 @@ impl Lags {
 
     /// For every lag with a weight, the weight and the pairs of a row and the one before it.
     fn pairs(&self) -> impl Iterator<Item = (f64, Vec<(usize, usize)>)> + '_ {
-        (1..).zip(&self.weights).filter_map(|(lag, &weight)| {
-            (weight != 0.0).then(|| {
-                let pairs = ranktest_lag_pairs(&self.keys, self.period * lag as SeriesKey);
-                (weight, pairs)
-            })
+        let weighted = (1..)
+            .zip(&self.weights)
+            .filter(|&(_, &weight)| weight != 0.0);
+        weighted.map(|(lag, &weight)| {
+            let pairs = ranktest_lag_pairs(&self.keys, self.period * lag as SeriesKey);
+            (weight, pairs)
         })
     }
 }

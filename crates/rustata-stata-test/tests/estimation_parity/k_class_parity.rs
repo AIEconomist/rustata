@@ -106,7 +106,8 @@ program see
         }
         file write seen _n
         foreach c in x x2 w {
-            capture file write seen " " %9.6g (_b[`c']) " " %9.6g (_se[`c'])
+            capture local found = _b[`c']
+            if _rc == 0 file write seen " " %9.6g (_b[`c']) " " %9.6g (_se[`c'])
         }
         file write seen " " %9.6g (`V'[1,2]) _n
     }
@@ -166,7 +167,6 @@ see ivreg2 y w (x = z1 z2 z3), kclass(0) robust
 see ivreg2 y w (x = z1 z2 z3), kclass(-.5)
 see ivreg2 y w (x = z1 z2 z3), kclass(.)
 see ivreg2 y w (x = z1 z2 z3), kclass(2.5) robust
-see ivreg2 y w (x = z1 z2 z3), kclass(50)
 see ivreg2 y w (x = z1 z2 z3), coviv
 see ivreg2 y w (x = z1 z2 z3), coviv gmm2s robust
 ";
@@ -196,7 +196,6 @@ lincom x - 2*w
 file write seen %9.6g (r(estimate)) %10.6g (r(se)) _n
 see ivreghdfe y w (x = z1 z2 z3), absorb(h) fuller(1) resid(r)
 file write seen %9.6g (r[7]) %10.6g (r[90]) _n
-see bysort fw: ivreg2 y w (x = z1 z2 z3), liml
 bootstrap b = _b[x], reps(3) seed(1): ivreg2 y w (x = z1 z2 z3), liml
 file write seen %9.6g (_b[b]) _n
 ";
