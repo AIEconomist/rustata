@@ -50,6 +50,8 @@ struct Listed {
     swallowed: Option<BaseSpec>,
     /// Such a base comes before its level.
     swallowed_early: bool,
+    /// The token with such a base also crosses the whole variable, or omits the level.
+    is_mixed: bool,
     /// The first term with the variable is a single level before `##`.
     from_double: bool,
     /// `ib#.g` stands after other terms, and none of them names a base.
@@ -113,12 +115,25 @@ fn survey(
     let swallowed = (terms.iter().zip(&parsed.terms))
         .flat_map(|(term, typed)| typed.swallowed.iter().map(move |base| (term, base)));
     for (term, typed) in swallowed {
+        let is_own = |atom: &LogicalAtom, level: Option<BaseSpec>| match atom {
+            LogicalAtom::Factor { var, .. } => *var == typed.var,
+            LogicalAtom::SingleLevel {
+                var, level: own, ..
+            } => *var == typed.var && level.is_none_or(|level| level == BaseSpec::Level(*own)),
+            LogicalAtom::Continuous { .. } => false,
+        };
+        let is_base = |atom: &LogicalAtom| is_own(atom, Some(typed.base));
+        let has_cells = term.iter().any(is_base);
+        let lists_cells = |other: &Vec<LogicalAtom>| {
+            let is_same = |atom| is_base(atom) || term.contains(atom);
+            other.len() == term.len() && other.iter().any(is_base) && other.iter().all(is_same)
+        };
         // Stata adds cells of that base to the interaction, active ones beside other factors.
-        let lacks_cells = |atom: &LogicalAtom| matches!(atom, LogicalAtom::SingleLevel { var, level, .. } if *var == typed.var && BaseSpec::Level(*level) != typed.base);
         if term.len() > 1
             && typed.has_cells
             && matches!(typed.base, BaseSpec::Level(_))
-            && term.iter().any(lacks_cells)
+            && term.iter().any(|atom| is_own(atom, None))
+            && !terms.iter().any(lists_cells)
         {
             let text = "an interaction with `ib#.g#.g`, a base before a level of its variable";
             return Err(SessionError::not_implemented(text));
@@ -131,6 +146,10 @@ fn survey(
             return Err(conflict(&typed.var));
         }
         entry.swallowed_early |= !typed.after_level;
+        entry.is_mixed |= match &term[..] {
+            [LogicalAtom::SingleLevel { var, omitted, .. }] => *omitted && *var == typed.var,
+            _ => has_cells && term.len() > 1,
+        };
     }
     found.retain(|_, listed| !listed.all.is_empty());
     Ok(found)
@@ -200,6 +219,10 @@ pub(super) fn settle(
             settled.from_double.insert(name.clone());
         }
         let set = resolve_fvset_base_spec(dataset, &name);
+        if listed.is_mixed && matches!(set, BaseSpec::Level(_)) {
+            let text = "`fvset base #` with a level crossed with `ib#.` of its variable";
+            return Err(SessionError::not_implemented(text));
+        }
         let counts = factor_counts.get(&name);
         if shared && !listed.repeated {
             let spec = listed.explicit.or(listed.swallowed).unwrap_or(set);

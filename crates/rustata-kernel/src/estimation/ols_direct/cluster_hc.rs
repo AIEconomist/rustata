@@ -63,28 +63,17 @@ pub(super) fn compute(
     let width = design.data_width();
     let mut data = vec![0.0; n * width.max(1)];
     design.fill_weighted_design_tile_flat(0, n, &roots, &[], false, &mut data, n);
-    let mut starts = vec![0usize; n_clust + 1];
-    for &id in &ids {
-        starts[id as usize + 1] += 1;
-    }
-    for g in 0..n_clust {
-        starts[g + 1] += starts[g];
-    }
-    let mut next = starts.clone();
-    let mut order = vec![0usize; n];
-    for (row, &id) in ids.iter().enumerate() {
-        order[next[id as usize]] = row;
-        next[id as usize] += 1;
-    }
+    let mut order: Vec<usize> = (0..n).collect();
+    order.sort_by_key(|&row| ids[row]);
+    let clusters = order.chunk_by(|&a, &b| ids[a] == ids[b]);
 
     let power = if spec.hc3 { -1.0 } else { -0.5 };
     let mut scores = Mat::<f64>::zeros(k, n_clust);
     let mut df = spec.dfadjust.then(|| AdjustedDf::new(&to_coefficients));
-    for g in 0..n_clust {
+    for (g, rows) in clusters.enumerate() {
         if cancel.is_cancelled() {
             return Err(SessionError::interrupted());
         }
-        let rows = &order[starts[g]..starts[g + 1]];
         let x = Mat::from_fn(rows.len(), k, |i, j| match j < width {
             true => data[j * n + rows[i]],
             false => roots[rows[i]],
@@ -226,10 +215,9 @@ impl AdjustedDf {
             let square = self.squares[j] + self.products[j].squared_norm_l2();
             let is_rounding =
                 trace <= 1e-12 * self.variance[j] || square <= 1e-12 * self.variance[j].powi(2);
-            if is_rounding {
-                f64::NAN
-            } else {
-                trace * trace / square
+            match is_rounding {
+                true => f64::NAN,
+                false => trace * trace / square,
             }
         };
         (0..self.trace.len()).map(of).collect()

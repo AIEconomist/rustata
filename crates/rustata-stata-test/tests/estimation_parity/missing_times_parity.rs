@@ -103,13 +103,11 @@ fn community_fits_with_rows_without_a_time() {
             "quietly {fit}, {options}\nscalar rows = e(N)\nscalar slope = _b[x]\n\
              quietly {fit} if t < ., {options}\n"
         );
-        session
-            .run_script(&script)
-            .unwrap_or_else(|e| panic!("{fit}: {e}"));
+        session.run_script(&script).expect(fit);
         let check = match leaves_out {
             true => "assert rows == e(N) & reldif(slope, _b[x]) < 1e-12",
             false => "assert rows == 200 & e(N) == 160",
         };
-        session.eval(check).unwrap_or_else(|e| panic!("{fit}: {e}"));
+        session.eval(check).expect(fit);
     }
 }

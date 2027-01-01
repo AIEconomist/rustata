@@ -1229,19 +1229,17 @@ impl EstimationResult {
         }
         lines.push(rule);
         if self.extra_matrices.contains_key(ADJUSTED_DF) {
-            let note = "Note: p-values computed using adjusted degrees of freedom.";
-            lines.push(note.to_string());
+            lines.push("Note: p-values computed using adjusted degrees of freedom.".into());
         }
         lines
     }
 
     /// The degrees of freedom of column `i`: `df_r`, or its own after `dfadjust`.
     fn column_df(&self, i: usize, df_r: Option<f64>) -> Option<f64> {
-        let Some(adjusted) = self.extra_matrices.get(ADJUSTED_DF) else {
-            return df_r;
-        };
-        match adjusted.values.get(i) {
-            Some(MatrixCell::Finite(df)) => Some(*df),
+        let adjusted = self.extra_matrices.get(ADJUSTED_DF);
+        match adjusted.map(|matrix| matrix.values.get(i)) {
+            None => df_r,
+            Some(Some(MatrixCell::Finite(df))) => Some(*df),
             // Black-box Stata 19.5: without its own, the coefficient gets the normal distribution.
             _ => None,
         }

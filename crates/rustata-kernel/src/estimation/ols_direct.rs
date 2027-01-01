@@ -414,12 +414,9 @@ fn parse_regress_options(
         crate::estimation::ml_common::ParsedLayerVce::Cluster(cv) => Some(RegressVce::Cluster(cv)),
         crate::estimation::ml_common::ParsedLayerVce::ClusterHc(mut hc) => {
             // Black-box Stata 19.5: the same kind once more as an option changes only `e(V_modelbased)`.
-            if (saw_hc2 || saw_hc3) && (saw_hc2, saw_hc3) != (!hc.hc3, hc.hc3) {
-                let text = "vce(hc2|hc3 clustvar) with another of the options hc2 and hc3";
-                return Err((SessionError::not_implemented(text), false));
-            }
-            if table.has("mse1") {
-                let text = "mse1 with vce(hc2|hc3 clustvar)";
+            let is_other = (saw_hc2 || saw_hc3) && (saw_hc2, saw_hc3) != (!hc.hc3, hc.hc3);
+            if is_other || table.has("mse1") {
+                let text = "vce(hc2|hc3 clustvar) with mse1 or another of the options hc2 and hc3";
                 return Err((SessionError::not_implemented(text), false));
             }
             hc.is_repeated = saw_hc2 || saw_hc3;
@@ -821,14 +818,9 @@ fn pre_check_regress_vce_before_varlist(
                 // (even paired with standalone `hc2`), overrides standalone `hc2`/`hc3` to
                 // `vce(robust)`, and accepts `hc3 vce(robust)` / `hc2 vce(robust)` / `hc3 vce(hc2)`
                 // as well as `vce(jackknife)`.
-                if matches!(
-                    explicit_vce_opt,
-                    Some(
-                        RegressVce::Ols
-                            | RegressVce::Hc3
-                            | RegressVce::ClusterHc(ClusterHc { hc3: true, .. })
-                    )
-                ) {
+                if matches!(explicit_vce_opt, Some(RegressVce::Ols | RegressVce::Hc3))
+                    || matches!(&explicit_vce_opt, Some(RegressVce::ClusterHc(hc)) if hc.hc3)
+                {
                     return Err(SessionError::runtime(
                         198,
                         "pweight not allowed with vce(ols) or vce(hc3)",
@@ -2413,6 +2405,10 @@ fn exec_regress_from_parts(
         Some(mss_clean / tss)
     };
     let is_cluster_hc = matches!(effective_vce, RegressVce::ClusterHc(_));
+    if depvar_omitted && is_cluster_hc {
+        let text = "an omitted outcome with clustered HC2 or HC3 errors";
+        return Err(SessionError::not_implemented(text));
+    }
     let r2_a: Option<f64> = match r2 {
         Some(r2_v) if mse1 => {
             let total = n_report - f64::from(u8::from(centered_tss));

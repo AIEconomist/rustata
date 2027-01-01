@@ -146,8 +146,11 @@ quietly foreach fit in "x z, vce(hc2 cl)" "x z [aw=share], vce(hc3 cl)" "x z [pw
     matrix MODEL[`at', 4] = _rc
 }
 "#;
-    let matrices = ["FITS", "AFTER", "DF2", "DF3", "MODEL"];
-    compare("clustered_hc_after", commands, &matrices);
+    compare(
+        "clustered_hc_after",
+        commands,
+        &["FITS", "AFTER", "DF2", "DF3", "MODEL"],
+    );
 }
 
 /// The dummies of the clusters leave no residual sum in any cluster. The standard errors are rounding,
@@ -158,26 +161,19 @@ fn dummies_of_the_clusters_have_no_adjusted_degrees_of_freedom() {
     let checks = "regress y i.cl, vce(hc2 cl, dfadjust)\nassert e(adj_df)[1, 3] >= .\n\
         assert _se[3.cl] < 1e-12\nregress y i.cl x, vce(hc2 cl, dfadjust)\n\
         assert inrange(e(adj_df)[1, 10], 1, 8)\n";
-    session.run_script(DATA).unwrap();
-    session.run_script(checks).unwrap();
+    session.run_script(&format!("{DATA}{checks}")).unwrap();
 }
 
 /// Forms that were not measured, or that Stata computes in a way not known here, stop.
 #[test]
 fn unmeasured_forms_stop() {
     let mut session = rustata_kernel::session::StataSession::new(std::env::temp_dir());
-    session.run_script(DATA).unwrap();
-    session
-        .run_script("generate double exact = 1 + x\ngenerate byte one = 1\n")
-        .unwrap();
-    for options in [
-        "y x, vce(hc2, dfadjust)",
-        "y x [aw=share], vce(hc3, dfadjust)",
-        "y x, vce(hc2 cl) hc3",
-        "y x, vce(hc2 cl) mse1",
-        "exact x, vce(hc2 cl, dfadjust)",
-        "y x one, vce(hc2 cl) hascons",
-    ] {
+    let more = "generate double exact = 1 + x\ngenerate byte one = 1\n";
+    session.run_script(&format!("{DATA}{more}")).unwrap();
+    let stop = "y x, vce(hc2, dfadjust); y x [aw=share], vce(hc3, dfadjust); y x, vce(hc2 cl) hc3; \
+        y x, vce(hc2 cl) mse1; exact x, vce(hc2 cl, dfadjust); y x one, vce(hc2 cl) hascons; \
+        o.y x z, vce(hc3 cl)";
+    for options in stop.split("; ") {
         let refusal = session.run_script(&format!("regress {options}\n"));
         assert_eq!(refusal.unwrap_err().rc(), 199, "{options}");
     }

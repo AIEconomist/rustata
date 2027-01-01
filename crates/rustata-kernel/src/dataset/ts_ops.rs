@@ -1612,20 +1612,14 @@ mod tests {
     fn shifts_from_missing_times_halve_the_way() {
         // Rows 4 to 13 of 60 have the same missing time; measured in Stata 19.5.
         let link = |row, periods| missing_time_link(row, periods, 60, |r| (4..=13).contains(&r));
-        let of_run = |periods| (4..=13).map(|row| link(row, periods)).collect::<Vec<_>>();
-        let rows = |rows: [usize; 9]| rows.map(Some).to_vec();
-        assert_eq!(
-            of_run(1),
-            [vec![None], rows([4, 5, 6, 7, 8, 9, 10, 11, 12])].concat()
-        );
-        assert_eq!(
-            of_run(7),
-            [vec![None], rows([4, 4, 5, 4, 5, 6, 4, 5, 6])].concat()
-        );
-        assert_eq!(
-            of_run(-5),
-            [rows([9, 10, 11, 12, 13, 11, 12, 13, 13]), vec![None]].concat()
-        );
+        let of_run = |periods| {
+            (4..=13)
+                .map(|row| link(row, periods).unwrap_or(0))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(of_run(1), [0, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+        assert_eq!(of_run(7), [0, 4, 4, 5, 4, 5, 6, 4, 5, 6]);
+        assert_eq!(of_run(-5), [9, 10, 11, 12, 13, 11, 12, 13, 13, 0]);
         assert_eq!(link(9, i64::MIN), link(9, -51));
         // The first and the last row of the data are their own lag and lead.
         let all = |row, periods| missing_time_link(row, periods, 3, |_| true);
@@ -2231,10 +2225,8 @@ collapse (mean) L(1/2).(y x)\nunab all : _all\nassert \"`all'\" == \"Ly L2y Lx L
                     let time = num_at(reader.time, row);
                     let StataNum::Finite(t) = time else {
                         // Which of them: `shifts_from_missing_times_halve_the_way`.
-                        let link = reader.link(row, periods);
-                        assert!(
-                            link.is_none_or(|r| same_panel(r) && num_at(reader.time, r) == time)
-                        );
+                        let in_run = |r| same_panel(r) && num_at(reader.time, r) == time;
+                        assert!(reader.link(row, periods).is_none_or(in_run));
                         continue;
                     };
                     let target = StataNum::Finite(shift_target(t, periods, term.layout.delta));

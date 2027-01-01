@@ -200,16 +200,21 @@ fn bases_that_a_level_swallows() {
         ib(last).(2.g#c.x) i.g#c.x x; ib3.(2.g#h) x; ib3.(2.g#2.h) x; ib3.g#2.g x; \
         ib3.g#2.g 4.g x; ib3.g#2.g 4.g#c.x x";
     let lists: Vec<&str> = lists.split("; ").collect();
-    let commands = ["regress y @"];
-    compare("single_levels_swallowed", &["2 g"], &commands, &lists);
-    let commands = ["version 14: regress y @"];
-    compare("single_levels_swallowed_old", &["2 g"], &commands, &lists);
-    // Stata adds cells of level 3 to these interactions.
+    let fit = ["regress y @"];
+    compare("single_levels_swallowed", &["2 g"], &fit, &lists);
+    let old = ["version 14: regress y @"];
+    compare("single_levels_swallowed_old", &["2 g"], &old, &lists);
+    let lists =
+        "ib3.g##(2.g#c.x) x; ib3.g##(2.g#h) x; ib3.g##2.g##c.x; i.(3b.g ib3.g#2.g 4.g#c.x) x";
+    let lists: Vec<&str> = lists.split("; ").collect();
+    compare("single_levels_grouped", &[""], &fit, &lists);
+    // Stata adds cells of level 3 to these interactions, or drops cells that are kept here.
     let mut session = rustata_kernel::session::StataSession::new(std::env::temp_dir());
     let data = "set obs 60\ngenerate g = 1 + mod(_n, 4)\ngenerate x = mod(_n * 7, 11)\n";
     session.run_script(data).unwrap();
-    for list in ["ib3.g#2.g#c.x", "i.g#c.x (ib3.g#2.g)##c.x"] {
-        let refusal = session.run_script(&format!("regress x {list}\n"));
+    let stop = "ib3.g#2.g#c.x; (ib3.g#2.g)##c.x; 2.(ib3.g#ib2.x); 2o.g#ib3.g; 2.g##(ib3.g#c.x)";
+    for list in stop.split("; ") {
+        let refusal = session.run_script(&format!("fvset base 2 g\nregress x {list}\n"));
         assert_eq!(refusal.unwrap_err().rc(), 199, "{list}");
     }
 }

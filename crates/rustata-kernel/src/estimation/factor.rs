@@ -1936,7 +1936,7 @@ fn parse_term_token_in_with_main_flags(
                     var,
                     base,
                     after_level,
-                    has_cells: !after_level,
+                    has_cells: !after_level && r.len() == 1,
                 });
             }
         }
@@ -3136,6 +3136,7 @@ fn distribute_prefix_over_member(
     let swallowed = SWALLOWED_BASES.replace(around);
     let parsed_terms = parsed_terms?;
     let has_interaction = parsed_terms.iter().any(|(atoms, _)| atoms.len() > 1);
+    let is_crossed = has_interaction || in_interaction;
     for pfx in &parsed_prefixes {
         for found in &swallowed {
             let var = prepend_ts_to_var(&found.var, &pfx.ts_operators, true, full_token)?;
@@ -3144,7 +3145,7 @@ fn distribute_prefix_over_member(
                 var,
                 base: found.base,
                 after_level: found.after_level && !is_lagged,
-                has_cells: found.has_cells || is_lagged && !has_interaction,
+                has_cells: is_crossed && (found.has_cells || is_lagged && !has_interaction),
             });
         }
     }
@@ -3241,6 +3242,8 @@ fn apply_prefix_to_bundle(
         .iter()
         .all(|a| matches!(a, FactorAtom::Continuous { .. }));
 
+    let names_base = |a: &FactorAtom| matches!(a, FactorAtom::Factor { base, .. } if matches!(base, BaseSpec::Level(_)));
+    let is_base = |a: &FactorAtom| matches!(a, FactorAtom::SingleLevel { base: true, .. });
     // Maintain a list of output bundles to support multi-branch cases like `1.(2.g#h)` / `o1.(2.g)`.
     let mut branches: Vec<Vec<FactorAtom>> = vec![Vec::with_capacity(atoms.len())];
 
@@ -3260,17 +3263,21 @@ fn apply_prefix_to_bundle(
                         "conflicting factor base specifications in `{full_token}`"
                     )));
                 }
+                if atoms.iter().filter(|a| names_base(a) || is_base(a)).count() > 1 {
+                    let text = "a level before an interaction of several bases";
+                    return Err(SessionError::not_implemented(text));
+                }
+                let outer = ParsedOperatorPrefix {
+                    base_spec: Some(*base),
+                    single_level: None,
+                    ..pfx.clone()
+                };
                 let inner = FactorAtom::SingleLevel {
                     var: var.clone(),
                     level,
                     base: false,
                     base_none: false,
                     omitted,
-                };
-                let outer = ParsedOperatorPrefix {
-                    base_spec: Some(*base),
-                    single_level: None,
-                    ..pfx.clone()
                 };
                 Some((outer, inner))
             }
@@ -5724,7 +5731,7 @@ pub(crate) fn extract_finite_column(
     Ok(vals)
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 enum LogicalAtom {
     Continuous {
         var: String,
