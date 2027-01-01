@@ -3607,6 +3607,7 @@ pub fn exec_lrtest(session: &mut StataSession, rest: &str) -> Result<(), Session
         cmd: String,
         depvar: String,
         vcetype: String,
+        is_clustered: bool,
         prefix: String,
         method: String,
         k_f: Option<f64>,
@@ -3631,7 +3632,7 @@ pub fn exec_lrtest(session: &mut StataSession, rest: &str) -> Result<(), Session
             _ => None,
         };
         let ll = get("ll").ok_or_else(|| {
-            SessionError::runtime(321, format!("e(ll) not found for model {name}"))
+            SessionError::runtime(498, format!("e(ll) not found for model {name}"))
         })?;
         let df = get("rank")
             .or_else(|| get("df_m").map(|d| d + 1.0))
@@ -3654,6 +3655,7 @@ pub fn exec_lrtest(session: &mut StataSession, rest: &str) -> Result<(), Session
             cmd,
             depvar,
             vcetype,
+            is_clustered: store.get_macro("clustvar").is_some(),
             prefix,
         })
     };
@@ -3675,6 +3677,7 @@ pub fn exec_lrtest(session: &mut StataSession, rest: &str) -> Result<(), Session
                     m.vcetype.as_str(),
                     "robust" | "semirobust" | "bootstrap" | "jackknife" | "linearized"
                 )
+                || m.is_clustered && m.vcetype.starts_with("robust hc")
             {
                 return Err(SessionError::runtime(
                     498,

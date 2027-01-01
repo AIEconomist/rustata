@@ -274,9 +274,6 @@ impl Window {
     /// Where a shift by `periods` leads from a place, as [`TsReader::link`] finds it.
     fn search(&self, place: usize, periods: i64) -> Link {
         let (now, panel) = (self.time[place], self.panel[place]);
-        if now > MAX_STATA_DOUBLE {
-            return Link::Nowhere;
-        }
         let target = shift_target(now, periods, self.delta);
         let is_before = |at: usize| {
             if self.panel[at] == panel {
@@ -291,6 +288,7 @@ impl Window {
         } else {
             (place, expected)
         };
+        // A missing time, which no shift changes, leads to another one by a rule of its own.
         if target == now || target > MAX_STATA_DOUBLE || !is_before(before) || is_before(behind) {
             return Link::Unknown;
         }
@@ -395,6 +393,12 @@ mod tests {
         let session = session_with(
             "set obs 130\ngen id = cond(_n > 100, ., ceil(_n/30))\nbysort id: gen t = _n\n\
              gen byte x = mod(_n, 7)\nxtset id t\n",
+        );
+        compare(&session, &CHAINS);
+        // Many missing times in a panel.
+        let session = session_with(
+            "set obs 300\ngen id = ceil(_n/100)\nbysort id: gen t = _n\ngen x = _n^2\n\
+             replace t = cond(mod(id, 2), ., .b) if t > 40\nxtset id t\nassert L.x < . in 60\n",
         );
         compare(&session, &CHAINS);
     }

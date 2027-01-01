@@ -437,9 +437,6 @@ impl TsReader<'_> {
         if chain.is_identity() {
             return num_at(self.value, row);
         }
-        if num_at(self.time, row).is_missing() {
-            return missing;
-        }
         let Some(start) = self.link(row, chain.shift) else {
             return missing;
         };
@@ -455,8 +452,9 @@ impl TsReader<'_> {
     }
 
     /// Row of `row`'s panel whose time is exactly the `periods`-shifted target of `row`'s time (the
-    /// first such row), under the [`self_link_allowed`] rule; `None` when the row's time is missing
-    /// or the target time is absent from the panel. This is the single-row form of [`time_links`].
+    /// first such row), under the [`self_link_allowed`] rule; `None` when the target time is absent
+    /// from the panel. A missing time goes by [`missing_time_link`]. This is the single-row form of
+    /// [`time_links`].
     ///
     /// The data are sorted by panel and time, so the rows before the target come first. Without
     /// calendar gaps the target is exactly `periods` rows away, and that row is tried first.
@@ -466,14 +464,16 @@ impl TsReader<'_> {
         if periods == 0 {
             return Some(row);
         }
-        let StataNum::Finite(t) = num_at(self.time, row) else {
-            return None;
-        };
-        let target = shift_target(t, periods, self.term.layout.delta);
         let same_panel = |r: usize| {
             self.panel
                 .is_none_or(|panel| panel.cmp_rows(r, row) == Ordering::Equal)
         };
+        let time = num_at(self.time, row);
+        let StataNum::Finite(t) = time else {
+            let in_run = |r: usize| same_panel(r) && num_at(self.time, r) == time;
+            return missing_time_link(row, periods, self.n_obs, in_run);
+        };
+        let target = shift_target(t, periods, self.term.layout.delta);
         // Missing times sort last within a panel: they are never before a target.
         let before = |r: usize| {
             if same_panel(r) {
@@ -540,6 +540,36 @@ pub fn eval_at(
 /// its own lag and its last observation as its own lead.
 fn self_link_allowed(row: usize, periods: i64, n: usize) -> bool {
     periods == 0 || (periods > 0 && row == 0) || (periods < 0 && row + 1 == n)
+}
+
+/// Row that a shift reads from a row whose time is missing.
+///
+/// Stata 19.5 (black-box, all of 4,896 measured cells): the row that is `periods` back or ahead, but
+/// not outside the data, if it has the same missing time in the same panel (`in_run`). Otherwise the
+/// first such row that a halving of the way to it meets, so a long lag may read any row of the run.
+/// `delta()` does not count.
+fn missing_time_link(
+    row: usize,
+    periods: i64,
+    n: usize,
+    in_run: impl Fn(usize) -> bool,
+) -> Option<usize> {
+    let steps = usize::try_from(periods.unsigned_abs()).unwrap_or(usize::MAX);
+    let mut far = match periods > 0 {
+        true => row.saturating_sub(steps),
+        false => row.saturating_add(steps).min(n - 1),
+    };
+    if in_run(far) {
+        return Some(far);
+    }
+    while row.abs_diff(far) > 1 {
+        // Rows count from 1 where the middle is rounded.
+        far = (row + far + 2) / 2 - 1;
+        if in_run(far) {
+            return Some(far);
+        }
+    }
+    None
 }
 
 /// Target time of a `periods` shift (lag when positive) from time `t`: `t - periods*delta` in
@@ -840,11 +870,11 @@ fn panel_segments(dataset: &StataDataset, layout: &TsLayout) -> Vec<(usize, usiz
 
 /// Panel time-index map for one period offset: for every row, the row of the same panel whose
 /// time is exactly the target `t - periods*delta` ([`shift_target`]; the first such row, as
-/// [`TsReader::link`] resolves it) under the [`self_link_allowed`] rule, or `None` when the row's
-/// time is missing or the target is absent from the panel (a calendar gap, or before/after the
-/// panel's history). Times ascend within a panel and the targets never descend with them (double
-/// rounding is monotone, so this holds beyond `2^53` too), so one linear two-pointer pass per
-/// panel builds the map in `O(n)` for every finite time column.
+/// [`TsReader::link`] resolves it) under the [`self_link_allowed`] rule, or `None` when the target
+/// is absent from the panel (a calendar gap, or before/after the panel's history). Missing times
+/// go by [`missing_time_link`]. Times ascend within a panel and the targets never descend with them
+/// (double rounding is monotone, so this holds beyond `2^53` too), so one linear two-pointer pass
+/// per panel builds the map in `O(n)` for every finite time column.
 fn time_links(
     time_col: &ColumnData,
     segments: &[(usize, usize)],
@@ -856,9 +886,11 @@ fn time_links(
     for &(lo, hi) in segments {
         let mut j = lo;
         for (row, link) in links.iter_mut().enumerate().take(hi).skip(lo) {
-            let StataNum::Finite(t) = num_at(time_col, row) else {
-                // Missing times sort last within the panel: no later row has a finite time.
-                break;
+            let time = num_at(time_col, row);
+            let StataNum::Finite(t) = time else {
+                let in_run = |r: usize| (lo..hi).contains(&r) && num_at(time_col, r) == time;
+                *link = missing_time_link(row, periods, n, in_run);
+                continue;
             };
             let target = shift_target(t, periods, delta);
             while j < hi && matches!(num_at(time_col, j), StataNum::Finite(tj) if tj < target) {
@@ -932,13 +964,8 @@ fn chain_column(
             .map(|r| r.map_or(missing, |r| num_at(var_col, r)))
             .collect();
     }
-    // Layer 0: the value at each observation with a finite time.
-    let mut layer: Vec<Option<f64>> = (0..n)
-        .map(|row| match num_at(time_col, row) {
-            StataNum::Finite(_) => num_at(var_col, row).finite(),
-            StataNum::Missing(_) => None,
-        })
-        .collect();
+    // Layer 0: the value at each observation.
+    let mut layer: Vec<Option<f64>> = (0..n).map(|row| num_at(var_col, row).finite()).collect();
     if chain.diff > 0 {
         let previous = links(1);
         for _ in 0..chain.diff {
@@ -1582,6 +1609,24 @@ mod tests {
     use super::*;
 
     #[test]
+    fn shifts_from_missing_times_halve_the_way() {
+        // Rows 4 to 13 of 60 have the same missing time; measured in Stata 19.5.
+        let link = |row, periods| missing_time_link(row, periods, 60, |r| (4..=13).contains(&r));
+        let of_run = |periods| {
+            (4..=13)
+                .map(|row| link(row, periods).unwrap_or(0))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(of_run(1), [0, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+        assert_eq!(of_run(7), [0, 4, 4, 5, 4, 5, 6, 4, 5, 6]);
+        assert_eq!(of_run(-5), [9, 10, 11, 12, 13, 11, 12, 13, 13, 0]);
+        assert_eq!(link(9, i64::MIN), link(9, -51));
+        // The first and the last row of the data are their own lag and lead.
+        let all = |row, periods| missing_time_link(row, periods, 3, |_| true);
+        assert_eq!([all(0, 1), all(2, -1)], [Some(0), Some(2)]);
+    }
+
+    #[test]
     fn dots_go_only_behind_number_lists() {
         for (list, dotted) in [
             ("L(1/2)x c.L(1(1)3)(x z)", "L(1/2).x c.L(1(1)3).(x z)"),
@@ -2173,15 +2218,20 @@ collapse (mean) L(1/2).(y x)\nunab all : _all\nassert \"`all'\" == \"Ly L2y Lx L
             let reader = term.reader(dataset.n_obs(), |idx| dataset.variables()[idx].data());
             for row in 0..dataset.n_obs() {
                 for periods in (-9..=9i64).chain([-200, 200]) {
-                    let target = num_at(reader.time, row)
-                        .finite()
-                        .map(|t| StataNum::Finite(shift_target(t, periods, term.layout.delta)));
-                    let scan = (0..dataset.n_obs()).find(|&r| {
-                        Some(num_at(reader.time, r)) == target
-                            && reader
-                                .panel
-                                .is_none_or(|p| p.cmp_rows(r, row) == Ordering::Equal)
-                    });
+                    let same_panel = |r: usize| {
+                        let panel = reader.panel;
+                        panel.is_none_or(|p| p.cmp_rows(r, row) == Ordering::Equal)
+                    };
+                    let time = num_at(reader.time, row);
+                    let StataNum::Finite(t) = time else {
+                        // Which of them: `shifts_from_missing_times_halve_the_way`.
+                        let in_run = |r| same_panel(r) && num_at(reader.time, r) == time;
+                        assert!(reader.link(row, periods).is_none_or(in_run));
+                        continue;
+                    };
+                    let target = StataNum::Finite(shift_target(t, periods, term.layout.delta));
+                    let scan = (0..dataset.n_obs())
+                        .find(|&r| num_at(reader.time, r) == target && same_panel(r));
                     let scan = if periods == 0 {
                         Some(row)
                     } else {

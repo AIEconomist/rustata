@@ -24,6 +24,7 @@ use crate::estimation::fixreg_bridge::extract_numeric_vec;
 use crate::estimation::glm_count::parse_stata_float;
 use crate::estimation::gram::clear_upper_avx_state;
 use crate::estimation::group_numbers::{number_groups, number_texts};
+use crate::estimation::ols_direct::cluster_hc::ClusterHc;
 use crate::estimation::product_factor::{
     Decisions, Drift, MIN_LISTED, SparseInverse, doubt, has_used_blocks, note_variance_rounding,
     reject_blocks, settled, small_model, variance_rounding,
@@ -3762,6 +3763,8 @@ pub(crate) enum ParsedLayerVce {
     Hc2,
     /// `vce(hc3)` (`regress` only).
     Hc3,
+    /// `vce(hc2 <raw> [, dfadjust])` or `vce(hc3 ...)` (`regress` only).
+    ClusterHc(ClusterHc),
     /// `vce(cluster <raw>)`.
     Cluster(String),
     /// Binary MLE `vce() vce(robust | cluster <raw>)` (`logistic` `vce()^2 ...`): defers `r(198)`
@@ -4057,6 +4060,38 @@ fn strip_vce_empty_trailing_commas(arg: &str) -> Result<(&str, bool), SessionErr
     }
 }
 
+/// `hc2 clustvar [, dfadjust]` or `hc3 ...`; `None` if neither a variable nor an option is there.
+fn parse_cluster_hc(arg: &str) -> Result<Option<ClusterHc>, SessionError> {
+    let (head, options) = arg.split_once(',').unwrap_or((arg, ""));
+    let mut words = head.split_whitespace();
+    let hc3 = match words.next() {
+        Some("hc2") => false,
+        Some("hc3") => true,
+        _ => return Ok(None),
+    };
+    // Black-box Stata 19.5: only once, and `dfa` at the shortest.
+    let dfadjust = match options.trim() {
+        "" => false,
+        word if word.len() >= 3 && "dfadjust".starts_with(word) => true,
+        _ => return Err(SessionError::syntax(format!("vce({arg}) not allowed"))),
+    };
+    let var = words.next().unwrap_or_default().to_string();
+    match words.next() {
+        // `hc2 cl if` is r(101) in Stata.
+        Some("if" | "in") => Err(SessionError::runtime(101, "if and in not allowed")),
+        Some(_) => Err(SessionError::syntax("vce() takes one cluster variable")),
+        None if var.is_empty() && dfadjust => Err(SessionError::not_implemented(
+            "vce(hc2|hc3, dfadjust) without a cluster variable",
+        )),
+        None => Ok((!var.is_empty()).then_some(ClusterHc {
+            var,
+            hc3,
+            dfadjust,
+            is_repeated: false,
+        })),
+    }
+}
+
 fn parse_single_vce_arg(
     arg: &str,
     kind: VceCmdKind,
@@ -4064,6 +4099,11 @@ fn parse_single_vce_arg(
 ) -> Result<ParsedLayerVce, SessionError> {
     if let Some(jk) = parse_jackknife_vce_arg(arg)? {
         return Ok(ParsedLayerVce::Jackknife(jk));
+    }
+    if kind == VceCmdKind::Regress
+        && let Some(cluster_hc) = parse_cluster_hc(arg)?
+    {
+        return Ok(ParsedLayerVce::ClusterHc(cluster_hc));
     }
     let (head, had_empty_comma) = strip_vce_empty_trailing_commas(arg)?;
     let tokens: Vec<&str> = head.split_whitespace().collect();
@@ -4346,6 +4386,10 @@ pub(crate) fn peel_vce_layers(
                     ParsedLayerVce::Hc3 => {
                         jk.base_vce = JackknifeBaseVce::Hc3;
                         jk.base_explicit_pw_forbid = true;
+                    }
+                    ParsedLayerVce::ClusterHc(_) => {
+                        let text = "vce(jackknife) with vce(hc2|hc3 clustvar)".to_string();
+                        jk.deferred_base_err = Some((199, text));
                     }
                     ParsedLayerVce::Cluster(cv) => {
                         jk.base_cluster = Some(cv);
