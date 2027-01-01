@@ -3102,20 +3102,50 @@ impl OptionToken {
     }
 }
 
-/// Split an options string into tokens at top-level whitespace (parentheses and quotes bind).
+/// Black-box Stata 19.5: an option ends at the parenthesis that closes its argument, so
+/// `vce(robust)nolog` is two options. What follows a word that is no `name(...)` stays with it.
+fn split_behind_arguments(mut word: &str) -> Vec<String> {
+    let mut options = Vec::new();
+    let is_name = |text: &str| {
+        let mut chars = text.chars();
+        chars.next().is_some_and(|c| c.is_alphabetic() || c == '_')
+            && chars.all(|c| c.is_alphanumeric() || c == '_')
+    };
+    while let Some(open) = word.find('(').filter(|&open| is_name(&word[..open])) {
+        let bytes = word.as_bytes();
+        let (mut at, mut depth) = (open + 1, 1);
+        while at < bytes.len() && depth > 0 {
+            if bytes[at] == b'"' || bytes[at..].starts_with(b"`\"") {
+                at = quoted_end(bytes, at);
+                continue;
+            }
+            depth += i32::from(bytes[at] == b'(') - i32::from(bytes[at] == b')');
+            at += 1;
+        }
+        let next = word[at..].chars().next();
+        if !next.is_some_and(|c| c.is_alphabetic() || c == '_') {
+            break;
+        }
+        options.push(word[..at].to_string());
+        word = &word[at..];
+    }
+    options.push(word.to_string());
+    options
+}
+
+/// Split an options string into tokens at top-level whitespace (parentheses and quotes bind) and
+/// behind an argument in parentheses.
 pub(crate) fn split_option_tokens(text: &str) -> Vec<OptionToken> {
     // Black-box Stata 19.5: blanks may separate an option name from its argument
     // (`touse (`touse')`, `n    (3)`), so a parenthesised word joins the bare name before it.
     let mut words: Vec<String> = Vec::new();
-    for word in split_top_level_words(text) {
+    for mut word in split_top_level_words(text) {
         if word.starts_with('(')
-            && let Some(prev) = words.last_mut()
-            && !prev.contains(['(', '"', '`', ','])
+            && let Some(name) = words.pop_if(|name| !name.contains(['(', '"', '`', ',']))
         {
-            prev.push_str(&word);
-            continue;
+            word.insert_str(0, &name);
         }
-        words.push(word);
+        words.extend(split_behind_arguments(&word));
     }
     words
         .into_iter()

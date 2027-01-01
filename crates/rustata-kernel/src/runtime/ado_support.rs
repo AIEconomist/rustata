@@ -2686,7 +2686,8 @@ fn exec_svmat(session: &mut StataSession, rest: &str) -> Result<(), SessionError
     for opt in parse_options(opts_raw)? {
         let name = opt.name.to_ascii_lowercase();
         if !name.is_empty() && "names".starts_with(name.as_str()) {
-            naming = opt.arg.as_deref().unwrap_or("").trim().to_string();
+            let arg = opt.arg.as_deref().unwrap_or("").trim();
+            naming = crate::runtime::macros::unquote_stata_literal(arg).to_string();
         } else {
             return Err(opt_err(format!("option {} not allowed", opt.name)));
         }

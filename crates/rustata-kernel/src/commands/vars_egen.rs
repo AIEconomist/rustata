@@ -46,7 +46,8 @@ use crate::commands::stats::reads_results;
 use crate::commands::{
     InRange, ParsedOption, RowSelection, eval_row_mask, eval_row_selection, extract_if_in,
     is_confirmed_name, is_valid_stata_varname, parse_options, resolve_varlist,
-    resolve_varlist_repeats, split_options, split_quoted_tokens, unquote_stata_string,
+    resolve_varlist_repeats, split_options, split_quoted_tokens, starts_quote,
+    unquote_stata_string,
 };
 use crate::dataset::types::stata_f64_sort_key;
 use crate::dataset::{
@@ -3730,9 +3731,11 @@ pub(crate) fn fix_label_formats(ds: &mut StataDataset, label_name: &str, only_va
     }
 }
 
+/// The first word, which a quote ends as well as a blank (`label variable x"text"`), and the rest.
 fn split_first_word(s: &str) -> (&str, &str) {
     let t = s.trim_start();
-    match t.find(char::is_whitespace) {
+    let ends = |(at, c): (usize, char)| c.is_whitespace() || at > 0 && starts_quote(&t[at..]);
+    match t.char_indices().find(|&end| ends(end)).map(|(at, _)| at) {
         Some(i) => (&t[..i], t[i..].trim()),
         None => (t, ""),
     }

@@ -1682,11 +1682,25 @@ pub fn unquote_stata_string(raw: &str) -> Result<String, SessionError> {
 /// Stata 19.5: a quote that is never closed ends with the input, and the token gets the one closing
 /// quote that is missing (`: list uniq` of `a "b c` is `a "b c"`).
 pub fn split_quoted_tokens(input: &str) -> Result<Vec<String>, SessionError> {
-    let (mut tokens, open) = split_tokens(input, false);
+    Ok(closed(split_tokens(input, false)))
+}
+
+/// [`split_quoted_tokens`] for `merge`, where a quote ends a word (`using"a b"`).
+pub(crate) fn split_file_tokens(input: &str) -> Vec<String> {
+    closed(split_tokens(input, true))
+}
+
+/// The tokens with the quote that is never closed.
+fn closed((mut tokens, open): (Vec<String>, bool)) -> Vec<String> {
     if let Some(last) = tokens.last_mut().filter(|_| open) {
         last.push_str(if last.starts_with('"') { "\"" } else { "\"'" });
     }
-    Ok(tokens)
+    tokens
+}
+
+/// Whether `text` starts with a quote, plain or compound.
+pub(crate) fn starts_quote(text: &str) -> bool {
+    text.starts_with('"') || text.starts_with("`\"")
 }
 
 /// [`split_quoted_tokens`] for the commands that refuse a quote that is never closed.
@@ -1700,12 +1714,11 @@ pub fn split_closed_tokens(input: &str) -> Result<Vec<String>, SessionError> {
 /// The tokens of `input` as they stand there, and whether the quote of the last one is never closed.
 /// With `quote_ends_word` a word also ends before a quote (`1"a"`).
 pub(crate) fn split_tokens(input: &str, quote_ends_word: bool) -> (Vec<String>, bool) {
-    let is_quote = |text: &str| text.starts_with('"') || text.starts_with("`\"");
     let mut out = Vec::new();
     let mut open = false;
     let mut rest = input.trim_ascii_start();
     while !rest.is_empty() {
-        let len = if is_quote(rest) {
+        let len = if starts_quote(rest) {
             let len = quoted_len(rest);
             open = len.is_none();
             len
@@ -1713,7 +1726,7 @@ pub(crate) fn split_tokens(input: &str, quote_ends_word: bool) -> (Vec<String>, 
             let mut ends = rest.char_indices().map(|(at, _)| at);
             ends.find(|&at| {
                 rest.as_bytes()[at].is_ascii_whitespace()
-                    || quote_ends_word && is_quote(&rest[at..])
+                    || quote_ends_word && starts_quote(&rest[at..])
             })
         };
         let (token, tail) = rest.split_at(len.unwrap_or(rest.len()));

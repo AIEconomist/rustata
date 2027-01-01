@@ -34,8 +34,8 @@ use std::sync::Arc;
 use crate::commands::data_glue::{collapse_percentile, detail_percentile};
 use crate::commands::{
     RowSelection, abbreviated_variable_index, eval_row_mask, eval_row_selection, extract_if_in,
-    is_valid_stata_varname, join_range_spacing, parse_options, resolve_varlist, split_options,
-    split_quoted_tokens, unquote_stata_string,
+    is_valid_stata_varname, join_range_spacing, parse_options, resolve_varlist, split_file_tokens,
+    split_options, split_quoted_tokens, unquote_stata_string,
 };
 use crate::dataset::dta_io::{DtaSelector, DtaSubset};
 use crate::dataset::{
@@ -1068,7 +1068,7 @@ fn count_merge_codes(codes: &[u8]) -> [usize; 6] {
 /// Black-box Stata 19.5: `n` is another word for `m`, and both are lowercase only.
 fn exec_merge(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     let (main, opts_raw) = split_options(rest);
-    let tokens = split_quoted_tokens(main)?;
+    let tokens = split_file_tokens(main);
     let modern_kind = match tokens
         .first()
         .map(|t| crate::runtime::macros::unquote_stata_literal(t))
