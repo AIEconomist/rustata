@@ -21,6 +21,7 @@ import {
   TrashIcon,
   UploadIcon,
 } from "../chrome/icons";
+import { RenderBoundary, RenderProblem } from "../chrome/RenderBoundary";
 import { computeCompletions, type StataCompletionMatch } from "../editor/completions";
 import { copyText, shortcutLabel } from "../lib/browser";
 import { isBetaEmbedMode, supportTarget, useCatalogRequest } from "../lib/embedBridge";
@@ -295,7 +296,47 @@ function HostPathHint({ path, onPickFiles }: { path: string; onPickFiles?: () =>
   );
 }
 
-const EntryView = memo(function EntryView({
+const tableProblem = () => (
+  <RenderProblem title="This table couldn’t be drawn">
+    The command ran, and its results are in memory. The rest of your session still works.
+  </RenderProblem>
+);
+
+const graphProblem = () => (
+  <RenderProblem title="This graph couldn’t be drawn">
+    The command ran, and the rest of your session still works.{" "}
+    <code className="rs-mono text-ink">graph export</code> can still save the graph as a file.
+  </RenderProblem>
+);
+
+/** One result of the stream, which can fail without the ones around it. */
+const Entry = memo(function Entry(props: EntryViewProps) {
+  const { entry } = props;
+  return (
+    <RenderBoundary
+      source="result_card"
+      // Not the entry itself: a running command replaces it with every line of its output.
+      subject={entry.status}
+      fallback={() => (
+        <li
+          data-testid={TESTIDS.streamEntry}
+          data-status={entry.status}
+          className="border-b border-line px-4 py-3"
+        >
+          <RenderProblem title="This result couldn’t be drawn">
+            It belongs to{" "}
+            <code className="rs-mono wrap-anywhere text-ink">{entry.code.split("\n", 1)[0]}</code>. The
+            rest of your session still works.
+          </RenderProblem>
+        </li>
+      )}
+    >
+      <EntryView {...props} />
+    </RenderBoundary>
+  );
+});
+
+function EntryView({
   entry,
   activeSessionId,
   activeGeneration,
@@ -404,26 +445,30 @@ const EntryView = memo(function EntryView({
 
       {entry.card && (
         <div className="mt-3">
-          <RegressionCard
-            card={entry.card}
-            extras={entry.cardExtras}
-            active={sameSession && entry.card.estimation_generation === activeGeneration}
-            highlighting={highlighting}
-            onHighlightSample={onHighlight}
-            selectedForTable={selectedForTable}
-            showTableCheckbox={showTableCheckbox}
-            onToggleTableSelect={() => onToggleTableSelect(entry.key)}
-          />
+          <RenderBoundary source="result_card_table" subject={entry.card} fallback={tableProblem}>
+            <RegressionCard
+              card={entry.card}
+              extras={entry.cardExtras}
+              active={sameSession && entry.card.estimation_generation === activeGeneration}
+              highlighting={highlighting}
+              onHighlightSample={onHighlight}
+              selectedForTable={selectedForTable}
+              showTableCheckbox={showTableCheckbox}
+              onToggleTableSelect={() => onToggleTableSelect(entry.key)}
+            />
+          </RenderBoundary>
         </div>
       )}
       {entry.plots.map((plot) => (
         <div key={plot.id} className="mt-3">
-          <PlotCard spec={plot} />
+          <RenderBoundary source="result_card_plot" subject={plot} fallback={graphProblem}>
+            <PlotCard spec={plot} />
+          </RenderBoundary>
         </div>
       ))}
     </li>
   );
-});
+}
 
 /** The single-line command prompt under the stream, with Up/Down history and live completion. */
 function CommandLine() {
@@ -1028,7 +1073,7 @@ export function ResultsPane({ onPickFiles }: { onPickFiles?: () => void }) {
         ) : (
           <ol data-testid={TESTIDS.resultsStream} aria-live="polite" className="m-0 list-none p-0">
             {entries.map((entry) => (
-              <EntryView
+              <Entry
                 key={entry.key}
                 entry={entry}
                 activeSessionId={sessionId}

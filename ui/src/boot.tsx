@@ -2,8 +2,10 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
 import { App } from "./App";
+import { WindowBoundary } from "./chrome/RenderBoundary";
 import { applyTheme, readPreference, type ThemeChoice } from "./lib/browser";
 import { createTransport, takeTokenFromUrl, type ProtocolTransport } from "./protocol";
+import { StoreContext } from "./state/hooks";
 import { WorkbenchStore } from "./state/store";
 
 export interface Workbench {
@@ -34,7 +36,11 @@ export function boot(
   const root = createRoot(container);
   root.render(
     <StrictMode>
-      <App store={store} />
+      <StoreContext.Provider value={store}>
+        <WindowBoundary>
+          <App store={store} />
+        </WindowBoundary>
+      </StoreContext.Provider>
     </StrictMode>,
   );
   void store.start(token);

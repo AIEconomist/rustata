@@ -57,7 +57,7 @@ In the issue, include:
 
 Paste the numbers, not the log.
 
-If a whole command or package is missing, open an issue for that too, and tell us what you use it for.
+If a whole Stata command is missing, look it up on the [roadmap](https://rustata.org/roadmap) and ask for it in [issue #17](https://github.com/AIEconomist/rustata/issues/17). If a community package is missing, open an issue for it. Either way, tell us what you use it for.
 
 ## Fix a gap
 

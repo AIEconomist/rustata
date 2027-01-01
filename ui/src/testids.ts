@@ -114,6 +114,10 @@ export const TESTIDS = {
   welcomeTutorialButton: "welcome-tutorial-button",
   resultsEmpty: "results-empty",
 
+  // Instead of something that couldn't be drawn
+  renderProblem: "render-problem",
+  windowProblem: "window-problem",
+
   // Regression card
   regressionCard: "regression-card",
   coefficientTable: "coefficient-table",

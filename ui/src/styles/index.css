@@ -193,12 +193,19 @@
     background: var(--rs-bg-hover);
   }
 
-  /* The sticky headers of the data grid cover its own focus ring, so its frame has one on top. */
-  .rs-grid-frame {
+  /* The sticky headers of the data grid cover its own focus ring, so its frame has one on top.
+     They would cover the ring of the whole pane as well. */
+  .rs-grid-frame,
+  .rs-pane-frame {
     position: relative;
   }
 
-  .rs-grid-frame:has(> [role="grid"]:focus-visible)::after {
+  .rs-pane-frame:focus-visible {
+    outline: none;
+  }
+
+  .rs-grid-frame:has(> [role="grid"]:focus-visible)::after,
+  .rs-pane-frame:focus-visible::after {
     position: absolute;
     inset: 0;
     z-index: 30;

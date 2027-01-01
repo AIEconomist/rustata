@@ -19,6 +19,7 @@ use statrs::distribution::{ChiSquared, ContinuousCDF, Normal, StudentsT};
 
 use crate::commands::inspect::first_columns;
 use crate::commands::result_tables::{TTestForm, t_test};
+use crate::commands::stats::UsedRows;
 use crate::commands::vars_egen::lookup_value_label;
 use crate::commands::{RowSelection, eval_row_selection};
 use crate::dataset::types::stata_f64_sort_key;
@@ -42,6 +43,9 @@ use crate::session::{
     MatrixCell, ReturnStore, SessionError, StataMatrix, StataMissing, StataScalar, StataSession,
     TestConstraints, format_macro_number,
 };
+
+mod score_rows;
+pub(crate) use score_rows::{read_numbers, score_rows};
 
 // =============================================================================================
 // Distribution helpers
@@ -684,20 +688,23 @@ fn invsym_vals(vals: &[f64], n: usize) -> Vec<f64> {
             continue;
         }
         swept[k] = true;
-        for i in 0..n {
-            for j in 0..n {
-                if i != k && j != k {
-                    a[i * n + j] -= a[i * n + k] * a[k * n + j] / d;
+        let (above, rest) = a.split_at_mut(k * n);
+        let (pivot, below) = rest.split_at_mut(n);
+        let others = above.chunks_exact_mut(n).chain(below.chunks_exact_mut(n));
+        Arch::new().dispatch(
+            #[inline(always)]
+            || {
+                for row in others {
+                    let of_pivot = row[k];
+                    for (cell, p) in row.iter_mut().zip(&*pivot) {
+                        *cell -= of_pivot * p / d;
+                    }
+                    row[k] = of_pivot / d;
                 }
-            }
-        }
-        for i in 0..n {
-            if i != k {
-                a[i * n + k] /= d;
-                a[k * n + i] /= d;
-            }
-        }
-        a[k * n + k] = -1.0 / d;
+            },
+        );
+        pivot.iter_mut().for_each(|cell| *cell /= d);
+        pivot[k] = -1.0 / d;
     }
     let mut out = vec![0.0; n * n];
     for i in 0..n {
@@ -3523,29 +3530,50 @@ pub(crate) fn eval_matrix_element(
         Some(_) => SessionError::syntax(format!("{name} is not a matrix")),
         None => not_found(),
     })?;
-    let mut typed = [row_text.clone(), col_text.clone()];
-    for (text, expr) in typed.iter_mut().zip(parsed) {
-        // The subscript of this observation. `use ... if` has replaced `_n` and `sum()` by a
-        // number. Strings stay as they are typed.
-        let is_replaced = text.contains(|c: char| c.is_alphabetic() || c == '_');
-        let value = match expr {
-            Expr::Num(value) if is_replaced => StataValue::Numeric(*value),
-            Expr::Num(_) => continue,
-            _ if text.starts_with(['"', '`']) => continue,
-            _ if row.is_none() && !text.starts_with("scalar(") => continue,
-            _ => eval_expr(expr, session, row)?,
+    // The subscripts of this observation. Strings stay as they are typed.
+    let mut numbers = [None; 2];
+    for ((number, text), expr) in numbers.iter_mut().zip([row_text, col_text]).zip(parsed) {
+        *number = match expr {
+            Expr::Num(value) => Some(*value),
+            _ if text.starts_with(['"', '`']) => None,
+            _ if row.is_none() && !text.starts_with("scalar(") => None,
+            _ => match eval_expr(expr, session, row)? {
+                StataValue::Numeric(value) => Some(value),
+                _ => None,
+            },
         };
-        match value {
-            StataValue::Numeric(StataNum::Finite(v)) => *text = literal(v),
-            StataValue::Numeric(StataNum::Missing(_)) => *text = ".".to_string(),
-            _ => {}
-        }
     }
-    let cell = matrix_element(session, matrix, &typed.join(","))?;
+    let cell = if let [Some(row), Some(col)] = numbers {
+        cell_at(matrix, row, col)
+    } else {
+        let mut typed = [row_text.clone(), col_text.clone()];
+        for ((text, number), expr) in typed.iter_mut().zip(numbers).zip(parsed) {
+            // `use ... if` has replaced `_n` and `sum()` by a number.
+            let has_name = text.contains(|c: char| c.is_alphabetic() || c == '_');
+            match number {
+                _ if matches!(expr, Expr::Num(_)) && !has_name => {}
+                Some(StataNum::Finite(v)) => *text = literal(v),
+                Some(StataNum::Missing(_)) => *text = ".".to_string(),
+                None => {}
+            }
+        }
+        matrix_element(session, matrix, &typed.join(","))?
+    };
     Ok(StataValue::Numeric(match cell {
         MatrixCell::Finite(v) => StataNum::Finite(v),
         MatrixCell::Missing(code) => StataNum::Missing(code),
     }))
+}
+
+/// The cell in row `row` and column `col`, which lose their fraction; `.` outside the matrix.
+fn cell_at(m: &StataMatrix, row: StataNum, col: StataNum) -> MatrixCell {
+    if let (StataNum::Finite(row), StataNum::Finite(col)) = (row, col) {
+        let (row, col) = (row.trunc(), col.trunc());
+        if row >= 1.0 && row <= m.rows as f64 && col >= 1.0 && col <= m.cols as f64 {
+            return m.values[(row as usize - 1) * m.cols + (col as usize - 1)];
+        }
+    }
+    MatrixCell::Missing(crate::session::StataMissing::Dot)
 }
 
 fn matrix_element_inner(
@@ -3577,14 +3605,8 @@ fn matrix_element_inner(
     let row = eval_stage2_axis(session, &m.row_stripes, &parts[0], forbid_dataset_var)?;
     match (row, col) {
         (Stage2Axis::Deferred509, _) | (_, Stage2Axis::Deferred509) => Err(matrix_ops_forbidden()),
-        (Stage2Axis::Num(r_raw), Stage2Axis::Num(c_raw)) => {
-            let r = r_raw.trunc();
-            let c = c_raw.trunc();
-            if r >= 1.0 && r <= m.rows as f64 && c >= 1.0 && c <= m.cols as f64 {
-                Ok(m.values[(r as usize - 1) * m.cols + (c as usize - 1)])
-            } else {
-                Ok(MatrixCell::Missing(crate::session::StataMissing::Dot))
-            }
+        (Stage2Axis::Num(row), Stage2Axis::Num(col)) => {
+            Ok(cell_at(m, StataNum::Finite(row), StataNum::Finite(col)))
         }
         _ => Ok(MatrixCell::Missing(crate::session::StataMissing::Dot)),
     }
@@ -9680,7 +9702,7 @@ fn refresh_native_group_effects(session: &mut StataSession, resign: bool) {
         // Without its variables the model cannot be evaluated; `predict` reports which is gone.
         let (effects, signature) = refreshed.unwrap_or_default();
         if let Some(fe) = est.absorbed_fe.first_mut() {
-            fe.group_values = effects;
+            fe.group_values = effects.into();
         }
         if resign {
             est.areg_sample_signature = signature;
@@ -12776,23 +12798,17 @@ pub fn exec_ttest(session: &mut StataSession, rest: &str) -> Result<(), SessionE
         let g_col = session.dataset().variable(&by_var).expect("resolved");
         // Group on the exact stored value (`0` and `0.000001` are distinct groups); groups
         // are ordered as `sort` would order them.
-        let mut groups: Vec<(GroupKey, Vec<f64>)> = Vec::new();
-        for row in sample.rows() {
-            let Some(value) = finite_cell(x, row) else {
-                continue;
-            };
-            let Some(key) = GroupKey::of_cell(g_col.data(), row) else {
-                continue;
-            };
-            match groups.iter_mut().find(|group| group.0 == key) {
-                Some(group) => group.1.push(value),
-                None => groups.push((key, vec![value])),
-            }
-            // A third group is an error, however many follow.
-            if groups.len() > 2 {
-                break;
-            }
-        }
+        let data = session.dataset();
+        let mut used = UsedRows::new(sample, data.n_obs());
+        used.unselect_missing(x);
+        used.unselect_missing(g_col.data());
+        let by_index = data.variable_index(&by_var).expect("resolved");
+        let levels = used.levels(data, by_index, session.processors());
+        let keys = levels.first_rows.iter();
+        let mut groups: Vec<(GroupKey, Vec<f64>)> = keys
+            .filter_map(|&row| GroupKey::of_cell(g_col.data(), row))
+            .zip(levels.parted(&used.values_or_nan(x)))
+            .collect();
         groups.sort_by(|a, b| GroupKey::cmp_sort(&a.0, &b.0));
         if groups.is_empty() {
             return Err(SessionError::runtime(2000, "no observations"));
@@ -14397,6 +14413,7 @@ fn compute_xtreg_re_rmse(
             let mut groups: std::collections::BTreeMap<u64, Vec<f64>> =
                 std::collections::BTreeMap::new();
             let mut n_used = 0usize;
+            let mut design_rows = est.design.rows(ds);
             for (row, &in_sample) in mask.iter().enumerate() {
                 if !in_sample {
                     continue;
@@ -14407,12 +14424,7 @@ fn compute_xtreg_re_rmse(
                 let Some(crate::dataset::StataNum::Finite(pv)) = pvar.data().get_num(row) else {
                     continue;
                 };
-                let Some(xrow) = est.design.evaluate_row(
-                    ds,
-                    row,
-                    crate::estimation::factor::UnseenLevelPolicy::Zero,
-                )?
-                else {
+                let Some(xrow) = design_rows.get(row)? else {
                     continue;
                 };
                 let mut xb = 0.0_f64;
@@ -14768,6 +14780,46 @@ mod tests {
         for text in ["A", "(A)", "e(b)"] {
             let val = eval_scalar_matrix_arg(&session, text, "trace").unwrap();
             assert!(matches!(val, MVal::Matrix(Cow::Borrowed(_))), "{text}");
+        }
+    }
+
+    /// The inverse has the bits of a loop over one cell after the other, also without symmetry.
+    #[test]
+    fn an_inverse_by_rows_has_the_bits_of_one_by_cells() {
+        for n in 1..24 {
+            let cell = |i: usize, j: usize| match i.abs_diff(j) {
+                0 if i == 3 => 0.0,
+                0 => 40.0 + (i as f64).sqrt(),
+                _ => {
+                    ((i * j + i + j) as f64 * 0.7).sin()
+                        + if n % 2 == 0 { 1e-9 * i as f64 } else { 0.0 }
+                }
+            };
+            let a: Vec<f64> = (0..n * n).map(|k| cell(k / n, k % n)).collect();
+            let mut m = a.clone();
+            let mut swept = vec![false; n];
+            for k in 0..n {
+                let d = m[k * n + k];
+                swept[k] = a[k * n + k] != 0.0 && d.abs() > 1e-13 * a[k * n + k].abs();
+                if !swept[k] {
+                    continue;
+                }
+                let before = m.clone();
+                for (at, cell) in m.iter_mut().enumerate() {
+                    let (i, j) = (at / n, at % n);
+                    *cell = match (i == k, j == k) {
+                        (true, true) => -1.0 / d,
+                        (false, false) => *cell - before[i * n + k] * before[k * n + j] / d,
+                        _ => *cell / d,
+                    };
+                }
+            }
+            let expected = (0..n * n).map(|at| match swept[at / n] && swept[at % n] {
+                true => (-m[at]).to_bits(),
+                false => 0,
+            });
+            let found = invsym_vals(&a, n);
+            assert!(expected.eq(found.iter().map(|v| v.to_bits())), "{n}");
         }
     }
 
