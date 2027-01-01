@@ -10707,22 +10707,22 @@ real rowvector r5_driver(real colvector x) {
     for (t = 50; t <= 450; t = t + 25) a = 0.5 * a + r5_tri(x, t)
     b = 0
     t = 100
-    while (t <= 800) {
+    while (t <= 1600) {
         b = 0.5 * b + r5_tri(x, t)
         t = t * 2
     }
-    c = r5_tri(x, 800)
+    c = r5_tri(x, 1600)
     return((a, b, c))
 }
 rseed(5)
-X = rnormal(800, 1, 0, 1)
+X = rnormal(1600, 1, 0, 1)
 OUT = r5_driver(X)
 "#;
         let (cr_1t, _) = eval_prod(creep_src, 1);
         let (cr_4t, cr_cnt) = eval_prod(creep_src, 4);
         assert_values_bit_identical(&cr_1t, &cr_4t, "r5 creeping/doubling sequence 1T vs 4T");
         assert!(
-            cr_cnt.parallel_loops >= 3 && cr_cnt.parallel_loop_iters >= 1200,
+            cr_cnt.parallel_loops >= 3 && cr_cnt.parallel_loop_iters >= 2400,
             "expanding + exact-doubling sequence must wake up and run large calls in parallel, got {cr_cnt:?}"
         );
     }
