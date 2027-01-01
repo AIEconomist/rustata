@@ -1877,17 +1877,16 @@ impl MataVm {
                     if host.is_interrupted() {
                         return Err(MataError::Interrupted);
                     }
-                    // What a worker writes for all of them is collected instruction by instruction.
-                    let is_collected = |local| {
-                        PARALLEL_WORKER
-                            && (capture.as_deref())
-                                .is_some_and(|cap| cap.disjoint_target(local).is_some())
-                    };
-                    if let Some(next) =
-                        self.bc_number_loop(host, fn_id, bf, sc, pc, is_collected)?
+                    if let Some(number_loop) = bf.number_loops.at(pc)
+                        && number_loop.is_due()
                     {
-                        pc = next;
-                        continue;
+                        let capture = capture.as_deref().filter(|_| PARALLEL_WORKER);
+                        let next =
+                            self.bc_number_loop(host, fn_id, bf, sc, number_loop, capture)?;
+                        if let Some(next) = next {
+                            pc = next;
+                            continue;
+                        }
                     }
                     pc = target as usize;
                     continue;
@@ -4735,7 +4734,7 @@ impl MataVm {
     }
 
     #[inline]
-    fn bc_store_field_ic(
+    pub(super) fn bc_store_field_ic(
         &mut self,
         fn_id: u32,
         bf: &BytecodeFunc,
@@ -4758,7 +4757,7 @@ impl MataVm {
     }
 
     #[cold]
-    fn bc_update_field_ic(
+    pub(super) fn bc_update_field_ic(
         &mut self,
         fn_id: u32,
         bf: &BytecodeFunc,
@@ -5839,7 +5838,7 @@ impl MataVm {
     }
 
     #[inline]
-    fn bc_try_cached_field_pos(
+    pub(super) fn bc_try_cached_field_pos(
         &self,
         fn_id: u32,
         ic_idx: u16,

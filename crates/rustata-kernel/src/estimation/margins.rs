@@ -12579,24 +12579,90 @@ pub(crate) struct MarginsSave {
     limits_level: f64,
 }
 
-/// The last runs of `margins` with their size and the `r()` they left, for `_marg_save`, and the
-/// size of all.
+#[cfg(any(test, debug_assertions))]
+impl MarginsSave {
+    /// All but the options, which the command has given, as text: two runs with the same one write the
+    /// same file.
+    pub(crate) fn text_to_compare(&self) -> String {
+        // No `..` here: whoever adds a field has to compare it.
+        let Self {
+            opts: _,
+            cmd,
+            title,
+            expression,
+            predict_label,
+            pred_vlab_entries,
+            columns,
+            table,
+            pw,
+            r_at,
+            covariates,
+            factor_names,
+            at_points,
+            at_opt_indices,
+            at_active,
+            ml_terms,
+            over_vars,
+            over_groups,
+            contrast_bases,
+            use_t,
+            df_r,
+            level,
+            limits_level,
+        } = self;
+        let names = (cmd, title, expression, predict_label, pred_vlab_entries);
+        let cells = (columns, table, pw, r_at, use_t, df_r, level, limits_level);
+        let points = (
+            covariates,
+            factor_names,
+            at_points,
+            at_opt_indices,
+            at_active,
+        );
+        let groups = (ml_terms, over_vars, over_groups);
+        let bases: BTreeMap<_, _> = contrast_bases.iter().collect();
+        format!("{names:?} {cells:?} {points:?} {groups:?} {bases:?}")
+    }
+}
+
+/// The last runs of `margins`, for `_marg_save`, which takes the one whose results are in `r()`.
 #[derive(Debug, Clone, Default)]
-pub(crate) struct MarginsRuns(VecDeque<(usize, ReturnStore, Arc<MarginsSave>)>, usize);
+pub(crate) struct MarginsRuns {
+    /// With their size and the `r()` they left. A copy of the session has them in common with it.
+    runs: VecDeque<(usize, Arc<ReturnStore>, Arc<MarginsSave>)>,
+    /// The size of all.
+    size: usize,
+    /// How many there have been, with those that are gone.
+    number: u64,
+}
 
 impl MarginsRuns {
     /// Programs hold and restore `r()` around other runs, so more than the last one counts. The
     /// limit is on the matrix cells, with 1,000 more for each run.
     const KEPT: usize = 500_000;
 
-    fn keep(&mut self, r: ReturnStore, run: Arc<MarginsSave>) {
+    pub(crate) fn keep(&mut self, r: ReturnStore, run: Arc<MarginsSave>) {
         let cells = r.matrices.values().map(|matrix| matrix.values.len());
         let size = 1_000 + cells.sum::<usize>();
-        self.1 += size;
-        self.0.push_back((size, r, run));
-        while self.1 > Self::KEPT && self.0.len() > 1 {
-            self.1 -= self.0.pop_front().map_or(0, |(size, ..)| size);
+        self.size += size;
+        self.number += 1;
+        self.runs.push_back((size, Arc::new(r), run));
+        while self.size > Self::KEPT && self.runs.len() > 1 {
+            self.size -= self.runs.pop_front().map_or(0, |(size, ..)| size);
         }
+    }
+
+    pub(crate) fn clear(&mut self) {
+        self.runs.clear();
+        self.size = 0;
+    }
+
+    pub(crate) const fn number(&self) -> u64 {
+        self.number
+    }
+
+    pub(crate) fn last(&self) -> Option<&Arc<MarginsSave>> {
+        self.runs.back().map(|(.., run)| run)
     }
 
     /// The run whose results are all in `r`, where a program may have added others.
@@ -12607,7 +12673,7 @@ impl MarginsRuns {
                 && macros.all(|(name, value)| r.macros.get(name) == Some(value))
                 && (kept.matrices.iter()).all(|(name, value)| r.matrices.get(name) == Some(value))
         };
-        let run = self.0.iter().rev().find(|(_, kept, _)| is_in(kept));
+        let run = self.runs.iter().rev().find(|(_, kept, _)| is_in(kept));
         run.map(|(.., run)| Arc::clone(run))
     }
 }
@@ -12616,8 +12682,7 @@ impl MarginsRuns {
 fn finish_run(session: &mut StataSession, run: MarginsSave) -> Result<(), SessionError> {
     let run = Arc::new(run);
     let r = session.r_returns().clone();
-    let runs = &mut session.ado_spine_mut().margins_runs;
-    runs.keep(r, Arc::clone(&run));
+    session.margins_runs.keep(r, Arc::clone(&run));
     match &run.opts.saving {
         Some(target) => save_margins_dataset(session, target, None, false, &run),
         None => Ok(()),
@@ -12634,7 +12699,7 @@ pub(crate) fn exec_marg_save(session: &mut StataSession, rest: &str) -> Result<(
         return Err(SessionError::runtime(101, "varlist not allowed"));
     }
     let r = session.r_returns();
-    let run = session.ado_spine().margins_runs.find(r);
+    let run = session.margins_runs.find(r);
     let is_margins = r.get_macro("cmd") == Some("margins") && r.get_macro("est_cmdline").is_some();
     if run.is_none() && !is_margins {
         session.r_returns_mut().clear();
@@ -15291,7 +15356,7 @@ fn apply_margins_contrasts(
     if m_old == 0 {
         return Ok(None);
     }
-    let max_vars = session.data_glue_state().settings.get("maxvar");
+    let max_vars = session.set_options().get("maxvar");
     let max_vars: usize = max_vars.and_then(|v| v.parse().ok()).unwrap_or(5000);
     let c_opts = contrast_opts.cloned().unwrap_or_default();
     let over_var_names: Vec<String> = over_groups

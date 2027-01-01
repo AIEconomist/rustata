@@ -26,6 +26,7 @@ mod estimates_table_text_parity;
 mod estimators_v2_parity;
 mod factor_as_number_parity;
 mod factors_of_many_variables;
+mod fits_that_run_again;
 mod fuzz_s1_factor_ols_parity;
 mod fuzz_s2_survival_parity;
 mod fuzz_s3_mle_gmm_parity;

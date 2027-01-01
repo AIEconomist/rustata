@@ -31,6 +31,7 @@ use crate::estimation::bootstrap::post_table_r;
 use crate::estimation::factor::{DesignRows, FittedDesignSpec};
 use crate::estimation::group_numbers::number_rows;
 use crate::estimation::heavy_math::{digamma_diff, inv_mills, ln_norm_interval};
+use crate::estimation::ordered_products::matrix_product;
 use crate::estimation::result::{
     DEFAULT_CONFIDENCE_LEVEL, DisplayOptions, EstimationResult, PredictionLink, is_level_option,
     parse_level_option,
@@ -2369,6 +2370,10 @@ pub fn exec_suest(session: &mut StataSession, rest: &str) -> Result<(), SessionE
 }
 
 fn matmul(a: &[f64], b: &[f64], k: usize) -> Vec<f64> {
+    if b.iter().all(|cell| cell.is_finite()) {
+        // The zeros of `a` add zeros.
+        return matrix_product(a, b, [k, k, k]);
+    }
     let mut out = vec![0.0; k * k];
     for r in 0..k {
         for m in 0..k {

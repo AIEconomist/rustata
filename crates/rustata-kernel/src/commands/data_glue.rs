@@ -74,6 +74,24 @@ pub struct GlueState {
     windows: windows::Windows,
 }
 
+impl GlueState {
+    /// The options of `set`: all that a fit may read here. No `..` here: whoever adds a field has to
+    /// say whether a fit may read it. If in doubt it may not: a fit that uses any other field, with
+    /// [`StataSession::data_glue_state`], is not kept.
+    pub(crate) const fn options(&self) -> &std::collections::BTreeMap<String, String> {
+        let Self {
+            settings,
+            // Files, `putdocx`, windows, and the pause between commands.
+            posts: _,
+            pause_on: _,
+            putdocx: _,
+            collect_layouts: _,
+            windows: _,
+        } = self;
+        settings
+    }
+}
+
 fn opt_is(name: &str, full: &str, min: usize) -> bool {
     name.len() >= min && full.starts_with(name)
 }

@@ -29,6 +29,7 @@ use crate::dataset::{
 use crate::estimation::factor::{FittedColumnSpec, FittedComponent, LevelTag, UnseenLevelPolicy};
 use crate::estimation::ml_common::in_key_order;
 use crate::estimation::ols_direct::is_exact_fit;
+use crate::estimation::ordered_products::matrix_product;
 use crate::estimation::pair_sums::{PairSums, WeightOrder};
 use crate::estimation::result::{
     AregSampleSignature, EstimationResult, FITTED_DF_R, FeGroupKey, FeKeyAtom, NameNotes,
@@ -388,17 +389,7 @@ fn mat_mul(a: &StataMatrix, b: &StataMatrix) -> Result<StataMatrix, SessionError
     if a.cols != b.rows {
         return Err(conformability());
     }
-    let (av, bv) = (mat_vals(a), mat_vals(b));
-    let mut out = vec![0.0; a.rows * b.cols];
-    for i in 0..a.rows {
-        for j in 0..b.cols {
-            let mut s = 0.0;
-            for k in 0..a.cols {
-                s += av[i * a.cols + k] * bv[k * b.cols + j];
-            }
-            out[i * b.cols + j] = s;
-        }
-    }
+    let out = matrix_product(&mat_vals(a), &mat_vals(b), [a.rows, a.cols, b.cols]);
     Ok(mat_from(
         a.rows,
         b.cols,
@@ -1998,23 +1989,20 @@ pub(crate) fn has_matrix_ref_candidate(session: &StataSession, text: &str) -> bo
 /// Whether `text` contains any matrix scalar function call (`el(`, `rowsof(`, ...), matched
 /// case-insensitively so uppercase/mixed-case calls (`ROWSOF(`, `DIAG0CNT(`) reach
 /// [`rewrite_statement_refs`] for `r(133)` rejection instead of bypassing via `stmt_cache`.
-#[inline]
 pub(crate) fn contains_matrix_scalar_func(text: &str) -> bool {
-    if !text.contains('(') {
-        return false;
-    }
-    if MATRIX_SCALAR_FUNC_CALLS.iter().any(|f| text.contains(f)) {
-        return true;
-    }
-    if !text.bytes().any(|b| b.is_ascii_uppercase()) {
-        return false;
-    }
-    let bytes = text.as_bytes();
-    MATRIX_SCALAR_FUNC_CALLS.iter().any(|call| {
-        let needle = call.as_bytes();
-        bytes
-            .windows(needle.len())
-            .any(|w| w.eq_ignore_ascii_case(needle))
+    // Each of the calls ends with its only parenthesis: one look at the letters before every
+    // parenthesis of the text answers for all of them.
+    text.match_indices('(').any(|(at, _)| {
+        let head = &text.as_bytes()[..=at];
+        MATRIX_SCALAR_FUNC_CALLS.iter().any(|call| {
+            let call = call.as_bytes();
+            let Some(start) = head.len().checked_sub(call.len()) else {
+                return false;
+            };
+            let last = call.len() - 2;
+            head[start + last].to_ascii_lowercase() == call[last]
+                && head[start..].eq_ignore_ascii_case(call)
+        })
     })
 }
 
@@ -9238,7 +9226,7 @@ pub fn exec_ereturn_post(
     let mut native = None;
     session.swap_active_estimation(&mut native);
     if !repost && !options.noclear {
-        session.clear_estimation();
+        session.clear_estimation_here();
         native = None;
     }
     let changed = Reposted {
@@ -12736,7 +12724,7 @@ pub fn exec_ttest(session: &mut StataSession, rest: &str) -> Result<(), SessionE
     let level = parse_level(session, opts)?;
     let alpha = (1.0 - level / 100.0) / 2.0;
     let (body, if_expr, in_range) = crate::commands::extract_if_in(main)?;
-    let sample = if session.dataset().n_obs() == 0 {
+    let sample = if session.dataset().n_obs() == 0 && if_expr.is_none() {
         RowSelection::All(0)
     } else {
         eval_row_selection(session, if_expr.as_deref(), in_range.as_ref())?
@@ -13233,7 +13221,7 @@ fn two_sample_summary(
 /// - `I_x(a - 1, b) = I_x(a, b) + g(a - 1, b, x)`, `g(a - 1) = g(a) * a / ((a - 1 + b) * x)`
 ///
 /// where `g(a, b, x) = Gamma(a + b) / (Gamma(a + 1) * Gamma(b)) * x^a * (1 - x)^b`.
-fn noncentral_t_cdf(df: f64, ncp: f64, t: f64) -> f64 {
+pub(crate) fn noncentral_t_cdf(df: f64, ncp: f64, t: f64) -> f64 {
     use statrs::function::beta::beta_reg;
     use statrs::function::gamma::ln_gamma;
 
@@ -14161,6 +14149,20 @@ pub fn exec_hausman(session: &mut StataSession, rest: &str) -> Result<(), Sessio
 
     let mut matched: Vec<(String, usize, usize)> = Vec::new();
     let match_eq_pair = |eq_c: &str, eq_e: &str, matched: &mut Vec<(String, usize, usize)>| {
+        // Where the efficient model has each coefficient first.
+        let mut places_e = HashMap::new();
+        for (j, (ee_s, ne_s)) in be_mat.col_stripes.iter().enumerate() {
+            if ee_s != eq_e || ne_s.starts_with('/') {
+                continue;
+            }
+            if !include_cons && ne_s == "_cons" {
+                continue;
+            }
+            if is_omitted_or_base(ve_mat, j, ne_s) {
+                continue;
+            }
+            places_e.entry(canon_coef_name(ne_s)).or_insert(j);
+        }
         for (ic, (ec_s, nc_s)) in bc_mat.col_stripes.iter().enumerate() {
             if ec_s != eq_c || nc_s.starts_with('/') {
                 continue;
@@ -14171,24 +14173,7 @@ pub fn exec_hausman(session: &mut StataSession, rest: &str) -> Result<(), Sessio
             if is_omitted_or_base(vc_mat, ic, nc_s) {
                 continue;
             }
-            let canon_c = canon_coef_name(nc_s);
-            if let Some(ie) = be_mat
-                .col_stripes
-                .iter()
-                .enumerate()
-                .find_map(|(j, (ee_s, ne_s))| {
-                    if ee_s != eq_e || ne_s.starts_with('/') {
-                        return None;
-                    }
-                    if !include_cons && ne_s == "_cons" {
-                        return None;
-                    }
-                    if is_omitted_or_base(ve_mat, j, ne_s) {
-                        return None;
-                    }
-                    (canon_coef_name(ne_s) == canon_c).then_some(j)
-                })
-            {
+            if let Some(&ie) = places_e.get(&canon_coef_name(nc_s)) {
                 let label = if eq_c.is_empty() {
                     nc_s.clone()
                 } else {
@@ -14834,6 +14819,50 @@ pub fn exec_predictnl(session: &mut StataSession, rest: &str) -> Result<(), Sess
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// One look at each parenthesis finds the calls that a search for each of the names finds.
+    #[test]
+    fn matrix_functions_are_found_as_by_a_search_for_each() {
+        let by_search = |text: &str| {
+            let text = text.to_ascii_lowercase();
+            MATRIX_SCALAR_FUNC_CALLS
+                .iter()
+                .any(|call| text.contains(call))
+        };
+        let mut texts: Vec<String> = Vec::new();
+        for call in MATRIX_SCALAR_FUNC_CALLS {
+            for before in ["", "x", "(", "é", "a (", "1", "`"] {
+                for cut in 0..call.len() {
+                    texts.push(format!("{before}{}", &call[cut..]));
+                    texts.push(format!("{before}{}", call[cut..].to_uppercase()));
+                    texts.push(format!("{before}{}) b", &call[..cut]));
+                    texts.push(format!("{before}{} {}", &call[..cut], &call[cut..]));
+                }
+            }
+        }
+        let parts = [
+            "e", "L", "l", "(", ")", "of", "rows", "COLS", "det", "é", " ", "trac", "0",
+        ];
+        let mut state = 7_u64;
+        for _ in 0..20_000 {
+            let mut text = String::new();
+            for _ in 0..state % 9 {
+                state = state
+                    .wrapping_mul(6_364_136_223_846_793_005)
+                    .wrapping_add(11);
+                text.push_str(parts[(state >> 33) as usize % parts.len()]);
+            }
+            state = state
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(11);
+            texts.push(text);
+        }
+        let found = texts.iter().filter(|text| by_search(text)).count();
+        assert!(found > 200 && found < texts.len() / 2, "{found}");
+        for text in &texts {
+            assert_eq!(contains_matrix_scalar_func(text), by_search(text), "{text}");
+        }
+    }
 
     /// A look at one cell must not copy the matrix.
     #[test]
