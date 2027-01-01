@@ -39,6 +39,8 @@ fn exogenous_variables_of_autoregressions() {
     }
     calls += "see var y z, lags(1 3) exog(L2.y)\n";
     calls += "see varsoc y z if _n > 48, maxlag(3) exog(x) noconstant\n";
+    calls += "see var y z in 1/3, lags(1/2) exog(x)\n";
+    calls += "see varsoc y z in 1/3, maxlag(2) exog(x) noconstant\n";
     let case = DiffCase::new(
         "var_exogenous_collinear",
         "quietly run calls.do\ntype seen.txt\n",
@@ -68,6 +70,7 @@ replace y = .6*y[_n-1] + e1 + .2*e2 if _n > 1
 gen double z = e2 + .3*x
 replace z = .4*z[_n-1] + .3*y[_n-1] + e2 if _n > 1
 gen byte zero = 0
+gen byte one = 1
 gen double c1 = 100 + .002*x
 gen double y7 = y + 7
 gen double xpy = x + y

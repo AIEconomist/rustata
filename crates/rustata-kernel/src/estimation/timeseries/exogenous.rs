@@ -18,7 +18,8 @@ pub(super) fn kept_exogenous(
     constant: bool,
 ) -> Result<Vec<bool>, SessionError> {
     let sample = series.with_lags(lags.iter().copied());
-    if series.exog.is_empty() || sample.is_empty() {
+    // The command itself refuses a sample of one row.
+    if series.exog.is_empty() || sample.len() < 2 {
         return Ok(vec![true; series.exog.len()]);
     }
     let places: Vec<usize> = sample.iter().map(|&i| series.places[i]).collect();
