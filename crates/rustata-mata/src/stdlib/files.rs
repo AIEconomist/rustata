@@ -539,6 +539,16 @@ fn var_names(c: &mut Call<'_>, i: usize) -> MataResult<Vec<String>> {
     }
 }
 
+/// Whether argument `i` is one missing value, which stands for all variables in `st_dropvar()` and
+/// `st_keepvar()`. Two of them do not.
+fn is_all_variables(c: &mut Call<'_>, i: usize) -> MataResult<bool> {
+    let value = c.value(i)?;
+    let MataValue::RealMatrix(m) = &*value else {
+        return Ok(false);
+    };
+    Ok(matches!(m.as_slice(), [only] if only.value().is_none()))
+}
+
 /// Observations (1-based, ascending, distinct) selected by a real vector of observation
 /// numbers.
 fn obs_list(c: &Call<'_>, i: usize) -> MataResult<Vec<usize>> {
@@ -1205,6 +1215,21 @@ pub(super) fn register(
         // ----- dataset mutation -----
         "st_dropvar" | "st_keepvar" [M::readonly(E::READS_HOST.union(E::WRITES_HOST))] => |c| {
             c.arity(1, 1)?;
+            if is_all_variables(c, 0)? {
+                if c.name == "st_dropvar" {
+                    let host = c.host_mut();
+                    let names = (1..=host.st_nvar())
+                        .map(|k| host.st_varname(k))
+                        .collect::<MataResult<Vec<_>>>()?;
+                    host.st_dropvar(&names)?;
+                    // Observations without any variable go too.
+                    let rows: Vec<usize> = (1..=host.st_nobs()).collect();
+                    if !rows.is_empty() {
+                        host.st_dropobs(&rows)?;
+                    }
+                }
+                return Ok(MataValue::Void);
+            }
             let names = var_names(c, 0)?;
             if c.name == "st_dropvar" {
                 c.host_mut().st_dropvar(&names)?;

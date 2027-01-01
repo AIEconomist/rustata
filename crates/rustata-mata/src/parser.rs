@@ -757,10 +757,15 @@ impl<'src> Parser<'src> {
             self.bump();
             simple
         } else if self.eat_keyword(Keyword::Pointer) {
-            let target = if self.at(&TokenKind::LParen) {
-                Some(Box::new(self.pointer_target()?))
-            } else {
+            // Black-box Stata 19.5: `pointer()` is the same type as `pointer`.
+            let target = if !self.at(&TokenKind::LParen) {
                 None
+            } else if *self.nth_kind(1) == TokenKind::RParen {
+                self.bump();
+                self.bump();
+                None
+            } else {
+                Some(Box::new(self.pointer_target()?))
             };
             Some(ElType::Pointer(target))
         } else if self.eat_keyword(Keyword::Struct) {
