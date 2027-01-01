@@ -671,6 +671,7 @@ impl Options {
                                 _ => return Err(refused()),
                             }
                         }
+                        kind if kind.contains(char::is_whitespace) => return Err(refused()),
                         kind => kind,
                     };
                     out.initial = (kind.to_string(), independent);
@@ -799,6 +800,8 @@ struct Model {
     clusters: Option<(Vec<usize>, usize)>,
     times: Option<TimeLayout>,
     panels: Option<Panels>,
+    /// By equation, the rows with the residual and the instruments, for `nocommonesample`.
+    by_equation: Option<Vec<f64>>,
     /// The rows that are not in the sample of an equation, by equation.
     outside: Vec<Vec<usize>>,
     /// The parameters that are not omitted.
@@ -950,7 +953,12 @@ impl Model {
             (0..n * q).map(|at| cell(at / q, at % q)).collect()
         };
         let h = |i: usize, a: usize| used[a].1[i] * u[used[a].0][i];
-        let mut out = match (&spec.kind, &self.clusters, &self.times) {
+        // Black-box: beside `xtinstruments()` a robust matrix has the panels as clusters.
+        let clusters = match (&self.panels, &spec.kind) {
+            (Some(panels), VceSpec::Robust) => Some(&panels.ids),
+            _ => self.clusters.as_ref(),
+        };
+        let mut out = match (&spec.kind, clusters, &self.times) {
             (VceSpec::Unadjusted, _, _) => {
                 let z = table(&|i, a| used[a].1[i]);
                 let mut out = cross(&z, &z, &self.w, n, q, q);
@@ -1146,13 +1154,14 @@ fn unusable(wrong: SessionError) -> SessionError {
 
 /// The model over the rows `kept`, which have the weights `w`. The lists are those of the linear
 /// combinations and those of the instruments. `known` has by equation whether a row has a residual,
-/// where each equation has its own rows.
+/// where each equation has its own rows. `scope` are the rows before those without a residual leave.
+/// Only then there can be panel instruments: without it, the model has the residuals alone.
 fn build_model(
     session: &mut StataSession,
     command: &Command,
     (combinations, lists): &(Vec<Option<ParsedTermList>>, Vec<ParsedTermList>),
     kept: &[usize],
-    known: Option<&[Vec<bool>]>,
+    (known, scope): (Option<&[Vec<bool>]>, Option<&[usize]>),
     mut w: Vec<f64>,
     weight: Option<WeightSpec>,
 ) -> Result<Model, SessionError> {
@@ -1195,14 +1204,15 @@ fn build_model(
     let rows: Vec<usize> = (0..n).collect();
     let mut instruments = Vec::new();
     let mut panels = None;
-    if !command.options.panel_lists.is_empty() {
+    let draft = !command.options.panel_lists.is_empty() && scope.is_none();
+    if let Some(scope) = scope {
         let differenced = command.options.initial.0 == "XT D";
-        let own = Panels::new(session, &sample, differenced)?;
-        total = own.count as f64;
+        let own = Panels::new(session, &sample, scope, differenced)?;
+        total = own.ids.1 as f64;
         panels = Some(own);
     }
     let mut outside = Vec::new();
-    for equation in 0..residuals.len() {
+    for equation in 0..if draft { 0 } else { residuals.len() } {
         let (own_rows, others): (Vec<usize>, Vec<usize>) =
             (rows.iter()).partition(|&&i| known.is_none_or(|known| known[equation][i]));
         if own_rows.is_empty() {
@@ -1212,7 +1222,8 @@ fn build_model(
             let Some(panels) = panels.as_ref().filter(|_| list.is_of(equation)) else {
                 continue;
             };
-            let columns = panels.columns(session, list, &own_rows)?;
+            let names = list.names(session)?;
+            let columns = panels.columns(session, &names, list, &own_rows)?;
             instruments.extend(columns.into_iter().map(|values| Instrument {
                 equation,
                 name: String::new(),
@@ -1266,10 +1277,14 @@ fn build_model(
         clusters: None,
         times: None,
         panels,
+        by_equation: None,
         outside,
         free: layout.design.active_col_indices(),
         layout,
     };
+    if draft {
+        return Ok(model);
+    }
     let mut cluster: Option<String> = None;
     for spec in [&command.options.wmatrix, &command.options.vce] {
         match &spec.kind {
@@ -1293,14 +1308,19 @@ fn build_model(
                         "wmatrix() and vce() need the same cluster variable",
                     ));
                 }
-                model.clusters = Some(cluster_groups(session, &name[0], &model.sample, &rows)?);
+                let (ids, mut count) = cluster_groups(session, &name[0], &model.sample, &rows)?;
+                if let (Some(panels), Some(scope)) = (&model.panels, scope) {
+                    panels.check_nested(&ids)?;
+                    count = panel::groups_in(session, &name[0], scope)?;
+                }
+                model.clusters = Some((ids, count));
             }
             VceSpec::Hac { .. } => model.times = Some(hac_rows(session, &model.sample)?),
             _ => {}
         }
     }
-    if let Some(panels) = &model.panels {
-        model.clusters = Some(panels.clusters(model.clusters.take())?);
+    if let (Some(panels), None) = (&model.panels, &model.clusters) {
+        model.clusters = Some(panels.ids.clone());
     }
     Ok(model)
 }
@@ -1445,6 +1465,11 @@ fn prepare(
         let have = rows_with_instruments(session, command, &lists.1, &kept);
         (have, vec![vec![true; kept.len()]; command.equations.len()])
     });
+    // Black-box: the panels and their clusters count before the rows without a residual leave.
+    let has_any =
+        |i: usize| (separate.as_ref()).is_none_or(|(have, _)| have.iter().any(|own| own[i]));
+    let scope = (0..kept.len()).filter(|&i| has_any(i)).map(|i| kept[i]);
+    let scope: Vec<usize> = scope.collect();
     let (model, start) = loop {
         if kept.is_empty() {
             return Err(error(2000, "no observations"));
@@ -1455,7 +1480,7 @@ fn prepare(
             command,
             &lists,
             &kept,
-            known,
+            (known, None),
             w.clone(),
             weight.clone(),
         )?;
@@ -1496,6 +1521,23 @@ fn prepare(
             return Err(error(498, "no residuals at the starting values"));
         }
         if settled && complete.len() == kept.len() {
+            if options.panel_lists.is_empty() {
+                break (model, start);
+            }
+            let by_equation = separate.as_ref().map(|(have, known)| {
+                let both = |(have, known): (&Vec<bool>, &Vec<bool>)| {
+                    have.iter().zip(known).filter(|(a, b)| **a && **b).count() as f64
+                };
+                have.iter().zip(known).map(both).collect::<Vec<f64>>()
+            });
+            if by_equation.iter().flatten().any(|rows| *rows == 0.0) {
+                return Err(error(498, "no observations in an equation"));
+            }
+            let known = separate.as_ref().map(|(_, known)| &known[..]);
+            let scope = Some(&scope[..]);
+            let mut model =
+                build_model(session, command, &lists, &kept, (known, scope), w, weight)?;
+            model.by_equation = by_equation;
             break (model, start);
         }
         for own in separate
@@ -1560,7 +1602,11 @@ fn initial_weight(
             let used: Vec<usize> = (0..all).filter(used).collect();
             let row = |i: &usize| used.iter().map(move |j| (*i, *j)).collect::<Vec<_>>();
             let pairs = used.iter().flat_map(row);
-            Ok(pairs.map(|(i, j)| cells[i * all + j]).collect())
+            let cells: Vec<f64> = pairs.map(|(i, j)| cells[i * all + j]).collect();
+            if sym_invsym_pivoted(&cells, q).1 < q {
+                return Err(error(506, format!("{name} not positive definite")));
+            }
+            Ok(cells)
         }
     }
 }
@@ -1901,6 +1947,11 @@ fn fit(
         ("W", w),
         ("G", matrix(&rows, &cols, all_slopes)),
     ];
+    if let Some(rows) = &model.by_equation {
+        let columns = numbered('c', rows.len());
+        let rows = matrix(&numbered('r', 1), &columns, rows.clone());
+        matrices.push(("N_byequation", rows));
+    }
     if !plain_vce {
         let v_model = matrix(&numbered('r', b.len()), &cols, whole(&bread(&weight).1));
         matrices.extend([("S", square(&s)), ("V_modelbased", v_model)]);

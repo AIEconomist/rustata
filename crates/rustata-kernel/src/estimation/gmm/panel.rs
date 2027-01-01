@@ -6,11 +6,12 @@
 //! instruments go before those of `instruments()`, and the moments are means over panels.
 
 use std::collections::{BTreeMap, HashMap};
+use std::ops::RangeInclusive;
 
-use super::{Model, VceSpec, error};
+use super::{Model, VceSpec, error, read_list};
 use crate::commands::split_options;
-use crate::dataset::ts_ops::{canonical_term, ts_delta};
-use crate::estimation::factor::{expand_plain_wildcards, resolve_term_abbrevs};
+use crate::dataset::ts_ops::ts_delta;
+use crate::estimation::factor::{FactorAtom, InteractionTerm};
 use crate::estimation::ml_common::{abbrev, cluster_groups, sym_invsym_pivoted};
 use crate::estimation::sample::SampleIndexMap;
 use crate::estimation::timeseries::{numbers, tsset_names};
@@ -53,7 +54,10 @@ impl PanelList {
                     arg: Some(arg),
                     ..
                 },
-            ] if abbrev(name, "lags", 1) => arg.trim().to_string(),
+            ] if abbrev(name, "lags", 1) => {
+                let words: Vec<&str> = arg.split('/').map(str::trim).collect();
+                words.join("/")
+            }
             _ => return Err(wrong()),
         };
         if list.trim().is_empty() {
@@ -85,11 +89,11 @@ impl PanelList {
         own.is_none_or(|own| own.contains(&equation))
     }
 
-    /// Black-box: `lags(1 3)` has the lag 2, too.
-    fn has(&self, lag: usize) -> bool {
+    /// The lags up to the longest one that there can be. Black-box: `lags(1 3)` has the lag 2, too.
+    fn lags_up_to(&self, longest: usize) -> RangeInclusive<usize> {
         let (first, last) = (self.lags.first(), self.lags.last());
-        first.is_some_and(|first| lag >= *first)
-            && (self.open || last.is_some_and(|last| lag <= *last))
+        let last = last.copied().filter(|_| !self.open).unwrap_or(longest);
+        first.copied().unwrap_or(0)..=last.min(longest)
     }
 
     /// The text of `e(xtlags1_1)`.
@@ -99,18 +103,20 @@ impl PanelList {
         words.join(" ")
     }
 
-    /// The variables, whose time series have to be in the data already.
-    pub(super) fn names(&self, session: &StataSession) -> Result<Vec<String>, SessionError> {
-        let data = session.dataset();
-        let list = expand_plain_wildcards(data, &self.list)?;
-        let name = |word: &str| {
-            let name = canonical_term(&resolve_term_abbrevs(data, word));
-            let found = data
-                .variable(&name)
-                .is_some_and(|own| own.data().is_numeric());
-            found.then_some(name)
+    /// The variables.
+    pub(super) fn names(&self, session: &mut StataSession) -> Result<Vec<String>, SessionError> {
+        let list = read_list(session, &self.list)?;
+        let name = |term: &InteractionTerm| match &term.atoms[..] {
+            [
+                FactorAtom::Continuous {
+                    var,
+                    omitted: false,
+                    ..
+                },
+            ] => Some(var.clone()),
+            _ => None,
         };
-        let names: Option<Vec<String>> = list.split_whitespace().map(name).collect();
+        let names: Option<Vec<String>> = list.terms.iter().map(name).collect();
         names.ok_or_else(|| error(198, format!("xtinstruments({}) invalid", self.list)))
     }
 }
@@ -120,8 +126,7 @@ pub(super) struct Panels {
     /// The name of the panel variable.
     pub(super) name: String,
     /// The panel of each row, and how many there are.
-    ids: Vec<usize>,
-    pub(super) count: usize,
+    pub(super) ids: (Vec<usize>, usize),
     /// The panel and the time of each row, and the place of each of these in the whole data.
     places: Vec<(u64, i64)>,
     data: HashMap<(u64, i64), usize>,
@@ -130,9 +135,11 @@ pub(super) struct Panels {
 }
 
 impl Panels {
+    /// Black-box: the panels of the rows `scope` count, which may have no residual.
     pub(super) fn new(
         session: &StataSession,
         sample: &SampleIndexMap,
+        scope: &[usize],
         differenced: bool,
     ) -> Result<Self, SessionError> {
         let [time, panel] = tsset_names(session);
@@ -147,17 +154,33 @@ impl Panels {
         let place = |row: usize| (ids[row].to_bits(), times[row] as i64);
         let known = |row: &usize| !ids[*row].is_nan() && !times[*row].is_nan();
         let data = (0..ids.len()).filter(known).map(|row| (place(row), row));
-        let data = data.collect();
+        let data: HashMap<(u64, i64), usize> = data.collect();
+        if data.len() < (0..ids.len()).filter(known).count() {
+            return Err(error(459, "repeated time values within panel"));
+        }
         let kept = sample.kept_rows();
         if !kept.iter().all(known) {
             return Err(error(459, "gmm, xtinstruments(): missing panels or times"));
         }
+        // Black-box: Stata mixes up the moments of the periods if the first panel starts later than
+        // the data. Its results change with the numbers of the panels then.
+        let scope: Vec<usize> = scope.iter().copied().filter(known).collect();
+        let lowest = scope.iter().map(|&row| ids[row]).min_by(f64::total_cmp);
+        let times_of = |id: Option<f64>| {
+            let of_panel = |row: &usize| id.is_none_or(|id| ids[*row] == id);
+            let rows = (0..ids.len()).filter(known).filter(of_panel);
+            rows.map(|row| times[row] as i64).min()
+        };
+        if times_of(lowest) != times_of(None) {
+            let text = "gmm, xtinstruments() where the first panel starts after the first period";
+            return Err(SessionError::not_implemented(text));
+        }
         let all: Vec<usize> = (0..kept.len()).collect();
-        let (groups, count) = cluster_groups(session, &panel, sample, &all)?;
+        let (groups, _) = cluster_groups(session, &panel, sample, &all)?;
+        let count = groups_in(session, &panel, &scope)?;
         Ok(Self {
             name: panel,
-            ids: groups,
-            count,
+            ids: (groups, count),
             places: kept.iter().map(|&row| place(row)).collect(),
             data,
             differenced,
@@ -168,6 +191,7 @@ impl Panels {
     pub(super) fn columns(
         &self,
         session: &StataSession,
+        names: &[String],
         list: &PanelList,
         rows: &[usize],
     ) -> Result<Vec<Vec<f64>>, SessionError> {
@@ -181,11 +205,11 @@ impl Panels {
         let start = by_period.keys().next().copied().unwrap_or(first);
         let n = self.places.len();
         let mut columns = Vec::new();
-        for name in list.names(session)? {
-            let values = numbers(session, &name)?;
+        for name in names {
+            let values = numbers(session, name)?;
             for period in start..=last {
                 let longest = usize::try_from(period - first).unwrap_or(0);
-                for lag in (0..=longest).rev().filter(|lag| list.has(*lag)) {
+                for lag in list.lags_up_to(longest).rev() {
                     if columns.len() >= MOST_INSTRUMENTS || (columns.len() + 1) * n > MOST_CELLS {
                         return Err(error(498, "xtinstruments(): too many instruments"));
                     }
@@ -202,28 +226,22 @@ impl Panels {
         Ok(columns)
     }
 
-    /// The panels as clusters. Those of `vce(cluster)` may not divide a panel.
-    pub(super) fn clusters(
-        &self,
-        given: Option<(Vec<usize>, usize)>,
-    ) -> Result<(Vec<usize>, usize), SessionError> {
-        let Some((ids, count)) = given else {
-            return Ok((self.ids.clone(), self.count));
-        };
-        let mut own = vec![None; self.count];
-        for (panel, cluster) in self.ids.iter().zip(&ids) {
+    /// The clusters of `vce(cluster)` may not divide a panel.
+    pub(super) fn check_nested(&self, clusters: &[usize]) -> Result<(), SessionError> {
+        let mut own = vec![None; self.ids.1];
+        for (panel, cluster) in self.ids.0.iter().zip(clusters) {
             if *own[*panel].get_or_insert(*cluster) != *cluster {
                 return Err(error(498, "panels are not nested within clusters"));
             }
         }
-        Ok((ids, count))
+        Ok(())
     }
 
     /// The matrix of the first step: the inverse of half of the sum of `Z'HZ` over panels. `H` is the
     /// identity, or has 2 on the diagonal and -1 next to it for first differences.
     pub(super) fn weight(&self, model: &Model) -> Vec<f64> {
         let used: Vec<&Vec<f64>> = model.used().map(|(_, z)| z).collect();
-        let (n, q) = (self.ids.len(), used.len());
+        let (n, q) = (self.places.len(), used.len());
         // Most instruments of a row are zero.
         let row = |i: usize| -> Vec<(usize, f64)> {
             let all = used.iter().enumerate().map(|(a, z)| (a, z[i]));
@@ -255,9 +273,20 @@ impl Panels {
     /// The matrix that `e(J)` of one step has: `weight` over the variance of the residuals.
     pub(super) fn reported(&self, weight: &[f64], u: &[f64], parameters: usize) -> Vec<f64> {
         let squares: f64 = u.iter().map(|u| u * u).sum();
-        let scale = self.count as f64 * (u.len() as f64 - parameters as f64) / squares;
+        let scale = self.ids.1 as f64 * (u.len() as f64 - parameters as f64) / squares;
         weight.iter().map(|cell| cell * scale).collect()
     }
+}
+
+/// How many groups of a variable the rows have.
+pub(super) fn groups_in(
+    session: &StataSession,
+    name: &str,
+    rows: &[usize],
+) -> Result<usize, SessionError> {
+    let sample = SampleIndexMap::from_kept_rows(session.dataset().n_obs(), rows.to_vec());
+    let all: Vec<usize> = (0..rows.len()).collect();
+    Ok(cluster_groups(session, name, &sample, &all)?.1)
 }
 
 /// Whether a matrix of this kind is clustered by panel.

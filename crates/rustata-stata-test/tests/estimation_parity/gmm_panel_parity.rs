@@ -1,5 +1,6 @@
 //! Clean-room parity test on made-up data: `gmm` with the instruments of `xtinstruments()`.
 
+use rustata_kernel::session::StataSession;
 use rustata_stata_test::{DiffCase, GoldenStore, run_case_from_env};
 
 /// One equation with `winitial(xt)`, and two equations with a sample each and a matrix to start from.
@@ -31,6 +32,23 @@ fn gmm_with_panel_instruments() {
         }
     }
     calls += &format!("see {one}, xtinstruments(l k, l(0/.)) winitial(xt L) twostep\n");
+
+    let lists = "xtinstruments(l k, l(0/1)) winitial(xt L)";
+    for options in [
+        "twostep wmatrix(robust) vce(cluster grp)",
+        "twostep wmatrix(cluster grp) vce(robust)",
+        "igmm igmmiterate(3) wmatrix(robust) vce(cluster grp)",
+    ] {
+        calls += &format!("see {one}, {lists} {options}\n");
+    }
+    for list in [
+        "L(1/2).l, l(0/1)",
+        "L.(l k), l(0/1)",
+        "l, lags(0 / .)",
+        "l, l(0 / 2)",
+    ] {
+        calls += &format!("see {one}, xtinstruments({list}) winitial(xt L) onestep\n");
+    }
 
     let two = "(1: y - {l}*l - {a0}) (2: y - {l}*l - {k}*lk - {a0} - {e0})";
     let quoted = r#"(1: y - {l}*l "-{a0}") (2: y - {l}*l "- {k}*lk" - {a0} - {e0})"#;
@@ -74,6 +92,20 @@ fn gmm_with_panel_instruments() {
     }
     calls += "see (y - {l}*l - {a0}) [pw=p], xtinstruments(l, l(0/1)) winitial(xt L) onestep\n";
 
+    // A panel without a residual, one with a single row, and rows without a time.
+    calls += "replace y = . if id == 7\ndrop if id == 9 & t > 1\nset obs 197\n";
+    for options in ["winitial(xt L) onestep", "winitial(xt D) twostep"] {
+        calls += &format!("see {one}, xtinstruments(l k, l(0/1)) {options}\n");
+        calls +=
+            &format!("see (D.y - {{b}}*D.l - {{c}}*D.k), xtinstruments(l, l(1/.)) {options}\n");
+    }
+    calls += &format!("sized {two}, {panel} {missing} nocommonesample onestep\n");
+    calls += "replace lhole = .\n";
+    calls += &format!(
+        "see {two}, {panel} {missing} nocommonesample onestep winitial(W)\nreplace t = 2 in 3\n"
+    );
+    calls += &format!("see {one}, xtinstruments(l, l(0/1)) winitial(xt L) onestep\n");
+
     let case = DiffCase::new(
         "gmm_panel_instruments",
         "quietly run calls.do\ntype seen.txt\n",
@@ -85,6 +117,19 @@ fn gmm_with_panel_instruments() {
     .compare_stdout(true);
     run_case_from_env(&case, &GoldenStore::workspace_default())
         .unwrap_or_else(|err| panic!("Stata and Rustata must give the same: {err}"));
+}
+
+/// Stata mixes up the moments of the periods where the first panel starts late: an error here.
+#[test]
+fn gmm_refuses_a_late_first_panel() {
+    let call = "gmm (y - {l}*l - {a0}), xtinstruments(l, l(0/1)) winitial(xt L) onestep";
+    let script = format!(
+        "{DATA}\ndrop if id == 1 & t == 1\ncapture {call}\nassert _rc == 199\n\
+         replace id = 99 if id == 1\nxtset id t\n{call}\n"
+    );
+    let folder = tempfile::tempdir().expect("a folder");
+    let mut session = StataSession::new(folder.path().to_path_buf());
+    session.run_script(&script).expect("the refusal");
 }
 
 const DATA: &str = r#"
@@ -128,6 +173,11 @@ program see
     }
     local names : colfullnames `W'
     file write seen _n "`names'" _n
+    capture confirm matrix e(N_byequation)
+    if !_rc {
+        matrix `b' = e(N_byequation)
+        file write seen "by equation " (`b'[1,1]) " " (`b'[1,2]) _n
+    }
     foreach j in 1 3 6 {
         file write seen " " %9.5g (`W'[`j',`j']) " " %9.5g (`S'[`j',`j']) " " %9.5g (`S'[`j',2])
     }
