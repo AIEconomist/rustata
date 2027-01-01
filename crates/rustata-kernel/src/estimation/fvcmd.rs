@@ -12,7 +12,9 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use crate::commands::{
     eval_row_mask, extract_if_in, for_each_row_of_mask, parse_options, split_options,
 };
-use crate::dataset::ts_ops::{TsVarRef, parse_op_chunk, resolve_layout, ts_column};
+use crate::dataset::ts_ops::{
+    TsVarRef, dot_number_lists, parse_op_chunk, resolve_layout, ts_column,
+};
 use crate::dataset::{
     ColumnData, PackedByte, PackedCol, PackedDouble, PackedNum, StataDataset, StataNum,
     StataStorageType, StataValue, StataVariable,
@@ -2268,31 +2270,100 @@ pub(crate) fn unabbreviated_terms(
         allow_fv: fv,
         allow_ts: true,
     };
-    let mut text = crate::commands::join_range_spacing(list);
-    if fv {
-        text = crate::dataset::ts_ops::dot_number_lists(&text);
+    check_raw_blanks(list)?;
+    let text = crate::commands::join_range_spacing(list);
+    let dotted = dot_number_lists(&text);
+    if !fv && is_name_behind_numbers(&text, &dotted) {
+        return Err(syntax_err(format!("{list} invalid name")));
     }
-    let text = expand_tildes(ctx.session.dataset(), &text)?;
+    let text = expand_tildes(ctx.session.dataset(), &dotted)?;
+    list_terms(&ctx, &text, false)
+}
+
+/// Whether a name directly follows a number list, as in `L(1/2)x`, so that `dotted` has a dot there
+/// that `text` lacks. Black-box Stata 19.5: `tsunab` wants it, but not in `L(1/2)(x y)`.
+fn is_name_behind_numbers(text: &str, dotted: &str) -> bool {
+    let typed = |byte: &u8| !byte.is_ascii_whitespace();
+    let mut rest = text.bytes().filter(typed).peekable();
+    let mut added = dotted.bytes().filter(typed);
+    added.any(|byte| rest.next_if_eq(&byte).is_none() && rest.peek() != Some(&b'('))
+}
+
+/// Refuses a tab or line break in a list. Black-box Stata 19.5: one typed in a do-file is a blank
+/// by now, and one that came out of a macro is part of a word.
+pub(crate) fn check_raw_blanks(list: &str) -> Result<(), SessionError> {
+    let Some(at) = list.find(|c: char| c.is_ascii_control() && c.is_whitespace()) else {
+        return Ok(());
+    };
+    let group = list[..at].rsplit_once('(').map(|(_, inner)| inner);
+    let is_number = |c: char| c.is_ascii_digit() || c == '-';
+    let in_numbers = group.is_some_and(|inner| {
+        !inner.contains(')') && (inner.trim().is_empty() || inner.trim().starts_with(is_number))
+    });
+    if in_numbers {
+        return Err(syntax_err(format!("{list} invalid name")));
+    }
+    let message = format!("variable {list} not found");
+    Err(SessionError::runtime(111, message))
+}
+
+/// Black-box Stata 19.5: behind an operator, `tsunab` reads `_all` as the abbreviation of one
+/// variable such as `_all1`, not as all of them.
+fn all_as_abbreviation(ds: &StataDataset, names: &str) -> Result<String, SessionError> {
+    let mut out = String::new();
+    let mut rest = names;
+    while let Some(c) = rest.chars().next() {
+        let in_word = |c: char| c.is_alphanumeric() || c == '_';
+        let end = rest.find(|c| !in_word(c)).unwrap_or(rest.len());
+        let (word, behind) = rest.split_at(end.max(c.len_utf8()));
+        if word == "_all" && !behind.starts_with('.') {
+            let index = crate::commands::abbreviated_variable_index(ds, word)?;
+            out.push_str(&ds.variables()[index].name);
+        } else {
+            out.push_str(word);
+        }
+        rest = behind;
+    }
+    Ok(out)
+}
+
+/// Whether a word goes on behind the group of names of an operator, as in `L.(x)y`.
+fn goes_on_behind_names(text: &str) -> bool {
+    text.match_indices(".(").any(|(at, _)| {
+        let rest = split_group(&text[at + 1..]).map_or("", |(_, rest)| rest);
+        !rest.is_empty() && !rest.starts_with(|c: char| c.is_whitespace() || c == ')')
+    })
+}
+
+/// The terms of `text` for [`unabbreviated_terms`]; `in_group` inside parentheses of its own.
+fn list_terms(ctx: &ParseCtx<'_>, text: &str, in_group: bool) -> Result<Vec<String>, SessionError> {
+    let fv = ctx.allow_fv;
     let mut groups = text.match_indices('(');
     let is_item = |at: usize| {
         let before = &text[..at];
         let nested = before.matches('(').count() > before.matches(')').count();
-        !nested && is_glued(before) && group_role(&text, at) == GroupRole::Item
+        !nested && is_glued(before) && group_role(text, at) == GroupRole::Item
     };
-    if !fv && groups.any(|(at, _)| is_item(at)) {
+    if !fv && (groups.any(|(at, _)| is_item(at)) || goes_on_behind_names(text)) {
         return Err(syntax_err("invalid varlist"));
     }
     let mut out: Vec<String> = Vec::new();
-    for item in split_items(&text) {
+    for mut item in split_items(text) {
         // Black-box Stata 19.5: `tsunab` takes no range, wildcard or second number list behind an
-        // operator.
-        let names = last_top_dot(&item).map_or("", |dot| &item[dot + 1..]);
-        if !fv && (names.contains(['-', '*', '?']) || names.matches('(').count() > 1) {
-            return Err(syntax_err("invalid varlist"));
-        }
-        let mut each = names.split(['(', ')', '.', ' ', '\t']);
-        if !fv && each.any(|name| name == "_all") {
-            return Err(SessionError::runtime(111, "variable _all not found"));
+        // operator, and no group in a group.
+        if !fv && let Some(dot) = last_top_dot(&item) {
+            let names = &item[dot + 1..];
+            if names.contains(['-', '*', '?']) || names.matches('(').count() > 1 {
+                return Err(syntax_err("invalid varlist"));
+            }
+            let names = all_as_abbreviation(ctx.session.dataset(), names)?;
+            item.replace_range(dot + 1.., &names);
+        } else if !fv && is_wrapped_in_parens(&item) {
+            if in_group {
+                return Err(SessionError::runtime(101, "( not allowed"));
+            }
+            out.extend(list_terms(ctx, &item[1..item.len() - 1], true)?);
+            continue;
         }
         // Validate (resolves names, checks operators / tsset).
         let parsed = ctx.item(&item)?;
@@ -2302,7 +2373,7 @@ pub(crate) fn unabbreviated_terms(
                     out.push(render_unab_term(term));
                 }
             } else {
-                let rebuilt = rebuild_interaction(&ctx, &item)?;
+                let rebuilt = rebuild_interaction(ctx, &item)?;
                 out.push(rebuilt);
             }
             continue;

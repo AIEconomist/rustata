@@ -18,6 +18,7 @@ use rustata_mata::stdlib::{Numeric, numeric_function};
 use statrs::distribution::{ChiSquared, ContinuousCDF, Normal, StudentsT};
 
 use crate::commands::inspect::first_columns;
+use crate::commands::nonparam::{not_a_number, number_argument, sample_arguments};
 use crate::commands::result_tables::{TTestForm, t_test};
 use crate::commands::stats::UsedRows;
 use crate::commands::vars_egen::lookup_value_label;
@@ -27,12 +28,15 @@ use crate::dataset::{
     ColumnData, FxBuildHasher, StataDataset, StataNum, StataValue, StataVariable,
 };
 use crate::estimation::factor::{FittedColumnSpec, FittedComponent, LevelTag, UnseenLevelPolicy};
+use crate::estimation::matlist::matlist_lines;
+use crate::estimation::matrix_text::matrix_list_lines;
 use crate::estimation::ml_common::in_key_order;
 use crate::estimation::ols_direct::is_exact_fit;
+use crate::estimation::ordered_products::matrix_product;
 use crate::estimation::pair_sums::{PairSums, WeightOrder};
 use crate::estimation::result::{
-    AregSampleSignature, EstimationResult, FeGroupKey, FeKeyAtom, NameNotes, POSTED_VARIANCE,
-    UNSCALED_INVERSE,
+    AregSampleSignature, EstimationResult, FITTED_DF_R, FeGroupKey, FeKeyAtom, NameNotes,
+    POSTED_VARIANCE, UNSCALED_INVERSE,
 };
 use crate::runtime::ado_support::{
     build_notes, find_notes, fit_notes, settle_result_notes, with_fit_notes,
@@ -388,17 +392,7 @@ fn mat_mul(a: &StataMatrix, b: &StataMatrix) -> Result<StataMatrix, SessionError
     if a.cols != b.rows {
         return Err(conformability());
     }
-    let (av, bv) = (mat_vals(a), mat_vals(b));
-    let mut out = vec![0.0; a.rows * b.cols];
-    for i in 0..a.rows {
-        for j in 0..b.cols {
-            let mut s = 0.0;
-            for k in 0..a.cols {
-                s += av[i * a.cols + k] * bv[k * b.cols + j];
-            }
-            out[i * b.cols + j] = s;
-        }
-    }
+    let out = matrix_product(&mat_vals(a), &mat_vals(b), [a.rows, a.cols, b.cols]);
     Ok(mat_from(
         a.rows,
         b.cols,
@@ -1924,7 +1918,7 @@ fn coef_view(session: &StataSession) -> Result<CoefView, SessionError> {
     let PostedCoefs { b, v } = posted_coefs(session)?;
     let df_r = match session.e_returns().get_scalar("df_r") {
         Some(StataScalar::Float(v)) if v.is_finite() => Some(*v),
-        _ => None,
+        _ => session.e_returns().macro_number("df_r"),
     };
     Ok(CoefView {
         stripes: b.col_stripes.clone(),
@@ -1998,23 +1992,20 @@ pub(crate) fn has_matrix_ref_candidate(session: &StataSession, text: &str) -> bo
 /// Whether `text` contains any matrix scalar function call (`el(`, `rowsof(`, ...), matched
 /// case-insensitively so uppercase/mixed-case calls (`ROWSOF(`, `DIAG0CNT(`) reach
 /// [`rewrite_statement_refs`] for `r(133)` rejection instead of bypassing via `stmt_cache`.
-#[inline]
 pub(crate) fn contains_matrix_scalar_func(text: &str) -> bool {
-    if !text.contains('(') {
-        return false;
-    }
-    if MATRIX_SCALAR_FUNC_CALLS.iter().any(|f| text.contains(f)) {
-        return true;
-    }
-    if !text.bytes().any(|b| b.is_ascii_uppercase()) {
-        return false;
-    }
-    let bytes = text.as_bytes();
-    MATRIX_SCALAR_FUNC_CALLS.iter().any(|call| {
-        let needle = call.as_bytes();
-        bytes
-            .windows(needle.len())
-            .any(|w| w.eq_ignore_ascii_case(needle))
+    // Each of the calls ends with its only parenthesis: one look at the letters before every
+    // parenthesis of the text answers for all of them.
+    text.match_indices('(').any(|(at, _)| {
+        let head = &text.as_bytes()[..=at];
+        MATRIX_SCALAR_FUNC_CALLS.iter().any(|call| {
+            let call = call.as_bytes();
+            let Some(start) = head.len().checked_sub(call.len()) else {
+                return false;
+            };
+            let last = call.len() - 2;
+            head[start + last].to_ascii_lowercase() == call[last]
+                && head[start..].eq_ignore_ascii_case(call)
+        })
     })
 }
 
@@ -5127,11 +5118,11 @@ impl<'a> MParser<'a, '_> {
                 return Err(SessionError::runtime(111, "matrix not found"));
             }
             self.pos += 1;
-            let m = match v {
-                MVal::Scalar(c) => Cow::Owned(mat_literal_cell(c)),
-                other => other.require_matrix()?,
-            };
-            v = MVal::computed(mat_transpose(&m));
+            // The transpose of a number is that number, by which one can still divide (black-box Stata 19.5).
+            if !matches!(v, MVal::Scalar(_)) {
+                let m = v.require_matrix()?;
+                v = MVal::computed(mat_transpose(&m));
+            }
         }
         self.reject_glued_operand(primary_start)?;
         Ok(v)
@@ -7345,74 +7336,30 @@ fn fmt_cell(v: f64) -> String {
 }
 
 fn matrix_list(session: &mut StataSession, text: &str) -> Result<(), SessionError> {
-    let (main, _) = crate::commands::split_options(text);
+    let (main, options) = crate::commands::split_options(text);
     let name = main.trim();
-    let m = command_matrix(session, name)?.clone();
-    print_matrix(session, name, &m);
+    let m = command_matrix(session, name)?;
+    let lines = matrix_list_lines(name, m, options, session.linesize())?;
+    for line in lines {
+        session.write_output_line(&line);
+    }
     Ok(())
 }
 
 /// `matlist matrix_exp [, options]`: display the value of a matrix expression (a matrix name,
 /// a subscripted range such as `A[1..k, 1..6]`, or any expression `matrix define` accepts).
-/// The display options (`format()`, `title()`, `nodotz`, ...) only change the layout and are
-/// accepted without effect on the listing.
 pub fn exec_matlist(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
-    // The options start at the first comma outside brackets, parentheses and quotes (the
-    // subscript `A[1..k, 1..6]` holds one).
-    let mut depth = 0usize;
-    let mut quoted = false;
-    let mut cut = rest.len();
-    for (i, c) in rest.char_indices() {
-        match c {
-            '"' => quoted = !quoted,
-            '(' | '[' if !quoted => depth += 1,
-            ')' | ']' if !quoted => depth = depth.saturating_sub(1),
-            ',' if !quoted && depth == 0 => {
-                cut = i;
-                break;
-            }
-            _ => {}
-        }
-    }
-    let text = rest[..cut].trim();
-    if text.is_empty() {
-        return Err(SessionError::syntax("matrix expression required"));
+    let (text, options) = crate::commands::split_options(rest);
+    if text.trim().is_empty() {
+        let message = "matrix name or matrix expression required";
+        return Err(SessionError::runtime(100, message));
     }
     // Black-box Stata 19.5: the results that a program is going to return are missing here.
-    let m = matrix_expression(session, text, None)?;
-    print_matrix(session, "", &m);
-    Ok(())
-}
-
-fn print_matrix(session: &mut StataSession, name: &str, m: &StataMatrix) {
-    let mut lines = if name.is_empty() {
-        Vec::new()
-    } else {
-        vec![format!("{name}[{},{}]", m.rows, m.cols)]
-    };
-    let label = |s: &(String, String)| {
-        if s.0.is_empty() {
-            s.1.clone()
-        } else {
-            format!("{}:{}", s.0, s.1)
-        }
-    };
-    let header: String = m
-        .col_stripes
-        .iter()
-        .map(|s| format!("{:>11}", label(s)))
-        .collect();
-    lines.push(format!("{:13}{header}", ""));
-    let v = mat_vals(m);
-    for i in 0..m.rows {
-        let row: String = (0..m.cols)
-            .map(|j| format!("{:>11}", fmt_cell(v[i * m.cols + j])))
-            .collect();
-        lines.push(format!("{:>12} {row}", label(&m.row_stripes[i])));
-    }
-    for line in lines {
+    let m = matrix_expression(session, text.trim(), None)?;
+    for line in matlist_lines(&m, options, session.linesize())? {
         session.write_output_line(&line);
     }
+    Ok(())
 }
 
 // =============================================================================================
@@ -7510,6 +7457,13 @@ fn accum_design(
         let n = sample.n_kept();
         if n == 0 {
             return Err(SessionError::runtime(2000, "no observations"));
+        }
+        // Black-box Stata 19.5: one row was too few before version 19, but not with iweights.
+        if n == 1
+            && session.version_num() < 19.0
+            && sample.weight_kind() != Some(WeightKind::Importance)
+        {
+            return Err(SessionError::runtime(2001, "insufficient observations"));
         }
         let expanded =
             expand_design_matrix(session.dataset(), &sample, &parsed, "", include_constant)?;
@@ -9231,7 +9185,7 @@ pub fn exec_ereturn_post(
     let mut native = None;
     session.swap_active_estimation(&mut native);
     if !repost && !options.noclear {
-        session.clear_estimation();
+        session.clear_estimation_here();
         native = None;
     }
     let changed = Reposted {
@@ -9400,6 +9354,9 @@ fn repost_native_estimation(
                 est.macros.insert(name.to_string(), value.to_string());
             }
         }
+    }
+    if let Some(own) = est.scalars.get("df_r").cloned() {
+        est.scalars.entry(FITTED_DF_R.to_string()).or_insert(own);
     }
     for name in ["N", "df_r"] {
         if let Some(value) = e.get_scalar(name) {
@@ -12094,7 +12051,12 @@ pub fn exec_test(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
             }
         }
         None => {
-            let p = chi2tail(df as f64, wald);
+            // Black-box Stata 19.5: a linear regression without `e(df_r)` has no statistic, but
+            // the p-value of its own degrees of freedom.
+            let (wald, p) = match fitted_df_r(session) {
+                Some(own) => (f64::NAN, ftail(df as f64, own, wald / df as f64)),
+                None => (wald, chi2tail(df as f64, wald)),
+            };
             store.set_scalar("chi2", scalar(wald));
             store.set_scalar("df", scalar(df as f64));
             store.set_scalar("p", scalar(p));
@@ -12443,7 +12405,14 @@ pub fn exec_lincom(session: &mut StataSession, rest: &str) -> Result<(), Session
         }
     }
     let mut view = coef_view(session)?;
-    view.df_r = residual_df_of_cluster_hc(session).or(view.df_r);
+    // Black-box Stata 19.5: unlike `test`, no text of a program counts here, except after `anova`.
+    if session
+        .active_estimation()
+        .is_none_or(|est| est.cmd != "anova")
+    {
+        let has_scalar = session.e_returns().get_scalar("df_r").is_some();
+        view.df_r = fitted_df_r(session).or(view.df_r.filter(|_| has_scalar));
+    }
     if main.contains('=') {
         return Err(SessionError::syntax("lincom: = not allowed in expression"));
     }
@@ -12522,10 +12491,36 @@ pub fn exec_lincom(session: &mut StataSession, rest: &str) -> Result<(), Session
     Ok(())
 }
 
+/// `e(df_r)` as the last linear regression left it, whatever a program has stored since. Black-box
+/// Stata 19.5: `lincom` goes on with it, and so does `test` of a term of `anova`. Results that
+/// came with `ereturn post` have none, and neither have `areg` with clusters other than the absorbed
+/// variable and `xtreg, fe` outside its usual routine (such clusters, `dfadj`, `nonest`, version 13).
+pub(crate) fn fitted_df_r(session: &StataSession) -> Option<f64> {
+    let est = session.active_estimation()?;
+    let text = |name: &str| est.macros.get(name).map(String::as_str);
+    let has_own = match est.cmd.as_str() {
+        "regress" | "rreg" | "anova" | "prais" => true,
+        "areg" => text("clustvar").is_none_or(|var| Some(var) == text("absvar")),
+        "xtreg" => text("estmethod") == Some("xtreg_fe"),
+        _ => false,
+    };
+    let has_prefix = text("prefix").is_some_and(|prefix| !prefix.is_empty());
+    if !has_own || has_prefix || est.macros.contains_key(POSTED_VARIANCE) {
+        return None;
+    }
+    if let Some(df) = residual_df_of_cluster_hc(est) {
+        return Some(df);
+    }
+    let own = est.scalars.get(FITTED_DF_R).or(est.scalars.get("df_r"))?;
+    match own {
+        StataScalar::Float(df) if df.is_finite() => Some(*df),
+        _ => None,
+    }
+}
+
 /// Black-box Stata 19.5: after `regress, vce(hc2 clustvar)` or `vce(hc3 clustvar)`, `lincom` (but not
 /// `test`) takes the rows minus the coefficients, not `e(df_r)`, which counts the clusters.
-fn residual_df_of_cluster_hc(session: &StataSession) -> Option<f64> {
-    let est = session.active_estimation()?;
+fn residual_df_of_cluster_hc(est: &EstimationResult) -> Option<f64> {
     let is_hc = matches!(est.macros.get("vce")?.as_str(), "hc2" | "hc3");
     if est.cmd != "regress" || !is_hc || !est.macros.contains_key("clustvar") {
         return None;
@@ -12688,7 +12683,7 @@ pub fn exec_ttest(session: &mut StataSession, rest: &str) -> Result<(), SessionE
     let level = parse_level(session, opts)?;
     let alpha = (1.0 - level / 100.0) / 2.0;
     let (body, if_expr, in_range) = crate::commands::extract_if_in(main)?;
-    let sample = if session.dataset().n_obs() == 0 {
+    let sample = if session.dataset().n_obs() == 0 && if_expr.is_none() {
         RowSelection::All(0)
     } else {
         eval_row_selection(session, if_expr.as_deref(), in_range.as_ref())?
@@ -12722,7 +12717,7 @@ pub fn exec_ttest(session: &mut StataSession, rest: &str) -> Result<(), SessionE
                 let mo = moments(&vals);
                 let se = mo.sd / mo.n.sqrt();
                 let df = mo.n - 1.0;
-                let t = (mo.mean - mu0) / se;
+                let t = t_ratio(mo.mean - mu0, se);
                 let (lb, ub) = ci(mo.mean, se, df);
                 store.set_scalar("N_1", scalar(mo.n));
                 store.set_scalar("mu_1", scalar(mo.mean));
@@ -12769,7 +12764,7 @@ pub fn exec_ttest(session: &mut StataSession, rest: &str) -> Result<(), SessionE
                     let (ma, mb, md) = (moments(&a), moments(&b), moments(&d));
                     let df = md.n - 1.0;
                     let se = md.sd / md.n.sqrt();
-                    let t = md.mean / se;
+                    let t = t_ratio(md.mean, se);
                     let (se1, se2) = (ma.sd / ma.n.sqrt(), mb.sd / mb.n.sqrt());
                     let (lb1, ub1) = ci(ma.mean, se1, df);
                     let (lb2, ub2) = ci(mb.mean, se2, df);
@@ -12944,7 +12939,7 @@ fn two_sample(
         ((sp2 * (1.0 / ma.n + 1.0 / mb.n)).sqrt(), df)
     };
     let diff = ma.mean - mb.mean;
-    let t = diff / se;
+    let t = t_ratio(diff, se);
     let ci = |m: f64, se: f64, df: f64| {
         let c = invttail(df, alpha);
         (m - c * se, m + c * se)
@@ -13013,38 +13008,33 @@ pub fn exec_ttesti(session: &mut StataSession, rest: &str) -> Result<(), Session
     }
     let level = parse_level(session, opts)?;
     let alpha = (1.0 - level / 100.0) / 2.0;
-    let nums: Vec<f64> = main
-        .split_whitespace()
-        .map(|tok| {
-            tok.parse::<f64>().map_err(|_| {
-                SessionError::syntax(format!("ttesti: invalid numeric argument {tok:?}"))
-            })
-        })
-        .collect::<Result<_, _>>()?;
+    let tokens: Vec<&str> = main.split_whitespace().collect();
     let ci = |m: f64, se: f64, df: f64| {
         let c = invttail(df, alpha);
         (m - c * se, m + c * se)
     };
     let mut store = ReturnStore::default();
-    let table = match nums.as_slice() {
-        [n1, m1, sd1, mu0] => {
-            if *n1 < 1.0 || n1.fract() != 0.0 || *sd1 < 0.0 {
-                return Err(SessionError::runtime(198, "ttesti: invalid arguments"));
+    let table = match tokens.as_slice() {
+        [sample @ .., mu0] if sample.len() == 3 => {
+            let [n1, m1, sd1] = sample_arguments(sample, true)?;
+            let mu0 = number_argument(mu0).ok_or_else(|| not_a_number(mu0))?;
+            if mu0.is_nan() {
+                return Err(SessionError::runtime(416, "missing values encountered"));
             }
             let df = n1 - 1.0;
             let se = sd1 / n1.sqrt();
             let t = (m1 - mu0) / se;
-            let (lb, ub) = ci(*m1, se, df);
+            let (lb, ub) = ci(m1, se, df);
             for (k, v) in [
-                ("N_1", *n1),
-                ("mu_1", *m1),
+                ("N_1", n1),
+                ("mu_1", m1),
                 ("df_t", df),
                 ("t", t),
                 ("p", 2.0 * ttail(df, t.abs())),
                 ("p_l", t_cdf(df, t)),
                 ("p_u", ttail(df, t)),
                 ("se", se),
-                ("sd_1", *sd1),
+                ("sd_1", sd1),
                 ("level", level),
                 ("lb_1", lb),
                 ("ub_1", ub),
@@ -13059,19 +13049,10 @@ pub fn exec_ttesti(session: &mut StataSession, rest: &str) -> Result<(), Session
             };
             t_test(&store, &form)
         }
-        [n1, m1, sd1, n2, m2, sd2] => {
-            if *n1 < 1.0
-                || n1.fract() != 0.0
-                || *n2 < 1.0
-                || n2.fract() != 0.0
-                || *sd1 < 0.0
-                || *sd2 < 0.0
-            {
-                return Err(SessionError::runtime(198, "ttesti: invalid arguments"));
-            }
-            two_sample_summary(
-                &mut store, *n1, *m1, *sd1, *n2, *m2, *sd2, unequal, welch, level,
-            );
+        samples if samples.len() == 6 => {
+            let [n1, m1, sd1] = sample_arguments(&samples[..3], true)?;
+            let [n2, m2, sd2] = sample_arguments(&samples[3..], true)?;
+            two_sample_summary(&mut store, n1, m1, sd1, n2, m2, sd2, unequal, welch, level);
             let form = TTestForm::Two {
                 head: "",
                 names: ["x", "y"],
@@ -13089,6 +13070,14 @@ pub fn exec_ttesti(session: &mut StataSession, rest: &str) -> Result<(), Session
     *session.r_returns_mut() = store;
     session.write_output_line(&table);
     Ok(())
+}
+
+/// The statistic of a t test. A standard error too large for a number gives none, and not 0.
+fn t_ratio(diff: f64, se: f64) -> f64 {
+    if se.is_infinite() {
+        return f64::NAN;
+    }
+    diff / se
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -13131,7 +13120,7 @@ fn two_sample_summary(
         ((sp2 * (1.0 / n1 + 1.0 / n2)).sqrt(), df)
     };
     let diff = m1 - m2;
-    let t = diff / se;
+    let t = t_ratio(diff, se);
     let ci = |m: f64, s: f64, d: f64| {
         let c = invttail(d, alpha);
         (m - c * s, m + c * s)
@@ -13185,7 +13174,7 @@ fn two_sample_summary(
 /// - `I_x(a - 1, b) = I_x(a, b) + g(a - 1, b, x)`, `g(a - 1) = g(a) * a / ((a - 1 + b) * x)`
 ///
 /// where `g(a, b, x) = Gamma(a + b) / (Gamma(a + 1) * Gamma(b)) * x^a * (1 - x)^b`.
-fn noncentral_t_cdf(df: f64, ncp: f64, t: f64) -> f64 {
+pub(crate) fn noncentral_t_cdf(df: f64, ncp: f64, t: f64) -> f64 {
     use statrs::function::beta::beta_reg;
     use statrs::function::gamma::ln_gamma;
 
@@ -14113,6 +14102,20 @@ pub fn exec_hausman(session: &mut StataSession, rest: &str) -> Result<(), Sessio
 
     let mut matched: Vec<(String, usize, usize)> = Vec::new();
     let match_eq_pair = |eq_c: &str, eq_e: &str, matched: &mut Vec<(String, usize, usize)>| {
+        // Where the efficient model has each coefficient first.
+        let mut places_e = HashMap::new();
+        for (j, (ee_s, ne_s)) in be_mat.col_stripes.iter().enumerate() {
+            if ee_s != eq_e || ne_s.starts_with('/') {
+                continue;
+            }
+            if !include_cons && ne_s == "_cons" {
+                continue;
+            }
+            if is_omitted_or_base(ve_mat, j, ne_s) {
+                continue;
+            }
+            places_e.entry(canon_coef_name(ne_s)).or_insert(j);
+        }
         for (ic, (ec_s, nc_s)) in bc_mat.col_stripes.iter().enumerate() {
             if ec_s != eq_c || nc_s.starts_with('/') {
                 continue;
@@ -14123,24 +14126,7 @@ pub fn exec_hausman(session: &mut StataSession, rest: &str) -> Result<(), Sessio
             if is_omitted_or_base(vc_mat, ic, nc_s) {
                 continue;
             }
-            let canon_c = canon_coef_name(nc_s);
-            if let Some(ie) = be_mat
-                .col_stripes
-                .iter()
-                .enumerate()
-                .find_map(|(j, (ee_s, ne_s))| {
-                    if ee_s != eq_e || ne_s.starts_with('/') {
-                        return None;
-                    }
-                    if !include_cons && ne_s == "_cons" {
-                        return None;
-                    }
-                    if is_omitted_or_base(ve_mat, j, ne_s) {
-                        return None;
-                    }
-                    (canon_coef_name(ne_s) == canon_c).then_some(j)
-                })
-            {
+            if let Some(&ie) = places_e.get(&canon_coef_name(nc_s)) {
                 let label = if eq_c.is_empty() {
                     nc_s.clone()
                 } else {
@@ -14701,7 +14687,19 @@ pub fn exec_predictnl(session: &mut StataSession, rest: &str) -> Result<(), Sess
 
     if need_delta {
         let v_vals: Vec<f64> = v_mat.values.iter().map(cell_value).collect();
-        let z_crit = invnormal_tail((1.0 - level / 100.0) / 2.0);
+        // Black-box Stata 19.5: unlike for `nlcom`, only `.` leaves the normal distribution here. With
+        // a negative one or `.a` to `.z` there are no p-values and limits.
+        let old_df = super::nlcom::old_model_df(session)
+            .filter(|df| !matches!(df, StataScalar::Missing(StataMissing::Dot)))
+            .cloned();
+        let old_df_number = old_df
+            .as_ref()
+            .map(|df| super::nlcom::usable_df(df).unwrap_or(0.0));
+        let tail = (1.0 - level / 100.0) / 2.0;
+        let z_crit = match old_df_number {
+            Some(df) => crate::runtime::expr_ext::eval_inv_t_tail_pub(df, tail).unwrap_or(f64::NAN),
+            None => invnormal_tail(tail),
+        };
         let mut var_out = vec![f64::NAN; active_rows.len()];
         let mut se_out = vec![f64::NAN; active_rows.len()];
         let mut wald_out = vec![f64::NAN; active_rows.len()];
@@ -14738,7 +14736,11 @@ pub fn exec_predictnl(session: &mut StataSession, rest: &str) -> Result<(), Sess
             if vr > 0.0 {
                 let w = (yv * yv) / vr;
                 wald_out[idx] = w;
-                p_out[idx] = chi2tail(1.0, w);
+                p_out[idx] = match old_df_number {
+                    Some(df) if df > 0.0 => super::result::two_sided_tail(w.sqrt(), Some(df)),
+                    Some(_) => f64::NAN,
+                    None => chi2tail(1.0, w),
+                };
             }
             lo_out[idx] = yv - z_crit * sr;
             hi_out[idx] = yv + z_crit * sr;
@@ -14768,15 +14770,19 @@ pub fn exec_predictnl(session: &mut StataSession, rest: &str) -> Result<(), Sess
             }
         }
         if session.output_enabled() {
+            let (p_from, limits_from) = match old_df {
+                Some(df) => (format!("F(1,{df})"), format!("t({df})")),
+                None => ("chi-squared(1)".to_string(), "Z".to_string()),
+            };
             if p_var.is_some() {
-                session.write_output_line(
-                    "note: p-values are with respect to the chi-squared(1) distribution.",
-                );
+                session.write_output_line(&format!(
+                    "note: p-values are with respect to the {p_from} distribution."
+                ));
             }
             if ci_vars.is_some() {
-                session.write_output_line(
-                    "note: confidence intervals calculated using Z critical values.",
-                );
+                session.write_output_line(&format!(
+                    "note: confidence intervals calculated using {limits_from} critical values."
+                ));
             }
         }
     }
@@ -14786,6 +14792,50 @@ pub fn exec_predictnl(session: &mut StataSession, rest: &str) -> Result<(), Sess
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// One look at each parenthesis finds the calls that a search for each of the names finds.
+    #[test]
+    fn matrix_functions_are_found_as_by_a_search_for_each() {
+        let by_search = |text: &str| {
+            let text = text.to_ascii_lowercase();
+            MATRIX_SCALAR_FUNC_CALLS
+                .iter()
+                .any(|call| text.contains(call))
+        };
+        let mut texts: Vec<String> = Vec::new();
+        for call in MATRIX_SCALAR_FUNC_CALLS {
+            for before in ["", "x", "(", "é", "a (", "1", "`"] {
+                for cut in 0..call.len() {
+                    texts.push(format!("{before}{}", &call[cut..]));
+                    texts.push(format!("{before}{}", call[cut..].to_uppercase()));
+                    texts.push(format!("{before}{}) b", &call[..cut]));
+                    texts.push(format!("{before}{} {}", &call[..cut], &call[cut..]));
+                }
+            }
+        }
+        let parts = [
+            "e", "L", "l", "(", ")", "of", "rows", "COLS", "det", "é", " ", "trac", "0",
+        ];
+        let mut state = 7_u64;
+        for _ in 0..20_000 {
+            let mut text = String::new();
+            for _ in 0..state % 9 {
+                state = state
+                    .wrapping_mul(6_364_136_223_846_793_005)
+                    .wrapping_add(11);
+                text.push_str(parts[(state >> 33) as usize % parts.len()]);
+            }
+            state = state
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(11);
+            texts.push(text);
+        }
+        let found = texts.iter().filter(|text| by_search(text)).count();
+        assert!(found > 200 && found < texts.len() / 2, "{found}");
+        for text in &texts {
+            assert_eq!(contains_matrix_scalar_func(text), by_search(text), "{text}");
+        }
+    }
 
     /// A look at one cell must not copy the matrix.
     #[test]

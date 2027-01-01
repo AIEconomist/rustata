@@ -1723,6 +1723,14 @@ fn could_grow_at_target(a: &MataValue, b: &MataValue, horizontal: bool) -> bool 
 /// The value that `path` leads to from `root`, if nobody else holds it or anything around it, so that
 /// what is done to it is seen there only.
 fn unshared_value<'a>(root: &'a mut MataValue, path: &[PathStep]) -> Option<&'a mut MataValue> {
+    match unshared_node(root, path)? {
+        NodeMut::Value(v) => Some(v),
+        NodeMut::Elem(_) => None,
+    }
+}
+
+/// Like [`unshared_value`], also for an element of a vector of instances.
+fn unshared_node<'a>(root: &'a mut MataValue, path: &[PathStep]) -> Option<NodeMut<'a>> {
     let mut node = NodeMut::Value(root);
     for step in path {
         node = match (node, step) {
@@ -1740,10 +1748,7 @@ fn unshared_value<'a>(root: &'a mut MataValue, path: &[PathStep]) -> Option<&'a 
             _ => return None,
         };
     }
-    match node {
-        NodeMut::Value(v) => Some(v),
-        NodeMut::Elem(_) => None,
-    }
+    Some(node)
 }
 
 /// `x = a , b` (`horizontal`) or `x = a \ b` in the buffer of `x`, if that is the one of `a` and nobody
@@ -3310,6 +3315,7 @@ impl MataVm {
         let mut errors = parsed.errors.into_iter().peekable();
         self.nesting += 1;
         self.view_copies.clear();
+        crate::stdlib::others_ran();
         let saved_frames = std::mem::take(&mut self.frames);
         self.suspended_frames.push(saved_frames);
         let saved_scope = std::mem::replace(&mut self.scope, opts.scope.clone());
@@ -3377,6 +3383,7 @@ impl MataVm {
     ) -> MataResult<()> {
         self.nesting += 1;
         self.view_copies.clear();
+        crate::stdlib::others_ran();
         let saved_frames = std::mem::take(&mut self.frames);
         self.suspended_frames.push(saved_frames);
         let saved_scope = std::mem::replace(&mut self.scope, opts.scope.clone());
@@ -3416,6 +3423,7 @@ impl MataVm {
         name: &str,
         args: Vec<MataValue>,
     ) -> MataResult<MataValue> {
+        crate::stdlib::others_ran();
         let args: Vec<Arg<'static>> = args.into_iter().map(Arg::Temp).collect();
         self.call_named(host, name, args)
     }
@@ -10250,7 +10258,9 @@ impl MataVm {
         options: ExecStataOptions,
     ) -> MataResult<i32> {
         self.view_copies.clear();
-        host.exec_stata_with_vm(cmd, options, self)
+        let done = host.exec_stata_with_vm(cmd, options, self);
+        crate::stdlib::others_ran();
+        done
     }
 
     // ----- Subscripts -------------------------------------------------------------------
@@ -12222,6 +12232,10 @@ pub(crate) mod tests {
         pub library: BTreeMap<String, String>,
         /// Threads of `try_run_in_pool` (0 = no pool).
         pub threads: usize,
+        /// Files in memory, if the host has no others.
+        pub files: Option<std::cell::RefCell<BTreeMap<PathBuf, Vec<u8>>>>,
+        /// So many bytes were given to `fs_write_bytes`.
+        pub written: Cell<usize>,
     }
 
     impl MataHost for TestHost {
@@ -12445,6 +12459,15 @@ pub(crate) mod tests {
                 self.dataset_revision += 1;
                 return Ok(0);
             }
+            // `write <file>=<text>`, with `~` for the ends of its lines.
+            if let Some((name, text)) = cmd.strip_prefix("write ").and_then(|c| c.split_once('=')) {
+                let text = text.replace('~', "\n").into_bytes();
+                match &self.files {
+                    Some(files) => drop(files.borrow_mut().insert(name.into(), text)),
+                    None => std::fs::write(name, text).unwrap(),
+                }
+                return Ok(0);
+            }
             if cmd.starts_with("replace") {
                 for x in &mut self.column {
                     *x = unary_real(*x, |v| v * 2.0);
@@ -12481,6 +12504,50 @@ pub(crate) mod tests {
         }
         fn resolve_path(&self, path: &str) -> MataResult<PathBuf> {
             Ok(PathBuf::from(path))
+        }
+        fn fs_uses_virtual(&self) -> bool {
+            self.files.is_some()
+        }
+        fn fs_is_file(&self, path: &std::path::Path) -> bool {
+            match &self.files {
+                Some(files) => files.borrow().contains_key(path),
+                None => path.is_file(),
+            }
+        }
+        fn fs_exists(&self, path: &std::path::Path) -> bool {
+            self.fs_is_file(path) || (self.files.is_none() && path.exists())
+        }
+        fn fs_read_bytes(&self, path: &std::path::Path) -> std::io::Result<Vec<u8>> {
+            let Some(files) = &self.files else {
+                return std::fs::read(path);
+            };
+            let bytes = files.borrow().get(path).cloned();
+            bytes.ok_or_else(|| std::io::ErrorKind::NotFound.into())
+        }
+        fn fs_write_bytes(
+            &self,
+            path: &std::path::Path,
+            bytes: &[u8],
+            _: bool,
+            append: bool,
+        ) -> std::io::Result<()> {
+            self.written.set(self.written.get() + bytes.len());
+            let mut files = self.files.as_ref().unwrap().borrow_mut();
+            let file = files.entry(path.to_path_buf()).or_default();
+            if !append {
+                file.clear();
+            }
+            file.extend_from_slice(bytes);
+            Ok(())
+        }
+        fn fs_remove_file(&self, path: &std::path::Path) -> std::io::Result<()> {
+            let Some(files) = &self.files else {
+                return std::fs::remove_file(path);
+            };
+            let removed = files.borrow_mut().remove(path);
+            removed
+                .map(drop)
+                .ok_or_else(|| std::io::ErrorKind::NotFound.into())
         }
         fn rng_uniform(&mut self) -> f64 {
             0.25

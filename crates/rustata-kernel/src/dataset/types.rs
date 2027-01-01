@@ -1381,6 +1381,14 @@ impl<P: PackedNum> PackedCol<P> {
         &self.data
     }
 
+    /// The bits of all cells, as they lie in memory.
+    pub(crate) fn as_raw_bytes(&self) -> &[u8] {
+        let cells = self.data.as_slice();
+        // SAFETY: `PackedNum` is only implemented by types that are `#[repr(transparent)]` over a
+        // number, which has no padding; any address will do for bytes.
+        unsafe { std::slice::from_raw_parts(cells.as_ptr().cast::<u8>(), size_of_val(cells)) }
+    }
+
     /// Borrow the underlying slice mutably, invalidating any cached missingness hint.
     #[inline]
     pub fn as_mut_slice(&mut self) -> &mut [P] {

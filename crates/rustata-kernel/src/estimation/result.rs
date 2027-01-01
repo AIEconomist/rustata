@@ -417,6 +417,10 @@ pub(crate) const UNSCALED_INVERSE: &str = "(X'WX)^-1";
 /// not list it either.
 pub(crate) const POSTED_VARIANCE: &str = "(posted V)";
 
+/// Keeps in `scalars` the `e(df_r)` of the fit itself when `ereturn repost` takes over a new one.
+/// `e()` does not list it either.
+pub(crate) const FITTED_DF_R: &str = "(fitted df_r)";
+
 /// Unified pure-Rust estimation result shared by `regress`, `areg`, `reghdfe`, `ivreg2`,
 /// `ivreghdfe`, `ppmlhdfe`, `logit`, `predict`, `estimates store`/`restore`, and `estout`/`esttab`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -468,6 +472,47 @@ pub struct EstimationResult {
 }
 
 impl EstimationResult {
+    /// A copy without the sample and the columns of the data.
+    #[cfg(any(test, debug_assertions))]
+    pub(crate) fn without_data(&self) -> Self {
+        Self {
+            v: self.v.clone(),
+            extra_matrices: self.extra_matrices.clone(),
+            ..self.without_data_and_matrices()
+        }
+    }
+
+    /// The same, also without `v` and the cells of the other matrices. No `..` here: whoever adds a
+    /// field has to say whether it holds any of them.
+    pub(crate) fn without_data_and_matrices(&self) -> Self {
+        let others = self.extra_matrices.iter();
+        Self {
+            esample: Vec::new(),
+            design: FittedDesignSpec {
+                alias_snapshot: None,
+                ..self.design.clone()
+            },
+            cmd: self.cmd.clone(),
+            depvar: self.depvar.clone(),
+            title: self.title.clone(),
+            stripes: self.stripes.clone(),
+            b: self.b.clone(),
+            v: Vec::new(),
+            scalars: self.scalars.clone(),
+            macros: self.macros.clone(),
+            extra_matrices: others
+                .map(|(name, matrix)| (name.clone(), matrix.without_cells()))
+                .collect(),
+            absorbed_fe: self.absorbed_fe.clone(),
+            absorbed_constant_shift: self.absorbed_constant_shift,
+            prediction_link: self.prediction_link,
+            use_t_dist: self.use_t_dist,
+            areg_sample_signature: self.areg_sample_signature.clone(),
+            ml_model: self.ml_model.clone(),
+            anova_state: self.anova_state.clone(),
+        }
+    }
+
     /// Build `e(b)` as a `1 × k` [`StataMatrix`] with canonical Stata stripes.
     #[must_use]
     pub fn b_matrix(&self) -> StataMatrix {
@@ -629,7 +674,7 @@ impl EstimationResult {
             }
         }
         for (name, val) in &self.scalars {
-            if !order.contains(&name.as_str()) {
+            if !order.contains(&name.as_str()) && name != FITTED_DF_R {
                 e.set_scalar(name.clone(), val.clone());
             }
         }
@@ -1062,8 +1107,9 @@ impl EstimationResult {
         }
         if !display.notable && !coefficient_table::is_shown_later(&self.cmd) {
             let stored = TABLE_COMMANDS.contains(&cmd);
-            let stored = session.r_returns().get_matrix("table").filter(|_| stored);
-            let table = match stored {
+            // Another command leaves `r()` as it was: nobody is noted who does not need it.
+            let stored = stored.then(|| session.r_returns().get_matrix("table"));
+            let table = match stored.flatten() {
                 Some(table) => std::borrow::Cow::Borrowed(table),
                 None => std::borrow::Cow::Owned(self.displayed_table(cmd, level, display.eform)),
             };
@@ -1999,6 +2045,15 @@ pub(crate) fn clear_last_explicit_level() {
 
 fn take_last_explicit_level() -> Option<f64> {
     LAST_EXPLICIT_LEVEL.with(|c| c.take())
+}
+
+/// The `level()` that waits for the command that shows results.
+pub(crate) fn last_explicit_level() -> Option<f64> {
+    LAST_EXPLICIT_LEVEL.with(std::cell::Cell::get)
+}
+
+pub(crate) fn set_last_explicit_level(level: Option<f64>) {
+    LAST_EXPLICIT_LEVEL.with(|c| c.set(level));
 }
 
 /// Parse a `level(#)` argument: a number with `10 <= # <= 99.99` in plain notation and with at

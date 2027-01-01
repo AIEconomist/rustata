@@ -6,7 +6,7 @@ use crate::dataset::ts_ops::{
 };
 use crate::dataset::{
     BYTE_MISSING_BASE, ColumnData, DOUBLE_MISSING_BASE_BITS, INT_MISSING_BASE, LONG_MISSING_BASE,
-    MAX_STATA_BYTE, MAX_STATA_DOUBLE, MAX_STATA_FLOAT, MAX_STATA_INT, MAX_STATA_LONG,
+    LiveSample, MAX_STATA_BYTE, MAX_STATA_DOUBLE, MAX_STATA_FLOAT, MAX_STATA_INT, MAX_STATA_LONG,
     MIN_STATA_BYTE, MIN_STATA_DOUBLE, MIN_STATA_FLOAT, MIN_STATA_INT, MIN_STATA_LONG, PackedDouble,
     StataNum, StataValue, StataVariable, StrLValue,
 };
@@ -23,7 +23,7 @@ mod row_numbers;
 
 use branches::BlockRun;
 use groups::{Groups, Piece};
-pub(crate) use num_fns::{DrawnExpr, SharedFn, draws};
+pub(crate) use num_fns::{Density, DrawnExpr, SharedFn, draws};
 pub(crate) use row_blocks::{DenseRows, RowBlock, count_on, push_rows};
 pub(crate) use row_numbers::RowNumbers;
 
@@ -607,7 +607,7 @@ pub(crate) fn col_fill_packed_block(col: &ColumnData, start: usize, out: &mut [f
 /// Gather canonical packed-`f64` values for `rows` from numeric column `col`, dispatching on
 /// storage type once per chunk.
 #[inline]
-fn col_fill_packed_rows(col: &ColumnData, rows: &[usize], out: &mut [f64]) {
+pub(crate) fn col_fill_packed_rows(col: &ColumnData, rows: &[usize], out: &mut [f64]) {
     debug_assert_eq!(rows.len(), out.len());
     match col {
         ColumnData::Double(v) => {
@@ -1368,7 +1368,7 @@ pub(crate) struct BoundEvalCtx<'a> {
     pub(crate) cols: ColumnView<'a>,
     pub(crate) n_obs: usize,
     pub(crate) by_ctx: Option<&'a ByGroupContext>,
-    pub(crate) e_sample: Option<&'a [bool]>,
+    pub(crate) e_sample: LiveSample<'a>,
 }
 
 impl<'a> BoundEvalCtx<'a> {
@@ -1379,7 +1379,7 @@ impl<'a> BoundEvalCtx<'a> {
             cols: ColumnView::All(ds.variables()),
             n_obs: ds.n_obs(),
             by_ctx: session.by_group_context(),
-            e_sample: ds.active_sample(),
+            e_sample: ds.live_sample(),
         }
     }
 
@@ -1686,6 +1686,12 @@ impl UnaryMathFn {
             Self::Normal => through(values, rustata_mata::stdlib::normals, finite, |_, p| {
                 if p < f64::MIN_POSITIVE { 0.0 } else { p }
             }),
+            Self::NormalDen1 => through(
+                values,
+                vmath::exp,
+                |v| finite(v).map(num_fns::density_exponent),
+                |_, e| e / num_fns::SQRT_2PI,
+            ),
             _ => values.iter_mut().for_each(|v| *v = self.eval_packed(*v)),
         }
     }
@@ -2495,6 +2501,7 @@ impl FlatBoundProg {
             FastKernel::ESample => {
                 if ctx
                     .e_sample
+                    .rows()
                     .and_then(|mask| mask.get(row).copied())
                     .unwrap_or(false)
                 {
@@ -2905,7 +2912,7 @@ impl FlatBoundProg {
                 }
                 FlatOp::ESample => {
                     let dst = &mut stack[sp][..len];
-                    if let Some(mask) = ctx.e_sample {
+                    if let Some(mask) = ctx.e_sample.rows() {
                         for (i, d) in dst.iter_mut().enumerate() {
                             let on = mask.get(chunk.row_at(i)).copied().unwrap_or(false);
                             *d = if on { 1.0 } else { 0.0 };
@@ -3200,6 +3207,7 @@ impl FlatBoundProg {
                 FlatOp::ESample => {
                     let on = ctx
                         .e_sample
+                        .rows()
                         .and_then(|mask| mask.get(row).copied())
                         .unwrap_or(false);
                     stack[sp] = if on { 1.0 } else { 0.0 };
@@ -3581,6 +3589,8 @@ pub(crate) enum AnyNumFn {
     Shared(SharedFn),
     /// It has a rule of its own for missing numbers.
     Any(fn(&[StataNum]) -> StataNum),
+    /// `normalden()` or `lnnormalden()` of two or three numbers.
+    Density(num_fns::Density),
     /// The element of a matrix for one or two subscripts.
     Element(Arc<num_fns::Elements>),
     WithTexts(Arc<num_fns::WithTexts>),
@@ -3591,9 +3601,10 @@ impl AnyNumFn {
     /// Not a part of the loop over the operations, which would get slower for all others.
     #[inline(never)]
     fn of_block(&self, args: &mut [[f64; FLAT_BLOCK_LEN]], len: usize) {
-        if let Self::Shared(function) = self {
-            function.of_block(args, len);
-            return;
+        match self {
+            Self::Shared(function) => return function.of_block(args, len),
+            Self::Density(function) => return function.of_block(args, len),
+            _ => {}
         }
         if let (Self::Finite(value), [numbers]) = (self, &mut *args) {
             for x in &mut numbers[..len] {
@@ -3622,6 +3633,7 @@ impl AnyNumFn {
             Self::Finite(_) if missing() => PACKED_MISSING_DOT,
             Self::Finite(value) => value(args, &[]).map_or(PACKED_MISSING_DOT, pack_f64),
             Self::Shared(function) => function.of_packed(args),
+            Self::Density(function) => function.of_packed(args),
             Self::Element(elements) => elements.at(args),
             Self::WithTexts(function) => function.of_packed(args),
             Self::Any(value) => {
@@ -4412,6 +4424,7 @@ impl BoundNumExpr {
             Self::ESample => {
                 let on = ctx
                     .e_sample
+                    .rows()
                     .and_then(|mask| mask.get(row).copied())
                     .unwrap_or(false);
                 stata_flag(on)
@@ -5831,7 +5844,9 @@ fn eval_namespace_lookup(
     // `return(name)` is what the running r-class program is going to leave in `r(name)`.
     let results = match ns {
         "return" => session.pending_r_returns(),
-        _ => Some(session.r_returns()),
+        "r" => Some(session.r_returns()),
+        // Whoever looks at `r()` is noted.
+        _ => None,
     };
     match ns {
         "r" | "return" => Ok(results
@@ -7961,7 +7976,7 @@ mod coef_reference_tests {
                 cols: ColumnView::All(session.dataset().variables()),
                 n_obs: session.dataset().n_obs(),
                 by_ctx: use_by.then_some(&by_ctx),
-                e_sample: session.dataset().active_sample(),
+                e_sample: session.dataset().live_sample(),
             };
             for src in cases {
                 let ast = parse_expr(src).expect(src);
@@ -8051,7 +8066,7 @@ mod coef_reference_tests {
                 cols: ColumnView::All(session.dataset().variables()),
                 n_obs: session.dataset().n_obs(),
                 by_ctx: use_by.then_some(&by_ctx),
-                e_sample: session.dataset().active_sample(),
+                e_sample: session.dataset().live_sample(),
             };
             for src in exprs {
                 let ast = parse_expr(src).expect(src);

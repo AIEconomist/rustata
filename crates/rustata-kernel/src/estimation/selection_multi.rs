@@ -71,6 +71,7 @@ use crate::estimation::sample::{
     SampleIndexMap, SampleRoleSpec, WeightKind, build_estimation_sample,
     extract_weight_clause_with_default,
 };
+use crate::estimation::system_instruments::Instruments;
 use crate::parallel::for_each_task;
 use crate::runtime::ado_loader::{OptionToken, split_option_tokens};
 use crate::session::{MatrixCell, SessionError, StataMatrix, StataMissing, StataSession};
@@ -1195,6 +1196,20 @@ fn exec_heckman_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
             }
         }
         symmetrize(&mut v_act, p_act);
+        // Black-box Stata 19.5: with a correlation beyond 1, the formula can give variances that no
+        // estimator has. Where a covariance is larger than its two variances allow, the block of the
+        // outcome equation becomes 0, but not its covariances with `lambda`.
+        let is_impossible = (0..p_w).any(|a| {
+            (0..a).any(|c| {
+                let largest = (v_wl[a * p_w + a] * v_wl[c * p_w + c]).sqrt();
+                v_wl[a * p_w + c].abs() > largest
+            })
+        });
+        if is_impossible {
+            for a in 0..px {
+                v_act[a * p_act..a * p_act + px].fill(0.0);
+            }
+        }
         let (_, rank_act) = sym_invsym_pivoted(&v_act, p_act);
 
         let kx = x_exp_sel.spec.n_cols();
@@ -1213,16 +1228,14 @@ fn exec_heckman_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
         let stripes: Vec<(String, String)> =
             design.columns.iter().map(|c| c.stripe.clone()).collect();
 
-        let non_cons_x: Vec<usize> = kept_x
-            .iter()
-            .copied()
-            .filter(|&c| {
-                !matches!(
-                    design.columns[c].components.as_slice(),
-                    [FittedComponent::Constant]
-                )
-            })
-            .collect();
+        // The test leaves out the slopes without a positive variance given everything else in the
+        // model and the slopes that it takes before them.
+        let is_constant =
+            |c: &FittedColumnSpec| matches!(c.components.as_slice(), [FittedComponent::Constant]);
+        let (slopes, others): (Vec<usize>, Vec<usize>) =
+            (0..p_act).partition(|&a| a < px && !is_constant(&design.columns[kept_x[a]]));
+        let tested = pivots_after(&v_act, p_act, &others, slopes);
+        let non_cons_x: Vec<usize> = tested.into_iter().map(|a| kept_x[a]).collect();
         let (chi2, df_m) = wald(&b_full, &v_full, k_total, &non_cons_x);
         let selambda = v_wl[px * p_w + px].sqrt();
 
@@ -1230,7 +1243,12 @@ fn exec_heckman_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
         put(&mut scalars, "N", n_eff);
         put(&mut scalars, "N_selected", n_sel_eff);
         put(&mut scalars, "N_nonselected", n_nonsel_eff);
-        put(&mut scalars, "df_m", df_m as f64);
+        // Without a list of outcome variables, there is no test at all.
+        let df_shown = match design.columns[..kx].iter().all(is_constant) {
+            true => f64::NAN,
+            false => df_m as f64,
+        };
+        put(&mut scalars, "df_m", df_shown);
         put(&mut scalars, "chi2", chi2);
         put(&mut scalars, "p", chi2_tail(df_m as f64, chi2));
         put(&mut scalars, "rho", rho_2s);
@@ -2168,6 +2186,7 @@ fn exec_heckprobit_inner(session: &mut StataSession, rest: &str) -> Result<(), S
         max_iter,
         tolerances: &tolerances,
         cancel: &cancel,
+        reach: None,
     };
     let far = fit.b[px + pz].abs() > 3.0;
     let fit = or_from_elsewhere(&prob, fit, ll_c, far, without_correlation, &call)?;
@@ -5392,11 +5411,52 @@ pub(crate) fn maximize_along_ml(
 /// The iterations that `ml` makes without `iterate()`.
 const ML_ITERATIONS: usize = 300;
 
+/// Those of `wanted` with a positive pivot, in ascending order, when the symmetric matrix `v` is swept
+/// by `others` and then by the largest pivot left among `wanted`.
+fn pivots_after(v: &[f64], p: usize, others: &[usize], mut wanted: Vec<usize>) -> Vec<usize> {
+    let mut left = v.to_vec();
+    let mut kept = Vec::new();
+    for at in 0..p {
+        let k = others.get(at).copied().unwrap_or_else(|| {
+            let size = |&a: &usize| left[a * p + a];
+            let largest = (1..wanted.len()).fold(0, |best, a| {
+                if size(&wanted[a]) > size(&wanted[best]) {
+                    a
+                } else {
+                    best
+                }
+            });
+            wanted.remove(largest)
+        });
+        let pivot = left[k * p + k];
+        if pivot.is_nan() || pivot <= 1e-19_f64.max(1e-9 * v[k * p + k]) {
+            continue;
+        }
+        if at >= others.len() {
+            kept.push(k);
+        }
+        let row = left[k * p..(k + 1) * p].to_vec();
+        for a in 0..p {
+            let share = row[a] / pivot;
+            for (cell, by) in left[a * p..(a + 1) * p].iter_mut().zip(&row) {
+                *cell -= share * by;
+            }
+        }
+    }
+    kept.sort_unstable();
+    kept
+}
+
+/// How far a step of the coefficients moves the linear predictor of any row.
+type Reach<'a> = dyn Fn(&[f64]) -> f64 + 'a;
+
 /// How `ml` was called, for [`or_from_elsewhere`].
-struct MlCall<'a> {
-    max_iter: usize,
-    tolerances: &'a MlTolerances,
-    cancel: &'a crate::session::CancelToken,
+pub(crate) struct MlCall<'a> {
+    pub(crate) max_iter: usize,
+    pub(crate) tolerances: &'a MlTolerances,
+    pub(crate) cancel: &'a crate::session::CancelToken,
+    /// With it, a maximum is taken below a likelihood that rises without an end elsewhere.
+    pub(crate) reach: Option<&'a Reach<'a>>,
 }
 
 /// `fit`, or a higher maximum that the damped optimizer leads to from `start`.
@@ -5407,7 +5467,11 @@ struct MlCall<'a> {
 /// damped optimizer only gives another start: `ml` goes on from there with its own test of concavity
 /// and the tolerances of the command. A fit with a higher likelihood elsewhere is no maximum, so it
 /// is not returned, even if `ml` does not converge from there.
-fn or_from_elsewhere(
+///
+/// Where the likelihood rises towards a limit without an end, it becomes so flat that the tolerances
+/// are met, but there the next step is as long as the one before. At a maximum it is tiny. With
+/// `reach`, such a point gives way to any maximum that the damped optimizer finds.
+pub(crate) fn or_from_elsewhere(
     problem: &dyn MlProblem,
     fit: MlFit,
     simpler: f64,
@@ -5419,10 +5483,21 @@ fn or_from_elsewhere(
         max_iter,
         tolerances,
         cancel,
+        reach,
     } = *call;
-    let sound = fit.converged && lowest_curvature(&fit.derivs.neg_h) > 1e-9;
+    let is_settled = |MlFit { derivs, b, .. }: &MlFit| {
+        reach.is_none_or(|reach| {
+            let inverse = invert_sym(&derivs.neg_h, b.len());
+            inverse.is_some_and(|inverse| reach(&mat_vec(&inverse, &derivs.grad, b.len())) < 0.5)
+        })
+    };
+    let enough = simpler + 1e-3 * simpler.abs().min(1.0);
+    let is_inner = |fit: &MlFit| {
+        let is_sound = fit.converged && lowest_curvature(&fit.derivs.neg_h) > 1e-9;
+        is_sound && fit.derivs.ll > enough && is_settled(fit)
+    };
     let stopped = !fit.converged && max_iter < ML_ITERATIONS;
-    if stopped || sound && !far && fit.derivs.ll > simpler + 1e-3 {
+    if stopped || !far && is_inner(&fit) {
         return Ok(fit);
     }
     let start = start();
@@ -5432,7 +5507,13 @@ fn or_from_elsewhere(
     let near = maximize_damped(problem, start, ML_ITERATIONS, cancel)?;
     let rounding = 1e-9 * fit.derivs.ll.abs().max(1.0);
     let higher = near.derivs.ll > fit.derivs.ll + 1e3 * rounding;
-    if fit.converged && !higher || near.derivs.ll < fit.derivs.ll - rounding {
+    let is_lower = near.derivs.ll < fit.derivs.ll - rounding;
+    if reach.is_some() && is_inner(&fit) && !is_inner(&near) {
+        return Ok(fit);
+    }
+    let is_endless = reach.is_some() && !(fit.converged && is_settled(&fit));
+    let takes_near = is_endless && is_inner(&near);
+    if !takes_near && (fit.converged && !higher || is_lower) {
         return Ok(fit);
     }
     let on = maximize_along_ml(problem, near.b.clone(), max_iter, tolerances, false, cancel)?;
@@ -6833,7 +6914,7 @@ pub(crate) fn temporary_outcome_name(session: &mut StataSession, earlier: usize)
         session.allocate_tempname();
     }
     let name = session.allocate_tempname();
-    session.pop_local_frame();
+    session.drop_local_frame();
     name
 }
 
@@ -6877,35 +6958,6 @@ fn column_references_any(col: &FittedColumnSpec, vars: &BTreeSet<String>) -> boo
         }
         FittedComponent::Constant => false,
     })
-}
-
-fn screen_raw_columns(cols: &[Vec<f64>], w: &[f64], n: usize) -> Vec<usize> {
-    // Weighted Modified Gram-Schmidt column screening (drops exact/near collinear instrument cols)
-    let mut kept = Vec::new();
-    let mut basis: Vec<Vec<f64>> = Vec::new();
-    for (idx, col) in cols.iter().enumerate() {
-        let norm0_sq: f64 = (0..n).map(|i| w[i] * col[i] * col[i]).sum();
-        if norm0_sq <= 1e-24 {
-            continue;
-        }
-        let mut v = col.clone();
-        for q in &basis {
-            let dot: f64 = (0..n).map(|i| w[i] * q[i] * v[i]).sum();
-            for i in 0..n {
-                v[i] -= dot * q[i];
-            }
-        }
-        let rem_sq: f64 = (0..n).map(|i| w[i] * v[i] * v[i]).sum();
-        if rem_sq > 1e-12 * norm0_sq {
-            let inv_n = 1.0 / rem_sq.sqrt();
-            for x in &mut v {
-                *x *= inv_n;
-            }
-            basis.push(v);
-            kept.push(idx);
-        }
-    }
-    kept
 }
 
 fn canonical_col_term(col: &FittedColumnSpec) -> String {
@@ -7023,7 +7075,7 @@ fn exec_system_inner(
 
     for OptionToken { name, arg, .. } in split_option_tokens(opts_raw) {
         let lower = name.to_ascii_lowercase();
-        if lower == "corr" && arg.is_none() {
+        if (lower == "corr" || name == "cor" && cmd == "sureg") && arg.is_none() {
             want_corr = true;
         } else if lower == "nocorr" && arg.is_none() && cmd == "sureg" {
             saw_nocorr = true;
@@ -7694,20 +7746,8 @@ fn exec_system_inner(
             }
         }
 
-        let kept_z = screen_raw_columns(&z_raw_cols, &w, n);
-        let pz = kept_z.len();
-        let mut z_mat = Vec::with_capacity(n * pz);
-        #[allow(clippy::needless_range_loop)]
-        for i in 0..n {
-            for &zc in &kept_z {
-                z_mat.push(z_raw_cols[zc][i]);
-            }
-        }
-        let ztz = cross(&z_mat, &z_mat, &w, n, pz, pz);
-        let ztz_inv = match invert_sym(&ztz, pz) {
-            Some(inv) => inv,
-            None => sym_invsym_pivoted(&ztz, pz).0,
-        };
+        let z_columns: Vec<&[f64]> = z_raw_cols.iter().map(Vec::as_slice).collect();
+        let instruments = Instruments::of(&z_columns, &w);
 
         let mut projected = Vec::with_capacity(m_eq);
         for m in 0..m_eq {
@@ -7774,44 +7814,15 @@ fn exec_system_inner(
                             keep_raw_indices.push(zc);
                         }
                     }
-                    if !dropped_any {
-                        let ztx_j = cross_vec(&z_mat, &col_j, &w, n, pz);
-                        let coef_j = mat_vec(&ztz_inv, &ztx_j, pz);
-                        for i in 0..n {
-                            let mut pred = 0.0;
-                            for q in 0..pz {
-                                pred += z_mat[i * pz + q] * coef_j[q];
-                            }
-                            xh[i * pm + j] = pred;
-                        }
+                    let fitted = if dropped_any {
+                        let columns: Vec<&[f64]> =
+                            keep_raw_indices.iter().map(|&zc| z_columns[zc]).collect();
+                        Instruments::of(&columns, &w).fitted(&col_j)
                     } else {
-                        let sub_raw_cols: Vec<Vec<f64>> = keep_raw_indices
-                            .iter()
-                            .map(|&zc| z_raw_cols[zc].clone())
-                            .collect();
-                        let kept_sub = screen_raw_columns(&sub_raw_cols, &w, n);
-                        let pz_sub = kept_sub.len();
-                        let mut z_sub = Vec::with_capacity(n * pz_sub);
-                        #[allow(clippy::needless_range_loop)]
-                        for i in 0..n {
-                            for &sc in &kept_sub {
-                                z_sub.push(sub_raw_cols[sc][i]);
-                            }
-                        }
-                        let ztz_sub = cross(&z_sub, &z_sub, &w, n, pz_sub, pz_sub);
-                        let ztz_sub_inv = match invert_sym(&ztz_sub, pz_sub) {
-                            Some(inv) => inv,
-                            None => sym_invsym_pivoted(&ztz_sub, pz_sub).0,
-                        };
-                        let ztx_j = cross_vec(&z_sub, &col_j, &w, n, pz_sub);
-                        let coef_j = mat_vec(&ztz_sub_inv, &ztx_j, pz_sub);
-                        for i in 0..n {
-                            let mut pred = 0.0;
-                            for q in 0..pz_sub {
-                                pred += z_sub[i * pz_sub + q] * coef_j[q];
-                            }
-                            xh[i * pm + j] = pred;
-                        }
+                        instruments.fitted(&col_j)
+                    };
+                    for (i, fitted) in fitted.into_iter().enumerate() {
+                        xh[i * pm + j] = fitted;
                     }
                 }
             }

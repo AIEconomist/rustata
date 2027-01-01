@@ -20,6 +20,9 @@ use crate::session::{
     format_macro_number,
 };
 
+use crate::estimation::fvcmd::{check_raw_blanks, unabbreviated_terms};
+use crate::estimation::postest::matching_close;
+
 use super::expr::{eval_scalar_expr, parse_expr};
 use super::macros::{expand_line_mut_cow, unquoted_elements};
 use super::source::{SourceCursor, SourceItem, is_valid_stata_name, program_define_name};
@@ -27,8 +30,7 @@ use super::stmt_cache::line_plan::{Filled, Header, HeaderPlan, forget_text};
 use super::stmt_cache::{CachedStmtSlot, try_exec_cached, validate_num_atom};
 use super::{
     ExecCtx, Flow, PrefixKind, ends_with_operator, execute_expanded, execute_source_at_depth,
-    execute_statement, expand_statement, failed_command, peel_prefixes, tokenize_program_args,
-    with_prefixes,
+    execute_statement, expand_statement, failed_command, peel_prefixes, with_prefixes,
 };
 
 /// A stream of source items a brace block can be collected from.
@@ -1819,7 +1821,7 @@ fn is_prefix_word(word: &str) -> bool {
 /// First word of `input`, split at whitespace, `(` or `:`. The keywords `if` and `while` also end
 /// where a condition is glued on (black-box Stata 19.5: `else if"`x'" == "a" {`, `if!missing(x) {`,
 /// `while-1 {`; a glued digit, `.` or macro reference makes another word: r(199)).
-pub(super) fn leading_word(input: &str) -> (&str, &str) {
+pub(crate) fn leading_word(input: &str) -> (&str, &str) {
     let trimmed = input.trim_start();
     let end = trimmed.find(|c: char| !c.is_ascii_alphabetic());
     let (head, glued) = trimmed.split_at(end.unwrap_or(trimmed.len()));
@@ -2188,7 +2190,7 @@ fn starts_word(text: &str) -> bool {
 }
 
 /// The first byte of `text` outside string literals that `is_it` accepts.
-pub(super) fn find_outside_quotes(
+pub(crate) fn find_outside_quotes(
     text: &str,
     mut is_it: impl FnMut(usize, u8) -> bool,
 ) -> Option<usize> {
@@ -2750,7 +2752,7 @@ fn juxtaposes_operands(expr: &str) -> bool {
 
 /// Split `exp command` at the first top-level whitespace boundary where the left side is a
 /// complete expression and the right side starts a command word.
-pub(super) fn split_condition(text: &str) -> Option<(&str, &str)> {
+pub(crate) fn split_condition(text: &str) -> Option<(&str, &str)> {
     let mut boundaries = Vec::new();
     let mut paren = 0usize;
     visit_outside_quotes(text, |at, byte| match byte {
@@ -3116,11 +3118,16 @@ fn time_series_term(text: &str) -> Option<(usize, String)> {
         let behind = &rest[word..];
         if let Some(inside) = behind.strip_prefix('(') {
             let names = at + word;
-            at = names + behind.find(')')? + 1;
+            at = names + matching_close(behind.as_bytes(), 0, b'(', b')')? + 1;
             let is_number = |c: char| c.is_ascii_digit() || c == '-';
             let is_list = inside.trim_start().starts_with(is_number);
             if is_list && text[at..].starts_with(is_operator) {
                 continue;
+            }
+            if is_list && text[at..].starts_with('(') {
+                // `L(1/2)(x y)` is `L(1/2).(x y)`.
+                at += matching_close(&text.as_bytes()[at..], 0, b'(', b')')? + 1;
+                return Some((at, text[..at].to_string()));
             }
             if !is_list || !text[at..].starts_with('.') {
                 let dot = if word > 0 && !is_list { "." } else { "" };
@@ -3158,6 +3165,32 @@ fn take_time_series_terms(list: &str) -> Result<(String, Vec<String>), SessionEr
     Ok((text, terms))
 }
 
+/// Refuses parentheses that only look like a list. Black-box Stata 19.5: one glued to a name is
+/// r(198) (`x(y)`, but not `a - b(y)`), and one inside another is r(101).
+fn check_list_parentheses(list: &str) -> Result<(), SessionError> {
+    let mut depth = 0_usize;
+    for (at, c) in list.char_indices() {
+        if c == '(' {
+            let ends_word = |c: char| c.is_whitespace() || "()".contains(c);
+            let word = list[..at].rsplit(ends_word).next().unwrap_or("");
+            let ends_range =
+                word.contains('-') || list[..at - word.len()].trim_end().ends_with('-');
+            if !word.is_empty() && !ends_range && !is_storage_type(word) {
+                return Err(invalid_name(list));
+            }
+            if depth > 0 {
+                return Err(SessionError::runtime(101, "( not allowed"));
+            }
+        }
+        match c {
+            '(' => depth += 1,
+            ')' => depth = depth.saturating_sub(1),
+            _ => {}
+        }
+    }
+    Ok(())
+}
+
 /// The elements of `foreach ... of varlist`, repeated names included (`a b a` runs three times).
 ///
 /// Black-box Stata 19.5: blanks around the dash of a range do not matter (`a1 - a3`, `a1 -a3`);
@@ -3190,7 +3223,9 @@ fn resolve_foreach_varlist(
             _ => invalid_name(name),
         })
     };
+    check_raw_blanks(spec)?;
     let (spec, terms) = take_time_series_terms(spec)?;
+    check_list_parentheses(&spec)?;
     let mut terms = terms.into_iter();
     let spaced = space_out(&spec, &['-', '(', ')', ',', '=', '[']);
     let mut words = spaced.split_whitespace().peekable();
@@ -3210,7 +3245,7 @@ fn resolve_foreach_varlist(
             if words.peek() == Some(&"-") || term.contains('#') {
                 return Err(invalid_name(&term));
             }
-            let names = crate::estimation::fvcmd::unabbreviated_terms(session, &term, false)?;
+            let names = unabbreviated_terms(session, &term, false)?;
             let is_string = |name: &String| {
                 let variable = name.rsplit_once('.').map_or(name.as_str(), |(_, v)| v);
                 let variable = dataset.variable(variable);
@@ -4086,13 +4121,7 @@ pub(crate) fn exec_nested_script(
 
     let quiet = command != "do";
     session.push_local_frame();
-    if !args.is_empty() {
-        session.set_local_macro("0", args);
-        for (idx, token) in tokenize_program_args(args).into_iter().enumerate() {
-            session.set_local_macro((idx + 1).to_string(), token);
-        }
-        super::macros::refresh_positional_star(session);
-    }
+    session.set_arguments(args);
     let prev_output = session.output_enabled();
     if quiet {
         session.set_output_enabled(false);
@@ -4100,21 +4129,19 @@ pub(crate) fn exec_nested_script(
     // A do-file is not code of the `.ado` file whose program runs it: it sees no private
     // subprograms of that file, and Mata functions it defines are global (tagged with the
     // do-file's own SHA-256 when it is a `.mata` file).
-    session.push_ado_context(None);
+    session.push_ado_context(None::<Arc<str>>);
     // Black-box Stata 19.5: a `version` statement in a do-file holds only until the do-file
     // ends (`include` shares its caller's version instead).
-    let caller_version = session.version().to_string();
-    let caller_user_version = session.user_version().to_string();
+    let caller_versions = session.versions();
     let outer_caller = session.replace_caller_version(session.version_num());
     let result = keep_else_state(session, |session| {
         execute_source_at_depth(session, &source_name, &source, None, ctx.depth + 1, false)
     });
     session.replace_caller_version(outer_caller);
-    session.set_version(caller_version);
-    session.set_user_version(caller_user_version);
+    session.set_versions(caller_versions);
     session.pop_ado_context();
     session.set_output_enabled(prev_output);
-    session.pop_local_frame();
+    session.drop_local_frame();
     result?;
     if !quiet {
         session.write_output_line("end of do-file");
@@ -4126,43 +4153,33 @@ pub(crate) fn exec_nested_script(
 /// Black-box Stata 19.5: numeric macro names such as `args 0` are valid local macro names, and
 /// without a name nothing happens.
 pub(crate) fn exec_args(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
+    session.name_arguments(&argument_names(rest)?);
+    Ok(())
+}
+
+/// The names behind `args`.
+pub(super) fn argument_names(rest: &str) -> Result<Vec<&str>, SessionError> {
     let names: Vec<&str> = rest.split_whitespace().collect();
-    if names.is_empty() {
-        return Ok(());
-    }
     for name in &names {
         let is_digit_macro = !name.is_empty() && name.bytes().all(|b| b.is_ascii_digit());
         if !is_digit_macro && !is_valid_stata_name(name) {
             return Err(SessionError::syntax(format!("{name} invalid name")));
         }
     }
-    let values: Vec<String> = (1..=names.len())
-        .map(|pos| {
-            session
-                .local_macro(&pos.to_string())
-                .unwrap_or_default()
-                .to_string()
-        })
-        .collect();
-    for (name, value) in names.into_iter().zip(values) {
-        session.set_local_macro(name, value);
-    }
-    Ok(())
+    Ok(names)
 }
 
 /// `error exp`: raise return code `exp` (`error 0` does nothing).
 pub(crate) fn exec_error(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
-    let rest = rest.trim();
-    if rest.is_empty() {
-        return Err(SessionError::syntax("error requires a return code"));
-    }
-    let rc = match eval_scalar_expr(session, rest)? {
-        StataScalar::Float(v) if v.fract() == 0.0 && (0.0..=32_767.0).contains(&v) => v as i32,
-        _ => {
-            return Err(SessionError::syntax(format!(
-                "invalid return code `{rest}`"
-            )));
-        }
+    // Black-box Stata 19.5: the number is rounded, one below 0, above 100000 or missing is r(100000),
+    // and what cannot be read is r(197).
+    let rc = match eval_scalar_expr(session, rest.trim()) {
+        Ok(StataScalar::Float(code)) => match (code + 0.5).floor() {
+            code if (0.0..=100_000.0).contains(&code) => code as i32,
+            _ => 100_000,
+        },
+        Ok(StataScalar::Missing(_)) => 100_000,
+        _ => return Err(SessionError::runtime(197, "invalid syntax")),
     };
     if rc == 0 {
         return Ok(());
@@ -4334,11 +4351,12 @@ mod tests {
     fn a_program_with_nothing_to_remember_goes_on_without() {
         for (lines, is_nothing) in [
             ("", true),
-            ("* text\nargs n", true),
-            ("args n\nforvalues j = 1/`n' {\nlocal y = `j'\n}", true),
-            ("args n\ndisplay `n'", false),
-            ("args n\nlocal y = `n'", false),
-            ("args n\nif `n' > 1 {\nargs n\n}", false),
+            ("* text\ndescribe", true),
+            ("describe\nforvalues j = 1/`1' {\nlocal y = `j'\n}", true),
+            ("args n", false),
+            ("describe\ndisplay `1'", false),
+            ("describe\nlocal y = `1'", false),
+            ("describe\nif `1' > 1 {\ndescribe\n}", false),
         ] {
             let folder = tempfile::tempdir().unwrap();
             let mut session = StataSession::new(folder.path());

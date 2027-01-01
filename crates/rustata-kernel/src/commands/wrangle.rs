@@ -31,11 +31,15 @@ use std::cmp::Ordering;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
 
+use crate::byte_text::display_text;
+use crate::commands::community_helpers::format_cell;
 use crate::commands::data_glue::{collapse_percentile, detail_percentile};
+use crate::commands::inspect::{fit_cell, screen_width};
+use crate::commands::vars_egen::lookup_value_label;
 use crate::commands::{
     RowSelection, abbreviated_variable_index, eval_row_mask, eval_row_selection, extract_if_in,
-    is_valid_stata_varname, join_range_spacing, parse_options, resolve_varlist, split_options,
-    split_quoted_tokens, unquote_stata_string,
+    is_valid_stata_varname, join_range_spacing, parse_options, resolve_varlist, split_file_tokens,
+    split_options, split_quoted_tokens, unquote_stata_string,
 };
 use crate::dataset::dta_io::{DtaSelector, DtaSubset};
 use crate::dataset::{
@@ -1068,7 +1072,7 @@ fn count_merge_codes(codes: &[u8]) -> [usize; 6] {
 /// Black-box Stata 19.5: `n` is another word for `m`, and both are lowercase only.
 fn exec_merge(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     let (main, opts_raw) = split_options(rest);
-    let tokens = split_quoted_tokens(main)?;
+    let tokens = split_file_tokens(main);
     let modern_kind = match tokens
         .first()
         .map(|t| crate::runtime::macros::unquote_stata_literal(t))
@@ -2071,7 +2075,7 @@ fn exec_append(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
         (0..specs.len()).map(|_| vec![None; n_files + 1]).collect();
     #[cfg(not(target_arch = "wasm32"))]
     let threads = session.processors();
-    let mut master_owned = std::mem::take(session.dataset_mut());
+    let mut master_owned = session.exchange_dataset(StataDataset::new());
     let mut stored_samples = master_owned.take_stored_samples();
     stored_samples.add_rows(n_master, total);
     for var in master_owned.into_variables() {
@@ -3135,6 +3139,8 @@ struct ReshapeArgs {
     /// When `Some`, bare `reshape long`/`wide` validates these variables exist and drops any
     /// non-`i`/non-`j`/non-`xij` variables not listed here, persisting `_dta[Res_Xi]`.
     xi_vars: Option<Vec<String>>,
+    /// The algorithm named by option `favor()`.
+    favor: Option<&'static str>,
 }
 
 /// A single explicit or auto-discovered `j` slot pairing its typed [`JValue`] with its raw
@@ -3285,8 +3291,13 @@ fn parse_reshape_args(tail: &str) -> Result<ReshapeArgs, SessionError> {
         legacy_v1: false,
         atwl: String::new(),
         xi_vars: None,
+        favor: None,
     };
-    for opt in parse_options(opts_raw)? {
+    let opts = parse_options(opts_raw)?;
+    if opts.iter().filter(|opt| opt.name == "favor").count() > 1 {
+        return Err(SessionError::option_not_allowed("favor"));
+    }
+    for opt in opts {
         match (opt.name.as_str(), opt.arg.as_deref()) {
             ("i", Some(arg)) => args.i_raw = Some(arg.to_string()),
             ("j", Some(arg)) => {
@@ -3300,7 +3311,17 @@ fn parse_reshape_args(tail: &str) -> Result<ReshapeArgs, SessionError> {
                 args.j_name = Some(name.clone());
             }
             (name, None) if opt_is(name, "string", 3) => args.string = true,
-            ("fast", None) => {}
+            ("favor", Some(arg)) => {
+                args.favor = match unquote_stata_string(arg)?.trim() {
+                    "" => None,
+                    "memory" => Some("memory"),
+                    "speed" => Some("speed"),
+                    other if other.contains(' ') => {
+                        return Err(SessionError::runtime(103, "option favor() invalid"));
+                    }
+                    _ => return Err(SessionError::syntax("option favor() invalid")),
+                }
+            }
             _ => return Err(SessionError::option_not_allowed(&opt.name)),
         }
     }
@@ -3337,7 +3358,18 @@ fn load_reshape_args_from_chars(session: &StataSession) -> Result<ReshapeArgs, S
     }
     let j_list =
         get("ReS_jv").map(|s| s.split_whitespace().map(str::to_string).collect::<Vec<_>>());
-    let string = get("ReS_str").is_some_and(|s| s == "1");
+    let string = match get("ReS_str").as_deref() {
+        Some("1") => true,
+        Some("0") => false,
+        // Black-box Stata 19.5: another value matters only where the data are long.
+        _ if session.dataset().variable(&j_name).is_none() => false,
+        Some(other) => match other.parse::<f64>() {
+            Ok(0.0) => false,
+            Ok(_) => return Err(SessionError::type_mismatch("type mismatch")),
+            Err(_) => return Err(SessionError::runtime(111, format!("{other} not found"))),
+        },
+        None => return Err(SessionError::syntax("invalid syntax")),
+    };
     let legacy_v1 = get("ReS_ver").is_some_and(|s| s == "v.1");
     let xi_vars =
         get("Res_Xi").map(|s| s.split_whitespace().map(str::to_string).collect::<Vec<_>>());
@@ -3353,6 +3385,7 @@ fn load_reshape_args_from_chars(session: &StataSession) -> Result<ReshapeArgs, S
         legacy_v1,
         atwl,
         xi_vars,
+        favor: None,
     })
 }
 
@@ -3447,6 +3480,15 @@ fn reshape_uses_favor_memory(session: &StataSession) -> bool {
         Some("speed") => false,
         _ => session.user_version_num() < 19.0 || session.version_num() <= 10.0,
     }
+}
+
+/// Keeps the choice of option `favor()` as `reshape favor` does, and returns whether the algorithm is
+/// `favor memory`. Black-box Stata 19.5: it is kept along with `_dta[ReS_j]`, whatever fails later.
+fn keep_favor(session: &mut StataSession, favor: Option<&str>) -> bool {
+    if let Some(favor) = favor {
+        write_partial_reshape_chars(session, &[("ReS_favor", favor.to_string())], false);
+    }
+    reshape_uses_favor_memory(session)
 }
 
 /// Resolve a single variable token that may contain Stata's `~` single-variable wildcard (works
@@ -4448,6 +4490,19 @@ fn drop_unattached_value_labels(ds: &mut StataDataset, attached: &HashSet<String
 
 /// `reshape long|wide|i|j|xij|xi|clear|query|error|groups|vars|cons ...`.
 fn exec_reshape(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
+    let size = |ds: &StataDataset| (ds.n_obs(), ds.variables().len());
+    let (clean, before) = (!session.dataset().is_dirty(), size(session.dataset()));
+    let done = run_reshape(session, rest);
+    // Black-box Stata 19.5: what `reshape` keeps in characteristics is no change of the data.
+    let command = rest.trim_start().to_ascii_lowercase();
+    let reshapes = command.starts_with("long") || command.starts_with("wide");
+    if clean && (done.is_err() || !reshapes) && size(session.dataset()) == before {
+        session.dataset_mut().mark_clean();
+    }
+    done
+}
+
+fn run_reshape(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     let trimmed = rest.trim_start();
     let (sub, tail) = match trimmed.find(|c: char| c.is_whitespace() || c == ',') {
         Some(idx) => (&trimmed[..idx], &trimmed[idx..]),
@@ -4466,6 +4521,17 @@ fn exec_reshape(session: &mut StataSession, rest: &str) -> Result<(), SessionErr
                     }
                     if has_missing(ds, j_var) {
                         let message = format!("variable {} contains missing values", j_var.name);
+                        return Err(SessionError::runtime(498, message));
+                    }
+                    let padded = |row| match Cell::of(j_var.data(), row) {
+                        Cell::Str(text) => text.starts_with(b" ") || text.ends_with(b" "),
+                        Cell::Num(_) => false,
+                    };
+                    if (0..ds.n_obs()).any(padded) {
+                        let message = format!(
+                            "variable {} has values with leading or trailing blanks",
+                            j_var.name
+                        );
                         return Err(SessionError::runtime(498, message));
                     }
                     for name in args.i_raw.iter().flat_map(|i| i.split_whitespace()) {
@@ -5118,7 +5184,7 @@ fn reshape_long(session: &mut StataSession, mut args: ReshapeArgs) -> Result<(),
         ],
         false,
     );
-    let favor_memory = reshape_uses_favor_memory(session);
+    let favor_memory = keep_favor(session, args.favor);
     let string_j = args.list_is_string();
     let listed_slots = args.listed_slots(favor_memory);
     let ds = session.dataset();
@@ -5731,7 +5797,6 @@ fn reshape_wide(session: &mut StataSession, mut args: ReshapeArgs) -> Result<(),
             }
         }
     }
-    let favor_memory = reshape_uses_favor_memory(session);
     write_partial_reshape_chars(
         session,
         &[
@@ -5765,6 +5830,7 @@ fn reshape_wide(session: &mut StataSession, mut args: ReshapeArgs) -> Result<(),
             format!("variable {j_name} is numeric; string option not allowed")
         }));
     }
+    let favor_memory = keep_favor(session, args.favor);
     // Direct `reshape wide <varlist>, ...` (without `@` placeholders or `atwl()`) expands full
     // Stata varlists: wildcards (`*`, `?`, `~`), `_all`, dash ranges (`a-b` / `a - b` with
     // abbreviated endpoints), grouping parentheses, and unique prefix abbreviations. Stepwise
@@ -6261,6 +6327,11 @@ fn reshape_wide(session: &mut StataSession, mut args: ReshapeArgs) -> Result<(),
             .zip(&j_values)
             .take_while(|(l, o)| l == o)
             .count();
+        if j_values.is_empty() && sorted_listed.len() == 1 && ds.n_obs() > 0 {
+            // Black-box Stata 19.5; two such values give data without any `xij`.
+            let message = "no observation has the listed value of j";
+            return Err(SessionError::runtime(3202, message));
+        }
         sorted_listed
             .into_iter()
             .take(p)
@@ -8716,17 +8787,42 @@ pub fn exec_stack(session: &mut StataSession, rest: &str) -> Result<(), SessionE
     Ok(())
 }
 
-/// Text of a `-> g = 1, h = "a"` by-group header for the group starting at `row`.
+/// The line `-> g = 1, h = a` in front of the results of the group that starts at `row`, as
+/// `display` takes it.
+///
+/// Black-box Stata 19.5: values stand in their format or as their value label without the blanks
+/// around it. A string that is wider than 40 columns ends in `..`, and `display` reads its
+/// directives.
 #[must_use]
 pub fn by_group_header(ds: &StataDataset, by_vars: &[String], row: usize) -> String {
-    let parts: Vec<String> = by_vars
-        .iter()
-        .filter_map(|name| {
-            let var = ds.variable(name)?;
-            Some(format!("{name} = {}", Cell::of(var.data(), row).text()))
-        })
-        .collect();
+    let part = |name: &String| {
+        let var = ds.variable(name)?;
+        let value = var.data().get(row)?;
+        let text = match &value {
+            StataValue::Numeric(number) => match lookup_value_label(ds, var, *number) {
+                Some(label) => without_directives(display_text(label).trim_ascii()),
+                None => format_cell(*number, &var.display_format).trim().to_string(),
+            },
+            text => {
+                let text = String::from_utf8_lossy(text.as_bytes_if_string()?);
+                let width = screen_width(&text).min(40);
+                fit_cell(&text, width, true)
+            }
+        };
+        Some(format!("{name} = {text}"))
+    };
+    let parts: Vec<String> = by_vars.iter().filter_map(part).collect();
     format!("-> {}", parts.join(", "))
+}
+
+/// `text` for `display`, which is to print its braces.
+fn without_directives(text: &str) -> String {
+    let brace = |ch: char| match ch {
+        '{' => "{c -(}".to_string(),
+        '}' => "{c )-}".to_string(),
+        ch => ch.to_string(),
+    };
+    text.chars().map(brace).collect()
 }
 
 #[cfg(test)]

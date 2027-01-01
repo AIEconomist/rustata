@@ -4,6 +4,9 @@
 //! and not after a jump back to its start. Before the first pass of an innermost loop there is a
 //! step that makes many passes at once, if [`crate::number_blocks`] can read them.
 
+#[cfg(any(test, debug_assertions))]
+pub(crate) mod checks;
+
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicU8, AtomicU64, Ordering};
 
@@ -444,7 +447,18 @@ pub(crate) fn order(
     let only = loops.values().next().filter(|_| loops.len() == 1);
     let end = only.and_then(|&lp| writer.count_of(lp));
     let (steps, mut blocks) = (writer.steps, writer.blocks);
+    #[cfg(any(test, debug_assertions))]
+    let (single, starts) = (
+        steps.clone(),
+        blocks.iter().map(|lp| lp.start).collect::<Vec<_>>(),
+    );
     let steps = joined(&steps, &mut blocks);
+    #[cfg(any(test, debug_assertions))]
+    checks::check_joined(
+        &single,
+        &steps,
+        starts.into_iter().zip(blocks.iter().map(|lp| lp.start)),
+    );
     Ordered { steps, blocks, end }
 }
 

@@ -309,6 +309,7 @@ use dist::ttail;
 pub use dist::{Numeric, count, ln_normal, normal, normals, numeric_function};
 mod ext;
 mod files;
+pub(crate) use files::others_ran;
 mod optimize;
 pub mod random;
 mod regex;

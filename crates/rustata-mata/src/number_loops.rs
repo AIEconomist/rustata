@@ -4,7 +4,8 @@
 //! holds, and it takes and clears temporary values. Such a loop is translated once more here, into
 //! [`Do`] steps on a list of numbers: its scalar variables, its temporary values and its constants.
 //! All that is checked once per loop (each variable is a real scalar or a real matrix) needs no
-//! check per pass.
+//! check per pass. A member of a struct or class instance (`s.y`, `this.k`) is a variable like any
+//! other: see [`Member`].
 //!
 //! Whatever else a loop contains leads out of it: an instruction that is not a [`Do`], a subscript
 //! that no cell has, a missing argument of `sqrt()`. [`Stop`] then names an instruction before which
@@ -19,9 +20,13 @@ use crate::ast::{BinaryOp, UnaryOp};
 use crate::bytecode::{BcLoopMeta, BcOp, BytecodeFunc};
 use crate::number_blocks;
 use crate::number_order::{self, BlockLoop, Made, Ordered, Wait};
+use crate::shortcuts::MAX_STEPS;
 use crate::stdlib::{Arguments, OfReals, of_reals};
 use crate::value::MataReal;
 use crate::vm::{arith, real_bool, scalar_binary_real, truth, unary_real};
+
+#[cfg(any(test, debug_assertions))]
+mod checks;
 
 /// Place of a number in the list.
 pub(crate) type Place = u16;
@@ -37,6 +42,9 @@ const PASSES_BEFORE_BLOCKS: u64 = PASSES_PER_LOOK;
 /// If fewer passes are left in a loop, it goes on without blocks. A loop that has made as many gets
 /// them in any case: it runs again and again.
 const PASSES_FOR_BLOCKS: u64 = 8 * PASSES_PER_LOOK;
+
+/// The translation with fewer passes is not worth its start.
+const PASSES_WORTH_A_START: u64 = 4;
 
 /// The longest wait after passes that were too few to be worth the start of the translation.
 const LONGEST_WAIT: u8 = 250;
@@ -368,6 +376,23 @@ pub(crate) enum Holds {
     Column,
 }
 
+/// A member that a loop uses like a variable. It is taken from its instance when the loop starts and
+/// is back there when it stops, so nobody sees it anywhere else. Its position comes from an inline
+/// cache, which holds only what the function may use, or is looked up with the same checks.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct Member {
+    /// The variable that holds the instance.
+    pub(crate) base: u16,
+    pub(crate) path: Vec<MemberStep>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct MemberStep {
+    pub(crate) field_idx: u16,
+    /// The inline caches of all places in the loop that name this member.
+    pub(crate) caches: Vec<u16>,
+}
+
 /// A matrix that the loop does not change, or a part of it.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) struct Read {
@@ -418,6 +443,10 @@ pub(crate) struct Plan {
     pub(crate) calls: Vec<Call>,
     /// The function in `calls`, whether the matrix is one of `own`, and its number there.
     pub(crate) sizes: Vec<(u16, bool, u16)>,
+    /// The members among the variables above. Their numbers are larger than those of registers.
+    pub(crate) members: BTreeMap<u16, Member>,
+    #[cfg(any(test, debug_assertions))]
+    needs: number_order::checks::Needs,
 }
 
 /// The cells of a matrix during a loop.
@@ -603,6 +632,11 @@ const fn starts_with_blocks() -> bool {
 use tests::starts_with_blocks;
 
 impl Plan {
+    /// The instruction that goes on after `stop`.
+    pub(crate) fn next(&self, stop: &Stop) -> usize {
+        self.exits[stop.exit as usize].pc as usize
+    }
+
     /// Run the loop from the start of a pass until it ends or stops.
     pub(crate) fn run(
         &self,
@@ -628,7 +662,16 @@ impl Plan {
             return stop;
         }
         let ordered = self.with_blocks.get_or_init(|| {
-            number_order::order(true, &self.code, &self.numbers, &self.calls, &self.sizes)
+            let ordered =
+                number_order::order(true, &self.code, &self.numbers, &self.calls, &self.sizes);
+            #[cfg(any(test, debug_assertions))]
+            number_order::checks::check_steps(
+                &ordered.steps,
+                &ordered.blocks,
+                &self.numbers,
+                &self.needs,
+            );
+            ordered
         });
         self.run_ordered(ordered, memory, around, is_interrupted)
     }
@@ -1123,13 +1166,15 @@ impl Plan {
         }
     }
 
-    /// Translate the loop `lp` of `func`. `None` if no pass can stay in the translation.
-    pub(crate) fn of(func: &BytecodeFunc, lp: &BcLoopMeta) -> Option<Self> {
+    /// Translate the loop `lp` of `func`. `None` if no pass can stay in the translation. Without
+    /// `with_members`, an instruction that uses one leads out of the loop.
+    fn of(func: &BytecodeFunc, lp: &BcLoopMeta, with_members: bool) -> Option<Self> {
         let pcs = lp.header_pc as usize..lp.exit_pc as usize;
         if pcs.len() > MOST_INSTRUCTIONS {
             return None;
         }
         let mut reader = Reader::new(func, pcs.start);
+        reader.with_members = with_members;
         for pc in pcs {
             reader.read(pc);
         }
@@ -1151,6 +1196,12 @@ enum Waiting {
         matrix: Option<u16>,
         /// The two arguments stand in one matrix.
         is_joined: bool,
+    },
+    /// An instance, and the members on the way to the one that is meant: `field_idx` and `ic_idx`.
+    Part {
+        base: u16,
+        path: Vec<(u16, u16)>,
+        is_changed: bool,
     },
 }
 
@@ -1198,6 +1249,9 @@ struct Reader<'a> {
     changed: BTreeSet<u16>,
     exits: Vec<Exit>,
     calls: Vec<Call>,
+    with_members: bool,
+    /// The members that have numbers as variables, from `func.num_regs` on.
+    members: Vec<Member>,
     /// The function and the variable of each [`Do::Size`].
     sizes: Vec<(u16, u16)>,
     /// Where each of them is.
@@ -1205,6 +1259,10 @@ struct Reader<'a> {
     /// Where the value of a temporary register is. Each step gives its value a place of its own, and
     /// only where several steps lead to one do all of them put it at one place, its home.
     held: BTreeMap<u16, Place>,
+    /// A home gets another number each time that ways meet, and only there. So it stands for its own
+    /// register and for nothing else: another register, a subscript or an argument gets a copy
+    /// ([`Self::handed_on`]). A cell can be known to have got its number from there, but only until
+    /// the home gets the next one, and who reads that cell gets a copy, too.
     homes: BTreeMap<u16, Place>,
     waiting: Vec<Waiting>,
     /// Temporary registers with `(a, b)`, which only `min()` and `max()` read.
@@ -1217,6 +1275,8 @@ struct Reader<'a> {
     before: Before,
     /// Steps can be reached here.
     is_reached: bool,
+    #[cfg(any(test, debug_assertions))]
+    facts: checks::Facts,
 }
 
 impl<'a> Reader<'a> {
@@ -1247,6 +1307,8 @@ impl<'a> Reader<'a> {
             changed: BTreeSet::new(),
             exits: Vec::new(),
             calls: Vec::new(),
+            with_members: true,
+            members: Vec::new(),
             sizes: Vec::new(),
             size_places: Vec::new(),
             held: BTreeMap::new(),
@@ -1257,6 +1319,8 @@ impl<'a> Reader<'a> {
             joined: Vec::new(),
             before: Before::default(),
             is_reached: false,
+            #[cfg(any(test, debug_assertions))]
+            facts: checks::Facts::of(func),
         }
     }
 
@@ -1271,6 +1335,8 @@ impl<'a> Reader<'a> {
             self.held.clear();
             self.known.clear();
             self.since_target = self.code.len();
+            #[cfg(any(test, debug_assertions))]
+            self.facts.ways.clone_from(&self.code);
             self.is_reached = true;
         }
         self.starts.push(self.code.len() as u32);
@@ -1290,6 +1356,15 @@ impl<'a> Reader<'a> {
         if self.instruction(pc).is_none() {
             self.give_up();
         }
+        #[cfg(any(test, debug_assertions))]
+        self.check_state(pc);
+    }
+
+    /// Every step is added here.
+    fn push(&mut self, step: Do) {
+        #[cfg(any(test, debug_assertions))]
+        self.check_change(&step);
+        self.code.push(step);
     }
 
     /// Leave the loop before the statement part that is being read.
@@ -1299,12 +1374,14 @@ impl<'a> Reader<'a> {
         self.code.truncate(self.before.steps);
         self.kinds = std::mem::take(&mut self.before.kinds);
         let exit = self.exit();
-        self.code.push(Do::Leave { exit });
+        self.push(Do::Leave { exit });
         self.is_reached = false;
     }
 
     /// The exit before the statement part that is being read.
     fn exit(&mut self) -> u16 {
+        #[cfg(any(test, debug_assertions))]
+        self.check_exit();
         if let Some(exit) = self.before.exit {
             return exit;
         }
@@ -1332,7 +1409,52 @@ impl<'a> Reader<'a> {
     }
 
     fn is_temporary(&self, reg: u16) -> bool {
-        reg >= self.func.num_locals
+        (self.func.num_locals..self.func.num_regs).contains(&reg)
+    }
+
+    /// The number as a variable of the member that `path` leads to. Without a path, `base` itself.
+    fn member(&mut self, base: u16, path: &[(u16, u16)]) -> Option<u16> {
+        if path.is_empty() {
+            return Some(base);
+        }
+        if !self.with_members || path.len() > MAX_STEPS {
+            return None;
+        }
+        let is_it = |member: &Member| {
+            let fields = member.path.iter().map(|step| step.field_idx);
+            member.base == base && fields.eq(path.iter().map(|&(field_idx, _)| field_idx))
+        };
+        let place = match self.members.iter().position(is_it) {
+            Some(place) => place,
+            None => {
+                let step = |&(field_idx, _): &(u16, u16)| MemberStep {
+                    field_idx,
+                    caches: Vec::new(),
+                };
+                let path = path.iter().map(step).collect();
+                self.members.push(Member { base, path });
+                self.members.len() - 1
+            }
+        };
+        for (step, &(_, cache)) in self.members[place].path.iter_mut().zip(path) {
+            if !step.caches.contains(&cache) {
+                step.caches.push(cache);
+            }
+        }
+        self.func.num_regs.checked_add(u16::try_from(place).ok()?)
+    }
+
+    /// The member that has just been named without a subscript, and whether it is to be changed.
+    fn named(&mut self) -> Option<(u16, bool)> {
+        let Waiting::Part {
+            base,
+            path,
+            is_changed,
+        } = self.waiting.pop()?
+        else {
+            return None;
+        };
+        Some((self.member(base, &path)?, is_changed))
     }
 
     /// Where the scalar in `reg` is.
@@ -1388,12 +1510,17 @@ impl<'a> Reader<'a> {
 
     /// The place of the result of `step`, which has none yet. A step that is known has made it.
     fn value(&mut self, step: Do) -> Option<Place> {
-        let known = self.known.iter().find(|(known, _)| *known == step.plain());
-        if let Some(&(_, place)) = known {
+        let known = self
+            .known
+            .iter()
+            .position(|(known, _)| *known == step.plain());
+        if let Some(at) = known {
+            let place = self.handed_on(self.known[at].1)?;
+            self.known[at].1 = place;
             return Some(place);
         }
         let place = self.new_place(Holds::Temporary)?;
-        self.code.push(step.with_result(place));
+        self.push(step.with_result(place));
         // A jump may take the place of a condition: see `leave_unless`.
         let is_condition = matches!(
             step,
@@ -1441,10 +1568,27 @@ impl<'a> Reader<'a> {
             Some(step) => {
                 self.code.pop();
                 self.forget(from);
-                self.code.push(step.with_result(home));
+                self.push(step.with_result(home));
             }
-            None => self.code.push(Do::Copy { dst: home, from }),
+            None => self.push(Do::Copy { dst: home, from }),
         }
+    }
+
+    fn is_home(&self, place: Place) -> bool {
+        self.homes.values().any(|&home| home == place)
+    }
+
+    /// Where the number at `place` is for somebody else than the register that has its home there.
+    fn handed_on(&mut self, place: Place) -> Option<Place> {
+        if !self.is_home(place) {
+            return Some(place);
+        }
+        let copy = self.new_place(Holds::Temporary)?;
+        self.push(Do::Copy {
+            dst: copy,
+            from: place,
+        });
+        Some(copy)
     }
 
     /// The steps that every way to the next one has made.
@@ -1453,8 +1597,10 @@ impl<'a> Reader<'a> {
     }
 
     /// The last step, if it gives the temporary number at `place` and no register stands for that.
+    /// The step to a home stays: other ways lead to where that is read.
     fn last_for(&self, place: Place) -> Option<Do> {
         let is_free = self.numbers[place as usize] == Holds::Temporary
+            && !self.is_home(place)
             && self.held.values().all(|&held| held != place);
         let last = self.sure_steps().last().copied();
         last.filter(|step| is_free && step.result() == Some(place))
@@ -1467,13 +1613,14 @@ impl<'a> Reader<'a> {
             return None;
         }
         let place = self.number(local)?;
-        let copies: Vec<u16> = (self.held.iter())
-            .filter(|&(_, &held)| held == place)
-            .map(|(&reg, _)| reg)
-            .collect();
-        for reg in copies {
-            self.held.remove(&reg);
-            self.bring_home(reg, place, false);
+        if self.held.values().any(|&held| held == place) {
+            let copy = self.new_place(Holds::Temporary)?;
+            self.push(Do::Copy {
+                dst: copy,
+                from: place,
+            });
+            let held = self.held.values_mut();
+            (held.filter(|held| **held == place)).for_each(|held| *held = copy);
         }
         self.forget(place);
         self.changed.insert(local);
@@ -1533,27 +1680,76 @@ impl<'a> Reader<'a> {
                 consume_src,
                 expr_dst,
                 ..
+            } => self.store(local, (src, consume_src), expr_dst)?,
+            BcOp::GetFieldLocal {
+                dst,
+                local,
+                field_idx,
+                ic_idx,
             } => {
-                let is_plain = expr_dst.is_none_or(|reg| self.is_temporary(reg));
-                if self.is_temporary(local) || !self.waiting.is_empty() || !is_plain {
+                let member = self.member(local, &[(field_idx, ic_idx)])?;
+                let place = self.number(member)?;
+                self.hold(dst, place)?;
+            }
+            BcOp::SetFieldLocal {
+                local,
+                field_idx,
+                ic_idx,
+                src,
+                consume_src,
+                expr_dst,
+                ..
+            } => {
+                let member = self.member(local, &[(field_idx, ic_idx)])?;
+                self.store(member, (src, consume_src), expr_dst)?;
+            }
+            BcOp::EolPushLocal { local, .. } => self.waiting.push(Waiting::Part {
+                base: local,
+                path: Vec::new(),
+                is_changed: false,
+            }),
+            BcOp::PlacePushLocal { local, .. } => self.waiting.push(Waiting::Part {
+                base: local,
+                path: Vec::new(),
+                is_changed: true,
+            }),
+            BcOp::EolStepField {
+                field_idx,
+                ic_idx,
+                arrow: false,
+            }
+            | BcOp::PlaceStepField { field_idx, ic_idx } => match self.waiting.last_mut()? {
+                Waiting::Part { path, .. } => path.push((field_idx, ic_idx)),
+                _ => return None,
+            },
+            BcOp::EolPushShape | BcOp::PlacePushShape => {
+                let (local, is_changed) = self.named()?;
+                self.subscripted(local, is_changed)?;
+            }
+            BcOp::PlaceStepIndex => {
+                let Waiting::Cell { .. } = self.waiting.last()? else {
                     return None;
+                };
+            }
+            BcOp::EolToReg { dst } => {
+                let (local, _) = self.named()?;
+                let place = self.number(local)?;
+                self.hold(dst, place)?;
+            }
+            BcOp::PlaceWritePop {
+                src,
+                consume_src,
+                expr_dst,
+                keep_place: false,
+                ..
+            } => {
+                if let Waiting::Part { .. } = self.waiting.last()? {
+                    let (local, _) = self.named()?;
+                    return self.store(local, (src, consume_src), expr_dst);
                 }
-                let from = self.operand(src, consume_src)?;
-                let dst = self.changed(local)?;
-                // The step before gave the value: it can give it to the variable at once.
-                match self.last_for(from).filter(|_| consume_src) {
-                    Some(step) => {
-                        self.code.pop();
-                        let step = self.simple(step.with_result(dst));
-                        self.code.push(step);
-                        let known = self.known.iter_mut();
-                        (known.filter(|known| known.1 == from)).for_each(|known| known.1 = dst);
-                    }
-                    None if from != dst => self.code.push(Do::Copy { dst, from }),
-                    None => {}
-                }
+                let from = self.write_cell(src, consume_src)?;
                 if let Some(reg) = expr_dst {
-                    self.hold(reg, dst)?;
+                    self.hold(reg, from)?;
                 }
             }
             BcOp::AssignLocalCompound {
@@ -1569,7 +1765,7 @@ impl<'a> Reader<'a> {
                 let b = self.operand(rhs, consume_rhs)?;
                 let dst = self.changed(local)?;
                 let step = self.simple(Self::binary(op, a, b)?.with_result(dst));
-                self.code.push(step);
+                self.push(step);
                 if let Some(reg) = expr_dst {
                     self.hold(reg, dst)?;
                 }
@@ -1578,13 +1774,13 @@ impl<'a> Reader<'a> {
                 let place = self.changed(local)?;
                 if let Some(reg) = dst.filter(|_| !op.is_prefix()) {
                     let old = self.new_place(Holds::Temporary)?;
-                    self.code.push(Do::Copy {
+                    self.push(Do::Copy {
                         dst: old,
                         from: place,
                     });
                     self.hold(reg, old)?;
                 }
-                self.code.push(Do::add_one(place, op.is_increment()));
+                self.push(Do::add_one(place, op.is_increment()));
                 if let Some(reg) = dst.filter(|_| op.is_prefix()) {
                     self.hold(reg, place)?;
                 }
@@ -1655,7 +1851,7 @@ impl<'a> Reader<'a> {
             BcOp::TryParallelFor { .. } if self.waiting.is_empty() => {}
             BcOp::Jump { target } if self.waiting.is_empty() => {
                 self.settle(true);
-                self.code.push(Do::Jump { to: target });
+                self.push(Do::Jump { to: target });
                 self.is_reached = false;
             }
             BcOp::JumpBack { target } if self.waiting.is_empty() => {
@@ -1667,7 +1863,7 @@ impl<'a> Reader<'a> {
                 }
                 self.settle(true);
                 let exit = self.exit();
-                self.code.push(Do::Back { to: target, exit });
+                self.push(Do::Back { to: target, exit });
                 self.is_reached = false;
             }
             BcOp::JumpIfFalse {
@@ -1683,7 +1879,7 @@ impl<'a> Reader<'a> {
                 if is_only_use {
                     self.leave_unless(condition, target, pc as u32 + 1);
                 } else {
-                    self.code.push(Do::Unless {
+                    self.push(Do::Unless {
                         condition,
                         to: target,
                     });
@@ -1691,20 +1887,31 @@ impl<'a> Reader<'a> {
             }
             BcOp::PushLocalShape { local } => self.subscripted(local, false)?,
             BcOp::PushLocalShapeForAssign { local, .. } => self.subscripted(local, true)?,
+            BcOp::PushFieldLocalShape {
+                local,
+                field_idx,
+                ic_idx,
+            } => {
+                let member = self.member(local, &[(field_idx, ic_idx)])?;
+                self.subscripted(member, false)?;
+            }
             BcOp::RequireVectorShape => match self.waiting.last_mut()? {
                 Waiting::Cell { is_vector, .. } => *is_vector = true,
-                Waiting::Call { .. } => return None,
+                _ => return None,
             },
             BcOp::DimSelReg {
                 reg, consume_reg, ..
             } => {
                 let place = self.operand(reg, consume_reg)?;
+                let place = self.handed_on(place)?;
                 match self.waiting.last_mut()? {
                     Waiting::Cell { subscripts, .. } => subscripts.push(place),
-                    Waiting::Call { .. } => return None,
+                    _ => return None,
                 }
             }
-            BcOp::IndexLocalRead { dst, .. } => {
+            BcOp::IndexLocalRead { dst, .. }
+            | BcOp::GetFieldElemLocal { dst, .. }
+            | BcOp::EolReadIndex { dst } => {
                 let at = self.waiting.pop()?;
                 self.read_cell(&at, dst)?;
             }
@@ -1715,67 +1922,18 @@ impl<'a> Reader<'a> {
             BcOp::AssignIndexLocal {
                 rhs, consume_rhs, ..
             } => {
-                let from = self.operand(rhs, consume_rhs)?;
-                let at = self.waiting.pop()?;
-                // More would have to happen again if this one leads out of the loop.
-                if !self.waiting.is_empty() {
-                    return None;
-                }
-                let exit = self.exit();
-                let Waiting::Cell {
-                    local,
-                    is_vector,
-                    subscripts,
-                } = at
-                else {
-                    return None;
-                };
-                self.code.push(match (is_vector, subscripts.as_slice()) {
-                    (true, &[at]) => Do::SetItem {
-                        from,
-                        matrix: local,
-                        at,
-                        exit,
-                    },
-                    (false, &[row, col]) => Do::SetCell {
-                        from,
-                        matrix: local,
-                        row,
-                        col,
-                        exit,
-                    },
-                    _ => return None,
-                });
-                self.known.retain(|(step, _)| {
-                    !matches!(step, Do::Cell { matrix, .. } | Do::Item { matrix, .. } if *matrix == local)
-                });
-                let read = Do::cell(local, is_vector, &subscripts, exit)?;
-                self.known.push((read.plain(), from));
+                self.write_cell(rhs, consume_rhs)?;
             }
-            BcOp::CallDirectBegin {
-                callee_idx,
-                has_member_arg: false,
-                ..
-            } => self.waiting.push(Waiting::Call {
+            BcOp::CallDirectBegin { callee_idx, .. } => self.waiting.push(Waiting::Call {
                 callee_idx,
                 arguments: Vec::new(),
                 matrix: None,
                 is_joined: false,
             }),
-            BcOp::CallPushLocal { local } => {
-                let Some(Waiting::Call { callee_idx, .. }) = self.waiting.last() else {
-                    return None;
-                };
-                let is_size = Size::of(self.func.callee_names[*callee_idx as usize].as_ref());
-                if is_size.is_some() {
-                    self.matrix(local, false)?;
-                    let Some(Waiting::Call { matrix, .. }) = self.waiting.last_mut() else {
-                        return None;
-                    };
-                    return matrix.replace(local).is_none().then_some(());
-                }
-                let place = self.number(local)?;
-                self.argument(place)?;
+            BcOp::CallPushLocal { local } => self.variable_argument(local)?,
+            BcOp::CallPushEol => {
+                let (local, _) = self.named()?;
+                self.variable_argument(local)?;
             }
             BcOp::CallPushTemp {
                 src,
@@ -1786,7 +1944,7 @@ impl<'a> Reader<'a> {
                 self.argument(b)?;
                 match self.waiting.last_mut()? {
                     Waiting::Call { is_joined, .. } => *is_joined = true,
-                    Waiting::Cell { .. } => return None,
+                    _ => return None,
                 }
             }
             BcOp::CallPushTemp { src, consume_src } => {
@@ -1819,12 +1977,16 @@ impl<'a> Reader<'a> {
         {
             self.code.pop();
             let at = self.code.len() - 2;
+            #[cfg(any(test, debug_assertions))]
+            let taken = self.code[at];
             self.code[at] = Do::UnlessCompare {
                 how: how.opposite(),
                 a,
                 b,
                 to: next,
             };
+            #[cfg(any(test, debug_assertions))]
+            self.check_taken(&taken, at);
             return self.leave_unless(second, to, next);
         }
         let mut open = vec![condition];
@@ -1842,6 +2004,8 @@ impl<'a> Reader<'a> {
                     },
                 ) if self.joined.contains(&and) => {
                     self.code.pop();
+                    #[cfg(any(test, debug_assertions))]
+                    self.check_taken(&and, self.code.len());
                     open.extend([a, b]);
                     continue;
                 }
@@ -1850,10 +2014,84 @@ impl<'a> Reader<'a> {
                     continue;
                 }
             };
-            self.code.pop();
+            let _taken = self.code.pop();
+            #[cfg(any(test, debug_assertions))]
+            _taken
+                .iter()
+                .for_each(|step| self.check_taken(step, self.code.len()));
             jumps.push(jump);
         }
         self.code.extend(jumps.into_iter().rev());
+    }
+
+    /// The variable `local` gets the value of the register `src`, which may be read for the last time.
+    fn store(
+        &mut self,
+        local: u16,
+        (src, is_last): (u16, bool),
+        expr_dst: Option<u16>,
+    ) -> Option<()> {
+        let is_plain = expr_dst.is_none_or(|reg| self.is_temporary(reg));
+        if self.is_temporary(local) || !self.waiting.is_empty() || !is_plain {
+            return None;
+        }
+        let from = self.operand(src, is_last)?;
+        let dst = self.changed(local)?;
+        // The step before gave the value: it can give it to the variable at once.
+        match self.last_for(from).filter(|_| is_last) {
+            Some(step) => {
+                self.code.pop();
+                let step = self.simple(step.with_result(dst));
+                self.push(step);
+                let known = self.known.iter_mut();
+                (known.filter(|known| known.1 == from)).for_each(|known| known.1 = dst);
+            }
+            None if from != dst => self.push(Do::Copy { dst, from }),
+            None => {}
+        }
+        expr_dst.map_or(Some(()), |reg| self.hold(reg, dst))
+    }
+
+    /// The cell whose subscripts have just been read gets the value of the register `src`. Returns
+    /// where that is.
+    fn write_cell(&mut self, src: u16, is_last: bool) -> Option<Place> {
+        let from = self.operand(src, is_last)?;
+        let at = self.waiting.pop()?;
+        // More would have to happen again if this one leads out of the loop.
+        if !self.waiting.is_empty() {
+            return None;
+        }
+        let exit = self.exit();
+        let Waiting::Cell {
+            local,
+            is_vector,
+            subscripts,
+        } = at
+        else {
+            return None;
+        };
+        self.push(match (is_vector, subscripts.as_slice()) {
+            (true, &[at]) => Do::SetItem {
+                from,
+                matrix: local,
+                at,
+                exit,
+            },
+            (false, &[row, col]) => Do::SetCell {
+                from,
+                matrix: local,
+                row,
+                col,
+                exit,
+            },
+            _ => return None,
+        });
+        self.known.retain(|(step, _)| {
+            !matches!(step, Do::Cell { matrix, .. } | Do::Item { matrix, .. } if *matrix == local)
+        });
+        let read = Do::cell(local, is_vector, &subscripts, exit)?;
+        self.known.push((read.plain(), from));
+        Some(from)
     }
 
     /// The temporary register `reg` stands for the number at `place`, which stays there.
@@ -1861,6 +2099,12 @@ impl<'a> Reader<'a> {
         if !self.is_temporary(reg) {
             return None;
         }
+        let is_own = self.homes.get(&reg) == Some(&place);
+        let place = if is_own {
+            place
+        } else {
+            self.handed_on(place)?
+        };
         self.pairs.remove(&reg);
         self.held.insert(reg, place);
         Some(())
@@ -1891,11 +2135,29 @@ impl<'a> Reader<'a> {
     }
 
     fn argument(&mut self, place: Place) -> Option<()> {
+        let place = self.handed_on(place)?;
         match self.waiting.last_mut()? {
             Waiting::Call { arguments, .. } => arguments.push(place),
-            Waiting::Cell { .. } => return None,
+            _ => return None,
         }
         Some(())
+    }
+
+    /// The variable `local` is an argument: its shape is all that `rows()` needs of it.
+    fn variable_argument(&mut self, local: u16) -> Option<()> {
+        let Some(Waiting::Call { callee_idx, .. }) = self.waiting.last() else {
+            return None;
+        };
+        let is_size = Size::of(self.func.callee_names[*callee_idx as usize].as_ref());
+        if is_size.is_some() {
+            self.matrix(local, false)?;
+            let Some(Waiting::Call { matrix, .. }) = self.waiting.last_mut() else {
+                return None;
+            };
+            return matrix.replace(local).is_none().then_some(());
+        }
+        let place = self.number(local)?;
+        self.argument(place)
     }
 
     /// `(a, b)` for `min()` and `max()`, which need no matrix to be made of them. `None` if the
@@ -1916,7 +2178,9 @@ impl<'a> Reader<'a> {
             return None;
         }
         let (a, (rows, cols)) = self.part_of_join(callee_idx, a)?;
+        let a = self.handed_on(a)?;
         let (b, (more_rows, more_cols)) = self.part_of_join(callee_idx, b)?;
+        let b = self.handed_on(b)?;
         let shape = match op {
             BinaryOp::ColJoin if (rows, more_rows) == (1, 1) => (1, cols + more_cols),
             BinaryOp::RowJoin if cols == more_cols => (rows + more_rows, cols),
@@ -2013,7 +2277,7 @@ impl<'a> Reader<'a> {
                 }
             };
             let place = self.size_places[which];
-            self.code.push(Do::Size {
+            self.push(Do::Size {
                 dst: place,
                 which: u16::try_from(which).ok()?,
                 exit,
@@ -2057,7 +2321,7 @@ impl<'a> Reader<'a> {
                         Some(&step) => step,
                         None => {
                             let exit = self.new_exit(*to, homes.clone());
-                            self.code.push(Do::Leave { exit });
+                            self.push(Do::Leave { exit });
                             let step = (self.code.len() - 1) as u32;
                             ends.insert(*to, step);
                             step
@@ -2067,6 +2331,8 @@ impl<'a> Reader<'a> {
                 self.code[at] = step;
             }
         }
+        #[cfg(any(test, debug_assertions))]
+        self.check_code();
         if !self.can_stay() {
             return None;
         }
@@ -2139,6 +2405,12 @@ impl<'a> Reader<'a> {
             })
             .collect::<Vec<_>>();
         let ordered = number_order::order(false, &self.code, &numbers, &self.calls, &sizes);
+        #[cfg(any(test, debug_assertions))]
+        let needs = self.needs();
+        #[cfg(any(test, debug_assertions))]
+        number_order::checks::check_steps(&ordered.steps, &[], &numbers, &needs);
+        let members = (self.func.num_regs..).zip(self.members);
+        let members = members.filter(|(local, _)| self.kinds.contains_key(local));
         Some(Plan {
             ordered,
             with_blocks: OnceLock::new(),
@@ -2151,6 +2423,9 @@ impl<'a> Reader<'a> {
             own,
             calls: self.calls,
             sizes,
+            members: members.collect(),
+            #[cfg(any(test, debug_assertions))]
+            needs,
         })
     }
 
@@ -2178,6 +2453,18 @@ impl<'a> Reader<'a> {
         (columns.len() <= MOST_COLUMNS).then_some(columns)
     }
 
+    /// The steps that may follow the one at `at`.
+    fn ways_from(&self, at: usize) -> [Option<usize>; 2] {
+        match self.code[at] {
+            Do::Leave { .. } => [None, None],
+            Do::Jump { to } | Do::Back { to, .. } => [Some(to as usize), None],
+            Do::Unless { to, .. } | Do::UnlessCompare { to, .. } => {
+                [Some(to as usize), Some(at + 1)]
+            }
+            _ => [Some(at + 1), None],
+        }
+    }
+
     /// Whether steps lead from the start of a pass to the next pass.
     fn can_stay(&self) -> bool {
         let mut seen = vec![false; self.code.len()];
@@ -2186,15 +2473,10 @@ impl<'a> Reader<'a> {
             if std::mem::replace(&mut seen[at], true) {
                 continue;
             }
-            match self.code[at] {
-                Do::Back { to: 0, .. } => return true,
-                Do::Leave { .. } => {}
-                Do::Jump { to } | Do::Back { to, .. } => next.push(to as usize),
-                Do::Unless { to, .. } | Do::UnlessCompare { to, .. } => {
-                    next.extend([to as usize, at + 1]);
-                }
-                _ => next.push(at + 1),
+            if let Do::Back { to: 0, .. } = self.code[at] {
+                return true;
             }
+            next.extend(self.ways_from(at).into_iter().flatten());
         }
         false
     }
@@ -2412,6 +2694,17 @@ impl Do {
 pub(crate) struct NumberLoop {
     meta: BcLoopMeta,
     plan: OnceLock<Option<Box<Plan>>>,
+    /// For the time in which the members in `plan` cannot be variables: the loop may only seldom
+    /// come to where it uses them.
+    plan_without_members: OnceLock<Option<Box<Plan>>>,
+    /// The tries that go to `plan_without_members` before the next one with members.
+    without_members: AtomicU8,
+    member_failures: AtomicU8,
+    /// The passes of `plan_without_members`.
+    #[cfg(test)]
+    made_without_members: AtomicU64,
+    #[cfg(test)]
+    tries_with_members: AtomicU64,
     /// The passes that the bytecode makes before the next try, or `u8::MAX`: no more tries.
     wait: AtomicU8,
     /// What `wait` was at first.
@@ -2437,6 +2730,13 @@ impl NumberLoop {
         Self {
             meta,
             plan: OnceLock::new(),
+            plan_without_members: OnceLock::new(),
+            without_members: AtomicU8::new(0),
+            member_failures: AtomicU8::new(0),
+            #[cfg(test)]
+            made_without_members: AtomicU64::new(0),
+            #[cfg(test)]
+            tries_with_members: AtomicU64::new(0),
             wait: AtomicU8::new(PASSES_BEFORE),
             waited: AtomicU8::new(PASSES_BEFORE),
             failures: AtomicU8::new(0),
@@ -2461,11 +2761,63 @@ impl NumberLoop {
     pub(crate) fn plan(&self, func: &BytecodeFunc) -> Option<&Plan> {
         let plan = self
             .plan
-            .get_or_init(|| Plan::of(func, &self.meta).map(Box::new));
+            .get_or_init(|| Plan::of(func, &self.meta, true).map(Box::new));
         if plan.is_none() {
             self.wait.store(u8::MAX, Ordering::Relaxed);
         }
         plan.as_deref()
+    }
+
+    pub(crate) fn plan_without_members(&self, func: &BytecodeFunc) -> Option<&Plan> {
+        self.plan_without_members
+            .get_or_init(|| Plan::of(func, &self.meta, false).map(Box::new))
+            .as_deref()
+    }
+
+    /// Whether members are to be variables in the next try.
+    pub(crate) fn is_turn_of_members(&self) -> bool {
+        self.without_members.load(Ordering::Relaxed) == 0
+    }
+
+    /// Whether a try that has made `passes` and led to `next` says nothing about members: there were
+    /// hardly any passes left.
+    fn was_late(&self, (passes, next): (u64, usize)) -> bool {
+        let pcs = self.meta.header_pc as usize..self.meta.exit_pc as usize;
+        passes < PASSES_WORTH_A_START && !pcs.contains(&next)
+    }
+
+    /// The translation with members has made some passes and led to an instruction, or `None`: it
+    /// could not start. Then this try and the next ones go without them, more of them each time.
+    pub(crate) fn has_tried_members(&self, end: Option<(u64, usize)>) {
+        #[cfg(test)]
+        self.tries_with_members.fetch_add(1, Ordering::Relaxed);
+        let failures = self.member_failures.load(Ordering::Relaxed);
+        let (failures, without) = match end {
+            Some(end) if self.was_late(end) => (failures, 0),
+            Some(_) => (0, 0),
+            None => ((failures + 1).min(5), 2 << failures),
+        };
+        self.member_failures.store(failures, Ordering::Relaxed);
+        self.without_members.store(without, Ordering::Relaxed);
+        if let Some((passes, _)) = end {
+            self.has_made(passes);
+        }
+    }
+
+    /// The same for the translation without members. It has the next tries only while it is worth
+    /// them.
+    pub(crate) fn has_made_without_members(&self, end: Option<(u64, usize)>) {
+        let passes = end.map_or(0, |(passes, _)| passes);
+        let left = match self.without_members.load(Ordering::Relaxed) {
+            left if passes >= PASSES_WORTH_A_START => left.saturating_sub(1),
+            left if end.is_some_and(|end| self.was_late(end)) => left,
+            _ => 0,
+        };
+        self.without_members.store(left, Ordering::Relaxed);
+        #[cfg(test)]
+        self.made_without_members
+            .fetch_add(passes, Ordering::Relaxed);
+        self.has_made(passes);
     }
 
     /// The translation has made `passes`, or could not start: the next try waits longer after each
@@ -2477,7 +2829,7 @@ impl NumberLoop {
         let before = self.passes.load(Ordering::Relaxed);
         self.passes
             .store(before.saturating_add(passes), Ordering::Relaxed);
-        if passes >= 4 {
+        if passes >= PASSES_WORTH_A_START {
             self.failures.store(0, Ordering::Relaxed);
             return;
         }
@@ -2546,6 +2898,36 @@ impl NumberLoops {
         self.list.get((place as usize).wrapping_sub(1))
     }
 
+    /// Whether a translated loop has made passes in the end, with its members as variables.
+    #[cfg(test)]
+    pub(crate) fn has_run(&self) -> bool {
+        self.list.iter().any(|lp| {
+            matches!(lp.plan.get(), Some(Some(_)))
+                && lp.failures.load(Ordering::Relaxed) == 0
+                && lp.member_failures.load(Ordering::Relaxed) == 0
+        })
+    }
+
+    /// Whether a loop has made passes without its members.
+    #[cfg(test)]
+    pub(crate) fn has_run_without_members(&self) -> bool {
+        self.passes_without_members() >= PASSES_WORTH_A_START
+    }
+
+    /// The most passes that a loop has made without its members.
+    #[cfg(test)]
+    pub(crate) fn passes_without_members(&self) -> u64 {
+        let made = (self.list.iter()).map(|lp| lp.made_without_members.load(Ordering::Relaxed));
+        made.max().unwrap_or(0)
+    }
+
+    /// The most tries of a loop with its members as variables.
+    #[cfg(test)]
+    pub(crate) fn tries_with_members(&self) -> u64 {
+        let tries = (self.list.iter()).map(|lp| lp.tries_with_members.load(Ordering::Relaxed));
+        tries.max().unwrap_or(0)
+    }
+
     /// What the loops between these instructions have done up to now.
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) fn made_between(
@@ -2572,7 +2954,6 @@ impl NumberLoops {
 #[cfg(test)]
 pub(crate) mod tests {
     use std::cell::Cell;
-    use std::sync::atomic::Ordering;
 
     use crate::host::MataHost;
     use crate::number_order::tests::{CALLS, PASSES_IN_BLOCKS, PASSES_TRIED};
@@ -2657,10 +3038,7 @@ st_matrix("z", z)
         let end = vm.run(&mut host, &b"f()"[..], &RunOptions::abort());
         let has_run = ["f", "product"].into_iter().any(|name| {
             let function = vm.lookup_function_in_scope(name, None).unwrap();
-            let loops = function.bytecode.as_ref().map(|code| &code.number_loops);
-            loops.into_iter().flat_map(|loops| &loops.list).any(|lp| {
-                matches!(lp.plan.get(), Some(Some(_))) && lp.failures.load(Ordering::Relaxed) == 0
-            })
+            (function.bytecode.as_ref()).is_some_and(|code| code.number_loops.has_run())
         });
         let held: Vec<String> = ["A", "B", "x", "r", "rest", "z"]
             .iter()
@@ -2970,6 +3348,27 @@ st_matrix("z", z)
             ),
             (
                 "for (i = 1; i <= n; i++) { if (a = i > 4 | i == 2) z = z + a; if (x[i] & i - 7) b = b + 1; }",
+                0,
+                true,
+            ),
+            // A cell gets the value of several branches and is read again.
+            (
+                "for (i = 1; i <= n; i++) { a = x[i] = (i > 5 ? i : b); z = z + ((b + 1) + (x[i] + (i > 3 ? 1 : 2))); }",
+                0,
+                true,
+            ),
+            (
+                "for (i = 1; i <= n; i++) { b = x[i] = (i > 5 ? a + i : i); z = a + (x[i] + (a = a + 1)); }",
+                0,
+                true,
+            ),
+            (
+                "for (i = 1; i <= n; i++) { b = x[i] = (i > 5 ? a + i : i); z = a + (a = x[i]); }",
+                0,
+                true,
+            ),
+            (
+                "for (i = 1; i <= n; i++) if ((x[i] = (i > 5 && b < 9)) > 0) b = b + (x[i] + (i > 8 ? b : 1));",
                 0,
                 true,
             ),

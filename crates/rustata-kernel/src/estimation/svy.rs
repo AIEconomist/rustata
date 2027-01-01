@@ -2130,7 +2130,7 @@ fn exec_svy_proportion(
         ..DisplayOptions::default()
     };
     let mut percent = false;
-    let mut citype = "logit".to_string();
+    let mut citype = crate::estimation::mean::default_citype(session).to_string();
     for opt in parse_options(opts_raw)? {
         let lower = opt.name.to_ascii_lowercase();
         if let Some(d) = abbreviated_display_option(&lower)
@@ -3586,14 +3586,16 @@ fn exec_svy_tabulate(
     let mut with_se = false;
     let mut percent = false;
 
+    let is_width = |name: &str| {
+        let widths = ["stubwidth", "cellwidth", "csepwidth"];
+        widths.iter().any(|width| opt_is(name, width, 5))
+    };
     for opt in parse_options(opts_raw)? {
         let lower = opt.name.to_ascii_lowercase();
         let takes_argument = opt_is(&lower, "level", 1)
             || opt_is(&lower, "subpop", 3)
-            || matches!(
-                lower.as_str(),
-                "tab" | "format" | "f" | "stubwidth" | "cellwidth" | "csepwidth"
-            );
+            || is_width(&lower)
+            || matches!(lower.as_str(), "tab" | "format" | "f");
         if opt.arg.is_some() && !takes_argument {
             return Err(SessionError::option_not_allowed(&opt.name));
         }
@@ -3659,10 +3661,8 @@ fn exec_svy_tabulate(
                 | "nomarginals"
                 | "nototals"
                 | "vertical"
-                | "stubwidth"
-                | "cellwidth"
-                | "csepwidth"
-        ) {
+        ) || is_width(&lower)
+        {
             // Display / formatting options accepted cleanly.
         } else {
             return Err(SessionError::syntax(format!(
