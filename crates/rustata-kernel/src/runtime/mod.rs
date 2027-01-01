@@ -4835,7 +4835,31 @@ fn exec_frame_command(
             if name.is_empty() {
                 return Err(SessionError::syntax("frame drop requires a frame name"));
             }
-            session.frame_drop(name)?;
+            if name.contains(',') || name.split_whitespace().any(|w| matches!(w, "if" | "in")) {
+                return Err(SessionError::runtime(101, format!("{name} not allowed")));
+            }
+            // Black-box Stata 19.5: names and patterns without a frame count only if none has one.
+            // Nothing is dropped if the current frame is among them.
+            let mut names: Vec<String> = session.frame_names();
+            names.retain(|frame| {
+                (name.split_whitespace())
+                    .any(|pattern| crate::commands::wildcard_match(pattern, frame))
+            });
+            if names.is_empty() {
+                return Err(SessionError::runtime(
+                    111,
+                    format!("frame {name} not found"),
+                ));
+            }
+            if names
+                .iter()
+                .any(|frame| frame == session.current_frame_name())
+            {
+                return Err(SessionError::runtime(119, "cannot drop current frame"));
+            }
+            for frame in &names {
+                session.frame_drop(frame)?;
+            }
             Ok(Flow::Normal)
         }
         "rename" => {

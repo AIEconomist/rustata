@@ -2279,7 +2279,8 @@ impl StataSession {
                 format!("frame {from} not found"),
             ));
         }
-        if self.frame_exists(to) && !replace {
+        // Black-box Stata 19.5: no frame is copied onto itself.
+        if self.frame_exists(to) && (!replace || from == to) {
             return Err(SessionError::runtime(
                 110,
                 format!("frame {to} already defined"),
@@ -2295,8 +2296,8 @@ impl StataSession {
         };
         if to == self.current_frame {
             self.set_dataset(cloned);
-        } else {
-            self.other_frames.insert(to.to_string(), cloned);
+        } else if let Some(gone) = self.other_frames.insert(to.to_string(), cloned) {
+            self.dataset.outlive(&gone);
         }
         Ok(())
     }
@@ -2305,10 +2306,7 @@ impl StataSession {
     pub fn frame_drop(&mut self, name: &str) -> Result<(), SessionError> {
         self.note_refused();
         if name == self.current_frame {
-            return Err(SessionError::runtime(
-                111,
-                "cannot drop current frame".to_string(),
-            ));
+            return Err(SessionError::runtime(119, "cannot drop current frame"));
         }
         let Some(gone) = self.other_frames.remove(name) else {
             return Err(SessionError::runtime(
@@ -2327,9 +2325,6 @@ impl StataSession {
         if !self.frame_exists(old) {
             return Err(SessionError::runtime(111, format!("frame {old} not found")));
         }
-        if old == new {
-            return Ok(());
-        }
         if self.frame_exists(new) {
             return Err(SessionError::runtime(
                 110,
@@ -2347,7 +2342,9 @@ impl StataSession {
     /// Reset all frames back to a single empty `"default"` frame (`frames reset` / `clear frames`).
     pub fn frame_reset(&mut self) {
         self.note_refused();
-        self.other_frames.clear();
+        for gone in std::mem::take(&mut *self.other_frames).values() {
+            self.dataset.outlive(gone);
+        }
         self.current_frame = "default".to_string();
         self.set_dataset(StataDataset::new());
     }

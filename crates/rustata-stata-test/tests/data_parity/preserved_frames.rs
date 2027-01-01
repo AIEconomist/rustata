@@ -1190,3 +1190,107 @@ import delimited using out.txt, delimiters("^") varnames(nonames) stringcols(_al
 "#;
     check("samples_of_fits_beside_other_commands", script);
 }
+
+/// Black-box Stata 19.5: `frame drop` takes several names and patterns, and refuses the current frame.
+#[test]
+fn frames_dropped_by_lists() {
+    let script = r#"
+clear all
+file open o using out.txt, write text replace
+program try
+capture noisily `0'
+local rc = _rc
+local there
+foreach f in default a b c d a1 {
+capture confirm frame `f'
+if _rc == 0 local there `there' `f'
+}
+file write o `"`0': `rc' in `c(frame)' of `there'"' _n
+end
+program again
+frames reset
+frame create a
+frame create b
+end
+again
+try frame drop a b
+again
+try frame drop a nosuch
+again
+try frame drop nosuch a
+again
+try frame drop a default
+again
+try frame drop a a
+again
+try frame drop a*
+again
+try frame drop _all
+again
+try frames drop a b
+again
+try frame drop a, replace
+again
+try frame copy default default
+try frame copy default default, replace
+try frame rename a a
+try frame copy a a, replace
+try frame copy a b, replace
+try frame copy b default, replace
+program afresh
+frames reset
+frame create a
+frame create b
+frame create a1
+end
+foreach c in "d*" "a d*" "*" "a?" "a-b" "a x*" "x*" "x* y" "A" "a b c" "a," "a if 1" "a in 1" "b a1 a" "_all a" "1a" "a 1a" "a b," "(a b)" "a,b" "~a" {
+afresh
+try frame drop `c'
+}
+afresh
+frame change a
+try frame drop default b
+try frame drop a*
+try frame drop a1
+again
+capture frame drop a b
+try frame drop default
+try frame drop nosuch
+try frame drop
+frame create b
+try frame drop default
+try frame drop nosuch default
+try frame drop b default
+try frame drop b
+frame change default
+capture frame create b
+frame change b
+try frame drop b
+try frame drop default
+try frame drop default
+try frame drop b
+set obs 3
+try frame drop b
+try frame rename b b
+try frame rename b c
+try frame rename nosuch d
+try frame create c
+try frame change nosuch
+try frame copy nosuch d
+try frame copy c d
+try frame copy c d
+try frame copy c d, replace
+try frame copy c c, replace
+try frame copy c c
+try frame rename c d
+try frames drop c
+try frames drop _all
+try frames reset
+try frame drop default
+file close o
+clear all
+import delimited using out.txt, delimiters("^") varnames(nonames) stringcols(_all)
+* @OBSERVE
+"#;
+    check("frames_dropped_by_lists", script);
+}
