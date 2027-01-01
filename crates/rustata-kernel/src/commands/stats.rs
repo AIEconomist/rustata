@@ -2852,6 +2852,7 @@ fn exec_drawnorm(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
     let round = |v: f64, double: bool| if double { v } else { f64::from(v as f32) };
     let default_double = session.default_numeric_type() == crate::dataset::StataStorageType::Double;
     let double = call.contains_key("double") || default_double;
+    session.check_rng()?;
     let draws = (0..n * k).map(|_| round(session.rng_normal(), double));
     let draws: Vec<f64> = draws.collect();
     for (i, name) in names.into_iter().enumerate() {

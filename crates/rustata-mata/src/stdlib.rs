@@ -474,11 +474,9 @@ fn sv(s: impl Into<MataString>) -> MataValue {
     MataValue::string(s)
 }
 
-/// A draw from a generator state the host cannot reproduce bit-exactly (`set rng mt64s`).
+/// A draw from a generator state the host cannot reproduce bit-exactly (`set rngstream`).
 fn unsupported_rng_draw() -> MataError {
-    MataError::NotImplemented(
-        "random-number draws from the mt64s stream generator or a foreign rngstate".to_string(),
-    )
+    MataError::NotImplemented(random::NO_DRAWS.to_string())
 }
 
 fn range_error(what: &str) -> MataError {

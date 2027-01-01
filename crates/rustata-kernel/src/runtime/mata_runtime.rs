@@ -721,6 +721,7 @@ pub(crate) fn run_ado_mata(
 
     let saved_version = session.version().to_string();
     let saved_user_version = session.user_version().to_string();
+    let saved_rng = session.rng_setting();
     let saved_matastrict = session
         .data_glue_state()
         .settings
@@ -750,6 +751,7 @@ pub(crate) fn run_ado_mata(
     session.pop_local_frame();
     session.set_version(saved_version);
     session.set_user_version(saved_user_version);
+    session.select_rng(saved_rng);
     session.set_else_skip(saved_else_skip);
     match saved_matastrict {
         Some(val) => {

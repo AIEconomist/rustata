@@ -12389,6 +12389,7 @@ fn run_shadowing_user_program(
     session.push_ado_context(ado_file);
     let caller_version = session.version().to_string();
     let caller_user_version = session.user_version().to_string();
+    let caller_rng = session.rng_setting();
     let trimmed_args = args_text.trim();
     if !trimmed_args.is_empty() {
         session.set_local_macro("0", trimmed_args);
@@ -12419,6 +12420,7 @@ fn run_shadowing_user_program(
     crate::runtime::ado_spine::exit_program(session);
     session.set_version(caller_version);
     session.set_user_version(caller_user_version);
+    session.select_rng(caller_rng);
     if let Some(saved) = sortpreserve {
         session.restore_at_program_end();
         crate::runtime::end_sortpreserve(session, saved);

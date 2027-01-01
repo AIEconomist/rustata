@@ -4105,6 +4105,7 @@ pub(crate) fn exec_nested_script(
     // ends (`include` shares its caller's version instead).
     let caller_version = session.version().to_string();
     let caller_user_version = session.user_version().to_string();
+    let caller_rng = session.rng_setting();
     let outer_caller = session.replace_caller_version(session.version_num());
     let result = keep_else_state(session, |session| {
         execute_source_at_depth(session, &source_name, &source, None, ctx.depth + 1, false)
@@ -4112,6 +4113,7 @@ pub(crate) fn exec_nested_script(
     session.replace_caller_version(outer_caller);
     session.set_version(caller_version);
     session.set_user_version(caller_user_version);
+    session.select_rng(caller_rng);
     session.pop_ado_context();
     session.set_output_enabled(prev_output);
     session.pop_local_frame();

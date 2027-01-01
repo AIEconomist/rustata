@@ -5176,6 +5176,16 @@ impl StataSession {
         *self.rng.borrow_mut() = state;
     }
 
+    /// `c(rng)`.
+    pub(crate) fn rng_setting(&self) -> crate::runtime::rng::RngSetting {
+        self.rng.borrow().setting()
+    }
+
+    /// `set rng`. Black-box Stata 19.5: what a program or a do-file sets holds until it ends.
+    pub(crate) fn select_rng(&self, setting: crate::runtime::rng::RngSetting) {
+        self.rng.borrow_mut().select(setting);
+    }
+
     /// The state of the random numbers of `sort` (`c(sortseed)`).
     #[must_use]
     pub fn sort_stream(&self) -> SortStream {
@@ -5274,6 +5284,16 @@ impl StataSession {
     #[must_use]
     pub fn rng_is_supported(&self) -> bool {
         self.rng.borrow().unsupported().is_none()
+    }
+
+    /// An error where [`Self::rng_is_supported`] is false, for commands that draw many numbers.
+    pub(crate) fn check_rng(&self) -> Result<(), SessionError> {
+        match self.rng_is_supported() {
+            true => Ok(()),
+            false => Err(SessionError::not_implemented(
+                rustata_mata::stdlib::random::NO_DRAWS,
+            )),
+        }
     }
 
     /// Borrow dataset, RNG, and active `by` context simultaneously for zero-overhead bulk loops.

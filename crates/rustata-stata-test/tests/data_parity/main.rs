@@ -35,6 +35,7 @@ mod number_functions;
 mod order_of_ties;
 mod over_groups;
 mod printed_tables;
+mod random_number_streams;
 mod repeated_programs;
 mod repeated_variables;
 mod row_order_invariant;

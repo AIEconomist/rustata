@@ -410,9 +410,12 @@ fn below(session: &StataSession, m: usize) -> Result<usize, SessionError> {
 
 /// Without the numbers of the generator in use nothing would be shuffled.
 fn check_generator(session: &StataSession) -> Result<(), SessionError> {
-    match session.rng_state().unsupported() {
-        Some(_) => Err(SessionError::not_implemented("permute, this generator")),
-        None => Ok(()),
+    match session.rng_is_supported() {
+        true => Ok(()),
+        false => Err(SessionError::not_implemented(format!(
+            "permute with {}",
+            rustata_mata::stdlib::random::NO_DRAWS
+        ))),
     }
 }
 

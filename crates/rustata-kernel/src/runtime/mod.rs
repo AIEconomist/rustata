@@ -4397,6 +4397,7 @@ fn exec_user_program(
     // returns (callees inherit it; `c(version)` is the caller's again afterwards).
     let caller_version = session.version().to_string();
     let caller_user_version = session.user_version().to_string();
+    let caller_rng = session.rng_setting();
     let trimmed_args = args_text.trim();
     if !trimmed_args.is_empty() {
         session.set_local_macro("0", trimmed_args);
@@ -4413,6 +4414,7 @@ fn exec_user_program(
     session.with_unnoted_spine(ado_spine::exit_program);
     session.set_version(caller_version);
     session.set_user_version(caller_user_version);
+    session.select_rng(caller_rng);
     if let Some(saved) = sortpreserve {
         session.restore_at_program_end();
         end_sortpreserve(session, saved);

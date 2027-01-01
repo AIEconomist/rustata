@@ -88,7 +88,7 @@ fn draw_batch(session: &StataSession, out: &mut [f64]) -> Result<(), SessionErro
     session.rng_fill_uniform(out);
     if out.iter().any(|u| !u.is_finite()) {
         return Err(SessionError::not_implemented(
-            "bsample with a random-number generator state Rustata cannot draw from",
+            rustata_mata::stdlib::random::NO_DRAWS,
         ));
     }
     Ok(())
