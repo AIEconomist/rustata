@@ -31,8 +31,8 @@ use crate::estimation::ml_common::in_key_order;
 use crate::estimation::ols_direct::is_exact_fit;
 use crate::estimation::pair_sums::{PairSums, WeightOrder};
 use crate::estimation::result::{
-    AregSampleSignature, EstimationResult, FeGroupKey, FeKeyAtom, NameNotes, POSTED_VARIANCE,
-    UNSCALED_INVERSE,
+    AregSampleSignature, EstimationResult, FITTED_DF_R, FeGroupKey, FeKeyAtom, NameNotes,
+    POSTED_VARIANCE, UNSCALED_INVERSE,
 };
 use crate::runtime::ado_support::{
     build_notes, find_notes, fit_notes, settle_result_notes, with_fit_notes,
@@ -1924,7 +1924,7 @@ fn coef_view(session: &StataSession) -> Result<CoefView, SessionError> {
     let PostedCoefs { b, v } = posted_coefs(session)?;
     let df_r = match session.e_returns().get_scalar("df_r") {
         Some(StataScalar::Float(v)) if v.is_finite() => Some(*v),
-        _ => None,
+        _ => session.e_returns().macro_number("df_r"),
     };
     Ok(CoefView {
         stripes: b.col_stripes.clone(),
@@ -5127,11 +5127,11 @@ impl<'a> MParser<'a, '_> {
                 return Err(SessionError::runtime(111, "matrix not found"));
             }
             self.pos += 1;
-            let m = match v {
-                MVal::Scalar(c) => Cow::Owned(mat_literal_cell(c)),
-                other => other.require_matrix()?,
-            };
-            v = MVal::computed(mat_transpose(&m));
+            // The transpose of a number is that number, by which one can still divide (black-box Stata 19.5).
+            if !matches!(v, MVal::Scalar(_)) {
+                let m = v.require_matrix()?;
+                v = MVal::computed(mat_transpose(&m));
+            }
         }
         self.reject_glued_operand(primary_start)?;
         Ok(v)
@@ -7511,6 +7511,13 @@ fn accum_design(
         if n == 0 {
             return Err(SessionError::runtime(2000, "no observations"));
         }
+        // Black-box Stata 19.5: one row was too few before version 19, but not with iweights.
+        if n == 1
+            && session.version_num() < 19.0
+            && sample.weight_kind() != Some(WeightKind::Importance)
+        {
+            return Err(SessionError::runtime(2001, "insufficient observations"));
+        }
         let expanded =
             expand_design_matrix(session.dataset(), &sample, &parsed, "", include_constant)?;
         // Black-box Stata 19.5: a variable that is named again keeps its name and its numbers, and
@@ -9400,6 +9407,9 @@ fn repost_native_estimation(
                 est.macros.insert(name.to_string(), value.to_string());
             }
         }
+    }
+    if let Some(own) = est.scalars.get("df_r").cloned() {
+        est.scalars.entry(FITTED_DF_R.to_string()).or_insert(own);
     }
     for name in ["N", "df_r"] {
         if let Some(value) = e.get_scalar(name) {
@@ -12094,7 +12104,12 @@ pub fn exec_test(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
             }
         }
         None => {
-            let p = chi2tail(df as f64, wald);
+            // Black-box Stata 19.5: a linear regression without `e(df_r)` has no statistic, but
+            // the p-value of its own degrees of freedom.
+            let (wald, p) = match fitted_df_r(session) {
+                Some(own) => (f64::NAN, ftail(df as f64, own, wald / df as f64)),
+                None => (wald, chi2tail(df as f64, wald)),
+            };
             store.set_scalar("chi2", scalar(wald));
             store.set_scalar("df", scalar(df as f64));
             store.set_scalar("p", scalar(p));
@@ -12443,7 +12458,14 @@ pub fn exec_lincom(session: &mut StataSession, rest: &str) -> Result<(), Session
         }
     }
     let mut view = coef_view(session)?;
-    view.df_r = residual_df_of_cluster_hc(session).or(view.df_r);
+    // Black-box Stata 19.5: unlike `test`, no text of a program counts here, except after `anova`.
+    if session
+        .active_estimation()
+        .is_none_or(|est| est.cmd != "anova")
+    {
+        let has_scalar = session.e_returns().get_scalar("df_r").is_some();
+        view.df_r = fitted_df_r(session).or(view.df_r.filter(|_| has_scalar));
+    }
     if main.contains('=') {
         return Err(SessionError::syntax("lincom: = not allowed in expression"));
     }
@@ -12522,10 +12544,36 @@ pub fn exec_lincom(session: &mut StataSession, rest: &str) -> Result<(), Session
     Ok(())
 }
 
+/// `e(df_r)` as the last linear regression left it, whatever a program has stored since. Black-box
+/// Stata 19.5: `lincom` goes on with it, and so does `test` of a term of `anova`. Results that
+/// came with `ereturn post` have none, and neither have `areg` with clusters other than the absorbed
+/// variable and `xtreg, fe` outside its usual routine (such clusters, `dfadj`, `nonest`, version 13).
+pub(crate) fn fitted_df_r(session: &StataSession) -> Option<f64> {
+    let est = session.active_estimation()?;
+    let text = |name: &str| est.macros.get(name).map(String::as_str);
+    let has_own = match est.cmd.as_str() {
+        "regress" | "rreg" | "anova" | "prais" => true,
+        "areg" => text("clustvar").is_none_or(|var| Some(var) == text("absvar")),
+        "xtreg" => text("estmethod") == Some("xtreg_fe"),
+        _ => false,
+    };
+    let has_prefix = text("prefix").is_some_and(|prefix| !prefix.is_empty());
+    if !has_own || has_prefix || est.macros.contains_key(POSTED_VARIANCE) {
+        return None;
+    }
+    if let Some(df) = residual_df_of_cluster_hc(est) {
+        return Some(df);
+    }
+    let own = est.scalars.get(FITTED_DF_R).or(est.scalars.get("df_r"))?;
+    match own {
+        StataScalar::Float(df) if df.is_finite() => Some(*df),
+        _ => None,
+    }
+}
+
 /// Black-box Stata 19.5: after `regress, vce(hc2 clustvar)` or `vce(hc3 clustvar)`, `lincom` (but not
 /// `test`) takes the rows minus the coefficients, not `e(df_r)`, which counts the clusters.
-fn residual_df_of_cluster_hc(session: &StataSession) -> Option<f64> {
-    let est = session.active_estimation()?;
+fn residual_df_of_cluster_hc(est: &EstimationResult) -> Option<f64> {
     let is_hc = matches!(est.macros.get("vce")?.as_str(), "hc2" | "hc3");
     if est.cmd != "regress" || !is_hc || !est.macros.contains_key("clustvar") {
         return None;

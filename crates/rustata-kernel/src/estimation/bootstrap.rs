@@ -1011,10 +1011,12 @@ fn parse_exp_token(
     Ok(())
 }
 
-/// The text of an expression list in quotes. Stata does not take `"[eq]_b"`, but it does `"_b"`.
+/// The text of an expression list in quotes. Black-box Stata 19.5: `"_b"` stands alone there, and
+/// `"_b _se"`, `"_b[]"` and `"[eq]_b"` are errors.
 pub(super) fn quoted_list(text: &str) -> Result<&str, SessionError> {
     let mut tokens = merge_named_exp_tokens(split_top_tokens(text)).into_iter();
-    if tokens.any(|token| matches!(blanket(&token), Some(ExpItem::Blanket { eq: Some(_), .. }))) {
+    let alone = matches!(text.trim(), "_b" | "_se");
+    if !alone && tokens.any(|token| blanket(&token).is_some()) {
         return Err(SessionError::runtime(198, "expression list invalid"));
     }
     Ok(text)
@@ -1029,7 +1031,14 @@ fn blanket(text: &str) -> Option<ExpItem> {
         eq = Some(name.trim().to_string());
         rest = behind.trim_start();
     }
-    let se = match rest.strip_suffix("[]").unwrap_or(rest) {
+    if let Some((name, inside)) = rest.split_once('[')
+        && inside
+            .strip_suffix(']')
+            .is_some_and(|i| i.trim().is_empty())
+    {
+        rest = name;
+    }
+    let se = match rest {
         "_b" => false,
         "_coef" if eq.is_none() => false,
         "_se" => true,

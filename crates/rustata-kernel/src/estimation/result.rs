@@ -417,6 +417,10 @@ pub(crate) const UNSCALED_INVERSE: &str = "(X'WX)^-1";
 /// not list it either.
 pub(crate) const POSTED_VARIANCE: &str = "(posted V)";
 
+/// Keeps in `scalars` the `e(df_r)` of the fit itself when `ereturn repost` takes over a new one.
+/// `e()` does not list it either.
+pub(crate) const FITTED_DF_R: &str = "(fitted df_r)";
+
 /// Unified pure-Rust estimation result shared by `regress`, `areg`, `reghdfe`, `ivreg2`,
 /// `ivreghdfe`, `ppmlhdfe`, `logit`, `predict`, `estimates store`/`restore`, and `estout`/`esttab`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -629,7 +633,7 @@ impl EstimationResult {
             }
         }
         for (name, val) in &self.scalars {
-            if !order.contains(&name.as_str()) {
+            if !order.contains(&name.as_str()) && name != FITTED_DF_R {
                 e.set_scalar(name.clone(), val.clone());
             }
         }

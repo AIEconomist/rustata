@@ -31,6 +31,7 @@ mod lost_declaration;
 mod macro_names_and_empty_data;
 mod markers;
 mod mata_display;
+mod missing_labels_and_weighted_tables;
 mod number_functions;
 mod order_of_ties;
 mod over_groups;

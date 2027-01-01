@@ -2309,6 +2309,7 @@ fn run_command(
         "teffects" => crate::estimation::teffects::exec_teffects(session, rest)?,
         "tebalance" => crate::estimation::teffects::exec_tebalance(session, rest)?,
         "stphtest" => crate::estimation::estat::exec_stphtest(session, rest)?,
+        "vce" => crate::estimation::estat::exec_estat(session, &format!("vce {rest}"))?,
         "lroc" => crate::estimation::postest_diag::exec_lroc(session, rest)?,
         "linktest" => crate::estimation::postest_diag::exec_linktest(session, rest, ctx.depth)?,
         "sts" => crate::estimation::survival::exec_sts(session, rest)?,
@@ -4555,7 +4556,7 @@ fn exec_macro_assignment(
     } else if let Some(spec) = tail.strip_prefix(':') {
         macros::eval_extended_function(session, spec)?
     } else if let Some(expr_src) = tail.strip_prefix('=') {
-        expression_text(session, &eval_scalar_expr(session, expr_src.trim())?)
+        expression_text(session, &macro_expression(session, expr_src.trim())?)
     } else {
         macro_literal_value(tail)?
     };
@@ -4566,6 +4567,23 @@ fn exec_macro_assignment(
         session.set_local_macro(name, value);
     }
     Ok(())
+}
+
+/// The value of `local name = exp`. Black-box Stata 19.5: behind the expression an `in` can stand,
+/// whose first row gives the value.
+fn macro_expression(session: &StataSession, source: &str) -> Result<StataScalar, SessionError> {
+    let Err(error) = expr::parse_expr(source) else {
+        return eval_scalar_expr(session, source);
+    };
+    let Ok((exp, None, Some(rows))) = crate::commands::extract_if_in_after_exp(source) else {
+        return Err(error);
+    };
+    let mask = crate::commands::eval_row_mask(session, None, Some(&rows))?;
+    let first = mask.iter().position(|kept| *kept);
+    let first =
+        first.ok_or_else(|| SessionError::runtime(198, "observation numbers out of range"))?;
+    let value = expr::eval_expr(&expr::parse_expr(exp.trim())?, session, Some(first))?;
+    Ok(expr::stata_value_to_scalar(value))
 }
 
 /// What `local name = exp` / `global name = exp` stores for the `value` of the expression.
@@ -5982,6 +6000,7 @@ fn exec_return_command(
             };
             let val = eval_scalar_expr(session, expression.trim())?;
             let store = return_store_mut(session, target);
+            drop_same_name(store, target, name);
             if target == ReturnTarget::R {
                 // Black-box Stata 19.5: one that is set again counts as the last.
                 store.scalars.remove(name);
@@ -6006,7 +6025,13 @@ fn exec_return_command(
             } else {
                 return_macro_literal_value(val_tail)?
             };
-            return_store_mut(session, target).set_macro(name, val);
+            let store = return_store_mut(session, target);
+            drop_same_name(store, target, name);
+            store.scalars.remove(name);
+            // Black-box Stata 19.5: without a text there is no result.
+            if !val.is_empty() {
+                store.set_macro(name, val);
+            }
             Ok(())
         }
         "mat" | "matr" | "matri" | "matrix" if target != ReturnTarget::S => {
@@ -6038,7 +6063,11 @@ fn exec_return_command(
                 session.remove_matrix(source)
             }
             .ok_or_else(|| SessionError::runtime(111, format!("matrix {source} not found")))?;
-            return_store_mut(session, target).set_matrix(name, matrix);
+            let store = return_store_mut(session, target);
+            if target == ReturnTarget::R {
+                store.scalars.remove(name);
+            }
+            store.set_matrix(name, matrix);
             Ok(())
         }
         // `ereturn post` is valid anywhere (interactively and in any program class).
@@ -6113,8 +6142,20 @@ fn return_scalar(
     let (cmd_name, required_class) = target.command();
     require_store_class(session, target, required_class, cmd_name)?;
     let value = value(session)?;
-    return_store_mut(session, target).set_scalar(name, value);
+    let store = return_store_mut(session, target);
+    drop_same_name(store, target, name);
+    store.set_scalar(name, value);
     Ok(())
+}
+
+/// Drop the macro and the matrix with the name of a new result. Black-box Stata 19.5: a name has
+/// one result, whatever its kind. But a new matrix leaves a macro beside it (`ereturn matrix` a
+/// scalar too), and the matrices `e(b)`, `e(V)` and `e(Cns)` stay.
+fn drop_same_name(store: &mut ReturnStore, target: ReturnTarget, name: &str) {
+    store.macros.remove(name);
+    if target != ReturnTarget::E || !matches!(name, "b" | "V" | "Cns") {
+        store.matrices.remove(name);
+    }
 }
 
 /// The name that begins the text behind `return scalar` or `return local`, and what follows it.
@@ -7621,7 +7662,12 @@ fn exec_file_read(session: &mut StataSession, rest: &str) -> Result<(), SessionE
 }
 
 fn exec_file_write(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
-    let (handle, items) = split_first_word(rest.trim());
+    // A quote ends the name too (`file write fh"text"`).
+    let rest = rest.trim();
+    let quote = rest.char_indices().map(|(at, _)| at);
+    let mut quote = quote.filter(|&at| crate::commands::starts_quote(&rest[at..]));
+    let (handle, _) = split_first_word(&rest[..quote.next().unwrap_or(rest.len())]);
+    let items = &rest[handle.len()..];
     match session.file_handle(handle) {
         None => {
             return Err(SessionError::runtime(

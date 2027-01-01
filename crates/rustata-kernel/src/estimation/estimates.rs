@@ -1808,9 +1808,11 @@ struct SterEntry {
 
 /// Not for a fit with group effects: black-box Stata 19.5 does not predict them from loaded results
 /// (`areg` `r(111)`, `mixed` `r(459)`, `xtreg` all missing), since `e(sample)` is empty. That is
-/// why the file does without the sample, which would be nearly all of it.
+/// why the file does without the sample, which would be nearly all of it. After `stcox, shared()`,
+/// `estimates esample:` brings all back.
 fn encode_estimation(est: &EstimationResult) -> Option<serde_json::Value> {
-    if est.absorbed_fe.iter().any(|fe| !fe.group_values.is_empty()) {
+    let has_effects = est.absorbed_fe.iter().any(|fe| !fe.group_values.is_empty());
+    if has_effects && !est.macros.contains_key("shared") {
         return None;
     }
     let mut saved = est.clone();

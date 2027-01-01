@@ -1048,9 +1048,9 @@ fn exec_outfile(session: &mut StataSession, rest: &str) -> Result<(), SessionErr
     let mut unimpl_opt: Option<String> = None;
     for opt in parse_options(opts_raw)? {
         match opt.name.as_str() {
-            "comma" => comma = true,
-            "noquote" => quote = false,
-            "nolabel" => labels = false,
+            n if opt_is(n, "comma", 1) => comma = true,
+            n if opt_is(n, "noquote", 3) => quote = false,
+            n if opt_is(n, "nolabel", 3) => labels = false,
             "replace" => {
                 if opt.raw_name != "replace" || opt.arg.is_some() {
                     return Err(SessionError::option_not_allowed(&opt.raw_name));
@@ -1061,7 +1061,7 @@ fn exec_outfile(session: &mut StataSession, rest: &str) -> Result<(), SessionErr
                 replace = true;
             }
             // Rustata never wraps long lines, which is `wide`'s layout.
-            "wide" => wide = true,
+            n if opt_is(n, "wide", 1) => wide = true,
             "runtogether" => {
                 if opt.raw_name != "runtogether" || opt.arg.is_some() {
                     return Err(SessionError::option_not_allowed(&opt.raw_name));
