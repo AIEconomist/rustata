@@ -3680,7 +3680,7 @@ fn estat_hettest(session: &mut StataSession, args: &str) -> Result<(), SessionEr
         ));
     }
     // Black-box Stata 19.5: `vce(hc2)` and `vce(hc3)` are allowed, with clusters too.
-    let is_hc = matches!(diag.vce.as_str(), "hc2" | "hc3");
+    let is_hc = diag.vce.starts_with("hc");
     if !diag.vcetype.is_empty() && !is_hc || diag.wtype == "pweight" {
         return Err(SessionError::runtime(
             498,

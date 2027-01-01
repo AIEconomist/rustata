@@ -190,42 +190,26 @@ fn single_levels_in_other_commands() {
 /// names that base all the same: `fvset base` changes nothing, and another base is r(198).
 #[test]
 fn bases_that_a_level_swallows() {
-    let lists = [
-        "2.g#ib3.g x",
-        "ib(last).(2.g) x",
-        "ibn.(2.g) x",
-        "2.(ib3.g) x",
-        "2.(ib2.g) x",
-        "2.(ib3.g##c.x)",
-        "2.(ib3.g#h) x",
-        "ib(last).(2.g 3.g) x",
-        "ib(last).(2.g##h) x",
-        "ib(last).(2b.g) x",
-        "o3.(2.g) x",
-        "o1.(2.g) x",
-        "2.g#ib3.g 4.g x",
-        "2.g#ib(last).g 3.g x",
-        "2.g#ib3.g i.g#c.x x",
-        "2.g#ib3.g 3.g 4.g x",
-        "2.g#ib3.g#2.h 3.h x",
-        "2.g#ib3.g ib2.g x",
-        "2.g#ib3.g i.h#i.g x",
-        "ib(last).(2.g) i.g#c.x x",
-        "ib(last).(2.g) 3b.g x",
-        "ib(last).(2.g) ib(last).(3.g) x",
-        "ibn.(2.g) 3.g 4.g x",
-        "ib(last).(2.g#c.x) 3.g 4.g x",
-        "ib(last).(2.g#c.x) 3.g#c.x x",
-        "2.g#ib3.g#c.x 3.g#c.x x",
-        "2.g#ib(last).g o3.g 4.g x",
-        "ib(last).(2.g) o4.g x",
-        "ib(last).(2.g#c.x) i.g#c.x x",
-        "ib3.(2.g#h) x",
-        "ib3.(2.g#2.h) x",
-        "ib3.g#2.g x",
-    ];
+    let lists = "2.g#ib3.g x; ib(last).(2.g) x; ibn.(2.g) x; 2.(ib3.g) x; 2.(ib2.g) x; 2.(ib3.g##c.x); \
+        2.(ib3.g#h) x; ib(last).(2.g 3.g) x; ib(last).(2.g##h) x; ib(last).(2b.g) x; o3.(2.g) x; \
+        o1.(2.g) x; 2.g#ib3.g 4.g x; 2.g#ib(last).g 3.g x; 2.g#ib3.g i.g#c.x x; \
+        2.g#ib3.g 3.g 4.g x; 2.g#ib3.g#2.h 3.h x; 2.g#ib3.g ib2.g x; 2.g#ib3.g i.h#i.g x; \
+        ib(last).(2.g) i.g#c.x x; ib(last).(2.g) 3b.g x; ib(last).(2.g) ib(last).(3.g) x; \
+        ibn.(2.g) 3.g 4.g x; ib(last).(2.g#c.x) 3.g 4.g x; ib(last).(2.g#c.x) 3.g#c.x x; \
+        2.g#ib3.g#c.x 3.g#c.x x; 2.g#ib(last).g o3.g 4.g x; ib(last).(2.g) o4.g x; \
+        ib(last).(2.g#c.x) i.g#c.x x; ib3.(2.g#h) x; ib3.(2.g#2.h) x; ib3.g#2.g x; \
+        ib3.g#2.g 4.g x; ib3.g#2.g 4.g#c.x x";
+    let lists: Vec<&str> = lists.split("; ").collect();
     let commands = ["regress y @"];
     compare("single_levels_swallowed", &["2 g"], &commands, &lists);
     let commands = ["version 14: regress y @"];
     compare("single_levels_swallowed_old", &["2 g"], &commands, &lists);
+    // Stata adds cells of level 3 to these interactions.
+    let mut session = rustata_kernel::session::StataSession::new(std::env::temp_dir());
+    let data = "set obs 60\ngenerate g = 1 + mod(_n, 4)\ngenerate x = mod(_n * 7, 11)\n";
+    session.run_script(data).unwrap();
+    for list in ["ib3.g#2.g#c.x", "i.g#c.x (ib3.g#2.g)##c.x"] {
+        let refusal = session.run_script(&format!("regress x {list}\n"));
+        assert_eq!(refusal.unwrap_err().rc(), 199, "{list}");
+    }
 }

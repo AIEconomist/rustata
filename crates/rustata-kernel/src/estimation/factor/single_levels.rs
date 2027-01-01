@@ -110,7 +110,19 @@ fn survey(
             }
         }
     }
-    for typed in parsed.terms.iter().flat_map(|term| &term.swallowed) {
+    let swallowed = (terms.iter().zip(&parsed.terms))
+        .flat_map(|(term, typed)| typed.swallowed.iter().map(move |base| (term, base)));
+    for (term, typed) in swallowed {
+        // Stata adds cells of that base to the interaction, active ones beside other factors.
+        let lacks_cells = |atom: &LogicalAtom| matches!(atom, LogicalAtom::SingleLevel { var, level, .. } if *var == typed.var && BaseSpec::Level(*level) != typed.base);
+        if term.len() > 1
+            && typed.has_cells
+            && matches!(typed.base, BaseSpec::Level(_))
+            && term.iter().any(lacks_cells)
+        {
+            let text = "an interaction with `ib#.g#.g`, a base before a level of its variable";
+            return Err(SessionError::not_implemented(text));
+        }
         let Some(entry) = found.get_mut(&typed.var) else {
             continue;
         };
@@ -183,7 +195,7 @@ pub(super) fn settle(
     let mut settled = Settled::default();
     let shared = SHARED_LEVELS.get();
     let adds_base = adds_base && !SKIPS_BASE.get();
-    for (name, listed) in survey(parsed, terms)? {
+    for (name, mut listed) in survey(parsed, terms)? {
         if listed.from_double {
             settled.from_double.insert(name.clone());
         }
@@ -221,6 +233,7 @@ pub(super) fn settle(
                 && !levels.contains(&level)
             {
                 add_base(terms, &name, level);
+                listed.all.insert(level);
             }
             if is_crossed {
                 levels.extend(factor_levels.get(&name).into_iter().flatten());

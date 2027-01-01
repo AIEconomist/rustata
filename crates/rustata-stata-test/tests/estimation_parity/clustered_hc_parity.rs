@@ -20,18 +20,18 @@ generate byte w = 1 + mod(_n, 5)
 generate double share = .5 + mod(_n * 3, 7) / 3
 "#;
 
-/// Each fit is compared by its return code, the scalars of the model test, and the lower bounds and
+/// Each fit is compared by its return code (negative), the scalars of the model test, and the lower bounds and
 /// degrees of freedom of its first coefficients.
 const FITS: &str = r#"
 program define keep_fit
     args at rc
-    matrix FITS[`at', 1] = `rc'
+    matrix FITS[`at', 1] = -`rc'
     if `rc' exit
-    matrix FITS[`at', 2] = e(N_clust), e(df_m), e(F), e(rank)
+    matrix FITS[`at', 1] = e(N_clust), e(df_m), e(F), e(rank)
     matrix T = r(table)
     local cols = min(2, colsof(T))
     forvalues col = 1/`cols' {
-        matrix FITS[`at', 4 + 2 * `col'] = T[5, `col'], T[7, `col']
+        matrix FITS[`at', 3 + 2 * `col'] = T[5, `col'], T[7, `col']
     }
 end
 "#;
@@ -47,7 +47,7 @@ fn compare(name: &str, commands: &str, matrices: &[&str]) {
 #[test]
 fn variances_and_degrees_of_freedom() {
     let commands = r#"
-matrix FITS = J(34, 9, .)
+matrix FITS = J(34, 8, .)
 local at 0
 quietly foreach vce in "hc2 cl, dfadjust" "hc3 cl, dfadjust" {
     foreach model in "x z" "x z [aw=share]" "x z [pw=share]" "i.g x x2" "treated third x" ///
@@ -77,7 +77,7 @@ quietly foreach vce in "hc2 cl, dfadjust" "hc3 cl, dfadjust" {
 #[test]
 fn spellings_of_clustered_hc() {
     let commands = r#"
-matrix FITS = J(27, 9, .)
+matrix FITS = J(27, 8, .)
 local at 0
 quietly foreach options in "vce(hc2 cl, dfa)" "vce(hc2 cl, df)" "vce(hc2 cl, dfadjusted)" "vce(hc2 cl, dfadjust dfadjust)" ///
     "vce(hc2 cl,)" "vce(hc3 cl,, dfadjust)" "vce(hc2 cl g)" "vce(hc2 cl, other)" "vce(HC2 cl)" "vce(hc2 cl if)" "vce(hc2 i.cl)" ///
@@ -88,7 +88,7 @@ quietly foreach options in "vce(hc2 cl, dfa)" "vce(hc2 cl, df)" "vce(hc2 cl, dfa
     capture regress y x z, `options'
     keep_fit `at' `=_rc'
 }
-matrix SPELLINGS = FITS[1..., 1], FITS[1..., 6..7]
+matrix SPELLINGS = FITS[1..., 1], FITS[1..., 5..6]
 "#;
     compare("clustered_hc_spellings", commands, &["SPELLINGS"]);
 }
@@ -98,7 +98,7 @@ matrix SPELLINGS = FITS[1..., 1], FITS[1..., 6..7]
 #[test]
 fn results_after_clustered_hc() {
     let commands = r#"
-matrix FITS = J(8, 9, .)
+matrix FITS = J(8, 8, .)
 matrix AFTER = J(4, 13, .)
 local at 0
 quietly foreach fit in "x z i.g, vce(hc2 cl)" "x z i.g, vce(hc2 cl, dfadjust)" "x z [fw=w], vce(hc3 cl, dfadjust)" "x x2 z, vce(hc3 cl) noconstant" {
@@ -131,12 +131,23 @@ quietly foreach fit in "x z i.g, vce(hc2 cl)" "x z i.g, vce(hc2 cl, dfadjust)" "
         matrix AFTER[`at', 13] = _rc
     }
 }
+matrix MODEL = J(8, 4, .)
+local at 0
+quietly foreach fit in "x z, vce(hc2 cl)" "x z [aw=share], vce(hc3 cl)" "x z [pw=share], vce(hc2 cl)" "x z [fw=w], vce(hc2 cl)" ///
+    "x z [iw=share], vce(hc3 cl) hc3" "ibn.g, vce(hc2 cl) noconstant tsscons" "x z in 1/3, vce(hc2 cl)" ", vce(hc2 cl) noconstant" {
+    capture regress y `fit'
+    matrix MODEL[`++at', 1] = -_rc
+    if _rc continue
+    matrix V = e(V_modelbased)
+    matrix MODEL[`at', 1] = V[1, 1], e(r2_a), e(rmse)
+    estimates store full
+    regress y
+    capture lrtest full
+    matrix MODEL[`at', 4] = _rc
+}
 "#;
-    compare(
-        "clustered_hc_after",
-        commands,
-        &["FITS", "AFTER", "DF2", "DF3"],
-    );
+    let matrices = ["FITS", "AFTER", "DF2", "DF3", "MODEL"];
+    compare("clustered_hc_after", commands, &matrices);
 }
 
 /// The dummies of the clusters leave no residual sum in any cluster. The standard errors are rounding,

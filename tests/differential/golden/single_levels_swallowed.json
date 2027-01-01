@@ -9,7 +9,7 @@
     "sample": null,
     "dataset": {
       "dataset_label": null,
-      "n_obs": 32,
+      "n_obs": 34,
       "variables": [
         {
           "name": "names",
@@ -148,6 +148,14 @@
             {
               "kind": "str",
               "value": "2: 2.g 3b.g x _cons"
+            },
+            {
+              "kind": "str",
+              "value": "3: 2.g 3b.g 4.g x _cons"
+            },
+            {
+              "kind": "str",
+              "value": "3: 2.g 3b.g 4.g#c.x x _cons"
             }
           ]
         },
@@ -383,6 +391,20 @@
                 "kind": "finite",
                 "value": 1.9655145527434827
               }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.8760289019364422
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.1171935074865456
+              }
             }
           ]
         }
@@ -392,7 +414,7 @@
       "sort_keys": [],
       "unordered_tie_keys": null
     },
-    "stdout": "Number of observations (_N) was 0, now 120.\n(7 real changes made)\n(11 real changes made)\n.     local names : colfullnames e(b)\n.     post `fits' (\"`e(df_m)': `names'\") (_b[x] + _se[x])\n. }\n.     local names : colfullnames e(b)\n.     post `fits' (\"`e(df_m)': `names'\") (_b[x] + _se[x])\n. }\n.     local names : colfullnames e(b)\n.     post `fits' (\"`e(df_m)': `names'\") (_b[x] + _se[x])\n. }\n.     local names : colfullnames e(b)\n.     post `fits' (\"`e(df_m)': `names'\") (_b[x] + _se[x])\n. }\n.     local names : colfullnames e(b)\n.     post `fits' (\"`e(df_m)': `names'\") (_b[x] + _se[x])\n. }\n.     local names : colfullnames e(b)\n.     post `fits' (\"`e(df_m)': `names'\") (_b[x] + _se[x])\n. }\n.     local names : colfullnames e(b)\n.     post `fits' (\"`e(df_m)': `names'\") (_b[x] + _se[x])\n. }\n.     local names : colfullnames e(b)\n.     post `fits' (\"`e(df_m)': `names'\") (_b[x] + _se[x])\n. }\n.     local names : colfullnames e(b)\n.     post `fits' (\"`e(df_m)': `names'\") (_b[x] + _se[x])\n. }\n.     local names : colfullnames e(b)\n.     post `fits' (\"`e(df_m)': `names'\") (_b[x] + _se[x])\n. }\n.     local names : colfullnames e(b)\n.     post `fits' (\"`e(df_m)': `names'\") (_b[x] + _se[x])\n. }\n.     local names : colfullnames e(b)\n.     post `fits' (\"`e(df_m)': `names'\") (_b[x] + _se[x])\n. }\n.     local names : colfullnames e(b)\n.     post `fits' (\"`e(df_m)': `names'\") (_b[x] + _se[x])\n. }\n.     local names : colfullnames e(b)\n.     post `fits' (\"`e(df_m)': `names'\") (_b[x] + _se[x])\n. }\n.     local names : colfullnames e(b)\n.     post `fits' (\"`e(df_m)': `names'\") (_b[x] + _se[x])\n. }\n.     local names : colfullnames e(b)\n.     post `fits' (\"`e(df_m)': `names'\") (_b[x] + _se[x])\n. }\n.     local names : colfullnames e(b)\n.     post `fits' (\"`e(df_m)': `names'\") (_b[x] + _se[x])\n. }\n.     local names : colfullnames e(b)\n.     post `fits' (\"`e(df_m)': `names'\") (_b[x] + _se[x])\n. }\n.     local names : colfullnames e(b)\n.     post `fits' (\"`e(df_m)': `names'\") (_b[x] + _se[x])\n. }\n.     local names : colfullnames e(b)\n.     post `fits' (\"`e(df_m)': `names'\") (_b[x] + _se[x])\n. }\n.     local names : colfullnames e(b)\n.     post `fits' (\"`e(df_m)': `names'\") (_b[x] + _se[x])\n. }\n.     local names : colfullnames e(b)\n.     post `fits' (\"`e(df_m)': `names'\") (_b[x] + _se[x])\n. }\n.     local names : colfullnames e(b)\n.     post `fits' (\"`e(df_m)': `names'\") (_b[x] + _se[x])\n. }\n.     local names : colfullnames e(b)\n.     post `fits' (\"`e(df_m)': `names'\") (_b[x] + _se[x])\n. }\n.     local names : colfullnames e(b)\n.     post `fits' (\"`e(df_m)': `names'\") (_b[x] + _se[x])\n. }\n.     local names : colfullnames e(b)\n.     post `fits' (\"`e(df_m)': `names'\") (_b[x] + _se[x])\n. }\n.     local names : colfullnames e(b)\n.     post `fits' (\"`e(df_m)': `names'\") (_b[x] + _se[x])\n. }\n.     local names : colfullnames e(b)\n.     post `fits' (\"`e(df_m)': `names'\") (_b[x] + _se[x])\n. }\n.     local names : colfullnames e(b)\n.     post `fits' (\"`e(df_m)': `names'\") (_b[x] + _se[x])\n. }\n.     local names : colfullnames e(b)\n.     post `fits' (\"`e(df_m)': `names'\") (_b[x] + _se[x])\n. }\n.     local names : colfullnames e(b)\n.     post `fits' (\"`e(df_m)': `names'\") (_b[x] + _se[x])\n. }\n.     local names : colfullnames e(b)\n.     post `fits' (\"`e(df_m)': `names'\") (_b[x] + _se[x])\n. }\n",
+    "stdout": "Number of observations (_N) was 0, now 120.\n(7 real changes made)\n(11 real changes made)\n.     local names : colfullnames e(b)\n.     post `fits' (\"`e(df_m)': `names'\") (_b[x] + _se[x])\n. }\n.     local names : colfullnames e(b)\n.     post `fits' (\"`e(df_m)': `names'\") (_b[x] + _se[x])\n. }\n.     local names : colfullnames e(b)\n.     post `fits' (\"`e(df_m)': `names'\") (_b[x] + _se[x])\n. }\n.     local names : colfullnames e(b)\n.     post `fits' (\"`e(df_m)': `names'\") (_b[x] + _se[x])\n. }\n.     local names : colfullnames e(b)\n.     post `fits' (\"`e(df_m)': `names'\") (_b[x] + _se[x])\n. }\n.     local names : colfullnames e(b)\n.     post `fits' (\"`e(df_m)': `names'\") (_b[x] + _se[x])\n. }\n.     local names : colfullnames e(b)\n.     post `fits' (\"`e(df_m)': `names'\") (_b[x] + _se[x])\n. }\n.     local names : colfullnames e(b)\n.     post `fits' (\"`e(df_m)': `names'\") (_b[x] + _se[x])\n. }\n.     local names : colfullnames e(b)\n.     post `fits' (\"`e(df_m)': `names'\") (_b[x] + _se[x])\n. }\n.     local names : colfullnames e(b)\n.     post `fits' (\"`e(df_m)': `names'\") (_b[x] + _se[x])\n. }\n.     local names : colfullnames e(b)\n.     post `fits' (\"`e(df_m)': `names'\") (_b[x] + _se[x])\n. }\n.     local names : colfullnames e(b)\n.     post `fits' (\"`e(df_m)': `names'\") (_b[x] + _se[x])\n. }\n.     local names : colfullnames e(b)\n.     post `fits' (\"`e(df_m)': `names'\") (_b[x] + _se[x])\n. }\n.     local names : colfullnames e(b)\n.     post `fits' (\"`e(df_m)': `names'\") (_b[x] + _se[x])\n. }\n.     local names : colfullnames e(b)\n.     post `fits' (\"`e(df_m)': `names'\") (_b[x] + _se[x])\n. }\n.     local names : colfullnames e(b)\n.     post `fits' (\"`e(df_m)': `names'\") (_b[x] + _se[x])\n. }\n.     local names : colfullnames e(b)\n.     post `fits' (\"`e(df_m)': `names'\") (_b[x] + _se[x])\n. }\n.     local names : colfullnames e(b)\n.     post `fits' (\"`e(df_m)': `names'\") (_b[x] + _se[x])\n. }\n.     local names : colfullnames e(b)\n.     post `fits' (\"`e(df_m)': `names'\") (_b[x] + _se[x])\n. }\n.     local names : colfullnames e(b)\n.     post `fits' (\"`e(df_m)': `names'\") (_b[x] + _se[x])\n. }\n.     local names : colfullnames e(b)\n.     post `fits' (\"`e(df_m)': `names'\") (_b[x] + _se[x])\n. }\n.     local names : colfullnames e(b)\n.     post `fits' (\"`e(df_m)': `names'\") (_b[x] + _se[x])\n. }\n.     local names : colfullnames e(b)\n.     post `fits' (\"`e(df_m)': `names'\") (_b[x] + _se[x])\n. }\n.     local names : colfullnames e(b)\n.     post `fits' (\"`e(df_m)': `names'\") (_b[x] + _se[x])\n. }\n.     local names : colfullnames e(b)\n.     post `fits' (\"`e(df_m)': `names'\") (_b[x] + _se[x])\n. }\n.     local names : colfullnames e(b)\n.     post `fits' (\"`e(df_m)': `names'\") (_b[x] + _se[x])\n. }\n.     local names : colfullnames e(b)\n.     post `fits' (\"`e(df_m)': `names'\") (_b[x] + _se[x])\n. }\n.     local names : colfullnames e(b)\n.     post `fits' (\"`e(df_m)': `names'\") (_b[x] + _se[x])\n. }\n.     local names : colfullnames e(b)\n.     post `fits' (\"`e(df_m)': `names'\") (_b[x] + _se[x])\n. }\n.     local names : colfullnames e(b)\n.     post `fits' (\"`e(df_m)': `names'\") (_b[x] + _se[x])\n. }\n.     local names : colfullnames e(b)\n.     post `fits' (\"`e(df_m)': `names'\") (_b[x] + _se[x])\n. }\n.     local names : colfullnames e(b)\n.     post `fits' (\"`e(df_m)': `names'\") (_b[x] + _se[x])\n. }\n.     local names : colfullnames e(b)\n.     post `fits' (\"`e(df_m)': `names'\") (_b[x] + _se[x])\n. }\n.     local names : colfullnames e(b)\n.     post `fits' (\"`e(df_m)': `names'\") (_b[x] + _se[x])\n. }\n",
     "output_files": {},
     "completed": true
   }

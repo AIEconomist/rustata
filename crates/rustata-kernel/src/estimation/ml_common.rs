@@ -3272,7 +3272,12 @@ fn parse_cluster_hc(arg: &str) -> Result<Option<ClusterHc>, SessionError> {
         None if var.is_empty() && dfadjust => Err(SessionError::not_implemented(
             "vce(hc2|hc3, dfadjust) without a cluster variable",
         )),
-        None => Ok((!var.is_empty()).then_some(ClusterHc { var, hc3, dfadjust })),
+        None => Ok((!var.is_empty()).then_some(ClusterHc {
+            var,
+            hc3,
+            dfadjust,
+            is_repeated: false,
+        })),
     }
 }
 

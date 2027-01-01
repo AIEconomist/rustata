@@ -1889,6 +1889,7 @@ pub(crate) fn split_varlist_tokens(raw: &str) -> Result<Vec<String>, SessionErro
 ///   (`op#op`) observe exact operand-arity stride; duplicate interactions are deduplicated in
 ///   [`expand_design_matrix`].
 fn parse_term_token(token: &str) -> Result<Vec<InteractionTerm>, SessionError> {
+    SWALLOWED_BASES.take();
     parse_term_token_in(token, false)
 }
 
@@ -1935,6 +1936,7 @@ fn parse_term_token_in_with_main_flags(
                     var,
                     base,
                     after_level,
+                    has_cells: !after_level,
                 });
             }
         }
@@ -3133,14 +3135,16 @@ fn distribute_prefix_over_member(
     let parsed_terms = parse_term_token_in_with_main_flags(member, inner_in_interaction);
     let swallowed = SWALLOWED_BASES.replace(around);
     let parsed_terms = parsed_terms?;
+    let has_interaction = parsed_terms.iter().any(|(atoms, _)| atoms.len() > 1);
     for pfx in &parsed_prefixes {
         for found in &swallowed {
             let var = prepend_ts_to_var(&found.var, &pfx.ts_operators, true, full_token)?;
-            let after_level = found.after_level && pfx.ts_operators.is_empty();
+            let is_lagged = !pfx.ts_operators.is_empty();
             swallow_base(SwallowedBase {
                 var,
                 base: found.base,
-                after_level,
+                after_level: found.after_level && !is_lagged,
+                has_cells: found.has_cells || is_lagged && !has_interaction,
             });
         }
     }
@@ -3362,6 +3366,7 @@ fn apply_prefix_to_bundle(
                         var: new_var.clone(),
                         base: *base,
                         after_level: true,
+                        has_cells: false,
                     });
                     let next_atom = FactorAtom::SingleLevel {
                         var: new_var,
@@ -3474,6 +3479,7 @@ fn apply_prefix_to_bundle(
                         var: new_var.clone(),
                         base: spec,
                         after_level: false,
+                        has_cells: true,
                     });
                     self_omitted &= !*base;
                     self_base = false;
@@ -3809,6 +3815,8 @@ struct SwallowedBase {
     base: BaseSpec,
     /// The level comes first (`2.g#ib3.g`, not `ib3.g#2.g`).
     after_level: bool,
+    /// Interactions get cells of this base.
+    has_cells: bool,
 }
 
 fn swallow_base(entry: SwallowedBase) {

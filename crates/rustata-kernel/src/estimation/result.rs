@@ -1384,7 +1384,8 @@ impl EstimationResult {
         };
         match adjusted.values.get(i) {
             Some(MatrixCell::Finite(df)) => Some(*df),
-            _ => Some(f64::NAN),
+            // Black-box Stata 19.5: without its own, the coefficient gets the normal distribution.
+            _ => None,
         }
     }
 
@@ -1402,7 +1403,7 @@ impl EstimationResult {
         if self.use_t_dist
             && let Some(df) = df_r
         {
-            if df.is_nan() || df <= 0.0 {
+            if df <= 0.0 {
                 return None;
             }
             return cached_students_t_inv_cdf(upper, df);
@@ -1460,7 +1461,7 @@ impl EstimationResult {
             let se = (var > 0.0 && var.is_finite()).then(|| var.sqrt());
             let stat = se.map(|s| b / s);
             let p = stat.and_then(|t| {
-                if self.use_t_dist && t_df.is_some_and(|df| df.is_nan() || df <= 0.0) {
+                if self.use_t_dist && t_df.is_some_and(|df| df <= 0.0) {
                     None
                 } else {
                     Some(self.two_sided_pvalue(t, t_df))

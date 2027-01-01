@@ -410,8 +410,8 @@ fn parse_regress_options(
         crate::estimation::ml_common::ParsedLayerVce::Hc2 => Some(RegressVce::Hc2),
         crate::estimation::ml_common::ParsedLayerVce::Hc3 => Some(RegressVce::Hc3),
         crate::estimation::ml_common::ParsedLayerVce::Cluster(cv) => Some(RegressVce::Cluster(cv)),
-        crate::estimation::ml_common::ParsedLayerVce::ClusterHc(hc) => {
-            // Black-box Stata 19.5: the same kind once more as an option changes nothing.
+        crate::estimation::ml_common::ParsedLayerVce::ClusterHc(mut hc) => {
+            // Black-box Stata 19.5: the same kind once more as an option changes only `e(V_modelbased)`.
             if (saw_hc2 || saw_hc3) && (saw_hc2, saw_hc3) != (!hc.hc3, hc.hc3) {
                 let text = "vce(hc2|hc3 clustvar) with another of the options hc2 and hc3";
                 return Err((SessionError::not_implemented(text), false));
@@ -420,6 +420,7 @@ fn parse_regress_options(
                 let text = "mse1 with vce(hc2|hc3 clustvar)";
                 return Err((SessionError::not_implemented(text), false));
             }
+            hc.is_repeated = saw_hc2 || saw_hc3;
             Some(RegressVce::ClusterHc(hc))
         }
         crate::estimation::ml_common::ParsedLayerVce::Jackknife(jk) => {
@@ -2349,13 +2350,15 @@ fn exec_regress_from_parts(
     } else {
         Some(mss_clean / tss)
     };
+    let is_cluster_hc = matches!(effective_vce, RegressVce::ClusterHc(_));
     let r2_a: Option<f64> = match r2 {
         Some(r2_v) if mse1 => {
             let total = n_report - f64::from(u8::from(centered_tss));
             Some(1.0 - (1.0 - r2_v) * total / n_eff)
         }
         Some(r2_v) if df_resid > 0.0 => {
-            if centered_tss {
+            // Black-box Stata 19.5: with clustered HC2 and HC3, `tsscons` does not count here.
+            if centered_tss && !(is_cluster_hc && effective_tsscons) {
                 if n_report > 1.0 {
                     Some(1.0 - (1.0 - r2_v) * (n_report - 1.0) / df_resid)
                 } else {
@@ -2371,6 +2374,8 @@ fn exec_regress_from_parts(
         1.0
     } else if !is_zero_rss && df_resid > 0.0 {
         (rss_clean / df_resid).sqrt()
+    } else if is_cluster_hc && df_resid <= 0.0 {
+        f64::NAN
     } else {
         0.0
     };
@@ -2404,6 +2409,7 @@ fn exec_regress_from_parts(
 
     // `[iw]` with a truncated `df_r` of 0 reports a zero `V` and a missing `F` (black-box).
     let iweight_saturated = is_iweight_ols && !mse1 && df_r <= 0.0;
+    let mut model_based = None;
     let v_kept: Mat<f64> = if let RegressVce::Jackknife(jk) = effective_vce.clone() {
         let kept_raw_for_vce: Vec<ColumnRef<'_>> = match &influence_src {
             InfluenceSource::Centered {
@@ -2615,7 +2621,10 @@ fn exec_regress_from_parts(
         || (no_residuals && !mse1_ols && !depvar_omitted)
         || iweight_saturated
     {
-        if matches!(&effective_vce, RegressVce::ClusterHc(hc) if hc.dfadjust) && design_rank > 0 {
+        if is_cluster_hc && design_rank == 0 {
+            return Err(SessionError::runtime(301, "last estimates not found"));
+        }
+        if matches!(&effective_vce, RegressVce::ClusterHc(hc) if hc.dfadjust) {
             let text = "vce(hc2|hc3 clustvar, dfadjust) of a fit without residuals";
             return Err(SessionError::not_implemented(text));
         }
@@ -2667,14 +2676,11 @@ fn exec_regress_from_parts(
                 xtx_inv: &xtx_inv,
             },
         };
-        match &effective_vce {
-            RegressVce::Ols => {
-                let s2 = if mse1 { 1.0 } else { rss_clean / df_resid };
-                Mat::<f64>::from_fn(design_rank, design_rank, |r, c| s2 * xtx_inv[(r, c)])
-            }
-            RegressVce::Robust => {
+        // HC2, HC3 (`Some(true)`) or the robust variance, without clusters.
+        let unclustered = |kind: Option<bool>| {
+            if kind.is_none() {
                 let q = n_eff / df_resid;
-                compute_robust_vce(
+                return compute_robust_vce(
                     &vce_design,
                     &xtx_inv,
                     &residuals,
@@ -2683,27 +2689,34 @@ fn exec_regress_from_parts(
                     q,
                     threads,
                     &cancel,
-                )?
+                );
             }
-            RegressVce::Hc2 | RegressVce::Hc3 => {
-                let is_hc3 = matches!(effective_vce, RegressVce::Hc3);
-                let y_scale = y_vals
-                    .iter()
-                    .map(|y| y.abs())
-                    .fold(0.0_f64, f64::max)
-                    .max(1e-300);
-                compute_hc23_vce(
-                    &vce_design,
-                    &xtx_inv,
-                    &residuals,
-                    w_eff.as_deref(),
-                    is_fweight,
-                    is_hc3,
-                    y_scale,
-                    threads,
-                    &cancel,
-                )?
+            let is_hc3 = kind == Some(true);
+            let y_scale = y_vals
+                .iter()
+                .map(|y| y.abs())
+                .fold(0.0_f64, f64::max)
+                .max(1e-300);
+            compute_hc23_vce(
+                &vce_design,
+                &xtx_inv,
+                &residuals,
+                w_eff.as_deref(),
+                is_fweight,
+                is_hc3,
+                y_scale,
+                threads,
+                &cancel,
+            )
+        };
+        match &effective_vce {
+            RegressVce::Ols => {
+                let s2 = if mse1 { 1.0 } else { rss_clean / df_resid };
+                Mat::<f64>::from_fn(design_rank, design_rank, |r, c| s2 * xtx_inv[(r, c)])
             }
+            RegressVce::Robust => unclustered(None)?,
+            RegressVce::Hc2 => unclustered(Some(false))?,
+            RegressVce::Hc3 => unclustered(Some(true))?,
             RegressVce::Cluster(cvar) => {
                 let c_col = session
                     .dataset()
@@ -2740,6 +2753,9 @@ fn exec_regress_from_parts(
                 n_clust = Some(fit.n_clust);
                 df_r = fit.n_clust.saturating_sub(1) as f64;
                 adj_df = spec.dfadjust.then_some(fit.adj_df);
+                if spec.is_repeated || sample.weight_kind() == Some(WeightKind::Probability) {
+                    model_based = Some(unclustered(spec.is_repeated.then_some(spec.hc3))?);
+                }
                 fit.v
             }
             RegressVce::Jackknife(_) => unreachable!("handled above"),
@@ -3053,7 +3069,11 @@ fn exec_regress_from_parts(
         );
     } else if exact_ols || !matches!(effective_vce, RegressVce::Ols) {
         let v_mb_scale = match sample.weight_kind() {
-            _ if exact_ols => 1.0,
+            _ if exact_ols || model_based.is_some() => 1.0,
+            // Black-box Stata 19.5: the variance of `vce(ols)`, unlike after `vce(cluster cl)`.
+            _ if is_cluster_hc && rss_clean == 0.0 => 0.0,
+            _ if is_cluster_hc && is_fweight => rss_clean / df_resid,
+            _ if is_cluster_hc => rss_clean / (n_rows - design_rank) as f64,
             Some(WeightKind::Analytic | WeightKind::Probability | WeightKind::Importance)
                 if sum_w > 0.0 =>
             {
@@ -3061,7 +3081,12 @@ fn exec_regress_from_parts(
             }
             _ => 1.0,
         };
-        let v_mb_full = embed_symmetric(&xtx_inv, v_mb_scale, &kept_full_indices, k_total);
+        let v_mb_full = embed_symmetric(
+            model_based.as_ref().unwrap_or(&xtx_inv),
+            v_mb_scale,
+            &kept_full_indices,
+            k_total,
+        );
         extra_matrices.insert(
             match exact_ols {
                 true => UNSCALED_INVERSE.to_string(),

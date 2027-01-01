@@ -22,6 +22,8 @@ pub struct ClusterHc {
     pub(crate) var: String,
     pub(crate) hc3: bool,
     pub(crate) dfadjust: bool,
+    /// The option `hc2` or `hc3` stands beside `vce(hc2 clustvar)`.
+    pub(crate) is_repeated: bool,
 }
 
 pub(super) struct ClusterHcFit {
@@ -32,7 +34,7 @@ pub(super) struct ClusterHcFit {
 }
 
 /// A direction of a cluster with this much leverage or more is decided by the cluster alone.
-const FULL_LEVERAGE: f64 = 1.0 - 1e-9;
+const FULL_LEVERAGE: f64 = 1.0 - 5e-12;
 
 pub(super) fn compute(
     design: &VceDesign<'_>,
@@ -220,10 +222,14 @@ impl AdjustedDf {
     fn finish(self) -> Vec<f64> {
         let of = |j: usize| {
             let trace = self.trace[j];
-            if trace <= 1e-12 * self.variance[j] {
-                return f64::NAN;
+            let square = self.squares[j] + self.products[j].squared_norm_l2();
+            let is_rounding =
+                trace <= 1e-12 * self.variance[j] || square <= 1e-12 * self.variance[j].powi(2);
+            if is_rounding {
+                f64::NAN
+            } else {
+                trace * trace / square
             }
-            trace * trace / (self.squares[j] + self.products[j].squared_norm_l2())
         };
         (0..self.trace.len()).map(of).collect()
     }
