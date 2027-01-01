@@ -626,7 +626,7 @@ impl<'a> DrawnExpr<'a> {
                 cols: ColumnView::All(dataset.variables()),
                 n_obs: dataset.n_obs(),
                 by_ctx,
-                e_sample: dataset.active_sample(),
+                e_sample: dataset.live_sample(),
             };
             let mut values = [0.0; FLAT_BLOCK_LEN];
             let mut choose = |chunk: FlatChunk<'_>, len: usize| {

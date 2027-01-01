@@ -5,6 +5,7 @@ mod held;
 pub(crate) mod inner_sorts;
 pub(crate) mod json_form;
 pub(crate) mod kept_files;
+pub(crate) mod kept_fits;
 mod locals;
 mod log_file;
 pub mod memory_fs;
@@ -40,7 +41,8 @@ use crate::estimation::EstimationResult;
 use crate::plot::PlotSpec;
 use crate::runtime::control_flow::StoredProgram;
 use crate::runtime::expr::ByGroupContext;
-use held::{Fixed, Kept, Numbered};
+use held::{Fixed, Kept, Noted, Numbered};
+use kept_fits::Printed;
 use locals::{LocalFrame, LocalFrames, MacroText};
 
 pub use cancel::{CancelToken, INTERRUPTED_MESSAGE, INTERRUPTED_RC, OutputSink};
@@ -54,7 +56,7 @@ pub use memory_fs::{
     WorkspaceDelta, WorkspaceDeltaMeta, WorkspaceFileMeta,
 };
 pub use scalar_map::ScalarMap;
-pub(crate) use scalar_map::{LaterNumber, LaterWork};
+pub(crate) use scalar_map::{LaterNumber, LaterPlan, LaterWork};
 pub use transcript::{
     CURRENT_TRANSCRIPT_SCHEMA_VERSION, PersistedTranscript, TranscriptEntry, TranscriptOrigin,
     append_transcript_entries, load_transcript, reserve_session_sequence, save_transcript,
@@ -947,6 +949,13 @@ impl Births {
     }
 }
 
+/// See [`StataSession::before_run`].
+pub(crate) struct BeforeRun {
+    random: crate::runtime::rng::StataRng,
+    sort: SortStream,
+    last_match: Vec<Option<String>>,
+}
+
 /// Public, standalone Stata execution session.
 ///
 /// Directly owns all live process-scoped Stata state (dataset handle, local macro frame stack,
@@ -974,11 +983,13 @@ pub struct StataSession {
     kept_files: kept_files::KeptFiles,
     /// The fixed effects of the last `reghdfe`, for the next one.
     pub(crate) known_design: crate::estimation::reghdfe::known::KnownDesign,
+    /// What earlier fits have left, for when they come again.
+    kept_fits: kept_fits::KeptFits,
     /// Named Stata 17+ `collect` / `table` rendered grids keyed by case-sensitive collection name.
     collected_tables: Fixed<BTreeMap<String, CollectedTable>>,
     /// Active collection name for `collect style` / `collect export`.
     current_collection: Fixed<Option<String>>,
-    local_frames: LocalFrames,
+    local_frames: Noted<LocalFrames>,
     program_class_stack: Vec<ProgramClass>,
     globals: BTreeMap<String, String>,
     /// See [`StataSession::long_macro_writes`].
@@ -1029,12 +1040,12 @@ pub struct StataSession {
     ///
     /// Interior mutability lets expression evaluation (which borrows the session immutably)
     /// record captures that a later `regexs(n)` call in the same or a following expression reads.
-    last_regex_captures: RefCell<Vec<Option<String>>>,
+    last_regex_captures: Noted<RefCell<Vec<Option<String>>>>,
     /// `mt64` random-number generator (`set seed`, `runiform()`, `rnormal()`); interior
     /// mutability lets expression evaluation draw variates through an immutable session borrow.
     rng: RefCell<crate::runtime::rng::StataRng>,
     /// The random numbers that `sort` shuffles rows with (`set sortseed`).
-    sort_stream: Cell<SortStream>,
+    sort_stream: Noted<Cell<SortStream>>,
     /// Notes on what a program reads and leaves, while it runs beside others.
     watch: Option<Box<watch::Watch>>,
     /// How many more searches of `ml` count, see [`Self::limit_searches`].
@@ -1057,7 +1068,7 @@ pub struct StataSession {
     /// Active `by`/`bysort` group context for group-relative `_n`, `_N`, and `var[exp]`.
     by_group_context: Option<ByGroupContext>,
     /// Resources owned by each local macro frame (aligned with `local_frames`).
-    frame_resources: Vec<FrameResources>,
+    frame_resources: Noted<Vec<FrameResources>>,
     /// Next `tempvar`/`tempname` number (`__000000`, `__000001`, ...).
     temp_counter: u64,
     /// Number of the last allocated `tempfile` (`St<pid>_<tag>.000001`, ...).
@@ -1073,7 +1084,7 @@ pub struct StataSession {
     else_skip: bool,
     /// Pending `return` results of each executing program (aligned with `program_class_stack`;
     /// `Some` for `rclass` programs). Posted to `r()` when the program exits.
-    pending_r_returns: Vec<Option<ReturnStore>>,
+    pending_r_returns: Noted<Vec<Option<ReturnStore>>>,
     /// Disk `.ado` search path (`adopath`).
     ado_path: Fixed<Vec<AdoPathEntry>>,
     /// Resolved `PERSONAL`/`PLUS`/`OLDPLACE` directories.
@@ -1151,6 +1162,7 @@ pub struct StataSession {
     histogram_build_count: u64,
     /// `.ado` language-spine state (held results, constraints, byable program frames).
     ado_spine: Fixed<crate::runtime::ado_spine::AdoSpineState>,
+    pub(crate) margins_runs: crate::estimation::margins::MarginsRuns,
     /// `postfile` handles, `timer`s, `pause` and `set` options of the data-glue commands.
     data_glue: Fixed<crate::commands::data_glue::GlueState>,
     /// Active / last-posted programmable `ml` model and evaluator context.
@@ -1274,9 +1286,10 @@ impl StataSession {
             saved_dta_filedates: BTreeMap::new().into(),
             kept_files: kept_files::KeptFiles::default(),
             known_design: Default::default(),
+            kept_fits: kept_fits::KeptFits::default(),
             collected_tables: BTreeMap::new().into(),
             current_collection: None.into(),
-            local_frames: LocalFrames::default(),
+            local_frames: Noted::default(),
             program_class_stack: Vec::new(),
             globals: BTreeMap::new(),
             long_macro_writes: 0,
@@ -1309,9 +1322,9 @@ impl StataSession {
             matsize: 400,
             transcript: Vec::new().into(),
             execution_trace: Vec::new().into(),
-            last_regex_captures: RefCell::new(Vec::new()),
+            last_regex_captures: RefCell::new(Vec::new()).into(),
             rng: RefCell::new(crate::runtime::rng::StataRng::default()),
-            sort_stream: Cell::default(),
+            sort_stream: Noted::default(),
             watch: None,
             searches_left: Cell::default(),
             log_files: Vec::new().into(),
@@ -1321,14 +1334,14 @@ impl StataSession {
             by_recall_depth: 0,
             zero_byte_marker_pool: Vec::new(),
             by_group_context: None,
-            frame_resources: vec![FrameResources::default()],
+            frame_resources: vec![FrameResources::default()].into(),
             temp_counter: 0,
             tempfile_counter: 0,
             file_handles: BTreeMap::new().into(),
             written_files: BTreeMap::new().into(),
             private_temp_dir: None.into(),
             else_skip: false,
-            pending_r_returns: Vec::new(),
+            pending_r_returns: Vec::new().into(),
             ado_path: default_ado_path().into(),
             ado_sysdirs: AdoSysdirs::from_env().into(),
             site_ado_dir: None.into(),
@@ -1365,6 +1378,7 @@ impl StataSession {
             column_summary_cache: None,
             histogram_build_count: 0,
             ado_spine: crate::runtime::ado_spine::AdoSpineState::default().into(),
+            margins_runs: crate::estimation::margins::MarginsRuns::default(),
             data_glue: crate::commands::data_glue::GlueState::default().into(),
             ml_store: crate::estimation::ml::MlSessionStore::default().into(),
             putexcel_target: None.into(),
@@ -1919,11 +1933,11 @@ impl StataSession {
         (self.scalars.keys()).for_each(|name| self.births.add(Named::Scalar, name));
         (self.matrices.keys()).for_each(|name| self.births.add(Named::Matrix, name));
         self.r_returns = checkpoint.r_returns;
-        self.displayed_etable = None;
-        self.r_returns_etable_grace = 0;
+        self.clear_displayed_etable();
         self.e_returns = checkpoint.e_returns;
         self.s_returns = checkpoint.s_returns;
         self.active_estimation = checkpoint.active_estimation;
+        self.estimates_changed();
         *self.stored_estimates = checkpoint.stored_estimates;
         *self.stored_estimate_order = checkpoint.stored_estimate_order;
         *self.stored_estimate_slots = if checkpoint.stored_estimate_slots.is_empty() {
@@ -1969,6 +1983,11 @@ impl StataSession {
 
     pub fn ado_spine_mut(&mut self) -> &mut crate::runtime::ado_spine::AdoSpineState {
         &mut self.ado_spine
+    }
+
+    /// `set level` and the constraints. `kept_fits` compares them, so nobody is noted who asks.
+    pub(crate) fn spine_settings(&self) -> crate::runtime::ado_spine::SpineSettings<'_> {
+        self.ado_spine.unnoted().settings()
     }
 
     /// Execute a single command or inline snippet through the unified re-entrant executor.
@@ -2292,7 +2311,9 @@ impl StataSession {
     /// never decreases, including across `clear`, `use`, `restore`, and frame exits. Only
     /// comparisons between values are meaningful.
     #[must_use]
+    #[cfg_attr(any(test, debug_assertions), track_caller)]
     pub fn dataset_revision(&self) -> u64 {
+        self.note_refused_in_fit();
         self.revisions.fold(self.dataset.epochs());
         self.revisions.dataset.get()
     }
@@ -2304,7 +2325,9 @@ impl StataSession {
     /// `restore`). In-place value changes such as `replace` leave it unchanged, so a Mata view
     /// stamped with it stays valid exactly until the next structural change.
     #[must_use]
+    #[cfg_attr(any(test, debug_assertions), track_caller)]
     pub fn structural_revision(&self) -> u64 {
+        self.note_refused_in_fit();
         self.revisions.fold(self.dataset.epochs());
         self.revisions.structural.get()
     }
@@ -2312,7 +2335,9 @@ impl StataSession {
     /// Record an in-place change the dataset cannot observe itself: bumps
     /// [`Self::dataset_revision`] only. Changes made through `StataDataset` methods are
     /// tracked automatically.
+    #[cfg_attr(any(test, debug_assertions), track_caller)]
     pub fn bump_dataset_revision(&mut self) {
+        self.note_refused_in_fit();
         self.revisions.fold(self.dataset.epochs());
         self.revisions.bump_dataset();
     }
@@ -2320,7 +2345,9 @@ impl StataSession {
     /// Record a structural change the dataset cannot observe itself: bumps both
     /// [`Self::dataset_revision`] and [`Self::structural_revision`]. Changes made through
     /// `StataDataset` methods are tracked automatically.
+    #[cfg_attr(any(test, debug_assertions), track_caller)]
     pub fn bump_structural_revision(&mut self) {
+        self.note_refused_in_fit();
         self.revisions.fold(self.dataset.epochs());
         self.revisions.bump_structural();
     }
@@ -2944,6 +2971,11 @@ impl StataSession {
         &self.data_glue
     }
 
+    /// The options that `set` has recorded. `kept_fits` compares them, so nobody is noted who asks.
+    pub(crate) const fn set_options(&self) -> &BTreeMap<String, String> {
+        self.data_glue.unnoted().options()
+    }
+
     /// Mutable [`Self::data_glue_state`].
     pub(crate) fn data_glue_state_mut(&mut self) -> &mut crate::commands::data_glue::GlueState {
         &mut self.data_glue
@@ -3049,8 +3081,7 @@ impl StataSession {
         self.program_class_stack.pop();
         if let Some(Some(pending)) = self.pending_r_returns.pop() {
             self.r_returns = pending;
-            self.displayed_etable = None;
-            self.r_returns_etable_grace = 0;
+            self.clear_displayed_etable();
         }
     }
 
@@ -3786,6 +3817,7 @@ impl StataSession {
     }
 
     /// The names of a kind in the order of Stata's lists: the newest first.
+    #[cfg_attr(any(test, debug_assertions), track_caller)]
     pub(crate) fn newest_first(&self, kind: Named) -> Vec<&str> {
         self.note_refused();
         let births = self.births.of[kind as usize].iter();
@@ -3806,7 +3838,7 @@ impl StataSession {
             return Some(v.as_str());
         }
         match name {
-            "S_level" => Some(self.ado_spine.level_str()),
+            "S_level" => Some(self.spine_settings().level_str),
             "S_OS" => Some(if cfg!(windows) {
                 "Windows"
             } else if cfg!(target_os = "macos") {
@@ -3908,6 +3940,7 @@ impl StataSession {
     }
 
     #[must_use]
+    #[cfg_attr(any(test, debug_assertions), track_caller)]
     pub fn globals(&self) -> &BTreeMap<String, String> {
         // Their order tells which one is new.
         self.note_refused();
@@ -3955,6 +3988,7 @@ impl StataSession {
     }
 
     #[must_use]
+    #[cfg_attr(any(test, debug_assertions), track_caller)]
     pub fn scalars(&self) -> &BTreeMap<String, StataScalar> {
         self.note_refused();
         &self.scalars
@@ -4017,6 +4051,7 @@ impl StataSession {
     }
 
     #[must_use]
+    #[cfg_attr(any(test, debug_assertions), track_caller)]
     pub fn matrices(&self) -> &BTreeMap<String, StataMatrix> {
         self.note_refused();
         &self.matrices
@@ -4029,11 +4064,12 @@ impl StataSession {
     }
 
     pub fn r_returns_mut(&mut self) -> &mut ReturnStore {
+        self.note_lent(watch::R);
         self.sync_active_etable_display_meta();
         if self.r_returns_etable_grace > 0 {
             self.r_returns_etable_grace -= 1;
         } else {
-            self.displayed_etable = None;
+            self.clear_displayed_etable();
         }
         &mut self.r_returns
     }
@@ -4086,7 +4122,15 @@ impl StataSession {
     }
 
     pub(crate) fn displayed_etable(&self) -> Option<&DisplayedEtable> {
+        self.note_table_used();
         self.displayed_etable.as_ref()
+    }
+
+    /// The table to change a part of it. Whoever puts another one in its place says so with
+    /// [`Self::note_new_table`].
+    fn displayed_etable_mut(&mut self) -> Option<&mut DisplayedEtable> {
+        self.note_table_used();
+        self.displayed_etable.as_mut()
     }
 
     fn sync_etable_display_meta(&mut self, state: &Option<DisplayedEtable>) {
@@ -4104,6 +4148,7 @@ impl StataSession {
     }
 
     pub(crate) fn set_displayed_etable(&mut self, state: Option<DisplayedEtable>) {
+        self.note_new_table();
         self.sync_etable_display_meta(&state);
         self.displayed_etable = state;
         self.r_returns_etable_grace = 0;
@@ -4114,6 +4159,7 @@ impl StataSession {
         state: Option<DisplayedEtable>,
         grace: u8,
     ) {
+        self.note_new_table();
         self.sync_etable_display_meta(&state);
         self.displayed_etable = state;
         self.r_returns_etable_grace = if self.displayed_etable.is_some() {
@@ -4127,31 +4173,33 @@ impl StataSession {
         if title.is_some() {
             self.e_returns.set_etable_display_eform(true);
         }
-        if let Some(DisplayedEtable::Estimation { eform_title, .. }) = &mut self.displayed_etable {
+        if let Some(DisplayedEtable::Estimation { eform_title, .. }) = self.displayed_etable_mut() {
             *eform_title = title;
         }
     }
 
     pub(crate) fn set_displayed_etable_vsquish(&mut self, on: bool) {
-        if let Some(DisplayedEtable::Estimation { vsquish, .. }) = &mut self.displayed_etable {
+        if let Some(DisplayedEtable::Estimation { vsquish, .. }) = self.displayed_etable_mut() {
             *vsquish = on;
         }
     }
 
     pub(crate) fn set_displayed_etable_beta(&mut self, on: bool) {
-        if let Some(DisplayedEtable::Estimation { beta, .. }) = &mut self.displayed_etable {
+        if let Some(DisplayedEtable::Estimation { beta, .. }) = self.displayed_etable_mut() {
             *beta = on;
         }
     }
 
     pub(crate) fn set_displayed_etable_replayed_est(&mut self, est: Option<EstimationResult>) {
         self.r_returns_etable_grace = 0;
-        if let Some(DisplayedEtable::Estimation { replayed_est, .. }) = &mut self.displayed_etable {
+        if let Some(DisplayedEtable::Estimation { replayed_est, .. }) = self.displayed_etable_mut()
+        {
             *replayed_est = est.map(Box::new);
         }
     }
 
     pub(crate) fn clear_displayed_etable(&mut self) {
+        self.note_new_table();
         self.displayed_etable = None;
         self.r_returns_etable_grace = 0;
     }
@@ -4177,6 +4225,7 @@ impl StataSession {
     /// `displayed_etable` / `e(sample)` (used for side-effect-free per-model expression evaluation).
     pub(crate) fn swap_active_estimation(&mut self, other: &mut Option<EstimationResult>) {
         self.note_estimates_read();
+        self.estimates_changed();
         std::mem::swap(&mut self.active_estimation, other);
     }
 
@@ -4187,6 +4236,7 @@ impl StataSession {
     }
 
     pub fn s_returns_mut(&mut self) -> &mut ReturnStore {
+        self.note_lent(watch::S);
         &mut self.s_returns
     }
 
@@ -4210,8 +4260,9 @@ impl StataSession {
     /// has any marks then, also not those of older fits. Results that are posted or restored
     /// without a sample leave those of the other frames, and commands that clear them leave none.
     pub(crate) fn forget_other_samples(&mut self) {
-        let is_marked = |data: &StataDataset| data.active_sample().is_some();
-        if self.other_frames.values().any(is_marked) {
+        // No result depends on this look.
+        let is_marked = |data: &StataDataset| data.active_sample_unnoted().is_some();
+        if self.other_frames.unnoted().values().any(is_marked) {
             for data in self.other_frames.values_mut() {
                 if is_marked(data) {
                     let _ = data.set_active_sample(None);
@@ -4235,8 +4286,10 @@ impl StataSession {
         let rows = self.dataset.active_sample();
         if let (Some(estimates), Some(rows)) = (self.active_estimation.as_mut(), rows)
             && estimates.esample.len() == rows.len()
+            && estimates.esample != rows
         {
             estimates.esample = rows.to_vec();
+            self.estimates_changed();
         }
     }
 
@@ -4270,6 +4323,7 @@ impl StataSession {
         let Some(rows) = self.deferred_esample_rows.take() else {
             return;
         };
+        self.estimates_changed();
         let n_obs = self.dataset.n_obs();
         let mut mask = vec![false; n_obs];
         for r in rows {
@@ -4405,10 +4459,16 @@ impl StataSession {
         self.active_estimation.as_ref()
     }
 
+    /// [`Self::active_estimation`] for those who run a command, not for the command itself.
+    pub(crate) const fn active_estimation_unnoted(&self) -> Option<&EstimationResult> {
+        self.active_estimation.as_ref()
+    }
+
     /// Replace the active estimation results. This starts a new estimation identity
     /// ([`Self::estimation_generation`]) and discards accumulated `test` constraints.
     pub fn set_active_estimation(&mut self, estimation: Option<EstimationResult>) {
         self.active_estimation = estimation;
+        self.estimates_changed();
         self.invalidate_estimation_identity();
     }
 
@@ -4427,6 +4487,7 @@ impl StataSession {
     pub(crate) fn clear_estimation_here(&mut self) {
         self.e_returns.clear();
         self.active_estimation = None;
+        self.estimates_changed();
         let _ = self.set_e_sample(None);
         self.invalidate_estimation_identity();
     }
@@ -4438,7 +4499,7 @@ impl StataSession {
         EstimationSnapshot {
             e_returns: self.e_returns.clone(),
             active_estimation: self.active_estimation.clone(),
-            e_sample: self.e_sample().map(<[bool]>::to_vec),
+            e_sample: self.dataset.active_sample_unnoted().map(<[bool]>::to_vec),
             deferred_esample_rows: self.deferred_esample_rows.clone(),
             generation: self.estimation_generation,
             test_constraints: self.test_constraints.clone(),
@@ -4450,8 +4511,8 @@ impl StataSession {
     #[must_use]
     pub fn take_estimation_snapshot(&mut self) -> EstimationSnapshot {
         self.note_read(watch::DATA);
-        self.displayed_etable = None;
-        self.r_returns_etable_grace = 0;
+        self.clear_displayed_etable();
+        self.estimates_changed();
         let snap = EstimationSnapshot {
             e_returns: std::mem::take(&mut self.e_returns),
             active_estimation: self.active_estimation.take(),
@@ -4466,8 +4527,10 @@ impl StataSession {
 
     /// Restore a state captured by [`Self::estimation_snapshot`].
     pub fn restore_estimation_snapshot(&mut self, snapshot: EstimationSnapshot) {
+        self.note_refused_in_fit();
         self.e_returns = snapshot.e_returns;
         self.active_estimation = snapshot.active_estimation;
+        self.estimates_changed();
         if self.set_e_sample(snapshot.e_sample).is_err() {
             let _ = self.set_e_sample(None);
         }
@@ -4535,6 +4598,12 @@ impl StataSession {
     #[must_use]
     pub fn program(&self, name: &str) -> Option<&UserProgram> {
         self.stored_program(name).map(|program| &***program)
+    }
+
+    /// Whether there is a program that takes the place of the command `name`. Whoever runs a command
+    /// asks this first, also before the results of a kept fit are put back: no fit depends on it.
+    pub(crate) fn has_program_for(&self, name: &str) -> bool {
+        self.programs.unnoted().contains_key(name)
     }
 
     pub(crate) fn stored_program(&self, name: &str) -> Option<&Arc<StoredProgram>> {
@@ -4753,12 +4822,12 @@ impl StataSession {
     /// survive since the active estimation results were last replaced or cleared.
     #[must_use]
     pub fn test_constraints(&self) -> Option<&TestConstraints> {
-        self.note_estimates_read();
+        self.note_constraints_read();
         self.test_constraints.as_ref()
     }
 
     pub fn set_test_constraints(&mut self, constraints: Option<TestConstraints>) {
-        self.note_estimates_read();
+        self.note_constraints_read();
         self.note_replaced(watch::ESTIMATES);
         self.test_constraints = constraints;
     }
@@ -5061,18 +5130,25 @@ impl StataSession {
     /// must decode with [`crate::byte_text::display_text`] before calling this method.
     pub fn write_output_line(&mut self, line: &str) {
         if self.output_enabled {
-            self.leave_smcl();
-            self.output_buffer.push_str(line);
-            self.output_buffer.push_str("\n");
-            for log in self.log_files.iter().filter(|l| l.on) {
-                log.append(line, true);
-            }
-            if let Some(sink) = &*self.output_sink {
-                let mut chunk = String::with_capacity(line.len() + 1);
-                chunk.push_str(line);
-                chunk.push('\n');
-                sink.emit(&chunk);
-            }
+            self.printing(
+                || Printed::Line(line.to_string()),
+                |session| session.print_line(line),
+            );
+        }
+    }
+
+    fn print_line(&mut self, line: &str) {
+        self.leave_smcl();
+        self.output_buffer.push_str(line);
+        self.output_buffer.push_str("\n");
+        for log in self.log_files.iter().filter(|l| l.on) {
+            log.append(line, true);
+        }
+        if let Some(sink) = &*self.output_sink {
+            let mut chunk = String::with_capacity(line.len() + 1);
+            chunk.push_str(line);
+            chunk.push('\n');
+            sink.emit(&chunk);
         }
     }
 
@@ -5081,8 +5157,14 @@ impl StataSession {
     /// changes: `quietly display "{asis}"` leaves the mode alone.
     pub fn write_smcl(&mut self, text: &str, as_is: bool) {
         if self.output_enabled {
-            let rendered = self.smcl.render(&mut self.output_buffer, text, as_is);
-            self.append_output(&rendered);
+            self.printing(
+                || Printed::Smcl(text.to_string(), as_is),
+                |session| {
+                    let buffer = &mut session.output_buffer;
+                    let rendered = session.smcl.render(buffer, text, as_is);
+                    session.append_output(&rendered);
+                },
+            );
         }
     }
 
@@ -5107,8 +5189,13 @@ impl StataSession {
     /// to the output buffer.
     pub fn write_output_text(&mut self, text: &str) {
         if self.output_enabled {
-            self.leave_smcl();
-            self.append_output(text);
+            self.printing(
+                || Printed::Text(text.to_string()),
+                |session| {
+                    session.leave_smcl();
+                    session.append_output(text);
+                },
+            );
         }
     }
 
@@ -5210,6 +5297,7 @@ impl StataSession {
 
     /// Capture group `index` (0 = whole match) from the most recent regex match.
     #[must_use]
+    #[cfg_attr(any(test, debug_assertions), track_caller)]
     pub fn last_regex_capture(&self, index: usize) -> Option<String> {
         self.note_refused();
         self.last_regex_captures
@@ -5221,6 +5309,7 @@ impl StataSession {
 
     /// Replace the recorded regex capture groups. Takes `&self` so expression evaluation, which
     /// only borrows the session immutably, can record `regexm()` captures.
+    #[cfg_attr(any(test, debug_assertions), track_caller)]
     pub fn set_last_regex_captures(&self, captures: Vec<Option<String>>) {
         let mut last = self.last_regex_captures.borrow_mut();
         // What each row has matched is noted outside of the session.
@@ -5232,12 +5321,14 @@ impl StataSession {
 
     /// `set seed #`.
     pub fn reseed_rng(&self, seed: u64) {
+        self.note_refused_in_fit();
         self.rng.borrow_mut().reseed(seed, self.version_num());
     }
 
     /// Snapshot of the random-number generator (`c(seed)` / `c(rngstate)`).
     #[must_use]
     pub fn rng_state(&self) -> crate::runtime::rng::StataRng {
+        self.note_rng_read();
         self.rng.borrow().clone()
     }
 
@@ -5246,10 +5337,43 @@ impl StataSession {
         *self.rng.borrow_mut() = state;
     }
 
+    /// Runs a check whose draws do not count: the random numbers stay where they are.
+    pub(crate) fn without_moving_rng<T>(&self, check: impl FnOnce(&Self) -> T) -> T {
+        let before = self.rng.borrow().clone();
+        let checked = check(self);
+        if *self.rng.borrow() != before {
+            self.note_rng_read();
+            *self.rng.borrow_mut() = before;
+        }
+        checked
+    }
+
     /// The state of the random numbers of `sort` (`c(sortseed)`).
     #[must_use]
     pub fn sort_stream(&self) -> SortStream {
         self.sort_stream.get()
+    }
+
+    /// What a command that may start again has to put back. To take it is no use of it: most of these
+    /// commands never look at it, and [`kept_fits`] should know.
+    pub(crate) fn before_run(&self) -> BeforeRun {
+        BeforeRun {
+            random: self.rng.borrow().clone(),
+            sort: self.sort_stream.unnoted().get(),
+            last_match: self.last_regex_captures.unnoted().borrow().clone(),
+        }
+    }
+
+    /// Puts back what a command has changed.
+    pub(crate) fn start_again(&self, before: BeforeRun) {
+        let now = self.before_run();
+        self.set_rng_state(before.random);
+        if now.sort != before.sort {
+            self.set_sort_stream(before.sort);
+        }
+        if now.last_match != before.last_match {
+            self.set_last_regex_captures(before.last_match);
+        }
     }
 
     /// `set sortseed`.
@@ -5279,9 +5403,14 @@ impl StataSession {
 
     /// Moves the random numbers of `sort` as if it had shuffled `rows` rows.
     pub(crate) fn skip_sort(&self, rows: usize) {
-        let mut stream = self.sort_stream.get();
+        self.move_sort_stream(rows, self.sort_stream.unnoted());
+    }
+
+    /// Nothing depends on where the numbers stand, so this is no look at them.
+    fn move_sort_stream(&self, rows: usize, numbers: &Cell<SortStream>) {
+        let mut stream = numbers.get();
         stream.skip_rows(rows);
-        self.sort_stream.set(stream);
+        numbers.set(stream);
     }
 
     /// The order in which `sort` puts the rows `first..end`, or `None` where they are in order
@@ -5306,14 +5435,13 @@ impl StataSession {
         stable: bool,
     ) -> Option<Vec<usize>> {
         let threads = self.processors();
-        let mut stream = self.sort_stream.get();
-        let order = if stable {
+        if stable {
             let order = data.sort_order_for_keys_with_threads(key_indices, first, end, threads)?;
-            stream.skip_rows(end - first);
-            order
-        } else {
-            data.sort_order_with_ties(key_indices, first..end, &mut stream, threads)?
-        };
+            self.skip_sort(end - first);
+            return Some(order);
+        }
+        let mut stream = self.sort_stream.get();
+        let order = data.sort_order_with_ties(key_indices, first..end, &mut stream, threads)?;
         self.sort_stream.set(stream);
         Some(order)
     }
@@ -5343,6 +5471,7 @@ impl StataSession {
     /// Whether the active RNG state supports native `mt64` draws without erroring.
     #[must_use]
     pub fn rng_is_supported(&self) -> bool {
+        self.note_rng_read();
         self.rng.borrow().unsupported().is_none()
     }
 
@@ -5484,6 +5613,7 @@ impl StataSession {
         std::mem::take(&mut self.log_files)
     }
 
+    #[cfg_attr(any(test, debug_assertions), track_caller)]
     pub fn clear_last_regex_captures(&self) {
         self.note_refused();
         self.last_regex_captures.borrow_mut().clear();

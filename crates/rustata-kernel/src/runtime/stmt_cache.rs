@@ -170,6 +170,8 @@ enum CompiledPlan {
     Regress {
         /// The command as typed. A program of that name runs in its place.
         word: String,
+        /// The whole command.
+        text: String,
         plan: Box<ParsedRegressPlan>,
     },
 }
@@ -993,6 +995,7 @@ fn compile_regress_plan(session: &StataSession, body: &str, rest: &str) -> Optio
     let plan = try_compile_regress_plan(session, rest).ok()??;
     Some(CompiledPlan::Regress {
         word: split_command_word(body).0.to_string(),
+        text: body.to_string(),
         plan: Box::new(plan),
     })
 }
@@ -1076,9 +1079,17 @@ fn exec_compiled_plan(
                     )?;
                 }
             }
-            CompiledPlan::Regress { plan, .. } => {
-                exec_regress_plan(session, plan)?;
-                crate::estimation::sorts::count_sorts_of_regress(session);
+            CompiledPlan::Regress { word, text, plan } => {
+                let run = |session: &mut StataSession| {
+                    exec_regress_plan(session, plan)?;
+                    crate::estimation::sorts::count_sorts_of_regress(session);
+                    Ok(Flow::Normal)
+                };
+                let rest = split_command_word(text).1;
+                if let Some(kind) = super::kept_fits::may_be_kept(session, word, rest) {
+                    return super::kept_fits::run(session, text, kind, run);
+                }
+                return run(session);
             }
         }
         Ok(Flow::Normal)

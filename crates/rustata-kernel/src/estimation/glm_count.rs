@@ -2829,8 +2829,8 @@ fn exec_glm_inner(session: &mut StataSession, rest: &str, cmd: &str) -> Result<(
     // Black-box Stata 19.5: without `iterate()` the limit is `c(maxiter)`. There `ml` stops with return
     // code 0 (a row that contradicts the model can keep it going for ever), and `irls` with r(430).
     if is_glm && !opts.max_iter_explicit {
-        let settings = &session.data_glue_state().settings;
-        let limit = settings.get("maxiter").and_then(|s| s.trim().parse().ok());
+        let limit = session.set_options().get("maxiter");
+        let limit = limit.and_then(|s| s.trim().parse().ok());
         opts.max_iter = limit.unwrap_or(300);
     }
     if let Some(o) = opts.offset.as_deref() {

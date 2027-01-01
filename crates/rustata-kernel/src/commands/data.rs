@@ -597,7 +597,7 @@ fn generate_numeric_column(
             cols: ColumnView::All(ds.variables()),
             n_obs,
             by_ctx,
-            e_sample: ds.active_sample(),
+            e_sample: ds.live_sample(),
         };
         macro_rules! fill_typed {
             ($variant:ident, $packed:ty, $conv:ident, $from_raw:expr) => {{
@@ -1155,7 +1155,7 @@ pub(crate) fn replace_values(
                                 right,
                                 n_obs,
                                 by_ctx,
-                                e_sample: active_sample,
+                                e_sample: active_sample.into(),
                             };
                             let replacement = Replacement {
                                 beside,
@@ -1203,7 +1203,7 @@ pub(crate) fn replace_values(
                                             },
                                             n_obs,
                                             by_ctx,
-                                            e_sample: active_sample,
+                                            e_sample: active_sample.into(),
                                         };
                                         let if_prep = bound_if.prepare_cols(&ctx);
                                         let conditions = bound_if.eval_row_block(
@@ -1316,7 +1316,7 @@ pub(crate) fn replace_values(
                                         },
                                         n_obs,
                                         by_ctx,
-                                        e_sample: active_sample,
+                                        e_sample: active_sample.into(),
                                     };
                                     if if_has_rng {
                                         bound_if.eval_with_rng(&ctx, rng, row).is_truthy()
@@ -1339,7 +1339,7 @@ pub(crate) fn replace_values(
                                             },
                                             n_obs,
                                             by_ctx,
-                                            e_sample: active_sample,
+                                            e_sample: active_sample.into(),
                                         };
                                         bound_rhs.eval_pure_packed(&ctx, row)
                                     };
@@ -1389,7 +1389,7 @@ pub(crate) fn replace_values(
                                         },
                                         n_obs,
                                         by_ctx,
-                                        e_sample: active_sample,
+                                        e_sample: active_sample.into(),
                                     };
                                     if rhs_sum_slots > 0 {
                                         bound_rhs.eval_with_state(
@@ -2988,7 +2988,7 @@ fn exec_replace_bound_selection_with_sums(
                             right,
                             n_obs,
                             by_ctx,
-                            e_sample: active_sample,
+                            e_sample: active_sample.into(),
                         };
                         let replacement = Replacement {
                             beside,
@@ -3041,7 +3041,7 @@ fn exec_replace_bound_selection_with_sums(
                                 },
                                 n_obs,
                                 by_ctx,
-                                e_sample: active_sample,
+                                e_sample: active_sample.into(),
                             };
                             let prep = bound_rhs.prepare_cols(&ctx);
                             let slice = v.as_mut_slice();
@@ -3075,7 +3075,7 @@ fn exec_replace_bound_selection_with_sums(
                                 },
                                 n_obs,
                                 by_ctx,
-                                e_sample: active_sample,
+                                e_sample: active_sample.into(),
                             };
                             let prep = bound_rhs.prepare_cols(&ctx);
                             let slice = v.as_mut_slice();
@@ -3117,7 +3117,7 @@ fn exec_replace_bound_selection_with_sums(
                                         },
                                         n_obs,
                                         by_ctx,
-                                        e_sample: active_sample,
+                                        e_sample: active_sample.into(),
                                     };
                                     let prep = bound_rhs.prepare_cols(&ctx);
                                     let sums = Some(rhs_sums.as_mut_slice());
@@ -3155,7 +3155,7 @@ fn exec_replace_bound_selection_with_sums(
                                         },
                                         n_obs,
                                         by_ctx,
-                                        e_sample: active_sample,
+                                        e_sample: active_sample.into(),
                                     };
                                     let prep = bound_rhs.prepare_cols(&ctx);
                                     let sums = Some(rhs_sums.as_mut_slice());
@@ -3186,7 +3186,7 @@ fn exec_replace_bound_selection_with_sums(
                                         },
                                         n_obs,
                                         by_ctx,
-                                        e_sample: active_sample,
+                                        e_sample: active_sample.into(),
                                     };
                                     bound_rhs.eval_pure_packed(&ctx, row)
                                 };
@@ -3215,7 +3215,7 @@ fn exec_replace_bound_selection_with_sums(
                                         },
                                         n_obs,
                                         by_ctx,
-                                        e_sample: active_sample,
+                                        e_sample: active_sample.into(),
                                     };
                                     bound_rhs
                                         .eval_pure_packed(&ctx, row)
@@ -3253,7 +3253,7 @@ fn exec_replace_bound_selection_with_sums(
                                     },
                                     n_obs,
                                     by_ctx,
-                                    e_sample: active_sample,
+                                    e_sample: active_sample.into(),
                                 };
                                 drawn.fill(&ctx, rng, chunk.places(), buf);
                                 let counts = (&mut changes, &mut to_missing);
@@ -3294,7 +3294,7 @@ fn exec_replace_bound_selection_with_sums(
                                         },
                                         n_obs,
                                         by_ctx,
-                                        e_sample: active_sample,
+                                        e_sample: active_sample.into(),
                                     };
                                     if rhs_sum_slots > 0 {
                                         bound_rhs.eval_with_state(

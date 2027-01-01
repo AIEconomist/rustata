@@ -310,7 +310,7 @@ fn is_plain_result(rest: &str) -> bool {
 
 /// What stands before the only comma of a statement, and what behind it. `None` if there are more
 /// commas outside of parentheses, or anything else that needs a closer look.
-fn in_two(rest: &str) -> Option<(&str, &str)> {
+pub(in crate::runtime) fn in_two(rest: &str) -> Option<(&str, &str)> {
     let (mut depth, mut is_text, mut comma) = (0usize, false, None);
     let bytes = rest.as_bytes();
     for (at, byte) in bytes.iter().enumerate() {
@@ -337,9 +337,11 @@ fn in_two(rest: &str) -> Option<(&str, &str)> {
     Some(comma.map_or((rest, ""), |at| (&rest[..at], &rest[at + 1..])))
 }
 
-/// The options of a statement, each with what stands in its parentheses. `None` if the text is not
-/// made of these alone.
-fn options_of(text: &str) -> Option<Vec<(&str, Option<&str>)>> {
+/// An option, and what stands in its parentheses.
+type Known<'a> = (&'a str, Option<&'a str>);
+
+/// The options of a statement. `None` if the text is not made of these alone.
+fn options_of(text: &str) -> Option<Vec<Known<'_>>> {
     let (mut options, mut rest) = (Vec::new(), text.trim_start());
     while !rest.is_empty() {
         let end = rest.bytes().position(|byte| !is_part_of_name(byte));
@@ -359,26 +361,76 @@ fn options_of(text: &str) -> Option<Vec<(&str, Option<&str>)>> {
     Some(options)
 }
 
-/// Whether these options are all `known`, which are written like those in [`COMMANDS`].
+/// [`options_of`], also with blanks in front of parentheses, and with others in them.
+fn options_with_any_text(text: &str) -> Option<Vec<Known<'_>>> {
+    let (mut options, mut rest) = (Vec::new(), text.trim_start());
+    while !rest.is_empty() {
+        let (name, tail) = word_and_rest(rest);
+        if !is_name(name) {
+            return None;
+        }
+        let (inner, tail) = match tail.strip_prefix('(') {
+            Some(inside) => {
+                let mut depth = 1usize;
+                let end = inside.bytes().position(|byte| {
+                    depth = match byte {
+                        b'(' => depth + 1,
+                        b')' => depth - 1,
+                        _ => depth,
+                    };
+                    depth == 0
+                })?;
+                (Some(inside[..end].trim()), &inside[end + 1..])
+            }
+            None => (None, tail),
+        };
+        options.push((name, inner));
+        rest = tail.trim_start();
+    }
+    Some(options)
+}
+
+/// Whether the option is one of those in `known`, which are written like those in [`COMMANDS`], and
+/// `fits` allows the kind of its parentheses with what stands there.
+fn is_one_of(option: &Known, known: &str, fits: impl Fn(&str, &str) -> bool) -> bool {
+    let (name, inner) = option;
+    known.split_whitespace().any(|known| {
+        let (known, takes) = known.split_once('(').unwrap_or((known, ""));
+        is_short_for(name, known)
+            && match inner {
+                None => takes.is_empty(),
+                Some(inner) => !takes.is_empty() && fits(takes, inner),
+            }
+    })
+}
+
+/// The names behind a kind of standard errors that is one of [`ERRORS`].
+fn names_of_errors(inner: &str) -> Option<&str> {
+    let (word, names) = word_and_rest(inner);
+    let mut errors = ERRORS.split(' ');
+    errors
+        .any(|known| is_short_for(word, known))
+        .then_some(names)
+}
+
+/// Whether these options are all `known`.
 fn are_options(options: &str, known: &str) -> bool {
-    let is_known = |(name, inner): &(&str, Option<&str>)| {
-        known.split_whitespace().any(|known| {
-            let (known, takes) = known.split_once('(').unwrap_or((known, ""));
-            is_short_for(name, known)
-                && match (takes, inner) {
-                    ("", None) => true,
-                    ("n)", Some(names)) => are_terms(names),
-                    ("#)", Some(number)) => is_number(number),
-                    ("v)", Some(kind)) => {
-                        let (word, names) = word_and_rest(kind);
-                        let mut errors = ERRORS.split(' ');
-                        errors.any(|known| is_short_for(word, known)) && are_names(names)
-                    }
-                    _ => false,
-                }
-        })
+    let fits = |takes: &str, inner: &str| match takes {
+        "n)" => are_terms(inner),
+        "#)" => is_number(inner),
+        "v)" => names_of_errors(inner).is_some_and(are_names),
+        _ => false,
     };
-    options_of(options).is_some_and(|options| options.iter().all(is_known))
+    let options = options_of(options);
+    options.is_some_and(|options| options.iter().all(|option| is_one_of(option, known, fits)))
+}
+
+/// Whether these options are all `known`, whatever stands in their parentheses, but for the kinds of
+/// standard errors that run the command many times. For whoever does not go by what they mean.
+pub(in crate::runtime) fn are_options_by_name(options: &str, known: &str) -> bool {
+    let fits = |takes: &str, inner: &str| takes != "v)" || names_of_errors(inner).is_some();
+    let options = options_with_any_text(options);
+    options.is_some_and(|options| options.iter().all(|option| is_one_of(option, known, fits)))
 }
 
 /// Names, also of factor variables and their products.
@@ -395,7 +447,7 @@ pub(super) fn gives_up_the_data(word: &str, rest: &str) -> bool {
 /// Whether nothing in the data can change what a statement does, although it looks at them.
 pub(super) fn is_blind(word: &str, rest: &str) -> bool {
     // `name`, `name(string)`, `name(integer 5)`, `name(real -.5)`
-    let is_plain = |(_, inner): &(&str, Option<&str>)| {
+    let is_plain = |(_, inner): &Known| {
         inner.is_none_or(|inner| {
             let (kind, default) = inner.split_once(' ').unwrap_or((inner, ""));
             let default = default.trim();
@@ -492,7 +544,9 @@ fn is_storage_type(word: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{columns_of, gives_up_the_data, is_blind, may_run};
+    use super::{
+        are_options, are_options_by_name, columns_of, gives_up_the_data, is_blind, may_run,
+    };
     use crate::runtime::{execute_source, split_command_word};
     use crate::session::StataSession;
 
@@ -566,6 +620,44 @@ mod tests {
         {
             let (word, rest) = split_command_word(statement);
             assert!(!may_run(&session, word, rest), "{statement}");
+        }
+    }
+
+    /// Whoever only asks for the names gets an answer for more spellings, and never for fewer.
+    #[test]
+    fn options_are_known_by_name() {
+        let known = "r*obust cl*uster(n) vce(v) bw(#) l*evel(#) partial(n)";
+        for (options, is_plain) in [
+            ("", true),
+            ("r cl(a b) vce(cluster g) level(90)", true),
+            ("cluster (id)", false),
+            ("robust cluster (id) l (90)", false),
+            ("vce (cluster id)", false),
+            ("vce(cluster (id))", false),
+            ("partial(year*) bw(auto)", false),
+            ("partial(a-c) cl((id))", false),
+            ("cl(i.a##(b c)) r", false),
+        ] {
+            assert_eq!(are_options(options, known), is_plain, "{options}");
+            assert!(are_options_by_name(options, known), "{options}");
+        }
+        for options in [
+            "robust(a)",
+            "cluster",
+            "cl r(id)",
+            "vce(bootstrap)",
+            "vce (jackknife, reps(3))",
+            "vce()",
+            "other",
+            "other(a)",
+            "cluster(id",
+            "cluster(id))",
+            "(id)",
+            "r, l(90)",
+            "2sls",
+        ] {
+            assert!(!are_options(options, known), "{options}");
+            assert!(!are_options_by_name(options, known), "{options}");
         }
     }
 

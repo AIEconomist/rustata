@@ -630,7 +630,6 @@ mod tests {
             "return local z `a'",
             "set obs `a'",
             "matrix M[1,2] = `a'",
-            "args",
             "args a-b",
             "replace x = 1",
             "replace x = 1 in 1/2",

@@ -438,7 +438,7 @@ impl Command {
         if bare && (main.contains(['@', ':']) || !main.contains(['=', '{'])) {
             return Err(refused("with a program or a built-in function"));
         }
-        let settings = &session.data_glue_state().settings;
+        let settings = session.set_options();
         let limit = settings.get("maxiter").and_then(|s| s.trim().parse().ok());
         // Black-box: the usual limit was another one up to Stata 16; the old command takes a step.
         let usual = [300, 16_000][usize::from(session.user_version_num() < 16.1)];

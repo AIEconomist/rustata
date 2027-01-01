@@ -159,10 +159,46 @@ pub struct AdoSpineState {
     pub(crate) graphics_off: bool,
     /// `set checksum on`, which Stata only heeds for files from the internet.
     pub(crate) checksum_on: bool,
-    pub(crate) margins_runs: crate::estimation::margins::MarginsRuns,
+}
+
+/// `set level` and the constraints: all that a fit may read of [`AdoSpineState`]. Whoever asks
+/// [`StataSession::spine_settings`] for them is not noted, so `kept_fits` compares each of them.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct SpineSettings<'a> {
+    pub(crate) level: Option<f64>,
+    /// `clear` takes back `level` alone.
+    pub(crate) level_str: &'a str,
+    pub(crate) constraints: &'a [(u32, String)],
 }
 
 impl AdoSpineState {
+    /// No `..` here: whoever adds a field has to say whether a fit may read it. If in doubt it may
+    /// not: a fit that uses any other field, with [`StataSession::ado_spine`], is not kept.
+    pub(crate) fn settings(&self) -> SpineSettings<'_> {
+        let Self {
+            level,
+            level_str: _,
+            constraints,
+            // Results that a program has put aside.
+            held_estimates: _,
+            restore_stored_estimates: _,
+            held_returns: _,
+            // What belongs to programs, tables, graphs and folders.
+            sysdir_overrides: _,
+            program_frames: _,
+            pending_by: _,
+            tab_objects: _,
+            sersets: _,
+            graphics_off: _,
+            checksum_on: _,
+        } = self;
+        SpineSettings {
+            level: *level,
+            level_str: self.level_str(),
+            constraints,
+        }
+    }
+
     /// The results that `_estimates hold` keeps here.
     pub(crate) fn held_results(&self) -> impl Iterator<Item = &ReturnStore> {
         self.held_estimates
@@ -178,7 +214,6 @@ impl AdoSpineState {
         self.constraints.clear();
         self.tab_objects.clear();
         self.sersets = super::serset::Sersets::default();
-        self.margins_runs = Default::default();
     }
 
     /// Frame exit: estimation results (`_estimates hold`), `r()` results (`_return hold`), and
@@ -204,7 +239,7 @@ impl AdoSpineState {
 #[must_use]
 pub fn confidence_level(session: &StataSession) -> f64 {
     session
-        .ado_spine()
+        .spine_settings()
         .level
         .unwrap_or(crate::estimation::result::DEFAULT_CONFIDENCE_LEVEL)
 }
@@ -3029,6 +3064,7 @@ fn exec_cscript(session: &mut StataSession, rest: &str) -> Result<(), SessionErr
     // Black-box verified: unlike `clear all`, `cscript` also drops every global macro.
     session.clear_globals();
     session.ado_spine_mut().clear_all();
+    session.margins_runs.clear();
     session.ado_spine_mut().level = None;
     let title = rest.trim();
     session.write_output_line(&"-".repeat(78));

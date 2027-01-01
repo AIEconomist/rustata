@@ -26,6 +26,8 @@
 
 mod plain;
 
+pub(super) use plain::{are_options_by_name, in_two};
+
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
@@ -274,8 +276,7 @@ mod threads {
         let data = session.dataset_unwatched().variables().iter();
         let data = data.fold(0usize, |all, column| all.saturating_add(column.bytes()));
         let limit = data.saturating_add(MEMORY);
-        let free = kilobytes("/proc/meminfo", "MemAvailable:");
-        free.map_or(limit, |free| limit.min(free / 4))
+        crate::heap::free_memory().map_or(limit, |free| limit.min(free / 4))
     }
 
     /// Says that something is over, also if it ends with a panic.

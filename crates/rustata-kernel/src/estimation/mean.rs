@@ -267,7 +267,7 @@ impl OverCells {
         found: Vec<Vec<i64>>,
         k: usize,
     ) -> Result<(Self, Vec<usize>), SessionError> {
-        let empty_cells = session.data_glue_state().settings.get("emptycells");
+        let empty_cells = session.set_options().get("emptycells");
         let only_found = caller_version_major(session) < 16.0
             || empty_cells.is_some_and(|setting| setting.trim() == "drop");
         let level = |j: usize| found.iter().map(|key| key[j]).collect::<BTreeSet<i64>>();

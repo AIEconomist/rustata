@@ -6,7 +6,7 @@ use crate::dataset::ts_ops::{
 };
 use crate::dataset::{
     BYTE_MISSING_BASE, ColumnData, DOUBLE_MISSING_BASE_BITS, INT_MISSING_BASE, LONG_MISSING_BASE,
-    MAX_STATA_BYTE, MAX_STATA_DOUBLE, MAX_STATA_FLOAT, MAX_STATA_INT, MAX_STATA_LONG,
+    LiveSample, MAX_STATA_BYTE, MAX_STATA_DOUBLE, MAX_STATA_FLOAT, MAX_STATA_INT, MAX_STATA_LONG,
     MIN_STATA_BYTE, MIN_STATA_DOUBLE, MIN_STATA_FLOAT, MIN_STATA_INT, MIN_STATA_LONG, PackedDouble,
     StataNum, StataValue, StataVariable, StrLValue,
 };
@@ -1368,7 +1368,7 @@ pub(crate) struct BoundEvalCtx<'a> {
     pub(crate) cols: ColumnView<'a>,
     pub(crate) n_obs: usize,
     pub(crate) by_ctx: Option<&'a ByGroupContext>,
-    pub(crate) e_sample: Option<&'a [bool]>,
+    pub(crate) e_sample: LiveSample<'a>,
 }
 
 impl<'a> BoundEvalCtx<'a> {
@@ -1379,7 +1379,7 @@ impl<'a> BoundEvalCtx<'a> {
             cols: ColumnView::All(ds.variables()),
             n_obs: ds.n_obs(),
             by_ctx: session.by_group_context(),
-            e_sample: ds.active_sample(),
+            e_sample: ds.live_sample(),
         }
     }
 
@@ -2501,6 +2501,7 @@ impl FlatBoundProg {
             FastKernel::ESample => {
                 if ctx
                     .e_sample
+                    .rows()
                     .and_then(|mask| mask.get(row).copied())
                     .unwrap_or(false)
                 {
@@ -2911,7 +2912,7 @@ impl FlatBoundProg {
                 }
                 FlatOp::ESample => {
                     let dst = &mut stack[sp][..len];
-                    if let Some(mask) = ctx.e_sample {
+                    if let Some(mask) = ctx.e_sample.rows() {
                         for (i, d) in dst.iter_mut().enumerate() {
                             let on = mask.get(chunk.row_at(i)).copied().unwrap_or(false);
                             *d = if on { 1.0 } else { 0.0 };
@@ -3206,6 +3207,7 @@ impl FlatBoundProg {
                 FlatOp::ESample => {
                     let on = ctx
                         .e_sample
+                        .rows()
                         .and_then(|mask| mask.get(row).copied())
                         .unwrap_or(false);
                     stack[sp] = if on { 1.0 } else { 0.0 };
@@ -4422,6 +4424,7 @@ impl BoundNumExpr {
             Self::ESample => {
                 let on = ctx
                     .e_sample
+                    .rows()
                     .and_then(|mask| mask.get(row).copied())
                     .unwrap_or(false);
                 stata_flag(on)
@@ -5841,7 +5844,9 @@ fn eval_namespace_lookup(
     // `return(name)` is what the running r-class program is going to leave in `r(name)`.
     let results = match ns {
         "return" => session.pending_r_returns(),
-        _ => Some(session.r_returns()),
+        "r" => Some(session.r_returns()),
+        // Whoever looks at `r()` is noted.
+        _ => None,
     };
     match ns {
         "r" | "return" => Ok(results
@@ -7971,7 +7976,7 @@ mod coef_reference_tests {
                 cols: ColumnView::All(session.dataset().variables()),
                 n_obs: session.dataset().n_obs(),
                 by_ctx: use_by.then_some(&by_ctx),
-                e_sample: session.dataset().active_sample(),
+                e_sample: session.dataset().live_sample(),
             };
             for src in cases {
                 let ast = parse_expr(src).expect(src);
@@ -8061,7 +8066,7 @@ mod coef_reference_tests {
                 cols: ColumnView::All(session.dataset().variables()),
                 n_obs: session.dataset().n_obs(),
                 by_ctx: use_by.then_some(&by_ctx),
-                e_sample: session.dataset().active_sample(),
+                e_sample: session.dataset().live_sample(),
             };
             for src in exprs {
                 let ast = parse_expr(src).expect(src);

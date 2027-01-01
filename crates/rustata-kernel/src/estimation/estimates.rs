@@ -282,14 +282,7 @@ fn exec_estimates_store(
                 .e_returns_mut()
                 .set_macro("_estimates_title", title.clone());
         }
-        if let Some(est) = session.active_estimation().cloned() {
-            let mut updated = est;
-            updated
-                .macros
-                .insert("_estimates_name".to_string(), name.to_string());
-            if let Some(title) = title_override {
-                updated.macros.insert("_estimates_title".to_string(), title);
-            }
+        if session.active_estimation().is_some() {
             // Naming the active results is not a new estimation: Stata keeps the constraints
             // of the last `test` available to `test ..., accumulate`.
             let generation = session.estimation_generation();
@@ -297,7 +290,7 @@ fn exec_estimates_store(
                 .test_constraints()
                 .filter(|tc| tc.generation == generation)
                 .cloned();
-            session.set_active_estimation(Some(updated));
+            session.name_active_estimation(name, title_override);
             if let Some(mut tc) = preserved {
                 tc.generation = session.estimation_generation();
                 session.set_test_constraints(Some(tc));

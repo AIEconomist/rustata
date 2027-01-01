@@ -214,7 +214,7 @@ fn eval_numeric_exp_opt(
                 cols: crate::runtime::expr::ColumnView::All(ds.variables()),
                 n_obs,
                 by_ctx,
-                e_sample: ds.active_sample(),
+                e_sample: ds.live_sample(),
             };
             let mut out = vec![MISSING; len];
             match mask {

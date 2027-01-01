@@ -22,6 +22,7 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering::Relaxed};
 use std::sync::{Mutex, PoisonError};
 
 use super::held::Held;
+use super::kept_fits::Printed;
 use super::{
     BTreeMap as Map, EstimationResult, FrameResources, MatrixCell, Named, Preserved, ReturnStore,
     SessionError, StataMatrix, StataScalar, StataSession, column_summary,
@@ -88,20 +89,39 @@ pub(crate) struct Watch {
     generation: u64,
     /// Something happened that no run may do.
     refused: Flag<bool>,
+    /// The line that has refused first, for whoever wants to know why a fit is not kept.
+    #[cfg(any(test, debug_assertions))]
+    refused_at: Flag<Option<&'static std::panic::Location<'static>>>,
     /// The other runs, if this is one of many: then the session is a copy.
     others: Option<(Arc<Others>, usize)>,
     /// The state of [`Others`] that was compared last.
     compared: Flag<usize>,
     memory: Memory,
+    /// The run is a fit of an ordinary session, see [`super::kept_fits`].
+    of_fit: Option<Box<OfFit>>,
+}
+
+/// What is noted of a fit beside the rest.
+#[derive(Debug, Default)]
+struct OfFit {
+    printed: RefCell<Vec<Printed>>,
+    /// Which of `r()` and `s()` somebody could change.
+    lent: Flag<Cell>,
+    /// The state of the random numbers was looked at. That a number was drawn shows in the end, by
+    /// the state.
+    has_read_rng: Flag<bool>,
+    /// See [`StataSession::note_new_table`].
+    has_new_table: Flag<bool>,
 }
 
 /// A copy of a session that is watched would do things that nobody sees, so none is made.
 impl Clone for Watch {
     fn clone(&self) -> Self {
-        self.refused.set(true);
+        self.refuse();
         Self {
             refused: Flag::new(true),
             others: self.others.clone(),
+            of_fit: self.of_fit.as_ref().map(|_| Box::default()),
             ..Self::default()
         }
     }
@@ -239,6 +259,108 @@ impl Others {
 }
 
 impl Watch {
+    #[inline]
+    #[cfg_attr(any(test, debug_assertions), track_caller)]
+    fn refuse(&self) {
+        #[cfg(any(test, debug_assertions))]
+        if !self.refused.get() {
+            self.refused_at.set(Some(std::panic::Location::caller()));
+        }
+        self.refused.set(true);
+    }
+
+    #[cfg(any(test, debug_assertions))]
+    pub(super) fn refused_at(&self) -> Option<String> {
+        self.refused_at.get().map(ToString::to_string)
+    }
+
+    /// The notes for a fit. `generation` is the number of the estimates before it.
+    pub(super) fn of_fit(generation: u64) -> Self {
+        Self {
+            generation,
+            // The columns note by themselves that they are read.
+            columns_done: Flag::new(true),
+            of_fit: Some(Box::default()),
+            ..Self::default()
+        }
+    }
+
+    pub(super) const fn is_of_fit(&self) -> bool {
+        self.of_fit.is_some()
+    }
+
+    pub(super) fn note_printed(&self, printed: Printed) {
+        if let Some(fit) = &self.of_fit {
+            fit.printed.borrow_mut().push(printed);
+        }
+    }
+
+    pub(super) fn printed(&self) -> Vec<Printed> {
+        let printed = self.of_fit.as_ref().map(|fit| fit.printed.take());
+        printed.unwrap_or_default()
+    }
+
+    /// Whether somebody could change these results.
+    pub(super) fn has_lent(&self, results: Cell) -> bool {
+        (self.of_fit.as_ref()).is_some_and(|fit| fit.lent.get() & results != 0)
+    }
+
+    /// Whether the fit has said which table is shown.
+    pub(super) fn has_new_table(&self) -> bool {
+        let fit = self.of_fit.as_ref();
+        fit.is_some_and(|fit| fit.has_new_table.get())
+    }
+
+    pub(super) fn has_read_rng(&self) -> bool {
+        self.of_fit
+            .as_ref()
+            .is_some_and(|fit| fit.has_read_rng.get())
+    }
+
+    /// The reason why the fit cannot be kept, if these notes know one that is not `overlooked`.
+    /// `with_estimates`: `e()` and the estimates of before are compared.
+    pub(super) fn why_no_fit(
+        &self,
+        with_estimates: bool,
+        overlooked: impl Fn(&'static str) -> bool,
+    ) -> Result<(), &'static str> {
+        let read = |cells: Cell| self.read.get() & cells != 0;
+        let of_kind = |names: &RefCell<BTreeSet<Name>>, kind: Kind| {
+            names.borrow().iter().any(|name| name.0 == kind)
+        };
+        // The data note themselves what is read of them. A program that replaces them does not
+        // compare the new ones with the old.
+        for (refused, reason) in [
+            (self.refused.get(), "something that is not compared"),
+            (self.is_replaced(DATA), "other data"),
+            (read(R), "r()"),
+            (read(E) && !with_estimates, "e()"),
+            (read(S), "s()"),
+            (read(RC), "_rc"),
+            (
+                read(ESTIMATES | ANY_ESTIMATES) && !with_estimates,
+                "the estimates of before",
+            ),
+            (of_kind(&self.names_read, Kind::Scalar), "a scalar"),
+            (of_kind(&self.names_read, Kind::Matrix), "a matrix"),
+            (of_kind(&self.names_read, Kind::Global), "a global macro"),
+            (
+                of_kind(&self.names_read, Kind::Place),
+                "a place among the names",
+            ),
+            (
+                of_kind(&self.names_read, Kind::Column),
+                "a column by its name",
+            ),
+            (!self.names_set.borrow().is_empty(), "a new name"),
+        ] {
+            if !overlooked(reason) && refused {
+                return Err(reason);
+            }
+        }
+        Ok(())
+    }
+
     fn note(&self, cell: Cell) {
         if self.read.replace(self.read.get() | cell) & cell != cell {
             self.compare_again();
@@ -250,7 +372,7 @@ impl Watch {
         self.compared.set(usize::MAX);
     }
 
-    fn is_replaced(&self, cell: Cell) -> bool {
+    pub(super) fn is_replaced(&self, cell: Cell) -> bool {
         self.replaced.get() & cell != 0
     }
 
@@ -281,7 +403,7 @@ impl Watch {
     }
 }
 
-/// Hands `$do` every part of the session `$self` that is [`Held`].
+/// Hands `$do` every part of the session `$self` that repetitions may not use, or not change.
 macro_rules! each_held {
     ($self:expr, $do:ident) => {
         // Of the type `Kept`.
@@ -328,6 +450,7 @@ macro_rules! each_held {
         $do!($self.plot_counter);
     };
 }
+pub(super) use each_held;
 
 /// What a copy for runs goes without: all of the type `Kept`, a store of results that can be computed
 /// again, and the columns of files. Those could be shared, but no run reads a file, and the threads
@@ -351,17 +474,18 @@ struct Rest {
     column_summary_cache: Option<column_summary::SummaryCache>,
     kept_files: super::kept_files::KeptFiles,
     known_design: crate::estimation::reghdfe::known::KnownDesign,
+    kept_fits: super::kept_fits::KeptFits,
 }
 
 /// Bit for bit the same, while `==` tells apart two missing results of a computation.
-fn same_scalar(a: &StataScalar, b: &StataScalar) -> bool {
+pub(super) fn same_scalar(a: &StataScalar, b: &StataScalar) -> bool {
     match (a, b) {
         (StataScalar::Float(a), StataScalar::Float(b)) => a.to_bits() == b.to_bits(),
         _ => a == b,
     }
 }
 
-fn same_matrix(a: &StataMatrix, b: &StataMatrix) -> bool {
+pub(super) fn same_matrix(a: &StataMatrix, b: &StataMatrix) -> bool {
     let same = |(a, b): (&MatrixCell, &MatrixCell)| match (a, b) {
         (MatrixCell::Finite(a), MatrixCell::Finite(b)) => a.to_bits() == b.to_bits(),
         _ => a == b,
@@ -375,11 +499,15 @@ fn same_matrix(a: &StataMatrix, b: &StataMatrix) -> bool {
         && a.values.iter().zip(&b.values).all(same)
 }
 
-fn same_map<K: Ord, V>(a: &Map<K, V>, b: &Map<K, V>, same: impl Fn(&V, &V) -> bool) -> bool {
+pub(super) fn same_map<K: Ord, V>(
+    a: &Map<K, V>,
+    b: &Map<K, V>,
+    same: impl Fn(&V, &V) -> bool,
+) -> bool {
     a.len() == b.len() && (a.iter().zip(b)).all(|((a, x), (b, y))| a == b && same(x, y))
 }
 
-fn same_results(a: &ReturnStore, b: &ReturnStore) -> bool {
+pub(super) fn same_results(a: &ReturnStore, b: &ReturnStore) -> bool {
     a.scalars.is_same_by(&b.scalars, same_scalar)
         && a.macros == b.macros
         && same_map(&a.matrices, &b.matrices, same_matrix)
@@ -474,8 +602,10 @@ impl StataSession {
         (result, trace)
     }
 
-    pub(crate) const fn is_watched(&self) -> bool {
-        self.watch.is_some()
+    /// Whether a program runs that repetitions are made of. A fit whose reads are noted runs like any
+    /// other.
+    pub(crate) fn is_watched(&self) -> bool {
+        self.watch.as_ref().is_some_and(|watch| !watch.is_of_fit())
     }
 
     /// The data and those that `preserve` has put aside.
@@ -605,6 +735,7 @@ impl StataSession {
         }
         if trace.left & ESTIMATES != 0 {
             self.active_estimation.clone_from(&base.active_estimation);
+            self.estimates_changed();
             self.test_constraints.clone_from(&base.test_constraints);
             self.estimation_generation = base.estimation_generation;
         }
@@ -672,6 +803,16 @@ impl StataSession {
         }
     }
 
+    /// [`Self::note_estimates_read`] for the constraints of `test`, which are not a part of the
+    /// estimates that a fit has left.
+    pub(super) fn note_constraints_read(&self) {
+        self.note_estimates_read();
+        let watch = self.watch.as_ref();
+        if watch.is_some_and(|watch| self.estimation_generation == watch.generation) {
+            self.note_refused_in_fit();
+        }
+    }
+
     pub(super) fn note_any_estimates_read(&self) {
         if let Some(watch) = &self.watch
             && (self.e_returns.is_from_before() || self.estimation_generation == watch.generation)
@@ -711,6 +852,7 @@ impl StataSession {
     /// Has to be called before something happens that no run may do if the runs are to go on beside
     /// each other. An error means that this is one of them, and that it must not happen.
     #[inline]
+    #[cfg_attr(any(test, debug_assertions), track_caller)]
     pub(crate) fn refuse_watched(&self) -> Result<(), SessionError> {
         self.note_refused();
         match &self.watch {
@@ -722,9 +864,53 @@ impl StataSession {
     /// [`Self::refuse_watched`] for what changes nothing but this session: nobody will look at a
     /// copy after this.
     #[inline]
+    #[cfg_attr(any(test, debug_assertions), track_caller)]
     pub(crate) fn note_refused(&self) {
         if let Some(watch) = &self.watch {
-            watch.refused.set(true);
+            watch.refuse();
+        }
+    }
+
+    fn notes_of_fit(&self) -> Option<&OfFit> {
+        self.watch.as_ref()?.of_fit.as_deref()
+    }
+
+    /// Somebody looks at the state of the random numbers.
+    pub(super) fn note_rng_read(&self) {
+        if let Some(fit) = self.notes_of_fit() {
+            fit.has_read_rng.set(true);
+        }
+    }
+
+    /// The table that is shown now is no longer that of the command before, or there is none.
+    pub(super) fn note_new_table(&self) {
+        if let Some(fit) = self.notes_of_fit() {
+            fit.has_new_table.set(true);
+        }
+    }
+
+    /// Somebody looks at the table that is shown, which must not be that of the command before a fit.
+    #[cfg_attr(any(test, debug_assertions), track_caller)]
+    pub(super) fn note_table_used(&self) {
+        if (self.notes_of_fit()).is_some_and(|fit| !fit.has_new_table.get()) {
+            self.note_refused_in_fit();
+        }
+    }
+
+    /// [`Self::note_refused`] for what a repetition may do, but not a fit that is to be kept.
+    #[inline]
+    #[cfg_attr(any(test, debug_assertions), track_caller)]
+    pub(super) fn note_refused_in_fit(&self) {
+        if let Some(watch) = self.watch.as_ref().filter(|watch| watch.is_of_fit()) {
+            watch.refuse();
+        }
+    }
+
+    /// Notes that somebody can change these results.
+    #[inline]
+    pub(super) fn note_lent(&self, results: Cell) {
+        if let Some(fit) = self.notes_of_fit() {
+            fit.lent.set(fit.lent.get() | results);
         }
     }
 
@@ -768,7 +954,7 @@ impl StataSession {
 
     /// An error if this run is one of several, and nobody needs its result any more.
     pub(super) fn check_watch(&self) -> Result<(), SessionError> {
-        let Some(watch) = &self.watch else {
+        let Some(watch) = self.watch.as_ref().filter(|watch| !watch.is_of_fit()) else {
             return Ok(());
         };
         if self.has_touched_held() {
@@ -893,6 +1079,7 @@ impl StataSession {
             column_summary_cache,
             kept_files,
             known_design,
+            kept_fits,
         } = other;
         swap(self.output_buffer.unnoted_mut(), output_buffer);
         swap(self.output_sink.unnoted_mut(), output_sink);
@@ -911,6 +1098,7 @@ impl StataSession {
         swap(&mut self.column_summary_cache, column_summary_cache);
         swap(&mut self.kept_files, kept_files);
         swap(&mut self.known_design, known_design);
+        swap(&mut self.kept_fits, kept_fits);
     }
 
     /// A copy for runs, also on another thread.
@@ -961,7 +1149,10 @@ impl StataSession {
             column_summary_cache: _,
             kept_files: _,
             known_design: _,
+            kept_fits: _,
             panel_memory: _,
+            // Whoever asks for a run of `margins` has its results in `r()`.
+            margins_runs: _,
             zero_byte_marker_pool: _,
             // Nothing changes them within a session, or only its owner does.
             session_id: _,
@@ -1067,7 +1258,7 @@ impl StataSession {
             && held(frame_resources, &base.frame_resources)
             && same_pending(pending_r_returns, &base.pending_r_returns)
             && *smcl == base.smcl
-            && *last_regex_captures == base.last_regex_captures
+            && last_regex_captures.unnoted() == base.last_regex_captures.unnoted()
             && *working_directory == base.working_directory
             && *current_frame == base.current_frame
             && *program_class_stack == base.program_class_stack

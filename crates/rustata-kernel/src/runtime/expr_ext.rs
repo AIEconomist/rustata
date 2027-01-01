@@ -2013,26 +2013,23 @@ pub(crate) fn move_row_captures(
     });
 }
 
-/// All that the expressions of a command can change: the random numbers and the last matches of
-/// `regexm()`, also those of each row. A command that starts again gets it back.
+/// All that the expressions of a command can change, and the random numbers of its sorting: also what
+/// `regexm()` has found in each row. A command that starts again gets it back.
 pub(crate) struct ExpressionState {
-    random: crate::runtime::rng::StataRng,
-    last_match: Vec<Option<String>>,
+    before: crate::session::BeforeRun,
     row_matches: Rc<RowCaptureState>,
 }
 
 impl ExpressionState {
     pub(crate) fn of(session: &StataSession) -> Self {
         Self {
-            random: session.rng_state(),
-            last_match: session.last_regex_captures(),
+            before: session.before_run(),
             row_matches: ROW_CAPTURES.with_borrow(Rc::clone),
         }
     }
 
     pub(crate) fn put_back(self, session: &StataSession) {
-        session.set_rng_state(self.random);
-        session.set_last_regex_captures(self.last_match);
+        session.start_again(self.before);
         ROW_CAPTURES.set(self.row_matches);
         reset_running_sums();
     }

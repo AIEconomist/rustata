@@ -10145,7 +10145,7 @@ fn bind_syntax_option(
         }
     }
     match (ty, default) {
-        (OptType::Cilevel, _) => Ok(session.ado_spine().level_str().to_string()),
+        (OptType::Cilevel, _) => Ok(session.spine_settings().level_str.to_string()),
         _ if opt.required => Err(missing()),
         (_, default) => Ok(default.clone().unwrap_or_default()),
     }
@@ -10200,7 +10200,7 @@ fn convert_typed_option(
             Ok(format!("{}", v as i64))
         }
         // `level()` is the current level, `level( )` is r(198).
-        OptType::Cilevel if arg.is_empty() => Ok(session.ado_spine().level_str().to_string()),
+        OptType::Cilevel if arg.is_empty() => Ok(session.spine_settings().level_str.to_string()),
         OptType::Cilevel => {
             // At most two decimals and no exponent (black-box Stata 19.5). The value is stored
             // in short form: `90.50` is `90.5`.

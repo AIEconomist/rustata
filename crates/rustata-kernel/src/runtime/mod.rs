@@ -9,6 +9,7 @@ pub mod expr;
 pub mod expr_ext;
 mod failed_command;
 mod frame_links;
+mod kept_fits;
 pub mod macros;
 pub(crate) mod mata_runtime;
 pub(crate) mod regex_syntax;
@@ -2013,6 +2014,46 @@ fn run_command(
         return Ok(Flow::Normal);
     }
 
+    let words = CommandWords {
+        cmd_word,
+        cmd_lower,
+        has_upper,
+        rest,
+        program_args,
+    };
+    let run = |session: &mut StataSession| run_own_command(session, ctx, line_number, body, words);
+    if !has_upper && let Some(kind) = kept_fits::may_be_kept(session, cmd_lower, rest) {
+        return kept_fits::run(session, body, kind, run);
+    }
+    run(session)
+}
+
+/// The words of a command: its name, also in lower case, and what follows.
+#[derive(Clone, Copy)]
+struct CommandWords<'a> {
+    cmd_word: &'a str,
+    cmd_lower: &'a str,
+    has_upper: bool,
+    rest: &'a str,
+    /// The text for a program, which sees it as it was typed.
+    program_args: &'a str,
+}
+
+/// Runs a command that no program of the user has taken the place of.
+fn run_own_command(
+    session: &mut StataSession,
+    ctx: ExecCtx<'_>,
+    line_number: usize,
+    body: &str,
+    words: CommandWords<'_>,
+) -> Result<Flow, SessionError> {
+    let CommandWords {
+        cmd_word,
+        cmd_lower,
+        has_upper,
+        rest,
+        program_args,
+    } = words;
     if let Some(run) = built_in(cmd_lower) {
         run(session, rest)?;
         return Ok(Flow::Normal);
@@ -2071,6 +2112,7 @@ fn run_command(
             crate::commands::data::exec_clear(session, rest)?;
             if matches!(rest.trim().to_ascii_lowercase().as_str(), "all" | "*") {
                 session.ado_spine_mut().clear_all();
+                session.margins_runs.clear();
                 // Black-box Stata 19.5: of the forms of `clear` only this one closes files.
                 session.close_all_file_handles();
             }
@@ -2691,7 +2733,7 @@ fn run_command(
         "pwcompare" if session.program("pwcompare").is_none() => {
             crate::estimation::margins::pwcompare::exec_pwcompare(session, rest)?
         }
-        "margins" if session.program("margins").is_none() => {
+        "margins" if !session.has_program_for("margins") => {
             let mut run = |session: &mut StataSession, command: &str| {
                 execute_expanded(session, ctx, line_number, command).map(|_| ())
             };
