@@ -69,6 +69,7 @@ fn rows_of_input_end_with_their_end() {
         "clear\n#delimit ;\ninput a b;\n1 2;\nend;\n#delimit cr\ndisplay 1",
         // Beside data, the rows end with the last observation.
         "clear\nset obs 2\ninput a\n1\n2\ndisplay \"on\"",
+        "clear\nset obs 2\nclear results\ninput a\n1\n2\ndisplay 1",
         "if 0 {\ninput a\n1\n}",
     ]);
     assert_rejected(&[
@@ -128,6 +129,10 @@ fn a_macro_may_hold_parentheses() {
     assert_rejected(&[
         ("local o meanonly\nsummarize x, `macval(o)' detail(", 198),
         ("local o a\nscatter y x, title(`o'", 198),
+        (
+            "local p p\nprogram define `p'\nend\nlocal c summarize\n`c' x, detail(",
+            198,
+        ),
     ]);
 }
 
@@ -152,6 +157,7 @@ fn a_do_file_ends_at_exit() {
         "exit, STATA",
         "quietly exit",
         "capture exit",
+        "capture exit = 0",
         "  exit // done",
         "#delimit ;\nexit;",
         "if 1 {\nexit\n}",
@@ -177,6 +183,9 @@ fn a_do_file_ends_at_exit() {
         "local p p\nprogram define `p'\nexit\nend",
         "forvalues i = 1/2 {\nexit\n}",
         "foreach i in a b {\nif 1 {\nexit\n}\n}",
+        "local o rclass\nprogram define p, `o'\nexit\nend",
+        "if 1 { exit }",
+        "gen inf = 0\nif inf exit",
         "if 0 exit",
         "if 0 {\nexit\n}",
         "if 1 {\n}\nelse {\nexit\n}",
@@ -235,6 +244,8 @@ fn some_commands_take_an_open_quote() {
         ("count if \"a\" == \"a", 198),
         ("regress y x, title(\"abc", 198),
         ("list x \"a", 198),
+        ("use data if \"a\" == \"a", 198),
+        ("xi, prefix(_I): regress y i.d, vce(robust", 198),
         ("program define p\nsyntax [anything]\nend\np \"abc", 198),
         ("if 0 {\n}\nlocal a \"abc", 198),
     ]);
@@ -253,6 +264,11 @@ fn prefixes_blocks_and_old_text_pass() {
         "mata {\nx = 1\n}",
         "mata:\n/*\nend\n*/ end",
         "capture mata:\nx = 1",
+        "version 16: capture mata:\nx = 1",
+        "mata {\n/* 5\" wide */\nx = 1\n}",
+        "mata void f()\n{\n/* 5\" wide */\n}",
+        "frame put x if \"a:b\" == \"a\", into(f2)",
+        "program define p\n* no syntax here\nend\np \"abc",
         "capture input q\n1\nword\n2",
         "bysort d, rc0: summarize x, detail(",
         "capture program define p\ndisplay 1",
@@ -260,7 +276,9 @@ fn prefixes_blocks_and_old_text_pass() {
     assert_rejected(&[("program define p\ndisplay 1", 198)]);
     let folder = tempdir().unwrap();
     // Stata stops with r(612), while `run` goes on.
-    assert_eq!(validate(folder.path(), "mata:\nx = 1").0, 198);
+    for source in ["mata:\nx = 1", "mata {\nx = 1"] {
+        assert_eq!(validate(folder.path(), source).0, 198);
+    }
     // Latin-1 text isn't UTF-8.
     fs::write(folder.path().join("old.do"), b"display \"caf\xe9\"\n").unwrap();
     let out = rustata(folder.path(), &["validate", "old.do"]);

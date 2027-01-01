@@ -2188,7 +2188,7 @@ fn starts_word(text: &str) -> bool {
 }
 
 /// The first byte of `text` outside string literals that `is_it` accepts.
-pub(super) fn find_outside_quotes(
+pub(crate) fn find_outside_quotes(
     text: &str,
     mut is_it: impl FnMut(usize, u8) -> bool,
 ) -> Option<usize> {

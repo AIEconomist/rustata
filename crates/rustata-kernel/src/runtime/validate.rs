@@ -8,7 +8,7 @@ use std::collections::HashSet;
 
 use super::control_flow::{find_outside_quotes, is_block_only_command, leading_word};
 use super::control_flow::{split_condition, visit_outside_quotes};
-use super::mata_runtime::{is_block_end, one_liner, scan_mata_comment_line};
+use super::mata_runtime::{is_block_end, mata_brace_delta, one_liner, scan_mata_comment_line};
 use super::mata_runtime::{prefixed_block_opener, prefixed_brace_opener};
 use super::source::{SourceCursor, SourceItem, program_define_name};
 use super::{
@@ -113,15 +113,12 @@ impl Checker {
                 SourceItem::Statement { text, .. } => text,
             };
             self.found.statements += usize::from(!self.in_program);
-            if prefixed_block_opener(text.lines().next().unwrap_or("")).is_some() {
+            if let Some((prefixes, closed)) = mata_block(&text) {
                 let captured = self.blocks.last().is_some_and(|block| block.captured)
-                    || peel_prefixes(&text).0.contains(&PrefixKind::Capture);
-                if !captured && !has_block_end(&text) {
+                    || prefixes.contains(&PrefixKind::Capture);
+                if !captured && !closed {
                     self.unterminated_block("mata");
                 }
-                continue;
-            }
-            if text.contains('\n') && prefixed_brace_opener(&text).is_some() {
                 continue;
             }
             match self.statement(&mask_macros(&text)) {
@@ -159,9 +156,16 @@ impl Checker {
         self.found.programs += 1;
         let lines = program.lines.iter().map(|line| line.raw_source.as_str());
         let body = lines.collect::<Vec<_>>().join("\n");
-        if body.contains("syntax") {
+        let has_syntax = body
+            .lines()
+            .filter(|line| !line.trim_start().starts_with('*'))
+            .any(|line| {
+                line.split(|c| !is_name_char(c))
+                    .any(|word| word == "syntax")
+            });
+        if has_syntax {
             self.free_programs.remove(&program.name);
-        } else {
+        } else if !program.name.contains(MACRO) {
             self.free_programs.insert(program.name.clone());
         }
         let mut inner = Self {
@@ -236,7 +240,7 @@ impl Checker {
                 return self.line(tail, at);
             }
             "vers" | "versi" | "versio" | "version" | "frame" => {
-                if let Some((_, command)) = tail.split_once(':') {
+                if let Some(command) = behind_colon(word, tail) {
                     return self.line(command, at);
                 }
                 if let Some((_, body)) = brace() {
@@ -261,11 +265,15 @@ impl Checker {
     /// Open the block of a header, with `text` behind its brace.
     fn block(&mut self, text: &str, at: Place) -> Next {
         // Below version 8 the block may end on its line.
-        if let Some(body) = text.strip_suffix('}') {
-            return self.line(body, at);
+        let body = text.strip_suffix('}');
+        if body.is_none() {
+            self.blocks.push(at);
         }
-        self.blocks.push(at);
-        self.line(text, at)
+        match self.line(body.unwrap_or(text), at) {
+            // Since version 8, a command behind the brace is an error.
+            Next::Stop => Next::GoOn,
+            next => next,
+        }
     }
 
     /// Check a command without prefixes.
@@ -277,8 +285,11 @@ impl Checker {
         if matches!(text, "python" | "python:") {
             return Next::Python;
         }
-        if !self.in_program && matches!(program_define_name(text), Ok(Some(_))) {
-            let (header, captured) = (text.to_string(), at.captured);
+        // The options of a program may stand in a macro.
+        let (main, options) = text.split_once(',').unwrap_or((text, ""));
+        let header = if options.contains(MACRO) { main } else { text };
+        if !self.in_program && matches!(program_define_name(header), Ok(Some(_))) {
+            let (header, captured) = (header.to_string(), at.captured);
             return Next::Program { header, captured };
         }
         at.captured |= matches!(split_by_prefix(text), Ok(Some((by, _))) if by.rc0);
@@ -290,8 +301,8 @@ impl Checker {
             }
         } else if !is_free_text_command(word)
             && one_liner(text).is_none()
-            // Black-box Stata 19.5: `xi, prefix(_Z i.a` runs.
-            && !(word == "xi" && rest.trim_start().starts_with(','))
+            // Black-box Stata 19.5: `xi, pre(_Z) pre(_W i.a` runs.
+            && !(word == "xi" && rest.trim_start().starts_with(',') && !rest.contains(':'))
             && has_open_parenthesis(crate::commands::split_options(rest).1)
         {
             self.problem("parser.invalid_option", "unterminated option parentheses");
@@ -301,10 +312,11 @@ impl Checker {
                 let captured = at.captured;
                 return Next::Rows { captured };
             }
-            "clear" => self.has_data = false,
+            "clear" if matches!(rest.trim(), "" | "all" | "*") => self.has_data = false,
             "drop" if rest.trim() == "_all" => self.has_data = false,
             "set" if rest.trim_start().starts_with("ob") => self.has_data = true,
-            "sysuse" | "webuse" | "import" | "insheet" | "do" | "run" => {
+            "sysuse" | "webuse" | "import" | "insheet" | "do" | "run" | "insobs" | "range"
+            | "drawnorm" | "restore" => {
                 self.has_data = true;
             }
             _ if !word.is_empty() && "use".starts_with(word) => self.has_data = true,
@@ -314,7 +326,8 @@ impl Checker {
             "e" | "ex" | "exi" | "exit" if !self.in_program && at.runs == Some(true) => {
                 // `capture` takes the error of an `exit #`, and the do-file goes on.
                 let code = crate::commands::split_options(rest).0.trim();
-                let clean = code.is_empty() || code.parse() == Ok(0.0);
+                let code = code.strip_prefix('=').unwrap_or(code);
+                let clean = code.is_empty() || constant(code) == Some(false);
                 if at.captured && !clean {
                     return Next::GoOn;
                 }
@@ -325,19 +338,43 @@ impl Checker {
     }
 }
 
-/// Whether the text of a Mata block has its `end`.
-fn has_block_end(block: &str) -> bool {
-    let mut depth = 0;
-    let lines = block
+/// The prefixes of a Mata block, and whether its `end` or last `}` is there.
+fn mata_block(text: &str) -> Option<(Vec<PrefixKind>, bool)> {
+    let (first, body) = text.split_once('\n').unwrap_or((text, ""));
+    if let Some((prefixes, _)) = prefixed_block_opener(first) {
+        let mut depth = 0;
+        let mut lines = body
+            .lines()
+            .map(|line| scan_mata_comment_line(line, &mut depth));
+        return Some((prefixes, lines.any(|line| is_block_end(&line))));
+    }
+    if body.is_empty() {
+        return None;
+    }
+    let (prefixes, depth) = prefixed_brace_opener(first)?;
+    let mut in_comment = false;
+    let lines = body
         .lines()
-        .map(|line| scan_mata_comment_line(line, &mut depth));
-    lines.skip(1).any(|line| is_block_end(&line))
+        .map(|line| mata_brace_delta(line, &mut in_comment));
+    Some((prefixes, lines.sum::<i64>() + depth as i64 <= 0))
+}
+
+/// The command of `version #: command` and `frame name: command`, where `tail` follows the first
+/// word. Other commands of `frame` may hold a colon, too.
+pub(crate) fn behind_colon<'a>(word: &str, tail: &'a str) -> Option<&'a str> {
+    let (head, command) = tail.split_at(find_outside_quotes(tail, |_, byte| byte == b':')?);
+    (word != "frame" || head.split_whitespace().count() == 1).then(|| &command[1..])
 }
 
 /// Whether `condition` holds, if it is a number.
 fn constant(condition: &str) -> Runs {
     let number = condition.trim().trim_matches(['(', ')']).trim();
-    number.parse::<f64>().ok().map(|number| number != 0.0)
+    // `inf` and `nan` are names of variables.
+    let number = number
+        .parse::<f64>()
+        .ok()
+        .filter(|number| number.is_finite());
+    number.map(|number| number != 0.0)
 }
 
 fn is_shell(word: &str) -> bool {
@@ -401,19 +438,20 @@ fn takes_open_quote(word: &str, rest: &str) -> bool {
         return !value.starts_with(['=', '+', '-']) && macro_literal_value(value).is_ok();
     }
     let main = crate::commands::split_options(rest).0;
-    if ab("label", 2) && is_open_quote(main) {
-        return ["va", "de", "da", "sa"]
+    let in_main = is_open_quote(main);
+    if ab("label", 2) && in_main {
+        return ["var", "de", "da", "sa"]
             .iter()
             .any(|sub| first.starts_with(sub));
     }
     if ab("graph", 2) {
-        return first == "export";
+        return in_main && first == "export";
     }
     if matches!(word, "putpdf" | "putdocx") {
-        return first == "save";
+        return in_main && first == "save";
     }
     if ab("confirm", 4) {
-        return matches!(first, "file" | "new");
+        return in_main && matches!(first, "file" | "new");
     }
     let takes_any =
         ab("display", 2) || ab("test", 2) || word == "lincom" || ab("notes", 4) || ab("pause", 3);
@@ -431,9 +469,12 @@ fn takes_open_quote(word: &str, rest: &str) -> bool {
         "webuse",
     ];
     let names_file = short.iter().any(|(full, min)| ab(full, *min)) || files.contains(&word);
-    // Only `copy` has a name before the one that is open. A macro may hold any of these commands.
-    let is_first = word == "copy" || main.find('"') == main.rfind('"');
-    takes_any || word.contains(MACRO) || names_file && is_first && is_open_quote(main)
+    // Only `copy` has a name before the one that is open, and a text in an `if` is no name.
+    let (before, _) = main.split_once('"').unwrap_or((main, ""));
+    let is_name = !before.trim_end().ends_with(['=', '(', ',', '<', '>']);
+    let is_name = is_name && (word == "copy" || main.find('"') == main.rfind('"'));
+    // A macro may hold any of these commands.
+    takes_any || word.contains(MACRO) || names_file && is_name && in_main
 }
 
 fn is_name_char(c: char) -> bool {

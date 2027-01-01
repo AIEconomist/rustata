@@ -126,6 +126,15 @@ merge 1:1 id using lost_c, keep(match)
 quietly merge 1:m id using panel made
 import delimited using lost_d
 capture use id using lost_e
+describe using lost_f
+use lost_f if word == "using"
+copy lost_g.dta backup.dta
+joinby id using lost_g
+frame put x if s == "a:use not_a_file", into(other)
+input str20 s
+use not_a_file
+end
+use lost_h_with_a_long_name_that_no_macro_can_match.csv
 "#,
     )
     .expect("write do");
@@ -142,6 +151,8 @@ forvalues y = 2000/2002 {
 }
 tempfile t
 save `t'
+save "`out'.dta"
+save "`a'`b'x`c'`d'x`e'`f'x`g'`h'.dta"
 "#,
     )
     .expect("write do");
@@ -160,6 +171,9 @@ save `t'
         "code/lost_c.dta",
         "code/lost_d.csv",
         "code/lost_e.dta",
+        "code/lost_f.dta",
+        "code/lost_g.dta",
+        "code/lost_h_with_a_long_name_that_no_macro_can_match.csv",
     ];
     assert_eq!(missing, lost);
 }
