@@ -332,7 +332,9 @@ pub(crate) fn try_exec_cached(
     if session.row_restriction().is_some() || session.by_group_context().is_some() {
         return None;
     }
+    // Another session may have run on this thread.
     crate::commands::set_thread_varabbrev(session.varabbrev());
+    crate::estimation::factor::set_thread_user_version(session.user_version_num());
 
     let run_expanded = |session: &mut StataSession, expanded: &str| match stream {
         Some(stream) => {
@@ -2184,6 +2186,14 @@ forvalues i = 1/4 {
         s.run_script(FIT).unwrap();
         assert_eq!(in_loop, rank(&s));
         assert_ne!(in_loop, latest);
+        // Another session on this thread has a version of its own.
+        let mut fresh = StataSession::new(std::env::temp_dir());
+        fresh.run_script(data).unwrap();
+        s.run_script("version 14").unwrap();
+        fresh
+            .run_script(&format!("forvalues i = 1/5 {{\n{FIT}}}\n"))
+            .unwrap();
+        assert_eq!(rank(&fresh), latest);
     }
 
     #[test]

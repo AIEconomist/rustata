@@ -43,7 +43,8 @@ pub(super) fn note<T>(session: &StataSession, body: &str, result: &Result<T, Ses
         let inside = failed.as_ref().is_some_and(|inner| inner.error == *error);
         if !inside || session.ado_provenance(word).is_some() {
             // `income = 5` starts with the name of a variable.
-            let is_command = !rest.trim_start().starts_with('=');
+            let is_command =
+                !rest.trim_start().starts_with('=') || super::ado_loader::runs_natively(word);
             *failed = Some(Failed {
                 word: if is_command { word } else { "" }.to_string(),
                 error: error.clone(),
@@ -101,6 +102,8 @@ mod tests {
             ("local a = 1 +\ndisplay 1", "local"),
             ("nosuchcommand x", "nosuchcommand"),
             ("x = 5", ""),
+            ("replace = 2", "replace"),
+            ("local v\nreplace `v' = 2", "replace"),
             ("display 1\nexit 9", "exit"),
             ("mata: nothing()", "mata"),
             ("do nosuchfile", "do"),
