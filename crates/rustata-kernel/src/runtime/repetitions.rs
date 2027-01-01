@@ -978,6 +978,37 @@ mod tests {
         }
     }
 
+    /// What people do with a model or with the data before they look at one number.
+    #[test]
+    fn programs_with_more_commands_run_on_all_threads() {
+        for body in [
+            "logit d x i.g\nmargins, dydx(x)\nmatrix M = r(b)\nreturn scalar b = M[1, 1]",
+            "probit d x i.g\nmargins g, at(x = (0 1)) post\nlincom 1._at#1.g - 2._at#1.g\n\
+             return scalar b = r(estimate)",
+            "regress y x z\nnlcom _b[x] / _b[z]\nmatrix M = r(b)\nreturn scalar b = M[1, 1]",
+            "capture drop m sums\negen m = mean(y), by(g)\negen double sums = total(x)\n\
+             summarize m\nreturn scalar b = r(Var) + sums[1]",
+            "capture drop q\nxtile q = x, nq(4)\nsummarize y if q == 4\nscalar m = r(mean)\n_pctile y, p(10 90)\n\
+             return scalar b = m - r(r1) / r(r2)",
+            "preserve\ncollapse (mean) y x, by(g)\nregress y x\nreturn scalar b = _b[x]\nrestore",
+            "levelsof g, local(all)\nscalar m = 0\nforeach k of local all {\nregress y x if g == `k'\n\
+             scalar m = m + _b[x]\n}\nreturn scalar b = m",
+            "tabulate d g, matcell(M)\nreturn scalar b = M[1, 1] / r(N)",
+            "gsort g -y\nassert _N > 0\nconfirm variable y\ndisplay y[1]\n\
+             local all : display %21x y[1]\nreturn scalar b = y[1]",
+            "preserve\nkeep y x\ngenerate long k = _n\nrename (y x) (v1 v2)\n\
+             reshape long v, i(k) j(which)\nregress v which\nreturn scalar b = _b[which]\nrestore",
+            "ivreg2 y (x = z), robust\nscalar m = _b[x]\nheckman y x, select(d = x z) twostep\n\
+             return scalar b = m + _b[x]",
+        ] {
+            let command = "bootstrap b = r(b), reps(30) nodrop: mc";
+            let expected = all_that_is_left("", body, command, 1);
+            assert!(expected.starts_with("Ok"), "{body}: {expected}");
+            assert_eq!(all_that_is_left("", body, command, 4), expected, "{body}");
+            assert!(COUNTED.get() >= 26, "{} of 30: {body}", COUNTED.get());
+        }
+    }
+
     #[test]
     fn samples_and_their_parts_run_on_all_threads() {
         let body = "syntax [if] [in]\nmarksample touse\ntempvar e\n\
@@ -1258,6 +1289,8 @@ mod tests {
                 "outsheet y in 1/2 using out.txt, replace",
                 "export delimited y in 1/2 using out.csv, replace",
                 "label define new `=ceil(y[1])' \"n\"\nlabel save new using out.do, replace",
+                "regress y x\nmargins\n_marg_save, saving(out, replace)",
+                "display _newline \"`total'\" _continue\nnoisily tabulate g",
                 "regress y x\nmargins, dydx(x) saving(out, replace)",
                 "regress y x\nestimates save out, replace",
                 "capture mkdir sub`=ceil(runiform() * 99)'",
@@ -1520,7 +1553,27 @@ mod tests {
         tobit y x, ll(0)@clogit d x, group(g)@stcox x@ppmlhdfe c x, absorb(g)@mixed y x || id:@\
         correlate y x@\
         ttest y == 0@ttest y, by(d)@regress y x\ntest x@regress y x\nlincom x@\
-        capture drop k\nregress y x\npredict k, residuals@capture drop k\nlogit d x\npredict k@tempname M\nmatrix `M' = I(3)";
+        capture drop k\nregress y x\npredict k, residuals@capture drop k\nlogit d x\npredict k@tempname M\nmatrix `M' = I(3)@\
+        logit d x i.g\nmargins@logit d x i.g\nmargins g, dydx(x) at(z = (0 1)) post@\
+        regress y x z\nnlcom _b[x] / _b[z], post@regress y x z\ntestparm x z, equal@\
+        egen k = mean(y), by(g)@egen k = group(g d)@xtile k = y, nq(4)@_pctile y, p(10 90)@\
+        centile y, centile(90)@tabulate g, generate(k)@tabulate g d, matcell(M) chi2@\
+        levelsof g, local(k)@gsort g -y@collapse (mean) y (sd) x, by(g)@contract g d, freq(k)@\
+        keep id t y\nreshape wide y, i(id) j(t)@keep id t y\nreshape wide y, i(id) j(t)\nreshape long@\
+        rename y k@order y, last@recode g (1 2 = 0), generate(k)@duplicates drop g, force@\
+        duplicates tag g, generate(k)@assert y < 99@confirm variable y@display y[1]@\
+        local k : display %9.2f y[1]@local k : type y@local k : variable label y@\
+        local k : value label g@local k : label g 1@local k : format y@\
+        esize twosample y, by(d)@drawnorm u v, n(60) clear@\
+        ranksum y, by(d)@signrank y = x@prtest d = .5@generate k = x > 0\nprtest d, by(k)@sdtest y, by(d)@\
+        pwcorr y x, obs@spearman y x@tabstat y x, statistics(mean sd) by(g) save@\
+        ivreg2 y (x = z), robust@ivreghdfe y (x = z), absorb(g)@xtset id t\nxtivreg y (x = z), fe@\
+        xtset id t\nxtlogit d x, fe@xtset id t\nxtpoisson c x, fe@\
+        generate k = _n\ntsset k\nnewey y x, lag(2)@sureg (y x) (z x)@\
+        heckman y x, select(d = x z) twostep@heckman y x, select(d = x z)@ivprobit d (x = z)@\
+        generate k = z > 0\nbiprobit (d = x) (k = x)@truncreg w x, ll(0)@\
+        generate k = y + 1\nintreg y k x@generate k = d / 2\nfracreg logit k x@\
+        zip c x, inflate(z)@zinb c x, inflate(z)";
 
     /// They do nothing that a repetition may not: neither one of them nor what the engine does to
     /// run them uses a part of the session that is not for repetitions.

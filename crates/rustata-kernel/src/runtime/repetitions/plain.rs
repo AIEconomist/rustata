@@ -23,13 +23,15 @@ pub(super) enum Form {
     /// `... [, options]` with these options. `*` ends the shortest abbreviation. An option takes
     /// names if `(n)` follows here, a number for `(#)`, a kind of standard errors for `(v)`.
     With(&'static str),
+    /// Like `With`, and for what stands in parentheses any text will do: terms with functions, such
+    /// as `at(x = (1 2))`. A `(v)` still needs its kind of standard errors.
+    Named(&'static str),
     Like(fn(&str) -> bool),
 }
 
 /// The commands that a repetition may use beside programs; `*` ends the shortest abbreviation. They
-/// are what simulations are made of. Not here is whatever writes or shows something, keeps
-/// something in a place of its own (`mata`, `estimates`, `frame`, `postfile`, `label`, ...), or is
-/// rare.
+/// are what simulations are made of. Not here is whatever writes something, keeps something in a
+/// place of its own (`mata`, `estimates`, `frame`, `postfile`, `label`, ...), or is rare.
 pub(super) const COMMANDS: &[(&str, Form)] = &[
     ("if", Form::Any),
     ("else", Form::Any),
@@ -135,6 +137,129 @@ pub(super) const COMMANDS: &[(&str, Form)] = &[
     ("test", Form::With("")),
     ("lincom", Form::With("l*evel(#)")),
     ("predict", Form::With("xb r*esiduals stdp pr n e u ue xbu")),
+    (
+        "margins",
+        Form::Named(
+            "dydx(n) dyex(n) eydx(n) eyex(n) at(n) over(n) by(n) predict(n) exp*ression(n) \
+             subpop(n) vce(n) atmeans noe*sample post nose l*evel(#)",
+        ),
+    ),
+    ("nlcom", Form::With("post l*evel(#)")),
+    ("testparm", Form::With("eq*ual")),
+    (
+        "egen",
+        Form::Named(
+            "by(n) p(#) at(n) group(#) icodes mean(#) sd(#) m*issing u*nique f*ield tr*ack \
+             minm*ode maxm*ode",
+        ),
+    ),
+    ("xtile", Form::With("n*quantiles(#) c*utpoints(n)")),
+    ("_pctile", Form::With("n*quantiles(#) p*ercentiles(n)")),
+    (
+        "centile",
+        Form::With("c*entile(n) cc*i n*ormal m*eansd l*evel(#)"),
+    ),
+    (
+        "ta*bulate",
+        Form::With(
+            "ch*i2 e*xact lr*chi2 v g*enerate(n) matcell(n) matrow(n) matcol(n) m*issing nol*abel \
+             nof*req r*ow co*lumn ce*ll",
+        ),
+    ),
+    ("levelsof", Form::With("l*ocal(n) c*lean miss*ing")),
+    ("gsort", Form::With("g*enerate(n) m*first")),
+    ("collapse", Form::With("by(n) cw fast")),
+    ("contract", Form::With("f*req(n) z*ero nom*iss")),
+    ("reshape", Form::With("i(n) j(n) s*tring")),
+    ("ren*ame", Form::With("")),
+    (
+        "order",
+        Form::With("first last b*efore(n) a*fter(n) alpha*betic seq*uential"),
+    ),
+    ("recode", Form::With("g*enerate(n) pre*fix(n)")),
+    ("duplicates", Form::With("force g*enerate(n)")),
+    ("as*sert", Form::With("fast")),
+    ("conf*irm", Form::Like(asks_for_names)),
+    ("di*splay", Form::Like(shows_values)),
+    (
+        "esize",
+        Form::With("by(n) all coh*ensd hed*gesg glas*sdelta pb*corr une*qual w*elch l*evel(#)"),
+    ),
+    (
+        "drawnorm",
+        Form::With("n(#) m*eans(n) sd*s(n) cov(n) corr(n) cs*torage(n) clear d*ouble"),
+    ),
+    ("ranksum", Form::With("by(n) por*der")),
+    ("signrank", Form::With("")),
+    ("prtest", Form::With("by(n) l*evel(#)")),
+    ("sdtest", Form::With("by(n) l*evel(#)")),
+    ("pwcorr", Form::With("o*bs sig li*stwise")),
+    ("spearman", Form::With("st*ats(n) pw")),
+    (
+        "tabstat",
+        Form::With("s*tatistics(n) by(n) c*olumns(n) save not*otal m*issing"),
+    ),
+    (
+        "ivreg2",
+        Form::With(
+            "r*obust cl*uster(n) gmm2s liml small noc*onstant partial(n) endog(n) orthog(n) bw(#) \
+             first ffirst noid l*evel(#)",
+        ),
+    ),
+    (
+        "ivreghdfe",
+        Form::With("a*bsorb(n) r*obust cl*uster(n) gmm2s liml small first ffirst l*evel(#)"),
+    ),
+    ("xtivreg", Form::With("fe re be fd small vce(v) l*evel(#)")),
+    (
+        "xtlogit",
+        Form::With("fe re vce(v) noc*onstant nolog l*evel(#)"),
+    ),
+    (
+        "xtpoisson",
+        Form::With("fe re vce(v) exp*osure(n) off*set(n) noc*onstant nolog l*evel(#)"),
+    ),
+    ("newey", Form::With("lag(#) force noc*onstant l*evel(#)")),
+    (
+        "sureg",
+        Form::With("is*ure sm*all df*k cor*r noc*onstant nolog l*evel(#)"),
+    ),
+    (
+        "heckman",
+        Form::Named(
+            "sel*ect(n) two*step r*obust cl*uster(n) vce(v) noc*onstant nolog iter*ate(#) l*evel(#)",
+        ),
+    ),
+    (
+        "ivprobit",
+        Form::With("two*step r*obust cl*uster(n) vce(v) nolog iter*ate(#) l*evel(#)"),
+    ),
+    (
+        "biprobit",
+        Form::With("r*obust cl*uster(n) vce(v) nolog iter*ate(#) l*evel(#)"),
+    ),
+    (
+        "truncreg",
+        Form::With(
+            "ll(#) ul(#) r*obust cl*uster(n) vce(v) noc*onstant nolog iter*ate(#) l*evel(#)",
+        ),
+    ),
+    (
+        "intreg",
+        Form::With("r*obust cl*uster(n) vce(v) noc*onstant nolog iter*ate(#) l*evel(#)"),
+    ),
+    (
+        "fracreg",
+        Form::With("r*obust cl*uster(n) vce(v) noc*onstant nolog iter*ate(#) l*evel(#)"),
+    ),
+    (
+        "zip",
+        Form::With("inf*late(n) r*obust cl*uster(n) vce(v) nolog iter*ate(#) l*evel(#)"),
+    ),
+    (
+        "zinb",
+        Form::With("inf*late(n) r*obust cl*uster(n) vce(v) nolog iter*ate(#) l*evel(#)"),
+    ),
 ];
 
 /// Whether `word` is a command in the list that fits a model.
@@ -142,20 +267,22 @@ pub(super) fn is_estimator(word: &str) -> bool {
     static WORDS: LazyLock<HashSet<String>> = LazyLock::new(|| {
         all_spellings(
             "reg*ress areg reghdfe xtreg ivregress logit logistic probit cloglog ologit oprobit \
-             poisson nbreg mlogit glm qreg tobit clogit stcox ppmlhdfe mean",
+             poisson nbreg mlogit glm qreg tobit clogit stcox ppmlhdfe mean ivreg2 ivreghdfe \
+             heckman ivprobit biprobit truncreg intreg fracreg zip zinb",
         )
     });
     WORDS.contains(word)
 }
 
 const MODEL_OF_COUNTS: &str = "r*obust cl*uster(n) vce(v) nocons*tant off*set(n) exp*osure(n) \
-    nolog iter*ate(#) l*evel(#)";
+    asis or irr nolog iter*ate(#) l*evel(#)";
 
 /// The first word in `vce()`. `bootstrap` and `jackknife` run the command many times.
 const ERRORS: &str = "r*obust cl*uster ols oim hc2 hc3 un*adjusted conventional";
 
 /// What may stand behind the `:` of a macro.
-const MACRO_FUNCTIONS: &str = "word list length subinstr rownames colnames";
+const MACRO_FUNCTIONS: &str =
+    "word list length subinstr rownames colnames type format variable value label display di";
 
 /// Whether a repetition may run this statement.
 pub(super) fn may_run(session: &StataSession, word: &str, rest: &str) -> bool {
@@ -173,6 +300,9 @@ pub(super) fn may_run(session: &StataSession, word: &str, rest: &str) -> bool {
         Some(Form::Like(is_like)) => rest.is_ascii() && is_like(rest),
         Some(Form::With(known)) => {
             in_two(rest).is_some_and(|(_, options)| are_options(options, known))
+        }
+        Some(Form::Named(known)) => {
+            in_two(rest).is_some_and(|(_, options)| are_options_by_name(options, known))
         }
         None => runs_program(session, word) && !is_native_community_command(word),
     }
@@ -213,6 +343,17 @@ fn is_code(rest: &str) -> bool {
 fn is_continue(rest: &str) -> bool {
     let option = rest.strip_prefix(',').map(str::trim);
     rest.is_empty() || option == Some("break")
+}
+
+/// `confirm`, but not of a file or a frame.
+fn asks_for_names(rest: &str) -> bool {
+    let outside = |word: &str| is_short_for(word, "f*ile") || is_short_for(word, "fr*ame");
+    !rest.split_whitespace().any(outside)
+}
+
+/// `display`, but not one that waits for an answer.
+fn shows_values(rest: &str) -> bool {
+    !rest.contains("_r")
 }
 
 fn sets_obs(rest: &str) -> bool {
@@ -576,9 +717,23 @@ mod tests {
             regress y i.g##c.x if x > 1, vce(cluster g) noconstant level(90)|reg y x, r|\
             areg y x, a(g) cl(g)|qreg y x, q(.25)|mean y, over(g)|corr y x|glm c x, family(poisson)|\
             mlogit g x, baseoutcome(1)|reghdfe y x, absorb(g#z x) vce(robust)|xtreg y x, fe|\
-            ivregress 2sls y (x = z), small|logit y x, nolog iterate(5)|poisson y x, exposure(z)|\
+            ivregress 2sls y (x = z), small|logit y x, nolog iterate(5)|probit y x, asis|poisson y x, irr|poisson y x, exposure(z)|\
             ttest y, by(g) unequal|ttest y == 1|test x = z|lincom x + z|predict double e, resid|\
-            own anything `goes', here|if x[1] mata: a = 1"
+            own anything `goes', here|if x[1] mata: a = 1|\
+            margins|margins g, post|margins, dydx(*) at(x = (1(1)3) z = 2) vce(unconditional)|\
+            margins, expression(exp(predict(xb))) over(g)|nlcom (a: _b[x] / _b[z]), post|\
+            testparm x z, equal|egen a = mean(x)|egen double a = rowtotal(x y), missing|\
+            egen a = pctile(x) if z > 1, p(90) by(g)|xtile q = x [aw = z], nq(4)|\
+            _pctile x, p(25 50.5)|centile x, centile(10 90)|tab g|tabulate g s, matcell(M) chi2|\
+            levelsof g if x > 1, local(l)|gsort g -x|collapse (mean) x (sum) a = y [aw = z], by(g)|\
+            contract g, freq(n)|reshape wide y, i(g) j(x)|rename (x y) (a b)|order x, first|\
+            recode x (1 2 = 3) (else = .), generate(k)|duplicates drop x, force|assert x > 1|\
+            confirm numeric variable x|display \"a\" %9.2f x[1]|ranksum x, by(g)|signrank x = y|\
+            pwcorr x y, obs|spearman x y, stats(rho)|tabstat x, statistics(mean sd) by(g) save|\
+            ivreg2 y (x = z), cluster(g) small|ivreghdfe y (x = z), absorb(g)|\
+            heckman y x, select(d = x z) twostep|ivprobit d (x = z), nolog|biprobit (d = x) (e = z)|\
+            truncreg y x, ll(0)|zip y x, inflate(z _cons)|sureg (y x) (z x), small|\
+            local a : display %9.2f x[1]|local a : variable label x|local a : type x"
             .split('|')
         {
             let (word, rest) = split_command_word(statement);
@@ -604,18 +759,23 @@ mod tests {
             regress y x, vce(jackknife, reps(4))|regress y x, beta|regress y x, eform(a)|\
             regress using x|regress y x, level(cilevel)|reghdfe y x, absorb(g, savefe)|\
             reghdfe y x, absorb(a = g)|reghdfe y x, absorb(g) residuals(e)|xtreg y x, mle|\
-            logit y x, from(b)|logit y x, or|test x, mtest|test x, accumulate|lincom x, or|\
-            predict e, residuals dynamic(5)|predict e, equation(#1)|display 1|margins|\
+            logit y x, from(b)|logit y x, coeflegend|test x, mtest|test x, accumulate|lincom x, or|\
+            predict e, residuals dynamic(5)|predict e, equation(#1)|\
             label save using a|label define a 1 \"b\"|mata: a = 1|mata|file open a using b|\
             postfile a b using c|post a (1)|save a|use a, clear|estimates store a|\
             estimates restore a|frame create a|timer on 1|log on|log using a|cmdlog on|\
             simulate a = 1: own|bootstrap: own|graph twoway scatter y x|putexcel A1 = 1|\
             shell ls|!ls|cd ..|mkdir a|erase a|copy a b|program drop own|program define a|\
-            collect clear|table g|tabulate g|egen a = mean(x)|merge 1:1 x using a|sleep 9|\
+            collect clear|table g|merge 1:1 x using a|sleep 9|\
+            margins, saving(a)|margins, dydx(x) plot|margins, vce(unconditional) at((mean) x|\
+            egen a = group(x), label|tabulate g, summarize(x)|tabulate g, plot|xtile q = `x'|\
+            levelsof x, separate(,)|collapse x using a|confirm file a.dta|confirm new file a.dta|\
+            confirm frame a|display _request(a)|tabstat x, format(%9.2f)|\
+            ivreg2 y (x = z), savefirst|heckman y x, select(d = z) vce(bootstrap)|\
             constraint 1 x = 1|ml model lf own (y = x)|quietly own|capture own|by g: own|\
             Generate a = 1|nosuch|do a|run a|include a|which own|query|sysuse auto|ssc install a|\
             webuse auto|set level 90|sreturn local a b|discard|macro drop A|_estimates hold a|\
-            gen a = \u{e9}|label values x a|format x %9.0g|rename x a|order x|encode x, gen(a)"
+            gen a = \u{e9}|label values x a|format x %9.0g|encode x, gen(a)"
             .split('|')
         {
             let (word, rest) = split_command_word(statement);
