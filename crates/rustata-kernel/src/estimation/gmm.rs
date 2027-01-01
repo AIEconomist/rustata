@@ -4,8 +4,10 @@
 //! [, noconstant]) derivative([name]/param = exp) onestep twostep igmm winitial() wmatrix() vce()
 //! ...]`, its `predict` and its `estat overid`. Every rule marked black-box was read off
 //! StataNow/SE 19.5 runs of synthetic data. What is not implemented (moment-evaluator programs,
-//! `xtinstruments()`, `winitial(xt)`, `technique()` other than `gn`, `center`, `sum()` and random
-//! numbers in a residual, `predict, scores`) stops with r(199).
+//! `winitial(xt)` with several equations, `technique()` other than `gn`, `center`, `sum()` and
+//! random numbers in a residual, `predict, scores`) stops with r(199).
+
+mod panel;
 
 use std::collections::{BTreeMap, btree_map::Entry};
 use std::ops::Range;
@@ -19,14 +21,15 @@ use crate::commands::{
     extract_if_in, is_valid_stata_varname, resolve_varlist, split_options, split_options_relocated,
 };
 use crate::dataset::ts_ops::{materialize_ts_columns, ts_delta, with_ts_columns};
-use crate::dataset::{ColumnData, StataNum, StataVariable};
+use crate::dataset::{ColumnData, StataDataset, StataNum, StataVariable};
 use crate::estimation::count_censored::try_replay_cmd;
 use crate::estimation::estat::TimeLayout;
 use crate::estimation::factor::{
-    FittedColumnSpec, FittedComponent, FittedDesignSpec, ParsedTermList, UnseenLevelPolicy,
-    expand_design_matrix, expand_plain_wildcards, parse_factor_varlist,
+    FactorAtom, FittedColumnSpec, FittedComponent, FittedDesignSpec, ParsedTermList,
+    UnseenLevelPolicy, expand_design_matrix, expand_plain_wildcards, parse_factor_varlist,
 };
 use crate::estimation::fixreg_bridge::with_interrupt_rollback;
+use crate::estimation::gmm::panel::{PanelList, Panels};
 use crate::estimation::heavy_math::{aux_column_spec, combine_designs};
 use crate::estimation::ivregress::{hac_meat, ts_layout_for};
 use crate::estimation::ml::rows::{Numbers, SampleRows};
@@ -428,6 +431,13 @@ struct Instruments {
     constant: bool,
 }
 
+impl Instruments {
+    fn is_of(&self, equation: usize) -> bool {
+        let own = self.equations.as_ref();
+        own.is_none_or(|own| own.contains(&equation))
+    }
+}
+
 /// `derivative([equation]/param = exp)`.
 struct Derivative {
     equation: usize,
@@ -482,8 +492,13 @@ struct Options {
     /// As in `e(estimator)`.
     estimator: &'static str,
     instruments: Vec<Instruments>,
+    /// `xtinstruments()`.
+    panel_lists: Vec<PanelList>,
+    quick_derivatives: bool,
+    /// Whether each equation has its own sample: `nocommonesample`.
+    separate: bool,
     derivatives: Vec<Derivative>,
-    /// `winitial()`, with `independent` or without.
+    /// `winitial()`, with `independent` or without. `XT L` and `XT D` are those for panels.
     initial: (String, bool),
     wmatrix: Covariance,
     vce: Covariance,
@@ -519,6 +534,8 @@ impl Command {
             let close = close.ok_or_else(|| error(198, "unbalanced ()"))?;
             let inner = &rest[1..close];
             rest = rest[close + 1..].trim_start();
+            let inner = without_quotes(inner);
+            let inner = inner.as_str();
             let end = inner.find([':', '{', '(', '"']).unwrap_or(0);
             let (name, text) = match inner[end..].strip_prefix(':') {
                 Some(text) => (inner[..end].trim().to_string(), text),
@@ -545,6 +562,16 @@ impl Command {
     }
 }
 
+/// Black-box: quotes around a part of an equation with parameters do not count.
+fn without_quotes(text: &str) -> String {
+    let parts: Vec<&str> = text.split('"').collect();
+    let mut quoted = parts.iter().skip(1).step_by(2);
+    match parts.len() % 2 == 1 && quoted.all(|part| part.contains('{')) {
+        true => parts.concat(),
+        false => text.to_string(),
+    }
+}
+
 /// The position of an equation by its name or number.
 fn position(names: &[String], name: &str) -> Option<usize> {
     let named = names.iter().position(|own| own == name);
@@ -559,6 +586,9 @@ impl Options {
         let mut out = Self {
             estimator: "",
             instruments: Vec::new(),
+            panel_lists: Vec::new(),
+            quick_derivatives: false,
+            separate: false,
             derivatives: Vec::new(),
             initial: ("unadjusted".to_string(), false),
             wmatrix: robust.clone(),
@@ -631,11 +661,15 @@ impl Options {
                 }
                 (_, Some(raw)) if is("winitial", 5) => {
                     let (kind, independent) = read_independent(raw)?;
-                    let kind = match kind {
+                    let kind = match kind.trim_matches('"') {
                         kind if abbrev(kind, "unadjusted", 2) => "unadjusted",
                         kind if abbrev(kind, "identity", 1) => "identity",
                         kind if kind.split_whitespace().next() == Some("xt") => {
-                            return Err(SessionError::not_implemented("gmm, winitial(xt)"));
+                            match kind[2..].trim() {
+                                "L" | "l" => "XT L",
+                                "D" | "d" => "XT D",
+                                _ => return Err(refused()),
+                            }
                         }
                         kind => kind,
                     };
@@ -645,12 +679,16 @@ impl Options {
                 ("vce", Some(raw)) => vce = Some(Covariance::read(raw)?),
                 ("from", Some(raw)) => out.from = Some(raw.trim().trim_matches('"').to_string()),
                 (_, Some("gn")) if is("technique", 4) => {}
+                (_, None) if is("quickderivatives", 6) => out.quick_derivatives = true,
+                (_, Some(raw)) if is("xtinstruments", 6) => {
+                    let find = |name: &str| position(names, name);
+                    out.panel_lists.push(PanelList::read(raw, find)?);
+                }
+                ("nocommonesample", None) => out.separate = true,
                 (_, _)
                     if is("technique", 4)
                         || is("center", 4)
-                        || is("quickderivatives", 6)
                         || is("variables", 3)
-                        || is("xtinstruments", 6)
                         || word == "title2" =>
                 {
                     return Err(SessionError::not_implemented(format!("gmm, {word}")));
@@ -697,7 +735,38 @@ impl Options {
         }
         out.wmatrix = wmatrix.clone().or(vce.clone()).unwrap_or(out.wmatrix);
         out.vce = vce.or(wmatrix).unwrap_or(out.vce);
+        out.check_panels(names.len(), groups)?;
         Ok(out)
+    }
+
+    fn by_panel(&self) -> bool {
+        self.initial.0.starts_with("XT ")
+    }
+
+    /// What goes together with `xtinstruments()`.
+    fn check_panels(&self, equations: usize, groups: &[Group]) -> Result<(), SessionError> {
+        let kinds = [&self.wmatrix.kind, &self.vce.kind];
+        let plain = ["unadjusted", "identity"].contains(&self.initial.0.as_str());
+        let not_yet = match (self.panel_lists.is_empty(), self.by_panel()) {
+            (true, true) => "winitial(xt) without xtinstruments()",
+            (true, false) if self.quick_derivatives => "quickderivatives",
+            (true, false) if self.separate => "nocommonesample without xtinstruments()",
+            (true, false) => return Ok(()),
+            (false, false) if plain => "xtinstruments() without winitial(xt) or a matrix",
+            (false, true) if equations > 1 => "winitial(xt) with several equations",
+            _ if self.separate && equations == 1 => {
+                return Err(error(498, "nocommonesample needs several equations"));
+            }
+            _ if self.separate && groups.iter().any(|group| group.list.is_some()) => {
+                "nocommonesample with a linear combination"
+            }
+            _ if !kinds.into_iter().all(panel::is_by_panel) => {
+                "xtinstruments() with an unadjusted or a hac matrix"
+            }
+            _ if self.vce.independent || self.initial.1 => "xtinstruments() with independent",
+            _ => return Ok(()),
+        };
+        Err(SessionError::not_implemented(format!("gmm, {not_yet}")))
     }
 }
 
@@ -706,6 +775,7 @@ impl Options {
 /// An instrument of an equation. One that is omitted has no values.
 struct Instrument {
     equation: usize,
+    /// Empty for those of `xtinstruments()`.
     name: String,
     values: Option<Vec<f64>>,
 }
@@ -716,6 +786,7 @@ struct Model {
     rows: SampleRows,
     /// The weights, and their sum. Analytic and sampling weights sum to the observations.
     w: Vec<f64>,
+    /// What the sums are divided by: the observations, or the panels of `winitial(xt)`.
     total: f64,
     /// Whether a weight counts observations.
     counts: bool,
@@ -727,6 +798,9 @@ struct Model {
     instruments: Vec<Instrument>,
     clusters: Option<(Vec<usize>, usize)>,
     times: Option<TimeLayout>,
+    panels: Option<Panels>,
+    /// The rows that are not in the sample of an equation, by equation.
+    outside: Vec<Vec<usize>>,
     /// The parameters that are not omitted.
     free: Vec<usize>,
 }
@@ -745,10 +819,24 @@ impl Model {
         b
     }
 
+    /// The values of an expression of an equation, with zeros for rows that are not in its sample.
+    fn values(
+        &self,
+        session: &StataSession,
+        equation: usize,
+        own: &Expr,
+        b: &[f64],
+    ) -> Result<Vec<f64>, SessionError> {
+        let mut values = values_at(session, own, b, &self.rows)?;
+        self.outside[equation].iter().for_each(|&i| values[i] = 0.0);
+        Ok(values)
+    }
+
     /// The residuals of the equations, from the values of all parameters.
     fn residuals(&self, session: &StataSession, b: &[f64]) -> Result<Vec<Vec<f64>>, SessionError> {
-        let values = |own: &Expr| values_at(session, own, b, &self.rows);
-        self.residuals.iter().map(values).collect()
+        let all = self.residuals.iter().enumerate();
+        all.map(|(equation, own)| self.values(session, equation, own, b))
+            .collect()
     }
 
     /// The mean of an instrument times the values of its equation.
@@ -773,7 +861,7 @@ impl Model {
                 out.extend_from_slice(&known[out.len()..][..own.count()]);
                 continue;
             }
-            let u = values_at(session, residual, b, &self.rows)?;
+            let u = self.values(session, equation, residual, b)?;
             out.extend(own.map(|(_, z)| self.moment(z, &u)));
         }
         Ok(out)
@@ -792,7 +880,7 @@ impl Model {
                 let Some(expr) = group.and_then(|group| own[group].as_ref()) else {
                     continue;
                 };
-                let mut slope = values_at(session, expr, b, &self.rows)?;
+                let mut slope = self.values(session, equation, expr, b)?;
                 if let Some(name) = self.layout.source(at) {
                     let x = values_at(session, &Expr::Ident(name), b, &self.rows)?;
                     slope.iter_mut().zip(x).for_each(|(s, x)| *s *= x);
@@ -871,7 +959,9 @@ impl Model {
                 }
                 out
             }
-            (VceSpec::Cluster(_), Some((ids, groups)), _) => {
+            (VceSpec::Cluster(_) | VceSpec::Robust, Some((ids, groups)), _)
+                if self.panels.is_some() || spec.kind != VceSpec::Robust =>
+            {
                 let mut sums = vec![0.0; groups * q];
                 for (i, id) in ids.iter().enumerate() {
                     (0..q).for_each(|a| sums[id * q + a] += self.w[i] * h(i, a));
@@ -1055,12 +1145,14 @@ fn unusable(wrong: SessionError) -> SessionError {
 }
 
 /// The model over the rows `kept`, which have the weights `w`. The lists are those of the linear
-/// combinations and those of the instruments.
+/// combinations and those of the instruments. `known` has by equation whether a row has a residual,
+/// where each equation has its own rows.
 fn build_model(
     session: &mut StataSession,
     command: &Command,
     (combinations, lists): &(Vec<Option<ParsedTermList>>, Vec<ParsedTermList>),
     kept: &[usize],
+    known: Option<&[Vec<bool>]>,
     mut w: Vec<f64>,
     weight: Option<WeightSpec>,
 ) -> Result<Model, SessionError> {
@@ -1102,20 +1194,56 @@ fn build_model(
     // Black-box: a collinear instrument leaves its list only, not another list of the equation.
     let rows: Vec<usize> = (0..n).collect();
     let mut instruments = Vec::new();
-    let none = ParsedTermList::default();
+    let mut panels = None;
+    if !command.options.panel_lists.is_empty() {
+        let differenced = command.options.initial.0 == "XT D";
+        let own = Panels::new(session, &sample, differenced)?;
+        total = own.count as f64;
+        panels = Some(own);
+    }
+    let mut outside = Vec::new();
     for equation in 0..residuals.len() {
+        let (own_rows, others): (Vec<usize>, Vec<usize>) =
+            (rows.iter()).partition(|&&i| known.is_none_or(|known| known[equation][i]));
+        if own_rows.is_empty() {
+            return Err(error(2000, "no observations"));
+        }
+        for list in &command.options.panel_lists {
+            let Some(panels) = panels.as_ref().filter(|_| list.is_of(equation)) else {
+                continue;
+            };
+            let columns = panels.columns(session, list, &own_rows)?;
+            instruments.extend(columns.into_iter().map(|values| Instrument {
+                equation,
+                name: String::new(),
+                values: Some(values),
+            }));
+        }
         let given = command.options.instruments.iter().zip(lists);
-        let given = given.filter(|(own, _)| match &own.equations {
-            Some(equations) => equations.contains(&equation),
-            None => true,
-        });
-        let mut own: Vec<_> = given.map(|(own, list)| (list, own.constant)).collect();
+        let given = given.filter(|(own, _)| own.is_of(equation));
+        let mut own: Vec<(ParsedTermList, bool)> = Vec::new();
+        for (given, list) in given {
+            // Black-box: beside `xtinstruments()` no collinear instrument is omitted.
+            let mut parts = match &panels {
+                Some(_) => without_repeats(list),
+                None => vec![list.clone()],
+            };
+            let last = parts.pop().unwrap_or_default();
+            own.extend(parts.into_iter().map(|part| (part, false)));
+            own.push((last, given.constant));
+        }
         if own.is_empty() {
-            own.push((&none, true));
+            own.push((ParsedTermList::default(), true));
         }
         for (list, constant) in own {
-            let mut design = expand_design_matrix(session.dataset(), &sample, list, "", constant)?;
-            screen_collinear(&mut design, &rows, &w, false);
+            let zeros = known
+                .map(|_| with_zeros(session, &list, kept))
+                .transpose()?;
+            let data = zeros.as_ref().unwrap_or(session.dataset());
+            let mut design = expand_design_matrix(data, &sample, &list, "", constant)?;
+            if panels.is_none() {
+                screen_collinear(&mut design, &rows, &w, false);
+            }
             let columns = design.spec.columns.into_iter().zip(design.full_columns);
             instruments.extend(columns.map(|(column, values)| Instrument {
                 equation,
@@ -1123,6 +1251,7 @@ fn build_model(
                 values: (!column.is_omitted).then_some(values),
             }));
         }
+        outside.push(others);
     }
     let mut model = Model {
         rows: SampleRows::new(Arc::new(sample.kept_rows().to_vec())),
@@ -1136,6 +1265,8 @@ fn build_model(
         instruments,
         clusters: None,
         times: None,
+        panels,
+        outside,
         free: layout.design.active_col_indices(),
         layout,
     };
@@ -1168,7 +1299,82 @@ fn build_model(
             _ => {}
         }
     }
+    if let Some(panels) = &model.panels {
+        model.clusters = Some(panels.clusters(model.clusters.take())?);
+    }
     Ok(model)
+}
+
+/// By equation, which of the rows `kept` have all variables of its `instruments()`.
+fn rows_with_instruments(
+    session: &StataSession,
+    command: &Command,
+    lists: &[ParsedTermList],
+    kept: &[usize],
+) -> Vec<Vec<bool>> {
+    let has = |equation: usize, row: usize| {
+        let given = command.options.instruments.iter().zip(lists);
+        let mut given = given.filter(|(own, _)| own.is_of(equation));
+        given.all(|(_, list)| {
+            let names = list.referenced_variables();
+            names.iter().all(|name| is_known(session, name, row))
+        })
+    };
+    (0..command.equations.len())
+        .map(|equation| kept.iter().map(|&row| has(equation, row)).collect())
+        .collect()
+}
+
+fn is_known(session: &StataSession, name: &str, row: usize) -> bool {
+    let cell = session.dataset().variable(name);
+    let cell = cell.and_then(|variable| variable.data().get_num(row));
+    matches!(cell, Some(StataNum::Finite(_)))
+}
+
+/// The list in parts that don't repeat a term without factor variables, which would omit it.
+fn without_repeats(list: &ParsedTermList) -> Vec<ParsedTermList> {
+    let mut parts = vec![ParsedTermList::default()];
+    for term in &list.terms {
+        let plain = !term.atoms.iter().any(FactorAtom::is_factor);
+        if plain && parts.iter().any(|part| part.terms.contains(term)) {
+            parts.push(ParsedTermList::default());
+        }
+        let last = parts.last_mut().expect("there is a part");
+        last.terms.push(term.clone());
+    }
+    parts
+}
+
+/// Black-box: where each equation has its own rows, a missing value of an instrument counts as zero.
+fn with_zeros(
+    session: &StataSession,
+    list: &ParsedTermList,
+    kept: &[usize],
+) -> Result<StataDataset, SessionError> {
+    let rows = session.dataset().n_obs();
+    let mut data = StataDataset::with_obs(rows);
+    let is_factor = |name: &str| {
+        let mut atoms = list.terms.iter().flat_map(|term| &term.atoms);
+        atoms.any(|atom| atom.is_factor() && atom.var_name() == name)
+    };
+    for name in list.referenced_variables() {
+        if kept.iter().all(|&row| is_known(session, &name, row)) {
+            let variable = session.dataset().variable(&name);
+            let variable = variable.ok_or_else(|| error(111, "variable not found"))?;
+            data.add_variable(variable.clone())?;
+            continue;
+        }
+        if is_factor(&name) {
+            let text = "gmm, nocommonesample with missing values of a factor variable";
+            return Err(SessionError::not_implemented(text));
+        }
+        let values = crate::estimation::timeseries::numbers(session, &name)?.into_iter();
+        let values = values.map(|value| if value.is_nan() { 0.0 } else { value });
+        let cells = values.map(|value| StataNum::from_f64(value).to_packed_double());
+        let cells = ColumnData::Double(cells.collect::<Vec<_>>().into());
+        data.add_variable(StataVariable::new(&name, cells))?;
+    }
+    Ok(data)
 }
 
 /// The model over its sample, and the starting values.
@@ -1186,6 +1392,9 @@ fn prepare(
     let (left, if_expr, in_range) = extract_if_in(&qualifiers)?;
     if !left.trim().is_empty() {
         return Err(error(198, format!("{left} invalid")));
+    }
+    if kind.is_some() && !options.panel_lists.is_empty() {
+        return Err(error(135, "weights not allowed with xtinstruments()"));
     }
     let kinds = [&options.wmatrix.kind, &options.vce.kind];
     if kind == Some(WeightKind::Probability) && kinds.contains(&&VceSpec::Unadjusted) {
@@ -1211,7 +1420,13 @@ fn prepare(
     for own in &options.instruments {
         lists.1.push(read_list(session, &own.list)?);
     }
-    let all = lists.0.iter().flatten().chain(&lists.1);
+    for own in &options.panel_lists {
+        read_list(session, &own.list)?;
+    }
+    let all = lists.0.iter().flatten().chain(match options.separate {
+        true => &[],
+        false => &lists.1[..],
+    });
     let spec = SampleRoleSpec {
         if_expr,
         in_range,
@@ -1225,11 +1440,25 @@ fn prepare(
     let mut kept = sample.kept_rows().to_vec();
     let w = sample.weights().map(<[f64]>::to_vec);
     let mut w = w.unwrap_or_else(|| vec![1.0; kept.len()]);
+    // By equation whether a row has its instruments, and its residual.
+    let mut separate = options.separate.then(|| {
+        let have = rows_with_instruments(session, command, &lists.1, &kept);
+        (have, vec![vec![true; kept.len()]; command.equations.len()])
+    });
     let (model, start) = loop {
         if kept.is_empty() {
             return Err(error(2000, "no observations"));
         }
-        let model = build_model(session, command, &lists, &kept, w.clone(), weight.clone())?;
+        let known = separate.as_ref().map(|(_, known)| &known[..]);
+        let model = build_model(
+            session,
+            command,
+            &lists,
+            &kept,
+            known,
+            w.clone(),
+            weight.clone(),
+        )?;
         let mut start = vec![0.0; model.layout.design.columns.len()];
         for (group, range) in command.groups.iter().zip(&model.layout.groups) {
             if let Some(text) = &group.start {
@@ -1240,15 +1469,40 @@ fn prepare(
         if let Some(raw) = &options.from {
             read_start(session, raw, &model.layout, &mut start)?;
         }
-        let u = model.residuals(session, &model.at_start(&start));
-        let u = u.map_err(unusable)?;
-        let complete = |i: &usize| u.iter().all(|u| !u[*i].is_nan());
+        let b = model.at_start(&start);
+        let u = (model.residuals.iter()).map(|own| values_at(session, own, &b, &model.rows));
+        let u: Vec<Vec<f64>> = u.collect::<Result<_, _>>().map_err(unusable)?;
+        let mut settled = true;
+        for (known, u) in separate.iter_mut().flat_map(|(_, known)| known).zip(&u) {
+            for (known, _) in known
+                .iter_mut()
+                .zip(u)
+                .filter(|(known, u)| **known && u.is_nan())
+            {
+                (*known, settled) = (false, false);
+            }
+        }
+        // Black-box: then the sample has the rows with the residual and the instruments of any
+        // equation.
+        let complete = |i: &usize| match &separate {
+            Some((have, known)) => have
+                .iter()
+                .zip(known)
+                .any(|(have, known)| have[*i] && known[*i]),
+            None => u.iter().all(|u| !u[*i].is_nan()),
+        };
         let complete: Vec<usize> = (0..kept.len()).filter(complete).collect();
         if complete.is_empty() {
             return Err(error(498, "no residuals at the starting values"));
         }
-        if complete.len() == kept.len() {
+        if settled && complete.len() == kept.len() {
             break (model, start);
+        }
+        for own in separate
+            .iter_mut()
+            .flat_map(|(have, known)| have.iter_mut().chain(known))
+        {
+            *own = complete.iter().map(|&i| own[i]).collect();
         }
         w = complete.iter().map(|&i| w[i]).collect();
         kept = complete.iter().map(|&i| kept[i]).collect();
@@ -1270,6 +1524,9 @@ fn initial_weight(
     options: &Options,
 ) -> Result<Vec<f64>, SessionError> {
     let q = model.used().count();
+    if let Some(panels) = model.panels.as_ref().filter(|_| options.by_panel()) {
+        return Ok(panels.weight(model));
+    }
     match options.initial.0.as_str() {
         "identity" => {
             let cell = |at| f64::from(u8::from(at / q == at % q));
@@ -1292,11 +1549,18 @@ fn initial_weight(
         name => {
             let matrix = session.matrix(name);
             let matrix = matrix.ok_or_else(|| error(198, format!("matrix {name} not found")))?;
-            if (matrix.rows, matrix.cols) != (q, q) {
-                return Err(error(503, format!("{name} must be {q} x {q}")));
+            // Black-box: it has the omitted instruments, too, and their cells don't count.
+            let all = model.instruments.len();
+            if (matrix.rows, matrix.cols) != (all, all) {
+                return Err(error(503, format!("{name} must be {all} x {all}")));
             }
             let cells = numbers(matrix);
-            cells.ok_or_else(|| error(504, format!("{name} has missing values")))
+            let cells = cells.ok_or_else(|| error(504, format!("{name} has missing values")))?;
+            let used = |at: &usize| model.instruments[*at].values.is_some();
+            let used: Vec<usize> = (0..all).filter(used).collect();
+            let row = |i: &usize| used.iter().map(move |j| (*i, *j)).collect::<Vec<_>>();
+            let pairs = used.iter().flat_map(row);
+            Ok(pairs.map(|(i, j)| cells[i * all + j]).collect())
         }
     }
 }
@@ -1437,9 +1701,12 @@ fn fit(
         next_weight(at, &Covariance { kind, independent })
     };
     let one_step = Some(options.initial.0.as_str()).filter(|_| options.estimator == "onestep");
-    let reported = match one_step {
-        Some("unadjusted") => after_one(&last, options.initial.1)?,
-        Some("identity") => after_one(&b, options.vce.independent)?,
+    let reported = match (one_step, &model.panels) {
+        (Some("unadjusted"), _) => after_one(&last, options.initial.1)?,
+        (Some("identity"), _) => after_one(&b, options.vce.independent)?,
+        (Some(_), Some(panels)) if options.by_panel() => {
+            panels.reported(&weight, &model.residuals(session, &last)?[0], k)
+        }
         _ => weight.clone(),
     };
     let identity = one_step == Some("identity");
@@ -1478,7 +1745,14 @@ fn fit(
     let varying = (0..k).filter(|i| v[i * k + i] != 0.0).count() as f64;
     let mut scalars = BTreeMap::new();
     for (name, value) in [
-        ("N", model.total.trunc()),
+        (
+            "N",
+            if model.panels.is_some() {
+                n as f64
+            } else {
+                model.total.trunc()
+            },
+        ),
         ("k", k as f64),
         ("k_eq", groups.len() as f64),
         ("k_eq_model", 0.0),
@@ -1491,13 +1765,14 @@ fn fit(
         ("J_df", sym_invsym_pivoted(&reported, q).1 as f64 - varying),
         ("rank", sym_invsym_pivoted(&v, k).1 as f64),
         ("converged", f64::from(u8::from(converged))),
-        ("has_xtinst", 0.0),
+        ("has_xtinst", f64::from(u8::from(model.panels.is_some()))),
         ("type", 1.0),
         ("version", 19.5),
     ] {
         put(&mut scalars, name, value);
     }
-    if let (VceSpec::Cluster(_), Some((_, groups))) = (&options.vce.kind, &model.clusters) {
+    let clustered = matches!(options.vce.kind, VceSpec::Cluster(_)) || model.panels.is_some();
+    if let Some((_, groups)) = model.clusters.as_ref().filter(|_| clustered) {
         put(&mut scalars, "N_clust", *groups as f64);
     }
     if options.estimator == "igmm" {
@@ -1512,7 +1787,10 @@ fn fit(
     };
     let mut declared = Vec::new();
     for (i, pieces) in command.equations.iter().enumerate() {
-        let own = model.instruments.iter().filter(|z| z.equation == i);
+        let own = model
+            .instruments
+            .iter()
+            .filter(|z| z.equation == i && !z.name.is_empty());
         let own: Vec<String> = own.map(|z| without_bn(&z.name)).collect();
         // Black-box: a combination belongs to the equation that lists its variables.
         let mut own_groups: Vec<usize> = Vec::new();
@@ -1533,6 +1811,7 @@ fn fit(
     let (winit, winitname) = match options.initial.0.as_str() {
         "unadjusted" => ("Unadjusted", ""),
         "identity" => ("Identity", ""),
+        name if options.by_panel() => (name, ""),
         name => ("user", name),
     };
     let (wmatrix, vce) = (options.wmatrix.text(n), options.vce.text(n));
@@ -1540,8 +1819,28 @@ fn fit(
         VceSpec::Hac { .. } => (vce.as_str(), "HAC", ""),
         VceSpec::Cluster(name) => ("cluster", "Robust", name.as_str()),
         VceSpec::Unadjusted => ("unadjusted", "", ""),
-        _ => ("robust", "Robust", ""),
+        _ => (
+            "robust",
+            "Robust",
+            model.panels.as_ref().map_or("", |own| &own.name),
+        ),
     };
+    if let Some(panels) = &model.panels {
+        macros.insert("group".to_string(), panels.name.clone());
+        for equation in 0..command.equations.len() {
+            let own = options.panel_lists.iter();
+            for (i, list) in own.filter(|list| list.is_of(equation)).enumerate() {
+                let (at, i) = (equation + 1, i + 1);
+                put(&mut scalars, &format!("xtinst{at}_n"), i as f64);
+                macros.insert(format!("xtinst{at}_{i}"), list.names(session)?.join(" "));
+                macros.insert(format!("xtlags{at}_{i}"), list.lags_text());
+            }
+        }
+    }
+    if options.separate {
+        let name = "nocommonesample".to_string();
+        macros.insert(name.clone(), name);
+    }
     let title = Some(options.title.as_str()).filter(|title| *title != "GMM estimation");
     let all: Vec<usize> = (0..groups.len()).collect();
     let texts = [
@@ -1570,14 +1869,27 @@ fn fit(
     macros.retain(|_, text| !text.is_empty());
     put_weight_macros(&mut macros, model.weight.as_ref());
 
-    // The matrices have zeros for whatever is omitted.
+    // The matrices have zeros for whatever is omitted. Black-box: a matrix of the user stays as it is.
+    // Black-box: the names of `instruments()` go first, and the last one stands for all the others,
+    // although the instruments of `xtinstruments()` are the first ones of each equation.
+    let named = model.instruments.iter().filter(|z| !z.name.is_empty());
     let names = |z: &Instrument| (command.names[z.equation].clone(), z.name.clone());
-    let moments: Names = model.instruments.iter().map(names).collect();
+    let mut moments: Names = named.map(names).collect();
+    let last = moments.last().cloned();
+    let last = last.unwrap_or_else(|| (command.names[0].clone(), "_cons".to_string()));
+    moments.resize(model.instruments.len(), last);
     let used = |at: &usize| model.instruments[*at].values.is_some();
     let used: Vec<usize> = (0..moments.len()).filter(used).collect();
     let square = |cells: &[f64]| {
         let all = embed(&vec![0.0; q], cells, &used, moments.len()).1;
         matrix(&moments, &moments, all)
+    };
+    let given =
+        one_step.filter(|name| !["unadjusted", "identity"].contains(name) && !options.by_panel());
+    let given = given.and_then(|name| numbers(session.matrix(name)?));
+    let w = match given {
+        Some(cells) => matrix(&moments, &moments, cells),
+        None => square(stored),
     };
     let mut all_slopes = vec![0.0; moments.len() * b.len()];
     for (cell, slope) in slopes.iter().enumerate() {
@@ -1586,7 +1898,7 @@ fn fit(
     let (rows, cols) = (numbered('r', moments.len()), numbered('c', b.len()));
     let mut matrices = vec![
         ("init", matrix(&numbered('r', 1), &stripes, start.to_vec())),
-        ("W", square(stored)),
+        ("W", w),
         ("G", matrix(&rows, &cols, all_slopes)),
     ];
     if !plain_vce {
