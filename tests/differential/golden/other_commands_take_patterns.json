@@ -9,7 +9,7 @@
     "sample": null,
     "dataset": {
       "dataset_label": null,
-      "n_obs": 52,
+      "n_obs": 56,
       "variables": [
         {
           "name": "command",
@@ -187,7 +187,23 @@
             },
             {
               "kind": "str",
+              "value": "named: estimates dir"
+            },
+            {
+              "kind": "str",
               "value": "named: estimates dir _all"
+            },
+            {
+              "kind": "str",
+              "value": "named: estimates table _all"
+            },
+            {
+              "kind": "str",
+              "value": "named: suest _all"
+            },
+            {
+              "kind": "str",
+              "value": "named: suest late _all"
             },
             {
               "kind": "str",
@@ -195,7 +211,7 @@
             },
             {
               "kind": "str",
-              "value": "named: suest _all"
+              "value": "named: lrtest _all late"
             },
             {
               "kind": "str",
@@ -407,15 +423,31 @@
             },
             {
               "kind": "str",
-              "value": "0 _all "
+              "value": "0 _all late "
             },
             {
               "kind": "str",
-              "value": "0 _all "
+              "value": "0 _all late "
             },
             {
               "kind": "str",
-              "value": "0  _all"
+              "value": "0 _all late "
+            },
+            {
+              "kind": "str",
+              "value": "0  _all late"
+            },
+            {
+              "kind": "str",
+              "value": "0  late _all"
+            },
+            {
+              "kind": "str",
+              "value": "198  late _all"
+            },
+            {
+              "kind": "str",
+              "value": "198  late _all"
             },
             {
               "kind": "str",
@@ -457,7 +489,7 @@
       "sort_keys": [],
       "unordered_tie_keys": null
     },
-    "stdout": "Number of observations (_N) was 0, now 90.\n  2.     quietly estimates restore lp2\n  3.     return clear\n  4.     capture estimates `command'\n  5.     local rc = _rc\n  6.     local names \"`r(names)'\"\n  7.     capture matrix drop S\n  8.     capture matrix S = r(S)\n  9.     local rows \"\"\n 10.     local S .\n 11.     if rowsof(S) * colsof(S) > 1 {\n 12.         local rows : rownames S\n 13.         mata: st_local(\"S\", strofreal(sum(st_matrix(\"S\")), \"%10.0g\"))\n 14.     }\n 15.     post `all' (\"estimates `command'\") (\"`rc' `names' / `rows' `S'\")\n 16. }\n. quietly estimates store _all\n. quietly regress y z\n\nAkaike's information criterion and Bayesian information criterion\n\n-----------------------------------------------------------------------------\n       Model |          N   ll(null)  ll(model)      df        AIC        BIC\n-------------+---------------------------------------------------------------\n         lp1 |         90   -172.756  -118.5379       2   241.0757   246.0754\n           . |         90   -172.756  -150.6994       2   305.3987   310.3984\n-----------------------------------------------------------------------------\nNote: BIC uses N = number of observations. See [R] IC note.\n",
+    "stdout": "Number of observations (_N) was 0, now 90.\n  2.     quietly estimates restore lp2\n  3.     return clear\n  4.     capture estimates `command'\n  5.     local rc = _rc\n  6.     local names \"`r(names)'\"\n  7.     capture matrix drop S\n  8.     capture matrix S = r(S)\n  9.     local rows \"\"\n 10.     local S .\n 11.     if rowsof(S) * colsof(S) > 1 {\n 12.         local rows : rownames S\n 13.         mata: st_local(\"S\", strofreal(sum(st_matrix(\"S\")), \"%10.0g\"))\n 14.     }\n 15.     post `all' (\"estimates `command'\") (\"`rc' `names' / `rows' `S'\")\n 16. }\n. quietly estimates drop _all\n. quietly regress y z\n\nAkaike's information criterion and Bayesian information criterion\n\n-----------------------------------------------------------------------------\n       Model |          N   ll(null)  ll(model)      df        AIC        BIC\n-------------+---------------------------------------------------------------\n         lp1 |         90   -172.756  -118.5379       2   241.0757   246.0754\n           . |         90   -172.756  -150.6994       2   305.3987   310.3984\n-----------------------------------------------------------------------------\nNote: BIC uses N = number of observations. See [R] IC note.\n",
     "output_files": {},
     "completed": true
   }
