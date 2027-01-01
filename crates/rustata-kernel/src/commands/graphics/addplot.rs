@@ -247,6 +247,7 @@ fn add_plots(
         && added.y_lines.is_empty()
         && gopts.labels.is_empty()
         && gopts.ranges.is_empty()
+        && gopts.scales.is_empty()
         && gopts.t_ranges.is_empty());
     let legend = &gopts.legend;
     let has_legend = legend.on || legend.order.is_some() || legend.position.is_some();
@@ -321,7 +322,7 @@ fn add_plots(
         }
     }
     let is_axis = |key: &str| {
-        ["labels_", "range_", "format_"]
+        ["labels_", "range_", "format_", "scale_"]
             .iter()
             .any(|of| key.starts_with(of))
     };
