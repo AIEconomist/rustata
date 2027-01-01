@@ -4260,7 +4260,26 @@ impl StataSession {
     pub fn set_e_sample(&mut self, sample: Option<Vec<bool>>) -> Result<(), SessionError> {
         self.note_read(watch::DATA);
         self.deferred_esample_rows = None;
-        self.dataset.set_active_sample(sample)
+        let marks_rows = sample.as_ref().is_some_and(|rows| rows.contains(&true));
+        self.dataset.set_active_sample(sample)?;
+        if marks_rows {
+            self.forget_other_samples();
+        }
+        Ok(())
+    }
+
+    /// Black-box Stata 19.5: a fit marks its rows in the data frame where it ran, and no other one
+    /// has any marks then, also not those of older fits. Results that are posted or restored
+    /// without a sample leave those of the other frames, and commands that clear them leave none.
+    pub(crate) fn forget_other_samples(&mut self) {
+        let is_marked = |data: &StataDataset| data.active_sample().is_some();
+        if self.other_frames.values().any(is_marked) {
+            for data in self.other_frames.values_mut() {
+                if is_marked(data) {
+                    let _ = data.set_active_sample(None);
+                }
+            }
+        }
     }
 
     /// Whether the estimates use this row where it stands now. The mask in the estimates does not move
@@ -4321,6 +4340,7 @@ impl StataSession {
             }
         }
         let _ = self.dataset.set_active_sample(Some(mask.clone()));
+        self.forget_other_samples();
         let fallback_alias_w = self.active_estimation.as_ref().and_then(|est| {
             if est.design.alias_snapshot.is_none()
                 && est.design.aliases.is_none()
@@ -4460,6 +4480,13 @@ impl StataSession {
     /// `margins` followed by `ereturn clear` or `estimates store, nocopy` match Stata;
     /// estimation-backed etables still verify `active_estimation().is_some()` (returning `r(301)`).
     pub fn clear_estimation(&mut self) {
+        self.clear_estimation_here();
+        self.forget_other_samples();
+    }
+
+    /// As [`Self::clear_estimation`], but `e(sample)` only in the current data frame, as at the
+    /// start of `ereturn post`.
+    pub(crate) fn clear_estimation_here(&mut self) {
         self.e_returns.clear();
         self.active_estimation = None;
         let _ = self.set_e_sample(None);

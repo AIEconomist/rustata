@@ -9231,7 +9231,7 @@ pub fn exec_ereturn_post(
     let mut native = None;
     session.swap_active_estimation(&mut native);
     if !repost && !options.noclear {
-        session.clear_estimation();
+        session.clear_estimation_here();
         native = None;
     }
     let changed = Reposted {

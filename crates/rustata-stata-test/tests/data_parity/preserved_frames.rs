@@ -549,6 +549,174 @@ import delimited using out.txt, delimiters("^") varnames(nonames) stringcols(_al
     check("snapshots_of_data_frames_at_the_end_of_programs", script);
 }
 
+/// Black-box Stata 19.5: `e(sample)` marks rows only in the data frame where the last fit ran.
+#[test]
+fn samples_of_fits_in_data_frames() {
+    let script = r#"
+clear all
+file open o using out.txt, write text replace
+program say
+local text
+foreach f in default b c {
+capture frame `f': count if e(sample)
+local n = cond(_rc, -_rc, r(N))
+local text `text' `f' `n'
+}
+file write o `"`0':`text' | e(N) `e(N)' e(cmd) `e(cmd)'"' _n
+end
+program fresh
+clear all
+frames reset
+quietly set obs 10
+generate x = _n
+generate y = x^2
+frame create b
+frame b {
+quietly set obs 6
+generate x = _n
+generate y = x^2
+}
+frame create c
+frame c {
+quietly set obs 5
+generate x = _n
+generate y = x^2
+}
+end
+program again
+ereturn clear
+frames reset
+quietly set obs 10
+generate x = _n
+generate y = x^2
+frame create b
+frame b {
+quietly set obs 6
+generate x = _n
+generate y = x^2
+}
+frame create c
+frame c {
+quietly set obs 5
+generate x = _n
+generate y = x^2
+}
+end
+again
+say nothing
+regress y x
+say one fit
+frame b: regress y x
+say a fit in b
+frame c: regress y x if x > 1
+say a fit in c
+ereturn clear
+say cleared
+again
+regress y x
+frame b: ereturn clear
+say cleared in b
+again
+regress y x
+frame b: capture regress y nosuch
+say failed name in b `=_rc'
+again
+regress y x
+estimates store m1
+frame b: regress y x
+estimates store m2
+say stored both
+estimates restore m1
+say restored m1
+frame b: estimates restore m1
+say restored m1 in b
+frame b: estimates restore m2
+say restored m2 in b
+again
+regress y x
+frame copy default d, replace
+say copied
+frame d: count if e(sample)
+say in the copy `r(N)'
+frame b: regress y x
+frame d: count if e(sample)
+say in the copy then `r(N)'
+frame drop d
+again
+regress y x
+frame put x y if x > 3, into(d)
+frame d: count if e(sample)
+say put `r(N)'
+frame drop d
+again
+regress y x
+frame b: mean x
+say mean in b
+again
+regress y x
+frame b: quietly summarize x
+say summarize in b
+again
+program own, eclass
+tempname b V
+matrix `b' = (1, 2)
+matrix `V' = I(2)
+matrix rownames `V' = c1 c2
+matrix colnames `V' = c1 c2
+ereturn post `b' `V', obs(3)
+end
+regress y x
+frame b: own
+say own without esample in b
+again
+program own2, eclass
+tempvar t
+generate byte `t' = _n > 2
+tempname b V
+matrix `b' = (1, 2)
+matrix `V' = I(2)
+matrix rownames `V' = c1 c2
+matrix colnames `V' = c1 c2
+ereturn post `b' `V', obs(3) esample(`t')
+end
+regress y x
+frame b: own2
+say own with esample in b
+again
+regress y x
+frame change b
+capture logit x y if x < 0
+say nothing possible in b
+regress y x
+frame change default
+say a fit after the change
+again
+regress y x
+frame b: estimates clear
+say estimates clear in b
+again
+regress y x
+preserve
+frame b: regress y x
+restore
+say preserved
+again
+regress y x
+frame rename default e
+frame change b
+regress y x
+frame e: count if e(sample)
+say renamed `r(N)'
+frame change e
+frame rename e default
+file close o
+clear all
+import delimited using out.txt, delimiters("^") varnames(nonames) stringcols(_all)
+* @OBSERVE
+"#;
+    check("samples_of_fits_in_data_frames", script);
+}
+
 /// Black-box Stata 19.5: Snapshots of data frames that are dropped or renamed when the program ends.
 #[test]
 fn dropped_data_frames_come_back() {
@@ -675,4 +843,350 @@ import delimited using out.txt, delimiters("^") varnames(nonames) stringcols(_al
 * @OBSERVE
 "#;
     check("dropped_data_frames_come_back", script);
+}
+
+/// Black-box Stata 19.5: which commands take the marks of `e(sample)` from another data frame.
+#[test]
+fn samples_of_fits_beside_other_commands() {
+    let script = r#"
+clear all
+file open o using out.txt, write text replace
+program say
+local text
+foreach f in default b {
+capture frame `f': count if e(sample)
+local n = cond(_rc, -_rc, r(N))
+local text `text' `f' `n'
+}
+file write o `"`0':`text' | e(N) `e(N)'"' _n
+end
+program again
+ereturn clear
+frames reset
+quietly set obs 10
+generate x = _n
+generate y = x^2
+frame create b
+frame b {
+quietly set obs 6
+generate x = _n
+generate y = x^2
+}
+quietly regress y x
+end
+program zero, eclass
+tempvar t
+quietly generate byte `t' = 0
+tempname b V
+matrix `b' = (1, 2)
+matrix `V' = I(2)
+ereturn post `b' `V', esample(`t')
+end
+program noobs, eclass
+tempname b
+matrix `b' = (1, 2)
+ereturn post `b'
+end
+program renamed, eclass
+tempname b
+matrix `b' = (3, 4)
+ereturn repost b = `b'
+end
+program prepare
+again
+capture estimates drop _all
+quietly regress y x if x > 1
+estimates store m1
+frame b {
+quietly regress y x
+estimates store m2
+quietly regress y x if x > 2
+estimates store m3
+estimates restore m2
+estimates save m2file, replace
+}
+quietly regress y x if x > 3
+end
+prepare
+capture noisily frame b: estimates replay m2
+local code `=_rc'
+say frame b: estimates replay m2 code `code'
+prepare
+capture noisily estimates replay m2
+local code `=_rc'
+say estimates replay m2 code `code'
+prepare
+capture noisily frame b: estimates replay
+local code `=_rc'
+say frame b: estimates replay code `code'
+prepare
+capture noisily estimates replay
+local code `=_rc'
+say estimates replay code `code'
+prepare
+capture noisily frame b: estimates table
+local code `=_rc'
+say frame b: estimates table code `code'
+prepare
+capture noisily estimates table
+local code `=_rc'
+say estimates table code `code'
+prepare
+capture noisily frame b: estimates stats
+local code `=_rc'
+say frame b: estimates stats code `code'
+prepare
+capture noisily estimates stats
+local code `=_rc'
+say estimates stats code `code'
+prepare
+capture noisily frame b: estimates use m2file
+local code `=_rc'
+say frame b: estimates use m2file code `code'
+prepare
+capture noisily estimates use m2file
+local code `=_rc'
+say estimates use m2file code `code'
+prepare
+capture noisily frame b: estimates save m1file, replace
+local code `=_rc'
+say frame b: estimates save m1file, replace code `code'
+prepare
+capture noisily estimates save m1file, replace
+local code `=_rc'
+say estimates save m1file, replace code `code'
+prepare
+capture noisily frame b: estimates restore m1
+local code `=_rc'
+say frame b: estimates restore m1 code `code'
+prepare
+capture noisily estimates restore m1
+local code `=_rc'
+say estimates restore m1 code `code'
+prepare
+capture noisily frame b: estimates restore m2
+local code `=_rc'
+say frame b: estimates restore m2 code `code'
+prepare
+capture noisily estimates restore m2
+local code `=_rc'
+say estimates restore m2 code `code'
+prepare
+capture noisily frame b: estimates restore m3
+local code `=_rc'
+say frame b: estimates restore m3 code `code'
+prepare
+capture noisily estimates restore m3
+local code `=_rc'
+say estimates restore m3 code `code'
+prepare
+capture noisily frame b: estimates store m9
+local code `=_rc'
+say frame b: estimates store m9 code `code'
+prepare
+capture noisily estimates store m9
+local code `=_rc'
+say estimates store m9 code `code'
+prepare
+capture noisily frame b: estimates drop m1
+local code `=_rc'
+say frame b: estimates drop m1 code `code'
+prepare
+capture noisily estimates drop m1
+local code `=_rc'
+say estimates drop m1 code `code'
+prepare
+capture noisily frame b: estimates clear
+local code `=_rc'
+say frame b: estimates clear code `code'
+prepare
+capture noisily estimates clear
+local code `=_rc'
+say estimates clear code `code'
+prepare
+capture noisily frame b: estat ic
+local code `=_rc'
+say frame b: estat ic code `code'
+prepare
+capture noisily estat ic
+local code `=_rc'
+say estat ic code `code'
+prepare
+capture noisily frame b: test x
+local code `=_rc'
+say frame b: test x code `code'
+prepare
+capture noisily test x
+local code `=_rc'
+say test x code `code'
+prepare
+capture noisily frame b: lincom x
+local code `=_rc'
+say frame b: lincom x code `code'
+prepare
+capture noisily lincom x
+local code `=_rc'
+say lincom x code `code'
+prepare
+capture noisily frame b: predict double p
+local code `=_rc'
+say frame b: predict double p code `code'
+prepare
+capture noisily predict double p
+local code `=_rc'
+say predict double p code `code'
+prepare
+capture noisily frame b: regress
+local code `=_rc'
+say frame b: regress code `code'
+prepare
+capture noisily regress
+local code `=_rc'
+say regress code `code'
+prepare
+capture noisily frame b: noobs
+local code `=_rc'
+say frame b: noobs code `code'
+prepare
+capture noisily noobs
+local code `=_rc'
+say noobs code `code'
+prepare
+capture noisily frame b: renamed
+local code `=_rc'
+say frame b: renamed code `code'
+prepare
+capture noisily renamed
+local code `=_rc'
+say renamed code `code'
+prepare
+capture noisily frame b: stepwise, pr(.9): regress y x
+local code `=_rc'
+say frame b: stepwise, pr(.9): regress y x code `code'
+prepare
+capture noisily stepwise, pr(.9): regress y x
+local code `=_rc'
+say stepwise, pr(.9): regress y x code `code'
+prepare
+capture noisily frame b: jackknife r(mean), nodots: summarize x
+local code `=_rc'
+say frame b: jackknife r(mean), nodots: summarize x code `code'
+prepare
+capture noisily jackknife r(mean), nodots: summarize x
+local code `=_rc'
+say jackknife r(mean), nodots: summarize x code `code'
+prepare
+capture noisily frame b: mean x
+local code `=_rc'
+say frame b: mean x code `code'
+prepare
+capture noisily mean x
+local code `=_rc'
+say mean x code `code'
+prepare
+capture noisily frame b: proportion x
+local code `=_rc'
+say frame b: proportion x code `code'
+prepare
+capture noisily proportion x
+local code `=_rc'
+say proportion x code `code'
+prepare
+capture noisily frame b: xtile q = x, nquantiles(2)
+local code `=_rc'
+say frame b: xtile q = x, nquantiles(2) code `code'
+prepare
+capture noisily xtile q = x, nquantiles(2)
+local code `=_rc'
+say xtile q = x, nquantiles(2) code `code'
+prepare
+capture noisily frame b: quietly regress y nosuch
+local code `=_rc'
+say frame b: quietly regress y nosuch code `code'
+prepare
+capture noisily quietly regress y nosuch
+local code `=_rc'
+say quietly regress y nosuch code `code'
+prepare
+capture noisily frame b: quietly logit y x if x > 9
+local code `=_rc'
+say frame b: quietly logit y x if x > 9 code `code'
+prepare
+capture noisily quietly logit y x if x > 9
+local code `=_rc'
+say quietly logit y x if x > 9 code `code'
+prepare
+capture noisily frame b: quietly logit y x
+local code `=_rc'
+say frame b: quietly logit y x code `code'
+prepare
+capture noisily quietly logit y x
+local code `=_rc'
+say quietly logit y x code `code'
+prepare
+capture noisily frame b: quietly poisson y x
+local code `=_rc'
+say frame b: quietly poisson y x code `code'
+prepare
+capture noisily quietly poisson y x
+local code `=_rc'
+say quietly poisson y x code `code'
+prepare
+capture noisily frame b: quietly glm y x
+local code `=_rc'
+say frame b: quietly glm y x code `code'
+prepare
+capture noisily quietly glm y x
+local code `=_rc'
+say quietly glm y x code `code'
+prepare
+capture noisily frame b: quietly margins, at(x = 1)
+local code `=_rc'
+say frame b: quietly margins, at(x = 1) code `code'
+prepare
+capture noisily quietly margins, at(x = 1)
+local code `=_rc'
+say quietly margins, at(x = 1) code `code'
+prepare
+capture noisily frame b: clear results
+local code `=_rc'
+say frame b: clear results code `code'
+prepare
+capture noisily frame b: discard
+local code `=_rc'
+say frame b: discard code `code'
+prepare
+capture noisily frame b: _prefix_clear, e
+local code `=_rc'
+say frame b: _prefix_clear, e code `code'
+prepare
+capture noisily frame b: clear
+local code `=_rc'
+say frame b: clear code `code'
+prepare
+capture noisily frame b: drop _all
+local code `=_rc'
+say frame b: drop _all code `code'
+prepare
+capture noisily frame b: estimates store m8, nocopy
+local code `=_rc'
+say frame b: estimates store m8, nocopy code `code'
+prepare
+capture noisily frame b: _estimates hold h2
+local code `=_rc'
+say frame b: _estimates hold h2 code `code'
+prepare
+capture noisily frame b: quietly regress y x if x > 9
+local code `=_rc'
+say frame b: quietly regress y x if x > 9 code `code'
+prepare
+capture noisily frame b: ereturn clear
+local code `=_rc'
+say frame b: ereturn clear code `code'
+file close o
+clear all
+import delimited using out.txt, delimiters("^") varnames(nonames) stringcols(_all)
+* @OBSERVE
+"#;
+    check("samples_of_fits_beside_other_commands", script);
 }

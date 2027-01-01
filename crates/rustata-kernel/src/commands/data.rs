@@ -50,10 +50,8 @@ pub fn exec_clear(session: &mut StataSession, rest: &str) -> Result<(), SessionE
         }
         "results" => {
             session.r_returns_mut().clear();
-            session.e_returns_mut().clear();
+            session.clear_estimation();
             session.s_returns_mut().clear();
-            session.set_active_estimation(None);
-            let _ = session.set_e_sample(None);
             Ok(())
         }
         "programs" => {
