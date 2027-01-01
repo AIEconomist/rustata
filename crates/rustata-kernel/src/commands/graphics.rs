@@ -3680,8 +3680,11 @@ impl GraphOptions {
                     let (found, is_on) = (switch(name).map(|found| (found, true)))
                         .or_else(|| no().map(|found| (found, false)))
                         .ok_or_else(refused)?;
-                    // Of these two, a word and its opposite exclude each other.
-                    if matches!(found, "log" | "alt") && seen.contains(&(found, !is_on)) {
+                    // Not all of them can be repeated, also with and without `no`.
+                    let is_seen = seen.iter().any(|(name, _)| *name == found);
+                    if matches!(found, "alt" | "off" | "on") && is_seen
+                        || found == "log" && seen.contains(&(found, !is_on))
+                    {
                         return Err(refused());
                     }
                     take_switch(&mut seen, found, is_on).ok_or_else(refused)?;
@@ -16164,13 +16167,15 @@ impl NumAxis {
     }
 }
 
-/// The ends of an axis for data from `lo` to `hi`. A single number has room on both sides, but is in
-/// the middle of a log scale without any ([`NumAxis::share`]).
+/// The ends of an axis for data from `lo` to `hi`. A single number has room on both sides, which on a
+/// log scale does not reach 0.
 fn tight_domain(lo: f64, hi: f64, scale: Scale) -> (f64, f64) {
     if !lo.is_finite() || !hi.is_finite() {
         (0.0, 1.0)
-    } else if lo == hi && !scale.is_log {
+    } else if lo == hi && (!scale.is_log || lo > 1.0) {
         (lo - 0.5, hi + 0.5)
+    } else if lo == hi && lo > 0.0 {
+        (lo * 0.5, lo * 1.5)
     } else {
         (lo, hi)
     }
@@ -16417,6 +16422,7 @@ fn data_extent_for(spec: &PlotSpec, keep: &dyn Fn(usize) -> bool) -> DataExtent 
     let mut baseline = false;
     let mut loose = [false; 2];
     let mut bar_x: Vec<f64> = Vec::new();
+    let is_log = Scale::of(spec, 0).is_log;
     let horizontal_bars =
         spec.kind == PlotKind::Graph && spec.orientation == Orientation::Horizontal;
     for (i, layer) in spec.layers.iter().enumerate() {
@@ -16440,12 +16446,19 @@ fn data_extent_for(spec: &PlotSpec, keep: &dyn Fn(usize) -> bool) -> DataExtent 
                     ys.push(y);
                 }
             }
-            PlotLayer::Bar { bars, .. } => {
+            PlotLayer::Bar {
+                bars, bar_width, ..
+            } => {
                 baseline = true;
                 loose[1] |= is_loose;
                 ys.extend((!is_loose).then_some(0.0));
                 for &(x, y) in bars {
-                    bar_x.push(x);
+                    // Black-box Stata 19.5: bars are 1 wide, which on a log scale is their size.
+                    let half = bar_width.unwrap_or(1.0) / 2.0;
+                    match is_log {
+                        true => xs.extend([x - half, x + half]),
+                        false => bar_x.push(x),
+                    }
                     ys.push(y);
                 }
             }
@@ -16566,15 +16579,15 @@ fn data_extent_for(spec: &PlotSpec, keep: &dyn Fn(usize) -> bool) -> DataExtent 
             .map(|w| w[1] - w[0])
             .filter(|g| *g > 0.0)
             .fold(f64::INFINITY, f64::min);
-        // Black-box Stata 19.5: bars are 1 wide, which on a log scale is their size.
-        let is_log = Scale::of(spec, 0).is_log;
-        gap = if g.is_finite() && !is_log { g } else { 1.0 };
-        let widths = spec.layers.iter().filter_map(|l| match l {
-            PlotLayer::Bar { bar_width, .. } if is_log => Some(bar_width.unwrap_or(gap)),
-            PlotLayer::Bar { bar_width, .. } => *bar_width,
-            _ => None,
-        });
-        let bw = widths.fold(if is_log { 0.0 } else { gap }, f64::max);
+        gap = if g.is_finite() { g } else { 1.0 };
+        let bw = spec
+            .layers
+            .iter()
+            .filter_map(|l| match l {
+                PlotLayer::Bar { bar_width, .. } => *bar_width,
+                _ => None,
+            })
+            .fold(gap, f64::max);
         xs.push(d[0] - bw / 2.0);
         xs.push(d[d.len() - 1] + bw / 2.0);
     }
@@ -17201,6 +17214,7 @@ impl Layout {
                         layout.panel_frames.insert(panel.id.clone(), i);
                         let own = own_ticks.get(i).map(|ticks| {
                             let mut axis = fixed_axis(0.5, ticks.len().max(1) as f64 + 0.5, ticks);
+                            axis.scale = Scale::of(spec, u8::from(own_y));
                             for (_, label) in axis.ticks.iter_mut().filter(|_| own_y) {
                                 *label = truncate_width(label, TICK_PX, false, w_y);
                             }

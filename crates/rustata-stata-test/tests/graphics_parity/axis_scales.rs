@@ -20,6 +20,7 @@ gen n3 = y
 gen n4 = v
 gen a = cond(_n == 1, 30, _n)
 gen b = cond(_n == 1, ., _n * 10)
+gen none = .
 format t %tm
 ";
 
@@ -70,6 +71,12 @@ yscale(reverse reverse)
 yscale(reverse noreverse noreverse)
 yscale(off off)
 yscale(on on)
+yscale(off nooff)
+yscale(nooff off)
+yscale(nooff nooff)
+yscale(on noon)
+yscale(off on nooff)
+yscale(noalt noalt)
 yscale(alt alt)
 yscale(alt noalt)
 yscale(lo)
@@ -145,6 +152,11 @@ graph matrix v t, diagonal("n1" "n2") tscale(range(480 500) axis(2)) xlabel(485 
 graph matrix t v, diagonal("n1" "n2") tscale(range(2000m1 2001m6)) xlabel(485 "x485" 495 "x495")
 graph matrix t v, tline(2000m5)
 graph matrix t v, ttitle("my")
+graph matrix t v, tline(bogus)
+graph matrix v t, tline(2000m3)
+graph matrix t v, maxes(tscale(log))
+graph matrix t v, maxes(tlabel(485))
+graph matrix v none, diagonal("n1" "n2") xlabel(1 "1st" 20 "2nd", axis(2)) ylabel(1 "3rd", axis(2))
 graph matrix t v, diagopts(size)
 graph matrix t v, diagopts(box(red))
 graph matrix v u y, diagonal() half
@@ -438,6 +450,22 @@ fn bars_on_scales() {
     old.reverse();
     let places = |bars: &[(f64, f64)]| bars.iter().map(|bar| bar.0).collect::<Vec<_>>();
     assert_eq!(places(&old), places(&new));
+    // Panels with categories of their own too.
+    let panels = "graph hbar v if _n < 4, over(u) by(none, missing) yscale";
+    let heights = |svg: &str| bars(svg).iter().map(|bar| bar.0).collect::<Vec<_>>();
+    let (mut old, new) = (
+        heights(&svg(&format!("{panels}(noreverse)"))),
+        heights(&svg(&format!("{panels}(reverse)"))),
+    );
+    assert!(
+        old.len() == 3 && old[0] < old[2] && new[0] > new[2],
+        "{old:?} {new:?}"
+    );
+    old.reverse();
+    assert!(
+        old.iter().zip(&new).all(|(a, b)| (a - b).abs() <= 1.0),
+        "{old:?} {new:?}"
+    );
     let hidden = svg("graph hbar v if _n < 4, over(u) yscale(off)");
     assert!(names(&hidden).len() == 3 && !hidden.contains("rs-xtitle"));
     // Bars on a log scale are 1 wide, or as wide as `barwidth()` says.
@@ -454,6 +482,11 @@ fn bars_on_scales() {
         };
         rects.map(|tag| width(tag).unwrap()).collect()
     };
+    // Each plot has its own width: the wide bars do not reach 0 where the narrow ones are.
+    let two = widths(&svg(
+        "twoway (bar y x if x > 90, barwidth(20)) (bar y v, barwidth(.2)), xscale(log)",
+    ));
+    assert!(two[0] > 10.0, "{two:?}");
     for (command, least) in [
         ("twoway bar y x if x > 5, xscale(log)", 10.0),
         ("twoway bar y x if x > 5, xscale(log) barwidth(5)", 60.0),
@@ -502,12 +535,27 @@ fn axes_hold_values_without_points() {
         let span = ends.1 - ends.0;
         assert!(span > least && span < most, "{command}: {span}");
     }
-    places("quietly regress a b, noconstant\nscatter a b", " cy=\"");
-    let one = places(
-        "coefplot, vertical noci yscale(log) ylabel(0.01 1)",
-        " cy=\"",
-    );
-    assert!(one[0] > 100.0 && one[0] < 350.0, "{one:?}");
+    // Labels that are asked for are there without any value, and a single value has labels.
+    for (command, label) in [
+        (
+            "graph matrix a none, xlabel(1 \"1st\" 20 \"2nd\", axis(2))",
+            "2nd",
+        ),
+        ("scatter y seven, xscale(log)", "7.0"),
+    ] {
+        s.eval(&format!("capture generate seven = 7\n{command}"))
+            .unwrap();
+        s.eval("graph export g.svg, replace").unwrap();
+        let svg = std::fs::read_to_string(dir.path().join("g.svg")).unwrap();
+        assert!(svg.contains(&format!(">{label}</text>")), "{command}");
+    }
+    s.eval("quietly regress a b, noconstant").unwrap();
+    s.eval("coefplot, vertical noci yscale(log) ylabel(0.01 1)\ngraph export g.svg, replace")
+        .unwrap();
+    let svg = std::fs::read_to_string(dir.path().join("g.svg")).unwrap();
+    let at = svg.split("<circle").nth(1).unwrap().split(" cy=\"").nth(1);
+    let at: f64 = at.unwrap().split('"').next().unwrap().parse().unwrap();
+    assert!(at > 100.0 && at < 350.0, "{at}");
 }
 
 /// Stata 19.5 with the community `addplot`: new switches are laid over the old ones.

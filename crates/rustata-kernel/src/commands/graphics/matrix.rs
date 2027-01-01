@@ -16,8 +16,8 @@ const HALF: &str = "matrix_half";
 const ENDS: &str = "matrix_ends";
 const NAMES: &str = "matrix_names";
 /// The options of axes in `maxes()`.
-const AXIS_OPTIONS: &str = "xsc.ale ysc.ale tsc.ale xla.bels yla.bels tla.bels xtic.ks ytic.ks \
-    ttic.ks xmt.icks ymt.icks tmt.icks xml.abels yml.abels tml.abels";
+const AXIS_OPTIONS: &str = "xsc.ale ysc.ale xla.bels yla.bels xtic.ks ytic.ks xmt.icks ymt.icks \
+    xml.abels yml.abels";
 /// The room between the cells, the height of a line on the diagonal, and the least height of a cell.
 const GAP: f64 = 6.0;
 const NAME_LH: f64 = 14.0;
@@ -193,7 +193,21 @@ impl Layout {
         let (count, is_half) = (names.len(), is_flag(spec, HALF));
         let ends = spec.metadata.get(ENDS).cloned().unwrap_or_default();
         let ends: Vec<Option<(f64, f64)>> = serde_json::from_value(ends).unwrap_or_default();
+        // A variable without values has only the labels that are asked for.
+        let of_labels = |axis: u8| -> Option<(f64, f64)> {
+            let rule = spec.metadata.get(&format!("labels_{axis}"));
+            let ticks = match axis {
+                1 => Some(spec.y_ticks.clone()),
+                _ => rule.and_then(|rule| serde_json::from_value(rule["ticks"].clone()).ok()),
+            };
+            let values = ticks.iter().flatten().map(|tick| tick.value);
+            values.fold(None, |ends, v| {
+                let (lo, hi) = ends.unwrap_or((v, v));
+                Some((v.min(lo), v.max(hi)))
+            })
+        };
         let axis_for = |axis: u8, ends: Option<(f64, f64)>, width: f64, target: usize| {
+            let ends = ends.or_else(|| of_labels(axis));
             let (lo, hi) = ends.unwrap_or((0.0, 1.0));
             let domain = tight_domain(lo, hi, Scale::of(spec, axis));
             let mut axis = labelled_axis(spec, axis, width, domain, target);
@@ -347,7 +361,14 @@ pub(super) fn exec_graph_matrix(
         } else if let Some(looks) = opt.arg.as_deref().filter(|_| opt_is(l, "diagopts", 5)) {
             check_looks(looks)?;
             gopts.ignored.push(opt.name.clone());
-        } else if opt.arg.is_some() && is_in("tti.tle tli.nes", l) {
+        } else if let Some(arg) = opt.arg.as_deref().filter(|_| is_in("tti.tle tli.nes", l)) {
+            // Stata draws them; here they are only read.
+            let var = session.dataset().variable(&vars[0]);
+            let format = var.map_or("", |var| var.display_format.as_str());
+            match is_in("tli.nes", l) {
+                true => drop(time_lines(arg, format)?),
+                false => drop(axis_of(Some(arg))?),
+            }
             gopts.ignored.push(opt.name.clone());
         } else if is_in("xti.tle yti.tle tti.tle xli.nes yli.nes tli.nes", l) {
             // Black-box Stata 19.5: a matrix has none of them.
