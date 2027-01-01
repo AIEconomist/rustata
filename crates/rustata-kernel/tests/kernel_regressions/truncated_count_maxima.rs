@@ -86,6 +86,24 @@ quietly replace c = rpoisson(exp(.2 + 1.2 * x) * rgamma(.5, 2))
 quietly tnbreg c x if c > 0, dispersion(constant)
 assert reldif(e(ll), -278.36051871) < 1e-9 & reldif(e(ll_0), -289.08714315) < 1e-7
 assert reldif(_b[x], 1.58696) < 1e-5 & reldif(_b[/lndelta], 2.33832) < 1e-5 & e(rank) == 3
+* With small weights the likelihood is so flat far out that the tolerances are met there.
+quietly set obs 2000
+quietly replace c = 0 if missing(c)
+quietly replace x = rnormal() if missing(x)
+foreach w in 1/_N .0007 {
+    foreach kind in pw iw {
+        quietly tnbreg c x [`kind' = `w'] if c > 0, dispersion(constant)
+        assert reldif(_b[x], 1.58696) < 1e-4 & e(rank) == 3
+    }
+}
+* Here Stata reports r(430).
+clear
+set seed 135
+quietly set obs 250
+generate double x = rnormal()
+generate double c = rpoisson(exp(.2 + 1.2 * x) * rgamma(.5, 2))
+quietly tnbreg c x if c > 0, dispersion(constant)
+assert reldif(e(ll), -283.723469) < 1e-8 & reldif(_b[x], 1.56127) < 1e-5
 "#);
 }
 

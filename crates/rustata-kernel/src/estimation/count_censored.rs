@@ -2416,12 +2416,6 @@ fn exec_tnbreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessi
     let start = untruncated.start(&truncated, &entries, include_constant);
     let poisson = fit_from(&truncated, start)?;
     let ll_tpois = poisson.derivs.ll;
-    let call = MlCall {
-        max_iter,
-        tolerances: &tolerances,
-        cancel: &cancel,
-        takes_inner: true,
-    };
     // A `fit` that `or_from_elsewhere` checked, with the best of a few dispersions next to `b`.
     let checked = |prob: &TnbregMl, fit: MlFit, simpler: f64, runaway: bool, b: &[f64]| {
         let far = runaway || !(-6.0..=5.0).contains(&fit.b[prob.px]);
@@ -2432,6 +2426,16 @@ fn exec_tnbreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessi
             });
             let best = starts.into_iter().max_by(|a, b| a.0.total_cmp(&b.0));
             best.map_or_else(Vec::new, |(_, start)| start)
+        };
+        let reach = |step: &[f64]| {
+            let index = prob.x.dots_from(&step[..prob.px]);
+            (0..n).fold(step[prob.px].abs(), |far, i| far.max(index(i, 0.0).abs()))
+        };
+        let call = MlCall {
+            max_iter,
+            tolerances: &tolerances,
+            cancel: &cancel,
+            reach: Some(&reach),
         };
         or_from_elsewhere(prob, fit, simpler, far, moderate, &call)
     };

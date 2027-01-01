@@ -2185,7 +2185,7 @@ fn exec_heckprobit_inner(session: &mut StataSession, rest: &str) -> Result<(), S
         max_iter,
         tolerances: &tolerances,
         cancel: &cancel,
-        takes_inner: false,
+        reach: None,
     };
     let far = fit.b[px + pz].abs() > 3.0;
     let fit = or_from_elsewhere(&prob, fit, ll_c, far, without_correlation, &call)?;
@@ -5446,13 +5446,16 @@ fn pivots_after(v: &[f64], p: usize, others: &[usize], mut wanted: Vec<usize>) -
     kept
 }
 
+/// How far a step of the coefficients moves the linear predictor of any row.
+type Reach<'a> = dyn Fn(&[f64]) -> f64 + 'a;
+
 /// How `ml` was called, for [`or_from_elsewhere`].
 pub(crate) struct MlCall<'a> {
     pub(crate) max_iter: usize,
     pub(crate) tolerances: &'a MlTolerances,
     pub(crate) cancel: &'a crate::session::CancelToken,
-    /// Take a maximum inside the range below a likelihood that rises without an end.
-    pub(crate) takes_inner: bool,
+    /// With it, a maximum is taken below a likelihood that rises without an end elsewhere.
+    pub(crate) reach: Option<&'a Reach<'a>>,
 }
 
 /// `fit`, or a higher maximum that the damped optimizer leads to from `start`.
@@ -5463,6 +5466,10 @@ pub(crate) struct MlCall<'a> {
 /// damped optimizer only gives another start: `ml` goes on from there with its own test of concavity
 /// and the tolerances of the command. A fit with a higher likelihood elsewhere is no maximum, so it
 /// is not returned, even if `ml` does not converge from there.
+///
+/// Where the likelihood rises towards a limit without an end, it becomes so flat that the tolerances
+/// are met, but there the next step is as long as the one before. At a maximum it is tiny. With
+/// `reach`, such a point gives way to any maximum that the damped optimizer finds.
 pub(crate) fn or_from_elsewhere(
     problem: &dyn MlProblem,
     fit: MlFit,
@@ -5475,11 +5482,18 @@ pub(crate) fn or_from_elsewhere(
         max_iter,
         tolerances,
         cancel,
-        takes_inner,
+        reach,
     } = *call;
+    let is_settled = |MlFit { derivs, b, .. }: &MlFit| {
+        reach.is_none_or(|reach| {
+            let inverse = invert_sym(&derivs.neg_h, b.len());
+            inverse.is_some_and(|inverse| reach(&mat_vec(&inverse, &derivs.grad, b.len())) < 0.5)
+        })
+    };
+    let enough = simpler + 1e-3 * simpler.abs().min(1.0);
     let is_inner = |fit: &MlFit| {
-        let is_above = fit.derivs.ll > simpler + 1e-3;
-        fit.converged && is_above && lowest_curvature(&fit.derivs.neg_h) > 1e-9
+        let is_sound = fit.converged && lowest_curvature(&fit.derivs.neg_h) > 1e-9;
+        is_sound && fit.derivs.ll > enough && is_settled(fit)
     };
     let stopped = !fit.converged && max_iter < ML_ITERATIONS;
     if stopped || !far && is_inner(&fit) {
@@ -5493,8 +5507,12 @@ pub(crate) fn or_from_elsewhere(
     let rounding = 1e-9 * fit.derivs.ll.abs().max(1.0);
     let higher = near.derivs.ll > fit.derivs.ll + 1e3 * rounding;
     let is_lower = near.derivs.ll < fit.derivs.ll - rounding;
-    let takes_lower = takes_inner && !fit.converged && is_inner(&near);
-    if fit.converged && !higher || is_lower && !takes_lower {
+    if reach.is_some() && is_inner(&fit) && !is_inner(&near) {
+        return Ok(fit);
+    }
+    let is_endless = reach.is_some() && !(fit.converged && is_settled(&fit));
+    let takes_near = is_endless && is_inner(&near);
+    if !takes_near && (fit.converged && !higher || is_lower) {
         return Ok(fit);
     }
     let on = maximize_along_ml(problem, near.b.clone(), max_iter, tolerances, false, cancel)?;
