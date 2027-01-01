@@ -12,6 +12,7 @@ use super::{
     Fit, Kind, MANY_VARIABLES, MOST_BYTES, MOST_OF_ONE_TEXT, Sample, are_long_labels,
     is_long_beside, most_bytes,
 };
+use crate::estimation::factor::{OmittedTermsSkipped, WithoutFvsetBase};
 use crate::session::{SessionError, StataSession};
 
 thread_local! {
@@ -669,7 +670,7 @@ const TO_BE_SURE: [&str; 18] = [
 #[test]
 fn every_part_of_the_comparison_is_needed() {
     let all = "regress y x1 x2 i.g";
-    let parts: [(&'static [&'static str], _, _); 11] = [
+    let parts: [(&'static [&'static str], _, _); 12] = [
         (&["cells"], all, "replace x1 = 5 in 3"),
         (
             &["names and labels"],
@@ -686,6 +687,11 @@ fn every_part_of_the_comparison_is_needed() {
         (&["level"], all, "set level 90"),
         (&["options"], "logit d x1 x2", "set maxiter 2"),
         (&["varabbrev"], "regress y x1 fir", "set varabbrev off"),
+        (
+            &["rules of terms"],
+            "fvset base 2 g\nquietly regress y 3.g x1",
+            "stepwise, pr(.9): regress y 3.g x1",
+        ),
         // In a loop it is not the version of the user.
         (
             &["version"],
@@ -730,6 +736,74 @@ fn every_part_of_the_comparison_is_needed() {
     let compared = COMPARED.with_borrow(BTreeSet::clone);
     let known = parts.iter().map(|part| part.0[0]).chain(TO_BE_SURE);
     assert_eq!(compared, known.collect());
+}
+
+/// `stepwise` fits without the base of `fvset base`, and omitted terms give nothing a base there.
+#[test]
+fn fits_of_stepwise_are_not_those_of_others() {
+    let fit = "quietly regress y 3.g x1";
+    let alone = "assert colsof(e(b)) == 4 & _b[2b.g] == 0";
+    for stepwise in ["pr(.9)", "pe(.9)", "pr(.9) lr", "pr(.9) pe(.8) forward"] {
+        let mut session = session();
+        run(&mut session, "fvset base 2 g");
+        let command = if stepwise.ends_with("lr") {
+            "logit d"
+        } else {
+            "regress y"
+        };
+        let stepwise = format!("stepwise, {stepwise}: {command} 3.g x1");
+        let fit = fit.replace("regress y", command);
+        run(&mut session, &format!("{stepwise}\n{fit}\n{alone}"));
+        run(&mut session, &format!("{stepwise}\n{fit}\n{alone}"));
+    }
+    let mut session = session();
+    run(&mut session, &format!("fvset base 2 g\n{fit}"));
+    {
+        let _rule = WithoutFvsetBase::new();
+        assert!(!finds(&mut session, fit) && finds(&mut session, fit));
+    }
+    {
+        let _rule = OmittedTermsSkipped::start();
+        assert!(!finds(&mut session, fit) && finds(&mut session, fit));
+    }
+    assert!(finds(&mut session, fit));
+    run(&mut session, alone);
+}
+
+/// A session that goes back to a copy of itself has the estimates of the copy.
+#[test]
+fn margins_know_when_the_session_went_back() {
+    let (fit, margins) = ("logit d x1 x2", "margins, dydx(x1)");
+    let mut session = session();
+    run(&mut session, fit);
+    let base = session.copy_for_runs();
+    run(&mut session, "regress y x1 z");
+    assert!(session.kept_fits.standing.is_some());
+    session.put_back(base);
+    assert!(session.kept_fits.standing.is_none());
+    run(&mut session, margins);
+    assert!(finds(&mut session, fit));
+    run(&mut session, margins);
+    assert!(finds(&mut session, margins));
+}
+
+/// Mata can take away what is known about the names of `e(b)`.
+#[test]
+fn notes_on_names_are_part_of_the_results() {
+    let margins = "margins g";
+    let mut session = session();
+    run(&mut session, "regress y x1 i.g");
+    run(&mut session, margins);
+    assert!(finds(&mut session, margins));
+    let before = session.e_returns().get_matrix("b").unwrap().notes.clone();
+    run(
+        &mut session,
+        "mata: st_matrixcolstripe(\"e(b)\", st_matrixcolstripe(\"e(b)\"))",
+    );
+    let after = session.e_returns().get_matrix("b").unwrap().notes.clone();
+    assert_ne!(before, after);
+    assert!(!finds(&mut session, margins));
+    assert!(finds(&mut session, margins));
 }
 
 /// The same for the reasons not to keep a fit: `before` runs, `fit`, `after`, and `fit` again.

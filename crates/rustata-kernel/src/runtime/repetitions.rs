@@ -579,7 +579,7 @@ mod threads {
             }
             if is_slow {
                 // Other programs use the processors, too: fewer threads may get enough of them.
-                at_most = workers / 4;
+                at_most = if workers > 2 { (workers / 4).max(2) } else { 1 };
             }
             // One that needs its order now and then does not matter.
             job.prepare(session)?;
@@ -1183,14 +1183,16 @@ mod tests {
             let command = &command.replace(", reps(30)", ", reps(60)");
             assert!(command.contains("reps(60)"), "{command}");
             let expected = all_that_is_left("", &body, command, 1);
-            assert_eq!(
-                all_that_is_left("", &body, command, 8),
-                expected,
-                "{command}"
-            );
-            // Eight threads for 32 of them, then two for at least eight, and the rest alone.
-            let counted = COUNTED.get();
-            assert!((40..59).contains(&counted), "{counted} {command}\n{body}");
+            // All threads for four of them each, then two for at least eight, and the rest alone.
+            for (threads, least) in [(8, 40), (4, 24)] {
+                let found = all_that_is_left("", &body, command, threads);
+                assert_eq!(found, expected, "{threads} {command}");
+                let counted = COUNTED.get();
+                assert!(
+                    (least..59).contains(&counted),
+                    "{counted} {threads} {command}\n{body}"
+                );
+            }
         }
         SLOW_THREADS.set(false);
     }

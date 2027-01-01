@@ -361,6 +361,7 @@ impl Results {
                 && now.cols == kept.cols
                 && now.row_stripes == kept.row_stripes
                 && now.col_stripes == kept.col_stripes
+                && now.notes == kept.notes
         };
         let mut scalars = now.scalars.clone();
         let same_later = scalars.later_id().as_ref() == later;

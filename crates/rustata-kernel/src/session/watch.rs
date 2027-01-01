@@ -1116,6 +1116,8 @@ impl StataSession {
         self.swap_rest(&mut rest);
         base.swap_rest(&mut rest);
         *self = base;
+        // The estimates of `base`, but the kept fits of `self`.
+        self.estimates_changed();
     }
 
     /// Whether everything but the cells and the names is as in `base`.

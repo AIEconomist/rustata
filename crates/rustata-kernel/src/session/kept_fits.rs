@@ -68,6 +68,7 @@ use crate::dataset::{
     ColumnData, DatasetEpochs, NotedSince, Shape, Shared, SmallMarks, StataDataset, ts_ops,
 };
 use crate::estimation::estimability::{DesignAliasSnapshot, capture_weights_for_estimation};
+use crate::estimation::factor::TermRules;
 use crate::estimation::margins::MarginsSave;
 use crate::outside::WatchedRun;
 use crate::runtime::ado_spine::SpineSettings;
@@ -151,6 +152,8 @@ struct Settings {
     caller_version: u64,
     default_numeric_type: StataStorageType,
     varabbrev: [bool; 2],
+    /// `stepwise` has rules of its own for the bases of its fits.
+    term_rules: TermRules,
     matsize: u32,
     processors: [usize; 2],
     /// All of `SpineSettings`: `set level`, also as text, and the constraints
@@ -442,6 +445,7 @@ impl Settings {
             caller_version,
             default_numeric_type,
             varabbrev,
+            term_rules,
             matsize,
             processors,
             level,
@@ -465,6 +469,7 @@ impl Settings {
             && or("caller version", *caller_version == other.caller_version)
             && or("type", *default_numeric_type == other.default_numeric_type)
             && or("varabbrev", *varabbrev == other.varabbrev)
+            && or("rules of terms", *term_rules == other.term_rules)
             && or("matsize", *matsize == other.matsize)
             && or("processors", *processors == other.processors)
             && or("level", *level == other.level)
@@ -1090,6 +1095,7 @@ impl StataSession {
             caller_version: caller_version.to_bits(),
             default_numeric_type: *default_numeric_type,
             varabbrev: [*varabbrev, crate::commands::varabbrev_enabled()],
+            term_rules: TermRules::of_this_thread(),
             matsize: *matsize,
             processors: [*processors, *processors_max],
             level: (level.map(f64::to_bits), level_str.to_string()),

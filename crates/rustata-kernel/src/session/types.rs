@@ -479,6 +479,7 @@ impl StataMatrix {
     pub(crate) fn without_cells(&self) -> Self {
         let (rows, columns) = (self.row_stripes.clone(), self.col_stripes.clone());
         Self::new(self.rows, self.cols, rows, columns, Vec::new())
+            .with_notes(&self.notes.rows, &self.notes.cols)
     }
 }
 
