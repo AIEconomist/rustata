@@ -5,11 +5,13 @@ use std::fmt::Write as _;
 
 const DATA: &str = "\
 set varabbrev off
-set obs 60
+set obs 80
 generate double x = _n / 10
-generate double y = sin(x) + mod(_n * 7, 5) / 10
+generate double y = sin(x) + mod(_n * 7, 5) / 10 if _n <= 60
 generate fw = 1 + mod(_n, 3)
 generate double at = x if _n <= 6
+generate double atx = x if _n <= 60
+generate double far = 6 + _n / 2 if _n <= 12
 generate double atgap = cond(_n == 3, ., x) if _n <= 6
 generate double g = 0.3 + x / 8
 generate double gap = cond(_n == 3, ., g)
@@ -24,7 +26,11 @@ generate double v = .02 + x / 100
 generate double vgap = cond(_n == 3, ., v)
 generate double vzero = cond(_n == 3, 0, v)
 generate str1 s = \"a\"
-foreach what in rc bwidth pwidth ngrid N f f_points e e_points {
+generate double almost = cond(_n == 2, .1 + .2 + .4, .7)
+generate double apart = cond(_n == 2, .7 + 1e-10, .7)
+generate double cancel = cond(_n == 2, .5, cond(_n == 3, .9, .7))
+generate byte one = 1
+foreach what in rc listed bwidth pwidth ngrid N f f_points e e_points {
     generate double r_`what' = .
 }
 ";
@@ -38,9 +44,9 @@ const FITS: &str = "\
 , at(at) bwidth(g) degree(1) kernel(cosine)
 , at(at) bwidth(g) degree(1) kernel(parzen)
 , at(at) bwidth(g) pwidth(1.1)
-, at(x) bwidth(g) degree(1)
+, at(atx) bwidth(g) degree(1)
 [fw=fw], at(at) bwidth(g) degree(1)
-[aw=fw] if mod(_n, 4), at(x) bwidth(g) kernel(biweight)
+[aw=fw] if mod(_n, 4), at(atx) bwidth(g) kernel(biweight)
 , at(at) bwidth(gap)
 , at(at) bwidth(gext)
 , at(at) bwidth(tiny)
@@ -73,6 +79,22 @@ if x < 0, at(at) bwidth(nosuch)
 , at(at) at(atgap) bwidth(.5) bwidth(.9) var(.04) var(v)
 , at(at) degree(1) degree(2) kernel(gau) kernel(rec) pwidth(.7) pwidth(.9)
 , at(at) kernel(gau) rectangle
+, at(at) gaussian gaussian
+, at(at) epan gaussian
+, at(at) bwidth(\" \")
+, at(at) var(\" \")
+, at(at) bwidth(almost)
+, at(at) bwidth(apart)
+, at(at) bwidth(cancel)
+if mod(_n, 4) != 1, at(at) bwidth(.5) var(.04) pwidth(.05)
+if mod(_n, 4) != 1, at(at) bwidth(g) var(v) pwidth(.1) kernel(rectangle)
+[fw=fw] if mod(_n, 4) != 1, at(at) bwidth(g) var(v) pwidth(.05) degree(1)
+if _n <= 15, at(atx) bwidth(g) var(v)
+if _n <= 15, at(atx) bwidth(g) var(v) kernel(gaussian)
+, at(far) bwidth(.3) var(.04) pwidth(.2) kernel(gaussian)
+, at(far) bwidth(g) var(.04) pwidth(.2) kernel(gaussian) degree(1)
+[fw=fw], at(far) bwidth(.2) var(.04) pwidth(.4) kernel(gaussian)
+, at(far) bwidth(.2) var(.04) pwidth(.4) kernel(triangle)
 ";
 
 /// Forms without `at()` or without standard errors.
@@ -87,6 +109,13 @@ lpoly y x, at(at) bwidth(same)
 lpoly y x, at(at) bwidth(.5) bwidth(.9)
 lpoly y x, n(5) n(7) nograph
 lpoly y x, n(5) n(7)
+lpoly y x, gaussian gaussian
+lpoly y x, pwidth(.9) nograph
+lpoly y x, bwidth
+lpoly y one, at(one) var(.04) generate(f) se(e) nograph
+lpoly y one, at(one) bwidth(1) var(.04) generate(f) se(e) nograph
+lpoly y one, at(one) bwidth(1) var(.04) kernel(rectangle) generate(f) se(e) nograph
+lpoly y one, at(one) pwidth(1) generate(f) se(e) nograph
 twoway lpoly y x, bwidth(g)
 ";
 
@@ -107,7 +136,11 @@ fn every_point_has_its_own_bandwidth() {
         for what in ["bwidth", "pwidth", "ngrid", "N"] {
             let _ = writeln!(script, "quietly replace r_{what} = r({what}) in {row}");
         }
-        script.push_str("}\n");
+        let _ = write!(
+            script,
+            "local names : r(scalars)\nlocal place : list posof \"bwidth\" in names\n\
+             quietly replace r_listed = `place' > 0 in {row}\n}}\n"
+        );
         // Sums in which every point has a weight of its own.
         for new in ["f", "e"] {
             let _ = write!(

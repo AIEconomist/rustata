@@ -7,8 +7,8 @@
 //! Blocks of points are independent of each other, so that they run on all processors.
 
 use super::{
-    Kernel, LocalPoint, invsym_stata, lpoly_at_weighted, lpoly_sandwich, lpoly_se_at_weighted,
-    mat_mul,
+    Kernel, LocalPoint, counted, invsym_stata, lpoly_at_weighted, lpoly_sandwich,
+    lpoly_se_at_weighted, mat_mul, pilot_variance,
 };
 use crate::parallel;
 use faer::traits::pulp::{Arch, Simd, WithSimd};
@@ -474,6 +474,35 @@ impl LocalPolynomials<'_> {
         (estimate, error)
     }
 
+    /// The local fit at one point from the rows that count, with a known `variance` of `y` if there
+    /// is one. Black-box Stata 19.5: the window of the pilot fit needs two rows all the same; only
+    /// `rectangle` needs a width for it.
+    pub(super) fn of_counted(&self, x0: f64, variance: Option<f64>) -> Local {
+        let (h, degree, kernel) = (self.h, self.degree, self.kernel);
+        let rows = counted(self.sample, x0, h, kernel);
+        let estimate = lpoly_at_weighted(&rows, x0, h, degree, kernel);
+        let Some(pilot) = self.pilot.filter(|_| estimate.is_some()) else {
+            return (estimate, None);
+        };
+        let variance = if is_width(pilot) {
+            let near = counted(self.sample, x0, pilot, kernel);
+            match variance {
+                Some(_) => variance.filter(|_| near.len() > 1),
+                None => pilot_variance(&near, x0, pilot, degree, kernel),
+            }
+        } else {
+            variance.filter(|_| kernel != Kernel::Rectangle)
+        };
+        // Without a bandwidth the estimate is 0, and so is its error.
+        let sandwich = if is_width(h) {
+            lpoly_sandwich(&rows, x0, h, degree, kernel)
+        } else {
+            Some(0.0)
+        };
+        let error = variance.zip(sandwich).map(|(v, s)| (v * s).sqrt());
+        (estimate, error.filter(|e| e.is_finite()))
+    }
+
     /// The local fits at all of `xs`.
     pub(super) fn all(&self, xs: &[f64], threads: usize) -> Vec<Local> {
         let (points, place) = different_points(xs);
@@ -510,13 +539,11 @@ impl LocalPolynomials<'_> {
         let pairs = points.len().saturating_mul(self.sample.len());
         in_blocks(threads, pairs, LANES, &mut fits, |first, out| {
             for (fit, point) in out.iter_mut().zip(&points[first..]) {
-                let (h, variance) = (point.h, point.variance);
-                let pilot = self.pilot.filter(|_| variance.is_none());
-                *fit = Self { h, pilot, ..*self }.at(point.x);
-                if let (Some(_), Some(_), Some(variance)) = (self.pilot, fit.0, variance) {
-                    fit.1 = lpoly_sandwich(self.sample, point.x, h, self.degree, self.kernel)
-                        .map(|sandwich| (variance * sandwich).sqrt());
+                *fit = Self {
+                    h: point.h,
+                    ..*self
                 }
+                .of_counted(point.x, point.variance);
             }
         });
         fits

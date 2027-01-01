@@ -38,6 +38,7 @@ mod iv_estat_parity;
 mod iweight_counts_parity;
 mod k_class_parity;
 mod matrix_estimates_callee_parity;
+mod matrix_post;
 mod me_margins_parity;
 mod mi_estimate_table_parity;
 mod missing_times_parity;

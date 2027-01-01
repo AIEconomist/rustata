@@ -1057,7 +1057,17 @@ pub(super) fn lpoly_at_all(
         degree,
         kernel,
     };
-    fits.all(xs, threads)
+    let mut all = fits.all(xs, threads);
+    if kernel == Kernel::Gaussian || h.is_nan() {
+        let has_faint = |x| {
+            is_faint(sample, x, h, degree)
+                || pilot.is_some_and(|pilot| is_faint(sample, x, pilot, degree + 2))
+        };
+        for (fit, &x) in all.iter_mut().zip(xs).filter(|&(_, &x)| has_faint(x)) {
+            *fit = fits.of_counted(x, None);
+        }
+    }
+    all
 }
 
 /// A point of `lpoly` with its own bandwidth and, after `var()`, the variance of `y` around it.
@@ -1112,6 +1122,31 @@ fn lpoly_sandwich(
     (sandwich.is_finite() && sandwich >= 0.0).then_some(sandwich)
 }
 
+/// The rows that count around `x0`. Black-box Stata 19.5: the weight times the kernel is above 1e-14,
+/// which matters far from most rows with `gaussian`.
+fn counted(sample: &[(f64, f64, f64)], x0: f64, h: f64, kernel: Kernel) -> Vec<(f64, f64, f64)> {
+    let counts = |&&(x, _, w): &&(f64, f64, f64)| w * kernel.eval((x - x0) / h) > 1e-14;
+    sample.iter().filter(counts).copied().collect()
+}
+
+/// Whether too few rows have much weight around `x0` to settle a polynomial of `degree` with
+/// `gaussian`, so that the faint rows matter.
+fn is_faint(sample: &[(f64, f64, f64)], x0: f64, h: f64, degree: usize) -> bool {
+    let mut places: Vec<f64> = Vec::new();
+    for &(x, _, w) in sample {
+        let z = (x - x0) / h;
+        // A cheap test first, with `ln(w) <= w`.
+        let is_heavy = z * z < 2.0 * (4.0 + w.max(1.0)) && w * Kernel::Gaussian.eval(z) > 0.01;
+        if is_heavy && !places.contains(&x) {
+            places.push(x);
+            if places.len() > degree + 1 {
+                return false;
+            }
+        }
+    }
+    true
+}
+
 /// The weighted pointwise standard error of the local polynomial estimate at `x0` (`None` where
 /// the bandwidths are missing, either window has fewer than 2 rows, or the local variance is
 /// non-positive/non-finite). Both the main fit and the degree `p + 2` pilot fit use
@@ -1129,6 +1164,18 @@ pub(super) fn lpoly_se_at_weighted(
         return None;
     }
     let sandwich = lpoly_sandwich(sample, x0, h, degree, kernel)?;
+    let var = pilot_variance(sample, x0, pwidth, degree, kernel)? * sandwich;
+    (var.is_finite() && var >= 0.0).then(|| var.sqrt())
+}
+
+/// The variance of `y` around `x0` after the pilot fit.
+fn pilot_variance(
+    sample: &[(f64, f64, f64)],
+    x0: f64,
+    pwidth: f64,
+    degree: usize,
+    kernel: Kernel,
+) -> Option<f64> {
     let pilot = local_system_weighted(sample, x0, pwidth, degree + 2, kernel);
     if pilot.rows.len() < 2 {
         return None;
@@ -1161,9 +1208,7 @@ pub(super) fn lpoly_se_at_weighted(
     if !(denom > 0.0 && denom.is_finite()) {
         return None;
     }
-    let sigma2 = num / denom;
-    let var = sigma2 * sandwich;
-    (var.is_finite() && var >= 0.0).then(|| var.sqrt())
+    Some(num / denom)
 }
 
 // =============================================================================================
