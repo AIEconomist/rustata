@@ -139,6 +139,32 @@ foreach command in `linear' "qreg y x z" "logit d x z" {
     quietly test x
     display r(chi2) " " %9.0g r(p)
 }
+program posted_over, eclass
+    args post change vce
+    quietly regress y x z, `vce'
+    matrix B = e(b)
+    matrix W = e(V)
+    ereturn `post'
+    if "`change'" != "" ereturn `change'
+end
+foreach post in "post B W, noclear dof(12)" "post B W, noclear" "post B W, dof(10)" "repost V = W" {
+    foreach change in "" "scalar df_r = 8" "local df_r 8" "local df_r" {
+        posted_over "`post'" "`change'"
+        quietly lincom x
+        display "`post', `change': " r(df) " " %9.0g r(p) _continue
+        quietly test x
+        display " " r(df_r) " " %9.0g r(p)
+    }
+}
+foreach post in "post B W, noclear" "repost V = W" {
+    foreach change in "" "local df_r" {
+        posted_over "`post'" "`change'" "vce(hc2 g)"
+        quietly lincom x
+        display "hc2, `post', `change': " r(df) " " %9.0g r(p) _continue
+        quietly test x
+        display " " r(df_r) " " %9.0g r(p)
+    }
+}
 change "anova y g c.x" 8
 quietly test g
 display r(df_r) " " %9.0g r(F)

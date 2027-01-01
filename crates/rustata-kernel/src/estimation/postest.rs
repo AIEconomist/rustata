@@ -31,8 +31,8 @@ use crate::estimation::ml_common::in_key_order;
 use crate::estimation::ols_direct::is_exact_fit;
 use crate::estimation::pair_sums::{PairSums, WeightOrder};
 use crate::estimation::result::{
-    AregSampleSignature, EstimationResult, FeGroupKey, FeKeyAtom, NameNotes, POSTED_VARIANCE,
-    UNSCALED_INVERSE,
+    AregSampleSignature, EstimationResult, FITTED_DF_R, FeGroupKey, FeKeyAtom, NameNotes,
+    POSTED_VARIANCE, UNSCALED_INVERSE,
 };
 use crate::runtime::ado_support::{
     build_notes, find_notes, fit_notes, settle_result_notes, with_fit_notes,
@@ -9408,6 +9408,9 @@ fn repost_native_estimation(
             }
         }
     }
+    if let Some(own) = est.scalars.get("df_r").cloned() {
+        est.scalars.entry(FITTED_DF_R.to_string()).or_insert(own);
+    }
     for name in ["N", "df_r"] {
         if let Some(value) = e.get_scalar(name) {
             est.scalars.insert(name.to_string(), value.clone());
@@ -12103,7 +12106,7 @@ pub fn exec_test(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
         None => {
             // Black-box Stata 19.5: a linear regression without `e(df_r)` has no statistic, but
             // the p-value of its own degrees of freedom.
-            let (wald, p) = match session.e_returns().fit_df {
+            let (wald, p) = match fitted_df_r(session) {
                 Some(own) => (f64::NAN, ftail(df as f64, own, wald / df as f64)),
                 None => (wald, chi2tail(df as f64, wald)),
             };
@@ -12456,12 +12459,13 @@ pub fn exec_lincom(session: &mut StataSession, rest: &str) -> Result<(), Session
     }
     let mut view = coef_view(session)?;
     // Black-box Stata 19.5: unlike `test`, no text of a program counts here, except after `anova`.
-    let e = session.e_returns();
-    if e.get_macro("cmd") != Some("anova") {
-        let df_r = view.df_r.filter(|_| e.get_scalar("df_r").is_some());
-        view.df_r = e.fit_df.or(df_r);
+    if session
+        .active_estimation()
+        .is_none_or(|est| est.cmd != "anova")
+    {
+        let has_scalar = session.e_returns().get_scalar("df_r").is_some();
+        view.df_r = fitted_df_r(session).or(view.df_r.filter(|_| has_scalar));
     }
-    view.df_r = residual_df_of_cluster_hc(session).or(view.df_r);
     if main.contains('=') {
         return Err(SessionError::syntax("lincom: = not allowed in expression"));
     }
@@ -12540,10 +12544,33 @@ pub fn exec_lincom(session: &mut StataSession, rest: &str) -> Result<(), Session
     Ok(())
 }
 
+/// `e(df_r)` as the last linear regression left it, whatever a program has stored since. Black-box
+/// Stata 19.5: `lincom` goes on with it, and so does `test` of a term of `anova`. Results that
+/// came with `ereturn post` have none.
+pub(crate) fn fitted_df_r(session: &StataSession) -> Option<f64> {
+    let est = session.active_estimation()?;
+    let is_linear = match est.cmd.as_str() {
+        "regress" | "areg" | "rreg" | "anova" | "prais" => true,
+        "xtreg" => est.macros.get("model").is_some_and(|model| model == "fe"),
+        _ => false,
+    };
+    let has_prefix = est.macros.get("prefix").is_some_and(|p| !p.is_empty());
+    if !is_linear || has_prefix || est.macros.contains_key(POSTED_VARIANCE) {
+        return None;
+    }
+    if let Some(df) = residual_df_of_cluster_hc(est) {
+        return Some(df);
+    }
+    let own = est.scalars.get(FITTED_DF_R).or(est.scalars.get("df_r"))?;
+    match own {
+        StataScalar::Float(df) if df.is_finite() => Some(*df),
+        _ => None,
+    }
+}
+
 /// Black-box Stata 19.5: after `regress, vce(hc2 clustvar)` or `vce(hc3 clustvar)`, `lincom` (but not
 /// `test`) takes the rows minus the coefficients, not `e(df_r)`, which counts the clusters.
-fn residual_df_of_cluster_hc(session: &StataSession) -> Option<f64> {
-    let est = session.active_estimation()?;
+fn residual_df_of_cluster_hc(est: &EstimationResult) -> Option<f64> {
     let is_hc = matches!(est.macros.get("vce")?.as_str(), "hc2" | "hc3");
     if est.cmd != "regress" || !is_hc || !est.macros.contains_key("clustvar") {
         return None;
