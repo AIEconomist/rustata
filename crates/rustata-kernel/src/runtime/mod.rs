@@ -6112,10 +6112,10 @@ fn return_scalar(
 
 /// Drop the macro and the matrix with the name of a new result. Black-box Stata 19.5: a name has
 /// one result, whatever its kind. But a new matrix leaves a macro beside it (`ereturn matrix` a
-/// scalar too), and the matrices `e(b)` and `e(V)` stay.
+/// scalar too), and the matrices `e(b)`, `e(V)` and `e(Cns)` stay.
 fn drop_same_name(store: &mut ReturnStore, target: ReturnTarget, name: &str) {
     store.macros.remove(name);
-    if target != ReturnTarget::E || !matches!(name, "b" | "V") {
+    if target != ReturnTarget::E || !matches!(name, "b" | "V" | "Cns") {
         store.matrices.remove(name);
     }
 }

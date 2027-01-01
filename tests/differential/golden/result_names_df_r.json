@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "case_id": "result_names_df_r",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {},
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "Number of observations (_N) was 0, now 40.\nregress y x z i.g, same\n  test x  4.492709 35  .0412056\n  testparm x z   2.25466 35  .1199357\n  margins 35  .0412056  .0047983\nregress y x z i.g, 8\n  test x  4.492709 8  .0668667\n  testparm x z   2.25466 8  .1672727\n  margins 8  .0668667 -.0099942\nregress y x z i.g, 8.5\n  test x  4.492709 8.5  .0648586\n  testparm x z   2.25466 8.5  .1638507\n  margins 8.5  .0648586 -.0087396\nareg y x z, absorb(g), same\n  test x  4.492709 35  .0412056\n  testparm x z   2.25466 35  .1199357\n  margins 35  .0412056  .0047983\nareg y x z, absorb(g), 8\n  test x  4.492709 8  .0668667\n  testparm x z   2.25466 8  .1672727\n  margins 8  .0668667 -.0099942\nareg y x z, absorb(g), 8.5\n  test x  4.492709 8.5  .0648586\n  testparm x z   2.25466 8.5  .1638507\n  margins 8.5  .0648586 -.0087396\n8   .877501 -3.235693\nscalar Cns = 5 4 1\nlocal Cns text 4 1\nlocal Cns 4 1\n",
+    "output_files": {},
+    "completed": true
+  }
+}

@@ -6672,10 +6672,13 @@ fn outreg2_column(
     let rfmt = |x: f64| fixed_signed(x, o.rdec.unwrap_or(3));
     let mut stats: Vec<(String, Vec<String>)> = Vec::new();
     if !o.noobs {
-        // Black-box: results posted without `e(N)` still get the row.
-        let n = fit
-            .n
-            .map_or_else(|| ".".to_string(), |n| fixed_with_commas(n, 0));
+        // Black-box: results posted without `e(N)` still get the row, an empty one if `e(N)` is a
+        // text.
+        let n = match fit.n {
+            Some(n) => fixed_with_commas(n, 0),
+            None if session.e_returns().get_macro("N").is_some() => String::new(),
+            None => ".".to_string(),
+        };
         stats.push(("Observations".into(), vec![n]));
     }
     // Black-box SSC `outreg2`: on a 1-column panel fit (`xtreg, fe`), `Number of <e(ivar)>`

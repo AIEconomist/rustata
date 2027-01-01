@@ -53,7 +53,7 @@ fn a_new_result_replaces_the_one_of_the_same_name() {
     same_output("kinds", &script);
 }
 
-/// The matrices `e(b)` and `e(V)` stay, and the commands behind a fit still work.
+/// The matrices `e(b)`, `e(V)` and `e(Cns)` stay, and the commands behind a fit still work.
 #[test]
 fn a_new_result_replaces_one_of_a_fit() {
     let script = format!(
@@ -92,4 +92,78 @@ display e(N)
 "#
     );
     same_output("of_a_fit", &script);
+}
+
+/// Commands that take `e(df_r)` from the model do so from a text too.
+#[test]
+fn residual_degrees_of_freedom_as_a_text() {
+    let script = r#"
+clear all
+set obs 40
+gen x = _n - 20.5
+gen z = mod(_n*3, 7) - 3
+gen g = mod(_n, 3)
+gen y = 1 + 0.15*x + 0.5*z + mod(_n*11, 13) - 6
+program change, eclass
+    args command value
+    quietly `command'
+    if "`value'" == "same" local value = e(df_r)
+    ereturn local df_r `value'
+end
+foreach command in "regress y x z i.g" "areg y x z, absorb(g)" {
+    foreach value in same 8 8.5 {
+        display "`command', `value'"
+        foreach what in "test x" "testparm x z" {
+            change "`command'" `value'
+            quietly `what'
+            display "  `what' " %9.0g r(F) " " r(df_r) " " %9.0g r(p)
+        }
+        change "`command'" `value'
+        quietly margins, dydx(x)
+        matrix T = r(table)
+        display "  margins " r(df_r) " " %9.0g T[4, 1] " " %9.0g T[5, 1]
+    }
+}
+change "regress y x z i.g" 8
+quietly pwcompare g
+matrix T = r(table_vs)
+display r(df_r) " " %9.0g T[4, 1] " " %9.0g T[5, 1]
+constraint 1 x + z = 1
+program change_constrained, eclass
+    quietly cnsreg y x z, constraints(1)
+    ereturn `0'
+end
+foreach result in "scalar Cns = 5" "local Cns text" "local Cns" {
+    change_constrained `result'
+    matrix C = e(Cns)
+    display "`result' " colsof(C) " " C[1, 4]
+}
+"#;
+    same_output("df_r", script);
+}
+
+/// `outreg2` leaves the number of observations blank when it is a text.
+/// For a live run, set `RUSTATA_REFERENCE_PLUS_DIR` to a `PLUS` folder with outreg2.
+#[test]
+fn outreg2_with_the_observations_as_a_text() {
+    let script = r#"
+clear all
+set obs 60
+gen x = mod(_n*7, 11)
+gen y = x + mod(_n*29, 31)/7
+program change, eclass
+    quietly regress y x
+    ereturn local N 40
+end
+change
+quietly outreg2 using t1.txt, replace
+"#;
+    let mut case = DiffCase::new("result_names_outreg2", script)
+        .capture_output_files(["t1.txt"])
+        .with_reference_ssc_packages(["outreg2"]);
+    if let Some(dir) = std::env::var_os("RUSTATA_REFERENCE_PLUS_DIR") {
+        case = case.with_reference_plus_dir(dir);
+    }
+    run_case_from_env(&case, &GoldenStore::workspace_default())
+        .unwrap_or_else(|err| panic!("Stata and Rustata must give the same: {err}"));
 }

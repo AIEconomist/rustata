@@ -1924,7 +1924,7 @@ fn coef_view(session: &StataSession) -> Result<CoefView, SessionError> {
     let PostedCoefs { b, v } = posted_coefs(session)?;
     let df_r = match session.e_returns().get_scalar("df_r") {
         Some(StataScalar::Float(v)) if v.is_finite() => Some(*v),
-        _ => None,
+        _ => session.e_returns().macro_number("df_r"),
     };
     Ok(CoefView {
         stripes: b.col_stripes.clone(),
