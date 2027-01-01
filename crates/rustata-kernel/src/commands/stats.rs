@@ -9326,7 +9326,10 @@ fn exec_cii(session: &mut StataSession, rest: &str) -> Result<(), SessionError> 
                 "options normal and poisson may not be combined",
             ));
         }
-        return run_cii_means(session, &toks[1..], poisson, level, true, false);
+        run_cii_means(session, &toks[1..], poisson, level, true, false)?;
+        let citype = if poisson { "poisson" } else { "normal" };
+        session.r_returns_mut().set_macro("citype", citype);
+        return Ok(());
     }
 
     if sub.len() >= 4 && "proportions".starts_with(sub) {
@@ -9371,15 +9374,17 @@ fn exec_cii(session: &mut StataSession, rest: &str) -> Result<(), SessionError> 
                 }
             }
         }
-        return run_cii_proportions(
-            session,
-            &toks[1..],
-            method.unwrap_or(CiiPropMethod::Exact),
-            level,
-            true,
-            true,
-            false,
-        );
+        let method = method.unwrap_or(CiiPropMethod::Exact);
+        run_cii_proportions(session, &toks[1..], method, level, true, true, false)?;
+        let citype = match method {
+            CiiPropMethod::Exact => "exact",
+            CiiPropMethod::Wald => "wald",
+            CiiPropMethod::Wilson => "wilson",
+            CiiPropMethod::Agresti => "agresti",
+            CiiPropMethod::Jeffreys => "jeffreys",
+        };
+        session.r_returns_mut().set_macro("citype", citype);
+        return Ok(());
     }
 
     if sub.len() >= 3 && "variances".starts_with(sub) {
@@ -9407,7 +9412,9 @@ fn exec_cii(session: &mut StataSession, rest: &str) -> Result<(), SessionError> 
                 ));
             }
         }
-        return run_cii_variances(session, &toks[1..], want_sd, level);
+        run_cii_variances(session, &toks[1..], want_sd, level)?;
+        session.r_returns_mut().set_macro("citype", "normal");
+        return Ok(());
     }
 
     Err(SessionError::runtime(

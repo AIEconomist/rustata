@@ -1839,11 +1839,6 @@ pub fn exec_ci(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
     }
     let exposure = exposure.pop();
     is_poisson |= exposure.is_some();
-    if method.is_some() && !is_binom || is_poisson && is_binom {
-        return Err(SessionError::syntax(
-            "these options of ci may not be combined",
-        ));
-    }
     let prop_method = method.unwrap_or("exact");
     let (body, weight) = extract_weight_clause(main_raw)?;
     let w_kind = weight.as_ref().map(|w| w.kind);
@@ -1857,6 +1852,11 @@ pub fn exec_ci(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
     }
     let (var_raw, if_expr, in_range) = extract_if_in(&body)?;
     let vars = numeric_as_listed(session, &var_raw)?.0;
+    if method.is_some() && !is_binom || is_poisson && is_binom {
+        return Err(SessionError::syntax(
+            "these options of ci may not be combined",
+        ));
+    }
     let sample = eval_row_selection(session, if_expr.as_deref(), in_range.as_ref())?;
     let w_ast = weight.as_ref().map(|w| parse_expr(&w.expr)).transpose()?;
     let used = UsedRows::new(sample, session.dataset().n_obs());

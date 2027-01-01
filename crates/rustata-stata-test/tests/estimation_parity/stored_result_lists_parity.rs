@@ -38,7 +38,7 @@ fn suest_takes_patterns() {
             r#"{RESULTS}
 tempname all
 tempfile results
-postfile `all' str30 list named rc str60 names str120 equations double(b V) using "`results'"
+postfile `all' str30 list str244 line using "`results'"
 forvalues round = 1/2 {{
     foreach list in "lp1 lp2" "lp*" "lp?" "lp1 lp*" "lp* lp1" "lp10 lp?" "l*2 o*1" "_all" "*" "lp1 _all" "lp1 ." ". lp*" "lp1 lp1" "l*1" "nosuch*" "lp1 nosuch*" "lp1-lp10" "LP*" "lp*, vce(cluster g)" "ols?" {{
         if `round' == 1 quietly estimates restore lp2
@@ -51,24 +51,22 @@ forvalues round = 1/2 {{
         if `rc' == 0 {{
             local equations : coleq e(b)
             local equations : list uniq equations
-            mata: st_numscalar("sb", sum(st_matrix("e(b)")))
-            mata: st_numscalar("sV", sum(st_matrix("e(V)")))
-            local b = sb
-            local V = sV
+            mata: st_local("b", strofreal(sum(st_matrix("e(b)")), "%10.0g"))
+            mata: st_local("V", strofreal(sum(st_matrix("e(V)")), "%10.0g"))
         }}
-        post `all' ("`list'") (`round' == 1) (`rc') ("`e(names)'") ("`equations'") (`b') (`V')
+        post `all' ("`list'") ("`rc' `e(names)' / `equations' `b' `V'")
     }}
 }}
 quietly regress y x, vce(robust)
 estimates store r1
 foreach list in "ols1 r1" "_all" "r*" {{
     capture suest `list'
-    post `all' ("`list'") (.) (_rc) ("") ("") (.) (.)
+    post `all' ("`list'") ("`=_rc'")
 }}
 quietly estimates drop _all
 foreach list in "_all" "*" {{
     capture suest `list'
-    post `all' ("`list'") (.) (_rc) ("") ("") (.) (.)
+    post `all' ("`list'") ("`=_rc'")
 }}
 postclose `all'
 use "`results'", clear
@@ -87,7 +85,7 @@ fn other_commands_take_patterns() {
             r#"{RESULTS}
 tempname all
 tempfile results
-postfile `all' str40 command rc str60 names str60 rows double(S chi2) using "`results'"
+postfile `all' str50 command str160 line using "`results'"
 foreach command in "stats lp*" "stats lp?" "stats lp1 lp*" "stats lp* lp1" "stats _all" "stats *" "stats nosuch*" "stats lp1 nosuch*" "stats lp1 lp1" "stats ." "stats . lp*" "stats" "stats * ." "stats o* l*, n(50)" "dir lp*" "dir lp1 lp*" "dir _all" "dir *" "dir nosuch*" "table lp*" "table lp1 lp*" "table _all" "table nosuch*" "replay lp*" "replay _all" "replay nosuch*" "restore l*2" "restore lp1*" "restore nosuch*" "restore lp10" {{
     quietly estimates restore lp2
     return clear
@@ -100,27 +98,26 @@ foreach command in "stats lp*" "stats lp?" "stats lp1 lp*" "stats lp* lp1" "stat
     local S .
     if rowsof(S) * colsof(S) > 1 {{
         local rows : rownames S
-        mata: st_numscalar("sS", sum(st_matrix("S")))
-        local S = sS
+        mata: st_local("S", strofreal(sum(st_matrix("S")), "%10.0g"))
     }}
-    post `all' ("estimates `command'") (`rc') ("`names'") ("`rows'") (`S') (.)
+    post `all' ("estimates `command'") ("`rc' `names' / `rows' `S'")
 }}
 quietly estimates restore lp2
 foreach command in "lrtest lp1 lp2" "lrtest l*1 lp2" "lrtest lp1 l*2" "lrtest lp1 ." "lrtest l*1" "lrtest lp1 lp?" "lrtest nosuch* lp1" "hausman ols1 ols2, force" "hausman o*1 o*2, force" "hausman ols? ols2, force" "hausman nosuch* ols2, force" {{
     return clear
     capture `command'
-    post `all' ("`command'") (_rc) ("") ("") (.) (r(chi2))
+    post `all' ("`command'") ("`=_rc' `=string(r(chi2), "%10.0g")'")
 }}
 * An unnamed result has the row name `.`.
 quietly regress y z
 estimates stats lp1 .
 matrix S = r(S)
 local rows : rownames S
-post `all' ("stats lp1 .") (0) ("") ("`rows'") (S[2, 5]) (.)
+post `all' ("stats lp1 .") ("`rows' `=string(S[2, 5], "%10.0g")'")
 quietly estimates drop _all
 foreach command in "stats _all" "stats *" "dir _all" "dir *" "table _all" "table *" "replay _all" {{
     capture estimates `command'
-    post `all' ("none: `command'") (_rc) ("") ("") (.) (.)
+    post `all' ("none: `command'") ("`=_rc'")
 }}
 postclose `all'
 use "`results'", clear

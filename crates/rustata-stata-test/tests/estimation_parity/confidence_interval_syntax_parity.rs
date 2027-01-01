@@ -2,8 +2,8 @@
 
 use rustata_stata_test::{DiffCase, GoldenStore, run_case_from_env};
 
-/// Runs each of the `commands` under each of the `versions`, and keeps the return code, the names of
-/// the results and their values.
+/// Runs each of the `commands` under each of the `versions`, and keeps for each command one line with
+/// the return codes, the names of the results and their values.
 fn check(name: &'static str, versions: &str, commands: &[&str]) {
     let commands: String = commands.iter().map(|c| format!("\"{c}\" ")).collect();
     let script = format!(
@@ -25,16 +25,21 @@ generate fw = mod(_n, 3)
 generate str1 s = "a"
 tempname all
 tempfile results
-postfile `all' double version str50 command rc str60 names str30 macros double(N mean se lb ub) using "`results'"
-foreach v in {versions} {{
-    foreach command in {commands} {{
+postfile `all' str50 command str1000 line using "`results'"
+foreach command in {commands} {{
+    local line ""
+    foreach v in {versions} {{
         return clear
         capture version `v': `command'
-        local rc = _rc
+        local line "`line'`v': `=_rc' `r(citype)' `r(exposure)'"
         local names : r(scalars)
         local names : list sort names
-        post `all' (`v') ("`command'") (`rc') ("`names'") ("`r(citype)' `r(exposure)'") (r(N)) (r(mean)) (r(se)) (r(lb)) (r(ub))
+        foreach name of local names {{
+            local line "`line' `name' `=string(r(`name'), "%10.0g")'"
+        }}
+        local line "`line'; "
     }}
+    post `all' ("`command'") ("`line'")
 }}
 postclose `all'
 use "`results'", clear
@@ -159,7 +164,6 @@ clear all
 set obs 20
 generate double x = mod(_n * 13, 29) / 7
 generate rc = .
-generate str12 place = ""
 program define old
     args row
     version 14
@@ -198,6 +202,8 @@ version 19
 user 10
 capture cii 50 10
 replace rc = _rc in 11
+keep rc
+keep in 1/11
 * @OBSERVE
 "#;
     let case = DiffCase::new("versions_that_ci_follows", script).compare_dataset(true);

@@ -30,8 +30,9 @@ generate byte rare = _n == 1
 generate double near = k1 + cond(mod(_n, 2), 1e-7, 0)
 tempname all
 tempfile results
-postfile `all' str12 exact str50 options rc double(b se) N most least str12 metric str40 vars str20 matrices using "`results'"
+postfile `all' str12 exact str2045 lines using "`results'"
 foreach exact in "k1" "k1 k2" "k1 k2 c1" "i.k1#i.k2" "rare" {
+    local lines ""
     foreach options in "" "atet" "vce(iid)" "atet vce(iid) nneighbor(2)" "nneighbor(3) vce(robust, nn(3))" "biasadj(x z)" "atet vce(iid) biasadj(x)" "[fw=w]" "[fw=w] atet vce(robust, nn(4)) biasadj(z)" "metric(maha)" "if x > -1" "control(1)" {
         gettoken first rest : options
         local before ""
@@ -43,27 +44,32 @@ foreach exact in "k1" "k1 k2" "k1 k2 c1" "i.k1#i.k2" "rare" {
         }
         else local after "`options'"
         capture teffects nnmatch (y) (t) `before', ematch(`exact') `after'
-        local rc = _rc
-        if `rc' post `all' ("`exact'") ("`options'") (`rc') (.) (.) (.) (.) (.) ("") ("") ("")
-        else {
+        local line = _rc
+        if `line' == 0 {
             matrix b = e(b)
             matrix V = e(V)
             local matrices : e(matrices)
             local matrices : list sort matrices
-            post `all' ("`exact'") ("`options'") (0) (b[1,1]) (sqrt(V[1,1])) (e(N)) (e(k_nnmax)) (e(k_nnmin)) ("`e(metric)'") ("`e(mvarlist)'`e(dvarlist)'`e(fvdvarlist)'/`e(datasignaturevars)'") ("`matrices'")
+            local line = string(b[1,1], "%11.0g") + " " + string(sqrt(V[1,1]), "%11.0g")
+            local line "`line' `e(N)' `e(k_nnmax)' `e(k_nnmin)' `e(metric)' `e(mvarlist)'`e(dvarlist)'`e(fvdvarlist)'/`e(datasignaturevars)' `matrices'"
         }
+        local lines "`lines'`options': `line'; "
     }
+    post `all' ("`exact'") ("`lines'")
 }
 * What is refused, with the same return code, and other spellings.
+local lines ""
 foreach call in "(y) (t)" "(y) (t), atet" "(y) (t), biasadj(x)" "() (t), ematch(k1)" "(y) (t), ematch(k1) metric(eucl)" "(y) (t), ematch(k1) metric(ivar)" "(y) (t), ematch(x)" "(y) (t), ematch(nosuch)" "( y ) (t ), ematch( k1 )" "(y) (t), ematch(near) dtolerance(1e-5)" "(y) (t), ematch(k1) caliper(.1)" "(y k1) (t), ematch(k1)" "(y x) (t), ematch(k1)" "(y) (t), ematch(k1) biasadj(y)" "(y x) (t), biasadj(x t)" "(y x) (t), biasadj(i.t)" "(y) (t), ematch(t)" "(y) (t), ematch(k1 y)" "(y) (t), ematch(k1) caliper(1e-9)" "(y) (t), ematch(k1) caliper(1e-8) dtolerance(1e-9)" {
     capture teffects nnmatch `call'
-    local rc = _rc
-    matrix b = (.)
-    matrix V = (.)
-    if `rc' == 0 matrix b = e(b)
-    if `rc' == 0 matrix V = e(V)
-    post `all' ("") ("`call'") (`rc') (b[1,1]) (sqrt(V[1,1])) (.) (.) (.) ("") ("") ("")
+    local line = _rc
+    if `line' == 0 {
+        matrix b = e(b)
+        matrix V = e(V)
+        local line = string(b[1,1], "%11.0g") + " " + string(sqrt(V[1,1]), "%11.0g")
+    }
+    local lines "`lines'`call': `line'; "
 }
+post `all' ("") ("`lines'")
 postclose `all'
 use "`results'", clear
 "#,
@@ -109,6 +115,18 @@ forvalues j = 1/4 {
 }
 capture tebalance summarize
 replace rc = _rc in 4
+* One line for each variable: where it is present, its sum and its sum weighted by the row.
+capture drop __*
+unab all : *
+generate str80 line = ""
+local row 0
+foreach name of local all {
+    local ++row
+    mata: v = st_data(., "`name'")
+    mata: st_local("line", "`name' " + strofreal(nonmissing(v)) + " " + strofreal(sum(v), "%11.0g") + " " + strofreal(sum(v :* (1::rows(v))), "%11.0g"))
+    quietly replace line = "`line'" in `row'
+}
+keep line
 "#,
     );
 }

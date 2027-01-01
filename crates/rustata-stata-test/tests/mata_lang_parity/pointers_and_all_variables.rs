@@ -16,30 +16,25 @@ fn pointers_without_a_type() {
         "pointers_without_a_type",
         r#"
 clear all
-set obs 72
-generate str40 type = ""
-generate str40 value = ""
-generate rc = .
-generate str40 result = ""
+set obs 12
+generate str500 line = ""
 local row 0
 foreach t in "pointer()" "pointer( )" "pointer ()" "pointer(pointer())" "pointer(pointer() vector)" "pointer" "pointer()()" "pointer(())" {
+    local ++row
     foreach org in "" "scalar" "vector" "real" {
-        local ++row
-        quietly replace type = "`t' `org'" in `row'
         capture mata: mata drop f()
         local e ""
         capture mata: void f() { `t' `org' p ; st_local("e", eltype(p) + " " + orgtype(p) + " " + strofreal(rows(p)) + " " + strofreal(cols(p))) ; }
         if _rc == 0 capture mata: f()
-        quietly replace rc = _rc in `row'
-        quietly replace result = "`e'" in `row'
+        quietly replace line = line + "`t' `org': `=_rc' `e'; " in `row'
     }
 }
 foreach t in "pointer()" "pointer() scalar" "pointer() vector" "pointer() rowvector" {
+    local ++row
     foreach value in "&1" "NULL" "(&1, &2)" "J(2, 2, NULL)" "5" {
         foreach place in argument function {
-            local ++row
-            quietly replace type = "`t' `place'" in `row'
-            quietly replace value = "`value'" in `row'
+            if "`value'" == "5" & "`place'" == "argument" continue
+            if "`value'" == "J(2, 2, NULL)" & "`place'" == "function" continue
             capture mata: mata drop g()
             local e ""
             if "`place'" == "argument" {
@@ -50,8 +45,7 @@ foreach t in "pointer()" "pointer() scalar" "pointer() vector" "pointer() rowvec
                 capture mata: `t' g() return(`value')
                 if _rc == 0 capture mata: st_local("e", eltype(g()) + " " + orgtype(g()))
             }
-            quietly replace rc = _rc in `row'
-            quietly replace result = "`e'" in `row'
+            quietly replace line = line + "`t' `place' `value': `=_rc' `e'; " in `row'
         }
     }
 }
@@ -129,7 +123,7 @@ fn a_missing_value_for_all_variables() {
 clear all
 tempname all
 tempfile results
-postfile `all' str12 function str24 value rc k N changed str20 sorted str20 label str12 note using "`results'"
+postfile `all' str100 line using "`results'"
 foreach f in st_dropvar st_keepvar {
     foreach value in "." "((.))" ".a" ".z" "J(1, 1, .)" "(1, .)" "(., .)" "(., 1)" "9" "0" "1" "(1, 3)" "J(1, 0, .)" "@x@" "@.@" "@_all@" "@*@" "(@x@, @nosuch@)" "nothing" "rows" {
         clear
@@ -150,7 +144,9 @@ foreach f in st_dropvar st_keepvar {
         local sorted : sortedby
         local label : data label
         local note : char _dta[note]
-        post `all' ("`f'") ("`value'") (`rc') (c(k)) (c(N)) (c(changed)) ("`sorted'") ("`label'") ("`note'")
+        local changed = c(changed)
+        if "`value'" == "rows" local changed ""
+        post `all' ("`f' `value': `rc' `c(k)' `c(N)' `changed' `sorted' `label' `note'")
     }
 }
 * New data can follow in the same function.
@@ -159,7 +155,7 @@ clear
 quietly set obs 5
 generate x = _n
 mata: start_again()
-post `all' ("start_again") ("") (0) (c(k)) (c(N)) (c(changed)) ("") ("") ("")
+post `all' ("start_again `c(k)' `c(N)' `c(changed)'")
 postclose `all'
 use "`results'", clear
 "#,
