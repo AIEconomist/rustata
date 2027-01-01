@@ -5127,11 +5127,11 @@ impl<'a> MParser<'a, '_> {
                 return Err(SessionError::runtime(111, "matrix not found"));
             }
             self.pos += 1;
-            let m = match v {
-                MVal::Scalar(c) => Cow::Owned(mat_literal_cell(c)),
-                other => other.require_matrix()?,
-            };
-            v = MVal::computed(mat_transpose(&m));
+            // The transpose of a number is that number, by which one can still divide (black-box Stata 19.5).
+            if !matches!(v, MVal::Scalar(_)) {
+                let m = v.require_matrix()?;
+                v = MVal::computed(mat_transpose(&m));
+            }
         }
         self.reject_glued_operand(primary_start)?;
         Ok(v)

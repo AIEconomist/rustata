@@ -1454,6 +1454,18 @@ pub fn resolve_varlist(
     Ok(out)
 }
 
+/// The variables that an `export` command writes: all of them without a list, and a repeated one
+/// each time.
+pub(crate) fn resolve_exported_vars(
+    dataset: &StataDataset,
+    raw: &str,
+) -> Result<Vec<String>, SessionError> {
+    if raw.trim().is_empty() {
+        return resolve_varlist(dataset, raw, true);
+    }
+    resolve_varlist_repeats(dataset, raw)
+}
+
 /// [`resolve_varlist`] without its removal of duplicates: `x x*` names `x` twice.
 pub(crate) fn resolve_varlist_repeats(
     dataset: &StataDataset,

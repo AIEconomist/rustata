@@ -336,3 +336,70 @@ try_all
         &format!("{PROGRAMS}{script}"),
     );
 }
+
+/// The option `favor()` of `reshape`, and what the commands without arguments check.
+#[test]
+fn reshape_takes_favor_and_checks_notes() {
+    let script = r#"
+program after
+    local rc = _rc
+    quietly ds
+    display `"`0': `rc' "' _N " `r(varlist)' [`: char _dta[ReS_favor]'] [`: char _dta[ReS_ver]']"
+end
+program small
+    args string
+    clear
+    quietly set obs 6
+    generate id = ceil(_n / 2)
+    generate t = mod(_n - 1, 2) + 1
+    generate y = _n
+    if "`string'" != "" quietly tostring t, replace
+end
+foreach option in "favor(memory)" "favor(speed)" "favor()" "favor( memory )" `"favor("speed")"' "favor(mem)" "favor(speed memory)" "fav(speed)" "favor" "favor(speed) favor(memory)" {
+    foreach before in "" memory speed {
+        foreach values in "" "2 7" "7 2" "7" "7 8" {
+            small
+            if "`before'" != "" reshape favor `before'
+            capture reshape wide y, i(id) j(t `values') `option'
+            after `"`before' j(t `values') `option'"'
+        }
+        capture reshape long
+        after "  long"
+    }
+    small
+    quietly reshape wide y, i(id) j(t)
+    capture reshape long y, i(id) j(t) `option'
+    after `"long `option'"'
+}
+foreach string in "" string {
+    foreach values in "7" "7 8" "1" "1 7" {
+        small `string'
+        quietly reshape wide y, i(id) j(t) `string'
+        quietly reshape long
+        char _dta[ReS_jv] "`values'"
+        capture reshape wide
+        after "`string' values `values'"
+    }
+    foreach note in "" " " "0" "1" "x" {
+        small `string'
+        quietly reshape wide y, i(id) j(t) `string'
+        quietly reshape long
+        char _dta[ReS_str] "`note'"
+        capture reshape long
+        after "`string' note <`note'> long"
+        capture reshape wide
+        after "`string' note <`note'> wide"
+    }
+}
+foreach value in " " " 1" "1 " "1 2" "" {
+    small string
+    quietly reshape wide y, i(id) j(t) string
+    quietly reshape long
+    quietly replace t = "`value'" in 2
+    capture reshape long
+    after "value <`value'>"
+}
+clear
+"#;
+    check("reshape_takes_favor_and_checks_notes", script);
+}
