@@ -2756,10 +2756,11 @@ fn exec_drawnorm(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
         return refuse(2000, "no observations");
     }
     let n = n as usize;
+    if !call.contains_key("clear") && n != old_n && session.dataset().is_dirty() {
+        return refuse(4, "no; dataset in memory has changed since last saved");
+    }
+    session.check_rng()?;
     if call.contains_key("clear") || n != old_n {
-        if !call.contains_key("clear") && session.dataset().is_dirty() {
-            return refuse(4, "no; dataset in memory has changed since last saved");
-        }
         crate::commands::data::exec_drop(session, "_all")?;
         let data = session.dataset_mut();
         data.replace_characteristics_raw(std::collections::BTreeMap::new());
