@@ -63,6 +63,7 @@ mod survival_cox_parity;
 mod tobit_limits_parity;
 mod truncated_count_limits_parity;
 mod undefined_statistics;
+mod var_exogenous_parity;
 mod wave2_mid_est_regressions;
 mod wave2a_m32_menbreg_parity;
 mod wave2c_m10_parity;
