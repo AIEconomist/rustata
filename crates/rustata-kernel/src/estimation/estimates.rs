@@ -3740,6 +3740,8 @@ pub fn exec_lrtest(session: &mut StataSession, rest: &str) -> Result<(), Session
         depvar: String,
         vcetype: String,
         prefix: String,
+        method: String,
+        k_f: Option<f64>,
     }
     let fetch = |name: &str| -> Result<LrModel, SessionError> {
         let store = if name == "." {
@@ -3774,7 +3776,10 @@ pub fn exec_lrtest(session: &mut StataSession, rest: &str) -> Result<(), Session
             .unwrap_or("")
             .to_ascii_lowercase();
         let prefix = store.get_macro("prefix").unwrap_or("").to_ascii_lowercase();
+        let method = store.get_macro("method").unwrap_or("").to_string();
         Ok(LrModel {
+            method,
+            k_f: get("k_f"),
             ll,
             df,
             n,
@@ -3826,6 +3831,22 @@ pub fn exec_lrtest(session: &mut StataSession, rest: &str) -> Result<(), Session
                     mod1.cmd, mod2.cmd
                 ),
             ));
+        }
+        // Black-box: Stata looks at this only while the results of such a model are the active ones.
+        let active = session.e_returns().get_macro("cmd").unwrap_or("");
+        if matches!(active, "mixed" | "xtmixed" | "xtmelogit" | "meglm")
+            && [&mod1, &mod2].iter().any(|model| model.method == "REML")
+        {
+            let text = if mod1.method != mod2.method {
+                "one model was fitted by ML and the other one by REML"
+            } else if mod1.k_f != mod2.k_f {
+                "REML likelihoods of models with different fixed effects cannot be compared"
+            } else {
+                ""
+            };
+            if !text.is_empty() {
+                return Err(SessionError::runtime(498, text));
+            }
         }
         if df_override.is_none() && (mod1.df - mod2.df).abs() < 0.5 {
             return Err(SessionError::runtime(

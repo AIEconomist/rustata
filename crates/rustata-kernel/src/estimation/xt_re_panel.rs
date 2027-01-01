@@ -95,6 +95,9 @@ struct PanelMl<'a> {
     nodes: (Vec<f64>, Vec<f64>),
     /// The nodes follow mean and variance of the effect given the outcomes (`mvaghermite`).
     adaptive: bool,
+    /// Black-box: for `vce(robust)` and `vce(cluster)`, `probit` counts an outcome further away than
+    /// 6 as if it were at 6.
+    near: bool,
     shares: PanelShares,
     state: Mutex<State>,
 }
@@ -170,7 +173,7 @@ impl PanelMl<'_> {
         panel: usize,
         eta: &[f64],
         effects: &[f64],
-        derivs: Option<[&mut [f64]; 2]>,
+        mut derivs: Option<[&mut [f64]; 2]>,
     ) -> Option<Vec<f64>> {
         let (link, signs) = self.binary.as_ref()?;
         let of = |all: &[f64]| -> Vec<f64> { self.panels[panel].iter().map(|&i| all[i]).collect() };
@@ -180,9 +183,27 @@ impl PanelMl<'_> {
             index: &of(eta),
         };
         let mut sums = vec![0.0; effects.len()];
-        match derivs {
-            Some(derivs) => rows.add_lls_with_derivs(effects, &mut sums, derivs),
+        match &mut derivs {
+            Some([d1, d2]) => rows.add_lls_with_derivs(effects, &mut sums, [d1, d2]),
             None => rows.add_lls(effects, &mut sums),
+        }
+        if self.near && matches!(link, Link::Probit) {
+            let n = rows.signs.len();
+            for (node, (sum, effect)) in sums.iter_mut().zip(effects).enumerate() {
+                let index = rows.signs.iter().zip(rows.index);
+                let at: Vec<f64> = index.map(|(sign, eta)| sign * (eta + effect)).collect();
+                if at.iter().all(|t| *t >= -6.0) {
+                    continue;
+                }
+                *sum = 0.0;
+                for (k, t) in at.iter().enumerate() {
+                    let (ll, mills, slope) = ln_norm_cdf_inv_mills_and_deriv(t.max(-6.0));
+                    *sum += ll;
+                    if let Some([d1, d2]) = derivs.as_mut().filter(|_| *t < -6.0) {
+                        (d1[node * n + k], d2[node * n + k]) = (rows.signs[k] * mills, slope);
+                    }
+                }
+            }
         }
         Some(sums)
     }
@@ -432,6 +453,13 @@ impl PanelMl<'_> {
         let all = self.shares.map(own)?;
         let alone = |(at, apart): ([f64; 2], bool)| (!apart).then_some(at);
         all.into_iter().map(alone).collect()
+    }
+
+    /// The log likelihood without weights if the nodes stand at `places`.
+    fn loglik_from(&self, b: &[f64], places: &[[f64; 2]]) -> f64 {
+        let eta = self.indices(b);
+        let own = |panel: usize| Some(self.integrate(panel, &eta, b, places[panel]).ll);
+        self.shares.map(own).unwrap_or_default().into_iter().sum()
     }
 
     /// The derivatives, and the scores of each panel.
@@ -741,6 +769,7 @@ pub(crate) fn fit_binary(
         panels: data.panels,
         nodes: gauss_hermite_normal_log(points),
         adaptive: false,
+        near: false,
         shares: PanelShares::new(threads, data.panels.iter().map(Vec::len), points, |rows| {
             18 * rows + points * (data.px + 4)
         }),
@@ -779,15 +808,17 @@ pub(crate) fn fit_binary(
     let effect = fit.b[fit.b.len() - 1];
     let short = data.panels.iter().all(|rows| rows.len() <= 8);
     let known = !adaptive || points >= 30 || effect <= if short { 4.0 } else { 2.0 };
-    let places = known.then(|| problem.sandwich_places(&fit.b));
-    let parts = places
-        .flatten()
-        .map(|places| problem.evaluate_for(&fit.b, Some(places)));
+    problem.near = true;
+    let places = known.then(|| problem.sandwich_places(&fit.b)).flatten();
+    problem.near = false;
+    let ll = places.as_ref().map(|at| problem.loglik_from(&fit.b, at));
+    problem.near = true;
+    let parts = places.map(|places| problem.evaluate_for(&fit.b, Some(places)));
     let sound = |(at, _): &Sandwich| {
         let p = fit.b.len();
         let [bread, own] = [at, &fit.derivs].map(|at| sym_invsym_pivoted(&at.neg_h, p).0);
         let open = |k: usize| bread[k] == 0.0 && own[k] != 0.0 && at.neg_h[k].abs() > 1e-6;
-        let moved = effect > 0.0 && (at.ll - fit.derivs.ll).abs() > 0.5;
+        let moved = effect > 0.0 && ll.is_none_or(|ll| (ll - fit.derivs.ll).abs() > 0.5);
         !moved && !(0..p).any(|k| open(k * (p + 1)))
     };
     let text = "vce(robust) and vce(cluster) are not supported for this fit: the random effects are too large, or their quadrature is not stable enough, for a reliable variance";
@@ -1171,6 +1202,7 @@ fn fit(
         panels: &panels,
         nodes: gauss_hermite_normal_log(points),
         adaptive,
+        near: false,
         shares: PanelShares::new(
             threads,
             panels.iter().map(Vec::len),
