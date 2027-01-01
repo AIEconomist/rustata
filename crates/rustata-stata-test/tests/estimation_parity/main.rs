@@ -51,6 +51,7 @@ mod omitted_term_parity;
 mod postest_resampling_parity;
 mod prefix_replications_parity;
 mod program_results_parity;
+mod ratio_parity;
 mod rdrobust_parity;
 mod reghdfe;
 mod regress;

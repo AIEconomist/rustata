@@ -966,7 +966,7 @@ impl EstimationResult {
         let is_session_level_aware = !svy
             && matches!(
                 cmd_name,
-                "regress" | "mean" | "proportion" | "total" | "bootstrap" | "margins"
+                "regress" | "mean" | "proportion" | "ratio" | "total" | "bootstrap" | "margins"
             );
         // Most estimators pass the default 95 when `level()` was not given: the session's level
         // (`set level`) applies then, on bare replays (`is_replay || is_replay_publish`) without an
@@ -982,7 +982,8 @@ impl EstimationResult {
             level
         };
         let effective_notable = display.notable || (!is_any_replay && hints.notable);
-        let effective_eform = display.eform || (!is_any_replay && hints.eform);
+        let effective_eform =
+            display.eform || (!is_any_replay && hints.eform && cmd_name != "ratio");
         let effective_eform_title = if !is_any_replay {
             hints.eform_title
         } else {
@@ -991,7 +992,7 @@ impl EstimationResult {
         let effective_vsquish = !is_any_replay && hints.vsquish;
 
         // The `svy` prefix posts its table all the same, except for the summary commands.
-        let summary = matches!(cmd_name, "mean" | "total");
+        let summary = matches!(cmd_name, "mean" | "ratio" | "total");
         let is_table_command = TABLE_COMMANDS.contains(&cmd_name);
         if display.notable && (!svy || summary || !is_table_command)
             || effective_notable && is_table_command && !svy
@@ -1007,7 +1008,7 @@ impl EstimationResult {
             let r = session.r_returns_mut();
             r.clear();
             if svysum {
-                let value = f64::from(u8::from(cmd_name == "total" || svy));
+                let value = f64::from(u8::from(matches!(cmd_name, "total" | "ratio") || svy));
                 r.set_scalar("is_svysum", StataScalar::from_f64(value));
             }
             return level;
@@ -1101,6 +1102,9 @@ impl EstimationResult {
         let mut lines = Vec::new();
         if !session.output_enabled() {
             return lines;
+        }
+        if self.cmd == "ratio" {
+            return super::mean::ratio::table_lines(self, session, level, display);
         }
         if !display.noheader {
             lines = self.header_lines();
@@ -1224,7 +1228,7 @@ impl EstimationResult {
         }
     }
 
-    fn scalar_f64(&self, key: &str) -> Option<f64> {
+    pub(super) fn scalar_f64(&self, key: &str) -> Option<f64> {
         match self.scalars.get(key) {
             Some(StataScalar::Float(v)) if v.is_finite() => Some(*v),
             _ => None,
@@ -1255,11 +1259,16 @@ impl EstimationResult {
     }
 
     /// Whether `r(table)` has no estimate in column `i`. Black-box Stata 19.5: `mean` and `total`
-    /// have none for a group whose weights are all zero (`e(error)` = 3), where `e(b)` has a zero.
+    /// have none for a group whose weights are all zero (`e(error)` = 3), where `e(b)` has a zero,
+    /// and `ratio` has none for a denominator of zero (4) either.
     pub(crate) fn is_unweighted(cmd: &str, errors: Option<&StataMatrix>, i: usize) -> bool {
         let error = errors.and_then(|errors| errors.values.get(i));
-        matches!(cmd, "mean" | "total")
-            && matches!(error, Some(MatrixCell::Finite(code)) if *code == 3.0)
+        let without: &[f64] = match cmd {
+            "mean" | "total" => &[3.0],
+            "ratio" => &[3.0, 4.0],
+            _ => &[],
+        };
+        matches!(error, Some(MatrixCell::Finite(code)) if without.contains(code))
     }
 
     /// Stata's 9-row `r(table)` with optional exponentiated form (`eform = true` for `stcox`
@@ -1316,7 +1325,8 @@ impl EstimationResult {
                 values[5 * k + i] = cell(ul.map(f64::exp));
             } else {
                 values[i] = cell(Some(b));
-                values[k + i] = cell(se);
+                let is_constant = b.is_finite() && self.is_constant_ratio(i, var);
+                values[k + i] = cell(se.or(is_constant.then_some(0.0)));
                 if is_cut_aux {
                     values[2 * k + i] = MatrixCell::Missing(crate::session::StataMissing::B);
                     values[3 * k + i] = MatrixCell::Missing(crate::session::StataMissing::B);
@@ -1346,6 +1356,17 @@ impl EstimationResult {
             values,
             notes: Default::default(),
         }
+    }
+
+    /// Whether column `i` is a ratio that is the same in all its rows. Black-box Stata 19.5: its
+    /// standard error is zero, but not with `svy:`, in one row only or for a group of zeros.
+    fn is_constant_ratio(&self, i: usize, var: f64) -> bool {
+        let count = |name| self.extra_matrices.get(name)?.values.get(i);
+        self.cmd == "ratio"
+            && var == 0.0
+            && !self.macros.contains_key("prefix")
+            && count("error") != Some(&MatrixCell::Finite(1.0))
+            && matches!(count("_N"), Some(MatrixCell::Finite(n)) if *n > 1.0)
     }
 
     /// The distinct equation names of `e(b)`, in order.
@@ -1682,6 +1703,7 @@ const TABLE_COMMANDS: &[&str] = &[
     "ppmlhdfe",
     "probit",
     "qreg",
+    "ratio",
     "regress",
     "reghdfe",
     "rreg",
@@ -2100,6 +2122,7 @@ fn stata_scalar_posting_order(cmd: &str) -> &'static [&'static str] {
             "rank",
         ],
         "mean" => &["df_r", "N_over", "N", "version", "k_eq", "rank"],
+        "ratio" => &["df_r", "N_over", "N", "version", "k_eq", "k_eform", "rank"],
         _ => &[],
     }
 }
