@@ -73,6 +73,7 @@ fn robust_variance_that_is_not_known() {
         "xtlogit y x z, vce(cluster id)",
         &few,
         &usual,
+        TINY,
     ] {
         let error = session.run_script(fit).expect_err("no robust variance");
         assert_eq!(error.rc(), 498, "{error}");
@@ -169,6 +170,22 @@ foreach fit in "4 xtlogit intmethod(ghermite)" "4 xtlogit intpoints(30)" "0 xtlo
     matrix V = V \ (S[1, 1], S[2, 2], S[3, 3], cond(S[4, 4] < 1, S[4, 4], 0), e(chi2))
 }
 "#;
+
+/// The likelihood of some panels is below `exp(-708)` at the outer nodes. So Stata's variance of the
+/// constant is 25 times too large, and that of the effect a quarter of what it should be.
+const TINY: &str = r"
+clear
+set seed 805
+quietly set obs 50
+generate id = _n
+generate double u = 6 * rnormal()
+quietly expand 9
+generate double x = rnormal()
+generate double z = runiform() < .5
+generate byte y = .2 + .7 * x - .4 * z + u + rnormal() > 0
+quietly xtset id
+xtprobit y x z, vce(robust)
+";
 
 const LARGE: &str = r#"
 matrix FITS = J(1, 2, .)

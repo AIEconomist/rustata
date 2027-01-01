@@ -825,9 +825,10 @@ pub(crate) fn fit_binary(
     let small = !adaptive || points >= 30 || effect <= if short { 4.0 } else { 2.0 };
     problem.near = true;
     let places = problem.sandwich_places(&fit.b);
+    // The likelihood itself is smaller than what `near` leaves of it.
+    problem.near = false;
     let places =
         places.filter(|places| small || (effect <= 4.0 && problem.all_normal(&fit.b, places)));
-    problem.near = false;
     let ll = places.as_ref().map(|at| problem.loglik_from(&fit.b, at));
     problem.near = true;
     let parts = places.map(|places| problem.evaluate_for(&fit.b, Some(places)));
