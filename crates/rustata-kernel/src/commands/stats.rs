@@ -3043,6 +3043,7 @@ fn central_t_cdf(t: f64, df: f64) -> f64 {
     if t >= 0.0 { 1.0 - 0.5 * ib } else { 0.5 * ib }
 }
 
+/// Infinite where no number is large enough, as with nearly no degrees of freedom.
 fn inv_central_t(p: f64, df: f64) -> f64 {
     if (p - 0.5).abs() <= 1e-15 {
         return 0.0;
@@ -3051,7 +3052,10 @@ fn inv_central_t(p: f64, df: f64) -> f64 {
         return -inv_central_t(1.0 - p, df);
     }
     let mut hi = inv_std_normal(p).max(1.0);
-    while central_t_cdf(hi, df) < p && hi < 1e9 {
+    while central_t_cdf(hi, df) < p {
+        if hi >= 1e9 {
+            return f64::INFINITY;
+        }
         hi *= 2.0;
     }
     let mut lo = 0.0_f64;
@@ -3066,57 +3070,15 @@ fn inv_central_t(p: f64, df: f64) -> f64 {
     0.5 * (lo + hi)
 }
 
-/// Exact noncentral-t CDF `P(T_{df, ncp} <= t)` via Lenth's Poisson-weighted incomplete beta
-/// series (accurate to ~1e-12 across finite `df` and `ncp`).
+/// `P(T_{df, ncp} <= t)`, and that of a normal distribution where the degrees of freedom have (nearly) no end.
 fn noncentral_t_cdf(t: f64, df: f64, ncp: f64) -> f64 {
+    if t.is_infinite() {
+        return if t > 0.0 { 1.0 } else { 0.0 };
+    }
     if !df.is_finite() || df > 1e7 {
         return std_normal_cdf(t - ncp);
     }
-    if t < 0.0 {
-        return 1.0 - noncentral_t_cdf(-t, df, -ncp);
-    }
-    if ncp == 0.0 {
-        return central_t_cdf(t, df);
-    }
-    let x = (t * t) / (t * t + df);
-    let lam = 0.5 * ncp * ncp;
-    let base = std_normal_cdf(-ncp);
-    // Start around Poisson mode k0 = floor(lam) to avoid underflow when lam is large.
-    let k0 = lam.floor() as usize;
-    let log_pois =
-        |k: usize| -> f64 { -lam + (k as f64) * lam.ln() - ln_gamma_lanczos((k + 1) as f64) };
-    let log_q =
-        |k: usize| -> f64 { -lam + (k as f64 + 0.5) * lam.ln() - ln_gamma_lanczos(k as f64 + 1.5) };
-    let sign_ncp = if ncp >= 0.0 { 1.0 } else { -1.0 };
-    let term_at = |k: usize| -> f64 {
-        let pk = log_pois(k).exp();
-        let qk = sign_ncp * log_q(k).exp();
-        let i1 = reg_inc_beta(k as f64 + 0.5, 0.5 * df, x);
-        let i2 = reg_inc_beta(k as f64 + 1.0, 0.5 * df, x);
-        0.5 * (pk * i1 + qk * i2)
-    };
-    let mut sum = term_at(k0);
-    // Walk upwards from k0
-    let mut k = k0 + 1;
-    while k < k0 + 400 {
-        let term = term_at(k);
-        sum += term;
-        if term.abs() <= 1e-14 * (sum.abs() + base.abs() + 1e-30) {
-            break;
-        }
-        k += 1;
-    }
-    // Walk downwards from k0
-    let mut k_down = k0;
-    while k_down > 0 {
-        k_down -= 1;
-        let term = term_at(k_down);
-        sum += term;
-        if term.abs() <= 1e-14 * (sum.abs() + base.abs() + 1e-30) {
-            break;
-        }
-    }
-    (base + sum).clamp(0.0, 1.0)
+    crate::estimation::postest::noncentral_t_cdf(df, ncp, t)
 }
 
 fn t_test_power(df: f64, ncp: f64, alpha: f64, onesided: bool, known_sd: bool) -> f64 {
@@ -9573,5 +9535,74 @@ mod odds_tails {
             }
         }
         assert!(left_out > 100 && zero > 0, "{left_out} {zero}");
+    }
+}
+
+#[cfg(test)]
+mod noncentral_t_tests {
+    use super::{inv_central_t, ln_gamma_lanczos, reg_inc_beta, t_test_power};
+
+    /// The numbers are those of Stata 19.5. The first two kinds of designs are those of sums that ended too early: far above
+    /// their largest term, and at a term of zero between others.
+    #[test]
+    fn powers_are_those_of_stata() {
+        let one_mean = |n: f64, delta: f64, alpha: f64, onesided: bool| {
+            t_test_power(n - 1.0, delta * n.sqrt(), alpha, onesided, false)
+        };
+        for (n, delta, alpha, onesided, wanted) in [
+            (125.0, 0.4, 0.38, true, 0.999_984_487_593_701),
+            (137.0, 0.4, 0.38, true, 0.999_993_944_867_694),
+            (138.0, 0.4, 0.38, true, 0.999_994_401_194_176),
+            (2.0, 85.0, 0.005, false, 0.654_882_941_713_31),
+        ] {
+            let power = one_mean(n, delta, alpha, onesided);
+            assert!((power - wanted).abs() < 1e-11, "{n} {delta}: {power}");
+        }
+        let two_means = |n: f64, delta: f64| {
+            t_test_power(2.0 * n - 2.0, delta / (2.0 / n).sqrt(), 0.05, false, false)
+        };
+        let power = two_means(6.0, 1.279_397_349_422_684_5);
+        assert!((power - 0.516_698_545_502).abs() < 1e-11, "{power}");
+    }
+
+    /// The power grows with the sample, also where the sum starts far above its largest term.
+    #[test]
+    fn the_power_of_a_larger_sample_is_larger() {
+        for (delta, alpha, most) in [(0.4, 0.38, 160), (0.4, 0.49, 120), (0.9, 0.2, 45)] {
+            let mut before = 0.0;
+            for n in 2..most {
+                let n = f64::from(n);
+                let power = t_test_power(n - 1.0, delta * n.sqrt(), alpha, true, false);
+                assert!(power > before, "{delta} {alpha} {n}: {before} {power}");
+                before = power;
+            }
+        }
+    }
+
+    /// Where the terms of the series change their sign, one of them may be zero, which must not end it.
+    #[test]
+    fn a_zero_between_other_terms_does_not_end_the_series() {
+        let mut crossings = 0;
+        for df in [10.0, 20.0, 50.0, 98.0] {
+            for k in [1.0, 2.0, 3.0, 7.0] {
+                let at = inv_central_t(0.975, df);
+                let x = at * at / (at * at + df);
+                let share = reg_inc_beta(k + 0.5, 0.5 * df, x) / reg_inc_beta(k + 1.0, 0.5 * df, x);
+                let root = (ln_gamma_lanczos(k + 1.5) - ln_gamma_lanczos(k + 1.0)).exp() * share;
+                let zero = 2_f64.sqrt() * root;
+                crossings += usize::from(0.5 * zero * zero >= k + 1.0);
+                let power = |ncp: f64| t_test_power(df, ncp, 0.05, false, false);
+                let (below, above) = (power(zero * (1.0 - 1e-6)), power(zero * (1.0 + 1e-6)));
+                for step in -8..=8 {
+                    let ncp = zero * (1.0 + f64::from(step) * 1e-14);
+                    let p = power(ncp);
+                    assert!(
+                        below < p && p < above,
+                        "{df} {k} {step}: {below} {p} {above}"
+                    );
+                }
+            }
+        }
+        assert!(crossings >= 8, "{crossings}");
     }
 }

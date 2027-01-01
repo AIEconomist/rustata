@@ -13173,7 +13173,7 @@ fn two_sample_summary(
 /// - `I_x(a - 1, b) = I_x(a, b) + g(a - 1, b, x)`, `g(a - 1) = g(a) * a / ((a - 1 + b) * x)`
 ///
 /// where `g(a, b, x) = Gamma(a + b) / (Gamma(a + 1) * Gamma(b)) * x^a * (1 - x)^b`.
-fn noncentral_t_cdf(df: f64, ncp: f64, t: f64) -> f64 {
+pub(crate) fn noncentral_t_cdf(df: f64, ncp: f64, t: f64) -> f64 {
     use statrs::function::beta::beta_reg;
     use statrs::function::gamma::ln_gamma;
 

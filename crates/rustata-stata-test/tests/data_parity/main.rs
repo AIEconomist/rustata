@@ -36,6 +36,7 @@ mod mata_display;
 mod number_functions;
 mod order_of_ties;
 mod over_groups;
+mod power_of_means;
 mod preserved_frames;
 mod printed_tables;
 mod program_calls;
