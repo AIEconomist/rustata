@@ -84,6 +84,7 @@ mod contour;
 mod export;
 mod gr_edit;
 mod marginsplot;
+mod pie;
 mod smooth;
 mod standalone;
 
@@ -347,7 +348,7 @@ pub fn exec_graph(session: &mut StataSession, rest: &str) -> Result<(), SessionE
             session.r_returns_mut().clear();
             let tail = relocate_post_option_qualifiers(tail)?;
             let list = leading_list(&tail, crate::estimation::sample::extract_weight_clause);
-            with_lags(session, &tail, list, bar::exec_graph_pie)
+            with_lags(session, &tail, list, pie::exec_graph_pie)
         }
         "matrix" => {
             session.r_returns_mut().clear();
@@ -926,8 +927,6 @@ const MARKER_SIZES: &str = "marker_sizes";
 const MARKER_LABELS: &str = "marker_labels";
 /// Metadata key of the colors of reference lines: `[[whether it is a y line, its place, color]]`.
 const LINE_COLORS: &str = "line_colors";
-/// Metadata key of the colors of the slices of a pie: `{layer: [[fill, outline] or null]}`.
-const BAR_COLORS: &str = "bar_colors";
 /// Metadata key of the x axes of a graph with others than the first one.
 const OTHER_X: &str = "other_x";
 /// Metadata key of the layers whose bars or areas start at 0 without `base()`: `{layer: true}`.
@@ -16729,6 +16728,14 @@ fn legend_entries(spec: &PlotSpec) -> Vec<LegendEntry> {
             _ => true,
         })
     };
+    if let Some(pie) = pie::Chart::of(spec) {
+        let keys: Vec<LayerStyle> = pie.keys().collect();
+        let key = |i: usize| {
+            let label = spec.legend.labels.get(i).cloned().unwrap_or_default();
+            Some((KeyShape::Bar, 0, keys.get(i)?.clone(), label))
+        };
+        return order.into_iter().filter_map(key).collect();
+    }
     order
         .into_iter()
         .filter(|&i| i < series.len())
@@ -16967,8 +16974,9 @@ impl Layout {
             right: Vec::new(),
         };
 
+        let is_pie = spec.metadata.contains_key(pie::PIE);
         match mode {
-            Mode::Cartesian if is_flag(spec, "map_mode") && !by => {
+            Mode::Cartesian if (is_flag(spec, "map_mode") || is_pie) && !by => {
                 // Geographic choropleth map canvas: no numeric axes/gridlines, aspect-ratio
                 // preserving coordinate projection inside the plot rectangle.
                 let m_left = PAD_L;
@@ -17211,6 +17219,10 @@ impl Layout {
                 layout.y = y_axis;
                 layout.x_axis = layout.x.spec();
                 layout.y_axis = layout.y.spec();
+                if is_pie {
+                    layout.x.ticks.clear();
+                    layout.y.ticks.clear();
+                }
             }
             Mode::CoefHorizontal => {
                 let w_term = coef_rows
@@ -17661,12 +17673,13 @@ fn render_with_layout(spec: &PlotSpec, layout: &Layout) -> String {
         out,
         "<rect class=\"rs-canvas\" width=\"720\" height=\"{h}\" fill=\"{CANVAS}\"/>"
     );
-    if !is_flag(spec, "map_mode") {
+    let has_axes = !is_flag(spec, "map_mode") && !spec.metadata.contains_key(pie::PIE);
+    if has_axes {
         write_grid(&mut out, layout);
     }
     write_refs(&mut out, spec, layout);
     write_marks(&mut out, spec, layout);
-    if !is_flag(spec, "map_mode") {
+    if has_axes {
         write_axes(&mut out, layout);
     }
     write_text(&mut out, spec, layout);
@@ -17680,6 +17693,7 @@ fn render_with_layout(spec: &PlotSpec, layout: &Layout) -> String {
 fn describe(spec: &PlotSpec) -> String {
     let x = spec.x_title.clone().unwrap_or_else(|| "x".into());
     match spec.kind {
+        _ if spec.metadata.contains_key(pie::PIE) => "Pie chart".into(),
         PlotKind::Histogram => format!("Histogram of {x}"),
         PlotKind::Binscatter => format!(
             "Binned scatter of {} against {x}",
@@ -17954,6 +17968,7 @@ fn write_marks(out: &mut String, spec: &PlotSpec, layout: &Layout) {
         .filter(|(_, l)| matches!(l, PlotLayer::Bar { .. }))
         .map(|(i, _)| i)
         .collect();
+    let pie = pie::Chart::of(spec);
     for (i, layer) in spec.layers.iter().enumerate() {
         let alt;
         let axis = layer_axes(spec, i).first().copied();
@@ -17976,6 +17991,10 @@ fn write_marks(out: &mut String, spec: &PlotSpec, layout: &Layout) {
         let markers = |opacity, ring| colors::marker_attrs(style, col, opacity, ring);
         let fill = |usual| colors::paint_attr("fill", style.fill.as_deref().unwrap_or(usual));
         let to_px = |&(x, y): &(f64, f64)| (layout.xs(x, f), layout.ys(y, f));
+        if let (Some(pie), PlotLayer::Bar { bars, .. }) = (&pie, layer) {
+            pie.draw(out, i, bars, f);
+            continue;
+        }
         match layer {
             PlotLayer::Scatter { points, .. } => {
                 let n = points.len();
@@ -18077,19 +18096,6 @@ fn write_marks(out: &mut String, spec: &PlotSpec, layout: &Layout) {
                     fill(tint(slot)),
                     colors::paint_attr("stroke", edge)
                 );
-                let slices = spec.metadata.get(BAR_COLORS);
-                let slices = slices.and_then(|layers| layers.get(i.to_string()));
-                let slice_attrs = |k: usize| {
-                    let given = slices.and_then(|slices| slices.get(k));
-                    let given = |i: usize| given.and_then(|colors| colors.get(i)?.as_str());
-                    ["fill", "stroke"]
-                        .iter()
-                        .enumerate()
-                        .fold(String::new(), |all, (i, name)| {
-                            let attr = given(i).map(|color| colors::paint_attr(name, color));
-                            attr.map_or(all.clone(), |attr| format!("{all} {attr}"))
-                        })
-                };
                 // `graph hbar, by()` draws them on their side.
                 let on_side = spec.orientation == Orientation::Horizontal;
                 let along = |v| {
@@ -18126,12 +18132,11 @@ fn write_marks(out: &mut String, spec: &PlotSpec, layout: &Layout) {
                     let [(x, width), (y, height)] = if on_side { [bar, at] } else { [at, bar] };
                     let _ = write!(
                         out,
-                        "<rect x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\"{}/>",
+                        "<rect x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\"/>",
                         c(x),
                         c(y),
                         c(width),
-                        c(height),
-                        slice_attrs(k)
+                        c(height)
                     );
                     write_marker_label(out, spec, i, k, (along(v), yv), 0.0);
                 }
@@ -18913,21 +18918,28 @@ fn write_legend_items(out: &mut String, items: &[LegendItem], legend_top: f64, d
                 );
             }
             KeyShape::Connected => {
+                let y = c(ym);
                 let _ = write!(
                     s,
                     "<line x1=\"{}\" y1=\"{y}\" x2=\"{}\" y2=\"{y}\" {stroke} \
-                     stroke-width=\"2\"{dash}/><circle cx=\"{}\" cy=\"{y}\" r=\"3\" \
-                     {} {} stroke-width=\"1\"/>",
+                     stroke-width=\"2\"{dash}/>",
                     c(x),
-                    c(x + 18.0),
-                    c(x + 9.0),
-                    fill(col),
-                    match style.outline {
-                        Some(_) => edge,
-                        None => format!("stroke=\"{CANVAS}\""),
-                    },
-                    y = c(ym)
+                    c(x + 18.0)
                 );
+                let marker = style.marker.as_deref().unwrap_or("");
+                let (inside, ring) = match style.outline {
+                    Some(_) if marker.ends_with("hollow") => (CANVAS, edge),
+                    Some(_) => (col, edge),
+                    None => (col, format!("stroke=\"{CANVAS}\"")),
+                };
+                if style.outline.is_some() || style.fill.as_deref() != Some("none") {
+                    let _ = write!(
+                        s,
+                        "<circle cx=\"{}\" cy=\"{y}\" r=\"3\" {} {ring} stroke-width=\"1\"/>",
+                        c(x + 9.0),
+                        fill(inside)
+                    );
+                }
             }
             KeyShape::Bar => {
                 let _ = write!(
@@ -18958,10 +18970,14 @@ fn write_legend_items(out: &mut String, items: &[LegendItem], legend_top: f64, d
                         fill(col)
                     );
                 } else if style.fill_opacity.is_some_and(|v| v >= 0.99) {
+                    let edge = match style.outline {
+                        Some(_) => edge,
+                        None => format!("stroke=\"{SPINE}\""),
+                    };
                     let _ = write!(
                         s,
                         "<rect x=\"{}\" y=\"{y}\" width=\"12\" height=\"10\" fill=\"{col}\" \
-                         stroke=\"{SPINE}\" stroke-width=\"0.75\"/>",
+                         {edge} stroke-width=\"0.75\"/>",
                         c(x),
                         y = c(ym - 5.0)
                     );
@@ -19803,7 +19819,7 @@ replace a = . in 1
         )
         .unwrap();
         s.run_script("graph pie a b, by(h) nodraw\n").unwrap();
-        let pie_by = s.plots().last().unwrap().clone();
+        let pie_by = drawable(s.plots().last().unwrap());
         assert_eq!(
             pie_by.panels.len(),
             2,
@@ -19838,7 +19854,7 @@ label values k kl
         .unwrap();
         s.run_script("graph pie val, over(k) by(h) nodraw\n")
             .unwrap();
-        let pie_ov_by = s.plots().last().unwrap().clone();
+        let pie_ov_by = drawable(s.plots().last().unwrap());
         let tick_lbls: Vec<&str> = pie_ov_by.x_ticks.iter().map(|t| t.label.as_str()).collect();
         assert_eq!(tick_lbls, vec!["One", "Two", "Three"]);
         assert_eq!(pie_ov_by.layers.len(), 2);

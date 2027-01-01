@@ -260,7 +260,7 @@ fn reads_other_rows(expr: &Expr, only_lags: bool) -> bool {
 /// The rows of `if` and `in`. Black-box Stata 19.5: `by()` sorts the rows first, so `_n` and `sum()`
 /// count in its order, once among all rows and once among those with levels of `over()`; a row must
 /// pass both times. `in` is `r(190)`. Pies have no `overs`.
-fn mask_of(
+pub(super) fn mask_of(
     session: &mut StataSession,
     by: Option<&ByOptions>,
     (if_expr, in_range): (Option<&str>, Option<&InRange>),
@@ -411,8 +411,8 @@ fn check_time_order(
 
 /// One `over()` grouping, or `yvaroptions()` without a variable.
 #[derive(Debug, Clone, Default)]
-struct Over {
-    var: String,
+pub(super) struct Over {
+    pub(super) var: String,
     /// Whether there are options, apart from `nolabel`.
     is_given: bool,
     missing: bool,
@@ -440,7 +440,7 @@ impl Over {
     }
 }
 
-fn parse_over(session: &StataSession, arg: &str) -> Result<Over, SessionError> {
+pub(super) fn parse_over(session: &StataSession, arg: &str) -> Result<Over, SessionError> {
     let (main, sub) = split_options(arg);
     let vars = resolve_varlist(session.dataset(), main, false)?;
     let [var] = vars.as_slice() else {
@@ -1184,7 +1184,7 @@ pub(super) fn exec_graph_bar(
         } else if opt_is(n, "nolabel", 5) {
             nolabel = true;
         } else if (n == "bar" && !is_dot) || (is_dot && opt_is(n, "marker", 3)) {
-            colors.take(&opt, false)?;
+            colors.take(&opt)?;
         } else if opt_is(n, "intensity", 3) {
             intensity = opt.arg.as_deref().map_or(1.0, colors::intensity);
         } else if [
@@ -1671,7 +1671,7 @@ pub(super) fn exec_graph_box(
         } else if opt_is(n, "nooutsides", 5) {
             nooutsides = true;
         } else if n == "box" || opt_is(n, "marker", 3) {
-            colors[usize::from(n != "box")].take(&opt, false)?;
+            colors[usize::from(n != "box")].take(&opt)?;
         } else if [
             ("xtitle", 2),
             ("xlabels", 2),
@@ -1941,393 +1941,5 @@ pub(super) fn exec_graph_box(
             "categories": drawn[0].texts,
         }),
     );
-    record_plot(session, spec, gopts.target())
-}
-
-/// `graph pie varlist [if] [in] [weight] [, options]` or `graph pie [varname] [if] [in] [weight],
-/// over(varname) [options]`.
-pub(super) fn exec_graph_pie(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
-    let (main_raw, opts_raw) = split_options(rest);
-    let (main_no_wt, weight_spec) = crate::estimation::sample::extract_weight_clause(main_raw)?;
-    let (vars_raw, if_expr, in_range) = extract_if_in(&main_no_wt)?;
-    let mut over_opt: Option<Over> = None;
-    let mut gopts = GraphOptions::default();
-    let mut sort = false;
-    let mut descending = false;
-    let mut missing = false;
-    let mut casewise = false;
-    let (mut colors, mut intensity) = (colors::NumberedColors::default(), 0.9);
-    for opt in graph_options(opts_raw)? {
-        let n = opt.name.as_str();
-        if n == "over" {
-            if over_opt.is_some() {
-                return Err(SessionError::runtime(
-                    198,
-                    "only one over() option allowed on graph pie",
-                ));
-            }
-            let over = opt.arg.as_deref().unwrap_or("");
-            if !split_options(over).1.trim().is_empty() {
-                return Err(SessionError::option_not_allowed("over(, ...)"));
-            }
-            over_opt = Some(parse_over(session, over)?);
-        } else if n == "sort" {
-            sort = true;
-        } else if opt_is(n, "descending", 4) {
-            descending = true;
-        } else if opt_is(n, "missing", 4) {
-            missing = true;
-        } else if n == "cw" {
-            casewise = true;
-        } else if n == "pie" {
-            colors.take(&opt, true)?;
-        } else if opt_is(n, "intensity", 4) {
-            intensity = opt.arg.as_deref().map_or(0.9, colors::intensity);
-        } else if is_in("xsc.ale ysc.ale tsc.ale", n) {
-            return Err(SessionError::option_not_allowed(n));
-        } else if gopts.take(&opt, true)? {
-        } else if [
-            ("plabel", 4),
-            ("angle0", 5),
-            ("noclockwise", 5),
-            ("allcategories", 6),
-            ("line", 4),
-            ("pcycle", 4),
-        ]
-        .iter()
-        .any(|(full, min)| opt_is(n, full, *min))
-        {
-            gopts.ignored.push(opt.name.clone());
-        } else {
-            return Err(SessionError::option_not_allowed(n));
-        }
-    }
-    let condition = (if_expr.as_deref(), in_range.as_ref());
-    let mask = mask_of(session, gopts.by.as_ref(), condition, None)?;
-    let weights: Option<Vec<Option<f64>>> = crate::commands::data_glue::weight_values(
-        session,
-        weight_spec.as_ref(),
-        &[
-            crate::estimation::sample::WeightKind::Frequency,
-            crate::estimation::sample::WeightKind::Analytic,
-            crate::estimation::sample::WeightKind::Probability,
-        ],
-    )?;
-    let yvars = if vars_raw.trim().is_empty() {
-        Vec::new()
-    } else {
-        resolve_varlist(session.dataset(), &vars_raw, false)?
-    };
-    for v in &yvars {
-        if session
-            .dataset()
-            .variable(v)
-            .is_some_and(|var| var.storage_type().is_string())
-        {
-            return Err(SessionError::runtime(109, "type mismatch"));
-        }
-    }
-    if over_opt.is_some() && yvars.len() > 1 {
-        return Err(SessionError::runtime(
-            103,
-            "too many variables specified with over()",
-        ));
-    }
-    if over_opt.is_none() && yvars.is_empty() {
-        return Err(SessionError::runtime(
-            198,
-            "graph pie requires varlist or over()",
-        ));
-    }
-    let ycols: Vec<Vec<Option<f64>>> = yvars
-        .iter()
-        .map(|v| numeric_column(session, v))
-        .collect::<Result<_, _>>()?;
-    let n_obs = mask.len();
-    let eligible: Vec<bool> = (0..n_obs)
-        .map(|r| {
-            let base = mask[r]
-                && weights
-                    .as_ref()
-                    .is_none_or(|wv| wv[r].is_some_and(|w| w > 0.0));
-            if base && casewise && !ycols.is_empty() {
-                ycols.iter().all(|c| c[r].is_some())
-            } else {
-                base
-            }
-        })
-        .collect();
-    let panels: Vec<(Option<PlotPanel>, Vec<usize>)> = match &gopts.by {
-        Some(by) => by_panels(session, by, &eligible)?
-            .into_iter()
-            .map(|(p, rows)| (Some(p), rows))
-            .collect(),
-        None => vec![(None, (0..n_obs).filter(|&r| eligible[r]).collect())],
-    };
-
-    let by: &[String] = gopts.by.as_ref().map_or(&[], |by| &by.vars);
-    session.inner_sort_by_names(by);
-    if let Some(over) = &over_opt {
-        let over = std::slice::from_ref(&over.var);
-        let several = group_rows(session, over, &eligible, true)?.len() > 1;
-        for _ in &panels {
-            session.inner_sort_after(by, over);
-            session.skip_sort(if several { n_obs } else { 0 });
-        }
-    }
-
-    // Build ONE shared canonical slice ordering across all panels so every `by()` panel aligns
-    // with the shared `spec.x_ticks` labels (keeping every `over()` category at its canonical
-    // slot with 0 when absent from a panel; with `sort`, uses pooled totals for shared order).
-    let mut spec = PlotSpec::new("", PlotKind::Graph);
-    let mut panel_meta: Vec<serde_json::Value> = Vec::new();
-    let mut last_slices: Vec<(String, f64)> = Vec::new();
-    let mut last_total: f64 = 0.0;
-
-    if let Some(ov) = &over_opt {
-        let ov_vars = [ov.var.clone()];
-        let all_groups = group_rows(session, &ov_vars, &eligible, missing || ov.missing)?;
-        let mut shared_cats: Vec<(Vec<KeyAtom>, String, f64)> = Vec::new();
-        for (key, rows) in all_groups {
-            let (lbl, _) = group_label(session, &ov_vars, &key);
-            let mut sum = 0.0;
-            let mut had_val = false;
-            for row in rows {
-                let w = match &weights {
-                    Some(wv) => match wv[row] {
-                        Some(w) if w > 0.0 => w,
-                        _ => continue,
-                    },
-                    None => 1.0,
-                };
-                let add_val = if let Some(yc) = ycols.first() {
-                    match yc[row] {
-                        Some(v) => {
-                            if v < 0.0 {
-                                return Err(SessionError::runtime(
-                                    459,
-                                    "negative values not allowed in graph pie",
-                                ));
-                            }
-                            v * w
-                        }
-                        None => continue,
-                    }
-                } else {
-                    w
-                };
-                sum += add_val;
-                had_val = true;
-            }
-            if had_val {
-                shared_cats.push((key, lbl, sum));
-            }
-        }
-        if ov.descending {
-            shared_cats.reverse();
-        }
-        if sort {
-            shared_cats.sort_by(|a, b| a.2.total_cmp(&b.2));
-        }
-        if descending {
-            shared_cats.reverse();
-        }
-        spec.x_ticks = shared_cats
-            .iter()
-            .enumerate()
-            .map(|(i, (_, lbl, _))| AxisTick {
-                value: i as f64 + 1.0,
-                label: lbl.clone(),
-            })
-            .collect();
-
-        for (panel_opt, panel_rows) in panels {
-            let mut pmask = vec![false; n_obs];
-            for &r in &panel_rows {
-                pmask[r] = true;
-            }
-            let p_groups = group_rows(session, &ov_vars, &pmask, missing || ov.missing)?;
-            let mut slices: Vec<(String, f64)> = Vec::with_capacity(shared_cats.len());
-            for (cat_key, cat_lbl, _) in &shared_cats {
-                let mut sum = 0.0;
-                if let Some((_, rows)) = p_groups
-                    .iter()
-                    .find(|(gk, _)| cmp_keys(gk, cat_key) == Ordering::Equal)
-                {
-                    for &row in rows {
-                        let w = match &weights {
-                            Some(wv) => match wv[row] {
-                                Some(w) if w > 0.0 => w,
-                                _ => continue,
-                            },
-                            None => 1.0,
-                        };
-                        let add_val = if let Some(yc) = ycols.first() {
-                            match yc[row] {
-                                Some(v) => v * w,
-                                None => continue,
-                            }
-                        } else {
-                            w
-                        };
-                        sum += add_val;
-                    }
-                }
-                slices.push((cat_lbl.clone(), sum));
-            }
-            let total: f64 = slices.iter().map(|(_, v)| v.max(0.0)).sum();
-            let bars: Vec<(f64, f64)> = slices
-                .iter()
-                .enumerate()
-                .map(|(i, (_, v))| {
-                    let share = if total > 0.0 {
-                        100.0 * v.max(0.0) / total
-                    } else {
-                        0.0
-                    };
-                    (i as f64 + 1.0, share)
-                })
-                .collect();
-            let panel_id = panel_opt.as_ref().map(|p| p.id.clone());
-            let panel_lbl = panel_opt.as_ref().map(|p| p.label.clone());
-            if let Some(p) = panel_opt {
-                spec.panels.push(p);
-            }
-            spec.layers.push(PlotLayer::Bar {
-                label: Some("pie".to_string()),
-                bars,
-                bar_width: Some(0.7),
-                panel: panel_id,
-                style: LayerStyle::default(),
-                palette_slot: Some(0),
-            });
-            panel_meta.push(json!({
-                "panel": panel_lbl,
-                "slices": slices.iter().map(|(l, v)| json!({"label": l, "value": v})).collect::<Vec<_>>(),
-                "total": total,
-            }));
-            last_slices = slices;
-            last_total = total;
-        }
-    } else {
-        // Varlist form: compute shared variable order over the full eligible sample so every
-        // `by()` panel keeps variables aligned with `spec.x_ticks`.
-        let mut var_order: Vec<(usize, String, f64)> = Vec::with_capacity(yvars.len());
-        for (yi, yv) in yvars.iter().enumerate() {
-            let yc = &ycols[yi];
-            let mut sum = 0.0;
-            for (row, &on) in eligible.iter().enumerate() {
-                if !on {
-                    continue;
-                }
-                let w = match &weights {
-                    Some(wv) => match wv[row] {
-                        Some(w) if w > 0.0 => w,
-                        _ => continue,
-                    },
-                    None => 1.0,
-                };
-                if let Some(v) = yc[row] {
-                    if v < 0.0 {
-                        return Err(SessionError::runtime(
-                            459,
-                            "negative values not allowed in graph pie",
-                        ));
-                    }
-                    sum += v * w;
-                }
-            }
-            var_order.push((yi, yv.clone(), sum));
-        }
-        if sort {
-            var_order.sort_by(|a, b| a.2.total_cmp(&b.2));
-        }
-        if descending {
-            var_order.reverse();
-        }
-        spec.x_ticks = var_order
-            .iter()
-            .enumerate()
-            .map(|(i, (_, lbl, _))| AxisTick {
-                value: i as f64 + 1.0,
-                label: lbl.clone(),
-            })
-            .collect();
-
-        for (panel_opt, panel_rows) in panels {
-            let mut slices: Vec<(String, f64)> = Vec::with_capacity(var_order.len());
-            for &(yi, ref yv, _) in &var_order {
-                let yc = &ycols[yi];
-                let mut sum = 0.0;
-                for &row in &panel_rows {
-                    let w = match &weights {
-                        Some(wv) => match wv[row] {
-                            Some(w) if w > 0.0 => w,
-                            _ => continue,
-                        },
-                        None => 1.0,
-                    };
-                    if let Some(v) = yc[row] {
-                        sum += v * w;
-                    }
-                }
-                slices.push((yv.clone(), sum));
-            }
-            let total: f64 = slices.iter().map(|(_, v)| v.max(0.0)).sum();
-            let bars: Vec<(f64, f64)> = slices
-                .iter()
-                .enumerate()
-                .map(|(i, (_, v))| {
-                    let share = if total > 0.0 {
-                        100.0 * v.max(0.0) / total
-                    } else {
-                        0.0
-                    };
-                    (i as f64 + 1.0, share)
-                })
-                .collect();
-            let panel_id = panel_opt.as_ref().map(|p| p.id.clone());
-            let panel_lbl = panel_opt.as_ref().map(|p| p.label.clone());
-            if let Some(p) = panel_opt {
-                spec.panels.push(p);
-            }
-            spec.layers.push(PlotLayer::Bar {
-                label: Some("pie".to_string()),
-                bars,
-                bar_width: Some(0.7),
-                panel: panel_id,
-                style: LayerStyle::default(),
-                palette_slot: Some(0),
-            });
-            panel_meta.push(json!({
-                "panel": panel_lbl,
-                "slices": slices.iter().map(|(l, v)| json!({"label": l, "value": v})).collect::<Vec<_>>(),
-                "total": total,
-            }));
-            last_slices = slices;
-            last_total = total;
-        }
-    }
-    let slice = |k: usize| colors.of(k + 1).area(0, color((k % 8) as u8), intensity);
-    let slices: Vec<_> = (0..spec.x_ticks.len()).map(slice).collect();
-    if slices.iter().any(|[fill, _]| fill.is_some()) {
-        for layer in 0..spec.layers.len() {
-            set_of_layer(&mut spec, BAR_COLORS, layer, json!(slices));
-        }
-    }
-    let value_title = Some("Percent".to_string());
-    apply_graph_options(session, &mut spec, &gopts, None, value_title)?;
-    if panel_meta.len() > 1 {
-        spec.metadata
-            .insert("pie".into(), json!({ "panels": panel_meta }));
-    } else {
-        spec.metadata.insert(
-            "pie".into(),
-            json!({
-                "slices": last_slices.iter().map(|(l, v)| json!({"label": l, "value": v})).collect::<Vec<_>>(),
-                "total": last_total,
-            }),
-        );
-    }
     record_plot(session, spec, gopts.target())
 }
