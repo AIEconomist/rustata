@@ -116,7 +116,7 @@ impl<'a> Shared<'a> {
                 let means = mean.iter_mut().zip(&sums);
                 means.for_each(|(mean, sum)| *mean = sum.value() / total);
                 squares.add(-(m as f64), &mean);
-                *step = Twofold::product(m as f64 / total, 1.0);
+                *step = Twofold::of(m as f64 / total);
                 ll -= m as f64 * total.ln();
                 continue;
             }
@@ -130,7 +130,7 @@ impl<'a> Shared<'a> {
                 let means = mean.iter_mut().enumerate();
                 means.for_each(|(a, mean)| *mean = rest(a) / total);
                 squares.add(-1.0, &mean);
-                *step = step.plus(Twofold::product(1.0 / total, 1.0));
+                *step = step.plus(Twofold::of(1.0 / total));
                 reduced += share / total;
                 ll -= total.ln();
             }

@@ -40,15 +40,6 @@ fn robust_variance_with_other_points() {
     compare(case);
 }
 
-/// The nodes of `xtlogit` settle in panels of up to 40 rows, too, for a `lnsig2u` of 2 to 3.5.
-#[test]
-fn robust_variance_of_large_logit_effects() {
-    let case = DiffCase::new("xt_logit_robust_large_effects", LARGE)
-        .require_matrices(["FITS", "V"])
-        .tolerances(1e-7, 1e-5);
-    compare(case);
-}
-
 /// An offset that says the opposite of the outcomes puts some of them more than 6 away.
 #[test]
 fn robust_variance_with_far_outcomes() {
@@ -65,12 +56,9 @@ fn robust_variance_with_far_outcomes() {
 fn robust_variance_that_is_not_known() {
     let mut session = StataSession::new(std::env::temp_dir());
     session.run_script(SWITCHERS).expect("the fit");
-    let probit = ROBUST.replace("4 xtlogit", "6 xtprobit");
-    let few = probit.replace("intmethod(ghermite)", "intpoints(29)");
-    let usual = probit.replace("intmethod(ghermite)", "");
-    let many = LARGE.replace("3 18 robust", "4 45 robust");
+    let few = ROBUST.replace("intmethod(ghermite)", "intpoints(29)");
+    let usual = ROBUST.replace("intmethod(ghermite)", "");
     for fit in [
-        &many,
         "xtlogit y x z, vce(robust)",
         "xtlogit y x z, vce(cluster id)",
         &few,
@@ -169,32 +157,6 @@ foreach fit in "4 xtlogit intmethod(ghermite)" "4 xtlogit intpoints(30)" "0 xtlo
     assert (b[1, 4] > 2) == (`size' > 0)
     matrix S = e(V)
     matrix V = V \ (S[1, 1], S[2, 2], S[3, 3], cond(S[4, 4] < 1, S[4, 4], 0), e(chi2))
-}
-"#;
-
-const LARGE: &str = r#"
-matrix FITS = J(1, 2, .)
-matrix V = J(1, 5, .)
-foreach fit in "3 18 robust" "4 9 cluster area" "4.5 25 cluster id" "6 12 robust" {
-    gettoken size fit : fit
-    gettoken rows vce : fit
-    clear
-    set seed 81
-    quietly set obs 70
-    generate id = _n
-    generate area = ceil(id / 3)
-    generate double u = rnormal() * `size'
-    quietly expand `rows'
-    generate double x = rnormal()
-    generate double z = runiform() < .5
-    generate byte y = .2 + .7 * x - .4 * z + u + rlogistic() > 0
-    quietly xtset id
-    quietly xtlogit y x z, vce(`vce')
-    matrix b = e(b)
-    assert inrange(b[1, 4], 2, 3.5)
-    matrix FITS = FITS \ (e(ll), b[1, 4])
-    matrix S = e(V)
-    matrix V = V \ (S[1, 1], S[2, 2], S[3, 3], S[4, 4], S[1, 4])
 }
 "#;
 

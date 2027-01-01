@@ -5135,7 +5135,7 @@ fn compute_stcox_baseline(
                         inc
                     };
                     inc_fail.push(inc_f);
-                    exact = exact.plus(Twofold::product(inc, 1.0));
+                    exact = exact.plus(Twofold::of(inc));
                     exact_ch.push(exact);
                 }
             }
@@ -5150,7 +5150,7 @@ fn compute_stcox_baseline(
                     _ => exact_ch[pos - 1],
                 };
                 let h_t = if r.failed && pos > 0 && times[pos - 1] == r.t {
-                    before(pos - 1).plus(Twofold::product(inc_fail[pos - 1], 1.0))
+                    before(pos - 1).plus(Twofold::of(inc_fail[pos - 1]))
                 } else {
                     before(pos)
                 };
