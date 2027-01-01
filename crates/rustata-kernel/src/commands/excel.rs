@@ -3964,7 +3964,7 @@ struct ExportColumn<'a> {
 }
 
 type ValueLabel<'a> = (
-    &'a BTreeMap<i32, String>,
+    Option<&'a BTreeMap<i32, String>>,
     Option<&'a BTreeMap<i32, Vec<u8>>>,
 );
 
@@ -4035,33 +4035,31 @@ impl<'a> ExportColumn<'a> {
         })
     }
 
-    /// The text of a value label, or the number as Stata shows it.
+    /// The text of a value label, or the number or the code of the missing value.
     fn labelled_cell(
         &self,
         num: StataNum,
         (texts, raw_texts): ValueLabel<'a>,
     ) -> Result<ExportCell<'a>, SessionError> {
-        let shown = || {
-            format_display(num, &self.var.display_format)
-                .or_else(|| format_display(num, "%9.0g"))
-                .unwrap_or_default()
-        };
-        let text = match num {
-            StataNum::Missing(_) => Cow::Borrowed(""),
-            StataNum::Finite(x) if x.fract() == 0.0 && x.abs() <= f64::from(i32::MAX) => {
-                let code = x as i32;
-                let raw = raw_texts.and_then(|texts| texts.get(&code));
-                let text = texts.get(&code).map(|text| text.as_bytes());
-                match raw.map(Vec::as_slice).or(text) {
-                    Some(raw) => Cow::Borrowed(std::str::from_utf8(raw).map_err(|_| {
-                        SessionError::runtime(9901, "invalid UTF-8 value label in Excel export")
-                    })?),
-                    None => Cow::Owned(shown()),
-                }
-            }
-            StataNum::Finite(_) => Cow::Owned(shown()),
-        };
-        Ok(ExportCell::Text(text))
+        if num == StataNum::Missing(StataMissing::Dot) {
+            return Ok(ExportCell::Text("".into()));
+        }
+        let code = crate::commands::vars_egen::label_key(num);
+        let raw = code
+            .and_then(|code| raw_texts?.get(&code))
+            .map(Vec::as_slice);
+        let text = code
+            .and_then(|code| texts?.get(&code))
+            .map(|text| text.as_bytes());
+        Ok(ExportCell::Text(
+            match raw.or(text).filter(|text| !text.is_empty()) {
+                Some(raw) => Cow::Borrowed(std::str::from_utf8(raw).map_err(|_| {
+                    SessionError::runtime(9901, "invalid UTF-8 value label in Excel export")
+                })?),
+                // The format of the variable does not count.
+                None => Cow::Owned(format_display(num, "%9.0g").unwrap_or_default()),
+            },
+        ))
     }
 }
 
@@ -4140,13 +4138,16 @@ fn export_column<'a>(
         .variable(name)
         .ok_or_else(|| SessionError::runtime(111, format!("variable {name} not found")))?;
     let format = parse_display_format(&var.display_format);
-    let label = (var.value_label_name.as_deref()).filter(|_| !opts.nolabel);
+    // Dates stay dates.
+    let is_date = matches!(format, Some(DisplayFormat::Time { .. }));
+    let label = (var.value_label_name.as_deref()).filter(|_| !opts.nolabel && !is_date);
     Ok(ExportColumn {
         col: export_col_index(opts, index)?,
         var,
-        labels: label.and_then(|name| {
-            let texts = dataset.value_labels().get(name)?;
-            Some((texts, dataset.value_label_raw_bytes_map(name)))
+        // A label that is not defined counts as one without texts.
+        labels: label.map(|name| {
+            let texts = dataset.value_labels().get(name);
+            (texts, dataset.value_label_raw_bytes_map(name))
         }),
         num_fmt: match &format {
             Some(DisplayFormat::Time { unit, .. }) => Some(NumFmt::Builtin(match unit {

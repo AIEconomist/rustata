@@ -10799,11 +10799,11 @@ fn is_stata_gph(bytes: &[u8]) -> bool {
         || header.starts_with(&[0x81, 0x84, 0x08, 0x02, 0x94, 0x20, 0x00, 0x94])
 }
 
-/// A whole graph that Rustata saved: its first line and one JSON object.
+/// A whole graph that Rustata saved, one that `graph use` can read.
 fn is_rustata_gph(bytes: &[u8]) -> bool {
     let body = bytes.strip_prefix(b"RUSTATA-GPH 1\n");
-    let graph = body.and_then(|body| serde_json::from_slice::<serde_json::Value>(body).ok());
-    graph.is_some_and(|graph| graph.as_object().is_some_and(|fields| !fields.is_empty()))
+    let plot = body.map(serde_json::from_slice::<rustata_kernel::PlotSpec>);
+    plot.is_some_and(|plot| plot.is_ok_and(|plot| plot.validate().is_ok()))
 }
 
 /// Compare freshly written output files between Rustata and cached `stata-se` outputs, returning
@@ -10989,9 +10989,11 @@ pub fn diff_output_files_detailed(
                 }
             }
             "jpg" | "jpeg" if s_bytes.starts_with(&[0xFF, 0xD8, 0xFF]) => {
-                if !(r_bytes.len() > 128
-                    && r_bytes.starts_with(&[0xFF, 0xD8, 0xFF])
-                    && r_bytes.ends_with(&[0xFF, 0xD9]))
+                // A picture that a program only copies can be short, or go on after its end mark.
+                if r_bytes != s_bytes
+                    && !(r_bytes.len() > 128
+                        && r_bytes.starts_with(&[0xFF, 0xD8, 0xFF])
+                        && r_bytes.ends_with(&[0xFF, 0xD9]))
                 {
                     return Err(format!("invalid_jpg:{rel}"));
                 }

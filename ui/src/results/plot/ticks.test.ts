@@ -53,6 +53,39 @@ describe("1-2-5 tick chooser", () => {
     expect(chooseTicks(Number.NaN, 1, 6)).toBeNull();
   });
 
+  it("places ticks in the smallest, the largest and the narrowest ranges", () => {
+    const labels = (lo: number, hi: number) =>
+      labelTicks(chooseTicks(lo, hi, 6)!).map((tick) => tick.label);
+    // Fixed decimals end at 100.
+    expect(labels(0, 1e-101)).toEqual(["0", "2e−102", "4e−102", "6e−102", "8e−102", "1e−101"]);
+    expect(labels(-2e-120, 2e-120)[0]).toBe("−2e−120");
+    expect(chooseTicks(1e-310, 9e-310, 6)!.values).toEqual([2e-310, 4e-310, 6e-310, 8e-310]);
+    expect(chooseTicks(1e300, 1e308, 6)!.values).toEqual([2e307, 4e307, 6e307, 8e307, 1e308]);
+    // Whole numbers of this size are two apart, so adding one to them changes nothing.
+    expect(chooseTicks(1e16, 1e16 + 4, 6)!.values).toEqual([1e16, 1e16 + 2, 1e16 + 4]);
+    expect(chooseTicks(0, 5e-324, 6)).toBeNull();
+    // Its ticks are the same number once they are rounded.
+    expect(chooseTicks(1e-120, 1.000000000000001e-120, 6)).toBeNull();
+  });
+
+  it("never throws, whatever the range", () => {
+    const sizes = [5e-324, 1e-310, 1e-120, 1e-101, 1e-98, 1e-7, 1, 2015, 1e16, 1e21, 1e300, 1.7e308];
+    const ends = [...sizes, ...sizes.map((size) => -size), 0, Number.NaN, Number.POSITIVE_INFINITY];
+    for (const lo of ends) {
+      for (const hi of ends) {
+        let choice = chooseTicks(lo, hi, 6);
+        for (let step = 0; choice && step < 8; step += 1) {
+          const { values } = choice;
+          expect(values.length).toBeGreaterThan(1);
+          expect(values.length).toBeLessThan(40);
+          expect(new Set(values).size).toBe(values.length);
+          expect(labelTicks(choice).some(({ label }) => /NaN|Infinity/.test(label))).toBe(false);
+          choice = coarserTicks(lo, hi, choice);
+        }
+      }
+    }
+  });
+
   it("steps up the 1-2-5 ladder for the collision guard", () => {
     const base = chooseTicks(0, 100, 6)!;
     const coarser = coarserTicks(0, 100, base)!;
@@ -71,6 +104,16 @@ describe("tick and value labels", () => {
     expect(formatTick(2015, 0, false)).toBe("2015");
     expect(formatTick(12500, 0, true)).toBe("12,500");
     expect(formatTick(-0.0001, 2, false)).toBe("0.00");
+  });
+
+  it("labels any value with any number of decimals", () => {
+    for (const value of [0, 1, -1, 1e-120, -1e-120, 5e-324, 1e21, -1.7e308]) {
+      for (const decimals of [-5, 0, 3, 100, 101, 330, Number.NaN, Number.POSITIVE_INFINITY]) {
+        expect(formatTick(value, decimals, true)).toMatch(/^−?\d/);
+      }
+    }
+    expect(formatTick(Number.NaN, 2, false)).toBe(".");
+    expect(formatTick(Number.NEGATIVE_INFINITY, 2, true)).toBe(".");
   });
 
   it("groups when the largest tick reaches 10,000", () => {

@@ -377,6 +377,14 @@ describe("PlotSpec -> SVG: axis fallback", () => {
     expect(last.x).toBeCloseTo((panel.x0 + panel.x1) / 2, 6);
   });
 
+  it("draws a range smaller than any number of decimals can show", () => {
+    const tiny = [1, 2, 3].map((x): [number, number] => [x * 1e-120, x * 1e-300]);
+    const plot = renderPlot(spec({ layers: [layer({ type: "scatter", points: tiny })] }));
+    const labels = findByClass(plot.root, "rs-tick").map((node) => node.text ?? "");
+    expect(labels).toEqual(expect.arrayContaining(["1e−120", "2e−120", "1e−300", "2e−300"]));
+    expect(plot.targets).toHaveLength(3);
+  });
+
   it("anchors bars and histograms on the baseline", () => {
     const bars = renderPlot(
       spec({ layers: [layer({ type: "bar", bars: [[1, 4], [2, 6]], bar_width: null })] }),

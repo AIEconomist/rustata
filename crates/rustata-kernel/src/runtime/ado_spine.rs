@@ -163,6 +163,13 @@ pub struct AdoSpineState {
 }
 
 impl AdoSpineState {
+    /// The results that `_estimates hold` keeps here.
+    pub(crate) fn held_results(&self) -> impl Iterator<Item = &ReturnStore> {
+        self.held_estimates
+            .iter()
+            .map(|held| &held.snapshot.e_returns)
+    }
+
     /// `clear all`: constraints, held results, holds, and class table objects go.
     pub(crate) fn clear_all(&mut self) {
         self.held_estimates.clear();
@@ -3381,7 +3388,15 @@ pub(crate) fn current_filedate() -> String {
 pub(crate) fn c_value(session: &StataSession, name: &str) -> Option<StataValue> {
     let os_is_mac = cfg!(target_os = "macos");
     let os_is_windows = cfg!(target_os = "windows");
+    let folder = |path: &std::path::Path| text(super::macros::path_text(path));
     Some(match name {
+        "pwd" => folder(&super::absolute_directory(session.working_directory())),
+        "tmpdir" => folder(&std::env::temp_dir()),
+        "dirsep" => text("/"),
+        "version_rng" => num(14.0),
+        // Black-box Stata 19.5: empty until they are set, which Rustata refuses.
+        "copycolor" | "locale_ui" | "lstretch" | "showbaselevels" | "showemptycells"
+        | "showomitted" | "tracehilite" => text(""),
         "stata_version" => num(19.5),
         "frame" => text(session.current_frame_name().to_string()),
         "frames" => text(session.frame_names().join(" ")),

@@ -12,6 +12,7 @@ import { ErrorBanner } from "./chrome/ErrorBanner";
 import { FileBrowser } from "./chrome/FileBrowser";
 import { InstallingNotice } from "./chrome/InstallingNotice";
 import { LoginModal } from "./chrome/LoginModal";
+import { PaneBoundary } from "./chrome/RenderBoundary";
 import { SettingsDialog } from "./chrome/SettingsDialog";
 import { Splitter } from "./chrome/Splitter";
 import { TopBar } from "./chrome/TopBar";
@@ -270,7 +271,9 @@ export function App({ store }: { store: WorkbenchStore }) {
                 className={collapsed ? "shrink-0 border-t border-line" : "min-h-0 flex-1"}
                 style={collapsed ? { height: COLLAPSED_DATA_HEIGHT } : undefined}
               >
-                <DataBrowserPane collapsed={collapsed} onToggleCollapsed={toggleCollapsed} />
+                <PaneBoundary source="data_browser" name="data browser" collapsed={collapsed}>
+                  <DataBrowserPane collapsed={collapsed} onToggleCollapsed={toggleCollapsed} />
+                </PaneBoundary>
               </div>
             </div>
             <Splitter
@@ -283,7 +286,9 @@ export function App({ store }: { store: WorkbenchStore }) {
               onChange={setInspector}
             />
             <div className="min-w-0 flex-1">
-              <Inspector />
+              <PaneBoundary source="inspector" name="inspector">
+                <Inspector />
+              </PaneBoundary>
             </div>
           </main>
 

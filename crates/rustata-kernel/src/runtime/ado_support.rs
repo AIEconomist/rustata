@@ -16,8 +16,8 @@ use std::sync::Arc;
 use crate::commands::graphics::histogram_weights;
 use crate::commands::inspect::{abbreviated_name, fit_cell, screen_width};
 use crate::commands::{
-    ParsedOption, eval_row_mask, extract_if_in, is_reserved_stata_name, is_valid_stata_varname,
-    parse_in_range, parse_options, split_options,
+    ParsedOption, eval_row_mask, eval_row_selection, extract_if_in, is_reserved_stata_name,
+    is_valid_stata_varname, parse_in_range, parse_options, split_options,
 };
 use crate::dataset::ts_ops::{parse_ts_varname, ts_column};
 use crate::dataset::{
@@ -3143,8 +3143,7 @@ fn falling_order(
         columns.push(data.variable_index(name).expect("added above"));
     }
     let mut order: Option<Vec<usize>> = None;
-    let mut reorder = |data: &mut StataDataset, next: Vec<usize>| {
-        data.permute_rows_unchecked_with_threads(&next, threads);
+    let mut follow = |next: Vec<usize>| {
         order = Some(match &order {
             Some(before) => next.iter().map(|&row| before[row]).collect(),
             None => next,
@@ -3153,56 +3152,29 @@ fn falling_order(
     let first = keys.iter().position(|(_, falling)| *falling).unwrap_or(0);
     for &column in &columns[first..] {
         if let Some(next) = session.sort_order_of(&data, &[column], 0, n, false) {
-            reorder(&mut data, next);
+            data.permute_rows_unchecked_with_threads(&next, threads);
+            follow(next);
         }
     }
-    let groups = data.group_all_rows_sorted_with_threads(&columns, threads);
-    let mut places: Vec<&[usize]> = groups.iter().collect();
-    let keys = keys.iter().zip(&columns);
-    let keys = keys.map(|((_, falling), &column)| (data.variables()[column].data(), *falling));
-    let keys: Vec<(&ColumnData, bool)> = keys.collect();
-    crate::parallel::sort_by(threads, &mut places, |a, b| {
-        let mut by_key = keys
-            .iter()
-            .map(|&(column, falling)| gsort_cmp(column, a[0], b[0], falling, mfirst));
-        by_key
-            .find(|order| order.is_ne())
-            .unwrap_or(Ordering::Equal)
-    });
-    let mut next = places.concat();
-    if !next.is_sorted() {
+    // The same keys, but all of them rise.
+    let mut rising = StataDataset::with_obs(n);
+    for (place, ((_, falling), &column)) in keys.iter().zip(&columns).enumerate() {
+        let name = format!("key{place}");
+        let key = if *falling {
+            StataVariable::new(name, data.falling_key(column, mfirst, threads))
+        } else {
+            let mut key = data.variables()[column].clone();
+            key.name = name;
+            key
+        };
+        rising.add_unchecked(key)?;
+    }
+    let all: Vec<usize> = (0..keys.len()).collect();
+    if let Some(mut next) = rising.sort_order_for_keys_with_threads(&all, 0, n, threads) {
         session.place_ties(&data, &mut next, &columns);
-        reorder(&mut data, next);
+        follow(next);
     }
     Ok(order)
-}
-
-fn gsort_cmp(col: &ColumnData, a: usize, b: usize, desc: bool, mfirst: bool) -> Ordering {
-    if !desc {
-        return col.cmp_rows(a, b);
-    }
-    match (col.get_num(a), col.get_num(b)) {
-        (Some(x), Some(y)) => match (x, y) {
-            (StataNum::Missing(_), StataNum::Missing(_)) => y.cmp_stata(x),
-            (StataNum::Missing(_), StataNum::Finite(_)) => {
-                if mfirst {
-                    Ordering::Less
-                } else {
-                    Ordering::Greater
-                }
-            }
-            (StataNum::Finite(_), StataNum::Missing(_)) => {
-                if mfirst {
-                    Ordering::Greater
-                } else {
-                    Ordering::Less
-                }
-            }
-            (StataNum::Finite(_), StataNum::Finite(_)) => y.cmp_stata(x),
-        },
-        // Strings: reverse byte order (the empty string sorts last).
-        _ => col.cmp_rows(b, a),
-    }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -3258,7 +3230,7 @@ fn exec_unab(session: &mut StataSession, rest: &str) -> Result<(), SessionError>
 /// `_pctile exp [if] [in] [weight] [, percentiles(numlist) nquantiles(#) altdef]`:
 /// computes quantiles and stores them in `r(r1)`, `r(r2)`, ... (default: median `p50`).
 fn exec_pctile(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
-    use crate::commands::data_glue::{altdef_cuts, eval_numeric, pctile_cuts, weight_values};
+    use crate::commands::data_glue::{altdef_cuts, eval_numeric_in, pctile_cuts, weight_values};
     use crate::estimation::sample::{WeightKind, extract_weight_clause};
 
     let (main, opts_raw) = split_options(rest);
@@ -3307,7 +3279,7 @@ fn exec_pctile(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
     if expr_trimmed.is_empty() {
         return Err(SessionError::runtime(100, "_pctile takes one expression"));
     }
-    let mask = eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
+    let sample = eval_row_selection(session, if_expr.as_deref(), in_range.as_ref())?;
     let weights = weight_values(
         session,
         weight_spec.as_ref(),
@@ -3317,24 +3289,13 @@ fn exec_pctile(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
             WeightKind::Probability,
         ],
     )?;
-    let values = eval_numeric(session, expr_trimmed)?;
     let mut pairs: Vec<(f64, f64)> = Vec::new();
-    for (row, val) in values.into_iter().enumerate() {
-        if !mask[row] {
-            continue;
+    eval_numeric_in(session, expr_trimmed, &sample)?.for_each(|row, val| {
+        let weight = weights.as_ref().map_or(Some(1.0), |ws| ws[row]);
+        if let (Some(x), Some(w)) = (val.finite(), weight.filter(|&w| w > 0.0)) {
+            pairs.push((x, w));
         }
-        let StataNum::Finite(x) = val else {
-            continue;
-        };
-        let w = match &weights {
-            Some(ws) => match ws[row] {
-                Some(w) if w > 0.0 => w,
-                _ => continue,
-            },
-            None => 1.0,
-        };
-        pairs.push((x, w));
-    }
+    });
     session.r_returns_mut().clear();
     if pairs.is_empty() {
         return Err(SessionError::runtime(2000, "no observations"));
@@ -5355,6 +5316,59 @@ xtheckman xthtaylor xtintreg xtmelogit xtmepoisson xtmlogit xtologit xtoprobit x
 xttobit xtunitroot xtvar ziologit zioprobit zipfile ztnb ztp
 ";
 
+/// The full name of the command that `word` names or shortens, from the two lists above.
+fn listed_command(word: &str) -> Option<&'static str> {
+    let mut full_names = CANONICAL_COMMANDS.iter().map(|&(full, _)| full);
+    full_names
+        .find(|&full| full == word)
+        .or_else(|| {
+            let mut names = COMMANDS_BY_FULL_NAME.split_ascii_whitespace();
+            names.find(|&full| full == word)
+        })
+        .or_else(|| {
+            CANONICAL_COMMANDS
+                .iter()
+                .find(|&&(full, min_len)| word.len() >= min_len && full.starts_with(word))
+                .map(|&(full, _)| full)
+        })
+}
+
+/// What Rustata knows about a command that is not a program of the user.
+pub(crate) struct KnownCommand<'a> {
+    /// The full name, or the word as typed when no list has it.
+    pub name: &'a str,
+    /// Rustata runs it with its own code.
+    pub runs: bool,
+    /// It comes from a package and not with Stata.
+    pub community: bool,
+}
+
+/// Looks `word` up in the lists that the dispatcher and `unabcmd` go by.
+pub(crate) fn known_command<'a>(session: &StataSession, word: &'a str) -> Option<KnownCommand<'a>> {
+    let listed = listed_command(word);
+    let name = listed.unwrap_or(word);
+    let runs = super::full_command(session, word).is_some()
+        || [word, name].iter().any(|&word| {
+            super::ado_loader::runs_natively(word)
+                || word != "." && super::classify_prefix_word(word).is_some()
+                || crate::commands::data_glue::windows::opens_window(word)
+                || crate::commands::help::handles(word)
+        });
+    // `area` and `bar` are listed as plots of `twoway`, not as commands.
+    let known = runs || listed.is_some() || super::is_builtin_command(word);
+    if !known || matches!(name, "area" | "bar") {
+        return None;
+    }
+    Some(KnownCommand {
+        name,
+        // The dispatcher knows these two only to say that they are missing.
+        runs: runs && !matches!(name, "adoupdate" | "gquantiles"),
+        // Four more on the lists above are from packages.
+        community: super::is_native_community_command(name)
+            || matches!(name, "boottest" | "csdid" | "fcollapse" | "hashsort"),
+    })
+}
+
 fn resolve_command_name(session: &StataSession, raw: &str) -> Option<String> {
     let trimmed = raw.trim();
     if trimmed.is_empty() || trimmed.contains(char::is_whitespace) {
@@ -5368,18 +5382,8 @@ fn resolve_command_name(session: &StataSession, raw: &str) -> Option<String> {
     {
         return Some(trimmed.to_string());
     }
-    let mut full_names = CANONICAL_COMMANDS.iter().map(|&(full, _)| full);
-    if full_names.any(|full| full == trimmed)
-        || COMMANDS_BY_FULL_NAME
-            .split_ascii_whitespace()
-            .any(|full| full == trimmed)
-    {
-        return Some(trimmed.to_string());
-    }
-    for &(full, min_len) in CANONICAL_COMMANDS {
-        if trimmed.len() >= min_len && full.starts_with(trimmed) {
-            return Some(full.to_string());
-        }
+    if let Some(full) = listed_command(trimmed) {
+        return Some(full.to_string());
     }
     if crate::runtime::ado_loader::has_ado_on_path(session, trimmed) {
         return Some(trimmed.to_string());
@@ -8334,6 +8338,18 @@ pub(crate) fn fit_notes(session: &StataSession, others: &[(String, String)]) -> 
     }
     // The notes of the last names count.
     find_notes(session, &[&b.col_stripes[..], &new].concat(), None)
+}
+
+/// The notes of `names` for a table on screen. They are not kept, since a look at results must not
+/// change them.
+pub(crate) fn shown_notes(session: &StataSession, names: &[(String, String)]) -> NameNotes {
+    let estimates = session.e_returns();
+    let settled = |b: &StataMatrix| !b.notes.cols.is_unknown();
+    let is_settled = estimates.get_matrix("b").is_some_and(settled);
+    match is_settled || estimates.fit_notes.get().is_some() {
+        true => fit_notes(session, names),
+        false => find_notes(session, names, None),
+    }
 }
 
 /// The notes of `names`, some of those of the matrix `whole`, which is `source` like `r(table)`.
