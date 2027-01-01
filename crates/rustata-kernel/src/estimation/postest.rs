@@ -13950,11 +13950,8 @@ pub fn exec_hausman(session: &mut StataSession, rest: &str) -> Result<(), Sessio
             "hausman requires 1 or 2 estimation result names",
         ));
     }
-    let name_c = names_tok.remove(0).to_string();
-    let name_e = names_tok
-        .pop()
-        .map(str::to_string)
-        .unwrap_or_else(|| ".".to_string());
+    let name_c = super::estimates::listed_result(session, names_tok.remove(0))?;
+    let name_e = super::estimates::listed_result(session, names_tok.pop().unwrap_or("."))?;
 
     let mut include_cons = false;
     let mut alleqs = false;
