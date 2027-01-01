@@ -798,8 +798,8 @@ pub(crate) fn fit_binary(
     if !robust {
         return Ok((fit, None));
     }
-    // Measured on 924 fits: Stata's variance is known up to a `lnsig2u` of 2, and up to 4 if no panel
-    // has more than 8 rows, as long as the nodes of each panel have one place, change the likelihood
+    // Measured on 1,250 fits: Stata's variance is known up to a `lnsig2u` of 2, and up to 4 for a
+    // logit or if no panel has more than 8 rows, as long as the nodes of each panel have one place, change the likelihood
     // by no more than .5, and leave a bread that is positive definite. Nodes that do not adapt, and
     // 30 of them or more, need no such limit: 121 of 141 larger effects agree. With odd `points`, the
     // likelihood of an effect next to zero holds a constant that the other nodes do not have. There,
@@ -807,7 +807,12 @@ pub(crate) fn fit_binary(
     // of the information of the fit as well.
     let effect = fit.b[fit.b.len() - 1];
     let short = data.panels.iter().all(|rows| rows.len() <= 8);
-    let known = !adaptive || points >= 30 || effect <= if short { 4.0 } else { 2.0 };
+    let most = if short || matches!(data.link, Link::Logit) {
+        4.0
+    } else {
+        2.0
+    };
+    let known = !adaptive || points >= 30 || effect <= most;
     problem.near = true;
     let places = known.then(|| problem.sandwich_places(&fit.b)).flatten();
     problem.near = false;
