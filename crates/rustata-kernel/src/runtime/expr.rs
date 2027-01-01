@@ -23,7 +23,7 @@ mod row_numbers;
 
 use branches::BlockRun;
 use groups::{Groups, Piece};
-pub(crate) use num_fns::{DrawnExpr, SharedFn, draws};
+pub(crate) use num_fns::{Density, DrawnExpr, SharedFn, draws};
 pub(crate) use row_blocks::{DenseRows, RowBlock, count_on, push_rows};
 pub(crate) use row_numbers::RowNumbers;
 
@@ -602,7 +602,7 @@ pub(crate) fn col_fill_packed_block(col: &ColumnData, start: usize, out: &mut [f
 /// Gather canonical packed-`f64` values for `rows` from numeric column `col`, dispatching on
 /// storage type once per chunk.
 #[inline]
-fn col_fill_packed_rows(col: &ColumnData, rows: &[usize], out: &mut [f64]) {
+pub(crate) fn col_fill_packed_rows(col: &ColumnData, rows: &[usize], out: &mut [f64]) {
     debug_assert_eq!(rows.len(), out.len());
     match col {
         ColumnData::Double(v) => {
@@ -1681,6 +1681,12 @@ impl UnaryMathFn {
             Self::Normal => through(values, rustata_mata::stdlib::normals, finite, |_, p| {
                 if p < f64::MIN_POSITIVE { 0.0 } else { p }
             }),
+            Self::NormalDen1 => through(
+                values,
+                vmath::exp,
+                |v| finite(v).map(num_fns::density_exponent),
+                |_, e| e / num_fns::SQRT_2PI,
+            ),
             _ => values.iter_mut().for_each(|v| *v = self.eval_packed(*v)),
         }
     }
@@ -3576,6 +3582,8 @@ pub(crate) enum AnyNumFn {
     Shared(SharedFn),
     /// It has a rule of its own for missing numbers.
     Any(fn(&[StataNum]) -> StataNum),
+    /// `normalden()` or `lnnormalden()` of two or three numbers.
+    Density(num_fns::Density),
     /// The element of a matrix for one or two subscripts.
     Element(Arc<num_fns::Elements>),
     WithTexts(Arc<num_fns::WithTexts>),
@@ -3586,9 +3594,10 @@ impl AnyNumFn {
     /// Not a part of the loop over the operations, which would get slower for all others.
     #[inline(never)]
     fn of_block(&self, args: &mut [[f64; FLAT_BLOCK_LEN]], len: usize) {
-        if let Self::Shared(function) = self {
-            function.of_block(args, len);
-            return;
+        match self {
+            Self::Shared(function) => return function.of_block(args, len),
+            Self::Density(function) => return function.of_block(args, len),
+            _ => {}
         }
         if let (Self::Finite(value), [numbers]) = (self, &mut *args) {
             for x in &mut numbers[..len] {
@@ -3617,6 +3626,7 @@ impl AnyNumFn {
             Self::Finite(_) if missing() => PACKED_MISSING_DOT,
             Self::Finite(value) => value(args, &[]).map_or(PACKED_MISSING_DOT, pack_f64),
             Self::Shared(function) => function.of_packed(args),
+            Self::Density(function) => function.of_packed(args),
             Self::Element(elements) => elements.at(args),
             Self::WithTexts(function) => function.of_packed(args),
             Self::Any(value) => {

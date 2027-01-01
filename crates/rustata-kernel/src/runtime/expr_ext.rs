@@ -22,7 +22,7 @@ use std::sync::Arc;
 use statrs::distribution::{Continuous, ContinuousCDF, Normal};
 
 use crate::dataset::{MAX_STATA_DOUBLE, StataNum, StataValue};
-use crate::runtime::expr::{AnyNumFn, BinaryOp, BoundNumExpr, Expr, NumFn, SharedFn};
+use crate::runtime::expr::{AnyNumFn, BinaryOp, BoundNumExpr, Density, Expr, NumFn, SharedFn};
 use crate::runtime::str_expr::BoundStrExpr;
 use crate::runtime::str_expr::matches::{Engine, Pass, Pattern, RowTexts};
 use crate::runtime::{regex_syntax, str_expr};
@@ -2312,7 +2312,6 @@ fn distribution(name: &str, count: usize, version: f64) -> Option<AnyNumFn> {
     if let Some(value) = SharedFn::named(shared, count) {
         return Some(AnyNumFn::Shared(value));
     }
-    let old_density = version < 13.0;
     let value: NumFn = match (name, count) {
         ("normal" | "normprob", 1) => |x, _| Some(normal_or_zero(x[0])),
         ("invnormal" | "invnorm", 1) => {
@@ -2320,29 +2319,14 @@ fn distribution(name: &str, count: usize, version: f64) -> Option<AnyNumFn> {
         }
         ("lnnormal", 1) => |x, _| Some(rustata_mata::stdlib::ln_normal(x[0])),
         ("normalden", 1) => |x, _| Some(std_normal().pdf(x[0])),
-        ("normalden", 2) if old_density => {
-            return Some(AnyNumFn::Any(|x| scaled_density(x, false)));
-        }
-        ("normalden", 2) => return Some(AnyNumFn::Any(|x| scaled_density(x, true))),
-        ("normalden", 3) => {
-            |x, _| (x[2] > 0.0).then(|| std_normal().pdf((x[0] - x[1]) / x[2]) / x[2])
+        ("normalden" | "lnnormalden", 2 | 3) => {
+            return Some(AnyNumFn::Density(Density {
+                log: name == "lnnormalden",
+                args: count,
+                undivided: count == 2 && version < 13.0,
+            }));
         }
         ("lnnormalden", 1) => |x, _| Some(-half_ln_2pi() - 0.5 * x[0] * x[0]),
-        ("lnnormalden", 2) if old_density => {
-            |x, _| (x[1] > 0.0).then(|| -half_ln_2pi() - x[1].ln() - 0.5 * x[0] * x[0])
-        }
-        ("lnnormalden", 2) => |x, _| {
-            (x[1] > 0.0).then(|| {
-                let z = x[0] / x[1];
-                -half_ln_2pi() - x[1].ln() - 0.5 * z * z
-            })
-        },
-        ("lnnormalden", 3) => |x, _| {
-            (x[2] > 0.0).then(|| {
-                let z = (x[0] - x[1]) / x[2];
-                -half_ln_2pi() - x[2].ln() - 0.5 * z * z
-            })
-        },
         // Not `bvn_cdf`: it takes a correlation within 1e-15 of 1 as 1, and the probability moves
         // by up to 7e-9 there.
         ("binormal" | "binorm", 3) => {
@@ -2361,20 +2345,6 @@ fn distribution(name: &str, count: usize, version: f64) -> Option<AnyNumFn> {
 pub(crate) fn normal_or_zero(z: f64) -> f64 {
     let p = rustata_mata::stdlib::normal(z);
     if p < f64::MIN_POSITIVE { 0.0 } else { p }
-}
-
-/// `normalden(z, s)`, with `z` divided by `s` or not. Black-box Stata: it is 0 where `z` is missing.
-fn scaled_density(x: &[StataNum], divide: bool) -> StataNum {
-    let z = match x[0] {
-        StataNum::Finite(z) => z,
-        StataNum::Missing(_) => f64::INFINITY,
-    };
-    match x[1] {
-        StataNum::Finite(s) if s > 0.0 => {
-            StataNum::from_f64(std_normal().pdf(if divide { z / s } else { z }) / s)
-        }
-        _ => StataNum::Missing(StataMissing::Dot),
-    }
 }
 
 /// The functions of a fixed number of reals that Mata has too, such as `binomial()`.

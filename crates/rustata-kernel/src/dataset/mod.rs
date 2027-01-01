@@ -1370,7 +1370,8 @@ impl StataDataset {
         self.replace_variable_shared(var_name, Arc::new(data))
     }
 
-    /// Give an existing variable the columnar buffer of a variable of a dataset, without a copy.
+    /// Give an existing variable the columnar buffer that somebody else holds, too, without a copy.
+    /// Whoever writes to it next gets one.
     pub(crate) fn replace_variable_shared(
         &mut self,
         var_name: &str,
