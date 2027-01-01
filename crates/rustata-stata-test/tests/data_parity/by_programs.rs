@@ -595,3 +595,526 @@ note without an argument `=_rc' <`r(before)'> <`r(N)'>
 "#;
     check("programs_that_end_with_an_error", script);
 }
+
+/// Black-box Stata 19.5: `sum()` and random numbers in the condition of `marksample` step with the
+/// rows of the group only, also when these do not stand side by side.
+#[test]
+fn conditions_step_with_the_rows_of_the_group() {
+    let script = r#"
+program stepping, byable(recall)
+    syntax [if]
+    if _byindex() == 1 {
+        generate double place = mod(x * 5, 17)
+        sort place
+    }
+    marksample touse, novarlist
+    summarize x if `touse'
+    local line "`r(N)' `r(sum)'"
+    tempvar again
+    mark `again' `if' [fw = x]
+    summarize x if `again'
+    note `=_byindex()' `line' again `r(N)' `r(sum)'
+end
+foreach cond in "sum(1) <= 3" "sum(x) < 30" "runiform() < .5" "x > 3 & sum(1) > 2" "sum(1) <= 2 | _n < 5" "sum(g == 2) > 1" "_n > 6" "x[_n - 1] < x" "1" "0" "g == 2" {
+    fresh
+    sort g x
+    set seed 12345
+    note `cond'
+    by g: stepping if `cond'
+    note next `=runiform()'
+}
+"#;
+    check("by_programs_conditions_that_step", script);
+}
+
+/// Black-box Stata 19.5: `mark` and `marksample` go by the variable that the local `_byindex`
+/// names, which has to be a `long` or a `double`; `by` itself goes by its own.
+#[test]
+fn marks_by_numbers_of_the_program() {
+    let script = r#"
+program own, byable(recall)
+    gettoken what 0 : 0
+    if "`what'" == "empty" local _byindex
+    else if "`what'" == "compress" compress `_byindex'
+    else if "`what'" == "recast" recast double `_byindex'
+    else if "`what'" == "tostring" tostring `_byindex', replace
+    else if "`what'" == "drop" drop `_byindex'
+    else if "`what'" == "rename" rename `_byindex' number
+    else if "`what'" == "rename both" {
+        rename `_byindex' number
+        local _byindex number
+    }
+    else if "`what'" != "nothing" local _byindex `"`what'"'
+    syntax [if]
+    local line `=_byindex()'
+    foreach noby in "" noby {
+        capture marksample touse, novarlist `noby'
+        local line `line' `=_rc'
+        capture summarize x if `touse'
+        if _rc == 0 local line `line' `r(N)' `r(sum)'
+        capture drop `touse'
+        tempvar other
+        capture mark `other' `if', `noby'
+        local line `line' mark `=_rc'
+        capture summarize x if `other'
+        if _rc == 0 local line `line' `r(N)' `r(sum)'
+    }
+    note `line'
+end
+program inner
+    args _byindex
+    capture marksample touse, novarlist
+    local line `=_rc'
+    count if `touse'
+    note inner `line' `r(N)'
+end
+program outer, byable(recall)
+    inner whole
+    inner
+    inner `_byindex'
+end
+foreach what in nothing empty whole exact single short tiny decimals missing text x g compress recast tostring drop rename "rename both" "whole exact" "whole + 0" " whole" who nosuch {
+    fresh
+    generate long whole = 1 + mod(_n, 4)
+    generate double exact = 1 + mod(_n, 4)
+    generate float single = 1 + mod(_n, 4)
+    generate int short = 1 + mod(_n, 4)
+    generate byte tiny = 1 + mod(_n, 4)
+    generate double decimals = 1.7
+    generate long missing = .
+    generate str1 text = "1"
+    note `what'
+    capture by g: own "`what'" if x > 1
+    note rc `=_rc'
+}
+fresh
+generate long whole = 1 + mod(_n, 4)
+by g: outer
+"#;
+    check("by_programs_numbers_of_the_program", script);
+}
+
+/// Black-box Stata 19.5: `syntax` leaves the variable that the local `_byindex` names out of its
+/// lists after counting, also behind `c.` and time-series operators, and a required option with
+/// nothing else in it is there. `string` does not look at terms with factor-variable operators.
+#[test]
+fn lists_without_the_numbers_of_the_groups() {
+    let script = r#"
+program take
+    gettoken what 0 : 0, parse(";")
+    gettoken semicolon 0 : 0, parse(";")
+    gettoken _byindex 0 : 0, parse(";")
+    gettoken semicolon 0 : 0, parse(";")
+    if "`_byindex'" == "-" local _byindex
+    capture syntax `what'
+    note `what';`0': `=_rc' <`varlist'> v <`v'> w <`w'> n <`n'>
+end
+fresh
+generate double y = _n^2
+generate str5 s = "a"
+generate strL s2 = "b"
+generate long idx = g
+tsset x
+foreach i in - idx s {
+    note _byindex `i'
+    take varlist;`i';x idx
+    take varlist;`i';idx
+    take varlist;`i';idx idx
+    take varlist;`i';x-idx
+    take varlist;`i';id*
+    take varlist(min=2);`i';x idx
+    take varlist(max=1);`i';x idx
+    take varlist(string);`i';s idx
+    take varlist(numeric);`i';x s
+    take varname;`i';idx
+    take varname(string);`i';idx
+    take varlist(ts);`i';L.idx F2.idx D2.x
+    take varlist(ts);`i';L(0/2).idx x
+    take varlist(ts string);`i';L.x s
+    take varlist(fv);`i';x i.idx idx
+    take varlist(fv);`i';x c.idx#c.x
+    take varlist(fv);`i';c.(idx x)
+    take varlist(fv);`i';o.idx 1.idx
+    take varlist(fv numeric);`i';x c.s
+    take varlist(fv numeric);`i';i.x s2
+    take varlist(fv string);`i';c.idx s
+    take varlist(fv string);`i';s i.x
+    take varlist(fv string);`i';i.x y
+    take varlist(fv string);`i';i.x##c.y s
+    take varlist(fv string);`i';s x
+    take varlist(fv ts);`i';cL.idx x
+    take varlist(fv ts string);`i';iL.x s
+    take newvarlist;`i';first second
+    take newvarlist(fv);`i';x idx
+    take newvarlist(fv);`i';c.idx i.idx x
+    take newvarlist(fv max=1);`i';x idx
+    take newvarlist(fv numeric);`i';x s2
+    take newvarlist(fv string);`i';s i.x
+    take [varlist];`i';
+    take [varlist(fv)];`i';
+    take [varlist(string)];`i';
+    take , v(varname);`i';, v(idx)
+    take , v(varname);`i';, v(x)
+    take , v(varname string);`i';, v(idx)
+    take , v(varname string);`i';, v(s)
+    take , v(varname fv);`i';, v(i.idx)
+    take , v(varname fv);`i';, v(c.idx)
+    take , v(varname fv string);`i';, v(i.x)
+    take , v(varname);`i';, v()
+    take , v(varlist);`i';, v(idx)
+    take , v(varlist);`i';, v(idx idx)
+    take , v(varlist);`i';, v(x idx)
+    take , v(varlist);`i';, v( )
+    take , v(varlist);`i';, v(())
+    take , v(varlist fv);`i';, v(())
+    take , v(varlist fv);`i';, v((idx))
+    take , v(varlist min=2);`i';, v(x idx)
+    take , v(varlist max=1);`i';, v(x idx)
+    take , v(varlist fv string);`i';, v(c.idx s)
+    take , v(varlist fv numeric);`i';, v(x s2)
+    take , [v(varname)];`i';, v(idx)
+    take , [v(varlist)];`i';, v(idx)
+    take , v(varlist) [w(varname)];`i';, v(idx) w(idx)
+    take , v(varlist) [n];`i';, v(idx) n
+    take , v(varname) v(varname);`i';, v(x) v(idx)
+    take [varlist], v(varname);`i';, v(idx)
+    take , v(string);`i';, v()
+    take , v(string);`i';, v(" ")
+}
+"#;
+    check("lists_without_the_numbers_of_the_groups", script);
+}
+
+/// Black-box Stata 19.5: the end of a program drops the names of its `tempvar`s from all data
+/// frames, and with three of them also what starts with such a name, if it or a program that it
+/// called made a variable with two underscores in front. The variable of `by` is one of them.
+#[test]
+fn temporary_names_of_other_frames() {
+    let script = r#"
+program next_names
+    tempvar a b c
+    c_local a `a'
+    c_local b `b'
+    c_local c `c'
+end
+program nothing
+    tempvar a
+end
+program name_of_a_scalar
+    tempname a
+    scalar `a' = 7
+end
+program name_of_a_matrix
+    tempname a
+    matrix `a' = (1, 2)
+end
+program made_here
+    tempvar a
+    generate `a' = 1
+end
+program made_and_dropped
+    tempvar a
+    generate `a' = 1
+    drop `a'
+end
+program made_there
+    tempvar a b c
+    frame other: generate `c' = 1
+end
+program an_own_variable
+    tempvar a
+    generate first = 1
+end
+program an_underscored_variable
+    tempvar a
+    generate __first = 1
+end
+program renamed
+    tempvar a
+    rename x `a'
+end
+program renamed_underscored
+    tempvar a
+    rename x __first
+end
+program three_names
+    tempvar a b c
+end
+program three_names_one_made
+    tempvar a b c
+    generate `b' = 1
+end
+program three_names_longer_one
+    tempvar a b c
+    generate `a'1 = 1
+end
+program three_names_longer_there
+    tempvar a b c
+    frame other: generate `a'2 = 1
+end
+program two_names_longer_there
+    tempvar a b
+    frame other: generate `a'2 = 1
+end
+program made_by_a_callee
+    made_here
+    tempvar a b c
+end
+program made_before_a_callee
+    tempvar a
+    generate `a' = 1
+    nothing
+end
+program callee_makes_nothing
+    nothing
+    tempvar a
+end
+program restored
+    tempvar a
+    preserve
+    generate `a' = 1
+    restore
+end
+program only_restored
+    tempvar a
+    preserve
+    restore
+end
+program saved_and_loaded
+    tempvar a
+    generate `a' = 1
+    save with_temporary, replace
+    use with_temporary, clear
+end
+program loaded
+    tempvar a
+    use with_temporary, clear
+end
+program in_a_frame_that_goes
+    tempvar a
+    frame create short
+    frame short {
+        set obs 2
+        generate `a' = 1
+    }
+    frame drop short
+end
+program copied
+    tempvar a b c
+    generate `a'1 = 1
+    frame copy default copy
+end
+program copied_two
+    tempvar a b
+    generate `a'1 = 1
+    frame copy default copy
+end
+program changed
+    tempvar a
+    frame change other
+end
+program grouped, byable(recall)
+    args what
+    if "`what'" == "copy" & _byindex() == 2 frame copy default copy
+    if "`what'" == "change" & _byindex() == 2 {
+        frame copy default copy
+        frame change copy
+    }
+end
+program by_copy
+    by g: grouped copy
+end
+program by_change
+    by g: grouped change
+end
+program by_and_two
+    tempvar a b
+    by g: grouped
+    generate `a'1 = 1
+end
+program by_and_one
+    tempvar a
+    by g: grouped
+    generate `a'1 = 1
+end
+program by_twice_and_one
+    by g: grouped
+    by g: grouped
+    tempvar a
+    generate `a'1 = 1
+end
+foreach what in nothing name_of_a_scalar name_of_a_matrix made_here made_and_dropped made_there an_own_variable an_underscored_variable renamed renamed_underscored three_names three_names_one_made three_names_longer_one three_names_longer_there two_names_longer_there made_by_a_callee made_before_a_callee callee_makes_nothing restored only_restored saved_and_loaded loaded in_a_frame_that_goes copied copied_two changed by_copy by_change by_and_two by_and_one by_twice_and_one {
+    frames reset
+    fresh
+    keep if g < 3
+    next_names
+    frame create other
+    frame other {
+        set obs 2
+        generate y = _n
+        if "`what'" != "made_there" generate `c' = 5
+        generate `a' = 5
+        generate `b' = 5
+        generate `a'1 = 5
+    }
+    capture `what'
+    local line `what' `=_rc' in `c(frame)'
+    foreach f in default other copy {
+        capture frame `f': describe, varlist
+        if _rc == 0 {
+            local names `r(varlist)'
+            foreach k in a b c {
+                local names : subinstr local names "``k''" "<`k'>", all
+            }
+            local line `line' `f' [`names']
+        }
+    }
+    global lines "$lines | `line'"
+}
+"#;
+    let end = r#"
+frame create results strL line
+frame results {
+    set obs 1
+    replace line = `"$lines"'
+}
+frame change results
+* @OBSERVE
+"#;
+    let script = format!("{PROGRAMS}{script}{end}");
+    let case = DiffCase::new("temporary_names_of_other_frames", script);
+    run(&case.compare_dataset(true));
+}
+
+#[test]
+fn headers_cut_long_texts() {
+    let script = r#"
+clear all
+program show, byable(recall)
+    display "rows " _N
+end
+quietly set obs 1
+quietly generate g = 1
+foreach n in 37 38 39 40 41 80 90 244 {
+    quietly generate str s`n' = "x" * (`n' - 3) + "end"
+    quietly generate strL l`n' = "y" * (`n' - 3) + "end"
+    quietly generate str e`n' = ustrunescape("\u00e9") * (`n' - 1) + "z"
+    quietly generate str w`n' = ustrunescape("\u4e2d") * (`n' - 1) + "z"
+}
+foreach n in 18 19 20 21 {
+    quietly generate str w`n' = ustrunescape("\u4e2d") * `n'
+    quietly generate str a`n' = ustrunescape("\u4e2d") * `n' + "z"
+    quietly generate str b`n' = "z" + ustrunescape("\u4e2d") * `n'
+}
+quietly generate str marks = ("e" + ustrunescape("\u0301")) * 30
+quietly generate str icons = ustrunescape("\U0001F600") * 25
+quietly generate str spaces = "  two  " + " " * 40 + "end "
+quietly generate str tab = "a" + char(9) + "b"
+quietly generate str quotes = `"a "quoted" text"'
+quietly generate str braces = "{bf:bold} {c |} text"
+quietly generate str dollar = "a" + char(36) + "b" + char(96) + "c"
+quietly generate str latin = "caf" + char(233) + " au lait"
+foreach n in 40 41 79 80 81 200 {
+    quietly generate byte v`n' = 1
+    local long = "x" * (`n' - 3) + "end"
+    label define v`n' 1 "`long'"
+    label values v`n' v`n'
+}
+quietly generate byte accents = 1
+local long = ustrunescape("\u00e9") * 50
+label define accents 1 "`long'"
+label values accents accents
+quietly generate byte wide = 1
+local long = ustrunescape("\u4e2d") * 50
+label define wide 1 "`long'"
+label values wide wide
+quietly generate byte smcl = 1
+label define smcl 1 "{bf:bold} text"
+label values smcl smcl
+quietly generate byte spaced = 1
+label define spaced 1 "  a  b  "
+label values spaced spaced
+quietly generate byte empty = 1
+label define empty 1 " "
+label values empty empty
+unab all : _all
+foreach by of local all {
+    by `by', sort: show
+}
+by s41 w41 v81 e41, sort: show
+by w20 v41 g, sort: show
+"#;
+    run(&DiffCase::new("by_headers_cut_long_texts", script).compare_stdout(true));
+}
+
+/// Black-box Stata 19.5: `marksample` names its variable before it looks at the qualifiers, so after
+/// an error the local no longer names the marks from before. Only an unknown variable in the list
+/// comes after the variable is there.
+#[test]
+fn a_failing_marksample_names_a_new_variable() {
+    let script = r#"
+program state
+    args what old new
+    local code = _rc
+    capture confirm variable `new'
+    note `what' `code' same `="`old'" == "`new'"' there `=_rc == 0' k `=c(k)'
+end
+program fails
+    syntax [varlist] [if] [in]
+    marksample t, novarlist
+    local old `t'
+    capture marksample t, nosuch
+    state option `old' `t'
+    capture marksample t other
+    state "two names" `old' `t'
+    capture marksample
+    state "no name" `old' `t'
+    local if "if nosuch > 1"
+    capture marksample t, novarlist
+    state "unknown name" `old' `t'
+    local old `t'
+    local if if x > "a"
+    capture marksample t, novarlist
+    state types `old' `t'
+    local old `t'
+    local if
+    local in in 3/99
+    capture marksample t, novarlist
+    state range `old' `t'
+    local old `t'
+    local in
+    local weight fweight
+    local exp = x / 2
+    capture marksample t, novarlist
+    state weight `old' `t'
+    local old `t'
+    local weight
+    local exp
+    local varlist nosuch
+    capture marksample t
+    state list `old' `t'
+    summarize `t'
+    note marks `r(sum)'
+    tempvar next
+    note next `next'
+end
+program numbers, byable(recall)
+    marksample t, novarlist
+    local old `t'
+    local _byindex nosuch
+    capture marksample t, novarlist
+    state "unknown numbers" `old' `t'
+    local old `t'
+    local _byindex g
+    capture marksample t, novarlist
+    state "numbers in float" `old' `t'
+    capture summarize x if `t'
+    note marks `=_rc'
+end
+fresh
+fails
+fails x if x > 3
+by g: numbers
+"#;
+    check("a_failing_marksample_names_a_new_variable", script);
+}

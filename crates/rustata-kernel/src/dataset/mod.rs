@@ -400,6 +400,11 @@ fn next_dataset_epoch() -> u64 {
     NEXT_DATASET_EPOCH.fetch_add(1, Ordering::Relaxed)
 }
 
+/// A mark in time for [`StataDataset::made_temporary_since`].
+pub(crate) fn dataset_epoch_now() -> u64 {
+    NEXT_DATASET_EPOCH.load(Ordering::Relaxed)
+}
+
 /// Opaque change tokens of one [`StataDataset`] value.
 ///
 /// Every mutation stamps the dataset with fresh epochs drawn from one process-wide sequence:
@@ -478,6 +483,17 @@ impl PartialEq for EpochStamp {
 impl fmt::Debug for EpochStamp {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str("EpochStamp")
+    }
+}
+
+/// The epoch of the last variable with a name like those of temporary variables; 0 if there was
+/// none. It tells about the past of the data, so equality ignores it.
+#[derive(Debug, Clone, Copy, Default)]
+struct LatestTemporary(u64);
+
+impl PartialEq for LatestTemporary {
+    fn eq(&self, _other: &Self) -> bool {
+        true
     }
 }
 
@@ -706,6 +722,7 @@ impl From<StataDatasetSerde> for StataDataset {
             verified_sort: VerifiedSortCache::default(),
             prepared_columns: PreparedColumns::default(),
             lagged_columns: ts_ops::LaggedColumns::default(),
+            latest_temporary: LatestTemporary::default(),
             source_path: SourcePath::default(),
             file_date: SourcePath::default(),
             legacy_sync_wrote_delta: LegacySyncDeltaFlag::default(),
@@ -795,6 +812,9 @@ pub struct StataDataset {
     /// Columns like `L.x` that commands ask for again and again.
     #[serde(skip)]
     lagged_columns: ts_ops::LaggedColumns,
+    /// When a variable last got a name like those of temporary variables.
+    #[serde(skip)]
+    latest_temporary: LatestTemporary,
     /// Last `.dta` filename loaded via `use` or written via `save`/`saveold` (`c(filename)`),
     /// preserved across `preserve`/`restore` and frame switches, ignored by value equality.
     #[serde(skip)]
@@ -968,6 +988,19 @@ impl StataDataset {
         name.starts_with("__")
     }
 
+    /// Whether a variable got a name like those of temporary variables after
+    /// [`dataset_epoch_now`] gave `mark`. It may be gone again.
+    pub(crate) fn made_temporary_since(&self, mark: u64) -> bool {
+        self.latest_temporary.0 >= mark
+    }
+
+    /// These data take the place of `gone`, or those go away beside them: what
+    /// [`Self::made_temporary_since`] tells about `gone` stays true.
+    pub(crate) fn outlive(&mut self, gone: &Self) {
+        let latest = self.latest_temporary.0.max(gone.latest_temporary.0);
+        self.latest_temporary = LatestTemporary(latest);
+    }
+
     #[inline]
     fn mark_dirty_if_user_var(&mut self, name: &str) {
         if !Self::is_temp_var_name(name) {
@@ -1041,6 +1074,7 @@ impl StataDataset {
             verified_sort: _,
             prepared_columns: _,
             lagged_columns: _,
+            latest_temporary: _,
         } = self;
         let columns = || variables.iter().zip(&other.variables);
         let same = *n_obs == other.n_obs
@@ -1635,7 +1669,9 @@ impl StataDataset {
         let is_temp = Self::is_temp_var_name(&name);
         self.variables.push(var);
         self.name_index.make_mut().push(name);
-        if !is_temp {
+        if is_temp {
+            self.latest_temporary.0 = next_dataset_epoch();
+        } else {
             self.dirty = true;
         }
         self.mark_structure_changed();
@@ -1878,6 +1914,9 @@ impl StataDataset {
         }
         if !Self::is_temp_var_name(old_name) || !Self::is_temp_var_name(new_name) {
             self.dirty = true;
+        }
+        if Self::is_temp_var_name(new_name) {
+            self.latest_temporary.0 = next_dataset_epoch();
         }
         self.mark_structure_changed();
         Ok(())
@@ -3510,6 +3549,7 @@ impl StataDataset {
                 .active_sample
                 .as_ref()
                 .map(|mask| Shared::from(rows.iter().map(|&row| mask[row]).collect::<Vec<_>>())),
+            latest_temporary: self.latest_temporary,
             stored_samples: Shared::default(),
             stored_sample_missing: Shared::default(),
             dirty: true,
@@ -3590,6 +3630,7 @@ impl StataDataset {
             characteristic_bytes: self.characteristic_bytes.clone(),
             sort_keys: Vec::new(),
             active_sample,
+            latest_temporary: self.latest_temporary,
             stored_samples: Shared::default(),
             stored_sample_missing: Shared::default(),
             dirty: true,

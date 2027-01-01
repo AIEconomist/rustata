@@ -2,7 +2,7 @@ pub mod ado_loader;
 pub mod ado_spine;
 pub(crate) mod ado_support;
 mod ado_vectors;
-mod by_groups;
+pub(crate) mod by_groups;
 pub mod control_flow;
 pub(crate) mod exact_digits;
 pub mod expr;
@@ -1302,15 +1302,15 @@ fn write_error_of_group(session: &mut StataSession, err: &SessionError) {
     }
 }
 
-/// Print `header` below a rule. Black-box Stata 19.5: with a blank line in front, which `count` has
-/// only for its first group.
+/// Print the `header` of a group below a rule. Black-box Stata 19.5: with a blank line in front,
+/// which `count` has only for its first group.
 fn write_by_header(session: &mut StataSession, header: &str, blank_line: bool) {
     if blank_line {
         session.write_output_line("");
     }
     let rule = "-".repeat(session.linesize());
     session.write_output_line(&rule);
-    session.write_output_line(header);
+    session.write_smcl(&format!("{header}\n"), false);
 }
 
 /// Conservative check for whether `body` references Stata's `e(...)` or `r(...)` namespace (e.g.

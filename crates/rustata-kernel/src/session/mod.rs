@@ -34,7 +34,7 @@ use web_time::{SystemTime, UNIX_EPOCH};
 use serde::{Deserialize, Serialize};
 
 use crate::dataset::dta_io::{DtaInput, DtaSelector, DtaSource, SavedDta};
-use crate::dataset::{DatasetEpochs, SortStream, StataDataset, StataStorageType};
+use crate::dataset::{DatasetEpochs, SortStream, StataDataset, StataStorageType, StataVariable};
 use crate::estimation::EstimationResult;
 use crate::plot::PlotSpec;
 use crate::runtime::control_flow::StoredProgram;
@@ -521,6 +521,42 @@ struct FrameResources {
     tempfiles: TempFiles,
     temp_counter_base: u64,
     tempfile_counter_base: u64,
+    /// When the frame began, for [`StataDataset::made_temporary_since`].
+    began: u64,
+}
+
+/// The variables of `data` named by `temps`, or also those whose names start with one of them if
+/// `prefixed` (see [`StataSession::release_frame_resources`]).
+fn temporary_variables(data: &StataDataset, temps: &[&String], prefixed: bool) -> Vec<String> {
+    if !prefixed {
+        // `temps` may have a name twice.
+        let mut found: Vec<String> = Vec::with_capacity(temps.len());
+        for temp in temps {
+            if data.variable_index(temp.as_str()).is_some() && !found.contains(temp) {
+                found.push((*temp).clone());
+            }
+        }
+        return found;
+    }
+    // Few names begin as every temporary name does, and wide data have many others.
+    let variables = data.variables().iter().map(|var| var.name.as_str());
+    let alike: Vec<&str> = variables
+        .filter(|name| name.starts_with(TEMPORARY_NAME))
+        .collect();
+    if alike.is_empty() {
+        return Vec::new();
+    }
+    // Sorted, and without the names that start with another one: then the last of them that is not
+    // above a name is the only one that the name can start with.
+    let mut sorted: Vec<&str> = temps.iter().map(|temp| temp.as_str()).collect();
+    sorted.sort_unstable();
+    sorted.dedup_by(|name, before| name.starts_with(*before));
+    let is_temporary = |name: &&str| {
+        let after = sorted.partition_point(|temp| temp <= name);
+        after > 0 && name.starts_with(sorted[after - 1])
+    };
+    let found = alike.into_iter().filter(is_temporary);
+    found.map(str::to_string).collect()
 }
 
 /// The `tempfile` paths of a frame, in the order in which they were allocated.
@@ -2096,7 +2132,8 @@ impl StataSession {
     }
 
     /// Install `dataset` and count the replacement as one structural change.
-    fn replace_dataset(&mut self, dataset: StataDataset) {
+    fn replace_dataset(&mut self, mut dataset: StataDataset) {
+        dataset.outlive(&self.dataset);
         self.keep_saved_columns();
         self.note_replaced(watch::DATA | watch::SHAPE);
         self.dataset = dataset;
@@ -2243,12 +2280,13 @@ impl StataSession {
                 "cannot drop current frame".to_string(),
             ));
         }
-        if self.other_frames.remove(name).is_none() {
+        let Some(gone) = self.other_frames.remove(name) else {
             return Err(SessionError::runtime(
                 111,
                 format!("frame {name} not found"),
             ));
-        }
+        };
+        self.dataset.outlive(&gone);
         self.known_design.forget();
         Ok(())
     }
@@ -3198,6 +3236,7 @@ impl StataSession {
         self.frame_resources.push(FrameResources {
             temp_counter_base: self.temp_counter,
             tempfile_counter_base: self.tempfile_counter,
+            began: crate::dataset::dataset_epoch_now(),
             ..FrameResources::default()
         });
     }
@@ -3253,10 +3292,22 @@ impl StataSession {
             .chain(&resources.tempnames)
             .collect();
         let prefixed_vars = allocated.len() >= 3;
+        // Black-box Stata 19.5: if neither the frame nor one that it called made a variable with
+        // such a name, those with the names of its `tempvar`s are older ones of the user, which
+        // it met in another data frame, and stay.
+        let made_some = self.dataset.made_temporary_since(resources.began)
+            || (self.other_frames.values()).any(|data| data.made_temporary_since(resources.began));
+        let since = if made_some { 0 } else { resources.began };
         if !resources.came_back {
-            self.drop_temporary_variables(&allocated, prefixed_vars);
+            self.drop_temporary_variables(&allocated, prefixed_vars, since);
         }
-        self.drop_temporary_variables_elsewhere(&allocated);
+        if made_some {
+            // It may have copied them or changed the data frame.
+            for data in self.other_frames.values_mut() {
+                let temporary = temporary_variables(data, &allocated, prefixed_vars);
+                let _ = data.remove_variables(&temporary);
+            }
+        }
         self.with_unnoted_spine(|session| {
             session.ado_spine.drop_temporary_holds(&allocated);
         });
@@ -3283,8 +3334,7 @@ impl StataSession {
                 }
             }
             if self.other_frames.contains_key(*name) {
-                self.other_frames.remove(*name);
-                self.known_design.forget();
+                let _ = self.frame_drop(name);
             }
         }
         let temp_stored: Vec<String> = self
@@ -3306,7 +3356,7 @@ impl StataSession {
         }
         if came_back {
             let owned: Vec<&String> = resources.preserved_tempvars.iter().collect();
-            self.drop_temporary_variables(&owned, prefixed_vars);
+            self.drop_temporary_variables(&owned, prefixed_vars, since);
         }
         let [_, of_scalars, of_matrices] = &mut self.births.of;
         forget_temporary(&mut self.scalars, of_scalars, &allocated);
@@ -3325,41 +3375,12 @@ impl StataSession {
     }
 
     /// Drop the variables named by `temps` (exactly), or also every variable whose name starts
-    /// with one of them when `prefixed` (see [`Self::release_frame_resources`]).
-    fn drop_temporary_variables(&mut self, temps: &[&String], prefixed: bool) {
-        if temps.is_empty() {
-            return;
-        }
-        let unique: Vec<String> = if !prefixed {
-            // Deduplicate in case `temps` listed the same tempvar twice.
-            let mut unique: Vec<String> = Vec::with_capacity(temps.len());
-            for temp in temps {
-                if self.dataset.variable_index(temp.as_str()).is_some() && !unique.contains(temp) {
-                    unique.push((*temp).clone());
-                }
-            }
-            unique
-        } else {
-            // Few names begin as every temporary name does, and wide data have many others.
-            let variables = self.dataset.variables().iter().map(|var| var.name.as_str());
-            let alike: Vec<&str> = variables
-                .filter(|name| name.starts_with(TEMPORARY_NAME))
-                .collect();
-            if alike.is_empty() {
-                return;
-            }
-            // Sorted, and without the names that start with another one: then the last of them
-            // that is not above a name is the only one that the name can start with.
-            let mut sorted: Vec<&str> = temps.iter().map(|temp| temp.as_str()).collect();
-            sorted.sort_unstable();
-            sorted.dedup_by(|name, before| name.starts_with(*before));
-            let is_temporary = |name: &&str| {
-                let after = sorted.partition_point(|temp| temp <= name);
-                after > 0 && name.starts_with(sorted[after - 1])
-            };
-            let doomed = alike.into_iter().filter(is_temporary);
-            doomed.map(str::to_string).collect()
-        };
+    /// with one of them when `prefixed` (see [`Self::release_frame_resources`]). Those whose cells
+    /// have not changed `since` then stay.
+    fn drop_temporary_variables(&mut self, temps: &[&String], prefixed: bool, since: u64) {
+        let mut unique = temporary_variables(&self.dataset, temps, prefixed);
+        let is_new = |var: &StataVariable| var.cells_epoch() >= since;
+        unique.retain(|name| self.dataset.variable(name).is_some_and(is_new));
         if !unique.is_empty() {
             if self.by_recall_depth > 0 {
                 // Recycle uniquely owned bounded byte-marker tempvars in `O(|group|)` time by
@@ -3389,20 +3410,6 @@ impl StataSession {
                 }
             } else {
                 let _ = self.dataset.remove_variables(&unique);
-            }
-        }
-    }
-
-    /// Drop the variables named by `temps` from the frames that are not the current one: a program
-    /// may have copied them or changed the frame (black-box Stata 19.5).
-    fn drop_temporary_variables_elsewhere(&mut self, temps: &[&String]) {
-        let is_held = |data: &StataDataset| temps.iter().any(|temp| data.variable(temp).is_some());
-        if !self.other_frames.values().any(is_held) {
-            return;
-        }
-        for data in self.other_frames.values_mut() {
-            for temp in temps {
-                let _ = data.remove_variable(temp);
             }
         }
     }
@@ -3599,12 +3606,14 @@ impl StataSession {
         name
     }
 
-    /// Forget the last name of [`Self::allocate_tempvar`] after its variable was dropped, so that
-    /// a long loop does not collect such names. Its number stays used, as in Stata 19.5.
+    /// Forget the last name of [`Self::allocate_tempvar`] where the names have no use, so that a
+    /// long loop does not collect them: outside of programs and do-files, whose end would drop the
+    /// variable. Its number stays used, as in Stata 19.5.
     pub(crate) fn forget_tempvar(&mut self, name: &str) {
-        let names = &mut self.current_frame_resources().tempvars;
-        if names.last().is_some_and(|last| last == name) {
-            names.pop();
+        if let [top] = self.frame_resources.as_mut_slice()
+            && top.tempvars.last().is_some_and(|last| last == name)
+        {
+            top.tempvars.pop();
         }
     }
 

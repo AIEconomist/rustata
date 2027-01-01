@@ -34,6 +34,7 @@ use std::sync::Arc;
 use crate::byte_text::display_text;
 use crate::commands::community_helpers::format_cell;
 use crate::commands::data_glue::{collapse_percentile, detail_percentile};
+use crate::commands::inspect::{fit_cell, screen_width};
 use crate::commands::vars_egen::lookup_value_label;
 use crate::commands::{
     RowSelection, abbreviated_variable_index, eval_row_mask, eval_row_selection, extract_if_in,
@@ -8671,10 +8672,12 @@ pub fn exec_stack(session: &mut StataSession, rest: &str) -> Result<(), SessionE
     Ok(())
 }
 
-/// The line `-> g = 1, h = a` in front of the results of the group that starts at `row`.
+/// The line `-> g = 1, h = a` in front of the results of the group that starts at `row`, as
+/// `display` takes it.
 ///
-/// Black-box Stata 19.5: values stand in their format or as their value label, and a long string
-/// is cut to 40 characters.
+/// Black-box Stata 19.5: values stand in their format or as their value label without the blanks
+/// around it. A string that is wider than 40 columns ends in `..`, and `display` reads its
+/// directives.
 #[must_use]
 pub fn by_group_header(ds: &StataDataset, by_vars: &[String], row: usize) -> String {
     let part = |name: &String| {
@@ -8682,21 +8685,29 @@ pub fn by_group_header(ds: &StataDataset, by_vars: &[String], row: usize) -> Str
         let value = var.data().get(row)?;
         let text = match &value {
             StataValue::Numeric(number) => match lookup_value_label(ds, var, *number) {
-                Some(label) => display_text(label).into_owned(),
+                Some(label) => without_directives(display_text(label).trim_ascii()),
                 None => format_cell(*number, &var.display_format).trim().to_string(),
             },
             text => {
                 let text = String::from_utf8_lossy(text.as_bytes_if_string()?);
-                match text.char_indices().nth(40) {
-                    Some(_) => text.chars().take(38).chain("..".chars()).collect(),
-                    None => text.into_owned(),
-                }
+                let width = screen_width(&text).min(40);
+                fit_cell(&text, width, true)
             }
         };
         Some(format!("{name} = {text}"))
     };
     let parts: Vec<String> = by_vars.iter().filter_map(part).collect();
     format!("-> {}", parts.join(", "))
+}
+
+/// `text` for `display`, which is to print its braces.
+fn without_directives(text: &str) -> String {
+    let brace = |ch: char| match ch {
+        '{' => "{c -(}".to_string(),
+        '}' => "{c )-}".to_string(),
+        ch => ch.to_string(),
+    };
+    text.chars().map(brace).collect()
 }
 
 #[cfg(test)]

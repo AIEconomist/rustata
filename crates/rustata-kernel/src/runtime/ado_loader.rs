@@ -35,7 +35,6 @@ use crate::dataset::{
     StataValue, StataVariable,
 };
 use crate::estimation::postest::{MATRIX_SCALAR_FUNCS, split_top_commas};
-use crate::runtime::by_groups::MarkedGroup;
 use crate::runtime::expr::{Expr, eval_expr, eval_numeric_bound, parse_expr};
 use crate::runtime::source::is_valid_stata_name;
 use crate::session::{
@@ -10104,7 +10103,15 @@ fn bind_syntax_option(
     if let Some(at) = find(typed, &opt.name, opt.min_len, true) {
         let arg = typed[at].arg.as_deref().unwrap_or_default();
         match convert_typed_option(session, opt, ty, arg) {
-            Ok(value) if opt.required && value.is_empty() => return Err(missing()),
+            Ok(value) if opt.required && value.is_empty() => {
+                // The variable with the numbers of the groups may have been the only one in it.
+                let takes_variables = matches!(ty, OptType::Varlist(_));
+                if !takes_variables || arg.trim().is_empty() {
+                    return Err(missing());
+                }
+                typed.remove(at);
+                return Ok(value);
+            }
             Ok(value) => {
                 typed.remove(at);
                 return Ok(value);
@@ -10216,23 +10223,8 @@ fn convert_typed_option(
             {
                 return Err(SessionError::runtime(103, "too many variables specified"));
             }
-            if let Some(numbers) = group_numbers(session) {
-                stored.retain(|term| term != numbers);
-                vars.terms.retain(|(term, _)| term != numbers);
-            }
-            for (term, _) in &vars.terms {
-                for var in term_base_vars(term) {
-                    let Some(v) = session.dataset().variable(&var) else {
-                        continue;
-                    };
-                    let is_string = v.storage_type().is_string();
-                    if rules.numeric && is_string {
-                        return Err(SessionError::runtime(109, "type mismatch"));
-                    }
-                    if rules.string && !is_string {
-                        return Err(SessionError::runtime(109, "type mismatch"));
-                    }
-                }
+            if finish_list(session, rules, &mut stored) {
+                return Err(SessionError::runtime(109, "type mismatch"));
             }
             Ok(stored.join(" "))
         }
@@ -10253,12 +10245,37 @@ fn is_missing_literal(text: &str) -> bool {
     }
 }
 
-/// The variable that `syntax` leaves out of its lists after it has counted them: under `by`, the
-/// one with the numbers of the groups. Black-box Stata 19.5 goes by the local `_byindex`, which a
-/// program may change.
-fn group_numbers(session: &StataSession) -> Option<&str> {
-    let name = session.local_macro("_byindex");
-    name.filter(|name| !name.is_empty())
+/// Leave the variable with the numbers of the groups under `by` out of a list that `syntax` has
+/// counted. Returns whether what is left has a variable of a type that `rules` refuse.
+///
+/// Black-box Stata 19.5 goes by the local `_byindex`, which a program may change. It leaves the
+/// variable out also where it has time-series operators. In a list that has any term with
+/// factor-variable operators, it leaves out what follows the variable, too, and `string` refuses
+/// nothing.
+fn finish_list(session: &StataSession, rules: &ListRules, stored: &mut Vec<String>) -> bool {
+    let has_factors = stored.iter().any(|term| is_factor_term(term));
+    let numbers = session.local_macro("_byindex").unwrap_or_default();
+    if has_factors {
+        let at = stored.iter().position(|term| term == numbers);
+        stored.truncate(at.unwrap_or(stored.len()));
+    } else if !numbers.is_empty() {
+        stored.retain(|term| term_base_vars(term) != [numbers]);
+    }
+    let is_wrong = |name: &String| {
+        let var = session.dataset().variable(name);
+        var.is_some_and(|var| var.storage_type().is_string() == rules.numeric)
+    };
+    (rules.numeric || rules.string && !has_factors)
+        && stored
+            .iter()
+            .any(|term| term_base_vars(term).iter().any(is_wrong))
+}
+
+/// Whether a term of [`syntax_fv_terms`] has factor-variable operators, as `i.g` and `c.x#c.x`.
+/// `c.` alone is gone there.
+fn is_factor_term(term: &str) -> bool {
+    let operators = last_top_dot(term).map_or("", |dot| &term[..dot]);
+    term.contains('#') || !split_fv_ts_ops(operators).0.is_empty()
 }
 
 /// The locals of the main element. An error in the number or the types of the variables goes to
@@ -10304,46 +10321,39 @@ fn syntax_main(
             }
             let mut stored = syntax_fv_terms(&vars)?;
             let n_listed = stored.len();
-            if let Some(numbers) = group_numbers(session) {
-                stored.retain(|term| term != numbers);
-                vars.terms.retain(|(term, _)| term != numbers);
-            }
-            let has_wrong_type = |term: &str| {
-                term_base_vars(term).iter().any(|name| {
-                    let var = session.dataset().variable(name);
-                    var.is_some_and(|var| match var.storage_type().is_string() {
-                        true => rules.numeric,
-                        false => rules.string,
-                    })
-                })
-            };
+            let wrong_type = finish_list(session, rules, &mut stored);
             let is_counted = |error: &SessionError| !(is_missing && rules.fv && error.rc() == 103);
-            *deferred = count_error(n_listed).filter(is_counted).or_else(|| {
-                let wrong_type = vars.terms.iter().any(|(term, _)| has_wrong_type(term));
-                wrong_type.then(|| SessionError::runtime(109, "type mismatch"))
-            });
+            *deferred = count_error(n_listed)
+                .filter(is_counted)
+                .or_else(|| wrong_type.then(|| SessionError::runtime(109, "type mismatch")));
             Ok(vec![(local("varlist"), stored.join(" "))])
         }
         MainKind::NewVarlist => {
             if text.is_empty() && !spec.optional {
                 return Err(SessionError::runtime(100, "varlist required"));
             }
-            let (names, types) = if rules.fv {
-                // With `fv`, which has no use here, Stata looks for variables.
-                let names = syntax_fv_terms(&listed_variables(session, text, rules)?)?;
-                let types = vec!["float".to_string(); names.len()];
-                (names, types)
-            } else {
-                new_variables(session, text)?
-            };
             let is_refused = |storage: &String| match storage.starts_with("str") {
                 true => rules.numeric,
                 false => rules.string,
             };
-            *deferred = count_error(names.len()).or_else(|| {
-                let wrong_type = types.iter().any(is_refused);
-                wrong_type.then(|| SessionError::runtime(109, "type mismatch"))
-            });
+            let (names, types, wrong_type);
+            if rules.fv {
+                // With `fv`, which has no use here, Stata looks for variables.
+                let mut stored = syntax_fv_terms(&listed_variables(session, text, rules)?)?;
+                let type_of = |term: &String| {
+                    let name = term_base_vars(term).swap_remove(0);
+                    let var = session.dataset().variable(&name);
+                    var.map_or_else(|| "float".into(), |var| var.storage_type().to_string())
+                };
+                types = stored.iter().map(type_of).collect::<Vec<String>>();
+                wrong_type = finish_list(session, rules, &mut stored);
+                names = stored;
+            } else {
+                (names, types) = new_variables(session, text)?;
+                wrong_type = types.iter().any(is_refused);
+            }
+            *deferred = count_error(types.len())
+                .or_else(|| wrong_type.then(|| SessionError::runtime(109, "type mismatch")));
             let mut locals = vec![(local("varlist"), names.join(" "))];
             if !types.is_empty() {
                 locals.push(("typlist".to_string(), types.join(" ")));
@@ -11880,22 +11890,12 @@ pub(crate) fn base_mark_selection(
     if n == 0 {
         return Ok(crate::commands::RowSelection::Range(0, 0));
     }
-    let (extra_range, group_mask) = match group {
-        Some(MarkedGroup::Range(range)) => (Some(range), None),
-        Some(MarkedGroup::Mask(mask)) => (None, Some(mask)),
-        None => (None, None),
-    };
-    let mut sel = crate::commands::eval_row_selection_with_extra_range(
+    let sel = crate::commands::eval_row_selection_in_group(
         session,
         if_ast.as_ref(),
         range.as_ref(),
-        extra_range,
+        group,
     )?;
-    if let Some(mask) = group_mask {
-        let mut both = vec![false; n];
-        sel.for_each_row(|row| both[row] = mask[row]);
-        sel = crate::commands::RowSelection::Mask(both);
-    }
     if let Some(ast) = weight_ast {
         // The whole column at once, unless only a small `by` group is asked for.
         let weights = (sel.count() > n / 8)
@@ -12431,10 +12431,14 @@ fn weight_bracket(text: &str) -> Option<(usize, Vec<usize>)> {
 pub fn exec_marksample(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     let (main, opts_text) = crate::commands::split_options(rest);
     let lmac = main.trim();
-    if lmac.is_empty() || lmac.split_whitespace().count() != 1 {
-        return Err(SessionError::syntax(
-            "marksample: one local macro name required",
-        ));
+    let rc = match lmac.split_whitespace().count() {
+        0 => 198,
+        1 => 0,
+        _ => 101,
+    };
+    if rc != 0 {
+        let text = "marksample: one local macro name required";
+        return Err(SessionError::runtime(rc, text));
     }
     let flags = flag_set(opts_text, &["novarlist", "strok", "zeroweight", "noby"])?;
     let (novarlist, strok, zeroweight) = (flags[0], flags[1], flags[2]);
@@ -12446,18 +12450,26 @@ pub fn exec_marksample(session: &mut StataSession, rest: &str) -> Result<(), Ses
         get("exp"),
         get("varlist"),
     );
-    let terms: Vec<String> = if novarlist || varlist.trim().is_empty() {
-        Vec::new()
-    } else {
-        expand_varlist(session, &varlist, VarlistRules { ts: true, fv: true })?
-    };
-    // Resolve (and validate) before evaluating anything or allocating / writing the marker.
-    let terms = resolve_markout_terms_checked(session, &terms)?;
+    // Black-box Stata 19.5: the local has the new name also if the program ends here with an
+    // error. Only an error in the list comes after the marks of the other qualifiers.
+    let name = session.allocate_tempvar();
+    session.set_local_macro(lmac, name.clone());
     let sel = base_mark_selection(
         session, &if_text, &in_text, &weight, &exp_text, zeroweight, !flags[3],
     )?;
+    let terms = if novarlist || varlist.trim().is_empty() {
+        Ok(Vec::new())
+    } else {
+        expand_varlist(session, &varlist, VarlistRules { ts: true, fv: true })
+    };
+    let terms = match terms.and_then(|terms| resolve_markout_terms_checked(session, &terms)) {
+        Ok(terms) => terms,
+        Err(err) => {
+            write_byte_marker_selection(session, &name, &sel)?;
+            return Err(err);
+        }
+    };
     let n = session.dataset().n_obs();
-    let name = session.allocate_tempvar();
     if terms.is_empty() {
         write_byte_marker_selection(session, &name, &sel)?;
     } else if matches!(
@@ -12481,7 +12493,6 @@ pub fn exec_marksample(session: &mut StataSession, rest: &str) -> Result<(), Ses
         };
         write_byte_marker_selection(session, &name, &filtered)?;
     }
-    session.set_local_macro(lmac, name);
     Ok(())
 }
 

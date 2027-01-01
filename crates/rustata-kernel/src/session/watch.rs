@@ -417,6 +417,7 @@ fn same_resources(a: &FrameResources, b: &FrameResources) -> bool {
         tempfiles,
         temp_counter_base,
         tempfile_counter_base,
+        began,
     } = a;
     let same_data = match (preserved, &b.preserved) {
         (None, None) | (Some(Preserved::FlagOnly), Some(Preserved::FlagOnly)) => true,
@@ -433,6 +434,7 @@ fn same_resources(a: &FrameResources, b: &FrameResources) -> bool {
         && *tempfiles == b.tempfiles
         && *temp_counter_base == b.temp_counter_base
         && *tempfile_counter_base == b.tempfile_counter_base
+        && *began == b.began
 }
 
 impl StataSession {
