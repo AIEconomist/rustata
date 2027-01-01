@@ -9642,6 +9642,7 @@ pub fn exec_parse_legacy(session: &mut StataSession, rest: &str) -> Result<(), S
                 });
                 creates = has("new");
                 let kind = if creates { "newvarlist" } else { "varlist" };
+                let modifiers = modifiers.chain(creates.then(|| "generate".to_string()));
                 match modifiers.collect::<Vec<_>>().join(" ") {
                     none if none.is_empty() => kind.to_string(),
                     modifiers => format!("{kind}({modifiers})"),
@@ -9680,6 +9681,7 @@ pub fn exec_parse_legacy(session: &mut StataSession, rest: &str) -> Result<(), S
         });
     }
     let saved_0 = session.local_macro("0").map(str::to_string);
+    let saved_types = session.local_macro("typlist").map(str::to_string);
     session.set_local_macro("0", arg_str);
     let res = exec_syntax(session, &spec.join(" "));
     match saved_0 {
@@ -9699,19 +9701,10 @@ pub fn exec_parse_legacy(session: &mut StataSession, rest: &str) -> Result<(), S
         session.set_local_macro("using", file);
     }
     if creates {
-        let names = session
-            .local_macro("varlist")
-            .unwrap_or_default()
-            .to_string();
-        for name in names.split_whitespace() {
-            super::execute_source_at_depth(
-                session,
-                "parse",
-                &format!("quietly generate {name} = ."),
-                None,
-                1,
-                false,
-            )?;
+        // `syntax` names the types, this form does not.
+        match saved_types {
+            Some(types) => session.set_local_macro("typlist", types),
+            None => session.remove_local_macro("typlist"),
         }
     }
     Ok(())

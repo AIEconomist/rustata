@@ -1302,37 +1302,66 @@ const ASCII_WIDTHS: [u8; 95] = [
     53, 23, 24, 48, 24, 80, 53, 54, 54, 54, 33, 50, 28, 54, 49, 71, 47, 50, 48, 33, 31, 33, 57,
 ];
 
+/// The names of characters in a graph text, each followed by its character: `{&alpha}`. Any other
+/// name is drawn as it stands.
+const GRAPH_CHARACTERS: &str = "\
+    alefsym ℵ Alpha Α alpha α amp & and ∧ ang ∠ asymp ≈ Beta Β beta β bull • bullet • cap ∩ Chi Χ \
+    chi χ clubs ♣ cong ≅ copy © crarr ↵ cup ∪ dArr ⇓ darr ↓ degree ° Delta Δ delta δ diams ♦ \
+    empty ∅ Epsilon Ε epsilon ε equiv ≡ Eta Η eta η euro € exist ∃ fnof ƒ forall ∀ frasl ⁄ \
+    function ƒ Gamma Γ gamma γ ge ≥ gt > hArr ⇔ harr ↔ hearts ♥ hellip … image ℑ infin ∞ \
+    infinity ∞ int ∫ Iota Ι iota ι isin ∈ Kappa Κ kappa κ Lambda Λ lambda λ lArr ⇐ larr ← le ≤ \
+    lowast ∗ loz ◊ lt < minus − Mu Μ mu μ nabla ∇ ne ≠ notin ∉ nsub ⊄ Nu Ν nu ν Omega Ω omega ω \
+    Omicron Ο omicron ο oplus ⊕ or ∨ otimes ⊗ part ∂ perp ⊥ Phi Φ phi φ Pi Π pi π piv ϖ \
+    plusminus ± plusmn ± Prime ″ prime ′ prod ∏ prop ∝ Psi Ψ psi ψ radic √ rArr ⇒ rarr → real ℜ \
+    reg ® Rho Ρ rho ρ sdot ⋅ Sigma Σ sigma σ sigmaf ς sim ∼ spades ♠ sqrt √ sub ⊂ sube ⊆ sum ∑ \
+    sup ⊃ supe ⊇ Tau Τ tau τ there4 ∴ Theta Θ theta θ thetasym ϑ trade ™ uArr ⇑ uarr ↑ upsih ϒ \
+    Upsilon Υ upsilon υ weierp ℘ Xi Ξ xi ξ Zeta Ζ zeta ζ";
+
 /// The characters a graph draws for a text: those of `{bf:text}`, one Greek letter for `{&alpha}`.
-fn drawn_characters(text: &str) -> String {
-    let fonts = [
-        "bf", "it", "sup", "super", "sub", "sans", "serif", "stserif", "stsans", "stmono",
-    ];
-    let (mut drawn, mut rest, mut open) = (String::new(), text, 0);
+fn drawn_characters(text: &str) -> Result<String, SessionError> {
+    let fonts = "bf it rm sf sup super superscript sub subscript stSans stSerif stMono stSymbol txt \
+                 text res result err error inp input cmd com hi hilite green yellow white red";
+    let others = "c char space hline dup title center right help helpb opt opth browse stata view \
+                  search p pstd phang pmore pin psee break cmdab bind ralign lalign col manpage";
+    let (mut drawn, mut rest) = (String::new(), text);
     while let Some(c) = rest.chars().next() {
         rest = &rest[c.len_utf8()..];
-        if c == '}' && open > 0 {
-            open -= 1;
-        } else if c == '{' && rest.starts_with('&') && rest.contains('}') {
-            let (name, after) = rest.split_once('}').unwrap_or_default();
-            drawn.push(match name {
-                "&ge" => '≥',
-                "&le" => '≤',
-                "&ne" => '≠',
-                _ => 'α',
-            });
-            rest = after;
+        let mut depth = 1;
+        let close = rest.char_indices().find(|(_, c)| {
+            depth += i32::from(*c == '{') - i32::from(*c == '}');
+            depth == 0
+        });
+        let Some((close, _)) = close.filter(|_| c == '{') else {
+            drawn.push(c);
+            continue;
+        };
+        let inner = &rest[..close];
+        let (tag, body) = match inner.split_once(':') {
+            Some((tag, body)) => (tag.trim(), Some(body)),
+            None => (inner.trim(), None),
+        };
+        let words: Vec<&str> = GRAPH_CHARACTERS.split(' ').collect();
+        let name = inner.strip_prefix('&').map(str::trim_end);
+        if let Some(pair) = words.chunks(2).find(|pair| Some(pair[0]) == name) {
+            drawn.push_str(pair[1]);
+        } else if fonts.split_whitespace().any(|font| font == tag)
+            || tag.starts_with("fontface ")
+            || (tag == "ul" && body.is_some())
+        {
+            drawn.push_str(&drawn_characters(body.unwrap_or_default())?);
+        } else if others
+            .split_whitespace()
+            .any(|word| tag.split(' ').next() == Some(word))
+        {
+            let what = format!("`{{{tag}}}` in the text of `: _length`");
+            return Err(SessionError::not_implemented(what));
         } else {
-            let tag = rest.split_once(':').filter(|(tag, _)| {
-                let tag = tag.to_ascii_lowercase();
-                c == '{' && (fonts.contains(&&*tag) || tag.starts_with("fontface "))
-            });
-            match tag {
-                Some((_, after)) => (rest, open) = (after, open + 1),
-                None => drawn.push(c),
-            }
+            drawn.push(c);
+            continue;
         }
+        rest = &rest[close + 1..];
     }
-    drawn
+    Ok(drawn)
 }
 
 /// `: _length "text"`: how wide a graph draws the text, in heights of its letters. Outside ASCII
@@ -1369,7 +1398,7 @@ fn graph_text_width(rest: &str) -> Result<String, SessionError> {
         Ok(byte) => of_byte(byte),
         Err(_) => c.encode_utf8(&mut [0; 4]).bytes().map(of_byte).sum(),
     };
-    let hundredths: i32 = drawn_characters(&text).chars().map(of_char).sum();
+    let hundredths: i32 = drawn_characters(&text)?.chars().map(of_char).sum();
     Ok(format_macro_number(f64::from(hundredths) * 1.05 / 100.0))
 }
 

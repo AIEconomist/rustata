@@ -10,7 +10,7 @@ use std::ops::Range;
 
 use crate::commands::stats::resolve_varlist_as_listed;
 use crate::commands::{
-    eval_row_mask, extract_if_in, parse_options, resolve_varlist, split_options,
+    ParsedOption, eval_row_mask, extract_if_in, parse_options, resolve_varlist, split_options,
 };
 use crate::dataset::{StataNum, StataValue, StataVariable};
 use crate::estimation::coefficient_table::{Style, fit_lines};
@@ -224,10 +224,15 @@ pub fn exec_svyset(session: &mut StataSession, rest: &str) -> Result<(), Session
         return Ok(());
     }
 
-    // Simple random sampling, which has nothing else to say.
-    let srs = main_raw.trim().is_empty()
-        && matches!(&options[..], [only] if only.raw_name == "srs" && only.arg.is_none());
-    let options = if srs { Vec::new() } else { options };
+    // Simple random sampling: no units, weights or strata.
+    let is_srs = |opt: &ParsedOption| opt.raw_name == "srs" && opt.arg.is_none();
+    let has_units =
+        |opt: &ParsedOption| opt_is(&opt.raw_name, "psu", 3) || opt_is(&opt.raw_name, "strata", 3);
+    let srs = options.iter().filter(|opt| is_srs(opt)).count() == 1
+        && main_raw.trim().is_empty()
+        && !options.iter().any(has_units);
+    let mut options = options;
+    options.retain(|opt| !srs || !(is_srs(opt) || opt_is(&opt.raw_name, "clear", 5)));
     // Multi-stage survey designs (`||`) are not yet implemented; fail closed instead of
     // silently discarding stage 2+ sampling units and FPC corrections.
     if rest.contains("||") {

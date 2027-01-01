@@ -6734,8 +6734,8 @@ fn exec_cf(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     let (mut all, mut verbose) = (false, false);
     for opt in parse_options(opts_raw)? {
         match &opt.arg {
-            None if opt_is(&opt.raw_name, "all", 2) => all = true,
-            None if opt_is(&opt.raw_name, "verbose", 1) => verbose = true,
+            None if !all && opt_is(&opt.raw_name, "all", 1) => all = true,
+            None if !verbose && opt_is(&opt.raw_name, "verbose", 1) => verbose = true,
             _ => return Err(SessionError::option_not_allowed(&opt.name)),
         }
     }

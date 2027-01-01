@@ -2176,6 +2176,41 @@ foreach c in "D2 = ." "E3, nformat(date)" "A1, bold" {
     quietly putexcel clear
     show_sheet g.xlsx
 }
+program session
+    args first second third
+    made
+    quietly putexcel clear
+    quietly putexcel set f.xlsx, open modify
+    foreach c in "`first'" "`second'" "`third'" {
+        capture putexcel `c'
+        display `"session `c' | "' _rc
+    }
+    quietly putexcel save
+    quietly putexcel clear
+    show_sheet f.xlsx
+end
+session "A1 = 5, overwritefmt" "B1 = 6, nformat(date)" "D1, nformat(number_d2)"
+session "A1 = 5, nformat(number_d2)" "A1 = 6, overwritefmt" "B1 = 7"
+session "C1 = 5, nformat(date)" "C1 = 6" "B1 = ., nformat(date)"
+session "A1, nformat(number_d2)" "A1 = 6" "B1 = 7, overwritefmt"
+foreach c in "A1 = ., nformat(number_d2)" "E1 = ., nformat(date)" "E1 = 5, nformat(date) overwritefmt" {
+    made
+    tried `c'
+}
+foreach version in 13 14 14.1 {
+    foreach set in "modify" "modify keepcellformat" {
+        foreach c in "A1=(5)" "B1=(.)" {
+            made
+            quietly putexcel clear
+            capture version `version': putexcel set f.xlsx, `set'
+            display "version `version' `set' | " _rc
+            capture version `version': putexcel `c'
+            display "`c' | " _rc
+            quietly putexcel clear
+            show_sheet f.xlsx
+        }
+    }
+}
 "#;
     let name = "putexcel_keeps_and_sets_formats_of_cells";
     run(

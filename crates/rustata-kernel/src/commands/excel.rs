@@ -1737,6 +1737,8 @@ enum OutCell {
     Empty,
     /// Only the number format of a cell (`putexcel A1, nformat()`); a new cell stays without a value.
     Style(Option<NumFmt>),
+    /// A text, a formula or an empty cell with a number format.
+    Styled(Box<OutCell>, NumFmt),
 }
 
 /// Which cells keep the style that they have in the workbook when a number is written over them.
@@ -1760,28 +1762,51 @@ enum NumFmt {
 type SheetCells = BTreeMap<(u32, u16), OutCell>;
 
 impl OutCell {
-    /// Writes `new` over this cell, which waits for `putexcel save`: a number without a format takes
-    /// the one that is there.
-    fn write(&mut self, new: &OutCell, keep_styles: KeepStyles) {
-        let there = match self {
-            OutCell::Number { num_fmt, .. } | OutCell::Style(num_fmt) => num_fmt.clone(),
-            _ => None,
-        };
-        match (&mut *self, new) {
-            (OutCell::Number { num_fmt: own, .. }, OutCell::Style(given)) => {
-                *own = given.clone().or(there);
-            }
-            (OutCell::Text(_) | OutCell::Formula(_), OutCell::Style(_)) => {}
-            (_, OutCell::Style(given)) => *self = OutCell::Style(given.clone().or(there)),
-            (_, OutCell::Number { value, num_fmt }) if keep_styles != KeepStyles::No => {
-                let num_fmt = num_fmt.clone().or(there);
-                *self = OutCell::Number {
-                    value: *value,
-                    num_fmt,
-                };
-            }
-            _ => *self = new.clone(),
+    /// The cell without the number format of a [`Self::Styled`].
+    fn bare(&self) -> &OutCell {
+        match self {
+            OutCell::Styled(cell, _) => cell,
+            cell => cell,
         }
+    }
+
+    /// What the cell holds, unless it is only a format, and its number format.
+    fn into_parts(self) -> (Option<OutCell>, Option<NumFmt>) {
+        match self {
+            OutCell::Style(num_fmt) => (None, num_fmt),
+            OutCell::Styled(cell, num_fmt) => (Some(*cell), Some(num_fmt)),
+            OutCell::Number { value, num_fmt } => {
+                let bare = OutCell::Number {
+                    value,
+                    num_fmt: None,
+                };
+                (Some(bare), num_fmt)
+            }
+            cell => (Some(cell), None),
+        }
+    }
+
+    fn from_parts(cell: Option<OutCell>, num_fmt: Option<NumFmt>) -> OutCell {
+        match (cell, num_fmt) {
+            (None, num_fmt) => OutCell::Style(num_fmt),
+            (Some(OutCell::Number { value, .. }), num_fmt) => OutCell::Number { value, num_fmt },
+            (Some(cell), None) => cell,
+            (Some(cell), Some(num_fmt)) => OutCell::Styled(Box::new(cell), num_fmt),
+        }
+    }
+
+    /// Writes `new` over this cell, which waits for `putexcel save`. Black-box Stata 19.5: the
+    /// format that is there stays if `new` has none. With [`KeepStyles::No`], a number or a missing
+    /// value takes all formats away, its own too.
+    fn write(&mut self, new: OutCell, keep_styles: KeepStyles) {
+        let (old, there) = std::mem::replace(self, OutCell::Empty).into_parts();
+        let (new, given) = new.into_parts();
+        let is_plain = matches!(new, Some(OutCell::Number { .. } | OutCell::Empty));
+        let num_fmt = match is_plain && keep_styles == KeepStyles::No {
+            true => None,
+            false => given.or(there),
+        };
+        *self = OutCell::from_parts(new.or(old), num_fmt);
     }
 }
 
@@ -3068,8 +3093,14 @@ impl Styles {
     }
 
     /// Cell style (`s`) index for a written number format.
-    fn xf_for(&mut self, pkg: &XlsxPackage, fmt: &NumFmt) -> Result<u32, SessionError> {
-        let key = format!("{fmt:?}");
+    /// With `base`, all but the number format is as in that style of the workbook.
+    fn xf_for(
+        &mut self,
+        pkg: &XlsxPackage,
+        fmt: &NumFmt,
+        base: Option<&str>,
+    ) -> Result<u32, SessionError> {
+        let key = format!("{fmt:?} {base:?}");
         if let Some(&xf) = self.xf_by_fmt.get(&key) {
             return Ok(xf);
         }
@@ -3091,9 +3122,16 @@ impl Styles {
         };
         let xf = u32::try_from(self.xf_count + self.new_xfs.len())
             .map_err(|_| pkg.fail("too many cell styles"))?;
-        self.new_xfs.push(format!(
-            "<xf numFmtId=\"{num_fmt_id}\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyNumberFormat=\"1\"/>"
-        ));
+        let plain = "<xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\"/>";
+        let base = match (base, &self.xml) {
+            (Some(base), Some(xml)) => nth_cell_xf(xml, base)
+                .ok_or_else(|| pkg.fail(format!("styles.xml has no cell style {base}")))?,
+            _ => plain,
+        };
+        let tag_end = base.find('>').map_or(base.len(), |at| at + 1);
+        let tag = with_attr(&base[..tag_end], "numFmtId", &num_fmt_id.to_string());
+        let tag = with_attr(&tag, "applyNumberFormat", "1");
+        self.new_xfs.push(tag + &base[tag_end..]);
         self.xf_by_fmt.insert(key, xf);
         Ok(xf)
     }
@@ -3231,6 +3269,15 @@ impl SheetCell {
     fn is_shared_string(&self) -> bool {
         tag_attr(self.start_tag(), "t").as_deref() == Some("s")
     }
+}
+
+/// The element of cell style `index` in `styles.xml`.
+fn nth_cell_xf<'a>(xml: &'a str, index: &str) -> Option<&'a str> {
+    let parent = find_child(xml, root_named(xml, "styleSheet")?, "cellXfs")?;
+    let xfs = child_tags(xml, parent, "xf")?;
+    let &(start, tag_end) = xfs.get(index.trim().parse::<usize>().ok()?)?;
+    let (start, end) = element_span(xml, "xf", start, tag_end)?;
+    Some(&xml[start..end])
 }
 
 fn cell_ref(row: u32, col: u32) -> String {
@@ -3785,8 +3832,10 @@ fn modify_existing_workbook(
             && let Some(old) = row.cells.get_mut(&col)
         {
             if let Some(num_fmt) = num_fmt {
+                let base = old.style().filter(|_| keep_styles != KeepStyles::No);
+                let xf = styles.xf_for(&pkg, num_fmt, base.as_deref())?;
                 let tag = old.start_tag();
-                let styled = with_attr(tag, "s", &styles.xf_for(&pkg, num_fmt)?.to_string());
+                let styled = with_attr(tag, "s", &xf.to_string());
                 old.xml.replace_range(..tag.len(), &styled);
                 row.touched = true;
             }
@@ -3797,7 +3846,17 @@ fn modify_existing_workbook(
             released_strings += 1;
         }
         // `Some(None)`: an existing cell with the default style (no `s` attribute).
-        let kept_style: Option<Option<String>> = existing.map(SheetCell::style);
+        let mut kept_style: Option<Option<String>> = existing.map(SheetCell::style);
+        // Under `putexcel`, a new number format leaves fonts, colors and borders as they are.
+        let base = kept_style.clone().flatten();
+        let base = base.filter(|_| keep_styles == KeepStyles::Unformatted);
+        let mut is_styled = false;
+        if let OutCell::Styled(_, num_fmt) = cell {
+            let xf = styles.xf_for(&pkg, num_fmt, base.as_deref())?;
+            kept_style = Some(Some(xf.to_string()));
+            is_styled = true;
+        }
+        let cell = cell.bare();
         let style_attr = |s: Option<&String>| {
             s.map(|s| format!(" s=\"{}\"", xml_escape(s, true)))
                 .unwrap_or_default()
@@ -3819,7 +3878,10 @@ fn modify_existing_workbook(
                     (_, Some(s)) if keep_styles == KeepStyles::KeepCellFmt && !is_date => {
                         style_attr(s.as_ref())
                     }
-                    (Some(nf), _) => format!(" s=\"{}\"", styles.xf_for(&pkg, nf)?),
+                    (Some(nf), _) => {
+                        let xf = styles.xf_for(&pkg, nf, base.as_deref())?;
+                        format!(" s=\"{xf}\"")
+                    }
                     (None, Some(s)) if keep_styles != KeepStyles::No => style_attr(s.as_ref()),
                     (None, _) => String::new(),
                 };
@@ -3850,15 +3912,15 @@ fn modify_existing_workbook(
             // A missing value of `export excel` is an empty cell, so its row still counts.
             OutCell::Empty => {
                 let kept = kept_style.as_ref().and_then(Option::as_ref);
-                let style = style_attr(kept.filter(|_| keep_styles != KeepStyles::No));
+                let style = style_attr(kept.filter(|_| is_styled || keep_styles != KeepStyles::No));
                 format!("<c r=\"{reference}\"{style}/>")
             }
             OutCell::Style(num_fmt) => {
-                let xf = num_fmt.as_ref().map(|nf| styles.xf_for(&pkg, nf));
+                let xf = num_fmt.as_ref().map(|nf| styles.xf_for(&pkg, nf, None));
                 let style = style_attr(xf.transpose()?.map(|xf| xf.to_string()).as_ref());
                 format!("<c r=\"{reference}\"{style}/>")
             }
-            OutCell::Blank => unreachable!(),
+            OutCell::Blank | OutCell::Styled(..) => unreachable!(),
         };
         let row = data.rows.entry(r).or_insert_with(|| SheetRow {
             lead: Vec::new(),
@@ -4378,7 +4440,14 @@ fn write_workbook(sheets: &[(String, SheetCells)]) -> Result<Vec<u8>, SessionErr
             format.clone()
         };
         for (&(row, col), cell) in cells {
-            match cell {
+            let format = match cell {
+                OutCell::Styled(_, num_fmt) | OutCell::Style(Some(num_fmt)) => format_of(num_fmt),
+                OutCell::Style(None) | OutCell::Empty => {
+                    format_of(&NumFmt::Custom("General".into()))
+                }
+                _ => Format::default(),
+            };
+            match cell.bare() {
                 OutCell::Number { value, num_fmt } => match num_fmt {
                     None => {
                         worksheet
@@ -4393,32 +4462,32 @@ fn write_workbook(sheets: &[(String, SheetCells)]) -> Result<Vec<u8>, SessionErr
                 },
                 OutCell::Text(text) if text.is_empty() => {
                     worksheet
-                        .write_formula(row, col, Formula::new("=\"\"").set_result(""))
+                        .write_formula_with_format(
+                            row,
+                            col,
+                            Formula::new("=\"\"").set_result(""),
+                            &format,
+                        )
                         .map_err(xlsx_error)?;
                 }
                 OutCell::Text(text) => {
                     let clipped: String = text.chars().take(32_767).collect();
                     worksheet
-                        .write_string(row, col, clipped)
+                        .write_string_with_format(row, col, clipped, &format)
                         .map_err(xlsx_error)?;
                 }
                 OutCell::Formula(expr) => {
                     let f = expr.trim().strip_prefix('=').unwrap_or(expr.trim());
                     worksheet
-                        .write_formula(row, col, Formula::new(f))
+                        .write_formula_with_format(row, col, Formula::new(f), &format)
                         .map_err(xlsx_error)?;
                 }
-                OutCell::Style(num_fmt) => {
-                    let format = format_of(
-                        num_fmt
-                            .as_ref()
-                            .unwrap_or(&NumFmt::Custom("General".into())),
-                    );
+                OutCell::Style(_) | OutCell::Empty => {
                     worksheet
                         .write_blank(row, col, &format)
                         .map_err(xlsx_error)?;
                 }
-                OutCell::Blank | OutCell::Empty => {}
+                OutCell::Blank | OutCell::Styled(..) => {}
             }
         }
     }
@@ -4822,7 +4891,7 @@ fn write_biff8_xls(
                     ),
                 ));
             }
-            if matches!(cell, OutCell::Formula(_)) {
+            if matches!(cell.bare(), OutCell::Formula(_)) {
                 return Err(SessionError::not_implemented(
                     "putexcel formula() to legacy .xls is not implemented",
                 ));
@@ -4842,7 +4911,7 @@ fn write_biff8_xls(
 
     for (_, cells) in sheets {
         for cell in cells.values() {
-            match cell {
+            match cell.bare() {
                 OutCell::Text(s) => {
                     sst_total_refs = sst_total_refs.saturating_add(1);
                     if !sst_map.contains_key(s) {
@@ -4877,6 +4946,7 @@ fn write_biff8_xls(
                 | OutCell::Blank
                 | OutCell::Empty
                 | OutCell::Style(_)
+                | OutCell::Styled(..)
                 | OutCell::Formula(_) => {}
             }
         }
@@ -5009,7 +5079,7 @@ fn write_biff8_xls(
 
         for (&(row, col), cell) in cells {
             let r16 = row as u16;
-            match cell {
+            match cell.bare() {
                 OutCell::Number { value, num_fmt } => {
                     let xf_idx = match num_fmt {
                         None => 15u16,
@@ -5042,7 +5112,7 @@ fn write_biff8_xls(
                     let place = [r16, col, 15].map(u16::to_le_bytes).concat();
                     push_biff_record(&mut wb, 0x0201, &place); // BLANK
                 }
-                OutCell::Blank | OutCell::Formula(_) => {}
+                OutCell::Blank | OutCell::Formula(_) | OutCell::Styled(..) => {}
             }
         }
 
@@ -6049,7 +6119,7 @@ fn emit_biff8_outcell(
     xf_map: &BTreeMap<u16, u16>,
     sst_map: &BTreeMap<String, u32>,
 ) {
-    match cell {
+    match cell.bare() {
         OutCell::Number { value, num_fmt } => {
             let xf_idx = match num_fmt {
                 None => default_xf,
@@ -6085,7 +6155,7 @@ fn emit_biff8_outcell(
             rec[4..6].copy_from_slice(&default_xf.to_le_bytes());
             push_biff_record(out, 0x0201, &rec); // BLANK
         }
-        OutCell::Blank | OutCell::Formula(_) => {}
+        OutCell::Blank | OutCell::Formula(_) | OutCell::Styled(..) => {}
     }
 }
 
@@ -6361,11 +6431,12 @@ fn patch_biff8_worksheet_substream(
         push_biff_record(&mut out, *op, data);
     }
     for (&(row, col), cell) in new_cells {
-        let cell_default_xf = if keep_styles != KeepStyles::No || matches!(cell, OutCell::Text(_)) {
-            existing_xfs.get(&(row, col)).copied().unwrap_or(default_xf)
-        } else {
-            default_xf
-        };
+        let cell_default_xf =
+            if keep_styles != KeepStyles::No || matches!(cell.bare(), OutCell::Text(_)) {
+                existing_xfs.get(&(row, col)).copied().unwrap_or(default_xf)
+            } else {
+                default_xf
+            };
         emit_biff8_outcell(
             &mut out,
             row as u16,
@@ -6413,7 +6484,7 @@ fn modify_existing_biff8_xls(
                 ),
             ));
         }
-        if matches!(cell, OutCell::Formula(_)) {
+        if matches!(cell.bare(), OutCell::Formula(_)) {
             return Err(SessionError::not_implemented(
                 "putexcel formula() to legacy .xls is not implemented",
             ));
@@ -7129,6 +7200,10 @@ pub struct PutExcelTarget {
     pub replace_file_pending: bool,
     pub replace_sheet_pending: bool,
     pub open_mode: bool,
+    /// Under `open`, the first statement decides this for all.
+    open_styles: Option<KeepStyles>,
+    /// `putexcel set, keepcellformat` before version 14.1.
+    keepcellformat: bool,
     buffered_cells: BTreeMap<(u32, u16), OutCell>,
 }
 
@@ -7511,6 +7586,9 @@ pub fn exec_putexcel(session: &mut StataSession, rest: &str) -> Result<(), Sessi
     }
     let first_tok = trimmed.split_whitespace().next().unwrap_or("");
     let rest_after_first = trimmed[first_tok.len()..].trim();
+    // Black-box Stata 19.5: before version 14.1, only `keepcellformat` keeps the formats of cells.
+    let is_old = session.version_num() < 14.1;
+    let mut keepcellformat = false;
 
     if first_tok == "clear" {
         if !rest_after_first.is_empty() {
@@ -7548,7 +7626,7 @@ pub fn exec_putexcel(session: &mut StataSession, rest: &str) -> Result<(), Sessi
                     &target.sheet,
                     &target.buffered_cells,
                     target.replace_sheet_pending,
-                    KeepStyles::Unformatted,
+                    target.open_styles.unwrap_or(KeepStyles::Unformatted),
                 )?
             } else {
                 write_workbook_for_path(
@@ -7562,6 +7640,7 @@ pub fn exec_putexcel(session: &mut StataSession, rest: &str) -> Result<(), Sessi
                 t.open_mode = false;
                 t.replace_file_pending = false;
                 t.replace_sheet_pending = false;
+                t.open_styles = None;
                 t.buffered_cells.clear();
             }
         }
@@ -7612,6 +7691,7 @@ pub fn exec_putexcel(session: &mut StataSession, rest: &str) -> Result<(), Sessi
                 "replace" => replace = true,
                 "modify" | "mod" => modify = true,
                 "open" => open_mode = true,
+                "keepcellformat" if is_old && opt.arg.is_none() => keepcellformat = true,
                 "sh" | "she" | "shee" | "sheet" => {
                     let arg = opt.arg.as_deref().unwrap_or("");
                     let (sname, smode) = split_sheet_arg(arg);
@@ -7659,6 +7739,8 @@ pub fn exec_putexcel(session: &mut StataSession, rest: &str) -> Result<(), Sessi
             replace_file_pending,
             replace_sheet_pending: !replace_file_pending && replace_sheet,
             open_mode,
+            open_styles: None,
+            keepcellformat,
             buffered_cells: BTreeMap::new(),
         });
         return Ok(());
@@ -7724,6 +7806,7 @@ pub fn exec_putexcel(session: &mut StataSession, rest: &str) -> Result<(), Sessi
                 has_fmt_opt = true;
             }
             "overwritefmt" => keep_styles = KeepStyles::No,
+            "keepcellformat" if is_old && opt.arg.is_none() => keepcellformat = true,
             _ => {
                 return Err(SessionError::syntax(format!(
                     "option {} not allowed on putexcel",
@@ -7733,6 +7816,11 @@ pub fn exec_putexcel(session: &mut StataSession, rest: &str) -> Result<(), Sessi
         }
     }
 
+    let target = session.putexcel_target();
+    let set_keeps = legacy_using.is_none() && target.is_some_and(|target| target.keepcellformat);
+    if is_old && !keepcellformat && !set_keeps {
+        keep_styles = KeepStyles::No;
+    }
     if legacy_replace && legacy_modify {
         return Err(SessionError::syntax(
             "options modify and replace may not be combined",
@@ -7828,15 +7916,12 @@ pub fn exec_putexcel(session: &mut StataSession, rest: &str) -> Result<(), Sessi
             }
         }
         for cell in single_cells.values_mut() {
-            match cell {
-                OutCell::Number { num_fmt: own, .. } => own.clone_from(&num_fmt),
-                // A missing value empties the cell; in a new workbook it is an empty cell too.
-                OutCell::Blank if replace_file || !session.fs_exists(&path) => {
-                    *cell = OutCell::Style(num_fmt.clone());
-                }
-                OutCell::Blank => *cell = OutCell::Empty,
-                _ => {}
-            }
+            // A missing value empties the cell.
+            let content = match std::mem::replace(cell, OutCell::Empty) {
+                OutCell::Blank => OutCell::Empty,
+                content => content,
+            };
+            *cell = OutCell::from_parts(Some(content), num_fmt.clone());
         }
         new_cells.extend(single_cells);
     }
@@ -7854,11 +7939,16 @@ pub fn exec_putexcel(session: &mut StataSession, rest: &str) -> Result<(), Sessi
             check_excel_workbook(session, &path)?;
         }
         if let Some(t) = session.putexcel_target_mut() {
+            let first = match has_fmt_opt {
+                true => KeepStyles::Unformatted,
+                false => keep_styles,
+            };
+            let keep_styles = *t.open_styles.get_or_insert(first);
             for (place, cell) in new_cells {
                 let buffered = t.buffered_cells.entry(place);
                 buffered
-                    .and_modify(|old| old.write(&cell, keep_styles))
-                    .or_insert(cell);
+                    .or_insert(OutCell::Style(None))
+                    .write(cell, keep_styles);
             }
         }
         return Ok(());

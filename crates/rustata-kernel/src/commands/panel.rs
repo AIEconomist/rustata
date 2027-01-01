@@ -885,6 +885,9 @@ fn apply_panel_time_declaration(
         None => 1.0,
     };
     validate_and_sort_panel_time(session, panel_var, time_var, delta)?;
+    // Black-box Stata 19.5: `xtset`/`tsset` declarations (including `delta()`, `yearly`/frequency,
+    // and `format(%fmt)`) preserve `c(changed)` so a clean dataset stays clean (`c(changed) == 0`).
+    let was_dirty = session.dataset().is_dirty();
     if session.dataset().n_obs() == 0
         && panel_var.is_some()
         && let Some(time_var) = time_var
@@ -893,13 +896,14 @@ fn apply_panel_time_declaration(
         if let Some(format) = new_format {
             let _ = session.dataset_mut().set_variable_format(time_var, format);
         }
+        if !was_dirty {
+            session.dataset_mut().mark_clean();
+        }
+        session.write_output_line("no observations");
         session.r_returns_mut().clear();
         return Ok(());
     }
 
-    // Black-box Stata 19.5: `xtset`/`tsset` declarations (including `delta()`, `yearly`/frequency,
-    // and `format(%fmt)`) preserve `c(changed)` so a clean dataset stays clean (`c(changed) == 0`).
-    let was_dirty = session.dataset().is_dirty();
     session
         .dataset_mut()
         .set_ts_panel(panel_var.map(str::to_string));

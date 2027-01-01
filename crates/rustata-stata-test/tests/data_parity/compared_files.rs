@@ -53,7 +53,7 @@ foreach options in "" ", all" ", verbose" ", al v" {
     display _rc " `r(Nsum)'"
 }
 program refusals
-    foreach c in "x using one" "x s using two" "only1 using two" "t x using two" "on using two" "x* using two" "x using two, V" "x using two, ALL" "x using two if x" "x using two in 1" "x using" "using two" "nosuch using two" "x using nofile" "x x using one" "x using one two" {
+    foreach c in "x using one" "x s using two" "only1 using two" "t x using two" "on using two" "x* using two" "x using two, V" "x using two, ALL" "x using two if x" "x using two in 1" "x using" "using two" "nosuch using two" "x using nofile" "x x using one" "x using one two" "x using two, a" "x using one, all all" "x using one, v verb" "x using one, A" {
         try cf `c'
     }
 end
@@ -93,6 +93,10 @@ program lists
         capture export excel `list' using f.xlsx, replace
         display "export excel `list' | " _rc
     }
+    quietly export delimited () using f.txt, replace
+    quietly import delimited using f.txt, clear
+    quietly describe
+    display "export delimited () | " r(N) " " r(k)
 end
 lists
 "#;
@@ -171,6 +175,14 @@ capture tsset id t
 shown "no rows"
 capture xtset id t, daily
 shown "no rows, daily"
+foreach c in "xtset id t, daily" "xtset id t" {
+    made
+    quietly drop in 1/l
+    quietly save none, replace
+    quietly use none, clear
+    `c'
+    display "`c' without rows | " c(changed)
+}
 foreach times in "1 2 ." "1 2 .a" "1 .a ." ".a .b .c" ".a . ." ". . ." {
     made
     quietly drop in 4
@@ -229,23 +241,52 @@ tried "req ex max(1)" "opt" "" "" "x y"
 tried "req ex" "opt" "opt aweight" "" "x [fw=y]"
 tried "req ex" "opt" "opt" "" "x"
 tried "req new max(1)" "opt" "" "" "made"
-
-foreach c in "svyset, srs" "svyset x, srs" "svyset [pw=y], srs" "svyset, srs srs" "svyset, SRS" "svyset, srs strata(y)" {
-    quietly svyset x [pw=y]
-    capture `c'
-    display "`c' | " _rc _continue
-    quietly svyset
-    display " | `r(settings)' | `r(su1)'"
+program add
+    version 5
+    local varlist "req new"
+    parse "`*'"
+    global got "`varlist' | `typlist'"
+end
+foreach list in "double p q" "str5 r" "s" "byte(u v) long w" {
+    global got ""
+    capture add `list'
+    display "add `list' | " _rc " | $got"
 }
+foreach name of varlist _all {
+    display "`name' `: type `name''"
+}
+keep x y
+
+program designs
+    foreach c in "svyset, srs" "svyset x, srs" "svyset [pw=y], srs" "svyset, srs srs" "svyset, SRS" "svyset, srs strata(y)" "svyset, srs clear" "svyset, srs singleunit(certainty)" "svyset, srs vce(linearized)" "svyset, srs dof(5)" "svyset, srs psu(y)" "svyset, sr" {
+        quietly svyset x [pw=y]
+        capture `c'
+        display "`c' | " _rc _continue
+        quietly svyset
+        display " | `r(settings)' | `r(su1)'"
+    }
+end
+designs
 quietly svyset, clear
 quietly regress x y
 foreach c in "_prefix_footnote" "_prefix_footnote, any" "_prefix_footnote x" {
     capture `c'
     display "`c' | " _rc " `e(cmd)'"
 }
-foreach text in "abc d" "Study ID" "0.37 (0.28, 0.47)" "{bf:abc}" "I{sup:2}" "{&alpha}" "é" "–" "{it:{bf:ab}}" "a{b" "" {
-    display "`text' " %6.4f `: _length "`text'"'
-}
+program widths
+    foreach text in "abc d" "Study ID" "0.37 (0.28, 0.47)" "{bf:abc}" "I{sup:2}" "{&alpha}" "é" "–" "{it:{bf:ab}}" "a{b" "" {
+        display %6.4f `: _length "`text'"'
+    }
+    foreach text in "{&lt}5{&gt}" "{&plusmn}{&minus}{&degree}" "{&times}" "{&nope}x" "{res:a}{txt:b}" "{ul:a{&beta}}" {
+        display %6.4f `: _length "`text'"'
+    }
+    foreach text in "{BF:a}" "{bf:{x}}" "{sans:a}" "{stSans:a}" "{bf}a" "{&alpha }" {
+        display %6.4f `: _length "`text'"'
+    }
+    local open = char(123)
+    display %6.4f `: _length "`open'bf:a"' " " %6.4f `: _length "`open'&alpha"'
+end
+widths
 capture local width : _length abc d
 display _rc " `: _length abc'"
 local width : _length `"`"abc"'"'

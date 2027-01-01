@@ -2816,8 +2816,9 @@ fn locate_mlib_provider(session: &StataSession, name: &str) -> Option<PathBuf> {
         .filter(|_| !is_defined_beside(session, name))
 }
 
-/// Whether a do-file, `.ado` or `.mata` file in the folder of the running `.ado` file defines the
-/// Mata function `name`.
+/// Whether a do-file, `.ado` or `.mata` file in the folder of the running `.ado` file, or in those
+/// of its libraries, defines the Mata function `name`. The running file is read first, then files
+/// whose names begin like the function.
 fn is_defined_beside(session: &StataSession, name: &str) -> bool {
     let Some(ado) = session.current_ado_file().map(PathBuf::from) else {
         return false;
@@ -2825,48 +2826,69 @@ fn is_defined_beside(session: &StataSession, name: &str) -> bool {
     let Some((entry, rel)) = ado.parent().and_then(|dir| ado_path_entry(session, dir)) else {
         return false;
     };
-    let Ok(dir) = entry.walk(&rel, &clean_room_dir_check) else {
-        return false;
-    };
-    let mut budget = MAX_SOURCE_LIBRARY_BYTES;
-    directory_entries(&dir).iter().any(|file| {
-        let ext = file.rsplit_once('.').map(|(_, ext)| ext);
-        if !matches!(ext, Some("ado" | "do" | "mata")) {
-            return false;
+    let start = name.split('_').next().unwrap_or_default();
+    let start = start.to_ascii_lowercase();
+    let mut files = Vec::new();
+    let folders = [rel.as_path(), Path::new(""), Path::new("l")].map(Path::to_path_buf);
+    for folder in BTreeSet::from(folders) {
+        let Ok(dir) = entry.walk(&folder, &clean_room_dir_check) else {
+            continue;
+        };
+        let dir = Arc::new(dir);
+        for file in directory_entries(&dir) {
+            let ext = file.rsplit_once('.').map(|(_, ext)| ext);
+            if matches!(ext, Some("ado" | "do" | "mata")) {
+                let is_running = folder == rel && ado.file_name().is_some_and(|ado| *ado == *file);
+                let is_alike = file.to_ascii_lowercase().starts_with(&start);
+                files.push((!is_running, !is_alike, file, Arc::clone(&dir)));
+            }
         }
-        let Some(bytes) = read_companion_source_file(session, &dir, file, budget) else {
+    }
+    files.sort_by(|a, b| (a.0, a.1, &a.2).cmp(&(b.0, b.1, &b.2)));
+    let mut budget = MAX_SOURCE_LIBRARY_BYTES;
+    files.iter().any(|(_, _, file, dir)| {
+        let Some(bytes) = read_companion_source_file(session, dir, file, budget) else {
             return false;
         };
         budget -= bytes.len();
-        let text = String::from_utf8_lossy(&bytes);
-        text.lines().any(|line| is_definition_of(line, name))
+        defines_function(&String::from_utf8_lossy(&bytes), name)
     })
 }
 
-/// Whether `line` begins the definition of the Mata function `name`: `real matrix name(`,
-/// `function name(` or `name(...) {`, also behind `mata:`.
-fn is_definition_of(line: &str, name: &str) -> bool {
-    let line = line.trim();
-    let line = line.strip_prefix("mata:").unwrap_or(line);
+/// Whether the source `text` of a do-file, `.ado` or `.mata` file defines the Mata function `name`.
+fn defines_function(text: &str, name: &str) -> bool {
     let in_name = |c: char| c.is_alphanumeric() || c == '_';
-    let found = line.match_indices(name).find(|(at, _)| {
-        let after = line[at + name.len()..].trim_start();
-        !line[..*at].ends_with(in_name) && after.starts_with('(')
-    });
-    let Some((at, _)) = found else {
+    let is_named = |line: &str| {
+        line.match_indices(name).any(|(at, _)| {
+            !line[..at].ends_with(in_name) && line[at + name.len()..].trim_start().starts_with('(')
+        })
+    };
+    if !text.lines().any(is_named) {
         return false;
-    };
-    let before = &line[..at];
-    let declared = match before.split_whitespace().next() {
-        None => line.ends_with('{'),
-        Some(word) => {
-            let word = word.split('(').next().unwrap_or_default();
-            let types = "void real complex numeric string transmorphic pointer struct class \
-                         function scalar vector rowvector colvector matrix";
-            types.split(' ').any(|known| known == word) && before.ends_with([' ', '\t', ')'])
+    }
+    let mut in_comment = false;
+    let lines = text.lines();
+    let lines: Vec<String> = lines
+        .map(|line| strip_stata_outer_comments(line, &mut in_comment))
+        .collect();
+    lines.iter().enumerate().any(|(at, line)| {
+        if !is_named(line) {
+            return false;
         }
-    };
-    declared && !before.contains('=')
+        // From here to the end of the block, as Mata reads it.
+        let first = line.trim_start();
+        let behind = first.strip_prefix("mata").map(str::trim_start);
+        let first = behind.and_then(|rest| rest.strip_prefix(':')).unwrap_or(first);
+        let block = lines[at + 1..].iter().map(String::as_str);
+        let block = block.take_while(|line| line.trim() != "end").take(2_000);
+        let source = std::iter::once(first).chain(block).collect::<Vec<_>>();
+        let source = source.join("\n");
+        let parsed = rustata_mata::parser::parse_program_recovering(source.as_bytes());
+        let found = parsed.program.items.first();
+        found.is_some_and(|item| {
+            matches!(&item.kind, ItemKind::Function(def) if def.class.is_none() && def.name.name == name)
+        })
+    })
 }
 
 /// Whether the name of `function` begins with the name of `package` (in lowercase).
@@ -2892,7 +2914,10 @@ fn library_beside(session: &StataSession, belongs: impl Fn(&str, &str) -> bool) 
         let source = format!("{name}.{SOURCE_LIBRARY_EXT}");
         belongs(&name[1..], &program)
             && dirs.iter().any(|dir| walked_dir_key(dir) == library.dir)
-            && !index.names.contains(&name)
+            && !index
+                .names
+                .iter()
+                .any(|known| known.eq_ignore_ascii_case(&name))
             && !dirs
                 .iter()
                 .any(|dir| directory_entries(dir).contains(&source))
@@ -9046,25 +9071,29 @@ mod tests {
 
     #[test]
     fn definitions_of_a_function_are_told_from_calls() {
-        for line in [
-            "real scalar f(real scalar x)",
-            "mata: void f(",
+        for text in [
+            "real scalar f(real scalar x) return(x)",
+            "mata:\nvoid f(\n  real scalar x)\n{\n}\nend",
+            "mata : real scalar f(x) return(x)",
             "function f (x) return(x)",
-            "  pointer(real scalar) scalar f()",
-            "f(x) {",
+            "  pointer(real scalar) scalar f()\n{\n  return(&1)\n}",
+            "void f(x) { // a note\n}",
+            "program p\n  mata: f(1)\nend\nmata:\nreal f(x) return(x)\nend",
         ] {
-            assert!(is_definition_of(line, "f"), "{line}");
+            assert!(defines_function(text, "f"), "{text}");
         }
-        let calls = [
+        for text in [
             "f(x)",
-            "x = f(1) {",
-            "real scalar ff(x)",
+            "f(x) {\n}",
+            "x = f(1)\n{\n}",
+            "real scalar ff(x) return(x)",
             "return f(x)",
-            "void g(f)",
-            "if (f(x)) {",
-        ];
-        for line in calls {
-            assert!(!is_definition_of(line, "f"), "{line}");
+            "void g(f) f(1)",
+            "if (f(x)) {\n}",
+            "real scalar b; f(b)",
+            "/*\nreal scalar f(x) return(x)\n*/",
+        ] {
+            assert!(!defines_function(text, "f"), "{text}");
         }
     }
 
