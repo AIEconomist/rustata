@@ -3,6 +3,7 @@
 mod added_plots;
 mod aie314_graphs;
 mod axis_range;
+mod axis_scales;
 mod colors;
 mod fuzz_s5_smooth_gfx_parity;
 mod graph_options;

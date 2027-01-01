@@ -247,6 +247,7 @@ fn add_plots(
         && added.y_lines.is_empty()
         && gopts.labels.is_empty()
         && gopts.ranges.is_empty()
+        && gopts.scales.is_empty()
         && gopts.t_ranges.is_empty());
     let legend = &gopts.legend;
     let has_legend = legend.on || legend.order.is_some() || legend.position.is_some();
@@ -328,6 +329,9 @@ fn add_plots(
     let axes = added.metadata.iter().filter(|(key, _)| is_axis(key));
     spec.metadata
         .extend(axes.map(|(key, value)| (key.clone(), value.clone())));
+    for (axis, _) in gopts.scales.keys() {
+        Switches::of(&added, *axis).put(&mut spec, *axis);
+    }
 
     // Black-box Stata 19.5: only `on` brings back a legend that was off, but `kdensity` gets one.
     let is_kdensity = spec

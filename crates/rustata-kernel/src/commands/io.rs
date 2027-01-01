@@ -6,8 +6,8 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
 use crate::commands::vars_egen::storage_bytes;
 use crate::commands::{
-    eval_row_mask, extract_if_in, parse_options, resolve_varlist, split_options,
-    split_quoted_tokens, unquote_stata_string,
+    eval_row_mask, extract_if_in, parse_options, resolve_exported_vars, resolve_varlist,
+    split_options, split_quoted_tokens, unquote_stata_string,
 };
 use crate::dataset::dta_io::{DtaSelector, DtaSource, DtaSubset};
 use crate::dataset::{
@@ -2158,7 +2158,7 @@ pub fn exec_export_delimited(session: &mut StataSession, rest: &str) -> Result<(
     // `export delimited y if x==1 using "d.csv", replace` and `export delimited y using "d.csv" if x==1`).
     let (varlist_raw, raw_path, if_expr, in_range) = parse_export_delimited_main(main)?;
 
-    let var_names = resolve_varlist(session.dataset(), &varlist_raw, true)?;
+    let var_names = resolve_exported_vars(session.dataset(), &varlist_raw)?;
     let mask = eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
 
     if raw_path.is_empty() || raw_path.ends_with(['/', '\\']) {
@@ -3083,10 +3083,13 @@ pub fn exec_log(session: &mut StataSession, rest: &str) -> Result<(), SessionErr
                     "smcl" => text = Some(false),
                     "name" => {
                         let arg = opt.arg.as_deref().map(str::trim).unwrap_or_default();
-                        if arg.is_empty() || arg.split_whitespace().count() != 1 {
+                        let arg = crate::runtime::macros::unquote_stata_literal(arg);
+                        if arg.contains(char::is_whitespace) {
                             return Err(SessionError::syntax("name() requires one log name"));
                         }
-                        name = arg.to_string();
+                        if !arg.is_empty() {
+                            name = arg.to_string();
+                        }
                     }
                     "nomsg" => {}
                     other => {
