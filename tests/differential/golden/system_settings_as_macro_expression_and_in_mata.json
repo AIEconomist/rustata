@@ -1,0 +1,368 @@
+{
+  "schema_version": 1,
+  "case_id": "system_settings_as_macro_expression_and_in_mata",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {},
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": null,
+      "n_obs": 83,
+      "variables": [
+        {
+          "name": "answers",
+          "storage_type": {
+            "kind": "str",
+            "width": 80
+          },
+          "label": null,
+          "display_format": "%80s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "adosize: 1000, 1000, [] number 1000"
+            },
+            {
+              "kind": "str",
+              "value": "charset: latin1, latin1, [latin1] text latin1"
+            },
+            {
+              "kind": "str",
+              "value": "checksum: off, off, [off] text off"
+            },
+            {
+              "kind": "str",
+              "value": "clevel: 95, 95, [] number 95"
+            },
+            {
+              "kind": "str",
+              "value": "cmdlen: 645216, 645216, [] number 645216"
+            },
+            {
+              "kind": "str",
+              "value": "coeftabresults: on, on, [on] text on"
+            },
+            {
+              "kind": "str",
+              "value": "collect_double: on, on, [on] text on"
+            },
+            {
+              "kind": "str",
+              "value": "collect_label: default, default, [default] text default"
+            },
+            {
+              "kind": "str",
+              "value": "collect_warn: on, on, [on] text on"
+            },
+            {
+              "kind": "str",
+              "value": "docx_hardbreak: off, off, [off] text off"
+            },
+            {
+              "kind": "str",
+              "value": "docx_maxtable: 500, 500, [] number 500"
+            },
+            {
+              "kind": "str",
+              "value": "docx_paramode: off, off, [off] text off"
+            },
+            {
+              "kind": "str",
+              "value": "dots: on, on, [on] text on"
+            },
+            {
+              "kind": "str",
+              "value": "dtascomplevel: 1, 1, [] number 1"
+            },
+            {
+              "kind": "str",
+              "value": "dyndoc_version: 2, 2, [] number 2"
+            },
+            {
+              "kind": "str",
+              "value": "eqlen: 1337, 1337, [] number 1337"
+            },
+            {
+              "kind": "str",
+              "value": "fvbase: on, on, [on] text on"
+            },
+            {
+              "kind": "str",
+              "value": "fvlabel: on, on, [on] text on"
+            },
+            {
+              "kind": "str",
+              "value": "fvtrack: term, term, [term] text term"
+            },
+            {
+              "kind": "str",
+              "value": "fvwrap: 1, 1, [] number 1"
+            },
+            {
+              "kind": "str",
+              "value": "fvwrapon: word, word, [word] text word"
+            },
+            {
+              "kind": "str",
+              "value": "graphics: on, on, [on] text on"
+            },
+            {
+              "kind": "str",
+              "value": "httpproxy: off, off, [off] text off"
+            },
+            {
+              "kind": "str",
+              "value": "httpproxyauth: off, off, [off] text off"
+            },
+            {
+              "kind": "str",
+              "value": "httpproxyport: 80, 80, [] number 80"
+            },
+            {
+              "kind": "str",
+              "value": "iterlog: on, on, [on] text on"
+            },
+            {
+              "kind": "str",
+              "value": "linegap: ., ., [] number ."
+            },
+            {
+              "kind": "str",
+              "value": "logmsg: on, on, [on] text on"
+            },
+            {
+              "kind": "str",
+              "value": "macrolen: 645200, 645200, [] number 645200"
+            },
+            {
+              "kind": "str",
+              "value": "matacache: 2000, 2000, [] number 2000"
+            },
+            {
+              "kind": "str",
+              "value": "matalnum: off, off, [off] text off"
+            },
+            {
+              "kind": "str",
+              "value": "matamofirst: off, off, [off] text off"
+            },
+            {
+              "kind": "str",
+              "value": "mataoptimize: on, on, [on] text on"
+            },
+            {
+              "kind": "str",
+              "value": "max_N_current: 2147483620, 2147483620, [] number 2147483620"
+            },
+            {
+              "kind": "str",
+              "value": "max_cmdlen: 4227159, 4227159, [] number 4227159"
+            },
+            {
+              "kind": "str",
+              "value": "max_it_cvars: 64, 64, [] number 64"
+            },
+            {
+              "kind": "str",
+              "value": "max_it_fvars: 8, 8, [] number 8"
+            },
+            {
+              "kind": "str",
+              "value": "max_k_current: 5000, 5000, [] number 5000"
+            },
+            {
+              "kind": "str",
+              "value": "max_k_theory: 5000, 5000, [] number 5000"
+            },
+            {
+              "kind": "str",
+              "value": "max_macrolen: 4227143, 4227143, [] number 4227143"
+            },
+            {
+              "kind": "str",
+              "value": "max_matdim: 11000, 11000, [] number 11000"
+            },
+            {
+              "kind": "str",
+              "value": "max_matsize: 11000, 11000, [] number 11000"
+            },
+            {
+              "kind": "str",
+              "value": "max_memory: ., ., [] number ."
+            },
+            {
+              "kind": "str",
+              "value": "max_preservemem: ., ., [] number ."
+            },
+            {
+              "kind": "str",
+              "value": "max_width_current: 1048576, 1048576, [] number 1048576"
+            },
+            {
+              "kind": "str",
+              "value": "max_width_theory: 1048576, 1048576, [] number 1048576"
+            },
+            {
+              "kind": "str",
+              "value": "maxdb: 50, 50, [] number 50"
+            },
+            {
+              "kind": "str",
+              "value": "maxstrlvarlen: 2000000000, 2000000000, [] number 2000000000"
+            },
+            {
+              "kind": "str",
+              "value": "maxstrvarlen: 2045, 2045, [] number 2045"
+            },
+            {
+              "kind": "str",
+              "value": "maxvlabellen: 32000, 32000, [] number 32000"
+            },
+            {
+              "kind": "str",
+              "value": "min_matsize: 10, 10, [] number 10"
+            },
+            {
+              "kind": "str",
+              "value": "min_memory: 0, 0, [] number 0"
+            },
+            {
+              "kind": "str",
+              "value": "namelenbyte: 128, 128, [] number 128"
+            },
+            {
+              "kind": "str",
+              "value": "namelenchar: 32, 32, [] number 32"
+            },
+            {
+              "kind": "str",
+              "value": "netdebug: off, off, [off] text off"
+            },
+            {
+              "kind": "str",
+              "value": "printcolor: asis, asis, [asis] text asis"
+            },
+            {
+              "kind": "str",
+              "value": "rmsg_time: 0, 0, [] number 0"
+            },
+            {
+              "kind": "str",
+              "value": "rngstream: 1, 1, [] number 1"
+            },
+            {
+              "kind": "str",
+              "value": "scheme: stcolor, stcolor, [stcolor] text stcolor"
+            },
+            {
+              "kind": "str",
+              "value": "scrollbufsize: ., ., [] number ."
+            },
+            {
+              "kind": "str",
+              "value": "sortmethod: default, default, [default] text default"
+            },
+            {
+              "kind": "str",
+              "value": "timeout1: 30, 30, [] number 30"
+            },
+            {
+              "kind": "str",
+              "value": "timeout2: 180, 180, [] number 180"
+            },
+            {
+              "kind": "str",
+              "value": "tracedepth: 32000, 32000, [] number 32000"
+            },
+            {
+              "kind": "str",
+              "value": "traceexpand: on, on, [on] text on"
+            },
+            {
+              "kind": "str",
+              "value": "traceindent: on, on, [on] text on"
+            },
+            {
+              "kind": "str",
+              "value": "tracenumber: off, off, [off] text off"
+            },
+            {
+              "kind": "str",
+              "value": "tracesep: on, on, [on] text on"
+            },
+            {
+              "kind": "str",
+              "value": "varlabelpos: ., ., [] number ."
+            },
+            {
+              "kind": "str",
+              "value": "virtual: off, off, [off] text off"
+            },
+            {
+              "kind": "str",
+              "value": "N: 83, 83, [] number 83"
+            },
+            {
+              "kind": "str",
+              "value": "k: 1, 1, [] number 1"
+            },
+            {
+              "kind": "str",
+              "value": "version: 19.5, 19.5, [] number 19.5"
+            },
+            {
+              "kind": "str",
+              "value": "version_rng: 14, 14, [] number 14"
+            },
+            {
+              "kind": "str",
+              "value": "maxvar: 5000, 5000, [] number 5000"
+            },
+            {
+              "kind": "str",
+              "value": "level: 95, 95, [] number 95"
+            },
+            {
+              "kind": "str",
+              "value": "pi: 3.141592653589793, 3.141592653589793, [] number 3.141592653589793"
+            },
+            {
+              "kind": "str",
+              "value": "filename: , , [] text "
+            },
+            {
+              "kind": "str",
+              "value": "copycolor: , , [] text "
+            },
+            {
+              "kind": "str",
+              "value": "frame: default, default, [default] text default"
+            },
+            {
+              "kind": "str",
+              "value": "more: off, off, [off] text off"
+            },
+            {
+              "kind": "str",
+              "value": "type: float, float, [float] text float"
+            },
+            {
+              "kind": "str",
+              "value": "nosuchsetting: , , []"
+            }
+          ]
+        }
+      ],
+      "value_labels": {},
+      "characteristics": [],
+      "sort_keys": [],
+      "unordered_tie_keys": null
+    },
+    "stdout": "(83 missing values generated)\n------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n: void ask(real scalar i, string scalar name)\n> {\n>     real matrix number\n>     string matrix text\n>     string scalar found\n>     number = st_numscalar(name)\n>     text = st_strscalar(name)\n>     found = \" [\" + st_global(name) + \"]\"\n>     if (rows(number)) found = found + \" number \" + strofreal(number, \"%18.0g\")\n>     if (rows(text)) found = found + \" text \" + text\n>     st_sstore(i, \"answers\", st_sdata(i, \"answers\") + found)\n> }\n\n: end\n---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n",
+    "output_files": {},
+    "completed": true
+  }
+}

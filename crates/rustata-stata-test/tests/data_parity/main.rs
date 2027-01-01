@@ -41,6 +41,7 @@ mod row_order_invariant;
 mod small_statements;
 mod summarize_tables;
 mod summary_lists;
+mod system_settings;
 mod sysuse_and_help;
 mod tabulate_exact;
 mod tabulate_sort;

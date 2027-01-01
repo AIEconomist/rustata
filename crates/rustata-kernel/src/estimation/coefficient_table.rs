@@ -8,7 +8,7 @@ use super::result::{EstimationResult, cmdline_bases, cmdline_eform_title, fmt_le
 use crate::commands::result_tables::show;
 use crate::dataset::{StataDataset, StataNum};
 use crate::estimation::estout::abbrev_row_label;
-use crate::estimation::result::FactorNote;
+use crate::estimation::result::{ADJUSTED_DF, FactorNote};
 use crate::estimation::survival::StregDist;
 use crate::runtime::ado_support::shown_notes;
 use crate::session::{MatrixCell, StataMatrix, StataMissing, StataScalar, StataSession};
@@ -128,7 +128,11 @@ pub(super) fn fit_lines(
         empty: Some(empty),
         bases: cmdline_bases(cmdline),
     };
-    printed.lines(Vec::new())
+    let mut lines = printed.lines(Vec::new());
+    if fit.extra_matrices.contains_key(ADJUSTED_DF) {
+        lines.push("Note: p-values computed using adjusted degrees of freedom.".into());
+    }
+    lines
 }
 
 /// The titles above the numbers.

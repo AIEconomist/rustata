@@ -1,0 +1,399 @@
+{
+  "schema_version": 1,
+  "case_id": "missing_times_operators",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {},
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": null,
+      "n_obs": 40,
+      "variables": [
+        {
+          "name": "op",
+          "storage_type": {
+            "kind": "str",
+            "width": 12
+          },
+          "label": null,
+          "display_format": "%12s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "L"
+            },
+            {
+              "kind": "str",
+              "value": "L2"
+            },
+            {
+              "kind": "str",
+              "value": "L3"
+            },
+            {
+              "kind": "str",
+              "value": "L4"
+            },
+            {
+              "kind": "str",
+              "value": "L5"
+            },
+            {
+              "kind": "str",
+              "value": "L6"
+            },
+            {
+              "kind": "str",
+              "value": "L7"
+            },
+            {
+              "kind": "str",
+              "value": "L9"
+            },
+            {
+              "kind": "str",
+              "value": "L12"
+            },
+            {
+              "kind": "str",
+              "value": "L30"
+            },
+            {
+              "kind": "str",
+              "value": "F"
+            },
+            {
+              "kind": "str",
+              "value": "F2"
+            },
+            {
+              "kind": "str",
+              "value": "F3"
+            },
+            {
+              "kind": "str",
+              "value": "F5"
+            },
+            {
+              "kind": "str",
+              "value": "F6"
+            },
+            {
+              "kind": "str",
+              "value": "F20"
+            },
+            {
+              "kind": "str",
+              "value": "D"
+            },
+            {
+              "kind": "str",
+              "value": "D2"
+            },
+            {
+              "kind": "str",
+              "value": "S"
+            },
+            {
+              "kind": "str",
+              "value": "S2"
+            },
+            {
+              "kind": "str",
+              "value": "S5"
+            },
+            {
+              "kind": "str",
+              "value": "LD"
+            },
+            {
+              "kind": "str",
+              "value": "FS2"
+            },
+            {
+              "kind": "str",
+              "value": "plain"
+            },
+            {
+              "kind": "str",
+              "value": "running"
+            },
+            {
+              "kind": "str",
+              "value": "picked"
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            }
+          ]
+        },
+        {
+          "name": "values",
+          "storage_type": {
+            "kind": "str",
+            "width": 400
+          },
+          "label": null,
+          "display_format": "%400s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": ". 3 . 10 . 25 38 53 65 . 100 123 . 170 .c . 258 293 . 364 400 443 488 530 579 625 678 . 785 844 900 963 1028 1090 1159 1225 . 1373 . 1524"
+            },
+            {
+              "kind": "str",
+              "value": ". . 8 . . 25 25 38 53 . . 100 . 170 170 . 258 258 . 364 364 400 443 488 530 579 625 . . 785 844 900 963 1028 1090 1159 . . . 1524"
+            },
+            {
+              "kind": "str",
+              "value": ". . 3 8 . 25 25 25 38 . . . . 170 170 . 258 258 . 364 364 364 400 443 488 530 579 . . . 785 844 900 963 1028 1090 . . . 1524"
+            },
+            {
+              "kind": "str",
+              "value": ". . . 3 . 25 25 38 25 . . . . 170 170 . 258 258 . 364 364 400 364 400 443 488 530 . . . . 785 844 900 963 1028 . . . 1524"
+            },
+            {
+              "kind": "str",
+              "value": ". . . . . 25 25 25 38 . . . . 170 170 . 258 258 . 364 364 364 400 364 400 443 488 . . . . . 785 844 900 963 . . . 1524"
+            },
+            {
+              "kind": "str",
+              "value": ". . . . . 25 25 25 38 . . . . 170 170 . 258 258 . 364 364 364 400 443 364 400 443 . . . . . . 785 844 900 . . . 1524"
+            },
+            {
+              "kind": "str",
+              "value": ". . . . . 25 25 38 25 . . . . 170 170 . 258 258 . 364 364 400 364 400 443 364 400 . . . . . . . 785 844 . . . 1524"
+            },
+            {
+              "kind": "str",
+              "value": ". . . . . 25 25 38 25 . . . . 170 170 . 258 258 . 364 364 364 400 364 400 443 488 . . . . . . . . . . . . 1524"
+            },
+            {
+              "kind": "str",
+              "value": ". . . . . 25 25 38 25 . . . . 170 170 . 258 258 . 364 364 364 400 443 364 400 443 . . . . . . . . . . . . 1524"
+            },
+            {
+              "kind": "str",
+              "value": ". . . . . 25 25 38 25 . . . . 170 170 . 258 258 . 364 364 364 400 443 364 364 400 . . . . . . . . . . . . 1524"
+            },
+            {
+              "kind": "str",
+              "value": "8 . 19 . 38 53 65 84 . 123 148 . .c 225 . 293 325 . 400 443 488 530 579 625 678 733 . 844 900 963 1028 1090 1159 1225 1298 . 1445 . 1600 1600"
+            },
+            {
+              "kind": "str",
+              "value": ". 10 . . 53 65 84 84 . 148 . . 225 225 . 325 325 . 443 488 530 579 625 678 733 733 . 900 963 1028 1090 1159 1225 1298 . . . . 1600 1600"
+            },
+            {
+              "kind": "str",
+              "value": "10 19 . . 65 84 65 84 . . . . .c 225 . 293 325 . 488 530 579 625 678 733 678 733 . 963 1028 1090 1159 1225 1298 . . . . . 1600 1600"
+            },
+            {
+              "kind": "str",
+              "value": ". . . . 53 65 84 84 . . . . 225 225 . 325 325 . 579 625 678 733 625 678 733 733 . 1090 1159 1225 1298 . . . . . . . 1600 1600"
+            },
+            {
+              "kind": "str",
+              "value": ". . . . 65 84 65 84 . . . . .c 225 . 293 325 . 625 678 733 625 678 733 678 733 . 1159 1225 1298 . . . . . . . . 1600 1600"
+            },
+            {
+              "kind": "str",
+              "value": ". . . . 53 65 84 84 . . . . 225 225 . 325 325 . 579 625 625 678 733 678 678 733 . . . . . . . . . . . . 1600 1600"
+            },
+            {
+              "kind": "str",
+              "value": ". 5 . 9 . 13 15 12 19 . 23 25 . . . . 35 32 . 36 43 45 42 49 46 53 55 . 59 56 63 65 62 69 66 73 . 72 . 76"
+            },
+            {
+              "kind": "str",
+              "value": ". . . . . . 2 -3 7 . . 2 . . . . . -3 . . 7 2 -3 7 -3 7 2 . . -3 7 2 -3 7 -3 7 . . . ."
+            },
+            {
+              "kind": "str",
+              "value": ". 5 . 9 . 13 15 12 19 . 23 25 . . . . 35 32 . 36 43 45 42 49 46 53 55 . 59 56 63 65 62 69 66 73 . 72 . 76"
+            },
+            {
+              "kind": "str",
+              "value": ". . 2 . . 13 28 27 31 . . 48 . . 55 . 35 67 . 36 79 88 87 91 95 99 108 . . 115 119 128 127 131 135 139 . . . 76"
+            },
+            {
+              "kind": "str",
+              "value": ". . . . . 13 28 40 46 . . . . . 55 . 35 67 . 36 79 124 130 215 225 235 245 . . . . . 305 315 325 335 . . . 76"
+            },
+            {
+              "kind": "str",
+              "value": ". . . . . . 13 15 12 . . 23 . . . . . 35 . . 36 43 45 42 49 46 53 . . 59 56 63 65 62 69 66 . . . ."
+            },
+            {
+              "kind": "str",
+              "value": ". . . . 13 28 27 31 . . 48 . . 55 . 35 67 . 36 79 88 87 91 95 99 108 . . 115 119 128 127 131 135 139 . . . 76 76"
+            },
+            {
+              "kind": "str",
+              "value": "3 8 10 19 25 38 53 65 84 100 123 148 170 .c 225 258 293 325 364 400 443 488 530 579 625 678 733 785 844 900 963 1028 1090 1159 1225 1298 1373 1445 1524 1600"
+            },
+            {
+              "kind": "str",
+              "value": "1 2 1 2 1 2 3 4 5 1 2 3 1 2 3 1 2 3 1 2 3 4 5 6 7 8 9 1 2 3 4 5 6 7 8 9 1 2 1 2"
+            },
+            {
+              "kind": "str",
+              "value": ". . . . 0 1 1 1 1 . . . 1 1 0 0 1 1 0 1 1 1 1 1 1 1 1 . . . . . . . . . . . 0 1"
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            },
+            {
+              "kind": "str",
+              "value": ""
+            }
+          ]
+        }
+      ],
+      "value_labels": {},
+      "characteristics": [
+        {
+          "target": "_dta",
+          "name": "_TSdelta",
+          "value": "+1.0000000000000X+001"
+        },
+        {
+          "target": "_dta",
+          "name": "_TSitrvl",
+          "value": "1"
+        },
+        {
+          "target": "_dta",
+          "name": "_TSpanel",
+          "value": "id"
+        },
+        {
+          "target": "_dta",
+          "name": "_TStvar",
+          "value": "t"
+        },
+        {
+          "target": "_dta",
+          "name": "iis",
+          "value": "id"
+        },
+        {
+          "target": "_dta",
+          "name": "tis",
+          "value": "t"
+        }
+      ],
+      "sort_keys": [],
+      "unordered_tie_keys": null
+    },
+    "stdout": "Number of observations (_N) was 0, now 40.\n(4 missing values generated)\n(6 real changes made, 6 to missing)\n(3 real changes made, 3 to missing)\n(9 real changes made, 9 to missing)\n(2 real changes made, 2 to missing)\n(7 real changes made)\n(5 real changes made, 5 to missing)\n(1 real change made, 1 to missing)\n\nPanel variable: id (unbalanced)\n Time variable: t, 0 to 16, but with gaps\n         Delta: 2 units\n(30 real changes made)\n(18 missing values generated)\n(40 missing values generated)\n(40 missing values generated)\n",
+    "output_files": {},
+    "completed": true
+  }
+}

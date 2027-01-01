@@ -4702,33 +4702,16 @@ fn put_scalar(
     }
 }
 
-/// A directory as Stata shows it (no trailing separator except for the root).
-fn directory_text(path: &Path) -> String {
-    let text = path.display().to_string();
-    if text.len() > 1 {
-        text.trim_end_matches('/').to_string()
-    } else {
-        text
-    }
-}
-
 /// `c(name)`: a system value, or `None` when Rustata does not know it.
 fn c_scalar(session: &StataSession, name: &str) -> Option<StataScalar> {
-    match name {
-        "pwd" => Some(StataScalar::String(directory_text(
-            &crate::runtime::absolute_directory(session.working_directory()),
-        ))),
-        "tmpdir" => Some(StataScalar::String(directory_text(&std::env::temp_dir()))),
-        "dirsep" => Some(StataScalar::String("/".to_string())),
-        "rc" => Some(StataScalar::from_f64(f64::from(session.last_rc()))),
-        "changed" => Some(StataScalar::from_f64(f64::from(u8::from(
-            session.dataset().is_dirty(),
-        )))),
-        _ if is_valid_stata_name(name) => match eval_scalar_expr(session, &format!("c({name})")) {
-            Ok(StataScalar::Missing(_)) | Err(_) => None,
-            Ok(value) => Some(value),
-        },
-        _ => None,
+    if !is_valid_stata_name(name) {
+        return None;
+    }
+    match eval_scalar_expr(session, &format!("c({name})")).ok()? {
+        StataScalar::Missing(_) if !crate::runtime::system_settings::has_value(session, name) => {
+            None
+        }
+        value => Some(value),
     }
 }
 
@@ -4771,7 +4754,11 @@ fn global_text(session: &StataSession, name: &str) -> String {
         (Namespace::R, inner) => session.r_returns().get_macro(inner).map(str::to_string),
         (Namespace::E, inner) => session.e_returns().get_macro(inner).map(str::to_string),
         (Namespace::S, inner) => session.s_returns().get_macro(inner).map(str::to_string),
-        (Namespace::C, inner) => c_scalar(session, inner).map(|v| v.to_macro_string()),
+        // Black-box Stata 19.5: nothing for a number, unlike the macro `c(N)'.
+        (Namespace::C, inner) => match c_scalar(session, inner) {
+            Some(StataScalar::String(value)) => Some(value),
+            _ => None,
+        },
     };
     value.unwrap_or_default()
 }
@@ -5733,7 +5720,9 @@ impl MataHost for StataSession {
             return Ok(MataValue::string(updates));
         }
         Ok(match c_scalar(self, key) {
-            Some(StataScalar::String(value)) => MataValue::string(value),
+            Some(StataScalar::String(value)) => {
+                MataValue::string(text_to_bytes(&value).into_owned())
+            }
             Some(StataScalar::Float(value)) => MataValue::real(value),
             Some(StataScalar::Missing(tag)) => MataValue::missing(missing_to_mata(tag)),
             None => MataValue::missing(MissingTag::Dot),
