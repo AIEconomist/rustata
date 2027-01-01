@@ -8818,7 +8818,6 @@ fn exec_margins_replay(
     let is_pwcompare_replay = e.get_macro("cmd") == Some("pwcompare");
     let nose = e.get_matrix("V").is_none();
     let df_r = e.get_scalar("df_r").and_then(scalar_f64);
-    let df_r = df_r.or_else(|| e.macro_number("df_r"));
     let use_t = model.use_t_dist && df_r.is_some();
     let m = model.b.len();
     let nonestimable: Vec<bool> = e
@@ -9926,6 +9925,11 @@ fn exec_margins_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
                         || explicit_xb_uses_t);
             let df = e.get_scalar("df_r").and_then(scalar_f64);
             let df = df.or_else(|| e.macro_number("df_r"));
+            if is_svy && !opts.nose && e.get_scalar("df_r").is_none() && df.is_some() {
+                // Black-box Stata 19.5: survey results take no text.
+                let text = "e(df_r) of survey results must be a scalar";
+                return Err(SessionError::runtime(4027, text));
+            }
             (uses_t && df.is_some(), df.filter(|_| uses_t))
         }
     };

@@ -7877,7 +7877,7 @@ fn exec_outreg2_table(
             let mut valued = Vec::with_capacity(first.stats.len());
             let mut lones = Vec::new();
             for (label, cells) in std::mem::take(&mut first.stats) {
-                let is_lone_empty = !label.is_empty()
+                let is_lone_empty = !matches!(label.as_str(), "" | "Observations")
                     && cells.iter().all(String::is_empty)
                     && !first.empty_pair_addtext.iter().any(|p| p == &label);
                 if is_lone_empty {

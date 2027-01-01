@@ -3219,6 +3219,7 @@ pub(crate) fn try_exec_anova_test(
                     _ => f64::NAN,
                 };
                 let df_r = match e.get_scalar("df_r") {
+                    _ if e.fit_df.is_some() => e.fit_df.unwrap_or(f64::NAN),
                     Some(StataScalar::Float(v)) => *v,
                     _ => f64::NAN,
                 };
@@ -3249,6 +3250,7 @@ pub(crate) fn try_exec_anova_test(
                     _ => f64::NAN,
                 };
                 let df_r = match e.get_scalar("df_r") {
+                    _ if e.fit_df.is_some() => e.fit_df.unwrap_or(f64::NAN),
                     Some(StataScalar::Float(v)) => *v,
                     _ => f64::NAN,
                 };

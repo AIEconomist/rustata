@@ -6127,6 +6127,9 @@ fn return_scalar(
 /// one result, whatever its kind. But a new matrix leaves a macro beside it (`ereturn matrix` a
 /// scalar too), and the matrices `e(b)`, `e(V)` and `e(Cns)` stay.
 fn drop_same_name(store: &mut ReturnStore, target: ReturnTarget, name: &str) {
+    if target == ReturnTarget::E && matches!(name, "cmd" | "df_r" | "model") {
+        store.remember_fit_df();
+    }
     store.macros.remove(name);
     if target != ReturnTarget::E || !matches!(name, "b" | "V" | "Cns") {
         store.matrices.remove(name);

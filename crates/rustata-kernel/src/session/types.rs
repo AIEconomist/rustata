@@ -494,6 +494,10 @@ pub struct ReturnStore {
     /// invisible to `e()` inspection and ignored by equality).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     etable_display_eform: Option<bool>,
+    /// What `e(df_r)` of a linear regression was before a program changed it (see
+    /// [`Self::remember_fit_df`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) fit_df: Option<f64>,
     /// The notes of the names of `e(b)`, once somebody has looked them up in the estimates.
     #[serde(skip)]
     pub(crate) fit_notes: OnceLock<NameNotes>,
@@ -530,6 +534,7 @@ impl ReturnStore {
         self.scalar_order.clear();
         self.etable_display_level = None;
         self.etable_display_eform = None;
+        self.fit_df = None;
         self.fit_notes = OnceLock::new();
         self.is_from_file = false;
         self.from_before = false;
@@ -557,12 +562,14 @@ impl ReturnStore {
             scalar_order,
             etable_display_level,
             etable_display_eform,
+            fit_df,
             fit_notes,
             is_from_file,
         } = self;
         *scalar_order == other.scalar_order
             && *etable_display_level == other.etable_display_level
             && *etable_display_eform == other.etable_display_eform
+            && *fit_df == other.fit_df
             && *fit_notes == other.fit_notes
             && *is_from_file == other.is_from_file
     }
@@ -601,6 +608,7 @@ impl ReturnStore {
             scalar_order: self.scalar_order.clone(),
             etable_display_level: self.etable_display_level,
             etable_display_eform: self.etable_display_eform,
+            fit_df: self.fit_df,
             fit_notes: self.fit_notes.clone(),
             is_from_file: self.is_from_file,
             from_before: self.from_before,
@@ -670,6 +678,26 @@ impl ReturnStore {
     #[must_use]
     pub fn get_matrix(&self, name: &str) -> Option<&StataMatrix> {
         self.matrices.get(name)
+    }
+
+    /// Keep `e(df_r)` before a program changes the results. Black-box Stata 19.5: `lincom` goes on
+    /// with that of the fit itself after `regress`, `areg`, `rreg` and `xtreg, fe`, and `test` of a
+    /// term of `anova` does.
+    pub(crate) fn remember_fit_df(&mut self) {
+        let is_linear = match self.get_macro("cmd") {
+            Some("regress" | "areg" | "rreg" | "anova") => true,
+            Some("xtreg") => self.get_macro("model") == Some("fe"),
+            _ => false,
+        };
+        let is_plain =
+            self.get_macro("prefix").is_none_or(str::is_empty) && self.get_scalar("rss").is_some();
+        if self.fit_df.is_none()
+            && is_linear
+            && is_plain
+            && let Some(StataScalar::Float(df)) = self.get_scalar("df_r")
+        {
+            self.fit_df = Some(*df);
+        }
     }
 
     /// The macro `name`, if its text is a number. Black-box Stata 19.5: `test`, `margins` and

@@ -104,6 +104,7 @@ gen x = _n - 20.5
 gen z = mod(_n*3, 7) - 3
 gen g = mod(_n, 3)
 gen y = 1 + 0.15*x + 0.5*z + mod(_n*11, 13) - 6
+gen byte d = y > 1
 program change, eclass
     args command value
     quietly `command'
@@ -124,6 +125,36 @@ foreach command in "regress y x z i.g" "areg y x z, absorb(g)" {
         display "  margins " r(df_r) " " %9.0g T[4, 1] " " %9.0g T[5, 1]
     }
 }
+local linear `""regress y x z i.g" "areg y x z, absorb(g)" "anova y g c.x""'
+foreach command in `linear' "qreg y x z" "logit d x z" {
+    display "`command'"
+    foreach value in same 8 {
+        change "`command'" `value'
+        quietly lincom x
+        display "  lincom " r(df) " " %9.0g r(p)
+    }
+}
+foreach command in `linear' "qreg y x z" "logit d x z" {
+    change "`command'"
+    quietly test x
+    display r(chi2) " " %9.0g r(p)
+}
+change "anova y g c.x" 8
+quietly test g
+display r(df_r) " " %9.0g r(F)
+quietly svyset g
+change "svy: regress y x z" 8
+capture margins, dydx(x)
+display _rc
+program posted_margins, eclass
+    quietly regress y x i.g
+    quietly margins g, post
+    ereturn local df_r 8
+end
+posted_margins
+quietly margins
+matrix T = r(table)
+display T[7, 1] " " %9.0g T[4, 1]
 change "regress y x z i.g" 8
 quietly pwcompare g
 matrix T = r(table_vs)
@@ -142,10 +173,11 @@ foreach result in "scalar Cns = 5" "local Cns text" "local Cns" {
     same_output("df_r", script);
 }
 
-/// `outreg2` leaves the number of observations blank when it is a text.
-/// For a live run, set `RUSTATA_REFERENCE_PLUS_DIR` to a `PLUS` folder with outreg2.
+/// `outreg2` leaves the number of observations blank when it is a text, and `esttab` takes the
+/// degrees of freedom from a text.
+/// For a live run, set `RUSTATA_REFERENCE_PLUS_DIR` to a `PLUS` folder with both.
 #[test]
-fn outreg2_with_the_observations_as_a_text() {
+fn tables_of_results_as_a_text() {
     let script = r#"
 clear all
 set obs 60
@@ -157,10 +189,19 @@ program change, eclass
 end
 change
 quietly outreg2 using t1.txt, replace
+change
+quietly outreg2 using t2.txt, replace sideway
+program change_df, eclass
+    quietly regress y x in 1/8
+    ereturn local df_r 2
+end
+change_df
+quietly esttab using t3.csv, replace ci
+quietly estout using t4.txt, replace cells("b(star) p ci_l ci_u")
 "#;
-    let mut case = DiffCase::new("result_names_outreg2", script)
-        .capture_output_files(["t1.txt"])
-        .with_reference_ssc_packages(["outreg2"]);
+    let mut case = DiffCase::new("result_names_tables", script)
+        .capture_output_files(["t1.txt", "t2.txt", "t3.csv", "t4.txt"])
+        .with_reference_ssc_packages(["outreg2", "estout"]);
     if let Some(dir) = std::env::var_os("RUSTATA_REFERENCE_PLUS_DIR") {
         case = case.with_reference_plus_dir(dir);
     }

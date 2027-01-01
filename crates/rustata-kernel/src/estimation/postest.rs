@@ -12101,7 +12101,12 @@ pub fn exec_test(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
             }
         }
         None => {
-            let p = chi2tail(df as f64, wald);
+            // Black-box Stata 19.5: a linear regression without `e(df_r)` has no statistic, but
+            // the p-value of its own degrees of freedom.
+            let (wald, p) = match session.e_returns().fit_df {
+                Some(own) => (f64::NAN, ftail(df as f64, own, wald / df as f64)),
+                None => (wald, chi2tail(df as f64, wald)),
+            };
             store.set_scalar("chi2", scalar(wald));
             store.set_scalar("df", scalar(df as f64));
             store.set_scalar("p", scalar(p));
@@ -12449,7 +12454,13 @@ pub fn exec_lincom(session: &mut StataSession, rest: &str) -> Result<(), Session
             }
         }
     }
-    let view = coef_view(session)?;
+    let mut view = coef_view(session)?;
+    // Black-box Stata 19.5: unlike `test`, no text of a program counts here, except after `anova`.
+    let e = session.e_returns();
+    if e.get_macro("cmd") != Some("anova") {
+        let df_r = view.df_r.filter(|_| e.get_scalar("df_r").is_some());
+        view.df_r = e.fit_df.or(df_r);
+    }
     if main.contains('=') {
         return Err(SessionError::syntax("lincom: = not allowed in expression"));
     }
