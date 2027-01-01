@@ -234,6 +234,9 @@ fn some_commands_take_an_open_quote() {
         "program define p\nargs a\nend\np \"abc",
         "if 0 {\nit is 5\" long (\n}",
         "if 0 local a \"abc",
+        "if 0 {\nprogram define old\nlocal a \"abc\nend\n}",
+        "if 1 { it is 5\" long\ndisplay 1\n}",
+        "xi: display \"abc",
         "regress y x t\ntest \"x\" = \"t\nlincom \"x + t",
     ]);
     assert_rejected(&[
@@ -276,7 +279,12 @@ fn prefixes_blocks_and_old_text_pass() {
     assert_rejected(&[("program define p\ndisplay 1", 198)]);
     let folder = tempdir().unwrap();
     // Stata stops with r(612), while `run` goes on.
-    for source in ["mata:\nx = 1", "mata {\nx = 1"] {
+    for source in [
+        "mata:\nx = 1",
+        "mata {\nx = 1",
+        "mata {",
+        "#delimit ;\nmata {\nx = 1;",
+    ] {
         assert_eq!(validate(folder.path(), source).0, 198);
     }
     // Latin-1 text isn't UTF-8.

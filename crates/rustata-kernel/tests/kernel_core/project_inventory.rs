@@ -130,6 +130,15 @@ describe using lost_f
 use lost_f if word == "using"
 copy lost_g.dta backup.dta
 joinby id using lost_g
+use id using panel if id > 2, clear
+vers 16: use lost_i
+log using lost_j, replace
+use lost_j
+export excel lost_k id using book, replace
+use lost_k
+import delimited made.csv
+file open h using lost_l.dta, r
+use lost_l
 frame put x if s == "a:use not_a_file", into(other)
 input str20 s
 use not_a_file
@@ -174,6 +183,11 @@ save "`a'`b'x`c'`d'x`e'`f'x`g'`h'.dta"
         "code/lost_f.dta",
         "code/lost_g.dta",
         "code/lost_h_with_a_long_name_that_no_macro_can_match.csv",
+        "code/lost_i.dta",
+        "code/lost_j.dta",
+        "code/lost_k.dta",
+        "code/lost_l.dta",
+        "code/made.csv",
     ];
     assert_eq!(missing, lost);
 }

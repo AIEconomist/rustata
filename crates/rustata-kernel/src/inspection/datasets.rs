@@ -28,8 +28,10 @@ impl NamedFiles {
                     let command = without_prefixes(&text);
                     self.add_command(command);
                     if matches!(split_command_word(command).0, "inp" | "inpu" | "input") {
-                        // Without an `end` the rows go on to the last line.
-                        let _ = cursor.skip_input_rows();
+                        let rows = cursor.clone();
+                        if cursor.skip_input_rows().is_err() {
+                            cursor = rows;
+                        }
                     }
                 }
                 SourceItem::DefineProgram(program) => {
@@ -43,13 +45,6 @@ impl NamedFiles {
 
     /// Add what `command`, without prefixes, names.
     fn add_command(&mut self, command: &str) {
-        for option in ["saving(", "sav("] {
-            for (at, _) in command.match_indices(option) {
-                let name = command[at + option.len()..].split([',', ')']).next();
-                self.written
-                    .extend(elements(name.unwrap_or("")).into_iter().next());
-            }
-        }
         let (word, rest) = split_command_word(command);
         let ab = |full: &str, min: usize| word.len() >= min && full.starts_with(word);
         let (main, options) = split_options(rest);
@@ -58,73 +53,64 @@ impl NamedFiles {
             let at = find_outside_quotes(main, |at, byte| {
                 byte == b'u'
                     && main[at..].starts_with("using")
-                    && main[at + 5..].starts_with([' ', '"', '`'])
-                    && (at == 0 || main.as_bytes()[at - 1] == b' ')
+                    && main[at + 5..].starts_with([' ', '\t', '\n', '"', '`'])
+                    && (at == 0 || main.as_bytes()[at - 1].is_ascii_whitespace())
             })?;
             Some(elements(&main[at + 5..]))
         };
-        let first = |skip: usize| names.iter().skip(skip).take(1).cloned().collect();
-        let (files, ending) = if ab("use", 1) {
-            (behind_using().unwrap_or_else(|| first(0)), "dta")
-        } else if ab("merge", 3)
-            || ab("append", 3)
-            || ab("describe", 1)
-            || matches!(word, "joinby" | "cross")
-        {
-            (behind_using().unwrap_or_default(), "dta")
-        } else if word == "import" {
-            let sub = names.first().map_or("", String::as_str);
-            if sub.len() < 5 || !"delimited".starts_with(sub) {
-                return;
-            }
-            (behind_using().unwrap_or_else(|| first(1)), "csv")
-        } else {
-            let reads = matches!(word, "infile" | "infix" | "insheet" | "checksum")
-                || word == "file" && options.contains("read") && !options.contains("write");
-            if reads {
-                return;
-            }
-            if word == "copy" {
-                // A file from the web may keep its name.
-                let is_new = |(at, name): &(usize, &String)| *at == 1 || name.contains("://");
-                let new = names.iter().enumerate().filter(is_new);
-                self.written.extend(new.map(|(_, name)| name.clone()));
-                return;
-            }
-            let saves = ab("save", 2) || matches!(word, "saveold" | "export" | "frames");
-            let files = behind_using().or_else(|| saves.then(|| names.clone()));
-            self.written.extend(files.unwrap_or_default());
-            return;
+        // The name behind `using`, or the one behind `skip` other words.
+        let one = |skip: usize| {
+            let names = behind_using().unwrap_or_else(|| names[skip.min(names.len())..].to_vec());
+            names.into_iter().take(1).collect::<Vec<_>>()
         };
-        let known = |name: &String| {
-            !name.contains([':', '$']) && !name.contains(MACRO) && !name.starts_with('~')
+        let many = || behind_using().unwrap_or_default();
+        let sub = names.first().map_or("", String::as_str);
+        let delimited = sub.len() > 4 && "delimited".starts_with(sub);
+        let (is_read, files, ending) = match word {
+            _ if ab("use", 1) => (true, one(0), "dta"),
+            _ if ab("merge", 3) || ab("append", 3) || ab("describe", 1) => (true, many(), "dta"),
+            "joinby" | "cross" => (true, many(), "dta"),
+            "import" if delimited => (true, one(1), "csv"),
+            "export" if delimited => (false, one(1), "csv"),
+            "saveold" | "postfile" => (false, one(0), "dta"),
+            _ if ab("save", 2) => (false, one(0), "dta"),
+            "outsheet" | "outfile" | "esttab" | "estout" => (false, many(), ""),
+            "file" if options.split_whitespace().any(|word| word.starts_with('w')) => {
+                (false, many(), "")
+            }
+            // A file from the web may keep its name.
+            "copy" if sub.contains("://") => (false, names.clone(), ""),
+            "copy" => (false, names.iter().skip(1).cloned().collect(), ""),
+            "bootstrap" | "jackknife" | "permute" | "rolling" | "simulate" | "statsby" => {
+                let name = command.split_once("saving(").map_or("", |split| split.1);
+                let name = name.split([',', ')']).next().unwrap_or("");
+                (false, elements(name), "dta")
+            }
+            _ => return,
         };
-        for name in files.iter().filter(|name| known(name)) {
+        for name in files {
             // Windows authors write `\`.
-            let name = name.replace('\\', "/");
-            let ends = Path::new(&name).extension().is_some();
-            self.read.push(if ends {
-                name
-            } else {
-                format!("{name}.{ending}")
-            });
+            let mut name = name.replace('\\', "/");
+            if !ending.is_empty() && Path::new(&name).extension().is_none() {
+                name = format!("{name}.{ending}");
+            }
+            if !is_read {
+                self.written.push(name);
+            } else if !name.contains([':', '$', '~']) && !name.contains(MACRO) {
+                self.read.push(name);
+            }
         }
     }
 
     /// Whether some command writes a file of the name of `file`, in whatever folder. A macro in a
     /// name stands for any text; a name of nothing but macros says nothing.
     pub(super) fn writes(&self, file: &str) -> bool {
-        let path = Path::new(file);
-        let part =
-            |part: Option<&std::ffi::OsStr>| part.and_then(|s| s.to_str().map(str::to_owned));
-        let (Some(name), Some(stem)) = (part(path.file_name()), part(path.file_stem())) else {
-            return false;
-        };
+        let name = file.rsplit('/').next().unwrap_or("");
         self.written.iter().any(|written| {
-            let written = written.rsplit(['/', '\\']).next().unwrap_or("");
+            let written = written.rsplit('/').next().unwrap_or("");
             let text = written.rsplit_once('.').map_or(written, |(stem, _)| stem);
             let has_text = text.replace(MACRO, "").contains(char::is_alphanumeric);
-            has_text && (could_be(written, &name) || could_be(written, &stem))
+            has_text && could_be(written, name)
         })
     }
 }
@@ -175,7 +161,7 @@ fn without_prefixes(mut text: &str) -> &str {
         let command = match word {
             "if" => split_condition(tail.trim()).map(|split| split.1),
             "else" => Some(tail),
-            "version" | "frame" => behind_colon(word, tail),
+            "vers" | "versi" | "versio" | "version" | "frame" => behind_colon(word, tail),
             _ => split_by_prefix(text).ok().flatten().map(|split| split.1),
         };
         match command {

@@ -113,10 +113,16 @@ impl Checker {
                 SourceItem::Statement { text, .. } => text,
             };
             self.found.statements += usize::from(!self.in_program);
-            if let Some((prefixes, closed)) = mata_block(&text) {
+            if let Some((prefixes, mut open)) = mata_block(&text) {
                 let captured = self.blocks.last().is_some_and(|block| block.captured)
                     || prefixes.contains(&PrefixKind::Capture);
-                if !captured && !closed {
+                // After `#delimit ;` the lines behind a brace are statements of their own.
+                while open > 0
+                    && let Some(SourceItem::Statement { text, .. }) = cursor.next_item()?
+                {
+                    open += mata_brace_delta(&text, &mut false);
+                }
+                if !captured && open > 0 {
                     self.unterminated_block("mata");
                 }
                 continue;
@@ -154,11 +160,19 @@ impl Checker {
 
     fn program(&mut self, program: &UserProgram) -> Result<(), SessionError> {
         self.found.programs += 1;
+        if self
+            .blocks
+            .last()
+            .is_some_and(|block| block.runs == Some(false))
+        {
+            return Ok(());
+        }
         let lines = program.lines.iter().map(|line| line.raw_source.as_str());
         let body = lines.collect::<Vec<_>>().join("\n");
         let has_syntax = body
             .lines()
             .filter(|line| !line.trim_start().starts_with('*'))
+            .filter_map(|line| line.split("//").next())
             .any(|line| {
                 line.split(|c| !is_name_char(c))
                     .any(|word| word == "syntax")
@@ -231,6 +245,11 @@ impl Checker {
                     at.runs = and(at.runs, holds);
                     at.held = not(and(not(at.held), not(holds)));
                     self.held = at.held;
+                    // Black-box Stata 19.5 ignores what follows this brace on its line.
+                    if command.starts_with('{') && !command.ends_with('}') {
+                        self.blocks.push(at);
+                        return Next::GoOn;
+                    }
                     return self.line(command, at);
                 }
             }
@@ -239,7 +258,7 @@ impl Checker {
                 at.runs = and(at.runs, not(self.held));
                 return self.line(tail, at);
             }
-            "vers" | "versi" | "versio" | "version" | "frame" => {
+            "vers" | "versi" | "versio" | "version" | "frame" | "xi" | "xi," => {
                 if let Some(command) = behind_colon(word, tail) {
                     return self.line(command, at);
                 }
@@ -338,25 +357,23 @@ impl Checker {
     }
 }
 
-/// The prefixes of a Mata block, and whether its `end` or last `}` is there.
-fn mata_block(text: &str) -> Option<(Vec<PrefixKind>, bool)> {
+/// The prefixes of a Mata block, and how many `}` it lacks, or 1 without its `end`.
+fn mata_block(text: &str) -> Option<(Vec<PrefixKind>, i64)> {
     let (first, body) = text.split_once('\n').unwrap_or((text, ""));
     if let Some((prefixes, _)) = prefixed_block_opener(first) {
         let mut depth = 0;
         let mut lines = body
             .lines()
             .map(|line| scan_mata_comment_line(line, &mut depth));
-        return Some((prefixes, lines.any(|line| is_block_end(&line))));
-    }
-    if body.is_empty() {
-        return None;
+        let has_end = lines.any(|line| is_block_end(&line));
+        return Some((prefixes, i64::from(!has_end)));
     }
     let (prefixes, depth) = prefixed_brace_opener(first)?;
     let mut in_comment = false;
     let lines = body
         .lines()
         .map(|line| mata_brace_delta(line, &mut in_comment));
-    Some((prefixes, lines.sum::<i64>() + depth as i64 <= 0))
+    Some((prefixes, lines.sum::<i64>() + depth as i64))
 }
 
 /// The command of `version #: command` and `frame name: command`, where `tail` follows the first
@@ -455,20 +472,14 @@ fn takes_open_quote(word: &str, rest: &str) -> bool {
     }
     let takes_any =
         ab("display", 2) || ab("test", 2) || word == "lincom" || ab("notes", 4) || ab("pause", 3);
-    let short = [
-        ("use", 1),
-        ("save", 2),
-        ("merge", 3),
-        ("type", 2),
-        ("describe", 1),
-    ];
     let files = [
         "adopath", "cd", "chdir", "cmdlog", "copy", "cross", "do", "erase", "export", "help",
         "import", "include", "infile", "infix", "insheet", "joinby", "log", "mkdir", "net",
         "outfile", "outsheet", "putexcel", "rm", "rmdir", "run", "saveold", "ssc", "sysuse",
         "webuse",
     ];
-    let names_file = short.iter().any(|(full, min)| ab(full, *min)) || files.contains(&word);
+    let names_file = ab("use", 1) || ab("save", 2) || ab("merge", 3) || ab("type", 2);
+    let names_file = names_file || ab("describe", 1) || files.contains(&word);
     // Only `copy` has a name before the one that is open, and a text in an `if` is no name.
     let (before, _) = main.split_once('"').unwrap_or((main, ""));
     let is_name = !before.trim_end().ends_with(['=', '(', ',', '<', '>']);
