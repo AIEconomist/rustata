@@ -11,7 +11,7 @@ use crate::runtime::expr::eval_scalar_expr;
 use crate::session::{StataScalar, StataSession};
 
 /// What changes a value of `c()`. The names stand together if the same statements change them all.
-const CHANGED_BY: [(&str, &str); 46] = [
+const CHANGED_BY: [(&str, &str); 58] = [
     ("N", "drop in 400"),
     ("obs_t", "drop in 51/400"),
     ("k width", "generate extra = 1"),
@@ -59,6 +59,21 @@ const CHANGED_BY: [(&str, &str); 46] = [
     ("sortseed sortrngstate", "set sortseed 48"),
     ("sortseed", "sort g"),
     ("rng rng_current", "set rng kiss32"),
+    (
+        "macrolen cmdlen max_k_theory max_k_current",
+        "set maxvar 6000",
+    ),
+    ("scheme", "set scheme s2mono"),
+    ("httpproxy", "set httpproxy on"),
+    ("matalnum", "set matalnum on"),
+    ("matamofirst", "set matamofirst on"),
+    ("mataoptimize", "set mataoptimize off"),
+    ("matacache", "set matacache 3000"),
+    ("rngstream", "set rngstream 2"),
+    ("timeout1", "set timeout1 31"),
+    ("timeout2", "set timeout2 181"),
+    ("tracedepth", "set tracedepth 5"),
+    ("rmsg_time", "set rmsg on"),
     ("noisily", QUIETLY),
     ("seed rngstate", "generate double drawn = runiform()"),
 ];
@@ -72,6 +87,13 @@ const THE_SAME: &str = "pi maxbyte minbyte maxint minint maxlong minlong maxfloa
     flavor edition edition_real SE bit os osdtl machine_type byteorder hostname username mode \
     console more alpha ALPHA Mons Months Wdays Weekdays epsdouble smallestdouble epsfloat \
     max_N_theory dp dirsep tmpdir version_rng copycolor locale_ui lstretch showbaselevels \
+    maxstrvarlen maxstrlvarlen maxvlabellen namelenchar namelenbyte eqlen max_macrolen max_cmdlen \
+    max_N_current max_width_theory max_width_current min_matsize max_matsize max_matdim \
+    max_it_cvars max_it_fvars min_memory max_preservemem maxdb virtual linegap scrollbufsize \
+    varlabelpos adosize clevel docx_maxtable dtascomplevel dyndoc_version fvwrap httpproxyport \
+    coeftabresults collect_double collect_warn dots fvbase fvlabel iterlog logmsg traceexpand \
+    traceindent tracesep docx_hardbreak docx_paramode httpproxyauth netdebug tracenumber charset \
+    collect_label sortmethod fvtrack fvwrapon printcolor \
     showemptycells showomitted tracehilite pagesize searchdefault sysdir_stata sysdir_base sysdir_site current_date current_time";
 
 /// Other questions: what has to be there, the question, and what changes the answer.
@@ -248,8 +270,10 @@ fn no_value_of_c_is_too_old() {
     let glue = include_str!("../../../commands/data_glue/misc.rs");
     let spine = include_str!("../../../runtime/ado_spine.rs");
     let expr = include_str!("../../../runtime/expr.rs");
+    let settings = include_str!("../../../runtime/system_settings.rs");
     let mut names = names_of(glue, "fn c_setting(", "        ");
     names.append(&mut names_of(spine, "fn c_value(", "        "));
+    names.append(&mut names_of(settings, "Some(match name {", "        "));
     names.append(&mut names_of(
         expr,
         "\"c\" => {\n            let val = match inner {",

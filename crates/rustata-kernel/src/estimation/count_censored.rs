@@ -43,7 +43,7 @@ use crate::estimation::ml_common::{
     abbrev, build_model_data, chi2_tail, cluster_groups, effective_n, embed, f_tail, gather_x,
     is_ignorable_ml_option, kept_values, mirror_upper, parse_iterate, parse_vce, put, put_macros,
     put_weight_macros, rank_of_pivots, reject_blocks_for_groups, sandwich, screen_collinear,
-    sym_invsym_pivoted, symmetrize, wald,
+    sym_invsym_pivoted, wald,
 };
 use crate::estimation::ml_constraints::{Restricted, is_constraints};
 use crate::estimation::normal_rows::{Known, Normals, interval_moments, point};
@@ -4339,41 +4339,42 @@ impl TruncregMl<'_> {
         rows_before(rows.len(), |k| terms[0][k].is_finite())
     }
 
-    /// Per-obs scores and negative Hessian in Stata's `(beta, sigma)` coordinates!
-    fn sigma_hessian_and_scores(&self, beta: &[f64], sigma: f64) -> (Vec<f64>, Vec<f64>) {
+    /// The derivatives at `b`, which is `(beta, sigma)`, and the scores of the rows if `scores` is
+    /// there.
+    fn pass(&self, b: &[f64], mut scores: Option<&mut Vec<f64>>) -> MlDerivs {
         let (px, p) = (self.px, self.px + 1);
-        let ln_s = sigma.ln();
-        let inv_s = 1.0 / sigma;
-        let inv_s2 = inv_s * inv_s;
-        let mut scores = Vec::with_capacity(self.n * p);
+        let sigma = b[px];
+        let (ln_s, inv_s) = (sigma.ln(), 1.0 / sigma);
+        let mut ll = 0.0;
+        let mut grad = vec![0.0; p];
         let mut neg_h = vec![0.0; p * p];
         let mut products = self.x.products(&self.x, Cells::Upper);
         // The cells of `sigma`.
         let mut last = vec![0.0; p];
         // All rows, also those without a likelihood.
         let compute = |own: Range<usize>, terms: &mut Block<6>| {
-            self.rows(beta, ln_s, own.clone(), terms);
+            self.rows(&b[..px], ln_s, own.clone(), terms);
             own.len()
         };
         in_row_order(self.n, self.x.threads(), compute, |own, terms| {
             for (k, i) in own.enumerate() {
-                let [_, d_mu, d_ls, nh_mm, nh_ms, nh_ss] = terms.each_ref().map(|v| v[k]);
+                let [li, d_mu, d_ls, nh_mm, nh_ms, nh_ss] = terms.each_ref().map(|v| v[k]);
                 let wi = self.w[i];
-                // Chain rule: d/d sigma = (1/s) d/d(ln s), d^2/d sigma^2 = (1/s^2)(d^2/d(ln s)^2 - d/d(ln s))
-                let d_s = d_ls * inv_s;
-                let nh_ms_s = nh_ms * inv_s;
-                let nh_ss_s = (nh_ss + d_ls) * inv_s2;
-                scores.extend(self.x.row(i).iter().map(|x| d_mu * x));
-                scores.push(d_s);
-                self.x.add_row(i, wi * nh_ms_s, 1.0, &mut last[..px]);
-                last[px] += wi * nh_ss_s;
+                ll += wi * li;
+                self.x.add_row(i, wi * d_mu, 1.0, &mut grad[..px]);
+                grad[px] += wi * d_ls * inv_s;
+                if let Some(scores) = scores.as_deref_mut() {
+                    scores.extend(self.x.row(i).iter().map(|x| d_mu * x));
+                    scores.push(d_ls * inv_s);
+                }
+                self.x.add_row(i, wi * nh_ms * inv_s, 1.0, &mut last[..px]);
+                last[px] += wi * (nh_ss + d_ls) * inv_s * inv_s;
                 products.add(i, wi * nh_mm);
             }
         });
         products.finish(&mut neg_h, p);
         complete(&mut neg_h, &last);
-        symmetrize(&mut neg_h, p);
-        (neg_h, scores)
+        MlDerivs { ll, grad, neg_h }
     }
 }
 
@@ -4398,8 +4399,8 @@ impl MlProblem for TruncregMl<'_> {
     }
 
     fn loglik(&self, b: &[f64]) -> f64 {
-        let ln_s = b[self.px];
-        if !ln_s.is_finite() || ln_s.abs() > 25.0 {
+        let ln_s = b[self.px].ln();
+        if !ln_s.is_finite() {
             return f64::NEG_INFINITY;
         }
         sum_in_order(self.n, self.x.threads(), |rows, terms| {
@@ -4410,39 +4411,7 @@ impl MlProblem for TruncregMl<'_> {
     }
 
     fn derivs(&self, b: &[f64]) -> MlDerivs {
-        let (px, p) = (self.px, self.px + 1);
-        let ln_s = b[px];
-        if !ln_s.is_finite() || ln_s.abs() > 25.0 {
-            return no_derivs(p);
-        }
-        let mut ll = 0.0;
-        let mut grad = vec![0.0; p];
-        let mut neg_h = vec![0.0; p * p];
-        let mut products = self.x.products(&self.x, Cells::Upper);
-        // The cells of `ln_s`.
-        let mut last = vec![0.0; p];
-        let compute = |rows: Range<usize>, terms: &mut Block<6>| {
-            let good = self.rows(b, ln_s, rows.clone(), terms);
-            multiply_all(terms, &self.w[rows]);
-            good
-        };
-        let all = in_row_order(self.n, self.x.threads(), compute, |own, terms| {
-            let [li, d_mu, d_ls, nh_mm, nh_ms, nh_ss] = terms.each_ref().map(|v| &v[..own.len()]);
-            add_up(&mut ll, li);
-            add_up(&mut grad[px], d_ls);
-            add_up(&mut last[px], nh_ss);
-            for (k, i) in own.enumerate() {
-                self.x.add_row(i, d_mu[k], 1.0, &mut grad[..px]);
-                self.x.add_row(i, nh_ms[k], 1.0, &mut last[..px]);
-                products.add(i, nh_mm[k]);
-            }
-        });
-        if !all {
-            return no_derivs(p);
-        }
-        products.finish(&mut neg_h, p);
-        complete(&mut neg_h, &last);
-        MlDerivs { ll, grad, neg_h }
+        self.pass(b, None)
     }
 }
 
@@ -4460,6 +4429,7 @@ fn exec_truncreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Ses
     let mut vce_builder = VceOptionBuilder::default();
     let mut technique = Technique::default();
     let mut max_iter = 300usize;
+    let mut explicit_iterate = false;
     let mut level = DEFAULT_CONFIDENCE_LEVEL;
     let mut display = DisplayOptions::default();
 
@@ -4501,6 +4471,7 @@ fn exec_truncreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Ses
             vce_builder.set_cluster(resolve_single_var(session, c))?;
         } else if abbrev(&lower, "iterate", 4) {
             max_iter = parse_iterate(arg.as_deref())?;
+            explicit_iterate = true;
         } else if is_level_option(&lower) {
             level = parse_level_option(arg.as_deref())?;
         } else if let Some(dopt) = abbreviated_display_option(&lower) {
@@ -4513,6 +4484,7 @@ fn exec_truncreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Ses
         }
     }
 
+    let tolerances = MlTolerances::from_options(opts_raw)?;
     if try_replay_cmd(session, "truncreg", main_raw, level, display)? {
         return Ok(());
     }
@@ -4642,21 +4614,19 @@ fn exec_truncreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Ses
     let px = kept_cols.len();
     let cancel = session.cancel_token().clone();
 
-    let y_adj: Vec<f64> = y.iter().zip(&off_vec).map(|(yi, oi)| yi - oi).collect();
-    let b_ols = weighted_ols(&x, &y_adj, &w, n, px).unwrap_or_else(|| vec![0.0; px]);
+    // Black-box Stata 19.5 (`trace`): the results of `regress`, without the offset.
+    let mut b0 = weighted_ols(&x, &y, &w, n, px).unwrap_or_else(|| vec![0.0; px]);
+    let squares = (0..n).map(|i| {
+        let fitted: f64 = x[i * px..].iter().zip(&b0).map(|(x, b)| x * b).sum();
+        w[i] * (y[i] - fitted).powi(2)
+    });
+    let rss: f64 = squares.sum();
     let wsum: f64 = w.iter().sum();
-    let rss: f64 = (0..n)
-        .map(|i| {
-            let mut pr = off_vec[i];
-            for j in 0..px {
-                pr += x[i * px + j] * b_ols[j];
-            }
-            w[i] * (y[i] - pr).powi(2)
-        })
-        .sum();
-    let s0 = (rss / wsum.max(1.0)).sqrt().max(1e-2);
-    let mut b0 = b_ols;
-    b0.push(s0.ln());
+    let count = match w_kind {
+        Some(WeightKind::Probability) => n as f64,
+        _ => wsum,
+    };
+    b0.push((rss * count / wsum / (count - px as f64)).sqrt());
 
     let limits: Vec<Known> = (lo.iter().zip(&hi))
         .map(|(&lo, &hi)| match (lo.is_finite(), hi.is_finite()) {
@@ -4675,20 +4645,23 @@ fn exec_truncreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Ses
         n,
         px,
     };
-    let fit = maximize_damped(&prob, b0, max_iter, &cancel)?;
-    let sigma_hat = fit.b[px].exp();
-    let beta_hat = fit.b[..px].to_vec();
+    let fit = maximize_along_ml(&prob, b0, max_iter, &tolerances, false, &cancel)?;
+    let failed = !fit.converged && !explicit_iterate;
+    let sigma_hat = fit.b[px];
 
     let p = px + 1;
-    let (neg_h_s, scores_s) = prob.sigma_hessian_and_scores(&beta_hat, sigma_hat);
+    let mut scores = Vec::new();
+    if needs_scores(&vce) {
+        prob.pass(&fit.b, Some(&mut scores));
+    }
     let n_eff = effective_n(&w, &all_rows, w_kind);
     let clusters = match &vce {
         VceSpec::Cluster(cv) => Some(cluster_groups(session, cv, &sample, &all_rows)?),
         _ => None,
     };
     let (v_act, rank_act) = compute_vce(
-        &neg_h_s,
-        &scores_s,
+        &fit.derivs.neg_h,
+        &scores,
         &w,
         w_kind,
         &vce,
@@ -4697,13 +4670,11 @@ fn exec_truncreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Ses
         p,
     )?;
 
-    let mut b_act = beta_hat;
-    b_act.push(sigma_hat);
     let kx = expanded.spec.n_cols();
     let k_total = kx + 1;
     let mut act_cols = kept_cols.clone();
     act_cols.push(kx);
-    let (b_full, v_full) = embed(&b_act, &v_act, &act_cols, k_total);
+    let (b_full, v_full) = embed(&fit.b, &v_act, &act_cols, k_total);
 
     let mut design = expanded.spec.clone();
     design.columns.push(aux_column_spec("/", "sigma"));
@@ -4753,7 +4724,7 @@ fn exec_truncreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Ses
         "converged",
         if fit.converged { 1.0 } else { 0.0 },
     );
-    put(&mut scalars, "rc", 0.0);
+    put(&mut scalars, "rc", if failed { 430.0 } else { 0.0 });
 
     let mut macros = BTreeMap::new();
     put_macros(
@@ -4818,7 +4789,8 @@ fn exec_truncreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Ses
         ml_model: None,
         anova_state: None,
     };
-    res.publish_owned_with_display(session, level, display)
+    res.publish_owned_with_display(session, level, display)?;
+    not_converged(failed)
 }
 
 // ---------------------------------------------------------------------------------------------

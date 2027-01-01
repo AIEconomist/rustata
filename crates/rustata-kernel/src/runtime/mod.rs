@@ -19,6 +19,7 @@ pub(crate) mod serset;
 pub mod source;
 pub(crate) mod stmt_cache;
 pub(crate) mod str_expr;
+pub(crate) mod system_settings;
 
 use std::borrow::Cow;
 use std::cell::RefCell;
@@ -388,8 +389,8 @@ fn full_setting(rest: &str) -> Result<Option<String>, SessionError> {
     // The letters behind the dot may be left off.
     const SHORT: &str = "le.vel logt.ype mo.re ob.s r.msg tr.ace ty.pe";
     const NUMBERS: &str = "scrollbufsize timeout1 timeout2 varlabelpos reventries tracedepth \
-        maxdb update_interval linegap";
-    const SWITCHES: &str = "virtual autotabgraphs matalnum mataoptimize notifyuser playsnd \
+        maxdb update_interval linegap matacache";
+    const SWITCHES: &str = "virtual autotabgraphs matalnum matamofirst mataoptimize notifyuser playsnd \
         revkeyboard varkeyboard smoothfonts fastscroll update_query update_prompt httpproxy";
     let (word, tail) = split_first_word(rest);
     let full = SHORT.split(' ').find_map(|name| {
@@ -404,7 +405,12 @@ fn full_setting(rest: &str) -> Result<Option<String>, SessionError> {
     let value = value.trim();
     let is_in = |names: &str| names.split_whitespace().any(|name| name == word);
     let taken = if is_in(NUMBERS) {
-        value.parse::<u32>().is_ok_and(|n| n > 0)
+        let range = match word {
+            "matacache" => 10..=5000,
+            "timeout1" | "timeout2" | "tracedepth" => 1..=32_000,
+            _ => 1..=u32::MAX,
+        };
+        value.parse().is_ok_and(|n| range.contains(&n))
     } else if is_in(SWITCHES) {
         matches!(value, "on" | "off")
     } else if word == "output" && !value.is_empty() && "proc".starts_with(value) {
@@ -414,7 +420,8 @@ fn full_setting(rest: &str) -> Result<Option<String>, SessionError> {
     };
     let permanently = |o: &str| o.is_empty() || o.len() > 3 && "permanently".starts_with(o);
     if taken && permanently(options.trim()) {
-        return Ok(None);
+        // `c()` shows some of them, which `ado_support::exec_set` keeps.
+        return Ok(system_settings::is_kept(word).then(|| format!("{word} {value}")));
     }
     Err(SessionError::syntax(format!("set {word}: invalid value")))
 }
@@ -1817,6 +1824,19 @@ fn resolve_community_dispatch(
             Ok(true)
         }
     }
+}
+
+/// Whether `word` runs a program of the user and not a command of Rustata. Reads it from its file if
+/// it is not in memory yet.
+pub(crate) fn is_own_program(session: &mut StataSession, word: &str) -> Result<bool, SessionError> {
+    let lower = word.to_ascii_lowercase();
+    if is_native_community_command(&lower) {
+        return Ok(!resolve_community_dispatch(session, word, &lower)?);
+    }
+    if is_builtin_command(word) {
+        return Ok(false);
+    }
+    Ok(session.program(word).is_some() || ado_loader::try_autoload(session, word)?)
 }
 
 fn dispatch_command(
@@ -4355,9 +4375,13 @@ fn program_byable(program: &UserProgram) -> Option<ByableMode> {
 pub(crate) struct SortPreserve {
     /// Frame tempvar holding each observation's original position (`1..=N`).
     pub(crate) position_var: String,
+    /// What tells its column from others with this name.
+    column: u64,
     /// The state of that variable, which any change or move of its values renews.
     cells: u64,
     sort_keys: Vec<String>,
+    /// The data frame in which the program began.
+    frame: String,
 }
 
 thread_local! {
@@ -4390,15 +4414,15 @@ impl Drop for KeptPositions {
 
 /// The numbers `1..=rows` as a variable.
 fn row_positions(rows: usize) -> Arc<crate::dataset::ColumnData> {
-    use crate::dataset::{ColumnData, PackedCol, PackedDouble};
+    use crate::dataset::{ColumnData, PackedCol, PackedLong};
     POSITIONS.with_borrow_mut(|(users, kept)| {
         if let Some(positions) = kept.as_ref().filter(|kept| kept.len() == rows) {
             return Arc::clone(positions);
         }
         *kept = None;
-        let positions: PackedCol<PackedDouble> =
-            (1..=rows).map(|i| PackedDouble::finite(i as f64)).collect();
-        let positions = Arc::new(ColumnData::Double(positions));
+        let positions: PackedCol<PackedLong> =
+            (1..=rows).map(|i| PackedLong::finite(i as i32)).collect();
+        let positions = Arc::new(ColumnData::Long(positions));
         *kept = (*users > 0).then(|| Arc::clone(&positions));
         positions
     })
@@ -4412,12 +4436,16 @@ pub(crate) fn begin_sortpreserve(session: &mut StataSession) -> Result<SortPrese
     let positions = row_positions(session.dataset().n_obs());
     let variable = crate::dataset::StataVariable::with_arc(position_var.clone(), positions);
     let data = session.dataset_mut();
-    data.add_variable_unchecked_valid(variable)?;
-    let cells = data.variables().last().map(|var| var.cells_epoch());
+    data.with_hidden_names(|data| data.add_variable_unchecked_valid(variable))?;
+    let var = data.variables().last();
+    let states = var.map(|var| (var.column_epoch(), var.cells_epoch()));
+    let (column, cells) = states.unwrap_or_default();
     Ok(SortPreserve {
         position_var,
-        cells: cells.unwrap_or_default(),
+        column,
+        cells,
         sort_keys,
+        frame: session.current_frame_name().to_string(),
     })
 }
 
@@ -4434,8 +4462,19 @@ pub(crate) fn begin_sortpreserve(session: &mut StataSession) -> Result<SortPrese
 /// else), nothing is restored: the rows stay in the program's order under the program's `sortedby`
 /// (`drop j; sort id` exits sorted by `id`; `rename j jj` leaves `k jj`), and only the position
 /// variable is dropped.
-/// Nothing is restored when the program dropped the position variable.
+/// The first step needs the old places as a `long` or a `double`. Behind `compress` they are a `byte`
+/// or an `int`, and the sort has all the work.
+/// Nothing is restored when the program dropped the position variable. A program that ends in another
+/// data frame leaves the first one as it is (without the variable, which Stata leaves behind there).
+/// If the other one is a copy, with the variable, its rows are put back in the same way.
 pub(crate) fn end_sortpreserve(session: &mut StataSession, saved: SortPreserve) {
+    if session.current_frame_name() != saved.frame {
+        // What the program preserved there comes back later, with the variable.
+        session.remove_from_preserved(&saved.frame, &saved.position_var, saved.column);
+        if let Ok(data) = session.frame_dataset_mut(&saved.frame) {
+            data.remove_column(&saved.position_var, saved.column);
+        }
+    }
     let Some(position) = session.dataset().variable_index(&saved.position_var) else {
         return;
     };
@@ -4455,7 +4494,10 @@ pub(crate) fn end_sortpreserve(session: &mut StataSession, saved: SortPreserve) 
         session.dataset_mut().set_sort_keys(saved.sort_keys);
         return;
     }
-    if let Some(order) = rows_at_old_places(session.dataset().variables()[position].data()) {
+    use crate::dataset::ColumnData::{Double, Long};
+    let places = session.dataset().variables()[position].data();
+    let are_places = matches!(places, Long(_) | Double(_));
+    if let Some(order) = are_places.then(|| rows_at_old_places(places)).flatten() {
         session
             .dataset_mut()
             .permute_rows_unchecked_with_threads(&order, threads);
@@ -4924,15 +4966,16 @@ fn exec_frame_command(
             if name.is_empty() {
                 return Err(SessionError::syntax("frame drop requires a frame name"));
             }
-            if name.contains(',') || name.split_whitespace().any(|w| matches!(w, "if" | "in")) {
-                return Err(SessionError::runtime(101, format!("{name} not allowed")));
-            }
-            // Black-box Stata 19.5: names and patterns without a frame count only if none has one.
-            // Nothing is dropped if the current frame is among them.
+            // Black-box Stata 19.5: a condition, weight or option is an error, and each name may
+            // have quotes.
+            let parts = ado_loader::bind_command_line(session, "[anything]", tail)?;
+            let list = parts.iter().rev().find(|(part, _)| part == "anything");
+            let patterns = macros::unquoted_elements(list.map_or("", |(_, list)| list))?;
+            // Names and patterns without a frame count only if none has one. Nothing is dropped if
+            // the current frame is among them.
             let mut names: Vec<String> = session.frame_names();
             names.retain(|frame| {
-                (name.split_whitespace())
-                    .any(|pattern| crate::commands::wildcard_match(pattern, frame))
+                (patterns.iter()).any(|pattern| crate::commands::wildcard_match(pattern, frame))
             });
             if names.is_empty() {
                 return Err(SessionError::runtime(

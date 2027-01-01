@@ -1469,7 +1469,7 @@ fn locals_globals_return_macros_and_characteristics() {
     assert_eq!(h.st_global("e(myglob)").unwrap(), b"abc");
     assert_eq!(h.st_global("r(rmac)").unwrap(), b"xyz");
     // c() values and characteristics.
-    assert_eq!(h.st_global("c(version)").unwrap(), b"19.5");
+    assert_eq!(h.st_global("c(version)").unwrap(), b"");
     assert_eq!(h.st_global("c(dirsep)").unwrap(), b"/");
     assert!(!h.st_global("c(pwd)").unwrap().is_empty());
     assert_eq!(h.st_global("n[note]").unwrap(), b"mynote");

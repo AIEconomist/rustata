@@ -889,11 +889,8 @@ fn exec_xtivreg2_inner(session: &mut StataSession, rest: &str) -> Result<(), Ses
     let mut any_type = vec![ivar.clone()];
     any_type.extend(cluster.iter().cloned());
     let mut numeric = all_terms.clone();
-    if let Some(t) = &tvar
-        && bw.is_some()
-    {
-        numeric.push(t.clone());
-    }
+    // Black-box xtivreg2: rows without a time are left out.
+    numeric.extend(tvar.clone());
     let sample = build_estimation_sample(
         session,
         &SampleRoleSpec {

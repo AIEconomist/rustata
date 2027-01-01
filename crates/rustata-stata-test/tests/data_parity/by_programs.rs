@@ -785,6 +785,100 @@ foreach i in - idx s {
     check("lists_without_the_numbers_of_the_groups", script);
 }
 
+/// Black-box Stata 19.5: `syntax` leaves the variable that the local `_sortindex` names, which has
+/// the old places of the rows in a program with `sortpreserve`, out of its lists like the one of
+/// `by`. Other commands list it.
+#[test]
+fn lists_without_the_old_places_of_the_rows() {
+    let mut script = r#"
+program inside
+    syntax [varlist]
+    unab all : _all
+    note inside <`varlist'> all <`all'>
+end
+program lists, byable(recall) sortpreserve
+    syntax [varlist] [, v(varlist) f(varlist fv)]
+    unab all : _all
+    note <`varlist'> v <`v'> f <`f'> all <`all'>
+    foreach wanted in _all * x-`_sortindex' "x `_sortindex'" `_sortindex' "`_sortindex' x" {
+        foreach kind in varlist varlist(fv) varlist(min=2) varlist(max=1) "varlist(ts fv)" {
+            local 0 `wanted'
+            capture syntax `kind'
+            note `kind' `wanted': `=_rc' <`varlist'>
+        }
+        foreach kind in "v(varlist)" "[v(varlist)]" "v(varlist fv)" {
+            local 0 , v(`wanted')
+            local v
+            capture syntax , `kind'
+            note `kind' `wanted': `=_rc' <`v'>
+        }
+    }
+    inside
+    local 0
+    local _sortindex
+    syntax [varlist]
+    note without a name <`varlist'>
+    local _sortindex x
+    syntax [varlist]
+    note x <`varlist'>
+end
+program names_it
+    local _sortindex x
+    syntax [varlist]
+    note names_it <`varlist'>
+end
+fresh
+lists
+lists x, v(_all) f(_all)
+names_it
+bysort g: lists
+program take
+    gettoken what 0 : 0, parse(";")
+    gettoken semicolon 0 : 0, parse(";")
+    gettoken _byindex 0 : 0, parse(";")
+    gettoken semicolon 0 : 0, parse(";")
+    if "`_byindex'" == "-" local _byindex
+    local _sortindex s
+    capture syntax `what'
+    note `what';`0': `=_rc' <`varlist'>
+end
+clear
+set obs 4
+foreach name in t x y b s w {
+    generate `name' = _n
+}
+tsset t
+"#
+    .to_string();
+    let lists = [
+        "x s y",
+        "x s b y",
+        "x b s y",
+        "s",
+        "b s",
+        "i.x s y b w",
+        "i.x b y s w",
+        "s i.x y",
+        "i.b s y",
+        "c.s x",
+        "c.s i.x y",
+        "i.x c.s y",
+        "L.s i.x y",
+        "i.x L.s y s w",
+        "i.x#i.s y",
+        "s#x y",
+        "x-w",
+    ];
+    for kind in ["varlist", "varlist(fv)", "varlist(ts fv)", "varlist(min=2)"] {
+        for numbers in ["-", "b"] {
+            for list in lists {
+                script += &format!("take {kind};{numbers};{list}\n");
+            }
+        }
+    }
+    check("lists_without_the_old_places_of_the_rows", &script);
+}
+
 /// Black-box Stata 19.5: the end of a program drops the names of its `tempvar`s from all data
 /// frames, and with three of them also what starts with such a name, if it or a program that it
 /// called made a variable with two underscores in front. The variable of `by` is one of them.
@@ -1117,4 +1211,223 @@ fails x if x > 3
 by g: numbers
 "#;
     check("a_failing_marksample_names_a_new_variable", script);
+}
+
+/// Black-box Stata 19.5: the variable of `sortpreserve`, the names that `rename` needs for a moment
+/// and a weight with random numbers are not made by the program. A program that made nothing leaves
+/// older variables with the names of its `tempvar`s alone.
+#[test]
+fn columns_that_commands_make_for_themselves() {
+    let script = r#"
+program first_names
+    tempvar t0 t1 t2 t3 t4 t5
+    forvalues i = 0/5 {
+        global n`i' "`t`i''"
+    }
+end
+first_names
+program two_frames
+    frame change default
+    capture frame drop other
+    clear
+    set obs 8
+    generate x = _n
+    generate y = 2 * x + mod(_n, 3)
+    generate g = mod(_n, 2)
+    sort x
+    frame create other
+    frame other {
+        set obs 2
+        generate keep = 1
+        forvalues i = 0/5 {
+            generate ${n`i'} = `i'
+        }
+    }
+end
+program nothing, sortpreserve
+    local z = 1
+end
+program only_a_name, sortpreserve
+    tempvar a
+end
+program makes_one, sortpreserve
+    tempvar a
+    generate `a' = 1
+end
+program copies, sortpreserve
+    frame copy default other, replace
+end
+program makes_one_and_copies, sortpreserve
+    tempvar a
+    generate `a' = 1
+    frame copy default other, replace
+end
+program makes_another, sortpreserve
+    generate __z = 1
+    drop __z
+end
+program many_names, sortpreserve
+    tempname a b c
+end
+program calls_nothing
+    tempvar u
+    nothing
+end
+program calls_makes_one
+    tempvar u
+    makes_one
+end
+program makes_and_calls
+    tempvar u v
+    nothing
+    generate `v' = 1
+end
+program renames
+    tempvar u
+    rename (x y) (x1 y1)
+end
+program renames_all
+    tempvar u
+    rename *, upper
+end
+program renames_to_a_name
+    tempvar u
+    rename x `u'
+end
+program weighs
+    tempvar u
+    set seed 11
+    quietly regress y x [aw = runiform() + 1]
+    quietly summarize y [aw = runiform() + 1]
+    tempvar next
+    note next `next'
+end
+foreach p in nothing only_a_name makes_one copies makes_one_and_copies makes_another many_names calls_nothing calls_makes_one makes_and_calls renames renames_all renames_to_a_name weighs {
+    two_frames
+    capture `p'
+    local code = _rc
+    frame other: unab there : _all
+    unab here : _all
+    note `p' `code' other `there' here `here'
+}
+"#;
+    check("columns_that_commands_make_for_themselves", script);
+}
+
+/// Black-box Stata 19.5: an argument without anything, also in quotes, is no list. Blanks in quotes
+/// are one: of every variable, or without a name or number.
+#[test]
+fn empty_lists_in_options() {
+    let kinds = [
+        "varlist",
+        "varname",
+        "varlist numeric",
+        "varlist string",
+        "varlist fv",
+        "varlist ts fv",
+        "varlist min=2",
+        "varlist max=1",
+        "varname ts",
+        "numlist",
+        "numlist min=2",
+        "name",
+        "namelist",
+        "namelist min=2",
+        "namelist max=1",
+        "string",
+        "string asis",
+    ];
+    let arguments = [
+        "",
+        " ",
+        r#""""#,
+        r#"" ""#,
+        r#""   ""#,
+        "`\"\"'",
+        r#""" """#,
+        r#""x""#,
+        r#""x" "y""#,
+        r#""x   y""#,
+        "x   y",
+        r#"" 1  2 ""#,
+    ];
+    let mut script = "
+generate y = _n
+generate s = string(g)
+"
+    .to_string();
+    for (number, kind) in kinds.iter().enumerate() {
+        script += &format!(
+            "program needs{number}
+    syntax, V({kind})
+    global got `\"`v'\"'
+end
+program takes{number}
+    syntax [, V({kind})]
+    global got `\"`v'\"'
+end
+"
+        );
+        for argument in arguments {
+            for program in ["needs", "takes"] {
+                script += &format!(
+                    "global got none
+capture {program}{number}, v({argument})
+local code = _rc
+frame post notes (`\"{program} {kind} `code' [\"' + `\"$got\"' + \"]\")
+"
+                );
+            }
+        }
+    }
+    check("empty_lists_in_options", &format!("fresh\n{script}"));
+}
+
+/// Black-box Stata 19.5: a lag of data without `tsset` is an error also if no observation is marked,
+/// and `marksample` has made its variable by then.
+#[test]
+fn marks_with_lags_without_tsset() {
+    let script = r#"
+program lags
+    args condition list
+    local varlist `"`list'"'
+    local if `"`condition'"'
+    capture marksample t, strok
+    local code = _rc
+    capture confirm variable `t'
+    local there = _rc == 0
+    local sum
+    if `there' {
+        quietly count if `t' == 1
+        local sum = r(N)
+    }
+    note marksample `condition' `list' `code' `there' `sum'
+    tempvar u
+    capture mark `u' `condition'
+    capture markout `u' `list', strok
+    local code = _rc
+    quietly count if `u' == 1
+    note markout `code' `r(N)'
+end
+program lists
+    foreach condition in "" "if x > 20" "if x > 2" {
+        foreach list in "L.x" "x L.x" "L.s" "L.nosuch" "i.x" "x#L.g" "L2.g F.x" "iL.x" {
+            lags `"`condition'"' `"`list'"'
+        }
+    }
+end
+fresh
+generate s = "a"
+lists
+generate t = _n
+tsset t
+lists
+drop if 1
+lists
+fresh
+generate s = "a"
+drop if 1
+lists
+"#;
+    check("marks_with_lags_without_tsset", script);
 }

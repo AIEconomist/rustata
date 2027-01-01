@@ -26,8 +26,8 @@
 //!   `vce(robust)` clusters on the subject id; subjects (`e(N_sub)`) and `vce(cluster)` groups
 //!   are counted by exact stored value (string and non-integer ids included). Covariates
 //!   collinear with the implicit constant (`x = 1e7 + _n`) are omitted (`o.x`, rank 0) at the
-//!   shared [`crate::estimation::ml_common::COLLINEAR_TOL`]. `exactm`/`exactp`, `shared()`,
-//!   `tvc()` are `_rc = 199`.
+//!   shared [`crate::estimation::ml_common::COLLINEAR_TOL`]. `exactm`/`exactp` are `_rc = 199`.
+//!   `shared()` is in `survival/frailty.rs`.
 //! - `predict` after `stcox`: `hr` (default), `xb`, `stdp`, `basechazard` (Breslow / Efron
 //!   increments at `x = 0` per stratum) and `basesurv` (Kalbfleisch-Prentice product after
 //!   `breslow`; after `efron`, tied deaths taken in data order against the Efron-reduced risk
@@ -35,6 +35,7 @@
 
 mod curve;
 mod describe;
+mod frailty;
 mod numerals;
 mod ordered_sum;
 mod records;
@@ -67,9 +68,9 @@ use crate::estimation::factor::{
 };
 use crate::estimation::ml_common::{
     COLLINEAR_TOL, MlDerivs, MlFit, MlProblem, ModelDataSpec, Technique, VceSpec, abbrev,
-    build_model_data, embed, fmt_value, gather_x, is_ignorable_ml_option, kept_values, mat_vec,
-    matmul, parse_iterate, parse_vce, put, put_macros, screen_collinear, sym_invsym_pivoted,
-    symmetrize, wald_invsym,
+    build_model_data, chi2_tail, embed, fmt_value, gather_x, is_ignorable_ml_option, kept_values,
+    mat_vec, matmul, parse_iterate, parse_vce, put, put_macros, screen_collinear,
+    sym_invsym_pivoted, symmetrize, wald_invsym,
 };
 use crate::estimation::ols_direct::has_factor_terms;
 use crate::estimation::predict::{
@@ -3705,6 +3706,9 @@ fn exec_stcox_inner(
     let mut saw_mgale = false;
     let mut tvc_raw: Option<String> = None;
     let mut texp_raw: Option<String> = None;
+    let mut shared: Option<String> = None;
+    let mut effects: Option<String> = None;
+    let mut force_shared = false;
     let mut max_iter = 16_000usize;
     let mut level = crate::estimation::result::DEFAULT_CONFIDENCE_LEVEL;
     let mut nohr = false;
@@ -3877,9 +3881,21 @@ fn exec_stcox_inner(
                 texp_raw = Some(trimmed.to_string());
             }
         } else if is_ignorable_ml_option(&lower) && !abbrev(&lower, "technique", 4) {
+        } else if abbrev(&lower, "shared", 2) || abbrev(&lower, "effects", 3) {
+            let given = if lower.starts_with('e') {
+                &mut effects
+            } else {
+                &mut shared
+            };
+            let arg = arg.map(str::trim).filter(|arg| !arg.is_empty());
+            if given.is_some() || arg.is_none() {
+                return Err(SessionError::option_not_allowed(&opt.name));
+            }
+            *given = arg.map(str::to_string);
+        } else if lower == "forceshared" && arg.is_none() {
+            force_shared = true;
         } else if lower == "exactm"
             || lower == "exactp"
-            || abbrev(&lower, "shared", 2)
             || lower == "estimate"
             || abbrev(&lower, "constraints", 1)
             || lower == "from"
@@ -3955,6 +3971,40 @@ fn exec_stcox_inner(
             "vce(robust) not allowed with iweights",
         ));
     }
+    if shared.is_none() && (effects.is_some() || force_shared) {
+        return Err(SessionError::option_not_allowed("effects()"));
+    }
+    if shared.is_some() {
+        // Black-box: there, Stata draws whole groups.
+        if session.in_vce_bootstrap {
+            return Err(SessionError::not_implemented(
+                "stcox, shared() vce(bootstrap)",
+            ));
+        }
+        let robust = matches!(vce, Some(VceSpec::Robust | VceSpec::Cluster(_)));
+        let counts = matches!(st_wt, Some(WeightKind::Frequency | WeightKind::Probability));
+        if robust || strata.is_some() || counts {
+            return Err(SessionError::runtime(
+                198,
+                "shared() not allowed with strata(), vce(robust), vce(cluster) or these weights",
+            ));
+        }
+        let more = [
+            ("schoenfeld()", sch_spec.is_some()),
+            ("scaledsch()", scaledsch_spec.is_some()),
+            ("basehc()", basehc_spec.is_some()),
+            ("basechazard()", basech_spec.is_some()),
+            ("basesurv()", basesurv_spec.is_some()),
+            ("mgale()", mgale_spec.is_some()),
+            ("tvc()", tvc_raw.is_some()),
+            ("weights", st_wt.is_some()),
+            ("iterate()", max_iter != 16_000),
+        ];
+        if let Some((name, _)) = more.iter().find(|(_, given)| *given) {
+            let form = format!("stcox, shared() with {name}");
+            return Err(SessionError::not_implemented(form));
+        }
+    }
     // Black-box Stata 19.5: with `stset ..., id()`, `vce(robust)` (or `pweight`) clusters on the
     // subject id (posting `e(N_clust)` / `e(clustvar)` while `e(vce)` stays `robust` / `oim`).
     let st_id = session
@@ -3976,6 +4026,14 @@ fn exec_stcox_inner(
         None => Vec::new(),
     };
     extra_any.extend(strata_vars.iter().cloned());
+    if let Some(name) = shared.take() {
+        let mut names = crate::commands::resolve_varlist(session.dataset(), &name, false)?;
+        if names.len() > 1 {
+            return Err(SessionError::runtime(103, "shared(): too many variables"));
+        }
+        shared = names.pop();
+        extra_any.extend(shared.clone());
+    }
     let mut extra_numeric = vec!["_t0".to_string(), "_d".to_string(), "_st".to_string()];
     let offset_var: Option<String> = match offset_raw.as_deref() {
         Some(raw) => Some(require_numeric_var_wildcard(session, raw)?),
@@ -4074,6 +4132,9 @@ fn exec_stcox_inner(
         }
         None => None,
     };
+    if let Some(spec) = &effects {
+        parse_stcox_single_newvar(session, spec, &[])?;
+    }
     let sch_names = match &sch_spec {
         Some(spec) => parse_stcox_resid_names(session, spec, k_total_preview, &reserved_newvars)?,
         None => Vec::new(),
@@ -4234,6 +4295,9 @@ fn exec_stcox_inner(
             (cols, p, problem, None, Vec::new())
         };
     let cancel = session.cancel_token().clone();
+    let kept = &md.sample.kept_rows()[..n];
+    let groups = |name: &String| shared_groups(session, name, kept, &problem, force_shared);
+    let groups = shared.as_ref().map(groups).transpose()?;
     session.clear_estimation();
     let run = |plain: bool| newton_cox(&problem, max_iter, plain, &cancel);
     let settled = |(fit, _): &(MlFit, Vec<f64>)| {
@@ -4261,12 +4325,37 @@ fn exec_stcox_inner(
         true => problem.evaluate_plain(&vec![0.0; p], true).ll,
         false => problem.loglik(&vec![0.0; p]),
     };
-    let b = fit.b.clone();
-    let ll = fit.derivs.ll;
-    let v_oim = match plain {
+    let mut b = fit.b.clone();
+    let mut ll = fit.derivs.ll;
+    let mut v_oim = match plain {
         true => plain_inverse(&fit.derivs.neg_h, p).0,
         false => sym_invsym_pivoted(&fit.derivs.neg_h, p).0,
     };
+    let (mut frailty, mut created_effects) = (None, None);
+    if let Some((name, (group, sizes))) = shared.as_ref().zip(groups) {
+        let cox = frailty::Maximum {
+            b,
+            nu: vec![0.0; sizes.len()],
+            ll,
+            v: v_oim,
+        };
+        let fit = frailty::Shared::new(&problem, &group, sizes.len()).fit(cox, &cancel)?;
+        let ll_c = ll;
+        (b, ll, v_oim) = (fit.at.b, fit.at.ll, fit.at.v);
+        let chi2_c = (2.0 * (ll - ll_c)).max(0.0);
+        let p_c = match chi2_c > 0.0 {
+            true => 0.5 * chi2_tail(1.0, chi2_c),
+            false => 0.5,
+        };
+        frailty = Some((name, [fit.theta, fit.se, ll_c, chi2_c, p_c], sizes));
+        if let Some(variable) = &effects {
+            let mut values = vec![None; session.dataset().n_obs()];
+            for (&row, &g) in kept.iter().zip(&group) {
+                values[row] = Some(fit.at.nu[g]);
+            }
+            created_effects = Some((variable, values));
+        }
+    }
     let robust = matches!(vce, Some(VceSpec::Robust | VceSpec::Cluster(_)))
         || st_wt == Some(WeightKind::Probability);
     let mut n_clust = None;
@@ -4324,7 +4413,7 @@ fn exec_stcox_inner(
         true => wald_invsym(&b, &v, p, &all).1,
         false => plain_inverse(&v, p).1,
     };
-    let (chi2, df_m, chi2type) = if robust {
+    let (chi2, df_m, chi2type) = if robust || shared.is_some() {
         let columns = &md.expanded.spec.columns;
         let tested = |&k: &usize| {
             let (eq, name) = &columns[cols[k]].stripe;
@@ -4369,12 +4458,28 @@ fn exec_stcox_inner(
     };
     let mut scalars = BTreeMap::new();
     put(&mut scalars, "N", n_eff_cox);
-    put(&mut scalars, "ll_0", ll_0);
     put(&mut scalars, "ll", ll);
     put(&mut scalars, "chi2", chi2);
-    let r2_p = 1.0 - ll / ll_0;
-    if r2_p.is_finite() {
-        put(&mut scalars, "r2_p", r2_p);
+    if let Some((_, [theta, se, ll_c, chi2_c, p_c], sizes)) = &frailty {
+        for (name, value) in [
+            ("theta", *theta),
+            ("se_theta", *se),
+            ("ll_c", *ll_c),
+            ("chi2_c", *chi2_c),
+            ("p_c", *p_c),
+            ("N_g", sizes.len() as f64),
+            ("g_min", sizes.iter().min().map_or(0.0, |&g| g as f64)),
+            ("g_max", sizes.iter().max().map_or(0.0, |&g| g as f64)),
+            ("g_avg", n as f64 / sizes.len() as f64),
+        ] {
+            put(&mut scalars, name, value);
+        }
+    } else {
+        put(&mut scalars, "ll_0", ll_0);
+        let r2_p = 1.0 - ll / ll_0;
+        if r2_p.is_finite() {
+            put(&mut scalars, "r2_p", r2_p);
+        }
     }
     put(
         &mut scalars,
@@ -4436,6 +4541,18 @@ fn exec_stcox_inner(
             ("properties", "b V"),
         ],
     );
+    if let Some((name, ..)) = &frailty {
+        for name in ["marginsnotok", "k_eform", "footnote"] {
+            macros.remove(name);
+        }
+        let own = [
+            ("cmd", "stcox_fr"),
+            ("marginsprop", "addcons"),
+            ("fr_title", "Gamma shared frailty"),
+            ("shared", name.as_str()),
+        ];
+        put_macros(&mut macros, &own);
+    }
     match &vce {
         Some(VceSpec::Robust) => {
             put_macros(&mut macros, &[("vce", "robust"), ("vcetype", "Robust")]);
@@ -4548,7 +4665,10 @@ fn exec_stcox_inner(
         || basech_name.is_some()
         || basesurv_name.is_some()
         || mgale_name.is_some();
-    let created_vars = created_sch || created_base;
+    let created_vars = created_sch || created_base || created_effects.is_some();
+    if let Some((name, values)) = &created_effects {
+        add_stcox_resid_variable(session, name, values, "")?;
+    }
     if created_sch {
         let all_rows = vec![true; session.dataset().n_obs()];
         let CoxSchoenfeldResult {
@@ -4611,7 +4731,62 @@ fn exec_stcox_inner(
         }
     }
     result.publish_with_display(session, level, display)?;
+    if let Some((name, [theta, se, _, chi2, p], _)) = frailty {
+        session.write_output_line(&format!(
+            "Gamma shared frailty by {name}: theta = {theta:.7}, std. err. = {se:.7}"
+        ));
+        session.write_output_line(&format!(
+            "LR test of theta = 0: chibar2(01) = {chi2:.2}   Prob >= chibar2 = {p:.3}"
+        ));
+    }
     Ok(created_vars)
+}
+
+/// The group of `shared()` for each record, and how many records each group has.
+fn shared_groups(
+    session: &StataSession,
+    name: &str,
+    rows: &[usize],
+    problem: &CoxProblem,
+    force: bool,
+) -> Result<(Vec<usize>, Vec<usize>), SessionError> {
+    let (group, count) = exact_groups(session, name, rows)?;
+    if count < 2 {
+        return Err(SessionError::runtime(
+            198,
+            "shared() needs more than one group",
+        ));
+    }
+    if count > 8_000 || !problem.d.contains(&true) {
+        return Err(SessionError::not_implemented(
+            "stcox, shared() with more than 8000 groups or without a failure",
+        ));
+    }
+    // Every subject has to be there from the start on, without a gap.
+    let subjects = match session.dataset().characteristic("_dta", "st_id") {
+        Some(id) if !id.is_empty() => exact_groups(session, id, rows)?.0,
+        _ => (0..rows.len()).collect(),
+    };
+    let mut records: Vec<usize> = (0..rows.len()).collect();
+    records.sort_by(|&i, &j| {
+        let by_time = problem.t0[i].total_cmp(&problem.t0[j]);
+        subjects[i].cmp(&subjects[j]).then(by_time)
+    });
+    let mut before = None;
+    let late = records.iter().any(|&i| {
+        let goes_on = before.filter(|&j| subjects[j] == subjects[i]);
+        before = Some(i);
+        problem.t0[i] > goes_on.map_or(0.0, |j| problem.t[j])
+    });
+    if late && !force {
+        return Err(SessionError::runtime(
+            498,
+            "shared() is not for subjects that enter after time 0 or are away for a while",
+        ));
+    }
+    let mut sizes = vec![0; count];
+    group.iter().for_each(|&g| sizes[g] += 1);
+    Ok((group, sizes))
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -5121,6 +5296,13 @@ pub(crate) fn predict_stcox(
         return Err(SessionError::runtime(
             198,
             "requested statistic not allowed after stcox with tvc()",
+        ));
+    }
+    if est.macros.contains_key("shared")
+        && !matches!(stat, CoxStat::Hr | CoxStat::Xb | CoxStat::Stdp)
+    {
+        return Err(SessionError::not_implemented(
+            "predict after stcox, shared() with a statistic other than hr, xb or stdp",
         ));
     }
     if partial && !matches!(stat, CoxStat::Mgale | CoxStat::Csnell | CoxStat::Deviance) {
@@ -7231,6 +7413,11 @@ pub fn exec_stcurve(session: &mut StataSession, rest: &str) -> Result<(), Sessio
     if session.e_returns().get_macro("cmd2") == Some("streg") {
         return Err(SessionError::not_implemented(
             "stcurve after streg is not implemented",
+        ));
+    }
+    if session.e_returns().get_macro("cmd") == Some("stcox_fr") {
+        return Err(SessionError::not_implemented(
+            "stcurve after stcox, shared()",
         ));
     }
     if e_cmd != "stcox" && e_cmd != "cox" {

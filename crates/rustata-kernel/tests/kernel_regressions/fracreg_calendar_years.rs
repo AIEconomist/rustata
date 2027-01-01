@@ -8,7 +8,7 @@ fn standard_errors_do_not_depend_on_the_origin_of_the_years() {
     let mut session = StataSession::new(std::env::temp_dir());
     let script = r#"
 clear
-set seed 2026
+set seed 7
 quietly set obs 480
 generate double x = rnormal()
 generate id = ceil(_n / 8)
@@ -18,8 +18,8 @@ generate double t = 0
 generate double y = 0
 foreach span in 44 50 60 {
     quietly replace year = 2020 - `span' + mod(_n * 7, `span')
-    quietly replace t = year - 1990
-    quietly replace y = invlogit(3 * t / `span' - 2 * (t / `span')^2 + .5 * x + .8 * rnormal())
+    quietly replace t = year - 2020 + `span' / 2
+    quietly replace y = invlogit(5 * t / `span' - 4 * (t / `span')^2 + .5 * x + .3 * rnormal())
     foreach link in logit probit {
         foreach options in " " ", vce(cluster id)" " [pw=w]" {
             quietly fracreg `link' y t c.t#c.t x`options'

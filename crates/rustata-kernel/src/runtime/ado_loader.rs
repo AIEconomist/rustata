@@ -10130,7 +10130,7 @@ fn bind_syntax_option(
             Ok(value) if opt.required && value.is_empty() => {
                 // The variable with the numbers of the groups may have been the only one in it.
                 let takes_variables = matches!(ty, OptType::Varlist(_));
-                if !takes_variables || arg.trim().is_empty() {
+                if !takes_variables || requote_string_option(arg).is_empty() {
                     return Err(missing());
                 }
                 typed.remove(at);
@@ -10216,31 +10216,33 @@ fn convert_typed_option(
             Ok(format!("{v}"))
         }
         OptType::Str { asis } => Ok(if *asis { arg.to_string() } else { unquoted }),
-        // An empty `stub()` leaves the option unset (black-box Stata 19.5).
+        // Black-box Stata 19.5: an empty `stub()` or `stub("")` leaves the option unset. Blanks in
+        // quotes, as in `stub(" ")`, are a list without a name, number or variable, and a list of
+        // variables like that stands for all of them.
+        OptType::Namelist(_) | OptType::Varlist(_) | OptType::Numlist(_) if unquoted.is_empty() => {
+            Ok(String::new())
+        }
         OptType::Namelist(rules) => {
             let names: Vec<&str> = trimmed.split_ascii_whitespace().collect();
-            if names.is_empty() {
-                return Ok(String::new());
-            }
             if !names.iter().all(|name| rules.has_name(name)) {
                 return Err(bad());
             }
-            if rules.min.is_some_and(|min| names.len() < min) {
+            if names.len() < rules.min.unwrap_or(1) {
                 return Err(SessionError::runtime(102, "too few names specified"));
             }
             if rules.max.is_some_and(|max| names.len() > max) {
                 return Err(SessionError::runtime(103, "too many names specified"));
             }
-            Ok(names.join(" "))
+            Ok(unquoted)
         }
         OptType::Varlist(rules) => {
-            if trimmed.is_empty() {
-                return Ok(String::new());
-            }
-            let mut vars = listed_variables(session, trimmed, rules)?;
-            if rules.fv && vars.terms.is_empty() {
-                vars = all_variables(session);
-            }
+            let listed = match trimmed.is_empty() {
+                true => None,
+                false => Some(listed_variables(session, trimmed, rules)?),
+            };
+            let vars = listed
+                .filter(|vars| !(rules.fv && vars.terms.is_empty()))
+                .unwrap_or_else(|| all_variables(session));
             let mut stored = syntax_fv_terms(&vars)?;
             if stored.len() < rules.min.unwrap_or(1) {
                 return Err(SessionError::runtime(102, "too few variables specified"));
@@ -10255,7 +10257,6 @@ fn convert_typed_option(
             }
             Ok(stored.join(" "))
         }
-        OptType::Numlist(_) if trimmed.is_empty() => Ok(String::new()),
         OptType::Numlist(rules) => checked_numlist(trimmed, rules),
         // `opt()` leaves a `passthru` option unset, `opt( )` does not.
         OptType::Passthru if arg.is_empty() => Ok(String::new()),
@@ -10272,21 +10273,24 @@ fn is_missing_literal(text: &str) -> bool {
     }
 }
 
-/// Leave the variable with the numbers of the groups under `by` out of a list that `syntax` has
-/// counted. Returns whether what is left has a variable of a type that `rules` refuse.
+/// Leave the variables with the numbers of the groups under `by` and with the old places of
+/// `sortpreserve` out of a list that `syntax` has counted. Returns whether what is left has a
+/// variable of a type that `rules` refuse.
 ///
-/// Black-box Stata 19.5 goes by the local `_byindex`, which a program may change. It leaves the
-/// variable out also where it has time-series operators. In a list that has any term with
-/// factor-variable operators, it leaves out what follows the variable, too, and `string` refuses
-/// nothing.
+/// Black-box Stata 19.5 goes by the locals `_byindex` and `_sortindex`, which a program may
+/// change. It leaves a variable out also where it has time-series operators. In a list that has
+/// any term with factor-variable operators, it leaves out what follows the variable, too, and
+/// `string` refuses nothing.
 fn finish_list(session: &StataSession, rules: &ListRules, stored: &mut Vec<String>) -> bool {
     let has_factors = stored.iter().any(|term| is_factor_term(term));
-    let numbers = session.local_macro("_byindex").unwrap_or_default();
-    if has_factors {
-        let at = stored.iter().position(|term| term == numbers);
-        stored.truncate(at.unwrap_or(stored.len()));
-    } else if !numbers.is_empty() {
-        stored.retain(|term| term_base_vars(term) != [numbers]);
+    for local in ["_byindex", "_sortindex"] {
+        let hidden = session.local_macro(local).unwrap_or_default();
+        if has_factors {
+            let at = stored.iter().position(|term| term == hidden);
+            stored.truncate(at.unwrap_or(stored.len()));
+        } else if !hidden.is_empty() {
+            stored.retain(|term| term_base_vars(term) != [hidden]);
+        }
     }
     let is_wrong = |name: &String| {
         let var = session.dataset().variable(name);
@@ -11914,7 +11918,7 @@ pub(crate) fn base_mark_selection(
         false => None,
     };
     let n = session.dataset().n_obs();
-    if n == 0 {
+    if n == 0 && range.is_none() {
         return Ok(crate::commands::RowSelection::Range(0, 0));
     }
     let sel = crate::commands::eval_row_selection_in_group(
@@ -12130,6 +12134,10 @@ fn resolve_markout_terms_opt(
                             format!("{var}: time-series operators not allowed on string variables"),
                         ));
                     }
+                }
+                // Black-box Stata 19.5: needs `tsset` also if no observation is marked.
+                if has_ts {
+                    crate::dataset::ts_ops::resolve_layout(sess.dataset())?;
                 }
             }
             if !has_ts {
