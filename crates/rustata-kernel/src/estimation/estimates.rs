@@ -22,8 +22,14 @@ use crate::commands::{parse_options, split_options};
 use crate::dataset::{ColumnData, PackedByte, PackedCol, StataNum, StataVariable};
 use crate::estimation::EstimationResult;
 use crate::estimation::coefficient_table::{is_shown_later, show_stored_table};
+use crate::estimation::estimates_table::{
+    LEVEL_BREAK, RowKind, TextTable, match_equations, read_options, star_levels, style_option,
+    vertical_names, width_option,
+};
+use crate::estimation::matrix_text::Options;
 use crate::estimation::result::{FactorNote, NameNotes};
 use crate::runtime::ado_support::{fit_notes, settle_result_notes};
+use crate::runtime::expr_ext::{display_width, parse_display_format};
 use crate::session::{
     MatrixCell, SessionError, StataMissing, StataScalar, StataSession, StoredEstimateSlot,
 };
@@ -2448,8 +2454,9 @@ fn lookup_fv_value_label(
 /// `2.g#c.x`, `1b.g#co.x`) into `(group_header, level_label, resolved_any_value_label)`.
 /// Black-box Stata 19.5: `estimates table` resolves dataset value labels only for factor
 /// variables present in the current active `e()`, omits continuous atoms (`c.x`/`co.x`) from
-/// the level label while keeping `c.<var>` in the group header, and prints a single unlabelled
-/// visible level inline (`1.kk`) unless `baselevels` is requested.
+/// the level label while keeping `c.<var>` in the group header, separates the levels of an
+/// interaction by [`LEVEL_BREAK`] where one of them has a label and by a blank elsewhere, and
+/// prints a single unlabelled visible level inline (`1.kk`) unless `baselevels` is requested.
 fn parse_fv_group_and_label(
     ds: &crate::dataset::StataDataset,
     term: &str,
@@ -2503,7 +2510,7 @@ fn parse_fv_group_and_label(
     }
     Some((
         group_parts.join("#"),
-        label_parts.join("#"),
+        label_parts.join(if resolved_any_label { LEVEL_BREAK } else { " " }),
         resolved_any_label,
     ))
 }
@@ -2515,6 +2522,16 @@ enum TableStat {
     P,
 }
 
+impl TableStat {
+    const fn name(self) -> &'static str {
+        match self {
+            Self::Se => "se",
+            Self::T => "t",
+            Self::P => "p",
+        }
+    }
+}
+
 fn exec_estimates_table(
     session: &mut StataSession,
     args: &[&str],
@@ -2522,6 +2539,7 @@ fn exec_estimates_table(
 ) -> Result<(), SessionError> {
     let res = exec_estimates_table_inner(session, args, opts);
     if res.is_err() {
+        session.r_returns_mut().clear();
         session.clear_displayed_etable();
     }
     res
@@ -2699,17 +2717,19 @@ fn is_valid_stata_fmt_syntax(f_trim: &str) -> bool {
         .is_some()
 }
 
-fn validate_est_table_fmt(fmt: Option<&str>) -> Result<(), SessionError> {
-    if let Some(f) = fmt {
-        let f_trim = f.trim();
-        if !is_valid_stata_fmt_syntax(f_trim) {
-            return Err(SessionError::runtime(
-                120,
-                format!("invalid %fmt '{f_trim}'"),
-            ));
-        }
+/// The format in an option such as `se()`, `r(120)` for text that is none.
+///
+/// A number such as `b(3)` and a format for text are no error in Stata. It prints `3.229` for `.229`
+/// then; here they stand for the default.
+fn format_option(opts: &Options, name: &str) -> Result<Option<String>, SessionError> {
+    let Some(fmt) = opts.arg(name) else {
+        return Ok(None);
+    };
+    if !is_valid_stata_fmt_syntax(fmt) {
+        return Err(SessionError::runtime(120, format!("invalid %fmt '{fmt}'")));
     }
-    Ok(())
+    let is_numeric = fmt.starts_with('%') && !is_stata_string_fmt(fmt);
+    Ok(Some(if is_numeric { fmt } else { "%10.0g" }.to_string()))
 }
 
 fn exec_estimates_table_inner(
@@ -2717,175 +2737,34 @@ fn exec_estimates_table_inner(
     args: &[&str],
     opts: &[crate::commands::ParsedOption],
 ) -> Result<(), SessionError> {
+    let opts = read_options(opts)?;
+    let has = |name: &str| opts.has(name);
+    let names = |name: &str| crate::commands::split_quoted_tokens(opts.raw(name).unwrap_or(""));
+    // Which of the three and their formats, in the order in which they are shown.
     let mut show: Vec<(TableStat, Option<String>)> = Vec::new();
-    let mut b_fmt: Option<String> = None;
-    let mut stats: Vec<String> = Vec::new();
-    let mut star: Option<[f64; 3]> = None;
-    let mut keep: Vec<String> = Vec::new();
-    let mut drop: Vec<String> = Vec::new();
-    let mut title: Option<String> = None;
-    let mut eform = false;
-    let mut varwidth: usize = 12;
-    let mut modelwidth: usize = 12;
-    let mut show_baselevels = false;
-    let mut show_omitted = true;
-    let mut use_fvlabel = true;
-    let mut vsquish = false;
-    for opt in opts {
-        let lower = opt.name.to_ascii_lowercase();
-        let arg = opt.arg.as_deref().map(str::trim);
-        let fmt = || {
-            arg.filter(|a| !a.is_empty())
-                .map(|a| crate::runtime::macros::unquote_stata_literal(a).to_string())
-        };
-        match lower.as_str() {
-            "b" => {
-                let f = fmt();
-                if let Err(e) = validate_est_table_fmt(f.as_deref()) {
-                    session.r_returns_mut().clear();
-                    return Err(e);
-                }
-                b_fmt = f;
-            }
-            "se" => {
-                let f = fmt();
-                if let Err(e) = validate_est_table_fmt(f.as_deref()) {
-                    session.r_returns_mut().clear();
-                    return Err(e);
-                }
-                show.push((TableStat::Se, f));
-            }
-            "t" => {
-                let f = fmt();
-                if let Err(e) = validate_est_table_fmt(f.as_deref()) {
-                    session.r_returns_mut().clear();
-                    return Err(e);
-                }
-                show.push((TableStat::T, f));
-            }
-            "p" => {
-                let f = fmt();
-                if let Err(e) = validate_est_table_fmt(f.as_deref()) {
-                    session.r_returns_mut().clear();
-                    return Err(e);
-                }
-                show.push((TableStat::P, f));
-            }
-            "stats" | "stat" | "stats_" => {
-                stats.extend(
-                    arg.unwrap_or_default()
-                        .split_whitespace()
-                        .map(str::to_string),
-                );
-            }
-            "star" => {
-                let levels = match arg.filter(|a| !a.is_empty()) {
-                    None => [0.05, 0.01, 0.001],
-                    Some(a) => {
-                        let parsed: Vec<f64> = a
-                            .split_whitespace()
-                            .map(|t| t.parse::<f64>())
-                            .collect::<Result<_, _>>()
-                            .map_err(|_| SessionError::syntax("star() invalid"))?;
-                        let [x, y, z] = parsed.as_slice() else {
-                            return Err(SessionError::syntax("star() requires three levels"));
-                        };
-                        [*x, *y, *z]
-                    }
-                };
-                star = Some(levels);
-            }
-            "keep" => keep.extend(crate::commands::split_quoted_tokens(
-                arg.unwrap_or_default(),
-            )?),
-            "drop" => drop.extend(crate::commands::split_quoted_tokens(
-                arg.unwrap_or_default(),
-            )?),
-            "title" => {
-                title = Some(
-                    crate::runtime::macros::unquote_stata_literal(arg.unwrap_or_default())
-                        .to_string(),
-                );
-            }
-            "varwidth" | "modelwidth" => {
-                let width: usize = arg
-                    .unwrap_or_default()
-                    .parse()
-                    .map_err(|_| SessionError::syntax(format!("{lower}() invalid")))?;
-                if lower == "varwidth" {
-                    varwidth = width.max(6);
-                } else {
-                    modelwidth = width.max(6);
-                }
-            }
-            "eform" => {
-                opt.no_arg()?;
-                eform = true;
-            }
-            "baselevels" | "allbaselevels" => {
-                if opt.arg.is_some() {
-                    session.r_returns_mut().clear();
-                    return Err(SessionError::option_not_allowed(&opt.name));
-                }
-                show_baselevels = true;
-            }
-            "nobaselevels" => {
-                if opt.arg.is_some() {
-                    session.r_returns_mut().clear();
-                    return Err(SessionError::syntax("option nobaselevels not allowed"));
-                }
-                show_baselevels = false;
-            }
-            "noomitted" => {
-                if opt.arg.is_some() {
-                    session.r_returns_mut().clear();
-                    return Err(SessionError::syntax("option noomitted not allowed"));
-                }
-                show_omitted = false;
-            }
-            "omitted" => {
-                if opt.arg.is_some() {
-                    session.r_returns_mut().clear();
-                    return Err(SessionError::syntax("option omitted not allowed"));
-                }
-                show_omitted = true;
-            }
-            "fvlabel" => {
-                if opt.arg.is_some() {
-                    session.r_returns_mut().clear();
-                    return Err(SessionError::syntax("option fvlabel not allowed"));
-                }
-                use_fvlabel = true;
-            }
-            "nofvlabel" => {
-                if opt.arg.is_some() {
-                    session.r_returns_mut().clear();
-                    return Err(SessionError::syntax("option nofvlabel not allowed"));
-                }
-                use_fvlabel = false;
-            }
-            "vsquish" => {
-                if opt.arg.is_some() || vsquish {
-                    session.r_returns_mut().clear();
-                    return Err(SessionError::syntax("option vsquish not allowed"));
-                }
-                vsquish = true;
-            }
-            "equations" | "eq" | "equation" | "newpanel" | "style" | "varlabel"
-            | "noemptycells" | "emptycells" | "coded" => {}
-            _ => {
-                session.r_returns_mut().clear();
-                return Err(SessionError::option_not_allowed(&opt.name));
-            }
+    for stat in [TableStat::Se, TableStat::T, TableStat::P] {
+        let fmt = format_option(&opts, stat.name())?;
+        if opts.is_on(stat.name()) {
+            show.push((stat, fmt));
         }
     }
-    if star.is_some() && !show.is_empty() {
-        session.r_returns_mut().clear();
-        return Err(SessionError::syntax(
-            "option star not allowed with se, t, or p",
-        ));
+    let b_fmt = format_option(&opts, "b")?;
+    let stats_fmt = format_option(&opts, "stfmt")?;
+    let stats = opts.arg("stats").unwrap_or_default().split_whitespace();
+    let stats: Vec<String> = stats.map(String::from).collect();
+    let star = opts.is_on("star").then(|| star_levels(&opts)).transpose()?;
+    let (keep, drop) = (names("keep")?, names("drop")?);
+    let (coded, eform, varlabel) = (has("coded"), has("eform"), has("varlabel"));
+    let varwidth = width_option(&opts, "varwidth", 8)?;
+    let modelwidth = width_option(&opts, "modelwidth", 7)?.unwrap_or(7);
+    let style = style_option(&opts)?;
+    let show_baselevels = has("baselevels") || has("allbaselevels");
+    let vsquish = has("vsquish");
+    let mut models = table_models(session, args)?;
+    if let Some(equations) = opts.arg("equations") {
+        let mut stripes: Vec<_> = models.iter_mut().map(|m| &mut m.stripes).collect();
+        match_equations(&mut stripes, equations)?;
     }
-    let models = table_models(session, args)?;
     let multi = models.len() > 1;
 
     // Black-box Stata 19.5: a model puts the coefficients that the models before it lack at the end
@@ -2951,7 +2830,6 @@ fn exec_estimates_table_inner(
         if !rows.iter().any(|((eq, _), display)| {
             target_eq.as_deref().is_none_or(|te| eq == te) && coef_pattern_matches(pat, eq, display)
         }) {
-            session.r_returns_mut().clear();
             return Err(SessionError::syntax(format!("coefficient {pat} not found")));
         }
     }
@@ -2960,7 +2838,6 @@ fn exec_estimates_table_inner(
             .iter()
             .any(|((eq, _), display)| coef_pattern_matches(pat, eq, display))
         {
-            session.r_returns_mut().clear();
             return Err(SessionError::syntax(format!("coefficient {pat} not found")));
         }
     }
@@ -3033,7 +2910,12 @@ fn exec_estimates_table_inner(
             for m in &models {
                 cells.push(match table_stat_value(&m.store, s) {
                     Some(v) => f64_cell(v),
-                    None => MatrixCell::Missing(StataMissing::Z),
+                    // A model without a likelihood has these two, with a missing value.
+                    None if s == "aic" || s == "bic" => MatrixCell::Missing(StataMissing::Dot),
+                    None => MatrixCell::Missing(match m.store.get_scalar(s) {
+                        Some(StataScalar::Missing(tag)) => *tag,
+                        _ => StataMissing::Z,
+                    }),
                 });
             }
         }
@@ -3049,7 +2931,6 @@ fn exec_estimates_table_inner(
         )
     });
 
-    // Display.
     let df_r: Vec<Option<f64>> = models
         .iter()
         .map(|m| match m.store.get_scalar("df_r") {
@@ -3057,155 +2938,18 @@ fn exec_estimates_table_inner(
             _ => None,
         })
         .collect();
-    let width = varwidth + 2 + m_count * (modelwidth + 1);
-    let rule = "-".repeat(width);
-    let mut lines = Vec::new();
-    if let Some(t) = &title {
-        lines.push(t.clone());
-    }
-    lines.push(rule.clone());
-    let mut header = format!("{:>varwidth$} |", "Variable");
-    for m in &models {
-        header.push_str(&format!(
-            " {:^modelwidth$}",
-            truncate_name(&m.name, modelwidth)
-        ));
-    }
-    lines.push(header);
-    lines.push(format!(
-        "{}+{}",
-        "-".repeat(varwidth + 1),
-        "-".repeat(width - varwidth - 2)
-    ));
-    let mut last_eq: Option<&str> = None;
-    for (ri, ((eq, _), display)) in rows.iter().enumerate() {
-        if !eq.is_empty() && last_eq != Some(eq.as_str()) {
-            lines.push(format!("{:<varwidth$} |", truncate_name(eq, varwidth)));
-            last_eq = Some(eq.as_str());
-        }
-        let mut line = format!("{:>varwidth$} |", truncate_name(display, varwidth));
-        for (mi, cells) in per_model.iter().enumerate() {
-            let text = match cells[ri] {
-                Err(status) => status_text(status).to_string(),
-                Ok((b, var)) => {
-                    let b_disp = if eform { b.exp() } else { b };
-                    let mut t = fmt_table_number(b_disp, b_fmt.as_deref());
-                    if let Some(levels) = star {
-                        let p = coef_p(b, var, df_r[mi]);
-                        let stars = if p < levels[2] {
-                            "***"
-                        } else if p < levels[1] {
-                            "**"
-                        } else if p < levels[0] {
-                            "*"
-                        } else {
-                            ""
-                        };
-                        t.push_str(stars);
-                    }
-                    t
-                }
-            };
-            line.push_str(&format!(" {text:>modelwidth$}"));
-        }
-        lines.push(line);
-        for (stat, fmt) in &show {
-            let mut sub = format!("{:>varwidth$} |", "");
-            for (mi, cells) in per_model.iter().enumerate() {
-                let text = match cells[ri] {
-                    Ok((b, var)) => {
-                        let se = var.sqrt();
-                        let v = match stat {
-                            TableStat::Se => {
-                                if eform {
-                                    b.exp() * se
-                                } else {
-                                    se
-                                }
-                            }
-                            TableStat::T => b / se,
-                            TableStat::P => coef_p(b, var, df_r[mi]),
-                        };
-                        fmt_table_number(v, fmt.as_deref())
-                    }
-                    _ => String::new(),
-                };
-                sub.push_str(&format!(" {text:>modelwidth$}"));
-            }
-            lines.push(sub);
-        }
-    }
-    if let Some(sm) = &stats_matrix {
-        lines.push(format!(
-            "{}+{}",
-            "-".repeat(varwidth + 1),
-            "-".repeat(width - varwidth - 2)
-        ));
-        for (si, s) in stats.iter().enumerate() {
-            let mut line = format!("{:>varwidth$} |", truncate_name(s, varwidth));
-            for mi in 0..m_count {
-                let text = match &sm.values[si * m_count + mi] {
-                    MatrixCell::Finite(v) => fmt_table_number(*v, None),
-                    MatrixCell::Missing(_) => String::new(),
-                };
-                line.push_str(&format!(" {text:>modelwidth$}"));
-            }
-            lines.push(line);
-        }
-    }
-    lines.push(rule);
-    if let Some(levels) = star {
-        lines.push(format!(
-            "{:>width$}",
-            format!(
-                "Legend: * p<{}; ** p<{}; *** p<{}",
-                fmt_level(levels[0]),
-                fmt_level(levels[1]),
-                fmt_level(levels[2])
-            )
-        ));
-    } else if !show.is_empty() {
-        let mut legend = vec!["b"];
-        for (stat, _) in &show {
-            legend.push(match stat {
-                TableStat::Se => "se",
-                TableStat::T => "t",
-                TableStat::P => "p",
-            });
-        }
-        lines.push(format!(
-            "{:>width$}",
-            format!("Legend: {}", legend.join("/"))
-        ));
-    }
-    session.write_output_line("");
-    for line in lines {
-        session.write_output_line(&line);
-    }
-
-    let fmt_docx_num = |v: f64, fmt: Option<&str>| -> String {
-        if !v.is_finite() {
-            return ".".to_string();
-        }
-        let spec = fmt.unwrap_or("%10.0g");
-        if matches!(spec, "%21x" | "%-21x") {
-            return crate::session::format_stata_hex21(v);
-        }
-        crate::runtime::expr_ext::format_display(crate::dataset::StataNum::Finite(v), spec)
-            .map(|s| s.trim().to_string())
-            .unwrap_or_else(|| fmt_table_number(v, fmt))
+    let general = b_fmt.as_deref().unwrap_or("%10.0g");
+    let format_of = |stat: TableStat, fmt: &Option<String>| {
+        let default = match stat {
+            TableStat::Se => general,
+            TableStat::T => "%7.2f",
+            TableStat::P => "%7.4f",
+        };
+        fmt.as_deref().unwrap_or(default).to_string()
     };
-    let mut docx_rows: Vec<Vec<String>> = Vec::new();
-    let mut docx_hdr = Vec::with_capacity(m_count + 1);
-    docx_hdr.push("Variable".to_string());
-    for m in &models {
-        let mut h = m.name.clone();
-        if star.is_some() {
-            h.push_str("\u{2000}\u{2000}\u{2000}");
-        }
-        docx_hdr.push(h);
-    }
-    docx_rows.push(docx_hdr);
+    let stats_fmt = stats_fmt.as_deref().unwrap_or(general);
+    // The rows of the table, for the results as well as for `putdocx table ... = etable`.
+    let mut docx_rows: Vec<(RowKind, Vec<String>)> = Vec::new();
     let distinct_eqs: std::collections::BTreeSet<&str> =
         rows.iter().map(|((eq, _), _)| eq.as_str()).collect();
     let show_eq_headers = distinct_eqs.len() > 1;
@@ -3232,10 +2976,30 @@ fn exec_estimates_table_inner(
         let mut cells = per_model.iter().map(|cells| cells[ri]);
         cells.all(|cell| cell == Err(status) || cell == Err(StataMissing::Z))
     };
+    // In a table of one model, baselevels leaves out the base levels of an interaction next to a
+    // term with some of its variables, such as `g#h` next to `g`; allbaselevels shows them.
+    let variables = |display: &str| -> std::collections::BTreeSet<String> {
+        let atoms = display.split('#');
+        let names = atoms.map(|atom| atom.rsplit('.').next().unwrap_or(atom).to_string());
+        names.collect()
+    };
+    let is_nested = |eq: &str, display: &str| {
+        let own = variables(display);
+        rows.iter().any(|((other_eq, _), other)| {
+            let other = variables(other);
+            other_eq == eq && other.len() < own.len() && other.is_subset(&own)
+        })
+    };
+    let is_hidden_base = |ri: usize| {
+        let ((eq, _), display) = &rows[ri];
+        is_all(ri, StataMissing::B)
+            && (!show_baselevels || !has("allbaselevels") && m_count == 1 && is_nested(eq, display))
+    };
     // Pre-compute visible (non-skipped) level counts and value-label resolution per `(eq, grp)`.
     // Black-box Stata 19.5:
     // - A factor prints inline (`1.kk`, `2.g`) only when `!show_baselevels`, exactly 1 visible
-    //   level exists in the group, AND no value label resolved for that group.
+    //   level exists in the group, the names have at least 12 columns, AND no value label resolved
+    //   for that group.
     // - Skipping a hidden base level (`all_base_row && !show_baselevels`) resets the active
     //   factor group so a subsequent visible level re-opens the group header after a blank row
     //   (e.g. `ib2.g` -> `g / low / '' / g / high`, `i.g##i.h` -> `g#h / mid#Yes / '' / g#h / high#Yes`).
@@ -3249,13 +3013,15 @@ fn exec_estimates_table_inner(
         if eq == "/" {
             continue;
         }
-        let all_base_row = is_all(ri, StataMissing::B);
-        if all_base_row && !show_baselevels {
+        if is_hidden_base(ri) {
             continue;
         }
-        if let Some((grp, _, has_vl)) =
-            parse_fv_group_and_label(session.dataset(), display, use_fvlabel, &active_fv_vars)
-        {
+        if let Some((grp, _, has_vl)) = parse_fv_group_and_label(
+            session.dataset(),
+            display,
+            !has("nofvlabel"),
+            &active_fv_vars,
+        ) {
             let key = (eq.clone(), grp);
             *fv_group_visible_count.entry(key.clone()).or_insert(0) += 1;
             if has_vl {
@@ -3263,12 +3029,44 @@ fn exec_estimates_table_inner(
             }
         }
     }
+    // With varlabel, the label of a variable. In a table of one model, an omitted variable has none.
+    let label_of = |name: &str| {
+        let label = match name.strip_prefix("o.") {
+            Some(_) if m_count == 1 => None,
+            stripped => session.dataset().variable(stripped.unwrap_or(name)),
+        };
+        let label = label.and_then(|var| var.label.clone());
+        match label.filter(|label| varlabel && !label.is_empty()) {
+            None if varlabel && name == "_cons" => Some("Constant".to_string()),
+            label => label,
+        }
+    };
     let empty_row = || vec![String::new(); m_count + 1];
+    // The cells with the coefficients of a row, its name first.
+    let coefficients = |ri: usize, name: String| {
+        let no_stars = if star.is_some() { NO_STARS } else { "" };
+        let cells = per_model.iter().zip(&df_r).map(|(cells, df_r)| {
+            let (b, var) = match cells[ri] {
+                Ok(estimate) => estimate,
+                Err(StataMissing::Z) => return no_stars.to_string(),
+                Err(status) => return status_text(status).to_string(),
+            };
+            let text = format_table_number(if eform { b.exp() } else { b }, general);
+            match star {
+                Some(levels) => text + stars(coef_p(b, var, *df_r), levels),
+                None => text,
+            }
+        });
+        std::iter::once(name).chain(cells).collect::<Vec<_>>()
+    };
     let mut last_docx_eq: Option<&str> = None;
     let mut active_fv_var: Option<String> = None;
     let mut pending_fv_trailing_blank = false;
     let mut skipped_base_before_next = false;
     let mut eq_has_emitted_row = false;
+    let mut follows_unlabeled = false;
+    // A blank row stands where noomitted leaves out a term.
+    let mut follows_omitted = false;
     for (ri, ((eq, _), display)) in rows.iter().enumerate() {
         let is_slash_eq = eq == "/";
         if show_eq_headers && !is_slash_eq && last_docx_eq != Some(eq.as_str()) {
@@ -3281,7 +3079,7 @@ fn exec_estimates_table_inner(
             } else {
                 eq.clone()
             };
-            docx_rows.push(eq_row);
+            docx_rows.push((RowKind::Equation, eq_row));
             last_docx_eq = Some(eq.as_str());
             eq_has_emitted_row = false;
         } else if is_slash_eq && last_docx_eq != Some("/") {
@@ -3291,13 +3089,25 @@ fn exec_estimates_table_inner(
             last_docx_eq = Some("/");
         }
 
-        let all_base_row = is_all(ri, StataMissing::B);
         let fv_parsed = if is_slash_eq {
             None
         } else {
-            parse_fv_group_and_label(session.dataset(), display, use_fvlabel, &active_fv_vars)
+            parse_fv_group_and_label(
+                session.dataset(),
+                display,
+                !has("nofvlabel"),
+                &active_fv_vars,
+            )
         };
-        if fv_parsed.is_some() && all_base_row && !show_baselevels {
+        let is_hidden = is_hidden_base(ri)
+            || has("noemptycells") && is_all(ri, StataMissing::E)
+            || has("noomitted") && is_all(ri, StataMissing::O);
+        follows_omitted |= is_hidden && is_all(ri, StataMissing::O);
+        if fv_parsed.is_some() && is_hidden {
+            // So do coded tables, where a skipped level doesn't end the group.
+            if show_baselevels || coded {
+                continue;
+            }
             if let Some(prev_fv) = active_fv_var.take() {
                 let prev_vis = fv_group_visible_count
                     .get(&(eq.clone(), prev_fv))
@@ -3314,59 +3124,40 @@ fn exec_estimates_table_inner(
             let key = (eq.clone(), grp.clone());
             let vis = fv_group_visible_count.get(&key).copied().unwrap_or(0);
             let has_lbl = fv_group_has_label.get(&key).copied().unwrap_or(false);
-            m_count == 1 && !show_baselevels && vis == 1 && !has_lbl
+            m_count == 1
+                && !show_baselevels
+                && (!varlabel || coded)
+                && varwidth.is_none_or(|width| width >= 12)
+                && vis == 1
+                && !has_lbl
         });
         if let Some((fv_var, fv_lvl, _)) = fv_parsed.filter(|_| !keep_inline) {
             if active_fv_var.as_deref() != Some(fv_var.as_str()) {
-                if !vsquish
+                // With varlabel, a variable has its label as a heading, or none.
+                let label = label_of(&fv_var);
+                let is_headed = !varlabel || fv_var.contains('#') || label.is_some();
+                let kind = label.as_ref().map(|_| RowKind::Label);
+                if is_headed
+                    && !vsquish
                     && eq_has_emitted_row
                     && docx_rows
                         .last()
-                        .is_some_and(|r| !r.iter().all(String::is_empty))
+                        .is_some_and(|(_, r)| !r.iter().all(String::is_empty))
                 {
-                    docx_rows.push(empty_row());
+                    docx_rows.push((kind.unwrap_or(RowKind::Blank), empty_row()));
                 }
-                let mut hdr_row = empty_row();
-                hdr_row[0] = fv_var.clone();
-                docx_rows.push(hdr_row);
+                if is_headed {
+                    let mut heading = empty_row();
+                    heading[0] = label.unwrap_or_else(|| fv_var.clone());
+                    docx_rows.push((kind.unwrap_or(RowKind::Factor), heading));
+                }
                 active_fv_var = Some(fv_var);
             }
             pending_fv_trailing_blank = false;
             skipped_base_before_next = false;
-            let mut drow = Vec::with_capacity(m_count + 1);
-            drow.push(fv_lvl);
-            for (mi, cells) in per_model.iter().enumerate() {
-                let cell_txt = match cells[ri] {
-                    Ok((b, var)) => {
-                        let b_disp = if eform { b.exp() } else { b };
-                        let mut t = fmt_docx_num(b_disp, b_fmt.as_deref());
-                        if let Some(levels) = star {
-                            let p = coef_p(b, var, df_r[mi]);
-                            let suffix = if p < levels[2] {
-                                "***"
-                            } else if p < levels[1] {
-                                "**\u{2000}"
-                            } else if p < levels[0] {
-                                "*\u{2000}\u{2000}"
-                            } else {
-                                "\u{2000}\u{2000}\u{2000}"
-                            };
-                            t.push_str(suffix);
-                        }
-                        t
-                    }
-                    Err(status) if status != StataMissing::Z => status_text(status).to_string(),
-                    Err(_) => {
-                        if star.is_some() {
-                            "\u{2000}\u{2000}\u{2000}".to_string()
-                        } else {
-                            String::new()
-                        }
-                    }
-                };
-                drow.push(cell_txt);
-            }
-            docx_rows.push(drow);
+            follows_unlabeled = false;
+            follows_omitted = false;
+            docx_rows.push((RowKind::Level, coefficients(ri, fv_lvl)));
             eq_has_emitted_row = true;
         } else {
             let need_fv_trailing = if let Some(prev_fv) = active_fv_var.take() {
@@ -3379,60 +3170,52 @@ fn exec_estimates_table_inner(
                 pending_fv_trailing_blank
             };
             pending_fv_trailing_blank = false;
-            if (need_fv_trailing || (keep_inline && skipped_base_before_next && eq_has_emitted_row))
+            if is_hidden && varlabel {
+                follows_unlabeled = false;
+                continue;
+            }
+            // With varlabel a blank row stands before names without a label, and only there.
+            let label = label_of(display);
+            let is_unlabeled = varlabel && label.is_none();
+            let needs_blank = if varlabel {
+                is_unlabeled && eq_has_emitted_row && !follows_unlabeled
+            } else {
+                need_fv_trailing
+                    || (keep_inline && skipped_base_before_next && eq_has_emitted_row)
+                    || (follows_omitted && !is_hidden && eq_has_emitted_row)
+            };
+            follows_unlabeled = is_unlabeled;
+            if needs_blank
                 && !vsquish
                 && !is_slash_eq
                 && docx_rows
                     .last()
-                    .is_some_and(|r| !r.iter().all(String::is_empty))
+                    .is_some_and(|(_, r)| !r.iter().all(String::is_empty))
             {
-                docx_rows.push(empty_row());
+                docx_rows.push((RowKind::Blank, empty_row()));
             }
             skipped_base_before_next = false;
-            if is_all(ri, StataMissing::O) && !show_omitted {
+            if is_hidden {
                 continue;
             }
-            let row_label = if is_slash_eq {
-                format!("/{display}")
-            } else if let Some(stripped) = display.strip_prefix("o.") {
-                stripped.to_string()
-            } else {
-                display.clone()
-            };
-            let mut drow = Vec::with_capacity(m_count + 1);
-            drow.push(row_label);
-            for (mi, cells) in per_model.iter().enumerate() {
-                let cell_txt = match cells[ri] {
-                    Ok((b, var)) => {
-                        let b_disp = if eform && !is_slash_eq { b.exp() } else { b };
-                        let mut t = fmt_docx_num(b_disp, b_fmt.as_deref());
-                        if let Some(levels) = star {
-                            let p = coef_p(b, var, df_r[mi]);
-                            let suffix = if p < levels[2] {
-                                "***"
-                            } else if p < levels[1] {
-                                "**\u{2000}"
-                            } else if p < levels[0] {
-                                "*\u{2000}\u{2000}"
-                            } else {
-                                "\u{2000}\u{2000}\u{2000}"
-                            };
-                            t.push_str(suffix);
-                        }
-                        t
-                    }
-                    Err(status) if status != StataMissing::Z => status_text(status).to_string(),
-                    Err(_) => {
-                        if star.is_some() {
-                            "\u{2000}\u{2000}\u{2000}".to_string()
-                        } else {
-                            String::new()
-                        }
-                    }
-                };
-                drow.push(cell_txt);
-            }
-            docx_rows.push(drow);
+            follows_omitted = false;
+            docx_rows.push(match label {
+                Some(label) if !is_slash_eq => (RowKind::Label, coefficients(ri, label)),
+                _ if is_slash_eq => {
+                    let slash = if display.contains('(') { "" } else { "/" };
+                    (
+                        RowKind::Parameter,
+                        coefficients(ri, format!("{slash}{display}")),
+                    )
+                }
+                _ => {
+                    let name = match keep_inline && !display.contains('#') {
+                        true => display.replacen("o.", ".", 1),
+                        false => display.strip_prefix("o.").unwrap_or(display).to_string(),
+                    };
+                    (RowKind::Term, coefficients(ri, name))
+                }
+            });
             eq_has_emitted_row = true;
         }
         for (stat, fmt) in &show {
@@ -3441,13 +3224,13 @@ fn exec_estimates_table_inner(
             for (mi, cells) in per_model.iter().enumerate() {
                 let txt = match cells[ri] {
                     Ok((b, var)) => {
-                        if !var.is_finite() || var <= 0.0 {
+                        if !var.is_finite() || var < 0.0 {
                             String::new()
                         } else {
                             let se = var.sqrt();
                             let v = match stat {
                                 TableStat::Se => {
-                                    if eform && !is_slash_eq {
+                                    if eform {
                                         b.exp() * se
                                     } else {
                                         se
@@ -3456,33 +3239,120 @@ fn exec_estimates_table_inner(
                                 TableStat::T => b / se,
                                 TableStat::P => coef_p(b, var, df_r[mi]),
                             };
-                            fmt_docx_num(v, fmt.as_deref())
+                            format_table_number(v, &format_of(*stat, fmt))
                         }
                     }
                     _ => String::new(),
                 };
                 srow.push(txt);
             }
-            docx_rows.push(srow);
+            docx_rows.push((RowKind::Below, srow));
         }
     }
+    // The columns are as wide as the widest format, and as `(omitted)` where that is shown.
+    let shown = show.iter().map(|(stat, fmt)| format_of(*stat, fmt));
+    let mut formats: Vec<String> = shown.collect();
+    formats.push(general.to_string());
+    if !stats.is_empty() {
+        formats.push(stats_fmt.to_string());
+    }
+    let widths = formats.iter().filter_map(|fmt| parse_display_format(fmt));
+    let notes = docx_rows.iter().flat_map(|(_, row)| &row[1..]);
+    let notes = notes.filter(|cell| cell.starts_with('(') && cell.ends_with(')'));
+    let width = (widths.map(|fmt| display_width(&fmt)))
+        .chain(notes.map(String::len))
+        .fold(modelwidth, usize::max);
     if let Some(sm) = &stats_matrix {
         for (si, s) in stats.iter().enumerate() {
             let mut srow = Vec::with_capacity(m_count + 1);
             srow.push(s.clone());
             for mi in 0..m_count {
                 let mut txt = match &sm.values[si * m_count + mi] {
-                    MatrixCell::Finite(v) => fmt_docx_num(*v, None),
-                    MatrixCell::Missing(_) => String::new(),
+                    MatrixCell::Finite(v) if s == "N" => {
+                        format_table_number(*v, &format!("%{width}.0f"))
+                    }
+                    MatrixCell::Finite(v) => format_table_number(*v, stats_fmt),
+                    MatrixCell::Missing(StataMissing::Z) => String::new(),
+                    MatrixCell::Missing(tag) => tag.to_string(),
                 };
                 if star.is_some() {
-                    txt.push_str("\u{2000}\u{2000}\u{2000}");
+                    txt.push_str(NO_STARS);
                 }
                 srow.push(txt);
             }
-            docx_rows.push(srow);
+            docx_rows.push((RowKind::Statistic, srow));
         }
     }
+
+    if coded {
+        for (_, row) in &mut docx_rows {
+            for cell in row[1..].iter_mut().filter(|cell| !cell.is_empty()) {
+                *cell = "*".to_string();
+            }
+        }
+    }
+    let legend = if let Some(levels) = star {
+        let levels = levels.map(|level| match opts.arg("star").is_none() {
+            true => level.to_string(),
+            false => fmt_level(level),
+        });
+        Some(format!(
+            "Legend: * p<{}; ** p<{}; *** p<{}",
+            levels[0], levels[1], levels[2]
+        ))
+    } else if show.is_empty() {
+        None
+    } else {
+        let names = show.iter().map(|(stat, _)| format!("/{}", stat.name()));
+        Some(format!("Legend: b{}", names.collect::<String>()))
+    };
+    let table = TextTable {
+        title: opts.arg("title"),
+        models: models.iter().map(|m| m.name.clone()).collect(),
+        rows: &docx_rows,
+        name_width: varwidth.unwrap_or(if varlabel { 24 } else { 12 }),
+        width: match (coded, star) {
+            (true, _) => 1,
+            (_, Some(_)) => width + 3,
+            _ => width,
+        },
+        has_equations: show_eq_headers,
+        is_coded: coded,
+        has_stars: star.is_some(),
+        new_panel: has("newpanel"),
+        style,
+        legend,
+    };
+    for line in table.lines(session.linesize()) {
+        session.write_output_line(&line);
+    }
+    let is_statistic = |(kind, _): &(RowKind, Vec<String>)| *kind == RowKind::Statistic;
+    if let Some(at) = docx_rows.iter().position(is_statistic)
+        && show_eq_headers
+        && !coded
+    {
+        let mut heading = empty_row();
+        heading[0] = "Statistics".to_string();
+        docx_rows.insert(at, (RowKind::Equation, heading));
+    }
+    for (_, row) in &mut docx_rows {
+        row[0] = row[0].replace(LEVEL_BREAK, "#");
+    }
+    let mut docx_rows: Vec<Vec<String>> = docx_rows.into_iter().map(|(_, row)| row).collect();
+    let end = star.map_or("", |_| NO_STARS);
+    let names: Vec<String> = models.iter().map(|m| m.name.clone() + end).collect();
+    let mut headings = if coded {
+        vertical_names(&names)
+    } else {
+        vec![names]
+    };
+    for heading in &mut headings {
+        heading.insert(0, String::new());
+    }
+    if let Some(last) = headings.last_mut() {
+        last[0] = "Variable".to_string();
+    }
+    docx_rows.splice(..0, headings);
 
     let r = session.r_returns_mut();
     r.clear();
@@ -3495,19 +3365,22 @@ fn exec_estimates_table_inner(
             .join(" "),
     );
     r.set_matrix("coef", coef);
+    let uses_stfmt = stats_matrix.iter().any(|sm| {
+        let mut rows = stats.iter().zip(sm.values.chunks(m_count));
+        let is_blank = |cell: &MatrixCell| matches!(cell, MatrixCell::Missing(StataMissing::Z));
+        rows.any(|(stat, row)| stat != "N" && !row.iter().all(is_blank))
+    });
     if let Some(sm) = stats_matrix {
         r.set_matrix("stats", sm);
     }
-    let has_string_fmt = b_fmt.as_deref().is_some_and(is_stata_string_fmt)
-        || show
-            .iter()
-            .any(|(_, f)| f.as_deref().is_some_and(is_stata_string_fmt));
+    // Stata can't write a table with such a format to a document. `stfmt()` doesn't apply to `N`.
+    let is_writable = ["b", "se", "t", "p", "stfmt"].iter().all(|name| {
+        let is_used = *name != "stfmt" || uses_stfmt;
+        let fmt = opts.arg(name).filter(|_| is_used).unwrap_or("%9.0g");
+        fmt.starts_with('%') && !is_stata_string_fmt(fmt)
+    });
     session.set_displayed_etable(Some(crate::session::DisplayedEtable::EstimatesTable {
-        rows: if has_string_fmt {
-            Vec::new()
-        } else {
-            docx_rows
-        },
+        rows: if is_writable { docx_rows } else { Vec::new() },
         shown: true,
     }));
     Ok(())
@@ -3541,6 +3414,21 @@ fn table_stat_value(store: &crate::session::ReturnStore, name: &str) -> Option<f
     }
 }
 
+/// The blanks that stand for stars in a table with stars.
+const NO_STARS: &str = "\u{2000}\u{2000}\u{2000}";
+
+fn stars(p: f64, levels: [f64; 3]) -> &'static str {
+    if p < levels[2] {
+        "***"
+    } else if p < levels[1] {
+        "**\u{2000}"
+    } else if p < levels[0] {
+        "*\u{2000}\u{2000}"
+    } else {
+        NO_STARS
+    }
+}
+
 fn coef_p(b: f64, var: f64, df_r: Option<f64>) -> f64 {
     use statrs::distribution::{ContinuousCDF, Normal, StudentsT};
     let t = (b / var.sqrt()).abs();
@@ -3558,36 +3446,14 @@ fn fmt_level(v: f64) -> String {
     s.strip_prefix('0').map_or(s.clone(), str::to_string)
 }
 
-fn truncate_name(name: &str, width: usize) -> String {
-    if name.chars().count() <= width {
-        name.to_string()
-    } else {
-        let head: String = name.chars().take(width.saturating_sub(3)).collect();
-        let tail: String = name
-            .chars()
-            .rev()
-            .take(2)
-            .collect::<Vec<_>>()
-            .into_iter()
-            .rev()
-            .collect();
-        format!("{head}~{tail}")
-    }
-}
-
-fn fmt_table_number(v: f64, fmt: Option<&str>) -> String {
+/// A number of `estimates table` as `display` shows it, without the blanks around it.
+fn format_table_number(v: f64, fmt: &str) -> String {
     if !v.is_finite() {
         return ".".to_string();
     }
-    if let Some(f) = fmt
-        && let Some(spec) = f.strip_prefix('%')
-        && let Some(body) = spec.strip_suffix('f')
-        && let Some((_, dec)) = body.split_once('.')
-        && let Ok(d) = dec.parse::<usize>()
-    {
-        return format!("{v:.d$}");
-    }
-    crate::session::format_stata_number(v)
+    crate::runtime::expr_ext::format_display(crate::dataset::StataNum::Finite(v), fmt)
+        .map(|text| text.trim().to_string())
+        .unwrap_or_default()
 }
 
 /// Execute `estimates stats [namelist] [, n(#) all]`: posts `r(S)` (`m x 6`: `N ll0 ll df AIC BIC`).
@@ -3739,7 +3605,10 @@ pub fn exec_lrtest(session: &mut StataSession, rest: &str) -> Result<(), Session
         cmd: String,
         depvar: String,
         vcetype: String,
+        is_clustered: bool,
         prefix: String,
+        method: String,
+        k_f: Option<f64>,
     }
     let fetch = |name: &str| -> Result<LrModel, SessionError> {
         let store = if name == "." {
@@ -3761,7 +3630,7 @@ pub fn exec_lrtest(session: &mut StataSession, rest: &str) -> Result<(), Session
             _ => None,
         };
         let ll = get("ll").ok_or_else(|| {
-            SessionError::runtime(321, format!("e(ll) not found for model {name}"))
+            SessionError::runtime(498, format!("e(ll) not found for model {name}"))
         })?;
         let df = get("rank")
             .or_else(|| get("df_m").map(|d| d + 1.0))
@@ -3774,13 +3643,17 @@ pub fn exec_lrtest(session: &mut StataSession, rest: &str) -> Result<(), Session
             .unwrap_or("")
             .to_ascii_lowercase();
         let prefix = store.get_macro("prefix").unwrap_or("").to_ascii_lowercase();
+        let method = store.get_macro("method").unwrap_or("").to_string();
         Ok(LrModel {
+            method,
+            k_f: get("k_f"),
             ll,
             df,
             n,
             cmd,
             depvar,
             vcetype,
+            is_clustered: store.get_macro("clustvar").is_some(),
             prefix,
         })
     };
@@ -3802,6 +3675,7 @@ pub fn exec_lrtest(session: &mut StataSession, rest: &str) -> Result<(), Session
                     m.vcetype.as_str(),
                     "robust" | "semirobust" | "bootstrap" | "jackknife" | "linearized"
                 )
+                || m.is_clustered && m.vcetype.starts_with("robust hc")
             {
                 return Err(SessionError::runtime(
                     498,
@@ -3826,6 +3700,22 @@ pub fn exec_lrtest(session: &mut StataSession, rest: &str) -> Result<(), Session
                     mod1.cmd, mod2.cmd
                 ),
             ));
+        }
+        // Black-box: Stata looks at this only while the results of such a model are the active ones.
+        let active = session.e_returns().get_macro("cmd").unwrap_or("");
+        if matches!(active, "mixed" | "xtmixed" | "xtmelogit" | "meglm")
+            && [&mod1, &mod2].iter().any(|model| model.method == "REML")
+        {
+            let text = if mod1.method != mod2.method {
+                "one model was fitted by ML and the other one by REML"
+            } else if mod1.k_f != mod2.k_f {
+                "REML likelihoods of models with different fixed effects cannot be compared"
+            } else {
+                ""
+            };
+            if !text.is_empty() {
+                return Err(SessionError::runtime(498, text));
+            }
         }
         if df_override.is_none() && (mod1.df - mod2.df).abs() < 0.5 {
             return Err(SessionError::runtime(

@@ -3681,7 +3681,9 @@ fn estat_hettest(session: &mut StataSession, args: &str) -> Result<(), SessionEr
             "estat hettest is not valid after regress, noconstant",
         ));
     }
-    if !diag.vcetype.is_empty() || diag.wtype == "pweight" {
+    // Black-box Stata 19.5: `vce(hc2)` and `vce(hc3)` are allowed, with clusters too.
+    let is_hc = diag.vce.starts_with("hc");
+    if !diag.vcetype.is_empty() && !is_hc || diag.wtype == "pweight" {
         return Err(SessionError::runtime(
             498,
             "estat hettest is not valid after robust/cluster/pweight estimation",
@@ -3878,7 +3880,7 @@ fn estat_imtest(session: &mut StataSession, args: &str) -> Result<(), SessionErr
     if !diag.wtype.is_empty() {
         return Err(SessionError::runtime(101, "weights not allowed"));
     }
-    if diag.vce == "cluster" {
+    if session.e_returns().get_macro("clustvar").is_some() {
         return Err(SessionError::runtime(
             498,
             "estat imtest is not valid after clustered estimation",

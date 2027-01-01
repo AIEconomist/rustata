@@ -34,7 +34,8 @@ use statrs::distribution::{ChiSquared, ContinuousCDF, FisherSnedecor};
 
 use crate::commands::{extract_if_in, is_valid_stata_varname, parse_options, split_options};
 use crate::dataset::ts_ops::{
-    canonical_term, materialize_ts_columns, parse_op_chunk, ts_delta, with_ts_columns,
+    canonical_term, is_ts_column_name, materialize_ts_columns, parse_op_chunk, ts_delta,
+    with_ts_columns,
 };
 use crate::dataset::types::stata_f64_sort_key;
 use crate::dataset::{
@@ -639,9 +640,10 @@ fn exec_iv_inner(
             required_any_type_vars.push(part.trim().to_string());
         }
     }
-    // Black-box Stata 19.5: rows without a panel, and with `bw()` also those without a time, stay.
-    if let (Some((tvar, ..)), Some(_)) = (&ts_info, opt_dkraay) {
-        required_numeric_vars.push(tvar.clone());
+    // Black-box Stata 19.5: rows without a panel stay. Those without a time leave with `dkraay()`
+    // or an operator such as `L.` in the lists, but not with `bw()`.
+    if opt_dkraay.is_some() || required_numeric_vars.iter().any(|v| is_ts_column_name(v)) {
+        required_numeric_vars.extend(session.dataset().ts_var().map(str::to_string));
     }
 
     let sample = build_estimation_sample(

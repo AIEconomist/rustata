@@ -2467,7 +2467,8 @@ fn exec_binary_mle(
             Some(BinaryVce::Jackknife(jk))
         }
         crate::estimation::ml_common::ParsedLayerVce::Hc2
-        | crate::estimation::ml_common::ParsedLayerVce::Hc3 => {
+        | crate::estimation::ml_common::ParsedLayerVce::Hc3
+        | crate::estimation::ml_common::ParsedLayerVce::ClusterHc(_) => {
             unreachable!("hc2/hc3 not returned for binary MLE")
         }
     };

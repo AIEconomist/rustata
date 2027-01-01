@@ -6,11 +6,11 @@
 
 use super::bootstrap::{
     ExpItem, SavingSpec, Stat, StatSource, canonical_bootstrap_cmdname, find_top_level,
-    parse_exp_list, parse_saving, posted_command, posted_stripes, resolve_stats,
+    parse_exp_list, parse_saving, posted_command, posted_stripes, quoted_list, resolve_stats,
     split_bootstrap_command, stat_var_label,
 };
+use super::jackknife::is_matrix;
 use super::rolling::save_rolling_dataset;
-use super::statsby::split_prefixes;
 use crate::byte_text::truncate_label_bytes;
 use crate::commands::{
     extract_if_in, is_reserved_stata_name, is_valid_stata_name_syntax, parse_options, split_options,
@@ -19,7 +19,6 @@ use crate::dataset::{ColumnData, StataDataset, StataNum, StataVariable};
 use crate::runtime::ado_loader::{quoted_end, strip_enclosing_quotes};
 use crate::runtime::expr::eval_scalar_expr;
 use crate::runtime::repetitions::{repeat, watched_run};
-use crate::runtime::split_command_word;
 use crate::session::{
     PathAccess, ReturnStore, SessionError, StataMissing, StataScalar, StataSession,
 };
@@ -135,7 +134,7 @@ pub(super) fn unquoted_list(list: &str) -> Result<String, SessionError> {
                 return Err(fail(7, "',' found where expression expected"));
             }
             Some((piece, rest)) if depth == 0 => {
-                out.push_str(piece);
+                out.push_str(quoted_list(piece)?);
                 out.push(' ');
                 rest
             }
@@ -243,7 +242,7 @@ fn first_form_stats(session: &StataSession, list: &str) -> Result<Vec<Stat>, Ses
     for item in parse_exp_list(list)? {
         let (named, grouped) = match &item {
             ExpItem::Expr { name, eq, .. } => (name.is_some(), eq.is_some()),
-            ExpItem::Blanket { eq, .. } => (false, eq.is_some()),
+            ExpItem::Blanket { .. } => (false, false),
         };
         if grouped {
             return Err(fail(198, "expression list invalid"));
@@ -377,21 +376,31 @@ pub(crate) fn scalars_as_set(store: &ReturnStore) -> (Vec<&str>, bool) {
     (names, built_in)
 }
 
-/// [`all_scalars`] of `command`, which has run once and will run on one group of rows after the
-/// other. Not for a program: Stata gives it all of the data with an `if`, which it may ignore.
-pub(super) fn group_scalars(
+/// What `statsby` and `rolling` keep after a run of the command: `items`, or without a list `_b`,
+/// else all `r()` scalars unless Stata would take the coefficients of an older model (`old_model`).
+/// An expression that has no value even here stops them.
+pub(super) fn group_stats(
     session: &StataSession,
-    command: &str,
-) -> Result<Vec<ExpItem>, SessionError> {
-    let start = split_prefixes(session, command).0;
-    if session
-        .program(split_command_word(&command[start..]).0)
-        .is_some()
-    {
-        let text = "expression list required for the results of a program";
-        return Err(fail(198, text));
+    items: &[ExpItem],
+    old_model: bool,
+) -> Result<Vec<Stat>, SessionError> {
+    let stats = if items.is_empty() {
+        let items = all_results(session)?;
+        if old_model && matches!(items[..], [ExpItem::Expr { .. }, ..]) {
+            let text = "expression list required: a model from before this command is in memory";
+            return Err(fail(198, text));
+        }
+        list_stats(session, &items, "_stat")?
+    } else {
+        list_stats(session, items, "_stat")?
+    };
+    check_names(&stats)?;
+    let expression = |stat: &&Stat| matches!(stat.source, StatSource::Expr(_));
+    let expressions: Vec<Stat> = stats.iter().filter(expression).cloned().collect();
+    for value in values(session, &expressions) {
+        value?;
     }
-    all_scalars(session)
+    Ok(stats)
 }
 
 /// All `r()` scalars that a command left, in the order of Stata's `return list`.
@@ -417,6 +426,9 @@ pub(super) fn values(
     stats: &[Stat],
 ) -> Vec<Result<StataNum, SessionError>> {
     let value = |stat: &Stat| match eval_scalar_expr(session, &stat_var_label(stat))? {
+        _ if is_matrix(session, &stat_var_label(stat)) => {
+            Err(SessionError::type_mismatch("type mismatch"))
+        }
         StataScalar::Float(v) => Ok(StataNum::from_f64(v)),
         StataScalar::Missing(kind) => Ok(StataNum::Missing(kind)),
         StataScalar::String(_) => Err(SessionError::type_mismatch("type mismatch")),
@@ -615,7 +627,11 @@ pub fn exec_simulate(
             let line = format!("{head:<13} {:<10} = {expression}", stat.var);
             session.write_output_line(&line);
         } else if matches!(stat.source, StatSource::Expr(_)) && !options.nolegend {
-            session.write_output_line(&format!("{:>13}: {expression}", stat.var));
+            let name = match stripes.get(j) {
+                Some((eq, term)) if !eq.is_empty() => format!("[{eq}]{term}"),
+                _ => stat.var.clone(),
+            };
+            session.write_output_line(&format!("{name:>13}: {expression}"));
         }
     }
     if !options.nodots {
