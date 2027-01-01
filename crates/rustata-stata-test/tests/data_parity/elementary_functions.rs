@@ -34,7 +34,20 @@ const OF_X: &str = "exp sin cos tan asin acos atan sinh cosh tanh asinh acosh at
                     lnnormal normalden lnnormalden ln log10 invlogit invcloglog logistic \
                     logistictail logisticden";
 const OF_P: &str = "invnormal logit cloglog invlogistic invlogistictail";
-const OF_MORE: &str = r#""normalden(x, g, s)" "lnnormalden(x, g, s)" "exponential(s, abs(x))" "exponentialtail(s, abs(x))" "exponentialden(s, abs(x))" "invexponential(s, p)" "invexponentialtail(s, p)" "logistic(g, s, x)" "logisticden(g, s, x)" "weibull(s, 2, g, x)" "weibulltail(s, 2, g, x)" "weibullden(s, 2, g, x)" "invweibull(s, 2, g, p)" "invweibulltail(s, 2, g, p)" "weibullph(s, .5, g, x)" "weibullphden(s, .5, g, x)" "invweibullph(s, .5, g, p)" "cauchyden(g, s, x)" "lncauchyden(g, s, x)" "invcauchy(g, s, p)" "laplace(g, s, x)" "laplaceden(g, s, x)" "lnlaplaceden(g, s, x)" "invlaplace(g, s, p)""#;
+/// In several short loops: Stata breaks the line of a longer one, and the harness takes its lines for
+/// results.
+const OF_MORE: [&str; 4] = [
+    r#""normalden(x, g, s)" "lnnormalden(x, g, s)" "exponential(s, abs(x))" "exponentialtail(s, abs(x))" "exponentialden(s, abs(x))" "invexponential(s, p)""#,
+    r#""invexponentialtail(s, p)" "logistic(g, s, x)" "logisticden(g, s, x)" "weibull(s, 2, g, x)" "weibulltail(s, 2, g, x)" "weibullden(s, 2, g, x)""#,
+    r#""invweibull(s, 2, g, p)" "invweibulltail(s, 2, g, p)" "weibullph(s, .5, g, x)" "weibullphden(s, .5, g, x)" "invweibullph(s, .5, g, p)" "cauchyden(g, s, x)""#,
+    r#""lncauchyden(g, s, x)" "invcauchy(g, s, p)" "laplace(g, s, x)" "laplaceden(g, s, x)" "lnlaplaceden(g, s, x)" "invlaplace(g, s, p)""#,
+];
+
+/// Loops that hand every call of [`OF_MORE`] to the program `name`.
+fn more_calls(name: &str) -> String {
+    let each = |calls| format!("foreach call in {calls} {{\n    {name} `call'\n}}\n");
+    OF_MORE.map(each).concat()
+}
 
 /// Compares what the case shows with Stata.
 fn check(case: DiffCase) {
@@ -45,6 +58,7 @@ fn check(case: DiffCase) {
 
 #[test]
 fn elementary_functions_of_columns_have_every_digit() {
+    let more = more_calls("column");
     let script = format!(
         r#"{DATA}
 program column
@@ -59,10 +73,7 @@ foreach f in {OF_X} {{
 foreach f in {OF_P} {{
     column `f'(p)
 }}
-foreach call in {OF_MORE} {{
-    column `call'
-}}
-clear
+{more}clear
 * @OBSERVE
 "#
     );
@@ -128,6 +139,7 @@ s = st_data(., \"s\")
 g = st_data(., \"g\")
 end
 ";
+    let more = more_calls("both");
     let script = format!(
         r#"{DATA}
 quietly do by_cell.do
@@ -146,10 +158,7 @@ foreach f in {OF_X} {{
 foreach f in {OF_P} {{
     both `f'(p)
 }}
-foreach call in {OF_MORE} {{
-    both `call'
-}}
-forvalues j = 1/9 {{
+{more}forvalues j = 1/9 {{
     quietly generate double cell`j' = .
 }}
 mata: by_cell("cell1 cell2 cell3 cell4 cell5 cell6 cell7 cell8 cell9")
