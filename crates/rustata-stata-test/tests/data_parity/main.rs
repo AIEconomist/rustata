@@ -20,6 +20,7 @@ mod data_commands;
 mod data_glue_fn_parity;
 mod dataset_dta;
 mod egen_cut;
+mod elementary_functions;
 mod excel_and_expr;
 mod few_rows_and_moved_variables;
 mod functions_by_row;

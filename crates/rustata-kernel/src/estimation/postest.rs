@@ -14,8 +14,8 @@ use std::rc::Rc;
 
 use faer::traits::pulp::{Arch, Simd, WithSimd};
 use rustata_mata::jacobi::jacobi_symmetric;
-use rustata_mata::stdlib::{Numeric, numeric_function};
-use statrs::distribution::{ChiSquared, ContinuousCDF, Normal, StudentsT};
+use rustata_mata::stdlib::{Numeric, elementary, numeric_function};
+use statrs::distribution::{ChiSquared, ContinuousCDF, StudentsT};
 
 use crate::commands::inspect::first_columns;
 use crate::commands::result_tables::{TTestForm, t_test};
@@ -98,14 +98,10 @@ pub fn invttail(df: f64, p: f64) -> f64 {
     crate::runtime::expr_ext::eval_inv_t_tail_pub(df, p).unwrap_or(f64::NAN)
 }
 
-fn std_normal() -> Normal {
-    Normal::new(0.0, 1.0).expect("standard normal")
-}
-
 /// Upper-tail probability of the standard normal.
 fn normal_tail(z: f64) -> f64 {
     if z.is_finite() {
-        std_normal().sf(z)
+        elementary::normal(-z)
     } else {
         f64::NAN
     }
@@ -114,7 +110,7 @@ fn normal_tail(z: f64) -> f64 {
 /// Standard-normal critical value with upper-tail probability `p`.
 fn invnormal_tail(p: f64) -> f64 {
     if valid_prob(p) {
-        std_normal().inverse_cdf(1.0 - p)
+        -elementary::inv_normal(p)
     } else {
         f64::NAN
     }

@@ -13,6 +13,7 @@ use crate::dataset::{
 use crate::estimation::postest::{MATRIX_SCALAR_FUNCS, matching_close, split_top_commas};
 use crate::runtime::str_expr::{self, BoundStrNum};
 use crate::session::{SessionError, StataMissing, StataScalar, StataSession};
+use rustata_mata::stdlib::elementary;
 use rustata_mata::vmath;
 use rustata_mata::wide::wide;
 
@@ -1646,19 +1647,19 @@ impl UnaryMathFn {
             Self::Sqrt => (v >= 0.0).then(|| v.sqrt()),
             Self::Ln => (v > 0.0).then(|| v.ln()),
             Self::Log10 => (v > 0.0).then(|| v.ln() / std::f64::consts::LN_10),
-            Self::Exp => Some(v.exp()),
-            Self::Sin => Some(v.sin()),
-            Self::Cos => Some(v.cos()),
-            Self::Tan => Some(v.tan()),
-            Self::Asin => (v.abs() <= 1.0).then(|| v.asin()),
-            Self::Acos => (v.abs() <= 1.0).then(|| v.acos()),
+            Self::Exp => Some(elementary::exp(v)),
+            Self::Sin => Some(elementary::sin(v)),
+            Self::Cos => Some(elementary::cos(v)),
+            Self::Tan => Some(elementary::tan(v)),
+            Self::Asin => Some(elementary::asin(v)),
+            Self::Acos => Some(elementary::acos(v)),
             Self::Atan => Some(v.atan()),
-            Self::Sinh => Some(v.sinh()),
-            Self::Cosh => Some(v.cosh()),
-            Self::Tanh => Some(v.tanh()),
-            Self::Asinh => Some(v.asinh()),
-            Self::Acosh => (v >= 1.0).then(|| v.acosh()),
-            Self::Atanh => (v.abs() < 1.0).then(|| v.atanh()),
+            Self::Sinh => Some(elementary::sinh(v)),
+            Self::Cosh => Some(elementary::cosh(v)),
+            Self::Tanh => Some(elementary::tanh(v)),
+            Self::Asinh => Some(elementary::asinh(v)),
+            Self::Acosh => Some(elementary::acosh(v)),
+            Self::Atanh => Some(elementary::atanh(v)),
             Self::Floor => Some(v.floor()),
             Self::Ceil => Some(v.ceil()),
             Self::Int | Self::Trunc => Some(v.trunc()),
@@ -1673,24 +1674,14 @@ impl UnaryMathFn {
             Self::InvLogit => Some(if v >= 0.0 {
                 1.0 / (1.0 + (-v).exp())
             } else {
-                let e = v.exp();
+                let e = elementary::exp(v);
                 e / (1.0 + e)
             }),
-            Self::Normal => Some(crate::runtime::expr_ext::normal_or_zero(v)),
-            Self::InvNormal => {
-                use statrs::distribution::{ContinuousCDF, Normal};
-                (v > 0.0 && v < 1.0).then(|| {
-                    Normal::new(0.0, 1.0)
-                        .expect("standard normal")
-                        .inverse_cdf(v)
-                })
-            }
-            Self::NormalDen1 => {
-                use statrs::distribution::{Continuous, Normal};
-                Some(Normal::new(0.0, 1.0).expect("standard normal").pdf(v))
-            }
-            Self::LnNormalDen1 => Some(-0.5 * std::f64::consts::TAU.ln() - 0.5 * v * v),
-            Self::LnNormal => Some(rustata_mata::stdlib::ln_normal(v)),
+            Self::Normal => Some(elementary::normal(v)),
+            Self::InvNormal => Some(elementary::inv_normal(v)),
+            Self::NormalDen1 => Some(elementary::normal_den(v)),
+            Self::LnNormalDen1 => Some(elementary::ln_normal_den(v)),
+            Self::LnNormal => Some(elementary::ln_normal(v)),
             Self::LnGamma => crate::expr::ln_abs_gamma(v),
             Self::Round1 => Some((v + 0.5).floor()),
         }
@@ -1749,14 +1740,14 @@ impl UnaryMathFn {
         let finite = |v: f64| (v <= MAX_STATA_DOUBLE).then_some(v);
         let positive = |v: f64| (v > 0.0 && v <= MAX_STATA_DOUBLE).then_some(v);
         match self {
-            Self::Exp => through(values, vmath::exp, finite, |_, y| y),
+            Self::Exp => through(values, elementary::exps, finite, |_, y| y),
             Self::Ln => through(values, vmath::ln, positive, |_, y| y),
             Self::Log10 => through(values, vmath::ln, positive, |_, y| {
                 y / std::f64::consts::LN_10
             }),
             Self::InvLogit => through(
                 values,
-                vmath::exp,
+                elementary::exps,
                 |v| finite(v).map(|v| -v.abs()),
                 |v, e| {
                     if v >= 0.0 {
@@ -1766,15 +1757,14 @@ impl UnaryMathFn {
                     }
                 },
             ),
-            // 0 in place of a number below the least normal one, as in `normal_or_zero`.
-            Self::Normal => through(values, rustata_mata::stdlib::normals, finite, |_, p| {
-                if p < f64::MIN_POSITIVE { 0.0 } else { p }
-            }),
+            Self::Normal => through(values, elementary::normals, finite, |_, p| p),
+            Self::LnNormal => through(values, elementary::ln_normals, finite, |_, y| y),
+            Self::InvNormal => through(values, elementary::inv_normals, finite, |_, z| z),
             Self::NormalDen1 => through(
                 values,
-                vmath::exp,
+                elementary::exps,
                 |v| finite(v).map(num_fns::density_exponent),
-                |_, e| e / num_fns::SQRT_2PI,
+                |_, e| e / elementary::ROOT_TAU,
             ),
             // A loop of its own for each of these, so that no row asks which function it is.
             Self::Abs => each(
@@ -1806,6 +1796,11 @@ impl UnaryMathFn {
                 values,
                 #[inline(always)]
                 |v| Self::Round1.eval_packed(v),
+            ),
+            Self::LnNormalDen1 => each(
+                values,
+                #[inline(always)]
+                |v| Self::LnNormalDen1.eval_packed(v),
             ),
             Self::Sign => each(
                 values,
@@ -5716,7 +5711,7 @@ fn eval_function(
         "exp" => {
             let x = expect_1_num(&lower, &vals)?;
             Ok(StataValue::Numeric(match x {
-                StataNum::Finite(v) => StataNum::from_f64(v.exp()),
+                StataNum::Finite(v) => StataNum::from_f64(elementary::exp(v)),
                 StataNum::Missing(_) => StataNum::Missing(StataMissing::Dot),
             }))
         }
@@ -5726,21 +5721,21 @@ fn eval_function(
             let x = expect_1_num(&lower, &vals)?;
             Ok(StataValue::Numeric(match x {
                 StataNum::Finite(v) => {
-                    let out = match lower.as_str() {
-                        "sin" => Some(v.sin()),
-                        "cos" => Some(v.cos()),
-                        "tan" => Some(v.tan()),
-                        "asin" => (v.abs() <= 1.0).then(|| v.asin()),
-                        "acos" => (v.abs() <= 1.0).then(|| v.acos()),
-                        "atan" => Some(v.atan()),
-                        "sinh" => Some(v.sinh()),
-                        "cosh" => Some(v.cosh()),
-                        "tanh" => Some(v.tanh()),
-                        "asinh" => Some(v.asinh()),
-                        "acosh" => (v >= 1.0).then(|| v.acosh()),
-                        _ => (v.abs() < 1.0).then(|| v.atanh()),
+                    let function = match lower.as_str() {
+                        "sin" => elementary::sin,
+                        "cos" => elementary::cos,
+                        "tan" => elementary::tan,
+                        "asin" => elementary::asin,
+                        "acos" => elementary::acos,
+                        "atan" => f64::atan,
+                        "sinh" => elementary::sinh,
+                        "cosh" => elementary::cosh,
+                        "tanh" => elementary::tanh,
+                        "asinh" => elementary::asinh,
+                        "acosh" => elementary::acosh,
+                        _ => elementary::atanh,
                     };
-                    out.map_or(StataNum::Missing(StataMissing::Dot), StataNum::from_f64)
+                    StataNum::from_f64(function(v))
                 }
                 StataNum::Missing(_) => StataNum::Missing(StataMissing::Dot),
             }))
