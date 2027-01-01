@@ -861,7 +861,7 @@ fn classify_by_command(
         | "pwcorr" | "cor" | "corr" | "corre" | "correl" | "correla"
         | "correlat" | "correlate" | "ttest" | "ranksum" | "kwallis" | "median" | "spearman"
         | "prtest" | "bitest" | "ci" | "means" | "ameans" | "gmeans" | "hmeans" | "swilk"
-        | "xtsum" | "xttab" | "sdtest" | "oneway" | "signtest" | "pcorr" | "robvar" | "stdes"
+        | "xtsum" | "sdtest" | "oneway" | "signtest" | "pcorr" | "robvar" | "stdes"
         | "stdescribe" | "stsum" | "pl" | "plo" | "plot" | "tabd" | "tabdi" | "tabdis" | "tabdisp" => {
             ByClass::PerGroup
         }
@@ -893,8 +893,8 @@ fn classify_by_command(
         | "ineqdeco"
         | "prais"
         | "teffects" => ByClass::PerGroupMasked,
-        // A row may follow one of another group.
-        "xttrans" => ByClass::PerGroupMasked,
+        // `_n` and the row before are those of all the data.
+        "xttab" | "xttrans" => ByClass::PerGroupMasked,
         "eststo" | "logi" | "olo" | "olog" | "ologi" | "opr" | "opro" | "oprob" | "oprobi"
         | "mlog" | "mlogi"
             if cmd_word == cmd_lower =>
@@ -1067,7 +1067,7 @@ fn dispatch_with_by_prefix(
         return Err(SessionError::runtime(190, "in may not be combined with by"));
     }
     // The panels that `i()` declares would be lost: each group runs on a copy of its rows.
-    if matches!(cmd_lower.as_str(), "xtsum" | "xttab")
+    if cmd_lower == "xtsum"
         && class == ByClass::PerGroup
         && let Ok(clauses) = relocate_clauses(rest, &cmd_lower)
         && let Ok(given) =

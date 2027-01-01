@@ -24603,9 +24603,13 @@ gen half = t > 3
 foreach by in half d {
     bysort `by' (x): xttrans s, fre
     frame post out ("`by'") (r(N))
+    by `by': xttab s2 if _n < 45
+    frame post out ("") (r(n) + el(r(results),1,2)/100)
 }
 gen long code = 1e8 + s
 posted xttrans code
+by d: xttab s2, i(id)
+frame post out ("`: char _dta[_TSpanel]' `: char _dta[_TStvar]'") (el(r(results),1,6))
 sort id t
 posted matrix opaccum A = x z, group(id) opvar(y)
 matrix list A

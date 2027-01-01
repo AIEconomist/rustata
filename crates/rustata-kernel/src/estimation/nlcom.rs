@@ -227,12 +227,12 @@ fn eval_at(
     }
 }
 
-/// Derivative of `term` with respect to `b[j]` (Richardson-extrapolated central differences).
-/// Where the two levels disagree, `term` bends or ends within the step (`1/_b[x]` of a slope of
-/// 1e-6), and a shorter step follows.
+/// Derivative of `term`, with the value `value`, with respect to `b[j]` (Richardson-extrapolated
+/// central differences). Where the two levels disagree by more than rounding, `term` bends or ends
+/// within the step (`1/_b[x]` of a slope of 1e-6), and a shorter step follows.
 fn derivative(
     session: &mut StataSession,
-    term: &str,
+    (term, value): (&str, f64),
     prefix: &str,
     b: &[f64],
     used: &[usize],
@@ -249,22 +249,22 @@ fn derivative(
     };
     let mut h = 1e-3 * b[j].abs().max(1e-2);
     let shortest = (1e-8 * b[j].abs()).max(1e-20);
-    let (mut best, mut error) = (f64::NAN, f64::INFINITY);
+    let (mut best, mut error, mut close) = (f64::NAN, f64::INFINITY, 1e-5);
     loop {
+        let rounding = 1e-14 * value.abs() / h;
         let (d1, d2, d3) = (central(h)?, central(h / 2.0)?, central(h / 4.0)?);
         // Two Richardson levels: O(h^6).
         let r1 = (4.0 * d2 - d1) / 3.0;
         let r2 = (4.0 * d3 - d2) / 3.0;
-        let (value, gap) = ((16.0 * r2 - r1) / 15.0, (r2 - r1).abs());
-        // A shorter step also adds rounding: it has to be clearly better.
-        let is_better = error.is_infinite() || (value != 0.0 && gap < 1e-2 * error);
-        if is_better && value.is_finite() {
-            (best, error) = (value, gap);
+        let (slope, gap) = ((16.0 * r2 - r1) / 15.0, (r2 - r1).abs());
+        if slope.is_finite() && (best.is_nan() || gap.max(rounding) < error) {
+            (best, error) = (slope, gap.max(rounding));
         }
         h *= 0.1;
-        if error <= 1e-7 * best.abs() || h < shortest {
+        if error <= (close * best.abs()).max(rounding) || h < shortest {
             return Ok(best);
         }
+        close = 1e-10;
     }
 }
 
@@ -375,7 +375,7 @@ pub(super) fn values_and_gradients(
             }
             let mut g = vec![0.0; k];
             for &j in used {
-                g[j] = derivative(session, term, prefix, &fit.b, used, j)?;
+                g[j] = derivative(session, (term, value), prefix, &fit.b, used, j)?;
             }
             values.push(value);
             grads.push(g);

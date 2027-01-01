@@ -65,6 +65,12 @@ fn sorted(values: impl Iterator<Item = f64>) -> Vec<f64> {
     values
 }
 
+/// Whether an `if` condition depends on the order of the rows (`_n`, `x[1]`).
+fn counts_rows(condition: &str) -> bool {
+    let mut words = condition.split(|c: char| !(c.is_alphanumeric() || c == '_'));
+    condition.contains('[') || words.any(|word| word == "_n")
+}
+
 /// Execute `xttab varname [if] [in] [, i(varname)]`.
 pub fn exec_xttab(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     session.r_returns_mut().clear();
@@ -75,6 +81,17 @@ pub fn exec_xttab(session: &mut StataSession, rest: &str) -> Result<(), SessionE
             return Err(SessionError::option_not_allowed(&option.raw_name));
         }
         given = Some(panel_option(session, &option, &given)?);
+    }
+    // Black-box Stata 19.5: if a time variable is declared, `i()` sorts before `if` and `in`.
+    let data = session.dataset();
+    if let Some(Some(panel)) = &given
+        && data.ts_var().is_some()
+        && data.sort_keys().first() != Some(panel)
+        && let (_, if_expr, in_range) = extract_if_in(main)?
+        && (in_range.is_some() || if_expr.is_some_and(|text| counts_rows(&text)))
+    {
+        let text = format!("xttab, i() with row numbers on data not sorted by {panel}");
+        return Err(SessionError::not_implemented(text));
     }
     let (name, rows) = variable_and_rows(session, main)?;
     let values = numbers(session, &name)?;
@@ -106,6 +123,9 @@ pub fn exec_xttab(session: &mut StataSession, rest: &str) -> Result<(), SessionE
     }
     let total: f64 = sizes.values().sum();
     if total == 0.0 {
+        if session.in_by_group {
+            session.write_output_line("no observations");
+        }
         return Err(SessionError::runtime(2000, "no observations"));
     }
     let n_panels = sizes.len() as f64;
