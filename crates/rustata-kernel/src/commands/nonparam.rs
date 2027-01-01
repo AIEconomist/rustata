@@ -1790,10 +1790,16 @@ pub fn exec_ci(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
     let mut method: Option<&str> = None;
     let mut report_sd = false;
     let mut is_poisson = false;
+    let (mut has_level, mut has_total) = (false, false);
     let mut exposure: Option<String> = None;
     for opt in parse_options(opts_raw)? {
-        let l = opt.name.to_ascii_lowercase();
-        let is = |full: &str, min: usize| l.len() >= min && full.starts_with(&l);
+        let l = opt.raw_name.as_str();
+        let has_value = opt.arg.is_some();
+        let is = |full: &str, min: usize| {
+            l.len() >= min
+                && full.starts_with(l)
+                && has_value == matches!(full, "level" | "exposure")
+        };
         // `wilson` and `wald` have no short form in the new syntax.
         let method_of = || match () {
             () if is("exact", 3) => Some("exact"),
@@ -1807,8 +1813,9 @@ pub fn exec_ci(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
         let mut is_twice = false;
         if is("level", 1) {
             level = parse_level(opt.arg.as_deref().unwrap_or(""))?;
+            is_twice = std::mem::replace(&mut has_level, true);
         } else if let Some(name) = method_of() {
-            if method.replace(name).is_some_and(|other| other != name) {
+            if method.replace(name).is_some() {
                 return Err(SessionError::syntax(
                     "only one kind of interval may be specified",
                 ));
@@ -1818,15 +1825,14 @@ pub fn exec_ci(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
         } else if may_be_poisson && is("poisson", 1) {
             is_twice = std::mem::replace(&mut is_poisson, true);
         } else if may_be_poisson && is("exposure", 1) {
-            let Some(name) = opt.arg.filter(|name| !name.trim().is_empty()) else {
-                return Err(SessionError::syntax("exposure() needs a variable"));
-            };
-            is_twice = exposure.replace(name).is_some();
-        } else if mode == "variances" && l == "sd" {
+            is_twice = exposure.replace(opt.arg.unwrap_or_default()).is_some();
+        } else if mode == "variances" && is("sd", 2) {
             report_sd = true;
         } else if mode == "variances" && l == "bonett" {
             return Err(SessionError::not_implemented("ci variances, bonett"));
-        } else if !is("total", 1) && !is("separator", 3) {
+        } else if is("total", 5) {
+            has_total = true;
+        } else if !(l.len() >= 3 && "separator".starts_with(l)) {
             return Err(SessionError::syntax(format!(
                 "option {} not allowed on ci",
                 opt.name
@@ -1840,6 +1846,9 @@ pub fn exec_ci(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
         }
     }
     let mut exposure = match exposure {
+        Some(names) if names.trim().is_empty() => {
+            return Err(SessionError::syntax("exposure() needs a variable"));
+        }
         Some(names) => resolve_varlist_repeats(session.dataset(), names.trim())?,
         None => Vec::new(),
     };
@@ -1848,6 +1857,10 @@ pub fn exec_ci(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
     }
     let exposure = exposure.pop();
     is_poisson |= exposure.is_some();
+    if is_poisson && has_total {
+        // `r()` would hold the last group where it must hold the total.
+        return Err(SessionError::not_implemented("ci, poisson total"));
+    }
     let prop_method = method.unwrap_or("exact");
     let (body, weight) = extract_weight_clause(main_raw)?;
     let w_kind = weight.as_ref().map(|w| w.kind);
@@ -1881,6 +1894,7 @@ pub fn exec_ci(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
     }
 
     // Clear stale `r()` returns before computing so an empty sample never leaks prior commands.
+    let was_shown = session.in_later_by_group && !session.r_returns().scalars.is_empty();
     session.r_returns_mut().clear();
     let alpha = (100.0 - level) / 100.0;
     for vname in &vars {
@@ -1908,8 +1922,9 @@ pub fn exec_ci(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
             continue;
         }
         if xs.is_empty() {
-            // Black-box Stata 19.5: `ci proportions` skips it, unless it has shown a variable before.
-            if mode == "proportions" && session.r_returns().scalars.is_empty() {
+            // Black-box Stata 19.5: `ci proportions` skips it, unless it has shown a variable before,
+            // also for an earlier group of `by`.
+            if mode == "proportions" && !was_shown && session.r_returns().scalars.is_empty() {
                 continue;
             }
             session.r_returns_mut().clear();

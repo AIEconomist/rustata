@@ -59,7 +59,7 @@ foreach exact in "k1" "k1 k2" "k1 k2 c1" "i.k1#i.k2" "rare" {
 }
 * What is refused, with the same return code, and other spellings.
 local lines ""
-foreach call in "(y) (t)" "(y) (t), atet" "(y) (t), biasadj(x)" "() (t), ematch(k1)" "(y) (t), ematch(k1) metric(eucl)" "(y) (t), ematch(k1) metric(ivar)" "(y) (t), ematch(x)" "(y) (t), ematch(nosuch)" "( y ) (t ), ematch( k1 )" "(y) (t), ematch(near) dtolerance(1e-5)" "(y) (t), ematch(k1) caliper(.1)" "(y k1) (t), ematch(k1)" "(y x) (t), ematch(k1)" "(y) (t), ematch(k1) biasadj(y)" "(y x) (t), biasadj(x t)" "(y x) (t), biasadj(i.t)" "(y) (t), ematch(t)" "(y) (t), ematch(k1 y)" "(y) (t), ematch(k1) caliper(1e-9)" "(y) (t), ematch(k1) caliper(1e-8) dtolerance(1e-9)" {
+foreach call in "(y) (t)" "(y) (t), atet" "(y) (t), biasadj(x)" "() (t), ematch(k1)" "(y) (t), ematch(k1) metric(eucl)" "(y) (t), ematch(k1) metric(ivar)" "(y) (t), ematch(x)" "(y) (t), ematch(nosuch)" "( y ) (t ), ematch( k1 )" "(y) (t), ematch(near) dtolerance(1e-5)" "(y) (t), ematch(k1) caliper(.1)" "(y k1) (t), ematch(k1)" "(y x) (t), ematch(k1)" "(y) (t), ematch(k1) biasadj(y)" "(y x) (t), biasadj(x t)" "(y x) (t), biasadj(i.t)" "(y) (t), ematch(k1) biasadj(c.(x y))" "(y) (t), ematch(k1) biasadj(c.y#c.x)" "(y) (t), ematch(c.t)" "(y) (t), ematch(t)" "(y) (t), ematch(k1 y)" "(y) (t), ematch(k1) caliper(1e-9)" "(y) (t), ematch(k1) caliper(1e-8) dtolerance(1e-9)" {
     capture teffects nnmatch `call'
     local line = _rc
     if `line' == 0 {

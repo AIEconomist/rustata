@@ -1470,16 +1470,7 @@ pub(super) fn register(
             c.arity(1, 1)?;
             if is_all_variables(c, 0)? {
                 if c.name == "st_dropvar" {
-                    let host = c.host_mut();
-                    let names = (1..=host.st_nvar())
-                        .map(|k| host.st_varname(k))
-                        .collect::<MataResult<Vec<_>>>()?;
-                    host.st_dropvar(&names)?;
-                    // Observations without any variable go too.
-                    let rows: Vec<usize> = (1..=host.st_nobs()).collect();
-                    if !rows.is_empty() {
-                        host.st_dropobs(&rows)?;
-                    }
+                    c.host_mut().st_dropvar_all()?;
                 }
                 return Ok(MataValue::Void);
             }

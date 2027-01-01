@@ -9,7 +9,7 @@
     "sample": null,
     "dataset": {
       "dataset_label": null,
-      "n_obs": 29,
+      "n_obs": 32,
       "variables": [
         {
           "name": "command",
@@ -132,6 +132,18 @@
             {
               "kind": "str",
               "value": "ci prop b allm"
+            },
+            {
+              "kind": "str",
+              "value": "by gr, sort: ci prop early"
+            },
+            {
+              "kind": "str",
+              "value": "by gr, sort: ci prop late"
+            },
+            {
+              "kind": "str",
+              "value": "by gr, sort: ci early, b"
             },
             {
               "kind": "str",
@@ -263,6 +275,18 @@
             },
             {
               "kind": "str",
+              "value": "13: 111  ; 14: 111  ; 14.1: 0 exact  N 0 lb . level 95 mean . proportion . se . ub .; 19: 0 exact  N 0 lb . level 95 mean . proportion . se . ub .; "
+            },
+            {
+              "kind": "str",
+              "value": "13: 111  ; 14: 111  ; 14.1: 0 exact  N 6 lb .2227781 level 95 mean .66666667 proportion .66666667 se .19245009 ub .95672813; 19: 0 exact  N 6 lb .2227781 level 95 mean .66666667 proportion .66666667 se .19245009 ub .95672813; "
+            },
+            {
+              "kind": "str",
+              "value": "13: 0   N 0 lb . mean . se . ub .; 14: 0   N 0 lb . mean . se . ub .; 14.1: 198  ; 19: 198  ; "
+            },
+            {
+              "kind": "str",
               "value": "13: 111  ; 14: 111  ; 14.1: 0 normal  N 12 Var 1.448825 Var_se . lb .7270547 level 95 ub 4.1766578; 19: 0 normal  N 12 Var 1.448825 Var_se . lb .7270547 level 95 ub 4.1766578; "
             }
           ]
@@ -273,7 +297,7 @@
       "sort_keys": [],
       "unordered_tie_keys": null
     },
-    "stdout": "Number of observations (_N) was 0, now 12.\n(12 missing values generated)\n(4 missing values generated)\n  2.     local line \"\"\n  3.     foreach v in 13 14 14.1 19 {\n  4.         return clear\n  5.         capture version `v': `command'\n  6.         local line \"`line'`v': `=_rc' `r(citype)' `r(exposure)'\"\n  7.         local names : r(scalars)\n  8.         local names : list sort names\n  9.         foreach name of local names {\n 10.             local line \"`line' `name' `=string(r(`name'), \"%10.0g\")'\"\n 11.         }\n 12.         local line \"`line'; \"\n 13.     }\n 14.     post `all' (\"`command'\") (\"`line'\")\n 15. }\n",
+    "stdout": "Number of observations (_N) was 0, now 12.\n(12 missing values generated)\n(6 missing values generated)\n(6 missing values generated)\n(4 missing values generated)\n  2.     local line \"\"\n  3.     foreach v in 13 14 14.1 19 {\n  4.         return clear\n  5.         capture version `v': `command'\n  6.         local line \"`line'`v': `=_rc' `r(citype)' `r(exposure)'\"\n  7.         local names : r(scalars)\n  8.         local names : list sort names\n  9.         foreach name of local names {\n 10.             local line \"`line' `name' `=string(r(`name'), \"%10.0g\")'\"\n 11.         }\n 12.         local line \"`line'; \"\n 13.     }\n 14.     post `all' (\"`command'\") (\"`line'\")\n 15. }\n",
     "output_files": {},
     "completed": true
   }

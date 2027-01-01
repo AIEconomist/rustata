@@ -136,7 +136,11 @@ foreach f in st_dropvar st_keepvar {
             label data "some data"
             char _dta[note] kept
         }
-        if "`value'" == "rows" quietly set obs 4
+        if "`value'" == "rows" {
+            quietly set obs 4
+            label data "some data"
+            char _dta[note] kept
+        }
         local v = subinstr("`value'", "@", char(34), .)
         if inlist("`value'", "nothing", "rows") local v .
         capture mata: `f'(`v')
@@ -145,7 +149,6 @@ foreach f in st_dropvar st_keepvar {
         local label : data label
         local note : char _dta[note]
         local changed = c(changed)
-        if "`value'" == "rows" local changed ""
         post `all' ("`f' `value': `rc' `c(k)' `c(N)' `changed' `sorted' `label' `note'")
     }
 }

@@ -2160,6 +2160,9 @@ pub(crate) fn listed_results(
     session: &StataSession,
     word: &str,
 ) -> Result<Vec<String>, SessionError> {
+    if session.stored_estimates().contains_key(word) {
+        return Ok(vec![word.to_string()]);
+    }
     let pattern = if word == "_all" { "*" } else { word };
     let stored = session.stored_estimate_names().iter();
     let names: Vec<String> = stored

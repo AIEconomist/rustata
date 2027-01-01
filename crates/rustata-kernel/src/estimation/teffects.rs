@@ -21,8 +21,8 @@ use crate::dataset::ts_ops::{
 };
 use crate::dataset::{StataNum, StataStorageType, StataValue};
 use crate::estimation::factor::{
-    ExpandedDesignMatrix, FittedComponent, FittedDesignSpec, expand_design_matrix,
-    expand_plain_wildcards, parse_factor_varlist,
+    ExpandedDesignMatrix, FactorAtom, FittedComponent, FittedDesignSpec, InteractionTerm,
+    ParsedTermList, expand_design_matrix, expand_plain_wildcards, parse_factor_varlist,
 };
 use crate::estimation::fixreg_bridge::extract_numeric_vec;
 use crate::estimation::ml_common::{
@@ -3075,7 +3075,7 @@ fn exec_nnmatch(
 
             let om_expanded_str = expand_plain_wildcards(session.dataset(), omvar_raw)?;
             let parsed_om = if only_exact {
-                crate::estimation::factor::ParsedTermList::default()
+                ParsedTermList::default()
             } else {
                 parse_factor_varlist(&om_expanded_str)?
             };
@@ -3093,21 +3093,26 @@ fn exec_nnmatch(
                 ));
             }
 
-            // Black-box Stata 19.5: only as plain names, `biasadj(i.t)` is allowed.
-            let reject_outcome_and_treatment = |option: &str, list: &str| {
-                let is_taken = |word: &str| word == ovar || word == tvar;
-                match list.split_whitespace().find(|word| is_taken(word)) {
-                    Some(word) => Err(SessionError::syntax(format!(
-                        "{option}() may not contain the outcome or treatment variable {word}"
-                    ))),
-                    None => Ok(()),
+            // Black-box Stata 19.5: `biasadj(i.t)` and `biasadj(c.y#c.x)` are allowed.
+            let reject_outcome_and_treatment = |option: &str, list: &ParsedTermList| {
+                let is_taken = |term: &InteractionTerm| match term.atoms.as_slice() {
+                    [FactorAtom::Continuous { var, omitted, .. }] => {
+                        !omitted && (*var == ovar || *var == tvar)
+                    }
+                    _ => false,
+                };
+                if list.terms.iter().any(is_taken) {
+                    return Err(SessionError::syntax(format!(
+                        "{option}() may not contain the outcome or treatment variable"
+                    )));
                 }
+                Ok(())
             };
 
             let parsed_ba = if let Some(ref ba_raw) = opts.biasadj {
                 let exp = expand_plain_wildcards(session.dataset(), ba_raw)?;
-                reject_outcome_and_treatment("biasadj", &exp)?;
                 let p = parse_factor_varlist(&exp)?;
+                reject_outcome_and_treatment("biasadj", &p)?;
                 if p.terms.is_empty() {
                     return Err(SessionError::runtime(198, "biasadj() requires a varlist"));
                 }
@@ -3119,8 +3124,8 @@ fn exec_nnmatch(
 
             let parsed_em = if let Some(ref em_raw) = opts.ematch {
                 let exp = expand_plain_wildcards(session.dataset(), em_raw)?;
-                reject_outcome_and_treatment("ematch", &exp)?;
                 let p = parse_factor_varlist(&exp)?;
+                reject_outcome_and_treatment("ematch", &p)?;
                 if p.terms.is_empty() {
                     return Err(SessionError::runtime(198, "ematch() requires a varlist"));
                 }

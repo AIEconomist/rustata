@@ -108,6 +108,16 @@ foreach command in "lrtest lp1 lp2" "lrtest l*1 lp2" "lrtest lp1 l*2" "lrtest lp
     capture `command'
     post `all' ("`command'") ("`=_rc' `=string(r(chi2), "%10.0g")'")
 }}
+* A result that is named `_all`.
+quietly estimates store _all
+foreach command in "estimates dir _all" "estimates restore _all" "suest _all" {{
+    return clear
+    capture `command'
+    post `all' ("named: `command'") ("`=_rc' `r(names)' `e(names)'")
+}}
+quietly estimates drop _all
+quietly regress y x
+estimates store lp1
 * An unnamed result has the row name `.`.
 quietly regress y z
 estimates stats lp1 .

@@ -18,6 +18,8 @@ generate double low = cond(_n == 1, .4, 0)
 generate double x = mod(_n * 13, 29) / 7
 generate neg = c - 1
 generate allm = .
+generate byte early = b if !gr
+generate byte late = b if gr
 generate double e = 1 + mod(_n, 4) / 2
 generate double em = cond(mod(_n, 3) == 0, ., e)
 generate double e0 = mod(_n, 4)
@@ -108,6 +110,9 @@ fn old_and_new_syntax_of_ci() {
             "ci prop c",
             "ci prop allm",
             "ci prop b allm",
+            "by gr, sort: ci prop early",
+            "by gr, sort: ci prop late",
+            "by gr, sort: ci early, b",
             "ci variances x",
         ],
     );
@@ -145,6 +150,11 @@ fn poisson_intervals_of_ci() {
         "c, poisson p",
         "c, e(e) e(em)",
         "c, poisson e",
+        "c, poisson(1)",
+        "c, poisson t",
+        "c, t",
+        "x, level(90) level(80)",
+        "b, wilson wilson",
     ];
     for (name, versions, before) in [
         ("poisson_intervals_of_old_ci", "13 14", "ci "),
