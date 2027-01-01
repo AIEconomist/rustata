@@ -1083,6 +1083,11 @@ fn exec_merge(session: &mut StataSession, rest: &str) -> Result<(), SessionError
         _ => None,
     };
     let legacy = modern_kind.is_none();
+    // Black-box Stata 19.5: only the forms with `1:1` and the like take `using"file"`.
+    let is_using = |token: &String| token.eq_ignore_ascii_case("using");
+    if legacy && tokens.iter().any(is_using) && !split_quoted_tokens(main)?.iter().any(is_using) {
+        return Err(SessionError::runtime(101, "using not allowed"));
+    }
     let opts = parse_merge_options(opts_raw, legacy)?;
     session.skip_sort(opts.sorted_words);
     let using_idx = tokens
@@ -7514,7 +7519,7 @@ fn exec_joinby(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
     if replace && !update {
         return Err(SessionError::syntax("replace requires update"));
     }
-    let (varlist, using) = split_using(main)?;
+    let (varlist, using) = split_using(&split_file_tokens(main).join(" "))?;
     let using_raw = using.ok_or_else(|| SessionError::syntax("using required"))?;
     let using_ds = load_using_file(session, &using_raw)?;
     let master = session.dataset();

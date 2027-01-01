@@ -1,0 +1,828 @@
+{
+  "schema_version": 1,
+  "case_id": "single_tests_next_to_a_joint_one",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {},
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": null,
+      "n_obs": 71,
+      "variables": [
+        {
+          "name": "found",
+          "storage_type": {
+            "kind": "str",
+            "width": 200
+          },
+          "label": null,
+          "display_format": "%200s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "test x z u v, mt: F 4.6433 df 4 df_r 55 drop 0 p .00266"
+            },
+            {
+              "kind": "str",
+              "value": "mtest: r1 r2 r3 r4 / F df p"
+            },
+            {
+              "kind": "str",
+              "value": "test x z u v, mtest(b): F 4.6433 df 4 df_r 55 drop 0 p .00266"
+            },
+            {
+              "kind": "str",
+              "value": "mtest: r1 r2 r3 r4 / F df p adjustp"
+            },
+            {
+              "kind": "str",
+              "value": "test x z u v, mtest(sid): F 4.6433 df 4 df_r 55 drop 0 p .00266"
+            },
+            {
+              "kind": "str",
+              "value": "mtest: r1 r2 r3 r4 / F df p adjustp"
+            },
+            {
+              "kind": "str",
+              "value": "test x z u v, mtest(noadj): F 4.6433 df 4 df_r 55 drop 0 p .00266"
+            },
+            {
+              "kind": "str",
+              "value": "mtest: r1 r2 r3 r4 / F df p"
+            },
+            {
+              "kind": "str",
+              "value": "test x z u v, mtest(): F 4.6433 df 4 df_r 55 drop 0 p .00266"
+            },
+            {
+              "kind": "str",
+              "value": "test x z u v, mtest(n):"
+            },
+            {
+              "kind": "str",
+              "value": "test x z u v, mtest(B):"
+            },
+            {
+              "kind": "str",
+              "value": "test x z u v, MTEST:"
+            },
+            {
+              "kind": "str",
+              "value": "test x z u v, mtest(zz):"
+            },
+            {
+              "kind": "str",
+              "value": "test x z u v, mtest(b) mtest(s):"
+            },
+            {
+              "kind": "str",
+              "value": "test x z u v, mtest df(10): F 4.6433 df 4 df_r 10 drop 0 p .02232"
+            },
+            {
+              "kind": "str",
+              "value": "mtest: r1 r2 r3 r4 / F df p"
+            },
+            {
+              "kind": "str",
+              "value": "test x z u v, mtest(b) notest:"
+            },
+            {
+              "kind": "str",
+              "value": "test (x = 1) (2*x = 2) (z = 1), mtest(b): F 178.06 df 2 df_r 55 drop 1 dropped_1 1 p 9.5e-25"
+            },
+            {
+              "kind": "str",
+              "value": "mtest: r1 r2 r3 / F df p adjustp"
+            },
+            {
+              "kind": "str",
+              "value": "test x, mtest: F 2.8683 df 1 df_r 55 drop 0 p .096"
+            },
+            {
+              "kind": "str",
+              "value": "mtest: r1 / F df p"
+            },
+            {
+              "kind": "str",
+              "value": "test (x = x), mtest: F . df 0 df_r 55 drop 1 dropped_1 1 p ."
+            },
+            {
+              "kind": "str",
+              "value": "mtest: r1 / F df p"
+            },
+            {
+              "kind": "str",
+              "value": "test z, accumulate mtest(b):"
+            },
+            {
+              "kind": "str",
+              "value": "test x z u v, mtest(h): F 4.6433 df 4 df_r 55 drop 0 p .00266"
+            },
+            {
+              "kind": "str",
+              "value": "mtest: r1 r2 r3 r4 / F df p adjustp"
+            },
+            {
+              "kind": "str",
+              "value": " ( 1)  x = 0"
+            },
+            {
+              "kind": "str",
+              "value": " ( 2)  z = .1"
+            },
+            {
+              "kind": "str",
+              "value": " ( 3)  u = 0"
+            },
+            {
+              "kind": "str",
+              "value": " ( 4)  v = 0"
+            },
+            {
+              "kind": "str",
+              "value": " ( 5)  2*x = 0"
+            },
+            {
+              "kind": "str",
+              "value": " ( 6)  x + u = 0"
+            },
+            {
+              "kind": "str",
+              "value": " ( 7)  3*z = .3"
+            },
+            {
+              "kind": "str",
+              "value": " ( 8)  2*v = 0"
+            },
+            {
+              "kind": "str",
+              "value": " ( 9)  _cons = 1"
+            },
+            {
+              "kind": "str",
+              "value": " (10)  2*_cons = 2"
+            },
+            {
+              "kind": "str",
+              "value": "       Constraint 1 dropped"
+            },
+            {
+              "kind": "str",
+              "value": "       Constraint 2 dropped"
+            },
+            {
+              "kind": "str",
+              "value": "       Constraint 4 dropped"
+            },
+            {
+              "kind": "str",
+              "value": "       Constraint 6 dropped"
+            },
+            {
+              "kind": "str",
+              "value": "       Constraint 9 dropped"
+            },
+            {
+              "kind": "str",
+              "value": "--------------------------------------"
+            },
+            {
+              "kind": "str",
+              "value": "       |    F(df,55)     df      p > F"
+            },
+            {
+              "kind": "str",
+              "value": "-------+------------------------------"
+            },
+            {
+              "kind": "str",
+              "value": "   (1) |        2.87      1     0.0960*"
+            },
+            {
+              "kind": "str",
+              "value": "   (2) |        5.72      1     0.0202*"
+            },
+            {
+              "kind": "str",
+              "value": "   (3) |        1.25      1     0.2688*"
+            },
+            {
+              "kind": "str",
+              "value": "   (4) |       13.62      1     0.0005*"
+            },
+            {
+              "kind": "str",
+              "value": "   (5) |        2.87      1     0.0960*"
+            },
+            {
+              "kind": "str",
+              "value": "   (6) |        3.71      1     0.0593*"
+            },
+            {
+              "kind": "str",
+              "value": "   (7) |        5.72      1     0.0202*"
+            },
+            {
+              "kind": "str",
+              "value": "   (8) |       13.62      1     0.0005*"
+            },
+            {
+              "kind": "str",
+              "value": "   (9) |        1.91      1     0.1721*"
+            },
+            {
+              "kind": "str",
+              "value": "   (10) |       1.91      1     0.1721*"
+            },
+            {
+              "kind": "str",
+              "value": "-------+------------------------------"
+            },
+            {
+              "kind": "str",
+              "value": "   All |       24.07      5     0.0000"
+            },
+            {
+              "kind": "str",
+              "value": "--------------------------------------"
+            },
+            {
+              "kind": "str",
+              "value": "* Unadjusted p-values"
+            },
+            {
+              "kind": "str",
+              "value": " ( 1)  [d]x = 0"
+            },
+            {
+              "kind": "str",
+              "value": " ( 2)  [d]z = 0"
+            },
+            {
+              "kind": "str",
+              "value": "--------------------------------------"
+            },
+            {
+              "kind": "str",
+              "value": "       |        chi2     df   p > chi2"
+            },
+            {
+              "kind": "str",
+              "value": "-------+------------------------------"
+            },
+            {
+              "kind": "str",
+              "value": "   (1) |        0.29      1     0.8319*"
+            },
+            {
+              "kind": "str",
+              "value": "   (2) |        0.30      1     0.8288*"
+            },
+            {
+              "kind": "str",
+              "value": "-------+------------------------------"
+            },
+            {
+              "kind": "str",
+              "value": "   All |        0.58      2     0.7480"
+            },
+            {
+              "kind": "str",
+              "value": "--------------------------------------"
+            },
+            {
+              "kind": "str",
+              "value": "* Sidak-adjusted p-values"
+            },
+            {
+              "kind": "str",
+              "value": "test x z, mtest(s): F 3.5414 df 2 df_r 8 drop 0 p .07915"
+            },
+            {
+              "kind": "str",
+              "value": "mtest: r1 r2 / F df p adjustp"
+            }
+          ]
+        },
+        {
+          "name": "value",
+          "storage_type": {
+            "kind": "double"
+          },
+          "label": null,
+          "display_format": "%10.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 276.6582086236861
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 348.8595625607429
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 331.1585881033453
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 276.6582086236861
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 198.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 198.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 198.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 198.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 198.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 278.2787369042182
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 198.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 4626.403433253963
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 40.05851563012551
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 30015.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 198.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 317.8722112925964
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 129.1939499111218
+              }
+            }
+          ]
+        }
+      ],
+      "value_labels": {},
+      "characteristics": [],
+      "sort_keys": [],
+      "unordered_tie_keys": null
+    },
+    "stdout": "Number of observations (_N) was 0, now 60.\n(1 real change made, 1 to missing)\n(1 real change made, 1 to missing)\n(2 missing values generated)\n(2 missing values generated)\n\nPanel variable: id (strongly balanced)\n Time variable: t, 1 to 6\n         Delta: 1 unit\n<<<\n\n ( 1)  x = 0\n ( 2)  z = .1\n ( 3)  u = 0\n ( 4)  v = 0\n ( 5)  2*x = 0\n ( 6)  x + u = 0\n ( 7)  3*z = .3\n ( 8)  2*v = 0\n ( 9)  _cons = 1\n (10)  2*_cons = 2\n       Constraint 1 dropped\n       Constraint 2 dropped\n       Constraint 4 dropped\n       Constraint 6 dropped\n       Constraint 9 dropped\n\n--------------------------------------\n       |    F(df,55)     df      p > F\n-------+------------------------------\n   (1) |        2.87      1     0.0960*\n   (2) |        5.72      1     0.0202*\n   (3) |        1.25      1     0.2688*\n   (4) |       13.62      1     0.0005*\n   (5) |        2.87      1     0.0960*\n   (6) |        3.71      1     0.0593*\n   (7) |        5.72      1     0.0202*\n   (8) |       13.62      1     0.0005*\n   (9) |        1.91      1     0.1721*\n   (10) |       1.91      1     0.1721*\n-------+------------------------------\n   All |       24.07      5     0.0000\n--------------------------------------\n* Unadjusted p-values\n>>>\n<<<\n\n ( 1)  [d]x = 0\n ( 2)  [d]z = 0\n\n--------------------------------------\n       |        chi2     df   p > chi2\n-------+------------------------------\n   (1) |        0.29      1     0.8319*\n   (2) |        0.30      1     0.8288*\n-------+------------------------------\n   All |        0.58      2     0.7480\n--------------------------------------\n* Sidak-adjusted p-values\n>>>\n",
+    "output_files": {},
+    "completed": true
+  }
+}

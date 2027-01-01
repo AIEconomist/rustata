@@ -34,6 +34,7 @@ use crate::estimation::result::{
     AregSampleSignature, EstimationResult, FITTED_DF_R, FeGroupKey, FeKeyAtom, NameNotes,
     POSTED_VARIANCE, UNSCALED_INVERSE,
 };
+use crate::estimation::testnl::{Mtest, MtestRow, mtest_row};
 use crate::runtime::ado_support::{
     build_notes, find_notes, fit_notes, settle_result_notes, with_fit_notes,
 };
@@ -119,7 +120,7 @@ fn invnormal_tail(p: f64) -> f64 {
     }
 }
 
-fn ftail(df1: f64, df2: f64, f: f64) -> f64 {
+pub(super) fn ftail(df1: f64, df2: f64, f: f64) -> f64 {
     if !(f.is_finite() && valid_df(df1) && valid_df(df2)) {
         return f64::NAN;
     }
@@ -129,7 +130,7 @@ fn ftail(df1: f64, df2: f64, f: f64) -> f64 {
     }
 }
 
-fn chi2tail(df: f64, x: f64) -> f64 {
+pub(super) fn chi2tail(df: f64, x: f64) -> f64 {
     if !(x.is_finite() && valid_df(df)) {
         return f64::NAN;
     }
@@ -206,7 +207,7 @@ fn to_cell(v: f64) -> MatrixCell {
     }
 }
 
-fn mat_from(
+pub(super) fn mat_from(
     rows: usize,
     cols: usize,
     row_stripes: Vec<(String, String)>,
@@ -2242,6 +2243,7 @@ fn rewrite_statement(
             | "testparm"
             | "lincom"
             | "nlcom"
+            | "testnl"
             | "predictnl"
             | "bs"
             | "bstrap"
@@ -6870,7 +6872,8 @@ pub fn exec_matrix(session: &mut StataSession, rest: &str) -> Result<(), Session
         "sco" | "scor" | "score" if !is_assign => matrix_score(session, tail),
         "symeigen" if !is_assign => matrix_symeigen(session, tail),
         "eigenvalues" if !is_assign => matrix_eigenvalues(session, tail),
-        "glsaccum" | "opaccum" | "svd" | "dissimilarity" if !is_assign => {
+        "opaccum" if !is_assign => matrix_opaccum(session, tail),
+        "glsaccum" | "svd" | "dissimilarity" if !is_assign => {
             Err(SessionError::not_implemented(format!("matrix {sub}")))
         }
         _ => matrix_assign(session, rest),
@@ -6878,13 +6881,14 @@ pub fn exec_matrix(session: &mut StataSession, rest: &str) -> Result<(), Session
 }
 
 fn matrix_assign(session: &mut StataSession, text: &str) -> Result<(), SessionError> {
-    let Some(eq) = find_top_level_eq(text) else {
-        return Err(SessionError::syntax(format!(
-            "matrix: invalid syntax `{text}`"
-        )));
+    // `matrix A[1,1] == 5` is an assignment as well (black-box Stata 19.5).
+    let (lhs, rhs) = match find_top_level_eq(text) {
+        Some(eq) => (&text[..eq], &text[eq + 1..]),
+        None => text
+            .split_once("==")
+            .ok_or_else(|| SessionError::syntax(format!("matrix: invalid syntax `{text}`")))?,
     };
-    let lhs = text[..eq].trim();
-    let rhs = text[eq + 1..].trim();
+    let (lhs, rhs) = (lhs.trim(), rhs.trim());
     if let Some(open) = lhs.find('[') {
         // Element / submatrix assignment `matrix A[i,j] = matrix_exp`.
         // Exact Stata 19.5 evaluation order: (1) target matrix name (`r(198)`), (2) split `[r, c]`
@@ -7336,7 +7340,7 @@ fn matrix_names(session: &mut StataSession, sub: &str, text: &str) -> Result<(),
     Ok(())
 }
 
-fn fmt_cell(v: f64) -> String {
+pub(super) fn fmt_cell(v: f64) -> String {
     if v.is_finite() {
         StataScalar::from_f64(v).to_macro_string()
     } else {
@@ -7656,6 +7660,69 @@ fn matrix_accum(session: &mut StataSession, text: &str) -> Result<(), SessionErr
         );
         session.set_matrix(&mname, mm.with_notes(&NameNotes::Unknown, &design.notes));
     }
+    let r = session.r_returns_mut();
+    r.clear();
+    r.set_scalar("N", scalar(design.n_report));
+    Ok(())
+}
+
+/// `matrix opaccum A = varlist [if] [in], group(groupvar) opvar(opvar) [noconstant]`: the sum over
+/// the groups of `X'y y'X`, with the `y` of `opvar()`.
+fn matrix_opaccum(session: &mut StataSession, text: &str) -> Result<(), SessionError> {
+    let (main, opts_raw) = crate::commands::split_options(text);
+    let (name, rest) = split_matrix_target(main, "opaccum")?;
+    let (mut group, mut opvar, mut noconstant) = (None, None, false);
+    for opt in crate::commands::parse_options(opts_raw)? {
+        let one = |list: &str| crate::commands::resolve_varlist(session.dataset(), list, false);
+        match (opt.raw_name.as_str(), opt.arg.as_deref()) {
+            ("group", Some(list)) => group = Some(one(list)?),
+            ("opvar", Some(list)) => opvar = Some(one(list)?),
+            (word, None) if word.len() >= 3 && "noconstant".starts_with(word) => noconstant = true,
+            _ => return Err(SessionError::option_not_allowed(&opt.raw_name)),
+        }
+    }
+    let required = |given: Option<Vec<String>>, name: &str| match given.as_deref() {
+        Some([one]) => Ok(one.clone()),
+        _ => Err(SessionError::runtime(
+            100,
+            format!("option {name}() required"),
+        )),
+    };
+    let (group, opvar) = (required(group, "group")?, required(opvar, "opvar")?);
+    let mut body = parse_accum_body(rest)?;
+    if body.weight.is_some() {
+        return Err(SessionError::runtime(101, "weights not allowed"));
+    }
+    if body.varlist.contains(['.', '#']) {
+        let text = "factor variables and time-series operators not allowed";
+        return Err(SessionError::runtime(101, text));
+    }
+    if session.dataset().sort_keys().first() != Some(&group) {
+        return Err(SessionError::runtime(5, "not sorted"));
+    }
+    // The group is a column in front, so that the sample is that of `matrix accum`.
+    body.varlist = format!("{group} {}", body.varlist);
+    let mut design = accum_design(session, &body, Some(&opvar), !noconstant)?;
+    let groups = design.columns.remove(0);
+    design.stripes.remove(0);
+    let (k, y) = (design.columns.len(), design.lead.unwrap_or_default());
+    let mut vals = vec![0.0; k * k];
+    let mut from = 0;
+    for rows in groups.chunk_by(|a, b| a == b) {
+        let rows = from..from + rows.len();
+        from = rows.end;
+        let score = |x: &Vec<f64>| -> f64 {
+            (x[rows.clone()].iter().zip(&y[rows.clone()]))
+                .map(|(x, y)| x * y)
+                .sum()
+        };
+        let scores: Vec<f64> = design.columns.iter().map(score).collect();
+        for (at, cell) in vals.iter_mut().enumerate() {
+            *cell += scores[at / k] * scores[at % k];
+        }
+    }
+    let m = mat_from(k, k, design.stripes.clone(), design.stripes, &vals);
+    session.set_matrix(name, m);
     let r = session.r_returns_mut();
     r.clear();
     r.set_scalar("N", scalar(design.n_report));
@@ -11846,7 +11913,9 @@ fn parse_testparm_component(
 /// `(c1) (c2) ...`, return the inner slices. If `main` starts with `(` but has top-level
 /// operators after the closing `)` (such as `(a + b) = (c + d)` or `(a + b) - (c + d) = 0`),
 /// return `Ok(None)` so the caller parses it as a single algebraic constraint.
-fn split_parenthesized_constraints(main: &str) -> Result<Option<Vec<&str>>, SessionError> {
+pub(super) fn split_parenthesized_constraints(
+    main: &str,
+) -> Result<Option<Vec<&str>>, SessionError> {
     if !main.starts_with('(') {
         return Ok(None);
     }
@@ -11889,6 +11958,7 @@ pub fn exec_test(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
     let mut matvlc: Option<String> = None;
     let mut df_override: Option<f64> = None;
     let mut has_df = false;
+    let mut mtest: Option<Option<Mtest>> = None;
     for opt in crate::runtime::ado_loader::split_option_tokens(opts) {
         match opt.name.to_ascii_lowercase().as_str() {
             "a" | "ac" | "acc" | "accu" | "accum" | "accumu" | "accumul" | "accumula"
@@ -11900,6 +11970,9 @@ pub fn exec_test(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
             // Black-box Stata 19.5: the statistic, its degrees of freedom and what is dropped are
             // the same with it, also under a singular `e(V)`.
             name if name.len() >= 3 && "minimum".starts_with(name) && opt.arg.is_none() => {}
+            "mt" | "mte" | "mtes" | "mtest" if opt.name.starts_with("mt") && mtest.is_none() => {
+                mtest = Some(Mtest::parse(opt.arg.as_deref())?);
+            }
             "matvlc" => {
                 let name = opt.arg.as_deref().unwrap_or_default().trim();
                 if !name.is_empty() && !crate::commands::is_valid_stata_name_syntax(name) {
@@ -11919,6 +11992,12 @@ pub fn exec_test(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
             }
         }
     }
+    let mtest = mtest.flatten();
+    let both = [(accumulate, "accumulate"), (notest, "notest")];
+    if let (true, Some((_, other))) = (mtest.is_some(), both.iter().find(|(given, _)| *given)) {
+        let text = format!("options mtest and {other} may not be combined");
+        return Err(SessionError::syntax(text));
+    }
     let view = coef_view(session)?;
     // `test "g"` is no term of `anova` (black-box Stata 19.5).
     let is_quoted = main.contains('"');
@@ -11932,6 +12011,7 @@ pub fn exec_test(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
         && !has_df
         && matvlc.is_none()
         && !show_coef
+        && mtest.is_none()
         && crate::estimation::anova::try_exec_anova_test(session, main)?.is_some()
     {
         return Ok(());
@@ -12119,6 +12199,30 @@ pub fn exec_test(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
             }
         }
     }
+    if let Some(mtest) = mtest {
+        let get = |name| match store.get_scalar(name) {
+            Some(StataScalar::Float(value)) => Some(*value),
+            _ => None,
+        };
+        let wald = |i: usize| match normalized_wald(&m, q, &[i], &rb) {
+            _ if is_exact || kept.is_empty() => f64::NAN,
+            wald => wald,
+        };
+        let design_df = df_override.or(view.df_r);
+        let tests: Vec<MtestRow> = (0..q).map(|i| mtest_row(wald(i), 1.0, design_df)).collect();
+        let all = MtestRow {
+            statistic: get("F").or(get("chi2")).unwrap_or(f64::NAN),
+            df: df as f64,
+            p: get("p").unwrap_or(f64::NAN),
+        };
+        let (matrix, table) = mtest.table(&tests, &all, get("df_r"), false);
+        store.set_matrix("mtest", matrix);
+        store.set_macro("mtmethod", mtest.name());
+        if emit_output {
+            lines.truncate(lines.len() - 2);
+            lines.extend(table);
+        }
+    }
     if show_coef && emit_output {
         let level = parse_level(session, "")?;
         let constraints = (&finite_constraints[..], &m[..], &kept[..], &rb[..]);
@@ -12206,7 +12310,11 @@ fn constrained_coefficients(
 
 /// `R V R'` for restriction rows `R`, skipping zero-weight terms on both sides (so a
 /// non-finite `V` cell that no restriction loads on cannot contaminate the result).
-fn restriction_covariance(constraints: &[(Vec<f64>, f64)], v: &[f64], k: usize) -> Vec<f64> {
+pub(super) fn restriction_covariance(
+    constraints: &[(Vec<f64>, f64)],
+    v: &[f64],
+    k: usize,
+) -> Vec<f64> {
     // Most restrictions load on one or two of the coefficients.
     let mut terms = Vec::with_capacity(constraints.len());
     let mut ends = vec![0];
@@ -12286,7 +12394,7 @@ const WALD_ZERO_VARIANCE: f64 = 1e-19;
 /// metric).
 ///
 /// Returns `(kept, dropped)` 0-based indices, each ascending.
-fn select_wald_restrictions(m: &[f64], q: usize) -> (Vec<usize>, Vec<usize>) {
+pub(super) fn select_wald_restrictions(m: &[f64], q: usize) -> (Vec<usize>, Vec<usize>) {
     Arch::new().dispatch(WaldSelection { m, q })
 }
 
@@ -12378,7 +12486,7 @@ impl WithSimd for WaldSelection<'_> {
 
 /// Wald statistic `d' M^-1 d` over the kept restrictions, computed on the unit-diagonal
 /// rescaling `D M D` / `D d` (`D = diag(M_ii)^(-1/2)`) so it is invariant to restriction scale.
-fn normalized_wald(m: &[f64], q: usize, kept: &[usize], rb: &[f64]) -> f64 {
+pub(super) fn normalized_wald(m: &[f64], q: usize, kept: &[usize], rb: &[f64]) -> f64 {
     let df = kept.len();
     let scale: Vec<f64> = kept.iter().map(|&a| m[a * q + a].sqrt().recip()).collect();
     let sub: Vec<f64> = (0..df)

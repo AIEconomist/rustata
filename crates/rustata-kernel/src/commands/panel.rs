@@ -704,7 +704,7 @@ fn check_times(
 
 /// The variable in `i()` or `t()` of a command that describes panels; `None` for an empty argument,
 /// which counts as if the option were not there.
-fn panel_option(
+pub(super) fn panel_option(
     session: &StataSession,
     opt: &crate::commands::ParsedOption,
     before: &Option<Option<String>>,

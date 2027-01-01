@@ -3663,6 +3663,48 @@ fn split_top_level_assign(input: &str) -> Option<(&str, &str)> {
     None
 }
 
+/// `char rename oldvar newvar [, replace]`: moves the characteristics of a variable to another one.
+fn rename_characteristics(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
+    let (names, options) = split_options(rest);
+    let mut replace = false;
+    for option in parse_options(options)? {
+        if option.raw_name != "replace" || option.arg.is_some() {
+            return Err(SessionError::option_not_allowed(&option.raw_name));
+        }
+        replace = true;
+    }
+    let names: Vec<&str> = names.split_whitespace().collect();
+    let [old, new] = names[..] else {
+        let (rc, many) = if names.len() < 2 {
+            (102, "few")
+        } else {
+            (103, "many")
+        };
+        let text = format!("too {many} variables specified");
+        return Err(SessionError::runtime(rc, text));
+    };
+    let old = crate::runtime::ado_loader::resolve_var_abbrev(session, old)?;
+    let new = crate::runtime::ado_loader::resolve_var_abbrev(session, new)?;
+    if old == new {
+        return Ok(());
+    }
+    let all = session.dataset().all_characteristics_raw_bytes();
+    let moved = all.into_iter().filter(|((target, _), _)| *target == old);
+    let moved: Vec<(String, Vec<u8>)> = moved.map(|((_, name), text)| (name, text)).collect();
+    let data = session.dataset_mut();
+    for (name, _) in &moved {
+        if !replace && data.characteristic(&new, name).is_some() {
+            let text = format!("characteristic {new}[{name}] already exists");
+            return Err(SessionError::runtime(110, text));
+        }
+    }
+    for (name, text) in moved {
+        data.remove_characteristic(&old, &name);
+        data.set_characteristic_bytes(new.clone(), name, text);
+    }
+    Ok(())
+}
+
 /// `char [define] evarname[charname] [text]`: set (or, with empty text, delete) a
 /// characteristic of `_dta` or a variable. Quoting follows `local` (`"text"` stores `text`).
 pub fn exec_char(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
@@ -3675,6 +3717,13 @@ pub fn exec_char(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
         && after.starts_with(char::is_whitespace)
     {
         body = after.trim_start();
+    }
+    if let Some((word, names)) = body.split_once(char::is_whitespace)
+        && word.len() >= 3
+        && "rename".starts_with(word)
+        && !names.trim_start().starts_with('[')
+    {
+        return rename_characteristics(session, names);
     }
     let (open, close) = match (body.find('['), body.find(']')) {
         (Some(o), Some(c)) if o < c => (o, c),

@@ -464,7 +464,7 @@ pub fn exec_rolling(
     let (main_head, opts_text) = split_options(head);
     let (exp_text, mut if_expr, mut in_range) = extract_if_in(main_head)?;
     let opts = parse_rolling_options(opts_text)?;
-    let mut parsed_items = parse_exp_list(&group_list(&exp_text)?)?;
+    let mut parsed_items = parse_exp_list(&group_list(&exp_text, 198)?)?;
     name_expressions(&mut parsed_items, "_stat")?;
     load_programs(session, &command)?;
     let list_reads = list_reads_rows(session.dataset(), &parsed_items);

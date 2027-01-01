@@ -18,6 +18,7 @@ pub mod io;
 pub(crate) mod narrowing;
 pub mod nonparam;
 pub mod panel;
+pub mod panel_tables;
 pub mod pkg_mirror;
 mod rank_correlation;
 mod replace_blocks;

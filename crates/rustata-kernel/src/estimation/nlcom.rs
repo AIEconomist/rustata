@@ -24,8 +24,6 @@ struct NlTerm {
     name: String,
     /// Expression as written (for display).
     text: String,
-    /// Expression with coefficient references replaced by `scalar(<temp>)`.
-    rewritten: String,
 }
 
 fn is_ident_char(c: char) -> bool {
@@ -214,7 +212,7 @@ fn top_level_colon(text: &str) -> Option<usize> {
 
 fn eval_at(
     session: &mut StataSession,
-    term: &NlTerm,
+    term: &str,
     prefix: &str,
     b: &[f64],
     used: &[usize],
@@ -222,7 +220,7 @@ fn eval_at(
     for &j in used {
         session.set_scalar(format!("{prefix}{j}"), StataScalar::from_f64(b[j]));
     }
-    match crate::runtime::expr::eval_scalar_expr(session, &term.rewritten)? {
+    match crate::runtime::expr::eval_scalar_expr(session, term)? {
         StataScalar::Float(v) if v.is_finite() => Ok(v),
         StataScalar::String(_) => Err(SessionError::type_mismatch("type mismatch")),
         _ => Ok(f64::NAN),
@@ -232,7 +230,7 @@ fn eval_at(
 /// Derivative of `term` with respect to `b[j]` (Richardson-extrapolated central differences).
 fn derivative(
     session: &mut StataSession,
-    term: &NlTerm,
+    term: &str,
     prefix: &str,
     b: &[f64],
     used: &[usize],
@@ -310,6 +308,73 @@ fn expand_logit_functions(text: &str) -> String {
     out
 }
 
+/// The active `e(b)` and `e(V)` with their names, missing cells as zeros.
+pub(super) struct Posted {
+    pub stripes: Vec<(String, String)>,
+    pub b: Vec<f64>,
+    pub v: Vec<f64>,
+}
+
+pub(super) fn posted(session: &StataSession) -> Result<Posted, SessionError> {
+    let matrix = |name| {
+        let found = session.e_returns().get_matrix(name);
+        found.ok_or_else(|| SessionError::runtime(301, "last estimates not found"))
+    };
+    let (bmat, vmat) = (matrix("b")?, matrix("V")?);
+    let cell = |c: &MatrixCell| match c {
+        MatrixCell::Finite(v) => *v,
+        MatrixCell::Missing(_) => 0.0,
+    };
+    let b: Vec<f64> = bmat.values.iter().map(cell).collect();
+    let v: Vec<f64> = vmat.values.iter().map(cell).collect();
+    if v.len() != b.len() * b.len() {
+        return Err(SessionError::runtime(503, "conformability error"));
+    }
+    let stripes = bmat.col_stripes.clone();
+    Ok(Posted { stripes, b, v })
+}
+
+/// The values of expressions in the coefficients, and a row of derivatives for each. `missing` is
+/// the error for the expression at a place without a value.
+pub(super) fn values_and_gradients(
+    session: &mut StataSession,
+    fit: &Posted,
+    texts: &[String],
+    missing: &dyn Fn(usize) -> SessionError,
+) -> Result<(Vec<f64>, Vec<Vec<f64>>), SessionError> {
+    let k = fit.b.len();
+    let se: Vec<f64> = (0..k).map(|j| fit.v[j * k + j].max(0.0).sqrt()).collect();
+    let prefix = "__nlcom_b";
+    let mut terms = Vec::with_capacity(texts.len());
+    for text in texts {
+        let mut used = Vec::new();
+        let rewritten = rewrite_refs(text, &fit.stripes, &se, prefix, &mut used)?;
+        terms.push((expand_logit_functions(&rewritten), used));
+    }
+    // Always drop the temporary scalars afterwards.
+    let outcome = (|| {
+        let mut values = Vec::with_capacity(terms.len());
+        let mut grads = Vec::with_capacity(terms.len());
+        for (at, (term, used)) in terms.iter().enumerate() {
+            let value = eval_at(session, term, prefix, &fit.b, used)?;
+            if !value.is_finite() {
+                return Err(missing(at));
+            }
+            let mut g = vec![0.0; k];
+            for &j in used {
+                g[j] = derivative(session, term, prefix, &fit.b, used, j)?;
+            }
+            values.push(value);
+            grads.push(g);
+        }
+        Ok((values, grads))
+    })();
+    for j in terms.iter().flat_map(|(_, used)| used) {
+        session.remove_scalar(&format!("{prefix}{j}"));
+    }
+    outcome
+}
+
 /// Execute `nlcom (name: exp) ... [, post level(#) iterate(#) noheader]`.
 pub fn exec_nlcom(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     let (main, opts_text) = split_options(rest);
@@ -350,33 +415,11 @@ pub fn exec_nlcom(session: &mut StataSession, rest: &str) -> Result<(), SessionE
         }
     }
     let e = session.e_returns().clone();
-    let bmat = e
-        .get_matrix("b")
-        .ok_or_else(|| SessionError::runtime(301, "last estimates not found"))?;
-    let vmat = e
-        .get_matrix("V")
-        .ok_or_else(|| SessionError::runtime(301, "last estimates not found"))?;
-    let stripes = bmat.col_stripes.clone();
-    let k = stripes.len();
-    let cell = |c: &MatrixCell| match c {
-        MatrixCell::Finite(v) => *v,
-        MatrixCell::Missing(_) => 0.0,
-    };
-    let b: Vec<f64> = bmat.values.iter().map(cell).collect();
-    let v: Vec<f64> = vmat.values.iter().map(cell).collect();
-    if v.len() != k * k {
-        return Err(SessionError::runtime(503, "conformability error"));
-    }
-    let se: Vec<f64> = (0..k).map(|j| v[j * k + j].max(0.0).sqrt()).collect();
-
-    let prefix = "__nlcom_b";
+    let fit = posted(session)?;
+    let (k, v) = (fit.b.len(), &fit.v);
     let mut terms = Vec::new();
-    let mut useds = Vec::new();
     let mut n_unnamed = 0usize;
     for (name, text) in parse_terms(main)? {
-        let mut used = Vec::new();
-        let rewritten =
-            expand_logit_functions(&rewrite_refs(&text, &stripes, &se, prefix, &mut used)?);
         let name = match name {
             Some(n) => n,
             None => {
@@ -384,41 +427,14 @@ pub fn exec_nlcom(session: &mut StataSession, rest: &str) -> Result<(), SessionE
                 format!("_nl_{n_unnamed}")
             }
         };
-        terms.push(NlTerm {
-            name,
-            text,
-            rewritten,
-        });
-        useds.push(used);
+        terms.push(NlTerm { name, text });
     }
-
-    // Evaluate values and gradients; always drop the temporary scalars afterwards.
-    let mut values = Vec::with_capacity(terms.len());
-    let mut grads = Vec::with_capacity(terms.len());
-    let outcome = (|| -> Result<(), SessionError> {
-        for (term, used) in terms.iter().zip(&useds) {
-            let value = eval_at(session, term, prefix, &b, used)?;
-            if !value.is_finite() {
-                return Err(SessionError::runtime(
-                    498,
-                    format!("expression ({}) evaluates to missing", term.text),
-                ));
-            }
-            let mut g = vec![0.0; k];
-            for &j in used {
-                g[j] = derivative(session, term, prefix, &b, used, j)?;
-            }
-            values.push(value);
-            grads.push(g);
-        }
-        Ok(())
-    })();
-    for used in &useds {
-        for &j in used {
-            session.remove_scalar(&format!("{prefix}{j}"));
-        }
-    }
-    outcome?;
+    let texts: Vec<String> = terms.iter().map(|term| term.text.clone()).collect();
+    let missing = |at: usize| {
+        let text = format!("expression ({}) evaluates to missing", texts[at]);
+        SessionError::runtime(498, text)
+    };
+    let (values, grads) = values_and_gradients(session, &fit, &texts, &missing)?;
 
     let m = terms.len();
     let mut vout = vec![0.0; m * m];

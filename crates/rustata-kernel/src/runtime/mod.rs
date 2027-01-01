@@ -861,7 +861,7 @@ fn classify_by_command(
         | "pwcorr" | "cor" | "corr" | "corre" | "correl" | "correla"
         | "correlat" | "correlate" | "ttest" | "ranksum" | "kwallis" | "median" | "spearman"
         | "prtest" | "bitest" | "ci" | "means" | "ameans" | "gmeans" | "hmeans" | "swilk"
-        | "xtsum" | "sdtest" | "oneway" | "signtest" | "pcorr" | "robvar" | "stdes"
+        | "xtsum" | "xttab" | "xttrans" | "sdtest" | "oneway" | "signtest" | "pcorr" | "robvar" | "stdes"
         | "stdescribe" | "stsum" | "pl" | "plo" | "plot" | "tabd" | "tabdi" | "tabdis" | "tabdisp" => {
             ByClass::PerGroup
         }
@@ -1064,15 +1064,17 @@ fn dispatch_with_by_prefix(
     {
         return Err(SessionError::runtime(190, "in may not be combined with by"));
     }
-    // The panels that `xtsum, i()` declares would be lost: each group runs on a copy of its rows.
-    if cmd_lower == "xtsum"
+    // The panels that `i()` declares would be lost: each group runs on a copy of its rows.
+    if matches!(cmd_lower.as_str(), "xtsum" | "xttab")
         && class == ByClass::PerGroup
         && let Ok(clauses) = relocate_clauses(rest, &cmd_lower)
         && let Ok(given) =
             crate::commands::parse_options(crate::commands::split_options(&clauses).1)
         && given.iter().any(|option| option.raw_name == "i")
     {
-        return Err(SessionError::not_implemented("by ...: xtsum, i()"));
+        return Err(SessionError::not_implemented(format!(
+            "by ...: {cmd_lower}, i()"
+        )));
     }
     match class {
         ByClass::OneCall => {
@@ -2110,6 +2112,8 @@ fn run_command(
         "iis" => crate::commands::panel::exec_iis(session, rest)?,
         "tis" => crate::commands::panel::exec_tis(session, rest)?,
         "xtsum" => crate::commands::panel::exec_xtsum(session, rest)?,
+        "xttab" => crate::commands::panel_tables::exec_xttab(session, rest)?,
+        "xttrans" => crate::commands::panel_tables::exec_xttrans(session, rest)?,
         "xtdes" | "xtdesc" | "xtdescr" | "xtdescri" | "xtdescrib" | "xtdescribe" => {
             crate::commands::panel::exec_xtdescribe(session, rest)?
         }
@@ -2633,6 +2637,9 @@ fn run_command(
                 rest.to_string()
             };
             crate::estimation::stepwise::exec_stepwise(session, &full)?;
+        }
+        "testnl" if session.program("testnl").is_none() => {
+            crate::estimation::testnl::exec_testnl(session, rest)?
         }
         "nlcom" if session.program("nlcom").is_none() => {
             crate::estimation::nlcom::exec_nlcom(session, rest)?

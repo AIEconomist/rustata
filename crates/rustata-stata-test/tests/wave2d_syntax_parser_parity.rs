@@ -24416,3 +24416,245 @@ frame change out
     .concat();
     run_wave2d(&DiffCase::new("small_forms_of_common_commands", script).compare_dataset(true));
 }
+
+/// `posted` runs a command and posts its return code and the numbers of `r()`; `printed` keeps what
+/// it prints, line by line.
+const RESULT_PROGRAMS: &str = r##"
+clear
+set obs 60
+gen id = 1 + int((_n-1)/6)
+gen t = 1 + mod(_n-1, 6)
+gen x = sin(_n) + 2
+gen z = cos(_n*3) + 3
+gen u = mod(_n*7, 11)
+gen v = mod(_n*5, 7)
+gen y = 1 + .1*x - 0.1*z + .03*u + .05*v + mod(_n, 7)/5
+gen y2 = x + mod(_n, 5)
+gen d = y > 1.9
+gen w = 1 + mod(_n, 3)
+gen s = 1 + mod(int(_n*1.7), 3)
+replace s = . in 9
+replace s = .a in 10
+gen f = s/3
+gen s2 = cond(id < 5, 1, s)
+gen gap = t + 5*(t > 4)
+gen str2 st = cond(mod(_n,3) == 0, "a", "b")
+label define sl 1 "one" 2 "a very long label here"
+gen labelled = s
+label values labelled sl
+label variable labelled "My label of this variable"
+xtset id t
+frame create out str200 found double(value)
+program posted, rclass
+    capture `0'
+    local rc = _rc
+    local scalars : r(scalars)
+    local scalars : list sort scalars
+    local shown
+    foreach name of local scalars {
+        local shown "`shown' `name' `=string(r(`name'), "%7.5g")'"
+    }
+    frame post out (`"`0':`shown'"') (`rc')
+    local matrices : r(matrices)
+    local matrices : list sort matrices
+    foreach name of local matrices {
+        tempname m
+        matrix `m' = r(`name')
+        local sum 0
+        forvalues i = 1/`=rowsof(`m')' {
+            forvalues j = 1/`=colsof(`m')' {
+                local sum = `sum' + cond(missing(`m'[`i',`j']), 1000, `m'[`i',`j'])*(`i' + 7*`j')
+            }
+        }
+        frame post out (`"`name': `: rowfullnames `m'' / `: colfullnames `m''"') (`sum')
+    }
+end
+program printed
+    quietly log using printed.txt, text replace name(printed)
+    display "<<<"
+    capture noisily `0'
+    display ">>>"
+    quietly log close printed
+    tempname fh
+    file open `fh' using printed.txt, read text
+    file read `fh' line
+    local inside 0
+    while !r(eof) {
+        if `"`line'"' == ">>>" local inside 0
+        if `inside' & `"`line'"' != "" frame post out (`"`line'"') (.)
+        if `"`line'"' == "<<<" local inside 1
+        file read `fh' line
+    }
+    file close `fh'
+end
+"##;
+
+#[test]
+fn tests_of_nonlinear_equations_parity() {
+    let script = [
+        RESULT_PROGRAMS,
+        r##"
+posted testnl _b[x] = 2
+quietly regress y x z
+foreach command in "_b[x] = 2" "(_b[x]*_b[z] = -1) (_b[x] = 2)" "_b[x]^2 = _b[z]^2 = 4" "(_b[x] = 2) (_b[x]*3 = 6)" "_b[x]*_b[z] = -1, df(20)" "(_b[x] = 2) (_b[z] = 1), mtest(holm) df(12)" "(_b[x] = 2) (2*_b[x] = 4) (_b[z] = 1), mtest(sidak)" "_b[x] = _se[x]" "2 = 2" "ln(_b[x]-9) = 1" "_b[x]" "_b[q] = 1" "x = 2" "_b[x] = 2, df(0)" "_b[x] = 2, df(.)" "_b[x] = 2, level(90)" "_b[x] = 2, nosvyadjust" {
+    posted testnl `command'
+}
+printed testnl _b[x]=_b[z]=_b[_cons], df(20)
+printed testnl (_b[x] = 2) (_b[z] = -0.5), mtest(b)
+quietly sureg (y x z) (y2 x)
+posted testnl [y]_b[x] = [y2]_b[x]
+posted testnl _b[y:x] = _b[y2:x]
+quietly svyset id [pw=w]
+quietly svy: regress y x z
+posted testnl (_b[x] = 2) (_b[z] = -0.4)
+posted testnl (_b[x] = 2) (_b[z] = -0.4), df(6)
+posted testnl (_b[x] = 2) (_b[z] = -0.4), nosvyadjust
+quietly logit d x z
+posted testnl exp(_b[x]) = 1
+posted testnl (_b[x]^2 = 4) (_b[x] = 2)
+capture testnl _b[x] = e(N)
+frame post out ("e()") (_rc)
+frame change out
+"##,
+    ]
+    .concat();
+    let case = DiffCase::new("tests_of_nonlinear_equations", script).compare_dataset(true);
+    run_wave2d(&case.tolerances(1e-7, 1e-7));
+}
+
+#[test]
+fn single_tests_next_to_a_joint_one_parity() {
+    let script = [
+        RESULT_PROGRAMS,
+        r##"
+quietly regress y x z u v
+foreach options in mt "mtest(b)" "mtest(sid)" "mtest(noadj)" "mtest()" "mtest(n)" "mtest(B)" "MTEST" "mtest(zz)" "mtest(b) mtest(s)" "mtest df(10)" "mtest(b) notest" {
+    posted test x z u v, `options'
+}
+posted test (x = 1) (2*x = 2) (z = 1), mtest(b)
+posted test x, mtest
+posted test (x = x), mtest
+quietly test x
+posted test z, accumulate mtest(b)
+posted test x z u v, mtest(h)
+printed test (x=0) (z=.1) (u=0) (v=0) (2*x=0) (x+u=0) (3*z=.3) (2*v=0) (_cons=1) (2*_cons=2), mtest
+quietly logit d x z
+printed test x z, mtest(s)
+quietly svyset id [pw=w]
+quietly svy: regress y x z
+posted test x z, mtest(s)
+frame change out
+"##,
+    ]
+    .concat();
+    let case = DiffCase::new("single_tests_next_to_a_joint_one", script).compare_dataset(true);
+    run_wave2d(&case.tolerances(1e-7, 1e-7));
+}
+
+#[test]
+fn panel_tables_and_sums_over_groups_parity() {
+    let script = [
+        RESULT_PROGRAMS,
+        r##"
+foreach rest in "s" "f in 1/20" "st" "s u" "s, foo" "nosuch" "s if x > 9" "L.s" "s [fw=w]" {
+    posted xttab `rest'
+    posted xttrans `rest'
+}
+posted xttab
+posted xttrans
+printed xttab labelled
+printed xttrans s2 in 1/50, freq
+posted xttrans s if x != t, i(id) t(t)
+posted xttrans s, i(t)
+posted xttab s, i(t)
+frame post out ("`: char _dta[_TSpanel]' `: char _dta[_TStvar]'") (.)
+posted xttrans s
+xtset, clear
+posted xttrans s, t(t)
+posted xttrans s, i(id) t(t)
+frame post out ("`: char _dta[_TSpanel]' `: char _dta[_TStvar]'") (.)
+posted xttrans s if id > 3
+xtset id gap
+posted xttrans s, fre
+sort x
+posted xttab s in 1/20
+frame post out ("`: sortedby'") (x[1])
+sort id t
+posted matrix opaccum A = x z, group(id) opvar(y)
+matrix list A
+foreach rest in "x z, group(id) opvar(y)" "x s if t != 2 in 2/40, group(id) opvar(y) nocons" ", group(id) opvar(y)" "x, group(id) opvar(s)" "x, group(t) opvar(y)" "x, group(id)" "x, opvar(y)" "x [aw=w], group(id) opvar(y)" "i.s, group(id) opvar(y)" "x, group(nosuch) opvar(y)" "x, group(id) opvar(y) dev" {
+    matrix A = J(1,1,.)
+    posted matrix opaccum A = `rest'
+    frame post out ("`: colfullnames A' / `: rowfullnames A'") (trace(A))
+    frame post out ("") (A[rowsof(A),1])
+}
+matrix A == J(2,2,3)
+matrix A[1+1,2]==r(N)
+frame post out ("==") (A[1,1] + 10*A[2,2])
+char x[a] "one two"
+char x[b] 5
+char s[a] old
+char s[c] keep
+foreach rest in "x s" "x s, rep" "s" "s x t" "s nosuch" "_dta x" "x s, replace" {
+    posted char rename `rest'
+    local of_x : char x[]
+    local of_s : char s[]
+    frame post out ("`: list sort of_x' / `: list sort of_s' / `: char s[a]'") (.)
+}
+frame change out
+"##,
+    ]
+    .concat();
+    run_wave2d(&DiffCase::new("panel_tables_and_sums_over_groups", script).compare_dataset(true));
+}
+
+#[test]
+fn leftovers_of_group_commands_and_options_parity() {
+    let script = [
+        PREFIX_DATA,
+        r##"
+* The number of random numbers that the sorts take, seen in the order of ties afterwards.
+gen p6 = 1 + int((_n - 1)/10)
+foreach clauses in "" "if t <= 50" "if t > 10" "if t != 30" {
+    foreach group in g o p6 {
+        sort t
+        set sortseed 777
+        quietly statsby m=r(mean) `clauses', by(`group') saving(sorted, replace): summarize x
+        sort o
+        frame post out ("`group' `clauses'") (t[1]) (t[31])
+    }
+}
+sort t
+foreach list in `""r(mean)" (r(sd))"' `""m=" (r(mean))"' `""_b"=r(mean)"' `""r(mean)" r(sd)"' {
+    capture statsby `list', by(g) saving(listed, replace): summarize x
+    local rc = _rc
+    capture rolling `list', window(20) stepsize(20) saving(listed, replace): summarize x
+    frame post out (`"`list'"') (`rc') (_rc)
+}
+gen byte flag = mod(t, 2)
+quietly regress y2 z
+quietly statsby n=1, by(g) saving(listed, replace): ereturn post, esample(flag)
+frame post out ("fit: `e(cmd)'") (e(N)) (.)
+quietly svyset t
+foreach options in "STUBW(20)" "stubw(20) stubw(20)" "stubw(abc)" "stubw(2.5)" "stubw(-1)" "cellw" "csepwidth(2)" "missing" "mis" {
+    capture svy: tabulate g o, `options'
+    frame post out ("svy: tabulate, `options'") (_rc) (.)
+}
+foreach options in comma Comma "comma(1)" "comma comma" wide "wide(1)" noquote NOQ nolabel missing {
+    capture outfile t x using small.txt in 1/2, `options' replace
+    frame post out ("outfile, `options'") (_rc) (.)
+}
+keep t x
+rename x other
+quietly save touching, replace
+capture merge t using"touching"
+frame post out ("merge") (_rc) (.)
+capture joinby t using"touching"
+frame post out ("joinby") (_rc) (_N)
+frame change out
+"##,
+    ]
+    .concat();
+    let case = DiffCase::new("leftovers_of_group_commands_and_options", script);
+    run_wave2d(&case.compare_dataset(true));
+}
