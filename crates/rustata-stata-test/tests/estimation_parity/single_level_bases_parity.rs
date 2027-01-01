@@ -200,9 +200,8 @@ fn bases_that_a_level_swallows() {
         ib(last).(2.g#c.x) i.g#c.x x; ib3.(2.g#h) x; ib3.(2.g#2.h) x; ib3.g#2.g x; \
         ib3.g#2.g 4.g x; ib3.g#2.g 4.g#c.x x";
     let lists: Vec<&str> = lists.split("; ").collect();
-    let fit = ["regress y @"];
+    let (fit, old) = (["regress y @"], ["version 14: regress y @"]);
     compare("single_levels_swallowed", &["2 g"], &fit, &lists);
-    let old = ["version 14: regress y @"];
     compare("single_levels_swallowed_old", &["2 g"], &old, &lists);
     let run = "ib3.g##(2.g#c.x) x; ib3.g##2.g##c.x; i.(3b.g ib3.g#2.g 4.g#c.x) x";
     let run: Vec<&str> = run.split("; ").collect();
