@@ -14,6 +14,7 @@ use crate::estimation::postest::{MATRIX_SCALAR_FUNCS, matching_close, split_top_
 use crate::runtime::str_expr::{self, BoundStrNum};
 use crate::session::{SessionError, StataMissing, StataScalar, StataSession};
 use rustata_mata::vmath;
+use rustata_mata::wide::wide;
 
 mod branches;
 mod groups;
@@ -522,6 +523,14 @@ fn float_cell_to_packed(raw: f32) -> f64 {
 /// of numeric column `col`, dispatching on storage type once per block.
 #[inline]
 pub(crate) fn col_fill_packed_block(col: &ColumnData, start: usize, out: &mut [f64]) {
+    wide(
+        #[inline(always)]
+        || column_block(col, start, out),
+    );
+}
+
+#[inline(always)]
+fn column_block(col: &ColumnData, start: usize, out: &mut [f64]) {
     let len = out.len();
     match col {
         ColumnData::Double(v) => {
@@ -782,6 +791,14 @@ fn finite_pair(x: f64, y: f64) -> (f64, f64) {
 
 #[inline]
 fn eval_binary_block(op: BinaryOp, a: &mut [f64], b: &[f64]) {
+    wide(
+        #[inline(always)]
+        || binary_block(op, a, b),
+    );
+}
+
+#[inline(always)]
+fn binary_block(op: BinaryOp, a: &mut [f64], b: &[f64]) {
     debug_assert_eq!(a.len(), b.len());
     match op {
         BinaryOp::Add => {
@@ -867,8 +884,39 @@ fn eval_binary_block(op: BinaryOp, a: &mut [f64], b: &[f64]) {
     }
 }
 
+/// The same power of every number of a block: a product of equal factors, as [`vmath::power`] works it out for a whole
+/// `exponent` up to 64.
+#[inline(always)]
+fn whole_power(a: &mut [f64], exponent: f64) {
+    let mut factors = [0.0; FLAT_BLOCK_LEN];
+    for (factor, product) in factors.iter_mut().zip(a.iter_mut()) {
+        let x = if *product <= MAX_STATA_DOUBLE {
+            *product
+        } else {
+            f64::NAN
+        };
+        *factor = if exponent < 0.0 { 1.0 / x } else { x };
+        // No number stays none, also as power of zero.
+        *product = if x.is_nan() { x } else { 1.0 };
+    }
+    for _ in 0..exponent.abs() as u32 {
+        for (product, factor) in a.iter_mut().zip(&factors) {
+            *product *= factor;
+        }
+    }
+    a.iter_mut().for_each(|v| *v = pack_f64(*v));
+}
+
 #[inline]
 fn eval_binary_block_const_rhs(op: BinaryOp, a: &mut [f64], rhs: f64) {
+    wide(
+        #[inline(always)]
+        || block_and_number(op, a, rhs),
+    );
+}
+
+#[inline(always)]
+fn block_and_number(op: BinaryOp, a: &mut [f64], rhs: f64) {
     match op {
         BinaryOp::Add => {
             if rhs > MAX_STATA_DOUBLE {
@@ -927,14 +975,9 @@ fn eval_binary_block_const_rhs(op: BinaryOp, a: &mut [f64], rhs: f64) {
                 a.fill(PACKED_MISSING_DOT);
                 return;
             }
-            if rhs == 2.0 {
-                for sa in a.iter_mut() {
-                    *sa = if *sa <= MAX_STATA_DOUBLE {
-                        pack_f64(*sa * *sa)
-                    } else {
-                        PACKED_MISSING_DOT
-                    };
-                }
+            if rhs.abs() <= 64.0 && rhs.fract() == 0.0 {
+                a.chunks_mut(FLAT_BLOCK_LEN)
+                    .for_each(|a| whole_power(a, rhs));
                 return;
             }
             vmath::powers(a, |_, x| finite_pair(x, rhs));
@@ -993,6 +1036,14 @@ fn eval_binary_block_const_rhs(op: BinaryOp, a: &mut [f64], rhs: f64) {
 
 #[inline]
 fn eval_binary_block_const_lhs(op: BinaryOp, lhs: f64, b: &mut [f64]) {
+    wide(
+        #[inline(always)]
+        || number_and_block(op, lhs, b),
+    );
+}
+
+#[inline(always)]
+fn number_and_block(op: BinaryOp, lhs: f64, b: &mut [f64]) {
     match op {
         BinaryOp::Add => {
             if lhs > MAX_STATA_DOUBLE {
@@ -1107,6 +1158,14 @@ fn eval_binary_block_const_lhs(op: BinaryOp, lhs: f64, b: &mut [f64]) {
 
 #[inline]
 fn eval_unary_block(op: UnaryOp, a: &mut [f64]) {
+    wide(
+        #[inline(always)]
+        || unary_block(op, a),
+    );
+}
+
+#[inline(always)]
+fn unary_block(op: UnaryOp, a: &mut [f64]) {
     match op {
         UnaryOp::Plus => {}
         UnaryOp::Neg => {
@@ -1522,6 +1581,31 @@ fn remainder(x: f64, y: f64) -> f64 {
     if rest < 0.0 { rest + y } else { rest }
 }
 
+/// `mod(x, y)` for packed values.
+#[inline(always)]
+fn remainder_packed(x: f64, y: f64) -> f64 {
+    if (x <= MAX_STATA_DOUBLE) & (y <= MAX_STATA_DOUBLE) & (y > 0.0) {
+        pack_f64(remainder(x, y))
+    } else {
+        PACKED_MISSING_DOT
+    }
+}
+
+/// `clip(x, lo, hi)` for packed values.
+#[inline(always)]
+fn clip_packed(x: f64, lo: f64, hi: f64) -> f64 {
+    let (has_lo, has_hi) = (lo <= MAX_STATA_DOUBLE, hi <= MAX_STATA_DOUBLE);
+    let raised = if has_lo { x.max(lo) } else { x };
+    let clipped = pack_f64(if has_hi { raised.min(hi) } else { raised });
+    if x > MAX_STATA_DOUBLE {
+        x
+    } else if has_lo & has_hi & (lo > hi) {
+        PACKED_MISSING_DOT
+    } else {
+        clipped
+    }
+}
+
 /// `round(x, y)`. Black-box Stata 19.5: `y` may be negative, and `.a` stays `.a`.
 fn round_to(x: StataNum, y: StataNum) -> StataNum {
     match (x, y) {
@@ -1555,7 +1639,7 @@ impl UnaryMathFn {
         )
     }
 
-    #[inline]
+    #[inline(always)]
     fn eval_finite(self, v: f64) -> Option<f64> {
         match self {
             Self::Abs => Some(v.abs()),
@@ -1692,9 +1776,82 @@ impl UnaryMathFn {
                 |v| finite(v).map(num_fns::density_exponent),
                 |_, e| e / num_fns::SQRT_2PI,
             ),
+            // A loop of its own for each of these, so that no row asks which function it is.
+            Self::Abs => each(
+                values,
+                #[inline(always)]
+                |v| Self::Abs.eval_packed(v),
+            ),
+            Self::Sqrt => each(
+                values,
+                #[inline(always)]
+                |v| Self::Sqrt.eval_packed(v),
+            ),
+            Self::Floor => each(
+                values,
+                #[inline(always)]
+                |v| Self::Floor.eval_packed(v),
+            ),
+            Self::Ceil => each(
+                values,
+                #[inline(always)]
+                |v| Self::Ceil.eval_packed(v),
+            ),
+            Self::Int | Self::Trunc => each(
+                values,
+                #[inline(always)]
+                |v| Self::Int.eval_packed(v),
+            ),
+            Self::Round1 => each(
+                values,
+                #[inline(always)]
+                |v| Self::Round1.eval_packed(v),
+            ),
+            Self::Sign => each(
+                values,
+                #[inline(always)]
+                |v| Self::Sign.eval_packed(v),
+            ),
             _ => values.iter_mut().for_each(|v| *v = self.eval_packed(*v)),
         }
     }
+}
+
+/// `f` of every value, in wide registers. `f` needs `#[inline(always)]` code.
+#[inline]
+fn each(values: &mut [f64], f: impl Fn(f64) -> f64) {
+    wide(
+        #[inline(always)]
+        || values.iter_mut().for_each(|v| *v = f(*v)),
+    );
+}
+
+/// The same for `f` of two values for each row. The result takes the place of the first one.
+#[inline]
+fn each_pair(first: &mut [f64], second: &[f64], f: impl Fn(f64, f64) -> f64) {
+    wide(
+        #[inline(always)]
+        || {
+            let rows = first.iter_mut().zip(second);
+            rows.for_each(|(x, &y)| *x = f(*x, y));
+        },
+    );
+}
+
+/// The same for `f` of three values for each row.
+#[inline]
+fn each_of_three(
+    first: &mut [f64],
+    (second, third): (&[f64], &[f64]),
+    f: impl Fn(f64, f64, f64) -> f64,
+) {
+    wide(
+        #[inline(always)]
+        || {
+            let rows = first.iter_mut().zip(second).zip(third);
+            rows.for_each(|((x, &y), &z)| *x = f(*x, y, z));
+        },
+    );
 }
 
 /// Block size (in rows) for vectorized [`FlatBoundProg`] chunk evaluation (`8 * 64 * 8 = 4 KiB`
@@ -2819,8 +2976,16 @@ impl FlatBoundProg {
             let stack = &mut *run.stack;
             match op {
                 FlatOp::Const(ci) => {
-                    stack[sp][..len].fill(consts[ci as usize]);
-                    sp += 1;
+                    let number = consts[ci as usize];
+                    let next = self.ops[pc..steps.end].first();
+                    if let (true, Some(op)) = (sp > base, next.and_then(|op| op.as_binary_op())) {
+                        // The right side of an operator, which needs no block of its own.
+                        eval_binary_block_const_rhs(op, &mut stack[sp - 1][..len], number);
+                        pc += 1;
+                    } else {
+                        stack[sp][..len].fill(number);
+                        sp += 1;
+                    }
                 }
                 FlatOp::Col(slot) => {
                     let dst = &mut stack[sp][..len];
@@ -2996,55 +3161,29 @@ impl FlatBoundProg {
                 FlatOp::UnaryMath(func) => {
                     func.eval_block(&mut stack[sp - 1][..len]);
                 }
-                FlatOp::IsMissing => {
-                    for x in &mut stack[sp - 1][..len] {
-                        *x = if *x > MAX_STATA_DOUBLE { 1.0 } else { 0.0 };
-                    }
-                }
+                FlatOp::IsMissing => each(
+                    &mut stack[sp - 1][..len],
+                    #[inline(always)]
+                    |x| f64::from(u8::from(x > MAX_STATA_DOUBLE)),
+                ),
                 FlatOp::Round2 => {
                     let (left, right) = stack.split_at_mut(sp - 1);
-                    for (sx, &sy) in left[sp - 2][..len].iter_mut().zip(&right[0][..len]) {
-                        *sx = round_packed(*sx, sy);
-                    }
+                    each_pair(&mut left[sp - 2][..len], &right[0][..len], round_packed);
                     sp -= 1;
                 }
                 FlatOp::Mod => {
                     let (left, right) = stack.split_at_mut(sp - 1);
-                    for (sx, &sy) in left[sp - 2][..len].iter_mut().zip(&right[0][..len]) {
-                        let x = *sx;
-                        *sx = if x <= MAX_STATA_DOUBLE && sy <= MAX_STATA_DOUBLE && sy > 0.0 {
-                            pack_f64(remainder(x, sy))
-                        } else {
-                            PACKED_MISSING_DOT
-                        };
-                    }
+                    each_pair(&mut left[sp - 2][..len], &right[0][..len], remainder_packed);
                     sp -= 1;
                 }
                 FlatOp::Clip => {
                     let (s0, rest) = stack.split_at_mut(sp - 2);
                     let (s1, s2) = rest.split_at_mut(1);
-                    let xs = &mut s0[sp - 3][..len];
-                    let los = &s1[0][..len];
-                    let his = &s2[0][..len];
-                    for i in 0..len {
-                        let x = xs[i];
-                        let lo = los[i];
-                        let hi = his[i];
-                        xs[i] = if x > MAX_STATA_DOUBLE {
-                            x
-                        } else if lo <= MAX_STATA_DOUBLE && hi <= MAX_STATA_DOUBLE && lo > hi {
-                            PACKED_MISSING_DOT
-                        } else {
-                            let mut v = x;
-                            if lo <= MAX_STATA_DOUBLE {
-                                v = v.max(lo);
-                            }
-                            if hi <= MAX_STATA_DOUBLE {
-                                v = v.min(hi);
-                            }
-                            pack_f64(v)
-                        };
-                    }
+                    each_of_three(
+                        &mut s0[sp - 3][..len],
+                        (&s1[0][..len], &s2[0][..len]),
+                        clip_packed,
+                    );
                     sp -= 2;
                 }
                 FlatOp::Min(k) | FlatOp::Max(k) => {
@@ -3052,42 +3191,49 @@ impl FlatBoundProg {
                     let count = k as usize;
                     let start = sp - count;
                     let (head, tail) = stack.split_at_mut(start + 1);
-                    let acc = &mut head[start][..len];
-                    for dst in acc.iter_mut() {
-                        *dst = if *dst <= MAX_STATA_DOUBLE {
-                            pack_f64(*dst)
-                        } else {
-                            PACKED_MISSING_DOT
-                        };
-                    }
-                    for other in &tail[..count - 1] {
-                        for (dst, &v) in acc.iter_mut().zip(&other[..len]) {
-                            if v <= MAX_STATA_DOUBLE {
-                                let pv = pack_f64(v);
-                                if *dst > MAX_STATA_DOUBLE
-                                    || if is_min { pv < *dst } else { pv > *dst }
-                                {
-                                    *dst = pv;
-                                }
+                    let best = &mut head[start][..len];
+                    each(
+                        best,
+                        #[inline(always)]
+                        |x| {
+                            if x <= MAX_STATA_DOUBLE {
+                                pack_f64(x)
+                            } else {
+                                PACKED_MISSING_DOT
                             }
-                        }
+                        },
+                    );
+                    for other in &tail[..count - 1] {
+                        each_pair(
+                            best,
+                            &other[..len],
+                            #[inline(always)]
+                            |best, x| {
+                                let new = pack_f64(x);
+                                let is_better = if is_min { new < best } else { new > best };
+                                if (x <= MAX_STATA_DOUBLE) & ((best > MAX_STATA_DOUBLE) | is_better)
+                                {
+                                    new
+                                } else {
+                                    best
+                                }
+                            },
+                        );
                     }
                     sp = start + 1;
                 }
                 FlatOp::InRange => {
                     let (s0, rest) = stack.split_at_mut(sp - 2);
                     let (s1, s2) = rest.split_at_mut(1);
-                    let zs = &mut s0[sp - 3][..len];
-                    let a_s = &s1[0][..len];
-                    let b_s = &s2[0][..len];
-                    for i in 0..len {
-                        let z = zs[i];
-                        let a = a_s[i];
-                        let b = b_s[i];
-                        let ok =
-                            z <= MAX_STATA_DOUBLE && (a > MAX_STATA_DOUBLE || z >= a) && z <= b;
-                        zs[i] = if ok { 1.0 } else { 0.0 };
-                    }
+                    each_of_three(
+                        &mut s0[sp - 3][..len],
+                        (&s1[0][..len], &s2[0][..len]),
+                        #[inline(always)]
+                        |z, a, b| {
+                            let is_from = (a > MAX_STATA_DOUBLE) | (z >= a);
+                            f64::from(u8::from((z <= MAX_STATA_DOUBLE) & is_from & (z <= b)))
+                        },
+                    );
                     sp -= 2;
                 }
                 FlatOp::RunningSum(slot) => {
@@ -8144,7 +8290,10 @@ pub(crate) fn checked_draw(value: f64) -> Result<f64, SessionError> {
 
 #[cfg(test)]
 mod tests {
-    use super::{MAX_STATA_DOUBLE, PACKED_MISSING_DOT, UnaryMathFn};
+    use super::{
+        BinaryOp, MAX_STATA_DOUBLE, PACKED_MISSING_DOT, PackedDouble, UnaryMathFn,
+        eval_binary_block, eval_binary_block_const_rhs, numeric_binary,
+    };
 
     #[test]
     fn functions_of_a_block_have_the_bits_of_single_values() {
@@ -8169,13 +8318,64 @@ mod tests {
         ];
         let ordinary = (0..500).map(|i| (f64::from(i) * 0.7).sin() * 30.0);
         let given: Vec<f64> = special.into_iter().chain(ordinary).collect();
-        use UnaryMathFn::{Exp, InvLogit, Ln, Log10, Normal, Sqrt, Trunc};
-        for function in [Exp, InvLogit, Ln, Log10, Normal, Sqrt, Trunc] {
+        use UnaryMathFn::{
+            Abs, Ceil, Exp, Floor, Int, InvLogit, Ln, Log10, Normal, Round1, Sign, Sqrt, Trunc,
+        };
+        for function in [
+            Abs, Ceil, Exp, Floor, Int, InvLogit, Ln, Log10, Normal, Round1, Sign, Sqrt, Trunc,
+        ] {
             let mut block = given.clone();
             function.eval_block(&mut block);
             for (&v, y) in given.iter().zip(block) {
                 let one = function.eval_packed(v);
                 assert_eq!(y.to_bits(), one.to_bits(), "of {v:e}: {y:e}, not {one:e}");
+            }
+        }
+    }
+
+    /// An operator with a number on the right gives the bits of the same operator with a block that holds only this
+    /// number, and of single values.
+    #[test]
+    fn a_number_on_the_right_is_like_a_block_of_it() {
+        let numbers = [
+            0.0,
+            1.0,
+            -1.0,
+            2.0,
+            3.0,
+            -2.0,
+            7.0,
+            63.0,
+            -64.0,
+            65.0,
+            0.5,
+            -0.5,
+            1e-300,
+            1e300,
+            MAX_STATA_DOUBLE,
+            PACKED_MISSING_DOT,
+            // `.a` and `.z`
+            f64::from_bits(PACKED_MISSING_DOT.to_bits() + (1 << 40)),
+            f64::from_bits(PACKED_MISSING_DOT.to_bits() + (26 << 40)),
+        ];
+        let ordinary = (0..150).map(|i| (f64::from(i) * 0.7).sin() * 30.0);
+        let given: Vec<f64> = (numbers.into_iter())
+            .chain([5e-324, -MAX_STATA_DOUBLE])
+            .chain(ordinary)
+            .collect();
+        use BinaryOp::{Add, And, Div, Eq, Ge, Gt, Le, Lt, Mul, Ne, Or, Pow, Sub};
+        for op in [Add, And, Div, Eq, Ge, Gt, Le, Lt, Mul, Ne, Or, Pow, Sub] {
+            for number in numbers {
+                let (mut short, mut long) = (given.clone(), given.clone());
+                eval_binary_block_const_rhs(op, &mut short, number);
+                eval_binary_block(op, &mut long, &vec![number; given.len()]);
+                for ((&v, short), long) in given.iter().zip(short).zip(long) {
+                    let what = format!("{op:?} of {v:e} and {number:e}: {short:e}, {long:e}");
+                    assert_eq!(short.to_bits(), long.to_bits(), "{what}");
+                    let [a, b] = [v, number].map(|x| PackedDouble::from_raw(x).to_stata_num());
+                    let one = numeric_binary(op, a, b).to_packed_double().raw();
+                    assert_eq!(short.to_bits(), one.to_bits(), "{what}, alone {one:e}");
+                }
             }
         }
     }
