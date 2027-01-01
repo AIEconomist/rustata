@@ -1042,7 +1042,13 @@ pub fn exec_spearman(session: &mut StataSession, rest: &str) -> Result<(), Sessi
             used.unselect_missing(column);
         }
     }
-    let (pairs, counts) = rank_correlations(session.processors(), &columns, &used);
+    let (mut pairs, counts) = rank_correlations(session.processors(), &columns, &used);
+    // Black-box Stata 19.5: below version 18 the p-value is that of the t approximation, and the
+    // results name no other.
+    let is_old = session.version_num() < 18.0;
+    if is_old {
+        pairs.iter_mut().for_each(|pair| pair.p = pair.p_tdist);
+    }
 
     let k = vars.len();
     let n_pairs = (k * (k - 1) / 2) as f64;
@@ -1084,6 +1090,7 @@ pub fn exec_spearman(session: &mut StataSession, rest: &str) -> Result<(), Sessi
                     ("skewness", pair.skewness),
                     ("kurtosis", pair.kurtosis),
                 ];
+                last_pair.truncate(if is_old { 2 } else { last_pair.len() });
             }
         }
     }
@@ -1110,7 +1117,9 @@ pub fn exec_spearman(session: &mut StataSession, rest: &str) -> Result<(), Sessi
         for (name, value) in &last_pair {
             set_r_num(session, name, *value);
         }
-        session.r_returns_mut().set_macro("dist", "beta");
+        if !is_old {
+            session.r_returns_mut().set_macro("dist", "beta");
+        }
     }
     if k == 2 {
         session.write_output_line(&format!("Number of obs = {n_last}"));

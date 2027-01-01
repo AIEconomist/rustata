@@ -47,7 +47,7 @@ use crate::dataset::{
     StataStorageType, StataValue, StataVariable,
 };
 use crate::estimation::fixreg_bridge::scale_invariant_rank_row_major;
-use crate::estimation::mean::publish_proportion_r_table;
+use crate::estimation::mean::{default_citype, publish_proportion_r_table};
 use crate::estimation::ml_common::{abbrev, chi2_tail, f_tail};
 use crate::estimation::postest::rewrite_row_expression;
 use crate::estimation::result::{
@@ -64,6 +64,7 @@ use crate::runtime::ado_loader::{OptionToken, split_option_tokens};
 use crate::runtime::ado_spine::is_numeric_display_format;
 use crate::runtime::expr::{ByGroupContext, Expr, parse_expr};
 use crate::runtime::repetitions::{SharedData, repeat_all};
+use crate::runtime::version_number;
 use crate::session::{
     MatrixCell, ReturnStore, SessionError, StataMatrix, StataMissing, StataScalar, StataSession,
 };
@@ -3569,6 +3570,7 @@ fn bootstrap_and_post(
     count_sorts_of_statistics(session, kinds, &reps, (&jackknife, times));
 
     // 5. Optional replicate dataset.
+    let version = version_of_command(&command);
     let (raw_cmdname, cmd_args) = split_bootstrap_command(&command);
     let cmdname = canonical_bootstrap_cmdname(&raw_cmdname);
     let mut command = match cmd_args {
@@ -3703,6 +3705,7 @@ fn bootstrap_and_post(
         model_est,
         cmdname,
         command,
+        version,
         vcetype: if opts.mse { "Bstrap *" } else { "Bootstrap" },
         title: opts.title,
         default_title: "Bootstrap results",
@@ -3769,6 +3772,8 @@ pub(super) struct Replicated {
     pub(super) model_est: Option<EstimationResult>,
     pub(super) cmdname: String,
     pub(super) command: String,
+    /// The [`version_of_command`].
+    pub(super) version: Option<String>,
     pub(super) vcetype: &'static str,
     /// The title asked for, and the one of a command that has none.
     pub(super) title: Option<String>,
@@ -3987,16 +3992,25 @@ impl Replicated {
             post_streg_r_table(&result, dist, session, self.level, self.display);
         } else if self.default_b && cmd == "proportion" && !self.display.notable {
             // Black-box Stata 19.5: `percent` does not count here.
+            let shown_under = session.version().to_string();
+            if let Some(version) = &self.version {
+                session.set_version(version);
+            }
             let options = command_options(cmd, &self.command);
-            let citype = options.iter().rfind(|o| o.name == "citype");
-            let citype = citype.and_then(|o| o.arg.as_deref()).map(str::trim);
-            let citype = citype.filter(|c| !c.is_empty()).unwrap_or("logit");
+            let citypes = options.iter().filter(|o| o.name == "citype");
+            let mut citypes = citypes.map(|o| o.arg.as_deref().map_or("", str::trim));
+            // Black-box Stata 19.5: an empty one does not count next to another.
+            let is_old = session.version_num() < 13.0;
+            let citype = citypes.rfind(|citype| !(is_old && citype.is_empty()));
+            let citype = citype.filter(|citype| !citype.is_empty());
+            let citype = citype.unwrap_or_else(|| default_citype(session));
             let df = self.df_r.unwrap_or(f64::NAN);
             let (stripes, b, mut v) = (&result.stripes, &result.b, result.v.clone());
             // A proportion of zero has no standard error.
             let zeros = (0..b.len()).filter(|&j| b[j] == 0.0);
             zeros.for_each(|j| v[j * b.len() + j] = f64::NAN);
             publish_proportion_r_table(session, stripes, b, &v, df, self.level, citype, false);
+            session.set_version(shown_under);
             let r = session.r_returns_mut();
             r.set_scalar("k_eform", StataScalar::from_f64(0.0));
         } else if session.r_returns().get_matrix("table").is_none() {
@@ -4127,6 +4141,36 @@ pub(crate) fn split_bootstrap_command(command: &str) -> (String, Option<&str>) {
             return (word.to_string(), is_command.then_some(after));
         }
     }
+}
+
+/// The version by which a prefix shows the limits of its `command`, a `proportion`, if that is not the
+/// version in force. Black-box Stata 19.5: the last `version #:` in front of `proportion` decides. With
+/// the option `user` there, and for a program, the limits are always the old ones, which is followed
+/// here where an old version is named.
+pub(super) fn version_of_command(command: &str) -> Option<String> {
+    let command = command.trim();
+    let (name, args) = split_bootstrap_command(command);
+    let before = &command[..command.len() - args.map_or(0, str::len)];
+    let ends_word = |c: char| c.is_whitespace() || c == ',';
+    let versions = before.split(':').filter_map(|mut part| {
+        loop {
+            let (word, rest) = part.trim_start_matches(ends_word).split_once(ends_word)?;
+            if abbrev(&word.to_ascii_lowercase(), "version", 3) {
+                return version_number(rest).ok();
+            }
+            part = rest;
+        }
+    });
+    let versions: Vec<(f64, bool)> = versions.collect();
+    let is_proportion = name.len() >= 4 && "proportion".starts_with(&name);
+    let version = match versions.last() {
+        Some((version, false)) if is_proportion => Some(*version),
+        _ => {
+            let mut versions = versions.iter().map(|(version, _)| *version);
+            versions.find(|&version| version < 13.0)
+        }
+    };
+    version.map(|version| version.to_string())
 }
 
 /// `e(command)` as Stata posts it: the full command name, the arguments with single blanks, and

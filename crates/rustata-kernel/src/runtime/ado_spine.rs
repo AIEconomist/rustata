@@ -27,6 +27,7 @@ use crate::session::{
 
 use super::ado_loader::{bind_command_line, check_brackets, quoted_end, strip_enclosing_quotes};
 use super::ado_support::{bound, settle_result_notes};
+use super::by_groups::{GroupRows, MarkedGroup};
 use super::source::is_valid_stata_name;
 
 // =============================================================================================
@@ -60,9 +61,8 @@ pub(crate) struct ByCall {
     /// First and last observation (1-based) of the group (`_byn1()`, `_byn2()`).
     pub n1: usize,
     pub n2: usize,
-    /// `byable(recall)`: contiguous row range `start..end` of the current group (restricts
-    /// `mark` / `marksample` in O(1) without allocating an O(N) mask per group).
-    pub range: Option<std::ops::Range<usize>>,
+    /// `byable(recall)`: the rows of the group, for `mark` and `marksample`.
+    pub rows: Option<GroupRows>,
 }
 
 /// Per-program-call state (aligned with executing user programs).
@@ -159,10 +159,46 @@ pub struct AdoSpineState {
     pub(crate) graphics_off: bool,
     /// `set checksum on`, which Stata only heeds for files from the internet.
     pub(crate) checksum_on: bool,
-    pub(crate) margins_runs: crate::estimation::margins::MarginsRuns,
+}
+
+/// `set level` and the constraints: all that a fit may read of [`AdoSpineState`]. Whoever asks
+/// [`StataSession::spine_settings`] for them is not noted, so `kept_fits` compares each of them.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct SpineSettings<'a> {
+    pub(crate) level: Option<f64>,
+    /// `clear` takes back `level` alone.
+    pub(crate) level_str: &'a str,
+    pub(crate) constraints: &'a [(u32, String)],
 }
 
 impl AdoSpineState {
+    /// No `..` here: whoever adds a field has to say whether a fit may read it. If in doubt it may
+    /// not: a fit that uses any other field, with [`StataSession::ado_spine`], is not kept.
+    pub(crate) fn settings(&self) -> SpineSettings<'_> {
+        let Self {
+            level,
+            level_str: _,
+            constraints,
+            // Results that a program has put aside.
+            held_estimates: _,
+            restore_stored_estimates: _,
+            held_returns: _,
+            // What belongs to programs, tables, graphs and folders.
+            sysdir_overrides: _,
+            program_frames: _,
+            pending_by: _,
+            tab_objects: _,
+            sersets: _,
+            graphics_off: _,
+            checksum_on: _,
+        } = self;
+        SpineSettings {
+            level: *level,
+            level_str: self.level_str(),
+            constraints,
+        }
+    }
+
     /// The results that `_estimates hold` keeps here.
     pub(crate) fn held_results(&self) -> impl Iterator<Item = &ReturnStore> {
         self.held_estimates
@@ -178,7 +214,6 @@ impl AdoSpineState {
         self.constraints.clear();
         self.tab_objects.clear();
         self.sersets = super::serset::Sersets::default();
-        self.margins_runs = Default::default();
     }
 
     /// Frame exit: estimation results (`_estimates hold`), `r()` results (`_return hold`), and
@@ -204,7 +239,7 @@ impl AdoSpineState {
 #[must_use]
 pub fn confidence_level(session: &StataSession) -> f64 {
     session
-        .ado_spine()
+        .spine_settings()
         .level
         .unwrap_or(crate::estimation::result::DEFAULT_CONFIDENCE_LEVEL)
 }
@@ -229,6 +264,9 @@ pub(crate) fn enter_program(session: &mut StataSession) {
     let by = session.ado_spine_mut().pending_by.take();
     if let Some(by) = &by {
         session.set_local_macro("_byvars", by.byvars.clone());
+        if let Some(rows) = &by.rows {
+            session.set_local_macro("_byindex", rows.variable.clone());
+        }
         if by.onecall && by.rc0 {
             session.set_local_macro("_byrc0", ", rc0");
         }
@@ -277,19 +315,12 @@ fn current_by(session: &StataSession) -> Option<&ByCall> {
         .and_then(|f| f.by.as_ref())
 }
 
-/// The current `byable(recall)` group's contiguous row range (for `mark` / `marksample` without
-/// `noby`), clamped to the current observation count so programs that shrink the dataset (e.g.
-/// `preserve` + `keep in ...`) intersect the group bounds rather than dropping the restriction.
-#[must_use]
-pub(crate) fn by_group_range(session: &StataSession) -> Option<std::ops::Range<usize>> {
-    let n_obs = session.dataset().n_obs();
-    current_by(session)
-        .and_then(|by| by.range.clone())
-        .map(|r| {
-            let start = r.start.min(n_obs);
-            let end = r.end.min(n_obs).max(start);
-            start..end
-        })
+/// The rows of the current `byable(recall)` group, for `mark` and `marksample` without `noby`.
+pub(crate) fn rows_of_by_group(
+    session: &StataSession,
+) -> Result<Option<MarkedGroup>, SessionError> {
+    let rows = current_by(session).and_then(|by| by.rows.as_ref());
+    rows.map(|rows| rows.now(session)).transpose()
 }
 
 /// `_by()`, `_byindex()`, `_byn1()`, `_byn2()`; `None` for any other function name.
@@ -3033,6 +3064,7 @@ fn exec_cscript(session: &mut StataSession, rest: &str) -> Result<(), SessionErr
     // Black-box verified: unlike `clear all`, `cscript` also drops every global macro.
     session.clear_globals();
     session.ado_spine_mut().clear_all();
+    session.margins_runs.clear();
     session.ado_spine_mut().level = None;
     let title = rest.trim();
     session.write_output_line(&"-".repeat(78));

@@ -140,7 +140,7 @@ pub fn exec_use(session: &mut StataSession, rest: &str) -> Result<(), SessionErr
 fn empty_memory(session: &mut StataSession) -> Option<StataDataset> {
     const FREED_FIRST: usize = 256 * 1024 * 1024;
     session.keep_saved_columns();
-    let old = std::mem::replace(session.dataset_mut(), StataDataset::new());
+    let old = session.exchange_dataset(StataDataset::new());
     let row: usize = (old.variables().iter())
         .map(|var| storage_bytes(var.storage_type()))
         .sum();
@@ -195,7 +195,8 @@ impl UseSelector<'_> {
         let test_vars = condition
             .as_ref()
             .and_then(|condition| row_test_vars(condition, file, vars.as_ref()));
-        let is_testable = condition.is_none() || test_vars.is_some();
+        // Without observations the condition is still checked, see `apply_use_subset`.
+        let is_testable = condition.is_none() || test_vars.is_some() && n_obs > 0;
         if is_testable && self.session.row_restriction().is_none() {
             self.result = Some(Ok(()));
             return Ok(DtaSubset {
@@ -233,9 +234,9 @@ impl DtaSelector for UseSelector<'_> {
 
     fn test_rows(&mut self, chunk: StataDataset) -> Option<Vec<bool>> {
         // The condition is evaluated on the data in memory, which are empty by now.
-        *self.session.dataset_mut() = chunk;
+        let empty = std::mem::replace(self.session.dataset_mut(), chunk);
         let mask = eval_row_mask(self.session, self.subset.if_expr.as_deref(), None);
-        *self.session.dataset_mut() = StataDataset::new();
+        *self.session.dataset_mut() = empty;
         mask.map_err(|err| self.result = Some(Err(err))).ok()
     }
 }
@@ -451,10 +452,10 @@ fn use_if_mask(session: &mut StataSession, subset: &UseSubset) -> Result<Vec<boo
     let ast = crate::runtime::expr::parse_expr(cond)?;
     let (uses_n, row_refs) = observation_dependence(&ast);
     let mut running = RunningSums::default();
-    if !uses_n && !row_refs && !calls_running_sum(&ast) {
+    let n = session.dataset().n_obs();
+    if n == 0 || !uses_n && !row_refs && !calls_running_sum(&ast) {
         return eval_row_mask(session, Some(cond), subset.in_range.as_ref());
     }
-    let n = session.dataset().n_obs();
     let candidates: Vec<usize> = match &subset.in_range {
         Some(range) => range.resolve(n)?.collect(),
         None => (0..n).collect(),
@@ -4020,7 +4021,7 @@ fn read_raw_file(
     } else {
         ds.mark_clean();
     }
-    *session.dataset_mut() = ds;
+    session.exchange_dataset(ds);
     session.write_output_line(&format!("({kept_n} observations read)"));
     Ok(())
 }

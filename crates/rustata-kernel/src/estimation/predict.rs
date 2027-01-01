@@ -484,8 +484,10 @@ pub fn exec_pred_se(session: &mut StataSession, rest: &str) -> Result<(), Sessio
 /// commands that are built in here come with their own `predict`.
 pub(crate) fn program_of_predict(session: &StataSession) -> Option<String> {
     let name = session.e_returns().get_macro("predict")?.trim();
-    // `bootstrap` keeps the results of a user's command as a model.
-    let model = (session.active_estimation()).filter(|model| session.program(&model.cmd).is_none());
+    // `bootstrap` keeps the results of a user's command as a model. A kept `margins` is only put back
+    // where there is no such program: `may_be_kept` asks.
+    let is_built_in = |model: &&EstimationResult| !session.has_program_for(&model.cmd);
+    let model = session.active_estimation().filter(is_built_in);
     let own = model.and_then(|model| model.macros.get("predict"));
     let is_other = own.is_none_or(|own| own != name);
     (is_other && (session.program(name).is_some() || has_ado_on_path(session, name)))

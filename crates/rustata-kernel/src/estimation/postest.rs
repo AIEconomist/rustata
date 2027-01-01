@@ -27,8 +27,11 @@ use crate::dataset::{
     ColumnData, FxBuildHasher, StataDataset, StataNum, StataValue, StataVariable,
 };
 use crate::estimation::factor::{FittedColumnSpec, FittedComponent, LevelTag, UnseenLevelPolicy};
+use crate::estimation::matlist::matlist_lines;
+use crate::estimation::matrix_text::matrix_list_lines;
 use crate::estimation::ml_common::in_key_order;
 use crate::estimation::ols_direct::is_exact_fit;
+use crate::estimation::ordered_products::matrix_product;
 use crate::estimation::pair_sums::{PairSums, WeightOrder};
 use crate::estimation::result::{
     AregSampleSignature, EstimationResult, FITTED_DF_R, FeGroupKey, FeKeyAtom, NameNotes,
@@ -388,17 +391,7 @@ fn mat_mul(a: &StataMatrix, b: &StataMatrix) -> Result<StataMatrix, SessionError
     if a.cols != b.rows {
         return Err(conformability());
     }
-    let (av, bv) = (mat_vals(a), mat_vals(b));
-    let mut out = vec![0.0; a.rows * b.cols];
-    for i in 0..a.rows {
-        for j in 0..b.cols {
-            let mut s = 0.0;
-            for k in 0..a.cols {
-                s += av[i * a.cols + k] * bv[k * b.cols + j];
-            }
-            out[i * b.cols + j] = s;
-        }
-    }
+    let out = matrix_product(&mat_vals(a), &mat_vals(b), [a.rows, a.cols, b.cols]);
     Ok(mat_from(
         a.rows,
         b.cols,
@@ -1998,23 +1991,20 @@ pub(crate) fn has_matrix_ref_candidate(session: &StataSession, text: &str) -> bo
 /// Whether `text` contains any matrix scalar function call (`el(`, `rowsof(`, ...), matched
 /// case-insensitively so uppercase/mixed-case calls (`ROWSOF(`, `DIAG0CNT(`) reach
 /// [`rewrite_statement_refs`] for `r(133)` rejection instead of bypassing via `stmt_cache`.
-#[inline]
 pub(crate) fn contains_matrix_scalar_func(text: &str) -> bool {
-    if !text.contains('(') {
-        return false;
-    }
-    if MATRIX_SCALAR_FUNC_CALLS.iter().any(|f| text.contains(f)) {
-        return true;
-    }
-    if !text.bytes().any(|b| b.is_ascii_uppercase()) {
-        return false;
-    }
-    let bytes = text.as_bytes();
-    MATRIX_SCALAR_FUNC_CALLS.iter().any(|call| {
-        let needle = call.as_bytes();
-        bytes
-            .windows(needle.len())
-            .any(|w| w.eq_ignore_ascii_case(needle))
+    // Each of the calls ends with its only parenthesis: one look at the letters before every
+    // parenthesis of the text answers for all of them.
+    text.match_indices('(').any(|(at, _)| {
+        let head = &text.as_bytes()[..=at];
+        MATRIX_SCALAR_FUNC_CALLS.iter().any(|call| {
+            let call = call.as_bytes();
+            let Some(start) = head.len().checked_sub(call.len()) else {
+                return false;
+            };
+            let last = call.len() - 2;
+            head[start + last].to_ascii_lowercase() == call[last]
+                && head[start..].eq_ignore_ascii_case(call)
+        })
     })
 }
 
@@ -7345,74 +7335,30 @@ fn fmt_cell(v: f64) -> String {
 }
 
 fn matrix_list(session: &mut StataSession, text: &str) -> Result<(), SessionError> {
-    let (main, _) = crate::commands::split_options(text);
+    let (main, options) = crate::commands::split_options(text);
     let name = main.trim();
-    let m = command_matrix(session, name)?.clone();
-    print_matrix(session, name, &m);
+    let m = command_matrix(session, name)?;
+    let lines = matrix_list_lines(name, m, options, session.linesize())?;
+    for line in lines {
+        session.write_output_line(&line);
+    }
     Ok(())
 }
 
 /// `matlist matrix_exp [, options]`: display the value of a matrix expression (a matrix name,
 /// a subscripted range such as `A[1..k, 1..6]`, or any expression `matrix define` accepts).
-/// The display options (`format()`, `title()`, `nodotz`, ...) only change the layout and are
-/// accepted without effect on the listing.
 pub fn exec_matlist(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
-    // The options start at the first comma outside brackets, parentheses and quotes (the
-    // subscript `A[1..k, 1..6]` holds one).
-    let mut depth = 0usize;
-    let mut quoted = false;
-    let mut cut = rest.len();
-    for (i, c) in rest.char_indices() {
-        match c {
-            '"' => quoted = !quoted,
-            '(' | '[' if !quoted => depth += 1,
-            ')' | ']' if !quoted => depth = depth.saturating_sub(1),
-            ',' if !quoted && depth == 0 => {
-                cut = i;
-                break;
-            }
-            _ => {}
-        }
-    }
-    let text = rest[..cut].trim();
-    if text.is_empty() {
-        return Err(SessionError::syntax("matrix expression required"));
+    let (text, options) = crate::commands::split_options(rest);
+    if text.trim().is_empty() {
+        let message = "matrix name or matrix expression required";
+        return Err(SessionError::runtime(100, message));
     }
     // Black-box Stata 19.5: the results that a program is going to return are missing here.
-    let m = matrix_expression(session, text, None)?;
-    print_matrix(session, "", &m);
-    Ok(())
-}
-
-fn print_matrix(session: &mut StataSession, name: &str, m: &StataMatrix) {
-    let mut lines = if name.is_empty() {
-        Vec::new()
-    } else {
-        vec![format!("{name}[{},{}]", m.rows, m.cols)]
-    };
-    let label = |s: &(String, String)| {
-        if s.0.is_empty() {
-            s.1.clone()
-        } else {
-            format!("{}:{}", s.0, s.1)
-        }
-    };
-    let header: String = m
-        .col_stripes
-        .iter()
-        .map(|s| format!("{:>11}", label(s)))
-        .collect();
-    lines.push(format!("{:13}{header}", ""));
-    let v = mat_vals(m);
-    for i in 0..m.rows {
-        let row: String = (0..m.cols)
-            .map(|j| format!("{:>11}", fmt_cell(v[i * m.cols + j])))
-            .collect();
-        lines.push(format!("{:>12} {row}", label(&m.row_stripes[i])));
-    }
-    for line in lines {
+    let m = matrix_expression(session, text.trim(), None)?;
+    for line in matlist_lines(&m, options, session.linesize())? {
         session.write_output_line(&line);
     }
+    Ok(())
 }
 
 // =============================================================================================
@@ -9238,7 +9184,7 @@ pub fn exec_ereturn_post(
     let mut native = None;
     session.swap_active_estimation(&mut native);
     if !repost && !options.noclear {
-        session.clear_estimation();
+        session.clear_estimation_here();
         native = None;
     }
     let changed = Reposted {
@@ -12736,7 +12682,7 @@ pub fn exec_ttest(session: &mut StataSession, rest: &str) -> Result<(), SessionE
     let level = parse_level(session, opts)?;
     let alpha = (1.0 - level / 100.0) / 2.0;
     let (body, if_expr, in_range) = crate::commands::extract_if_in(main)?;
-    let sample = if session.dataset().n_obs() == 0 {
+    let sample = if session.dataset().n_obs() == 0 && if_expr.is_none() {
         RowSelection::All(0)
     } else {
         eval_row_selection(session, if_expr.as_deref(), in_range.as_ref())?
@@ -13233,7 +13179,7 @@ fn two_sample_summary(
 /// - `I_x(a - 1, b) = I_x(a, b) + g(a - 1, b, x)`, `g(a - 1) = g(a) * a / ((a - 1 + b) * x)`
 ///
 /// where `g(a, b, x) = Gamma(a + b) / (Gamma(a + 1) * Gamma(b)) * x^a * (1 - x)^b`.
-fn noncentral_t_cdf(df: f64, ncp: f64, t: f64) -> f64 {
+pub(crate) fn noncentral_t_cdf(df: f64, ncp: f64, t: f64) -> f64 {
     use statrs::function::beta::beta_reg;
     use statrs::function::gamma::ln_gamma;
 
@@ -14158,6 +14104,20 @@ pub fn exec_hausman(session: &mut StataSession, rest: &str) -> Result<(), Sessio
 
     let mut matched: Vec<(String, usize, usize)> = Vec::new();
     let match_eq_pair = |eq_c: &str, eq_e: &str, matched: &mut Vec<(String, usize, usize)>| {
+        // Where the efficient model has each coefficient first.
+        let mut places_e = HashMap::new();
+        for (j, (ee_s, ne_s)) in be_mat.col_stripes.iter().enumerate() {
+            if ee_s != eq_e || ne_s.starts_with('/') {
+                continue;
+            }
+            if !include_cons && ne_s == "_cons" {
+                continue;
+            }
+            if is_omitted_or_base(ve_mat, j, ne_s) {
+                continue;
+            }
+            places_e.entry(canon_coef_name(ne_s)).or_insert(j);
+        }
         for (ic, (ec_s, nc_s)) in bc_mat.col_stripes.iter().enumerate() {
             if ec_s != eq_c || nc_s.starts_with('/') {
                 continue;
@@ -14168,24 +14128,7 @@ pub fn exec_hausman(session: &mut StataSession, rest: &str) -> Result<(), Sessio
             if is_omitted_or_base(vc_mat, ic, nc_s) {
                 continue;
             }
-            let canon_c = canon_coef_name(nc_s);
-            if let Some(ie) = be_mat
-                .col_stripes
-                .iter()
-                .enumerate()
-                .find_map(|(j, (ee_s, ne_s))| {
-                    if ee_s != eq_e || ne_s.starts_with('/') {
-                        return None;
-                    }
-                    if !include_cons && ne_s == "_cons" {
-                        return None;
-                    }
-                    if is_omitted_or_base(ve_mat, j, ne_s) {
-                        return None;
-                    }
-                    (canon_coef_name(ne_s) == canon_c).then_some(j)
-                })
-            {
+            if let Some(&ie) = places_e.get(&canon_coef_name(nc_s)) {
                 let label = if eq_c.is_empty() {
                     nc_s.clone()
                 } else {
@@ -14746,7 +14689,19 @@ pub fn exec_predictnl(session: &mut StataSession, rest: &str) -> Result<(), Sess
 
     if need_delta {
         let v_vals: Vec<f64> = v_mat.values.iter().map(cell_value).collect();
-        let z_crit = invnormal_tail((1.0 - level / 100.0) / 2.0);
+        // Black-box Stata 19.5: unlike for `nlcom`, only `.` leaves the normal distribution here. With
+        // a negative one or `.a` to `.z` there are no p-values and limits.
+        let old_df = super::nlcom::old_model_df(session)
+            .filter(|df| !matches!(df, StataScalar::Missing(StataMissing::Dot)))
+            .cloned();
+        let old_df_number = old_df
+            .as_ref()
+            .map(|df| super::nlcom::usable_df(df).unwrap_or(0.0));
+        let tail = (1.0 - level / 100.0) / 2.0;
+        let z_crit = match old_df_number {
+            Some(df) => crate::runtime::expr_ext::eval_inv_t_tail_pub(df, tail).unwrap_or(f64::NAN),
+            None => invnormal_tail(tail),
+        };
         let mut var_out = vec![f64::NAN; active_rows.len()];
         let mut se_out = vec![f64::NAN; active_rows.len()];
         let mut wald_out = vec![f64::NAN; active_rows.len()];
@@ -14783,7 +14738,11 @@ pub fn exec_predictnl(session: &mut StataSession, rest: &str) -> Result<(), Sess
             if vr > 0.0 {
                 let w = (yv * yv) / vr;
                 wald_out[idx] = w;
-                p_out[idx] = chi2tail(1.0, w);
+                p_out[idx] = match old_df_number {
+                    Some(df) if df > 0.0 => super::result::two_sided_tail(w.sqrt(), Some(df)),
+                    Some(_) => f64::NAN,
+                    None => chi2tail(1.0, w),
+                };
             }
             lo_out[idx] = yv - z_crit * sr;
             hi_out[idx] = yv + z_crit * sr;
@@ -14813,15 +14772,19 @@ pub fn exec_predictnl(session: &mut StataSession, rest: &str) -> Result<(), Sess
             }
         }
         if session.output_enabled() {
+            let (p_from, limits_from) = match old_df {
+                Some(df) => (format!("F(1,{df})"), format!("t({df})")),
+                None => ("chi-squared(1)".to_string(), "Z".to_string()),
+            };
             if p_var.is_some() {
-                session.write_output_line(
-                    "note: p-values are with respect to the chi-squared(1) distribution.",
-                );
+                session.write_output_line(&format!(
+                    "note: p-values are with respect to the {p_from} distribution."
+                ));
             }
             if ci_vars.is_some() {
-                session.write_output_line(
-                    "note: confidence intervals calculated using Z critical values.",
-                );
+                session.write_output_line(&format!(
+                    "note: confidence intervals calculated using {limits_from} critical values."
+                ));
             }
         }
     }
@@ -14831,6 +14794,50 @@ pub fn exec_predictnl(session: &mut StataSession, rest: &str) -> Result<(), Sess
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// One look at each parenthesis finds the calls that a search for each of the names finds.
+    #[test]
+    fn matrix_functions_are_found_as_by_a_search_for_each() {
+        let by_search = |text: &str| {
+            let text = text.to_ascii_lowercase();
+            MATRIX_SCALAR_FUNC_CALLS
+                .iter()
+                .any(|call| text.contains(call))
+        };
+        let mut texts: Vec<String> = Vec::new();
+        for call in MATRIX_SCALAR_FUNC_CALLS {
+            for before in ["", "x", "(", "é", "a (", "1", "`"] {
+                for cut in 0..call.len() {
+                    texts.push(format!("{before}{}", &call[cut..]));
+                    texts.push(format!("{before}{}", call[cut..].to_uppercase()));
+                    texts.push(format!("{before}{}) b", &call[..cut]));
+                    texts.push(format!("{before}{} {}", &call[..cut], &call[cut..]));
+                }
+            }
+        }
+        let parts = [
+            "e", "L", "l", "(", ")", "of", "rows", "COLS", "det", "é", " ", "trac", "0",
+        ];
+        let mut state = 7_u64;
+        for _ in 0..20_000 {
+            let mut text = String::new();
+            for _ in 0..state % 9 {
+                state = state
+                    .wrapping_mul(6_364_136_223_846_793_005)
+                    .wrapping_add(11);
+                text.push_str(parts[(state >> 33) as usize % parts.len()]);
+            }
+            state = state
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(11);
+            texts.push(text);
+        }
+        let found = texts.iter().filter(|text| by_search(text)).count();
+        assert!(found > 200 && found < texts.len() / 2, "{found}");
+        for text in &texts {
+            assert_eq!(contains_matrix_scalar_func(text), by_search(text), "{text}");
+        }
+    }
 
     /// A look at one cell must not copy the matrix.
     #[test]
