@@ -2724,10 +2724,7 @@ pub(crate) fn validate_syntax_if_in_weight(
     in_range: Option<&crate::commands::InRange>,
     weight: Option<&WeightSpec>,
 ) -> Result<(), SessionError> {
-    let saved_rng = session.rng_state();
-    let checked = check_syntax_if_in_weight(session, if_expr, in_range, weight);
-    session.set_rng_state(saved_rng);
-    checked
+    session.without_drawing(|| check_syntax_if_in_weight(session, if_expr, in_range, weight))
 }
 
 fn check_syntax_if_in_weight(

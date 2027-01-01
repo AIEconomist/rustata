@@ -3221,7 +3221,7 @@ fn bootstrap_and_post(
                     run_on(session, source.copy(), &grown, &others)
                 };
                 let values = match result {
-                    Err(err) if err.is_interrupted() => return Err(err),
+                    Err(err) if err.ends_repetitions() => return Err(err),
                     Ok(n) if is_right(n.map(f64::floor)) && !rejects(session).unwrap_or(true) => {
                         evaluate(session)
                     }
@@ -3332,7 +3332,7 @@ fn bootstrap_and_post(
             session.set_output_enabled(prev_output);
             let mut values = match result {
                 Ok(()) if !rejects(session).unwrap_or(true) => evaluate(session),
-                Err(err) if err.is_interrupted() => return Err(err),
+                Err(err) if err.ends_repetitions() => return Err(err),
                 _ => vec![f64::NAN; k],
             };
             if values.iter().any(|v| !v.is_finite()) {

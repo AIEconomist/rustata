@@ -5176,6 +5176,16 @@ impl StataSession {
         *self.rng.borrow_mut() = state;
     }
 
+    /// Runs `check`, which reads an expression and keeps no number of it: from a generator that
+    /// every expression can draw from, and without using up random numbers.
+    pub(crate) fn without_drawing<T>(&self, check: impl FnOnce() -> T) -> T {
+        let rng = self.rng_state();
+        self.select_rng(crate::runtime::rng::RngSetting::Mt64);
+        let checked = check();
+        self.set_rng_state(rng);
+        checked
+    }
+
     /// `c(rng)`.
     pub(crate) fn rng_setting(&self) -> crate::runtime::rng::RngSetting {
         self.rng.borrow().setting()

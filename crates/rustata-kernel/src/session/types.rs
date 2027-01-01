@@ -843,6 +843,14 @@ impl SessionError {
         Self::runtime(198, format!("option {name} not allowed"))
     }
 
+    /// Whether a command that runs another one many times has to stop, and not only count this run
+    /// as a failed one: an interruption, or random numbers that Stata would have drawn.
+    pub(crate) fn ends_repetitions(&self) -> bool {
+        let no_draws = rustata_mata::stdlib::random::NO_DRAWS;
+        self.is_interrupted()
+            || matches!(self, Self::NotImplemented { command, .. } if command.contains(no_draws))
+    }
+
     #[must_use]
     pub const fn rc(&self) -> i32 {
         match self {

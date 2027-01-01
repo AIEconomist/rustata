@@ -2756,10 +2756,11 @@ fn exec_drawnorm(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
         return refuse(2000, "no observations");
     }
     let n = n as usize;
+    if !call.contains_key("clear") && n != old_n && session.dataset().is_dirty() {
+        return refuse(4, "no; dataset in memory has changed since last saved");
+    }
+    session.check_rng()?;
     if call.contains_key("clear") || n != old_n {
-        if !call.contains_key("clear") && session.dataset().is_dirty() {
-            return refuse(4, "no; dataset in memory has changed since last saved");
-        }
         crate::commands::data::exec_drop(session, "_all")?;
         let data = session.dataset_mut();
         data.replace_characteristics_raw(std::collections::BTreeMap::new());
@@ -2852,7 +2853,6 @@ fn exec_drawnorm(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
     let round = |v: f64, double: bool| if double { v } else { f64::from(v as f32) };
     let default_double = session.default_numeric_type() == crate::dataset::StataStorageType::Double;
     let double = call.contains_key("double") || default_double;
-    session.check_rng()?;
     let draws = (0..n * k).map(|_| round(session.rng_normal(), double));
     let draws: Vec<f64> = draws.collect();
     for (i, name) in names.into_iter().enumerate() {

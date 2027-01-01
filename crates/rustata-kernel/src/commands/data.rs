@@ -3595,10 +3595,8 @@ pub(crate) fn probe_expr_side_effect_free(
     if !expr_may_have_side_effects(expr) {
         return eval_expr(expr, session, row);
     }
-    let saved_rng = session.rng_state();
     let saved_regex = session.last_regex_captures();
-    let res = eval_expr(expr, session, row);
-    session.set_rng_state(saved_rng);
+    let res = session.without_drawing(|| eval_expr(expr, session, row));
     session.set_last_regex_captures(saved_regex);
     res
 }

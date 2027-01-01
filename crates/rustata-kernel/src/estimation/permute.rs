@@ -738,7 +738,7 @@ fn runs(
     // The values as bits, which are the same for the same missing ones.
     let again = |session: &mut StataSession, _| {
         let good = match execute(session, &call.again) {
-            Err(error) if error.is_interrupted() => return Err(error),
+            Err(error) if error.ends_repetitions() => return Err(error),
             result => result.is_ok() && !rejected(session).unwrap_or(true),
         };
         if !good || !leaves_out_the_same(session, &left) {

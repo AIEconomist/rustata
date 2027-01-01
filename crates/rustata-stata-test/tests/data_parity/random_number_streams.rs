@@ -253,7 +253,7 @@ fn draws_from_a_stream_are_refused() {
         "sample 50",
         "sample 2, count by(g)",
         "drawnorm z",
-        "clear\ndrawnorm z, n(20)",
+        "drawnorm z, n(20) clear",
         "bootstrap r(mean), reps(3): summarize y",
         "bootstrap, reps(3) seed(5): regress y x",
         "regress y x, vce(bootstrap, reps(3))",
@@ -263,6 +263,13 @@ fn draws_from_a_stream_are_refused() {
         "simulate r(a), reps(3): onedraw",
         "simulate r(a), reps(3) seed(5): onedraw",
         "onedraw",
+        // Only a later run draws.
+        "simulate r(a), reps(4): latedraw",
+        "jackknife r(a): latedraw",
+        "statsby r(a), by(g) clear: latedraw",
+        "permute y r(a), reps(3): latedraw",
+        "statsby r(n_matched), by(late) clear: cem one, treatment(t) k2k",
+        "onlyif if runiform() < .5",
         "cem x, treatment(b) k2k",
         "mi impute regress m x, add(1)",
         "mi impute pmm m x, add(1) knn(3)",
@@ -280,8 +287,13 @@ fn draws_from_a_stream_are_refused() {
             };
             let setup = format!(
                 "program define onedraw, rclass\nreturn scalar a = runiform()\nend\n\
+                 scalar calls = 0\nprogram define latedraw, rclass\nsyntax [if] [in]\n\
+                 scalar calls = calls + 1\nif calls < 3 return scalar a = calls\n\
+                 else return scalar a = runiform()\nend\n\
+                 program define onlyif\nsyntax [if]\ncount `if'\nend\n\
                  version {version}\nset obs 40\ngenerate g = mod(_n, 4)\ngenerate b = _n > 15\n\
-                 generate x = mod(_n * 7, 11)\ngenerate y = x + mod(_n * 5, 13)\n\
+                 generate x = mod(_n * 7, 11)\ngenerate late = _n > 20\n\
+                 generate one = 1\ngenerate t = mod(_n, 2) | late & _n > 30\ngenerate y = x + mod(_n * 5, 13)\n\
                  generate m = y if g\ngenerate byte mb = mod(_n, 3) == 1 if g\n{mi}"
             );
             let mut session = rustata_kernel::StataSession::new(std::env::temp_dir());
@@ -300,9 +312,8 @@ fn draws_from_a_stream_are_refused() {
             assert_eq!(error.rc(), 199, "{version} {command}: {error}");
             let text = error.to_string();
             assert!(text.contains("set rng default"), "{command}: {text}");
-            if !command.starts_with("clear") {
-                assert_eq!(session.dataset().n_obs(), rows, "{command}");
-            }
+            assert_eq!(session.dataset().n_obs(), rows, "{command}");
+            assert!(session.dataset().variable("y").is_some(), "{command}");
             session.run_script("set rng default\n").unwrap();
             session.run_script("display runiform()\n").unwrap();
         }
@@ -317,7 +328,7 @@ fn a_stream_without_draws() {
 clear all
 set rngstream 12
 set seed 4
-quietly set obs 24
+quietly set obs 16
 generate g = mod(_n * 7, 3)
 generate x = mod(_n * 13, 7)
 generate y = x + mod(_n * 11, 7)
@@ -339,4 +350,44 @@ generate total = total
 * @OBSERVE
 "#;
     check("a_stream_without_draws", script);
+}
+
+/// Stata reads these expressions without drawing from them, or draws from the normal generator.
+#[test]
+fn expressions_without_draws_under_a_stream() {
+    let script = r#"
+clear all
+program define switches
+    syntax [if]
+    set rng default
+    count `if'
+end
+quietly set obs 8
+generate x = _n
+generate m = 2 * x + 1
+set seed 5
+set rngstream 2
+replace x = runiform() if 0
+generate none = runiform() if x < 0
+egen ranked = rank(runiform()) if 0
+egen middle = median(runiform()) if x < 0
+switches if runiform() < .5
+generate counted = r(N)
+preserve
+drop if x > 0
+generate z = rnormal()
+replace x = runiform()
+restore
+mi set wide
+mi register imputed m
+foreach method in "regress m x" "pmm m x, knn(3)" "mvn m = x" "chained (regress) m = x" {
+    mi impute `method' `=cond(strpos("`method'", ","), "", ",")' add(1)
+}
+generate imputations = `_dta[_mi_M]'
+set rng default
+generate after = runiform()
+char _dta[_mi_update]
+* @OBSERVE
+"#;
+    check("expressions_without_draws_under_a_stream", script);
 }
