@@ -58,6 +58,7 @@ mod shared_frailty_parity;
 mod single_level_bases_parity;
 mod survival_cox_parity;
 mod tobit_limits_parity;
+mod var_exogenous_parity;
 mod wave2_mid_est_regressions;
 mod wave2a_m32_menbreg_parity;
 mod wave2c_m10_parity;
