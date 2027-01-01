@@ -1294,3 +1294,93 @@ import delimited using out.txt, delimiters("^") varnames(nonames) stringcols(_al
 "#;
     check("frames_dropped_by_lists", script);
 }
+
+/// Black-box Stata 19.5: a program that ends in its temporary data frame goes back to `default`, and
+/// to an empty one if that is gone.
+#[test]
+fn programs_that_end_in_a_temporary_data_frame() {
+    let script = r#"
+clear all
+file open o using out.txt, write text replace
+program where
+local text `0' now `c(frame)'
+quietly frames dir
+foreach f in `r(frames)' {
+frame `f': local k = c(k)
+frame `f': local n = _N
+local text `text' | `f' `k' `n'
+}
+file write o "`text'" _n
+end
+program fresh
+frame change default
+frames reset
+quietly set obs 5
+generate x = _n
+frame create b
+frame b: quietly set obs 2
+frame create a
+frame a: quietly set obs 3
+end
+program stays
+tempname t
+frame copy default `t'
+frame change `t'
+end
+program drops
+tempname t
+frame create `t'
+frame change `t'
+frame drop default
+end
+program fails
+tempname t
+frame copy default `t'
+frame change `t'
+frame drop default
+error 9
+end
+program renames
+frame rename default mine
+tempname t
+frame create `t'
+frame change `t'
+end
+program hides
+tempname t
+frame rename default `t'
+end
+program clears
+tempname t
+frame create `t'
+frame change `t'
+frame drop default
+frame drop a b
+end
+program keeps
+preserve
+tempname t
+frame create `t'
+frame change `t'
+frame drop default
+end
+program other
+tempname t u
+frame create `t'
+frame rename default `u'
+end
+foreach p in stays drops fails renames hides clears keeps other {
+fresh
+capture `p'
+where `p' `=_rc'
+quietly set obs 7
+where rows
+}
+file close o
+clear
+frames reset
+import delimited using out.txt, delimiters("^") varnames(nonames) stringcols(_all)
+* @OBSERVE
+"#;
+    check("programs_that_end_in_a_temporary_data_frame", script);
+}

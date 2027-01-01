@@ -3342,24 +3342,9 @@ impl StataSession {
         for name in &allocated {
             if self.current_frame == **name {
                 // Black-box Stata 19.5: if a program exits while its tempname frame is active,
-                // Stata switches back to `default` (dropping the temporary frame).
-                if self.frame_change("default").is_err() {
-                    let target_name = self
-                        .other_frames
-                        .keys()
-                        .find(|k| !allocated.iter().any(|a| a.as_str() == k.as_str()))
-                        .cloned();
-                    if let Some(other) = target_name {
-                        let _ = self.frame_change(&other);
-                    } else {
-                        self.current_frame = "default".to_string();
-                        self.exchange_dataset(StataDataset::new());
-                        self.column_summary_cache = None;
-                        self.known_design.forget();
-                        self.revisions.observed.set(self.dataset.epochs());
-                        self.revisions.bump_structural();
-                    }
-                }
+                // Stata switches back to `default`, and makes an empty one if that is gone.
+                let _ = self.frame_create("default", StataDataset::new());
+                let _ = self.frame_change("default");
             }
             if self.other_frames.contains_key(*name) {
                 let _ = self.frame_drop(name);
