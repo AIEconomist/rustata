@@ -2309,6 +2309,7 @@ fn run_command(
         "teffects" => crate::estimation::teffects::exec_teffects(session, rest)?,
         "tebalance" => crate::estimation::teffects::exec_tebalance(session, rest)?,
         "stphtest" => crate::estimation::estat::exec_stphtest(session, rest)?,
+        "vce" => crate::estimation::estat::exec_estat(session, &format!("vce {rest}"))?,
         "lroc" => crate::estimation::postest_diag::exec_lroc(session, rest)?,
         "linktest" => crate::estimation::postest_diag::exec_linktest(session, rest, ctx.depth)?,
         "sts" => crate::estimation::survival::exec_sts(session, rest)?,

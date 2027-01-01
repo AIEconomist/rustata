@@ -9738,7 +9738,7 @@ const NATIVE_WORDS: &[&str] = &[
     "tokenize", "total", "tset", "tsline", "tsreport", "tsrline", "tsset", "tssmooth", "ttest", "ttesti",
     "tw", "two",
     "twow", "twowa", "twoway", "type", "u", "us", "use", "var", "varabbrev", "vargranger", "varsoc",
-    "vecrank", "vers", "versi", "versio", "version", "vif", "which", "wntestq", "xi", "xsh", "xshe",
+    "vce", "vecrank", "vers", "versi", "versio", "version", "vif", "which", "wntestq", "xi", "xsh", "xshe",
     "xshel", "xshell", "xtdes", "xtdesc", "xtdescr", "xtdescri", "xtdescrib", "xtdescribe",
     "xtivreg2", "xtline", "xtpois", "xtreg", "xtset", "xtsum", "xttest0", "xtunitroot",
 ];
