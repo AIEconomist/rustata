@@ -560,7 +560,7 @@ pub fn exec_alpha(session: &mut StataSession, rest: &str) -> Result<(), SessionE
         let items: Vec<&[f64]> = columns.iter().map(Vec::as_slice).collect();
         let others: Vec<&[f64]> = scale.others.iter().map(Vec::as_slice).collect();
         let correlations = |partners: &[&[f64]]| -> Vec<MatrixCell> {
-            let sums = sums_side_by_side(session.processors(), &items, partners);
+            let sums = sums_side_by_side(session.processors(), &items, partners, None);
             sums.iter().map(correlation_cell).collect()
         };
         let it_corr = correlations(&vec![&scale.score[..]; k]);

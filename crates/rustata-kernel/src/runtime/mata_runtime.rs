@@ -2758,7 +2758,7 @@ fn run_vm(session: &mut StataSession, src: &str, opts: &RunOptions) -> Result<()
     // Mata has files, globals and views of its own, all of which end the matter for repetitions of
     // a program on several threads.
     session
-        .fs_may_change()
+        .mata_may_change()
         .map_err(|err| MataError::host(1, err.to_string()))?;
     let bytes = crate::byte_text::text_to_bytes(src);
     let parsed = rustata_mata::parser::parse_program_recovering(&*bytes);

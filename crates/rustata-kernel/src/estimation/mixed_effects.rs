@@ -282,9 +282,8 @@ use crate::estimation::VceOptionBuilder;
 use crate::estimation::censor_limits::{
     CensorLimits, LimitOption, TobitCensor, infeasible, outcome_range,
 };
-use crate::estimation::count_censored::{
-    nb1_obs_derivs, nb2_obs_derivs, resolve_ml_vce, validate_ml_vce, wald_model_test,
-};
+use crate::estimation::count_censored::{resolve_ml_vce, validate_ml_vce, wald_model_test};
+use crate::estimation::count_rows::{nb1_obs_derivs, nb2_obs_derivs};
 use crate::estimation::factor::{
     FactorAtom, FittedColumnSpec, FittedComponent, FittedDesignSpec, InteractionTerm, LevelTag,
     ParsedTermList, UnseenLevelPolicy, expand_design_matrix, expand_plain_wildcards,
@@ -7067,7 +7066,7 @@ fn exec_mixed_inner(
                     group_vars: cum_ivars.clone(),
                     slope_var: slope_var.clone(),
                     saved_var: Some(format!("re:{l}:{r}:{lvl_name}:{re_name}")),
-                    group_values: blup_map,
+                    group_values: blup_map.into(),
                 });
                 // Stata disallows `predict, reses` under robust/cluster VCE after sampling weights;
                 // under `vce(oim)` we post exact conditional posterior SEs computed above.
@@ -7076,7 +7075,7 @@ fn exec_mixed_inner(
                         group_vars: cum_ivars.clone(),
                         slope_var,
                         saved_var: Some(format!("reses:{l}:{r}:{lvl_name}:{re_name}")),
-                        group_values: se_map,
+                        group_values: se_map.into(),
                     });
                 }
                 flat_r += 1;
@@ -12188,13 +12187,13 @@ fn exec_meglm_inner(
                 group_vars: cum_ivars.clone(),
                 slope_var: slope_var.clone(),
                 saved_var: Some(format!("eb:{l}:{r}:{lvl_name}:{shown}")),
-                group_values: std::mem::take(&mut eb_maps[l][r]),
+                group_values: std::mem::take(&mut eb_maps[l][r]).into(),
             });
             absorbed_fe.push(AbsorbedFeEstimate {
                 group_vars: cum_ivars.clone(),
                 slope_var,
                 saved_var: Some(format!("ebse:{l}:{r}:{lvl_name}:{shown}")),
-                group_values: std::mem::take(&mut ebse_maps[l][r]),
+                group_values: std::mem::take(&mut ebse_maps[l][r]).into(),
             });
         }
     }
