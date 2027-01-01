@@ -10892,7 +10892,9 @@ twice(X, second, e)
 set_later(X, b, third, f, f)
 set_after_a_look(X, b, fourth, seen)
 "#;
-        let results = ["out", "d", "t", "second", "e", "third", "f", "fourth", "seen"];
+        let results = [
+            "out", "d", "t", "second", "e", "third", "f", "fourth", "seen",
+        ];
         run_parity_1t_vs_nt(src, &results, 7, 4, true);
     }
 
