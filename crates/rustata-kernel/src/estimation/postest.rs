@@ -18,6 +18,7 @@ use rustata_mata::stdlib::{Numeric, numeric_function};
 use statrs::distribution::{ChiSquared, ContinuousCDF, Normal, StudentsT};
 
 use crate::commands::inspect::first_columns;
+use crate::commands::nonparam::{not_a_number, number_argument};
 use crate::commands::result_tables::{TTestForm, t_test};
 use crate::commands::stats::UsedRows;
 use crate::commands::vars_egen::lookup_value_label;
@@ -13015,10 +13016,12 @@ pub fn exec_ttesti(session: &mut StataSession, rest: &str) -> Result<(), Session
     let alpha = (1.0 - level / 100.0) / 2.0;
     let nums: Vec<f64> = main
         .split_whitespace()
-        .map(|tok| {
-            tok.parse::<f64>().map_err(|_| {
-                SessionError::syntax(format!("ttesti: invalid numeric argument {tok:?}"))
-            })
+        .map(|token| match number_argument(token) {
+            Some(number) if number.is_nan() => {
+                Err(SessionError::runtime(416, "missing values encountered"))
+            }
+            Some(number) => Ok(number),
+            None => Err(not_a_number(token)),
         })
         .collect::<Result<_, _>>()?;
     let ci = |m: f64, se: f64, df: f64| {

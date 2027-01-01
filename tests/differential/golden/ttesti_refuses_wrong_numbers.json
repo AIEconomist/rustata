@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "case_id": "ttesti_refuses_wrong_numbers",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {},
+    "matrices": {},
+    "sample": null,
+    "dataset": null,
+    "stdout": "ttesti 20 5 inf 1: 7\n   \nttesti 20 nan 2 1: 7\n   \nttesti 10 5 2 a: 7\n   \nttesti 10 5 . 1: 416\n   \nttesti 10 5 2 10 4 a: 7\n   \nttesti 10 5 2 10 inf 1: 7\n   \nttesti 10 5 2 10 4 .: 416\n   \nttesti 10 5 2 1: 0\n    N_1=10 df_t=9 lb_1=3.5693 level=95 mu_1=5 p=.00014\n    p_l=.99993 p_u=6.8e-05 sd_1=2 se=.63246 t=6.3246 ub_1=6.4307\n   \nttesti 10 5 2 10 4 1: 0\n    N_1=10 N_2=10 N_combined=20 df_t=18 lb_1=3.5693 lb_2=3.2846\n    lb_combined=3.7408 lb_diff=-.48558 level=95 mu_1=5 mu_2=4 mu_combined=4.5\n    mu_diff=1 p=.17436 p_l=.91282 p_u=.08718 sd=1.6222 sd_1=2\n    sd_2=1 se=.70711 se_1=.63246 se_2=.31623 se_combined=.36274 t=1.4142\n    ub_1=6.4307 ub_2=4.7154 ub_combined=5.2592 ub_diff=2.4856\n",
+    "output_files": {},
+    "completed": true
+  }
+}

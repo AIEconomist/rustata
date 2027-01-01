@@ -5,6 +5,7 @@
 //! All statistics, tie corrections, and `r()` return names are clean-room implementations
 //! verified black-box against local StataNow/SE 19.5.
 
+use std::cell::Cell;
 use std::cmp::Ordering;
 
 use statrs::distribution::{ChiSquared, ContinuousCDF, Normal};
@@ -17,7 +18,7 @@ use crate::commands::result_tables::{self, OnewayRow};
 use crate::commands::stats::{UsedRows, resolve_varlist_as_listed};
 use crate::commands::vars_egen::{label_key, lookup_value_label};
 use crate::commands::{
-    RowSelection, eval_row_selection, extract_if_in, parse_options, resolve_varlist,
+    ParsedOption, RowSelection, eval_row_selection, extract_if_in, parse_options, resolve_varlist,
     resolve_varlist_repeats, split_options,
 };
 use crate::dataset::types::stata_f64_sort_key;
@@ -282,6 +283,32 @@ fn parse_level(raw: &str) -> Result<f64, SessionError> {
         ));
     }
     Ok(v)
+}
+
+/// The value of `option` if it is `level()`, in any short form, and not given before (`seen`).
+/// Black-box Stata 19.5: `level()` without a number stands for the usual level.
+fn level_option(
+    session: &StataSession,
+    option: &ParsedOption,
+    seen: &mut bool,
+) -> Result<f64, SessionError> {
+    let is_level = !option.raw_name.is_empty() && "level".starts_with(&option.raw_name);
+    let text = option.arg.as_deref().filter(|_| is_level && !*seen);
+    let text = text.ok_or_else(|| SessionError::option_not_allowed(&option.raw_name))?;
+    *seen = true;
+    match text.trim() {
+        "" => Ok(crate::runtime::ado_spine::confidence_level(session)),
+        text => parse_level(text),
+    }
+}
+
+/// The p-value of both tails from the smaller one. Without a statistic there is none: NaN stays NaN,
+/// which `f64::min` would turn into 1.
+fn both_tails(smaller: f64) -> f64 {
+    match smaller.is_nan() {
+        true => smaller,
+        false => (2.0 * smaller).min(1.0),
+    }
 }
 
 fn set_r_num(session: &mut StataSession, name: &str, val: f64) {
@@ -623,8 +650,12 @@ pub fn exec_kwallis(session: &mut StataSession, rest: &str) -> Result<(), Sessio
     let denom = 1.0 - tie_sum / (nf * nf * nf - nf);
     let chi2_adj = if denom > 0.0 { chi2 / denom } else { f64::NAN };
     let df = (groups.len() - 1) as f64;
-    let p = chi2_sf(df, chi2.max(0.0));
-    let p_adj = chi2_sf(df, chi2_adj.max(0.0));
+    // Rounding can leave a statistic just below 0. With all values equal there is no adjusted one.
+    let tail = |stat: f64| match stat.is_nan() {
+        true => stat,
+        false => chi2_sf(df, stat.max(0.0)),
+    };
+    let (p, p_adj) = (tail(chi2), tail(chi2_adj));
 
     session.r_returns_mut().clear();
     set_r_num(session, "df", df);
@@ -1137,7 +1168,7 @@ fn post_prtest_one(session: &mut StataSession, n: f64, p: f64, p0: f64, level: f
     let ub = p + z_crit * se;
     let p_l = std_normal_cdf(z);
     let p_u = std_normal_sf(z);
-    let p_two = (2.0 * std_normal_sf(z.abs())).min(1.0);
+    let p_two = both_tails(std_normal_sf(z.abs()));
 
     session.r_returns_mut().clear();
     set_r_num(session, "N", n);
@@ -1172,7 +1203,7 @@ fn post_prtest_two(session: &mut StataSession, n1: f64, p1: f64, n2: f64, p2: f6
     };
     let p_l = std_normal_cdf(z);
     let p_u = std_normal_sf(z);
-    let p_two = (2.0 * std_normal_sf(z.abs())).min(1.0);
+    let p_two = both_tails(std_normal_sf(z.abs()));
 
     session.r_returns_mut().clear();
     set_r_num(session, "N_1", n1);
@@ -1216,6 +1247,7 @@ pub fn exec_prtest(session: &mut StataSession, rest: &str) -> Result<(), Session
     let (main, opts_raw) = split_options(rest);
     let mut byvar: Option<String> = None;
     let mut level = crate::runtime::ado_spine::confidence_level(session);
+    let mut seen_level = false;
     for opt in parse_options(opts_raw)? {
         let l = opt.name.to_ascii_lowercase();
         match l.as_str() {
@@ -1226,21 +1258,13 @@ pub fn exec_prtest(session: &mut StataSession, rest: &str) -> Result<(), Session
                 }
                 byvar = Some(a.to_string());
             }
-            "l" | "le" | "lev" | "leve" | "level" => {
-                level = parse_level(opt.arg.as_deref().unwrap_or(""))?;
-            }
             "cluster" | "rho" => {
                 return Err(SessionError::not_implemented(format!(
                     "prtest, {}()",
                     opt.name
                 )));
             }
-            _ => {
-                return Err(SessionError::syntax(format!(
-                    "option {} not allowed on prtest",
-                    opt.name
-                )));
-            }
+            _ => level = level_option(session, &opt, &mut seen_level)?,
         }
     }
     let check_binary = |v: f64, name: &str| -> Result<(), SessionError> {
@@ -1266,24 +1290,37 @@ pub fn exec_prtest(session: &mut StataSession, rest: &str) -> Result<(), Session
                 format!("variable {by_name} not found"),
             ));
         }
-        let check = |v| check_binary(v, var_name);
+        // Black-box Stata 19.5: both 0 and 1 have to be there, also among rows without a group.
+        let found = [false; 2].map(Cell::new);
+        let check = |v: f64| {
+            check_binary(v, var_name)?;
+            found[usize::from(v == 1.0)].set(true);
+            Ok(())
+        };
         let grouped = GroupedNumbers::read(session, var_name, &by_name, sample, check)?;
+        if !found.iter().all(Cell::get) {
+            return Err(SessionError::runtime(
+                450,
+                format!("{var_name} does not take on both values, 0 and 1"),
+            ));
+        }
         if grouped.groups.len() != 2 {
             return Err(SessionError::runtime(
-                420,
+                450,
                 format!("more or fewer than 2 groups found in {by_name}"),
             ));
         }
         let (g1_vals, g2_vals) = (grouped.of_group(0), grouped.of_group(1));
         let n1 = g1_vals.len() as f64;
         let n2 = g2_vals.len() as f64;
+        refuse_single_row(n1)?;
         let p1 = g1_vals.iter().sum::<f64>() / n1;
         let p2 = g2_vals.iter().sum::<f64>() / n2;
         post_prtest_two(session, n1, p1, n2, p2, level);
         return Ok(());
     }
 
-    let Some((lhs_raw, rhs_raw)) = spec.split_once("==") else {
+    let Some((lhs_raw, rhs_raw)) = spec.split_once("==").or_else(|| spec.split_once('=')) else {
         return Err(SessionError::syntax(
             "prtest expects `varname == #p`, `var1 == var2`, or `varname, by(groupvar)`",
         ));
@@ -1323,27 +1360,34 @@ pub fn exec_prtest(session: &mut StataSession, rest: &str) -> Result<(), Session
         if n1 == 0.0 || n2 == 0.0 {
             return Err(SessionError::runtime(2000, "no observations"));
         }
+        refuse_single_row(n1)?;
         post_prtest_two(session, n1, s1 / n1, n2, s2 / n2, level);
     } else {
         let p0 = match eval_scalar_expr(session, rhs_trim)? {
-            StataScalar::Float(v) if v.is_finite() && (0.0..=1.0).contains(&v) => v,
-            _ => {
-                return Err(SessionError::runtime(
-                    198,
-                    "hypothesized proportion must be in [0, 1]",
-                ));
+            StataScalar::Float(v) if v > 0.0 && v < 1.0 => v,
+            StataScalar::Float(_) => {
+                let what = "hypothesized proportion must be between 0 and 1";
+                return Err(SessionError::runtime(450, what));
             }
+            _ => return Err(SessionError::syntax("invalid hypothesized proportion")),
         };
         let used = UsedRows::new(sample, session.dataset().n_obs());
         let xs = numbers_in(session, v1, &used)?;
         xs.iter().try_for_each(|&x| check_binary(x, v1))?;
+        // Black-box Stata 19.5: without any value `r(N)` is 0 and all else missing.
         let (n1, s1) = count_and_sum(&xs);
-        if n1 == 0.0 {
-            return Err(SessionError::runtime(2000, "no observations"));
-        }
         post_prtest_one(session, n1, s1 / n1, p0, level);
     }
     Ok(())
+}
+
+/// Black-box Stata 19.5: the tests of two proportions need two rows in the first sample, and only
+/// there. `prtesti` needs them for one sample too.
+pub(crate) fn refuse_single_row(first: f64) -> Result<(), SessionError> {
+    match first <= 1.0 {
+        true => Err(SessionError::runtime(2001, "insufficient observations")),
+        false => Ok(()),
+    }
 }
 
 /// Execute immediate `prtesti #obs1 #p1 #p2` or `prtesti #obs1 #p1 #obs2 #p2 [, count level(#)]`.
@@ -1351,30 +1395,28 @@ pub fn exec_prtesti(session: &mut StataSession, rest: &str) -> Result<(), Sessio
     let (main, opts_raw) = split_options(rest);
     let mut is_count = false;
     let mut level = crate::runtime::ado_spine::confidence_level(session);
+    let mut seen_level = false;
     for opt in parse_options(opts_raw)? {
-        let l = opt.name.to_ascii_lowercase();
-        match l.as_str() {
-            "count" | "c" => is_count = true,
-            "l" | "le" | "lev" | "leve" | "level" => {
-                level = parse_level(opt.arg.as_deref().unwrap_or(""))?;
-            }
-            _ => {
-                return Err(SessionError::syntax(format!(
-                    "option {} not allowed on prtesti",
-                    opt.name
-                )));
-            }
+        match opt.raw_name.as_str() {
+            "count" | "c" if opt.arg.is_none() => is_count = true,
+            _ => level = level_option(session, &opt, &mut seen_level)?,
         }
     }
     let nums: Vec<f64> = main
         .split_whitespace()
         .map(|t| {
-            t.parse::<f64>()
-                .map_err(|_| SessionError::syntax(format!("invalid number `{t}` in prtesti")))
+            number_argument(t)
+                .filter(|x| !x.is_nan())
+                .ok_or_else(|| not_a_number(t))
         })
         .collect::<Result<_, _>>()?;
+    let whole = |n: f64| match n.fract() == 0.0 {
+        true => Ok(()),
+        false => Err(not_a_number(&n.to_string())),
+    };
     let validate_n = |n: f64| -> Result<(), SessionError> {
-        if !n.is_finite() || n <= 0.0 || (n - n.round()).abs() > 1e-12 {
+        whole(n)?;
+        if n <= 0.0 {
             return Err(SessionError::runtime(
                 198,
                 "prtesti requires positive integer sample sizes",
@@ -1387,7 +1429,8 @@ pub fn exec_prtesti(session: &mut StataSession, rest: &str) -> Result<(), Sessio
             return Err(SessionError::runtime(198, "invalid proportion or count"));
         }
         if count {
-            if raw < 0.0 || raw > n || (raw - raw.round()).abs() > 1e-12 {
+            whole(raw)?;
+            if raw < 0.0 || raw > n {
                 return Err(SessionError::runtime(
                     198,
                     "count must be an integer between 0 and N",
@@ -1406,7 +1449,8 @@ pub fn exec_prtesti(session: &mut StataSession, rest: &str) -> Result<(), Sessio
     };
     match nums.as_slice() {
         [n1, p1_raw, p0] => {
-            validate_n(*n1)?;
+            whole(*n1)?;
+            refuse_single_row(*n1)?;
             let p1 = validate_prop_or_count(*n1, *p1_raw, is_count)?;
             if !p0.is_finite() || !(0.0..=1.0).contains(p0) {
                 return Err(SessionError::runtime(
@@ -1418,7 +1462,8 @@ pub fn exec_prtesti(session: &mut StataSession, rest: &str) -> Result<(), Sessio
             Ok(())
         }
         [n1, p1_raw, n2, p2_raw] => {
-            validate_n(*n1)?;
+            whole(*n1)?;
+            refuse_single_row(*n1)?;
             validate_n(*n2)?;
             let p1 = validate_prop_or_count(*n1, *p1_raw, is_count)?;
             let p2 = validate_prop_or_count(*n2, *p2_raw, is_count)?;
@@ -2381,18 +2426,21 @@ fn post_sdtest_two(
     sd2: f64,
     sd_all: f64,
 ) -> Result<(), SessionError> {
-    if n1 < 2 || n2 < 2 {
-        return Err(SessionError::runtime(2001, "insufficient observations"));
+    if n1 == 0 || n2 == 0 {
+        return Err(SessionError::runtime(2000, "no observations"));
     }
     let df1 = (n1 - 1) as f64;
     let df2 = (n2 - 1) as f64;
     let f_stat = (sd1 * sd1) / (sd2 * sd2);
-    let p_u = crate::estimation::ml_common::f_tail(df1, df2, f_stat.max(0.0));
+    // Missing where `f_stat` is: a constant second sample or a single row.
+    let p_u = f_tail(df1, df2, f_stat);
     let p_l = (1.0 - p_u).clamp(0.0, 1.0);
-    let p_two = (2.0 * p_l.min(p_u)).min(1.0);
+    let p_two = both_tails(p_l.min(p_u));
     session.r_returns_mut().clear();
     set_r_num(session, "N", (n1 + n2) as f64);
-    // Black-box Stata 19.5: of all values together, also of two variables.
+    // Black-box Stata 19.5: of all values together, also of two variables, and missing with a single
+    // row in one sample.
+    let sd_all = if n1 == 1 || n2 == 1 { f64::NAN } else { sd_all };
     set_r_num(session, "sd", sd_all);
     set_r_num(session, "sd_1", sd1);
     set_r_num(session, "sd_2", sd2);
@@ -2412,9 +2460,9 @@ fn post_sdtest_two(
 pub fn exec_sdtest(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     let (main, opts_raw) = split_options(rest);
     let mut by_var: Option<String> = None;
+    let mut seen_level = false;
     for opt in parse_options(opts_raw)? {
-        let l = opt.name.to_ascii_lowercase();
-        if l == "by" {
+        if opt.raw_name == "by" && by_var.is_none() {
             by_var = Some(
                 opt.arg
                     .as_deref()
@@ -2423,12 +2471,8 @@ pub fn exec_sdtest(session: &mut StataSession, rest: &str) -> Result<(), Session
                     .ok_or_else(|| SessionError::syntax("by() requires a variable"))?
                     .to_string(),
             );
-        } else if l.starts_with('l') && "level".starts_with(&l) {
         } else {
-            return Err(SessionError::syntax(format!(
-                "option {} not allowed on sdtest",
-                opt.name
-            )));
+            level_option(session, &opt, &mut seen_level)?;
         }
     }
     let (spec, if_expr, in_range) = extract_if_in(main)?;
@@ -2448,6 +2492,9 @@ pub fn exec_sdtest(session: &mut StataSession, rest: &str) -> Result<(), Session
         };
         let grouped = GroupedNumbers::read(session, vname, bname, sample, |_| Ok(()))?;
         let found = grouped.groups.len();
+        if grouped.numbers.is_empty() {
+            return Err(SessionError::runtime(2000, "no observations"));
+        }
         if found != 2 {
             return Err(SessionError::runtime(
                 420,
@@ -2488,89 +2535,121 @@ pub fn exec_sdtest(session: &mut StataSession, rest: &str) -> Result<(), Session
 
     // One-sample variance test: `sdtest var == #sd0`.
     let sd0 = match eval_scalar_expr(session, rhs_trim)? {
-        StataScalar::Float(v) if v.is_finite() && v > 0.0 => v,
-        _ => {
-            return Err(SessionError::runtime(
-                198,
-                "hypothesized standard deviation must be positive",
-            ));
+        StataScalar::Float(v) if v >= 0.0 => v,
+        StataScalar::Float(_) => {
+            let what = "the hypothesized standard deviation must not be negative";
+            return Err(SessionError::runtime(411, what));
         }
+        _ => return Err(SessionError::syntax("invalid hypothesized value")),
     };
     let used = UsedRows::new(sample, session.dataset().n_obs());
     let xs = numbers_in(session, v1, &used)?;
-    if xs.len() < 2 {
-        return Err(SessionError::runtime(2001, "insufficient observations"));
+    if xs.is_empty() {
+        return Err(SessionError::runtime(2000, "no observations"));
     }
     let (_, sd) = sample_mean_sd(&xs);
-    let df = (xs.len() - 1) as f64;
-    let chi2 = df * (sd * sd) / (sd0 * sd0);
-    let p_u = crate::estimation::ml_common::chi2_tail(df, chi2.max(0.0));
-    let p_l = (1.0 - p_u).clamp(0.0, 1.0);
-    let p_two = (2.0 * p_l.min(p_u)).min(1.0);
-    session.r_returns_mut().clear();
-    set_r_num(session, "N", xs.len() as f64);
-    set_r_num(session, "sd", sd);
-    set_r_num(session, "df", df);
-    set_r_num(session, "chi2", chi2);
-    set_r_num(session, "p_l", p_l);
-    set_r_num(session, "p_u", p_u);
-    set_r_num(session, "p", p_two);
+    let [df, chi2, p_two] = post_sdtest_one(session, xs.len(), sd, sd0);
     session.write_output_line(&format!(
         "One-sample test of variance: chi2({df:.0}) = {chi2:.4}, 2*Pr = {p_two:.4}"
     ));
     Ok(())
 }
 
+/// The results of a test of one variance, all missing where the statistic is: `sd0` of 0 or a single
+/// row. Returns the degrees of freedom, the statistic and its p-value.
+fn post_sdtest_one(session: &mut StataSession, n: usize, sd: f64, sd0: f64) -> [f64; 3] {
+    let df = (n - 1) as f64;
+    let chi2 = df * (sd * sd) / (sd0 * sd0);
+    let p_u = crate::estimation::ml_common::chi2_tail(df, chi2);
+    let p_l = (1.0 - p_u).clamp(0.0, 1.0);
+    let p_two = both_tails(p_l.min(p_u));
+    session.r_returns_mut().clear();
+    set_r_num(session, "N", n as f64);
+    set_r_num(session, "sd", sd);
+    set_r_num(session, "df", df);
+    set_r_num(session, "chi2", chi2);
+    set_r_num(session, "p_l", p_l);
+    set_r_num(session, "p_u", p_u);
+    set_r_num(session, "p", p_two);
+    [df, chi2, p_two]
+}
+
+/// A number as an immediate command takes it, NaN for `.`, or `None`. Rust would also read `inf` and
+/// `nan`.
+pub(crate) fn number_argument(token: &str) -> Option<f64> {
+    let is_number = token
+        .bytes()
+        .all(|b| !b.is_ascii_alphabetic() || matches!(b, b'e' | b'E'));
+    match token {
+        "." => Some(f64::NAN),
+        _ => token.parse().ok().filter(|_| is_number),
+    }
+}
+
+pub(crate) fn not_a_number(token: &str) -> SessionError {
+    SessionError::runtime(7, format!("'{token}' found where number expected"))
+}
+
+/// `#obs #mean #sd` of `sdtesti`. Black-box Stata 19.5: the mean may be missing, and so has to be the
+/// standard deviation of a single row.
+fn sdtesti_sample(tokens: &[&str]) -> Result<(usize, f64, f64), SessionError> {
+    let number = |token: &str| number_argument(token).ok_or_else(|| not_a_number(token));
+    let (n, mean, sd) = (number(tokens[0])?, number(tokens[1])?, number(tokens[2])?);
+    let refused = |rc, what: &str| Err(SessionError::runtime(rc, what));
+    if n.is_nan() || sd.is_nan() && n != 1.0 {
+        return refused(416, "missing values encountered");
+    }
+    if n < 0.0 || sd < 0.0 {
+        return refused(411, "a count or a standard deviation is negative");
+    }
+    if n.fract() != 0.0 {
+        return Err(not_a_number(tokens[0]));
+    }
+    if n == 0.0 {
+        return refused(2000, "no observations");
+    }
+    if n == 1.0 && !sd.is_nan() {
+        return refused(499, "the standard deviation of one observation is missing");
+    }
+    Ok((n as usize, mean, sd))
+}
+
 /// Execute `sdtesti #obs #mean #sd #val` (one-sample) or `sdtesti #obs1 #mean1 #sd1 #obs2 #mean2 #sd2`.
 pub fn exec_sdtesti(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
-    let (main, _opts) = split_options(rest);
+    let (main, opts_raw) = split_options(rest);
+    let mut seen_level = false;
+    for opt in parse_options(opts_raw)? {
+        level_option(session, &opt, &mut seen_level)?;
+    }
     let toks: Vec<&str> = main.split_whitespace().collect();
-    let parse_num = |s: &str| -> Result<f64, SessionError> {
-        s.parse::<f64>()
-            .map_err(|_| SessionError::syntax(format!("sdtesti: invalid number `{s}`")))
-    };
-    if toks.len() == 4 {
-        let n = parse_num(toks[0])? as usize;
-        let sd = parse_num(toks[2])?;
-        let sd0 = parse_num(toks[3])?;
-        if n < 2 || sd <= 0.0 || sd0 <= 0.0 {
-            return Err(SessionError::runtime(198, "invalid arguments to sdtesti"));
+    match toks.len() {
+        4 => {
+            let (n, _, sd) = sdtesti_sample(&toks[..3])?;
+            let sd0 = number_argument(toks[3]).ok_or_else(|| not_a_number(toks[3]))?;
+            if sd0.is_nan() {
+                return Err(SessionError::runtime(416, "missing values encountered"));
+            }
+            if sd0 < 0.0 {
+                let what = "the hypothesized standard deviation must not be negative";
+                return Err(SessionError::runtime(411, what));
+            }
+            post_sdtest_one(session, n, sd, sd0);
+            Ok(())
         }
-        let df = (n - 1) as f64;
-        let chi2 = df * (sd * sd) / (sd0 * sd0);
-        let p_u = crate::estimation::ml_common::chi2_tail(df, chi2.max(0.0));
-        let p_l = (1.0 - p_u).clamp(0.0, 1.0);
-        let p_two = (2.0 * p_l.min(p_u)).min(1.0);
-        session.r_returns_mut().clear();
-        set_r_num(session, "N", n as f64);
-        set_r_num(session, "sd", sd);
-        set_r_num(session, "df", df);
-        set_r_num(session, "chi2", chi2);
-        set_r_num(session, "p_l", p_l);
-        set_r_num(session, "p_u", p_u);
-        set_r_num(session, "p", p_two);
-        Ok(())
-    } else if toks.len() == 6 {
-        let n1 = parse_num(toks[0])? as usize;
-        let sd1 = parse_num(toks[2])?;
-        let n2 = parse_num(toks[3])? as usize;
-        let sd2 = parse_num(toks[5])?;
-        // Without both means the values have no standard deviation together.
-        let mean = |token: &str| match token {
-            "." => Ok(f64::NAN),
-            _ => parse_num(token).map_err(|_| {
-                SessionError::runtime(7, format!("'{token}' found where number expected"))
-            }),
-        };
-        let (w1, w2) = (n1 as f64, n2 as f64);
-        let between = w1 * w2 / (w1 + w2) * (mean(toks[1])? - mean(toks[4])?).powi(2);
-        let within = (w1 - 1.0) * sd1 * sd1 + (w2 - 1.0) * sd2 * sd2;
-        let sd_all = ((within + between) / (w1 + w2 - 1.0)).sqrt();
-        post_sdtest_two(session, n1, sd1, n2, sd2, sd_all)
-    } else {
-        Err(SessionError::syntax(
-            "sdtesti requires 4 or 6 numeric arguments",
-        ))
+        6 => {
+            let (n1, mean1, sd1) = sdtesti_sample(&toks[..3])?;
+            let (n2, mean2, sd2) = sdtesti_sample(&toks[3..])?;
+            // Without both means the values have no standard deviation together.
+            let (w1, w2) = (n1 as f64, n2 as f64);
+            let between = w1 * w2 / (w1 + w2) * (mean1 - mean2).powi(2);
+            let within = (w1 - 1.0) * sd1 * sd1 + (w2 - 1.0) * sd2 * sd2;
+            let sd_all = ((within + between) / (w1 + w2 - 1.0)).sqrt();
+            post_sdtest_two(session, n1, sd1, n2, sd2, sd_all)
+        }
+        count => Err(SessionError::runtime(
+            if count > 6 { 101 } else { 198 },
+            "sdtesti requires 4 or 6 numbers",
+        )),
     }
 }
 
@@ -2944,9 +3023,14 @@ pub fn exec_oneway(session: &mut StataSession, rest: &str) -> Result<(), Session
 
 /// Execute `signtest varname = exp [if] [in]`.
 pub fn exec_signtest(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
-    let (main, _opts) = split_options(rest);
+    let (main, opts_raw) = split_options(rest);
+    if !opts_raw.trim().is_empty() {
+        return Err(SessionError::runtime(101, "options not allowed"));
+    }
     let (spec, if_expr, in_range) = extract_if_in(main)?;
-    let Some((lhs_raw, rhs_raw)) = spec.split_once("==").or_else(|| spec.split_once('=')) else {
+    // Only the first `=` belongs to the command: the expression may compare values.
+    let parts = spec.split_once('=');
+    let Some((lhs_raw, rhs_raw)) = parts.filter(|(_, rhs)| !rhs.starts_with('=')) else {
         return Err(SessionError::syntax("signtest expects `varname = exp`"));
     };
     let lhs_vars = resolve_varlist(session.dataset(), lhs_raw.trim(), false)?;
@@ -2971,7 +3055,7 @@ pub fn exec_signtest(session: &mut StataSession, rest: &str) -> Result<(), Sessi
         None => {
             let value = |row| match eval_expr(&rhs_ast, session, Some(row))? {
                 StataValue::Numeric(value) => Ok(value),
-                _ => Ok(StataNum::Missing(StataMissing::Dot)),
+                _ => Err(SessionError::type_mismatch("type mismatch")),
             };
             rows().map(value).collect::<Result<_, SessionError>>()?
         }

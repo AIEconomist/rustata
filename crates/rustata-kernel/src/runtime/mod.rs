@@ -1784,8 +1784,39 @@ fn dispatch_command(
     } else {
         run_command(session, ctx, line_number, body)
     };
+    if result.is_err() {
+        forget_results_of_test(session, body);
+    }
     failed_command::note(session, body, &result);
     result
+}
+
+/// Black-box Stata 19.5: a small test or `estpost` that stops leaves nothing in `r()`, for any reason. Otherwise
+/// `capture ttest ...` would hand on the `r(p)` of the test before.
+fn forget_results_of_test(session: &mut StataSession, body: &str) {
+    let (word, _) = split_command_word(body);
+    let is_test = matches!(
+        word,
+        "bitest"
+            | "bitesti"
+            | "estpost"
+            | "kwallis"
+            | "median"
+            | "oneway"
+            | "prtest"
+            | "prtesti"
+            | "ranksum"
+            | "robvar"
+            | "sdtest"
+            | "sdtesti"
+            | "signrank"
+            | "signtest"
+            | "ttest"
+            | "ttesti"
+    );
+    if is_test && session.program(word).is_none() {
+        session.r_returns_mut().clear();
+    }
 }
 
 /// Runs a command with the text behind its name.

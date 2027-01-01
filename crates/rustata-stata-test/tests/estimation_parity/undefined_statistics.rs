@@ -1,0 +1,307 @@
+//! Small tests whose statistic is undefined, and input they refuse: `sdtest`, `prtest`, `kwallis`,
+//! `signtest` and their immediate forms. A statistic that does not exist has no p-value.
+
+use rustata_stata_test::{DiffCase, GoldenStore, run_case_from_env};
+
+const HEAD: &str = r#"clear all
+set linesize 200
+quietly set obs 14
+generate g = mod(_n, 2)
+generate g3 = mod(_n, 3)
+generate x = mod(_n * 7, 11) + 0.25
+generate y = mod(_n * 5, 13) - 2
+generate b = mod(_n * 3, 5) > 2
+generate b2 = mod(_n * 4, 7) > 2
+generate none = 0
+generate all = 1
+generate c5 = 5
+generate c7 = 7
+generate m = .
+generate half = cond(g == 1, 5, x)
+generate half2 = cond(g == 0, 5, x)
+generate first = _n == 1
+generate early = _n <= 2
+generate last = _n > 7
+generate str2 s = "ab"
+generate w = mod(_n, 3) + 1
+generate some = cond(g3 > 0, 1, 0)
+generate group = g if g3 > 0
+program stale, rclass
+    return scalar stale = 1
+end
+program trytest
+    stale
+    capture `0'
+    local rc = _rc
+    local names : r(scalars)
+    local names : list sort names
+    display `"`0': `rc'"'
+    local line
+    local shown 0
+    foreach name of local names {
+        local line "`line' `name'=`=string(r(`name'), "%7.0g")'"
+        local ++shown
+        if mod(`shown', 6) == 0 {
+            display "   `line'"
+            local line
+        }
+    }
+    display "   `line'"
+end
+"#;
+
+#[track_caller]
+fn check(name: &str, calls: &[&str]) {
+    check_with(&[], name, calls);
+}
+
+#[track_caller]
+fn check_with(addons: &[&str], name: &str, calls: &[&str]) {
+    let calls: String = calls.iter().map(|c| format!("    trytest {c}\n")).collect();
+    let show = format!("{HEAD}program show\n{calls}end\n");
+    let case = DiffCase::new(name, "run show.do\nshow\nclear\n* @OBSERVE\n")
+        .with_input_file("show.do", show.into_bytes())
+        .require_addons(addons.iter().copied())
+        .compare_stdout(true);
+    run_case_from_env(&case, &GoldenStore::workspace_default())
+        .unwrap_or_else(|e| panic!("{name} failed: {e}"));
+}
+
+/// Constant samples, single rows and no rows at all in the tests of variances.
+#[test]
+fn variance_tests_without_a_statistic_parity() {
+    check(
+        "variance_tests_without_a_statistic",
+        &[
+            "sdtest c5, by(g)",
+            "sdtest half, by(g)",
+            "sdtest half2, by(g)",
+            "sdtest x, by(g)",
+            "sdtest x, by(first)",
+            "sdtest c5, by(early)",
+            "sdtest m, by(g)",
+            "sdtest x == c5",
+            "sdtest c5 == x",
+            "sdtest c5 == c7",
+            "sdtest x == y in 1",
+            "sdtest x == y if 0",
+            "sdtest x == 0",
+            "sdtest c5 == 0",
+            "sdtest c5 == 2",
+            "sdtest x == 2 in 1",
+            "sdtest x == 2 if 0",
+            "sdtest x == 2",
+            "sdtest x == -1",
+            "sdtesti 10 5 0 10 5 0",
+            "sdtesti 10 5 1 10 5 0",
+            "sdtesti 10 5 0 10 5 1",
+            "sdtesti 10 . 1 10 . 2",
+            "sdtesti 1 5 . 10 5 1",
+            "sdtesti 1 5 . 1.5",
+            "sdtesti 20 5 0 1.5",
+            "sdtesti 20 5 2 0",
+            "sdtesti 20 . 2 1.5",
+            "sdtesti 20 5 1e200 1.5",
+        ],
+    );
+}
+
+/// Numbers, counts and options that `sdtest` and `sdtesti` refuse, and short forms of `level()`.
+#[test]
+fn variance_tests_refuse_wrong_input_parity() {
+    check(
+        "variance_tests_refuse_wrong_input",
+        &[
+            "sdtesti 20 notanumber 2 1.5",
+            "sdtesti 20 nan 2 1.5",
+            "sdtesti 20 5 inf 1.5",
+            "sdtesti 20 5 2 a",
+            "sdtesti 10 a 1 10 5 1",
+            "sdtesti 10 5 1 10 5 a",
+            "sdtesti 20 5 . 1.5",
+            "sdtesti . 5 2 1.5",
+            "sdtesti 20 5 2 .",
+            "sdtesti 10 5 1 10 5 .",
+            "sdtesti 20 5 -2 1.5",
+            "sdtesti 20 5 2 -1",
+            "sdtesti -4 5 2 1.5",
+            "sdtesti 10 5 -2 10 5 1",
+            "sdtesti 10 5 2 10 5 -1",
+            "sdtesti 20.5 5 2 1.5",
+            "sdtesti 10 5 1 10.5 5 1",
+            "sdtesti 0 5 2 1.5",
+            "sdtesti 1 5 2 1.5",
+            "sdtesti 10 5 1 1 5 1",
+            "sdtesti 20 5 2",
+            "sdtesti 20 5 2 1.5 3",
+            "sdtesti 20 5 2 1.5 3 4 5",
+            "sdtesti 10 5 2 1.5, bogusoption",
+            "sdtesti 10 5 2 10 5 1, bogusoption",
+            "sdtesti 10 5 2 1.5, level(999)",
+            "sdtesti 10 5 2 1.5, level(notanum)",
+            "sdtesti 10 5 2 1.5, level",
+            "sdtesti 10 5 2 1.5, LEVEL(90)",
+            "sdtesti 10 5 2 1.5, level(95) level(90)",
+            "sdtesti 10 5 2 1.5, l(90)",
+            "sdtesti 10 5 2 10 5 1, le(90)",
+            "sdtest x == 1, level(999)",
+            "sdtest x == 1, level(notanum)",
+            "sdtest x == 1, level",
+            "sdtest x == 1, level()",
+            "sdtest x == 1, lev(90)",
+            "sdtest x == y, level(9)",
+            "sdtest x, by(g) level(100)",
+            "sdtest x, by(g) level(90)",
+            "sdtest x, by(g) bogusoption",
+            "sdtest x, by(g) by(g3)",
+        ],
+    );
+}
+
+/// Proportions of 0 and 1, hypotheses at the ends, single rows and no rows.
+#[test]
+fn proportion_tests_without_a_statistic_parity() {
+    check(
+        "proportion_tests_without_a_statistic",
+        &[
+            "prtest none, by(g)",
+            "prtest all, by(g)",
+            "prtest b if b == 1, by(g)",
+            "prtest some, by(group)",
+            "prtest some if g3 > 0, by(group)",
+            "prtest b, by(g3)",
+            "prtest b if g, by(g)",
+            "prtest b if 0, by(g)",
+            "prtest m, by(g)",
+            "prtest b in 1/2, by(g)",
+            "prtest b, by(first)",
+            "prtest b in 7/9, by(last)",
+            "prtest b, by(g)",
+            "prtest none == none",
+            "prtest all == none",
+            "prtest b == b2 if b == 1 & b2 == 1",
+            "prtest b == b2 in 1",
+            "prtest none == .3",
+            "prtest all = .3",
+            "prtest b == .3 in 1",
+            "prtest b == .3 if 0",
+            "prtest b == 0",
+            "prtest b == 1",
+            "prtest all == 1",
+            "prtest b == -1",
+            "prtest b == .",
+            "prtest b == .3, level()",
+            "prtest b == .3, level(999)",
+            "prtest b == .3, level(90) level(90)",
+            "prtesti 10 0.2 0",
+            "prtesti 10 1 1",
+            "prtesti 10 0 .5",
+            "prtesti 10 0 10 0",
+            "prtesti 10 10 10 10, count",
+            "prtesti 10 2 0, count",
+            "prtesti 10 1 10 0",
+            "prtesti 10 nan .5",
+            "prtesti 1 0 .5",
+            "prtesti 1 1 10 .5",
+            "prtesti 2 .5 1 1",
+            "prtesti 10.5 .2 .5",
+            "prtesti 10 2.5 .5, count",
+            "prtesti 10 .2 .5, LEVEL(90)",
+        ],
+    );
+}
+
+/// Tied values in `kwallis`, and its neighbors that were right before.
+#[test]
+fn rank_tests_without_a_statistic_parity() {
+    check(
+        "rank_tests_without_a_statistic",
+        &[
+            "kwallis c5, by(g3)",
+            "kwallis half, by(g3)",
+            "kwallis x, by(g3)",
+            "ranksum c5, by(g)",
+            "ranksum c5 in 1/2, by(g)",
+            "signrank c5 = 5",
+            "signrank x = y if 0",
+            "signrank x = m",
+            "median c5, by(g)",
+            "ttest c5, by(g)",
+            "ttest x == y in 1",
+            "ttesti 10 5 0 10 4 0, unequal",
+            "bitest none == .5",
+            "bitest b == 1",
+        ],
+    );
+}
+
+/// The expression of `signtest` may compare, and the command has no options.
+#[test]
+fn signtest_with_comparisons_parity() {
+    check(
+        "signtest_with_comparisons",
+        &[
+            "signtest g3 = (g == 1)",
+            "signtest g3 = g == 1",
+            "signtest g3=(g==1)",
+            "signtest g3 = (g >= 1)",
+            "signtest g3 = (g != 1)",
+            "signtest x = (y == 1)*2 if g == 0",
+            "signtest x = (g == 1) in 2/8",
+            "signtest x = s == \"ab\"",
+            "signtest x = s",
+            "signtest x = m",
+            "signtest x = y if x == y",
+            "signtest c5 = 5",
+            "signtest x = -5",
+            "signtest g3 == g",
+            "signtest g3 == (g == 1)",
+            "signtest x = == y",
+            "signtest g3 = g, bogusoption",
+            "signtest g3 = g, exact",
+            "signtest g3 = g",
+        ],
+    );
+}
+
+/// `ttesti` reads its numbers as `sdtesti` does.
+#[test]
+fn ttesti_refuses_wrong_numbers_parity() {
+    check(
+        "ttesti_refuses_wrong_numbers",
+        &[
+            "ttesti 20 5 inf 1",
+            "ttesti 20 nan 2 1",
+            "ttesti 10 5 2 a",
+            "ttesti 10 5 . 1",
+            "ttesti 10 5 2 10 4 a",
+            "ttesti 10 5 2 10 inf 1",
+            "ttesti 10 5 2 10 4 .",
+            "ttesti 10 5 2 1",
+            "ttesti 10 5 2 10 4 1",
+        ],
+    );
+}
+
+/// `estpost prtest` stops where `prtest` does.
+#[test]
+fn estpost_prtest_without_a_statistic_parity() {
+    check_with(
+        &["estout"],
+        "estpost_prtest_without_a_statistic",
+        &[
+            "estpost prtest none, by(g)",
+            "estpost prtest all, by(g)",
+            "estpost prtest b none, by(g)",
+            "estpost prtest b m, by(g)",
+            "estpost prtest m, by(g)",
+            "estpost prtest b if 0, by(g)",
+            "estpost prtest b, by(g3)",
+            "estpost prtest b in 1/2, by(g)",
+            "estpost prtest some, by(group)",
+            "quietly estpost prtest b b2, by(g)",
+            "estpost ttest nosuch, by(g)",
+            "estpost summarize nosuch",
+        ],
+    );
+}
