@@ -2122,3 +2122,65 @@ clear
             .compare_stdout(true),
     );
 }
+
+/// A cell keeps its format when `putexcel` writes another value without one; a call without a value
+/// sets formats only, also of cells that are still empty.
+#[test]
+fn putexcel_keeps_and_sets_formats_of_cells() {
+    let script = r#"
+matrix M = (7, 8)
+program made
+    capture putexcel clear
+    capture erase f.xlsx
+    quietly putexcel set f.xlsx, replace
+    quietly putexcel A1 = 21000, nformat(date)
+    quietly putexcel B1 = 21000, nformat(number_d2)
+    quietly putexcel C1 = "x"
+    quietly putexcel D1 = 21000, nformat(date_time)
+    quietly putexcel clear
+    quietly putexcel set f.xlsx, modify
+end
+program tried
+    capture putexcel `0'
+    display `"`0' | "' _rc
+    quietly putexcel clear
+    show_sheet f.xlsx
+end
+program changes
+    foreach c in "A1 = 5" "A1 = ." "A1 = .a" "A1 = matrix(M)" "A1 = 5, nformat(number_d2)" "A1 = 5, nformat(general)" "A1 = 5, bold" "A1 = 5, overwritefmt" "A1 = 5, keepcellformat" "A1 B1 C1 E1, nformat(number_d2)" "A1 E2, bold" "A1, overwritefmt" "E1 = ." "D9 = ., nformat(date)" "E1:F2 = 3, nformat(date)" "E3, nformat(date)" {
+        made
+        tried `c'
+    }
+end
+changes
+foreach how in "" ", open modify" {
+    made
+    if "`how'" != "" {
+        quietly putexcel clear
+        quietly putexcel set f.xlsx`how'
+    }
+    quietly putexcel A1, nformat(number_d2)
+    quietly putexcel A1 = 9
+    quietly putexcel E1, nformat(date)
+    quietly putexcel E1 = 10
+    quietly putexcel F1 = 10
+    if "`how'" != "" quietly putexcel save
+    quietly putexcel clear
+    show_sheet f.xlsx
+}
+foreach c in "D2 = ." "E3, nformat(date)" "A1, bold" {
+    capture erase g.xlsx
+    quietly putexcel set g.xlsx, replace
+    capture putexcel `c'
+    display "`c' | " _rc
+    quietly putexcel clear
+    show_sheet g.xlsx
+}
+"#;
+    let name = "putexcel_keeps_and_sets_formats_of_cells";
+    run(
+        &DiffCase::new(name, format!("clear all\n{SHOW_SHEET}{script}* @OBSERVE\n"))
+            .compare_dataset(true)
+            .compare_stdout(true),
+    );
+}

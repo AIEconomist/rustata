@@ -224,6 +224,10 @@ pub fn exec_svyset(session: &mut StataSession, rest: &str) -> Result<(), Session
         return Ok(());
     }
 
+    // Simple random sampling, which has nothing else to say.
+    let srs = main_raw.trim().is_empty()
+        && matches!(&options[..], [only] if only.raw_name == "srs" && only.arg.is_none());
+    let options = if srs { Vec::new() } else { options };
     // Multi-stage survey designs (`||`) are not yet implemented; fail closed instead of
     // silently discarding stage 2+ sampling units and FPC corrections.
     if rest.contains("||") {

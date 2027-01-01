@@ -1742,6 +1742,7 @@ pub(crate) fn handles(cmd_lower: &str) -> bool {
             | "creturn"
             | "_coef_table"
             | "_coef_table_header"
+            | "_prefix_footnote"
             | "_bs_display"
             | "_get_diopts"
             | "_diparm"
@@ -1779,6 +1780,11 @@ pub(crate) fn exec(
         "_coef_table" => exec_coef_table(session, rest, false),
         "_bs_display" => exec_coef_table(session, rest, true),
         "_coef_table_header" => exec_coef_table_header(session, rest),
+        // The notes below a table of results. Rustata's tables print theirs already.
+        "_prefix_footnote" => match split_options(rest).0.trim() {
+            "" => Ok(()),
+            other => Err(SessionError::runtime(101, format!("{other} not allowed"))),
+        },
         "_get_diopts" => exec_get_diopts(session, rest),
         "_diparm" => exec_diparm(session, rest),
         "serset" => super::serset::exec(session, rest),

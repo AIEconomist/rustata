@@ -1483,6 +1483,13 @@ pub(crate) fn resolve_exported_vars(
     if raw.trim().is_empty() {
         return resolve_varlist(dataset, raw, true);
     }
+    let in_name = |c: char| c.is_alphanumeric() || c == '_';
+    if raw
+        .match_indices('(')
+        .any(|(at, _)| raw[..at].ends_with(in_name))
+    {
+        return Err(SessionError::runtime(101, "( not allowed"));
+    }
     resolve_varlist_repeats(dataset, raw)
 }
 

@@ -1536,7 +1536,7 @@ fn exec_outsheet(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
     }
     let (varlist_raw, raw_path, if_expr, in_range) =
         crate::commands::io::parse_export_delimited_main(main)?;
-    let vars = resolve_varlist(session.dataset(), &varlist_raw, true)?;
+    let vars = crate::commands::resolve_exported_vars(session.dataset(), &varlist_raw)?;
     let mask = eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
     let mut path = session.lexical_path(&raw_path);
     if path.extension().is_none() {

@@ -7,7 +7,9 @@ use crate::dataset::{FxBuildHasher, StataNum};
 use crate::runtime::expr::{eval_inline_expr, eval_scalar_expr};
 use crate::runtime::expr_ext::stata_number;
 use crate::runtime::source::is_valid_stata_name;
-use crate::session::{Named, SessionError, StataMatrix, StataScalar, StataSession};
+use crate::session::{
+    Named, SessionError, StataMatrix, StataScalar, StataSession, format_macro_number,
+};
 
 /// Upper bound on macro substitutions while expanding one line; substituted contents are
 /// rescanned, so a self-referencing macro would otherwise never terminate.
@@ -1211,6 +1213,7 @@ fn eval_extended_function_ro_with_overlay(
             .len()
             .to_string()),
         "ustrlen" => Ok(named_macro()?.chars().count().to_string()),
+        "_length" => graph_text_width(rest),
         "permname" => ext_permname(session, rest),
         _ if is_matrix_names_function(func) => ext_matrix_names(session, func, rest),
         "label" | "lab" | "labe" => ext_value_label(session, rest),
@@ -1288,6 +1291,86 @@ fn eval_extended_function_ro_with_overlay(
             format!("unknown extended macro function `{func}`"),
         )),
     }
+}
+
+/// How wide a graph draws the characters from the blank to `~`, in hundredths.
+#[rustfmt::skip]
+const ASCII_WIDTHS: [u8; 95] = [
+    29, 33, 35, 54, 54, 87, 65, 29, 33, 33, 38, 57, 29, 33, 29, 29, 54, 54, 54, 54, 54, 54, 54, 54,
+    54, 54, 29, 29, 57, 57, 57, 54, 95, 65, 65, 71, 71, 65, 61, 77, 71, 23, 50, 65, 54, 80, 69, 77,
+    65, 77, 69, 65, 63, 69, 65, 95, 65, 65, 61, 28, 29, 28, 49, 54, 29, 53, 53, 49, 53, 53, 29, 53,
+    53, 23, 24, 48, 24, 80, 53, 54, 54, 54, 33, 50, 28, 54, 49, 71, 47, 50, 48, 33, 31, 33, 57,
+];
+
+/// The characters a graph draws for a text: those of `{bf:text}`, one Greek letter for `{&alpha}`.
+fn drawn_characters(text: &str) -> String {
+    let fonts = [
+        "bf", "it", "sup", "super", "sub", "sans", "serif", "stserif", "stsans", "stmono",
+    ];
+    let (mut drawn, mut rest, mut open) = (String::new(), text, 0);
+    while let Some(c) = rest.chars().next() {
+        rest = &rest[c.len_utf8()..];
+        if c == '}' && open > 0 {
+            open -= 1;
+        } else if c == '{' && rest.starts_with('&') && rest.contains('}') {
+            let (name, after) = rest.split_once('}').unwrap_or_default();
+            drawn.push(match name {
+                "&ge" => '≥',
+                "&le" => '≤',
+                "&ne" => '≠',
+                _ => 'α',
+            });
+            rest = after;
+        } else {
+            let tag = rest.split_once(':').filter(|(tag, _)| {
+                let tag = tag.to_ascii_lowercase();
+                c == '{' && (fonts.contains(&&*tag) || tag.starts_with("fontface "))
+            });
+            match tag {
+                Some((_, after)) => (rest, open) = (after, open + 1),
+                None => drawn.push(c),
+            }
+        }
+    }
+    drawn
+}
+
+/// `: _length "text"`: how wide a graph draws the text, in heights of its letters. Outside ASCII
+/// and the Latin-1 letters, each byte of the text counts.
+fn graph_text_width(rest: &str) -> Result<String, SessionError> {
+    let text = match &crate::commands::split_quoted_tokens(rest)?[..] {
+        [] => return Ok("0".to_string()),
+        [one] if one.starts_with(['"', '`']) => crate::commands::unquote_stata_string(one)?,
+        [word]
+            if word
+                .chars()
+                .all(|c| c.is_alphanumeric() || "._".contains(c)) =>
+        {
+            word.clone()
+        }
+        _ => return Err(SessionError::syntax("one text in quotes required")),
+    };
+    let of_byte = |byte: u8| match byte {
+        b' '..=b'~' => i32::from(ASCII_WIDTHS[usize::from(byte - b' ')]),
+        0x80 | 0xA5 | 0xC0..=0xC5 | 0xC8..=0xCB | 0xDD => 65,
+        0xA1 => 33,
+        0xA2 | 0xE7 => 49,
+        0xA3 | 0xBF | 0xF2..=0xF6 | 0xF8..=0xFC => 54,
+        0xA4 | 0xE0..=0xE6 | 0xE8..=0xEB | 0xF0 | 0xF1 | 0xF7 | 0xFE => 53,
+        0xA6 | 0xEC..=0xEF => 23,
+        0xC7 => 71,
+        0xCC..=0xCF => 30,
+        0xD1 | 0xD9..=0xDC => 69,
+        0xD2..=0xD6 | 0xD8 => 77,
+        0xFD | 0xFF => 50,
+        _ => 66,
+    };
+    let of_char = |c: char| match u8::try_from(c) {
+        Ok(byte) => of_byte(byte),
+        Err(_) => c.encode_utf8(&mut [0; 4]).bytes().map(of_byte).sum(),
+    };
+    let hundredths: i32 = drawn_characters(&text).chars().map(of_char).sum();
+    Ok(format_macro_number(f64::from(hundredths) * 1.05 / 100.0))
 }
 
 /// The one name behind a macro function: r(198) without a name, r(101) with several.

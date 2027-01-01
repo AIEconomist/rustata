@@ -847,6 +847,8 @@ fn date_cell_format(
         id => match classify_custom_date_format(&number_format.format_code) {
             Some(custom) => custom,
             None if matches!(id, Some(27..=36 | 50..=58)) => return None,
+            // The `e` of other codes is no year of an era.
+            None if number_format.format_code.contains(['e', 'E']) => return None,
             None => fallback,
         },
     })
@@ -1733,6 +1735,19 @@ enum OutCell {
     Blank,
     /// A cell without a value, which still counts for the size of a new sheet.
     Empty,
+    /// Only the number format of a cell (`putexcel A1, nformat()`); a new cell stays without a value.
+    Style(Option<NumFmt>),
+}
+
+/// Which cells keep the style that they have in the workbook when a number is written over them.
+/// Texts and formulas always do.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum KeepStyles {
+    No,
+    /// `export excel, keepcellfmt`: all but dates.
+    KeepCellFmt,
+    /// `putexcel`: those written without `nformat()`.
+    Unformatted,
 }
 
 /// Excel number format attached to a written number.
@@ -1743,6 +1758,32 @@ enum NumFmt {
 }
 
 type SheetCells = BTreeMap<(u32, u16), OutCell>;
+
+impl OutCell {
+    /// Writes `new` over this cell, which waits for `putexcel save`: a number without a format takes
+    /// the one that is there.
+    fn write(&mut self, new: &OutCell, keep_styles: KeepStyles) {
+        let there = match self {
+            OutCell::Number { num_fmt, .. } | OutCell::Style(num_fmt) => num_fmt.clone(),
+            _ => None,
+        };
+        match (&mut *self, new) {
+            (OutCell::Number { num_fmt: own, .. }, OutCell::Style(given)) => {
+                *own = given.clone().or(there);
+            }
+            (OutCell::Text(_) | OutCell::Formula(_), OutCell::Style(_)) => {}
+            (_, OutCell::Style(given)) => *self = OutCell::Style(given.clone().or(there)),
+            (_, OutCell::Number { value, num_fmt }) if keep_styles != KeepStyles::No => {
+                let num_fmt = num_fmt.clone().or(there);
+                *self = OutCell::Number {
+                    value: *value,
+                    num_fmt,
+                };
+            }
+            _ => *self = new.clone(),
+        }
+    }
+}
 
 // ===========================================================================
 // export excel into an existing workbook: surgical OOXML package modification
@@ -3658,7 +3699,7 @@ fn modify_existing_workbook(
     sheet_name: &str,
     cells: &SheetCells,
     replace: bool,
-    keep_cell_fmt: bool,
+    keep_styles: KeepStyles,
 ) -> Result<Vec<u8>, SessionError> {
     validate_sheet_name(sheet_name)?;
     let mut pkg = XlsxPackage::open(session, path)?;
@@ -3724,11 +3765,13 @@ fn modify_existing_workbook(
         had_formula
     } else {
         check_formula_overwrites(&pkg, &data, cells)?;
-        cells.keys().any(|&(r, c)| {
-            data.rows
-                .get(&r)
-                .and_then(|row| row.cells.get(&u32::from(c)))
-                .is_some_and(|cell| cell.formula.is_some())
+        cells.iter().any(|(&(r, c), cell)| {
+            !matches!(cell, OutCell::Style(_))
+                && data
+                    .rows
+                    .get(&r)
+                    .and_then(|row| row.cells.get(&u32::from(c)))
+                    .is_some_and(|cell| cell.formula.is_some())
         })
     };
 
@@ -3737,6 +3780,18 @@ fn modify_existing_workbook(
     for (&(r, c), cell) in cells {
         let col = u32::from(c);
         let reference = cell_ref(r, col);
+        if let OutCell::Style(num_fmt) = cell
+            && let Some(row) = data.rows.get_mut(&r)
+            && let Some(old) = row.cells.get_mut(&col)
+        {
+            if let Some(num_fmt) = num_fmt {
+                let tag = old.start_tag();
+                let styled = with_attr(tag, "s", &styles.xf_for(&pkg, num_fmt)?.to_string());
+                old.xml.replace_range(..tag.len(), &styled);
+                row.touched = true;
+            }
+            continue;
+        }
         let existing = data.rows.get(&r).and_then(|row| row.cells.get(&col));
         if existing.is_some_and(SheetCell::is_shared_string) {
             released_strings += 1;
@@ -3757,12 +3812,15 @@ fn modify_existing_workbook(
         let xml = match cell {
             OutCell::Number { value, num_fmt } => {
                 // Stata 19.5 (black-box): a date/datetime value always takes its date style;
-                // any other number keeps the overwritten cell's style under `keepcellfmt` and
-                // otherwise takes its own number format.
+                // any other number keeps the overwritten cell's style under `keepcellfmt`, or takes
+                // its own number format. Without one, `putexcel` keeps the style too.
                 let is_date = matches!(num_fmt, Some(NumFmt::Builtin(14 | 22)));
                 let style = match (num_fmt, &kept_style) {
-                    (_, Some(s)) if keep_cell_fmt && !is_date => style_attr(s.as_ref()),
+                    (_, Some(s)) if keep_styles == KeepStyles::KeepCellFmt && !is_date => {
+                        style_attr(s.as_ref())
+                    }
                     (Some(nf), _) => format!(" s=\"{}\"", styles.xf_for(&pkg, nf)?),
+                    (None, Some(s)) if keep_styles != KeepStyles::No => style_attr(s.as_ref()),
                     (None, _) => String::new(),
                 };
                 format!(
@@ -3792,7 +3850,12 @@ fn modify_existing_workbook(
             // A missing value of `export excel` is an empty cell, so its row still counts.
             OutCell::Empty => {
                 let kept = kept_style.as_ref().and_then(Option::as_ref);
-                let style = style_attr(kept.filter(|_| keep_cell_fmt));
+                let style = style_attr(kept.filter(|_| keep_styles != KeepStyles::No));
+                format!("<c r=\"{reference}\"{style}/>")
+            }
+            OutCell::Style(num_fmt) => {
+                let xf = num_fmt.as_ref().map(|nf| styles.xf_for(&pkg, nf));
+                let style = style_attr(xf.transpose()?.map(|xf| xf.to_string()).as_ref());
                 format!("<c r=\"{reference}\"{style}/>")
             }
             OutCell::Blank => unreachable!(),
@@ -3949,7 +4012,9 @@ fn check_formula_overwrites(
     data: &SheetData,
     cells: &SheetCells,
 ) -> Result<(), SessionError> {
-    let written = |r: u32, c: u32| u16::try_from(c).is_ok_and(|c| cells.contains_key(&(r, c)));
+    let writes = |cell: &OutCell| !matches!(cell, OutCell::Style(_));
+    let written =
+        |r: u32, c: u32| u16::try_from(c).is_ok_and(|c| cells.get(&(r, c)).is_some_and(writes));
     let mut orphaned_shared: HashSet<String> = HashSet::new();
     for (&r, row) in &data.rows {
         for (&c, cell) in &row.cells {
@@ -3958,8 +4023,10 @@ fn check_formula_overwrites(
                     let (r1, c1, r2, c2) = *range;
                     let size = u64::from(r2 - r1 + 1) * u64::from(c2 - c1 + 1);
                     let covered = cells
-                        .keys()
-                        .filter(|&&(wr, wc)| in_range(*range, wr, u32::from(wc)))
+                        .iter()
+                        .filter(|&(&(wr, wc), cell)| {
+                            writes(cell) && in_range(*range, wr, u32::from(wc))
+                        })
                         .count() as u64;
                     if covered > 0 && covered < size {
                         return Err(pkg.fail(format!(
@@ -4302,6 +4369,14 @@ fn write_workbook(sheets: &[(String, SheetCells)]) -> Result<Vec<u8>, SessionErr
         // Empty strings are written as `=""` formula cells whose cached result is the empty
         // text, so readers decode them as empty strings rather than blanks or zeros.
         worksheet.set_formula_result_default("");
+        let mut format_of = |nf: &NumFmt| {
+            let format = formats.entry(format!("{nf:?}"));
+            let format = format.or_insert_with(|| match nf {
+                NumFmt::Builtin(id) => Format::new().set_num_format_index(*id),
+                NumFmt::Custom(code) => Format::new().set_num_format(code),
+            });
+            format.clone()
+        };
         for (&(row, col), cell) in cells {
             match cell {
                 OutCell::Number { value, num_fmt } => match num_fmt {
@@ -4311,13 +4386,8 @@ fn write_workbook(sheets: &[(String, SheetCells)]) -> Result<Vec<u8>, SessionErr
                             .map_err(xlsx_error)?;
                     }
                     Some(nf) => {
-                        let key = format!("{nf:?}");
-                        let format = formats.entry(key).or_insert_with(|| match nf {
-                            NumFmt::Builtin(id) => Format::new().set_num_format_index(*id),
-                            NumFmt::Custom(code) => Format::new().set_num_format(code),
-                        });
                         worksheet
-                            .write_number_with_format(row, col, *value, format)
+                            .write_number_with_format(row, col, *value, &format_of(nf))
                             .map_err(xlsx_error)?;
                     }
                 },
@@ -4336,6 +4406,16 @@ fn write_workbook(sheets: &[(String, SheetCells)]) -> Result<Vec<u8>, SessionErr
                     let f = expr.trim().strip_prefix('=').unwrap_or(expr.trim());
                     worksheet
                         .write_formula(row, col, Formula::new(f))
+                        .map_err(xlsx_error)?;
+                }
+                OutCell::Style(num_fmt) => {
+                    let format = format_of(
+                        num_fmt
+                            .as_ref()
+                            .unwrap_or(&NumFmt::Custom("General".into())),
+                    );
+                    worksheet
+                        .write_blank(row, col, &format)
                         .map_err(xlsx_error)?;
                 }
                 OutCell::Blank | OutCell::Empty => {}
@@ -4796,6 +4876,7 @@ fn write_biff8_xls(
                 OutCell::Number { num_fmt: None, .. }
                 | OutCell::Blank
                 | OutCell::Empty
+                | OutCell::Style(_)
                 | OutCell::Formula(_) => {}
             }
         }
@@ -4957,7 +5038,7 @@ fn write_biff8_xls(
                     rec[6..10].copy_from_slice(&isst.to_le_bytes());
                     push_biff_record(&mut wb, 0x00FD, &rec); // LABELSST
                 }
-                OutCell::Empty => {
+                OutCell::Empty | OutCell::Style(_) => {
                     let place = [r16, col, 15].map(u16::to_le_bytes).concat();
                     push_biff_record(&mut wb, 0x0201, &place); // BLANK
                 }
@@ -5997,7 +6078,7 @@ fn emit_biff8_outcell(
             rec[6..10].copy_from_slice(&isst.to_le_bytes());
             push_biff_record(out, 0x00FD, &rec); // LABELSST
         }
-        OutCell::Empty => {
+        OutCell::Empty | OutCell::Style(_) => {
             let mut rec = [0u8; 6];
             rec[0..2].copy_from_slice(&r16.to_le_bytes());
             rec[2..4].copy_from_slice(&col.to_le_bytes());
@@ -6025,7 +6106,7 @@ fn patch_biff8_worksheet_substream(
     xf_map: &BTreeMap<u16, u16>,
     sst_map: &BTreeMap<String, u32>,
     clear_all_cells: bool,
-    keep_cell_fmt: bool,
+    keep_styles: KeepStyles,
     path: &Path,
 ) -> Result<Vec<u8>, SessionError> {
     // 1. In modify mode, refuse overwrites overlapping depth-1 SHRFMLA (0x04BC), ARRAY (0x0221),
@@ -6280,7 +6361,7 @@ fn patch_biff8_worksheet_substream(
         push_biff_record(&mut out, *op, data);
     }
     for (&(row, col), cell) in new_cells {
-        let cell_default_xf = if keep_cell_fmt || matches!(cell, OutCell::Text(_)) {
+        let cell_default_xf = if keep_styles != KeepStyles::No || matches!(cell, OutCell::Text(_)) {
             existing_xfs.get(&(row, col)).copied().unwrap_or(default_xf)
         } else {
             default_xf
@@ -6318,7 +6399,7 @@ fn modify_existing_biff8_xls(
     sheet_name: &str,
     new_cells: &SheetCells,
     replace_sheet: bool,
-    keep_cell_fmt: bool,
+    keep_styles: KeepStyles,
 ) -> Result<Vec<u8>, SessionError> {
     const MAX_XLS_ROWS: u32 = 65_536;
     const MAX_XLS_COLS: u16 = 256;
@@ -6576,7 +6657,7 @@ fn modify_existing_biff8_xls(
                 &xf_map,
                 &sst_plain_map,
                 replace_sheet,
-                keep_cell_fmt,
+                keep_styles,
                 path,
             )?);
         } else {
@@ -6726,26 +6807,12 @@ fn modify_existing_workbook_for_path(
     sheet_name: &str,
     cells: &SheetCells,
     replace_sheet: bool,
-    keep_cell_fmt: bool,
+    keep_styles: KeepStyles,
 ) -> Result<Vec<u8>, SessionError> {
     if is_xls_path(path) {
-        modify_existing_biff8_xls(
-            session,
-            path,
-            sheet_name,
-            cells,
-            replace_sheet,
-            keep_cell_fmt,
-        )
+        modify_existing_biff8_xls(session, path, sheet_name, cells, replace_sheet, keep_styles)
     } else {
-        modify_existing_workbook(
-            session,
-            path,
-            sheet_name,
-            cells,
-            replace_sheet,
-            keep_cell_fmt,
-        )
+        modify_existing_workbook(session, path, sheet_name, cells, replace_sheet, keep_styles)
     }
 }
 
@@ -6894,7 +6961,11 @@ pub fn exec_export_excel(session: &mut StataSession, rest: &str) -> Result<(), S
             &sheet_name,
             &new_cells,
             replace_sheet,
-            opts.keepcellfmt,
+            if opts.keepcellfmt {
+                KeepStyles::KeepCellFmt
+            } else {
+                KeepStyles::No
+            },
         )?
     } else if is_xls_path(&path) {
         let new_cells = export_cells(session, &var_names, &mask, &opts, false)?;
@@ -6971,7 +7042,14 @@ pub(crate) fn write_collect_table_to_xlsx(
     }
 
     let bytes = if modify && !replace && session.fs_exists(path) {
-        modify_existing_workbook_for_path(session, path, sheet_name, &cells, sheet_replace, false)?
+        modify_existing_workbook_for_path(
+            session,
+            path,
+            sheet_name,
+            &cells,
+            sheet_replace,
+            KeepStyles::No,
+        )?
     } else {
         write_workbook_for_path(path, &[(sheet_name.to_string(), cells)])?
     };
@@ -7025,7 +7103,14 @@ pub(crate) fn write_collect_grid_to_xlsx(
         }
     }
     let bytes = if modify && !replace && session.fs_exists(path) {
-        modify_existing_workbook_for_path(session, path, sheet_name, &cells, sheet_replace, false)?
+        modify_existing_workbook_for_path(
+            session,
+            path,
+            sheet_name,
+            &cells,
+            sheet_replace,
+            KeepStyles::No,
+        )?
     } else {
         write_workbook_for_path(path, &[(sheet_name.to_string(), cells)])?
     };
@@ -7463,7 +7548,7 @@ pub fn exec_putexcel(session: &mut StataSession, rest: &str) -> Result<(), Sessi
                     &target.sheet,
                     &target.buffered_cells,
                     target.replace_sheet_pending,
-                    false,
+                    KeepStyles::Unformatted,
                 )?
             } else {
                 write_workbook_for_path(
@@ -7527,7 +7612,6 @@ pub fn exec_putexcel(session: &mut StataSession, rest: &str) -> Result<(), Sessi
                 "replace" => replace = true,
                 "modify" | "mod" => modify = true,
                 "open" => open_mode = true,
-                "keepcellformat" => {}
                 "sh" | "she" | "shee" | "sheet" => {
                     let arg = opt.arg.as_deref().unwrap_or("");
                     let (sname, smode) = split_sheet_arg(arg);
@@ -7600,6 +7684,7 @@ pub fn exec_putexcel(session: &mut StataSession, rest: &str) -> Result<(), Sessi
     let mut opt_colnames = false;
     let mut opt_nformat: Option<String> = None;
     let mut has_fmt_opt = false;
+    let mut keep_styles = KeepStyles::Unformatted;
     for opt in parse_options(opts_raw)? {
         let l = opt.name.to_ascii_lowercase();
         match l.as_str() {
@@ -7635,10 +7720,10 @@ pub fn exec_putexcel(session: &mut StataSession, rest: &str) -> Result<(), Sessi
             // Visual cell-formatting options accepted without failing.
             "bold" | "italic" | "underline" | "strikeout" | "font" | "fpattern" | "border"
             | "hcenter" | "vcenter" | "left" | "right" | "top" | "bottom" | "txtwrap"
-            | "txtindent" | "txtrotate" | "shrinkfit" | "merge" | "overwritefmt"
-            | "keepcellformat" => {
+            | "txtindent" | "txtrotate" | "shrinkfit" | "merge" => {
                 has_fmt_opt = true;
             }
+            "overwritefmt" => keep_styles = KeepStyles::No,
             _ => {
                 return Err(SessionError::syntax(format!(
                     "option {} not allowed on putexcel",
@@ -7684,7 +7769,9 @@ pub fn exec_putexcel(session: &mut StataSession, rest: &str) -> Result<(), Sessi
             ));
         };
 
+    let num_fmt = opt_nformat.as_deref().map(resolve_putexcel_nformat);
     let assignments = parse_putexcel_assignments(main_clean)?;
+    let mut new_cells = SheetCells::new();
     if assignments.is_empty() {
         // Range-only formatting (`putexcel A1:C5, bold`) is only valid when formatting options
         // are provided and every target token is a valid cell or cell-range reference.
@@ -7692,17 +7779,24 @@ pub fn exec_putexcel(session: &mut StataSession, rest: &str) -> Result<(), Sessi
         let mut all_valid_refs = !rest.is_empty();
         while all_valid_refs && !rest.is_empty() {
             let end = putexcel_target_end(rest, 0);
-            all_valid_refs = parse_putexcel_target(&rest[..end]).is_some();
+            let target = parse_putexcel_target(&rest[..end]);
+            all_valid_refs = target.is_some();
+            if let Some(((r1, c1), last_cell)) = target {
+                let (r2, c2) = last_cell.unwrap_or((r1, c1));
+                let places = (r1..=r2).flat_map(|r| (c1..=c2).map(move |c| (r, c as u16)));
+                new_cells.extend(places.map(|place| (place, OutCell::Style(num_fmt.clone()))));
+            }
             rest = rest[end..].trim_start();
         }
-        if has_fmt_opt && all_valid_refs {
+        if !has_fmt_opt || !all_valid_refs {
+            return Err(SessionError::syntax(format!(
+                "invalid putexcel syntax `{trimmed}`"
+            )));
+        }
+        if is_xls_path(&path) {
             return Ok(());
         }
-        return Err(SessionError::syntax(format!(
-            "invalid putexcel syntax `{trimmed}`"
-        )));
     }
-    let mut new_cells = SheetCells::new();
     for (cell_ref, rhs) in &assignments {
         let Some(((r1, c1), last_cell)) = parse_putexcel_target(cell_ref) else {
             return Err(SessionError::runtime(
@@ -7733,12 +7827,15 @@ pub fn exec_putexcel(session: &mut StataSession, rest: &str) -> Result<(), Sessi
                 }
             }
         }
-        if let Some(ref nf) = opt_nformat {
-            let resolved = resolve_putexcel_nformat(nf);
-            for cell in single_cells.values_mut() {
-                if let OutCell::Number { num_fmt, .. } = cell {
-                    *num_fmt = Some(resolved.clone());
+        for cell in single_cells.values_mut() {
+            match cell {
+                OutCell::Number { num_fmt: own, .. } => own.clone_from(&num_fmt),
+                // A missing value empties the cell; in a new workbook it is an empty cell too.
+                OutCell::Blank if replace_file || !session.fs_exists(&path) => {
+                    *cell = OutCell::Style(num_fmt.clone());
                 }
+                OutCell::Blank => *cell = OutCell::Empty,
+                _ => {}
             }
         }
         new_cells.extend(single_cells);
@@ -7757,7 +7854,12 @@ pub fn exec_putexcel(session: &mut StataSession, rest: &str) -> Result<(), Sessi
             check_excel_workbook(session, &path)?;
         }
         if let Some(t) = session.putexcel_target_mut() {
-            t.buffered_cells.extend(new_cells);
+            for (place, cell) in new_cells {
+                let buffered = t.buffered_cells.entry(place);
+                buffered
+                    .and_modify(|old| old.write(&cell, keep_styles))
+                    .or_insert(cell);
+            }
         }
         return Ok(());
     }
@@ -7770,7 +7872,14 @@ pub fn exec_putexcel(session: &mut StataSession, rest: &str) -> Result<(), Sessi
     }
     let exists = session.fs_exists(&path);
     let bytes = if exists && !replace_file {
-        modify_existing_workbook_for_path(session, &path, &sheet, &new_cells, replace_sheet, false)?
+        modify_existing_workbook_for_path(
+            session,
+            &path,
+            &sheet,
+            &new_cells,
+            replace_sheet,
+            keep_styles,
+        )?
     } else {
         write_workbook_for_path(&path, &[(sheet.clone(), new_cells)])?
     };

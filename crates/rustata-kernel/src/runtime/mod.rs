@@ -530,7 +530,8 @@ pub(crate) fn with_prefixes(
         // request unwinds (Stata's `capture` would only defer the Break to the next boundary).
         Err(err) if err.is_interrupted() && session.cancel_token().is_cancelled() => Err(err),
         Err(err) => {
-            if effective_output {
+            // An error without words has printed what there is to say.
+            if effective_output && !err.to_string().trim_start().starts_with("(r(") {
                 session.set_output_enabled(true);
                 session.write_output_line(&format!("{err}\nr({});", err.rc()));
                 session.set_output_enabled(prev_output_enabled);

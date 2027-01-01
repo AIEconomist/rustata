@@ -1,0 +1,167 @@
+{
+  "schema_version": 1,
+  "case_id": "old_parse_and_small_helpers",
+  "reference_engine": "stata-se",
+  "observation": {
+    "observed_rc": 0,
+    "scalars": {},
+    "matrices": {},
+    "sample": null,
+    "dataset": {
+      "dataset_label": null,
+      "n_obs": 3,
+      "variables": [
+        {
+          "name": "x",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": null,
+          "display_format": "%9.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 3.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "y",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": null,
+          "display_format": "%9.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 2.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "made",
+          "storage_type": {
+            "kind": "float"
+          },
+          "label": null,
+          "display_format": "%9.0g",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            }
+          ]
+        },
+        {
+          "name": "text",
+          "storage_type": {
+            "kind": "str",
+            "width": 1
+          },
+          "label": null,
+          "display_format": "%9s",
+          "value_label_name": null,
+          "values": [
+            {
+              "kind": "str",
+              "value": "a"
+            },
+            {
+              "kind": "str",
+              "value": "a"
+            },
+            {
+              "kind": "str",
+              "value": "a"
+            }
+          ]
+        }
+      ],
+      "value_labels": {},
+      "characteristics": [
+        {
+          "target": "_dta",
+          "name": "_TSdelta",
+          "value": "+1.0000000000000X+000"
+        },
+        {
+          "target": "_dta",
+          "name": "_TSitrvl",
+          "value": "1"
+        },
+        {
+          "target": "_dta",
+          "name": "_TStvar",
+          "value": "x"
+        },
+        {
+          "target": "_dta",
+          "name": "tis",
+          "value": "x"
+        }
+      ],
+      "sort_keys": [
+        "x"
+      ],
+      "unordered_tie_keys": null
+    },
+    "stdout": "req ex;opt;;;x if y == 2 | 0\n  v=x if=if y == 2 in= w= e= u=\nreq ex;opt nopre;;;x if y == 2 | 0\n  v=x if=y == 2 in= w= e= u=\nreq ex;opt noprefix;;;x | 0\n  v=x if= in= w= e= u=\nreq ex;req pre;;;x | 100\n  \nreq ex;other;;;x | 197\n  \nreq ex;opt;aweight fweight;;x [fw=y] | 0\n  v=x if= in= w=fweight e== y u=\nreq ex;opt;aweight noprefix;;x [w=y] in 1/2 | 0\n  v=x if= in=in 1/2 w=aweight e=y u=\nreq ex;opt;aweight noprefix;;x [fw=y] | 101\n  \nreq ex;opt;fweight pre;;x [fw=y] | 0\n  v=x if= in= w=fweight e== y u=\nreq ex;opt;;opt;x using f | 0\n  v=x if= in= w= e= u=using f\nreq ex;opt;;req nopre;x using f | 0\n  v=x if= in= w= e= u=f\nopt ex none;opt;;; | 0\n  v= if= in= w= e= u=\nnone;opt;;; | 0\n  v= if= in= w= e= u=\nopt;opt;;; | 0\n  v=x y if= in= w= e= u=\nex;opt;;; | 0\n  v=x y if= in= w= e= u=\nreq ex max(1);opt;;;x y | 103\n  \nreq ex;opt;opt aweight;;x [fw=y] | 101\n  \nreq ex;opt;opt;;x | 0\n  v=x if= in= w= e= u=\nreq new max(1);opt;;;made | 0\n  v=made if= in= w= e= u=\nsvyset, srs | 0 | _n, singleunit(missing) vce(linearized) | \nsvyset x, srs | 198 | x [pweight= y], singleunit(missing) vce(linearized) | x\nsvyset [pw=y], srs | 198 | x [pweight= y], singleunit(missing) vce(linearized) | x\nsvyset, srs srs | 198 | x [pweight= y], singleunit(missing) vce(linearized) | x\nsvyset, SRS | 198 | x [pweight= y], singleunit(missing) vce(linearized) | x\nsvyset, srs strata(y) | 198 | x [pweight= y], singleunit(missing) vce(linearized) | x\n_prefix_footnote | 0 regress\n_prefix_footnote, any | 0 regress\n_prefix_footnote x | 101 regress\nabc d 2.4885\nStudy ID 3.9165\n0.37 (0.28, 0.47) 7.6230\nabc 1.6275\nI{sup:2} 0.8085\n{&alpha} 1.0080\né 0.5565\n– 1.9320\nab 1.1130\na{b 1.4595\n 0.0000\n198 1.6275\n2.9715\ntsunab text | 0 text\ntsunab L.text | 109 \ntsunab L(1/2).text | 109 \ntsunab L(1/2)(y text) | 109 \ntsunab (L.text) | 109 \ntsunab D.text y | 109 \ntsunab L.(y text) | 109 \ntsunab (y L.text) | 109 \ntsunab y#L.text | 101 \nfvunab text | 0 text\nfvunab L.text | 109 \nfvunab L(1/2).text | 109 \nfvunab L(1/2)(y text) | 0 L.y L2.y L.text L2.text\nfvunab (L.text) | 109 \nfvunab D.text y | 109 \nfvunab L.(y text) | 0 L.y L.text\nfvunab (y L.text) | 109 \nfvunab y#L.text | 109 \n",
+    "output_files": {},
+    "completed": true
+  }
+}
