@@ -1010,14 +1010,10 @@ pub fn exec_replace(session: &mut StataSession, rest: &str) -> Result<(), Sessio
         };
         return Err(SessionError::runtime(rc, message));
     }
-    let resolved_name = &resolved[0];
     let target_idx = session
         .dataset()
-        .variable_index(resolved_name)
+        .variable_index(&resolved[0])
         .ok_or_else(|| SessionError::runtime(111, format!("variable {var_name} not found")))?;
-    let target_is_string = session.dataset().variables()[target_idx]
-        .storage_type()
-        .is_string();
 
     let (exp_raw, rhs_if, rhs_in) = extract_if_in_after_exp(rhs_raw)?;
     if lhs_if.is_some() && rhs_if.is_some() {
@@ -1037,14 +1033,31 @@ pub fn exec_replace(session: &mut StataSession, rest: &str) -> Result<(), Sessio
         Some(cond) => Some(parse_expr(cond)?),
         None => None,
     };
+    let rows = (if_ast.as_ref(), in_range.as_ref());
+    replace_values(session, target_idx, &ast, rows, nopromote)
+}
+
+/// Give the variable at `target_idx` the values of `ast` in the rows that the condition and the range
+/// `rows` select.
+pub(crate) fn replace_values(
+    session: &mut StataSession,
+    target_idx: usize,
+    ast: &Expr,
+    rows: (Option<&Expr>, Option<&crate::commands::InRange>),
+    nopromote: bool,
+) -> Result<(), SessionError> {
+    let (if_ast, in_range) = rows;
+    let target_is_string = session.dataset().variables()[target_idx]
+        .storage_type()
+        .is_string();
 
     // A time-series term reads the panel and time variables too. Changing one of them undoes the
     // sort order it needs: that error comes from the second changed row, in the fallback below.
     let target_orders_ts_terms = {
         let ds = session.dataset();
-        let target = Some(resolved_name.as_str());
+        let target = Some(ds.variables()[target_idx].name.as_str());
         (ds.ts_var() == target || ds.ts_panel() == target)
-            && (expr_has_ts_term(&ast) || if_ast.as_ref().is_some_and(expr_has_ts_term))
+            && (expr_has_ts_term(ast) || if_ast.is_some_and(expr_has_ts_term))
     };
 
     // Only an integer type changes for a number that does not fit.
@@ -1054,11 +1067,9 @@ pub fn exec_replace(session: &mut StataSession, rest: &str) -> Result<(), Sessio
             StataStorageType::Byte | StataStorageType::Int | StataStorageType::Long
         );
 
-    if !target_orders_ts_terms && (uses_matches(&ast) || if_ast.as_ref().is_some_and(uses_matches))
-    {
+    if !target_orders_ts_terms && (uses_matches(ast) || if_ast.is_some_and(uses_matches)) {
         let target = (target_idx, target_is_string);
-        let cond = if_ast.as_ref();
-        if replace_matches(session, target, &ast, cond, in_range.as_ref(), !nopromote)? {
+        if replace_matches(session, target, ast, if_ast, in_range, !nopromote)? {
             return Ok(());
         }
     }
@@ -1070,14 +1081,14 @@ pub fn exec_replace(session: &mut StataSession, rest: &str) -> Result<(), Sessio
     if !target_is_string
         && !target_orders_ts_terms
         && let Some((bound_rhs, rhs_sum_slots)) =
-            BoundNumExpr::compile_with_running_sum(&ast, session, None, true)
+            BoundNumExpr::compile_with_running_sum(ast, session, None, true)
         && (!integer_stays
             || (!bound_rhs.has_rng()
                 && rhs_sum_slots == 0
                 && !bound_rhs.has_subscript_on(target_idx)))
     {
         let rhs_has_rng = bound_rhs.has_rng();
-        let compiled_if = match &if_ast {
+        let compiled_if = match if_ast {
             None => Some(None),
             Some(cond) => BoundNumExpr::compile(cond, session, None, true).map(Some),
         };
@@ -1115,8 +1126,7 @@ pub fn exec_replace(session: &mut StataSession, rest: &str) -> Result<(), Sessio
                 || (if_refs_target && one_pass && !integer_stays)
                 || (if_draws && rhs_has_rng);
             if !row_by_row {
-                let selection =
-                    eval_row_selection_from_ast(session, if_ast.as_ref(), in_range.as_ref())?;
+                let selection = eval_row_selection_from_ast(session, if_ast, in_range)?;
                 exec_replace_bound_selection_with_sums(
                     session,
                     target_idx,
@@ -1131,7 +1141,7 @@ pub fn exec_replace(session: &mut StataSession, rest: &str) -> Result<(), Sessio
             // and RHS over `in_selection` in one pass with zero clones.
             let bound_if = opt_bound_if.expect("there is a condition");
             let if_has_rng = if_draws;
-            let in_selection = eval_row_selection(session, None, in_range.as_ref())?;
+            let in_selection = eval_row_selection(session, None, in_range)?;
             let (changes, to_missing) = if in_selection.is_empty() {
                 (0, 0)
             } else {
@@ -1422,23 +1432,23 @@ pub fn exec_replace(session: &mut StataSession, rest: &str) -> Result<(), Sessio
     // or interleaved RNG): still uses `RowSelection` (including O(1) equality index) when `if`
     // cannot observe the target variable and is side-effect-free (no RNG calls), and binds
     // `target_idx` once instead of name lookups.
-    let if_can_precompute = if_ast.as_ref().is_none_or(|cond| {
+    let if_can_precompute = if_ast.is_none_or(|cond| {
         !expr_may_reference_col(cond, session.dataset(), target_idx)
             && !expr_may_have_side_effects(cond)
     });
     let selection = if if_can_precompute {
-        eval_row_selection_from_ast(session, if_ast.as_ref(), in_range.as_ref())?
+        eval_row_selection_from_ast(session, if_ast, in_range)?
     } else {
-        eval_row_selection(session, None, in_range.as_ref())?
+        eval_row_selection(session, None, in_range)?
     };
 
     if selection.is_empty() {
-        return replace_nothing(session, &ast, target_is_string);
+        return replace_nothing(session, ast, target_is_string);
     }
 
     // Strings computed as a whole column.
-    let row_cond = if_ast.as_ref().filter(|_| !if_can_precompute);
-    if let Some(new) = replace_text(session, target_idx, &ast, &selection, row_cond, !nopromote) {
+    let row_cond = if_ast.filter(|_| !if_can_precompute);
+    if let Some(new) = replace_text(session, target_idx, ast, &selection, row_cond, !nopromote) {
         let (changes, to_missing) = new.store(session.dataset_mut(), target_idx)?;
         emit_replace_summary(session, changes, to_missing);
         return Ok(());
@@ -1447,6 +1457,7 @@ pub fn exec_replace(session: &mut StataSession, rest: &str) -> Result<(), Sessio
     let existing = &session.dataset().variables()[target_idx];
     let mut undo = ReplaceUndo::new(existing.data(), &selection);
     let original_format = existing.display_format.clone();
+    let resolved_name = &existing.name.clone();
     let original_sort = session.dataset().sort_keys().to_vec();
     let original_dirty = session.dataset().is_dirty();
 
@@ -1456,14 +1467,14 @@ pub fn exec_replace(session: &mut StataSession, rest: &str) -> Result<(), Sessio
     let mut any_matched = false;
 
     let result: Result<(), SessionError> = selection.try_for_each_row(|row| {
-        if !if_can_precompute && let Some(cond_ast) = &if_ast {
+        if !if_can_precompute && let Some(cond_ast) = if_ast {
             let cond_val = eval_expr(cond_ast, session, Some(row))?;
             if !cond_val.as_num()?.is_truthy() {
                 return Ok(());
             }
         }
         any_matched = true;
-        let val = eval_expr(&ast, session, Some(row))?;
+        let val = eval_expr(ast, session, Some(row))?;
         if val.is_string() != target_is_string {
             return Err(SessionError::type_mismatch("type mismatch"));
         }
@@ -1528,7 +1539,7 @@ pub fn exec_replace(session: &mut StataSession, rest: &str) -> Result<(), Sessio
     if !any_matched {
         let n_obs = session.dataset().n_obs();
         let probed =
-            probe_expr_side_effect_free(session, &ast, if n_obs > 0 { Some(0) } else { None })?;
+            probe_expr_side_effect_free(session, ast, if n_obs > 0 { Some(0) } else { None })?;
         if probed.is_string() != target_is_string {
             return Err(SessionError::type_mismatch("type mismatch"));
         }
@@ -1626,6 +1637,29 @@ fn replace_matches(
     };
     exec_replace_bound_selection_with_sums(session, target, &value, sums, &selection, true);
     Ok(true)
+}
+
+/// The expression of `replace var = exp in row`, where `rest` is ` = exp` and has nothing else.
+pub(crate) fn simple_replacement(rest: &str) -> Option<Expr> {
+    let line = format!("x{rest} in 5");
+    let (main, _) = split_options(&line);
+    let (target, values) = split_top_level_assign(main)?;
+    if main.len() < line.len() || target.trim() != "x" {
+        return None;
+    }
+    match extract_if_in_after_exp(values).ok()? {
+        (exp, None, Some(rows)) if rows == in_row(5) => parse_expr(&exp).ok(),
+        _ => None,
+    }
+}
+
+/// `in row`
+pub(crate) const fn in_row(row: isize) -> crate::commands::InRange {
+    let bound = crate::commands::InBound::Index(row);
+    crate::commands::InRange {
+        start: bound,
+        end: bound,
+    }
 }
 
 /// What `replace` puts back after an error. A copy of the whole column for every changed row would

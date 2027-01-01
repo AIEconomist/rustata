@@ -1998,23 +1998,20 @@ pub(crate) fn has_matrix_ref_candidate(session: &StataSession, text: &str) -> bo
 /// Whether `text` contains any matrix scalar function call (`el(`, `rowsof(`, ...), matched
 /// case-insensitively so uppercase/mixed-case calls (`ROWSOF(`, `DIAG0CNT(`) reach
 /// [`rewrite_statement_refs`] for `r(133)` rejection instead of bypassing via `stmt_cache`.
-#[inline]
 pub(crate) fn contains_matrix_scalar_func(text: &str) -> bool {
-    if !text.contains('(') {
-        return false;
-    }
-    if MATRIX_SCALAR_FUNC_CALLS.iter().any(|f| text.contains(f)) {
-        return true;
-    }
-    if !text.bytes().any(|b| b.is_ascii_uppercase()) {
-        return false;
-    }
-    let bytes = text.as_bytes();
-    MATRIX_SCALAR_FUNC_CALLS.iter().any(|call| {
-        let needle = call.as_bytes();
-        bytes
-            .windows(needle.len())
-            .any(|w| w.eq_ignore_ascii_case(needle))
+    // Each of the calls ends with its only parenthesis: one look at the letters before every
+    // parenthesis of the text answers for all of them.
+    text.match_indices('(').any(|(at, _)| {
+        let head = &text.as_bytes()[..=at];
+        MATRIX_SCALAR_FUNC_CALLS.iter().any(|call| {
+            let call = call.as_bytes();
+            let Some(start) = head.len().checked_sub(call.len()) else {
+                return false;
+            };
+            let last = call.len() - 2;
+            head[start + last].to_ascii_lowercase() == call[last]
+                && head[start..].eq_ignore_ascii_case(call)
+        })
     })
 }
 
@@ -14770,6 +14767,50 @@ pub fn exec_predictnl(session: &mut StataSession, rest: &str) -> Result<(), Sess
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// One look at each parenthesis finds the calls that a search for each of the names finds.
+    #[test]
+    fn matrix_functions_are_found_as_by_a_search_for_each() {
+        let by_search = |text: &str| {
+            let text = text.to_ascii_lowercase();
+            MATRIX_SCALAR_FUNC_CALLS
+                .iter()
+                .any(|call| text.contains(call))
+        };
+        let mut texts: Vec<String> = Vec::new();
+        for call in MATRIX_SCALAR_FUNC_CALLS {
+            for before in ["", "x", "(", "é", "a (", "1", "`"] {
+                for cut in 0..call.len() {
+                    texts.push(format!("{before}{}", &call[cut..]));
+                    texts.push(format!("{before}{}", call[cut..].to_uppercase()));
+                    texts.push(format!("{before}{}) b", &call[..cut]));
+                    texts.push(format!("{before}{} {}", &call[..cut], &call[cut..]));
+                }
+            }
+        }
+        let parts = [
+            "e", "L", "l", "(", ")", "of", "rows", "COLS", "det", "é", " ", "trac", "0",
+        ];
+        let mut state = 7_u64;
+        for _ in 0..20_000 {
+            let mut text = String::new();
+            for _ in 0..state % 9 {
+                state = state
+                    .wrapping_mul(6_364_136_223_846_793_005)
+                    .wrapping_add(11);
+                text.push_str(parts[(state >> 33) as usize % parts.len()]);
+            }
+            state = state
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(11);
+            texts.push(text);
+        }
+        let found = texts.iter().filter(|text| by_search(text)).count();
+        assert!(found > 200 && found < texts.len() / 2, "{found}");
+        for text in &texts {
+            assert_eq!(contains_matrix_scalar_func(text), by_search(text), "{text}");
+        }
+    }
 
     /// A look at one cell must not copy the matrix.
     #[test]

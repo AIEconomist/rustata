@@ -6732,7 +6732,7 @@ pub(crate) fn temporary_outcome_name(session: &mut StataSession, earlier: usize)
         session.allocate_tempname();
     }
     let name = session.allocate_tempname();
-    session.pop_local_frame();
+    session.drop_local_frame();
     name
 }
 

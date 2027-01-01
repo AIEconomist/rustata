@@ -319,5 +319,20 @@ mod tests {
             let name = failed(&mut session, code);
             assert_eq!(name.as_deref(), Some(command), "{code}");
         }
+        // A loop knows after a few turns which program a line calls.
+        for (program, good, bad, command) in [
+            ("own", "display 1", "drop y", "drop"),
+            ("own", "display 1", "exit 7", "exit"),
+            ("own", "installed x", "installed y", "installed"),
+            ("installed", "x", "y", "installed"),
+            ("quietly installed", "x", "y", "installed"),
+        ] {
+            let code = format!(
+                "forvalues i = 1/9 {{\n local a {good}\n if `i' == 9 local a {bad}\n \
+                 {program} `a'\n}}"
+            );
+            let name = failed(&mut session, &code);
+            assert_eq!(name.as_deref(), Some(command), "{code}");
+        }
     }
 }

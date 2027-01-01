@@ -6,6 +6,7 @@
 
 use std::cell::Cell;
 use std::ops::{Deref, DerefMut};
+use std::sync::atomic::{AtomicU64, Ordering};
 
 /// A part that only the session itself has. A copy for repetitions goes without it, so none of them
 /// may even look.
@@ -87,6 +88,49 @@ impl<T: Default> Default for Fixed<T> {
     }
 }
 
+/// A table with a number for its contents. No other contents have that number in this process, be it
+/// in another session: whoever finds the number of an earlier look would find the same again.
+#[derive(Debug, Clone)]
+pub struct Numbered<T> {
+    value: T,
+    number: u64,
+}
+
+impl<T> Numbered<T> {
+    fn next_number() -> u64 {
+        static LAST: AtomicU64 = AtomicU64::new(0);
+        LAST.fetch_add(1, Ordering::Relaxed) + 1
+    }
+
+    pub(super) const fn number(&self) -> u64 {
+        self.number
+    }
+}
+
+impl<T: Default> Default for Numbered<T> {
+    fn default() -> Self {
+        Self {
+            value: T::default(),
+            number: Self::next_number(),
+        }
+    }
+}
+
+impl<T> Deref for Numbered<T> {
+    type Target = T;
+
+    fn deref(&self) -> &T {
+        &self.value
+    }
+}
+
+impl<T> DerefMut for Numbered<T> {
+    fn deref_mut(&mut self) -> &mut T {
+        self.number = Self::next_number();
+        &mut self.value
+    }
+}
+
 /// What [`super::watch`] asks both types.
 pub(super) trait Held {
     fn touched(&self) -> &Cell<bool>;
@@ -122,7 +166,28 @@ impl<T> Kept<T> {
 
 #[cfg(test)]
 mod tests {
-    use super::{Fixed, Held, Kept};
+    use super::{Fixed, Held, Kept, Numbered};
+
+    #[test]
+    fn every_change_of_a_table_gives_it_a_new_number() {
+        type Table = Fixed<Numbered<Vec<i32>>>;
+        let mut table = Table::default();
+        let mut seen = vec![table.number(), Numbered::<Vec<i32>>::default().number()];
+        let changes: [fn(&mut Table); 5] = [
+            |table| table.push(2),
+            |table| table.clear(),
+            |table| ***table = vec![3],
+            |table| **table = Numbered::default(),
+            |table| *table = Fixed::default(),
+        ];
+        for change in changes {
+            change(&mut table);
+            assert!(!seen.contains(&table.number()));
+            seen.push(table.number());
+            assert_eq!(table.first(), table.clone().first());
+            assert_eq!(table.clone().number(), table.number());
+        }
+    }
 
     #[test]
     fn whoever_uses_a_part_is_noted() {

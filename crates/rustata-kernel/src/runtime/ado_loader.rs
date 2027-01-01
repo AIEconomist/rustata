@@ -25,7 +25,7 @@ use std::borrow::Cow;
 use std::cell::RefCell;
 use std::collections::{BTreeSet, HashMap, VecDeque};
 use std::path::{Path, PathBuf};
-use std::rc::Rc;
+use std::sync::Arc;
 
 use sha2::{Digest, Sha256};
 
@@ -3712,17 +3712,7 @@ pub fn exec_tokenize(session: &mut StataSession, rest: &str) -> Result<(), Sessi
         tokens.push(next.token);
         remaining = &remaining[next.rest_start..];
     }
-    for name in session.local_macro_names() {
-        if let Ok(idx) = name.parse::<usize>()
-            && idx > tokens.len()
-        {
-            session.remove_local_macro(&name);
-        }
-    }
-    for (idx, token) in tokens.iter().enumerate() {
-        session.set_local_macro((idx + 1).to_string(), token.clone());
-    }
-    super::macros::refresh_positional_star(session);
+    session.set_tokens(tokens);
     Ok(())
 }
 
@@ -7999,28 +7989,40 @@ fn parse_option_spec(
     }))
 }
 
-/// The description `text` of a command line. A program asks for the same one on every call, so it is
-/// read once.
-fn syntax_spec(session: &StataSession, text: &str) -> Result<Rc<SyntaxSpec>, SessionError> {
-    const MOST: usize = 256;
-    thread_local! {
-        /// The descriptions that were read, each with the `c(maxvar)` of then.
-        static READ: RefCell<HashMap<String, (usize, Rc<SyntaxSpec>)>> = RefCell::default();
+/// The description of a command line, with the `c(maxvar)` that it was read under.
+#[derive(Debug, Clone)]
+pub(crate) struct Description {
+    spec: Arc<SyntaxSpec>,
+    max_vars: usize,
+}
+
+impl Description {
+    /// The description `text`. A program asks for the same one on every call, so it is read once.
+    pub(crate) fn read(session: &StataSession, text: &str) -> Result<Self, SessionError> {
+        const MOST: usize = 256;
+        thread_local! {
+            /// The descriptions that were read.
+            static READ: RefCell<HashMap<String, Description>> = RefCell::default();
+        }
+        READ.with_borrow_mut(|read| {
+            if let Some(known) = read.get(text).filter(|known| known.is_valid(session)) {
+                return Ok(known.clone());
+            }
+            let max_vars = max_variables(session);
+            let spec = Arc::new(parse_syntax_spec(text, max_vars)?);
+            if read.len() >= MOST {
+                read.clear();
+            }
+            let new = Self { spec, max_vars };
+            read.insert(text.to_string(), new.clone());
+            Ok(new)
+        })
     }
-    let max_vars = max_variables(session);
-    READ.with_borrow_mut(|read| {
-        if let Some((of_then, spec)) = read.get(text)
-            && *of_then == max_vars
-        {
-            return Ok(Rc::clone(spec));
-        }
-        let spec = Rc::new(parse_syntax_spec(text, max_vars)?);
-        if read.len() >= MOST {
-            read.clear();
-        }
-        read.insert(text.to_string(), (max_vars, Rc::clone(&spec)));
-        Ok(spec)
-    })
+
+    /// Whether the text would be read the same way now.
+    pub(crate) fn is_valid(&self, session: &StataSession) -> bool {
+        self.max_vars == max_variables(session)
+    }
 }
 
 /// Read the description of a command line; `max_vars` is `c(maxvar)`.
@@ -9863,10 +9865,19 @@ pub(crate) fn keeps_reference_text(session: &StataSession, command: &str) -> boo
 
 /// Execute `syntax <description>` against local macro `0`.
 pub fn exec_syntax(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
-    let input = session.local_macro("0").unwrap_or_default().to_string();
-    let spec = syntax_spec(session, rest)?;
+    let description = Description::read(session, rest)?;
+    exec_description(session, &description)
+}
+
+/// [`exec_syntax`] with a description that was read.
+pub(crate) fn exec_description(
+    session: &mut StataSession,
+    description: &Description,
+) -> Result<(), SessionError> {
+    let spec = &*description.spec;
     let mut locals = Vec::new();
-    let bound = bind_syntax(session, &spec, &input, &mut locals);
+    let input = session.local_macro("0").unwrap_or_default();
+    let bound = bind_syntax(session, spec, input, &mut locals);
     // `newvarlist(generate)` creates the variables once the whole line is right.
     let generates = |main: &MainSpec| main.rules.generate;
     if bound.is_ok() && spec.main.as_ref().is_some_and(generates) {
@@ -9902,11 +9913,17 @@ pub(crate) fn bind_command_line(
     description: &str,
     input: &str,
 ) -> Result<Vec<(String, String)>, SessionError> {
-    let spec = syntax_spec(session, description)?;
+    let description = Description::read(session, description)?;
     let mut locals = Vec::new();
-    bind_syntax(session, &spec, input, &mut locals)?;
-    Ok(locals)
+    bind_syntax(session, &description.spec, input, &mut locals)?;
+    let locals = locals.into_iter();
+    Ok(locals
+        .map(|(name, value)| (name.into_owned(), value))
+        .collect())
 }
+
+/// The name of a local and its new text.
+type Assignment<'a> = (Cow<'a, str>, String);
 
 /// The locals that hold the parts of a command line. `syntax` empties all of them, whatever it
 /// declares (black-box Stata 19.5).
@@ -9915,15 +9932,15 @@ const SYNTAX_LOCALS: [&str; 7] = ["varlist", "if", "in", "using", "weight", "exp
 /// Bind `input` to the parts of `spec`. After an error `assignments` has the locals that Stata
 /// has set by then: names and `anything` at once, the variables, the qualifiers and the options
 /// when all qualifiers are valid.
-fn bind_syntax(
+fn bind_syntax<'a>(
     session: &StataSession,
-    spec: &SyntaxSpec,
+    spec: &'a SyntaxSpec,
     input: &str,
-    assignments: &mut Vec<(String, String)>,
+    assignments: &mut Vec<Assignment<'a>>,
 ) -> Result<(), SessionError> {
     let everything = spec.main.as_ref().is_some_and(|main| main.rules.everything);
     let segments = command_segments(input, !everything);
-    assignments.extend(SYNTAX_LOCALS.map(|name| (name.to_string(), String::new())));
+    assignments.extend(SYNTAX_LOCALS.map(|name| (name.into(), String::new())));
 
     // Black-box Stata 19.5 reads the line from left to right and stops at the first error. Only
     // what is missing and the number and types of the variables wait for its end.
@@ -9941,10 +9958,10 @@ fn bind_syntax(
         && let Some(default) = names_local(main.kind)
     {
         let local = main.rules.local.as_deref().unwrap_or(default);
-        assignments.push((local.to_string(), String::new()));
+        assignments.push((local.into(), String::new()));
         assignments.extend(syntax_main(session, main, main_text, &mut deferred)?);
         if local == "options" {
-            assignments.push((local.to_string(), String::new()));
+            assignments.push((local.into(), String::new()));
         }
     }
     // Both would set the local `exp`.
@@ -10009,13 +10026,13 @@ fn bind_syntax(
 
     // The local of a part, with the word that starts it unless it is declared with a slash. Stata
     // stores exactly one blank after `if`, whatever is typed, and the file name in quotes.
-    let mut post = |name: &str, part: Option<(bool, bool)>, value: Option<String>| {
+    let mut post = |name: &'static str, part: Option<(bool, bool)>, value: Option<String>| {
         if let Some((_, slash)) = part {
             let value = match value {
                 Some(value) if !slash => format!("{name} {value}"),
                 value => value.unwrap_or_default(),
             };
-            assignments.push((name.to_string(), value));
+            assignments.push((name.into(), value));
         }
     };
     post("if", spec.if_spec, q.if_exp);
@@ -10047,9 +10064,9 @@ fn bind_syntax(
     let mut typed_options = scan_syntax_options(&typed.join(" "))?;
     let mut invalid = None;
     for opt in &spec.options {
-        assignments.push((opt.name.clone(), String::new()));
+        assignments.push((opt.name.as_str().into(), String::new()));
         let value = bind_syntax_option(session, opt, &mut typed_options, &mut invalid)?;
-        assignments.push((opt.name.clone(), value));
+        assignments.push((opt.name.as_str().into(), value));
     }
     if spec.star {
         let left_over: Vec<&str> = typed_options.iter().map(|tok| tok.raw.as_str()).collect();
@@ -10086,6 +10103,9 @@ fn bind_syntax_option(
     };
     let missing = || SessionError::runtime(198, format!("option {}() required", opt.name));
     let OptKind::Typed { ty, default } = &opt.kind else {
+        if typed.is_empty() && !opt.required {
+            return Ok(String::new());
+        }
         let negative = format!("no{}", opt.name);
         let positive_at = find(typed, &opt.name, opt.min_len, false);
         let at = positive_at.or_else(|| find(typed, &negative, opt.min_len + 2, false));
@@ -10139,7 +10159,10 @@ fn convert_typed_option(
     let bad = || SessionError::runtime(198, format!("option {}() incorrectly specified", opt.name));
     // Quotes around names, variables and numbers in a list are dropped as for `string`
     // (`by("a b")` names two variables).
-    let unquoted = requote_string_option(arg);
+    let unquoted = match ty {
+        OptType::Real | OptType::Integer | OptType::Cilevel => String::new(),
+        _ => requote_string_option(arg),
+    };
     let trimmed = match ty {
         OptType::Namelist(_) | OptType::Varlist(_) | OptType::Numlist(_) => unquoted.trim_ascii(),
         _ => arg.trim_ascii(),
@@ -10263,12 +10286,12 @@ fn group_numbers(session: &StataSession) -> Option<&str> {
 
 /// The locals of the main element. An error in the number or the types of the variables goes to
 /// `deferred`, as Stata checks the rest of the line first (black-box Stata 19.5).
-fn syntax_main(
+fn syntax_main<'a>(
     session: &StataSession,
-    spec: &MainSpec,
+    spec: &'a MainSpec,
     text: &str,
     deferred: &mut Option<SessionError>,
-) -> Result<Vec<(String, String)>, SessionError> {
+) -> Result<Vec<Assignment<'a>>, SessionError> {
     let rules = &spec.rules;
     let count_error = |len: usize| {
         if rules.min.is_some_and(|min| len < min) {
@@ -10279,8 +10302,8 @@ fn syntax_main(
             None
         }
     };
-    let local = |default: &str| rules.local.clone().unwrap_or_else(|| default.to_string());
-    let named_local = |default: &str| match local(default) {
+    let local = |default: &'static str| Cow::from(rules.local.as_deref().unwrap_or(default));
+    let named_local = |default: &'static str| match local(default) {
         name if !text.is_empty() && OWN_LOCALS.contains(&&*name) => {
             Err(SessionError::runtime(197, "invalid syntax specification"))
         }
@@ -10346,7 +10369,7 @@ fn syntax_main(
             });
             let mut locals = vec![(local("varlist"), names.join(" "))];
             if !types.is_empty() {
-                locals.push(("typlist".to_string(), types.join(" ")));
+                locals.push(("typlist".into(), types.join(" ")));
             }
             Ok(locals)
         }
@@ -13237,6 +13260,9 @@ mod tests {
     fn a_description_that_was_read_before_is_the_same_one() {
         let mut session = StataSession::new(std::env::temp_dir());
         let text = "varlist(min=6000) [, Level(real 95)]";
+        let syntax_spec = |session: &StataSession, text: &str| {
+            Description::read(session, text).map(|read| read.spec)
+        };
         for _ in 0..2 {
             assert!(syntax_spec(&session, "varlist [if").is_err());
             let first = syntax_spec(&session, text).map(|spec| format!("{spec:?}"));

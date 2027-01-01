@@ -6622,7 +6622,7 @@ fn exec_stata_bytes(
     // Mata -> stata() -> Mata recursion fails with r(198) instead of exhausting the stack.
     let result = crate::runtime::execute_command_of_mata(session, &cmd, depth);
     if options.nomacrolocal {
-        session.pop_local_frame();
+        session.drop_local_frame();
     }
     session.set_output_enabled(output_enabled);
     match result {

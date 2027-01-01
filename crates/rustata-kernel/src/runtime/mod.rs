@@ -338,6 +338,27 @@ fn run_expanded(
     Ok(flow)
 }
 
+/// Whether [`full_command`] looks at a command with the name `word`.
+fn is_short_name(word: &str) -> bool {
+    full_name(word).is_some() || matches!(word, "mixed" | "test" | "be" | "bee" | "beep")
+}
+
+/// The full name behind `word`, a short name that no arm of the dispatcher lists.
+fn full_name(word: &str) -> Option<&'static str> {
+    Some(match word {
+        "an" | "ano" | "anov" => "anova",
+        "ap" | "app" | "appe" | "appen" => "append",
+        "cp" => "copy",
+        "margin" => "margins",
+        "qby" => "quietly by",
+        "qbys" => "quietly bysort",
+        "te" | "tes" => "test",
+        "ty" | "typ" => "type",
+        "xtpois" => "xtpoisson",
+        _ => return None,
+    })
+}
+
 /// A command under a short name that no arm of the dispatcher lists, with its full name (black-box
 /// Stata 19.5). A program of that name comes first, except before a command built into Stata.
 fn full_command(session: &StataSession, body: &str) -> Option<String> {
@@ -348,18 +369,9 @@ fn full_command(session: &StataSession, body: &str) -> Option<String> {
         // `mixed[pw=w] y x || id:`, `test[eq]x`
         "mixed" | "test" if rest.starts_with('[') => return Some(format!("{word} {rest}")),
         _ if !rest.is_empty() && !rest.starts_with([' ', '\t', ',']) => return None,
-        "an" | "ano" | "anov" => "anova",
-        "ap" | "app" | "appe" | "appen" => "append",
-        "cp" => "copy",
-        "margin" => "margins",
-        "qby" => "quietly by",
-        "qbys" => "quietly bysort",
-        "te" | "tes" => "test",
-        "ty" | "typ" => "type",
-        "xtpois" => "xtpoisson",
         // The bell: a prefix without a command does nothing.
         "be" | "bee" | "beep" if rest.is_empty() => "quietly",
-        _ => return None,
+        _ => full_name(word)?,
     };
     // Stata does not run a private program `test` for `te`, but the official one: refused here.
     let file = session.current_ado_file();
@@ -527,12 +539,10 @@ pub(super) fn with_version(
     spec: &str,
     run: impl FnOnce(&mut StataSession) -> Result<Flow, SessionError>,
 ) -> Result<Flow, SessionError> {
-    let saved = session.version().to_string();
-    let saved_user = session.user_version().to_string();
+    let saved = session.versions();
     set_version(session, ctx, spec)?;
     let result = run(session);
-    session.set_version(saved);
-    session.set_user_version(saved_user);
+    session.set_versions(saved);
     result
 }
 
@@ -1814,7 +1824,11 @@ type BuiltIn = fn(&mut StataSession, &str) -> Result<(), SessionError>;
 fn built_in(word: &str) -> Option<BuiltIn> {
     let is = |full: &str, shortest: usize| word.len() >= shortest && full.starts_with(word);
     let run: BuiltIn = match word.as_bytes().first()? {
+        b'a' if word == "args" => control_flow::exec_args,
         b'a' if is("assert", 2) => crate::commands::data::exec_assert,
+        b'c' if word == "c_local" => {
+            |session, rest| exec_macro_assignment_to(session, MacroTarget::CallerLocal, rest)
+        }
         b'c' if word == "cd" => exec_cd,
         b'c' if word == "char" => crate::commands::data::exec_char,
         b'c' if is("confirm", 4) => ado_loader::exec_confirm,
@@ -1827,12 +1841,24 @@ fn built_in(word: &str) -> Option<BuiltIn> {
             |session, rest| exec_macro_assignment_to(session, MacroTarget::Global, rest)
         }
         b'g' if word == "gettoken" => ado_loader::exec_gettoken,
+        b'l' if is("local", 3) => {
+            |session, rest| exec_macro_assignment_to(session, MacroTarget::Local, rest)
+        }
+        b'm' if word == "mark" => ado_loader::exec_mark,
+        b'm' if word == "markout" => ado_loader::exec_markout,
+        b'm' if word == "marksample" => ado_loader::exec_marksample,
         b'm' if is("matrix", 3) => crate::estimation::postest::exec_matrix,
         b'p' if word == "post" => crate::commands::data_glue::exec_post,
+        b'r' if word == "replace" => crate::commands::data::exec_replace,
         b'r' if is("return", 3) => {
             |session, rest| exec_return_command(session, ReturnTarget::R, rest)
         }
+        b's' if is("scalar", 3) => exec_scalar_command,
         b's' if word == "set" => exec_set_command,
+        b's' if is("sreturn", 4) => {
+            |session, rest| exec_return_command(session, ReturnTarget::S, rest)
+        }
+        b's' if word == "syntax" => exec_syntax,
         b't' if word == "tempfile" => {
             |session, rest| macros::exec_temp_command(session, macros::TempKind::File, rest)
         }
@@ -1972,7 +1998,6 @@ fn run_command(
         return Ok(Flow::Normal);
     }
     match cmd_lower {
-        "loc" | "loca" | "local" => exec_macro_assignment_to(session, MacroTarget::Local, rest)?,
         "ma" | "mac" | "macr" | "macro" => {
             let trimmed = rest.trim();
             let (sub, args) = trimmed
@@ -1993,10 +2018,6 @@ fn run_command(
             } else {
                 macros::exec_macro_command(session, rest)?;
             }
-        }
-        "sca" | "scal" | "scala" | "scalar" => exec_scalar_command(session, rest)?,
-        "sret" | "sretu" | "sretur" | "sreturn" => {
-            exec_return_command(session, ReturnTarget::S, rest)?
         }
         "pr" | "pro" | "prog" | "progr" | "progra" | "program" if cmd_word == cmd_lower => {
             exec_program_command(session, ctx, rest)?
@@ -2082,7 +2103,6 @@ fn run_command(
         "g" | "ge" | "gen" | "gene" | "gener" | "genera" | "generat" | "generate" => {
             crate::commands::data::exec_generate(session, rest)?
         }
-        "replace" => crate::commands::data::exec_replace(session, rest)?,
         "drop" | "keep" => {
             let (n_vars, n_obs) = (session.dataset().n_vars(), session.dataset().n_obs());
             let sample = session.e_sample().is_some();
@@ -2487,16 +2507,11 @@ fn run_command(
         "adoupdate" if session.program("adoupdate").is_none() => {
             crate::commands::pkg_mirror::exec_adoupdate(session, rest)?
         }
-        "syntax" => exec_syntax(session, rest)?,
         "parse" => ado_loader::exec_parse_legacy(session, rest)?,
-        "marksample" => ado_loader::exec_marksample(session, rest)?,
         "_parsewt" => ado_loader::exec_parsewt(session, rest)?,
         "rcof" => {
             return control_flow::exec_rcof(session, ctx, line_number, rest);
         }
-        "markout" => ado_loader::exec_markout(session, rest)?,
-        "mark" => ado_loader::exec_mark(session, rest)?,
-        "c_local" => exec_macro_assignment_to(session, MacroTarget::CallerLocal, rest)?,
         other
             if cmd_word == other
                 && (matches!(other, "mata" | "m")
@@ -2754,7 +2769,6 @@ fn run_command(
         "do" | "ru" | "run" | "include" => {
             return control_flow::exec_nested_script(session, ctx, cmd_lower, rest);
         }
-        "args" => control_flow::exec_args(session, rest)?,
         "err" | "erro" | "error" => control_flow::exec_error(session, rest)?,
         "preserve" => control_flow::exec_preserve(session, rest)?,
         "restore" => control_flow::exec_restore(session, rest)?,
@@ -3836,33 +3850,64 @@ fn main_element<'a>(spec: &'a str, elements: &[u8]) -> (&'a str, String) {
 /// The macros of the standard elements, which `syntax` clears before it reads the call.
 const STANDARD_MACROS: [&str; 7] = ["varlist", "if", "in", "using", "weight", "exp", "options"];
 
+/// Execute `syntax`.
+fn exec_syntax(session: &mut StataSession, spec: &str) -> Result<(), SessionError> {
+    exec_read_syntax(session, &ReadSyntax::new(spec)?)
+}
+
+/// The text behind `syntax`, and what is known of it without a call.
+#[derive(Debug)]
+struct ReadSyntax {
+    spec: String,
+    description: Option<ado_loader::Description>,
+}
+
+impl ReadSyntax {
+    fn new(spec: &str) -> Result<Self, SessionError> {
+        // One pass finds a `[` never closed, a capital letter before the options, and an option whose
+        // `(` is never closed (a `(` without a name is ignored).
+        let (mut depth, mut brackets) = (0usize, 0i32);
+        let (mut options, mut capital, mut open) = (false, false, false);
+        control_flow::visit_outside_quotes(spec, |at, byte| match byte {
+            b'(' => {
+                if depth == 0 {
+                    let before = spec.as_bytes()[..at].trim_ascii_end().last();
+                    open = before.is_some_and(|b| !b",)[]".contains(b));
+                }
+                depth += 1;
+            }
+            b')' => {
+                depth = depth.saturating_sub(1);
+                open &= depth > 0;
+            }
+            b'[' => brackets += 1,
+            b']' => brackets -= 1,
+            b',' if depth == 0 => options = true,
+            _ => capital |= depth == 0 && !options && byte.is_ascii_uppercase(),
+        });
+        if brackets > 0 || capital || open {
+            return Err(SessionError::runtime(197, "invalid syntax"));
+        }
+        Ok(Self {
+            spec: spec.to_string(),
+            description: None,
+        })
+    }
+
+    /// Read the description, for more than one call. `None` if it is wrong.
+    fn fill(&mut self, session: &StataSession) -> Option<()> {
+        let is_read = |read: &ado_loader::Description| read.is_valid(session);
+        if !self.description.as_ref().is_some_and(is_read) {
+            self.description = ado_loader::Description::read(session, &self.spec).ok();
+        }
+        self.description.is_some().then_some(())
+    }
+}
+
 /// Execute `syntax`. Black-box Stata 19.5: an invalid specification is r(197) and leaves all macros
 /// alone; under `by` an `in` that a valid one allows is r(190).
-fn exec_syntax(session: &mut StataSession, spec: &str) -> Result<(), SessionError> {
-    // One pass finds a `[` never closed, a capital letter before the options, and an option whose
-    // `(` is never closed (a `(` without a name is ignored).
-    let (mut depth, mut brackets) = (0usize, 0i32);
-    let (mut options, mut capital, mut open) = (false, false, false);
-    control_flow::visit_outside_quotes(spec, |at, byte| match byte {
-        b'(' => {
-            if depth == 0 {
-                let before = spec.as_bytes()[..at].trim_ascii_end().last();
-                open = before.is_some_and(|b| !b",)[]".contains(b));
-            }
-            depth += 1;
-        }
-        b')' => {
-            depth = depth.saturating_sub(1);
-            open &= depth > 0;
-        }
-        b'[' => brackets += 1,
-        b']' => brackets -= 1,
-        b',' if depth == 0 => options = true,
-        _ => capital |= depth == 0 && !options && byte.is_ascii_uppercase(),
-    });
-    if brackets > 0 || capital || open {
-        return Err(SessionError::runtime(197, "invalid syntax"));
-    }
+fn exec_read_syntax(session: &mut StataSession, syntax: &ReadSyntax) -> Result<(), SessionError> {
+    let spec = &syntax.spec;
     let before = STANDARD_MACROS.map(|name| session.local_macro(name).map(str::to_string));
     for (name, value) in STANDARD_MACROS.into_iter().zip(&before) {
         if value.is_some() {
@@ -3880,6 +3925,8 @@ fn exec_syntax(session: &mut StataSession, spec: &str) -> Result<(), SessionErro
         let result = read_call(session, spec, &input, by);
         session.set_local_macro("0", input);
         result
+    } else if let Some(description) = &syntax.description {
+        ado_loader::exec_description(session, description)
     } else {
         ado_loader::exec_syntax(session, spec)
     };
@@ -4067,8 +4114,8 @@ fn is_builtin_command(word: &str) -> bool {
 fn lookup_program(
     session: &mut StataSession,
     cmd_word: &str,
-) -> Option<(Arc<StoredProgram>, Option<String>)> {
-    if let Some(file_key) = session.current_ado_file().map(str::to_string)
+) -> Option<(Arc<StoredProgram>, Option<Arc<str>>)> {
+    if let Some(file_key) = session.shared_ado_file()
         && let Some(program) = session
             .stored_private_program(&file_key, cmd_word)
             .filter(|p| p.name == cmd_word)
@@ -4089,7 +4136,7 @@ fn exec_program_body(
     program: &Arc<StoredProgram>,
     args_text: &str,
     depth: usize,
-    ado_file: Option<String>,
+    ado_file: Option<Arc<str>>,
 ) -> Result<(), SessionError> {
     session.push_ado_context(ado_file);
     let result = exec_user_program(session, program, args_text, depth);
@@ -4407,7 +4454,7 @@ fn exec_user_program(
                 Some(saved)
             }
             Err(err) => {
-                session.pop_local_frame();
+                session.drop_local_frame();
                 return Err(err);
             }
         }
@@ -4418,35 +4465,32 @@ fn exec_user_program(
     session.with_unnoted_spine(ado_spine::enter_program);
     // Black-box Stata 19.5: a `version` statement inside a program holds only until the program
     // returns (callees inherit it; `c(version)` is the caller's again afterwards).
-    let caller_version = session.version().to_string();
-    let caller_user_version = session.user_version().to_string();
-    let trimmed_args = args_text.trim();
-    if !trimmed_args.is_empty() {
-        session.set_local_macro("0", trimmed_args);
-        for (idx, token) in tokenize_program_args(trimmed_args).into_iter().enumerate() {
-            session.set_local_macro((idx + 1).to_string(), token);
-        }
-        macros::refresh_positional_star(session);
-    }
+    let caller_versions = session.versions();
+    session.set_arguments(args_text);
 
     let stream = control_flow::LineStream::of_program(program);
     let run_result = control_flow::keep_else_state(session, |session| {
         execute_lines(session, &program.name, stream, None, depth + 1)
     });
     session.with_unnoted_spine(ado_spine::exit_program);
-    session.set_version(caller_version);
-    session.set_user_version(caller_user_version);
+    session.set_versions(caller_versions);
     if let Some(saved) = sortpreserve {
         session.restore_at_program_end();
         end_sortpreserve(session, saved);
     }
     session.pop_program_class();
-    session.pop_local_frame();
+    session.drop_local_frame();
     run_result.map(|_| ())
 }
 
 fn tokenize_program_args(args: &str) -> Vec<String> {
     let mut out = Vec::new();
+    visit_program_args(args, |text| out.push(text.to_string()));
+    out
+}
+
+/// Hand each argument of the text `args` that a program is called with to `visit`.
+pub(crate) fn visit_program_args(args: &str, mut visit: impl FnMut(&str)) {
     let bytes = args.as_bytes();
     let mut i = 0usize;
     while i < bytes.len() {
@@ -4465,7 +4509,7 @@ fn tokenize_program_args(args: &str) -> Vec<String> {
                 } else if bytes[i..].starts_with(b"\"'") {
                     depth -= 1;
                     if depth == 0 {
-                        out.push(args[start..i].to_string());
+                        visit(&args[start..i]);
                         i += 2;
                         break;
                     }
@@ -4481,7 +4525,7 @@ fn tokenize_program_args(args: &str) -> Vec<String> {
             while i < bytes.len() && bytes[i] != b'"' {
                 i += 1;
             }
-            out.push(args[start..i].to_string());
+            visit(&args[start..i]);
             if i < bytes.len() {
                 i += 1;
             }
@@ -4490,10 +4534,9 @@ fn tokenize_program_args(args: &str) -> Vec<String> {
             while i < bytes.len() && !bytes[i].is_ascii_whitespace() {
                 i += 1;
             }
-            out.push(args[start..i].to_string());
+            visit(&args[start..i]);
         }
     }
-    out
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

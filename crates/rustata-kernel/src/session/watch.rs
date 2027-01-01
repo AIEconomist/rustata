@@ -23,8 +23,8 @@ use std::sync::{Mutex, PoisonError};
 
 use super::held::Held;
 use super::{
-    BTreeMap as Map, EstimationResult, FrameResources, LocalFrame, MatrixCell, Named, Preserved,
-    ReturnStore, SessionError, StataMatrix, StataScalar, StataSession, column_summary,
+    BTreeMap as Map, EstimationResult, FrameResources, MatrixCell, Named, Preserved, ReturnStore,
+    SessionError, StataMatrix, StataScalar, StataSession, column_summary,
 };
 use crate::dataset::{DatasetEpochs, StataDataset};
 use crate::outside::WatchedRun;
@@ -400,10 +400,6 @@ fn differences<V>(
     });
     let gone = base.iter().filter(|(name, _)| !now.contains_key(*name));
     found.extend(changed.chain(gone).map(|(name, _)| (kind, name.clone())));
-}
-
-fn same_locals(a: &LocalFrame, b: &LocalFrame) -> bool {
-    a.macros == b.macros && a.star() == b.star()
 }
 
 /// Whether two frames hold the same. No `..` here: whoever adds a field has to compare it.
@@ -1054,9 +1050,6 @@ impl StataSession {
             displayed_etable,
             r_returns_etable_grace,
         } = self;
-        let same_frames = |a: &Vec<LocalFrame>, b: &Vec<LocalFrame>| {
-            a.len() == b.len() && a.iter().zip(b).all(|(a, b)| same_locals(a, b))
-        };
         let held = |a: &Vec<FrameResources>, b: &Vec<FrameResources>| {
             a.len() == b.len() && a.iter().zip(b).all(|(a, b)| same_resources(a, b))
         };
@@ -1068,7 +1061,7 @@ impl StataSession {
             };
             a.len() == b.len() && a.iter().zip(b).all(same)
         };
-        same_frames(local_frames, &base.local_frames)
+        local_frames.is_same(&base.local_frames)
             && held(frame_resources, &base.frame_resources)
             && same_pending(pending_r_returns, &base.pending_r_returns)
             && *smcl == base.smcl

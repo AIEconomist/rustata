@@ -747,7 +747,7 @@ pub(crate) fn run_ado_mata(
     .map(|_| ());
 
     session.pop_ado_context();
-    session.pop_local_frame();
+    session.drop_local_frame();
     session.set_version(saved_version);
     session.set_user_version(saved_user_version);
     session.set_else_skip(saved_else_skip);

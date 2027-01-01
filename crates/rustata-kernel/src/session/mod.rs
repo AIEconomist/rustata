@@ -5,6 +5,7 @@ mod held;
 pub(crate) mod inner_sorts;
 pub(crate) mod json_form;
 pub(crate) mod kept_files;
+mod locals;
 mod log_file;
 pub mod memory_fs;
 mod scalar_map;
@@ -16,7 +17,7 @@ pub mod workspace;
 pub(crate) mod write_file;
 
 use std::borrow::Cow;
-use std::cell::{Cell, OnceCell, RefCell};
+use std::cell::{Cell, RefCell};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fs;
 #[cfg(not(target_arch = "wasm32"))]
@@ -39,7 +40,8 @@ use crate::estimation::EstimationResult;
 use crate::plot::PlotSpec;
 use crate::runtime::control_flow::StoredProgram;
 use crate::runtime::expr::ByGroupContext;
-use held::{Fixed, Kept};
+use held::{Fixed, Kept, Numbered};
+use locals::{LocalFrame, LocalFrames, MacroText};
 
 pub use cancel::{CancelToken, INTERRUPTED_MESSAGE, INTERRUPTED_RC, OutputSink};
 pub use checkpoint::{DatasetCheckpoint, LargeValues};
@@ -523,6 +525,17 @@ struct FrameResources {
     tempfile_counter_base: u64,
 }
 
+impl FrameResources {
+    /// Whether the frame has nothing to give back: no temporary name, and no data preserved.
+    fn is_untouched(&self) -> bool {
+        self.preserved.is_none()
+            && !self.came_back
+            && self.tempvars.is_empty()
+            && self.tempnames.is_empty()
+            && self.tempfiles.paths.is_empty()
+    }
+}
+
 /// The `tempfile` paths of a frame, in the order in which they were allocated.
 #[derive(Debug, Clone, Default)]
 struct TempFiles {
@@ -690,115 +703,30 @@ fn incarnation_id(session_id: &str, seq: u64, nanos: u128) -> String {
     format!("{session_id}-inc-{seq}-{nanos}-{random:016x}")
 }
 
-/// `true` for positive-integer positional local macro names (`"1"`, `"2"`, ...).
-fn is_positional_local_name(name: &str) -> bool {
-    let bytes = name.as_bytes();
-    !bytes.is_empty() && bytes[0] != b'0' && bytes.iter().all(u8::is_ascii_digit)
+/// Programs by their lowercase names.
+type Programs = BTreeMap<String, Arc<StoredProgram>>;
+
+/// The text of a `version` command with its number.
+#[derive(Debug, Clone)]
+pub(crate) struct Version {
+    text: MacroText,
+    number: f64,
 }
 
-/// Keep local `*` synchronized with contiguous non-empty positional locals `1`, `2`, ...
-/// (black-box Stata 19.5: `local 1 " "` updates `*` to `"  ..."`, `local 1` empties `*`).
-fn refresh_frame_positional_star(frame: &mut LocalFrame) {
-    frame.star = OnceCell::new();
+impl Version {
+    fn new(text: impl Into<MacroText>) -> Self {
+        let text = text.into();
+        let head = text.as_str().split(',').next().unwrap_or_default();
+        let number = head.split_whitespace().next().unwrap_or_default();
+        let number = number.parse().unwrap_or(19.5);
+        Self { text, number }
+    }
 }
 
-/// The local macros of one call frame (top level, do-file or program).
-#[derive(Debug, Clone, Default)]
-struct LocalFrame {
-    /// Every macro but `*`.
-    macros: BTreeMap<String, String>,
-    /// `*`: joined from `1`, `2`, ... when it is read, because joining it at every write to one
-    /// of them makes a loop of `macro shift` cubic. Without text it is not set.
-    star: OnceCell<String>,
-}
-
-impl LocalFrame {
-    fn star(&self) -> Option<&String> {
-        let star = self.star.get_or_init(|| {
-            (1usize..)
-                .map_while(|idx| self.macros.get(&idx.to_string()))
-                .map(String::as_str)
-                .take_while(|value| !value.is_empty())
-                .collect::<Vec<_>>()
-                .join(" ")
-        });
-        (!star.is_empty()).then_some(star)
-    }
-
-    fn take_star(&mut self) -> Option<String> {
-        self.star();
-        self.star.take().filter(|star| !star.is_empty())
-    }
-
-    fn get(&self, name: &str) -> Option<&String> {
-        if name == "*" {
-            return self.star();
-        }
-        self.macros.get(name)
-    }
-
-    fn insert(&mut self, name: String, value: String) -> Option<String> {
-        if name == "*" {
-            let old = self.take_star();
-            self.star = OnceCell::from(value);
-            return old;
-        }
-        self.macros.insert(name, value)
-    }
-
-    fn remove(&mut self, name: &str) -> Option<String> {
-        if name == "*" {
-            return self.insert(name.to_string(), String::new());
-        }
-        self.macros.remove(name)
-    }
-
-    /// Move the text of `1`, `2`, ... `by` places down; the last ones go. Returns whether one of
-    /// them was a [`StataSession::LONG_MACRO`].
-    fn shift_positional(&mut self, by: usize) -> bool {
-        refresh_frame_positional_star(self);
-        let digits = (Bound::Included("1"), Bound::Excluded(":"));
-        let mut texts: Vec<(usize, &mut String)> = (self.macros.range_mut::<str, _>(digits))
-            .filter(|(name, _)| is_positional_local_name(name))
-            .filter_map(|(name, text)| Some((name.parse().ok()?, text)))
-            .collect();
-        texts.sort_unstable_by_key(|(idx, _)| *idx);
-        // The first gap ends them.
-        let count = (1..).zip(&texts).take_while(|(at, (idx, _))| at == idx);
-        let count = count.count();
-        let texts = &mut texts[..count];
-        let any_long = texts
-            .iter()
-            .any(|(_, text)| text.len() >= StataSession::LONG_MACRO);
-        for at in by..count {
-            *texts[at - by].1 = std::mem::take(texts[at].1);
-        }
-        for idx in count.saturating_sub(by) + 1..=count {
-            self.macros.remove(&idx.to_string());
-        }
-        any_long
-    }
-
-    fn names(&self) -> Vec<String> {
-        let mut names: Vec<String> = self.macros.keys().cloned().collect();
-        if self.star().is_some() {
-            let at = names.partition_point(|name| name.as_str() < "*");
-            names.insert(at, "*".to_string());
-        }
-        names
-    }
-
-    /// All macros, `*` among them when it is set.
-    fn into_macros(mut self) -> BTreeMap<String, String> {
-        if let Some(star) = self.take_star() {
-            self.macros.insert("*".to_string(), star);
-        }
-        self.macros
-    }
-
-    fn from_macros(mut macros: BTreeMap<String, String>) -> Self {
-        let star = OnceCell::from(macros.remove("*").unwrap_or_default());
-        Self { macros, star }
+// The number follows from the text.
+impl PartialEq for Version {
+    fn eq(&self, other: &Self) -> bool {
+        self.text == other.text
     }
 }
 
@@ -993,7 +921,7 @@ pub struct StataSession {
     collected_tables: Fixed<BTreeMap<String, CollectedTable>>,
     /// Active collection name for `collect style` / `collect export`.
     current_collection: Fixed<Option<String>>,
-    local_frames: Vec<LocalFrame>,
+    local_frames: LocalFrames,
     program_class_stack: Vec<ProgramClass>,
     globals: BTreeMap<String, String>,
     /// See [`StataSession::long_macro_writes`].
@@ -1019,15 +947,15 @@ pub struct StataSession {
     /// unholding a middle slot lets the next store reuse that slot position).
     stored_estimate_slots: Fixed<Vec<Option<String>>>,
     last_rc: i32,
-    programs: Fixed<BTreeMap<String, Arc<StoredProgram>>>,
+    programs: Fixed<Numbered<Programs>>,
     output_buffer: Kept<smcl::Printed>,
     /// What `display` left for the next call: SMCL or as-is mode, an open paragraph.
     smcl: smcl::SmclState,
     output_enabled: bool,
-    version: String,
+    version: Version,
     /// Caller/user Stata version (`c(userversion)`), updated only at top-level (outside programs
     /// and loops) or with `, user`.
-    user_version: String,
+    user_version: Version,
     /// `_caller()`: `c(version)` where the running program or do-file was called.
     caller_version: f64,
     default_numeric_type: StataStorageType,
@@ -1098,14 +1026,14 @@ pub struct StataSession {
     /// `(command_lower, shadowed_local_path)` pairs already warned about under `PreferNative`.
     shadowed_local_ado_warnings: Fixed<BTreeSet<(String, PathBuf)>>,
     /// Provenance of each autoloaded (main) program, keyed by lowercase program name.
-    ado_programs: Fixed<BTreeMap<String, AdoProvenance>>,
+    ado_programs: Fixed<Numbered<BTreeMap<String, AdoProvenance>>>,
     /// Which of them stand in `execution_trace` with the file they come from now.
-    ado_traced: Fixed<BTreeSet<String>>,
+    ado_traced: Fixed<Numbered<BTreeSet<String>>>,
     /// Private subprograms of each loaded `.ado` file (file key -> lowercase name -> program).
-    ado_private: Fixed<BTreeMap<String, BTreeMap<String, Arc<StoredProgram>>>>,
+    ado_private: Fixed<Numbered<BTreeMap<String, Programs>>>,
     /// `.ado` file context of each executing program (aligned with program calls; `Some` for a
     /// program defined in a disk `.ado` file), used to resolve private subprograms.
-    ado_context: Vec<Option<String>>,
+    ado_context: Vec<Option<Arc<str>>>,
     /// Constraints of the most recent `test` (for `test ..., accumulate`), bound to the active
     /// estimation results they were built on.
     test_constraints: Option<TestConstraints>,
@@ -1289,7 +1217,7 @@ impl StataSession {
             known_design: Default::default(),
             collected_tables: BTreeMap::new().into(),
             current_collection: None.into(),
-            local_frames: vec![LocalFrame::default()],
+            local_frames: LocalFrames::default(),
             program_class_stack: Vec::new(),
             globals: BTreeMap::new(),
             long_macro_writes: 0,
@@ -1309,12 +1237,12 @@ impl StataSession {
             stored_estimate_order: Vec::new().into(),
             stored_estimate_slots: Vec::new().into(),
             last_rc: 0,
-            programs: BTreeMap::new().into(),
+            programs: Fixed::default(),
             output_buffer: smcl::Printed::default().into(),
             smcl: smcl::SmclState::new(80),
             output_enabled: true,
-            version: "19.5".to_string(),
-            user_version: "19.5".to_string(),
+            version: Version::new("19.5"),
+            user_version: Version::new("19.5"),
             caller_version: 19.5,
             default_numeric_type: StataStorageType::Float,
             varabbrev: true,
@@ -1346,9 +1274,9 @@ impl StataSession {
             site_ado_dir: None.into(),
             community_dispatch_policy: CommunityDispatchPolicy::Auto.into(),
             shadowed_local_ado_warnings: BTreeSet::new().into(),
-            ado_programs: BTreeMap::new().into(),
-            ado_traced: BTreeSet::new().into(),
-            ado_private: BTreeMap::new().into(),
+            ado_programs: Fixed::default(),
+            ado_traced: Fixed::default(),
+            ado_private: Fixed::default(),
             ado_context: Vec::new(),
             test_constraints: None,
             estimation_generation: 0,
@@ -1818,8 +1746,7 @@ impl StataSession {
             .unwrap_or_default();
         let top_temp_counter_base = top_frame.map(|f| f.temp_counter_base).unwrap_or(0);
         let top_tempfile_counter_base = top_frame.map(|f| f.tempfile_counter_base).unwrap_or(0);
-        let top_locals = self.local_frames.first().cloned();
-        let top_locals = top_locals.map(LocalFrame::into_macros).unwrap_or_default();
+        let top_locals = self.local_frames.outermost().clone().into_macros();
         let large = LargeValues::of(self);
         let returns = |returns: &ReturnStore, parts| {
             returns.with_matrices(checkpoint::small_matrices(&returns.matrices, parts))
@@ -1951,12 +1878,8 @@ impl StataSession {
         *self.plot_counter = checkpoint.plot_counter;
         *self.community_dispatch_policy = checkpoint.community_dispatch_policy;
         self.shadowed_local_ado_warnings.clear();
-        let top_locals = LocalFrame::from_macros(checkpoint.top_locals);
-        if self.local_frames.is_empty() {
-            self.local_frames.push(top_locals);
-        } else {
-            self.local_frames[0] = top_locals;
-        }
+        self.local_frames
+            .set_outermost(LocalFrame::from_macros(checkpoint.top_locals));
         if self.frame_resources.is_empty() {
             self.frame_resources.push(FrameResources::default());
         }
@@ -2033,7 +1956,7 @@ impl StataSession {
             0,
             false,
         );
-        self.pop_local_frame();
+        self.drop_local_frame();
         res
     }
 
@@ -2978,52 +2901,52 @@ impl StataSession {
 
     #[must_use]
     pub fn version(&self) -> &str {
-        &self.version
+        self.version.text.as_str()
     }
 
-    /// Parse the active Stata version number (`c(version)`), ignoring
+    /// The active Stata version number (`c(version)`), ignoring
     /// trailing options like `, missing` or `, user`.
     #[must_use]
-    pub fn version_num(&self) -> f64 {
-        let head = self
-            .version
-            .split(',')
-            .next()
-            .unwrap_or(&self.version)
-            .split_whitespace()
-            .next()
-            .unwrap_or("");
-        head.parse::<f64>().unwrap_or(19.5)
+    pub const fn version_num(&self) -> f64 {
+        self.version.number
     }
 
-    pub fn set_version(&mut self, version: impl Into<String>) {
-        self.version = version.into();
+    pub fn set_version(&mut self, version: impl Into<MacroText>) {
+        self.version = Version::new(version);
     }
 
     #[must_use]
     pub fn user_version(&self) -> &str {
-        &self.user_version
+        self.user_version.text.as_str()
     }
 
-    /// Parse `c(userversion)`, ignoring trailing options like `, missing` or `, user`.
+    /// `c(userversion)`, ignoring trailing options like `, missing` or `, user`.
     #[must_use]
-    pub fn user_version_num(&self) -> f64 {
-        let head = self
-            .user_version
-            .split(',')
-            .next()
-            .unwrap_or(&self.user_version)
-            .split_whitespace()
-            .next()
-            .unwrap_or("");
-        head.parse::<f64>().unwrap_or(19.5)
+    pub const fn user_version_num(&self) -> f64 {
+        self.user_version.number
     }
 
-    pub fn set_user_version(&mut self, version: impl Into<String>) {
-        self.user_version = version.into();
+    pub fn set_user_version(&mut self, version: impl Into<MacroText>) {
+        self.user_version = Version::new(version);
+        self.tell_user_version();
+    }
+
+    /// The random numbers of the next `set seed` go by the version of the user.
+    fn tell_user_version(&mut self) {
         let version = self.user_version_num();
         self.rng.get_mut().set_user_version(version);
         crate::estimation::factor::set_thread_user_version(version);
+    }
+
+    /// The version and that of the user, for [`Self::set_versions`].
+    pub(crate) fn versions(&self) -> [Version; 2] {
+        [self.version.clone(), self.user_version.clone()]
+    }
+
+    /// Go back to the versions that [`Self::versions`] has given.
+    pub(crate) fn set_versions(&mut self, versions: [Version; 2]) {
+        [self.version, self.user_version] = versions;
+        self.tell_user_version();
     }
 
     /// The value of `_caller()`.
@@ -3077,99 +3000,112 @@ impl StataSession {
     /// Read a local macro strictly from the active top call frame (matching Stata frame isolation).
     #[must_use]
     pub fn local_macro(&self, name: &str) -> Option<&str> {
-        self.local_frames
-            .last()
-            .and_then(|frame| frame.get(name))
-            .map(String::as_str)
+        self.local_frames.current().get(name)
     }
 
-    pub fn set_local_macro(&mut self, name: impl Into<String>, value: impl Into<String>) {
-        if self.local_frames.is_empty() {
-            self.local_frames.push(LocalFrame::default());
-        }
-        let value = value.into();
-        let name = name.into();
-        let is_pos = is_positional_local_name(&name);
-        if let Some(frame) = self.local_frames.last_mut() {
-            let old = if value.is_empty() {
-                frame.remove(&name)
-            } else {
-                frame.insert(name, value)
-            };
-            if is_pos {
-                refresh_frame_positional_star(frame);
-            }
-            self.count_long_macro_write(old);
-        }
+    pub fn set_local_macro<'a>(
+        &mut self,
+        name: impl Into<Cow<'a, str>>,
+        value: impl Into<MacroText>,
+    ) {
+        let old = self
+            .local_frames
+            .current_mut()
+            .set(&name.into(), value.into());
+        self.count_long_macro_write(old);
     }
 
     /// [`Self::set_local_macro`] in the memory of the text that `value` replaces.
     pub(crate) fn put_local_macro(&mut self, name: &str, value: &str) {
-        let frame = self.local_frames.last_mut();
-        let text = frame.and_then(|frame| frame.macros.get_mut(name));
-        match text.filter(|text| text.capacity() < Self::LONG_MACRO) {
-            Some(text) if !value.is_empty() && !is_positional_local_name(name) => {
-                text.clear();
-                text.push_str(value);
-            }
-            _ => self.set_local_macro(name, value),
+        let old = self.local_frames.current_mut().put(name, value);
+        self.count_long_macro_write(old);
+    }
+
+    /// Set `0` and the positional locals `1`, `2`, ... of a call to its `arguments`, and `*` with
+    /// them. Without any arguments nothing is set.
+    pub(crate) fn set_arguments(&mut self, arguments: &str) {
+        let arguments = arguments.trim();
+        if arguments.is_empty() {
+            return;
         }
+        self.set_local_macro("0", arguments);
+        let frame = self.local_frames.current_mut();
+        let (mut at, mut any_long) = (0, false);
+        crate::runtime::visit_program_args(arguments, |text| {
+            at += 1;
+            any_long |= frame.set_positional(at, text.into()) >= Self::LONG_MACRO;
+        });
+        self.long_macro_writes += u64::from(any_long);
+    }
+
+    /// Put `tokens` into the positional locals `1`, `2`, ... in place of all that there are, and `*`
+    /// with them.
+    pub(crate) fn set_tokens(&mut self, tokens: Vec<String>) {
+        let frame = self.local_frames.current_mut();
+        let mut any_long = frame.end_positional(tokens.len());
+        for (at, token) in (1..).zip(tokens) {
+            any_long |= frame.set_positional(at, token.into()) >= Self::LONG_MACRO;
+        }
+        self.long_macro_writes += u64::from(any_long);
+    }
+
+    /// Copy the positional locals `1`, `2`, ... to the macros with these `names`.
+    pub(crate) fn name_arguments(&mut self, names: &[impl AsRef<str>]) {
+        let frame = self.local_frames.current_mut();
+        let mut any_long = false;
+        let mut set = |frame: &mut LocalFrame, name: &str, text| {
+            any_long |= frame.set(name, text) >= Self::LONG_MACRO;
+        };
+        let is_number = |name: &str| name.starts_with(|c: char| c.is_ascii_digit());
+        if names.iter().any(|name| is_number(name.as_ref())) {
+            // `args 2 1` exchanges them.
+            let texts = (1..=names.len()).map(|at| frame.positional(at).into());
+            let texts: Vec<MacroText> = texts.collect();
+            for (name, text) in names.iter().zip(texts) {
+                set(frame, name.as_ref(), text);
+            }
+        } else {
+            for (at, name) in (1..).zip(names) {
+                let text = frame.positional(at).into();
+                set(frame, name.as_ref(), text);
+            }
+        }
+        self.long_macro_writes += u64::from(any_long);
     }
 
     /// Set a local macro in the caller's frame (`c_local`); falls back to the current frame at
     /// top level.
-    pub fn set_caller_local_macro(&mut self, name: impl Into<String>, value: impl Into<String>) {
-        let depth = self.local_frames.len();
-        if depth < 2 {
-            self.set_local_macro(name, value);
-            return;
-        }
-        let (name, value) = (name.into(), value.into());
-        let is_pos = is_positional_local_name(&name);
-        let frame = &mut self.local_frames[depth - 2];
-        let old = if value.is_empty() {
-            frame.remove(&name)
-        } else {
-            frame.insert(name, value)
-        };
-        if is_pos {
-            refresh_frame_positional_star(frame);
-        }
+    pub fn set_caller_local_macro<'a>(
+        &mut self,
+        name: impl Into<Cow<'a, str>>,
+        value: impl Into<MacroText>,
+    ) {
+        let old = self
+            .local_frames
+            .caller_mut()
+            .set(&name.into(), value.into());
         self.count_long_macro_write(old);
     }
 
     /// Names of the local macros visible in the current frame.
     #[must_use]
     pub fn local_macro_names(&self) -> Vec<String> {
-        self.local_frames
-            .last()
-            .map(LocalFrame::names)
-            .unwrap_or_default()
+        self.local_frames.current().names()
     }
 
     /// Follow a change of the positional locals of the current frame in `*`.
     pub(crate) fn refresh_positional_star(&mut self) {
-        if let Some(frame) = self.local_frames.last_mut() {
-            refresh_frame_positional_star(frame);
-        }
+        self.local_frames.current_mut().refresh_star();
     }
 
     /// `macro shift` by `by` places in the current frame. `*` follows.
     pub(crate) fn shift_positional_locals(&mut self, by: usize) {
-        if let Some(frame) = self.local_frames.last_mut() {
-            self.long_macro_writes += u64::from(frame.shift_positional(by));
-        }
+        let any_long = self.local_frames.current_mut().shift_positional(by);
+        self.long_macro_writes += u64::from(any_long);
     }
 
     pub fn remove_local_macro(&mut self, name: &str) {
-        let is_pos = is_positional_local_name(name);
-        if let Some(frame) = self.local_frames.last_mut() {
-            let old = frame.remove(name);
-            if is_pos {
-                refresh_frame_positional_star(frame);
-            }
-            self.count_long_macro_write(old);
-        }
+        self.set_local_macro(name, "");
     }
 
     /// The length in bytes from which [`Self::long_macro_writes`] watches a macro; comparing a
@@ -3185,16 +3121,15 @@ impl StataSession {
         self.long_macro_writes
     }
 
-    fn count_long_macro_write(&mut self, old: Option<String>) {
-        if old.is_some_and(|old| old.len() >= Self::LONG_MACRO) {
-            self.long_macro_writes += 1;
-        }
+    /// Count that a macro whose text had `old` bytes was replaced or removed.
+    fn count_long_macro_write(&mut self, old: usize) {
+        self.long_macro_writes += u64::from(old >= Self::LONG_MACRO);
     }
 
     /// Push a new call frame (`do`/`run` file or program): an isolated local macro namespace
     /// plus its own `preserve` slot and temporary-resource scope.
     pub fn push_local_frame(&mut self) {
-        self.local_frames.push(LocalFrame::default());
+        self.local_frames.push();
         self.frame_resources.push(FrameResources {
             temp_counter_base: self.temp_counter,
             tempfile_counter_base: self.tempfile_counter,
@@ -3205,14 +3140,29 @@ impl StataSession {
     /// Pop the innermost call frame, releasing its resources: a dataset preserved in this frame
     /// is restored, tempvars are dropped, tempname scalars/matrices/file handles are removed,
     /// tempfiles are deleted, and temp-name counters rewind. The top-level frame is never popped.
+    pub fn drop_local_frame(&mut self) {
+        if self.local_frames.len() <= 1 {
+            return;
+        }
+        match self.frame_resources.pop() {
+            Some(resources) if resources.is_untouched() => {
+                self.temp_counter = resources.temp_counter_base;
+                self.tempfile_counter = resources.tempfile_counter_base;
+            }
+            Some(resources) => self.release_frame_resources(resources),
+            None => {}
+        }
+        self.local_frames.pop();
+    }
+
+    /// [`Self::drop_local_frame`] with the macros that the frame had.
     pub fn pop_local_frame(&mut self) -> Option<BTreeMap<String, String>> {
         if self.local_frames.len() <= 1 {
             return None;
         }
-        if let Some(resources) = self.frame_resources.pop() {
-            self.release_frame_resources(resources);
-        }
-        self.local_frames.pop().map(LocalFrame::into_macros)
+        let macros = self.local_frames.current().clone().into_macros();
+        self.drop_local_frame();
+        Some(macros)
     }
 
     /// At the end of a `sortpreserve` program: the data that it preserved and did not restore come
@@ -3864,7 +3814,7 @@ impl StataSession {
             self.births.add(Named::Global, &name);
             self.globals.insert(name, value)
         };
-        self.count_long_macro_write(old);
+        self.count_long_macro_write(old.map_or(0, |old| old.len()));
     }
 
     pub fn remove_global_macro(&mut self, name: &str) {
@@ -3879,7 +3829,7 @@ impl StataSession {
         self.note_name_set(Named::Global, name);
         self.births.remove(Named::Global, name);
         let old = self.globals.remove(name);
-        self.count_long_macro_write(old);
+        self.count_long_macro_write(old.map_or(0, |old| old.len()));
     }
 
     pub fn clear_globals(&mut self) {
@@ -4486,6 +4436,18 @@ impl StataSession {
         self.dataset_mut().set_stored_sample_tristate(name, mask)
     }
 
+    /// Numbers for all that decides which program a name means, beside the `.ado` file whose program
+    /// asks: with the same numbers a name means the same program, which is in the trace already if it
+    /// was then.
+    pub(crate) fn numbers_of_programs(&self) -> [u64; 4] {
+        [
+            self.programs.number(),
+            self.ado_programs.number(),
+            self.ado_private.number(),
+            self.ado_traced.number(),
+        ]
+    }
+
     #[must_use]
     pub fn program(&self, name: &str) -> Option<&UserProgram> {
         self.stored_program(name).map(|program| &***program)
@@ -4684,8 +4646,8 @@ impl StataSession {
     }
 
     /// Enter a program call (`Some(file_key)` for a program defined in a disk `.ado` file).
-    pub(crate) fn push_ado_context(&mut self, file_key: Option<String>) {
-        self.ado_context.push(file_key);
+    pub(crate) fn push_ado_context(&mut self, file_key: Option<impl Into<Arc<str>>>) {
+        self.ado_context.push(file_key.map(Into::into));
     }
 
     pub(crate) fn pop_ado_context(&mut self) {
@@ -4696,6 +4658,11 @@ impl StataSession {
     #[must_use]
     pub fn current_ado_file(&self) -> Option<&str> {
         self.ado_context.last().and_then(|key| key.as_deref())
+    }
+
+    /// [`Self::current_ado_file`] to keep.
+    pub(crate) fn shared_ado_file(&self) -> Option<Arc<str>> {
+        self.ado_context.last().cloned().flatten()
     }
 
     /// Constraints of the most recent `test` (accumulated by `test ..., accumulate`), if any
@@ -5110,7 +5077,7 @@ impl StataSession {
     /// Record that program `name` runs ([`TraceKind::DiskAdo`]) if it was autoloaded, and return the
     /// key of its file. A program stands in the trace once for each content of its file, however
     /// often it is called.
-    pub(crate) fn record_ado_call(&mut self, name: &str) -> Option<String> {
+    pub(crate) fn record_ado_call(&mut self, name: &str) -> Option<Arc<str>> {
         let key = name.to_ascii_lowercase();
         let file = self.ado_programs.get(&key)?;
         let file_key = file.file_key();
@@ -5126,7 +5093,7 @@ impl StataSession {
             }
             self.ado_traced.insert(key);
         }
-        Some(file_key)
+        Some(file_key.into())
     }
 
     /// Record that a Mata function ran ([`TraceKind::MataFn`]), identified by the lowercase hex
@@ -5590,7 +5557,7 @@ mod tempvar_tests {
             "a preserved snapshot's variable is never reused"
         );
         add_var(&mut session, &t);
-        session.pop_local_frame();
+        session.drop_local_frame();
         assert!(session.dataset().variable_index("__000000").is_some());
         assert!(session.dataset().variable_index(&t).is_none());
     }
@@ -5606,7 +5573,7 @@ mod tempvar_tests {
         session.preserve_dataset().unwrap();
         let after = session.allocate_tempvar();
         add_var(&mut session, &after);
-        session.pop_local_frame();
+        session.drop_local_frame();
         let ds = session.dataset();
         assert!(ds.variable_index("x").is_some());
         assert!(
@@ -6000,7 +5967,7 @@ mod confinement_tests {
             assert!(session.authorize_path(&path, PathAccess::Write).is_ok());
         }
         // A program's own files are gone when it ends.
-        session.pop_local_frame();
+        session.drop_local_frame();
         assert!(session.authorize_path(&inner, PathAccess::Write).is_err());
         assert!(allowed(&session, &name));
         // A folder at the name is none of them.
