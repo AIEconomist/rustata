@@ -18,6 +18,7 @@ use crate::commands::{
     extract_if_in, extract_if_in_after_exp, parse_options, resolve_varlist,
     resolve_varlist_repeats, split_options,
 };
+use crate::dataset::types::{PackedCol, PackedNum};
 use crate::dataset::{
     ColumnData, PackedByte, StataDataset, StataNum, StataStorageType, StataVariable,
     concat_cast_columns, gather_column, promote_storage_types,
@@ -31,7 +32,7 @@ use crate::session::{
 use std::borrow::Cow;
 use std::cell::Cell;
 use std::collections::{HashMap, HashSet};
-use std::sync::OnceLock;
+use std::sync::{Arc, OnceLock};
 
 mod impute;
 mod table;
@@ -205,13 +206,7 @@ impl Mi {
         m: usize,
     ) -> Outcome<StataDataset> {
         let mut out = rows.unwrap_or_else(|| data.clone());
-        if self.wide() && m > 0 {
-            for name in self.varying() {
-                if let Some(copy) = data.variable(&copy_name(m, name)) {
-                    out.replace_variable_data(name, copy.data().clone())?;
-                }
-            }
-        }
+        self.take_copies(data, &mut out, m)?;
         let here = self.own.iter().filter(|name| out.variable(name).is_some());
         let here: Vec<String> = here.cloned().collect();
         if here.len() == out.variables().len() {
@@ -229,8 +224,31 @@ impl Mi {
         Ok(out)
     }
 
+    /// Gives the variables of `out` the values that they have in imputation `m` of wide data.
+    fn take_copies(&self, data: &StataDataset, out: &mut StataDataset, m: usize) -> Outcome {
+        for name in self.varying().filter(|_| self.wide() && m > 0) {
+            let copy = data.variable(&copy_name(m, name));
+            if let Some(copy) = copy.filter(|_| out.variable(name).is_some()) {
+                out.replace_variable_shared(name, copy.data_arc())?;
+            }
+        }
+        Ok(())
+    }
+
+    /// The data of m = 0 and of each imputation, as [`Self::set`] gives them.
     fn sets(&self, data: &StataDataset) -> Outcome<Vec<StataDataset>> {
-        (0..=self.count).map(|m| self.set(data, m)).collect()
+        let mut sets = vec![self.set(data, 0)?];
+        for m in 1..=self.count {
+            sets.push(if self.wide() {
+                // Without the copies of all imputations, which m = 0 has left out already.
+                let mut out = sets[0].clone();
+                self.take_copies(data, &mut out, m)?;
+                out
+            } else {
+                self.set(data, m)?
+            });
+        }
+        Ok(sets)
     }
 
     /// Give `data` in a long style the marks and the new variables that a command gave to `base`,
@@ -264,9 +282,12 @@ impl Mi {
     /// Which observations have a `.` in an imputed variable. Those with `.a` stay as they are.
     fn incomplete(&self, base: &StataDataset) -> Vec<bool> {
         let vars = self.lists[0].iter().filter_map(|name| base.variable(name));
-        let vars: Vec<_> = vars.filter(|var| !var.storage_type().is_string()).collect();
-        let row = |row| vars.iter().any(|var| is_dot(var, row));
-        (0..base.n_obs()).map(row).collect()
+        let mut found = vec![false; base.n_obs()];
+        for var in vars {
+            let own = found.iter_mut().zip(dots(var.data()));
+            own.for_each(|(found, is_dot)| *found |= is_dot);
+        }
+        found
     }
 
     /// The variables in their order. `_mi_miss` is made anew, at the end and without its label, if it
@@ -299,7 +320,7 @@ impl Mi {
         let n = base.n_obs();
         let incomplete = self.incomplete(&base);
         // The values of a variable in each imputation, or none if they are those of m = 0.
-        let values = |name: &String| -> Outcome<Option<Vec<ColumnData>>> {
+        let values = |name: &String| -> Outcome<Option<Vec<Arc<ColumnData>>>> {
             let listed = self.lists.iter().position(|list| list.contains(name));
             if listed == Some(2) || listed.is_none() && base_only || sets.is_empty() {
                 return Ok(None);
@@ -307,17 +328,20 @@ impl Mi {
             let Some(first) = base.variable(name) else {
                 return Ok(None);
             };
-            let own = |row: usize| match listed {
-                Some(0) => incomplete[row] && is_dot(first, row),
-                Some(_) => incomplete[row] || self.wide() && self.passive,
+            let dots = dots(first.data());
+            let own = |row: &usize| match listed {
+                Some(0) => incomplete[*row] && dots[*row],
+                Some(_) => incomplete[*row] || self.wide() && self.passive,
                 None => true,
             };
-            let pick = (0..n).map(|row| Some(if own(row) { n + row } else { row }));
-            let pick: Vec<_> = pick.collect();
+            let own: Vec<usize> = (0..n).filter(own).collect();
             let column = |set: &StataDataset| {
-                let new = set.variable(name).map_or(first.data(), StataVariable::data);
-                let both = [first.data(), new];
-                Ok(gather_column(&joined(&both)?, &pick))
+                let new = set.variable(name).unwrap_or(first);
+                let same = first.held_data().zip(new.held_data());
+                match same.filter(|(old, new)| Arc::ptr_eq(old, new)) {
+                    Some((old, _)) => Ok(Arc::clone(old)),
+                    None => with_cells(first.data(), new.data(), &own).map(Arc::new),
+                }
             };
             let columns: Result<Vec<_>, _> = sets.iter().map(column).collect();
             columns.map(Some)
@@ -333,7 +357,7 @@ impl Mi {
             out.add_variable(marker(miss))?;
             for name in self.varying() {
                 for (m, data) in values(name)?.unwrap_or_default().into_iter().enumerate() {
-                    let mut copy = StataVariable::new(copy_name(m + 1, name), data);
+                    let mut copy = StataVariable::with_arc(copy_name(m + 1, name), data);
                     if let Some(var) = base.variable(name) {
                         // Copies that `mi set` or `mi register` make have no label.
                         let old = session.dataset().variable(&copy.name);
@@ -343,7 +367,8 @@ impl Mi {
                         copy.display_format.clone_from(&var.display_format);
                         copy.value_label_name.clone_from(&var.value_label_name);
                     }
-                    out.add_variable(copy)?;
+                    // The cells are those of variables.
+                    out.add_variable_unchecked_valid(copy)?;
                 }
             }
         } else {
@@ -423,6 +448,22 @@ fn is_dot(var: &StataVariable, row: usize) -> bool {
     var.data().get_num(row) == Some(StataNum::Missing(StataMissing::Dot))
 }
 
+/// [`is_dot`] for all rows.
+fn dots(column: &ColumnData) -> Vec<bool> {
+    fn of<P: PackedNum>(cells: &[P]) -> Vec<bool> {
+        let is_dot = |cell: &P| cell.missing_tag() == Some(StataMissing::Dot);
+        cells.iter().map(is_dot).collect()
+    }
+    match column {
+        ColumnData::Byte(cells) => of(cells),
+        ColumnData::Int(cells) => of(cells),
+        ColumnData::Long(cells) => of(cells),
+        ColumnData::Float(cells) => of(cells),
+        ColumnData::Double(cells) => of(cells),
+        ColumnData::Str(_) | ColumnData::StrL(_) => vec![false; column.len()],
+    }
+}
+
 fn names(data: &StataDataset) -> Vec<String> {
     data.variables().iter().map(|v| v.name.clone()).collect()
 }
@@ -443,6 +484,33 @@ fn joined(parts: &[&ColumnData]) -> Outcome<ColumnData> {
     let counts: Vec<usize> = parts.iter().map(|part| part.len()).collect();
     let parts: Vec<_> = parts.iter().map(|part| Some(*part)).collect();
     concat_cast_columns(&parts, &counts, kind)
+}
+
+/// `old` with the cells of `new` in these `rows`, which rise, in a type that holds both.
+fn with_cells(old: &ColumnData, new: &ColumnData, rows: &[usize]) -> Outcome<ColumnData> {
+    fn put<P: PackedNum>(old: &PackedCol<P>, new: &PackedCol<P>, rows: &[usize]) -> PackedCol<P> {
+        if rows.len() == old.len() {
+            return new.clone();
+        }
+        let mut cells = old.to_vec();
+        rows.iter().for_each(|row| cells[*row] = new[*row]);
+        PackedCol::from_vec_with_hint(cells, None)
+    }
+    Ok(match (old, new) {
+        (ColumnData::Byte(old), ColumnData::Byte(new)) => ColumnData::Byte(put(old, new, rows)),
+        (ColumnData::Int(old), ColumnData::Int(new)) => ColumnData::Int(put(old, new, rows)),
+        (ColumnData::Long(old), ColumnData::Long(new)) => ColumnData::Long(put(old, new, rows)),
+        (ColumnData::Float(old), ColumnData::Float(new)) => ColumnData::Float(put(old, new, rows)),
+        (ColumnData::Double(old), ColumnData::Double(new)) => {
+            ColumnData::Double(put(old, new, rows))
+        }
+        _ => {
+            let mut places: Vec<_> = (0..old.len()).map(Some).collect();
+            rows.iter()
+                .for_each(|row| places[*row] = Some(old.len() + row));
+            gather_column(&joined(&[old, new])?, &places)
+        }
+    })
 }
 
 /// `mi subcommand ...`.

@@ -6964,6 +6964,143 @@ fn cornfield_or_ci(a: f64, b: f64, c: f64, d: f64, z: f64) -> (Option<f64>, Opti
     (lb, ub)
 }
 
+/// The tails of the noncentral hypergeometric distribution at `observed`, whose counts from `low` to
+/// `high` have the weights `exp(log_weight(k) + k log(psi))`.
+struct OddsTails<W> {
+    low: u128,
+    high: u128,
+    observed: u128,
+    log_weight: W,
+    /// Whether every sum takes all counts.
+    whole: bool,
+    /// The logarithms of the counts from `first` on, as far as they were needed.
+    known: Vec<f64>,
+    first: u128,
+    /// The count with the largest weight of the last sum.
+    top: u128,
+    weights: Vec<f64>,
+}
+
+impl<W: Fn(u128) -> f64> OddsTails<W> {
+    /// `total`: the sum of the four cells.
+    fn new(low: u128, high: u128, observed: u128, total: u128, log_weight: W) -> Self {
+        Self {
+            low,
+            high,
+            observed,
+            log_weight,
+            // Looking for the ends does not pay for a short list, and the logarithms of huge cells
+            // are too rough for it.
+            whole: high - low < 256 || total > 1_000_000_000_000,
+            known: Vec::new(),
+            first: low,
+            top: observed,
+            weights: Vec::new(),
+        }
+    }
+
+    /// The first and the last count that can change a sum. The weights rise to one top and fall
+    /// behind it.
+    fn ends(&self, log_psi: f64, upper: bool) -> (u128, u128) {
+        /// `exp(-ZERO)` is zero, with some room for the rounding of the logarithms.
+        const ZERO: f64 = 760.0;
+        /// Adding `x * exp(-NOTHING)` to a sum that holds `x` does not change it.
+        const NOTHING: f64 = 40.0;
+        if self.whole {
+            return (self.low, self.high);
+        }
+        let at = |k: u128| {
+            let known = k.checked_sub(self.first);
+            let known = known.and_then(|place| self.known.get(place as usize));
+            known.copied().unwrap_or_else(|| (self.log_weight)(k)) + (k as f64) * log_psi
+        };
+        let top = at(self.top);
+        let down = last_step(self.top - self.low, |n| at(self.top - n) >= top - ZERO);
+        // The sum of an upper tail may begin behind the top.
+        let least = if upper && self.observed > self.top {
+            top.min(at(self.observed))
+        } else {
+            top
+        };
+        let up = last_step(self.high - self.top, |n| {
+            at(self.top + n) >= least - NOTHING
+        });
+        (self.top - down, self.top + up)
+    }
+
+    /// `P(X >= observed)`, or `P(X <= observed)`, for the odds ratio `exp(log_psi)`.
+    fn probability(&mut self, log_psi: f64, upper: bool) -> f64 {
+        let (first, last) = self.ends(log_psi, upper);
+        if self.known.is_empty() {
+            self.first = first;
+        }
+        if first < self.first {
+            let mut known: Vec<f64> = (first..self.first).map(&self.log_weight).collect();
+            known.append(&mut self.known);
+            self.known = known;
+            self.first = first;
+        }
+        let end = self.first + self.known.len() as u128;
+        self.known.extend((end..=last).map(&self.log_weight));
+
+        let known = &self.known[(first - self.first) as usize..=(last - self.first) as usize];
+        let low = first as f64;
+        self.weights.clear();
+        self.weights.extend(
+            (0_u32..)
+                .zip(known)
+                .map(|(i, v)| v + (low + f64::from(i)) * log_psi),
+        );
+        let mut most = [f64::NEG_INFINITY; 8];
+        for eight in self.weights.chunks(8) {
+            for (most, &v) in most.iter_mut().zip(eight) {
+                *most = if v > *most { v } else { *most };
+            }
+        }
+        let most = most.into_iter().fold(f64::NEG_INFINITY, f64::max);
+        let top = self.weights.iter().position(|&v| v == most);
+        self.top = first + top.unwrap_or(0) as u128;
+        for v in &mut self.weights {
+            *v -= most;
+        }
+        rustata_mata::vmath::exp(&mut self.weights);
+
+        let add = |(all, part): (f64, f64), w: &f64| (all + w, part + w);
+        let before = self.observed + u128::from(!upper);
+        let before = before.clamp(first, last + 1) - first;
+        let (lower, higher) = self.weights.split_at(before as usize);
+        let (all, part) = if upper {
+            higher
+                .iter()
+                .fold((lower.iter().fold(0.0, |all, w| all + w), 0.0), add)
+        } else {
+            let (all, part) = lower.iter().fold((0.0, 0.0), add);
+            (higher.iter().fold(all, |all, w| all + w), part)
+        };
+        part / all
+    }
+}
+
+/// The largest step up to `limit` for which `holds` is true. It is true up to some step and false
+/// behind it.
+fn last_step(limit: u128, holds: impl Fn(u128) -> bool) -> u128 {
+    let (mut yes, mut no) = (0, 1);
+    while no <= limit && holds(no) {
+        yes = no;
+        no *= 2;
+    }
+    no = no.min(limit + 1);
+    while no - yes > 1 {
+        let step = yes + (no - yes) / 2;
+        if holds(step) {
+            yes = step;
+        } else {
+            no = step;
+        }
+    }
+    yes
+}
+
 /// Exact Fisher noncentral hypergeometric odds-ratio confidence interval (when all 4 cells > 0);
 /// falls back to Cornfield when any cell is 0 (matching black-box StataNow/SE 19.5 `cci`).
 fn exact_or_ci(a: f64, b: f64, c: f64, d: f64, alpha: f64, z: f64) -> (Option<f64>, Option<f64>) {
@@ -6989,35 +7126,13 @@ fn exact_or_ci(a: f64, b: f64, c: f64, d: f64, alpha: f64, z: f64) -> (Option<f6
     }
     let log_m1 = ln_gamma_lanczos((m1 + 1) as f64);
     let log_m0 = ln_gamma_lanczos((m0 + 1) as f64);
-    let base_lw: Vec<(u128, f64)> = (lo_k..=hi_k)
-        .map(|k| {
-            let d_k = (m0 + k - n1) as f64;
-            let lw = (log_m1
-                - ln_gamma_lanczos((k + 1) as f64)
-                - ln_gamma_lanczos((m1 - k + 1) as f64))
-                + (log_m0 - ln_gamma_lanczos((n1 - k + 1) as f64) - ln_gamma_lanczos(d_k + 1.0));
-            (k, lw)
-        })
-        .collect();
-    let tail_prob = |log_psi: f64, upper: bool| -> f64 {
-        let mut max_lw = f64::NEG_INFINITY;
-        for &(k, b_lw) in &base_lw {
-            let v = b_lw + (k as f64) * log_psi;
-            if v > max_lw {
-                max_lw = v;
-            }
-        }
-        let mut tot = 0.0_f64;
-        let mut part = 0.0_f64;
-        for &(k, b_lw) in &base_lw {
-            let w = (b_lw + (k as f64) * log_psi - max_lw).exp();
-            tot += w;
-            if (upper && k >= au) || (!upper && k <= au) {
-                part += w;
-            }
-        }
-        part / tot
+    let log_weight = |k: u128| {
+        let d_k = (m0 + k - n1) as f64;
+        (log_m1 - ln_gamma_lanczos((k + 1) as f64) - ln_gamma_lanczos((m1 - k + 1) as f64))
+            + (log_m0 - ln_gamma_lanczos((n1 - k + 1) as f64) - ln_gamma_lanczos(d_k + 1.0))
     };
+    let mut tails = OddsTails::new(lo_k, hi_k, au, m1 + m0, log_weight);
+    let mut tail_prob = |log_psi: f64, upper: bool| tails.probability(log_psi, upper);
     let target = 0.5 * alpha;
     let log_or = ((a * d) / (b * c)).ln();
 
@@ -7029,10 +7144,14 @@ fn exact_or_ci(a: f64, b: f64, c: f64, d: f64, alpha: f64, z: f64) -> (Option<f6
     let mut hi = log_or;
     for _ in 0..90 {
         let mid = 0.5 * (lo + hi);
-        if tail_prob(mid, true) < target {
-            lo = mid;
+        let end = if tail_prob(mid, true) < target {
+            &mut lo
         } else {
-            hi = mid;
+            &mut hi
+        };
+        // Every further step would be the same one.
+        if std::mem::replace(end, mid) == mid {
+            break;
         }
     }
     let lb = (0.5 * (lo + hi)).exp();
@@ -7045,10 +7164,13 @@ fn exact_or_ci(a: f64, b: f64, c: f64, d: f64, alpha: f64, z: f64) -> (Option<f6
     }
     for _ in 0..90 {
         let mid = 0.5 * (lo_u + hi_u);
-        if tail_prob(mid, false) > target {
-            lo_u = mid;
+        let end = if tail_prob(mid, false) > target {
+            &mut lo_u
         } else {
-            hi_u = mid;
+            &mut hi_u
+        };
+        if std::mem::replace(end, mid) == mid {
+            break;
         }
     }
     let ub = (0.5 * (lo_u + hi_u)).exp();
@@ -9392,5 +9514,64 @@ mod tests {
             found[usize::from(many)] += 1;
         }
         assert!(found.iter().all(|&n| n > 40), "{found:?}");
+    }
+}
+
+#[cfg(test)]
+mod odds_tails {
+    use super::{OddsTails, ln_gamma_lanczos};
+
+    /// Leaving out what is zero gives the bits of a sum over all counts.
+    #[test]
+    fn tails_have_the_bits_of_all_counts() {
+        let mut state = 88_172_645_463_325_252_u64;
+        let mut draw = |n: u64| {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            (state >> 9) % n
+        };
+        let (mut left_out, mut zero) = (0, 0);
+        for round in 0..200 {
+            let size = [4, 60, 900, 5000][round % 4];
+            let mut cell = || 1 + u128::from(draw(size));
+            let (a, b, c, d) = (cell(), cell(), cell(), cell());
+            let big = [0, 0, 0, 0, 1_000_000, 100_000_000_000, 4_000_000_000_000][draw(7) as usize];
+            let (m1, m0, n1) = (a + b, c + d + big, a + c);
+            let (low, high) = (n1.saturating_sub(m0), m1.min(n1));
+            let log_weight = |k: u128| {
+                -ln_gamma_lanczos((k + 1) as f64)
+                    - ln_gamma_lanczos((m1 - k + 1) as f64)
+                    - ln_gamma_lanczos((n1 - k + 1) as f64)
+                    - ln_gamma_lanczos((m0 + k - n1) as f64 + 1.0)
+            };
+            let mut tails = OddsTails::new(low, high, a, m0 + m1, log_weight);
+            let log_or = ((a * (d + big)) as f64 / (b * c) as f64).ln();
+            for _ in 0..8 {
+                let log_psi =
+                    log_or + (draw(2000) as f64 - 1000.0) / [100.0, 1e3, 1e4][draw(3) as usize];
+                let upper = draw(2) == 0;
+                let at = |k: u128| log_weight(k) + (k as f64) * log_psi;
+                let most = (low..=high).map(at).fold(f64::NEG_INFINITY, f64::max);
+                let (mut all, mut part) = (0.0, 0.0);
+                for k in low..=high {
+                    let w = (at(k) - most).exp();
+                    all += w;
+                    if (upper && k >= a) || (!upper && k <= a) {
+                        part += w;
+                    }
+                }
+                let wanted: f64 = part / all;
+                let found = tails.probability(log_psi, upper);
+                assert_eq!(
+                    found.to_bits(),
+                    wanted.to_bits(),
+                    "{a} {b} {c} {d} {big} {log_psi}"
+                );
+                left_out += usize::from((tails.weights.len() as u128) < high - low + 1);
+                zero += usize::from(wanted == 0.0);
+            }
+        }
+        assert!(left_out > 100 && zero > 0, "{left_out} {zero}");
     }
 }

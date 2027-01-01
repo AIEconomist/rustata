@@ -1,5 +1,8 @@
+use std::borrow::Cow;
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, HashMap};
+
+use rustata_mata::projections::residuals;
 
 use crate::commands::data_glue::detail_percentile;
 use crate::commands::{parse_options, split_options};
@@ -8,8 +11,9 @@ use crate::dataset::types::stata_f64_sort_key;
 use crate::dataset::{
     CHAR_TARGET_DTA, ColumnData, ColumnLevels, FxBuildHasher, StataNum, StataVariable,
 };
+use crate::estimation::lagged::{Periods, pair_sums, solve_each, values_at};
 use crate::estimation::ml_common::in_key_order;
-use crate::estimation::timeseries::{DeclaredSeries, SeriesKey, rows_with_numbers};
+use crate::estimation::timeseries::{DeclaredSeries, rows_with_numbers};
 use crate::runtime::expr::eval_scalar_expr;
 use crate::session::{SessionError, StataMissing, StataScalar, StataSession};
 
@@ -1405,14 +1409,28 @@ pub(crate) fn mackinnon_p(z: f64, trend: bool) -> f64 {
     Normal::new(0.0, 1.0).map_or(f64::NAN, |d| d.cdf(arg))
 }
 
-/// The series, the numbers of `var_name` in the panels of the sample by their keys, and the keys of
-/// the sample, for `dfuller` and `pperron`.
-type SingleTsSeries = (
-    DeclaredSeries,
-    std::collections::BTreeMap<SeriesKey, f64>,
-    Vec<SeriesKey>,
-);
+/// The series of one panel in the order of time, for `dfuller` and `pperron`.
+struct SingleTsSeries {
+    declared: DeclaredSeries,
+    /// The rows with a number in the panels of the sample.
+    periods: Periods,
+    values: Vec<f64>,
+    /// The places of the sample in `periods`, ascending.
+    sample: Vec<usize>,
+}
 
+impl SingleTsSeries {
+    /// The time at `places`, counted from 1 at the start of the sample.
+    fn trend(&self, places: &[usize]) -> Cow<'_, [f64]> {
+        let step = |&place: &usize| self.declared.step(self.periods.at(place));
+        let first = self.sample.iter().map(step).reduce(f64::min);
+        let first = first.unwrap_or(0.0);
+        places
+            .iter()
+            .map(|place| step(place) - first + 1.0)
+            .collect()
+    }
+}
 fn extract_single_ts_series(
     ds: &crate::dataset::StataDataset,
     mask: &[bool],
@@ -1429,17 +1447,25 @@ fn extract_single_ts_series(
     // Black-box Stata 19.5: a panel without a number counts for r(459) too.
     let declared = DeclaredSeries::of_one_panel(ds, mask)?;
     let mask = rows_with_numbers(ds, mask, var_name);
-    let mut active: Vec<SeriesKey> = declared.sample(&mask).map(|(_, key)| key).collect();
-    if active.is_empty() {
+    if declared.sample(&mask).next().is_none() {
         return Err(SessionError::runtime(2000, "no observations"));
     }
-    active.sort_unstable();
     let number = |(row, key)| match y_var.data().get_num(row) {
-        Some(StataNum::Finite(value)) => Some((key, value)),
+        Some(StataNum::Finite(_)) => Some((key, row)),
         _ => None,
     };
-    let series = declared.around(&mask).filter_map(number).collect();
-    Ok((declared, series, active))
+    let known = declared.around(&mask).filter_map(number);
+    let (periods, known): (_, Vec<_>) = Periods::new(known.collect());
+    let values = known
+        .iter()
+        .filter_map(|&row| y_var.data().get_num(row)?.finite());
+    let sample = (0..known.len()).filter(|&place| mask[known[place]]);
+    Ok(SingleTsSeries {
+        values: values.collect(),
+        sample: sample.collect(),
+        declared,
+        periods,
+    })
 }
 
 /// Execute `dfuller varname [if] [in] [, noconstant trend drift regress lags(#)]`.
@@ -1485,85 +1511,49 @@ pub fn exec_dfuller(session: &mut StataSession, rest: &str) -> Result<(), Sessio
         return Err(SessionError::runtime(103, "too many variables specified"));
     };
     let mask = crate::commands::eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
-    let (declared, series, active_times) =
-        extract_single_ts_series(session.dataset(), &mask, var_name)?;
+    let series = extract_single_ts_series(session.dataset(), &mask, var_name)?;
+    let (periods, step) = (&series.periods, series.declared.period);
 
     // Build ADF regression: `D.y_t = rho * L.y_t + sum_{j=1..=lags} g_j * D.L^j.y_t [+ c] [+ b*t]`.
     let n_cols = 1 + lags + usize::from(!noconstant) + usize::from(trend);
-    let mut y_vec: Vec<f64> = Vec::new();
-    let mut x_rows: Vec<Vec<f64>> = Vec::new();
-    let steps = active_times.iter().map(|&t| declared.step(t));
-    let first = steps.reduce(f64::min).unwrap_or(0.0);
-    for &t in &active_times {
-        let Some(&y_t) = series.get(&t) else {
-            continue;
-        };
-        let Some(&y_l1) = series.get(&(t - declared.period)) else {
-            continue;
-        };
-        let dy = y_t - y_l1;
-        let mut row = Vec::with_capacity(n_cols);
-        row.push(y_l1);
-        let mut ok = true;
-        for j in 1..=lags {
-            let t_a = t - declared.periods(j);
-            let t_b = t_a - declared.period;
-            match (series.get(&t_a), series.get(&t_b)) {
-                (Some(&va), Some(&vb)) => row.push(va - vb),
-                _ => {
-                    ok = false;
-                    break;
-                }
-            }
-        }
-        if !ok {
-            continue;
-        }
-        if trend {
-            row.push(declared.step(t) - first + 1.0);
-        }
-        if !noconstant {
-            row.push(1.0);
-        }
-        y_vec.push(dy);
-        x_rows.push(row);
-    }
-
-    let n = y_vec.len();
+    let kept = periods.with_lags(&series.sample, 1..=lags.saturating_add(1), step);
+    let n = kept.len();
     if n <= n_cols {
         return Err(SessionError::runtime(2001, "insufficient observations"));
     }
     let nf = n as f64;
     let df_r = (n - n_cols) as f64;
+    let places: Vec<usize> = kept.iter().map(|&i| series.sample[i]).collect();
+    // From the period before; not read where there is none.
+    let change = |place: usize| {
+        let before = periods.earlier(place, 1, step);
+        before.map_or(f64::NAN, |before| {
+            series.values[place] - series.values[before]
+        })
+    };
+    let changes: Vec<f64> = (0..series.values.len()).map(change).collect();
+    let before = periods.lagged(&places, 1, step);
+    let mut columns = vec![values_at(&series.values, &before)];
+    for lag in 1..=lags {
+        columns.push(values_at(&changes, &periods.lagged(&places, lag, step)));
+    }
+    if trend {
+        columns.push(series.trend(&places));
+    }
+    if !noconstant {
+        columns.push(Cow::Owned(vec![1.0; n]));
+    }
+    columns.push(values_at(&changes, &places));
 
     // Form X'X and X'y and solve via Gauss-Jordan inversion.
-    let mut xtx = vec![0.0; n_cols * n_cols];
-    let mut xty = vec![0.0; n_cols];
-    for (r, &yv) in x_rows.iter().zip(&y_vec) {
-        for a in 0..n_cols {
-            xty[a] += r[a] * yv;
-            for b in 0..n_cols {
-                xtx[a * n_cols + b] += r[a] * r[b];
-            }
-        }
-    }
-    let inv = crate::estimation::ml_common::invert_sym(&xtx, n_cols);
-    let zt = if let Some(inv) = inv {
-        let mut beta = vec![0.0; n_cols];
-        for a in 0..n_cols {
-            beta[a] = (0..n_cols).map(|b| inv[a * n_cols + b] * xty[b]).sum();
-        }
-        let rss: f64 = x_rows
-            .iter()
-            .zip(&y_vec)
-            .map(|(r, &yv)| {
-                let fit: f64 = r.iter().zip(&beta).map(|(x, b)| x * b).sum();
-                (yv - fit).powi(2)
-            })
-            .sum();
+    let regressors: Vec<usize> = (0..n_cols).collect();
+    let solution = solve_each(&pair_sums(&columns, n, 0.0), &regressors, &[n_cols]);
+    let zt = if let Some((b, inv)) = solution {
+        let x: Vec<&[f64]> = columns[..n_cols].iter().map(|x| &**x).collect();
+        let (_, rss) = residuals(&x, &b[0], &columns[n_cols]);
         let s2 = rss / df_r;
         let se0 = (s2 * inv[0]).max(0.0).sqrt();
-        if se0 > 0.0 { beta[0] / se0 } else { f64::NAN }
+        if se0 > 0.0 { b[0][0] / se0 } else { f64::NAN }
     } else {
         f64::NAN
     };
@@ -1669,90 +1659,53 @@ pub fn exec_pperron(session: &mut StataSession, rest: &str) -> Result<(), Sessio
         return Err(SessionError::syntax("pperron requires one variable"));
     };
     let mask = crate::commands::eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
-    let (declared, series, active_times) =
-        extract_single_ts_series(session.dataset(), &mask, var_name)?;
-    if active_times.len() < 3 {
+    let series = extract_single_ts_series(session.dataset(), &mask, var_name)?;
+    let (periods, step) = (&series.periods, series.declared.period);
+    if series.sample.len() < 3 {
         return Err(SessionError::runtime(2001, "insufficient observations"));
     }
 
     // Build OLS regression `y_t = rho * y_{t-1} [+ alpha] [+ delta * t] + u_t` using pre-sample
     // lags from `series` and the declared `delta` step.
-    let mut y_dep = Vec::new();
-    let mut x_rows: Vec<Vec<f64>> = Vec::new();
-    let mut reg_times: Vec<SeriesKey> = Vec::new();
-    let steps = active_times.iter().map(|&t| declared.step(t));
-    let first = steps.reduce(f64::min).unwrap_or(0.0);
-    for &t in &active_times {
-        let Some(&y_t) = series.get(&t) else {
-            continue;
-        };
-        let Some(&y_l1) = series.get(&(t - declared.period)) else {
-            continue;
-        };
-        let mut x = vec![y_l1];
-        if !noconstant {
-            x.push(1.0);
-        }
-        if trend {
-            x.push(declared.step(t) - first + 1.0);
-        }
-        y_dep.push(y_t);
-        x_rows.push(x);
-        reg_times.push(t);
+    let kept = periods.with_lags(&series.sample, 1..=1, step);
+    let places: Vec<usize> = kept.iter().map(|&i| series.sample[i]).collect();
+    let t_n = places.len();
+    let before = periods.lagged(&places, 1, step);
+    let mut columns = vec![values_at(&series.values, &before)];
+    if !noconstant {
+        columns.push(Cow::Owned(vec![1.0; t_n]));
     }
-    let t_n = y_dep.len();
-    let k = x_rows.first().map_or(0, Vec::len);
+    if trend {
+        columns.push(series.trend(&places));
+    }
+    let k = if t_n > 0 { columns.len() } else { 0 };
     if t_n <= k + 1 {
         return Err(SessionError::runtime(2001, "insufficient observations"));
     }
-    let mut xtx = vec![0.0; k * k];
-    let mut xty = vec![0.0; k];
-    for i in 0..t_n {
-        for a in 0..k {
-            xty[a] += x_rows[i][a] * y_dep[i];
-            for b in 0..k {
-                xtx[a * k + b] += x_rows[i][a] * x_rows[i][b];
-            }
-        }
-    }
-    let inv = crate::estimation::ml_common::invert_sym(&xtx, k)
+    columns.push(values_at(&series.values, &places));
+    let regressors: Vec<usize> = (0..k).collect();
+    let (b, inv) = solve_each(&pair_sums(&columns, t_n, 0.0), &regressors, &[k])
         .ok_or_else(|| SessionError::runtime(498, "collinear regressors in pperron"))?;
-    let mut beta = vec![0.0; k];
-    for a in 0..k {
-        for b in 0..k {
-            beta[a] += inv[a * k + b] * xty[b];
-        }
-    }
-    let mut resid_by_time: std::collections::BTreeMap<SeriesKey, f64> =
-        std::collections::BTreeMap::new();
-    let mut rss = 0.0;
-    for i in 0..t_n {
-        let yhat: f64 = x_rows[i].iter().zip(&beta).map(|(x, b)| x * b).sum();
-        let e = y_dep[i] - yhat;
-        rss += e * e;
-        resid_by_time.insert(reg_times[i], e);
-    }
+    let x: Vec<&[f64]> = columns[..k].iter().map(|x| &**x).collect();
+    let (errors, rss) = residuals(&x, &b[0], &columns[k]);
     let tf = t_n as f64;
     let df_r = (t_n - k) as f64;
     let s2 = rss / df_r;
     let se_rho = (s2 * inv[0]).sqrt();
-    let rho = beta[0];
+    let rho = b[0][0];
     let t_stat = (rho - 1.0) / se_rho;
 
     let q = lags_opt.unwrap_or_else(|| (4.0 * (tf / 100.0).powf(2.0 / 9.0)).floor() as usize);
     let gamma0 = rss / tf;
     let mut lam = gamma0;
+    let of_places = places.iter().enumerate();
+    let (regression, _) = Periods::new(of_places.map(|(i, &p)| (periods.at(p), i)).collect());
     for j in 1..=q {
-        let lag_delta = declared.periods(j);
-        let gj: f64 = resid_by_time
-            .iter()
-            .filter_map(|(&t, &e_t)| {
-                resid_by_time
-                    .get(&(t - lag_delta))
-                    .map(|&e_lag| e_t * e_lag)
-            })
-            .sum::<f64>()
-            / tf;
+        let product = |i: usize| {
+            let before = regression.earlier(i, j, step)?;
+            Some(errors[i] * errors[before])
+        };
+        let gj = (0..t_n).filter_map(product).sum::<f64>() / tf;
         lam += 2.0 * (1.0 - (j as f64) / ((q + 1) as f64)) * gj;
     }
     let lam = lam.max(1e-30);

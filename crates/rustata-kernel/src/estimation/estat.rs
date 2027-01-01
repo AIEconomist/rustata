@@ -35,10 +35,12 @@ use crate::estimation::factor::{
     borrow_finite_column, expand_plain_wildcards, parse_factor_varlist,
 };
 use crate::estimation::gram::{screen_collinear_sequential, stream_uncentered_gram};
+use crate::estimation::hac::lag_partners;
 use crate::estimation::ivregress::{
     IvEstimator, IvSetup, MomentSpec, cholesky, mat_vec_rect, moment_sum, prepare_iv, small_factor,
-    split_iv_clause, ts_lag_partners,
+    split_iv_clause,
 };
+use crate::estimation::lagged::{Periods, values_at};
 use crate::estimation::ml_common::{
     COLLINEAR_TOL, abbrev, chi2_tail, cluster_groups, cross, cross_vec, f_tail, in_key_order,
     invert, invert_sym, matmul, sym_eigen, sym_invsym_pivoted, symmetrize, transpose, wald_invsym,
@@ -1899,7 +1901,7 @@ fn robust_score(
         // The first rows have no lags. This also keeps a huge `lags()` from a long search.
         enough(n.saturating_sub(lags))?;
         let row = |i: &usize| scores[i * q..(i + 1) * q].iter().copied();
-        let partners = ts_lag_partners(panel, times, *delta, lags);
+        let partners = lag_partners(panel, times, *delta, lags);
         let complete = |i: &usize| w[*i] > 0.0 && partners[*i].len() == lags;
         let rows: Vec<usize> = (0..n).filter(complete).collect();
         let n = enough(rows.len())?;
@@ -5440,8 +5442,12 @@ fn estat_bgodfrey(session: &mut StataSession, args: &str) -> Result<(), SessionE
     diag.check(true)?;
     // Reject multi-panel data (`xtset id t`) with `r(459)`, matching Stata `estat bgodfrey`.
     let (period, obs_times) = sample_keys(session.dataset(), &diag.sample_rows)?;
-    let time_to_resid: HashMap<SeriesKey, f64> =
-        (obs_times.iter().copied().zip(diag.resid.iter().copied())).collect();
+    let (periods, obs) = Periods::new(obs_times.iter().copied().zip(0..).collect());
+    let places: Vec<usize> = obs_times.iter().filter_map(|&t| periods.place(t)).collect();
+    // The residuals `1, 2, ...` periods before, with zeros where they are unknown, and the first lag
+    // that an observation does not have.
+    let mut lagged: Vec<Vec<f64>> = Vec::new();
+    let mut first_unknown = vec![usize::MAX; diag.n];
 
     let mut chi2_vals = Vec::with_capacity(lags.len());
     let mut f_vals = Vec::with_capacity(lags.len());
@@ -5450,29 +5456,25 @@ fn estat_bgodfrey(session: &mut StataSession, args: &str) -> Result<(), SessionE
     let mut p_vals = Vec::with_capacity(lags.len());
 
     for &p in &lags {
-        let mut keep_idx: Vec<usize> = Vec::with_capacity(diag.n);
-        let mut lag_cols: Vec<Vec<f64>> = vec![Vec::with_capacity(diag.n); p];
-        for (i, &ti) in obs_times.iter().enumerate() {
-            let mut lagged = Vec::with_capacity(p);
-            let mut all_present = true;
-            for l in 1..=p {
-                if let Some(&er) = time_to_resid.get(&(ti - l as SeriesKey * period)) {
-                    lagged.push(er);
-                } else {
-                    all_present = false;
-                    lagged.push(0.0);
-                }
+        let k_x = diag.cols.len() + usize::from(diag.has_cons);
+        let mut keep_idx: Vec<usize> = Vec::new();
+        if diag.n > k_x + p {
+            for lag in lagged.len() + 1..=p {
+                let residual = |(&place, first_unknown): (&usize, &mut usize)| {
+                    let earlier = periods.earlier(place, lag, period);
+                    if earlier.is_none() {
+                        *first_unknown = lag.min(*first_unknown);
+                    }
+                    earlier.map_or(0.0, |place| diag.resid[obs[place]])
+                };
+                let rows = places.iter().zip(&mut first_unknown);
+                lagged.push(rows.map(residual).collect());
             }
-            if nomiss0 && !all_present {
-                continue;
-            }
-            keep_idx.push(i);
-            for l in 0..p {
-                lag_cols[l].push(lagged[l]);
-            }
+            keep_idx = (0..diag.n)
+                .filter(|&i| !nomiss0 || first_unknown[i] > p)
+                .collect();
         }
         let n_aux = keep_idx.len();
-        let k_x = diag.cols.len() + usize::from(diag.has_cons);
         if n_aux <= k_x + p {
             return Err(SessionError::runtime(
                 2001,
@@ -5482,17 +5484,11 @@ fn estat_bgodfrey(session: &mut StataSession, args: &str) -> Result<(), SessionE
         let y_aux: Vec<f64> = keep_idx.iter().map(|&i| diag.resid[i]).collect();
         let w_aux = vec![1.0_f64; n_aux];
         let mut x_aux: Vec<Cow<'_, [f64]>> = Vec::with_capacity(k_x + p);
-        for col in &diag.cols {
-            x_aux.push(if n_aux == diag.n {
-                Cow::Borrowed(col)
-            } else {
-                keep_idx.iter().map(|&i| col[i]).collect()
-            });
-        }
+        x_aux.extend(diag.cols.iter().map(|col| values_at(col, &keep_idx)));
         if diag.has_cons {
             x_aux.push(Cow::Borrowed(&w_aux));
         }
-        x_aux.extend(lag_cols.into_iter().map(Cow::Owned));
+        x_aux.extend(lagged[..p].iter().map(|col| values_at(col, &keep_idx)));
 
         let columns: Vec<AuxColumn> = x_aux.iter().map(|x| AuxColumn::Stored(x)).collect();
         let (yhat_aux, rank_aux) = aux_ols_fit(session, &columns, &y_aux, &w_aux)?;
@@ -5573,8 +5569,8 @@ fn estat_bgodfrey(session: &mut StataSession, args: &str) -> Result<(), SessionE
             vals.iter().copied().map(MatrixCell::Finite).collect(),
         )
     };
-    let begins = |t: &&SeriesKey| !time_to_resid.contains_key(&(**t - period));
-    let n_gaps = obs_times.iter().filter(begins).count().saturating_sub(1);
+    let begins = |place: &&usize| periods.earlier(**place, 1, period).is_none();
+    let n_gaps = places.iter().filter(begins).count().saturating_sub(1);
     let k_x_total = diag.cols.len() + usize::from(diag.has_cons);
     let r = session.r_returns_mut();
     r.clear();

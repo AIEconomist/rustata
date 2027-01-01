@@ -39,6 +39,7 @@
 
 use std::sync::OnceLock;
 
+use faer::traits::pulp::{Arch, Simd, WithSimd};
 use rustata_mata::stdlib::random;
 
 const NN: usize = 312;
@@ -106,6 +107,12 @@ impl Mt64 {
 
     /// The next `NN` words of the state.
     fn refill(&mut self) {
+        self.renew();
+    }
+
+    /// [`Self::refill`], for the instruction set of the caller.
+    #[inline(always)]
+    fn renew(&mut self) {
         let next = |word: &mut u64, after: u64, far: u64| {
             let x = (*word & UPPER_MASK) | (after & LOWER_MASK);
             *word = far ^ (x >> 1) ^ ((x & 1).wrapping_neg() & MATRIX_A);
@@ -194,6 +201,86 @@ const fn tempered(mut x: u64) -> u64 {
     x ^= (x << 37) & 0xFFF7_EEE0_0000_0000;
     x ^= x >> 43;
     x
+}
+
+/// The outputs of a generator, made from all words of its state at once.
+struct Outputs<'a> {
+    mt: &'a mut Mt64,
+    /// The position in the state, which `mt` learns at the end.
+    at: usize,
+    /// Those of the words from the first position on.
+    ready: [u64; NN],
+}
+
+impl<'a> Outputs<'a> {
+    #[inline(always)]
+    fn new(mt: &'a mut Mt64) -> Self {
+        if mt.mti == UNSEEDED {
+            *mt = Mt64::new(DEFAULT_SEED);
+        }
+        let (at, ready) = (mt.mti, [0; NN]);
+        let mut outputs = Self { mt, at, ready };
+        outputs.temper(at);
+        outputs
+    }
+
+    #[inline(always)]
+    fn temper(&mut self, from: usize) {
+        for (ready, &word) in self.ready.iter_mut().zip(&*self.mt.mt).skip(from) {
+            *ready = tempered(word);
+        }
+    }
+
+    /// [`Mt64::next_u64`]
+    #[inline(always)]
+    fn next(&mut self) -> u64 {
+        if self.at >= NN {
+            self.mt.renew();
+            self.at = 0;
+            self.temper(0);
+        }
+        self.at += 1;
+        self.ready[self.at - 1]
+    }
+
+    /// The next three.
+    #[inline(always)]
+    fn next_three(&mut self) -> [u64; 3] {
+        let ready = self.ready.get(self.at..);
+        if let Some(three) = ready.and_then(<[u64]>::first_chunk) {
+            self.at += 3;
+            return *three;
+        }
+        [self.next(), self.next(), self.next()]
+    }
+}
+
+/// The next values of `rnormal()` from `mt64`, as [`StataRng::draw_normal`] draws them.
+struct Normals<'a>(&'a mut Mt64, &'a mut [f64]);
+
+/// `WithSimd` selects the instruction set that everything inlined here is compiled for.
+impl WithSimd for Normals<'_> {
+    type Output = ();
+
+    #[inline(always)]
+    fn with_simd<S: Simd>(self, _simd: S) {
+        let mut outputs = Outputs::new(self.0);
+        for place in self.1 {
+            let [sign, entry, f] = outputs.next_three();
+            let entry = (entry >> 58) as usize;
+            let f = real3(f);
+            // Nobody can guess the side of the threshold. So it is a place in a table, and one branch
+            // finds the few draws that need more numbers.
+            let at = entry + (usize::from(f < f64::from_bits(STATA_NORMAL_TABLE[entry][0])) << 6);
+            let [start, slope] = NORMAL_LINES[at];
+            let mut x = start + f * slope;
+            if at > 64 + RECT_ENTRIES {
+                x = outside_rectangles(entry, || real3(outputs.next()));
+            }
+            *place = f64::from_bits(x.to_bits() ^ (sign & (1 << 63)));
+        }
+        outputs.mt.mti = outputs.at;
+    }
 }
 
 /// Uniform on the open interval `(0, 1)` from one raw output (`genrand64_real3`):
@@ -663,6 +750,18 @@ impl StataRng {
         self.draw_normal()
     }
 
+    /// Fills `out` with the next values of [`Self::normal`].
+    pub(crate) fn fill_normal(&mut self, out: &mut [f64]) {
+        // The outputs for a whole state are not worth it for a few numbers.
+        if out.len() < 32 || self.uses_kiss32() || self.unsupported().is_some() {
+            return out.fill_with(|| self.normal());
+        }
+        if let Some(noted) = &mut self.noted {
+            noted.note(Draw::Normal, out.len());
+        }
+        Arch::new().dispatch(Normals(&mut self.mt, out));
+    }
+
     fn draw_normal(&mut self) -> f64 {
         if self.unsupported().is_some() {
             return f64::NAN;
@@ -695,32 +794,37 @@ impl StataRng {
         }
     }
 
-    /// The rejection rules of the tail and of the wedges.
     fn draw_outside_rectangles(&mut self, entry: usize) -> f64 {
-        if entry == TAIL_ENTRY {
-            loop {
-                let u = self.draw_uniform();
-                let v = self.draw_uniform();
-                let x = (TAIL_START * TAIL_START - 2.0 * v.ln()).sqrt();
-                if u * x < TAIL_START {
-                    break x;
-                }
+        outside_rectangles(entry, || self.draw_uniform())
+    }
+}
+
+/// The rejection rules of the tail and of the wedges.
+#[inline(always)]
+fn outside_rectangles(entry: usize, mut uniform: impl FnMut() -> f64) -> f64 {
+    if entry == TAIL_ENTRY {
+        loop {
+            let u = uniform();
+            let v = uniform();
+            let x = (TAIL_START * TAIL_START - 2.0 * v.ln()).sqrt();
+            if u * x < TAIL_START {
+                break x;
             }
-        } else {
-            let wedge = entry - RECT_ENTRIES - 1;
-            let a = wedge as f64 * CELL;
-            let b = a + CELL;
-            let e = wedge_scales()[wedge];
-            loop {
-                let mut u = self.draw_uniform();
-                let mut v = self.draw_uniform();
-                if u > v {
-                    std::mem::swap(&mut u, &mut v);
-                }
-                let x = a + u * CELL;
-                if v <= u + e * (((b * b - x * x) / 2.0).exp() - 1.0) {
-                    break x;
-                }
+        }
+    } else {
+        let wedge = entry - RECT_ENTRIES - 1;
+        let a = wedge as f64 * CELL;
+        let b = a + CELL;
+        let e = wedge_scales()[wedge];
+        loop {
+            let mut u = uniform();
+            let mut v = uniform();
+            if u > v {
+                std::mem::swap(&mut u, &mut v);
+            }
+            let x = a + u * CELL;
+            if v <= u + e * (((b * b - x * x) / 2.0).exp() - 1.0) {
+                break x;
             }
         }
     }
@@ -738,9 +842,22 @@ const TAIL_START: f64 = RECT_ENTRIES as f64 * CELL;
 const LARGE_ENTRIES: usize = 15;
 
 /// Left edge of the rectangle cell of entry `e` (`1..=31`).
-fn cell_left(e: usize) -> f64 {
+const fn cell_left(e: usize) -> f64 {
     (e as f64 - 1.0) * CELL
 }
+
+/// Start and slope of a draw by its table entry, 64 further on if `f` is below the threshold.
+const NORMAL_LINES: [[f64; 2]; 128] = {
+    let mut lines = [[0.0; 2]; 128];
+    let mut entry = 0;
+    while entry < 64 {
+        let [_, y, z, d] = STATA_NORMAL_TABLE[entry];
+        lines[entry] = [f64::from_bits(y), f64::from_bits(z)];
+        lines[64 + entry] = [cell_left(entry), f64::from_bits(d)];
+        entry += 1;
+    }
+    lines
+};
 
 /// Stata's tabulated `rnormal()` constants per alias-table entry, as IEEE-754 bit patterns:
 /// `[P_j, Y_j, Z_j, D_j]` (threshold; alias-branch offset and slope; rectangle-branch slope).
@@ -957,6 +1074,48 @@ mod tests {
                 i + 1,
                 f64::from_bits(bits)
             );
+        }
+    }
+
+    #[test]
+    fn blocks_of_normals_are_the_single_ones() {
+        // Starts at every position of the state, lengths around its size, and enough numbers for
+        // each entry of the table with each of its branches.
+        let mut lengths = vec![0, 1, 31, 32, 33, 103, 104, 105, 311, 312, 313, 1000];
+        lengths.extend([200_000]);
+        for (at, length) in (0..NN + 2).zip(lengths.iter().cycle()) {
+            for seeded in [true, false] {
+                let mut one = if seeded {
+                    StataRng::new(at as u64)
+                } else {
+                    StataRng::default()
+                };
+                (0..at).for_each(|_| _ = one.uniform());
+                let mut block = one.clone();
+                one.note_draws();
+                block.note_draws();
+                let expected: Vec<u64> = (0..*length).map(|_| one.normal().to_bits()).collect();
+                let mut found = vec![f64::NAN; *length];
+                block.fill_normal(&mut found);
+                let found: Vec<u64> = found.into_iter().map(f64::to_bits).collect();
+                assert!(found == expected, "{length} normals from position {at}");
+                assert!(block == one, "the state after {length} normals from {at}");
+                let [one, block] = [one, block].map(|mut rng| rng.take_noted_draws());
+                assert_eq!(one.map(|x| x.runs), block.map(|x| x.runs));
+            }
+        }
+        // The other generators.
+        for (version, setting) in [(10.0, RngSetting::Default), (18.0, RngSetting::Mt64s)] {
+            let mut one = StataRng::new(5);
+            one.set_user_version(version);
+            one.select(setting);
+            one.reseed(7, version);
+            let mut block = one.clone();
+            let expected: Vec<u64> = (0..100).map(|_| one.normal().to_bits()).collect();
+            let mut found = vec![0.0; 100];
+            block.fill_normal(&mut found);
+            let found: Vec<u64> = found.into_iter().map(f64::to_bits).collect();
+            assert!(found == expected && block == one);
         }
     }
 

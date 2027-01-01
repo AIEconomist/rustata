@@ -18,19 +18,27 @@ use std::ops::Range;
 
 use faer::traits::pulp::bytemuck::{cast_slice, cast_slice_mut};
 use faer::traits::pulp::{Arch, Simd, WithSimd};
-use faer::{Mat, MatRef};
+use faer::{Mat, MatMut, MatRef};
+use rustata_mata::dense;
 use rustata_mata::fused::{self, ROWS};
 
 use crate::estimation::design_column::DesignColumn;
 use crate::estimation::gram::{
-    add_cross_products, add_scaled, clear_upper_avx_state, invert_upper_triangular_row_major,
+    add_scaled, clear_upper_avx_state, invert_upper_triangular_row_major,
 };
 use crate::parallel::{CHUNK_SIZE, for_each_task};
 use crate::session::{CancelToken, SessionError};
 
 mod blocks;
+mod information;
 
 pub(super) use blocks::MIN_LISTED;
+#[cfg(test)]
+pub(crate) use information::SECOND_RUNS;
+pub(crate) use information::{
+    Decisions, Drift, SparseInverse, all_cells, doubt, has_used_blocks, is_in_doubt,
+    note_variance_rounding, reject_blocks, settle, settled, small_model, variance_rounding,
+};
 
 use blocks::BlockFactor;
 
@@ -172,7 +180,7 @@ impl ExactFactor {
         };
         let across = Mat::from_fn(k, k, |i, j| inverse[j * k + i]);
         let mut upper = Mat::zeros(k, k);
-        add_products_of_rows(&mut upper, across.as_ref());
+        add_products_of_rows(upper.as_mut(), across.as_ref());
         Mat::from_fn(k, k, |i, j| upper[(i.min(j), i.max(j))])
     }
 
@@ -334,11 +342,11 @@ fn lost(a: f64, b: f64, product: f64) -> f64 {
 }
 
 /// Adds `rows' rows` to the upper triangle.
-fn add_products_of_rows(upper: &mut Mat<f64>, rows: MatRef<'_, f64>) {
+fn add_products_of_rows(upper: MatMut<'_, f64>, rows: MatRef<'_, f64>) {
     if stands_in() {
-        return fused::add_cross_products(upper.as_mut(), rows);
+        return fused::add_cross_products(upper, rows);
     }
-    add_cross_products(upper, rows);
+    dense::add_cross_products(upper, rows);
     clear_upper_avx_state();
 }
 
@@ -802,7 +810,7 @@ impl<'d, 'a, C: DesignColumn<'a>> Design<'d, 'a, C> {
                 .zip(means)
                 .map(|(s, mean)| s + weight * mean * mean);
             let solver = blocks::Solver {
-                sums: &sums,
+                products: &sums,
                 listed: self.few.iter().map(|&(j, _)| j).collect(),
                 full: self.dense.clone(),
                 regressors,

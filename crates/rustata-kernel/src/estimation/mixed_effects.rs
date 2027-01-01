@@ -282,9 +282,8 @@ use crate::estimation::VceOptionBuilder;
 use crate::estimation::censor_limits::{
     CensorLimits, LimitOption, TobitCensor, infeasible, outcome_range,
 };
-use crate::estimation::count_censored::{
-    nb1_obs_derivs, nb2_obs_derivs, resolve_ml_vce, validate_ml_vce, wald_model_test,
-};
+use crate::estimation::count_censored::{resolve_ml_vce, validate_ml_vce, wald_model_test};
+use crate::estimation::count_rows::{nb1_obs_derivs, nb2_obs_derivs};
 use crate::estimation::factor::{
     FactorAtom, FittedColumnSpec, FittedComponent, FittedDesignSpec, InteractionTerm, LevelTag,
     ParsedTermList, UnseenLevelPolicy, expand_design_matrix, expand_plain_wildcards,

@@ -44,6 +44,9 @@ use crate::session::{
     TestConstraints, format_macro_number,
 };
 
+mod score_rows;
+pub(crate) use score_rows::{read_numbers, score_rows};
+
 // =============================================================================================
 // Distribution helpers
 // =============================================================================================

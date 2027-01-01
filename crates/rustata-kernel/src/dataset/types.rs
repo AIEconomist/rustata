@@ -1489,9 +1489,8 @@ impl<P: PackedNum> PackedCol<P> {
         }
     }
 
-    #[inline]
-    pub fn reserve_exact(&mut self, additional: usize) {
-        self.data.reserve_exact(additional);
+    pub(crate) fn reserve_for_append(&mut self, additional: usize) {
+        reserve_for_append(&mut self.data, additional);
     }
 
     /// Append all cells of `other`, converting each cell through `StataNum` (for cross-type
@@ -2223,6 +2222,20 @@ fn unpack_arena_span(span: u64) -> (usize, usize) {
     (off, len)
 }
 
+/// Makes room for `add` more cells, and for some of the next `append`s of a loop: without that,
+/// each of them would copy all that is already there. The spare room is an eighth of the column at
+/// most, and small if little was added. A copy of the column does not have it, and
+/// [`ColumnData::release_spare_room`] gives it back.
+fn reserve_for_append<T>(cells: &mut Vec<T>, add: usize) {
+    if cells.capacity() - cells.len() < add {
+        let spare = (cells.len() / 8).min(add.saturating_mul(128));
+        let with_spare = add.saturating_add(spare);
+        if cells.try_reserve_exact(with_spare).is_err() {
+            cells.reserve_exact(add);
+        }
+    }
+}
+
 fn compact_arena(spans: &mut [u64], bytes: &mut Vec<u8>, live_bytes: &mut usize) {
     let mut compacted = Vec::with_capacity(*live_bytes);
     let mut actual_live = 0usize;
@@ -2567,12 +2580,12 @@ impl FixedStrColumn {
     pub(crate) fn reserve_rows_and_bytes(&mut self, add_rows: usize, add_bytes: usize) {
         match &mut self.storage {
             FixedStrStorage::Fixed { bytes, lens } => {
-                bytes.reserve_exact(add_rows.saturating_mul(usize::from(self.width)));
-                lens.reserve_exact(add_rows);
+                reserve_for_append(bytes, add_rows.saturating_mul(usize::from(self.width)));
+                reserve_for_append(lens, add_rows);
             }
             FixedStrStorage::Arena { spans, bytes, .. } => {
-                spans.reserve_exact(add_rows);
-                bytes.reserve_exact(add_bytes);
+                reserve_for_append(spans, add_rows);
+                reserve_for_append(bytes, add_bytes);
             }
         }
     }
@@ -4369,15 +4382,37 @@ impl ColumnData {
 
     /// Pre-reserve additional row capacity (and Arena bytes for wide `str#`) on an existing owned
     /// column before vertical concatenation.
-    pub(crate) fn reserve_exact_for_concat(&mut self, add_rows: usize, add_arena_bytes: usize) {
+    pub(crate) fn reserve_for_concat(&mut self, add_rows: usize, add_arena_bytes: usize) {
         match self {
-            Self::Byte(v) => v.reserve_exact(add_rows),
-            Self::Int(v) => v.reserve_exact(add_rows),
-            Self::Long(v) => v.reserve_exact(add_rows),
-            Self::Float(v) => v.reserve_exact(add_rows),
-            Self::Double(v) => v.reserve_exact(add_rows),
+            Self::Byte(v) => v.reserve_for_append(add_rows),
+            Self::Int(v) => v.reserve_for_append(add_rows),
+            Self::Long(v) => v.reserve_for_append(add_rows),
+            Self::Float(v) => v.reserve_for_append(add_rows),
+            Self::Double(v) => v.reserve_for_append(add_rows),
             Self::Str(col) => col.reserve_rows_and_bytes(add_rows, add_arena_bytes),
-            Self::StrL(v) => v.reserve_exact(add_rows),
+            Self::StrL(v) => reserve_for_append(v, add_rows),
+        }
+    }
+
+    /// Gives the spare room of [`Self::reserve_for_concat`] back.
+    pub(crate) fn release_spare_room(&mut self) {
+        match self {
+            Self::Byte(v) => v.data.shrink_to_fit(),
+            Self::Int(v) => v.data.shrink_to_fit(),
+            Self::Long(v) => v.data.shrink_to_fit(),
+            Self::Float(v) => v.data.shrink_to_fit(),
+            Self::Double(v) => v.data.shrink_to_fit(),
+            Self::Str(col) => match &mut col.storage {
+                FixedStrStorage::Fixed { bytes, lens } => {
+                    bytes.shrink_to_fit();
+                    lens.shrink_to_fit();
+                }
+                FixedStrStorage::Arena { spans, bytes, .. } => {
+                    spans.shrink_to_fit();
+                    bytes.shrink_to_fit();
+                }
+            },
+            Self::StrL(v) => v.shrink_to_fit(),
         }
     }
 
@@ -4895,6 +4930,66 @@ mod sort_key_tests {
     use super::*;
 
     const ALL_MISSING: [StataMissing; 27] = StataMissing::ALL;
+
+    #[test]
+    fn appends_in_a_loop_seldom_move_what_is_there() {
+        let mut cells = vec![0u8; 1_000];
+        let mut moves = 0;
+        for _ in 0..2_000 {
+            let room = cells.capacity();
+            reserve_for_append(&mut cells, 1_000);
+            moves += usize::from(cells.capacity() > room);
+            cells.resize(cells.len() + 1_000, 0);
+            assert!(cells.capacity() <= cells.len() / 8 * 9 + 2_000);
+        }
+        assert!(moves < 80, "{moves}");
+        assert_eq!(cells.clone().capacity(), cells.len());
+
+        // Little to add to a long column, nothing to add, and the first cells of all.
+        let mut cells = vec![0u8; 1_000_000];
+        reserve_for_append(&mut cells, 0);
+        assert_eq!(cells.capacity(), 1_000_000);
+        reserve_for_append(&mut cells, 10);
+        assert!((1_000_010..1_002_000).contains(&cells.capacity()));
+        let mut cells = Vec::<u64>::new();
+        reserve_for_append(&mut cells, 7);
+        assert_eq!(cells.capacity(), 7);
+    }
+
+    #[test]
+    fn every_type_of_column_gives_its_spare_room_back() {
+        fn room(column: &ColumnData) -> usize {
+            match column {
+                ColumnData::Byte(v) => v.data.capacity() - v.data.len(),
+                ColumnData::Int(v) => v.data.capacity() - v.data.len(),
+                ColumnData::Long(v) => v.data.capacity() - v.data.len(),
+                ColumnData::Float(v) => v.data.capacity() - v.data.len(),
+                ColumnData::Double(v) => v.data.capacity() - v.data.len(),
+                ColumnData::Str(v) => match &v.storage {
+                    FixedStrStorage::Fixed { lens, .. } => lens.capacity() - lens.len(),
+                    FixedStrStorage::Arena { spans, .. } => spans.capacity() - spans.len(),
+                },
+                ColumnData::StrL(v) => v.capacity() - v.len(),
+            }
+        }
+        for storage_type in [
+            StataStorageType::Byte,
+            StataStorageType::Int,
+            StataStorageType::Long,
+            StataStorageType::Float,
+            StataStorageType::Double,
+            StataStorageType::Str(8),
+            StataStorageType::Str(80),
+            StataStorageType::StrL,
+        ] {
+            let mut column = ColumnData::empty_of_type(storage_type, 800);
+            column.reserve_for_concat(10, 10);
+            assert_eq!(room(&column), 110, "{storage_type:?}");
+            assert_eq!(room(&column.clone()), 0, "{storage_type:?}");
+            column.release_spare_room();
+            assert_eq!(room(&column), 0, "{storage_type:?}");
+        }
+    }
 
     #[test]
     fn packed_cell_sizes_and_str_allocation_bounds() {

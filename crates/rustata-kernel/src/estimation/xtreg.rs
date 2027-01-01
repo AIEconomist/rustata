@@ -224,7 +224,7 @@ pub(crate) fn eigenvalue_rank(v: &[f64], n: usize, share: f64) -> usize {
 /// Such a `v` is nearly `L L'` for a narrow `L`, whose columns a Cholesky decomposition with the
 /// largest pivots finds. The eigenvalues of `L L'` are those of the small `L'L`, and zeros. No
 /// eigenvalue of `v` is farther from them than the length of `v - L L'`, which is computed.
-fn rank_of_few_eigenvalues(v: &[f64], n: usize, share: f64) -> Option<usize> {
+pub(crate) fn rank_of_few_eigenvalues(v: &[f64], n: usize, share: f64) -> Option<usize> {
     const MIN_WIDTH: usize = 100;
     // The largest eigenvalue is at least the trace divided by their number.
     let trace: f64 = (0..n).map(|i| v[i * n + i]).sum();
@@ -232,31 +232,8 @@ fn rank_of_few_eigenvalues(v: &[f64], n: usize, share: f64) -> Option<usize> {
     if n < MIN_WIDTH || !(trace > 1e-100 && trace.is_finite()) {
         return None;
     }
-    let mut left: Vec<f64> = (0..n).map(|i| v[i * n + i]).collect();
-    let mut factor: Vec<Vec<f64>> = Vec::new();
-    loop {
-        let largest = (0..n).max_by(|&i, &j| left[i].total_cmp(&left[j]))?;
-        if left[largest] * n as f64 <= 0.05 * share * trace / (factor.len() + 1) as f64 {
-            break;
-        }
-        if factor.len() == n / 8 {
-            return None;
-        }
-        let mut column = v[largest * n..(largest + 1) * n].to_vec();
-        for earlier in &factor {
-            let times = earlier[largest];
-            for (c, e) in column.iter_mut().zip(earlier) {
-                *c -= times * e;
-            }
-        }
-        let size = left[largest].sqrt();
-        for (c, left) in column.iter_mut().zip(&mut left) {
-            *c /= size;
-            *left -= *c * *c;
-        }
-        left[largest] = 0.0;
-        factor.push(column);
-    }
+    let is_small = |left: f64, r: usize| left * n as f64 <= 0.05 * share * trace / (r + 1) as f64;
+    let factor = narrow_factor(v, n, n / 8, is_small)?;
 
     let mut off = 0.0;
     let mut row = vec![0.0; n];
@@ -286,6 +263,41 @@ fn rank_of_few_eigenvalues(v: &[f64], n: usize, share: f64) -> Option<usize> {
         return None;
     }
     Some(values.iter().filter(|&&v| v > limit).count().max(1))
+}
+
+/// The columns of a Cholesky decomposition of `v` with the largest pivots, until what is left of the
+/// diagonal `is_small` for their number. `None` if that takes more than `most`.
+pub(crate) fn narrow_factor(
+    v: &[f64],
+    n: usize,
+    most: usize,
+    is_small: impl Fn(f64, usize) -> bool,
+) -> Option<Vec<Vec<f64>>> {
+    let mut left: Vec<f64> = (0..n).map(|i| v[i * n + i]).collect();
+    let mut factor: Vec<Vec<f64>> = Vec::new();
+    loop {
+        let largest = (0..n).max_by(|&i, &j| left[i].total_cmp(&left[j]))?;
+        if is_small(left[largest], factor.len()) {
+            return Some(factor);
+        }
+        if factor.len() == most {
+            return None;
+        }
+        let mut column = v[largest * n..(largest + 1) * n].to_vec();
+        for earlier in &factor {
+            let times = earlier[largest];
+            for (c, e) in column.iter_mut().zip(earlier) {
+                *c -= times * e;
+            }
+        }
+        let size = left[largest].sqrt();
+        for (c, left) in column.iter_mut().zip(&mut left) {
+            *c /= size;
+            *left -= *c * *c;
+        }
+        left[largest] = 0.0;
+        factor.push(column);
+    }
 }
 
 /// Weighted sum of squares around the mean.

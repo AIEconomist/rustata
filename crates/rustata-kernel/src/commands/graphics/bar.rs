@@ -147,6 +147,22 @@ enum BarWeightKind {
     Probability,
 }
 
+/// `(value, weight)` pairs in the order of the values, those of equal values as they come.
+fn sorted_by_value(pairs: &[(f64, f64)]) -> Vec<(f64, f64)> {
+    let mut sorted = pairs.to_vec();
+    let same_weight = |two: &[(f64, f64)]| two[0].1.to_bits() == two[1].1.to_bits();
+    if pairs.windows(2).all(same_weight) {
+        let mut values: Vec<f64> = pairs.iter().map(|p| p.0).collect();
+        sort_numbers(&mut values);
+        for (pair, value) in sorted.iter_mut().zip(values) {
+            pair.0 = value;
+        }
+    } else {
+        sorted.sort_by(|a, b| a.0.total_cmp(&b.0));
+    }
+    sorted
+}
+
 /// `stat` of `(value, weight)` pairs (data order; `None` = missing), with `total_w` the total
 /// non-missing weight across all categories for `(percent)`.
 fn compute_weighted(
@@ -164,11 +180,7 @@ fn compute_weighted(
         BarWeightKind::Frequency | BarWeightKind::Probability => sum_w,
         BarWeightKind::None | BarWeightKind::Analytic => present.len() as f64,
     };
-    let percentile = |p: f64| {
-        let mut sorted = present.clone();
-        sorted.sort_by(|a, b| a.0.total_cmp(&b.0));
-        collapse_percentile(&sorted, sum_w, p)
-    };
+    let percentile = |p: f64| collapse_percentile(&sorted_by_value(&present), sum_w, p);
     match stat {
         BarStat::First => values.first().and_then(|(v, _)| *v),
         BarStat::Last => values.last().and_then(|(v, _)| *v),
@@ -1592,8 +1604,7 @@ fn compute_box_summary(pairs: &[(f64, f64)], weighted: bool) -> Option<BoxSummar
     if pairs.is_empty() {
         return None;
     }
-    let mut sorted = pairs.to_vec();
-    sorted.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let sorted = sorted_by_value(pairs);
     let quartiles = pctile_cuts(&sorted, &[25.0, 50.0, 75.0], weighted);
     let (q1, median, q3) = (quartiles[0], quartiles[1], quartiles[2]);
     let iqr = q3 - q1;

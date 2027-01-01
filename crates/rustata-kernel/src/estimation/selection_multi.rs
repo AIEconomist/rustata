@@ -25,6 +25,7 @@ use crate::commands::{extract_if_in, is_valid_stata_varname, parse_options, spli
 use crate::dataset::ts_ops::{materialize_ts_columns, with_ts_columns};
 use crate::dataset::{ColumnData, StataNum, StataStorageType, StataValue, StataVariable};
 use crate::estimation::VceOptionBuilder;
+use crate::estimation::bivariate_rows::{BiprobitAt, BivariateTerms, TERMS, bivariate_terms};
 use crate::estimation::count_censored::{resolve_ml_vce, validate_ml_vce, wald_model_test};
 use crate::estimation::design_rows::{DesignRows, likelihood_threads, row_dots_from};
 use crate::estimation::factor::{
@@ -39,9 +40,9 @@ use crate::estimation::gradient_steps::{
 use crate::estimation::gram::screen_collinear_sequential;
 use crate::estimation::group_numbers::places_by_key;
 use crate::estimation::heavy_math::{
-    BvnAtRho, aux_column_spec, bvn_cdf, bvn_cdf_derivs, bvn_cdf_derivs12, combine_designs,
-    continuous_column_spec, extract_paren_groups, extract_system_eq_chunks, gauss_hermite_normal,
-    inv_mills, inv_mills_deriv, inv_mills_each, ln_norm_cdf, ln_norm_cdf_and_inv_mills,
+    BvnAtRho, aux_column_spec, bvn_cdf, bvn_cdf_derivs, combine_designs, continuous_column_spec,
+    extract_paren_groups, extract_system_eq_chunks, gauss_hermite_normal, inv_mills,
+    inv_mills_deriv, inv_mills_each, ln_norm_cdf, ln_norm_cdf_and_inv_mills,
     ln_norm_cdf_inv_mills_and_deriv, maximize_damped, maximize_damped_spd, neg_hessian_from_grad,
     norm_cdf, norm_pdf, parse_paren_eqs, parse_single_paren_eq, resolve_single_var,
     single_level_column_spec, split_leading_tokens, weighted_ols,
@@ -50,14 +51,20 @@ use crate::estimation::ml_common::{
     COLLINEAR_TOL, MlDerivs, MlFit, MlProblem, ModelDataSpec, Technique, VceSpec, abbrev,
     build_model_data, chi2_tail, cluster_groups, cross, cross_vec, effective_n, embed, f_tail,
     fmt_value, gather_x, invert_sym, is_ignorable_ml_option, kept_values, mat_vec, matmul,
-    parse_iterate, parse_vce, put, put_macros, put_weight_macros, sandwich, screen_collinear,
-    screen_collinear_with_threads, sym_invsym_pivoted, symmetrize, wald,
+    mirror_upper, parse_iterate, parse_vce, put, put_macros, put_weight_macros, sandwich,
+    screen_collinear, screen_collinear_with_threads, sym_invsym_pivoted, symmetrize, wald,
 };
+use crate::estimation::normal_rows::mills;
 use crate::estimation::panel_columns::{PanelColumns, small};
 use crate::estimation::probit::{build_omitted_screen_cols, probit_as_is, screen_column_float32};
+use crate::estimation::product_factor::reject_blocks;
 use crate::estimation::result::{
     DEFAULT_CONFIDENCE_LEVEL, DisplayOptions, EstimationResult, PredictionLink,
     abbreviated_display_option, is_level_option, parse_level_option,
+};
+use crate::estimation::row_blocks::{
+    self, ROWS, add_index, add_up, in_row_order, index_of, multiply, multiply_all, needs_scores,
+    no_derivs, rows_before, sum_in_order,
 };
 use crate::estimation::sample::{
     SampleIndexMap, SampleRoleSpec, WeightKind, build_estimation_sample,
@@ -81,40 +88,60 @@ struct QuickProbitMl<'a> {
     p: usize,
 }
 
+impl QuickProbitMl<'_> {
+    /// The log likelihood of the `rows`, and in a block of three columns its derivative by the index
+    /// and the second one, times -1.
+    fn rows<const K: usize>(
+        &self,
+        b: &[f64],
+        rows: Range<usize>,
+        terms: &mut row_blocks::Block<K>,
+    ) {
+        let y = &self.y[rows.clone()];
+        let mut z = index_of(&self.x, b, self.off, &rows);
+        for (z, y) in z.iter_mut().zip(y) {
+            *z = if *y { *z } else { -*z };
+        }
+        mills(&z[..y.len()], terms);
+        if let [_, slope, curvature] = &mut terms[..] {
+            for (slope, y) in slope.iter_mut().zip(y) {
+                *slope = if *y { *slope } else { -*slope };
+            }
+            curvature.iter_mut().for_each(|v| *v = -*v);
+        }
+    }
+}
+
 impl MlProblem for QuickProbitMl<'_> {
     fn dim(&self) -> usize {
         self.p
     }
 
     fn loglik(&self, b: &[f64]) -> f64 {
-        let mut ll = 0.0;
-        let eta = self.x.all_dots_from(self.off, b);
-        for ((eta, y), w) in eta.into_iter().zip(self.y).zip(self.w) {
-            let q = if *y { 1.0 } else { -1.0 };
-            let li = ln_norm_cdf(q * eta);
-            if !li.is_finite() {
-                return f64::NEG_INFINITY;
-            }
-            ll += w * li;
-        }
-        ll
+        sum_in_order(self.y.len(), self.x.threads(), |rows, terms| {
+            self.rows(b, rows.clone(), terms);
+            let good = rows_before(rows.len(), |k| terms[0][k].is_finite());
+            multiply(&mut terms[0], &self.w[rows]);
+            good
+        })
     }
 
     fn derivs(&self, b: &[f64]) -> MlDerivs {
+        let n = self.y.len();
         let mut ll = 0.0;
         let mut grad = vec![0.0; self.p];
-        let mut h = Vec::with_capacity(self.y.len());
-        for (i, eta) in self.x.all_dots_from(self.off, b).into_iter().enumerate() {
-            let q = if self.y[i] { 1.0 } else { -1.0 };
-            let z = q * eta;
-            let li = ln_norm_cdf(z);
-            let lam = inv_mills(z);
-            let d = -inv_mills_deriv(z);
-            let wi = self.w[i];
-            ll += wi * li;
-            self.x.add_row(i, wi * q * lam, 1.0, &mut grad);
-            h.push(wi * d);
-        }
+        let mut h = Vec::with_capacity(n);
+        let compute = |rows: Range<usize>, terms: &mut row_blocks::Block<3>| {
+            self.rows(b, rows.clone(), terms);
+            multiply_all(terms, &self.w[rows.clone()]);
+            rows.len()
+        };
+        in_row_order(n, self.x.threads(), compute, |rows, terms| {
+            let [li, slope, curvature] = terms.each_ref().map(|v| &v[..rows.len()]);
+            add_up(&mut ll, li);
+            add_index(&self.x, self.p, &rows, slope, &mut grad);
+            h.extend_from_slice(curvature);
+        });
         let neg_h = self.x.xtx_by_rows(&h);
         MlDerivs { ll, grad, neg_h }
     }
@@ -125,15 +152,17 @@ fn fit_quick_probit(
     y: &[bool],
     w: &[f64],
     off: &[f64],
-    n: usize,
     p: usize,
+    threads: usize,
     cancel: &crate::session::CancelToken,
 ) -> Result<(Vec<f64>, Vec<f64>, f64), SessionError> {
+    let n = y.len();
     let x = if DesignRows::mostly_zeros(&[x], p) {
         DesignRows::nonzero_of(x, n, p)
     } else {
         DesignRows::all(x, n, p)
-    };
+    }
+    .with_threads(threads);
     let prob = QuickProbitMl { x, y, w, off, p };
     let fit = maximize_damped(&prob, vec![0.0; p], 150, cancel)?;
     let v = match invert_sym(&fit.derivs.neg_h, p) {
@@ -518,6 +547,8 @@ impl StepModel for HeckmanMl<'_> {
 }
 
 impl HeckmanMl<'_> {
+    /// The log likelihood and the scores of row `i`, one formula after the other.
+    #[cfg(test)]
     fn obs_ll_and_grad(&self, i: usize, b: &[f64]) -> (f64, Vec<f64>) {
         let p = self.px + self.pz + 2;
         let mut g = vec![0.0; p];
@@ -686,11 +717,23 @@ impl HeckmanMl<'_> {
     }
 
     fn scores(&self, b: &[f64]) -> Vec<f64> {
-        let p = self.px + self.pz + 2;
+        let (px, pz, p) = (self.px, self.pz, b.len());
         let mut sc = vec![0.0; self.n * p];
-        for i in 0..self.n {
-            let (_, gi) = self.obs_ll_and_grad(i, b);
-            sc[i * p..(i + 1) * p].copy_from_slice(&gi);
+        if !Self::inside(b[p - 2].tanh(), b[p - 1]) {
+            return sc;
+        }
+        let at = HeckmanPoints::new(|_| [b[p - 2], b[p - 1]]);
+        let [xb, zg] = self.indexes(b);
+        for (i, sc) in sc.chunks_exact_mut(p).enumerate() {
+            let d = self.row_derivs(i, &[xb[i]], &[zg[i]], &at);
+            let [[d_xb], [d_zg], [d_athrho], [d_lnsig]] = d;
+            let z = &self.z[i * pz..(i + 1) * pz];
+            (sc[px..].iter_mut().zip(z)).for_each(|(sc, z)| *sc = d_zg * z);
+            if self.sel[i] {
+                let x = &self.x[i * px..(i + 1) * px];
+                sc.iter_mut().zip(x).for_each(|(sc, x)| *sc = d_xb * x);
+                (sc[p - 2], sc[p - 1]) = (d_athrho, d_lnsig);
+            }
         }
         sc
     }
@@ -714,21 +757,33 @@ impl MlProblem for HeckmanMl<'_> {
         }
         let s_rho = omr2.sqrt();
         let sigma = lnsig.exp();
-        let mut ll = 0.0;
         let [xb, zg] = self.indexes(b);
-        for i in 0..self.n {
-            let li = if !self.sel[i] {
-                ln_norm_cdf(-zg[i])
-            } else {
+        let threads = if self.n < 32_768 { 1 } else { self.threads };
+        sum_in_order(self.n, threads, |rows, [ll]| {
+            let n = rows.len();
+            // Where the outcome is known, its density comes on top.
+            let [mut z, mut density] = [[0.0; ROWS]; 2];
+            for (k, i) in rows.clone().enumerate() {
                 let u = (self.y[i] - xb[i]) / sigma;
-                -LN_SQRT_2PI - lnsig - 0.5 * u * u + ln_norm_cdf((zg[i] + rho * u) / s_rho)
-            };
-            if !li.is_finite() {
-                return f64::NEG_INFINITY;
+                density[k] = -LN_SQRT_2PI - lnsig - 0.5 * u * u;
+                z[k] = if self.sel[i] {
+                    (zg[i] + rho * u) / s_rho
+                } else {
+                    -zg[i]
+                };
             }
-            ll += self.w[i] * li;
-        }
-        ll
+            mills(&z[..n], std::slice::from_mut(ll));
+            for (k, i) in rows.clone().enumerate() {
+                ll[k] = if self.sel[i] {
+                    density[k] + ll[k]
+                } else {
+                    ll[k]
+                };
+            }
+            let good = rows_before(n, |k| ll[k].is_finite());
+            multiply(ll, &self.w[rows]);
+            good
+        })
     }
 
     fn derivs(&self, b: &[f64]) -> MlDerivs {
@@ -997,9 +1052,10 @@ fn exec_heckman_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
     }
 
     let cancel = session.cancel_token().clone();
+    let threads = likelihood_threads(n, session);
     // Step 1: Probit for selection equation
     let (gamma_hat, v_gamma, ll_probit) =
-        fit_quick_probit(&z_mat, &selected, &w, &off_z, n, pz, &cancel)?;
+        fit_quick_probit(&z_mat, &selected, &w, &off_z, pz, threads, &cancel)?;
 
     let mut zg_all = vec![0.0; n];
     let mut lambda_all = vec![0.0; n];
@@ -1333,7 +1389,11 @@ fn exec_heckman_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
         VceSpec::Cluster(cv) => Some(cluster_groups(session, cv, &sample, &all_rows)?),
         _ => None,
     };
-    let scores = prob.scores(&fit.b);
+    let scores = if needs_scores(&vce) {
+        prob.scores(&fit.b)
+    } else {
+        Vec::new()
+    };
     let (v_std, rank_act) = compute_vce_generic(
         &fit.derivs.neg_h,
         &scores,
@@ -1566,51 +1626,6 @@ fn exec_heckman_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
 // 2. heckprobit — Probit model with sample selection
 // ---------------------------------------------------------------------------------------------
 
-/// What a row adds to the sums of a bivariate probit likelihood: `h11` times the products of the
-/// first equation's regressors with each other, and so on. The third elements are for `athrho`.
-struct BivariateTerms {
-    ll: f64,
-    g: [f64; 3],
-    h11: f64,
-    h12: f64,
-    h22: f64,
-    h_th: [f64; 3],
-}
-
-fn bivariate_terms(w: f64, q: [f64; 2], e: [f64; 2], rho: f64, prob: f64) -> BivariateTerms {
-    let [q1, q2] = q;
-    let q12 = q1 * q2;
-    let r = q12 * rho;
-    let d = bvn_cdf_derivs12(q1 * e[0], q2 * e[1], r);
-    let inv_p = 1.0 / prob;
-    let la = d.da * inv_p;
-    let lb = d.db * inv_p;
-    let lr = d.dr * inv_p;
-    let laa = d.daa * inv_p - la * la;
-    let lbb = d.dbb * inv_p - lb * lb;
-    let lab = d.dab * inv_p - la * lb;
-    let lar = d.dar * inv_p - la * lr;
-    let lbr = d.dbr * inv_p - lb * lr;
-    let lrr = d.drr * inv_p - lr * lr;
-
-    // The derivatives of `r` in `athrho`.
-    let omr2 = 1.0 - rho * rho;
-    let dr_dt = q12 * omr2;
-    let d2r_dt2 = -2.0 * r * omr2;
-    BivariateTerms {
-        ll: w * prob.ln(),
-        g: [w * q1 * la, w * q2 * lb, w * lr * dr_dt],
-        h11: -w * laa,
-        h12: -w * q12 * lab,
-        h22: -w * lbb,
-        h_th: [
-            -w * q1 * lar * dr_dt,
-            -w * q2 * lbr * dr_dt,
-            -w * (lrr * dr_dt * dr_dt + lr * d2r_dt2),
-        ],
-    }
-}
-
 /// Adds the terms of a row with weight `w` to the log likelihood of two probit equations with
 /// correlated errors, to its gradient, and to the upper triangle of its negative Hessian.
 ///
@@ -1625,7 +1640,11 @@ fn add_bivariate_row(
     rho: f64,
     prob: f64,
 ) {
-    let t = bivariate_terms(w, q, e, rho, prob);
+    add_bivariate_terms(sums, rows, &bivariate_terms(w, q, e, rho, prob));
+}
+
+/// [`add_bivariate_row`] with the terms of the row.
+fn add_bivariate_terms(sums: &mut MlDerivs, rows: [&[f64]; 2], t: &BivariateTerms) {
     let [row1, row2] = rows;
     let (p1, th) = (row1.len(), row1.len() + row2.len());
     let p = th + 1;
@@ -1684,15 +1703,6 @@ fn add_bivariate_nonzeros(
     }
     sums.grad[th] += t.g[2];
     sums.neg_h[th * (th + 1) + th] += t.h_th[2];
-}
-
-/// Copies the upper triangle of a `p x p` matrix to the lower one.
-fn mirror_upper(m: &mut [f64], p: usize) {
-    for i in 0..p {
-        for j in i + 1..p {
-            m[j * p + i] = m[i * p + j];
-        }
-    }
 }
 
 struct HeckprobitMl<'a> {
@@ -2109,16 +2119,18 @@ fn exec_heckprobit_inner(session: &mut StataSession, rest: &str) -> Result<(), S
     let y_sel_bool: Vec<bool> = sel_rows.iter().map(|&i| y_bool[i]).collect();
     let cancel = session.cancel_token().clone();
 
+    let threads = likelihood_threads(n, session);
     let (beta_init, _, ll_out) = fit_quick_probit(
         &x_sel_mat,
         &y_sel_bool,
         &sel_w,
         &off_x_sel,
-        sel_rows.len(),
         px,
+        threads,
         &cancel,
     )?;
-    let (gamma_init, _, ll_sel) = fit_quick_probit(&z_mat, &selected, &w, &off_z, n, pz, &cancel)?;
+    let (gamma_init, _, ll_sel) =
+        fit_quick_probit(&z_mat, &selected, &w, &off_z, pz, threads, &cancel)?;
     let ll_c = ll_out + ll_sel;
 
     let mut b0 = Vec::with_capacity(px + pz + 1);
@@ -2153,7 +2165,11 @@ fn exec_heckprobit_inner(session: &mut StataSession, rest: &str) -> Result<(), S
         VceSpec::Cluster(cv) => Some(cluster_groups(session, cv, &sample, &all_rows)?),
         _ => None,
     };
-    let scores = prob.scores(&fit.b);
+    let scores = if needs_scores(&vce) {
+        prob.scores(&fit.b)
+    } else {
+        Vec::new()
+    };
     let (v_act, rank_act) = compute_vce_generic(
         &fit.derivs.neg_h,
         &scores,
@@ -3131,9 +3147,10 @@ fn exec_etregress_inner(session: &mut StataSession, rest: &str) -> Result<(), Se
     let off_x = vec![0.0; n];
     let cancel = session.cancel_token().clone();
 
+    let threads = likelihood_threads(n, session);
     // Step 1: Probit of treatment on Z
     let (gamma_hat, v_gamma, ll_probit) =
-        fit_quick_probit(&z_mat, &t_bool, &w, &off_z, n, pz, &cancel)?;
+        fit_quick_probit(&z_mat, &t_bool, &w, &off_z, pz, threads, &cancel)?;
 
     let mut zg_all = vec![0.0; n];
     let mut haz_all = vec![0.0; n];
@@ -3402,7 +3419,11 @@ fn exec_etregress_inner(session: &mut StataSession, rest: &str) -> Result<(), Se
     } else {
         w_kind
     };
-    let scores = prob.scores(&fit.b);
+    let scores = if needs_scores(&vce) {
+        prob.scores(&fit.b)
+    } else {
+        Vec::new()
+    };
     let (v_act, rank_act) = compute_vce_generic(
         &fit.derivs.neg_h,
         &scores,
@@ -3636,39 +3657,8 @@ struct BiprobitMl<'a> {
     p2: usize,
     /// `x1` and `x2` without their zeros, if most entries are zero.
     nonzero: Option<[DesignRows<'static>; 2]>,
-}
-
-/// The bivariate probit likelihood at one `athrho`.
-struct BiprobitAt {
-    rho: f64,
-    /// `Phi_2` at `rho` and at `-rho`.
-    cdf: [BvnAtRho; 2],
-}
-
-impl BiprobitAt {
-    fn new(athrho: f64) -> Self {
-        let rho = athrho.tanh();
-        Self {
-            rho,
-            cdf: [BvnAtRho::new(rho), BvnAtRho::new(-rho)],
-        }
-    }
-
-    /// Probability of a row's two outcomes, with signs `q = 2y - 1` and linear indexes `e`.
-    fn prob(&self, q: [f64; 2], e: [f64; 2]) -> Option<f64> {
-        let prob = self.cdf[usize::from(q[0] != q[1])].cdf(q[0] * e[0], q[1] * e[1]);
-        (prob > 1e-300 && prob.is_finite()).then_some(prob)
-    }
-
-    /// The derivatives of the logarithm of [`Self::prob`] in the two indexes and `athrho`.
-    fn derivs(&self, q: [f64; 2], e: [f64; 2]) -> Option<[f64; 3]> {
-        let omr2 = 1.0 - self.rho * self.rho;
-        let prob = self.prob(q, e)?;
-        let [q1, q2] = q;
-        let (da, dc, dr) = bvn_cdf_derivs(q1 * e[0], q2 * e[1], q1 * q2 * self.rho);
-        let d_athrho = q1 * q2 * omr2 * dr / prob;
-        Some([q1 * da / prob, q2 * dc / prob, d_athrho])
-    }
+    /// For the numbers of the rows.
+    threads: usize,
 }
 
 impl BiprobitMl<'_> {
@@ -3698,35 +3688,60 @@ impl BiprobitMl<'_> {
         ]
     }
 
-    /// [`Self::indexes`] of all rows, for each equation.
-    fn all_indexes(&self, b: &[f64]) -> [Vec<f64>; 2] {
-        let (b1, b2) = b[..self.p1 + self.p2].split_at(self.p1);
-        match &self.nonzero {
-            Some([x1, x2]) => [
-                x1.all_dots_from(self.off1, b1),
-                x2.all_dots_from(self.off2, b2),
-            ],
-            None => [
-                row_dots_from(self.off1.to_vec(), self.x1, b1),
-                row_dots_from(self.off2.to_vec(), self.x2, b2),
-            ],
-        }
-    }
-
     fn scores(&self, b: &[f64]) -> Vec<f64> {
         let p = self.dim();
         let at = BiprobitAt::new(b[p - 1]);
+        // Rows without a probability have no scores.
+        let compute = |rows: Range<usize>, terms: &mut row_blocks::Block<4>| {
+            for (k, i) in rows.clone().enumerate() {
+                let row = at.derivs(self.signs(i), self.indexes(i, b));
+                let [d1, d2, d3] = row.unwrap_or_default();
+                let known = f64::from(row.is_some());
+                let row = [d1, d2, d3, known];
+                terms.iter_mut().zip(row).for_each(|(term, v)| term[k] = v);
+            }
+            rows.len()
+        };
         let mut sc = vec![0.0; self.n * p];
-        for (i, g) in sc.chunks_exact_mut(p).enumerate() {
-            let Some(d) = at.derivs(self.signs(i), self.indexes(i, b)) else {
-                continue;
-            };
-            let [r1, r2] = self.regressors(i);
-            let terms = r1.iter().map(|x| d[0] * x);
-            let terms = terms.chain(r2.iter().map(|x| d[1] * x)).chain([d[2]]);
-            g.iter_mut().zip(terms).for_each(|(g, term)| *g = term);
-        }
+        in_row_order(self.n, self.threads, compute, |rows, terms| {
+            for (k, i) in rows.enumerate() {
+                let d = terms.each_ref().map(|term| term[k]);
+                if d[3] == 0.0 {
+                    continue;
+                }
+                let [r1, r2] = self.regressors(i);
+                let own = r1.iter().map(|x| d[0] * x);
+                let own = own.chain(r2.iter().map(|x| d[1] * x)).chain([d[2]]);
+                let g = &mut sc[i * p..(i + 1) * p];
+                g.iter_mut().zip(own).for_each(|(g, term)| *g = term);
+            }
+        });
         sc
+    }
+
+    /// The numbers of [`BiprobitAt::rows`] for the `rows`.
+    fn rows<const K: usize>(
+        &self,
+        at: &BiprobitAt,
+        b: &[f64],
+        rows: Range<usize>,
+        terms: &mut row_blocks::Block<K>,
+    ) -> usize {
+        let n = rows.len();
+        let all = [
+            DesignRows::all(self.x1, self.n, self.p1),
+            DesignRows::all(self.x2, self.n, self.p2),
+        ];
+        let [x1, x2] = self.nonzero.as_ref().unwrap_or(&all);
+        let e1 = index_of(x1, b, self.off1, &rows);
+        let e2 = index_of(x2, &b[self.p1..], self.off2, &rows);
+        let [mut q1, mut q2] = [[0.0; ROWS]; 2];
+        for (q, y) in [(&mut q1, self.y1), (&mut q2, self.y2)] {
+            for (q, y) in q.iter_mut().zip(&y[rows.clone()]) {
+                *q = if *y { 1.0 } else { -1.0 };
+            }
+        }
+        at.rows(&self.w[rows], [&q1[..n], &q2[..n]], [&e1, &e2], terms)
     }
 }
 
@@ -3741,45 +3756,38 @@ impl MlProblem for BiprobitMl<'_> {
             return f64::NEG_INFINITY;
         }
         let at = BiprobitAt::new(athrho);
-        let mut ll = 0.0;
-        let [e1, e2] = self.all_indexes(b);
-        for i in 0..self.n {
-            let Some(prob) = at.prob(self.signs(i), [e1[i], e2[i]]) else {
-                return f64::NEG_INFINITY;
-            };
-            ll += self.w[i] * prob.ln();
-        }
-        ll
+        sum_in_order(self.n, self.threads, |rows, terms| {
+            self.rows(&at, b, rows, terms)
+        })
     }
 
     fn derivs(&self, b: &[f64]) -> MlDerivs {
         let p = self.dim();
-        let zeros = |ll: f64| MlDerivs {
-            ll,
-            grad: vec![0.0; p],
-            neg_h: vec![0.0; p * p],
-        };
         let athrho = b[p - 1];
         if !athrho.is_finite() {
-            return zeros(f64::NEG_INFINITY);
+            return no_derivs(p);
         }
         let at = BiprobitAt::new(athrho);
-        let mut sums = zeros(0.0);
-        let [e1, e2] = self.all_indexes(b);
-        for i in 0..self.n {
-            let (q, e) = (self.signs(i), [e1[i], e2[i]]);
-            let Some(prob) = at.prob(q, e) else {
-                return zeros(f64::NEG_INFINITY);
-            };
-            if let Some([x1, x2]) = &self.nonzero {
-                let t = bivariate_terms(self.w[i], q, e, at.rho, prob);
-                let f = t.h11.abs() + t.h12.abs() + t.h22.abs();
-                if let (Some(r1), Some(r2)) = (x1.nonzero_row(i, f), x2.nonzero_row(i, f)) {
-                    add_bivariate_nonzeros(&mut sums, [r1, r2], self.p1, &t);
-                    continue;
+        let mut sums = MlDerivs {
+            ll: 0.0,
+            ..no_derivs(p)
+        };
+        let compute = |rows: Range<usize>, terms: &mut _| self.rows(&at, b, rows, terms);
+        let all = in_row_order::<TERMS>(self.n, self.threads, compute, |rows, terms| {
+            for (k, i) in rows.enumerate() {
+                let t = BivariateTerms::of(terms, k);
+                if let Some([x1, x2]) = &self.nonzero {
+                    let f = t.h11.abs() + t.h12.abs() + t.h22.abs();
+                    if let (Some(r1), Some(r2)) = (x1.nonzero_row(i, f), x2.nonzero_row(i, f)) {
+                        add_bivariate_nonzeros(&mut sums, [r1, r2], self.p1, &t);
+                        continue;
+                    }
                 }
+                add_bivariate_terms(&mut sums, self.regressors(i), &t);
             }
-            add_bivariate_row(&mut sums, self.regressors(i), self.w[i], q, e, at.rho, prob);
+        });
+        if !all {
+            return no_derivs(p);
         }
         mirror_upper(&mut sums.neg_h, p);
         sums
@@ -4025,6 +4033,7 @@ fn exec_biprobit_inner(session: &mut StataSession, rest: &str) -> Result<(), Ses
     };
     let (b1_init, ll1) = start(&exp1, &kept1, !nocons1, &y1, &off1)?;
     let (b2_init, ll2) = start(&exp2, &kept2, !nocons2, &y2, &off2)?;
+    let threads = likelihood_threads(n, session);
     let ll_c = ll1 + ll2;
 
     let mut b0 = Vec::with_capacity(p1 + p2 + 1);
@@ -4049,6 +4058,7 @@ fn exec_biprobit_inner(session: &mut StataSession, rest: &str) -> Result<(), Ses
                 DesignRows::nonzero_of(&x2, n, p2),
             ]
         }),
+        threads,
     };
     let fit = maximize_along_ml(&prob, b0, max_iter, &tolerances, false, &cancel)?;
     let failed = !fit.converged && !explicit_iterate;
@@ -4059,7 +4069,11 @@ fn exec_biprobit_inner(session: &mut StataSession, rest: &str) -> Result<(), Ses
         VceSpec::Cluster(cv) => Some(cluster_groups(session, cv, &sample, &all_rows)?),
         _ => None,
     };
-    let scores = prob.scores(&fit.b);
+    let scores = if needs_scores(&vce) {
+        prob.scores(&fit.b)
+    } else {
+        Vec::new()
+    };
     let (v_act, rank_act) = compute_vce_generic(
         &fit.derivs.neg_h,
         &scores,
@@ -4645,7 +4659,11 @@ fn exec_mprobit_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
         VceSpec::Cluster(cv) => Some(cluster_groups(session, cv, &data.sample, &all_rows)?),
         _ => None,
     };
-    let scores = prob.scores(&fit.b);
+    let scores = if needs_scores(&vce) {
+        prob.scores(&fit.b)
+    } else {
+        Vec::new()
+    };
     let (mut v_act, rank_act) = compute_vce_generic(
         &fit.derivs.neg_h,
         &scores,
@@ -5206,6 +5224,22 @@ impl MlTolerances {
 
     pub(crate) fn from_command(rest: &str) -> Result<Self, SessionError> {
         Self::from_options(split_options(rest).1)
+    }
+
+    /// With tolerances close to rounding the last digits of a fit decide on its number of steps, so
+    /// these have to be the ones of all cells.
+    pub(crate) fn reject_blocks_if_tight(&self) {
+        let of_default = [
+            (self.coefficients, Self::DEFAULT.coefficients),
+            (self.likelihood, Self::DEFAULT.likelihood),
+            (self.scaled_gradient, Self::DEFAULT.scaled_gradient),
+        ];
+        if of_default
+            .iter()
+            .any(|(own, default)| *own < 1e-2 * default)
+        {
+            reject_blocks();
+        }
     }
 
     /// `tolerance()`, `ltolerance()`, and `nrtolerance()`. `-1` asks for the default, and no other
@@ -8460,6 +8494,7 @@ mod aie279_biprobit_clogit_tests {
                     p1,
                     p2,
                     nonzero: None,
+                    threads: 1,
                 };
                 let what = format!("p1={p1} p2={p2} athrho={athrho}");
                 let mut b: Vec<f64> = (0..p1 + p2).map(|j| wave(j + 1, 1.1) * 0.6).collect();
@@ -8525,6 +8560,7 @@ mod aie279_biprobit_clogit_tests {
                     p1,
                     p2,
                     nonzero,
+                    threads: 1,
                 };
                 let MlDerivs { ll, grad, neg_h } = prob.derivs(&b);
                 assert!(ll.is_finite());
@@ -8550,6 +8586,7 @@ mod aie279_biprobit_clogit_tests {
                 p1: 1,
                 p2: 1,
                 nonzero: None,
+                threads: 1,
             };
             let derivs = prob.derivs(&[0.0, 0.3, athrho]);
             assert_eq!(derivs.ll, f64::NEG_INFINITY);

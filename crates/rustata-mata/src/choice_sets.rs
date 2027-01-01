@@ -764,8 +764,10 @@ impl<'a, 'b, S: Simd> SideBySide<'a, 'b, S> {
         let v = self.v;
         self.start_levels(work, 0);
         if self.shape.d == 1 {
-            let odds = vectors::<S>(&work.odds).iter();
-            let sum = odds.fold(v.all(0.0), |sum, &e| v.add(sum, e));
+            let mut sum = v.all(0.0);
+            for &odds in vectors::<S>(&work.odds) {
+                sum = v.add(sum, odds);
+            }
             vectors_mut::<S>(&mut work.b)[2] = sum;
             return;
         }

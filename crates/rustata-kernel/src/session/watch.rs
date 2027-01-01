@@ -350,6 +350,7 @@ struct Rest {
     readable_workbook: Option<crate::commands::excel::WorkbookContents>,
     column_summary_cache: Option<column_summary::SummaryCache>,
     kept_files: super::kept_files::KeptFiles,
+    known_design: crate::estimation::reghdfe::known::KnownDesign,
 }
 
 /// Bit for bit the same, while `==` tells apart two missing results of a computation.
@@ -894,6 +895,7 @@ impl StataSession {
             readable_workbook,
             column_summary_cache,
             kept_files,
+            known_design,
         } = other;
         swap(self.output_buffer.unnoted_mut(), output_buffer);
         swap(self.output_sink.unnoted_mut(), output_sink);
@@ -911,6 +913,7 @@ impl StataSession {
         swap(self.readable_workbook.unnoted_mut(), readable_workbook);
         swap(&mut self.column_summary_cache, column_summary_cache);
         swap(&mut self.kept_files, kept_files);
+        swap(&mut self.known_design, known_design);
     }
 
     /// A copy for runs, also on another thread.
@@ -960,6 +963,7 @@ impl StataSession {
             histogram_build_count: _,
             column_summary_cache: _,
             kept_files: _,
+            known_design: _,
             panel_memory: _,
             zero_byte_marker_pool: _,
             // Nothing changes them within a session, or only its owner does.
