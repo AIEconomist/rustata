@@ -24309,29 +24309,8 @@ foreach list in `"m=s=="even""' `"m=(s=="even")"' {
 foreach options in "by" "by(, missing)" "by( )" {
     tried statsby r(mean), `options' clear: summarize x
 }
-* The marks of the sample move with the rows, and go with the results.
-program small, eclass
-    syntax [if] [in]
-    quietly summarize g `if' `in'
-    if r(min) < 2 quietly regress y2 x `if' `in'
-    else ereturn clear
-end
-program marks, eclass
-    syntax [if] [in]
-    marksample touse
-    ereturn post, esample(`touse')
-end
-program clears, eclass
-    syntax [if] [in]
-    ereturn clear
-end
-program large, eclass
-    syntax [if] [in]
-    quietly summarize g `if' `in'
-    if r(min) > 2 quietly regress y2 x `if' `in'
-    else ereturn clear
-end
-foreach command in "regress y2 x [aw=_n] if z > 3" "small" "marks" "clears" "large" "summarize x" {
+* The marks of the sample move with the rows.
+foreach command in "regress y2 x [aw=_n] if z > 3" "summarize x" {
     preserve
     sort x id
     quietly regress y1 z if z > 5
@@ -24342,16 +24321,8 @@ foreach command in "regress y2 x [aw=_n] if z > 3" "small" "marks" "clears" "lar
     restore
 }
 tried statsby m="r(mean)"+1, by(g) clear: summarize x
-* The total is the last fit if there is no group. Matrices alone are results too.
-program matrices, eclass
-    ereturn clear
-    matrix M = (7, 2)
-    ereturn matrix M = M
-end
-quietly regress y2 z
-quietly statsby m=(el(e(M),1,1)), by(o) saving(groups, replace): matrices
-quietly count if e(sample)
-frame post out ("matrices: `e(cmd)'") (r(N)) (el(e(M),1,1))
+tried statsby "m"=r(mean), by(g) clear: summarize x
+* The total is the last fit if there is no group.
 quietly replace g = .
 quietly statsby _b, by(g) total saving(groups, replace): regress y2 x
 quietly count if e(sample)

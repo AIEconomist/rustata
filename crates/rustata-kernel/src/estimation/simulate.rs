@@ -141,6 +141,12 @@ fn ends_in_operator(text: &str) -> bool {
     text.ends_with(OPERATORS)
 }
 
+/// Whether the text behind a quote starts with an operator. A single `=` follows a name.
+fn starts_with_operator(text: &str) -> bool {
+    let text = text.trim_start();
+    text.starts_with(OPERATORS) && (text.starts_with("==") || !text.starts_with('='))
+}
+
 /// The expression list without the quotes that can be around any piece of it.
 pub(super) fn unquoted_list(list: &str) -> Result<String, SessionError> {
     let (mut out, mut rest, mut depth) = (String::new(), list, 0);
@@ -153,7 +159,7 @@ pub(super) fn unquoted_list(list: &str) -> Result<String, SessionError> {
                 if depth == 0
                     && (has_operator(piece)
                         || ends_in_operator(&out)
-                        || behind.trim_start().starts_with(OPERATORS)) =>
+                        || starts_with_operator(behind)) =>
             {
                 return Err(fail(198, "expression list invalid"));
             }

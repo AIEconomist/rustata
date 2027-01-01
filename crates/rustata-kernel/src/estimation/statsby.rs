@@ -772,8 +772,13 @@ pub fn exec_statsby(
     let mut groups = unsorted.group_rows_sorted_with_threads(&by_indices, &kept_rows, threads);
     session.materialize_deferred_esample();
     let orig_est_snapshot = session.estimation_snapshot();
+    // What a program leaves in `e()` is cleared, as it may fit nothing for some of the groups. So is
+    // what `eststo` and other prefixes leave.
+    let keeps_fit = !is_program && !stored && !prefixed;
+    let older = session.e_returns();
+    let older_model = older.macros.get("cmd").is_some_and(|cmd| !cmd.is_empty())
+        && (older.get_matrix("b").is_some() || session.e_sample().is_some());
     let mut has_fits = false;
-    let mut first_run_fits = None;
     let marker = (0..).map(|i| format!("__statsby_{i}"));
     let mut marker = marker.skip_while(|name| original.variable_index(name).is_some());
     let marker = marker.next().unwrap_or_default();
@@ -817,23 +822,16 @@ pub fn exec_statsby(
         session.set_dataset(data);
         session.r_returns_mut().clear();
         session.e_returns_mut().clear();
-        let marks = |session: &StataSession| session.e_sample().map(<[bool]>::to_vec);
-        let reads_marks = reads_sample.get() || first_run_fits.is_none();
-        let marks_before = reads_marks.then(|| marks(session));
         session.set_output_enabled(opts.noisily && output);
         let result = run(session, command);
         session.set_output_enabled(output);
         let results = session.e_returns();
-        let mut fits = !results.scalars.is_empty()
+        has_fits |= !results.scalars.is_empty()
             || !results.macros.is_empty()
             || !results.matrices.is_empty();
         let mut sample = None;
-        let mut moves_marks = false;
-        if let Some(before) = marks_before {
+        if reads_sample.get() {
             session.materialize_deferred_esample();
-            let now = marks(session);
-            moves_marks = now != before;
-            fits |= now.is_some() && moves_marks;
             let kept = session.e_sample().filter(|kept| kept.len() == rows.len());
             sample = kept.map(|kept| {
                 let mut all = vec![false; original.n_obs()];
@@ -842,12 +840,8 @@ pub fn exec_statsby(
             });
         }
         session.set_dataset(original.clone());
-        has_fits |= fits;
-        if result.is_ok() {
-            first_run_fits.get_or_insert(fits);
-        }
-        // The marks of an older model stay as long as nothing has been fitted or cleared.
-        if reads_sample.get() && (moves_marks || has_fits) {
+        // The marks of an older model stay as long as nothing has been fitted.
+        if reads_sample.get() && (has_fits || !keeps_fit && sample.is_some()) {
             session.set_e_sample(sample)?;
         }
         result
@@ -1091,14 +1085,14 @@ pub fn exec_statsby(
         // Stata runs `total` first, and groups with an `in` in the order of the data.
         let mut runs: Vec<&[usize]> = groups.iter().collect();
         if opts.total {
-            reads_sample.set(reads_sample.get() || runs.is_empty());
+            reads_sample.set(reads_sample.get() || keeps_fit && runs.is_empty());
             run_subset(&total_rows, None)?;
         }
         if cut_groups == CutGroups::Ranges {
             runs.sort_by_key(|rows| rows[0]);
         }
         for (i, rows) in runs.iter().enumerate() {
-            reads_sample.set(reads_sample.get() || i + 1 == runs.len());
+            reads_sample.set(reads_sample.get() || keeps_fit && i + 1 == runs.len());
             run_subset(rows, Some(rows[0]))?;
         }
         let last_worked = matches!(out_values.last(), Some(Some(_)));
@@ -1184,15 +1178,15 @@ pub fn exec_statsby(
     if !by_vars.is_empty() {
         results.set_macro("by", by_vars.join(" "));
     }
-    // The fit of the last group stays. Black-box Stata 19.5: where the first run fits nothing, the
-    // model from before stays, whatever the groups do, with the marks that the last run has left.
-    let has_fits = first_run_fits.unwrap_or(has_fits);
-    if has_fits && last_worked {
+    // The fit of the last group stays. A command that fits nothing leaves the model from before,
+    // and the marks of its sample have moved with the rows.
+    let keeps_fit = keeps_fit && session.program(name).is_none();
+    if keeps_fit && has_fits && last_worked {
         if !session.e_returns().macros.is_empty() {
             session.e_returns_mut().set_macro("cmdline", command);
         }
         session.set_e_sample(last_sample.filter(|_| stays))?;
-    } else if has_fits {
+    } else if has_fits || !keeps_fit || !older_model {
         session.clear_estimation();
     } else {
         session.restore_estimation_snapshot(orig_est_snapshot);
