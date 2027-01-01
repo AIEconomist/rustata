@@ -10704,9 +10704,9 @@ real scalar r5_tri(real colvector x, real scalar n) {
 real rowvector r5_driver(real colvector x) {
     real scalar a, b, c, t
     a = 0
-    for (t = 50; t <= 450; t = t + 25) a = 0.5 * a + r5_tri(x, t)
+    for (t = 100; t <= 900; t = t + 50) a = 0.5 * a + r5_tri(x, t)
     b = 0
-    t = 100
+    t = 200
     while (t <= 1600) {
         b = 0.5 * b + r5_tri(x, t)
         t = t * 2

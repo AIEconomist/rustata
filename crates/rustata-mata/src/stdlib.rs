@@ -67,7 +67,7 @@ pub(crate) struct BuiltinEntry {
     pub(crate) func: Builtin,
     pub(crate) meta: crate::effects::BuiltinMeta,
     /// What `func` does with real scalars, for each of [`Arguments`], if nothing but this.
-    pub(crate) of_reals: &'static [Option<OfReals>; 3],
+    pub(crate) of_reals: &'static [Option<OfReals>; 4],
 }
 
 /// How a call gives real scalars to a function.
@@ -79,9 +79,11 @@ pub(crate) enum Arguments {
     Two,
     /// `f((x, y))` or `f((x \ y))`
     Joined,
+    /// `f()`
+    None,
 }
 
-/// A function of one or two real scalars.
+/// A function of one or two real scalars, or a constant, which gets a number and does not use it.
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct OfReals {
     of_finite: OfFinite,
@@ -126,6 +128,7 @@ pub(crate) fn of_reals(name: &str, arguments: Arguments) -> Option<OfReals> {
     use Arguments as A;
     use OfFinite::{One, Two};
     let of_missing: fn(MataReal, MataReal) -> MataReal = match (name, arguments) {
+        ("pi", A::None) => |_, _| MataReal::new(std::f64::consts::PI),
         ("floor" | "ceil" | "trunc" | "round", A::One) => |x, _| x,
         ("round", A::Two) => |x, y| if y.is_missing() { MataReal::MISSING } else { x },
         ("reldif", A::Two) => reldif_cell,
@@ -141,6 +144,7 @@ pub(crate) fn of_reals(name: &str, arguments: Arguments) -> Option<OfReals> {
         _ => |_, _| MataReal::MISSING,
     };
     let of_finite = match (name, arguments) {
+        ("pi", A::None) => One(|_| std::f64::consts::PI),
         ("abs", A::One) => One(f64::abs),
         ("sqrt", A::One) => One(f64::sqrt),
         ("exp", A::One) => One(f64::exp),
@@ -289,7 +293,7 @@ macro_rules! register_builtins {
                         name: $name,
                         func: f,
                         meta,
-                        of_reals: &[None; 3],
+                        of_reals: &[None; 4],
                     },
                 );
                 debug_assert!(earlier.is_none(), "{} is registered twice", $name);
@@ -344,7 +348,9 @@ fn registry() -> &'static HashMap<&'static str, BuiltinEntry> {
         tokens::register(&mut map, &mut next_id);
         files::register(&mut map, &mut next_id);
         for (name, entry) in &mut map {
-            let functions = [Arguments::One, Arguments::Two, Arguments::Joined];
+            // In the order of their numbers.
+            use Arguments as A;
+            let functions = [A::One, A::Two, A::Joined, A::None];
             let functions = functions.map(|arguments| of_reals(name, arguments));
             if functions.iter().any(Option::is_some) {
                 entry.of_reals = Box::leak(Box::new(functions));
@@ -8533,7 +8539,8 @@ mod tests {
         let mut host = TestHost::default();
         let mut functions = 0;
         for entry in all_builtins() {
-            for arguments in [Arguments::One, Arguments::Two, Arguments::Joined] {
+            use Arguments as A;
+            for arguments in [A::One, A::Two, A::Joined, A::None] {
                 let Some(function) = entry.of_reals[arguments as usize] else {
                     continue;
                 };
@@ -8544,6 +8551,7 @@ mod tests {
                         let (args, y) = match arguments {
                             Arguments::One => (vec![scalar(x)], None),
                             Arguments::Two => (vec![scalar(x), scalar(y)], Some(y)),
+                            Arguments::None => (Vec::new(), None),
                             Arguments::Joined => {
                                 let both = RealMatrix::from_vec(1, 2, vec![x, y]).unwrap();
                                 (vec![Arg::Temp(rv(both))], Some(y))

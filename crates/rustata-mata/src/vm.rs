@@ -12228,6 +12228,8 @@ pub(crate) mod tests {
         /// Polls answered `false` before `is_interrupted` turns `true` (`None` = never).
         pub interrupt_after: Option<usize>,
         pub polls: Cell<usize>,
+        /// Another thread can set this to interrupt.
+        pub break_key: std::sync::Arc<std::sync::atomic::AtomicBool>,
         pub stata_calls: Vec<String>,
         pub library: BTreeMap<String, String>,
         /// Threads of `try_run_in_pool` (0 = no pool).
@@ -12501,6 +12503,7 @@ pub(crate) mod tests {
             let n = self.polls.get() + 1;
             self.polls.set(n);
             self.interrupt_after.is_some_and(|after| n > after)
+                || (self.break_key).load(std::sync::atomic::Ordering::Relaxed)
         }
         fn resolve_path(&self, path: &str) -> MataResult<PathBuf> {
             Ok(PathBuf::from(path))
