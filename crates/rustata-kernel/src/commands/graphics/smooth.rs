@@ -1060,11 +1060,56 @@ pub(super) fn lpoly_at_all(
     fits.all(xs, threads)
 }
 
+/// A point of `lpoly` with its own bandwidth and, after `var()`, the variance of `y` around it.
+pub(super) struct LocalPoint {
+    pub(super) x: f64,
+    pub(super) h: f64,
+    pub(super) variance: Option<f64>,
+}
+
+/// [`lpoly_at_all`] at points with a bandwidth each. Black-box Stata 19.5: a given variance takes
+/// the place of that of the pilot fit.
+pub(super) fn lpoly_at_points(
+    sample: &[(f64, f64, f64)],
+    points: &[LocalPoint],
+    pilot: Option<f64>,
+    degree: usize,
+    kernel: Kernel,
+    threads: usize,
+) -> Vec<lanes::Local> {
+    let fits = lanes::LocalPolynomials {
+        sample,
+        h: f64::NAN,
+        pilot,
+        degree,
+        kernel,
+    };
+    fits.all_with_widths(points, threads)
+}
+
 /// The default pilot bandwidth of the standard errors: 1.5 times the rule-of-thumb bandwidth
 /// of `degree` and `kernel` whatever `bwidth()` says (black-box Stata 19.5: `None` / missing
 /// when the rule of thumb is not identified).
 pub(super) fn default_pilot_width(rule_of_thumb: f64) -> f64 {
     1.5 * rule_of_thumb
+}
+
+/// The variance of the estimate at `x0` for a variance 1 of `y` (`None` where the window has fewer
+/// than 2 rows).
+fn lpoly_sandwich(
+    sample: &[(f64, f64, f64)],
+    x0: f64,
+    h: f64,
+    degree: usize,
+    kernel: Kernel,
+) -> Option<f64> {
+    let main = local_system_weighted(sample, x0, h, degree, kernel);
+    if main.rows.len() < 2 {
+        return None;
+    }
+    let ainv = invsym_stata(&main.a, main.k, &[0]);
+    let sandwich = mat_mul(&mat_mul(&ainv, &main.b2, main.k), &ainv, main.k)[0];
+    (sandwich.is_finite() && sandwich >= 0.0).then_some(sandwich)
 }
 
 /// The weighted pointwise standard error of the local polynomial estimate at `x0` (`None` where
@@ -1083,15 +1128,7 @@ pub(super) fn lpoly_se_at_weighted(
     if !(h.is_finite() && h > 0.0 && pwidth.is_finite() && pwidth > 0.0) {
         return None;
     }
-    let main = local_system_weighted(sample, x0, h, degree, kernel);
-    if main.rows.len() < 2 {
-        return None;
-    }
-    let ainv = invsym_stata(&main.a, main.k, &[0]);
-    let sandwich = mat_mul(&mat_mul(&ainv, &main.b2, main.k), &ainv, main.k)[0];
-    if !(sandwich.is_finite() && sandwich >= 0.0) {
-        return None;
-    }
+    let sandwich = lpoly_sandwich(sample, x0, h, degree, kernel)?;
     let pilot = local_system_weighted(sample, x0, pwidth, degree + 2, kernel);
     if pilot.rows.len() < 2 {
         return None;

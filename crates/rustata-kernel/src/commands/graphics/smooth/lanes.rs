@@ -6,7 +6,10 @@
 //! as long as the sums are finite: the other points are made again by the function for one point.
 //! Blocks of points are independent of each other, so that they run on all processors.
 
-use super::{Kernel, invsym_stata, lpoly_at_weighted, lpoly_se_at_weighted, mat_mul};
+use super::{
+    Kernel, LocalPoint, invsym_stata, lpoly_at_weighted, lpoly_sandwich, lpoly_se_at_weighted,
+    mat_mul,
+};
 use crate::parallel;
 use faer::traits::pulp::{Arch, Simd, WithSimd};
 use rustata_mata::vmath;
@@ -499,6 +502,24 @@ impl LocalPolynomials<'_> {
             });
         }
         place.into_iter().map(|i| fits[i]).collect()
+    }
+
+    /// The local fits at `points`, each with its own bandwidth in place of [`Self::h`].
+    pub(super) fn all_with_widths(&self, points: &[LocalPoint], threads: usize) -> Vec<Local> {
+        let mut fits: Vec<Local> = vec![(None, None); points.len()];
+        let pairs = points.len().saturating_mul(self.sample.len());
+        in_blocks(threads, pairs, LANES, &mut fits, |first, out| {
+            for (fit, point) in out.iter_mut().zip(&points[first..]) {
+                let (h, variance) = (point.h, point.variance);
+                let pilot = self.pilot.filter(|_| variance.is_none());
+                *fit = Self { h, pilot, ..*self }.at(point.x);
+                if let (Some(_), Some(_), Some(variance)) = (self.pilot, fit.0, variance) {
+                    fit.1 = lpoly_sandwich(self.sample, point.x, h, self.degree, self.kernel)
+                        .map(|sandwich| (variance * sandwich).sqrt());
+                }
+            }
+        });
+        fits
     }
 }
 
