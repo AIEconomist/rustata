@@ -3629,7 +3629,7 @@ pub(crate) fn are_independent(columns: &[Vec<f64>], y: &[f64]) -> bool {
 /// that diagonal is a sum of squares, in which nothing cancels. The errors of the products and of the
 /// elimination, at most `n + k` roundings for each number, change an eigenvalue by no more than `k`
 /// times that.
-fn has_clear_shares(cross: &[f64], k: usize, n: usize) -> bool {
+pub(crate) fn has_clear_shares(cross: &[f64], k: usize, n: usize) -> bool {
     // A column or the residuals count as nothing only at far smaller shares.
     const LEAST: f64 = 1e-7;
     let square = |j: usize| cross[j * k + j];

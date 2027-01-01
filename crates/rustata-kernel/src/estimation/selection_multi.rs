@@ -71,6 +71,7 @@ use crate::estimation::sample::{
     SampleIndexMap, SampleRoleSpec, WeightKind, build_estimation_sample,
     extract_weight_clause_with_default,
 };
+use crate::estimation::system_instruments::Instruments;
 use crate::parallel::for_each_task;
 use crate::runtime::ado_loader::{OptionToken, split_option_tokens};
 use crate::session::{MatrixCell, SessionError, StataMatrix, StataMissing, StataSession};
@@ -6879,35 +6880,6 @@ fn column_references_any(col: &FittedColumnSpec, vars: &BTreeSet<String>) -> boo
     })
 }
 
-fn screen_raw_columns(cols: &[Vec<f64>], w: &[f64], n: usize) -> Vec<usize> {
-    // Weighted Modified Gram-Schmidt column screening (drops exact/near collinear instrument cols)
-    let mut kept = Vec::new();
-    let mut basis: Vec<Vec<f64>> = Vec::new();
-    for (idx, col) in cols.iter().enumerate() {
-        let norm0_sq: f64 = (0..n).map(|i| w[i] * col[i] * col[i]).sum();
-        if norm0_sq <= 1e-24 {
-            continue;
-        }
-        let mut v = col.clone();
-        for q in &basis {
-            let dot: f64 = (0..n).map(|i| w[i] * q[i] * v[i]).sum();
-            for i in 0..n {
-                v[i] -= dot * q[i];
-            }
-        }
-        let rem_sq: f64 = (0..n).map(|i| w[i] * v[i] * v[i]).sum();
-        if rem_sq > 1e-12 * norm0_sq {
-            let inv_n = 1.0 / rem_sq.sqrt();
-            for x in &mut v {
-                *x *= inv_n;
-            }
-            basis.push(v);
-            kept.push(idx);
-        }
-    }
-    kept
-}
-
 fn canonical_col_term(col: &FittedColumnSpec) -> String {
     let clean: Vec<FittedComponent> = col
         .components
@@ -7694,20 +7666,8 @@ fn exec_system_inner(
             }
         }
 
-        let kept_z = screen_raw_columns(&z_raw_cols, &w, n);
-        let pz = kept_z.len();
-        let mut z_mat = Vec::with_capacity(n * pz);
-        #[allow(clippy::needless_range_loop)]
-        for i in 0..n {
-            for &zc in &kept_z {
-                z_mat.push(z_raw_cols[zc][i]);
-            }
-        }
-        let ztz = cross(&z_mat, &z_mat, &w, n, pz, pz);
-        let ztz_inv = match invert_sym(&ztz, pz) {
-            Some(inv) => inv,
-            None => sym_invsym_pivoted(&ztz, pz).0,
-        };
+        let z_columns: Vec<&[f64]> = z_raw_cols.iter().map(Vec::as_slice).collect();
+        let instruments = Instruments::of(&z_columns, &w);
 
         let mut projected = Vec::with_capacity(m_eq);
         for m in 0..m_eq {
@@ -7774,44 +7734,15 @@ fn exec_system_inner(
                             keep_raw_indices.push(zc);
                         }
                     }
-                    if !dropped_any {
-                        let ztx_j = cross_vec(&z_mat, &col_j, &w, n, pz);
-                        let coef_j = mat_vec(&ztz_inv, &ztx_j, pz);
-                        for i in 0..n {
-                            let mut pred = 0.0;
-                            for q in 0..pz {
-                                pred += z_mat[i * pz + q] * coef_j[q];
-                            }
-                            xh[i * pm + j] = pred;
-                        }
+                    let fitted = if dropped_any {
+                        let columns: Vec<&[f64]> =
+                            keep_raw_indices.iter().map(|&zc| z_columns[zc]).collect();
+                        Instruments::of(&columns, &w).fitted(&col_j)
                     } else {
-                        let sub_raw_cols: Vec<Vec<f64>> = keep_raw_indices
-                            .iter()
-                            .map(|&zc| z_raw_cols[zc].clone())
-                            .collect();
-                        let kept_sub = screen_raw_columns(&sub_raw_cols, &w, n);
-                        let pz_sub = kept_sub.len();
-                        let mut z_sub = Vec::with_capacity(n * pz_sub);
-                        #[allow(clippy::needless_range_loop)]
-                        for i in 0..n {
-                            for &sc in &kept_sub {
-                                z_sub.push(sub_raw_cols[sc][i]);
-                            }
-                        }
-                        let ztz_sub = cross(&z_sub, &z_sub, &w, n, pz_sub, pz_sub);
-                        let ztz_sub_inv = match invert_sym(&ztz_sub, pz_sub) {
-                            Some(inv) => inv,
-                            None => sym_invsym_pivoted(&ztz_sub, pz_sub).0,
-                        };
-                        let ztx_j = cross_vec(&z_sub, &col_j, &w, n, pz_sub);
-                        let coef_j = mat_vec(&ztz_sub_inv, &ztx_j, pz_sub);
-                        for i in 0..n {
-                            let mut pred = 0.0;
-                            for q in 0..pz_sub {
-                                pred += z_sub[i * pz_sub + q] * coef_j[q];
-                            }
-                            xh[i * pm + j] = pred;
-                        }
+                        instruments.fitted(&col_j)
+                    };
+                    for (i, fitted) in fitted.into_iter().enumerate() {
+                        xh[i * pm + j] = fitted;
                     }
                 }
             }

@@ -108,6 +108,7 @@ pub mod stsum;
 pub mod suest;
 pub mod survival;
 pub mod svy;
+mod system_instruments;
 pub(crate) mod teffects;
 mod tiled_sums;
 pub mod timeseries;
