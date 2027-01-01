@@ -4548,7 +4548,7 @@ fn exec_macro_assignment(
     } else if let Some(spec) = tail.strip_prefix(':') {
         macros::eval_extended_function(session, spec)?
     } else if let Some(expr_src) = tail.strip_prefix('=') {
-        expression_text(session, &eval_scalar_expr(session, expr_src.trim())?)
+        expression_text(session, &macro_expression(session, expr_src.trim())?)
     } else {
         macro_literal_value(tail)?
     };
@@ -4559,6 +4559,23 @@ fn exec_macro_assignment(
         session.set_local_macro(name, value);
     }
     Ok(())
+}
+
+/// The value of `local name = exp`. Black-box Stata 19.5: behind the expression an `in` can stand,
+/// whose first row gives the value.
+fn macro_expression(session: &StataSession, source: &str) -> Result<StataScalar, SessionError> {
+    let Err(error) = expr::parse_expr(source) else {
+        return eval_scalar_expr(session, source);
+    };
+    let Ok((exp, None, Some(rows))) = crate::commands::extract_if_in_after_exp(source) else {
+        return Err(error);
+    };
+    let mask = crate::commands::eval_row_mask(session, None, Some(&rows))?;
+    let first = mask.iter().position(|kept| *kept);
+    let first =
+        first.ok_or_else(|| SessionError::runtime(198, "observation numbers out of range"))?;
+    let value = expr::eval_expr(&expr::parse_expr(exp.trim())?, session, Some(first))?;
+    Ok(expr::stata_value_to_scalar(value))
 }
 
 /// What `local name = exp` / `global name = exp` stores for the `value` of the expression.
@@ -7614,7 +7631,12 @@ fn exec_file_read(session: &mut StataSession, rest: &str) -> Result<(), SessionE
 }
 
 fn exec_file_write(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
-    let (handle, items) = split_first_word(rest.trim());
+    // A quote ends the name too (`file write fh"text"`).
+    let rest = rest.trim();
+    let quote = rest.char_indices().map(|(at, _)| at);
+    let mut quote = quote.filter(|&at| crate::commands::starts_quote(&rest[at..]));
+    let (handle, _) = split_first_word(&rest[..quote.next().unwrap_or(rest.len())]);
+    let items = &rest[handle.len()..];
     match session.file_handle(handle) {
         None => {
             return Err(SessionError::runtime(

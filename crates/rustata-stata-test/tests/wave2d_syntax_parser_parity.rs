@@ -24170,3 +24170,178 @@ frame change out
     .concat();
     run_wave2d(&DiffCase::new("programs_for_each_group", script).compare_dataset(true));
 }
+
+#[test]
+fn row_weights_and_quoted_lists_parity() {
+    let script = [
+        PREFIX_DATA,
+        r##"
+* A weight may count the rows, or read other rows: of all of the data, not of the group.
+set sortseed 5
+quietly replace g = 1 + mod(_n*_n, 3)
+gen id = _n
+foreach declared in id , {
+    quietly tsset `declared' `=cond("`declared'" == ",", "clear", "")'
+    foreach weight in _n _N-_n+1 z[_n+1]+1 "1+ _n/_N" "z + 1" {
+        tried statsby m=r(mean) n=r(N), by(g) clear: summarize x [aw=`weight']
+        tried statsby _b, by(g) clear total: regress y1 x [aw=`weight'] if _n > 7
+        if "`declared'" == "," continue
+        tried rolling m=r(mean) n=r(N), window(20) stepsize(10) clear: summarize x [aw=`weight'] if id > 5
+        tried rolling _b, window(20) stepsize(20) clear: regress y1 x [aw=`weight']
+    }
+    * So do expressions of the list that read the data.
+    foreach list in "m=r(N) n=_N" "a=id[3] b=id" "a=x[_N] b=(r(mean)+id[2])" {
+        tried statsby `list', by(g) clear: summarize x
+        if "`declared'" == "id" tried rolling `list' if id > 5, window(20) stepsize(20) clear: summarize x
+    }
+}
+quietly tsset id
+* Data with a time variable are sorted by it first.
+preserve
+gsort x -id
+tried statsby m=r(mean) n=id[2] if _n > 20, by(g) clear: summarize x [aw=_n]
+quietly statsby r(mean), by(g) saving(groups, replace): summarize x
+frame post out ("`: sortedby'") (id[1]) (id[60])
+restore
+* Lists in quotes.
+foreach list in `""_b""' `""_se" "_b""' `""_b[x] _se[x]""' `""_b[x]" "_se[x]""' `""r(mean) r(sd)""' `"m="r(mean)" s = "r(sd)""' `""m=r(mean) s=r(sd)""' `"m=(r(mean)) "r(sd)" k=r(N)"' `""t=_b[x]/_se[x]" _b"' "_b[ ]" `""_b _se""' `""_b e(N)""' `""_b[ ]""' `""_b[x] - 1" e(N)"' `""r(mean), r(sd)""' {
+    local command = cond(strpos(`"`list'"', "r(mean)"), "summarize x", "regress y1 x")
+    tried statsby `list', by(g) clear: `command'
+    tried rolling `list', window(20) stepsize(20) clear: `command'
+}
+foreach list in `""_b _se""' "_b[ ]" {
+    tried simulate `list', reps(1): regress y1 x
+    tried bootstrap `list', reps(2) seed(1): regress y1 x
+}
+* The form of older versions has the command in front.
+foreach list in "_b" "_b _se e(N)" `""_b[x] _se[x]""' "e(N) k=e(r2)" "" "k=e(r2)/2 e(N)" {
+    tried statsby "regress y1 x" `list', by(g) clear
+}
+tried statsby "sureg (y1 x) (y2 x z)" _b, by(g) clear
+tried statsby "regress y1 i.o, robust" _b, by(g) clear total
+tried statsby "summarize x" m=r(mean) r(N), by(g) clear
+tried statsby "summarize x" m=r(mean) if id > 4, by(g) clear
+tried statsby "summarize x if x > 3" m=r(mean), by(g) clear
+* Without by() all rows are one group.
+tried statsby _b, clear: regress y1 x
+tried statsby, clear total: summarize x
+tried statsby m=r(mean) n=r(N) if x > 4, by() clear: summarize x [aw=_n]
+tried statsby _b, by(g g) clear: regress y1 x
+* What is left behind: r(by), r(N_groups), and an older model if nothing was fitted.
+foreach by in by(g) "by(g o)" "" {
+    quietly regress y2 z in 1/50
+    quietly statsby r(mean), `by' saving(groups, replace): summarize x
+    quietly count if e(sample)
+    frame post out ("`r(by)' `e(depvar)'") (r(N)) (_b[z])
+    quietly statsby r(mean), `by' saving(groups, replace): summarize x
+    frame post out ("`r(by)' `e(depvar)'") (r(N_groups)) (e(N))
+}
+* The fit of the last group stays in e(), with its sample if the data stay.
+foreach command in "regress y1 x if t > 9" "regress y1 x [aw=_n]" "logit d x" {
+    capture gen d = mod(_n, 2)
+    ereturn clear
+    quietly statsby _b, by(g) saving(groups, replace): `command'
+    quietly predict double fitted
+    quietly summarize fitted if e(sample)
+    frame post out ("`command': `e(cmd)' `=e(N)'") (r(N)) (r(mean))
+    drop fitted
+    quietly margins, dydx(x)
+    matrix b = r(b)
+    frame post out ("margins") (b[1,1]) (r(N))
+}
+quietly replace y1 = . if g == 3
+quietly statsby _b, by(g) saving(groups, replace): regress y1 x
+frame post out ("no fit: `e(cmd)'") (r(N_groups)) (.)
+tried statsby n=id[3] k=id, by(g) clear total: summarize x in 5/40
+quietly tsset id
+quietly sort x id
+tried statsby m=r(mean) in 5/40, by(g) clear: summarize x [aw=_n]
+frame change out
+"##,
+    ]
+    .concat();
+    run_wave2d(&DiffCase::new("row_weights_and_quoted_lists", script).compare_dataset(true));
+}
+
+#[test]
+fn text_that_touches_the_word_before_parity() {
+    let script = [
+        PREFIX_DATA,
+        r##"
+gen d = mod(_n, 2)
+quietly tsset g t
+* An option ends at the parenthesis that closes its argument.
+foreach command in "logit d x, cluster(g)nolog" "logit d x, vce(cluster g)or" "probit d x, level(90)nolog" "poisson y1 x, vce(robust)irr" "glm y1 x, family(gaussian)link(identity)" "tobit y1 x, ll(0)nolog" "ologit o x, cluster(g)nolog" "xtreg y1 x, re vce(robust)level(90)" "xtreg y1 x, fe cluster(g)nonest" "xtgls y1 x, panels(heteroskedastic)corr(ar1)" "ivregress 2sls y1 (x=z), vce(cluster g)first" "qreg y1 x, quantile(.5)level(90)" "newey y1 x, lag(1)force" "regress y1 x, vce(cluster g)noheader" "logit d x, constraints(1)nolog vce(robust)" "logit d x, level (90)nolog" "logit d x, cluster(g)nosuch" {
+    capture quietly `command'
+    local rc = _rc
+    if `rc' frame post out ("`command': `rc'") (.) (.)
+    else {
+        matrix b = e(b)
+        matrix V = e(V)
+        frame post out ("`command': `e(cmd)' `e(vce)'") (b[1,1]) (V[1,1])
+    }
+}
+* A quote ends a name.
+label variable x"One thing"
+label data"Two things"
+label variable z`"Three "things""'
+tempname fh
+file open `fh' using touching.txt, write replace
+file write `fh'"abc"_n"def"
+file close `fh'
+file open `fh' using touching.txt, read
+file read `fh' first
+file close `fh'
+frame post out (`"`: variable label x'/`: data label'/`: variable label z'/`first'"') (.) (.)
+keep t x
+quietly save touching, replace
+quietly merge 1:1 _n using"touching", keep(match)nogenerate
+frame post out ("merge") (_N) (c(k))
+frame change out
+"##,
+    ]
+    .concat();
+    let case = DiffCase::new("text_that_touches_the_word_before", script);
+    // `xtgls` and the likelihood fits agree to about eight digits.
+    run_wave2d(&case.compare_dataset(true).tolerances(1e-7, 1e-7));
+}
+
+#[test]
+fn small_forms_of_common_commands_parity() {
+    let script = [
+        PREFIX_DATA,
+        r##"
+* The value of an expression with `in` is that of the first row.
+foreach exp in "t in 7" "t in 7/9" "t in -2" "t in l" "x[_n+1] in 3" "t[_N] in 3" "sum(t) in 5" `"string(t) + "b" in 2"' "3 in 2" "t in 99" "t in 9/3" "t x" `""t in 3""' {
+    local a none
+    capture local a = `exp'
+    local rc = _rc
+    capture global a = `exp'
+    frame post out (`"`exp': `a' $a"') (`rc') (_rc)
+}
+* A lag in at() can have a `c.`.
+quietly regress y1 cL.x##cL.z
+foreach at in "l.c.x=(1 2)" "cL.x=3 L.c.z=1" "L1.x=2" {
+    quietly margins, dydx(l.c.z) at(`at')
+    matrix b = r(b)
+    frame post out ("at(`at')") (b[1,1]) (b[1,colsof(b)])
+}
+matrix A = (1,2\3,4)
+svmat A, names("v")
+frame post out ("svmat") (v1[2]) (v2[1])
+outfile t x using small.txt in 1/2, c w replace
+outfile t x using small.txt in 1/2, noq nol replace
+log using small.log, text replace name("small")
+capture log close small
+frame post out ("log") (_rc) (.)
+quietly sureg (y1 x) (y2 z), cor
+frame post out ("sureg") (e(chi2_bp)) (.)
+quietly svyset t
+quietly svy: tabulate g o, stubw(20) cellw(12) csepw(2)
+frame post out ("svy: tabulate") (e(F_Pear)) (.)
+frame change out
+"##,
+    ]
+    .concat();
+    run_wave2d(&DiffCase::new("small_forms_of_common_commands", script).compare_dataset(true));
+}

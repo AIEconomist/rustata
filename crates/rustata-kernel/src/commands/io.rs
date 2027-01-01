@@ -3083,10 +3083,13 @@ pub fn exec_log(session: &mut StataSession, rest: &str) -> Result<(), SessionErr
                     "smcl" => text = Some(false),
                     "name" => {
                         let arg = opt.arg.as_deref().map(str::trim).unwrap_or_default();
-                        if arg.is_empty() || arg.split_whitespace().count() != 1 {
+                        let arg = crate::runtime::macros::unquote_stata_literal(arg);
+                        if arg.contains(char::is_whitespace) {
                             return Err(SessionError::syntax("name() requires one log name"));
                         }
-                        name = arg.to_string();
+                        if !arg.is_empty() {
+                            name = arg.to_string();
+                        }
                     }
                     "nomsg" => {}
                     other => {

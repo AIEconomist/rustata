@@ -4019,7 +4019,12 @@ fn resolve_covariate_token(raw: &str, covariates: &[String]) -> Result<String, S
     if covariates.iter().any(|c| c == stripped) {
         return Ok(stripped.to_string());
     }
-    if let Some(ts_ref) = crate::dataset::ts_ops::parse_ts_varname(stripped) {
+    // `l.c.x` and `cL.x` are `L.x`.
+    let lagged = match split_ts_before_fv_dydx(raw) {
+        Some((operators, 'c', var)) => format!("{operators}.{var}"),
+        _ => stripped.to_string(),
+    };
+    if let Some(ts_ref) = crate::dataset::ts_ops::parse_ts_varname(&lagged) {
         return resolve_ts_covariate(&ts_ref, raw, covariates);
     }
     resolve_unique_prefix(stripped, covariates).map(str::to_string)
