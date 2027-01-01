@@ -1154,7 +1154,7 @@ fn unusable(wrong: SessionError) -> SessionError {
 
 /// The model over the rows `kept`, which have the weights `w`. The lists are those of the linear
 /// combinations and those of the instruments. `known` has by equation whether a row has a residual,
-/// where each equation has its own rows. `scope` are the rows before those without a residual leave.
+/// where each equation has its own rows. `scope` are the rows whose panels and clusters count.
 /// Only then there can be panel instruments: without it, the model has the residuals alone.
 fn build_model(
     session: &mut StataSession,
@@ -1217,6 +1217,9 @@ fn build_model(
             (rows.iter()).partition(|&&i| known.is_none_or(|known| known[equation][i]));
         if own_rows.is_empty() {
             return Err(error(2000, "no observations"));
+        }
+        if let Some(panels) = &panels {
+            panels.check_periods(&own_rows)?;
         }
         for list in &command.options.panel_lists {
             let Some(panels) = panels.as_ref().filter(|_| list.is_of(equation)) else {
@@ -1289,29 +1292,27 @@ fn build_model(
     for spec in [&command.options.wmatrix, &command.options.vce] {
         match &spec.kind {
             VceSpec::Cluster(name) => {
-                let name = resolve_varlist(session.dataset(), name, false);
-                let name = name.map_err(|_| error(198, "invalid cluster()"))?;
-                let column = session.dataset().variable(&name[0]);
+                let name = cluster_name(session, name)?;
+                let column = session.dataset().variable(&name);
                 let missing = |row: &usize| {
                     let cell = column.and_then(|column| column.data().get(*row));
                     cell.is_none_or(|cell| cell.is_missing())
                 };
                 if kept.iter().any(missing) {
-                    return Err(error(498, format!("{} has missing values", name[0])));
+                    return Err(error(498, format!("{name} has missing values")));
                 }
                 if cluster
-                    .replace(name[0].clone())
-                    .is_some_and(|other| other != name[0])
+                    .replace(name.clone())
+                    .is_some_and(|other| other != name)
                 {
                     return Err(error(
                         498,
                         "wmatrix() and vce() need the same cluster variable",
                     ));
                 }
-                let (ids, mut count) = cluster_groups(session, &name[0], &model.sample, &rows)?;
-                if let (Some(panels), Some(scope)) = (&model.panels, scope) {
-                    panels.check_nested(&ids)?;
-                    count = panel::groups_in(session, &name[0], scope)?;
+                let (ids, mut count) = cluster_groups(session, &name, &model.sample, &rows)?;
+                if let Some(scope) = scope {
+                    count = panel::groups_in(session, &name, scope)?.1;
                 }
                 model.clusters = Some((ids, count));
             }
@@ -1323,6 +1324,13 @@ fn build_model(
         model.clusters = Some(panels.ids.clone());
     }
     Ok(model)
+}
+
+/// The variable of `cluster()`.
+fn cluster_name(session: &StataSession, raw: &str) -> Result<String, SessionError> {
+    let names = resolve_varlist(session.dataset(), raw, false);
+    let name = names.ok().and_then(|names| names.into_iter().next());
+    name.ok_or_else(|| error(198, "invalid cluster()"))
 }
 
 /// By equation, which of the rows `kept` have all variables of its `instruments()`.
@@ -1443,17 +1451,47 @@ fn prepare(
     for own in &options.panel_lists {
         read_list(session, &own.list)?;
     }
-    let all = lists.0.iter().flatten().chain(match options.separate {
-        true => &[],
-        false => &lists.1[..],
-    });
-    let spec = SampleRoleSpec {
+    let common = lists.1.iter().filter(|_| !options.separate);
+    let common: Vec<String> = common
+        .flat_map(ParsedTermList::referenced_variables)
+        .collect();
+    let mut spec = SampleRoleSpec {
         if_expr,
         in_range,
-        required_numeric_vars: all.flat_map(ParsedTermList::referenced_variables).collect(),
+        required_numeric_vars: common.clone(),
         required_any_type_vars: Vec::new(),
         weight: weight.clone(),
     };
+    // Black-box: rows without a panel or a cluster leave. Then the panels and clusters count, also
+    // those without any residual or any variable of a linear combination.
+    let mut scope = Vec::new();
+    if !options.panel_lists.is_empty() {
+        let [time, panel] = crate::estimation::timeseries::tsset_names(session);
+        if time.is_empty() || panel.is_empty() {
+            return Err(error(459, "gmm, xtinstruments() needs panel data: xtset"));
+        }
+        let mut of_scope = spec.clone();
+        (of_scope.required_any_type_vars).extend([panel.clone(), time]);
+        let rows = build_estimation_sample(session, &of_scope)?;
+        for kind in kinds {
+            if let VceSpec::Cluster(name) = kind {
+                let name = cluster_name(session, name)?;
+                panel::check_nested(session, (&panel, &name), rows.kept_rows())?;
+                spec.required_any_type_vars.push(name);
+            }
+        }
+        let clusters = spec.required_any_type_vars.clone();
+        (of_scope.required_any_type_vars).extend(clusters);
+        scope = build_estimation_sample(session, &of_scope)?
+            .kept_rows()
+            .to_vec();
+        spec.required_any_type_vars.push(panel);
+    }
+    let combined = lists.0.iter().flatten();
+    spec.required_numeric_vars = combined
+        .flat_map(ParsedTermList::referenced_variables)
+        .chain(common)
+        .collect();
     let sample = build_estimation_sample(session, &spec)?;
 
     // Black-box: a row with a residual that is missing at the starting values leaves the sample.
@@ -1465,11 +1503,6 @@ fn prepare(
         let have = rows_with_instruments(session, command, &lists.1, &kept);
         (have, vec![vec![true; kept.len()]; command.equations.len()])
     });
-    // Black-box: the panels and their clusters count before the rows without a residual leave.
-    let has_any =
-        |i: usize| (separate.as_ref()).is_none_or(|(have, _)| have.iter().any(|own| own[i]));
-    let scope = (0..kept.len()).filter(|&i| has_any(i)).map(|i| kept[i]);
-    let scope: Vec<usize> = scope.collect();
     let (model, start) = loop {
         if kept.is_empty() {
             return Err(error(2000, "no observations"));
@@ -1751,7 +1784,7 @@ fn fit(
         (Some("unadjusted"), _) => after_one(&last, options.initial.1)?,
         (Some("identity"), _) => after_one(&b, options.vce.independent)?,
         (Some(_), Some(panels)) if options.by_panel() => {
-            panels.reported(&weight, &model.residuals(session, &last)?[0], k)
+            panels.reported(&weight, &model.residuals(session, &last)?[0], b.len())
         }
         _ => weight.clone(),
     };
@@ -1920,21 +1953,27 @@ fn fit(
     // although the instruments of `xtinstruments()` are the first ones of each equation.
     let named = model.instruments.iter().filter(|z| !z.name.is_empty());
     let names = |z: &Instrument| (command.names[z.equation].clone(), z.name.clone());
-    let mut moments: Names = named.map(names).collect();
-    let last = moments.last().cloned();
-    let last = last.unwrap_or_else(|| (command.names[0].clone(), "_cons".to_string()));
-    moments.resize(model.instruments.len(), last);
+    let named: Names = named.map(names).collect();
+    let side = |letter| match named.last() {
+        Some(last) => {
+            let others = std::iter::repeat(last).cloned();
+            let all = named.iter().cloned().chain(others);
+            all.take(model.instruments.len()).collect()
+        }
+        None => numbered(letter, model.instruments.len()),
+    };
+    let (left, moments): (Names, Names) = (side('r'), side('c'));
     let used = |at: &usize| model.instruments[*at].values.is_some();
     let used: Vec<usize> = (0..moments.len()).filter(used).collect();
     let square = |cells: &[f64]| {
         let all = embed(&vec![0.0; q], cells, &used, moments.len()).1;
-        matrix(&moments, &moments, all)
+        matrix(&left, &moments, all)
     };
     let given =
         one_step.filter(|name| !["unadjusted", "identity"].contains(name) && !options.by_panel());
     let given = given.and_then(|name| numbers(session.matrix(name)?));
     let w = match given {
-        Some(cells) => matrix(&moments, &moments, cells),
+        Some(cells) => matrix(&left, &moments, cells),
         None => square(stored),
     };
     let mut all_slopes = vec![0.0; moments.len() * b.len()];

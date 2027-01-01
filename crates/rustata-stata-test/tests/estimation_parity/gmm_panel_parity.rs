@@ -50,6 +50,15 @@ fn gmm_with_panel_instruments() {
         calls += &format!("see {one}, xtinstruments({list}) winitial(xt L) onestep\n");
     }
 
+    for (combination, instruments) in [
+        ("i.g0 _cons", ""),
+        ("k k _cons", "instruments(, noconstant)"),
+    ] {
+        let model = format!("(y - {{l}}*l - {{xb: {combination}}})");
+        let options = format!("xtinstruments(l, l(0/1)) {instruments} winitial(xt L) onestep");
+        calls += &format!("see {model}, {options}\n");
+    }
+
     let two = "(1: y - {l}*l - {a0}) (2: y - {l}*l - {k}*lk - {a0} - {e0})";
     let quoted = r#"(1: y - {l}*l "-{a0}") (2: y - {l}*l "- {k}*lk" - {a0} - {e0})"#;
     let panel = "xtinstruments(1: l, l(0/1)) xtinstruments(2: l, l(0/1))";
@@ -92,13 +101,24 @@ fn gmm_with_panel_instruments() {
     }
     calls += "see (y - {l}*l - {a0}) [pw=p], xtinstruments(l, l(0/1)) winitial(xt L) onestep\n";
 
-    // A panel without a residual, one with a single row, and rows without a time.
-    calls += "replace y = . if id == 7\ndrop if id == 9 & t > 1\nset obs 197\n";
+    // Panels without a residual, a cluster or a variable of a combination, one with a single row,
+    // and rows without a time.
+    calls += "replace y = . if id == 7\nreplace v = . if id == 12\nreplace grp = . if id < 9\n\
+              drop if id == 9 & t > 1\nset obs 197\nreplace grp = 99 in 197\n";
+    for (rows, options) in [("", "onestep"), ("", "twostep"), ("if t > 1", "onestep")] {
+        calls += &format!(
+            "see {one} {rows}, xtinstruments(l k, l(0/1)) winitial(xt L) {options} vce(cluster grp)\n"
+        );
+    }
     for options in ["winitial(xt L) onestep", "winitial(xt D) twostep"] {
         calls += &format!("see {one}, xtinstruments(l k, l(0/1)) {options}\n");
         calls +=
             &format!("see (D.y - {{b}}*D.l - {{c}}*D.k), xtinstruments(l, l(1/.)) {options}\n");
     }
+    calls += &format!("sized {two}, {panel} {missing} nocommonesample onestep\n");
+    calls += "replace grp = . if id == 20 & t == 1\n";
+    calls += &format!("see {one}, xtinstruments(l, l(0/1)) winitial(xt L) vce(cluster grp)\n");
+    calls += "replace lhole = . if id > 20\nreplace lk = . if id > 30\nreplace k = . if id > 30\n";
     calls += &format!("sized {two}, {panel} {missing} nocommonesample onestep\n");
     calls += "replace lhole = .\n";
     calls += &format!(
@@ -119,13 +139,20 @@ fn gmm_with_panel_instruments() {
         .unwrap_or_else(|err| panic!("Stata and Rustata must give the same: {err}"));
 }
 
-/// Stata mixes up the moments of the periods where the first panel starts late: an error here.
+/// Stata mixes up the moments of the periods where panels start late: an error here, but only there.
 #[test]
-fn gmm_refuses_a_late_first_panel() {
-    let call = "gmm (y - {l}*l - {a0}), xtinstruments(l, l(0/1)) winitial(xt L) onestep";
+fn gmm_refuses_late_panels() {
+    let lists = "xtinstruments(l, l(0/1)) winitial(xt L) onestep";
+    let level = |rows| format!("gmm (y - {{l}}*l - {{a0}}) {rows}, {lists}");
+    // The second equation has no panel instruments.
+    let two = "gmm (1: y - {l}*l - {a0}) (2: y - {l}*l - {k}*k - {a0}), instruments(2: l k) \
+               xtinstruments(1: l, l(0/1)) onestep";
+    let (all, later) = (level(""), level("if t > 1"));
     let script = format!(
-        "{DATA}\ndrop if id == 1 & t == 1\ncapture {call}\nassert _rc == 199\n\
-         replace id = 99 if id == 1\nxtset id t\n{call}\n"
+        "{DATA}\ndrop if id == 1 & t == 1\ncapture {all}\nassert _rc == 199\n\
+         capture {later}\nassert _rc == 199\ngmm (D.y - {{l}}*D.l), {lists}\n\
+         matrix W = I(12)\ncapture {two} winitial(W)\nassert _rc == 199\n\
+         replace id = 99 if id == 1\nxtset id t\n{all}\ncapture {later}\nassert _rc == 199\n"
     );
     let folder = tempfile::tempdir().expect("a folder");
     let mut session = StataSession::new(folder.path().to_path_buf());

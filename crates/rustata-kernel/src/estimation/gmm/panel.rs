@@ -127,6 +127,8 @@ pub(super) struct Panels {
     pub(super) name: String,
     /// The panel of each row, and how many there are.
     pub(super) ids: (Vec<usize>, usize),
+    /// The first period of the panel with the lowest number.
+    lowest_from: i64,
     /// The panel and the time of each row, and the place of each of these in the whole data.
     places: Vec<(u64, i64)>,
     data: HashMap<(u64, i64), usize>,
@@ -135,7 +137,8 @@ pub(super) struct Panels {
 }
 
 impl Panels {
-    /// Black-box: the panels of the rows `scope` count, which may have no residual.
+    /// Black-box: the panels of the rows `scope` count, which may have no residual. All of these rows
+    /// have a panel and a time.
     pub(super) fn new(
         session: &StataSession,
         sample: &SampleIndexMap,
@@ -162,25 +165,17 @@ impl Panels {
         if !kept.iter().all(known) {
             return Err(error(459, "gmm, xtinstruments(): missing panels or times"));
         }
-        // Black-box: Stata mixes up the moments of the periods if the first panel starts later than
-        // the data. Its results change with the numbers of the panels then.
-        let scope: Vec<usize> = scope.iter().copied().filter(known).collect();
         let lowest = scope.iter().map(|&row| ids[row]).min_by(f64::total_cmp);
-        let times_of = |id: Option<f64>| {
-            let of_panel = |row: &usize| id.is_none_or(|id| ids[*row] == id);
-            let rows = (0..ids.len()).filter(known).filter(of_panel);
-            rows.map(|row| times[row] as i64).min()
-        };
-        if times_of(lowest) != times_of(None) {
-            let text = "gmm, xtinstruments() where the first panel starts after the first period";
-            return Err(SessionError::not_implemented(text));
-        }
-        let all: Vec<usize> = (0..kept.len()).collect();
-        let (groups, _) = cluster_groups(session, &panel, sample, &all)?;
-        let count = groups_in(session, &panel, &scope)?;
+        let of_lowest = data
+            .keys()
+            .filter(|(id, _)| Some(*id) == lowest.map(f64::to_bits));
+        let lowest_from = of_lowest.map(|(_, time)| *time).min().unwrap_or(0);
+        let (groups, _) = groups_in(session, &panel, kept)?;
+        let (_, count) = groups_in(session, &panel, scope)?;
         Ok(Self {
             name: panel,
             ids: (groups, count),
+            lowest_from,
             places: kept.iter().map(|&row| place(row)).collect(),
             data,
             differenced,
@@ -226,13 +221,29 @@ impl Panels {
         Ok(columns)
     }
 
-    /// The clusters of `vce(cluster)` may not divide a panel.
-    pub(super) fn check_nested(&self, clusters: &[usize]) -> Result<(), SessionError> {
-        let mut own = vec![None; self.ids.1];
-        for (panel, cluster) in self.ids.0.iter().zip(clusters) {
-            if *own[*panel].get_or_insert(*cluster) != *cluster {
-                return Err(error(498, "panels are not nested within clusters"));
+    /// Black-box: Stata mixes up the moments of the periods, and its results change with the numbers
+    /// of the panels, in exactly two cases. The panel with the lowest number starts after the rows of
+    /// the equation do. Or a panel has fewer rows before its first one in the equation than there are
+    /// periods before the equation starts. An equation without `xtinstruments()` is no exception.
+    pub(super) fn check_periods(&self, rows: &[usize]) -> Result<(), SessionError> {
+        let first = self.data.keys().map(|(_, time)| *time).min().unwrap_or(0);
+        let start = rows.iter().map(|&i| self.places[i].1).min();
+        let start = start.unwrap_or(first);
+        // By panel the first period in the equation, and the rows of the data before it.
+        let mut own: HashMap<u64, (i64, i64)> = HashMap::new();
+        for (panel, time) in rows.iter().map(|&i| self.places[i]) {
+            let from = &mut own.entry(panel).or_insert((time, 0)).0;
+            *from = time.min(*from);
+        }
+        for (panel, time) in self.data.keys() {
+            if let Some((from, before)) = own.get_mut(panel) {
+                *before += i64::from(time < from);
             }
+        }
+        if self.lowest_from > start || own.values().any(|(_, before)| *before < start - first) {
+            let text =
+                "gmm, xtinstruments() where panels start late or have gaps before the sample";
+            return Err(SessionError::not_implemented(text));
         }
         Ok(())
     }
@@ -271,6 +282,7 @@ impl Panels {
     }
 
     /// The matrix that `e(J)` of one step has: `weight` over the variance of the residuals.
+    /// Black-box: the omitted parameters count, too.
     pub(super) fn reported(&self, weight: &[f64], u: &[f64], parameters: usize) -> Vec<f64> {
         let squares: f64 = u.iter().map(|u| u * u).sum();
         let scale = self.ids.1 as f64 * (u.len() as f64 - parameters as f64) / squares;
@@ -278,15 +290,32 @@ impl Panels {
     }
 }
 
-/// How many groups of a variable the rows have.
+/// The clusters may not divide a panel. Black-box: a missing value is a cluster of its own here.
+pub(super) fn check_nested(
+    session: &StataSession,
+    (panel, cluster): (&str, &str),
+    rows: &[usize],
+) -> Result<(), SessionError> {
+    let (panels, count) = groups_in(session, panel, rows)?;
+    let (clusters, _) = groups_in(session, cluster, rows)?;
+    let mut own = vec![None; count];
+    for (panel, cluster) in panels.iter().zip(clusters) {
+        if *own[*panel].get_or_insert(cluster) != cluster {
+            return Err(error(498, "panels are not nested within clusters"));
+        }
+    }
+    Ok(())
+}
+
+/// The group of each of the rows by a variable, and how many there are.
 pub(super) fn groups_in(
     session: &StataSession,
     name: &str,
     rows: &[usize],
-) -> Result<usize, SessionError> {
+) -> Result<(Vec<usize>, usize), SessionError> {
     let sample = SampleIndexMap::from_kept_rows(session.dataset().n_obs(), rows.to_vec());
     let all: Vec<usize> = (0..rows.len()).collect();
-    Ok(cluster_groups(session, name, &sample, &all)?.1)
+    cluster_groups(session, name, &sample, &all)
 }
 
 /// Whether a matrix of this kind is clustered by panel.
