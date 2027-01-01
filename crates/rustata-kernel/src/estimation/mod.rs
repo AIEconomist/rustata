@@ -54,6 +54,7 @@ pub mod ivregress;
 pub(crate) mod jackknife;
 pub(crate) mod lagged;
 pub mod margins;
+mod matlist;
 mod matrix_text;
 pub mod mean;
 pub mod meta;

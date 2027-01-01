@@ -17,6 +17,7 @@
 
 use std::collections::{HashMap, HashSet};
 
+use crate::commands::inspect::abbreviated_name;
 use crate::commands::result_tables::information_criteria;
 use crate::commands::{parse_options, split_options};
 use crate::dataset::{ColumnData, PackedByte, PackedCol, StataNum, StataVariable};
@@ -26,7 +27,7 @@ use crate::estimation::estimates_table::{
     LEVEL_BREAK, RowKind, TextTable, match_equations, read_options, star_levels, style_option,
     vertical_names, width_option,
 };
-use crate::estimation::matrix_text::Options;
+use crate::estimation::matrix_text::{Options, number_format};
 use crate::estimation::result::{FactorNote, NameNotes};
 use crate::runtime::ado_support::{fit_notes, settle_result_notes};
 use crate::runtime::expr_ext::{display_width, parse_display_format};
@@ -2559,159 +2560,6 @@ fn is_stata_string_fmt(f_trim: &str) -> bool {
     false
 }
 
-/// Validate the modern Stata datetime format grammar (`%t[cCdwmqhy]<mask>` or `%tb<cal>:<mask>`).
-fn is_modern_stata_datetime_mask(mask: &str) -> bool {
-    const MODERN_TOKENS: &[&str] = &[
-        "DAYNAME", "Dayname", "dayname", "Month", "month", "a.m.", "A.M.", ".sss", "JJJ", "jjj",
-        "Mon", "mon", "Day", "day", ".ss", "Da", "da", "am", "AM", "CC", "cc", "YY", "yy", "NN",
-        "nn", "DD", "dd", "WW", "ww", "HH", "Hh", "hH", "hh", "MM", "mm", "SS", "ss", ".s",
-    ];
-    let mut s = mask;
-    while !s.is_empty() {
-        if let Some(after_bang) = s.strip_prefix('!') {
-            let mut chs = after_bang.chars();
-            if chs.next().is_none() {
-                return false;
-            }
-            s = chs.as_str();
-            continue;
-        }
-        if let Some(matched) = MODERN_TOKENS.iter().find(|&&tok| s.starts_with(tok)) {
-            s = &s[matched.len()..];
-            continue;
-        }
-        let mut chs = s.chars();
-        let Some(ch) = chs.next() else {
-            break;
-        };
-        if matches!(
-            ch,
-            'q' | 'h' | '.' | ',' | ':' | '-' | '/' | '\\' | '_' | '+' | '\''
-        ) {
-            s = chs.as_str();
-        } else {
-            return false;
-        }
-    }
-    true
-}
-
-/// Validate the legacy single-letter Stata datetime format grammar (disjoint from modern tokens
-/// like `Month`/`HH`/`.`-seconds and modern-only separators `\`/`+`).
-fn is_legacy_stata_datetime_mask(mask: &str) -> bool {
-    let mut s = mask;
-    while !s.is_empty() {
-        if let Some(after_bang) = s.strip_prefix('!') {
-            let mut chs = after_bang.chars();
-            if chs.next().is_none() {
-                return false;
-            }
-            s = chs.as_str();
-            continue;
-        }
-        let mut chs = s.chars();
-        let Some(ch) = chs.next() else {
-            break;
-        };
-        if matches!(
-            ch,
-            'C' | 'c'
-                | 'Y'
-                | 'y'
-                | 'M'
-                | 'm'
-                | 'N'
-                | 'n'
-                | 'D'
-                | 'd'
-                | 'W'
-                | 'w'
-                | 'J'
-                | 'j'
-                | 'L'
-                | 'l'
-                | 'q'
-                | 'h'
-                | '.'
-                | ','
-                | ':'
-                | '-'
-                | '/'
-                | '_'
-                | '\''
-        ) {
-            s = chs.as_str();
-        } else {
-            return false;
-        }
-    }
-    true
-}
-
-/// Validate the mask suffix of a Stata datetime display format (`%t[cCdwmqhy]<mask>` or
-/// `%tb<cal>:<mask>`) using Stata's exact disjoint modern/legacy grammars.
-fn is_valid_stata_datetime_mask(mask: &str) -> bool {
-    if mask.bytes().any(|b| b.is_ascii_whitespace()) {
-        return false;
-    }
-    is_modern_stata_datetime_mask(mask) || is_legacy_stata_datetime_mask(mask)
-}
-
-fn is_valid_stata_fmt_syntax(f_trim: &str) -> bool {
-    // Plain numeric width/decimal shorthand (e.g. `b(1)`, `se(3)`) is accepted by Stata `estimates table`.
-    if f_trim.parse::<f64>().is_ok_and(f64::is_finite) {
-        return true;
-    }
-    let Some(body) = f_trim.strip_prefix('%') else {
-        return false;
-    };
-    if matches!(f_trim, "%21x" | "%-21x") {
-        return true;
-    }
-    if is_stata_string_fmt(f_trim) {
-        return true;
-    }
-    // Date/time formats: `%[-]?t[cCdwmqhyg]...` and business calendar `%tb<name>[:<mask>]`
-    // (Stata rejects leading `-` on `%tb` business calendar formats).
-    // Checked before `format_display` because `format_display` accepts arbitrary `%t...` suffixes.
-    let (has_minus, t_body) = match body.strip_prefix('-') {
-        Some(rest) => (true, rest),
-        None => (false, body),
-    };
-    if let Some(after_t) = t_body.strip_prefix('t') {
-        let mut chars = after_t.chars();
-        let Some(kind) = chars.next() else {
-            return false;
-        };
-        let rest = chars.as_str();
-        if kind == 'b' {
-            if has_minus {
-                return false;
-            }
-            let (cal, mask_opt) = match rest.split_once(':') {
-                Some((c, m)) => (c, Some(m)),
-                None => (rest, None),
-            };
-            let valid_cal = !cal.is_empty()
-                && cal
-                    .chars()
-                    .next()
-                    .is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
-                && cal.chars().all(|c| c.is_ascii_alphanumeric() || c == '_');
-            return valid_cal && mask_opt.is_none_or(is_valid_stata_datetime_mask);
-        }
-        if kind == 'g' {
-            return rest.is_empty();
-        }
-        if matches!(kind, 'c' | 'C' | 'd' | 'w' | 'm' | 'q' | 'h' | 'y') {
-            return is_valid_stata_datetime_mask(rest);
-        }
-        return false;
-    }
-    crate::runtime::expr_ext::format_display(crate::dataset::StataNum::Finite(0.0), f_trim)
-        .is_some()
-}
-
 /// The format in an option such as `se()`, `r(120)` for text that is none.
 ///
 /// A number such as `b(3)` and a format for text are no error in Stata. It prints `3.229` for `.229`
@@ -2720,10 +2568,11 @@ fn format_option(opts: &Options, name: &str) -> Result<Option<String>, SessionEr
     let Some(fmt) = opts.arg(name) else {
         return Ok(None);
     };
-    if !is_valid_stata_fmt_syntax(fmt) {
+    let is_numeric = number_format(fmt).is_some();
+    let is_number = fmt.parse::<f64>().is_ok_and(f64::is_finite);
+    if !is_numeric && !is_number && !is_stata_string_fmt(fmt) {
         return Err(SessionError::runtime(120, format!("invalid %fmt '{fmt}'")));
     }
-    let is_numeric = fmt.starts_with('%') && !is_stata_string_fmt(fmt);
     Ok(Some(if is_numeric { fmt } else { "%10.0g" }.to_string()))
 }
 
@@ -2734,12 +2583,16 @@ fn exec_estimates_table_inner(
 ) -> Result<(), SessionError> {
     let opts = read_options(opts)?;
     let has = |name: &str| opts.has(name);
-    let names = |name: &str| crate::commands::split_quoted_tokens(opts.raw(name).unwrap_or(""));
+    // Stata reads `keep("x z")` and `keep("x" z)` like `keep(x z)`.
+    let names = |name: &str| {
+        let list = opts.raw(name).replace(['"', '`', '\''], " ");
+        list.split_whitespace().map(String::from).collect()
+    };
     // Which of the three and their formats, in the order in which they are shown.
     let mut show: Vec<(TableStat, Option<String>)> = Vec::new();
     for stat in [TableStat::Se, TableStat::T, TableStat::P] {
         let fmt = format_option(&opts, stat.name())?;
-        if opts.is_on(stat.name()) {
+        if has(stat.name()) {
             show.push((stat, fmt));
         }
     }
@@ -2747,11 +2600,11 @@ fn exec_estimates_table_inner(
     let stats_fmt = format_option(&opts, "stfmt")?;
     let stats = opts.arg("stats").unwrap_or_default().split_whitespace();
     let stats: Vec<String> = stats.map(String::from).collect();
-    let star = opts.is_on("star").then(|| star_levels(&opts)).transpose()?;
-    let (keep, drop) = (names("keep")?, names("drop")?);
+    let star = has("star").then(|| star_levels(&opts)).transpose()?;
+    let (keep, drop): (Vec<String>, Vec<String>) = (names("keep"), names("drop"));
     let (coded, eform, varlabel) = (has("coded"), has("eform"), has("varlabel"));
     let varwidth = width_option(&opts, "varwidth", 8)?;
-    let modelwidth = width_option(&opts, "modelwidth", 7)?.unwrap_or(7);
+    let modelwidth = width_option(&opts, "modelwidth", if coded { 5 } else { 7 })?;
     let style = style_option(&opts)?;
     let show_baselevels = has("baselevels") || has("allbaselevels");
     let vsquish = has("vsquish");
@@ -3260,7 +3113,7 @@ fn exec_estimates_table_inner(
     let notes = notes.filter(|cell| cell.starts_with('(') && cell.ends_with(')'));
     let width = (widths.map(|fmt| display_width(&fmt)))
         .chain(notes.map(String::len))
-        .fold(modelwidth, usize::max);
+        .fold(modelwidth.unwrap_or(7), usize::max);
     if let Some(sm) = &stats_matrix {
         for (si, s) in stats.iter().enumerate() {
             let mut srow = Vec::with_capacity(m_count + 1);
@@ -3305,9 +3158,15 @@ fn exec_estimates_table_inner(
         let names = show.iter().map(|(stat, _)| format!("/{}", stat.name()));
         Some(format!("Legend: b{}", names.collect::<String>()))
     };
+    // The letters of a name in a coded table stand one below the other.
+    let shown_name = |m: &TableModel| match coded {
+        true => abbreviated_name(&m.name, modelwidth.unwrap_or(12)),
+        false => m.name.clone(),
+    };
+    let model_names: Vec<String> = models.iter().map(shown_name).collect();
     let table = TextTable {
         title: opts.arg("title"),
-        models: models.iter().map(|m| m.name.clone()).collect(),
+        models: model_names.clone(),
         rows: &docx_rows,
         name_width: varwidth.unwrap_or(if varlabel { 24 } else { 12 }),
         width: match (coded, star) {
@@ -3339,7 +3198,7 @@ fn exec_estimates_table_inner(
     }
     let mut docx_rows: Vec<Vec<String>> = docx_rows.into_iter().map(|(_, row)| row).collect();
     let end = star.map_or("", |_| NO_STARS);
-    let names: Vec<String> = models.iter().map(|m| m.name.clone() + end).collect();
+    let names: Vec<String> = model_names.iter().map(|name| name.clone() + end).collect();
     let mut headings = if coded {
         vertical_names(&names)
     } else {
@@ -3366,7 +3225,12 @@ fn exec_estimates_table_inner(
     r.set_matrix("coef", coef);
     let uses_stfmt = stats_matrix.iter().any(|sm| {
         let mut rows = stats.iter().zip(sm.values.chunks(m_count));
-        let is_blank = |cell: &MatrixCell| matches!(cell, MatrixCell::Missing(StataMissing::Z));
+        let is_blank = |cell: &MatrixCell| {
+            matches!(
+                cell,
+                MatrixCell::Missing(StataMissing::Z | StataMissing::Dot)
+            )
+        };
         rows.any(|(stat, row)| stat != "N" && !row.iter().all(is_blank))
     });
     if let Some(sm) = stats_matrix {
