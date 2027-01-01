@@ -3544,7 +3544,7 @@ pub(crate) fn c_value(session: &StataSession, name: &str) -> Option<StataValue> 
                 StataStorageType::Str(n) => f64::from(n),
             })
             .sum()),
-        _ => return None,
+        _ => return super::system_settings::value(session, name),
     })
 }
 

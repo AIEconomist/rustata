@@ -850,8 +850,10 @@ fn lookup_c_macro(session: &StataSession, trimmed: &str) -> Option<String> {
         "userversion" => Some(session.user_version_num().to_string()),
         _ if is_valid_stata_name(name) => {
             let value = eval_scalar_expr(session, &format!("c({name})")).ok()?;
+            // Black-box Stata 19.5: a setting that is missing expands to `.`, a name that is no
+            // setting to nothing.
             let unknown = matches!(value, StataScalar::Missing(_))
-                && !MISSING_SETTINGS.split(' ').any(|known| known == name);
+                && !super::system_settings::is_known(session, name);
             Some(if unknown {
                 String::new()
             } else {
@@ -861,21 +863,6 @@ fn lookup_c_macro(session: &StataSession, trimmed: &str) -> Option<String> {
         _ => None,
     }
 }
-
-/// The `c()` settings of Stata 19.5 that are missing or that Rustata has no value for. Black-box
-/// Stata: a missing one expands to `.`, any name that is no setting to nothing.
-const MISSING_SETTINGS: &str = "adosize charset checksum clevel cmdlen coeftabresults \
-    collect_double collect_label collect_warn docx_hardbreak docx_maxtable docx_paramode dots \
-    dtascomplevel dyndoc_version eqlen fvbase fvlabel fvtrack fvwrap fvwrapon graphics \
-    httpproxy httpproxyauth httpproxyport iterlog java_heapmax java_home lapack_mkl \
-    lapack_mkl_cnr linegap locale_functions locale_icudflt logmsg macrolen matacache matalibs \
-    matalnum matamofirst mataoptimize matasolvetol max_N_current max_cmdlen max_it_cvars \
-    max_it_fvars max_k_current max_k_theory max_macrolen max_matdim max_matsize max_memory \
-    max_preservemem max_width_current max_width_theory maxdb maxstrlvarlen maxstrvarlen \
-    maxvlabellen memory min_matsize min_memory namelenbyte namelenchar netdebug \
-    odbcdriver odbcmgr printcolor rmsg_time rngseed_mt64s rngstream scheme scrollbufsize \
-    sort_current sortmethod sortrngstate timeout1 timeout2 tracedepth traceexpand traceindent \
-    tracenumber tracesep varlabelpos virtual";
 
 /// A directory as Stata shows it (no trailing separator except for the root).
 pub(super) fn path_text(path: &Path) -> String {
@@ -1451,8 +1438,8 @@ fn ext_set(session: &StataSession, rest: &str) -> Result<String, SessionError> {
     let old = old.filter(|name| ["linesize", "pagesize"].contains(name));
     let old = old.filter(|_| session.version_num() < 7.0).last();
     let name = old.unwrap_or(&setting);
-    let known = "dp graphics level linesize logtype matafavor matsize maxiter pagesize rmsg rng \
-        rngstate seed trace type";
+    let known = "adosize clevel dp graphics iterlog level linesize logtype matacache matafavor \
+        matsize maxiter pagesize rmsg rng rngstate rngstream seed trace type virtual";
     if known.split_whitespace().any(|known| known == name) {
         return lookup_c_macro(session, &format!("c({name})"))
             .ok_or_else(|| SessionError::not_implemented(format!("`: set {name}`")));
@@ -1460,13 +1447,8 @@ fn ext_set(session: &StataSession, rest: &str) -> Result<String, SessionError> {
     // These have the value that Stata starts with, as `set` cannot change them here.
     Ok(match name {
         "more" => "1",
-        "adosize" => "1000",
-        "beep" | "virtual" => "off",
-        "clevel" => "95",
-        "iterlog" => "on",
-        "matacache" => "2000",
+        "beep" => "off",
         "textsize" => "100",
-        "rngstream" => return Err(SessionError::not_implemented("`: set rngstream`")),
         _ => {
             return Err(SessionError::syntax(format!(
                 "extended macro function set {setting} not allowed"
