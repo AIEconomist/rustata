@@ -1026,6 +1026,7 @@ impl StataSession {
             local_frames,
             program_class_stack,
             in_vce_bootstrap,
+            typed_fit,
             in_by_group,
             in_later_by_group,
             smcl,
@@ -1077,6 +1078,7 @@ impl StataSession {
             && *current_frame == base.current_frame
             && *program_class_stack == base.program_class_stack
             && *in_vce_bootstrap == base.in_vce_bootstrap
+            && *typed_fit == base.typed_fit
             && *in_by_group == base.in_by_group
             && *in_later_by_group == base.in_later_by_group
             && *output_enabled == base.output_enabled
