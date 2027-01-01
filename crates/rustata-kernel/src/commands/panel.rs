@@ -6,7 +6,7 @@ use rustata_mata::projections::residuals;
 
 use crate::commands::data_glue::detail_percentile;
 use crate::commands::{parse_options, split_options};
-use crate::dataset::ts_ops::{set_ts_delta, ts_delta};
+use crate::dataset::ts_ops::{resolve_layout, rewrite_ts_varlist, set_ts_delta, ts_delta};
 use crate::dataset::types::stata_f64_sort_key;
 use crate::dataset::{
     CHAR_TARGET_DTA, ColumnData, ColumnLevels, FxBuildHasher, StataNum, StataVariable,
@@ -14,7 +14,8 @@ use crate::dataset::{
 use crate::estimation::lagged::{Periods, pair_sums, solve_each, values_at};
 use crate::estimation::ml_common::in_key_order;
 use crate::estimation::timeseries::{DeclaredSeries, rows_with_numbers};
-use crate::runtime::expr::eval_scalar_expr;
+use crate::runtime::expr::{eval_scalar_expr, expr_has_ts_term, order_matters, parse_expr};
+use crate::runtime::run_with_ts_varlist;
 use crate::session::{SessionError, StataMissing, StataScalar, StataSession};
 
 /// Canonical 64-bit bit pattern for a finite Stata number (`-0.0` normalized to `+0.0`).
@@ -523,20 +524,43 @@ fn validate_and_sort_panel_time(
         return Ok(());
     }
 
-    // Finite time values must be unique (globally for `tsset tvar`, or within each distinct
-    // panel value, missing codes included) and at least `delta` apart. The data are sorted by panel
-    // and time here, so comparing neighbours finds both; a repeat anywhere is reported first.
     let ds = session.dataset();
     let t_col = ds.variable(tvar).expect("validated").data();
     let p_col = panel_var.map(|pvar| ds.variable(pvar).expect("validated").data());
+    check_times(t_col, p_col, delta, None)?;
+    let has_time = |row| matches!(t_col.get_num(row), Some(StataNum::Finite(_)));
+    let sorts_by_time = p_col
+        .filter(|_| (0..n_obs).all(has_time))
+        .is_some_and(|panel| sorts_balanced_panels(session, panel, &key_indices));
+    if sorts_by_time {
+        session.skip_sort(n_obs);
+    }
+    // The sort above may have moved the rows.
+    let cells = PanelCells::of(session, panel_var, time_var, delta);
+    session.panel_memory.accepted = Some((cells, sorts_by_time));
+
+    Ok(())
+}
+
+/// Finite time values must be unique (globally for `tsset tvar`, or within each distinct panel value,
+/// missing codes included) and at least `delta` apart. In `order`, or as they stand, the rows are sorted
+/// by panel and time, so comparing neighbours finds both; a repeat anywhere is reported first.
+fn check_times(
+    t_col: &ColumnData,
+    p_col: Option<&ColumnData>,
+    delta: f64,
+    order: Option<&[usize]>,
+) -> Result<(), SessionError> {
+    let at = |place: usize| order.map_or(place, |order| order[place]);
     let mut too_close = false;
-    for row in 1..n_obs {
+    for place in 1..t_col.len() {
+        let (before, row) = (at(place - 1), at(place));
         let (Some(StataNum::Finite(a)), Some(StataNum::Finite(b))) =
-            (t_col.get_num(row - 1), t_col.get_num(row))
+            (t_col.get_num(before), t_col.get_num(row))
         else {
             continue;
         };
-        if b - a >= delta || p_col.is_some_and(|p| p.cmp_rows(row - 1, row) != Ordering::Equal) {
+        if b - a >= delta || p_col.is_some_and(|p| p.cmp_rows(before, row) != Ordering::Equal) {
             continue;
         }
         if a == b {
@@ -557,18 +581,121 @@ fn validate_and_sort_panel_time(
             "time values with period less than delta() found",
         ));
     }
-    let has_time = |row| matches!(t_col.get_num(row), Some(StataNum::Finite(_)));
-    let sorts_by_time = p_col
-        .filter(|_| (0..n_obs).all(has_time))
-        .is_some_and(|panel| sorts_balanced_panels(session, panel, &key_indices));
-    if sorts_by_time {
-        session.skip_sort(n_obs);
-    }
-    // The sort above may have moved the rows.
-    let cells = PanelCells::of(session, panel_var, time_var, delta);
-    session.panel_memory.accepted = Some((cells, sorts_by_time));
-
     Ok(())
+}
+
+/// The variable in `i()` or `t()` of a command that describes panels; `None` for an empty argument,
+/// which counts as if the option were not there.
+fn panel_option(
+    session: &StataSession,
+    opt: &crate::commands::ParsedOption,
+    before: &Option<Option<String>>,
+) -> Result<Option<String>, SessionError> {
+    let Some(raw) = opt.arg.as_deref().filter(|_| before.is_none()) else {
+        return Err(SessionError::option_not_allowed(&opt.raw_name));
+    };
+    if raw.trim().is_empty() {
+        return Ok(None);
+    }
+    match crate::commands::resolve_varlist(session.dataset(), raw, false)?.as_slice() {
+        [name] => Ok(Some(name.clone())),
+        _ => Err(SessionError::runtime(103, "too many variables specified")),
+    }
+}
+
+/// Makes the time of the old `tis` that of the data, if they have none. This stays after an error, too.
+fn adopt_old_time(data: &mut crate::dataset::StataDataset) {
+    if let (None, Some(time)) = (data.ts_var(), data.tis_var().map(str::to_string)) {
+        let was_dirty = data.is_dirty();
+        data.set_characteristic(CHAR_TARGET_DTA, crate::dataset::CHAR_TS_VAR, time);
+        if !was_dirty {
+            data.mark_clean();
+        }
+    }
+}
+
+/// Declares the panels, and the time if there is one, as `i()` and `t()` do (black-box Stata 19.5): the
+/// data must pass the checks of `xtset`, but the rows stay where they are. After an error the old
+/// settings stay. `order` gets the order of the rows by panel and time as soon as it is known, also
+/// when a time repeats; it stays empty where the rows are in that order already.
+fn declare_in_place(
+    session: &mut StataSession,
+    panel: &str,
+    time: Option<&str>,
+    delta: f64,
+    order: &mut Option<Vec<usize>>,
+) -> Result<(), SessionError> {
+    let place = |name: &str| {
+        let missing = || SessionError::runtime(111, format!("variable {name} not found"));
+        session.dataset().variable_index(name).ok_or_else(missing)
+    };
+    let (panel_at, time_at) = (place(panel)?, time.map(place).transpose()?);
+    let variables = session.dataset().variables();
+    validate_numeric_var(&variables[panel_at], "panel variable")?;
+    if let Some(time_at) = time_at {
+        if !variables[time_at].storage_type().is_numeric() {
+            return Err(SessionError::runtime(7, "time variable must be numeric"));
+        }
+        validate_numeric_integer_var(&variables[time_at], "time variable")?;
+        let rows = session.dataset().n_obs();
+        // What both commands take of the random numbers of `sort` is counted when they are done.
+        let keys = [panel_at, time_at];
+        *order = session.without_sort_numbers(|s| s.sort_order(&keys, 0, rows, false));
+        let variables = session.dataset().variables();
+        let (times, panels) = (variables[time_at].data(), variables[panel_at].data());
+        check_times(times, Some(panels), delta, order.as_deref())?;
+    }
+    let was_dirty = session.dataset().is_dirty();
+    let data = session.dataset_mut();
+    data.set_ts_panel(Some(panel.to_string()));
+    data.set_ts_var(time.map(str::to_string));
+    if time.is_some() {
+        set_ts_delta(data, delta);
+    }
+    if !was_dirty {
+        data.mark_clean();
+    }
+    Ok(())
+}
+
+/// Runs `work` with the rows in this `order`, or as they stand where it is `None`, and marked as sorted by
+/// panel and time. The data stay as they were: what `work` changes in them is lost.
+fn in_order<T>(
+    session: &mut StataSession,
+    order: Option<&[usize]>,
+    work: impl FnOnce(&mut StataSession) -> T,
+) -> T {
+    let mut sorted = session.dataset().clone();
+    if let Some(order) = order {
+        sorted.permute_rows_unchecked_with_threads(order, session.processors());
+    }
+    let keys = [sorted.ts_panel(), sorted.ts_var()].into_iter().flatten();
+    let keys = keys.map(str::to_string).collect();
+    sorted.set_sort_keys(keys);
+    let unsorted = std::mem::replace(session.dataset_mut(), sorted);
+    let done = work(session);
+    *session.dataset_mut() = unsorted;
+    done
+}
+
+/// Whether the varlist, as `varlist` says, or an `if` has lags or the like. They need data that are sorted
+/// by the old panel and time before `i()` and `t()` count (black-box Stata 19.5).
+fn check_operators(
+    data: &crate::dataset::StataDataset,
+    varlist: bool,
+    if_expr: Option<&str>,
+) -> Result<bool, SessionError> {
+    let in_if = |e| parse_expr(e).is_ok_and(|e| expr_has_ts_term(&e));
+    let used = varlist || if_expr.is_some_and(in_if);
+    if used {
+        resolve_layout(data)?;
+    }
+    Ok(used)
+}
+
+/// Whether the order of the rows matters to `if` and `in`.
+fn needs_order(if_expr: Option<&str>, in_range: Option<&crate::commands::InRange>) -> bool {
+    in_range.is_some() || if_expr.is_some_and(|e| parse_expr(e).is_ok_and(|e| order_matters(&e)))
 }
 
 /// Whether Stata sorts the rows by time as well and has work to do there: it does so with panels that
@@ -939,18 +1066,83 @@ fn finite_min_max_excluding_dot_panel(
 // =============================================================================================
 
 /// Execute `xtsum [varlist] [if] [in]`.
+///
+/// Black-box Stata 19.5: `i(varname)` declares the panels and stays. The time is kept if it fits them,
+/// and taken away otherwise. An error leaves no `r()`.
 pub fn exec_xtsum(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
-    let (main, opts_raw) = split_options(rest);
-    if !opts_raw.trim().is_empty() {
-        return Err(SessionError::syntax("xtsum takes no options"));
+    let done = declare_and_summarize(session, rest);
+    if done.is_err() {
+        session.r_returns_mut().clear();
     }
+    done
+}
+
+fn declare_and_summarize(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
+    let (main, opts_raw) = split_options(rest);
+    let mut panel = None;
+    for opt in parse_options(opts_raw)? {
+        if opt.raw_name != "i" {
+            return Err(SessionError::option_not_allowed(&opt.raw_name));
+        }
+        panel = Some(panel_option(session, &opt, &panel)?);
+    }
+    let summarize =
+        |s: &mut StataSession| run_with_ts_varlist(s, main, true, true, summarize_panels);
+    let Some(panel) = panel.flatten() else {
+        return summarize(session);
+    };
+    let (names, if_expr, in_range) = crate::commands::extract_if_in(main)?;
+    let lags = rewrite_ts_varlist(session.dataset(), main, true)?.is_some();
+    if !lags {
+        crate::commands::resolve_varlist(session.dataset(), &names, true)?;
+    }
+    let operators = check_operators(session.dataset(), lags, if_expr.as_deref())?;
+    let before = session.dataset().clone();
+    let order = declare_for_summary(session, &panel)?;
+    let done = if operators || needs_order(if_expr.as_deref(), in_range.as_ref()) {
+        in_order(session, order.as_deref(), summarize)
+    } else {
+        summarize(session)
+    };
+    // Stata finds a wrong name before it declares anything, but lags without a time only after it.
+    let timeless = operators && session.dataset().ts_var().is_none();
+    if matches!(&done, Err(err) if !(timeless && err.rc() == 111)) {
+        *session.dataset_mut() = before;
+    }
+    done
+}
+
+/// Declares the panels of `xtsum, i()` and returns the order of the rows, `None` as they stand. The rows
+/// count in the order of the old time, even if that does not fit and is taken away then.
+fn declare_for_summary(
+    session: &mut StataSession,
+    panel: &str,
+) -> Result<Option<Vec<usize>>, SessionError> {
     session.dataset_mut().sync_legacy_iis_tis_for_xt(false);
-    let panel_var = session
-        .dataset()
-        .ts_panel()
-        .map(str::to_string)
-        .ok_or_else(|| SessionError::runtime(459, "panel variable not set"))?;
-    let (var_raw, if_expr, in_range) = crate::commands::extract_if_in(main)?;
+    adopt_old_time(session.dataset_mut());
+    let data = session.dataset();
+    let delta = ts_delta(data);
+    let mut order = None;
+    let time = data
+        .ts_var()
+        .map(|time| declared_name(data, time))
+        .transpose();
+    let kept = matches!(&time, Ok(Some(time))
+        if declare_in_place(session, panel, Some(time), delta, &mut order).is_ok());
+    if !kept {
+        declare_in_place(session, panel, None, delta, &mut None)?;
+    }
+    time.map(|_| order)
+}
+
+/// The variable that a declared name stands for: its own, or one that it is short for.
+fn declared_name(data: &crate::dataset::StataDataset, name: &str) -> Result<String, SessionError> {
+    let found = crate::commands::resolve_varlist(data, name, false)?;
+    Ok(found.into_iter().next().unwrap_or_default())
+}
+
+fn summarize_panels(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
+    let (var_raw, if_expr, in_range) = crate::commands::extract_if_in(rest)?;
     let vars = if var_raw.trim().is_empty() {
         session
             .dataset()
@@ -963,6 +1155,12 @@ pub fn exec_xtsum(session: &mut StataSession, rest: &str) -> Result<(), SessionE
         crate::commands::stats::resolve_varlist_as_listed(session.dataset(), var_raw.trim(), false)?
     };
     let mask = crate::commands::eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
+    session.dataset_mut().sync_legacy_iis_tis_for_xt(false);
+    let panel_var = session
+        .dataset()
+        .ts_panel()
+        .map(str::to_string)
+        .ok_or_else(|| SessionError::runtime(459, "panel variable not set"))?;
     let ds = session.dataset();
     // Black-box Stata 19.5: a declared time that is lost stops it as well, unless its name is short
     // for that of another variable.
@@ -1119,13 +1317,42 @@ pub fn exec_xtsum(session: &mut StataSession, rest: &str) -> Result<(), SessionE
 // xtdescribe — Describe pattern of panel data
 // =============================================================================================
 
+/// The panel and the time variable of `xtdescribe`. Black-box Stata 19.5: `i()` and `t()` declare them
+/// and stay. What only one of them gives, the settings must have; `t()` sets `delta()` back to 1. The
+/// settings are checked in any case: the data may have changed. Last comes the order of the rows by both,
+/// `None` where they are in order.
+fn described_panels(
+    session: &mut StataSession,
+    panel: Option<String>,
+    time: Option<String>,
+) -> Result<(String, String, Option<Vec<usize>>), SessionError> {
+    adopt_old_time(session.dataset_mut());
+    let data = session.dataset();
+    let delta = if time.is_some() { 1.0 } else { ts_delta(data) };
+    let own = |name: Option<&str>| name.map(str::to_string);
+    let panel = panel
+        .or_else(|| own(data.ts_panel().or_else(|| data.iis_panel())))
+        .ok_or_else(|| SessionError::runtime(459, "panel variable not set"))?;
+    let time = match (time, data.ts_var()) {
+        (Some(time), _) => time,
+        (None, Some(time)) => declared_name(data, time)?,
+        (None, None) => return Err(SessionError::runtime(459, "time variable not set")),
+    };
+    let mut order = None;
+    declare_in_place(session, &panel, Some(&time), delta, &mut order)?;
+    Ok((panel, time, order))
+}
+
 /// Execute `xtdescribe [if] [in] [, patterns(#) width(#)]`.
 pub fn exec_xtdescribe(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     let (main, opts_raw) = split_options(rest);
     let mut max_patterns = 9usize;
+    let (mut panel, mut time) = (None, None);
     for opt in parse_options(opts_raw)? {
         let l = opt.name.to_ascii_lowercase();
         match l.as_str() {
+            _ if opt.raw_name == "i" => panel = Some(panel_option(session, &opt, &panel)?),
+            _ if opt.raw_name == "t" => time = Some(panel_option(session, &opt, &time)?),
             "p" | "pa" | "pat" | "patt" | "patte" | "patter" | "pattern" | "patterns" => {
                 if let Some(a) = opt.arg.as_deref() {
                     max_patterns = a.trim().parse().unwrap_or(9);
@@ -1140,21 +1367,35 @@ pub fn exec_xtdescribe(session: &mut StataSession, rest: &str) -> Result<(), Ses
             }
         }
     }
-    session.dataset_mut().sync_legacy_iis_tis_for_xt(true);
-    let panel_var = session
-        .dataset()
-        .ts_panel()
-        .map(str::to_string)
-        .ok_or_else(|| SessionError::runtime(459, "panel variable not set"))?;
-    let time_var = session
-        .dataset()
-        .ts_var()
-        .map(str::to_string)
-        .ok_or_else(|| SessionError::runtime(459, "time variable not set"))?;
     let (extra, if_expr, in_range) = crate::commands::extract_if_in(main)?;
     if !extra.trim().is_empty() {
         return Err(SessionError::syntax("xtdescribe takes no varlist"));
     }
+    check_operators(session.dataset(), false, if_expr.as_deref())?;
+    let before = session.dataset().clone();
+    session.dataset_mut().sync_legacy_iis_tis_for_xt(false);
+    let described = described_panels(session, panel.flatten(), time.flatten());
+    let (panel_var, time_var, order) =
+        described.inspect_err(|_| session.r_returns_mut().clear())?;
+    let choose = |s: &mut StataSession| {
+        crate::commands::eval_row_mask(s, if_expr.as_deref(), in_range.as_ref())
+    };
+    let chosen = if needs_order(if_expr.as_deref(), in_range.as_ref()) {
+        in_order(session, order.as_deref(), choose).map(|chosen| {
+            let Some(order) = order else {
+                return chosen;
+            };
+            let mut mask = vec![false; chosen.len()];
+            for (on, row) in chosen.into_iter().zip(order) {
+                mask[row] = on;
+            }
+            mask
+        })
+    } else {
+        choose(session)
+    };
+    // Stata finds a wrong name before it declares anything.
+    let mask = chosen.inspect_err(|_| *session.dataset_mut() = before)?;
     // Black-box Stata 19.5: `xtdescribe` normalizes `_TSdelta` (preserving its numeric value, e.g.
     // decimal `"2"` -> `%21x` `"+1.0000000000000X+001"`) and ensures `_TSitrvl = "1"` while
     // preserving `c(changed)`.
@@ -1167,7 +1408,6 @@ pub fn exec_xtdescribe(session: &mut StataSession, rest: &str) -> Result<(), Ses
     if !was_dirty {
         session.dataset_mut().mark_clean();
     }
-    let mask = crate::commands::eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
     let ds = session.dataset();
     let n_obs = ds.n_obs();
     let p_var = ds
@@ -1214,9 +1454,10 @@ pub fn exec_xtdescribe(session: &mut StataSession, rest: &str) -> Result<(), Ses
     session.r_returns_mut().clear();
     if counts.is_empty() {
         if n_obs > 0 {
-            session
-                .r_returns_mut()
-                .set_scalar("N", StataScalar::Float(0.0));
+            for name in ["N", "r"] {
+                let returns = session.r_returns_mut();
+                returns.set_scalar(name, StataScalar::Float(0.0));
+            }
         }
         return Err(SessionError::runtime(
             459,
