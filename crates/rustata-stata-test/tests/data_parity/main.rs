@@ -30,6 +30,7 @@ mod group_loops;
 mod gtools_parity;
 mod helper_commands;
 mod kept_labels;
+mod linked_variables;
 mod loop_lines;
 mod lost_declaration;
 mod macro_names_and_empty_data;

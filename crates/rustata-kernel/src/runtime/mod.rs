@@ -1860,8 +1860,43 @@ fn dispatch_command(
     if has_own_dates {
         session.replace_own_dates(false);
     }
+    // What Rustata does not support changes nothing.
+    if let Err(stop) = &result
+        && !matches!(stop, SessionError::NotImplemented { .. })
+    {
+        forget_results_of_test(session, body);
+    }
     failed_command::note(session, body, &result);
     result
+}
+
+/// Black-box Stata 19.5: a small test or `estpost` that stops leaves nothing in `r()`, for any
+/// reason. Otherwise `capture ttest ...` would hand on the `r(p)` of the test before.
+fn forget_results_of_test(session: &mut StataSession, body: &str) {
+    let (word, _) = split_command_word(body);
+    let is_test = matches!(
+        word,
+        "bitest"
+            | "bitesti"
+            | "estpost"
+            | "kwallis"
+            | "median"
+            | "oneway"
+            | "prtest"
+            | "prtesti"
+            | "ranksum"
+            | "robvar"
+            | "sdtest"
+            | "sdtesti"
+            | "signrank"
+            | "signtest"
+            | "ttest"
+            | "ttesti"
+    );
+    let is_program = visible_program(session, word).is_some() && !is_builtin_command(word);
+    if is_test && !is_program {
+        session.r_returns_mut().clear();
+    }
 }
 
 /// Runs a command with the text behind its name.
@@ -5447,40 +5482,54 @@ fn exec_frlink(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
     Ok(())
 }
 
-/// Execute `frget varlist [newvar=oldvar ...], from(linkvar) [prefix(...) suffix(...) exclude(...)]`.
+/// Execute `frget varlist, from(linkvar) [prefix(...) suffix(...) exclude(varlist)]` or
+/// `frget newvar = oldvar [...], from(linkvar)`.
+///
+/// Black-box Stata 19.5: either all new variables are made or none. `r(k)` counts them, `r(newlist)`
+/// and `r(srclist)` name them, `r(excluded)` names what the list had besides, and after r(110)
+/// `r(dups)` names the new ones that exist.
 fn exec_frget(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     let (main, opts_raw) = crate::commands::split_options(rest);
-    let mut from_var: Option<String> = None;
-    let mut prefix = String::new();
-    let mut suffix = String::new();
-    let mut exclude_raw: Option<String> = None;
+    let mut options: [Option<String>; 4] = Default::default();
     for opt in crate::commands::parse_options(opts_raw)? {
-        let l = opt.name.to_ascii_lowercase();
-        if l == "from" && opt.arg.is_some() {
-            from_var = opt.arg.map(|s| s.trim().to_string());
-        } else if l.len() >= 4 && "prefix".starts_with(&l) {
-            prefix = opt.arg.unwrap_or_default().trim().to_string();
-        } else if l.len() >= 4 && "suffix".starts_with(&l) {
-            suffix = opt.arg.unwrap_or_default().trim().to_string();
-        } else if l.len() >= 4 && "exclude".starts_with(&l) {
-            exclude_raw = opt.arg.map(|s| s.trim().to_string());
-        } else {
-            return Err(SessionError::runtime(
-                198,
-                format!("option {} not allowed", opt.name),
-            ));
+        let forms = [("from", 4), ("prefix", 3), ("suffix", 3), ("exclude", 2)];
+        let is = |(full, least): &(&str, usize)| {
+            opt.raw_name.len() >= *least && full.starts_with(&opt.raw_name)
+        };
+        let place = forms.iter().position(is);
+        match (place.filter(|&at| options[at].is_none()), opt.arg) {
+            (Some(at), Some(text)) => {
+                let text = text.trim();
+                let inner = text.strip_prefix('"').and_then(|t| t.strip_suffix('"'));
+                let text = inner.unwrap_or(text);
+                // For a prefix or suffix, blanks in quotes are a wrong name and not an empty one.
+                let is_part = matches!(forms[at].0, "prefix" | "suffix");
+                let keep = is_part && text.trim().is_empty();
+                options[at] = Some(if keep { text } else { text.trim() }.to_string());
+            }
+            _ => return Err(SessionError::option_not_allowed(&opt.raw_name)),
         }
     }
-    let link_var = from_var
-        .filter(|s| !s.is_empty())
-        .ok_or_else(|| SessionError::syntax("frget requires option from()"))?;
+    let [link_var, prefix, suffix, exclude] = options.map(Option::unwrap_or_default);
+    if main.trim().is_empty() {
+        return Err(SessionError::runtime(100, "varlist required"));
+    }
+    if link_var.is_empty() {
+        return Err(SessionError::syntax("frget requires option from()"));
+    }
+    let links = crate::commands::resolve_varlist_repeats(session.dataset(), &link_var)?;
+    let [link_var] = links.try_into().map_err(|_| {
+        SessionError::runtime(
+            103,
+            format!("from({link_var}) names more than one variable"),
+        )
+    })?;
+    session.r_returns_mut().clear();
     let target_frame = session
         .dataset()
         .characteristic(&link_var, "frlink_frame")
         .map(str::to_string)
-        .ok_or_else(|| {
-            SessionError::runtime(111, format!("variable {link_var} is not a frame link"))
-        })?;
+        .ok_or_else(|| SessionError::syntax(format!("variable {link_var} is not a frame link")))?;
     let cur_keys: Vec<String> = session
         .dataset()
         .characteristic(&link_var, "frlink_cur_keys")
@@ -5526,48 +5575,55 @@ fn exec_frget(session: &mut StataSession, rest: &str) -> Result<(), SessionError
         (at_the_link.into_iter().map(|row| row.filter(is_there))).collect()
     };
 
-    let excluded: std::collections::HashSet<String> = match exclude_raw.as_deref() {
-        Some(s) if !s.is_empty() => crate::commands::resolve_varlist(&target_ds, s, false)?
-            .into_iter()
-            .collect(),
-        _ => std::collections::HashSet::new(),
+    let items = parse_eq_pairs(main)?;
+    // Black-box Stata 19.5: both have to be names by themselves, whatever the list is.
+    for text in [&prefix, &suffix] {
+        if !text.is_empty() && !crate::commands::is_confirmed_name(text) {
+            return Err(SessionError::syntax(format!("{text} invalid name")));
+        }
+    }
+    let (mappings, excluded) = if items.iter().any(|(_, old)| old.is_some()) {
+        if ![&prefix, &suffix, &exclude]
+            .iter()
+            .all(|text| text.is_empty())
+        {
+            return Err(SessionError::syntax(
+                "options prefix(), suffix() and exclude() are not allowed with newvar = oldvar",
+            ));
+        }
+        (frame_links::named_pairs(&target_ds, items)?, Vec::new())
+    } else {
+        let (wanted, excluded) = frame_links::wanted(&target_ds, main, &exclude, &tgt_keys)?;
+        let renamed = |old: String| (format!("{prefix}{old}{suffix}"), old);
+        (wanted.into_iter().map(renamed).collect(), excluded)
     };
-
-    // Parse varlist or `newvar = oldvar` pairs (allowing spaces around `=`) against `target_ds`.
-    let parsed_items = parse_eq_pairs(main)?;
-    let mut mappings: Vec<(String, String)> = Vec::new();
-    for (lhs, rhs_opt) in parsed_items {
-        if let Some(old_n) = rhs_opt {
-            let resolved = crate::commands::resolve_varlist(&target_ds, old_n.trim(), false)?;
-            let src = resolved
-                .first()
-                .ok_or_else(|| SessionError::runtime(111, format!("variable {old_n} not found")))?;
-            mappings.push((lhs, src.clone()));
-        } else {
-            for src in crate::commands::resolve_varlist(&target_ds, &lhs, false)? {
-                if excluded.contains(&src) {
-                    continue;
-                }
-                let dst = format!("{prefix}{src}{suffix}");
-                // Stata `frget` silently skips variables that already exist when copied via
-                // wildcard/varlist (e.g. match variables) unless explicitly renamed; if a single
-                // non-wildcard variable already exists, `add_variable` below checks `r(110)`.
-                if (lhs.contains('*') || lhs.contains('?') || lhs.contains('-'))
-                    && session.dataset().variable(&dst).is_some()
-                {
-                    continue;
-                }
-                mappings.push((dst, src));
-            }
-        }
+    let invalid = |(new, _): &&(String, String)| !crate::commands::is_valid_stata_varname(new);
+    if let Some((new, _)) = mappings.iter().find(invalid) {
+        return Err(SessionError::syntax(format!("{new} invalid name")));
     }
-
-    for (dst_name, _) in &mappings {
-        if !crate::commands::is_valid_stata_varname(dst_name) {
-            return Err(SessionError::syntax(format!("{dst_name} invalid name")));
-        }
+    let exists = |new: &&str| session.dataset().variable(new).is_some();
+    let new_names: Vec<&str> = mappings.iter().map(|(new, _)| new.as_str()).collect();
+    let old_names: Vec<&str> = mappings.iter().map(|(_, old)| old.as_str()).collect();
+    let existing: Vec<&str> = new_names.iter().copied().filter(exists).collect();
+    let (count, existing) = (new_names.len() as f64, existing.join(" "));
+    let lists = [
+        ("newlist", new_names.join(" ")),
+        ("srclist", old_names.join(" ")),
+        ("excluded", excluded.join(" ")),
+    ];
+    let mut seen = std::collections::HashSet::new();
+    let twice = new_names.iter().find(|name| !seen.insert(**name));
+    let twice = twice.map(|name| name.to_string());
+    if let Some(name) = twice {
+        let message = format!("{name} is named more than once; no variable was copied");
+        return Err(SessionError::runtime(110, message));
     }
-
+    if !existing.is_empty() {
+        let results = session.r_returns_mut();
+        results.set_macro("dups", existing.as_str());
+        let message = format!("{existing} already defined; no variable was copied");
+        return Err(SessionError::runtime(110, message));
+    }
     for (dst_name, src_name) in mappings {
         let src_var = target_ds
             .variable(&src_name)
@@ -5622,6 +5678,11 @@ fn exec_frget(session: &mut StataSession, rest: &str) -> Result<(), SessionError
                     .set_characteristic_bytes(dst_name.clone(), cname, bytes);
             }
         }
+    }
+    let results = session.r_returns_mut();
+    results.set_scalar("k", crate::session::StataScalar::Float(count));
+    for (name, list) in lists.into_iter().filter(|(_, list)| !list.is_empty()) {
+        results.set_macro(name, list);
     }
     Ok(())
 }

@@ -18,6 +18,7 @@ use rustata_mata::stdlib::{Numeric, elementary, numeric_function};
 use statrs::distribution::{ChiSquared, ContinuousCDF, StudentsT};
 
 use crate::commands::inspect::first_columns;
+use crate::commands::nonparam::{not_a_number, number_argument, sample_arguments};
 use crate::commands::result_tables::{TTestForm, t_test};
 use crate::commands::stats::UsedRows;
 use crate::commands::vars_egen::lookup_value_label;
@@ -12703,7 +12704,7 @@ pub fn exec_ttest(session: &mut StataSession, rest: &str) -> Result<(), SessionE
                 let mo = moments(&vals);
                 let se = mo.sd / mo.n.sqrt();
                 let df = mo.n - 1.0;
-                let t = (mo.mean - mu0) / se;
+                let t = t_ratio(mo.mean - mu0, se);
                 let (lb, ub) = ci(mo.mean, se, df);
                 store.set_scalar("N_1", scalar(mo.n));
                 store.set_scalar("mu_1", scalar(mo.mean));
@@ -12750,7 +12751,7 @@ pub fn exec_ttest(session: &mut StataSession, rest: &str) -> Result<(), SessionE
                     let (ma, mb, md) = (moments(&a), moments(&b), moments(&d));
                     let df = md.n - 1.0;
                     let se = md.sd / md.n.sqrt();
-                    let t = md.mean / se;
+                    let t = t_ratio(md.mean, se);
                     let (se1, se2) = (ma.sd / ma.n.sqrt(), mb.sd / mb.n.sqrt());
                     let (lb1, ub1) = ci(ma.mean, se1, df);
                     let (lb2, ub2) = ci(mb.mean, se2, df);
@@ -12925,7 +12926,7 @@ fn two_sample(
         ((sp2 * (1.0 / ma.n + 1.0 / mb.n)).sqrt(), df)
     };
     let diff = ma.mean - mb.mean;
-    let t = diff / se;
+    let t = t_ratio(diff, se);
     let ci = |m: f64, se: f64, df: f64| {
         let c = invttail(df, alpha);
         (m - c * se, m + c * se)
@@ -12994,38 +12995,33 @@ pub fn exec_ttesti(session: &mut StataSession, rest: &str) -> Result<(), Session
     }
     let level = parse_level(session, opts)?;
     let alpha = (1.0 - level / 100.0) / 2.0;
-    let nums: Vec<f64> = main
-        .split_whitespace()
-        .map(|tok| {
-            tok.parse::<f64>().map_err(|_| {
-                SessionError::syntax(format!("ttesti: invalid numeric argument {tok:?}"))
-            })
-        })
-        .collect::<Result<_, _>>()?;
+    let tokens: Vec<&str> = main.split_whitespace().collect();
     let ci = |m: f64, se: f64, df: f64| {
         let c = invttail(df, alpha);
         (m - c * se, m + c * se)
     };
     let mut store = ReturnStore::default();
-    let table = match nums.as_slice() {
-        [n1, m1, sd1, mu0] => {
-            if *n1 < 1.0 || n1.fract() != 0.0 || *sd1 < 0.0 {
-                return Err(SessionError::runtime(198, "ttesti: invalid arguments"));
+    let table = match tokens.as_slice() {
+        [sample @ .., mu0] if sample.len() == 3 => {
+            let [n1, m1, sd1] = sample_arguments(sample, true)?;
+            let mu0 = number_argument(mu0).ok_or_else(|| not_a_number(mu0))?;
+            if mu0.is_nan() {
+                return Err(SessionError::runtime(416, "missing values encountered"));
             }
             let df = n1 - 1.0;
             let se = sd1 / n1.sqrt();
             let t = (m1 - mu0) / se;
-            let (lb, ub) = ci(*m1, se, df);
+            let (lb, ub) = ci(m1, se, df);
             for (k, v) in [
-                ("N_1", *n1),
-                ("mu_1", *m1),
+                ("N_1", n1),
+                ("mu_1", m1),
                 ("df_t", df),
                 ("t", t),
                 ("p", 2.0 * ttail(df, t.abs())),
                 ("p_l", t_cdf(df, t)),
                 ("p_u", ttail(df, t)),
                 ("se", se),
-                ("sd_1", *sd1),
+                ("sd_1", sd1),
                 ("level", level),
                 ("lb_1", lb),
                 ("ub_1", ub),
@@ -13040,19 +13036,10 @@ pub fn exec_ttesti(session: &mut StataSession, rest: &str) -> Result<(), Session
             };
             t_test(&store, &form)
         }
-        [n1, m1, sd1, n2, m2, sd2] => {
-            if *n1 < 1.0
-                || n1.fract() != 0.0
-                || *n2 < 1.0
-                || n2.fract() != 0.0
-                || *sd1 < 0.0
-                || *sd2 < 0.0
-            {
-                return Err(SessionError::runtime(198, "ttesti: invalid arguments"));
-            }
-            two_sample_summary(
-                &mut store, *n1, *m1, *sd1, *n2, *m2, *sd2, unequal, welch, level,
-            );
+        samples if samples.len() == 6 => {
+            let [n1, m1, sd1] = sample_arguments(&samples[..3], true)?;
+            let [n2, m2, sd2] = sample_arguments(&samples[3..], true)?;
+            two_sample_summary(&mut store, n1, m1, sd1, n2, m2, sd2, unequal, welch, level);
             let form = TTestForm::Two {
                 head: "",
                 names: ["x", "y"],
@@ -13070,6 +13057,14 @@ pub fn exec_ttesti(session: &mut StataSession, rest: &str) -> Result<(), Session
     *session.r_returns_mut() = store;
     session.write_output_line(&table);
     Ok(())
+}
+
+/// The statistic of a t test. A standard error too large for a number gives none, and not 0.
+fn t_ratio(diff: f64, se: f64) -> f64 {
+    if se.is_infinite() {
+        return f64::NAN;
+    }
+    diff / se
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -13112,7 +13107,7 @@ fn two_sample_summary(
         ((sp2 * (1.0 / n1 + 1.0 / n2)).sqrt(), df)
     };
     let diff = m1 - m2;
-    let t = diff / se;
+    let t = t_ratio(diff, se);
     let ci = |m: f64, s: f64, d: f64| {
         let c = invttail(d, alpha);
         (m - c * s, m + c * s)
@@ -13931,11 +13926,8 @@ pub fn exec_hausman(session: &mut StataSession, rest: &str) -> Result<(), Sessio
             "hausman requires 1 or 2 estimation result names",
         ));
     }
-    let name_c = names_tok.remove(0).to_string();
-    let name_e = names_tok
-        .pop()
-        .map(str::to_string)
-        .unwrap_or_else(|| ".".to_string());
+    let name_c = super::estimates::listed_result(session, names_tok.remove(0))?;
+    let name_e = super::estimates::listed_result(session, names_tok.pop().unwrap_or("."))?;
 
     let mut include_cons = false;
     let mut alleqs = false;
