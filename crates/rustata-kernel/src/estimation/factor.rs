@@ -1931,12 +1931,13 @@ fn parse_term_token_in_with_main_flags(
             if let FactorAtom::Factor { var, base, .. } = atom
                 && levels.iter().any(|(own, _)| own == var)
             {
-                let (var, base, after_level) = (var.clone(), *base, at >= l.len());
+                let is_omitted = |a: &FactorAtom| matches!(a, FactorAtom::SingleLevel { var: own, omitted: true, .. } if own == var);
                 swallow_base(SwallowedBase {
-                    var,
-                    base,
-                    after_level,
-                    has_cells: !after_level && r.len() == 1,
+                    var: var.clone(),
+                    base: *base,
+                    after_level: at >= l.len(),
+                    has_cells: at < l.len() && r.len() == 1,
+                    crossing: Some(l.iter().chain(r).any(is_omitted)),
                 });
             }
         }
@@ -3143,9 +3144,9 @@ fn distribute_prefix_over_member(
             let is_lagged = !pfx.ts_operators.is_empty();
             swallow_base(SwallowedBase {
                 var,
-                base: found.base,
                 after_level: found.after_level && !is_lagged,
                 has_cells: is_crossed && (found.has_cells || is_lagged && !has_interaction),
+                ..found.clone()
             });
         }
     }
@@ -3242,51 +3243,53 @@ fn apply_prefix_to_bundle(
         .iter()
         .all(|a| matches!(a, FactorAtom::Continuous { .. }));
 
-    let names_base = |a: &FactorAtom| matches!(a, FactorAtom::Factor { base, .. } if matches!(base, BaseSpec::Level(_)));
-    let is_base = |a: &FactorAtom| matches!(a, FactorAtom::SingleLevel { base: true, .. });
     // Maintain a list of output bundles to support multi-branch cases like `1.(2.g#h)` / `o1.(2.g)`.
     let mut branches: Vec<Vec<FactorAtom>> = vec![Vec::with_capacity(atoms.len())];
 
     for atom in atoms {
-        // `2.(ib3.g)` is `ib3.(2.g)`.
-        let turned = match (atom, pfx.single_level) {
-            (
-                FactorAtom::Factor {
-                    var,
-                    base: base @ BaseSpec::Level(_),
-                    ..
-                },
-                Some((level, base_mark, base_none, omitted)),
-            ) => {
-                if base_mark || base_none {
-                    return Err(SessionError::syntax(format!(
-                        "conflicting factor base specifications in `{full_token}`"
-                    )));
-                }
-                if atoms.iter().filter(|a| names_base(a) || is_base(a)).count() > 1 {
-                    let text = "a level before an interaction of several bases";
-                    return Err(SessionError::not_implemented(text));
-                }
-                let outer = ParsedOperatorPrefix {
-                    base_spec: Some(*base),
-                    single_level: None,
-                    ..pfx.clone()
-                };
-                let inner = FactorAtom::SingleLevel {
-                    var: var.clone(),
-                    level,
-                    base: false,
-                    base_none: false,
-                    omitted,
-                };
-                Some((outer, inner))
+        // `2.(ib3.g)` is `ib3.(2.g)`. In an interaction, other levels may stand beside `ib2.g` only.
+        let turned = if let FactorAtom::Factor {
+            var,
+            base: base @ BaseSpec::Level(_),
+            ..
+        } = atom
+            && let Some((level, base_mark, base_none, omitted)) = pfx.single_level
+        {
+            if base_mark || base_none {
+                return Err(SessionError::syntax(format!(
+                    "conflicting factor base specifications in `{full_token}`"
+                )));
             }
-            _ => None,
+            let is_plain = |other: &&FactorAtom| match other {
+                FactorAtom::Continuous { omitted, .. } => !omitted,
+                FactorAtom::Factor { base, omitted, .. } => {
+                    !omitted && !matches!(base, BaseSpec::Level(_))
+                }
+                FactorAtom::SingleLevel {
+                    base: own, omitted, ..
+                } => !omitted && !own && *base == BaseSpec::Level(level),
+            };
+            if atoms.iter().filter(is_plain).count() + 1 < atoms.len() {
+                let text = "a level before an interaction of several levels or bases";
+                return Err(SessionError::not_implemented(text));
+            }
+            let outer = ParsedOperatorPrefix {
+                base_spec: Some(*base),
+                single_level: None,
+                ..pfx.clone()
+            };
+            let inner = FactorAtom::SingleLevel {
+                var: var.clone(),
+                level,
+                base: false,
+                base_none: false,
+                omitted,
+            };
+            Some((outer, inner))
+        } else {
+            None
         };
-        let (pfx, atom) = match &turned {
-            Some((outer, inner)) => (outer, inner),
-            None => (pfx, atom),
-        };
+        let (pfx, atom) = (turned.as_ref()).map_or((pfx, atom), |(outer, inner)| (outer, inner));
         match atom {
             FactorAtom::Continuous {
                 var,
@@ -3369,12 +3372,7 @@ fn apply_prefix_to_bundle(
             FactorAtom::Factor { var, base, omitted } => {
                 let new_var = prepend_ts_to_var(var, &pfx.ts_operators, true, full_token)?;
                 if let Some((level, sl_base, sl_bn, sl_omitted)) = pfx.single_level {
-                    swallow_base(SwallowedBase {
-                        var: new_var.clone(),
-                        base: *base,
-                        after_level: true,
-                        has_cells: false,
-                    });
+                    swallow_base(swallowed_by_prefix(&new_var, *base, true));
                     let next_atom = FactorAtom::SingleLevel {
                         var: new_var,
                         level,
@@ -3482,12 +3480,7 @@ fn apply_prefix_to_bundle(
                     }
                 } else if let Some(spec) = pfx.base_spec {
                     // `ib(last).(2b.g)`: the outer base counts.
-                    swallow_base(SwallowedBase {
-                        var: new_var.clone(),
-                        base: spec,
-                        after_level: false,
-                        has_cells: true,
-                    });
+                    swallow_base(swallowed_by_prefix(&new_var, spec, false));
                     self_omitted &= !*base;
                     self_base = false;
                     self_base_none = false;
@@ -3824,6 +3817,18 @@ struct SwallowedBase {
     after_level: bool,
     /// Interactions get cells of this base.
     has_cells: bool,
+    /// `#` or `##` swallowed it, not a prefix. True if that also omits the level (`2o.g#ib3.g`).
+    crossing: Option<bool>,
+}
+
+fn swallowed_by_prefix(var: &str, base: BaseSpec, after_level: bool) -> SwallowedBase {
+    SwallowedBase {
+        var: var.to_string(),
+        base,
+        after_level,
+        has_cells: false,
+        crossing: None,
+    }
 }
 
 fn swallow_base(entry: SwallowedBase) {
@@ -5731,7 +5736,7 @@ pub(crate) fn extract_finite_column(
     Ok(vals)
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone)]
 enum LogicalAtom {
     Continuous {
         var: String,

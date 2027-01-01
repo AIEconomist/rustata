@@ -115,24 +115,28 @@ fn survey(
     let swallowed = (terms.iter().zip(&parsed.terms))
         .flat_map(|(term, typed)| typed.swallowed.iter().map(move |base| (term, base)));
     for (term, typed) in swallowed {
-        let is_own = |atom: &LogicalAtom, level: Option<BaseSpec>| match atom {
-            LogicalAtom::Factor { var, .. } => *var == typed.var,
-            LogicalAtom::SingleLevel {
-                var, level: own, ..
-            } => *var == typed.var && level.is_none_or(|level| level == BaseSpec::Level(*own)),
-            LogicalAtom::Continuous { .. } => false,
+        let key = |atom: &LogicalAtom| match atom {
+            LogicalAtom::Continuous { var, .. } => (format!("c.{var}"), None),
+            LogicalAtom::Factor { var, .. } => (var.clone(), None),
+            LogicalAtom::SingleLevel { var, level, .. } => (var.clone(), Some(*level)),
         };
-        let is_base = |atom: &LogicalAtom| is_own(atom, Some(typed.base));
-        let has_cells = term.iter().any(is_base);
-        let lists_cells = |other: &Vec<LogicalAtom>| {
-            let is_same = |atom| is_base(atom) || term.contains(atom);
-            other.len() == term.len() && other.iter().any(is_base) && other.iter().all(is_same)
+        let is_base = |(var, level): &(String, Option<i64>)| {
+            *var == typed.var && level.is_none_or(|level| BaseSpec::Level(level) == typed.base)
         };
+        // The cells of a term without the variable, and whether the term has those of the base.
+        let cells = |term: &Vec<LogicalAtom>| {
+            let (own, mut others): (Vec<_>, Vec<_>) =
+                term.iter().map(key).partition(|(var, _)| *var == typed.var);
+            others.sort();
+            (others, own.iter().any(is_base), !own.is_empty())
+        };
+        let (others, has_cells, is_own) = cells(term);
+        let lists_cells = |term| matches!(cells(term), (found, true, _) if found == others);
         // Stata adds cells of that base to the interaction, active ones beside other factors.
         if term.len() > 1
             && typed.has_cells
             && matches!(typed.base, BaseSpec::Level(_))
-            && term.iter().any(|atom| is_own(atom, None))
+            && is_own
             && !terms.iter().any(lists_cells)
         {
             let text = "an interaction with `ib#.g#.g`, a base before a level of its variable";
@@ -146,10 +150,8 @@ fn survey(
             return Err(conflict(&typed.var));
         }
         entry.swallowed_early |= !typed.after_level;
-        entry.is_mixed |= match &term[..] {
-            [LogicalAtom::SingleLevel { var, omitted, .. }] => *omitted && *var == typed.var,
-            _ => has_cells && term.len() > 1,
-        };
+        entry.is_mixed |=
+            (typed.crossing).is_some_and(|omits_level| omits_level || has_cells && term.len() > 1);
     }
     found.retain(|_, listed| !listed.all.is_empty());
     Ok(found)
