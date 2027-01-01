@@ -5,13 +5,13 @@
 //! - Syntax: `ivregress estimator depvar [exog] (endog = excluded) [if] [in] [weight] [, ...]`
 //!   with `[fw|aw|pw|iw]` (`[aw]` / `[pw]` normalised to sum to `N`), `noconstant`, `small`,
 //!   `vce(unadjusted|robust|cluster var|hac kernel #)`, `perfect`, `first` (display only), and
-//!   for `gmm` `wmatrix(robust|cluster var|unadjusted|hac kernel #)`.
+//!   for `gmm` `wmatrix(robust|cluster var|unadjusted|hac kernel #)` and `center`.
 //! - `2sls` / `liml` share the k-class solution `b = [(1-k) X'WX + k X'P_Z X]^{-1} [(1-k) X'Wy +
 //!   k X'P_Z y]` (`k = 1` for 2SLS, the smallest LIML eigenvalue otherwise); the model-based
 //!   variance is `s^2 A^{-1}` with `s^2 = RSS / N` (`/ (N - k)` with `small`), and the robust /
 //!   cluster / HAC sandwiches use the k-class instruments `(1-k) x_i + k xhat_i`.
 //! - `gmm` is two-step efficient GMM from 2SLS residuals, posting `e(J)`, `e(W)` and `e(S)`.
-//! - Unimplemented valid options (`igmm`, `center`, `vce(bootstrap|jackknife)`, `hac
+//! - Unimplemented valid options (`igmm`, `vce(bootstrap|jackknife)`, `hac
 //!   quadraticspectral`, automatic HAC lags) are `_rc = 199`.
 
 use std::collections::BTreeMap;
@@ -84,6 +84,8 @@ pub(crate) struct IvOpts {
     pub small: bool,
     pub vce: Option<MomentSpec>,
     pub wmatrix: Option<MomentSpec>,
+    /// `center` or `nocenter` of `gmm`, if given.
+    pub center: Option<bool>,
     pub level: f64,
 }
 
@@ -150,6 +152,7 @@ fn parse_iv_opts(estimator: IvEstimator, opts_raw: &str) -> Result<IvOpts, Sessi
         small: false,
         vce: None,
         wmatrix: None,
+        center: None,
         level: crate::estimation::result::DEFAULT_CONFIDENCE_LEVEL,
     };
     let mut vce_builder = crate::estimation::VceOptionBuilder::<MomentSpec, String>::default();
@@ -174,6 +177,16 @@ fn parse_iv_opts(estimator: IvEstimator, opts_raw: &str) -> Result<IvOpts, Sessi
                 ));
             }
             out.wmatrix = Some(parse_moment_spec(arg.unwrap_or(""), "wmatrix")?);
+        } else if estimator == IvEstimator::Gmm
+            && ["", "no"].iter().any(|no| {
+                let center = opt.name.strip_prefix(no).unwrap_or_default();
+                !center.is_empty() && "center".starts_with(center)
+            })
+        {
+            if arg.is_some() || out.center.is_some() {
+                return Err(SessionError::option_not_allowed(&opt.name));
+            }
+            out.center = Some(!opt.name.starts_with("no"));
         } else if crate::estimation::result::is_level_option(&lower) {
             out.level = crate::estimation::result::parse_level_option(arg)?;
         } else if lower == "first"
@@ -186,7 +199,7 @@ fn parse_iv_opts(estimator: IvEstimator, opts_raw: &str) -> Result<IvOpts, Sessi
         {
         } else if estimator != IvEstimator::Gmm
             && (lower == "igmm"
-                || lower == "center"
+                || opt.name == "center"
                 || lower == "eps"
                 || lower == "weps"
                 || abbrev(&lower, "iterate", 4))
@@ -197,7 +210,6 @@ fn parse_iv_opts(estimator: IvEstimator, opts_raw: &str) -> Result<IvOpts, Sessi
             ));
         } else if abbrev(&lower, "hascons", 4)
             || lower == "igmm"
-            || lower == "center"
             || lower == "eps"
             || lower == "weps"
             || abbrev(&lower, "iterate", 4)
@@ -416,6 +428,8 @@ pub(crate) struct MomentContext<'a> {
     pub kind: Option<WeightKind>,
     pub clusters: Option<(&'a [usize], usize)>,
     pub ts: Option<&'a (Vec<i64>, Vec<f64>, f64)>,
+    /// Take the mean of the moments away first, with these weights (`center` of `gmm`).
+    pub centered: Option<&'a [f64]>,
 }
 
 /// Unscaled moment cross-product `sum c_i u_i^2 v_i v_i'` (robust), the cluster / HAC
@@ -429,6 +443,24 @@ pub(crate) fn moment_sum(
     n_eff: f64,
 ) -> Vec<f64> {
     let n = u.len();
+    if let Some(shares) = ctx.centered.filter(|_| *spec != MomentSpec::Unadjusted) {
+        // Black-box Stata 19.5: with every weight matrix and VCE but the unadjusted one, which stays as
+        // it is.
+        let ones = vec![1.0; n];
+        let mut h = row_scores(v, q, u, &ones);
+        let sw: f64 = shares.iter().sum();
+        let mean: Vec<f64> = (0..q)
+            .map(|a| (0..n).map(|i| shares[i] * h[i * q + a]).sum::<f64>() / sw)
+            .collect();
+        for row in h.chunks_exact_mut(q) {
+            row.iter_mut().zip(&mean).for_each(|(x, m)| *x -= m);
+        }
+        let ctx = MomentContext {
+            centered: None,
+            ..*ctx
+        };
+        return moment_sum(spec, &h, q, &ones, &ctx, n_eff);
+    }
     match spec {
         MomentSpec::Unadjusted => {
             // Black-box Stata 19.5: GMM `wmatrix(unadjusted)` scales `Z'Z` by the weighted
@@ -862,6 +894,7 @@ impl IvSetup {
                 .as_ref()
                 .map(|(ids, g, _)| (ids.as_slice(), *g)),
             ts: self.ts.as_ref(),
+            centered: None,
         }
     }
 
@@ -875,6 +908,7 @@ impl IvSetup {
                 .as_ref()
                 .map(|(ids, g, _)| (ids.as_slice(), *g)),
             ts: self.ts.as_ref(),
+            centered: None,
         }
     }
 }
@@ -898,8 +932,18 @@ fn exec_ivregress_with_mode(
     let setup = prepare_iv_as(session, &effective_rest, legacy_ivreg)?;
     let cmd_name = if legacy_ivreg { "ivreg" } else { "ivregress" };
     let rest = rest.trim();
-    let ctx = setup.ctx();
-    let wm_ctx = setup.wm_ctx();
+    // The tests after the fit (`estat`) don't center.
+    // Black-box Stata 19.5: the weight matrix takes the weighted mean, the VCE that of the rows.
+    let centered = setup.opts.center == Some(true);
+    let equal = vec![1.0; setup.n];
+    let ctx = MomentContext {
+        centered: centered.then_some(equal.as_slice()),
+        ..setup.ctx()
+    };
+    let wm_ctx = MomentContext {
+        centered: centered.then_some(setup.w.as_slice()),
+        ..setup.wm_ctx()
+    };
     let IvSetup {
         estimator,
         ref opts,
@@ -1361,6 +1405,9 @@ fn exec_ivregress_with_mode(
             other => other.macro_text(),
         };
         macros.insert("wmatrix".into(), wm_text);
+        if centered {
+            macros.insert("moments".into(), "centered".into());
+        }
     }
     if opts.small {
         put_macros(
