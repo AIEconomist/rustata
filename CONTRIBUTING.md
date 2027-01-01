@@ -167,7 +167,7 @@ let case = DiffCase::new("areg_cluster_example", script)
 
 With the two functions of `crates/rustata-stata-test/tests/common/`, a test with many scalars can take their names from the do-file: `.require_scalars(counted(167, script_scalars(script)))`, where the number is the exact count of scalars you compare, so that a deleted `scalar` line fails the test instead of dropping a comparison unnoticed.
 
-If the correct behavior is an error, test for the error. Add `.expected_rc(198)`, for example.
+If the correct behavior is an error, test for the error. Put `capture` in front of the command that fails, right above `* @OBSERVE`, and add `.expected_rc(198)`, for example.
 
 ### 3. Say what Stata does
 
@@ -212,7 +212,7 @@ The test harness runs both programs inside a `bubblewrap` sandbox, so you need L
 
 ```bash
 RUSTATA_STATA_MODE=live RUSTATA_UPDATE_GOLDEN=1 \
-  cargo test -p rustata-stata-test --test data_parity collapse_weighted_median_by_group
+  cargo test --locked -p rustata-stata-test --test data_parity collapse_weighted_median_by_group
 ```
 
 If Stata isn't at `/usr/local/stata19/stata-se` or on your `PATH` as `stata-se`, set `RUSTATA_STATA_BIN` to its full path.
@@ -228,7 +228,7 @@ Most commands live in `crates/rustata-kernel/src/`. Estimators are in `estimatio
 Run your test without Stata as often as you like:
 
 ```bash
-cargo test -p rustata-stata-test --test data_parity collapse_weighted_median_by_group
+cargo test --locked -p rustata-stata-test --test data_parity collapse_weighted_median_by_group
 ```
 
 If an option still isn't supported when you finish, Rustata should stop with a clear error. A wrong number is much worse than a missing feature.
@@ -255,6 +255,8 @@ Don't loosen a tolerance to make a test pass. The defaults are `1e-8` absolute a
 ```
 
 This checks for forbidden files, formatting and compiler warnings, then runs every test offline. It works the same on both paths and has to finish with no failures. Don't skip it with `--no-verify`.
+
+If you only changed docs, you don't have to run anything yourself: the checks on your pull request are enough.
 
 On macOS, run these before each push instead, with your own suite and test name:
 

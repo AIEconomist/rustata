@@ -27,4 +27,4 @@ All three are required.
 
 - [ ] **Clean room.** Neither I nor my coding agent opened, searched or copied StataCorp's `.ado`, `.mata` or `.mlib` files, used `viewsource`, `which` or `set trace on`, or copied or translated the code of a community package. There is no Stata log, license file or data from someone else's replication package in any commit.
 - [ ] **License.** I have the right to submit this, and I license it under MIT OR Apache-2.0, like the rest of Rustata.
-- [ ] **Checks.** `.githooks/pre-push` passed on my last commit, or I'm on macOS and ran the three commands that CONTRIBUTING.md gives instead. "How it was checked" names my path and my Stata version, and no golden was edited by hand.
+- [ ] **Checks.** I ran what [step 6](https://github.com/AIEconomist/rustata/blob/HEAD/CONTRIBUTING.md#6-run-the-full-check) asks for this change, on my last commit, and it passed. For a change to the engine, "How it was checked" names my path and my Stata version. No golden was edited by hand.

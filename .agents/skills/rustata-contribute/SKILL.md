@@ -30,7 +30,8 @@ These are the only ways to learn what Stata does: a do-file that you or the pers
 
 ```bash
 gh issue list --repo AIEconomist/rustata --label "help wanted" --search "no:assignee"
-gh issue view <number> --repo AIEconomist/rustata --comments
+gh issue view <number> --repo AIEconomist/rustata \
+  --json title,state,labels,assignees,body,comments
 ```
 
 Take one that is open, has no assignee, and isn't labeled `in-progress`. Check that it's [in scope](../../../CONTRIBUTING.md#whats-in-scope-right-now). With the person's OK, comment that they'd like to take it, and wait until a maintainer has assigned it to them. For an issue without `help wanted`, ask in the issue first.
@@ -38,6 +39,8 @@ Take one that is open, has no assignee, and isn't labeled `in-progress`. Check t
 A typo, a small change to the docs or a test that shows a gap needs no claim.
 
 ## 2. Set up
+
+On Windows, do everything from here on inside WSL.
 
 ```bash
 gh repo fork AIEconomist/rustata --clone
@@ -49,7 +52,7 @@ git config user.email
 
 - The fork has to be on the person's own account, not an organization's. Otherwise maintainers can't push to the branch.
 - The email has to be [linked to the person's GitHub account](https://github.com/settings/emails), or be their GitHub `noreply` address. If you aren't sure, ask. Step 8 has a check.
-- On Linux, and on Windows inside WSL, run `git config core.hooksPath .githooks`. On macOS, leave it out: some tests still assume Linux, so the hook would stop every push.
+- On Linux and in WSL, run `git config core.hooksPath .githooks`. On macOS, leave it out: some tests still assume Linux, so the hook would stop every push.
 - Build with `cargo build --release --locked -p rustata-cli`.
 
 ## 3. Choose the path
@@ -57,10 +60,10 @@ git config user.email
 ```bash
 uname -s
 command -v bwrap
-command -v "${RUSTATA_STATA_BIN:-stata-se}" || test -x /usr/local/stata19/stata-se && echo "stata-se found"
+command -v "${RUSTATA_STATA_BIN:-stata-se}"
 ```
 
-Ask the person which Stata they have. `display c(stata_version)` shows it. Don't look for it on the disk.
+The last line finds Stata on the `PATH` or in `RUSTATA_STATA_BIN`. The tests also try `/usr/local/stata19/stata-se`. Ask the person which Stata they have: `display c(stata_version)` shows it. Don't search the disk for it.
 
 - **Path 2** only with all three: Linux, StataNow/SE 19.5 and a working `bubblewrap`.
 - **Path 1** for everyone else: macOS, Windows, another version of Stata, or no Stata.
@@ -72,7 +75,7 @@ Cut the problem down to a short do-file with made-up data. Put it into a `DiffCa
 ### Path 1
 
 1. Add the name passed to `DiffCase::new` to `tests/differential/pending_goldens.txt`, on its own line.
-2. Assert the return code. A pending test passes even if Rustata stopped with an error, so without this it checks nothing: `assert_eq!(seen.observed_rc, 0);`, or the code of the error Stata gives.
+2. Assert the return code. A pending test passes even if Rustata stopped with an error, so without this it checks nothing: `assert_eq!(seen.observed_rc, 0);`, or the code of the error Stata gives. For an error, put `capture` in front of the command that fails.
 3. If the person can run Stata, get the numbers and assert them with `assert!`. CONTRIBUTING.md has a [complete example](../../../CONTRIBUTING.md#path-1-list-the-golden-as-pending). Note the Stata version in a comment.
 4. Without Stata, assert only what a manual, a paper or a calculation you can show gives. Never assert a number because Rustata printed it. Write down which numbers nobody has checked.
 
@@ -105,7 +108,7 @@ Change as little as the fix needs, for one command or one closely related group 
 
 Then go through the list in [Try to break your own fix](../../../CONTRIBUTING.md#5-try-to-break-your-own-fix) with inputs that look different from the issue, and add a test for each difference you find.
 
-Never loosen a tolerance, or remove or skip a test, to get a pass. The guard on GitHub stays red for a change to goldens, tolerances, existing tests, the test harness, build files, scripts, workflows or these instructions until a maintainer has approved it. That's expected for a golden on Path 2. For anything else, give the reason in the pull request.
+Never loosen a tolerance, or remove or skip a test, to get a pass. Until a maintainer has approved it, the guard on GitHub stays red if you add or change a golden, set a tolerance, remove, rename or skip a test, or edit the test harness, build files, scripts, workflows or these instructions. That's expected for a golden on Path 2. For anything else, give the reason in the pull request.
 
 ## 6. Run the full check
 
@@ -115,7 +118,7 @@ Commit first, since the guard looks at commits. On Linux and in WSL:
 .githooks/pre-push
 ```
 
-It has to finish with no failures. Never use `--no-verify`. On macOS, run this instead, and say so in the pull request:
+It has to finish with no failures. Never use `--no-verify`. A change to docs only needs no local run. On macOS, run this instead, and say so in the pull request:
 
 ```bash
 scripts/pre-push-guard.sh
