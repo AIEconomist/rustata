@@ -257,3 +257,95 @@ import delimited using out.txt, delimiters("^") varnames(nonames) stringcols(_al
     run_case_from_env(&case, &GoldenStore::workspace_default())
         .unwrap_or_else(|err| panic!("{case_id}: {err}"));
 }
+
+/// Black-box Stata 19.5: `use` checks the condition also if the file has no observations.
+#[test]
+fn use_checks_its_condition_without_observations() {
+    let script = r#"
+clear all
+set obs 0
+generate x = .
+generate str5 s = ""
+save none.dta, replace
+clear
+set obs 4
+generate x = _n
+generate str5 s = "a"
+save four.dta, replace
+file open o using out.txt, write text replace
+program try
+clear
+quietly set obs 2
+generate old = 1
+capture `0'
+file write o `"`0': `=_rc' `=c(k)' `=_N' `c(filename)' `c(changed)'"' _n
+end
+foreach f in none four {
+try use `f'.dta if nosuch == 1, clear
+try use `f'.dta if nosuch == 1
+try use `f'.dta if s, clear
+try use `f'.dta if x == 1, clear
+try use `f'.dta if x == "a", clear
+try use `f'.dta if x ==, clear
+try use s using `f'.dta if x == 1, clear
+try use s using `f'.dta if s == "a", clear
+try use s using `f'.dta if nosuch == 1, clear
+try use `f'.dta if old == 1, clear
+try use `f'.dta in 1, clear
+try use `f'.dta if nosuch[1] == 1, clear
+try use `f'.dta if x[1] == 1, clear
+}
+foreach command in "replace x = 1" `"replace s = "b""' `"replace x = regexm(s, "a")"' "generate z = 1" "count" {
+foreach condition in "nosuch[1] == 1" "x == 1 & nosuch[2]" "x[nosuch] == 1" `"x[1] == "a""' "x[s] == 1" "x[1] == 1" `"regexm(nosuch, "a")"' "sum(x[2]) > x" {
+clear
+quietly set obs 1
+generate x = 1
+generate str1 s = "a"
+quietly drop in 1
+capture `command' if `condition'
+file write o `"`command' if `condition': `=_rc' `=_N' `=c(k)'"' _n
+}
+}
+file close o
+clear
+import delimited using out.txt, delimiters("^") varnames(nonames) stringcols(_all)
+* @OBSERVE
+"#;
+    let case = DiffCase::new("use_checks_its_condition_without_observations", script)
+        .compare_dataset(true);
+    run_case_from_env(&case, &GoldenStore::workspace_default()).unwrap();
+}
+
+/// Black-box Stata 19.5: `drop _all` empties data that have observations and no variables, too.
+#[test]
+fn drop_all_without_variables() {
+    let script = r#"
+clear all
+file open o using out.txt, write text replace
+program try
+clear
+quietly set obs 9
+if `2' generate x = _n
+label data "a label"
+char _dta[a] b
+label define lab 1 "one"
+capture `1'
+local code = _rc
+local label : data label
+local char : char _dta[a]
+capture label list lab
+file write o `"`1' `2': `code' `=_N' `=c(k)' [`label'] [`char'] `c(changed)' `=_rc'"' _n
+end
+foreach k in 0 1 {
+foreach c in "drop _all" "drop *" "drop x*" "drop _all *" "drop x" "drop _all x" "drop (_all)" "drop if 1" "drop in 1/3" "keep _all" "frame default: drop _all" {
+try "`c'" `k'
+}
+}
+file close o
+clear
+import delimited using out.txt, delimiters("^") varnames(nonames) stringcols(_all)
+* @OBSERVE
+"#;
+    let case = DiffCase::new("drop_all_without_variables", script).compare_dataset(true);
+    run_case_from_env(&case, &GoldenStore::workspace_default()).unwrap();
+}

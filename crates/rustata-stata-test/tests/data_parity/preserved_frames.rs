@@ -1384,3 +1384,65 @@ import delimited using out.txt, delimiters("^") varnames(nonames) stringcols(_al
 "#;
     check("programs_that_end_in_a_temporary_data_frame", script);
 }
+
+/// Black-box Stata 19.5: `frame drop` takes names with quotes, and neither a condition, weight,
+/// file nor expression.
+#[test]
+fn lists_of_frames_with_quotes_and_qualifiers() {
+    let lists = [
+        "a [fw=x]",
+        "a = 2",
+        "a=2",
+        "a == 2",
+        "a \"b\"",
+        "\"a\"",
+        "\"a b\"",
+        "`\"a\"' b",
+        "\"a*\"",
+        "\"\"",
+        "a \"\"",
+        "a if",
+        "if",
+        "a using b",
+        "a using",
+        "a (b)",
+        "a - b",
+        "a $",
+        "a [",
+        "a ]",
+        "a[12]",
+        "nosuch [fw=x]",
+        "\"a\" [fw=x]",
+        "\"a\"b",
+        "a\"b\"",
+        "a , replace",
+        "a IF 1",
+    ];
+    let mut script = "clear all
+file open o using out.txt, write text replace
+"
+    .to_string();
+    for list in lists {
+        script += &format!(
+            "frames reset
+frame create a
+frame create b
+frame create a1
+capture frame drop {list}
+local code = _rc
+local there
+foreach f in default a b a1 {{
+capture confirm frame `f'
+if _rc == 0 local there `there' `f'
+}}
+file write o \"`code' of `there'\" _n
+"
+        );
+    }
+    script += "file close o
+clear all
+import delimited using out.txt, delimiters(\"^\") varnames(nonames) stringcols(_all)
+* @OBSERVE
+";
+    check("lists_of_frames_with_quotes_and_qualifiers", &script);
+}

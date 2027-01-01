@@ -1420,9 +1420,11 @@ pub fn exec_replace(session: &mut StataSession, rest: &str) -> Result<(), Sessio
     // or interleaved RNG): still uses `RowSelection` (including O(1) equality index) when `if`
     // cannot observe the target variable and is side-effect-free (no RNG calls), and binds
     // `target_idx` once instead of name lookups.
+    let no_rows = session.dataset().n_obs() == 0;
     let if_can_precompute = if_ast.as_ref().is_none_or(|cond| {
-        !expr_may_reference_col(cond, session.dataset(), target_idx)
-            && !expr_may_have_side_effects(cond)
+        no_rows
+            || !expr_may_reference_col(cond, session.dataset(), target_idx)
+                && !expr_may_have_side_effects(cond)
     });
     let selection = if if_can_precompute {
         eval_row_selection_from_ast(session, if_ast.as_ref(), in_range.as_ref())?
@@ -1800,11 +1802,19 @@ pub fn exec_drop(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
     }
 
     let vars = resolve_varlist(session.dataset(), &prefix, false)?;
+    let has_variables = session.dataset().n_vars() > 0;
+    if !has_variables && prefix.contains('*') {
+        return Err(SessionError::runtime(111, "variable * not found"));
+    }
     if vars.len() == session.dataset().n_vars() {
         session.keep_saved_columns();
         session.known_design.forget();
     }
-    session.dataset_mut().remove_variables(&vars)?;
+    let data = session.dataset_mut();
+    data.remove_variables(&vars)?;
+    if !has_variables {
+        data.reset_without_variables();
+    }
     Ok(())
 }
 
@@ -2790,9 +2800,10 @@ fn apply_simultaneous_rename(
             temps.push(candidate);
         }
     }
-    for ((old, _), temp) in pairs.iter().map(|p| (&p.0, &p.1)).zip(&temps) {
-        session.dataset_mut().rename_variable(old, temp)?;
-    }
+    session.dataset_mut().with_hidden_names(|data| {
+        let mut moves = pairs.iter().zip(&temps);
+        moves.try_for_each(|((old, _), temp)| data.rename_variable(old, temp))
+    })?;
     for ((_, new), temp) in pairs.iter().map(|p| (&p.0, &p.1)).zip(&temps) {
         session.dataset_mut().rename_variable(temp, new)?;
     }

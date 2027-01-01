@@ -1001,6 +1001,15 @@ impl StataDataset {
         self.latest_temporary = LatestTemporary(latest);
     }
 
+    /// Makes a change whose names are those of the command, such as a column that it needs for
+    /// itself. To [`Self::made_temporary_since`] the program made none of them.
+    pub(crate) fn with_hidden_names<R>(&mut self, change: impl FnOnce(&mut Self) -> R) -> R {
+        let latest = self.latest_temporary;
+        let result = change(self);
+        self.latest_temporary = latest;
+        result
+    }
+
     #[inline]
     fn mark_dirty_if_user_var(&mut self, name: &str) {
         if !Self::is_temp_var_name(name) {
@@ -1681,8 +1690,8 @@ impl StataDataset {
     /// Black-box Stata 19.5: dropping the last variable, as `drop _all` does, resets `_N` and
     /// `c(changed)` to 0 (so `use` needs no `clear`) and removes the dataset label, the sort order,
     /// the file name and every characteristic of `_dta`, with the notes and the settings of
-    /// `tsset` and `mi`. Value labels stay.
-    fn reset_without_variables(&mut self) {
+    /// `tsset` and `mi`. Value labels stay. `drop _all` does so too if there is no variable.
+    pub(crate) fn reset_without_variables(&mut self) {
         self.n_obs = 0;
         self.dataset_label = None;
         self.dataset_label_bytes = None;
@@ -1697,6 +1706,7 @@ impl StataDataset {
         self.dirty = false;
         self.characteristics = Shared::default();
         self.characteristic_bytes = Shared::default();
+        self.mark_structure_changed();
     }
 
     pub fn remove_variable(&mut self, name: &str) -> Result<StataVariable, SessionError> {

@@ -3302,6 +3302,16 @@ impl StataSession {
         }
     }
 
+    /// Take a variable out of what the program that ends now preserved of a data frame.
+    pub(crate) fn remove_from_preserved(&mut self, frame: &str, variable: &str) {
+        if let Some(resources) = self.frame_resources.last_mut()
+            && let Some(preserved) = resources.preserved.get_mut(frame)
+            && let Some(snapshot) = &mut preserved.data
+        {
+            let _ = snapshot.remove_variable(variable);
+        }
+    }
+
     fn release_frame_resources(&mut self, resources: FrameResources) {
         // Tempvars are dropped from the frame's working dataset FIRST, then a snapshot this
         // frame preserved is restored; from the restored data only the tempvars that this frame
