@@ -882,7 +882,10 @@ fn unsupported_options_return_rc_199() {
             "ivregress 2sls y x1 (en = z1 z2 z3)\npredict sc, scores",
         ),
         (SURV, "stset time, failure(died)\nstcox x1 x2, exactm"),
-        (SURV, "stset time, failure(died)\nstcox x1 x2, shared(grp)"),
+        (
+            SURV,
+            "stset time, failure(died)\nstcox x1 x2, shared(grp) tvc(x1)",
+        ),
         (
             SURV,
             "stset time, failure(died)\nstcox x1 x2\npredict dfb*, dfbeta",
