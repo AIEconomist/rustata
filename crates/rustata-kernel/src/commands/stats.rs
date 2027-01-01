@@ -8633,10 +8633,10 @@ fn parse_cii_f64(
     {
         return Ok(v);
     }
-    // Under Stata >= 14, reject bare dataset variable names (exact or unambiguous abbreviations,
+    // From version 14.1 on, reject bare dataset variable names (exact or unambiguous abbreviations,
     // even when shadowed by a scalar of the same name) as `r(198)` — excluding the varlist
     // keyword `_all` (which Stata treats as an unknown identifier `r(111)`). Under legacy
-    // `version < 14`, bare variable names evaluate as `var[1]`.
+    // syntax, bare variable names evaluate as `var[1]`.
     let is_bare_ident = !stripped.is_empty()
         && stripped != "_all"
         && stripped
@@ -8791,6 +8791,31 @@ fn cii_inv_beta_upper(a: f64, b: f64, p_upper: f64) -> Option<f64> {
     val.is_finite().then(|| val.clamp(0.0, 1.0))
 }
 
+/// Whether `ci` and `cii` have the syntax without `means`, `proportions` and `variances`.
+///
+/// Black-box Stata 19.5: the version in force decides, also in a program after `version 15, user`.
+/// The new syntax came with 14.1, and at 14 it is an error.
+pub(crate) fn has_old_ci_syntax(session: &StataSession) -> bool {
+    session.version_num() < 14.1
+}
+
+/// Exact limits of the mean of a Poisson variable with `events` in `exposure`.
+pub(crate) fn poisson_limits(events: f64, exposure: f64, alpha: f64) -> [Option<f64>; 2] {
+    let lb = if events == 0.0 {
+        Some(0.0)
+    } else {
+        cii_inv_chi2_lower(2.0 * events, 0.5 * alpha).map(|c| 0.5 * c / exposure)
+    };
+    // Guard `events + 1` against `2^53 + 1 == 2^53` f64 absorption so `events = 2^53` yields
+    // `df_hi = 2^54 + 2 > CII_MAX_CHI2_DF` (`ub = .`), matching live StataNow/SE 19.5.
+    let ub = if events >= 9_007_199_254_740_992.0 {
+        None
+    } else {
+        cii_inv_chi2_upper(2.0 * (events + 1.0), 0.5 * alpha).map(|c| 0.5 * c / exposure)
+    };
+    [lb, ub]
+}
+
 fn run_cii_means(
     session: &mut StataSession,
     args: &[&str],
@@ -8836,18 +8861,7 @@ fn run_cii_means(
         };
         let mean = events / exp_v;
         let se = events.sqrt() / exp_v;
-        let lb = if events == 0.0 {
-            Some(0.0)
-        } else {
-            cii_inv_chi2_lower(2.0 * events, 0.5 * alpha).map(|c| 0.5 * c / exp_v)
-        };
-        // Guard `events + 1` against `2^53 + 1 == 2^53` f64 absorption so `events = 2^53` yields
-        // `df_hi = 2^54 + 2 > CII_MAX_CHI2_DF` (`ub = .`), matching live StataNow/SE 19.5.
-        let ub = if events >= 9_007_199_254_740_992.0 {
-            None
-        } else {
-            cii_inv_chi2_upper(2.0 * (events + 1.0), 0.5 * alpha).map(|c| 0.5 * c / exp_v)
-        };
+        let [lb, ub] = poisson_limits(events, exp_v, alpha);
 
         let r = session.r_returns_mut();
         r.clear();
@@ -8878,8 +8892,8 @@ fn run_cii_means(
             "cii means requires 3 arguments (#obs #mean #sd)",
         ));
     }
-    // Under Stata >= 14, check `n < 1` (`r(198)`) before the integer check (`r(7)`); under
-    // legacy `version < 14`, check integer (`r(7)`) before `n < 1`.
+    // From version 14.1 on, check `n < 1` (`r(198)`) before the integer check (`r(7)`); under
+    // the older syntax, check integer (`r(7)`) before `n < 1`.
     let n = if legacy {
         let v = parse_cii_int(session, args[0], true, false)?;
         if v < 1.0 {
@@ -9161,7 +9175,8 @@ fn run_cii_variances(
     Ok(())
 }
 
-/// `[R] ci` immediate form: `cii means|proportions|variances ...` (plus Stata < 14 legacy syntax).
+/// `[R] ci` immediate form: `cii means|proportions|variances ...`, and below version 14.1 the older
+/// syntax.
 #[allow(clippy::too_many_lines)]
 fn exec_cii(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     // Stata's `cii` clears `r()` before validation so failed invocations leave empty `r()`.
@@ -9171,11 +9186,10 @@ fn exec_cii(session: &mut StataSession, rest: &str) -> Result<(), SessionError> 
     if toks.is_empty() {
         return Err(SessionError::runtime(198, "cii requires a subcommand"));
     }
-    let major_ver: f64 = session.version().trim().parse().unwrap_or(19.5);
     let mut level = crate::runtime::ado_spine::confidence_level(session);
     let mut seen_level = false;
 
-    if major_ver < 14.0 {
+    if has_old_ci_syntax(session) {
         let mut poisson = false;
         let mut binomial = false;
         let mut prop_method: Option<CiiPropMethod> = None;
@@ -9239,6 +9253,8 @@ fn exec_cii(session: &mut StataSession, rest: &str) -> Result<(), SessionError> 
                 ));
             }
         }
+        // `means` and the other words of the new syntax are unknown names, `r(111)`.
+        parse_cii_f64(session, toks[0], true, false, false)?;
         if poisson {
             if prop_method.is_some() {
                 return Err(SessionError::runtime(

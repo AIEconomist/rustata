@@ -14,7 +14,9 @@ use crate::commands::data_glue::{numeric_as_listed, significance_level, values_i
 use crate::commands::inspect::{abbreviated_name, first_columns, fit_cell};
 use crate::commands::rank_correlation::rank_correlations;
 use crate::commands::result_tables::{self, OnewayRow};
-use crate::commands::stats::{UsedRows, resolve_varlist_as_listed};
+use crate::commands::stats::{
+    UsedRows, has_old_ci_syntax, poisson_limits, resolve_varlist_as_listed,
+};
 use crate::commands::vars_egen::{label_key, lookup_value_label};
 use crate::commands::{
     RowSelection, eval_row_selection, extract_if_in, parse_options, resolve_varlist,
@@ -147,23 +149,35 @@ fn weighted_numbers(
     let numbers = numbers_at(session, var_name, used)?;
     let (mut xs, mut ws) = (Vec::new(), Vec::new());
     for (place, row) in used.places().filter(|(place, _)| !numbers[*place].is_nan()) {
-        let w = match eval_expr(weight, session, Some(row))?.as_num()? {
-            StataNum::Finite(w) if w > 0.0 => w,
-            StataNum::Finite(w) if w < 0.0 => {
-                return Err(SessionError::runtime(402, "negative weights encountered"));
-            }
-            _ => continue,
-        };
-        if kind == WeightKind::Frequency && (w - w.round()).abs() > 1e-12 {
-            return Err(SessionError::runtime(
-                401,
-                "may not use noninteger frequency weights",
-            ));
+        if let Some(w) = row_weight(session, kind, weight, row)? {
+            xs.push(numbers[place]);
+            ws.push(w);
         }
-        xs.push(numbers[place]);
-        ws.push(w);
     }
     Ok((xs, ws))
+}
+
+/// The weight of a row, or `None` if it is 0 or missing.
+fn row_weight(
+    session: &StataSession,
+    kind: WeightKind,
+    weight: &Expr,
+    row: usize,
+) -> Result<Option<f64>, SessionError> {
+    let w = match eval_expr(weight, session, Some(row))?.as_num()? {
+        StataNum::Finite(w) if w > 0.0 => w,
+        StataNum::Finite(w) if w < 0.0 => {
+            return Err(SessionError::runtime(402, "negative weights encountered"));
+        }
+        _ => return Ok(None),
+    };
+    if kind == WeightKind::Frequency && (w - w.round()).abs() > 1e-12 {
+        return Err(SessionError::runtime(
+            401,
+            "may not use noninteger frequency weights",
+        ));
+    }
+    Ok(Some(w))
 }
 
 /// The numbers of a variable by the groups of another one.
@@ -1696,60 +1710,148 @@ fn parse_bitesti(
 // ci — Confidence intervals for means, proportions, and variances
 // =============================================================================================
 
-/// Execute `ci [means|proportions|variances] [varlist] [if] [in] [weight] [, level(#) binomial wilson wald agresti jeffreys exact poisson total separator(#)]`.
+/// The exposure and the number of events of `ci, poisson`, or `None` for a variable that it skips:
+/// one without numbers, or with a negative one.
+fn poisson_counts(
+    session: &StataSession,
+    var_name: &str,
+    exposure: Option<&str>,
+    used: &UsedRows,
+    weight: Option<(WeightKind, &Expr)>,
+) -> Result<Option<(f64, f64)>, SessionError> {
+    let numbers = numbers_at(session, var_name, used)?;
+    let exposures = exposure.map(|name| numbers_at(session, name, used));
+    let exposures = exposures.transpose()?;
+    let (mut total, mut events) = (0.0, 0.0);
+    let mut is_negative = false;
+    for (place, row) in used.places() {
+        let w = match weight {
+            Some((kind, weight)) => row_weight(session, kind, weight, row)?,
+            None => Some(1.0),
+        };
+        let Some(w) = w else { continue };
+        let exposed = exposures.as_ref().map_or(1.0, |all| all[place]);
+        // Black-box Stata 19.5: also where the count is missing.
+        if exposed <= 0.0 {
+            return Err(SessionError::runtime(402, "exposure() must be positive"));
+        }
+        let x = numbers[place];
+        if !x.is_nan() && !exposed.is_nan() {
+            is_negative |= x < 0.0;
+            total += w * exposed;
+            events += w * x;
+        }
+    }
+    Ok((total > 0.0 && !is_negative).then(|| (total, events.round())))
+}
+
+/// Execute `ci means|proportions|variances [varlist] [if] [in] [weight] [, options]`, and below
+/// version 14.1 `ci [varlist] [if] [in] [weight] [, binomial poisson options]`.
 pub fn exec_ci(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     let trimmed = rest.trim();
     let (first_tok, after_first) = match trimmed.split_once(char::is_whitespace) {
         Some((a, b)) => (a, b.trim()),
         None => (trimmed, ""),
     };
+    // `ci means,` has no variables.
+    let (first_tok, after_first) = match first_tok.find(',') {
+        Some(at) => (&trimmed[..at], &trimmed[at..]),
+        None => (first_tok, after_first),
+    };
     let fl = first_tok.to_ascii_lowercase();
-    let (mode, body_rest) = if fl.len() >= 4 && "means".starts_with(&fl) {
+    let is_old = has_old_ci_syntax(session);
+    let (mode, body_rest) = if is_old {
+        ("legacy", trimmed)
+    } else if fl.len() >= 4 && "means".starts_with(&fl) {
         ("means", after_first)
     } else if fl.len() >= 4 && "proportions".starts_with(&fl) {
         ("proportions", after_first)
     } else if fl.len() >= 3 && "variances".starts_with(&fl) {
         ("variances", after_first)
     } else {
-        ("legacy", trimmed)
+        session.r_returns_mut().clear();
+        return Err(SessionError::syntax(
+            "ci needs `means`, `proportions` or `variances` before the variables",
+        ));
     };
 
     let (main_raw, opts_raw) = split_options(body_rest);
     let mut level = crate::runtime::ado_spine::confidence_level(session);
     let mut is_binom = mode == "proportions";
-    let mut prop_method = "exact".to_string();
+    let mut method: Option<&str> = None;
     let mut report_sd = false;
+    let mut is_poisson = false;
+    let mut exposure: Option<String> = None;
     for opt in parse_options(opts_raw)? {
         let l = opt.name.to_ascii_lowercase();
-        match l.as_str() {
-            "l" | "le" | "lev" | "leve" | "level" => {
-                level = parse_level(opt.arg.as_deref().unwrap_or(""))?;
+        let is = |full: &str, min: usize| l.len() >= min && full.starts_with(&l);
+        // `wilson` and `wald` have no short form in the new syntax.
+        let method_of = || match () {
+            () if is("exact", 3) => Some("exact"),
+            () if is("wilson", if is_old { 1 } else { 6 }) => Some("wilson"),
+            () if is("wald", if is_old { 2 } else { 4 }) => Some("wald"),
+            () if is("agresti", 1) => Some("agresti"),
+            () if is("jeffreys", 1) => Some("jeffreys"),
+            () => None,
+        };
+        let may_be_poisson = matches!(mode, "means" | "legacy");
+        let mut is_twice = false;
+        if is("level", 1) {
+            level = parse_level(opt.arg.as_deref().unwrap_or(""))?;
+        } else if let Some(name) = method_of() {
+            if method.replace(name).is_some_and(|other| other != name) {
+                return Err(SessionError::syntax(
+                    "only one kind of interval may be specified",
+                ));
             }
-            "binomial" | "binom" => is_binom = true,
-            "exact" => prop_method = "exact".to_string(),
-            "wald" => prop_method = "wald".to_string(),
-            "wilson" => prop_method = "wilson".to_string(),
-            "agresti" => prop_method = "agresti".to_string(),
-            "jeffreys" => prop_method = "jeffreys".to_string(),
-            "sd" => report_sd = true,
-            "bonett" => {
-                return Err(SessionError::not_implemented("ci variances, bonett"));
-            }
-            "total" | "separator" | "sep" => {}
-            _ => {
-                return Err(SessionError::syntax(format!(
-                    "option {} not allowed on ci",
-                    opt.name
-                )));
-            }
+        } else if is_old && is("binomial", 1) {
+            is_twice = std::mem::replace(&mut is_binom, true);
+        } else if may_be_poisson && is("poisson", 1) {
+            is_twice = std::mem::replace(&mut is_poisson, true);
+        } else if may_be_poisson && is("exposure", 1) {
+            let Some(name) = opt.arg.filter(|name| !name.trim().is_empty()) else {
+                return Err(SessionError::syntax("exposure() needs a variable"));
+            };
+            is_twice = exposure.replace(name).is_some();
+        } else if mode == "variances" && l == "sd" {
+            report_sd = true;
+        } else if mode == "variances" && l == "bonett" {
+            return Err(SessionError::not_implemented("ci variances, bonett"));
+        } else if !is("total", 1) && !is("separator", 3) {
+            return Err(SessionError::syntax(format!(
+                "option {} not allowed on ci",
+                opt.name
+            )));
+        }
+        if is_twice {
+            return Err(SessionError::syntax(format!(
+                "option {} may be given only once",
+                opt.name
+            )));
         }
     }
+    let mut exposure = match exposure {
+        Some(names) => resolve_varlist_repeats(session.dataset(), names.trim())?,
+        None => Vec::new(),
+    };
+    if exposure.len() > 1 {
+        return Err(SessionError::runtime(103, "exposure() needs one variable"));
+    }
+    let exposure = exposure.pop();
+    is_poisson |= exposure.is_some();
+    if method.is_some() && !is_binom || is_poisson && is_binom {
+        return Err(SessionError::syntax(
+            "these options of ci may not be combined",
+        ));
+    }
+    let prop_method = method.unwrap_or("exact");
     let (body, weight) = extract_weight_clause(main_raw)?;
     let w_kind = weight.as_ref().map(|w| w.kind);
     if matches!(
         w_kind,
         Some(WeightKind::Probability | WeightKind::Importance)
-    ) || ((is_binom || mode == "variances") && w_kind == Some(WeightKind::Analytic))
+    ) || ((is_binom || is_poisson || mode == "variances")
+        && w_kind == Some(WeightKind::Analytic))
     {
         return Err(SessionError::runtime(101, "weight type not allowed on ci"));
     }
@@ -1758,12 +1860,32 @@ pub fn exec_ci(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
     let sample = eval_row_selection(session, if_expr.as_deref(), in_range.as_ref())?;
     let w_ast = weight.as_ref().map(|w| parse_expr(&w.expr)).transpose()?;
     let used = UsedRows::new(sample, session.dataset().n_obs());
+    let text = |name: &String| {
+        let var = session.dataset().variable(name);
+        var.is_some_and(|var| !var.storage_type().is_numeric())
+    };
+    if exposure.as_ref().is_some_and(text) {
+        return Err(SessionError::runtime(402, "exposure() must be numeric"));
+    }
 
     // Clear stale `r()` returns before computing so an empty sample never leaks prior commands.
     session.r_returns_mut().clear();
     let alpha = (100.0 - level) / 100.0;
     for vname in &vars {
         let weight = w_kind.zip(w_ast.as_ref());
+        if is_poisson {
+            let counts = poisson_counts(session, vname, exposure.as_deref(), &used, weight)?;
+            let Some((total, events)) = counts else {
+                continue;
+            };
+            let (mean, se) = (events / total, events.sqrt() / total);
+            let [lb, ub] = poisson_limits(events, total, alpha).map(|x| x.unwrap_or(f64::NAN));
+            post_ci(session, [total, mean, se, lb, ub]);
+            session.write_output_line(&format!(
+                "{vname:>12} | Exposure={total}  Mean={mean:.6}  SE={se:.6}  [{lb:.6}, {ub:.6}]"
+            ));
+            continue;
+        }
         let (xs, ws) = weighted_numbers(session, vname, &used, weight)?;
         let n_eff: f64 = if w_kind == Some(WeightKind::Frequency) {
             ws.iter().sum()
@@ -1774,6 +1896,10 @@ pub fn exec_ci(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
             continue;
         }
         if xs.is_empty() {
+            // Black-box Stata 19.5: `ci proportions` skips it, unless it has shown a variable before.
+            if mode == "proportions" && session.r_returns().scalars.is_empty() {
+                continue;
+            }
             session.r_returns_mut().clear();
             set_r_num(session, "N", 0.0);
             if is_binom {
@@ -1799,7 +1925,7 @@ pub fn exec_ci(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
         if is_binom {
             let k = (mean * n_eff).round();
             let se = (mean * (1.0 - mean) / n_eff).sqrt();
-            let (lb, ub) = match prop_method.as_str() {
+            let (lb, ub) = match prop_method {
                 "wald" => {
                     let z = inv_normal_two_sided(level);
                     ((mean - z * se).max(0.0), (mean + z * se).min(1.0))
@@ -1956,15 +2082,42 @@ pub fn exec_ci(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
             }
         }
     }
+    if mode == "means" && session.r_returns().scalars.is_empty() {
+        post_ci(session, [f64::NAN; 5]);
+    }
+    let r = session.r_returns_mut();
+    if is_old {
+        let is_kept = |name: &str| !matches!(name, "level" | "proportion");
+        r.scalars.retain_names(is_kept);
+        r.scalar_order.retain(|name| is_kept(name));
+        return Ok(());
+    }
     // What every method leaves beside its numbers.
-    if !session.r_returns().scalars.is_empty() {
+    if !r.scalars.is_empty() {
+        let citype = match () {
+            () if is_binom => prop_method,
+            () if is_poisson => "poisson",
+            () => "normal",
+        };
+        r.set_macro("citype", citype);
+        if let Some(exposure) = exposure {
+            r.set_macro("exposure", exposure);
+        }
+        set_r_num(session, "level", level);
         if mode == "variances" {
             set_r_num(session, "Var_se", f64::NAN);
         }
-        let citype = if is_binom { &prop_method } else { "normal" };
-        session.r_returns_mut().set_macro("citype", citype);
     }
     Ok(())
+}
+
+/// The results of a mean: its number of observations or exposure, the mean, its standard error and
+/// the limits.
+fn post_ci(session: &mut StataSession, numbers: [f64; 5]) {
+    session.r_returns_mut().clear();
+    for (name, number) in ["N", "mean", "se", "lb", "ub"].into_iter().zip(numbers) {
+        set_r_num(session, name, number);
+    }
 }
 
 // =============================================================================================
