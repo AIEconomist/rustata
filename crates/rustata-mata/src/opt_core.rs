@@ -5,6 +5,7 @@
 use faer::Mat;
 
 use crate::opt_numderiv::{NO_DERIVATIVES, ValueOnly};
+pub use crate::row_loops::sweep_all_by_rows;
 
 /// Supported derivative-based optimization algorithms (matching Stata `[M-5] optimize()` and
 /// `[R] maximize`).
@@ -409,6 +410,8 @@ pub struct OptConfig {
     pub nrtol: f64,
     pub ignore_nrtol: bool,
     pub constraints: Option<ConstraintSystem>,
+    /// How the curvature is inverted.
+    pub sweeps: Sweeps,
 }
 
 impl Default for OptConfig {
@@ -423,6 +426,7 @@ impl Default for OptConfig {
             nrtol: 1e-5,
             ignore_nrtol: false,
             constraints: None,
+            sweeps: sweep_all_by_rows,
         }
     }
 }
@@ -665,10 +669,15 @@ pub fn sym_eigen_jacobi(a: &[f64], n: usize) -> (Vec<f64>, Vec<f64>) {
     ((0..n).map(|i| m[i * n + i]).collect(), v)
 }
 
+/// Sweeps the rows and columns of a symmetric `n x n` matrix that the function picks by the diagonal so
+/// far. The result has the bits of [`sweep_all_by_rows`], or those of its transpose: both cells `[i,j]`
+/// and `[j,i]` are averaged afterwards.
+pub type Sweeps = fn(&mut [f64], usize, &mut dyn FnMut(&[f64]) -> Option<usize>);
+
 /// Stata-compatible `invsym()` generalized inverse of a symmetric PSD `n x n` matrix via
 /// complete diagonal pivoting. Returns `(inv, rank)`.
 #[must_use]
-pub fn sym_invsym_pivoted(a: &[f64], n: usize) -> (Vec<f64>, usize) {
+pub fn sym_invsym_pivoted(a: &[f64], n: usize, sweeps: Sweeps) -> (Vec<f64>, usize) {
     const ABS_TOL: f64 = 1e-19;
     const REL_TOL: f64 = 1e-9;
     if n == 0 {
@@ -679,7 +688,7 @@ pub fn sym_invsym_pivoted(a: &[f64], n: usize) -> (Vec<f64>, usize) {
     let orig: Vec<f64> = (0..n).map(|i| m[i * n + i]).collect();
     let mut swept = vec![false; n];
     let mut rank = 0usize;
-    for _ in 0..n {
+    sweeps(&mut m, n, &mut |diagonal| {
         let mut best_k: Option<usize> = None;
         let mut best_d = 0.0f64;
         for k in 0..n {
@@ -687,7 +696,7 @@ pub fn sym_invsym_pivoted(a: &[f64], n: usize) -> (Vec<f64>, usize) {
                 continue;
             }
             let o = orig[k];
-            let d = m[k * n + k];
+            let d = diagonal[k];
             if o.is_finite()
                 && d.is_finite()
                 && o > ABS_TOL
@@ -699,13 +708,11 @@ pub fn sym_invsym_pivoted(a: &[f64], n: usize) -> (Vec<f64>, usize) {
                 best_k = Some(k);
             }
         }
-        let Some(k) = best_k else {
-            break;
-        };
+        let k = best_k?;
         swept[k] = true;
         rank += 1;
-        crate::row_loops::sweep_by_rows(&mut m, n, k);
-    }
+        Some(k)
+    });
     let mut out = vec![0.0; n * n];
     for i in 0..n {
         if !swept[i] {
@@ -1150,23 +1157,23 @@ fn identity(q: usize) -> Vec<f64> {
 /// The inverse of a negated Hessian (or of outer products of scores), and whether that passes for
 /// definite: by the pivot rule of `invsym()`, where a zero on the diagonal does not count. A matrix
 /// with missing elements has no inverse.
-fn curvature_inverse(info: &[f64], q: usize) -> (Vec<f64>, bool) {
+fn curvature_inverse(info: &[f64], q: usize, sweeps: Sweeps) -> (Vec<f64>, bool) {
     if info.iter().any(|x| !x.is_finite()) {
         return (vec![f64::NAN; q * q], false);
     }
-    let (inv, rank) = sym_invsym_pivoted(info, q);
+    let (inv, rank) = sym_invsym_pivoted(info, q, sweeps);
     let informed = (0..q).filter(|&i| info[i * q + i] != 0.0).count();
     (inv, rank >= informed)
 }
 
 /// Modified Marquardt: the diagonal grows, more each time, until the matrix passes for definite.
-fn marquardt_inverse(mut info: Vec<f64>, q: usize) -> Vec<f64> {
+fn marquardt_inverse(mut info: Vec<f64>, q: usize, sweeps: Sweeps) -> Vec<f64> {
     let mut grow = 1.1;
     loop {
         for x in info.iter_mut().step_by(q + 1) {
             *x += grow * x.abs();
         }
-        let (inv, definite) = curvature_inverse(&info, q);
+        let (inv, definite) = curvature_inverse(&info, q, sweeps);
         if definite || grow > 1e14 {
             return inv;
         }
@@ -1291,13 +1298,13 @@ fn evaluate_with_gradient<E, Ev: OptEvaluator<E>>(
     let sign = drv.sign;
     let hess_max = fe.hess.unwrap_or_else(|| vec![0.0; k * k]);
     let neg_h_full: Vec<f64> = hess_max.iter().map(|&x| -x).collect();
-    let (mut v_oim, rank_oim) = compute_v_from_info(&neg_h_full, k, cfg.constraints.as_ref());
+    let (mut v_oim, rank_oim) = compute_v_from_info(&neg_h_full, k, cfg);
     if hess_max.iter().any(|x| x.is_nan()) {
         v_oim.fill(f64::NAN);
     }
     let (v_opg, rank_opg) = match &fe.opg {
         Some(opg) => {
-            let (v, rk) = compute_v_from_info(opg, k, cfg.constraints.as_ref());
+            let (v, rk) = compute_v_from_info(opg, k, cfg);
             (Some(v), rk)
         }
         None => (None, 0),
@@ -1338,24 +1345,20 @@ fn evaluate_with_gradient<E, Ev: OptEvaluator<E>>(
     })
 }
 
-fn compute_v_from_info(
-    info_full: &[f64],
-    k: usize,
-    cns: Option<&ConstraintSystem>,
-) -> (Vec<f64>, usize) {
+fn compute_v_from_info(info_full: &[f64], k: usize, cfg: &OptConfig) -> (Vec<f64>, usize) {
     if info_full.iter().any(|x| !x.is_finite()) {
         return (vec![0.0; k * k], 0);
     }
-    match cns {
+    match &cfg.constraints {
         Some(c) => {
             if c.q == 0 {
                 return (vec![0.0; k * k], 0);
             }
             let info_red = c.project_sym(info_full);
-            let (v_red, rk) = sym_invsym_pivoted(&info_red, c.q);
+            let (v_red, rk) = sym_invsym_pivoted(&info_red, c.q, cfg.sweeps);
             (c.lift_sym(&v_red), rk)
         }
-        None => sym_invsym_pivoted(info_full, k),
+        None => sym_invsym_pivoted(info_full, k, cfg.sweeps),
     }
 }
 
@@ -1533,7 +1536,7 @@ fn optimize_with_gradient<E, Ev: OptEvaluator<E>>(
             }
         }
         if !info.is_empty() {
-            (inverse, definite) = curvature_inverse(&info, q);
+            (inverse, definite) = curvature_inverse(&info, q, cfg.sweeps);
         }
 
         if last.as_ref().is_some_and(|(_, _, little)| *little) {
@@ -1547,7 +1550,8 @@ fn optimize_with_gradient<E, Ev: OptEvaluator<E>>(
                     };
                     cur = full.or_scores(cur);
                 }
-                let (true_inverse, definite) = curvature_inverse(&negated(&cur.hess), q);
+                let (true_inverse, definite) =
+                    curvature_inverse(&negated(&cur.hess), q, cfg.sweeps);
                 size = scaled(&true_inverse, &project_grad(&cur.grad));
                 near = definite && size < cfg.nrtol;
             }
@@ -1583,7 +1587,7 @@ fn optimize_with_gradient<E, Ev: OptEvaluator<E>>(
             let d = mat_vec(&inverse, &g_red, q);
             drv.search(cns, &at, &d, [1.0, 0.125], 60)?.ok()
         } else if cfg.singular_h == SingularHMethod::ModifiedMarquardt {
-            inverse = marquardt_inverse(info, q);
+            inverse = marquardt_inverse(info, q, cfg.sweeps);
             let d = mat_vec(&inverse, &g_red, q);
             drv.search(cns, &at, &d, lengths(&d), 60)?.ok()
         } else {
@@ -1686,10 +1690,10 @@ fn optimize_with_gradient<E, Ev: OptEvaluator<E>>(
 
     let hess_max = cur.hess.unwrap_or_else(|| vec![0.0; k * k]);
     let neg_h_full: Vec<f64> = hess_max.iter().map(|&x| -x).collect();
-    let (v_oim, rank_oim) = compute_v_from_info(&neg_h_full, k, cfg.constraints.as_ref());
+    let (v_oim, rank_oim) = compute_v_from_info(&neg_h_full, k, cfg);
     let (v_opg, rank_opg) = match &cur.opg {
         Some(opg) => {
-            let (v, rk) = compute_v_from_info(opg, k, cfg.constraints.as_ref());
+            let (v, rk) = compute_v_from_info(opg, k, cfg);
             (Some(v), rk)
         }
         None => (None, 0),

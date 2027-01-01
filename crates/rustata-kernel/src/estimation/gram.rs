@@ -3197,9 +3197,8 @@ pub(crate) struct LargestFirst {
     pub(crate) tied: bool,
 }
 
-/// From this many columns on, [`LeftOver`] brings its cross products up to date for many columns at
-/// once.
-const MANY_COLUMNS: usize = 100;
+/// From this many columns on, a sweep of cross products brings them up to date for many pivots at once.
+pub(crate) const MANY_COLUMNS: usize = 100;
 
 /// Cross products of columns of which some were taken out, for [`sweep_largest_first`].
 struct LeftOver {

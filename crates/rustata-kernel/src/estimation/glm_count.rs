@@ -46,7 +46,7 @@ use crate::estimation::ml_common::{
     build_model_data, chi2_tail, cluster_groups, effective_n, embed, gather_x, invert_sym,
     is_ignorable_ml_option, kept_values, maximize, maximize_as_ml, opg_variance, parse_iterate,
     parse_vce, put, put_macros, put_weight_macros, rank_of_pivots, sandwich_rows,
-    screen_collinear_with_threads, sym_invsym_pivoted, wald,
+    screen_collinear_with_threads, sweep_many_by_rows, sym_invsym_pivoted, wald,
 };
 use crate::estimation::ml_constraints::{Restricted, is_constraints};
 use crate::estimation::predict::{
@@ -2184,7 +2184,10 @@ fn parse_glm_opts(cmd: &str, opts_raw: &str, default_level: f64) -> Result<GlmOp
         irls: false,
         ml_explicit: false,
         ltol: 1e-6,
-        ml: OptConfig::default(),
+        ml: OptConfig {
+            sweeps: sweep_many_by_rows,
+            ..OptConfig::default()
+        },
         power_link: false,
         max_iter: 16_000,
         max_iter_explicit: false,
