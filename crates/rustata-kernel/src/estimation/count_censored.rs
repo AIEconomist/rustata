@@ -2420,6 +2420,7 @@ fn exec_tnbreg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessi
         max_iter,
         tolerances: &tolerances,
         cancel: &cancel,
+        takes_inner: true,
     };
     // A `fit` that `or_from_elsewhere` checked, with the best of a few dispersions next to `b`.
     let checked = |prob: &TnbregMl, fit: MlFit, simpler: f64, runaway: bool, b: &[f64]| {

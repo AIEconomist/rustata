@@ -69,6 +69,26 @@ foreach seed in 1001 1002 {
 "#);
 }
 
+/// The likelihood rises without an end where one value of `x` has all the mean, and there it is
+/// higher than at the maximum that Stata finds.
+#[test]
+fn a_maximum_is_found_below_an_endless_ridge() {
+    run(r#"
+clear
+set seed 1
+quietly set obs 250
+generate double x = rnormal()
+generate double z = rnormal()
+generate double skip = rnormal()
+generate c = rpoisson(exp(.7 + .5 * x))
+quietly replace c = rpoisson(exp(3.95 + .1 * x))
+quietly replace c = rpoisson(exp(.2 + 1.2 * x) * rgamma(.5, 2))
+quietly tnbreg c x if c > 0, dispersion(constant)
+assert reldif(e(ll), -278.36051871) < 1e-9 & reldif(e(ll_0), -289.08714315) < 1e-7
+assert reldif(_b[x], 1.58696) < 1e-5 & reldif(_b[/lndelta], 2.33832) < 1e-5 & e(rank) == 3
+"#);
+}
+
 /// Calendar years, and counts of which few are above the limit.
 #[test]
 fn skewed_counts_above_high_limits() {

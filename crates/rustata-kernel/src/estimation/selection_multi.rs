@@ -1228,16 +1228,13 @@ fn exec_heckman_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
             design.columns.iter().map(|c| c.stripe.clone()).collect();
 
         // The test leaves out the slopes without a positive variance given everything else in the
-        // model and the slopes listed before them.
+        // model and the slopes that it takes before them.
         let is_constant =
             |c: &FittedColumnSpec| matches!(c.components.as_slice(), [FittedComponent::Constant]);
-        let (slopes, mut order): (Vec<usize>, Vec<usize>) =
+        let (slopes, others): (Vec<usize>, Vec<usize>) =
             (0..p_act).partition(|&a| a < px && !is_constant(&design.columns[kept_x[a]]));
-        order.extend(&slopes);
-        let is_tested = pivots_in_order(&v_act, p_act, &order);
-        let non_cons_x: Vec<usize> = (slopes.iter().filter(|&&a| is_tested[a]))
-            .map(|&a| kept_x[a])
-            .collect();
+        let tested = pivots_after(&v_act, p_act, &others, slopes);
+        let non_cons_x: Vec<usize> = tested.into_iter().map(|a| kept_x[a]).collect();
         let (chi2, df_m) = wald(&b_full, &v_full, k_total, &non_cons_x);
         let selambda = v_wl[px * p_w + px].sqrt();
 
@@ -2188,6 +2185,7 @@ fn exec_heckprobit_inner(session: &mut StataSession, rest: &str) -> Result<(), S
         max_iter,
         tolerances: &tolerances,
         cancel: &cancel,
+        takes_inner: false,
     };
     let far = fit.b[px + pz].abs() > 3.0;
     let fit = or_from_elsewhere(&prob, fit, ll_c, far, without_correlation, &call)?;
@@ -5412,25 +5410,40 @@ pub(crate) fn maximize_along_ml(
 /// The iterations that `ml` makes without `iterate()`.
 const ML_ITERATIONS: usize = 300;
 
-/// Which rows of the symmetric matrix `v` still have a positive pivot when they are swept in this
-/// order. The others are left out of the sweep.
-fn pivots_in_order(v: &[f64], p: usize, order: &[usize]) -> Vec<bool> {
+/// Those of `wanted` with a positive pivot, in ascending order, when the symmetric matrix `v` is swept
+/// by `others` and then by the largest pivot left among `wanted`.
+fn pivots_after(v: &[f64], p: usize, others: &[usize], mut wanted: Vec<usize>) -> Vec<usize> {
     let mut left = v.to_vec();
-    let mut is_pivot = vec![false; p];
-    for (at, &k) in order.iter().enumerate() {
+    let mut kept = Vec::new();
+    for at in 0..p {
+        let k = others.get(at).copied().unwrap_or_else(|| {
+            let size = |&a: &usize| left[a * p + a];
+            let largest = (1..wanted.len()).fold(0, |best, a| {
+                if size(&wanted[a]) > size(&wanted[best]) {
+                    a
+                } else {
+                    best
+                }
+            });
+            wanted.remove(largest)
+        });
         let pivot = left[k * p + k];
-        is_pivot[k] = pivot > 1e-19_f64.max(1e-9 * v[k * p + k]);
-        if !is_pivot[k] {
+        if pivot.is_nan() || pivot <= 1e-19_f64.max(1e-9 * v[k * p + k]) {
             continue;
         }
-        for &a in &order[at + 1..] {
-            let share = left[a * p + k] / pivot;
-            for &c in &order[at + 1..] {
-                left[a * p + c] -= share * left[k * p + c];
+        if at >= others.len() {
+            kept.push(k);
+        }
+        let row = left[k * p..(k + 1) * p].to_vec();
+        for a in 0..p {
+            let share = row[a] / pivot;
+            for (cell, by) in left[a * p..(a + 1) * p].iter_mut().zip(&row) {
+                *cell -= share * by;
             }
         }
     }
-    is_pivot
+    kept.sort_unstable();
+    kept
 }
 
 /// How `ml` was called, for [`or_from_elsewhere`].
@@ -5438,6 +5451,8 @@ pub(crate) struct MlCall<'a> {
     pub(crate) max_iter: usize,
     pub(crate) tolerances: &'a MlTolerances,
     pub(crate) cancel: &'a crate::session::CancelToken,
+    /// Take a maximum inside the range below a likelihood that rises without an end.
+    pub(crate) takes_inner: bool,
 }
 
 /// `fit`, or a higher maximum that the damped optimizer leads to from `start`.
@@ -5460,10 +5475,14 @@ pub(crate) fn or_from_elsewhere(
         max_iter,
         tolerances,
         cancel,
+        takes_inner,
     } = *call;
-    let sound = fit.converged && lowest_curvature(&fit.derivs.neg_h) > 1e-9;
+    let is_inner = |fit: &MlFit| {
+        let is_above = fit.derivs.ll > simpler + 1e-3;
+        fit.converged && is_above && lowest_curvature(&fit.derivs.neg_h) > 1e-9
+    };
     let stopped = !fit.converged && max_iter < ML_ITERATIONS;
-    if stopped || sound && !far && fit.derivs.ll > simpler + 1e-3 {
+    if stopped || !far && is_inner(&fit) {
         return Ok(fit);
     }
     let start = start();
@@ -5473,7 +5492,9 @@ pub(crate) fn or_from_elsewhere(
     let near = maximize_damped(problem, start, ML_ITERATIONS, cancel)?;
     let rounding = 1e-9 * fit.derivs.ll.abs().max(1.0);
     let higher = near.derivs.ll > fit.derivs.ll + 1e3 * rounding;
-    if fit.converged && !higher || near.derivs.ll < fit.derivs.ll - rounding {
+    let is_lower = near.derivs.ll < fit.derivs.ll - rounding;
+    let takes_lower = takes_inner && !fit.converged && is_inner(&near);
+    if fit.converged && !higher || is_lower && !takes_lower {
         return Ok(fit);
     }
     let on = maximize_along_ml(problem, near.b.clone(), max_iter, tolerances, false, cancel)?;

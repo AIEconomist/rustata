@@ -77,31 +77,32 @@ impl Div for Jet {
     }
 }
 
-/// `F` in `I_x(a, b) = x^a (1 - x)^b / (a B(a, b)) F` for `x < (a + 1) / (a + b + 2)`, by Lentz's
-/// method for the continued fraction of the incomplete beta function.
-fn fraction(x: f64, a: Jet, b: Jet) -> Jet {
+/// `F` in `I_x(a, b) = x^a (1 - x)^b / (a B(a, b)) F` for `x` up to `a / (a + b)`, by Lentz's
+/// method for the even part of the continued fraction of the incomplete beta function (Didonato and
+/// Morris 1992). Its terms are positive, so nothing cancels. `rest` is `1 - x`.
+fn fraction(x: f64, rest: f64, a: Jet, b: Jet) -> Jet {
     let one = Jet([1.0, 0.0, 0.0]);
     let sum = a + b;
-    let mut c = one;
-    let mut d = one / (one - sum * x / (a + 1.0));
-    let mut value = d;
-    for m in 1..200_000 {
-        let m = f64::from(m);
-        let at = a + 2.0 * m;
-        let even = (b + -m) * (m * x) / ((at + -1.0) * at);
-        d = one / (one + even * d);
-        c = one + even / c;
-        value = value * (d * c);
-        let odd = (a + m) * (sum + m) * -x / (at * (at + 1.0));
-        d = one / (one + odd * d);
-        c = one + odd / c;
-        let Jet([by, first, second]) = d * c;
-        value = value * Jet([by, first, second]);
+    let below = a * rest - b * x + 1.0;
+    let mut value = a * below / (a + 1.0);
+    let mut c = value;
+    let mut d = Jet([0.0; 3]);
+    for n in 1..100_000 {
+        let n = f64::from(n);
+        let at = a + (2.0 * n - 1.0);
+        let share = (b + -n) * (n * x) / at;
+        let top = (a + (n - 1.0)) * (sum + (n - 1.0)) * share * x / at;
+        let bottom = share + (a + n) * (below + n * (1.0 + rest)) / (at + 2.0) + n;
+        d = one / (bottom + top * d);
+        c = bottom + top / c;
+        let by = c * d;
+        value = value * by;
+        let Jet([by, first, second]) = by;
         if (by - 1.0).abs().max(first.abs()).max(second.abs()) <= 1e-15 {
             break;
         }
     }
-    value
+    a / value
 }
 
 /// A negative binomial distribution.
@@ -117,6 +118,9 @@ pub(crate) struct Shape {
 
 /// Up to this limit, the counts up to it are added one by one.
 const ONE_BY_ONE: usize = 2_000;
+
+/// Below this `r`, the probability above a limit is divided by `r`, so that no digits cancel.
+const SMALL_R: f64 = 0.1;
 
 impl Shape {
     /// With the mean `mu` and the dispersion `par`, `alpha` or `delta`.
@@ -163,7 +167,12 @@ impl Shape {
     /// Whether the counts above `limit` are the smaller part, roughly.
     fn is_low(self, limit: usize) -> bool {
         let a = (limit + 1) as f64;
-        self.x < (a + 1.0) / (a + self.r + 2.0)
+        // [`fraction`] is slow near 1, and `above_by_r` takes a small `r` from there.
+        let largest = match self.r < SMALL_R {
+            true => (a + 1.0) / (a + self.r + 2.0),
+            false => a / (a + self.r),
+        };
+        self.x < largest
     }
 
     /// The sum of the probabilities up to `limit` as a share of the one at `limit`.
@@ -174,7 +183,7 @@ impl Shape {
             // `I_rest(r, above)` has the probability of `above`, times `above / r`, as its factor.
             let y = limit as f64;
             let by = Jet([(y + r) / r, -y / r, y / r]) * x;
-            return fraction(rest, Jet([r; 3]), above) * by;
+            return fraction(rest, x, Jet([r; 3]), above) * by;
         }
         let (mut term, mut first, mut second) = (1.0, 0.0, 0.0);
         let mut sums = [1.0, 0.0, 0.0];
@@ -237,11 +246,11 @@ impl Shape {
         // `by_z` is `a P(Y = a) / P(Y > limit)`.
         let ([ln_s, by_l, by_ll], by_z) = if self.is_low(limit) {
             let shape = Jet([r; 3]);
-            let share = fraction(x, Jet([a, 0.0, 0.0]), shape);
+            let share = fraction(x, rest, Jet([a, 0.0, 0.0]), shape);
             let [ln_f, first, second] = share.ln();
             let ln_s = ln_at + ln_f;
             ([ln_s, at + first, at_twice + second], a / share.0[0])
-        } else if r < 0.1 {
+        } else if r < SMALL_R {
             let [ln_d, first, second] = self.above_by_r(limit).ln();
             let none = r * ln_rest;
             let ln_s = none + r.ln() + ln_d;
@@ -283,14 +292,16 @@ impl Shape {
         };
         let odds = 1.0 / (-ln_zero).exp_m1();
         let (by_z, by_l) = (-r * x, ln_zero);
-        let second = |of_both: f64, product: f64| -odds * (of_both + (1.0 + odds) * product);
+        // `odds` goes to each factor, so that no product of two tiny ones becomes 0.
+        let second =
+            |of_both: f64, a: f64, b: f64| -odds * of_both - odds * a * b - (odds * a) * (odds * b);
         [
             ln_s,
             -odds * by_z,
             -odds * by_l,
-            second(by_z * rest, by_z * by_z),
-            second(by_z, by_z * by_l),
-            second(by_l, by_l * by_l),
+            second(by_z * rest, by_z, by_z),
+            second(by_z, by_z, by_l),
+            second(by_l, by_l, by_l),
         ]
     }
 }
@@ -530,6 +541,49 @@ mod tests {
                     -0.09927453880690403,
                 ],
             ),
+            // Means next to the limit, and nearly a Poisson distribution.
+            (
+                1,
+                1.0986122886571097,
+                -25.328436022934504,
+                Mean,
+                [
+                    -0.22207945951183736,
+                    0.5595088335028495,
+                    -5.595088334852242e-12,
+                    -0.8725589682353199,
+                    3.329571798237462e-13,
+                    -5.595088334771645e-12,
+                ],
+            ),
+            (
+                50,
+                3.9512437185704274,
+                -25.328436022934504,
+                Mean,
+                [
+                    -0.5556874480477852,
+                    4.910374165497081,
+                    -4.910374162013993e-11,
+                    -29.022148605316126,
+                    -9.864757965125265e-10,
+                    -4.9103741589487916e-11,
+                ],
+            ),
+            (
+                3,
+                1.6094379114331006,
+                -19.11382792551331,
+                Constant,
+                [
+                    -0.30792004120975647,
+                    0.954958134405772,
+                    -9.549581280369988e-10,
+                    -1.8669031604542952,
+                    4.344659535571361e-10,
+                    -9.549581244924726e-10,
+                ],
+            ),
         ];
         for (limit, eta, theta, disp, expected) in cases {
             let got = above_limit(limit, eta, theta, disp);
@@ -540,6 +594,12 @@ mod tests {
                     "{limit} {eta} {theta} {disp:?}: term {term} {got} not {expected}"
                 );
             }
+        }
+        // A mean so small that its square is 0.
+        for disp in [Mean, Constant] {
+            let [ln_s, by_eta, by_theta, seconds @ ..] = above_limit(0, -400.0, 0.5, disp);
+            assert!(ln_s < -390.0 && (by_eta - 1.0).abs() < 1e-12 && by_theta < 1e-12);
+            assert!(seconds[0].abs() < 1e-12 && seconds[1].abs() < 1e-12);
         }
         // Every count above 0 is as likely as all those after it.
         let halves = above_limit(55, 0.0, 0.0, Mean)[0];

@@ -70,7 +70,7 @@ generate many = rpoisson(exp(5.5 + .5 * x + .05 * (year - 2009)) * rgamma(2, .5)
 /// correlation and the test, and parts of `e(V)`.
 const SELECTED: &str = r#"
 clear all
-matrix FITS = J(21, 13, .)
+matrix FITS = J(42, 13, .)
 local at 0
 quietly foreach sample in "109 45 -0.8 1 0.5" "132 30 0.3 1 1.5" "137 60 -0.8 1 0.5" "143 60 -0.8 -1 1.5" "174 30 0.3 -1 1" "298 45 0.3 -1 0.5" "334 45 0.3 -1 0.5" {
     tokenize `sample'
@@ -83,7 +83,8 @@ quietly foreach sample in "109 45 -0.8 1 0.5" "132 30 0.3 1 1.5" "137 60 -0.8 1 
     generate double u = rnormal()
     generate byte s = `3' + .4 * z + .3 * x + u > 0
     generate double y = 1 + x + `4' * exp(`5' * u) if s
-    foreach list in "" "x" "x x2" {
+    generate double small = x2 / 1000
+    foreach list in "" "x" "x x2" "x2 x" "x small" "z x2 x" {
         local ++at
         ereturn clear
         capture heckman y `list', select(s = x) twostep rhoforce
