@@ -161,6 +161,8 @@ fn poisson_intervals_of_ci() {
 fn versions_that_ci_follows() {
     let script = r#"
 clear all
+capture ci means
+local without_variables = _rc
 set obs 20
 generate double x = mod(_n * 13, 29) / 7
 generate rc = .
@@ -202,8 +204,9 @@ version 19
 user 10
 capture cii 50 10
 replace rc = _rc in 11
+replace rc = `without_variables' in 12
 keep rc
-keep in 1/11
+keep in 1/12
 * @OBSERVE
 "#;
     let case = DiffCase::new("versions_that_ci_follows", script).compare_dataset(true);

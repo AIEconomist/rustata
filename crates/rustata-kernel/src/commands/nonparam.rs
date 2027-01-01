@@ -1851,7 +1851,10 @@ pub fn exec_ci(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
         return Err(SessionError::runtime(101, "weight type not allowed on ci"));
     }
     let (var_raw, if_expr, in_range) = extract_if_in(&body)?;
-    let vars = numeric_as_listed(session, &var_raw)?.0;
+    let (vars, texts) = numeric_as_listed(session, &var_raw)?;
+    if vars.is_empty() && texts.is_empty() {
+        return Err(SessionError::runtime(100, "there are no variables"));
+    }
     if method.is_some() && !is_binom || is_poisson && is_binom {
         return Err(SessionError::syntax(
             "these options of ci may not be combined",
