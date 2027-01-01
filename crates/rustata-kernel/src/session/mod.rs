@@ -1028,6 +1028,8 @@ pub struct StataSession {
     user_version: Version,
     /// `_caller()`: `c(version)` where the running program or do-file was called.
     caller_version: f64,
+    /// Whether a command runs that reads dates by its own version, not by `version`.
+    own_dates: bool,
     default_numeric_type: StataStorageType,
     /// `set varabbrev on|off` (`c(varabbrev)`): whether varlists accept unique abbreviations.
     varabbrev: bool,
@@ -1317,6 +1319,7 @@ impl StataSession {
             version: Version::new("19.5"),
             user_version: Version::new("19.5"),
             caller_version: 19.5,
+            own_dates: false,
             default_numeric_type: StataStorageType::Float,
             varabbrev: true,
             matsize: 400,
@@ -3047,6 +3050,25 @@ impl StataSession {
     pub(crate) fn set_versions(&mut self, versions: [Version; 2]) {
         [self.version, self.user_version] = versions;
         self.tell_user_version();
+    }
+
+    /// Whether `date()` and `daily()` follow the rule of old do-files, see
+    /// [`rustata_mata::stdlib::DateMask::old`].
+    pub(crate) fn has_old_dates(&self) -> bool {
+        !self.own_dates && self.version_num() < 10.0
+    }
+
+    /// `run` something that reads dates by its own, new version.
+    pub(crate) fn with_own_dates<T>(&mut self, run: impl FnOnce(&mut Self) -> T) -> T {
+        let outer = self.replace_own_dates(true);
+        let result = run(self);
+        self.replace_own_dates(outer);
+        result
+    }
+
+    /// Set whether dates are read as under a new version, and return what held before.
+    pub(crate) fn replace_own_dates(&mut self, own: bool) -> bool {
+        std::mem::replace(&mut self.own_dates, own)
     }
 
     /// The value of `_caller()`.

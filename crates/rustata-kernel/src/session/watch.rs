@@ -1224,6 +1224,7 @@ impl StataSession {
             version,
             user_version,
             caller_version,
+            own_dates,
             default_numeric_type,
             varabbrev,
             matsize,
@@ -1272,6 +1273,7 @@ impl StataSession {
             && *version == base.version
             && *user_version == base.user_version
             && caller_version.to_bits() == base.caller_version.to_bits()
+            && *own_dates == base.own_dates
             && *default_numeric_type == base.default_numeric_type
             && *varabbrev == base.varabbrev
             && *matsize == base.matsize
