@@ -59,6 +59,15 @@ fn robust_variance_of_large_effects() {
     compare(case);
 }
 
+/// An index of less than -18 in the direction of the outcome counts as -18 in these variances.
+#[test]
+fn robust_variance_with_hardly_possible_outcomes() {
+    let case = DiffCase::new("xt_binary_effects_robust_unlikely", UNLIKELY)
+        .require_matrices(["V"])
+        .tolerances(1e-7, 1e-5);
+    compare(case);
+}
+
 /// With large effects the nodes of a panel can have more than one place to rest, and the bread need
 /// not be positive definite. In long panels, the likelihood underflows at the outermost nodes, and
 /// Stata's variance is rounding noise. It is not known then. The fit itself is.
@@ -74,6 +83,7 @@ fn robust_variance_that_is_not_known() {
         &few,
         &usual,
         TINY,
+        HIDDEN,
     ] {
         let error = session.run_script(fit).expect_err("no robust variance");
         assert_eq!(error.rc(), 498, "{error}");
@@ -185,6 +195,50 @@ generate double z = runiform() < .5
 generate byte y = .2 + .7 * x - .4 * z + u + rnormal() > 0
 quietly xtset id
 xtprobit y x z, vce(robust)
+";
+
+const UNLIKELY: &str = r#"
+matrix V = J(1, 6, .)
+foreach fit in "7402 4.5 5 0 robust" "7402 4.5 5 0 cluster area" "7406 4.5 5 0 robust" "3108 5 0 55 robust" ///
+    "3108 5 0 65 cluster area" "7402 1.5 5 0 robust" {
+    tokenize "`fit'"
+    args seed size spread shift vce id
+    foreach method in mvaghermite ghermite {
+        clear
+        set seed `seed'
+        quietly set obs 50
+        generate id = _n
+        generate area = ceil(id / 5)
+        generate double u = rnormal() * `size'
+        quietly expand 25
+        generate double x = rnormal() + cond(id == 1, `shift', 0)
+        generate double z = runiform() < .5
+        generate double off = rnormal() * `spread'
+        generate byte y = .2 + .7 * x - .4 * z + off + u + rlogistic() > 0
+        quietly replace y = 1 - y if runiform() < .005
+        if `shift' quietly replace y = 0 if id == 1 & _n <= 5
+        quietly xtset id
+        quietly xtlogit y x z, offset(off) vce(`vce' `id') intmethod(`method')
+        matrix S = e(V)
+        matrix V = V \ (S[1, 1], S[2, 2], S[3, 3], S[4, 4], S[1, 4], S[3, 4])
+    }
+}
+"#;
+
+const HIDDEN: &str = r"
+clear
+set seed 3307
+quietly set obs 50
+generate id = _n
+generate double u = rnormal() * 4.5
+quietly expand 100
+generate double x = rnormal()
+generate double z = runiform() < .5
+generate double off = cond(id == 1, 25, 0)
+generate byte y = .2 + .7 * x - .4 * z + off + u + rlogistic() > 0
+quietly replace y = 0 if id == 1 & _n <= 5
+quietly xtset id
+xtlogit y x z, offset(off) vce(robust)
 ";
 
 const LARGE: &str = r#"

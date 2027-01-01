@@ -95,8 +95,8 @@ struct PanelMl<'a> {
     nodes: (Vec<f64>, Vec<f64>),
     /// The nodes follow mean and variance of the effect given the outcomes (`mvaghermite`).
     adaptive: bool,
-    /// Black-box: for `vce(robust)` and `vce(cluster)`, `probit` counts an outcome further away than
-    /// 6 as if it were at 6.
+    /// Black-box: for `vce(robust)` and `vce(cluster)`, an outcome further away than 6 (`probit`) or
+    /// 18 (`logit`) counts as if it were there. Likely outcomes have no limit.
     near: bool,
     shares: PanelShares,
     state: Mutex<State>,
@@ -189,21 +189,32 @@ impl PanelMl<'_> {
             Some([d1, d2]) => rows.add_lls_with_derivs(effects, &mut sums, [d1, d2]),
             None => rows.add_lls(effects, &mut sums),
         }
-        if self.near && matches!(link, Link::Probit) {
+        if self.near {
+            let far = match link {
+                Link::Logit => 18.0,
+                Link::Probit => 6.0,
+            };
             let n = rows.signs.len();
             for (node, (sum, effect)) in sums.iter_mut().zip(effects).enumerate() {
                 let index = rows.signs.iter().zip(rows.index);
-                let at: Vec<f64> = index.map(|(sign, eta)| sign * (eta + effect)).collect();
-                if at.iter().all(|t| *t >= -6.0) {
+                let at = index.map(|(sign, eta)| sign * (eta + effect));
+                if at.clone().all(|t| t >= -far) {
                     continue;
                 }
-                *sum = 0.0;
-                for (k, t) in at.iter().enumerate() {
-                    let (ll, mills, slope) = ln_norm_cdf_inv_mills_and_deriv(t.max(-6.0));
-                    *sum += ll;
-                    if let Some([d1, d2]) = derivs.as_mut().filter(|_| *t < -6.0) {
-                        (d1[node * n + k], d2[node * n + k]) = (rows.signs[k] * mills, slope);
+                let cut = at.zip(rows.signs).map(|(t, sign)| sign * t.max(-far));
+                let rows = PanelRows {
+                    index: &cut.collect::<Vec<f64>>(),
+                    ..rows
+                };
+                let (none, sum) = ([0.0], std::slice::from_mut(sum));
+                sum[0] = 0.0;
+                match &mut derivs {
+                    Some([d1, d2]) => {
+                        let own = node * n..(node + 1) * n;
+                        let own = [&mut d1[own.clone()], &mut d2[own]];
+                        rows.add_lls_with_derivs(&none, sum, own);
                     }
+                    None => rows.add_lls(&none, sum),
                 }
             }
         }
