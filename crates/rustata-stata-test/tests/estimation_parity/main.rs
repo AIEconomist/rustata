@@ -11,6 +11,7 @@ mod aie314_technique_rest;
 mod anova_many_rows;
 mod areg;
 mod areg_cluster_parity;
+mod calendar_year_likelihood_parity;
 mod coefficient_table_parity;
 mod collinear_levels;
 #[path = "../common/mod.rs"]
