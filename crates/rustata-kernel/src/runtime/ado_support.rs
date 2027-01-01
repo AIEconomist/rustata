@@ -5450,7 +5450,11 @@ pub(crate) struct KnownCommand<'a> {
 
 /// Looks `word` up in the lists that the dispatcher and `unabcmd` go by.
 pub(crate) fn known_command<'a>(session: &StataSession, word: &'a str) -> Option<KnownCommand<'a>> {
-    let listed = listed_command(word);
+    let listed = match word {
+        "exp" | "expo" | "expor" => Some("export"),
+        "imp" | "impo" | "impor" => Some("import"),
+        _ => listed_command(word),
+    };
     let name = listed.unwrap_or(word);
     let runs = super::full_command(session, word).is_some()
         || [word, name].iter().any(|&word| {
@@ -5458,6 +5462,7 @@ pub(crate) fn known_command<'a>(session: &StataSession, word: &'a str) -> Option
                 || word != "." && super::classify_prefix_word(word).is_some()
                 || crate::commands::data_glue::windows::opens_window(word)
                 || crate::commands::help::handles(word)
+                || word == "webuse"
         });
     // `area` and `bar` are listed as plots of `twoway`, not as commands.
     let known = runs || listed.is_some() || super::is_builtin_command(word);

@@ -1065,6 +1065,7 @@ impl StataSession {
             workspace_policy: _,
             shell_policy: _,
             network_policy: _,
+            webuse_address: _,
             current_plot_name: _,
             plot_counter: _,
         } = self;

@@ -49,6 +49,7 @@ use crate::session::{
 };
 
 mod files;
+pub(crate) use files::{is_web_address, writes_to_the_web};
 mod misc;
 mod putdocx;
 mod unzip;
