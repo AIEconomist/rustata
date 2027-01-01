@@ -18,6 +18,7 @@ use crate::estimation::bootstrap::{
 };
 use crate::estimation::result::{is_level_option, parse_level_option};
 use crate::estimation::rolling::{f64_to_column, save_rolling_dataset};
+use crate::estimation::sample::{extract_raw_weight_clause, refuse_random_weight};
 use crate::estimation::simulate::{first_form_title, group_list, group_stats, leading_quote};
 use crate::runtime::expr::{Expr, parse_expr};
 use crate::runtime::{is_own_program, peel_prefixes, split_command_word};
@@ -54,9 +55,12 @@ fn parse_statsby_options(raw: &str) -> Result<StatsbyOptions, SessionError> {
     for opt in parse_options(raw)? {
         let lower = opt.name.to_ascii_lowercase();
         let arg = opt.arg.as_deref();
-        if lower == "by" {
+        if lower == "by" && arg.is_some() {
             let text = arg.unwrap_or_default().trim();
             let (vars_part, sub_part) = split_options(text);
+            if vars_part.trim().is_empty() && !text.is_empty() {
+                return Err(SessionError::runtime(102, "too few variables specified"));
+            }
             for sub in parse_options(sub_part)? {
                 let sl = sub.name.to_ascii_lowercase();
                 if opt_matches(&sl, "missing", 1) {
@@ -470,7 +474,11 @@ pub(super) fn list_reads_rows(data: &StataDataset, items: &[ExpItem]) -> bool {
             Expr::Num(_) | Expr::Str(_) | Expr::Coef(_) => false,
             Expr::Ident(name) => name == "_N" || resolve_varlist(data, name, false).is_ok(),
             Expr::TsVar { .. } | Expr::Subscript { .. } => true,
-            Expr::Call { args, .. } => args.iter().any(|arg| reads(data, arg)),
+            Expr::Call { name, args } => match (name.as_str(), &args[..]) {
+                ("c", [Expr::Ident(what)]) => what == "N",
+                ("e" | "r" | "s" | "c" | "scalar" | "return", _) => false,
+                _ => args.iter().any(|arg| reads(data, arg)),
+            },
             Expr::Unary { expr, .. } => reads(data, expr),
             Expr::Binary { left, right, .. } => reads(data, left) || reads(data, right),
         }
@@ -481,20 +489,28 @@ pub(super) fn list_reads_rows(data: &StataDataset, items: &[ExpItem]) -> bool {
     })
 }
 
-/// Black-box Stata 19.5: `statsby` sorts `tsset` data by their panel and time first, and they stay so.
-/// The old places of the rows, or `None` if nothing moved.
-fn sort_by_time(session: &mut StataSession) -> Option<Vec<usize>> {
-    let data = session.dataset();
-    let keys = data.ts_panel().into_iter().chain(data.ts_var());
-    let keys: Vec<usize> = keys.filter_map(|name| data.variable_index(name)).collect();
+/// The panel and time variables of `tsset` data, or `None` if there is no time variable or one of them
+/// has been dropped.
+fn time_keys(data: &StataDataset) -> Option<Vec<usize>> {
     data.ts_var()?;
-    let order = session.sort_order_of(data, &keys, 0, data.n_obs(), false)?;
-    let names = keys.iter().map(|&key| data.variables()[key].name.clone());
-    let (names, mut data) = (names.collect(), data.clone());
-    data.permute_rows_unchecked_with_threads(&order, session.processors());
-    data.set_sort_keys(names);
-    session.set_dataset(data);
-    Some(order)
+    let keys = data.ts_panel().into_iter().chain(data.ts_var());
+    keys.map(|name| data.variable_index(name)).collect()
+}
+
+/// Black-box Stata 19.5: `tsset` data are sorted by their panel and time where other data are sorted by
+/// the group, see [`sort_by_group`].
+fn sort_by_time(
+    session: &StataSession,
+    data: &mut StataDataset,
+    place: &mut [usize],
+    keys: &[usize],
+) {
+    if let Some(order) = session.sort_order_of(data, keys, 0, place.len(), false) {
+        data.permute_rows_unchecked_with_threads(&order, session.processors());
+        (order.iter().enumerate()).for_each(|(new, &old)| place[old] = new);
+    }
+    let name = |&key: &usize| data.variables()[key].name.clone();
+    data.set_sort_keys(keys.iter().map(name).collect());
 }
 
 /// Reads the programs that `command` calls by name from their files, as [`split_prefixes`] knows
@@ -586,8 +602,10 @@ pub fn exec_statsby(
     let opts = parse_statsby_options(opts_text)?;
     let exp_text = group_list(&exp_text)?;
     if old {
-        if if_expr.is_some() || in_range.is_some() {
-            return Err(SessionError::runtime(101, "if and in not allowed"));
+        let (main, _) = split_options_relocated(&command)?;
+        let weight = extract_raw_weight_clause(&mask_strings(&main)).1;
+        if if_expr.is_some() || in_range.is_some() || weight.is_some() {
+            return Err(SessionError::runtime(101, "if, in and weights not allowed"));
         }
         if exp_text.trim().is_empty() || find_top_level(&exp_text, '/').is_some() {
             return Err(SessionError::runtime(198, "expression list invalid"));
@@ -633,7 +651,7 @@ pub fn exec_statsby(
     }
     let mut parsed_items = parse_exp_list(&exp_text)?;
     name_expressions(&mut parsed_items, "_stat")?;
-    let mut statsby_mask = eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
+    let statsby_mask = eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
 
     // Extract any `if`/`in` qualifiers on the subcommand itself and evaluate them on the
     // ORIGINAL dataset (preserving `_n`, `_N`, and `in f/l` observation-relative semantics)
@@ -652,10 +670,10 @@ pub fn exec_statsby(
         let (main, options) = split_options_relocated(equation)?;
         // The weight is found with the strings hidden; `|| id:if` gets the blank it lacks.
         let hidden = mask_strings(&main);
-        let weight = crate::estimation::sample::extract_raw_weight_clause(&hidden).1;
+        let weight = extract_raw_weight_clause(&hidden).1;
         let weight = weight.unwrap_or_default();
         let expression = weight.split_once('=').map_or("", |(_, exp)| exp);
-        crate::estimation::sample::refuse_random_weight(expression.trim_end_matches(']'))?;
+        refuse_random_weight(expression.trim_end_matches(']'))?;
         weight_reads |= weight_reads_rows(&weight);
         let (main, tail) = main.split_at(hidden.find(&weight).unwrap_or(0));
         let (weight, tail) = tail.split_at(weight.len());
@@ -704,12 +722,6 @@ pub fn exec_statsby(
     };
     seen = (seen.0 || if_expr.is_some(), seen.1 || in_range.is_some());
 
-    // `if` and `in` count in the order from before.
-    if let Some(order) = sort_by_time(session) {
-        for mask in [&mut statsby_mask, &mut cmd_mask, &mut in_mask] {
-            *mask = order.iter().map(|&row| mask[row]).collect();
-        }
-    }
     let by_indices: Vec<usize> = by_vars
         .iter()
         .map(|name| {
@@ -804,7 +816,10 @@ pub fn exec_statsby(
         let result = run(session, command);
         session.set_output_enabled(output);
         let results = session.e_returns();
-        has_fits |= !results.scalars.is_empty() || !results.macros.is_empty();
+        let fits = !results.scalars.is_empty()
+            || !results.macros.is_empty()
+            || !results.matrices.is_empty();
+        has_fits |= fits;
         let mut sample = None;
         if reads_sample.get() {
             session.materialize_deferred_esample();
@@ -816,7 +831,7 @@ pub fn exec_statsby(
             });
         }
         session.set_dataset(original.clone());
-        if sample.is_some() {
+        if sample.is_some() || fits && reads_sample.get() {
             session.set_e_sample(sample)?;
         }
         result
@@ -824,9 +839,18 @@ pub fn exec_statsby(
     // Stata runs the command on all of the data, `if` in the group. The rows of the group alone
     // give the same and are fewer, unless they cut a time series and the command looks at the
     // periods around them.
-    let series = Series::new(&unsorted);
-    let any_cut =
-        groups.iter().any(|rows| series.cut_by(rows)) || opts.total && series.cut_by(&total_rows);
+    let mut series = Series::new(&unsorted);
+    let time = time_keys(&unsorted);
+    let sorted = unsorted.sort_keys();
+    let in_order = |keys: &Vec<usize>| {
+        keys.len() <= sorted.len()
+            && (keys.iter().zip(sorted)).all(|(&key, name)| unsorted.variables()[key].name == *name)
+    };
+    let out_of_order = time.as_ref().is_some_and(|keys| !in_order(keys));
+    // Data that are not in the order of the time stop a command with lags.
+    let any_cut = out_of_order
+        || groups.iter().any(|rows| series.cut_by(rows))
+        || opts.total && series.cut_by(&total_rows);
     let other_periods =
         prefixed || needs_all || any_cut && (stored || looks_at_other_periods(&command[start..]));
     // Black-box Stata 19.5: an older model stays, and without a list of expressions Stata takes its
@@ -881,19 +905,23 @@ pub fn exec_statsby(
         // A program sees the order of the groups, and so do the data that stay in memory.
         let mut place = all.clone();
         let stay = !opts.clear && opts.saving.is_some();
-        let sorts =
-            unsorted.ts_var().is_none() && !by_vars.is_empty() && (needs_all || stay || list_reads);
+        let sorts = time.is_none() && !by_vars.is_empty() && (needs_all || stay || list_reads);
         if !sorts {
             session.inner_sort_of_kept(&kept, &by_vars);
-        } else {
-            sort_by_group(
-                session,
-                &mut original,
-                &mut place,
-                &kept,
-                &by_indices,
-                takes_in,
-            );
+        }
+        if sorts || time.is_some() {
+            match &time {
+                Some(keys) => sort_by_time(session, &mut original, &mut place, keys),
+                None => sort_by_group(
+                    session,
+                    &mut original,
+                    &mut place,
+                    &kept,
+                    &by_indices,
+                    takes_in,
+                ),
+            }
+            series = Series::new(&original);
             for rows in [&mut kept_rows, &mut total_rows] {
                 rows.iter_mut().for_each(|row| *row = place[*row]);
                 rows.sort_unstable();
@@ -1034,10 +1062,11 @@ pub fn exec_statsby(
         };
 
         // Stata runs `total` first, and groups with an `in` in the order of the data.
+        let mut runs: Vec<&[usize]> = groups.iter().collect();
         if opts.total {
+            reads_sample.set(reads_sample.get() || runs.is_empty());
             run_subset(&total_rows, None)?;
         }
-        let mut runs: Vec<&[usize]> = groups.iter().collect();
         if cut_groups == CutGroups::Ranges {
             runs.sort_by_key(|rows| rows[0]);
         }

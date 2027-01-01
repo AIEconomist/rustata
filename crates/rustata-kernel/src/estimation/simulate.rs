@@ -127,8 +127,16 @@ pub(super) fn typed_command(text: &str) -> Result<String, SessionError> {
 
 /// Whether there is an operator outside parentheses. Only `/` can be in a list without them.
 fn has_operator(list: &str) -> bool {
-    let mut operators = "+-*^<>&|!,".chars();
-    operators.any(|c| find_top_level(list, c).is_some())
+    let list = list.replace("==", "~");
+    let mut operators = "+-*^<>&|!~,".chars();
+    operators.any(|c| find_top_level(&list, c).is_some())
+}
+
+/// Whether the text before a quote ends in an operator, as `s==`. A single `=` follows a name.
+fn ends_in_operator(text: &str) -> bool {
+    let text = text.trim_end();
+    let text = text.strip_suffix('=').unwrap_or(text);
+    text.ends_with(['+', '-', '*', '/', '^', '<', '>', '&', '|', '!', '~', '='])
 }
 
 /// The expression list without the quotes that can be around any piece of it.
@@ -139,7 +147,7 @@ pub(super) fn unquoted_list(list: &str) -> Result<String, SessionError> {
             Some((piece, _)) if depth == 0 && find_top_level(piece, ',').is_some() => {
                 return Err(fail(7, "',' found where expression expected"));
             }
-            Some((piece, _)) if depth == 0 && has_operator(piece) => {
+            Some((piece, _)) if depth == 0 && (has_operator(piece) || ends_in_operator(&out)) => {
                 return Err(fail(198, "expression list invalid"));
             }
             Some((piece, rest)) if depth == 0 => {

@@ -7023,7 +7023,7 @@ fn exec_system_inner(
 
     for OptionToken { name, arg, .. } in split_option_tokens(opts_raw) {
         let lower = name.to_ascii_lowercase();
-        if matches!(&*lower, "corr" | "cor") && arg.is_none() {
+        if (lower == "corr" || name == "cor" && cmd == "sureg") && arg.is_none() {
             want_corr = true;
         } else if lower == "nocorr" && arg.is_none() && cmd == "sureg" {
             saw_nocorr = true;

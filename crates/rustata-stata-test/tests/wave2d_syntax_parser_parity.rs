@@ -24256,6 +24256,53 @@ tried statsby n=id[3] k=id, by(g) clear total: summarize x in 5/40
 quietly tsset id
 quietly sort x id
 tried statsby m=r(mean) in 5/40, by(g) clear: summarize x [aw=_n]
+* The total comes before the sort by time, and so does the error of a lag in unsorted data.
+tried statsby m=r(mean) a=id[1] in 5/40, by(g) clear total: summarize x
+tried statsby m=r(mean) a=id[1], by(g) clear total: summarize x [aw=_n]
+foreach command in "regress y2 L.x" "summarize x" {
+    capture statsby r(r2), by(g) saving(groups, replace): `command'
+    frame post out ("`command': `: sortedby'") (_rc) (id[1])
+}
+* A time or panel variable that is gone does not sort the data.
+quietly bysort o (id): gen place = _n
+foreach gone in o place {
+    preserve
+    quietly xtset o place
+    drop `gone'
+    sort g x id
+    tried statsby a=id[1] m=r(mean), by(g) clear: summarize x [aw=_n]
+    quietly statsby r(mean), by(g) saving(groups, replace): summarize x
+    frame post out ("without `gone': `: sortedby'") (id[1]) (id[60])
+    restore
+}
+* Names of results are no variables, but c(N) reads the data.
+gen N_obs = _n
+quietly tsset id
+tried rolling e(N) n=c(N), window(20) stepsize(20) clear: regress y2 x
+foreach list in `"m=s=="even""' `"m=(s=="even")"' {
+    preserve
+    gen s = "odd"
+    gen even = "odd"
+    tried statsby `list', by(g) clear: summarize x
+    restore
+}
+foreach options in "by" "by(, missing)" "by( )" {
+    tried statsby r(mean), `options' clear: summarize x
+}
+* The total is the last fit if there is no group. Matrices alone are results too.
+program matrices, eclass
+    ereturn clear
+    matrix M = (7, 2)
+    ereturn matrix M = M
+end
+quietly regress y2 z
+quietly statsby m=(el(e(M),1,1)), by(o) saving(groups, replace): matrices
+quietly count if e(sample)
+frame post out ("matrices: `e(cmd)'") (r(N)) (el(e(M),1,1))
+quietly replace g = .
+quietly statsby _b, by(g) total saving(groups, replace): regress y2 x
+quietly count if e(sample)
+frame post out ("total: `e(cmd)'") (r(N)) (e(N))
 frame change out
 "##,
     ]

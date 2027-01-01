@@ -9,7 +9,7 @@
     "sample": null,
     "dataset": {
       "dataset_label": null,
-      "n_obs": 105,
+      "n_obs": 121,
       "variables": [
         {
           "name": "found",
@@ -440,6 +440,70 @@
             {
               "kind": "str",
               "value": "statsby m=r(mean) in 5/40, by(g) clear: summarize x [aw=_n]: g m 2  r(mean)"
+            },
+            {
+              "kind": "str",
+              "value": "statsby m=r(mean) a=id[1] in 5/40, by(g) clear total: summarize x: m a 3  r(mean) id[1]"
+            },
+            {
+              "kind": "str",
+              "value": "statsby m=r(mean) a=id[1], by(g) clear total: summarize x [aw=_n]: m a 3  r(mean) id[1]"
+            },
+            {
+              "kind": "str",
+              "value": "regress y2 L.x: x id"
+            },
+            {
+              "kind": "str",
+              "value": "summarize x: id"
+            },
+            {
+              "kind": "str",
+              "value": "statsby a=id[1] m=r(mean), by(g) clear: summarize x [aw=_n]: a m 2  id[1] r(mean)"
+            },
+            {
+              "kind": "str",
+              "value": "without o: "
+            },
+            {
+              "kind": "str",
+              "value": "statsby a=id[1] m=r(mean), by(g) clear: summarize x [aw=_n]: a m 2  id[1] r(mean)"
+            },
+            {
+              "kind": "str",
+              "value": "without place: "
+            },
+            {
+              "kind": "str",
+              "value": "rolling e(N) n=c(N), window(20) stepsize(20) clear: regress y2 x: _stat_1 n 3   e(N) c(N)"
+            },
+            {
+              "kind": "str",
+              "value": "statsby m=s==\"even\", by(g) clear: summarize x: 198 60"
+            },
+            {
+              "kind": "str",
+              "value": "statsby m=(s==\"even\"), by(g) clear: summarize x: g m 2  s==\"even\""
+            },
+            {
+              "kind": "str",
+              "value": "statsby r(mean), by clear: summarize x: 198 60"
+            },
+            {
+              "kind": "str",
+              "value": "statsby r(mean), by(, missing) clear: summarize x: 102 60"
+            },
+            {
+              "kind": "str",
+              "value": "statsby r(mean), by( ) clear: summarize x:  _stat_1 1 r(mean)"
+            },
+            {
+              "kind": "str",
+              "value": "matrices: "
+            },
+            {
+              "kind": "str",
+              "value": "total: regress"
             }
           ]
         },
@@ -1185,6 +1249,118 @@
               "value": {
                 "kind": "finite",
                 "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 4.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 4.876190662384033
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 5.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 33.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 33.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 33.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 33.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 20.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 60.0
               }
             }
           ]
@@ -1932,6 +2108,118 @@
                 "kind": "finite",
                 "value": 3.1589205265045166
               }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 11.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 11.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 11.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 1.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 5.761728286743164
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 58.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 5.761728286743164
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 58.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 60.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 5.050000190734863
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 7.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 60.0
+              }
             }
           ]
         }
@@ -1941,7 +2229,7 @@
       "sort_keys": [],
       "unordered_tie_keys": null
     },
-    "stdout": "Number of observations (_N) was 0, now 60.\n\nTime variable: t, 1 to 60\n        Delta: 1 unit\n. set sortseed 5\n.     foreach list in \"m=r(N) n=_N\" \"a=id[3] b=id\" \"a=x[_N] b=(r(mean)+id[2])\" {\n 11.         tried statsby `list', by(g) clear: summarize x\n 12.         if \"`declared'\" == \"id\" tried rolling `list' if id > 5, window(20) stepsize(20) clear: summarize x\n 13.     }\n 14. }\n. preserve\n. foreach list in `\"\"_b\"\"' `\"\"_se\" \"_b\"\"' `\"\"_b[x] _se[x]\"\"' `\"\"_b[x]\" \"_se[x]\"\"' `\"\"r(mean) r(sd)\"\"' `\"m=\"r(mean)\" s = \"r(sd)\"\"' `\"\"m=r(mean) s=r(sd)\"\"' `\"m=(r(mean)) \"r(sd)\" k=r(N)\"' `\"\"t=_b[x]/_se[x]\" _b\"' \"_b[ ]\" `\"\"_b _se\"\"' `\"\"_b e(N)\"\"' `\"\"_b[ ]\"\"'\n>  `\"\"_b[x] - 1\" e(N)\"' `\"\"r(mean), r(sd)\"\"' {\n  2.     local command = cond(strpos(`\"`list'\"', \"r(mean)\"), \"summarize x\", \"regress y1 x\")\n  3.     tried statsby `list', by(g) clear: `command'\n  4.     tried rolling `list', window(20) stepsize(20) clear: `command'\n  5. }\n. foreach list in \"_b\" \"_b _se e(N)\" `\"\"_b[x] _se[x]\"\"' \"e(N) k=e(r2)\" \"\" \"k=e(r2)/2 e(N)\" {\n  2.     tried statsby \"regress y1 x\" `list', by(g) clear\n  3. }\n. tried statsby _b, clear: regress y1 x\n. foreach by in by(g) \"by(g o)\" \"\" {\n  2.     quietly regress y2 z in 1/50\n  3.     quietly statsby r(mean), `by' saving(groups, replace): summarize x\n  4.     quietly count if e(sample)\n  5.     frame post out (\"`r(by)' `e(depvar)'\") (r(N)) (_b[z])\n  6.     quietly statsby r(mean), `by' saving(groups, replace): summarize x\n  7.     frame post out (\"`r(by)' `e(depvar)'\") (r(N_groups)) (e(N))\n  8. }\n. foreach command in \"regress y1 x if t > 9\" \"regress y1 x [aw=_n]\" \"logit d x\" {\n  2.     capture gen d = mod(_n, 2)\n  3.     ereturn clear\n  4.     quietly statsby _b, by(g) saving(groups, replace): `command'\n  5.     quietly predict double fitted\n  6.     quietly summarize fitted if e(sample)\n  7.     frame post out (\"`command': `e(cmd)' `=e(N)'\") (r(N)) (r(mean))\n  8.     drop fitted\n  9.     quietly margins, dydx(x)\n 10.     matrix b = r(b)\n 11.     frame post out (\"margins\") (b[1,1]) (r(N))\n 12. }\n",
+    "stdout": "Number of observations (_N) was 0, now 60.\n\nTime variable: t, 1 to 60\n        Delta: 1 unit\n. set sortseed 5\n.     foreach list in \"m=r(N) n=_N\" \"a=id[3] b=id\" \"a=x[_N] b=(r(mean)+id[2])\" {\n 11.         tried statsby `list', by(g) clear: summarize x\n 12.         if \"`declared'\" == \"id\" tried rolling `list' if id > 5, window(20) stepsize(20) clear: summarize x\n 13.     }\n 14. }\n. preserve\n. foreach list in `\"\"_b\"\"' `\"\"_se\" \"_b\"\"' `\"\"_b[x] _se[x]\"\"' `\"\"_b[x]\" \"_se[x]\"\"' `\"\"r(mean) r(sd)\"\"' `\"m=\"r(mean)\" s = \"r(sd)\"\"' `\"\"m=r(mean) s=r(sd)\"\"' `\"m=(r(mean)) \"r(sd)\" k=r(N)\"' `\"\"t=_b[x]/_se[x]\" _b\"' \"_b[ ]\" `\"\"_b _se\"\"' `\"\"_b e(N)\"\"' `\"\"_b[ ]\"\"'\n>  `\"\"_b[x] - 1\" e(N)\"' `\"\"r(mean), r(sd)\"\"' {\n  2.     local command = cond(strpos(`\"`list'\"', \"r(mean)\"), \"summarize x\", \"regress y1 x\")\n  3.     tried statsby `list', by(g) clear: `command'\n  4.     tried rolling `list', window(20) stepsize(20) clear: `command'\n  5. }\n. foreach list in \"_b\" \"_b _se e(N)\" `\"\"_b[x] _se[x]\"\"' \"e(N) k=e(r2)\" \"\" \"k=e(r2)/2 e(N)\" {\n  2.     tried statsby \"regress y1 x\" `list', by(g) clear\n  3. }\n. tried statsby _b, clear: regress y1 x\n. foreach by in by(g) \"by(g o)\" \"\" {\n  2.     quietly regress y2 z in 1/50\n  3.     quietly statsby r(mean), `by' saving(groups, replace): summarize x\n  4.     quietly count if e(sample)\n  5.     frame post out (\"`r(by)' `e(depvar)'\") (r(N)) (_b[z])\n  6.     quietly statsby r(mean), `by' saving(groups, replace): summarize x\n  7.     frame post out (\"`r(by)' `e(depvar)'\") (r(N_groups)) (e(N))\n  8. }\n. foreach command in \"regress y1 x if t > 9\" \"regress y1 x [aw=_n]\" \"logit d x\" {\n  2.     capture gen d = mod(_n, 2)\n  3.     ereturn clear\n  4.     quietly statsby _b, by(g) saving(groups, replace): `command'\n  5.     quietly predict double fitted\n  6.     quietly summarize fitted if e(sample)\n  7.     frame post out (\"`command': `e(cmd)' `=e(N)'\") (r(N)) (r(mean))\n  8.     drop fitted\n  9.     quietly margins, dydx(x)\n 10.     matrix b = r(b)\n 11.     frame post out (\"margins\") (b[1,1]) (r(N))\n 12. }\n. tried statsby m=r(mean) a=id[1] in 5/40, by(g) clear total: summarize x\n. quietly bysort o (id): gen place = _n\n. gen N_obs = _n\n. program matrices, eclass\n  1.     ereturn clear\n  2.     matrix M = (7, 2)\n  3.     ereturn matrix M = M\n  4. end\n",
     "output_files": {},
     "completed": true
   }
