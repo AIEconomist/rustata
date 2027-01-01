@@ -7511,6 +7511,13 @@ fn accum_design(
         if n == 0 {
             return Err(SessionError::runtime(2000, "no observations"));
         }
+        // Black-box Stata 19.5: one row was too few before version 19, but not with iweights.
+        if n == 1
+            && session.version_num() < 19.0
+            && sample.weight_kind() != Some(WeightKind::Importance)
+        {
+            return Err(SessionError::runtime(2001, "insufficient observations"));
+        }
         let expanded =
             expand_design_matrix(session.dataset(), &sample, &parsed, "", include_constant)?;
         // Black-box Stata 19.5: a variable that is named again keeps its name and its numbers, and
