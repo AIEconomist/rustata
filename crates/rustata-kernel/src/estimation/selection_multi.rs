@@ -72,7 +72,7 @@ use crate::estimation::sample::{
     SampleIndexMap, SampleRoleSpec, WeightKind, build_estimation_sample,
     extract_weight_clause_with_default,
 };
-use crate::estimation::system_instruments::Instruments;
+use crate::estimation::system_instruments::{Instruments, Limits, independent_columns};
 use crate::parallel::for_each_task;
 use crate::runtime::ado_loader::{OptionToken, split_option_tokens};
 use crate::session::{MatrixCell, SessionError, StataMatrix, StataMissing, StataSession};
@@ -2932,63 +2932,27 @@ fn exec_etregress_inner(session: &mut StataSession, rest: &str) -> Result<(), Se
         x_exp.spec.columns.insert(insert_pos, t_col_spec);
         x_exp.full_columns.insert(insert_pos, t_col_vals);
 
-        let kx_pre = x_exp.spec.columns.len();
-        let mut basis: Vec<Vec<f64>> = Vec::new();
-        let mut kept: Vec<usize> = Vec::with_capacity(kx_pre);
-        for c in 0..kx_pre {
-            if x_exp.spec.columns[c].is_omitted {
+        let asked: Vec<usize> = (0..x_exp.spec.columns.len())
+            .filter(|&c| !x_exp.spec.columns[c].is_omitted)
+            .collect();
+        let columns: Vec<&[f64]> = asked.iter().map(|&c| &x_exp.full_columns[c][..]).collect();
+        let limits = Limits {
+            nothing: 0.0,
+            spanned: 1e-9,
+            largest: f64::MAX,
+        };
+        let found = independent_columns(&columns, &w, limits);
+        let kept: Vec<usize> = found.into_iter().map(|j| asked[j]).collect();
+        for c in asked {
+            if kept.binary_search(&c).is_ok() {
                 continue;
             }
-            let col = &x_exp.full_columns[c];
-            let norm2: f64 = col.iter().zip(&w).map(|(&v, &wi)| wi * v * v).sum();
-            if norm2 <= 0.0 || !norm2.is_finite() {
-                x_exp.spec.columns[c].is_omitted = true;
-                if c != insert_pos
-                    && !matches!(
-                        x_exp.spec.columns[c].components.as_slice(),
-                        [FittedComponent::Constant]
-                    )
-                {
-                    x_exp.spec.columns[c].stripe.1 = FittedColumnSpec::format_stripe_term(
-                        &x_exp.spec.columns[c].components,
-                        true,
-                    );
-                }
-                continue;
-            }
-            let mut r = col.clone();
-            for q in &basis {
-                let dot: f64 = r
-                    .iter()
-                    .zip(q)
-                    .zip(&w)
-                    .map(|((&rv, &qv), &wi)| wi * rv * qv)
-                    .sum();
-                for (rv, &qv) in r.iter_mut().zip(q) {
-                    *rv -= dot * qv;
-                }
-            }
-            let r2: f64 = r.iter().zip(&w).map(|(&v, &wi)| wi * v * v).sum();
-            if r2 <= 1e-9 * norm2 || !r2.is_finite() {
-                x_exp.spec.columns[c].is_omitted = true;
-                if c != insert_pos
-                    && !matches!(
-                        x_exp.spec.columns[c].components.as_slice(),
-                        [FittedComponent::Constant]
-                    )
-                {
-                    x_exp.spec.columns[c].stripe.1 = FittedColumnSpec::format_stripe_term(
-                        &x_exp.spec.columns[c].components,
-                        true,
-                    );
-                }
-            } else {
-                let inv_norm = 1.0 / r2.sqrt();
-                for rv in &mut r {
-                    *rv *= inv_norm;
-                }
-                basis.push(r);
-                kept.push(c);
+            let column = &mut x_exp.spec.columns[c];
+            column.is_omitted = true;
+            if c != insert_pos
+                && !matches!(column.components.as_slice(), [FittedComponent::Constant])
+            {
+                column.stripe.1 = FittedColumnSpec::format_stripe_term(&column.components, true);
             }
         }
         kept
