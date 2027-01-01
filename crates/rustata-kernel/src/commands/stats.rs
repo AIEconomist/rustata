@@ -3058,16 +3058,7 @@ fn inv_central_t(p: f64, df: f64) -> f64 {
         }
         hi *= 2.0;
     }
-    let mut lo = 0.0_f64;
-    for _ in 0..80 {
-        let mid = 0.5 * (lo + hi);
-        if central_t_cdf(mid, df) < p {
-            lo = mid;
-        } else {
-            hi = mid;
-        }
-    }
-    0.5 * (lo + hi)
+    halve(0.0, hi, 80, |t| central_t_cdf(t, df) < p)
 }
 
 /// `P(T_{df, ncp} <= t)`, and that of a normal distribution where the degrees of freedom have (nearly) no end.
@@ -3081,22 +3072,62 @@ fn noncentral_t_cdf(t: f64, df: f64, ncp: f64) -> f64 {
     crate::estimation::postest::noncentral_t_cdf(df, ncp, t)
 }
 
-fn t_test_power(df: f64, ncp: f64, alpha: f64, onesided: bool, known_sd: bool) -> f64 {
-    if known_sd {
-        if onesided {
-            let zc = inv_std_normal(1.0 - alpha);
-            1.0 - std_normal_cdf(zc - ncp.abs())
+/// The test of one or two means at one sample size. Its critical value is worked out once.
+struct MeanTest {
+    df: f64,
+    onesided: bool,
+    known_sd: bool,
+    critical: f64,
+}
+
+impl MeanTest {
+    fn new(df: f64, alpha: f64, onesided: bool, known_sd: bool) -> Self {
+        let p = 1.0 - if onesided { alpha } else { 0.5 * alpha };
+        let critical = if known_sd {
+            inv_std_normal(p)
         } else {
-            let zc = inv_std_normal(1.0 - 0.5 * alpha);
-            (1.0 - std_normal_cdf(zc - ncp)) + std_normal_cdf(-zc - ncp)
+            inv_central_t(p, df)
+        };
+        Self {
+            df,
+            onesided,
+            known_sd,
+            critical,
         }
-    } else if onesided {
-        let tc = inv_central_t(1.0 - alpha, df);
-        1.0 - noncentral_t_cdf(tc, df, ncp.abs())
-    } else {
-        let tc = inv_central_t(1.0 - 0.5 * alpha, df);
-        (1.0 - noncentral_t_cdf(tc, df, ncp)) + noncentral_t_cdf(-tc, df, ncp)
     }
+
+    fn power(&self, ncp: f64) -> f64 {
+        let at = self.critical;
+        match (self.known_sd, self.onesided) {
+            (true, true) => 1.0 - std_normal_cdf(at - ncp.abs()),
+            (true, false) => (1.0 - std_normal_cdf(at - ncp)) + std_normal_cdf(-at - ncp),
+            (false, true) => 1.0 - noncentral_t_cdf(at, self.df, ncp.abs()),
+            (false, false) => {
+                (1.0 - noncentral_t_cdf(at, self.df, ncp)) + noncentral_t_cdf(-at, self.df, ncp)
+            }
+        }
+    }
+}
+
+fn t_test_power(df: f64, ncp: f64, alpha: f64, onesided: bool, known_sd: bool) -> f64 {
+    MeanTest::new(df, alpha, onesided, known_sd).power(ncp)
+}
+
+/// The point between `lo` and `hi` at which `is_below` changes from true to false, after at most `steps` halvings.
+/// Ends as soon as no number lies between the two: further halvings would change nothing.
+fn halve(mut lo: f64, mut hi: f64, steps: usize, is_below: impl Fn(f64) -> bool) -> f64 {
+    for _ in 0..steps {
+        let mid = 0.5 * (lo + hi);
+        if mid == lo || mid == hi {
+            return mid;
+        }
+        if is_below(mid) {
+            lo = mid;
+        } else {
+            hi = mid;
+        }
+    }
+    0.5 * (lo + hi)
 }
 
 fn solve_ncp_for_power(
@@ -3111,19 +3142,11 @@ fn solve_ncp_for_power(
     .abs()
     .max(1.0)
         * 1.5;
-    while t_test_power(df, hi, alpha, onesided, known_sd) < target_power && hi < 1e6 {
+    let test = MeanTest::new(df, alpha, onesided, known_sd);
+    while test.power(hi) < target_power && hi < 1e6 {
         hi *= 2.0;
     }
-    let mut lo = 0.0_f64;
-    for _ in 0..80 {
-        let mid = 0.5 * (lo + hi);
-        if t_test_power(df, mid, alpha, onesided, known_sd) < target_power {
-            lo = mid;
-        } else {
-            hi = mid;
-        }
-    }
-    0.5 * (lo + hi)
+    halve(0.0, hi, 80, |ncp| test.power(ncp) < target_power)
 }
 
 /// Exact binomial PMF `P(X = k)` for `X ~ Binomial(n, p)` using log-gamma.
@@ -3402,15 +3425,62 @@ fn solve_continuous_sample_size(
         lo = hi;
         hi *= 2.0;
     }
-    for _ in 0..90 {
-        let mid = 0.5 * (lo + hi);
-        if power_fn(mid) < target {
-            lo = mid;
-        } else {
-            hi = mid;
-        }
+    halve(lo, hi, 90, |n| power_fn(n) < target)
+}
+
+/// The smallest whole number of observations with a power of at least `target`, for a `t` test of means.
+///
+/// `shape` gives the degrees of freedom and the noncentrality at a sample size; both grow with it, and so does the
+/// power. The search therefore only looks at whole numbers near the answer. The result is the same whole number that
+/// [`solve_continuous_sample_size`] leads to, or `None` where that is not certain: in very small and very large
+/// samples, and where the power at a whole number is too close to the target.
+fn whole_sample_size(
+    min_n: f64,
+    guess: f64,
+    target: f64,
+    shape: impl Fn(f64) -> (f64, f64),
+    power: impl Fn(f64) -> f64,
+) -> Option<f64> {
+    const MOST_TRIES: usize = 12;
+    const MOST_DF: f64 = 1e6;
+    const MOST_NCP: f64 = 20.0;
+    // Far more than the rounding errors of a computed power, which grow with the degrees of freedom.
+    let clear = |df: f64| 1e-8 + 5e-13 * df;
+
+    if power(min_n) >= target {
+        return Some(min_n);
     }
-    0.5 * (lo + hi)
+    let fewest = (4.0 * min_n.max(1.0)).ceil();
+    let wanted = inv_std_normal(target);
+    let (mut below, mut reaches) = (fewest - 1.0, f64::INFINITY);
+    let mut knows_below = false;
+    let mut n = guess.ceil().max(fewest);
+    for _ in 0..MOST_TRIES {
+        // The full search may look at sizes of up to four times this one.
+        let (df, ncp) = shape(4.0 * n);
+        let is_exact = df <= MOST_DF && ncp.abs() <= MOST_NCP;
+        let p = if is_exact { power(n) } else { f64::NAN };
+        let distance = (p - target).abs();
+        if distance.is_nan() || distance <= clear(df) {
+            return None;
+        }
+        if p < target {
+            (below, knows_below) = (n, true);
+        } else {
+            reaches = n;
+        }
+        if reaches - below == 1.0 {
+            return knows_below.then_some(reaches);
+        }
+        // The power is close to that of a normal test whose noncentrality grows with the root of the sample size.
+        let ncp = shape(n).1.abs();
+        let next = n * (1.0 + (wanted - inv_std_normal(p)) / ncp).powi(2);
+        if !next.is_finite() {
+            return None;
+        }
+        n = next.ceil().max(below + 1.0).min(reaches - 1.0);
+    }
+    None
 }
 
 /// Parse `power`'s positional numeric arguments, supporting bare numbers and parenthesized
@@ -3593,10 +3663,13 @@ fn eval_power_row(inp: &PowerRowInput<'_>) -> Result<PowerRowOutput, SessionErro
                     a + b - 2.0
                 }
             };
-            let twomeans_pwr = |a: f64, b: f64, delta: f64| -> f64 {
+            let twomeans_shape = |a: f64, b: f64, delta: f64| -> (f64, f64) {
                 let se = (sd1 * sd1 / a + sd2 * sd2 / b).sqrt();
-                let df = twomeans_df(a, b);
-                t_test_power(df, delta / se, alpha, onesided, knownsd)
+                (twomeans_df(a, b), delta / se)
+            };
+            let twomeans_pwr = |a: f64, b: f64, delta: f64| -> f64 {
+                let (df, ncp) = twomeans_shape(a, b, delta);
+                t_test_power(df, ncp, alpha, onesided, knownsd)
             };
 
             let (n1, n2, n_tot, m2, power, power_a) = if let Some(m2) = m2_given {
@@ -3660,10 +3733,17 @@ fn eval_power_row(inp: &PowerRowInput<'_>) -> Result<PowerRowOutput, SessionErro
                     } else {
                         2.0_f64 / (1.0_f64 + nratio) + 1e-6
                     };
-                    let n1_c =
-                        solve_continuous_sample_size(min_n1, approx_n1.max(min_n1), target, |a| {
-                            twomeans_pwr(a, a * nratio, delta)
-                        });
+                    let shape = |a: f64| twomeans_shape(a, a * nratio, delta);
+                    let power_at = |a: f64| twomeans_pwr(a, a * nratio, delta);
+                    let guess = approx_n1.max(min_n1);
+                    let whole = if nfractional || knownsd {
+                        None
+                    } else {
+                        whole_sample_size(min_n1, guess, target, shape, power_at)
+                    };
+                    let n1_c = whole.unwrap_or_else(|| {
+                        solve_continuous_sample_size(min_n1, guess, target, power_at)
+                    });
                     let n2_c = n1_c * nratio;
                     if nfractional {
                         if n1_c < 2.0 || n2_c < 2.0 {
@@ -3857,9 +3937,13 @@ fn eval_power_row(inp: &PowerRowInput<'_>) -> Result<PowerRowOutput, SessionErro
                 ));
             }
             let sd = sd_opt.unwrap_or(1.0);
-            let onemean_pwr = |n: f64, diff: f64| -> f64 {
+            let onemean_shape = |n: f64, diff: f64| -> (f64, f64) {
                 let se = sd / n.sqrt();
-                t_test_power(n - 1.0, diff / se, alpha, onesided, knownsd)
+                (n - 1.0, diff / se)
+            };
+            let onemean_pwr = |n: f64, diff: f64| -> f64 {
+                let (df, ncp) = onemean_shape(n, diff);
+                t_test_power(df, ncp, alpha, onesided, knownsd)
             };
             let (n, ma, power, power_a, solved_n) = if let Some(ma) = ma_given {
                 let diff = ma - m0;
@@ -3893,8 +3977,16 @@ fn eval_power_row(inp: &PowerRowInput<'_>) -> Result<PowerRowOutput, SessionErro
                     let z_b = inv_std_normal(target);
                     let approx = ((z_a + z_b) * sd / diff).powi(2);
                     let min_n = if knownsd { 1e-6 } else { 1.000_001 };
-                    let n_c = solve_continuous_sample_size(min_n, approx.max(2.0), target, |nf| {
-                        onemean_pwr(nf, diff)
+                    let shape = |n: f64| onemean_shape(n, diff);
+                    let power_at = |n: f64| onemean_pwr(n, diff);
+                    let guess = approx.max(2.0);
+                    let whole = if nfractional || knownsd {
+                        None
+                    } else {
+                        whole_sample_size(min_n, guess, target, shape, power_at)
+                    };
+                    let n_c = whole.unwrap_or_else(|| {
+                        solve_continuous_sample_size(min_n, guess, target, power_at)
                     });
                     if nfractional {
                         (n_c, ma, target, Some(target), true)
@@ -9604,5 +9696,205 @@ mod noncentral_t_tests {
             }
         }
         assert!(crossings >= 8, "{crossings}");
+    }
+}
+
+#[cfg(test)]
+mod sizes_of_mean_tests {
+    use super::{halve, inv_std_normal, solve_continuous_sample_size, t_test_power};
+    use std::cell::Cell;
+
+    fn random(mut state: u64) -> impl FnMut() -> f64 {
+        move || {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            (state >> 11) as f64 / (1_u64 << 53) as f64
+        }
+    }
+
+    /// Every halving, also those that change nothing.
+    fn halve_to_the_end(
+        mut lo: f64,
+        mut hi: f64,
+        steps: usize,
+        is_below: impl Fn(f64) -> bool,
+    ) -> f64 {
+        for _ in 0..steps {
+            let mid = 0.5 * (lo + hi);
+            if is_below(mid) {
+                lo = mid;
+            } else {
+                hi = mid;
+            }
+        }
+        0.5 * (lo + hi)
+    }
+
+    #[test]
+    fn halving_may_end_when_no_number_is_left_between() {
+        let mut draw = random(88_172_645_463_325_252);
+        let mut ended_early = 0;
+        for case in 0..2_000 {
+            let hi = 10_f64.powf(8.0 * draw() - 2.0);
+            let (lo, at) = (
+                if case % 2 == 0 { 0.0 } else { 0.3 * hi },
+                1.1 * hi * draw(),
+            );
+            let looks = Cell::new(0);
+            let is_below = |x: f64| {
+                looks.set(looks.get() + 1);
+                x < at
+            };
+            let found = halve(lo, hi, 90, is_below);
+            ended_early += usize::from(looks.get() < 60);
+            let judge = halve_to_the_end(lo, hi, 90, |x| x < at);
+            assert_eq!(found.to_bits(), judge.to_bits(), "{lo} {hi} {at}");
+            let other_way = halve_to_the_end(lo, hi, 90, |x| x >= at);
+            assert_eq!(
+                halve(lo, hi, 90, |x| x >= at).to_bits(),
+                other_way.to_bits()
+            );
+        }
+        assert!(ended_early > 1_500, "{ended_early}");
+    }
+
+    #[test]
+    fn whole_sizes_are_those_of_the_full_search() {
+        let mut draw = random(2_463_534_242);
+        let (mut found, mut looks) = (0, 0);
+        for case in 0..90 {
+            let (is_one_sample, onesided) = (case % 3 == 0, case % 4 == 0);
+            let alpha = [0.05, 0.01, 0.1, 1e-5][(4.0 * draw()) as usize];
+            let target = 0.3 + 0.69 * draw();
+            let ratio = if is_one_sample {
+                0.0
+            } else {
+                [1.0, 2.0, 0.3, 1.7][(4.0 * draw()) as usize]
+            };
+            let delta = 10_f64.powf(1.8 * draw() - 1.6);
+            let z = inv_std_normal(1.0 - if onesided { alpha } else { 0.5 * alpha })
+                + inv_std_normal(target);
+            let (min_n, guess) = if is_one_sample {
+                (1.000_001, (z / delta).powi(2).max(2.0))
+            } else {
+                let least = 2.0 / (1.0 + ratio) + 1e-6;
+                (
+                    least,
+                    ((z / delta).powi(2) * (1.0 + 1.0 / ratio)).max(least),
+                )
+            };
+            let shape = |n: f64| {
+                if is_one_sample {
+                    (n - 1.0, delta * n.sqrt())
+                } else {
+                    (
+                        n + n * ratio - 2.0,
+                        delta / (1.0 / n + 1.0 / (n * ratio)).sqrt(),
+                    )
+                }
+            };
+            let calls = Cell::new(0);
+            let power = |n: f64| {
+                calls.set(calls.get() + 1);
+                let (df, ncp) = shape(n);
+                t_test_power(df, ncp, alpha, onesided, false)
+            };
+            let whole = super::whole_sample_size(min_n, guess, target, shape, power);
+            let Some(whole) = whole else { continue };
+            found += 1;
+            looks += calls.get();
+            let judge = solve_continuous_sample_size(min_n, guess, target, power);
+            assert_eq!(
+                whole,
+                judge.ceil(),
+                "{judge}: {alpha} {target} {ratio} {delta} {onesided}"
+            );
+        }
+        assert!(found > 60, "{found}");
+        assert!(looks < 4 * found, "{looks} powers for {found} answers");
+    }
+
+    /// At such a size a term of the noncentral t distribution is zero.
+    #[test]
+    fn sizes_at_such_a_zero_are_those_of_the_full_search() {
+        let (delta, target) = (1.279_397_349_422_684_5, 0.516_681_560_297_863);
+        let shape = |n: f64| (2.0 * n - 2.0, delta / (2.0 / n).sqrt());
+        let power = |n: f64| {
+            let (df, ncp) = shape(n);
+            t_test_power(df, ncp, 0.05, false, false)
+        };
+        assert!(power(6.0) > target);
+        let found = super::whole_sample_size(1.000_001, 5.0, target, shape, power);
+        assert_eq!(found, Some(6.0));
+        let judge = solve_continuous_sample_size(1.000_001, 5.0, target, power);
+        assert_eq!(judge.ceil(), 6.0);
+    }
+
+    /// The sizes are those of Stata 19.5: usual designs, and some where a sum that starts far above its largest term
+    /// ends too early.
+    #[test]
+    fn sizes_are_those_of_stata() {
+        for (delta, alpha, onesided, target, is_one_sample, size) in [
+            (0.5, 0.05, false, 0.8, true, 34.0),
+            (0.5, 0.05, false, 0.8, false, 64.0),
+            (0.21, 0.5, false, 0.984_393_134_856, true, 181.0),
+            (0.4, 0.38, true, 0.999_995, true, 140.0),
+            (0.6, 0.3, true, 0.999_999_1, false, 157.0),
+            (0.9, 0.2, true, 0.999_999_985, true, 51.0),
+        ] {
+            let shape = |n: f64| {
+                if is_one_sample {
+                    (n - 1.0, delta * n.sqrt())
+                } else {
+                    (2.0 * n - 2.0, delta / (2.0 / n).sqrt())
+                }
+            };
+            let power = |n: f64| {
+                let (df, ncp) = shape(n);
+                t_test_power(df, ncp, alpha, onesided, false)
+            };
+            let level = if onesided { alpha } else { 0.5 * alpha };
+            let z = inv_std_normal(1.0 - level) + inv_std_normal(target);
+            let guess = (z / delta).powi(2) * if is_one_sample { 1.0 } else { 2.0 };
+            let judge = solve_continuous_sample_size(1.000_001, guess, target, power);
+            assert_eq!(judge.ceil(), size, "{delta} {alpha}: {judge}");
+            if let Some(found) = super::whole_sample_size(1.000_001, guess, target, shape, power) {
+                assert_eq!(found, size, "{delta} {alpha}");
+            }
+        }
+    }
+
+    /// With nearly no degrees of freedom no critical value is large enough, and nothing exceeds it.
+    #[test]
+    fn a_test_without_degrees_of_freedom_has_no_power() {
+        for (alpha, onesided) in [(0.05, false), (0.7, false), (0.05, true), (0.49, true)] {
+            for ncp in [0.3, 3.0, 30.0] {
+                let power = t_test_power(1e-6, ncp, alpha, onesided, false);
+                assert_eq!(power, 0.0, "{alpha} {onesided} {ncp}");
+            }
+        }
+    }
+
+    /// Where a whole number has the target power itself, or nearly so, the full search decides.
+    #[test]
+    fn close_calls_are_left_to_the_full_search() {
+        let shape = |n: f64| (2.0 * n - 2.0, 0.5 / (2.0 / n).sqrt());
+        let power = |n: f64| {
+            let (df, ncp) = shape(n);
+            t_test_power(df, ncp, 0.05, false, false)
+        };
+        for n in [20.0, 64.0, 65.0, 120.0] {
+            for shift in [0.0, 1e-15, -1e-12, 1e-9] {
+                let target = power(n) + shift;
+                let size = super::whole_sample_size(1.000_001, n - 1.0, target, shape, power);
+                assert_eq!(size, None, "{n} {shift}");
+            }
+            for (shift, size) in [(-1e-6, n), (1e-6, n + 1.0)] {
+                let target = power(n) + shift;
+                let found = super::whole_sample_size(1.000_001, n - 1.0, target, shape, power);
+                assert_eq!(found, Some(size), "{n} {shift}");
+            }
+        }
     }
 }
