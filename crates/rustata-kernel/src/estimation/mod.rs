@@ -21,6 +21,7 @@ mod coefficient_table;
 pub mod community_iv;
 pub mod count_censored;
 mod count_rows;
+mod count_tails;
 mod cox_risk;
 pub mod design_column;
 mod design_rows;

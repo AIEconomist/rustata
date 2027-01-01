@@ -1195,6 +1195,20 @@ fn exec_heckman_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
             }
         }
         symmetrize(&mut v_act, p_act);
+        // Black-box Stata 19.5: with a correlation beyond 1, the formula can give variances that no
+        // estimator has. Where a covariance is larger than its two variances allow, the block of the
+        // outcome equation becomes 0, but not its covariances with `lambda`.
+        let is_impossible = (0..p_w).any(|a| {
+            (0..a).any(|c| {
+                let largest = (v_wl[a * p_w + a] * v_wl[c * p_w + c]).sqrt();
+                v_wl[a * p_w + c].abs() > largest
+            })
+        });
+        if is_impossible {
+            for a in 0..px {
+                v_act[a * p_act..a * p_act + px].fill(0.0);
+            }
+        }
         let (_, rank_act) = sym_invsym_pivoted(&v_act, p_act);
 
         let kx = x_exp_sel.spec.n_cols();
@@ -1213,15 +1227,16 @@ fn exec_heckman_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
         let stripes: Vec<(String, String)> =
             design.columns.iter().map(|c| c.stripe.clone()).collect();
 
-        let non_cons_x: Vec<usize> = kept_x
-            .iter()
-            .copied()
-            .filter(|&c| {
-                !matches!(
-                    design.columns[c].components.as_slice(),
-                    [FittedComponent::Constant]
-                )
-            })
+        // The test leaves out the slopes without a positive variance given everything else in the
+        // model and the slopes listed before them.
+        let is_constant =
+            |c: &FittedColumnSpec| matches!(c.components.as_slice(), [FittedComponent::Constant]);
+        let (slopes, mut order): (Vec<usize>, Vec<usize>) =
+            (0..p_act).partition(|&a| a < px && !is_constant(&design.columns[kept_x[a]]));
+        order.extend(&slopes);
+        let is_tested = pivots_in_order(&v_act, p_act, &order);
+        let non_cons_x: Vec<usize> = (slopes.iter().filter(|&&a| is_tested[a]))
+            .map(|&a| kept_x[a])
             .collect();
         let (chi2, df_m) = wald(&b_full, &v_full, k_total, &non_cons_x);
         let selambda = v_wl[px * p_w + px].sqrt();
@@ -1230,7 +1245,12 @@ fn exec_heckman_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
         put(&mut scalars, "N", n_eff);
         put(&mut scalars, "N_selected", n_sel_eff);
         put(&mut scalars, "N_nonselected", n_nonsel_eff);
-        put(&mut scalars, "df_m", df_m as f64);
+        // Without a list of outcome variables, there is no test at all.
+        let df_shown = match design.columns[..kx].iter().all(is_constant) {
+            true => f64::NAN,
+            false => df_m as f64,
+        };
+        put(&mut scalars, "df_m", df_shown);
         put(&mut scalars, "chi2", chi2);
         put(&mut scalars, "p", chi2_tail(df_m as f64, chi2));
         put(&mut scalars, "rho", rho_2s);
@@ -5392,11 +5412,32 @@ pub(crate) fn maximize_along_ml(
 /// The iterations that `ml` makes without `iterate()`.
 const ML_ITERATIONS: usize = 300;
 
+/// Which rows of the symmetric matrix `v` still have a positive pivot when they are swept in this
+/// order. The others are left out of the sweep.
+fn pivots_in_order(v: &[f64], p: usize, order: &[usize]) -> Vec<bool> {
+    let mut left = v.to_vec();
+    let mut is_pivot = vec![false; p];
+    for (at, &k) in order.iter().enumerate() {
+        let pivot = left[k * p + k];
+        is_pivot[k] = pivot > 1e-19_f64.max(1e-9 * v[k * p + k]);
+        if !is_pivot[k] {
+            continue;
+        }
+        for &a in &order[at + 1..] {
+            let share = left[a * p + k] / pivot;
+            for &c in &order[at + 1..] {
+                left[a * p + c] -= share * left[k * p + c];
+            }
+        }
+    }
+    is_pivot
+}
+
 /// How `ml` was called, for [`or_from_elsewhere`].
-struct MlCall<'a> {
-    max_iter: usize,
-    tolerances: &'a MlTolerances,
-    cancel: &'a crate::session::CancelToken,
+pub(crate) struct MlCall<'a> {
+    pub(crate) max_iter: usize,
+    pub(crate) tolerances: &'a MlTolerances,
+    pub(crate) cancel: &'a crate::session::CancelToken,
 }
 
 /// `fit`, or a higher maximum that the damped optimizer leads to from `start`.
@@ -5407,7 +5448,7 @@ struct MlCall<'a> {
 /// damped optimizer only gives another start: `ml` goes on from there with its own test of concavity
 /// and the tolerances of the command. A fit with a higher likelihood elsewhere is no maximum, so it
 /// is not returned, even if `ml` does not converge from there.
-fn or_from_elsewhere(
+pub(crate) fn or_from_elsewhere(
     problem: &dyn MlProblem,
     fit: MlFit,
     simpler: f64,
