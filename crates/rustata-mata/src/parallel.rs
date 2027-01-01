@@ -1913,6 +1913,7 @@ fn is_pure_header_expr_op(op: &BcOp, bf: &BytecodeFunc) -> bool {
             callee_idx,
             argc: 1,
             has_member_arg: false,
+            ..
         } => matches!(
             bf.callee_names[callee_idx as usize].as_ref(),
             "rows" | "cols" | "length"

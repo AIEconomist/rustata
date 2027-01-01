@@ -26,9 +26,9 @@ use crate::ast::{
     AssignOp, BinaryOp, Block, Expr, ExprKind, FunctionDef, IncDecOp, Lvalue, LvalueKind, Stmt,
     StmtKind, Subscript, TypeSpec, UnaryOp,
 };
-use crate::value::{MataReal, MataString};
+use crate::value::{MataReal, MataString, MataValue};
 use crate::vm::{
-    DeclaredNominal, NominalKind, check_static_types_deep, declared_nominal, is_stored,
+    DeclaredNominal, NominalKind, check_static_types_deep, declared_nominal, first_value, is_stored,
 };
 
 /// Structured loop kind emitted into [`BcLoopMeta`] for Track 2 / Follow-up A lowering.
@@ -60,6 +60,8 @@ pub(crate) struct BcDeclGroup {
     /// class member variable (global is still created/checked, local slot is not bound).
     pub(crate) shadowed_by_field: bool,
     pub(crate) ty: Option<TypeSpec>,
+    /// What the variables begin with. `None`: an object is made for each.
+    pub(crate) first: Option<MataValue>,
     pub(crate) locals: Vec<(u16, Arc<str>)>,
 }
 
@@ -404,6 +406,8 @@ pub(crate) enum BcOp {
         callee_idx: u16,
         argc: u16,
         has_member_arg: bool,
+        /// Whether all arguments only read: none can change what another one stands for.
+        args_only_read: bool,
     },
     /// Begin method call `recv.field(args...)`: pops `eol_stack` receiver into `Pending` frame.
     CallMethodBegin {
@@ -1617,6 +1621,7 @@ impl<'m> BcCompiler<'m> {
                 external: d.external,
                 shadowed_by_field,
                 ty: d.ty.clone(),
+                first: first_value(d.ty.as_ref()),
                 locals: vec![(local, name)],
             });
             self.emit(BcOp::DeclLocals { decl_idx });
@@ -3206,6 +3211,7 @@ impl<'m> BcCompiler<'m> {
                     callee_idx,
                     argc,
                     has_member_arg,
+                    args_only_read: args.iter().all(only_reads),
                 });
             }
             ExprKind::Member { base, field, arrow } => {
@@ -3421,6 +3427,25 @@ fn any_branch(args: &[Expr], f: &dyn Fn(&Expr) -> bool) -> bool {
             .any(|e| any_branch(std::slice::from_ref(&***e), f)),
         _ => f(a),
     })
+}
+
+/// Whether evaluating `e` changes nothing at all: names, literals, members, cells and operators.
+fn only_reads(e: &Expr) -> bool {
+    match &e.kind {
+        ExprKind::Member { base, .. } => only_reads(base),
+        ExprKind::Unary { op, operand } => {
+            !matches!(op, UnaryOp::AddrOf | UnaryOp::Void) && only_reads(operand)
+        }
+        ExprKind::Binary { lhs, rhs, .. } => only_reads(lhs) && only_reads(rhs),
+        ExprKind::Index { base, subscript } => {
+            only_reads(base)
+                && match subscript {
+                    Subscript::Single(i) => only_reads(i),
+                    Subscript::Pair(i, j) => only_reads(i) && only_reads(j),
+                }
+        }
+        _ => is_pure_leaf(e),
+    }
 }
 
 /// Whether evaluating `e` cannot mutate any local variable or cause side effects.
