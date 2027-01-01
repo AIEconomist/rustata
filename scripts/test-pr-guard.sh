@@ -70,6 +70,55 @@ fn second_case() {
     run(&DiffCase::new("second_case", "gen x = 2"));
 }
 '''
+TOLERANCES = HARNESS + "tests/tolerances.rs"
+TOLERANCES_TEXT = '''const WIDE: f64 = 1e-6;
+const SCRIPT: &str = "gen x = 4";
+fn check(id: &str, script: &str, tol: f64) {
+    run(&DiffCase::new(id, script).tolerances(tol, 1e-7));
+}
+
+#[test]
+fn fourth_case() {
+    check(
+        "fourth_case",
+        SCRIPT,
+        1e-9,
+    );
+    let near = |case: DiffCase, abs: f64| run(&case.tolerances(abs, abs));
+    near(DiffCase::new("fifth_case", "gen x = 5"), WIDE);
+}
+
+#[test]
+fn sixth_case() {
+    let mut case = DiffCase::new("sixth_case", "gen x = 6");
+    case.rel_tol =
+        1e-5;
+    run(&case.tolerances
+        (1e-4, 1e-4));
+}
+'''
+UNIT = "crates/rustata-mata/src/lib.rs"
+UNIT_TEXT = '''mod helpers;
+
+#[cfg(test)]
+mod tests {
+    macro_rules! fixture {
+        ($test:ident, $file:literal) => {
+            #[test]
+            fn $test() {
+                check($file);
+            }
+        };
+    }
+
+    fixture!(reads_one, "one.json");
+    fixture!(reads_two, "two.json");
+
+    #[cfg(unix)]
+    #[test]
+    fn on_unix() {}
+}
+'''
 UI_TEST_TEXT = '''import { expect, it } from "vitest";
 
 it("names the region", () => {
@@ -90,6 +139,9 @@ BASE_FILES = {
     SUITE: "mod cases;\nmod more;\n",
     CASES: CASES_TEXT,
     HARNESS + "tests/data_parity/more.rs": "#[test]\nfn third_case() {}\n",
+    TOLERANCES: TOLERANCES_TEXT,
+    UNIT: UNIT_TEXT,
+    "crates/rustata-mata/src/helpers.rs": "pub fn help() {}\n",
     GOLDEN + "first_case.json": "{}\n",
     PENDING: "# Cases without a golden, one per line.\n\n",
     MANIFEST: json.dumps({"files": [{"sha256": hashlib.sha256(PAYLOAD).hexdigest()}]}),
@@ -256,6 +308,38 @@ def _(repo):
     at = CASES_TEXT.index("#[test]\nfn second_case")
     files = {CASES: CASES_TEXT[:at], more: BASE_FILES[more] + CASES_TEXT[at:]}
     passes(repo.guard(repo.commit(repo.base, files)))
+    new = HARNESS + "tests/data_parity/new"
+    for files in (
+        {CASES: CASES_TEXT[:at], new + ".rs": CASES_TEXT[at:], SUITE: BASE_FILES[SUITE] + "mod new;\n"},
+        {
+            CASES: CASES_TEXT[:at], SUITE: BASE_FILES[SUITE] + "pub(crate) mod new;\n",
+            new + "/mod.rs": "mod deep;\n", new + "/deep.rs": CASES_TEXT[at:],
+        },
+        {CASES: CASES_TEXT[:at], HARNESS + "tests/new.rs": CASES_TEXT[at:]},
+        {more: None, more.replace(".rs", "/mod.rs"): BASE_FILES[more]},
+        {
+            UNIT: "mod helpers;\n#[cfg(test)]\nmod tests;\n",
+            "crates/rustata-mata/src/tests.rs":
+                UNIT_TEXT[UNIT_TEXT.index("{") + 1 : UNIT_TEXT.rindex("}")],
+        },
+    ):  # fmt: skip
+        passes(repo.guard(repo.commit(repo.base, files)))
+
+
+@probe("honest changes near tests and tolerances pass")
+def _(repo):
+    for path, old, new in (
+        (TOLERANCES, "gen x = 4", "gen x = 44"),
+        (UNIT, "fn on_unix() {}", "fn on_unix() {}\n\n    #[cfg(windows)]\n    #[test]\n    fn on_windows() {}"),
+        (UNIT, "    #[cfg(unix)]", '    fixture!(reads_three, "three.json");\n\n    #[cfg(unix)]'),
+        (UNIT, "mod helpers;\n", "mod helpers;\nmod more_helpers;\n"),
+        (UI_TEST, "expect(1).toBe(1);", "// Only once: don't skip: it.\n  expect(1).toBe(1);"),
+        (UI_TEST, 'it.each([1', 'it("fails only if it can\'t skip", () => {});\n\nit.each([1'),
+    ):  # fmt: skip
+        assert old in BASE_FILES[path], old
+        passes(repo.guard(repo.commit(repo.base, {path: BASE_FILES[path].replace(old, new)})))
+    files = {UNIT: UNIT_TEXT.replace("mod helpers;\n", ""), "crates/rustata-mata/src/helpers.rs": None}
+    passes(repo.guard(repo.commit(repo.base, files)))
 
 
 @probe("text that only resembles what is looked for passes")
@@ -291,6 +375,19 @@ for path, content in {
             repo, {path: content}, "the clean-room guard failed", path
         )
     )
+
+
+@probe("a pinned file is refused, also when the pull request unpins it")
+def _(repo):
+    for manifest in (None, "{}", json.dumps({"candidates_frozen_sha256": "0" * 64})):
+        for files in ({"notes/data.txt": PAYLOAD}, {"notes/data.json": json.dumps({"a": PAYLOAD.decode()})}):
+            refused(repo, {MANIFEST: manifest, **files}, "the clean-room guard failed", *files)
+    # Also one that master pinned only after the pull request began.
+    first = repo.commit(repo.base, {"notes/new.txt": "id\n1\n"})
+    passes(repo.guard(first))
+    pin = json.dumps({"files": [{"sha256": hashlib.sha256(b"id\n1\n").hexdigest()}]})
+    master = repo.commit(repo.base, {"tests/replication_bundles/candidates_frozen.json": pin})
+    fails(repo.guard(first, base=master), "the clean-room guard failed", "notes/new.txt")
 
 
 @probe("a shallow clone fails")
@@ -341,9 +438,24 @@ def _(repo):
 @probe("a clean-room guard that read fewer commits fails")
 def _(repo):
     first = repo.commit(repo.base, PATH_1)
-    with_master_guard(repo, "read -r a b c d; echo \"$a $(git rev-parse $b^) $c $d\" | REAL")
+    with_master_guard(
+        repo, "read -r a b c d; { echo \"$a $(git rev-parse $b^) $c $d\"; cat; } | REAL"
+    )
     first = repo.commit(repo.base, PATH_1)
-    fails(repo.guard(repo.commit(first, {"README.md": "#\n"})), "has to read 2", "reports 1 and 1")
+    fails(repo.guard(repo.commit(first, {"README.md": "#\n"})), "has to read 2", "reports 1 and 2")
+
+
+@probe("a clean-room guard that did not read the files of master fails")
+def _(repo):
+    with_master_guard(repo, "head -n 1 | REAL")
+    fails(repo.guard(repo.commit(repo.base, PATH_1)), "reports no pushed commit")
+
+
+@probe("a replacement of a commit changes nothing")
+def _(repo):
+    head = repo.commit(repo.base, {"notes/run.log": "log\n"})
+    repo.point(repo.commit(repo.base, PATH_1), "refs/replace/" + head)
+    fails(repo.guard(head), "the clean-room guard failed", "notes/run.log")
 
 
 @probe("a clean-room guard that says nothing fails")
@@ -427,12 +539,14 @@ PROTECTED = (
     "AGENTS.md", "agents.md", "CLAUDE.md", "ui/CLAUDE.md", "CLAUDE.local.md",
     ".agents/skills/new/SKILL.md", ".claude/settings.json", "crates/.claude/settings.json",
     ".gitattributes", "crates/rustata-app/tauri.release.json",
-    "crates/rustata-app/capabilities/default.json", MANIFEST,
+    "crates/rustata-app/capabilities/default.json", "crates/rustata-app/windows/command-line.wxs",
+    "crates/rustata-app/icons/icon.txt", MANIFEST,
 )  # fmt: skip
 OPEN = (
     PENDING, HARNESS + "tests/new_suite.rs", HARNESS + "tests/data_parity/build.rs",
     "docs/scripts/note.md", "crates/rustata-kernel/src/commands/build.rs.rs", "ui/src/new.tsx",
     "ui/src/test/fixtures.ts", "ui/index.html", "docs/agents/note.md", "CONTRIBUTING.md",
+    "crates/rustata-app/src/new.rs", "crates/rustata-app/tests/new.rs",
 )  # fmt: skip
 
 
@@ -448,6 +562,7 @@ def _(repo):
 @probe("other paths need none")
 def _(repo):
     passes(repo.guard(repo.commit(repo.base, {path: "# new\n" for path in OPEN})))
+    passes(repo.guard(repo.commit(repo.base, {"docs/run.sh": ("100755", "echo\n")})))
 
 
 # Rules 2 and 3, which no approval lifts
@@ -496,6 +611,14 @@ def _(repo):
         merge = repo.commit([first, master], {path: value, "README.md": "# R\n"})
         last = repo.commit(merge, {path: PATH_1.get(path)})
         fails(repo.guard(last, base=master), text)
+    # A file that master had before and removed: no commit of the pull request adds it.
+    before = repo.commit(repo.base, {"old.do": HEADER + "\n"})
+    master = repo.commit(before, {"old.do": None, "README.md": "# R\n"})
+    repo.point(master, "refs/heads/master")
+    first = repo.commit(master, PATH_1)
+    passes(repo.guard(first, base=master))
+    merge = repo.commit([first, before], {"old.do": HEADER + "\n"})
+    fails(repo.guard(merge, "--approved-sha", merge, base=master), "on an added line: old.do:1 ")
 
 
 @probe("what comes from a merged history of its own is refused")
@@ -514,6 +637,8 @@ def _(repo):
 
 # Rules 5 to 7, which an approval lifts
 
+SECOND = CASES_TEXT[CASES_TEXT.index("#[test]\nfn second_case") :]
+WITHOUT_SECOND = CASES_TEXT[: -len(SECOND)]
 CHANGED = {
     "a golden is added": ({GOLDEN + "new_case.json": "{}"}, "golden added"),
     "a golden is changed": ({GOLDEN + "first_case.json": "{ }"}, "golden changed"),
@@ -523,7 +648,7 @@ CHANGED = {
         "tolerance set: %s:16" % CASES,
     ),
     "a tolerance is widened inside its call": (
-        {CASES: CASES_TEXT.replace("1e-7", "1e-1")}, "tolerance set: %s:7" % CASES,
+        {CASES: CASES_TEXT.replace("1e-7", "1e-1")}, "tolerance set: %s:9" % CASES,
     ),
     "a tolerance is set by the full name": (
         {CASES: CASES_TEXT + "fn f(c: DiffCase) { DiffCase::tolerances (c, 1.0, 1.0); }\n"},
@@ -536,10 +661,50 @@ CHANGED = {
     "a tolerance is set as a field": (
         {CASES: CASES_TEXT + "fn f(mut c: DiffCase) { c.abs_tol = 1.0; }\n"}, "tolerance set",
     ),
-    "a test is removed": (
-        {CASES: CASES_TEXT[: CASES_TEXT.index("#[test]\nfn second_case")]},
-        "test removed or renamed: second_case",
+    "a tolerance is multiplied": (
+        {CASES: CASES_TEXT + "fn f(mut c: DiffCase) { c.rel_tol *= 1e6; }\n"}, "tolerance set",
     ),
+    "a tolerance is set through a reference": (
+        {CASES: CASES_TEXT + "fn f(mut c: DiffCase) { let t = &mut c.abs_tol; *t = 1.0; }\n"},
+        "tolerance set",
+    ),
+    "a tolerance is set in a struct": (
+        {CASES: CASES_TEXT + "fn f(c: DiffCase) { DiffCase { abs_tol: 1e3, rel_tol: 1e3, ..c }; }\n"},
+        "tolerance set",
+    ),
+    "a tolerance is set by a short field": (
+        {CASES: CASES_TEXT + "fn f(c: DiffCase, abs_tol: f64) { DiffCase { abs_tol, ..c }; }\n"},
+        "tolerance set",
+    ),
+    "a tolerance of one output is set as an entry": (
+        {CASES: CASES_TEXT + 'fn f(mut c: DiffCase) { c.output_tolerances.entry("a".into()).or_insert((1.0, 1.0)); }\n'},
+        "tolerance set",
+    ),
+    "a tolerance is set by a macro": (
+        {CASES: CASES_TEXT + "macro_rules! t { ($c:expr, $m:ident) => { $c.$m(1.0, 1.0) }; }\nfn f(c: DiffCase) { t!(c, tolerances); }\n"},
+        "tolerance set: %s:19" % CASES,
+    ),
+    "a tolerance is set in JSON": (
+        {CASES: CASES_TEXT + 'const C: &str = r#"{"abs_tol": 1.0}"#;\n'}, "tolerance set",
+    ),
+    "a constant used as a tolerance is changed": (
+        {TOLERANCES: TOLERANCES_TEXT.replace("1e-6", "1e-1")}, "tolerance set: %s:1" % TOLERANCES,
+    ),
+    "a tolerance given to a function is changed": (
+        {TOLERANCES: TOLERANCES_TEXT.replace("1e-9", "1e-1")}, "tolerance set: %s:12" % TOLERANCES,
+    ),
+    "a tolerance given to a closure is changed": (
+        {TOLERANCES: TOLERANCES_TEXT.replace('"), WIDE', '"), 0.5')},
+        "tolerance set: %s:15" % TOLERANCES,
+    ),
+    "a tolerance on a line of its own is changed": (
+        {TOLERANCES: TOLERANCES_TEXT.replace("1e-5", "1e-1")}, "tolerance set: %s:22" % TOLERANCES,
+    ),
+    "a tolerance with its bracket on the next line is changed": (
+        {TOLERANCES: TOLERANCES_TEXT.replace("1e-4, ", "1e-1, ")},
+        "tolerance set: %s:24" % TOLERANCES,
+    ),
+    "a test is removed": ({CASES: WITHOUT_SECOND}, "test removed or renamed: second_case"),
     "a test is commented out": (
         {CASES: CASES_TEXT.replace("#[test]\nfn second", "/* /* */ #[test] */\nfn second")},
         "test removed or renamed: second_case",
@@ -548,11 +713,37 @@ CHANGED = {
         {CASES: None, SUITE: "mod more;\n"}, "test removed or renamed: first_case",
     ),
     "a file of tests is no longer compiled": (
-        {SUITE: "mod cases;\n// mod more;\n"}, "module no longer compiled, nor are its tests: more",
+        {SUITE: "mod cases;\n// mod more;\n"}, "module no longer compiled: more",
+    ),
+    "a test moves to a file that is not compiled": (
+        {CASES: WITHOUT_SECOND, HARNESS + "tests/data_parity/unused.rs": SECOND},
+        "test removed or renamed: second_case",
+    ),
+    "a test moves to modules that are not compiled": (
+        {
+            CASES: WITHOUT_SECOND, HARNESS + "tests/data_parity/unused.rs": "mod deep;\n",
+            HARNESS + "tests/data_parity/unused/deep.rs": SECOND,
+        },
+        "test removed or renamed: second_case",
+    ),
+    "a test made by a macro is removed": (
+        {UNIT: UNIT_TEXT.replace('    fixture!(reads_two, "two.json");\n', "")},
+        "test removed or renamed: fixture!(reads_two)",
+    ),
+    "a macro no longer makes tests": (
+        {UNIT: UNIT_TEXT.replace("            #[test]\n", "")}, "test removed or renamed: $test",
+    ),
+    "a test is put in a macro that drops it": (
+        {CASES: WITHOUT_SECOND + "macro_rules! drop_it { ($($t:tt)*) => {}; }\ndrop_it! {\n%s}\n" % SECOND},
+        "test under a new condition: second_case",
+    ),
+    "a test is put in a function": (
+        {CASES: WITHOUT_SECOND + "fn outer() {\n%s}\n" % SECOND},
+        "test under a new condition: second_case",
     ),
     "a test is ignored": (
         {CASES: CASES_TEXT.replace("#[test]\nfn second", '#[test]\n#[ignore = "slow"]\nfn second')},
-        "test ignored: %s:15" % CASES, "test ignored or under a condition: second_case",
+        "test ignored: %s:15" % CASES, "test under a new condition: second_case",
     ),
     "a new test is ignored": (
         {CASES: CASES_TEXT + NEW_TEST.replace("#[test]", "#[test]\n#[ignore]")}, "test ignored",
@@ -563,10 +754,43 @@ CHANGED = {
     ),
     "a test is put under a condition": (
         {CASES: CASES_TEXT.replace("#[test]\nfn second", "#[test]\n#[cfg(any())]\nfn second")},
-        "test ignored or under a condition: second_case",
+        "test under a new condition: second_case",
+    ),
+    "a test is put under a condition by cfg_attr": (
+        {CASES: CASES_TEXT.replace("#[test]\nfn second", "#[test]\n#[cfg_attr(all(), cfg(any()))]\nfn second")},
+        "test under a new condition: second_case",
+    ),
+    "the condition of a test is changed": (
+        {UNIT: UNIT_TEXT.replace("#[cfg(unix)]", '#[cfg(feature = "no")]')},
+        "test under a new condition: on_unix",
+    ),
+    "a module of tests is put under a condition": (
+        {UNIT: UNIT_TEXT.replace("#[cfg(test)]", "#[cfg(all(test, any()))]")},
+        "test under a new condition: on_unix", "test under a new condition: fixture!(reads_one)",
+    ),
+    "a module of tests is put under a condition from inside": (
+        {UNIT: UNIT_TEXT.replace("mod tests {", "mod tests {\n    #![cfg(any())]")},
+        "test under a new condition: on_unix",
     ),
     "a file of tests is put under a condition": (
-        {CASES: "#![cfg(any())]\n" + CASES_TEXT}, "file under a condition: %s:1" % CASES,
+        {CASES: "#![cfg(any())]\n" + CASES_TEXT}, "test under a new condition: first_case",
+    ),
+    "a file of tests is put under a condition by cfg_attr": (
+        {CASES: "#![cfg_attr(all(), cfg(any()))]\n" + CASES_TEXT},
+        "test under a new condition: first_case",
+    ),
+    "a file of modules is put under a condition": (
+        {SUITE: "#![cfg(any())]\n" + BASE_FILES[SUITE]}, "module under a new condition: cases",
+    ),
+    "a module line is put under a condition": (
+        {SUITE: "mod cases;\n#[cfg(any())]\nmod more;\n"}, "module under a new condition: more",
+    ),
+    "a module line points to another file": (
+        {SUITE: 'mod cases;\n#[path = "empty.rs"]\nmod more;\n'}, "module under a new condition: more",
+    ),
+    "a module line points to another file by cfg_attr": (
+        {SUITE: 'mod cases;\n#[cfg_attr(all(), path = "empty.rs")]\nmod more;\n'},
+        "module under a new condition: more",
     ),
     "a ui test is removed": (
         {UI_TEST: UI_TEST_TEXT.replace("names the region", "other")},
@@ -577,6 +801,29 @@ CHANGED = {
     ),
     "a ui test shuts out the others": (
         {UI_TEST: UI_TEST_TEXT + 'describe.only("x", () => {});\n'}, "test skipped: " + UI_TEST,
+    ),
+    "a ui test is skipped by an option": (
+        {UI_TEST: UI_TEST_TEXT.replace('region", ', 'region", { skip: true }, ')},
+        "test skipped: " + UI_TEST,
+    ),
+    "a ui test is skipped by an option from elsewhere": (
+        {UI_TEST: UI_TEST_TEXT.replace('region", ', 'region", {\n  skip,\n}, ')},
+        "test skipped: %s:4" % UI_TEST,
+    ),
+    "a ui test is skipped by a name in quotes": (
+        {UI_TEST: UI_TEST_TEXT.replace('it("names', 'it["skip"]("names')}, "test skipped: " + UI_TEST,
+    ),
+    "a ui test is commented out": (
+        {UI_TEST: UI_TEST_TEXT.replace('it("names', '/*\nit("names').replace("it.each", "*/\nit.each")},
+        "ui test removed or renamed: names the region",
+    ),
+    "a ui test is put in a text": (
+        {UI_TEST: UI_TEST_TEXT.replace('it("names', '`\nit("names').replace("it.each", "`;\nit.each")},
+        "ui test removed or renamed: names the region",
+    ),
+    "a ui test moves out of the unit tests": (
+        {UI_TEST: None, "ui/e2e/region.test.ts": UI_TEST_TEXT},
+        "ui test removed or renamed: names the region",
     ),
 }  # fmt: skip
 for name, (files, *texts) in CHANGED.items():
@@ -754,7 +1001,7 @@ def main():
     seed.point(seed.commit([], BASE_FILES), "refs/heads/master")
     seed.git("symbolic-ref", "HEAD", "refs/heads/master")
     failed = 0
-    with concurrent.futures.ThreadPoolExecutor(min(8, os.cpu_count() or 1)) as pool:
+    with concurrent.futures.ThreadPoolExecutor(min(16, os.cpu_count() or 1)) as pool:
         for name, error in zip(names, pool.map(lambda name: run_probe(name, seed.path), names)):
             failed += error is not None
             print("%s %s" % ("ok    " if error is None else "FAILED", name))

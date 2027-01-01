@@ -47,7 +47,13 @@ jobs:
             run: |
               cargo test --locked -p rustata-kernel --lib
           - name: All other tests
+            # The test harness runs each do-file in a bubblewrap sandbox. Ubuntu forbids the
+            # namespaces of such a sandbox by default. The fourth line tries one.
             run: |
+              sudo apt-get update
+              sudo apt-get install -y --no-install-recommends bubblewrap
+              sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+              bwrap --ro-bind / / --dev /dev --proc /proc --unshare-net --unshare-pid true
               cargo test --locked --no-fail-fast --workspace --exclude rustata-kernel
               cargo test --locked --no-fail-fast -p rustata-kernel --test '*'
               cargo test --locked -p rustata-kernel --doc
