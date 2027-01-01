@@ -10,6 +10,8 @@ use std::collections::{BTreeMap, HashMap};
 use std::ops::Range;
 
 use faer::traits::pulp::{Arch, Simd, WithSimd};
+use fixreg_core::sweeps::{Leaves, Order, Sweep};
+use rustata_mata::opt_core::sweep_all_by_rows;
 use statrs::distribution::{ChiSquared, ContinuousCDF};
 
 use crate::commands::extract_if_in;
@@ -26,7 +28,7 @@ use crate::estimation::gram::clear_upper_avx_state;
 use crate::estimation::group_numbers::{number_groups, number_texts};
 use crate::estimation::product_factor::{
     Decisions, Drift, MIN_LISTED, SparseInverse, doubt, has_used_blocks, note_variance_rounding,
-    reject_blocks, settled, small_model, variance_rounding,
+    reject_blocks, settled, small_model, stands_in, variance_rounding,
 };
 use crate::estimation::result::FeKeyAtom;
 use crate::estimation::sample::{
@@ -1548,6 +1550,32 @@ impl WaitingPivots {
         }
         self.at.clear();
     }
+}
+
+/// From this many columns on, many pivots go through the curvature of the optimizer together: it no
+/// longer fits the cache.
+const MANY_PIVOTS: usize = 1_000;
+
+/// The sweeps for the optimizer of `glm` and `ml`: [`sweep_all_by_rows`], faster for large matrices.
+pub(crate) fn sweep_many_by_rows(
+    m: &mut [f64],
+    n: usize,
+    next: &mut dyn FnMut(&[f64]) -> Option<usize>,
+) {
+    let is_large = n >= MANY_PIVOTS && !stands_in();
+    let sweep = [sweep_all_by_rows, sweep_waiting][usize::from(is_large)];
+    sweep(m, n, next);
+}
+
+/// [`sweep_all_by_rows`], where the pivots wait for each other, in the other triangle: for the pivot `k`
+/// with the diagonal `d`, a step there is `(a[i,k] / d) a[k,j]` and here `a[i,k] (a[k,j] / d)`. In a
+/// symmetric matrix that is the step of the cell `[j,i]` there.
+fn sweep_waiting(m: &mut [f64], n: usize, next: &mut dyn FnMut(&[f64]) -> Option<usize>) {
+    let mut sweeps = Sweep::new(m, n, Leaves::MinusInverse, Order::LargestFirst);
+    while let Some(k) = next(sweeps.diagonal()) {
+        sweeps.pivot(k);
+    }
+    sweeps.finish();
 }
 
 /// How many times its floor a pivot may be, or the other way round, for the last digits to matter.
@@ -4985,6 +5013,8 @@ pub(crate) fn apply_jackknife_weight_adjustment(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::estimation::ml;
+    use rustata_mata::opt_core;
 
     #[test]
     fn whole_number_groups_count_by_first_appearance() {
@@ -5192,12 +5222,20 @@ mod tests {
                 ("no pivots", vec![0.0; n * n]),
             ];
             for (name, a) in designs {
-                let (many, many_rank) = invsym_pivoted(&a, n, 0);
-                let (one, one_rank) = invsym_pivoted(&a, n, n);
-                assert_eq!(many_rank, one_rank, "{name}, n={n}");
-                for (k, (x, y)) in many.iter().zip(&one).enumerate() {
-                    let same = x.to_bits() == y.to_bits() || x.is_nan() && y.is_nan();
-                    assert!(same, "{name}, n={n}, cell {k}: {x:e} and {y:e}");
+                let optimizer = |sweeps| opt_core::sym_invsym_pivoted(&a, n, sweeps);
+                for ((many, many_rank), (one, one_rank)) in [
+                    (invsym_pivoted(&a, n, 0), invsym_pivoted(&a, n, n)),
+                    (optimizer(sweep_waiting), optimizer(sweep_all_by_rows)),
+                ] {
+                    assert_eq!(many_rank, one_rank, "{name}, n={n}");
+                    for (k, (x, y)) in many.iter().zip(&one).enumerate() {
+                        let same = x.to_bits() == y.to_bits() || x.is_nan() && y.is_nan();
+                        assert!(same, "{name}, n={n}, cell {k}: {x:e} and {y:e}");
+                    }
+                }
+                for tested in [(0..n).collect(), (1..n).step_by(2).collect::<Vec<_>>()] {
+                    let free = |many| ml::free_beside(&a, n, &tested, many);
+                    assert_eq!(free(0), free(usize::MAX), "{name}, n={n}");
                 }
             }
         }

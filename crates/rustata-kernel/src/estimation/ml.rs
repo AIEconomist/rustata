@@ -10,9 +10,10 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
+use fixreg_core::sweeps::Waiting;
 use rustata_mata::linalg::QuadSum;
 use rustata_mata::opt_core::{
-    ConstraintSystem, EvalOutput, OptConfig, OptEvaluator, OptResult, SingularHMethod,
+    self, ConstraintSystem, EvalOutput, OptConfig, OptEvaluator, OptResult, SingularHMethod,
     TechniqueSchedule, optimize_derivative, sandwich_vce,
 };
 use rustata_mata::opt_numderiv::{EquationSteps, NO_DERIVATIVES, Stop};
@@ -27,9 +28,10 @@ use crate::estimation::factor::{
     FittedColumnSpec, FittedComponent, FittedDesignSpec, ParsedTermList, UnseenLevelPolicy,
     expand_design_matrix, parse_factor_varlist,
 };
+use crate::estimation::gram::MANY_COLUMNS;
 use crate::estimation::ml_common::{
     CLOSE, VceSpec, abbrev, chi2_tail, effective_n, parse_iterate, parse_vce, put, put_macros,
-    put_weight_macros, sym_invsym_pivoted, wald_invsym,
+    put_weight_macros, sweep_many_by_rows, sym_invsym_pivoted, wald_invsym,
 };
 use crate::estimation::ordered_products::{Cells, Products, Table};
 use crate::estimation::product_factor::doubt;
@@ -1490,43 +1492,90 @@ pub(crate) fn constraint_system(cns: &mut StataMatrix) -> Result<ConstraintSyste
     Ok(system)
 }
 
+/// The variance of coefficients of which some are held fixed.
+struct Beside {
+    /// The `k x k` variance, once the pivots have been subtracted.
+    left: Vec<f64>,
+    k: usize,
+    /// Its diagonal as it is now.
+    variances: Vec<f64>,
+    /// With many coefficients: fixed ones that `left` still has to take in.
+    pivots: Option<Waiting>,
+}
+
+impl Beside {
+    fn new(v: &[f64], k: usize, many: usize) -> Self {
+        // The pivots leave steps out whose factor is zero, which is the same for finite numbers only.
+        let can_wait = k >= many && v.iter().all(|x| x.is_finite());
+        Self {
+            left: v.to_vec(),
+            k,
+            variances: v.iter().step_by(k + 1).copied().collect(),
+            pivots: can_wait.then(|| Waiting::new(k)),
+        }
+    }
+
+    /// Holds the coefficient `j` fixed as well.
+    fn fix(&mut self, j: usize) {
+        let k = self.k;
+        let Some(pivots) = &mut self.pivots else {
+            let row = self.left[j * k..(j + 1) * k].to_vec();
+            for (i, cells) in self.left.chunks_mut(k).enumerate() {
+                let f = cells[j] / row[j];
+                for (cell, x) in cells.iter_mut().zip(&row) {
+                    *cell -= f * x;
+                }
+                self.variances[i] = cells[i];
+            }
+            return;
+        };
+        if pivots.is_full() {
+            pivots.subtract_from_matrix(&mut self.left, |_, _| ());
+        }
+        let mut row = self.left[j * k..(j + 1) * k].to_vec();
+        pivots.subtract_from_row(j, &mut row);
+        let mut factors: Vec<f64> = self.left[j..].iter().step_by(k).copied().collect();
+        pivots.subtract_from_column(j, 0, &mut factors);
+        for ((variance, f), x) in self.variances.iter_mut().zip(&mut factors).zip(&row) {
+            *f /= row[j];
+            *variance -= *f * x;
+        }
+        pivots.push(&row, &factors);
+    }
+}
+
 /// The coefficients `tested` that still vary with all others held fixed. Of those that depend on each
 /// other, the ones with the largest variance stay, as with the pivots of Stata's `invsym()`.
 pub(crate) fn free_beside_others(v: &[f64], k: usize, tested: &[usize]) -> Vec<usize> {
-    let var = |v: &[f64], j: usize| v[j * (k + 1)];
-    let varies = |left: &[f64], j: usize| {
-        let (rest, floor) = (var(left, j), (1e-9 * var(v, j)).max(1e-19));
+    free_beside(v, k, tested, MANY_COLUMNS)
+}
+
+/// [`free_beside_others`], where the pivots wait from `many` coefficients on.
+pub(super) fn free_beside(v: &[f64], k: usize, tested: &[usize], many: usize) -> Vec<usize> {
+    let varies = |left: &Beside, j: usize| {
+        let (rest, floor) = (left.variances[j], (1e-9 * v[j * (k + 1)]).max(1e-19));
         if rest > floor / CLOSE && rest < floor * CLOSE {
             doubt();
         }
         rest > floor
     };
-    let fix = |left: &mut [f64], j: usize| {
-        let row = left[j * k..(j + 1) * k].to_vec();
-        for cells in left.chunks_mut(k) {
-            let f = cells[j] / row[j];
-            for (cell, x) in cells.iter_mut().zip(&row) {
-                *cell -= f * x;
-            }
-        }
-    };
-    let mut left = v.to_vec();
+    let mut left = Beside::new(v, k, many);
     for j in (0..k).filter(|j| !tested.contains(j)) {
         if varies(&left, j) {
-            fix(&mut left, j);
+            left.fix(j);
         }
     }
     let mut open = tested.to_vec();
     let mut kept = Vec::new();
     loop {
         open.retain(|&j| varies(&left, j)); // not one that is fixed: its variance is 0
-        let most = open.iter().map(|&j| var(&left, j)).fold(0.0, f64::max);
+        let most = (open.iter().map(|&j| left.variances[j])).fold(0.0, f64::max);
         // Under a constraint such as `x + w = 1` two are the same up to rounding, and the last one stays
         let last = open
             .iter()
-            .rfind(|&&j| var(&left, j) >= (1.0 - 1e-9) * most);
+            .rfind(|&&j| left.variances[j] >= (1.0 - 1e-9) * most);
         let Some(&next) = last else { break };
-        fix(&mut left, next);
+        left.fix(next);
         kept.push(next);
     }
     kept
@@ -3507,6 +3556,7 @@ fn exec_ml_maximize_inner(
         nrtol: model.nrtol,
         ignore_nrtol: model.ignore_nrtol,
         constraints: constraint_sys,
+        sweeps: sweep_many_by_rows,
     };
 
     let mut b0 = model.init_b.clone();
@@ -3827,7 +3877,7 @@ fn compute_ml_vce(model: &MlModelState, res: &OptResult) -> Result<VceOutcome, S
                 None,
                 model.n_eff,
             );
-            let (_, rk) = rustata_mata::opt_core::sym_invsym_pivoted(&v_rob, k);
+            let (_, rk) = opt_core::sym_invsym_pivoted(&v_rob, k, sweep_many_by_rows);
             Ok((v_rob, Some(res.v_oim.clone()), rk, Some("Robust")))
         }
         VceSpec::Cluster(_) => {
@@ -3848,7 +3898,7 @@ fn compute_ml_vce(model: &MlModelState, res: &OptResult) -> Result<VceOutcome, S
                 cl_ref,
                 model.n_eff,
             );
-            let (_, rk) = rustata_mata::opt_core::sym_invsym_pivoted(&v_cl, k);
+            let (_, rk) = opt_core::sym_invsym_pivoted(&v_cl, k, sweep_many_by_rows);
             Ok((v_cl, Some(res.v_oim.clone()), rk, Some("Robust")))
         }
     }
