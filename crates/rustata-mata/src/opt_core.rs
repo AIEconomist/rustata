@@ -272,12 +272,14 @@ impl ConstraintSystem {
             for x in &mut row {
                 *x = if x.abs() > 1e-14 { *x } else { 0.0 };
             }
-            let entries: Vec<f64> = row.iter().copied().filter(|x| *x != 0.0).collect();
-            if entries.len() == 2 && entries[1] < 0.0 {
+            let entries = entries(&row, false);
+            if entries.len() == 2 && entries[1].1 < 0.0 {
                 row.iter_mut().for_each(|x| *x = -*x);
             }
-            for (r, x) in left.iter_mut().enumerate() {
-                *x -= row[r / k] * row[r % k];
+            for &(r, x) in &entries {
+                for &(c, y) in &entries {
+                    left[r * k + c] -= x * y;
+                }
             }
             for (r, x) in row.into_iter().enumerate() {
                 basis[r * q + col] = x;
@@ -343,58 +345,73 @@ impl ConstraintSystem {
         g_proj
     }
 
+    /// The entries of each row of `T` that count in a product with `other`. A zero changes no sum,
+    /// except where it meets a cell that is not finite. A parameter in no constraint has one entry.
+    fn rows_for(&self, other: &[f64]) -> Vec<Vec<(usize, f64)>> {
+        let all = other.iter().any(|x| !x.is_finite());
+        let row = |r: usize| &self.t_mat[r * self.q..(r + 1) * self.q];
+        (0..self.k).map(|r| entries(row(r), all)).collect()
+    }
+
     /// Project ambient `k x k` symmetric matrix `M` to reduced `q x q` matrix `T' * M * T`.
     #[must_use]
     pub fn project_sym(&self, m: &[f64]) -> Vec<f64> {
-        let mut mt = vec![0.0; self.k * self.q];
-        for r in 0..self.k {
-            for c in 0..self.q {
-                let mut s = 0.0;
-                for j in 0..self.k {
-                    s += m[r * self.k + j] * self.t_mat[j * self.q + c];
+        let (k, q) = (self.k, self.q);
+        // Each cell is the sum over the rows of `T` in their order
+        let mut mt = vec![0.0; k * q];
+        let rows = self.rows_for(m);
+        for r in 0..k {
+            let sums = &mut mt[r * q..(r + 1) * q];
+            for (x, row) in m[r * k..(r + 1) * k].iter().zip(&rows) {
+                for &(c, t) in row {
+                    sums[c] += x * t;
                 }
-                mt[r * self.q + c] = s;
             }
         }
-        let mut out = vec![0.0; self.q * self.q];
-        for r in 0..self.q {
-            for c in 0..self.q {
-                let mut s = 0.0;
-                for j in 0..self.k {
-                    s += self.t_mat[j * self.q + r] * mt[j * self.q + c];
-                }
-                out[r * self.q + c] = s;
+        let mut out = vec![0.0; q * q];
+        for (j, row) in self.rows_for(&mt).iter().enumerate() {
+            for &(r, t) in row {
+                add_times(&mut out[r * q..(r + 1) * q], t, &mt[j * q..(j + 1) * q]);
             }
         }
-        symmetrize(&mut out, self.q);
+        symmetrize(&mut out, q);
         out
     }
 
     /// Lift reduced `q x q` covariance matrix `V_red` back to full `k x k` matrix `T * V_red * T'`.
     #[must_use]
     pub fn lift_sym(&self, v_red: &[f64]) -> Vec<f64> {
-        let mut tv = vec![0.0; self.k * self.q];
-        for r in 0..self.k {
-            for c in 0..self.q {
-                let mut s = 0.0;
-                for j in 0..self.q {
-                    s += self.t_mat[r * self.q + j] * v_red[j * self.q + c];
-                }
-                tv[r * self.q + c] = s;
+        let (k, q) = (self.k, self.q);
+        let mut tv = vec![0.0; k * q];
+        for (r, row) in self.rows_for(v_red).iter().enumerate() {
+            for &(j, t) in row {
+                add_times(&mut tv[r * q..(r + 1) * q], t, &v_red[j * q..(j + 1) * q]);
             }
         }
-        let mut out = vec![0.0; self.k * self.k];
-        for r in 0..self.k {
-            for c in 0..self.k {
-                let mut s = 0.0;
-                for j in 0..self.q {
-                    s += tv[r * self.q + j] * self.t_mat[c * self.q + j];
+        let mut out = vec![0.0; k * k];
+        let rows = self.rows_for(&tv);
+        for r in 0..k {
+            let from = &tv[r * q..(r + 1) * q];
+            for (cell, row) in out[r * k..(r + 1) * k].iter_mut().zip(&rows) {
+                for &(j, t) in row {
+                    *cell += from[j] * t;
                 }
-                out[r * self.k + c] = s;
             }
         }
-        symmetrize(&mut out, self.k);
+        symmetrize(&mut out, k);
         out
+    }
+}
+
+/// The entries of a row that are not zero, or `all` of them, with their columns.
+fn entries(row: &[f64], all: bool) -> Vec<(usize, f64)> {
+    let entries = row.iter().copied().enumerate();
+    entries.filter(|&(_, x)| all || x != 0.0).collect()
+}
+
+fn add_times(sums: &mut [f64], t: f64, row: &[f64]) {
+    for (sum, x) in sums.iter_mut().zip(row) {
+        *sum += t * x;
     }
 }
 
@@ -1735,6 +1752,78 @@ fn optimize_with_gradient<E, Ev: OptEvaluator<E>>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// `a * b` for `n x k` and `k x m`, every cell a sum from the first term to the last.
+    fn product(
+        a: &[f64],
+        b: impl Fn(usize, usize) -> f64,
+        (n, k, m): (usize, usize, usize),
+    ) -> Vec<f64> {
+        let cell = |i: usize| (0..k).fold(0.0, |s, j| s + a[i / m * k + j] * b(j, i % m));
+        (0..n * m).map(cell).collect()
+    }
+
+    #[test]
+    fn products_with_the_basis_of_constraints_are_plain_sums() {
+        let mut state = 7u64;
+        let mut next = move || {
+            state = state
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(1_442_695_040_888_963_407);
+            (state >> 33) as f64 / f64::from(1u32 << 30) - 1.0
+        };
+        for round in 0..400 {
+            let (k, m) = (1 + round % 9, round % 4);
+            // Some constraints name two parameters, some many of them
+            let few = round % 3 > 0;
+            let cns: Vec<f64> = (0..m * (k + 1))
+                .map(|i| {
+                    if i % (k + 1) == k || (few && next() > -0.5) {
+                        0.0
+                    } else {
+                        next()
+                    }
+                })
+                .collect();
+            let system = ConstraintSystem::from_cns_matrix(&cns, m, k).unwrap();
+            let q = system.q;
+            let t = &system.t_mat;
+            let transposed: Vec<f64> = (0..q * k).map(|i| t[i % k * q + i / k]).collect();
+            let mut matrix = |n: usize| -> Vec<f64> {
+                let mut cells: Vec<f64> = (0..n * n)
+                    .map(|_| [next(), 0.0, -0.0, next() * 1e200][(next().abs() * 4.0) as usize % 4])
+                    .collect();
+                if round % 5 == 4 && n > 0 {
+                    cells[round % (n * n)] = [f64::INFINITY, f64::NAN, f64::MAX][round % 3];
+                }
+                cells
+            };
+            let bits = |cells: &[f64]| -> Vec<Option<u64>> {
+                cells
+                    .iter()
+                    .map(|x| (!x.is_nan()).then_some(x.to_bits()))
+                    .collect()
+            };
+            let full = matrix(k);
+            let half = product(&full, |j, c| t[j * q + c], (k, k, q));
+            let mut reduced = product(&transposed, |j, c| half[j * q + c], (q, k, q));
+            symmetrize(&mut reduced, q);
+            assert_eq!(
+                bits(&system.project_sym(&full)),
+                bits(&reduced),
+                "round {round}"
+            );
+            let free = matrix(q);
+            let half = product(t, |j, c| free[j * q + c], (k, q, q));
+            let mut lifted = product(&half, |j, c| transposed[j * k + c], (k, q, k));
+            symmetrize(&mut lifted, k);
+            assert_eq!(
+                bits(&system.lift_sym(&free)),
+                bits(&lifted),
+                "round {round}"
+            );
+        }
+    }
 
     struct Quadratic {
         target: Vec<f64>,
