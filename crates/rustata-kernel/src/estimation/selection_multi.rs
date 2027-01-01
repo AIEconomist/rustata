@@ -27,7 +27,7 @@ use crate::dataset::{ColumnData, StataNum, StataStorageType, StataValue, StataVa
 use crate::estimation::VceOptionBuilder;
 use crate::estimation::bivariate_rows::{BiprobitAt, BivariateTerms, TERMS, bivariate_terms};
 use crate::estimation::count_censored::{resolve_ml_vce, validate_ml_vce, wald_model_test};
-use crate::estimation::design_rows::{DesignRows, likelihood_threads, row_dots_from};
+use crate::estimation::design_rows::{DesignRows, Index, likelihood_threads, row_dots_from};
 use crate::estimation::factor::{
     ExpandedDesignMatrix, FittedColumnSpec, FittedComponent, expand_design_matrix,
     expand_plain_wildcards, parse_factor_varlist,
@@ -56,6 +56,7 @@ use crate::estimation::ml_common::{
     wald,
 };
 use crate::estimation::normal_rows::mills;
+use crate::estimation::ordered_products::Cells;
 use crate::estimation::panel_columns::{PanelColumns, small};
 use crate::estimation::probit::{build_omitted_screen_cols, probit_as_is, screen_column_float32};
 use crate::estimation::product_factor::reject_blocks;
@@ -4264,8 +4265,11 @@ pub(crate) fn mprobit_prob(eta: &[f64], k: usize, scale: f64, gh_z: &[f64], gh_w
     prob
 }
 
+/// Rows of [`MprobitMl`] whose products with the regressors are added together.
+const MPROBIT_ROWS: usize = 1_024;
+
 struct MprobitMl<'a> {
-    x: &'a [f64],
+    x: DesignRows<'a>,
     yidx: &'a [usize],
     w: &'a [f64],
     n: usize,
@@ -4334,20 +4338,33 @@ impl MprobitMl<'_> {
         prob.ln()
     }
 
-    fn obs_ll_and_deta(&self, i: usize, b: &[f64], eta: &mut [f64], deta: &mut [f64]) -> f64 {
-        let row = &self.x[i * self.px..(i + 1) * self.px];
+    /// The linear index of each equation.
+    fn indexes<'s>(&'s self, b: &'s [f64]) -> Vec<Index<'s>> {
+        let equations = 0..self.n_out - 1;
+        equations
+            .map(|slot| self.x.index(&b[slot * self.px..][..self.px]))
+            .collect()
+    }
+
+    /// Writes the indexes of row `i` to `eta`, zero for the base outcome.
+    fn write_eta(&self, i: usize, indexes: &[Index<'_>], eta: &mut [f64]) {
         for (j, ej) in eta.iter_mut().enumerate() {
-            if let Some(slot) = self.eq_slot(j) {
-                let mut acc = 0.0;
-                for c in 0..self.px {
-                    acc += row[c] * b[slot * self.px + c];
-                }
-                *ej = acc;
-            } else {
-                *ej = 0.0;
-            }
+            *ej = self.eq_slot(j).map_or(0.0, |slot| indexes[slot].at(i, 0.0));
         }
-        self.obs_ll_and_deta_from_eta(self.yidx[i], eta, deta)
+    }
+
+    /// Adds `(f_i x_ir) x_ic` for the rows from `first` on to the cells of each pair of equations,
+    /// and empties `factors`, which holds the `f_i` of the pairs in turn.
+    fn add_products(&self, first: usize, factors: &mut [Vec<f64>], neg_h: &mut [f64]) {
+        let m = self.n_out - 1;
+        let p = m * self.px;
+        let pairs = (0..m).flat_map(|a| (a..m).map(move |b| (a, b)));
+        for ((a, b), f) in pairs.zip(factors) {
+            let cells = if a == b { Cells::Upper } else { Cells::All };
+            let out = &mut neg_h[a * self.px * p + b * self.px..];
+            self.x.add_products_from(first, f, &self.x, cells, out, p);
+            f.clear();
+        }
     }
 
     fn scores(&self, b: &[f64]) -> Vec<f64> {
@@ -4355,9 +4372,11 @@ impl MprobitMl<'_> {
         let mut sc = vec![0.0; self.n * p];
         let mut eta = vec![0.0; self.n_out];
         let mut deta = vec![0.0; self.n_out];
+        let indexes = self.indexes(b);
         for i in 0..self.n {
-            let _ = self.obs_ll_and_deta(i, b, &mut eta, &mut deta);
-            let row = &self.x[i * self.px..(i + 1) * self.px];
+            self.write_eta(i, &indexes, &mut eta);
+            let _ = self.obs_ll_and_deta_from_eta(self.yidx[i], &eta, &mut deta);
+            let row = self.x.row(i);
             for (j, &dj) in deta.iter().enumerate() {
                 if let Some(slot) = self.eq_slot(j) {
                     let f = dj;
@@ -4379,19 +4398,9 @@ impl MlProblem for MprobitMl<'_> {
     fn loglik(&self, b: &[f64]) -> f64 {
         let mut ll = 0.0;
         let mut eta = vec![0.0; self.n_out];
+        let indexes = self.indexes(b);
         for i in 0..self.n {
-            let row = &self.x[i * self.px..(i + 1) * self.px];
-            for (j, ej) in eta.iter_mut().enumerate() {
-                if let Some(slot) = self.eq_slot(j) {
-                    let mut acc = 0.0;
-                    for c in 0..self.px {
-                        acc += row[c] * b[slot * self.px + c];
-                    }
-                    *ej = acc;
-                } else {
-                    *ej = 0.0;
-                }
-            }
+            self.write_eta(i, &indexes, &mut eta);
             let prob = mprobit_prob(&eta, self.yidx[i], self.scale, &self.gh_z, &self.gh_w);
             if !(prob > 1e-300 && prob.is_finite()) {
                 return f64::NEG_INFINITY;
@@ -4417,10 +4426,15 @@ impl MlProblem for MprobitMl<'_> {
         let non_base: Vec<usize> = (0..self.n_out).filter(|&j| j != self.base_idx).collect();
         let step = 1e-6;
         let inv2h = 0.5 / step;
+        let indexes = self.indexes(b);
+        // For each pair of equations, the factors of the rows that are not in `neg_h` yet.
+        let mut factors = vec![Vec::with_capacity(MPROBIT_ROWS.min(self.n)); m * (m + 1) / 2];
 
         for i in 0..self.n {
-            let li = self.obs_ll_and_deta(i, b, &mut eta, &mut deta);
+            self.write_eta(i, &indexes, &mut eta);
+            let li = self.obs_ll_and_deta_from_eta(self.yidx[i], &eta, &mut deta);
             if !li.is_finite() {
+                self.add_products(i - factors[0].len(), &mut factors, &mut neg_h);
                 return MlDerivs {
                     ll: f64::NEG_INFINITY,
                     grad,
@@ -4429,12 +4443,10 @@ impl MlProblem for MprobitMl<'_> {
             }
             let wi = self.w[i];
             ll += wi * li;
-            let row = &self.x[i * self.px..(i + 1) * self.px];
             for (sa, &ja) in non_base.iter().enumerate() {
                 let fa = wi * deta[ja];
-                for c in 0..self.px {
-                    grad[sa * self.px + c] += fa * row[c];
-                }
+                let out = &mut grad[sa * self.px..][..self.px];
+                self.x.add_row(i, fa, 1.0, out);
                 let orig = eta[ja];
                 eta[ja] = orig + step;
                 let _ = self.obs_ll_and_deta_from_eta(self.yidx[i], &eta, &mut deta_p);
@@ -4445,30 +4457,17 @@ impl MlProblem for MprobitMl<'_> {
                     h_eta[sb * m + sa] = -(deta_p[jb] - deta_m[jb]) * inv2h;
                 }
             }
+            let mut pairs = factors.iter_mut();
             for sa in 0..m {
-                for sb in sa..m {
-                    let w_ab = wi * 0.5 * (h_eta[sa * m + sb] + h_eta[sb * m + sa]);
-                    if sa == sb {
-                        let off_a = sa * self.px;
-                        for r in 0..self.px {
-                            let fr = w_ab * row[r];
-                            for c in r..self.px {
-                                neg_h[(off_a + r) * p + (off_a + c)] += fr * row[c];
-                            }
-                        }
-                    } else {
-                        let off_a = sa * self.px;
-                        let off_b = sb * self.px;
-                        for r in 0..self.px {
-                            let fr = w_ab * row[r];
-                            for c in 0..self.px {
-                                neg_h[(off_a + r) * p + (off_b + c)] += fr * row[c];
-                            }
-                        }
-                    }
+                for (sb, f) in (sa..m).zip(&mut pairs) {
+                    f.push(wi * 0.5 * (h_eta[sa * m + sb] + h_eta[sb * m + sa]));
                 }
             }
+            if factors[0].len() == MPROBIT_ROWS {
+                self.add_products(i + 1 - MPROBIT_ROWS, &mut factors, &mut neg_h);
+            }
         }
+        self.add_products(self.n - factors[0].len(), &mut factors, &mut neg_h);
         for a in 0..p {
             for c in (a + 1)..p {
                 neg_h[c * p + a] = neg_h[a * p + c];
@@ -4653,7 +4652,8 @@ fn exec_mprobit_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
 
     let all_rows: Vec<usize> = (0..n).collect();
     let kept_x = screen_collinear(&mut data.expanded, &all_rows, &data.w, false);
-    let x = gather_x(&data.expanded, &all_rows, &kept_x);
+    let threads = likelihood_threads(n, session);
+    let x = DesignRows::gather_with_threads(&data.expanded, &all_rows, &kept_x, threads);
     let px = kept_x.len();
     let (gh_z, gh_w) = gauss_hermite_normal(intpoints);
     let scale = if probitparam {
@@ -4664,7 +4664,7 @@ fn exec_mprobit_inner(session: &mut StataSession, rest: &str) -> Result<(), Sess
     let cancel = session.cancel_token().clone();
 
     let prob = MprobitMl {
-        x: &x,
+        x,
         yidx: &yidx,
         w: &data.w,
         n,
@@ -9055,6 +9055,138 @@ mod aie279_biprobit_clogit_tests {
                 }
             }
         }
+    }
+
+    /// The derivatives with full rows `x`, one row after the other, and the scores.
+    fn plain_mprobit(prob: &MprobitMl<'_>, x: &[f64], b: &[f64]) -> (MlDerivs, Vec<f64>) {
+        let (px, m) = (prob.px, prob.n_out - 1);
+        let p = m * px;
+        let (mut ll, mut grad, mut neg_h) = (0.0, vec![0.0; p], vec![0.0; p * p]);
+        let mut scores = vec![0.0; prob.n * p];
+        let slot = |s: usize| s + usize::from(s >= prob.base_idx);
+        for i in 0..prob.n {
+            let row = &x[i * px..(i + 1) * px];
+            let mut eta = vec![0.0; prob.n_out];
+            for s in 0..m {
+                (0..px).for_each(|c| eta[slot(s)] += row[c] * b[s * px + c]);
+            }
+            let first = |eta: &[f64]| {
+                let mut d = vec![0.0; prob.n_out];
+                let li = prob.obs_ll_and_deta_from_eta(prob.yidx[i], eta, &mut d);
+                (li, d)
+            };
+            let (li, d) = first(&eta);
+            if !li.is_finite() {
+                ll = f64::NEG_INFINITY;
+                return (MlDerivs { ll, grad, neg_h }, scores);
+            }
+            let w = prob.w[i];
+            ll += w * li;
+            let mut second = vec![0.0; m * m];
+            for a in 0..m {
+                for c in 0..px {
+                    grad[a * px + c] += w * d[slot(a)] * row[c];
+                    scores[i * p + a * px + c] = d[slot(a)] * row[c];
+                }
+                let moved = [1e-6, -1e-6].map(|step| {
+                    let mut eta = eta.clone();
+                    eta[slot(a)] += step;
+                    first(&eta).1
+                });
+                for s in 0..m {
+                    second[s * m + a] = -(moved[0][slot(s)] - moved[1][slot(s)]) * (0.5 / 1e-6);
+                }
+            }
+            for a in 0..m {
+                for s in a..m {
+                    let f = w * 0.5 * (second[a * m + s] + second[s * m + a]);
+                    for r in 0..px {
+                        for c in if a == s { r } else { 0 }..px {
+                            neg_h[(a * px + r) * p + s * px + c] += f * row[r] * row[c];
+                        }
+                    }
+                }
+            }
+        }
+        for a in 0..p {
+            (a + 1..p).for_each(|c| neg_h[c * p + a] = neg_h[a * p + c]);
+        }
+        (MlDerivs { ll, grad, neg_h }, scores)
+    }
+
+    #[test]
+    fn mprobit_sums_are_those_of_full_rows() {
+        let block = MPROBIT_ROWS;
+        let sizes = [
+            (1, 0),
+            (1, 3),
+            (40, 1),
+            (5, 12),
+            (30, 40),
+            (block - 1, 9),
+            (block, 3),
+            (block + 1, 12),
+            (2 * block + 52, 24),
+        ];
+        let (mut without_zeros, mut stopped) = (0, 0);
+        for (case, (n, px)) in sizes.into_iter().enumerate() {
+            for (n_out, base_idx, dummies) in [(2, 0, true), (4, 1, true), (3, 2, false)] {
+                let mut x = regressors(n, px, 0.37);
+                if dummies && px > 2 {
+                    // A dense column, a column of zeros, and dummies. Some rows have none.
+                    for (i, row) in x.chunks_exact_mut(px).enumerate() {
+                        let own = 2 + i * i % (px - 1);
+                        (1..px).for_each(|c| row[c] = f64::from(c == own));
+                    }
+                }
+                let b: Vec<f64> = (0..(n_out - 1) * px).map(|j| wave(j, 1.3) * 0.4).collect();
+                // The likelihood of a row behind the first block is zero.
+                let stops = case == 8 && n_out > 2;
+                if stops {
+                    x[(block + 20) * px] = -1e9_f64.copysign(b[0]);
+                }
+                let yidx: Vec<usize> = (0..n).map(|i| (i * 7 + i / 3) % n_out).collect();
+                let w: Vec<f64> = match case % 3 {
+                    0 => vec![1.0; n],
+                    _ => (0..n).map(|i| [1.0, 0.3, 2.0, 0.0][i % 4]).collect(),
+                };
+                let (gh_z, gh_w) = gauss_hermite_normal(5);
+                let mut prob = MprobitMl {
+                    x: DesignRows::all(&x, n, px),
+                    yidx: &yidx,
+                    w: &w,
+                    n,
+                    px,
+                    n_out,
+                    base_idx,
+                    scale: 1.0,
+                    gh_z,
+                    gh_w,
+                };
+                let (old, old_scores) = plain_mprobit(&prob, &x, &b);
+                assert_eq!(old.ll.is_finite(), !stops);
+                stopped += usize::from(stops);
+                for threads in [1, 3] {
+                    for all in [true, false] {
+                        prob.x = match all {
+                            true => DesignRows::all(&x, n, px).with_threads(threads),
+                            false => DesignRows::of(&x, n, px, threads),
+                        };
+                        without_zeros += usize::from(prob.x.leaves_out_zeros());
+                        let what = format!("n={n} px={px} outcomes={n_out} {threads} {all}");
+                        let new = prob.derivs(&b);
+                        assert_same_bits(&[old.ll], &[new.ll], &what);
+                        assert_same_bits(&[old.ll], &[prob.loglik(&b)], &what);
+                        assert_same_bits(&old.grad, &new.grad, &what);
+                        assert_same_bits(&old.neg_h, &new.neg_h, &what);
+                        if !stops {
+                            assert_same_bits(&old_scores, &prob.scores(&b), &what);
+                        }
+                    }
+                }
+            }
+        }
+        assert_eq!((without_zeros, stopped), (20, 2));
     }
 
     #[test]
