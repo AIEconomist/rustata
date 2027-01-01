@@ -247,6 +247,10 @@ mod threads {
     /// heap, than the threads save.
     const SHORT: Duration = Duration::from_millis(2);
 
+    /// How long the threads may be slower than one of them alone.
+    const SHORTEST_LOOK: Duration = Duration::from_millis(10);
+    const LONGEST_LOOK: Duration = Duration::from_millis(200);
+
     /// What all copies of the session may take together beside the size of the data, in bytes.
     const MEMORY: usize = 256 << 20;
 
@@ -452,6 +456,8 @@ mod threads {
     struct Pace {
         alone: Duration,
         workers: usize,
+        /// How long to look before it counts as slow.
+        least: Duration,
         /// A time after every thread has got going, and the number of the repetition that began then.
         start: Option<(Instant, usize)>,
         is_slow: bool,
@@ -465,7 +471,7 @@ mod threads {
                 return;
             };
             let (runs, took) = (i - first, time.elapsed());
-            if runs >= 2 * self.workers && took >= Duration::from_millis(10) {
+            if runs >= 2 * self.workers && took >= self.least {
                 let runs = u32::try_from(runs).unwrap_or(u32::MAX);
                 // Less than a tenth is saved.
                 self.is_slow =
@@ -530,8 +536,14 @@ mod threads {
             }
         }
         job.alone = job.alone.min(job.first.took);
-        if cfg!(test) {
-            job.alone = Duration::MAX;
+        #[cfg(test)]
+        {
+            let is_slow = super::tests::SLOW_THREADS.get();
+            job.alone = if is_slow {
+                Duration::ZERO
+            } else {
+                Duration::MAX
+            };
         }
         // The first runs also read the program.
         for _ in 0..2 {
@@ -549,9 +561,10 @@ mod threads {
         if super::tests::SLOW_START.get() {
             room = Room::new(known, known, most, Some(usize::MAX));
         }
+        let mut at_most = usize::MAX;
         loop {
             let left = count - found.len();
-            let workers = job.workers(session, left);
+            let workers = job.workers(session, left).min(at_most);
             let has_room = room.is_trial || room.workers > 1;
             let pool = cached_pool(session.processors()).filter(|_| workers > 1 && has_room);
             let Some(pool) = pool else {
@@ -561,8 +574,12 @@ mod threads {
             let (mut good, is_slow) = job.run_on(&pool, (workers, &mut room), session, runs)?;
             let enough = good.len() >= 2 * workers;
             found.append(&mut good);
-            if is_slow || !enough || found.len() == count {
+            if !enough || found.len() == count {
                 return Ok(());
+            }
+            if is_slow {
+                // Other programs use the processors, too: fewer threads may get enough of them.
+                at_most = workers / 4;
             }
             // One that needs its order now and then does not matter.
             job.prepare(session)?;
@@ -570,13 +587,15 @@ mod threads {
         }
     }
 
+    fn times(time: Duration, n: usize) -> Duration {
+        time.saturating_mul(u32::try_from(n).unwrap_or(u32::MAX))
+    }
+
     impl<F> Job<'_, F> {
         /// How many of `count` repetitions may run at the same time.
         fn workers(&self, session: &StataSession, count: usize) -> usize {
             let room = Room::most(limit(session), self.memory(session, &self.first.trace));
             let workers = session.processors().min(count).min(room);
-            let times =
-                |time: Duration, n| time.saturating_mul(u32::try_from(n).unwrap_or(u32::MAX));
             let work = times(self.alone, count);
             // Two copies for each thread, then a comparison after each repetition.
             let extra = times(self.first.extra, 2 * workers + count / workers.max(1));
@@ -655,6 +674,13 @@ mod threads {
                 pace: Pace {
                     alone: self.alone,
                     workers,
+                    // A part of the work, so that little is lost. Other programs can take the
+                    // processors away for a moment.
+                    least: if cfg!(test) {
+                        Duration::ZERO
+                    } else {
+                        (times(self.alone, count) / 20).clamp(SHORTEST_LOOK, LONGEST_LOOK)
+                    },
                     start: None,
                     is_slow: false,
                 },
@@ -828,6 +854,8 @@ mod tests {
         pub(super) static MISSED: Cell<bool> = const { Cell::new(false) };
         /// Whether to begin as with large data, which then turn out to need no memory.
         pub(super) static SLOW_START: Cell<bool> = const { Cell::new(false) };
+        /// Whether one thread alone seems to be faster than all others together.
+        pub(super) static SLOW_THREADS: Cell<bool> = const { Cell::new(false) };
         /// Whether to run also what `plain` does not know.
         pub(super) static ALL_COMMANDS: Cell<bool> = const { Cell::new(false) };
     }
@@ -1143,6 +1171,28 @@ mod tests {
             ],
         );
         SLOW_START.set(false);
+    }
+
+    #[test]
+    fn slow_threads_give_way_to_fewer() {
+        SLOW_THREADS.set(true);
+        for (command, body) in [
+            (SIMULATED, format!("{MADE}{FITTED}")),
+            (PERMUTED, FITTED.to_string()),
+        ] {
+            let command = &command.replace(", reps(30)", ", reps(60)");
+            assert!(command.contains("reps(60)"), "{command}");
+            let expected = all_that_is_left("", &body, command, 1);
+            assert_eq!(
+                all_that_is_left("", &body, command, 8),
+                expected,
+                "{command}"
+            );
+            // Eight threads for 32 of them, then two for at least eight, and the rest alone.
+            let counted = COUNTED.get();
+            assert!((40..59).contains(&counted), "{counted} {command}\n{body}");
+        }
+        SLOW_THREADS.set(false);
     }
 
     /// Compares one thread with four, with the list of commands in `plain` and without it. The
