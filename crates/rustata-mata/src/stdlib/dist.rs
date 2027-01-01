@@ -961,7 +961,14 @@ fn back(m: f64, s: f64, p: f64, f: impl Fn(f64) -> f64) -> f64 {
 
 /// The cumulative hazard `b * ((x - g) / s)^a`.
 fn weibull_hazard(a: f64, b: f64, s: f64, g: f64, x: f64) -> f64 {
-    (b.ln() + a * ((x - g) / s).ln()).exp()
+    let z = (x - g) / s;
+    // The quotient may be too large or too small for a number although its power is not.
+    let ln = if z.is_normal() {
+        z.ln()
+    } else {
+        (x - g).ln() - s.ln()
+    };
+    (b.ln() + a * ln).exp()
 }
 
 /// `f` of the cumulative hazard at `x`.
