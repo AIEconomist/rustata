@@ -10855,18 +10855,88 @@ void twice(real matrix X, real colvector out, real rowvector d)
         out[i] = out[i] + sum(d :* d)
     }
 }
+void set_later(real matrix X, real colvector b, real colvector out, real rowvector d, real rowvector e)
+{
+    real scalar i
+    for (i = 1; i <= rows(X); i++) {
+        d = X[i, .] * 2
+        out[i] = d * b
+    }
+    out[1] = sum(e)
+    d = (9, 9, 9)
+}
+void look(real colvector out)
+{
+    external real rowvector seen
+    out[2] = sum(seen)
+}
+void set_after_a_look(real matrix X, real colvector b, real colvector out, real rowvector d)
+{
+    real scalar i
+    for (i = 1; i <= rows(X); i++) {
+        d = X[i, .] * 3
+        out[i] = d * b
+    }
+    look(out)
+    d = (8, 8, 8)
+}
 c = (1::400)
 X = (c, sqrt(c), c:^2)
 b = (1 \ 2 \ 3)
-out = second = J(400, 1, 0)
+out = second = third = fourth = J(400, 1, 0)
 d = J(1, 3, 1)
-e = d
+e = f = seen = d
 t = J(0, 1, 0)
 each_row(X, b, out, d, t)
 twice(X, second, e)
+set_later(X, b, third, f, f)
+set_after_a_look(X, b, fourth, seen)
 "#;
-        let results = ["out", "d", "t", "second", "e"];
+        let results = ["out", "d", "t", "second", "e", "third", "f", "fourth", "seen"];
         run_parity_1t_vs_nt(src, &results, 7, 4, true);
+    }
+
+    /// An error in a late pass leaves the caller with the values of the last whole pass.
+    #[test]
+    fn an_argument_keeps_its_value_when_a_later_pass_fails() {
+        let src = r#"
+void fails_late(real matrix X, real colvector b, real colvector first, real colvector out, real colvector at, real rowvector d)
+{
+    real scalar i
+    for (i = 1; i <= rows(X); i++) {
+        first[i] = X[at[i], 1]
+        d = X[i, .] * 2
+        out[i] = d * b
+    }
+    d = (9, 9, 9)
+}
+at = c = (1::4000)
+at[3990] = 4001
+X = (c, sqrt(c), c:^2)
+b = (1 \ 2 \ 3)
+first = out = J(4000, 1, 0)
+d = J(1, 3, 1)
+"#;
+        let of = |threads: usize| {
+            let mut vm = MataVm::new();
+            vm.set_collect_counters(true);
+            vm.set_parallel_force_dispatch(threads > 1);
+            let mut host = ParallelMockHost::new(7, threads);
+            vm.run(&mut host, src, &RunOptions::abort()).unwrap();
+            let call = "fails_late(X, b, first, out, at, d)";
+            let failed = vm.run(&mut host, call, &RunOptions::abort()).unwrap_err();
+            assert_eq!(vm.exec_counters().parallel_loops > 0, threads > 1);
+            (vm, failed.to_string())
+        };
+        let (one, error) = of(1);
+        for threads in [2, 4, 16] {
+            let (many, same_error) = of(threads);
+            assert_eq!(error, same_error);
+            for name in ["first", "out", "d"] {
+                let (expected, found) = (one.global(name).unwrap(), many.global(name).unwrap());
+                assert_values_bit_identical(expected, found, name);
+            }
+        }
     }
 
     #[test]

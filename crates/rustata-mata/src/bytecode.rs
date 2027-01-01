@@ -856,14 +856,15 @@ pub(crate) fn compile_bytecode_with_class(
             crate::parallel::analyze_function(&func, exit_live_locals.as_ref());
         func.summary = summary;
         // Arguments are references, which no instruction uses up. A worker holds the value itself
-        // and hands the last one back, so there it must not be used up either.
-        let mut handed_back: Vec<u16> = Vec::new();
+        // and hands the last one back, so there it must not be used up either, whatever the
+        // function does with the argument after the loop.
+        let mut handed_back: Vec<(u32, u16)> = Vec::new();
         for plan in &plans {
             let arguments = plan
                 .live_out_privates
                 .iter()
                 .filter(|l| **l < func.num_params);
-            handed_back.extend(arguments);
+            handed_back.extend(arguments.map(|l| (plan.exit_pc, *l)));
         }
         if !handed_back.is_empty() && run_liveness_pass(&mut func, &handed_back).is_none() {
             plans.clear();
@@ -3508,11 +3509,11 @@ fn is_pure_subscript(sub: &Subscript) -> bool {
 /// gracefully skip liveness annotation, leaving `consume_* = false` (100% sound).
 const MAX_LIVENESS_TABLE_WORDS: usize = 262_144;
 
-/// Marks the last use of every register. The locals `wanted_at_end` are still needed when the
-/// function returns.
+/// Marks the last use of every register. `wanted` lists instructions, usually the first ones after
+/// a loop, with a local that is still needed there, even if the function sets it again later.
 fn run_liveness_pass(
     func: &mut BytecodeFunc,
-    wanted_at_end: &[u16],
+    wanted: &[(u32, u16)],
 ) -> Option<HashMap<u32, Vec<u16>>> {
     let n_ops = func.ops.len();
     let n_regs = func.num_regs as usize;
@@ -3525,6 +3526,11 @@ fn run_liveness_pass(
         return None;
     };
     is_leader[0] = true;
+    for &(pc, _) in wanted {
+        if let Some(lead) = is_leader.get_mut(pc as usize) {
+            *lead = true;
+        }
+    }
     for (pc, op) in func.ops.iter().enumerate() {
         match *op {
             BcOp::Jump { target } | BcOp::JumpBack { target } => {
@@ -3663,6 +3669,16 @@ fn run_liveness_pass(
             }
         }
     }
+    let Ok(mut at_end) = crate::value::alloc_filled(1, words, 0u64) else {
+        return None;
+    };
+    for &(pc, local) in wanted {
+        let (word, bit) = (usize::from(local) / 64, 1u64 << (local % 64));
+        match pc_to_bb.get(pc as usize) {
+            Some(bb) => bb_use[bb * words + word] |= bit,
+            None => at_end[word] |= bit,
+        }
+    }
     drop(pc_to_bb);
 
     // Fixed-point backward liveness over basic blocks.
@@ -3672,12 +3688,6 @@ fn run_liveness_pass(
     let Ok(mut live_out) = crate::value::alloc_filled(1, total_words, 0u64) else {
         return None;
     };
-    let Ok(mut at_end) = crate::value::alloc_filled(1, words, 0u64) else {
-        return None;
-    };
-    for &local in wanted_at_end {
-        at_end[usize::from(local) / 64] |= 1 << (local % 64);
-    }
     let mut changed = true;
     while changed {
         changed = false;
