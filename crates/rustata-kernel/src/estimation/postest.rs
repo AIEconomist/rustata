@@ -13118,7 +13118,8 @@ fn two_sample_summary(
         ((sp2 * (1.0 / n1 + 1.0 / n2)).sqrt(), df)
     };
     let diff = m1 - m2;
-    let t = diff / se;
+    // Without a standard error there is no statistic, and not one of 0.
+    let t = if se.is_finite() { diff / se } else { f64::NAN };
     let ci = |m: f64, s: f64, d: f64| {
         let c = invttail(d, alpha);
         (m - c * s, m + c * s)

@@ -1339,8 +1339,11 @@ pub fn exec_prtest(session: &mut StataSession, rest: &str) -> Result<(), Session
     {
         return Err(SessionError::type_mismatch(format!("{v1} is not numeric")));
     }
-    // A short name of a variable, before the name of a scalar.
-    let rhs_vars = resolve_varlist(session.dataset(), rhs_trim, false).unwrap_or_default();
+    // A short name of a variable, before the name of a scalar. Patterns and lists are no names.
+    let rhs_vars = match crate::commands::is_confirmed_name(rhs_trim) {
+        true => resolve_varlist(session.dataset(), rhs_trim, false).unwrap_or_default(),
+        false => Vec::new(),
+    };
     if let [v2] = rhs_vars.as_slice() {
         let used = UsedRows::new(sample, session.dataset().n_obs());
         let check = |x: f64, name: &str| match x.is_nan() {
@@ -2568,11 +2571,13 @@ pub fn exec_sdtest(session: &mut StataSession, rest: &str) -> Result<(), Session
     Ok(())
 }
 
-/// The results of a test of one variance, all missing where the statistic is: `sd0` of 0 or a single
-/// row. Returns the degrees of freedom, the statistic and its p-value.
+/// The results of a test of one variance, all missing where the statistic is: `sd0` of 0, `sd0` with a
+/// square that is no number, or a single row. Returns the degrees of freedom, the statistic and its p-value.
 fn post_sdtest_one(session: &mut StataSession, n: f64, sd: f64, sd0: f64) -> [f64; 3] {
     let df = n - 1.0;
-    let chi2 = df * (sd * sd) / (sd0 * sd0);
+    let square = sd0 * sd0;
+    let square = if square.is_finite() { square } else { f64::NAN };
+    let chi2 = df * (sd * sd) / square;
     let p_u = crate::estimation::ml_common::chi2_tail(df, chi2);
     let p_l = (1.0 - p_u).clamp(0.0, 1.0);
     let p_two = both_tails(p_l.min(p_u));
@@ -3058,11 +3063,14 @@ pub fn exec_signtest(session: &mut StataSession, rest: &str) -> Result<(), Sessi
         ));
     };
     let rhs_ast = parse_expr(rhs_raw.trim())?;
+    // Checked before the rows, as there may be none.
     let is_text = |name: &str| {
-        let variable = session.dataset().variable(name);
-        variable.is_some_and(|v| !v.storage_type().is_numeric())
+        crate::estimation::postest::resolve_dataset_var_is_string(session, name) == Some(true)
     };
-    if is_text(v1) || matches!(&rhs_ast, Expr::Ident(name) if is_text(name)) {
+    if is_text(v1)
+        || matches!(&rhs_ast, Expr::Ident(name) if is_text(name))
+        || crate::runtime::str_expr::is_string(&rhs_ast, session)
+    {
         return Err(SessionError::type_mismatch("type mismatch"));
     }
     let sample = eval_row_selection(session, if_expr.as_deref(), in_range.as_ref())?;

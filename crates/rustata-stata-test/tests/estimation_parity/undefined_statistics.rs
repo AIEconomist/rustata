@@ -23,6 +23,7 @@ generate first = _n == 1
 generate early = _n <= 2
 generate last = _n > 7
 generate str2 s = "ab"
+generate str4 slong = "abcd"
 generate w = mod(_n, 3) + 1
 generate some = cond(g3 > 0, 1, 0)
 generate group = g if g3 > 0
@@ -106,6 +107,8 @@ fn variance_tests_without_a_statistic_parity() {
             "sdtesti 10 5 0 10 5 1e-200",
             "sdtesti 1 5 0 10 5 1",
             "sdtesti 10 5 1 1e500",
+            "sdtesti 10 5 1 1e200",
+            "sdtest c5 == 1e200",
         ],
     );
 }
@@ -192,6 +195,10 @@ fn proportion_tests_without_a_statistic_parity() {
             "prtest b == 0",
             "prtest b == hal",
             "prtest b == al",
+            "prtest b == all*",
+            "prtest b == b?",
+            "prtest b == *",
+            "prtest b == _all",
             "prtest b == 1",
             "prtest all == 1",
             "prtest b == -1",
@@ -260,6 +267,11 @@ fn signtest_with_comparisons_parity() {
             "signtest x = s",
             "signtest x = s if 0",
             "signtest s = 1 if 0",
+            "signtest x = slon if 0",
+            "signtest x = \"ab\" if 0",
+            "signtest x = s + \"c\" if 0",
+            "signtest x = string(x) if 0",
+            "signtest x = (s == \"ab\") if 0",
             "signtest x = m",
             "signtest x = y if x == y",
             "signtest c5 = 5",
@@ -296,6 +308,9 @@ fn ttesti_refuses_wrong_numbers_parity() {
             "ttesti 1 5 . 10 4 1, welch",
             "ttesti 10 5 1 1 4 1",
             "ttesti 10 5 1e500 1",
+            "ttesti 10 5 1e200 10 4 1",
+            "ttesti 10 5 1e200 10 4 2e200, unequal",
+            "ttesti 10 5 1e200 10 4 1, welch",
             "ttesti 10 . 2 1",
             "ttesti 0 5 2 1",
         ],

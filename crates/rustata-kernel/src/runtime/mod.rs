@@ -5275,7 +5275,10 @@ fn exec_frget(session: &mut StataSession, rest: &str) -> Result<(), SessionError
         let place = forms.iter().position(is);
         match (place.filter(|&at| options[at].is_none()), opt.arg) {
             (Some(at), Some(text)) => {
-                options[at] = Some(text.trim().trim_matches('"').trim().to_string());
+                // Blanks in quotes are a name that is not valid, and not an empty one.
+                let text = text.trim().trim_matches('"');
+                let name = Some(text.trim()).filter(|name| !name.is_empty());
+                options[at] = Some(name.unwrap_or(text).to_string());
             }
             _ => return Err(SessionError::option_not_allowed(&opt.raw_name)),
         }
