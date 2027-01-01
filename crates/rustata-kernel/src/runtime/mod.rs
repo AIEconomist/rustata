@@ -4266,6 +4266,8 @@ fn program_byable(program: &UserProgram) -> Option<ByableMode> {
 pub(crate) struct SortPreserve {
     /// Frame tempvar holding each observation's original position (`1..=N`).
     pub(crate) position_var: String,
+    /// What tells its column from others with this name.
+    column: u64,
     /// The state of that variable, which any change or move of its values renews.
     cells: u64,
     sort_keys: Vec<String>,
@@ -4326,10 +4328,13 @@ pub(crate) fn begin_sortpreserve(session: &mut StataSession) -> Result<SortPrese
     let variable = crate::dataset::StataVariable::with_arc(position_var.clone(), positions);
     let data = session.dataset_mut();
     data.with_hidden_names(|data| data.add_variable_unchecked_valid(variable))?;
-    let cells = data.variables().last().map(|var| var.cells_epoch());
+    let var = data.variables().last();
+    let states = var.map(|var| (var.column_epoch(), var.cells_epoch()));
+    let (column, cells) = states.unwrap_or_default();
     Ok(SortPreserve {
         position_var,
-        cells: cells.unwrap_or_default(),
+        column,
+        cells,
         sort_keys,
         frame: session.current_frame_name().to_string(),
     })
@@ -4350,16 +4355,15 @@ pub(crate) fn begin_sortpreserve(session: &mut StataSession) -> Result<SortPrese
 /// variable is dropped.
 /// The first step needs the old places as a `long` or a `double`. Behind `compress` they are a `byte`
 /// or an `int`, and the sort has all the work.
-/// Nothing is restored when the program dropped the position variable, or when it ends in another
-/// data frame. (Stata then leaves the variable behind in the first one; here it goes.)
+/// Nothing is restored when the program dropped the position variable. A program that ends in another
+/// data frame leaves the first one as it is (without the variable, which Stata leaves behind there).
+/// If the other one is a copy, with the variable, its rows are put back in the same way.
 pub(crate) fn end_sortpreserve(session: &mut StataSession, saved: SortPreserve) {
     if session.current_frame_name() != saved.frame {
         // What the program preserved there comes back later, with the variable.
-        session.remove_from_preserved(&saved.frame, &saved.position_var);
-        if let Ok(data) = session.frame_dataset_mut(&saved.frame)
-            && data.remove_variable(&saved.position_var).is_ok()
-        {
-            return;
+        session.remove_from_preserved(&saved.frame, &saved.position_var, saved.column);
+        if let Ok(data) = session.frame_dataset_mut(&saved.frame) {
+            data.remove_column(&saved.position_var, saved.column);
         }
     }
     let Some(position) = session.dataset().variable_index(&saved.position_var) else {

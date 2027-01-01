@@ -3302,13 +3302,13 @@ impl StataSession {
         }
     }
 
-    /// Take a variable out of what the program that ends now preserved of a data frame.
-    pub(crate) fn remove_from_preserved(&mut self, frame: &str, variable: &str) {
+    /// [`StataDataset::remove_column`] in what the program that ends now preserved of a data frame.
+    pub(crate) fn remove_from_preserved(&mut self, frame: &str, name: &str, column: u64) {
         if let Some(resources) = self.frame_resources.last_mut()
             && let Some(preserved) = resources.preserved.get_mut(frame)
             && let Some(snapshot) = &mut preserved.data
         {
-            let _ = snapshot.remove_variable(variable);
+            snapshot.remove_column(name, column);
         }
     }
 

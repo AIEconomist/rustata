@@ -280,14 +280,15 @@ fn generate_variable(session: &mut StataSession, rest: &str) -> Result<(), Sessi
     let ast = parse_expr(&exp_raw)?;
     let if_ast = if_expr.as_deref().map(parse_expr).transpose()?;
     // Black-box Stata 19.5 tests `if` and computes the value row by row. When both draw random
-    // numbers they take turns, so `if` cannot be evaluated for all rows first.
-    let row_cond = if_ast
-        .as_ref()
-        .filter(|cond| expr_may_have_side_effects(cond) && expr_may_have_side_effects(&ast));
+    // numbers they take turns, so `if` cannot be evaluated for all rows first. (Without rows it is
+    // only checked.)
+    let n_obs = session.dataset().n_obs();
+    let row_cond = if_ast.as_ref().filter(|cond| {
+        n_obs > 0 && expr_may_have_side_effects(cond) && expr_may_have_side_effects(&ast)
+    });
     let first_cond = if_ast.as_ref().filter(|_| row_cond.is_none());
     let selection = eval_row_selection_from_ast(session, first_cond, in_range.as_ref())?;
     let bound_cond = row_cond.and_then(|cond| BoundNumExpr::compile(cond, session, None, true));
-    let n_obs = session.dataset().n_obs();
     // When `if` is evaluated in turns with the value, so are its regular expressions.
     let regexes = match row_cond {
         None => Regexes::new(&ast, &selection, None),

@@ -1446,3 +1446,147 @@ import delimited using out.txt, delimiters(\"^\") varnames(nonames) stringcols(_
 ";
     check("lists_of_frames_with_quotes_and_qualifiers", &script);
 }
+
+/// Black-box Stata 19.5: a `sortpreserve` program that ends in a copy of its data frame puts the rows
+/// of the copy back, also behind `drop`, `sort` and a changed key, and draws for ties as usual.
+#[test]
+fn copies_are_sorted_back_at_the_end_of_programs() {
+    let script = r#"
+clear all
+file open o using out.txt, write text replace
+program says
+local all
+foreach v of varlist _all {
+local one
+forvalues i = 1/`=_N' {
+local one `one' `=`v'[`i']'
+}
+local all `all' `v' `one'
+}
+local s = substr("`c(sortseed)'", 1, strpos("`c(sortseed)'", "X") - 1)
+file write o "`0' k `c(k)' sorted `: sortedby' draws `s' `all'" _n
+end
+program ends, byable(recall) sortpreserve
+syntax [varlist] [if] [in] [, step(string)]
+capture frame drop other
+frame copy default other
+frame change other
+`step'
+end
+program goes, sortpreserve
+syntax [, step(string) home(string)]
+frame copy default other
+frame copy default third
+frame change other
+`step'
+frame change third
+`step'
+frame change `home'
+end
+local a
+local b sort x
+local c drop if mod(x, 5) == 0
+local d drop g
+local e replace g = -g
+local f keep if x > 3
+local h gsort -x
+local i clear
+foreach step in a b c d e f h i {
+foreach home in default other third {
+frames reset
+quietly set obs 9
+generate g = 1 + mod(_n * _n, 5)
+generate x = _n
+set sortseed 7
+sort g
+capture goes, step(``step'') home(`home')
+local rc = _rc
+says `step' `home' rc `rc' frame `c(frame)'
+}
+frames reset
+quietly set obs 9
+generate g = 1 + mod(_n * _n, 3)
+generate x = _n
+set sortseed 7
+capture bysort g: ends x, step(``step'')
+local rc = _rc
+says `step' by rc `rc' frame `c(frame)'
+capture frame change other
+says `step' by rc `rc' frame `c(frame)'
+}
+file close o
+clear all
+import delimited using out.txt, delimiters("^") varnames(nonames) stringcols(_all)
+* @OBSERVE
+"#;
+    check("copies_sorted_back_at_program_end", script);
+}
+
+/// Black-box Stata 19.5: a variable of the user that has the name of the hidden one of `sortpreserve`
+/// stays, in data that the program read, renamed or copied to where it was called.
+#[test]
+fn namesakes_of_the_variable_of_sortpreserve_stay() {
+    let script = r#"
+clear all
+file open o using out.txt, write text replace
+set obs 2
+generate z = _n
+generate __000000 = 99
+save has.dta, replace
+program uses, sortpreserve
+use has.dta, clear
+frame change other
+end
+program swaps, sortpreserve
+sort x
+frame rename default moved
+frame rename hold default
+end
+program swapsp, sortpreserve
+sort x
+frame rename default moved
+frame rename hold default
+frame default: preserve
+frame default: replace z = 777
+end
+program copies, sortpreserve
+frame copy hold default, replace
+frame change hold
+end
+program stays, sortpreserve
+sort x
+frame rename default moved
+end
+foreach p in uses swaps swapsp copies stays {
+frames reset
+quietly {
+set obs 4
+generate x = _n
+generate y = 5 - _n
+sort y
+frame create other
+frame other: set obs 2
+frame other: generate a = _n
+frame create hold
+frame hold: set obs 2
+frame hold: generate z = _n
+frame hold: generate __000000 = 99
+}
+capture `p'
+local rc = _rc
+local now `c(frame)'
+foreach f in default other hold moved {
+capture frame change `f'
+if _rc continue
+unab all : _all
+local first : word 1 of `all'
+file write o "`p' rc `rc' in `now': `f' N `=_N' `all' | `=`first'[1]' sorted `: sortedby'" _n
+}
+}
+file close o
+clear all
+import delimited using out.txt, delimiters("^") varnames(nonames) stringcols(_all)
+* @OBSERVE
+"#;
+    check("namesakes_of_the_variable_of_sortpreserve", script);
+}

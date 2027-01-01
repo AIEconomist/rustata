@@ -349,3 +349,46 @@ import delimited using out.txt, delimiters("^") varnames(nonames) stringcols(_al
     let case = DiffCase::new("drop_all_without_variables", script).compare_dataset(true);
     run_case_from_env(&case, &GoldenStore::workspace_default()).unwrap();
 }
+
+/// Black-box Stata 19.5: `generate` with random numbers or `regexm()` in the value and in the
+/// condition, and `marksample` with `in`.
+#[test]
+fn random_numbers_on_both_sides_without_observations() {
+    let script = r#"
+clear all
+file open o using out.txt, write text replace
+program marks
+local varlist x
+local in `0'
+capture noisily marksample t
+local rc = _rc
+capture confirm variable `t'
+global there = _rc
+exit `rc'
+end
+foreach n in 0 5 {
+clear
+quietly set obs 5
+generate x = _n
+generate str4 s = "a"
+if `n' == 0 quietly drop in 1/5
+foreach line in "generate z = runiform() if runiform() > s" "generate z = s * runiform() if runiform() > nosuch" `"generate z = regexm(s, "a") if regexm(nosuch, "a")"' "generate z = runiform() if x < runiform()" "generate z = runiform() if runiform() < nosuch[1]" "generate double z = sum(x) + runiform() if sum(x) > runiform()" {
+set seed 5
+capture drop z
+capture `line'
+file write o `"`n' `=_rc' `line' `=runiform()' `c(k)'"' _n
+}
+foreach in in "in 1" "in 1/2" "in f/l" "in 9" "" {
+capture marks `in'
+file write o "`n' marksample `in': `=_rc' variable $there" _n
+}
+}
+file close o
+clear all
+import delimited using out.txt, delimiters("^") varnames(nonames) stringcols(_all)
+* @OBSERVE
+"#;
+    let case = DiffCase::new("random_numbers_on_both_sides_without_observations", script)
+        .compare_dataset(true);
+    run_case_from_env(&case, &GoldenStore::workspace_default()).unwrap();
+}

@@ -337,6 +337,12 @@ impl StataVariable {
         self.cells_epoch.0
     }
 
+    /// Token of the column: it stays when rows are added, dropped or reordered and in copies, and no
+    /// other variable has it. New values renew it.
+    pub(crate) fn column_epoch(&self) -> u64 {
+        self.col_epoch.0
+    }
+
     /// The epochs and the bound, for [`StataDataset::cells_left_alone`].
     pub(crate) fn cells_state(&self) -> CellsState {
         CellsState(self.col_epoch, self.cells_epoch, self.nonzero_bound.clone())
@@ -999,6 +1005,14 @@ impl StataDataset {
     pub(crate) fn outlive(&mut self, gone: &Self) {
         let latest = self.latest_temporary.0.max(gone.latest_temporary.0);
         self.latest_temporary = LatestTemporary(latest);
+    }
+
+    /// Removes the variable `name` if it has the column with this [`StataVariable::column_epoch`].
+    pub(crate) fn remove_column(&mut self, name: &str, column: u64) {
+        let of_name = self.variable_index(name);
+        if of_name.is_some_and(|index| self.variables()[index].column_epoch() == column) {
+            let _ = self.remove_variable(name);
+        }
     }
 
     /// Makes a change whose names are those of the command, such as a column that it needs for

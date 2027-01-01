@@ -11895,7 +11895,7 @@ pub(crate) fn base_mark_selection(
         false => None,
     };
     let n = session.dataset().n_obs();
-    if n == 0 {
+    if n == 0 && range.is_none() {
         return Ok(crate::commands::RowSelection::Range(0, 0));
     }
     let sel = crate::commands::eval_row_selection_in_group(
