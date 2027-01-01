@@ -1940,3 +1940,185 @@ display _N " " c(k)
         .compare_dataset(true)
         .compare_stdout(true));
 }
+
+/// Shows the worksheet `file`, as text and with inferred types.
+const SHOW_SHEET: &str = r#"
+program show_sheet
+    args file how
+    preserve
+    capture import excel using `file', clear `how'
+    display `"`file' `how' "' _rc " " _N _continue
+    quietly ds
+    foreach v in `r(varlist)' {
+        display _newline "  `v' `: type `v'' `: format `v''" _continue
+        forvalues i = 1/`=_N' {
+            display " <" `v'[`i'] ">" _continue
+        }
+    }
+    display
+    restore
+end
+"#;
+
+/// A missing number that `export excel` writes into an existing workbook is an empty cell: its row
+/// and column still count.
+#[test]
+fn export_excel_into_a_workbook_writes_empty_cells() {
+    let script = r#"
+program old
+    args file
+    preserve
+    clear
+    quietly set obs 4
+    generate double p = td(3feb2001) + _n
+    generate q = "text " + string(_n)
+    generate r = _n / 4
+    format p %td
+    quietly export excel using `file', replace sheet("Old")
+    restore
+end
+program try
+    args options
+    foreach file in t.xlsx t.xls {
+        old `file'
+        capture export excel using `file', `options'
+        display `"`options' "' _rc
+        foreach sheet in Old New {
+            capture import excel using `file', describe
+            show_sheet `file' `"sheet("`sheet'") allstring"'
+            show_sheet `file' `"sheet("`sheet'")"'
+        }
+        capture import excel using `file', describe
+        display `"  `r(range_1)' `r(range_2)'"'
+    }
+end
+program all
+    foreach options in "replace" `"sheet("New")"' `"sheet("New") cell(C3)"' `"sheet("Old", modify)"' `"sheet("Old", modify) cell(B2)"' `"sheet("Old", modify) keepcellfmt"' `"sheet("Old", replace)"' `"sheet("New", replace) firstrow(variables)"' `"sheet("Old", modify) missing("-")"' {
+        try `"`options'"'
+    }
+end
+quietly set obs 7
+generate a = .
+generate b = _n if inlist(_n, 3, 5)
+generate c = _n if _n == 4
+generate e = .
+all
+foreach list in "b b" "b c b" "b-c c" "_all b" {
+    foreach ext in xls xlsx csv {
+        preserve
+        if "`ext'" == "csv" {
+            quietly export delimited `list' using t.csv, replace
+            quietly import delimited using t.csv, clear
+        }
+        else {
+            quietly export excel `list' using t.`ext', replace firstrow(variables)
+            quietly import excel using t.`ext', clear firstrow
+        }
+        quietly ds
+        display "`list' `ext' `r(varlist)'"
+        restore
+    }
+}
+generate s = "x" if _n == 2
+all
+quietly keep in 1/2
+drop s
+all
+clear
+"#;
+    let name = "export_excel_into_a_workbook_writes_empty_cells";
+    run(
+        &DiffCase::new(name, format!("clear all\n{SHOW_SHEET}{script}* @OBSERVE\n"))
+            .compare_dataset(true)
+            .compare_stdout(true),
+    );
+}
+
+/// The number formats of the columns in [`mixed_formats_xlsx`], for its three numbers.
+fn mixed_formats() -> Vec<[u8; 3]> {
+    let all = [
+        0, 2, 9, 14, 15, 16, 17, 18, 19, 20, 21, 22, 27, 45, 46, 47, 50,
+    ];
+    let pairs = [0, 14, 20, 22, 46]
+        .into_iter()
+        .flat_map(|with| all.map(|id| [[id, id, with], [with, id, id]]));
+    let same = all.map(|id| [id; 3]);
+    same.into_iter().chain(pairs.flatten()).collect()
+}
+
+fn mixed_formats_xlsx() -> Vec<u8> {
+    let mut wb = Workbook::new();
+    let ws = wb.add_worksheet();
+    for (col, ids) in (0..).zip(mixed_formats()) {
+        for ((row, value), id) in [(0, 45000.0), (1, 45010.25), (3, 45020.0)]
+            .into_iter()
+            .zip(ids)
+        {
+            let format = Format::new().set_num_format_index(id);
+            ws.write_number_with_format(row, col, value, &format)
+                .unwrap();
+        }
+    }
+    wb.save_to_buffer().unwrap()
+}
+
+/// Columns whose cells have different number formats.
+#[test]
+fn import_excel_columns_with_mixed_number_formats() {
+    let script = r#"
+show_sheet mixed.xlsx
+show_sheet mixed.xlsx allstring
+foreach ext in xls xlsx {
+    quietly putexcel set made.`ext', replace
+    local col 0
+    foreach first in "" number_d2 percent date_d_mon_yy "m/d/yyyy" "m/d/yyyy h:mm" "h:mm:ss" "yyyy-mm-dd" {
+        foreach second in "" number_d2 date_d_mon_yy "m/d/yyyy h:mm" "h:mm:ss" "yyyy-mm-dd" {
+            local ++col
+            local name = cond(`col' <= 26, char(64 + `col'), "A" + char(38 + `col'))
+            local row 0
+            foreach value in 45000 . 45010.25 45020 {
+                local ++row
+                local format = cond(`row' == 1, "`first'", "`second'")
+                if "`format'" != "" local format nformat("`format'")
+                if "`value'" != "." quietly putexcel `name'`row' = `value', `format'
+            }
+        }
+    }
+    show_sheet made.`ext'
+    quietly putexcel A3 = "text" B3 = "text" C3 = "text" D1 = "text" E1 = "text" F1 = "text"
+    show_sheet made.`ext'
+}
+clear
+"#;
+    let name = "import_excel_columns_with_mixed_number_formats";
+    run(
+        &DiffCase::new(name, format!("clear all\n{SHOW_SHEET}{script}* @OBSERVE\n"))
+            .with_input_file("mixed.xlsx", mixed_formats_xlsx())
+            .compare_dataset(true)
+            .compare_stdout(true),
+    );
+}
+
+/// The names that `putexcel, nformat()` knows stand for built-in formats; any other text is a code.
+#[test]
+fn putexcel_names_of_number_formats() {
+    let script = r#"
+foreach ext in xls xlsx {
+    local row 0
+    quietly putexcel set names.`ext', replace
+    foreach name in number_sep_negbra number_sep_negbrared number_d2_sep_negbra number_d2_sep_negbrared currency_d2_negbra accountcur account_d2_cur percent_d2 scientific_d2 date date_d_mon_yy date_d_mon date_mon_yy time_hmm_am time_hmmss_am time_hmm time_hmmss date_time text time_mmss time_h0mmss time_mmss0 DATE "m/d/yyyy" {
+        local col = char(65 + mod(`row', 24))
+        local ++row
+        quietly putexcel `col'1 = 45000.25, nformat("`name'")
+    }
+    show_sheet names.`ext'
+}
+clear
+"#;
+    let name = "putexcel_names_of_number_formats";
+    run(
+        &DiffCase::new(name, format!("clear all\n{SHOW_SHEET}{script}* @OBSERVE\n"))
+            .compare_dataset(true)
+            .compare_stdout(true),
+    );
+}

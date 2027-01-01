@@ -17,20 +17,20 @@
 //! workbook's own epoch. Packages that cannot be edited safely fail before the file is changed.
 
 use std::borrow::Cow;
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use calamine::{
-    Cell, Data, DataRef, Range, Reader, Style, StyleRange, Xls, Xlsx, XlsxError,
+    Cell, Data, DataRef, NumberFormat, Range, Reader, Style, StyleRange, Xls, Xlsx, XlsxError,
     open_workbook_from_rs,
 };
 use rust_xlsxwriter::{Format, Formula, Workbook};
 
 use crate::commands::{
-    InRange, eval_row_mask, extract_if_in, is_valid_stata_varname, parse_options, resolve_varlist,
-    split_options, split_quoted_tokens, unquote_stata_string,
+    InRange, eval_row_mask, extract_if_in, is_valid_stata_varname, parse_options,
+    resolve_exported_vars, split_options, split_quoted_tokens, unquote_stata_string,
 };
 use crate::dataset::{
     ColumnData, FixedStrColumn, MAX_FIXED_STR_WIDTH, MAX_STATA_BYTE, MAX_STATA_INT, MAX_STATA_LONG,
@@ -279,8 +279,10 @@ struct OpenedWorkbook {
     extents: Vec<Option<CellRect>>,
     /// Cells of the worksheet asked for ([`SheetsRead::One`]); `None` when there is no such one.
     range: Option<Range<Data>>,
-    /// Styles of that worksheet's cells (`.xlsx` only).
+    /// Styles of that worksheet's cells.
     styles: Option<SheetStyles>,
+    /// Used range of that worksheet, with its cells without a value (`.xls` only).
+    blank_bounds: Option<CellRect>,
     is_1904: bool,
     is_xlsx: bool,
 }
@@ -498,15 +500,23 @@ fn open_workbook_bytes(
     let known_readable = session.readable_workbook.as_ref() == Some(&contents);
     let opened = if contents.as_xls {
         pad_ole2_short_last_sector(&mut bytes);
+        let layout = XlsLayout::read(&bytes);
         let mut workbook: Xls<_> =
             open_workbook_from_rs(std::io::Cursor::new(bytes)).map_err(|e| unreadable(&e))?;
         let sheet_names = workbook.sheet_names();
-        let mut range = None;
+        let (mut range, mut styles, mut blank_bounds) = (None, None, None);
         let extents = read_sheets(&sheet_names, read, known_readable, |name, keep| {
             let cells = workbook.worksheet_range(name).map_err(|e| unreadable(&e))?;
-            let extent = range_rect(&cells);
+            let values = range_rect(&cells);
+            let sheet = layout.as_ref().and_then(|layout| layout.sheet(name));
+            let (extent, cell_styles) = match sheet {
+                Some(sheet) => (sheet.used_range(values), Some(sheet.styles)),
+                None => (values, None),
+            };
             if keep {
                 range = Some(cells);
+                styles = cell_styles;
+                blank_bounds = extent;
             }
             Ok(extent)
         })?;
@@ -514,7 +524,8 @@ fn open_workbook_bytes(
             sheet_names,
             extents,
             range,
-            styles: None,
+            styles,
+            blank_bounds,
             is_1904: workbook.has_1904_epoch(),
             is_xlsx: false,
         }
@@ -538,6 +549,7 @@ fn open_workbook_bytes(
             extents,
             range,
             styles,
+            blank_bounds: None,
             is_1904: workbook.has_1904_epoch(),
             is_xlsx: true,
         }
@@ -674,10 +686,10 @@ fn load_sheet_from_opened(
     } else {
         Ok(LoadedSheet {
             range,
-            styles: None,
+            styles: wb.styles,
             is_1904: wb.is_1904,
-            xml_bounds: None,
-            xml_bounds_with_empty_rows: None,
+            xml_bounds: wb.blank_bounds,
+            xml_bounds_with_empty_rows: wb.blank_bounds,
         })
     }
 }
@@ -787,12 +799,31 @@ fn resolve_cellrange(
     }
 }
 
-/// Stata display format for an Excel date/time cell, derived from its number format.
-fn date_cell_format(sheet: &LoadedSheet, pos: (u32, u32), cell: &Data) -> String {
-    let fallback = || match cell {
-        Data::DateTime(dt) if dt.is_duration() => "%tc".to_string(),
-        Data::DateTime(dt) if dt.as_f64().fract() == 0.0 => "%td".to_string(),
-        _ => "%tc".to_string(),
+/// What a cell with a date or time format shows.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum DateKind {
+    Date,
+    Time,
+    DateTime,
+}
+
+/// What an Excel date/time cell shows and its Stata display format, both from its number format.
+/// `None` for the built-in formats of East Asian dates: Stata 19.5 reads such a cell as a number.
+fn date_cell_format(
+    sheet: &LoadedSheet,
+    pos: (u32, u32),
+    cell: &Data,
+) -> Option<(DateKind, &'static str)> {
+    use DateKind::{Date, DateTime, Time};
+    let Data::DateTime(value) = cell else {
+        return None;
+    };
+    let fallback = if value.is_duration() {
+        (Time, "%tc")
+    } else if value.as_f64().fract() == 0.0 {
+        (Date, "%td")
+    } else {
+        (DateTime, "%tc")
     };
     let Some(number_format) = sheet
         .styles
@@ -800,31 +831,60 @@ fn date_cell_format(sheet: &LoadedSheet, pos: (u32, u32), cell: &Data) -> String
         .and_then(|styles| styles.get(pos))
         .and_then(|style| style.number_format.as_ref())
     else {
-        return fallback();
+        return Some(fallback);
     };
-    let builtin = match number_format.format_id {
-        Some(14) => Some("%tdnn/dd/CCYY"),
-        Some(15) => Some("%tddd-Mon-YY"),
-        Some(16) => Some("%tddd-Mon"),
-        Some(17) => Some("%tdMon-YY"),
-        Some(18) => Some("%tchh:MM_AM"),
-        Some(19) => Some("%tchh:MM:SS_AM"),
-        Some(20) => Some("%tchH:MM"),
-        Some(21 | 46) => Some("%tcHH:MM:SS"),
-        Some(22) => Some("%tcnn/dd/ccYY_hh:MM"),
-        Some(45 | 47) => Some("%tcMM:SS"),
-        Some(27..=36 | 50..=58) => Some("%td"),
+    Some(match number_format.format_id {
+        Some(14) => (Date, "%tdnn/dd/CCYY"),
+        Some(15) => (Date, "%tddd-Mon-YY"),
+        Some(16) => (Date, "%tddd-Mon"),
+        Some(17) => (Date, "%tdMon-YY"),
+        Some(18) => (Time, "%tchh:MM_AM"),
+        Some(19) => (Time, "%tchh:MM:SS_AM"),
+        Some(20) => (Time, "%tchH:MM"),
+        Some(21 | 46) => (Time, "%tcHH:MM:SS"),
+        Some(22) => (DateTime, "%tcnn/dd/ccYY_hh:MM"),
+        Some(45 | 47) => (Time, "%tcMM:SS"),
+        id => match classify_custom_date_format(&number_format.format_code) {
+            Some(custom) => custom,
+            None if matches!(id, Some(27..=36 | 50..=58)) => return None,
+            None => fallback,
+        },
+    })
+}
+
+/// Display format of a numeric column with at least one date or time cell. Cells that all show the
+/// same format keep it. Otherwise only the kinds of the date and time cells count (black-box Stata
+/// 19.5): all dates, all times of day, or anything else.
+fn date_column_format(sheet: &LoadedSheet, cells: &[((u32, u32), &Data)]) -> Option<&'static str> {
+    let formats: Vec<_> = cells
+        .iter()
+        .filter(|(_, cell)| cell_number(cell).is_some())
+        .map(|&(pos, cell)| date_cell_format(sheet, pos, cell))
+        .collect();
+    let (first_kind, first) = formats.iter().copied().flatten().next()?;
+    if formats.iter().all(|f| f.is_some_and(|(_, f)| f == first)) {
+        return Some(first);
+    }
+    let one_kind = formats.iter().flatten().all(|&(k, _)| k == first_kind);
+    Some(match first_kind {
+        DateKind::Date if one_kind => "%td",
+        DateKind::Time if one_kind => "%tcHH:MM:SS",
+        _ => "%tc",
+    })
+}
+
+/// The number in a cell, for a date its serial number.
+fn cell_number(cell: &Data) -> Option<f64> {
+    match cell {
+        Data::DateTime(dt) => Some(dt.as_f64()),
+        Data::Float(f) => Some(*f),
+        Data::Int(i) => Some(*i as f64),
         _ => None,
-    };
-    match builtin {
-        Some(fmt) => fmt.to_string(),
-        None => classify_custom_date_format(&number_format.format_code)
-            .map_or_else(fallback, str::to_string),
     }
 }
 
 /// Classify a custom Excel number format as date-only, time-only, or date-time.
-fn classify_custom_date_format(code: &str) -> Option<&'static str> {
+fn classify_custom_date_format(code: &str) -> Option<(DateKind, &'static str)> {
     let lower = code.to_ascii_lowercase();
     let mut chars = lower.chars();
     let (mut has_date, mut has_time, mut has_month, mut duration) = (false, false, false, false);
@@ -859,12 +919,14 @@ fn classify_custom_date_format(code: &str) -> Option<&'static str> {
             _ => {}
         }
     }
-    if duration || (has_date && has_time) {
-        Some("%tc")
+    if has_date && (has_time || duration) {
+        Some((DateKind::DateTime, "%tc"))
+    } else if duration {
+        Some((DateKind::Time, "%tc"))
     } else if has_time {
-        Some("%tcHH:MM:SS")
+        Some((DateKind::Time, "%tcHH:MM:SS"))
     } else if has_date || has_month {
-        Some("%td")
+        Some((DateKind::Date, "%td"))
     } else {
         None
     }
@@ -872,13 +934,7 @@ fn classify_custom_date_format(code: &str) -> Option<&'static str> {
 
 /// Stata value (days for `%td`, milliseconds for `%tc`) of a numeric cell in a date column.
 fn date_cell_value(cell: &Data, fmt: &str, is_1904: bool) -> Option<f64> {
-    let serial = match cell {
-        Data::DateTime(dt) => dt.as_f64(),
-        Data::Float(f) => *f,
-        Data::Int(i) => *i as f64,
-        Data::Bool(b) => f64::from(u8::from(*b)),
-        _ => return None,
-    };
+    let serial = cell_number(cell)?;
     if StataNum::from_f64(serial).is_missing() {
         return None;
     }
@@ -897,12 +953,12 @@ fn cell_text(sheet: &LoadedSheet, pos: (u32, u32), cell: &Data) -> String {
         Data::Float(f) => format_display(StataNum::from_f64(*f), "%18.0g").unwrap_or_default(),
         Data::Int(i) => format_display(StataNum::from_f64(*i as f64), "%18.0g").unwrap_or_default(),
         Data::Bool(b) => if *b { "1" } else { "0" }.to_string(),
-        Data::DateTime(_) => {
-            let fmt = date_cell_format(sheet, pos, cell);
-            date_cell_value(cell, &fmt, sheet.is_1904)
-                .and_then(|v| format_display_padded(StataNum::from_f64(v), &fmt))
-                .unwrap_or_else(|| ".".to_string())
-        }
+        Data::DateTime(dt) => match date_cell_format(sheet, pos, cell) {
+            Some((_, fmt)) => date_cell_value(cell, fmt, sheet.is_1904)
+                .and_then(|v| format_display_padded(StataNum::from_f64(v), fmt))
+                .unwrap_or_else(|| ".".to_string()),
+            None => cell_text(sheet, pos, &Data::Float(dt.as_f64())),
+        },
         Data::Error(_) | Data::Empty => String::new(),
     }
 }
@@ -975,21 +1031,17 @@ fn build_column(
             .collect();
         return (string_column(values), String::new());
     }
-    if let Some((pos, first_date)) = cells
-        .iter()
-        .find(|(_, cell)| matches!(cell, Data::DateTime(_)))
-    {
-        let fmt = date_cell_format(sheet, *pos, first_date);
+    if let Some(fmt) = date_column_format(sheet, &cells) {
         let values: Vec<Option<f64>> = cells
             .iter()
-            .map(|(_, cell)| date_cell_value(cell, &fmt, sheet.is_1904))
+            .map(|(_, cell)| date_cell_value(cell, fmt, sheet.is_1904))
             .collect();
         let data = if fmt.starts_with("%tc") {
             numeric_column_double(&values)
         } else {
             numeric_column(&values)
         };
-        return (data, fmt);
+        return (data, fmt.to_string());
     }
     let non_empty: Vec<&Data> = cells
         .iter()
@@ -1004,10 +1056,8 @@ fn build_column(
     let values: Vec<Option<f64>> = cells
         .iter()
         .map(|(_, cell)| match cell {
-            Data::Float(f) => Some(*f),
-            Data::Int(i) => Some(*i as f64),
             Data::Bool(b) => Some(f64::from(u8::from(*b))),
-            _ => None,
+            _ => cell_number(cell),
         })
         .collect();
     let fmt = if all_bool {
@@ -1015,7 +1065,7 @@ fn build_column(
     } else {
         let mut formats = cells
             .iter()
-            .filter(|(_, cell)| matches!(cell, Data::Float(_) | Data::Int(_)))
+            .filter(|(_, cell)| cell_number(cell).is_some())
             .map(|(pos, _)| builtin_numeric_format(sheet, *pos));
         let first = formats.next().flatten();
         first
@@ -3697,7 +3747,7 @@ fn modify_existing_workbook(
             s.map(|s| format!(" s=\"{}\"", xml_escape(s, true)))
                 .unwrap_or_default()
         };
-        if matches!(cell, OutCell::Blank | OutCell::Empty) {
+        if matches!(cell, OutCell::Blank) {
             if let Some(row) = data.rows.get_mut(&r) {
                 row.touched = true;
                 row.cells.remove(&col);
@@ -3739,7 +3789,13 @@ fn modify_existing_workbook(
                     xml_escape(f, false)
                 )
             }
-            OutCell::Blank | OutCell::Empty => unreachable!(),
+            // A missing value of `export excel` is an empty cell, so its row still counts.
+            OutCell::Empty => {
+                let kept = kept_style.as_ref().and_then(Option::as_ref);
+                let style = style_attr(kept.filter(|_| keep_cell_fmt));
+                format!("<c r=\"{reference}\"{style}/>")
+            }
+            OutCell::Blank => unreachable!(),
         };
         let row = data.rows.entry(r).or_insert_with(|| SheetRow {
             lead: Vec::new(),
@@ -5536,6 +5592,160 @@ fn parse_biff8_records(stream: &[u8]) -> Result<Vec<BiffRec>, String> {
     Ok(recs)
 }
 
+/// What the worksheets of a BIFF8 `.xls` workbook say about cells besides their values.
+struct XlsLayout {
+    stream: Vec<u8>,
+    /// Name and position in the stream of each sheet.
+    sheets: Vec<(String, usize)>,
+    /// The default style, then one per XF record. Only the number formats are filled in.
+    palette: Vec<Style>,
+}
+
+struct XlsSheetLayout {
+    styles: SheetStyles,
+    /// Bounds of the cells that hold a format but no value.
+    blanks: Option<CellRect>,
+    /// The last row with a ROW record.
+    last_row: Option<u32>,
+}
+
+impl XlsSheetLayout {
+    /// The used range of `import excel`, given the bounds of the values. Black-box Stata 19.5: blank
+    /// cells count, and a ROW record moves the last row but never the first.
+    fn used_range(&self, values: Option<CellRect>) -> Option<CellRect> {
+        let (r0, c0, r1, c1) = union_cell_rect(values, self.blanks)?;
+        Some((r0, c0, self.last_row.map_or(r1, |last| last.max(r1)), c1))
+    }
+}
+
+/// Opcode and data of the records of a BIFF stream, up to one that is cut off.
+fn biff_records(stream: &[u8]) -> impl Iterator<Item = (u16, &[u8])> {
+    let mut rest = stream;
+    std::iter::from_fn(move || {
+        let (head, tail) = rest.split_first_chunk::<4>()?;
+        let len = usize::from(le_u16(head, 2)?);
+        let data = tail.get(..len)?;
+        rest = &tail[len..];
+        Some((le_u16(head, 0)?, data))
+    })
+}
+
+fn le_u16(data: &[u8], at: usize) -> Option<u16> {
+    let bytes = data.get(at..)?.first_chunk::<2>()?;
+    Some(u16::from_le_bytes(*bytes))
+}
+
+impl XlsLayout {
+    /// `None` for a workbook older than BIFF8 or one that this reader cannot follow.
+    fn read(bytes: &[u8]) -> Option<Self> {
+        let mut container = read_ole2_cfb_container(bytes).ok()?;
+        let stream = container.entries[container.workbook_dir_id]
+            .stream_data
+            .take()?;
+        let mut sheets = Vec::new();
+        let mut xf_formats = Vec::new();
+        let mut codes: HashMap<u16, String> = HashMap::new();
+        for (idx, (opcode, data)) in biff_records(&stream).enumerate() {
+            match opcode {
+                0x0809 if idx == 0 && le_u16(data, 0)? == 0x0600 => {}
+                _ if idx == 0 => return None,
+                0x000A => break,
+                0x0085 => {
+                    let at = u32::from_le_bytes(*data.first_chunk()?) as usize;
+                    sheets.push((decode_biff8_short_str(data.get(6..)?).ok()?, at));
+                }
+                0x00E0 => xf_formats.push(le_u16(data, 2)?),
+                0x041E => {
+                    let chars = usize::from(le_u16(data, 2)?);
+                    let text = data.get(5..)?;
+                    let code = if data[4] & 1 == 0 {
+                        text.iter().take(chars).map(|&b| char::from(b)).collect()
+                    } else {
+                        let units = text.chunks_exact(2).take(chars);
+                        let units: Vec<u16> = units.filter_map(|unit| le_u16(unit, 0)).collect();
+                        String::from_utf16_lossy(&units)
+                    };
+                    codes.insert(le_u16(data, 0)?, code);
+                }
+                _ => {}
+            }
+        }
+        let styles = xf_formats.iter().map(|id| {
+            let mut format = NumberFormat::default();
+            format.format_id = Some(u32::from(*id));
+            if let Some(code) = codes.get(id) {
+                format.format_code.clone_from(code);
+            }
+            let mut style = Style::default();
+            style.number_format = Some(format);
+            style
+        });
+        let palette = std::iter::once(Style::default()).chain(styles).collect();
+        Some(Self {
+            stream,
+            sheets,
+            palette,
+        })
+    }
+
+    fn sheet(&self, name: &str) -> Option<XlsSheetLayout> {
+        let (_, start) = self.sheets.iter().find(|(sheet, _)| sheet == name)?;
+        let mut styled: Vec<((u32, u32), usize)> = Vec::new();
+        let (mut bounds, mut blanks, mut last_row) = (None, None, None);
+        let mut depth = 0usize;
+        for (opcode, data) in biff_records(self.stream.get(*start..)?) {
+            match opcode {
+                0x0809 => depth += 1,
+                0x000A if depth <= 1 => break,
+                0x000A => depth -= 1,
+                _ => {}
+            }
+            // Records inside an embedded chart are not the worksheet's.
+            if depth != 1 {
+                continue;
+            }
+            // The row, the first column, where the XF numbers start, how far apart they are, and
+            // how many there are: MULRK and MULBLANK hold a row of cells.
+            let (step, count) = match opcode {
+                0x0208 => {
+                    last_row = last_row.max(Some(u32::from(le_u16(data, 0)?)));
+                    continue;
+                }
+                0x0006 | 0x0201 | 0x0203 | 0x027E => (0, 1),
+                0x00BD => (6, data.len().saturating_sub(6) / 6),
+                0x00BE => (2, data.len().saturating_sub(6) / 2),
+                _ => continue,
+            };
+            let (row, first) = (u32::from(le_u16(data, 0)?), u32::from(le_u16(data, 2)?));
+            for (col, k) in (first..).zip(0..count) {
+                let at = Some((row, col, row, col));
+                if matches!(opcode, 0x0201 | 0x00BE) {
+                    blanks = union_cell_rect(blanks, at);
+                    continue;
+                }
+                let style = usize::from(le_u16(data, 4 + k * step)?) + 1;
+                if style < self.palette.len() {
+                    styled.push(((row, col), style));
+                    bounds = union_cell_rect(bounds, at);
+                }
+            }
+        }
+        // Of two records for one cell the last one counts.
+        styled.reverse();
+        styled.sort_by_key(|&(at, _)| at);
+        styled.dedup_by_key(|&mut (at, _)| at);
+        Some(XlsSheetLayout {
+            styles: SheetStyles::Cells {
+                styled,
+                bounds,
+                palette: self.palette.clone(),
+            },
+            blanks,
+            last_row,
+        })
+    }
+}
+
 fn decode_biff8_short_str(data: &[u8]) -> Result<String, String> {
     if data.len() < 2 {
         return Err("truncated BIFF8 short string".to_string());
@@ -5713,7 +5923,7 @@ fn build_fresh_biff8_worksheet(
     let mut max_c = 0u16;
     let mut has_cells = false;
     for (&(r, c), cell) in cells {
-        if matches!(cell, OutCell::Blank | OutCell::Empty) {
+        if matches!(cell, OutCell::Blank) {
             continue;
         }
         has_cells = true;
@@ -5787,7 +5997,14 @@ fn emit_biff8_outcell(
             rec[6..10].copy_from_slice(&isst.to_le_bytes());
             push_biff_record(out, 0x00FD, &rec); // LABELSST
         }
-        OutCell::Blank | OutCell::Empty | OutCell::Formula(_) => {}
+        OutCell::Empty => {
+            let mut rec = [0u8; 6];
+            rec[0..2].copy_from_slice(&r16.to_le_bytes());
+            rec[2..4].copy_from_slice(&col.to_le_bytes());
+            rec[4..6].copy_from_slice(&default_xf.to_le_bytes());
+            push_biff_record(out, 0x0201, &rec); // BLANK
+        }
+        OutCell::Blank | OutCell::Formula(_) => {}
     }
 }
 
@@ -6020,7 +6237,7 @@ fn patch_biff8_worksheet_substream(
     }
 
     for (&(r, c), cell) in new_cells {
-        if !matches!(cell, OutCell::Blank | OutCell::Empty) {
+        if !matches!(cell, OutCell::Blank) {
             record_coord(r, c);
         }
     }
@@ -6591,7 +6808,7 @@ pub fn exec_export_excel(session: &mut StataSession, rest: &str) -> Result<(), S
         return Err(SessionError::syntax("export excel requires a filename"));
     }
 
-    let var_names = resolve_varlist(session.dataset(), &varlist_raw, true)?;
+    let var_names = resolve_exported_vars(session.dataset(), &varlist_raw)?;
     if !has_using {
         return Err(SessionError::runtime(
             101,
@@ -6830,30 +7047,51 @@ pub struct PutExcelTarget {
     buffered_cells: BTreeMap<(u32, u16), OutCell>,
 }
 
-/// Resolve a Stata `putexcel ..., nformat(...)` specification into a builtin Excel format ID
-/// where standard Stata aliases apply, falling back to a custom format code.
+/// The number format that `putexcel, nformat()` means: one of the names of Stata, which are in lower
+/// case only, or else a format code (black-box Stata 19.5).
 fn resolve_putexcel_nformat(raw: &str) -> NumFmt {
-    match raw.trim().to_ascii_lowercase().as_str() {
-        "general" => NumFmt::Builtin(0),
-        "number" => NumFmt::Builtin(1),
-        "number_d2" => NumFmt::Builtin(2),
-        "number_sep" => NumFmt::Builtin(3),
-        "number_sep_d2" => NumFmt::Builtin(4),
-        "currency_negbra" => NumFmt::Builtin(5),
-        "currency_negbrared" => NumFmt::Builtin(6),
-        "currency_d2_negbra" => NumFmt::Builtin(7),
-        "currency_d2_negbrared" => NumFmt::Builtin(8),
-        "percent" => NumFmt::Builtin(9),
-        "percent_d2" => NumFmt::Builtin(10),
-        "scientific_d2" => NumFmt::Builtin(11),
-        "fraction_onedig" => NumFmt::Builtin(12),
-        "fraction_twodig" => NumFmt::Builtin(13),
-        "date" | "date_d_mon_yy" => NumFmt::Builtin(14),
-        "account" => NumFmt::Builtin(41),
-        "accountcurr" => NumFmt::Builtin(42),
-        "account_d2" => NumFmt::Builtin(43),
-        "accountcurr_d2" => NumFmt::Builtin(44),
-        _ => NumFmt::Custom(raw.trim().to_string()),
+    const NAMES: [(&str, u8); 36] = [
+        ("general", 0),
+        ("General", 0),
+        ("number", 1),
+        ("number_d2", 2),
+        ("number_sep", 3),
+        ("number_sep_d2", 4),
+        ("currency_negbra", 5),
+        ("currency_negbrared", 6),
+        ("currency_d2_negbra", 7),
+        ("currency_d2_negbrared", 8),
+        ("percent", 9),
+        ("percent_d2", 10),
+        ("scientific_d2", 11),
+        ("fraction_onedig", 12),
+        ("fraction_twodig", 13),
+        ("date", 14),
+        ("date_d_mon_yy", 15),
+        ("date_d_mon", 16),
+        ("date_mon_yy", 17),
+        ("time_hmm_am", 18),
+        ("time_hmmss_am", 19),
+        ("time_hmm", 20),
+        ("time_hmmss", 21),
+        ("date_time", 22),
+        ("number_sep_negbra", 37),
+        ("number_sep_negbrared", 38),
+        ("number_d2_sep_negbra", 39),
+        ("number_d2_sep_negbrared", 40),
+        ("account", 41),
+        ("accountcur", 42),
+        ("account_d2", 43),
+        ("account_d2_cur", 44),
+        ("time_mmss", 45),
+        ("time_h0mmss", 46),
+        ("time_mmss0", 47),
+        ("text", 49),
+    ];
+    let code = raw.trim();
+    match NAMES.iter().find(|(name, _)| *name == code) {
+        Some((_, id)) => NumFmt::Builtin(*id),
+        None => NumFmt::Custom(code.to_string()),
     }
 }
 
@@ -7600,13 +7838,22 @@ mod tests {
 
     #[test]
     fn custom_number_formats_are_classified() {
-        assert_eq!(classify_custom_date_format("yyyy-mm-dd"), Some("%td"));
-        assert_eq!(classify_custom_date_format("hh:mm"), Some("%tcHH:MM:SS"));
+        assert_eq!(
+            classify_custom_date_format("yyyy-mm-dd"),
+            Some((DateKind::Date, "%td"))
+        );
+        assert_eq!(
+            classify_custom_date_format("hh:mm"),
+            Some((DateKind::Time, "%tcHH:MM:SS"))
+        );
         assert_eq!(
             classify_custom_date_format("yyyy-mm-dd hh:mm:ss"),
-            Some("%tc")
+            Some((DateKind::DateTime, "%tc"))
         );
-        assert_eq!(classify_custom_date_format("[h]:mm:ss"), Some("%tc"));
+        assert_eq!(
+            classify_custom_date_format("[h]:mm:ss"),
+            Some((DateKind::Time, "%tc"))
+        );
         assert_eq!(classify_custom_date_format("0.00"), None);
         assert_eq!(classify_custom_date_format("\"day\" 0"), None);
     }
