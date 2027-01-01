@@ -2765,11 +2765,16 @@ fn exec_estimates_table_inner(
     // also with a time-series operator, goes after the last term that ends with it and an operator:
     // `L.x z` and `L2.x x` make `L.x L2.x x z`.
     let mut rows: Vec<((String, String), String)> = Vec::new();
+    let mut idents: HashSet<(String, String)> = HashSet::new();
+    // Where each model has a coefficient first.
+    let mut places: Vec<HashMap<(String, String), usize>> = Vec::with_capacity(models.len());
     for m in &models {
+        let mut places_of_model = HashMap::with_capacity(m.stripes.len());
         let known: HashSet<String> = rows.iter().map(|((eq, _), _)| eq.clone()).collect();
-        for (eq, term) in &m.stripes {
+        for (place, (eq, term)) in m.stripes.iter().enumerate() {
             let ident = term_identity(eq, term);
-            if !rows.iter().any(|(id, _)| *id == ident) {
+            places_of_model.entry(ident.clone()).or_insert(place);
+            if idents.insert(ident.clone()) {
                 let last = |suffix: &str| {
                     rows.iter()
                         .rposition(|((other, term), _)| other == eq && term.ends_with(suffix))
@@ -2793,6 +2798,7 @@ fn exec_estimates_table_inner(
                 rows[cons..=last].rotate_left(1);
             }
         }
+        places.push(places_of_model);
     }
     if multi {
         for ((_, term), name) in &mut rows {
@@ -2861,10 +2867,8 @@ fn exec_estimates_table_inner(
     let mut per_model: Vec<Vec<Result<(f64, f64), StataMissing>>> =
         vec![Vec::with_capacity(k); m_count];
     for (ident, _) in &rows {
-        for (cells, m) in per_model.iter_mut().zip(&models) {
-            let mut names = m.stripes.iter();
-            let found = names.position(|(e, t)| term_identity(e, t) == *ident);
-            let cell = match found.map(|j| (j, m.status(j))) {
+        for ((cells, m), places) in per_model.iter_mut().zip(&models).zip(&places) {
+            let cell = match places.get(ident).map(|&j| (j, m.status(j))) {
                 None => Err(StataMissing::Z),
                 Some((_, Some(status))) => Err(status),
                 Some((j, None)) => Ok((m.b[j], m.var[j])),

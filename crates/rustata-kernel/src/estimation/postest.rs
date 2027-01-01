@@ -29,6 +29,7 @@ use crate::dataset::{
 use crate::estimation::factor::{FittedColumnSpec, FittedComponent, LevelTag, UnseenLevelPolicy};
 use crate::estimation::ml_common::in_key_order;
 use crate::estimation::ols_direct::is_exact_fit;
+use crate::estimation::ordered_products::matrix_product;
 use crate::estimation::pair_sums::{PairSums, WeightOrder};
 use crate::estimation::result::{
     AregSampleSignature, EstimationResult, FeGroupKey, FeKeyAtom, NameNotes, POSTED_VARIANCE,
@@ -388,17 +389,7 @@ fn mat_mul(a: &StataMatrix, b: &StataMatrix) -> Result<StataMatrix, SessionError
     if a.cols != b.rows {
         return Err(conformability());
     }
-    let (av, bv) = (mat_vals(a), mat_vals(b));
-    let mut out = vec![0.0; a.rows * b.cols];
-    for i in 0..a.rows {
-        for j in 0..b.cols {
-            let mut s = 0.0;
-            for k in 0..a.cols {
-                s += av[i * a.cols + k] * bv[k * b.cols + j];
-            }
-            out[i * b.cols + j] = s;
-        }
-    }
+    let out = matrix_product(&mat_vals(a), &mat_vals(b), [a.rows, a.cols, b.cols]);
     Ok(mat_from(
         a.rows,
         b.cols,
@@ -14110,6 +14101,20 @@ pub fn exec_hausman(session: &mut StataSession, rest: &str) -> Result<(), Sessio
 
     let mut matched: Vec<(String, usize, usize)> = Vec::new();
     let match_eq_pair = |eq_c: &str, eq_e: &str, matched: &mut Vec<(String, usize, usize)>| {
+        // Where the efficient model has each coefficient first.
+        let mut places_e = HashMap::new();
+        for (j, (ee_s, ne_s)) in be_mat.col_stripes.iter().enumerate() {
+            if ee_s != eq_e || ne_s.starts_with('/') {
+                continue;
+            }
+            if !include_cons && ne_s == "_cons" {
+                continue;
+            }
+            if is_omitted_or_base(ve_mat, j, ne_s) {
+                continue;
+            }
+            places_e.entry(canon_coef_name(ne_s)).or_insert(j);
+        }
         for (ic, (ec_s, nc_s)) in bc_mat.col_stripes.iter().enumerate() {
             if ec_s != eq_c || nc_s.starts_with('/') {
                 continue;
@@ -14120,24 +14125,7 @@ pub fn exec_hausman(session: &mut StataSession, rest: &str) -> Result<(), Sessio
             if is_omitted_or_base(vc_mat, ic, nc_s) {
                 continue;
             }
-            let canon_c = canon_coef_name(nc_s);
-            if let Some(ie) = be_mat
-                .col_stripes
-                .iter()
-                .enumerate()
-                .find_map(|(j, (ee_s, ne_s))| {
-                    if ee_s != eq_e || ne_s.starts_with('/') {
-                        return None;
-                    }
-                    if !include_cons && ne_s == "_cons" {
-                        return None;
-                    }
-                    if is_omitted_or_base(ve_mat, j, ne_s) {
-                        return None;
-                    }
-                    (canon_coef_name(ne_s) == canon_c).then_some(j)
-                })
-            {
+            if let Some(&ie) = places_e.get(&canon_coef_name(nc_s)) {
                 let label = if eq_c.is_empty() {
                     nc_s.clone()
                 } else {
