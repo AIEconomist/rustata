@@ -10277,8 +10277,9 @@ OUT = r3_adv_mul_str(I(24) :+ 0.001)
             t_adv.elapsed()
         );
 
-        // (3) Growing triangular loops dispatch in parallel via the
-        //     syntax-agnostic 75% dry-run probe!
+        // (3) Growing triangular loops dispatch in parallel, although their first passes are cheap.
+        //     The loop is long enough that a later pass costs several times the limit for using
+        //     threads, also on an idle machine.
         let tri_src = r#"
 real scalar r3_trisum(real scalar n) {
     real scalar i, j, s, tot
@@ -10290,7 +10291,7 @@ real scalar r3_trisum(real scalar n) {
     }
     return(tot)
 }
-OUT = r3_trisum(260)
+OUT = r3_trisum(2600)
 "#;
         let (tri_1t, _) = eval_prod(tri_src, 1);
         let (tri_4t, tri_cnt) = eval_prod(tri_src, 4);
