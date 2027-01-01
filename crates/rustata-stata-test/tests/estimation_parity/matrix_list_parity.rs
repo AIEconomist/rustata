@@ -74,7 +74,11 @@ fn matrix_list_formats_and_options() {
         matrix list M
         matrix W = J(10, 10, 1/3)
         matrix list W
-        matrix list W, nohalf format(%20.10f)",
+        matrix list W, nohalf format(%20.10f)
+        matrix N = (1, 2 \\ 2 + 1e-8, 1)
+        matrix list N
+        matrix N = (1, 2 \\ 2 + 1e-7, 1)
+        matrix list N",
     );
 }
 
@@ -126,6 +130,10 @@ fn matlist_formats_and_options() {
         matlist A, cspec(& %10s | é %9.4f & %9.2f & %9.0g &) rspec(|-&|)
         matlist A, format(\"\") lines(\"\") names(\"\") twidth(\"\") title(\"\")
         matlist A, format(%tdDD! CCYY)
+        matlist A, names(\"\") nonames
+        matlist A, format() twidth(\"\") lines() left() cspec(& %9s & %9.2f & %9.2f & %9.2f &) rspec(&&&&)
+        matlist A, aligncolnames(\" l \") twidth(\" 20 \") names(\" \")
+        matlist A, border(top top)
         matlist A, colorcoleq(green)
         matlist A, linesize(40)
         matlist A[1, 1..2]

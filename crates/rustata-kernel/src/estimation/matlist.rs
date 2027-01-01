@@ -7,7 +7,7 @@ use super::matrix_text::{
 use crate::commands::inspect::{abbreviated_name, first_columns};
 use crate::commands::parse_options;
 use crate::runtime::expr_ext::{DisplayFormat, display_width, parse_display_format};
-use crate::session::{SessionError, StataMatrix};
+use crate::session::{MatrixCell, SessionError, StataMatrix};
 
 /// The options of `matlist`; `noheader` and the four before it change nothing.
 const OPTIONS: &str = "format3= title3= twidth2= tindent4= rowtitle3= left4= linesize8= \
@@ -87,7 +87,11 @@ fn invalid_mark<T>(token: &str) -> Result<T, SessionError> {
 impl Column {
     /// One column of `cspec()`: a format and marks in any order, of which the last one counts.
     fn read(marks: &[&str], is_names: bool) -> Result<Self, SessionError> {
-        let (mut format, mut width, mut side) = ("%9.0g", 0, Side::Right);
+        let parse = |raw: &str| match parse_display_format(raw) {
+            Some(format) if is_names => Ok(format),
+            _ => column_format(raw),
+        };
+        let (mut format, mut width, mut side) = (parse("%9.0g")?, 0, Side::Right);
         for mark in marks {
             match *mark {
                 "L" => side = Side::Left,
@@ -95,17 +99,13 @@ impl Column {
                 "R" => side = Side::Right,
                 // Bold, italic, and the colors of text, results, commands and errors.
                 "s" | "b" | "i" | "t" | "r" | "e" | "c" => {}
-                _ if mark.starts_with('%') => format = mark,
+                _ if mark.starts_with('%') => format = parse(mark)?,
                 _ => match number_after('w', mark) {
                     Some(number) => width = number,
                     None => return invalid_mark(mark),
                 },
             }
         }
-        let format = match parse_display_format(format) {
-            Some(format) if is_names => format,
-            _ => column_format(format)?,
-        };
         let width = display_width(&format).max(width);
         Ok(Self {
             width,
@@ -191,7 +191,7 @@ fn read_names(opts: &Options) -> Result<(bool, bool), SessionError> {
     if raw.split_whitespace().count() > 1 {
         return syntax("names() expects a single specification");
     }
-    let chosen = choice(raw.trim(), "rows1 columns1 all1 none1")?;
+    let chosen = choice(raw, "rows1 columns1 all1 none1")?;
     let (rows, columns) = (chosen == "rows", chosen == "columns");
     let all = chosen == "all";
     Ok((rows || all, columns || all))
@@ -199,7 +199,7 @@ fn read_names(opts: &Options) -> Result<(bool, bool), SessionError> {
 
 fn read_lines(opts: &Options) -> Result<&'static str, SessionError> {
     let styles = "oneline1 eq2 rows1 rowtotal4 columns2 coltotal4 rctotal3 cells2 none1";
-    match opts.arg("lines").map(str::trim) {
+    match opts.arg("lines") {
         None => Ok("eq"),
         Some(raw) if raw.contains(' ') => syntax("lines() expects a single lstyle specification"),
         Some(raw) => choice(raw, styles),
@@ -218,10 +218,15 @@ struct Border {
 impl Border {
     fn read(opts: &Options) -> Result<Self, SessionError> {
         let mut border = Self::default();
+        let mut seen = Vec::new();
         let default = if opts.is_bare("border") { "all" } else { "" };
         for word in opts.arg("border").unwrap_or(default).split_whitespace() {
             let edges = "top1 bottom1 left1 right1 none1 all3 rows3 columns3";
             let chosen = choice(word, edges)?;
+            if seen.contains(&chosen) {
+                return syntax(&format!("border() names {chosen} twice"));
+            }
+            seen.push(chosen);
             border.top |= matches!(chosen, "top" | "all" | "rows");
             border.bottom |= matches!(chosen, "bottom" | "all" | "rows");
             border.left |= matches!(chosen, "left" | "all" | "columns");
@@ -273,10 +278,10 @@ impl<'a> Table<'a> {
             _ => Side::Right,
         };
         let eq_styles = "first1 each1 combined1 lcombined1 rcombined1";
-        let chosen_style = |raw: &str| choice(raw.trim(), eq_styles);
+        let chosen_style = |raw| choice(raw, eq_styles);
         let eq_style = opts.arg("showcoleq").map_or(Ok("first"), chosen_style)?;
         if let Some(color) = opts.arg("colorcoleq") {
-            choice(color.trim(), "res1 txt1")?;
+            choice(color, "res1 txt1")?;
         }
         let label_width = opts.count("twidth", 5..=MOST, 12)?;
         let specs = match (opts.arg("cspec"), opts.arg("rspec")) {
@@ -693,7 +698,7 @@ pub(super) fn matlist_lines(
         let depth = labels.iter().map(Vec::len).max().unwrap_or(1);
         labels.fill(vec![String::new(); depth]);
     }
-    let half = is_symmetric(m) && !has("nohalf");
+    let half = is_symmetric(m, MatrixCell::eq) && !has("nohalf");
 
     let mut lines = Vec::new();
     if !has("noblank") {
@@ -718,7 +723,6 @@ pub(super) fn matlist_lines(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::session::MatrixCell;
 
     #[test]
     fn a_format_for_text_hides_no_number() {

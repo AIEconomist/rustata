@@ -57,19 +57,18 @@ impl Options {
                 }
             }
         }
-        let opposite = |name: &str| {
-            found
-                .iter()
-                .any(|(other, _)| other.strip_prefix("no") == Some(name))
-        };
-        if let Some((name, _)) = found.iter().find(|(name, _)| opposite(name)) {
+        let options = Self(found);
+        let names = options.0.iter().map(|(name, _)| name);
+        let mut opposites = names.filter_map(|name| name.strip_prefix("no"));
+        if let Some(name) = opposites.find(|name| options.has(name)) {
             let message = format!("options {name} and no{name} may not be combined");
             return Err(SessionError::syntax(message));
         }
-        Ok(Self(found))
+        Ok(options)
     }
 
-    pub(super) fn has(&self, name: &str) -> bool {
+    /// Whether an option is given at all, if only as `name()`.
+    pub(super) fn is_given(&self, name: &str) -> bool {
         self.0.iter().any(|(other, _)| *other == name)
     }
 
@@ -78,22 +77,24 @@ impl Options {
         self.0.contains(&(name, None))
     }
 
-    /// Whether an option is given without parentheses or with something between them.
-    pub(super) fn is_on(&self, name: &str) -> bool {
-        self.is_bare(name) || self.raw(name).is_some()
+    /// Whether an option has an effect: it is bare, or its argument is not empty.
+    pub(super) fn has(&self, name: &str) -> bool {
+        self.is_bare(name) || self.arg(name).is_some()
     }
 
-    /// The argument of an option as written, `None` for an empty one.
-    pub(super) fn raw(&self, name: &str) -> Option<&str> {
+    /// The argument of an option as written, empty for an option without one.
+    pub(super) fn raw(&self, name: &str) -> &str {
         let mut same = self.0.iter().filter(|(other, _)| *other == name);
-        let arg = same.find_map(|(_, arg)| arg.as_deref())?;
-        Some(arg.trim()).filter(|arg| !arg.is_empty())
+        same.find_map(|(_, arg)| arg.as_deref())
+            .unwrap_or("")
+            .trim()
     }
 
-    /// The argument of an option without its quotes, `None` for an empty one.
+    /// The argument of an option without its quotes and the blanks around it. Nothing between the
+    /// quotes is the same as no option: programs pass on `format("`format'")`.
     pub(super) fn arg(&self, name: &str) -> Option<&str> {
-        let arg = self.raw(name).map(unquote_stata_literal);
-        arg.filter(|arg| !arg.is_empty())
+        let arg = unquote_stata_literal(self.raw(name)).trim();
+        Some(arg).filter(|arg| !arg.is_empty())
     }
 
     /// The number in an option such as `twidth()`: `r(121)` for text, `r(125)` outside of `range`.
@@ -107,10 +108,7 @@ impl Options {
             return Ok(default);
         };
         let invalid = |rc, why| SessionError::runtime(rc, format!("{name}() invalid -- {why}"));
-        let number: i64 = raw
-            .trim()
-            .parse()
-            .map_err(|_| invalid(121, "invalid number"))?;
+        let number: i64 = raw.parse().map_err(|_| invalid(121, "invalid number"))?;
         let count = usize::try_from(number).ok();
         count
             .filter(|count| range.contains(count))
@@ -229,9 +227,21 @@ pub(super) fn row_pieces(name: &str, width: usize) -> Vec<String> {
     name_pieces(name, width, false)
 }
 
-pub(super) fn is_symmetric(m: &StataMatrix) -> bool {
+/// Whether `matrix list` takes two cells for the same one.
+fn is_close(a: &MatrixCell, b: &MatrixCell) -> bool {
+    match (a, b) {
+        (MatrixCell::Finite(a), MatrixCell::Finite(b)) => (a - b).abs() / (b.abs() + 1.0) < 1e-8,
+        _ => a == b,
+    }
+}
+
+pub(super) fn is_symmetric(
+    m: &StataMatrix,
+    is_same: impl Fn(&MatrixCell, &MatrixCell) -> bool,
+) -> bool {
     m.rows == m.cols
-        && (0..m.rows).all(|i| (0..i).all(|j| m.values[i * m.cols + j] == m.values[j * m.cols + i]))
+        && (0..m.rows)
+            .all(|i| (0..i).all(|j| is_same(&m.values[i * m.cols + j], &m.values[j * m.cols + i])))
 }
 
 pub(super) fn has_equations(stripes: &[(String, String)]) -> bool {
@@ -297,7 +307,7 @@ pub(super) fn matrix_list_lines(
     if !opts.has("noblank") {
         lines.push(String::new());
     }
-    let symmetric = is_symmetric(m);
+    let symmetric = is_symmetric(m, is_close);
     if !opts.has("noheader") {
         let kind = if symmetric { "symmetric " } else { "" };
         let title = opts.arg("title").map(|title| format!(":  {title}"));

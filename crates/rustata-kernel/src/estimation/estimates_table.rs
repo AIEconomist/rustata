@@ -27,17 +27,19 @@ pub(super) fn read_options(given: &[ParsedOption]) -> Result<Options, SessionErr
         ("coded", "eform"),
         ("coded", "stfmt"),
     ];
-    if let Some((a, b)) = pairs.iter().find(|(a, b)| opts.has(a) && opts.has(b)) {
+    if let Some((a, b)) = pairs
+        .iter()
+        .find(|(a, b)| opts.is_given(a) && opts.is_given(b))
+    {
         let message = format!("options {a} and {b} may not be combined");
         return Err(SessionError::syntax(message));
     }
-    let mut bare = given.iter().filter(|opt| opt.arg.is_none());
-    if bare.any(|opt| opt.raw_name == "star") && opts.raw("star").is_some() {
+    if opts.is_bare("star") && opts.arg("star").is_some() {
         let message = "options star and star() may not be combined";
         return Err(SessionError::syntax(message));
     }
     let mut others = ["se", "t", "p"].iter();
-    if opts.is_on("star") && others.any(|name| opts.is_on(name)) {
+    if opts.has("star") && others.any(|name| opts.has(name)) {
         let message = "option star may not be combined with se, t, or p";
         return Err(SessionError::syntax(message));
     }

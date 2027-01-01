@@ -137,6 +137,14 @@ fn estimates_table_layout() {
         estimates store a_long_model_name
         a_long_model_name wav, coded
         ols, star(.1,, .05 .01)
+        ols, se(\"\") t(\"\") p(\"\") star(\"\")
+        ols, star(\"\") se
+        ols, b(\" %9.2f \")
+        ols, keep(\" x z \")
+        ols, keep(\"z\" x)
+        ols, drop(\"x\")
+        ols, drop(\"\")
+        a_long_model_name wav, coded modelwidth(5)
         ols lgt prb, newpanel stats(N)
         set linesize 60
         ols lgt prb fac, b(%7.4f) star",

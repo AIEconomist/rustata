@@ -2570,7 +2570,7 @@ fn is_stata_string_fmt(f_trim: &str) -> bool {
 /// A number such as `b(3)` and a format for text are no error in Stata. It prints `3.229` for `.229`
 /// then; here they stand for the default.
 fn format_option(opts: &Options, name: &str) -> Result<Option<String>, SessionError> {
-    let Some(fmt) = opts.arg(name).map(str::trim) else {
+    let Some(fmt) = opts.arg(name) else {
         return Ok(None);
     };
     let is_numeric = number_format(fmt).is_some();
@@ -2588,12 +2588,16 @@ fn exec_estimates_table_inner(
 ) -> Result<(), SessionError> {
     let opts = read_options(opts)?;
     let has = |name: &str| opts.has(name);
-    let names = |name: &str| crate::commands::split_quoted_tokens(opts.raw(name).unwrap_or(""));
+    // Stata reads `keep("x z")` and `keep("x" z)` like `keep(x z)`.
+    let names = |name: &str| {
+        let list = opts.raw(name).replace(['"', '`', '\''], " ");
+        list.split_whitespace().map(String::from).collect()
+    };
     // Which of the three and their formats, in the order in which they are shown.
     let mut show: Vec<(TableStat, Option<String>)> = Vec::new();
     for stat in [TableStat::Se, TableStat::T, TableStat::P] {
         let fmt = format_option(&opts, stat.name())?;
-        if opts.is_on(stat.name()) {
+        if has(stat.name()) {
             show.push((stat, fmt));
         }
     }
@@ -2601,11 +2605,11 @@ fn exec_estimates_table_inner(
     let stats_fmt = format_option(&opts, "stfmt")?;
     let stats = opts.arg("stats").unwrap_or_default().split_whitespace();
     let stats: Vec<String> = stats.map(String::from).collect();
-    let star = opts.is_on("star").then(|| star_levels(&opts)).transpose()?;
-    let (keep, drop) = (names("keep")?, names("drop")?);
+    let star = has("star").then(|| star_levels(&opts)).transpose()?;
+    let (keep, drop): (Vec<String>, Vec<String>) = (names("keep"), names("drop"));
     let (coded, eform, varlabel) = (has("coded"), has("eform"), has("varlabel"));
     let varwidth = width_option(&opts, "varwidth", 8)?;
-    let modelwidth = width_option(&opts, "modelwidth", 7)?;
+    let modelwidth = width_option(&opts, "modelwidth", if coded { 5 } else { 7 })?;
     let style = style_option(&opts)?;
     let show_baselevels = has("baselevels") || has("allbaselevels");
     let vsquish = has("vsquish");
