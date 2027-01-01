@@ -25,10 +25,10 @@ use crate::dataset::{
 use crate::estimation::bootstrap::{
     ExpItem, KeyAtom, Replicated, SavingSpec, Stat, StatSource, bits, canonical_bootstrap_cmdname,
     check_base_outcome, command_cluster, command_options, condition_rows, counts_all,
-    evaluate_stats, find_bars, find_top_level, from_bits, group_rows, joint_level,
-    leaves_out_the_same, left_out, name_expressions, parse_exp_list, posted_command,
-    posted_stripes, resolve_stats, row_key, row_matrix, shows_ratios, split_bootstrap_command,
-    split_top_tokens, split_weight, stat_var_label, take_condition,
+    drop_only_equation, evaluate_stats, find_bars, find_top_level, from_bits, group_rows,
+    joint_level, leaves_out_the_same, left_out, name_expressions, parse_exp_list, posted_command,
+    posted_stripes, quoted_list, resolve_stats, row_key, row_matrix, shows_ratios,
+    split_bootstrap_command, split_top_tokens, split_weight, stat_var_label, take_condition,
 };
 use crate::estimation::ml_common::{aggregate_jackknife, apply_jackknife_weight_adjustment};
 use crate::estimation::result::{DisplayOptions, is_level_option, parse_level_option};
@@ -110,7 +110,7 @@ struct Replicates {
 }
 
 /// Whether an expression is just `r(name)` or `e(name)` of a matrix.
-fn is_matrix(session: &StataSession, exp: &str) -> bool {
+pub(super) fn is_matrix(session: &StataSession, exp: &str) -> bool {
     let name = |store| exp.trim().strip_prefix(store)?.strip_suffix(')');
     let has = |store: &ReturnStore, name: &str| store.get_matrix(name.trim()).is_some();
     name("r(").is_some_and(|name| has(session.r_returns(), name))
@@ -583,7 +583,10 @@ pub fn exec_jackknife(
     let quoted = exp_text
         .strip_prefix('"')
         .and_then(|text| text.strip_suffix('"'));
-    let exp_text = quoted.filter(|t| !t.contains('"')).unwrap_or(exp_text);
+    let exp_text = match quoted.filter(|t| !t.contains('"')) {
+        Some(text) => quoted_list(text)?,
+        None => exp_text,
+    };
     let exp_text = split_statistics(exp_text);
     check_operators(&exp_text)?;
     let mut items = parse_exp_list(&exp_text)?;
@@ -1059,19 +1062,22 @@ impl Call {
         first?;
         self.leaves_results = false;
         self.check_reject(session)?;
-        let blanket = |se| ExpItem::Blanket { se, eq: None };
         let has_b = session.e_returns().get_matrix("b").is_some();
         if self.items.is_empty() {
             if !has_b {
                 let what = "expression list required for commands that do not post e(b)";
                 return Err(SessionError::runtime(100, what));
             }
-            self.items.push(blanket(false));
+            self.items.push(ExpItem::Blanket {
+                se: false,
+                eq: None,
+            });
         }
-        let has = |se| self.items.contains(&blanket(se));
-        if !has_b && (has(false) || has(true)) {
+        let is_blanket = |item: &ExpItem| matches!(item, ExpItem::Blanket { .. });
+        if !has_b && self.items.iter().any(is_blanket) {
             return Err(SessionError::syntax("_b and _se need estimation results"));
         }
+        drop_only_equation(session, &mut self.items);
         let mut stats = resolve_stats(session, &self.items)?;
         let stripes = posted_stripes(&stats);
         let has_new = |text: &str| words(text).any(|name| self.is_new(name));
@@ -1365,10 +1371,12 @@ impl Call {
             macros.push(("keep", "keep".to_string()));
             macros.push(("pseudo", variables(&stats)));
         }
+        let blanket = |se| ExpItem::Blanket { se, eq: None };
+        let is_se = |item: &ExpItem| matches!(item, ExpItem::Blanket { se: true, .. });
         Ok(Replicated {
             prefix: "jackknife",
             default_b: self.is_default(),
-            keeps: has(false) && !has(true),
+            keeps: self.items.contains(&blanket(false)) && !self.items.iter().any(is_se),
             observed,
             v: sums.v,
             model_e,
