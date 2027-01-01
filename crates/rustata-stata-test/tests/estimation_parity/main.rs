@@ -12,6 +12,7 @@ mod anova_many_rows;
 mod areg;
 mod areg_cluster_parity;
 mod clustered_hc_parity;
+mod coefficient_table_parity;
 mod collinear_levels;
 #[path = "../common/mod.rs"]
 mod common;

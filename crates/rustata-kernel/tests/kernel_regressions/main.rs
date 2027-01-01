@@ -6,6 +6,7 @@ mod anova_extreme_sizes;
 mod assert_rows;
 mod checkpoint_parts;
 mod codebook_distinct;
+mod coefficient_tables;
 mod column_summaries;
 mod community_11_engine;
 mod dfbeta_rows;

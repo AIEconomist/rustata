@@ -1134,9 +1134,11 @@ pub(crate) fn regress_estimates(
 pub fn exec_regress(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     let mut prior: Option<EstimationSnapshot> = None;
     let mut clears_r = false;
+    session.typed_fit = format!("regress {rest}");
     let result = with_ts_columns(session, true, |session| {
         exec_regress_inner(session, rest, &mut prior, &mut clears_r)
     });
+    session.typed_fit.clear();
     if result.is_err() && clears_r {
         session.r_returns_mut().clear();
     }

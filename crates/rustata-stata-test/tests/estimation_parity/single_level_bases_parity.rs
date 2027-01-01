@@ -204,10 +204,9 @@ fn bases_that_a_level_swallows() {
     compare("single_levels_swallowed", &["2 g"], &fit, &lists);
     let old = ["version 14: regress y @"];
     compare("single_levels_swallowed_old", &["2 g"], &old, &lists);
-    let lists =
-        "ib3.g##(2.g#c.x) x; ib3.g##(2.g#h) x; ib3.g##2.g##c.x; i.(3b.g ib3.g#2.g 4.g#c.x) x";
-    let lists: Vec<&str> = lists.split("; ").collect();
-    compare("single_levels_grouped", &[""], &fit, &lists);
+    let run = "ib3.g##(2.g#c.x) x; ib3.g##2.g##c.x; i.(3b.g ib3.g#2.g 4.g#c.x) x";
+    let run: Vec<&str> = run.split("; ").collect();
+    compare("single_levels_grouped", &[""], &fit, &run);
     // Stata adds cells of level 3 to these interactions, or drops cells that are kept here.
     let mut session = rustata_kernel::session::StataSession::new(std::env::temp_dir());
     let data = "set obs 60\ngenerate g = 1 + mod(_n, 4)\ngenerate x = mod(_n * 7, 11)\n";

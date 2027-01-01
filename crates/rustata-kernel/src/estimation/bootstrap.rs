@@ -4008,6 +4008,9 @@ pub(crate) fn post_table_r(
         shown,
         replayed_est: None,
     }));
+    if super::coefficient_table::is_shown_later(&result.cmd) {
+        super::coefficient_table::show_stored_table(session, level, Default::default());
+    }
 }
 
 /// Gauss-Jordan inverse of a small dense matrix (`None` when singular).
