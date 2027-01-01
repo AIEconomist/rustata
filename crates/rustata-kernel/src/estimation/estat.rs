@@ -4034,6 +4034,10 @@ fn estat_phtest(session: &mut StataSession, args: &str) -> Result<(), SessionErr
             "estat phtest is only valid after stcox",
         ));
     }
+    if session.dataset().characteristic("_dta", "_dta") != Some("st") {
+        let message = "data not st; use stset to declare";
+        return Err(SessionError::runtime(119, message));
+    }
     if session
         .e_returns()
         .get_macro("texp")
