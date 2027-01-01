@@ -511,11 +511,11 @@ impl AdoProvenance {
 /// stack-wise, so a caller reuses `__000001` after a callee that allocated it returns).
 #[derive(Debug, Clone, Default)]
 struct FrameResources {
-    preserved: Option<Preserved>,
-    /// Tempvars this frame had allocated when it preserved (the snapshot may hold them).
-    preserved_tempvars: Vec<String>,
-    /// The snapshot is the working dataset again (see [`StataSession::restore_at_program_end`]).
-    came_back: bool,
+    /// What it preserved, by the name of the data frame that was the current one.
+    preserved: BTreeMap<String, Preserved>,
+    /// The snapshot of the current data frame is the working dataset again: its
+    /// [`Preserved::tempvars`] (see [`StataSession::restore_at_program_end`]).
+    came_back: Option<Vec<String>>,
     tempvars: Vec<String>,
     tempnames: Vec<String>,
     tempfiles: TempFiles,
@@ -523,6 +523,14 @@ struct FrameResources {
     tempfile_counter_base: u64,
     /// When the frame began, for [`StataDataset::made_temporary_since`].
     began: u64,
+}
+
+impl FrameResources {
+    /// The snapshots of `preserve`.
+    fn preserved_data(&self) -> impl Iterator<Item = &StataDataset> {
+        let preserved = self.preserved.values();
+        preserved.filter_map(|preserved| preserved.data.as_deref())
+    }
 }
 
 /// The variables of `data` named by `temps`, or also those whose names start with one of them if
@@ -648,13 +656,27 @@ fn forget_temporary<T>(
     }
 }
 
-/// What `preserve` saved in a frame.
+/// What `preserve` saved of a data frame.
 #[derive(Debug, Clone)]
-enum Preserved {
-    /// `preserve`: a full dataset snapshot.
-    Data(Box<StataDataset>),
-    /// `preserve, changed`: only the "changed since last save" flag; restoring leaves the data.
-    FlagOnly,
+struct Preserved {
+    /// A full dataset snapshot. `None` for `preserve, changed`, which saves only the "changed since
+    /// last save" flag: restoring leaves the data.
+    data: Option<Box<StataDataset>>,
+    /// The tempvars that the program had allocated by then (the snapshot may hold them).
+    tempvars: Vec<String>,
+}
+
+/// Fits the `e(sample)` marker of a snapshot that comes back to the estimation results of now, see
+/// [`StataSession::restore_preserved_snapshot`].
+fn fit_sample(data: &mut StataDataset, has_results: bool) {
+    if !has_results {
+        if data.active_sample().is_some() {
+            let _ = data.set_active_sample(None);
+        }
+    } else if data.active_sample().is_none() {
+        let n_obs = data.n_obs();
+        let _ = data.set_active_sample(Some(vec![false; n_obs]));
+    }
 }
 
 /// Monotonic dataset revision counters (see [`StataSession::dataset_revision`] and
@@ -867,11 +889,12 @@ pub(crate) enum DisplayedEtable {
     },
 }
 
-/// Serializable representation of the top-level frame's `preserve` snapshot.
+/// Serializable representation of what the top-level frame preserved of one data frame.
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub enum PreservedCheckpoint {
-    Data(DatasetCheckpoint),
-    FlagOnly,
+pub struct PreservedCheckpoint {
+    /// `None` for `preserve, changed`.
+    pub data: Option<DatasetCheckpoint>,
+    pub tempvars: Vec<String>,
 }
 
 /// Serializable snapshot of committed session state (top-level locals, working directory, globals,
@@ -885,9 +908,9 @@ pub struct SessionCheckpoint {
     pub dataset: DatasetCheckpoint,
     pub current_frame: String,
     pub other_frames: BTreeMap<String, DatasetCheckpoint>,
-    pub top_preserved: Option<PreservedCheckpoint>,
+    /// By the name of the data frame.
     #[serde(default)]
-    pub top_preserved_tempvars: Vec<String>,
+    pub preserved: BTreeMap<String, PreservedCheckpoint>,
     #[serde(default)]
     pub top_tempvars: Vec<String>,
     #[serde(default)]
@@ -939,10 +962,8 @@ impl SessionCheckpoint {
     /// stands for the same contents.
     #[must_use]
     pub fn parts(&self) -> BTreeSet<String> {
-        let preserved = match &self.top_preserved {
-            Some(PreservedCheckpoint::Data(dataset)) => Some(dataset),
-            Some(PreservedCheckpoint::FlagOnly) | None => None,
-        };
+        let preserved = self.preserved.values();
+        let preserved = preserved.filter_map(|preserved| preserved.data.as_ref());
         let datasets = std::iter::once(&self.dataset)
             .chain(self.other_frames.values())
             .chain(preserved);
@@ -1803,10 +1824,8 @@ impl StataSession {
     /// The datasets a checkpoint covers: the current one, the other frames, and what the
     /// top-level `preserve` saved.
     fn checkpoint_datasets(&self) -> impl Iterator<Item = &StataDataset> {
-        let preserved = match self.frame_resources.first().map(|f| &f.preserved) {
-            Some(Some(Preserved::Data(ds))) => Some(ds.as_ref()),
-            _ => None,
-        };
+        let preserved = self.frame_resources.first().into_iter();
+        let preserved = preserved.flat_map(FrameResources::preserved_data);
         std::iter::once(&self.dataset)
             .chain(self.other_frames.values())
             .chain(preserved)
@@ -1832,16 +1851,16 @@ impl StataSession {
     #[must_use]
     pub fn export_checkpoint(&self) -> SessionCheckpoint {
         let top_frame = self.frame_resources.first();
-        let top_preserved = match top_frame.and_then(|f| f.preserved.as_ref()) {
-            Some(Preserved::Data(ds)) => {
-                Some(PreservedCheckpoint::Data(self.checkpoint_dataset(ds)))
-            }
-            Some(Preserved::FlagOnly) => Some(PreservedCheckpoint::FlagOnly),
-            None => None,
+        let save = |(frame, preserved): (&String, &Preserved)| {
+            let data = preserved.data.as_ref();
+            let checkpoint = PreservedCheckpoint {
+                data: data.map(|data| self.checkpoint_dataset(data)),
+                tempvars: preserved.tempvars.clone(),
+            };
+            (frame.clone(), checkpoint)
         };
-        let top_preserved_tempvars = top_frame
-            .map(|f| f.preserved_tempvars.clone())
-            .unwrap_or_default();
+        let preserved = top_frame.into_iter().flat_map(|f| &f.preserved);
+        let preserved = preserved.map(save).collect();
         let top_tempvars = top_frame.map(|f| f.tempvars.clone()).unwrap_or_default();
         let top_tempnames = top_frame.map(|f| f.tempnames.clone()).unwrap_or_default();
         let top_tempfiles = top_frame
@@ -1875,8 +1894,7 @@ impl StataSession {
                 .iter()
                 .map(|(name, ds)| (name.clone(), self.checkpoint_dataset(ds)))
                 .collect(),
-            top_preserved,
-            top_preserved_tempvars,
+            preserved,
             top_tempvars,
             top_tempnames,
             top_tempfiles,
@@ -1935,11 +1953,17 @@ impl StataSession {
             .into_iter()
             .map(|(name, saved)| Ok((name, load(saved)?)))
             .collect::<Result<BTreeMap<_, _>, SessionError>>()?;
-        let restored_preserved = match checkpoint.top_preserved {
-            Some(PreservedCheckpoint::Data(saved)) => Some(Preserved::Data(Box::new(load(saved)?))),
-            Some(PreservedCheckpoint::FlagOnly) => Some(Preserved::FlagOnly),
-            None => None,
-        };
+        let preserved = checkpoint.preserved.into_iter();
+        let preserved = preserved
+            .map(|(frame, saved)| {
+                let data = saved
+                    .data
+                    .map(|data| load(data).map(Box::new))
+                    .transpose()?;
+                let tempvars = saved.tempvars;
+                Ok((frame, Preserved { data, tempvars }))
+            })
+            .collect::<Result<BTreeMap<_, _>, SessionError>>()?;
         self.current_frame = checkpoint.current_frame;
         *self.other_frames = other_frames;
         self.working_directory = PathBuf::from(checkpoint.working_directory);
@@ -1996,8 +2020,7 @@ impl StataSession {
         if self.frame_resources.is_empty() {
             self.frame_resources.push(FrameResources::default());
         }
-        self.frame_resources[0].preserved = restored_preserved;
-        self.frame_resources[0].preserved_tempvars = checkpoint.top_preserved_tempvars;
+        self.frame_resources[0].preserved = preserved;
         self.frame_resources[0].tempvars = checkpoint.top_tempvars;
         self.frame_resources[0].tempnames = checkpoint.top_tempnames;
         self.frame_resources[0].tempfiles = checkpoint
@@ -3264,19 +3287,18 @@ impl StataSession {
         if frame.tempnames.contains(&self.current_frame) {
             return;
         }
-        match frame.preserved.take() {
-            Some(Preserved::Data(snapshot)) => {
-                frame.came_back = true;
-                self.restore_preserved_snapshot(*snapshot);
-            }
-            other => frame.preserved = other,
+        if let Some(preserved) = frame.preserved.remove(&self.current_frame)
+            && let Some(snapshot) = preserved.data
+        {
+            frame.came_back = Some(preserved.tempvars);
+            self.restore_preserved_snapshot(*snapshot);
         }
     }
 
     fn release_frame_resources(&mut self, resources: FrameResources) {
         // Tempvars are dropped from the frame's working dataset FIRST, then a snapshot this
         // frame preserved is restored; from the restored data only the tempvars that this frame
-        // already owned when it preserved (`preserved_tempvars`) are dropped. A caller variable
+        // already owned when it preserved ([`Preserved::tempvars`]) are dropped. A caller variable
         // that happens to share a tempvar's name (it was dropped after `preserve`) therefore
         // always survives frame exit. A variable named by a `tempname` is dropped too.
         //
@@ -3298,7 +3320,7 @@ impl StataSession {
         let made_some = self.dataset.made_temporary_since(resources.began)
             || (self.other_frames.values()).any(|data| data.made_temporary_since(resources.began));
         let since = if made_some { 0 } else { resources.began };
-        if !resources.came_back {
+        if resources.came_back.is_none() {
             self.drop_temporary_variables(&allocated, prefixed_vars, since);
         }
         if made_some {
@@ -3349,13 +3371,33 @@ impl StataSession {
                 let _ = self.dataset.remove_variable(&slot.effective_sample_var());
             }
         }
+        // Black-box Stata 19.5: every snapshot comes back in the data frame of its name, whatever
+        // the current one is, and also if that is gone by now. A temporary one stays away.
         let mut came_back = resources.came_back;
-        if let Some(Preserved::Data(snapshot)) = resources.preserved {
-            self.restore_preserved_snapshot(*snapshot);
-            came_back = true;
+        for (frame, preserved) in resources.preserved {
+            let Some(snapshot) = preserved.data else {
+                // `preserve, changed` has no data: a frame that is gone by now comes back empty.
+                let is_gone = frame != self.current_frame
+                    && !self.other_frames.contains_key(&frame)
+                    && !allocated.contains(&&frame);
+                if is_gone {
+                    self.restore_other_frame(frame, StataDataset::new(), &[]);
+                }
+                continue;
+            };
+            if frame == self.current_frame {
+                self.restore_preserved_snapshot(*snapshot);
+                came_back = Some(preserved.tempvars);
+            } else if !allocated.contains(&&frame) {
+                let owned: Vec<&String> = preserved.tempvars.iter().collect();
+                let mut temporary = temporary_variables(&snapshot, &owned, prefixed_vars);
+                let is_new = |var: &StataVariable| var.cells_epoch() >= since;
+                temporary.retain(|name| snapshot.variable(name).is_some_and(is_new));
+                self.restore_other_frame(frame, *snapshot, &temporary);
+            }
         }
-        if came_back {
-            let owned: Vec<&String> = resources.preserved_tempvars.iter().collect();
+        if let Some(owned) = came_back {
+            let owned: Vec<&String> = owned.iter().collect();
             self.drop_temporary_variables(&owned, prefixed_vars, since);
         }
         let [_, of_scalars, of_matrices] = &mut self.births.of;
@@ -3455,7 +3497,7 @@ impl StataSession {
 
     /// `preserve`: snapshot the dataset (including sort order, characteristics, `e(sample)`,
     /// and stored `_est_*` masks) into the current frame. A second `preserve` in the same frame
-    /// fails with `r(621)`.
+    /// fails with `r(621)`, unless another data frame is the current one (black-box Stata 19.5).
     pub fn preserve_dataset(&mut self) -> Result<(), SessionError> {
         if self.has_preserved_dataset() {
             return Err(SessionError::runtime(621, "already preserved"));
@@ -3463,14 +3505,19 @@ impl StataSession {
         let snapshot = Box::new(self.dataset().clone());
         snapshot.share_searches_of(&self.dataset);
         let frame = self.current_frame_resources();
-        frame.preserved_tempvars = frame
-            .tempvars
-            .iter()
-            .chain(&frame.tempnames)
-            .cloned()
-            .collect();
-        frame.preserved = Some(Preserved::Data(snapshot));
+        let tempvars = frame.tempvars.iter().chain(&frame.tempnames);
+        let tempvars = tempvars.cloned().collect();
+        self.keep_preserved(Preserved {
+            data: Some(snapshot),
+            tempvars,
+        });
         Ok(())
+    }
+
+    fn keep_preserved(&mut self, preserved: Preserved) {
+        let frame = self.current_frame.clone();
+        let resources = self.current_frame_resources();
+        resources.preserved.insert(frame, preserved);
     }
 
     /// `preserve, changed`: preserve only the "data changed" flag in the current frame, so a
@@ -3479,32 +3526,37 @@ impl StataSession {
         if self.has_preserved_dataset() {
             return Err(SessionError::runtime(621, "already preserved"));
         }
-        self.current_frame_resources().preserved = Some(Preserved::FlagOnly);
+        self.keep_preserved(Preserved {
+            data: None,
+            tempvars: Vec::new(),
+        });
         Ok(())
     }
 
-    /// `restore` / `restore, preserve` / `restore, not` against the current frame's snapshot
-    /// (`r(622)` when this frame preserved nothing). Estimation results (`e()`) are untouched;
-    /// `e(sample)` and stored masks come back with the restored dataset (an all-zero
-    /// `e(sample)` when the snapshot predates the current estimation results; see
+    /// `restore` / `restore, preserve` / `restore, not` against the current frame's snapshot of the
+    /// current data frame (`r(622)` when this frame preserved nothing of it). Estimation results
+    /// (`e()`) are untouched; `e(sample)` and stored masks come back with the restored dataset (an
+    /// all-zero `e(sample)` when the snapshot predates the current estimation results; see
     /// `restore_preserved_snapshot`).
     pub fn restore_dataset(&mut self, mode: RestoreMode) -> Result<(), SessionError> {
-        let frame = self.current_frame_resources();
-        let Some(preserved) = frame.preserved.take() else {
+        let resources = self.frame_resources.last_mut();
+        let preserved = resources.and_then(|top| top.preserved.remove(&self.current_frame));
+        let Some(mut preserved) = preserved else {
             return Err(SessionError::runtime(622, "nothing to restore"));
         };
-        match (mode, preserved) {
-            (RestoreMode::Restore, Preserved::Data(snapshot)) => {
-                self.restore_preserved_snapshot(*snapshot);
+        match mode {
+            RestoreMode::Restore => {
+                if let Some(snapshot) = preserved.data.take() {
+                    self.restore_preserved_snapshot(*snapshot);
+                }
             }
-            (RestoreMode::KeepSnapshot, Preserved::Data(snapshot)) => {
-                self.restore_preserved_snapshot((*snapshot).clone());
-                self.current_frame_resources().preserved = Some(Preserved::Data(snapshot));
+            RestoreMode::KeepSnapshot => {
+                if let Some(snapshot) = &preserved.data {
+                    self.restore_preserved_snapshot((**snapshot).clone());
+                }
+                self.keep_preserved(preserved);
             }
-            (RestoreMode::KeepSnapshot, Preserved::FlagOnly) => {
-                self.current_frame_resources().preserved = Some(Preserved::FlagOnly);
-            }
-            (RestoreMode::Restore | RestoreMode::Discard, _) => {}
+            RestoreMode::Discard => {}
         }
         Ok(())
     }
@@ -3528,14 +3580,20 @@ impl StataSession {
     fn restore_preserved_snapshot(&mut self, snapshot: StataDataset) {
         snapshot.share_searches_of(&self.dataset);
         self.replace_dataset(snapshot);
-        if !self.has_estimation_results() {
-            if self.dataset.active_sample().is_some() {
-                let _ = self.dataset.set_active_sample(None);
-            }
-        } else if self.dataset.active_sample().is_none() {
-            let n_obs = self.dataset.n_obs();
-            let _ = self.dataset.set_active_sample(Some(vec![false; n_obs]));
+        let has_results = self.has_estimation_results();
+        fit_sample(&mut self.dataset, has_results);
+    }
+
+    /// The same at the end of a program for a data frame that is not the current one, without the
+    /// variables `temporary`.
+    fn restore_other_frame(&mut self, frame: String, mut data: StataDataset, temporary: &[String]) {
+        self.note_refused();
+        fit_sample(&mut data, self.has_estimation_results());
+        let _ = data.remove_variables(temporary);
+        if let Some(gone) = self.other_frames.get(&frame) {
+            data.outlive(gone);
         }
+        self.other_frames.insert(frame, data);
     }
 
     /// Estimation results are posted: `e(b)` exists or `e(cmd)` is set (or a kernel estimator
@@ -3551,12 +3609,11 @@ impl StataSession {
         self.e_returns.matrices.contains_key("b") || command.is_some_and(|cmd| !cmd.is_empty())
     }
 
-    /// Whether the current frame holds a preserved dataset.
+    /// Whether the current frame holds a snapshot of the current data frame.
     #[must_use]
     pub fn has_preserved_dataset(&self) -> bool {
-        self.frame_resources
-            .last()
-            .is_some_and(|frame| frame.preserved.is_some())
+        let resources = self.frame_resources.last();
+        resources.is_some_and(|top| top.preserved.contains_key(&self.current_frame))
     }
 
     /// `true` when `name` is already taken by a variable, scalar, matrix, or file handle, is
@@ -3578,10 +3635,9 @@ impl StataSession {
             || self.frame_resources.iter().any(|frame| {
                 holds(&frame.tempvars)
                     || holds(&frame.tempnames)
-                    || matches!(
-                        &frame.preserved,
-                        Some(Preserved::Data(snapshot)) if snapshot.variable_index(name).is_some()
-                    )
+                    || frame
+                        .preserved_data()
+                        .any(|snapshot| snapshot.variable_index(name).is_some())
             })
     }
 
