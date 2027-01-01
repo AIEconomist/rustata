@@ -37,6 +37,38 @@ fn shared_frailty_return_codes() {
     compare(case);
 }
 
+/// In the risk sets after the fit, the log frailty of a group counts like an offset.
+#[test]
+fn residuals_with_shared_frailty() {
+    let case = DiffCase::new("stcox_shared_frailty_residuals", with_data(RESIDUALS))
+        .require_matrices([
+            "SAVED",
+            "PREDICTED",
+            "TESTS",
+            "OMITTED",
+            "VARIANCE",
+            "CORRELATION",
+        ])
+        .tolerances(1e-5, 5e-5);
+    compare(case);
+}
+
+#[test]
+fn residuals_with_shared_frailty_return_codes() {
+    let case = DiffCase::new("stcox_shared_frailty_residual_codes", with_data(AFTERWARDS))
+        .require_matrices(["CODES"]);
+    compare(case);
+}
+
+/// The index of a subject jumps so much that the hazard of late times is tiny next to that of the first.
+#[test]
+fn shared_frailty_with_far_offsets() {
+    let case = DiffCase::new("stcox_shared_frailty_far_offsets", with_data(FAR))
+        .require_matrices(["FITS", "COUNTS", "V"])
+        .tolerances(1e-5, 2e-5);
+    compare(case);
+}
+
 /// Without a frailty in the data, the likelihood grows until `theta` is 0. What Stata does then hangs
 /// on its last digits. The fit is that of `stcox` alone.
 #[test]
@@ -169,6 +201,133 @@ foreach weight in pw fw {
 quietly stset t, failure(d) enter(time t / 2)
 capture stcox x z, shared(g)
 matrix CODES = CODES \ _rc
+"#;
+
+const RESIDUALS: &str = r#"
+DATA
+quietly replace t = ceil(t * 9)
+quietly expand 2 if t > 4
+quietly bysort id: replace d = 0 if _n < _N
+quietly by id: replace t = 4 if _n < _N
+quietly stset t, failure(d) id(id)
+generate name = "group " + string(g)
+capture program drop note_residuals
+program note_residuals
+    syntax [, saved(string)]
+    foreach v of varlist s1-s2 c1-c2 m ch `saved' {
+        quietly summarize `v'
+        matrix SAVED = nullmat(SAVED) \ (r(N), r(mean), r(sd), r(min), r(max))
+    }
+    foreach statistic in mgale csnell deviance basehc basesurv basechazard effects "mgale partial" {
+        quietly predict double p if x < 1, `statistic'
+        quietly summarize p
+        matrix PREDICTED = nullmat(PREDICTED) \ (r(N), r(mean), r(sd), r(min), r(max))
+        drop p
+    }
+    quietly predict double p*, scaledsch
+    quietly summarize p2
+    matrix PREDICTED = PREDICTED \ (r(N), r(mean), r(sd), r(min), r(max))
+    drop p1 p2
+    foreach time in "" log km rank {
+        quietly estat phtest, detail `time'
+        matrix TESTS = nullmat(TESTS) \ (r(chi2), r(df), r(p), 0) \ r(phtest)
+    }
+    drop s1-s2 c1-c2 m ch `saved'
+end
+local new schoenfeld(s*) scaledsch(c*) mgale(m) basechazard(ch)
+quietly stcox x z, shared(g) `new' basehc(hc) basesurv(sv) effects(e)
+unab all : _all
+assert strpos("`all'", "m sv hc ch s1 s2 c1 c2 e")
+assert "`e(vl_sch)' `e(vl_ssc)'" == "s1 s2 c1 c2"
+assert "`: variable label s1'" == "Schoenfeld - x"
+note_residuals, saved(hc sv e)
+quietly stcox x z, shared(name) offset(off) `new'
+note_residuals
+quietly stcox x z if mod(id, 7), shared(g) efron `new'
+note_residuals
+quietly stcox x i.h, shared(g)
+quietly estat phtest, detail
+matrix TESTS = TESTS \ r(phtest)
+matrix OMITTED = r(phtest)
+quietly vce
+matrix VARIANCE = r(V)
+quietly vce, rho
+matrix CORRELATION = r(V)
+estimates store one
+quietly stcox z, shared(g)
+estimates restore one
+quietly stphtest, detail
+matrix TESTS = TESTS \ r(phtest)
+"#;
+
+const AFTERWARDS: &str = r#"
+DATA
+quietly stset t, failure(d)
+matrix CODES = J(1, 1, .)
+capture program drop note_codes
+program note_codes
+    foreach statistic in mgale effects xb {
+        capture drop p
+        capture predict double p, `statistic'
+        matrix CODES = CODES \ _rc
+    }
+    capture drop p
+    capture estat phtest
+    matrix CODES = CODES \ _rc
+end
+foreach options in "schoenfeld(a)" "schoenfeld(a b c)" "schoenfeld(a b) scaledsch(c)" ///
+    "schoenfeld(1a b)" "schoenfeld(a b) effects(a)" "mgale(a) effects(a)" "schoenfeld(x z)" {
+    capture stcox x z, shared(g) `options'
+    matrix CODES = CODES \ _rc
+    capture drop a b c
+}
+generate double held = .
+foreach v in _t _t0 _d x g off {
+    quietly stcox x z, shared(g) offset(off)
+    quietly replace held = `v'
+    quietly replace `v' = cond("`v'" == "_d", 1 - `v', `v' + .25) in 3
+    note_codes
+    quietly replace `v' = held
+}
+quietly stcox x z if id > 20, shared(g) offset(off)
+quietly replace g = g + 100 in 1/5
+quietly replace u = 0
+gsort -x
+note_codes
+estimates save fit, replace
+quietly stcox x
+foreach statistic in "effects" "mgale effects" "effects nooffset" {
+    capture predict p, `statistic'
+    matrix CODES = CODES \ _rc
+}
+foreach command in "estat phtest, log km" "estat phtest, junk" "stphtest, rank" "vce x" "vce, junk" ///
+    "vce, corr" "vc" "estat vce x" {
+    capture `command'
+    matrix CODES = CODES \ _rc
+}
+estimates use fit
+note_codes
+quietly stcox x z, shared(g)
+rename g k
+note_codes
+"#;
+
+const FAR: &str = r#"
+DATA
+KEEP
+quietly expand 2 if t > .5
+bysort id: replace d = 0 if _n < _N
+by id: replace t = .5 if _n < _N
+sort id t
+by id: generate late = _n == 2
+generate double w = cond(late, rnormal(), 0)
+quietly stset t, failure(d) id(id)
+foreach size in 1 11.5 12 15 {
+    generate double far = cond(late, `size', -`size')
+    quietly stcox x w, shared(g) offset(far)
+    note_fit
+    drop far
+}
 "#;
 
 const BOUNDARY: &str = r#"

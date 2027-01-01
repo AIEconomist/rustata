@@ -47,7 +47,7 @@ use crate::estimation::ml_common::{
 };
 use crate::estimation::result::EstimationResult;
 use crate::estimation::sample::SampleIndexMap;
-use crate::estimation::survival::SweptRecords;
+use crate::estimation::survival::{SweptRecords, log_frailties};
 use crate::estimation::timeseries::{
     DeclaredSeries, PraisVce, SeriesKey, UR_PERFECT, kept_panels, not_one_panel, numbers,
     panel_numbers, prais_ols, prais_variance, read_call, time_not_set, tsset_names, ur_kept,
@@ -417,13 +417,16 @@ fn estat_ic(session: &mut StataSession, args: &str) -> Result<(), SessionError> 
 }
 
 fn estat_vce(session: &mut StataSession, args: &str) -> Result<(), SessionError> {
-    let (_, opts) = split_args(args);
+    let (main, opts) = split_args(args);
     let mut corr = false;
     let (mut block, mut diag, mut lines) = (false, false, true);
     let mut format: Option<String> = None;
+    if !main.trim().is_empty() {
+        return Err(SessionError::runtime(101, "varlist not allowed"));
+    }
     for opt in split_option_tokens(opts) {
         let lower = opt.name.to_ascii_lowercase();
-        if abbrev(&lower, "correlation", 3) {
+        if abbrev(&lower, "correlation", 3) || lower == "rho" {
             corr = true;
         } else if abbrev(&lower, "covariance", 3) {
             corr = false;
@@ -460,7 +463,7 @@ fn estat_vce(session: &mut StataSession, args: &str) -> Result<(), SessionError>
                 let r = if d > 0.0 {
                     val(&v.values[i * k + j]) / d
                 } else {
-                    0.0
+                    f64::NAN
                 };
                 out.values[i * k + j] = cell(r);
             }
@@ -480,7 +483,7 @@ fn estat_vce(session: &mut StataSession, args: &str) -> Result<(), SessionError>
         };
         vce_tables(session, &v, &out, corr, block, diag, &style)
     });
-    let out = drop_base_and_omitted(&out);
+    let out = drop_base(session, &out);
     session.r_returns_mut().clear();
     session.r_returns_mut().set_matrix("V", out);
     if let Some(table) = table {
@@ -721,32 +724,54 @@ fn bn_label(pending: &mut Vec<(String, String)>, eq: &str, name: &str) -> Option
     Some(format!("{ops}bn.{var}"))
 }
 
-/// Black-box Stata 19.5 `estat vce`: base and omitted coefficients are left out, and the first
-/// remaining level of a factor whose base was dropped is labelled `#bn.var` (e.g. `2bn.g`).
-fn drop_base_and_omitted(m: &StataMatrix) -> StataMatrix {
-    let keep: Vec<usize> = (0..m.cols)
-        .filter(|&j| !is_base_or_omitted(&m.col_stripes[j].1))
-        .collect();
-    if keep.len() == m.cols {
-        return m.clone();
-    }
-    let mut pending = dropped_base_factors(&m.col_stripes);
-    let stripes: Vec<(String, String)> = keep
-        .iter()
-        .map(|&j| {
-            let (eq, name) = &m.col_stripes[j];
-            let label = bn_label(&mut pending, eq, name).unwrap_or_else(|| name.clone());
-            (eq.clone(), label)
+/// Black-box Stata 19.5 `estat vce`: base levels are left out, omitted coefficients are not. A factor
+/// of an equation without any `#b.` left has its first level written `#bn.` (`2bn.g`).
+fn drop_base(session: &StataSession, m: &StataMatrix) -> StataMatrix {
+    let states = CoefficientStates::new(session, &m.col_stripes);
+    let (keep, dropped): (Vec<usize>, Vec<usize>) =
+        (0..m.cols).partition(|&j| states.of(&m.col_stripes[j]) != Some(SummaryCells::Base));
+    // The equation, factor, level and operators of every factor level of a column.
+    let levels = |j: usize| {
+        let (eq, name) = &m.col_stripes[j];
+        name.split('#').filter_map(move |part| {
+            let (ops, var) = part.rsplit_once('.')?;
+            let digits = ops.chars().take_while(char::is_ascii_digit).count();
+            let (level, ops) = ops.split_at(digits);
+            Some((eq, var, level.parse::<u64>().ok()?, ops))
         })
-        .collect();
-    let k = keep.len();
-    let mut values = Vec::with_capacity(k * k);
-    for &i in &keep {
-        for &j in &keep {
-            values.push(m.values[i * m.cols + j]);
-        }
+    };
+    let is_base = |ops: &str| ops.contains('b') && !ops.contains("bn");
+    let bases = |columns: &[usize]| -> HashSet<(String, String)> {
+        (columns.iter().flat_map(|&j| levels(j)))
+            .filter(|(.., ops)| is_base(ops))
+            .map(|(eq, var, ..)| (eq.clone(), var.to_string()))
+            .collect()
+    };
+    let left = bases(&keep);
+    let mut first: HashMap<(String, String), u64> = HashMap::new();
+    for (eq, var, level, _) in keep.iter().flat_map(|&j| levels(j)) {
+        let least = first.entry((eq.clone(), var.to_string())).or_insert(level);
+        *least = level.min(*least);
     }
-    StataMatrix::new(k, k, stripes.clone(), stripes, values)
+    let without_base = bases(&dropped);
+    first.retain(|factor, _| without_base.contains(factor) && !left.contains(factor));
+    let label = |j: usize| {
+        let (eq, name) = &m.col_stripes[j];
+        let part = |part: &str| {
+            let marked = part.rsplit_once('.').and_then(|(ops, var)| {
+                let level = first.get(&(eq.clone(), var.to_string()))?.to_string();
+                let rest = ops.strip_prefix(&level)?;
+                matches!(rest, "" | "o").then(|| format!("{level}bn{rest}.{var}"))
+            });
+            marked.unwrap_or_else(|| part.to_string())
+        };
+        let parts: Vec<String> = name.split('#').map(part).collect();
+        (eq.clone(), parts.join("#"))
+    };
+    let stripes: Vec<(String, String)> = keep.iter().map(|&j| label(j)).collect();
+    let k = keep.len();
+    let cells = (keep.iter()).flat_map(|&i| keep.iter().map(move |&j| m.values[i * m.cols + j]));
+    StataMatrix::new(k, k, stripes.clone(), stripes, cells.collect())
 }
 
 fn numeric_at(session: &StataSession, var: &str, row: usize) -> Option<f64> {
@@ -3987,7 +4012,7 @@ fn estat_imtest(session: &mut StataSession, args: &str) -> Result<(), SessionErr
 /// when the active estimation command is not `stcox`/`cox` (whereas `estat phtest` returns `r(321)`).
 pub fn exec_stphtest(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     let e_cmd = session.e_returns().get_macro("cmd").unwrap_or("");
-    if e_cmd != "cox" && e_cmd != "stcox" {
+    if !matches!(e_cmd, "cox" | "stcox" | "stcox_fr") {
         return Err(SessionError::runtime(301, "last estimates not found"));
     }
     estat_phtest(session, rest)
@@ -3996,7 +4021,7 @@ pub fn exec_stphtest(session: &mut StataSession, rest: &str) -> Result<(), Sessi
 /// Grambsch & Therneau (1994) proportional-hazards test (`estat phtest`) after `stcox`.
 fn estat_phtest(session: &mut StataSession, args: &str) -> Result<(), SessionError> {
     let e_cmd = session.e_returns().get_macro("cmd").unwrap_or("");
-    if e_cmd != "cox" && e_cmd != "stcox" {
+    if !matches!(e_cmd, "cox" | "stcox" | "stcox_fr") {
         return Err(SessionError::runtime(
             321,
             "estat phtest is only valid after stcox",
@@ -4032,6 +4057,17 @@ fn estat_phtest(session: &mut StataSession, args: &str) -> Result<(), SessionErr
         } else {
             return Err(SessionError::option_not_allowed(&opt.name));
         }
+    }
+    if [log_time, rank_time, km_time]
+        .into_iter()
+        .filter(|&on| on)
+        .count()
+        > 1
+    {
+        return Err(SessionError::runtime(
+            198,
+            "only one of log, rank and km is allowed",
+        ));
     }
     let e_wtype = session
         .e_returns()
@@ -4125,6 +4161,7 @@ fn estat_phtest(session: &mut StataSession, args: &str) -> Result<(), SessionErr
     let mut rows: Vec<ObsRow> = Vec::new();
     // The `k` covariates of every row.
     let mut x: Vec<f64> = Vec::new();
+    let frailty = log_frailties(session, model, &sample)?;
     let mut design_rows = model.design.rows(ds);
     for (r_idx, &in_s) in sample.iter().enumerate() {
         if !in_s {
@@ -4151,6 +4188,7 @@ fn estat_phtest(session: &mut StataSession, args: &str) -> Result<(), SessionErr
                 _ => None,
             })
             .unwrap_or(0.0);
+        let off = off + frailty.as_ref().map_or(0.0, |nu| nu[r_idx]);
         let mut stratum = Vec::with_capacity(strata_cols.len());
         for sc in &strata_cols {
             let atom = match sc.data().get(r_idx) {
@@ -4371,15 +4409,10 @@ fn estat_phtest(session: &mut StataSession, args: &str) -> Result<(), SessionErr
     let p_global = chi2_tail(df, chi2_global.max(0.0));
 
     let phtest_mat = if detail {
-        let mut pht = Vec::with_capacity(k * 4);
-        let mut rnames = Vec::with_capacity(k);
+        // Black-box: omitted terms have a row without results.
+        let rnames: Vec<String> = model.stripes.iter().map(|(_, s)| s.clone()).collect();
+        let mut pht = [f64::NAN, f64::NAN, 1.0, f64::NAN].repeat(rnames.len());
         for j in 0..k {
-            let name = model
-                .stripes
-                .get(active_cols[j])
-                .map(|(_, s)| s.clone())
-                .unwrap_or_else(|| format!("x{}", j + 1));
-            rnames.push(name);
             // Scaled Schoenfeld residual for covariate j: `(m * V * s_i)_j`.
             let v_j: Vec<f64> = v_mat[j * k..(j + 1) * k].iter().map(|v| mf * v).collect();
             let scaled_j: Vec<f64> = schoenfeld
@@ -4403,10 +4436,8 @@ fn estat_phtest(session: &mut StataSession, args: &str) -> Result<(), SessionErr
             } else {
                 f64::NAN
             };
-            pht.push(rho);
-            pht.push(c2_j);
-            pht.push(1.0);
-            pht.push(chi2_tail(1.0, c2_j.max(0.0)));
+            let row = [rho, c2_j, 1.0, chi2_tail(1.0, c2_j.max(0.0))];
+            pht[4 * active_cols[j]..][..4].copy_from_slice(&row);
         }
         Some(plain_matrix(
             &rnames,
