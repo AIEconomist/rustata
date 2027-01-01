@@ -147,6 +147,8 @@ struct PanelParts {
 /// effect given the outcomes.
 struct Integral {
     ll: f64,
+    /// The least log likelihood of the panel at a node.
+    least: f64,
     v: Vec<f64>,
     weight: Vec<f64>,
     next: [f64; 2],
@@ -342,6 +344,7 @@ impl PanelMl<'_> {
         let spread = average(&|v| (v - mean).powi(2)).sqrt().max(least * sd);
         Integral {
             ll: most + total.ln(),
+            least: lls.iter().copied().fold(f64::INFINITY, f64::min),
             v,
             weight,
             next: [mean, spread],
@@ -460,6 +463,15 @@ impl PanelMl<'_> {
         let eta = self.indices(b);
         let own = |panel: usize| Some(self.integrate(panel, &eta, b, places[panel]).ll);
         self.shares.map(own).unwrap_or_default().into_iter().sum()
+    }
+
+    /// Whether the likelihood of every panel is a normal number at each of its nodes, which stand at
+    /// `places`: not below 2.2e-308. See [`fit_binary`].
+    fn all_normal(&self, b: &[f64], places: &[[f64; 2]]) -> bool {
+        let eta = self.indices(b);
+        let own =
+            |panel: usize| Some(self.integrate(panel, &eta, b, places[panel]).least >= -708.0);
+        (self.shares.map(own)).is_some_and(|panels| panels.into_iter().all(|normal| normal))
     }
 
     /// The derivatives, and the scores of each panel.
@@ -798,18 +810,23 @@ pub(crate) fn fit_binary(
     if !robust {
         return Ok((fit, None));
     }
-    // Measured on 924 fits: Stata's variance is known up to a `lnsig2u` of 2, and up to 4 if no panel
-    // has more than 8 rows, as long as the nodes of each panel have one place, change the likelihood
-    // by no more than .5, and leave a bread that is positive definite. Nodes that do not adapt, and
-    // 30 of them or more, need no such limit: 121 of 141 larger effects agree. With odd `points`, the
-    // likelihood of an effect next to zero holds a constant that the other nodes do not have. There,
-    // rounding takes the diagonal of the bread, too, and a coefficient without a maximum is left out
-    // of the information of the fit as well.
+    // Black-box, measured on 1,900 fits: as long as the likelihood of each panel at each node is a
+    // normal number (above `exp(-708)`), Stata's variance is this one to 1e-13. Below, it holds
+    // rounding noise: 1e-4 of it or so, or many times the variance in some long panels with large
+    // effects. So an effect with a `lnsig2u` above 2 (4 if no panel has more than 8 rows) needs these
+    // normal numbers, and is 4 at most: the maximum itself is uncertain beyond. Nodes that do not adapt
+    // or 30 of them have no limit. The nodes of each panel must have one place,
+    // change the likelihood by no more than .5, and leave a bread that is positive definite. With odd
+    // `points`, the likelihood of an effect next to zero holds a constant that the other nodes do not
+    // have. There, rounding takes the diagonal of the bread, too, and a coefficient without a maximum
+    // is left out of the information of the fit as well.
     let effect = fit.b[fit.b.len() - 1];
     let short = data.panels.iter().all(|rows| rows.len() <= 8);
-    let known = !adaptive || points >= 30 || effect <= if short { 4.0 } else { 2.0 };
+    let small = !adaptive || points >= 30 || effect <= if short { 4.0 } else { 2.0 };
     problem.near = true;
-    let places = known.then(|| problem.sandwich_places(&fit.b)).flatten();
+    let places = problem.sandwich_places(&fit.b);
+    let places =
+        places.filter(|places| small || (effect <= 4.0 && problem.all_normal(&fit.b, places)));
     problem.near = false;
     let ll = places.as_ref().map(|at| problem.loglik_from(&fit.b, at));
     problem.near = true;
