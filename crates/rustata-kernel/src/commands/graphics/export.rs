@@ -1529,6 +1529,9 @@ fn write_ps(doc: &Doc, eps: bool, ps_page: PsPageOptions) -> String {
     };
     for item in &doc.items {
         match item {
+            // White would cover what is below.
+            Item::Fill { alpha, .. } | Item::Stroke { alpha, .. } | Item::Text { alpha, .. }
+                if *alpha <= 0.0 => {}
             Item::Fill {
                 polys,
                 color,
