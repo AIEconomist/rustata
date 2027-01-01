@@ -20,6 +20,7 @@ pub mod source;
 pub(crate) mod stmt_cache;
 pub(crate) mod str_expr;
 pub(crate) mod system_settings;
+pub mod validate;
 
 use std::borrow::Cow;
 use std::cell::RefCell;

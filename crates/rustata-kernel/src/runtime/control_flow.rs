@@ -1821,7 +1821,7 @@ fn is_prefix_word(word: &str) -> bool {
 /// First word of `input`, split at whitespace, `(` or `:`. The keywords `if` and `while` also end
 /// where a condition is glued on (black-box Stata 19.5: `else if"`x'" == "a" {`, `if!missing(x) {`,
 /// `while-1 {`; a glued digit, `.` or macro reference makes another word: r(199)).
-pub(super) fn leading_word(input: &str) -> (&str, &str) {
+pub(crate) fn leading_word(input: &str) -> (&str, &str) {
     let trimmed = input.trim_start();
     let end = trimmed.find(|c: char| !c.is_ascii_alphabetic());
     let (head, glued) = trimmed.split_at(end.unwrap_or(trimmed.len()));
@@ -2190,7 +2190,7 @@ fn starts_word(text: &str) -> bool {
 }
 
 /// The first byte of `text` outside string literals that `is_it` accepts.
-pub(super) fn find_outside_quotes(
+pub(crate) fn find_outside_quotes(
     text: &str,
     mut is_it: impl FnMut(usize, u8) -> bool,
 ) -> Option<usize> {
@@ -2752,7 +2752,7 @@ fn juxtaposes_operands(expr: &str) -> bool {
 
 /// Split `exp command` at the first top-level whitespace boundary where the left side is a
 /// complete expression and the right side starts a command word.
-pub(super) fn split_condition(text: &str) -> Option<(&str, &str)> {
+pub(crate) fn split_condition(text: &str) -> Option<(&str, &str)> {
     let mut boundaries = Vec::new();
     let mut paren = 0usize;
     visit_outside_quotes(text, |at, byte| match byte {
