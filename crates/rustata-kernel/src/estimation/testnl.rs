@@ -58,9 +58,9 @@ impl Mtest {
         }
     }
 
-    /// Holm's values never fall as the p-values rise.
+    /// Only tests with a p-value count. Holm's values never fall as the p-values rise.
     fn adjust(self, tests: &[MtestRow]) -> Vec<f64> {
-        let n = tests.len() as f64;
+        let n = tests.iter().filter(|test| !test.p.is_nan()).count() as f64;
         let step = |p: f64| {
             let before = tests.iter().filter(|other| other.p < p).count();
             (n - before as f64) * p
@@ -81,25 +81,34 @@ impl Mtest {
         adjusted.collect()
     }
 
-    /// `r(mtest)` and the printed table. `df_r` is that of an F test.
+    /// `r(mtest)` and the printed table. `df_r` is that of an F test. Black-box Stata 19.5: a
+    /// test without a p-value takes the name from the adjusted ones, and with `nonlinear` its row
+    /// is an empty one at the end, not printed.
     pub(super) fn table(
         self,
         tests: &[MtestRow],
         all: &MtestRow,
         df_r: Option<f64>,
         nonlinear: bool,
-    ) -> (StataMatrix, Vec<String>) {
+    ) -> Result<(StataMatrix, Vec<String>), SessionError> {
         let adjusted = self.adjust(tests);
+        let valid = tests.iter().filter(|test| !test.p.is_nan()).count();
+        if valid == 0 && self != Self::Unadjusted {
+            return Err(SessionError::syntax("0 valid tests"));
+        }
         let statistic = if df_r.is_some() { "F" } else { "chi2" };
         let mut names = vec![statistic, "df", "p"];
         if self != Self::Unadjusted {
-            names.push("adjustp");
+            names.push(["c1", "adjustp"][usize::from(valid == tests.len())]);
         }
-        let cells = tests.iter().zip(&adjusted).flat_map(|(test, adjusted)| {
+        let shown = |test: &MtestRow| !nonlinear || !test.p.is_nan();
+        let rows = tests.iter().zip(&adjusted).filter(|(test, _)| shown(test));
+        let cells = rows.flat_map(|(test, adjusted)| {
             let cells = [test.statistic, test.df, test.p, *adjusted];
             cells.into_iter().take(names.len())
         });
-        let cells: Vec<f64> = cells.collect();
+        let mut cells: Vec<f64> = cells.collect();
+        cells.resize(tests.len() * names.len(), f64::NAN);
         let rows = (1..=tests.len()).map(|i| (String::new(), format!("r{i}")));
         let columns = names
             .iter()
@@ -129,7 +138,8 @@ impl Mtest {
             format!("       |{head:>12}{:>7}{p:>11}", "df"),
             inner.clone(),
         ];
-        for (i, (test, adjusted)) in tests.iter().zip(adjusted).enumerate() {
+        let rows = tests.iter().zip(adjusted).enumerate();
+        for (i, (test, adjusted)) in rows.filter(|(_, (test, _))| shown(test)) {
             lines.push(line(format!("({})", i + 1), test, adjusted, "*"));
         }
         lines.extend([inner, line("All".to_string(), all, all.p, ""), rule]);
@@ -140,7 +150,7 @@ impl Mtest {
                 format!("* {}{rest}-adjusted p-values", first.to_uppercase())
             }
         });
-        (matrix, lines)
+        Ok((matrix, lines))
     }
 }
 
@@ -204,11 +214,11 @@ fn names_variable(session: &StataSession, text: &str) -> bool {
             rest = behind.split_once(')').map_or("", |(_, behind)| behind);
             continue;
         }
-        // `[eq]x` is a coefficient.
+        // `[eq]x` and `[eq]c.x#c.z` are coefficients. A variable goes before a scalar.
         let start = text.len() - behind.len() - len;
-        let named = brackets > 0 || text[..start].ends_with([']', '.']);
+        let named = brackets > 0 || text[..start].ends_with([']', '.', '#']);
         let is_name = !c.is_ascii_digit() && !behind.starts_with(['(', '[']);
-        if is_name && !named && session.scalars().get(word).is_none() {
+        if is_name && !named {
             let found = crate::runtime::ado_loader::resolve_var_abbrev(session, word);
             if found.is_ok() {
                 return true;
@@ -281,6 +291,9 @@ pub fn exec_testnl(session: &mut StataSession, rest: &str) -> Result<(), Session
         return Err(missing(at));
     }
     let (values, grads) = values_and_gradients(session, &fit, &texts, &missing)?;
+    if let Some(at) = grads.iter().position(|row| row.iter().any(|x| x.is_nan())) {
+        return Err(missing(at));
+    }
 
     let k = fit.b.len();
     let gradients: Vec<f64> = grads.iter().flatten().copied().collect();
@@ -327,7 +340,7 @@ pub fn exec_testnl(session: &mut StataSession, rest: &str) -> Result<(), Session
     if let Some(mtest) = mtest {
         let wald = |i: usize| normalized_wald(&m, q, &[i], &values);
         let tests: Vec<MtestRow> = (0..q).map(|i| mtest_row(wald(i), 1.0, df_r)).collect();
-        let (matrix, table) = mtest.table(&tests, &all, left, true);
+        let (matrix, table) = mtest.table(&tests, &all, left, true)?;
         store.set_matrix("mtest", matrix);
         store.set_macro("mtmethod", mtest.name());
         lines.extend(table);

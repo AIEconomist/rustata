@@ -9,7 +9,7 @@
     "sample": null,
     "dataset": {
       "dataset_label": null,
-      "n_obs": 38,
+      "n_obs": 39,
       "variables": [
         {
           "name": "found",
@@ -84,6 +84,10 @@
             {
               "kind": "str",
               "value": "\"r(mean)\" r(sd)"
+            },
+            {
+              "kind": "str",
+              "value": "equations"
             },
             {
               "kind": "str",
@@ -287,6 +291,13 @@
               "value": {
                 "kind": "finite",
                 "value": 198.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
               }
             },
             {
@@ -571,6 +582,13 @@
               "value": {
                 "kind": "finite",
                 "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "missing",
+                "value": "."
               }
             },
             {

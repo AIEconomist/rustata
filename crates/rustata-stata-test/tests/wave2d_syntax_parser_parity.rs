@@ -24444,7 +24444,7 @@ gen labelled = s
 label values labelled sl
 label variable labelled "My label of this variable"
 xtset id t
-frame create out str200 found double(value)
+frame create out str2000 found double(value)
 program posted, rclass
     capture `0'
     local rc = _rc
@@ -24479,13 +24479,15 @@ program printed
     file open `fh' using printed.txt, read text
     file read `fh' line
     local inside 0
+    local lines
     while !r(eof) {
         if `"`line'"' == ">>>" local inside 0
-        if `inside' & `"`line'"' != "" frame post out (`"`line'"') (.)
+        if `inside' & `"`line'"' != "" local lines `"`lines'`line'|"'
         if `"`line'"' == "<<<" local inside 1
         file read `fh' line
     }
     file close `fh'
+    frame post out (`"`lines'"') (.)
 end
 "##;
 
@@ -24514,6 +24516,15 @@ posted testnl exp(_b[x]) = 1
 posted testnl (_b[x]^2 = 4) (_b[x] = 2)
 capture testnl _b[x] = e(N)
 frame post out ("e()") (_rc)
+* A slope near zero, and names that are variables too.
+gen double big = x*1e6
+quietly regress y big z
+foreach command in "1/_b[big] = 1e7" "ln(abs(_b[big])) = -16" "_b[big] = bi" "[y]c.big#c.z = [y2]c.big#c.z" {
+    scalar bi = 1
+    posted testnl `command'
+    if strpos("`command'", "bi") quietly sureg (y c.big##c.z) (y2 c.big##c.z)
+    capture gen cost = 1
+}
 frame change out
 "##,
     ]
@@ -24543,6 +24554,14 @@ printed test x z, mtest(s)
 quietly svyset id [pw=w]
 quietly svy: regress y x z
 posted test x z, mtest(s)
+* Some of the tests have no p-value.
+gen twice = 2*x
+quietly regress y twice x z u
+foreach method in noadj b h s {
+    posted test twice x z u, mtest(`method')
+}
+posted test (x = x) (z = z), mtest(s)
+printed testnl (_b[x] = 0) (_b[z] = 0) (_b[u] = 0), mtest(h)
 frame change out
 "##,
     ]
@@ -24579,9 +24598,18 @@ posted xttrans s, fre
 sort x
 posted xttab s in 1/20
 frame post out ("`: sortedby'") (x[1])
+* Neighbours in the panel, not in the group; values as floats.
+gen half = t > 3
+foreach by in half d {
+    bysort `by' (x): xttrans s, fre
+    frame post out ("`by'") (r(N))
+}
+gen long code = 1e8 + s
+posted xttrans code
 sort id t
 posted matrix opaccum A = x z, group(id) opvar(y)
 matrix list A
+posted matrix opaccum B = x in 1/1, group(id) opvar(y)
 foreach rest in "x z, group(id) opvar(y)" "x s if t != 2 in 2/40, group(id) opvar(y) nocons" ", group(id) opvar(y)" "x, group(id) opvar(s)" "x, group(t) opvar(y)" "x, group(id)" "x, opvar(y)" "x [aw=w], group(id) opvar(y)" "i.s, group(id) opvar(y)" "x, group(nosuch) opvar(y)" "x, group(id) opvar(y) dev" {
     matrix A = J(1,1,.)
     posted matrix opaccum A = `rest'
@@ -24632,6 +24660,8 @@ foreach list in `""r(mean)" (r(sd))"' `""m=" (r(mean))"' `""_b"=r(mean)"' `""r(m
     frame post out (`"`list'"') (`rc') (_rc)
 }
 gen byte flag = mod(t, 2)
+capture statsby "(_b[x:z])" "(_b[x:z]/_b[y2:z])", by(g) saving(listed, replace): sureg (x z) (y2 z)
+frame post out ("equations") (_rc) (.)
 quietly regress y2 z
 quietly statsby n=1, by(g) saving(listed, replace): ereturn post, esample(flag)
 frame post out ("fit: `e(cmd)'") (e(N)) (.)

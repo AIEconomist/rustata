@@ -7703,6 +7703,10 @@ fn matrix_opaccum(session: &mut StataSession, text: &str) -> Result<(), SessionE
     // The group is a column in front, so that the sample is that of `matrix accum`.
     body.varlist = format!("{group} {}", body.varlist);
     let mut design = accum_design(session, &body, Some(&opvar), !noconstant)?;
+    // Unlike `matrix accum`, in every version.
+    if design.weights.len() == 1 {
+        return Err(SessionError::runtime(2001, "insufficient observations"));
+    }
     let groups = design.columns.remove(0);
     design.stripes.remove(0);
     let (k, y) = (design.columns.len(), design.lead.unwrap_or_default());
@@ -12215,7 +12219,7 @@ pub fn exec_test(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
             df: df as f64,
             p: get("p").unwrap_or(f64::NAN),
         };
-        let (matrix, table) = mtest.table(&tests, &all, get("df_r"), false);
+        let (matrix, table) = mtest.table(&tests, &all, get("df_r"), false)?;
         store.set_matrix("mtest", matrix);
         store.set_macro("mtmethod", mtest.name());
         if emit_output {

@@ -228,6 +228,8 @@ fn eval_at(
 }
 
 /// Derivative of `term` with respect to `b[j]` (Richardson-extrapolated central differences).
+/// Where the two levels disagree, `term` bends or ends within the step (`1/_b[x]` of a slope of
+/// 1e-6), and a shorter step follows.
 fn derivative(
     session: &mut StataSession,
     term: &str,
@@ -236,7 +238,6 @@ fn derivative(
     used: &[usize],
     j: usize,
 ) -> Result<f64, SessionError> {
-    let h = 1e-3 * b[j].abs().max(1e-2);
     let mut central = |step: f64| -> Result<f64, SessionError> {
         let mut up = b.to_vec();
         let mut dn = b.to_vec();
@@ -246,13 +247,25 @@ fn derivative(
         let fd = eval_at(session, term, prefix, &dn, used)?;
         Ok((fu - fd) / (2.0 * step))
     };
-    let d1 = central(h)?;
-    let d2 = central(h / 2.0)?;
-    let d3 = central(h / 4.0)?;
-    // Two Richardson levels: O(h^6).
-    let r1 = (4.0 * d2 - d1) / 3.0;
-    let r2 = (4.0 * d3 - d2) / 3.0;
-    Ok((16.0 * r2 - r1) / 15.0)
+    let mut h = 1e-3 * b[j].abs().max(1e-2);
+    let shortest = (1e-8 * b[j].abs()).max(1e-20);
+    let (mut best, mut error) = (f64::NAN, f64::INFINITY);
+    loop {
+        let (d1, d2, d3) = (central(h)?, central(h / 2.0)?, central(h / 4.0)?);
+        // Two Richardson levels: O(h^6).
+        let r1 = (4.0 * d2 - d1) / 3.0;
+        let r2 = (4.0 * d3 - d2) / 3.0;
+        let (value, gap) = ((16.0 * r2 - r1) / 15.0, (r2 - r1).abs());
+        // A shorter step also adds rounding: it has to be clearly better.
+        let is_better = error.is_infinite() || (value != 0.0 && gap < 1e-2 * error);
+        if is_better && value.is_finite() {
+            (best, error) = (value, gap);
+        }
+        h *= 0.1;
+        if error <= 1e-7 * best.abs() || h < shortest {
+            return Ok(best);
+        }
+    }
 }
 
 /// Expand `invlogit(a)` to `(1/(1+exp(-(a))))` and `logit(a)` to `ln((a)/(1-(a)))`, which the

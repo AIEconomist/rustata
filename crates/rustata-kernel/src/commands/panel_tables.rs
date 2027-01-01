@@ -196,7 +196,8 @@ pub fn exec_xttab(session: &mut StataSession, rest: &str) -> Result<(), SessionE
 }
 
 /// Execute `xttrans varname [if] [in] [, i(varname) t(varname) freq]`: a table of the values of a row
-/// by those of the row before it in its panel. Gaps in the time do not matter.
+/// by those of the row before it in its panel. Gaps in the time do not matter. Black-box Stata
+/// 19.5: values are compared as floats, whatever the type of the variable.
 pub fn exec_xttrans(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     session.r_returns_mut().clear();
     let (main, options) = split_options(rest);
@@ -222,7 +223,9 @@ pub fn exec_xttrans(session: &mut StataSession, rest: &str) -> Result<(), Sessio
     let time = choose(time.flatten(), data.ts_var().or(data.tis_var()))?;
     let panel = panel.ok_or_else(|| SessionError::syntax("must specify panelvar; use xtset"))?;
     let time = time.ok_or_else(|| SessionError::syntax("t() required"))?;
-    let values = numbers(session, &name)?;
+    let as_float = |value: f64| Some(f64::from(value as f32)).filter(|x| x.abs() < 2f64.powi(127));
+    let values = numbers(session, &name)?.into_iter();
+    let values: Vec<Option<f64>> = values.map(|value| as_float(value?)).collect();
     let (panels, times) = (numbers(session, &panel)?, numbers(session, &time)?);
     // They are only those of the old `iis` and `tis` then.
     let data = session.dataset_mut();

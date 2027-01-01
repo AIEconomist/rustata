@@ -9,16 +9,16 @@
     "sample": null,
     "dataset": {
       "dataset_label": null,
-      "n_obs": 77,
+      "n_obs": 74,
       "variables": [
         {
           "name": "found",
           "storage_type": {
             "kind": "str",
-            "width": 200
+            "width": 2000
           },
           "label": null,
-          "display_format": "%200s",
+          "display_format": "%2000s",
           "value_label_name": null,
           "values": [
             {
@@ -183,63 +183,11 @@
             },
             {
               "kind": "str",
-              "value": "  (1)  _b[x] = _b[z]"
+              "value": "  (1)  _b[x] = _b[z]|  (2)  _b[x] = _b[_cons]|              F(2, 20) =       12.60|              Prob > F =        0.0003|"
             },
             {
               "kind": "str",
-              "value": "  (2)  _b[x] = _b[_cons]"
-            },
-            {
-              "kind": "str",
-              "value": "              F(2, 20) =       12.60"
-            },
-            {
-              "kind": "str",
-              "value": "              Prob > F =        0.0003"
-            },
-            {
-              "kind": "str",
-              "value": "  (1)  _b[x] = 2"
-            },
-            {
-              "kind": "str",
-              "value": "  (2)  _b[z] = -0.5"
-            },
-            {
-              "kind": "str",
-              "value": "--------------------------------------"
-            },
-            {
-              "kind": "str",
-              "value": "       |        chi2     df   p > chi2"
-            },
-            {
-              "kind": "str",
-              "value": "-------+------------------------------"
-            },
-            {
-              "kind": "str",
-              "value": "  (1)  |      552.16      1     0.0000*"
-            },
-            {
-              "kind": "str",
-              "value": "  (2)  |       26.13      1     0.0000*"
-            },
-            {
-              "kind": "str",
-              "value": "-------+------------------------------"
-            },
-            {
-              "kind": "str",
-              "value": "  All  |      578.23      2     0.0000"
-            },
-            {
-              "kind": "str",
-              "value": "--------------------------------------"
-            },
-            {
-              "kind": "str",
-              "value": "* Bonferroni-adjusted p-values"
+              "value": "  (1)  _b[x] = 2|  (2)  _b[z] = -0.5|--------------------------------------|       |        chi2     df   p > chi2|-------+------------------------------|  (1)  |      552.16      1     0.0000*|  (2)  |       26.13      1     0.0000*|-------+------------------------------|  All  |      578.23      2     0.0000|--------------------------------------|* Bonferroni-adjusted p-values|"
             },
             {
               "kind": "str",
@@ -328,6 +276,46 @@
             {
               "kind": "str",
               "value": "e()"
+            },
+            {
+              "kind": "str",
+              "value": "testnl 1/_b[big] = 1e7: chi2 .20039 df 1 p .65441"
+            },
+            {
+              "kind": "str",
+              "value": "G: r1 / big z _cons"
+            },
+            {
+              "kind": "str",
+              "value": "R: r1 / c1"
+            },
+            {
+              "kind": "str",
+              "value": "testnl ln(abs(_b[big])) = -16: chi2 3.0585 df 1 p .08032"
+            },
+            {
+              "kind": "str",
+              "value": "G: r1 / y:big y:z y:c.big#c.z y:_cons y2:big y2:z y2:c.big#c.z y2:_cons"
+            },
+            {
+              "kind": "str",
+              "value": "R: r1 / c1"
+            },
+            {
+              "kind": "str",
+              "value": "testnl _b[big] = bi:"
+            },
+            {
+              "kind": "str",
+              "value": "testnl [y]c.big#c.z = [y2]c.big#c.z: chi2 .01088 df 1 p .91692"
+            },
+            {
+              "kind": "str",
+              "value": "G: r1 / y:big y:z y:c.big#c.z y:_cons y2:big y2:z y2:c.big#c.z y2:_cons"
+            },
+            {
+              "kind": "str",
+              "value": "R: r1 / c1"
             }
           ]
         },
@@ -637,97 +625,6 @@
             {
               "kind": "numeric",
               "value": {
-                "kind": "missing",
-                "value": "."
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "missing",
-                "value": "."
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "missing",
-                "value": "."
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "missing",
-                "value": "."
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "missing",
-                "value": "."
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "missing",
-                "value": "."
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "missing",
-                "value": "."
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "missing",
-                "value": "."
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "missing",
-                "value": "."
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "missing",
-                "value": "."
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "missing",
-                "value": "."
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "missing",
-                "value": "."
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
-                "kind": "missing",
-                "value": "."
-              }
-            },
-            {
-              "kind": "numeric",
-              "value": {
                 "kind": "finite",
                 "value": 0.0
               }
@@ -878,6 +775,76 @@
                 "kind": "finite",
                 "value": 498.0
               }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -489140912684807.8
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -17445005.78283096
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 18111612.81485115
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 10.93902127395253
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 198.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": 0.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -28.0
+              }
+            },
+            {
+              "kind": "numeric",
+              "value": {
+                "kind": "finite",
+                "value": -3.3130702763e-7
+              }
             }
           ]
         }
@@ -887,7 +854,7 @@
       "sort_keys": [],
       "unordered_tie_keys": null
     },
-    "stdout": "Number of observations (_N) was 0, now 60.\n(1 real change made, 1 to missing)\n(1 real change made, 1 to missing)\n(2 missing values generated)\n(2 missing values generated)\n\nPanel variable: id (strongly balanced)\n Time variable: t, 1 to 6\n         Delta: 1 unit\n  2.     posted testnl `command'\n  3. }\n<<<\n\n  (1)  _b[x] = _b[z]\n  (2)  _b[x] = _b[_cons]\n\n              F(2, 20) =       12.60\n              Prob > F =        0.0003\n>>>\n<<<\n\n  (1)  _b[x] = 2\n  (2)  _b[z] = -0.5\n\n--------------------------------------\n       |        chi2     df   p > chi2\n-------+------------------------------\n  (1)  |      552.16      1     0.0000*\n  (2)  |       26.13      1     0.0000*\n-------+------------------------------\n  All  |      578.23      2     0.0000\n--------------------------------------\n* Bonferroni-adjusted p-values\n>>>\n",
+    "stdout": "Number of observations (_N) was 0, now 60.\n(1 real change made, 1 to missing)\n(1 real change made, 1 to missing)\n(2 missing values generated)\n(2 missing values generated)\n\nPanel variable: id (strongly balanced)\n Time variable: t, 1 to 6\n         Delta: 1 unit\n  2.     posted testnl `command'\n  3. }\n<<<\n\n  (1)  _b[x] = _b[z]\n  (2)  _b[x] = _b[_cons]\n\n              F(2, 20) =       12.60\n              Prob > F =        0.0003\n>>>\n<<<\n\n  (1)  _b[x] = 2\n  (2)  _b[z] = -0.5\n\n--------------------------------------\n       |        chi2     df   p > chi2\n-------+------------------------------\n  (1)  |      552.16      1     0.0000*\n  (2)  |       26.13      1     0.0000*\n-------+------------------------------\n  All  |      578.23      2     0.0000\n--------------------------------------\n* Bonferroni-adjusted p-values\n>>>\n. gen double big = x*1e6\n",
     "output_files": {},
     "completed": true
   }

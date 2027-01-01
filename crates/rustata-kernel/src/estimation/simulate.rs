@@ -256,7 +256,7 @@ pub(super) fn group_list(list: &str, rc: i32) -> Result<String, SessionError> {
                     return invalid(198);
                 } else if piece.contains(")/") && find_top_level(piece, '/').is_some() {
                     return invalid(111);
-                } else if piece.starts_with('(') && piece.contains(':') {
+                } else if piece.starts_with('(') && find_top_level(&piece[1..], ':').is_some() {
                     return invalid(if piece.contains(['=', '[']) { 198 } else { 133 });
                 }
                 behind
