@@ -54,7 +54,7 @@ const CHANGED_BY: [(&str, &str); 46] = [
     ("changed", "replace z = 7 in 1"),
     ("filename filedate", "save other, replace"),
     ("rc", "capture error 77"),
-    ("pwd", "mkdir below\ncd below"),
+    ("pwd", "capture mkdir below\ncd below"),
     ("linesize", "set linesize 100"),
     ("sortseed sortrngstate", "set sortseed 48"),
     ("sortseed", "sort g"),
