@@ -921,6 +921,21 @@ fn exec_egen(session: &mut StataSession, rest: &str) -> Result<(), SessionError>
             | "rank"
             | "std"
     ) && storage.is_none_or(|storage| !storage.is_string());
+    if n_obs == 0 && (reads_its_rows_only || matches!(func.as_str(), "mode" | "pc")) {
+        // Black-box Stata 19.5: the argument is read without any observation, too. There are no
+        // groups then, and most functions end without their variable.
+        let argument = parse_expr(&args)?;
+        let value = crate::commands::data::probe_expr_side_effect_free(session, &argument, None)?;
+        if func != "mode" {
+            value.as_num()?;
+            if !by_vars.is_empty() {
+                return Err(SessionError::runtime(
+                    111,
+                    format!("variable {newvar} not found"),
+                ));
+            }
+        }
+    }
     let few_rows = selection.few_rows(n_obs).filter(|_| reads_its_rows_only);
     let mask = match selection {
         RowSelection::Mask(mask) => mask,
@@ -8310,7 +8325,7 @@ fn exec_tabi(session: &mut StataSession, rest: &str) -> Result<(), SessionError>
             "pop",
             ColumnData::from_finite_doubles(p_col),
         ))?;
-        *session.dataset_mut() = ds;
+        session.exchange_dataset(ds);
     }
 
     let row_labels: Vec<String> = (1..=n_rows).map(|i| i.to_string()).collect();
@@ -8569,7 +8584,7 @@ fn exec_uselabel(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
     ))?;
     let trunc_col = numeric_column(StataStorageType::Byte, &truncs)?;
     ds.add_variable(StataVariable::new("trunc", trunc_col))?;
-    *session.dataset_mut() = ds;
+    session.exchange_dataset(ds);
     Ok(())
 }
 

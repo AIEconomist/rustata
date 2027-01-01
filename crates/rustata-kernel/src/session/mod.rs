@@ -34,7 +34,7 @@ use web_time::{SystemTime, UNIX_EPOCH};
 use serde::{Deserialize, Serialize};
 
 use crate::dataset::dta_io::{DtaInput, DtaSelector, DtaSource, SavedDta};
-use crate::dataset::{DatasetEpochs, SortStream, StataDataset, StataStorageType, StataVariable};
+use crate::dataset::{DatasetEpochs, SortStream, StataDataset, StataStorageType};
 use crate::estimation::EstimationResult;
 use crate::plot::PlotSpec;
 use crate::runtime::control_flow::StoredProgram;
@@ -2143,6 +2143,13 @@ impl StataSession {
         self.replace_dataset(dataset);
     }
 
+    /// Puts `data` in the place of the data in memory and returns these. What
+    /// [`StataDataset::made_temporary_since`] tells about them stays true.
+    pub(crate) fn exchange_dataset(&mut self, mut data: StataDataset) -> StataDataset {
+        data.outlive(&self.dataset);
+        std::mem::replace(self.dataset_mut(), data)
+    }
+
     /// The data in memory are about to be thrown away: a file that has just been written from them
     /// may be read again.
     pub(crate) fn keep_saved_columns(&self) {
@@ -3316,12 +3323,11 @@ impl StataSession {
         let prefixed_vars = allocated.len() >= 3;
         // Black-box Stata 19.5: if neither the frame nor one that it called made a variable with
         // such a name, those with the names of its `tempvar`s are older ones of the user, which
-        // it met in another data frame, and stay.
+        // it met in another data frame or loaded from a file, and stay.
         let made_some = self.dataset.made_temporary_since(resources.began)
             || (self.other_frames.values()).any(|data| data.made_temporary_since(resources.began));
-        let since = if made_some { 0 } else { resources.began };
-        if resources.came_back.is_none() {
-            self.drop_temporary_variables(&allocated, prefixed_vars, since);
+        if made_some && resources.came_back.is_none() {
+            self.drop_temporary_variables(&allocated, prefixed_vars);
         }
         if made_some {
             // It may have copied them or changed the data frame.
@@ -3347,7 +3353,7 @@ impl StataSession {
                         let _ = self.frame_change(&other);
                     } else {
                         self.current_frame = "default".to_string();
-                        self.dataset = StataDataset::new();
+                        self.exchange_dataset(StataDataset::new());
                         self.column_summary_cache = None;
                         self.known_design.forget();
                         self.revisions.observed.set(self.dataset.epochs());
@@ -3390,15 +3396,16 @@ impl StataSession {
                 came_back = Some(preserved.tempvars);
             } else if !allocated.contains(&&frame) {
                 let owned: Vec<&String> = preserved.tempvars.iter().collect();
-                let mut temporary = temporary_variables(&snapshot, &owned, prefixed_vars);
-                let is_new = |var: &StataVariable| var.cells_epoch() >= since;
-                temporary.retain(|name| snapshot.variable(name).is_some_and(is_new));
+                let temporary = match made_some {
+                    true => temporary_variables(&snapshot, &owned, prefixed_vars),
+                    false => Vec::new(),
+                };
                 self.restore_other_frame(frame, *snapshot, &temporary);
             }
         }
-        if let Some(owned) = came_back {
+        if let Some(owned) = came_back.filter(|_| made_some) {
             let owned: Vec<&String> = owned.iter().collect();
-            self.drop_temporary_variables(&owned, prefixed_vars, since);
+            self.drop_temporary_variables(&owned, prefixed_vars);
         }
         let [_, of_scalars, of_matrices] = &mut self.births.of;
         forget_temporary(&mut self.scalars, of_scalars, &allocated);
@@ -3417,12 +3424,9 @@ impl StataSession {
     }
 
     /// Drop the variables named by `temps` (exactly), or also every variable whose name starts
-    /// with one of them when `prefixed` (see [`Self::release_frame_resources`]). Those whose cells
-    /// have not changed `since` then stay.
-    fn drop_temporary_variables(&mut self, temps: &[&String], prefixed: bool, since: u64) {
-        let mut unique = temporary_variables(&self.dataset, temps, prefixed);
-        let is_new = |var: &StataVariable| var.cells_epoch() >= since;
-        unique.retain(|name| self.dataset.variable(name).is_some_and(is_new));
+    /// with one of them when `prefixed` (see [`Self::release_frame_resources`]).
+    fn drop_temporary_variables(&mut self, temps: &[&String], prefixed: bool) {
+        let unique = temporary_variables(&self.dataset, temps, prefixed);
         if !unique.is_empty() {
             if self.by_recall_depth > 0 {
                 // Recycle uniquely owned bounded byte-marker tempvars in `O(|group|)` time by

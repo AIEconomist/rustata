@@ -11,6 +11,7 @@ mod c_values_in_expressions;
 mod coefficient_tables;
 #[path = "../common/mod.rs"]
 mod common;
+mod conditions_without_rows;
 mod crater_m1_parity;
 mod crater_m2_parity;
 mod crater_m3a_parity;

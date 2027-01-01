@@ -140,7 +140,7 @@ pub fn exec_use(session: &mut StataSession, rest: &str) -> Result<(), SessionErr
 fn empty_memory(session: &mut StataSession) -> Option<StataDataset> {
     const FREED_FIRST: usize = 256 * 1024 * 1024;
     session.keep_saved_columns();
-    let old = std::mem::replace(session.dataset_mut(), StataDataset::new());
+    let old = session.exchange_dataset(StataDataset::new());
     let row: usize = (old.variables().iter())
         .map(|var| storage_bytes(var.storage_type()))
         .sum();
@@ -233,9 +233,9 @@ impl DtaSelector for UseSelector<'_> {
 
     fn test_rows(&mut self, chunk: StataDataset) -> Option<Vec<bool>> {
         // The condition is evaluated on the data in memory, which are empty by now.
-        *self.session.dataset_mut() = chunk;
+        let empty = std::mem::replace(self.session.dataset_mut(), chunk);
         let mask = eval_row_mask(self.session, self.subset.if_expr.as_deref(), None);
-        *self.session.dataset_mut() = StataDataset::new();
+        *self.session.dataset_mut() = empty;
         mask.map_err(|err| self.result = Some(Err(err))).ok()
     }
 }
@@ -4017,7 +4017,7 @@ fn read_raw_file(
     } else {
         ds.mark_clean();
     }
-    *session.dataset_mut() = ds;
+    session.exchange_dataset(ds);
     session.write_output_line(&format!("({kept_n} observations read)"));
     Ok(())
 }

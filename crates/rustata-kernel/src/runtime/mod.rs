@@ -1048,6 +1048,16 @@ fn dispatch_with_by_prefix(
             "teffects replay may not be combined with by",
         ));
     }
+    // Black-box Stata 19.5: without observations there is no group, and a built-in command is not
+    // even read then (`by g: generate y = 1` makes no variable). `egen` is a program that runs once.
+    let runs_in_groups = matches!(
+        class,
+        ByClass::OneCall | ByClass::PerGroup | ByClass::PerGroupMasked
+    );
+    let is_egen = matches!(cmd_lower.as_str(), "egen" | "gegen" | "ereplace");
+    if runs_in_groups && !is_egen && session.dataset().n_obs() == 0 {
+        return Ok(Flow::Normal);
+    }
     // Black-box Stata 19.5: `by`/`bysort` forbids `in` on the prefixed command, except when
     // `eststo:` wraps an inner command (`bysort g: eststo: reg y x in 1/5` succeeds, while
     // `bysort g: eststo in 1/5: ...` fails during `eststo` head parsing), and on a program, whose

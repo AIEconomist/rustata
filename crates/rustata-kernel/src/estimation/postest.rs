@@ -12672,7 +12672,7 @@ pub fn exec_ttest(session: &mut StataSession, rest: &str) -> Result<(), SessionE
     let level = parse_level(session, opts)?;
     let alpha = (1.0 - level / 100.0) / 2.0;
     let (body, if_expr, in_range) = crate::commands::extract_if_in(main)?;
-    let sample = if session.dataset().n_obs() == 0 {
+    let sample = if session.dataset().n_obs() == 0 && if_expr.is_none() {
         RowSelection::All(0)
     } else {
         eval_row_selection(session, if_expr.as_deref(), in_range.as_ref())?

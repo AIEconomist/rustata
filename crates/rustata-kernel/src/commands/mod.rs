@@ -1033,6 +1033,14 @@ pub(crate) fn eval_row_selection_in_group(
         Some(MarkedGroup::Mask(mask)) => (None, Some(mask)),
         None => (None, None),
     };
+    // Black-box Stata 19.5: an unknown name or text is an error in `if` also without observations,
+    // and one that comes before those of `in`.
+    if n_obs == 0
+        && let Some(condition) = if_ast
+    {
+        data::probe_expr_side_effect_free(session, condition, None)?.as_num()?;
+        crate::runtime::expr_ext::reset_running_sums();
+    }
     let (
         std::ops::Range {
             start: mut lo,

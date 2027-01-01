@@ -2075,7 +2075,7 @@ fn exec_append(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
         (0..specs.len()).map(|_| vec![None; n_files + 1]).collect();
     #[cfg(not(target_arch = "wasm32"))]
     let threads = session.processors();
-    let mut master_owned = std::mem::take(session.dataset_mut());
+    let mut master_owned = session.exchange_dataset(StataDataset::new());
     let mut stored_samples = master_owned.take_stored_samples();
     stored_samples.add_rows(n_master, total);
     for var in master_owned.into_variables() {
