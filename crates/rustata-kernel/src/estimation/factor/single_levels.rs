@@ -158,9 +158,8 @@ fn survey(
 }
 
 fn conflict(var: &str) -> SessionError {
-    SessionError::syntax(format!(
-        "conflicting base levels specified for factor variable {var}"
-    ))
+    let text = format!("conflicting base levels specified for factor variable {var}");
+    SessionError::syntax(text)
 }
 
 /// The base that `spec` names among `levels`. A level that stands alone is no base by its place.

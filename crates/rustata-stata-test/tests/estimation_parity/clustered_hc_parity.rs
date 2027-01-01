@@ -146,11 +146,8 @@ quietly foreach fit in "x z, vce(hc2 cl)" "x z [aw=share], vce(hc3 cl)" "x z [pw
     matrix MODEL[`at', 4] = _rc
 }
 "#;
-    compare(
-        "clustered_hc_after",
-        commands,
-        &["FITS", "AFTER", "DF2", "DF3", "MODEL"],
-    );
+    let matrices = ["FITS", "AFTER", "DF2", "DF3", "MODEL"];
+    compare("clustered_hc_after", commands, &matrices);
 }
 
 /// The dummies of the clusters leave no residual sum in any cluster. The standard errors are rounding,

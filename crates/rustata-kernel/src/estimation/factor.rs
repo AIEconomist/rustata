@@ -1933,11 +1933,9 @@ fn parse_term_token_in_with_main_flags(
             {
                 let is_omitted = |a: &FactorAtom| matches!(a, FactorAtom::SingleLevel { var: own, omitted: true, .. } if own == var);
                 swallow_base(SwallowedBase {
-                    var: var.clone(),
-                    base: *base,
-                    after_level: at >= l.len(),
                     has_cells: at < l.len() && r.len() == 1,
                     crossing: Some(l.iter().chain(r).any(is_omitted)),
+                    ..swallowed_by_prefix(var, *base, at >= l.len())
                 });
             }
         }
