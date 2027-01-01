@@ -38,6 +38,7 @@ mod printed_tables;
 mod repeated_programs;
 mod repeated_variables;
 mod row_order_invariant;
+mod small_statements;
 mod summarize_tables;
 mod summary_lists;
 mod sysuse_and_help;

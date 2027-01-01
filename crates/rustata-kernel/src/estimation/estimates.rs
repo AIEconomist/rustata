@@ -21,6 +21,7 @@ use crate::commands::result_tables::information_criteria;
 use crate::commands::{parse_options, split_options};
 use crate::dataset::{ColumnData, PackedByte, PackedCol, StataNum, StataVariable};
 use crate::estimation::EstimationResult;
+use crate::estimation::coefficient_table::{is_shown_later, show_stored_table};
 use crate::estimation::result::{FactorNote, NameNotes};
 use crate::runtime::ado_support::{fit_notes, settle_result_notes};
 use crate::session::{
@@ -1176,6 +1177,9 @@ fn replay_fallback_display(
                     shown,
                     replayed_est: None,
                 }));
+                if is_shown_later(&synced.cmd) {
+                    show_stored_table(session, level, Default::default());
+                }
             }
         }
     } else if display.notable {
@@ -1982,7 +1986,7 @@ fn exec_estimates_save(
     }
     file.estimates.push(SterEntry {
         e_returns: session.e_returns().clone(),
-        estimation: session.active_estimation().and_then(encode_estimation),
+        estimation: (session.active_estimation()).and_then(encode_estimation),
         notes: fit_notes(session, &[]),
     });
     let bytes = serde_json::to_vec(&file).map_err(|err| SessionError::IoError {

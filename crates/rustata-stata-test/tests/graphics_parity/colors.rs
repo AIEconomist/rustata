@@ -123,13 +123,35 @@ graph box z y, box(1, fcolor(none))
 graph box z y, box(1 2, color(red))
 graph pie y y2, pie(1, color(red)) pie(2, color(blue))
 graph pie y y2, pie(1 2, color(red))
-graph pie y y2, pie(1, color(red)) intensity(50)
+graph pie y y2, pie(1 2, color(red)) intensity(50)
 graph pie y y2, pie(1, color(blue)) pie(_all, color(red))
 graph pie y y2 x, sort descending pie(1, color(red))
 graph pie, over(g) pie(2, color("255 0 0"))
 graph pie y y2, pie(, color(red))
 graph matrix y y2 x, mcolor(red)
 graph matrix y y2, color(red)
+graph bar y y2, bar(1, color(red%50)) bar(1, color(none)) bar(1, fcolor(blue))
+graph bar y y2, bar(1, color(red%50)) bar(1, color(none)) bar(1, color(green))
+scatter y x, mcolor(red%50) mfcolor(none) mfcolor(blue)
+graph bar y y2, bar(1, color(red) color(blue))
+graph box z y, box(1, fcolor(red) fcolor(blue))
+graph dot y y2, marker(1, mcolor(red) mcolor(blue))
+scatter y x, xline(3, lcolor(red) lcolor(blue))
+graph pie y y2, pie(1, color(red%50)) pie(1, color(none)) pie(1, color(green))
+graph pie y y2, pie(1, color(red%50)) pie(1, color(blue%20)) pie(1, color(green))
+graph pie y y2, pie(1, color(none))
+graph pie y y2, pie(1, color(red) color(blue))
+graph pie y y2, pie(1, color(red)) intensity()
+graph pie y y2, pie(1, color(red)) intensity(-10)
+graph pie y y2, pie(1, color(red)) i(0)
+graph pie y y2, pie(1, color(red)) intensity(100)
+graph pie y y2, pie(1 2, color(red)) intensity(150)
+graph pie y y2, pie(1 2, color(red)) intensity(*0.5)
+graph pie y y2, pie(1, color(red)) intensity(foo)
+graph pie y y2, line(lcolor(red))
+graph pie y y2, pie(1, color(blue)) line(lcolor(red%50) lwidth(1))
+graph pie y y2, line(lcolor(none))
+graph pie y y2 x, pcycle(2) pie(1, color(red))
 "#;
 
 /// The marks of Stata's file with a color, each different one once if `once`: `f` for the fill or `s`
@@ -330,6 +352,7 @@ fn legends_show_the_colors_that_are_given() {
         ("dropline y x, lcolor(none) mcolor(red)", &["ff0000"]),
         ("rarea lo hi x, fcolor(none)", &["2953b4"]),
         ("scatter y x, mcolor(none) mlcolor(red)", &["ff0000"]),
+        ("area y x, fintensity(100) lcolor(red)", &["ff0000"]),
     ] {
         let command = format!("twoway {command} legend(on)");
         assert_eq!(rc(&mut ours.1, &command), 0, "{command}");
@@ -339,6 +362,25 @@ fn legends_show_the_colors_that_are_given() {
         for name in expected {
             assert!(strokes.contains(&color(name, "")), "{command}: {strokes:?}");
         }
+    }
+    // The marker of a line with markers is hollow, or not there, as in the plot.
+    for (options, expected) in [
+        (
+            "msymbol(Oh) mcolor(red)",
+            Some("fill=\"none\" stroke=\"#ff0000\""),
+        ),
+        ("msymbol(Oh) mlcolor(none)", None),
+        ("mcolor(red)", Some("fill=\"#ff0000\"")),
+    ] {
+        let command = format!("twoway connected y x, lcolor(green) {options} legend(on)");
+        assert_eq!(rc(&mut ours.1, &command), 0, "{command}");
+        let svg = svg(&mut ours);
+        let legend = svg.split("rs-legend\"").nth(1).unwrap();
+        assert_eq!(legend.contains("<circle"), expected.is_some(), "{command}");
+        assert!(
+            expected.is_none_or(|text| legend.contains(text)),
+            "{legend}"
+        );
     }
     // A box without a fill keeps its lines, and one without lines the color of its fill.
     for (options, expected) in [

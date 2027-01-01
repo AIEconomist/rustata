@@ -16,8 +16,8 @@ use std::sync::Arc;
 use crate::commands::graphics::histogram_weights;
 use crate::commands::inspect::{abbreviated_name, fit_cell, screen_width};
 use crate::commands::{
-    ParsedOption, eval_row_mask, extract_if_in, is_reserved_stata_name, is_valid_stata_varname,
-    parse_in_range, parse_options, split_options,
+    ParsedOption, eval_row_mask, eval_row_selection, extract_if_in, is_reserved_stata_name,
+    is_valid_stata_varname, parse_in_range, parse_options, split_options,
 };
 use crate::dataset::ts_ops::{parse_ts_varname, ts_column};
 use crate::dataset::{
@@ -3143,8 +3143,7 @@ fn falling_order(
         columns.push(data.variable_index(name).expect("added above"));
     }
     let mut order: Option<Vec<usize>> = None;
-    let mut reorder = |data: &mut StataDataset, next: Vec<usize>| {
-        data.permute_rows_unchecked_with_threads(&next, threads);
+    let mut follow = |next: Vec<usize>| {
         order = Some(match &order {
             Some(before) => next.iter().map(|&row| before[row]).collect(),
             None => next,
@@ -3153,56 +3152,29 @@ fn falling_order(
     let first = keys.iter().position(|(_, falling)| *falling).unwrap_or(0);
     for &column in &columns[first..] {
         if let Some(next) = session.sort_order_of(&data, &[column], 0, n, false) {
-            reorder(&mut data, next);
+            data.permute_rows_unchecked_with_threads(&next, threads);
+            follow(next);
         }
     }
-    let groups = data.group_all_rows_sorted_with_threads(&columns, threads);
-    let mut places: Vec<&[usize]> = groups.iter().collect();
-    let keys = keys.iter().zip(&columns);
-    let keys = keys.map(|((_, falling), &column)| (data.variables()[column].data(), *falling));
-    let keys: Vec<(&ColumnData, bool)> = keys.collect();
-    crate::parallel::sort_by(threads, &mut places, |a, b| {
-        let mut by_key = keys
-            .iter()
-            .map(|&(column, falling)| gsort_cmp(column, a[0], b[0], falling, mfirst));
-        by_key
-            .find(|order| order.is_ne())
-            .unwrap_or(Ordering::Equal)
-    });
-    let mut next = places.concat();
-    if !next.is_sorted() {
+    // The same keys, but all of them rise.
+    let mut rising = StataDataset::with_obs(n);
+    for (place, ((_, falling), &column)) in keys.iter().zip(&columns).enumerate() {
+        let name = format!("key{place}");
+        let key = if *falling {
+            StataVariable::new(name, data.falling_key(column, mfirst, threads))
+        } else {
+            let mut key = data.variables()[column].clone();
+            key.name = name;
+            key
+        };
+        rising.add_unchecked(key)?;
+    }
+    let all: Vec<usize> = (0..keys.len()).collect();
+    if let Some(mut next) = rising.sort_order_for_keys_with_threads(&all, 0, n, threads) {
         session.place_ties(&data, &mut next, &columns);
-        reorder(&mut data, next);
+        follow(next);
     }
     Ok(order)
-}
-
-fn gsort_cmp(col: &ColumnData, a: usize, b: usize, desc: bool, mfirst: bool) -> Ordering {
-    if !desc {
-        return col.cmp_rows(a, b);
-    }
-    match (col.get_num(a), col.get_num(b)) {
-        (Some(x), Some(y)) => match (x, y) {
-            (StataNum::Missing(_), StataNum::Missing(_)) => y.cmp_stata(x),
-            (StataNum::Missing(_), StataNum::Finite(_)) => {
-                if mfirst {
-                    Ordering::Less
-                } else {
-                    Ordering::Greater
-                }
-            }
-            (StataNum::Finite(_), StataNum::Missing(_)) => {
-                if mfirst {
-                    Ordering::Greater
-                } else {
-                    Ordering::Less
-                }
-            }
-            (StataNum::Finite(_), StataNum::Finite(_)) => y.cmp_stata(x),
-        },
-        // Strings: reverse byte order (the empty string sorts last).
-        _ => col.cmp_rows(b, a),
-    }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -3258,7 +3230,7 @@ fn exec_unab(session: &mut StataSession, rest: &str) -> Result<(), SessionError>
 /// `_pctile exp [if] [in] [weight] [, percentiles(numlist) nquantiles(#) altdef]`:
 /// computes quantiles and stores them in `r(r1)`, `r(r2)`, ... (default: median `p50`).
 fn exec_pctile(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
-    use crate::commands::data_glue::{altdef_cuts, eval_numeric, pctile_cuts, weight_values};
+    use crate::commands::data_glue::{altdef_cuts, eval_numeric_in, pctile_cuts, weight_values};
     use crate::estimation::sample::{WeightKind, extract_weight_clause};
 
     let (main, opts_raw) = split_options(rest);
@@ -3307,7 +3279,7 @@ fn exec_pctile(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
     if expr_trimmed.is_empty() {
         return Err(SessionError::runtime(100, "_pctile takes one expression"));
     }
-    let mask = eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
+    let sample = eval_row_selection(session, if_expr.as_deref(), in_range.as_ref())?;
     let weights = weight_values(
         session,
         weight_spec.as_ref(),
@@ -3317,24 +3289,13 @@ fn exec_pctile(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
             WeightKind::Probability,
         ],
     )?;
-    let values = eval_numeric(session, expr_trimmed)?;
     let mut pairs: Vec<(f64, f64)> = Vec::new();
-    for (row, val) in values.into_iter().enumerate() {
-        if !mask[row] {
-            continue;
+    eval_numeric_in(session, expr_trimmed, &sample)?.for_each(|row, val| {
+        let weight = weights.as_ref().map_or(Some(1.0), |ws| ws[row]);
+        if let (Some(x), Some(w)) = (val.finite(), weight.filter(|&w| w > 0.0)) {
+            pairs.push((x, w));
         }
-        let StataNum::Finite(x) = val else {
-            continue;
-        };
-        let w = match &weights {
-            Some(ws) => match ws[row] {
-                Some(w) if w > 0.0 => w,
-                _ => continue,
-            },
-            None => 1.0,
-        };
-        pairs.push((x, w));
-    }
+    });
     session.r_returns_mut().clear();
     if pairs.is_empty() {
         return Err(SessionError::runtime(2000, "no observations"));
@@ -8377,6 +8338,18 @@ pub(crate) fn fit_notes(session: &StataSession, others: &[(String, String)]) -> 
     }
     // The notes of the last names count.
     find_notes(session, &[&b.col_stripes[..], &new].concat(), None)
+}
+
+/// The notes of `names` for a table on screen. They are not kept, since a look at results must not
+/// change them.
+pub(crate) fn shown_notes(session: &StataSession, names: &[(String, String)]) -> NameNotes {
+    let estimates = session.e_returns();
+    let settled = |b: &StataMatrix| !b.notes.cols.is_unknown();
+    let is_settled = estimates.get_matrix("b").is_some_and(settled);
+    match is_settled || estimates.fit_notes.get().is_some() {
+        true => fit_notes(session, names),
+        false => find_notes(session, names, None),
+    }
 }
 
 /// The notes of `names`, some of those of the matrix `whole`, which is `source` like `r(table)`.
