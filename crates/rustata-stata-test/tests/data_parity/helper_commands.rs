@@ -544,6 +544,10 @@ program lists
         }
         if `pass' < 3 generate _all`pass' = _n
     }
+    foreach list in "x - y(z)" "x- y(z)" "x -y(z)" "id x - y(z)" "x y(z)" {
+        capture loop `list'
+        display "`list' " _rc " $seen"
+    }
 end
 lists
 clear
@@ -606,6 +610,16 @@ program again
     show "clear" `=_rc'
     capture tsset t, delta(1) delta(2)
     show "twice" `=_rc'
+    foreach command in "tsset t, delta" "tsset, delta" "xtset id t, del" "xtset none" "xtset id none" "xtset, daily" "xtset id, daily" "xtset id t, other" "xtset id id" "tsset none" {
+        quietly count
+        capture `command'
+        display "`command' " _rc " " r(N)
+    }
+    quietly format t %tbnone
+    foreach unit in "2 days" "1 day" 2 {
+        capture tsset t, delta(`unit')
+        display "business `unit' " _rc " " r(tdelta)
+    }
 end
 again
 format t %td

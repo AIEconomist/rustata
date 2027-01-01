@@ -2789,8 +2789,7 @@ fn map_error(session: &StataSession, err: MataError) -> SessionError {
 /// object file on the ado path (directory or letter subdirectory), or, for code running in an
 /// `.ado` file, an `.mlib` library shipped beside that file (its directory, the parent directory,
 /// or the `l/` subdirectory of either). What a compiled library holds is never looked at, so only
-/// file names tell: see [`likely_library`]. Without a likely one the function stays unresolved
-/// (`r(3499)`).
+/// its name tells: see [`library_provides`]. Otherwise the function stays unresolved (`r(3499)`).
 ///
 /// The trusted root of every `.mlib` read is the ado-path entry the `.ado` file lies in (never
 /// a candidate's own parent): candidate directories are walked from that entry's descriptor
@@ -2809,7 +2808,7 @@ fn locate_mlib_provider(session: &StataSession, name: &str) -> Option<PathBuf> {
         }
     }
     let ado = PathBuf::from(session.current_ado_file()?);
-    let mut compiled: Vec<PathBuf> = Vec::new();
+    let program = ado.file_stem()?.to_str()?;
     let (entry, rel_dir) = ado_path_entry(session, ado.parent()?)?;
     let mut dirs = vec![rel_dir.clone(), rel_dir.join("l")];
     if let Some(parent) = rel_dir.parent() {
@@ -2821,38 +2820,27 @@ fn locate_mlib_provider(session: &StataSession, name: &str) -> Option<PathBuf> {
             continue;
         };
         for lib in directory_entries(&dir) {
-            let ext = Path::new(&lib).extension();
-            if ext.is_some_and(|ext| ext.eq_ignore_ascii_case("mlib"))
+            if library_provides(&lib, name, program)
                 && let LibraryRead::Opaque(path) = read_library(session, &dir, &lib)
             {
-                compiled.push(path);
+                return Some(path);
             }
         }
     }
-    let program = ado.file_stem()?.to_string_lossy();
-    likely_library(compiled, &[name, &*program])
+    None
 }
 
-/// The library that one of `users` (a function, the program calling it) most likely comes with: the
-/// one whose name without its `l` begins, or is begun by, such a name (the longest), or else the
-/// only one there is.
-fn likely_library(mut libraries: Vec<PathBuf>, users: &[&str]) -> Option<PathBuf> {
-    let package_length = |path: &PathBuf| {
-        let stem = path.file_stem()?.to_str()?.to_ascii_lowercase();
-        let package = stem.strip_prefix('l').filter(|name| name.len() > 1)?;
-        let related = |user: &&str| {
-            let user = user.to_ascii_lowercase();
-            user.starts_with(package) || package.starts_with(&user)
-        };
-        users.iter().any(related).then_some(package.len())
-    };
-    let named = libraries
-        .iter()
-        .filter(|path| package_length(path).is_some());
-    if let Some(library) = named.max_by_key(|path| package_length(path)) {
-        return Some(library.clone());
-    }
-    libraries.pop().filter(|_| libraries.is_empty())
+/// Whether the library file `lib` is, by its name, the one of `function` called in `program`:
+/// `lfoo.mlib` belongs to a program `foo` and to functions whose names begin with `foo`.
+fn library_provides(lib: &str, function: &str, program: &str) -> bool {
+    let lib = lib.to_ascii_lowercase();
+    let package = lib
+        .strip_prefix('l')
+        .and_then(|lib| lib.strip_suffix(".mlib"));
+    package.is_some_and(|package| {
+        package == program.to_ascii_lowercase()
+            || (package.len() > 2 && function.to_ascii_lowercase().starts_with(package))
+    })
 }
 
 /// The opened ado-path entry holding directory `dir` (the most specific one when entries nest)
@@ -8832,17 +8820,19 @@ mod tests {
     }
 
     #[test]
-    fn the_library_of_an_unresolved_function_is_told_by_file_names() {
-        let likely = |libraries: &[&str]| {
-            let paths = libraries.iter().map(PathBuf::from).collect();
-            likely_library(paths, &["shp_area", "shapes_draw"])
-        };
-        let found = |name: &str| Some(PathBuf::from(name));
-        assert_eq!(likely(&["l/lother.mlib"]), found("l/lother.mlib"));
-        assert_eq!(likely(&["l/lother.mlib", "l/lmore.mlib"]), None);
-        let all = ["l/lmore.mlib", "l/lshapes.mlib", "l/lshp.mlib", "l/lz.mlib"];
-        assert_eq!(likely(&all), found("l/lshapes.mlib"));
-        assert_eq!(likely(&[]), None);
+    fn the_library_of_an_unresolved_function_is_told_by_its_name() {
+        let provides = |lib| library_provides(lib, "shp_area", "my");
+        assert!(provides("lshp.mlib") && provides("lSHP.MLIB") && provides("lmy.mlib"));
+        for other in [
+            "lother.mlib",
+            "lmyother.mlib",
+            "lsh.mlib",
+            "l.mlib",
+            "shp.mlib",
+            "lshp.mo",
+        ] {
+            assert!(!provides(other), "{other}");
+        }
     }
 
     /// `.mlib` evidence is read only through the checked reader: a symlinked or non-regular
@@ -8859,8 +8849,8 @@ mod tests {
         std::fs::write(ado_dir.join("caller.ado"), "program define caller\nend\n").unwrap();
         let target = outside.path().join("real.mlib");
         std::fs::write(&target, b"\0aie72_sym_fn\0").unwrap();
-        std::os::unix::fs::symlink(&target, ado_dir.join("linked.mlib")).unwrap();
-        let _socket = std::os::unix::net::UnixListener::bind(ado_dir.join("sock.mlib")).unwrap();
+        std::os::unix::fs::symlink(&target, ado_dir.join("lcaller.mlib")).unwrap();
+        let _socket = std::os::unix::net::UnixListener::bind(ado_dir.join("laie72.mlib")).unwrap();
         let mut session = session_in(root.path());
         // `.ado` provenance records the file's real path.
         let real_ado_dir = std::fs::canonicalize(&ado_dir).unwrap();
@@ -8869,15 +8859,16 @@ mod tests {
         let (entry, rel) = ado_path_entry(&session, &real_ado_dir).unwrap();
         assert_eq!(rel, Path::new("pkg"));
         let dir = entry.walk(&rel, &clean_room_dir_check).unwrap();
-        for refused in ["linked.mlib", "sock.mlib"] {
+        for refused in ["lcaller.mlib", "laie72.mlib"] {
             let read = read_library(&session, &dir, refused);
             assert!(matches!(read, LibraryRead::Refused), "{refused}");
         }
         assert_eq!(locate_mlib_provider(&session, "aie72_sym_fn"), None);
-        std::fs::write(ado_dir.join("plain.mlib"), b"\0aie72_sym_fn\0").unwrap();
+        std::fs::remove_file(ado_dir.join("lcaller.mlib")).unwrap();
+        std::fs::write(ado_dir.join("lcaller.mlib"), b"\0aie72_sym_fn\0").unwrap();
         assert_eq!(
             locate_mlib_provider(&session, "aie72_sym_fn"),
-            Some(dir.display().join("plain.mlib"))
+            Some(dir.display().join("lcaller.mlib"))
         );
         // A directory below a folder holding a Stata executable is clean-room denied, both as a
         // walked directory and as the real path of an opened file.
@@ -8914,9 +8905,9 @@ mod tests {
         std::fs::create_dir_all(&entry_dir).unwrap();
         std::fs::create_dir_all(&escape).unwrap();
         std::fs::write(entry_dir.join("caller.ado"), "program define caller\nend\n").unwrap();
-        std::fs::write(escape.join("lesc.mlib"), b"\0aie72_escape_fn\0").unwrap();
+        std::fs::write(escape.join("lcaller.mlib"), b"\0aie72_escape_fn\0").unwrap();
         // A library in the entry's parent: outside the entry, never evidence.
-        std::fs::write(tree.path().join("lparent.mlib"), b"\0aie72_parent_fn\0").unwrap();
+        std::fs::write(tree.path().join("lcaller.mlib"), b"\0aie72_parent_fn\0").unwrap();
         std::os::unix::fs::symlink(&escape, entry_dir.join("l")).unwrap();
         let mut session = session_in(wd.path());
         let real_entry = std::fs::canonicalize(&entry_dir).unwrap();
@@ -8943,13 +8934,13 @@ mod tests {
         std::fs::remove_file(entry_dir.join("l")).unwrap();
         std::fs::create_dir(entry_dir.join("l")).unwrap();
         std::fs::copy(
-            escape.join("lesc.mlib"),
-            entry_dir.join("l").join("lesc.mlib"),
+            escape.join("lcaller.mlib"),
+            entry_dir.join("l").join("lcaller.mlib"),
         )
         .unwrap();
         assert_eq!(
             locate_mlib_provider(&session, "aie72_escape_fn"),
-            Some(entry.display().join("l").join("lesc.mlib"))
+            Some(entry.display().join("l").join("lcaller.mlib"))
         );
         session.pop_ado_context();
     }

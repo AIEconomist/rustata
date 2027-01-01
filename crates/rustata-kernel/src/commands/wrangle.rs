@@ -3355,12 +3355,16 @@ fn load_reshape_args_from_chars(session: &StataSession) -> Result<ReshapeArgs, S
     let j_list =
         get("ReS_jv").map(|s| s.split_whitespace().map(str::to_string).collect::<Vec<_>>());
     let string = match get("ReS_str").as_deref() {
-        Some("0") => false,
         Some("1") => true,
-        Some(other) if other.parse::<f64>().is_err() => {
-            return Err(SessionError::runtime(111, format!("{other} not found")));
-        }
-        _ => return Err(SessionError::syntax("invalid syntax")),
+        Some("0") => false,
+        // Black-box Stata 19.5: another value matters only where the data are long.
+        _ if session.dataset().variable(&j_name).is_none() => false,
+        Some(other) => match other.parse::<f64>() {
+            Ok(0.0) => false,
+            Ok(_) => return Err(SessionError::type_mismatch("type mismatch")),
+            Err(_) => return Err(SessionError::runtime(111, format!("{other} not found"))),
+        },
+        None => return Err(SessionError::syntax("invalid syntax")),
     };
     let legacy_v1 = get("ReS_ver").is_some_and(|s| s == "v.1");
     let xi_vars =
@@ -3474,37 +3478,13 @@ fn reshape_uses_favor_memory(session: &StataSession) -> bool {
     }
 }
 
-/// Runs `reshape` with the algorithm that its option `favor()` names. Black-box Stata 19.5: the
-/// choice is kept like that of `reshape favor`, unless the command stops before the reshaping itself.
-fn with_favor(
-    session: &mut StataSession,
-    args: ReshapeArgs,
-    reshape: fn(&mut StataSession, ReshapeArgs) -> Result<(), SessionError>,
-) -> Result<(), SessionError> {
-    let Some(favor) = args.favor else {
-        return reshape(session, args);
-    };
-    let size = |session: &StataSession| {
-        let ds = session.dataset();
-        (ds.n_obs(), ds.variables().len())
-    };
-    let size_before = size(session);
-    let ds = session.dataset_mut();
-    let before = ds.characteristic(CHAR_TARGET_DTA, "ReS_favor");
-    let before = before.map(str::to_string);
-    ds.set_characteristic_bytes(CHAR_TARGET_DTA, "ReS_favor", favor.into());
-    let result = reshape(session, args);
-    let stopped_early = |err: &SessionError| err.rc() != 3202 && size(session) == size_before;
-    if result.as_ref().is_err_and(stopped_early) {
-        let ds = session.dataset_mut();
-        match before {
-            Some(old) => ds.set_characteristic_bytes(CHAR_TARGET_DTA, "ReS_favor", old.into()),
-            None => {
-                ds.remove_characteristic(CHAR_TARGET_DTA, "ReS_favor");
-            }
-        }
+/// Keeps the choice of option `favor()` as `reshape favor` does, and returns whether the algorithm is
+/// `favor memory`. Black-box Stata 19.5: it is kept along with `_dta[ReS_j]`, whatever fails later.
+fn keep_favor(session: &mut StataSession, favor: Option<&str>) -> bool {
+    if let Some(favor) = favor {
+        write_partial_reshape_chars(session, &[("ReS_favor", favor.to_string())], false);
     }
-    result
+    reshape_uses_favor_memory(session)
 }
 
 /// Resolve a single variable token that may contain Stata's `~` single-variable wildcard (works
@@ -4506,6 +4486,19 @@ fn drop_unattached_value_labels(ds: &mut StataDataset, attached: &HashSet<String
 
 /// `reshape long|wide|i|j|xij|xi|clear|query|error|groups|vars|cons ...`.
 fn exec_reshape(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
+    let size = |ds: &StataDataset| (ds.n_obs(), ds.variables().len());
+    let (clean, before) = (!session.dataset().is_dirty(), size(session.dataset()));
+    let done = run_reshape(session, rest);
+    // Black-box Stata 19.5: what `reshape` keeps in characteristics is no change of the data.
+    let command = rest.trim_start().to_ascii_lowercase();
+    let reshapes = command.starts_with("long") || command.starts_with("wide");
+    if clean && (done.is_err() || !reshapes) && size(session.dataset()) == before {
+        session.dataset_mut().mark_clean();
+    }
+    done
+}
+
+fn run_reshape(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     let trimmed = rest.trim_start();
     let (sub, tail) = match trimmed.find(|c: char| c.is_whitespace() || c == ',') {
         Some(idx) => (&trimmed[..idx], &trimmed[idx..]),
@@ -4556,7 +4549,7 @@ fn exec_reshape(session: &mut StataSession, rest: &str) -> Result<(), SessionErr
                 }
                 parse_reshape_args(tail)?
             };
-            with_favor(session, args, reshape_long)
+            reshape_long(session, args)
         }
         "wide" => {
             let args = if tail.trim().is_empty() {
@@ -4570,7 +4563,7 @@ fn exec_reshape(session: &mut StataSession, rest: &str) -> Result<(), SessionErr
                 }
                 parse_reshape_args(tail)?
             };
-            with_favor(session, args, reshape_wide)
+            reshape_wide(session, args)
         }
         "i" => exec_reshape_i(session, tail),
         "j" => exec_reshape_j(session, tail),
@@ -5187,7 +5180,7 @@ fn reshape_long(session: &mut StataSession, mut args: ReshapeArgs) -> Result<(),
         ],
         false,
     );
-    let favor_memory = reshape_uses_favor_memory(session);
+    let favor_memory = keep_favor(session, args.favor);
     let string_j = args.list_is_string();
     let listed_slots = args.listed_slots(favor_memory);
     let ds = session.dataset();
@@ -5800,7 +5793,6 @@ fn reshape_wide(session: &mut StataSession, mut args: ReshapeArgs) -> Result<(),
             }
         }
     }
-    let favor_memory = reshape_uses_favor_memory(session);
     write_partial_reshape_chars(
         session,
         &[
@@ -5834,6 +5826,7 @@ fn reshape_wide(session: &mut StataSession, mut args: ReshapeArgs) -> Result<(),
             format!("variable {j_name} is numeric; string option not allowed")
         }));
     }
+    let favor_memory = keep_favor(session, args.favor);
     // Direct `reshape wide <varlist>, ...` (without `@` placeholders or `atwl()`) expands full
     // Stata varlists: wildcards (`*`, `?`, `~`), `_all`, dash ranges (`a-b` / `a - b` with
     // abbreviated endpoints), grouping parentheses, and unique prefix abbreviations. Stepwise

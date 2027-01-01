@@ -68,16 +68,17 @@ impl PartialOrd for PanelKey {
 /// optional `delta(#)`, frequency (`yearly`/`quarterly`/`monthly`/`weekly`/`daily`/`halfyearly`/
 /// `generic`/`clocktime`), `format(%fmt)`, and `noquery`.
 pub fn exec_tsset(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
-    clearing_results_on_error(session, |session| tsset(session, rest))
+    clearing_results_on_error(session, true, |session| tsset(session, rest))
 }
 
-/// Runs `tsset` or `xtset`; an error, also one in the options, leaves `r()` empty (black-box Stata 19.5).
+/// Runs `tsset` or `xtset`. If `clears`, an error leaves `r()` empty, also one in the options.
 fn clearing_results_on_error(
     session: &mut StataSession,
+    clears: bool,
     command: impl FnOnce(&mut StataSession) -> Result<(), SessionError>,
 ) -> Result<(), SessionError> {
     let done = command(session);
-    if done.is_err() {
+    if clears && done.is_err() {
         session.r_returns_mut().clear();
     }
     done
@@ -141,7 +142,21 @@ fn tsset(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
 /// `delta(#)`, frequency (`yearly`/`quarterly`/`monthly`/`weekly`/`daily`/`halfyearly`/
 /// `generic`/`clocktime`), `format(%fmt)`, and `noquery`.
 pub fn exec_xtset(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
-    clearing_results_on_error(session, |session| xtset(session, rest))
+    // Black-box Stata 19.5: `r()` stays as it is after an error in the list of variables, and after
+    // options without variables.
+    let (main, options) = split_options(rest);
+    let ds = session.dataset();
+    let numeric = |name: &String| {
+        ds.variable(name)
+            .is_some_and(|v| !v.storage_type().is_string())
+    };
+    let clears = if main.trim().is_empty() {
+        options.trim().is_empty()
+    } else {
+        crate::commands::resolve_varlist(ds, main, false)
+            .is_ok_and(|names| names.len() < 3 && names.iter().all(numeric))
+    };
+    clearing_results_on_error(session, clears, |session| xtset(session, rest))
 }
 
 fn xtset(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
@@ -345,7 +360,8 @@ fn delta_units(letter: Option<char>) -> &'static [(&'static str, f64)] {
 /// expressions in parentheses, each with a unit, of which the last may have none. They are added up.
 fn read_delta(session: &StataSession, raw: &str, format: &str) -> Result<f64, SessionError> {
     let invalid = || SessionError::syntax(format!("delta({raw}) invalid"));
-    let units = delta_units(time_letter(format));
+    // Business dates count days in `r(tdeltas)`, but `delta()` knows no unit for them.
+    let units = delta_units(time_letter(format).filter(|&letter| letter != 'b'));
     let mut total = 0.0;
     let mut rest = raw.trim();
     if rest.is_empty() {
@@ -448,8 +464,10 @@ fn parse_panel_options(opts_raw: &str, command: &str) -> Result<PanelOptions, Se
         let lower = opt.name.to_ascii_lowercase();
         if lower == "clear" && opt.arg.is_none() {
             clear_flag = true;
-        } else if lower.len() >= 3 && "delta".starts_with(lower.as_str()) {
-            let raw = opt.arg.as_deref().unwrap_or("").trim();
+        } else if lower.len() >= 3
+            && "delta".starts_with(lower.as_str())
+            && let Some(raw) = opt.arg.as_deref().map(str::trim)
+        {
             if delta.replace(raw.to_string()).is_some() {
                 return Err(SessionError::syntax("only one delta() allowed"));
             }

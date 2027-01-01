@@ -399,6 +399,22 @@ foreach value in " " " 1" "1 " "1 2" "" {
     capture reshape long
     after "value <`value'>"
 }
+foreach option in "" "favor(memory)" "favor(speed)" {
+    foreach call in "wide y, i(id) j(t)" "wide y, i(none) j(t)" "wide y, i(id) j(t) string" "wide none, i(id) j(t)" "wide y, i(id) j(t 7)" "long y, i(id) j(t)" "long y, i(none) j(u)" {
+        small
+        quietly replace t = 1 in 2
+        reshape favor memory
+        quietly save clean, replace
+        quietly use clean, clear
+        capture reshape `call' `option'
+        after "`call' `option' `=c(changed)'"
+    }
+}
+foreach command in "clear" "favor speed" "i id" "j t" "xij y" "query" {
+    quietly use clean, clear
+    quietly reshape `command'
+    display "`command' " c(changed)
+}
 clear
 "#;
     check("reshape_takes_favor_and_checks_notes", script);

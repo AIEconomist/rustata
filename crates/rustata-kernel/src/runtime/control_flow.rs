@@ -3167,14 +3167,16 @@ fn take_time_series_terms(list: &str) -> Result<(String, Vec<String>), SessionEr
 }
 
 /// Refuses parentheses that only look like a list. Black-box Stata 19.5: one glued to a name is
-/// r(198) (`x(y)`, but not `a-b(y)`), and one inside another is r(101).
+/// r(198) (`x(y)`, but not `a - b(y)`), and one inside another is r(101).
 fn check_list_parentheses(list: &str) -> Result<(), SessionError> {
     let mut depth = 0_usize;
     for (at, c) in list.char_indices() {
         if c == '(' {
             let ends_word = |c: char| c.is_whitespace() || "()".contains(c);
             let word = list[..at].rsplit(ends_word).next().unwrap_or("");
-            if !word.is_empty() && !word.contains('-') && !is_storage_type(word) {
+            let ends_range =
+                word.contains('-') || list[..at - word.len()].trim_end().ends_with('-');
+            if !word.is_empty() && !ends_range && !is_storage_type(word) {
                 return Err(invalid_name(list));
             }
             if depth > 0 {

@@ -5730,6 +5730,8 @@ impl XlsLayout {
                 }
             }
         }
+        // Of two records for one cell the last one counts.
+        styled.reverse();
         styled.sort_by_key(|&(at, _)| at);
         styled.dedup_by_key(|&mut (at, _)| at);
         Some(XlsSheetLayout {
