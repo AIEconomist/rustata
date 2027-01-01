@@ -406,29 +406,33 @@ fn differences<V>(
 fn same_resources(a: &FrameResources, b: &FrameResources) -> bool {
     let FrameResources {
         preserved,
-        preserved_tempvars,
         came_back,
         tempvars,
         tempnames,
         tempfiles,
         temp_counter_base,
         tempfile_counter_base,
+        began,
     } = a;
-    let same_data = match (preserved, &b.preserved) {
-        (None, None) | (Some(Preserved::FlagOnly), Some(Preserved::FlagOnly)) => true,
-        (Some(Preserved::Data(a)), Some(Preserved::Data(b))) => a
-            .columns_changed_since(b)
-            .is_some_and(|names| names.is_empty()),
-        _ => false,
+    let is_same = |(a, b): (&Preserved, &Preserved)| {
+        let same_data = match (&a.data, &b.data) {
+            (None, None) => true,
+            (Some(a), Some(b)) => a
+                .columns_changed_since(b)
+                .is_some_and(|names| names.is_empty()),
+            _ => false,
+        };
+        same_data && a.tempvars == b.tempvars
     };
-    same_data
-        && *preserved_tempvars == b.preserved_tempvars
+    preserved.keys().eq(b.preserved.keys())
+        && preserved.values().zip(b.preserved.values()).all(is_same)
         && *came_back == b.came_back
         && *tempvars == b.tempvars
         && *tempnames == b.tempnames
         && *tempfiles == b.tempfiles
         && *temp_counter_base == b.temp_counter_base
         && *tempfile_counter_base == b.tempfile_counter_base
+        && *began == b.began
 }
 
 impl StataSession {
@@ -477,10 +481,7 @@ impl StataSession {
     /// The data and those that `preserve` has put aside.
     fn all_data(&self) -> impl Iterator<Item = &StataDataset> {
         let preserved = self.frame_resources.iter();
-        let preserved = preserved.filter_map(|frame| match &frame.preserved {
-            Some(Preserved::Data(data)) => Some(&**data),
-            _ => None,
-        });
+        let preserved = preserved.flat_map(FrameResources::preserved_data);
         std::iter::once(&self.dataset).chain(preserved)
     }
 
@@ -1022,6 +1023,7 @@ impl StataSession {
             local_frames,
             program_class_stack,
             in_vce_bootstrap,
+            typed_fit,
             in_by_group,
             in_later_by_group,
             smcl,
@@ -1070,6 +1072,7 @@ impl StataSession {
             && *current_frame == base.current_frame
             && *program_class_stack == base.program_class_stack
             && *in_vce_bootstrap == base.in_vce_bootstrap
+            && *typed_fit == base.typed_fit
             && *in_by_group == base.in_by_group
             && *in_later_by_group == base.in_later_by_group
             && *output_enabled == base.output_enabled

@@ -1106,7 +1106,12 @@ pub fn exec_temp_command(
         return Ok(());
     }
     for name in &names {
-        if !is_valid_stata_name(name) || name.len() > 31 {
+        // Black-box Stata 19.5: these are names of local macros, which may start with a digit.
+        let starts_with_digit = |name: &str| {
+            let rest = name.trim_start_matches(|c: char| c.is_ascii_digit());
+            rest.len() < name.len() && (rest.is_empty() || is_valid_stata_name(rest))
+        };
+        if !(is_valid_stata_name(name) || starts_with_digit(name)) || name.len() > 31 {
             return Err(SessionError::syntax(format!("{name} invalid name")));
         }
     }

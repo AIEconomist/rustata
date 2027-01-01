@@ -35,7 +35,7 @@ use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, OnceLock};
 
 mod impute;
-mod table;
+pub(super) mod table;
 
 /// The characteristics with the imputed, the passive and the regular variables.
 const LISTS: [&str; 3] = ["_mi_ivars", "_mi_pvars", "_mi_rvars"];

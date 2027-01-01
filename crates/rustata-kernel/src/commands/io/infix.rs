@@ -17,7 +17,7 @@ pub fn exec_infix(session: &mut StataSession, rest: &str) -> Result<(), SessionE
         let mut empty = StataDataset::new();
         empty.set_value_labels(session.dataset().shared_value_labels());
         empty.mark_clean();
-        *session.dataset_mut() = empty;
+        session.exchange_dataset(empty);
     } else if session.dataset().n_obs() > 0 || session.dataset().n_vars() > 0 {
         let message = "you must start with an empty dataset";
         return Err(SessionError::runtime(18, message));
@@ -98,6 +98,7 @@ fn parse_dictionary(text: &[u8]) -> Result<(String, Option<String>, usize), Sess
             read.extend(words(&line[..*at]));
             ends_specification(&read)
         });
+        let has_comment = comment.is_some();
         let line = &line[..comment.map_or(line.len(), |(at, _)| at)];
         read.truncate(before);
         read.extend(words(line));
@@ -107,9 +108,18 @@ fn parse_dictionary(text: &[u8]) -> Result<(String, Option<String>, usize), Sess
         if end.is_some() {
             return Ok((specifications, own_file, header_lines + at + 1));
         }
+        // A comment also ends the specification before it.
+        if has_comment {
+            read.push(SPECIFICATION_END);
+            specifications.push_str(SPECIFICATION_END);
+            specifications.push(' ');
+        }
     }
     Err(invalid())
 }
+
+/// Stands for a comment: no specification goes on behind it.
+const SPECIFICATION_END: &str = "*";
 
 /// Whether a new specification can start behind `words`: they end with a column, `/`, `:`, or a
 /// number and `lines` or `first`, where that number is no column of a variable.
@@ -119,7 +129,7 @@ fn ends_specification(words: &[&str]) -> bool {
         [before @ .., count, word] if is_number(count) && is_line_word(word) => {
             ends_specification(before)
         }
-        [.., word] => matches!(*word, "/" | ":") || is_number(word),
+        [.., word] => matches!(*word, "/" | ":" | SPECIFICATION_END) || is_number(word),
         [] => true,
     }
 }
@@ -158,7 +168,9 @@ fn parse_specifications(text: &str, layout: &mut RawLayout) -> Result<(), Sessio
     let (mut lines, mut line, mut last_line) = (None, 0, 0);
     let mut at = 0;
     while at < words.len() {
-        if word(at) == "/" {
+        if word(at) == SPECIFICATION_END {
+            at += 1;
+        } else if word(at) == "/" {
             line += 1;
             last_line = last_line.max(line);
             at += 1;

@@ -2,7 +2,7 @@ pub mod ado_loader;
 pub mod ado_spine;
 pub(crate) mod ado_support;
 mod ado_vectors;
-mod by_groups;
+pub(crate) mod by_groups;
 pub mod control_flow;
 pub(crate) mod exact_digits;
 pub mod expr;
@@ -1058,6 +1058,16 @@ fn dispatch_with_by_prefix(
             "teffects replay may not be combined with by",
         ));
     }
+    // Black-box Stata 19.5: without observations there is no group, and a built-in command is not
+    // even read then (`by g: generate y = 1` makes no variable). `egen` is a program that runs once.
+    let runs_in_groups = matches!(
+        class,
+        ByClass::OneCall | ByClass::PerGroup | ByClass::PerGroupMasked
+    );
+    let is_egen = matches!(cmd_lower.as_str(), "egen" | "gegen" | "ereplace");
+    if runs_in_groups && !is_egen && session.dataset().n_obs() == 0 {
+        return Ok(Flow::Normal);
+    }
     // Black-box Stata 19.5: `by`/`bysort` forbids `in` on the prefixed command, except when
     // `eststo:` wraps an inner command (`bysort g: eststo: reg y x in 1/5` succeeds, while
     // `bysort g: eststo in 1/5: ...` fails during `eststo` head parsing), and on a program, whose
@@ -1067,6 +1077,16 @@ fn dispatch_with_by_prefix(
         && let Ok((_, _, Some(_))) = crate::commands::extract_if_in(main)
     {
         return Err(SessionError::runtime(190, "in may not be combined with by"));
+    }
+    // The panels that `xtsum, i()` declares would be lost: each group runs on a copy of its rows.
+    if cmd_lower == "xtsum"
+        && class == ByClass::PerGroup
+        && let Ok(clauses) = relocate_clauses(rest, &cmd_lower)
+        && let Ok(given) =
+            crate::commands::parse_options(crate::commands::split_options(&clauses).1)
+        && given.iter().any(|option| option.raw_name == "i")
+    {
+        return Err(SessionError::not_implemented("by ...: xtsum, i()"));
     }
     match class {
         ByClass::OneCall => {
@@ -1312,15 +1332,15 @@ fn write_error_of_group(session: &mut StataSession, err: &SessionError) {
     }
 }
 
-/// Print `header` below a rule. Black-box Stata 19.5: with a blank line in front, which `count` has
-/// only for its first group.
+/// Print the `header` of a group below a rule. Black-box Stata 19.5: with a blank line in front,
+/// which `count` has only for its first group.
 fn write_by_header(session: &mut StataSession, header: &str, blank_line: bool) {
     if blank_line {
         session.write_output_line("");
     }
     let rule = "-".repeat(session.linesize());
     session.write_output_line(&rule);
-    session.write_output_line(header);
+    session.write_smcl(&format!("{header}\n"), false);
 }
 
 /// Conservative check for whether `body` references Stata's `e(...)` or `r(...)` namespace (e.g.
@@ -1595,7 +1615,7 @@ fn run_by_masked(
 
 /// Execute `f` with TS-operated varlist tokens (`d.x`, `L(1/2).x`, `L.x*`, `L.(x y)`, `d.abbr`)
 /// rewritten to canonical temporary columns materialized for the duration of the command.
-fn run_with_ts_varlist(
+pub(crate) fn run_with_ts_varlist(
     session: &mut StataSession,
     rest: &str,
     data_unchanged: bool,
@@ -2146,13 +2166,7 @@ fn run_command(
         "xtset" => crate::commands::panel::exec_xtset(session, rest)?,
         "iis" => crate::commands::panel::exec_iis(session, rest)?,
         "tis" => crate::commands::panel::exec_tis(session, rest)?,
-        "xtsum" => run_with_ts_varlist(
-            session,
-            rest,
-            true,
-            true,
-            crate::commands::panel::exec_xtsum,
-        )?,
+        "xtsum" => crate::commands::panel::exec_xtsum(session, rest)?,
         "xtdes" | "xtdesc" | "xtdescr" | "xtdescri" | "xtdescrib" | "xtdescribe" => {
             crate::commands::panel::exec_xtdescribe(session, rest)?
         }
@@ -4868,7 +4882,31 @@ fn exec_frame_command(
             if name.is_empty() {
                 return Err(SessionError::syntax("frame drop requires a frame name"));
             }
-            session.frame_drop(name)?;
+            if name.contains(',') || name.split_whitespace().any(|w| matches!(w, "if" | "in")) {
+                return Err(SessionError::runtime(101, format!("{name} not allowed")));
+            }
+            // Black-box Stata 19.5: names and patterns without a frame count only if none has one.
+            // Nothing is dropped if the current frame is among them.
+            let mut names: Vec<String> = session.frame_names();
+            names.retain(|frame| {
+                (name.split_whitespace())
+                    .any(|pattern| crate::commands::wildcard_match(pattern, frame))
+            });
+            if names.is_empty() {
+                return Err(SessionError::runtime(
+                    111,
+                    format!("frame {name} not found"),
+                ));
+            }
+            if names
+                .iter()
+                .any(|frame| frame == session.current_frame_name())
+            {
+                return Err(SessionError::runtime(119, "cannot drop current frame"));
+            }
+            for frame in &names {
+                session.frame_drop(frame)?;
+            }
             Ok(Flow::Normal)
         }
         "rename" => {
@@ -4982,6 +5020,7 @@ fn exec_frame_command(
                 crate::commands::eval_row_mask(session, if_expr.as_deref(), in_range.as_ref())?;
             let mut subset = session.dataset().clone();
             subset.retain_rows(&mask)?;
+            subset.set_active_sample(None)?;
             // A new frame without observations never had one.
             subset.set_former_row(crate::dataset::FormerRow::default());
             let all_names: Vec<String> =

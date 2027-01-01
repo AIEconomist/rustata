@@ -17,6 +17,7 @@ pub mod bootstrap;
 mod censor_limits;
 pub mod cloglog;
 pub mod cnsreg;
+mod coefficient_table;
 pub mod community_iv;
 pub mod count_censored;
 mod count_rows;

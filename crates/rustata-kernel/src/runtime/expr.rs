@@ -413,6 +413,11 @@ pub(crate) fn expr_counts_rows(expr: &Expr) -> bool {
     }
 }
 
+/// Whether the order of the rows matters to `expr`: it counts rows, takes lags or draws random numbers.
+pub(crate) fn order_matters(expr: &Expr) -> bool {
+    expr_counts_rows(expr) || expr_has_ts_term(expr) || num_fns::draws(expr)
+}
+
 /// Whether `expr` may read the variable `name`. A name in an expression can be an abbreviation.
 #[must_use]
 pub(crate) fn expr_may_read(expr: &Expr, name: &str) -> bool {

@@ -34,6 +34,7 @@ use std::sync::Arc;
 use crate::byte_text::display_text;
 use crate::commands::community_helpers::format_cell;
 use crate::commands::data_glue::{collapse_percentile, detail_percentile};
+use crate::commands::inspect::{fit_cell, screen_width};
 use crate::commands::vars_egen::lookup_value_label;
 use crate::commands::{
     RowSelection, abbreviated_variable_index, eval_row_mask, eval_row_selection, extract_if_in,
@@ -2074,7 +2075,7 @@ fn exec_append(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
         (0..specs.len()).map(|_| vec![None; n_files + 1]).collect();
     #[cfg(not(target_arch = "wasm32"))]
     let threads = session.processors();
-    let mut master_owned = std::mem::take(session.dataset_mut());
+    let mut master_owned = session.exchange_dataset(StataDataset::new());
     let mut stored_samples = master_owned.take_stored_samples();
     stored_samples.add_rows(n_master, total);
     for var in master_owned.into_variables() {
@@ -4315,10 +4316,11 @@ fn note_reshape_labels(
     j_var: &StataVariable,
     long_vars: &[&StataVariable],
 ) -> Vec<(String, Vec<u8>)> {
-    let mut notes = vec![(
-        "__JVarLab".to_string(),
-        j_var.label_raw_bytes().unwrap_or_default().to_vec(),
-    )];
+    let mut notes = Vec::new();
+    // Without a label of `j`, one from an earlier `reshape wide` stays.
+    if let Some(label) = j_var.label_raw_bytes() {
+        notes.push(("__JVarLab".to_string(), label.to_vec()));
+    }
     let mut numbered = 0;
     for var in long_vars {
         let Some(label) = var.label_raw_bytes() else {
@@ -4358,6 +4360,36 @@ fn note_reshape_labels(
     notes
 }
 
+/// Notes the labels as soon as `reshape wide` has seen that `j` has no missing values, so that they
+/// stay when it stops later. A variable that does not exist ends the list; with `favor memory` it
+/// means that nothing is noted.
+fn keep_reshape_labels(
+    session: &mut StataSession,
+    j_name: &str,
+    long_names: impl Iterator<Item = String>,
+    favor_memory: bool,
+) {
+    let ds = session.dataset();
+    let j_var = ds.variable(j_name);
+    let Some(j_var) = j_var.filter(|j| !has_missing(ds, j)) else {
+        return;
+    };
+    let long_vars: Vec<_> = long_names.map(|name| ds.variable(&name)).collect();
+    if favor_memory && long_vars.iter().any(Option::is_none) {
+        return;
+    }
+    let long_vars: Vec<_> = long_vars.into_iter().map_while(|var| var).collect();
+    let notes = note_reshape_labels(ds, j_var, &long_vars);
+    let ds = session.dataset_mut();
+    for (name, value) in notes {
+        ds.set_characteristic_bytes(CHAR_TARGET_DTA, name, value);
+    }
+}
+
+fn has_missing(ds: &StataDataset, var: &StataVariable) -> bool {
+    (0..ds.n_obs()).any(|row| Cell::of(var.data(), row).is_missing())
+}
+
 /// Takes the variable label of `name` out of what `reshape wide` noted.
 fn take_long_label(chars: &mut BTreeMap<(String, String), Vec<u8>>, name: &str) -> Option<Vec<u8>> {
     let key = |name: String| (CHAR_TARGET_DTA.to_string(), name);
@@ -4387,10 +4419,12 @@ fn parse_j_value_label(noted: &[u8]) -> BTreeMap<i32, Vec<u8>> {
         .collect()
 }
 
-/// The names of the value labels that the variables of `ds` have. `reshape` drops the others.
-fn attached_value_labels(ds: &StataDataset) -> HashSet<String> {
+/// The names of the value labels that the variables of `ds` with `stays` have. `reshape` drops the
+/// others.
+fn attached_value_labels(ds: &StataDataset, stays: impl Fn(&str) -> bool) -> HashSet<String> {
     let names = ds.variables().iter();
     names
+        .filter(|var| stays(&var.name))
         .filter_map(|var| var.value_label_name.clone())
         .collect()
 }
@@ -4427,7 +4461,27 @@ fn exec_reshape(session: &mut StataSession, rest: &str) -> Result<(), SessionErr
     match lower.as_str() {
         "long" => {
             let args = if tail.trim().is_empty() {
-                load_reshape_args_from_chars(session)?
+                let args = load_reshape_args_from_chars(session)?;
+                let ds = session.dataset();
+                // With a variable `j`, the data are long already.
+                if let Some(j_var) = args.j_name.as_deref().and_then(|j| ds.variable(j)) {
+                    if j_var.storage_type().is_string() != args.string {
+                        return Err(SessionError::type_mismatch("type mismatch"));
+                    }
+                    if has_missing(ds, j_var) {
+                        let message = format!("variable {} contains missing values", j_var.name);
+                        return Err(SessionError::runtime(498, message));
+                    }
+                    for name in args.i_raw.iter().flat_map(|i| i.split_whitespace()) {
+                        if ds.variable(name).is_none() {
+                            let message = format!("variable {name} not found");
+                            return Err(SessionError::runtime(111, message));
+                        }
+                    }
+                    session.write_output_line("(data already long)");
+                    return Ok(());
+                }
+                args
             } else {
                 let (main, _) = split_options(tail);
                 if main.trim().is_empty() {
@@ -5618,8 +5672,15 @@ fn reshape_long(session: &mut StataSession, mut args: ReshapeArgs) -> Result<(),
     long.set_sort_keys(sort_keys);
     if !favor_memory {
         detach_undefined_value_labels(&mut long)?;
-        // Those of the wide variables stay, even if no long variable has them.
-        drop_unattached_value_labels(&mut long, &attached_value_labels(ds));
+        // Those of the wide variables stay, even if no long variable has them, but not those of
+        // variables that `reshape xi` leaves out.
+        let stays = |name: &str| {
+            let is_listed = |set: &HashSet<&str>| set.contains(name);
+            i_set.contains(name)
+                || wide_names.contains(name)
+                || xi_set.as_ref().is_none_or(is_listed)
+        };
+        drop_unattached_value_labels(&mut long, &attached_value_labels(ds, stays));
     }
     if let Some((name, noted)) = j_value_label {
         long.set_variable_value_label(&j_name, Some(name.clone()))?;
@@ -5727,6 +5788,8 @@ fn reshape_wide(session: &mut StataSession, mut args: ReshapeArgs) -> Result<(),
                     .collect();
             }
             Err((err, clear_xij)) => {
+                let names = args.raw_stubs_text.split_whitespace();
+                keep_reshape_labels(session, &j_name, names.map(str::to_string), favor_memory);
                 write_partial_reshape_chars(
                     session,
                     &[
@@ -5770,6 +5833,8 @@ fn reshape_wide(session: &mut StataSession, mut args: ReshapeArgs) -> Result<(),
         ],
         false,
     );
+    let long_names = args.stubs.iter().map(Stub::long_name);
+    keep_reshape_labels(session, &j_name, long_names, favor_memory);
     // Validate non-expanded stubs (`@`, `atwl()`, or stepwise `from_chars`):
     // - Under `favor speed`: scan all stub long names with Pass-2 first (`c*` -> `r(101)`,
     //   `a*` -> `r(111)`, `(a1@)`/`1bad@`/`a.b@` -> `r(198)`), then fail missing exact column
@@ -6087,16 +6152,6 @@ fn reshape_wide(session: &mut StataSession, mut args: ReshapeArgs) -> Result<(),
     let duplicate = groups_of_key.keys().enumerate().any(|(at, key)| {
         rows_of_key(key).any(|row| std::mem::replace(&mut last_key[group_of_row[row]], at) == at)
     });
-    let present_long_vars: Vec<&StataVariable> =
-        found_long_vars.iter().flatten().copied().collect();
-    let label_notes = note_reshape_labels(ds, j_var, &present_long_vars);
-    // These two errors leave the notes behind.
-    let keep_notes = |session: &mut StataSession, notes: Vec<(String, Vec<u8>)>| {
-        for (name, value) in notes {
-            let ds = session.dataset_mut();
-            ds.set_characteristic_bytes(CHAR_TARGET_DTA, name, value);
-        }
-    };
     // Under `favor speed`, Stata detects both rc-9 conditions by sorting in place; under
     // `favor memory`, it preserves the original dataset order and `: sortedby`.
     if duplicate {
@@ -6105,7 +6160,6 @@ fn reshape_wide(session: &mut StataSession, mut args: ReshapeArgs) -> Result<(),
             order.push(j_name.clone());
             crate::commands::data::exec_sort(session, &order.join(" "))?;
         }
-        keep_notes(session, label_notes);
         return Err(SessionError::runtime(
             9,
             format!(
@@ -6133,7 +6187,6 @@ fn reshape_wide(session: &mut StataSession, mut args: ReshapeArgs) -> Result<(),
             order.push(j_name.clone());
             crate::commands::data::exec_sort(session, &order.join(" "))?;
         }
-        keep_notes(session, label_notes);
         return Err(SessionError::runtime(9, message));
     }
     let observed_set: HashSet<&JValue> = j_values.iter().collect();
@@ -6420,14 +6473,6 @@ fn reshape_wide(session: &mut StataSession, mut args: ReshapeArgs) -> Result<(),
         }
         vars.push(var_like(var, gather_column(var.data(), &first_rows)));
     }
-    for (name, value) in label_notes {
-        let key = (CHAR_TARGET_DTA.to_string(), name);
-        if value.is_empty() {
-            chars.remove(&key);
-        } else {
-            chars.insert(key, value);
-        }
-    }
     let stored_name_vars: Vec<(String, String)> = ds
         .stored_samples()
         .keys()
@@ -6539,7 +6584,7 @@ fn reshape_wide(session: &mut StataSession, mut args: ReshapeArgs) -> Result<(),
         names.into_iter().map(str::to_string).collect()
     } else {
         detach_undefined_value_labels(&mut wide)?;
-        attached_value_labels(&wide)
+        attached_value_labels(&wide, |_| true)
     };
     drop_unattached_value_labels(&mut wide, &attached);
     session.set_dataset(wide);
@@ -7410,6 +7455,10 @@ fn exec_joinby(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
     let using_raw = using.ok_or_else(|| SessionError::syntax("using required"))?;
     let using_ds = load_using_file(session, &using_raw)?;
     let master = session.dataset();
+    if using_ds.n_obs() == 0 {
+        let rc = if varlist.trim().is_empty() { 198 } else { 111 };
+        return Err(SessionError::runtime(rc, "using data have no observations"));
+    }
     let keys: Vec<String> = if varlist.trim().is_empty() {
         master
             .variables()
@@ -8671,10 +8720,12 @@ pub fn exec_stack(session: &mut StataSession, rest: &str) -> Result<(), SessionE
     Ok(())
 }
 
-/// The line `-> g = 1, h = a` in front of the results of the group that starts at `row`.
+/// The line `-> g = 1, h = a` in front of the results of the group that starts at `row`, as
+/// `display` takes it.
 ///
-/// Black-box Stata 19.5: values stand in their format or as their value label, and a long string
-/// is cut to 40 characters.
+/// Black-box Stata 19.5: values stand in their format or as their value label without the blanks
+/// around it. A string that is wider than 40 columns ends in `..`, and `display` reads its
+/// directives.
 #[must_use]
 pub fn by_group_header(ds: &StataDataset, by_vars: &[String], row: usize) -> String {
     let part = |name: &String| {
@@ -8682,21 +8733,29 @@ pub fn by_group_header(ds: &StataDataset, by_vars: &[String], row: usize) -> Str
         let value = var.data().get(row)?;
         let text = match &value {
             StataValue::Numeric(number) => match lookup_value_label(ds, var, *number) {
-                Some(label) => display_text(label).into_owned(),
+                Some(label) => without_directives(display_text(label).trim_ascii()),
                 None => format_cell(*number, &var.display_format).trim().to_string(),
             },
             text => {
                 let text = String::from_utf8_lossy(text.as_bytes_if_string()?);
-                match text.char_indices().nth(40) {
-                    Some(_) => text.chars().take(38).chain("..".chars()).collect(),
-                    None => text.into_owned(),
-                }
+                let width = screen_width(&text).min(40);
+                fit_cell(&text, width, true)
             }
         };
         Some(format!("{name} = {text}"))
     };
     let parts: Vec<String> = by_vars.iter().filter_map(part).collect();
     format!("-> {}", parts.join(", "))
+}
+
+/// `text` for `display`, which is to print its braces.
+fn without_directives(text: &str) -> String {
+    let brace = |ch: char| match ch {
+        '{' => "{c -(}".to_string(),
+        '}' => "{c )-}".to_string(),
+        ch => ch.to_string(),
+    };
+    text.chars().map(brace).collect()
 }
 
 #[cfg(test)]

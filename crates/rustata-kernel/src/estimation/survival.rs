@@ -8744,7 +8744,7 @@ fn streg_null_start(
 
 /// Post Stata's 9-row `r(table)` (including `_diparm1` transformed auxiliary parameter columns
 /// for Weibull / Lognormal / Loglogistic) and table metadata after `streg` fit or replay.
-pub(super) fn post_streg_r_table(
+fn store_streg_r_table(
     est: &EstimationResult,
     dist: StregDist,
     session: &mut StataSession,
@@ -8843,6 +8843,20 @@ pub(super) fn post_streg_r_table(
             "PT_k_ctitles",
             StataScalar::from_f64(if banner { 2.0 } else { 1.0 }),
         );
+    }
+}
+
+/// [`store_streg_r_table`] with the table on screen.
+pub(super) fn post_streg_r_table(
+    est: &EstimationResult,
+    dist: StregDist,
+    session: &mut StataSession,
+    level: f64,
+    display: crate::estimation::result::DisplayOptions,
+) {
+    store_streg_r_table(est, dist, session, level, display);
+    if !display.notable {
+        super::coefficient_table::show_stored_table(session, level, Default::default());
     }
 }
 
@@ -9602,7 +9616,10 @@ fn exec_streg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessio
             est.replay_display_as(session, "streg", level, display)?;
             let mut r_display = display;
             r_display.notable = false;
-            post_streg_r_table(&est, prev_dist, session, level, r_display);
+            store_streg_r_table(&est, prev_dist, session, level, r_display);
+            if !display.notable {
+                super::coefficient_table::show_stored_table(session, level, Default::default());
+            }
             return Ok(());
         }
         return Err(SessionError::runtime(301, "last estimates not found"));

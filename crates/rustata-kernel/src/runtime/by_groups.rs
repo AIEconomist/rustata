@@ -33,9 +33,17 @@ pub(crate) enum MarkedGroup {
 impl GroupRows {
     /// The rows as they are now. That takes no look at the data as long as no row has come, gone
     /// or moved.
+    ///
+    /// Black-box Stata 19.5: the local `_byindex`, which the program may have changed, names the
+    /// variable with the numbers, and that one has to be a `long` or a `double`.
     pub(crate) fn now(&self, session: &StataSession) -> Result<MarkedGroup, SessionError> {
-        let numbers = session.dataset().variable(&self.variable);
-        let numbers = numbers.ok_or_else(|| no_marker(&self.variable))?;
+        let name = session.local_macro("_byindex").unwrap_or_default();
+        let numbers = session.dataset().variable(name);
+        let numbers = numbers.ok_or_else(|| no_marker(name))?;
+        if !matches!(numbers.data(), ColumnData::Long(_) | ColumnData::Double(_)) {
+            let text = format!("by marker variable {name} must be long or double");
+            return Err(SessionError::runtime(197, text));
+        }
         if let Some(range) = &self.range
             && numbers.cells_epoch() == self.cells
         {
@@ -143,7 +151,8 @@ impl NumberedGroups {
         Ok((first, rows))
     }
 
-    /// Drop the temporary variable. Black-box Stata 19.5: only from the current frame.
+    /// Drop the temporary variable. Black-box Stata 19.5: only from the current frame. It counts
+    /// as one of the temporary variables of the calling program, whose end drops it elsewhere.
     pub(crate) fn finish(self, session: &mut StataSession) {
         if session.dataset().variable_index(&self.variable).is_some() {
             let _ = session.dataset_mut().remove_variable(&self.variable);

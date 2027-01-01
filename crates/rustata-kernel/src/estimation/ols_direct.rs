@@ -1096,9 +1096,11 @@ pub(crate) fn regress_estimates(
 pub fn exec_regress(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     let mut prior: Option<EstimationSnapshot> = None;
     let mut clears_r = false;
+    session.typed_fit = format!("regress {rest}");
     let result = with_ts_columns(session, true, |session| {
         exec_regress_inner(session, rest, &mut prior, &mut clears_r)
     });
+    session.typed_fit.clear();
     if result.is_err() && clears_r {
         session.r_returns_mut().clear();
     }
@@ -1547,6 +1549,9 @@ fn exec_regress_from_parts(
 
     let n_rows = sample.n_kept();
     if n_rows == 0 || varlist_has_string {
+        if only.is_none() {
+            session.forget_other_samples();
+        }
         return Err(SessionError::runtime(2000, "no observations"));
     }
 

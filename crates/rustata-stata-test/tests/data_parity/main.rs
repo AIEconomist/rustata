@@ -11,6 +11,7 @@ mod c_values_in_expressions;
 mod coefficient_tables;
 #[path = "../common/mod.rs"]
 mod common;
+mod conditions_without_rows;
 mod crater_m1_parity;
 mod crater_m2_parity;
 mod crater_m3a_parity;
@@ -35,6 +36,7 @@ mod mata_display;
 mod number_functions;
 mod order_of_ties;
 mod over_groups;
+mod preserved_frames;
 mod printed_tables;
 mod program_calls;
 mod repeated_programs;

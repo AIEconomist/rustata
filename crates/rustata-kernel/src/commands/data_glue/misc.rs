@@ -389,7 +389,16 @@ fn note_targets(session: &StataSession, raw: &str) -> Result<Vec<String>, Sessio
     Ok(out)
 }
 
-/// `in #[/#]` of `notes drop|list`.
+/// The number of the last note as the end of a range.
+const LAST_NOTE: usize = usize::MAX;
+
+/// Whether note `i` of `count` is in `range`.
+fn is_in_notes(range: Option<(usize, usize)>, i: usize, count: usize) -> bool {
+    let end = |end| if end == LAST_NOTE { count } else { end };
+    range.is_none_or(|(lo, hi)| (end(lo)..=end(hi)).contains(&i))
+}
+
+/// `in #[/#]` of `notes drop|list`, where `f` and `l` are the first and the last note.
 fn note_range(text: &str) -> Result<(String, Option<(usize, usize)>), SessionError> {
     let lower = text.to_ascii_lowercase();
     let Some(pos) = lower
@@ -400,22 +409,17 @@ fn note_range(text: &str) -> Result<(String, Option<(usize, usize)>), SessionErr
     };
     let (head, range) = text.split_at(pos);
     let range = range.trim_start().trim_start_matches("in").trim();
-    let parse = |s: &str| {
-        s.trim()
-            .parse::<usize>()
-            .map_err(|_| SessionError::syntax(format!("in {range} invalid")))
+    let invalid = || SessionError::syntax(format!("in {range} invalid"));
+    let parse = |s: &str| match s.trim() {
+        "f" | "F" => Ok(1),
+        "l" | "L" => Ok(LAST_NOTE),
+        number => number.parse().map_err(|_| invalid()),
     };
-    let (lo, hi) = match range.split_once('/') {
-        Some((a, b)) => (
-            parse(a)?,
-            if b.trim() == "l" {
-                usize::MAX
-            } else {
-                parse(b)?
-            },
-        ),
-        None => (parse(range)?, parse(range)?),
-    };
+    let (lo, hi) = range.split_once('/').unwrap_or((range, range));
+    let (lo, hi) = (parse(lo)?, parse(hi)?);
+    if lo == 0 || lo > hi {
+        return Err(invalid());
+    }
     Ok((head.to_string(), Some((lo, hi))))
 }
 
@@ -425,7 +429,7 @@ fn list_notes(session: &mut StataSession, targets: &[String], range: Option<(usi
         let ds = session.dataset();
         let count = note_count(ds, target);
         let entries: Vec<(usize, String)> = (1..=count)
-            .filter(|i| range.is_none_or(|(lo, hi)| (lo..=hi).contains(i)))
+            .filter(|&i| is_in_notes(range, i, count))
             .filter_map(|i| {
                 ds.characteristic(target, &format!("note{i}"))
                     .map(|t| (i, t.to_string()))
@@ -460,7 +464,7 @@ fn exec_notes(session: &mut StataSession, rest: &str) -> Result<(), SessionError
                 let count = note_count(session.dataset(), &target);
                 let ds = session.dataset_mut();
                 for i in 1..=count {
-                    if range.is_none_or(|(lo, hi)| (lo..=hi).contains(&i)) {
+                    if is_in_notes(range, i, count) {
                         ds.remove_characteristic(&target, &format!("note{i}"));
                     }
                 }
@@ -473,6 +477,11 @@ fn exec_notes(session: &mut StataSession, rest: &str) -> Result<(), SessionError
             return Ok(());
         }
         "renumber" => {
+            match tail.split_whitespace().collect::<Vec<_>>()[..] {
+                ["_all"] => return Err(SessionError::runtime(111, "variable _all not found")),
+                [_] => {}
+                _ => return Err(SessionError::syntax("notes renumber needs one name")),
+            }
             let target = note_target(session, tail)?;
             let count = note_count(session.dataset(), &target);
             let ds = session.dataset_mut();
@@ -506,22 +515,27 @@ fn exec_notes(session: &mut StataSession, rest: &str) -> Result<(), SessionError
             let Some((head, text)) = tail.split_once(':') else {
                 return Err(SessionError::syntax("notes replace requires `: text`"));
             };
-            let (var, range) = note_range(head)?;
-            let target = note_target(session, &var)?;
-            let Some((i, _)) = range else {
-                return Err(SessionError::syntax("notes replace requires in #"));
+            // Only a plain number is allowed here, and `01` is not the first note.
+            let words: Vec<&str> = head.split_whitespace().collect();
+            let &[var, "in", number] = &words[..] else {
+                return Err(SessionError::syntax(
+                    "notes replace requires a name and in #",
+                ));
             };
-            if session
-                .dataset()
-                .characteristic(&target, &format!("note{i}"))
-                .is_none()
-            {
-                return Err(SessionError::syntax(format!("{target} has no note {i}")));
+            if !number.bytes().all(|b| b.is_ascii_digit()) {
+                return Err(SessionError::syntax(format!("in {number} invalid")));
+            }
+            let target = note_target(session, var)?;
+            let note = format!("note{number}");
+            let is_there = session.dataset().characteristic(&target, &note).is_some();
+            if !is_there || text.trim().is_empty() {
+                session.write_output_line("  (no note replaced)");
+                return Ok(());
             }
             let raw = crate::byte_text::text_to_bytes(text.trim()).into_owned();
             session
                 .dataset_mut()
-                .set_characteristic_bytes(&target, format!("note{i}"), raw);
+                .set_characteristic_bytes(&target, note, raw);
             return Ok(());
         }
         _ => {}
