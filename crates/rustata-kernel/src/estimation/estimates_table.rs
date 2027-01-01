@@ -312,7 +312,7 @@ impl TextTable<'_> {
             false => vec![models.to_vec()],
         };
         for (level, models) in names.iter().enumerate() {
-            let cell = |model: &String| center(&abbreviated_name(model, self.width), self.width);
+            let cell = |model: &String| center(&abbreviated_name(model, self.width), self.width, 0);
             let cells: Vec<String> = models.iter().map(cell).collect();
             let name = if level + 1 == names.len() { name } else { "" };
             lines.push(self.line(&(right(name, self.name_width) + " "), &cells));

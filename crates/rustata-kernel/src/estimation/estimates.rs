@@ -17,6 +17,7 @@
 
 use std::collections::{HashMap, HashSet};
 
+use crate::commands::inspect::abbreviated_name;
 use crate::commands::result_tables::information_criteria;
 use crate::commands::{parse_options, split_options};
 use crate::dataset::{ColumnData, PackedByte, PackedCol, StataNum, StataVariable};
@@ -2725,10 +2726,10 @@ fn format_option(opts: &Options, name: &str) -> Result<Option<String>, SessionEr
     let Some(fmt) = opts.arg(name) else {
         return Ok(None);
     };
-    if !is_valid_stata_fmt_syntax(fmt) {
+    let is_numeric = fmt.starts_with('%') && !is_stata_string_fmt(fmt);
+    if !is_valid_stata_fmt_syntax(fmt) || is_numeric && parse_display_format(fmt).is_none() {
         return Err(SessionError::runtime(120, format!("invalid %fmt '{fmt}'")));
     }
-    let is_numeric = fmt.starts_with('%') && !is_stata_string_fmt(fmt);
     Ok(Some(if is_numeric { fmt } else { "%10.0g" }.to_string()))
 }
 
@@ -2756,7 +2757,7 @@ fn exec_estimates_table_inner(
     let (keep, drop) = (names("keep")?, names("drop")?);
     let (coded, eform, varlabel) = (has("coded"), has("eform"), has("varlabel"));
     let varwidth = width_option(&opts, "varwidth", 8)?;
-    let modelwidth = width_option(&opts, "modelwidth", 7)?.unwrap_or(7);
+    let modelwidth = width_option(&opts, "modelwidth", 7)?;
     let style = style_option(&opts)?;
     let show_baselevels = has("baselevels") || has("allbaselevels");
     let vsquish = has("vsquish");
@@ -3261,7 +3262,7 @@ fn exec_estimates_table_inner(
     let notes = notes.filter(|cell| cell.starts_with('(') && cell.ends_with(')'));
     let width = (widths.map(|fmt| display_width(&fmt)))
         .chain(notes.map(String::len))
-        .fold(modelwidth, usize::max);
+        .fold(modelwidth.unwrap_or(7), usize::max);
     if let Some(sm) = &stats_matrix {
         for (si, s) in stats.iter().enumerate() {
             let mut srow = Vec::with_capacity(m_count + 1);
@@ -3306,9 +3307,15 @@ fn exec_estimates_table_inner(
         let names = show.iter().map(|(stat, _)| format!("/{}", stat.name()));
         Some(format!("Legend: b{}", names.collect::<String>()))
     };
+    // The letters of a name in a coded table stand one below the other.
+    let shown_name = |m: &TableModel| match coded {
+        true => abbreviated_name(&m.name, modelwidth.unwrap_or(12)),
+        false => m.name.clone(),
+    };
+    let model_names: Vec<String> = models.iter().map(shown_name).collect();
     let table = TextTable {
         title: opts.arg("title"),
-        models: models.iter().map(|m| m.name.clone()).collect(),
+        models: model_names.clone(),
         rows: &docx_rows,
         name_width: varwidth.unwrap_or(if varlabel { 24 } else { 12 }),
         width: match (coded, star) {
@@ -3340,7 +3347,7 @@ fn exec_estimates_table_inner(
     }
     let mut docx_rows: Vec<Vec<String>> = docx_rows.into_iter().map(|(_, row)| row).collect();
     let end = star.map_or("", |_| NO_STARS);
-    let names: Vec<String> = models.iter().map(|m| m.name.clone() + end).collect();
+    let names: Vec<String> = model_names.iter().map(|name| name.clone() + end).collect();
     let mut headings = if coded {
         vertical_names(&names)
     } else {
@@ -3367,7 +3374,12 @@ fn exec_estimates_table_inner(
     r.set_matrix("coef", coef);
     let uses_stfmt = stats_matrix.iter().any(|sm| {
         let mut rows = stats.iter().zip(sm.values.chunks(m_count));
-        let is_blank = |cell: &MatrixCell| matches!(cell, MatrixCell::Missing(StataMissing::Z));
+        let is_blank = |cell: &MatrixCell| {
+            matches!(
+                cell,
+                MatrixCell::Missing(StataMissing::Z | StataMissing::Dot)
+            )
+        };
         rows.any(|(stat, row)| stat != "N" && !row.iter().all(is_blank))
     });
     if let Some(sm) = stats_matrix {
