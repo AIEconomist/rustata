@@ -89,7 +89,7 @@ fn draw_batch(session: &StataSession, out: &mut [f64]) -> Result<(), SessionErro
     session.rng_fill_uniform(out);
     if out.iter().any(|u| !u.is_finite()) {
         return Err(SessionError::not_implemented(
-            "bsample with a random-number generator state Rustata cannot draw from",
+            rustata_mata::stdlib::random::NO_DRAWS,
         ));
     }
     Ok(())
@@ -3231,7 +3231,7 @@ fn bootstrap_and_post(
                     run_on(session, source.copy(), &grown, &others)
                 };
                 let values = match result {
-                    Err(err) if err.is_interrupted() => return Err(err),
+                    Err(err) if err.ends_repetitions() => return Err(err),
                     Ok(n) if is_right(n.map(f64::floor)) && !rejects(session).unwrap_or(true) => {
                         evaluate(session)
                     }
@@ -3342,7 +3342,7 @@ fn bootstrap_and_post(
             session.set_output_enabled(prev_output);
             let mut values = match result {
                 Ok(()) if !rejects(session).unwrap_or(true) => evaluate(session),
-                Err(err) if err.is_interrupted() => return Err(err),
+                Err(err) if err.ends_repetitions() => return Err(err),
                 _ => vec![f64::NAN; k],
             };
             if values.iter().any(|v| !v.is_finite()) {

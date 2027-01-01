@@ -41,6 +41,7 @@ mod power_of_means;
 mod preserved_frames;
 mod printed_tables;
 mod program_calls;
+mod random_number_streams;
 mod repeated_programs;
 mod repeated_variables;
 mod row_order_invariant;

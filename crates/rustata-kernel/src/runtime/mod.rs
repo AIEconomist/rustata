@@ -4566,6 +4566,7 @@ fn exec_user_program(
     // Black-box Stata 19.5: a `version` statement inside a program holds only until the program
     // returns (callees inherit it; `c(version)` is the caller's again afterwards).
     let caller_versions = session.versions();
+    let caller_rng = session.rng_setting();
     session.set_arguments(args_text);
 
     let stream = control_flow::LineStream::of_program(program);
@@ -4574,6 +4575,7 @@ fn exec_user_program(
     });
     session.with_unnoted_spine(ado_spine::exit_program);
     session.set_versions(caller_versions);
+    session.select_rng(caller_rng);
     if let Some(saved) = sortpreserve {
         session.restore_at_program_end();
         end_sortpreserve(session, saved);

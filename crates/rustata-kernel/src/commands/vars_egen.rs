@@ -252,7 +252,7 @@ fn eval_numeric_exp_opt(
     }
     if !any_on && len > 0 {
         // Still type-check the expression (Stata evaluates it even when no row is selected).
-        let probe = eval_expr(&ast, session, Some(0))?;
+        let probe = session.without_drawing(|| eval_expr(&ast, session, Some(0)))?;
         if probe.is_string() {
             return Err(SessionError::type_mismatch("type mismatch"));
         }

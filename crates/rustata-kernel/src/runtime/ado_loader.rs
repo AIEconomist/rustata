@@ -8713,18 +8713,18 @@ pub(super) fn check_expression(
     check_expression_brackets(exp)?;
     // One observation shows the errors that do not depend on the values. The random-number
     // functions must not advance, and `regexs()` and `sum()` must not see it.
-    let rng = session.rng_state();
     let captures = session.last_regex_captures();
-    let value = match len {
-        Some(_) if !has_wrong_sign(exp.as_bytes()) => expression_value(session, exp),
-        _ => Err(SessionError::syntax("invalid expression")),
-    };
-    let checked = match value {
-        Ok(ValueKind::Number) => Ok(exp.len()),
-        Ok(kind) => Err(kind.refused_as_number()),
-        Err(error) => Err(first_expression_error(session, exp, is_last).unwrap_or(error)),
-    };
-    session.set_rng_state(rng);
+    let checked = session.without_drawing(|| {
+        let value = match len {
+            Some(_) if !has_wrong_sign(exp.as_bytes()) => expression_value(session, exp),
+            _ => Err(SessionError::syntax("invalid expression")),
+        };
+        match value {
+            Ok(ValueKind::Number) => Ok(exp.len()),
+            Ok(kind) => Err(kind.refused_as_number()),
+            Err(error) => Err(first_expression_error(session, exp, is_last).unwrap_or(error)),
+        }
+    });
     session.set_last_regex_captures(captures);
     super::expr_ext::reset_running_sums();
     checked

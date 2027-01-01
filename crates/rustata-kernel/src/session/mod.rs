@@ -5347,15 +5347,27 @@ impl StataSession {
         *self.rng.borrow_mut() = state;
     }
 
-    /// Runs a check whose draws do not count: the random numbers stay where they are.
-    pub(crate) fn without_moving_rng<T>(&self, check: impl FnOnce(&Self) -> T) -> T {
+    /// Runs `check`, which reads an expression and keeps no number of it: from a generator that
+    /// every expression can draw from, and without using up random numbers.
+    pub(crate) fn without_drawing<T>(&self, check: impl FnOnce() -> T) -> T {
         let before = self.rng.borrow().clone();
-        let checked = check(self);
-        if *self.rng.borrow() != before {
+        self.select_rng(crate::runtime::rng::RngSetting::Mt64);
+        let checked = check();
+        if self.rng.borrow().has_moved_since(&before) {
             self.note_rng_read();
-            *self.rng.borrow_mut() = before;
         }
+        self.set_rng_state(before);
         checked
+    }
+
+    /// `c(rng)`.
+    pub(crate) fn rng_setting(&self) -> crate::runtime::rng::RngSetting {
+        self.rng.borrow().setting()
+    }
+
+    /// `set rng`. Black-box Stata 19.5: what a program or a do-file sets holds until it ends.
+    pub(crate) fn select_rng(&self, setting: crate::runtime::rng::RngSetting) {
+        self.rng.borrow_mut().select(setting);
     }
 
     /// The state of the random numbers of `sort` (`c(sortseed)`).
@@ -5483,6 +5495,16 @@ impl StataSession {
     pub fn rng_is_supported(&self) -> bool {
         self.note_rng_read();
         self.rng.borrow().unsupported().is_none()
+    }
+
+    /// An error where [`Self::rng_is_supported`] is false, for commands that draw many numbers.
+    pub(crate) fn check_rng(&self) -> Result<(), SessionError> {
+        match self.rng_is_supported() {
+            true => Ok(()),
+            false => Err(SessionError::not_implemented(
+                rustata_mata::stdlib::random::NO_DRAWS,
+            )),
+        }
     }
 
     /// Borrow dataset, RNG, and active `by` context simultaneously for zero-overhead bulk loops.

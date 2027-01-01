@@ -2788,7 +2788,7 @@ fn element_text(
         let args = split_top_commas(&normalize_operands(inner, true)?);
         if let Some(args) = per_observation_args(session, &args, evaluated) {
             // Errors do not depend on the observation, and `el()` reports other codes.
-            without_drawing(session, value)?;
+            session.without_drawing(value)?;
             return Ok(format!("el({name}, {})", args.join(", ")));
         }
     }
@@ -2852,9 +2852,9 @@ fn matrix_function_text(
         && matches!(func, "el" | "rownumb" | "colnumb")
         && let Some(mut args) = per_observation_args(session, args, evaluated)
     {
-        let checked = without_drawing(session, value)?;
+        let checked = session.without_drawing(value)?;
         let first = strip_balanced_parens(&args[0]);
-        let text = || without_drawing(session, || eval_rewritten_scalar(session, first));
+        let text = || session.without_drawing(|| eval_rewritten_scalar(session, first));
         if expr_mentions_dataset_var(session, first) && matches!(text(), Ok(StataScalar::String(_)))
         {
             // The variable names the matrix, even one that is called like a matrix. Inside a
@@ -2916,15 +2916,6 @@ fn varies_by_observation(session: &StataSession, expr: &Expr) -> bool {
             _ => crate::expr::is_random_function(name) || args.iter().any(varies),
         },
     }
-}
-
-/// Run `check` without using up random draws, for an expression evaluated again for each
-/// observation.
-fn without_drawing<T>(session: &StataSession, check: impl FnOnce() -> T) -> T {
-    let rng = session.rng_state();
-    let checked = check();
-    session.set_rng_state(rng);
-    checked
 }
 
 /// An equation reference `[eq]`: `#k` or an equation name, which may hold `.` (community

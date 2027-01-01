@@ -4133,12 +4133,14 @@ pub(crate) fn exec_nested_script(
     // Black-box Stata 19.5: a `version` statement in a do-file holds only until the do-file
     // ends (`include` shares its caller's version instead).
     let caller_versions = session.versions();
+    let caller_rng = session.rng_setting();
     let outer_caller = session.replace_caller_version(session.version_num());
     let result = keep_else_state(session, |session| {
         execute_source_at_depth(session, &source_name, &source, None, ctx.depth + 1, false)
     });
     session.replace_caller_version(outer_caller);
     session.set_versions(caller_versions);
+    session.select_rng(caller_rng);
     session.pop_ado_context();
     session.set_output_enabled(prev_output);
     session.drop_local_frame();

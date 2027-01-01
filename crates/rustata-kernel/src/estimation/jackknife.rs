@@ -1211,7 +1211,7 @@ impl Call {
                 self.change_weights(session, higher)?;
             }
             match result {
-                Err(err) if err.is_interrupted() => return Err(err),
+                Err(err) if err.ends_repetitions() => return Err(err),
                 Err(_) => return Ok(None),
                 Ok(()) => {}
             }
