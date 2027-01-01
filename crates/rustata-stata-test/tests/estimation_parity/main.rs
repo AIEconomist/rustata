@@ -12,6 +12,7 @@ mod anova_many_rows;
 mod areg;
 mod areg_cluster_parity;
 mod calendar_year_likelihood_parity;
+mod clustered_hc_parity;
 mod coefficient_table_parity;
 mod collinear_levels;
 #[path = "../common/mod.rs"]
@@ -38,6 +39,7 @@ mod iweight_counts_parity;
 mod matrix_estimates_callee_parity;
 mod me_margins_parity;
 mod mi_estimate_table_parity;
+mod missing_times_parity;
 mod multiple_comparisons;
 mod multivariate_tables_parity;
 mod old_version_mixed_parity;
