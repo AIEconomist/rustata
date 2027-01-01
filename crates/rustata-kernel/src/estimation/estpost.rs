@@ -1797,6 +1797,11 @@ fn estpost_tabulate(session: &mut StataSession, rest: &str) -> Result<(), Sessio
         if rows.is_empty() {
             return Err(SessionError::runtime(2000, "no observations"));
         }
+        if first_twoway_opt.is_some()
+            && let Some(error) = kind.and_then(crate::commands::vars_egen::weight_without_tests)
+        {
+            return Err(error);
+        }
         let n_unweighted = rows.len() as f64;
         let raw_wsum: f64 = rows.iter().map(|&row| weights[row]).sum();
         let w_scale = if kind == Some(WeightKind::Analytic) {
@@ -1825,14 +1830,6 @@ fn estpost_tabulate(session: &mut StataSession, rest: &str) -> Result<(), Sessio
         // Compute requested two-way association / independence tests before mutating `e()`.
         let mut test_scalars: Vec<(&'static str, f64)> = Vec::new();
         if want_exact {
-            if matches!(
-                kind,
-                Some(WeightKind::Analytic) | Some(WeightKind::Importance)
-            ) {
-                return Err(SessionError::syntax(
-                    "exact not allowed with aweights/iweights",
-                ));
-            }
             if r_count > 2 || c_count > 2 {
                 return Err(SessionError::not_implemented(
                     "estpost tabulate, exact on tables larger than 2x2",

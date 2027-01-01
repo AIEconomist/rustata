@@ -2335,37 +2335,51 @@ fn ext_matrix_names(
     Ok(names.join(" "))
 }
 
-/// `: label lblname|(varname) value [maxlength] [, strict]`.
+/// `: label lblname|(varname) value [length] [, strict]` and `: label lblname|(varname) maxlength`.
+/// Black-box Stata 19.5: `length` cuts only a label, not the value that stands in for a missing one.
 fn ext_value_label(session: &StataSession, rest: &str) -> Result<String, SessionError> {
-    let (main, opts_raw) = split_options(rest);
-    let strict = opts_raw.trim().eq_ignore_ascii_case("strict");
-    let (lbl, tail) = split_word(main);
-    let (value_text, tail) = split_word(tail);
-    let max_len: Option<usize> = tail.trim().parse().ok();
+    let invalid = || SessionError::syntax("invalid syntax");
+    let (main, option) = split_options(rest);
+    let option = option.trim();
+    if !"strict".starts_with(option) {
+        return Err(SessionError::option_not_allowed(option));
+    }
     let ds = session.dataset();
-    let label_name = if let Some(var) = lbl.strip_prefix('(').and_then(|s| s.strip_suffix(')')) {
-        lookup_variable(session, var)?.value_label_name.clone()
-    } else {
-        Some(lbl.to_string())
-    };
-    let entry_bytes = label_name.as_deref().and_then(|name| {
-        let v: f64 = value_text.parse().ok()?;
-        if v.fract() != 0.0 {
-            return None;
+    let (label_name, tail) = match main.trim_start().strip_prefix('(') {
+        Some(inner) => {
+            let (var, tail) = inner.split_once(')').ok_or_else(invalid)?;
+            let var = lookup_variable(session, var.trim())?;
+            (var.value_label_name.as_deref(), tail)
         }
-        ds.value_label_entry_bytes(name, i32::try_from(v as i64).ok()?)
-    });
-    let raw: Vec<u8> = match entry_bytes {
-        Some(b) => b.to_vec(),
-        None if strict => Vec::new(),
-        None => crate::byte_text::text_to_bytes(value_text).into_owned(),
+        None => {
+            let (name, tail) = split_word(main);
+            (Some(name), tail)
+        }
     };
-    let truncated = match max_len {
-        Some(n) => crate::byte_text::truncate_label_bytes(&raw, n),
-        None => raw,
+    let (value_text, tail) = split_word(tail);
+    let length_text = tail.trim();
+    if value_text == "maxlength" && length_text.is_empty() && option.is_empty() {
+        let texts = label_name.and_then(|name| ds.value_labels().get(name));
+        let lengths = texts.into_iter().flat_map(|texts| texts.values());
+        let longest = lengths.map(|text| crate::byte_text::display_text(text).chars().count());
+        return Ok(longest.max().unwrap_or(0).to_string());
+    }
+    let value = stata_number(value_text.as_bytes()).ok_or_else(invalid)?;
+    let length = match length_text.strip_prefix('+').unwrap_or(length_text) {
+        "" if length_text.is_empty() => usize::MAX,
+        digits => digits.parse().map_err(|_| invalid())?,
     };
+    let code = crate::commands::vars_egen::label_key(value);
+    let label = label_name
+        .zip(code)
+        .and_then(|(name, code)| ds.value_label_entry_bytes(name, code));
+    let Some(label) = label else {
+        let shown = if option.is_empty() { value_text } else { "" };
+        return Ok(shown.to_string());
+    };
+    let label = crate::byte_text::truncate_label_bytes(label, length);
     // Stata drops the blanks at the end, also those that truncation leaves there.
-    let text = crate::byte_text::bytes_to_text(&truncated);
+    let text = crate::byte_text::bytes_to_text(&label);
     Ok(text.trim_end_matches(' ').to_string())
 }
 

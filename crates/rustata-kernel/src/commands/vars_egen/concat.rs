@@ -16,11 +16,9 @@ struct NumberStyle<'a> {
 impl NumberStyle<'_> {
     fn write(&self, number: StataNum, label: Option<&str>, out: &mut Vec<u8>) {
         if self.decode
-            && let StataNum::Finite(value) = number
             && let Some(name) = label
-            && let Some(text) = self
-                .data
-                .value_label_entry_bytes(name, value.round() as i32)
+            && let Some(code) = label_key(number)
+            && let Some(text) = self.data.value_label_entry_bytes(name, code)
         {
             let length = self.max_length.unwrap_or(text.len()).min(text.len());
             out.extend_from_slice(&text[..length]);
