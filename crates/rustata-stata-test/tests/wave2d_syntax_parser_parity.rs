@@ -24263,6 +24263,26 @@ foreach command in "regress y2 L.x" "summarize x" {
     capture statsby r(r2), by(g) saving(groups, replace): `command'
     frame post out ("`command': `: sortedby'") (_rc) (id[1])
 }
+* Without by(), and for a command that takes no `in`, the data keep their order.
+program ifonly, rclass
+    syntax [if]
+    summarize x `if' [aw=_n]
+    return scalar m = r(mean)
+    return scalar f = id[1]
+end
+foreach by in "" "by(g)" "by(g) total" {
+    foreach command in "a=id[1]: summarize x [aw=_n]" "f=r(f): ifonly" {
+        gettoken list run : command, parse(":")
+        preserve
+        sort x id
+        quietly statsby `list', `by' saving(groups, replace) `run'
+        frame post out ("`by' `command' `: sortedby'") (id[1]) (id[60])
+        use groups, clear
+        rename (`=word(subinstr("`list'", "=", " ", 1), 1)') value
+        frame post out ("values") (value[1]) (value[_N])
+        restore
+    }
+}
 * A time or panel variable that is gone does not sort the data.
 quietly bysort o (id): gen place = _n
 foreach gone in o place {
@@ -24289,6 +24309,39 @@ foreach list in `"m=s=="even""' `"m=(s=="even")"' {
 foreach options in "by" "by(, missing)" "by( )" {
     tried statsby r(mean), `options' clear: summarize x
 }
+* The marks of the sample move with the rows, and go with the results.
+program small, eclass
+    syntax [if] [in]
+    quietly summarize g `if' `in'
+    if r(min) < 2 quietly regress y2 x `if' `in'
+    else ereturn clear
+end
+program marks, eclass
+    syntax [if] [in]
+    marksample touse
+    ereturn post, esample(`touse')
+end
+program clears, eclass
+    syntax [if] [in]
+    ereturn clear
+end
+program large, eclass
+    syntax [if] [in]
+    quietly summarize g `if' `in'
+    if r(min) > 2 quietly regress y2 x `if' `in'
+    else ereturn clear
+end
+foreach command in "regress y2 x [aw=_n] if z > 3" "small" "marks" "clears" "large" "summarize x" {
+    preserve
+    sort x id
+    quietly regress y1 z if z > 5
+    if strpos("`command'", "z > 3") quietly replace g = .
+    quietly statsby n=1, by(g) total saving(groups, replace): `command'
+    quietly summarize z if e(sample)
+    frame post out ("sample of `command': `e(cmd)'") (r(N)) (r(mean))
+    restore
+}
+tried statsby m="r(mean)"+1, by(g) clear: summarize x
 * The total is the last fit if there is no group. Matrices alone are results too.
 program matrices, eclass
     ereturn clear

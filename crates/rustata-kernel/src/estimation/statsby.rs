@@ -497,8 +497,8 @@ fn time_keys(data: &StataDataset) -> Option<Vec<usize>> {
     keys.map(|name| data.variable_index(name)).collect()
 }
 
-/// Black-box Stata 19.5: `tsset` data are sorted by their panel and time where other data are sorted by
-/// the group, see [`sort_by_group`].
+/// Black-box Stata 19.5: once a command that takes an `in` has run on all of them, `tsset` data are
+/// sorted by their panel and time, where other data are sorted by the group ([`sort_by_group`]).
 fn sort_by_time(
     session: &StataSession,
     data: &mut StataDataset,
@@ -606,6 +606,10 @@ pub fn exec_statsby(
         let weight = extract_raw_weight_clause(&mask_strings(&main)).1;
         if if_expr.is_some() || in_range.is_some() || weight.is_some() {
             return Err(SessionError::runtime(101, "if, in and weights not allowed"));
+        }
+        if extract_if_in(&main)?.2.is_some() && time_keys(session.dataset()).is_none() {
+            let what = "statsby \"command in ...\" for data without a time variable";
+            return Err(SessionError::not_implemented(what));
         }
         if exp_text.trim().is_empty() || find_top_level(&exp_text, '/').is_some() {
             return Err(SessionError::runtime(198, "expression list invalid"));
@@ -769,6 +773,7 @@ pub fn exec_statsby(
     session.materialize_deferred_esample();
     let orig_est_snapshot = session.estimation_snapshot();
     let mut has_fits = false;
+    let mut first_run_fits = None;
     let marker = (0..).map(|i| format!("__statsby_{i}"));
     let mut marker = marker.skip_while(|name| original.variable_index(name).is_some());
     let marker = marker.next().unwrap_or_default();
@@ -812,17 +817,23 @@ pub fn exec_statsby(
         session.set_dataset(data);
         session.r_returns_mut().clear();
         session.e_returns_mut().clear();
+        let marks = |session: &StataSession| session.e_sample().map(<[bool]>::to_vec);
+        let reads_marks = reads_sample.get() || first_run_fits.is_none();
+        let marks_before = reads_marks.then(|| marks(session));
         session.set_output_enabled(opts.noisily && output);
         let result = run(session, command);
         session.set_output_enabled(output);
         let results = session.e_returns();
-        let fits = !results.scalars.is_empty()
+        let mut fits = !results.scalars.is_empty()
             || !results.macros.is_empty()
             || !results.matrices.is_empty();
-        has_fits |= fits;
         let mut sample = None;
-        if reads_sample.get() {
+        let mut moves_marks = false;
+        if let Some(before) = marks_before {
             session.materialize_deferred_esample();
+            let now = marks(session);
+            moves_marks = now != before;
+            fits |= now.is_some() && moves_marks;
             let kept = session.e_sample().filter(|kept| kept.len() == rows.len());
             sample = kept.map(|kept| {
                 let mut all = vec![false; original.n_obs()];
@@ -831,7 +842,12 @@ pub fn exec_statsby(
             });
         }
         session.set_dataset(original.clone());
-        if sample.is_some() || fits && reads_sample.get() {
+        has_fits |= fits;
+        if result.is_ok() {
+            first_run_fits.get_or_insert(fits);
+        }
+        // The marks of an older model stay as long as nothing has been fitted or cleared.
+        if reads_sample.get() && (moves_marks || has_fits) {
             session.set_e_sample(sample)?;
         }
         result
@@ -857,7 +873,7 @@ pub fn exec_statsby(
     // coefficients for those of a program without any, and for all that is behind `eststo:`.
     let old_model = (is_program || stored) && session.e_returns().get_matrix("b").is_some();
 
-    let run_result: Result<(StataDataset, bool), SessionError> = (|| {
+    let run_result: Result<(StataDataset, bool, Option<Vec<usize>>), SessionError> = (|| {
         if parsed_items.is_empty() {
             session.r_returns_mut().clear();
         }
@@ -905,28 +921,39 @@ pub fn exec_statsby(
         // A program sees the order of the groups, and so do the data that stay in memory.
         let mut place = all.clone();
         let stay = !opts.clear && opts.saving.is_some();
-        let sorts = time.is_none() && !by_vars.is_empty() && (needs_all || stay || list_reads);
-        if !sorts {
+        let by_time = time.as_ref().filter(|_| takes_in && !by_vars.is_empty());
+        let sorts = !by_vars.is_empty()
+            && by_time.is_none()
+            && (needs_all || stay || list_reads || time.is_some());
+        if let Some(keys) = by_time {
+            sort_by_time(session, &mut original, &mut place, keys);
+        } else if sorts {
+            sort_by_group(
+                session,
+                &mut original,
+                &mut place,
+                &kept,
+                &by_indices,
+                takes_in,
+            );
+        } else if !by_vars.is_empty() {
             session.inner_sort_of_kept(&kept, &by_vars);
         }
-        if sorts || time.is_some() {
-            match &time {
-                Some(keys) => sort_by_time(session, &mut original, &mut place, keys),
-                None => sort_by_group(
-                    session,
-                    &mut original,
-                    &mut place,
-                    &kept,
-                    &by_indices,
-                    takes_in,
-                ),
-            }
+        if sorts || by_time.is_some() {
             series = Series::new(&original);
             for rows in [&mut kept_rows, &mut total_rows] {
                 rows.iter_mut().for_each(|row| *row = place[*row]);
                 rows.sort_unstable();
             }
             groups = original.group_rows_sorted_with_threads(&by_indices, &kept_rows, threads);
+        }
+        if by_time.is_some() {
+            // The sorts by the group and back leave the data as they are, but not the order of ties
+            // in later sorts.
+            let in_order = (groups.iter().flatten().copied()).eq(0..kept_rows.len());
+            let left_out = usize::from((1..all.len()).contains(&kept_rows.len()));
+            let sorts = if in_order { left_out } else { 3 };
+            (0..sorts).for_each(|_| session.skip_sort(all.len()));
         }
         let by_columns = by_vars.iter().filter_map(|v| original.variable(v));
         let by_columns: Vec<_> = by_columns.collect();
@@ -1119,7 +1146,7 @@ pub fn exec_statsby(
             out_ds.add_variable(v)?;
         }
         let keys: Vec<usize> = (0..by_vars.len()).collect();
-        if let Some(order) = out_ds.sort_order_for_keys(&keys, 0, out_ds.n_obs()) {
+        if let Some(order) = session.sort_order_of(&out_ds, &keys, 0, out_ds.n_obs(), true) {
             out_ds = out_ds.select_rows(&order)?;
         }
 
@@ -1129,11 +1156,13 @@ pub fn exec_statsby(
             save_rolling_dataset(session, save_spec, &out_ds)?;
             out_ds.set_sort_keys(Vec::new());
         }
-        Ok((out_ds, last_worked))
+        // The total ran on the data as they were before the sort.
+        let moved = (runs.is_empty() && (bare || needs_all)).then_some(place);
+        Ok((out_ds, last_worked, moved))
     })();
 
     let n_groups = groups.len();
-    let (out_ds, last_worked) = match run_result {
+    let (out_ds, last_worked, moved) = match run_result {
         Ok(done) => done,
         Err(err) => {
             session.set_dataset(unsorted);
@@ -1142,7 +1171,11 @@ pub fn exec_statsby(
         }
     };
 
-    let last_sample = session.e_sample().map(<[bool]>::to_vec);
+    let mut last_sample = session.e_sample().map(<[bool]>::to_vec);
+    if let (Some(sample), Some(place)) = (&mut last_sample, moved) {
+        let before = std::mem::replace(sample, vec![false; place.len()]);
+        (place.iter().zip(before)).for_each(|(&row, kept)| sample[row] = kept);
+    }
     let stays = !opts.clear && opts.saving.is_some();
     session.set_dataset(if stays { original } else { out_ds });
     session.r_returns_mut().clear();
@@ -1151,8 +1184,9 @@ pub fn exec_statsby(
     if !by_vars.is_empty() {
         results.set_macro("by", by_vars.join(" "));
     }
-    // The fit of the last group stays. A command that fits nothing leaves the model from before,
-    // and the marks of its sample have moved with the rows.
+    // The fit of the last group stays. Black-box Stata 19.5: where the first run fits nothing, the
+    // model from before stays, whatever the groups do, with the marks that the last run has left.
+    let has_fits = first_run_fits.unwrap_or(has_fits);
     if has_fits && last_worked {
         if !session.e_returns().macros.is_empty() {
             session.e_returns_mut().set_macro("cmdline", command);
@@ -1161,9 +1195,8 @@ pub fn exec_statsby(
     } else if has_fits {
         session.clear_estimation();
     } else {
-        let sample = session.e_sample().map(<[bool]>::to_vec);
         session.restore_estimation_snapshot(orig_est_snapshot);
-        session.set_e_sample(sample)?;
+        session.set_e_sample(last_sample.filter(|_| stays))?;
     }
     Ok(())
 }
