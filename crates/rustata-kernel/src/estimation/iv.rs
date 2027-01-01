@@ -556,7 +556,7 @@ fn exec_iv_inner(
             estimator.option()
         )));
     }
-    if opt_gmm2s && kclass.is_none() && !has_iv_paren {
+    if opt_gmm2s && !has_iv_paren {
         return Err(SessionError::runtime(102, "too few variables specified"));
     }
     // Pre-sample pass: validate syntax / within-token / within-block base-policy conflicts and
@@ -4662,6 +4662,21 @@ fn exec_iv_inner(
     // post-partial) active design.
     let second_step = opt_gmm2s || kclass.is_some();
     if second_step {
+        if let Some(estimator) = &kclass {
+            // A plain duplicate has the status 3 too, and is no problem by itself.
+            let endogenous = eff_exog.len()..eff_exog.len() + eff_endog.len();
+            let absorbed = has_absorb
+                && (fr_res.status.iter().enumerate()).any(|(column, &status)| {
+                    let partial = gmm_partial_data.is_some();
+                    status == 2 || status != 0 && (partial || endogenous.contains(&column))
+                });
+            if split_single_fw_row || absorbed {
+                return Err(SessionError::not_implemented(format!(
+                    "{cmd_name} with {} and absorbed variables or a single row",
+                    estimator.option()
+                )));
+            }
+        }
         let l = extra_matrices.get("S").map_or(0, |s| s.rows);
         let step = second_step_design(
             &mut fr_session,
@@ -4684,20 +4699,6 @@ fn exec_iv_inner(
             l,
         )?;
         if let Some(estimator) = &kclass {
-            let absorbed = |slot: usize| {
-                let column = match slot {
-                    slot if slot < ni_eff => nx_eff + ne_eff + slot,
-                    slot => slot - ni_eff,
-                };
-                slot < ni_eff + nx_eff
-                    && fr_res.status.get(column).is_some_and(|&status| status != 0)
-            };
-            if split_single_fw_row || z_keep_slots.iter().any(|&(slot, _)| absorbed(slot)) {
-                return Err(SessionError::not_implemented(format!(
-                    "{cmd_name} with {} and absorbed instruments or a single row",
-                    estimator.option()
-                )));
-            }
             let lags = match (&declared, &ts_info, opt_bw) {
                 (Some(declared), Some((tvar, _, delta)), Some(Bandwidth::Fixed(bw))) => {
                     let rows: Vec<usize> = (solver_map.solver_to_kept().iter())
@@ -5320,39 +5321,21 @@ fn float_scalar(scalars: &BTreeMap<String, StataScalar>, name: &str) -> Option<f
 }
 
 impl SecondStep {
-    fn residuals(&self, b: &[f64]) -> Vec<f64> {
-        let mut u = self.y.clone();
-        for ((_, col), &ba) in self.x.iter().zip(b) {
-            for (u, x) in u.iter_mut().zip(col) {
-                *u -= ba * x;
-            }
-        }
-        u
-    }
-
     fn small_factor(
         &self,
         scalars: &BTreeMap<String, StataScalar>,
         effective_small: bool,
     ) -> Result<f64, SessionError> {
         let (sw, df_den) = (self.sw, self.df_den);
-        let g_clust = float_scalar(scalars, "N_clust");
-        let factor = if df_den > 1e-9 {
-            if let Some(g_cl) = g_clust {
-                if g_cl > 1.0 && sw > 1.0 {
-                    (g_cl / (g_cl - 1.0)) * ((sw - 1.0) / df_den)
-                } else {
-                    0.0
-                }
-            } else {
-                sw / df_den
+        match float_scalar(scalars, "N_clust") {
+            _ if df_den <= 1e-9 && effective_small => {
+                Err(SessionError::runtime(504, "matrix has missing values"))
             }
-        } else if effective_small {
-            return Err(SessionError::runtime(504, "matrix has missing values"));
-        } else {
-            0.0
-        };
-        Ok(factor)
+            _ if df_den <= 1e-9 => Ok(0.0),
+            None => Ok(sw / df_den),
+            Some(g) if g > 1.0 && sw > 1.0 => Ok((g / (g - 1.0)) * ((sw - 1.0) / df_den)),
+            Some(_) => Ok(0.0),
+        }
     }
 
     /// Store `fit` with the statistics that follow from it and its residuals `u2`.
@@ -5397,14 +5380,10 @@ impl SecondStep {
         } else {
             f64::NAN
         };
-        let rmse = if effective_small {
-            if df_den > 1e-9 {
-                (rss / df_den).sqrt()
-            } else {
-                f64::NAN
-            }
-        } else {
-            (rss / sw).sqrt()
+        let rmse = match effective_small {
+            true if df_den <= 1e-9 => f64::NAN,
+            true => (rss / df_den).sqrt(),
+            false => (rss / sw).sqrt(),
         };
         let ll = if rss > 0.0 && sw > 0.0 {
             -0.5 * sw * ((2.0 * std::f64::consts::PI * rss / sw).ln() + 1.0)
@@ -5468,28 +5447,21 @@ impl SecondStep {
                 }
             }
             let (v_sub_inv, r_sub) = invert(&v_sub, ks);
-            if r_sub == 0 || df_den <= 1e-9 {
-                scalars.insert("F".to_string(), StataScalar::Missing(StataMissing::Dot));
-                scalars.insert("Fp".to_string(), StataScalar::Missing(StataMissing::Dot));
-            } else {
-                let mut wald = 0.0f64;
-                for (ri, &a) in slope_idx.iter().enumerate() {
-                    for (ci, &b) in slope_idx.iter().enumerate() {
-                        wald += fit.b[a] * v_sub_inv[ri * ks + ci] * fit.b[b];
-                    }
-                }
-                let mut f_val = wald / df1;
-                if !effective_small && fit.small_factor > 0.0 {
-                    f_val /= fit.small_factor;
-                }
-                if f_val.is_finite() {
-                    set_sc(scalars, "F", f_val);
-                    set_sc(scalars, "Fp", civ_ftail(df1, fdf2, f_val));
-                } else {
-                    scalars.insert("F".to_string(), StataScalar::Missing(StataMissing::Dot));
-                    scalars.insert("Fp".to_string(), StataScalar::Missing(StataMissing::Dot));
+            let mut wald = 0.0f64;
+            for (ri, &a) in slope_idx.iter().enumerate() {
+                for (ci, &b) in slope_idx.iter().enumerate() {
+                    wald += fit.b[a] * v_sub_inv[ri * ks + ci] * fit.b[b];
                 }
             }
+            let f_val = match effective_small {
+                _ if r_sub == 0 || df_den <= 1e-9 => f64::NAN,
+                true => wald / df1,
+                // One cluster has the factor 0, and Stata shows 0.
+                false if fit.small_factor == 0.0 => 0.0,
+                false => wald / df1 / fit.small_factor,
+            };
+            set_sc(scalars, "F", f_val);
+            set_sc(scalars, "Fp", civ_ftail(df1, fdf2, f_val));
         }
     }
 }
@@ -5615,7 +5587,8 @@ fn apply_ivreg2_gmm2s(
         ),
     );
 
-    let u2 = step.residuals(&b_act);
+    let x_cols: Vec<&[f64]> = x_act.iter().map(|(_, col)| col.as_slice()).collect();
+    let u2 = kclass::residuals(&step.y, &x_cols, &b_act);
     // Hansen's J.
     let jdf = float_scalar(scalars, "jdf").unwrap_or(0.0);
     let mut g2 = vec![0.0f64; l];

@@ -33,6 +33,8 @@ fn iv_deferred_workstream2_estimators_and_vce_return_rc_199() {
         "ivreg2 y x1 (xe = z1 z2), conley",
         "ivreg2 y x1 (xe = z1 z2) [iw=w]",
         "ivreghdfe y x1 (xe = z1 z2), absorb(firm) liml bw(auto)",
+        "ivreghdfe y x1 (firm = z1 z2), absorb(firm) liml",
+        "ivreghdfe y x1 (xe = z1 z2 firm), absorb(firm) liml partial(x1)",
         "ivreghdfe y x1 (xe = z1 z2), absorb(firm) cue",
         "ivreghdfe y x1 (xe = z1 z2), absorb(firm) conley",
         "ivreghdfe y x1 (xe = z1 z2) [iw=w], absorb(firm)",
@@ -49,4 +51,26 @@ fn iv_deferred_workstream2_estimators_and_vce_return_rc_199() {
             "expected _rc = 199 (not implemented) for `{cmd}`, got: {err}"
         );
     }
+}
+
+/// The community command itself keeps few digits for such columns, so the same model in better
+/// units is the reference.
+#[test]
+fn k_class_fits_do_not_depend_on_the_origin_of_a_column() {
+    let mut session = setup_session();
+    let script = r#"
+gen double late = year + 2000
+gen double far = z1 + 500000
+foreach option in "liml" "liml robust" "fuller(1) coviv cluster(year)" "kclass(.5)" {
+    quietly ivreg2 y x1 c.year##c.year (xe = z1 z2), `option'
+    foreach name in b se F j {
+        scalar `name' = cond("`name'" == "b", _b[xe], cond("`name'" == "se", _se[xe], e(`name')))
+    }
+    quietly ivreg2 y x1 c.late##c.late (xe = far z2), `option'
+    assert reldif(_b[xe], b) < 1e-7 & reldif(_se[xe], se) < 1e-7
+    assert reldif(e(F), F) < 1e-5 & (reldif(e(j), j) < 1e-7 | e(j) == .)
+}
+"#;
+    let result = session.run_script(script).expect("the script should run");
+    assert_eq!(result.rc, 0);
 }

@@ -116,9 +116,7 @@ fn number(name: &str, arg: Option<&str>) -> Result<f64, SessionError> {
     if text == "." {
         return Ok(f64::NAN);
     }
-    let digits = text
-        .bytes()
-        .all(|c| c.is_ascii_digit() || b"+-.eE".contains(&c));
+    let digits = text.bytes().all(|c| b"0123456789+-.eE".contains(&c));
     (text.parse().ok())
         .filter(|value: &f64| digits && value.is_finite())
         .ok_or_else(|| SessionError::syntax(format!("option {name}() incorrectly specified")))
@@ -142,10 +140,42 @@ struct Root {
     lambda: Option<f64>,
 }
 
-/// The normal equations of a k-class estimator.
+/// Columns as orthonormal ones times a triangular matrix. Sums of products of the columns themselves
+/// lose too many digits for a year next to its square.
+struct Basis {
+    q: Vec<Vec<f64>>,
+    /// The inverse of the triangular matrix.
+    back: Vec<f64>,
+}
+
+impl Basis {
+    /// `None` if a column depends on those before it.
+    fn new(cols: &[&[f64]], w: &[f64]) -> Option<Self> {
+        let (q, n) = (civ_partial_basis(cols, w), cols.len());
+        (q.len() == n).then(|| {
+            let lower = dense_tri_lower_inv(&civ_gram(cols, &refs(&q), w), n);
+            let back = dense_transpose(&lower, n, n);
+            Self { q, back }
+        })
+    }
+
+    /// The variance of the coefficients of the columns, from the one of the basis.
+    fn variance(&self, v: &[f64]) -> Vec<f64> {
+        let n = self.q.len();
+        let half = dense_mul(&self.back, n, n, v, n);
+        let back = dense_transpose(&self.back, n, n);
+        symmetric(dense_mul(&half, n, n, &back, n), n)
+    }
+}
+
+fn refs(cols: &[Vec<f64>]) -> Vec<&[f64]> {
+    cols.iter().map(Vec::as_slice).collect()
+}
+
+/// A k-class estimate.
 struct Normal {
     b: Vec<f64>,
-    /// The inverse of `X'X - k X'MX` as `invsym()` gives it.
+    /// The inverse of `X'X - k X'MX` for the basis of the regressors.
     inverse: Vec<f64>,
 }
 
@@ -180,7 +210,7 @@ impl KClass {
         y: &[f64],
         x: &[&[f64]],
         z: &[&[f64]],
-        off_z: &[Option<Vec<f64>>],
+        basis: &[Vec<f64>],
         w: &[f64],
     ) -> Result<Root, SessionError> {
         let fuller = match self.rule {
@@ -191,19 +221,15 @@ impl KClass {
         // A model with as many instruments as regressors has the root 1, whatever the data.
         let lambda = match x.len() == z.len() {
             true => 1.0,
-            false => liml_root(y, x, z, off_z, w)
+            false => liml_root(y, x, z, basis, w)
                 .ok_or_else(|| SessionError::runtime(504, "matrix has missing values"))?,
         };
         if fuller > free {
             let text = "fuller() is larger than the observations without the instruments";
             return Err(SessionError::runtime(3351, text));
         }
-        let k = match fuller == 0.0 {
-            true => lambda,
-            false => lambda - fuller / free,
-        };
         Ok(Root {
-            k,
+            k: lambda - fuller / free.max(f64::MIN_POSITIVE),
             lambda: Some(lambda),
         })
     }
@@ -215,9 +241,9 @@ impl KClass {
         x: &[&[f64]],
         z: &[&[f64]],
     ) -> Option<Vec<f64>> {
-        let off_z = off_instruments(x, z, ctx.w);
-        let root = self.root(ctx.y, x, z, &off_z, ctx.w).ok()?;
-        let fit = normal_equations(ctx.y, x, &off_z, ctx.w, root.k)?;
+        let basis = civ_partial_basis(z, ctx.w);
+        let root = self.root(ctx.y, x, z, &basis, ctx.w).ok()?;
+        let fit = estimate(ctx.y, x, &Basis::new(x, ctx.w)?, &basis, ctx.w, root.k)?;
         Some(residuals(ctx.y, x, &fit.b))
     }
 
@@ -234,58 +260,65 @@ impl KClass {
         macros: &mut BTreeMap<String, String>,
         extra_matrices: &mut BTreeMap<String, StataMatrix>,
     ) -> Result<(), SessionError> {
-        // Far beyond the root of LIML the matrix is not definite. Live Stata 19.5 goes on with a
-        // variance that has rows of zeros.
-        let singular = || SessionError::not_implemented(format!("{} of this size", self.option()));
+        // The matrix is not definite far beyond the root of LIML, and for a regressor that no
+        // instrument explains. Live Stata 19.5 goes on with a variance that has rows of zeros.
+        let singular = || {
+            let text = format!("{} without a definite matrix of moments", self.option());
+            SessionError::not_implemented(text)
+        };
         let x: Vec<&[f64]> = step.x.iter().map(|(_, col)| col.as_slice()).collect();
         let z: Vec<&[f64]> = step.z.iter().map(Vec::as_slice).collect();
         let (w, sw, k, l) = (&step.w[..], step.sw, x.len(), z.len());
-        let off_z = off_instruments(&x, &z, w);
-        let root = self.root(&step.y, &x, &z, &off_z, w)?;
-        let fit = normal_equations(&step.y, &x, &off_z, w, root.k).ok_or_else(singular)?;
+        let of_x = Basis::new(&x, w).ok_or_else(singular)?;
+        let of_z = Basis::new(&z, w).ok_or_else(singular)?;
+        let (q_x, q_z) = (refs(&of_x.q), refs(&of_z.q));
+        let root = self.root(&step.y, &x, &z, &of_z.q, w)?;
+        let at = |k| estimate(&step.y, &x, &of_x, &of_z.q, w, k).ok_or_else(singular);
+        let fit = at(root.k)?;
         let e = residuals(&step.y, &x, &fit.b);
         let s2 = e.iter().zip(w).map(|(e, w)| w * e * e).sum::<f64>() / sw;
 
         let bread = match self.coviv {
-            true => {
-                normal_equations(&step.y, &x, &off_z, w, 1.0)
-                    .ok_or_else(singular)?
-                    .inverse
-            }
+            true => at(1.0)?.inverse,
             false => fit.inverse,
         };
         let s = vce.moments(&z, w, sw, &e, s2);
+        // The same for the basis of the instruments. `psd0` and `psda` change `s` itself, which has
+        // too few digits for badly scaled instruments.
+        let s_basis = match vce.psd {
+            Psd::None => vce.moments(&q_z, w, sw, &e, s2),
+            _ if stata_invsym(&civ_gram(&z, &z, w), l).1 < l => return Err(singular()),
+            _ => {
+                let half = dense_mul(&dense_transpose(&of_z.back, l, l), l, l, &s, l);
+                symmetric(dense_mul(&half, l, l, &of_z.back, l), l)
+            }
+        };
         let iid = vce.is_iid();
         let small_factor = step.small_factor(scalars, effective_small)?;
         let factor = if effective_small { small_factor } else { 1.0 };
         if factor == 0.0 {
-            // One cluster has no degrees of freedom.
             return Err(SessionError::runtime(504, "matrix has missing values"));
         }
-        let mut v = match iid {
-            true => bread.iter().map(|v| v * s2).collect(),
+        let (v_basis, scale) = match iid {
+            true => (bread, s2),
             false => {
-                // `X'Z (Z'Z)^-1`, the coefficients of the first stages.
-                let (zz_inv, _) = stata_invsym_scaled(&civ_gram(&z, &z, w), l);
-                let first = dense_mul(&civ_gram(&x, &z, w), k, l, &zz_inv, l);
-                let half = dense_mul(&bread, k, k, &first, l);
-                let middle = dense_mul(&half, k, l, &s, l);
+                let half = dense_mul(&bread, k, k, &civ_gram(&q_x, &q_z, w), l);
+                let middle = dense_mul(&half, k, l, &s_basis, l);
                 let v = dense_mul(&middle, k, l, &dense_transpose(&half, k, l), k);
-                symmetric(v.iter().map(|v| v * sw).collect(), k)
+                (v, sw)
             }
         };
+        let mut v = of_x.variance(&v_basis);
+        v.iter_mut().for_each(|v| *v *= scale);
         let rank_v = stata_invsym(&v, k).1;
         v.iter_mut().for_each(|v| *v *= factor);
 
-        let (inverse, rank_s) = stata_invsym(&s, l);
+        let rank_s = stata_invsym(&s, l).1;
         scalars.insert("rankS".into(), StataScalar::from_f64(rank_s as f64));
         let j = match (iid, rank_s < l) {
             (false, true) => None,
             _ if l == k => Some(0.0),
-            (true, _) => {
-                let (zz_inv, _) = stata_invsym_scaled(&civ_gram(&z, &z, w), l);
-                Some(civ_quad(&zz_inv, &civ_xty(&z, &e, w)) / s2)
-            }
+            (true, _) => Some(civ_xty(&q_z, &e, w).iter().map(|g| g * g).sum::<f64>() / s2),
             // Hansen's J belongs to the efficient estimator with this `S`.
             (false, false) => {
                 let data = CivCtx {
@@ -294,8 +327,9 @@ impl KClass {
                     rw: w,
                     vce: &CivVce::Iid,
                 };
-                civ_gmm_resid(&data, &x, &z, &inverse)
-                    .map(|e| civ_quad(&inverse, &civ_xty(&z, &e, w)) / sw)
+                let (inverse, _) = stata_invsym_scaled(&s_basis, l);
+                civ_gmm_resid(&data, &q_x, &q_z, &inverse)
+                    .map(|e| civ_quad(&inverse, &civ_xty(&q_z, &e, w)) / sw)
             }
         };
 
@@ -367,39 +401,16 @@ impl KClass {
     }
 }
 
-/// For every regressor its part off the instruments, or `None` if it is an instrument itself.
-fn off_instruments(x: &[&[f64]], z: &[&[f64]], w: &[f64]) -> Vec<Option<Vec<f64>>> {
-    let basis = civ_partial_basis(z, w);
-    x.iter()
-        .map(|col| (!z.contains(col)).then(|| civ_residualize(col, &basis, w)))
-        .collect()
-}
-
 /// The smallest root of LIML. `None` if `y` and the endogenous regressors have a combination that
 /// the instruments explain in full.
-fn liml_root(
-    y: &[f64],
-    x: &[&[f64]],
-    z: &[&[f64]],
-    off_z: &[Option<Vec<f64>>],
-    w: &[f64],
-) -> Option<f64> {
-    let (mut endogenous, mut exogenous, mut off) = (vec![y], Vec::new(), Vec::new());
-    for (col, off_z) in x.iter().zip(off_z) {
-        match off_z {
-            Some(off_z) => {
-                endogenous.push(col);
-                off.push(off_z.clone());
-            }
-            None => exogenous.push(*col),
-        }
-    }
-    off.insert(0, civ_residualize(y, &civ_partial_basis(z, w), w));
-    let basis = civ_partial_basis(&exogenous, w);
-    let mut given: Vec<Vec<f64>> = endogenous
-        .iter()
-        .map(|col| civ_residualize(col, &basis, w))
-        .collect();
+fn liml_root(y: &[f64], x: &[&[f64]], z: &[&[f64]], basis: &[Vec<f64>], w: &[f64]) -> Option<f64> {
+    let (exogenous, mut endogenous): (Vec<&[f64]>, Vec<_>) = x.iter().partition(|x| z.contains(x));
+    endogenous.insert(0, y);
+    let off = |basis: &[Vec<f64>]| -> Vec<Vec<f64>> {
+        let cols = endogenous.iter();
+        cols.map(|col| civ_residualize(col, basis, w)).collect()
+    };
+    let (mut given, mut off) = (off(&civ_partial_basis(&exogenous, w)), off(basis));
     let g = given.len();
     for ((col, given), off) in endogenous.iter().zip(&mut given).zip(&mut off) {
         let (total, left) = (civ_col_norm(col, w), civ_col_norm(off, w));
@@ -409,10 +420,7 @@ fn liml_root(
         given.iter_mut().for_each(|v| *v /= left);
         off.iter_mut().for_each(|v| *v /= left);
     }
-    let gram = |cols: &[Vec<f64>]| {
-        let cols: Vec<&[f64]> = cols.iter().map(Vec::as_slice).collect();
-        civ_gram(&cols, &cols, w)
-    };
+    let gram = |cols: &[Vec<f64>]| civ_gram(&refs(cols), &refs(cols), w);
     let root = dense_chol(&gram(&off), g)?;
     if (0..g).any(|i| root[i * g + i] < 1e-6) {
         return None;
@@ -434,7 +442,7 @@ fn symmetric(mut m: Vec<f64>, n: usize) -> Vec<f64> {
     m
 }
 
-fn residuals(y: &[f64], x: &[&[f64]], b: &[f64]) -> Vec<f64> {
+pub(super) fn residuals(y: &[f64], x: &[&[f64]], b: &[f64]) -> Vec<f64> {
     let mut e = y.to_vec();
     for (col, b) in x.iter().zip(b) {
         for (e, x) in e.iter_mut().zip(*col) {
@@ -444,41 +452,39 @@ fn residuals(y: &[f64], x: &[&[f64]], b: &[f64]) -> Vec<f64> {
     e
 }
 
-/// `None` if the matrix is not definite.
-fn normal_equations(
+/// The estimate for `k`, from the bases of the regressors and the instruments. `None` if the matrix
+/// of the normal equations is not definite.
+fn estimate(
     y: &[f64],
     x: &[&[f64]],
-    off_z: &[Option<Vec<f64>>],
+    of_x: &Basis,
+    of_z: &[Vec<f64>],
     w: &[f64],
     k: f64,
 ) -> Option<Normal> {
     let n = x.len();
-    let mut a = civ_gram(x, x, w);
-    let endogenous = || {
-        (0..)
-            .zip(off_z)
-            .filter_map(|(i, off)| Some((i, off.as_ref()?)))
-    };
-    for (i, left) in endogenous() {
-        for (j, right) in endogenous() {
-            a[i * n + j] -= k * civ_xty(&[left], right, w)[0];
-        }
+    let q_x = refs(&of_x.q);
+    let off: Vec<Vec<f64>> = (q_x.iter()).map(|q| civ_residualize(q, of_z, w)).collect();
+    let off = refs(&off);
+    let mut a = civ_gram(&off, &off, w);
+    for (c, a) in a.iter_mut().enumerate() {
+        *a = f64::from(u8::from(c / n == c % n)) - k * *a;
     }
-    let a = symmetric(a, n);
-    let (inverse, rank) = stata_invsym_scaled(&a, n);
-    if rank < n {
+    let root = dense_chol(&a, n)?;
+    if (0..n).any(|i| root[i * n + i] < 1e-5) {
         return None;
     }
+    let half = dense_tri_lower_inv(&root, n);
+    let inverse = dense_mul(&dense_transpose(&half, n, n), n, n, &half, n);
     // The second and third pass remove the rounding errors of the first.
     let mut b = vec![0.0; n];
     for _ in 0..3 {
         let e = residuals(y, x, &b);
-        let mut right = civ_xty(x, &e, w);
-        for (i, off) in endogenous() {
-            right[i] -= k * civ_xty(&[off], &e, w)[0];
-        }
-        for (b, row) in b.iter_mut().zip(inverse.chunks_exact(n)) {
-            *b += row.iter().zip(&right).map(|(a, r)| a * r).sum::<f64>();
+        let (right, left) = (civ_xty(&q_x, &e, w), civ_xty(&off, &e, w));
+        let right: Vec<f64> = right.iter().zip(&left).map(|(r, l)| r - k * l).collect();
+        let step = dense_mul(&inverse, n, n, &right, 1);
+        for (b, step) in b.iter_mut().zip(dense_mul(&of_x.back, n, n, &step, 1)) {
+            *b += step;
         }
     }
     Some(Normal { b, inverse })

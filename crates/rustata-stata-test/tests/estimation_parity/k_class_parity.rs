@@ -142,6 +142,8 @@ see ivreg2 y w (x = z1 z2 z3), liml partial(w) endog(x)
 see ivreg2 exact w (x = z1 z2 z3), liml
 see ivreg2 one w (x = z1 z2 z3), liml robust
 see ivreg2 y w (x = z1 z2 z3) if t <= 8, kclass(.5) cluster(g) small
+see ivreg2 y w (x = z1 z2 z3) if t <= 8, liml cluster(g)
+see ivreg2 y w (x = z1 z2 z3) if t <= 8, fuller(1) cluster(g) small
 ";
 
 const OPTION_VALUES: &str = "
@@ -155,6 +157,7 @@ see ivreg2 y w (x = z1 z2 z3), fulle(1)
 see ivreg2 y w (x = z1 z2 z3), fuller
 see ivreg2 y w (x = z1 z2 z3), fuller(1) fuller(1)
 see ivreg2 y w (x = z1 z2 z3), fuller(1) gmm2s robust
+see ivreg2 y w x, fuller(1) gmm2s
 see ivreg2 y w (x = z1 z2 z3), fuller(1) kclass(1)
 see ivreg2 y w (x = z1 z2 z3), liml fuller(1)
 see ivreg2 y w (x = z1 z2 z3), liml fuller(-1)
@@ -183,6 +186,8 @@ see ivreghdfe y w (x = z1 z2 z3), absorb(g h) liml orthog(z3) cluster(g)
 see ivreghdfe y w (x x2 = z1 z2 z3 z4) [aw=aw], absorb(h) fuller(1) robust
 see ivreghdfe y w (x x2 = z1 z2 z3 z4) [fw=fw], absorb(h) liml cluster(g)
 see ivreghdfe y w (x = z1 z2 z3), noabsorb liml
+gen double dup = 2*w
+see ivreghdfe y w dup (x = z1 z2 z3), absorb(h) liml
 ";
 
 const LATER: &str = "
