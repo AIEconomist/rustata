@@ -7446,9 +7446,13 @@ fn checked_numlist(spec: &str, opts: &NumlistOptions) -> Result<String, SessionE
     Ok(rendered.join(" "))
 }
 
-/// A number typed as an option argument: decimal digits with an optional `e` or `d` exponent, not
-/// the words `inf` and `nan` that Rust also reads.
+/// A number typed as an option argument: decimal digits with an optional `e` or `d` exponent or
+/// the form of `%21x`, not the words `inf` and `nan` that Rust also reads.
 pub(crate) fn typed_number(text: &str) -> Option<f64> {
+    if text.contains(['x', 'X']) {
+        let number = crate::runtime::expr_ext::parse_stata_hex_float(text, true)?;
+        return number.finite();
+    }
     let numeric = |c: char| c.is_ascii_digit() || "+-.eEdD".contains(c);
     if !text.chars().all(numeric) {
         return None;

@@ -198,3 +198,121 @@ foreach list in "_all" "_dta" "x" "_dta x" "x _all" "_all in 1" "_all in 2/3" "x
         &format!("{PROGRAMS}{script}"),
     );
 }
+
+/// The labels are noted before `reshape wide` looks for most errors, and data that have `j` count as
+/// long.
+#[test]
+fn reshape_that_stops_keeps_labels() {
+    let script = r#"
+foreach favor in memory speed {
+    foreach change in "generate y1 = 5" "replace t = 1.5 in 1" "drop if id" "replace x = _n" "replace t = . in 1" "drop y" "drop abcdefghijklmnopqrstu" {
+        make
+        generate x = 1
+        reshape favor `favor'
+        `change'
+        display "`favor': `change'"
+        show reshape wide y abcdefghijklmnopqrstu abcdefghijklmnopqrstuvwxyz1 abcdefghijklmnopqrstuvwxyz2, i(id) j(t)
+        show reshape long
+    }
+}
+clear
+"#;
+    check(
+        "reshape_that_stops_keeps_labels",
+        &format!("{PROGRAMS}{script}"),
+    );
+}
+
+#[test]
+fn reshape_keeps_the_label_of_an_earlier_j() {
+    let script = r#"
+local z abcdefghijklmnopqrstuvwxyz
+foreach favor in memory speed {
+    make
+    generate w = id
+    label variable w "Label of w"
+    reshape favor `favor'
+    show reshape wide y `z'1 `z'2 abcdefghijklmnopqrstu, i(id) j(t)
+    drop y* a*
+    expand 2
+    bysort id: generate n = _n
+    show reshape wide w, i(id) j(n)
+    show reshape long
+    variables
+    make
+    generate kept = 1
+    generate left = 1
+    label values kept unused
+    label define left 1 "of a variable that goes"
+    label values left left
+    reshape favor `favor'
+    show reshape wide y `z'1 `z'2 abcdefghijklmnopqrstu, i(id) j(t)
+    reshape i id
+    reshape j t 1 2
+    reshape xij y
+    reshape xi kept
+    show reshape long
+    variables
+}
+clear
+"#;
+    check(
+        "reshape_keeps_the_label_of_an_earlier_j",
+        &format!("{PROGRAMS}{script}"),
+    );
+}
+
+#[test]
+fn joinby_needs_observations_in_the_using_data() {
+    let script = r#"
+quietly set obs 0
+generate id = .
+generate z = .
+quietly save empty
+foreach n in 0 3 {
+    foreach call in "joinby id using empty" "joinby using empty" "joinby id using empty, unmatched(both)" "joinby id using empty, unmatched(master) _merge(m)" {
+        clear
+        quietly set obs `n'
+        generate id = _n
+        show `call'
+        variables
+    }
+}
+"#;
+    check(
+        "joinby_needs_observations_in_the_using_data",
+        &format!("{PROGRAMS}{script}"),
+    );
+}
+
+#[test]
+fn notes_take_ranges_and_one_name() {
+    let script = r#"
+program try_notes
+    drop _all
+    quietly set obs 2
+    generate x = 1
+    generate y = 2
+    foreach note in "first" "second" "third" "fourth" {
+        note: `note'
+        note x: `note'
+    }
+    quietly notes drop x in 1
+    display "notes `0'"
+    capture notes `0'
+    display "  rc " _rc
+    chars _dta
+    chars x
+end
+program try_all
+    foreach call in "drop _dta in 2/1" "drop _dta in 0" "drop _dta in 0/2" "drop _dta in l" "drop _dta in 2/l" "drop _dta in f/2" "drop _dta in 1/" "drop _dta in 9" "list x in 3/1" "x in 2/1" "renumber" "renumber _all" "renumber x y" "renumber x in 1" "renumber x" "renumber nosuch" "replace x in 2: new" "replace x in l: new" "replace x in 01: new" "replace x in 0: new" "drop x in F" "drop x in L" "replace x in 9: new" "replace x in 1/2: new" "replace x: new" "replace in 2: new" "replace x in 2:" {
+        try_notes `call'
+    }
+end
+try_all
+"#;
+    check(
+        "notes_take_ranges_and_one_name",
+        &format!("{PROGRAMS}{script}"),
+    );
+}

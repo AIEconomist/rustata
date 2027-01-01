@@ -2242,6 +2242,23 @@ fn exec_unab(session: &mut StataSession, rest: &str, fv: bool) -> Result<(), Ses
             other => return Err(syntax_err(format!("option {other} not allowed"))),
         }
     }
+    let out = unabbreviated_terms(session, list, fv)?;
+    if min.is_some_and(|m| out.len() < m) || out.is_empty() && !list.trim().is_empty() {
+        return Err(SessionError::runtime(102, "too few variables specified"));
+    }
+    if max.is_some_and(|m| out.len() > m) {
+        return Err(SessionError::runtime(103, "too many variables specified"));
+    }
+    session.set_local_macro(target, out.join(" "));
+    Ok(())
+}
+
+/// The terms of a list as `fvunab` (with `fv`) or `tsunab` writes them.
+pub(crate) fn unabbreviated_terms(
+    session: &StataSession,
+    list: &str,
+    fv: bool,
+) -> Result<Vec<String>, SessionError> {
     let ctx = ParseCtx {
         session,
         allow_fv: fv,
@@ -2307,14 +2324,7 @@ fn exec_unab(session: &mut StataSession, rest: &str, fv: bool) -> Result<(), Ses
             });
         }
     }
-    if min.is_some_and(|m| out.len() < m) || out.is_empty() && !text.trim().is_empty() {
-        return Err(SessionError::runtime(102, "too few variables specified"));
-    }
-    if max.is_some_and(|m| out.len() > m) {
-        return Err(SessionError::runtime(103, "too many variables specified"));
-    }
-    session.set_local_macro(target, out.join(" "));
-    Ok(())
+    Ok(out)
 }
 
 /// Render a parsed interaction `Term` in `fvunab` form (expanding parenthesized groups).

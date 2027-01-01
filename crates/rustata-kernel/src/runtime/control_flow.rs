@@ -2645,6 +2645,53 @@ fn is_storage_type(word: &str) -> bool {
         || width.is_some_and(|w: u32| (1..=2045).contains(&w))
 }
 
+/// Stands for a term with time-series operators in the text of a list.
+const TIME_SERIES_TERM: &str = "\u{1}";
+
+/// The length of the term with time-series operators at the start of `text`, as in `L(1/2).x`,
+/// `L.D.x` or `D.(x y)`.
+fn time_series_term(text: &str) -> Option<usize> {
+    const OPERATORS: &str = "LlFfDdSs";
+    if !text.starts_with(|c| OPERATORS.contains(c)) {
+        return None;
+    }
+    let mut dot = 0;
+    loop {
+        let rest = &text[dot..];
+        match rest.chars().next()? {
+            '.' => break,
+            '(' => dot += rest.find(')')? + 1,
+            c if c.is_ascii_digit() || OPERATORS.contains(c) => dot += 1,
+            _ => return None,
+        }
+    }
+    let behind = &text[dot + 1..];
+    let is_end = |c: char| c.is_whitespace() || matches!(c, '(' | ')' | ',' | '=' | '[');
+    let mut end = behind.find(is_end).unwrap_or(behind.len());
+    if behind[end..].starts_with('(') && (end == 0 || behind[..end].ends_with('.')) {
+        end += behind[end..].find(')')? + 1;
+    }
+    (end > 0).then_some(dot + 1 + end)
+}
+
+/// Takes the terms with time-series operators out of a list.
+fn take_time_series_terms(list: &str) -> (String, Vec<&str>) {
+    let (mut text, mut terms) = (String::new(), Vec::new());
+    let mut rest = list;
+    while let Some(c) = rest.chars().next() {
+        let starts_word = text.is_empty() || text.ends_with([' ', '\t', '(', ')']);
+        if let Some(end) = time_series_term(rest).filter(|_| starts_word) {
+            terms.push(&rest[..end]);
+            text.push_str(TIME_SERIES_TERM);
+            rest = &rest[end..];
+        } else {
+            text.push(c);
+            rest = &rest[c.len_utf8()..];
+        }
+    }
+    (text, terms)
+}
+
 /// The elements of `foreach ... of varlist`, repeated names included (`a b a` runs three times).
 ///
 /// Black-box Stata 19.5: blanks around the dash of a range do not matter (`a1 - a3`, `a1 -a3`);
@@ -2674,11 +2721,12 @@ fn resolve_foreach_varlist(
         Err(match operator {
             _ if name.contains('#') => SessionError::runtime(101, "factor variables not allowed"),
             Some(b'i' | b'o' | b'b') => SessionError::runtime(101, "factor variables not allowed"),
-            Some(b'l' | b'f' | b'd' | b's') => not_found(name),
             _ => invalid_name(name),
         })
     };
-    let spaced = space_out(spec, &['-', '(', ')', ',', '=', '[']);
+    let (spec, terms) = take_time_series_terms(spec);
+    let mut terms = terms.into_iter();
+    let spaced = space_out(&spec, &['-', '(', ')', ',', '=', '[']);
     let mut words = spaced.split_whitespace().peekable();
     if words.peek().is_none() {
         return Err(SessionError::runtime(100, "varlist required"));
@@ -2691,7 +2739,25 @@ fn resolve_foreach_varlist(
         if is_storage_type(word) {
             return Err(SessionError::runtime(101, format!("{word} not allowed")));
         }
-        if word == "_all" || word.contains(['*', '?', '~']) {
+        if word == TIME_SERIES_TERM {
+            let term = terms.next().unwrap_or("");
+            if words.peek() == Some(&"-") {
+                return Err(invalid_name(term));
+            }
+            if term.contains('#') {
+                return Err(invalid_name(term));
+            }
+            let names = crate::estimation::fvcmd::unabbreviated_terms(session, term, false)?;
+            let is_string = |name: &String| {
+                let variable = name.rsplit_once('.').map_or(name.as_str(), |(_, v)| v);
+                let variable = dataset.variable(variable);
+                variable.is_some_and(|v| v.storage_type().is_string())
+            };
+            if names.iter().any(is_string) {
+                return Err(SessionError::runtime(109, "string variables not allowed"));
+            }
+            out.extend(names);
+        } else if word == "_all" || word.contains(['*', '?', '~']) {
             let abbreviation = word.contains('~');
             if abbreviation && word.contains(['*', '?']) {
                 return Err(invalid_name(word));

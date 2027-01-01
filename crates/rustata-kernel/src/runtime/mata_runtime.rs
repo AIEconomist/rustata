@@ -3109,7 +3109,8 @@ impl IndexedMember {
 }
 
 /// A synthesized `.rustata-mlib` on disk created by an older generator version whose companion
-/// `.mata` sources may contain definitions now extractable by the current generator.
+/// `.mata` sources may contain definitions now extractable by the current generator, or a
+/// compiled `.mlib` with companion sources, which stand in for it.
 #[derive(Debug, Clone)]
 struct StaleSourceLibrary {
     lib_name: String,
@@ -3127,6 +3128,34 @@ pub(crate) struct LibraryIndex {
 }
 
 impl LibraryIndex {
+    /// Index the compiled library `lib_name` by its companion sources under `root`. Only the
+    /// structures and classes get an entry now, as code that names one needs it before it runs;
+    /// [`refresh_single_stale_library`] reads the rest when a name is looked up.
+    fn add_compiled_library(&mut self, session: &StataSession, root: &WalkedDir, lib_name: &str) {
+        let pkg_stem = &lib_name[1..];
+        let sources = collect_stale_companion_sources(session, root, pkg_stem);
+        if sources.is_empty() {
+            return;
+        }
+        let stale_lib_idx = Some(self.stale_libraries.len());
+        self.stale_libraries.push(StaleSourceLibrary {
+            lib_name: lib_name.to_string(),
+            pkg_stem: pkg_stem.to_string(),
+            ado_root_key: walked_dir_key(root),
+        });
+        for (_, bytes) in sources {
+            for (kind, name) in aggregate_definitions(&decode_source_lossless(&bytes)) {
+                self.members.entry(name).or_insert_with(|| IndexedMember {
+                    kind,
+                    source: String::new(),
+                    support_refs: Vec::new(),
+                    support_table: None,
+                    stale_lib_idx,
+                });
+            }
+        }
+    }
+
     fn has_aggregates(&self) -> bool {
         self.members
             .values()
@@ -3459,30 +3488,59 @@ fn library_search_dirs(session: &StataSession, letter: &str) -> Vec<WalkedDir> {
     out
 }
 
+/// The structures and classes that lines of Mata source define.
+fn aggregate_definitions(source: &str) -> Vec<(MemberKind, String)> {
+    let mut found = Vec::new();
+    for line in source.lines() {
+        if !line.trim_start().starts_with(char::is_alphabetic) {
+            continue;
+        }
+        let words = line.split(|c: char| !(c.is_alphanumeric() || c == '_'));
+        let mut words = words.filter(|word| !word.is_empty());
+        let kind = match words.next() {
+            Some("struct") => MemberKind::Struct,
+            Some("class") => MemberKind::Class,
+            _ => continue,
+        };
+        // Declarations have more words: `struct S scalar s`.
+        if let (Some(name), None | Some("extends")) = (words.next(), words.next()) {
+            found.push((kind, name.to_string()));
+        }
+    }
+    found
+}
+
 /// Build the library index: the source-backed `l*.mlib` and `l*.rustata-mlib` libraries of
 /// every ado-path directory and its `l/` subdirectory (alphabetically within a directory).
-/// Compiled libraries are never indexed.
+/// A compiled library counts as the readable sources of its package in the same ado-path entry,
+/// unless a source-backed one of its name lies beside it. The library itself is never read.
 fn build_index(session: &StataSession) -> LibraryIndex {
     let mut index = LibraryIndex::default();
     let mut seen_dirs: BTreeSet<PathBuf> = BTreeSet::new();
     for root in open_ado_search_dirs(session) {
         let ado_root_key = walked_dir_key(&root);
         let nested = root.walk(Path::new("l"), &clean_room_dir_check).ok();
-        for dir in std::iter::once(root).chain(nested) {
-            if !seen_dirs.insert(walked_dir_key(&dir)) {
+        for dir in std::iter::once(&root).chain(&nested) {
+            if !seen_dirs.insert(walked_dir_key(dir)) {
                 continue;
             }
-            for file in directory_entries(&dir) {
+            let files = directory_entries(dir);
+            for file in &files {
                 let ext = Path::new(&file).extension().and_then(|ext| ext.to_str());
                 let is_source_ext = ext == Some(SOURCE_LIBRARY_EXT);
                 let is_library = file.starts_with('l') && (ext == Some("mlib") || is_source_ext);
                 if !is_library {
                     continue;
                 }
-                if let LibraryRead::Source(lib) = read_library(session, &dir, &file)
+                let read = read_library(session, dir, file);
+                if let (LibraryRead::Opaque(_), Some(stem)) = (&read, file.strip_suffix(".mlib")) {
+                    if !files.contains(&format!("{stem}.{SOURCE_LIBRARY_EXT}")) {
+                        index.add_compiled_library(session, &root, stem);
+                    }
+                } else if let LibraryRead::Source(lib) = read
                     && lib.kind == "mlib"
                 {
-                    index.libraries.push(dir.display().join(&file));
+                    index.libraries.push(dir.display().join(file));
                     let stale_lib_idx = if is_source_ext
                         && lib.generator_version.unwrap_or(0) < SOURCE_LIBRARY_GENERATOR_VERSION
                         && let Some(pkg_stem) = lib.name.strip_prefix('l')
@@ -7724,6 +7782,7 @@ fn collect_stale_companion_sources(
     for seed in [
         format!("{pkg_stem}.mata"),
         format!("{pkg_stem}_source.sthlp"),
+        format!("{pkg_stem}_source.hlp"),
     ] {
         if queued.insert(seed.to_ascii_lowercase()) {
             queue.push_back(seed);
@@ -10298,6 +10357,83 @@ end
             std::fs::read(&stale_path).unwrap(),
             stale_bytes,
             "stale .rustata-mlib must remain strictly read-only"
+        );
+    }
+
+    /// A compiled library counts as the sources beside it: functions, structures and classes that
+    /// ado code uses before any function of the library.
+    #[test]
+    fn sources_stand_in_for_a_compiled_library() {
+        let root = tempfile::tempdir().unwrap();
+        let (plus, work) = (root.path().join("plus"), root.path().join("work"));
+        std::fs::create_dir_all(&work).unwrap();
+        let write = |file: &str, text: &str| {
+            let path = plus.join(file);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, text).unwrap();
+        };
+        let compiled = "\0\0compiled only_compiled half_known";
+        for library in ["lpairs", "lhalves", "lother", "lnosource"] {
+            write(&format!("l/{library}.mlib"), compiled);
+        }
+        write(
+            "p/pairs.mata",
+            "* class pairs_sum is a function\nmata:\nstruct pair {\n    real scalar a, b\n}\n\
+             class Pair {\n    public real scalar a\n    real scalar twice()\n}\n\
+             real scalar Pair::twice() return(2 * a)\n\
+             real scalar pairs_sum(struct pair scalar p) return(p.a + p.b)\n\
+             real scalar pairs_make() {\n    struct pair scalar p\n    p.a = 1\n    p.b = 2\n    \
+             return(pairs_sum(p))\n}\nend\n",
+        );
+        write(
+            "h/halves_source.hlp",
+            "mata:\nreal scalar halve(real scalar x) return(x / 2)\nend\n",
+        );
+        // The source-backed library beside a compiled one counts, not the source.
+        write(
+            "o/other.mata",
+            "mata:\nreal scalar other() return(1)\nend\n",
+        );
+        let backed = LibraryFile {
+            format: LIBRARY_FORMAT.to_string(),
+            version: LIBRARY_VERSION,
+            generator_version: Some(SOURCE_LIBRARY_GENERATOR_VERSION),
+            kind: "mlib".to_string(),
+            name: "lother".to_string(),
+            support: BTreeMap::new(),
+            members: vec![LibraryMember {
+                name: "other".to_string(),
+                kind: MemberKind::Function,
+                support: Vec::new(),
+                source: "real scalar other() return(2)".to_string(),
+            }],
+        };
+        let file = plus.join("l").join(format!("lother.{SOURCE_LIBRARY_EXT}"));
+        std::fs::write(file, backed.to_compact_bytes()).unwrap();
+        write(
+            "u/usepair.ado",
+            "program usepair\n    version 14\n    mata: use_pair()\nend\nmata:\nvoid use_pair() {\n    \
+             class Pair scalar p\n    p.a = 21\n    st_numscalar(\"twice\", p.twice())\n}\nend\n",
+        );
+        let mut session = StataSession::new(&work);
+        session.set_ado_sysdirs(crate::session::AdoSysdirs {
+            personal: None,
+            plus: Some(plus.clone()),
+            oldplace: None,
+        });
+        session.eval("usepair").unwrap();
+        session
+            .eval("mata: st_numscalar(\"n\", pairs_make() + 10 * halve(4) + 100 * other())")
+            .unwrap();
+        assert_eq!(scalar(&session, "twice"), Some(42.0));
+        assert_eq!(scalar(&session, "n"), Some(223.0));
+        assert_eq!(
+            session.eval("mata: only_compiled()").unwrap_err().rc(),
+            3499
+        );
+        assert_eq!(
+            std::fs::read_to_string(plus.join("l/lpairs.mlib")).unwrap(),
+            compiled
         );
     }
 
