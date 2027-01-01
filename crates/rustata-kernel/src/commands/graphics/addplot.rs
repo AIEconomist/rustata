@@ -322,13 +322,16 @@ fn add_plots(
         }
     }
     let is_axis = |key: &str| {
-        ["labels_", "range_", "format_", "scale_"]
+        ["labels_", "range_", "format_"]
             .iter()
             .any(|of| key.starts_with(of))
     };
     let axes = added.metadata.iter().filter(|(key, _)| is_axis(key));
     spec.metadata
         .extend(axes.map(|(key, value)| (key.clone(), value.clone())));
+    for (axis, _) in gopts.scales.keys() {
+        Switches::of(&added, *axis).put(&mut spec, *axis);
+    }
 
     // Black-box Stata 19.5: only `on` brings back a legend that was off, but `kdensity` gets one.
     let is_kdensity = spec

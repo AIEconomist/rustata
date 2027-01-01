@@ -13,6 +13,7 @@ pub(super) const X_AXES: u8 = 100;
 /// Metadata keys of the variables, of `half`, and of the texts on the diagonal.
 const VARS: &str = "matrix_vars";
 const HALF: &str = "matrix_half";
+const ENDS: &str = "matrix_ends";
 const NAMES: &str = "matrix_names";
 /// The options of axes in `maxes()`.
 const AXIS_OPTIONS: &str = "xsc.ale ysc.ale tsc.ale xla.bels yla.bels tla.bels xtic.ks ytic.ks \
@@ -60,7 +61,11 @@ const LOOKS: [&str; 32] = [
 
 /// Refuse options in `looks` that are not among [`LOOKS`].
 fn check_looks(looks: &str) -> Result<(), SessionError> {
-    let is_look = |opt: &ParsedOption| LOOKS.iter().any(|look| look.starts_with(&opt.name));
+    let is_look = |opt: &ParsedOption| {
+        let is_switch = |look: &str| look.ends_with("box") || look.ends_with("bexpand");
+        let mut looks = LOOKS.iter().filter(|look| look.starts_with(&opt.name));
+        looks.any(|look| is_switch(look) == opt.arg.is_none())
+    };
     match graph_options(looks)?.iter().find(|opt| !is_look(opt)) {
         Some(opt) => Err(SessionError::option_not_allowed(&opt.name)),
         None => Ok(()),
@@ -186,24 +191,16 @@ impl Layout {
         let names = spec.metadata.get(NAMES).cloned().unwrap_or_default();
         let names: Vec<String> = serde_json::from_value(names).unwrap_or_default();
         let (count, is_half) = (names.len(), is_flag(spec, HALF));
-        // The data of each variable: what is drawn of it.
-        let mut ends = vec![(f64::INFINITY, f64::NEG_INFINITY); count];
-        for layer in &spec.layers {
-            let PlotLayer::Scatter { points, panel, .. } = layer else {
-                continue;
-            };
-            let Some((row, column)) = panel.as_deref().and_then(cell_of) else {
-                continue;
-            };
-            for &(x, y) in points {
-                for (k, v) in [(column, x), (row, y)] {
-                    ends[k] = (ends[k].0.min(v), ends[k].1.max(v));
-                }
+        let ends = spec.metadata.get(ENDS).cloned().unwrap_or_default();
+        let ends: Vec<Option<(f64, f64)>> = serde_json::from_value(ends).unwrap_or_default();
+        let axis_for = |axis: u8, ends: Option<(f64, f64)>, width: f64, target: usize| {
+            let (lo, hi) = ends.unwrap_or((0.0, 1.0));
+            let domain = tight_domain(lo, hi, Scale::of(spec, axis));
+            let mut axis = labelled_axis(spec, axis, width, domain, target);
+            if ends.is_none() {
+                axis.ticks.clear();
             }
-        }
-        let axis_for = |axis: u8, (lo, hi): (f64, f64), width: f64, target: usize| {
-            let ends = tight_domain(lo, hi, Scale::of(spec, axis));
-            labelled_axis(spec, axis, width, ends, target)
+            axis
         };
         // Whether the labels of the axis of variable `k` are on the first or on the other side.
         let sides = |k: usize, is_x: bool| match is_half {
@@ -273,13 +270,6 @@ impl Layout {
         (self.x, self.y) = (x_axes[0].clone(), y_axes[0].clone());
         (self.x_axis, self.y_axis) = (self.x.spec(), self.y.spec());
     }
-}
-
-/// The row and the column of the cell with the id `m-row-column`.
-fn cell_of(id: &str) -> Option<(usize, usize)> {
-    let (row, column) = id.strip_prefix("m-")?.split_once('-')?;
-    let place = |text: &str| text.parse::<usize>().ok()?.checked_sub(1);
-    Some((place(row)?, place(column)?))
 }
 
 /// `graph matrix varlist [if] [in] [, half diagonal(...) maxes(...) ...]`: scatterplot matrix.
@@ -356,6 +346,8 @@ pub(super) fn exec_graph_matrix(
             }
         } else if let Some(looks) = opt.arg.as_deref().filter(|_| opt_is(l, "diagopts", 5)) {
             check_looks(looks)?;
+            gopts.ignored.push(opt.name.clone());
+        } else if opt.arg.is_some() && is_in("tti.tle tli.nes", l) {
             gopts.ignored.push(opt.name.clone());
         } else if is_in("xti.tle yti.tle tti.tle xli.nes yli.nes tli.nes", l) {
             // Black-box Stata 19.5: a matrix has none of them.
@@ -469,7 +461,8 @@ pub(super) fn exec_graph_matrix(
     }
     let given = (gopts.labels.keys())
         .chain(gopts.ranges.keys())
-        .chain(gopts.scales.keys());
+        .chain(gopts.scales.keys().map(|(axis, _)| axis))
+        .chain(gopts.t_ranges.iter().map(|(axis, _, _)| axis));
     if given.into_iter().any(|axis| axis % X_AXES > count) {
         return Err(SessionError::syntax("option axis() invalid"));
     }
@@ -480,6 +473,17 @@ pub(super) fn exec_graph_matrix(
     apply_graph_options(session, &mut spec, &gopts, None, None)?;
     spec.metadata.insert(VARS.into(), json!(vars));
     spec.metadata.insert(HALF.into(), json!(half));
+    // Black-box Stata 19.5: the axes of a variable hold all of its values in the sample, also those
+    // without a partner.
+    let ends = cols.iter().map(|values| {
+        let sample = values.iter().zip(&mask).filter(|(_, on)| **on);
+        sample.filter_map(|(v, _)| *v).fold(None, |ends, v| {
+            let (lo, hi) = ends.unwrap_or((v, v));
+            Some((v.min(lo), v.max(hi)))
+        })
+    });
+    let ends: Vec<Option<(f64, f64)>> = ends.collect();
+    spec.metadata.insert(ENDS.into(), json!(ends));
     spec.metadata.insert(NAMES.into(), json!(names));
     spec.metadata.insert(KERNEL_DRAWN.into(), json!(true));
     // Black-box Stata 19.5: there is no legend.

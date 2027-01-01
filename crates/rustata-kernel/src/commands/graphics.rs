@@ -3056,9 +3056,9 @@ struct GraphOptions {
     /// The numbers of `xscale(range())` for axis 0, and of `yscale(range())` for the y axes; and
     /// the arguments of `tscale(range())`, for [`time_range`], with whether they may hold dates.
     ranges: BTreeMap<u8, Vec<f64>>,
-    t_ranges: Vec<(String, bool)>,
-    /// The scales of `xscale()` and the like, by the same axes.
-    scales: BTreeMap<u8, Scale>,
+    t_ranges: Vec<(u8, String, bool)>,
+    /// The switches of `xscale()` and the like, by the same axes; those of `tscale()` apart.
+    scales: BTreeMap<(u8, bool), Switches>,
     /// For `graph matrix`, which has axes per variable: 0, or the variable that options are for.
     matrix: Option<u8>,
     /// Whether the x and the y axes of the panels are to have scales of their own.
@@ -3651,8 +3651,7 @@ impl GraphOptions {
         }
         let options = graph_options(arg)?;
         let key = self.axis_key(n, axis_in(&options)?);
-        let scale = key.and_then(|key| self.scales.get(&key).copied());
-        let mut scale = scale.unwrap_or_default();
+        let mut scale = Switches::default();
         let (mut is_first, mut has_looks, mut seen) = (true, false, Vec::new());
         for opt in &options {
             let name = opt.name.as_str();
@@ -3662,8 +3661,8 @@ impl GraphOptions {
                     if let Some(key) = key.filter(|_| !n.starts_with('t')) {
                         let numbers = range_numbers(list)?;
                         self.ranges.entry(key).or_default().extend(numbers);
-                    } else if key.is_some() {
-                        self.t_ranges.push((list.to_string(), is_first));
+                    } else if let Some(key) = key {
+                        self.t_ranges.push((key, list.to_string(), is_first));
                         is_first = false;
                     }
                 }
@@ -3687,9 +3686,9 @@ impl GraphOptions {
                     }
                     take_switch(&mut seen, found, is_on).ok_or_else(refused)?;
                     match found {
-                        "log" => scale.is_log = is_on,
-                        "rev.erse" => scale.is_reversed = seen.contains(&(found, true)),
-                        "off" | "on" if is_on => scale.is_off = seen.contains(&("off", true)),
+                        "log" => scale.log = Some(is_on),
+                        "rev.erse" => scale.reverse = Some(seen.contains(&(found, true))),
+                        "off" | "on" if is_on => scale.off = Some(seen.contains(&("off", true))),
                         "off" | "on" => {}
                         _ => has_looks = true,
                     }
@@ -3697,7 +3696,8 @@ impl GraphOptions {
             }
         }
         if let Some(key) = key {
-            self.scales.insert(key, scale);
+            let old = self.scales.entry((key, n.starts_with('t'))).or_default();
+            *old = scale.or(*old);
         }
         if has_looks && !self.ignored.iter().any(|name| name == n) {
             self.ignored.push(n.to_string());
@@ -4171,10 +4171,10 @@ fn apply_graph_options(
         spec.metadata.insert(KERNEL_DRAWN.into(), json!(true));
     }
     let mut ranges = opts.ranges.clone();
-    for (list, may_hold_dates) in &opts.t_ranges {
-        let format = if *may_hold_dates { &format } else { "" };
-        let numbers = time_range(list, format)?;
-        ranges.entry(0).or_default().extend(numbers);
+    for (axis, list, may_hold_dates) in &opts.t_ranges {
+        let format = format_of(*axis).filter(|_| *may_hold_dates);
+        let numbers = time_range(list, &format.unwrap_or_default())?;
+        ranges.entry(*axis).or_default().extend(numbers);
     }
     // Black-box Stata 19.5: panels with scales of their own ignore the range, except those of
     // `graph bar` and `graph box`.
@@ -4184,10 +4184,12 @@ fn apply_graph_options(
         let key = format!("range_{axis}");
         spec.metadata.insert(key, json!(numbers));
     }
-    let scales = opts.scales.iter();
-    for (axis, scale) in scales.filter(|(_, scale)| **scale != Scale::default()) {
-        spec.metadata.insert(format!("scale_{axis}"), json!(scale));
-        spec.metadata.insert(KERNEL_DRAWN.into(), json!(true));
+    // Black-box Stata 19.5: a `tscale()` wins over every `xscale()`, also over later ones.
+    for ((axis, _), scale) in &opts.scales {
+        scale.put(spec, *axis);
+        if Scale::of(spec, *axis) != Scale::default() {
+            spec.metadata.insert(KERNEL_DRAWN.into(), json!(true));
+        }
     }
     if opts.legend.off {
         let is_off = spec.metadata.entry(LEGEND_OFF.to_string());
@@ -16057,8 +16059,39 @@ struct NumAxis {
     scale: Scale,
 }
 
-/// The `log`, `reverse` and `off` of a `yscale()`.
-#[derive(Debug, Default, Clone, Copy, PartialEq, Serialize, Deserialize)]
+/// The `log`, `reverse` and `off` that a `yscale()` turns on or off.
+#[derive(Debug, Default, Clone, Copy, Serialize, Deserialize)]
+struct Switches {
+    log: Option<bool>,
+    reverse: Option<bool>,
+    off: Option<bool>,
+}
+
+impl Switches {
+    /// These switches, and those of `old` that they leave alone.
+    fn or(self, old: Self) -> Self {
+        Self {
+            log: self.log.or(old.log),
+            reverse: self.reverse.or(old.reverse),
+            off: self.off.or(old.off),
+        }
+    }
+
+    fn of(spec: &PlotSpec, axis: u8) -> Self {
+        let given = spec.metadata.get(&format!("scale_{axis}")).cloned();
+        let given = given.and_then(|scale| serde_json::from_value(scale).ok());
+        given.unwrap_or_default()
+    }
+
+    /// Turn these on or off for `axis`.
+    fn put(self, spec: &mut PlotSpec, axis: u8) {
+        let scale = self.or(Self::of(spec, axis));
+        spec.metadata.insert(format!("scale_{axis}"), json!(scale));
+    }
+}
+
+/// The scale of an axis.
+#[derive(Debug, Default, Clone, Copy, PartialEq)]
 struct Scale {
     is_log: bool,
     is_reversed: bool,
@@ -16068,11 +16101,13 @@ struct Scale {
 impl Scale {
     /// The scale of `axis`. Black-box Stata 19.5: `by()` ignores `yscale(off)`.
     fn of(spec: &PlotSpec, axis: u8) -> Self {
-        let given = spec.metadata.get(&format!("scale_{axis}")).cloned();
-        let given: Option<Self> = given.and_then(|scale| serde_json::from_value(scale).ok());
-        let mut scale = given.unwrap_or_default();
-        scale.is_off &= spec.panels.is_empty() || matrix::is_matrix(spec);
-        scale
+        let Switches { log, reverse, off } = Switches::of(spec, axis);
+        let may_be_off = spec.panels.is_empty() || matrix::is_matrix(spec);
+        Self {
+            is_log: log == Some(true),
+            is_reversed: reverse == Some(true),
+            is_off: off == Some(true) && may_be_off,
+        }
     }
 
     /// Whether `value` has a place on the axis. Stata 19.5 draws the label and the line of a 0 on a
@@ -16531,15 +16566,15 @@ fn data_extent_for(spec: &PlotSpec, keep: &dyn Fn(usize) -> bool) -> DataExtent 
             .map(|w| w[1] - w[0])
             .filter(|g| *g > 0.0)
             .fold(f64::INFINITY, f64::min);
-        gap = if g.is_finite() { g } else { 1.0 };
-        let bw = spec
-            .layers
-            .iter()
-            .filter_map(|l| match l {
-                PlotLayer::Bar { bar_width, .. } => *bar_width,
-                _ => None,
-            })
-            .fold(gap, f64::max);
+        // Black-box Stata 19.5: bars are 1 wide, which on a log scale is their size.
+        let is_log = Scale::of(spec, 0).is_log;
+        gap = if g.is_finite() && !is_log { g } else { 1.0 };
+        let widths = spec.layers.iter().filter_map(|l| match l {
+            PlotLayer::Bar { bar_width, .. } if is_log => Some(bar_width.unwrap_or(gap)),
+            PlotLayer::Bar { bar_width, .. } => *bar_width,
+            _ => None,
+        });
+        let bw = widths.fold(if is_log { 0.0 } else { gap }, f64::max);
         xs.push(d[0] - bw / 2.0);
         xs.push(d[d.len() - 1] + bw / 2.0);
     }
@@ -16942,7 +16977,11 @@ impl Layout {
         let n_models = spec.layers.len().max(1) as f64;
 
         // Estimate / value axes.
-        let (vx_lo, vx_hi) = ext_x.map_or((0.0, 1.0), |(a, b)| tight_domain(a, b, x_scale));
+        let value_scale = match mode {
+            Mode::CoefVertical => y_scale,
+            _ => x_scale,
+        };
+        let (vx_lo, vx_hi) = ext_x.map_or((0.0, 1.0), |(a, b)| tight_domain(a, b, value_scale));
         let (vy_lo, vy_hi) = ext_y.map_or((0.0, 1.0), |(a, b)| tight_domain(a, b, y_scale));
         let x_room = match is_x_off {
             true => 0.0,
@@ -17322,6 +17361,11 @@ impl Layout {
                         truncate_width(t, AXIS_TITLE_PX, false, frame.x1 - frame.x0),
                     ));
                 }
+                if spec.kind == PlotKind::Graph && y_scale.is_reversed {
+                    let ends = frame.y0 + yc;
+                    let rows = layout.categories.iter_mut();
+                    rows.for_each(|(at, _, _)| *at = ends - *at);
+                }
                 layout.band = band;
                 layout.height = height;
                 layout.frames.push(frame);
@@ -17641,9 +17685,34 @@ fn turn_value_axis(spec: &mut PlotSpec) {
         let lines = lines.as_array_mut().into_iter().flatten();
         lines.for_each(|line| line[0] = json!(false));
     }
-    for key in ["labels", "range", "scale"] {
+    for key in ["labels", "range"] {
         if let Some(value) = spec.metadata.remove(&format!("{key}_1")) {
             spec.metadata.insert(format!("{key}_0"), value);
+        }
+    }
+    // Black-box Stata 19.5: `yscale(off)` hides the value axis, but `yscale(reverse)` turns the
+    // categories around. With `yscale(log)` the bars stay as long as they are and lie on top of each
+    // other; here it is ignored.
+    let Switches { log, reverse, off } = Switches::of(spec, 1);
+    if spec.metadata.remove("scale_1").is_some() {
+        let (log, reverse, other) = (log == Some(true), reverse, None);
+        let value_axis = Switches {
+            off,
+            ..Switches::default()
+        };
+        value_axis.put(spec, 0);
+        let categories = Switches {
+            log: other,
+            reverse,
+            off: other,
+        };
+        categories.put(spec, 1);
+        if log {
+            let ignored = spec.metadata.entry("ignored_options".to_string());
+            let ignored = ignored.or_insert_with(|| json!([])).as_array_mut();
+            ignored
+                .into_iter()
+                .for_each(|list| list.push(json!("yscale(log)")));
         }
     }
 }
@@ -18140,7 +18209,9 @@ fn write_marks(out: &mut String, spec: &PlotSpec, layout: &Layout) {
                         continue;
                     };
                     let place = (pos.fract() * nser).floor();
-                    let yc = cy - thick * nser / 2.0 + thick * (place + 0.5);
+                    let off = thick * (place + 0.5) - thick * nser / 2.0;
+                    let is_reversed = Scale::of(spec, 1).is_reversed;
+                    let yc = if is_reversed { cy - off } else { cy + off };
                     let (xa, xb) = (layout.xs(0.0, f), layout.xs(v, f));
                     let _ = write!(
                         out,
@@ -18187,7 +18258,7 @@ fn write_marks(out: &mut String, spec: &PlotSpec, layout: &Layout) {
                     };
                     let is_log = side.scale.is_log;
                     let width = match bar_width {
-                        None if is_log => Some(BAR_WIDTH_RATIO * layout.bar_gap),
+                        None if is_log => Some(layout.bar_gap),
                         width => *width,
                     };
                     let bw = match width {

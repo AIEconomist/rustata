@@ -18,6 +18,8 @@ gen n1 = v
 gen n2 = u
 gen n3 = y
 gen n4 = v
+gen a = cond(_n == 1, 30, _n)
+gen b = cond(_n == 1, ., _n * 10)
 format t %tm
 ";
 
@@ -38,6 +40,9 @@ xscale(range(-500 2000) reverse)
 xscale(log) xscale(range(10000))
 xscale(log) yscale(log range(1 100))
 tscale(log)
+tscale(log) xscale(nolog)
+xscale(reverse) tscale(noreverse)
+xscale(reverse) tscale(log)
 yscale(off)
 xscale(off)
 xscale(off) yscale(off)
@@ -133,6 +138,15 @@ graph matrix v u y, diagonal("n1" "n2" "n3") maxes(xlabel(1 "x1" 20 "x20", axis(
 graph matrix v u y, diagonal("n1" "n2" "n3") yscale(range(0 30) axis(3)) maxes(ylabel(1 "y1" 20 "y20")) xlabel(none) xlabel(none, axis(2)) xlabel(1 "x1" 20 "x20", axis(3))
 graph matrix v u y if v > 5, diagonal("n1" "n2" "n3") maxes(xlabel(20 "x20") ylabel(20 "y20" 40 "y40"))
 graph matrix v u y, diagonal("n1" . "") diagopts(size(large))
+graph matrix a b, diagonal("n1" "n2") maxes(xlabel(1 "x1" 20 "x20") ylabel(1 "y1" 20 "y20"))
+graph matrix a b if a < 30, diagonal("n1" "n2") maxes(xlabel(1 "x1" 20 "x20") ylabel(1 "y1" 20 "y20"))
+graph matrix a b y, diagonal("n1" "n2" "n3") half maxes(xlabel(1 20))
+graph matrix v t, diagonal("n1" "n2") tscale(range(480 500) axis(2)) xlabel(485 "x485" 495 "x495", axis(2))
+graph matrix t v, diagonal("n1" "n2") tscale(range(2000m1 2001m6)) xlabel(485 "x485" 495 "x495")
+graph matrix t v, tline(2000m5)
+graph matrix t v, ttitle("my")
+graph matrix t v, diagopts(size)
+graph matrix t v, diagopts(box(red))
 graph matrix v u y, diagonal() half
 graph matrix v u y, diagonal("n1" "n2" "n3") half
 graph matrix v u y, diagopts(size(large)) half
@@ -399,6 +413,58 @@ fn bars_on_scales() {
             "{command}: {reversed:?}"
         );
     }
+    // Across, `reverse` turns the categories around and leaves the values, which `off` hides.
+    let names = |svg: &str| -> Vec<String> {
+        let names = svg.split("class=\"rs-term\">").skip(1);
+        let mut names: Vec<(f64, String)> = names
+            .zip(
+                svg.split("class=\"rs-term\"")
+                    .map(|before| before.rsplit("<text").next()),
+            )
+            .map(|(name, tag)| {
+                let y = tag.unwrap().split(" y=\"").nth(1).unwrap();
+                let y = y.split('"').next().unwrap().parse().unwrap();
+                (y, name.split('<').next().unwrap().to_string())
+            })
+            .collect();
+        names.sort_by(|a, b| a.0.total_cmp(&b.0));
+        names.into_iter().map(|(_, name)| name).collect()
+    };
+    let plain = svg("graph hbar v if _n < 4, over(u)");
+    let turned = svg("graph hbar v if _n < 4, over(u) yscale(reverse)");
+    assert_eq!(names(&plain), ["1", "4", "9"]);
+    assert_eq!(names(&turned), ["9", "4", "1"]);
+    let (mut old, new) = (bars(&plain), bars(&turned));
+    old.reverse();
+    let places = |bars: &[(f64, f64)]| bars.iter().map(|bar| bar.0).collect::<Vec<_>>();
+    assert_eq!(places(&old), places(&new));
+    let hidden = svg("graph hbar v if _n < 4, over(u) yscale(off)");
+    assert!(names(&hidden).len() == 3 && !hidden.contains("rs-xtitle"));
+    // Bars on a log scale are 1 wide, or as wide as `barwidth()` says.
+    let widths = |svg: &str| -> Vec<f64> {
+        let marks = svg.split("rs-layer rs-").nth(1).unwrap();
+        let rects = marks.split("</g>").next().unwrap().split("<rect").skip(1);
+        let width = |tag: &str| {
+            tag.split(" width=\"")
+                .nth(1)?
+                .split('"')
+                .next()?
+                .parse()
+                .ok()
+        };
+        rects.map(|tag| width(tag).unwrap()).collect()
+    };
+    for (command, least) in [
+        ("twoway bar y x if x > 5, xscale(log)", 10.0),
+        ("twoway bar y x if x > 5, xscale(log) barwidth(5)", 60.0),
+    ] {
+        let widths = widths(&svg(command));
+        assert!(
+            widths[0] > least && widths[0] < 2.0 * least,
+            "{command}: {widths:?}"
+        );
+        assert!(widths[4] <= 2.0, "{command}: {widths:?}");
+    }
     let on = svg("scatter y x");
     let off = svg("scatter y x, yscale(off)");
     let grid = |svg: &str| {
@@ -407,4 +473,65 @@ fn bars_on_scales() {
     };
     assert_eq!(grid(&on), grid(&off));
     assert!(on.contains("rs-ytitle") && !off.contains("rs-ytitle"));
+}
+
+/// Places among the points do not tell how far an axis goes. In Stata 19.5 that of a variable in a
+/// matrix holds its value of 30, where the other variable is missing: the points, from 2 to 7, take
+/// a sixth of the cell. A single estimate on a log scale is in the middle of its axis.
+#[test]
+fn axes_hold_values_without_points() {
+    let (dir, mut s) = session(DATA);
+    let mut places = |command: &str, k: &str| {
+        s.eval(command).unwrap();
+        s.eval("graph export g.svg, replace").unwrap();
+        let svg = std::fs::read_to_string(dir.path().join("g.svg")).unwrap();
+        let circles = svg.split("<circle").skip(1);
+        let place = |tag: &str| tag.split(k).nth(1)?.split('"').next()?.parse().ok();
+        let places: Vec<f64> = circles.map(|tag| place(tag).unwrap()).collect();
+        places
+    };
+    for (command, least, most) in [
+        ("graph matrix a b", 40.0, 65.0),
+        ("graph matrix a b if a < 30", 200.0, 320.0),
+    ] {
+        // The second cell has `a` across.
+        let across = places(command, " cx=\"")[6..].to_vec();
+        let ends = across.iter().fold((f64::MAX, f64::MIN), |ends, &x| {
+            (ends.0.min(x), ends.1.max(x))
+        });
+        let span = ends.1 - ends.0;
+        assert!(span > least && span < most, "{command}: {span}");
+    }
+    places("quietly regress a b, noconstant\nscatter a b", " cy=\"");
+    let one = places(
+        "coefplot, vertical noci yscale(log) ylabel(0.01 1)",
+        " cy=\"",
+    );
+    assert!(one[0] > 100.0 && one[0] < 350.0, "{one:?}");
+}
+
+/// Stata 19.5 with the community `addplot`: new switches are laid over the old ones.
+#[test]
+fn addplot_keeps_the_switches_it_does_not_name() {
+    let (dir, mut s) = session(DATA);
+    let mut heights = |commands: &str| {
+        s.eval(&format!("{commands}\ngraph export g.svg, replace"))
+            .unwrap();
+        let svg = std::fs::read_to_string(dir.path().join("g.svg")).unwrap();
+        let circles = svg.split("<circle").skip(1);
+        let height = |tag: &str| tag.split(" cy=\"").nth(1)?.split('"').next()?.parse().ok();
+        let heights: Vec<f64> = circles.map(|tag| height(tag).unwrap()).collect();
+        (heights, svg.contains("rs-ytitle"))
+    };
+    for (old, new, both) in [
+        ("log", "nolog", "nolog"),
+        ("log", "reverse", "log reverse"),
+        ("reverse", "log", "log reverse"),
+        ("log reverse", "nolog", "reverse"),
+        ("off", "on", "on"),
+    ] {
+        let added = format!("scatter x y, yscale({old})\naddplot: scatter v y, yscale({new})");
+        let whole = format!("scatter x y, yscale({both})\naddplot: scatter v y");
+        assert_eq!(heights(&added), heights(&whole), "{old}, then {new}");
+    }
 }
