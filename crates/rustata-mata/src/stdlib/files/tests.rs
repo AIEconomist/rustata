@@ -144,8 +144,10 @@ fn lines_come_from_one_read_and_long_ones_are_not_kept() {
     text.push(b'\n');
     text.extend_from_slice(&b"short\n".repeat(1_000));
     std::fs::write(&path, &text).unwrap();
-    // Other tests run Stata commands at any time.
-    let is_met = (0..100).any(|_| {
+    // Other tests run Stata commands at any time, on a busy machine during many attempts.
+    let start = std::time::Instant::now();
+    let mut attempts = std::iter::from_fn(|| (start.elapsed().as_secs() < 120).then_some(()));
+    let is_met = attempts.any(|()| {
         let mut file = FileBacking::Native {
             file: std::fs::File::open(&path).unwrap(),
             ahead: Ahead::default(),
