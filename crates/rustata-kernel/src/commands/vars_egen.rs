@@ -353,11 +353,6 @@ fn row_counting_expr(source: &str) -> Option<Expr> {
     parse_expr(source).ok().filter(expr_counts_rows)
 }
 
-/// Whether the place of a row matters to the expression `source`.
-pub(crate) fn counts_rows(source: &str) -> bool {
-    row_counting_expr(source).is_some()
-}
-
 /// Group index per row for `by_vars` (rows with identical values share an index; indices are
 /// assigned in sorted key order). Returns a single group when `by_vars` is empty.
 pub(crate) fn group_index(

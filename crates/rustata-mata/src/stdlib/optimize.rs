@@ -379,13 +379,14 @@ fn simplex_deltas(v: &MataValue) -> MataResult<MataValue> {
 }
 
 /// The edges of the first simplex, one for each of the `n` parameters. One number counts for all of
-/// them, and so does any count of equal numbers, which Stata then keeps as one.
+/// them, and so does any count of equal numbers, which Stata then keeps as one. A run that goes on with
+/// the last one takes them as they are, whatever `ptol` has become.
 fn simplex_edges(s: &mut MataStruct, n: usize) -> Result<Vec<f64>, Outcome> {
     let deltas = numbers(s, "nmsimplexdeltas");
     let ptol = field_f64(s, "ptol").unwrap_or(1e-6);
     let (code, returncode, text) = if deltas.is_empty() {
         (17.0, 111, "simplex delta required")
-    } else if deltas.iter().any(|d| d.abs() < 10.0 * ptol) {
+    } else if restarts(s) && deltas.iter().any(|d| d.abs() < 10.0 * ptol) {
         let text = "simplex delta value too small (must be greater than 10*ptol in absolute value)";
         (19.0, 198, text)
     } else if deltas.iter().all(|d| *d == deltas[0]) {

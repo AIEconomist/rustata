@@ -297,7 +297,7 @@ fn check_series(name: &str, panels: &[&str]) {
 /// `i()` and `t()` of `xtdescribe` and `i()` of `xtsum` declare the panels and stay, without moving a row.
 /// After an error the old settings stay. `in` and `_n` count the rows sorted by panel and time.
 /// `xtsum` counts them as they stand when no time is known; a time that repeats is dropped, but only after
-/// it has sorted them.
+/// it has sorted them. An `if` and lags are worked out once, after all this.
 #[test]
 fn panel_options_declare_parity() {
     let settings = [
@@ -309,6 +309,8 @@ fn panel_options_declare_parity() {
         "xtset, clear\niis g",
         "xtset, clear\ntis t",
         "quietly xtset g t\nrepeats",
+        "quietly xtset g gone\ndrop gone",
+        "quietly xtset pp t\ndrop pp",
     ];
     let calls = [
         "xtdescribe, i(g) t(t)",
@@ -345,6 +347,13 @@ fn panel_options_declare_parity() {
         "xtsum nosuch, i(k)",
         "xtsum y, i(k) t(m)",
         "xtsum y, i(k) i(g)",
+        "xtsum y, i() i(g)",
+        "xtsum D.y, i(k)",
+        "xtsum y if L.y > 1, i(k)",
+        "xtsum L.y, i(m)",
+        "xtsum y if runiform() < .5, i(k)",
+        "xtdescribe if D.y > 0, i(g) t(t2)",
+        "xtdescribe if runiform() < .7 & _n < 60, t(t)",
     ];
     let mut body = String::new();
     for setting in settings {
@@ -370,7 +379,10 @@ const PANEL_OPTIONS: &str = r#"program more_data
     quietly drop in 7
     quietly drop in 30/31
     sort x
+    generate gone = t
+    generate pp = g
     set sortseed 7
+    set seed 11
 end
 program repeats
     quietly replace t = 1 in 1/9

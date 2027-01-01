@@ -1507,7 +1507,7 @@ fn run_by_masked(
 
 /// Execute `f` with TS-operated varlist tokens (`d.x`, `L(1/2).x`, `L.x*`, `L.(x y)`, `d.abbr`)
 /// rewritten to canonical temporary columns materialized for the duration of the command.
-fn run_with_ts_varlist(
+pub(crate) fn run_with_ts_varlist(
     session: &mut StataSession,
     rest: &str,
     data_unchanged: bool,
@@ -2020,13 +2020,7 @@ fn run_command(
         "xtset" => crate::commands::panel::exec_xtset(session, rest)?,
         "iis" => crate::commands::panel::exec_iis(session, rest)?,
         "tis" => crate::commands::panel::exec_tis(session, rest)?,
-        "xtsum" => run_with_ts_varlist(
-            session,
-            rest,
-            true,
-            true,
-            crate::commands::panel::exec_xtsum,
-        )?,
+        "xtsum" => crate::commands::panel::exec_xtsum(session, rest)?,
         "xtdes" | "xtdesc" | "xtdescr" | "xtdescri" | "xtdescrib" | "xtdescribe" => {
             crate::commands::panel::exec_xtdescribe(session, rest)?
         }
