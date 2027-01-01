@@ -592,6 +592,17 @@ pub fn exec_ranksum(session: &mut StataSession, rest: &str) -> Result<(), Sessio
 // kwallis — Kruskal-Wallis equality-of-populations rank test
 // =============================================================================================
 
+/// The variable that `by(name)` means, by its name or a short one.
+fn group_variable(session: &StataSession, name: &str) -> Result<String, SessionError> {
+    let unknown = || SessionError::runtime(111, format!("variable {name} not found"));
+    if name == "_all" || !crate::commands::is_confirmed_name(name) {
+        return Err(unknown());
+    }
+    let found = resolve_varlist(session.dataset(), name, false)?;
+    let [variable]: [String; 1] = found.try_into().map_err(|_| unknown())?;
+    Ok(variable)
+}
+
 /// Execute `kwallis varname [if] [in], by(groupvar)`.
 pub fn exec_kwallis(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
     let (main, opts_raw) = split_options(rest);
@@ -616,12 +627,7 @@ pub fn exec_kwallis(session: &mut StataSession, rest: &str) -> Result<(), Sessio
     let [var_name] = vars.as_slice() else {
         return Err(SessionError::runtime(103, "too many variables specified"));
     };
-    if session.dataset().variable(&by_name).is_none() {
-        return Err(SessionError::runtime(
-            111,
-            format!("variable {by_name} not found"),
-        ));
-    }
+    let by_name = group_variable(session, &by_name)?;
     let sample = eval_row_selection(session, if_expr.as_deref(), in_range.as_ref())?;
 
     let GroupedNumbers {
@@ -873,12 +879,7 @@ pub fn exec_median(session: &mut StataSession, rest: &str) -> Result<(), Session
     let ([var_name], None) = (vars.as_slice(), by_name.split_once(' ')) else {
         return Err(SessionError::runtime(103, "too many variables specified"));
     };
-    if session.dataset().variable(&by_name).is_none() {
-        return Err(SessionError::runtime(
-            111,
-            format!("variable {by_name} not found"),
-        ));
-    }
+    let by_name = group_variable(session, &by_name)?;
     let sample = eval_row_selection(session, if_expr.as_deref(), in_range.as_ref())?;
 
     let GroupedNumbers {
@@ -1284,12 +1285,7 @@ pub fn exec_prtest(session: &mut StataSession, rest: &str) -> Result<(), Session
         let [var_name] = vars.as_slice() else {
             return Err(SessionError::runtime(103, "too many variables specified"));
         };
-        if session.dataset().variable(&by_name).is_none() {
-            return Err(SessionError::runtime(
-                111,
-                format!("variable {by_name} not found"),
-            ));
-        }
+        let by_name = group_variable(session, &by_name)?;
         // Black-box Stata 19.5: both 0 and 1 have to be there, also among rows without a group.
         let found = [false; 2].map(Cell::new);
         let check = |v: f64| {
@@ -1340,7 +1336,8 @@ pub fn exec_prtest(session: &mut StataSession, rest: &str) -> Result<(), Session
         return Err(SessionError::type_mismatch(format!("{v1} is not numeric")));
     }
     // A short name of a variable, before the name of a scalar. Patterns and lists are no names.
-    let rhs_vars = match crate::commands::is_confirmed_name(rhs_trim) {
+    let is_name = rhs_trim != "_all" && crate::commands::is_confirmed_name(rhs_trim);
+    let rhs_vars = match is_name {
         true => resolve_varlist(session.dataset(), rhs_trim, false).unwrap_or_default(),
         false => Vec::new(),
     };
@@ -3063,14 +3060,9 @@ pub fn exec_signtest(session: &mut StataSession, rest: &str) -> Result<(), Sessi
         ));
     };
     let rhs_ast = parse_expr(rhs_raw.trim())?;
-    // Checked before the rows, as there may be none.
-    let is_text = |name: &str| {
-        crate::estimation::postest::resolve_dataset_var_is_string(session, name) == Some(true)
-    };
-    if is_text(v1)
-        || matches!(&rhs_ast, Expr::Ident(name) if is_text(name))
-        || crate::runtime::str_expr::is_string(&rhs_ast, session)
-    {
+    let listed = session.dataset().variable(v1);
+    let is_text = listed.is_some_and(|v| v.storage_type().is_string());
+    if is_text || crate::runtime::str_expr::is_string(&rhs_ast, session) {
         return Err(SessionError::type_mismatch("type mismatch"));
     }
     let sample = eval_row_selection(session, if_expr.as_deref(), in_range.as_ref())?;
@@ -3081,6 +3073,22 @@ pub fn exec_signtest(session: &mut StataSession, rest: &str) -> Result<(), Sessi
     let rows = || used.places().map(|(_, row)| row);
     // An expression that draws numbers, adds up or can fail is computed row by row.
     let bound = BoundNumExpr::compile(&rhs_ast, session, None, false);
+    if rows().next().is_none() {
+        // No row tells that the expression is a text or has an unknown name: the first one does.
+        // Numbers drawn for this are given back.
+        let first = (session.dataset().n_obs() > 0).then_some(0);
+        let draws = session.rng_state();
+        let value = eval_expr(&rhs_ast, session, first);
+        session.set_rng_state(draws);
+        match value {
+            Ok(StataValue::Numeric(_)) => {}
+            Ok(_) => return Err(SessionError::type_mismatch("type mismatch")),
+            Err(refused) if bound.is_none() || matches!(refused.rc(), 109 | 111) => {
+                return Err(refused);
+            }
+            Err(_) => {}
+        }
+    }
     let compared: Vec<StataNum> = match bound.filter(|bound| !bound.has_running_sum()) {
         Some(BoundNumExpr::Const(value)) => vec![value; rows().count()],
         Some(bound) => values_in_rows(&bound, &BoundEvalCtx::from_session(session), rows()),

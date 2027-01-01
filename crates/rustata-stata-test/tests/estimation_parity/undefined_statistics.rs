@@ -24,6 +24,7 @@ generate early = _n <= 2
 generate last = _n > 7
 generate str2 s = "ab"
 generate str4 slong = "abcd"
+generate str4 _name = "a"
 generate w = mod(_n, 3) + 1
 generate some = cond(g3 > 0, 1, 0)
 generate group = g if g3 > 0
@@ -272,6 +273,15 @@ fn signtest_with_comparisons_parity() {
             "signtest x = s + \"c\" if 0",
             "signtest x = string(x) if 0",
             "signtest x = (s == \"ab\") if 0",
+            "signtest x = (s == 1) if 0",
+            "signtest m = (s == 1)",
+            "signtest x = 1 + \"a\" if 0",
+            "signtest x = cond(1, 1, \"a\") if 0",
+            "signtest x = c(os) if 0",
+            "signtest x = nosuch if 0",
+            "signtest x = y + runiform() if 0",
+            "signtest x = _n",
+            "signtest x = _n if 0",
             "signtest x = m",
             "signtest x = y if x == y",
             "signtest c5 = 5",
@@ -368,4 +378,73 @@ fn private_program_named_like_a_test_keeps_results() {
     let script = "program stale, rclass\n    return scalar stale = 1\nend\nstale\ncallshelper\n\
                   assert r(stale) == 1\ncapture median\nassert _rc != 0 & missing(r(stale))\n";
     session.run_script(script).unwrap();
+}
+
+/// One variable is the whole dataset: `_all` and `*` are still no name of a second variable.
+#[test]
+fn proportion_test_against_all_variables_parity() {
+    let script = r#"clear all
+quietly set obs 14
+generate b = mod(_n * 3, 5) > 2
+foreach other in _all * b {
+    capture prtest b == `other'
+    display "`other' " _rc " " r(p)
+}
+clear
+* @OBSERVE
+"#;
+    let name = "proportion_test_against_all_variables";
+    let case = DiffCase::new(name, script).compare_stdout(true);
+    run_case_from_env(&case, &GoldenStore::workspace_default())
+        .unwrap_or_else(|e| panic!("{name} failed: {e}"));
+}
+
+/// The square of these numbers is too large for a number: no standard error, no statistic.
+#[test]
+fn paired_t_test_of_huge_numbers_parity() {
+    let script = r#"clear all
+quietly set obs 6
+generate double a = cond(mod(_n, 2) == 0, 1e200, -1e200)
+generate double b = _n
+capture ttest a == b
+display _rc " " r(t) " " r(p) " " r(p_l) " " r(p_u) " " r(se)
+clear
+* @OBSERVE
+"#;
+    let name = "paired_t_test_of_huge_numbers";
+    let case = DiffCase::new(name, script).compare_stdout(true);
+    run_case_from_env(&case, &GoldenStore::workspace_default())
+        .unwrap_or_else(|e| panic!("{name} failed: {e}"));
+}
+
+/// A short name that only one variable has, in `by()` and on the right of `prtest`.
+#[test]
+fn short_names_of_groups_and_second_variables_parity() {
+    check(
+        "short_names_of_groups_and_second_variables",
+        &[
+            "kwallis x, by(gro)",
+            "kwallis x if x > 2, by(gro)",
+            "kwallis x, by(g)",
+            "kwallis x, by(nosuch)",
+            "kwallis x, by(ha)",
+            "median x, by(gro)",
+            "median x, by(gro) exact",
+            "median x if x > 2, by(gro) medianties(split)",
+            "median x, by(nosuch)",
+            "median x, by(ha)",
+            "prtest b, by(gro)",
+            "prtest b if x > 1, by(gro)",
+            "prtest b, by(nosuch)",
+            "prtest b, by(ha)",
+            "prtest b == som",
+            "prtest b == som if x > 2",
+            "prtest b == som in 1/9",
+            "prtest b == ha",
+            "novarabbrev prtest b == som",
+            "novarabbrev prtest b, by(gro)",
+            "novarabbrev median x, by(gro)",
+            "novarabbrev kwallis x, by(gro)",
+        ],
+    );
 }

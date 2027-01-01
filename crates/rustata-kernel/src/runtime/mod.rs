@@ -5275,10 +5275,13 @@ fn exec_frget(session: &mut StataSession, rest: &str) -> Result<(), SessionError
         let place = forms.iter().position(is);
         match (place.filter(|&at| options[at].is_none()), opt.arg) {
             (Some(at), Some(text)) => {
-                // Blanks in quotes are a name that is not valid, and not an empty one.
-                let text = text.trim().trim_matches('"');
-                let name = Some(text.trim()).filter(|name| !name.is_empty());
-                options[at] = Some(name.unwrap_or(text).to_string());
+                let text = text.trim();
+                let inner = text.strip_prefix('"').and_then(|t| t.strip_suffix('"'));
+                let text = inner.unwrap_or(text);
+                // For a prefix or suffix, blanks in quotes are a wrong name and not an empty one.
+                let is_part = matches!(forms[at].0, "prefix" | "suffix");
+                let keep = is_part && text.trim().is_empty();
+                options[at] = Some(if keep { text } else { text.trim() }.to_string());
             }
             _ => return Err(SessionError::option_not_allowed(&opt.raw_name)),
         }

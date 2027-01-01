@@ -12723,7 +12723,7 @@ pub fn exec_ttest(session: &mut StataSession, rest: &str) -> Result<(), SessionE
                 let mo = moments(&vals);
                 let se = mo.sd / mo.n.sqrt();
                 let df = mo.n - 1.0;
-                let t = (mo.mean - mu0) / se;
+                let t = t_ratio(mo.mean - mu0, se);
                 let (lb, ub) = ci(mo.mean, se, df);
                 store.set_scalar("N_1", scalar(mo.n));
                 store.set_scalar("mu_1", scalar(mo.mean));
@@ -12770,7 +12770,7 @@ pub fn exec_ttest(session: &mut StataSession, rest: &str) -> Result<(), SessionE
                     let (ma, mb, md) = (moments(&a), moments(&b), moments(&d));
                     let df = md.n - 1.0;
                     let se = md.sd / md.n.sqrt();
-                    let t = md.mean / se;
+                    let t = t_ratio(md.mean, se);
                     let (se1, se2) = (ma.sd / ma.n.sqrt(), mb.sd / mb.n.sqrt());
                     let (lb1, ub1) = ci(ma.mean, se1, df);
                     let (lb2, ub2) = ci(mb.mean, se2, df);
@@ -12945,7 +12945,7 @@ fn two_sample(
         ((sp2 * (1.0 / ma.n + 1.0 / mb.n)).sqrt(), df)
     };
     let diff = ma.mean - mb.mean;
-    let t = diff / se;
+    let t = t_ratio(diff, se);
     let ci = |m: f64, se: f64, df: f64| {
         let c = invttail(df, alpha);
         (m - c * se, m + c * se)
@@ -13078,6 +13078,14 @@ pub fn exec_ttesti(session: &mut StataSession, rest: &str) -> Result<(), Session
     Ok(())
 }
 
+/// The statistic of a t test. A standard error too large for a number gives none, and not 0.
+fn t_ratio(diff: f64, se: f64) -> f64 {
+    if se.is_infinite() {
+        return f64::NAN;
+    }
+    diff / se
+}
+
 #[allow(clippy::too_many_arguments)]
 fn two_sample_summary(
     store: &mut ReturnStore,
@@ -13118,8 +13126,7 @@ fn two_sample_summary(
         ((sp2 * (1.0 / n1 + 1.0 / n2)).sqrt(), df)
     };
     let diff = m1 - m2;
-    // Without a standard error there is no statistic, and not one of 0.
-    let t = if se.is_finite() { diff / se } else { f64::NAN };
+    let t = t_ratio(diff, se);
     let ci = |m: f64, s: f64, d: f64| {
         let c = invttail(d, alpha);
         (m - c * s, m + c * s)
