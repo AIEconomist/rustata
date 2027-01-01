@@ -41,6 +41,8 @@ mod records;
 mod subjects;
 
 use std::collections::{BTreeMap, HashMap, VecDeque};
+use std::ops::Range;
+use std::sync::OnceLock;
 
 use self::curve::{EnteredWeights, KmPoint, critical_value};
 pub(super) use self::curve::{RiskSets, each_point};
@@ -58,7 +60,7 @@ use crate::dataset::{
     StataStorageType, StataValue, StataVariable,
 };
 use crate::estimation::cox_risk::{FAILING, RiskPlan, RiskRecords, RiskSum, Twofold, Twofolds};
-use crate::estimation::design_rows::NonzeroRows;
+use crate::estimation::design_rows::{DesignRows, NonzeroRows};
 use crate::estimation::estat::lost_sample;
 use crate::estimation::factor::{
     FittedDesignSpec, expand_design_matrix, expand_plain_wildcards, parse_factor_varlist,
@@ -74,10 +76,14 @@ use crate::estimation::predict::{
     add_prediction_variable, parse_predict_targets, predict_head_and_mask,
 };
 use crate::estimation::result::{EstimationResult, PredictionLink};
+use crate::estimation::row_blocks::{
+    Block, IndexSums, ROWS, in_row_order, multiply_all, no_derivs, sum_in_order,
+};
 use crate::estimation::sample::{
     WeightKind, extract_weight_clause, extract_weight_clause_with_default,
 };
 use crate::estimation::selection_multi::MlTolerances;
+use crate::estimation::streg_rows::{self, Logs};
 use crate::estimation::tiled_sums::{Change, FEW_COLUMNS, OuterSums};
 use crate::estimation::xb_rows::{Covariance, XbRows};
 use crate::runtime::ado_loader::{OptionToken, split_option_tokens};
@@ -7863,7 +7869,7 @@ pub fn exec_stcurve(session: &mut StataSession, rest: &str) -> Result<(), Sessio
 const EULER_GAMMA: f64 = 0.577_215_664_901_532_9;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum StregDist {
+pub(crate) enum StregDist {
     Exponential,
     Weibull,
     Lognormal,
@@ -7872,7 +7878,7 @@ pub(super) enum StregDist {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum StregMetric {
+pub(crate) enum StregMetric {
     Hazard,
     Time,
 }
@@ -8026,7 +8032,7 @@ fn gompertz_j(t: f64, g: f64) -> Option<(f64, f64, f64)> {
 /// Per-observation `(ll_i, d_ll/d_eta, d_ll/d_theta, -d^2ll/d_eta^2, -d^2ll/d_eta_theta, -d^2ll/d_theta^2)`
 /// in unscaled `(eta, theta)` coordinates (where for Gompertz, `theta = gamma` unscaled).
 #[allow(clippy::too_many_arguments)]
-fn streg_obs_derivs(
+pub(crate) fn streg_obs_derivs(
     dist: StregDist,
     metric: StregMetric,
     t0: f64,
@@ -8379,6 +8385,14 @@ struct StregProblem {
     w: Vec<f64>,
     off: Vec<f64>,
     threads: usize,
+    /// What stays the same for all coefficients.
+    fixed: OnceLock<StregFixed>,
+}
+
+struct StregFixed {
+    logs: Logs,
+    /// Whether the auxiliary parameter is the same for all records.
+    is_scalar: bool,
 }
 
 impl StregProblem {
@@ -8390,88 +8404,123 @@ impl StregProblem {
         self.px + self.pz
     }
 
-    fn evaluate(&self, b: &[f64], want_derivs: bool) -> MlDerivs {
-        let p = self.p();
-        let px = self.px;
-        let pz = self.pz;
+    fn records(&self) -> streg_rows::Records<'_> {
+        streg_rows::Records {
+            dist: self.dist,
+            metric: self.metric,
+            t0: &self.t0,
+            t: &self.t,
+            d: &self.d,
+            t_ref: self.t_ref,
+        }
+    }
+
+    fn fixed(&self) -> &StregFixed {
+        self.fixed.get_or_init(|| StregFixed {
+            logs: Logs::new(&self.records()),
+            is_scalar: self.pz == 1 && self.z.iter().all(|z| *z == 1.0),
+        })
+    }
+
+    /// The regressors, and the threads for the numbers of the records.
+    fn design(&self) -> DesignRows<'_> {
         let n = self.n();
+        let threads = if n < 32_768 { 1 } else { self.threads };
+        DesignRows::all(&self.x, n, self.px).with_threads(threads)
+    }
+
+    /// The log likelihood of the `rows` at `b`, and in a block of six columns the derivatives by
+    /// `eta` and `theta` in the order of [`streg_obs_derivs`], all of them with the weights; and how
+    /// many rows have one.
+    fn rows<const K: usize>(
+        &self,
+        design: &DesignRows<'_>,
+        b: &[f64],
+        rows: Range<usize>,
+        terms: &mut Block<K>,
+    ) -> usize {
+        let (n, (b, b_z)) = (rows.len(), b.split_at(self.px));
+        let mut eta = [0.0; ROWS];
+        eta[..n].copy_from_slice(&self.off[rows.clone()]);
+        design.add_dots(rows.clone(), b, &mut eta[..n]);
+        let inv_s = 1.0 / self.aux_scale;
+        let mut theta = [0.0; ROWS];
+        let fixed = self.fixed();
+        if fixed.is_scalar {
+            theta = [(0.0 + b_z[0]) * inv_s; ROWS];
+        } else if self.pz > 0 {
+            let z = &self.z[rows.start * self.pz..rows.end * self.pz];
+            for (theta, z) in theta.iter_mut().zip(z.chunks_exact(self.pz)) {
+                *theta = z.iter().zip(b_z).fold(0.0, |sum, (z, b)| sum + z * b) * inv_s;
+            }
+        }
+        let good = (self.records()).rows(&fixed.logs, rows.clone(), &eta, &theta, terms);
+        multiply_all(terms, &self.w[rows]);
+        good
+    }
+
+    fn evaluate(&self, b: &[f64]) -> MlDerivs {
+        let (n, p, px, pz) = (self.n(), self.p(), self.px, self.pz);
         let inv_s = 1.0 / self.aux_scale;
         let inv_s2 = inv_s * inv_s;
+        let design = self.design();
+        let compute = |rows: Range<usize>, terms: &mut Block<6>| {
+            let good = self.rows(&design, b, rows.clone(), terms);
+            let [_, _, g_theta, _, et, tt] = terms;
+            for (columns, factor) in [(g_theta, inv_s), (et, inv_s), (tt, inv_s2)] {
+                columns[..rows.len()].iter_mut().for_each(|v| *v *= factor);
+            }
+            good
+        };
+        if pz == 0 || self.fixed().is_scalar {
+            let mut sums = IndexSums::new(&design, n, px, pz > 0);
+            let all = in_row_order(n, design.threads(), compute, |rows, terms| {
+                sums.add(rows, terms.each_ref().map(|v| &v[..]));
+            });
+            return if all { sums.finish() } else { no_derivs(p) };
+        }
         let mut ll = 0.0;
         let mut grad = vec![0.0; p];
         // The blocks of the negative Hessian.
-        let block = |p: usize| want_derivs.then(|| OuterSums::new(p, 1, self.threads));
-        let (mut xx, mut zz) = (block(px), block(pz));
-        let mut zx = vec![0.0; if want_derivs { pz * px } else { 0 }];
-        for i in 0..n {
-            let xi = &self.x[i * px..(i + 1) * px];
-            let mut eta = self.off[i];
-            for (x, bj) in xi.iter().zip(b) {
-                eta += x * bj;
-            }
-            let theta = if pz > 0 {
-                let mut zlin = 0.0;
-                for m in 0..pz {
-                    zlin += self.z[i * pz + m] * b[px + m];
-                }
-                zlin * inv_s
-            } else {
-                0.0
-            };
-            let Some((lli, g_eta, g_th, nh_ee, nh_et, nh_tt)) = streg_obs_derivs(
-                self.dist,
-                self.metric,
-                self.t0[i],
-                self.t[i],
-                self.d[i],
-                eta,
-                theta,
-                self.t_ref,
-            ) else {
-                return MlDerivs {
-                    ll: f64::NEG_INFINITY,
-                    grad: vec![0.0; p],
-                    neg_h: vec![0.0; p * p],
-                };
-            };
-            let wi = self.w[i];
-            ll += wi * lli;
-            if let (Some(xx), Some(zz)) = (&mut xx, &mut zz) {
-                let wg_e = wi * g_eta;
+        let mut xx = OuterSums::new(px, 1, self.threads);
+        let mut zz = OuterSums::new(pz, 1, self.threads);
+        let mut zx = vec![0.0; pz * px];
+        let all = in_row_order(n, design.threads(), compute, |rows, terms| {
+            for (k, i) in rows.enumerate() {
+                let xi = &self.x[i * px..(i + 1) * px];
+                let zi = &self.z[i * pz..(i + 1) * pz];
+                let [own_ll, g_eta, g_theta, ee, et, tt] = terms.each_ref().map(|v| v[k]);
+                ll += own_ll;
                 for (g, x) in grad.iter_mut().zip(xi) {
-                    *g += wg_e * x;
+                    *g += g_eta * x;
                 }
-                xx.add(wi * nh_ee, xi);
-                if pz > 0 {
-                    let zi = &self.z[i * pz..(i + 1) * pz];
-                    let wg_t = wi * g_th * inv_s;
-                    let wnh_et = wi * nh_et * inv_s;
-                    for (m, zim) in zi.iter().enumerate() {
-                        grad[px + m] += wg_t * zim;
-                        let f_et = wnh_et * zim;
-                        for (cell, x) in zx[m * px..(m + 1) * px].iter_mut().zip(xi) {
-                            *cell += f_et * x;
-                        }
+                xx.add(ee, xi);
+                for (m, zim) in zi.iter().enumerate() {
+                    grad[px + m] += g_theta * zim;
+                    let f_et = et * zim;
+                    for (cell, x) in zx[m * px..(m + 1) * px].iter_mut().zip(xi) {
+                        *cell += f_et * x;
                     }
-                    zz.add(wi * nh_tt * inv_s2, zi);
                 }
+                zz.add(tt, zi);
             }
+        });
+        if !all {
+            return no_derivs(p);
         }
         let mut neg_h = vec![0.0; p * p];
-        if let (Some(xx), Some(zz)) = (xx, zz) {
-            let (xx, zz) = (xx.finish(), zz.finish());
-            for r in 0..p {
-                for c in r..p {
-                    let v = if c < px {
-                        xx[r * px + c]
-                    } else if r < px {
-                        zx[(c - px) * px + r]
-                    } else {
-                        zz[(r - px) * pz + (c - px)]
-                    };
-                    neg_h[r * p + c] = v;
-                    neg_h[c * p + r] = v;
-                }
+        let (xx, zz) = (xx.finish(), zz.finish());
+        for r in 0..p {
+            for c in r..p {
+                let v = if c < px {
+                    xx[r * px + c]
+                } else if r < px {
+                    zx[(c - px) * px + r]
+                } else {
+                    zz[(r - px) * pz + (c - px)]
+                };
+                neg_h[r * p + c] = v;
+                neg_h[c * p + r] = v;
             }
         }
         MlDerivs { ll, grad, neg_h }
@@ -8484,7 +8533,7 @@ impl StregProblem {
     /// block rather than `-d^2 ll / d(ln p)^2`. At the MLE with scalar `ln_p`, `sum(g_th) = 0`
     /// so both coincide; with ancillary covariates they differ by `sum(w_i * g_th_i * Z_i Z_i')`.
     fn oim_neg_h(&self, b: &[f64]) -> Vec<f64> {
-        let mut neg_h = self.evaluate(b, true).neg_h;
+        let mut neg_h = self.evaluate(b).neg_h;
         if !(self.dist == StregDist::Weibull && self.metric == StregMetric::Time && self.pz > 1) {
             return neg_h;
         }
@@ -8583,11 +8632,13 @@ impl MlProblem for StregProblem {
     }
 
     fn loglik(&self, b: &[f64]) -> f64 {
-        self.evaluate(b, false).ll
+        let design = self.design();
+        let compute = |rows: Range<usize>, terms: &mut Block<1>| self.rows(&design, b, rows, terms);
+        sum_in_order(self.n(), design.threads(), compute)
     }
 
     fn derivs(&self, b: &[f64]) -> MlDerivs {
-        self.evaluate(b, true)
+        self.evaluate(b)
     }
 }
 
@@ -10051,6 +10102,7 @@ fn exec_streg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessio
                     w: raw_w.clone(),
                     off: off.clone(),
                     threads: session.processors(),
+                    fixed: OnceLock::new(),
                 };
                 let mut init_2p = vec![null_base[0], null_base.get(1).copied().unwrap_or(0.0)];
                 if c2p_shift != 0.0 {
@@ -10111,6 +10163,7 @@ fn exec_streg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessio
             w: raw_w.clone(),
             off: off.clone(),
             threads: session.processors(),
+            fixed: OnceLock::new(),
         };
         let mut null_start = Vec::with_capacity(1 + pz);
         if has_anc_vars
@@ -10174,6 +10227,7 @@ fn exec_streg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessio
         w: raw_w.clone(),
         off: off.clone(),
         threads: session.processors(),
+        fixed: OnceLock::new(),
     };
     let make_const_start = || {
         let mut v = vec![0.0; p_act];
@@ -10303,6 +10357,7 @@ fn exec_streg_inner(session: &mut StataSession, rest: &str) -> Result<(), Sessio
         w: raw_w.clone(),
         off: off.clone(),
         threads: session.processors(),
+        fixed: OnceLock::new(),
     };
     let info_orig = prob_orig.oim_neg_h(&b_act);
     let (v_oim_act, oim_rank) = sym_invsym_pivoted(&info_orig, p_act);

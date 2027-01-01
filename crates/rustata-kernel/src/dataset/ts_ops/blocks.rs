@@ -274,10 +274,6 @@ impl Window {
     /// Where a shift by `periods` leads from a place, as [`TsReader::link`] finds it.
     fn search(&self, place: usize, periods: i64) -> Link {
         let (now, panel) = (self.time[place], self.panel[place]);
-        if now > MAX_STATA_DOUBLE {
-            // A missing time leads to another one by a rule of its own.
-            return Link::Unknown;
-        }
         let target = shift_target(now, periods, self.delta);
         let is_before = |at: usize| {
             if self.panel[at] == panel {
@@ -292,6 +288,7 @@ impl Window {
         } else {
             (place, expected)
         };
+        // A missing time, which no shift changes, leads to another one by a rule of its own.
         if target == now || target > MAX_STATA_DOUBLE || !is_before(before) || is_before(behind) {
             return Link::Unknown;
         }

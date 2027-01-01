@@ -541,8 +541,7 @@ fn quad_form_value(x: &[f64], v_columns: &[f64]) -> Option<f64> {
     }
     // All elements take a column together; each one adds its products in the same order.
     let mut vx = vec![0.0f64; k];
-    // `dispatch` only selects the instruction set.
-    faer::traits::pulp::Arch::new().dispatch(
+    rustata_mata::wide::wide(
         #[inline(always)]
         || {
             for (&xb, column) in x.iter().zip(v_columns.chunks_exact(k)) {

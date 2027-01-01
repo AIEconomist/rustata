@@ -28,9 +28,10 @@ use crate::estimation::factor::{
     expand_design_matrix, parse_factor_varlist,
 };
 use crate::estimation::ml_common::{
-    VceSpec, abbrev, chi2_tail, effective_n, parse_iterate, parse_vce, put, put_macros,
+    CLOSE, VceSpec, abbrev, chi2_tail, effective_n, parse_iterate, parse_vce, put, put_macros,
     put_weight_macros, sym_invsym_pivoted, wald_invsym,
 };
+use crate::estimation::product_factor::doubt;
 use crate::estimation::result::{DisplayOptions, EstimationResult, PredictionLink};
 use crate::estimation::sample::{SampleRoleSpec, WeightKind, WeightSpec, build_estimation_sample};
 use crate::runtime::expr::{eval_expr, eval_numeric_bound, parse_expr};
@@ -1488,7 +1489,13 @@ pub(crate) fn constraint_system(cns: &mut StataMatrix) -> Result<ConstraintSyste
 /// other, the ones with the largest variance stay, as with the pivots of Stata's `invsym()`.
 pub(crate) fn free_beside_others(v: &[f64], k: usize, tested: &[usize]) -> Vec<usize> {
     let var = |v: &[f64], j: usize| v[j * (k + 1)];
-    let varies = |left: &[f64], j: usize| var(left, j) > (1e-9 * var(v, j)).max(1e-19);
+    let varies = |left: &[f64], j: usize| {
+        let (rest, floor) = (var(left, j), (1e-9 * var(v, j)).max(1e-19));
+        if rest > floor / CLOSE && rest < floor * CLOSE {
+            doubt();
+        }
+        rest > floor
+    };
     let fix = |left: &mut [f64], j: usize| {
         let row = left[j * k..(j + 1) * k].to_vec();
         for cells in left.chunks_mut(k) {

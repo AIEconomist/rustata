@@ -8,6 +8,7 @@ use fixreg_core::api::{Ctx, FactorValues, RfError, WeightKind as FrWeightKind};
 
 use crate::dataset::{ColumnData, StataDataset, StrLValue};
 use crate::estimation::factor::{FittedDesignSpec, borrow_finite_column};
+use crate::estimation::product_factor::{doubt, has_used_blocks, is_in_doubt};
 use crate::estimation::result::{AbsorbedFeEstimate, GroupEffects};
 use crate::estimation::sample::WeightKind;
 use crate::session::{CancelToken, SessionError, StataSession};
@@ -240,7 +241,7 @@ pub fn with_interrupt_rollback<T>(
     let snapshot = session.estimation_snapshot();
     let result = run(session);
     if let Err(err) = &result
-        && err.is_interrupted()
+        && (err.is_interrupted() || is_in_doubt())
     {
         session.restore_estimation_snapshot(snapshot);
     }
@@ -365,6 +366,12 @@ fn linked_blocks(m: usize, linked: impl Fn(usize, usize) -> bool) -> Vec<Vec<usi
 /// Compute scale-invariant numerical rank of a symmetric row-major `k × k` covariance matrix `V`.
 #[must_use]
 pub fn scale_invariant_rank_row_major(v: &[f64], k: usize) -> usize {
+    if has_used_blocks() {
+        return super::ml_common::certain_rank(v, k).unwrap_or_else(|| {
+            doubt();
+            0
+        });
+    }
     let active: Vec<(usize, f64)> = (0..k)
         .filter_map(|i| {
             let d = v[i * k + i];

@@ -1111,10 +1111,12 @@ impl IvprobitMlProblem {
         let (mi, quad) = self.index_and_quad(cov, eta1, t);
         self.row_derivs(cov, qi, &mi, t);
         // The logarithm is finite unless these are out of all bounds.
-        std::array::from_fn(|e| {
-            (mi[e].abs() < 1e100 && quad[e].abs() < 1e100)
-                || self.row_ll(cov, qi, mi[e], quad[e]).is_finite()
-        })
+        let mut finite = [true; L];
+        for e in 0..L {
+            finite[e] = (mi[e].abs() < 1e100 && quad[e].abs() < 1e100)
+                || self.row_ll(cov, qi, mi[e], quad[e]).is_finite();
+        }
+        finite
     }
 
     /// The points of the group of coefficients that starts at `first`, moved by `h` from `theta`.

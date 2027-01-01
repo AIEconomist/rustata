@@ -34,7 +34,8 @@ pub(crate) use rustata_mata::vectors::add_scaled;
 
 use crate::estimation::design_column::{DesignColumn, for_each_listed, write_centered};
 use crate::estimation::product_factor::{
-    ExactFactor, ONLY_COMBINATIONS, exact_factor, mostly_zero, no_weight_is_negative, stands_in,
+    ExactFactor, MIN_LISTED, ONLY_COMBINATIONS, exact_factor, mostly_zero, no_weight_is_negative,
+    stands_in,
 };
 use crate::parallel::{CHUNK_SIZE, for_each_task};
 #[cfg(not(target_arch = "wasm32"))]
@@ -3093,6 +3094,35 @@ fn screen_is_certain(r: &[f64], kept_reach: &[f64], omitted: &[OmittedColumn]) -
     })
 }
 
+/// The `weights` with a zero for every row that is not one of `rows`: a pass over all rows then gives
+/// what one over `rows` does. `None` if such a row has a value that times zero is not zero, or if `rows`
+/// are not in order.
+fn weights_in_all_rows<'a, C: DesignColumn<'a>>(
+    x_cols: &[C],
+    rows: &[usize],
+    weights: Option<&[f64]>,
+) -> Option<Vec<f64>> {
+    let n = x_cols.first()?.n_rows();
+    if !rows.is_sorted_by(|a, b| a < b) {
+        return None;
+    }
+    let mut all = vec![0.0; n];
+    let mut counts = vec![false; n];
+    for &row in rows {
+        all[row] = weights.map_or(1.0, |w| w[row]);
+        counts[row] = true;
+    }
+    let others: Vec<usize> = (0..n).filter(|&row| !counts[row]).collect();
+    let is_finite = |column: &C| match column.listed(0, n) {
+        Some((_, values)) => values.iter().all(|v| v.is_finite()),
+        None => {
+            let values = column.whole();
+            others.iter().all(|&row| values[row].is_finite())
+        }
+    };
+    x_cols.iter().all(is_finite).then_some(all)
+}
+
 /// The slots that [`screen_collinear_sequential`] keeps, from the exact factor of all its columns.
 /// `None` if the factor does not say it.
 fn screen_by_exact_factor(
@@ -3441,7 +3471,9 @@ pub(crate) fn screen_collinear_sequential<'a, C: DesignColumn<'a>>(
         });
     }
 
-    let exact = |plain: Option<&[f64]>| -> Result<Option<SequentialScreenResult>, SessionError> {
+    let exact = |weights: Option<&[f64]>,
+                 plain: Option<&[f64]>|
+     -> Result<Option<SequentialScreenResult>, SessionError> {
         let limit = Some(sq_tol);
         let factor = exact_factor(
             x_cols,
@@ -3462,7 +3494,15 @@ pub(crate) fn screen_collinear_sequential<'a, C: DesignColumn<'a>>(
         }))
     };
     let exact_first = rows.is_none() && is_mostly_dummies(x_cols, m);
-    if exact_first && let Some(screened) = exact(None)? {
+    if exact_first && let Some(screened) = exact(weights, None)? {
+        return Ok(screened);
+    }
+    if let Some(rows) = rows
+        && m >= MIN_LISTED
+        && is_mostly_dummies(x_cols, m)
+        && let Some(weights) = weights_in_all_rows(x_cols, rows, weights)
+        && let Some(screened) = exact(Some(&weights), None)?
+    {
         return Ok(screened);
     }
 
@@ -3543,7 +3583,7 @@ pub(crate) fn screen_collinear_sequential<'a, C: DesignColumn<'a>>(
 
         if rows.is_none()
             && !exact_first
-            && let Some(screened) = exact(Some(&cg.gram))?
+            && let Some(screened) = exact(weights, Some(&cg.gram))?
         {
             return Ok(screened);
         }
@@ -3622,7 +3662,7 @@ pub(crate) fn screen_collinear_sequential<'a, C: DesignColumn<'a>>(
         }
         if rows.is_none()
             && !exact_first
-            && let Some(screened) = exact(Some(&ug.gram))?
+            && let Some(screened) = exact(weights, Some(&ug.gram))?
         {
             return Ok(screened);
         }

@@ -6291,6 +6291,7 @@ fn exec_compress(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
             }
         }
     }
+    session.release_spare_room();
     session.write_output_line(&format!("  ({saved} bytes saved)"));
     Ok(())
 }

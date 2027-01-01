@@ -3774,3 +3774,97 @@ fn heavy_m2_xt_binary_high_sigma() {
         .tolerances(1e-3, 1e-2);
     run_bundle(&case);
 }
+
+/// What `e()` holds beside the coefficients: the numbers of estimated coefficients, covariances and
+/// autocorrelations. Panel 2 and panel 5 have no period in common in `y2`.
+#[test]
+fn xtpcse_counts_of_estimates() {
+    let script = r#"
+clear all
+set seed 3
+set obs 60
+gen int id = ceil(_n / 10)
+gen int yr = mod(_n - 1, 10)
+gen double x = rnormal()
+gen double z = rnormal() + .3 * x
+gen double x2 = x / 2
+gen int g = mod(id, 3)
+gen double y = x + rnormal() * (1 + mod(id, 3))
+gen double y2 = y
+replace y2 = . if id == 2 & yr < 6
+replace y2 = . if id == 5 & yr > 5
+xtset id yr
+xtpcse y x z
+* @OBSERVE
+xtpcse y x x2 z, hetonly
+* @OBSERVE
+xtpcse y x z, independent noconstant
+* @OBSERVE
+xtpcse y x i.g, corr(ar1) hetonly
+* @OBSERVE
+xtpcse y x z, corr(psar1)
+* @OBSERVE
+xtpcse y2 x z, pairwise
+* @OBSERVE
+"#;
+    let case = DiffCase::workflow("xtpcse_counts_of_estimates", script)
+        .require_scalars(strings(&[
+            "e(N)", "e(n_cf)", "e(n_cv)", "e(n_cr)", "e(rank)",
+        ]))
+        .require_matrices(strings(&["e(b)", "e(V)", "e(Sigma)"]))
+        .tolerances(1e-10, 1e-8);
+    run_bundle(&case);
+}
+
+/// More panels than a matrix has rows: without correlated panels the fit works and leaves out the
+/// matrices that would have a row or column per panel.
+#[test]
+fn xtpcse_with_more_panels_than_rows_of_a_matrix() {
+    let script = r#"
+clear all
+set seed 5
+set obs 33003
+gen long id = ceil(_n / 3)
+gen int yr = mod(_n, 3)
+gen double x = rnormal()
+gen double y = x + rnormal() * (1 + mod(id, 3))
+xtset id yr
+capture xtpcse y x
+scalar correlated = _rc
+capture xtpcse y x, pairwise
+scalar pairwise = _rc
+xtpcse y x, independent
+local m : e(matrices)
+scalar has_sigma = `: list posof "Sigma" in m' > 0
+* @OBSERVE
+xtpcse y x, hetonly corr(ar1)
+local m : e(matrices)
+scalar has_sigma = `: list posof "Sigma" in m' > 0
+scalar has_rho = `: list posof "rhomat" in m' > 0
+* @OBSERVE
+xtpcse y x, hetonly corr(psar1)
+local m : e(matrices)
+scalar has_sigma = `: list posof "Sigma" in m' > 0
+scalar has_rho = `: list posof "rhomat" in m' > 0
+* @OBSERVE
+xtpcse y x in 1/33000, hetonly
+local m : e(matrices)
+scalar has_sigma = `: list posof "Sigma" in m' > 0
+* @OBSERVE
+"#;
+    let case = DiffCase::workflow("xtpcse_with_more_panels_than_rows_of_a_matrix", script)
+        .require_scalars(strings(&[
+            "e(N)",
+            "e(N_g)",
+            "e(n_cf)",
+            "e(n_cv)",
+            "e(n_cr)",
+            "scalar(correlated)",
+            "scalar(pairwise)",
+            "scalar(has_sigma)",
+        ]))
+        .optional_scalars(strings(&["scalar(has_rho)"]))
+        .require_matrices(strings(&["e(b)", "e(V)"]))
+        .tolerances(1e-10, 1e-8);
+    run_bundle(&case);
+}

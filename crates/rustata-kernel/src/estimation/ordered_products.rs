@@ -7,6 +7,7 @@
 
 use std::ops::Range;
 
+use faer::traits::pulp::{Arch, Simd, WithSimd};
 use rustata_mata::ordered_products::RowRange;
 pub(crate) use rustata_mata::ordered_products::{Cells, Table};
 
@@ -38,12 +39,14 @@ impl<F: Fn(usize) -> f64 + Copy + Send + Sync> Products<'_, F> {
             if x_cols >= MANY_COLS && self.rows >= 32 && self.cells == Cells::All {
                 return self.add_transpose(out, stride, threads);
             }
-            let cols = y_cols;
-            // One loop for each kind, so that the compiler knows the columns.
-            return match self.cells {
-                Cells::All => self.add_plainly(out, stride, |_| 0..cols),
-                Cells::Lower => self.add_plainly(out, stride, |a| 0..cols.min(a + 1)),
-                Cells::Upper => self.add_plainly(out, stride, |a| a.min(cols)..cols),
+            // One loop for each number of columns, so that the compiler knows it.
+            let arch = Arch::new();
+            return match y_cols {
+                1 => arch.dispatch(FewColumns::<_, 1>(self, out, stride)),
+                2 => arch.dispatch(FewColumns::<_, 2>(self, out, stride)),
+                3 => arch.dispatch(FewColumns::<_, 3>(self, out, stride)),
+                4 => arch.dispatch(FewColumns::<_, 4>(self, out, stride)),
+                _ => arch.dispatch(FewColumns::<_, { FEW_COLS - 1 }>(self, out, stride)),
             };
         }
         let cost = |a| self.cells.columns(a, y_cols).len() + 1;
@@ -118,19 +121,41 @@ impl<F: Fn(usize) -> f64 + Copy + Send + Sync> Products<'_, F> {
     }
 }
 
-impl<F: Fn(usize) -> f64> Products<'_, F> {
+/// All rows of a product with `C` columns.
+struct FewColumns<'a, F, const C: usize>(Products<'a, F>, &'a mut [f64], usize);
+
+/// `WithSimd` only selects the instruction set that everything inlined here is compiled for.
+impl<F: Fn(usize) -> f64, const C: usize> WithSimd for FewColumns<'_, F, C> {
+    type Output = ();
+
     #[inline(always)]
-    fn add_plainly(self, out: &mut [f64], stride: usize, columns: impl Fn(usize) -> Range<usize>) {
-        let (x, y) = (self.x, self.y);
-        let (mut x_row, mut y_row) = (vec![0.0; x.cols()], [0.0; FEW_COLS]);
-        for r in 0..self.rows {
-            let (f, x, y) = ((self.f)(r), x.at(r, &mut x_row), y.at(r, &mut y_row));
-            for ((a, x), out) in x.iter().enumerate().zip(out.chunks_mut(stride)) {
+    fn with_simd<S: Simd>(self, _simd: S) {
+        let Self(
+            Products {
+                rows,
+                x,
+                f,
+                y,
+                cells,
+            },
+            out,
+            stride,
+        ) = self;
+        // Also the cells that nobody asks for, which only fill the vectors.
+        let row = |out: &[f64]| *out.first_chunk::<C>().expect("a cell for each column");
+        let mut sums: Vec<[f64; C]> = out.chunks(stride).take(x.cols()).map(row).collect();
+        let (mut x_row, mut y_row) = (vec![0.0; x.cols()], [0.0; C]);
+        for r in 0..rows {
+            let (f, x) = (f(r), x.at(r, &mut x_row));
+            let y: &[f64; C] = y.at(r, &mut y_row).first_chunk().expect("a whole row");
+            for (sums, x) in sums.iter_mut().zip(x) {
                 let fx = f * x;
-                let columns = columns(a);
-                let out = out[columns.clone()].iter_mut();
-                out.zip(&y[columns]).for_each(|(out, y)| *out += fx * y);
+                sums.iter_mut().zip(y).for_each(|(sum, y)| *sum += fx * y);
             }
+        }
+        for (a, (out, sums)) in out.chunks_mut(stride).zip(sums).enumerate() {
+            let columns = cells.columns(a, C);
+            out[columns.clone()].copy_from_slice(&sums[columns]);
         }
     }
 }

@@ -941,6 +941,15 @@ impl StataDataset {
         self.variables
     }
 
+    /// Gives back the room that `append` has kept free in the columns. This changes no data.
+    pub(crate) fn release_spare_room(&mut self) {
+        for var in &mut self.variables {
+            if let Some(column) = var.data.only_reference_mut() {
+                column.release_spare_room();
+            }
+        }
+    }
+
     #[must_use]
     pub fn is_empty(&self) -> bool {
         self.n_obs == 0 && self.variables.is_empty()
@@ -1358,6 +1367,15 @@ impl StataDataset {
         var_name: &str,
         data: ColumnData,
     ) -> Result<(), SessionError> {
+        self.replace_variable_shared(var_name, Arc::new(data))
+    }
+
+    /// Give an existing variable the columnar buffer of a variable of a dataset, without a copy.
+    pub(crate) fn replace_variable_shared(
+        &mut self,
+        var_name: &str,
+        data: Arc<ColumnData>,
+    ) -> Result<(), SessionError> {
         if data.len() != self.n_obs {
             return Err(SessionError::runtime(
                 198,
@@ -1374,7 +1392,7 @@ impl StataDataset {
             .ok_or_else(|| SessionError::runtime(111, format!("variable {var_name} not found")))?;
         let new_type = data.storage_type();
         let old_type = self.variables[idx].data.storage_type();
-        self.variables[idx].data = Arc::new(data).into();
+        self.variables[idx].data = data.into();
         self.variables[idx].bump_epoch();
         // Stata preserves existing numeric display formats across auto-promotions (e.g., byte -> float
         // retains `%8.0g`). A `str#` whose width changes (`replace` widening, `recast`,
@@ -4133,7 +4151,7 @@ pub(crate) fn concat_cast_owned_column(
                     } else {
                         0
                     };
-                    owned.reserve_exact_for_concat(
+                    owned.reserve_for_concat(
                         add_rows,
                         total_arena_bytes.saturating_sub(first_bytes),
                     );

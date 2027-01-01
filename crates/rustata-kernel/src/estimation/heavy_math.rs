@@ -10,6 +10,7 @@ use std::collections::{HashMap, HashSet};
 use std::f64::consts::{FRAC_1_SQRT_2, PI};
 use std::ops::{Add, Div, Mul, Sub};
 
+use rustata_mata::vmath;
 use statrs::function::gamma::ln_gamma;
 
 use crate::dataset::{StataDataset, StataNum};
@@ -18,9 +19,10 @@ use crate::estimation::factor::{
     UnseenLevelPolicy,
 };
 use crate::estimation::ml_common::{
-    MlDerivs, MlFit, MlProblem, invert_sym, mat_vec, matmul, sym_eigen, sym_invsym_pivoted,
-    symmetrize,
+    InverseInformation, MlDerivs, MlFit, MlProblem, invert_sym, mat_vec, matmul, sym_eigen,
+    sym_invsym_pivoted, symmetrize,
 };
+use crate::estimation::product_factor::{Decisions, Drift, doubt, settled, small_model};
 use crate::session::{CancelToken, SessionError, StataSession};
 
 pub(crate) const LN_SQRT_2PI: f64 = 0.918_938_533_204_672_7;
@@ -453,7 +455,10 @@ fn erfcx_up_to_4<const L: usize>(x: &[f64; L]) -> [f64; L] {
             den[e] = (den[e] + Q2[i]) * x[e];
         }
     }
-    std::array::from_fn(|e| (num[e] + P2[7]) / (den[e] + Q2[7]))
+    for e in 0..L {
+        num[e] = (num[e] + P2[7]) / (den[e] + Q2[7]);
+    }
+    num
 }
 
 /// `exp(x^2) erfc(x)` for `x > 4`.
@@ -534,7 +539,10 @@ fn erf_small_each<const L: usize>(x: &[f64; L]) -> [f64; L] {
             den[e] = (den[e] + Q1[i]) * y[e];
         }
     }
-    std::array::from_fn(|e| x[e] * (num[e] + P1[3]) / (den[e] + Q1[3]))
+    for e in 0..L {
+        num[e] = x[e] * (num[e] + P1[3]) / (den[e] + Q1[3]);
+    }
+    num
 }
 
 #[inline]
@@ -716,8 +724,9 @@ pub(crate) fn inv_mills_each<const L: usize>(z: &[f64; L]) -> [f64; L] {
     }
     let mut pdf = [0.0; L];
     for e in 0..L {
-        pdf[e] = (-0.5 * a[e] * a[e]).exp();
+        pdf[e] = -0.5 * a[e] * a[e];
     }
+    vmath::exp(&mut pdf);
     if above {
         let erfcx = erfcx_up_to_4(&x);
         for e in 0..L {
@@ -822,7 +831,7 @@ const GL10_X: [f64; 10] = [
     0.993_128_599_185_094_9,
 ];
 
-const GL10_W: [f64; 10] = [
+pub(crate) const GL10_W: [f64; 10] = [
     0.152_753_387_130_725_85,
     0.149_172_986_472_603_75,
     0.142_096_109_318_382_05,
@@ -849,11 +858,11 @@ pub(crate) fn bvn_cdf(a: f64, b: f64, rho: f64) -> f64 {
 /// [`bvn_cdf`] at one correlation, for many limits. The quadrature nodes depend on `rho` alone and
 /// are formed once.
 pub(crate) struct BvnAtRho {
-    r: f64,
-    asin_r: f64,
+    pub(crate) r: f64,
+    pub(crate) asin_r: f64,
     /// At each of the 20 nodes: `sin(theta)` and `1 - sin(theta)^2` below `|r| = 0.925`, and
     /// `x^2` and `sqrt(1 - x^2)` from there on.
-    nodes: ([f64; 20], [f64; 20]),
+    pub(crate) nodes: ([f64; 20], [f64; 20]),
 }
 
 impl BvnAtRho {
@@ -911,14 +920,15 @@ impl BvnAtRho {
 
         let bvn = if r.abs() < 0.925 {
             let hs = 0.5 * (dh * dh + dk * dk);
-            // Apart from the exponentials, so that the divisions run in vector registers.
+            // Apart from the sum, so that divisions and exponentials run in vector registers.
             let mut arg = [0.0; 20];
             for (arg, (sn, cos_sq)) in arg.iter_mut().zip(self.nodes.0.iter().zip(&self.nodes.1)) {
                 *arg = (sn * hk - hs) / cos_sq;
             }
+            vmath::exp(&mut arg);
             let mut sum = 0.0;
-            for (i, arg) in arg.iter().enumerate() {
-                sum += GL10_W[i / 2] * arg.exp();
+            for (i, exp) in arg.iter().enumerate() {
+                sum += GL10_W[i / 2] * exp;
             }
             sum * self.asin_r / (4.0 * PI) + norm_cdf(-dh) * norm_cdf(-dk)
         } else {
@@ -1717,6 +1727,7 @@ fn maximize_damped_inner(
             iterations: 0,
         });
     }
+    let _cells = small_model(p);
     let mut b = b0;
     let mut cur = problem.derivs(&b);
     if !cur.ll.is_finite() {
@@ -1726,10 +1737,17 @@ fn maximize_damped_inner(
     let mut iterations = 0usize;
     let mut stall_iters = 0usize;
     let mut flat_ll_iters = 0usize;
+    // That of `cur`, if a decision needed it.
+    let mut inverse = None;
+    let mut decisions = Decisions::default();
+    let mut drift = Drift::new(problem.has_probabilities());
 
     // If the starting point (e.g. from BFGS warm-start) is already at a strict local maximum
     // with tiny gradient and tiny Newton decrement, do not step further along a flat asymptote.
     let g0_inf = cur.grad.iter().map(|g| g.abs()).fold(0.0f64, f64::max);
+    if g0_inf < 1e-6 {
+        doubt();
+    }
     if g0_inf < 1e-7 && max_iter > 0 {
         let mut spd = true;
         let mut l0 = vec![0.0; p * p];
@@ -1769,7 +1787,10 @@ fn maximize_damped_inner(
 
     for it in 1..=max_iter {
         cancel.check()?;
-        let mut step = damped_ascent_step(&cur, p, spd_only);
+        if it == 1 && !spd_only {
+            inverse = InverseInformation::of(&cur.neg_h, p);
+        }
+        let mut step = damped_ascent_step(&cur, p, spd_only, inverse.take().as_ref());
         let mut scale = 1.0;
         let mut b_new: Vec<f64>;
         let mut ll_new;
@@ -1777,7 +1798,9 @@ fn maximize_damped_inner(
         loop {
             b_new = b.iter().zip(&step).map(|(x, s)| x + scale * s).collect();
             ll_new = problem.loglik(&b_new);
-            if ll_new.is_finite() && ll_new >= cur.ll - 1e-12 * cur.ll.abs().max(1.0) {
+            if ll_new.is_finite()
+                && decisions.is_no_loss(ll_new, cur.ll, 1e-12 * cur.ll.abs().max(1.0))
+            {
                 break;
             }
             halvings += 1;
@@ -1789,6 +1812,7 @@ fn maximize_damped_inner(
         // If the Newton/Greenstadt direction failed to improve `ll`, fall back to normalized
         // steepest ascent so noisy numerical Hessians on curved ridges cannot prematurely stall.
         if halvings > 60 {
+            doubt();
             let gnorm: f64 = cur.grad.iter().map(|g| g * g).sum::<f64>().sqrt();
             if gnorm > 1e-12 && gnorm.is_finite() {
                 let inv_g = (1.0 / gnorm).min(1.0);
@@ -1809,7 +1833,10 @@ fn maximize_damped_inner(
                 }
             }
         }
-        if halvings == 0 && ll_new.is_finite() && ll_new > cur.ll + 1e-4 * cur.ll.abs().max(1.0) {
+        if halvings == 0
+            && ll_new.is_finite()
+            && decisions.is_large_gain(ll_new, cur.ll, 1e-4 * cur.ll.abs().max(1.0))
+        {
             let mut inc = 0.25;
             let mut best_scale = 1.0;
             for _ in 0..8 {
@@ -1823,7 +1850,7 @@ fn maximize_damped_inner(
                     .map(|(x, s)| x + trial_scale * s)
                     .collect();
                 let ll_trial = problem.loglik(&trial);
-                if !(ll_trial.is_finite() && ll_trial > ll_new) {
+                if !(ll_trial.is_finite() && decisions.is_gain(ll_trial, ll_new)) {
                     break;
                 }
                 best_scale = trial_scale;
@@ -1831,36 +1858,45 @@ fn maximize_damped_inner(
                 ll_new = ll_trial;
                 inc *= 2.0;
             }
+            scale = best_scale;
         }
         if !ll_new.is_finite() {
             break;
         }
         let next = problem.derivs(&b_new);
+        drift.step((&b, &cur.neg_h), (&b_new, &next.neg_h), scale);
         iterations = it;
-        let ltol = (next.ll - cur.ll).abs() / (cur.ll.abs() + 1.0) < 1e-7;
-        let tol = b_new
+        let ltol = decisions.is_below((next.ll - cur.ll).abs() / (cur.ll.abs() + 1.0), 1e-7);
+        let change = b_new
             .iter()
             .zip(&b)
             .map(|(n, o)| (n - o).abs() / (o.abs() + 1.0))
-            .fold(0.0, f64::max)
-            < 1e-6;
+            .fold(0.0, f64::max);
+        let tol = decisions.is_below(change, 1e-6);
         let g_inf = next.grad.iter().map(|g| g.abs()).fold(0.0f64, f64::max);
-        let nrtol_q = invert_sym(&next.neg_h, p).and_then(|inv| {
-            let v = mat_vec(&inv, &next.grad, p);
+        inverse = InverseInformation::of(&next.neg_h, p);
+        let nrtol_q = inverse.as_ref().and_then(|inv| {
+            let v = inv.times(&next.grad);
             let q = next.grad.iter().zip(&v).map(|(a, c)| a * c).sum::<f64>();
             q.is_finite().then_some(q.abs())
         });
         let nrtol = match nrtol_q {
-            Some(q) => q < 1e-5,
+            Some(q) => decisions.is_below(q, 1e-5),
             None => g_inf < 1e-6,
         };
-        let gained = next.ll > cur.ll + 1e-11 * cur.ll.abs().max(1.0);
+        let last_ll = cur.ll;
         b = b_new;
         cur = next;
-        if (ltol || tol) && (nrtol || g_inf < 1e-8) {
+        if (ltol || tol) && (nrtol || decisions.is_below(g_inf, 1e-8)) {
             converged = true;
             break;
         }
+        let gained = decisions.is_large_gain(cur.ll, last_ll, 1e-11 * last_ll.abs().max(1.0));
+        // Without a gain the last digits decide when to stop.
+        if !gained {
+            doubt();
+        }
+        settled()?;
         if ltol && tol && !gained {
             stall_iters += 1;
         } else {
@@ -1888,10 +1924,12 @@ fn maximize_damped_inner(
     if converged {
         for _ in 0..5 {
             let g_cur = cur.grad.iter().map(|g| g.abs()).fold(0.0f64, f64::max);
-            let Some(inv) = invert_sym(&cur.neg_h, p) else {
+            let inv = inverse.take();
+            let inv = inv.or_else(|| InverseInformation::of(&cur.neg_h, p));
+            let Some(inv) = inv else {
                 break;
             };
-            let step = mat_vec(&inv, &cur.grad, p);
+            let step = inv.times(&cur.grad);
             if !step.iter().all(|s| s.is_finite()) {
                 break;
             }
@@ -1906,7 +1944,7 @@ fn maximize_damped_inner(
                 .zip(&b)
                 .map(|(n, o)| (n - o).abs() / (o.abs() + 1.0))
                 .fold(0.0, f64::max);
-            if g_cur < 1e-6 && dll < 1e-12 {
+            if decisions.is_below(g_cur, 1e-6) && decisions.is_below(dll, 1e-12) {
                 // Already converged on a flat asymptote (e.g. separated dummy); do not march
                 // parameters further toward infinity where the Hessian would underflow.
                 break;
@@ -2131,7 +2169,14 @@ fn cholesky_solve_spd(a: &[f64], rhs: &[f64], p: usize) -> Option<Vec<f64>> {
 /// Compute a guaranteed ascent direction from `(grad, neg_h)`:
 /// tries plain Newton `neg_h^{-1} grad` (optionally gated on Cholesky SPD); if indefinite or
 /// non-ascent, performs eigenvalue-clipped spectral inverse of `neg_h` (Greenstadt step).
-pub(crate) fn damped_ascent_step(d: &MlDerivs, p: usize, spd_only: bool) -> Vec<f64> {
+///
+/// `inverse` is that of `neg_h`, which is not needed with `spd_only`.
+pub(crate) fn damped_ascent_step(
+    d: &MlDerivs,
+    p: usize,
+    spd_only: bool,
+    inverse: Option<&InverseInformation>,
+) -> Vec<f64> {
     if !d.grad.iter().all(|v| v.is_finite()) {
         return vec![0.0; p];
     }
@@ -2146,7 +2191,7 @@ pub(crate) fn damped_ascent_step(d: &MlDerivs, p: usize, spd_only: bool) -> Vec<
     let newton_step = if spd_only {
         cholesky_solve_spd(&d.neg_h, &d.grad, p)
     } else {
-        invert_sym(&d.neg_h, p).map(|inv| mat_vec(&inv, &d.grad, p))
+        inverse.map(|inv| inv.times(&d.grad))
     };
     if let Some(step) = newton_step {
         let slope: f64 = step.iter().zip(&d.grad).map(|(a, b)| a * b).sum();
@@ -2750,8 +2795,7 @@ pub(crate) fn weighted_ols(
     }
     let xtx = crate::estimation::ml_common::cross(x, x, w, n, p, p);
     let xty = crate::estimation::ml_common::cross_vec(x, y, w, n, p);
-    let inv = invert_sym(&xtx, p)?;
-    Some(mat_vec(&inv, &xty, p))
+    Some(InverseInformation::of(&xtx, p)?.times(&xty))
 }
 
 /// Centering and RMS-scaling transform for an `n x px` active design matrix `X` so numerical

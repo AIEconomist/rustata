@@ -284,15 +284,15 @@ pub(crate) fn load_using_file(
     session: &StataSession,
     raw: &str,
 ) -> Result<StataDataset, SessionError> {
-    load_using_vars(session, raw, None)
+    load_using_part(session, raw, None)
 }
 
-/// [`load_using_file`] for a command that uses only the variables `read` names. A file of an old
-/// format comes with all its variables.
-fn load_using_vars(
+/// [`load_using_file`] for a command that uses only what `select` chooses. A file of a very old
+/// format comes whole.
+pub(crate) fn load_using_part(
     session: &StataSession,
     raw: &str,
-    read: Option<ReadVars<'_>>,
+    select: Option<&mut dyn DtaSelector>,
 ) -> Result<StataDataset, SessionError> {
     let path = unquote_stata_string(raw)?;
     if path.is_empty() {
@@ -304,10 +304,7 @@ fn load_using_vars(
     }
     // Workspace confinement applies to the final path, after extension inference.
     let resolved = session.authorize_path(&resolved, crate::session::PathAccess::Read)?;
-    match read {
-        Some(mut read) => session.fs_read_dta_subset(&resolved, Some(&mut read)),
-        None => session.fs_read_dta(&resolved),
-    }
+    session.fs_read_dta_subset(&resolved, select)
 }
 
 fn type_word(ty: StataStorageType) -> String {
@@ -1164,11 +1161,12 @@ fn exec_merge(session: &mut StataSession, rest: &str) -> Result<(), SessionError
             crate::commands::data::exec_sort(session, &keys.join(" "))?;
         }
     }
-    let read = opts.keepusing.as_deref().map(|list| ReadVars {
+    let mut read = opts.keepusing.as_deref().map(|list| ReadVars {
         list,
         also: keys.iter().chain(&gen_name).map(String::as_str).collect(),
     });
-    let using = load_using_vars(session, &tokens[using_idx + 1], read)?;
+    let read = read.as_mut().map(|read| read as &mut dyn DtaSelector);
+    let using = load_using_part(session, &tokens[using_idx + 1], read)?;
     if require_presorted && !by_position && !sorted_by_keys(&using) {
         return Err(SessionError::runtime(5, "using data not sorted"));
     }
@@ -1887,11 +1885,12 @@ fn exec_append(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
     let files: Vec<StataDataset> = tokens[1..]
         .iter()
         .map(|raw| {
-            let read = keep.as_deref().map(|list| ReadVars {
+            let mut read = keep.as_deref().map(|list| ReadVars {
                 list,
                 also: Vec::new(),
             });
-            load_using_vars(session, raw, read)
+            let read = read.as_mut().map(|read| read as &mut dyn DtaSelector);
+            load_using_part(session, raw, read)
         })
         .collect::<Result<_, _>>()?;
     let kept: Vec<Option<HashSet<String>>> = files
@@ -4899,6 +4898,89 @@ enum WideRowJKey {
     UnlistedStr(String),
 }
 
+/// The key of one value of the `j()` variable `j_name`; `listed` are the values that `j()` names.
+fn wide_row_j_key(
+    cell: Cell,
+    listed: Option<&HashSet<JValue>>,
+    j_name: &str,
+) -> Result<WideRowJKey, SessionError> {
+    if cell.is_missing() {
+        return Err(SessionError::runtime(
+            498,
+            format!("variable {j_name} contains missing values"),
+        ));
+    }
+    Ok(match cell {
+        Cell::Str(bytes) => {
+            let text = crate::byte_text::bytes_to_text(&bytes).into_owned();
+            if text != text.trim() {
+                return Err(SessionError::runtime(
+                    498,
+                    format!("variable {j_name} contains leading or trailing spaces"),
+                ));
+            }
+            if let Some(set) = listed {
+                let cand = JValue::Str(text);
+                if set.contains(&cand) {
+                    if cand.text().bytes().any(|b| b.is_ascii_whitespace()) {
+                        return Err(SessionError::runtime(
+                            111,
+                            format!("variable {j_name} contains embedded spaces"),
+                        ));
+                    }
+                    WideRowJKey::Listed(cand)
+                } else {
+                    let JValue::Str(raw_str) = cand else {
+                        unreachable!();
+                    };
+                    WideRowJKey::UnlistedStr(raw_str)
+                }
+            } else {
+                if text.bytes().any(|b| b.is_ascii_whitespace()) {
+                    return Err(SessionError::runtime(
+                        111,
+                        format!("variable {j_name} contains embedded spaces"),
+                    ));
+                }
+                WideRowJKey::Listed(JValue::Str(text))
+            }
+        }
+        Cell::Num(n) => {
+            let v = n.finite().expect("nonmissing");
+            if let Some(set) = listed {
+                if v.fract() == 0.0 {
+                    let cand = JValue::Num(v as i64);
+                    if set.contains(&cand) {
+                        WideRowJKey::Listed(cand)
+                    } else {
+                        let norm = if v == 0.0 { 0.0 } else { v };
+                        WideRowJKey::UnlistedNum(norm.to_bits())
+                    }
+                } else {
+                    let norm = if v == 0.0 { 0.0 } else { v };
+                    WideRowJKey::UnlistedNum(norm.to_bits())
+                }
+            } else {
+                if v.fract() != 0.0 {
+                    return Err(SessionError::syntax(format!(
+                        "variable {j_name} takes on noninteger values"
+                    )));
+                }
+                WideRowJKey::Listed(JValue::Num(v as i64))
+            }
+        }
+    })
+}
+
+/// Whether rows `a` and `b` of `col` hold the same value.
+fn same_cell(col: &ColumnData, a: usize, b: usize) -> bool {
+    match col {
+        ColumnData::Str(col) => col.bytes_at(a) == col.bytes_at(b),
+        ColumnData::StrL(values) => values[a].as_bytes() == values[b].as_bytes(),
+        _ => Cell::of(col, a) == Cell::of(col, b),
+    }
+}
+
 fn smallest_integer_type(values: &[JValue]) -> StataStorageType {
     let nums = values.iter().filter_map(|j| match j {
         JValue::Num(v) => Some(*v),
@@ -5954,79 +6036,35 @@ fn reshape_wide(session: &mut StataSession, mut args: ReshapeArgs) -> Result<(),
         .collect();
     let listed_filter: Option<HashSet<JValue>> =
         args.listed_values().map(|vals| vals.into_iter().collect());
-    let j_col = j_var.data();
-    let mut row_j: Vec<WideRowJKey> = Vec::with_capacity(ds.n_obs());
-    for row in 0..ds.n_obs() {
-        let cell = Cell::of(j_col, row);
-        if cell.is_missing() {
-            return Err(SessionError::runtime(
-                498,
-                format!("variable {j_name} contains missing values"),
-            ));
+    // The rows of each value of `j()`. The first row that is not allowed decides the error.
+    let j_groups = StataDataset::group_variables_all_rows_sorted_with_threads(
+        ds.variables(),
+        ds.n_obs(),
+        &resolve_col_indices(ds, std::slice::from_ref(&j_name)),
+        session.processors(),
+    );
+    let mut groups_of_key: HashMap<WideRowJKey, Vec<usize>> = HashMap::new();
+    let mut first_error: Option<(usize, SessionError)> = None;
+    for (at, rows) in j_groups.iter().enumerate() {
+        let cell = Cell::of(j_var.data(), rows[0]);
+        match wide_row_j_key(cell, listed_filter.as_ref(), &j_name) {
+            Ok(key) => groups_of_key.entry(key).or_default().push(at),
+            Err(err) => {
+                if first_error.as_ref().is_none_or(|(row, _)| rows[0] < *row) {
+                    first_error = Some((rows[0], err));
+                }
+            }
         }
-        row_j.push(match cell {
-            Cell::Str(bytes) => {
-                let text = crate::byte_text::bytes_to_text(&bytes).into_owned();
-                if text != text.trim() {
-                    return Err(SessionError::runtime(
-                        498,
-                        format!("variable {j_name} contains leading or trailing spaces"),
-                    ));
-                }
-                if let Some(set) = &listed_filter {
-                    let cand = JValue::Str(text);
-                    if set.contains(&cand) {
-                        if cand.text().bytes().any(|b| b.is_ascii_whitespace()) {
-                            return Err(SessionError::runtime(
-                                111,
-                                format!("variable {j_name} contains embedded spaces"),
-                            ));
-                        }
-                        WideRowJKey::Listed(cand)
-                    } else {
-                        let JValue::Str(raw_str) = cand else {
-                            unreachable!();
-                        };
-                        WideRowJKey::UnlistedStr(raw_str)
-                    }
-                } else {
-                    if text.bytes().any(|b| b.is_ascii_whitespace()) {
-                        return Err(SessionError::runtime(
-                            111,
-                            format!("variable {j_name} contains embedded spaces"),
-                        ));
-                    }
-                    WideRowJKey::Listed(JValue::Str(text))
-                }
-            }
-            Cell::Num(n) => {
-                let v = n.finite().expect("nonmissing");
-                if let Some(set) = &listed_filter {
-                    if v.fract() == 0.0 {
-                        let cand = JValue::Num(v as i64);
-                        if set.contains(&cand) {
-                            WideRowJKey::Listed(cand)
-                        } else {
-                            let norm = if v == 0.0 { 0.0 } else { v };
-                            WideRowJKey::UnlistedNum(norm.to_bits())
-                        }
-                    } else {
-                        let norm = if v == 0.0 { 0.0 } else { v };
-                        WideRowJKey::UnlistedNum(norm.to_bits())
-                    }
-                } else {
-                    if v.fract() != 0.0 {
-                        return Err(SessionError::syntax(format!(
-                            "variable {j_name} takes on noninteger values"
-                        )));
-                    }
-                    WideRowJKey::Listed(JValue::Num(v as i64))
-                }
-            }
-        });
     }
-    let j_values: Vec<JValue> = row_j
-        .iter()
+    if let Some((_, err)) = first_error {
+        return Err(err);
+    }
+    let rows_of_key = |key: &WideRowJKey| {
+        let groups = groups_of_key.get(key).into_iter().flatten();
+        groups.flat_map(|&at| j_groups.group(at).iter().copied())
+    };
+    let j_values: Vec<JValue> = groups_of_key
+        .keys()
         .filter_map(|k| match k {
             WideRowJKey::Listed(j) => Some(j.clone()),
             WideRowJKey::UnlistedNum(_) | WideRowJKey::UnlistedStr(_) => None,
@@ -6036,19 +6074,16 @@ fn reshape_wide(session: &mut StataSession, mut args: ReshapeArgs) -> Result<(),
         .collect();
     let i_idx = resolve_col_indices(ds, &i_vars);
     let groups = ds.group_all_rows_sorted_with_threads(&i_idx, session.processors());
-    let mut cells: Vec<HashMap<&JValue, usize>> = Vec::with_capacity(groups.len());
-    let mut duplicate = false;
-    for group in &groups {
-        let mut seen_keys: HashSet<&WideRowJKey> = HashSet::with_capacity(group.len());
-        let mut by_j = HashMap::new();
+    let mut group_of_row = vec![0; ds.n_obs()];
+    for (at, group) in groups.iter().enumerate() {
         for &row in group {
-            duplicate |= !seen_keys.insert(&row_j[row]);
-            if let WideRowJKey::Listed(j) = &row_j[row] {
-                by_j.insert(j, row);
-            }
+            group_of_row[row] = at;
         }
-        cells.push(by_j);
     }
+    let mut last_key = vec![usize::MAX; groups.len()];
+    let duplicate = groups_of_key.keys().enumerate().any(|(at, key)| {
+        rows_of_key(key).any(|row| std::mem::replace(&mut last_key[group_of_row[row]], at) == at)
+    });
     let present_long_vars: Vec<&StataVariable> =
         found_long_vars.iter().flatten().copied().collect();
     let label_notes = note_reshape_labels(ds, j_var, &present_long_vars);
@@ -6077,10 +6112,11 @@ fn reshape_wide(session: &mut StataSession, mut args: ReshapeArgs) -> Result<(),
         ));
     }
     let not_constant = others.iter().find(|var| {
-        groups.iter().any(|group| {
-            let first = Cell::of(var.data(), group[0]);
-            group.iter().any(|&r| Cell::of(var.data(), r) != first)
-        })
+        let differs = |group: &[usize]| {
+            let (first, rest) = group.split_first().expect("not empty");
+            rest.iter().any(|&row| !same_cell(var.data(), row, *first))
+        };
+        groups.iter().any(differs)
     });
     if let Some(var) = not_constant {
         let message = format!(
@@ -6306,10 +6342,10 @@ fn reshape_wide(session: &mut StataSession, mut args: ReshapeArgs) -> Result<(),
         .collect();
     chars.retain(|(t, _), _| t == CHAR_TARGET_DTA || surviving_vars.contains(t.as_str()));
     for slot in &wide_col_slots {
-        let rows: Vec<Option<usize>> = cells
-            .iter()
-            .map(|by_j| by_j.get(&slot.value).copied())
-            .collect();
+        let mut rows: Vec<Option<usize>> = vec![None; groups.len()];
+        for row in rows_of_key(&WideRowJKey::Listed(slot.value.clone())) {
+            rows[group_of_row[row]] = Some(row);
+        }
         for ((stub, long_var), lv_chars) in ordered_stubs.iter().zip(&long_var_chars) {
             let wide_name = stub.wide_name_with_text(&slot.text);
             if favor_memory && others_by_name.contains_key(wide_name.as_str()) {

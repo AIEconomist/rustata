@@ -1592,7 +1592,7 @@ enum RowCapSlot {
     },
 }
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 struct RowCaptureState {
     incarnation: String,
     command: usize,
@@ -1792,7 +1792,8 @@ type RegexCacheKey = (RegexMode, bool, String);
 
 thread_local! {
     static REGEX_CACHE: RefCell<RegexCache> = RefCell::new(RegexCache::default());
-    static ROW_CAPTURES: RefCell<RowCaptureState> = RefCell::new(RowCaptureState::default());
+    /// Copied only if it changes while an [`ExpressionState`] keeps it.
+    static ROW_CAPTURES: RefCell<Rc<RowCaptureState>> = RefCell::default();
 }
 
 /// Look up or compile a regex, caching only patterns that are not refused. Hits return a shared `Rc<CompiledRegex>` without cloning the
@@ -1869,7 +1870,8 @@ fn nocase_arg(vals: &[StataValue], idx: usize) -> Result<bool, SessionError> {
 /// Record a non-matching row (or clear row state for scalar calls) with zero heap allocations.
 fn record_row_empty_or_clear(session: &StataSession, row: Option<usize>) {
     ROW_CAPTURES.with(|cell| {
-        let mut state = cell.borrow_mut();
+        let mut cell = cell.borrow_mut();
+        let state = Rc::make_mut(&mut cell);
         if let Some(r) = state.prepare_row_write(session, row) {
             state.store_slot(r, RowCapSlot::Empty);
         }
@@ -1879,7 +1881,8 @@ fn record_row_empty_or_clear(session: &StataSession, row: Option<usize>) {
 /// Record a single-group (`group 0`) match into the flat capture arena.
 fn record_row_single_capture(session: &StataSession, row: Option<usize>, group0: &str) {
     ROW_CAPTURES.with(|cell| {
-        let mut state = cell.borrow_mut();
+        let mut cell = cell.borrow_mut();
+        let state = Rc::make_mut(&mut cell);
         let Some(r) = state.prepare_row_write(session, row) else {
             return;
         };
@@ -1903,7 +1906,8 @@ fn record_row_single_capture(session: &StataSession, row: Option<usize>, group0:
 /// evaluated for every row before the expression) still sees each row's own match.
 fn record_row_captures(session: &StataSession, row: Option<usize>, captures: &[Option<String>]) {
     ROW_CAPTURES.with(|cell| {
-        let mut state = cell.borrow_mut();
+        let mut cell = cell.borrow_mut();
+        let state = Rc::make_mut(&mut cell);
         if let Some(row) = state.prepare_row_write(session, row) {
             state.record(row, captures);
         }
@@ -1913,7 +1917,8 @@ fn record_row_captures(session: &StataSession, row: Option<usize>, captures: &[O
 /// Notes what the rows of a command have matched, as [`fn_regexm`] would do row by row.
 pub(super) fn record_pass(session: &StataSession, pass: &Arc<Pass>) {
     ROW_CAPTURES.with(|cell| {
-        let mut state = cell.borrow_mut();
+        let mut cell = cell.borrow_mut();
+        let state = Rc::make_mut(&mut cell);
         state.sync_command(session);
         let first = pass.first_row();
         if state.is_replaced_from(first) {
@@ -1998,13 +2003,39 @@ pub(crate) fn move_row_captures(
     moves: impl Iterator<Item = (usize, usize)>,
 ) {
     ROW_CAPTURES.with(|cell| {
-        let mut state = cell.borrow_mut();
+        let mut cell = cell.borrow_mut();
+        let state = Rc::make_mut(&mut cell);
         state.sync_command(session);
         if state.last_row.is_some() {
             state.settle();
             state.move_rows(moves);
         }
     });
+}
+
+/// All that the expressions of a command can change: the random numbers and the last matches of
+/// `regexm()`, also those of each row. A command that starts again gets it back.
+pub(crate) struct ExpressionState {
+    random: crate::runtime::rng::StataRng,
+    last_match: Vec<Option<String>>,
+    row_matches: Rc<RowCaptureState>,
+}
+
+impl ExpressionState {
+    pub(crate) fn of(session: &StataSession) -> Self {
+        Self {
+            random: session.rng_state(),
+            last_match: session.last_regex_captures(),
+            row_matches: ROW_CAPTURES.with_borrow(Rc::clone),
+        }
+    }
+
+    pub(crate) fn put_back(self, session: &StataSession) {
+        session.set_rng_state(self.random);
+        session.set_last_regex_captures(self.last_match);
+        ROW_CAPTURES.set(self.row_matches);
+        reset_running_sums();
+    }
 }
 
 /// Look up capture group `idx` for `row` if the current command already recorded a later row.
@@ -2014,10 +2045,11 @@ pub(crate) fn move_row_captures(
 fn row_capture_at(session: &StataSession, row: Option<usize>, idx: usize) -> Option<String> {
     let row = row?;
     ROW_CAPTURES.with(|cell| {
-        let mut state = cell.borrow_mut();
-        if !state.is_of_command(session) || state.last_row? <= row {
+        let mut cell = cell.borrow_mut();
+        if !cell.is_of_command(session) || cell.last_row? <= row {
             return None;
         }
+        let state = Rc::make_mut(&mut cell);
         state.settle();
         state.group_at(row, idx).map(str::to_string)
     })

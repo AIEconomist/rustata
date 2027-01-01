@@ -44,6 +44,8 @@ pub mod host;
 pub mod indicator_products;
 #[forbid(unsafe_code)]
 pub mod jacobi;
+#[forbid(unsafe_code)]
+pub mod lag_sums;
 pub mod lexer;
 #[forbid(unsafe_code)]
 pub mod linalg;
@@ -67,6 +69,8 @@ pub mod pairwise;
 pub(crate) mod parallel;
 pub mod parser;
 #[forbid(unsafe_code)]
+pub mod projections;
+#[forbid(unsafe_code)]
 pub mod rotations;
 mod row_loops;
 #[forbid(unsafe_code)]
@@ -76,6 +80,7 @@ mod shortcuts;
 #[forbid(unsafe_code)]
 mod simd_kernels;
 pub mod sort_order;
+mod sorted_rows;
 pub mod stdlib;
 #[forbid(unsafe_code)]
 pub mod tiled_sums;
@@ -89,6 +94,8 @@ pub mod vectors;
 pub mod vm;
 #[forbid(unsafe_code)]
 pub mod vmath;
+#[forbid(unsafe_code)]
+pub mod wide;
 #[forbid(unsafe_code)]
 pub mod within;
 

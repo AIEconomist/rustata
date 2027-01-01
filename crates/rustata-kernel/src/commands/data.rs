@@ -1804,6 +1804,7 @@ pub fn exec_drop(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
     let vars = resolve_varlist(session.dataset(), &prefix, false)?;
     if vars.len() == session.dataset().n_vars() {
         session.keep_saved_columns();
+        session.known_design.forget();
     }
     session.dataset_mut().remove_variables(&vars)?;
     Ok(())
@@ -2491,7 +2492,7 @@ fn sort_rename_unit(
     unit: &mut [RenameSource],
     at: Option<usize>,
     numeric: bool,
-) {
+) -> Result<(), SessionError> {
     let number = |text: &str| text.parse::<f64>().unwrap_or(f64::INFINITY);
     let compare = |a: &RenameSource, b: &RenameSource| match at {
         Some(at) if numeric => number(&a.captures[at]).total_cmp(&number(&b.captures[at])),
@@ -2503,11 +2504,12 @@ fn sort_rename_unit(
     let mut group = vec![0; order.len()];
     for i in 1..order.len() {
         let equal = compare(&unit[order[i - 1]], &unit[order[i]]).is_eq();
-        group[i] = group[i - 1] + u32::from(!equal);
+        group[i] = group[i - 1] + usize::from(!equal);
     }
-    rustata_mata::sort_order::place_ties(&mut order, &group, session.sort_stream());
+    let order = rustata_mata::sort_order::place_groups(&order, &group, session.sort_stream())?;
     let sorted: Vec<RenameSource> = order.iter().map(|&i| unit[i].clone()).collect();
     unit.clone_from_slice(&sorted);
+    Ok(())
 }
 
 /// Gives each piece of a new name the place of the old wildcard it takes its value from; none for
@@ -2667,7 +2669,7 @@ fn plan_rename(
         let at = replaced.and_then(|(_, at)| *at);
         let at = at.or((old.len() == 1 && old[0].is_number()).then_some(0));
         let numeric = at.is_some_and(|at| old[at].is_number());
-        sort_rename_unit(session, sources, at, numeric);
+        sort_rename_unit(session, sources, at, numeric)?;
         count_sort(sources.len());
     }
     for (i, sources) in units.iter_mut().enumerate() {

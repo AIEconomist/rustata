@@ -987,6 +987,8 @@ pub struct StataSession {
     saved_dta_filedates: Fixed<BTreeMap<PathBuf, String>>,
     /// The columns of `.dta` files that need not be decoded again.
     kept_files: kept_files::KeptFiles,
+    /// The fixed effects of the last `reghdfe`, for the next one.
+    pub(crate) known_design: crate::estimation::reghdfe::known::KnownDesign,
     /// Named Stata 17+ `collect` / `table` rendered grids keyed by case-sensitive collection name.
     collected_tables: Fixed<BTreeMap<String, CollectedTable>>,
     /// Active collection name for `collect style` / `collect export`.
@@ -1284,6 +1286,7 @@ impl StataSession {
             other_frames: BTreeMap::new().into(),
             saved_dta_filedates: BTreeMap::new().into(),
             kept_files: kept_files::KeptFiles::default(),
+            known_design: Default::default(),
             collected_tables: BTreeMap::new().into(),
             current_collection: None.into(),
             local_frames: vec![LocalFrame::default()],
@@ -1907,6 +1910,7 @@ impl StataSession {
         self.dataset = dataset;
         // The revision goes back below, so the cached one could come up again for other cells.
         self.column_summary_cache = None;
+        self.known_design.forget();
         let epochs = self.dataset.epochs();
         self.revisions.dataset.set(checkpoint.dataset_revision);
         self.revisions
@@ -2065,9 +2069,18 @@ impl StataSession {
         &mut self.dataset
     }
 
+    /// Gives back the room that `append` has kept free in the columns: for a session that waits
+    /// for its user, and for `compress`. This changes no data.
+    pub fn release_spare_room(&mut self) {
+        self.dataset.release_spare_room();
+        let others = self.other_frames.values_mut();
+        others.for_each(StataDataset::release_spare_room);
+    }
+
     /// Replace the dataset (`use`, `clear`, `merge`, `append`, `collapse`, `reshape`, ...).
     /// Always a structural change.
     pub fn set_dataset(&mut self, dataset: StataDataset) {
+        self.known_design.forget();
         self.replace_dataset(dataset);
     }
 
@@ -2236,6 +2249,7 @@ impl StataSession {
                 format!("frame {name} not found"),
             ));
         }
+        self.known_design.forget();
         Ok(())
     }
 
@@ -3263,6 +3277,7 @@ impl StataSession {
                         self.current_frame = "default".to_string();
                         self.dataset = StataDataset::new();
                         self.column_summary_cache = None;
+                        self.known_design.forget();
                         self.revisions.observed.set(self.dataset.epochs());
                         self.revisions.bump_structural();
                     }
@@ -3270,6 +3285,7 @@ impl StataSession {
             }
             if self.other_frames.contains_key(*name) {
                 self.other_frames.remove(*name);
+                self.known_design.forget();
             }
         }
         let temp_stored: Vec<String> = self
@@ -5308,6 +5324,11 @@ impl StataSession {
     /// Next `rnormal()` (standard normal) variate.
     pub fn rng_normal(&self) -> f64 {
         self.rng.borrow_mut().normal()
+    }
+
+    /// Fills `out` with the next `rnormal()` variates.
+    pub(crate) fn rng_fill_normal(&self, out: &mut [f64]) {
+        self.rng.borrow_mut().fill_normal(out);
     }
 
     /// Active `by`-group row restriction (masked per-group execution), if any.

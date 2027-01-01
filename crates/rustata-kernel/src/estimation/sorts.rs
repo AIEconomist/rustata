@@ -606,14 +606,22 @@ impl<'a> After<'a> {
         if nested.is_none_or(|levels| matches!(levels, StataScalar::Float(0.0))) {
             return false;
         }
-        let levels = self
-            .data()
-            .group_rows_sorted(&self.columns(&effect.join(" ")), self.sample());
-        self.columns(&clusters.join(" ")).iter().any(|&cluster| {
-            let cluster = self.data().variables()[cluster].data();
-            let same = |rows: &[usize]| rows.iter().all(|&r| cluster.cmp_rows(rows[0], r).is_eq());
-            levels.iter().all(same)
-        })
+        let effect = self.columns(&effect.join(" "));
+        let clusters = self.columns(&clusters.join(" "));
+        let is_so_in = |rows: &[usize]| {
+            let threads = self.session.processors();
+            let levels = (self.data()).group_rows_sorted_with_threads(&effect, rows, threads);
+            clusters.iter().any(|&cluster| {
+                let cluster = self.data().variables()[cluster].data();
+                let same =
+                    |rows: &[usize]| rows.iter().all(|&r| cluster.cmp_rows(rows[0], r).is_eq());
+                levels.iter().all(same)
+            })
+        };
+        // A level in several clusters mostly shows among the first rows, and it is one in all rows.
+        const FIRST_ROWS: usize = 1 << 14;
+        let first: Vec<usize> = self.sample_rows().take(FIRST_ROWS).collect();
+        is_so_in(&first) && (first.len() < FIRST_ROWS || is_so_in(self.sample()))
     }
 
     /// Whether data in the declared order have to be sorted by `keys`. Only with declared times.
@@ -794,4 +802,33 @@ fn effect_names(term: &str) -> Vec<&str> {
         .map(|part| part.strip_prefix("i.").unwrap_or(part))
         .filter(|part| !part.is_empty() && !part.starts_with("c."))
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::session::StataSession;
+
+    /// `reghdfe` sorts for workers and years unless every worker stays in one firm.
+    #[test]
+    fn one_worker_with_two_firms_counts_wherever_it_stands() {
+        let mut session = StataSession::new(std::env::temp_dir());
+        let data = "set obs 20000\nset seed 5\ngen worker = ceil(_n / 5)\n\
+            gen firm = ceil(worker / 10)\ngen year = mod(_n, 5)\n\
+            gen y = rnormal()\ngen x = rnormal()\n";
+        session.run_script(data).unwrap();
+        let changes = [
+            ("", 0),
+            ("replace firm = 1 in 20000\n", 20_000),
+            ("replace firm = 400 in 20000\n", 0),
+            ("replace firm = 2 in 3\n", 20_000),
+        ];
+        for (change, sorted) in changes {
+            session.run_script(change).unwrap();
+            let mut stream = session.sort_stream();
+            let regression = "quietly reghdfe y x, absorb(worker firm year) cluster(firm)\n";
+            session.run_script(regression).unwrap();
+            stream.skip_rows(sorted);
+            assert_eq!(session.sort_stream(), stream, "{change}");
+        }
+    }
 }

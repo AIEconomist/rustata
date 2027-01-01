@@ -5,10 +5,9 @@
 //! loop over neighbours in memory fills wide registers, and several steps at once go through a
 //! large matrix less often.
 
-use pulp::Arch;
-
 use crate::error::MataResult;
 use crate::value::{alloc_elements, alloc_filled};
+use crate::wide::wide;
 
 /// Sweeps that wait until all of them are carried out at once.
 const SWEEPS: usize = 8;
@@ -65,7 +64,7 @@ pub(crate) fn sweep_by_rows(m: &mut [f64], n: usize, k: usize) {
     let (above, rest) = m.split_at_mut(k * n);
     let (pivot, below) = rest.split_at_mut(n);
     let d = pivot[k];
-    Arch::new().dispatch(
+    wide(
         #[inline(always)]
         || {
             for row in above.chunks_exact_mut(n).chain(below.chunks_exact_mut(n)) {
@@ -107,7 +106,7 @@ fn sweep_few<const N: usize>(
     n: usize,
     mut next: impl FnMut(&[f64]) -> Option<usize>,
 ) {
-    Arch::new().dispatch(
+    wide(
         #[inline(always)]
         || {
             // Cells above the diagonal have no meaning.
@@ -152,7 +151,7 @@ fn sweep_many(
     mut next: impl FnMut(&[f64]) -> Option<usize>,
 ) -> MataResult<()> {
     let mut sweeps = Sweeps::new(m, n)?;
-    Arch::new().dispatch(
+    wide(
         #[inline(always)]
         || {
             while let Some(k) = next(&sweeps.diagonal) {
@@ -272,7 +271,7 @@ pub(crate) fn solve_lower(
     is_identity: bool,
     t: impl Fn(usize, usize) -> f64,
 ) {
-    Arch::new().dispatch(
+    wide(
         #[inline(always)]
         || {
             for first in (0..cols).step_by(SOLVED) {
@@ -299,7 +298,7 @@ pub(crate) fn solve_lower(
 /// Solves `T X = B` as [`solve_lower`] does, for an upper triangular `T`. In each row, the products
 /// with the solved rows are subtracted from the first to the last.
 pub(crate) fn solve_upper(x: &mut [f64], cols: usize, t: impl Fn(usize, usize) -> f64) {
-    Arch::new().dispatch(
+    wide(
         #[inline(always)]
         || {
             for first in (0..cols).step_by(SOLVED) {
@@ -457,7 +456,7 @@ pub(crate) fn reflect(columns: &mut [f64], rows: usize, first: usize, v: &[f64],
     let is_zero = |c: &[f64]| c[part.clone()].iter().all(|&x| x == 0.0);
     let count = columns.chunks_exact(rows).rposition(|c| !is_zero(c));
     let columns = &mut columns[..count.map_or(0, |last| (last + 1) * rows)];
-    Arch::new().dispatch(
+    wide(
         #[inline(always)]
         || {
             with_dots(columns, rows, part.clone(), v, |column, dot| {
@@ -475,7 +474,7 @@ pub(crate) fn reflect_first_row_last(columns: &mut [f64], rows: usize, v: &[f64]
     if tau == 0.0 {
         return;
     }
-    Arch::new().dispatch(
+    wide(
         #[inline(always)]
         || {
             with_dots(columns, rows, 1..rows, &v[1..], |column, dot| {

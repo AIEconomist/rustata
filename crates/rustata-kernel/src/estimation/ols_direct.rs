@@ -14,6 +14,7 @@ use faer::{Accum, Mat, MatMut, MatRef, Par};
 use rustata_mata::dense;
 
 use crate::commands::{extract_if_in, parse_options, split_options_relocated};
+use crate::dataset::StataDataset;
 use crate::dataset::ts_ops::{is_ts_column_name, with_ts_columns};
 use crate::estimation::design_column::{ColumnRef, DesignColumn, write_centered};
 use crate::estimation::factor::{
@@ -27,7 +28,7 @@ use crate::estimation::product_factor::MIN_LISTED;
 use crate::estimation::result::{EstimationResult, PredictionLink, UNSCALED_INVERSE};
 use crate::estimation::row_groups::{Design, FewPlaces, RowGroups};
 use crate::estimation::sample::{
-    SampleRoleSpec, WeightKind, build_estimation_sample, extract_weight_clause,
+    SampleIndexMap, SampleRoleSpec, WeightKind, build_estimation_sample, extract_weight_clause,
 };
 use crate::estimation::xtreg::eigenvalue_rank;
 use crate::session::{
@@ -1062,6 +1063,7 @@ pub(crate) fn exec_regress_plan(
         plan.weight.as_ref(),
         false,
         &mut prior,
+        None,
     );
     if result.is_ok() {
         session
@@ -1079,6 +1081,61 @@ pub(crate) fn exec_regress_plan(
         session.restore_estimation_snapshot(snap);
     }
     result
+}
+
+/// What `regress` computes for a caller that needs no more than this.
+pub(crate) struct RegressEstimates {
+    /// The equation and the term of each coefficient.
+    pub(crate) stripes: Vec<(String, String)>,
+    pub(crate) b: Vec<f64>,
+    /// Row by row.
+    pub(crate) v: Vec<f64>,
+    pub(crate) scalars: BTreeMap<String, StataScalar>,
+}
+
+/// The data for [`regress_estimates`], and its result.
+struct OnlyEstimates<'a> {
+    data: &'a StataDataset,
+    sample: &'a SampleIndexMap,
+    found: Option<RegressEstimates>,
+}
+
+/// The estimates of `plan` for the rows `sample` of `data`, which has the variables of the plan. They
+/// are those of [`exec_regress_plan`], by the same steps, but nothing of the session changes.
+pub(crate) fn regress_estimates(
+    session: &mut StataSession,
+    plan: &ParsedRegressPlan,
+    data: &StataDataset,
+    sample: &SampleIndexMap,
+) -> Result<RegressEstimates, SessionError> {
+    let mut only = OnlyEstimates {
+        data,
+        sample,
+        found: None,
+    };
+    exec_regress_from_parts(
+        session,
+        &plan.depvar,
+        plan.depvar_omitted,
+        &plan.parsed_rhs,
+        &plan.effective_vce,
+        None,
+        plan.noconstant,
+        false,
+        plan.hascons,
+        plan.tsscons,
+        false,
+        95.0,
+        plan.display,
+        &plan.sample_spec,
+        plan.weight.as_ref(),
+        false,
+        &mut None,
+        Some(&mut only),
+    )?;
+    super::product_factor::settled()?;
+    only.found
+        .ok_or_else(|| SessionError::runtime(498, "no estimates"))
 }
 
 /// Execute `regress depvar [indepvars] [if] [in] [weight] [, noconstant vce(...) robust cluster(var)]`.
@@ -1475,6 +1532,7 @@ fn exec_regress_inner(
         weight.as_ref(),
         varlist_has_string,
         prior,
+        None,
     )?;
     if let Some(name) = depname {
         set_depname(session, &name)?;
@@ -1506,46 +1564,50 @@ fn exec_regress_from_parts(
     weight: Option<&crate::estimation::sample::WeightSpec>,
     varlist_has_string: bool,
     prior: &mut Option<EstimationSnapshot>,
+    // Only the estimates, which are not published.
+    mut only: Option<&mut OnlyEstimates<'_>>,
 ) -> Result<(), SessionError> {
     // Evaluate `if`/`in` and build the sample BEFORE clearing prior estimation state so
     // `regress y x if e(sample)` sees the previous model's `e(sample)` and `e()` scalars,
     // then immediately take/clear the prior snapshot so a failed fit (e.g. `if 0` -> 2000,
     // negative weights -> 402) never leaves stale estimates active (`exec_regress` restores
     // `prior` on 2001).
-    let sample_res = build_estimation_sample(session, sample_spec);
-    if matches!(effective_vce, RegressVce::Jackknife(_)) {
-        // Black-box Stata 19.5: under `vce(jackknife)`, post-sample failures (`r(2001)`,
-        // `r(2000)`) clear `e()` rather than restoring the prior snapshot.
-        session.clear_estimation();
+    let built;
+    let sample = if let Some(only) = &only {
+        only.sample
     } else {
-        *prior = Some(session.take_estimation_snapshot());
-    }
-    let sample = sample_res?;
+        let sample_res = build_estimation_sample(session, sample_spec);
+        if matches!(effective_vce, RegressVce::Jackknife(_)) {
+            // Black-box Stata 19.5: under `vce(jackknife)`, post-sample failures (`r(2001)`,
+            // `r(2000)`) clear `e()` rather than restoring the prior snapshot.
+            session.clear_estimation();
+        } else {
+            *prior = Some(session.take_estimation_snapshot());
+        }
+        built = sample_res?;
+        &built
+    };
 
     let n_rows = sample.n_kept();
     if n_rows == 0 || varlist_has_string {
         return Err(SessionError::runtime(2000, "no observations"));
     }
 
+    let data = only.as_ref().map_or(session.dataset(), |only| only.data);
     let include_constant = !noconstant;
     // Black-box Stata 19.5: `2b.g##i.h` keeps its cells, as with other commands, under `by` from
     // version 15 of the user, and in the option forms of `jackknife` and `bootstrap`.
     let is_by = session.in_by_group && session.user_version_num() >= 15.0;
     let is_jackknife = matches!(effective_vce, RegressVce::Jackknife(_));
-    let data = session.dataset();
     let mut expanded = if is_by || is_jackknife || session.in_vce_bootstrap {
-        expand_design_matrix_borrowed(data, &sample, parsed_rhs, "", include_constant)?
+        expand_design_matrix_borrowed(data, sample, parsed_rhs, "", include_constant)?
     } else {
-        expand_design_matrix_of_regress(data, &sample, parsed_rhs, include_constant)?
+        expand_design_matrix_of_regress(data, sample, parsed_rhs, include_constant)?
     };
 
     // Borrow dependent variable zero-copy for missing-free `Double` when `all_rows == true`.
-    let dep_col = session
-        .dataset()
-        .variable(depvar)
-        .expect("validated depvar")
-        .data();
-    let all_rows = n_rows == session.dataset().n_obs();
+    let dep_col = data.variable(depvar).expect("validated depvar").data();
+    let all_rows = n_rows == data.n_obs();
     let y_vals = borrow_finite_column(dep_col, sample.kept_rows(), all_rows, depvar)?;
 
     // Compute Stata effective weights `w_eff`, effective sample size `n_eff`, and `ll` adjustment.
@@ -2238,7 +2300,7 @@ fn exec_regress_from_parts(
                 let tame = *tame_weights.get_or_insert_with(|| {
                     w_eff.is_none_or(|ws| ws.iter().chain([&n_eff]).all(|w| TAME.contains(w)))
                 });
-                omitted_column_norm(session.dataset(), col_spec, kept_rows, w_eff, n_eff, tame)
+                omitted_column_norm(data, col_spec, kept_rows, w_eff, n_eff, tame)
             };
             sd_x.push((j, sx));
         }
@@ -2963,6 +3025,16 @@ fn exec_regress_from_parts(
                 StataScalar::from_f64,
             ),
         );
+    }
+
+    if let Some(only) = &mut only {
+        only.found = Some(RegressEstimates {
+            stripes: expanded.spec.stripes(),
+            b: b_full,
+            v: v_full,
+            scalars,
+        });
+        return Ok(());
     }
 
     let mut macros = BTreeMap::new();
