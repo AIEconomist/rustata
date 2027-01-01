@@ -10829,6 +10829,46 @@ x = sin(1::700)
 x[33] = .
 "#;
 
+    /// The caller sees what a loop left in an argument, also where the loop itself used the value
+    /// up last.
+    #[test]
+    fn an_argument_keeps_its_last_value_after_a_loop_on_threads() {
+        let src = r#"
+void each_row(real matrix X, real colvector b, real colvector out, real rowvector d, real colvector t)
+{
+    real scalar i
+    for (i = 1; i <= rows(X); i++) {
+        d = X[i, .] * 2
+        t = d' :+ i
+        out[i] = d * b + sum(t :* t)
+    }
+}
+void twice(real matrix X, real colvector out, real rowvector d)
+{
+    real scalar i
+    for (i = 1; i <= rows(X); i++) {
+        d = X[i, .] :^ 2
+        out[i] = sum(d :+ 1)
+    }
+    for (i = 1; i <= rows(X); i++) {
+        d = X[i, .] :- 3
+        out[i] = out[i] + sum(d :* d)
+    }
+}
+c = (1::400)
+X = (c, sqrt(c), c:^2)
+b = (1 \ 2 \ 3)
+out = second = J(400, 1, 0)
+d = J(1, 3, 1)
+e = d
+t = J(0, 1, 0)
+each_row(X, b, out, d, t)
+twice(X, second, e)
+"#;
+        let results = ["out", "d", "t", "second", "e"];
+        run_parity_1t_vs_nt(src, &results, 7, 4, true);
+    }
+
     #[test]
     fn workers_run_translated_loops_with_the_same_numbers() {
         let of = |workers: Option<usize>| {

@@ -847,13 +847,27 @@ pub(crate) fn compile_bytecode_with_class(
 
     // Pass 3: backward fixed-point CFG liveness to annotate `consume_*` flags safely and collect
     // live locals at every `for` loop's `exit_pc`.
-    let exit_live_locals = run_liveness_pass(&mut func);
+    let exit_live_locals = run_liveness_pass(&mut func, &[]);
 
     // Pass 4: static loop purity, disjoint-output, ordered-reduction, and fixed-draw
     // `mt64` RNG analysis; patch `TryParallelFor` entries for admitted loops (free functions only).
     if !func.is_class_method {
-        let (summary, plans) = crate::parallel::analyze_function(&func, exit_live_locals.as_ref());
+        let (summary, mut plans) =
+            crate::parallel::analyze_function(&func, exit_live_locals.as_ref());
         func.summary = summary;
+        // Arguments are references, which no instruction uses up. A worker holds the value itself
+        // and hands the last one back, so there it must not be used up either.
+        let mut handed_back: Vec<u16> = Vec::new();
+        for plan in &plans {
+            let arguments = plan
+                .live_out_privates
+                .iter()
+                .filter(|l| **l < func.num_params);
+            handed_back.extend(arguments);
+        }
+        if !handed_back.is_empty() && run_liveness_pass(&mut func, &handed_back).is_none() {
+            plans.clear();
+        }
         for plan in plans {
             if func.parallel_loops.len() < u16::MAX as usize {
                 let plan_idx = func.parallel_loops.len() as u16;
@@ -3494,7 +3508,12 @@ fn is_pure_subscript(sub: &Subscript) -> bool {
 /// gracefully skip liveness annotation, leaving `consume_* = false` (100% sound).
 const MAX_LIVENESS_TABLE_WORDS: usize = 262_144;
 
-fn run_liveness_pass(func: &mut BytecodeFunc) -> Option<HashMap<u32, Vec<u16>>> {
+/// Marks the last use of every register. The locals `wanted_at_end` are still needed when the
+/// function returns.
+fn run_liveness_pass(
+    func: &mut BytecodeFunc,
+    wanted_at_end: &[u16],
+) -> Option<HashMap<u32, Vec<u16>>> {
     let n_ops = func.ops.len();
     let n_regs = func.num_regs as usize;
     if n_ops == 0 || n_regs == 0 {
@@ -3653,6 +3672,12 @@ fn run_liveness_pass(func: &mut BytecodeFunc) -> Option<HashMap<u32, Vec<u16>>> 
     let Ok(mut live_out) = crate::value::alloc_filled(1, total_words, 0u64) else {
         return None;
     };
+    let Ok(mut at_end) = crate::value::alloc_filled(1, words, 0u64) else {
+        return None;
+    };
+    for &local in wanted_at_end {
+        at_end[usize::from(local) / 64] |= 1 << (local % 64);
+    }
     let mut changed = true;
     while changed {
         changed = false;
@@ -3660,7 +3685,7 @@ fn run_liveness_pass(func: &mut BytecodeFunc) -> Option<HashMap<u32, Vec<u16>>> 
             let row_base = bb * words;
             let (s0, s1, n_s) = bb_succs[bb];
             for w in 0..words {
-                let mut out_w = 0u64;
+                let mut out_w = if n_s == 0 { at_end[w] } else { 0 };
                 if n_s >= 1 {
                     out_w |= live_in[s0 * words + w];
                 }
@@ -4000,7 +4025,7 @@ fn run_liveness_pass(func: &mut BytecodeFunc) -> Option<HashMap<u32, Vec<u16>>> 
 #[cfg(test)]
 pub(crate) fn compute_loop_exit_live_locals(func: &BytecodeFunc) -> Option<HashMap<u32, Vec<u16>>> {
     let mut copy = func.clone();
-    run_liveness_pass(&mut copy)
+    run_liveness_pass(&mut copy, &[])
 }
 
 pub(crate) fn op_use_def(
