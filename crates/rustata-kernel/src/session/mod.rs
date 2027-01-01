@@ -3279,8 +3279,11 @@ impl StataSession {
         if made_some && resources.came_back.is_none() {
             self.drop_temporary_variables(&allocated, prefixed_vars);
         }
-        if made_some {
-            // It may have copied them or changed the data frame.
+        // It may have copied them or changed the data frame. Look first: repetitions on several
+        // threads may not change other data frames.
+        let has_some =
+            |data: &StataDataset| !temporary_variables(data, &allocated, prefixed_vars).is_empty();
+        if made_some && self.other_frames.values().any(has_some) {
             for data in self.other_frames.values_mut() {
                 let temporary = temporary_variables(data, &allocated, prefixed_vars);
                 let _ = data.remove_variables(&temporary);
