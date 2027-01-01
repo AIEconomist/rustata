@@ -20,10 +20,12 @@
 //!   the rows that get it; `count()` reads `v c`, then `c`.
 //! - `median()`, `pctile()`, `rank()`, `mode()`, `seq()` and the option `missing` of `min()` and
 //!   `max()` read `c` once and then `v` in the sample.
+//! - With groups, a second running `sum()` in one statement makes `mean()`, `sd()` and `std()` stop
+//!   before they draw. A single one stops `sd()` and `std()` after the mean.
 
 use super::whole::Whole;
 use super::*;
-use crate::runtime::expr::{RunningSumState, draws};
+use crate::runtime::expr::{RunningSumState, draws, order_matters};
 
 /// What a statement reads in every row.
 #[derive(Clone, Copy, PartialEq)]
@@ -38,9 +40,12 @@ use Turn::{If, IfValue, ValueIf, ValueWhereIf};
 /// How the argument and the condition of a function are read when one of them draws.
 pub(super) struct Draws {
     value: Expr,
-    value_draws: bool,
+    /// Whether the order of the rows decides the values of the argument.
+    value_in_order: bool,
     /// The condition, if it is drawn again each time.
     condition: Option<Expr>,
+    /// How often a statement calls the running `sum()`, in the argument and the condition.
+    running_sums: usize,
 }
 
 /// Whether the function reads the argument and the condition several times.
@@ -80,12 +85,20 @@ impl Draws {
         by: bool,
         with_missing: bool,
     ) -> Result<Option<Self>, SessionError> {
+        let source_of_condition = condition;
         let condition = condition.and_then(expr_that_draws);
         let again = reads_again(func, with_missing);
         let restricted = session.row_restriction().is_some();
         // The order of the groups decides which row gets which number. Two cases are not known:
-        // how `seq()` counts then, and how `sort` left ties before version 17.
-        let unknown_order = by && !has_in && (func == "seq" || session.user_version_num() < 17.0);
+        // how `seq()` counts then, and how `sort` left ties before version 17. With `in` the
+        // condition is read in the order of the data, but not an argument that depends on it.
+        let old_ties = session.user_version_num() < 17.0;
+        let in_order = || parse_expr(args).is_ok_and(|value| order_matters(&value));
+        let unknown_order = by
+            && match has_in {
+                true => old_ties && in_order(),
+                false => old_ties || func == "seq",
+            };
         let known = again || reads_once(func, by);
         if condition.is_some() && (restricted || unknown_order || !known) {
             let what = format!("egen, {func}() with random numbers in `if`");
@@ -95,18 +108,27 @@ impl Draws {
         if session.dataset().n_obs() == 0 || restricted || !reads_values {
             return Ok(None);
         }
-        let condition = condition.filter(|_| again && !(by && has_in));
-        let drawn_value = expr_that_draws(args);
-        let value_draws = drawn_value.is_some();
-        let value = match drawn_value {
+        let value = match expr_that_draws(args) {
             Some(value) => value,
             None if condition.is_none() => return Ok(None),
             None => parse_expr(args)?,
         };
+        let value_in_order = order_matters(&value);
+        let reads_if_first = by && has_in;
+        let condition = condition.filter(|_| again && !reads_if_first);
+        if condition.is_none() && !value_in_order {
+            return Ok(None);
+        }
+        let in_condition = source_of_condition
+            .filter(|_| !reads_if_first)
+            .and_then(|source| parse_expr(source).ok());
+        let running_sums =
+            count_running_sums(&value) + in_condition.as_ref().map_or(0, count_running_sums);
         Ok(Some(Self {
             value,
-            value_draws,
+            value_in_order,
             condition,
+            running_sums,
         }))
     }
 
@@ -119,15 +141,6 @@ impl Draws {
     /// Whether the condition is drawn again each time: the selection must not draw it, then.
     pub(super) fn draws_condition(&self) -> bool {
         self.condition.is_some()
-    }
-
-    /// What is read again: the argument and the condition.
-    fn exprs(&self) -> impl Iterator<Item = &Expr> {
-        std::iter::once(&self.value).chain(&self.condition)
-    }
-
-    fn calls_running_sum(&self) -> bool {
-        self.exprs().any(calls_running_sum)
     }
 
     /// One statement: what `turns` read in the rows with `visited`, in the order of the data.
@@ -173,7 +186,7 @@ impl Draws {
                 take_turns(known.len(), visited, turns, read, each)
             });
         }
-        if self.calls_running_sum() {
+        if self.running_sums > 0 {
             return Err(SessionError::not_implemented(
                 "egen with random numbers and sum() in this expression",
             ));
@@ -200,7 +213,13 @@ impl Draws {
         if call.by_vars.is_empty() {
             return self.cells_of_sample(session, call, of_value);
         }
-        let exprs: Vec<&Expr> = self.exprs().collect();
+        let func = call.func.as_str();
+        if self.running_sums > 1 && matches!(func, "mean" | "sd" | "std") {
+            return Err(SessionError::runtime(130, "expression too long"));
+        }
+        let exprs: Vec<&Expr> = std::iter::once(&self.value)
+            .chain(&self.condition)
+            .collect();
         within_groups(session, &call.by_vars, &exprs, true, |session, order| {
             let known = call.mask_in(order);
             let groups = group_of_each_row(session, known.len());
@@ -265,7 +284,7 @@ impl Draws {
         let means = result;
         let result = if matches!(func, "sd" | "std") {
             // Stata finds this only after it has drawn for the mean.
-            if self.calls_running_sum() {
+            if self.running_sums > 0 {
                 return Err(SessionError::runtime(130, "expression too long"));
             }
             let mut squares = vec![0.0; n_groups];
@@ -338,10 +357,11 @@ impl Draws {
             })?;
             values
         };
+        let numbers_read = numbers.len();
         let whole = call.whole.get_or_init(|| Whole::new(numbers, selected));
         let with_missing = call.flag("missing", 1);
         let mut cells = vec![MISSING; rows.len()];
-        if selected == 0 && with_missing && matches!(func, "total" | "sum") {
+        if numbers_read == 0 && with_missing && matches!(func, "total" | "sum") {
             return Ok(cells);
         }
         let statistic = |stat| whole.statistic(stat, with_missing).0;
@@ -378,7 +398,7 @@ impl Draws {
         session: &mut StataSession,
         call: &EgenCall,
     ) -> Result<(), SessionError> {
-        if !self.value_draws || reads_again(&call.func, call.flag("missing", 7)) {
+        if !self.value_in_order || reads_again(&call.func, call.flag("missing", 7)) {
             return Ok(());
         }
         let of_groups = matches!(call.func.as_str(), "min" | "max");
@@ -439,13 +459,14 @@ fn group_of_each_row(session: &StataSession, rows: usize) -> Vec<usize> {
     groups
 }
 
-fn calls_running_sum(expr: &Expr) -> bool {
+fn count_running_sums(expr: &Expr) -> usize {
     match expr {
-        Expr::Num(_) | Expr::Str(_) | Expr::Ident(_) | Expr::TsVar { .. } | Expr::Coef(_) => false,
-        Expr::Subscript { index: e, .. } | Expr::Unary { expr: e, .. } => calls_running_sum(e),
-        Expr::Binary { left, right, .. } => calls_running_sum(left) || calls_running_sum(right),
+        Expr::Num(_) | Expr::Str(_) | Expr::Ident(_) | Expr::TsVar { .. } | Expr::Coef(_) => 0,
+        Expr::Subscript { index: e, .. } | Expr::Unary { expr: e, .. } => count_running_sums(e),
+        Expr::Binary { left, right, .. } => count_running_sums(left) + count_running_sums(right),
         Expr::Call { name, args } => {
-            name.eq_ignore_ascii_case("sum") || args.iter().any(calls_running_sum)
+            usize::from(name.eq_ignore_ascii_case("sum"))
+                + args.iter().map(count_running_sums).sum::<usize>()
         }
     }
 }

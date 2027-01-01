@@ -111,6 +111,9 @@ fn a_drawn_condition_with_in_options_and_ranks() {
         "count(y) if runiform() > .9 in 3/7",
         "total(y) if runiform() > .9 in 3/7",
         "total(runiform()) if runiform() > 2, missing",
+        "total(y / 0) if runiform() > .5, missing",
+        "median(sum(y)) if runiform() > .2, by(g)",
+        "rank(_n * y) if runiform() > .2, by(h)",
         "total(y) if runiform() > _n / 5, by(g)",
     ];
     compare("egen_drawn_condition_in_and_ranks", "", &calls);
@@ -132,12 +135,15 @@ fn sorted_data_are_drawn_from_row_by_row() {
 }
 
 #[test]
-fn a_running_sum_makes_the_formula_of_sd_too_long() {
+fn running_sums_make_a_formula_too_long() {
     let calls = [
         "sd(sum(runiform())), by(g)",
         "std(y) if sum(runiform()) > 1, by(g)",
         "sd(sum(runiform()))",
         "mean(sum(runiform())), by(g)",
+        "mean(sum(y)) if sum(runiform()) > 1, by(g)",
+        "sd(sum(runiform())) if sum(k) > 1, by(g)",
+        "total(sum(runiform())) if sum(runiform()) > 1, by(g)",
     ];
     let mut script = DATA.to_string();
     for (i, call) in calls.iter().enumerate() {
@@ -163,6 +169,14 @@ fn unknown_orders_of_random_numbers_are_refused() {
         (
             "version 16: egen t = mean(y) if runiform() > .3, by(g)",
             199,
+        ),
+        (
+            "version 16: egen t = mean(runiform()) if runiform() > .3 in 2/20, by(g)",
+            199,
+        ),
+        (
+            "version 16: egen t = mean(y) if runiform() > .3 in 2/20, by(g)",
+            0,
         ),
         ("version 17: egen t = mean(y) if runiform() > .3, by(g)", 0),
         ("version 16: egen t = mean(y) if runiform() > .3", 0),
