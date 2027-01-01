@@ -1062,3 +1062,216 @@ fn batch_retains_each_visible_regression_in_execution_order() {
     assert_eq!(pair["earlier_estimation_cards"][0]["depvar"], "y");
     assert_eq!(pair["estimation_card"]["depvar"], "x");
 }
+
+#[test]
+fn batch_caps_earlier_estimation_cards_by_count_and_bytes() {
+    let harness = start(&Setup::default(), "batch-cap");
+    let eval = |code: &str| {
+        harness.session.handle_value(serde_json::json!({
+            "jsonrpc": "2.0", "id": "batch-cap", "method": "session.eval",
+            "params": { "code": code }
+        }))["result"]
+            .clone()
+    };
+    let many =
+        eval("set obs 20\ngen x = _n\ngen y = mod(x, 7)\nforvalues i = 1/65 {\nregress y x\n}");
+    assert_eq!(many["rc"], 0, "{many}");
+    let earlier = many["earlier_estimation_cards"].as_array().unwrap();
+    assert_eq!(earlier.len(), 50);
+    assert!(
+        serde_json::to_vec(&many["earlier_estimation_cards"])
+            .unwrap()
+            .len()
+            <= 256 * 1024
+    );
+    assert_eq!(many["estimation_card"]["cmd"], "regress");
+    assert!(
+        many["estimation_card"]["estimation_generation"]
+            .as_u64()
+            .unwrap()
+            > earlier.last().unwrap()["estimation_generation"]
+                .as_u64()
+                .unwrap()
+    );
+
+    let wide = eval(
+        "clear\nset seed 1\nset obs 90\nforvalues j = 1/35 {\ngen x`j' = rnormal()\n}\ngen y = x1 + rnormal()\nforvalues i = 1/45 {\nregress y x1-x35\n}",
+    );
+    assert_eq!(wide["rc"], 0, "{wide}");
+    let wide_earlier = wide["earlier_estimation_cards"].as_array().unwrap();
+    assert!(!wide_earlier.is_empty());
+    assert!(wide_earlier.len() < 44);
+    assert!(
+        serde_json::to_vec(&wide["earlier_estimation_cards"])
+            .unwrap()
+            .len()
+            <= 256 * 1024
+    );
+    assert_eq!(wide["estimation_card"]["cmd"], "regress");
+}
+
+#[test]
+fn non_fitting_estimation_commands_do_not_duplicate_or_emit_cards() {
+    let harness = start(&Setup::default(), "non-fit");
+    let eval = |code: &str| {
+        harness.session.handle_value(serde_json::json!({
+            "jsonrpc": "2.0", "id": "non-fit", "method": "session.eval",
+            "params": { "code": code }
+        }))["result"]
+            .clone()
+    };
+    let setup = eval(
+        "set obs 24\ngen x = _n\ngen y = mod(x, 7)\ngen g = cond(_n <= 12, 1, 2)\ngen g3 = mod(_n - 1, 3) + 1\ngen y_sw = 10 * (g3 == 2) + 20 * (g3 == 3) + 0.1 * x + mod(_n * 5, 7)",
+    );
+    assert_eq!(setup["rc"], 0, "{setup}");
+
+    let eststo = eval("eststo clear\neststo m1: regress y x\neststo m2: regress x y");
+    assert_eq!(eststo["rc"], 0, "{eststo}");
+    let earlier = eststo["earlier_estimation_cards"].as_array().unwrap();
+    assert_eq!(earlier.len(), 1);
+    assert_eq!(earlier[0]["depvar"], "y");
+    assert_eq!(eststo["estimation_card"]["depvar"], "x");
+
+    for tail in [
+        "estimates store s1",
+        "quietly estimates store s2",
+        "estadd local fe \"Yes\"",
+        "estadd scalar s_add = 1",
+    ] {
+        let res = eval(&format!("regress y x\n{tail}"));
+        assert_eq!(res["rc"], 0, "{tail}: {res}");
+        assert!(
+            res.get("earlier_estimation_cards").is_none(),
+            "{tail} should not duplicate active fit: {res}"
+        );
+        assert_eq!(res["estimation_card"]["depvar"], "y");
+    }
+
+    let by_eststo = eval("eststo clear\nbysort g: eststo: regress y x");
+    assert_eq!(by_eststo["rc"], 0, "{by_eststo}");
+    let by_earlier = by_eststo["earlier_estimation_cards"].as_array().unwrap();
+    assert_eq!(by_earlier.len(), 1);
+    assert_eq!(by_earlier[0]["n_obs"], 12.0);
+    assert_eq!(by_eststo["estimation_card"]["n_obs"], 12.0);
+
+    let replay = eval("regress y x\nestimates store r1\nregress x y\nestimates replay r1");
+    assert_eq!(replay["rc"], 0, "{replay}");
+    let replay_earlier = replay["earlier_estimation_cards"].as_array().unwrap();
+    assert_eq!(replay_earlier.len(), 1);
+    assert_eq!(replay_earlier[0]["depvar"], "y");
+    assert_eq!(replay["estimation_card"]["depvar"], "x");
+
+    let restore_and_use = eval(
+        "regress y x\nestimates store k1\nestimates save \"k1.ster\", replace\nregress x y\nestimates restore k1\nestimates use \"k1.ster\"\nregress y x if x > 4",
+    );
+    assert_eq!(restore_and_use["rc"], 0, "{restore_and_use}");
+    let ru_earlier = restore_and_use["earlier_estimation_cards"]
+        .as_array()
+        .unwrap();
+    assert_eq!(ru_earlier.len(), 2);
+    assert_eq!(ru_earlier[0]["depvar"], "y");
+    assert_eq!(ru_earlier[1]["depvar"], "x");
+    assert_eq!(restore_and_use["estimation_card"]["n_obs"], 20.0);
+
+    let held =
+        eval("regress y x\n_est hold h1, copy\nquietly regress x y\n_est unhold h1\nregress x y");
+    assert_eq!(held["rc"], 0, "{held}");
+    let held_earlier = held["earlier_estimation_cards"].as_array().unwrap();
+    assert_eq!(held_earlier.len(), 1);
+    assert_eq!(held_earlier[0]["depvar"], "y");
+    assert_eq!(held["estimation_card"]["depvar"], "x");
+
+    let sw = eval("stepwise, pr(.2): regress y_sw (i.g3) x");
+    assert_eq!(sw["rc"], 0, "{sw}");
+    assert!(
+        sw.get("earlier_estimation_cards").is_none(),
+        "stepwise should not duplicate its final fit: {sw}"
+    );
+    assert_eq!(sw["estimation_card"]["depvar"], "y_sw");
+}
+
+#[test]
+fn quiet_fits_in_wrappers_do_not_leak_into_earlier_cards() {
+    let mut setup = Setup::default();
+    setup.workspace_files.insert(
+        "silent.do".to_string(),
+        Value::String("regress y x\n".to_string()),
+    );
+    let harness = start(&setup, "quiet-wrappers");
+    let eval = |code: &str| {
+        harness.session.handle_value(serde_json::json!({
+            "jsonrpc": "2.0", "id": "quiet-wrappers", "method": "session.eval",
+            "params": { "code": code }
+        }))["result"]
+            .clone()
+    };
+    let init = eval(
+        "set obs 20\ngen x = _n\ngen y = mod(x, 7)\nprogram define helper\n    quietly regress y x\nend",
+    );
+    assert_eq!(init["rc"], 0, "{init}");
+
+    for case in [
+        "helper\nregress x y",
+        "eststo clear\neststo m1: quietly regress y x\nregress x y",
+        "version 18: quietly regress y x\nregress x y",
+        "if 1 quietly regress y x\nregress x y",
+        "novarabbrev: quietly regress y x\nregress x y",
+        "run silent.do\nregress x y",
+    ] {
+        let res = eval(case);
+        assert_eq!(res["rc"], 0, "{case}: {res}");
+        assert!(
+            res.get("earlier_estimation_cards").is_none(),
+            "quiet fit leaked in `{case}`: {res}"
+        );
+        assert_eq!(res["estimation_card"]["depvar"], "x");
+    }
+
+    let bs = eval("bootstrap, reps(6) seed(1) nodots: regress y x\nregress x y");
+    assert_eq!(bs["rc"], 0, "{bs}");
+    let bs_earlier = bs["earlier_estimation_cards"].as_array().unwrap();
+    assert_eq!(bs_earlier.len(), 1, "quiet bootstrap reps leaked: {bs}");
+    assert_eq!(bs_earlier[0]["depvar"], "y");
+    assert_eq!(bs["estimation_card"]["depvar"], "x");
+}
+
+#[test]
+fn earlier_cards_preserve_fe_cluster_and_iv_extras() {
+    let harness = start(&Setup::default(), "extras");
+    let eval = |code: &str| {
+        harness.session.handle_value(serde_json::json!({
+            "jsonrpc": "2.0", "id": "extras", "method": "session.eval",
+            "params": { "code": code }
+        }))["result"]
+            .clone()
+    };
+    let res = eval(
+        "set seed 202603\n\
+         set obs 120\n\
+         gen int state = ceil(_n / 12)\n\
+         gen int year = 2000 + mod(_n - 1, 12)\n\
+         replace state = 999 in 120\n\
+         gen double z = rnormal()\n\
+         gen double x_ctrl = rnormal()\n\
+         gen double x_endog = 0.8 * z + rnormal()\n\
+         gen double y = 2 * x_endog + 0.5 * x_ctrl + state * 0.3 + year * 0.1 + rnormal()\n\
+         reghdfe y x_endog, absorb(state year) vce(cluster state)\n\
+         ivreghdfe y x_ctrl (x_endog = z), absorb(state year) cluster(state)\n\
+         reghdfe y x_endog x_ctrl, absorb(state year) vce(cluster state)",
+    );
+    assert_eq!(res["rc"], 0, "{res}");
+    let earlier = res["earlier_estimation_cards"].as_array().unwrap();
+    assert_eq!(earlier.len(), 2);
+    assert_eq!(earlier[0]["extras"]["absorbed"], "state year");
+    assert_eq!(earlier[0]["extras"]["clustvar"], "state");
+    assert_eq!(earlier[0]["extras"]["num_singletons"], 1.0);
+    assert_eq!(earlier[1]["extras"]["absorbed"], "state year");
+    assert_eq!(earlier[1]["extras"]["clustvar"], "state");
+    assert!(
+        earlier[1]["extras"]["rkf"].is_number() || earlier[1]["extras"]["widstat"].is_number(),
+        "IV weak-id stat missing: {}",
+        earlier[1]
+    );
+    assert_eq!(res["estimation_card"]["extras"]["absorbed"], "state year");
+    assert_eq!(res["estimation_card"]["extras"]["clustvar"], "state");
+}

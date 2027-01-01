@@ -1082,6 +1082,7 @@ fn exec_compiled_plan(
                 }
             }
             CompiledPlan::Regress { word, text, plan } => {
+                let generation = session.estimation_generation();
                 let run = |session: &mut StataSession| {
                     exec_regress_plan(session, plan)?;
                     crate::estimation::sorts::count_sorts_of_regress(session);
@@ -1094,7 +1095,9 @@ fn exec_compiled_plan(
                     run(session)?;
                 }
                 // Cached regressions bypass dispatch_command.
-                super::emit_estimation(session);
+                if session.estimation_generation() != generation {
+                    super::emit_estimation(session);
+                }
             }
         }
         Ok(Flow::Normal)

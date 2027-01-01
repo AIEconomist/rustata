@@ -13,6 +13,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
 use super::SessionError;
+use super::held::Held;
 
 /// Stata's return code for a user break.
 pub const INTERRUPTED_RC: i32 = 1;
@@ -135,7 +136,17 @@ impl fmt::Debug for CancelToken {
     }
 }
 
-type EstimationObserver = Arc<dyn Fn(&super::StataSession) + Send + Sync>;
+/// Notification delivered to an [`OutputSink`] estimation observer.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EstimationEvent {
+    /// A visible estimation finished and produced active `e(b)` results.
+    Fit,
+    /// A non-fitting command (such as `estimates store`, `eststo`, `estadd`, or `estimates replay`)
+    /// advanced `estimation_generation` from `previous` while keeping the same active fit.
+    Retagged { previous: u64 },
+}
+
+type EstimationObserver = Arc<dyn Fn(&super::StataSession, EstimationEvent) + Send + Sync>;
 
 /// Streaming output callback: receives every chunk of visible session output (each
 /// `write_output_line` line with its trailing newline, and every `write_output_text` chunk) as
@@ -160,21 +171,63 @@ impl OutputSink {
     #[must_use]
     pub fn with_estimation(
         mut self,
-        callback: impl Fn(&super::StataSession) + Send + Sync + 'static,
+        callback: impl Fn(&super::StataSession, EstimationEvent) + Send + Sync + 'static,
     ) -> Self {
         self.estimation = Some(Arc::new(callback));
         self
     }
 
-    pub(crate) fn emit_estimation(&self, session: &super::StataSession) {
+    pub(crate) fn observes_estimation(&self) -> bool {
+        self.estimation.is_some()
+    }
+
+    pub(crate) fn emit_estimation(&self, session: &super::StataSession, event: EstimationEvent) {
         if let Some(callback) = &self.estimation {
-            callback(session);
+            callback(session, event);
         }
     }
 
     /// Deliver one output chunk.
     pub fn emit(&self, text: &str) {
         (self.text)(text);
+    }
+}
+
+impl super::StataSession {
+    /// Whether this session's output sink observes estimations, without noting a read of
+    /// `output_sink` for parallel-repetition or kept-fit tracking.
+    pub(crate) fn observes_estimation_unnoted(&self) -> bool {
+        let touched = self.output_sink.was_touched();
+        let observes = self
+            .output_sink
+            .as_ref()
+            .is_some_and(OutputSink::observes_estimation);
+        self.output_sink.note(touched);
+        observes
+    }
+
+    /// Whether active `e()` carries a non-empty `e(cmd)` and 1xK `e(b)` vector, without noting
+    /// a read of `e()` for parallel-repetition or kept-fit tracking.
+    pub(crate) fn has_estimation_card_unnoted(&self) -> bool {
+        let e = &self.e_returns;
+        e.macros.get("cmd").is_some_and(|c| !c.trim().is_empty())
+            && e.matrices
+                .get("b")
+                .is_some_and(|b| b.rows == 1 && b.cols > 0)
+    }
+
+    /// Deliver an estimation observer event when an estimation observer is installed.
+    ///
+    /// Reading `output_sink` (a `Kept` field) happens only when an observer is actually
+    /// notified, so quiet fits and sessions without an observer never refuse parallel
+    /// repetitions or kept fits.
+    pub(crate) fn emit_estimation_event(&self, event: EstimationEvent) {
+        if !self.observes_estimation_unnoted() {
+            return;
+        }
+        if let Some(sink) = self.output_sink() {
+            sink.emit_estimation(self, event);
+        }
     }
 }
 

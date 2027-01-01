@@ -404,6 +404,14 @@ export interface CardStat {
   value: number;
 }
 
+export interface WireCardExtras {
+  absorbed?: string | null;
+  clustvar?: string | null;
+  num_singletons?: number | null;
+  rkf?: number | null;
+  widstat?: number | null;
+}
+
 export interface EstimationCard {
   cmd: string;
   cmdline: string | null;
@@ -418,6 +426,8 @@ export interface EstimationCard {
   coefficients: CardCoefficient[];
   stats: CardStat[];
   estimation_generation: number;
+  /** Estimator details captured while `e()` was active (FE, cluster var, singletons, IV F). */
+  extras?: WireCardExtras | null;
 }
 
 export type ExportFormat = "latex" | "markdown" | "csv";

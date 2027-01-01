@@ -26,7 +26,7 @@ import { computeCompletions, type StataCompletionMatch } from "../editor/complet
 import { copyText, shortcutLabel } from "../lib/browser";
 import { isBetaEmbedMode, supportTarget, useCatalogRequest } from "../lib/embedBridge";
 import { useStore, useWorkbench } from "../state/hooks";
-import type { StreamEntry } from "../state/store";
+import { cardExtrasFromWire, MAX_EARLIER_CARDS, type StreamEntry } from "../state/store";
 import { TESTIDS } from "../testids";
 import { BinaryPackageGuidanceCard } from "./BinaryPackageGuidanceCard";
 import { toCombinedLatex } from "./exporters";
@@ -84,13 +84,20 @@ function CommandEcho({ code }: { code: string }) {
 }
 
 function entryModels(entry: StreamEntry) {
-  const earlier = (entry.earlierCards ?? []).map((card, index) => ({
+  const earlier = (entry.earlierCards ?? []).slice(0, MAX_EARLIER_CARDS).map((card, index) => ({
     key: `${entry.key}:model:${index}`,
     card,
-    extras: null,
+    extras: cardExtrasFromWire(card),
   }));
   return entry.card
-    ? [...earlier, { key: entry.key, card: entry.card, extras: entry.cardExtras }]
+    ? [
+        ...earlier,
+        {
+          key: entry.key,
+          card: entry.card,
+          extras: entry.cardExtras ?? cardExtrasFromWire(entry.card),
+        },
+      ]
     : earlier;
 }
 

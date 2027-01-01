@@ -222,6 +222,8 @@ export interface StoreOptions {
 
 const MAX_ENTRIES = 300;
 const MAX_HISTORY = 500;
+/** Maximum earlier regression cards kept per stream entry, matching the server cap. */
+export const MAX_EARLIER_CARDS = 50;
 /** Output kept per entry; a very long transcript keeps its tail. */
 const MAX_OUTPUT_CHARS = 400_000;
 /** How far a running command may go past that: a cut at the front moves every line on screen. */
@@ -295,6 +297,29 @@ function holdsSession({ meta, history, entries }: WorkbenchState): boolean {
 
 function finiteScalar(value: ScalarValue | undefined): number | null {
   return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
+
+/** Convert wire-attached `e()` extras on an estimation card to the UI's `CardExtras`. */
+export function cardExtrasFromWire(card: EstimationCard | null | undefined): CardExtras | null {
+  const wire = card?.extras;
+  if (!wire) return null;
+  const absorbed = wire.absorbed?.trim() || null;
+  const clustvar = wire.clustvar?.trim() || null;
+  const numSingletons =
+    typeof wire.num_singletons === "number" && Number.isFinite(wire.num_singletons)
+      ? wire.num_singletons
+      : null;
+  const rkf = typeof wire.rkf === "number" && Number.isFinite(wire.rkf) ? wire.rkf : null;
+  const widstat =
+    typeof wire.widstat === "number" && Number.isFinite(wire.widstat) ? wire.widstat : null;
+  if (!absorbed && !clustvar && numSingletons === null && rkf === null && widstat === null) {
+    return null;
+  }
+  const extras: CardExtras = { absorbed, clustvar };
+  if (numSingletons !== null) extras.numSingletons = numSingletons;
+  if (rkf !== null) extras.rkf = rkf;
+  if (widstat !== null) extras.widstat = widstat;
+  return extras;
 }
 
 function lineStartOffset(doc: string, zeroBasedLine: number): number {
@@ -1204,6 +1229,10 @@ export class WorkbenchStore {
           locatedBasis: located ? located.basis : null,
         }
       : null;
+    const earlierCards = result.earlier_estimation_cards?.length
+      ? result.earlier_estimation_cards.slice(0, MAX_EARLIER_CARDS)
+      : undefined;
+    const wireExtras = cardExtrasFromWire(result.estimation_card);
     this.patchEntry(key, {
       status,
       output,
@@ -1211,8 +1240,9 @@ export class WorkbenchStore {
       rc: result.rc,
       message: result.error?.message ?? null,
       diagnostic: result.error?.diagnostic ?? null,
-      earlierCards: result.earlier_estimation_cards,
+      earlierCards,
       card: result.estimation_card,
+      ...(wireExtras ? { cardExtras: wireExtras } : {}),
       origin: settledOrigin,
       durationMs: result.duration_ms,
     });
