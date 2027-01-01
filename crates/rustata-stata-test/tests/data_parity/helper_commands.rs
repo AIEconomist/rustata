@@ -483,7 +483,7 @@ capture loop L.y
 display _rc
 quietly xtset id time
 program lists
-    foreach list in "L.y x" "L.y L.y x x" "L(1/2).(y x) x" "l1.y l(1 2).x (F.y)" "L.long D.lo~1" "y-x L.x2" "DL.y L.D.(x y) S2.y" "_all L.y" "L.nosuch" "L.x*" "L.y-x2" "L.y - x2" "L.y if x" "L.y, x" "L.y i.id" "L.y#x" "Ly.x" "L.s" "L.y byte" "L._all" "d(x) L(y x2)" "dd(L.y)" "d(x)L.y" "L.y(x)" "F1(y)" "L.D(1/2).y" "D.L(1/2).(y x)" "L(1/2)D.y" "L(1/2)D(1/2).y" "L(1/2).D(1/2).y" "L(1/2)" {
+    foreach list in "L.y x" "L.y L.y x x" "L(1/2).(y x) x" "l1.y l(1 2).x (F.y)" "L.long D.lo~1" "y-x L.x2" "DL.y L.D.(x y) S2.y" "_all L.y" "L.nosuch" "L.x*" "L.y-x2" "L.y - x2" "L.y if x" "L.y, x" "L.y i.id" "L.y#x" "Ly.x" "L.s" "L.y byte" "L._all" "d(x) L(y x2)" "dd(L.y)" "d(x)L.y" "L.y(x)" "F1(y)" "L.D(1/2).y" "D.L(1/2).(y x)" "L(1/2)D.y" "L(1/2)D(1/2).y" "L(1/2).D(1/2).y" "L(1/2)" "L(-1/2).y" "L(-1).y" "F(-1/1).y" "L(-2/-1).(x y)" "L( 1/2).y" "D( 1/2)L.y" "L.(D._all)" "d(L._all)" "D(x y._all)" {
         capture loop `list'
         display "`list' -> $seen " _rc
     }

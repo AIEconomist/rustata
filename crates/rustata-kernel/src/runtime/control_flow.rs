@@ -2661,10 +2661,11 @@ fn time_series_term(text: &str) -> Option<(usize, String)> {
         let is_other = |c: char| !(c.is_ascii_digit() || is_operator(c));
         let word = rest.find(is_other).unwrap_or(rest.len());
         let behind = &rest[word..];
-        if behind.starts_with('(') {
+        if let Some(inside) = behind.strip_prefix('(') {
             let names = at + word;
             at = names + behind.find(')')? + 1;
-            let is_list = behind[1..].starts_with(|c: char| c.is_ascii_digit());
+            let is_number = |c: char| c.is_ascii_digit() || c == '-';
+            let is_list = inside.trim_start().starts_with(is_number);
             if is_list && text[at..].starts_with(is_operator) {
                 continue;
             }

@@ -3108,6 +3108,9 @@ impl IndexedMember {
     }
 }
 
+/// Source files by name, and the library that they give.
+type BuiltLibrary = (Vec<(String, Vec<u8>)>, Option<LibraryFile>);
+
 /// A synthesized `.rustata-mlib` on disk created by an older generator version whose companion
 /// `.mata` sources may contain definitions now extractable by the current generator.
 #[derive(Debug, Clone)]
@@ -3199,7 +3202,7 @@ pub struct MataLibraryState {
     /// `(ado_root_key, lib_name)` pairs already re-synthesized for the current index epoch.
     refreshed_libraries: RefCell<BTreeSet<(PathBuf, String)>>,
     /// The sources of each compiled library and what they give, kept for the next index.
-    builds: RefCell<BTreeMap<PathBuf, (Vec<(String, Vec<u8>)>, Option<LibraryFile>)>>,
+    builds: RefCell<BTreeMap<PathBuf, BuiltLibrary>>,
     /// SHA-256 of every library file this session wrote: under a restricted execution policy
     /// these (and admitted sources) are the only libraries that load.
     written: BTreeSet<String>,
@@ -8336,11 +8339,11 @@ fn exec_library_directive(session: &mut StataSession, text: &str) -> Result<(), 
             if !args.is_empty() || !opts.trim().is_empty() {
                 return Err(library_syntax("mata mlib index: nothing allowed"));
             }
-            let index = Arc::new(build_index(session));
             let libs = session.mata_libraries();
-            *libs.index.borrow_mut() = Some(Arc::clone(&index));
+            *libs.index.borrow_mut() = None;
             libs.refreshed_members.borrow_mut().clear();
             libs.refreshed_libraries.borrow_mut().clear();
+            let index = library_index(session);
             session.write_output_line(".mlib libraries to be searched are now");
             for lib in &index.libraries {
                 session.write_output_line(&format!("    {}", lib.display()));
