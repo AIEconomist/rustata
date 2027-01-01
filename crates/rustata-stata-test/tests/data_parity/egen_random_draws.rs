@@ -144,6 +144,11 @@ fn running_sums_make_a_formula_too_long() {
         "mean(sum(y)) if sum(runiform()) > 1, by(g)",
         "sd(sum(runiform())) if sum(k) > 1, by(g)",
         "total(sum(runiform())) if sum(runiform()) > 1, by(g)",
+        "total(sum(y)) if sum(runiform()) > 1, by(g) missing",
+        "total(sum(y) - sum(k)) if runiform() > .3 in 2/20, by(g) missing",
+        "count(sum(y) + sum(k) + sum(id) + sum(h)) if runiform() > .3, by(g)",
+        "count(sum(y) + sum(k) + sum(id) + sum(h)) if sum(runiform()) > 1, by(g)",
+        "min(s) if runiform() > 2, by(g)",
     ];
     let mut script = DATA.to_string();
     for (i, call) in calls.iter().enumerate() {

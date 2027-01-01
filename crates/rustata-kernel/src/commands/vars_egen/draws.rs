@@ -20,11 +20,12 @@
 //!   the rows that get it; `count()` reads `v c`, then `c`.
 //! - `median()`, `pctile()`, `rank()`, `mode()`, `seq()` and the option `missing` of `min()` and
 //!   `max()` read `c` once and then `v` in the sample.
-//! - With groups, a second running `sum()` in one statement makes `mean()`, `sd()` and `std()` stop
-//!   before they draw. A single one stops `sd()` and `std()` after the mean.
+//! - With groups, a statement has room for [`MOST_SUMS`] running sums. Each turn of a statistic that
+//!   adds up takes one, and one more for every `sum()` in the argument and the condition.
 
 use super::whole::Whole;
 use super::*;
+use crate::commands::data::probe_expr_side_effect_free;
 use crate::runtime::expr::{RunningSumState, draws, order_matters};
 
 /// What a statement reads in every row.
@@ -36,6 +37,13 @@ enum Turn {
     If,
 }
 use Turn::{If, IfValue, ValueIf, ValueWhereIf};
+
+/// Stata stops with r(130) if a statement with groups has more running sums.
+const MOST_SUMS: usize = 5;
+
+fn too_long() -> SessionError {
+    SessionError::runtime(130, "expression too long")
+}
 
 /// How the argument and the condition of a function are read when one of them draws.
 pub(super) struct Draws {
@@ -113,17 +121,23 @@ impl Draws {
             None if condition.is_none() => return Ok(None),
             None => parse_expr(args)?,
         };
+        // An argument that is no number stops the function before it draws.
+        probe_expr_side_effect_free(session, &value, Some(0))?.as_num()?;
         let value_in_order = order_matters(&value);
         let reads_if_first = by && has_in;
         let condition = condition.filter(|_| again && !reads_if_first);
-        if condition.is_none() && !value_in_order {
-            return Ok(None);
-        }
         let in_condition = source_of_condition
             .filter(|_| !reads_if_first)
             .and_then(|source| parse_expr(source).ok());
-        let running_sums =
-            count_running_sums(&value) + in_condition.as_ref().map_or(0, count_running_sums);
+        let sums =
+            [Some(&value), in_condition.as_ref()].map(|expr| expr.map_or(0, count_running_sums));
+        if by && sums.iter().any(|&sums| sums > MOST_SUMS) {
+            return Err(too_long());
+        }
+        if condition.is_none() && !value_in_order {
+            return Ok(None);
+        }
+        let running_sums = sums.iter().sum();
         Ok(Some(Self {
             value,
             value_in_order,
@@ -213,18 +227,22 @@ impl Draws {
         if call.by_vars.is_empty() {
             return self.cells_of_sample(session, call, of_value);
         }
-        let func = call.func.as_str();
-        if self.running_sums > 1 && matches!(func, "mean" | "sd" | "std") {
-            return Err(SessionError::runtime(130, "expression too long"));
-        }
         let exprs: Vec<&Expr> = std::iter::once(&self.value)
             .chain(&self.condition)
             .collect();
-        within_groups(session, &call.by_vars, &exprs, true, |session, order| {
+        let cells = within_groups(session, &call.by_vars, &exprs, true, |session, order| {
             let known = call.mask_in(order);
             let groups = group_of_each_row(session, known.len());
             self.cells_of_groups(session, call, &known, &groups, of_value)
-        })
+        });
+        if cells.as_ref().is_err_and(|error| error.rc() == 130) {
+            // The data have been sorted by then.
+            let data = session.dataset();
+            let keys = call.by_vars.iter();
+            let keys: Vec<usize> = keys.filter_map(|name| data.variable_index(name)).collect();
+            session.sort_order(&keys, 0, data.n_obs(), false);
+        }
+        cells
     }
 
     fn cells_of_groups(
@@ -235,12 +253,18 @@ impl Draws {
         groups: &[usize],
         of_value: impl Fn(f64, f64, f64) -> f64,
     ) -> Result<Vec<StataNum>, SessionError> {
+        // Lags need data in the order of time, which these no longer are.
+        probe_expr_side_effect_free(session, &self.value, Some(0))?;
         let func = call.func.as_str();
         let n_groups = groups.last().map_or(0, |last| last + 1);
         // The sum of the first turn and the number of values of all turns.
         let mut sums = vec![0.0; n_groups];
         let mut counts = vec![[0_usize; 3]; n_groups];
         let statement = |turns: &[Turn], each: &mut dyn FnMut(usize, usize, StataNum)| {
+            let adds_up = !matches!(turns, [ValueWhereIf | If]);
+            if adds_up && turns.len() * (1 + self.running_sums) > MOST_SUMS {
+                return Err(too_long());
+            }
             self.statement(session, None, known, turns, each)
         };
         let result: Vec<Option<f64>> = match func {
@@ -283,10 +307,6 @@ impl Draws {
         };
         let means = result;
         let result = if matches!(func, "sd" | "std") {
-            // Stata finds this only after it has drawn for the mean.
-            if self.running_sums > 0 {
-                return Err(SessionError::runtime(130, "expression too long"));
-            }
             let mut squares = vec![0.0; n_groups];
             counts.fill([0; 3]);
             statement(&[IfValue, ValueIf, ValueIf], &mut |row, turn, value| {
