@@ -2988,6 +2988,7 @@ fn run_command(
                 return Ok(Flow::Normal);
             }
             if crate::commands::data_glue::windows::exec_window_command(session, cmd_word, rest)?
+                || crate::commands::webuse::exec_webuse(session, cmd_word, rest)?
                 || crate::commands::help::exec_help(session, cmd_word, rest)
             {
                 return Ok(Flow::Normal);

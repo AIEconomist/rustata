@@ -322,6 +322,7 @@ macro_rules! each_held {
         $do!($self.workspace_policy);
         $do!($self.shell_policy);
         $do!($self.network_policy);
+        $do!($self.webuse_address);
         $do!($self.ado_spine);
         $do!($self.data_glue);
         $do!($self.current_plot_name);
@@ -1015,6 +1016,7 @@ impl StataSession {
             workspace_policy: _,
             shell_policy: _,
             network_policy: _,
+            webuse_address: _,
             ado_spine: _,
             data_glue: _,
             current_plot_name: _,

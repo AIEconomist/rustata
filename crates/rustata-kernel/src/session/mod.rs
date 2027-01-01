@@ -53,6 +53,7 @@ pub use memory_fs::{
 };
 pub use scalar_map::ScalarMap;
 pub(crate) use scalar_map::{LaterNumber, LaterWork};
+pub(crate) use smcl::character as smcl_character;
 pub use transcript::{
     CURRENT_TRANSCRIPT_SCHEMA_VERSION, PersistedTranscript, TranscriptEntry, TranscriptOrigin,
     append_transcript_entries, load_transcript, reserve_session_sequence, save_transcript,
@@ -1138,6 +1139,8 @@ pub struct StataSession {
     shell_policy: Fixed<ShellPolicy>,
     /// Policy controlling live network package fetches (`ssc` / `net` over HTTPS).
     network_policy: Fixed<NetworkPolicy>,
+    /// Where `webuse` looks for datasets.
+    webuse_address: Fixed<Option<String>>,
     /// Test-only switch to ignore ambient `RUSTATA_OFFLINE` / `RUSTATA_PKG_MIRROR` env vars.
     #[cfg(test)]
     ignore_ambient_pkg_env: bool,
@@ -1366,6 +1369,7 @@ impl StataSession {
             workspace_policy: WorkspaceRootPolicy::Unrestricted.into(),
             shell_policy: ShellPolicy::Default.into(),
             network_policy: NetworkPolicy::Default.into(),
+            webuse_address: None.into(),
             #[cfg(test)]
             ignore_ambient_pkg_env: false,
             #[cfg(test)]
@@ -1674,6 +1678,13 @@ impl StataSession {
             let file = crate::dataset::dta_io::open_dta_file(path)?;
             Ok(DtaInput::File(Arc::new(file)))
         }
+    }
+
+    /// [`Self::fs_open_dta`] for a file that was downloaded.
+    pub(crate) fn open_dta_bytes(bytes: Vec<u8>) -> (DtaSource, Option<String>) {
+        let file_date = extract_dta_header_timestamp(&bytes);
+        let input = DtaInput::Bytes(Arc::new(bytes));
+        (DtaSource { input, kept: None }, file_date)
     }
 
     fn filedate_key(&self, path: &Path) -> PathBuf {
@@ -4759,6 +4770,15 @@ impl StataSession {
     /// Update the policy controlling live network package fetches (`ssc` / `net`).
     pub fn set_network_policy(&mut self, policy: NetworkPolicy) {
         *self.network_policy = policy;
+    }
+
+    /// The address that `webuse set` gave, without a slash at its end.
+    pub(crate) fn webuse_address(&self) -> Option<&str> {
+        self.webuse_address.as_deref()
+    }
+
+    pub(crate) fn set_webuse_address(&mut self, address: Option<String>) {
+        *self.webuse_address = address;
     }
 
     /// Test-only: ignore ambient `RUSTATA_OFFLINE` and `RUSTATA_PKG_MIRROR` environment variables
