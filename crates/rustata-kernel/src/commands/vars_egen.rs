@@ -3617,6 +3617,16 @@ pub(crate) fn label_key(v: StataNum) -> Option<i32> {
     }
 }
 
+/// As much of a label as `decode` and `egen, concat()` keep: at most `max` bytes, and no part of a
+/// letter.
+fn first_bytes_of_label(text: &[u8], max: usize) -> &[u8] {
+    let len = match std::str::from_utf8(text) {
+        Ok(text) => text.floor_char_boundary(max),
+        Err(_) => text.len().min(max),
+    };
+    &text[..len]
+}
+
 pub(crate) fn lookup_value_label<'a>(
     ds: &'a StataDataset,
     var: &StataVariable,
@@ -4605,14 +4615,8 @@ fn exec_decode(session: &mut StataSession, rest: &str) -> Result<(), SessionErro
         })
         .unwrap_or(0);
     let text_of = |code: i32| -> &[u8] {
-        let Some(text) = ds.value_label_entry_bytes(lname, code) else {
-            return &[];
-        };
-        let len = match std::str::from_utf8(text) {
-            Ok(text) => crate::dataset::truncate_utf8_bytes(text, maxlen).len(),
-            Err(_) => text.len().min(maxlen),
-        };
-        &text[..len]
+        ds.value_label_entry_bytes(lname, code)
+            .map_or(&[], |text| first_bytes_of_label(text, maxlen))
     };
     // Many observations share few labels: each label is looked up once.
     let mut texts: HashMap<i32, &[u8], FxBuildHasher> = HashMap::default();
@@ -6449,6 +6453,29 @@ struct TabOpts {
     sort: bool,
 }
 
+impl TabOpts {
+    /// Whether a test or a measure of association of a two-way table is asked for.
+    fn any_statistic(&self) -> bool {
+        self.chi2 || self.lrchi2 || self.cramers_v || self.gamma || self.taub || self.exact > 0
+    }
+}
+
+/// The tests and measures of association of a two-way table need counts. The error of Stata 19.5
+/// for a table with other weights, which comes before the weights are checked.
+pub(crate) fn weight_without_tests(kind: WeightKind) -> Option<SessionError> {
+    match kind {
+        WeightKind::Analytic => Some(SessionError::runtime(
+            406,
+            "tests and measures of association not allowed with aweights",
+        )),
+        WeightKind::Importance => Some(SessionError::runtime(
+            198,
+            "tests and measures of association not allowed with iweights",
+        )),
+        _ => None,
+    }
+}
+
 fn parse_tab_opts(raw: &str) -> Result<TabOpts, SessionError> {
     let mut t = TabOpts::default();
     for o in parse_options(raw)? {
@@ -6754,6 +6781,7 @@ fn exec_tabulate(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
     if let Some(w) = &weight
         && w.kind == WeightKind::Probability
     {
+        session.r_returns_mut().clear();
         return Err(SessionError::runtime(101, "pweights not allowed"));
     }
     let (varlist_raw, if_expr, in_range) = extract_if_in(&body)?;
@@ -6777,6 +6805,13 @@ fn exec_tabulate(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
     let mut weights: Option<Vec<f64>> = match &weight {
         Some(w) => {
             let vals = eval_numeric_exp(session, &w.expr, &mask)?;
+            if vars.len() == 2
+                && opts.any_statistic()
+                && let Some(error) = weight_without_tests(w.kind)
+            {
+                session.r_returns_mut().clear();
+                return Err(error);
+            }
             let mut out = Vec::with_capacity(vals.len());
             for (row, v) in vals.iter().enumerate() {
                 match v.finite() {
@@ -6851,9 +6886,11 @@ fn exec_tabulate(session: &mut StataSession, rest: &str) -> Result<(), SessionEr
     }
 }
 
-/// A frequency in 11 characters. Black-box Stata 19.5: 11 digits if they fit without the zeros at the
-/// end, else `%11.0gc`. A table of a billion or more has no commas.
-fn frequency_text(x: f64, has_commas: bool) -> String {
+/// A frequency in `width` characters, 11 in a one-way and 10 in a two-way table. Black-box Stata
+/// 19.5: as many digits as `width` leaves beside the commas if they fit without the zeros at the end,
+/// else `%11.0gc` or `%10.0gc`. There are no commas where `total` has too many digits for them.
+fn frequency_text(x: f64, width: usize, total: f64) -> String {
+    let has_commas = total < 10f64.powi(width as i32 - 2) - 0.5;
     let shown = |x: f64, format: &str| {
         let format = parse_display_format(format).expect("a valid format");
         let text = format_parsed(StataNum::Finite(x), &format).unwrap_or_default();
@@ -6866,10 +6903,14 @@ fn frequency_text(x: f64, has_commas: bool) -> String {
             _ => text.to_string(),
         }
     };
-    let fits = |text: &String| text.len() <= 11;
-    if (1e-4..1e11).contains(&x) {
-        let digits = 10 - x.log10().floor() as i32;
-        let text = format!("{x:.*}", digits.max(0) as usize);
+    let fits = |text: &String| text.len() <= width;
+    if (1e-4..10f64.powi(width as i32)).contains(&x) {
+        let exponent = x.log10().floor() as i32;
+        let commas = if has_commas { exponent.max(0) / 3 } else { 0 };
+        let digits = width as i32 - 1 - commas - exponent;
+        // Without decimals a half is rounded up, not to even.
+        let rounded = if digits > 0 { x } else { x.round() };
+        let text = format!("{rounded:.*}", digits.max(0) as usize);
         let text = if text.contains('.') {
             text.trim_end_matches('0').trim_end_matches('.')
         } else {
@@ -6880,7 +6921,8 @@ fn frequency_text(x: f64, has_commas: bool) -> String {
             return text;
         }
     }
-    let text = shown(x, if has_commas { "%11.0gc" } else { "%11.0g" });
+    let commas = if has_commas { "c" } else { "" };
+    let text = shown(x, &format!("%{width}.0g{commas}"));
     Some(with_commas(&text)).filter(fits).unwrap_or(text)
 }
 
@@ -6966,7 +7008,7 @@ fn tabulate_oneway(
         // `quietly tabulate` is for `r()` and `matcell()`: the lines would take most of the time.
         let ds = session.dataset();
         let var = ds.variable(&axis.name).expect("resolved");
-        let number = |x| frequency_text(x, total < 1e9);
+        let number = |x| frequency_text(x, 11, total);
         let mut lines = vec![
             String::new(),
             format!(
@@ -7252,31 +7294,11 @@ impl TabMeasure {
             }
         };
         match self {
-            Self::Frequency => format!("{:>10}", tab_frequency_text(count)),
+            Self::Frequency => format!("{:>10}", frequency_text(count, 10, total)),
             Self::Row => percent(row_total),
             Self::Column => percent(col_total),
             Self::Cell => percent(total),
         }
-    }
-}
-
-/// Table frequency text: integral counts with thousands separators (`1,234`), others `%9.0g`.
-fn tab_frequency_text(count: f64) -> String {
-    if count.fract() == 0.0 && count.abs() < 1e15 {
-        let digits = format!("{:.0}", count.abs());
-        let mut grouped = String::with_capacity(digits.len() + digits.len() / 3);
-        for (i, ch) in digits.chars().enumerate() {
-            if i > 0 && (digits.len() - i) % 3 == 0 {
-                grouped.push(',');
-            }
-            grouped.push(ch);
-        }
-        if count < 0.0 {
-            grouped.insert(0, '-');
-        }
-        grouped
-    } else {
-        format_stata_number(count)
     }
 }
 
@@ -7320,7 +7342,7 @@ fn render_twoway_table(
     let total: f64 = row_totals.iter().sum();
     let area = 11 * col_labels.len();
     let title = truncate_chars(col_name, area);
-    let indent = area.saturating_sub(title.chars().count()) / 2;
+    let indent = area.saturating_sub(title.chars().count()).div_ceil(2);
     lines.push(format!("{:10} |{}{title}", "", " ".repeat(indent)));
     let header: String = col_labels
         .iter()
@@ -7413,9 +7435,7 @@ fn tabulate_twoway(
     } else {
         (None, None)
     };
-    let any_statistic =
-        opts.chi2 || opts.lrchi2 || opts.cramers_v || opts.gamma || opts.taub || opts.exact > 0;
-    if any_statistic && (stats.is_some() || fisher.is_some()) {
+    if opts.any_statistic() && (stats.is_some() || fisher.is_some()) {
         // A blank line separates the statistics from the table.
         session.write_output_line("");
     }
@@ -8750,10 +8770,22 @@ mod tabulate_tests {
 
     #[test]
     fn frequencies_use_thousands_separators() {
-        assert_eq!(tab_frequency_text(11.0), "11");
-        assert_eq!(tab_frequency_text(1_000.0), "1,000");
-        assert_eq!(tab_frequency_text(1_234_567.0), "1,234,567");
-        assert_eq!(tab_frequency_text(2.5), "2.5");
+        for (count, text) in [
+            (11.0, "11"),
+            (1_000.0, "1,000"),
+            (1_234_567.0, "1,234,567"),
+            (2.5, "2.5"),
+            (1.999_999_999_999_999_6, "2"),
+            (38.349_999_904_632_57, "38.3499999"),
+            (1_234.567_890_1, "1,234.568"),
+        ] {
+            assert_eq!(frequency_text(count, 10, 1e7), text);
+        }
+        assert_eq!(frequency_text(1_000.0, 10, 1e8), "1000");
+        assert_eq!(frequency_text(80_000_000.5, 10, 9e7), "80,000,001");
+        assert_eq!(frequency_text(1_000.0, 11, 1e8), "1,000");
+        assert_eq!(frequency_text(1_234.567_890_1, 11, 1e8), "1,234.56789");
+        assert_eq!(frequency_text(1_234.567_891_2, 11, 1e8), "1,234.5679");
     }
 }
 
