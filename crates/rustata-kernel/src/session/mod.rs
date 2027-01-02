@@ -1125,6 +1125,9 @@ pub struct StataSession {
     /// Identity of the active estimation results: incremented whenever they are replaced or
     /// cleared (new fit, `ereturn post`, `ereturn clear`, `estimates restore`, `clear`).
     estimation_generation: u64,
+    /// Monotonic high-water mark used to mint new estimation generations so restoring an older
+    /// snapshot (`_est unhold`, `linktest`) cannot cause later fits to reuse an earlier id.
+    max_estimation_generation: u64,
     /// Restricted execution policy (differential harness confinement), if any.
     execution_policy: Fixed<Option<RestrictedExecutionPolicy>>,
     /// Monotonic `dataset_revision` / `structural_revision` counters.
@@ -1371,6 +1374,7 @@ impl StataSession {
             ado_context: Vec::new(),
             test_constraints: None,
             estimation_generation: 0,
+            max_estimation_generation: 0,
             execution_policy: None.into(),
             revisions,
             panel_memory: crate::commands::panel::PanelMemory::default(),
@@ -1948,6 +1952,9 @@ impl StataSession {
             .set(checkpoint.structural_revision);
         self.revisions.observed.set(epochs);
         self.estimation_generation = checkpoint.estimation_generation;
+        self.max_estimation_generation = self
+            .max_estimation_generation
+            .max(checkpoint.estimation_generation);
         self.last_rc = checkpoint.last_rc;
         self.varabbrev = checkpoint.varabbrev;
         self.globals = checkpoint.globals;
@@ -4659,7 +4666,7 @@ impl StataSession {
             generation: self.estimation_generation,
             test_constraints: self.test_constraints.take(),
         };
-        self.estimation_generation = self.estimation_generation.wrapping_add(1);
+        self.advance_estimation_generation();
         snap
     }
 
@@ -4674,11 +4681,17 @@ impl StataSession {
         }
         self.deferred_esample_rows = snapshot.deferred_esample_rows;
         self.estimation_generation = snapshot.generation;
+        self.max_estimation_generation = self.max_estimation_generation.max(snapshot.generation);
         self.test_constraints = snapshot.test_constraints;
     }
 
+    fn advance_estimation_generation(&mut self) {
+        self.max_estimation_generation = self.max_estimation_generation.wrapping_add(1);
+        self.estimation_generation = self.max_estimation_generation;
+    }
+
     fn invalidate_estimation_identity(&mut self) {
-        self.estimation_generation = self.estimation_generation.wrapping_add(1);
+        self.advance_estimation_generation();
         self.test_constraints = None;
     }
 

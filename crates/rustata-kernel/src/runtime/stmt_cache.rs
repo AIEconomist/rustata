@@ -509,7 +509,11 @@ fn exec_command_plan(
     };
     if plan.fill(session, raw_statement, is_line).is_some() {
         let result = with_prefixes(session, &plan.prefixes, |session| {
-            plan.run(session).map(|()| Flow::Normal)
+            let _estimation_guard = super::EstimationDispatchGuard::enter();
+            let generation = session.estimation_generation();
+            let result = plan.run(session).map(|()| Flow::Normal);
+            super::finish_estimation_dispatch(session, generation, result.is_ok());
+            result
         });
         failed_command::note_statement(session, raw_statement, &result);
         return Some(result);
@@ -538,17 +542,21 @@ fn exec_call_plan(
     };
     let text = plan.text();
     let flow = with_prefixes(session, &plan.prefixes, |session| {
+        let _estimation_guard = super::EstimationDispatchGuard::enter();
+        let generation = session.estimation_generation();
         crate::runtime::expr_ext::reset_running_sums();
         let run = |session: &mut StataSession| {
             let args = split_command_word(text).1;
             exec_program_body(session, &program, args, ctx.depth, file)?;
             Ok(Flow::Normal)
         };
-        if session.is_watched() {
+        let result = if session.is_watched() {
             repetitions::watched_command(session, text, run)
         } else {
             run(session)
-        }
+        };
+        super::finish_estimation_dispatch(session, generation, result.is_ok());
+        result
     });
     failed_command::note(session, text, &flow);
     if flow.is_ok() && session.lacks_xtreg_re_rmse() {
@@ -1082,6 +1090,7 @@ fn exec_compiled_plan(
                 }
             }
             CompiledPlan::Regress { word, text, plan } => {
+                let generation = session.estimation_generation();
                 let run = |session: &mut StataSession| {
                     exec_regress_plan(session, plan)?;
                     crate::estimation::sorts::count_sorts_of_regress(session);
@@ -1089,9 +1098,14 @@ fn exec_compiled_plan(
                 };
                 let rest = split_command_word(text).1;
                 if let Some(kind) = super::kept_fits::may_be_kept(session, word, rest) {
-                    return super::kept_fits::run(session, text, kind, run);
+                    super::kept_fits::run(session, text, kind, run)?;
+                } else {
+                    run(session)?;
                 }
-                return run(session);
+                // Cached regressions bypass dispatch_command.
+                if session.estimation_generation() != generation {
+                    super::emit_estimation(session);
+                }
             }
         }
         Ok(Flow::Normal)

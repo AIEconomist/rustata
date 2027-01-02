@@ -744,6 +744,7 @@ impl StataSession {
             self.estimates_changed();
             self.test_constraints.clone_from(&base.test_constraints);
             self.estimation_generation = base.estimation_generation;
+            self.max_estimation_generation = base.max_estimation_generation;
         }
         if trace.left & S != 0 {
             self.s_returns.clone_from(&base.s_returns);
@@ -1140,6 +1141,7 @@ impl StataSession {
             active_estimation: _,
             test_constraints: _,
             estimation_generation: _,
+            max_estimation_generation: _,
             last_rc: _,
             scalars: _,
             matrices: _,

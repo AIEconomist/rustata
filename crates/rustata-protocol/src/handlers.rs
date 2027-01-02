@@ -1,12 +1,18 @@
 //! Worker-side method dispatch: everything here runs on the session's worker thread.
 
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex, PoisonError};
 #[cfg(not(target_arch = "wasm32"))]
 use std::time::Instant;
 #[cfg(target_arch = "wasm32")]
 use web_time::Instant;
 
-use rustata_kernel::{ExecutionOutcome, PlotSpec, SessionError, StataSession, WindowRequest};
+use rustata_kernel::session::cancel::EstimationEvent;
+use rustata_kernel::{
+    ExecutionOutcome, OutputSink, PlotSpec, SessionError, StataScalar, StataSession, WindowRequest,
+};
+use serde::Serialize;
 use serde_json::{Value, json};
 
 use crate::card::{EstimationCard, ExportFormat};
@@ -168,6 +174,323 @@ fn truncate_output(mut text: String, max: usize) -> (String, bool) {
     (text, true)
 }
 
+/// Maximum number of earlier estimation cards retained per execution.
+const MAX_EARLIER_ESTIMATION_CARDS: usize = 50;
+
+/// Serialized JSON byte budget for `earlier_estimation_cards` (matching the default output cap).
+const MAX_EARLIER_ESTIMATION_CARDS_BYTES: usize = 256 * 1024;
+
+/// Conservative minimum JSON bytes per coefficient row, to skip wide cards that cannot fit.
+const MIN_COEF_JSON_BYTES: usize = 100;
+
+/// Estimator-specific details captured alongside a regression card while its `e()` is active.
+#[derive(Serialize)]
+struct WireCardExtras {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    absorbed: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    clustvar: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    num_singletons: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    rkf: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    widstat: Option<f64>,
+}
+
+impl WireCardExtras {
+    fn from_session(session: &StataSession) -> Option<Self> {
+        let e = session.e_returns();
+        let nonempty = |name: &str| {
+            e.macros
+                .get(name)
+                .filter(|value| !value.trim().is_empty())
+                .cloned()
+        };
+        let finite = |name: &str| match e.scalars.get(name) {
+            Some(StataScalar::Float(v)) if v.is_finite() => Some(*v),
+            _ => None,
+        };
+        let absorbed = nonempty("absvars")
+            .or_else(|| nonempty("absvar"))
+            .or_else(|| nonempty("extended_absvars"));
+        let clustvar = nonempty("clustvar");
+        let num_singletons = finite("num_singletons");
+        let rkf = finite("rkf");
+        let widstat = finite("widstat");
+        if absorbed.is_none()
+            && clustvar.is_none()
+            && num_singletons.is_none()
+            && rkf.is_none()
+            && widstat.is_none()
+        {
+            return None;
+        }
+        Some(Self {
+            absorbed,
+            clustvar,
+            num_singletons,
+            rkf,
+            widstat,
+        })
+    }
+}
+
+/// An [`EstimationCard`] together with the `e()` extras that disappear once a later fit runs.
+#[derive(Serialize)]
+struct CapturedCard {
+    #[serde(flatten)]
+    card: EstimationCard,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    extras: Option<WireCardExtras>,
+    #[serde(skip)]
+    encoded_bytes: usize,
+}
+
+impl CapturedCard {
+    fn from_session(session: &StataSession) -> Option<Self> {
+        let card = EstimationCard::from_session(session, None)?;
+        let extras = WireCardExtras::from_session(session);
+        Some(Self {
+            card,
+            extras,
+            encoded_bytes: 0,
+        })
+    }
+}
+
+struct CapturedCards {
+    cards: Vec<CapturedCard>,
+    bytes: usize,
+    capped: bool,
+    generation_before: u64,
+    active_captured_gen: Option<u64>,
+    suppressed_gen: Option<u64>,
+    gen_to_card: HashMap<u64, usize>,
+    stored_cards: HashMap<String, usize>,
+}
+
+impl CapturedCards {
+    fn new(generation_before: u64) -> Self {
+        Self {
+            cards: Vec::new(),
+            // Reserve 2 bytes for the JSON array brackets `[]`.
+            bytes: 2,
+            capped: false,
+            generation_before,
+            active_captured_gen: None,
+            suppressed_gen: None,
+            gen_to_card: HashMap::new(),
+            stored_cards: HashMap::new(),
+        }
+    }
+}
+
+struct RestoreSink<'a> {
+    session: &'a mut StataSession,
+    previous: Option<OutputSink>,
+}
+
+impl Drop for RestoreSink<'_> {
+    fn drop(&mut self) {
+        self.session.set_output_sink(self.previous.take());
+    }
+}
+
+fn session_has_estimation_card(session: &StataSession) -> bool {
+    let e = session.e_returns();
+    e.macros.get("cmd").is_some_and(|c| !c.trim().is_empty())
+        && e.matrices
+            .get("b")
+            .is_some_and(|b| b.rows == 1 && b.cols > 0)
+}
+
+fn observe_estimation(
+    session: &StataSession,
+    event: EstimationEvent,
+    cards: &Mutex<CapturedCards>,
+) {
+    match event {
+        EstimationEvent::Restored => {
+            let current = session.estimation_generation();
+            let stored_name = session
+                .e_returns()
+                .macros
+                .get("_estimates_name")
+                .filter(|name| !name.is_empty())
+                .cloned();
+            let mut state = cards.lock().unwrap_or_else(PoisonError::into_inner);
+            let matched = state
+                .gen_to_card
+                .get(&current)
+                .copied()
+                .or_else(|| {
+                    stored_name
+                        .as_deref()
+                        .and_then(|name| state.stored_cards.get(name).copied())
+                })
+                .filter(|&idx| idx < state.cards.len());
+            if let Some(idx) = matched {
+                state.cards[idx].card.estimation_generation = current;
+                state.gen_to_card.insert(current, idx);
+                state.active_captured_gen = Some(current);
+                state.suppressed_gen = Some(current);
+            } else {
+                state.active_captured_gen = None;
+                state.suppressed_gen = None;
+            }
+        }
+        EstimationEvent::Retagged {
+            previous,
+            stored_name,
+        } => {
+            let current = session.estimation_generation();
+            let has_card = session_has_estimation_card(session);
+            let mut state = cards.lock().unwrap_or_else(PoisonError::into_inner);
+            let matched = state
+                .gen_to_card
+                .get(&previous)
+                .copied()
+                .filter(|&idx| idx < state.cards.len());
+            if let Some(name) = stored_name {
+                if let Some(idx) = matched {
+                    state.stored_cards.insert(name, idx);
+                } else {
+                    state.stored_cards.remove(&name);
+                }
+            }
+            if current == previous {
+                return;
+            }
+            if !has_card {
+                if state.suppressed_gen == Some(previous) {
+                    state.suppressed_gen = None;
+                }
+                if state.active_captured_gen == Some(previous) {
+                    state.active_captured_gen = None;
+                }
+                return;
+            }
+            if state.suppressed_gen == Some(previous) {
+                state.suppressed_gen = Some(current);
+            }
+            if state.active_captured_gen == Some(previous) {
+                state.active_captured_gen = Some(current);
+            }
+            if let Some(idx) = matched {
+                state.cards[idx].card.estimation_generation = current;
+                state.gen_to_card.insert(current, idx);
+            }
+        }
+        EstimationEvent::Updated => {
+            let generation = session.estimation_generation();
+            let idx = {
+                let state = cards.lock().unwrap_or_else(PoisonError::into_inner);
+                if state.active_captured_gen != Some(generation) {
+                    return;
+                }
+                let Some(idx) = state
+                    .gen_to_card
+                    .get(&generation)
+                    .copied()
+                    .filter(|&i| i < state.cards.len())
+                else {
+                    return;
+                };
+                idx
+            };
+            let Some(mut captured) = CapturedCard::from_session(session) else {
+                return;
+            };
+            let Ok(encoded) = serde_json::to_vec(&captured) else {
+                return;
+            };
+            let added_bytes = encoded.len().saturating_add(20);
+            let mut state = cards.lock().unwrap_or_else(PoisonError::into_inner);
+            if state.active_captured_gen != Some(generation)
+                || idx >= state.cards.len()
+                || state.cards[idx].card.estimation_generation != generation
+            {
+                return;
+            }
+            let next_bytes = state
+                .bytes
+                .saturating_sub(state.cards[idx].encoded_bytes)
+                .saturating_add(added_bytes);
+            if next_bytes > MAX_EARLIER_ESTIMATION_CARDS_BYTES {
+                return;
+            }
+            state.bytes = next_bytes;
+            captured.encoded_bytes = added_bytes;
+            state.cards[idx] = captured;
+        }
+        EstimationEvent::Fit => {
+            let generation = session.estimation_generation();
+            let remaining = {
+                let mut state = cards.lock().unwrap_or_else(PoisonError::into_inner);
+                if generation == state.generation_before
+                    || state.active_captured_gen == Some(generation)
+                    || state.gen_to_card.contains_key(&generation)
+                {
+                    return;
+                }
+                state.suppressed_gen = None;
+                state.active_captured_gen = None;
+                if state.capped {
+                    return;
+                }
+                if state.cards.len() >= MAX_EARLIER_ESTIMATION_CARDS {
+                    state.capped = true;
+                    return;
+                }
+                MAX_EARLIER_ESTIMATION_CARDS_BYTES.saturating_sub(state.bytes)
+            };
+            if session.e_returns().matrices.get("b").is_some_and(|b| {
+                b.rows == 1 && b.cols.saturating_mul(MIN_COEF_JSON_BYTES) > remaining
+            }) {
+                cards.lock().unwrap_or_else(PoisonError::into_inner).capped = true;
+                return;
+            }
+            let Some(mut captured) = CapturedCard::from_session(session) else {
+                return;
+            };
+            let Ok(encoded) = serde_json::to_vec(&captured) else {
+                return;
+            };
+            let stored_name = session
+                .e_returns()
+                .macros
+                .get("_estimates_name")
+                .filter(|name| !name.is_empty())
+                .cloned();
+            // Reserve comma plus headroom for `u64` generation digit growth on retag.
+            let added_bytes = encoded.len().saturating_add(20);
+            let mut state = cards.lock().unwrap_or_else(PoisonError::into_inner);
+            if state.capped
+                || state.active_captured_gen == Some(generation)
+                || state.gen_to_card.contains_key(&generation)
+            {
+                return;
+            }
+            if state.cards.len() >= MAX_EARLIER_ESTIMATION_CARDS
+                || state.bytes.saturating_add(added_bytes) > MAX_EARLIER_ESTIMATION_CARDS_BYTES
+            {
+                state.capped = true;
+                return;
+            }
+            state.bytes = state.bytes.saturating_add(added_bytes);
+            captured.encoded_bytes = added_bytes;
+            let idx = state.cards.len();
+            state.cards.push(captured);
+            state.gen_to_card.insert(generation, idx);
+            if let Some(name) = stored_name {
+                state.stored_cards.insert(name, idx);
+            }
+            state.active_captured_gen = Some(generation);
+        }
+    }
+}
+
 /// Execute code through `run` and build the `session.eval` / `session.run_file` result.
 fn execute(
     session: &mut StataSession,
@@ -179,7 +502,29 @@ fn execute(
     let plots_before: Vec<String> = session.plots().iter().map(|p| p.id.clone()).collect();
     session.take_failed_command();
     let started = Instant::now();
-    let result = run(session);
+    let cards = Arc::new(Mutex::new(CapturedCards::new(generation_before)));
+    let result = {
+        let sink = session.output_sink().cloned();
+        if let Some(output) = sink.clone() {
+            let cards = Arc::clone(&cards);
+            session.set_output_sink(Some(output.with_estimation(move |session, event| {
+                observe_estimation(session, event, &cards);
+            })));
+        }
+        let guard = RestoreSink {
+            session,
+            previous: sink,
+        };
+        run(guard.session)
+    };
+    let (mut earlier, active_captured_gen, suppressed_gen) = {
+        let mut state = cards.lock().unwrap_or_else(PoisonError::into_inner);
+        (
+            std::mem::take(&mut state.cards),
+            state.active_captured_gen,
+            state.suppressed_gen,
+        )
+    };
     let duration_ms = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
     let (output, output_truncated) =
         truncate_output(session.take_output(), shared.max_output_bytes);
@@ -222,14 +567,26 @@ fn execute(
                 .unwrap_or_else(|| json!({ "rc": rc, "message": "", "command": command })),
         );
     }
-    let estimation_changed = session.estimation_generation() != generation_before;
-    let estimation_card = if estimation_changed {
-        EstimationCard::from_session(session, None)
+    let current_generation = session.estimation_generation();
+    let estimation_changed = current_generation != generation_before;
+    let active_is_last_earlier = active_captured_gen == Some(current_generation)
+        && earlier
+            .last()
+            .is_some_and(|c| c.card.estimation_generation == current_generation);
+    let final_suppressed = suppressed_gen == Some(current_generation)
+        && !earlier.is_empty()
+        && !active_is_last_earlier;
+    let estimation_card = if estimation_changed && !final_suppressed {
+        CapturedCard::from_session(session)
             .and_then(|card| serde_json::to_value(card).ok())
             .unwrap_or(Value::Null)
     } else {
         Value::Null
     };
+    // Keep the existing final card, including any subsequent changes to e().
+    if !estimation_card.is_null() && active_is_last_earlier {
+        earlier.pop();
+    }
     let plots_added: Vec<String> = session
         .plots()
         .iter()
@@ -241,7 +598,7 @@ fn execute(
         .into_iter()
         .map(|request| window_json(session, shared, request))
         .collect();
-    json!({
+    let mut response = json!({
         "rc": rc,
         "ok": rc == 0,
         "cancelled": cancelled,
@@ -257,7 +614,11 @@ fn execute(
         "plots_added": plots_added,
         "windows": windows,
         "duration_ms": duration_ms,
-    })
+    });
+    if !earlier.is_empty() {
+        response["earlier_estimation_cards"] = json!(earlier);
+    }
+    response
 }
 
 fn level_param(params: &Params<'_>) -> Result<Option<f64>, RpcError> {

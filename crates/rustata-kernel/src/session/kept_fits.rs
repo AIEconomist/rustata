@@ -375,6 +375,7 @@ struct Before {
     stream: SortStream,
     rng: StataRng,
     generation: u64,
+    max_generation: u64,
     /// How many runs of `margins` there were.
     margins_runs: u64,
     sample: Option<Shared<Vec<bool>>>,
@@ -991,6 +992,7 @@ impl StataSession {
             active_estimation: _,
             test_constraints: _,
             estimation_generation: _,
+            max_estimation_generation: _,
             last_rc: _,
             scalars: _,
             matrices: _,
@@ -1341,7 +1343,10 @@ impl StataSession {
         }
         self.active_estimation = Some(estimates);
         self.test_constraints = None;
-        self.estimation_generation = self.estimation_generation.wrapping_add(left.generations);
+        self.max_estimation_generation = self
+            .max_estimation_generation
+            .wrapping_add(left.generations);
+        self.estimation_generation = self.max_estimation_generation;
         Ok(())
     }
 
@@ -1387,6 +1392,7 @@ impl StataSession {
             stream: self.sort_stream.unnoted().get(),
             rng: self.rng.borrow().clone(),
             generation: self.estimation_generation,
+            max_generation: self.max_estimation_generation,
             margins_runs: self.margins_runs.number(),
             sample: self.dataset.sample_to_keep(),
             read,
@@ -1639,8 +1645,13 @@ impl StataSession {
         when: &impl Fn(bool, &'static str) -> Result<(), &'static str>,
     ) -> Result<Left, &'static str> {
         when(self.test_constraints.is_some(), "a test")?;
-        let generations = self.estimation_generation.wrapping_sub(before.generation);
-        when(generations == 0, "the same estimates")?;
+        let generations = self
+            .max_estimation_generation
+            .wrapping_sub(before.max_generation);
+        when(
+            generations == 0 || self.estimation_generation != self.max_estimation_generation,
+            "the same estimates",
+        )?;
         let estimates = self.active_estimation.as_ref().ok_or("no estimates")?;
         when(estimates.ml_model.is_some(), "a model of `ml`")?;
         when(estimates.anova_state.is_some(), "a model of `anova`")?;

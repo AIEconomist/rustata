@@ -358,6 +358,96 @@ describe("the workbench", () => {
     expect(byId(TESTIDS.resultsPane)).toHaveTextContent("Results appear here");
   });
 
+  it("renders and selects each model from one run independently", async () => {
+    const script = fixtureSession();
+    script.on("session.eval", () => execResult({
+      estimation_changed: true,
+      earlier_estimation_cards: [fixtureCard(1)],
+      estimation_card: fixtureCard(2),
+    }));
+    script.on("dataset.meta", () => ({
+      ...fixtureResult<DatasetMeta>("dataset_meta.json", "meta"),
+      has_esample: true,
+      estimation_generation: 2,
+    }));
+    await mount(script);
+    await typeCommand("do models.do");
+    await settledEntries(1);
+    const cards = screen.getAllByTestId(TESTIDS.regressionCard);
+    expect(cards.map((card) => card.dataset.active)).toEqual(["false", "true"]);
+    for (const card of cards) fireEvent.click(within(card).getByTestId(TESTIDS.includeInTableCheckbox));
+    expect(byId(TESTIDS.copyCombinedLatexButton)).toHaveTextContent("(2)");
+  });
+
+  it("preserves absorbed FE and cluster extras on earlier cards and combined LaTeX", async () => {
+    const script = fixtureSession();
+    const model1 = {
+      ...fixtureCard(1),
+      vce: "cluster",
+      extras: { absorbed: "state year", clustvar: "state", num_singletons: 1 },
+    };
+    const model2 = {
+      ...fixtureCard(2),
+      vce: "cluster",
+      extras: { absorbed: "state year", clustvar: "state", num_singletons: 0 },
+    };
+    script.on("session.eval", () =>
+      execResult({
+        estimation_changed: true,
+        earlier_estimation_cards: [model1],
+        estimation_card: model2,
+      }),
+    );
+    script.on("dataset.meta", () => ({
+      ...fixtureResult<DatasetMeta>("dataset_meta.json", "meta"),
+      has_esample: true,
+      estimation_generation: 2,
+    }));
+    const copied: string[] = [];
+    const writeText = vi.fn(async (text: string) => {
+      copied.push(text);
+    });
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    try {
+      await mount(script);
+      await typeCommand("do twfe.do");
+      await settledEntries(1);
+      const cards = screen.getAllByTestId(TESTIDS.regressionCard);
+      expect(cards).toHaveLength(2);
+      for (const card of cards) {
+        expect(card).toHaveTextContent("state year");
+        expect(card).toHaveTextContent("cluster (state)");
+        fireEvent.click(within(card).getByTestId(TESTIDS.includeInTableCheckbox));
+      }
+      fireEvent.click(byId(TESTIDS.copyCombinedLatexButton));
+      await waitFor(() => expect(copied).toHaveLength(1));
+      expect(copied[0]).toContain("Absorbed FE & state year & state year \\\\");
+      expect(copied[0]).toContain("VCE & cluster (state) & cluster (state) \\\\");
+    } finally {
+      Reflect.deleteProperty(navigator, "clipboard");
+    }
+  });
+
+  it("caps oversized earlier_estimation_cards payloads in store and DOM", async () => {
+    const script = fixtureSession();
+    script.on("session.eval", () =>
+      execResult({
+        estimation_changed: true,
+        earlier_estimation_cards: Array.from({ length: 65 }, (_, i) => fixtureCard(i + 1)),
+        estimation_card: fixtureCard(66),
+      }),
+    );
+    script.on("dataset.meta", () => ({
+      ...fixtureResult<DatasetMeta>("dataset_meta.json", "meta"),
+      has_esample: true,
+      estimation_generation: 66,
+    }));
+    await mount(script);
+    await typeCommand("do many.do");
+    await settledEntries(1);
+    expect(screen.getAllByTestId(TESTIDS.regressionCard)).toHaveLength(51);
+  });
+
   it("shows estimates as a regression card and graphs as a plot card", async () => {
     const script = fixtureSession();
     let estimated = false;

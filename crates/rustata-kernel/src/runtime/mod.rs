@@ -23,7 +23,7 @@ pub(crate) mod system_settings;
 pub mod validate;
 
 use std::borrow::Cow;
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashSet;
 use std::rc::Rc;
 use std::sync::{Arc, LazyLock};
@@ -1512,7 +1512,10 @@ fn exec_eststo_command(
     if command.is_none() && head.trim().eq_ignore_ascii_case("clear") {
         // Black-box: `_rc` is 0 after sets were dropped, and as it was when there were none.
         let any = !crate::estimation::eststo::eststo_names(session).is_empty();
-        crate::estimation::eststo::eststo_clear(session)?;
+        let generation = session.estimation_generation();
+        let res = crate::estimation::eststo::eststo_clear(session);
+        retag_estimation(session, generation, None);
+        res?;
         if any {
             session.set_last_rc(0);
         }
@@ -1544,7 +1547,11 @@ fn exec_eststo_command(
             _ => return Ok(flow),
         }
     }
-    crate::estimation::eststo::eststo_store(session, &spec)?;
+    let generation = session.estimation_generation();
+    let res = crate::estimation::eststo::eststo_store(session, &spec);
+    let stored_name = res.as_ref().ok().filter(|n| !n.is_empty()).cloned();
+    retag_estimation(session, generation, stored_name);
+    res?;
     session.set_last_rc(0);
     Ok(Flow::Normal)
 }
@@ -1869,12 +1876,309 @@ pub(crate) fn is_own_program(session: &mut StataSession, word: &str) -> Result<b
     Ok(session.program(word).is_some() || ado_loader::try_autoload(session, word)?)
 }
 
+#[derive(Clone, Copy)]
+struct EstimationDispatchState {
+    depth: usize,
+    defer_nested: usize,
+    handled_gen: Option<u64>,
+    e_mutated: bool,
+}
+
+thread_local! {
+    static ESTIMATION_DISPATCH: Cell<EstimationDispatchState> = const {
+        Cell::new(EstimationDispatchState {
+            depth: 0,
+            defer_nested: 0,
+            handled_gen: None,
+            e_mutated: false,
+        })
+    };
+}
+
+struct EstimationDispatchGuard;
+
+impl EstimationDispatchGuard {
+    fn enter() -> Self {
+        ESTIMATION_DISPATCH.with(|cell| {
+            let mut state = cell.get();
+            state.depth += 1;
+            cell.set(state);
+        });
+        Self
+    }
+}
+
+impl Drop for EstimationDispatchGuard {
+    fn drop(&mut self) {
+        ESTIMATION_DISPATCH.with(|cell| {
+            let mut state = cell.get();
+            state.depth = state.depth.saturating_sub(1);
+            if state.depth == 0 {
+                state.defer_nested = 0;
+                state.handled_gen = None;
+                state.e_mutated = false;
+            }
+            cell.set(state);
+        });
+    }
+}
+
+struct DeferNestedEstimationGuard;
+
+impl DeferNestedEstimationGuard {
+    fn enter() -> Self {
+        ESTIMATION_DISPATCH.with(|cell| {
+            let mut state = cell.get();
+            state.defer_nested += 1;
+            cell.set(state);
+        });
+        Self
+    }
+}
+
+impl Drop for DeferNestedEstimationGuard {
+    fn drop(&mut self) {
+        ESTIMATION_DISPATCH.with(|cell| {
+            let mut state = cell.get();
+            state.defer_nested = state.defer_nested.saturating_sub(1);
+            cell.set(state);
+        });
+    }
+}
+
+fn emit_estimation(session: &StataSession) {
+    if session.is_watched() || !session.observes_estimation_unnoted() {
+        return;
+    }
+    let state = ESTIMATION_DISPATCH.with(Cell::get);
+    if state.defer_nested > 0 {
+        return;
+    }
+    let current = session.estimation_generation();
+    if state.handled_gen == Some(current) || !session.has_estimation_card_unnoted() {
+        return;
+    }
+    ESTIMATION_DISPATCH.with(|cell| {
+        let mut next = cell.get();
+        if next.depth > 0 {
+            next.handled_gen = Some(current);
+            cell.set(next);
+        }
+    });
+    if session.output_enabled() {
+        session.emit_estimation_event(crate::session::cancel::EstimationEvent::Fit);
+    }
+}
+
+fn note_e_mutated() {
+    ESTIMATION_DISPATCH.with(|cell| {
+        let mut state = cell.get();
+        if state.depth > 0 {
+            state.e_mutated = true;
+            cell.set(state);
+        }
+    });
+}
+
+fn refresh_estimation(session: &StataSession) {
+    if session.is_watched() || !session.observes_estimation_unnoted() {
+        return;
+    }
+    if ESTIMATION_DISPATCH.with(|cell| cell.get().defer_nested > 0) {
+        note_e_mutated();
+        return;
+    }
+    if session.has_estimation_card_unnoted() {
+        session.emit_estimation_event(crate::session::cancel::EstimationEvent::Updated);
+    }
+}
+
+fn emit_displayed_estimation(session: &StataSession) {
+    if session.is_watched() || !session.output_enabled() || !session.observes_estimation_unnoted() {
+        return;
+    }
+    if ESTIMATION_DISPATCH.with(|cell| cell.get().defer_nested > 0) {
+        return;
+    }
+    if session.has_estimation_card_unnoted() {
+        session.emit_estimation_event(crate::session::cancel::EstimationEvent::Fit);
+    }
+}
+
+fn finish_estimation_dispatch(session: &StataSession, generation: u64, ok: bool) {
+    let mut mutated = false;
+    let deferred = ESTIMATION_DISPATCH.with(|cell| {
+        let mut state = cell.get();
+        if state.defer_nested > 0 {
+            return true;
+        }
+        mutated = state.e_mutated;
+        state.e_mutated = false;
+        cell.set(state);
+        false
+    });
+    if deferred {
+        return;
+    }
+    if ok && session.estimation_generation() != generation {
+        emit_estimation(session);
+    } else if mutated {
+        refresh_estimation(session);
+    }
+}
+
+fn mark_handled_estimation(current: u64) -> bool {
+    ESTIMATION_DISPATCH.with(|cell| {
+        let mut state = cell.get();
+        if state.defer_nested > 0 {
+            return false;
+        }
+        if state.depth > 0 {
+            state.handled_gen = Some(current);
+            cell.set(state);
+        }
+        true
+    })
+}
+
+fn restore_estimation(session: &StataSession, previous_generation: u64) {
+    let current = session.estimation_generation();
+    if current == previous_generation || !mark_handled_estimation(current) {
+        return;
+    }
+    if !session.is_watched() {
+        session.emit_estimation_event(crate::session::cancel::EstimationEvent::Restored);
+    }
+}
+
+fn retag_estimation(session: &StataSession, previous_generation: u64, stored_name: Option<String>) {
+    let current = session.estimation_generation();
+    let changed = current != previous_generation;
+    if !changed && stored_name.is_none() {
+        return;
+    }
+    if changed && !mark_handled_estimation(current) {
+        return;
+    }
+    if !changed && ESTIMATION_DISPATCH.with(|cell| cell.get().defer_nested > 0) {
+        return;
+    }
+    if !session.is_watched()
+        && session.observes_estimation_unnoted()
+        && (stored_name.is_some() || session.has_estimation_card_unnoted())
+    {
+        session.emit_estimation_event(crate::session::cancel::EstimationEvent::Retagged {
+            previous: previous_generation,
+            stored_name,
+        });
+    }
+}
+
+fn handle_underscore_estimates_event(
+    session: &StataSession,
+    previous_generation: u64,
+    sub_raw: &str,
+    tail_raw: &str,
+    opts_raw: &str,
+    ok: bool,
+) {
+    let is_hold = matches!(sub_raw, "h" | "ho" | "hol" | "hold");
+    let is_as_estimates = is_hold
+        && crate::commands::parse_options(opts_raw).is_ok_and(|opts| {
+            opts.iter()
+                .any(|opt| opt.raw_name == "estimates" && opt.arg.is_none())
+        });
+    if is_as_estimates {
+        let stored_name = ok
+            .then(|| split_first_word(tail_raw).0)
+            .filter(|n| !n.is_empty())
+            .map(str::to_string);
+        retag_estimation(session, previous_generation, stored_name);
+    } else {
+        restore_estimation(session, previous_generation);
+    }
+}
+
+fn exec_estimates_command(session: &mut StataSession, rest: &str) -> Result<(), SessionError> {
+    let generation = session.estimation_generation();
+    let (main_raw, opts_raw) = crate::commands::split_options(rest);
+    let (sub_raw, tail_raw) = split_first_word(main_raw);
+    let sub_lower = sub_raw.to_ascii_lowercase();
+    let legacy = session.version_num() < 8.0;
+    let is_legacy_hold = legacy
+        && !sub_raw.is_empty()
+        && ("hold".starts_with(sub_raw) || "unhold".starts_with(sub_raw));
+    let is_legacy_drop = legacy && sub_raw == "drop";
+    let is_legacy_ereturn = legacy
+        && matches!(
+            sub_lower.as_str(),
+            "post"
+                | "repost"
+                | "local"
+                | "loca"
+                | "loc"
+                | "scalar"
+                | "scala"
+                | "scal"
+                | "sca"
+                | "matrix"
+                | "matri"
+                | "matr"
+                | "mat"
+                | "display"
+                | "displa"
+                | "displ"
+                | "disp"
+                | "dis"
+                | "di"
+        );
+    let is_store = sub_lower.len() >= 3 && "store".starts_with(&sub_lower);
+    let is_drop_or_clear = (!is_legacy_drop && sub_lower == "drop") || sub_lower == "clear";
+    let is_replay = !is_legacy_hold
+        && !is_legacy_ereturn
+        && !sub_lower.is_empty()
+        && "replay".starts_with(&sub_lower);
+    let defer = is_replay.then(DeferNestedEstimationGuard::enter);
+    let res = if is_replay && "replay".starts_with(sub_raw) {
+        with_fit_as_regress_cmd(session, |session| {
+            crate::estimation::estimates::exec_estimates(session, rest)
+        })
+    } else {
+        crate::estimation::estimates::exec_estimates(session, rest)
+    };
+    drop(defer);
+    if is_store {
+        let stored_name = res
+            .is_ok()
+            .then(|| split_first_word(tail_raw).0)
+            .filter(|n| !n.is_empty())
+            .map(str::to_string);
+        retag_estimation(session, generation, stored_name);
+    } else if is_replay || is_drop_or_clear {
+        retag_estimation(session, generation, None);
+    } else if is_legacy_hold {
+        handle_underscore_estimates_event(
+            session,
+            generation,
+            sub_raw,
+            tail_raw,
+            opts_raw,
+            res.is_ok(),
+        );
+    } else if !is_legacy_ereturn {
+        restore_estimation(session, generation);
+    }
+    res
+}
+
 fn dispatch_command(
     session: &mut StataSession,
     ctx: ExecCtx<'_>,
     line_number: usize,
     body: &str,
 ) -> Result<Flow, SessionError> {
+    let _estimation_guard = EstimationDispatchGuard::enter();
+    let generation = session.estimation_generation();
     let has_own_dates = session.has_old_dates() && expr_ext::reads_own_dates(session, body);
     if has_own_dates {
         session.replace_own_dates(true);
@@ -1889,6 +2193,7 @@ fn dispatch_command(
     if has_own_dates {
         session.replace_own_dates(false);
     }
+    finish_estimation_dispatch(session, generation, result.is_ok());
     // What Rustata does not support changes nothing.
     if let Err(stop) = &result
         && !matches!(stop, SessionError::NotImplemented { .. })
@@ -2096,6 +2401,7 @@ fn run_command(
         && let Some(call) =
             crate::estimation::bootstrap::vce_bootstrap(session, cmd_lower, rest, program_args)?
     {
+        let _defer = DeferNestedEstimationGuard::enter();
         let run = |session: &mut StataSession, cmd: &str| {
             session.in_vce_bootstrap = true;
             let result = execute_expanded(session, ctx, line_number, cmd);
@@ -2115,6 +2421,7 @@ fn run_command(
     };
     let run = |session: &mut StataSession| run_own_command(session, ctx, line_number, body, words);
     if !has_upper && let Some(kind) = kept_fits::may_be_kept(session, cmd_lower, rest) {
+        let _defer = DeferNestedEstimationGuard::enter();
         return kept_fits::run(session, body, kind, run);
     }
     run(session)
@@ -2366,7 +2673,15 @@ fn run_own_command(
         "eststo" if cmd_word == "eststo" => {
             return exec_eststo_command(session, ctx, line_number, rest, None);
         }
-        "estadd" => crate::estimation::eststo::exec_estadd(session, rest)?,
+        "estadd" => {
+            let generation = session.estimation_generation();
+            let res = crate::estimation::eststo::exec_estadd(session, rest);
+            retag_estimation(session, generation, None);
+            if res.is_ok() {
+                refresh_estimation(session);
+            }
+            res?;
+        }
         "mean" => crate::estimation::mean::exec_mean(session, rest)?,
         "total" => crate::estimation::mean::exec_total(session, rest)?,
         "ratio" => crate::estimation::mean::exec_ratio(session, rest)?,
@@ -2505,7 +2820,10 @@ fn run_own_command(
         "stphtest" => crate::estimation::estat::exec_stphtest(session, rest)?,
         "vce" => crate::estimation::estat::exec_estat(session, &format!("vce {rest}"))?,
         "lroc" => crate::estimation::postest_diag::exec_lroc(session, rest)?,
-        "linktest" => crate::estimation::postest_diag::exec_linktest(session, rest, ctx.depth)?,
+        "linktest" => {
+            let _defer = DeferNestedEstimationGuard::enter();
+            crate::estimation::postest_diag::exec_linktest(session, rest, ctx.depth)?;
+        }
         "sts" => crate::estimation::survival::exec_sts(session, rest)?,
         "stsum" if !has_upper => crate::estimation::stsum::exec_stsum(session, rest)?,
         "stcurve" => crate::estimation::survival::exec_stcurve(session, rest)?,
@@ -2551,14 +2869,7 @@ fn run_own_command(
             })?;
         }
         "est" | "esti" | "estim" | "estima" | "estimat" | "estimate" | "estimates" => {
-            let sub_raw = split_first_word(crate::commands::split_options(rest).0).0;
-            if !sub_raw.is_empty() && "replay".starts_with(sub_raw) {
-                with_fit_as_regress_cmd(session, |session| {
-                    crate::estimation::estimates::exec_estimates(session, rest)
-                })?;
-            } else {
-                crate::estimation::estimates::exec_estimates(session, rest)?;
-            }
+            exec_estimates_command(session, rest)?;
         }
         "estout" => crate::estimation::estout::exec_estout(session, rest)?,
         "esttab" => crate::estimation::estout::exec_esttab(session, rest)?,
@@ -2821,6 +3132,7 @@ fn run_own_command(
             } else {
                 rest.to_string()
             };
+            let _defer = DeferNestedEstimationGuard::enter();
             crate::estimation::stepwise::exec_stepwise(session, &full)?;
         }
         "testnl" if session.program("testnl").is_none() => {
@@ -2844,36 +3156,43 @@ fn run_own_command(
             crate::estimation::bootstrap::exec_bsample(session, rest)?
         }
         "bs" | "bootstrap" | "bstrap" if session.program("bootstrap").is_none() => {
+            let _defer = DeferNestedEstimationGuard::enter();
             crate::estimation::bootstrap::exec_bootstrap(session, rest, &|session, cmd| {
                 execute_expanded(session, ctx, line_number, cmd).map(|_| ())
             })?
         }
         "jackknife" | "jknife" if !has_upper && session.program("jackknife").is_none() => {
+            let _defer = DeferNestedEstimationGuard::enter();
             crate::estimation::jackknife::exec_jackknife(session, rest, &|session, cmd| {
                 execute_expanded(session, ctx, line_number, cmd).map(|_| ())
             })?
         }
         "rolling" if session.program("rolling").is_none() => {
+            let _defer = DeferNestedEstimationGuard::enter();
             crate::estimation::rolling::exec_rolling(session, rest, &mut |session, cmd| {
                 execute_expanded(session, ctx, line_number, cmd).map(|_| ())
             })?
         }
         "statsby" if session.program("statsby").is_none() => {
+            let _defer = DeferNestedEstimationGuard::enter();
             crate::estimation::statsby::exec_statsby(session, rest, &mut |session, cmd| {
                 execute_expanded(session, ctx, line_number, cmd).map(|_| ())
             })?
         }
         "simulate" | "simul" if session.program("simulate").is_none() => {
+            let _defer = DeferNestedEstimationGuard::enter();
             crate::estimation::simulate::exec_simulate(session, rest, &|session, cmd| {
                 execute_expanded(session, ctx, line_number, cmd).map(|_| ())
             })?
         }
         "permute" if session.program("permute").is_none() => {
+            let _defer = DeferNestedEstimationGuard::enter();
             crate::estimation::permute::exec_permute(session, rest, &|session, cmd| {
                 execute_expanded(session, ctx, line_number, cmd).map(|_| ())
             })?
         }
         "mi" if session.program("mi").is_none() => {
+            let _defer = DeferNestedEstimationGuard::enter();
             crate::estimation::mi::exec_mi(session, rest, &|session, cmd| {
                 execute_expanded(session, ctx, line_number, cmd).map(|_| ())
             })?
@@ -3100,7 +3419,24 @@ fn run_own_command(
             if ado_spine::handles(other)
                 && (!matches!(other, "_vce_parse" | "_diparm") || cmd_word == other) =>
         {
-            ado_spine::exec(session, other, rest, ctx.depth)?
+            let generation = session.estimation_generation();
+            let res = ado_spine::exec(session, other, rest, ctx.depth);
+            if matches!(
+                other,
+                "_est" | "_esti" | "_estim" | "_estima" | "_estimat" | "_estimate" | "_estimates"
+            ) {
+                let (main_raw, opts_raw) = crate::commands::split_options(rest);
+                let (sub_raw, tail_raw) = split_first_word(main_raw);
+                handle_underscore_estimates_event(
+                    session,
+                    generation,
+                    sub_raw,
+                    tail_raw,
+                    opts_raw,
+                    res.is_ok(),
+                );
+            }
+            res?;
         }
         // What [`peel_prefixes`] leaves: a loop behind the dot, or no command.
         "." if control_flow::is_block_only_command(split_command_word(peel_prefixes(rest).1).0) => {
@@ -4650,10 +4986,15 @@ fn exec_user_program(
     session.set_arguments(args_text);
 
     let stream = control_flow::LineStream::of_program(program);
+    let defer_eclass =
+        (program.class == ProgramClass::EClass).then(DeferNestedEstimationGuard::enter);
     let run_result = control_flow::keep_else_state(session, |session| {
         execute_lines(session, &program.name, stream, None, depth + 1)
     });
+    drop(defer_eclass);
+    let generation_before_exit = session.estimation_generation();
     session.with_unnoted_spine(ado_spine::exit_program);
+    restore_estimation(session, generation_before_exit);
     session.replace_own_dates(caller_own_dates);
     session.set_versions(caller_versions);
     session.select_rng(caller_rng);
@@ -6310,6 +6651,9 @@ fn exec_return_command(
                 crate::estimation::simulate::mark_program_results(store);
             }
             store.set_scalar(name, val);
+            if target == ReturnTarget::E {
+                note_e_mutated();
+            }
             Ok(())
         }
         "loc" | "loca" | "local" => {
@@ -6334,6 +6678,9 @@ fn exec_return_command(
             // Black-box Stata 19.5: without a text there is no result.
             if !val.is_empty() {
                 store.set_macro(name, val);
+            }
+            if target == ReturnTarget::E {
+                note_e_mutated();
             }
             Ok(())
         }
@@ -6371,6 +6718,9 @@ fn exec_return_command(
                 store.scalars.remove(name);
             }
             store.set_matrix(name, matrix);
+            if target == ReturnTarget::E {
+                note_e_mutated();
+            }
             Ok(())
         }
         // `ereturn post` is valid anywhere (interactively and in any program class).
@@ -6379,10 +6729,14 @@ fn exec_return_command(
         }
         "repost" if target == ReturnTarget::E => {
             require_program_class(session, ProgramClass::EClass, cmd_name)?;
-            crate::estimation::postest::exec_ereturn_post(session, tail, true)
+            crate::estimation::postest::exec_ereturn_post(session, tail, true)?;
+            note_e_mutated();
+            Ok(())
         }
         "di" | "dis" | "disp" | "displ" | "displa" | "display" if target == ReturnTarget::E => {
-            crate::estimation::postest::exec_ereturn_display(session, tail)
+            crate::estimation::postest::exec_ereturn_display(session, tail)?;
+            emit_displayed_estimation(session);
+            Ok(())
         }
         "li" | "lis" | "list" => {
             let store = match target {
@@ -6448,6 +6802,9 @@ fn return_scalar(
     let store = return_store_mut(session, target);
     drop_same_name(store, target, name);
     store.set_scalar(name, value);
+    if target == ReturnTarget::E {
+        note_e_mutated();
+    }
     Ok(())
 }
 
