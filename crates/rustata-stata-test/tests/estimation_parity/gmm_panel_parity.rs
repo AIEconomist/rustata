@@ -104,6 +104,7 @@ fn gmm_with_panel_instruments() {
     // Panels without a residual, a cluster or a variable of a combination, one with a single row,
     // and rows without a time.
     calls += "replace y = . if id == 7\nreplace v = . if id == 12\nreplace grp = . if id < 9\n\
+              replace grp = .a if id == 8 & t > 2\n\
               drop if id == 9 & t > 1\nset obs 197\nreplace grp = 99 in 197\n";
     for (rows, options) in [("", "onestep"), ("", "twostep"), ("if t > 1", "onestep")] {
         calls += &format!(
@@ -151,7 +152,9 @@ fn gmm_refuses_late_panels() {
     let (all, later) = (level(""), level("if t > 1"));
     let script = format!(
         "{DATA}\n{all} vce(cluster grp)\ngen int back = -grp\n\
-         capture {all} vce(cluster back)\nassert _rc == 199\ndrop if id == 1 & t == 1\ncapture {all}\nassert _rc == 199\n\
+         capture {all} vce(cluster back)\nassert _rc == 199\n\
+         gen int start = grp if id != 5 | t == 1\n{later} vce(cluster start)\n\
+         drop if id == 1 & t == 1\ncapture {all}\nassert _rc == 199\n\
          capture {later}\nassert _rc == 199\ngmm (D.y - {{l}}*D.l), {lists}\n\
          matrix W = I(12)\ncapture {two} winitial(W)\nassert _rc == 199\n\
          replace id = 99 if id == 1\nxtset id t\n{all}\ncapture {later}\nassert _rc == 199\n"

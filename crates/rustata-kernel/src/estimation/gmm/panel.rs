@@ -307,13 +307,15 @@ pub(super) fn check_clusters(
     }
     let (ids, clusters) = (numbers(session, panel)?, numbers(session, cluster)?);
     let pair = |row: usize| (ids[row].to_bits(), clusters[row].to_bits());
-    let own: HashMap<u64, u64> = rows.iter().map(|&row| pair(row)).collect();
+    // A panel without any cluster in these rows leaves.
+    let known = rows.iter().filter(|&&row| !clusters[row].is_nan());
+    let own: HashMap<u64, u64> = known.map(|&row| pair(row)).collect();
     let is_own = |(id, cluster): (u64, u64)| own.get(&id).is_none_or(|own| *own == cluster);
     if !(0..ids.len()).map(pair).all(is_own) {
         return Err(error(498, "panels are not nested within clusters"));
     }
     let pairs = (own.iter()).map(|(id, own)| (f64::from_bits(*id), f64::from_bits(*own)));
-    let mut pairs: Vec<(f64, f64)> = pairs.filter(|(_, own)| !own.is_nan()).collect();
+    let mut pairs: Vec<(f64, f64)> = pairs.collect();
     pairs.sort_by(|left, right| left.0.total_cmp(&right.0));
     if !pairs.is_sorted_by(|left, right| left.1 <= right.1) {
         return mixed();

@@ -1582,12 +1582,14 @@ fn prepare(
         w = complete.iter().map(|&i| w[i]).collect();
         kept = complete.iter().map(|&i| kept[i]).collect();
     };
-    // Black-box: beside panel instruments the omitted parameters count, too.
+    // Black-box: beside panel instruments the omitted parameters count, too. With as many rows as
+    // parameters Stata has no e(J) after one step: an error here.
     let k = match &model.panels {
         Some(_) => model.layout.design.columns.len(),
         None => model.free.len(),
     };
-    if kept.len() < k + usize::from(options.by_panel()) {
+    let no_criterion = options.by_panel() && options.estimator == "onestep";
+    if kept.len() < k + usize::from(no_criterion) {
         return Err(error(2001, "insufficient observations"));
     }
     if model.used().count() < k {
